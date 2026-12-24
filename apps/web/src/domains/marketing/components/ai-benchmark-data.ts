@@ -136,10 +136,10 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "ai-current-rights",
       maturity: "current",
-      title: { ko: "내보내기 전 Rights BOM 차단 및 개인 런타임 분리", en: "Fail-Closed Rights BOM & Isolated Personal Runtime" },
+      title: { ko: "AI로 만든 그림까지 담는 소재 사용권 표 및 개인 런타임 분리", en: "License Table That Includes AI Pictures & Isolated Personal Runtime" },
       detail: {
-        ko: "출판·납품 패키지 생성 전에 사용 자산과 AI 보조 이력을 영수증으로 검증하며, 외부 모델은 BYO 런타임 설정으로만 분리합니다.",
-        en: "Validates asset provenance receipts prior to export and isolates external models strictly behind opt-in personal runtime settings.",
+        ko: "원고에 놓은 그림의 출처와 사용권을 표로 모을 때 AI로 만든 그림을 따로 표시하며, 외부 모델은 BYO 런타임 설정으로만 분리합니다.",
+        en: "The table that collects the source and license of placed images marks AI-made pictures separately, and external models stay behind opt-in personal runtime settings.",
       },
     },
     {
@@ -178,13 +178,13 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "insight-rights-receipt",
       sourceService: "Adobe Firefly",
-      title: { ko: "Content Credentials 철학을 내보내기 게이트(Rights BOM)로 강화", en: "Hardening Provenance Into a Fail-Closed Rights BOM Gate" },
+      title: { ko: "Content Credentials의 출처 표시를 원고 단위 소재 표로", en: "From Content Credentials to a Per-Manuscript Asset Table" },
       takeaway: {
-        ko: "단순 메타데이터 첨부에 그치지 않고, 출판 전 라이선스·AI 사용 여부를 검증하는 Rights BOM 밸리데이터와 비용 상한 라우터를 결합했습니다.",
-        en: "Paired a fail-closed Rights BOM export validator with a creator model router and cost cap to prevent silent licensing gaps.",
+        ko: "그림 한 장의 출처 표시에 그치지 않고, 원고에 놓은 그림의 사용권과 AI 사용 여부를 한 표로 모으고 모델 비용에 상한을 두었습니다.",
+        en: "Goes beyond one image's provenance by collecting licenses and AI use for every placed image in one table, with a cost cap on model calls.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
+        "apps/web/src/domains/creator/assets/asset-rights-projection.ts",
         "apps/web/src/domains/creator/ai/assist/assist-creator-model-router.ts",
       ],
     },

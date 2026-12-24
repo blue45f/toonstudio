@@ -82,12 +82,15 @@ const COLOR_VISION_HINTS_EN: Readonly<Record<CvdMode, { title: string; descripti
   },
 };
 
-/** 화면 언어에 맞춘 설명. 보여 줄 때마다 불러야 언어를 바꿔도 따라간다. */
-export function studioColorVisionHint(mode: CvdMode): StudioToolHintSpec {
+type Say = (ko: string, en: string) => string;
+const now: Say = (ko, en) => translateBilingualPair("studio.colorVisionHint", ko, en);
+
+/** 화면 언어에 맞춘 설명. 화면을 그리는 자리는 자기 `bt`를 넘겨야 언어를 바꿨을 때 그 자리도 다시 그린다. */
+export function studioColorVisionHint(mode: CvdMode, translate: Say = now): StudioToolHintSpec {
   const hint = STUDIO_COLOR_VISION_HINTS[mode];
   const english = COLOR_VISION_HINTS_EN[mode];
   const say = (field: "title" | "description" | "tip"): string =>
-    translateBilingualPair("studio.colorVisionHint", hint[field], english[field]);
+    translate(hint[field], english[field]);
   return { ...hint, title: say("title"), description: say("description"), tip: say("tip") };
 }
 

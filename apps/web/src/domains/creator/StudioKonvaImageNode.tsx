@@ -44,6 +44,7 @@ import { refreshStudioRasterPresentationCaches } from "./render/studio-raster-pr
 import { useStudioDecodedRasterImage } from "./render/useStudioDecodedRasterImage";
 import { useStudioHeldFilteredPicture } from "./render/useStudioHeldFilteredPicture";
 import { useStudioScreenPicture } from "./render/useStudioScreenPicture";
+import { useStudioRasterSurface } from "./render/studio-raster-surface";
 import { turnStudioShadowWithView } from "./render/studio-view-shadow";
 import {
   evaluateStudioAnimatedImageFilterCapability,
@@ -949,14 +950,15 @@ export function StudioKonvaImageNode({
   ]);
   const rasterPresentationRequestKeyRef = useRef(rasterPresentationRequestKey);
   rasterPresentationRequestKeyRef.current = rasterPresentationRequestKey;
+  const surface = useStudioRasterSurface();
   useLayoutEffect(() => {
     if (!rasterPresentationEligible) return;
     // Ordinary file imports need the same fence as CAS images. Register while computation is
     // pending, before there is a final canvas; otherwise an immediate export skips the image.
     return registerStudioMountedRasterImagePresentation({
-      elementId: el.id, src: el.src, requestKey: rasterPresentationRequestKey,
+      elementId: el.id, src: el.src, requestKey: rasterPresentationRequestKey, surface,
     });
-  }, [el.id, el.src, rasterPresentationEligible, rasterPresentationRequestKey]);
+  }, [el.id, el.src, rasterPresentationEligible, rasterPresentationRequestKey, surface]);
   // Once this operation enters the GPU/Worker filter boundary, failure keeps that boundary active
   // so Konva's synchronous filter cache cannot become an automatic replacement renderer.
   const filterPipelineActive = workerPipelineRequested;
@@ -1865,7 +1867,7 @@ export function StudioKonvaImageNode({
     const refreshed = refreshStudioRasterPresentationCaches(node);
     if (!rasterPresentationEligible) { layer.batchDraw(); return; }
     if (!refreshed) { settleAppliedFilter?.(); return; }
-    const identity = { elementId: el.id, src: el.src, requestKey: rasterPresentationRequestKey } as const;
+    const identity = { elementId: el.id, src: el.src, requestKey: rasterPresentationRequestKey, surface } as const;
 
     let active = true;
     const acknowledgeAfterDraw = () => {
@@ -1894,7 +1896,7 @@ export function StudioKonvaImageNode({
       active = false;
       layer.off("draw.studioRasterPresentation", acknowledgeAfterDraw);
     };
-  }, [el.id, el.src, rasterPresentationEligible, rasterPresentationRequestKey, rasterPresentationSource, settleAppliedFilter]);
+  }, [el.id, el.src, rasterPresentationEligible, rasterPresentationRequestKey, rasterPresentationSource, settleAppliedFilter, surface]);
 
   if (!displayImg || !imageSource) return null;
 

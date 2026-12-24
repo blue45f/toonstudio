@@ -9,8 +9,8 @@ import {
 } from "./platform-delivery-specs";
 import { planBatchEpisodeDelivery, planEpisodeSlices } from "./safe-slice-planner";
 
-describe("웹툰 플랫폼별 공식 납품 규격 레지스트리 및 파일명 생성기", () => {
-  it("네이버·카카오·레진·글로벌 4대 플랫폼 공식 규격 프리셋을 정확히 제공한다", () => {
+describe("올릴 곳의 규격 값과 파일 이름", () => {
+  it("네 곳의 규격 값을 주고, 공식 안내에서 확인한 곳을 구분한다", () => {
     expect(DELIVERY_PLATFORM_IDS).toEqual([
       "naver_webtoon",
       "kakao_page",
@@ -37,6 +37,8 @@ describe("웹툰 플랫폼별 공식 납품 규격 레지스트리 및 파일명
     const globalWebtoon = getDeliveryPlatformSpec("global_webtoon");
     expect(globalWebtoon.targetWidthPx).toBe(800);
     expect(globalWebtoon.maxSliceHeightPx).toBe(1280);
+
+    expect(DELIVERY_PLATFORM_IDS.filter((id) => getDeliveryPlatformSpec(id).officiallyConfirmed)).toEqual(["global_webtoon"]);
 
     expect(isDeliveryPlatformId("naver_webtoon")).toBe(true);
     expect(isDeliveryPlatformId("unknown_portal")).toBe(false);
@@ -197,6 +199,19 @@ describe("자동 슬라이스 및 안전 절단선(말풍선·얼굴 보호 구�
     expect(overEpisodePlan.diagnostics.some((d) => d.code === "EPISODE_BYTE_LIMIT_EXCEEDED")).toBe(
       true,
     );
+  });
+
+  it("재어 본 적 없는 어림한 용량만으로는 막지 않고, 어림이라고 알린다", () => {
+    const plan = planEpisodeSlices(
+      { episodeNumber: 1, sourceWidthPx: 690, sourceHeightPx: 48_000 },
+      { platformId: "naver_webtoon", format: "png" },
+    );
+    expect(plan.byteSource).toBe("estimated");
+    expect(plan.withinByteBudget).toBe(false);
+    expect(plan.valid).toBe(true);
+    const warning = plan.diagnostics.find((item) => item.code === "EPISODE_BYTE_LIMIT_EXCEEDED");
+    expect(warning?.severity).toBe("warning");
+    expect(warning?.messageKo).toContain("어림");
   });
 
   it("여러 화수를 일괄 계획하고 중복 화수 번호는 차단한다", () => {

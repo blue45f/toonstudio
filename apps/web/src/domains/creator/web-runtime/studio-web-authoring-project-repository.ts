@@ -1,3 +1,4 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   parseStudioWebAuthoringProjectV3,
   serializeStudioWebAuthoringProjectV3,
@@ -178,7 +179,7 @@ export class StudioWebAuthoringProjectV3Repository {
         if (revision < current.revision && allowRevisionRegression !== true) {
           throw new StudioWebAuthoringProjectRepositoryError(
             "revision-regression",
-            `프로젝트 revision을 ${current.revision}에서 ${revision}(으)로 되돌릴 수 없어요.`,
+            resolveJosa`프로젝트 revision을 ${current.revision}에서 ${revision}(으)로 되돌릴 수 없어요.`,
           );
         }
       }

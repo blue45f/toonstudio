@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import { resourceStatusText } from "./resource-status-i18n";
 import { RESEARCH_MT_MODEL_TOTAL_BYTES } from "./research-query-mt";
@@ -42,12 +44,12 @@ export function TranslatedQueryNotice({
       <p role="status" className="text-sm leading-6 text-fg-2">
         {translation.source === "original"
           ? <>한글 검색어를 영어로 바꾸지 못해 <strong className="text-fg">‘{translation.original}’</strong> 원문으로 검색해요. 아래에서 영문 검색어를 직접 입력할 수 있어요.</>
-          : <>‘{translation.original}’ → <strong className="text-fg">‘{translation.effectiveQuery}’</strong>{resourceStatusText("resources.status.translatedNotice.searchingSuffix", "(으)로 검색 중이에요.")} <span className="text-fg-3">변환 방식: {sourceLabel}</span></>}
+          : <>‘{translation.original}’ → <strong className="text-fg">‘{translation.effectiveQuery}’</strong>{resourceStatusText("resources.status.translatedNotice.searchingSuffix", " 검색 중이에요.")} <span className="text-fg-3">변환 방식: {sourceLabel}</span></>}
         {overridden && <span className="text-fg-3"> · 직접 고친 검색어예요.</span>}
       </p>
       {translation.unresolved.length > 0 && translation.source === "dictionary" && (
         <p className="text-xs leading-5 text-fg-3">
-          사전에 없는 표현 ‘{translation.unresolved.join(", ")}’은(는) 원문 그대로 함께 검색해요.
+          {resolveJosa`사전에 없는 표현 ‘${translation.unresolved.join(", ")}’은(는) 원문 그대로 함께 검색해요.`}
         </p>
       )}
       {modelPending && (

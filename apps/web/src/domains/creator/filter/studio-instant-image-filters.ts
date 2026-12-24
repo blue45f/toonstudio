@@ -29,6 +29,7 @@ export const DEFAULT_INSTANT_IMAGE_FILTERS: InstantImageFilterValues = Object.fr
 export interface InstantImageFilterSliderSpec {
   readonly key: keyof InstantImageFilterValues;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly min: number;
   readonly max: number;
   readonly step: number;
@@ -36,11 +37,11 @@ export interface InstantImageFilterSliderSpec {
 }
 
 export const INSTANT_IMAGE_FILTER_SPECS: readonly InstantImageFilterSliderSpec[] = Object.freeze([
-  { key: "blurPx", labelKo: "흐림 (Blur)", min: 0, max: 24, step: 0.5, unit: "px" },
-  { key: "brightnessPct", labelKo: "밝기 (Brightness)", min: -100, max: 100, step: 1, unit: "%" },
-  { key: "contrastPct", labelKo: "대비 (Contrast)", min: -100, max: 100, step: 1, unit: "%" },
-  { key: "saturatePct", labelKo: "채도 (Saturate)", min: -100, max: 100, step: 1, unit: "%" },
-  { key: "hueDeg", labelKo: "색조 (Hue)", min: -180, max: 180, step: 1, unit: "°" },
+  { key: "blurPx", labelKo: "흐림 (Blur)", labelEn: "Blur", min: 0, max: 24, step: 0.5, unit: "px" },
+  { key: "brightnessPct", labelKo: "밝기 (Brightness)", labelEn: "Brightness", min: -100, max: 100, step: 1, unit: "%" },
+  { key: "contrastPct", labelKo: "대비 (Contrast)", labelEn: "Contrast", min: -100, max: 100, step: 1, unit: "%" },
+  { key: "saturatePct", labelKo: "채도 (Saturate)", labelEn: "Saturation", min: -100, max: 100, step: 1, unit: "%" },
+  { key: "hueDeg", labelKo: "색조 (Hue)", labelEn: "Hue", min: -180, max: 180, step: 1, unit: "°" },
 ]);
 
 export function snapCenterFiveFilterValue(rawValue: number, min: number, max: number): number {

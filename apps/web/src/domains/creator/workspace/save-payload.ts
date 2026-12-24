@@ -1,3 +1,4 @@
+import type { StudioPublicDraftProjection } from "@toonstudio/contracts/studio-public-draft-projection";
 import { normalizeStudioLinked3dSaveProjection } from "./linked-3d-save-projection";
 import { parseStudioWorkTagTokens } from "../project/work-metadata";
 
@@ -34,6 +35,7 @@ type StudioSaveProjectDocumentFields = Pick<
 
 export interface StudioSaveDocumentInput extends StudioSaveProjectDocumentFields {
   extensionBase?: Record<string, unknown> | null;
+  publicDraftProjection?: StudioPublicDraftProjection;
   width: number;
 }
 
@@ -78,6 +80,7 @@ export function buildStudioSavePayload(
     pages: input.pageImages,
     doc: {
       ...(document.extensionBase ?? {}),
+      ...(document.publicDraftProjection ? { publicDraftProjection: document.publicDraftProjection } : {}),
       width: document.width,
       pagesList,
       master: document.master,

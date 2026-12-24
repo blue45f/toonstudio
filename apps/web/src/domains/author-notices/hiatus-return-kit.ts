@@ -14,6 +14,7 @@
  *   어긋난 복귀일을 공지에 박는 것보다 만들지 않는 쪽이 낫다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { AuthorNoticeDraftSeed } from "./author-notice-types";
 
 /** 휴재 사유 분류 — 공지문의 사유 문장을 조립하는 재료. 세부 사정은 작가가 직접 적는다. */
@@ -262,7 +263,7 @@ export function buildReturnRecapKit(input: ReturnRecapInput): ReturnRecapKit | n
     `[복귀 전 리캡: 지난 이야기]`,
     ...storyLines.map((line) => `· ${line}`),
     ...(cliffhanger
-      ? [``, `이야기는 여기서 끊겼습니다: ${lastEpisode.episodeNumber}화는 "${cliffhanger}"(으)로 끝났습니다.`]
+      ? [``, resolveJosa`이야기는 여기서 끊겼습니다: ${lastEpisode.episodeNumber}화는 "${cliffhanger}"(으)로 끝났습니다.`]
       : []),
     ``,
     `[아직 풀리지 않은 이야기]`,

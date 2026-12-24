@@ -43,8 +43,8 @@ export const QUERY_KIND_ALIASES = buildAliasMap<Exclude<StudioLayerKind, "all">>
   ["image", ["raster", "이미지", "래스터", "사진"]],
   ["text", ["type", "텍스트", "글자"]],
   ["bubble", ["speech", "balloon", "말풍선", "대사"]],
-  ["draw", ["pen", "line", "stroke", "선화", "펜", "그리기", "도형"]],
-  ["frame", ["panel", "컷", "패널", "프레임"]],
+  ["draw", ["pen", "line", "line art", "stroke", "선화", "펜", "그리기", "도형"]],
+  ["frame", ["panel", "cut", "컷", "패널", "프레임"]],
   ["sticker", ["emoji", "스티커", "장식"]],
   ["effect", ["focus", "speed", "효과", "집중선", "속도선"]],
   ["other", ["unknown", "기타", "알 수 없음"]],
@@ -52,8 +52,8 @@ export const QUERY_KIND_ALIASES = buildAliasMap<Exclude<StudioLayerKind, "all">>
 
 export const QUERY_ROLE_ALIASES = buildAliasMap<StudioLayerRole | "none">([
   ["storyboard", ["콘티", "스토리보드"]],
-  ["rough", ["밑그림", "러프"]],
-  ["lineart", ["선화", "라인아트"]],
+  ["rough", ["sketch", "밑그림", "러프"]],
+  ["lineart", ["line art", "선화", "라인아트"]],
   ["color", ["채색", "컬러"]],
   ["tone", ["톤", "스크린톤"]],
   ["lettering", ["레터링", "식자"]],
@@ -73,11 +73,11 @@ export const QUERY_COLOR_ALIASES = buildAliasMap<StudioLayerColor | "none">([
 ]);
 
 export const QUERY_SMART_ALIASES = buildAliasMap<Exclude<StudioLayerSmartView, "all">>([
-  ["editable", ["edit", "편집", "편집 가능", "바로 편집 가능"]],
-  ["attention", ["review", "issue", "확인", "확인 필요", "검수"]],
-  ["output", ["export", "final", "출력", "출력 후보", "최종"]],
-  ["unclassified", ["unassigned", "분류 미완료", "미분류"]],
-  ["advanced", ["complex", "합성", "모션", "합성 모션"]],
+  ["editable", ["edit", "ready to edit", "편집", "편집 가능", "바로 편집 가능"]],
+  ["attention", ["review", "issue", "needs a check", "확인", "확인 필요", "검수"]],
+  ["output", ["export", "final", "final output", "출력", "출력 후보", "최종"]],
+  ["unclassified", ["unassigned", "not sorted yet", "분류 미완료", "미분류"]],
+  ["advanced", ["complex", "blending · motion", "합성", "모션", "합성 모션", "합성·모션"]],
 ]);
 
 export const QUERY_STATE_ALIASES = buildAliasMap<StudioLayerQueryState>([
@@ -89,10 +89,10 @@ export const QUERY_STATE_ALIASES = buildAliasMap<StudioLayerQueryState>([
   ["unmasked", ["no-mask", "마스크 없음"]],
   ["mask-enabled", ["enabled-mask", "마스크 켜짐", "활성 마스크"]],
   ["mask-disabled", ["disabled-mask", "마스크 꺼짐", "비활성 마스크"]],
-  ["reference", ["ref", "fill-reference", "채우기 참조", "참조"]],
-  ["alpha-locked", ["alpha-lock", "알파 락", "투명 픽셀 잠금"]],
-  ["ai", ["ai-generated", "ai 작업", "ai 생성"]],
-  ["clipped", ["clip", "clipping", "클리핑", "아래 클리핑"]],
+  ["reference", ["ref", "fill-reference", "fill reference", "채우기 참조", "참조"]],
+  ["alpha-locked", ["alpha-lock", "alpha lock", "알파 락", "투명 픽셀 잠금"]],
+  ["ai", ["ai-generated", "ai work", "ai 작업", "ai 생성"]],
+  ["clipped", ["clip", "clipping", "clipped below", "클리핑", "아래 클리핑"]],
   ["animated", ["animation", "애니메이션", "모션"]],
   ["grouped", ["in-group", "그룹", "그룹 소속"]],
   ["ungrouped", ["no-group", "그룹 없음", "그룹 밖"]],

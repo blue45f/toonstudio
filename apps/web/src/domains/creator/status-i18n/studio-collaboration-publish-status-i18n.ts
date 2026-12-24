@@ -22,6 +22,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 // ── StudioWorkspaceInterchangeDialog
 registerI18nLocaleEntries("ko", {
@@ -123,6 +124,8 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus2.dialogue.importUnavailable": "현재 문서에서는 대사 가져오기를 사용할 수 없어요.",
   "studio.frozenStatus2.dialogue.fdxPreviewFailed": "FDX 손실 미리보기를 만들지 못해 적용을 중단했어요.",
   "studio.frozenStatus2.dialogue.fdxPreviewNotice": "FDX는 장면·액션 구조를 페이지와 컷으로 바꿔요. 아래 손실 미리보기를 확인한 뒤 적용해 주세요.",
+  "studio.frozenStatus2.dialogue.importReviewNotice": "아직 원고를 바꾸지 않았어요. 바뀌는 글을 확인해 주세요.",
+  "studio.frozenStatus2.dialogue.importCancelled": "가져오기를 취소했어요. 원고는 그대로예요.",
   "studio.frozenStatus2.dialogue.importFailed": "대사 파일을 가져오지 못했어요.",
   "studio.frozenStatus2.dialogue.fdxApplyFailed": "FDX 대사를 반영하지 못했어요.",
   "studio.frozenStatus2.dialogue.fdxCancelled": "FDX 가져오기를 취소했어요. 문서는 변경되지 않았어요.",
@@ -160,6 +163,8 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus2.dialogue.importUnavailable": "Dialogue import is not available in the current document.",
   "studio.frozenStatus2.dialogue.fdxPreviewFailed": "Could not create the FDX loss preview, so applying was stopped.",
   "studio.frozenStatus2.dialogue.fdxPreviewNotice": "FDX converts scene and action structure into pages and cuts. Review the loss preview below before applying.",
+  "studio.frozenStatus2.dialogue.importReviewNotice": "Nothing has changed yet. Check the texts that will change.",
+  "studio.frozenStatus2.dialogue.importCancelled": "Import cancelled. Your pages are unchanged.",
   "studio.frozenStatus2.dialogue.importFailed": "Could not import the dialogue file.",
   "studio.frozenStatus2.dialogue.fdxApplyFailed": "Could not apply the FDX dialogue.",
   "studio.frozenStatus2.dialogue.fdxCancelled": "Cancelled the FDX import. The document was not changed.",
@@ -281,7 +286,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus2.pub.sharedScopeCheckFailed": "공동 문서 저장 범위를 확인하지 못했어요.",
   "studio.frozenStatus2.pub.permissionChanged": "공동 문서 편집 권한이 변경됐어요.",
   "studio.frozenStatus2.pub.createClientCheckFailed": "새 작품 게시 클라이언트를 확인하지 못했어요.",
-  "studio.frozenStatus2.pub.draftSaved": "초안을 버전 #{revision}로 안전하게 저장했어요.",
+  "studio.frozenStatus2.pub.draftSaved": "초안을 버전 #{revision}(으)로 안전하게 저장했어요.",
   "studio.frozenStatus2.pub.sharedPermissionOrVersion": "공동 문서 권한 또는 버전이 변경됐어요. 다시 불러와 주세요.",
   "studio.frozenStatus2.pub.saveFailed": "저장에 실패했어요.",
   "studio.frozenStatus2.pub.recoveryLoadFailed": "비공개 전환 기능을 불러오지 못했어요. 다시 시도해 주세요.",
@@ -412,7 +417,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus2.pubops.calendarCreateFailed": "캘린더 파일을 만들지 못했어요.",
   "studio.frozenStatus2.pubops.csvTooLarge": "파일이 로컬 CSV 읽기 한도를 넘었어요.",
   "studio.frozenStatus2.pubops.csvTextTooLong": "CSV 텍스트가 허용 길이를 넘었어요. 파일을 나눠 주세요.",
-  "studio.frozenStatus2.pubops.csvFileRead": "{name}을 로컬에서 읽었어요. 아직 저장하지 않았어요.",
+  "studio.frozenStatus2.pubops.csvFileRead": "{name}을(를) 로컬에서 읽었어요. 아직 저장하지 않았어요.",
   "studio.frozenStatus2.pubops.csvReadFailed": "브라우저에서 CSV 파일을 읽지 못했어요.",
   "studio.frozenStatus2.pubops.noDiagnostics": "추가 진단이 없어요.",
   "studio.frozenStatus2.pubops.noSavedRecords": "저장된 기록이 없어요.",
@@ -613,7 +618,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus2.upload.sharedScopeCheckFailed": "공동 문서 저장 범위를 확인하지 못했어요.",
   "studio.frozenStatus2.upload.permissionChanged": "공동 문서 편집 권한이 변경됐어요.",
   "studio.frozenStatus2.upload.createClientCheckFailed": "새 작품 게시 클라이언트를 확인하지 못했어요.",
-  "studio.frozenStatus2.upload.sharedSaved": "공동 변경사항을 버전 {revision}로 저장했어요.",
+  "studio.frozenStatus2.upload.sharedSaved": "공동 변경사항을 버전 {revision}(으)로 저장했어요.",
   "studio.frozenStatus2.upload.sharedPermissionOrVersion": "공동 문서 권한 또는 버전이 변경됐어요. 다시 불러와 주세요.",
   "studio.frozenStatus2.upload.publishFailed": "게시에 실패했어요.",
   "studio.frozenStatus2.upload.hydratingExisting": "기존 작품을 불러오는 중…",
@@ -690,7 +695,7 @@ export function frozenStatus2Text(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(params, token) ? String(params[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(params, token) ? params[token] : undefined,
   );
 }

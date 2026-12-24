@@ -55,9 +55,9 @@ export interface WebtoonSubmissionPlatformSpec {
 }
 
 export const WEBTOON_SUBMISSION_PLATFORMS: Readonly<Record<WebtoonSubmissionPlatformId, WebtoonSubmissionPlatformSpec>> = Object.freeze({
-  "naver-690": Object.freeze({ id: "naver-690", labelKo: "네이버웹툰 출고 (690×1600)", targetWidthPx: 690, targetSliceHeightPx: 1600 }),
-  "kakao-720": Object.freeze({ id: "kakao-720", labelKo: "카카오페이지 출고 (720×1280)", targetWidthPx: 720, targetSliceHeightPx: 1280 }),
-  "global-800": Object.freeze({ id: "global-800", labelKo: "글로벌 웹툰 출고 (800×1280)", targetWidthPx: 800, targetSliceHeightPx: 1280 }),
+  "naver-690": Object.freeze({ id: "naver-690", labelKo: "네이버웹툰 비율 (690×1600)", targetWidthPx: 690, targetSliceHeightPx: 1600 }),
+  "kakao-720": Object.freeze({ id: "kakao-720", labelKo: "카카오페이지 비율 (720×1280)", targetWidthPx: 720, targetSliceHeightPx: 1280 }),
+  "global-800": Object.freeze({ id: "global-800", labelKo: "글로벌 웹툰 비율 (800×1280)", targetWidthPx: 800, targetSliceHeightPx: 1280 }),
 });
 
 const CRC32_TABLE = (() => {

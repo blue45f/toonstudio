@@ -101,7 +101,7 @@ function unavailable(error: unknown, operation: string): never {
   if (error instanceof StudioBrushQuickSlotsSqliteRepositoryError) throw error;
   throw new StudioBrushQuickSlotsSqliteRepositoryError(
     "unavailable",
-    `브러시 퀵 슬롯 SQLite ${operation}를 완료하지 못했어요: ${
+    `브러시 퀵 슬롯 SQLite ${operation} 작업을 완료하지 못했어요: ${
       error instanceof Error ? error.message : String(error)
     }`,
     { cause: error },

@@ -7,11 +7,13 @@ import { Suspense, useState, type ReactElement } from "react";
 
 import { StudioQuickShapeGuide } from "../drawing/StudioQuickShapeGuide";
 import { studioSmartShapeMatchToGlyph } from "../studio-commercial-residuals";
+import { shownQuickShapeLabel } from "./quickshape-labels";
 import { StudioSmartShapeKindRow } from "../studio-creative-visuals";
 import { StudioToggleChip } from "../studio-panel-ui";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioQuickShapePanelProps = {
   /** 퀵셰이프 on/off. */
@@ -38,6 +40,7 @@ export function StudioQuickShapePanel({
   onOpenTutorial,
   className,
 }: StudioQuickShapePanelProps): ReactElement {
+  const bt = useBilingual("studio.quickShape");
   const highlight = studioSmartShapeMatchToGlyph(matchedKindLabel);
   const matched = Boolean(matchedKindLabel);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -132,7 +135,7 @@ export function StudioQuickShapePanel({
               </span>
               {matched ? (
                 <p className="min-w-0">
-                  <span className="font-semibold text-accent">{matchedKindLabel}</span>
+                  <span className="font-semibold text-accent">{matchedKindLabel ? shownQuickShapeLabel(matchedKindLabel) : null}</span>
                   <span className="text-fg-2">
                     {localizeText(
                       t,
@@ -159,7 +162,7 @@ export function StudioQuickShapePanel({
             onClick={onCorrectCurrentStroke}
             className="min-h-11 w-full rounded-xl border border-accent/40 bg-accent-soft px-3 py-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            현재 스트로크 교정…
+            {bt("현재 스트로크 교정…", "Correct this stroke…")}
           </button>
         ) : null}
         {onOpenTutorial ? (
@@ -179,7 +182,7 @@ export function StudioQuickShapePanel({
           className="rounded-xl border border-line/60 bg-canvas/35"
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            <span>{localizeText(t, "도형 보정 원리 · 인터랙티브 가이드", "studio.quickShape.interactiveGuide")}</span>
+            <span>{bt("도형 보정 원리 · 인터랙티브 가이드", "How shapes are corrected · try it")}</span>
           </summary>
           {guideOpen ? (
             <div className="border-t border-line/50 p-2">

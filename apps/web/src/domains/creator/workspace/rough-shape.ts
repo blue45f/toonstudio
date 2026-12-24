@@ -18,6 +18,7 @@ import {
   type ShapeParams,
   type StrokeShapeKind,
 } from "../brush/studio-stroke-shapes";
+import { expectStudioLateArt } from "../render/studio-late-art";
 
 import type { Op as RoughOp, Options as RoughOptions } from "roughjs/bin/core";
 import type { RoughGenerator } from "roughjs/bin/generator";
@@ -387,7 +388,9 @@ export function peekStudioRoughGenerator(): RoughGenerator | null {
  */
 export function loadStudioRoughGenerator(): Promise<RoughGenerator> {
   if (cachedRoughGenerator) return Promise.resolve(cachedRoughGenerator);
-  pendingRoughGeneratorLoad ??= import("roughjs/bin/generator")
+  if (pendingRoughGeneratorLoad) return pendingRoughGeneratorLoad;
+  const arrived = expectStudioLateArt();
+  pendingRoughGeneratorLoad = import("roughjs/bin/generator")
     .then((module) => {
       cachedRoughGenerator = new module.RoughGenerator();
       return cachedRoughGenerator;
@@ -395,6 +398,7 @@ export function loadStudioRoughGenerator(): Promise<RoughGenerator> {
     .catch((error: unknown) => {
       pendingRoughGeneratorLoad = null;
       throw error;
-    });
+    })
+    .finally(arrived);
   return pendingRoughGeneratorLoad;
 }

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import type { LayeredStageGenerationResponse } from "@toonstudio/contracts/layered-stage-pipeline";
 import type { LayeredStageApiClient } from "../../generative/layered-stage-api";
 import { createStoryColorManager } from "./story-color-manager";
 import type { StoryColorJob, StoryColorScope, StoryColorSnapshot } from "./story-color-model";
 import type { runStoryColorTask } from "./story-color-worker-client";
 import { discardStoryColorRecovery, readStoryColorRecovery } from "./story-color-recovery";
-import { colorTestArtifact, colorTestDeferred, colorTestInput, colorTestJob, colorTestPrepared, colorTestResponse, colorTestResult, colorTestSnapshot, colorTestStorage, COLOR_TEST_STATUS } from "./story-color-test-fixtures";
+import { colorTestArtifact, colorTestDeferred, colorTestInput, colorTestJob, colorTestLineart, colorTestPrepared, colorTestResponse, colorTestResult, colorTestSnapshot, colorTestStorage, COLOR_TEST_STATUS } from "./story-color-test-fixtures";
 import { storyColorScopeKey } from "./story-color-storage";
 
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => null, getAuthSessionRevision: () => 0 }));
@@ -16,7 +17,7 @@ const scopes: StoryColorScope[] = [];
 afterEach(() => {
   for (const manager of managers.splice(0)) manager.dispose();
   for (const scope of scopes.splice(0)) for (const job of readStoryColorRecovery(scope)) discardStoryColorRecovery(scope, job.snapshot.id, true);
-  vi.restoreAllMocks();
+  vi.restoreAllMocks(); setGenerativeAiOn(true);
 });
 function harness(shared = colorTestStorage(), scope: StoryColorScope = { ownerId: "color-owner", projectId: crypto.randomUUID() }) {
   const session = { actor: scope.ownerId, revision: 1 }; scopes.push(scope);
@@ -130,5 +131,36 @@ describe("채색 요청·완료 원본의 비동기 수명", () => {
     const h = harness(); await h.manager.load(); const saved = h.storage.save.bind(h.storage);
     vi.spyOn(h.storage, "save").mockImplementation(async (...args) => { if (args[1].result) throw new Error("quota fixture"); return saved(...args); }); await h.manager.start([await colorTestInput()], false);
     expect(readStoryColorRecovery(h.scope)).toHaveLength(1); const other = harness(colorTestStorage(), { ownerId: "other-owner", projectId: h.scope.projectId }); await other.manager.load(); expect(other.manager.snapshot().jobs).toEqual([]); expect(readStoryColorRecovery(other.scope)).toEqual([]);
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 채색", () => {
+  it("AI 채색은 기록하지도 보내지도 않고, 기기에서 하는 채색은 그대로 된다", async () => {
+    const h = harness(); await ready(h); setGenerativeAiOn(false); await h.manager.start([await colorTestInput("ai")], true);
+    expect(h.prepare).not.toHaveBeenCalled(); expect(h.api.region).not.toHaveBeenCalled(); expect(await h.storage.load(h.scope)).toEqual([]);
+    expect(h.manager.snapshot().error).toBe(generativeAiOffMessage());
+    await h.manager.start([await colorTestInput()], false); expect(first(h).phase).toBe("complete"); expect(h.worker).toHaveBeenCalledOnce();
+  });
+  it("여러 장을 채색하다 끄면 남은 요청은 «미확인»이 아니라 준비 상태로 두고, 다시 켜면 이어서 보낸다", async () => {
+    const h = harness(); await ready(h); const inputs = [await colorTestInput("ai"), await colorTestInput("ai", colorTestLineart(176, 80))]; const saved = h.storage.save.bind(h.storage);
+    vi.spyOn(h.storage, "save").mockImplementation(async (...args) => { const result = await saved(...args); if (args[1].phase === "complete") setGenerativeAiOn(false); return result; });
+    await h.manager.start(inputs, true);
+    expect(h.api.region).toHaveBeenCalledOnce(); expect(h.manager.snapshot().jobs.map(job => job.phase)).toEqual(["complete", "prepared"]);
+    const waiting = h.manager.snapshot().jobs[1]; if (!waiting) throw new Error("채색 작업 누락");
+    await h.manager.retry(waiting.snapshot.id, true); expect(h.api.region).toHaveBeenCalledOnce(); expect(h.manager.snapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true); vi.restoreAllMocks(); await h.manager.retry(waiting.snapshot.id, true); expect(h.api.region).toHaveBeenCalledTimes(2);
+  });
+  it("기록한 뒤 보내는 길에서 막히면 준비 상태로 되돌린다", async () => {
+    const h = harness(); await ready(h); h.api.region.mockImplementationOnce(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    await h.manager.start([await colorTestInput("ai")], true);
+    expect(first(h)).toMatchObject({ phase: "prepared", remoteJobId: null, persisted: true, error: generativeAiOffMessage() });
+    expect((await h.storage.load(h.scope))[0]?.phase).toBe("prepared");
+    setGenerativeAiOn(true); await h.manager.retry(first(h).snapshot.id, true); expect(first(h).phase).toBe("complete");
+  });
+  it("이미 접수한 AI 채색은 꺼도 결과를 받아 마무리한다", async () => {
+    const h = harness(), snapshot = colorTestSnapshot(await colorTestInput("ai"), h.scope), artifact = await colorTestArtifact(snapshot);
+    await h.storage.save(h.scope, { ...colorTestJob(snapshot), request: colorTestPrepared(snapshot), remoteJobId: artifact.receipt.jobId, phase: "paused" }, null);
+    h.snapshots.set(snapshot.id, snapshot); h.api.job.mockResolvedValue(await colorTestResponse(snapshot)); await ready(h); setGenerativeAiOn(false);
+    await h.manager.retry(snapshot.id, true); expect(h.api.region).not.toHaveBeenCalled(); expect(first(h).phase).toBe("complete");
   });
 });

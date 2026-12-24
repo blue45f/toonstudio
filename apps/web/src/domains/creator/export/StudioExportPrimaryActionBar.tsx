@@ -3,7 +3,10 @@ import { useId, useMemo, type RefObject } from "react";
 
 import { exportFormatLabel, type ExportFormat } from "./studio-export";
 import { summarizeStudioExportLayerVisibility, type StudioExportPreviewPageLike } from "./studio-export-composite-preview";
+import { useStudioExportedLook } from "./studio-exported-look";
 import { exportMenuText } from "./studio-export-menu-i18n";
+
+const NO_PAGE: StudioExportPreviewPageLike = { id: "", elements: [] };
 
 interface StudioExportPrimaryActionBarProps {
   readonly exportFormat: ExportFormat;
@@ -25,9 +28,10 @@ export function StudioExportPrimaryActionBar({
   exportFormat, exportTransparent, activePage, isExporting, locked, buttonRef, onDownload,
 }: StudioExportPrimaryActionBarProps) {
   const emptyId = useId();
+  const look = useStudioExportedLook(activePage ?? NO_PAGE);
   const empty = useMemo(
-    () => activePage ? summarizeStudioExportLayerVisibility(activePage, exportFormat, exportTransparent).visibleElementCount === 0 : false,
-    [activePage, exportFormat, exportTransparent],
+    () => activePage ? summarizeStudioExportLayerVisibility(look.page, exportFormat, exportTransparent).visibleElementCount === 0 : false,
+    [activePage, look, exportFormat, exportTransparent],
   );
   return (
     <div

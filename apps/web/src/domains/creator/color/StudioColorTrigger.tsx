@@ -3,6 +3,7 @@ import { forwardRef, type CSSProperties } from "react";
 
 import { normalizeHexColor } from "./color-utils";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioColorTriggerVariant = "swatch" | "field" | "labeled";
@@ -55,8 +56,9 @@ export const StudioColorTrigger = forwardRef<HTMLButtonElement, StudioColorTrigg
     },
     ref,
   ) {
+    const bt = useBilingual("studio.colorField");
     const normalized = normalizeHexColor(value) ?? value;
-    const displayValue = mixed ? "혼합" : isNone ? "없음" : normalized.toUpperCase();
+    const displayValue = mixed ? bt("혼합", "Mixed") : isNone ? bt("없음", "None") : normalized.toUpperCase();
     const swatchStyle = checkerboardStyle(normalized, isNone || mixed);
 
     if (variant === "field" || variant === "labeled") {
@@ -106,7 +108,7 @@ export const StudioColorTrigger = forwardRef<HTMLButtonElement, StudioColorTrigg
               {variant === "labeled" ? label : displayValue}
             </span>
             <span className="block truncate text-xs font-medium text-fg-3">
-              {variant === "labeled" ? displayValue : mixed ? "여러 색" : isNone ? "적용 안 함" : "색상 편집"}
+              {variant === "labeled" ? displayValue : mixed ? bt("여러 색", "Several colors") : isNone ? bt("적용 안 함", "Not applied") : bt("색상 편집", "Edit color")}
             </span>
           </span>
           <ChevronDown

@@ -43,7 +43,7 @@ import { clipFrameArt, clipFramePanel, clipFrameRing } from "./clip-frame-conver
 import { clipCoverMaskSrc, clipLayerImage, type ClipImageContext, type ClipLayerImage, type StudioClipRgbaEncoder } from "./clip-image-convert";
 import { bundleClipInk, CLIP_BUNDLE_POINTS } from "./clip-ink-bundle";
 import { clipLayerColors, clipOwnOpacity, clipEffectSourceColors } from "./clip-layer-color";
-import { clipLayerNotes } from "./clip-layer-notes";
+import { clipDraftRole, clipLayerNotes } from "./clip-layer-notes";
 import { createClipPictures, type StudioClipLayerMedia } from "./clip-layer-picture";
 import { clipShownLine } from "./clip-line-convert";
 import { CLIP_TEXTURE_BLANK_NOTE, clipTextureImages, createClipTextures } from "./clip-overlay-texture-convert";
@@ -371,7 +371,7 @@ export async function convertClipDocumentToStudioElements(
       groupId: folder === undefined ? undefined : groups.idOf(folder),
       ...frameClip(layer),
       clipBelow: laid.clipBelow,
-      alphaLocked: layer.transparencyLocked ? true : undefined,
+      alphaLocked: layer.transparencyLocked ? true : undefined, layerRole: clipDraftRole(document.layers, layer),
     };
   };
 
@@ -433,7 +433,7 @@ export async function convertClipDocumentToStudioElements(
     const isMixed = laid.opacity !== undefined || laid.blendMode !== undefined;
     const isOne = count + (isEdgeInside ? 1 : 0) > 1 && (composed.isBase(layer) || isMixed) && composed.hasRoom(layer);
     // 숨김과 잠금은 그룹에 적는다.
-    const inside: ClipElementMeta = !isOne ? meta : { name: meta.name, groupId: groups.createFor(layer, laid), ...frameClip(layer), alphaLocked: meta.alphaLocked };
+    const inside: ClipElementMeta = !isOne ? meta : { name: meta.name, groupId: groups.createFor(layer, laid), ...frameClip(layer), alphaLocked: meta.alphaLocked, layerRole: meta.layerRole };
     const isEdgeOnce = isOne && isEdgeInside;
     const edges = await edgeElements(layer, isEdgeOnce ? inside : meta, isEdgeOnce, edged);
     const parts = await make(inside);

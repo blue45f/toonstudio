@@ -219,8 +219,9 @@ export async function captureStudioSkiaDocumentForExport(
 
     const items = [...plan.items];
     // 지우개는 원고의 획만 걷어내고, 폴더의 혼합 모드는 종이에 닿지 않는다. 분리된 종이 레이어를 그리는 뷰포트와 같은 순서로 합성한다.
-    const compositePaperAfterErasing = !transparent && (elements.some(element => element.type === "draw" && element.mode === "eraser")
-      || plan.items.some(({ folder }) => folder !== undefined && folder.blendMode !== "source-over"));
+    const isErased = elements.some(element => element.type === "draw" && element.mode === "eraser");
+    const compositePaperAfterErasing = isErased
+      || (!transparent && plan.items.some(({ folder }) => folder !== undefined && folder.blendMode !== "source-over"));
     if (!transparent) {
       const background = backgroundItem(page, new Set(plan.ownedDocumentIds), documentWidth);
       if ("status" in background) return background;
@@ -283,8 +284,10 @@ export async function captureStudioSkiaDocumentForExport(
             context.fillRect(el.x * scale, el.y * scale, el.width * scale, el.height * scale);
           }
         }
-        context.fillStyle = page.bg;
-        context.fillRect(0, 0, documentWidth * scale, page.canvasH * scale);
+        if (!transparent) {
+          context.fillStyle = page.bg;
+          context.fillRect(0, 0, documentWidth * scale, page.canvasH * scale);
+        }
       } finally {
         context.restore();
       }

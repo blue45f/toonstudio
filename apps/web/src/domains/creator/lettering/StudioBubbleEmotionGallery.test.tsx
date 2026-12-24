@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioBubbleEmotionGallery } from "./StudioBubbleEmotionGallery";
@@ -15,25 +15,22 @@ describe("StudioBubbleEmotionGallery", () => {
     }
   });
 
-  it("대사를 입력하기 전에는 빈 상태 안내를 보여준다", () => {
+  it("대사를 입력하기 전에는 본보기 대사로 보여 주고 그렇다고 알린다", async () => {
     render(<StudioBubbleEmotionGallery />);
-    expect(screen.getByText("아직 대사가 없어요")).toBeTruthy();
-    expect(
-      screen.getByText(/위에 대사를 쓰면 6가지 감정 말풍선으로/)
-    ).toBeTruthy();
+    expect(screen.getByText(/^아직 대사가 없어요/u)).toBeTruthy();
+    expect((await screen.findByRole("img", { name: "분노 말풍선 미리보기" })).textContent).toBe("그만해!!!");
   });
 
-  it("대사를 입력하면 6개 미리보기 말풍선에 대사가 들어간다", () => {
+  it("대사를 입력하면 6개 미리보기 말풍선에 대사가 들어간다", async () => {
     render(<StudioBubbleEmotionGallery />);
     const textarea = screen.getByLabelText("내 대사로 미리보기");
-    fireEvent.change(textarea, { target: { value: "그만해!!!" } });
+    fireEvent.change(textarea, { target: { value: "거기 서!" } });
 
-    // 빈 상태 안내가 사라지고, 6개 미리보기 svg가 생긴다.
-    expect(screen.queryByText("아직 대사가 없어요")).toBeNull();
-    const previews = screen.getAllByRole("img", {
-      name: /말풍선 미리보기$/,
+    expect(screen.queryByText(/^아직 대사가 없어요/u)).toBeNull();
+    await waitFor(() => {
+      const previews = screen.getAllByRole("img", { name: /말풍선 미리보기$/u });
+      expect(previews.map((preview) => preview.textContent)).toEqual(Array.from({ length: 6 }, () => "거기 서!"));
     });
-    expect(previews.length).toBeGreaterThanOrEqual(6);
   });
 
   it("감정 강도 슬라이더가 있다", () => {

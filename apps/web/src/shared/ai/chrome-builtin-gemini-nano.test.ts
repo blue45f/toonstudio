@@ -6,6 +6,7 @@ import {
   summarizeEpisodeLoglineOnDevice,
   translateBalloonOnDevice,
 } from "./chrome-builtin-gemini-nano";
+import { generativeAiOffRuleNotice, setGenerativeAiOn } from "./generative-ai-switch";
 
 const MANAGED_GLOBALS = ["LanguageModel", "Translator", "Summarizer", "Rewriter", "ai"] as const;
 
@@ -202,5 +203,36 @@ describe("chrome-builtin-gemini-nano", () => {
     await expect(summarizeEpisodeLoglineOnDevice(sampleScript, { signal: controller.signal })).rejects.toMatchObject({
       name: "AbortError",
     });
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 브라우저 내장 AI", () => {
+  const session = { prompt: vi.fn(), rewrite: vi.fn(), translate: vi.fn(), summarize: vi.fn(), destroy: vi.fn() };
+  const create = vi.fn(async (_options?: { signal?: AbortSignal }) => session);
+  const useAll = () => { for (const key of ["LanguageModel", "Translator", "Summarizer", "Rewriter"] as const) setChromeGlobal(key, { availability: async () => "available", create }); };
+  afterEach(() => { setGenerativeAiOn(true); create.mockClear(); });
+
+  it("모델을 열지 않고 정해진 규칙으로 답하며, 이유를 «꺼 두어서»라고 말한다", async () => {
+    useAll(); setGenerativeAiOn(false);
+    const results = [
+      await compressDialogueForMobileBalloon("옥상 문이 잠기기 전에 열쇠를 되찾아야 해"),
+      await translateBalloonOnDevice("지금 갈게", "en"),
+      await summarizeEpisodeLoglineOnDevice("주은: 문을 열어 줘."),
+    ];
+    expect(create).not.toHaveBeenCalled();
+    for (const result of results) expect(result.engineUsed).toBe("local-deterministic-fallback");
+    expect([results[0]?.noticeKo, results[2]?.noticeKo]).toEqual([generativeAiOffRuleNotice(), generativeAiOffRuleNotice()]);
+    expect(results[1]).toMatchObject({ translatedText: null, machineTranslated: false, noticeKo: "생성형 AI를 꺼 두어서 번역하지 않고 식자와 용어집 준비 메모만 정리했어요." });
+  });
+
+  it("쓰는 중에 끄면 답을 기다리지 않고 규칙으로 답한다", async () => {
+    useAll();
+    create.mockImplementation(async (options) => ({ ...session, translate: vi.fn(() => new Promise((_resolve, reject) => {
+      options?.signal?.addEventListener("abort", () => { reject(options.signal?.reason); });
+    })) }));
+    const waiting = translateBalloonOnDevice("지금 갈게", "en");
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+    setGenerativeAiOn(false);
+    expect(await waiting).toMatchObject({ engineUsed: "local-deterministic-fallback", translatedText: null, noticeKo: expect.stringContaining("꺼 두어서") });
   });
 });

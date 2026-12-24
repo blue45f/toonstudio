@@ -163,7 +163,9 @@ describe("Studio Konva primitive node boundary", () => {
     expect(primitives.imports).toEqual([
       "react",
       "react-konva/lib/ReactKonvaCore",
+      "./canvas/StudioPaintBoundsGroup",
       "./render/studio-radial-line-geometry",
+      "./render/studio-late-art",
       "./render/studio-view-shadow",
       "./workspace/node-props",
       "./studio-element-model",

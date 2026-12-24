@@ -25,6 +25,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { downloadBlob } from "../export/studio-export";
 import {
@@ -238,7 +239,7 @@ export function PdfWorkbenchPage() {
       return next;
     });
     setWb((current) => removePdfSource(current, sourceId));
-    setNotice(bt(`${name}을(를) 워크벤치에서 뺐어요.`, `Removed ${name} from the workbench.`));
+    setNotice(bt(resolveJosa`${name}을(를) 워크벤치에서 뺐어요.`, `Removed ${name} from the workbench.`));
   };
 
   const clearAll = () => {

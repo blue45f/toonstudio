@@ -50,6 +50,15 @@ describe("useTranslatedResearchQuery + TranslatedQueryNotice", () => {
     expect(screen.getByText(/내장 용어 사전/)).toBeTruthy();
   });
 
+  // 변환어는 늘 영문이라 절반쯤은 조사를 고를 수 없다. 조사가 필요 없는 문장이어야 한다.
+  it.each([["밤", "night"], ["고양이", "cat"], ["비 오는 거리", "rain street"], ["숲속 오두막", "forest cabin"]])(
+    "%s 검색 안내에 두 벌 조사가 보이지 않는다",
+    (input, translated) => {
+      render(<Harness input={input} />);
+      expect(screen.getByRole("region", { name: "검색어 변환 안내" }).textContent).toContain(`‘${input}’ → ‘${translated}’ 검색 중이에요.`);
+    },
+  );
+
   it("변환어를 직접 고치면 그 값이 우선하고, 되돌리면 자동 변환으로 돌아간다", () => {
     render(<Harness input="숲속 오두막" />);
     const field = screen.getByLabelText("실제로 검색할 영문 검색어") as HTMLInputElement;

@@ -10,6 +10,7 @@ import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { normalizeStudioBg3dSceneDocument, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { createSceneGlbFixture, deferredSceneGlb, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
+import { studioBg3dSceneForCut } from "./studio-bg3d-opening";
 import { useStudioBg3dEditorRestoreEffects } from "./useStudioBg3dEditorRestoreEffects";
 import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
 import { commitStudioBg3dMeasurementEditorDocument, type StudioBg3dMeasurementEditorHost } from "./studio-bg3d-measurement-editor-host";
@@ -47,7 +48,7 @@ vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
 function historyRefs(): StudioBg3dHistoryCommandRefs {
   return { historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null } };
 }
-interface RestoreProps { readonly renderer: object; readonly session: object; readonly initialScene?: StudioBg3dSceneDocument; readonly initialDataUrl?: string; readonly recoveryCeiling?: boolean }
+interface RestoreProps { readonly renderer: object; readonly session: object; readonly initialScene?: StudioBg3dSceneDocument; readonly initialDataUrl?: string; readonly recoveryCeiling?: boolean; readonly openingScene?: StudioBg3dSceneDocument }
 
 /** 실제 hook·canonical parser·hydrate·binding·history를 쓰고 저장/renderer admission만 대기시킨다. */
 function useRestoreFixture(props: RestoreProps) {
@@ -66,7 +67,7 @@ function useRestoreFixture(props: RestoreProps) {
     setPhysicsPhase: vi.fn(), setPhysicsProgress: vi.fn(), setPhysicsCurrentSeconds: vi.fn(), setPhysicsError: vi.fn(), setFailedCloneIds: vi.fn(), setReadyCloneIds: vi.fn(),
     setGenericModelSourceFormats: vi.fn(), setGenericModelClassifications: vi.fn(), viewportHostRef: { current: null },
     captureInFlightRef: { current: false }, cameraLensGestureBeforeViewRef: { current: null } });
-  Object.assign(host.current, { open: true, operation: "update", modelRenderer: props.renderer, initialScene: props.initialScene, initialDataUrl: props.initialDataUrl,
+  Object.assign(host.current, { open: true, operation: "update", modelRenderer: props.renderer, initialScene: props.initialScene, initialDataUrl: props.initialDataUrl, openingScene: props.openingScene,
     recoveryQuality: { active: props.recoveryCeiling === true },
     modalAssetSessionRef: session, sceneRestoreAbortRef: restoreAbort, isModalAssetSessionCurrent: (candidate: object) => candidate === session.current,
     ...history, modelRootCacheRef: cache, modelLoadPendingRef: pending, attachmentByStorageModelIdRef: attachments, storageModelIdByAttachmentIdRef: storageIds,
@@ -123,6 +124,15 @@ describe("실제 restore hook의 초기 renderer 교체", () => {
         expect(quality?.shadows).toBe(false);
       }
     }
+  });
+
+  it("새로 열면 고른 컷의 비율로 시작하고, 그 비율을 되돌릴 수 있는 변경으로 남기지 않는다", async () => {
+    const openingScene = studioBg3dSceneForCut(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, { x: 60, y: 100, width: 600, height: 400 });
+    const view = renderHook(useRestoreFixture, { initialProps: { renderer: {}, session: {}, openingScene } });
+    await flush();
+    expect(view.result.current.document.output.exportAspectRatio).toBe(1.5);
+    expect(view.result.current.history.historyRef.current.map(({ document }) => document?.output.exportAspectRatio)).toEqual([1.5]);
+    expect(view.result.current.canUndo).toBe(false);
   });
 
   it("재개방 직후와 편집을 되돌린 뒤에는 묻지 않고, GPU 교체 중에는 실제 변경을 잊지 않는다", async () => {

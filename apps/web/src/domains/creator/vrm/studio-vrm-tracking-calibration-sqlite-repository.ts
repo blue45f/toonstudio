@@ -70,7 +70,7 @@ function unavailable(error: unknown, operation: string): never {
   if (error instanceof StudioVrmTrackingCalibrationRepositoryError) throw error;
   throw new StudioVrmTrackingCalibrationRepositoryError(
     "unavailable",
-    `VRM 트래킹 캘리브레이션 SQLite ${operation}를 완료하지 못했어요: ${
+    `VRM 트래킹 캘리브레이션 SQLite ${operation} 작업을 완료하지 못했어요: ${
       error instanceof Error ? error.message : String(error)
     }`,
     { cause: error },

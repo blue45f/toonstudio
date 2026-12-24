@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import "../studio-bg3d-panel-status-i18n";
 
 import {
@@ -95,7 +96,7 @@ export function StudioBg3dProceduralStarterPanel({
       if (result.ok) {
         setNotice({
           tone: "success",
-          message: `${asset.label}을(를) ${result.primitives.length}개 편집 파츠로 추가했어요.`,
+          message: resolveJosa`${asset.label}을(를) ${result.primitives.length}개 편집 파츠로 추가했어요.`,
         });
         return;
       }

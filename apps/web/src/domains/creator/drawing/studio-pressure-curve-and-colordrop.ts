@@ -1,8 +1,8 @@
 /**
- * Procreate급 압력 베지어 곡선(T3) 및 ColorDrop 임계값 스크럽 컨트롤러(T6) (AC-016).
+ * Procreate급 압력 베지어 곡선(T3)과 ColorDrop 허용치 환산(T6) (AC-016).
  *
  * - T3: 전역 + 브러시별 큐빅 베지어 압력 매핑(0..1 -> 0..1)과 대표 웹툰 프리셋 4종.
- * - T6: 컬러 드래그 -> 450ms 홀드 -> 좌우 스크럽(0~100% 허용 오차) -> sticky 임계값 기억.
+ * - T6: 끈 거리를 허용치로 바꾸는 계산. 캔버스에서 끌어 채우는 동작은 `studio-colordrop-gesture`가 맡는다.
  */
 
 import {
@@ -81,91 +81,6 @@ export function evaluateEffectivePressure(
   const afterGlobal = evaluatePressureCurve(rawPressure, globalCurve);
   if (!brushOverrideCurve) return afterGlobal;
   return evaluatePressureCurve(afterGlobal, brushOverrideCurve);
-}
-
-export interface ColorDropSessionState {
-  readonly phase: "idle" | "holding" | "scrubbing" | "committed";
-  readonly thresholdPercent: number;
-  readonly anchorX: number;
-  readonly anchorY: number;
-}
-
-export class ColorDropThresholdController {
-  private stickyThresholdPercent: number;
-  private readonly holdDelayMs: number;
-  private readonly scrubPixelsForFullRange: number;
-  private phase: ColorDropSessionState["phase"] = "idle";
-  private dropStartedAtMs = 0;
-  private anchorX = 0;
-  private anchorY = 0;
-  private scrubStartX = 0;
-  private scrubBaseThreshold = 0;
-  private currentThresholdPercent: number;
-
-  constructor(options: {
-    readonly initialThresholdPercent?: number;
-    readonly holdDelayMs?: number;
-    readonly scrubPixelsForFullRange?: number;
-  } = {}) {
-    const initial = Math.max(0, Math.min(100, options.initialThresholdPercent ?? 35));
-    this.stickyThresholdPercent = initial;
-    this.currentThresholdPercent = initial;
-    this.holdDelayMs = options.holdDelayMs ?? 450;
-    this.scrubPixelsForFullRange = options.scrubPixelsForFullRange ?? 240;
-  }
-
-  getStickyThresholdPercent(): number {
-    return this.stickyThresholdPercent;
-  }
-
-  beginDrop(x: number, y: number, nowMs: number): ColorDropSessionState {
-    this.phase = "holding";
-    this.dropStartedAtMs = nowMs;
-    this.anchorX = x;
-    this.anchorY = y;
-    this.scrubStartX = x;
-    this.currentThresholdPercent = this.stickyThresholdPercent;
-    this.scrubBaseThreshold = this.stickyThresholdPercent;
-    return this.snapshot();
-  }
-
-  moveDuringDrop(x: number, nowMs: number): ColorDropSessionState {
-    if (this.phase === "holding" && nowMs - this.dropStartedAtMs >= this.holdDelayMs) {
-      this.phase = "scrubbing";
-      this.scrubStartX = x;
-      this.scrubBaseThreshold = this.currentThresholdPercent;
-    }
-    if (this.phase === "scrubbing") {
-      const deltaPercent = ((x - this.scrubStartX) / this.scrubPixelsForFullRange) * 100;
-      this.currentThresholdPercent = Math.round(
-        Math.max(0, Math.min(100, this.scrubBaseThreshold + deltaPercent)),
-      );
-    }
-    return this.snapshot();
-  }
-
-  commitDrop(): ColorDropSessionState {
-    this.stickyThresholdPercent = this.currentThresholdPercent;
-    this.phase = "committed";
-    const snap = this.snapshot();
-    this.phase = "idle";
-    return snap;
-  }
-
-  cancelDrop(): ColorDropSessionState {
-    this.currentThresholdPercent = this.stickyThresholdPercent;
-    this.phase = "idle";
-    return this.snapshot();
-  }
-
-  private snapshot(): ColorDropSessionState {
-    return Object.freeze({
-      phase: this.phase,
-      thresholdPercent: this.currentThresholdPercent,
-      anchorX: this.anchorX,
-      anchorY: this.anchorY,
-    });
-  }
 }
 
 /** 드래그 거리(0..1)를 실시간 CIE ΔE / RGB ColorDrop 허용치로 매핑한다. */

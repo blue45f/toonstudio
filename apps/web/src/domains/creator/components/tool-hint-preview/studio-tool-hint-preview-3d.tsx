@@ -1,5 +1,7 @@
 import { COLOR, previewVariantMatches } from "./studio-tool-hint-preview-shared";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { ReactElement } from "react";
 
 /**
@@ -298,10 +300,10 @@ export function CameraActionPreview({
   if (action === "quad") {
     const closeQuad = previewVariantMatches(variant, "close");
     const panes = [
-      { x: 48, y: 19, label: "정", scene: "M58 43h36M76 27v20M64 35h24" },
-      { x: 109, y: 19, label: "측", scene: "M122 44h30l-8-11h-14Z" },
-      { x: 48, y: 55, label: "상", scene: "M61 77h30V62H61Zm8-15v15m14-15v15" },
-      { x: 109, y: 55, label: "원", scene: "m118 78 12-14 9 8 8-7 9 13" },
+      { x: 48, y: 19, label: translateBilingualPair("studio.toolHintPicture", "정", "F"), scene: "M58 43h36M76 27v20M64 35h24" },
+      { x: 109, y: 19, label: translateBilingualPair("studio.toolHintPicture", "측", "S"), scene: "M122 44h30l-8-11h-14Z" },
+      { x: 48, y: 55, label: translateBilingualPair("studio.toolHintPicture", "상", "T"), scene: "M61 77h30V62H61Zm8-15v15m14-15v15" },
+      { x: 109, y: 55, label: translateBilingualPair("studio.toolHintPicture", "원", "P"), scene: "m118 78 12-14 9 8 8-7 9 13" },
     ] as const;
     return (
       <g data-preview-operation={closeQuad ? "quad-view-close" : "quad-view-open"}>

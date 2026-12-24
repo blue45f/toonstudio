@@ -12,6 +12,8 @@
  * - 4 Export Formats (`PDF`, `Docx`, `Html` with UTF-8 BOM, `Txt` with UTF-8 BOM) & Explore (`OnlyOne` vs `Multiple` KnowHow)
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const CREATOR_PLUS_CREDIT_COSTS = {
   TG_PROMPT: 3,
   TG_SPLIT_CUT: 3,
@@ -395,7 +397,7 @@ export function generateTgPlotSuggestionAndQuestions(
 
   const plotSuggestion = hasClimax
     ? `${shortChar} 앞에 숨겨진 진실의 단서가 드러나지만, 가장 신뢰하던 동료가 예상치 못한 선택을 하며 클리프행어로 전환돼요.`
-    : `${shortChar}이(가) 첫 번째 시련을 돌파한 직후, 사건의 배후에 있는 인물의 정체가 암시되며 긴장감이 고조돼요.`;
+    : resolveJosa`${shortChar}이(가) 첫 번째 시련을 돌파한 직후, 사건의 배후에 있는 인물의 정체가 암시되며 긴장감이 고조돼요.`;
 
   const modeNoun =
     agentCategory === "webtoon" ? "웹툰 컷" : agentCategory === "novel" ? "웹소설 챕터" : "영화 씬";

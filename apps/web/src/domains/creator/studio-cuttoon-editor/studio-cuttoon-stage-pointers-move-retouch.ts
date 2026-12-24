@@ -9,7 +9,8 @@ import {
 } from "../filter/liquify-pointer";
 import { studioLiquifyDragMinDistance } from "../filter/liquify-stroke-sampling";
 import { appendStudioRasterRetouchDragPoint } from "../render/studio-raster-retouch-stroke-sampling";
-import { isMeaningfulMarquee, normalizeMarqueeRect } from "../selection/selection";
+import { isMeaningfulMarquee } from "../selection/selection";
+import { followStudioMarquee } from "../selection/studio-marquee-selection";
 import { snapshotStudioStagePointerBatchMapper } from "../canvas/studio-stage-pointer-coordinate";
 import {
   appendBrushPointInPlace,
@@ -252,10 +253,9 @@ export function handleStudioStagePointerRetouchAndCursorMove(
     const stage = e.target.getStage();
     const pos = stage?.getRelativePointerPosition();
     if (stage && pos) {
-      const s = marqueeStartRef.current;
-      const rect = normalizeMarqueeRect(s.x, s.y, pos.x, pos.y);
-      scheduleMarqueeRect(rect);
-      if (isMeaningfulMarquee(rect)) noteStudioMarqueeDrawn(stage);
+      const area = followStudioMarquee(marqueeStartRef.current, pos);
+      scheduleMarqueeRect(area);
+      if (isMeaningfulMarquee(area)) noteStudioMarqueeDrawn(stage);
     }
     return true;
   }

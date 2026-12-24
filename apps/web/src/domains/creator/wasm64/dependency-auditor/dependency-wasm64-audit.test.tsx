@@ -4,7 +4,10 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { LEGACY_WASM64_RATCHET_PACKAGES } from "../../host-characterization-audit";
 
 import {
   AUDIT_MANIFEST_PATH,
@@ -42,18 +45,26 @@ function countLines(content: string): number {
   return content.split(/\r?\n/u).length;
 }
 
+/** 파일이 그 패키지를 import 구문으로 부르는지(주석·문자열은 빼고) 본다. 기록표의 숫자를 센 기준과 같다. */
+function importsPackage(relPath: string, packageName: string): boolean {
+  const source = readFileSync(path.join(REPO_ROOT, relPath), "utf8");
+  return ts
+    .preProcessFile(source, true, true)
+    .importedFiles.some(({ fileName }) => fileName === packageName || fileName.startsWith(`${packageName}/`));
+}
+
 describe("1. 실제 저장소 정본 정합성 검증", () => {
-  it("카탈로그 24종 전원이 루트 package.json dependencies에 실존하며 선언 버전이 1:1 일치한다", () => {
+  it("카탈로그 23종 전원이 루트 package.json dependencies에 실존하며 선언 버전이 1:1 일치한다", () => {
     const rootPkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")) as {
       readonly dependencies: Record<string, string>;
     };
-    expect(MEASURED_DEPENDENCY_AUDIT_CATALOG).toHaveLength(24);
+    expect(MEASURED_DEPENDENCY_AUDIT_CATALOG).toHaveLength(23);
     for (const entry of MEASURED_DEPENDENCY_AUDIT_CATALOG) {
       expect(rootPkg.dependencies[entry.packageName]).toBe(entry.version);
     }
   });
 
-  it("루트 package.json 런타임 의존성 총개수가 실측 상수(106종)와 일치한다", () => {
+  it("루트 package.json 런타임 의존성 총개수가 실측 상수(104종)와 일치한다", () => {
     const rootPkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")) as {
       readonly dependencies: Record<string, string>;
     };
@@ -71,11 +82,12 @@ describe("1. 실제 저장소 정본 정합성 검증", () => {
     expect(existsSync(path.join(REPO_ROOT, "crates/studio-engine-vello/Cargo.toml"))).toBe(true);
   });
 
-  it("카탈로그 모든 패키지의 sampleImportPaths가 저장소에 실존하는 파일이다", () => {
+  it("sampleImportPaths는 그 패키지를 실제로 import하는 파일이고, 부르는 곳이 없는 패키지만 비어 있다", () => {
     for (const entry of MEASURED_DEPENDENCY_AUDIT_CATALOG) {
-      expect(entry.sampleImportPaths.length).toBeGreaterThan(0);
+      expect(entry.sampleImportPaths.length > 0, entry.packageName).toBe(entry.importFileCount > 0);
       for (const relPath of entry.sampleImportPaths) {
         expect(existsSync(path.join(REPO_ROOT, relPath)), `missing sample path: ${relPath}`).toBe(true);
+        expect(importsPackage(relPath, entry.packageName), `${relPath} imports ${entry.packageName}`).toBe(true);
       }
     }
   });
@@ -83,7 +95,7 @@ describe("1. 실제 저장소 정본 정합성 검증", () => {
   it("정적 실측 범위 메타데이터와 미실측 런타임 경계를 정직하게 분리해 기록한다", () => {
     const plan = evaluateDependencyCutoverPlan();
     expect(plan.auditScopeKind).toBe(AUDIT_SCOPE_KIND);
-    expect(plan.auditScopeKind).toBe("repo-static-import-audit-2026-11-25");
+    expect(plan.auditScopeKind).toBe("repo-static-import-audit-2026-12-24");
     expect(plan.measuredAt).toBe(AUDIT_MEASURED_AT);
     expect(plan.manifestPath).toBe(AUDIT_MANIFEST_PATH);
     expect(plan.scannedDirectory).toBe(AUDIT_SCANNED_DIRECTORY);
@@ -95,18 +107,30 @@ describe("1. 실제 저장소 정본 정합성 검증", () => {
 });
 
 describe("2. 카탈로그 불변식 및 중복 의존성군 구조", () => {
-  it("카탈로그 24종은 중복 없는 고유 패키지명으로 구성된다", () => {
+  it("카탈로그 23종은 중복 없는 고유 패키지명으로 구성된다", () => {
     const names = MEASURED_DEPENDENCY_AUDIT_CATALOG.map((e) => e.packageName);
-    expect(new Set(names).size).toBe(24);
+    expect(new Set(names).size).toBe(23);
   });
 
-  it("모든 항목의 prod + test 임포트 합이 importFileCount와 일치하고 1 이상이다", () => {
+  it("모든 항목의 prod + test 임포트 합이 importFileCount와 일치하고, 측정한 날이 같다", () => {
     for (const entry of MEASURED_DEPENDENCY_AUDIT_CATALOG) {
       expect(entry.prodImportFileCount + entry.testImportFileCount).toBe(entry.importFileCount);
-      expect(entry.importFileCount).toBeGreaterThanOrEqual(1);
-      expect(entry.prodImportFileCount).toBeGreaterThanOrEqual(1);
-      expect(entry.measuredAt).toBe("2026-11-25");
+      expect(entry.measuredAt).toBe("2026-12-24");
     }
+  });
+
+  it("운영 임포트가 0인 패키지는 운영에서 걷어 낸 것으로 따로 지키는 목록과 정확히 같다", () => {
+    // 걷어 낸 7종 가운데 bezier-js는 package.json에서도 빠졌고, lazy-brush는 시험에서도 부르지 않는다.
+    const removedFromProduction = MEASURED_DEPENDENCY_AUDIT_CATALOG
+      .filter((entry) => entry.prodImportFileCount === 0)
+      .map((entry) => entry.packageName);
+    expect(new Set(removedFromProduction)).toEqual(
+      new Set(LEGACY_WASM64_RATCHET_PACKAGES.filter((name) => name !== "bezier-js")),
+    );
+    expect(
+      MEASURED_DEPENDENCY_AUDIT_CATALOG.filter((entry) => entry.importFileCount === 0).map((entry) => entry.packageName),
+    ).toEqual(["lazy-brush"]);
+    expect(getDependencyAuditEntry("bezier-js")).toBeUndefined();
   });
 
   it("2D 렌더러 5중첩 중복군이 konva·react-konva·pixi.js·phaser·paper·canvaskit-wasm 6종으로 매핑된다", () => {
@@ -123,14 +147,14 @@ describe("2. 카탈로그 불변식 및 중복 의존성군 구조", () => {
     expect(members).toEqual(["spectral.js", "colormix", "colorjs.io", "culori"]);
   });
 
-  it("곡선·스트로크 5중첩 중복군이 perfect-freehand·lazy-brush·simplify-js·fit-curve·bezier-js 5종으로 매핑된다", () => {
-    const members = MEASURED_DEPENDENCY_AUDIT_CATALOG.filter((e) => e.overlapGroupId === "curve-stroke-5-overlap").map(
+  it("곡선·스트로크 4중첩 중복군이 perfect-freehand·lazy-brush·simplify-js·fit-curve 4종으로 매핑된다", () => {
+    const members = MEASURED_DEPENDENCY_AUDIT_CATALOG.filter((e) => e.overlapGroupId === "curve-stroke-4-overlap").map(
       (e) => e.packageName,
     );
-    expect(members).toEqual(["perfect-freehand", "lazy-brush", "simplify-js", "fit-curve", "bezier-js"]);
+    expect(members).toEqual(["perfect-freehand", "lazy-brush", "simplify-js", "fit-curve"]);
   });
 
-  it("7개 중복 의존성군이 전체 24종 패키지를 누락·중복 없이 분할한다", () => {
+  it("7개 중복 의존성군이 전체 23종 패키지를 누락·중복 없이 분할한다", () => {
     const groupIds = new Set(DEPENDENCY_OVERLAP_GROUPS.map((g) => g.id));
     let total = 0;
     for (const gid of groupIds) {
@@ -138,14 +162,14 @@ describe("2. 카탈로그 불변식 및 중복 의존성군 구조", () => {
       expect(count).toBeGreaterThanOrEqual(1);
       total += count;
     }
-    expect(total).toBe(24);
+    expect(total).toBe(23);
   });
 
   it("getDependencyAuditEntry는 등록 패키지를 조회하고 미등록 이름은 undefined를 반환한다", () => {
     const konva = getDependencyAuditEntry("konva");
-    expect(konva?.importFileCount).toBe(122);
-    expect(konva?.prodImportFileCount).toBe(87);
-    expect(getDependencyAuditEntry("three")?.importFileCount).toBe(653);
+    expect(konva?.importFileCount).toBe(98);
+    expect(konva?.prodImportFileCount).toBe(57);
+    expect(getDependencyAuditEntry("three")?.importFileCount).toBe(1237);
     expect(getDependencyAuditEntry("non-existent-pkg")).toBeUndefined();
   });
 });
@@ -157,8 +181,8 @@ describe("3. 전환 플래너 엔진 (Wave 1~4 · 카테고리 · Safari 가드)
     expect(plan.categoryFilter).toBe("all");
     expect(plan.maintainSafariWasm32Fallback).toBe(true);
     expect(plan.safariCompatibilityMode).toBe("dual-wasm64-wasm32-safe");
-    expect(plan.metrics.totalCatalogPackages).toBe(24);
-    expect(plan.metrics.totalAuditedPackages).toBe(24);
+    expect(plan.metrics.totalCatalogPackages).toBe(23);
+    expect(plan.metrics.totalAuditedPackages).toBe(23);
   });
 
   it("Wave 1 → 2 → 3 → 4로 진행할수록 제거·통합 수, 중복군 해소율, Rust·WASM64 커버리지가 단조 증가한다", () => {
@@ -178,7 +202,7 @@ describe("3. 전환 플래너 엔진 (Wave 1~4 · 카테고리 · Safari 가드)
     expect(plan.metrics.rustWasm64CoveragePct).toBe(100);
     expect(plan.metrics.deferredPackageCount).toBe(0);
     expect(plan.metrics.resolvedOverlapGroupCount).toBe(plan.metrics.overlapGroupCount);
-    expect(plan.metrics.replaceWithRustWasm64Count).toBe(17);
+    expect(plan.metrics.replaceWithRustWasm64Count).toBe(16);
     expect(plan.metrics.consolidateSingleLibCount).toBe(2);
     expect(plan.metrics.lazyIsolateChunkCount).toBe(3);
     expect(plan.metrics.keepPlatformCoreCount).toBe(2);
@@ -192,9 +216,9 @@ describe("3. 전환 플래너 엔진 (Wave 1~4 · 카테고리 · Safari 가드)
     expect(colorGroup?.removableOrConsolidatableCount).toBe(3);
   });
 
-  it("Wave 2 완료 시 곡선·스트로크 5중첩, 절차적 브러시 2중첩, 2D 공간·불리언 2중첩이 모두 100% 해소된다", () => {
+  it("Wave 2 완료 시 곡선·스트로크 4중첩, 절차적 브러시 2중첩, 2D 공간·불리언 2중첩이 모두 100% 해소된다", () => {
     const plan = evaluateDependencyCutoverPlan({ targetWave: 2 });
-    for (const gid of ["curve-stroke-5-overlap", "procedural-brush-sketch-2-overlap", "spatial-boolean-2-overlap"] as const) {
+    for (const gid of ["curve-stroke-4-overlap", "procedural-brush-sketch-2-overlap", "spatial-boolean-2-overlap"] as const) {
       const group = plan.overlapGroups.find((g) => g.groupId === gid);
       expect(group?.isFullyResolved, `expected ${gid} resolved at Wave 2`).toBe(true);
       expect(group?.resolutionPct).toBe(100);
@@ -211,11 +235,11 @@ describe("3. 전환 플래너 엔진 (Wave 1~4 · 카테고리 · Safari 가드)
     expect(renderer2d?.isFullyResolved).toBe(false);
   });
 
-  it("5개 카테고리 필터 각각이 해당 카테고리 패키지만 정확히 반환하고 합계가 24종이다", () => {
+  it("5개 카테고리 필터 각각이 해당 카테고리 패키지만 정확히 반환하고 합계가 23종이다", () => {
     let sum = 0;
     const expectedCounts: Record<DependencyAuditCategory, number> = {
       "2d-canvas-renderer": 8,
-      "stroke-geometry": 7,
+      "stroke-geometry": 6,
       "color-physics": 4,
       "3d-cad-engine": 4,
       "image-vision": 1,
@@ -226,7 +250,7 @@ describe("3. 전환 플래너 엔진 (Wave 1~4 · 카테고리 · Safari 가드)
       expect(plan.entries.every((e) => e.category === meta.id)).toBe(true);
       sum += plan.entries.length;
     }
-    expect(sum).toBe(24);
+    expect(sum).toBe(23);
   });
 
   it("모든 웨이브·카테고리 조합에서 activeWaveEntries + deferredEntries === entries가 성립한다", () => {
@@ -264,7 +288,7 @@ describe("3. 전환 플래너 엔진 (Wave 1~4 · 카테고리 · Safari 가드)
     const plan = evaluateDependencyCutoverPlan({ targetWave: 4 });
     expect(plan.waveBreakdown).toHaveLength(4);
     const last = plan.waveBreakdown[3]!;
-    expect(last.cumulativeAddressedCount).toBe(24);
+    expect(last.cumulativeAddressedCount).toBe(23);
     expect(last.cumulativeRemovableCount).toBe(plan.metrics.removableOrConsolidatableCount);
     expect(last.cumulativeOverlapResolutionPct).toBe(100);
     expect(last.cumulativeRustCoveragePct).toBe(100);
@@ -272,11 +296,11 @@ describe("3. 전환 플래너 엔진 (Wave 1~4 · 카테고리 · Safari 가드)
 });
 
 describe("4. ADR Markdown 및 JSON 내보내기", () => {
-  it("한글 ADR Markdown이 실측 범위, 24종 매트릭스, 체크리스트, 미실측 분리를 포함한다", () => {
+  it("한글 ADR Markdown이 실측 범위, 23종 매트릭스, 체크리스트, 미실측 분리를 포함한다", () => {
     const plan = evaluateDependencyCutoverPlan({ targetWave: 4 });
     const md = exportDependencyAuditMarkdown(plan, "ko");
     expect(md).toContain("# ADR 초안:");
-    expect(md).toContain("repo-static-import-audit-2026-11-25");
+    expect(md).toContain("repo-static-import-audit-2026-12-24");
     expect(md).toContain("`konva`");
     expect(md).toContain("`canvaskit-wasm`");
     expect(md).toContain("`@techstark/opencv-js`");
@@ -337,10 +361,10 @@ describe("5. StudioDependencyWasm64AuditPanel UI 인터랙션 및 순수 시맨�
     }
   });
 
-  it("props 없이 단독 렌더해도 24종 매트릭스·실측 배지·순수 시맨틱 SVG를 정상 표시한다", () => {
+  it("props 없이 단독 렌더해도 23종 매트릭스·실측 배지·순수 시맨틱 SVG를 정상 표시한다", () => {
     render(<StudioDependencyWasm64AuditPanel />);
     expect(screen.getByTestId("dependency-wasm64-audit-panel")).toBeTruthy();
-    expect(screen.getByTestId("dep-audit-scope-badge").textContent).toBe("repo-static-import-audit-2026-11-25");
+    expect(screen.getByTestId("dep-audit-scope-badge").textContent).toBe("repo-static-import-audit-2026-12-24");
     // 실측 바이트(위 1번 시험이 저장소 파일과 맞춘 값)를 KiB 소수 둘째 자리로 보여 준다. wasm을 다시 빌드해도
     // 상수 한 곳만 바꾸면 된다.
     expect(screen.getByTestId("dep-audit-wasm-size-badge").textContent).toContain(
@@ -348,7 +372,7 @@ describe("5. StudioDependencyWasm64AuditPanel UI 인터랙션 및 순수 시맨�
     );
     expect(screen.getByTestId("dep-audit-wasm-size-badge").textContent).toMatch(/^Rust Core \d+\.\d{2} KiB$/u);
     expect(screen.getByTestId("dep-audit-convergence-svg").getAttribute("role")).toBe("img");
-    expect(screen.getAllByTestId(/^dep-audit-row-/u)).toHaveLength(24);
+    expect(screen.getAllByTestId(/^dep-audit-row-/u)).toHaveLength(23);
   });
 
   it("initialWave · initialCategory · locale='en' · className props가 초기 렌더에 정확히 반영된다", () => {
@@ -371,7 +395,7 @@ describe("5. StudioDependencyWasm64AuditPanel UI 인터랙션 및 순수 시맨�
   it("Wave 1→4 전환 버튼 클릭 시 KPI·SVG 속성이 즉시 갱신되고 onPlanChange 콜백이 호출된다", () => {
     const onPlanChange = vi.fn();
     render(<StudioDependencyWasm64AuditPanel onPlanChange={onPlanChange} />);
-    expect(screen.getByTestId("dep-audit-kpi-overlap").textContent).toBe("36%");
+    expect(screen.getByTestId("dep-audit-kpi-overlap").textContent).toBe("33%");
     expect(screen.getByTestId("dep-audit-convergence-svg").getAttribute("data-target-wave")).toBe("1");
 
     fireEvent.click(screen.getByTestId("dep-audit-wave-4"));
@@ -384,8 +408,9 @@ describe("5. StudioDependencyWasm64AuditPanel UI 인터랙션 및 순수 시맨�
   it("카테고리 필터 클릭 시 매트릭스 행 수가 해당 카테고리 패키지 수로 즉시 필터링된다", () => {
     render(<StudioDependencyWasm64AuditPanel />);
     fireEvent.click(screen.getByTestId("dep-audit-cat-stroke-geometry"));
-    expect(screen.getAllByTestId(/^dep-audit-row-/u)).toHaveLength(7);
-    expect(screen.getByTestId("dep-audit-row-bezier-js")).toBeTruthy();
+    expect(screen.getAllByTestId(/^dep-audit-row-/u)).toHaveLength(6);
+    expect(screen.getByTestId("dep-audit-row-fit-curve")).toBeTruthy();
+    expect(screen.queryByTestId("dep-audit-row-bezier-js")).toBeNull();
 
     fireEvent.click(screen.getByTestId("dep-audit-cat-image-vision"));
     expect(screen.getAllByTestId(/^dep-audit-row-/u)).toHaveLength(1);

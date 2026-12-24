@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -30,6 +30,9 @@ import {
 } from "./studio-filter-comparison-view";
 import { createStudioFilterPreviewSwatchRgba } from "./studio-filter-split-preview";
 import { StudioFilterDialog } from "./StudioFilterDialog";
+
+// 버튼을 누를 때마다 엔진 모듈을 처음 불러온다. 바쁜 기계에서는 그 시간만으로 기본 대기 1초를 넘긴다.
+configure({ asyncUtilTimeout: 10_000 });
 
 function countRgbDiffs(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
   let diff = 0;
@@ -148,14 +151,14 @@ describe("studio-advanced-optical-filters — 신규 광학·질감 필터 6종 
     fireEvent.click(details.querySelector("summary")!);
     fireEvent.click(document.querySelector('[data-studio-filter-adjustment-brush-run="true"]')!);
     await waitFor(() => {
-      expect(screen.getByText(/비파괴 부분 조정 적용 완료/u)).toBeTruthy();
+      expect(screen.getByText(/작은 미리보기에 칠해 봤어요: 부분 밝히기\. 그림은 바뀌지 않아요/u)).toBeTruthy();
     });
 
     // 공간 브러시(Pencil Filter - 광채) 실행
     fireEvent.click(screen.getByRole("button", { name: "광채 브러시" }));
     fireEvent.click(document.querySelector('[data-studio-filter-adjustment-brush-run="true"]')!);
     await waitFor(() => {
-      expect(screen.getByText(/공간 조정 브러시\(광채\)/u)).toBeTruthy();
+      expect(screen.getByText(/작은 미리보기에 칠해 봤어요: 광채 브러시/u)).toBeTruthy();
     });
 
     // 3. 선화 벡터 추출 실행
@@ -168,7 +171,7 @@ describe("studio-advanced-optical-filters — 신규 광학·질감 필터 6종 
     // 4. 신규 광학 필터 스택 토글(Relief HQ + Inflate)
     fireEvent.click(document.querySelector('[data-studio-optical-filter-toggle="relief-hq"]')!);
     await waitFor(() => {
-      expect(screen.getByText(/광학 스택 1단/u)).toBeTruthy();
+      expect(screen.getByText(/작은 미리보기에 켠 효과: Relief HQ\. 그림은 바뀌지 않아요/u)).toBeTruthy();
     });
   });
 });

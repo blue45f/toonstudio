@@ -243,12 +243,12 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
     tabLabel: bi("② 3D 배경·캐릭터·벡터", "2. 3D, VRM & Vector"),
     title: bi("3D 배경 · 캐릭터 포즈 · 벡터 선화 브리지", "3D Backgrounds, Character Posing & Vector Lineart Bridge"),
     subtitle: bi(
-      "대용량 SketchUp/GLB/VRM 로컬 로딩, 3D→2D 조명 동기화·툰 선화, 벡터 경로 편집 비교",
-      "Comparing large local SketchUp/GLB/VRM loading, 3D-to-2D light sync, toon lines & vector paths",
+      "대용량 SketchUp/GLB/VRM 로컬 로딩, 3D 조명·툰 선화, 벡터 경로 편집 비교",
+      "Comparing large local SketchUp/GLB/VRM loading, 3D lighting, toon lines & vector paths",
     ),
     whenToUseGuide: bi(
-      "복잡한 건축·메카닉 자체 모델링과 하이엔드 렌더링은 Blender, 한국 웹툰 특화 기성 배경 구매는 ACON3D가 정석이에요. ToonStudio는 구매·제작한 .skp/GLB/VRM을 브라우저 로컬(최대 1 GiB)로 바로 불러 카메라 컷·조명 동기화·2D 컷 합성을 한 화면에서 끝낼 때 가장 빨라요.",
-      "Use Blender for complex scratch modeling/rendering and ACON3D for ready-made Korean webtoon background packs. Use ToonStudio to load those .skp/GLB/VRM assets locally (up to 1 GiB) and compose shots, light sync & 2D cut integration in one screen.",
+      "복잡한 건축·메카닉 자체 모델링과 하이엔드 렌더링은 Blender, 한국 웹툰 특화 기성 배경 구매는 ACON3D가 정석이에요. ToonStudio는 구매·제작한 .skp/GLB/VRM을 브라우저 로컬(최대 1 GiB)로 바로 불러 카메라 컷·3D 조명·2D 컷 합성을 한 화면에서 끝낼 때 가장 빨라요.",
+      "Use Blender for complex scratch modeling/rendering and ACON3D for ready-made Korean webtoon background packs. Use ToonStudio to load those .skp/GLB/VRM assets locally (up to 1 GiB) and frame shots, light the set and place it in 2D cuts in one screen.",
     ),
     criteria: [
       {
@@ -307,16 +307,16 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
       },
       {
         id: "3d-to-2d-light-sync",
-        title: bi("3D→2D 조명 동기화 · 툰 선화 · 물리", "3D→2D Light Sync, Toon Lines & Physics"),
+        title: bi("3D 조명 · 툰 선화 · 물리", "3D Lighting, Toon Lines & Physics"),
         summary: bi(
-          "3D 배경 광원을 2D 캐릭터 명암·림라이트에 맞추고 은선·물리를 컷에 반영",
-          "Syncing 3D set lighting to 2D character shading, toon line extraction & deterministic physics",
+          "3D 배경의 조명을 정하고 은선·물리를 컷에 반영",
+          "Lighting the 3D set, toon line extraction & deterministic physics",
         ),
         toonStudioEvidence: {
           maturity: "current",
           summary: bi(
-            "Three.js+VRM 기본 3D 권위 + Babylon.js 전문 패스 분리 + 3D→2D 캐릭터 조명 동기화 + Rapier3D(Apache-2.0) 결정적 물리 통합",
-            "Three.js+VRM primary 3D + isolated Babylon.js specialist passes + 3D→2D character light sync + Rapier3D (Apache-2.0) physics",
+            "Three.js+VRM 기본 3D 권위 + Babylon.js 전문 패스 분리 + 3D 빛으로 셈한 캐릭터 채색 참고색 + Rapier3D(Apache-2.0) 결정적 물리 통합",
+            "Three.js+VRM primary 3D + isolated Babylon.js specialist passes + shading reference colors from the 3D light + Rapier3D (Apache-2.0) physics",
           ),
           repoPaths: [
             "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
@@ -327,8 +327,8 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
         cells: {
           toonstudio: {
             status: "current",
-            label: bi("3D→2D 광원 동기화 + VRM", "3D→2D light sync + VRM"),
-            detail: bi("배경 광원 색온도→2D 명암 연동 · Rapier Apache-2.0", "Maps 3D sun/ambient to 2D shading + Apache-2.0 Rapier"),
+            label: bi("3D 조명 + VRM", "3D lighting + VRM"),
+            detail: bi("캐릭터 채색 참고색 표시 · Rapier Apache-2.0", "Shows shading reference colors + Apache-2.0 Rapier"),
           },
           csp: {
             status: "native-strength",

@@ -11,6 +11,7 @@
 import { ArrowLeft, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import "../storyworld-status-i18n";
 
 import type { StoryworldProject, StoryworldQuestionId, StoryworldSceneRole } from "../studio-storyworld-causality";
@@ -166,7 +167,7 @@ export function StudioStoryPlausibilityQuestionnaire(props: QuestionnaireProps) 
     if (!next) return;
     setSceneId(next.id);
     setQuestion("roles");
-    setMessage(`장면 ${next.order}. ${next.title}로 옮겼어요.`);
+    setMessage(resolveJosa`장면 ${next.order}. ${next.title}(으)로 옮겼어요.`);
     focusSoon(headingRef.current);
   };
   const advance = () => {
@@ -201,7 +202,7 @@ export function StudioStoryPlausibilityQuestionnaire(props: QuestionnaireProps) 
     if (readOnly) return;
     const next = markQuestion(project, scene.id, question, state);
     if (next !== project) {
-      props.onApply(next, `‘${scene.title}’의 ${definition?.label ?? ""}을(를) ‘${state === "unknown" ? "모름" : state === "skipped" ? "건너뜀" : "해당 없음"}’으로 표시했어요.`);
+      props.onApply(next, resolveJosa`‘${scene.title}’의 ${definition?.label ?? ""}을(를) ‘${state === "unknown" ? "모름" : state === "skipped" ? "건너뜀" : "해당 없음"}’으로 표시했어요.`);
     }
     clearDraft(question);
     advance();

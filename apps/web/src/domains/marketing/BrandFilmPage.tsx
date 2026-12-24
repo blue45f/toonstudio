@@ -1,4 +1,5 @@
-import { defineBilingualText, translateParallelBilingualCopy, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { defineBilingualText, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { translateParallelBilingualCopy } from "@/shared/lib/i18n-bilingual-tree";
 import { SITE_URL } from "@toonstudio/contracts/business";
 import {
   ArrowRight,

@@ -142,6 +142,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
       ours("view/fullscreen", "전체화면."),
       ours("view/save-current-view", "현재 보기 저장."),
       ours("view/restore-view", "보기 복원."),
+      ours("view/compare-opening", "열었을 때와 비교 — 처음 모습과 지금을 번갈아 본다."),
       // 검수·미리보기 3종(타임라인·세로 스크롤·스토리보드)은 View 중복을 제거했다 —
       // 같은 핸들러의 단일 행이 Animation/Comic 그룹에 있다(메뉴당 한 문 원칙).
     ],
@@ -162,7 +163,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
         "캔버스 크기·매직 리사이즈·가이드까지. 문서 DPI 와 작업 색공간 선택은 없다(내보내기에만 DPI 가 있다).",
         "canvas/canvas-settings",
       ),
-      gap("Crop/Trim", "레이어 자르기는 레이어 메뉴에 있고 캔버스 자르기는 없다."),
+      gap("Crop/Trim", "레이어 자르기는 레이어 메뉴에 있다. 페이지 자르기는 메뉴 없이 설정 패널 «페이지» 탭의 «페이지 자르기·늘리기»에 있다."),
       part(
         "웹툰 세로 캔버스",
         "현재 드로잉에서 네이버·카카오·WEBTOON Canvas·1080 고화질 비율을 단일 Undo 커밋으로 적용하고 플랫폼 폭 가이드를 직접 켠다.",
@@ -260,6 +261,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
       ),
     ],
     extras: [
+      ours("select/object-lasso", "올가미로 요소 고르기 — 픽셀이 아니라 선·글자·그림을 둘러싸서 고른다."),
       ours("select/select-all", "모두 선택 — §15.3 행에 명시가 없으나 Select 가 정본 위치다."),
       ours("select/deselect", "선택 해제."),
       ours("select/invert-selection", "선택 반전."),
@@ -400,7 +402,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     rows: [
       part(
         "Panel/Frame Border",
-        "컷 추가, 사선 컷, 나누기, 컷 템플릿과 콜라주는 메뉴에서 연다. 테두리 굵기·색과 분할 비율은 컷을 고른 인스펙터 전용이다.",
+        "컷 추가, 사선 컷, 나누기와 합치기, 컷 템플릿과 콜라주는 메뉴에서 연다. 테두리 굵기·색과 분할 비율은 컷을 고른 인스펙터 전용이다.",
         "comic/add-cut",
         "comic/cut-tools",
         "comic/collage",

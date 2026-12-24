@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { isStudioModalPress } from "./runtime/useStudioMenuPopoverDismiss";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 const ExportPanel = lazyRetry(() => import("../export/StudioExportMenuPanel").then((module) => ({ default: module.StudioExportMenuPanel })), "ExportPanel");
@@ -37,7 +38,8 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault(); event.stopPropagation(); closeExport();
     };
-    const isOutside = (event: PointerEvent) => event.target instanceof Element && !event.target.closest("[data-studio-export-menu-panel],[data-studio-clarity-export-trigger]");
+    const isOutside = (event: PointerEvent) => event.target instanceof Element && !isStudioModalPress(event.target)
+      && !event.target.closest("[data-studio-export-menu-panel],[data-studio-clarity-export-trigger]");
     const notePress = (event: PointerEvent) => { pressedOutside = isOutside(event); };
     const outside = (event: PointerEvent) => { if (isOutside(event)) closeExport(); };
     // 편집기의 Esc 처리기나 다른 화면이 먼저 창을 닫기도 한다. 누가 닫았든 초점이 창과 함께 사라졌으면 연 단추로 돌려준다.
@@ -77,7 +79,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
       onRequestCloseAndReturn={() => setExportMenuOpen(false)}
       renderAdditionalExports={(context) => (
         <Suspense fallback={null}>
-          <ImageLayerExportSection context={context} pageId={s.activePage.id} elements={s.activePage.elements}
+          <ImageLayerExportSection context={context} pageId={s.activePage.id} elements={s.activePage.elements} groups={s.activePage.groups}
             selectedId={s.selectedId} masterEditMode={s.masterEditMode} exportImages={handlers.exportCurrentPageImageAssets} onBusyChange={setImageBusy} />
           <PromoHandoffSection
             context={context}

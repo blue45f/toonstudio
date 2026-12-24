@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { StudioLiveCollaborationContextValue } from "../live/studio-live-collaboration-context";
 import { STUDIO_HUDDLE_AVAILABILITY_COPY } from "../live/huddle/studio-p2p-huddle-availability";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioLocalScreenShareError, StudioLocalScreenShareStatus } from "./studio-virtual-space-screen-share";
 import type { StudioShareBandwidth, StudioShareRoute } from "./studio-virtual-space-bubble-share";
 import { STUDIO_SHARE_BANDWIDTH_HINTS } from "./studio-virtual-space-bubble-share";
@@ -103,7 +104,7 @@ export function StudioVirtualSpaceRtcPanel({ live, entryOnly = false, spotlight 
       <div><strong>{bt("스포트라이트 우선 송출", "Spotlight priority send")}</strong>
         <small>{spotlight.liveConnected
           ? bt(`발표자 ${spotlight.presenterLabel}의 음성과 공유 화면을 우선 송출해요.`, `Prioritizing voice and shared screen from presenter ${spotlight.presenterLabel}.`)
-          : bt(`로컬 발표자 ${spotlight.presenterLabel}로 지정됐어요. 원격 자동 음소거·우선 송출은 아직 연결되지 않았어요.`, `Set local presenter ${spotlight.presenterLabel}. Remote auto-mute and priority send are not connected yet.`)}</small></div>
+          : bt(resolveJosa`로컬 발표자 ${spotlight.presenterLabel}(으)로 지정됐어요. 원격 자동 음소거·우선 송출은 아직 연결되지 않았어요.`, `Set local presenter ${spotlight.presenterLabel}. Remote auto-mute and priority send are not connected yet.`)}</small></div>
     </div> : null}
     {!entryOnly && screenShare ? <div className="studio-vspace-live-status" data-status={screenShare.status === "previewing" ? (screenShare.liveConnected ? "ready" : "fallback") : screenShare.status === "failed" ? "error" : screenShare.status === "requesting" ? "connecting" : "idle"}>
       {screenShare.status === "previewing" ? <ScreenShare size={17} aria-hidden /> : <ScreenShareOff size={17} aria-hidden />}

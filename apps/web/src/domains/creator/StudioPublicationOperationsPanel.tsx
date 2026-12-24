@@ -414,7 +414,7 @@ export function StudioPublicationOperationsPanel({
       }
       setCsvText(text);
       setCsvSourceLabel(file.name.slice(0, STUDIO_PUBLICATION_ANALYTICS_LIMITS.maxSourceLabelCodeUnits));
-      setCsvFileNotice({ tone: "success", text: frozenStatus2Text("studio.frozenStatus2.pubops.csvFileRead", { name: file.name }, "{name}을 로컬에서 읽었어요. 아직 저장하지 않았어요.") });
+      setCsvFileNotice({ tone: "success", text: frozenStatus2Text("studio.frozenStatus2.pubops.csvFileRead", { name: file.name }, "{name}을(를) 로컬에서 읽었어요. 아직 저장하지 않았어요.") });
       setCsvImportResult(null);
       setCsvMergeResult(null);
     } catch {

@@ -23,6 +23,7 @@ import { StudioCanvasGridRow } from "./inspector/StudioCanvasGridRow";
 import { StudioPrintFrameRow } from "./inspector/StudioPrintFrameRow";
 
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
+import type { StudioShiftDrawingSectionProps } from "./page/StudioShiftDrawingSection";
 
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -32,9 +33,9 @@ import { cn } from "@/shared/lib/utils";
 
 import "./localization/studio-panel-labels-i18n";
 
-const StudioShiftDrawingSection = lazyRetry(
-  () => import("./page/StudioShiftDrawingSection").then((m) => ({ default: m.StudioShiftDrawingSection })),
-  "StudioShiftDrawingSection",
+const StudioPageSpaceSections = lazyRetry(
+  () => import("./page/StudioPageSpaceSections").then((m) => ({ default: m.StudioPageSpaceSections })),
+  "StudioPageSpaceSections",
 );
 
 export interface StudioInspectorUserGuide {
@@ -43,7 +44,7 @@ export interface StudioInspectorUserGuide {
   readonly pos: number;
 }
 
-export interface StudioInspectorCanvasControlsProps {
+export interface StudioInspectorCanvasControlsProps extends Pick<StudioShiftDrawingSectionProps, "elements" | "groups" | "selectedIds" | "pageId" | "comments" | "onApplyMove"> {
   readonly background: string;
   readonly backgroundGradient: readonly string[] | null;
   readonly canvasHeight: number;
@@ -147,6 +148,7 @@ export function StudioInspectorCanvasControls({
   onPanelGutterChange, onPaperGrainKindChange, onPaperGrainVisibleChange,
   onApplyPaperTintBackground, onShowAlignmentGuidesChange, onShowGridChange,
   onShowWebtoonGuidesChange, onSnapEnabledChange, onWarmWebtoonGuides, onWebtoonThemeChange,
+  elements, groups, selectedIds, pageId, comments, onApplyMove,
 }: StudioInspectorCanvasControlsProps) {
   const t = useT();
   const panelGutterReasonId = useId();
@@ -565,12 +567,9 @@ export function StudioInspectorCanvasControls({
       </StudioInspectorSection>
 
       <Suspense fallback={null}>
-        <StudioShiftDrawingSection
-          canvasWidth={canvasWidth}
-          canvasHeight={canvasHeight}
-          elements={[]}
-          disabled={controlsDisabled}
-          onCanvasHeightChange={(nextHeight) => onCanvasHeightDelta(nextHeight - canvasHeight)}
+        <StudioPageSpaceSections
+          canvasWidth={canvasWidth} canvasHeight={canvasHeight} hidden={hidden} disabled={controlsDisabled}
+          elements={elements} groups={groups} selectedIds={selectedIds} pageId={pageId} comments={comments} onApplyMove={onApplyMove}
         />
       </Suspense>
     </div>

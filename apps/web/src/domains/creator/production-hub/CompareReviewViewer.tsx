@@ -993,7 +993,7 @@ export function CompareReviewViewer({
                 <p className="text-sm font-bold leading-6 text-fg">{selectedPin.body}</p>
                 <p className="mt-0.5 text-xs text-fg-3">
                   {selectedPin.authorName} · {selectedPin.createdAt.slice(0, 10)}
-                  {selectedPin.pairedLabel ? formatI18nTemplate(bt(" · {v0}와 비교 중", " · compared with {v0}"), { v0: selectedPin.pairedLabel }) : ""}
+                  {selectedPin.pairedLabel ? formatI18nTemplate(bt(" · {v0}과(와) 비교 중", " · compared with {v0}"), { v0: selectedPin.pairedLabel }) : ""}
                   {selectedPin.assigneeName ? formatI18nTemplate(bt(" · 담당 {v0}", " · Assignee {v0}"), { v0: selectedPin.assigneeName }) : ""}
                 </p>
               </div>

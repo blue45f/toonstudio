@@ -225,12 +225,12 @@ export const AI_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
     isSelfPosition: true,
     roleBadge: { ko: "₩0 로컬 결정적 보조 + Rights BOM", en: "Zero-Fee Local Assist + Rights BOM" },
     summary: {
-      ko: "생성형 모델 강제 대신 ₩0 로컬 결정적 알고리즘(Watershed 밑색·PatchMatch·시선 검사·광원 동기화)과 출력 전 Rights BOM 차단을 중심에 둡니다.",
-      en: "Prioritizes zero-fee local deterministic algorithms (Watershed flatting, PatchMatch, eyeflow checks, 3D light sync) and fail-closed Rights BOM checks before export.",
+      ko: "생성형 모델 강제 대신 ₩0 로컬 결정적 알고리즘(Watershed 밑색·PatchMatch·시선 검사)과 출력 전 Rights BOM 차단을 중심에 둡니다.",
+      en: "Prioritizes zero-fee local deterministic algorithms (Watershed flatting, PatchMatch, eyeflow checks) and fail-closed Rights BOM checks before export.",
     },
     strengths: {
-      ko: "과금 없는 결정적 보조, 3D-2D 광원 연동, 내보내기 전 권리 영수증 검증이 한 작업 공간에 통합돼 있습니다.",
-      en: "Zero-fee deterministic tools, 3D-to-2D light sync and export rights receipts unified in-browser.",
+      ko: "과금 없는 결정적 보조와 내보내기 전 권리 영수증 검증이 한 작업 공간에 통합돼 있습니다.",
+      en: "Zero-fee deterministic tools and export rights receipts unified in-browser.",
     },
     limits: {
       ko: "대형 클라우드 확산 모델처럼 한 줄 프롬프트로 완성 일러스트를 생성하는 기능은 의도적으로 제공하지 않습니다.",

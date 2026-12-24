@@ -53,6 +53,9 @@ function dabReach(el: DrawEl): number {
   return scattered + (largestDab / 2) * Math.SQRT2 * farthestTip + (cspBrushExtensions?.ruledLine.amplitudePx ?? 0);
 }
 
+/** 획이 지나간 자리에서 벗어나 칠하는 거리. 넉넉히 잡는 `studioDrawPaintBounds`와 달리, 칠하지 않을 자리는 되도록 넣지 않는다. */
+export const studioDrawReach = (el: DrawEl): number => Math.max(el.strokeWidth / 2, dabReach(el));
+
 /** `page`를 주면 그 밖은 뺀다. 페이지 밖은 화면에도 파일에도 나오지 않는다. */
 export function studioDrawPaintBounds(el: DrawEl, page?: { readonly width: number; readonly height: number }): StudioDrawPaintBounds {
   let [left, top, right, bottom, longestGap] = [Infinity, Infinity, -Infinity, -Infinity, 0];

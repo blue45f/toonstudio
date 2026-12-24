@@ -19,8 +19,8 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 import { hostErrorText } from "../status-i18n/studio-host-reason-i18n"; import { productionErrorMessage } from "./production-error-message";
-import { productionToneClass, type ProductionTone } from "./production-tone";
-import { formatProductionDateTime } from "./production-format"; import { formatI18nTemplate, getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy"; import { hubText } from "./production-hub-text";
+import { productionToneClass, type ProductionTone } from "./production-tone"; import { ExternalReviewResponseNotes } from "./ExternalReviewResponseNotes";
+import { formatProductionDateTime } from "./production-format"; import { formatI18nTemplate, getCurrentUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy"; import { hubText } from "./production-hub-text";
 
 type ControlView = "schedule" | "inbox" | "calendar" | "cuts" | "release" | "review" | "automation" | "analytics" | "views";
 
@@ -192,7 +192,7 @@ function ExternalReviewAccessCard({ access, nowMs, canManage, disabled, onUpdate
       <p className="mt-1 text-xs text-fg-3">
         {formatI18nTemplate(hubText("만료 {v0} · 제출본 {v1}개 · 권한 {v2} · 원본 링크 {v3}"), { v0: formatProductionDateTime(access.expiresAt, hubText("미정")), v1: access.submissionIds.length, v2: reviewPresetLabel(initialPermission), v3: access.permissions.includes("download") ? hubText("허용") : hubText("차단") })}
       </p>
-      <p className="mt-2 text-xs text-fg-2">{formatI18nTemplate(hubText("응답 {v0}건 · 최근 접근 {v1}"), { v0: access.responses.length, v1: formatProductionDateTime(access.lastAccessedAt, hubText("미정")) })}</p>
+      <ExternalReviewResponseNotes access={access} />
       <div className="mt-3 grid gap-2 border-t border-line pt-3">
         <label className="text-xs font-semibold text-fg-2">{hubText("권한")}
           <select className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg" value={permission} disabled={!canManage || disabled} onChange={(event) => setPermission(event.target.value as ReviewPermissionPreset)}>
@@ -649,7 +649,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
   });
 
   const unreadNotifications = (aggregate.notifications ?? []).filter((entry) => entry.status === "unread");
-  const activeExternalReviews = (aggregate.externalReviewAccesses ?? []).filter((entry) => entry.status === "active");
+  const externalReviews = aggregate.externalReviewAccesses ?? [], activeExternalReviews = externalReviews.filter((entry) => entry.status === "active");
   const messages = (
     <>
       {notice ? <div role="status" className="rounded-xl border border-good/35 bg-good/10 px-4 py-3 text-xs font-semibold text-fg">{notice}</div> : null}
@@ -1092,14 +1092,14 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             ) : null}
           </Section>
 
-          <Section title={hubText("활성 외부 검수")} description={hubText("만료 시각과 응답 이력을 확인하고, 권한·기한을 변경하거나 계약 종료 시 접근을 회수해요.")}>
+          <Section title={translateBilingualPair("ExternalReviewResponseNotes", "외부 검수 링크와 응답", "External review links and responses")} description={hubText("만료 시각과 응답 이력을 확인하고, 권한·기한을 변경하거나 계약 종료 시 접근을 회수해요.")}>
             <div className="space-y-2">
-              {activeExternalReviews.map((access) => (
+              {[...activeExternalReviews, ...externalReviews.filter((entry) => entry.status !== "active" && entry.responses.length > 0)].map((access) => (
                 <ExternalReviewAccessCard
                   key={access.id}
                   access={access}
                   nowMs={now.getTime()}
-                  canManage={canManage}
+                  canManage={canManage && access.status === "active"}
                   disabled={busyKey !== null}
                   onUpdate={(next) => void updateExternalReview(next)}
                   onRevoke={(entry) => void revokeExternalReview(entry)}

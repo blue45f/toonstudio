@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { generativeAiOffMessage } from "@/shared/ai/generative-ai-switch";
+import { userAiTurnedOffError } from "@/shared/ai/user-ai-transport-error";
+
 import {
   createByokMentorEngine,
   createUnavailableMentorEngine,
@@ -52,6 +55,11 @@ describe("BYOK 엔진 (스텁 완성 함수)", () => {
       // 화면에는 막은 주제가 그대로 안내된다.
       expect(result.error).toContain(topic);
     }
+  });
+
+  it("생성형 AI를 꺼 두어 막히면 다시 시도하라고 하지 않고 꺼 두었다고 답한다", async () => {
+    const engine = createByokMentorEngine(async () => { throw userAiTurnedOffError(); });
+    expect(await engine.generateReply(baseInput)).toEqual({ ok: false, code: "request_failed", error: generativeAiOffMessage() });
   });
 
   it("빈 응답은 empty_reply, 예외는 request_failed로 변환한다 (throw하지 않음)", async () => {

@@ -32,6 +32,7 @@ const vectorStrokeWidthBaselines = new Map<string, VectorStrokeWidthBaseline>();
 
 export const LINE_WIDTH_PRESETS: readonly {
   readonly label: string;
+  readonly labelEn?: string;
   readonly options: LineWidthAdjustmentOptions;
 }[] = Object.freeze([
   { label: "+1px", options: { action: "thicken", value: 1 } },
@@ -41,7 +42,7 @@ export const LINE_WIDTH_PRESETS: readonly {
   { label: "-2px", options: { action: "narrow", value: 2 } },
   { label: "1.2x", options: { action: "scale", value: 1.2 } },
   { label: "0.8x", options: { action: "scale", value: 0.8 } },
-  { label: "3px 고정", options: { action: "fix", value: 3 } },
+  { label: "3px 고정", labelEn: "3px fixed", options: { action: "fix", value: 3 } },
 ]);
 
 export const MIN_STROKE_WIDTH = 0.5;

@@ -134,7 +134,8 @@ describe("applyBubbleQuickTransform flip", () => {
       { ...SOURCE, variant: "thought", tail: undefined },
       "flip-horizontal"
     );
-    expect(result.patch).toMatchObject({ tail: "right", tailDirection: "bottom", tailXRatio: 0.8 });
+    // 위아래 변의 방울은 화자 쪽만 바꾸면 자리까지 뒤집힌다. 자리도 뒤집으면 큰 방울이 제자리에 남는다.
+    expect(result.patch).toEqual({ tail: "right", tailDirection: "bottom", tailBend: -0.4 });
   });
 
   it("꼬리가 없고 커스텀 외곽선도 없는 대칭 도형은 unchanged이다", () => {

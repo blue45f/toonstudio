@@ -112,19 +112,21 @@ function rasterizePolygon(
 /**
  * 전경 장애물 마스크(`obstacle > 0`)에 체비쇼프 반경 `r` 모폴로지 클로징(팽창 → 침식)을 적용해
  * 최대 `2 * r` 폭의 끊어진 선화 틈을 봉합한다. 패딩된 격자에서 수행해 캔버스 가장자리 왜곡을 막는다.
+ * `edgeIsWall`이면 그림 가장자리도 선으로 보아, 가장자리 바로 앞에서 끊긴 선의 틈도 막는다.
  */
 function closeObstacleGaps(
   obstacle: Uint8Array,
   width: number,
   height: number,
   radius: number,
+  edgeIsWall = false,
 ): Uint8Array {
   const r = Math.max(0, Math.min(16, Math.floor(radius)));
   if (r === 0) return obstacle.slice();
 
   const pw = width + 2 * r;
   const ph = height + 2 * r;
-  const buf = new Uint8Array(pw * ph);
+  const buf = new Uint8Array(pw * ph).fill(edgeIsWall ? 255 : 0);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       buf[(y + r) * pw + (x + r)] = obstacle[y * width + x]!;
@@ -187,6 +189,39 @@ function closeObstacleGaps(
   return out;
 }
 
+/**
+ * 틈을 막느라 함께 막힌 구석을 되살린다. 고른 영역에만 닿은 구석은 채우고, 바깥과도 이어진 틈은 막아 둔다.
+ */
+function restoreClosedCorners(mask: Uint8Array, barrier: Uint8Array, obstacle: Uint8Array, width: number, height: number): void {
+  const seen = new Uint8Array(mask.length);
+  const queue = new Int32Array(mask.length);
+  for (let start = 0; start < mask.length; start++) {
+    if (seen[start] || barrier[start] === 0 || obstacle[start]! > 0) continue;
+    let tail = 0;
+    let touchesMask = false;
+    let touchesOutside = false;
+    const visit = (index: number) => {
+      if (barrier[index] === 0) {
+        if (mask[index]! > 0) touchesMask = true;
+        else touchesOutside = true;
+      } else if (obstacle[index] === 0 && !seen[index]) {
+        seen[index] = 1;
+        queue[tail++] = index;
+      }
+    };
+    visit(start);
+    for (let head = 0; head < tail; head++) {
+      const index = queue[head]!;
+      const x = index % width;
+      if (x > 0) visit(index - 1);
+      if (x < width - 1) visit(index + 1);
+      if (index >= width) visit(index - width);
+      if (index < width * (height - 1)) visit(index + width);
+    }
+    if (touchesMask && !touchesOutside) for (let at = 0; at < tail; at++) mask[queue[at]!] = 255;
+  }
+}
+
 function countInteriorHoles(mask: Uint8Array, width: number, height: number): number {
   const total = width * height;
   const visited = new Uint8Array(total);
@@ -242,11 +277,6 @@ export function computeShrinkSelectionMask(
     return { mask: new Uint8Array(total), width: w, height: h, selectedPixelCount: 0, holeCount: 0 };
   }
 
-  const colorTol = Math.max(0, Math.min(255, options?.colorTolerance ?? 24));
-  const alphaThreshold = Math.max(0, Math.min(255, options?.alphaThreshold ?? 16));
-  const closeGapRadius = Math.max(0, Math.min(16, Math.floor(options?.closeGapRadius ?? 2)));
-  const targetMode = options?.targetMode ?? "transparent-or-surrounding";
-
   const lassoMask = rasterizePolygon(w, h, outerPolygon);
   const holeSeedsMask = new Uint8Array(total);
   for (const holePoly of options?.holePolygons ?? []) {
@@ -258,6 +288,29 @@ export function computeShrinkSelectionMask(
       }
     }
   }
+  return shrinkMaskToSubject(image, lassoMask, holeSeedsMask, options);
+}
+
+/**
+ * 느슨한 선택 마스크(0/255, 그림과 같은 크기)를 배경을 따라 안쪽으로 줄여 피사체에 맞춘다. 떨어진 영역이 여럿이면
+ * 저마다 맞춘다. `holeSeedsMask`는 구멍 안에서도 바깥처럼 줄여 갈 자리다.
+ */
+export function shrinkMaskToSubject(
+  image: ShrinkRgbaImageLike,
+  lassoMask: Uint8Array,
+  holeSeedsMask: Uint8Array,
+  options?: ShrinkSelectionOptions,
+): ShrinkSelectionMaskResult {
+  const w = Math.max(0, Math.floor(image.width));
+  const h = Math.max(0, Math.floor(image.height));
+  const total = w * h;
+  if (image.data.length < total * 4 || lassoMask.length !== total || holeSeedsMask.length !== total) {
+    throw new RangeError("축소 선택 마스크와 그림의 크기가 달라요.");
+  }
+  const colorTol = Math.max(0, Math.min(255, options?.colorTolerance ?? 24));
+  const alphaThreshold = Math.max(0, Math.min(255, options?.alphaThreshold ?? 16));
+  const closeGapRadius = Math.max(0, Math.min(16, Math.floor(options?.closeGapRadius ?? 2)));
+  const targetMode = options?.targetMode ?? "transparent-or-surrounding";
 
   const modeCode = targetMode === "transparent" ? 0 : targetMode === "surrounding-color" ? 1 : 2;
   const packedOpts =
@@ -502,10 +555,11 @@ export function computeReferenceAutoSelectMask(
     const dr = Math.abs(referenceImage.data[off]! - sr);
     const dg = Math.abs(referenceImage.data[off + 1]! - sg);
     const db = Math.abs(referenceImage.data[off + 2]! - sb);
+    // 마술봉의 이어진 색 찾기(scanFloodRegionMask)와 같은 거리로 재서, 틈 닫기를 켜도 허용 오차의 뜻이 같다.
     const diffPrimary = sa <= 16 && referenceImage.data[off + 3]! <= 16
       ? 0
-      : Math.max(dr, dg, db, da);
-    if (diffPrimary > tol) {
+      : dr * dr + dg * dg + db * db + da * da;
+    if (diffPrimary > tol * tol * 3) {
       obstacle[i] = 255;
       continue;
     }
@@ -521,9 +575,15 @@ export function computeReferenceAutoSelectMask(
     return { mask: new Uint8Array(total), width: w, height: h, selectedPixelCount: 0, interiorHoleCount: 0 };
   }
 
-  const closedObstacle = closeObstacleGaps(obstacle, w, h, closeGapRadius);
-  // 갭 클로징으로 시드 자체가 막혔다면 원본 장애물 기준으로 폴백
-  const activeBarrier = closedObstacle[seedIdx]! > 0 ? obstacle : closedObstacle;
+  // 좁은 곳을 찍어 시작점까지 막히면, 시작점이 열릴 때까지 막는 폭을 줄인다.
+  let activeBarrier: Uint8Array = obstacle;
+  for (let radius = closeGapRadius; radius > 0; radius -= 1) {
+    const closedObstacle = closeObstacleGaps(obstacle, w, h, radius, true);
+    if (closedObstacle[seedIdx] === 0) {
+      activeBarrier = closedObstacle;
+      break;
+    }
+  }
 
   const mask = new Uint8Array(total);
   const queue = new Int32Array(total);
@@ -549,6 +609,8 @@ export function computeReferenceAutoSelectMask(
       }
     }
   }
+
+  if (activeBarrier !== obstacle) restoreClosedCorners(mask, activeBarrier, obstacle, w, h);
 
   // expandPx 확장 시 원본 장애물(선화 안티에일리어싱 가장자리)로만 제한적으로 넓히고 내부 구멍은 유지
   let finalMask: Uint8Array = mask;
@@ -583,53 +645,5 @@ export function computeReferenceAutoSelectMask(
     height: h,
     selectedPixelCount,
     interiorHoleCount,
-  };
-}
-
-/**
- * 선택 도구 패널에서 현재 정규화(0..1) 올가미 경로와 선택한 배경 판정·선 틈 닫기 반경으로
- * `computeShrinkSelectionMask` 및 `computeReferenceAutoSelectMask`를 실제 실행해 진단 요약을 반환한다.
- */
-export function evaluateShrinkAndReferenceSelectionSummary(options: {
-  readonly normalizedOuterPoints?: readonly ShrinkPoint2D[];
-  readonly targetMode: ShrinkTargetBackgroundMode;
-  readonly closeGapRadius: number;
-}): {
-  readonly shrunkSelectedPx: number;
-  readonly referenceSelectedPx: number;
-  readonly preservedHoles: number;
-} {
-  const size = 20;
-  const data = new Uint8ClampedArray(size * size * 4);
-  for (let t = 5; t <= 14; t++) {
-    if (t !== 9) {
-      const top = (5 * size + t) * 4;
-      data[top] = 16; data[top + 1] = 16; data[top + 2] = 16; data[top + 3] = 255;
-    }
-    const bot = (14 * size + t) * 4;
-    const lft = (t * size + 5) * 4;
-    const rgt = (t * size + 14) * 4;
-    data[bot] = 16; data[bot + 1] = 16; data[bot + 2] = 16; data[bot + 3] = 255;
-    data[lft] = 16; data[lft + 1] = 16; data[lft + 2] = 16; data[lft + 3] = 255;
-    data[rgt] = 16; data[rgt + 1] = 16; data[rgt + 2] = 16; data[rgt + 3] = 255;
-  }
-  const holeOff = (10 * size + 10) * 4;
-  data[holeOff] = 16; data[holeOff + 1] = 16; data[holeOff + 2] = 16; data[holeOff + 3] = 255;
-
-  const poly = options.normalizedOuterPoints && options.normalizedOuterPoints.length >= 3
-    ? options.normalizedOuterPoints.map((p) => ({ x: p.x * size, y: p.y * size }))
-    : [{ x: 1, y: 1 }, { x: 18, y: 1 }, { x: 18, y: 18 }, { x: 1, y: 18 }];
-  const plate = { data, width: size, height: size };
-  const shrunk = computeShrinkSelectionMask(plate, poly, {
-    targetMode: options.targetMode,
-    closeGapRadius: options.closeGapRadius,
-  });
-  const refAuto = computeReferenceAutoSelectMask(plate, { x: 8, y: 8 }, {
-    closeGapRadius: options.closeGapRadius,
-  });
-  return {
-    shrunkSelectedPx: shrunk.selectedPixelCount,
-    referenceSelectedPx: refAuto.selectedPixelCount,
-    preservedHoles: refAuto.interiorHoleCount,
   };
 }

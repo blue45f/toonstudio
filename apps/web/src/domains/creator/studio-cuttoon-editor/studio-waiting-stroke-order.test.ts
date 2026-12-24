@@ -118,6 +118,23 @@ describe("획이 원고에 들어가기를 기다리는 동안 들어온 편집"
     expect(steps()).toEqual(["base", "base one", "base one", "base one late", "base one last"]);
   });
 
+  it("기다리던 획 뒤의 연속 편집은 페이지 높이와 획을 같이 보존하고 한 번에 되돌린다", () => {
+    const { engine, state, draw, steps, shown } = editor();
+    draw(ink("one"));
+    const stale = state.elements;
+    engine().commitCoalesced([{ ...stale[0]!, y: 100 } as El], "gap");
+    engine().commitCoalesced([{ ...stale[0]!, y: 200 } as El], "gap", { canvasH: 1300 });
+    expect(steps()).toEqual(["base", "base one", "base one"]);
+    expect(state.pagesHistoryRef.current.map(([page]) => page?.canvasH)).toEqual([1080, 1080, 1300]);
+    expect(shown()[0]?.elements[0]).toMatchObject({ id: "base", y: 200 });
+    expect(shown()[0]?.elements[1]).toMatchObject({ id: "one" });
+    expect(state.pagesHiRef.current).toBe(2);
+    const before = state.pagesHistoryRef.current;
+    engine().commitCoalesced(stale, "bad-height", { canvasH: 0 });
+    expect(state.pagesHistoryRef.current).toBe(before);
+    expect(state.setError).toHaveBeenCalled();
+  });
+
   it("다음 렌더에서 획을 지운 편집은 획을 되살리지 않는다", () => {
     const { engine, state, draw, render, steps } = editor();
     draw(ink("one"));

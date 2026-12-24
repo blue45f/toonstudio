@@ -9,6 +9,8 @@
 
 import { MAX_LEDGER_EVENTS, MAX_NOTE_TEXT_UNITS, MAX_TELEMETRY_SAMPLES, assertEvent, assertText, copyValidatedEvents, isValidProofShape, sameLedgerData, serializeLedgerMetadata } from "./human-ink-input-contract";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const VIOLET_SLOP_MIN_HUE = 270;
 export const VIOLET_SLOP_MAX_HUE = 320;
 export const MERKLE_SVG_WIDTH = 420;
@@ -518,7 +520,7 @@ export function injectSingleByteTamper(events: readonly HumanInkLedgerEvent[], t
   return {
     tamperedEvents: events.map((ev, idx) => (idx === safeIndex ? mutated : ev)),
     targetIndex: safeIndex, mode, mutatedField, beforeValue, afterValue,
-    mutationSummaryKo: `리프 #${safeIndex}(${original.eventId})의 ${mutatedField} 값을 ${beforeValue} → ${afterValue}로 1단위 변조했어요.`,
+    mutationSummaryKo: resolveJosa`리프 #${safeIndex}(${original.eventId})의 ${mutatedField} 값을 ${beforeValue} → ${afterValue}(으)로 1단위 변조했어요.`,
     mutationSummaryEn: `Mutated leaf #${safeIndex} (${original.eventId}) ${mutatedField}: ${beforeValue} -> ${afterValue}.`,
   };
 }

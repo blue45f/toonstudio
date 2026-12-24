@@ -57,6 +57,12 @@ export function nodeTransform(x: number, y: number, rotation?: number, skew?: Sk
   return parts.length > 0 ? parts.join(" ") : undefined;
 }
 
+/** 캔버스가 그림자의 어긋남에 곱하는 배율. 돌린 만큼은 빼고, 기울이고 늘인 만큼만 곱한다. */
+export function canvasShadowScale(placed: SkewFields, scale: { readonly scaleX: number; readonly scaleY: number }): { readonly x: number; readonly y: number } {
+  const tanX = skewDegToKonva(placed.skewX ?? 0), tanY = skewDegToKonva(placed.skewY ?? 0), across = Math.hypot(1, tanY);
+  return { x: across * scale.scaleX, y: ((1 - tanX * tanY) / across) * scale.scaleY };
+}
+
 /** 평탄 포인트 → path d("M x0 y0 L x1 y1 ...") — closed 면 "Z" 로 닫는다. */
 export function pointsToPathD(points: readonly number[], closed = false): string {
   if (points.length < 2) return "";

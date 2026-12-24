@@ -31,7 +31,8 @@ export interface StudioProjectDocumentsController {
   readonly reload: () => void;
   readonly create: (input: CreateStudioProjectDocumentInput) => StudioProjectDocumentEntry | null;
   readonly rename: (documentId: string, title: string) => StudioProjectDocumentEntry | null;
-  readonly duplicate: (documentId: string) => StudioProjectDocumentEntry | null;
+  /** 종류, 크기, 쪽수가 같은 새 문서 항목을 만든다. 그림은 옮기지 않는다. */
+  readonly duplicate: (documentId: string, title: string) => StudioProjectDocumentEntry | null;
   readonly archive: (documentId: string) => StudioProjectDocumentEntry | null;
   readonly trash: (documentId: string) => StudioProjectDocumentEntry | null;
   readonly restore: (documentId: string) => StudioProjectDocumentEntry | null;
@@ -121,8 +122,8 @@ export function useStudioProjectDocuments(
   const rename = useCallback((documentId: string, title: string) => run(() => (
     renameStudioProjectDocument(window.localStorage, projectId, documentId, title, { target: window })
   )), [projectId, run]);
-  const duplicate = useCallback((documentId: string) => run(() => (
-    duplicateStudioProjectDocument(window.localStorage, projectId, documentId, { target: window })
+  const duplicate = useCallback((documentId: string, title: string) => run(() => (
+    duplicateStudioProjectDocument(window.localStorage, projectId, documentId, { title, target: window })
   )), [projectId, run]);
   const archive = useCallback((documentId: string) => run(() => (
     archiveStudioProjectDocument(window.localStorage, projectId, documentId, { target: window })

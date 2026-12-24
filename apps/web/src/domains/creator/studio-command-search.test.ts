@@ -578,6 +578,8 @@ describe("통합 Command Search — 인스펙터 행은 목적지를 통째로 �
     canvas: "panel · 설정 › 페이지",
     "canvas-guides": "property · 설정 › 페이지 › 가이드선",
     "canvas-resize": "property · 설정 › 페이지 › 크기·여백",
+  "page-crop": "property · 설정 › 페이지 › 페이지 자르기·늘리기",
+  "vertical-space": "property · 설정 › 페이지 › 세로 스크롤 여백 벌리기·좁히기",
     "canvas-style": "property · 설정 › 페이지 › 만화/웹툰 연출 스타일",
     "canvas-surface": "property · 설정 › 페이지 › 배경·종이 질감",
     "drawing-properties": "property · 설정 › 선택 항목 › 그리기 도구",

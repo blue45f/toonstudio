@@ -50,8 +50,32 @@ const hintText = (ko: string, en: string): string => translateBilingualPair("stu
 export function buildStudioSelectMenuItems({
   state,
   editor,
+  ui,
 }: StudioMainMenuItemContext): StudioMainMenuItem[] {
   return [
+    {
+      id: "object-lasso",
+      commandId: "select.object-lasso",
+      searchActivation: "execute",
+      label: "올가미로 요소 고르기",
+      labelEn: "Lasso select elements",
+      icon: Lasso,
+      checked: state.objectLassoActive,
+      selectionRole: "checkbox",
+      separatorAfter: true,
+      hint: {
+        id: "menu:object-lasso",
+        title: hintText("올가미로 요소 고르기", "Lasso select elements"),
+        description: hintText(
+          "선, 글자, 그림 같은 요소를 끌어서 둘러싸면 절반 넘게 들어온 것을 골라요. 이미지의 픽셀을 고르는 ‘올가미’와는 달라요.",
+          "Drag around strokes, text and images to select what is more than half inside. This is different from Lasso, which selects pixels of an image.",
+        ),
+        tip: hintText("Shift를 누르고 끌면 고른 것에 더해요.", "Hold Shift while dragging to add to the selection."),
+      },
+      onSelect: () => {
+        ui.toggleObjectLasso();
+      },
+    },
     {
       ...STUDIO_EDIT_MENU_COMMANDS["select-all"],
       commandId: "select.all",

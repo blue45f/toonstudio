@@ -3,6 +3,7 @@
  * 캐릭터 알리바이·정보 누수 모순(미목격 비밀 발화) 탐지 · 극적 아이러니(독자 인지 ∧ 인물 미인지) 서스펜스 정량화 ·
  * 1클릭 목격/전달 연결 자동 보정 및 인물×비밀 인지 매트릭스(`.svg`) 출고 엔진.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 
 export interface EpistemicFactProposition {
@@ -224,7 +225,7 @@ export function auditEpistemicKnowledgeAndIrony(
             speaker,
             factId: fact.factId,
             factLabelKo: fact.labelKo,
-            messageKo: `#${cutNum}컷에서 '${speaker}'이(가) 목격·전달받지 못한 단서('${fact.labelKo}', #${fact.originCutNumber}컷 발생)를 언급해요.`,
+            messageKo: resolveJosa`#${cutNum}컷에서 '${speaker}'이(가) 목격·전달받지 못한 단서('${fact.labelKo}', #${fact.originCutNumber}컷 발생)를 언급해요.`,
           });
         }
 

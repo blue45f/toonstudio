@@ -441,6 +441,23 @@ function isValidStudioCrdtColorProof(value: unknown): boolean {
     profile.embeddingAuthorized === true;
 }
 
+/** 페이지 색보정. 웹의 `project/page-grade.ts`가 맞추는 범위와 같다. */
+const STUDIO_CRDT_PAGE_GRADE: StudioCrdtFieldValidators = {
+  brightness: (value) => finiteNumberInRange(value, 0.2, 2),
+  contrast: (value) => finiteNumberInRange(value, 0.2, 2),
+  saturation: (value) => finiteNumberInRange(value, 0, 3),
+  hue: (value) => finiteNumberInRange(value, -180, 180),
+  sepia: (value) => finiteNumberInRange(value, 0, 1),
+  grayscale: (value) => finiteNumberInRange(value, 0, 1),
+  vignette: (value) => finiteNumberInRange(value, 0, 1),
+};
+const STUDIO_CRDT_PAGE_GRADE_KEYS = new Set(Object.keys(STUDIO_CRDT_PAGE_GRADE));
+
+function isValidStudioCrdtPageGrade(value: unknown): boolean {
+  return isExactJsonObject(value, STUDIO_CRDT_PAGE_GRADE_KEYS) &&
+    Object.entries(STUDIO_CRDT_PAGE_GRADE).every(([key, isValid]) => isValid(value[key]));
+}
+
 const STUDIO_CRDT_PAGE_SETTING_VALIDATORS: ReadonlyMap<string, (value: unknown) => boolean> = new Map([
   ["drawingAssist", isValidStudioCrdtDrawingAssist],
   ["drawingPractice", isValidStudioCrdtDrawingPractice],
@@ -452,6 +469,7 @@ const STUDIO_CRDT_PAGE_SETTING_VALIDATORS: ReadonlyMap<string, (value: unknown) 
   ["printFrames", isStudioPrintFrames],
   ["layerComps", isValidStudioCrdtLayerComps],
   ["colorProof", isValidStudioCrdtColorProof],
+  ["grade", isValidStudioCrdtPageGrade],
 ]);
 
 /** 페이지의 칸에 적을 수 있는 값인지. 여기 없는 칸은 부르는 쪽이 따로 검사한다. */

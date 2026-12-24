@@ -135,6 +135,8 @@ export interface StudioToolBeltContentHandlers {
     at?: { x: number; y: number; },
     editImmediately?: boolean
   ) => void;
+  /** 모양을 이미 다듬은 말풍선을 넣고 대사를 바로 쓰게 한다. 넣지 못했으면 false다. */
+  addShapedBubble: (balloon: import("../lettering/studio-shaped-balloon").StudioShapedBalloon) => boolean;
   addBuiltinRasterAsset: (asset: StudioRasterAsset) => Promise<boolean | void>;
   addCatalogElement: (item: import("../lettering/studio-smart-editor-insertion").StudioSmartEditorAsset) => boolean;
   addEditableFrame?: (source: import("@toonstudio/contracts/studio-authoring-geometry").StudioEditableFrameSource, buildFrame: import("../lettering/studio-authoring-insertion").StudioEditableFrameBuilder) => boolean;
@@ -217,13 +219,15 @@ export interface StudioToolBeltContentHandlers {
   saveSelectionAsClip: () => Promise<void>;
   saveSuggestedPaletteToLibrary: (suggestion: PaletteSuggestion) => void;
   setCanvasH: (newH: number | ((prev: number) => number)) => void;
-  applyStudioArtboardSize?: (size: { width: number; height: number }) => boolean;
+  /** `plan`을 주면 페이지의 내용도 함께 옮긴다. */
+  applyStudioArtboardSize?: (size: { width: number; height: number }, plan?: import("../canvas/studio-page-canvas-size").StudioPageMovePlanner) => boolean;
   settleTrackedTextAiOperation: (operationId: string, result: StudioAiObservableResult, textProvenance?: StudioTextAiProvenance, aborted?: boolean) => void;
   toggleAdvancedFill: () => void;
   toggleAssetFavorite: (id: StudioAssetFavoriteId) => void;
   toggleFullscreen: () => void;
   toggleMaximize: () => void;
   splitFrameSelected: (orientation: "horizontal" | "vertical") => void;
+  mergeSelectedCuts: () => void;
   toggleSelectedFrameDiagonal: () => void;
   undo: () => void;
   updateAiSettings: (next: StudioAiSettings) => void;
@@ -318,6 +322,10 @@ export interface StudioToolBeltContentProps {
   historyPanelOpen: boolean;
   isFullscreen: boolean;
   magicResizeStrategy: MagicResizeStrategy;
+  /** 함께 고른 요소들. 하나만 고르면 비어 있고, 그 요소는 `selected`에 있다. */
+  marqueeIds: readonly string[];
+  /** 이 원고의 댓글. 페이지를 자를 때 밖으로 나갈 핀을 센다. */
+  studioComments: import("../review/comments").StudioCommentsDocument;
   masterEditMode: boolean;
   maximized: boolean;
   menu: StudioMenu | null;

@@ -38,6 +38,8 @@ export interface StudioMainMenuSurfaceState {
   /** Armed pixel-selection tool, so Select rows can show which one is live. */
   readonly pixelSelectionTool: StudioPixelSelectionToolId | null;
   readonly quickMaskActive: boolean;
+  /** 선택 도구가 올가미로 요소를 고르는 중인지. */
+  readonly objectLassoActive: boolean;
   readonly animationTimelineOpen: boolean;
   readonly onionSkinEnabled: boolean;
   readonly documentCommentsOpen: boolean;
@@ -61,6 +63,8 @@ export interface StudioMainMenuSurfaceState {
 export interface StudioMainMenuSurfaceActions {
   /** §15.3 Select ▸ Rectangle/Ellipse/Lasso/Polygon + Magic Wand/Color Range. */
   activatePixelSelectionTool: (tool: StudioPixelSelectionToolId) => unknown;
+  /** 선택 ▸ 올가미로 고르기 — 선, 글자, 그림 같은 요소를 둘러싸서 고른다. */
+  toggleObjectLasso: () => unknown;
   /** Window ▸ 명령 바 — flips the persisted command bar visibility. */
   toggleCommandBar?: () => unknown;
   /** 레이어 ▸ 경계 효과… — ensures the right dock is visible so the panel can open. */

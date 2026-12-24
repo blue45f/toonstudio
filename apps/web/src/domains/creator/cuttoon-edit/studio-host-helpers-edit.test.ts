@@ -169,6 +169,8 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
 
     const surfaceActions = buildStudioMainMenuSurfaceActions({
       activatePixelSelectionToolFromInspector: vi.fn(),
+      tool: "select",
+      selectTool: vi.fn(),
       setRightPanelOpenWithOverride: vi.fn(),
       workspacePersistenceRef: { current: { state: defaultWorkspace } },
       persistStudioWorkspaceState,
@@ -236,6 +238,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       openColorWheelAt: vi.fn(),
       drawMode: "eraser",
       executeQuickAction,
+      discardStroke: vi.fn(),
       reorder: vi.fn(),
       alignSelected: vi.fn(),
       wrapRef: { current: null },

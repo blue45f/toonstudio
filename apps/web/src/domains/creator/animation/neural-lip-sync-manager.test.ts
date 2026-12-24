@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { createNeuralLipSyncManager } from "./neural-lip-sync-manager";
@@ -24,7 +25,7 @@ function harness() {
 }
 async function onlyJob(h: ReturnType<typeof harness>) { const [job] = await h.repository.list(scope); if (!job) throw new Error("작업 fixture가 없습니다."); return job; }
 beforeEach(() => { client.submit.mockReset().mockResolvedValue("request-one"); client.poll.mockReset().mockResolvedValue("queued"); client.cancel.mockReset().mockResolvedValue("cancel-requested"); client.download.mockReset().mockResolvedValue(neuralTestVideo()); });
-afterEach(() => { for (const entry of pendingNeuralLipSyncReceipts(scope)) releaseNeuralLipSyncReceipt(entry.reservation); vi.restoreAllMocks(); });
+afterEach(() => { for (const entry of pendingNeuralLipSyncReceipts(scope)) releaseNeuralLipSyncReceipt(entry.reservation); vi.restoreAllMocks(); setGenerativeAiOn(true); });
 
 describe("AI 립싱크 유료 접수·원본 보관의 실제 경합", () => {
   it("입력 세 원본과 미확정 원장 저장 후에만 한 번 POST한다", async () => {
@@ -108,5 +109,28 @@ describe("AI 립싱크 유료 접수·원본 보관의 실제 경합", () => {
       releaseNeuralLipSyncReceipt({ key: first.key, token: Symbol() }); expect(() => reserveNeuralLipSyncReceipt("bounded", "overflow")).toThrow();
     } finally { for (const reservation of reservations) releaseNeuralLipSyncReceipt(reservation); }
     const fresh = reserveNeuralLipSyncReceipt("bounded", "fresh"); releaseNeuralLipSyncReceipt(fresh);
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 AI 립싱크", () => {
+  it("입력을 준비하거나 기록하지 않고 접수하지 않으며, 다시 켜면 시작한다", async () => {
+    const h = harness(); const prepare = vi.fn(prepareNeuralTestInput); const manager = createNeuralLipSyncManager({ ...h.options, prepare });
+    setGenerativeAiOn(false); await manager.start(neuralTestInput());
+    expect(prepare).not.toHaveBeenCalled(); expect(client.submit).not.toHaveBeenCalled(); expect(await h.repository.list(scope)).toEqual([]);
+    expect(manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true); await manager.start(neuralTestInput()); expect((await onlyJob(h)).state).toBe("queued");
+  });
+  it("기록한 뒤 보내기 직전에 끄거나 보내는 길에서 막히면 «미확정»으로 남기지 않는다", async () => {
+    const h = harness(); const upsert = h.repository.upsert.bind(h.repository);
+    vi.spyOn(h.repository, "upsert").mockImplementation(async (job) => { const saved = await upsert(job); if (job.state === "submission-unknown") setGenerativeAiOn(false); return saved; });
+    await h.manager.start(neuralTestInput()); expect(client.submit).not.toHaveBeenCalled(); expect((await onlyJob(h)).state).toBe("failed");
+    expect(h.manager.getSnapshot().error).toBe(generativeAiOffMessage()); setGenerativeAiOn(true);
+    const blocked = harness(); client.submit.mockImplementationOnce(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    await blocked.manager.start(neuralTestInput()); expect((await onlyJob(blocked)).state).toBe("failed"); expect(blocked.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+  });
+  it("이미 접수한 작업은 꺼도 조회하고 취소할 수 있다", async () => {
+    const h = harness(); await h.manager.start(neuralTestInput()); const job = await onlyJob(h); setGenerativeAiOn(false);
+    await h.manager.cancel(job.id); expect(client.cancel).toHaveBeenCalledOnce();
+    client.poll.mockResolvedValueOnce("completed"); await h.manager.refresh(job.id); expect((await onlyJob(h)).state).toBe("completed");
   });
 });

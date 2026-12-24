@@ -133,16 +133,16 @@ export function composeStudioSafeModeQuality(
 }
 
 /** 사용자에게 보여줄 Safe Mode 사유 문구. */
-export function describeStudioSafeModeReason(reason: StudioSafeModeReason): string {
+export function describeStudioSafeModeReason(reason: StudioSafeModeReason, bt: (ko: string, en: string) => string = (ko) => ko): string {
   switch (reason) {
     case "gpu-device-lost":
-      return "GPU 연결이 끊겨 선택한 GPU 기능을 쓸 수 없어요";
+      return bt("GPU 연결이 끊겨 선택한 GPU 기능을 쓸 수 없어요", "The GPU disconnected, so the GPU features you chose are off");
     case "gpu-permanently-demoted":
-      return "GPU가 반복해서 끊겨 이번 세션에서는 GPU 기능을 껐어요";
+      return bt("GPU가 반복해서 끊겨 이번 세션에서는 GPU 기능을 껐어요", "The GPU kept disconnecting, so GPU features are off for this session");
     case "storage-pressure":
-      return "저장 공간이 부족해 임시 렌더 품질을 낮췄어요";
+      return bt("저장 공간이 부족해 임시 렌더 품질을 낮췄어요", "Storage is low, so preview quality is reduced");
     case "manual":
-      return "직접 켠 안전 모드예요";
+      return bt("직접 켠 안전 모드예요", "You turned safe mode on");
   }
 }
 

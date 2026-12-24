@@ -378,6 +378,12 @@ export function useLayerAndSceneInsertionSlice({
   /** `below` 는 같은 되돌리기 한 번으로 `el` 아래에 함께 넣는 요소다. */
   function addEl(el: El, below: readonly El[] = []): boolean {
     if (!commit([...elements, ...below, el])) return false;
+    const images = [...below, el].filter((candidate) => candidate.type === "image");
+    if (images.length > 0) {
+      void import("../../assets/asset-usage").then(({ recordStudioLocalAssetUse }) => {
+        for (const image of images) recordStudioLocalAssetUse(assetsRef.current, image.src);
+      });
+    }
     setSelectedId(el.id);
     setTool("select");
     return true;
@@ -512,7 +518,7 @@ export function useLayerAndSceneInsertionSlice({
     authorizedWorkAssetScopeId, studioAuthUserId, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, studioCrdtOperationSyncReady,
     collaborationDocumentLocked, studioFilterMaskPublicationClockRef, studioFilterMaskPublicationGenerationRef,
     queueStudioBg3dMagicFilterMaskPublication: (...args: Parameters<typeof queueStudioBg3dMagicFilterMaskPublication>) => queueStudioBg3dMagicFilterMaskPublication(...args),
-    collaborationAccessRef, setDrawingAssistPreview,
+    collaborationAccessRef, setDrawingAssistPreview, selected, nextAssetInsertionPlacement,
   });
   async function addBuiltinRasterAsset(asset: StudioRasterAsset) {
     if (builtinRasterBusyId) return false;

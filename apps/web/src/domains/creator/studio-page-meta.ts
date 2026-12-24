@@ -7,19 +7,18 @@ import { StudioLiveAdjustmentMetadataSchema } from "./contracts/studio-live-adju
  * 과거 문서 하위호환을 유지하며 전부 불변·부수효과 없이 합성으로 동작한다.
  */
 
-import {
-  MAX_TIMELINE_FRAME_COUNT,
-  MAX_TRACK_KEYFRAMES,
-  type AnimationTimelineDoc,
-  type StudioAnimKeyframe,
-} from "./timeline/anim-tracks";
+import { MAX_TIMELINE_FRAME_COUNT, MAX_TRACK_KEYFRAMES, type AnimationTimelineDoc, type StudioAnimKeyframe } from "./timeline/anim-tracks";
 import { renewStudioCompositeFolders } from "./layer/studio-composite-folders";
+import { scaledBubbleOutline } from "./lettering/studio-bubble-outline-scale";
 import { followStudioElementLinks } from "./workspace/element-links";
+import { translateStudioElement } from "./workspace/element-translate";
 import { copyStudioSmartShapeSnapshot } from "./workspace/smart-shape-copy";
 import { STUDIO_UPLOAD_DESKTOP_MAX_DECODED_PIXELS } from "./studio-upload-image-safety";
 import { serializeStudioVrmSceneDocument } from "./contracts/studio-vrm-scene-document";
 
 import type { LayerGroup } from "./layer/layers";
+
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1) 페이지 메타 (이름 · 콘티 메모)
@@ -67,10 +66,10 @@ function cleanMetaText(raw: unknown, max: number): string | undefined {
   return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
 }
 
-/** 자동 이름 규칙 — 0-기반 인덱스로 "1페이지", "2페이지"… (음수/실수/NaN 방어). */
+/** 자동 이름 규칙 — 0-기반 인덱스로 "1페이지", "2페이지"… (음수/실수/NaN 방어). 저장하지 않으므로 화면 언어를 따른다. */
 export function autoPageName(index: number): string {
   const n = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : 0;
-  return `${n + 1}페이지`;
+  return formatI18nTemplate(translateBilingualPair("studio.pageName", "{number}페이지", "Page {number}"), { number: n + 1 });
 }
 
 /** 표시 이름: 커스텀 이름(정리 후 유효)이 있으면 그것, 없으면 자동 이름. */
@@ -735,14 +734,33 @@ const SCALE_KEYS = [
   "innerRadius",
   "outerRadius",
   "tailHeight",
+  "tailBase",
   "shadowOffsetX",
   "shadowOffsetY",
   "shadowBlur",
+  "flowEllipseHeight",
+  "flowShiftX",
+  "flowShiftY",
+  "baselineShift",
 ] as const;
+
+/** 목록이나 객체 안에 든 px 값. 숫자만 늘어놓은 목록이면 이름이 없다. */
+const NESTED_SCALE_KEYS: Readonly<Record<string, readonly string[]>> = {
+  points: [], tailAnchorPoint: ["x", "y"], extraTailAnchorPoints: ["x", "y"], extraTails: ["length", "base"],
+  symmetry: ["centerX", "centerY"], glyphOffsets: ["dx", "dy"], rangeFormats: ["fontSize"],
+};
 
 /** 부동소수 잡음 제거(직렬화 비대·좌표 떨림 방지). */
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
+}
+
+/** 숫자는 배율대로, 객체는 `keys`에 적은 것만, 목록은 하나씩 바꾼다. */
+function scaleNested(value: unknown, keys: readonly string[], s: number): unknown {
+  if (typeof value === "number" && Number.isFinite(value)) return round2(value * s);
+  if (Array.isArray(value)) return value.map((item) => scaleNested(item, keys, s));
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, keys.includes(key) ? scaleNested(inner, [], s) : inner]));
 }
 
 /** 요소 지오메트리를 균일 스케일(s)로 보정한 사본. s=1 이면 사본만 반환. */
@@ -753,43 +771,18 @@ export function scaleStudioLooseElement(el: ClipboardElementLike, s: number): Cl
     const v = next[key];
     if (typeof v === "number" && Number.isFinite(v)) next[key] = round2(v * s);
   }
-  const points = next.points;
-  if (Array.isArray(points)) {
-    next.points = points.map((v) => (typeof v === "number" && Number.isFinite(v) ? round2(v * s) : v));
+  for (const [key, keys] of Object.entries(NESTED_SCALE_KEYS)) {
+    if (next[key] !== undefined) next[key] = scaleNested(next[key], keys, s);
   }
-  if (isRecord(next.tailAnchorPoint)) {
-    next.tailAnchorPoint = {
-      x: round2((next.tailAnchorPoint.x as number) * s),
-      y: round2((next.tailAnchorPoint.y as number) * s),
-    };
+  if (el.type === "bubble") Object.assign(next, scaledBubbleOutline(el as Parameters<typeof scaledBubbleOutline>[0], s, s));
+  // 컷의 모서리를 다시 고칠 때 여기서 모양을 만든다.
+  if (isRecord(next.editableFrame)) {
+    next.editableFrame = { ...next.editableFrame, vertices: scaleNested(next.editableFrame.vertices, ["x", "y", "cornerRadius"], s) };
   }
   return copyStudioSmartShapeSnapshot(el, next, {
     mapPoint: (x, y) => [round2(x * s), round2(y * s)],
     mapStrokeWidth: (width) => round2(width * s),
   });
-}
-
-/** 평행이동 — draw 는 points(x,y 교차 배열), 그 외는 x/y. */
-function shiftLooseElement(el: ClipboardElementLike, dx: number, dy: number): ClipboardElementLike {
-  if (dx === 0 && dy === 0) return el;
-  const next: ClipboardElementLike = { ...el };
-  if (el.type === "draw" && Array.isArray(el.points)) {
-    next.points = (el.points as unknown[]).map((v, i) =>
-      typeof v === "number" && Number.isFinite(v) ? round2(v + (i % 2 === 0 ? dx : dy)) : v
-    );
-    return copyStudioSmartShapeSnapshot(el, next, {
-      mapPoint: (x, y) => [round2(x + dx), round2(y + dy)],
-    });
-  }
-  if (typeof next.x === "number" && Number.isFinite(next.x)) next.x = round2(next.x + dx);
-  if (typeof next.y === "number" && Number.isFinite(next.y)) next.y = round2(next.y + dy);
-  if (isRecord(next.tailAnchorPoint)) {
-    next.tailAnchorPoint = {
-      x: round2((next.tailAnchorPoint.x as number) + dx),
-      y: round2((next.tailAnchorPoint.y as number) + dy),
-    };
-  }
-  return next;
 }
 
 /**
@@ -864,7 +857,7 @@ export function planClipboardPaste(
   const groupMap = new Map<string, string>();
   const els = scaled.map((el, index) => {
     const id = ids[index]!;
-    const shifted = shiftLooseElement(el, dx, dy);
+    const shifted = translateStudioElement(el, dx, dy, round2);
     const next: ClipboardElementLike = { ...shifted, id, hidden: false, locked: false };
     const group = el.groupId;
     if (typeof group === "string" && group) {

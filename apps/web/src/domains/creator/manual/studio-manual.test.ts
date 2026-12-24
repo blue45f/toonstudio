@@ -166,7 +166,7 @@ describe("Studio user manual content", () => {
   });
 
   it("documents 2026-12-07 WASM64 brushes, filters, layer tools, unified 3D props, AI DNA, and zero-credit workflow", () => {
-    expect(MANUAL_UPDATED).toBe("2026-12-23");
+    expect(MANUAL_UPDATED).toBe("2026-12-24");
     expect(searchManual("WASM64").map((article) => article.id)).toContain("brushes");
     expect(searchManual("감산 혼색").map((article) => article.id)).toContain("brushes");
     expect(searchManual("임파스토").map((article) => article.id)).toContain("brushes");

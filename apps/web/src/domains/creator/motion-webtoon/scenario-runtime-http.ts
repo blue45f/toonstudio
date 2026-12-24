@@ -1,3 +1,5 @@
+import { assertGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 export type ScenarioFetchFn = (
   url: string,
   init?: RequestInit
@@ -67,6 +69,8 @@ export async function withRuntimeResponse<T>(
   signal?: AbortSignal
 ): Promise<T> {
   signal?.throwIfAborted();
+  // 이 서버들로 보내는 쓰기 요청은 모두 글, 그림, 영상을 만드는 일이다.
+  if (init.method === "POST") assertGenerativeAiOn();
   const controller = new AbortController();
   const relay = (): void => controller.abort(signal?.reason);
   signal?.addEventListener("abort", relay, { once: true });

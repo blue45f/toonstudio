@@ -9,6 +9,8 @@
 
 import { computeRelativeLuminance } from "./pinhole-bleed-scanner";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface RedlinePinTarget {
   readonly id: string;
   readonly xPx: number;
@@ -489,7 +491,7 @@ export function diagnose2d3dVisualCohesion(
       deltaLabel: `${roundedDeg}°`,
       messageKo: `2D 캐릭터 광원과 3D 배경 태양각이 ${roundedDeg}° 어긋나 캐릭터가 배경 위에 떠 보여요.`,
       messageEn: `2D character light and 3D sun angle diverge by ${roundedDeg}°, causing a pasted-on look.`,
-      actionKo: `${recommendedLightingPreset.labelKo}(${recommendedLightingPreset.targetSunAngleDeg}°)으로 3D 태양각을 맞추세요.`,
+      actionKo: resolveJosa`${recommendedLightingPreset.labelKo}(${recommendedLightingPreset.targetSunAngleDeg}°)(으)로 3D 태양각을 맞추세요.`,
       actionEn: `Switch 3D lighting to ${recommendedLightingPreset.labelEn} (${recommendedLightingPreset.targetSunAngleDeg}°).`,
     });
   }

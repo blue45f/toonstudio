@@ -106,7 +106,7 @@ export const PRODUCTION_LIFECYCLE_STAGES: readonly ProductionLifecycleStageEntry
     id: "delivery-serial-ops",
     stepNumber: 6,
     label: { ko: "납품 관리 · 연재 관리 · 이슈 관리", en: "Delivery · Serialization & Issue Ops" },
-    scope: { ko: "말풍선 회피 안전 슬라이스, 다채널 납품 팩, 연재 캘린더·회차 이슈 추적", en: "Safe auto-slicing, multi-channel packs, release calendar & issue tracking" },
+    scope: { ko: "말풍선을 피하는 규격 분할, 소재 사용권 표, 연재 캘린더·회차 이슈 추적", en: "Balloon-aware platform slicing, asset license table, release calendar & issue tracking" },
     primaryHref: "/about/technology/publish-benchmarks",
     peerDomainIds: ["publish", "collab"],
     granularSuiteIds: ["collab-office"],

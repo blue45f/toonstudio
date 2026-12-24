@@ -1,9 +1,11 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
-import { isCreatorPublicationDirectlyReadable } from "@toonstudio/contracts/creator-publication-contract";
+import { isCreatorPublicationDirectlyReadable, normalizeCreatorPublicationDirective, type CreatorPublicationDirective } from "@toonstudio/contracts/creator-publication-contract";
 import type { CreatorCommunityReleaseManifest } from "@toonstudio/contracts/creator-community-publication-contract";
-import { creatorSeries, creatorWorks, db, users } from "../../platform/database";
+import { creatorSeries, creatorWorkPublications, creatorWorks, db, users } from "../../platform/database";
 
+import { studioCrdtWorkAdvisoryLockQuery } from "./studio-crdt.repository";
+import { creatorReleasePublicVisibility } from "./creator-release-authority";
 import type { CreatorCommunityTransaction } from "./shared";
 
 export const CREATOR_WORK_REPORT_REASONS = [
@@ -31,6 +33,8 @@ export interface ReleaseSource {
   doc: unknown;
   status: string;
   hidden: boolean;
+  publicationState?: string | null;
+  publicationVisibility?: string | null;
   revision: number;
   seriesId: string | null;
   episodeNo: number | null;
@@ -39,12 +43,13 @@ export interface ReleaseSource {
 }
 
 export function workIsDirectlyReadable(
-  source: Pick<ReleaseSource, "status" | "hidden" | "doc">,
+  source: Pick<ReleaseSource, "status" | "hidden" | "doc" | "publicationState" | "publicationVisibility">,
 ): boolean {
   return (
     source.status === "published" &&
     !source.hidden &&
-    isCreatorPublicationDirectlyReadable(source.doc)
+    (source.publicationState == null ? isCreatorPublicationDirectlyReadable(source.doc)
+      : creatorReleasePublicVisibility({ state: source.publicationState, visibility: source.publicationVisibility ?? "private" }) !== "private")
   );
 }
 
@@ -92,6 +97,8 @@ export async function selectReleaseSource(
       doc: creatorWorks.doc,
       status: creatorWorks.status,
       hidden: creatorWorks.hidden,
+      publicationState: creatorWorkPublications.state,
+      publicationVisibility: creatorWorkPublications.visibility,
       revision: creatorWorks.revision,
       seriesId: creatorWorks.seriesId,
       episodeNo: creatorWorks.episodeNo,
@@ -100,9 +107,31 @@ export async function selectReleaseSource(
     })
     .from(creatorWorks)
     .innerJoin(users, eq(creatorWorks.userId, users.id))
+    .leftJoin(creatorWorkPublications, eq(creatorWorkPublications.workId, creatorWorks.id))
     .where(and(eq(creatorWorks.id, workId), isNull(creatorWorks.deletedAt)))
     .limit(1);
   return row ?? null;
+}
+
+/** Match raw manuscript/CRDT writes: work advisory lock, then work row, then publication row. */
+export async function lockCreatorReleaseSource(
+  transaction: CreatorCommunityTransaction,
+  workId: string,
+): Promise<ReleaseSource | null> {
+  await transaction.execute(studioCrdtWorkAdvisoryLockQuery(workId));
+  const [locked] = await transaction.select({ id: creatorWorks.id }).from(creatorWorks)
+    .where(and(eq(creatorWorks.id, workId), isNull(creatorWorks.deletedAt))).limit(1).for("update");
+  if (!locked) return null;
+  const source = await selectReleaseSource(transaction, workId);
+  if (source && (source.doc === null || typeof source.doc !== "object" || Array.isArray(source.doc))) {
+    throw new Error("원고 문서가 올바르지 않아 공개 상태만 변경할 수 없어요.");
+  }
+  return source;
+}
+
+/** Only the publication directive is owned by the release operation, never the manuscript. */
+export function creatorPublicationDirectiveSql(directive: CreatorPublicationDirective) {
+  return sql`jsonb_set(${creatorWorks.doc}, '{publication}', ${JSON.stringify(normalizeCreatorPublicationDirective(directive))}::jsonb, true)`;
 }
 
 export function parseManifest(value: unknown): CreatorCommunityReleaseManifest | null {

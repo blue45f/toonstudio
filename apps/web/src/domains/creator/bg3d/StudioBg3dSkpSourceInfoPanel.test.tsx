@@ -284,7 +284,7 @@ describe("원본 정보의 평행 카메라 적용 UI", () => {
     const page = source.status === "available" ? source.manifest.pages.items.find((item) => item.parallel) : undefined;
     expect(apply).toHaveBeenLastCalledWith({ scopeKey: value.selection.scopeKey, pageKey: page?.key });
     fireEvent.click(button);
-    await screen.findByText(/파서가 읽은 평행 카메라 ‘평행 컷’를 적용했어요/);
+    await screen.findByText(/파서가 읽은 평행 카메라 ‘평행 컷’을 적용했어요/);
     expect(apply).toHaveBeenCalledTimes(2);
     expect(value.read).toHaveBeenCalledTimes(1);
   });

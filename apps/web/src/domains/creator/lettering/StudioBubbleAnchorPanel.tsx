@@ -25,6 +25,7 @@ import {
 
 import { StudioToggleChip } from "../studio-panel-ui";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "../studio-brush-canvas-status-i18n";
 
@@ -54,6 +55,10 @@ export function StudioBubbleAnchorPanel({
   onDetach,
 }: StudioBubbleAnchorPanelProps): ReactElement {
   const t = useT();
+  const bt = useBilingual("studio.balloonAnchor");
+  // 이름과 좌표는 굵기나 숫자 모양이 따로 있어, 그 자리를 기준으로 문장을 앞뒤로 나눈다.
+  const [beforeTarget, afterTarget] = bt("{target}에 붙어 있어요. 대상이 움직이면 꼬리가 따라가요.", "Attached to {target}. The tail follows when it moves.").split("{target}");
+  const [beforePoint, afterPoint] = bt("고정 좌표{point}에 고정돼 있어요. 말풍선을 옮기면 꼬리 각도가 따라가요.", "Pinned at {point}. The tail turns to it when you move the balloon.").split("{point}");
   const attached = !!anchorId || !!anchorPoint;
 
   return (
@@ -61,18 +66,18 @@ export function StudioBubbleAnchorPanel({
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
           <Anchor size={14} className="shrink-0 text-accent" aria-hidden />
-          꼬리 자동 부착
+          {bt("꼬리 자동 부착", "Attach tail")}
         </p>
         {attached && (
           <button
             type="button"
             onClick={onDetach}
-            aria-label="꼬리 자동 부착 해제"
-            title="부착을 해제하고 수동으로 꼬리를 조절해요."
+            aria-label={bt("꼬리 자동 부착 해제", "Detach tail")}
+            title={bt("부착을 해제하고 수동으로 꼬리를 조절해요.", "Detach it and adjust the tail by hand.")}
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-3"
           >
             <Unlink2 className="size-3.5 shrink-0" aria-hidden />
-            해제
+            {bt("해제", "Detach")}
           </button>
         )}
       </div>
@@ -81,10 +86,10 @@ export function StudioBubbleAnchorPanel({
         <StudioToggleChip
           active={pickActive}
           onClick={onTogglePick}
-          title="켜고 캔버스에서 요소를 클릭하면 그 요소에 꼬리가 자동으로 부착돼요. 빈 곳을 클릭하면 그 좌표에 고정돼요."
+          title={bt("켜고 캔버스에서 요소를 클릭하면 그 요소에 꼬리가 자동으로 부착돼요. 빈 곳을 클릭하면 그 좌표에 고정돼요.", "Turn it on and click something on the canvas to attach the tail to it. Click an empty spot to pin the tail there.")}
         >
           <Crosshair className="size-3.5 shrink-0" aria-hidden />
-          {pickActive ? "대상을 클릭하세요…" : attached ? "다시 지정" : "대상 지정"}
+          {pickActive ? bt("대상을 클릭하세요…", "Click a target…") : attached ? bt("다시 지정", "Choose again") : bt("대상 지정", "Choose target")}
         </StudioToggleChip>
       </div>
 
@@ -93,8 +98,7 @@ export function StudioBubbleAnchorPanel({
           <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-2" role="status" aria-live="polite" aria-atomic="true">
             <Link2 size={14} className="mt-0.5 shrink-0 text-good" aria-hidden />
             <span>
-              <strong className="font-semibold text-fg">{anchorTargetLabel}</strong>에 붙어 있어요. 대상이 움직이면
-              꼬리가 따라가요.
+              {beforeTarget}<strong className="font-semibold text-fg">{anchorTargetLabel}</strong>{afterTarget}
             </span>
           </p>
         ) : (
@@ -107,20 +111,18 @@ export function StudioBubbleAnchorPanel({
         <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-2" role="status" aria-live="polite" aria-atomic="true">
           <MapPin size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
           <span>
-            고정 좌표
-            <span className="tabular-nums">({Math.round(anchorPoint.x)}, {Math.round(anchorPoint.y)})</span>에 고정돼 있어요.
-            말풍선을 옮기면 꼬리 각도가 따라가요.
+            {beforePoint}<span className="tabular-nums">({Math.round(anchorPoint.x)}, {Math.round(anchorPoint.y)})</span>{afterPoint}
           </span>
         </p>
       ) : pickActive ? (
         <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-3" role="status" aria-live="polite" aria-atomic="true">
           <MousePointerClick size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-          <span>캔버스에서 요소를 클릭해 부착 대상으로 지정하세요. 빈 캔버스를 클릭하면 그 좌표에 고정돼요.</span>
+          <span>{bt("캔버스에서 요소를 클릭해 부착 대상으로 지정하세요. 빈 캔버스를 클릭하면 그 좌표에 고정돼요.", "Click something on the canvas to attach the tail to it. Click an empty spot to pin the tail there.")}</span>
         </p>
       ) : (
         <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-3" role="status" aria-atomic="true">
           <Info size={14} className="mt-0.5 shrink-0" aria-hidden />
-          <span>대상을 지정하면 대상이나 말풍선이 움직여도 꼬리가 계속 그쪽을 가리켜요.</span>
+          <span>{bt("대상을 지정하면 대상이나 말풍선이 움직여도 꼬리가 계속 그쪽을 가리켜요.", "Once you choose a target, the tail keeps pointing at it even when either one moves.")}</span>
         </p>
       )}
     </div>

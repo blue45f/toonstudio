@@ -25,6 +25,8 @@ import {
 } from "./hand-prop-autogrip-engine";
 import { useHandGripDelivery } from "./use-hand-grip-delivery";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioHandPropAutoGripPanelProps {
   readonly initialPropId?: HandPropId;
   readonly initialHandSide?: HandSide;
@@ -339,7 +341,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     setShowBaselinePreview(false);
     setSession((prev) => previewHandGripProposal(prev, null));
     const meta = GRIP_INTENTS.find((item) => item.id === nextIntent) ?? GRIP_INTENTS[0];
-    setStatusMessage(pick(`행동 의도를 '${meta.labelKo}'으로 바꿨어요.`, `Switched grip intent to '${meta.labelEn}'.`));
+    setStatusMessage(pick(resolveJosa`행동 의도를 '${meta.labelKo}'(으)로 바꿨어요.`, `Switched grip intent to '${meta.labelEn}'.`));
   };
 
   const handleTogglePreview = (proposal: HandPropGripProposal): void => {

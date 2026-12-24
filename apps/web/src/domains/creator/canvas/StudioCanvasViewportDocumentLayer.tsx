@@ -34,15 +34,13 @@ import { StudioKonvaImageNode } from "../StudioKonvaImageNode";
 import { StudioFocusLinesNode, StudioFramePanel, StudioSpeedLinesNode, StudioWorkAssetPlaceholderNode } from "../StudioKonvaPrimitiveNodes";
 import { StudioKonvaStickerNode, StudioKonvaTextNode } from "../StudioKonvaTextNodes";
 import { textWithShapeFlow } from "../lettering/studio-text-shape-flow";
+import { useStudioObjectSelectShape } from "../selection/studio-object-select-shape";
 
 import { studioCanonicalDryMediaOwnsDocumentElement } from "./studio-canonical-dry-media-authority";
 import { canSelectStudioCanvasElement, isStudioCanvasToolArmed } from "./studio-canvas-element-selection";
+import { useStudioLayerColorView } from "./use-studio-layer-color-view";
 
-import type {
-  StudioCanvasViewportDocumentLayerProps,
-  StudioCanvasViewportHandlers,
-  StudioCanvasViewportProps,
-} from "./StudioCanvasViewportTypes";
+import type { StudioCanvasViewportDocumentLayerProps, StudioCanvasViewportHandlers, StudioCanvasViewportProps } from "./StudioCanvasViewportTypes";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { StudioLiveGesturePreviewRenderPlan } from "../live/studio-live-gesture-preview-projection";
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
@@ -125,8 +123,10 @@ export function StudioCanvasViewportDocumentLayer({
   webtoonTheme,
   wetMixArmed,
 }: StudioCanvasViewportDocumentLayerProps) {
+                const layerColor = useStudioLayerColorView(isExporting || timelapseCapturing);
                 // 지우개를 든 동안에는 지울 레이어를 미리 따로 합성한다.
                 const groups = eraseScope?.groups ?? pageGroups;
+                const lassoing = useStudioObjectSelectShape() === "lasso";
                 const toolState = {
                   commentPinArmed, eyedropperActive, canvasPickArmed, advancedFillArmed,
                   autoColorScribbleCanvasArmed, pixelToolArmed, cropArmed, panelSplitArmed,
@@ -135,9 +135,7 @@ export function StudioCanvasViewportDocumentLayer({
                   historyBrushArmed, bubbleShapeArmed, puppetWarpArmed,
                 };
                 const canvasToolArmed = isStudioCanvasToolArmed(toolState);
-                const selectionEnabled = canSelectStudioCanvasElement({
-                  tool, activeSurfaceReviewLocked, canvasInteractionBlocked, ...toolState,
-                });
+                const selectionEnabled = canSelectStudioCanvasElement({ tool, activeSurfaceReviewLocked, canvasInteractionBlocked, ...toolState });
                 // Paint-time elements may hold ephemeral Blob URLs. Authored elements, history,
                 // autosave, revisions, and the CRDT publisher keep stable work-asset URIs.
                 const canvasRenderElements: El[] = resolveStudioCanvasRenderElements(
@@ -231,11 +229,11 @@ export function StudioCanvasViewportDocumentLayer({
                   groupMovementBlockedIds.has(el.groupId);
                 const selectedUnitMovementBlocked =
                   isGroupDragMember && selectionLockState !== "unlocked";
-                // 캔버스를 누르거나 끌어 쓰는 도구를 든 동안엔 요소 드래그를 잠근다 — 캔버스 드래그가 도구 조작으로 간다.
+                // 캔버스를 누르거나 끌어 쓰는 도구를 든 동안엔 요소 드래그를 잠근다 — 캔버스 드래그가 도구 조작으로 간다. 올가미로 고를 때는 이미 고른 요소만 끈다.
                 const draggable =
                   !isNonInteractiveRender &&
                   !activeSurfaceReviewLocked &&
-                  tool === "select" &&
+                  tool === "select" && (!lassoing || el.id === selectedId || isGroupDragMember) &&
                   !locked &&
                   !topLevelGroupMovementBlocked &&
                   !selectedUnitMovementBlocked &&
@@ -770,7 +768,7 @@ export function StudioCanvasViewportDocumentLayer({
                       .filter((pel) => !isEffectivelyHidden(pel, activePage.groups ?? [])))}
                   </Group>
                 ) : null;
-                // 숨긴 레이어/그룹 + "나만 숨기기"는 렌더·내보내기에서 제외
+                // 원고에서 숨긴 것과 이 화면에서만 숨긴 것은 그리지 않는다. 내보내는 동안에는 `useStudioCaptureStage`가 뒤의 것을 비운다.
                 const isShown = (el: El) => !isEffectivelyHidden(el, groups) && !localHiddenElementIds.has(el.id);
                 const isDrawnHere = (el: El) => isShown(el)
                   // A verified raster frame and these vector fallbacks switch in one React commit.
@@ -783,7 +781,7 @@ export function StudioCanvasViewportDocumentLayer({
                   // an automatic renderer fallback.
                   && !studioCanonicalDryMediaOwnsDocumentElement(el.id, canonicalDryMediaHiddenElementId);
                 const contextRevision = [
-                  timelinePlayhead, timelinePreviewFrame,
+                  timelinePlayhead, timelinePreviewFrame, layerColor?.revision,
                   ...Array.from(studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.entries()).flatMap(([id, sequence]) => [id, sequence]),
                   ...groups.map(studioLiveAdjustmentObjectRevision),
                   ...masterRenderEls.map(studioLiveAdjustmentObjectRevision),
@@ -792,7 +790,7 @@ export function StudioCanvasViewportDocumentLayer({
                   groups, underlayId: masterUnderlay ? "studio-master-underlay" : undefined,
                 });
                 const mainEls = renderStudioDocumentTree(renderTree, {
-                  renderElement: renderWithOwnMask, isDrawn: isDrawnHere, contextRevision, underlay: masterUnderlay, pointsDraft: nodeEditDraft,
+                  renderElement: renderWithOwnMask, layerColor, isDrawn: isDrawnHere, contextRevision, underlay: masterUnderlay, pointsDraft: nodeEditDraft,
                   page, pixelRatio, eraseDraft: { node: eraseDraft, folderId: eraseScope?.folderId },
                 });
                 return (

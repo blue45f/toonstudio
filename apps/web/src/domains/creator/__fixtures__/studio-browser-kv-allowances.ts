@@ -86,7 +86,6 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/generative/layered-stage-legacy-reader.ts", "indexeddb-open", '"toonstudio-layered-stage-db"', 1, "사용자가 명시적으로 가져오는 이전 기기 원고 한 건의 readonly 읽기만 담당한다. 제품 부팅·자동 저장은 SQLite/OPFS만 사용하고 이전 DB 생성·갱신·삭제는 하지 않는다.", "layered-stage-legacy-reader.test.ts와 저장 경계 검사가 계정·문서 키, DB 부재·upgrade 중단, readonly, 원본 보존, 실패 전파와 자동 복원 없음을 검증한다."),
   allow("apps/web/src/domains/creator/generative/creative-tools/creative-job-legacy-reader.ts", "indexeddb-open", '"toonstudio-creative-media-jobs"', 1, "명시적으로 가져오기를 누른 사용자의 계정·프로젝트·연결 범위만 읽는 이전 작업 보관함이다. DB 존재를 확인하고 versionless·readonly로 열며 생성·갱신·삭제하지 않는다.", "creative-job-legacy-reader.test.ts와 creative-job-migration.test.ts가 정확한 scope, upgrade 중단, 5초 제한과 늦은 연결 종료, 원본 보존, 변경된 이전 기록·중복 가져오기 거절을 검증한다."),
   // 2026-11-21: 기기 설정·명시 주입 레지스트리·범위가 확인된 작업 사본만 정확한 호출 수로 등록한다.
-  allow("apps/web/src/domains/creator/StudioPressureCalibrationPanel.tsx", "local-storage-write", '"toonstudio:colordrop-settings:v1"', 1, UI_ONLY, "StudioPressureCalibrationPanel.storage.test.tsx가 임계값·대기 시간 두 수치만 저장하는 왕복, 잘못된 값 복원, 저장 거부 시 메모리 설정과 원고 원본 보존을 검증한다."),
   allow("apps/web/src/domains/creator/brush/studio-custom-pattern-tip-registrar.ts", "durable-storage-write", '"toonstudio:custom-pattern-tips:v1"', 1, "기본 레지스트리는 메모리 전용이며 storage를 명시 주입한 호출만 호환용 팁 사본을 저장한다. 제품 부팅에 ambient localStorage 권위를 추가하지 않는다.", "studio-custom-pattern-tip-registrar.test.ts가 기본 인스턴스 간 비영속성, 콘텐츠 해시 중복 제거, 주입 저장소 왕복, 저장 실패의 전파와 기존 원본 보존을 검증한다."),
   allow("apps/web/src/domains/creator/planning/story-seed-planning-apply-bridge.ts", "durable-storage-write", "storyLivingSpecStorageKey(projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "story-planning-seed-apply.test.tsx가 projectId 일치 검증 뒤 AI 제안 큐 등록 및 1클릭 Undo 원상 복원을 검증한다."),
   allow("apps/web/src/domains/creator/planning/StudioStoryLivingSpecWorkbench.tsx", "local-storage-write", "storyLivingSpecStorageKey(projectId)", 2, PLANNING_LOCAL_WORKING_COPY, "StudioStoryLivingSpecWorkbench.test.tsx가 봉투·state의 projectId 일치, 다른 작품·손상 원본의 시드 및 편집 덮어쓰기 거부, 저장 실패 시 메모리 초안 보존을 검증한다. 컷 승인 표시는 이 로컬 기획 사본의 상태이며 서버 권한을 부여하지 않는다."),
@@ -274,6 +273,9 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/project/project-library-store.ts", "durable-storage-write", "STUDIO_PROJECT_LIBRARY_STORAGE_KEY", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
   allow("apps/web/src/domains/creator/project/project-readiness-store.ts", "durable-storage-write", "storageKey(snapshot.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
   allow("apps/web/src/domains/creator/review/review-history-store.ts", "durable-storage-write", "keyFor(projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/review/share/own-pinned-feedback.ts", "local-storage-write", '"toonstudio:pinned-review-sent-feedback"', 1,
+    "검수 링크로 보낸 의견을 보낸 사람에게 다시 보이려고 두는 사본이다. 정본은 서버에 있고 링크 토큰은 적지 않는다.",
+    "own-pinned-feedback.test.ts가 공유별 분리, 기한이 지난 글의 삭제, 토큰 제외, 막힌 저장소를 검증한다."),
   allow("apps/web/src/domains/creator/planning/series-kit-store.ts", "durable-storage-write", "studioSeriesKitStorageKey(kit.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
 
   allow("apps/web/src/domains/creator/studio-cuttoon-editor/StudioTemplateHandoffHost.tsx", "local-storage-cleanup", "STUDIO_TEMPLATE_HANDOFF_KEY", 2, CLEANUP_ONLY, CLEANUP_PROOF),

@@ -32,6 +32,8 @@ import { StoryRetentionPaywallCard } from "./StoryRetentionPaywallCard";
 import { StorySaccadeHeatmapCard } from "./StorySaccadeHeatmapCard";
 import { ArtStyleVisualCards } from "./StoryVisualControlCards";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface PlotrTensionAndStylePanelProps {
   readonly document: PlotrDocumentState;
   readonly expertMode: boolean;
@@ -107,7 +109,7 @@ export function PlotrTensionAndStylePanel({
           ...prev.customStylePresets.filter((p) => p.labelKo !== labelKo),
         ],
       }),
-      `내 커스텀 그림체 '${labelKo}'를 저장해 작품 전체에 적용했어요.`,
+      resolveJosa`내 커스텀 그림체 '${labelKo}'을(를) 저장해 작품 전체에 적용했어요.`,
     );
     setCustomStyleName("");
   };
@@ -376,7 +378,7 @@ export function PlotrTensionAndStylePanel({
             onSelect={(preset) =>
               onUpdateDocument(
                 (prev) => ({ ...prev, artStyle: preset }),
-                `작품 전체 그림체를 '${preset.labelKo}'로 설정했어요.`,
+                resolveJosa`작품 전체 그림체를 '${preset.labelKo}'(으)로 설정했어요.`,
               )
             }
           />

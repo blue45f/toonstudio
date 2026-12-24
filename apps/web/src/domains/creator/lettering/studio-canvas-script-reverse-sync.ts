@@ -28,6 +28,8 @@ import {
   type StoryDialogueMatch,
 } from "./studio-script-to-panels-seed";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export type SeededVisualStyleOptions = Pick<
   PendingStudioScriptSeedPayload,
   | "sfxPresetByCut"
@@ -62,11 +64,36 @@ export function extractSeededVisualStyleOptions(
 export function formatAutoSlantGutterStatusKo(
   result: AutoApplyPanelSlantAndGutterResult,
 ): string {
-  const insetNote =
-    result.insetClampedCount > 0 ? ` · 예각 경계 보정 ${result.insetClampedCount}건` : "";
-  const lockNote =
-    result.lockedSkipped > 0 ? ` · 잠김 제외 ${result.lockedSkipped}건` : "";
-  return `사선 폴리곤 프레임 ${result.slantedFrameCount}건 · 호흡 여백 정렬 ${result.gutterAdjustedCount}건을 반영했어요${insetNote}${lockNote}.`;
+  if (result.cutCount === 0) {
+    return translateBilingualPair("studio.storyEditor", "사선과 여백을 맞출 컷 프레임이 없어요.", "There are no cuts to slant or space out.");
+  }
+  const heldNote = result.heldPageCount > 0
+    ? translateBilingualPair(
+      "studio.storyEditor",
+      "여러 컷에 걸친 그림이 있는 {count}쪽은 컷을 옮기지 않았어요. 그림을 컷마다 다른 레이어로 나누면 함께 옮길 수 있어요.",
+      "Cuts stayed in place on pages with a picture that spans several cuts: {count}. Split that picture into one layer per cut to move them together.",
+    ).replace("{count}", String(result.heldPageCount))
+    : null;
+  if (result.slantedFrameCount + result.gutterAdjustedCount + result.insetClampedCount === 0) {
+    const lockedCuts = result.lockedSkipped > 0
+      ? translateBilingualPair(
+        "studio.storyEditor",
+        "잠긴 컷 {count}개는 그대로 두었어요. 잠금을 풀면 사선과 여백을 맞출 수 있어요.",
+        "Locked cuts stayed as they are: {count}. Unlock them to slant and space them out.",
+      ).replace("{count}", String(result.lockedSkipped))
+      : null;
+    return [heldNote, lockedCuts].filter((note) => note !== null).join(" ")
+      || translateBilingualPair("studio.storyEditor", "컷의 사선과 여백이 이미 맞춰져 있어요.", "The cuts are already slanted and spaced out.");
+  }
+  const counted = (count: number, ko: string, en: string): string[] =>
+    count > 0 ? [translateBilingualPair("studio.storyEditor", ko, en).replace("{count}", String(count))] : [];
+  const done = [
+    translateBilingualPair("studio.storyEditor", "사선 폴리곤 프레임 {slanted}건 · 호흡 여백 정렬 {moved}건을 반영했어요", "Cuts slanted: {slanted} · Cuts moved: {moved}")
+      .replace("{slanted}", String(result.slantedFrameCount)).replace("{moved}", String(result.gutterAdjustedCount)),
+    ...counted(result.insetClampedCount, "예각 경계 보정 {count}건", "Speech moved clear of slanted corners: {count}"),
+    ...counted(result.lockedSkipped, "잠김 제외 {count}건", "Locked cuts left as they are: {count}"),
+  ].join(" · ");
+  return heldNote ? `${done}. ${heldNote}` : `${done}.`;
 }
 
 export function formatAutoGutterTransitionStatusKo(
@@ -74,6 +101,10 @@ export function formatAutoGutterTransitionStatusKo(
 ): string {
   const rmNote = result.removedCount > 0 ? ` · 정리 ${result.removedCount}건` : "";
   const lockNote = result.lockedSkipped > 0 ? ` · 잠김 제외 ${result.lockedSkipped}건` : "";
+  if (result.injectedCount + result.updatedCount + result.removedCount === 0) {
+    return translateBilingualPair("studio.storyEditor", "컷 사이 전환 {count}건이 이미 제자리에 있어요.", "Cut transitions already in place: {count}.")
+      .replace("{count}", String(result.unchangedCount));
+  }
   return `컷 간 스크롤 전환 브리지 신규 ${result.injectedCount}건 · 갱신 ${result.updatedCount}건을 반영했어요${rmNote}${lockNote}.`;
 }
 

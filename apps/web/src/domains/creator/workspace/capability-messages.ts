@@ -22,6 +22,8 @@ import type {
   StudioCapabilityTier,
 } from "../studio-capability-tier";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const BYTES_PER_KB = 1024;
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -201,13 +203,12 @@ function describeDisabledBudget(
       const phrase = signalPhrase(reason.limit, reason.limitValue);
       if (reason.required === null) return `이 브라우저 GPU의 ${phrase} 때문에 ${suffix}`;
       const required = formatStudioCapabilityAmount(reason.required, reason.unit);
-      return `이 브라우저 GPU의 ${phrase}가 필요한 ${required}에 못 미쳐 ${suffix}`;
+      return resolveJosa`이 브라우저 GPU의 ${phrase}이(가) 필요한 ${required}에 못 미쳐 ${suffix}`;
     }
     case "floor-exceeded": {
       if (reason.limit === null) return `이 기기의 GPU 한도로는 실행할 수 없어 ${suffix}`;
       return (
-        `이 브라우저 GPU의 ${signalPhrase(reason.limit, reason.limitValue)}로는 가장 낮은 ` +
-        `설정도 실행할 수 없어 ${suffix}${budgetDetail(reason)}`
+        resolveJosa`이 브라우저 GPU의 ${signalPhrase(reason.limit, reason.limitValue)}(으)로는 가장 낮은 설정도 실행할 수 없어 ${suffix}${budgetDetail(reason)}`
       );
     }
     default:
@@ -284,8 +285,7 @@ export function describeStudioCapabilityTier(
         return `이 브라우저 GPU의 ${signalPhrase(deciding.signal, null)}을 확인할 수 없어 ${off}`;
       }
       return (
-        `이 브라우저 GPU의 ${signalPhrase(deciding.signal, deciding.measured)}가 최소 실행 ` +
-        `기준(${formatStudioCapabilityAmount(deciding.required, unit)})에 못 미쳐 ${off}`
+        resolveJosa`이 브라우저 GPU의 ${signalPhrase(deciding.signal, deciding.measured)}이(가) 최소 실행 기준(${formatStudioCapabilityAmount(deciding.required, unit)})에 못 미쳐 ${off}`
       );
     }
     case "gpu-limit-capped":
@@ -299,9 +299,7 @@ export function describeStudioCapabilityTier(
       }
       const unit = SIGNAL_DESCRIPTORS[deciding.signal].unit;
       return (
-        `${owner} ${signalPhrase(deciding.signal, deciding.measured)}가 '${blocked}' 등급 ` +
-        `기준(${formatStudioCapabilityAmount(deciding.required, unit)})에 못 미쳐 ` +
-        `'${tierLabel}' 등급으로 실행해요.`
+        resolveJosa`${owner} ${signalPhrase(deciding.signal, deciding.measured)}이(가) '${blocked}' 등급 기준(${formatStudioCapabilityAmount(deciding.required, unit)})에 못 미쳐 '${tierLabel}' 등급으로 실행해요.`
       );
     }
     default:

@@ -41,6 +41,8 @@ import { MANGA_TOOLKIT_LABELS as L } from "./manga-toolkit-labels";
 import { StudioBlankComicProDrawingSubPanel } from "./StudioBlankComicProDrawingSubPanel";
 import { StudioSceneDirectionFxPanel } from "./StudioSceneDirectionFxPanel";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { KeyboardEvent, ReactElement } from "react";
 
 type ToolkitTab = "frame" | "balloon" | "effect";
@@ -625,7 +627,9 @@ function EffectTab(): ReactElement {
   );
 }
 
+/** 만화 연출을 연습하는 화면. 미리보기만 그리고 원고에는 아무것도 넣지 않는다. */
 export function MangaToolkitPanel(): ReactElement {
+  const bt = useBilingual("studio.mangaToolkit");
   const [tab, setTab] = useState<ToolkitTab>("frame");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -658,6 +662,12 @@ export function MangaToolkitPanel(): ReactElement {
     <section aria-label={L.panelTitle} className="p-3">
       <h2 className="text-sm font-semibold text-fg">{L.panelTitle}</h2>
       <p className="mb-2 mt-1 text-xs text-fg-3">{L.pageModeNotice}</p>
+      <p role="note" className="mb-3 rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+        {bt(
+          "연습용 미리보기예요. 여기서 만든 컷, 말풍선, 효과는 원고에 들어가지 않아요. 원고에는 도구 줄의 컷, 말풍선, 소재에서 넣어 주세요.",
+          "This is a practice preview. Cuts, balloons and effects made here don't go into your manuscript. Add them with Cuts, Bubble and Assets in the toolbar.",
+        )}
+      </p>
       <div className="mb-3 flex gap-1.5" role="tablist" aria-label={L.panelTitle}>
         {TABS.map((t, index) => (
           <button

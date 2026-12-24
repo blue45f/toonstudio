@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioInspectorAlignMode =
   | "left"
@@ -91,35 +92,36 @@ export function StudioInspectorSelectionActions({
   removeSelected,
 }: StudioInspectorSelectionActionsProps) {
   const t = useT();
-  const duplicateTitle = nameWithShortcut("복제", useStudioShortcut("edit.duplicate", "⌘J"));
+  const bt = useBilingual("studio.selectionActions");
+  const duplicateTitle = nameWithShortcut(bt("복제", "Duplicate"), useStudioShortcut("edit.duplicate", "⌘J"));
   const canDistribute = selectionCount >= 3;
-  const distributeReason = "간격 분배는 요소를 3개 이상 선택하면 사용할 수 있어요.";
+  const distributeReason = bt("간격 분배는 요소를 3개 이상 선택하면 사용할 수 있어요.", "Select 3 or more items to space them evenly.");
 
   return (
     <>
       <StudioInspectorSection sectionId="element.order-align" loadingLabel={t("studio.canvas.panelLoading.orderAlign", "정렬·순서를 여는 중...")}>
         {selectionCount > 1 ? (
           <div className="flex items-center justify-between gap-2 rounded-lg bg-canvas/45 px-2 py-1.5 text-xs text-fg-3">
-            <span>선택한 묶음을 기준으로 정렬해요.</span>
+            <span>{bt("선택한 묶음을 기준으로 정렬해요.", "Aligns within the selection.")}</span>
             <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px font-bold tabular-nums text-accent">
-              {selectionCount}개
+              {bt("{count}개", "{count} items").replace("{count}", String(selectionCount))}
             </span>
           </div>
         ) : null}
 
-        <div className="space-y-1.5" role="group" aria-label="레이어 순서">
-          <p className="text-xs font-bold text-fg-3">레이어 순서</p>
+        <div className="space-y-1.5" role="group" aria-label={bt("레이어 순서", "Layer order")}>
+          <p className="text-xs font-bold text-fg-3">{bt("레이어 순서", "Layer order")}</p>
           <div className="grid grid-cols-2 gap-1.5">
             <ActionButton
-              label="선택을 맨 앞으로"
-              shortLabel="맨 앞으로"
+              label={bt("선택을 맨 앞으로", "Bring selection to front")}
+              shortLabel={bt("맨 앞으로", "To front")}
               controlId="selection.order.front"
               onClick={() => reorder("front")}
               icon={<ArrowUpToLine size={14} aria-hidden />}
             />
             <ActionButton
-              label="선택을 맨 뒤로"
-              shortLabel="맨 뒤로"
+              label={bt("선택을 맨 뒤로", "Send selection to back")}
+              shortLabel={bt("맨 뒤로", "To back")}
               controlId="selection.order.back"
               onClick={() => reorder("back")}
               icon={<ArrowDownToLine size={14} aria-hidden />}
@@ -127,47 +129,47 @@ export function StudioInspectorSelectionActions({
           </div>
         </div>
 
-        <div className="space-y-1.5" role="group" aria-label="선택 정렬">
-          <p className="text-xs font-bold text-fg-3">정렬</p>
+        <div className="space-y-1.5" role="group" aria-label={bt("선택 정렬", "Align selection")}>
+          <p className="text-xs font-bold text-fg-3">{bt("정렬", "Align")}</p>
           <div className="grid grid-cols-3 gap-1.5">
             <ActionButton
-              label="왼쪽 정렬"
-              shortLabel="왼쪽"
+              label={bt("왼쪽 정렬", "Align left")}
+              shortLabel={bt("왼쪽", "Left")}
               controlId="selection.align.left"
               onClick={() => alignSelected("left")}
               icon={<AlignStartVertical size={14} aria-hidden />}
             />
             <ActionButton
-              label="가로 가운데 정렬"
-              shortLabel="가로 중앙"
+              label={bt("가로 가운데 정렬", "Center horizontally")}
+              shortLabel={bt("가로 중앙", "Center")}
               controlId="selection.align.hcenter"
               onClick={() => alignSelected("hcenter")}
               icon={<AlignHorizontalJustifyCenter size={14} aria-hidden />}
             />
             <ActionButton
-              label="오른쪽 정렬"
-              shortLabel="오른쪽"
+              label={bt("오른쪽 정렬", "Align right")}
+              shortLabel={bt("오른쪽", "Right")}
               controlId="selection.align.right"
               onClick={() => alignSelected("right")}
               icon={<AlignEndVertical size={14} aria-hidden />}
             />
             <ActionButton
-              label="위쪽 정렬"
-              shortLabel="위쪽"
+              label={bt("위쪽 정렬", "Align top")}
+              shortLabel={bt("위쪽", "Top")}
               controlId="selection.align.top"
               onClick={() => alignSelected("top")}
               icon={<AlignStartHorizontal size={14} aria-hidden />}
             />
             <ActionButton
-              label="세로 가운데 정렬"
-              shortLabel="세로 중앙"
+              label={bt("세로 가운데 정렬", "Center vertically")}
+              shortLabel={bt("세로 중앙", "Center")}
               controlId="selection.align.vcenter"
               onClick={() => alignSelected("vcenter")}
               icon={<AlignVerticalJustifyCenter size={14} aria-hidden />}
             />
             <ActionButton
-              label="아래쪽 정렬"
-              shortLabel="아래쪽"
+              label={bt("아래쪽 정렬", "Align bottom")}
+              shortLabel={bt("아래쪽", "Bottom")}
               controlId="selection.align.bottom"
               onClick={() => alignSelected("bottom")}
               icon={<AlignEndHorizontal size={14} aria-hidden />}
@@ -175,12 +177,12 @@ export function StudioInspectorSelectionActions({
           </div>
         </div>
 
-        <div className="space-y-1.5" role="group" aria-label="선택 간격 분배">
-          <p className="text-xs font-bold text-fg-3">간격</p>
+        <div className="space-y-1.5" role="group" aria-label={bt("선택 간격 분배", "Distribute selection")}>
+          <p className="text-xs font-bold text-fg-3">{bt("간격", "Spacing")}</p>
           <div className="grid grid-cols-2 gap-1.5">
             <ActionButton
-              label="가로 등간격 분배"
-              shortLabel="가로 균등"
+              label={bt("가로 등간격 분배", "Distribute horizontally")}
+              shortLabel={bt("가로 균등", "Horizontal")}
               controlId="selection.distribute.horizontal"
               onClick={() => alignSelected("distributeH")}
               icon={<AlignHorizontalJustifyCenter size={14} className="rotate-90" aria-hidden />}
@@ -188,8 +190,8 @@ export function StudioInspectorSelectionActions({
               disabledReason={distributeReason}
             />
             <ActionButton
-              label="세로 등간격 분배"
-              shortLabel="세로 균등"
+              label={bt("세로 등간격 분배", "Distribute vertically")}
+              shortLabel={bt("세로 균등", "Vertical")}
               controlId="selection.distribute.vertical"
               onClick={() => alignSelected("distributeV")}
               icon={<AlignVerticalJustifyCenter size={14} className="rotate-90" aria-hidden />}
@@ -200,11 +202,11 @@ export function StudioInspectorSelectionActions({
         </div>
       </StudioInspectorSection>
 
-      <div className="mt-3 grid grid-cols-2 gap-1.5" role="group" aria-label="선택 빠른 작업">
+      <div className="mt-3 grid grid-cols-2 gap-1.5" role="group" aria-label={bt("선택 빠른 작업", "Quick actions for the selection")}>
         <button
           type="button"
           onClick={duplicateSelected}
-          aria-label={`${selectionCount}개 선택 복제`}
+          aria-label={bt("{count}개 선택 복제", "Duplicate selection ({count})").replace("{count}", String(selectionCount))}
           title={duplicateTitle}
           data-inspector-control-id="selection.duplicate"
           data-inspector-priority="essential"
@@ -214,13 +216,13 @@ export function StudioInspectorSelectionActions({
             className: "min-h-9 gap-1 pointer-coarse:min-h-11",
           })}
         >
-          <Copy size={14} aria-hidden /> 복제
+          <Copy size={14} aria-hidden /> {bt("복제", "Duplicate")}
         </button>
         <button
           type="button"
           onClick={removeSelected}
-          aria-label={`${selectionCount}개 선택 삭제`}
-          title="삭제 (Delete)"
+          aria-label={bt("{count}개 선택 삭제", "Delete selection ({count})").replace("{count}", String(selectionCount))}
+          title={bt("삭제 (Delete)", "Delete (Del)")}
           data-inspector-control-id="selection.delete"
           data-inspector-priority="essential"
           className={buttonClass({
@@ -229,7 +231,7 @@ export function StudioInspectorSelectionActions({
             className: "min-h-9 gap-1 text-bad pointer-coarse:min-h-11",
           })}
         >
-          <Trash2 size={14} aria-hidden /> 삭제
+          <Trash2 size={14} aria-hidden /> {bt("삭제", "Delete")}
         </button>
       </div>
     </>

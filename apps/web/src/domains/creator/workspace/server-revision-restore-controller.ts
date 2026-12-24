@@ -9,6 +9,7 @@ import type {
   WorkDetail,
   WorkRevisionSummary,
 } from "@/platform/creator-client";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 interface StudioCurrentValue<T> {
   readonly current: T;
@@ -224,7 +225,7 @@ export async function restoreStudioServerRevision({
       || restoredShared.revision !== committedRevision
     ) {
       throw new Error(
-        `복원은 서버 버전 r${committedRevision}로 기록됐지만 그 직후 공동 원고가 다시 변경됐어요. 최신 원고를 다시 열어 확인해 주세요.`,
+        resolveJosa`복원은 서버 버전 r${committedRevision}(으)로 기록됐지만 그 직후 공동 원고가 다시 변경됐어요. 최신 원고를 다시 열어 확인해 주세요.`,
       );
     }
     if (!isCuttoonSourceFormat(restoredWork.format)) {
@@ -304,7 +305,7 @@ export async function restoreStudioServerRevision({
               value: latestShared,
             });
             setServerRevisionError(
-              `다른 창이 서버 버전 r${latestShared.revision}을 먼저 저장했어요. 로컬 편집본은 보존했으며 최신 버전을 기준으로 다시 검토해 주세요.`,
+              resolveJosa`다른 창이 서버 버전 r${latestShared.revision}을(를) 먼저 저장했어요. 로컬 편집본은 보존했으며 최신 버전을 기준으로 다시 검토해 주세요.`,
             );
           }
         } catch {

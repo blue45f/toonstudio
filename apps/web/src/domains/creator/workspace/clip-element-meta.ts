@@ -1,4 +1,5 @@
 /** `.clip` 레이어를 Studio 요소로 바꾸는 모듈들이 함께 쓰는 레이어 메타와 색 표기. */
+import type { StudioLayerRole } from "../layer/studio-layer-role-color";
 
 /** 요소에 직접 붙는 레이어 메타(ORA 가져오기와 같은 평탄한 형태). */
 export interface ClipElementMeta {
@@ -14,6 +15,7 @@ export interface ClipElementMeta {
   readonly noClip?: boolean;
   readonly clipBelow?: boolean;
   readonly alphaLocked?: boolean;
+  readonly layerRole?: StudioLayerRole;
 }
 
 export function clipHexColor(color: { readonly r: number; readonly g: number; readonly b: number }): string {

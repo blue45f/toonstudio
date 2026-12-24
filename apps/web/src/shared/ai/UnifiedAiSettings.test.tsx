@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as freeAiPoolStatus from "./free-ai-pool-status";
 import { TEST_OPENROUTER_PRIVACY, setReviewedFixtureConfiguration as setUserAiConfiguration } from "./ai-data-transfer.test-fixtures";
 import { guardFreeAiRuntimeRequest, resetFreeAiRuntimeBudget } from "./free-ai-runtime-budget";
+import { setGenerativeAiOn } from "./generative-ai-switch";
 import { getUserAiSnapshot, lockUserAi, userAiConnectionsForCapability } from "./user-ai-store";
 import { EMPTY_AI_CONNECTION, userAiRoutingSettings, type UserAiConnection } from "./user-ai-types";
 import { UnifiedAiSettings, UnifiedAiSettingsEntryCard } from "./UnifiedAiSettings";
@@ -67,6 +68,24 @@ describe("UnifiedAiSettings guided setup", () => {
     useI18n.setState({ lang: INITIAL_LANGUAGE });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("첫 화면 맨 위에서 생성형 AI를 끌 수 있고, 꺼 두면 AI를 쓸 준비가 됐다고 하지 않으며 키는 그대로 관리한다", async () => {
+    setUserAiConfiguration({
+      version: 1, connections: [textConnection("mine", "내 무료 키", 10)],
+      assignments: { text: "mine", image: null, inference: null, "three-d": null },
+    });
+    render(<UnifiedAiSettings />);
+    const ready = await screen.findByRole("heading", { name: "AI를 사용할 준비가 됐어요" });
+    const generative = screen.getByRole("switch", { name: "생성형 AI 쓰기" });
+    expect(generative.compareDocumentPosition(ready) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    try {
+      fireEvent.click(generative);
+      expect(screen.queryByRole("heading", { name: "AI를 사용할 준비가 됐어요" })).toBeNull(); expect(screen.queryByRole("list", { name: "AI 사용 순서" })).toBeNull();
+      expect(getUserAiSnapshot().configuration.connections.map((connection) => connection.apiKey)).toEqual(["key-mine"]);
+      openView("내 키");
+      expect(screen.queryByRole("switch", { name: "생성형 AI 쓰기" })).toBeNull();
+    } finally { act(() => { setGenerativeAiOn(true); }); }
   });
 
   it("applies the paid-key choice to every paid key and offers to include a paid key connected without consent", async () => {

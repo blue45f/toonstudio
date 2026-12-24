@@ -6,6 +6,18 @@ import { readStudioPageCompositionSource } from "../studio-cuttoon-editor/read-s
 const source = readStudioPageCompositionSource();
 
 describe("shared asset lazy-content integration boundary", () => {
+  it("누르기와 끌어 놓기가 함께 쓰는 넣기 명령은 원고에 들어간 뒤에만 «최근 사용순»의 기록을 남긴다", () => {
+    const body = (signature: string) => {
+      const start = source.indexOf(`  function ${signature} {\n`);
+      expect(start).toBeGreaterThan(0);
+      return source.slice(start, source.indexOf("\n  }\n", start));
+    };
+    const insert = body("addEl(el: El): boolean");
+    expect(insert.indexOf("recordStudioLocalAssetUse(assetsRef.current, el.src);")).toBeGreaterThan(
+      insert.indexOf("if (!commit([...elements, el])) return false;"),
+    );
+  });
+
   it("click insert가 await 이전 page/master scope를 캡처하고 같은 scope일 때만 커밋한다", () => {
     const start = source.indexOf("async function onUseSharedAsset(");
     const end = source.indexOf("async function onDeleteSharedAsset(", start);

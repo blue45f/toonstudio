@@ -5,6 +5,8 @@
  * 3) 스마트 심볼 뱅크 — 소품/배경/SFX 마스터 등록 · 다중 컷 일괄 전파 · 언링크 보호 (`SmartPropSymbolBank`)
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type CameraFocalLengthMm = 24 | 35 | 50 | 85;
 export type GoldenSpiralCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 export type CompliancePlatformId = "naver" | "kakao" | "japan" | "north-america";
@@ -272,7 +274,7 @@ export function lintDialogueComplianceAndGlossary(input: DialogueLintInput): Dia
         pushIssue({
           category: "glossary-typo", severity: "error", platformScope: "all",
           startOffset: idx, endOffset: idx + wrong.length, matchedText: wrong, suggestions: [entry.canonical],
-          messageKo: `고유명사 오타: 설정집 정식 명칭 '${entry.canonical}'과(와) 달라요.`,
+          messageKo: resolveJosa`고유명사 오타: 설정집 정식 명칭 '${entry.canonical}'과(와) 달라요.`,
           messageEn: `Glossary mismatch: expected canonical name '${entry.canonical}'.`,
         });
         pos = idx + wrong.length;
@@ -324,7 +326,7 @@ export function lintDialogueComplianceAndGlossary(input: DialogueLintInput): Dia
     pushIssue({
       category: "spelling-typo", severity: "warning", platformScope: "all",
       startOffset: start, endOffset: start + matched.length, matchedText: matched, suggestions: [word],
-      messageKo: `반복 오탈자: '${word}'이(가) 연속 중복됐어요.`,
+      messageKo: resolveJosa`반복 오탈자: '${word}'이(가) 연속 중복됐어요.`,
       messageEn: `Repeated word typo: duplicate '${word}'.`,
     });
   }

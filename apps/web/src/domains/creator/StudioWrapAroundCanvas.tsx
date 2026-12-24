@@ -23,6 +23,7 @@ import {
 import type { PointerEvent as ReactPointerEvent, ReactElement } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioWrapAroundCanvasProps = {
@@ -147,6 +148,8 @@ export function StudioWrapAroundCanvas({
     setDraft(draftRef.current);
   };
 
+  const bt = useBilingual("studio.wrapCanvas");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const finishStroke = (): void => {
     if (!drawingRef.current) return;
     drawingRef.current = false;
@@ -162,7 +165,7 @@ export function StudioWrapAroundCanvas({
   return (
     <div className="space-y-2 border-t border-line/40 pt-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">라이브 랩 드로잉</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("라이브 랩 드로잉", "Draw across the edges")}</p>
         <button
           type="button"
           disabled={pieces.length === 0 && draft.length === 0}
@@ -173,23 +176,22 @@ export function StudioWrapAroundCanvas({
             setDraft([]);
           }}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="랩 캔버스에 그린 획을 모두 지워요."
+          title={bt("랩 캔버스에 그린 획을 모두 지워요.", "Clears every stroke drawn here.")}
         >
           <RotateCcw className="size-3.5" aria-hidden />
-          획 지우기
+          {bt("획 지우기", "Clear strokes")}
         </button>
       </div>
 
       <p className="text-xs text-fg-3">
-        가운데 타일에 그리세요. 가장자리를 넘어 그으면 반대편에 이어진 획이 흐리게(고스트) 보이고,
-        손을 떼면 타일 안에 들어가는 조각으로 나뉘어 이 패널 안에만 남아요. 원고 패턴에는 아직 적용되지 않아요.
+        {bt("가운데 타일에 그리세요. 가장자리를 넘어 그으면 반대편에 이어진 획이 흐리게(고스트) 보이고, 손을 떼면 타일 안에 들어가는 조각으로 나뉘어 이 패널 안에만 남아요. 원고 패턴에는 아직 적용되지 않아요.", "Draw in the middle tile. Past an edge, the stroke continues faintly on the opposite side. When you lift the pen, it is split into pieces that fit the tile. They stay in this panel and don't change the pattern on your page yet.")}
       </p>
 
       <canvas
         ref={canvasRef}
         width={canvasSize}
         height={canvasSize}
-        aria-label="라이브 랩 드로잉 캔버스: 가운데 타일과 3×3 고스트"
+        aria-label={bt("라이브 랩 드로잉 캔버스: 가운데 타일과 3×3 고스트", "Drawing area: the middle tile and its 3×3 copies")}
         className={cn(
           "block aspect-square w-full touch-none rounded-lg border border-line/60 bg-card text-fg",
           "cursor-crosshair",
@@ -204,8 +206,8 @@ export function StudioWrapAroundCanvas({
         {pieces.length === 0
           ? r3c07StatusText("studio.panelStatus.r3c07.wrapAround.piecesEmpty", "아직 그린 조각이 없어요.")
           : allInside
-            ? `그린 조각 ${pieces.length}개가 모두 타일 안에 들어가서 반복해도 이음새가 이어져요. 패널을 닫으면 사라져요.`
-            : `그린 조각 ${pieces.length}개 · 패널을 닫으면 사라져요`}
+            ? say("그린 조각 {count}개가 모두 타일 안에 들어가서 반복해도 이음새가 이어져요. 패널을 닫으면 사라져요.", "All pieces fit the tile ({count}), so the repeat has no gaps. They disappear when you close the panel.", { count: pieces.length })
+            : say("그린 조각 {count}개 · 패널을 닫으면 사라져요", "Pieces: {count} · they disappear when you close the panel", { count: pieces.length })}
       </p>
     </div>
   );

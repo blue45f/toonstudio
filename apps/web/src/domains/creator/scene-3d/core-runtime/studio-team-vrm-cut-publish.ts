@@ -30,6 +30,8 @@ export async function publishTeamVrmCutLayer(input: {
   workId: string; pageId: string; session: object; canvasWidth: number; canvasHeight: number; result: StudioBackground3DInsertResult;
   current(): boolean; existing(id: string): { type: string; src?: string } | undefined;
   add(image: ImageEl): boolean; writeContext?: StudioScopedWriteContext; previous?: ImageEl;
+  /** 새 레이어를 놓을 자리. 없으면 페이지 가운데다. */
+  place?: ((image: { id: string; src: string; canvasWidth: number; canvasHeight: number }) => ReturnType<typeof createCanvasImageElement>) | undefined;
 }) {
   const { result, previous } = input;
   const cut = result.bg3dScene.pinnedVersionedCut;
@@ -38,8 +40,8 @@ export async function publishTeamVrmCutLayer(input: {
   if (!source) throw new Error("팀 컷 원본을 읽을 수 없어요.");
   const signal = result.cutWorkSignal ?? new AbortController().signal;
   const png = await readBoundedStudioWorkAssetLocalImage(result.compositePngDataUrl, signal);
-  const placed = createCanvasImageElement({ id: "", src: result.compositePngDataUrl, canvasWidth: input.canvasWidth, canvasHeight: input.canvasHeight,
-    sourceWidth: result.width, sourceHeight: result.height });
+  const image = { id: "", src: result.compositePngDataUrl, canvasWidth: input.canvasWidth, canvasHeight: input.canvasHeight };
+  const placed = input.place?.(image) ?? createCanvasImageElement({ ...image, sourceWidth: result.width, sourceHeight: result.height });
   const placement = previous ? { ...placed, x: previous.x, y: previous.y, width: previous.width,
     height: Math.max(1, Math.round(previous.width * result.height / result.width)), rotation: previous.rotation } : placed;
   const anchorId = await teamVrmCutAnchorId(input.workId, input.pageId, previous?.id, placement, source, png);

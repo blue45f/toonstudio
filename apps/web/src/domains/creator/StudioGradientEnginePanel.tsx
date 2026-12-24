@@ -9,6 +9,7 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Plus, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 
+import { gradientPresetCopy, gradientTypeName } from "./gradient/gradient-names";
 import { DEFAULT_STUDIO_RASTER_FREEFORM_UI_STATE } from "./gradient/studio-raster-gradient";
 
 
@@ -47,6 +48,7 @@ import {
 import type { ReactElement } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioGradientEnginePanelProps = {
@@ -71,15 +73,17 @@ function PresetGrid({
   current: StudioGradientSpec | null;
   onChange: (spec: StudioGradientSpec) => void;
 }): ReactElement {
+  const bt = useBilingual("studio.gradientPanel");
   return (
     <div className="grid grid-cols-3 gap-1.5">
       {GRADIENT_ENGINE_PRESETS.map((preset) => {
         const active = current != null && gradientSpecsEqual(current, preset.spec);
+        const copy = gradientPresetCopy(bt, preset);
         return (
           <button
             key={preset.id}
             type="button"
-            title={preset.tip}
+            title={copy.tip}
             aria-pressed={active}
             onClick={() => onChange(normalizeGradientSpec(preset.spec))}
             className={cn(
@@ -93,7 +97,7 @@ function PresetGrid({
               style={{ background: gradientToCss(preset.spec) }}
             />
             <span className={cn("truncate text-xs text-fg-2 group-hover:text-fg", active && "text-fg")}>
-              {preset.label}
+              {copy.label}
             </span>
           </button>
         );
@@ -106,10 +110,12 @@ export function StudioGradientEnginePanel({
   value,
   onChange,
   allowClear = true,
-  title = "그라데이션",
+  title,
   rasterFreeformValue,
   onRasterFreeformChange,
 }: StudioGradientEnginePanelProps): ReactElement {
+  const bt = useBilingual("studio.gradientPanel");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   // 문서(localStorage)에서 온 값일 수 있으므로 항상 정규화해 다룬다 — 컨트롤이 안전한 값만 본다.
   const current = value == null ? null : normalizeGradientSpec(value);
   const [fallbackRasterFreeform, setFallbackRasterFreeform] =
@@ -126,17 +132,17 @@ export function StudioGradientEnginePanel({
     <div className="space-y-2">
       {/* 헤더 + 해제(단색 복귀) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{title}</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{title ?? bt("그라데이션", "Gradient")}</p>
         {allowClear && (
           <button
             type="button"
             onClick={() => onChange(null)}
             disabled={current == null}
             className={buttonClass({ size: "sm", variant: "quiet" })}
-            title="그라데이션을 없애고 단색 채우기로 되돌려요."
+            title={bt("그라데이션을 없애고 단색 채우기로 되돌려요.", "Removes the gradient and goes back to one solid color.")}
           >
             <RotateCcw className="size-3.5" />
-            단색으로
+            {bt("단색으로", "Solid color")}
           </button>
         )}
       </div>
@@ -144,13 +150,13 @@ export function StudioGradientEnginePanel({
       {current == null ? (
         <>
           {/* 미적용 — 프리셋에서 시작하거나 기본 스펙으로 직접 만들기 */}
-          <p className="text-xs text-fg-3">프리셋을 고르거나 직접 만들어 적용해요.</p>
+          <p className="text-xs text-fg-3">{bt("프리셋을 고르거나 직접 만들어 적용해요.", "Pick a preset or make your own.")}</p>
           <PresetGrid current={null} onChange={onChange} />
           <StudioPanelChip
             onClick={() => onChange(normalizeGradientSpec(DEFAULT_GRADIENT_SPEC))}
-            title="기본 2색 선형 그라데이션에서 시작해 색과 각도를 직접 편집해요."
+            title={bt("기본 2색 선형 그라데이션에서 시작해 색과 각도를 직접 편집해요.", "Start from a two-color linear gradient, then edit the colors and angle.")}
           >
-            + 직접 만들기
+            {bt("+ 직접 만들기", "+ Make your own")}
           </StudioPanelChip>
         </>
       ) : (
@@ -164,16 +170,16 @@ export function StudioGradientEnginePanel({
 
           {/* 종류 — 선형(각도) / 방사(중심에서 퍼짐) */}
           <div className={PANEL_LABEL_ROW}>
-            종류
+            {bt("종류", "Type")}
             <span className="flex items-center gap-1.5">
               {GRADIENT_TYPES.map((t) => (
                 <StudioToggleChip
                   key={t.id}
                   active={current.type === t.id}
                   onClick={() => onChange(setGradientType(current, t.id))}
-                  title={t.id === "linear" ? "지정한 각도 방향으로 색이 흘러요." : "중심에서 바깥으로 색이 퍼져요."}
+                  title={t.id === "linear" ? bt("지정한 각도 방향으로 색이 흘러요.", "Colors run along the angle you set.") : bt("중심에서 바깥으로 색이 퍼져요.", "Colors spread out from the center.")}
                 >
-                  {t.label}
+                  {gradientTypeName(bt, t)}
                 </StudioToggleChip>
               ))}
             </span>
@@ -182,7 +188,7 @@ export function StudioGradientEnginePanel({
           {/* 각도 — 선형 전용(0°=위, 90°=오른쪽, CSS와 동일) */}
           {current.type === "linear" && (
             <StudioSliderRow
-              label="각도"
+              label={bt("각도", "Angle")}
               min={GRADIENT_ANGLE_RANGE.min}
               max={GRADIENT_ANGLE_RANGE.max}
               step={GRADIENT_ANGLE_RANGE.step}
@@ -201,7 +207,7 @@ export function StudioGradientEnginePanel({
                     type="color"
                     value={stop.color}
                     onChange={(e) => onChange(updateGradientStop(current, i, { color: e.target.value }))}
-                    aria-label={`색 단계 ${i + 1} 색상`}
+                    aria-label={say("색 단계 {number} 색상", "Color of stop {number}", { number: i + 1 })}
                     className="h-7 w-7 cursor-pointer rounded border border-line bg-card"
                   />
                   <span className="text-xs tabular-nums text-fg-3">{i + 1}</span>
@@ -214,7 +220,7 @@ export function StudioGradientEnginePanel({
                     step={1}
                     value={Math.round(stop.offset * 100)}
                     onChange={(e) => onChange(updateGradientStop(current, i, { offset: Number(e.target.value) / 100 }))}
-                    aria-label={`색 단계 ${i + 1} 위치`}
+                    aria-label={say("색 단계 {number} 위치", "Position of stop {number}", { number: i + 1 })}
                     className={PANEL_RANGE_CLASS}
                   />
                   <span className={PANEL_READOUT_CLASS}>{Math.round(stop.offset * 100)}%</span>
@@ -222,8 +228,8 @@ export function StudioGradientEnginePanel({
                     type="button"
                     onClick={() => onChange(removeGradientStop(current, i))}
                     disabled={current.stops.length <= GRADIENT_STOPS_MIN}
-                    aria-label={`색 단계 ${i + 1} 삭제`}
-                    title={current.stops.length <= GRADIENT_STOPS_MIN ? r3c07StatusText("studio.panelStatus.r3c07.gradientEngine.stopsMinimum", "색 단계는 최소 2개가 필요해요.") : "이 색 단계를 삭제해요."}
+                    aria-label={say("색 단계 {number} 삭제", "Delete stop {number}", { number: i + 1 })}
+                    title={current.stops.length <= GRADIENT_STOPS_MIN ? r3c07StatusText("studio.panelStatus.r3c07.gradientEngine.stopsMinimum", "색 단계는 최소 2개가 필요해요.") : bt("이 색 단계를 삭제해요.", "Deletes this color stop.")}
                     className="rounded-md border border-line bg-card p-1 text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <X className="size-3" />
@@ -238,12 +244,12 @@ export function StudioGradientEnginePanel({
               }}
               title={
                 current.stops.length < GRADIENT_STOPS_MAX
-                  ? "가장 넓은 구간의 가운데에 중간색 단계를 추가해요."
-                  : "색 단계는 최대 5개까지예요."
+                  ? bt("가장 넓은 구간의 가운데에 중간색 단계를 추가해요.", "Adds an in-between color in the middle of the widest gap.")
+                  : bt("색 단계는 최대 5개까지예요.", "You can have up to 5 color stops.")
               }
             >
               <span className="inline-flex items-center gap-1">
-                <Plus className="size-3" />색 추가 ({current.stops.length}/{GRADIENT_STOPS_MAX})
+                <Plus className="size-3" />{bt("색 추가", "Add color")} ({current.stops.length}/{GRADIENT_STOPS_MAX})
               </span>
             </StudioPanelChip>
           </div>

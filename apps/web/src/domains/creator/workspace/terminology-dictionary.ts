@@ -20,6 +20,7 @@ export interface StudioTerminologyRow {
   /** 별칭이 그 벤더의 어떤 UI 언어에서 온 표기인지. 카탈로그가 밝히지 않으면 null. */
   readonly locale: string | null;
   readonly ourLabel: string;
+  readonly ourLabelEn: string | null;
   readonly ourId: string;
   readonly location: string;
   readonly shortcut?: string;
@@ -49,6 +50,7 @@ export function studioTerminologyRows(): readonly StudioTerminologyRow[] {
         term: alias.term,
         locale: alias.locale ?? null,
         ourLabel: entry.label,
+        ourLabelEn: entry.labelEn ?? null,
         ourId: entry.id,
         location: entry.location,
         // 목록은 한 번만 만들지만 키는 작가가 바꿀 수 있어, 보여 줄 때 읽는다.
@@ -67,9 +69,9 @@ export function studioTerminologyRows(): readonly StudioTerminologyRow[] {
   return rows;
 }
 
-export function studioTerminologyVendorCounts(): Readonly<Record<string, number>> {
+export function studioTerminologyVendorCounts(rows: readonly StudioTerminologyRow[] = studioTerminologyRows()): Readonly<Record<string, number>> {
   const counts: Record<string, number> = {};
-  for (const row of studioTerminologyRows()) {
+  for (const row of rows) {
     counts[row.vendor] = (counts[row.vendor] ?? 0) + 1;
   }
   return counts;
@@ -92,6 +94,7 @@ export function filterStudioTerminologyRows(
     return (
       normalize(row.term).includes(needle) ||
       normalize(row.ourLabel).includes(needle) ||
+      normalize(row.ourLabelEn ?? "").includes(needle) ||
       normalize(row.ourId).includes(needle)
     );
   });

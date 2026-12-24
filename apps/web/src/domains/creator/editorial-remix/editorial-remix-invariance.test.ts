@@ -16,9 +16,11 @@ import {
 } from "./lenses/source-thesis-deconstruct";
 import { generateFiveOrthogonalLenses } from "./lenses/orthogonal-lenses";
 import {
+  auditFreshIdeasQualityAndSafety,
   deidentifyInternalDraftText,
   detectKoreanRegisterDrift,
 } from "./channel-drafts/distribution-quality";
+import { auditAndNormalizeChannelDraft } from "./channel-drafts/preflight-relay";
 import { buildThreeCutStoryboardSeedPacket } from "./storyboard/cut-seed-packet";
 import { computeFreshIdeasWorkbenchPipeline } from "./workbench-pipeline";
 import { computePaceSummary, createInitialPaceState } from "./pacing/serialization-pace-model";
@@ -117,6 +119,33 @@ describe("fresh-ideas & perspectives extreme-optimization behavioral invariance"
     expect(localizeKoreanEditorialCopy(sampleSentence, { register: "haera" })).toBe(
       "기존 공정을 점검한다. 오늘 기준선을 잠근다. 팀에 공유한다.",
     );
+  });
+
+  it("두 벌로 적힌 조사는 앞말에 맞는 하나로 고르고, 작가가 쓴 다른 글은 그대로 둔다", () => {
+    expect(localizeKoreanEditorialCopy("바다이(가) 열리고 새벽을(를) 지난다. 주인공과(와) 서울(으)로 간다. 하루은(는) 웃는다."))
+      .toBe("바다가 열리고 새벽을 지난다. 주인공과 서울로 간다. 하루는 웃는다.");
+    // 금지어를 바꿔 넣은 자리에서는 바뀐 말에 맞춘다.
+    expect(localizeKoreanEditorialCopy("레버리지이(가) 크다.", { extraBannedPhrases: ["레버리지"] })).toBe("검증된 기준이 크다.");
+    const original = "작가(이)라면 사과(와인 빛)를 바다(이름)에 적는다.\n이(가)로 시작한 줄이다. 은(는)도 앞말이 없다.";
+    expect(localizeKoreanEditorialCopy(original)).toBe(original);
+  });
+
+  it("읽는 소리를 모르는 이름의 두 벌 조사가 초안에 남으면 복사 단추 옆 배지와 점검이 모두 알린다", () => {
+    for (const [name, mark] of [["Luke", "이(가)"], ["Mark", "를(을)"]] as const) {
+      const bundle = ingestFreshIdeasSources([{
+        id: `src-${name}`, kind: "article", title: `${name}${mark} 바꾼 배경 기준선 잠금 리포트`,
+        content: `${name}${mark} 중심으로 외곽선 두께 편차를 3.2배 줄였습니다. 초기 기준선 2개만 잠그면 마감 지연을 막을 수 있습니다.`,
+      }]);
+      const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
+      const marked = lenses.map((lens) => auditAndNormalizeChannelDraft(expandLensToChannelDraft(lens, "linkedin-kr")))
+        .filter((draft) => draft.normalizedMarkdown.includes(`${name}${mark}`));
+      expect(marked.length, name).toBeGreaterThan(0);
+      for (const { report, normalizedMarkdown } of marked) {
+        expect(report.cleanPassed, name).toBe(false);
+        expect(report.summaryBadgeKo, name).toContain("직접 고칠 곳");
+        expect(auditFreshIdeasQualityAndSafety([], normalizedMarkdown).violations.map((item) => item.code), name).toContain("MECHANICAL_PARTICLE");
+      }
+    }
   });
 
   it("eliminates stateful /gi and /gu regex lastIndex alternation across repeated thesis deconstruction and task-brief evaluations", () => {

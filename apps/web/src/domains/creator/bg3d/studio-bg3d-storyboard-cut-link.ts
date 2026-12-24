@@ -140,7 +140,7 @@ function requireVec3(value: unknown, label: string): StudioBg3dVec3 {
     !Array.isArray(value) || value.length !== 3
     || !value.every((item) => isFiniteNumber(item))
   ) {
-    fail(`${label}는 유한한 숫자 3개여야 해요.`);
+    fail(`${label} 값은 유한한 숫자 3개여야 해요.`);
   }
   return [value[0] as number, value[1] as number, value[2] as number];
 }

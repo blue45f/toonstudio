@@ -4,9 +4,7 @@ import { areStudioSkiaFoldersSupported, isStudioSkiaDocumentElement } from "../r
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility";
-import {
-  normalizeStudioPaperSurfaceSettings,
-} from "../brush/studio-paper-granulation-runtime";
+import { normalizeStudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import {
   requestStudioPaperSubstrateTileHeightsV1,
   STUDIO_PAPER_SUBSTRATE_TILE_SIZE_V1,
@@ -33,15 +31,14 @@ import type {
 } from "../render/StudioRenderSurface";
 import { hasNoStudioCanvasOverlayPreview } from "../studio-blend-preview";
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
+import { useStudioLayerColorView } from "./use-studio-layer-color-view";
 import { studioCanonicalDryMediaEligibilityFailure } from "../brush/canonical-dry-media-eligibility";
 import { containingPanel } from "../workspace/element-geometry";
 import { isEffectivelyHidden } from "../layer/layers";
 import { hasStudioCompositeFolder } from "../layer/studio-clip-base";
 import { planStudioCanvasStageLayout } from "../studio-view-controls";
 
-import {
-  readStageDevicePixelRatio,
-} from "./studio-canvas-viewport-primitives";
+import { readStageDevicePixelRatio } from "./studio-canvas-viewport-primitives";
 import {
   resolveStudioCanonicalDryMediaViewportAuthority,
   resolveStudioCanonicalDryMediaSelectedElement,
@@ -565,8 +562,10 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && velloBackingHeight <= SKIA_DOCUMENT_MAX_BACKING_DIMENSION
     && velloBackingWidth * velloBackingHeight
       <= SKIA_DOCUMENT_MAX_BACKING_PIXELS;
+  // 파랗게 보는 레이어는 Konva만 그 색으로 그린다. 원고의 색 그대로 그리는 빠른 화면은 그동안 물러난다.
+  const layerColor = useStudioLayerColorView(isExporting), showsLayerColor = layerColor !== null && elements.some(layerColor.has);
   const velloHasExactPaintProjection =
-    !isExporting
+    !isExporting && !showsLayerColor
     && !saving
     && !timelapseCapturing
     && !sourceHydrationPending
@@ -727,7 +726,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && !sourceHydrationPending
     && !collaborationDocumentUnavailable
     && canvasRotation === 0
-    && !timelinePlaying
+    && !timelinePlaying && !showsLayerColor
     && hasNoStudioCanvasOverlayPreview(studioBlendPreview, studioFilterPreview, studioFilterPageComposite, advancedFillPreview)
     && !webGpuPreviewAuthorized
     && studioRasterHiddenOperationIds.size === 0

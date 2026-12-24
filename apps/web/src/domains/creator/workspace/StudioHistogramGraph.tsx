@@ -5,17 +5,19 @@
  * 래퍼로 로그 토글 상태와 computeHistogram 메모만 갖는다(픽셀 소스가 없으면 아무것도 그리지
  * 않아 기존 패널과 렌더 결과가 동일). 채널 틴트는 StudioCurvePanel의 CHANNEL_COLORS와 동일
  * 관례(r/g/b), 마스터 채널은 휘도(luma) 분포로 매핑한다(포토샵 관례). 양끝 클리핑(0/255 몰림)은
- * warn 색 마커로 표시하고, 분포 요약은 한국어 aria-label로 제공한다.
+ * warn 색 마커로 표시하고, 분포 요약은 화면 언어의 aria-label로 제공한다.
  */
 import { useMemo, useState } from "react";
 
 import { computeHistogram, type StudioHistogramChannel, type StudioHistogramResult } from "./histogram";
 import { StudioToggleChip } from "../studio-panel-ui";
+import { histogramChannelName } from "./tone-curve-names";
 
 import type { ToneChannel } from "./curves";
 import type { StudioImageDataLike } from "../filter/filters";
 import type { ReactElement } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 // SVG 기하 — 빈 하나가 viewBox 1 단위. preserveAspectRatio="none"으로 폭에 맞춰 늘어난다.
@@ -70,6 +72,7 @@ export function StudioHistogramGraph({
   logScale = false,
   className,
 }: StudioHistogramGraphProps): ReactElement {
+  const bt = useBilingual("studio.toneCurve");
   const barsPath = useMemo(
     () => (histogram && histogram.sampledPixels > 0 ? studioHistogramBarsPath(histogram, logScale) : ""),
     [histogram, logScale]
@@ -84,15 +87,18 @@ export function StudioHistogramGraph({
           className
         )}
       >
-        히스토그램 데이터 없음
+        {bt("히스토그램 데이터 없음", "No histogram data")}
       </div>
     );
   }
 
-  const label =
-    `${CHANNEL_KOREAN[channel]} 히스토그램, 표본 ${histogram.sampledPixels}픽셀, ` +
-    `평균 ${histogram.mean.toFixed(1)}, 중앙값 ${histogram.median}, ` +
-    `어두운 끝(0) 잘림 ${histogram.clippedLow}픽셀, 밝은 끝(255) 잘림 ${histogram.clippedHigh}픽셀`;
+  const label = formatI18nTemplate(bt(
+    "{channel} 히스토그램, 표본 {count}픽셀, 평균 {mean}, 중앙값 {median}, 어두운 끝(0) 잘림 {low}픽셀, 밝은 끝(255) 잘림 {high}픽셀",
+    "{channel} histogram, pixels sampled: {count}, average {mean}, middle {median}, clipped darks (0): {low}, clipped lights (255): {high}",
+  ), {
+    channel: histogramChannelName(bt, channel, CHANNEL_KOREAN[channel]), count: histogram.sampledPixels, mean: histogram.mean.toFixed(1),
+    median: histogram.median, low: histogram.clippedLow, high: histogram.clippedHigh,
+  });
 
   return (
     <svg
@@ -143,6 +149,8 @@ export interface StudioHistogramSectionProps {
  * 재계산이 없다(핫패스 계약: 픽셀 집계는 선택/소스 변경 시 한 번).
  */
 export function StudioHistogramSection({ source, channel }: StudioHistogramSectionProps): ReactElement | null {
+  const bt = useBilingual("studio.toneCurve");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [logScale, setLogScale] = useState(false);
   const histogramChannel: StudioHistogramChannel = channel === "master" ? "luma" : channel;
   const histogram = useMemo(
@@ -155,22 +163,22 @@ export function StudioHistogramSection({ source, channel }: StudioHistogramSecti
   return (
     <div className="space-y-1" data-studio-histogram-section="true">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3">히스토그램 ({CHANNEL_KOREAN[histogramChannel]})</p>
+        <p className="text-xs font-semibold text-fg-3">{bt("히스토그램", "Histogram")} ({histogramChannelName(bt, histogramChannel, CHANNEL_KOREAN[histogramChannel])})</p>
         <StudioToggleChip
           active={logScale}
           onClick={() => setLogScale((prev) => !prev)}
-          title="세로축을 로그 스케일로 바꿔 빈도가 낮은 톤 구간도 보이게 해요."
-          aria-label="히스토그램 로그 스케일"
+          title={bt("세로축을 로그 스케일로 바꿔 빈도가 낮은 톤 구간도 보이게 해요.", "Uses a log scale so rare tones show up too.")}
+          aria-label={bt("히스토그램 로그 스케일", "Log scale histogram")}
         >
-          로그
+          {bt("로그", "Log")}
         </StudioToggleChip>
       </div>
       <StudioHistogramGraph histogram={histogram} channel={histogramChannel} logScale={logScale} />
       {histogram && histogram.sampledPixels > 0 ? (
         <p className="text-xs tabular-nums text-fg-3">
-          평균 {histogram.mean.toFixed(1)} · 중앙값 {histogram.median}
-          {histogram.clippedLow > 0 ? ` · 0 잘림 ${histogram.clippedLow}` : ""}
-          {histogram.clippedHigh > 0 ? ` · 255 잘림 ${histogram.clippedHigh}` : ""}
+          {say("평균 {mean} · 중앙값 {median}", "Average {mean} · middle {median}", { mean: histogram.mean.toFixed(1), median: histogram.median })}
+          {histogram.clippedLow > 0 ? say(" · 0 잘림 {count}", " · clipped at 0: {count}", { count: histogram.clippedLow }) : ""}
+          {histogram.clippedHigh > 0 ? say(" · 255 잘림 {count}", " · clipped at 255: {count}", { count: histogram.clippedHigh }) : ""}
         </p>
       ) : null}
     </div>

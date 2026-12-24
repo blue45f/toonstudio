@@ -41,7 +41,6 @@ interface TextBlockOptions {
   stroke?: string;
   strokeWidth?: number;
   paintOrder?: "fill" | "stroke";
-  filter?: string;
 }
 
 /** 여러 줄 텍스트 <text> 마크업 — Konva Text 의 줄 중앙(midline) 배치와 동일 산식. */
@@ -67,7 +66,7 @@ export function textBlockMarkup(opts: TextBlockOptions): string {
     `<text xml:space="preserve" font-family="${escapeXml(opts.fontFamily)}" font-size="${fmt(opts.fontSize)}"` +
     `${att("font-weight", weight)}${att("font-style", style)}` +
     `${opts.letterSpacing !== 0 ? att("letter-spacing", opts.letterSpacing) : ""}` +
-    ` text-anchor="${anchor}" fill="${escapeXml(opts.fill)}"${strokeAttrs}${opts.filter ? att("filter", opts.filter) : ""}>` +
+    ` text-anchor="${anchor}" fill="${escapeXml(opts.fill)}"${strokeAttrs}>` +
     `${spans}</text>`
   );
 }
@@ -83,7 +82,6 @@ export function shapeFlowTextBlockMarkup(opts: {
   readonly stroke?: string;
   readonly strokeWidth?: number;
   readonly paintOrder?: TextBlockOptions["paintOrder"];
-  readonly filter?: string;
 }): string {
   return opts.layout.lines
     .map((line) =>
@@ -102,7 +100,6 @@ export function shapeFlowTextBlockMarkup(opts: {
         stroke: opts.stroke,
         strokeWidth: opts.strokeWidth,
         paintOrder: opts.paintOrder,
-        filter: opts.filter,
       }),
     )
     .join("");
@@ -131,7 +128,6 @@ export function lineLayoutMarkup(layout: StudioLineLayout, opts: {
   readonly stroke?: string;
   readonly strokeWidth?: number;
   readonly paintOrder?: "fill" | "stroke";
-  readonly filter?: string;
 }): string {
   const { left = 0, top = 0 } = opts;
   const anchor = opts.align === "center" ? "middle" : opts.align === "right" ? "end" : "start";
@@ -153,7 +149,7 @@ export function lineLayoutMarkup(layout: StudioLineLayout, opts: {
     : "";
   const words = `${face} font-size="${fmt(opts.fontSize)}"${looks}`
     + `${opts.letterSpacing !== 0 ? att("letter-spacing", opts.letterSpacing) : ""} text-anchor="${anchor}" fill="${escapeXml(opts.fill)}"`
-    + `${strokeAttrs}${opts.filter ? att("filter", opts.filter) : ""}>${spans}</text>`;
+    + `${strokeAttrs}>${spans}</text>`;
   const ruby = layout.ruby.map(({ text, x, baseline, width, fontSize }) => (
     `${face} font-size="${fmt(fontSize)}"${looks} text-anchor="middle" fill="${escapeXml(opts.rubyFill)}">`
       + `<tspan x="${fmt(left + x + width / 2)}" y="${fmt(top + baseline)}">${escapeXml(text)}</tspan></text>`
@@ -174,7 +170,6 @@ interface VerticalTextBlockOptions {
   fill: (item: VerticalTextItem) => string;
   stroke?: string;
   strokeWidth?: number;
-  filter?: string;
 }
 
 export function verticalTextBlockMarkup(opts: VerticalTextBlockOptions): string {
@@ -197,7 +192,6 @@ export function verticalTextBlockMarkup(opts: VerticalTextBlockOptions): string 
         fill: opts.fill(item),
         stroke: opts.stroke,
         strokeWidth: opts.strokeWidth,
-        filter: opts.filter,
       });
       const transform =
         `translate(${fmt(item.x)} ${fmt(item.y)})`

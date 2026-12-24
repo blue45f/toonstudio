@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { createPlotrDocumentFromTemplate } from "./story-beat-device-store";
 import { createStoryDurableImageManager, storyDurableClient } from "./story-durable-image-manager";
 import { buildStoryDurablePlan } from "./story-durable-image-plan";
@@ -26,6 +27,7 @@ function fixture(storage: StoryDurableStorage = createStoryDurableStorage(SCOPE,
   return { client, apply, storage, create, manager: create(), read: () => current, edit: () => { current = { ...current, title: "새로운 편집" }; }, ownerChanged: () => { ownerMatches = false; } };
 }
 beforeEach(() => { disk.data.clear(); disk.fail = false; localStorage.clear(); sessionStorage.clear(); });
+afterEach(() => { setGenerativeAiOn(true); });
 
 describe("서버 이미지 생성 요청과 재접속 복구", () => {
   it("24컷 다음 배치와 소재 선행·모든 참조를 보존하며 초과 참조는 거절한다", () => {
@@ -191,5 +193,31 @@ describe("서버 이미지 반영의 비동기 원본 보관 경계", () => {
     expect(decisions).toEqual([false]); expect(f.read()).toBe(original); expect((await f.storage.read())[0]).toEqual(receipt);
     expect(f.manager.getSnapshot().error).toBeNull();
     if (change !== "owner") expect(f.manager.getSnapshot().busy).toBe(false);
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 서버 이미지 생성", () => {
+  it("참조를 올리지도 기록하지도 않고, 다시 켜면 시작한다", async () => {
+    const f = fixture(); setGenerativeAiOn(false); await f.manager.submit();
+    expect(f.client.capabilities).not.toHaveBeenCalled(); expect(f.client.upload).not.toHaveBeenCalled(); expect(f.client.submit).not.toHaveBeenCalled();
+    expect(await f.storage.read()).toEqual([]); expect(f.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true); await f.manager.submit(); expect((await f.storage.read())[0]?.submission).toBe("accepted");
+  });
+  it("기록한 뒤 보내기 전에 끄거나 보내는 길에서 막히면 새 작업을 막는 «준비» 기록으로 남기지 않는다", async () => {
+    const storage = createStoryDurableStorage(SCOPE, "p");
+    const f = fixture({ ...storage, write: async (receipt) => { const saved = await storage.write(receipt); if (receipt.submission === "prepared") setGenerativeAiOn(false); return saved; } });
+    await f.manager.submit(); expect(f.client.submit).not.toHaveBeenCalled(); expect((await storage.read())[0]?.submission).toBe("rejected");
+    expect(f.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    disk.data.clear(); setGenerativeAiOn(true); const blocked = fixture();
+    vi.mocked(blocked.client.submit).mockImplementationOnce(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    await blocked.manager.submit(); expect((await blocked.storage.read())[0]?.submission).toBe("rejected");
+    setGenerativeAiOn(true); await blocked.manager.submit(); expect(blocked.client.submit).toHaveBeenCalledTimes(2);
+  });
+  it("재전송은 막고, 접수된 작업의 확인·취소·내려받기는 꺼도 된다", async () => {
+    const f = fixture(); vi.mocked(f.client.submit).mockRejectedValueOnce(new TypeError("lost")); await f.manager.submit(); const receipt = (await f.storage.read())[0];
+    if (!receipt) throw new Error("fixture"); setGenerativeAiOn(false); vi.mocked(f.client.lookup).mockResolvedValueOnce(null);
+    await f.manager.retrySubmission(receipt.id); expect(f.client.submit).toHaveBeenCalledOnce(); expect((await f.storage.read())[0]).toEqual(receipt);
+    await f.manager.refresh(receipt.id); expect((await f.storage.read())[0]?.job?.id).toBe(job().id);
+    await f.manager.cancel(receipt.id); expect(f.client.cancel).toHaveBeenCalledOnce();
   });
 });

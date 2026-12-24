@@ -15,6 +15,7 @@ import { StudioBlendPlaneGroup } from "./StudioBlendPlaneGroup";
 import { StudioClipRunGroup } from "./StudioClipRunGroup";
 import { StudioClipShapeCopy, StudioClipShapeGroup } from "./StudioClipShapeGroup";
 import { StudioCompositeFolderGroup } from "./StudioCompositeFolderGroup";
+import { StudioLayerColorGroup } from "./StudioLayerColorGroup";
 import { StudioLiveAdjustmentGroup } from "./StudioLiveAdjustmentGroup";
 import { StudioPaintBoundsGroup } from "./StudioPaintBoundsGroup";
 
@@ -23,6 +24,8 @@ import type { El } from "../studio-element-model";
 export interface StudioDocumentTreeHost {
   /** 요소 하나를 자기 마스크까지 그린다. `compositeOverride`는 요소의 합성 모드 대신 쓴다. `asMask`면 고르거나 끌 수 없는 사본이다. */
   readonly renderElement: (element: El, index: number, options: { readonly asMask: boolean; readonly compositeOverride?: string | undefined }) => ReactNode;
+  /** 화면에서만 한 색으로 보일 요소와 그 색. */
+  readonly layerColor?: { readonly color: string; readonly has: (element: El) => boolean } | null;
   /** 이 레이어에 그리는 요소인지. 숨겼거나 다른 캔버스가 그리는 요소는 아니다. */
   readonly isDrawn: (element: El) => boolean;
   /** 요소 말고 그림을 바꾸는 것(재생 위치, 끄는 중의 미리보기, 마스터 페이지). 보정해 둔 그림을 다시 만들 때를 정한다. */
@@ -67,6 +70,8 @@ interface Place {
   readonly maskPrefix: string;
   /** 품은 것의 크기로 장을 잡는 그룹 안인지. */
   readonly sized: boolean;
+  /** 이미 색을 입히는 그룹 안인지. */
+  readonly inColor?: boolean;
 }
 
 const NORMAL = "source-over";
@@ -90,18 +95,18 @@ function gatherByClipBase(nodes: readonly FoldedNode[], baseOf: (node: FoldedNod
     const clipBase = baseOf(node);
     const last = parts.at(-1);
     if (clipBase && last?.clipBase === clipBase) last.nodes.push(...last.after.splice(0), node);
-    else if (!clipBase && last?.clipBase) last.after.push(node);
+    else if (!clipBase && last) (last.clipBase ? last.after : last.nodes).push(node);
     else parts.push({ clipBase, nodes: [node], after: [] });
   }
   return parts;
 }
 
 export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRenderTree[], host: StudioDocumentTreeHost): ReactNode[] {
-  const { eraseDraft } = host;
+  const { eraseDraft, layerColor } = host;
   const eraseFolder = eraseDraft?.folderId === undefined ? "cached" : findEraseFolder(tree, eraseDraft.folderId, host.isDrawn);
 
   /** 자를 기준은 보지 않고 노드 자신만 그린다. */
-  const renderBare = (node: StudioClipRunNode, { neutral, maskPrefix, sized }: Place): ReactNode => {
+  const renderBare = (node: StudioClipRunNode, { neutral, maskPrefix, sized, inColor }: Place): ReactNode => {
     const composite = neutral ? NORMAL : undefined;
     if (node.kind === "folder") {
       return (
@@ -112,10 +117,15 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
       );
     }
     const { element, index } = node;
-    const drawn = host.renderElement(element, index, { asMask: Boolean(maskPrefix), compositeOverride: composite });
-    if (!sized || element.type !== "draw") return drawn;
+    // 다른 것을 자르는 모양으로 쓰는 사본은 투명도만 쓰이므로 색을 입히지 않는다.
+    const color = maskPrefix || inColor || !layerColor?.has(element) ? null : layerColor.color;
+    const drawn = host.renderElement(element, index, { asMask: Boolean(maskPrefix), compositeOverride: color ? NORMAL : composite });
     const draft = host.pointsDraft?.elId === element.id ? host.pointsDraft.points : undefined;
-    return <StudioPaintBoundsGroup key={element.id} element={element} draftPoints={draft}>{drawn}</StudioPaintBoundsGroup>;
+    const bounded = (sized || color) && element.type === "draw"
+      ? <StudioPaintBoundsGroup key={element.id} element={element} draftPoints={draft}>{drawn}</StudioPaintBoundsGroup>
+      : drawn;
+    if (!color) return bounded;
+    return <StudioLayerColorGroup key={element.id} color={color} composite={composite ?? studioRenderTreeComposite(node)}>{bounded}</StudioLayerColorGroup>;
   };
 
   /** 자르는 모양으로 쓸 기준의 사본. */
@@ -181,15 +191,44 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
     );
   };
 
+  /** 보통으로 얹는 요소라 이웃과 함께 색을 입혀도 결과가 같은지. */
+  const joinsColor = (node: FoldedNode, { neutral, maskPrefix }: Place): boolean =>
+    !maskPrefix && node.kind === "content" && !node.clipBase && layerColor?.has(node.element) === true && (neutral || studioRenderTreeComposite(node) === NORMAL);
+
   /** 클리핑 묶음으로 접고, 묶이지 않는 것만 하나씩 그린다. 하나씩 자를 것은 기준의 모양을 함께 쓴다. */
   const renderNodes = (nodes: readonly StudioLiveAdjustmentRenderTree[], place: Place): ReactNode[] => {
     // 바탕과 직접 섞는 그룹은 다른 장에 그리므로, 거기에 담는 것은 자기 사본으로 자른다.
     const baseOf = (node: FoldedNode) => (
       (node.kind === "content" || node.kind === "folder") && planeModeOf(studioRenderTreeComposite(node), place) === null ? node.clipBase ?? null : null
     );
-    const lay = (node: FoldedNode, shape?: ReactNode): ReactNode => {
-      if (node.kind === "clip-run") return layBlended(node.id, studioRenderTreeComposite(node.base), place, (at) => renderRun(node, at));
-      return layBlended(node.id, studioRenderTreeComposite(node), place, (at) => renderNode(node, at, shape));
+    const lay = (node: FoldedNode, shape?: ReactNode, at = place): ReactNode => {
+      if (node.kind === "clip-run") return layBlended(node.id, studioRenderTreeComposite(node.base), at, (inside) => renderRun(node, inside));
+      return layBlended(node.id, studioRenderTreeComposite(node), at, (inside) => renderNode(node, inside, baseOf(node) ? shape : undefined));
+    };
+    /**
+     * 잇달아 놓인 것을 얹는다. 밑그림은 획이 많으므로, 색을 입힐 것이 이어지면 한 장에 모아 한 번만 입힌다. 모은 장의 이름도 첫 요소에서 따지 않고, 하나뿐일
+     * 때도 모은 장에 둔다.
+     */
+    const layAll = (part: readonly FoldedNode[], name: string, shape?: ReactNode): ReactNode[] => {
+      const laid: ReactNode[] = [];
+      let colored = 0;
+      for (let start = 0; start < part.length;) {
+        let end = start;
+        while (end < part.length && joinsColor(part[end]!, place)) end += 1;
+        if (end > start) {
+          laid.push(
+            <StudioLayerColorGroup key={`${name}layer-color:${colored}`} color={layerColor!.color} composite={NORMAL}>
+              {part.slice(start, end).map((node) => lay(node, undefined, { ...place, sized: true, inColor: true }))}
+            </StudioLayerColorGroup>,
+          );
+          colored += 1;
+          start = end;
+        } else {
+          laid.push(lay(part[start]!, shape));
+          start += 1;
+        }
+      }
+      return laid;
     };
     /**
      * 기준마다 토막의 수. 토막의 이름을 첫 요소에서 따면, 그 요소를 숨길 때 나머지까지 새로 만들어진다. 하나뿐일 때도 토막으로 두어야, 둘째가 생기거나
@@ -197,15 +236,13 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
      */
     const counts = new Map<string, number>();
     return gatherByClipBase(foldStudioClipRuns(nodes, host.isDrawn), baseOf).flatMap(({ clipBase, nodes: part, after }) => {
-      if (!clipBase) return part.map((node) => lay(node));
+      if (!clipBase) return layAll(part, "");
       const count = counts.get(clipBase.id) ?? 0;
       counts.set(clipBase.id, count + 1);
       const key = `${clipBase.id}:clip-shape:${count}`;
       return [
-        <StudioClipShapeGroup key={key} shape={maskOf(clipBase, key)}>
-          {(shape) => part.map((node) => lay(node, baseOf(node) ? shape : undefined))}
-        </StudioClipShapeGroup>,
-        ...after.map((node) => lay(node)),
+        <StudioClipShapeGroup key={key} shape={maskOf(clipBase, key)}>{(shape) => layAll(part, "", shape)}</StudioClipShapeGroup>,
+        ...layAll(after, `${key}:`),
       ];
     });
   };

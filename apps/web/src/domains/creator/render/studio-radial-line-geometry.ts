@@ -161,6 +161,15 @@ export function planStudioFocusLineSegments(
   return segments;
 }
 
+/** 집중선이 칠하는 자리(요소 좌표). 바깥 반지름은 상자와 따로 정하므로, 선은 상자 밖으로도 뻗는다. */
+export function studioFocusLinePaintBounds(element: StudioFocusLineGeometryInput & { readonly strokeWidth?: number }): { x: number; y: number; width: number; height: number } {
+  const ends = planStudioFocusLineSegments(element).flatMap(({ x1, y1, x2, y2 }) => [{ x: x1, y: y1 }, { x: x2, y: y2 }]);
+  if (ends.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+  const half = (element.strokeWidth ?? STUDIO_FOCUS_LINE_DEFAULTS.strokeWidth) / 2;
+  const x = Math.min(...ends.map((end) => end.x)) - half, y = Math.min(...ends.map((end) => end.y)) - half;
+  return { x, y, width: Math.max(...ends.map((end) => end.x)) + half - x, height: Math.max(...ends.map((end) => end.y)) + half - y };
+}
+
 /**
  * Plan speed-line segments in element-local coordinates.
  *

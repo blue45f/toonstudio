@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { readStudioPrintFramesVisible, setStudioPrintFramesVisible } from "../canvas/studio-print-frame-visibility";
+import { createEmptyStudioCommentsDocument } from "../review/comments";
 import { StudioInspectorAsideShell } from "../StudioInspectorAsideShell";
 import { DEFAULT_STUDIO_INSPECTOR_LAYOUT } from "../studio-inspector-layout";
 import { createStudioInspectorTabA11y } from "./inspector-tab-a11y";
@@ -29,6 +30,7 @@ function shell(hasPrintFrames: boolean) {
     inspectorLayout: { ...DEFAULT_STUDIO_INSPECTOR_LAYOUT, primary: "document", document: "canvas" },
     inspectorInteractionPolicy: { global: allow, page: allow, selection: allow, reasons: [] },
     elements: [], groups: [], marqueeIds: [], userGuides: [], bg: "#ffffff", bgGrad: null, canvasH: 1_020, canvasControlsDisabled: false, hasPrintFrames,
+    studioComments: createEmptyStudioCommentsDocument(),
     withCanvasControlsGuard: () => () => {},
   };
   return <StudioInspectorAsideShell model={model as StudioInspectorAsideModel} tabA11y={createStudioInspectorTabA11y("test")}>{null}</StudioInspectorAsideShell>;

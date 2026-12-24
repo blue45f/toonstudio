@@ -132,6 +132,7 @@ describe("Studio server-revision restore controller boundary", () => {
       "@/shared/lib/i18n-bilingual-copy",
       "../studio-checkpoints",
       "../studio-creator-work-project",
+      "@/shared/lib/resolve-josa",
     ]);
     expect(controller.valueImports).not.toContain("../StudioPage");
     expect(controller.valueImports).not.toContain("../StudioCuttoonEditorHost");

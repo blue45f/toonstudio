@@ -20,6 +20,8 @@ import {
   waitForStudioRasterImagePresentations,
   type StudioRasterImagePresentationIdentity,
 } from "../render/studio-raster-image-presentation";
+import { studioExportedPage, assertStudioDraftExportScope, type StudioDraftExportPage, type StudioDraftExportScope } from "../export/studio-draft-export";
+import { waitForStudioLateArt } from "../render/studio-late-art";
 import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 
 import { waitForStudioCaptureImages, type StudioCaptureMissingImages } from "./capture-missing-images";
@@ -106,6 +108,7 @@ export interface StudioCaptureReadinessOptions<
   TPage extends StudioCaptureDocumentPage = StudioCaptureDocumentPage,
 > {
   pageId: string;
+  readonly draftScope?: StudioDraftExportScope;
   getRenderedPageId: () => string | null;
   getStage: () => TStage | null;
   assetSources?: readonly string[];
@@ -123,6 +126,11 @@ export interface StudioCaptureReadinessOptions<
    * 어느 단계도 시간을 다 쓰지 않게, 그림은 남은 시간의 절반까지만 기다린다.
    */
   missingImages?: StudioCaptureMissingImages | undefined;
+  /**
+   * 화면 밖의 무대에 보기만 할 그림을 그리면 참. 큰 그림의 원본을 바로 푸는 대신, 화면용으로 줄인 그림이 준비되기를 기다린다.
+   * 편집 캔버스를 쓰지 않으므로, 다른 내보내기가 캔버스를 차지한 동안에도 준비하고 그 내보내기가 빼는 밑그림도 빼지 않는다.
+   */
+  isPreview?: boolean;
   /** The browser default waits for requestAnimationFrame, which never fires while the tab is hidden. */
   nextFrame?: () => Promise<void>;
   /** Test seam; the browser default loads the fonts of this page and waits for document.fonts.ready. */
@@ -145,7 +153,7 @@ export interface StudioCaptureReadinessOptions<
 }
 
 /** 준비를 어떻게 기다릴지. 떠내는 쪽마다 다르다. */
-export type StudioCaptureWaitOptions = Pick<StudioCaptureReadinessOptions, "timeoutMs" | "nextFrame" | "missingImages"> & { readonly layerCompProjection?: CapturePageProjection<import("../project/page-state").PageState> };
+export type StudioCaptureWaitOptions = Pick<StudioCaptureReadinessOptions, "timeoutMs" | "nextFrame" | "missingImages" | "draftScope"> & { readonly layerCompProjection?: CapturePageProjection<import("../project/page-state").PageState> };
 
 /** Shared by raster capture and JSON's generation/cache selection; returns a later recheck. */
 export function flushStudioDocumentInkForExport(document: StudioDocumentInkReadiness): () => void {
@@ -166,6 +174,11 @@ export function flushStudioDocumentInkForExport(document: StudioDocumentInkReadi
   return assertSettled;
 }
 
+/** 내보낼 것만 본다. 밑그림을 빼는 동안에는 빠질 밑그림이 고장 나 있어도 기다리거나 막지 않는다. */
+const exported = (document: unknown): unknown =>
+  (isRecord(document) && Array.isArray(document.elements) ? studioExportedPage(document as unknown as StudioDraftExportPage) : document);
+const elementsOf = (document: unknown): readonly unknown[] => (isRecord(document) && Array.isArray(document.elements) ? document.elements : []);
+
 function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
   pageId: string,
   document: StudioCaptureDocumentReadiness<TPage>,
@@ -183,7 +196,7 @@ function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
   const page = projection?.projected ?? original;
   return {
     page,
-    sources: collectStudioCaptureAssetSources(page, master),
+    sources: collectStudioCaptureAssetSources(exported(page), exported(master)),
     assertCurrent() {
       assertInkSettled();
       if (document.pagesHistoryRef.current !== history || document.pagesHiRef.current !== historyIndex || (projection && !projection.isCurrent())) {
@@ -556,7 +569,9 @@ export async function waitForStudioCaptureReady<
     timeoutMs, frameCount: 0, commitChecked: false,
   };
   diagnostics.mark("started", observed);
-  const releaseScreenPictures = holdStudioScreenPictures();
+  const releaseScreenPictures = options.isPreview ? () => undefined : holdStudioScreenPictures();
+  const assertCanvasIsOurs = () => { if (!options.isPreview) assertStudioDraftExportScope(options.draftScope); };
+  const drawn = options.isPreview ? (document: unknown) => document : exported;
   const observeCommit = (fields: StudioCaptureDiagnosticFields) => {
     const changed = Object.entries(fields).some(([key, value]) => Reflect.get(observed, key) !== value);
     Object.assign(observed, fields);
@@ -584,6 +599,7 @@ export async function waitForStudioCaptureReady<
   try {
     return await withTimeout(async (operationSignal) => {
       throwIfAborted(operationSignal);
+      assertCanvasIsOurs();
       if (options.expectedDocumentGeneration !== undefined && options.getDocumentGeneration?.() !== options.expectedDocumentGeneration) {
         throw new StudioCaptureReadinessError("stale-page", "캡처를 시작하기 전에 원고가 바뀌어 내보내기를 중단했어요.");
       }
@@ -594,13 +610,14 @@ export async function waitForStudioCaptureReady<
       const generation = options.getDocumentGeneration?.();
       const sources = document?.sources ?? uniqueAssetSources(options.assetSources ?? []);
       observed.assetCount = sources.length;
-      const drawnElements = () => {
+      const drawnDocuments = (): readonly unknown[] => {
         const page = document?.page ?? options.sourcePage;
-        if (!page) return [];
-        return [...page.elements, ...(!page.hideMaster && isRecord(master) && Array.isArray(master.elements) ? master.elements : [])];
+        return page ? [drawn(page), ...(page.hideMaster ? [] : [drawn(master)])] : [];
       };
+      const drawnElements = () => drawnDocuments().flatMap(elementsOf);
       const assertCurrent = () => {
         throwIfAborted(operationSignal);
+        assertCanvasIsOurs();
         document?.assertCurrent();
         for (const [src, url] of projectedUrls) {
           if (readWorkImage(src) !== url) throw new StudioCaptureReadinessError("asset-load", "작품 이미지 접근 상태가 바뀌었어요. 원고를 다시 열어 주세요.");
@@ -630,7 +647,7 @@ export async function waitForStudioCaptureReady<
           if (!operationSignal.aborted) diagnostics.mark("fonts-ready", observed);
         }),
         (missingImages
-          ? waitForStudioCaptureImages(sources.map((source) => ({
+          ? waitForStudioCaptureImages(uniqueAssetSources([...sources, ...panelBackgroundsOf(drawnDocuments())]).map((source) => ({
               key: source,
               wait: (signal) => preloadAssetSource(source, preloadImage, resolveLinked3dPassRasterSource, options.linked3dPassAuthority, signal),
             })), missingImages, halfOfRemaining(), operationSignal)
@@ -664,13 +681,15 @@ export async function waitForStudioCaptureReady<
       if (!stage) {
         throw new StudioCaptureReadinessError("stale-page", "캡처할 캔버스를 찾지 못했어요.");
       }
+      // 컷 배경과 무늬는 노드가 스스로 받는다. 끝내 오지 않으면 화면에 보이는 대로 배경 없이 캡처한다.
+      const lateArtWaited = await waitForStudioLateArt(new Set(drawnElements().filter(isRecord).map(({ id }) => String(id))), halfOfRemaining(), operationSignal);
       // 커밋된 젖은 종이 획이 굽힌 래스터로 다시 그려지도록 남은 시간의 절반 안에서 기다린다. 기다렸으면 다시 렌더된
       // 노드가 그려지게 두 프레임을 더 준다. 굽기가 늦으면 베이스 워시로 캡처한다(캡처 실패 사유가 아니다).
       diagnostics.mark("wet-paper-wait", observed);
       const wetPaperWaited = await waitForWetPaperBakes(operationSignal, halfOfRemaining());
       observed.wetPaperWaited = wetPaperWaited;
       diagnostics.mark("wet-paper-ready", observed);
-      if (wetPaperWaited) {
+      if (wetPaperWaited || lateArtWaited) {
         await nextFrame();
         observed.frameCount = (observed.frameCount ?? 0) + 1;
         await nextFrame();
@@ -736,27 +755,35 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+function visibleElementsOf(documents: readonly unknown[]): Record<string, unknown>[] {
+  return documents.flatMap((document) => {
+    if (!isRecord(document)) return [];
+    const hiddenGroups = new Set(Array.isArray(document.groups)
+      ? document.groups.filter(isRecord).filter((group) => group.hidden === true).map((group) => group.id) : []);
+    return elementsOf(document).filter(isRecord)
+      .filter(({ hidden, groupId }) => hidden !== true && !(typeof groupId === "string" && hiddenGroups.has(groupId)));
+  });
+}
+
 /** Collects only render-time raster dependencies; it never serializes or returns unrelated data. */
 export function collectStudioCaptureAssetSources(
   ...documents: readonly unknown[]
 ): string[] {
   const sources: string[] = [];
-  for (const document of documents) {
-    if (!isRecord(document) || !Array.isArray(document.elements)) continue;
-    const hiddenGroups = new Set(Array.isArray(document.groups)
-      ? document.groups.filter(isRecord).filter((group) => group.hidden === true).map((group) => group.id) : []);
-    for (const value of document.elements) {
-      if (!isRecord(value) || value.hidden === true || (typeof value.groupId === "string" && hiddenGroups.has(value.groupId))) continue;
-      for (const key of ["src", "maskSrc"] as const) {
-        const source = value[key];
-        if (typeof source !== "string" || !source.trim()) continue;
-        const ref = parseStudioWorkAssetSourceUri(source);
-        if (ref && (key !== "src" || value.type !== "image" || ref.elementType !== "image" || value.id !== ref.assetId)) {
-          throw new StudioCaptureReadinessError("asset-load", "작품 이미지와 원고 레이어가 일치하지 않아요.");
-        }
-        sources.push(source);
+  for (const value of visibleElementsOf(documents)) {
+    for (const key of ["src", "maskSrc"] as const) {
+      const source = value[key];
+      if (typeof source !== "string" || !source.trim()) continue;
+      const ref = parseStudioWorkAssetSourceUri(source);
+      if (ref && (key !== "src" || value.type !== "image" || ref.elementType !== "image" || value.id !== ref.assetId)) {
+        throw new StudioCaptureReadinessError("asset-load", "작품 이미지와 원고 레이어가 일치하지 않아요.");
       }
+      sources.push(source);
     }
   }
   return uniqueAssetSources(sources);
 }
+
+/** 컷에 깐 배경 그림의 주소. 컷 노드가 따로 받는다. */
+const panelBackgroundsOf = (documents: readonly unknown[]): string[] =>
+  visibleElementsOf(documents).flatMap(({ type, bg }) => (type === "frame" && typeof bg === "string" ? [bg] : []));

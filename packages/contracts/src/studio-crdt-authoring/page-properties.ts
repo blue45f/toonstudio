@@ -6,5 +6,5 @@ export const STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES = ["bg", "bgGrad", "canvasH"] 
 /** 없을 수 있는 칸. 없으면 기본값이고, 기본값으로 되돌리면 지웠다고 적는다. */
 export const STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES = [
   "canvasW", "name", "note", "hideMaster", "shotType", "cameraAngle",
-  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "guideAxis", "printFrames", "layerComps", "colorProof",
+  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "guideAxis", "printFrames", "layerComps", "colorProof", "grade",
 ] as const;

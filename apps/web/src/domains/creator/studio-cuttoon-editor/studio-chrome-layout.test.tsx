@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../workspace/product-ia";
 import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
+import { setStudioObjectSelectShape } from "../selection/studio-object-select-shape";
 import { STUDIO_MENU_GROUP_SPEC } from "../studio-main-menu-group-spec";
 import { createCommandRingTransport } from "../wasm64/worker-pipeline/sab-command-ring";
 import { KonvaInputAdapter } from "../wasm64/worker-pipeline/konva-input-adapter";
@@ -176,6 +177,28 @@ describe("Adaptive Chrome Layout & Canvas Area Budget (UX-02)", () => {
     expect(slots[0]?.closest(container)).not.toBeNull();
     // 고른 그림의 작업 자리는 옵션 줄의 직계 자식이어야 접힌 줄에서도 CSS가 골라 띄운다.
     expect(document.querySelectorAll(".studio-drawing-clarity-context-row > .studio-drawing-selection-slot")).toHaveLength(1);
+  });
+
+  it("켜 둔 올가미는 옵션 줄이 접힌 화면에서도 머리줄의 단추로 끈다", () => {
+    const places = (uiDensityMode: string, tool = "select") => {
+      const session = createClaritySession({ uiDensityMode, tool });
+      const { unmount } = render(<StudioDrawingClarityProvider session={session}><StudioDrawingClarityBar session={session} /></StudioDrawingClarityProvider>);
+      const found = [...document.querySelectorAll('[data-studio-object-lasso="true"]')].map((button) => button.closest(".studio-drawing-clarity-context-row") ? "옵션 줄" : "머리줄");
+      unmount();
+      return found;
+    };
+    expect([places("simple"), places("focus")]).toEqual([["옵션 줄"], []]);
+    setStudioObjectSelectShape("lasso");
+    // 옵션 줄이 펴져 있으면 머리줄의 단추는 CSS가 숨겨 하나만 보인다.
+    expect([places("simple"), places("focus"), places("focus", "draw")]).toEqual([["머리줄", "옵션 줄"], ["머리줄"], []]);
+    expect(chromeCss).toContain('[data-studio-editor="true"]:not([data-studio-chrome-compact="true"]) .studio-lasso-while-on {\n  display: none;\n}');
+    setStudioObjectSelectShape("rect");
+  });
+
+  it("비교 막대는 휴대폰 배치에서만 위로 올리고, 입력 안내가 있으면 그 아래에 둔다", () => {
+    const mobile = '[data-studio-editor="true"][data-studio-drawing-clarity-mobile="true"]';
+    expect(chromeCss).toContain(`${mobile} [data-studio-opening-compare] {\n  top: 0.75rem;\n  bottom: auto;\n}`);
+    expect(chromeCss).toContain(`${mobile} #studio-canvas-workspace:has([data-studio-canvas-input-notice]) > [data-studio-opening-compare] {\n  top: 7rem;\n}`);
   });
 
   it("옵션 줄을 접어도 고른 그림의 작업만 캔버스 위에 띄우고, 띄운 줄은 캔버스를 밀지 않는다", () => {

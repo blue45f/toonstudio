@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PinnedShareView } from "@toonstudio/studio-project-model/pinned-review-share";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { StudioPinnedReviewSharePage } from "./StudioPinnedReviewSharePage";
 
 function openMore() {
@@ -67,6 +69,7 @@ afterAll(() => {
 });
 beforeEach(() => {
   vi.resetAllMocks();
+  localStorage.clear();
   mocks.view.mockResolvedValue(shareView());
   mocks.image.mockImplementation(async (_access: unknown, ordinal: number) => new Blob([`page-${ordinal}`], { type: "image/png" }));
   mocks.feedback.mockResolvedValue({ id: "22222222-2222-4222-8222-222222222222", pageOrdinal: 0, reviewerName: "멘토", body: "첫 컷을 조금 더 길게 보여 주세요.", createdAt: "2026-09-23T00:00:00.000Z" });
@@ -314,5 +317,106 @@ describe("external immutable review page", () => {
       expect.objectContaining({ reviewerName: "PD", decision: "approved" }),
     ));
     expect(await screen.findByText("승인을 기록했어요.")).toBeTruthy();
+  });
+
+  describe("보낸 의견을 계속 보이기", () => {
+    // 서버는 손님에게 의견을 돌려주지 않는다(feedback은 늘 빈 목록이다).
+    const recorded = (body: string, pageOrdinal = 0) => ({ id: "22222222-2222-4222-8222-222222222222", pageOrdinal,
+      reviewerName: "김편집", body, createdAt: "2026-12-24T00:00:00.000Z" });
+    const send = async (body: string) => {
+      fireEvent.change(screen.getByLabelText("검토자 이름"), { target: { value: "김편집" } });
+      fireEvent.change(screen.getByLabelText("의견"), { target: { value: body } });
+      fireEvent.click(screen.getByRole("button", { name: "의견 기록" }));
+      await waitFor(() => expect(mocks.feedback).toHaveBeenCalled());
+    };
+
+    it("보낸 뒤에도, 링크를 다시 열어도 자기가 보낸 의견이 남는다", async () => {
+      mocks.feedback.mockResolvedValue(recorded("첫 컷이 길어요"));
+      const opened = render(<Harness />);
+      await screen.findByRole("heading", { name: "외부 콘티 검토" });
+      await send("첫 컷이 길어요");
+      expect(await screen.findByText("첫 컷이 길어요")).toBeTruthy();
+      opened.unmount();
+
+      render(<Harness />);
+      expect(await screen.findByText("첫 컷이 길어요")).toBeTruthy();
+      expect(screen.getByRole("group", { name: "1페이지 의견" })).toBeTruthy();
+    });
+
+    it("다른 공유 링크에는 보이지 않는다", async () => {
+      mocks.feedback.mockResolvedValue(recorded("첫 컷이 길어요"));
+      const opened = render(<Harness />);
+      await screen.findByRole("heading", { name: "외부 콘티 검토" });
+      await send("첫 컷이 길어요");
+      await screen.findByText("첫 컷이 길어요");
+      opened.unmount();
+
+      mocks.view.mockResolvedValue({ ...shareView(), id: "33333333-3333-4333-8333-333333333333", title: "다른 회차" });
+      render(<Harness />);
+      await screen.findByRole("heading", { name: "다른 회차" });
+      expect(screen.queryByText("첫 컷이 길어요")).toBeNull();
+    });
+
+    it("찍은 자리는 글이 아니라 그림 위의 번호로 보인다", async () => {
+      Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+      mocks.feedback.mockResolvedValue(recorded("[핀 위치 가로 50% · 세로 50%] 손 모양 확인"));
+      render(<Harness />);
+      await screen.findByRole("img", { name: "1페이지 고정 검수 이미지" });
+      fireEvent.click(screen.getByRole("button", { name: "자리 찍기" }));
+      // 키보드로 누르면 가운데를 찍는다.
+      fireEvent.click(screen.getByRole("button", { name: "핀 위치 찍기" }), { clientX: 0, clientY: 0 });
+      await send("손 모양 확인");
+      expect(mocks.feedback.mock.calls[0]?.[1]).toMatchObject({ body: "[핀 위치 가로 50% · 세로 50%] 손 모양 확인" });
+      expect(await screen.findByText("손 모양 확인")).toBeTruthy();
+      const pin = screen.getByRole("button", { name: "1번 의견" });
+      expect([pin.textContent, pin.style.left, pin.style.top]).toEqual(["1", "50%", "50%"]);
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    });
+
+    it("다른 페이지에 보낸 의견도 묶어 보이고, 번호를 누르면 그 페이지로 간다", async () => {
+      localStorage.setItem("toonstudio:pinned-review-sent-feedback", JSON.stringify({ [SHARE_ID]: { expiresAt: "2030-09-23T00:00:00.000Z",
+        items: [recorded("[핀 위치 가로 10% · 세로 20%] 마지막 컷 확인", 2)] } }));
+      render(<Harness />);
+      const group = await screen.findByRole("group", { name: "3페이지 의견" });
+      expect(group.textContent).toContain("마지막 컷 확인");
+      await screen.findByRole("img", { name: "1페이지 고정 검수 이미지" });
+      expect(screen.queryByRole("button", { name: "1번 의견" })).toBeNull(); // 지금 보는 1페이지에는 핀이 없다
+      fireEvent.click(screen.getByRole("button", { name: "1번 의견의 자리 보기" }));
+      expect(await screen.findByRole("img", { name: "3페이지 고정 검수 이미지" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "1번 의견" }).style.top).toBe("20%");
+    });
+  });
+
+  it("영어로 연 검수 링크에는 한글이 없다", async () => {
+    const initialI18n = useI18n.getState();
+    useI18n.setState({ lang: "en" });
+    try {
+      const english = { ...shareView(), title: "Episode 12 layout", instructions: "Check the pacing.",
+        guestDecision: "approve-or-request-changes" as const, versionPolicy: "latest-only" as const, downloadPolicy: "blocked" as const,
+        decisions: [{ id: "44444444-4444-4444-8444-444444444444", reviewerName: "외부 검수자", decision: "changes-requested" as const, note: "Slow down",
+          revisionFingerprint: "c".repeat(64), createdAt: "2026-12-24T00:00:00.000Z" }] };
+      const opening = deferred<PinnedShareView>();
+      mocks.view.mockImplementationOnce(() => opening.promise);
+      mocks.view.mockResolvedValue(english);
+      const { container } = render(<Harness />);
+      const words = () => [container.textContent ?? "", ...[...container.querySelectorAll("*")].flatMap((node) =>
+        ["aria-label", "alt", "placeholder", "title"].map((name) => node.getAttribute(name) ?? ""))].join(" ");
+      expect(words()).not.toMatch(/[가-힣]/u);
+      await act(async () => { opening.resolve(english); });
+      await screen.findByRole("img", { name: "Page 1, pinned review image" });
+      expect(words()).not.toMatch(/[가-힣]/u);
+
+      fireEvent.change(screen.getAllByLabelText("Your name")[0]!, { target: { value: "PD" } });
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+      await screen.findByText("Approval recorded.");
+      expect(words()).not.toMatch(/[가-힣]/u);
+    } finally { useI18n.setState(initialI18n); }
+  });
+
+  it("보기만 하는 링크에서 보지 못하는 의견을 «없다»고 말하지 않는다", async () => {
+    mocks.view.mockResolvedValue(shareView("viewer"));
+    render(<Harness />);
+    await screen.findByRole("heading", { name: "열람 전용 링크" });
+    expect(screen.queryByText(/아직 의견이 없어요/u)).toBeNull();
   });
 });

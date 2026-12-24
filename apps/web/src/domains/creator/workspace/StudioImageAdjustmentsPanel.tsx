@@ -6,13 +6,14 @@ import { StudioLiveAdjustmentControls } from "../live/StudioLiveAdjustmentContro
 import { StudioLegacyFilterCompatibilityDrawer } from "../filter/StudioLegacyFilterCompatibilityDrawer";
 import { studioLookPatchAtStrength } from "../filter/studio-look-strength";
 import { ChevronDown } from "lucide-react";
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { isIdentityCurveChannels, normalizeCurve } from "./curves";
 import { createStudioEffectId } from "./effect-favorites";
 import { isIdentityLevelsChannels, normalizeLevels } from "./levels";
-import { extractFilterFields, looksResetPatch } from "./looks";
+import { allFiltersResetPatch, extractFilterFields, looksResetPatch } from "./looks";
 import { applyPhotoWebtoonPreset, resetPhotoWebtoonPreset } from "./photo-webtoon-preset";
+import { scrollStudioInspectorTargetIntoView, useStudioInspectorFocusRequest } from "../inspector/inspector-focus-effect";
 import { getStudioShadingAssistRequestSnapshot, subscribeStudioShadingAssistRequest } from "../shading/studio-shading-assist-open-request";
 import { useStudioHistogramSource } from "./useStudioHistogramSource";
 
@@ -23,12 +24,14 @@ import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { CurvePoint, CurveRgbChannels } from "./curves";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./effect-favorites";
 import type { El, ImageEl } from "../studio-element-model";
+import type { StudioInspectorFocusTarget } from "../studio-inspector-focus";
 import type { LevelsParams, LevelsRgbChannels } from "./levels";
 import type { StudioLook } from "./looks";
 import type { StudioColorMatchAuthority } from "../image-adjustments/StudioColorMatchSection";
 import type { ReactNode } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function createLookEffectId(lookId: string): StudioEffectId {
   return createStudioEffectId("look", lookId);
@@ -113,24 +116,35 @@ function AdjustmentSection({
   title,
   defaultOpen = false,
   forceOpen = false,
+  focusTarget = null,
   loadingLabel,
   children,
 }: {
   title: string;
   defaultOpen?: boolean;
   forceOpen?: boolean;
+  /** 다른 곳의 단추가 이 구역을 가리킬 때 쓰는 이름. */
+  focusTarget?: StudioInspectorFocusTarget | null;
   loadingLabel: string;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen || forceOpen);
+  const rootRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLButtonElement>(null);
+  useStudioInspectorFocusRequest(focusTarget, () => {
+    setOpen(true);
+    scrollStudioInspectorTargetIntoView(rootRef.current);
+    globalThis.requestAnimationFrame?.(() => headerRef.current?.focus({ preventScroll: true }));
+  });
 
   useEffect(() => {
     if (forceOpen) setOpen(true);
   }, [forceOpen]);
 
   return (
-    <section className="mt-3 border-t border-line/50 pt-3">
+    <section ref={rootRef} className="mt-3 border-t border-line/50 pt-3" data-inspector-section={focusTarget ?? undefined}>
       <button
+        ref={headerRef}
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
@@ -172,6 +186,7 @@ export function StudioImageAdjustmentsPanel({
   // 모드 패널·생성 큐 등의 "자동 명암 열기" 대기 요청이 있으면 섹션을 펼친다(요청은 섹션 패널이 꺼낸다).
   const shadingRequested = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null);
   const t = useT();
+  const bt = useBilingual("studio.imageAdjustments");
   const sectionLoading = t("studio.imageAdjustments.sectionLoading");
   const sectionTitle = {
     lookPreset: t("studio.imageAdjustments.section.lookPreset"),
@@ -202,8 +217,8 @@ export function StudioImageAdjustmentsPanel({
     light: t("studio.imageAdjustments.section.light"),
     detail: t("studio.imageAdjustments.section.detail"),
     sketch: t("studio.imageAdjustments.section.sketch"),
-    colorMatch: "색감 맞추기",
-    shadingAssist: "자동 명암",
+    colorMatch: bt("색감 맞추기", "Match colors"),
+    shadingAssist: bt("자동 명암", "Auto shading"),
   };
   if (selected.adjustmentLayer) return <>
     <StudioLiveAdjustmentControls selected={selected} onPatch={onPatch} />
@@ -222,9 +237,9 @@ export function StudioImageAdjustmentsPanel({
           }}
           onCopy={() => onSetFilterClipboard(extractFilterFields(selected))}
           onPaste={() => {
-            if (filterClipboard) onPatch({ ...looksResetPatch(), ...filterClipboard } as Partial<El>);
+            if (filterClipboard) onPatch({ ...allFiltersResetPatch(), ...filterClipboard } as Partial<El>);
           }}
-          onResetAll={() => onPatch(looksResetPatch() as Partial<El>)}
+          onResetAll={() => onPatch(allFiltersResetPatch() as Partial<El>)}
           canPaste={!!filterClipboard}
           favoriteState={effectFavoriteState}
           onToggleFavorite={onToggleEffectFavorite}
@@ -233,6 +248,7 @@ export function StudioImageAdjustmentsPanel({
 
       <AdjustmentSection
         title={sectionTitle.smartFilter}
+        focusTarget="image.smart-filters"
         loadingLabel={sectionLoading}
         defaultOpen
       >
@@ -309,6 +325,7 @@ export function StudioImageAdjustmentsPanel({
 
       <AdjustmentSection
         title={sectionTitle.layerStyle}
+        focusTarget="image.layer-style"
         loadingLabel={sectionLoading}
         defaultOpen
       >
@@ -375,7 +392,7 @@ export function StudioImageAdjustmentsPanel({
 
       </StudioNormalMapTransferProvider>
 
-      <AdjustmentSection title="선화 정리 · 먼지 제거 · 분위기 색감" loadingLabel={sectionLoading}>
+      <AdjustmentSection title={bt("선화 정리 · 먼지 제거 · 분위기 색감", "Clean line art · remove dust · mood colors")} loadingLabel={sectionLoading}>
         <StudioLineCleanupAndDustSection
           key={JSON.stringify([selected.id, selected.flipped, selected.flippedY])}
           imageSrc={readableImageSrc ?? selected.src}
@@ -395,7 +412,7 @@ export function StudioImageAdjustmentsPanel({
         />
       </AdjustmentSection>
 
-      <AdjustmentSection title="포토샵 프로 랩 열기" loadingLabel={sectionLoading}>
+      <AdjustmentSection title={bt("포토샵 프로 랩 열기", "Open pro photo lab")} loadingLabel={sectionLoading}>
         <PhotoshopProStudioWorkbench selected={selected} onPatch={onPatch} />
       </AdjustmentSection>
 

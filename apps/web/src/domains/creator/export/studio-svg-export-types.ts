@@ -142,12 +142,16 @@ export interface SvgBubbleElLike extends SvgElMeta {
   tailBend?: number;
   stroke?: string;
   strokeWidth?: number;
+  strokeStyle?: StrokeStyle;
+  outlineStyle?: "rough" | "wobbly";
+  gradient?: StudioGradientSpec;
   shadowColor?: string;
   shadowBlur?: number;
   shadowOffsetX?: number;
   shadowOffsetY?: number;
   shadowOpacity?: number;
   starAmplitude?: number;
+  starPoints?: number;
   customShapePoints?: number[];
   autoShrinkText?: boolean;
   autoShrinkMinFontSize?: number;

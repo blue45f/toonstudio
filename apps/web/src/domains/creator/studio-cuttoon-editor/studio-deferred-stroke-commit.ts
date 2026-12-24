@@ -6,7 +6,7 @@ import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-po
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { noteStudioSliderHistoryHead, planStudioSliderHistoryEdit } from "../history/studio-slider-edit-key";
 import { admitStudioScopedPagesCommit } from "../team-collab/studio-scoped-write-mutation";
-import { studioPageSetCommitAdmissionError, studioPageContentCommitAdmissionError } from "../page/studio-page-set-commit-admission";
+import { studioPageSetCommitAdmissionError, studioPageContentCommitAdmissionError, studioPageCanvasHeightAdmissionError } from "../page/studio-page-set-commit-admission";
 import {
   releaseStudioGpuPendingAuthorityPrefix,
   type StudioGpuPendingDrawAuthority,
@@ -35,9 +35,6 @@ import {
   type StudioPagesHistoryAppendResult,
 } from "../workspace/pending-stroke-durability";
 import { studioErasedLayerPatch } from "../layer/studio-layer-erase-scope";
-import {
-  STUDIO_PROJECT_MAX_CANVAS_HEIGHT,
-} from "../project/project-file";
 import {
   reconcileStudioShared3dStageVisibilityReceiptsAfterElementMutation,
 } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
@@ -226,7 +223,7 @@ export interface StudioDeferredStrokeCommitEngine {
     extraPatch?: Partial<Omit<PageState, "id" | "elements">>,
     targetPageId?: string
   ) => boolean;
-  readonly commitCoalesced: (nextElements: El[], key: string) => void;
+  readonly commitCoalesced: (nextElements: El[], key: string, patch?: Partial<Pick<PageState, "canvasH">>) => void;
   readonly commitPages: (
     nextPages: PageState[],
     options?: {
@@ -348,15 +345,9 @@ export function createStudioDeferredStrokeCommitEngine(
     targetPageId?: string
   ): boolean {
     if (!editorMountedRef.current) return false;
-    if (
-      extraPatch?.canvasH !== undefined &&
-      (
-        !Number.isFinite(extraPatch.canvasH) ||
-        extraPatch.canvasH <= 0 ||
-        extraPatch.canvasH > STUDIO_PROJECT_MAX_CANVAS_HEIGHT
-      )
-    ) {
-      setError(frozenStatus6Text("studio.frozenStatus6.deferred.canvasHeightRange", { max: STUDIO_PROJECT_MAX_CANVAS_HEIGHT.toLocaleString("ko-KR") }, `페이지 높이는 1–${STUDIO_PROJECT_MAX_CANVAS_HEIGHT.toLocaleString("ko-KR")}px 범위여야 저장할 수 있어요.`));
+    const heightError = extraPatch?.canvasH === undefined ? null : studioPageCanvasHeightAdmissionError(extraPatch.canvasH);
+    if (heightError) {
+      setError(heightError);
       return false;
     }
     if (documentSaveInFlightRef.current) {
@@ -556,8 +547,13 @@ export function createStudioDeferredStrokeCommitEngine(
     return true;
   }
   // 같은 key의 연속 동작이면 새 히스토리 항목 대신 최상단을 교체(undo 1회로 합침).
-  function commitCoalesced(nextElements: El[], key: string) {
+  function commitCoalesced(nextElements: El[], key: string, patch?: Partial<Pick<PageState, "canvasH">>) {
     if (!editorMountedRef.current) return;
+    const heightError = patch?.canvasH === undefined ? null : studioPageCanvasHeightAdmissionError(patch.canvasH);
+    if (heightError) {
+      setError(heightError);
+      return;
+    }
     if (documentSaveInFlightRef.current) {
       setError(frozenStatus6Text("studio.frozenStatus6.deferred.saveInProgress", "저장 중에는 원고를 변경할 수 없어요. 저장이 끝난 뒤 다시 시도해 주세요."));
       return;
@@ -580,7 +576,7 @@ export function createStudioDeferredStrokeCommitEngine(
     const commitBaseElements = masterEditMode ? elements : commitTargetPage.elements;
     if (masterEditMode && collaborationAccessRef.current.locked) { setError(collaborationLockMessage()); return; }
     nextElements = normalizeStudioProceduralSourceTransition(commitBaseElements, nextElements);
-    const workAssetReason = studioAuthoringDocumentError({ elements: nextElements }) ?? studioWorkAssetSourceTransitionReason(
+    const workAssetReason = studioAuthoringDocumentError({ ...patch, elements: nextElements }) ?? studioWorkAssetSourceTransitionReason(
       commitBaseElements,
       nextElements
     );
@@ -601,7 +597,7 @@ export function createStudioDeferredStrokeCommitEngine(
     }
     const admissionError = studioPageContentCommitAdmissionError(
       commitTargetPage,
-      { ...commitTargetPage, elements: resolved }, studioCrdtSceneRuntimeRef.current?.admitNativePageMutation,
+      { ...commitTargetPage, ...patch, elements: resolved }, studioCrdtSceneRuntimeRef.current?.admitNativePageMutation,
     );
     if (admissionError) {
       setError(admissionError);
@@ -611,7 +607,7 @@ export function createStudioDeferredStrokeCommitEngine(
       invalidateAdvancedFillWork("문서가 바뀌어 진행 중인 계산과 채우기 미리보기를 취소했어요.");
     }
     const localNextPages = commitBasePages.map((p) =>
-      p.id === commitPageId ? { ...p, elements: resolved } : p
+      p.id === commitPageId ? { ...p, ...patch, elements: resolved } : p
     );
     if (!admitStudioScopedPagesCommit({ owner: collaborationAccessRef, reportError: setError, lockMessage: collaborationLockMessage, previous: commitBasePages, next: localNextPages }) || !publishStudioCrdtSceneTransition(commitBasePages, localNextPages)) return;
     const nextPages = mergeStudioCrdtFrontier(localNextPages);

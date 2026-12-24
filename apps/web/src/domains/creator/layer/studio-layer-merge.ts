@@ -10,6 +10,7 @@ import { findGroup, isEffectivelyHidden, isEffectivelyLocked, type LayerGroup, t
 import { studioCompositePathOf } from "./studio-clip-base";
 import { isWithinOneCompositeFolder } from "./studio-composite-folders";
 import { isStudioEraseFolder } from "./studio-layer-erase-scope";
+import { layerNames, layerNotices } from "./studio-layer-notices";
 
 import type { StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
 
@@ -93,26 +94,6 @@ export function studioLayerSourcesBakeToSingleLayer(sources: readonly LayerItemL
   return sources.length >= 2 && sources.every((source) => source.type === "image");
 }
 
-/** Type fallback for layers the author never named. Mirrors `elementLabel` without its asset imports. */
-const UNNAMED_LAYER_LABEL: Record<string, string> = {
-  image: "이미지",
-  draw: "그림",
-  text: "텍스트",
-  bubble: "말풍선",
-  sticker: "스티커",
-  frame: "패널",
-  focusLines: "집중선",
-  speedLines: "속도선",
-};
-
-function resultNameFor(front: LayerItemLike, count: number, bakesToSingleLayer: boolean): string {
-  const authored = front.name?.trim();
-  const base = authored || UNNAMED_LAYER_LABEL[front.type ?? ""] || `레이어 ${count}장`;
-  // The group fallback adds a row instead of removing one. Calling that "병합" is the lie the
-  // layer panel audit caught, so the row the user ends up reading says what actually happened.
-  return bakesToSingleLayer ? `${base} 병합` : `${base} 묶음(병합 보류)`;
-}
-
 function planFromIndices(
   kind: StudioLayerMergeKind,
   items: readonly LayerItemLike[],
@@ -121,7 +102,7 @@ function planFromIndices(
   boundsById?: ReadonlyMap<string, StudioLayerBounds>
 ): StudioLayerMergeResult {
   if (indices.length < 2) {
-    return { ok: false, reason: "합치려면 레이어가 두 개 이상 필요해요." };
+    return { ok: false, reason: layerNotices.mergeNeedsTwo() };
   }
   const sorted = [...indices].sort((a, b) => a - b);
   const sources: StudioLayerMergeSource[] = sorted.map((zIndex) => ({
@@ -132,9 +113,7 @@ function planFromIndices(
   const chosen = sorted.map((zIndex) => items[zIndex]!);
   if (!isWithinOneCompositeFolder(chosen, groups)) {
     const erased = chosen.map(({ groupId }) => findGroup(groups, groupId)).find((group) => group && studioCompositePathOf(group)?.some(isStudioEraseFolder));
-    return { ok: false, reason: erased
-      ? `«${erased.name}» 레이어는 지우개를 써서 다른 레이어와 합칠 수 없어요. 합치면 아래 그림까지 지워져요.`
-      : "한 장으로 합쳐 얹는 폴더 안팎의 레이어는 함께 합칠 수 없어요. 같은 폴더의 레이어만 고르거나 폴더를 ‘통과’로 바꿔 주세요." };
+    return { ok: false, reason: erased ? layerNotices.mergeErased(erased.name) : layerNotices.mergeAcrossFolders() };
   }
   const { groupId } = items[sorted[0]!]!;
   const group = findGroup(groups, groupId);
@@ -154,7 +133,7 @@ function planFromIndices(
       bounds: unionBounds(boundsById, removeIds),
       ...(staysInGroup && groupId !== undefined ? { groupId } : {}),
       compositePath,
-      resultName: resultNameFor(front, sorted.length, bakesToSingleLayer),
+      resultName: layerNames.merged(sorted.length, front, bakesToSingleLayer),
       bakesToSingleLayer,
     },
   };
@@ -172,15 +151,15 @@ export function planStudioLayerMergeDown(input: {
 }): StudioLayerMergeResult {
   const groups = [...(input.groups ?? [])];
   const index = input.items.findIndex((item) => item.id === input.selectedId);
-  if (index < 0) return { ok: false, reason: "선택한 레이어를 찾을 수 없어요." };
-  if (index === 0) return { ok: false, reason: "아래에 합칠 레이어가 없어요." };
+  if (index < 0) return { ok: false, reason: layerNotices.mergeNotFound() };
+  if (index === 0) return { ok: false, reason: layerNotices.mergeNothingBelow() };
   const upper = input.items[index]!;
   const lower = input.items[index - 1]!;
   if (isEffectivelyLocked(upper, groups) || isEffectivelyLocked(lower, groups)) {
-    return { ok: false, reason: "잠긴 레이어는 합칠 수 없어요." };
+    return { ok: false, reason: layerNotices.mergeLocked() };
   }
   if (isEffectivelyHidden(upper, groups) || isEffectivelyHidden(lower, groups)) {
-    return { ok: false, reason: "숨긴 레이어는 합칠 수 없어요. 표시한 뒤 다시 시도하세요." };
+    return { ok: false, reason: layerNotices.mergeHiddenBelow() };
   }
   return planFromIndices("merge-down", input.items, groups, [index - 1, index], input.boundsById);
 }
@@ -199,15 +178,15 @@ export function planStudioLayerMergeSelected(input: {
     const item = input.items[index]!;
     if (!idSet.has(item.id)) continue;
     if (isEffectivelyLocked(item, groups)) {
-      return { ok: false, reason: "잠긴 레이어는 합칠 수 없어요." };
+      return { ok: false, reason: layerNotices.mergeLocked() };
     }
     if (isEffectivelyHidden(item, groups)) {
-      return { ok: false, reason: "숨긴 레이어는 합칠 수 없어요." };
+      return { ok: false, reason: layerNotices.mergeHidden() };
     }
     indices.push(index);
   }
   if (indices.length < 2) {
-    return { ok: false, reason: "합치려면 레이어를 두 개 이상 선택하세요." };
+    return { ok: false, reason: layerNotices.mergeSelectTwo() };
   }
   return planFromIndices("merge-selected", input.items, groups, indices, input.boundsById);
 }
@@ -224,12 +203,12 @@ export function planStudioLayerFlattenVisible(input: {
     const item = input.items[index]!;
     if (isEffectivelyHidden(item, groups)) continue;
     if (isEffectivelyLocked(item, groups)) {
-      return { ok: false, reason: "잠긴 레이어가 있어 평탄화할 수 없어요." };
+      return { ok: false, reason: layerNotices.flattenLocked() };
     }
     indices.push(index);
   }
   if (indices.length < 2) {
-    return { ok: false, reason: "평탄화할 표시 레이어가 충분하지 않아요." };
+    return { ok: false, reason: layerNotices.flattenNeedsMore() };
   }
   return planFromIndices("flatten-visible", input.items, groups, indices, input.boundsById);
 }

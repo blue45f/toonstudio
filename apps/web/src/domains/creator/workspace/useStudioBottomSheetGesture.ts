@@ -8,6 +8,8 @@ import {
   type RefObject,
 } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 const DEFAULT_DISMISS_DISTANCE = 84;
 const DEFAULT_DISMISS_VELOCITY = 0.62;
 const DEFAULT_DRAG_SLOP = 6;
@@ -315,7 +317,7 @@ export function createStudioBottomSheetGestureController({
  */
 export function useStudioBottomSheetGesture({
   activeKey,
-  ariaLabel = "아래로 밀거나 눌러 시트 닫기",
+  ariaLabel,
   dismissDistance,
   dismissVelocity,
   dragSlop,
@@ -328,6 +330,7 @@ export function useStudioBottomSheetGesture({
   resetDuration,
   sheetRef,
 }: UseStudioBottomSheetGestureOptions): { handleProps: StudioBottomSheetHandleProps } {
+  const bt = useBilingual("studio.mobileSheet");
   const controllerRef = useRef<StudioBottomSheetGestureController | null>(null);
   const dismissRef = useRef(onDismiss);
   const activateRef = useRef(onActivate);
@@ -400,8 +403,8 @@ export function useStudioBottomSheetGesture({
 
   return {
     handleProps: {
-      "aria-label": ariaLabel,
-      "aria-roledescription": "드래그 핸들",
+      "aria-label": ariaLabel ?? bt("아래로 밀거나 눌러 시트 닫기", "Swipe down or press to close the sheet"),
+      "aria-roledescription": bt("드래그 핸들", "drag handle"),
       "data-studio-sheet-drag-handle": "true",
       // Enter/Space/assistive-tech activation may dispatch click without pointerdown, so the
       // conditional-mount fallback must also provision a controller on the semantic click path.

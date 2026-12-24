@@ -9,6 +9,8 @@
  */
 import type { PlotrDocumentState } from "./story-beat-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface PreviewSpoilerLeakFinding {
   readonly targetKind: "logline" | "opening-cut-title" | "opening-foreshadow-tag";
   readonly cutNumber: number | null;
@@ -93,7 +95,7 @@ export function auditPublicPreviewSpoilerLeaks(
         targetKind: "logline",
         cutNumber: null,
         leakedToken: kw,
-        messageKo: `공개 소개글(로그라인)에 결말 반전 키워드 '${kw}'가 노출돼 있어요.`,
+        messageKo: resolveJosa`공개 소개글(로그라인)에 결말 반전 키워드 '${kw}'이(가) 노출돼 있어요.`,
       });
     }
   }
@@ -107,7 +109,7 @@ export function auditPublicPreviewSpoilerLeaks(
           targetKind: "opening-cut-title",
           cutNumber: i + 1,
           leakedToken: kw,
-          messageKo: `무료 미리보기 ${i + 1}컷 제목에 결말 반전어 '${kw}'가 노출돼 있어요.`,
+          messageKo: resolveJosa`무료 미리보기 ${i + 1}컷 제목에 결말 반전어 '${kw}'이(가) 노출돼 있어요.`,
         });
       }
     }
@@ -118,7 +120,7 @@ export function auditPublicPreviewSpoilerLeaks(
             targetKind: "opening-foreshadow-tag",
             cutNumber: i + 1,
             leakedToken: tok,
-            messageKo: `미리보기 ${i + 1}컷 공개 태그에 후반 회수 반전어 '${tok}'가 노출돼 있어요.`,
+            messageKo: resolveJosa`미리보기 ${i + 1}컷 공개 태그에 후반 회수 반전어 '${tok}'이(가) 노출돼 있어요.`,
           });
           break;
         }

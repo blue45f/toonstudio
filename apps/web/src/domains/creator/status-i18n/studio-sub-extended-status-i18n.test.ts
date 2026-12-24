@@ -115,7 +115,6 @@ const R3C13B_KEYS = [
   "studio.creatorSub2.status.reviewShare.imageChecking",
   "studio.creatorSub2.status.reviewShare.pagesEmpty",
   "studio.creatorSub2.status.reviewShare.imageRetry",
-  "studio.creatorSub2.status.reviewShare.feedbackEmpty",
   "studio.creatorSub2.status.router.aiDirector.sessionIdUnavailable",
   "studio.creatorSub2.status.router.aiDirector.jobsEmpty",
   "studio.creatorSub2.status.router.aiDirector.storyTooLong",

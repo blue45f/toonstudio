@@ -24,6 +24,7 @@ import { useId, useMemo, useState, type KeyboardEvent } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { DesignArtboardPreview } from "./DesignArtboardPreview";
 import { DesignAutoLayoutTab } from "./DesignAutoLayoutTab";
@@ -247,7 +248,7 @@ export function DesignEditorWorkbenchPanel({
     setArtboard(result.artboard);
     setLastResizeReport(result.report);
     setStatusNotice({
-      ko: `'${fmt.nameKo}'(${fmt.width}×${fmt.height}px)로 매직 리사이즈 완료 · 클리핑 ${result.report.clippedCount}건.`,
+      ko: resolveJosa`'${fmt.nameKo}'(${fmt.width}×${fmt.height}px)(으)로 매직 리사이즈 완료 · 클리핑 ${result.report.clippedCount}건.`,
       en: `Resized to '${fmt.nameEn}' (${fmt.width}×${fmt.height}px) · ${result.report.clippedCount} clipped.`,
     });
   };
@@ -267,7 +268,7 @@ export function DesignEditorWorkbenchPanel({
     });
     setArtboard(applied.artboard);
     setStatusNotice({
-      ko: `폰트 페어링을 '${applied.fontPairing.nameKo}'으로 전환했어요.`,
+      ko: resolveJosa`폰트 페어링을 '${applied.fontPairing.nameKo}'(으)로 전환했어요.`,
       en: `Switched font pairing to '${applied.fontPairing.nameEn}'.`,
     });
   };
@@ -276,7 +277,7 @@ export function DesignEditorWorkbenchPanel({
     setArtboard((prev) => ({ ...prev, photoFrameId: frameId }));
     const preset = PHOTO_MASK_FRAMES.find((item) => item.id === frameId);
     setStatusNotice({
-      ko: `포토 마스크 프레임을 '${preset?.nameKo ?? frameId}'으로 바꿨어요.`,
+      ko: resolveJosa`포토 마스크 프레임을 '${preset?.nameKo ?? frameId}'(으)로 바꿨어요.`,
       en: `Applied '${preset?.nameEn ?? frameId}' photo mask frame.`,
     });
   };
@@ -285,7 +286,7 @@ export function DesignEditorWorkbenchPanel({
     setArtboard((prev) => ({ ...prev, typoEffectId: effectId }));
     const preset = KOREAN_TYPO_EFFECTS.find((item) => item.id === effectId);
     setStatusNotice({
-      ko: `타이포 효과를 '${preset?.nameKo ?? effectId}'으로 적용했어요.`,
+      ko: resolveJosa`타이포 효과를 '${preset?.nameKo ?? effectId}'(으)로 적용했어요.`,
       en: `Applied '${preset?.nameEn ?? effectId}' typography effect.`,
     });
   };

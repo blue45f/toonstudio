@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 
 import { getAuthSession, getLastUnauthorizedDropHadSession } from "../domains/auth/public/session/auth-session-state";
 import { registerUnauthorizedSessionProbe } from "../platform/api-error";
+import { installGenerativeAiRequestGate } from "../shared/ai/generative-ai-request-gate";
 import { installStaticCatalog } from "../shared/catalog/catalog-static";
 import { getExperimentalFeatureSettingsSnapshot } from "../shared/lib/experimental-feature-settings";
 import {
@@ -18,7 +19,6 @@ import { initializePwaInstallCapture } from "../shared/lib/pwa-install-store";
 import { watchPublicOpening } from "../shared/lib/public-opening-guard";
 import { ensureProgrammaticReloadHmr } from "../shared/lib/programmatic-reload-hmr";
 import { mirrorBodyScrollLock } from "../shared/lib/body-scroll-lock-mirror";
-import { registerPretendardFamily } from "../shared/lib/pretendard-family";
 
 import App from "./App";
 import { ensureSerifWebFontForRoute } from "./serif-webfont";
@@ -68,6 +68,7 @@ function loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery(): void {
 
 // 프리렌더(Speculation Rules) 활성화 시점까지 앱 부팅을 지연한다.
 function bootApplication(): void {
+  installGenerativeAiRequestGate();
   installStaticCatalog();
   loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery();
   initializePwaInstallCapture();
@@ -92,9 +93,11 @@ function bootApplication(): void {
       <App />
     </StrictMode>
   )
-  // 홍보 카드, 콘티, 표지처럼 캔버스로 그림을 만드는 화면도 원고와 같은 글꼴을 쓰게 한다.
-  if (typeof requestIdleCallback === "function") requestIdleCallback(() => { registerPretendardFamily(); }, { timeout: 4_000 });
-  else setTimeout(registerPretendardFamily, 1_000);
+  const runIdleTasks = (): void => {
+    void import("./idle-startup-tasks").then((module) => { module.runIdleStartupTasks(); }).catch(() => {});
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback(runIdleTasks, { timeout: 4_000 });
+  else setTimeout(runIdleTasks, 1_000);
   // Service Worker 등록은 첫 페인트와 경쟁하지 않도록 load 이후 동적 import 로 미룬다.
   // (정적 import 로 두면 등록 로직과 업데이트 프롬프트가 app entry 청크에 들어간다.)
   if (import.meta.env.PROD && "serviceWorker" in navigator) {

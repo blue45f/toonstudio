@@ -1,3 +1,4 @@
+import { assertGenerativeAiOn, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { cancelPersonalInferenceJob, lookupPersonalInferenceJob, personalInferenceCapabilities, PersonalInferenceError, submitPersonalInferenceJob, uploadPersonalInferenceAsset } from "../../ai/personal-inference-client";
 import type { PlotrDocumentState } from "./story-beat-types";
 import { buildStoryDurablePlan, storyDurableInputKey } from "./story-durable-image-plan";
@@ -25,14 +26,16 @@ export function createStoryDurableImageManager(options: { scope: string; project
   async function save(receipt: StoryDurableReceipt, signal: AbortSignal) { signal.throwIfAborted(); assert(); const receipts = await options.storage.write(receipt); signal.throwIfAborted(); assert(); publish({ receipts }); }
   function find(id: string) { const receipt = snapshot.receipts.find((entry) => entry.id === id); if (!receipt) throw new Error("생성 작업 기록을 찾지 못했어요."); return receipt; }
   async function transmit(receipt: StoryDurableReceipt, signal: AbortSignal) {
+    assertGenerativeAiOn();
     await save({ ...receipt, submission: "prepared" }, signal); // Durable receipt must exist before the only POST that starts GPU work.
     try {
+      assertGenerativeAiOn();
       const job = await client.submit(receipt.request, receipt.id, signal, options.scope); signal.throwIfAborted(); assert();
       if (job.mode !== "storyboard-images") throw new Error("다른 종류의 작업 응답을 받았어요.");
       await save({ ...receipt, job, submission: "accepted" }, signal);
       publish({ message: "생성 작업을 서버에 맡겼어요. 이 탭을 닫아도 켜진 Creator Runtime에서 계속 진행해요." });
     } catch (cause) {
-      if (valid() && cause instanceof PersonalInferenceError && cause.admissionRejected) await save({ ...receipt, submission: "rejected" }, signal);
+      if (valid() && (isGenerativeAiOffError(cause) || cause instanceof PersonalInferenceError && cause.admissionRejected)) await save({ ...receipt, submission: "rejected" }, signal);
       throw cause;
     }
   }
@@ -44,6 +47,7 @@ export function createStoryDurableImageManager(options: { scope: string; project
     stopTransfer() { const pending = controller; controller = null; pending?.abort(); publish({ busy: false, message: "현재 연결 작업을 중지했어요. 접수된 서버 작업은 기록 확인·취소로 관리하세요." }); },
     load: () => run(async (signal) => { const receipts = await options.storage.read(); signal.throwIfAborted(); assert(); publish({ receipts, ready: true }); }),
     submit: () => run(async (signal) => {
+      assertGenerativeAiOn();
       const existing = await options.storage.read(); signal.throwIfAborted(); assert(); publish({ receipts: existing, ready: true });
       if (existing.some(storyImageReceiptActive)) throw new Error("이 프로젝트의 기존 생성 작업을 먼저 확인해 주세요.");
       if (existing.length >= 20) throw new Error("완료된 작업 기록을 지운 뒤 새 작업을 시작해 주세요.");
@@ -54,7 +58,7 @@ export function createStoryDurableImageManager(options: { scope: string; project
       if (!capabilities.enabled || !capabilities.engines["storyboard-images"]?.configured) throw new Error("Creator Runtime에서 SDXL·IP-Adapter 모델을 설치하고 이미지 생성을 켜 주세요. 설정 → 통합 AI에서 런타임을 연결할 수 있어요.");
       const uploads = new Map<string, string>();
       for (const [index, upload] of plan.uploads.entries()) {
-        signal.throwIfAborted(); assert(); publish({ message: `참조 원본 전송 ${index + 1}/${plan.uploads.length}` });
+        signal.throwIfAborted(); assert(); assertGenerativeAiOn(); publish({ message: `참조 원본 전송 ${index + 1}/${plan.uploads.length}` });
         uploads.set(upload.key, await client.upload(upload.file, signal, () => {}, options.scope));
       }
       signal.throwIfAborted(); assert();

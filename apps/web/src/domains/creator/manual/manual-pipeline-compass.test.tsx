@@ -126,17 +126,17 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     const otherKey = "toonstudio-manual-article-steps:selection-fill";
     window.localStorage.setItem(otherKey, '{"fill-0":true}');
     const stepProgress = screen.getByTestId("manual-article-step-progress");
-    expect(stepProgress.textContent).toContain("따라하기 체크 0/4단계");
+    expect(stepProgress.textContent).toContain("따라하기 체크 0/5단계");
 
     const stepBtn = screen.getByRole("button", { name: /기본 조작 1번 단계 완료 표시/u });
     expect(stepBtn.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(stepBtn);
     expect(stepBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("manual-article-step-progress").textContent).toContain("따라하기 체크 1/4단계");
+    expect(screen.getByTestId("manual-article-step-progress").textContent).toContain("따라하기 체크 1/5단계");
 
     expect(window.localStorage.getItem(articleKey)).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /체크 초기화/u }));
-    expect(screen.getByTestId("manual-article-step-progress").textContent).toContain("따라하기 체크 0/4단계");
+    expect(screen.getByTestId("manual-article-step-progress").textContent).toContain("따라하기 체크 0/5단계");
     expect(window.localStorage.getItem(articleKey)).toBeNull();
     expect(window.localStorage.getItem(otherKey)).toBe('{"fill-0":true}');
   });

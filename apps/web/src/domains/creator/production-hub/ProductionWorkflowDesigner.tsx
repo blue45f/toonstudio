@@ -33,6 +33,7 @@ import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { withLineBreaks } from "@/shared/lib/text";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { hubText } from "./production-hub-text";
 
 interface Props {
@@ -104,7 +105,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
     if (!canManage || busy) return;
     update({ ...profile, steps: moveProductionItem(profile.steps, from, to) });
     setAnnouncement(
-      `${profile.steps[from]?.name ?? "공정"}을 ${to + 1}번째로 이동했어요. 선행 연결은 유지돼요.`,
+      resolveJosa`${profile.steps[from]?.name ?? "공정"}을(를) ${to + 1}번째로 이동했어요. 선행 연결은 유지돼요.`,
     );
   };
   const applyReplacement = (replacement: PendingReplacement) => {

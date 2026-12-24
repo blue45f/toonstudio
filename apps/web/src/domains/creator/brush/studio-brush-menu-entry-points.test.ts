@@ -84,6 +84,14 @@ const FOCUS_TARGET_MOUNTS = {
     path: "../lettering/StudioAdvancedTypographyControls.tsx",
     markers: ['sectionId="element.typography-advanced"'],
   },
+  "image.layer-style": {
+    path: "../workspace/StudioImageAdjustmentsPanel.tsx",
+    markers: ['focusTarget="image.layer-style"'],
+  },
+  "image.smart-filters": {
+    path: "../workspace/StudioImageAdjustmentsPanel.tsx",
+    markers: ['focusTarget="image.smart-filters"'],
+  },
   "selection.geometry": {
     path: "../StudioAutolayoutDesignPanel.tsx",
     markers: [
@@ -141,6 +149,14 @@ const FOCUS_TARGET_MOUNTS = {
   "canvas.style": {
     path: "../StudioInspectorCanvasControls.tsx",
     markers: ['sectionId="canvas.style"'],
+  },
+  "canvas.page-crop": {
+    path: "../page/StudioPageSpaceSections.tsx",
+    markers: ['useStudioInspectorFocusDetails("canvas.page-crop")', "ref={ref}"],
+  },
+  "canvas.vertical-space": {
+    path: "../page/StudioShiftDrawingSection.tsx",
+    markers: ['useStudioInspectorFocusDetails("canvas.vertical-space")', "ref={ref}"],
   },
 } satisfies Readonly<Record<
   StudioInspectorFocusTarget,

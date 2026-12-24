@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { exportWithStudioDraftChoice, setStudioDraftExportChoice } from "../export/studio-draft-export";
+import { StudioDestructiveConfirmHost } from "../workspace/StudioDestructiveConfirmHost";
 import { useStudioMenuPopoverDismiss } from "./runtime/useStudioMenuPopoverDismiss";
 import { StudioDrawingClarityExport } from "./StudioDrawingClarityExport";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
@@ -82,6 +84,23 @@ describe("내보내기 창의 초점", () => {
     fireEvent.click(webp);
     await waitFor(() => expect(screen.getByLabelText("고른 형식").textContent).toBe("webp"));
     expect(document.activeElement).toBe(webp);
+  });
+});
+
+describe("내보내기 창 위에 뜬 물음", () => {
+  it("마우스로 답해도 내보내기 창이 닫히지 않아 하던 내보내기가 끝까지 간다", async () => {
+    render(<><ExportHost /><StudioDestructiveConfirmHost /></>);
+    await openPanelFrom("내보내기");
+    const exported = exportWithStudioDraftChoice(1, async () => "내보냄");
+    const answer = await screen.findByRole("button", { name: "밑그림 빼고 내보내기" });
+    fireEvent.pointerDown(answer);
+    fireEvent.click(answer);
+    await expect(exported).resolves.toBe("내보냄");
+    expect(screen.getByRole("button", { name: "창 닫기" })).toBeTruthy();
+    setStudioDraftExportChoice("ask");
+    // 캔버스를 누르면 전처럼 닫힌다.
+    fireEvent.pointerDown(screen.getByLabelText("원고"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "창 닫기" })).toBeNull());
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { resolveStudioRasterEditReason } from "../status-i18n/studio-producer-error-i18n-exports-raster";
 import { localizeStudioFilterUnavailableReason } from "./studio-filter-unavailable-reason-localization";
 
 /** 로케일 팩이 붙은 상태를 흉내 낸다 — 프로브 키만 답하면 된다. */
@@ -89,6 +90,19 @@ describe("filter unavailable reason localization", () => {
       "This page is 20,000px tall. On this device, filters and pixel edits work up to 16,384px."
       + " Please split the page.",
     );
+  });
+
+  it.each([
+    ["sourceSelectionMismatch.empty", "are hidden, excluded, missing, or fully transparent."],
+    ["sourceSelectionMismatch.changed", "are not in the current document."],
+    ["sourceLocked", "cannot be hidden."],
+  ] as const)("localizes the resolved %s reason whichever particle its layer names take", (code, ending) => {
+    for (const ids of ["배경 · 하늘", "선화 · 바다", "sky · road"]) {
+      const localized = localizeStudioFilterUnavailableReason(resolveStudioRasterEditReason({ code, params: { ids } }), englishT);
+      expect(localized).toContain(ids);
+      expect(localized).toContain(ending);
+      expect(localized.replace(ids, "")).not.toMatch(/[가-힣]/u);
+    }
   });
 
   it("sends English to locales that have no translation of their own", () => {

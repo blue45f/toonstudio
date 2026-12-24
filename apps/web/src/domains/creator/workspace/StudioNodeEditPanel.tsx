@@ -19,6 +19,7 @@ import {
 
 import type { ReactElement } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioNodeEditPanelProps = {
@@ -66,25 +67,26 @@ export function StudioNodeEditPanel({
   onCancelRefinement,
   onRequestSelectStroke,
 }: StudioNodeEditPanelProps): ReactElement {
+  const bt = useBilingual("studio.nodeEdit");
   const refinementDisabled = refinementBusy || Boolean(refinementUnavailableReason);
   const refinementStatus = refinementBusy
-    ? "경로를 정리하는 중..."
+    ? bt("경로를 정리하는 중...", "Cleaning up the path...")
     : refinementUnavailableReason
-      ?? "점을 줄여 경로를 가볍게 만들거나 곡선을 자연스럽게 다듬어요.";
+      ?? bt("점을 줄여 경로를 가볍게 만들거나 곡선을 자연스럽게 다듬어요.", "Removes extra points to lighten the path, or smooths its curves.");
 
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       {/* 헤더 + 모드 토글 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">노드 편집</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("노드 편집", "Edit points")}</p>
         <StudioToggleChip
           active={active}
           onClick={onToggle}
-          title={active ? "노드 편집을 꺼요." : "노드 편집을 켜고 선 위의 점을 조절해요."}
+          title={active ? bt("노드 편집을 꺼요.", "Stops editing points.") : bt("노드 편집을 켜고 선 위의 점을 조절해요.", "Shows the points on the line so you can adjust them.")}
         >
           <span className="inline-flex items-center gap-1">
             <Spline className="size-3" aria-hidden />
-            {active ? "노드 편집 중" : "노드 편집 시작"}
+            {active ? bt("노드 편집 중", "Editing points") : bt("노드 편집 시작", "Start editing points")}
           </span>
         </StudioToggleChip>
       </div>
@@ -93,7 +95,7 @@ export function StudioNodeEditPanel({
         <>
           {/* 하위 도구 — 이동 | 굵기(필압 굵기를 표현하지 않는 브러시면 비활성) | 스무딩 */}
           <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            도구
+            {bt("도구", "Tool")}
             <span className="flex flex-wrap items-center justify-end gap-1.5">
               {NODE_EDIT_TOOLS.map((t) => {
                 const disabled = t.id === "width" && !widthModeSupported;
@@ -106,9 +108,9 @@ export function StudioNodeEditPanel({
                       active={tool === t.id}
                       disabled={disabled}
                       onClick={() => onToolChange(t.id)}
-                      title={t.tip}
+                      title={bt(t.tip[0], t.tip[1])}
                     >
-                      {t.label}
+                      {bt(t.label[0], t.label[1])}
                     </StudioToggleChip>
                   </span>
                 );
@@ -118,7 +120,7 @@ export function StudioNodeEditPanel({
 
           {tool === "smooth" && (
             <label className={PANEL_LABEL_ROW}>
-              스무딩 강도
+              {bt("스무딩 강도", "Smoothing strength")}
               <span className="flex items-center gap-1.5">
                 <input
                   type="range"
@@ -128,7 +130,7 @@ export function StudioNodeEditPanel({
                   value={smoothStrength}
                   onChange={(e) => onSmoothStrengthChange(Number(e.target.value))}
                   className={PANEL_RANGE_CLASS}
-                  aria-label="스무딩 강도"
+                  aria-label={bt("스무딩 강도", "Smoothing strength")}
                 />
                 <span className={PANEL_READOUT_CLASS}>
                   {smoothStrength.toFixed(2)}
@@ -139,38 +141,35 @@ export function StudioNodeEditPanel({
 
           {!widthModeSupported && (
             <p className="text-xs text-fg-3">
-              이 브러시는 필압 굵기를 표현하지 않아서 &apos;굵기&apos; 모드가 화면에 반영되지 않아요.
-              펜, G펜, 마커 브러시에서 쓰세요.
+              {bt("이 브러시는 필압 굵기를 표현하지 않아서 '굵기' 모드가 화면에 반영되지 않아요. 펜, G펜, 마커 브러시에서 쓰세요.", "This brush doesn't show pressure width, so Width has no effect. Use it with the pen, G-pen, or marker.")}
             </p>
           )}
 
           {/* 사용법 힌트 — 편집할 점이 부족하면 대신 안내 */}
           {handleCount < 2 ? (
             <p role="status" className="text-xs text-fg-3">
-              편집할 점이 부족해요.
+              {bt("편집할 점이 부족해요.", "There aren't enough points to edit.")}
             </p>
           ) : (
             <p className="text-xs leading-relaxed text-fg-3" role="status">
-              핸들을 끌어 선의 모양을 바꾸고, 굵기 모드에서는 위아래로 끌어 필압을 조절해요. 편집은
-              바로 반영되고 ⌘Z로 되돌릴 수 있어요.
+              {bt("핸들을 끌어 선의 모양을 바꾸고, 굵기 모드에서는 위아래로 끌어 필압을 조절해요. 편집은 바로 반영되고 ⌘Z로 되돌릴 수 있어요.", "Drag the handles to reshape the line. In Width, drag up or down to change the pressure. Edits apply at once, and ⌘Z undoes them.")}
             </p>
           )}
           {tool === "smooth" && handleCount >= 2 && (
             <p className="text-xs text-fg-3">
-              핸들을 고른 뒤 위로 끌면 더 부드럽게, 아래로 끌면 원본에 가깝게 다듬어져요. 슬라이더는
-              다음 드래그의 시작 강도를 정해요.
+              {bt("핸들을 고른 뒤 위로 끌면 더 부드럽게, 아래로 끌면 원본에 가깝게 다듬어져요. 슬라이더는 다음 드래그의 시작 강도를 정해요.", "Drag a handle up to smooth more, or down to stay closer to the original. The slider sets where the next drag starts.")}
             </p>
           )}
         </>
       ) : (
         <p className="text-xs leading-relaxed text-fg-3">
-          노드 편집을 시작하면 선 위에 조절 핸들이 나타나요. 점을 옮기거나 굵기를 조절해 보세요.
+          {bt("노드 편집을 시작하면 선 위에 조절 핸들이 나타나요. 점을 옮기거나 굵기를 조절해 보세요.", "Start editing points to see handles on the line. Then move points or change the width.")}
         </p>
       )}
 
       {onRefine ? (
         <section
-          aria-label="경로 정리"
+          aria-label={bt("경로 정리", "Clean up path")}
           aria-busy={refinementBusy}
           className="space-y-2 border-t border-line/70 pt-2"
           onPointerEnter={onRefineIntent}
@@ -180,16 +179,16 @@ export function StudioNodeEditPanel({
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
               {refinementBusy ? <Loader2 className="size-3 animate-spin text-accent" aria-hidden /> : null}
-              경로 정리
+              {bt("경로 정리", "Clean up path")}
             </p>
             {refinementBusy && onCancelRefinement ? (
               <button
                 type="button"
                 onClick={onCancelRefinement}
                 className={PANEL_CHIP_CLASS}
-                aria-label="경로 정리 취소"
+                aria-label={bt("경로 정리 취소", "Cancel the path cleanup")}
               >
-                취소
+                {bt("취소", "Cancel")}
               </button>
             ) : null}
           </div>
@@ -199,18 +198,18 @@ export function StudioNodeEditPanel({
               disabled={refinementDisabled}
               onClick={() => onRefine("simplify")}
               className={PANEL_CHIP_CLASS}
-              title={refinementUnavailableReason ?? "필요 없는 점을 줄여 경로를 가볍게 만들어요."}
+              title={refinementUnavailableReason ?? bt("필요 없는 점을 줄여 경로를 가볍게 만들어요.", "Removes points the path doesn't need.")}
             >
-              단순화
+              {bt("단순화", "Simplify")}
             </button>
             <button
               type="button"
               disabled={refinementDisabled}
               onClick={() => onRefine("smooth")}
               className={PANEL_CHIP_CLASS}
-              title={refinementUnavailableReason ?? "경로의 꺾인 부분을 자연스러운 곡선으로 다듬어요."}
+              title={refinementUnavailableReason ?? bt("경로의 꺾인 부분을 자연스러운 곡선으로 다듬어요.", "Turns sharp bends into smooth curves.")}
             >
-              부드럽게
+              {bt("부드럽게", "Smooth")}
             </button>
           </div>
           <p
@@ -229,11 +228,11 @@ export function StudioNodeEditPanel({
                 PANEL_CHIP_CLASS,
                 "min-h-11 w-full justify-center gap-1.5 pointer-coarse:min-h-11",
               )}
-              aria-label="선화 선택하기"
+              aria-label={bt("선화 선택하기", "Pick a stroke")}
               aria-describedby="studio-node-refinement-selection-help"
             >
               <MousePointer2 className="size-3.5" aria-hidden />
-              선화 선택하기
+              {bt("선화 선택하기", "Pick a stroke")}
             </button>
           ) : null}
           {refinementUnavailableReason && onRequestSelectStroke && !refinementBusy ? (
@@ -241,7 +240,7 @@ export function StudioNodeEditPanel({
               id="studio-node-refinement-selection-help"
               className="text-xs leading-relaxed text-fg-3"
             >
-              선택 도구로 바뀌어요. Esc를 누르면 선택을 취소할 수 있어요.
+              {bt("선택 도구로 바뀌어요. Esc를 누르면 선택을 취소할 수 있어요.", "This switches to the select tool. Press Esc to cancel.")}
             </p>
           ) : null}
         </section>

@@ -4,6 +4,9 @@
  * 요소에 새 ID를 주면 이 기록도 새 ID로 옮겨야 한다. 옛 열쇠로 남은 번역과 움직임은 어느 요소에도 쓰이지 않는다.
  */
 import { remapStudioLayerComps } from "../layer/studio-layer-comps-document";
+import { duplicateAnimationTracks, removeTrack } from "../timeline/anim-tracks";
+
+import type { PageState } from "../project/page-state";
 
 type ElementRecord = Readonly<Record<string, unknown>>;
 
@@ -32,4 +35,29 @@ export function followStudioPageRecords<P extends object>(page: P, idMap: Readon
     else if (!keepsOthers) Reflect.deleteProperty(next, "layerComps");
   }
   return next;
+}
+
+/** 요소 하나가 어떻게 움직이고 보이는지 적은 기록. */
+export type StudioElementRecords = Pick<PageState, "animTimeline" | "layerComps">;
+
+type LayerView = NonNullable<PageState["layerComps"]>[number];
+
+/**
+ * 한 페이지 안에서 요소를 한 장 더 두거나 없앨 때 타임라인의 움직임과 저장한 레이어 보기를 맞춘다. 새 요소는 원래 요소의 것을 따르고
+ * (`copies`: 원래 ID, 새 ID), 없어진 요소의 것은 지운다. 달라진 기록만 돌려준다.
+ */
+export function replaceStudioElementRecords(
+  { animTimeline, layerComps }: StudioElementRecords, copies: readonly (readonly [string, string])[], removed: ReadonlySet<string>, makeId: () => string,
+): StudioElementRecords {
+  const timeline = animTimeline && [...removed].reduce(removeTrack, copies.reduce((doc, copy) => duplicateAnimationTracks(doc, new Map([copy]), makeId), animTimeline));
+  const comps = layerComps?.map((comp): LayerView => {
+    const states = Object.entries(comp.layerStates), stateOf = new Map(states);
+    const added = copies.flatMap(([from, to]) => { const state = stateOf.get(from); return state ? [[to, { ...state, layerId: to }] as const] : []; });
+    const kept = states.filter(([id]) => !removed.has(id));
+    return added.length === 0 && kept.length === states.length ? comp : { ...comp, layerStates: Object.fromEntries([...kept, ...added]) };
+  });
+  return {
+    ...(timeline !== animTimeline ? { animTimeline: timeline } : {}),
+    ...(comps?.some((comp, index) => comp !== layerComps?.[index]) ? { layerComps: comps } : {}),
+  };
 }

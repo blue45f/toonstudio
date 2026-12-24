@@ -16,6 +16,8 @@ import {
 
 import type { StudioFilterDraft } from "./studio-filter-menu";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioFilterCanvasScrubRect {
   readonly left: number;
   readonly top: number;
@@ -41,6 +43,7 @@ export interface StudioFilterCanvasScrubOptions {
 }
 
 export function useStudioFilterCanvasScrub({ cutout, draft, disabled, onChange, onClose }: StudioFilterCanvasScrubOptions) {
+  const bt = useBilingual("studio.filterDialog");
   const gesture = useRef<ScrubGesture | null>(null);
   const swallowClick = useRef(false);
   const gestureCount = useRef(0);
@@ -91,5 +94,5 @@ export function useStudioFilterCanvasScrub({ cutout, draft, disabled, onChange, 
       onClose();
     },
   };
-  return { handlers, target, readout: scrubbing ? studioFilterCanvasScrubReadout(draft) : null };
+  return { handlers, target, readout: scrubbing ? studioFilterCanvasScrubReadout(draft, bt) : null };
 }

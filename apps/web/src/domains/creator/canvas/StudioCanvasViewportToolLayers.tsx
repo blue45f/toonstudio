@@ -14,6 +14,8 @@ import { StudioPrintFrameLayer } from "../studio-page-lazy-ui";
 import { StudioDraftPreviewLayers } from "../workspace/StudioDraftPreviewLayers";
 
 import { isStudioBrushCursorMode } from "./studio-canvas-cursor";
+import { LazyStudioPrintFrameLayer } from "./studio-canvas-overlay-loaders";
+import { STUDIO_LASSO_PREVIEW_NAME } from "./studio-marquee-preview";
 import { StudioCanvasGuideOverlayLayers } from "./StudioCanvasGuideLayers";
 import { StudioCanvasInteractiveOverlays } from "./StudioCanvasInteractiveOverlays";
 
@@ -29,6 +31,9 @@ import type {
 import type Konva from "konva";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
+
+/** 끄는 동안 직접 바꾸는 값이라, 다시 그려도 되돌아가지 않게 늘 같은 배열을 넘긴다. */
+const NO_POINTS: number[] = [];
 
 export interface StudioCanvasViewportToolLayersProps {
   activeSurfaceReviewLocked: StudioCanvasViewportProps["activeSurfaceReviewLocked"];
@@ -506,6 +511,17 @@ export function StudioCanvasViewportToolLayers({
                   strokeWidth={1 / effScale}
                   dash={[4 / effScale, 4 / effScale]}
                 />
+                <Line
+                  name={STUDIO_LASSO_PREVIEW_NAME}
+                  visible={false}
+                  closed
+                  points={NO_POINTS}
+                  fill="rgba(90,140,255,0.12)"
+                  stroke="rgba(90,140,255,0.85)"
+                  strokeWidth={1.5 / effScale}
+                  dash={[4 / effScale, 4 / effScale]}
+                  lineJoin="round"
+                />
               </Layer>
             )}
             <StudioCanvasInteractiveOverlays
@@ -558,7 +574,7 @@ export function StudioCanvasViewportToolLayers({
             />
             {!isExporting && isStudioPrintFrames(printFrames) && (
               <Suspense fallback={null}>
-                <StudioPrintFrameLayer frames={printFrames} effScale={effScale} isExporting={isExporting} />
+                <LazyStudioPrintFrameLayer frames={printFrames} effScale={effScale} isExporting={isExporting} />
               </Suspense>
             )}
             <StudioCanvasGuideOverlayLayers

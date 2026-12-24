@@ -25,14 +25,14 @@ const SNAP_HEIGHT_DVH: Readonly<Record<StudioMobileSheetSnap, number>> = {
   full: 88,
 };
 
-const SNAP_LABEL: Readonly<Record<StudioMobileSheetSnap, string>> = {
-  compact: "작게",
-  medium: "중간",
-  full: "크게",
+const SNAP_LABEL: Readonly<Record<StudioMobileSheetSnap, readonly [ko: string, en: string]>> = {
+  compact: ["작게", "small"],
+  medium: ["중간", "medium"],
+  full: ["크게", "large"],
 };
 
-export function studioMobileSheetSnapLabel(snap: StudioMobileSheetSnap): string {
-  return SNAP_LABEL[snap];
+export function studioMobileSheetSnapLabel(snap: StudioMobileSheetSnap, bt: (ko: string, en: string) => string = (ko) => ko): string {
+  return bt(SNAP_LABEL[snap][0], SNAP_LABEL[snap][1]);
 }
 
 export function studioMobileSheetSnapValue(snap: StudioMobileSheetSnap): number {

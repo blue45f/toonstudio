@@ -23,8 +23,8 @@ const AI_ASSIST_TOOLS: readonly BenchmarkToolProfile[] = [
     pricing: t("로컬 결정적 보조 ₩0 · 외부 AI는 선택 BYOK", "KRW 0 local deterministic assist; optional BYOK for cloud AI"),
     platform: t("WebGPU / Worker 브라우저 (로컬 우선)", "WebGPU / Worker browser (local-first)"),
     benchmarkTakeaway: t(
-      "Watershed 밑색, PatchMatch, HLR 선화·광원 동기화·시선 검사·스마트 태깅·Rights BOM을 AI 학습 배제·₩0 로컬로 내재화",
-      "Internalized Watershed flatting, PatchMatch, HLR, light sync, eye-flow, smart autotag and Rights BOM at KRW 0 without AI training",
+      "Watershed 밑색, PatchMatch, HLR 선화·시선 검사·스마트 태깅·Rights BOM을 AI 학습 배제·₩0 로컬로 내재화",
+      "Internalized Watershed flatting, PatchMatch, HLR, eye-flow, smart autotag and Rights BOM at KRW 0 without AI training",
     ),
     honestStrength: t(
       "생성형 환각·저작권 분쟁·월간 AI 크레딧 과금 없이 웹툰 반복 공정 대부분을 결정적 알고리즘으로 자동화",
@@ -140,7 +140,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     {
       id: "scene-readability",
       label: t("광원, 시선, 태깅, 접근성", "Light, Gaze, Tag & A11y"),
-      description: t("3D↔2D 광원 동기화·시선 동선 검사·스마트 태깅·컷별 Alt-Text", "3D-to-2D light sync, eye-flow audit, smart autotag & cut alt-text"),
+      description: t("3D 빛 참고색·시선 동선 검사·스마트 태깅·컷별 Alt-Text", "3D light reference, eye-flow audit, smart autotag & cut alt-text"),
     },
     {
       id: "rights-sovereignty",
@@ -242,26 +242,26 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     {
       id: "deterministic-light-sync",
       subGroupId: "scene-readability",
-      title: t("3D ↔ 2D 광원·림라이트 색온도 자동 동기화", "Deterministic 3D-to-2D Light & Rimlight Sync"),
-      metricTag: t("캐릭터 변형 0 · 색온도 수학 동기화", "Zero face drift · Kelvin math sync"),
+      title: t("3D 장면의 빛에서 채색 참고색 셈하기", "Shading Reference Colors from 3D Light"),
+      metricTag: t("그림은 그대로 · 참고용", "Art untouched · reference only"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "생성형 Relighting AI(IC-Light 등)가 캐릭터 얼굴/화풍을 변형시키는 문제를 피해 3D 광원 벡터→2D 림라이트·색온도 패치로 내재화",
-        "Avoids generative relighting face drift by mapping 3D light vectors and Kelvin directly to 2D grading & rimlight",
+        "생성형 Relighting AI(IC-Light 등)가 캐릭터 얼굴/화풍을 바꾸는 문제를 피하려고, 그림은 두고 3D 장면의 빛으로 참고색만 셈함",
+        "Avoids generative relighting face drift by leaving the art alone and only working out reference colors from the 3D light",
       ),
       evidenceSummary: t(
-        "작가가 그린 2D 캐릭터 선과 얼굴을 1픽셀도 변형하지 않고 3D 배경 색온도(2400K~10000K)와 역광 림라이트만 정합합니다.",
-        "Matches 3D scene color temperature (2400K–10000K) and rimlight without altering a single drawn character line.",
+        "3D 장면의 빛 방향과 색온도(2400K~10000K)로 그림자색·중간색·밝은색과 그림자 방향을 셈해 보여 줍니다. 칠하는 일은 작가가 합니다.",
+        "Shows shadow, midtone and highlight colors and shadow direction worked out from the 3D light (2400K–10000K). The artist does the painting.",
       ),
       evidencePaths: [
         "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
       ],
       honestLimit: t(
-        "복잡한 실내 간접광(Global Illumination) 그림자 재계산은 ComfyUI IC-Light나 Blender 3D 재렌더링이 더 사실적입니다.",
-        "Complex multi-bounce indirect lighting synthesis is more photorealistic in IC-Light or full 3D rendering.",
+        "셈한 빛을 2D 캐릭터에 입히는 기능은 아직 없습니다. 실내 간접광(Global Illumination)까지 다시 계산하려면 ComfyUI IC-Light나 Blender 3D 재렌더링이 맞습니다.",
+        "Nothing is applied to the 2D character yet. For multi-bounce indirect light, use IC-Light or a full 3D render.",
       ),
       cells: {
-        toonstudio: c("full", "₩0 결정적 광원·림라이트 동기화(화풍 보존)", "KRW 0 deterministic light sync; preserves art"),
+        toonstudio: c("partial", "3D 빛의 참고색만 표시(그림은 그대로)", "Shows reference colors only; art untouched"),
         tooning: c("partial", "배경 분위기 필터 수준", "Basic scene mood presets"),
         photoshop: c("partial", "Harmonize Neural Filter(클라우드/사진용)", "Cloud Harmonize Neural Filter (photo focus)"),
         "krita-ai": c("plugin", "IC-Light 확산 워크플로(화풍 변동 가능)", "IC-Light diffusion workflow (may alter lines)"),
@@ -363,27 +363,27 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     {
       id: "rights-bom-preflight",
       subGroupId: "rights-sovereignty",
-      title: t("Rights BOM 출하 전 저작권·라이선스 Fail-Closed 감사", "Fail-Closed Rights BOM Commercial Preflight"),
-      metricTag: t("폰트, 브러시, 3D, 오디오 6범주 자동 차단", "6-category auto-block before export"),
+      title: t("원고에 쓴 소재의 사용권 확인", "Asset License Review"),
+      metricTag: t("그림·3D는 원고에서 모음 · 내보내기를 막지는 않음", "Images and 3D collected from pages; export not blocked"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "소프트웨어 공급망 SBOM과 Adobe Content Credentials 개념을 웹툰 출하 전 상업 라이선스 차단 게이트(Fail-Closed)로 발전",
-        "Adapted software SBOM and provenance concepts into a fail-closed commercial license gate before episode export",
+        "소프트웨어 공급망 SBOM과 Adobe Content Credentials의 출처 표시를 원고 단위 소재 표로 옮김",
+        "Adapted software SBOM and provenance labels into an asset table for each manuscript",
       ),
       evidenceSummary: t(
-        "폰트, 브러시, 3D 배경, 효과, 오디오, 참고자료 중 비상업, 만료, 출처 누락이 1건이라도 있으면 상업 납품 패키지 생성을 차단합니다.",
-        "Blocks commercial delivery packages whenever any font, brush, 3D set, FX or audio asset is non-commercial, expired or uncredited.",
+        "페이지에 놓은 그림·3D 소재와 AI로 만든 그림의 출처·사용권을 표로 모으고 모르는 것은 «미확인»으로 알립니다. 직접 적은 소재에 비상업, 만료, 출처 누락이 있으면 납품 목록을 만들지 않습니다.",
+        "Collects the source and license of placed images, 3D assets and AI-made pictures and flags unknowns. The hand-written material list is not produced while it holds non-commercial, expired or uncredited items.",
       ),
       evidencePaths: [
+        "apps/web/src/domains/creator/assets/asset-rights-projection.ts",
         "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
-        "apps/web/src/domains/creator/export/studio-export-rights-receipt-adapter.ts",
       ],
       honestLimit: t(
-        "작가가 외부에서 라이선스 표기 없이 직접 붙여넣은 일반 비트맵 이미지의 원저작권까지 자동 판별하지는 못합니다.",
-        "Cannot auto-detect undeclared copyright on raw external bitmaps pasted without source metadata.",
+        "글꼴과 브러시는 원고에서 찾지 않으므로 작가가 적어야 합니다. 출처 표기 없이 붙여넣은 그림의 원저작권을 판별하지 못하고, 내보내기를 막지도 않습니다.",
+        "Fonts and brushes are not detected and have to be listed by the creator. It cannot tell the copyright of images pasted without source metadata, and it does not block export.",
       ),
       cells: {
-        toonstudio: c("full", "6범주 Fail-Closed Rights BOM 출하 감사", "6-category fail-closed Rights BOM gate"),
+        toonstudio: c("partial", "놓은 그림·3D 사용권 표(차단 게이트 아님)", "License table for placed images & 3D; not a block gate"),
         tooning: c("partial", "자사 내장 에셋 약관 범위 안내(BOM 없음)", "Built-in asset terms only; no export BOM"),
         photoshop: c("partial", "Content Credentials(C2PA) 기록(차단 게이트 아님)", "C2PA Content Credentials; no license block gate"),
         "krita-ai": c("none", "상업 납품 Rights BOM 감사 없음", "No commercial Rights BOM validator"),
@@ -527,7 +527,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "Unmatched Generative Fill/Expand synthesis quality, IP indemnity program and global C2PA adoption.",
       ),
       toonstudioPosition: t(
-        "생성형 크레딧 구독 없이도 해결되는 반복 작업(Watershed 밑색, PatchMatch, HLR 선화·광원 동기화·시선 검사)을 ₩0 로컬 결정적 엔진으로 풀었습니다.",
+        "생성형 크레딧 구독 없이도 해결되는 반복 작업(Watershed 밑색, PatchMatch, HLR 선화·시선 검사)을 ₩0 로컬 결정적 엔진으로 풀었습니다.",
         "Solves everyday webtoon chores deterministically at KRW 0 locally so creators avoid generative credit bills and style drift.",
       ),
     },

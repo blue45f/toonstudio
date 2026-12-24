@@ -7,6 +7,7 @@ import {
   type ReactElement,
 } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { DEFAULT_STUDIO_STYLUS_PRESSURE_PROFILE } from "./studio-stylus-pressure-profile";
 import {
@@ -49,21 +50,21 @@ interface LiveSamplePoint {
 
 const TILT_PRESET_OPTIONS: readonly Readonly<{
   id: StudioStylusTiltPresetId;
-  label: string;
+  label: readonly [ko: string, en: string];
 }>[] = Object.freeze([
-  { id: "linear", label: "선형 기울기" },
-  { id: "pencil-shade", label: "연필 눕혀 칠하기" },
-  { id: "calligraphy", label: "캘리그라피 각도" },
+  { id: "linear", label: ["선형 기울기", "Linear"] },
+  { id: "pencil-shade", label: ["연필 눕혀 칠하기", "Pencil shading"] },
+  { id: "calligraphy", label: ["캘리그라피 각도", "Calligraphy"] },
 ]);
 
 const MOUSE_FALLBACK_OPTIONS: readonly Readonly<{
   id: StudioMousePressureFallbackMode;
-  label: string;
-  hint: string;
+  label: readonly [ko: string, en: string];
+  hint: readonly [ko: string, en: string];
 }>[] = Object.freeze([
-  { id: "velocity", label: "속도 감응 필압", hint: "느리면 굵고 진하게 · 빠르면 날렵하게" },
-  { id: "taper-ends", label: "양끝 테이퍼", hint: "마우스 첫입·끝입을 펜촉처럼 가늘게 마감" },
-  { id: "fixed", label: "일정 두께 고정", hint: "필압 변화 없이 설정 두께 100% 유지" },
+  { id: "velocity", label: ["속도 감응 필압", "By speed"], hint: ["느리면 굵고 진하게 · 빠르면 날렵하게", "Slow is thick and dark, fast is thin"] },
+  { id: "taper-ends", label: ["양끝 테이퍼", "Tapered ends"], hint: ["마우스 첫입·끝입을 펜촉처럼 가늘게 마감", "Thin at the start and end, like a pen nib"] },
+  { id: "fixed", label: ["일정 두께 고정", "Same width"], hint: ["필압 변화 없이 설정 두께 100% 유지", "Always the full set width"] },
 ]);
 
 export function StudioStylusTiltAndMouseSection({
@@ -71,6 +72,8 @@ export function StudioStylusTiltAndMouseSection({
 }: {
   readonly density?: "compact" | "touch";
 }): ReactElement {
+  const bt = useBilingual("studio.pressureSettings");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const touch = density === "touch";
   const policy = useSyncExternalStore(
     subscribeStudioStylusTiltMousePolicy,
@@ -144,14 +147,14 @@ export function StudioStylusTiltAndMouseSection({
   return (
     <section
       data-studio-stylus-tilt-mouse-section="true"
-      aria-label="기울기 곡선 및 마우스 대체 동작"
+      aria-label={bt("기울기 곡선 및 마우스 대체 동작", "Pen tilt and mouse")}
       className="mt-2.5 rounded-lg border border-line/55 bg-canvas/45 p-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div>
-          <p className="text-xs font-bold text-fg-2">기울기 곡선 · 마우스 대체 동작</p>
+          <p className="text-xs font-bold text-fg-2">{bt("기울기 곡선 · 마우스 대체 동작", "Pen tilt · mouse")}</p>
           <p className="text-xs text-fg-3">
-            펜 기울기 번짐 곡선과 마우스 속도/테이퍼 대체 필압을 실시간 샘플로 확인해요.
+            {bt("펜 기울기 번짐 곡선과 마우스 속도/테이퍼 대체 필압을 실시간 샘플로 확인해요.", "Set how a tilted pen widens strokes and how a mouse stands in for pressure, then try it below.")}
           </p>
         </div>
         <button
@@ -167,11 +170,11 @@ export function StudioStylusTiltAndMouseSection({
             touch ? "min-h-11" : "min-h-8",
           )}
         >
-          필압·기울기 기본값 복원
+          {bt("필압·기울기 기본값 복원", "Reset pressure and tilt")}
         </button>
       </div>
 
-      <div className="mt-2 grid grid-cols-3 gap-1" role="group" aria-label="기울기 곡선 프리셋">
+      <div className="mt-2 grid grid-cols-3 gap-1" role="group" aria-label={bt("기울기 곡선 프리셋", "Tilt presets")}>
         {TILT_PRESET_OPTIONS.map((preset) => (
           <button
             key={preset.id}
@@ -188,17 +191,17 @@ export function StudioStylusTiltAndMouseSection({
                 : "border-line/65 bg-card/55 text-fg-3 hover:text-fg-2",
             )}
           >
-            {preset.label}
+            {bt(preset.label[0], preset.label[1])}
           </button>
         ))}
       </div>
 
-      <div className="mt-2 grid grid-cols-2 gap-2" aria-label="펜 기울기 보정">
+      <div className="mt-2 grid grid-cols-2 gap-2" aria-label={bt("펜 기울기 보정", "Tilt correction")}>
         {([
-          ["tiltOffsetXDeg", "기울기 보정 X", -45, 45],
-          ["tiltOffsetYDeg", "기울기 보정 Y", -45, 45],
-          ["defaultTiltXDeg", "기울기 없을 때 X", -60, 60],
-          ["defaultTiltYDeg", "기울기 없을 때 Y", -60, 60],
+          ["tiltOffsetXDeg", bt("기울기 보정 X", "Tilt correction X"), -45, 45],
+          ["tiltOffsetYDeg", bt("기울기 보정 Y", "Tilt correction Y"), -45, 45],
+          ["defaultTiltXDeg", bt("기울기 없을 때 X", "Without tilt, X"), -60, 60],
+          ["defaultTiltYDeg", bt("기울기 없을 때 Y", "Without tilt, Y"), -60, 60],
         ] as const).map(([key, label, min, max]) => (
           <label key={key} className="text-xs font-semibold text-fg-3">
             <span className="mb-0.5 flex justify-between">
@@ -225,7 +228,7 @@ export function StudioStylusTiltAndMouseSection({
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[7.5rem_1fr] sm:items-center">
         <svg
           viewBox={`0 0 ${TILT_GRAPH_W} ${TILT_GRAPH_H}`}
-          aria-label="기울기 반응 곡선 미리보기"
+          aria-label={bt("기울기 반응 곡선 미리보기", "Tilt curve preview")}
           className="h-16 w-full rounded-md border border-line/45 bg-card/65 text-accent"
         >
           <path
@@ -245,14 +248,14 @@ export function StudioStylusTiltAndMouseSection({
         </svg>
 
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs font-semibold text-fg-3" title="값이 작을수록 펜을 살짝만 눕혀도 붓 면적이 넓어져요">
+          <label className="text-xs font-semibold text-fg-3" title={bt("값이 작을수록 펜을 살짝만 눕혀도 붓 면적이 넓어져요", "At lower values, even a slight tilt widens the brush")}>
             <span className="mb-0.5 flex justify-between">
-              <span>눕힘 반응 강도(감마)</span>
+              <span>{bt("눕힘 반응 강도(감마)", "Tilt response (gamma)")}</span>
               <span className="tabular-nums">{policy.tiltExponent.toFixed(2)}</span>
             </span>
             <input
               type="range"
-              aria-label="기울기 곡선 감마"
+              aria-label={bt("기울기 곡선 감마", "Tilt response (gamma)")}
               min={0.35}
               max={2.6}
               step={0.05}
@@ -265,16 +268,16 @@ export function StudioStylusTiltAndMouseSection({
               }
               className="w-full accent-accent"
             />
-            <span className="block text-[11px] font-normal text-fg-3">낮을수록 살짝 눕혀도 넓게 칠해져요</span>
+            <span className="block text-[11px] font-normal text-fg-3">{bt("낮을수록 살짝 눕혀도 넓게 칠해져요", "Lower values widen with a slight tilt")}</span>
           </label>
-          <label className="text-xs font-semibold text-fg-3" title="펜을 최대로 눕혔을 때 굵기가 늘어나는 최대 배율이에요">
+          <label className="text-xs font-semibold text-fg-3" title={bt("펜을 최대로 눕혔을 때 굵기가 늘어나는 최대 배율이에요", "How many times wider a fully tilted pen paints")}>
             <span className="mb-0.5 flex justify-between">
-              <span>최대 번짐 배율</span>
+              <span>{bt("최대 번짐 배율", "Widest at full tilt")}</span>
               <span className="tabular-nums">{policy.maxTiltBroadening.toFixed(2)}×</span>
             </span>
             <input
               type="range"
-              aria-label="기울기 최대 번짐 배율"
+              aria-label={bt("기울기 최대 번짐 배율", "Widest at full tilt")}
               min={1}
               max={3}
               step={0.05}
@@ -287,19 +290,19 @@ export function StudioStylusTiltAndMouseSection({
               }
               className="w-full accent-accent"
             />
-            <span className="block text-[11px] font-normal text-fg-3">펜을 눕혔을 때 최대 몇 배까지 굵어질지 정해요</span>
+            <span className="block text-[11px] font-normal text-fg-3">{bt("펜을 눕혔을 때 최대 몇 배까지 굵어질지 정해요", "How many times wider a tilted pen can get")}</span>
           </label>
         </div>
       </div>
 
       <div className="mt-2 border-t border-line/45 pt-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-fg-2">마우스 대체 동작</span>
+          <span className="text-xs font-bold text-fg-2">{bt("마우스 대체 동작", "Mouse instead of a pen")}</span>
           <span className="text-xs text-fg-3">
-            {MOUSE_FALLBACK_OPTIONS.find((item) => item.id === policy.mouseFallbackMode)?.hint}
+            {MOUSE_FALLBACK_OPTIONS.filter((item) => item.id === policy.mouseFallbackMode).map((item) => bt(item.hint[0], item.hint[1]))}
           </span>
         </div>
-        <div className="mt-1.5 grid grid-cols-3 gap-1" role="group" aria-label="마우스 대체 동작 모드">
+        <div className="mt-1.5 grid grid-cols-3 gap-1" role="group" aria-label={bt("마우스 대체 동작 모드", "How the mouse draws")}>
           {MOUSE_FALLBACK_OPTIONS.map((option) => (
             <button
               key={option.id}
@@ -320,19 +323,19 @@ export function StudioStylusTiltAndMouseSection({
                   : "border-line/65 bg-card/55 text-fg-3 hover:text-fg-2",
               )}
             >
-              {option.label}
+              {bt(option.label[0], option.label[1])}
             </button>
           ))}
         </div>
         {policy.mouseFallbackMode !== "fixed" ? (
           <label className="mt-1.5 block text-xs font-semibold text-fg-3">
             <span className="mb-0.5 flex justify-between">
-              <span>마우스 대체 감도</span>
+              <span>{bt("마우스 대체 감도", "Mouse sensitivity")}</span>
               <span className="tabular-nums">{Math.round(policy.mouseSensitivity * 100)}%</span>
             </span>
             <input
               type="range"
-              aria-label="마우스 대체 감도"
+              aria-label={bt("마우스 대체 감도", "Mouse sensitivity")}
               min={0}
               max={100}
               step={5}
@@ -351,16 +354,19 @@ export function StudioStylusTiltAndMouseSection({
 
       <div className="mt-2 border-t border-line/45 pt-2">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3">
-          <span className="font-bold text-fg-2">실시간 필압·기울기·마우스 샘플</span>
+          <span className="font-bold text-fg-2">{bt("실시간 필압·기울기·마우스 샘플", "Live pressure, tilt, and mouse")}</span>
           <span data-studio-tilt-mouse-readout="true" className="tabular-nums">
             {latest
-              ? `${latest.pointerSource === "hardware-stylus" ? "스타일러스" : "마우스 대체"} · 필압 ${Math.round(latest.mappedPressure * 100)}% · 기울기 ${Math.round(latest.tiltDeg)}° (${latest.broadeningFactor.toFixed(2)}×)`
-              : "샘플 패드에 펜 또는 마우스로 그어 보세요"}
+              ? say("{source} · 필압 {pressure}% · 기울기 {tilt}° ({wider}×)", "{source} · pressure {pressure}% · tilt {tilt}° ({wider}×)", {
+                source: latest.pointerSource === "hardware-stylus" ? bt("스타일러스", "Pen") : bt("마우스 대체", "Mouse"),
+                pressure: Math.round(latest.mappedPressure * 100), tilt: Math.round(latest.tiltDeg), wider: latest.broadeningFactor.toFixed(2),
+              })
+              : bt("샘플 패드에 펜 또는 마우스로 그어 보세요", "Draw on the pad with a pen or mouse")}
           </span>
         </div>
         <svg
           role="group"
-          aria-label="실시간 필압·기울기·마우스 샘플 패드"
+          aria-label={bt("실시간 필압·기울기·마우스 샘플 패드", "Test pad for pressure, tilt, and mouse")}
           data-studio-tilt-mouse-live-pad="true"
           viewBox={`0 0 ${SAMPLE_W} ${SAMPLE_H}`}
           className="block h-14 w-full touch-none select-none rounded-md border border-line/45 bg-card/60 text-accent"

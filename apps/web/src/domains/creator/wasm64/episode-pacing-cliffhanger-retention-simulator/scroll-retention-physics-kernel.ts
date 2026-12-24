@@ -30,6 +30,8 @@ import {
 } from "./episode-pacing-types";
 import { computePacingManifestSha256Hex } from "./pacing-sha256-and-canonical";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const BEAT_ENGAGEMENT_BONUS: Readonly<Record<NarrativeBeatKind, number>> = {
   "opening-hook": 0.16,
   exposition: -0.06,
@@ -82,7 +84,7 @@ function sanitizeFinite(
   if (value < min || value > max) {
     const clamped = clampNumber(value, min, max);
     warnings.push(
-      `${warningLabel} 값(${value})이 허용 범위(${min}~${max})를 벗어나 ${clamped}로 보정했어요.`,
+      resolveJosa`${warningLabel} 값(${value})이 허용 범위(${min}~${max})를 벗어나 ${clamped}(으)로 보정했어요.`,
     );
     return clamped;
   }

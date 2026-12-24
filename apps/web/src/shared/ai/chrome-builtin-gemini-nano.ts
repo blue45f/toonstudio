@@ -3,6 +3,10 @@
  * 네트워크 `fetch` 0건, 브라우저 저장소 쓰기 0건, 모든 세션 `try/finally` `destroy?.()` 해제.
  */
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
+import { generativeAiOffRuleNotice, generativeAiOffSignal, isGenerativeAiOn } from "./generative-ai-switch";
+
 export type ChromeNanoAvailability = "available" | "downloadable" | "downloading" | "unavailable";
 export type ChromeNanoEngineUsed = "chrome-gemini-nano" | "local-deterministic-fallback";
 export type BalloonTargetLanguage = "en" | "ja" | "es";
@@ -132,16 +136,24 @@ function buildMonitor(onDownloadProgress?: (percent: number) => void): ((target:
   };
 }
 
+/** 규칙으로 답한 까닭. 꺼 두었으면 브라우저가 못 해서라고 말하지 않는다. */
+const ruleNotice = (unavailable: string): string => isGenerativeAiOn() ? unavailable : generativeAiOffRuleNotice();
+
 async function withNanoSession<TSession extends DestroyableSession, TResult>(
   api: NanoApiGlobal<TSession> | null, availabilityArg: Record<string, unknown> | undefined,
-  createExtra: Record<string, unknown>, options: ChromeNanoTaskOptions | undefined, run: (session: TSession) => Promise<TResult>,
+  createExtra: Record<string, unknown>, options: ChromeNanoTaskOptions | undefined, run: (session: TSession, signal: AbortSignal) => Promise<TResult>,
 ): Promise<TResult | null> {
-  if (!api?.create || !canAttemptCreate(await queryApiAvailability(api, availabilityArg))) return null;
+  if (!isGenerativeAiOn() || !api?.create || !canAttemptCreate(await queryApiAvailability(api, availabilityArg))) return null;
+  const signal = generativeAiOffSignal(options?.signal);
   let session: TSession | null = null;
   try {
-    session = await api.create({ ...createExtra, signal: options?.signal, monitor: buildMonitor(options?.onDownloadProgress) });
-    throwIfAborted(options?.signal);
-    return await run(session);
+    session = await api.create({ ...createExtra, signal, monitor: buildMonitor(options?.onDownloadProgress) });
+    throwIfAborted(signal);
+    return await run(session, signal);
+  } catch (err) {
+    // 쓰는 중에 생성형 AI를 껐으면 취소나 실패가 아니라 «쓸 수 없음»으로 답한다.
+    if (isGenerativeAiOn() || options?.signal?.aborted) throw err;
+    return null;
   } finally {
     try {
       if (typeof session?.destroy === "function") session.destroy();
@@ -247,11 +259,11 @@ export async function probeChromeGeminiNanoCapabilities(host: unknown = globalTh
 
 async function runLanguageModelJson(promptText: string, responseConstraint: unknown, options?: ChromeNanoTaskOptions): Promise<Record<string, unknown> | null> {
   const api = getGlobalApi<LanguageModelSession>(globalThis, "LanguageModel") ?? getLegacyLanguageModel(globalThis);
-  return withNanoSession(api, undefined, {}, options, async (session) => {
-    try { return parseJsonLoose(await session.prompt(promptText, { signal: options?.signal, responseConstraint })); }
+  return withNanoSession(api, undefined, {}, options, async (session, signal) => {
+    try { return parseJsonLoose(await session.prompt(promptText, { signal, responseConstraint })); }
     catch (err) {
-      if (isAbortError(err, options?.signal)) throw err;
-      return parseJsonLoose(await session.prompt(promptText, { signal: options?.signal }));
+      if (isAbortError(err, signal)) throw err;
+      return parseJsonLoose(await session.prompt(promptText, { signal }));
     }
   });
 }
@@ -268,14 +280,14 @@ export async function compressDialogueForMobileBalloon(text: string, options?: C
     if (s && n && e) return { ok: true, engineUsed: "chrome-gemini-nano", originalText, variants: makeVariants(s, n, e), noticeKo: "Chrome 온디바이스 Gemini Nano(LanguageModel)로 말풍선 3톤을 압축했어요. 네트워크 전송은 0건이에요." };
     const shorter = await withNanoSession(
       getGlobalApi<RewriterSession>(globalThis, "Rewriter"), { length: "shorter" }, { length: "shorter", tone: "as-is", format: "plain-text" }, options,
-      async (rewriter) => (await rewriter.rewrite(originalText, { signal: options?.signal })).trim(),
+      async (rewriter, signal) => (await rewriter.rewrite(originalText, { signal })).trim(),
     );
     if (shorter) {
       const derived = buildDeterministicBalloonVariants(shorter);
       return { ok: true, engineUsed: "chrome-gemini-nano", originalText, variants: makeVariants(trimToCharBudget(shorter, 18), insertBalloonLineBreak(trimToCharBudget(shorter, 28), 13), derived[2].text), noticeKo: "Chrome 온디바이스 Rewriter로 대사를 압축해 말풍선 3톤을 만들었어요. 네트워크 전송은 0건이에요." };
     }
   } catch (err) { if (isAbortError(err, options?.signal)) throw err; }
-  return { ok: true, engineUsed: "local-deterministic-fallback", originalText, variants: buildDeterministicBalloonVariants(originalText), noticeKo: "온디바이스 Gemini Nano를 사용할 수 없어 한국어 절 분할 규칙(오프라인 ₩0)으로 말풍선 3톤을 정리했어요." };
+  return { ok: true, engineUsed: "local-deterministic-fallback", originalText, variants: buildDeterministicBalloonVariants(originalText), noticeKo: ruleNotice("온디바이스 Gemini Nano를 사용할 수 없어 한국어 절 분할 규칙(오프라인 ₩0)으로 말풍선 3톤을 정리했어요.") };
 }
 
 /** 2) 온디바이스 말풍선 식자 번역 (`Translator` 미지원 시 기계 번역 성공을 꾸미지 않고 식자 준비 메모만 반환). */
@@ -294,11 +306,13 @@ export async function translateBalloonOnDevice(text: string, targetLang: Balloon
     const langPair = { sourceLanguage: "ko", targetLanguage: targetLang };
     const translated = await withNanoSession(
       getGlobalApi<TranslatorSession>(globalThis, "Translator"), langPair, langPair, options,
-      async (translator) => (await translator.translate(originalText, { signal: options?.signal })).trim(),
+      async (translator, signal) => (await translator.translate(originalText, { signal })).trim(),
     );
     if (translated) return { ...base, engineUsed: "chrome-gemini-nano", translatedText: translated, machineTranslated: true, noticeKo: `Chrome 온디바이스 Translator로 ${meta.labelKo} 초안을 번역했어요. 네트워크 전송은 0건이에요.` };
   } catch (err) { if (isAbortError(err, options?.signal)) throw err; }
-  return { ...base, engineUsed: "local-deterministic-fallback", translatedText: null, machineTranslated: false, noticeKo: `이 브라우저에서 Chrome 온디바이스 Translator(${meta.labelKo})를 사용할 수 없어 기계 번역은 실행하지 않았어요. 식자·용어집 준비 메모만 오프라인으로 정리했어요.` };
+  return { ...base, engineUsed: "local-deterministic-fallback", translatedText: null, machineTranslated: false, noticeKo: isGenerativeAiOn()
+    ? `이 브라우저에서 Chrome 온디바이스 Translator(${meta.labelKo})를 사용할 수 없어 기계 번역은 실행하지 않았어요. 식자·용어집 준비 메모만 오프라인으로 정리했어요.`
+    : translateBilingualPair("generativeAiSwitch", "생성형 AI를 꺼 두어서 번역하지 않고 식자와 용어집 준비 메모만 정리했어요.", "Generative AI is turned off, so nothing was translated. Only the lettering and glossary notes were prepared.") };
 }
 
 /** 3) 회차 한 줄 예고 요약 + 핵심 키워드 3개 추출. */
@@ -310,7 +324,7 @@ export async function summarizeEpisodeLoglineOnDevice(scriptText: string, option
   try {
     const summary = await withNanoSession(
       getGlobalApi<SummarizerSession>(globalThis, "Summarizer"), { type: "tldr", length: "short" }, { type: "tldr", length: "short", format: "plain-text" }, options,
-      async (summarizer) => (await summarizer.summarize(normalized, { signal: options?.signal })).replace(/\s+/gu, " ").trim(),
+      async (summarizer, signal) => (await summarizer.summarize(normalized, { signal })).replace(/\s+/gu, " ").trim(),
     );
     if (summary) return { ok: true, engineUsed: "chrome-gemini-nano", logline: trimToCharBudget(summary, 90), keywords: extractKeywords(`${summary} ${normalized}`), sourceLineCount: lines.length, noticeKo: "Chrome 온디바이스 Summarizer로 회차 한 줄 예고와 핵심 키워드 3개를 정리했어요. 네트워크 전송은 0건이에요." };
     const parsed = await runLanguageModelJson(`한국어 웹툰 대본을 JSON({"logline","keywords":[3개]})으로 요약하세요.\n대본:\n${normalized.slice(0, 1200)}`, LOGLINE_SCHEMA, options);
@@ -324,5 +338,5 @@ export async function summarizeEpisodeLoglineOnDevice(scriptText: string, option
   const lead = ranked[0] ?? normalized;
   const second = ranked.find((line) => line !== lead);
   const teaser = trimToCharBudget(second && lead.length < 30 ? `${lead} ${second}` : lead, 68) || "핵심 대사를 입력하면 회차 한 줄 예고를 정리해요.";
-  return { ok: true, engineUsed: "local-deterministic-fallback", logline: teaser, keywords: fallbackKeywords, sourceLineCount: lines.length, noticeKo: "온디바이스 Summarizer·LanguageModel을 사용할 수 없어 로컬 핵심 문장 추출 규칙(오프라인 ₩0)으로 예고를 정리했어요." };
+  return { ok: true, engineUsed: "local-deterministic-fallback", logline: teaser, keywords: fallbackKeywords, sourceLineCount: lines.length, noticeKo: ruleNotice("온디바이스 Summarizer·LanguageModel을 사용할 수 없어 로컬 핵심 문장 추출 규칙(오프라인 ₩0)으로 예고를 정리했어요.") };
 }

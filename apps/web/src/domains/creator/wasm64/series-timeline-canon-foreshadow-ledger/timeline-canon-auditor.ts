@@ -43,6 +43,8 @@ import {
   type WorldLocationSpec,
 } from "./timeline-canon-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   canonicalizeCanonLedgerJson,
   computeExactAgeYears,
@@ -231,7 +233,7 @@ function auditEventDatesAgesAndSeasons(
           relatedEventIds: [ev.raw.eventId],
           characterIds: [],
           threadId: null,
-          messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso}, ${HEMISPHERE_LABEL_KO[ev.hemisphere]})은 달력상 ${SEASON_LABEL_KO[compat.expectedSeason]}인데 작화가 ${SEASON_LABEL_KO[ev.raw.depictedSeason]}로 묘사됐어요.`,
+          messageKo: resolveJosa`${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso}, ${HEMISPHERE_LABEL_KO[ev.hemisphere]})은 달력상 ${SEASON_LABEL_KO[compat.expectedSeason]}인데 작화가 ${SEASON_LABEL_KO[ev.raw.depictedSeason]}(으)로 묘사됐어요.`,
           fixHintKo: `배경 식생·의상을 ${SEASON_LABEL_KO[compat.expectedSeason]} 톤으로 수정하거나 씬 날짜·반구 설정을 교정하세요.`,
         });
       }
@@ -292,7 +294,7 @@ function auditDeceasedAppearances(
             : [ev.raw.eventId],
           characterIds: [charId],
           threadId: null,
-          messageKo: `${state.deathDateIso ?? "이전 시점"}(${state.deathEventId ?? "사망 씬"})에 사망한 ${ch.nameKo}가 정식 부활 없이 ${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso}) 비회상 장면에 등장해요.`,
+          messageKo: resolveJosa`${state.deathDateIso ?? "이전 시점"}(${state.deathEventId ?? "사망 씬"})에 사망한 ${ch.nameKo}이(가) 정식 부활 없이 ${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso}) 비회상 장면에 등장해요.`,
           fixHintKo: "회상(isFlashback) 또는 꿈/대체세계 표기를 지정하거나, 선행 화차에 정식 부활(revival-canonical) 이벤트를 배치하세요.",
         });
       }
@@ -345,7 +347,7 @@ export function auditSeriesTimelineCanon(
         relatedEventIds: [],
         characterIds: [ch.characterId],
         threadId: null,
-        messageKo: `캐릭터 ${ch.nameKo}(${ch.characterId})의 출생일 ${rawBirth}이 그레고리력에 존재하지 않아요.`,
+        messageKo: resolveJosa`캐릭터 ${ch.nameKo}(${ch.characterId})의 출생일 ${rawBirth}이(가) 그레고리력에 존재하지 않아요.`,
         fixHintKo: "윤년과 월말 일수를 확인해 올바른 생년월일로 수정하세요.",
       });
     }
