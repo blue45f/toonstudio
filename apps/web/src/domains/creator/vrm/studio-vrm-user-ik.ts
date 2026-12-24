@@ -9,6 +9,7 @@ import {
 import {
   aimStudioVrmLowerLimb,
   carryStudioVrmLimbBend,
+  easeStudioVrmArmTwist,
   measureStudioVrmLimbFold,
   studioVrmLimbFoldForReach,
   studioVrmLimbReachForFold,
@@ -41,6 +42,8 @@ import type {
 import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 
 const VECTOR_EPSILON = 1e-12;
+/** 가슴에서 볼 때 위팔이 수평에서 9° 아래보다 위로 들렸으면 든 팔로 본다. 얼굴에 댄 손을 머리 뒤로 끌 때는 비틀어도 낫지 않는다. */
+const RAISED_ARM = -0.15;
 const FOLD_EPSILON = 1e-9;
 const MATRIX_DETERMINANT_EPSILON = 1e-12;
 const MIN_FLOOR_HEIGHT = -10;
@@ -629,32 +632,38 @@ export function solveStudioVrmUserIk(
       new THREE.Quaternion().setFromUnitVectors(before.clone().applyQuaternion(turn), after).multiply(turn)
     );
     const upperAfter = normalizedDirection(start, solution.elbow, new THREE.Vector3());
-    let lowerAfter = normalizedDirection(solution.elbow, solution.end, new THREE.Vector3());
-    if (!upperAfter || !lowerAfter) return null;
-    let upperTurn = aim(bend.turn, upperBefore, upperAfter);
-    const upperWanted = localRotation(upperParentSpace, upperTurn.clone().multiply(upperSpace));
-    const upperLimit = limitStudioVrmControlQuaternion(
-      chain.upper,
-      upperWanted,
-      localRotation(upperParentSpace, upperSpace),
-      (rotation, from) => {
-        const context = { modelFacesBack, from, dragging: request.dragging };
-        return profile
-          ? (dependencies.dampProfiledJointRotation?.(chain.upper, rotation, profile, context)
-            ?? dampStudioVrmJointRotationForProfile(chain.upper, rotation, profile, context))
-          : dependencies.dampJointRotation(chain.upper, rotation, strength, context);
-      },
-    );
-    if (!upperLimit || !isFiniteQuaternion(upperLimit.quaternion)) return null;
-    const upperLocal = upperLimit.quaternion;
-    const upperLimited = upperLimit.cutTo !== null;
-    if (upperLimited) {
-      // 어깨·고관절이 덜 돌아간 자리에서 아래팔·정강이가 다시 목표를 향하게 한다.
-      upperTurn = upperParentSpace.clone().multiply(upperLocal).multiply(upperSpace.clone().invert());
-      upperAfter.copy(upperBefore).applyQuaternion(upperTurn);
-      const movedMiddle = start.clone().addScaledVector(upperAfter, upperLength);
-      lowerAfter = aimStudioVrmLowerLimb(upperAfter, target.clone().sub(movedMiddle), limitFold);
+    const lowerWanted = normalizedDirection(solution.elbow, solution.end, new THREE.Vector3());
+    if (!upperAfter || !lowerWanted) return null;
+    /** 위 뼈를 `turn`만큼 돌린다. 관절 한계에 걸리면 덜 돌고, 아래 뼈가 거기서 다시 목표를 향한다. `miss`는 그래도 남는 거리(m)다. */
+    const turnUpper = (turn: THREE.Quaternion) => {
+      const limit = limitStudioVrmControlQuaternion(
+        chain.upper,
+        localRotation(upperParentSpace, turn.clone().multiply(upperSpace)),
+        localRotation(upperParentSpace, upperSpace),
+        (rotation, from) => {
+          const context = { modelFacesBack, from, dragging: request.dragging };
+          return profile
+            ? (dependencies.dampProfiledJointRotation?.(chain.upper, rotation, profile, context)
+              ?? dampStudioVrmJointRotationForProfile(chain.upper, rotation, profile, context))
+            : dependencies.dampJointRotation(chain.upper, rotation, strength, context);
+        },
+      );
+      if (!limit || !isFiniteQuaternion(limit.quaternion)) return null;
+      if (limit.cutTo === null) return { turn, local: limit.quaternion, lower: lowerWanted, isLimited: false, miss: 0 };
+      const cut = upperParentSpace.clone().multiply(limit.quaternion).multiply(upperSpace.clone().invert());
+      const upper = upperBefore.clone().applyQuaternion(cut);
+      const joint = start.clone().addScaledVector(upper, upperLength);
+      const lower = aimStudioVrmLowerLimb(upper, target.clone().sub(joint), limitFold);
+      return { turn: cut, local: limit.quaternion, lower, isLimited: true, miss: joint.addScaledVector(lower, lowerLength).distanceTo(target) };
+    };
+    const upperWanted = aim(bend.turn, upperBefore, upperAfter);
+    let held = turnUpper(upperWanted);
+    if (held?.isLimited && chain.kind === "hand") {
+      const isRaised = upperAfter.clone().applyQuaternion(upperParentSpace.clone().invert()).y > RAISED_ARM;
+      if (isRaised) held = easeStudioVrmArmTwist(held, upperWanted, upperAfter, request.effector, turnUpper);
     }
+    if (!held) return null;
+    const { turn: upperTurn, local: upperLocal, lower: lowerAfter, isLimited: upperLimited } = held;
     const lowerTurn = aim(upperTurn, lowerBefore, lowerAfter);
     const upperRotation = rotationFromQuaternion(upperLocal);
     const lowerRotation = rotationFromQuaternion(localRotation(

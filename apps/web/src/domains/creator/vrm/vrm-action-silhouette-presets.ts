@@ -17,7 +17,7 @@ import {
 import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
 import { studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import { applyPoseToVrm, type PoseBoneMap, type PosePreset } from "./studio-vrm-poser-utils";
-import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
+import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { clampVrmPoseAnatomicalJoints, type VrmVec3 } from "./vrm-anatomy-garment-guard";
 import {
   VRM_CANONICAL_WORLD_FORWARD,
@@ -761,7 +761,7 @@ export function applyVrmActionSilhouettePreset(
   if (!preset) {
     return Object.freeze({ applied: false, preset: null, lookAtSolution: null });
   }
-  const bones = retargetStudioVrmPresetPose(vrm, preset.bones);
+  const bones = fitStudioVrmPresetToBody(vrm, preset, { bones: retargetStudioVrmPresetPose(vrm, preset.bones) });
   const applied = applyPoseToVrm(vrm, bones, studioVrmPoseHeightOnFloor(vrm, { bones }, { clearanceM: preset.clearanceM }));
   if (!applied) {
     return Object.freeze({ applied: false, preset, lookAtSolution: null });

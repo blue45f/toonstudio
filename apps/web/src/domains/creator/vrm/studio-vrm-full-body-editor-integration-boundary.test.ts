@@ -25,10 +25,8 @@ describe("Studio VRM full-body editor integration boundary", () => {
   });
 
   it("keeps full-body translations in custom pose save, copy, select, and paste paths", () => {
-    expect(source).toContain(
-      "poseTranslations: cloneStudioVrmPoseTranslations(poseTranslations),",
-    );
-    expect(source).toContain("JSON.stringify(capturePose(), null, 2)");
+    expect(source).toContain("captureStudioVrmReusablePose(currentVrm, { bones, poseTranslations })");
+    expect(source).toContain("JSON.stringify(capturePose(vrm), null, 2)");
     expect(source).toContain("parseStudioVrmCustomPoseImport([{ ...parsed");
     expect(source).toContain("handleCustomPoseSelect(pose, scope, percent)");
     expect(source).toContain("planStudioVrmPoseReuse(pose, scope, {");

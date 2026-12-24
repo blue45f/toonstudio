@@ -23,11 +23,15 @@ vi.mock("./studio-vrm-asset-runtime", async (importOriginal) => ({
 }));
 vi.mock("../workspace/local-database-runtime", async (importOriginal) => ({
   ...await importOriginal<object>(),
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-    get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
-    set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
-    delete: async (key: string) => { database.rows.delete(`${namespace}/${key}`); },
-  }) }),
+  acquireStudioLocalDatabase: async () => ({
+    kvGet: async (namespace: string, key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
+    kvSet: async (namespace: string, key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
+    asAsyncKeyValueStore: (namespace: string) => ({
+      get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
+      set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
+      delete: async (key: string) => { database.rows.delete(`${namespace}/${key}`); },
+    }),
+  }),
 }));
 
 afterEach(() => { cleanup(); database.rows.clear(); });

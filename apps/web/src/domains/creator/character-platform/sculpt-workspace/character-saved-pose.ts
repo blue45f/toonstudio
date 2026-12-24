@@ -13,6 +13,7 @@ import { isPoseMixPercent, mixPoseExpression, mixPosePosition, mixPoseValue } fr
 import { planStudioVrmPoseReuse } from "../../vrm/studio-vrm-pose-reuse";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS, normalizeStudioVrmPoseTranslations } from "../../vrm/studio-vrm-pose-translations";
 import { applyPoserVisualState } from "../../vrm/studio-vrm-poser-utils";
+import { vrmBonesFaceBack } from "../../vrm/vrm-forward-axis-normalizer";
 
 import type { CharacterAuthoringAuthorityHookResult } from "../ui/use-character-authoring-authority";
 import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
@@ -65,6 +66,7 @@ export function applyCharacterSavedPose(
       currentBones, currentFingerEdits: h.fingerEdits ?? {}, currentYOffset: previous.root.position[1], currentTranslations,
       lockedBones: [...(h.lockedPoseBones ?? []), ...previous.fixedControllers.filter(item => item.lockRotation).map(item => item.bone)],
       isBoneAvailable: bone => Boolean(source.humanoid.getNormalizedBoneNode(bone)),
+      modelFacesBack: vrmBonesFaceBack(source),
     });
     const applied = [...plan.appliedBodyBones, ...plan.appliedFingerBones];
     if (!applied.length) return { ok: false, reason: "unavailable" };

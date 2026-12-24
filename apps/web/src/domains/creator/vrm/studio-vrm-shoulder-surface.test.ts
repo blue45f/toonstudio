@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { VRMLoaderPlugin, type VRM } from "@pixiv/three-vrm";
-import { BackSide, FrontSide, Mesh, Ray, SkinnedMesh, Texture, Vector3 } from "three";
+import { BackSide, DoubleSide, FrontSide, Mesh, Ray, SkinnedMesh, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -78,7 +78,8 @@ it.each([
   expect(characterSurfaceTopologyRevision(file, jacket)).toBe(before);
   expect(jacket.skeleton).toBe(skeleton);
   expect(jacket.material).toBe(material);
-  expect(Array.isArray(material) && material.map(m => m.side)).toEqual([FrontSide, BackSide]);
+  // 도윤은 앞 단계에서 천을 양면으로 바꾼다. 어깨 보정은 천과 펜선을 그리는 면을 바꾸지 않는다.
+  expect(Array.isArray(material) && material.map(m => m.side)).toEqual([file === "romance-male" ? DoubleSide : FrontSide, BackSide]);
   expect(jacket.geometry.index?.array).toEqual(index);
   expect(jacket.geometry.getAttribute("uv").array).toEqual(uv);
   expect(jacket.geometry.getAttribute("skinWeight").array).toEqual(weights);

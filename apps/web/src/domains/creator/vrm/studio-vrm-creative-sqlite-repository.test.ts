@@ -224,3 +224,14 @@ describe("VRM creative canonical decoders", () => {
     )).toBe(stateJson);
   });
 });
+
+it("keeps legacy pose bytes and portable basis distinct through SQLite canonical round trips", () => {
+  const old = customPose();
+  const fresh = { ...customPose("portable"), poseBasis: "canonical-positive-z-v1" as const };
+  const bytes = serializeStudioVrmCustomPoseLibrary([old, fresh]);
+  const decoded = parseCanonicalStudioVrmCustomPoseLibrary(bytes);
+  expect(decoded[0]).not.toHaveProperty("poseBasis");
+  expect(decoded[1]?.poseBasis).toBe("canonical-positive-z-v1");
+  expect(serializeStudioVrmCustomPoseLibrary(decoded)).toBe(bytes);
+  expect(() => parseCanonicalStudioVrmCustomPoseLibrary(bytes.replace("canonical-positive-z-v1", "future-basis"))).toThrow();
+});

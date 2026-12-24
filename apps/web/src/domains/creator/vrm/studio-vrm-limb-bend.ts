@@ -73,6 +73,48 @@ export function studioVrmLimbReachForFold(upper: number, lower: number, fold: nu
   return Math.sqrt(Math.max(0, upper * upper + lower * lower + 2 * upper * lower * Math.cos(fold)));
 }
 
+/** 위팔을 비틀어 보는 간격과 끝(라디안). */
+const TWIST_STEP = THREE.MathUtils.degToRad(5);
+const TWIST_END = THREE.MathUtils.degToRad(90);
+const TWIST_FINEST = THREE.MathUtils.degToRad(0.005);
+/** 위팔이 1라디안 더 돈 것을 손이 목표에서 이만큼(m) 벗어난 것과 같게 본다. */
+const TWIST_COST = 0.02;
+
+interface HeldUpperArm {
+  readonly turn: THREE.Quaternion;
+  readonly miss: number;
+}
+
+/**
+ * 손을 옆에서 머리 위로 올리면 어깨 한계에 걸린 위팔이 다른 쪽으로 꺾여 팔꿈치가 튄다. 위팔을 제 축으로 비틀면 팔꿈치와 손은
+ * 제자리에 있으므로, 비틀어서 손을 목표에 가장 가까이 두면서 `wanted`에서 가장 덜 도는 자세를 고른다. 위팔이 향한 쪽(`axis`)을 축으로
+ * 왼팔은 +, 오른팔은 -로만 비튼다. 반대로는 비틀수록 한계에서 멀어진다.
+ */
+export function easeStudioVrmArmTwist<Held extends HeldUpperArm>(
+  held: Held,
+  wanted: THREE.Quaternion,
+  axis: THREE.Vector3,
+  hand: string,
+  turnUpper: (turn: THREE.Quaternion) => Held | null,
+): Held {
+  const side = hand.startsWith("left") ? 1 : -1;
+  const costOf = ({ miss, turn }: Held) => miss + TWIST_COST * turn.angleTo(wanted);
+  let best = { twist: 0, held, cost: costOf(held) };
+  const attempt = (twist: number) => {
+    if (twist <= 0) return;
+    const next = turnUpper(new THREE.Quaternion().setFromAxisAngle(axis, twist * side).multiply(wanted));
+    const cost = next && costOf(next);
+    if (next && cost !== null && cost < best.cost - 1e-7) best = { twist, held: next, cost };
+  };
+  for (let twist = TWIST_STEP; twist <= TWIST_END; twist += TWIST_STEP) attempt(twist);
+  for (let step = TWIST_STEP / 2; step > TWIST_FINEST; step /= 2) {
+    const { twist } = best;
+    attempt(twist - step);
+    attempt(twist + step);
+  }
+  return best.held;
+}
+
 /** 위 뼈는 그대로 두고 아래 뼈만 `toward` 쪽으로 향한다. 접는 각도는 `limitFold`가 허락하는 만큼만 쓴다. */
 export function aimStudioVrmLowerLimb(
   upperDirection: THREE.Vector3,
@@ -86,6 +128,20 @@ export function aimStudioVrmLowerLimb(
     : direction;
 }
 
+/**
+ * 손·발이 닿는 범위의 한가운데에서 `direction`까지 팔다리를 곧장 돌리는 회전. 두 방향의 회전을 이으면 어느 길로 끌어도 같은
+ * 자리에서 같은 자세가 된다. 왼쪽 팔다리는 `outward`가 1, 관절이 -Z를 앞으로 보면 `front`가 -1이다.
+ */
+export function swingStudioLimbFromReachCenter(
+  kind: StudioVrmLimbBendInput["kind"],
+  outward: 1 | -1,
+  front: 1 | -1,
+  direction: THREE.Vector3,
+): THREE.Quaternion {
+  const [x, y, z] = kind === "hand" ? ARM_REACH_CENTER : LEG_REACH_CENTER;
+  return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(x * outward, y, z * front).normalize(), direction);
+}
+
 export function carryStudioVrmLimbBend(input: StudioVrmLimbBendInput): StudioVrmLimbBend | null {
   const { start, middle, end, target, upperRotation, parentRotation } = input;
   const upper = middle.clone().sub(start);
@@ -96,11 +152,9 @@ export function carryStudioVrmLimbBend(input: StudioVrmLimbBendInput): StudioVrm
   const front = input.modelFacesBack ? -1 : 1;
   const outward = upper.clone().applyQuaternion(upperRotation.clone().invert()).x < 0 ? -1 : 1;
   const inParent = ([x, y, z]: readonly [number, number, number]) => new THREE.Vector3(x * outward, y, z * front);
-  const center = inParent(input.kind === "hand" ? ARM_REACH_CENTER : LEG_REACH_CENTER).normalize();
-  /** 닿는 범위의 한가운데에서 `direction`까지 팔다리를 곧장 돌리는 회전. */
   const swing = (direction: THREE.Vector3) => {
     const local = direction.clone().applyQuaternion(parentRotation.clone().invert());
-    return parentRotation.clone().multiply(new THREE.Quaternion().setFromUnitVectors(center, local));
+    return parentRotation.clone().multiply(swingStudioLimbFromReachCenter(input.kind, outward, front, local));
   };
   const swingBefore = swing(axis);
   const carry = swing(nextAxis).multiply(swingBefore.clone().invert());

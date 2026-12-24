@@ -99,6 +99,7 @@ const FULL_STATE_V2_FRAGMENT_KEYS = new Set([
 ]);
 const FULL_STATE_V3_FRAGMENT_KEYS = new Set([
   ...FULL_STATE_V2_FRAGMENT_KEYS,
+  "bonesFaceBack",
   "ikConstraints",
 ]);
 

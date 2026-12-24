@@ -12,7 +12,6 @@ import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
 import { applyPoseToVrm } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
-const HERO = "toonstudio-hero-v1/";
 const POSES = [...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS];
 /** 앱의 카메라. 가까운 면과 먼 면이 깊이 한 단위의 크기를 정한다. */
 const CAMERA = { fov: 28, near: 0.1, far: 20, distance: 3.4 };
@@ -101,16 +100,19 @@ const blackSpots = (id: string) => {
 
 describe("직접 만든 캐릭터의 옷", () => {
   it.each([
-    ["romance-female", ["xp_kick", "xp_propose_kneel", "xp_balance"]],
-    ["rofan-empress", ["xp_kick", "xp_jump_joy", "xp_meditate"]],
-  ] as const)("%s의 치마는 다리를 들어도 검은 덩어리가 보이지 않는다", async (character, poses) => {
-    await load(`${HERO}${character}.vrm`);
+    ["toonstudio-hero-v1/romance-female.vrm", ["xp_kick", "xp_propose_kneel", "xp_balance"]],
+    ["toonstudio-hero-v1/rofan-empress.vrm", ["xp_kick", "xp_jump_joy", "xp_meditate"]],
+  ] as const)("%s의 치마는 다리를 들어도 검은 덩어리가 보이지 않는다", async (file, poses) => {
+    await load(file);
     // 정상적인 윤곽선은 많아야 50칸쯤 걸린다. 한쪽 면만 그리면 서연은 86~237칸, 아리아는 900칸이 넘는다.
     for (const id of ["ni_calm_front", ...poses]) expect(blackSpots(id), id).toBeLessThan(60);
   });
 
-  it.each(["romance-female", "rofan-empress", "academy-female-blazer", "romance-male"])("%s의 천은 양면으로 그리고, 외곽선 · 살갗 · 머리카락은 그대로 둔다", async (character) => {
-    await load(`${HERO}${character}.vrm`);
+  it.each([
+    "toonstudio-hero-v1/romance-female.vrm", "toonstudio-hero-v1/rofan-empress.vrm",
+    "toonstudio-hero-v1/academy-female-blazer.vrm", "toonstudio-hero-v1/romance-male.vrm",
+  ])("%s의 천은 양면으로 그리고, 외곽선 · 살갗 · 머리카락은 그대로 둔다", async (file) => {
+    await load(file);
     const garments = parts("TS_HeroGar_");
     expect(garments.length).toBeGreaterThan(5);
     for (const { mesh, cloth, outlines } of garments) {
