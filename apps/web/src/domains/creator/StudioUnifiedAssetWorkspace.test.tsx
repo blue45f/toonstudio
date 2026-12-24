@@ -489,6 +489,41 @@ describe("StudioUnifiedAssetWorkspace", () => {
     expect(handle.getAttribute("data-studio-insert-drag-handle")).toBe("true");
   });
 
+  describe("찜과 최근 사용", () => {
+    const KEY = "toonstudio-studio-insert-hub:v1";
+    const saved = () => JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as { favoriteIds?: string[]; recentIds?: string[] };
+    const windowWith = (visible: readonly StudioUnifiedAssetItem[]) => (
+      <StudioUnifiedAssetWorkspace items={visible} legacyContent={null} onUseItem={vi.fn()} onOpenAi={vi.fn()} />
+    );
+    const showRecent = () => {
+      fireEvent.click(screen.getByText("필터·도구"));
+      fireEvent.click(screen.getByRole("button", { name: "최근 사용" }));
+    };
+
+    it("새로고침한 뒤 내 소재를 읽기 전에 창을 열어도, 내 소재의 찜과 최근 사용이 남는다", () => {
+      window.localStorage.setItem(KEY, JSON.stringify({ version: 1, favoriteIds: ["local:mine"], recentIds: ["local:mine", "element:spark"], placementMode: "auto" }));
+      const builtIn = items.filter(({ scope }) => scope === "studio");
+      const { rerender } = render(windowWith(builtIn));
+      expect(saved()).toMatchObject({ favoriteIds: ["local:mine"], recentIds: ["local:mine", "element:spark"] });
+      rerender(windowWith(items));
+      showRecent();
+      expect([...document.querySelectorAll<HTMLElement>("[data-studio-unified-asset]")].map((card) => card.dataset.studioUnifiedAsset)).toEqual(["local:mine", "element:spark"]);
+    });
+
+    it("끌어 놓아 넣은 소재도 최근 사용에 남고, 놓지 못한 소재는 남지 않는다", () => {
+      render(windowWith(items));
+      const drag = (title: string, dropEffect: DataTransfer["dropEffect"]) =>
+        fireEvent.dragEnd(screen.getByRole("button", { name: `${title} 캔버스로 끌어 놓기` }), { dataTransfer: { dropEffect } });
+      drag("비 오는 밤 학교", "none");
+      expect(saved().recentIds).toEqual([]);
+      drag("비 오는 밤 학교", "copy");
+      drag("내 창문 소품", "copy");
+      expect(saved().recentIds).toEqual(["local:mine", "scene:school"]);
+      showRecent();
+      expect(screen.getByRole("button", { name: "비 오는 밤 학교 캔버스로 끌어 놓기" })).toBeTruthy();
+    });
+  });
+
   it("filters by category and resets the discovery state", () => {
     render(
       <StudioUnifiedAssetWorkspace
