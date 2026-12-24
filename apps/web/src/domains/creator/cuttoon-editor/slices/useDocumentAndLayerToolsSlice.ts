@@ -12,7 +12,7 @@ import { uid } from "../../workspace/studio-id";
 import { resolveStudioToolbarGroup } from "../../studio-menu-session-model";
 import { loadStudioCaptureReadinessRuntime } from "../../studio-page-lazy-ui";
 import { pageDisplayName } from "../../studio-page-meta";
-import { countDrawnStudioDrafts, exportWithStudioDraftChoice, assertStudioDraftExportScope, withStudioDraftExportScope, type StudioDraftExportScope } from "../../export/studio-draft-export";
+import { countStudioPublicationDrafts, exportWithStudioDraftChoice, assertStudioDraftExportScope, withStudioDraftProjectionChoice, type StudioDraftExportScope } from "../../export/studio-draft-export";
 import { runStudioPageSavePipeline } from "../../studio-page-save-pipeline";
 import {
   type SelectionFrame, type SelectionToolKind, beginPolyLassoSession, beginSelectionDrag,
@@ -289,13 +289,25 @@ export function useDocumentAndLayerToolsSlice({
       openLocalStudioFormalSave();
       return;
     }
-    // 이미 공개된 작품을 공동 편집자가 저장하면 그 그림이 독자에게 바로 보인다.
+    // 공개된 작품의 그림과 독자용 원본 정책은 같은 저장 스냅샷/선택으로 만든다.
+    let previousProjection: import("@toonstudio/contracts/studio-public-draft-projection").StudioPublicDraftProjection | null;
+    try {
+      const { readStudioPublicDraftProjection } = await import("@toonstudio/contracts/studio-public-draft-projection");
+      if (!editorMountedRef.current || currentStudioDocumentScopeRef.current.authScopeKey !== studioAuthUserId
+        || currentStudioDocumentScopeRef.current.workId !== workId) return;
+      assertStudioDraftExportScope();
+      previousProjection = readStudioPublicDraftProjection(sharedDocument?.document.doc ?? loadedWork?.doc);
+    } catch (error) { setError(error instanceof Error ? error.message : String(error)); return; }
     const readersSee = status === "published" ? "publish"
       : sharedDocument?.document.status === "published" || loadedWork?.status === "published" ? "live" : null;
     const run = (draftScope?: StudioDraftExportScope) => runStudioPageSavePipeline(status, {
       draftScope,
       ...(readersSee ? { askAboutDrafts: async (saved: readonly PageState[], save: (scope: StudioDraftExportScope) => Promise<void>) => {
-        try { await exportWithStudioDraftChoice(countDrawnStudioDrafts(saved, master.elements), save, readersSee); }
+        try {
+          const count = countStudioPublicationDrafts(saved, master.elements);
+          if (count === 0) await withStudioDraftProjectionChoice(previousProjection?.choice ?? "include", save);
+          else await exportWithStudioDraftChoice(count, save, readersSee, sharedDocument && sharedDocument.role !== "owner" ? previousProjection?.choice : undefined);
+        }
         catch (error) { if (error instanceof DOMException && error.name === "AbortError") setError(error.message); else throw error; }
       } } : {}),
       studioAuthUserId, workId, remixId, sourceProjectId: studioRoute.projectId, sourceDocumentId: studioRoute.documentId, loggedIn, autosaveKey,
@@ -309,14 +321,15 @@ export function useDocumentAndLayerToolsSlice({
       studioCrdtAuthoritativeSaveBarrierRef, studioCrdtSceneRuntimeRef,
       studioCrdtDocumentRef, sharedDocumentSaveAbortRef, ownerDetailAbortRef,
       setSharedDocumentNotice, setFxPanelOpen,
-      pages, pagesHistoryRef, pagesHiRef, master, currentPageId, setCurrentPageId,
+      pages, pagesHistoryRef, pagesHiRef, master, getCurrentMaster: () => captureCommitRef.current.master, currentPageId, setCurrentPageId,
       masterEditMode, setMasterEditMode, pendingStrokeCommitsRef,
       flushPendingStrokeCommitsRef, publishProfile, publishAiUsage,
       publishAiDisclosure, publishCompliance, effectivePublishPackageSettings,
       publishPackageCredits, publishComplianceResult, collectPublishPreflightProvenance,
       buildPublishPreflightInput, setPageReviewOpen, setPublishPreflightOpen,
       openWorkMetadataStep, clearPendingSaveIntent: () => setPendingSaveIntent(null),
-      captureReadyStageForPage: (page, scope) => captureReadyStageForPage(page, undefined, { draftScope: scope }), preserveStudioViewBeforeCapture, hideStrokeGuide,
+      captureReadyStageForPage: (page, scope, onReady) => captureReadyStageForPage(page,
+        (readyPage) => onReady?.(readyPage, captureCommitRef.current.master), { draftScope: scope }), preserveStudioViewBeforeCapture, hideStrokeGuide,
       setIsExporting, setSelectedId, effScale, title, description, tagsText,
       characterBible, writerRoom, aiProvenance, scenarioImageReferenceDocument,
       studioComments, releaseSchedule, publicationAnalytics, referenceBoard,
@@ -326,8 +339,13 @@ export function useDocumentAndLayerToolsSlice({
       studioRevisionProjectGenerationRef, studioLifecycleDurablePendingFingerprintRef,
       setSaving, setError,
     });
-    if (readersSee) await run();
-    else await withStudioDraftExportScope(undefined, run);
+    try {
+      if (readersSee) await run();
+      else await withStudioDraftProjectionChoice(previousProjection?.choice ?? "include", run);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") setError(error.message);
+      else throw error;
+    }
   }
 
   function continuePendingSaveIntent() {

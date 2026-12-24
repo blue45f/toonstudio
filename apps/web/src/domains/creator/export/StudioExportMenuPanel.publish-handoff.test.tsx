@@ -50,7 +50,10 @@ afterEach(() => {
 describe("StudioExportMenuPanel publish handoff", () => {
   it("keeps selected page order and work context while navigating to publish", async () => {
     const captured = [canvas(), canvas(720, 1600)];
-    const capturePagesForPreset = vi.fn(async () => captured);
+    const capturePagesForPreset = vi.fn(async (_scope: string, _purpose?: "publish", onDraftDecision?: (choice: "include" | "exclude") => void) => {
+      onDraftDecision?.("exclude");
+      return captured;
+    });
     const onNavigateToPublish = vi.fn();
     handoffMocks.prepare.mockResolvedValue({ id: "handoff-ui", sourceWorkId: "work-1" });
     handoffMocks.href.mockReturnValue("/studio/work/work-1/publish?handoff=handoff-ui");
@@ -69,11 +72,12 @@ describe("StudioExportMenuPanel publish handoff", () => {
     fireEvent.click(screen.getByRole("button", { name: "선택 2페이지 보내기" }));
     await waitFor(() => expect(handoffMocks.prepare).toHaveBeenCalledTimes(1));
     // 게시할 그림이라고 알려야 밑그림을 뺄지 다시 묻는다.
-    expect(capturePagesForPreset).toHaveBeenCalledWith("all", "publish");
+    expect(capturePagesForPreset).toHaveBeenCalledWith("all", "publish", expect.any(Function));
     expect(handoffMocks.prepare).toHaveBeenCalledWith({
       title: "성운의 왕관",
       sourceWorkId: "work-1",
       canvases: captured,
+      draftChoice: "exclude",
       pageNames: ["표지", "엔딩"],
     });
     expect(handoffMocks.href).toHaveBeenCalledWith("handoff-ui", "work-1");
@@ -83,5 +87,21 @@ describe("StudioExportMenuPanel publish handoff", () => {
     expect(
       await screen.findByText(/2페이지를 게시 명령 센터로 전달해요/u),
     ).toBeTruthy();
+  });
+  it("refuses raster capture without its explicit draft selection", async () => {
+    const onNavigateToPublish = vi.fn();
+    renderExpandedExportPanel(
+      <StudioExportMenuPanel
+        {...baseProps}
+        pageCount={1}
+        sourceWorkId="work-1"
+        capturePagesForPreset={vi.fn(async () => [canvas()])}
+        onNavigateToPublish={onNavigateToPublish}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "선택 1페이지 보내기" }));
+    expect(await screen.findByText(/초안 포함 여부가 확인되지 않았어요/u)).toBeTruthy();
+    expect(handoffMocks.prepare).not.toHaveBeenCalled();
+    expect(onNavigateToPublish).not.toHaveBeenCalled();
   });
 });

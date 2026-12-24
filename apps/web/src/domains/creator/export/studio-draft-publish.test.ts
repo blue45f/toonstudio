@@ -34,7 +34,7 @@ function handleSave(pages: readonly object[], master: readonly object[] = [], sh
   const deps = new Proxy({
     props: { studioRoute: { projectId: null, documentId: null }, remixId: null },
     editorNavigationCrdtSlice: slice({
-      pages, activePage: pages[0], activePageIndex: 0, master: { elements: master }, workId: "work", sharedDocument, settleAdvancedFillRef: { current: vi.fn() },
+      pages, activePage: pages[0], activePageIndex: 0, master: { elements: master }, workId: "work", studioAuthUserId: "owner", editorMountedRef: { current: true }, currentStudioDocumentScopeRef: { current: { workId: "work", authScopeKey: "owner" } }, sharedDocument, settleAdvancedFillRef: { current: vi.fn() },
       t: (_key: string, fallback: string) => fallback,
     }),
     artboardMacroSlice: slice({ elements: [], groups: [], loadedWork }),
@@ -84,13 +84,24 @@ describe("게시할 때의 밑그림", () => {
     expect(saves).toEqual([{ status: "draft", withoutDrafts: true }, { status: "draft", withoutDrafts: false }, { status: "draft", withoutDrafts: true }, { status: "draft", withoutDrafts: true }]);
   });
 
-  it("전체 페이지 공통 요소의 밑그림은 그것을 쓰는 페이지가 있을 때만 센다", async () => {
+  it("전체 페이지 공통 요소의 밑그림은 숨긴 페이지라도 공개 원본 자료에 들어갈 수 있어 묻는다", async () => {
     answerWith(true);
     const shared = [stroke("shared-sketch", { layerRole: "rough" })];
     await handleSave([{ ...inkedPage, hideMaster: true }], shared)("published");
-    expect(asked).toHaveLength(0);
-    await handleSave([inkedPage], shared)("published");
     expect(asked).toHaveLength(1);
+    await handleSave([inkedPage], shared)("published");
+    expect(asked).toHaveLength(2);
+  });
+
+  it.each(["include", "exclude"] as const)("공동 편집자는 소유자가 정한 공개 범위(%s)를 바꾸지 않는다", async (choice) => {
+    answerWith(true);
+    const doc = { pagesList: [draftPage], publicDraftProjection: { version: 1, choice,
+      pages: [{ pageId: draftPage.id, excludedElementIds: choice === "exclude" ? ["sketch"] : [] }], masterExcludedElementIds: [] } };
+    await handleSave([draftPage], [], { role: "editor", document: { status: "published", doc } })("draft");
+    expect(asked).toHaveLength(1);
+    expect(asked[0]!.intro).toContain("작품 소유자");
+    expect(asked[0]!.cancelLabel).toBe("저장하지 않기");
+    expect(saves).toEqual([{ status: "draft", withoutDrafts: choice === "exclude" }]);
   });
 
   it("초안 저장이나 밑그림이 없는 게시에서는 묻지 않는다", async () => {

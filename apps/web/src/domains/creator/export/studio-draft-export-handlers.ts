@@ -1,6 +1,6 @@
 /** 작가가 누르는 내보내기마다 «밑그림을 뺄지»를 붙인다. 색 확인·AI 입력·검토·애니매틱처럼 화면을 그대로 찍는 일은 붙이지 않은 것을 쓴다. */
 import { isStudioDraftElement, STUDIO_EMPTY_LAYER_SRC } from "../layer/studio-draft-layers";
-import { countDrawnStudioDrafts, countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED, type StudioDraftExportScope } from "./studio-draft-export";
+import { countDrawnStudioDrafts, countStudioPublicationDrafts, countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED, type StudioDraftExportScope } from "./studio-draft-export";
 
 import type { PageState } from "../project/page-state";
 import type { StudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
@@ -13,10 +13,11 @@ import type { StudioWillV1PageExportResult } from "./studio-will-v1-export-bridg
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
+export type StudioDraftHandoffDecision = "include" | "exclude";
 export interface StudioArtistExports extends Omit<StudioRasterExportOrchestration, "handleCapturePagesForPreset" | "handleCapturePagesForIndices"> {
   /** `publish`면 게시 화면으로 보낼 그림이다. 내보내며 고른 답을 쓰지 않고 다시 묻는다. */
-  readonly handleCapturePagesForPreset: (scope: "current" | "all", purpose?: "publish") => Promise<HTMLCanvasElement[]>;
-  readonly handleCapturePagesForIndices: (indices: number[], purpose?: "publish") => Promise<HTMLCanvasElement[]>;
+  readonly handleCapturePagesForPreset: (scope: "current" | "all", purpose?: "publish", onDraftDecision?: (decision: StudioDraftHandoffDecision) => void) => Promise<HTMLCanvasElement[]>;
+  readonly handleCapturePagesForIndices: (indices: number[], purpose?: "publish", onDraftDecision?: (decision: StudioDraftHandoffDecision) => void) => Promise<HTMLCanvasElement[]>;
   readonly exportCurrentPageToSvg: () => Promise<SvgExportResult>;
   readonly exportCurrentPageToVectorPdf: () => Promise<StudioVectorPdfExportResult>;
   readonly exportCurrentPageToInkMl: () => Promise<StudioInkMlExportResult>;
@@ -52,6 +53,17 @@ export function askingAboutStudioDrafts(
       else throw error;
     }
   };
+  // 게시 인계는 캡처가 실제로 끝난 범위의 답만 전달하고, 다른 페이지의 편집 원본도 공개될 수 있으므로 원고 전체를 확인한다.
+  const captureWithDecision = async (drafts: number, run: (scope: StudioDraftExportScope) => Promise<HTMLCanvasElement[]>, purpose?: "publish", onDraftDecision?: (decision: StudioDraftHandoffDecision) => void) => {
+    if (purpose !== "publish") return ask(drafts, run);
+    const result = await exportWithStudioDraftChoice(countStudioPublicationDrafts(pages, masterElements), async (scope) => {
+      const canvases = await run(scope);
+      if (canvases.length > 0) onDraftDecision?.(scope.exclude ? "exclude" : "include");
+      return canvases;
+    }, "handoff");
+    if (result === STUDIO_DRAFT_EXPORT_DISMISSED) throw new DOMException(translateBilingualPair("studio.draftExport", "내보내기를 취소했어요.", "Export cancelled."), "AbortError");
+    return result;
+  };
   const drawn = (list: readonly PageState[]) => countDrawnStudioDrafts(list, masterElements);
   const drawnAt = (indices: readonly number[] | null) => drawn(indices === null ? [activePage] : indices.flatMap((index) => pages[index] ?? []));
   const current = () => drawn([activePage]);
@@ -66,8 +78,8 @@ export function askingAboutStudioDrafts(
     handleCopyToClipboard: () => askingFirst(current(), exports.handleCopyToClipboard),
     handleDownloadAll: (spacing) => askingFirst(everyPage(), (scope) => exports.handleDownloadAll(spacing, scope)),
     handleExportPresetSlices: (indices, options) => ask(drawnAt(indices), (scope) => exports.handleExportPresetSlices(indices, options, scope)),
-    handleCapturePagesForPreset: (scope, purpose) => ask(scope === "all" ? everyPage() : current(), (owned) => exports.handleCapturePagesForPreset(scope, owned), purpose),
-    handleCapturePagesForIndices: (indices, purpose) => ask(drawnAt(indices), (owned) => exports.handleCapturePagesForIndices(indices, owned), purpose),
+    handleCapturePagesForPreset: (scope, purpose, onDraftDecision) => captureWithDecision(scope === "all" ? everyPage() : current(), (owned) => exports.handleCapturePagesForPreset(scope, owned), purpose, onDraftDecision),
+    handleCapturePagesForIndices: (indices, purpose, onDraftDecision) => captureWithDecision(drawnAt(indices), (owned) => exports.handleCapturePagesForIndices(indices, owned), purpose, onDraftDecision),
     exportCurrentPageToRasterInterchange: (format) => ask(current(), (scope) => exports.exportCurrentPageToRasterInterchange(format, scope)),
     exportCurrentPageImageAssets: (options) => ask(options.kind === "layers" ? images() : 0, (scope) => exports.exportCurrentPageImageAssets(options, scope)),
     exportCurrentPageToVectorPdf: () => ask(current(), exports.exportCurrentPageToVectorPdf),

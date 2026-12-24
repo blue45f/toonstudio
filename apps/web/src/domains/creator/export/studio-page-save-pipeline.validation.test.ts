@@ -7,10 +7,10 @@ import {
 import { STUDIO_WORK_TITLE_REQUIRED_ERROR } from "../project/work-metadata";
 import { STUDIO_API_MAX_JSON_BYTES, studioApiJsonByteLength } from "../workspace/api-payload-safety";
 import { studioEmbeddedDataBytes } from "../workspace/save-size-limit";
-import { withStudioDraftExportScope, type StudioDraftExportScope } from "./studio-draft-export";
+import { withStudioDraftExportScope, withStudioDraftProjectionChoice, type StudioDraftExportScope } from "./studio-draft-export";
 
-const server = vi.hoisted(() => ({ create: vi.fn(), sharedUpdate: vi.fn(), sharedMeta: vi.fn() }));
-vi.mock("@/platform/creator-client", () => ({ createWork: server.create, updateWork: vi.fn() }));
+const server = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), sharedUpdate: vi.fn(), sharedMeta: vi.fn() }));
+vi.mock("@/platform/creator-client", () => ({ createWork: server.create, updateWork: server.update }));
 vi.mock("../workspace/shared-document-client", () => ({
   getStudioSharedDocumentMeta: server.sharedMeta,
   isStudioSharedDocumentScopeCurrent: () => true,
@@ -87,6 +87,7 @@ describe("runStudioPageSavePipeline metadata entry", () => {
       pagesHistoryRef: { current: [[page("page-1")]] },
       pagesHiRef: { current: 0 },
       sharedDocumentSaveAbortRef: { current: null },
+      studioAuthUserId: null, workId: null, editorMountedRef: { current: true }, currentStudioDocumentScopeRef: { current: { authScopeKey: null, workId: null } },
       // 여기까지 오면 저장이 시작된 것이다. 그 뒤는 보지 않는다.
       markStudioDocumentChanged: vi.fn(() => false),
       ...overrides,
@@ -126,6 +127,16 @@ describe("runStudioPageSavePipeline metadata entry", () => {
       const busy = ready({ documentSaveInFlightRef, askAboutDrafts: async (_pages, save) => { documentSaveInFlightRef.current = true; await withStudioDraftExportScope(undefined, save); } });
       await runStudioPageSavePipeline("draft", busy);
       expect(busy.markStudioDocumentChanged).not.toHaveBeenCalled();
+    });
+    it("does not apply an earlier draft decision to a page replaced by a peer during the question", async () => {
+      const pagesHistoryRef = { current: [[page("before")]] };
+      const deps = ready({ pagesHistoryRef, askAboutDrafts: async (_pages, save) => {
+        pagesHistoryRef.current = [[page("peer-added-draft")]];
+        await withStudioDraftProjectionChoice("include", save);
+      } });
+      await runStudioPageSavePipeline("draft", deps);
+      expect(deps.markStudioDocumentChanged).not.toHaveBeenCalled();
+      expect(deps.setError).toHaveBeenCalledWith(expect.stringContaining("최신 원고"));
     });
   });
 
@@ -356,6 +367,134 @@ describe("runStudioPageSavePipeline size limit", () => {
     expectRefused(save, "15.1MB");
   });
 
+  it.each(["include", "exclude"] as const)("captures and persists the same exact public draft choice (%s) without altering canonical ink", async (choice) => {
+    const save = pictureSave(1024);
+    save.page.elements[0] = { ...save.page.elements[0]!, layerRole: "rough" } as never;
+    const master = { elements: [{ ...save.page.elements[1]!, id: "shared-rough", layerRole: "rough", hidden: true }] } as unknown as StudioPageSavePipelineDeps["master"];
+    const received: boolean[] = [];
+    const capture: StudioPageSavePipelineDeps["captureReadyStageForPage"] = async (page, scope, onReady) => {
+      onReady?.(page, master);
+      received.push(scope?.exclude === true);
+      return { toDataURL: () => "data:image/png;base64,AA==" } as never;
+    };
+    await withStudioDraftProjectionChoice(choice, (draftScope) => runStudioPageSavePipeline("published", {
+      ...save.deps, master, draftScope, getCurrentMaster: () => master, captureReadyStageForPage: capture,
+    }));
+    expect(server.create).toHaveBeenCalledOnce();
+    const body = server.create.mock.calls[0]![0];
+    expect(received).toEqual([choice === "exclude"]);
+    expect(body.doc.publicDraftProjection).toEqual({ version: 1, choice,
+      pages: [{ pageId: save.page.id, excludedElementIds: choice === "exclude" ? ["image-0"] : [] }],
+      masterExcludedElementIds: choice === "exclude" ? ["shared-rough"] : [],
+    });
+    expect(body.doc.pagesList[0].elements).toEqual(save.page.elements);
+    expect(body.doc.master.elements).toEqual(master.elements);
+    expect(save.page.elements[0]).not.toHaveProperty("hidden");
+  });
+
+  it.each([false, true])("an exact prior exclusion survives a private draft save (rasterOnly=%s), and a missing capture receipt refuses publication", async (rasterOnly) => {
+    const save = pictureSave(1024);
+    save.page.elements[0] = { ...save.page.elements[0]!, layerRole: "rough" } as never;
+    const previous = { version: 1, choice: "exclude", pages: [{ pageId: save.page.id, excludedElementIds: ["image-0"] }], masterExcludedElementIds: [], ...(rasterOnly ? { rasterOnly: true } : {}) };
+    const doc = { pagesList: [save.page], publicDraftProjection: previous };
+    const master = save.deps.master;
+    await withStudioDraftProjectionChoice("exclude", (draftScope) => runStudioPageSavePipeline("draft", {
+      ...save.deps, draftScope, loadedWork: { doc, status: "draft" } as never,
+      captureReadyStageForPage: async (page, scope, onReady) => {
+        expect(scope?.exclude).toBe(true);
+        onReady?.(page, master);
+        return { toDataURL: () => "data:image/png;base64,AA==" } as never;
+      },
+    }));
+    expect(server.create.mock.calls[0]![0].doc.publicDraftProjection).toEqual(previous);
+    server.create.mockClear();
+    const refused = pictureSave(1024);
+    await withStudioDraftProjectionChoice("exclude", (draftScope) => runStudioPageSavePipeline("published", { ...refused.deps, draftScope }));
+    expect(server.create).not.toHaveBeenCalled();
+    expect(refused.setError).toHaveBeenCalledWith(expect.stringContaining("최신 원고"));
+  });
+
+  it("refuses an unsafe draft clipping dependency before capture and leaves the source intact", async () => {
+    const save = pictureSave(1024);
+    save.page.elements[0] = { ...save.page.elements[0]!, layerRole: "rough" } as never;
+    save.page.elements[1] = { ...save.page.elements[1]!, clipBelow: true } as never;
+    await withStudioDraftProjectionChoice("exclude", (draftScope) => runStudioPageSavePipeline("published", { ...save.deps, draftScope }));
+    expect(save.captureReadyStageForPage).not.toHaveBeenCalled();
+    expect(server.create).not.toHaveBeenCalled();
+    expect(save.setError).toHaveBeenCalledWith(expect.stringContaining("안전하게 분리"));
+    expect(save.page.elements[0]).not.toHaveProperty("hidden");
+  });
+
+  it("publishes a previous-policy-free manuscript with no drafts without adding a reader capability", async () => {
+    const save = pictureSave(1024);
+    await withStudioDraftProjectionChoice("include", (draftScope) => runStudioPageSavePipeline("published", {
+      ...save.deps, draftScope,
+      captureReadyStageForPage: async (page, _scope, onReady) => {
+        onReady?.(page, save.deps.master);
+        return { toDataURL: () => "data:image/png;base64,AA==" } as never;
+      },
+    }));
+    expect(server.create).toHaveBeenCalledOnce();
+    expect(server.create.mock.calls[0]![0].doc).not.toHaveProperty("publicDraftProjection");
+  });
+
+  it("an owner update keeps the accepted public status and exact policy in the next editor save, without replacing a newer receipt", async () => {
+    const save = pictureSave(1024);
+    save.page.elements[0] = { ...save.page.elements[0]!, layerRole: "rough" } as never;
+    const previous = { version: 1, choice: "include", pages: [{ pageId: save.page.id, excludedElementIds: [] }], masterExcludedElementIds: [] };
+    const loadedWork = { id: "work-existing", revision: 3, status: "published", doc: { pagesList: [save.page], publicDraftProjection: previous }, pages: [] };
+    const setLoadedWork = vi.fn();
+    server.update.mockResolvedValue({ id: loadedWork.id, revision: 4, status: "published" });
+    await withStudioDraftProjectionChoice("exclude", (draftScope) => runStudioPageSavePipeline("draft", {
+      ...save.deps, draftScope, workId: loadedWork.id, loadedWork: loadedWork as never,
+      currentStudioDocumentScopeRef: { current: { authScopeKey: "owner", workId: loadedWork.id } }, setLoadedWork,
+      captureReadyStageForPage: async (page, _scope, onReady) => {
+        onReady?.(page, save.deps.master);
+        return { toDataURL: () => "data:image/png;base64,AA==" } as never;
+      },
+    }));
+    expect(server.update).toHaveBeenCalledOnce();
+    const updater = setLoadedWork.mock.calls[0]![0];
+    expect(updater(loadedWork)).toMatchObject({ revision: 4, status: "published", doc: { publicDraftProjection: {
+      choice: "exclude", pages: [{ pageId: save.page.id, excludedElementIds: ["image-0"] }],
+    } } });
+    const newer = { ...loadedWork, revision: 5 };
+    expect(updater(newer)).toBe(newer);
+    expect(loadedWork.doc.publicDraftProjection.choice).toBe("include");
+  });
+
+  it("rejects a capture receipt for a different master even when page identity matches", async () => {
+    const save = pictureSave(1024);
+    const master = save.deps.master;
+    const read = vi.fn(() => "data:image/png;base64,AA==");
+    await withStudioDraftProjectionChoice("exclude", (draftScope) => runStudioPageSavePipeline("published", {
+      ...save.deps, draftScope, getCurrentMaster: () => master,
+      captureReadyStageForPage: async (page, _scope, onReady) => {
+        onReady?.(page, { ...master });
+        return { toDataURL: read } as never;
+      },
+    }));
+    expect(read).not.toHaveBeenCalled();
+    expect(server.create).not.toHaveBeenCalled();
+    expect(save.setError).toHaveBeenCalledWith(expect.stringContaining("최신 원고"));
+  });
+
+  it("rejects a peer mutation after confirmation/capture and does not commit a stale draft policy", async () => {
+    const save = pictureSave(1024);
+    const master = save.deps.master;
+    await withStudioDraftProjectionChoice("exclude", (draftScope) => runStudioPageSavePipeline("published", {
+      ...save.deps, draftScope,
+      captureReadyStageForPage: async (page, _scope, onReady) => {
+        onReady?.(page, master);
+        // Peer replaced canonical history during raster capture.
+        (save.deps.pagesHistoryRef as { current: unknown }).current = [[{ ...page, elements: [] }]];
+        return { toDataURL: () => "data:image/png;base64,AA==" } as never;
+      },
+    }));
+    expect(server.create).not.toHaveBeenCalled();
+    expect(save.setError).toHaveBeenCalledWith(expect.stringContaining("최신 원고"));
+  });
+
   it("saves a page that fits, and never estimates more than the body it sends", async () => {
     const save = pictureSave(2 * MiB);
     await runStudioPageSavePipeline("draft", save.deps);
@@ -363,6 +502,7 @@ describe("runStudioPageSavePipeline size limit", () => {
     expect(server.create).toHaveBeenCalledOnce();
     const body = server.create.mock.calls[0]?.[0];
     expect(body.doc.pagesList).toEqual([save.page]);
+    expect(body.doc).not.toHaveProperty("publicDraftProjection");
     const estimate = studioEmbeddedDataBytes([[save.page], save.deps.master]);
     expect(estimate).toBe(2 * MiB);
     expect(estimate).toBeLessThan(studioApiJsonByteLength(body));

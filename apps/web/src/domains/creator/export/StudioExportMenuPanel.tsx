@@ -25,6 +25,7 @@ import {
   type StudioExportPackageIssue,
 } from "./studio-export-package-preflight";
 import { assertStudioExportCaptureComplete, formatStudioExportPageSelection, STUDIO_EXPORT_PAGE_SELECTION_MAX_LENGTH } from "./studio-export-page-selection";
+import { prepareStudioExportPublishHandoff } from "./studio-export-publish-handoff";
 import { readInitialExportPageSelectionFromSearch } from "./studio-export-url-handoff";
 import {
   EXPORT_PRESETS,
@@ -146,14 +147,14 @@ export interface StudioExportMenuPanelProps {
    * 내보내기 배율·색보정 합성으로 캡처해 페이지 순서대로 반환한다. 워터마크는 여기서
    * 찍지 않는다(슬라이스 단계에서 장마다 합성 — 절단면에서 잘리지 않게).
    */
-  capturePagesForPreset: (scope: PresetExportScope, purpose?: "publish") => Promise<HTMLCanvasElement[]>;
+  capturePagesForPreset: (scope: PresetExportScope, purpose?: "publish", onDraftDecision?: (decision: "include" | "exclude") => void) => Promise<HTMLCanvasElement[]>;
   /**
    * Optional range-aware capture — 0-based page indices in document order.
    * When provided, multi-page CBZ/PDF/preset/contact-sheet paths prefer this over
    * capturePagesForPreset("all") so only the package page range is rasterized.
    * Parent (StudioPage) may omit this; the panel then falls back to "all" (+ slice).
    */
-  capturePagesForIndices?: (indices: number[], purpose?: "publish") => Promise<HTMLCanvasElement[]>;
+  capturePagesForIndices?: (indices: number[], purpose?: "publish", onDraftDecision?: (decision: "include" | "exclude") => void) => Promise<HTMLCanvasElement[]>;
   exportPresetSlicesFromDocument?: (
     indices: readonly number[] | null,
     options: Omit<PresetSliceExportOptions, "pages">,
@@ -427,7 +428,7 @@ export function StudioExportMenuPanel({
    * Multi-page capture for CBZ/PDF/preset/contact-sheet — honors package pageIndices.
    * Prefers capturePagesForIndices when the parent wired it; otherwise "all" (+ slice).
    */
-  async function captureMultiPageExportCanvases(...purpose: [purpose?: "publish"]): Promise<{
+  async function captureMultiPageExportCanvases(...purpose: [purpose?: "publish", onDraftDecision?: (decision: "include" | "exclude") => void]): Promise<{
     pages: HTMLCanvasElement[];
     indices: number[];
     rangeLabel: string;
@@ -478,18 +479,15 @@ export function StudioExportMenuPanel({
     setPublishHandoffBusy(true);
     setPublishHandoffStatus({ tone: "info", text: frozenStatusText("studio.frozenStatus.export.handoffPreparing", "선택한 원고를 게시 화면용으로 준비하고 있어요...") });
     try {
-      const captured = await captureMultiPageExportCanvases("publish");
-      if (ctrl.signal.aborted || !mountedRef.current) return;
-      const handoff = await import("../publishing/publish-handoff");
-      const record = await handoff.prepareStudioPublishHandoffFromCanvases({
-        title: exportTitle, sourceWorkId, canvases: captured.pages,
-        pageNames: captured.indices.map((index) => pageLabels[index] ?? `page-${index + 1}`),
+      const prepared = await prepareStudioExportPublishHandoff({
+        capture: captureMultiPageExportCanvases, title: exportTitle, sourceWorkId, pageLabels,
+        isCurrent: () => !ctrl.signal.aborted && mountedRef.current,
       });
-      if (ctrl.signal.aborted || !mountedRef.current) return;
-      const href = handoff.studioPublishHandoffHref(record.id, record.sourceWorkId);
+      if (!prepared) return;
+      const { href, count, rangeLabel } = prepared;
       setPublishHandoffStatus({
         tone: "good",
-        text: frozenStatusText("studio.frozenStatus.export.handoffReady", { count: captured.pages.length, range: captured.rangeLabel }, "{count}페이지를 게시 명령 센터로 전달해요. ({range})"),
+        text: frozenStatusText("studio.frozenStatus.export.handoffReady", { count, range: rangeLabel }, "{count}페이지를 게시 명령 센터로 전달해요. ({range})"),
       });
       if (onNavigateToPublish) onNavigateToPublish(href);
       else window.location.assign(href);

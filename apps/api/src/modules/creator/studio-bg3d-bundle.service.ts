@@ -10,7 +10,7 @@ import { PrivateObjectReferenceSchema, PrivateSignedReadUrlSchema, type PrivateO
 import type { PrivateObjectStoragePort } from "../../platform/adapters/private-object-storage/private-object-storage.port";
 import { SUPABASE_OBJECT_STORAGE_PORT } from "../../platform/adapters/supabase-object-storage/supabase-object-storage.port";
 import { MembershipResourceQuotaError } from "../membership-operations/membership-resource-quota";
-import { STUDIO_BG3D_BUNDLE_ARTIFACT_ROLES, STUDIO_BG3D_BUNDLE_REPOSITORY, studioBg3dReaderRequirements, assertStudioBg3dBundleReaderInTransaction, verifyStudioBg3dSealedReferencesInTransaction, studioBg3dBundleExpectedArtifact, studioBg3dBundleObjectMatches, type StudioBg3dBundleArtifactRole, type StudioBg3dBundleKey, type StudioBg3dBundleRecord, type StudioBg3dBundleTransaction, type StudioBg3dBundleRepository } from "./studio-bg3d-bundle.repository";
+import { STUDIO_BG3D_BUNDLE_ARTIFACT_ROLES, STUDIO_BG3D_BUNDLE_REPOSITORY, studioWorkReaderRequirements, assertStudioBg3dBundleReaderInTransaction, verifyStudioBg3dSealedReferencesInTransaction, studioBg3dBundleExpectedArtifact, studioBg3dBundleObjectMatches, type StudioBg3dBundleArtifactRole, type StudioBg3dBundleKey, type StudioBg3dBundleRecord, type StudioBg3dBundleTransaction, type StudioBg3dBundleRepository } from "./studio-bg3d-bundle.repository";
 import type { StudioWorkAssetUploadFile } from "./studio-work-asset.service";
 
 /** 공개 영수증에는 storage bucket·provider·객체 경로·서명 URL을 섞지 않는다. */
@@ -43,8 +43,8 @@ export class StudioBg3dBundleService {
     }
   }
   requiredReaders(workId: string, transaction?: StudioBg3dBundleTransaction): Promise<readonly string[]> {
-    return transaction ? studioBg3dReaderRequirements(transaction, workId)
-      : db.transaction((current) => studioBg3dReaderRequirements(current, workId));
+    return transaction ? studioWorkReaderRequirements(transaction, workId)
+      : db.transaction((current) => studioWorkReaderRequirements(current, workId));
   }
   assertReaderCapability(workId: string, features: readonly string[], transaction?: StudioBg3dBundleTransaction): Promise<void> {
     return transaction ? assertStudioBg3dBundleReaderInTransaction(transaction, workId, features)

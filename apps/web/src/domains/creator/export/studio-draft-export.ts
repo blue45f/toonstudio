@@ -6,7 +6,7 @@
  */
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import { isStudioDraftElement, STUDIO_EMPTY_LAYER_SRC, type StudioDraftCandidate } from "../layer/studio-draft-layers";
-import { chooseStudioAction, type StudioDestructiveActionRequest } from "../workspace/destructive-action-preview";
+import { chooseStudioAction, confirmStudioDestructiveAction, type StudioDestructiveActionRequest } from "../workspace/destructive-action-preview";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -77,6 +77,12 @@ export const countDrawnStudioDrafts = (
   pages: readonly (StudioDraftExportPage & { readonly hideMaster?: boolean })[], masterElements: StudioDraftExportPage["elements"],
 ): number => countVisibleStudioDrafts(pages.some(({ hideMaster }) => !hideMaster) ? [{ elements: masterElements }, ...pages] : pages);
 
+/** 게시 원본의 자료는 숨겨진 밑그림과 마스터까지 공개될 수 있어 모두 세어야 한다. */
+export const countStudioPublicationDrafts = (
+  pages: readonly StudioDraftExportPage[], masterElements: StudioDraftExportPage["elements"],
+): number => [...pages, { elements: masterElements }].reduce((total, page) =>
+  total + page.elements.filter((element) => isStudioDraftElement(element, page.groups ?? [])).length, 0);
+
 /** 보이는 밑그림을 숨긴 것으로 적은 사본. 밑그림이 없으면 받은 것 그대로다. */
 export function hideStudioDrafts<Page extends StudioDraftExportPage>(page: Page): Page {
   const drafts = new Set(visibleStudioDraftIds(page));
@@ -88,7 +94,7 @@ export function hideStudioDrafts<Page extends StudioDraftExportPage>(page: Page)
 export const studioExportedPage = <Page extends StudioDraftExportPage>(page: Page): Page => (isExcludingStudioDrafts() ? hideStudioDrafts(page) : page);
 
 /** `text`는 글만 담는 파일, `publish`는 게시, `live`는 이미 공개된 공동 작품의 저장이다. 뒤의 둘은 독자에게 바로 보인다. */
-export type StudioDraftExportPurpose = "export" | "text" | "publish" | "live";
+export type StudioDraftExportPurpose = "export" | "text" | "publish" | "live" | "handoff";
 
 function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): StudioDestructiveActionRequest & { readonly dismissLabel: string } {
   const text = (ko: string, en: string) => translateBilingualPair("studio.draftExport", ko, en);
@@ -111,17 +117,24 @@ function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): S
     }),
     publish: () => ({
       intro: text(
-        "빼고 게시하면 밑그림을 모두 숨긴 것과 같은 그림이 독자에게 보여요.",
-        "If you leave them out, readers see the same picture as with every draft hidden.",
+        "빼고 게시하면 밑그림을 숨긴 그림만 독자에게 보이고 밑그림 원본 자료도 공개되지 않아요. 함께 게시하면 숨긴 밑그림의 자료도 공개될 수 있어요.",
+        "Publishing without drafts hides them in the reader image and keeps their source data private. Publishing with drafts may also expose hidden draft data.",
       ),
       confirmLabel: text("밑그림 빼고 게시하기", "Publish without drafts"),
       cancelLabel: text("밑그림과 함께 게시하기", "Publish with drafts"),
       dismissLabel: text("게시하지 않기", "Don't publish"),
     }),
+    handoff: () => ({
+      ...words.publish(),
+      intro: text(
+        "밑그림을 빼면 게시된 원고와 공개 리믹스에는 선택한 그림만 전달하고 편집 원본은 공개하지 않아요. 내 원고와 팀 원고는 그대로 남아요. 함께 게시하면 원본 자료도 공개될 수 있어요.",
+        "Without drafts, only the selected rendered images are published and available for public remix; your private and team manuscript is kept. Publishing with drafts may also expose source data.",
+      ),
+    }),
     live: () => ({
       intro: text(
-        "이미 공개된 작품이라 저장하면 독자에게 바로 보여요. 빼고 저장하면 밑그림을 모두 숨긴 것과 같은 그림이 보이고, 원고에는 밑그림이 그대로 있어요.",
-        "This work is already public, so readers see what you save right away. If you leave them out, they see the same picture as with every draft hidden; your page keeps them.",
+        "이미 공개된 작품이라 저장하면 독자에게 바로 보여요. 빼고 저장하면 밑그림 그림과 원본 자료는 공개되지 않고 원고에는 그대로 남아요. 함께 저장하면 숨긴 밑그림의 자료도 공개될 수 있어요.",
+        "This work is already public, so readers see what you save right away. Saving without drafts keeps their images and source data private; your manuscript keeps them. Saving with drafts may also expose hidden draft data.",
       ),
       confirmLabel: text("밑그림 빼고 저장하기", "Save without drafts"),
       cancelLabel: text("밑그림과 함께 저장하기", "Save with drafts"),
@@ -132,7 +145,11 @@ function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): S
     id: `studio.drafts.${purpose}`,
     title: (purpose === "text"
       ? text("글이 든 밑그림이 {count}개 있어요", "Drafts with text ({count})")
-      : text("보이는 밑그림이 {count}개 있어요", "Drafts are visible ({count})")).replace("{count}", String(count)),
+      : purpose === "handoff" && count === 0
+        ? text("어떤 자료를 게시할까요?", "What should be published?")
+      : purpose === "publish" || purpose === "live" || purpose === "handoff"
+        ? text("원고에 밑그림이 {count}개 있어요", "Drafts in manuscript ({count})")
+        : text("보이는 밑그림이 {count}개 있어요", "Drafts are visible ({count})")).replace("{count}", String(count)),
     losses: [],
     reversibility: "document-untouched",
     ...words[purpose](),
@@ -140,13 +157,16 @@ function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): S
 }
 
 /** 묻지 않고 이미 고른 대로 한다. 직접 호출하는 캡처도 별도 소유권과 겹치지 않는다. */
-export const exportAsStudioDraftChoice = <Result>(run: (scope: StudioDraftExportScope) => Promise<Result>): Promise<Result> =>
-  withStudioDraftExportScope(undefined, async (scope) => {
-    const owned = scope as { exclude: boolean };
-    owned.exclude = choice === "exclude";
+export function withStudioDraftProjectionChoice<Result>(decision: "include" | "exclude", run: (scope: StudioDraftExportScope) => Promise<Result>): Promise<Result> {
+  return withStudioDraftExportScope(undefined, async (scope) => {
+    (scope as { exclude: boolean }).exclude = decision === "exclude";
     announce();
     return run(scope);
   });
+}
+
+export const exportAsStudioDraftChoice = <Result>(run: (scope: StudioDraftExportScope) => Promise<Result>): Promise<Result> =>
+  withStudioDraftProjectionChoice(choice === "exclude" ? "exclude" : "include", run);
 
 /** 고르지 않고 창을 닫았다는 답. 아무것도 내보내지 않았고 다음에 다시 묻는다. */
 export const STUDIO_DRAFT_EXPORT_DISMISSED: unique symbol = Symbol("studio-draft-export-dismissed");
@@ -157,19 +177,32 @@ export const STUDIO_DRAFT_EXPORT_DISMISSED: unique symbol = Symbol("studio-draft
  */
 export async function exportWithStudioDraftChoice<Result>(
   draftCount: number, run: (scope: StudioDraftExportScope) => Promise<Result>, purpose: StudioDraftExportPurpose = "export",
+  ownerRequiredChoice?: "include" | "exclude",
 ): Promise<Result | typeof STUDIO_DRAFT_EXPORT_DISMISSED> {
   if (activeScope) throw busyError();
   const epoch = manuscriptEpoch;
   return withStudioDraftExportScope(undefined, async (scope) => {
-    const readersSeeIt = purpose === "publish" || purpose === "live";
+    const readersSeeIt = purpose === "publish" || purpose === "live" || purpose === "handoff";
     let excludes = choice === "exclude";
-    if (draftCount > 0 && (readersSeeIt || choice === "ask")) {
+    if (ownerRequiredChoice) {
+      const { dismissLabel: _, ...request } = draftExportRequest(draftCount, "live");
+      const approved = await confirmStudioDestructiveAction({
+        ...request,
+        intro: ownerRequiredChoice === "exclude"
+          ? translateBilingualPair("studio.draftExport", "작품 소유자가 밑그림 원본을 공개하지 않도록 정했어요. 그 상태로 저장하며 포함 변경은 소유자에게 요청하세요.", "The owner chose to keep draft source data private. Save with that choice; ask the owner to change it.")
+          : translateBilingualPair("studio.draftExport", "작품 소유자가 밑그림 원본을 함께 공개하도록 정했어요. 그 상태로 저장하며 제외 변경은 소유자에게 요청하세요.", "The owner chose to publish with draft source data. Save with that choice; ask the owner to change it."),
+        confirmLabel: ownerRequiredChoice === "exclude" ? request.confirmLabel : request.cancelLabel,
+        cancelLabel: translateBilingualPair("studio.draftExport", "저장하지 않기", "Don't save"),
+      });
+      if (!approved || epoch !== manuscriptEpoch) return STUDIO_DRAFT_EXPORT_DISMISSED;
+      excludes = ownerRequiredChoice === "exclude";
+    } else if (purpose === "handoff" || (draftCount > 0 && (readersSeeIt || choice === "ask"))) {
       const answer = await chooseStudioAction(draftExportRequest(draftCount, purpose));
       if (answer === null || epoch !== manuscriptEpoch) return STUDIO_DRAFT_EXPORT_DISMISSED;
       excludes = answer === "confirm";
       if (!readersSeeIt) setStudioDraftExportChoice(excludes ? "exclude" : "include");
     }
-    (scope as { exclude: boolean }).exclude = draftCount > 0 && excludes;
+    (scope as { exclude: boolean }).exclude = (ownerRequiredChoice !== undefined || purpose === "handoff" || draftCount > 0) && excludes;
     announce();
     return run(scope);
   });

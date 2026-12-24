@@ -3,6 +3,7 @@ import { STUDIO_COMPOSITE_FOLDER_CAPABILITY } from "./studio-composite-folder";
 import { STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_LETTERING_KEYS, STUDIO_CRDT_TEXT_BOX_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, studioCrdtLetteringReader } from "./studio-crdt-lettering";
 import { isStudioPrintFrames } from "./studio-print-frame";
 import { parseStudioProceduralSvgSource, parseStudioProceduralSvgRenderUri, STUDIO_PROCEDURAL_SVG_CAPABILITY } from "./studio-procedural-svg";
+import { STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY, hasStudioPublicDraftProjection } from "./studio-public-draft-reader";
 
 export const STUDIO_PRINT_GUIDE_CAPABILITY = "print-guide.v1";
 /** 공유 기록에 적힌 페이지 색보정을 읽는 편집기가 알리는 기능 이름. */
@@ -13,7 +14,7 @@ export const STUDIO_CRDT_STROKE_FILL_RULE_CAPABILITY = "studio-crdt-stroke-fill-
 export const STUDIO_AUTHORING_READER_CAPABILITIES = [
   STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_AUTHORING_GEOMETRY_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, STUDIO_COMPOSITE_FOLDER_CAPABILITY,
   STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_TEXT_BOX_CAPABILITY,
-  STUDIO_PRINT_GUIDE_CAPABILITY, STUDIO_CRDT_PAGE_GRADE_CAPABILITY, STUDIO_CRDT_STROKE_FILL_RULE_CAPABILITY,
+  STUDIO_PRINT_GUIDE_CAPABILITY, STUDIO_CRDT_PAGE_GRADE_CAPABILITY, STUDIO_CRDT_STROKE_FILL_RULE_CAPABILITY, STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY,
 ] as const;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -42,6 +43,7 @@ function pushObjects(pending: unknown[], value: object): void {
 /** 최소 reader 판정이며 유효성 검증은 저장 admission이 담당한다. 손상된 새 필드도 구 reader로 보내지 않는다. */
 export function studioAuthoringDocumentReaders(value: unknown): string[] {
   const required = new Set<string>(), pending: unknown[] = [value], seen = new WeakSet<object>();
+  if (hasStudioPublicDraftProjection(value)) required.add(STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY);
   while (pending.length) {
     const current = pending.pop();
     if (current === null || typeof current !== "object" || seen.has(current)) continue;

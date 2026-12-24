@@ -5,7 +5,6 @@ import {
   markCreatorPublicationPublished,
   readCreatorPublicationDirective,
   toPublicCreatorPublicationDirective,
-  writeCreatorPublicationDirective,
 } from "@toonstudio/contracts/creator-publication-contract";
 import { parseCreatorStoryDocument } from "@toonstudio/contracts/creator-story-document";
 import type {
@@ -27,6 +26,7 @@ import {
 import type { CreatorWorkDetail, CreatorWorkSummary } from "./works-contract";
 import { safeDate } from "./shared";
 import {
+  creatorPublicationDirectiveSql, lockCreatorReleaseSource,
   listHiatusSeriesIds,
   parseManifest,
   selectReleaseSource,
@@ -43,7 +43,6 @@ export async function promoteDueCreatorCommunityPublications(
       id: creatorWorkPublications.id,
       workId: creatorWorkPublications.workId,
       releaseId: creatorWorkPublications.releaseId,
-      visibility: creatorWorkPublications.visibility,
       manifest: creatorWorkReleases.manifest,
     })
     .from(creatorWorkPublications)
@@ -65,30 +64,33 @@ export async function promoteDueCreatorCommunityPublications(
   const hiatusSeriesIds = await listHiatusSeriesIds();
   for (const row of rows) {
     const changed = await db.transaction(async (transaction) => {
-      const source = await selectReleaseSource(transaction, row.workId);
-      if (!source) return false;
+      const source = await lockCreatorReleaseSource(transaction, row.workId);
+      if (!source || source.hidden) return false;
       if (source.seriesId && hiatusSeriesIds.has(source.seriesId)) return false;
-      const directive = markCreatorPublicationPublished(
-        readCreatorPublicationDirective(source.doc) ??
-          createDefaultCreatorPublicationDirective("UTC"),
-        now,
-      );
       const [publication] = await transaction
         .update(creatorWorkPublications)
         .set({ state: "published", publishedAt: now, updatedAt: now })
         .where(
           and(
             eq(creatorWorkPublications.id, row.id),
+            eq(creatorWorkPublications.releaseId, row.releaseId),
             eq(creatorWorkPublications.state, "scheduled"),
+            lte(creatorWorkPublications.scheduledAt, now),
           ),
         )
-        .returning({ id: creatorWorkPublications.id });
+        .returning({ visibility: creatorWorkPublications.visibility, scheduledAt: creatorWorkPublications.scheduledAt,
+          canonicalSlug: creatorWorkPublications.canonicalSlug });
       if (!publication) return false;
+      const directive = markCreatorPublicationPublished({
+        ...(readCreatorPublicationDirective(source.doc) ?? createDefaultCreatorPublicationDirective("UTC")),
+        mode: "scheduled", visibility: publication.visibility, scheduledAt: publication.scheduledAt?.toISOString() ?? null,
+        canonicalSlug: publication.canonicalSlug,
+      }, now);
       await transaction
         .update(creatorWorks)
         .set({
           status: "published",
-          doc: writeCreatorPublicationDirective(source.doc, directive),
+          doc: creatorPublicationDirectiveSql(directive),
           updatedAt: now,
         })
         .where(eq(creatorWorks.id, row.workId));
@@ -107,7 +109,7 @@ export async function promoteDueCreatorCommunityPublications(
         .set({ state: "published", publishedAt: now, updatedAt: now })
         .where(eq(creatorWorkReleases.id, row.releaseId));
       const manifest = parseManifest(row.manifest);
-      if (manifest?.community.portfolio && row.visibility === "public") {
+      if (manifest?.community.portfolio && publication.visibility === "public") {
         await transaction
           .insert(creatorPortfolioEntries)
           .values({
@@ -142,7 +144,7 @@ export async function promoteDueCreatorCommunityPublications(
 
 async function releaseRowsForWorks(workIds: readonly string[]) {
   if (workIds.length === 0) {
-    return new Map<string, CreatorCommunityReleaseManifest>();
+    return { active: new Map<string, CreatorCommunityReleaseManifest>(), explicitWorkIds: new Set<string>() };
   }
   const [publicationRows, releaseRows] = await Promise.all([
     db
@@ -171,8 +173,8 @@ async function releaseRowsForWorks(workIds: readonly string[]) {
   for (const publication of publicationRows) {
     if (publication.state !== "published") continue;
     const release = releasesById.get(publication.releaseId);
-    const manifest = release ? parseManifest(release.manifest) : null;
-    if (manifest) active.set(publication.workId, manifest);
+    const manifest = release && release.workId === publication.workId && release.state === "published" ? parseManifest(release.manifest) : null;
+    if (manifest?.workId === publication.workId) active.set(publication.workId, manifest);
   }
   for (const release of releaseRows) {
     if (active.has(release.workId) || worksWithPublication.has(release.workId)) continue;
@@ -180,7 +182,7 @@ async function releaseRowsForWorks(workIds: readonly string[]) {
     const manifest = parseManifest(release.manifest);
     if (manifest) active.set(release.workId, manifest);
   }
-  return active;
+  return { active, explicitWorkIds: worksWithPublication };
 }
 
 export function projectCreatorWorkWithRelease<
@@ -220,10 +222,11 @@ export function projectCreatorWorkWithRelease<
 export async function projectCreatorWorkListWithReleases(
   works: CreatorWorkSummary[],
 ) {
-  const manifests = await releaseRowsForWorks(works.map((work) => work.id));
-  return works.map((work) => {
-    const manifest = manifests.get(work.id);
-    return manifest ? projectCreatorWorkWithRelease(work, manifest) : work;
+  const { active, explicitWorkIds } = await releaseRowsForWorks(works.map((work) => work.id));
+  return works.flatMap((work) => {
+    const manifest = active.get(work.id);
+    // A malformed authoritative release must not fall through to a newer mutable owner row.
+    return manifest ? [projectCreatorWorkWithRelease(work, manifest)] : explicitWorkIds.has(work.id) ? [] : [work];
   });
 }
 
@@ -231,9 +234,9 @@ export async function projectCreatorWorkDetailWithRelease(
   work: CreatorWorkDetail,
 ) {
   if (work.isOwner) return work;
-  const manifests = await releaseRowsForWorks([work.id]);
-  const manifest = manifests.get(work.id);
-  return manifest ? projectCreatorWorkWithRelease(work, manifest) : work;
+  const { active, explicitWorkIds } = await releaseRowsForWorks([work.id]);
+  const manifest = active.get(work.id);
+  return manifest ? projectCreatorWorkWithRelease(work, manifest) : explicitWorkIds.has(work.id) ? null : work;
 }
 
 export async function toggleCreatorWorkBookmark(

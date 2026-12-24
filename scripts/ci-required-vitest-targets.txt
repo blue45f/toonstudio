@@ -155,6 +155,8 @@ apps/api/src/platform/adapters/private-object-storage/community-attachments/comm
 apps/api/src/platform/federated-data-plane/federated-data-plane-routing.test.ts
 apps/api/src/platform/federated-data-plane/federated-data-plane.module.test.ts
 apps/api/src/runtime/runtime-boundary.test.ts
+apps/api/src/server/creator-story-document-policy.test.ts
+apps/api/src/server/creator/publication-schedule.test.ts
 apps/api/src/server/creator/work-creation-document.test.ts
 apps/api/src/session-middleware.test.ts
 apps/brush-lab/src/boundary.test.ts
@@ -1034,6 +1036,7 @@ apps/web/src/domains/creator/project/project-creation.test.ts
 apps/web/src/domains/creator/project/project-document
 apps/web/src/domains/creator/project/project-library-store.test.ts
 apps/web/src/domains/creator/project/workspace-route.test.ts
+apps/web/src/domains/creator/publishing/StudioPublishingCommandCenter.persistence.test.tsx
 apps/web/src/domains/creator/publishing/StudioPublishingHandoffPersistence.test.tsx
 apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.test.tsx
 apps/web/src/domains/creator/publishing/quick-publish/CreatorCommunityPublicationReleases.test.tsx
@@ -1146,6 +1149,8 @@ apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/charact
 apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/character-image-edit-runtime.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-command-journal-identity.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-document-source-session.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-public-raster-remix.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUnloadGuard.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-align-selected.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts

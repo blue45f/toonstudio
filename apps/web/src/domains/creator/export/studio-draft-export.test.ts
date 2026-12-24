@@ -160,6 +160,15 @@ describe("내보내기 전에 묻기", () => {
     expect(getStudioDraftExportChoice()).toBe("ask");
   });
 
+  it("인계할 원고에 밑그림이 보이지 않아도 서버 원본 공개 범위를 명시적으로 고른다", async () => {
+    const asked = answer(true);
+    const run = vi.fn(async (scope: { readonly exclude: boolean }) => scope.exclude);
+    await expect(exportWithStudioDraftChoice(0, run, "handoff")).resolves.toBe(true);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]!.intro).toContain("공개 리믹스");
+    expect(getStudioDraftExportChoice()).toBe("ask");
+  });
+
   it("영어 화면에서 묻는 말에는 한글이 없다", async () => {
     useI18n.setState({ lang: "en" });
     const asked = answer(false);

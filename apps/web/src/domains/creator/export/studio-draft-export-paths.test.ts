@@ -178,6 +178,21 @@ describe("형식마다 밑그림이 나가는지", () => {
     expect(getStudioDraftExportChoice()).toBe("include");
   });
 
+  it("게시 인계의 답을 성공한 실제 캡처에만 넘기고 취소한 캡처에는 남기지 않는다", async () => {
+    const editor = openEditor();
+    const decision = vi.fn();
+    setStudioDestructiveConfirmPresenter(() => true);
+    const canvases = await editor.exports().handleCapturePagesForIndices([0], "publish", decision);
+    expect(canvases).toHaveLength(1);
+    expect(decision).toHaveBeenCalledExactlyOnceWith("exclude");
+    setStudioDestructiveConfirmPresenter(() => false);
+    await editor.exports().handleCapturePagesForPreset("current", "publish", decision);
+    expect(decision.mock.calls).toEqual([["exclude"], ["include"]]);
+    setStudioDestructiveConfirmPresenter(() => "dismissed");
+    await expect(editor.exports().handleCapturePagesForPreset("current", "publish", decision)).rejects.toMatchObject({ name: "AbortError" });
+    expect(decision).toHaveBeenCalledTimes(2);
+  });
+
   it("같은 원고에서는 고른 대로 이어 가고, 다른 원고를 열면 다시 묻는다", () => {
     const editor = openEditor();
     setStudioDraftExportChoice("exclude");

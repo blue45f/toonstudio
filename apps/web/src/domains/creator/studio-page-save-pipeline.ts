@@ -1,9 +1,8 @@
+import { captureStudioSavePublicationSnapshot, prepareStudioSaveSnapshot, studioSaveSnapshotChangedMessage, prepareStudioSavePublicationBase } from "./export/studio-save-publication-boundary";
 import type { StudioDraftExportScope } from "./export/studio-draft-export";
 import { flushSync } from "react-dom";
 import type { StudioScopedPageSaveBindings } from "./team-collab/studio-scoped-page-save-pipeline";
 
-import { readStudioStageFromOriginals } from "./canvas/studio-stage-document-view";
-import { projectStudioFilterMaskElementsForServerSave, projectStudioFilterMaskPagesForServerSave } from "./filter/studio-filter-mask-surface-projection";
 import { StudioApiPayloadSafetyError } from "./workspace/api-payload-safety";
 import { acknowledgeStudioDurableSaveIntent, boundStudioSaveIntentOperation, studioDurableSaveIntentRepository, type StudioDurableSaveIntent } from "./workspace/durable-save-intent";
 import { CANVAS_W } from "./studio-assets";
@@ -18,7 +17,7 @@ import {
   type StudioEditorMutationTicket,
 } from "./workspace/editor-scope";
 import { downscaleStudioCanvasDataUrl } from "./studio-legacy-editor-runtime-helpers";
-import { serializeDocumentMaster, type DocumentMaster } from "./workspace/master-page";
+import type { DocumentMaster } from "./workspace/master-page";
 import {
   loadStudioSavePayloadRuntime,
   preloadStudioCaptureReadinessRuntime,
@@ -123,6 +122,7 @@ export interface StudioPageSavePipelineDeps {
   readonly pagesHistoryRef: { readonly current: PageState[][] };
   readonly pagesHiRef: { readonly current: number };
   readonly master: DocumentMaster<El>;
+  readonly getCurrentMaster?: () => DocumentMaster<El>;
   readonly currentPageId: string;
   readonly setCurrentPageId: (next: string) => boolean;
   readonly masterEditMode: boolean;
@@ -155,7 +155,7 @@ export interface StudioPageSavePipelineDeps {
   readonly askAboutDrafts?: (pages: readonly PageState[], save: (scope: StudioDraftExportScope) => Promise<void>) => Promise<void>;
   readonly draftScope?: StudioDraftExportScope;
   // ── 캡처 파이프라인
-  readonly captureReadyStageForPage: (page: PageState, scope?: StudioDraftExportScope) => Promise<StudioExportStageLike>;
+  readonly captureReadyStageForPage: (page: PageState, scope?: StudioDraftExportScope, onReady?: (page: PageState, master: DocumentMaster<El>) => void) => Promise<StudioExportStageLike>;
   readonly preserveStudioViewBeforeCapture: () => void;
   readonly hideStrokeGuide: () => void;
   readonly setIsExporting: (busy: boolean) => void;
@@ -229,14 +229,10 @@ export async function runStudioPageSavePipeline(
     collaborationLockMessage,
     studioCrdtAuthoritativeSaveBarrierRef,
     studioCrdtSceneRuntimeRef,
-    studioCrdtDocumentRef,
     sharedDocumentSaveAbortRef,
     ownerDetailAbortRef,
     setSharedDocumentNotice,
     setFxPanelOpen,
-    pages,
-    pagesHistoryRef,
-    pagesHiRef,
     master,
     currentPageId,
     setCurrentPageId,
@@ -257,12 +253,10 @@ export async function runStudioPageSavePipeline(
     setPublishPreflightOpen,
     openWorkMetadataStep,
     clearPendingSaveIntent,
-    captureReadyStageForPage,
     preserveStudioViewBeforeCapture,
     hideStrokeGuide,
     setIsExporting,
     setSelectedId,
-    effScale,
     title,
     description,
     tagsText,
@@ -338,9 +332,9 @@ export async function runStudioPageSavePipeline(
       return;
     }
   }
-  const saveHistory = pagesHistoryRef.current;
-  const saveHistoryIndex = Math.max(0, Math.min(pagesHiRef.current, Math.max(0, saveHistory.length - 1)));
-  const savePages = saveHistory[saveHistoryIndex] ?? pages;
+  const snapshot = prepareStudioSaveSnapshot(deps);
+  const { historyIndex: saveHistoryIndex, pages: savePages, stillCurrent: snapshotStillCurrent } = snapshot;
+  if (deps.getCurrentMaster && !snapshotStillCurrent()) { setError(studioSaveSnapshotChangedMessage()); return; }
   if (
     status === "published" &&
     savePages.some((page) => normalizePageReviewState(page.review).status === "changes-requested")
@@ -365,7 +359,14 @@ export async function runStudioPageSavePipeline(
   }
   // 다른 확인을 모두 지난 뒤에 묻는다. 묻는 사이 원고가 바뀔 수 있으므로 답을 들으면 처음부터 다시 확인한다.
   const { askAboutDrafts, ...answered } = deps;
-  if (askAboutDrafts) return askAboutDrafts(savePages, (draftScope) => runStudioPageSavePipeline(status, { ...answered, draftScope }));
+  if (askAboutDrafts) return askAboutDrafts(savePages, (draftScope) => {
+    // 승인한 페이지/마스터 자체가 바뀌었다면 새로운 원고에 답을 적용하지 않는다.
+    if (!snapshotStillCurrent() || !saveScopeStillCurrent()) {
+      if (saveScopeStillCurrent()) setError(studioSaveSnapshotChangedMessage());
+      return Promise.resolve();
+    }
+    return runStudioPageSavePipeline(status, { ...answered, draftScope });
+  });
   sharedDocumentSaveAbortRef.current?.abort();
   const saveController = new AbortController();
   sharedDocumentSaveAbortRef.current = saveController;
@@ -458,35 +459,10 @@ export async function runStudioPageSavePipeline(
       }
       setSharedDocumentNotice(null);
     }
-    // Render-only Blob URLs never cross the canonical save boundary. Once a referenced
-    // immutable mask is present in the exact CRDT raster registry (and, for shared documents,
-    // the authoritative barrier above has acknowledged the registry), its inline data-URL
-    // fallback is redundant and deliberately omitted. Local/unpublished masks retain the
-    // fallback so an unsaved document remains portable.
-    const crdtDocumentAtSave = studioCrdtDocumentRef.current;
-    const isDurableFilterMaskSurface = (surfaceId: string) =>
-      (crdtDocumentAtSave?.getRasterOperationLog(surfaceId) ?? null) !== null;
-    const serverSavePages = projectStudioFilterMaskPagesForServerSave(
-      savePages,
-      isDurableFilterMaskSurface
-    );
-    const serverSaveMaster: DocumentMaster<El> = {
-      ...master,
-      elements: projectStudioFilterMaskElementsForServerSave(
-        master.elements,
-        isDurableFilterMaskSurface
-      ),
-    };
-    const pageImages: string[] = [];
-
-    for (const page of savePages) {
-      if (!saveScopeStillCurrent()) return;
-      setCurrentPageId(page.id);
-      const stage = await captureReadyStageForPage(page, deps.draftScope);
-      if (!saveScopeStillCurrent()) return;
-      const dataUrl = readStudioStageFromOriginals(stage, 1, () => stage.toDataURL({ pixelRatio: 1 / effScale }));
-      pageImages.push(dataUrl);
-    }
+    const capture = await captureStudioSavePublicationSnapshot(snapshot, deps, status,
+      saveScopeStillCurrent, () => canApplyStudioMutation(saveMutationTicket, { allowDuringSave: true }));
+    if (!capture) return;
+    const { pageImages, serverSavePages, serializedMaster, publicDraftProjection } = capture;
 
     // API 저장이 이어지는 동안 사용자가 보던 페이지를 먼저 복구한다. 캡처 준비 게이트가 이미
     // 모든 픽셀을 pageImages에 고정했으므로 여기서는 추가 sleep이 필요 없다.
@@ -494,7 +470,6 @@ export async function runStudioPageSavePipeline(
     setMasterEditMode(originalMasterEditMode);
     stageViewMutated = false;
 
-    const { prepareStudioSavePublicationBase } = await import("./export/studio-save-publication-boundary");
     const publicationDocumentBase = await prepareStudioSavePublicationBase({
       document: sharedDocument?.document.doc ?? loadedWork?.doc,
       sourceKind: "studio_document",
@@ -530,10 +505,11 @@ export async function runStudioPageSavePipeline(
       document: {
         // 연출(fx) 등 다른 owner 도구가 저장한 확장 키를 보존하고, 스튜디오 소유 키만 덮어쓴다.
         extensionBase: publicationDocumentBase,
+        publicDraftProjection,
         width: CANVAS_W,
         pagesList: serverSavePages,
         // 비어 있는 마스터는 undefined여서 JSON 직렬화 시 키가 떨어진다(하위호환).
-        master: serializeDocumentMaster(serverSaveMaster),
+        master: serializedMaster,
         characterBible,
         writerRoom,
         aiProvenance,
@@ -560,6 +536,7 @@ export async function runStudioPageSavePipeline(
       linkedSeriesId,
       linkedChallengeId,
     });
+    capture.assertPayloadCurrent(payload.doc);
     let savedWorkId: string;
     let keepSharedEditorOpen = false;
     let stagedLinkedNewWork: {
@@ -757,7 +734,8 @@ export async function runStudioPageSavePipeline(
       setSharedDocumentScope((current) =>
         current &&
         current.authScopeKey === saveAuthScopeKey &&
-        current.workId === workId
+        current.workId === workId &&
+        current.value.revision <= saved.revision
           ? {
               ...current,
               value: {
@@ -772,7 +750,7 @@ export async function runStudioPageSavePipeline(
                   cover: payload.cover,
                   pages: payload.pages,
                   doc: payload.doc,
-                  ...(sharedDocument.role === "owner" ? { status: payload.status } : {}),
+                  ...(sharedDocument.role === "owner" ? { status: current.value.document.status === "published" && payload.status === "draft" ? "published" : payload.status } : {}),
                 },
               },
             }
@@ -827,7 +805,10 @@ export async function runStudioPageSavePipeline(
       if (!saveScopeStillCurrent()) return;
       savedWorkId = work.id;
       if (workId && work.revision) {
-        setLoadedWork((current) => current ? { ...current, revision: work.revision } : current);
+        setLoadedWork((current) => current && current.id === workId && (current.revision ?? 0) <= work.revision! ? {
+          ...current, revision: work.revision, status: work.status ?? current.status,
+          pages: payload.pages, doc: payload.doc ?? current.doc,
+        } : current);
       }
     }
 
