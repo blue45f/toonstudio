@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  beginStudioGutterDrag,
   runStudioCommitVerticalGapDrag,
   runStudioPreviewSharedGutterDrag,
   runStudioPreviewVerticalGapDrag,
@@ -25,7 +26,7 @@ function drag(elements: readonly El[], axis: "h" | "v" | "d", delta: number, gap
   const visible = elements.filter((element): element is FrameEl & El => element.type === "frame" && !element.hidden);
   const segment = planSharedGutterSegments(visible).find((candidate) => candidate.axis === axis)!;
   const commit = vi.fn<(next: El[], key: string) => void>();
-  (gap ? runStudioPreviewVerticalGapDrag : runStudioPreviewSharedGutterDrag)({ elements: [...elements], segment }, delta, commit);
+  (gap ? runStudioPreviewVerticalGapDrag : runStudioPreviewSharedGutterDrag)(beginStudioGutterDrag(elements, segment, 1000), delta, commit);
   expect(commit).toHaveBeenCalledOnce();
   const next = commit.mock.calls[0]![0];
   return { next, byId: Object.fromEntries(next.map((element) => [element.id, element])) as Record<string, El> };
@@ -131,13 +132,13 @@ describe("간격을 벌려 아래 컷이 페이지 밖으로 나가면", () => {
   /** 손잡이를 놓았을 때 정해지는 페이지 높이. */
   const heightAfter = (bottomY: number, delta: number, pageHeight: number): number => {
     const elements = [frame("top", 40, 0, 640, 300), frame("bottom", 40, bottomY, 640, 300)];
-    const setCanvasH = vi.fn<(next: number | ((height: number) => number)) => void>();
+    const commitCoalesced = vi.fn((_next: El[], _key: string, _patch?: { readonly canvasH: number }) => undefined);
     runStudioCommitVerticalGapDrag({
-      sessionRef: { current: { elements, segment: planSharedGutterSegments(elements).find(({ axis }) => axis === "h")! } },
-      delta, preview: vi.fn(), setCanvasH, announceDrawingShortcut: vi.fn(),
+      sessionRef: { current: beginStudioGutterDrag(elements, planSharedGutterSegments(elements).find(({ axis }) => axis === "h")!, pageHeight) },
+      delta, commitCoalesced, announceDrawingShortcut: vi.fn(),
     });
-    const next = setCanvasH.mock.calls[0]?.[0];
-    return next === undefined ? pageHeight : typeof next === "function" ? next(pageHeight) : next;
+    expect(commitCoalesced).toHaveBeenCalledOnce();
+    return commitCoalesced.mock.calls[0]![2]?.canvasH ?? pageHeight;
   };
 
   it("페이지를 정수 높이로 늘리고, 들어맞으면 높이를 그대로 둔다", () => {

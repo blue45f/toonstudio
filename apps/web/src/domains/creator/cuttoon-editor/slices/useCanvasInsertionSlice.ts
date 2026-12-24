@@ -39,7 +39,7 @@ import type { SfxPreset } from "../../studio-sfx-presets";
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 import type { StudioImageAiSurface } from "../../cuttoon-edit/studio-image-ai-executors";
 import {
-  buildStudioInsertState, runStudioCommitVerticalGapDrag, runStudioPreviewSharedGutterDrag,
+  beginStudioGutterDrag, buildStudioInsertState, runStudioCommitVerticalGapDrag, runStudioPreviewSharedGutterDrag,
   runStudioPreviewVerticalGapDrag
 } from "../../cuttoon-edit/studio-host-element-layout-helpers";
 import { runStudioJumpToHistoryIndex } from "../../cuttoon-edit/studio-host-workspace-helpers";
@@ -69,6 +69,8 @@ import type { ElementMutationSlice } from "./useElementMutationSlice";
 import type { LayerAndSceneInsertionSlice } from "./useLayerAndSceneInsertionSlice";
 import type { AuthoringHistorySlice } from "./useAuthoringHistorySlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface CanvasInsertionSliceDeps {
   readonly editorNavigationCrdtSlice: EditorNavigationCrdtSlice;
@@ -110,7 +112,7 @@ export function useCanvasInsertionSlice({
     pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef
   } = editorNavigationCrdtSlice;
   const {
-    elements, canvasH, canvasW, groups, activeElementsRef, activeSurfaceReviewLockedRef, setCanvasH,
+    elements, canvasH, canvasW, groups, activeElementsRef, activeSurfaceReviewLockedRef,
     setColorBlindPreview, colorPreviewBeforeGrayscaleRef, toggleCanvasRulers, setStudioCommentPinsHidden,
     setIsSpacePressed, setIsPanning
   } = artboardMacroSlice;
@@ -340,28 +342,24 @@ export function useCanvasInsertionSlice({
   });
 
   function beginSharedGutterDrag(segment: SharedGutterSegment) {
-    sharedGutterDragBaseRef.current = { elements: elements.map((el) => el), segment };
+    sharedGutterDragBaseRef.current = beginStudioGutterDrag(elements, segment, canvasH);
   }
   function previewSharedGutterDrag(_segment: SharedGutterSegment, delta: number) {
     runStudioPreviewSharedGutterDrag(sharedGutterDragBaseRef.current, delta, commitCoalesced);
   }
-  function commitSharedGutterDrag(segment: SharedGutterSegment, delta: number) {
-    previewSharedGutterDrag(segment, delta);
-    const session = sharedGutterDragBaseRef.current;
+  function commitSharedGutterDrag(_segment: SharedGutterSegment, delta: number) {
+    const moved = runStudioPreviewSharedGutterDrag(sharedGutterDragBaseRef.current, delta, commitCoalesced);
     sharedGutterDragBaseRef.current = null;
-    if (session && delta !== 0) announceDrawingShortcut("공유 거터 조정 · 양 프레임 · 자식 리플로우");
+    if (moved !== 0) announceDrawingShortcut(translateBilingualPair("studio.gapDrag", "두 컷 사이의 선을 옮겼어요. 안에 있는 것도 함께 맞췄어요.", "Moved the line between the two cuts. What's inside moved with it."));
   }
   function beginVerticalGapDrag(segment: SharedGutterSegment) {
-    verticalGapDragBaseRef.current = { elements: elements.map((el) => el), segment };
+    verticalGapDragBaseRef.current = beginStudioGutterDrag(elements, segment, canvasH);
   }
   function previewVerticalGapDrag(_segment: SharedGutterSegment, delta: number) {
     runStudioPreviewVerticalGapDrag(verticalGapDragBaseRef.current, delta, commitCoalesced);
   }
-  function commitVerticalGapDrag(segment: SharedGutterSegment, delta: number) {
-    runStudioCommitVerticalGapDrag({
-      sessionRef: verticalGapDragBaseRef, delta, preview: () => previewVerticalGapDrag(segment, delta),
-      setCanvasH, announceDrawingShortcut,
-    });
+  function commitVerticalGapDrag(_segment: SharedGutterSegment, delta: number) {
+    runStudioCommitVerticalGapDrag({ sessionRef: verticalGapDragBaseRef, delta, commitCoalesced, announceDrawingShortcut });
   }
 
   function showAllLocallyHiddenLayers() {

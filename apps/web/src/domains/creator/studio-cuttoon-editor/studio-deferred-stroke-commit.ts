@@ -226,7 +226,7 @@ export interface StudioDeferredStrokeCommitEngine {
     extraPatch?: Partial<Omit<PageState, "id" | "elements">>,
     targetPageId?: string
   ) => boolean;
-  readonly commitCoalesced: (nextElements: El[], key: string) => void;
+  readonly commitCoalesced: (nextElements: El[], key: string, patch?: Partial<Pick<PageState, "canvasH">>) => void;
   readonly commitPages: (
     nextPages: PageState[],
     options?: {
@@ -556,7 +556,7 @@ export function createStudioDeferredStrokeCommitEngine(
     return true;
   }
   // 같은 key의 연속 동작이면 새 히스토리 항목 대신 최상단을 교체(undo 1회로 합침).
-  function commitCoalesced(nextElements: El[], key: string) {
+  function commitCoalesced(nextElements: El[], key: string, patch?: Partial<Pick<PageState, "canvasH">>) {
     if (!editorMountedRef.current) return;
     if (documentSaveInFlightRef.current) {
       setError(frozenStatus6Text("studio.frozenStatus6.deferred.saveInProgress", "저장 중에는 원고를 변경할 수 없어요. 저장이 끝난 뒤 다시 시도해 주세요."));
@@ -601,7 +601,7 @@ export function createStudioDeferredStrokeCommitEngine(
     }
     const admissionError = studioPageContentCommitAdmissionError(
       commitTargetPage,
-      { ...commitTargetPage, elements: resolved }, studioCrdtSceneRuntimeRef.current?.admitNativePageMutation,
+      { ...commitTargetPage, ...patch, elements: resolved }, studioCrdtSceneRuntimeRef.current?.admitNativePageMutation,
     );
     if (admissionError) {
       setError(admissionError);
@@ -611,7 +611,7 @@ export function createStudioDeferredStrokeCommitEngine(
       invalidateAdvancedFillWork("문서가 바뀌어 진행 중인 계산과 채우기 미리보기를 취소했어요.");
     }
     const localNextPages = commitBasePages.map((p) =>
-      p.id === commitPageId ? { ...p, elements: resolved } : p
+      p.id === commitPageId ? { ...p, ...patch, elements: resolved } : p
     );
     if (!admitStudioScopedPagesCommit({ owner: collaborationAccessRef, reportError: setError, lockMessage: collaborationLockMessage, previous: commitBasePages, next: localNextPages }) || !publishStudioCrdtSceneTransition(commitBasePages, localNextPages)) return;
     const nextPages = mergeStudioCrdtFrontier(localNextPages);

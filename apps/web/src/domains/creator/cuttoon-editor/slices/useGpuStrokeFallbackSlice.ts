@@ -13,7 +13,7 @@ import type { FixedRateStrokeFilterState } from "../../workspace/fixed-rate-stro
 import type {
   FixedRateStrokeFrameClockState, FixedRateStrokeFramePump, FixedRateStrokeSampleClockState
 } from "../../workspace/fixed-rate-stroke-frame-pump";
-import type { SharedGutterSegment } from "../../studio-frame-folder";
+import type { StudioGutterDragSession } from "../../cuttoon-edit/studio-host-element-layout-helpers";
 import { useStudioRejectedStrokeRecoveryHost } from "../../workspace/rejected-stroke-recovery-host";
 import type { IsometricAxisRay } from "../../studio-isometric-grid";
 import { StudioLiveGesturePreviewPublisher } from "../../live/studio-live-gesture-preview-publisher";
@@ -34,7 +34,7 @@ import type { StudioLiveStrokeUnavailableReason } from "../../live/studio-live-s
 import { StudioPendingStrokeAdmissionQueue } from "../../live/studio-pending-stroke-admission";
 import type { StudioGpuBackend, StudioGpuFrameReceipt } from "../../render/studio-webgpu-frame-contract";
 import type { StudioGpuLiveStrokePlanner } from "../../render/studio-webgpu-live-stroke-plan";
-import type { DrawEl, El, ImageEl } from "../../studio-element-model";
+import type { DrawEl, ImageEl } from "../../studio-element-model";
 import type { StudioVelocityPressureState } from "../../workspace/velocity-pressure-response";
 import type { StudioWebGpuCanvasHandle } from "../../workspace/StudioWebGpuCanvas";
 import type Konva from "konva";
@@ -269,15 +269,9 @@ export function useGpuStrokeFallbackSlice({
   /** Per-axis freehand object-snap latch for mid-sample stickiness (cleared with the stroke). */
   const freehandObjectSnapLatchRef = useRef<FreehandObjectSnapLatch>(EMPTY_FREEHAND_OBJECT_SNAP_LATCH);
   /** Shared-gutter co-edit session: plan always from pre-drag snapshot + cumulative delta. */
-  const sharedGutterDragBaseRef = useRef<{
-    elements: El[];
-    segment: SharedGutterSegment;
-  } | null>(null);
+  const sharedGutterDragBaseRef = useRef<StudioGutterDragSession | null>(null);
   /** Vertical-gap (CSP-style paneling) session: same snapshot + cumulative delta contract. */
-  const verticalGapDragBaseRef = useRef<{
-    elements: El[];
-    segment: SharedGutterSegment;
-  } | null>(null);
+  const verticalGapDragBaseRef = useRef<StudioGutterDragSession | null>(null);
   const quickShapeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const quickShapeStillElapsedRef = useRef<number>(0);
   const quickShapeStillAnchorRef = useRef<{ x: number; y: number } | null>(null);
