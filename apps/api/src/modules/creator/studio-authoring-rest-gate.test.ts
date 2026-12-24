@@ -111,6 +111,10 @@ describe("JSON 원고의 글자 상자 reader 보호", () => {
     { type: "text", textBackgroundPaddingPx: 6 },
     { type: "text", textHorizontalRatio: 150 },
     { type: "bubble", textVerticalRatio: 50 },
+    { type: "text", dynamicText: true },
+    { type: "text", dynamicText: false },
+    { type: "bubble", dynamicText: true },
+    { type: "bubble", dynamicText: false },
   ])("구형 reader는 CRDT가 없는 원고의 $type 새 속성을 읽지 못한다", (element) => {
     const document = { ...legacy, pagesList: [{ ...legacy.pagesList[0], elements: [element] }] };
     try {

@@ -129,14 +129,14 @@ test("변경 범위 검사 명령은 Skia 엔진 패키지만 바뀌어도 그 �
 
 const API_WEB_TEST = "tests/integration/api-web/room.test.ts";
 
-/** 서버처럼 매개변수 장식자와 BigInt를 쓰는 시험 하나와 웹 파일 하나. 시험이 부르는 서버 파일에는 이 설정으로만 보이는 오류가 있다. */
-function createApiWebFixture(t, limit = "5n") {
+/** 서버처럼 매개변수 장식자와 BigInt를 쓰는 시험 하나와 웹 파일 하나. 전이 import 오류도 검사한다. */
+function createApiWebFixture(t, limit = "5n", serverPort = '"8080"') {
   const cwd = mkdtempSync(join(tmpdir(), "toonstudio-typecheck-api-web-"));
   (t.onTestFinished ?? t.after.bind(t))(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, "tests/integration/api-web"), { recursive: true });
   mkdirSync(join(cwd, "apps/web/src"), { recursive: true });
   mkdirSync(join(cwd, "apps/api/src"), { recursive: true });
-  writeFileSync(join(cwd, "apps/api/src/server.ts"), "export const port: string = 8080;\n");
+  writeFileSync(join(cwd, "apps/api/src/server.ts"), `export const port: string = ${serverPort};\n`);
   writeFileSync(join(cwd, "tsconfig.json"), JSON.stringify({
     compilerOptions: { target: "ES2017", lib: ["esnext"], module: "esnext", moduleResolution: "bundler", strict: true, verbatimModuleSyntax: true, types: [], noEmit: true },
     include: ["apps/web/src/**/*.ts"],
@@ -162,8 +162,8 @@ test("서버와 웹을 함께 부르는 시험은 웹 대상에서 빼는 만큼
 });
 
 test("변경 범위 검사 명령은 서버와 웹을 함께 부르는 시험을 서버에 맞춘 설정으로 읽고, 타입 오류에서는 실패한다", (t) => {
-  const check = (limit) => {
-    const cwd = createApiWebFixture(t, limit);
+  const check = (limit, serverPort) => {
+    const cwd = createApiWebFixture(t, limit, serverPort);
     return spawnSync(process.execPath, [
       fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url)),
       "--changed-only", "--project", join(cwd, "tsconfig.json"), `--changed-files=${API_WEB_TEST}`,
@@ -175,6 +175,9 @@ test("변경 범위 검사 명령은 서버와 웹을 함께 부르는 시험을
   const failed = check('"다섯"');
   assert.notEqual(failed.status, 0);
   assert.match(failed.stdout, /room\.test\.ts.*TS2322/u);
+  const importedFailure = check("5n", "8080");
+  assert.notEqual(importedFailure.status, 0);
+  assert.match(importedFailure.stdout, /server\.ts.*TS2322/u);
 });
 
 test("buildScopedTsconfig는 node 타입이 설치돼 있으면 넣고, 원본이 types를 정했으면 그대로 둔다", (t) => {

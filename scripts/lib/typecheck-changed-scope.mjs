@@ -205,7 +205,7 @@ export function collectChangedTypecheckTargets({
   return { mode: "scoped", reason: null, files: absFiles, ownProjects, apiWebFiles };
 }
 
-/** `apiWebFiles`를 서버에 맞춘 설정으로 검사한다. 그 시험의 진단이 있으면 적고 1을 돌려준다. 시험이 부르는 파일은 서버와 웹의 제 검사가 맡는다. */
+/** `apiWebFiles`를 서버에 맞춘 설정으로 검사한다. 전이 import를 포함해 진단이 하나라도 있으면 실패한다. */
 export function runApiWebTestTypecheck(apiWebFiles, { project, scratchDir }) {
   if (apiWebFiles.length === 0) return 0;
   const scoped = buildScopedTsconfig({ project, files: apiWebFiles, scratchDir, name: "tsconfig.api-web.json", overrides: API_WEB_COMPILER_OPTIONS });
@@ -213,7 +213,7 @@ export function runApiWebTestTypecheck(apiWebFiles, { project, scratchDir }) {
     { project: scoped, scope: "changed-only" },
     { ...resolveFullWebNativeCommand({ scope: "changed-only", project: scoped }), cwd: dirname(project) },
   );
-  const diagnostics = report.diagnostics.filter(({ file }) => file === undefined || apiWebFiles.includes(file));
+  const { diagnostics } = report;
   for (const { file = "(전역)", line = 0, column = 0, code, message } of diagnostics) process.stdout.write(`${file}(${line},${column}) TS${code}: ${message}\n`);
   if (diagnostics.length > 0) return 1;
   process.stdout.write(`[typecheck-shards] 서버와 웹을 함께 부르는 시험 ${apiWebFiles.length}개: 서버에 맞춘 설정으로 타입 검사 통과\n`);
