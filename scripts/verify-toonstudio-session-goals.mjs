@@ -103,9 +103,6 @@ const domainFiles = [
   "apps/web/src/domains/creator/lettering/font-audit.ts",
   "apps/web/src/domains/creator/assets/marketplace-submission.ts",
   "apps/web/src/domains/creator/project/plugin-registry.ts",
-  "apps/web/src/domains/creator/storage/archive-manifest.ts",
-  "apps/web/src/domains/creator/publishing/publishing-connector.ts",
-  "apps/web/src/domains/creator/publishing/publishing-package.ts",
   "apps/web/src/domains/creator/project/project-feature-suite-store.ts",
 ];
 for (const path of domainFiles) requireFile(path);

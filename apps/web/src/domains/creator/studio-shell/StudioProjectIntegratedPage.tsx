@@ -434,8 +434,6 @@ function SectionWorkflow({
 }: ProjectWorkflowProps & { readonly children: ReactNode }) {
   const bt = useBilingual("StudioProjectIntegratedPage.workflow");
   useBilingualI18nRevision();
-  const showDelivery = section === "export";
-
   const hasExportSecondaryChecks =
     section === "export" &&
     (view === "preflight" || view === "targets" || view === "packages");
@@ -455,14 +453,7 @@ function SectionWorkflow({
           <StudioEpisodeDeliveryPackPanel key={projectId} projectId={projectId} locale={locale} />
         </Suspense>
       ) : null}
-      {showDelivery ? (
-        <StudioProjectDeliveryPanel
-          projectId={projectId}
-          section={section}
-          view={view}
-          locale={locale}
-        />
-      ) : null}
+      {section === "export" ? <StudioProjectDeliveryPanel key={projectId} projectId={projectId} /> : null}
       {hasExportSecondaryChecks ? (
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">

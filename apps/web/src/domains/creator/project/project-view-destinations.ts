@@ -350,8 +350,8 @@ function destination(
       "Manage project name, description, type, primary locale and production metadata.",
     ],
     archive: [
-      "프로젝트 전체 사본을 만들어 언제든 복원할 수 있게 보관해요.",
-      "Create a complete project copy, then archive the project in a reversible state.",
+      "프로젝트를 작업 목록에서 보관함으로 옮기거나 되돌려요. 파일 사본을 만들지는 않아요.",
+      "Move the project to Archive or bring it back to My work. This does not make a file copy.",
     ],
   };
   const text = settingsDescriptions[view] ?? settingsDescriptions.general!;

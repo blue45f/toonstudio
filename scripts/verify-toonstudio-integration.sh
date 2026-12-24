@@ -51,7 +51,6 @@ NODE
 
 run_core() {
   typecheck_group foundation \
-    apps/web/src/domains/creator/storage/archive-manifest.ts \
     apps/web/src/domains/creator/workspace/production-pipeline.ts
 
   typecheck_group assets \
@@ -65,9 +64,7 @@ run_core() {
   typecheck_group localization \
     apps/web/src/domains/creator/export/export-preflight.ts \
     apps/web/src/domains/creator/localization/localization-project-store.ts \
-    apps/web/src/domains/creator/localization/localization-workflow.ts \
-    apps/web/src/domains/creator/publishing/publishing-connector.ts \
-    apps/web/src/domains/creator/publishing/publishing-package.ts
+    apps/web/src/domains/creator/localization/localization-workflow.ts
 
   typecheck_group diagnostics \
     apps/web/src/domains/creator/project/project-diagnostic-source-store.ts \
@@ -104,7 +101,6 @@ run_core() {
     --cache --cache-strategy content \
     --cache-location ".cache/ci/toonstudio/${track}/eslint/.eslintcache" \
     apps/web/src/domains/creator/ai/studio-ai-project-handoff.ts \
-    apps/web/src/domains/creator/storage/archive-manifest.ts \
     apps/web/src/domains/creator/assets/asset-passport.ts \
     apps/web/src/domains/creator/assets/asset-provider.ts \
     apps/web/src/domains/creator/export/export-preflight.ts \
@@ -124,8 +120,6 @@ run_core() {
     apps/web/src/domains/creator/project/project-view-destinations.ts \
     apps/web/src/domains/creator/studio-project-views.ts \
     apps/web/src/domains/creator/project/project-workspace-store.ts \
-    apps/web/src/domains/creator/publishing/publishing-connector.ts \
-    apps/web/src/domains/creator/publishing/publishing-package.ts \
     apps/web/src/domains/creator/review/review-history-store.ts \
     apps/web/src/domains/creator/review/review-workflow.ts \
     apps/web/src/domains/creator/publishing/rights-graph.ts \
@@ -139,7 +133,6 @@ run_core() {
   pnpm exec vitest run \
     apps/web/src/domains/creator/studio-ai-job.test.ts \
     apps/web/src/domains/creator/ai/ai-provider.test.ts \
-    apps/web/src/domains/creator/storage/archive-manifest.test.ts \
     apps/web/src/domains/creator/assets/asset-passport.test.ts \
     apps/web/src/domains/creator/assets/asset-provider.test.ts \
     apps/web/src/domains/creator/export/export-preflight.test.ts \
@@ -155,8 +148,6 @@ run_core() {
     apps/web/src/domains/creator/project/project-readiness.test.ts \
     apps/web/src/domains/creator/project/project-view-destinations.test.ts \
     apps/web/src/domains/creator/project/project-workspace-store.test.ts \
-    apps/web/src/domains/creator/publishing/publishing-connector.test.ts \
-    apps/web/src/domains/creator/publishing/publishing-package.test.ts \
     apps/web/src/domains/creator/review/review-workflow.test.ts \
     apps/web/src/domains/creator/publishing/rights-graph.test.ts \
     apps/web/src/domains/creator/planning/series-kit.test.ts \

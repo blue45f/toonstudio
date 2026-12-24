@@ -181,7 +181,7 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
       action(LayoutGrid, "연재본 만들기", "Create release files", "분할·용량·썸네일·글자 가독성을 자동 검사해요.", "Check slicing, file size, thumbnails and text readability automatically.", (id) => workHref(id, "publish")),
       action(ImagePlus, "이미지·PDF", "Images & PDF", "SNS 공유와 검토용 이미지·PDF를 만들어요.", "Create image and PDF packages for sharing and review.", (id) => workHref(id, "publish")),
       action(Presentation, "PPTX·피칭", "PPTX & pitch", "작품 소개와 피칭 자료를 편집 가능한 문서로 내보내요.", "Export project introductions and pitches as editable documents.", (id) => workHref(id, "present")),
-      action(FileOutput, "전체 프로젝트 백업", "Full project backup", "원고, 소재, 설정, 권리 정보를 담은 완전한 사본을 만들어요.", "Create a complete copy with documents, assets, settings and rights data.", (id) => workHref(id, "publish")),
+      action(FileOutput, "원고 백업", "Manuscript backup", "편집기에서 «파일 → 아카이브 백업»을 누르면 원고와 쓴 그림을 한 파일에 담아요.", "In the editor, File → Archive backup keeps the manuscript and its images in one file.", (id) => workHref(id)),
     ],
   },
   settings: {
