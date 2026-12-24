@@ -1,0 +1,110 @@
+/** 획을 하나 고르면 속성 패널에 나오는 «말풍선으로 바꾸기». 바꿀 수 없는 획이면 까닭만 한 줄로 알린다. */
+import { MessageCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+
+import { uid } from "../workspace/studio-id";
+import { readStrokeForBalloon, type StudioStrokeBalloon } from "./studio-closed-stroke";
+
+import type { DrawEl } from "../studio-element-model";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+export interface StudioStrokeToBalloonCardProps {
+  readonly stroke: DrawEl;
+  readonly disabled: boolean;
+  readonly disabledReason?: string;
+  /** 획과 말풍선을 바꿔 끼운다. 그사이 원고가 바뀌어 넣지 못했으면 false다. */
+  readonly onReplace: (stroke: DrawEl, balloon: StudioStrokeBalloon) => boolean;
+}
+
+export function StudioStrokeToBalloonCard({ stroke, disabled, disabledReason, onReplace }: StudioStrokeToBalloonCardProps): ReactElement | null {
+  const bt = useBilingual("studio.strokeToBalloon");
+  const { obstacle } = useMemo(() => readStrokeForBalloon(stroke), [stroke]);
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<{ readonly strokeId: string; readonly text: string } | null>(null);
+  const latestStroke = useRef<DrawEl | null>(null);
+  useEffect(() => {
+    latestStroke.current = stroke;
+    return () => { latestStroke.current = null; };
+  }, [stroke]);
+  if (obstacle === "never") return null;
+  if (obstacle) {
+    const reasons: Readonly<Record<typeof obstacle, string>> = {
+      open: bt(
+        "말풍선으로 바꾸기는 처음과 끝이 이어진 선에서 쓸 수 있어요. 끝을 시작점 가까이 이어 그려 주세요.",
+        "Change to balloon works on a line whose ends meet. Draw the end back to where it started.",
+      ),
+      small: bt(
+        "대사가 들어가기에 너무 작아서 말풍선으로 바꿀 수 없어요. 조금 더 크게 그려 주세요.",
+        "This loop is too small to hold dialogue, so it can't become a balloon. Draw it a little larger.",
+      ),
+      tangled: bt(
+        "선이 엇갈려 대사가 들어갈 안쪽이 없어서 말풍선으로 바꿀 수 없어요. 한 바퀴로 그려 주세요.",
+        "This line crosses itself and leaves no room for dialogue, so it can't become a balloon. Draw it as one loop.",
+      ),
+      symmetry: bt(
+        "대칭으로 그린 선은 반쪽만 바뀌어서 말풍선으로 바꿀 수 없어요. 대칭을 끄고 그려 주세요.",
+        "A line drawn with symmetry would change on one side only, so it can't become a balloon. Draw it with symmetry off.",
+      ),
+    };
+    return (
+      <p data-studio-stroke-to-balloon={obstacle} className="px-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+        {reasons[obstacle]}
+      </p>
+    );
+  }
+
+  const convert = async () => {
+    setBusy(true);
+    setRefusal(null);
+    const refuse = (text: string) => setRefusal({ strokeId: stroke.id, text });
+    const changed = bt("그사이 원고가 바뀌어서 바꾸지 않았어요. 다시 눌러 주세요.", "Nothing changed: the page was edited in the meantime. Press it again.");
+    try {
+      const { planStrokeBalloon } = await import("./studio-stroke-balloon");
+      const balloon = await planStrokeBalloon(stroke, uid());
+      // 다른 획을 고른 뒤라면 그 화면에서 이 획을 바꾸지 않는다.
+      if (latestStroke.current !== stroke) return;
+      if (!balloon) {
+        refuse(bt(
+          "선이 크게 엇갈려 한 윤곽으로 이을 수 없어서 바꾸지 않았어요. 한 바퀴로 다시 그린 뒤 눌러 주세요.",
+          "Nothing changed: the line crosses itself too much to form one outline. Redraw it as a single loop, then press it again.",
+        ));
+      } else if (!onReplace(stroke, balloon)) refuse(changed);
+    } catch {
+      refuse(bt("말풍선 도구를 불러오지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요.", "Couldn't load the balloon tool. Check your connection, then press it again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section
+      aria-label={bt("닫힌 선", "Closed line")}
+      data-studio-stroke-to-balloon="ready"
+      className="rounded-xl border border-line bg-panel/40 p-3 [word-break:keep-all]"
+    >
+      <button
+        type="button"
+        disabled={disabled || busy}
+        title={disabled ? disabledReason : undefined}
+        onClick={() => void convert()}
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+      >
+        <MessageCircle size={15} className="shrink-0 text-accent" aria-hidden />
+        {bt("말풍선으로 바꾸기", "Change to balloon")}
+      </button>
+      <p className="mt-2 text-xs leading-relaxed text-fg-3">
+        {bt(
+          "이 선이 말풍선 테두리가 되고, 대사 자리는 선 안쪽에 맞춰 잡아요. 선 색은 남고 브러시 질감과 필압은 사라져요. 실행 취소 한 번이면 돌아와요.",
+          "This line becomes the balloon's border, with the dialogue area fitted inside it. The line color stays; brush texture and pressure don't. One undo brings it back.",
+        )}
+        {stroke.gradient || stroke.pattern
+          ? ` ${bt("그라데이션과 패턴 채우기는 말풍선에 나타나지 않아요.", "Gradient and pattern fills don't show in the balloon.")}`
+          : null}
+      </p>
+      <p role="status" className="mt-1 text-xs leading-relaxed text-warning empty:hidden">
+        {refusal?.strokeId === stroke.id ? refusal.text : null}
+      </p>
+    </section>
+  );
+}

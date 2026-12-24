@@ -23,6 +23,7 @@ import { StudioAiDrawingLayerLauncher } from "./ai/drawing-layer/StudioAiDrawing
 import { StudioInspectorMultiSelectionSection } from "./StudioInspectorMultiSelectionSection";
 import { StudioInspectorSelectionSection } from "./StudioInspectorSelectionSection";
 import { StudioInspectorUnselectedImageTools } from "./StudioInspectorUnselectedImageTools";
+import { StudioStrokeToBalloonCard } from "./lettering/StudioStrokeToBalloonCard";
 import { StudioSelectionMatchingPanel } from "./selection/StudioSelectionMatchingPanel";
 import { useStudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import { preloadStudioPageVectorOps } from "./vector/studio-page-vector-ops-loader";
@@ -178,6 +179,14 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
               />
             </div>
           )}
+          {inspectorContentMode === "selection" && !hasMultiSelection && selected?.type === "draw" && !model.masterEditMode ? (
+            <StudioStrokeToBalloonCard
+              stroke={selected}
+              disabled={inspectorInteractionPolicy.selection.disabled}
+              disabledReason={inspectorInteractionPolicy.selection.reason}
+              onReplace={model.replaceStrokeWithBalloon}
+            />
+          ) : null}
           {!hasMultiSelection ? (
             <StudioInspectorSelectionSection model={model} tabA11y={tabA11y} />
           ) : (

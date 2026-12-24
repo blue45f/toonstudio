@@ -9,6 +9,7 @@ import {
   captureStudioLayerCompLeaseRelease,
   captureStudioLayerCompSynchronization,
 } from "../layer/studio-layer-comp-synchronization";
+import { replaceStrokeWithBalloon } from "../lettering/studio-closed-stroke";
 import { planStudioHokusaiNaturalMediaReplacement } from "../render/studio-hokusai-natural-media-replacement";
 import { pressureCurveValueForPreset } from "../brush/brush";
 import type { DrawMode, Tool } from "../workspace/editor-tool-model";
@@ -130,6 +131,7 @@ type InspectorInlineKeys =
 
 type InspectorComputedKeys =
   | "replaceDrawWithHokusaiNaturalMedia"
+  | "replaceStrokeWithBalloon"
   | "stopTimeline";
 
 export function buildStudioInspectorAsideRestHandlers({
@@ -166,6 +168,17 @@ export function buildStudioInspectorAsideRestHandlers({
       if (!commit(plan.nextElements)) return false;
       setSelectedId(plan.rasterId);
       announceDrawingShortcut("Hokusai 자연매체 변환 완료 · 원본 벡터는 숨김 보존");
+      return true;
+    },
+    replaceStrokeWithBalloon: (stroke, balloon) => {
+      // 마스터 편집은 실행 취소에 남지 않아 한 번에 되돌릴 수 없다.
+      if (masterEditModeRef.current || collaborationDocumentLocked || activeSurfaceReviewLocked) return false;
+      const next = replaceStrokeWithBalloon(elements, groups, stroke, balloon);
+      if (!next || !commit(next)) return false;
+      setSelectedId(balloon.id);
+      announceDrawingShortcut(translateBilingualPair(
+        "studio.strokeToBalloon", "말풍선으로 바꿨어요 · «대사 편집»을 눌러 대사를 넣어 주세요", "Changed to a balloon · Press Edit dialogue to add text",
+      ));
       return true;
     },
     stopTimeline: () => {

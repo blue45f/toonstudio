@@ -276,7 +276,45 @@ export function computePolygonPoleOfInaccessibility(
   };
 }
 
-/** 난접근성 극점을 중심으로 외곽선 내부에 안전하게 들어가는 최대 대사 텍스트 박스를 계산한다. */
+/** 가운데가 `center`이고 반폭·반높이가 `halfW`·`halfH`인 상자가 윤곽에 닿지 않는지. */
+function isBoxInside(polygon: readonly BalloonPoint2D[], center: BalloonPoint2D, halfW: number, halfH: number): boolean {
+  if (signedDistanceToPolygon(center, polygon) <= 0) return false;
+  return polygon.every((from, index) => {
+    const to = polygon[(index + 1) % polygon.length]!;
+    // 변을 상자의 네 변으로 잘라 남는 구간이 있으면 상자 안을 지난다.
+    let [enter, leave] = [0, 1];
+    for (const [start, delta, half] of [
+      [from.x - center.x, to.x - from.x, halfW], [from.y - center.y, to.y - from.y, halfH],
+    ] as const) {
+      if (Math.abs(delta) < 1e-9) {
+        if (Math.abs(start) >= half) return true;
+        continue;
+      }
+      const [near, far] = [(-half - start) / delta, (half - start) / delta];
+      enter = Math.max(enter, Math.min(near, far));
+      leave = Math.min(leave, Math.max(near, far));
+    }
+    return enter >= leave;
+  });
+}
+
+/** `center`를 가운데로 두고 윤곽 안에 들어가는 가장 넓은 상자의 반폭·반높이. */
+function largestBoxAround(polygon: readonly BalloonPoint2D[], center: BalloonPoint2D, reachX: number, reachY: number): { readonly halfW: number; readonly halfH: number } {
+  let best = { halfW: 0, halfH: 0 };
+  for (let share = 0.3; share <= 1.0001; share += 0.05) {
+    const halfW = reachX * share;
+    let [low, high] = [0, reachY];
+    for (let step = 0; step < 9; step += 1) {
+      const middle = (low + high) / 2;
+      if (isBoxInside(polygon, center, halfW, middle)) low = middle;
+      else high = middle;
+    }
+    if (halfW * low > best.halfW * best.halfH) best = { halfW, halfH: low };
+  }
+  return best;
+}
+
+/** 외곽선 안에 온전히 들어가는 대사 상자. 도형 한가운데와 가장 깊은 곳 가운데 더 넓은 쪽에 놓는다. */
 export function computeBalloonInteriorTextBox(
   localPolygon: readonly BalloonPoint2D[],
   paddingPx = 6,
@@ -284,47 +322,27 @@ export function computeBalloonInteriorTextBox(
 ): BalloonInteriorTextBox {
   const pole = computePolygonPoleOfInaccessibility(localPolygon, precisionPx);
   const safePad = Math.max(0, paddingPx);
-
-  // 극점에서 좌/우/상/하 광선을 쏘아 가로·세로 여유 폭을 측정한다.
-  const castRayDist = (dx: number, dy: number): number => {
-    let minHit = Infinity;
-    for (let i = 0; i < localPolygon.length; i += 1) {
-      const a = localPolygon[i]!;
-      const b = localPolygon[(i + 1) % localPolygon.length]!;
-      const ex = b.x - a.x;
-      const ey = b.y - a.y;
-      const denom = dx * ey - dy * ex;
-      if (Math.abs(denom) < 1e-9) continue;
-      const rx = a.x - pole.x;
-      const ry = a.y - pole.y;
-      const t = (rx * ey - ry * ex) / denom;
-      const u = (rx * dy - ry * dx) / denom;
-      if (t >= 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < minHit) {
-        minHit = t;
-      }
-    }
-    return Number.isFinite(minHit) ? minHit : pole.maxInscribedRadius;
-  };
-
-  const halfHoriz = Math.max(
-    pole.maxInscribedRadius * Math.SQRT1_2,
-    Math.min(castRayDist(-1, 0), castRayDist(1, 0)) * 0.78,
-  );
-  const halfVert = Math.max(
-    pole.maxInscribedRadius * Math.SQRT1_2,
-    Math.min(castRayDist(0, -1), castRayDist(0, 1)) * 0.78,
-  );
-
-  const usableHalfW = Math.max(4, halfHoriz - safePad);
-  const usableHalfH = Math.max(4, halfVert - safePad);
+  const [xs, ys] = [localPolygon.map(({ x }) => x), localPolygon.map(({ y }) => y)];
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // 네모난 말풍선은 어디나 비슷하게 깊어 극점이 한쪽으로 치우친다. 비슷하면 한가운데를 고른다.
+  const middle = polygonAreaCentroid(localPolygon);
+  const candidates = [
+    { center: middle, favor: 1.15 }, { center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, favor: 1.1 }, { center: pole, favor: 1 },
+  ].map(({ center, favor }) => {
+    const box = largestBoxAround(localPolygon, center, Math.min(center.x - minX, maxX - center.x), Math.min(center.y - minY, maxY - center.y));
+    return { center, ...box, score: box.halfW * box.halfH * favor };
+  });
+  const best = candidates.reduce((winner, candidate) => (candidate.score > winner.score ? candidate : winner));
+  const usableHalfW = Math.max(4, best.halfW - safePad);
+  const usableHalfH = Math.max(4, best.halfH - safePad);
 
   return {
-    x: round2(pole.x - usableHalfW),
-    y: round2(pole.y - usableHalfH),
+    x: round2(best.center.x - usableHalfW),
+    y: round2(best.center.y - usableHalfH),
     width: round2(usableHalfW * 2),
     height: round2(usableHalfH * 2),
-    centerX: pole.x,
-    centerY: pole.y,
+    centerX: round2(best.center.x),
+    centerY: round2(best.center.y),
     inscribedRadius: pole.maxInscribedRadius,
   };
 }
@@ -367,6 +385,14 @@ function simplifyClosedStroke(points: readonly BalloonPoint2D[], eps: number): B
   return simplified;
 }
 
+/** 이보다 크게 꺾인 점은 작가가 일부러 세운 모서리로 보고 깎지 않는다. */
+const BALLOON_CORNER_TURN = (60 * Math.PI) / 180;
+
+function isBalloonCorner(before: BalloonPoint2D, at: BalloonPoint2D, after: BalloonPoint2D): boolean {
+  const turn = Math.atan2(after.y - at.y, after.x - at.x) - Math.atan2(at.y - before.y, at.x - before.x);
+  return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) > BALLOON_CORNER_TURN;
+}
+
 function smoothClosedChaikin(
   vertices: readonly BalloonPoint2D[],
   iterations: number,
@@ -377,11 +403,16 @@ function smoothClosedChaikin(
     if (current.length < 3 || current.length > 240) break;
     const next: BalloonPoint2D[] = [];
     for (let i = 0; i < current.length; i += 1) {
-      const p0 = current[i]!;
-      const p1 = current[(i + 1) % current.length]!;
+      const before = current[(i + current.length - 1) % current.length]!;
+      const at = current[i]!;
+      const after = current[(i + 1) % current.length]!;
+      if (isBalloonCorner(before, at, after)) {
+        next.push(at);
+        continue;
+      }
       next.push(
-        { x: 0.75 * p0.x + 0.25 * p1.x, y: 0.75 * p0.y + 0.25 * p1.y },
-        { x: 0.25 * p0.x + 0.75 * p1.x, y: 0.25 * p0.y + 0.75 * p1.y },
+        { x: 0.75 * at.x + 0.25 * before.x, y: 0.75 * at.y + 0.25 * before.y },
+        { x: 0.75 * at.x + 0.25 * after.x, y: 0.75 * at.y + 0.25 * after.y },
       );
     }
     current = next;
