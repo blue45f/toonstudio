@@ -82,6 +82,31 @@ describe("studio layer merge bake", () => {
     expect(created).toBe(3);
   });
 
+  it("rejects an oversized union before any source decode or canvas allocation", async () => {
+    let loaded = 0;
+    let allocated = 0;
+    const result = await bake({
+      sources: [{ ...sources[0]!, width: 100_000 }, sources[1]!],
+      loadImage: async () => { loaded += 1; return studioTestPicture(1, 1, () => [1, 2, 3, 255]); },
+      createCanvas: (width, height) => { allocated += 1; return createStudioTestCanvas(width, height); },
+    });
+    expect(result.ok).toBe(false);
+    expect([loaded, allocated]).toEqual([0, 0]);
+  });
+
+  it("decodes source images in sequence, not an unbounded concurrent batch", async () => {
+    let active = 0;
+    let peak = 0;
+    await bake({ loadImage: async () => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await Promise.resolve();
+      active -= 1;
+      return studioTestPicture(1, 1, () => [1, 2, 3, 255]);
+    } });
+    expect(peak).toBe(1);
+  });
+
   it("leaves mixed sources to a group and reports what it could not read, draw or encode", async () => {
     const failed = async (): Promise<never> => { throw new Error("막힘"); };
     expect(await bake({ sources: [sources[0]!, { ...sources[1]!, type: "draw" }] })).toMatchObject({ ok: true, mode: "group" });

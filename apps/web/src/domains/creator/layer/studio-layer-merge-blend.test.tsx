@@ -212,3 +212,50 @@ describe("반전 레이어 합치기", () => {
     expect(largest(studioPixelDifferences(paintByRule(merged.elements, images, hasPaper), before))).toBeLessThanOrEqual(3);
   });
 });
+
+describe("backdrop-dependent merge safety", () => {
+  it.each(["multiply", "source-over"])("keeps originals when %s lower shape and upper blend depend on an unmerged backdrop", async (lowerMode) => {
+    const elements = [layer("floor"), layer("soft", { blendMode: lowerMode }), layer("veil", { blendMode: "screen" })];
+    const images = pictures();
+    const planned = planStudioLayerMergeSelected({ items: elements, selectedIds: ["soft-layer", "veil-layer"] });
+    if (!planned.ok) throw new Error(planned.reason);
+    const plan = planned.plan;
+    let baked: HTMLCanvasElement | undefined;
+    const before = drawStudioTestPage(elements, images, { width: SIZE, height: SIZE });
+    const result = await bakeStudioMergeComposite({
+      plan, sources: createStudioLayerMergeSources(elements, plan.removeIds, []), newId: "merged",
+      loadImage: async (src) => images.get(src)!, createCanvas: createStudioTestCanvas,
+      encodePng: async (canvas) => { baked = canvas; return "merged"; },
+    });
+    if (result.ok && result.mode === "raster" && baked) {
+      images.set("merged", baked);
+      const after = drawStudioTestPage(applyStudioLayerMergePlan(elements, plan, result.composite as El), images, { width: SIZE, height: SIZE });
+      expect(largest(studioPixelDifferences(after, before)), "destructive merge must preserve the visible backdrop").toBeLessThanOrEqual(4);
+    }
+    expect(result.ok).toBe(false);
+    expect(baked).toBeUndefined();
+    expect(drawStudioTestPage(elements, images, { width: SIZE, height: SIZE })).toEqual(before);
+  });
+
+  it("does not clip an unclipped upper layer to the excluded lower clipping base", async () => {
+    const elements = [layer("card", { width: 40, height: 24 }), layer("soft", { clipBelow: true }), layer("veil")];
+    const images = pictures();
+    const planned = planStudioLayerMergeSelected({ items: elements, selectedIds: ["soft-layer", "veil-layer"] });
+    if (!planned.ok) throw new Error(planned.reason);
+    let baked: HTMLCanvasElement | undefined;
+    const before = drawStudioTestPage(elements, images, { width: SIZE, height: SIZE });
+    const result = await bakeStudioMergeComposite({
+      plan: planned.plan, sources: createStudioLayerMergeSources(elements, planned.plan.removeIds, []), newId: "merged",
+      loadImage: async (src) => images.get(src)!, createCanvas: createStudioTestCanvas,
+      encodePng: async (canvas) => { baked = canvas; return "merged"; },
+    });
+    if (result.ok && result.mode === "raster" && baked) {
+      images.set("merged", baked);
+      const after = drawStudioTestPage(applyStudioLayerMergePlan(elements, planned.plan, result.composite as El), images, { width: SIZE, height: SIZE });
+      expect(largest(studioPixelDifferences(after, before))).toBeLessThanOrEqual(4);
+    }
+    expect(result.ok).toBe(false);
+    expect(baked).toBeUndefined();
+  });
+
+});

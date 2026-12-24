@@ -12,6 +12,7 @@ import {
   createLayerGroup,
   emptyGroupIds,
   groupItems,
+  isEffectivelyHidden,
   isEffectivelyLocked,
   moveLayerGroup,
   removeItemsFromGroups,
@@ -419,15 +420,21 @@ export function createStudioLayerOperations(
     setLayerMergeBusy(true);
     try {
       const { plan } = result;
+      const firstZ = plan.sources[0]!.zIndex;
+      const lastZ = plan.sources.at(-1)!.zIndex;
+      if (plan.bakesToSingleLayer && elements.slice(firstZ, lastZ + 1).some((el) => !plan.removeIds.includes(el.id) && !isEffectivelyHidden(el, groups))) {
+        setError("사이에 다른 표시 레이어가 있으면 합친 그림의 순서가 바뀌어요. 연속된 레이어를 선택해 주세요.");
+        return;
+      }
       const { bakeStudioMergeComposite } = await import("./studio-layer-merge-bake");
       const baked = await bakeStudioMergeComposite({
         plan, upperBlend, newId: uid(), sources: createStudioLayerMergeSources(elements, plan.removeIds, groups),
         loadImage: loadStudioPixelEditImage, encodePng: encodeStudioPixelEditResultPng,
+        hasExternalBackdrop: elements.slice(0, firstZ).some((el) => !isEffectivelyHidden(el, groups)),
         paper: plan.compositePath.length > 0 ? null : { ...studioPageCanvasSize(activePage), bg: activePage.bg, bgGrad: activePage.bgGrad },
       });
       if (!baked.ok) {
-        if (upperBlend) throw new Error(baked.reason);
-        setError(baked.reason);
+        setError(upperBlend ? `${frozenStatus6Text("studio.frozenStatus6.layerOps.blendApplyFailed", "확장 블렌드를 적용하지 못했어요(이미지 픽셀 읽기/인코딩 실패).")} ${baked.reason}` : baked.reason);
         return;
       }
       if (upperBlend && baked.mode === "group") {

@@ -100,7 +100,7 @@ describe.each(MERGES)("$name의 저장과 선택", ({ run, failure }) => {
     const canvases = [createStudioTestCanvas(1, 1), Object.assign(createStudioTestCanvas(1, 1), { getContext: () => null })];
     for (const breakIt of [() => pictures.delete("top"), () => vi.stubGlobal("document", { createElement: () => canvases.shift() })]) {
       breakIt();
-      const ctx = context({}, [image("base"), image(pictures.has("top") ? "top" : "missing", { blendMode: "multiply" })]);
+      const ctx = context({}, [image("base"), image(pictures.has("top") ? "top" : "missing", { blendMode: "linear-burn" })]);
       await run(ctx);
       expect(ctx.markStudioDocumentChanged).not.toHaveBeenCalled();
       expect(ctx.commit).not.toHaveBeenCalled();

@@ -4,10 +4,13 @@
  *
  * 레이어마다 자기 합성 모드로 얹고 클리핑한 대로 잘라, 합치기 전 화면에 보이던 그림을 남긴다. 맨 아래 레이어의 모드와 클리핑은 합친 레이어가 이어받는다.
  */
-import { extendedBlendModeLabel, type StudioExtendedBlendModeId } from "../studio-extended-blend";
+import { extendedBlendModeLabel, isStudioExtendedBlendModeId, type StudioExtendedBlendModeId } from "../studio-extended-blend";
 import {
   cutStudioSheet, invertStudioPaper, layStudioBlendedSheet, mixStudioClipRun, studioScreenBlendMode, type StudioPagePaper,
 } from "./studio-blend-sheet";
+
+import { isStudioBlendModeId } from "@toonstudio/contracts/studio-blend-mode";
+import { fitsStudioRasterCapture, studioRasterCaptureBudget } from "../render/studio-raster-capture-budget";
 
 import type { StudioLayerBounds, StudioLayerMergePlan } from "./studio-layer-merge";
 
@@ -139,20 +142,15 @@ export function planStudioMergeBakeMode(
 
 /** 레이어를 화면에 놓인 자리와 불투명도로 그린다. */
 function drawSource(
-  paint: CanvasRenderingContext2D, source: StudioMergeBakeImageSource, image: CanvasImageSource, origin: StudioLayerBounds,
+  paint: CanvasRenderingContext2D, source: StudioMergeBakeImageSource, image: CanvasImageSource, origin: StudioLayerBounds, mode = NORMAL, opacity = 1,
 ): void {
   const turn = turnOf(source);
-  const [across, down] = [source.width / 2, source.height / 2];
   paint.save();
-  paint.globalAlpha = Math.min(1, Math.max(0, source.opacity ?? 1));
-  // 뒤집기는 그림의 가운데를, 돌리기는 왼쪽 위 모서리를 축으로 한다.
-  paint.translate(
-    source.x - origin.x + (across * Math.cos(turn) - down * Math.sin(turn)),
-    source.y - origin.y + (across * Math.sin(turn) + down * Math.cos(turn)),
-  );
+  paint.globalAlpha = Math.min(1, Math.max(0, source.opacity ?? 1)) * opacity;
+  paint.globalCompositeOperation = mode as GlobalCompositeOperation;
+  paint.translate(source.x - origin.x, source.y - origin.y);
   paint.rotate(turn);
-  paint.scale(source.flipped ? -1 : 1, source.flippedY ? -1 : 1);
-  paint.drawImage(image, -across, -down, source.width, source.height);
+  paint.drawImage(image, 0, 0, source.width, source.height);
   paint.restore();
 }
 
@@ -196,6 +194,8 @@ export async function bakeStudioMergeComposite(input: {
   upperBlend?: StudioMergeUpperBlend | undefined;
   /** 페이지의 종이. 반전이 빈 자리에서 뒤집는다. 종이가 비치지 않는 합성 폴더 안이면 없다. */
   paper?: StudioPagePaper | null;
+  /** True when visible, unmerged artwork remains under the selection. */
+  hasExternalBackdrop?: boolean;
 }): Promise<StudioMergeBakeResult> {
   const { plan, sources, upperBlend, paper, createCanvas = defaultCreateCanvas } = input;
   const mode = planStudioMergeBakeMode(sources);
@@ -206,13 +206,6 @@ export async function bakeStudioMergeComposite(input: {
     .filter((source): source is StudioMergeBakeImageSource => Boolean(source));
   if (ordered.length < 2) return { ok: false, reason: "병합할 이미지 소스가 부족해요." };
 
-  let images: ReadonlyMap<string, CanvasImageSource>;
-  try {
-    images = new Map(await Promise.all(ordered.map(async ({ id, src = "" }) => [id, await input.loadImage(src)] as const)));
-  } catch {
-    return { ok: false, reason: "이미지 소스를 불러오지 못했어요." };
-  }
-
   const bounds = studioMergeBoundsFromSources(ordered, plan.bounds);
   const width = Math.max(1, Math.ceil(bounds.width));
   const height = Math.max(1, Math.ceil(bounds.height));
@@ -220,7 +213,39 @@ export async function bakeStudioMergeComposite(input: {
   const modeOf = (source: StudioMergeBakeImageSource, isRun = false) =>
     (upperBlend && source !== lowest ? upperBlend.mode : studioScreenBlendMode(source.blendMode, isRun));
   const runs = foldClipRuns(ordered);
-  const { laid, kept } = planStudioMergeModes(runs.map(({ base, clipped }) => modeOf(base, clipped.length > 0)));
+  const modes = runs.map(({ base, clipped }) => modeOf(base, clipped.length > 0));
+  const { laid, kept } = planStudioMergeModes(modes);
+  const lowestMode = modes[0];
+  // Multiple independent blends over an unmerged backdrop cannot be encoded into one retained
+  // bottom blend. A single clipping run keeps its mode; an invert-only run keeps its XOR mask.
+  // Refuse before loading/encoding, rather than bake a visibly different image destructively.
+  const hasExternalBackdrop = input.hasExternalBackdrop ?? !plan.sources.some(({ zIndex }) => zIndex === 0);
+  const unsafeBackdrop = { ok: false, reason: "아래의 다른 그림에 영향을 받는 혼합 모드들을 한 레이어로 합치면 색이 달라져요. 아래 레이어도 함께 선택하거나 원래 레이어를 유지해 주세요." } as const;
+  if (hasExternalBackdrop && runs.length > 1
+    && lowestMode && lowestMode !== NORMAL && isStudioBlendModeId(lowestMode)
+    && !(lowestMode === INVERT && modes.every((mode) => mode === INVERT))) {
+    return unsafeBackdrop;
+  }
+  if (lowest?.clipBase && !ordered.some(({ id }) => id === lowest.clipBase)
+    && ordered.some(({ clipBase }) => clipBase !== lowest.clipBase)) {
+    return { ok: false, reason: "클리핑 기준이 다른 레이어를 합치면 일부 그림이 잘려요. 기준 레이어도 함께 선택해 주세요." };
+  }
+  const simple = runs.every(({ base, clipped }, index) =>
+    !base.clipBase && clipped.length === 0 && (laid[index] === undefined || laid[index] === NORMAL));
+  const budget = studioRasterCaptureBudget();
+  // A mixed bake may simultaneously retain three canvas sheets and readback/extended-blend
+  // buffers. Bound the union before Image allocation; keep the existing single-sheet path.
+  const maxPixels = simple ? budget.maxPixels : Math.floor(budget.maxPixels / 4);
+  if (!fitsStudioRasterCapture(width, height, { ...budget, maxPixels })) {
+    return { ok: false, reason: "이 레이어들을 안전하게 합치기에는 그림이 너무 커요. 더 작은 영역의 레이어끼리 합쳐 주세요." };
+  }
+  const images = new Map<string, CanvasImageSource>();
+  try {
+    // Decode in order, as before. Unbounded concurrent decode of large images can exhaust memory.
+    for (const { id, src = "" } of ordered) images.set(id, await input.loadImage(src));
+  } catch {
+    return { ok: false, reason: "이미지 소스를 불러오지 못했어요." };
+  }
   /** 장을 하나라도 만들지 못하면 합치지 않는다. 모드를 빼고 합치면 보이던 그림과 달라진다. */
   const createSheet = (): CanvasRenderingContext2D => {
     const paint = createCanvas(width, height).getContext("2d");
@@ -237,8 +262,31 @@ export async function bakeStudioMergeComposite(input: {
     };
   };
   const [clearRun, clearLayer] = [reusedSheet(), reusedSheet()];
-  const draw = (paint: CanvasRenderingContext2D, source: StudioMergeBakeImageSource) => {
-    drawSource(paint, source, images.get(source.id)!, bounds);
+  const draw = (paint: CanvasRenderingContext2D, source: StudioMergeBakeImageSource, mode = NORMAL, opacity = 1) => {
+    const image = images.get(source.id)!;
+    if (!source.flipped && !source.flippedY) {
+      drawSource(paint, source, image, bounds, mode, opacity);
+      return paint;
+    }
+    // Konva mirrors the natural raster first, then rotates it. Combining reflection with
+    // rotation changes edge sampling on some Canvas engines (notably native Skia).
+    const naturalWidth = "naturalWidth" in image ? Number(image.naturalWidth) : 0;
+    const naturalHeight = "naturalHeight" in image ? Number(image.naturalHeight) : 0;
+    const flipWidth = naturalWidth || ("width" in image ? Number(image.width) : 0);
+    const flipHeight = naturalHeight || ("height" in image ? Number(image.height) : 0);
+    if (!fitsStudioRasterCapture(flipWidth, flipHeight, { ...budget, maxPixels })) throw new Error("Flipped image exceeds budget");
+    const flipped = createCanvas(flipWidth, flipHeight);
+    try {
+      const ctx = flipped.getContext("2d");
+      if (!ctx) throw new Error("2D canvas is not available");
+      ctx.translate(source.flipped ? flipWidth : 0, source.flippedY ? flipHeight : 0);
+      ctx.scale(source.flipped ? -1 : 1, source.flippedY ? -1 : 1);
+      ctx.drawImage(image, 0, 0);
+      drawSource(paint, source, flipped, bounds, mode, opacity);
+    } finally {
+      flipped.width = 0;
+      flipped.height = 0;
+    }
     return paint;
   };
   try {
@@ -249,13 +297,27 @@ export async function bakeStudioMergeComposite(input: {
       paperSheet.translate(-bounds.x, -bounds.y);
       invertedPaper = invertStudioPaper(paperSheet, paper);
     }
-    runs.forEach(({ base, clipped }, index) => {
+    for (const [index, { base, clipped }] of runs.entries()) {
       const name = laid[index] ?? NORMAL;
       // 다른 그룹의 클리핑한 레이어가 기준이면 묶음을 잇지 못하고, 화면처럼 그 레이어의 모양으로 잘라 따로 얹는다.
       const cutter = ordered.find(({ id }) => id === base.clipBase);
-      if (name === NORMAL && !cutter && clipped.length === 0) {
-        draw(merged, base);
-        return;
+      // A non-normal upper blend sees the unmerged backdrop through any transparent part of
+      // the accumulated lower sheet. Read bounded stripes only for that otherwise unsafe case.
+      if (hasExternalBackdrop && index > 0 && name !== NORMAL && isStudioBlendModeId(name)) {
+        const upper = draw(clearRun(), base);
+        const rows = Math.max(1, Math.floor(262_144 / width));
+        for (let y = 0; y < height; y += rows) {
+          const h = Math.min(rows, height - y);
+          const belowAlpha = merged.getImageData(0, y, width, h).data;
+          const aboveAlpha = upper.getImageData(0, y, width, h).data;
+          for (let at = 3; at < belowAlpha.length; at += 4) {
+            if (aboveAlpha[at]! > 0 && belowAlpha[at]! < 255) return unsafeBackdrop;
+          }
+        }
+      }
+      if (name !== INVERT && !isStudioExtendedBlendModeId(name) && !cutter && clipped.length === 0) {
+        draw(merged, base, name, index === 0 ? 1 : upperBlend?.opacity);
+        continue;
       }
       const run = draw(clearRun(), base);
       if (cutter) cutStudioSheet(run, draw(clearLayer(), cutter));
@@ -264,7 +326,7 @@ export async function bakeStudioMergeComposite(input: {
           layStudioBlendedSheet(run, draw(clearLayer(), source), { mode: modeOf(source), opacity: upperBlend?.opacity })));
       }
       layStudioBlendedSheet(merged, run, { mode: name, opacity: index === 0 ? 1 : upperBlend?.opacity, invertedPaper });
-    });
+    }
     return {
       ok: true,
       mode: "raster",
