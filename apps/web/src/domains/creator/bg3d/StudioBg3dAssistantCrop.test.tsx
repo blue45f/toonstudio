@@ -42,7 +42,7 @@ const crop = (value: string) => fireEvent.change(aspect(), { target: { value } }
 const refit = () => screen.queryByRole("button", { name: "이 비율에 다시 맞추기" });
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "이 비율에 다시 맞추기" }));
 
-function setup(pair = false) {
+function setup(pair = false, targetCut?: StudioBg3dSceneAssistantHost["targetCut"]) {
   const base = createDefaultStudioBg3dSceneDocument();
   const camera = new PerspectiveCamera(50, 16 / 9);
   const lead = actor("lead", "민아", pair ? -1 : 0), partner = actor("partner", "정우", 1);
@@ -50,7 +50,7 @@ function setup(pair = false) {
   const models = names.map(entry => entry.model);
   const objects = new Map(names.map(entry => [entry.model.id, entry.root]));
   const ready = new Set(models.map(entry => entry.id));
-  let ratio: number | null = null;
+  let ratio: number | null = targetCut ? targetCut.width / targetCut.height : null;
   let view: StudioBg3dCameraSettings = { ...base.camera, position: [0, 1, 6], target: [0, 1, 0] };
   const change = vi.fn((next: number | null) => { ratio = next; });
   const commit = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCameraLens"]>>(update => {
@@ -68,7 +68,7 @@ function setup(pair = false) {
     return !!result;
   });
   const host: StudioBg3dSceneAssistantHost = {
-    saveDialogueSequence: save,
+    saveDialogueSequence: save, targetCut,
     captureCurrentFraming: vi.fn(),
     get savedShots() { return shots; },
     open: true,
@@ -103,6 +103,28 @@ function setup(pair = false) {
 }
 
 describe("인물 구도와 작화의 공용 삽입 비율", () => {
+  it("컷을 고르고 열었으면 «고른 컷»으로 시작하고, 다른 비율을 골랐다가도 돌아온다", () => {
+    const { change, refresh } = setup(false, { x: 60, y: 100, width: 600, height: 420 });
+    const picked = () => { const box = aspect() as HTMLSelectElement; return box.options[box.selectedIndex]!.text; };
+    const hint = () => document.getElementById(aspect().getAttribute("aria-describedby")!)!.textContent;
+    expect(picked()).toBe("고른 컷");
+    expect(hint()).toContain("고른 컷을 채워요");
+    crop("1-1");
+    refresh();
+    expect(change).toHaveBeenLastCalledWith(1);
+    expect(picked()).toBe("1:1");
+    expect(hint()).toContain("넘치는 곳은 컷이 잘라요");
+    crop("cut");
+    refresh();
+    expect(change).toHaveBeenLastCalledWith(600 / 420);
+    expect(picked()).toBe("고른 컷");
+  });
+
+  it("컷을 고르지 않았으면 «고른 컷»을 보이지 않는다", () => {
+    setup();
+    expect(within(aspect()).queryByRole("option", { name: "고른 컷" })).toBeNull();
+  });
+
   it.each(["4-5", "1-1", "9-16"])("%s에서 선택과 무관하게 모두 담되 요청 전에는 카메라를 유지한다", ratio => {
     const { commit, lead, partner, ready, refresh, visible } = setup(true);
     expect(screen.queryByRole("button", { name: "인물 전신 맞추기" })).toBeNull();

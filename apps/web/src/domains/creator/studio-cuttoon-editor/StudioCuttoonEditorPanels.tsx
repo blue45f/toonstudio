@@ -125,6 +125,7 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
     scenarioStageLabel,
     scenarioStoryText,
     scrollPreviewOpen,
+    selected,
     scrollPreviewDocumentEpoch,
     readerPreviewOpen,
     serverCurrentRevision,
@@ -245,7 +246,7 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
           bg3dInitialScene={bg3dInitialScene}
           bg3dOperation={bg3dInitialElementId ? "update" : "insert"}
           bg3dSixPassLtUnavailableReason={sixPassReason}
-          bg3dTargetBundleId={bg3dTargetBundleId} cutDocumentKey={cutDocumentKey} cutTeamDocument={s.cutTeamDocument} cutWorkScope={s.cutWorkScope}
+          bg3dTargetBundleId={bg3dTargetBundleId} bg3dSelectedCut={admittedBg3dOpen && selected?.type === "frame" ? selected : undefined} cutDocumentKey={cutDocumentKey} cutTeamDocument={s.cutTeamDocument} cutWorkScope={s.cutWorkScope}
           bg3dBatchRecoveryScope={bg3dBatchRecoveryScope}
           validateRecoveryAccess={validateRecoveryAccess}
           bg3dOpen={admittedBg3dOpen}

@@ -11,7 +11,9 @@ import { fitStageCast, readPortraitReview, resolveStageCameraShot } from "./stud
 import { resolveStageCast, type StageDialogueSelection } from "./studio-stage-dialogue-pair";
 import {
   matchStudioBg3dCaptureAspectPreset,
+  normalizeStudioBg3dCaptureAspectRatio,
   STUDIO_BG3D_CAPTURE_ASPECT_CUSTOM_PRESET_ID,
+  STUDIO_BG3D_CAPTURE_ASPECT_CUT_PRESET_ID,
   STUDIO_BG3D_CAPTURE_ASPECT_PRESETS,
 } from "./studio-bg3d-capture-frame-geometry";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -54,8 +56,10 @@ export function StudioBg3dAssistantCrop({
   const [notice, setNotice] = useState<{ framing?: StageActorFraming; text: string } | null>(null);
   const aspectId = useId();
   const aspectHintId = `${aspectId}-hint`;
-  const aspectPresetId = matchStudioBg3dCaptureAspectPreset(aspectRatio);
-  const retainedAspectRatio = aspectRatio !== null
+  const cutRatio = h.targetCut ? normalizeStudioBg3dCaptureAspectRatio(h.targetCut.width / h.targetCut.height) : null;
+  const isCutRatio = cutRatio !== null && aspectRatio === cutRatio;
+  const aspectPresetId = isCutRatio ? STUDIO_BG3D_CAPTURE_ASPECT_CUT_PRESET_ID : matchStudioBg3dCaptureAspectPreset(aspectRatio);
+  const retainedAspectRatio = aspectRatio !== null && !isCutRatio
     && !SIMPLE_CAPTURE_ASPECT_PRESETS.some((preset) => preset.id === aspectPresetId)
     ? (aspectPresetId === STUDIO_BG3D_CAPTURE_ASPECT_CUSTOM_PRESET_ID
       ? `${aspectRatio.toFixed(2)}:1`
@@ -149,15 +153,17 @@ export function StudioBg3dAssistantCrop({
           disabled={disabled || !h.updateLtExportAspectRatio}
           onChange={(event) => {
             if (disabled || !h.updateLtExportAspectRatio) return;
-            const preset = SIMPLE_CAPTURE_ASPECT_PRESETS.find((option) => option.id === event.target.value);
-            if (!preset) return;
+            const ratio = event.target.value === STUDIO_BG3D_CAPTURE_ASPECT_CUT_PRESET_ID
+              ? cutRatio : SIMPLE_CAPTURE_ASPECT_PRESETS.find((option) => option.id === event.target.value)?.ratio;
+            if (ratio === undefined) return;
             setNotice(null);
-            onChange(preset.ratio);
+            onChange(ratio);
           }}
         >
           {retainedAspectRatio ? (
             <option value={aspectPresetId}>{retainedAspectRatio}</option>
           ) : null}
+          {cutRatio !== null ? <option value={STUDIO_BG3D_CAPTURE_ASPECT_CUT_PRESET_ID}>{bt("고른 컷", "Selected cut")}</option> : null}
           {SIMPLE_CAPTURE_ASPECT_PRESETS.map((preset) => (
             <option key={preset.id} value={preset.id}>
               {preset.ratio === null ? bt("화면 맞춤", "Fit to view") : preset.id.replace("-", ":")}
@@ -166,7 +172,9 @@ export function StudioBg3dAssistantCrop({
         </select>
       </div>
       <p id={aspectHintId} className={compact ? "sr-only" : "text-xs leading-relaxed text-fg-2 [word-break:keep-all]"} aria-live="polite">
-        {aspectRatio === null
+        {isCutRatio ? bt("점선 테두리 안쪽이 고른 컷을 채워요.", "The area inside the dashed frame fills the selected cut.")
+          : cutRatio !== null ? bt("고른 컷을 채워요. 비율이 달라 넘치는 곳은 컷이 잘라요.", "Fills the selected cut. The cut trims whatever doesn't fit.")
+          : aspectRatio === null
           ? bt("3D 화면 전체를 사용해 화면 크기에 따라 삽입 비율이 달라져요.", "Uses the full 3D view, so the insert ratio follows the view size.")
           : bt("3D 화면의 점선 테두리 안쪽을 삽입해요.", "Inserts the area inside the dashed frame in the 3D view.")}
       </p>

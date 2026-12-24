@@ -489,7 +489,7 @@ export function StudioBg3dLtPanel({
                     <p className="mt-0.5 text-xs leading-relaxed text-fg-3" aria-live="polite">
                       {ltExportAspectRatio === null
                         ? "자동으로 두면 3D 창 크기에 따라 삽입 구도가 달라져요. 구도를 맞추려면 비율을 고정하세요."
-                        : "고정하면 뷰포트의 점선 안쪽만 삽입돼요."}
+                        : ltCaptureAspectPresetId === "cut" ? "뷰포트의 점선 안쪽이 고른 컷을 채워요." : "고정하면 뷰포트의 점선 안쪽만 삽입돼요."}
                     </p>
                   </div>
                   <select

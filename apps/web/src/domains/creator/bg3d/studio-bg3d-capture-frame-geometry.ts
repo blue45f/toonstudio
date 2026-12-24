@@ -243,6 +243,7 @@ export function resolveStudioBg3dCaptureFrameCameraSettings<
 
 export const STUDIO_BG3D_CAPTURE_ASPECT_VIEWPORT_PRESET_ID = "viewport";
 export const STUDIO_BG3D_CAPTURE_ASPECT_DOCUMENT_PRESET_ID = "document";
+export const STUDIO_BG3D_CAPTURE_ASPECT_CUT_PRESET_ID = "cut";
 export const STUDIO_BG3D_CAPTURE_ASPECT_CUSTOM_PRESET_ID = "custom";
 
 /**
@@ -284,6 +285,26 @@ export function createStudioBg3dDocumentCaptureAspectPreset(
     label: `문서 캔버스 비율 (${Math.round(canvasWidth)}×${Math.round(canvasHeight)})`,
     ratio,
   });
+}
+
+interface StudioBg3dCaptureAspectSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** 고를 수 있는 비율. 컷을 고르고 열었으면 그 컷의 비율을 자동 다음에 둔다. 이미 목록에 있는 비율은 되풀이하지 않는다. */
+export function listStudioBg3dCaptureAspectPresets({ canvas, cut }: {
+  readonly canvas?: StudioBg3dCaptureAspectSize | undefined;
+  readonly cut?: StudioBg3dCaptureAspectSize | undefined;
+}): readonly StudioBg3dCaptureAspectPreset[] {
+  const [viewport, ...fixed] = STUDIO_BG3D_CAPTURE_ASPECT_PRESETS;
+  const document = createStudioBg3dDocumentCaptureAspectPreset(canvas?.width, canvas?.height);
+  const ratio = cut ? normalizeStudioBg3dCaptureAspectRatio(cut.width / cut.height) : null;
+  const ofCut = cut && ratio !== null && matchStudioBg3dCaptureAspectPreset(ratio) === STUDIO_BG3D_CAPTURE_ASPECT_CUSTOM_PRESET_ID
+    ? { id: STUDIO_BG3D_CAPTURE_ASPECT_CUT_PRESET_ID, label: `고른 컷 비율 (${Math.round(cut.width)}×${Math.round(cut.height)})`, ratio }
+    : null;
+  const isSame = document && ofCut && matchStudioBg3dCaptureAspectPreset(document.ratio, [ofCut]) === ofCut.id;
+  return [viewport!, ...(ofCut ? [ofCut] : []), ...(document && !isSame ? [document] : []), ...fixed];
 }
 
 /** 현재 비율에 해당하는 프리셋 id. 어디에도 맞지 않으면 "custom". */

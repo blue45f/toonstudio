@@ -15,7 +15,7 @@ import { mapStudioBg3dPerspectiveGuidesToAnchor } from "../contracts/studio-3d-i
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import { uid } from "../workspace/studio-id";
-import { createCanvasImageElement } from "../studio-image-placement";
+import { describeStudioBg3dInsertion, placeStudioBg3dImage, planStudioBg3dInsertion } from "../bg3d/studio-bg3d-cut-placement";
 import { isEffectivelyLocked } from "../layer/layers";
 import { commitStudioLinked3dPreparedPass, prepareStudioLinked3dLinePass } from "../workspace/linked-3d-pass-transaction";
 import { detachStudioLinked3dCorrections, materializeStudioLinked3dLinePassLocator, removeStudioLinked3dRenderLinks, upsertStudioLinked3dRenderLink } from "../workspace/linked-3d-render-document";
@@ -74,6 +74,9 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     setError(null);
     setStatusNotice(null);
     const sixPass = !!result.bg3dScene.output.sixPassLt;
+    // 새로 넣을 때만 자리를 정한다. 이미 넣은 배경을 고치면 작가가 옮겨 둔 자리를 지킨다.
+    const insertion = targetElementId || !host.nextAssetInsertionPlacement ? undefined
+      : planStudioBg3dInsertion(host.selected, elements, groups, host.nextAssetInsertionPlacement);
     const pinnedVrm = result.bg3dScene.pinnedVersionedCut?.source.linkedVrm;
     if (pinnedVrm) {
       const expectedCastScope = workId ? studioTeamCutVrmDocumentScope(workId, activePage.id) : studioCutVrmDocumentScope(cutDocumentKey, activePage.id);
@@ -95,8 +98,10 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         const writeContext = scoped && (!scoped.snapshot?.fullEdit || scoped.mappedFullEdit) ? scoped.purposeContext() : undefined;
         const { publishTeamVrmCutLayer } = await import("../scene-3d/core-runtime/studio-team-vrm-cut-publish");
         const added = await publishTeamVrmCutLayer({ workId, pageId: activePage.id, session: ticket, canvasWidth: canvasW, canvasHeight: canvasH,
-          current, existing: id => host.activeElementsRef.current.find((el: { id: string }) => el.id === id), add: addEl, result, writeContext, previous });
-        if (added) setStatusNotice("모델과 채색을 작품에 저장하고 고정 컷 레이어를 추가했어요.");
+          current, existing: id => host.activeElementsRef.current.find((el: { id: string }) => el.id === id), add: addEl, result, writeContext, previous,
+          // 저장을 다시 시도할 때 같은 레이어로 알아보도록, 컷을 고르지 않았으면 화면 위치와 상관없이 페이지 가운데에 둔다.
+          place: insertion?.cut && (image => placeStudioBg3dImage(image, result, insertion, elements)) });
+        if (added) setStatusNotice(["모델과 채색을 작품에 저장하고 고정 컷 레이어를 추가했어요.", describeStudioBg3dInsertion(insertion, false)].filter(Boolean).join(" "));
         return added;
       } catch (cause) {
         const error = cause instanceof Error ? cause : new Error("팀 컷을 저장하지 못했어요. 권한과 연결을 확인하고 다시 시도하세요.");
@@ -187,14 +192,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         });
         return true;
       }
-      const mergedImage = createCanvasImageElement({
-        id: uid(),
-        src: result.compositePngDataUrl,
-        canvasWidth: canvasW,
-        canvasHeight: canvasH,
-        sourceWidth: result.width,
-        sourceHeight: result.height,
-      });
+      const mergedImage = placeStudioBg3dImage({ id: uid(), src: result.compositePngDataUrl, canvasWidth: canvasW, canvasHeight: canvasH }, result, insertion, elements);
       if (!addEl({
         ...mergedImage,
         name: "3D LT 배경 · 병합",
@@ -204,6 +202,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         elementId: mergedImage.id,
         src: result.compositePngDataUrl,
       });
+      setStatusNotice(describeStudioBg3dInsertion(insertion, false));
       return true;
     }
 
@@ -233,6 +232,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         allocatedBundleId: uid(),
         allocatedGroupId: uid(),
         dccSource: bg3dDccSourceRef.current,
+        insertion,
       });
       if (!realtimePlan.ok) {
         setError("code" in realtimePlan
@@ -258,7 +258,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
           ? ` 캐릭터 ${realtimePlan.hiddenElementIds.length}명과의 공유 연결도 함께 저장했어요.`
           : " 배경 전용 공유 장면으로 저장했어요.";
       setStatusNotice(
-        `실시간 공동 편집이라 컬러·톤·선화를 한 레이어로 합쳐 추가했어요. 3D 장면 원본은 그대로 남아 다시 편집할 수 있어요.${sharedStageNotice}`,
+        `실시간 공동 편집이라 컬러·톤·선화를 한 레이어로 합쳐 추가했어요. 3D 장면 원본은 그대로 남아 다시 편집할 수 있어요.${sharedStageNotice}${insertion?.cut ? ` ${describeStudioBg3dInsertion(insertion)}` : ""}`,
       );
       if (realtimePlan.restoredElementIds.length > 0) {
         announceDrawingShortcut(
@@ -319,14 +319,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       }
     }
 
-    const template = createCanvasImageElement({
-      id: uid(),
-      src: anchorLayer.pngDataUrl,
-      canvasWidth: canvasW,
-      canvasHeight: canvasH,
-      sourceWidth: renderResult.width,
-      sourceHeight: renderResult.height,
-    });
+    const template = placeStudioBg3dImage({ id: uid(), src: anchorLayer.pngDataUrl, canvasWidth: canvasW, canvasHeight: canvasH }, renderResult, insertion, elements);
     const previousManifest = previousBundle?.revisions.find((revision: { renderRevisionId: string }) => revision.renderRevisionId === previousBundle.activeRevisionId) ?? restoredManifests.at(-1);
     const cutRevisionKey = pinnedVrm && sixPass && workId
       ? await (await import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-vrm-source")).studioFrozenSixPassRevisionKey(result,
@@ -358,6 +351,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         },
       },
       newElementTemplate: template,
+      insertAt: insertion?.at,
     });
     if (!plan.ok) {
       setError(resolveStudioBg3dLtLayerPlanError(plan));
@@ -636,6 +630,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     }
     setSelectedId(plan.anchorElementId);
     setTool("select");
+    if (insertion?.cut) setStatusNotice(describeStudioBg3dInsertion(insertion));
     if (detachEditableComposite) {
       announceDrawingShortcut(
         `3D 배경을 한 장으로 정리했어요. 3D 원본은 그대로 두고 캐릭터 원본 ${stageMutation.restoredElementIds.length}명을 되살렸어요`,

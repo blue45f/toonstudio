@@ -62,7 +62,7 @@ export const MANUAL_ARTICLE_SCENES: Readonly<Record<string, ArticleScenes>> = {
   "background-3d": {
     head: "model",
     steps: {
-      compose: ["shelf", "vanish", "move", "weigh"],
+      compose: ["panel", "shelf", "vanish", "move", "weigh"],
       inference: ["guide", "lock", "adjust", "undo", "map"],
       sketchup: ["note", "drawer", "weigh", "seek"],
     },

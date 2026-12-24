@@ -81,7 +81,7 @@ export const MANUAL_ARTICLE_SCREENS: Readonly<Record<string, ManualArticleScreen
   "background-3d": {
     surface: "three",
     focus: ["library", "gizmo", "viewport"],
-    steps: { compose: ["library", "gizmo", "viewport", "viewport"] },
+    steps: { compose: ["viewport", "library", "gizmo", "viewport", "viewport"] },
   },
   "ai-director": {
     surface: "ai",

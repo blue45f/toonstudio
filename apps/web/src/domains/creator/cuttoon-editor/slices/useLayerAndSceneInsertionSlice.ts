@@ -518,7 +518,7 @@ export function useLayerAndSceneInsertionSlice({
     authorizedWorkAssetScopeId, studioAuthUserId, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, studioCrdtOperationSyncReady,
     collaborationDocumentLocked, studioFilterMaskPublicationClockRef, studioFilterMaskPublicationGenerationRef,
     queueStudioBg3dMagicFilterMaskPublication: (...args: Parameters<typeof queueStudioBg3dMagicFilterMaskPublication>) => queueStudioBg3dMagicFilterMaskPublication(...args),
-    collaborationAccessRef, setDrawingAssistPreview,
+    collaborationAccessRef, setDrawingAssistPreview, selected, nextAssetInsertionPlacement,
   });
   async function addBuiltinRasterAsset(asset: StudioRasterAsset) {
     if (builtinRasterBusyId) return false;

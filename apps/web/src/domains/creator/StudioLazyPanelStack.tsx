@@ -237,7 +237,7 @@ export interface StudioLazyPanelStackProps extends StudioLocalVrmCutHostScope {
   bg3dInitialScene: StudioBg3dSceneDocument | undefined;
   bg3dOperation: "insert" | "update"; bg3dSixPassLtUnavailableReason?: string | null;
   /** View-only LT identity used to resolve the page-owned Shared Stage without exposing a raw target. */
-  bg3dTargetBundleId: string | null;
+  bg3dTargetBundleId: string | null; bg3dSelectedCut: import("./studio-element-model").FrameEl | undefined;
   bg3dBatchRecoveryScope: StudioBg3dShotBatchRecoveryScope | null;
   validateRecoveryAccess: (
     scope: StudioBg3dShotBatchRecoveryScope,
@@ -433,7 +433,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
   bg3dInitialDataUrl,
   bg3dInitialScene,
   bg3dOperation, bg3dSixPassLtUnavailableReason,
-  bg3dTargetBundleId, cutDocumentKey, cutTeamDocument, cutWorkScope,
+  bg3dTargetBundleId, bg3dSelectedCut, cutDocumentKey, cutTeamDocument, cutWorkScope,
   bg3dBatchRecoveryScope,
   validateRecoveryAccess,
   bg3dOpen,
@@ -658,7 +658,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
         bg3dInitialDataUrl={bg3dInitialDataUrl}
         bg3dInitialScene={bg3dInitialScene}
         bg3dOperation={bg3dOperation} bg3dSixPassLtUnavailableReason={bg3dSixPassLtUnavailableReason}
-        bg3dTargetBundleId={bg3dTargetBundleId}
+        bg3dTargetBundleId={bg3dTargetBundleId} bg3dSelectedCut={bg3dSelectedCut}
         bg3dBatchRecoveryScope={bg3dBatchRecoveryScope} studioAuthUserId={studioAuthUserId}
         validateRecoveryAccess={validateRecoveryAccess}
         bg3dOpen={bg3dOpen}

@@ -79,7 +79,7 @@ export type StudioThreeDPreviewPanelStackProps = Pick<
   | "bg3dInitialScene"
   | "bg3dOperation"
   | "bg3dSixPassLtUnavailableReason"
-  | "bg3dTargetBundleId"
+  | "bg3dTargetBundleId" | "bg3dSelectedCut"
   | "bg3dBatchRecoveryScope"
   | "studioAuthUserId"
   | "validateRecoveryAccess"
@@ -265,7 +265,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
   activePage,
   bg3dInitialDataUrl,
   bg3dInitialScene,
-  bg3dTargetBundleId,
+  bg3dTargetBundleId, bg3dSelectedCut,
   bg3dOperation,
   bg3dSixPassLtUnavailableReason,
   bg3dBatchRecoveryScope, studioAuthUserId, cutTeamDocument, cutDocumentKey, cutWorkScope,
@@ -496,7 +496,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
   };
   const backgroundEditor = !transferFailed && !transferLoading && bg3dOpen ? (
     <StudioBackground3D key={documentScope} unappliedDraftOwnerKey={documentScope}
-      documentCanvasSize={activePage ? studioPageCanvasSize(activePage) : undefined}
+      documentCanvasSize={activePage ? studioPageCanvasSize(activePage) : undefined} selectedCut={bg3dSelectedCut}
       open={bg3dOpen}
       initialDataUrl={bg3dInitialDataUrl}
       initialScene={bg3dInitialScene}
