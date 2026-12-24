@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -14,10 +13,6 @@ import {
 } from "./brush/studio-pressure-curve-editor";
 import { fitStudioStylusPressureProfile } from "./brush/studio-stylus-pressure-profile";
 import { setStudioStylusPressureProfile } from "./brush/studio-stylus-pressure-profile-store";
-import {
-  ColorDropThresholdController,
-  type ColorDropSessionState,
-} from "./drawing/studio-pressure-curve-and-colordrop";
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import {
@@ -33,17 +28,11 @@ import { cn } from "@/shared/lib/utils";
 const TEST_W = 320;
 const TEST_H = 78;
 const TEST_POINT_LIMIT = 180;
-const COLORDROP_STORAGE_KEY = "toonstudio:colordrop-settings:v1";
 
 interface StudioPressureTestPoint {
   readonly x: number;
   readonly y: number;
   readonly rawPressure: number;
-}
-
-interface StoredColorDropConfig {
-  readonly thresholdPercent: number;
-  readonly holdDelayMs: number;
 }
 
 type CoalescedPointerEvent = PointerEvent & {
@@ -86,30 +75,6 @@ function normalizedTestPoint(
   return { x, y, rawPressure: normalizedReportedPressure(event) };
 }
 
-function loadStoredColorDropConfig(): StoredColorDropConfig {
-  if (typeof window === "undefined") return { thresholdPercent: 35, holdDelayMs: 450 };
-  try {
-    const raw = window.localStorage.getItem(COLORDROP_STORAGE_KEY);
-    if (!raw) return { thresholdPercent: 35, holdDelayMs: 450 };
-    const parsed = JSON.parse(raw) as Partial<StoredColorDropConfig>;
-    return {
-      thresholdPercent: Math.round(clamp(typeof parsed.thresholdPercent === "number" && Number.isFinite(parsed.thresholdPercent) ? parsed.thresholdPercent : 35, 0, 100)),
-      holdDelayMs: Math.round(clamp(typeof parsed.holdDelayMs === "number" && Number.isFinite(parsed.holdDelayMs) ? parsed.holdDelayMs : 450, 200, 800)),
-    };
-  } catch {
-    return { thresholdPercent: 35, holdDelayMs: 450 };
-  }
-}
-
-function persistColorDropConfig(config: StoredColorDropConfig): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(COLORDROP_STORAGE_KEY, JSON.stringify(config));
-  } catch {
-    // Private mode / quota fallback
-  }
-}
-
 export interface StudioPressureCalibrationPanelProps {
   readonly pressureCurve: number;
   readonly onPressureCurveChange: (value: number) => void;
@@ -131,35 +96,6 @@ export function StudioPressureCalibrationPanel({
   const testPointerIdRef = useRef<number | null>(null);
   const [testPoints, setTestPoints] = useState<readonly StudioPressureTestPoint[]>([]);
   const [splineAppliedNotice, setSplineAppliedNotice] = useState(false);
-
-  const [colorDropConfig, setColorDropConfig] = useState<StoredColorDropConfig>(() =>
-    loadStoredColorDropConfig(),
-  );
-  const colorDropControllerRef = useRef<ColorDropThresholdController>(
-    new ColorDropThresholdController({
-      initialThresholdPercent: colorDropConfig.thresholdPercent,
-      holdDelayMs: colorDropConfig.holdDelayMs,
-      scrubPixelsForFullRange: 200,
-    }),
-  );
-  const [colorDropSession, setColorDropSession] = useState<ColorDropSessionState>({
-    phase: "idle",
-    thresholdPercent: colorDropConfig.thresholdPercent,
-    anchorX: 0,
-    anchorY: 0,
-  });
-  const scrubPointerIdRef = useRef<number | null>(null);
-  const scrubLastXRef = useRef<number>(0);
-  const scrubHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearScrubHoldTimer = (): void => {
-    if (scrubHoldTimerRef.current !== null) {
-      clearTimeout(scrubHoldTimerRef.current);
-      scrubHoldTimerRef.current = null;
-    }
-  };
-
-  useEffect(() => clearScrubHoldTimer, []);
 
   const rawSamples = useMemo(
     () => testPoints.map((point) => point.rawPressure),
@@ -242,87 +178,6 @@ export function StudioPressureCalibrationPanel({
     setSplineAppliedNotice(true);
   };
 
-  const updateColorDropConfig = (patch: Partial<StoredColorDropConfig>): void => {
-    clearScrubHoldTimer();
-    const next: StoredColorDropConfig = {
-      thresholdPercent: Math.round(clamp(patch.thresholdPercent ?? colorDropConfig.thresholdPercent, 0, 100)),
-      holdDelayMs: Math.round(clamp(patch.holdDelayMs ?? colorDropConfig.holdDelayMs, 200, 800)),
-    };
-    setColorDropConfig(next);
-    persistColorDropConfig(next);
-    colorDropControllerRef.current = new ColorDropThresholdController({
-      initialThresholdPercent: next.thresholdPercent,
-      holdDelayMs: next.holdDelayMs,
-      scrubPixelsForFullRange: 200,
-    });
-    setColorDropSession((prev) => ({
-      ...prev,
-      phase: "idle",
-      thresholdPercent: next.thresholdPercent,
-    }));
-  };
-
-  const onScrubPointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    if (event.button !== 0 && event.button !== -1) return;
-    event.preventDefault();
-    clearScrubHoldTimer();
-    scrubPointerIdRef.current = event.pointerId;
-    scrubLastXRef.current = event.clientX;
-    try {
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-    } catch {
-      // ignore
-    }
-    const nowMs = Date.now();
-    const snap = colorDropControllerRef.current.beginDrop(event.clientX, event.clientY, nowMs);
-    setColorDropSession(snap);
-    scrubHoldTimerRef.current = setTimeout(() => {
-      scrubHoldTimerRef.current = null;
-      if (scrubPointerIdRef.current !== event.pointerId) return;
-      const promoted = colorDropControllerRef.current.moveDuringDrop(
-        scrubLastXRef.current,
-        Date.now(),
-      );
-      setColorDropSession(promoted);
-    }, colorDropConfig.holdDelayMs);
-  };
-
-  const onScrubPointerMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    if (scrubPointerIdRef.current !== event.pointerId) return;
-    event.preventDefault();
-    scrubLastXRef.current = event.clientX;
-    const snap = colorDropControllerRef.current.moveDuringDrop(event.clientX, Date.now());
-    if (snap.phase === "scrubbing") clearScrubHoldTimer();
-    setColorDropSession(snap);
-  };
-
-  const finishScrubPointer = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    if (scrubPointerIdRef.current !== event.pointerId) return;
-    clearScrubHoldTimer();
-    scrubPointerIdRef.current = null;
-    try {
-      event.currentTarget.releasePointerCapture?.(event.pointerId);
-    } catch {
-      // ignore
-    }
-    const committed = colorDropControllerRef.current.commitDrop();
-    const nextConfig: StoredColorDropConfig = {
-      ...colorDropConfig,
-      thresholdPercent: committed.thresholdPercent,
-    };
-    setColorDropConfig(nextConfig);
-    persistColorDropConfig(nextConfig);
-    setColorDropSession(committed);
-  };
-
-  const cancelScrubPointer = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    if (scrubPointerIdRef.current !== event.pointerId) return;
-    clearScrubHoldTimer();
-    scrubPointerIdRef.current = null;
-    const cancelled = colorDropControllerRef.current.cancelDrop();
-    setColorDropSession(cancelled);
-  };
-
   return (
     <details
       data-studio-pressure-calibration="true"
@@ -334,7 +189,7 @@ export function StudioPressureCalibrationPanel({
           STUDIO_FOCUS_RING,
         )}
       >
-        <span>{bt("필압 테스트 · 스플라인 자동 보정 · ColorDrop", "Pressure test · auto adjust · ColorDrop")}</span>
+        <span>{bt("필압 테스트 · 스플라인 자동 보정", "Pressure test · auto adjust")}</span>
         <span className="text-xs font-semibold text-fg-3 group-open:hidden">
           {bt("열기", "Open")}
         </span>
@@ -521,81 +376,6 @@ export function StudioPressureCalibrationPanel({
               : say("추천 스플라인 준비됨 · 데드존 {low} · 포화점 {high}", "Fitted curve ready · ignores below {low} · full at {high}", { low: pressurePercent(fittedSplineProfile.deadZone), high: pressurePercent(fittedSplineProfile.saturation) })}
           </p>
         ) : null}
-
-        {/* ColorDrop 450ms 홀드 & 허용 오차 임계값 스크럽 설정 */}
-        <div
-          data-studio-colordrop-settings="true"
-          className="mt-3 space-y-2 border-t border-line/50 pt-2.5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-fg-2">{bt("ColorDrop 채우기 임계값", "ColorDrop fill")}</span>
-            <span className="tabular-nums text-xs font-semibold text-accent">
-              {say("{delay}ms 홀드 · 허용 오차 {tolerance}%", "Hold {delay} ms · tolerance {tolerance}%", { delay: colorDropConfig.holdDelayMs, tolerance: colorDropSession.thresholdPercent })}
-            </span>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="block text-xs text-fg-2">
-              <span className="flex justify-between">
-                <span>{bt("홀드 대기 시간", "Hold time")}</span>
-                <span className="tabular-nums font-semibold text-fg">{colorDropConfig.holdDelayMs}ms</span>
-              </span>
-              <input
-                type="range"
-                aria-label={bt("ColorDrop 홀드 대기 시간", "ColorDrop hold time")}
-                min={200}
-                max={800}
-                step={25}
-                value={colorDropConfig.holdDelayMs}
-                onChange={(event) =>
-                  updateColorDropConfig({ holdDelayMs: Number(event.target.value) })
-                }
-                className={cn("min-h-11 w-full cursor-pointer accent-accent", STUDIO_FOCUS_RING)}
-              />
-            </label>
-            <label className="block text-xs text-fg-2">
-              <span className="flex justify-between">
-                <span>{bt("기본 허용 오차", "Default tolerance")}</span>
-                <span className="tabular-nums font-semibold text-fg">
-                  {colorDropConfig.thresholdPercent}%
-                </span>
-              </span>
-              <input
-                type="range"
-                aria-label={bt("ColorDrop 허용 오차 임계값", "ColorDrop default tolerance")}
-                min={0}
-                max={100}
-                step={1}
-                value={colorDropConfig.thresholdPercent}
-                onChange={(event) =>
-                  updateColorDropConfig({ thresholdPercent: Number(event.target.value) })
-                }
-                className={cn("min-h-11 w-full cursor-pointer accent-accent", STUDIO_FOCUS_RING)}
-              />
-            </label>
-          </div>
-          <div
-            role="group"
-            aria-label={bt("ColorDrop 450ms 스크럽 테스트 바", "ColorDrop test bar")}
-            data-testid="studio-colordrop-scrub-pad"
-            data-colordrop-phase={colorDropSession.phase}
-            onPointerDown={onScrubPointerDown}
-            onPointerMove={onScrubPointerMove}
-            onPointerUp={finishScrubPointer}
-            onPointerCancel={cancelScrubPointer}
-            className="flex min-h-11 cursor-ew-resize touch-none select-none items-center justify-between gap-2 rounded-lg border border-line bg-card/70 px-3 text-xs text-fg-2"
-          >
-            <span>
-              {colorDropSession.phase === "scrubbing"
-                ? bt("좌우로 끌어 허용 오차 조절 중", "Drag left or right to change the tolerance")
-                : colorDropSession.phase === "holding"
-                  ? say("{delay}ms 유지 후 좌우로 끄세요", "Hold for {delay} ms, then drag left or right", { delay: colorDropConfig.holdDelayMs })
-                  : say("누른 채 {delay}ms 유지 후 좌우 스크럽 테스트", "Test: hold for {delay} ms, then drag left or right", { delay: colorDropConfig.holdDelayMs })}
-            </span>
-            <span className="tabular-nums font-bold text-accent">
-              {colorDropSession.thresholdPercent}%
-            </span>
-          </div>
-        </div>
       </div>
     </details>
   );

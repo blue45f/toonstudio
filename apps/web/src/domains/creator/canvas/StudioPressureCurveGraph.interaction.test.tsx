@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioPressureCurveGraph } from "../workspace/StudioPressureCurveGraph";
@@ -31,11 +31,7 @@ function stubCurveGeometry(svg: SVGSVGElement): void {
     }) as DOMRect;
 }
 
-afterEach(() => {
-  vi.useRealTimers();
-  window.localStorage.removeItem("toonstudio:colordrop-settings:v1");
-  cleanup();
-});
+afterEach(cleanup);
 
 describe("StudioPressureCurveGraph interaction", () => {
   it("maps keyboard directions to visible curve output rather than inverted gamma numbers", () => {
@@ -141,7 +137,7 @@ describe("StudioPressureCurveGraph interaction", () => {
     expect(health()).toContain("점검 권장");
   });
 
-  it("시험선 기반 스플라인 자동 피팅과 ColorDrop 450ms 임계값 스크럽이 동작한다", () => {
+  it("시험선 기반 스플라인 자동 피팅이 동작한다", () => {
     const { onPressureCurveChange, view } = renderPressureCurve();
 
     const testPad = view.container.querySelector<SVGSVGElement>(
@@ -193,22 +189,5 @@ describe("StudioPressureCurveGraph interaction", () => {
     expect(fitBtn.hasAttribute("disabled")).toBe(false);
     fireEvent.click(fitBtn);
     expect(onPressureCurveChange).toHaveBeenCalled();
-
-    // ColorDrop 450ms 홀드 & 좌우 스크럽 테스트
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(1000));
-    const scrubPad = screen.getByTestId("studio-colordrop-scrub-pad");
-    fireEvent.pointerDown(scrubPad, { button: 0, pointerId: 11, clientX: 100, clientY: 20 });
-    expect(scrubPad.getAttribute("data-colordrop-phase")).toBe("holding");
-
-    act(() => {
-      vi.advanceTimersByTime(460);
-    });
-    expect(scrubPad.getAttribute("data-colordrop-phase")).toBe("scrubbing");
-
-    fireEvent.pointerMove(scrubPad, { button: 0, pointerId: 11, clientX: 150, clientY: 20 });
-    fireEvent.pointerUp(scrubPad, { button: 0, pointerId: 11, clientX: 150, clientY: 20 });
-    expect(scrubPad.textContent).toContain("60%");
-    expect(window.localStorage.getItem("toonstudio:colordrop-settings:v1")).toContain('"thresholdPercent":60');
   });
 });

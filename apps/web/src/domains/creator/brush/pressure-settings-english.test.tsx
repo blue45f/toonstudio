@@ -2,7 +2,7 @@
 
 /** 영어 화면의 필압 설정에 한국어가 남지 않는지 지킨다. */
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
@@ -41,7 +41,6 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 
 beforeEach(() => showStudioIn("en"));
 afterEach(() => {
-  vi.useRealTimers();
   cleanup();
   resetStudioPenButtonPolicy();
   resetStudioStylusPressureProfile();
@@ -77,18 +76,6 @@ describe("영어 화면의 필압 설정", () => {
     expect(hangulOnScreen(container)).toEqual([]);
     click("Fit curve to my stroke");
     expect(container.textContent).toMatch(/Fitted curve applied/u);
-    expect(hangulOnScreen(container)).toEqual([]);
-  });
-
-  it("ColorDrop 시험 칸이 할 일을 영어로 알린다", () => {
-    vi.useFakeTimers();
-    const container = show();
-    const pad = screen.getByRole("group", { name: "ColorDrop test bar" });
-    expect(pad.textContent).toContain("Test: hold for 450 ms, then drag left or right");
-    fireEvent.pointerDown(pad, { button: 0, pointerId: 9, clientX: 100, clientY: 20 });
-    expect(pad.textContent).toContain("Hold for 450 ms, then drag left or right");
-    act(() => { vi.advanceTimersByTime(460); });
-    expect(pad.textContent).toContain("Drag left or right to change the tolerance");
     expect(hangulOnScreen(container)).toEqual([]);
   });
 
