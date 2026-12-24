@@ -277,7 +277,7 @@ const ARTICLES: readonly StudioGuidedHelpArticle[] = [
     checks: ["잠긴 레이어의 요소는 선택하거나 옮길 수 없을 수 있어요."],
     tips: ["Shift를 누른 채 클릭하면 기존 선택에 요소를 더할 수 있어요."],
     problems: [
-      { title: "뒤에 있는 요소가 계속 선택돼요", cause: "요소가 겹친 순서나 투명한 영역 때문에 다른 요소가 잡힐 수 있어요.", fix: "레이어 패널에서 원하는 요소를 직접 고르거나 다른 요소를 잠시 숨긴 뒤 다시 선택하세요." },
+      { title: "뒤에 있는 요소가 계속 선택돼요", cause: "요소가 겹친 순서나 투명한 영역 때문에 다른 요소가 잡힐 수 있어요.", fix: "그 자리를 마우스 오른쪽 단추로 누르고 «여기 겹친 레이어»에서 고르세요. 레이어 패널에서 직접 골라도 돼요." },
     ],
     aliases: ["move tool", "selection", "선택 도구", "오브젝트 선택", "이동"],
     relatedIds: ["tool.transform", "workflow.layers"],

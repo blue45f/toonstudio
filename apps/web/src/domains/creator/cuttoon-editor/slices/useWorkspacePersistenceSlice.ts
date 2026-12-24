@@ -10,6 +10,7 @@ import {
 import type { TemplateSpec } from "../../assets/studio-page-templates";
 import type { StudioPendingStrokeDurabilityReason } from "../../studio-autosave";
 import { recordStudioHotPathRender } from "../../canvas/studio-canvas-shared-runtime";
+import type { StudioCanvasMenuState } from "../../canvas/studio-canvas-menu-state";
 import type { StudioClip } from "../../workspace/clips";
 import { type GroupSelectionState, expandSelectionIdsToGroupUnits } from "../../workspace/group-selection";
 import type { StudioGroupUniformResizeBounds } from "../../studio-group-uniform-resize";
@@ -225,12 +226,7 @@ export function useWorkspacePersistenceSlice({
   });
   const [panelSplitRatio, setPanelSplitRatio] = useState(50);
   // 우클릭 컨텍스트 메뉴 상태
-  const [contextMenu, setContextMenu] = useState<{
-    visible: boolean;
-    x: number;
-    y: number;
-    elId: string | null;
-  }>({ visible: false, x: 0, y: 0, elId: null });
+  const [contextMenu, setContextMenu] = useState<StudioCanvasMenuState>({ visible: false, x: 0, y: 0, elId: null });
   // 미니맵 스크롤 정보 상태. 여기 있는 값은 **정착된** 뷰포트다 — 팬/스크롤 프레임마다
   // 갱신되는 살아 있는 좌표는 아래 scrollViewportStore 가 들고 있고, 프레임 정확도가 필요한
   // 구독자(룰러 바·미니맵 뷰포트 박스)만 그 스토어를 본다. 줌 제스처가 틱마다 setZoom 을

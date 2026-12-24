@@ -169,7 +169,7 @@ const ARTICLES_EN: Readonly<Record<string, EnglishArticle>> = {
     checks: ["Elements on a locked layer may not be selectable or movable."],
     tips: ["Hold Shift and click to add an element to the selection."],
     problems: [
-      ["It keeps selecting the element behind", "The stacking order or a transparent area can catch a different element.", "Pick the element directly in the layer panel, or hide the other one for a moment and select again."],
+      ["It keeps selecting the element behind", "The stacking order or a transparent area can catch a different element.", "Right-click that spot and choose the layer under “Layers at this spot”. You can also pick it in the layer panel."],
     ],
   },
   "tool.transform": {

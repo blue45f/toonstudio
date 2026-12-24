@@ -34,6 +34,8 @@ import {
   studioChromeIconClass,
 } from "../workspace/chrome-ui";
 
+import { StudioLayersHere, type StudioLayerHere } from "./StudioLayersHere";
+
 export type StudioCanvasLayerReorder = "front" | "forward" | "backward" | "back";
 
 export interface StudioCanvasContextMenuProps {
@@ -42,6 +44,9 @@ export interface StudioCanvasContextMenuProps {
   y: number;
   hasElement: boolean;
   locked: boolean;
+  /** 누른 자리에 겹쳐 보이는 레이어. 위에 있는 것부터다. */
+  layersHere?: readonly StudioLayerHere[];
+  onPickLayer?: (elementId: string) => void;
   onEditVrm?: () => void;
   onRefreshLinkedCuts?: () => void;
   onEditBackground3d?: () => void;
@@ -75,6 +80,8 @@ export function StudioCanvasContextMenu({
   y,
   hasElement,
   locked,
+  layersHere = [],
+  onPickLayer,
   onEditVrm,
   onRefreshLinkedCuts,
   onEditBackground3d,
@@ -229,6 +236,7 @@ export function StudioCanvasContextMenu({
           ) : null}
         </div>
       ) : null}
+      {onPickLayer ? <StudioLayersHere layers={layersHere} onPick={(elementId) => runAndClose(() => onPickLayer(elementId), onClose)} /> : null}
       {onOpenQuickAccess ? <button type="button" role="menuitem" tabIndex={-1} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-fg hover:bg-raised"
         onClick={() => runAndClose(onOpenQuickAccess, onClose)}><Compass size={18} aria-hidden />커서 근처 빠른 실행</button> : null}
       {hasElement ? (
