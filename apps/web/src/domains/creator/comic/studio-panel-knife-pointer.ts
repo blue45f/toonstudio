@@ -17,11 +17,11 @@ import { polygonFrameToSvgPath, splitFrameDiagonal } from "../manga-toolkit/mang
 import { containingPanel, elBounds } from "../workspace/element-geometry";
 import {
   createFrameFolderGroupForNewFrame,
-  formatFrameFolderGroupName,
   planBindSelectionToFrameFolder,
   planSharedGutterSegments,
   type SharedGutterSegment,
 } from "../studio-frame-folder";
+import { isFrameFolderGroupName, possibleFrameFolderGroupNames } from "./studio-frame-folder-name";
 import { panelKnifeRejection, panelKnifeStatus } from "./studio-panel-knife-status";
 
 import type { El } from "../studio-element-model";
@@ -378,8 +378,7 @@ export function findFrameFolderGroup(
     if (matched) return matched;
   }
   if (groups.length === 0) return null;
-  const namedTargets = new Set<string>([formatFrameFolderGroupName(frame.id)]);
-  if (frame.name?.trim()) namedTargets.add(formatFrameFolderGroupName(frame.name));
+  const namedTargets = new Set([frame.id, ...(frame.name?.trim() ? [frame.name] : [])].flatMap(possibleFrameFolderGroupNames));
   const byName = groups.find((group) => namedTargets.has(group.name));
   if (byName) return byName;
 
@@ -388,7 +387,7 @@ export function findFrameFolderGroup(
   for (const el of elements) {
     if (el.type === "frame" || el.hidden || !el.groupId) continue;
     const group = groupById.get(el.groupId);
-    if (!group || !group.name.startsWith("컷 폴더")) continue;
+    if (!group || !isFrameFolderGroupName(group.name)) continue;
     if (el.frameClipId === frame.id || (el.frameClipId === undefined && containingPanel(el, elements)?.id === frame.id)) hits.add(group.id);
   }
   return hits.size === 1 ? (groupById.get([...hits][0]!) ?? null) : null;

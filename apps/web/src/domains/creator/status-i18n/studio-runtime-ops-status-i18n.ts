@@ -242,8 +242,8 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.layerOps.reviewLockedEdit": "This page is review-locked. Unlock it before editing layers.",
   "studio.frozenStatus6.layerOps.imageLayersOnly": "Only image layers can be merged with extended blending.",
   "studio.frozenStatus6.layerOps.blendApplyFailed": "Could not apply the extended blend (image pixel read/encode failed).",
-  "studio.frozenStatus6.layerOps.frameNotFound": "Could not find a frame to group into a shot folder.",
-  "studio.frozenStatus6.layerOps.selectOtherLayers": "Select the other layers to group into the shot folder first.",
+  "studio.frozenStatus6.layerOps.frameNotFound": "Could not find a cut to make a cut folder for.",
+  "studio.frozenStatus6.layerOps.selectOtherLayers": "First select the other layers to put in the cut folder.",
   "studio.frozenStatus6.layerOps.reviewLockedDelete": "This page is review-locked. Unlock it before deleting layers.",
   "studio.frozenStatus6.layerOps.stageLinkCleanupFailed": "Could not safely clean up the original links of the 3D background to delete. Check the link state and try again.",
 });

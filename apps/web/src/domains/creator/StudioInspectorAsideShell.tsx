@@ -9,6 +9,7 @@ import { isStudioFillLayer } from "./fill/studio-fill-layer";
 import { StudioLayerBorderEffectPanel } from "./layer/StudioLayerBorderEffectPanel";
 import { StudioLayerCompsPanel } from "./layer/StudioLayerCompsPanel";
 import { EMPTY_LAYER_EFFECTS_STACK } from "./layer/studio-layer-effects-stack";
+import { layerNotices } from "./layer/studio-layer-notices";
 import { buildPageElementsFromInstantiatedTemplate } from "./layer/studio-layer-template";
 import { StudioLayerTonePanel } from "./layer/StudioLayerTonePanel";
 import { StudioReferenceCanvasCard } from "./workspace/StudioReferenceCanvasCard";
@@ -124,7 +125,7 @@ export function StudioInspectorAsideShell({
     const restored = resolveRestorableDeletedLayerElements(deletedCacheRef.current, elements, entry);
     if (restored.length > 0 && commit([...elements, ...restored])) {
       restored.forEach((el) => deletedCacheRef.current.delete(el.id));
-      model.announceDrawingShortcut(`${restored.length}개 레이어를 휴지통에서 복구했어요`);
+      model.announceDrawingShortcut(layerNotices.restored(restored.length));
       return;
     }
     if (restored.length === 0) handleLayerNavigatorAction({ type: "create-group", seedIds: [], name: entry.label, activateForDrawing: true });

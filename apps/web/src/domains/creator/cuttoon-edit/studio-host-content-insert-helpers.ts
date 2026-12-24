@@ -19,6 +19,7 @@ import { elBounds } from "../workspace/element-geometry";
 import { followStudioElementLinks } from "../workspace/element-links";
 import type { El, FrameEl } from "../studio-element-model";
 import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
+import { unnamedFrameLabel } from "../comic/studio-frame-folder-name";
 import { uid } from "../workspace/studio-id";
 import {
   createLayerGroup,
@@ -75,7 +76,7 @@ export function runStudioAddFrame({
     width: Math.max(1, canvasW - margin * 2),
     height,
   };
-  const folder = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: uid() });
+  const folder = createFrameFolderGroupForNewFrame({ frameLabel: unnamedFrameLabel(), groupId: uid() });
   updateActivePage({
     elements: [...elements, frame],
     groups: folder ? [...groups, folder] : [...groups],

@@ -16,6 +16,9 @@ import {
   type LayerGroup,
   type LayerItemLike,
 } from "./layer/layers";
+import { formatFrameFolderGroupName } from "./comic/studio-frame-folder-name";
+
+export { formatFrameFolderGroupName } from "./comic/studio-frame-folder-name";
 
 export interface FrameFolderFrameLike {
   readonly id: string;
@@ -641,15 +644,6 @@ export function applyVerticalGapDragPlan<T extends SharedGutterDragElementLike>(
 
 function freezeGroup(group: LayerGroup): LayerGroup {
   return Object.freeze({ ...group });
-}
-
-/**
- * Build a frame-folder group name (CSP-class "컷 폴더").
- * Labels are truncated to keep navigator chrome readable.
- */
-export function formatFrameFolderGroupName(frameLabel: string): string {
-  const trimmed = frameLabel.trim().slice(0, 120);
-  return trimmed.length > 0 ? `컷 폴더 · ${trimmed}` : "컷 폴더";
 }
 
 /**

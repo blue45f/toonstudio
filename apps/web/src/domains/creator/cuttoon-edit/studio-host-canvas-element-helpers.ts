@@ -30,6 +30,7 @@ import { elBounds } from "../workspace/element-geometry";
 import type { BubbleEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import { insertFrame } from "../timeline/frame-animation";
 import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
+import { unnamedFrameLabel } from "../comic/studio-frame-folder-name";
 import type { LayerGroup } from "../layer/layers";
 import type { StudioMacroCommand } from "../studio-macro-recorder";
 import type { StudioInsertedRow } from "./studio-host-content-insert-helpers";
@@ -203,7 +204,7 @@ export function planStudioSplitFrameSelected(input: {
 
   const nextElements = relinkStudioSplitPanel(input.elements.filter((e) => e.id !== f.id), f.id, f1, f2);
   const splitLabel =
-    "name" in f && typeof f.name === "string" && f.name.trim() ? f.name : "컷";
+    "name" in f && typeof f.name === "string" && f.name.trim() ? f.name : unnamedFrameLabel();
   const folder1 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
   const folder2 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
   return {
@@ -258,8 +259,8 @@ export function planStudioDiagonalSplitFrames(input: {
     height: lowerH,
     points: [0, t1 - t2, w, 0, w, lowerH, 0, lowerH],
   };
-  const folderUpper = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: input.allocateId() });
-  const folderLower = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: input.allocateId() });
+  const folderUpper = createFrameFolderGroupForNewFrame({ frameLabel: unnamedFrameLabel(), groupId: input.allocateId() });
+  const folderLower = createFrameFolderGroupForNewFrame({ frameLabel: unnamedFrameLabel(), groupId: input.allocateId() });
   return {
     elements: [...input.elements, upper, lower],
     groups: [...input.groups, ...(folderUpper ? [folderUpper] : []), ...(folderLower ? [folderLower] : [])],

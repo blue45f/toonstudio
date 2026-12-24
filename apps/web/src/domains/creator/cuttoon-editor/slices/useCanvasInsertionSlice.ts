@@ -26,6 +26,7 @@ import { preloadStudioTextEditOverlay } from "../../studio-page-lazy-ui";
 import { buildStudioShortcutHandler } from "../../studio-page-shortcut-dispatcher";
 import { useStudioDeviceInput } from "../../device-input/useStudioDeviceInput";
 import { resolveNextArtistLayerName } from "../../layer/studio-drawing-layer-name";
+import { layerNames } from "../../layer/studio-layer-notices";
 import type { StudioPublishAiProvenance } from "../../studio-publish-preflight";
 import { studioWorkAssetSourceReplacementReason } from "../../project/work-asset-edit-guard";
 import type { StudioBgScene } from "../../StudioToolBeltContent";
@@ -429,7 +430,7 @@ export function useCanvasInsertionSlice({
     createDrawingLayer: () => {
       if (masterEditMode) return;
       handleLayerNavigatorAction({
-        type: "create-group", seedIds: [], activateForDrawing: true, name: resolveNextArtistLayerName(groups, "선화"),
+        type: "create-group", seedIds: [], activateForDrawing: true, name: resolveNextArtistLayerName(groups, layerNames.lineArt()),
       });
     },
     eyedropperActive, setEyedropperActive,
