@@ -42,6 +42,7 @@ import { useStudioAppliedFilterDraw } from "./filter/studio-applied-filter-conte
 import { announceStudioFilterSkipped, studioFilterTimeoutText } from "./filter/studio-filter-skipped-notice";
 import { refreshStudioRasterPresentationCaches } from "./render/studio-raster-presentation-cache";
 import { useStudioHeldFilteredPicture } from "./render/useStudioHeldFilteredPicture";
+import { useStudioScreenPicture } from "./render/useStudioScreenPicture";
 import {
   evaluateStudioAnimatedImageFilterCapability,
   startStudioAnimatedImageFilterFrameLoop,
@@ -602,7 +603,8 @@ export function StudioKonvaImageNode({
   // The exact just-encoded canvas can render immediately while the canonical PNG continues
   // decoding above. A different src never reuses it, so undo/remote edits fail closed.
   const decodedImg = loadedImage?.src === el.src ? loadedImage.image : undefined;
-  const img: StudioRasterDisplaySource | undefined = rasterEditSurface ?? decodedImg;
+  const screenPicture = useStudioScreenPicture(decodedImg, el);
+  const img: StudioRasterDisplaySource | undefined = rasterEditSurface ?? (screenPicture.isReady ? decodedImg : undefined);
   const flipped = !!el.flipped;
   const flippedY = !!el.flippedY;
   const isAnimatedGif = !!el.isAnimatedGif;
@@ -2002,6 +2004,7 @@ export function StudioKonvaImageNode({
         innerRef(n);
       }}
       image={imageSource}
+      sceneFunc={imageSource === decodedImg ? screenPicture.draw : undefined}
       x={el.x}
       y={el.y}
       width={el.width}
@@ -2019,14 +2022,7 @@ export function StudioKonvaImageNode({
       shadowOpacity={el.shadowOpacity ?? 1}
       cornerRadius={el.cornerRadius ?? 0}
       {...toKonvaSkewAttrs(el)}
-      {...resizableNodeProps<Partial<ImageEl>>({
-        draggable,
-        dragBoundFunc,
-        onSelect,
-        onChange,
-        onInteractionBegin,
-        onInteractionEnd,
-      })}
+      {...resizableNodeProps<Partial<ImageEl>>({ draggable, dragBoundFunc, onSelect, onChange, onInteractionBegin, onInteractionEnd })}
       onDragEnd={(e) => {
         // 패널 자동맞춤(studio-panel-autofit) — resizableNodeProps 의 기본 onDragEnd({x,y}만
         // 패치)를 이 이미지 한정으로 덮어쓴다. autoFitFrames 는 호출부(renderEl)가 이미 "그룹

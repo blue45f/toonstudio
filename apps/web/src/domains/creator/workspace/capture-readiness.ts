@@ -20,6 +20,7 @@ import {
   waitForStudioRasterImagePresentations,
   type StudioRasterImagePresentationIdentity,
 } from "../render/studio-raster-image-presentation";
+import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 
 import type { StudioLinked3dPassCasAuthority } from "./linked-3d-pass-transaction";
 
@@ -523,6 +524,7 @@ export async function waitForStudioCaptureReady<
     timeoutMs, frameCount: 0, commitChecked: false,
   };
   diagnostics.mark("started", observed);
+  const releaseScreenPictures = holdStudioScreenPictures();
   const observeCommit = (fields: StudioCaptureDiagnosticFields) => {
     const changed = Object.entries(fields).some(([key, value]) => Reflect.get(observed, key) !== value);
     Object.assign(observed, fields);
@@ -673,6 +675,8 @@ export async function waitForStudioCaptureReady<
     }
     diagnostics.mark("failed", observed);
     throw error;
+  } finally {
+    releaseScreenPictures();
   }
 }
 
