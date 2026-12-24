@@ -8,7 +8,7 @@ import { StudioInspectorAsideBody } from "../StudioInspectorAsideBody";
 import { StudioStrokeToBalloonCard } from "./StudioStrokeToBalloonCard";
 
 import type { ComponentProps, ReactNode } from "react";
-import type { StudioStrokeBalloon } from "./studio-closed-stroke";
+import type { StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
 import type { DrawEl, El } from "../studio-element-model";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -65,7 +65,7 @@ describe("닫힌 획의 «말풍선으로 바꾸기»", () => {
 
   it.each([
     ["처음과 끝이 이어진 선", { points: loop(0.7) }],
-    ["너무 작아서", { points: loop(1.02, 0.12) }],
+    ["안쪽이 좁아", { points: loop(1.02, 0.12) }],
     ["대칭으로 그린 선", { symmetry: { type: "vertical", centerX: 300, centerY: 260 } }],
   ] as const)("바꿀 수 없으면 단추 대신 까닭을 말한다: %s", (reason, extra) => {
     openCard(stroke(extra as Partial<DrawEl>));

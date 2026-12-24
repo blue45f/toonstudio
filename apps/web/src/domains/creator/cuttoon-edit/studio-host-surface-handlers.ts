@@ -9,7 +9,7 @@ import {
   captureStudioLayerCompLeaseRelease,
   captureStudioLayerCompSynchronization,
 } from "../layer/studio-layer-comp-synchronization";
-import { replaceStrokeWithBalloon } from "../lettering/studio-closed-stroke";
+import { replaceStrokeWithBalloon } from "../lettering/studio-stroke-balloon-swap";
 import { planStudioHokusaiNaturalMediaReplacement } from "../render/studio-hokusai-natural-media-replacement";
 import { pressureCurveValueForPreset } from "../brush/brush";
 import type { DrawMode, Tool } from "../workspace/editor-tool-model";

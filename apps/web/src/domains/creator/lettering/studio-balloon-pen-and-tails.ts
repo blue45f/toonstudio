@@ -129,12 +129,12 @@ function pointToSegmentDistSq(p: BalloonPoint2D, a: BalloonPoint2D, b: BalloonPo
   return (p.x - projX) ** 2 + (p.y - projY) ** 2;
 }
 
-/** 점과 닫힌 다각형 사이의 부호 있는 최단 거리(내부 > 0, 외부 < 0). */
+/** 점과 닫힌 다각형 사이의 부호 있는 최단 거리(내부 > 0, 외부 < 0). 캔버스가 칠하는 대로, 두 바퀴 감긴 가운데도 내부로 본다. */
 export function signedDistanceToPolygon(
   point: BalloonPoint2D,
   polygon: readonly BalloonPoint2D[],
 ): number {
-  let inside = false;
+  let winding = 0;
   let minDistSq = Infinity;
   const n = polygon.length;
   for (let i = 0, j = n - 1; i < n; j = i, i += 1) {
@@ -144,13 +144,13 @@ export function signedDistanceToPolygon(
       a.y > point.y !== b.y > point.y &&
       point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y || 1e-9) + a.x
     ) {
-      inside = !inside;
+      winding += a.y > point.y ? 1 : -1;
     }
     const dSq = pointToSegmentDistSq(point, a, b);
     if (dSq < minDistSq) minDistSq = dSq;
   }
   const dist = Math.sqrt(minDistSq);
-  return inside ? dist : -dist;
+  return winding === 0 ? -dist : dist;
 }
 
 interface ProbeCell {
@@ -301,7 +301,8 @@ function isBoxInside(polygon: readonly BalloonPoint2D[], center: BalloonPoint2D,
 /** `center`를 가운데로 두고 윤곽 안에 들어가는 가장 넓은 상자의 반폭·반높이. */
 function largestBoxAround(polygon: readonly BalloonPoint2D[], center: BalloonPoint2D, reachX: number, reachY: number): { readonly halfW: number; readonly halfH: number } {
   let best = { halfW: 0, halfH: 0 };
-  for (let share = 0.3; share <= 1.0001; share += 0.05) {
+  // 깊게 파인 외침 풍선은 가운데 좁은 곳에만 대사가 들어간다.
+  for (let share = 0.1; share <= 1.0001; share += 0.05) {
     const halfW = reachX * share;
     let [low, high] = [0, reachY];
     for (let step = 0; step < 9; step += 1) {

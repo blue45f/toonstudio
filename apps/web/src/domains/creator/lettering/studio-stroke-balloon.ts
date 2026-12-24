@@ -5,9 +5,10 @@ import { isPressureWidthBrush } from "../workspace/node-edit";
 
 import { authorBalloonFromFreehandStroke, computeBalloonInteriorTextBox, type BalloonPoint2D } from "./studio-balloon-pen-and-tails";
 import { bubbleHorizontalPadding, bubbleVerticalPadding, resolveBubbleFontSize } from "./studio-bubble-text-fit";
-import { readStrokeForBalloon, type StudioStrokeBalloon } from "./studio-closed-stroke";
+import { readStrokeForBalloon } from "./studio-closed-stroke";
 
 import type { DrawEl, El } from "../studio-element-model";
+import type { StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
 
 /** 점마다 편집 손잡이가 붙는다. */
 const MAX_POINTS = 240;

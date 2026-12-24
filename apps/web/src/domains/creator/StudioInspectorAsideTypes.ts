@@ -46,7 +46,7 @@ import type {
 import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
 import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "./workspace/editor-tool-model";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./workspace/effect-favorites";
-import type { StudioStrokeBalloon } from "./lettering/studio-closed-stroke";
+import type { StudioStrokeBalloon } from "./lettering/studio-stroke-balloon-swap";
 import type { DrawEl, El, ImageEl } from "./studio-element-model";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
 import type { StudioBlendPreview } from "./studio-blend-preview";

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import { signedDistanceToPolygon } from "./studio-balloon-pen-and-tails";
-import { readStrokeForBalloon, replaceStrokeWithBalloon } from "./studio-closed-stroke";
+import { bubbleSilhouetteLocalPolygon } from "./studio-bubble-merge";
+import { readStrokeForBalloon } from "./studio-closed-stroke";
 import { planStrokeBalloon } from "./studio-stroke-balloon";
+import { replaceStrokeWithBalloon } from "./studio-stroke-balloon-swap";
 import { bubbleHorizontalPadding, bubbleVerticalPadding } from "./studio-bubble-text-fit";
 
 import type { BubbleEl, DrawEl, El } from "../studio-element-model";
@@ -33,6 +35,32 @@ function handDrawnLoop(seed: number, turns = 1.03): Point[] {
     path.push([400 + rx * wobble * Math.cos(angle) + drift, 300 + ry * wobble * Math.sin(angle) + drift]);
   }
   return path;
+}
+
+/** 뾰족한 끝 `count`개가 터져 나온 모양의 꼭짓점. 짝수 번째가 바깥 끝이다. */
+function burst(count: number, inner: number): Point[] {
+  return Array.from({ length: count * 2 }, (_, index): Point => {
+    const [angle, reach] = [(index / count) * Math.PI, index % 2 === 0 ? 1 : inner];
+    return [400 + 150 * reach * Math.cos(angle), 300 + 110 * reach * Math.sin(angle)];
+  });
+}
+
+/** 꼭짓점을 차례로 이어 손으로 따라 그린 선. 떨리고, 끝이 시작점을 조금 지나친다. */
+function traced(corners: readonly Point[], seed = 1): Point[] {
+  const random = randomFrom(seed);
+  const shaky = (value: number) => value + (random() - 0.5) * 1.6;
+  const loop = corners.flatMap(([x, y], index): Point[] => {
+    const [nx, ny] = corners[(index + 1) % corners.length]!;
+    const steps = Math.max(2, Math.round(Math.hypot(nx - x, ny - y) / 5));
+    return Array.from({ length: steps }, (_, step): Point => [shaky(x + ((nx - x) * step) / steps), shaky(y + ((ny - y) * step) / steps)]);
+  });
+  return [...loop, ...loop.slice(0, 3).map(([x, y]): Point => [shaky(x), shaky(y)])];
+}
+
+/** 앱이 그리는 외침·분노 말풍선의 꼭짓점. */
+function ownBurst(variant: "shout" | "angry"): Point[] {
+  const bubble = { id: "own", type: "bubble", variant, text: "", x: 0, y: 0, width: 300, height: 220, fill: "#ffffff", textFill: "#111111", rotation: 0, tail: "none" } as BubbleEl;
+  return pairs(bubbleSilhouetteLocalPolygon(bubble, "classic")).map(([x, y]): Point => [x + 200, y + 150]);
 }
 
 function stroke(path: readonly Point[], extra: Partial<DrawEl> = {}): DrawEl {
@@ -88,6 +116,42 @@ describe("닫힌 획 알아보기", () => {
     expect(obstacleOf(stroke(eight))).toBe("tangled");
     const dot = Array.from({ length: 40 }, (_, index): Point => [100 + 8 * Math.cos(index / 6.2), 100 + 8 * Math.sin(index / 6.2)]);
     expect(obstacleOf(stroke(dot))).toBe("small");
+  });
+
+  it("뾰족하게 터지는 선은 엇갈리지 않았으면 끝이 많거나 깊어도 된다", async () => {
+    const shapes: readonly (readonly [string, Point[]])[] = [
+      ["외침", ownBurst("shout")], ["분노", ownBurst("angry")],
+      ...([[12, 0.55], [14, 0.6], [16, 0.6], [20, 0.7]] as const).map(([count, inner]) => [`${count}개 ${inner}`, burst(count, inner)] as const),
+    ];
+    for (const [name, corners] of shapes) {
+      for (const seed of [1, 2, 3]) {
+        const source = stroke(traced(corners, seed));
+        expect(obstacleOf(source), `${name} ${seed}`).toBeNull();
+        const balloon = (await planStrokeBalloon(source, "balloon"))!;
+        expect(balloon, `${name} ${seed}`).not.toBeNull();
+        for (const [x, y] of textBoxRim(balloon)) {
+          expect(signedDistanceToPolygon({ x, y }, asXY(pairs(balloon.customShapePoints))), `${name} ${seed} 글자 ${x},${y}`).toBeGreaterThan(0);
+        }
+        for (const [x, y] of corners) {
+          const nearest = Math.min(...pairs(balloon.customShapePoints).map(([px, py]) => Math.hypot(balloon.x + px - x, balloon.y + py - y)));
+          expect(nearest, `${name} ${seed} 모서리 ${x},${y}`).toBeLessThan(6);
+        }
+      }
+    }
+    for (const points of [10, 12]) {
+      expect(obstacleOf(stroke([[100, 100], [340, 260]], { kind: "star", shapeParams: { starPoints: points, starInnerRatio: 0.5 } })), `별 ${points}`).toBeNull();
+    }
+  });
+
+  it("가시 끝마다 손떨림으로 작은 고리가 생겨도 엇갈렸다고 하지 않는다", () => {
+    const looped = burst(16, 0.6).flatMap((corner, index): Point[] => (index % 2 === 1 ? [corner] : [
+      corner, ...Array.from({ length: 6 }, (_, step): Point => [corner[0] + 3 * Math.sin(step + 1), corner[1] + 3 * (1 - Math.cos(step + 1))]), corner,
+    ]));
+    expect(obstacleOf(stroke(traced(looped)))).toBeNull();
+  });
+
+  it("가운데가 좁아 대사가 들어가지 않는 별은 엇갈렸다고 하지 않고 작다고 한다", () => {
+    expect(obstacleOf(stroke(traced(burst(12, 0.1))))).toBe("small");
   });
 
   it("대칭으로 그린 획은 반쪽만 바뀌므로 거절하고, 지우개와 직선은 말풍선 이야기를 꺼내지 않는다", () => {

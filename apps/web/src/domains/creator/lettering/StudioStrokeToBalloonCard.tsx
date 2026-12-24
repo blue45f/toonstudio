@@ -3,9 +3,10 @@ import { MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { uid } from "../workspace/studio-id";
-import { readStrokeForBalloon, type StudioStrokeBalloon } from "./studio-closed-stroke";
+import { readStrokeForBalloon } from "./studio-closed-stroke";
 
 import type { DrawEl } from "../studio-element-model";
+import type { StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -35,8 +36,8 @@ export function StudioStrokeToBalloonCard({ stroke, disabled, disabledReason, on
         "Change to balloon works on a line whose ends meet. Draw the end back to where it started.",
       ),
       small: bt(
-        "대사가 들어가기에 너무 작아서 말풍선으로 바꿀 수 없어요. 조금 더 크게 그려 주세요.",
-        "This loop is too small to hold dialogue, so it can't become a balloon. Draw it a little larger.",
+        "안쪽이 좁아 대사가 들어가지 않아서 말풍선으로 바꿀 수 없어요. 더 크게 그리거나 안쪽을 넓게 그려 주세요.",
+        "There's no room inside for dialogue, so this can't become a balloon. Draw it larger, or leave more space inside.",
       ),
       tangled: bt(
         "선이 엇갈려 대사가 들어갈 안쪽이 없어서 말풍선으로 바꿀 수 없어요. 한 바퀴로 그려 주세요.",
