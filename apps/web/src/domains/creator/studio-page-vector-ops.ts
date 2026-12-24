@@ -249,10 +249,7 @@ export function createStudioPageVectorOps(
         requestSequence,
         engineEpoch,
         refinement: operation === "simplify"
-          ? {
-              kind: "simplify",
-              tolerance: 0.25 + Math.min(1, Math.max(0, nodeSmoothStrength)) * 2.75,
-            }
+          ? { kind: "simplify", tolerance: 0.25 + Math.min(1, Math.max(0, nodeSmoothStrength)) * 2.75 }
           : {
               kind: "smooth",
               strength: Math.min(1, Math.max(0, nodeSmoothStrength)),
@@ -318,8 +315,7 @@ export function createStudioPageVectorOps(
         return;
       }
 
-      // 곡선을 다시 점으로 풀면 점이 적던 획은 오히려 늘어난다. 줄지 않은 결과는 쓰지 않는다.
-      if (operation === "simplify" && result.replacement.points.length >= source.points.length) {
+      if (result.replacement === source) {
         return announceDrawingShortcut(translateBilingualPair("vector-refinement", "이 획에는 더 줄일 점이 없어요.", "This stroke has no extra points to remove."));
       }
       const nextElements = latestElements.map((element) => element === source ? result.replacement : element);

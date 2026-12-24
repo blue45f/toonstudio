@@ -8,6 +8,8 @@ import {
   STUDIO_PATH_BOOLEAN_SYNC_MAX_TOTAL_POINTS,
 } from "../studio-page-vector-ops";
 
+import { studioInkPressureRadius } from "../brush/studio-ink-pressure-model";
+
 import type { AnimationTimelineDoc } from "../timeline/anim-tracks";
 import type { DrawEl, El } from "../studio-element-model";
 import type {
@@ -274,9 +276,31 @@ describe("속성 패널의 «부드럽게»", () => {
 });
 
 describe("속성 패널의 «단순화»", () => {
-  const wave = (count: number) => drawStroke({
-    points: Array.from({ length: count }, (_, index) => [(index / (count - 1)) * 300, 60 * Math.sin((index / (count - 1)) * Math.PI * 3)]).flat(),
-  });
+  const along = <T,>(count: number, at: (share: number, index: number) => T): T[] => Array.from({ length: count }, (_, index) => at(index / (count - 1), index));
+  const wave = (count: number, extra: Partial<DrawEl> = {}) =>
+    drawStroke({ points: along(count, (share) => [share * 300, 60 * Math.sin(share * Math.PI * 3)]).flat(), ...extra });
+  /** 8px마다 점이 있고 조금씩 흔들린, 빠르게 그은 지그재그. */
+  const zigzag = (extra: Partial<DrawEl> = {}) =>
+    drawStroke({ points: along(79, (_share, index) => [index * 2 + Math.sin(index * 7) * 0.3, 40 - Math.abs((index % 20) - 10) * 8 + Math.cos(index * 5) * 0.3]).flat(), ...extra });
+  const radiusAt = (stroke: DrawEl, index: number) => studioInkPressureRadius(stroke.strokeWidth, stroke.pressures?.[index] ?? 1, stroke.pressureModel);
+
+  /** 원래 획의 점마다 정리한 획에서 가장 가까운 자리를 찾아, 가장 크게 벗어난 거리와 반지름의 차이를 잰다. */
+  function drift(before: DrawEl, after: DrawEl): { away: number; radius: number } {
+    let away = 0, radius = 0;
+    for (let index = 0; index < before.points.length / 2; index += 1) {
+      let nearest = { distance: Infinity, radius: 0 };
+      for (let to = 1; to < after.points.length / 2; to += 1) {
+        const [ax, ay, bx, by] = after.points.slice((to - 1) * 2, to * 2 + 2) as [number, number, number, number];
+        const x = before.points[index * 2]!, y = before.points[index * 2 + 1]!, square = (bx - ax) ** 2 + (by - ay) ** 2;
+        const share = square > 0 ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / square)) : 0;
+        const distance = Math.hypot(x - ax - (bx - ax) * share, y - ay - (by - ay) * share);
+        if (distance < nearest.distance) nearest = { distance, radius: radiusAt(after, to - 1) + (radiusAt(after, to) - radiusAt(after, to - 1)) * share };
+      }
+      away = Math.max(away, nearest.distance);
+      radius = Math.max(radius, Math.abs(nearest.radius - radiusAt(before, index)));
+    }
+    return { away, radius };
+  }
   async function simplify(stroke: DrawEl) {
     const harness = makeVectorOps([stroke], [stroke.id], { selected: stroke });
     await harness.ops.applyPaperVectorRefinement("simplify");
@@ -291,8 +315,40 @@ describe("속성 패널의 «단순화»", () => {
     for (const [next] of (await simplify(lighter!)).commit.mock.calls) expect((next[0] as DrawEl).points.length).toBeLessThan(lighter!.points.length);
   });
 
-  it.each([3, 9, 40])("점이 %i개뿐인 획은 그대로 두고 줄일 점이 없다고 알린다", async (count) => {
-    const { commit, announceDrawingShortcut } = await simplify(wave(count));
+  it.each([["8px마다 점이 있는 굽은 획", wave(40), 26], ["빠르게 그은 지그재그", zigzag(), 20]] as const)("%s도 모양을 지키면서 줄인다", async (_name, stroke, most) => {
+    const { commit, announceDrawingShortcut } = await simplify(stroke);
+    const [lighter] = commit.mock.calls[0]![0] as DrawEl[];
+    expect(lighter!.points.length / 2).toBeLessThanOrEqual(most);
+    expect(drift(stroke, lighter!).away).toBeLessThan(1.2);
+    expect(announceDrawingShortcut).toHaveBeenCalledWith("경로의 불필요한 점을 정리했어요.");
+  });
+
+  it.each([
+    ["곧은 획", drawStroke({ strokeWidth: 12, points: along(100, (share) => [share * 300, 0]).flat(), pressures: along(100, (share) => 0.2 + 0.8 * Math.sin(share * Math.PI)) })],
+    ["양 끝을 가늘게 뺀 굽은 획", wave(300, { strokeWidth: 12, pressures: along(300, (share) => Math.min(1, share * 25, (1 - share) * 25)) })],
+    ["지그재그", zigzag({ strokeWidth: 12, pressures: along(79, (share) => 0.3 + 0.7 * share) })],
+  ])("%s의 굵은 곳과 가는 곳을 지킨다", async (_name, stroke) => {
+    const [lighter] = (await simplify(stroke)).commit.mock.calls[0]![0] as DrawEl[];
+    expect(lighter!.points.length).toBeLessThan(stroke.points.length / 2);
+    expect(lighter!.pressures).toHaveLength(lighter!.points.length / 2);
+    expect(drift(stroke, lighter!).radius).toBeLessThan(1);
+  });
+
+  it("획에 있던 점을 골라 남길 때는 점마다 적힌 값도 그 점의 것을 남긴다", async () => {
+    const stroke = zigzag({ pressures: along(79, () => 0.5), tiltXs: along(79, (_share, index) => index), azimuthAngles: along(79, (_share, index) => index / 100), speeds: along(79, (_share, index) => index * 2) });
+    const [lighter] = (await simplify(stroke)).commit.mock.calls[0]![0] as DrawEl[];
+    const kept = lighter!.tiltXs!;
+    expect(lighter!.points).toEqual(kept.flatMap((index) => stroke.points.slice(index * 2, index * 2 + 2)));
+    expect(lighter!.azimuthAngles).toEqual(kept.map((index) => index / 100));
+    expect(lighter!.speeds).toEqual(kept.map((index) => index * 2));
+    expect([kept[0], kept.at(-1)]).toEqual([0, 78]);
+  });
+
+  it.each([
+    ["점이 셋뿐인 획", wave(3)], ["모든 점이 굽은 곳에 있는 획", wave(9)],
+    ["점마다 굵기가 바뀌는 곧은 획", drawStroke({ strokeWidth: 12, points: along(12, (share) => [share * 120, 0]).flat(), pressures: along(12, (_share, index) => (index % 2 === 0 ? 0.2 : 0.9)) })],
+  ])("%s은 그대로 두고 줄일 점이 없다고 알린다", async (_name, stroke) => {
+    const { commit, announceDrawingShortcut } = await simplify(stroke);
     expect(commit).not.toHaveBeenCalled();
     expect(announceDrawingShortcut).toHaveBeenCalledWith("이 획에는 더 줄일 점이 없어요.");
   });

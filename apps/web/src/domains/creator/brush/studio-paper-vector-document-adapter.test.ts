@@ -66,7 +66,11 @@ describe("studio Paper vector document adapter", () => {
       arrowStart: "none" as const,
       arrowEnd: "none" as const,
     };
+    // 단순화는 점이 줄어드는 결과만 돌려주므로, 지그재그의 변마다 점을 촘촘히 둔다.
+    const along = <T,>(at: (share: number) => T): T[] => Array.from({ length: 121 }, (_, index) => at(index / 120));
+    const zigzag = along((share) => [share * 60, 10 - Math.abs(((share * 60) % 20) - 10)]).flat();
     const source = draw({
+      points: zigzag,
       name: "ink layer",
       groupId: "group-a",
       locked: true,
@@ -76,13 +80,14 @@ describe("studio Paper vector document adapter", () => {
       brushCatalogName: "G pen",
       brushTip,
       strokeStyle,
-      pressures: [0.1, 0.25, 0.4, 0.55, 0.7, 0.8, 0.9],
-      tiltXs: [-30, -20, -10, 0, 10, 20, 30],
-      tiltYs: [20, 15, 10, 5, 0, -5, -10],
-      twists: [350, 355, 0, 5, 10, 15, 20],
-      tangentialPressures: [-0.5, -0.25, 0, 0.25, 0.5, 0.25, 0],
-      speeds: [1, 2, 3, 4, 5, 6, 7],
+      pressures: along((share) => 0.1 + 0.8 * share),
+      tiltXs: along((share) => -30 + 60 * share),
+      tiltYs: along((share) => 20 - 30 * share),
+      twists: along((share) => (350 + 30 * share) % 360),
+      tangentialPressures: along((share) => Math.sin(share * 6) / 2),
+      speeds: along((share) => 1 + 6 * share),
     });
+    const untouched = structuredClone(source);
 
     const first = await refineStudioDrawElementWithPaper({
       element: source,
@@ -106,6 +111,7 @@ describe("studio Paper vector document adapter", () => {
     expect(first.replacement).not.toBe(source);
     expect(first.replacement.points).not.toBe(source.points);
     expect(first.replacement.points.length).toBeGreaterThanOrEqual(4);
+    expect(first.replacement.points.length).toBeLessThan(source.points.length);
     expect(first.replacement.points.length % 2).toBe(0);
     expect(first.replacement.points.slice(0, 2)).toEqual([0, 0]);
     expect(first.replacement.points.slice(-2)).toEqual([60, 0]);
@@ -136,8 +142,15 @@ describe("studio Paper vector document adapter", () => {
     });
     expect(first.replacement.brushTip).toBe(brushTip);
     expect(first.replacement.strokeStyle).toBe(strokeStyle);
-    expect(source.speeds).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(source.points).toEqual([0, 0, 10, 10, 20, 0, 30, 10, 40, 0, 50, 10, 60, 0]);
+    expect(source).toEqual(untouched);
+  });
+
+  it("단순화해도 점이 줄지 않으면 있던 점 가운데서 고르고, 뺄 점이 없으면 받은 획을 그대로 돌려준다", async () => {
+    const simplify = (element: DrawEl) => refineStudioDrawElementWithPaper({ element, provider: provider(), requestSequence: 1, engineEpoch: 3, refinement: { kind: "simplify", tolerance: 1 } });
+    const corners = draw();
+    expect(await simplify(corners)).toEqual({ ok: true, replacement: corners });
+    const extra = draw({ points: [0, 0, 5, 5, 10, 10, 20, 0, 30, 10, 40, 0, 50, 10, 60, 0] });
+    expect(await simplify(extra)).toMatchObject({ ok: true, replacement: { points: corners.points } });
   });
 
   it("accepts bounded smoothing but rejects geometry-changing brush semantics before Paper loads", async () => {
