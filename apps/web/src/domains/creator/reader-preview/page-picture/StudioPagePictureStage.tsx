@@ -14,6 +14,7 @@ import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import { StudioCanvasViewportDocumentLayer, type StudioCanvasViewportDocumentLayerProps } from "../../canvas/StudioCanvasViewportDocumentLayer";
 import { StudioPanelPaperBackdrops } from "../../canvas/StudioPanelPaperBackdrops";
 import { useStudioLayerImageSmoothing } from "../../canvas/use-studio-layer-image-smoothing";
+import { StudioRasterSurfaceContext } from "../../render/studio-raster-surface";
 import { normalizeAnimationTimelineDoc } from "../../timeline/anim-tracks";
 import { DEFAULT_ONION_SKIN } from "../../timeline/frame-animation";
 import { studioBackgroundGradientColorStops } from "../../workspace/background-gradient-color-stops";
@@ -68,7 +69,9 @@ function documentLayerProps({ page, masterElements, theme }: StudioPagePictureSo
   };
 }
 
-export function StudioPagePictureStage({ source, scale, paper, onMount }: {
+export function StudioPagePictureStage({ surface, source, scale, paper, onMount }: {
+  /** 이 무대의 이름. 여기 놓인 그림을 편집 캔버스의 같은 그림과 가린다. 시험이 편집 캔버스를 대신할 때만 비운다. */
+  readonly surface: string | undefined;
   readonly source: StudioPagePictureSource;
   readonly scale: number;
   readonly paper: StudioPagePicturePaper | null;
@@ -122,7 +125,9 @@ export function StudioPagePictureStage({ source, scale, paper, onMount }: {
         ) : null}
       </Layer>
       <Layer ref={drawing} listening={false}>
-        <StudioCanvasViewportDocumentLayer {...documentLayerProps(source, scale)} />
+        <StudioRasterSurfaceContext.Provider value={surface}>
+          <StudioCanvasViewportDocumentLayer {...documentLayerProps(source, scale)} />
+        </StudioRasterSurfaceContext.Provider>
       </Layer>
     </Stage>
   );

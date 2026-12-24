@@ -43,6 +43,7 @@ import {
   registerStudioRasterCapturePreparation,
   registerStudioRasterPresentationCache,
 } from "../render/studio-raster-presentation-cache";
+import { useStudioRasterSurface } from "../render/studio-raster-surface";
 import { hasStudioReducedPicture } from "./studio-reduced-picture-search";
 
 import type Konva from "konva";
@@ -127,6 +128,7 @@ export function StudioAdjustmentElGroup({ element, composite = "source-over", wi
   const ref = useRef<Konva.Group>(null);
   const inputsRef = useRef({ element });
   inputsRef.current = { element };
+  const surface = useStudioRasterSurface();
   useLayoutEffect(() => {
     const node = ref.current;
     const layer = node?.getLayer();
@@ -200,7 +202,7 @@ export function StudioAdjustmentElGroup({ element, composite = "source-over", wi
       return restore;
     });
     // 캡처가 마스크를 기다리게 하는 이름. 디코드가 실패해도 알린다. 그때는 위의 펜스가 까닭을 말하며 막는다.
-    const maskIdentity = { elementId: element.id, src: "adjustment-mask", requestKey: `adjustment-mask:${++nextMaskRequest}` };
+    const maskIdentity = { elementId: element.id, src: "adjustment-mask", requestKey: `adjustment-mask:${++nextMaskRequest}`, surface };
     const unregisterMask = maskSrc ? registerStudioMountedRasterImagePresentation(maskIdentity) : undefined;
     const acknowledgeMask = () => {
       if (maskState !== "loading" && node.getLayer() === layer && node.isVisible()) acknowledgeStudioRasterImagePresentationDraw(maskIdentity);
@@ -231,6 +233,6 @@ export function StudioAdjustmentElGroup({ element, composite = "source-over", wi
       node.clearCache();
       node.filters([]);
     };
-  }, [cacheKey, width, height, pixelRatio, element.id, element.maskEnabled, element.maskSrc]);
+  }, [cacheKey, width, height, pixelRatio, element.id, element.maskEnabled, element.maskSrc, surface]);
   return <Group ref={ref} globalCompositeOperation={composite as GlobalCompositeOperation}>{children}</Group>;
 }

@@ -2,7 +2,7 @@
  * 페이지 한 장을 캔버스와 같은 노드로 그려 PNG로 돌려준다.
  *
  * 내보내기도 같은 노드를 찍지만, 편집 중인 캔버스의 페이지를 하나씩 바꿔 가며 찍는다. 여기서는 문서 밖의 무대에 따로 그리므로
- * 고른 요소, 현재 페이지, 되돌리기가 그대로다. 두 무대가 함께 쓰는 상태(수묵 번짐, 그림 표시 확인)는 그리는 동안 떼어 둔다.
+ * 고른 요소, 현재 페이지, 되돌리기가 그대로다. 두 무대가 함께 쓰는 수묵 번짐은 그리는 동안 떼어 두고, 그림은 무대의 이름으로 가린다.
  */
 import { createRoot } from "react-dom/client";
 
@@ -18,7 +18,7 @@ import {
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import { readStudioStageInDocumentView } from "../../canvas/studio-stage-document-view";
 import { studioRasterCaptureBudget } from "../../render/studio-raster-capture-budget";
-import { detachStudioRasterImagePresentations, snapshotStudioMountedRasterImagePresentations } from "../../render/studio-raster-image-presentation";
+import { snapshotStudioMountedRasterImagePresentations } from "../../render/studio-raster-image-presentation";
 import { collectStudioCaptureAssetSources, waitForStudioCaptureReady } from "../../workspace/capture-readiness";
 
 import { StudioPagePictureStage, type StudioPagePicturePaper, type StudioPagePictureSource } from "./StudioPagePictureStage";
@@ -36,6 +36,7 @@ const [LEAST_DENSITY, MOST_DENSITY] = [1.5, 2];
 const PICTURE_MAX_PIXELS = 12 * 1024 * 1024;
 const DRAW_TIMEOUT_MS = 20_000;
 const PAPER_TIMEOUT_MS = 3_000;
+let stages = 0;
 
 export function studioPagePictureScale(page: Pick<PageState, "canvasW" | "canvasH">): number {
   const width = studioPageCanvasWidth(page);
@@ -91,16 +92,15 @@ export async function drawStudioPagePicture(source: StudioPagePictureSource, sig
   signal.throwIfAborted();
 
   const master = { elements: page.hideMaster ? [] : source.masterElements };
-  const ownIds = new Set([...master.elements, ...page.elements].map(({ id }) => id));
+  const surface = `page-picture:${stages += 1}`;
   const putBackWash = setAsideStudioInkwashWash();
-  const attachImages = detachStudioRasterImagePresentations(ownIds);
   let reportBroken: (error: unknown) => void = () => undefined;
   const broken = new Promise<never>((_resolve, reject) => { reportBroken = reject; });
   const root = createRoot(document.createElement("div"), { onUncaughtError: (error) => reportBroken(error) });
   let picture: HTMLCanvasElement;
   try {
     const stage = await Promise.race([broken, new Promise<Konva.Stage>((resolve) => {
-      root.render(<StudioPagePictureStage source={source} scale={scale} paper={paper} onMount={resolve} />);
+      root.render(<StudioPagePictureStage surface={surface} source={source} scale={scale} paper={paper} onMount={resolve} />);
     })]);
     await Promise.race([broken, waitForStudioCaptureReady({
       pageId: page.id,
@@ -112,15 +112,11 @@ export async function drawStudioPagePicture(source: StudioPagePictureSource, sig
       timeoutMs: DRAW_TIMEOUT_MS,
       signal,
       usesScreenPictures: true,
-      // 편집 캔버스의 그림은 이 무대를 다시 그려도 나오지 않으므로 기다리지 않는다.
-      get rasterPresentationIdentities() {
-        return snapshotStudioMountedRasterImagePresentations(ownIds).filter(({ elementId }) => ownIds.has(elementId));
-      },
+      get rasterPresentationIdentities() { return snapshotStudioMountedRasterImagePresentations(surface); },
     })]);
     picture = readStage(stage, page, scale);
   } finally {
     root.unmount();
-    attachImages();
     putBackWash();
   }
   return new Promise((resolve, reject) => {

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getStudioInkwashWash, resetStudioInkwashWash } from "../../brush/studio-inkwash-wash";
 import { planStudioWetInkBrushReplay } from "../../brush/studio-wet-ink-brush-runtime";
 import { setStudioColoredLayers } from "../../layer/studio-layer-view-color";
+import { studioKonvaRuntime as KonvaRuntime } from "../../render/studio-konva-runtime";
 import { captureStudioRasterAtExportScale } from "../../render/studio-raster-export-orchestration-runtime";
 import { snapshotStudioMountedRasterImagePresentations } from "../../render/studio-raster-image-presentation";
 
@@ -146,7 +147,7 @@ describe("drawStudioPagePicture", () => {
     const { canvas } = await draw(page);
     const scale = studioPagePictureScale(page);
     let stage: Konva.Stage | null = null;
-    render(<StudioPagePictureStage source={{ page, masterElements: [], theme: "soft" }} scale={scale} paper={null} onMount={(value) => { stage = value; }} />);
+    render(<StudioPagePictureStage surface="exported" source={{ page, masterElements: [], theme: "soft" }} scale={scale} paper={null} onMount={(value) => { stage = value; }} />);
     const exported = captureStudioRasterAtExportScale(stage!, scale, scale);
     expect([canvas.width, canvas.height]).toEqual([exported.width, exported.height]);
     const pixels = (source: HTMLCanvasElement) => source.getContext("2d")!.getImageData(0, 0, source.width, source.height).data;
@@ -174,6 +175,32 @@ describe("drawStudioPagePicture", () => {
     expect(getStudioInkwashWash()!.session).toBe(before);
     expect(snapshotStudioMountedRasterImagePresentations()).toEqual([]);
   });
+
+  it("같은 페이지가 편집 캔버스에 떠 있어도 제 무대의 사진만 기다려 그린다", async () => {
+    vi.stubGlobal("Image", function LoadedImage() {
+      const picture = document.createElement("canvas");
+      [picture.width, picture.height] = [60, 40];
+      const context = picture.getContext("2d")!;
+      context.fillStyle = "#0000ff";
+      context.fillRect(0, 0, 60, 40);
+      let source = "";
+      return Object.defineProperties(picture, {
+        naturalWidth: { value: 60 }, naturalHeight: { value: 40 }, complete: { value: true }, onload: { value: null, writable: true }, onerror: { value: null, writable: true },
+        src: { get: () => source, set(this: HTMLImageElement, next: string) { source = next; queueMicrotask(() => this.onload?.(new Event("load"))); } },
+      });
+    });
+    const page = pageOf([{ id: "photo", type: "image", src: "data:image/png;base64,cGhvdG8=", x: 100, y: 100, width: 300, height: 200, rotation: 0 } as Partial<El>]);
+    let canvas: Konva.Stage | null = null;
+    render(<StudioPagePictureStage surface={undefined} source={{ page, masterElements: [], theme: "soft" }} scale={1} paper={null} onMount={(value) => { canvas = value; }} />);
+    await vi.waitFor(() => expect(canvas!.find("Image")).toHaveLength(1));
+    const [mounted] = snapshotStudioMountedRasterImagePresentations();
+    // 숨긴 무대는 편집 캔버스의 사진을 기다리지 않고, 그리는 동안의 저장도 숨긴 무대의 사진을 기다리지 않는다.
+    const drawing = draw(page);
+    await vi.waitFor(() => expect(KonvaRuntime.stages).toHaveLength(2));
+    expect(snapshotStudioMountedRasterImagePresentations()).toEqual([mounted]);
+    expect((await drawing).at(250, 200)).toEqual([0, 0, 255]);
+    expect(snapshotStudioMountedRasterImagePresentations()).toEqual([mounted]);
+  }, 30_000);
 
   it("인쇄 크기의 그림이 많은 원고는 원본을 푸는 대신, 캔버스가 쓰는 줄인 그림이 준비되기를 기다려 그린다", async () => {
     const pngUrl = (width: number, height: number) => {
