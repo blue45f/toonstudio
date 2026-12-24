@@ -190,7 +190,8 @@ describe("Studio 3D insert controller boundary", () => {
       "ticket: StudioEditorMutationTicket,"
     );
     const toolTickets = moduleShape("../studio-cuttoon-editor/runtime/useStudio3dToolMutationTickets.ts");
-    expect(page.source).toContain("useStudio3dToolMutationTickets(captureStudioMutationTicket, currentPageIdRef");
+    expect(page.source).toContain("const capture3dToolTicket = useCallback(() => acrossStudioStrokes(captureStudioMutationTicket()), [captureStudioMutationTicket]);");
+    expect(page.source).toContain("useStudio3dToolMutationTickets(capture3dToolTicket, currentPageIdRef");
     expect(toolTickets.source).toContain("useRef<StudioEditorMutationTicket | null>(null)");
     expect(toolTickets.source).toMatch(/if \(!open\)\s*\{\s*pageId\.current = null;\s*ticket\.current = null;\s*pending\.current = null;/u);
     expect(toolTickets.source).toContain("pageId.current = activePageId");
@@ -247,7 +248,7 @@ describe("Studio 3D insert controller boundary", () => {
     const insertAdapter = moduleShape(
       "../studio-cuttoon-editor/studio-cuttoon-bg3d-insert.ts"
     ).source;
-    const addStart = page.indexOf("function addEl(el: El): boolean");
+    const addStart = page.indexOf("function addEl(el: El, below: readonly El[] = []): boolean");
     const addEnd = page.indexOf("// ── 레이어 그룹", addStart);
     const addElement = page.slice(addStart, addEnd);
     const renderedImageStart = page.indexOf("function addRenderedImage(");
@@ -257,9 +258,9 @@ describe("Studio 3D insert controller boundary", () => {
     const backgroundInsert = insertAdapter.slice(bgStart);
 
     expect(addStart).toBeGreaterThanOrEqual(0);
-    expect(addElement.indexOf("if (!commit([...elements, el])) return false;")).toBeGreaterThanOrEqual(0);
+    expect(addElement.indexOf("if (!commit([...elements, ...below, el])) return false;")).toBeGreaterThanOrEqual(0);
     expect(addElement.indexOf("setSelectedId(el.id);")).toBeGreaterThan(
-      addElement.indexOf("if (!commit([...elements, el])) return false;")
+      addElement.indexOf("if (!commit([...elements, ...below, el])) return false;")
     );
     expect(renderedImage).toContain("return addEl({");
     expect(backgroundInsert).toContain("if (!patchEl(targetElementId, {");

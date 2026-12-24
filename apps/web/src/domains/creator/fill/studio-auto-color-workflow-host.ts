@@ -1,3 +1,4 @@
+import { acrossStudioStrokes } from "../workspace/editor-scope";
 import { isEffectivelyHidden } from "../layer/layers";
 import { buildStudioAutoColorLayerPairCommit } from "./studio-auto-color-layer-pair-commit";
 import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
@@ -116,7 +117,7 @@ export function createStudioAutoColorWorkflowHost(
         || (!owned && isEffectivelyHidden(inputs.source, live.model.groups))) return null;
       if (inputs.hints.length && [inputs.source, ...inputs.hints].some(value => (value.skewX ?? 0) !== 0 || (value.skewY ?? 0) !== 0)) return null;
       if (recipe.character.kind === "strokes" && (!Number.isSafeInteger(recipe.character.revision) || recipe.character.revision < 0)) return null;
-      const ticket = live.model.captureStudioMutationTicket();
+      const ticket = acrossStudioStrokes(live.model.captureStudioMutationTicket());
       if (!live.model.canApplyStudioMutation(ticket)) return null;
       const basis: StudioAutoColorWorkflowBasis = {
         scopeKey: live.scopeKey, toolKey: live.toolKey, selectedLayerId: live.model.selected?.id,
