@@ -15,6 +15,7 @@ import {
   resolveBubbleLineHeight,
 } from "../lettering/studio-bubble-text-fit";
 import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "../lettering/studio-bubble-glyph-ratio";
+import { studioBubbleMarks } from "../lettering/studio-element-lines";
 import type {
   StudioDialogueImportApplyResult,
   StudioDialogueImportMatchMode,
@@ -346,6 +347,7 @@ export function computeStudioBubbleFitHeight(input: {
       fontStyle: resolveBubbleFontStyle(input.selected.fontStyle),
       letterSpacing: bubbleLetterSpacing(input.webtoonTheme),
       vertical: input.selected.vertical,
+      marks: studioBubbleMarks(input.selected, fontSize),
     },
   );
   return { id: input.selected.id, height: bubbleHeightAfterRatio(input.selected, fontSize, height) };

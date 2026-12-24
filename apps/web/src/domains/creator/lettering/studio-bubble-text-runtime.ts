@@ -6,6 +6,7 @@ import {
   fitBubbleFontSize,
 } from "./studio-bubble-text-fit";
 import { bubbleBoxBeforeRatio } from "./studio-bubble-glyph-ratio";
+import { studioBubbleMarks } from "./studio-element-lines";
 
 import type { BubbleEl } from "../studio-element-model";
 import type {
@@ -68,6 +69,7 @@ export function bubbleAutoShrinkPreview(
     {
       text: el.vertical ? formatVerticalText(el.text) : el.text,
       ...bubbleBoxBeforeRatio(el, el.fontSize ?? 24),
+      ...studioBubbleMarks(el, el.fontSize ?? 24),
       maxFontSize: el.fontSize ?? 24,
       minFontSize: el.autoShrinkMinFontSize ?? BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
       fontFamily: el.font ?? "Pretendard, sans-serif",

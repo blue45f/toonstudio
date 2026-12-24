@@ -222,7 +222,7 @@ const FULL_TEXT: Required<TextEl> = {
   wrapInBox: true, flowInsideCircle: true, flowEllipseHeight: 90, flowInsideTriangle: true, flowShapeId: "shape", flowShiftX: 3, flowShiftY: 4, baselineShift: 2,
   dominantBaseline: "central", alignmentBaseline: "hanging", glyphOffsets: [{ dx: 1, dy: 2 }], dynamicText: true, rubySpans: [{ start: 0, end: 1, ruby: "첫" }],
   rangeFormats: [{ start: 2, end: 4, fontSize: 30 }], stickyNotePresetId: "mint", stickyNoteFill: "#bbf7d0", sfxPresetId: "sfx-kwang", skewX: 6, skewY: 7,
-  textBackgroundEnabled: true, textBackgroundColor: "#fff3c4", textBackgroundAlpha: 0.6, textBackgroundPaddingPx: 10, textHorizontalRatio: 1.2, textVerticalRatio: 0.9,
+  textBackgroundEnabled: true, textBackgroundColor: "#fff3c4", textBackgroundAlpha: 0.6, textBackgroundPaddingPx: 10, textHorizontalRatio: 120, textVerticalRatio: 90,
 };
 
 describe("글자를 말풍선으로 바꾼 결과", () => {
@@ -238,7 +238,7 @@ describe("글자를 말풍선으로 바꾼 결과", () => {
       id: "line", type: "bubble", variant: "speech", text: "첫 대사", x: 40, y: 50, width: 200, height: expect.any(Number), fill: "#ffffff", textFill: "#123456", rotation: 5,
       font: "Pretendard", fontSize: 22, lineHeight: 1.4, vertical: false, align: "left", fontStyle: "bold", stroke: "#ffffff", strokeWidth: 3,
       shadowColor: "#000000", shadowBlur: 4, shadowOffsetX: 1, shadowOffsetY: 2, shadowOpacity: 0.5,
-      rubySpans: FULL_TEXT.rubySpans, rangeFormats: FULL_TEXT.rangeFormats, textHorizontalRatio: 1.2, textVerticalRatio: 0.9, name: "대사", opacity: 0.8, frameClipId: "panel",
+      rubySpans: FULL_TEXT.rubySpans, rangeFormats: FULL_TEXT.rangeFormats, textHorizontalRatio: 120, textVerticalRatio: 90, name: "대사", opacity: 0.8, frameClipId: "panel",
     });
   });
 

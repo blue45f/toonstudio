@@ -1,0 +1,53 @@
+import { readDialogueRubySpans, type StudioRubySpanInput } from "./studio-dialogue-ruby-layout";
+import { layoutStudioLines, type StudioLineLayout, type StudioLineLayoutInput, type StudioLineMeasurer } from "./studio-line-layout";
+
+import type { BubbleEl, StudioDialogueRangeFormat, TextEl } from "../studio-element-model";
+
+type LinedText = Pick<TextEl, "text" | "width" | "fontSize" | "fontStyle" | "lineHeight" | "letterSpacing" | "align"
+  | "rangeFormats" | "glyphOffsets" | "dominantBaseline" | "alignmentBaseline" | "rubySpans">;
+
+/** 글자를 나눠 그려야 하는 글인지. 나머지는 캔버스 글자 하나로 그린다. */
+export function studioTextNeedsLines(el: Pick<LinedText, "rangeFormats" | "glyphOffsets" | "rubySpans">): boolean {
+  return !!el.rubySpans?.length || !!el.rangeFormats?.length || !!el.glyphOffsets?.some(({ dx, dy }) => dx !== 0 || dy !== 0);
+}
+
+/** 가로쓰기 글자의 줄과 글자 자리. 캔버스와 벡터 파일이 함께 쓴다. */
+export function studioTextLines(el: LinedText, fontFamily: string, measurer: StudioLineMeasurer): StudioLineLayout {
+  const anchor = el.alignmentBaseline ?? el.dominantBaseline;
+  return layoutStudioLines({
+    text: el.text,
+    width: el.width,
+    fontSize: el.fontSize,
+    fontFamily,
+    fontStyle: el.fontStyle ?? "bold",
+    lineHeight: el.lineHeight ?? 1,
+    letterSpacing: el.letterSpacing ?? 0,
+    align: el.align ?? "left",
+    ranges: el.rangeFormats,
+    moves: el.glyphOffsets,
+    rubySpans: readDialogueRubySpans(el.rubySpans),
+    sizeAnchor: anchor === "hanging" ? "top" : anchor === "central" ? "middle" : "baseline",
+  }, measurer);
+}
+
+/** 가로쓰기 말풍선 대사에 붙은 구간 서식과 루비. 없거나 세로쓰기이면 빈 값이다. */
+export interface StudioBubbleMarks {
+  readonly ranges?: readonly StudioDialogueRangeFormat[];
+  readonly rubySpans?: readonly StudioRubySpanInput[];
+  /** 구간의 크기를 정할 때의 글자 크기. 글자를 줄여 넣으면 구간도 같은 비율로 줄인다. */
+  readonly markedFontSize?: number;
+}
+
+export function studioBubbleMarks(el: Pick<BubbleEl, "rangeFormats" | "rubySpans" | "vertical">, fontSize: number): StudioBubbleMarks {
+  if (el.vertical || !studioTextNeedsLines(el)) return {};
+  return { ranges: el.rangeFormats, rubySpans: readDialogueRubySpans(el.rubySpans), markedFontSize: fontSize };
+}
+
+export const hasStudioBubbleMarks = (marks: StudioBubbleMarks) => !!marks.ranges?.length || !!marks.rubySpans?.length;
+
+/** 가로쓰기 말풍선 대사의 줄과 글자 자리. */
+export function studioBubbleLines(input: Omit<StudioLineLayoutInput, "moves" | "sizeAnchor"> & StudioBubbleMarks, measurer: StudioLineMeasurer): StudioLineLayout {
+  const scale = input.fontSize / (input.markedFontSize ?? input.fontSize);
+  const ranges = scale === 1 ? input.ranges : input.ranges?.map((range) => (range.fontSize ? { ...range, fontSize: range.fontSize * scale } : range));
+  return layoutStudioLines({ ...input, ranges }, measurer);
+}

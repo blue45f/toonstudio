@@ -13,7 +13,7 @@ import type { ExportCtx } from "./studio-svg-export-types";
 
 function context(usedBytes = 0): ExportCtx {
   return {
-    defs: [], skips: [], fonts: new Set(), theme: "classic", seq: 0,
+    defs: [], skips: [], fonts: new Set(), theme: "classic", seq: 0, lettering: { texts: new Map(), bubbles: new Map() },
     brushTextureAssets: new Map(), brushTextureAssetsByAlphaMap: new Map(),
     brushTextureSerializedUtf16Bytes: usedBytes, r8EmbeddedRgbaBytes: 0,
   };

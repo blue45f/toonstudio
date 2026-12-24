@@ -55,6 +55,9 @@ import {
   type BubbleWebtoonTheme,
 } from "./studio-bubble-text-fit";
 import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "./studio-bubble-glyph-ratio";
+import { studioBubbleMarks } from "./studio-element-lines";
+
+import type { StudioDialogueRangeFormat, StudioDialogueRubySpan } from "../studio-element-model";
 
 // ── 구조 타입 — BubbleEl(studio-element-model)의 핏 판정에 필요한 최소 부분집합 ──
 
@@ -68,6 +71,8 @@ export type BubbleFitElementLike = DialogueElementLike & {
   /** true면 높이 대신 폰트 자동 축소 모드(studio-bubble-text-fit의 fitBubbleFontSize 경로). */
   autoShrinkText?: boolean;
   autoShrinkMinFontSize?: number;
+  rangeFormats?: readonly StudioDialogueRangeFormat[];
+  rubySpans?: readonly StudioDialogueRubySpan[];
 };
 
 /** 페이지 최소 형태 — DialoguePageLike와 구조 호환(호출부는 pages를 그대로 넘긴다). */
@@ -221,6 +226,7 @@ export function previewDialogueBubbleFit(
         lineHeight,
         vertical: source.vertical,
         letterSpacing,
+        ...studioBubbleMarks(source, fontSize),
       };
 
       if (bubbleTextFitsInBox(fitInput, fontSize, measurer)) {
@@ -263,14 +269,8 @@ export function previewDialogueBubbleFit(
       // 기본 모드 — 커밋 때 늘어날 높이를 미리 계산해 부족분을 숫자로 준다.
       const requiredHeight = bubbleHeightAfterRatio(source, fontSize, fitBubbleBoxHeightToText(
         {
-          text: el.text,
-          boxWidth: room.boxWidth,
+          ...fitInput,
           fontSize,
-          fontFamily,
-          fontStyle,
-          lineHeight,
-          letterSpacing,
-          vertical: source.vertical,
           minHeight: room.boxHeight,
         },
         measurer

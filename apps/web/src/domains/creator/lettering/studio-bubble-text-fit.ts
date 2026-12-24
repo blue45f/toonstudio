@@ -44,12 +44,13 @@ import {
   breakWordWithKinsoku,
   segmentGraphemes,
 } from "./studio-kinsoku-line-break";
+import { hasStudioBubbleMarks, studioBubbleLines, type StudioBubbleMarks } from "./studio-element-lines";
 
-export interface BubbleTextMeasurer {
-  /** text를 (fontPx, fontFamily, fontStyle)로 그렸을 때의 렌더 폭(px). 자간은 포함하지 않는다 —
-   *  자간이 필요한 호출부는 `withBubbleLetterSpacing()`으로 감싸서 Konva 와 같은 규약으로 얹는다. */
-  measureWidth(text: string, fontPx: number, fontFamily: string, fontStyle: string): number;
-}
+import type { StudioLineMeasurer } from "./studio-line-layout";
+
+/** text를 (fontPx, fontFamily, fontStyle)로 그렸을 때의 렌더 폭(px)을 잰다. 자간은 포함하지 않는다 —
+ *  자간이 필요한 호출부는 `withBubbleLetterSpacing()`으로 감싸서 Konva 와 같은 규약으로 얹는다. */
+export type BubbleTextMeasurer = StudioLineMeasurer;
 
 /** 자동 축소 하한 기본값 — 패널 슬라이더/렌더 통합이 공유한다. */
 export const BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT = 10;
@@ -340,7 +341,7 @@ export function wrapBubbleTextLines(
 
 // ── 폰트 크기 이진 탐색 + 어절 강제 분할 시 폭 확장 우선 ──────────────────────
 
-export interface BubbleFontFitInput {
+export interface BubbleFontFitInput extends StudioBubbleMarks {
   text: string;
   /** 말풍선 전체 폭(px, 패딩 포함) — el.width 그대로. */
   boxWidth: number;
@@ -407,6 +408,20 @@ export interface BubbleFontFitResult {
   recommendedBoxWidth?: number;
 }
 
+/** 구간 서식과 루비는 줄마다 높이를 바꾸므로 줄 수로 셈하지 않고 그릴 때와 같은 줄에서 잰다. */
+function markedLines(
+  input: StudioBubbleMarks & Pick<BubbleTextBlockInput, "text" | "fontFamily" | "fontStyle" | "lineHeight" | "letterSpacing">,
+  fontSize: number,
+  width: number,
+  measurer: BubbleTextMeasurer,
+) {
+  return !hasStudioBubbleMarks(input) ? null : studioBubbleLines({
+    text: input.text, width, fontSize, fontFamily: input.fontFamily, fontStyle: resolveBubbleFontStyle(input.fontStyle),
+    lineHeight: input.lineHeight, letterSpacing: input.letterSpacing ?? 0, align: "center",
+    ranges: input.ranges, rubySpans: input.rubySpans, markedFontSize: input.markedFontSize,
+  }, measurer);
+}
+
 /** fontSize 하나가 박스 안에 들어가는지 판정 — 패딩은 그 fontSize 자체 기준(모듈 상단 docstring). */
 function fitsAtFontSize(
   input: Pick<
@@ -421,6 +436,7 @@ function fitsAtFontSize(
     | "letterSpacing"
     | "blockAlign"
     | "kinsoku"
+    | keyof StudioBubbleMarks
   >,
   fontSize: number,
   measurer: BubbleTextMeasurer
@@ -456,7 +472,8 @@ function fitsAtFontSize(
     withBubbleLetterSpacing(measurer, input.letterSpacing),
     input.kinsoku === true,
   );
-  const blockHeight = detailed.lines.length * fontSize * lineHeight;
+  const marked = markedLines(input, fontSize, availW, measurer);
+  const blockHeight = marked?.height ?? detailed.lines.length * fontSize * lineHeight;
   return {
     ok: blockHeight <= availH,
     lines: detailed.lines,
@@ -483,6 +500,7 @@ export function bubbleTextFitsInBox(
     | "letterSpacing"
     | "blockAlign"
     | "kinsoku"
+    | keyof StudioBubbleMarks
   >,
   fontSize: number,
   measurer: BubbleTextMeasurer = createCanvasBubbleTextMeasurer()
@@ -621,7 +639,7 @@ export function fitBubbleTextWithWidthPriority(
 
 // ── 높이 자동 확장(기본 모드) ────────────────────────────────────────────────
 
-export interface BubbleTextBlockInput {
+export interface BubbleTextBlockInput extends StudioBubbleMarks {
   text: string;
   /** 말풍선 **전체** 폭(px, 패딩 포함) — el.width 그대로. */
   boxWidth: number;
@@ -661,7 +679,7 @@ export function measureBubbleTextBlock(
   );
   return {
     lines,
-    blockHeight: lines.length * input.fontSize * input.lineHeight,
+    blockHeight: markedLines(input, input.fontSize, textBoxWidth, measurer)?.height ?? lines.length * input.fontSize * input.lineHeight,
     textBoxWidth,
   };
 }
@@ -724,6 +742,15 @@ export function fitBubbleBoxHeightToText(
 let sharedMeasureCanvas: HTMLCanvasElement | null = null;
 let sharedMeasureCtx: CanvasRenderingContext2D | null = null;
 
+function measuringContext(): CanvasRenderingContext2D | null {
+  if (typeof document === "undefined") return null;
+  if (!sharedMeasureCanvas) {
+    sharedMeasureCanvas = document.createElement("canvas");
+    sharedMeasureCtx = sharedMeasureCanvas.getContext("2d");
+  }
+  return sharedMeasureCtx;
+}
+
 /**
  * 실제 화면용 측정기 — 재사용 가능한 오프스크린 <canvas> 하나로 ctx.measureText를 호출한다
  * (Konva.Text 내부도 결국 캔버스 measureText로 귀결되므로 여기 결과와 실제 렌더 폭은 사실상
@@ -733,15 +760,16 @@ let sharedMeasureCtx: CanvasRenderingContext2D | null = null;
 export function createCanvasBubbleTextMeasurer(): BubbleTextMeasurer {
   return {
     measureWidth(text, fontPx, fontFamily, fontStyle) {
-      if (typeof document === "undefined") return text.length * fontPx * 0.55;
-      if (!sharedMeasureCanvas) {
-        sharedMeasureCanvas = document.createElement("canvas");
-        sharedMeasureCtx = sharedMeasureCanvas.getContext("2d");
-      }
-      const ctx = sharedMeasureCtx;
+      const ctx = measuringContext();
       if (!ctx) return text.length * fontPx * 0.55;
       ctx.font = `${fontStyle} ${fontPx}px ${fontFamily}`;
       return ctx.measureText(text).width;
+    },
+    baselineEm(fontFamily, fontStyle) {
+      const ctx = measuringContext();
+      if (ctx) ctx.font = `${fontStyle} 100px ${fontFamily}`;
+      const { fontBoundingBoxAscent: up = Number.NaN, fontBoundingBoxDescent: down = Number.NaN } = ctx?.measureText("M") ?? {};
+      return Number.isFinite(up - down) ? (up - down) / 200 : undefined;
     },
   };
 }

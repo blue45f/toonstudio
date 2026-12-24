@@ -20,6 +20,7 @@ import {
   resolveBubbleLineHeight,
 } from "./lettering/studio-bubble-text-fit";
 import { bubbleBoxBeforeRatio } from "./lettering/studio-bubble-glyph-ratio";
+import { studioBubbleMarks } from "./lettering/studio-element-lines";
 import { hasControlCharacter, PLACEHOLDER_PATTERNS } from "./lettering/studio-dialogue-finish-rules";
 import { hasContiguousLayerGroups, missingLayerGroupIds } from "./layer/layers";
 import { normalizePageReviewState } from "./studio-page-review";
@@ -476,12 +477,10 @@ function inspectBubble(
   const fitInput = {
     text: bubble.text,
     ...bubbleBoxBeforeRatio(bubble, fontSize),
+    ...studioBubbleMarks(bubble, fontSize),
     fontFamily: resolveBubbleFontFamily(bubble.font),
     fontStyle: resolveBubbleFontStyle(bubble.fontStyle),
-    lineHeight: resolveBubbleLineHeight({
-      lineHeight: bubble.lineHeight,
-      vertical: bubble.vertical,
-    }),
+    lineHeight: resolveBubbleLineHeight({ lineHeight: bubble.lineHeight, vertical: bubble.vertical }),
     vertical: bubble.vertical,
     letterSpacing: bubbleLetterSpacing(),
   };

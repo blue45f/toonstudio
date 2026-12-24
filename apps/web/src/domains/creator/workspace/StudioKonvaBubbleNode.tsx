@@ -32,33 +32,19 @@ import {
   thoughtBubbleBodyPath,
   thoughtTailDots,
 } from "../lettering/studio-bubble-path";
-import {
-  BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
-  bubbleHorizontalPadding,
-  bubbleLetterSpacing,
-  bubbleTextBoxHeight,
-  bubbleTextBoxWidth,
-  bubbleVerticalPadding,
-  fitBubbleFontSize,
-  measureBubbleTextBlock,
-  resolveBubbleFontFamily,
-  resolveBubbleFontSize,
-  resolveBubbleFontStyle,
-  resolveBubbleLineHeight,
-} from "../lettering/studio-bubble-text-fit";
+import { measureBubbleTextBlock, resolveBubbleFontFamily } from "../lettering/studio-bubble-text-fit";
 import {
   BUBBLE_TEXT_MEASURER,
-  verticalBlockAlign,
   verticalTextItemGeometry,
   verticalTextLayout,
 } from "../lettering/studio-bubble-text-runtime";
 import {
-  planDialogueRubyOverlayPlacements,
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
 } from "../lettering/studio-dialogue-ruby-layout";
+import { layoutStudioBubbleWords, resolveStudioBubbleWords } from "../lettering/studio-bubble-words";
+import { StudioKonvaLineLetters } from "../lettering/StudioKonvaLineLetters";
 import { studioDoublePressProps } from "../canvas/studio-double-press";
-import { bubbleBoxBeforeRatio } from "../lettering/studio-bubble-glyph-ratio";
 import { computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { konvaGradientProps } from "./gradient-engine";
 import { withStudioNodeInteractionGuards } from "./node-props";
@@ -185,45 +171,13 @@ export function StudioKonvaBubbleNode({
         ])
       : bubblePathData(el.width, el.height, bRadius, bubbleTailSpec)
   );
-  // 타이포: 한글 가독성을 위한 테마별 줄간격 + 약한 자간(세로쓰기는 넉넉히). 기본값은 전부
-  // studio-bubble-text-fit 의 단일 소스에서 온다 — 커밋 측정(StudioPage.commitEditText)과
-  // 높이 맞춤(studio-fit)이 예전에 각각 1.1 / 1.2 를 쓰다가 대사를 잘라먹은 결함의 재발 방지.
-  const bubbleFontFamily = useStudioCanvasFontFamily(resolveBubbleFontFamily(el.font));
-  const bubbleFontStyle = resolveBubbleFontStyle(el.fontStyle);
-  const bubbleLineHeight = resolveBubbleLineHeight({
-    lineHeight: el.lineHeight,
-    vertical: el.vertical,
-    theme,
-  });
-  const bubbleLetterSpacingPx = bubbleLetterSpacing(theme);
-  // 안쪽 여백: 글자 크기 비례(좌우 대칭, 상<하로 시각 중심 보정).
-  const bubbleMaxFontSize = resolveBubbleFontSize(el.fontSize);
-  const bubbleBlockAlign = verticalBlockAlign(el.align ?? "center");
+  // 글자 크기·행간·자간·여백은 커밋 측정·높이 맞춤·벡터 내보내기와 같은 곳에서 정한다.
+  // 경로마다 기본값이 달랐을 때 대사가 잘려 나갔다.
+  const typeset = resolveStudioBubbleWords(el, theme, BUBBLE_TEXT_MEASURER, useStudioCanvasFontFamily(resolveBubbleFontFamily(el.font)));
+  const { fontFamily: bubbleFontFamily, fontStyle: bubbleFontStyle, lineHeight: bubbleLineHeight, letterSpacing: bubbleLetterSpacingPx, fontSize: bFs } = typeset;
+  const { left: bHPad, top: bVPadTop, textWidth: textBoxWidth, textHeight: textBoxHeight, align: bubbleAlign } = typeset;
   // 대사의 가로·세로 비율. 줄은 비율로 나눈 상자에서 나누고, 다 놓은 글자를 비율만큼 늘이거나 줄인다.
   const wordScale = computeTextScaleTransform(readStudioTextBoxStyleFromElement(el));
-  const bFs = el.autoShrinkText
-    ? fitBubbleFontSize(
-        {
-          // 세로쓰기는 레거시 전치 문자열이 아니라 **원문 + vertical:true** 로 판정한다
-          // (studio-bubble-text-fit 의 vertical 경로 계약 — 전치 근사는 열 수를 잘못 센다).
-          text: el.text,
-          ...bubbleBoxBeforeRatio(el, bubbleMaxFontSize),
-          maxFontSize: bubbleMaxFontSize,
-          minFontSize: el.autoShrinkMinFontSize ?? BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
-          fontFamily: bubbleFontFamily,
-          fontStyle: bubbleFontStyle,
-          lineHeight: bubbleLineHeight,
-          letterSpacing: bubbleLetterSpacingPx,
-          vertical: el.vertical,
-          blockAlign: bubbleBlockAlign,
-        },
-        BUBBLE_TEXT_MEASURER,
-      ).fontSize
-    : bubbleMaxFontSize;
-  // bHPad/bVPadTop/bVPadBot 공식을 studio-bubble-text-fit.ts와 공유(§1.1) — fitBubbleFontSize의
-  // 내부 탐색이 가정한 패딩과 실제 렌더 패딩이 정확히 일치해야 한다.
-  const bHPad = bubbleHorizontalPadding(bFs);
-  const { top: bVPadTop } = bubbleVerticalPadding(bFs);
 
   // 생각 말풍선 꼬리: 큰→중간→작은 3단 구름방울(코미포식) — 캔버스·SVG export 가 공유하는
   // thoughtTailDots 단일 소스. tailXRatio/tailHeight 가 있으면 손잡이를 따라 움직인다.
@@ -370,11 +324,6 @@ export function StudioKonvaBubbleNode({
     { onInteractionBegin, onInteractionEnd }
   );
 
-  // Text box + optional horizontal ruby overlays (base stays one KText; vertical uses the column core).
-  const { boxWidth, boxHeight } = bubbleBoxBeforeRatio(el, bFs);
-  const textBoxWidth = bubbleTextBoxWidth(boxWidth, bFs);
-  const textBoxHeight = bubbleTextBoxHeight(boxHeight, bFs);
-  const bubbleAlign = el.align ?? "center";
   // 세로쓰기는 studio-vertical-text 코어로 조판한다. 레거시 formatVerticalText 는 "가로 문자열을
   // 전치해 가로 렌더러에 먹이는" 근사라, 상자 높이를 넘는 열이 Konva 의 무음 절단에 그대로
   // 걸렸다(측정: "안녕하세요" 5자 중 3자만 렌더 / 103자 대사는 103줄 필요 · 6줄 표시).
@@ -387,9 +336,11 @@ export function StudioKonvaBubbleNode({
         fontFamily: bubbleFontFamily,
         fontStyle: bubbleFontStyle,
         maxColumnLength: textBoxHeight,
-        blockAlign: bubbleBlockAlign,
+        blockAlign: typeset.blockAlign,
       })
     : null;
+  // 루비와 구간 서식은 글자를 나눠 그린다. 줄이 넘쳐도 버리지 않으므로 아래의 절단 방어는 필요 없다.
+  const marked = typeset.marked ? layoutStudioBubbleWords(el.text, typeset, BUBBLE_TEXT_MEASURER) : null;
   // 가로쓰기 무음 절단 방어: Konva.Text 는 height 가 고정이면 넘치는 줄을 경고 없이 버린다.
   // 실제로 필요한 블록 높이를 재서 그보다 작지 않은 페인트 상자를 주고, 그만큼 y 를 위로
   // 되돌려 시각 중심(verticalAlign:"middle")을 상자 중심에 그대로 유지한다 — 텍스트가 들어가는
@@ -402,12 +353,12 @@ export function StudioKonvaBubbleNode({
   const cannotOverflow =
     ([...el.text].length + 1) * bFs * bubbleLineHeight <= textBoxHeight;
   const horizontalBlockHeight =
-    verticalLayout || el.autoShrinkText || cannotOverflow
+    verticalLayout || marked || el.autoShrinkText || cannotOverflow
       ? 0
       : measureBubbleTextBlock(
           {
             text: el.text,
-            boxWidth,
+            boxWidth: typeset.boxWidth,
             fontSize: bFs,
             fontFamily: bubbleFontFamily,
             fontStyle: bubbleFontStyle,
@@ -418,17 +369,8 @@ export function StudioKonvaBubbleNode({
         ).blockHeight;
   const textPaintHeight = Math.max(textBoxHeight, Math.ceil(horizontalBlockHeight));
   const textPaintY = bVPadTop - (textPaintHeight - textBoxHeight) / 2;
-  const rubySpans = readDialogueRubySpans(el.rubySpans);
-  const rubyOverlays = rubySpans && !verticalLayout
-    ? planDialogueRubyOverlayPlacements(el.text, rubySpans, {
-        fontSize: bFs,
-        letterSpacing: bubbleLetterSpacingPx,
-        textWidth: textBoxWidth,
-        align: bubbleAlign,
-      })
-    : [];
   const verticalRuby = verticalLayout
-    ? planDialogueVerticalRubyOverlayPlacements(el.text, rubySpans, verticalLayout, {
+    ? planDialogueVerticalRubyOverlayPlacements(el.text, readDialogueRubySpans(el.rubySpans), verticalLayout, {
         fontSize: bFs,
         lineHeight: bubbleLineHeight,
         letterSpacing: bubbleLetterSpacingPx,
@@ -489,6 +431,10 @@ export function StudioKonvaBubbleNode({
             />
           ))}
         </Group>
+      ) : marked ? (
+        <Group x={bHPad} y={bVPadTop + marked.lift}>
+          <StudioKonvaLineLetters layout={marked.layout} fontFamily={bubbleFontFamily} letterSpacing={bubbleLetterSpacingPx} fill={el.textFill} />
+        </Group>
       ) : (
         <KText
           text={el.text}
@@ -506,24 +452,6 @@ export function StudioKonvaBubbleNode({
           letterSpacing={bubbleLetterSpacingPx}
         />
       )}
-      {rubyOverlays.map((placement) => (
-        <KText
-          key={`bubble-ruby-${placement.start}-${placement.end}-${placement.ruby}`}
-          text={placement.ruby}
-          // First-line approximation: y is relative to the text box top (verticalAlign middle
-          // is not re-measured). Honest MVP — multi-line wrap is not modelled.
-          x={bHPad + placement.x}
-          y={bVPadTop + placement.y}
-          width={Math.max(placement.baseWidth, 1)}
-          align="center"
-          wrap="none"
-          fontSize={placement.rubyFontSize}
-          fontFamily={bubbleFontFamily}
-          fontStyle={bubbleFontStyle}
-          fill={el.textFill}
-          listening={false}
-        />
-      ))}
     </>
   );
 

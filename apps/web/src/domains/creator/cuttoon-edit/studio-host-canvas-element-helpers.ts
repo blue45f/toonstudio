@@ -20,6 +20,8 @@ import {
   resolveBubbleLineHeight,
 } from "../lettering/studio-bubble-text-fit";
 import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "../lettering/studio-bubble-glyph-ratio";
+import { hasStudioBubbleMarks, studioBubbleMarks } from "../lettering/studio-element-lines";
+import { followStudioTextEdit } from "../lettering/studio-text-edit-follow";
 import { relinkStudioSplitPanel } from "../canvas/panel-split-links";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
@@ -391,16 +393,19 @@ export function measureStudioBubbleCommitHeight(
   const letterSpacing = bubbleLetterSpacing(webtoonTheme);
   const { boxWidth, boxHeight } = bubbleBoxBeforeRatio(el, fontSize);
   const inBubble = (height: number) => Math.max(el.height, Math.ceil(bubbleHeightAfterRatio(el, fontSize, height)));
-  if (el.vertical) {
+  // 루비와 구간 서식은 고친 글의 제 글자로 옮긴 뒤의 줄로 잰다.
+  const marks = studioBubbleMarks(followStudioTextEdit(el, { ...el, text: finalValue }), fontSize);
+  if (el.vertical || hasStudioBubbleMarks(marks)) {
     return inBubble(fitBubbleBoxHeightToText({
       text: finalValue,
+      ...marks,
       boxWidth,
       fontSize,
       fontFamily,
       fontStyle,
       lineHeight,
       letterSpacing,
-      vertical: true,
+      vertical: el.vertical,
       minHeight: boxHeight,
     }));
   }

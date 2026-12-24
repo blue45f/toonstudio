@@ -16,8 +16,10 @@ import {
 } from "../lettering/studio-bubble-path";
 import {
   bubbleHorizontalPadding,
+  bubbleTextBoxHeight,
   bubbleVerticalPadding,
 } from "../lettering/studio-bubble-text-fit";
+import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
 import { StudioKonvaBubbleNode } from "./StudioKonvaBubbleNode";
 
 import type { El } from "../studio-element-model";
@@ -277,17 +279,15 @@ describe("StudioKonvaBubbleNode text and interaction", () => {
       />,
     );
 
-    const horizontalPadding = bubbleHorizontalPadding(20);
-    const verticalPadding = bubbleVerticalPadding(20);
+    // 글자를 담은 묶음이 안쪽 여백만큼 들어가고, 줄은 상자의 세로 가운데에 놓인다.
+    const words = konvaCapture.groups.at(-1);
+    const textHeight = bubbleTextBoxHeight(bubbleElement({}).height, 20);
+    expect(words).toMatchObject({ x: bubbleHorizontalPadding(20) });
+    expect(words!.y).toBeCloseTo(bubbleVerticalPadding(20).top + (textHeight - 20 * 1.25) / 2);
     const texts = konvaCapture.texts;
     expect(texts).toHaveLength(2);
-    expect(texts[0]).toMatchObject({
-      text: "AB漢字",
-      fontSize: 20,
-      x: horizontalPadding,
-      y: verticalPadding.top,
-      align: "left",
-    });
+    expect(texts[0]).toMatchObject({ text: "AB漢字", fontSize: 20, x: 0 });
+    expect(texts[0]!.y).toBeCloseTo(2.5);
     expect(texts[1]).toMatchObject({
       text: "かんじ",
       fontSize: 9,
@@ -295,9 +295,41 @@ describe("StudioKonvaBubbleNode text and interaction", () => {
       align: "center",
       wrap: "none",
     });
-    // classic theme letterSpacing is 0.3 — "AB" ≈ 11+0.3+11 = 22.3 at 20px font.
-    expect(texts[1]!.x).toBeCloseTo(horizontalPadding + 22.3);
-    expect(texts[1]!.y).toBeCloseTo(verticalPadding.top - 9 * 0.9);
+    // classic 테마의 자간은 0.3px이다.
+    expect(texts[1]!.x).toBeCloseTo(BUBBLE_TEXT_MEASURER.measureWidth("AB", 20, "Pretendard, sans-serif", "bold") + 0.6);
+    expect(texts[1]!.y).toBeCloseTo(2.5 - 9 * 0.9);
+  });
+
+  it("둘째 줄 낱말의 루비와 구간 서식을 그 낱말에 그린다", () => {
+    render(
+      <StudioKonvaBubbleNode
+        {...commonProps()}
+        el={bubbleElement({
+          align: "left", fontSize: 20, width: 90, text: "가나다 라마바",
+          rubySpans: [{ start: 4, end: 7, ruby: "루비" }], rangeFormats: [{ start: 4, end: 5, textColor: "#e11d48" }],
+        })}
+      />,
+    );
+    const [first, tinted, rest, ruby] = konvaCapture.texts;
+    expect([first, tinted, rest, ruby].map((node) => node?.text)).toEqual(["가나다", "라", "마바", "루비"]);
+    expect(tinted).toMatchObject({ x: 0, fill: "#e11d48" });
+    expect(ruby).toMatchObject({ x: 0 });
+    expect(Number(ruby!.y)).toBeGreaterThan(Number(first!.y) + 10);
+  });
+
+  it("크기 고정 말풍선이 글자를 줄이면 구간의 크기도 함께 줄인다", () => {
+    render(
+      <StudioKonvaBubbleNode
+        {...commonProps()}
+        el={bubbleElement({
+          fontSize: 40, width: 120, height: 70, text: "가나다라마바사", autoShrinkText: true, autoShrinkMinFontSize: 8,
+          rangeFormats: [{ start: 0, end: 1, fontSize: 60 }],
+        })}
+      />,
+    );
+    const [big, rest] = konvaCapture.texts;
+    expect(Number(rest!.fontSize)).toBeLessThan(40);
+    expect(Number(big!.fontSize) / Number(rest!.fontSize)).toBeCloseTo(1.5);
   });
 
   it("mounts upright ruby overlays beside vertical bubble columns", () => {

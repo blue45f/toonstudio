@@ -22,6 +22,7 @@ import {
   type BubbleTextMeasurer,
 } from "./lettering/studio-bubble-text-fit";
 import { bubbleBoxBeforeRatio } from "./lettering/studio-bubble-glyph-ratio";
+import { studioBubbleMarks } from "./lettering/studio-element-lines";
 import { MAX_FRAME_FPS, MIN_FRAME_FPS } from "./studio-frame-animation-timing";
 import {
   hasContiguousLayerGroups,
@@ -461,6 +462,7 @@ function inspectBubbleLettering(
   const fitInput = {
     text,
     ...bubbleBoxBeforeRatio(el, fontSize),
+    ...studioBubbleMarks(el, fontSize),
     maxFontSize: fontSize,
     minFontSize: el.autoShrinkMinFontSize ?? BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
     fontFamily,
@@ -504,22 +506,7 @@ function inspectBubbleLettering(
         },
       });
     }
-  } else if (
-    !bubbleTextFitsInBox(
-      {
-        text,
-        ...bubbleBoxBeforeRatio(el, fontSize),
-        fontFamily,
-        fontStyle,
-        lineHeight,
-        vertical: el.vertical,
-        letterSpacing,
-        blockAlign: "center",
-      },
-      fontSize,
-      options.measurer
-    )
-  ) {
+  } else if (!bubbleTextFitsInBox(fitInput, fontSize, options.measurer)) {
     add({
       code: "BUBBLE_TEXT_OVERFLOW",
       category: "lettering",

@@ -17,7 +17,7 @@
  *
  * 정직성 규약: 완벽 재현이 불가한 것은 그리지 않거나 근사하고, 전부 skipped 목록으로
  * 집계해 반환한다(콜러가 사용자에게 고지). 예: 픽셀 필터/보정(제외 아님, 원본 이미지로
- * 근사), 아래 레이어 클리핑(근사), 자동 줄바꿈(근사). 지우개는 그 시점 이전 콘텐츠에만
+ * 근사), 아래 레이어 클리핑(근사). 지우개는 그 시점 이전 콘텐츠에만
  * 적용되는 causal luminance mask로 destination-out 순서와 투명도를 보존한다.
  * 말풍선 그룹 그림자는 캔버스에서도 그려지지 않으므로(Konva 컨테이너 그림자는 cache 필요)
  * 내보내지 않는다 — 화면과 동일.
@@ -38,23 +38,20 @@ import {
   type BubbleTailSpec,
 } from "../lettering/studio-bubble-path";
 import {
-  planDialogueRubyOverlayPlacements,
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
   type StudioVerticalRubyLayoutPlan,
 } from "../lettering/studio-dialogue-ruby-layout";
 import { studioTextRaisedPx } from "../lettering/studio-text-baseline-shift";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
-import { wrapTextInBox } from "../lettering/studio-text-box-wrap";
 import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWidth } from "../lettering/studio-text-path";
-import { planStudioTextRangeRuns } from "../lettering/studio-text-range-runs";
 import {
   layoutTextInShape,
   readShapeFlowOutline,
   resolveStudioTextShapeFlow,
   textWithShapeFlow,
 } from "../lettering/studio-text-shape-flow";
-import { estimateTextGradientBBox, legacyTextGradientToSpec } from "../workspace/gradient-engine";
+import { legacyTextGradientToSpec } from "../workspace/gradient-engine";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   layoutVerticalText,
@@ -78,11 +75,10 @@ import {
   pointsToPathD,
 } from "./studio-svg-export-geometry";
 import { nextId } from "./studio-svg-export-png";
+import { layoutSvgLettering } from "./studio-svg-lettering";
 import { studioSvgPanelClip } from "./studio-svg-panel-clip";
 import {
-  estimateLineWidth,
-  horizontalRubyBlockMarkup,
-  rangeRunsTextBlockMarkup,
+  lineLayoutMarkup,
   shapeFlowTextBlockMarkup,
   SVG_VERTICAL_MEASURER,
   textBlockMarkup,
@@ -283,59 +279,17 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   }
 
   const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
-  const content = shapeFlow.inShape
-    ? shapeFlow.text
-    : el.wrapInBox && !rubySpans
-      ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacing)
-      : el.text;
-  const rangeRuns = !shapeFlow.inShape && !el.wrapInBox && !rubySpans && !gradientSpec
-    ? planStudioTextRangeRuns({
-        text: content,
-        fontSize: el.fontSize,
-        fill: el.fill,
-        fontStyle,
-        letterSpacing,
-        align: shapeFlow.align,
-        boxWidth: el.width,
-        dominantBaseline: el.dominantBaseline,
-        alignmentBaseline: el.alignmentBaseline,
-        ranges: el.rangeFormats,
-      })
-    : null;
-  if (rangeRuns) {
-    const runsBlock = rangeRunsTextBlockMarkup({
-      runs: rangeRuns,
-      letterSpacing,
-      fontFamily,
-      defaultFontStyle: fontStyle,
-      stroke: el.stroke,
-      strokeWidth: el.strokeWidth,
-      filter,
-    });
-    const estRunHeight = Math.max(el.fontSize, ...rangeRuns.map((run) => run.y + run.fontSize));
-    return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(runsBlock, el.width, estRunHeight)}</g>`;
-  }
-
+  const layout = shapeFlow.inShape ? null : ctx.lettering.texts.get(el.id) ?? null;
+  const height = layout ? Math.max(el.fontSize, layout.height) : Math.max(el.fontSize, shapeFlow.text.split("\n").length * el.fontSize * lineHeight);
   const fill = gradientSpec
-    ? gradientDef(ctx, gradientSpec, estimateTextGradientBBox({ width: el.width, text: content, fontSize: el.fontSize, lineHeight }), { x: 0, y: 0 })
+    ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: Math.max(1, el.width), height: Math.max(el.fontSize * 1.3, height) }, { x: 0, y: 0 })
     : el.fill;
-  // 자동 줄바꿈은 SVG 에 없음 — 수동 줄바꿈이나 wrapInBox 없이 박스 폭을 넘길 것으로 추정되면 근사 고지.
-  if (!el.wrapInBox && content.split("\n").some((line) => estimateLineWidth(line, el.fontSize, letterSpacing) > el.width * 1.02)) {
-    addSkip(ctx, el, "approximated", { code: "manualWrapOnly" });
-  }
-  const block = textBlockMarkup({
-    text: content, x: 0, y: 0, boxWidth: el.width, fontSize: el.fontSize, lineHeight, letterSpacing,
-    align: shapeFlow.align, fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, filter,
-  });
-  const horizontalRuby = rubySpans
-    ? planDialogueRubyOverlayPlacements(content, rubySpans, { fontSize: el.fontSize, letterSpacing, textWidth: el.width, align: el.align ?? "left" })
-    : [];
-  if (horizontalRuby.length > 0) addSkip(ctx, el, "approximated", { code: "rubyPositionApprox" });
-  else if (rubySpans) addSkip(ctx, el, "skipped", { code: "rubyRangeMissing" });
-  const rubyBlock = horizontalRubyBlockMarkup(horizontalRuby, { offsetX: 0, offsetY: 0, fontFamily, fontStyle, fill: el.fill });
-  const estHeight = Math.max(el.fontSize, content.split("\n").length * el.fontSize * lineHeight);
-  const inner = decorateBoxAndScale(`${block}${rubyBlock}`, el.width, estHeight);
-  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${inner}</g>`;
+  const looks = { fontSize: el.fontSize, letterSpacing, align: shapeFlow.align, fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, paintOrder: el.paintOrder, filter };
+  if (rubySpans && layout?.ruby.length === 0) addSkip(ctx, el, "skipped", { code: "rubyRangeMissing" });
+  const words = layout
+    ? lineLayoutMarkup(layout, { ...looks, width: el.width, rubyFill: el.fill })
+    : textBlockMarkup({ ...looks, text: shapeFlow.text, x: 0, y: 0, boxWidth: el.width, lineHeight });
+  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(words, el.width, height)}</g>`;
 }
 
 /** 말풍선 테마 파라미터(StudioPage 렌더의 classic/soft/vivid 분기 포트). */
@@ -489,111 +443,42 @@ function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
     );
   }
 
-  // 말풍선 텍스트 — StudioPage 여백/행간/자간 규약 그대로.
-  const fontFamily = el.font ?? "Pretendard, sans-serif";
-  ctx.fonts.add(fontFamily);
-  const bFs = el.fontSize ?? 24;
-  const bHPad = Math.max(12, Math.round(bFs * 0.6));
-  const bVPadTop = Math.max(8, Math.round(bFs * 0.48));
-  const bVPadBot = Math.max(10, Math.round(bFs * 0.64));
-  const lineHeight = el.lineHeight ?? (el.vertical ? 1.4 : theme === "soft" ? 1.35 : theme === "vivid" ? 1.2 : 1.25);
-  const letterSpacing = theme === "vivid" ? 0 : 0.3;
-  const content = el.text;
-  // 대사의 가로·세로 비율. 비율로 나눈 상자에 놓고 다시 늘이거나 줄인다(StudioKonvaBubbleNode와 같다).
-  const { scaleX, scaleY } = computeTextScaleTransform(readStudioTextBoxStyleFromElement(el));
+  // 글자 크기·행간·자간·여백과 줄은 캔버스와 같은 곳에서 정한다.
+  const lettering = ctx.lettering.bubbles.get(el.id);
   const words: string[] = [];
-  const boxWidth = Math.max(8, el.width - bHPad * 2) / scaleX;
-  const boxHeight = Math.max(8, el.height - (bVPadTop + bVPadBot)) / scaleY;
-  const bubbleFontStyle = el.fontStyle ?? "bold";
-  const rubySpans = readDialogueRubySpans(el.rubySpans);
-  if (el.vertical && content.trim().length > 0) {
-    const verticalLayout = layoutVerticalText(
-      {
-        text: content,
-        fontSize: bFs,
-        lineHeight,
-        letterSpacing,
-        fontFamily,
-        fontStyle: bubbleFontStyle,
-        maxColumnLength: boxHeight,
-        blockAlign: verticalBlockAlign(el.align),
-      },
-      SVG_VERTICAL_MEASURER,
-    );
-    if (
-      verticalLayout.columns.some((column) =>
-        column.items.some((item) => item.rotation === 90 || item.form === "tate-chu-yoko"),
-      )
-    ) {
-      addSkip(ctx, el, "approximated", { code: "verticalBubbleLatinApprox" });
+  const { scaleX, scaleY } = computeTextScaleTransform(readStudioTextBoxStyleFromElement(el));
+  const { left = 0, top = 0 } = lettering?.words ?? {};
+  if (lettering && el.text.trim().length > 0) {
+    const { fontFamily, fontSize, lineHeight, letterSpacing, textWidth, textHeight, align, blockAlign } = lettering.words;
+    const fontStyle = el.fontStyle ?? "bold";
+    ctx.fonts.add(fontFamily);
+    const rubySpans = readDialogueRubySpans(el.rubySpans);
+    if (lettering.lines) {
+      const { layout, lift } = lettering.lines;
+      if (rubySpans && layout.ruby.length === 0) addSkip(ctx, el, "skipped", { code: "rubyRangeMissing", params: { variant: "bubble" } });
+      words.push(lineLayoutMarkup(layout, {
+        left, top: top + lift, width: textWidth, align, fontSize, fontFamily, fontStyle, letterSpacing, fill: el.textFill, rubyFill: el.textFill,
+      }));
+    } else {
+      const verticalLayout = layoutVerticalText(
+        { text: el.text, fontSize, lineHeight, letterSpacing, fontFamily, fontStyle, maxColumnLength: textHeight, blockAlign },
+        SVG_VERTICAL_MEASURER,
+      );
+      if (verticalLayout.columns.some((column) => column.items.some((item) => item.rotation === 90 || item.form === "tate-chu-yoko"))) {
+        addSkip(ctx, el, "approximated", { code: "verticalBubbleLatinApprox" });
+      }
+      const verticalRuby = planDialogueVerticalRubyOverlayPlacements(el.text, rubySpans, verticalLayout, { fontSize, lineHeight, letterSpacing });
+      reportVerticalRubyPlan(ctx, el, verticalRuby);
+      const baseMarkup = verticalTextBlockMarkup({ layout: verticalLayout, fontSize, letterSpacing, fontFamily, fontStyle, fill: () => el.textFill });
+      const rubyMarkup = verticalRubyBlockMarkup(verticalRuby, { fontFamily, fontStyle, fill: el.textFill });
+      const verticalX = left + Math.max(0, (textWidth - verticalLayout.width) / 2);
+      const verticalY = top + Math.max(0, (textHeight - verticalLayout.height) / 2);
+      words.push(`<g transform="translate(${fmt(verticalX)} ${fmt(verticalY)})">${baseMarkup}${rubyMarkup}</g>`);
     }
-    const verticalRuby = planDialogueVerticalRubyOverlayPlacements(
-      content,
-      rubySpans,
-      verticalLayout,
-      { fontSize: bFs, lineHeight, letterSpacing },
-    );
-    reportVerticalRubyPlan(ctx, el, verticalRuby);
-    const baseMarkup = verticalTextBlockMarkup({
-      layout: verticalLayout,
-      fontSize: bFs,
-      letterSpacing,
-      fontFamily,
-      fontStyle: bubbleFontStyle,
-      fill: () => el.textFill,
-    });
-    const rubyMarkup = verticalRubyBlockMarkup(verticalRuby, {
-      fontFamily,
-      fontStyle: bubbleFontStyle,
-      fill: el.textFill,
-    });
-    const verticalX = bHPad + Math.max(0, (boxWidth - verticalLayout.width) / 2);
-    const verticalY = bVPadTop + Math.max(0, (boxHeight - verticalLayout.height) / 2);
-    words.push(`<g transform="translate(${fmt(verticalX)} ${fmt(verticalY)})">${baseMarkup}${rubyMarkup}</g>`);
-  } else if (content.trim().length > 0) {
-    if (content.split("\n").some((line) => estimateLineWidth(line, bFs, letterSpacing) > boxWidth * 1.02)) {
-      addSkip(ctx, el, "approximated", { code: "manualWrapOnly", params: { variant: "bubble" } });
-    }
-    words.push(
-      textBlockMarkup({
-        text: content,
-        x: bHPad,
-        y: bVPadTop,
-        boxWidth,
-        boxHeight,
-        fontSize: bFs,
-        lineHeight,
-        letterSpacing,
-        align: el.align ?? "center",
-        fontFamily,
-        fontStyle: bubbleFontStyle,
-        fill: el.textFill,
-      })
-    );
-    const horizontalRuby = rubySpans
-      ? planDialogueRubyOverlayPlacements(content, rubySpans, {
-          fontSize: bFs,
-          letterSpacing,
-          textWidth: boxWidth,
-          align: el.align ?? "center",
-        })
-      : [];
-    if (horizontalRuby.length > 0) {
-      addSkip(ctx, el, "approximated", { code: "rubyPositionApprox", params: { variant: "bubble" } });
-    } else if (rubySpans) {
-      addSkip(ctx, el, "skipped", { code: "rubyRangeMissing", params: { variant: "bubble" } });
-    }
-    words.push(horizontalRubyBlockMarkup(horizontalRuby, {
-      offsetX: bHPad,
-      offsetY: bVPadTop,
-      fontFamily,
-      fontStyle: bubbleFontStyle,
-      fill: el.textFill,
-    }));
   }
 
   body.push(scaleX === 1 && scaleY === 1 ? words.join("")
-    : `<g transform="translate(${fmt(bHPad * (1 - scaleX))} ${fmt(bVPadTop * (1 - scaleY))}) scale(${fmt(scaleX)} ${fmt(scaleY)})">${words.join("")}</g>`);
+    : `<g transform="translate(${fmt(left * (1 - scaleX))} ${fmt(top * (1 - scaleY))}) scale(${fmt(scaleX)} ${fmt(scaleY)})">${words.join("")}</g>`);
   const transform = nodeTransform(el.x, el.y, el.rotation);
   const opacity = el.opacity ?? 1;
   return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${body.join("")}</g>`;
@@ -609,6 +494,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     skips: [],
     fonts: new Set<string>(),
     theme: input.theme ?? "classic",
+    lettering: input.lettering ?? layoutSvgLettering(input.elements, input.theme ?? "classic"),
     brushTextureAssets: new Map(),
     brushTextureAssetsByAlphaMap: new Map(),
     brushTextureSerializedUtf16Bytes: 0,

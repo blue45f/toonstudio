@@ -22,9 +22,11 @@ describe("글자를 캔버스 위에서 고칠지, 창에서 고칠지", () => {
     expect(studioTextNeedsEditDialog({ ...TEXT, ...patch })).toBe(false);
   });
 
-  it("말풍선은 세로쓰기만 창에서 고친다", () => {
+  it("말풍선은 글자를 나눠 그리는 대사만 창에서 고친다", () => {
+    expect(studioTextNeedsEditDialog(BUBBLE)).toBe(false);
     expect(studioTextNeedsEditDialog({ ...BUBBLE, vertical: true })).toBe(true);
-    expect(studioTextNeedsEditDialog({ ...BUBBLE, rubySpans: [{ start: 0, end: 1, ruby: "루" }] })).toBe(false);
+    expect(studioTextNeedsEditDialog({ ...BUBBLE, rubySpans: [{ start: 0, end: 1, ruby: "루" }] })).toBe(true);
+    expect(studioTextNeedsEditDialog({ ...BUBBLE, rangeFormats: [{ start: 0, end: 1, fontSize: 30 }] })).toBe(true);
   });
 
   it("글자가 아닌 요소와 빈 자리에는 묻지 않는다", () => {
