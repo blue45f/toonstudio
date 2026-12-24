@@ -53,7 +53,7 @@ describe("1. 실제 저장소 정본 정합성 검증", () => {
     }
   });
 
-  it("루트 package.json 런타임 의존성 총개수가 실측 상수(106종)와 일치한다", () => {
+  it("루트 package.json 런타임 의존성 총개수가 실측 상수(104종)와 일치한다", () => {
     const rootPkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")) as {
       readonly dependencies: Record<string, string>;
     };

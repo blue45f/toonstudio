@@ -11,9 +11,9 @@ export const AUDIT_MEASURED_AT = "2026-11-25" as const;
 export const AUDIT_MANIFEST_PATH = "package.json" as const;
 export const AUDIT_SCANNED_DIRECTORY = "apps/web/src" as const;
 export const AUDIT_SCANNED_FILE_COUNT = 20069 as const;
-export const AUDIT_ROOT_RUNTIME_DEP_COUNT = 106 as const;
+export const AUDIT_ROOT_RUNTIME_DEP_COUNT = 104 as const;
 export const RUST_CORE_WASM_ARTIFACT_PATH = "apps/web/public/wasm/studio-wasm64-drawing-core.wasm" as const;
-export const RUST_CORE_WASM_MEASURED_BYTES = 48959 as const;
+export const RUST_CORE_WASM_MEASURED_BYTES = 49070 as const;
 
 export type DependencyAuditCategory =
   | "2d-canvas-renderer"
@@ -306,7 +306,7 @@ const MEASURED_TUPLE_ROWS: readonly CompactAuditTuple[] = [
     "지연 반경 0~64px 구간 스트로크 좌표 오차 < 1e-6 0-diff 검증", "0-diff coordinate parity (< 1e-6) across 0-64px lazy radius sweeps",
     "운영 2파일의 포인터 끈 안정화 수학을 Rust 브러시 커널에 흡수해 Wave 1 즉시 제거", "Simple pointer string-pull math (2 prod files) folds directly into Rust brush_kernel in Wave 1"],
   ["simplify-js", "^1.2.4", 1, 1, ["apps/web/src/domains/creator/drawing/vector-ink-geometry.ts"], "curve-stroke-5-overlap", "replace-with-rust-wasm64", "studio-wasm64-drawing-core", "studio-wasm64-drawing-core::vector_psd_tile_kernel (RDP simplification)", 1,
-    "studio-wasm64-drawing-core.wasm(47.99 KiB) wasm32 빌드에 RDP 단순화 이미 포함", "RDP simplification is already compiled inside the 47.99 KiB wasm32/wasm64 core",
+    "studio-wasm64-drawing-core.wasm(47.92 KiB) wasm32 빌드에 RDP 단순화 이미 포함", "RDP simplification is already compiled inside the 47.92 KiB wasm32/wasm64 core",
     "단순화 전후 시점·종점 무손실 보존 및 허용 오차 내 정점 수 동치 검증", "Exact endpoint preservation and vertex-count parity within tolerance",
     "운영 1파일 전용이며 vector_psd_tile_kernel::vectorize_stroke_to_cubic_beziers에 이미 구현됨", "1 prod file only; already implemented inside vector_psd_tile_kernel::vectorize_stroke_to_cubic_beziers"],
   ["fit-curve", "^0.2.0", 1, 1, ["apps/web/src/domains/creator/drawing/vector-ink-geometry.ts"], "curve-stroke-5-overlap", "replace-with-rust-wasm64", "studio-wasm64-drawing-core", "studio-wasm64-drawing-core::vector_psd_tile_kernel (cubic Bezier fitting)", 1,
