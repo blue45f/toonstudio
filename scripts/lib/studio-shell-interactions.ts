@@ -183,12 +183,15 @@ export async function openStudioMainMenu(page: Page, groupId: string): Promise<L
     vertical = await compact.count() > 0;
     if (vertical) {
       const toggle = await visibleStudioControl(compact, "Studio 표준 메뉴 열기");
-      if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+      const opening = await toggle.getAttribute("aria-expanded") !== "true";
+      if (opening) await toggle.click();
       menuScope = await visibleStudioControl(page.locator('[data-studio-clarity-menu-popover="true"]'), "Studio 표준 메뉴");
       const popoverId = await menuScope.getAttribute("id");
       if (!popoverId || await toggle.getAttribute("aria-controls") !== popoverId) {
         throw new Error("표준 메뉴 팝오버가 현재 편집기의 진입 버튼과 연결되지 않았습니다.");
       }
+      // 팝오버는 열린 다음 프레임에 첫 단추로 초점을 옮긴다. 그보다 먼저 메뉴를 잡으면 방향키가 첫 단추로 간다.
+      if (opening) await menuScope.locator(":focus").waitFor({ state: "attached" });
     } else if (await standard.count() > 0) {
       menuScope = await visibleStudioControl(standard, "Studio 표준 메뉴");
     }

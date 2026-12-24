@@ -129,7 +129,8 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
   const popover = document.getElementById("standard-menu");
   const toggle = editor.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger="true"]');
   if (!popover) throw new Error("표준 메뉴 fixture가 없습니다.");
-  const state = { opens: 0, keys: [] as string[], groups: [] as string[], items: [] as string[] };
+  const state = { opens: 0, keys: [] as string[], keysBeforeFirstFocus: 0, groups: [] as string[], items: [] as string[] };
+  let firstFocusPending = false;
   const itemIds: Readonly<Record<string, string>> = { file: "export-json", "canvas-layer": "filter-gallery", "view-help": "fit" };
   if (toggle) toggle.onclick = () => {
     popover.hidden = !popover.hidden;
@@ -137,6 +138,10 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
     if (popover.hidden) toggle.removeAttribute("aria-controls");
     else toggle.setAttribute("aria-controls", popover.id);
     state.opens += 1;
+    if (popover.hidden) return;
+    // 실제 팝오버처럼 열리고 조금 뒤에 첫 단추로 초점을 옮긴다.
+    firstFocusPending = true;
+    setTimeout(() => { popover.querySelector<HTMLElement>("button")?.focus(); firstFocusPending = false; }, 10);
   };
   for (const owner of [editor, popover]) {
     owner.querySelectorAll<HTMLElement>("[data-studio-main-menu-trigger]").forEach(trigger => {
@@ -174,6 +179,7 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
     if (!trigger?.matches("[data-studio-main-menu-trigger]") || trigger.getAttribute("aria-expanded") === "true"
       || event.isComposing || event.key !== "ArrowRight") return;
     state.keys.push(event.key);
+    if (firstFocusPending) state.keysBeforeFirstFocus += 1;
     event.preventDefault();
     event.stopPropagation();
     trigger.click();
@@ -285,6 +291,13 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     const menu = await openStudioMainMenu(page, "view");
     expect(await menu.getAttribute("data-owner")).toBe("compact");
     expect(state.projectOpens).toBe(0);
+  });
+
+  it("팝오버가 첫 단추로 초점을 옮긴 뒤에 방향키를 보낸다", async () => {
+    const { page, standard } = standardMenuFixture("compact");
+    await openStudioMainMenu(page, "view");
+    expect(standard.keys).toEqual(["ArrowRight"]);
+    expect(standard.keysBeforeFirstFocus).toBe(0);
   });
 
   it("현재 진입 버튼과 연결되지 않은 body 팝오버는 조작하지 않는다", async () => {
