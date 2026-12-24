@@ -2,8 +2,8 @@
  * 그리기 브러시 하나를 픽셀 붓의 붓끝 그림(`retouch-tip`)으로 바꾼다.
  *
  * 브러시는 저마다 다른 방식으로 그린다. 촉을 찍는 브러시는 엔진이 톡 찍은 자국을, 도장 엔진의 브러시는 도장의 무늬를 쓴다. 그림 없이 선으로
- * 그리는 브러시(펜, 수채, 유화, 형광펜, 재질 브러시)와 적힌 촉을 찍지 않는 브러시(리본, 물에 풀린 먹)는 가장 비슷한 기본 모양을 쓰고, 그렇다고
- * 알려 준다. 화면을 쓰지 않는다.
+ * 그리는 브러시(펜, 수채, 유화, 형광펜, 재질 브러시)와 적힌 촉으로는 획의 모양이 나오지 않는 브러시(리본, 물에 풀린 먹, 지그재그)는 가장 비슷한 기본
+ * 모양을 쓰고, 그렇다고 알려 준다. 화면을 쓰지 않는다.
  */
 import { studioBrushTipUsesAnalyticSoftFalloff } from "../brush/studio-brush-antigrid-parity";
 import { isStudioStampOssTexturedTipKind, studioStampOssTipCoverage } from "../brush/studio-brush-dry-tooth-cache";
@@ -36,7 +36,7 @@ import type { StudioBrushSnapshot } from "../brush/studio-brush-library";
 
 /** 그림에 놓기 전의 붓끝. 그림의 자리와 방향은 `retouch-tip-place` 가 맞춘다. */
 export interface BrushRetouchTip extends Pick<RetouchTip, "cells" | "follows" | "angle" | "wander"> {
-  /** 붓끝 그림 없이 그리는 브러시라 비슷한 모양을 골랐다. */
+  /** 붓끝을 그대로 가져올 수 없는 브러시라 비슷한 기본 모양을 골랐다. */
   readonly lookalike: boolean;
   /** 그릴 때 종이의 볼록한 곳에만 닿는 마른 브러시. */
   readonly onPaper: boolean;
@@ -94,9 +94,11 @@ function ownShape(brush: StudioBrushSnapshot): Shape {
   // 아직 제 결로 그리지만, 여기서는 고른 그림을 쓴다.
   const material = tip.alphaMapBase64 ? null : studioDryMediaKernelDabPathOwnsMaterial(materialOf(brush), brushDynamics);
   const parts = dabs.flatMap((laid) => planNormalizedStudioBrushTipComposition(laid, tip, tipLayers).map(({ role, tip: own, dab }) => {
-    const first = role === "primary", pressed = dab.opacity * dab.flow;
+    const first = role === "primary", pressed = dab.opacity * dab.flow, radius = dab.size / 2;
     return {
-      dab, cosine: Math.cos(dab.angle * RADIANS), sine: Math.sin(dab.angle * RADIANS), radius: dab.size / 2,
+      dab, cosine: Math.cos(dab.angle * RADIANS), sine: Math.sin(dab.angle * RADIANS),
+      // 뒤집힌 촉은 거꾸로 읽는다.
+      across: dab.flipX ? -radius : radius, down: (dab.flipY ? -radius : radius) * dab.roundness,
       ...(first && material ? {
         read: readMap(resolveStudioDryMediaKernelTipAlphaMap(material, tip, laid.index, pressed, dab.roundness)),
         alpha: linearizeStudioDryMediaKernelDepositionAlpha(material, pressed),
@@ -106,15 +108,14 @@ function ownShape(brush: StudioBrushSnapshot): Shape {
   return {
     at(x, y) {
       let clear = 1;
-      for (const { read, alpha, dab, cosine, sine, radius } of parts) {
-        const dx = x - dab.x, dy = y - dab.y;
-        const u = (dx * cosine + dy * sine) / radius, v = (dy * cosine - dx * sine) / (radius * dab.roundness);
+      for (const { read, alpha, dab, cosine, sine, across, down } of parts) {
+        const dx = x - dab.x, dy = y - dab.y, u = (dx * cosine + dy * sine) / across, v = (dy * cosine - dx * sine) / down;
         if (Math.abs(u) < 1 && Math.abs(v) < 1) clear *= 1 - alpha * read(u, v);
       }
       return 1 - clear;
     },
     // 네모난 그림의 모서리까지.
-    reach: Math.max(...parts.map(({ dab, radius }) => Math.hypot(dab.x, dab.y) + radius * Math.SQRT2)),
+    reach: Math.max(...parts.map(({ dab }) => Math.hypot(dab.x, dab.y) + dab.size * Math.SQRT1_2)),
     ...turn,
   };
 }
@@ -142,7 +143,7 @@ function stampShape(kind: StudioStampBrushKind, tuning: StudioBrushSnapshot["sta
   };
 }
 
-/** 붓끝 그림 없이 그리는 브러시의 가장 비슷한 기본 모양. */
+/** 붓끝을 그대로 가져올 수 없는 브러시의 가장 비슷한 기본 모양. */
 function lookalikeShape(brush: StudioBrushSnapshot): Shape {
   const { tip, roundness = 1, ...turn } = retouchLookalikeOf(brush);
   const read = readMap(buildStudioBrushTipAlphaMap(tip));
@@ -168,15 +169,19 @@ function drawsRibbon(brush: StudioBrushSnapshot): "always" | "saved" | null {
   return isUnion ? "saved" : null;
 }
 
+/**
+ * 한 자리에 찍은 도장으로는 획의 모양이 나오지 않는 키트의 붓. 지그재그는 도장을 좌우로 흔들며 가고, 스파이로의 점은 가는 동안에만 돈다. 방사 붓은
+ * 점이 가늘고 성겨서 여러 번 찍어도 거의 듣지 않는다.
+ */
+const SHAPELESS_AT_REST: ReadonlySet<string> = new Set(["web-zigzag-edge", "web-spiro-orbit", "web-radial-burst"]);
+
 function shapeOf(brush: StudioBrushSnapshot): Shape {
   const { brushId, brushDynamics, enginePrograms, stampTuning } = brush, ribbon = drawsRibbon(brush);
   // 이 붓들은 목록에서부터 촉 그림을 들고 있어도 엔진이 그 그림을 찍지 않는다.
   if (ribbon === "always") return lookalikeShape(brush);
-  const lookalike = ribbon !== null || isStudioInkwashFluidBrush(brushId);
-  // 가져온 브러시는 어느 엔진으로 그리든 파일에 있던 촉을 갖고 있다. 엔진이 찍지 않아도 그 촉을 쓴다.
-  if (brushDynamics.tip.alphaMapBase64) return { ...ownShape(brush), lookalike };
-  // 지그재그 붓은 도장 하나를 좌우로 흔들며 간다. 한 자리에는 그 모양이 없다.
-  if (lookalike || enginePrograms?.material || brushId === "web-zigzag-edge") return lookalikeShape(brush);
+  // 가져온 브러시의 촉이나 작가가 넣은 그림은 어느 엔진으로 그리든 쓴다. 고른 그림 그대로이니 비슷한 모양이라고 하지 않는다.
+  if (brushDynamics.tip.alphaMapBase64) return ownShape(brush);
+  if (ribbon || isStudioInkwashFluidBrush(brushId) || enginePrograms?.material || SHAPELESS_AT_REST.has(brushId)) return lookalikeShape(brush);
   const kind = resolveStudioStampBrushKind(brushId);
   if (kind) return stampShape(kind, stampTuning, brushId);
   return resolveStudioBrushDynamicsSelectionPresetId(brushId, brushDynamics) ? ownShape(brush) : lookalikeShape(brush);
