@@ -4,7 +4,7 @@ import {
   STUDIO_CANVAS_MIN_WIDTH, STUDIO_CANVAS_MAX_WIDTH,
   STUDIO_CANVAS_MIN_HEIGHT, STUDIO_CANVAS_MAX_HEIGHT,
 } from "@toonstudio/contracts/studio-authoring-geometry";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { describeStudioElementKinds } from "../page/studio-element-kind-copy";
@@ -40,16 +40,13 @@ const NO_GROUPS: readonly LayerGroup[] = [];
 const NOTHING_SELECTED: readonly string[] = [];
 const NO_COMMENTS: NonNullable<StudioCanvasDimensionsFormProps["comments"]> = [];
 
-const fill = (text: string, values: Readonly<Record<string, string | number>>): string =>
-  Object.entries(values).reduce((copy, [name, value]) => copy.replace(`{${name}}`, String(value)), text);
-
 /** 내용이 어느 쪽으로 얼마나 옮겨지는지. 그대로면 null이다. */
 function describeShift({ x, y }: StudioPageCrop, bt: Translate): string | null {
   const parts = [
-    x === 0 ? null : fill(x < 0 ? bt("오른쪽으로 {n}px", "right by {n}px") : bt("왼쪽으로 {n}px", "left by {n}px"), { n: Math.abs(x) }),
-    y === 0 ? null : fill(y < 0 ? bt("아래로 {n}px", "down by {n}px") : bt("위로 {n}px", "up by {n}px"), { n: Math.abs(y) }),
+    x === 0 ? null : formatI18nTemplate(x < 0 ? bt("오른쪽으로 {n}px", "right by {n}px") : bt("왼쪽으로 {n}px", "left by {n}px"), { n: Math.abs(x) }),
+    y === 0 ? null : formatI18nTemplate(y < 0 ? bt("아래로 {n}px", "down by {n}px") : bt("위로 {n}px", "up by {n}px"), { n: Math.abs(y) }),
   ].filter((part) => part !== null);
-  return parts.length === 0 ? null : fill(bt("페이지의 내용이 모두 {way} 옮겨져요.", "Everything on the page moves {way}."), { way: parts.join(", ") });
+  return parts.length === 0 ? null : formatI18nTemplate(bt("페이지의 내용이 모두 {way} 옮겨져요.", "Everything on the page moves {way}."), { way: parts.join(", ") });
 }
 
 export function StudioCanvasDimensionsForm({
@@ -77,11 +74,11 @@ export function StudioCanvasDimensionsForm({
     const leaving = studioElementsLeavingPage(page, target);
     const pins = countStudioPinsLeavingPage(comments, pageId, { width: pageWidth, height: pageHeight }, target);
     return [
-      leaving.length === 0 ? null : fill(bt(
+      leaving.length === 0 ? null : formatI18nTemplate(bt(
         "{kinds}가 페이지 밖으로 나가요. 지우지 않고 남겨 두니, 페이지를 다시 늘리면 보여요.",
         "Ending up outside the page: {kinds}. They are kept, so extending the page again brings them back.",
       ), { kinds: describeStudioElementKinds(leaving) }),
-      pins === 0 ? null : fill(bt(
+      pins === 0 ? null : formatI18nTemplate(bt(
         "이 원고의 댓글 핀 {n}개가 페이지 밖으로 나가 가장자리에 붙어요. 페이지를 다시 늘려도 제자리로 가지 않고, 되돌리기를 해야 돌아와요.",
         "This manuscript's comment pins that end up outside stick to the edge: {n}. Extending the page again won't bring them back; only undo will.",
       ), { n: pins }),
@@ -100,7 +97,7 @@ export function StudioCanvasDimensionsForm({
       const applied = onApply({ width: target.width, height: target.height }, (latest) => planStudioPageCrop(latest, target));
       setMessage(!applied ? rejected : [
         stays ? bt("대지 크기를 바꿨어요. 원고에 놓인 것은 그 자리에 그대로 있어요.", "The page size was changed. Everything stays where it was.")
-          : fill(bt("페이지를 {width}×{height}px로 맞췄어요. 되돌리기 한 번으로 돌아와요.", "The page is now {width}×{height}px. One undo brings it back."), { width: target.width, height: target.height }),
+          : formatI18nTemplate(bt("페이지를 {width}×{height}px로 맞췄어요. 되돌리기 한 번으로 돌아와요.", "The page is now {width}×{height}px. One undo brings it back."), { width: target.width, height: target.height }),
         ...left,
       ].join(" "));
       if (applied) setDraft(null);

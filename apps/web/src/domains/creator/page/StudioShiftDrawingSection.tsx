@@ -21,7 +21,7 @@ import type { StudioPageMovePlanner } from "../canvas/studio-page-canvas-size";
 import type { LayerGroup } from "../layer/layers";
 import type { El, ImageEl } from "../studio-element-model";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioShiftDrawingSectionProps extends Pick<StudioCanvasDimensionsFormProps, "pageId" | "comments"> {
@@ -47,9 +47,6 @@ const QUIET_BUTTON = cn(BUTTON_BASE, "border-line bg-card tabular-nums text-fg-2
 const INPUT_CLASS =
   "min-h-11 rounded border border-line bg-panel px-2 text-xs font-medium tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
-const fill = (text: string, values: Readonly<Record<string, string | number>>): string =>
-  Object.entries(values).reduce((copy, [name, value]) => copy.replace(`{${name}}`, String(value)), text);
-
 /** 누르기 전에 알아야 할 것. 막힌 까닭이 있으면 그것만 적는다. */
 function describePlan(plan: StudioVerticalSpacePlan, groups: readonly LayerGroup[], bt: Translate): string[] {
   const { request: { operation, amount }, canvasH: height, limit, blockers, besideBlockers, moved, stretched, crossing, backdrops, maskedCorrections } = plan;
@@ -59,51 +56,51 @@ function describePlan(plan: StudioVerticalSpacePlan, groups: readonly LayerGroup
     if (amount === 0) return [bt("높이를 1px보다 크게 적어 주세요.", "Enter a height of at least 1px.")];
     const lines: string[] = [];
     if (blockers.length > 0) {
-      lines.push(fill(bt("뺄 구간에 {kinds}가 있어요. 지우지 않으려고 멈췄어요.", "The band to remove contains {kinds}. Nothing is deleted, so it stops here."), { kinds: describeStudioElementKinds(blockers) }));
+      lines.push(formatI18nTemplate(bt("뺄 구간에 {kinds}가 있어요. 지우지 않으려고 멈췄어요.", "The band to remove contains {kinds}. Nothing is deleted, so it stops here."), { kinds: describeStudioElementKinds(blockers) }));
       const hidden = hiddenIn(blockers);
-      if (hidden > 0) lines.push(fill(bt("그중 {n}개는 숨긴 것이라 캔버스에 보이지 않아요.", "Hidden among them, so not visible on the canvas: {n}."), { n: hidden }));
-      if (besideBlockers.length > 0) lines.push(fill(bt(
+      if (hidden > 0) lines.push(formatI18nTemplate(bt("그중 {n}개는 숨긴 것이라 캔버스에 보이지 않아요.", "Hidden among them, so not visible on the canvas: {n}."), { n: hidden }));
+      if (besideBlockers.length > 0) lines.push(formatI18nTemplate(bt(
         "그중 {n}개는 페이지의 왼쪽이나 오른쪽 밖에 있어 보이지 않아요. 페이지를 옆으로 늘리면 볼 수 있어요.",
         "Off the left or right side of the page among them, so not visible: {n}. Widen the page to see them.",
       ), { n: besideBlockers.length }));
     }
-    lines.push(fill(inserting
+    lines.push(formatI18nTemplate(inserting
       ? bt("페이지는 30,000px까지 길어질 수 있어요. 지금은 {limit}px까지 넣을 수 있어요.", "A page can be up to 30,000px tall. You can add up to {limit}px now.")
       : bt("이 기준선 아래로는 {limit}px까지 뺄 수 있어요.", "Below this line you can remove up to {limit}px."), { limit }));
     return lines;
   }
   const lines = [moved.length === 0
-    ? fill(bt("기준선 아래에 놓인 것이 없어요. 페이지 높이만 {height}px로 바뀌어요.", "Nothing sits below the line. Only the page height changes, to {height}px."), { height })
-    : fill(inserting
+    ? formatI18nTemplate(bt("기준선 아래에 놓인 것이 없어요. 페이지 높이만 {height}px로 바뀌어요.", "Nothing sits below the line. Only the page height changes, to {height}px."), { height })
+    : formatI18nTemplate(inserting
       ? bt("아래에 있는 것 {n}개가 {amount}px 내려가고, 페이지는 {height}px가 돼요.", "Items below that move down {amount}px: {n}. The page becomes {height}px tall.")
       : bt("아래에 있는 것 {n}개가 {amount}px 올라오고, 페이지는 {height}px가 돼요.", "Items below that move up {amount}px: {n}. The page becomes {height}px tall."), { n: moved.length, amount, height })];
   if (stretched.length > 0) {
-    lines.push(fill(inserting
+    lines.push(formatI18nTemplate(inserting
       ? bt("기준선에 걸친 컷 {n}개는 그만큼 길어져요.", "Cuts on the line that get that much taller: {n}.")
       : bt("구간을 지나는 컷 {n}개는 그만큼 짧아져요.", "Cuts across the band that get that much shorter: {n}."), { n: stretched.length }));
   }
   if (crossing.length > 0) {
-    lines.push(fill(bt(
+    lines.push(formatI18nTemplate(bt(
       "기준선에 걸친 {kinds}는 늘리거나 자르지 않아요. 가운데가 기준선보다 위면 그대로 두고, 아래면 내려요.",
       "On the line, {kinds} keep their size and are not cut. They stay if their middle is above the line and move if it is below.",
     ), { kinds: describeStudioElementKinds(crossing) }));
   }
   if (backdrops.length > 0) {
-    lines.push(fill(bt(
+    lines.push(formatI18nTemplate(bt(
       "페이지 전체를 덮는 {kinds}는 제자리에 둬요. 그 위에 올린 것과 어긋날 수 있어요.",
       "Covering the whole page, {kinds} stay in place. What sits on top may no longer line up.",
     ), { kinds: describeStudioElementKinds(backdrops) }));
   }
   if (maskedCorrections.length > 0) {
-    lines.push(fill(bt(
+    lines.push(formatI18nTemplate(bt(
       "마스크로 한 곳에만 건 보정 {n}개는 제자리에 남아요. 옮겨지는 그림과 어긋날 수 있어요.",
       "Corrections limited by a mask that stay in place: {n}. They may no longer line up with the art that moves.",
     ), { n: maskedCorrections.length }));
   }
   const changed = [...moved, ...stretched];
   const hidden = hiddenIn(changed), locked = changed.filter((element) => isEffectivelyLocked(element, groups)).length;
-  if (hidden > 0) lines.push(fill(bt("그중 숨긴 것 {n}개도 함께 움직여요.", "Hidden items that move too: {n}."), { n: hidden }));
-  if (locked > 0) lines.push(fill(bt("그중 잠근 것 {n}개도 잠긴 채로 함께 움직여요.", "Locked items that move too and stay locked: {n}."), { n: locked }));
+  if (hidden > 0) lines.push(formatI18nTemplate(bt("그중 숨긴 것 {n}개도 함께 움직여요.", "Hidden items that move too: {n}."), { n: hidden }));
+  if (locked > 0) lines.push(formatI18nTemplate(bt("그중 잠근 것 {n}개도 잠긴 채로 함께 움직여요.", "Locked items that move too and stay locked: {n}."), { n: locked }));
   return lines;
 }
 
@@ -157,10 +154,10 @@ export function StudioShiftDrawingSection({
       setNotice(bt("지금은 옮기지 못했어요. 그리던 것을 마치고 다시 눌러 주세요.", "Couldn't move the page right now. Finish what you're drawing and try again."));
       return;
     }
-    const done = fill(inserting
+    const done = formatI18nTemplate(inserting
       ? bt("{amount}px을 넣었어요. 되돌리기 한 번으로 돌아와요.", "Added {amount}px. One undo brings it back.")
       : bt("{amount}px을 뺐어요. 되돌리기 한 번으로 돌아와요.", "Removed {amount}px. One undo brings it back."), { amount });
-    const pins = result.leftTeamPins === 0 ? "" : ` ${fill(bt("팀 댓글 핀 {n}개는 페이지 높이가 바뀐 만큼 자리가 어긋났어요. 하나씩 확인하고 끌어 맞춰 주세요.", "Team comment pins shifted with the page height: {n}. Check each one and drag it into place."), { n: result.leftTeamPins })}`;
+    const pins = result.leftTeamPins === 0 ? "" : ` ${formatI18nTemplate(bt("팀 댓글 핀 {n}개는 페이지 높이가 바뀐 만큼 자리가 어긋났어요. 하나씩 확인하고 끌어 맞춰 주세요.", "Team comment pins shifted with the page height: {n}. Check each one and drag it into place."), { n: result.leftTeamPins })}`;
     setNotice(done + pins);
   };
 
@@ -286,7 +283,7 @@ export function StudioShiftDrawingSection({
             onClick={() => change(inserting ? { baseline: (gap.top + gap.bottom) / 2 } : { baseline: gap.top, amount: Math.min(amount, gap.bottom - gap.top) })}
             className={QUIET_BUTTON}
           >
-            {fill(bt("아래의 빈 구간으로 맞추기 ({top}~{bottom}px)", "Use the empty gap below ({top}–{bottom}px)"), { top: gap.top, bottom: gap.bottom })}
+            {formatI18nTemplate(bt("아래의 빈 구간으로 맞추기 ({top}~{bottom}px)", "Use the empty gap below ({top}–{bottom}px)"), { top: gap.top, bottom: gap.bottom })}
           </button>
         ) : null}
 

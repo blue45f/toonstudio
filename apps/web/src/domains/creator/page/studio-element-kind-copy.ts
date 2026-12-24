@@ -1,4 +1,4 @@
-import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import { isStudioEraseStroke } from "../layer/studio-layer-erase-scope";
 
@@ -32,6 +32,6 @@ export function describeStudioElementKinds(elements: readonly El[]): string {
   for (const element of elements) counts.set(kindOf(element), (counts.get(kindOf(element)) ?? 0) + 1);
   return [...counts].map(([kind, count]) => {
     const [ko, one, many] = KINDS[kind];
-    return translateBilingualPair("studio.elementKinds", ko, count === 1 ? one : many).replace("{n}", String(count));
+    return formatI18nTemplate(translateBilingualPair("studio.elementKinds", ko, count === 1 ? one : many), { n: count });
   }).join(", ");
 }
