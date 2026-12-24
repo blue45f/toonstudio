@@ -30,6 +30,17 @@ const WORDS_EN: Readonly<Record<string, string>> = {
   "입자, 톤 같은 특수 표현이에요. 크기, 농도, 색을 다루는 방법은 다른 브러시와 같아요.": "Special looks such as particles and tones. Size, opacity, and color work like other brushes.",
   // 손떨림 보정
   "고정 주기": "Steady", "속도 적응": "Adapts to speed", "정밀 추적": "Precise", "무게 추": "Weighted",
+  "보정 0은 코얼레스트 입력을 즉시 반영하고, 0보다 크면 5ms 단계식 필터를 적용해요.": "At 0, your input is used as is. Above 0, it's smoothed in small, regular steps.",
+  "느린 선은 더 안정시키고 빠른 플릭은 지연을 줄여요.": "Steadies slow lines more and keeps quick flicks responsive.",
+  "펜 끝을 가상의 끈으로 의도적으로 뒤따라 긴 선화와 곡선을 정교하게 만들어요.": "The line trails your pen as if on a string, for precise long lines and curves.",
+  "질량을 가진 추가 펜을 끌듯 따라오고, 이동 속도에서 필압을 도출해 빠른 획 끝이 자연스럽게 가늘어져요.": "The line follows like a weight on your pen, and speed sets the pressure so quick strokes taper off.",
+  // 손떨림 보정의 반응 시간
+  즉시: "Instant", "가변 반응": "Varies", "의도적 후행": "Trails on purpose", "물리 후행": "Trails with weight",
+  "입력 보정을 우회해 펜 위치를 바로 반영해요.": "Skips correction and follows your pen right away.",
+  "느린 선은 더 안정시키고 빠른 플릭은 보정을 줄여 반응 시간이 달라져요.": "Slow lines are steadied more and quick flicks less, so the response time changes.",
+  "가이드 끈을 따라 선이 펜 끝보다 뒤에서 움직여요.": "The line follows a string and stays behind your pen tip.",
+  "무게 추의 관성으로 따라오며, 속도에서 도출한 필압으로 빠른 획 끝이 가늘어져요.": "Follows with the pull of a weight, and quick strokes taper off with speed.",
+  "고정 주기 지원 브러시에서 큰 이동의 90%를 따라가는 예상 시간이에요.": "About how long a big move takes to catch up, with brushes that support the steady method.",
 };
 
 export function brushSummaryWord(bt: (ko: string, en: string) => string, word: string): string {

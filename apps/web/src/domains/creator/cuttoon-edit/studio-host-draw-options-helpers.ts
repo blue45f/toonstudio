@@ -26,6 +26,8 @@ import type { StudioQuickActionId } from "../studio-quick-actions";
 import type { StudioQuickAccessCommandMeta } from "../studio-quick-access";
 import type { StudioUiDensityMode } from "../studio-ui-density";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioActiveCatalogBrush {
   readonly id: string;
   readonly name: string;
@@ -291,12 +293,12 @@ export function deriveStudioOptionsBarsDrawModel(
       fixUnavailableReason:
         input.livingInkStateMessage
         ?? (livingInkPersistedLayer
-          ? "수채 번짐 상태를 복원한 뒤 정착할 수 있어요."
-          : "먼저 수채 번짐 잉크나 물 획을 저장하면 정착을 사용할 수 있어요."),
+          ? translateBilingualPair("studio.watercolor", "수채 번짐 상태를 복원한 뒤 정착할 수 있어요.", "You can dry the paint once the wash layer is restored.")
+          : translateBilingualPair("studio.watercolor", "먼저 수채 번짐 잉크나 물 획을 저장하면 정착을 사용할 수 있어요.", "Paint a watercolor or water stroke first, then you can dry it.")),
       material: input.livingInkMaterial,
       materialLocked: livingInkPersistedLayer,
       materialLockedReason:
-        "기존 획의 물리 재질은 저장 결과와 함께 고정돼요. 전체 지우기 뒤 새 재질로 시작해 주세요.",
+        translateBilingualPair("studio.watercolor", "기존 획의 물리 재질은 저장 결과와 함께 고정돼요. 전체 지우기 뒤 새 재질로 시작해 주세요.", "The paper is fixed with the strokes already on it. Clear the layer, then start with the new paper."),
     },
     opacityLocked: input.opacityLocked,
     postCorrection: input.postCorrection,
