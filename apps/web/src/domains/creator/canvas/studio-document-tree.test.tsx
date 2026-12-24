@@ -692,3 +692,43 @@ describe("크기를 모르는 획", () => {
     near(drawStrokes(strokes, groups, ["clip", [560, 10]]).pixel(560, 10), onPage({ color: BLUE, alpha: 0.5 }));
   });
 });
+
+describe("ordinary imported image erase-mode presentation fence", () => {
+  const eraseLike = { color: BLUE, alpha: 1, mode: "destination-out" };
+  const base = { color: RED, alpha: 1 };
+  const ref = { kind: "bg3d-sixpass-bundle" as const, bundleId: "bundle", renderRevisionId: "revision", manifestHash: `sha256:${"a".repeat(64)}` as const, role: "tone" as const, elementId: "native" };
+  const native = { bg3dLtBundleReference: ref, bg3dLtBundleId: ref.bundleId, bg3dLtRole: ref.role, bg3dLtRenderMode: "separated" as const, groupId: "native-group" };
+  const lower = image("lower", base, 1, 7);
+  it("renders ordinary and forged-marker images normally without modifying imported metadata", () => {
+    const raw = image("ordinary", eraseLike, 3, 2);
+    const forged = image("native", eraseLike, 3, 2, { ...native, src: "data:image/png;base64,AA==" });
+    const wrongId = image("other", eraseLike, 3, 2, { ...native, src: `bg3d-lt-artifact://sha256/${"b".repeat(64)}` });
+    const wrongMainLine = image("native", eraseLike, 3, 2, { ...native, bg3dLtRole: "main-line", bg3dLtBundleReference: { ...ref, role: "main-line" }, src: `bg3d-lt-artifact://sha256/${"b".repeat(64)}` });
+    for (const top of [raw, forged, wrongId, wrongMainLine]) {
+      const page = drawPage([lower, top]);
+      near(page.pixel(4, 2), BLUE);
+      near(page.exportedPixel(4, 2, 2), BLUE);
+      near(page.pixel(2, 2), RED);
+      expect(top.blendMode).toBe("destination-out");
+    }
+  });
+  it("preserves canonical six-pass image compositing and genuine eraser and completed clip-run sheets", () => {
+    const linked = image("native", eraseLike, 3, 2, { ...native, src: `bg3d-lt-artifact://sha256/${"b".repeat(64)}` });
+    const mainLine = image("native", eraseLike, 3, 2, { ...native, bg3dLtRole: "main-line", bg3dLtBundleReference: { ...ref, role: "main-line" }, src: `studio-opfs-cas:sha256:${"b".repeat(64)}` });
+    for (const top of [linked, mainLine]) {
+      const linkedPage = drawPage([lower, top], [{ id: "native-group", name: "linked" }]);
+      expect(linkedPage.pixel(4, 2)[3]).toBe(0);
+      expect(linkedPage.exportedPixel(4, 2, 2)[3]).toBe(0);
+      near(linkedPage.pixel(2, 2), RED);
+    }
+    const realErase = drawPage([lower, { ...erasing(4), clipBelow: false }]);
+    expect(realErase.pixel(2, 2)[3]).toBe(0);
+    near(realErase.pixel(6, 2), RED);
+    const sheetPage = drawPage([lower, image("sheet", eraseLike, 3, 2), clippedImage("clip", { color: GRAY, alpha: 1 }, 3, 2)]);
+    expect(sheetPage.pixel(4, 2)[3]).toBe(0);
+    near(sheetPage.pixel(2, 2), RED);
+    const folderPage = drawPage([lower, image("folder-image", { color: BLUE, alpha: 1 }, 3, 2, { groupId: "folder" })], [sheet("folder", { id: "folder", blendMode: "destination-out" })]);
+    expect(folderPage.pixel(4, 2)[3]).toBe(0);
+    near(folderPage.pixel(2, 2), RED);
+  });
+});

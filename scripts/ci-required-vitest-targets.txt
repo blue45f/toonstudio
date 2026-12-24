@@ -667,6 +667,7 @@ apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioRecoveryNotice.test.tsx
 apps/web/src/domains/creator/canvas/studio-canvas-image-io-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-notice-placement.test.ts
+apps/web/src/domains/creator/canvas/studio-document-tree.test.tsx
 apps/web/src/domains/creator/canvas/studio-stage-document-raster-contract.test.ts
 apps/web/src/domains/creator/canvas/use-studio-canvas-auto-scale.test.tsx
 apps/web/src/domains/creator/catalog/StudioBundleAssetLibraryPanel.save.test.tsx
