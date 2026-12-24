@@ -156,6 +156,22 @@ describe("곡선 윤곽·꺾인 꼬리 단추", () => {
     expect(screen.getByText(/다듬은 윤곽은 그대로/u)).toBeTruthy();
   });
 
+  it("꼬리까지 한 번에 그린 말풍선에는 그 꼬리가 남고 하나가 더 붙는다고 알린다", async () => {
+    const drawn = balloon({ tail: "none", customShapePoints: [0, 0, 180, 0, 180, 120, 160, 120, 150, 190, 130, 120, 0, 120] });
+    openDrawer(drawn);
+    expect((await button(JOINTED)).title).not.toContain("지금 꼬리 자리");
+    expect(screen.getByText(/직접 그린 꼬리가 있으면 그대로 남아요/u)).toBeTruthy();
+    cleanup();
+    const next = await press(JOINTED, drawn);
+    expect(tailsBelow(next.customShapePoints, 120)).toBe(2);
+    // 이 서랍이 붙인 꼬리는 다음부터 갈아 끼운다.
+    openDrawer(next);
+    expect((await button(LIGHTNING)).title).toContain("지금 꼬리 자리");
+    expect(screen.queryByText(/직접 그린 꼬리/u)).toBeNull();
+    cleanup();
+    expect(tailsBelow((await press(LIGHTNING, next)).customShapePoints, 120)).toBe(2);
+  });
+
   it("점 편집 중에 누르면 옛 점을 고른 채로 남지 않게 편집을 끝낸다", async () => {
     const { onPatch, onSetEditActive } = openDrawer(balloon({ customShapePoints: EDITED }), { editActive: true });
     fireEvent.click(await button(JOINTED));
@@ -224,6 +240,18 @@ describe("생각 방울 꼬리", () => {
 });
 
 describe("영어 화면", () => {
+  it("꼬리를 바꾼다고 하지 않고 한국어처럼 새로 붙인다고 알린다", async () => {
+    useI18n.setState({ lang: "en" });
+    for (const tail of ["left", "none"] as const) {
+      openDrawer(balloon({ tail, customShapePoints: EDITED }));
+      const drawer = (await button("Jointed speech tail")).closest("details")!;
+      expect(drawer.textContent).toContain("new tail is attached");
+      expect(drawer.textContent).not.toMatch(/only the tail is replaced|[가-힣]/u);
+      expect(drawer.textContent!.includes("drew a tail yourself")).toBe(tail === "none");
+      cleanup();
+    }
+  });
+
   it("단추와 안내에 한글이 남지 않는다", async () => {
     useI18n.setState({ lang: "en" });
     openDrawer(balloon({ variant: "whisper", customShapePoints: undefined }));

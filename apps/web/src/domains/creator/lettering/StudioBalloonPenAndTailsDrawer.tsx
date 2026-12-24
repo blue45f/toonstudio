@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { hasCustomBubbleShape, type BubbleShapeTheme } from "./studio-bubble-custom-shape";
 import {
+  balloonHasTail,
   balloonOutlineDropsStyle,
   planBalloonOutline,
   thoughtBalloonPatch,
@@ -42,6 +43,8 @@ export function StudioBalloonPenAndTailsDrawer({ disabled, target }: StudioBallo
 
   const edited = hasCustomBubbleShape(bubble.customShapePoints);
   const thought = !edited && bubble.variant === "thought" && bubble.tail !== "none";
+  // 꼬리까지 한 번에 그린 말풍선은 어디가 꼬리인지 적혀 있지 않다. 그런 꼬리는 떼지 못하고 하나가 더 붙는다.
+  const replacesTail = balloonHasTail(bubble);
   const refusalText = (reason: BalloonOutlineFailure): string => {
     switch (reason) {
       case "split":
@@ -85,18 +88,22 @@ export function StudioBalloonPenAndTailsDrawer({ disabled, target }: StudioBallo
     {
       tool: "jointed",
       label: bt("다관절 대사 꼬리", "Jointed speech tail"),
-      title: bt(
-        "지금 꼬리 자리에 두 번 꺾인 꼬리를 이어 붙여요. 짧은 꼬리는 꺾임이 보이도록 길어져요.",
-        "Adds a tail that bends twice where the tail is now. A short tail gets longer so the bends show.",
-      ),
+      title: replacesTail
+        ? bt(
+          "지금 꼬리 자리에 두 번 꺾인 꼬리를 이어 붙여요. 짧은 꼬리는 꺾임이 보이도록 길어져요.",
+          "Adds a tail that bends twice where the tail is now. A short tail gets longer so the bends show.",
+        )
+        : bt("두 번 꺾인 꼬리를 새로 이어 붙여요.", "Adds a new tail that bends twice."),
     },
     {
       tool: "lightning",
       label: bt("전파·번개 꼬리", "Radio/lightning tail"),
-      title: bt(
-        "지금 꼬리 자리에 지그재그 꼬리를 이어 붙여요. 짧은 꼬리는 꺾임이 보이도록 길어져요.",
-        "Adds a zigzag tail where the tail is now. A short tail gets longer so the bends show.",
-      ),
+      title: replacesTail
+        ? bt(
+          "지금 꼬리 자리에 지그재그 꼬리를 이어 붙여요. 짧은 꼬리는 꺾임이 보이도록 길어져요.",
+          "Adds a zigzag tail where the tail is now. A short tail gets longer so the bends show.",
+        )
+        : bt("지그재그 꼬리를 새로 이어 붙여요.", "Adds a new zigzag tail."),
     },
   ];
 
@@ -124,10 +131,15 @@ export function StudioBalloonPenAndTailsDrawer({ disabled, target }: StudioBallo
         </button>
       </div>
       <p className="px-1 pb-1 text-xs leading-relaxed text-fg-3">
-        {edited
+        {edited && !replacesTail
+          ? bt(
+            "다듬은 윤곽은 그대로 두고 꼬리를 하나 새로 이어 붙여요. 직접 그린 꼬리가 있으면 그대로 남아요. 생각 방울은 떨어져 있어서 직접 만든 윤곽에는 붙일 수 없어요. 실행 취소 한 번이면 돌아와요.",
+            "Your edited outline stays as it is and one new tail is attached. If you drew a tail yourself, that stays too. Thought dots are separate, so they can't be added to a custom outline. One undo brings everything back.",
+          )
+          : edited
           ? bt(
             "다듬은 윤곽은 그대로 두고 꼬리만 새로 이어 붙여요. 생각 방울은 떨어져 있어서 직접 만든 윤곽에는 붙일 수 없어요. 실행 취소 한 번이면 돌아와요.",
-            "Your edited outline stays as it is and only the tail is replaced. Thought dots are separate, so they can't be added to a custom outline. One undo brings everything back.",
+            "Your edited outline stays as it is and only a new tail is attached. Thought dots are separate, so they can't be added to a custom outline. One undo brings everything back.",
           )
           : bt(
             "곡선 윤곽과 꺾인 꼬리는 직접 만든 윤곽이 돼요. 그러면 꼬리 방향·길이·자동 부착 칸이 사라지고, 꼬리는 «점 편집»으로 고쳐요. 실행 취소 한 번이면 돌아와요.",

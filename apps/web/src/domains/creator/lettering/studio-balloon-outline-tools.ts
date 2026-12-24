@@ -103,7 +103,7 @@ function tailFrame(direction: BubbleTailDirection, width: number, height: number
  * 꼬리가 있는 말풍선인지. 꼬리를 꺼 둔 말풍선에 꼬리를 붙이면 «꼬리 없음»은 그대로 두고 붙인 자리(`tailXRatio`)만 적는다.
  * 그래야 다음 단추가 그 꼬리를 갈아 끼우면서도, 기본 모양으로 되돌렸을 때 꺼 둔 꼬리가 나타나지 않는다.
  */
-const hasTail = (bubble: BubbleEl): boolean => (bubble.tail ?? "left") !== "none"
+export const balloonHasTail = (bubble: BubbleEl): boolean => (bubble.tail ?? "left") !== "none"
   || (hasCustomBubbleShape(bubble.customShapePoints) && bubble.tailXRatio !== undefined);
 
 /** 화면에 보이는 꼬리의 자리. 꼬리를 그리지 않는 종류는 저장된 값의 자리다. */
@@ -414,7 +414,7 @@ function tailStance(bubble: BubbleEl, placement: TailPlacement, { span }: TailFr
  * 종류마다 본체가 상자에 닿는 자리가 달라, 상자의 변에서만 자르면 옛 꼬리의 뿌리가 남는다.
  */
 function uprootTail(bubble: BubbleEl, theme: BubbleShapeTheme, ring: readonly Point[], frame: TailFrame, placement: TailPlacement): CutTail | null {
-  const found = hasTail(bubble) ? findTail(ring, frame, placement) : null;
+  const found = balloonHasTail(bubble) ? findTail(ring, frame, placement) : null;
   if (!found || !hasCustomBubbleShape(bubble.customShapePoints)) return found;
   const own = visibleOutline({ ...bubble, customShapePoints: undefined, tail: "none" }, theme).map(frame.toFrame);
   const stance = tailStance(bubble, placement, frame, ring);
@@ -423,7 +423,7 @@ function uprootTail(bubble: BubbleEl, theme: BubbleShapeTheme, ring: readonly Po
 
 function curvedOutline(bubble: BubbleEl, theme: BubbleShapeTheme): readonly Point[][] | BalloonOutlineFailure {
   const edited = hasCustomBubbleShape(bubble.customShapePoints);
-  if (!edited && bubble.variant === "thought" && hasTail(bubble)) return "thought-dots";
+  if (!edited && bubble.variant === "thought" && balloonHasTail(bubble)) return "thought-dots";
   const { width, height } = bubble;
   const main = tailPlacement(bubble, theme);
   let body = visibleOutline(bubble, theme);
@@ -490,7 +490,7 @@ export async function planBalloonOutline(bubble: BubbleEl, theme: BubbleShapeThe
 
 /** 방울 꼬리는 떨어진 동그라미라 윤곽 대신 말풍선 종류로 만든다. */
 export function thoughtBalloonPatch(bubble: BubbleEl): Partial<BubbleEl> {
-  return { variant: "thought", ...(hasTail(bubble) ? {} : { tail: "left" as const }) };
+  return { variant: "thought", ...(balloonHasTail(bubble) ? {} : { tail: "left" as const }) };
 }
 
 /** 직접 만든 윤곽이 되면 화면에서 사라지는 꾸밈(점선·그라데이션·종류만의 색)이 있는지. */
