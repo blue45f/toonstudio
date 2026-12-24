@@ -792,6 +792,11 @@
       "import": "./src/studio-print-frame.ts",
       "default": "./src/studio-print-frame.ts"
     },
+    "./studio-blend-mode": {
+      "types": "./src/studio-blend-mode.ts",
+      "import": "./src/studio-blend-mode.ts",
+      "default": "./src/studio-blend-mode.ts"
+    },
     "./studio-public-draft-projection": {
       "types": "./src/studio-public-draft-projection.ts",
       "import": "./src/studio-public-draft-projection.ts",

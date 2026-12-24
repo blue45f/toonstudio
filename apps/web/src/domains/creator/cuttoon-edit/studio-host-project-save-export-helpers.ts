@@ -258,6 +258,7 @@ export async function runStudioExportCurrentPageToVectorPdf({
     logicalHeight: activePage.canvasH,
     title,
     drawElements,
+    groups: pageGroups,
   });
 }
 

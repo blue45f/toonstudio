@@ -288,11 +288,23 @@ const NEAREST_CSS_BLEND_MODES: ReadonlyMap<string, string> = new Map([
   ["subtract", "difference"],
 ]);
 
+export interface StudioSvgBlend {
+  readonly css: string | null;
+  readonly notice: SvgExportSkipLabel | null;
+  /** 색은 버리고 모양만 흰색으로 얹는지. 반전이 그렇다. */
+  readonly whitens?: true;
+}
+
+/** 다른 모드로 바꿔 옮겨서 색이 화면과 조금 다를 수 있다는 알림. */
+export const studioSvgApproximatedBlend = (blend: string): SvgExportSkipLabel => ({ code: "blendModeApproximated", params: { blend } });
+
 /** 요소나 합성 폴더에 걸 CSS 합성 모드와, 그대로 옮기지 못했으면 알릴 말. 보통 합성이면 둘 다 null 이다. */
-export function studioSvgBlend(blend: string | undefined): { readonly css: string | null; readonly notice: SvgExportSkipLabel | null } {
-  if (!blend || blend === "source-over") return { css: null, notice: null };
+export function studioSvgBlend(blend: string | undefined): StudioSvgBlend {
+  if (!blend || blend === "source-over" || blend === "normal") return { css: null, notice: null };
+  // CSS 에 반전은 없지만, 흰색을 차이로 얹으면 아래에 보이는 색이 그대로 뒤집힌다.
+  if (blend === "invert") return { css: "difference", notice: null, whitens: true };
   const exact = studioSvgCssBlendMode(blend);
   if (exact) return { css: exact, notice: null };
   const css = NEAREST_CSS_BLEND_MODES.get(blend) ?? null;
-  return { css, notice: { code: css ? "blendModeApproximated" : "blendModeUnsupported", params: { blend } } };
+  return { css, notice: css ? studioSvgApproximatedBlend(blend) : { code: "blendModeUnsupported", params: { blend } } };
 }

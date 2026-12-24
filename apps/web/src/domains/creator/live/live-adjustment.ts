@@ -1,7 +1,7 @@
 import { StudioLiveAdjustmentMetadataSchema } from "../contracts/studio-live-adjustment-contract";
 import { createEmptyStudioAdjustmentStack } from "../filter/adjustment-stack";
 import { studioElementClipTree } from "../layer/studio-clip-base";
-import { isStudioCrdtBg3dImageReferenceForElement } from "./studio-crdt-bg3d-image-reference";
+import { isStudioNativeEraseImageReference } from "./studio-crdt-bg3d-image-reference";
 
 import type { LayerGroup } from "../layer/layers";
 import type { El, ImageEl } from "../studio-element-model";
@@ -43,13 +43,7 @@ export function studioElementComposite(element: El, completedSheet = false): str
     // Native six-pass images intentionally support Canvas Porter-Duff modes. The project/CRDT
     // admission verifies their manifest, and the render edge requires the matching reference
     // and canonical artifact locator, not an arbitrary imported role marker or ordinary URL.
-    const native = typeof element.groupId === "string" && element.groupId.length > 0 && (element.bg3dLtRole !== "main-line" || /^studio-opfs-cas:sha256:[a-f0-9]{64}$/u.test(element.src))
-      && isStudioCrdtBg3dImageReferenceForElement(element.id, {
-        elementType: element.type, src: element.src, blendMode: element.blendMode,
-        bg3dLtBundleReference: element.bg3dLtBundleReference, bg3dLtBundleId: element.bg3dLtBundleId,
-        bg3dLtRole: element.bg3dLtRole, bg3dLtRenderMode: element.bg3dLtRenderMode,
-      });
-    if (!native) return "source-over";
+    if (!isStudioNativeEraseImageReference(element)) return "source-over";
   }
   return element.blendMode ?? "source-over";
 }

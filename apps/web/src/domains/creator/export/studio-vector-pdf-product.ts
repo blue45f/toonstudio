@@ -1,6 +1,9 @@
+import { studioCompositePathOf } from "../layer/studio-clip-base";
+import { studioBackdropBlend } from "../layer/studio-layer-erase-scope";
 import { buildVectorPdf, pxToPt, type StudioPdfColor, type StudioPdfOp } from "../render/studio-canvaskit-pdf-vector";
 import { canvasToBlob } from "./studio-export";
 
+import type { LayerGroup } from "../layer/layers";
 import type { DrawEl } from "../studio-element-model";
 
 export interface StudioVectorPdfProductInput {
@@ -9,6 +12,8 @@ export interface StudioVectorPdfProductInput {
   readonly logicalHeight: number;
   readonly title: string;
   readonly drawElements: readonly DrawEl[];
+  /** 페이지의 레이어 그룹. 합성 모드를 건 폴더에 든 획을 가려내는 데 쓴다. */
+  readonly groups?: readonly LayerGroup[];
 }
 
 export interface StudioVectorPdfExportResult {
@@ -51,15 +56,23 @@ function colorFromCss(value: string): { color: StudioPdfColor; approximated: boo
 
 function vectorStrokeOps(
   elements: readonly DrawEl[],
+  groups: readonly LayerGroup[],
   scaleXPt: number,
   scaleYPt: number,
 ): { ops: StudioPdfOp[]; vectorStrokeCount: number; skippedStrokeCount: number; approximatedColors: number } {
+  const blendedGroupIds = new Set<string | undefined>(groups.filter((group) =>
+    studioCompositePathOf(group)?.some(({ blendMode = "source-over" }) => blendMode !== "source-over")).map(({ id }) => id));
   const ops: StudioPdfOp[] = [];
   let vectorStrokeCount = 0;
   let skippedStrokeCount = 0;
   let approximatedColors = 0;
   for (const element of elements) {
     if (element.hidden || element.mode === "eraser" || (element.kind && element.kind !== "freehand")) {
+      skippedStrokeCount += 1;
+      continue;
+    }
+    // 아래 그림과 섞이는 획은 섞인 모습 그대로 페이지 그림에 들어 있다. 제 색으로 다시 그리면 그 모습을 덮는다.
+    if (studioBackdropBlend(element) !== "source-over" || blendedGroupIds.has(element.groupId)) {
       skippedStrokeCount += 1;
       continue;
     }
@@ -114,7 +127,7 @@ export async function exportStudioCurrentPageVectorPdf(
   const heightPt = pxToPt(input.canvas.height);
   const scaleXPt = widthPt / input.logicalWidth;
   const scaleYPt = heightPt / input.logicalHeight;
-  const vector = vectorStrokeOps(input.drawElements, scaleXPt, scaleYPt);
+  const vector = vectorStrokeOps(input.drawElements, input.groups ?? [], scaleXPt, scaleYPt);
   const backdropName = "PageBackdrop";
   const ops: StudioPdfOp[] = [
     {
@@ -143,7 +156,7 @@ export async function exportStudioCurrentPageVectorPdf(
     "현재 화면은 고품질 JPEG 배경으로 보존하고, 지원되는 펜 자유곡선만 PDF 벡터 패스로 중첩해요.",
   ];
   if (vector.skippedStrokeCount > 0) {
-    warnings.push(`지우개·도형 등 ${vector.skippedStrokeCount}개 드로잉 요소는 화면 배경에만 포함돼요.`);
+    warnings.push(`지우개·도형·혼합 모드를 쓴 획 등 ${vector.skippedStrokeCount}개 드로잉 요소는 화면 배경에만 포함돼요.`);
   }
   if (vector.approximatedColors > 0) {
     warnings.push(`CSS 복합 색상 ${vector.approximatedColors}개는 벡터 패스에서 짙은 중성색으로 근사했어요.`);

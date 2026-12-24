@@ -13,6 +13,7 @@ import {
   createLayerGroup,
   emptyGroupIds,
   groupItems,
+  isEffectivelyHidden,
   isEffectivelyLocked,
   moveLayerGroup,
   removeItemsFromGroups,
@@ -24,15 +25,11 @@ import {
   type LayerGroup,
   type LayerItemReorderDirection,
 } from "./layers";
-import {
-  createStudioPixelEditCanvas,
-  encodeStudioPixelEditResultPng,
-  loadStudioPixelEditImage,
-  yieldStudioPixelEditMainThread,
-} from "../studio-legacy-editor-runtime-helpers";
+import { encodeStudioPixelEditResultPng, loadStudioPixelEditImage } from "../studio-legacy-editor-runtime-helpers";
 import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
 import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
+import { studioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 
 import { studioClipPatch } from "./studio-clip-base";
 import { mergedDraftRole, withDraftRole } from "./studio-draft-layers";
@@ -50,13 +47,13 @@ import {
   planStudioLayerFlattenVisible,
   planStudioLayerMergeDown,
   planStudioLayerMergeSelected,
-  type StudioLayerMergePlan,
 } from "./studio-layer-merge";
 
 import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
 import type { El, ImageEl } from "../studio-element-model";
 import type { StudioExtendedBlendModeId } from "../studio-extended-blend";
 import type { PageState } from "../project/page-state";
+import type { StudioMergeUpperBlend } from "./studio-layer-merge-bake";
 import type { StudioLayerNavigatorAction } from "./StudioLayerNavigator";
 import type { SetStateAction } from "react";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
@@ -399,7 +396,8 @@ export function createStudioLayerOperations(
     return removesStageAuthority ? layerNotices.sharedStageMerge() : null;
   }
 
-  async function commitLayerMergePlan(result: ReturnType<typeof planStudioLayerMergeDown>) {
+  /** `upperBlend`를 주면 위 레이어를 자기 모드 대신 그 모드로 얹는다. 그때는 그림끼리만 합치고, 묶어 두지 않는다. */
+  async function commitLayerMergePlan(result: ReturnType<typeof planStudioLayerMergeDown>, upperBlend?: StudioMergeUpperBlend) {
     if (!result.ok) {
       setError(result.reason);
       return;
@@ -421,42 +419,45 @@ export function createStudioLayerOperations(
     if (!(await beginLiveResourceEditAsync(result.plan.removeIds))) return;
     setLayerMergeBusy(true);
     try {
-      const plan: StudioLayerMergePlan = result.plan;
-      const {
-        bakeStudioMergeComposite,
-        planStudioMergeBakeMode,
-      } = await import("./studio-layer-merge-bake");
-      const sources = createStudioLayerMergeSources(elements, plan.removeIds);
-      const mode = planStudioMergeBakeMode(sources);
-      if (mode.mode === "raster") {
-        // 병합 결과도 pending-stroke fingerprint 밖 커밋이라 범프 없으면 자동저장이 생략된다.
-        if (!markStudioDocumentChanged()) return;
-        const baked = await bakeStudioMergeComposite({
-          plan,
-          sources,
-          newId: uid(),
-        });
-        if (baked.ok && baked.mode === "raster") {
-          const composite: ImageEl = { ...baked.composite, ...mergedDraftRole(plan.removeIds, elements, groups), rotation: 0 };
-          const next = applyStudioLayerMergePlan(elements, plan, composite) as El[];
-          commit(next);
-          setSelectedId(composite.id);
-          setMarqueeIds([]);
-          setError(null);
-          return;
-        }
-        if (!baked.ok) {
-          setError(baked.reason);
-          return;
-        }
+      const { plan } = result;
+      const firstZ = plan.sources[0]!.zIndex;
+      const lastZ = plan.sources.at(-1)!.zIndex;
+      if (plan.bakesToSingleLayer && elements.slice(firstZ, lastZ + 1).some((el) => !plan.removeIds.includes(el.id) && !isEffectivelyHidden(el, groups))) {
+        setError("사이에 다른 표시 레이어가 있으면 합친 그림의 순서가 바뀌어요. 연속된 레이어를 선택해 주세요.");
+        return;
       }
-      // Mixed vector/raster or bake unavailable — non-destructive group merge (single undo).
-      if (!markStudioDocumentChanged()) return;
-      const group = withStudioCompositePath(createLayerGroup(uid(), plan.resultName), plan.compositePath);
-      updateActivePage({
-        groups: [...groups, group],
-        elements: groupItems(elements.map((element) => (plan.removeIds.includes(element.id) ? withDraftRole(element, groups) : element)), [...plan.removeIds], group.id) as El[],
+      const { bakeStudioMergeComposite } = await import("./studio-layer-merge-bake");
+      const baked = await bakeStudioMergeComposite({
+        plan, upperBlend, newId: uid(), sources: createStudioLayerMergeSources(elements, plan.removeIds, groups),
+        loadImage: loadStudioPixelEditImage, encodePng: encodeStudioPixelEditResultPng,
+        hasExternalBackdrop: elements.slice(0, firstZ).some((el) => !isEffectivelyHidden(el, groups)),
+        paper: plan.compositePath.length > 0 ? null : { ...studioPageCanvasSize(activePage), bg: activePage.bg, bgGrad: activePage.bgGrad },
       });
+      if (!baked.ok) {
+        setError(upperBlend ? `${frozenStatus6Text("studio.frozenStatus6.layerOps.blendApplyFailed", "확장 블렌드를 적용하지 못했어요(이미지 픽셀 읽기/인코딩 실패).")} ${baked.reason}` : baked.reason);
+        return;
+      }
+      if (upperBlend && baked.mode === "group") {
+        setError(frozenStatus6Text("studio.frozenStatus6.layerOps.imageLayersOnly", "이미지 레이어끼리만 확장 블렌드로 합칠 수 있어요."));
+        return;
+      }
+      // 병합 결과는 pending-stroke fingerprint 밖 커밋이라 범프 없으면 자동저장이 생략된다. 그림을 만드는 사이에 돈 저장이
+      // 범프를 먼저 쓰지 않도록 확정 바로 앞에서 한다.
+      if (!markStudioDocumentChanged()) return;
+      if (baked.mode === "raster") {
+        // The baked image changes durable document state; rejected writes keep the original selection.
+        const composite: ImageEl = { ...baked.composite, ...mergedDraftRole(plan.removeIds, elements, groups) };
+        if (!commit(applyStudioLayerMergePlan<El>(elements, plan, composite))) return;
+        setSelectedId(baked.composite.id);
+        setMarqueeIds([]);
+      } else {
+        // Mixed vector/raster — non-destructive group merge (single undo).
+        const group = withStudioCompositePath(createLayerGroup(uid(), plan.resultName), plan.compositePath);
+        updateActivePage({
+          groups: [...groups, group],
+          elements: groupItems(elements.map((element) => plan.removeIds.includes(element.id) ? withDraftRole(element, groups) : element), [...plan.removeIds], group.id) as El[],
+        });
+      }
       setError(null);
     } finally {
       setLayerMergeBusy(false);
@@ -464,100 +465,15 @@ export function createStudioLayerOperations(
     }
   }
 
-  // 확장 블렌드 병합 — commitLayerMergePlan과 동일한 게이트/잠금/단일 undo 계약을 따르되,
-  // 소스 2장을 각자 공유 좌표계 캔버스에 래스터한 뒤 studio-extended-blend 엔진으로 합성한다.
+  // 확장 블렌드 병합 — 아래로 병합과 같은 게이트·잠금·단일 undo 계약과 같은 굽기를 따르되, 위 레이어를 패널에서 고른 모드로 얹는다.
   async function applyExtendedBlendMergeDown() {
     if (selected?.type !== "image") return;
     const result = planStudioLayerMergeDown({ items: elements, groups, selectedId: selected.id });
-    if (!result.ok) {
-      setError(result.reason);
-      return;
-    }
-    if (masterEditMode) {
-      setError(frozenStatus6Text("studio.frozenStatus6.layerOps.masterMergeBlocked", "마스터 편집 중에는 레이어 병합을 사용할 수 없어요."));
-      return;
-    }
-    if (pageEditLocked && !masterEditMode) {
-      setError(frozenStatus6Text("studio.frozenStatus6.layerOps.reviewLockedEdit", "이 페이지는 검토 잠금 상태예요. 잠금을 해제한 뒤 레이어를 편집해 주세요."));
-      return;
-    }
-    if (layerMergeBusy) return;
-    const sharedStageConflict = shared3dStageMergeConflictReason(result.plan.removeIds);
-    if (sharedStageConflict) {
-      setError(sharedStageConflict);
-      return;
-    }
-    if (!(await beginLiveResourceEditAsync(result.plan.removeIds))) return;
-    setLayerMergeBusy(true);
     try {
-      const plan = result.plan;
-      const { studioMergeBoundsFromSources } = await import("./studio-layer-merge-bake");
-      const { blendExtended, extendedBlendModeLabel } = await import("../studio-extended-blend");
-      const sources = createStudioLayerMergeSources(elements, plan.removeIds);
-      const ordered = [...plan.sources]
-        .sort((a, b) => a.zIndex - b.zIndex)
-        .map((entry) => sources.find((source) => source.id === entry.id))
-        .filter((source): source is (typeof sources)[number] => Boolean(source));
-      if (ordered.length !== 2 || ordered.some((source) => source.type !== "image" || !source.src)) {
-        setError(frozenStatus6Text("studio.frozenStatus6.layerOps.imageLayersOnly", "이미지 레이어끼리만 확장 블렌드로 합칠 수 있어요."));
-        return;
-      }
-      const bounds = studioMergeBoundsFromSources(ordered, plan.bounds);
-      const width = Math.max(1, Math.ceil(bounds.width));
-      const height = Math.max(1, Math.ceil(bounds.height));
-      // 소스별로 "각자" 캔버스에 병합 bake와 동일 레시피(회전/반전/불투명도)로 그려 픽셀을 뽑는다.
-      const layers: ImageData[] = [];
-      for (const source of ordered) {
-        const image = await loadStudioPixelEditImage(source.src!);
-        const made = createStudioPixelEditCanvas(width, height);
-        if (!made) throw new Error("캔버스를 만들 수 없어요.");
-        const ctx = made.ctx;
-        ctx.clearRect(0, 0, width, height);
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, Math.max(0, source.opacity ?? 1));
-        const cx = source.x - bounds.x + source.width / 2;
-        const cy = source.y - bounds.y + source.height / 2;
-        ctx.translate(cx, cy);
-        ctx.rotate(((source.rotation ?? 0) * Math.PI) / 180);
-        ctx.scale(source.flipped ? -1 : 1, source.flippedY ? -1 : 1);
-        ctx.drawImage(image, -source.width / 2, -source.height / 2, source.width, source.height);
-        ctx.restore();
-        layers.push(ctx.getImageData(0, 0, width, height));
-      }
-      const blended = blendExtended(layers[0]!, layers[1]!, extendedBlendMode, extendedBlendOpacity);
-      const made = createStudioPixelEditCanvas(width, height);
-      if (!made) throw new Error("캔버스를 만들 수 없어요.");
-      const outImage = made.ctx.createImageData(width, height);
-      outImage.data.set(blended.data);
-      made.ctx.putImageData(outImage, 0, 0);
-      await yieldStudioPixelEditMainThread();
-      const src = await encodeStudioPixelEditResultPng(made.canvas);
-      // name은 ImageEl 리터럴이 아닌 병합 계약(StudioMergeBakeComposite)과 동일하게 spread로 싣는다.
-      const composite: ImageEl = {
-        ...{ name: layerNames.extendedBlend(extendedBlendMode, extendedBlendModeLabel(extendedBlendMode)) },
-        ...mergedDraftRole(plan.removeIds, elements, groups),
-        id: uid(),
-        type: "image",
-        src,
-        x: bounds.x,
-        y: bounds.y,
-        width,
-        height,
-        rotation: 0,
-        opacity: 1,
-      };
-      // The baked image changes durable document state; rejected writes keep the original selection.
-      if (!markStudioDocumentChanged()) return;
-      if (!commit(applyStudioLayerMergePlan(elements, plan, composite) as El[])) return;
-      setSelectedId(composite.id);
-      setMarqueeIds([]);
-      setError(null);
+      await commitLayerMergePlan(result, { mode: extendedBlendMode, opacity: extendedBlendOpacity });
     } catch (err) {
       console.error("Failed to apply extended blend merge:", err);
       setError(frozenStatus6Text("studio.frozenStatus6.layerOps.blendApplyFailed", "확장 블렌드를 적용하지 못했어요(이미지 픽셀 읽기/인코딩 실패)."));
-    } finally {
-      setLayerMergeBusy(false);
-      endLiveResourceEdit();
     }
   }
 

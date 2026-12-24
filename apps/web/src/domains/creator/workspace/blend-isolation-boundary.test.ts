@@ -73,7 +73,8 @@ describe("blend modes composite once per element", () => {
     expect(groupTag).not.toBe("");
     expect(groupTag).toContain("globalCompositeOperation={composite}");
     expect(groupTag).toContain("{...studioKonvaPanelClip(clip)}");
-    expect(group).toContain("node.cache({ ...studioFrameClipCacheBounds(rect, currentClip), pixelRatio: cachePixelRatio })");
+    expect(group).toContain("const cacheRect = shadowed ?? rect;");
+    expect(group).toContain("node.cache({ ...studioFrameClipCacheBounds(cacheRect, currentClip), pixelRatio: cachePixelRatio })");
   });
 
   it("re-caches when the element's rendered result changes", () => {

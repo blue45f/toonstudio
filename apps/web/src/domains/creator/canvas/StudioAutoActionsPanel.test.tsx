@@ -92,6 +92,30 @@ describe("StudioAutoActionsPanel — 초점", () => {
   });
 });
 
+describe("StudioAutoActionsPanel — 혼합 모드 이름", () => {
+  it("녹음한 단계와 Action Set의 명령에 모드의 이름을 보인다", () => {
+    const blendMode = "linear-dodge";
+    render(
+      <StudioAutoActionsPanel
+        {...makeProps({
+          macroRecording: true,
+          macroCommands: [{ type: "set-blend-mode", blendMode: "lighter" }],
+          onStartMacroRecord: vi.fn(),
+          onStopMacroRecord: vi.fn(),
+          actionSet: {
+            kind: "toonstudio-studio-auto-actions", version: 1, id: "glow", name: "빛 정리",
+            commands: [{ id: "blend", enabled: true, type: "element.set-blend-mode", blendMode }],
+          },
+        })}
+      />
+    );
+    expect(screen.getByRole("list", { name: "녹음된 매크로 명령 목록" }).textContent).toContain("요소 블렌드 모드더하기(발광) (Add (Glow))");
+    const commands = screen.getByRole("list", { name: "Auto Action 명령 목록" }).textContent;
+    expect(commands).toContain("요소 블렌드 모드선형 닷지(더하기) (Linear Dodge)");
+    expect(commands).not.toContain(blendMode);
+  });
+});
+
 describe("StudioAutoActionsPanel — macro recording", () => {
   it("starts recording and closes the modal so the canvas is reachable", () => {
     const onStartMacroRecord = vi.fn();

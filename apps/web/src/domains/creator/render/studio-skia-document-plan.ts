@@ -44,8 +44,14 @@ export type StudioSkiaFrameTheme = "classic" | "soft" | "vivid";
 
 const STUDIO_SKIA_STRONG_RTL_TEXT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/u;
 
+/** 아래 그림에 보통으로 얹는 것인지. GPU에 그리는 글자와 컷의 항목에는 합성 모드와 클리핑을 적을 자리가 없다. */
+function isLaidPlainly({ blendMode, clipBelow }: El): boolean {
+  return !clipBelow && resolveImageBlendMode(blendMode) === "source-over";
+}
+
 function isStudioSkiaDocumentFrame(element: El): boolean {
   return element.type === "frame"
+    && isLaidPlainly(element)
     && !element.bg
     && (element.opacity === undefined || element.opacity === 1)
     && Number.isFinite(element.x) && Number.isFinite(element.y)
@@ -58,7 +64,7 @@ function isStudioSkiaDocumentFrame(element: El): boolean {
 
 function isStudioSkiaDocumentText(element: El): element is TextEl & El {
   if (element.type !== "text" || !element.text || element.text.length > 200_000
-    || STUDIO_SKIA_STRONG_RTL_TEXT.test(element.text)) return false;
+    || STUDIO_SKIA_STRONG_RTL_TEXT.test(element.text) || !isLaidPlainly(element)) return false;
   if (element.vertical || element.textPath || element.rubySpans?.length || element.rangeFormats?.length) return false;
   if (element.fillType === "gradient" || element.gradient || element.gradientColorStart || element.gradientColorEnd) return false;
   if (element.stroke && (element.strokeWidth ?? 0) > 0) return false;

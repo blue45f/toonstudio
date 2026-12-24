@@ -1,3 +1,4 @@
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { z } from "zod";
 
 import { PAGE_GRADE_PRESETS, type PageGrade } from "../project/page-grade";
@@ -47,24 +48,8 @@ const ELEMENT_TYPES = [
 
 const LETTERING_ELEMENT_TYPES = ["text", "bubble"] as const;
 
-export const STUDIO_AUTO_ACTION_BLEND_MODES = [
-  "source-over",
-  "multiply",
-  "screen",
-  "overlay",
-  "darken",
-  "lighten",
-  "color-dodge",
-  "color-burn",
-  "hard-light",
-  "soft-light",
-  "difference",
-  "exclusion",
-  "hue",
-  "saturation",
-  "color",
-  "luminosity",
-] as const;
+/** 레이어에 걸 수 있는 혼합 모드를 모두 받는다. */
+export const STUDIO_AUTO_ACTION_BLEND_MODES = STUDIO_BLEND_MODE_IDS;
 
 const PAGE_GRADE_PRESET_IDS = [
   "neutral",
@@ -157,7 +142,7 @@ const StudioAutoActionCommandSchema = z.discriminatedUnion("type", [
   z.object({
     ...commandBase,
     type: z.literal("element.set-blend-mode"),
-    blendMode: z.enum(STUDIO_AUTO_ACTION_BLEND_MODES),
+    blendMode: z.enum(STUDIO_AUTO_ACTION_BLEND_MODES, { error: "지원하지 않는 혼합 모드예요. 파일을 확인한 뒤 다시 열어 주세요." }),
     filter: ElementFilterSchema.optional(),
   }).strict(),
   z.object({
@@ -754,6 +739,14 @@ function prepareExecution<P extends StudioAutoActionPageBase>(input: {
   currentPageId?: string | null;
 }): PreparedExecution<P> {
   const actionSet = normalizeStudioAutoActionSet(input.actionSet);
+  // Preserve this reserved mode when importing/exporting an action file, but do not
+  // create new manuscript pixels the screen and PNG renderer cannot yet reproduce.
+  // Reject the entire enabled action before planning any edits, not just this step.
+  if (actionSet.commands.some((command) => command.enabled && command.type === "element.set-blend-mode" && command.blendMode === "invert")) {
+    throw new StudioAutoActionValidationError("invalid_structure", "zodIssue", undefined, {
+      message: "반전 혼합 모드는 아직 캔버스에서 지원하지 않아요. 이 명령을 끄고 다시 실행해 주세요.",
+    });
+  }
   const scope = normalizeScope(input.scope);
   const byId = validatePages(input.pages);
   const targets = resolveTargetPages(input.pages, byId, scope, input.currentPageId);

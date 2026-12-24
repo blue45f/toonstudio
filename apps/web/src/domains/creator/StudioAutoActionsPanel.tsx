@@ -18,6 +18,7 @@ import {
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { studioLayerBlendModeLabel } from "./studio-blend-preview";
 import {
   STUDIO_MACRO_MAX_COMMANDS,
   type StudioMacroCommand,
@@ -96,7 +97,7 @@ function macroCommandDetail(command: StudioMacroCommand): string {
     case "set-locked":
       return command.locked ? "잠금" : "잠금 해제";
     case "set-blend-mode":
-      return command.blendMode;
+      return studioLayerBlendModeLabel(command.blendMode);
     case "lettering-font-size":
       return `${command.fontSize}px`;
     case "lettering-color":
@@ -123,7 +124,7 @@ function commandDetail(command: StudioAutoActionCommand): string {
   if (command.type === "lettering.set-size") return `${command.fontSize}px`;
   if (command.type === "lettering.set-color") return command.color;
   if (command.type === "element.set-opacity") return `${Math.round(command.opacity * 100)}%`;
-  if (command.type === "element.set-blend-mode") return command.blendMode;
+  if (command.type === "element.set-blend-mode") return studioLayerBlendModeLabel(command.blendMode);
   if (command.type === "element.set-hidden") return command.hidden ? "숨김" : "표시";
   if (command.type === "element.set-locked") return command.locked ? "잠금" : "잠금 해제";
   if (command.type === "page.set-background") {

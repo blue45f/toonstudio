@@ -12,6 +12,7 @@
  */
 
 import type { El } from "./studio-element-model";
+import type { StudioBlendModeId } from "@toonstudio/contracts/studio-blend-mode";
 
 export interface StudioFilterRenderPreview {
   readonly elementId: string;
@@ -35,21 +36,22 @@ export type StudioLayerBlendModeOption = {
 export const STUDIO_BLEND_MODE_GROUPS: ReadonlyArray<{
   readonly id: StudioBlendModeGroupId;
   readonly label: string;
+  readonly labelEn: string;
 }> = Object.freeze([
-  { id: "normal", label: "기본" },
-  { id: "darken", label: "어둡게·그림자" },
-  { id: "lighten", label: "밝게·빛·발광" },
-  { id: "contrast", label: "대비·분위기" },
-  { id: "component", label: "색감만 바꾸기" },
+  { id: "normal", label: "기본", labelEn: "Basic" },
+  { id: "darken", label: "어둡게·그림자", labelEn: "Darken" },
+  { id: "lighten", label: "밝게·빛·발광", labelEn: "Lighten" },
+  { id: "contrast", label: "대비·분위기", labelEn: "Contrast" },
+  { id: "component", label: "색감만 바꾸기", labelEn: "Color only" },
 ]);
 
 /**
- * 인스펙터 "혼합 모드" 목록 — 기존 순서·라벨 계약을 유지하면서 용도 그룹과 한 줄 설명을 포함한다.
+ * 모드마다 이름, 용도 그룹, 한 줄 설명. 순서는 `STUDIO_BLEND_MODE_IDS`와 같다.
  *
- * 앞의 17개는 캔버스에 있는 모드이고, 뒤의 10개는 `canvas/studio-blend-planes.ts`가 직접 섞는 모드다.
- * 뒤의 10개는 확장 블렌드 병합 패널과 이름·설명을 맞춘다.
+ * 앞의 17개는 캔버스에 있는 모드이고, 그다음 10개는 `canvas/studio-blend-planes.ts`가 직접 섞는 모드다.
+ * 확장 블렌드 병합 패널에도 있는 모드는 이름·설명을 맞춘다.
  */
-export const STUDIO_LAYER_BLEND_MODE_OPTIONS: readonly StudioLayerBlendModeOption[] =
+const LAYER_BLEND_MODES: readonly (StudioLayerBlendModeOption & { readonly id: StudioBlendModeId })[] =
   Object.freeze([
     { id: "source-over", label: "보통 (Normal)", group: "normal", tip: "아래 레이어를 그대로 덮어 씌워요." },
     { id: "multiply", label: "곱하기 (Multiply)", group: "darken", tip: "흰색은 투명해지고 어두워져 그림자·선화에 좋아요." },
@@ -78,12 +80,20 @@ export const STUDIO_LAYER_BLEND_MODE_OPTIONS: readonly StudioLayerBlendModeOptio
     { id: "lighter-color", label: "밝은 색상 (Lighter Color)", group: "lighten", tip: "두 레이어 중 더 밝은 색만 그대로 골라 남기고 색은 섞지 않아요." },
     { id: "subtract", label: "빼기 (Subtract)", group: "darken", tip: "아래 그림에서 위 색만큼 빛을 걷어내 어둡고 대비감 있게 만들어요." },
     { id: "divide", label: "나누기 (Divide)", group: "lighten", tip: "위 색과 비슷한 색조·조명 끼를 중화해 바탕을 환하게 빼내요." },
+    { id: "invert", label: "반전 (Invert)", group: "contrast", tip: "아래에 보이는 색을 뒤집어요. 밝은 곳과 어두운 곳을 함께 지나는 효과선에 좋아요. 이 레이어의 색은 쓰지 않아요." },
   ]);
+
+/**
+ * 작가에게 보이는 목록. 레이어와 폴더의 "혼합 모드", 브러시, 병합 패널이 모두 여기서 고른다.
+ * 반전은 캔버스가 아직 그리지 못해 뺀다.
+ */
+export const STUDIO_LAYER_BLEND_MODE_OPTIONS: readonly StudioLayerBlendModeOption[] =
+  Object.freeze(LAYER_BLEND_MODES.filter(({ id }) => id !== "invert"));
 
 /** 모드 id로 한글 라벨을 찾는다(모르는 id는 그대로 돌려준다). */
 export function studioLayerBlendModeLabel(mode: string): string {
   return (
-    STUDIO_LAYER_BLEND_MODE_OPTIONS.find((option) => option.id === mode)?.label ?? mode
+    LAYER_BLEND_MODES.find((option) => option.id === mode)?.label ?? mode
   );
 }
 

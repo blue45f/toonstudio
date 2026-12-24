@@ -28,3 +28,19 @@ export function isStudioCrdtBg3dImageReferenceForElement(id: string, props: Reco
     return false;
   }
 }
+
+/** Render-only exception for the full Canvas blend vocabulary of a bound six-pass image.
+ * Actual manifest and source integrity are checked at project/CRDT admission and lease acquisition.
+ */
+export function isStudioNativeEraseImageReference(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const image = value as Record<string, unknown>;
+  if (image.type !== "image" || typeof image.id !== "string" || typeof image.src !== "string"
+    || typeof image.groupId !== "string" || !image.groupId.length
+    || (image.bg3dLtRole === "main-line" && !/^studio-opfs-cas:sha256:[a-f0-9]{64}$/u.test(image.src))) return false;
+  return isStudioCrdtBg3dImageReferenceForElement(image.id, {
+    elementType: image.type, src: image.src, blendMode: image.blendMode,
+    bg3dLtBundleReference: image.bg3dLtBundleReference, bg3dLtBundleId: image.bg3dLtBundleId,
+    bg3dLtRole: image.bg3dLtRole, bg3dLtRenderMode: image.bg3dLtRenderMode,
+  });
+}
