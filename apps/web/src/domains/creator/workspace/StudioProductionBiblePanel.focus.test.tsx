@@ -3,11 +3,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioProductionBiblePanel } from "./StudioProductionBiblePanel";
+import { StudioProductionBiblePanel } from "../StudioProductionBiblePanel";
 import {
   addStudioProductionBibleEntry,
   createEmptyStudioProductionBible,
-} from "./workspace/production-bible";
+} from "./production-bible";
 
 afterEach(cleanup);
 

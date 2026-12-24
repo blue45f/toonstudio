@@ -3,9 +3,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioPublicationOperationsPanel } from "./StudioPublicationOperationsPanel";
-import { createEmptyStudioPublicationAnalyticsDocument } from "./workspace/publication-analytics";
-import { createEmptyStudioReleaseSchedule } from "./workspace/release-schedule";
+import { StudioPublicationOperationsPanel } from "../StudioPublicationOperationsPanel";
+import { createEmptyStudioPublicationAnalyticsDocument } from "./publication-analytics";
+import { createEmptyStudioReleaseSchedule } from "./release-schedule";
 
 afterEach(cleanup);
 
