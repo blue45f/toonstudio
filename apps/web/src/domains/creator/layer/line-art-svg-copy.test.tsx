@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
 
+import { LAYER_SELECTION_LIMIT } from "./layers";
+import { lineArtToCopy } from "./line-art-svg-copy";
 import { StudioLayerCompsPanel } from "./StudioLayerCompsPanel";
 
 import type { El } from "../studio-element-model";
@@ -100,6 +102,16 @@ describe("벡터 선화 SVG 복사", () => {
     expect(copied[0]).toContain("#123abc");
     expect(copied[0]).not.toContain("#c0ffee");
   }, 60_000);
+
+  it("획이 아주 많은 레이어를 통째로 골라도 목록이 골라 둘 수 있는 만큼만 담지 않는다", () => {
+    const layer = Array.from({ length: LAYER_SELECTION_LIMIT + 120 }, (_, index) => stroke(`ink-${index}`, "#111111", [index, 0, index, 9], { groupId: "ink" }));
+    const page = { elements: [...layer, HAIR], groups: [{ id: "ink", name: "Ink" }] };
+    const cut = layer.slice(0, LAYER_SELECTION_LIMIT).map(({ id }) => id);
+    expect(lineArtToCopy({ ...page, selectedIds: cut }).strokes).toBe(layer.length);
+    // 손으로 하나 뺀 것과, 캔버스에서 더 많이 두른 것은 고른 그대로다.
+    expect(lineArtToCopy({ ...page, selectedIds: cut.slice(1) }).strokes).toBe(cut.length - 1);
+    expect(lineArtToCopy({ ...page, selectedIds: layer.slice(0, LAYER_SELECTION_LIMIT + 3).map(({ id }) => id) }).strokes).toBe(LAYER_SELECTION_LIMIT + 3);
+  });
 
   it("컷 밖으로 나간 획은 화면처럼 컷에서 잘린다", async () => {
     const panel = { id: "panel", type: "frame", x: 100, y: 20, width: 200, height: 200, stroke: "#000000", strokeWidth: 3 } as unknown as El;

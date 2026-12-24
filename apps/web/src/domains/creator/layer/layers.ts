@@ -37,6 +37,12 @@ export type LayerItemLike = {
   type?: string;
 };
 
+/**
+ * 레이어 목록에서 한 번에 골라 두는 최대 개수(selectLayersFromNavigator). 획이 더 많은 레이어를 통째로 고르면
+ * 여기까지만 고른 것으로 남는다.
+ */
+export const LAYER_SELECTION_LIMIT = 500;
+
 /** 새 레이어 그룹 생성 — 펼침/표시/잠금 해제 상태로 시작. */
 export function createLayerGroup(id: string, name: string): LayerGroup {
   return { id, name, collapsed: false, hidden: false, locked: false };

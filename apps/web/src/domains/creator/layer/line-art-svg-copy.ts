@@ -3,7 +3,7 @@ import { isStudioFrameClipHidden } from "@toonstudio/studio-project-model/frame-
 
 import { loadStudioSvgExportWorkerClientModule } from "../export/studio-document-export-loaders";
 
-import { isEffectivelyHidden, type LayerGroup } from "./layers";
+import { isEffectivelyHidden, LAYER_SELECTION_LIMIT, type LayerGroup } from "./layers";
 
 import type { SvgExportEl, SvgExportResult, SvgExportTheme, SvgFrameElLike } from "../export/studio-svg-export-types";
 import type { DrawEl, El } from "../studio-element-model";
@@ -28,6 +28,15 @@ export type LineArtCopyResult =
 
 const panelsOf = (elements: readonly El[]) => elements.filter(({ type }) => type === "frame");
 
+/** 골라 둘 수 있는 만큼 꽉 찼으면 레이어를 통째로 고르다 잘린 것이다. 그 레이어의 나머지도 고른 것으로 본다. */
+function pickedIds(elements: readonly El[], selectedIds: readonly string[]): ReadonlySet<string> {
+  const ids = new Set(selectedIds);
+  if (selectedIds.length !== LAYER_SELECTION_LIMIT) return ids;
+  const layers = new Set(elements.flatMap(({ id, groupId }) => (groupId && ids.has(id) ? [groupId] : [])));
+  for (const { id, groupId } of elements) if (groupId && layers.has(groupId)) ids.add(id);
+  return ids;
+}
+
 /** 담을 획을 레이어 순서대로 고른다. 지우개는 제 아래 획의 모양이라 함께 담고 개수에는 넣지 않는다. */
 export function lineArtToCopy({ elements, groups, selectedIds }: Pick<LineArtSource, "elements" | "groups" | "selectedIds">): {
   readonly parts: readonly DrawEl[]; readonly strokes: number;
@@ -36,10 +45,12 @@ export function lineArtToCopy({ elements, groups, selectedIds }: Pick<LineArtSou
   const visible = elements.filter((el): el is DrawEl =>
     el.type === "draw" && !isEffectivelyHidden(el, groups) && !isStudioFrameClipHidden(el, panels));
   const drawn = visible.filter(({ mode }) => mode !== "eraser");
-  const picked = drawn.filter(({ id }) => selectedIds.includes(id));
+  const chosen = pickedIds(elements, selectedIds);
+  const picked = drawn.filter(({ id }) => chosen.has(id));
   const kept = picked.length > 0 ? picked : drawn;
   const lowest = kept[0] ? visible.indexOf(kept[0]) : visible.length;
-  return { parts: visible.filter((el, index) => kept.includes(el) || (el.mode === "eraser" && index > lowest)), strokes: kept.length };
+  const keep = new Set(kept);
+  return { parts: visible.filter((el, index) => keep.has(el) || (el.mode === "eraser" && index > lowest)), strokes: kept.length };
 }
 
 async function exportLineArt(source: LineArtSource, parts: readonly DrawEl[]): Promise<SvgExportResult> {
