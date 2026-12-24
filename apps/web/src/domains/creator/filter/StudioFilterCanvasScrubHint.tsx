@@ -2,6 +2,7 @@
  * 필터 대화상자 캔버스 끌기 조절의 안내 띠(useStudioFilterCanvasScrub 와 짝). 컴포넌트만 내보내 Fast Refresh 경계를 지킨다.
  */
 import { STUDIO_FILTER_CANVAS_SCRUB_I18N_KO } from "./studio-filter-canvas-scrub-i18n";
+import { studioFilterParamName } from "./studio-filter-names";
 
 import type { StudioFilterCanvasScrubTarget } from "./studio-filter-canvas-scrub";
 import type { StudioFilterDraft } from "./studio-filter-menu";
@@ -9,6 +10,7 @@ import type { StudioFilterCanvasScrubRect } from "./useStudioFilterCanvasScrub";
 import type { ReactElement } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /**
  * 캔버스 구멍 위쪽 가운데의 안내·현재 값 띠(Procreate 의 "Slide to adjust" 막대). 스크림 버튼 안이라 화면 읽기에서는
@@ -26,10 +28,11 @@ export function StudioFilterCanvasScrubHint({
   readonly readout: string | null;
 }): ReactElement | null {
   const t = useT();
+  const bt = useBilingual("studio.filterDialog");
   if (!target) return null;
   const hint = draft.kind === "motion-blur"
     ? t("studio.filterCanvasScrub.motionHint", STUDIO_FILTER_CANVAS_SCRUB_I18N_KO["studio.filterCanvasScrub.motionHint"])
-    : t("studio.filterCanvasScrub.hint", { label: target.label }, STUDIO_FILTER_CANVAS_SCRUB_I18N_KO["studio.filterCanvasScrub.hint"]);
+    : t("studio.filterCanvasScrub.hint", { label: studioFilterParamName(bt, target.label) }, STUDIO_FILTER_CANVAS_SCRUB_I18N_KO["studio.filterCanvasScrub.hint"]);
   return (
     <span
       data-studio-filter-canvas-scrub-hint={readout ? "value" : "hint"}

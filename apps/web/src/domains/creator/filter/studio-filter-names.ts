@@ -108,7 +108,7 @@ const FILTERS_EN: Readonly<Record<string, readonly [title: string, description: 
 };
 
 const PARAMS_EN: Readonly<Record<string, string>> = {
-  "가는 선 기준": "Thin lines", "가로": "Across", "가장자리 번짐": "Edge bleed", "각도": "Angle", "감마": "Gamma", "강도": "Strength", "거리": "Distance",
+  "가는 선 기준": "Thin lines", "가로": "Across", "가장자리 번짐": "Edge bleed", "각도": "Angle", "감마": "Gamma", "강도": "Strength", "거리": "Distance", "거리·방향": "Distance · direction",
   "결정 크기": "Crystal size", "결함 임계값": "Flaw threshold", "결함 탐색 반경": "Flaw radius", "경계 감도": "Edge sensitivity", "경계 강도": "Edge strength",
   "경계 대비": "Edge contrast", "경계 보호": "Protect edges", "경계 부드러움": "Edge softness", "경계 임계": "Edge threshold", "경계 임계값": "Edge threshold",
   "계조 수": "Tones", "곡률": "Curve", "광선 강도": "Ray strength", "광원 X": "Light X", "광원 Y": "Light Y", "광학 배율": "Lens zoom", "광학 중심 X": "Lens center X",
@@ -116,7 +116,7 @@ const PARAMS_EN: Readonly<Record<string, string>> = {
   "굵게 ↔ 가늘게": "Thick ↔ thin", "굵은 선 기준": "Thick lines", "기본 크기": "Size", "기울기": "Tilt", "기울기 반경": "Slope radius", "기준 각도": "Base angle",
   "깊이": "Depth", "나눗수": "Divisor", "납선 농도": "Lead darkness", "납선 두께": "Lead width", "노이즈 제거": "Reduce noise", "노출": "Exposure",
   "능선 밀도": "Ridge density", "대각선 강조": "Diagonals", "대비": "Contrast", "둥글기": "Roundness", "디더 강도": "Dither strength", "랩 반경": "Wrap radius",
-  "레벨": "Level", "링잉 임계": "Ringing threshold", "링잉 제거": "Reduce ringing", "망점 크기": "Dot size", "먹선 보호": "Protect ink", "면 평활": "Smooth areas",
+  "레벨": "Level", "링잉 임계": "Ringing threshold", "링잉 제거": "Reduce ringing", "망점 크기": "Dot size", "먹선 보호": "Protect ink", "면 평활": "Smooth areas", "명도": "Brightness",
   "모서리 감도": "Corner sensitivity", "무늬 번호": "Pattern", "무늬 섞기": "Pattern", "무늬 세밀함": "Pattern detail", "무늬 크기": "Pattern size",
   "미드톤 대비": "Midtone contrast", "밀도": "Density", "바랜 암부": "Faded blacks", "바랜 암부 / 비네트": "Faded blacks / vignette", "바이어스": "Bias",
   "반경": "Radius", "반지름": "Radius", "반전 범위": "Invert range", "발광 임계값": "Glow threshold", "밝기": "Brightness", "밝기 임계": "Light threshold",

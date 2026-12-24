@@ -42,10 +42,10 @@ import {
   STUDIO_FILTER_DIALOG_CATALOG,
   searchStudioFilterDialogCatalog,
   studioFilterDialogPreviewStyle,
-  studioFilterGroupLabel,
   type StudioFilterCatalogGroup,
   type StudioFilterDialogCatalogEntry,
 } from "./studio-filter-catalog";
+import { studioFilterGroupDisplayLabel } from "./studio-filter-catalog-meta";
 import {
   clampStudioFilterDialogOffset,
   readAppliedStudioFilterDialogOffset,
@@ -70,6 +70,7 @@ import {
   type StudioFilterPackDraft,
 } from "./studio-filter-menu";
 import { STUDIO_FILTER_DIALOG_GROUP_ORDER } from "./studio-filter-menu-groups";
+import { studioFilterDescription, studioFilterParamName, studioFilterTitle } from "./studio-filter-names";
 import {
   STUDIO_FILTER_PACK_DEFS,
   isStudioFilterPackKind,
@@ -83,6 +84,7 @@ import type { CurvePoint, CurveRgbChannels } from "../workspace/curves";
 import type { StudioSelectionFilterMaskScope } from "../selection/selection-filter-mask-transaction";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 type FilterPatch = Partial<ImageFilterFields>;
@@ -103,18 +105,7 @@ type StudioFilterGalleryView =
  */
 const STUDIO_FILTER_GALLERY_COLUMNS = 2;
 
-const STUDIO_FILTER_GALLERY_VIEWS: readonly {
-  id: StudioFilterGalleryView;
-  label: string;
-}[] = [
-  { id: "all", label: "전체" },
-  { id: "favorites", label: "즐겨찾기" },
-  { id: "recent", label: "최근" },
-  ...STUDIO_FILTER_DIALOG_GROUP_ORDER.map((group) => ({
-    id: group,
-    label: studioFilterGroupLabel(group),
-  })),
-];
+const STUDIO_FILTER_GALLERY_VIEWS: readonly StudioFilterGalleryView[] = ["all", "favorites", "recent", ...STUDIO_FILTER_DIALOG_GROUP_ORDER];
 
 function studioFilterEffectId(kind: StudioFilterKind) {
   return createStudioEffectId("filter", kind);
@@ -218,6 +209,9 @@ function NumberControl({
   autofocus,
   onChange,
 }: NumberControlProps): ReactElement {
+  const bt = useBilingual("studio.filterDialog");
+  const name = studioFilterParamName(bt, label);
+  const numberName = formatI18nTemplate(bt("{name} 숫자", "{name} value"), { name });
   const id = `studio-filter-${label.replace(/\s+/g, "-")}`;
   const [numberDraft, setNumberDraft] = useState<string | null>(null);
   const commitNumberDraft = (rawValue: string) => {
@@ -233,7 +227,7 @@ function NumberControl({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-x-3 gap-y-2 min-[420px]:grid-cols-[minmax(5rem,1fr)_minmax(0,2fr)_5.5rem]">
       <label htmlFor={id} className="col-span-2 text-xs font-semibold text-fg-2 min-[420px]:col-span-1">
-        {label}
+        {name}
       </label>
       <input
         id={id}
@@ -250,7 +244,7 @@ function NumberControl({
         data-autofocus={autofocus ? "true" : undefined}
       />
       <label className="flex min-h-11 items-center rounded-xl border border-line bg-card px-2 focus-within:border-accent sm:min-h-10 pointer-coarse:min-h-11">
-        <span className="sr-only">{label} 숫자</span>
+        <span className="sr-only">{numberName}</span>
         <input
           type="text"
           inputMode="decimal"
@@ -267,7 +261,7 @@ function NumberControl({
             }
           }}
           className="h-full min-w-0 flex-1 bg-transparent text-right text-xs font-semibold tabular-nums text-fg outline-none"
-          aria-label={`${label} 숫자`}
+          aria-label={numberName}
         />
         {suffix ? <span className="ml-1 text-xs text-fg-3">{suffix}</span> : null}
       </label>
@@ -284,11 +278,13 @@ interface ColorControlProps {
 
 // 듀오톤 등 색상 파라미터용 — 네이티브 색상 피커 + 현재 헥스 값 표시.
 function ColorControl({ label, value, autofocus, onChange }: ColorControlProps): ReactElement {
+  const bt = useBilingual("studio.filterDialog");
+  const name = studioFilterParamName(bt, label);
   const id = `studio-filter-${label.replace(/\s+/g, "-")}`;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-x-3 gap-y-2">
       <label htmlFor={id} className="text-xs font-semibold text-fg-2">
-        {label}
+        {name}
       </label>
       <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-2 focus-within:border-accent sm:min-h-10 pointer-coarse:min-h-11">
         <input
@@ -298,7 +294,7 @@ function ColorControl({ label, value, autofocus, onChange }: ColorControlProps):
           onChange={(event) => onChange(event.target.value)}
           className="size-6 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
           data-autofocus={autofocus ? "true" : undefined}
-          aria-label={label}
+          aria-label={name}
         />
         <span className="min-w-0 flex-1 text-right text-xs font-semibold tabular-nums text-fg">
           {value}
@@ -315,6 +311,7 @@ interface FilterPackControlsProps {
 
 // 필터 팩 종류 — studio-filter-pack의 파라미터 스키마로 컨트롤을 데이터 기반 렌더링.
 function FilterPackControls({ draft, onChange }: FilterPackControlsProps): ReactElement {
+  const bt = useBilingual("studio.filterDialog");
   const def = STUDIO_FILTER_PACK_DEFS[draft.kind];
   const setValue = (key: string, value: number | string) => {
     onChange({ ...draft.values, [key]: value });
@@ -331,8 +328,8 @@ function FilterPackControls({ draft, onChange }: FilterPackControlsProps): React
     <>
       {xParam && yParam ? (
         <StudioFilterFocusPad
-          label="중심·초점 위치"
-          ariaLabel="필터 중심 위치 지정"
+          label={bt("중심·초점 위치", "Center · focus")}
+          ariaLabel={bt("필터 중심 위치 지정", "Set the center point")}
           xRatio={padX / 100}
           yRatio={padY / 100}
           onSelectRatio={(rx, ry) => onChange({ ...draft.values, [xParam.key]: Math.round(rx * 100), [yParam.key]: Math.round(ry * 100) })}
@@ -495,6 +492,9 @@ export function StudioFilterDialog({
   acquireUiPreferences = acquireProductStudioUiPreferencesRepository,
   onExtractedVectorPath,
 }: StudioFilterDialogProps): ReactElement {
+  const bt = useBilingual("studio.filterDialog");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const nameOf = (filter: StudioFilterKind) => studioFilterTitle(bt, filter, STUDIO_FILTER_LABELS[filter]);
   const dialogRef = useRef<HTMLElement>(null);
   // 히스토그램 원본 — src 키 LRU 캐시(디코드는 다이얼로그 세션당 최대 1회).
   const histogramSource = useStudioHistogramSource(imageSrc);
@@ -829,7 +829,7 @@ export function StudioFilterDialog({
       });
   };
 
-  const title = STUDIO_FILTER_LABELS[activeKind];
+  const title = nameOf(activeKind);
   const commitDialogOffset = (next: StudioFilterDialogOffset) => {
     const node = dialogRef.current;
     const view = node?.ownerDocument.defaultView ?? null;
@@ -924,7 +924,7 @@ export function StudioFilterDialog({
     setGalleryOpen(false);
     setGalleryFocusKind(nextKind);
     galleryPickPendingFocusRef.current = true;
-    setGalleryPickAnnouncement(frozenStatus4Text("studio.frozenStatus4.filter.gallerySwitched", { label: STUDIO_FILTER_LABELS[nextKind] }, "{label} 필터로 바꿨어요"));
+    setGalleryPickAnnouncement(frozenStatus4Text("studio.frozenStatus4.filter.gallerySwitched", { label: nameOf(nextKind) }, "{label} 필터로 바꿨어요"));
   };
   /** Roving focus inside the category radiogroup — one tab stop, arrows to move between chips. */
   const moveGalleryViewWithKey = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -938,17 +938,17 @@ export function StudioFilterDialog({
     if (step === 0 && jump === null) return;
     event.preventDefault();
     const views = STUDIO_FILTER_GALLERY_VIEWS;
-    const current = views.findIndex((view) => view.id === galleryView);
+    const current = views.indexOf(galleryView);
     const nextIndex = jump === null
       ? (current + step + views.length) % views.length
       : jump === 0 ? 0 : views.length - 1;
     const next = views[nextIndex];
     if (!next) return;
-    setGalleryView(next.id);
+    setGalleryView(next);
     // The handler sits on each radio rather than the group, because a keydown on a container that
     // is not itself focusable is a listener nothing can ever reach by keyboard.
     event.currentTarget.parentElement
-      ?.querySelector<HTMLElement>(`[data-studio-filter-gallery-view="${next.id}"]`)
+      ?.querySelector<HTMLElement>(`[data-studio-filter-gallery-view="${next}"]`)
       ?.focus({ preventScroll: false });
   };
   /**
@@ -1068,7 +1068,7 @@ export function StudioFilterDialog({
           <span
             role="button"
             tabIndex={0}
-            aria-label="필터 창 옮기기: 끌어서 이동, 방향키로 조금씩 이동, Enter로 가운데 정렬"
+            aria-label={bt("필터 창 옮기기: 끌어서 이동, 방향키로 조금씩 이동, Enter로 가운데 정렬", "Move the filter window: drag, use the arrow keys for small steps, or press Enter to center it")}
             onKeyDown={nudgeDialogWithKey}
             className={cn(
               "grid size-11 shrink-0 cursor-grab place-items-center rounded-xl border border-accent/35 bg-accent-soft text-accent active:cursor-grabbing sm:size-9 pointer-coarse:size-11",
@@ -1088,7 +1088,7 @@ export function StudioFilterDialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label={`${title} 닫기`}
+            aria-label={say("{name} 닫기", "Close {name}", { name: title })}
             className={cn(
               "grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 hover:bg-raised hover:text-fg sm:size-10 pointer-coarse:size-11",
               STUDIO_EASE,
@@ -1103,7 +1103,7 @@ export function StudioFilterDialog({
           <div className="space-y-4">
             {effectPreferenceAuthority === "memory-only" ? (
               <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-fg-2">
-                즐겨찾기와 최근 필터는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
+                {bt("이 기기에 저장하지 못해 즐겨찾기와 최근 필터는 이번 탭에서만 유지돼요.", "Favorites and recent filters can't be saved on this device, so they last only in this tab.")}
               </p>
             ) : null}
             {/*
@@ -1116,7 +1116,7 @@ export function StudioFilterDialog({
               {galleryPickAnnouncement}
             </p>
             <section
-              aria-label="필터 갤러리"
+              aria-label={bt("필터 갤러리", "Filter list")}
               className="min-w-0 overflow-hidden rounded-xl border border-line bg-card/45"
             >
               <button
@@ -1135,9 +1135,9 @@ export function StudioFilterDialog({
                   <SlidersHorizontal size={15} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">다른 필터 둘러보기</span>
+                  <span className="block truncate">{bt("다른 필터 둘러보기", "Browse other filters")}</span>
                   <span className="block truncate text-xs font-normal text-fg-3">
-                    {STUDIO_FILTER_DIALOG_CATALOG.length}개 필터 · 용도별 분류, 검색, 즐겨찾기
+                    {say("{count}개 필터 · 용도별 분류, 검색, 즐겨찾기", "{count} filters · categories, search, favorites", { count: STUDIO_FILTER_DIALOG_CATALOG.length })}
                   </span>
                 </span>
                 <ChevronDown
@@ -1156,7 +1156,7 @@ export function StudioFilterDialog({
                   className="min-w-0 space-y-2.5 border-t border-line p-2.5"
                 >
                   <label className="relative block min-w-0">
-                    <span className="sr-only">필터 검색</span>
+                    <span className="sr-only">{bt("필터 검색", "Search filters")}</span>
                     <Search
                       size={15}
                       aria-hidden
@@ -1166,7 +1166,7 @@ export function StudioFilterDialog({
                       type="search"
                       value={galleryQuery}
                       onChange={(event) => setGalleryQuery(event.target.value)}
-                      placeholder="이름·효과로 검색 (예: 빛줄기, 선화 정리)"
+                      placeholder={bt("이름·효과로 검색 (예: 빛줄기, 선화 정리)", "Search names or effects: god rays, line art…")}
                       autoComplete="off"
                       className={cn(
                         "min-h-11 w-full min-w-0 rounded-xl border border-line bg-panel pl-9 pr-3 text-xs text-fg outline-none placeholder:text-fg-3 hover:border-line-strong focus:border-accent",
@@ -1177,7 +1177,7 @@ export function StudioFilterDialog({
                   </label>
 
                   <p className="text-xs leading-relaxed text-fg-3">
-                    카드 이미지는 효과 예시예요. 실제 결과는 선택 후 작업 이미지의 미리보기에서 확인하세요.
+                    {bt("카드 이미지는 효과 예시예요. 실제 결과는 선택 후 작업 이미지의 미리보기에서 확인하세요.", "Cards show an example. Choose a filter to preview it on your art.")}
                   </p>
 
                   {/*
@@ -1188,37 +1188,37 @@ export function StudioFilterDialog({
                   */}
                   <div
                     role="radiogroup"
-                    aria-label="필터 분류"
+                    aria-label={bt("필터 분류", "Filter categories")}
                     className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin]"
                   >
                     {STUDIO_FILTER_GALLERY_VIEWS.map((view) => (
                       <button
-                        key={view.id}
+                        key={view}
                         type="button"
                         role="radio"
-                        aria-checked={galleryView === view.id}
-                        tabIndex={galleryView === view.id ? 0 : -1}
-                        data-studio-filter-gallery-view={view.id}
+                        aria-checked={galleryView === view}
+                        tabIndex={galleryView === view ? 0 : -1}
+                        data-studio-filter-gallery-view={view}
                         onKeyDown={moveGalleryViewWithKey}
-                        onClick={() => setGalleryView(view.id)}
+                        onClick={() => setGalleryView(view)}
                         className={cn(
                           "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border px-3 text-xs font-semibold",
-                          galleryView === view.id
+                          galleryView === view
                             ? "border-accent/55 bg-accent-soft text-accent"
                             : "border-line bg-panel text-fg-2 hover:border-line-strong hover:bg-raised",
                           STUDIO_EASE,
                           STUDIO_FOCUS_RING,
                         )}
                       >
-                        {view.id === "favorites" ? <Star size={12} aria-hidden /> : null}
-                        {view.id === "recent" ? <Clock3 size={12} aria-hidden /> : null}
-                        {view.label}
+                        {view === "favorites" ? <Star size={12} aria-hidden /> : null}
+                        {view === "recent" ? <Clock3 size={12} aria-hidden /> : null}
+                        {view === "all" ? bt("전체", "All") : view === "favorites" ? bt("즐겨찾기", "Favorites") : view === "recent" ? bt("최근", "Recent") : studioFilterGroupDisplayLabel(view)}
                       </button>
                     ))}
                   </div>
 
                   <p className="text-xs text-fg-3" aria-live="polite">
-                    {visibleGalleryItems.length}개 필터
+                    {say("{count}개 필터", "Filters: {count}", { count: visibleGalleryItems.length })}
                   </p>
 
                   {visibleGalleryItems.length > 0 ? (
@@ -1229,12 +1229,12 @@ export function StudioFilterDialog({
                       or produce an invalid tree. Roving tabindex gives the same one-stop behaviour.
                     */}
                     <p id="studio-filter-gallery-keys" className="sr-only">
-                      방향키로 필터 카드를 옮기고, Tab으로 즐겨찾기 버튼에 가요.
+                      {bt("방향키로 필터 카드를 옮기고, Tab으로 즐겨찾기 버튼에 가요.", "Use the arrow keys to move between filters, and Tab to reach the favorite button.")}
                     </p>
                     <div
                       data-studio-filter-gallery-grid="true"
                       role="group"
-                      aria-label="필터 카드"
+                      aria-label={bt("필터 카드", "Filters")}
                       aria-describedby="studio-filter-gallery-keys"
                       className="grid max-h-[min(44dvh,24rem)] min-w-0 grid-cols-2 gap-2 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]"
                     >
@@ -1244,7 +1244,7 @@ export function StudioFilterDialog({
                           effectFavoriteState,
                           studioFilterEffectId(entry.kind),
                         );
-                        const entryTitle = STUDIO_FILTER_LABELS[entry.kind];
+                        const entryTitle = nameOf(entry.kind);
                         return (
                           <div
                             key={entry.kind}
@@ -1259,7 +1259,7 @@ export function StudioFilterDialog({
                             <button
                               type="button"
                               aria-pressed={selected}
-                              aria-label={`${entryTitle} 필터 선택`}
+                              aria-label={say("{name} 필터 선택", "Choose {name}", { name: entryTitle })}
                               data-studio-filter-gallery-card={entry.kind}
                               tabIndex={entry.kind === rovingGalleryKind ? 0 : -1}
                               onFocus={() => setGalleryFocusKind(entry.kind)}
@@ -1276,14 +1276,14 @@ export function StudioFilterDialog({
                                 style={studioFilterDialogPreviewStyle(entry)}
                               >
                                 <span className="absolute inset-x-0 bottom-0 truncate bg-scrim/50 px-1.5 py-0.5 text-xs font-semibold text-on-scrim">
-                                  {studioFilterGroupLabel(entry.group)}
+                                  {studioFilterGroupDisplayLabel(entry.group)}
                                 </span>
                               </span>
                               <span className="mt-1.5 block truncate pr-8 text-xs font-bold text-fg">
                                 {entryTitle}
                               </span>
                               <span className="mt-0.5 block overflow-hidden text-xs leading-tight text-fg-3 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
-                                {entry.description}
+                                {studioFilterDescription(bt, entry.kind, entry.description)}
                               </span>
                             </button>
                             <button
@@ -1292,7 +1292,7 @@ export function StudioFilterDialog({
                               // The name stays put and aria-pressed carries the state. Swapping the
                               // name too announced "즐겨찾기 해제, pressed" — the undo action
                               // described as already done.
-                              aria-label={`${entryTitle} 즐겨찾기`}
+                              aria-label={say("{name} 즐겨찾기", "Favorite {name}", { name: entryTitle })}
                               // One Tab from the card you are on; every other star is reached by
                               // arrowing to its card first. No arrow handler here on purpose —
                               // arrowing off a star would have to guess between the next card's star
@@ -1331,8 +1331,8 @@ export function StudioFilterDialog({
                 role="note"
                 className="rounded-lg border border-accent/25 bg-accent-soft/55 px-3 py-2 text-xs leading-relaxed text-fg-2"
               >
-                <strong className="font-semibold text-fg">원본은 그대로 유지돼요.</strong>{" "}
-                적용 후 실행 취소 한 번으로 새 합성 레이어만 제거할 수 있어요.
+                <strong className="font-semibold text-fg">{bt("원본은 그대로 유지돼요.", "Your original stays as it is.")}</strong>{" "}
+                {bt("적용 후 실행 취소 한 번으로 새 합성 레이어만 제거할 수 있어요.", "After you apply it, one undo removes only the new composite layer.")}
               </p>
             ) : null}
 
@@ -1349,27 +1349,27 @@ export function StudioFilterDialog({
                   )}
                 >
                   {filterLibraryAuthority === "sqlite"
-                    ? frozenStatus4Text("studio.frozenStatus4.filter.catalogSql", { count: filterLibraryTotalCount }, "{count}개 · 무제한 · 로컬 SQL")
+                    ? frozenStatus4Text("studio.frozenStatus4.filter.catalogSql", { count: filterLibraryTotalCount }, "설치한 프리셋 {count}개 · 이 기기에 저장됨")
                     : filterLibraryAuthority === "memory-session"
-                      ? frozenStatus4Text("studio.frozenStatus4.filter.catalogMemory", { count: filterLibraryTotalCount }, "{count}개 · 비영속 메모리 세션 · 브라우저 종료 시 사라짐")
+                      ? frozenStatus4Text("studio.frozenStatus4.filter.catalogMemory", { count: filterLibraryTotalCount }, "설치한 프리셋 {count}개 · 저장되지 않음 · 브라우저를 닫으면 사라져요")
                       : filterLibraryAuthority === "error"
-                        ? frozenStatus4Text("studio.frozenStatus4.filter.catalogReadFailed", "필터 카탈로그 SQL을 읽지 못했어요. 기존 데이터로 조용히 강등하지 않았어요.")
-                        : frozenStatus4Text("studio.frozenStatus4.filter.catalogConnecting", "로컬 SQL 필터 카탈로그 연결 중…")}
+                        ? frozenStatus4Text("studio.frozenStatus4.filter.catalogReadFailed", "설치한 프리셋을 불러오지 못했어요. 필터는 그대로 쓸 수 있어요.")
+                        : frozenStatus4Text("studio.frozenStatus4.filter.catalogConnecting", "설치한 프리셋을 확인하는 중…")}
                 </p>
                 {installedPackPresets.length > 0 ? (
                   <section
-                    aria-label="설치한 Creator Pack 필터 프리셋"
+                    aria-label={bt("설치한 Creator Pack 필터 프리셋", "Installed Creator Pack presets")}
                     className="rounded-lg border border-accent/25 bg-accent-soft/35 p-2.5"
                   >
                     <p className="text-xs font-bold text-fg">
                       {filterLibraryAuthority === "memory-session"
-                        ? "현재 세션 Creator Pack 필터 프리셋"
-                        : "설치한 Creator Pack 필터 프리셋"}
+                        ? bt("현재 세션 Creator Pack 필터 프리셋", "Creator Pack presets for this session")
+                        : bt("설치한 Creator Pack 필터 프리셋", "Installed Creator Pack presets")}
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                       {filterLibraryAuthority === "memory-session"
-                        ? "현재 세션에만 유지돼요. 선택하면 비파괴 미리보기에 즉시 반영돼요."
-                        : "선택하면 현재 다이얼로그 값과 비파괴 미리보기에 즉시 반영돼요."}
+                        ? bt("현재 세션에만 유지돼요. 고르면 미리보기에 바로 보여요. 원본은 바뀌지 않아요.", "Kept for this session only. Pick one to preview it right away. Your original doesn't change.")
+                        : bt("고르면 이 창의 값이 바뀌고 미리보기에 바로 보여요. 원본은 바뀌지 않아요.", "Pick one to use its settings here and preview them right away. Your original doesn't change.")}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {installedPackPresets.map((preset) => (
@@ -1403,7 +1403,7 @@ export function StudioFilterDialog({
                       >
                         {filterLibraryPageLoading
                           ? frozenStatus4Text("studio.frozenStatus4.filter.busyLoadingPresets", "프리셋 불러오는 중…")
-                          : `더 불러오기 (${installedCreatorPresets.length}/${filterLibraryTotalCount})`}
+                          : say("더 불러오기 ({shown}/{total})", "Load more ({shown}/{total})", { shown: installedCreatorPresets.length, total: filterLibraryTotalCount })}
                       </button>
                     ) : null}
                   </section>
@@ -1413,8 +1413,7 @@ export function StudioFilterDialog({
                     role="note"
                     className="rounded-lg border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3"
                   >
-                    가장자리는 반복 없이 고정해 빈 틈을 막고, 투명도는 원본 그대로
-                    보존해요. 같은 무늬 번호에서는 언제나 같은 결과를 만들어요.
+                    {bt("가장자리는 반복 없이 고정해 빈 틈을 막고, 투명도는 원본 그대로 보존해요. 같은 무늬 번호에서는 언제나 같은 결과를 만들어요.", "Edges are held in place so no gaps appear, and transparency stays as in the original. The same pattern number always gives the same result.")}
                   </p>
                 ) : null}
                 <FilterPackControls
@@ -1477,12 +1476,12 @@ export function StudioFilterDialog({
               className="mb-3 mt-4 min-w-0 space-y-1.5"
               aria-describedby="studio-filter-selection-scope-note"
             >
-              <legend className="text-xs font-bold text-fg-2">적용 범위</legend>
+              <legend className="text-xs font-bold text-fg-2">{bt("적용 범위", "Apply to")}</legend>
               <div className="grid min-w-0 grid-cols-3 gap-1.5">
                 {([
-                  ["whole", "전체 이미지"],
-                  ["inside", "선택 안"],
-                  ["outside", "선택 밖"],
+                  ["whole", bt("전체 이미지", "Whole image")],
+                  ["inside", bt("선택 안", "Selection")],
+                  ["outside", bt("선택 밖", "Outside")],
                 ] as const).map(([scope, label]) => (
                   <label
                     key={scope}
@@ -1509,10 +1508,10 @@ export function StudioFilterDialog({
                 id="studio-filter-selection-scope-note"
                 className="text-xs leading-relaxed text-fg-3"
               >
-                현재 선택{selectionInverted ? "(반전)" : ""}
-                {selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}을 마스크로
-                저장해요. 미리보기는 필터 값 확인을 위해 전체 이미지로 보이며, 적용 뒤에는
-                필터 마스크에 계속 칠할 수 있어요.
+                {say("현재 선택{inverted}{feather}을 마스크로 저장해요. 미리보기는 필터 값 확인을 위해 전체 이미지로 보이며, 적용 뒤에는 필터 마스크에 계속 칠할 수 있어요.", "Selection{inverted}{feather} is saved as a mask. The preview shows the whole image so you can judge the settings. After you apply it, you can keep painting on the filter mask.", {
+                  inverted: selectionInverted ? bt("(반전)", " (inverted)") : "",
+                  feather: selectionFeatherPx > 0 ? say(" · 페더 {px}px", " · feather {px} px", { px: selectionFeatherPx }) : "",
+                })}
               </p>
             </fieldset>
           ) : null}
@@ -1548,7 +1547,7 @@ export function StudioFilterDialog({
                 className: "min-h-11 pointer-coarse:min-h-11",
               })}
             >
-              취소
+              {bt("취소", "Cancel")}
             </button>
             <button
               type="button"
@@ -1571,10 +1570,10 @@ export function StudioFilterDialog({
               {applying
                 ? frozenStatus4Text("studio.frozenStatus4.filter.busyApplying", "적용 중…")
                 : applicationScope === "inside"
-                  ? "선택 안에 적용"
+                  ? bt("선택 안에 적용", "Apply to selection")
                   : applicationScope === "outside"
-                    ? "선택 밖에 적용"
-                    : "적용"}
+                    ? bt("선택 밖에 적용", "Apply outside selection")
+                    : bt("적용", "Apply")}
             </button>
           </div>
         </footer>
