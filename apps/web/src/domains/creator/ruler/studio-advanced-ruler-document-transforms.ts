@@ -103,7 +103,9 @@ export function areStudioAdvancedRulerDocumentsEqual(
     if (ruler.type === "concentric" && other.type === "concentric") {
       return ruler.centerX === other.centerX &&
         ruler.centerY === other.centerY &&
-        ruler.guideSpacing === other.guideSpacing;
+        ruler.guideSpacing === other.guideSpacing &&
+        ruler.ellipse?.ratio === other.ellipse?.ratio &&
+        ruler.ellipse?.angleDeg === other.ellipse?.angleDeg;
     }
     if (ruler.type === "radial" && other.type === "radial") {
       return ruler.centerX === other.centerX &&

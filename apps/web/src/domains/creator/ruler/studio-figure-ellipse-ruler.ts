@@ -1,5 +1,5 @@
 /**
- * Studio Figure, Concentric-Ellipse & Parallel-Curve Rulers — CSP `특수 자(동심원 타원·평행 곡선)`,
+ * Studio Figure & Parallel-Curve Rulers — CSP `특수 자(평행 곡선)`,
  * `도형 자(Figure ruler)`, `벡터에서 자 작성(layermakerulerfromvector)` 순수 기하 스냅 엔진.
  *
  * 역공학 근거(REA Ghidra clean-room 재구현, 상용 코드/리소스 무포함):
@@ -12,25 +12,12 @@
 
 import type { DrawEl } from "../studio-element-model";
 
-export type SpecialRulerKind = "concentric-ellipse" | "parallel-curve";
+export type SpecialRulerKind = "parallel-curve";
 export type FigureRulerShape = "line" | "rectangle" | "ellipse" | "polygon" | "polyline";
 
 export interface RulerPoint2D {
   readonly x: number;
   readonly y: number;
-}
-
-export interface ConcentricEllipseRulerSpec {
-  readonly id: string;
-  readonly type: "concentric-ellipse";
-  readonly centerX: number;
-  readonly centerY: number;
-  /** 기준 장반경(px, > 0). */
-  readonly radiusX: number;
-  /** 기준 단반경(px, > 0). */
-  readonly radiusY: number;
-  /** 타원 주축 회전 각도(도). */
-  readonly rotationDeg: number;
 }
 
 export interface ParallelCurveRulerSpec {
@@ -53,19 +40,6 @@ export interface FigureRulerSpec {
   readonly sides?: number;
   readonly vertices?: readonly RulerPoint2D[];
   readonly closed?: boolean;
-}
-
-export type StudioExtendedSpecialRuler =
-  | ConcentricEllipseRulerSpec
-  | ParallelCurveRulerSpec
-  | FigureRulerSpec;
-
-export interface ConcentricEllipseSnapSession {
-  readonly ruler: ConcentricEllipseRulerSpec;
-  readonly scaledRx: number;
-  readonly scaledRy: number;
-  readonly cosRot: number;
-  readonly sinRot: number;
 }
 
 export interface ParallelCurveSnapSession {
@@ -206,55 +180,6 @@ export function projectPointOntoRotatedEllipse(
   return {
     x: ellipse.centerX + closest.x * cosR - closest.y * sinR,
     y: ellipse.centerY + closest.x * sinR + closest.y * cosR,
-  };
-}
-
-/**
- * 동심 타원 특수 자(`concentric-ellipse`) 스냅 세션을 시작한다.
- * 획 시작점 `start`를 지나는 동심 배율 `k`를 고정하여 이후 획 전체가 해당 타원 궤도를 따르게 한다.
- */
-export function beginConcentricEllipseSnapSession(
-  ruler: ConcentricEllipseRulerSpec,
-  start: RulerPoint2D,
-): ConcentricEllipseSnapSession | null {
-  if (ruler.radiusX <= 0 || ruler.radiusY <= 0) return null;
-  const rad = ((Number.isFinite(ruler.rotationDeg) ? ruler.rotationDeg : 0) * Math.PI) / 180;
-  const cosRot = Math.cos(rad);
-  const sinRot = Math.sin(rad);
-  const dx = start.x - ruler.centerX;
-  const dy = start.y - ruler.centerY;
-  const lx = dx * cosRot + dy * sinRot;
-  const ly = -dx * sinRot + dy * cosRot;
-
-  const scale = Math.hypot(lx / ruler.radiusX, ly / ruler.radiusY);
-  if (!Number.isFinite(scale) || scale <= 1e-6) return null;
-
-  return {
-    ruler,
-    scaledRx: ruler.radiusX * scale,
-    scaledRy: ruler.radiusY * scale,
-    cosRot,
-    sinRot,
-  };
-}
-
-export function snapConcentricEllipsePoint(
-  session: ConcentricEllipseSnapSession,
-  target: RulerPoint2D,
-): { session: ConcentricEllipseSnapSession; point: RulerPoint2D } | null {
-  if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) return null;
-  const dx = target.x - session.ruler.centerX;
-  const dy = target.y - session.ruler.centerY;
-  const lx = dx * session.cosRot + dy * session.sinRot;
-  const ly = -dx * session.sinRot + dy * session.cosRot;
-
-  const closest = closestPointOnCanonicalEllipse(session.scaledRx, session.scaledRy, lx, ly);
-  return {
-    session,
-    point: {
-      x: session.ruler.centerX + closest.x * session.cosRot - closest.y * session.sinRot,
-      y: session.ruler.centerY + closest.x * session.sinRot + closest.y * session.cosRot,
-    },
   };
 }
 

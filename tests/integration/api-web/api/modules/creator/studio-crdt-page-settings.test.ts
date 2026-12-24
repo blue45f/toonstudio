@@ -12,6 +12,7 @@ import { createDefaultStudioDrawingAssistDocument } from "../../../../../../apps
 import { createStudioDrawingPracticeDocument } from "../../../../../../apps/web/src/domains/creator/drawing/drawing-practice-document";
 import { STUDIO_CRDT_PAGE_PROPERTY_KEYS, validateStudioCrdtPagePayload } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-payload";
 import { createStudioAdvancedRulerOfType, type StudioAdvancedRuler } from "../../../../../../apps/web/src/domains/creator/workspace/advanced-ruler-document";
+import { STUDIO_CONCENTRIC_MIN_RATIO } from "../../../../../../apps/web/src/domains/creator/workspace/advanced-ruler-guide-snap";
 
 import type { StudioCrdtJsonValue as Json } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-json-value";
 
@@ -41,6 +42,8 @@ const SAMPLES: readonly (readonly [key: string, value: Json])[] = [
   ...RULER_TYPES.map((type) => ["drawingAssist", assist([ruler(type)], type)] as const),
   ["drawingAssist", assist([ruler("curve", { snapMode: "arc" })])],
   ["drawingAssist", assist([ruler("parallel", { scope: { kind: "group", groupId: "모둠" } }), ruler("radial")], "parallel")],
+  ...[{ ratio: 0.3977, angleDeg: 120.5 }, { ratio: STUDIO_CONCENTRIC_MIN_RATIO, angleDeg: 0 }]
+    .map((ellipse) => ["drawingAssist", assist([ruler("concentric", { ellipse })], "concentric")] as const),
   ["drawingAssist", perspective],
   ["drawingPractice", json(practice)],
   ["paperSurface", { kind: "washi", seed: 7 }],
