@@ -364,6 +364,7 @@ export function useStudioInspectorAsideModel(
       rasterLayers: elements.filter((element) => element.type === "image"),
       layerId: groups.some((group) => group.id === chosenLayerId) ? chosenLayerId : null,
       existingRasterOnly: typeof advancedFillSettings.lassoFill === "string",
+      page: { width: canvasW, height: canvasH },
     }),
     visibleVectorDrawCount: rasterPreparationSummary?.visibleVectorDrawCount ?? 0,
     exactRenderableVisibleCount: rasterPreparationSummary?.exactRenderableVisibleCount ?? 0,
