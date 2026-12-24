@@ -30,7 +30,7 @@ function blendOpaque(
 }
 
 describe("EXTENDED_BLEND_MODES 카탈로그", () => {
-  it("11개 모드가 지정된 한글 라벨로 존재한다", () => {
+  it("병합 패널에 보이는 11개 모드가 지정된 한글 라벨로 존재한다", () => {
     expect(EXTENDED_BLEND_MODES.map((mode) => mode.label)).toEqual([
       "선형 닷지(더하기)",
       "선형 번",
@@ -60,6 +60,13 @@ describe("EXTENDED_BLEND_MODES 카탈로그", () => {
     expect(EXTENDED_BLEND_MODES.map(({ id }) => id).filter((id) => !isStudioExtendedLayerBlendModeId(id))).toEqual(["marker"]);
     expect(isStudioExtendedLayerBlendModeId("multiply")).toBe(false);
     expect(EXTENDED_BLEND_OPACITY_RANGE.max).toBe(1);
+  });
+
+  it("반전은 이름과 계산을 알지만, 캔버스가 그리기 전에는 목록에도 레이어의 모드에도 넣지 않는다", () => {
+    expect(isStudioExtendedBlendModeId("invert")).toBe(true);
+    expect(extendedBlendModeLabel("invert")).toBe("반전");
+    expect(EXTENDED_BLEND_MODES.some(({ id }) => id === "invert")).toBe(false);
+    expect(isStudioExtendedLayerBlendModeId("invert")).toBe(false);
   });
 });
 
@@ -138,12 +145,20 @@ describe("blendExtended — 포토샵 레퍼런스 공식(불투명, opacity 1)"
     expect(blendOpaque("divide", [128, 128, 128], [64, 64, 64])).toEqual([255, 255, 255]);
     expect(blendOpaque("divide", [77, 77, 77], [77, 77, 77])).toEqual([255, 255, 255]);
   });
+
+  it("반전: 1 − cb. 위의 색은 보지 않고, 두 번 얹으면 처음 색이다", () => {
+    const base: [number, number, number] = [0, 77, 255];
+    for (const top of [[0, 0, 0], [200, 30, 128], [255, 255, 255]] as [number, number, number][]) {
+      expect(blendOpaque("invert", base, top)).toEqual([255, 178, 0]);
+      expect(blendOpaque("invert", blendOpaque("invert", base, top), top)).toEqual(base);
+    }
+  });
 });
 
 describe("blendExtendedRgb", () => {
   it("불투명한 두 색을 병합한 색과 같다", () => {
     const colors: readonly (readonly [number, number, number])[] = [[0, 0, 0], [12, 200, 90], [128, 127, 129], [255, 40, 0], [255, 255, 255]];
-    for (const { id } of EXTENDED_BLEND_MODES) {
+    for (const id of [...EXTENDED_BLEND_MODES.map((mode) => mode.id), "invert" as const]) {
       for (const base of colors) {
         for (const top of colors) expect(blendExtendedRgb(id, base, top).map(Math.round)).toEqual(blendOpaque(id, [...base], [...top]));
       }
@@ -162,6 +177,13 @@ describe("blendExtended — 알파 합성(CSS Compositing Level 1 source-over)",
     expect([...asIs.data]).toEqual([10, 20, 30, 255]);
     const half = blendExtended(pixel(0, 0, 0, 0), pixel(10, 20, 30, 255), "subtract", 0.5);
     expect([...half.data]).toEqual([10, 20, 30, 128]);
+  });
+
+  it("반전은 칠한 만큼 뒤집는다: co = as·(1−cb) + (1−as)·cb. 빈 자리에는 위의 색이 남는다", () => {
+    // 200 → 55. 알파 128이면 (128·55 + 127·200)/255 = 127.2, 불투명도 0.5를 더 걸면 (64·55 + 191·200)/255 = 163.6
+    expect([...blendExtended(pixel(200, 200, 200), pixel(9, 90, 250, 128), "invert", 1).data]).toEqual([127, 127, 127, 255]);
+    expect([...blendExtended(pixel(200, 200, 200), pixel(9, 90, 250, 128), "invert", 0.5).data]).toEqual([164, 164, 164, 255]);
+    expect([...blendExtended(pixel(0, 0, 0, 0), pixel(9, 90, 250, 128), "invert", 1).data]).toEqual([9, 90, 250, 128]);
   });
 
   it("opacity 0 → 결과가 base 와 완전히 동일하다", () => {

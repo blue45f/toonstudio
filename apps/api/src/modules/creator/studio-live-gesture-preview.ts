@@ -1,3 +1,4 @@
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { z } from "zod";
 
 /** Server-side mirror of the transport-neutral Studio gesture preview v1 contract. */
@@ -40,25 +41,10 @@ export const STUDIO_LIVE_GESTURE_PREVIEW_SHAPE_KINDS = [
   "triangle",
   "polygon",
 ] as const;
-export const STUDIO_LIVE_GESTURE_PREVIEW_BLEND_MODES = [
-  "normal",
-  "source-over",
-  "multiply",
-  "screen",
-  "overlay",
-  "darken",
-  "lighten",
-  "color-dodge",
-  "color-burn",
-  "hard-light",
-  "soft-light",
-  "difference",
-  "exclusion",
-  "hue",
-  "saturation",
-  "color",
-  "luminosity",
-] as const;
+/**
+ * 편집기의 목록보다 넓다. 모르는 모드가 하나라도 있으면 패킷을 통째로 버리므로, 새 모드는 서버가 먼저 받아들인 다음에 편집기가 보낸다.
+ */
+export const STUDIO_LIVE_GESTURE_PREVIEW_BLEND_MODES = ["normal", ...STUDIO_BLEND_MODE_IDS] as const;
 export const STUDIO_LIVE_GESTURE_PREVIEW_SAMPLE_CHANNEL_KEYS = [
   "pressures",
   "tiltXs",

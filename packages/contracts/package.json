@@ -792,6 +792,11 @@
       "import": "./src/studio-print-frame.ts",
       "default": "./src/studio-print-frame.ts"
     },
+    "./studio-blend-mode": {
+      "types": "./src/studio-blend-mode.ts",
+      "import": "./src/studio-blend-mode.ts",
+      "default": "./src/studio-blend-mode.ts"
+    },
     "./studio-authoring-reader": {
       "types": "./src/studio-authoring-reader.ts",
       "import": "./src/studio-authoring-reader.ts",
