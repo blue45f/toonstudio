@@ -38,7 +38,12 @@ function ExpressionEye({ cx, cy, closed, dx, dy }: { readonly cx: number; readon
   );
 }
 
-export function StudioVrmExpressionPresetVisual({ preset, className = "size-8" }: { readonly preset: StudioExpressionPreset; readonly className?: string }) {
+export function StudioVrmExpressionPresetVisual({ preset, label, className = "size-8" }: {
+  readonly preset: StudioExpressionPreset;
+  /** 그림이 읽어 주는 이름. 고른 언어로 부르는 쪽이 넘긴다. */
+  readonly label: string;
+  readonly className?: string;
+}) {
   const weights = preset.weights;
   const happy = weights.happy ?? 0;
   const sad = weights.sad ?? 0;
@@ -55,7 +60,7 @@ export function StudioVrmExpressionPresetVisual({ preset, className = "size-8" }
   const mouthPath = surprised > 0.55 || mouthOpen > 0.55 ? null : happy > sad ? "M37 62q11 10 22 0" : sad > happy ? "M38 68q10-8 20 0" : "M40 64q8 2 16 0";
   const browY = 35 + sad * 2 - angry * 2;
   return (
-    <PreviewFrame label={`${preset.label} 표정 미리보기`} className={className}>
+    <PreviewFrame label={label} className={className}>
       <g>
         <circle cx="48" cy="49" r="31" fill="var(--color-fg-2)" stroke="var(--color-line-strong)" strokeWidth="1.7" />
         <path d="M20 43c1-25 16-34 30-33 17 1 28 11 27 34-6-11-13-15-19-17-9 8-20 11-38 16Z" fill="var(--color-raised)" />
@@ -130,9 +135,14 @@ function EffectVisual({ id }: { readonly id: string }) {
   return <path d="m48 15 8 22 23 2-18 14 6 23-19-13-19 13 6-23-18-14 23-2 8-22Z" fill="var(--color-warn)" stroke="var(--color-accent-2)" strokeWidth="2" />;
 }
 
-export function StudioVrmScenePropVisual({ prop, className = "size-8" }: { readonly prop: ScenePropDef; readonly className?: string }) {
+export function StudioVrmScenePropVisual({ prop, label, className = "size-8" }: {
+  readonly prop: ScenePropDef;
+  /** 그림이 읽어 주는 이름. 고른 언어로 부르는 쪽이 넘긴다. */
+  readonly label: string;
+  readonly className?: string;
+}) {
   return (
-    <PreviewFrame label={`${prop.label} 3D 오브젝트 미리보기`} className={className}>
+    <PreviewFrame label={label} className={className}>
       {prop.category === "animal" ? <AnimalVisual id={prop.id} /> : null}
       {prop.category === "item" ? <ItemVisual id={prop.id} /> : null}
       {prop.category === "effect" ? <EffectVisual id={prop.id} /> : null}

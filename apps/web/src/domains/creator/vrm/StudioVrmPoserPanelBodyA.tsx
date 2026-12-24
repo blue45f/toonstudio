@@ -429,7 +429,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         disabled={!vrm}
                         onClick={() => handleExpressionPresetSelect(preset)}
                       >
-                        <StudioVrmExpressionPresetVisual preset={preset} className="size-8" />
+                        <StudioVrmExpressionPresetVisual preset={preset} label={`${preset.label} 표정 미리보기`} className="size-8" />
                         <span className="block w-full truncate text-xs font-bold">{preset.label}</span>
                       </button>
                     ))}

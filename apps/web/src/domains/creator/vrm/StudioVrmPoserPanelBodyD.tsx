@@ -504,7 +504,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                 setSelectedPropId(prop.id);
                               }}
                             >
-                              <StudioVrmScenePropVisual prop={prop} className="size-9" />
+                              <StudioVrmScenePropVisual prop={prop} label={`${prop.label} 3D 오브젝트 미리보기`} className="size-9" />
                               <span className="text-xs font-semibold leading-tight">{prop.label}</span>
                               {isActive && (
                                 <span 
@@ -557,7 +557,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                     <div className="mt-3 space-y-3 rounded-xl border border-accent/40 bg-accent-soft/20 p-3 animate-fade-in motion-reduce:animate-none">
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1 text-xs font-bold text-accent">
-                          <StudioVrmScenePropVisual prop={prop} className="size-7" />
+                          <StudioVrmScenePropVisual prop={prop} label={`${prop.label} 3D 오브젝트 미리보기`} className="size-7" />
                           <span>{prop.label} 장착 및 위치 설정</span>
                         </span>
                         <div className="flex items-center gap-1">
