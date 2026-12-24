@@ -67,10 +67,6 @@ export function formatAutoSlantGutterStatusKo(
   if (result.cutCount === 0) {
     return translateBilingualPair("studio.storyEditor", "사선과 여백을 맞출 컷 프레임이 없어요.", "There are no cuts to slant or space out.");
   }
-  const insetNote =
-    result.insetClampedCount > 0 ? ` · 예각 경계 보정 ${result.insetClampedCount}건` : "";
-  const lockNote =
-    result.lockedSkipped > 0 ? ` · 잠김 제외 ${result.lockedSkipped}건` : "";
   const heldNote = result.heldPageCount > 0
     ? translateBilingualPair(
       "studio.storyEditor",
@@ -89,8 +85,15 @@ export function formatAutoSlantGutterStatusKo(
     return [heldNote, lockedCuts].filter((note) => note !== null).join(" ")
       || translateBilingualPair("studio.storyEditor", "컷의 사선과 여백이 이미 맞춰져 있어요.", "The cuts are already slanted and spaced out.");
   }
-  const done = `사선 폴리곤 프레임 ${result.slantedFrameCount}건 · 호흡 여백 정렬 ${result.gutterAdjustedCount}건을 반영했어요${insetNote}${lockNote}.`;
-  return heldNote ? `${done} ${heldNote}` : done;
+  const counted = (count: number, ko: string, en: string): string[] =>
+    count > 0 ? [translateBilingualPair("studio.storyEditor", ko, en).replace("{count}", String(count))] : [];
+  const done = [
+    translateBilingualPair("studio.storyEditor", "사선 폴리곤 프레임 {slanted}건 · 호흡 여백 정렬 {moved}건을 반영했어요", "Cuts slanted: {slanted} · Cuts moved: {moved}")
+      .replace("{slanted}", String(result.slantedFrameCount)).replace("{moved}", String(result.gutterAdjustedCount)),
+    ...counted(result.insetClampedCount, "예각 경계 보정 {count}건", "Speech moved clear of slanted corners: {count}"),
+    ...counted(result.lockedSkipped, "잠김 제외 {count}건", "Locked cuts left as they are: {count}"),
+  ].join(" · ");
+  return heldNote ? `${done}. ${heldNote}` : `${done}.`;
 }
 
 export function formatAutoGutterTransitionStatusKo(

@@ -112,6 +112,17 @@ describe("사선 컷·여백 리듬 단추", () => {
     }
   });
 
+  it.each([
+    ["ko", "사선 폴리곤 프레임 1건 · 호흡 여백 정렬 1건을 반영했어요 · 예각 경계 보정 1건 · 잠김 제외 1건."],
+    ["en", "Cuts slanted: 1 · Cuts moved: 1 · Speech moved clear of slanted corners: 1 · Locked cuts left as they are: 1."],
+  ] as const)("적용한 결과를 화면의 언어로 알린다 (%s)", (lang, message) => {
+    useI18n.setState({ lang });
+    const say = { id: "say", type: "bubble", variant: "speech", text: "어디야?", x: 50, y: 125, width: 160, height: 80, fill: "#ffffff", textFill: "#111111", rotation: 0 } as El;
+    open([...cuts(), { ...cut("c3", "컷 3 · 방", 1_500), locked: true } as El, say]);
+    press();
+    expect(said()).toContain(message);
+  });
+
   it("재야 할 그림이 없으면 바로 적용하고, 컷이 없으면 그렇다고 알린다", () => {
     open(cuts());
     press();
