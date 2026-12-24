@@ -13,6 +13,7 @@ import {
   computeKonvaViewportBubbleTailSnap,
   type ViewportSafeRect,
 } from "./studio-bubble-viewport-tail-snap";
+import { cutRowElementAim, cutRowElementBottom, planCutRowMoves, type CutSheet, type CutSheetInkOf } from "./cut-row-moves";
 import { gutterTransitionPlacement, matchGutterTransitions } from "./studio-cut-gutter-transition-seed";
 import {
   collectSpatialFrames,
@@ -406,6 +407,31 @@ export function clampBoxIntoSlantQuad(params: {
   };
 }
 
+/** 꼬리를 `target`에 다시 겨눈다. 꼬리를 그리지 않는 말풍선은 그대로 둔다. */
+function aimBubbleTail(
+  el: DialogueElementLike,
+  target: { readonly x: number; readonly y: number },
+  panel: ViewportSafeRect | null,
+  canvasWidth: number,
+): DialogueElementLike {
+  const snapped = computeKonvaViewportBubbleTailSnap({
+    bubble: {
+      x: el.x ?? 0,
+      y: el.y ?? 0,
+      width: el.width && el.width > 0 ? el.width : 280,
+      height: el.height && el.height > 0 ? el.height : 96,
+      rotation: el.rotation ?? 0,
+      tail: el.tail ?? "left",
+    },
+    targetPoint: target,
+    panel,
+    canvasWidth,
+  });
+  if (!snapped) return el;
+  const { tail, tailDirection, tailXRatio, tailHeight } = snapped;
+  return { ...el, tail, tailDirection, tailXRatio, tailHeight };
+}
+
 /**
  * 단일 컷 내 말풍선·텍스트 요소를 사선 쿼드 안전 영역 안쪽으로 밀어 넣고, 이동된 말풍선의 꼬리를 재스냅한다.
  */
@@ -415,11 +441,12 @@ export function enforceSlantSafeChildInsets(params: {
   readonly points: readonly number[] | undefined;
   readonly elements: readonly DialogueElementLike[];
   readonly canvasWidth?: number;
+  readonly isLocked?: (el: DialogueElementLike) => boolean;
 }): {
   readonly elements: DialogueElementLike[];
   readonly adjustedCount: number;
 } {
-  const { frame, frameElementId, points, elements, canvasWidth = 720 } = params;
+  const { frame, frameElementId, points, elements, canvasWidth = 720, isLocked = (el: DialogueElementLike) => el.locked === true } = params;
   if (!points || points.length < 8) {
     return { elements: [...elements], adjustedCount: 0 };
   }
@@ -428,7 +455,7 @@ export function enforceSlantSafeChildInsets(params: {
   const nextElements = elements.map((el) => {
     if (el.frameId !== frameElementId) return el;
     if (el.type !== "bubble" && el.type !== "text") return el;
-    if (el.locked) return el;
+    if (isLocked(el)) return el;
     const x = typeof el.x === "number" ? el.x : frame.x + 28;
     const y = typeof el.y === "number" ? el.y : frame.y + 32;
     const width = typeof el.width === "number" && el.width > 0 ? el.width : 280;
@@ -442,38 +469,8 @@ export function enforceSlantSafeChildInsets(params: {
     if (!clamped.adjusted) return el;
     adjustedCount += 1;
 
-    if (el.type === "bubble" && el.tailAnchorPoint) {
-      const resnapped = computeKonvaViewportBubbleTailSnap({
-        bubble: {
-          x: clamped.x,
-          y: clamped.y,
-          width,
-          height,
-          rotation: el.rotation ?? 0,
-          tail: el.tail ?? "left",
-        },
-        targetPoint: el.tailAnchorPoint,
-        panel: frame,
-        canvasWidth,
-      });
-      if (resnapped) {
-        return {
-          ...el,
-          x: clamped.x,
-          y: clamped.y,
-          tail: resnapped.tail,
-          tailDirection: resnapped.tailDirection,
-          tailXRatio: resnapped.tailXRatio,
-          tailHeight: resnapped.tailHeight,
-        };
-      }
-    }
-
-    return {
-      ...el,
-      x: clamped.x,
-      y: clamped.y,
-    };
+    const nudged = { ...el, x: clamped.x, y: clamped.y };
+    return el.type === "bubble" && el.tailAnchorPoint ? aimBubbleTail(nudged, el.tailAnchorPoint, frame, canvasWidth) : nudged;
   });
 
   return { elements: nextElements, adjustedCount };
@@ -513,36 +510,12 @@ export function resolveSeedCutGutterPx(
   return rec.gutterAfterPx;
 }
 
-function shiftChildElementByDeltaY(
-  el: DialogueElementLike,
-  deltaY: number,
-): DialogueElementLike {
-  if (deltaY === 0) return el;
-  const shiftedY = typeof el.y === "number" ? el.y + deltaY : el.y;
-  const shiftedPoints =
-    el.type === "draw" && el.kind === "rect" && el.points && el.points.length >= 4
-      ? el.points.map((val, idx) => (idx % 2 === 1 ? val + deltaY : val))
-      : el.points;
-  const shiftedAnchor = el.tailAnchorPoint
-    ? { x: el.tailAnchorPoint.x, y: el.tailAnchorPoint.y + deltaY }
-    : undefined;
-  const shiftedExtraAnchors = el.extraTailAnchorPoints
-    ? el.extraTailAnchorPoints.map((pt) => ({ x: pt.x, y: pt.y + deltaY }))
-    : undefined;
-
-  return {
-    ...el,
-    ...(shiftedY !== undefined ? { y: shiftedY } : {}),
-    ...(shiftedPoints !== el.points ? { points: shiftedPoints } : {}),
-    ...(shiftedAnchor ? { tailAnchorPoint: shiftedAnchor } : {}),
-    ...(shiftedExtraAnchors ? { extraTailAnchorPoints: shiftedExtraAnchors } : {}),
-  };
-}
-
 export interface AutoApplyPanelSlantAndGutterOptions {
   readonly scope?: DialogueReplaceScope;
   readonly currentPageId?: string;
   readonly canvasWidth?: number;
+  /** 페이지만 한 그림에서 색이 있는 자리. 없으면 여러 컷에 걸친 그림이 있는 페이지는 컷을 옮기지 않는다. */
+  readonly inkOf?: CutSheetInkOf;
 }
 
 export interface AutoApplyPanelSlantAndGutterResult {
@@ -551,21 +524,51 @@ export interface AutoApplyPanelSlantAndGutterResult {
   readonly gutterAdjustedCount: number;
   readonly insetClampedCount: number;
   readonly lockedSkipped: number;
+  /** 살펴본 컷의 수. */
+  readonly cutCount: number;
+  /** 여러 컷에 걸친 그림이 있어 컷을 옮기지 않은 페이지의 수. */
+  readonly heldPageCount: number;
+  /** 색이 있는 자리를 재면 컷을 옮길 수 있을지도 모르는 그림. */
+  readonly unreadSheets: readonly CutSheet[];
+}
+
+/** 컷 하나의 대사와 이름으로 정한 사선과 아래 여백. */
+function recommendForCut(
+  frame: DialogueElementLike,
+  rank: number,
+  totalCuts: number,
+  dialogues: readonly DialogueElementLike[],
+): CutSlantGutterRecommendation {
+  const primary = dialogues.find((el) => el.type === "bubble") ?? dialogues[0];
+  const isShout = primary?.variant === "shout" || primary?.variant === "explosive";
+  const isThought = primary?.variant === "thought" || primary?.variant === "cloud-soft";
+  const isNarration = primary?.type === "text" && !primary.sfxPresetId;
+  return recommendCutPanelSlantAndGutter({
+    cutNumber: rank + 1,
+    totalCuts,
+    directionNote: frame.name ?? "",
+    dialogueKind: isShout ? "shout" : isThought ? "thought" : isNarration ? "narration" : "speech",
+    dialogueText: dialogues.map((el) => el.text ?? "").join(" "),
+  });
 }
 
 /**
  * 스토리 에디터 1-클릭 연출: 대상 페이지의 잠기지 않은 컷 프레임에 구도·감정 기반 4점 사선 폴리곤(`points`)과
  * 비트 맞춤 세로 스크롤 여백(`gutterAfterPx`)을 일괄 적용하고, 자식 말풍선·효과음의 예각 클리핑을 방지한다.
+ * 컷을 옮길 때는 그 컷의 그림, 획, 대사와 꼬리를 고정한 점이 함께 간다(`cut-row-moves.ts`).
  */
 export function autoApplyPanelSlantAndGutterInPages(
   pages: readonly DialoguePageLike[],
   options: AutoApplyPanelSlantAndGutterOptions = {},
 ): AutoApplyPanelSlantAndGutterResult {
   const scope = options.scope ?? "all";
+  const unreadSheets: CutSheet[] = [];
   let slantedFrameCount = 0;
   let gutterAdjustedCount = 0;
   let insetClampedCount = 0;
   let lockedSkipped = 0;
+  let cutCount = 0;
+  let heldPageCount = 0;
   let anyPageChanged = false;
 
   const nextPages = pages.map((page) => {
@@ -574,88 +577,62 @@ export function autoApplyPanelSlantAndGutterInPages(
     const groups = page.groups ?? [];
     const spatialFrames = collectSpatialFrames(page.elements);
     if (spatialFrames.length === 0) return page;
+    cutCount += spatialFrames.length;
+    const isLocked = (el: DialogueElementLike): boolean => isEffectivelyLocked(el, groups);
     const transitionByFrameId = matchGutterTransitions(page.elements, spatialFrames);
+    const frameById = new Map(page.elements.filter((el) => el.type === "frame").map((el) => [el.id, el]));
+    const rankById = new Map(page.elements.filter((el) => el.type !== "frame").map((el) => [el.id, inferredFrameRank(el, spatialFrames)]));
 
-    const frameRankByElId = new Map<string, number>();
-    for (const el of page.elements) {
-      if (el.type === "frame") continue;
-      const rank = inferredFrameRank(el, spatialFrames);
-      if (rank >= 0 && rank < spatialFrames.length) {
-        frameRankByElId.set(el.id, rank);
-      }
-    }
-
-    let workingElements = [...page.elements];
-    let pageChanged = false;
-    let cursorY: number | null = null;
-    let canReflowVertical = true;
-    const transitionsToPlace: { readonly rank: number; readonly transition: DialogueElementLike; readonly gutterPx: number }[] = [];
-
+    const advice = new Map<string, CutSlantGutterRecommendation>();
     spatialFrames.forEach((sf, rank) => {
-      const frameIdx = workingElements.findIndex((el) => el.id === sf.id);
-      if (frameIdx < 0) return;
-      const frameEl = workingElements[frameIdx]!;
-      if (isEffectivelyLocked(frameEl, groups)) {
+      const frame = frameById.get(sf.id)!;
+      if (isLocked(frame)) {
         lockedSkipped += 1;
-        canReflowVertical = false;
-        cursorY = sf.y + sf.height + 220;
         return;
       }
+      const dialogues = page.elements.filter((el) => rankById.get(el.id) === rank && (el.type === "bubble" || el.type === "text"));
+      advice.set(sf.id, recommendForCut(frame, rank, spatialFrames.length, dialogues));
+    });
 
-      const childDialogues = workingElements.filter(
-        (el) =>
-          frameRankByElId.get(el.id) === rank &&
-          (el.type === "bubble" || el.type === "text"),
-      );
-      const hasLockedChild = workingElements.some(
-        (el) => frameRankByElId.get(el.id) === rank && isEffectivelyLocked(el, groups),
-      );
-      if (hasLockedChild) {
-        canReflowVertical = false;
-      }
+    const existingCanvasH = (page as DialoguePageLike & { readonly canvasH?: number }).canvasH;
+    const moves = planCutRowMoves({
+      elements: page.elements,
+      groups,
+      cuts: spatialFrames,
+      gapAfter: ({ id }) => advice.get(id)?.gutterAfterPx ?? null,
+      skipped: new Set([...transitionByFrameId.values()].map(({ id }) => id)),
+      ...(existingCanvasH === undefined ? {} : { canvasH: existingCanvasH }),
+      ...(options.inkOf ? { inkOf: options.inkOf } : {}),
+    });
+    if (moves.isHeld) heldPageCount += 1;
+    unreadSheets.push(...moves.unread);
+    /** 말풍선과 꼬리가 가리키던 그림이 서로 다른 만큼 옮겨 갔으면 꼬리를 다시 겨눈다. */
+    const moveWithTail = (el: DialogueElementLike): DialogueElementLike => {
+      const next = moves.move(el);
+      const aimed = page.elements.find(({ id }) => id === el.tailAnchorId);
+      const target = aimed ? cutRowElementAim(moves.move(aimed)) : next.tailAnchorPoint;
+      const targetShift = aimed ? moves.shiftOf(aimed.id) : (next.tailAnchorPoint?.y ?? 0) - (el.tailAnchorPoint?.y ?? 0);
+      if (el.type !== "bubble" || !target || targetShift === moves.shiftOf(el.id)) return next;
+      const cut = spatialFrames[rankById.get(el.id) ?? -1];
+      return aimBubbleTail(next, target, cut ? { ...cut, y: cut.y + moves.shiftOf(cut.id) } : null, canvasWidth);
+    };
+    let workingElements = page.elements.map(moveWithTail);
+    let pageChanged = moves.hasMoved;
 
-      const primaryBubble = childDialogues.find((d) => d.type === "bubble") ?? childDialogues[0];
-      const dialogueKind =
-        primaryBubble?.variant === "shout" || primaryBubble?.variant === "explosive"
-          ? "shout"
-          : primaryBubble?.variant === "thought" || primaryBubble?.variant === "cloud-soft"
-            ? "thought"
-            : primaryBubble?.type === "text" && !primaryBubble.sfxPresetId
-              ? "narration"
-              : "speech";
-
-      const rec = recommendCutPanelSlantAndGutter({
-        cutNumber: rank + 1,
-        totalCuts: spatialFrames.length,
-        directionNote: frameEl.name ?? "",
-        dialogueKind,
-        dialogueText: childDialogues.map((d) => d.text ?? "").join(" "),
-      });
-
-      const targetY =
-        canReflowVertical && cursorY !== null ? Math.round(cursorY) : sf.y;
-      const deltaY = targetY - sf.y;
-      if (deltaY !== 0) {
-        gutterAdjustedCount += 1;
-        pageChanged = true;
-      }
+    spatialFrames.forEach((sf, rank) => {
+      const rec = advice.get(sf.id);
+      const frameEl = frameById.get(sf.id)!;
+      const targetY = sf.y + moves.shiftOf(sf.id);
+      if (targetY !== sf.y) gutterAdjustedCount += 1;
+      if (!rec) return;
 
       const nextPoints = buildSlantQuadPoints(sf.width, sf.height, rec.presetId);
-      const prevPointsKey = (frameEl.points ?? []).join(",");
-      const nextPointsKey = (nextPoints ?? []).join(",");
-      const metaChanged =
-        prevPointsKey !== nextPointsKey ||
-        frameEl.slantPresetId !== rec.presetId ||
-        frameEl.gutterAfterPx !== rec.gutterAfterPx;
-
-      if (metaChanged) {
-        if (rec.presetId !== "rect" || prevPointsKey !== "") {
-          slantedFrameCount += 1;
-        } else {
-          gutterAdjustedCount += 1;
-        }
+      if ((frameEl.points ?? []).join(",") !== (nextPoints ?? []).join(",")) {
+        slantedFrameCount += 1;
         pageChanged = true;
       }
+      // 대본에서 만든 컷에는 고른 사선과 여백도 적어 둔다. 캔버스의 컷은 모양과 자리만 지닌다.
+      if (frameEl.slantPresetId !== rec.presetId || frameEl.gutterAfterPx !== rec.gutterAfterPx) pageChanged = true;
 
       const updatedFrame: DialogueElementLike = {
         ...frameEl,
@@ -667,70 +644,48 @@ export function autoApplyPanelSlantAndGutterInPages(
       if (nextPoints === undefined) {
         delete (updatedFrame as { points?: number[] }).points;
       }
-      workingElements[frameIdx] = updatedFrame;
+      workingElements = workingElements.map((el) => (el.id === sf.id ? updatedFrame : el));
 
-      if (deltaY !== 0) {
-        workingElements = workingElements.map((el) => {
-          if (el.id === sf.id) return el;
-          if (frameRankByElId.get(el.id) !== rank) return el;
-          return shiftChildElementByDeltaY(el, deltaY);
-        });
-      }
-
-      const frameRect: ViewportSafeRect = {
-        x: sf.x,
-        y: targetY,
-        width: sf.width,
-        height: sf.height,
-      };
       const insetResult = enforceSlantSafeChildInsets({
-        frame: frameRect,
+        frame: { x: sf.x, y: targetY, width: sf.width, height: sf.height },
         frameElementId: sf.id,
         points: nextPoints,
         elements: workingElements.map((el) =>
-          frameRankByElId.get(el.id) === rank && !el.frameId
-            ? { ...el, frameId: sf.id }
-            : el,
+          rankById.get(el.id) === rank && !el.frameId && moves.shiftOf(el.id) === moves.shiftOf(sf.id) ? { ...el, frameId: sf.id } : el,
         ),
         canvasWidth,
+        isLocked,
       });
       if (insetResult.adjustedCount > 0) {
         insetClampedCount += insetResult.adjustedCount;
         workingElements = insetResult.elements;
         pageChanged = true;
       }
-
-      cursorY = targetY + sf.height + rec.gutterAfterPx;
-      const transition = transitionByFrameId.get(sf.id);
-      if (transition && !isEffectivelyLocked(transition, groups)) transitionsToPlace.push({ rank, transition, gutterPx: rec.gutterAfterPx });
     });
 
     // 컷이 모두 자리를 잡은 뒤에 맞춘다. 잠겨서 옮기지 못한 다음 컷까지의 실제 거리는 권하는 여백과 다를 수 있다.
     const settledFrames = collectSpatialFrames(workingElements);
-    for (const { rank, transition, gutterPx } of transitionsToPlace) {
-      const frame = settledFrames.find(({ id }) => id === spatialFrames[rank]!.id);
+    spatialFrames.forEach((sf, rank) => {
+      const rec = advice.get(sf.id);
+      const transition = transitionByFrameId.get(sf.id);
+      if (!rec || !transition || isLocked(transition)) return;
+      const frame = settledFrames.find(({ id }) => id === sf.id);
       const next = settledFrames.find(({ id }) => id === spatialFrames[rank + 1]?.id);
-      if (!frame) continue;
-      const place = gutterTransitionPlacement(frame, next ? next.y - (frame.y + frame.height) : gutterPx, canvasWidth);
-      if (transition.points?.length === 4 && place.points.every((value, index) => value === transition.points![index])) continue;
+      if (!frame) return;
+      const place = gutterTransitionPlacement(frame, next ? next.y - (frame.y + frame.height) : rec.gutterAfterPx, canvasWidth);
+      if (transition.points?.length === 4 && place.points.every((value, index) => value === transition.points![index])) return;
       pageChanged = true;
       workingElements = workingElements.map((el) => (el.id === transition.id ? { ...el, ...place } : el));
-    }
+    });
 
     if (!pageChanged) return page;
     anyPageChanged = true;
 
-    const existingCanvasH = (page as DialoguePageLike & { readonly canvasH?: number }).canvasH;
-    const maxBottom = workingElements.reduce((acc, el) => {
-      const ey = typeof el.y === "number" ? el.y : 0;
-      const eh = typeof el.height === "number" ? el.height : 120;
-      return Math.max(acc, ey + eh);
-    }, 0);
-
+    const maxBottom = Math.ceil(workingElements.reduce((most, el) => Math.max(most, cutRowElementBottom(el)), 0));
     return {
       ...page,
       ...(typeof existingCanvasH === "number"
-        ? { canvasH: Math.max(existingCanvasH, maxBottom + 180) }
+        ? { canvasH: maxBottom > existingCanvasH ? maxBottom + 180 : existingCanvasH }
         : {}),
       elements: workingElements,
     };
@@ -742,5 +697,8 @@ export function autoApplyPanelSlantAndGutterInPages(
     gutterAdjustedCount,
     insetClampedCount,
     lockedSkipped,
+    cutCount,
+    heldPageCount,
+    unreadSheets,
   };
 }

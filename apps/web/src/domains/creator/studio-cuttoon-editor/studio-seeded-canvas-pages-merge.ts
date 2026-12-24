@@ -2,6 +2,8 @@
  * 스토리 에디터·5-Lens 콘티 시드(`DialoguePageLike[]`)를 실제 열린 Konva 2D `PageState[]`로
  * 비파괴 병합·변환하는 순수 어댑터(실행취소 히스토리 `commitPages`와 100% 호환).
  */
+import { translateStudioElementBody } from "../workspace/element-translate";
+
 import type { DialogueElementLike, DialoguePageLike } from "../lettering/studio-dialogue-batch";
 import type { BubbleVariant } from "../studio-assets";
 import type {
@@ -252,6 +254,17 @@ function toKonvaElement(
   return null;
 }
 
+/** 도구가 옮긴 만큼만 옮긴다. 그림과 획의 나머지는 대사 도구가 다루지 않는 값이라 그대로 둔다. */
+function followMove<E extends El>(existing: E, updated: DialogueElementLike): E {
+  if (existing.type !== "draw") {
+    const { x = existing.x, y = existing.y } = updated;
+    return x === existing.x && y === existing.y ? existing : { ...existing, x, y };
+  }
+  const [fromX = 0, fromY = 0] = existing.points, [toX, toY] = updated.points ?? [];
+  if (toX === undefined || toY === undefined || updated.points?.length !== existing.points.length) return existing;
+  return translateStudioElementBody(existing, toX - fromX, toY - fromY);
+}
+
 function patchExistingElement(existing: El, updated: DialogueElementLike): El {
   if (existing.type === "bubble" && updated.type === "bubble") {
     return {
@@ -314,7 +327,7 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
   }
   if (existing.type === "draw" && updated.type === "draw" && updated.kind === "rect") {
     return {
-      ...existing,
+      ...followMove(existing, updated),
       ...(updated.name !== undefined ? { name: updated.name } : {}),
       ...(updated.fill !== undefined ? { fill: updated.fill } : {}),
       ...(updated.gradient !== undefined ? { gradient: updated.gradient } : {}),
@@ -351,7 +364,7 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
       ...(updated.opacity !== undefined ? { opacity: updated.opacity } : {}),
     };
   }
-  return existing;
+  return existing.type === updated.type ? followMove(existing, updated) : existing;
 }
 
 function measureContentBottomY(elements: readonly El[]): number {
@@ -448,7 +461,8 @@ export function mergeSeededDialoguePagesIntoLiveCanvasPages(
       return {
         ...page,
         elements: orderedElements,
-        canvasH: Math.max(page.canvasH, match.canvasH ?? 0, bottomY + 120),
+        // 페이지 안에 다 들어 있으면 늘리지 않는다. 늘리면 페이지를 덮던 바탕 아래에 빈 띠가 생긴다.
+        canvasH: Math.max(page.canvasH, match.canvasH ?? 0, bottomY > page.canvasH ? bottomY + 120 : 0),
       };
     });
 

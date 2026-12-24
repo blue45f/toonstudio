@@ -51,7 +51,6 @@ import {
 import {
   extractSeededVisualStyleOptions,
   formatAutoGutterTransitionStatusKo,
-  formatAutoSlantGutterStatusKo,
   renderExcerptSegments,
   runCanvasToScriptReverseSync,
   seedPendingScriptWithLocaleReflow,
@@ -68,11 +67,11 @@ import {
 } from "./studio-script-to-panels-seed";
 import { autoApplyGutterTransitionsInPages } from "./studio-cut-gutter-transition-seed";
 import { autoApplyLightingAtmosphereInPages } from "./studio-cut-lighting-atmosphere-seed";
-import { autoApplyPanelSlantAndGutterInPages } from "./studio-cut-panel-slant-gutter-seed";
 import { autoInjectKineticLinesInPages } from "./studio-kinetic-lines-seed";
 import { autoStyleSfxElementsInPages } from "./studio-sfx-shot-curve-seed";
 import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonActionBar";
 import { StudioStoryScriptSeedSection } from "./StudioStoryScriptSeedSection";
+import { useSlantGutterTool } from "./useSlantGutterTool";
 
 import { cn } from "@/shared/lib/utils";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
@@ -331,18 +330,13 @@ export function StudioStoryEditorFindReplace({
     );
   }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
-  const handleAutoStyleSlantGutter = useCallback(() => {
-    if (disabled) return;
-    const result = autoApplyPanelSlantAndGutterInPages(pages, { scope, currentPageId });
-    const total = result.slantedFrameCount + result.gutterAdjustedCount + result.insetClampedCount;
-    if (result.pages === pages || total === 0) {
-      setStatusMessage("사선 프레임·여백 리듬을 적용할 대상 컷 프레임이 없어요.");
-      return;
-    }
-    captureUndo();
-    onApplyPages(result.pages, { replacedCount: Math.max(1, total) });
-    setStatusMessage(formatAutoSlantGutterStatusKo(result));
-  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
+  const handleAutoStyleSlantGutter = useSlantGutterTool({
+    pages, scope, currentPageId, disabled, onStatus: setStatusMessage,
+    onApply: (nextPages, replacedCount) => {
+      captureUndo();
+      onApplyPages(nextPages, { replacedCount });
+    },
+  });
 
   const handleAutoStyleGutterTransitions = useCallback(() => {
     if (disabled) return;

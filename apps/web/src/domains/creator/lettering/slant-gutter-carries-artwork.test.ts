@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+
+import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "../studio-cuttoon-editor/studio-seeded-canvas-pages-merge";
+
+import { autoApplyPanelSlantAndGutterInPages, type AutoApplyPanelSlantAndGutterOptions } from "./studio-cut-panel-slant-gutter-seed";
+
+import type { PageState } from "../project/page-state";
+import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
+
+type Extra = Record<string, unknown>;
+const W = 720, H = 2_400;
+
+const cut = (id: string, name: string, y: number, extra: Extra = {}): El =>
+  ({ id, type: "frame", name, x: 48, y, width: 624, height: 500, bgColor: "#ffffff", stroke: "#111111", strokeWidth: 4, ...extra }) as El;
+const image = (id: string, y: number, extra: Extra = {}): El =>
+  ({ id, type: "image", src: `asset:${id}`, x: 100, y, width: 200, height: 200, rotation: 0, ...extra }) as El;
+const sheet = (id: string, extra: Extra = {}): El => image(id, 0, { x: 0, width: W, height: H, ...extra });
+const stroke = (id: string, y: number, extra: Extra = {}): El =>
+  ({ id, type: "draw", kind: "freehand", points: [100, y, 200, y + 40, 300, y + 200], stroke: "#111111", strokeWidth: 6, ...extra }) as El;
+const bubble = (id: string, y: number, extra: Extra = {}): El =>
+  ({ id, type: "bubble", variant: "speech", text: "어디야?", x: 240, y, width: 200, height: 120, fill: "#ffffff", textFill: "#111111", rotation: 0, ...extra }) as El;
+
+/** 여백을 맞추면 컷 2는 80px 올라가고 컷 3은 40px 내려간다. */
+const CUTS = [cut("cut-1", "컷 1 · 섬광 폭발", 120), cut("cut-2", "컷 2 · 심연 암전", 840), cut("cut-3", "컷 3 · 방", 1_560)];
+const page = (elements: El[], extra: Partial<PageState> = {}): PageState =>
+  ({ id: "page-1", elements: [...CUTS, ...elements], bg: "#ffffff", bgGrad: null, canvasH: H, ...extra });
+
+/** 이야기 편집기의 단추를 누르고, 그 결과를 열린 캔버스에 합친다. */
+function press(source: PageState, options: AutoApplyPanelSlantAndGutterOptions = {}) {
+  const pages = [source], result = autoApplyPanelSlantAndGutterInPages(pages, options);
+  const [next] = result.pages === pages ? pages : mergeSeededDialoguePagesIntoLiveCanvasPages(pages, "page-1", result.pages);
+  return { result, next: next! };
+}
+const topOf = (el: El): number => (el.type === "draw" ? el.points[1]! : el.y);
+/** 요소마다 세로로 옮겨 간 거리. */
+function moved(source: PageState, options?: AutoApplyPanelSlantAndGutterOptions): Record<string, number> {
+  const { next } = press(source, options);
+  return Object.fromEntries(source.elements.map((el) => [el.id, topOf(next.elements.find(({ id }) => id === el.id)!) - topOf(el)]));
+}
+const byId = <T extends El>(source: PageState, id: string) => source.elements.find((el) => el.id === id) as T;
+
+describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
+  it("그 안의 그림, 획, 스티커를 같은 만큼 옮긴다", () => {
+    const sticker = { id: "sticker", type: "sticker", text: "★", x: 400, y: 1_000, fontSize: 40, rotation: 0 } as El;
+    expect(moved(page([image("art-1", 200), image("art-2", 900), stroke("ink-2", 900), sticker, image("art-3", 1_700), stroke("ink-3", 1_700)])))
+      .toEqual({ "cut-1": 0, "cut-2": -80, "cut-3": 40, "art-1": 0, "art-2": -80, "ink-2": -80, sticker: -80, "art-3": 40, "ink-3": 40 });
+  });
+
+  it("숨기거나 잠근 레이어도 두고 오지 않는다", () => {
+    const groups = [{ id: "rough", name: "밑그림", hidden: true, locked: true }];
+    const elements = [image("hidden", 900, { hidden: true }), stroke("locked", 900, { locked: true }), stroke("rough-3", 1_700, { groupId: "rough" })];
+    expect(moved(page(elements, { groups }))).toMatchObject({ "cut-2": -80, "cut-3": 40, hidden: -80, locked: -80, "rough-3": 40 });
+  });
+
+  it("이어 둔 컷과 컷 폴더를 놓인 자리보다 먼저 따른다", () => {
+    const groups = [{ id: "folder", name: "컷 폴더 · 컷 2 · 심연 암전" }];
+    const elements = [
+      image("linked", 1_700, { frameClipId: "cut-2" }), stroke("linked-ink", 900, { frameClipId: "cut-1" }),
+      image("in-folder", 1_700, { groupId: "folder" }), stroke("cut-link-lost", 900, { frameClipId: "gone" }),
+    ];
+    expect(moved(page(elements, { groups }))).toMatchObject({ linked: -80, "linked-ink": 0, "in-folder": -80, "cut-link-lost": -80 });
+  });
+
+  it("이름을 바꾼 컷의 폴더와, 숨긴 컷에 든 그림도 제 컷을 따른다", () => {
+    const groups = [{ id: "folder", name: "컷 폴더 · 옛 이름" }];
+    const elements = [image("inside", 900, { groupId: "folder" }), stroke("ink", 1_000, { groupId: "folder" }), image("strayed", 1_700, { groupId: "folder" })];
+    expect(moved(page(elements, { groups }))).toMatchObject({ inside: -80, ink: -80, strayed: -80 });
+    const hidden = page([image("hidden-art", 1_000, { height: 600 })]);
+    expect(moved({ ...hidden, elements: hidden.elements.map((el) => (el.id === "cut-2" ? { ...el, hidden: true } : el)) })).toMatchObject({ "cut-2": -80, "hidden-art": -80 });
+  });
+
+  it("아래 그림에 클리핑한 것은 그 그림을 따른다", () => {
+    const shade = image("shade", 0, { x: 0, width: W, height: H, clipBelow: true });
+    expect(moved(page([image("base", 900), shade]))).toMatchObject({ "cut-2": -80, base: -80, shade: -80 });
+  });
+
+  it("컷에 걸친 것은 통째로, 여백에 놓인 것은 가까운 컷을 따라 옮긴다", () => {
+    const elements = [
+      image("hangs", 1_150, { height: 400 }), stroke("hair", 700, { points: [100, 780, 200, 790, 300, 835] }), stroke("near-1", 630, { points: [100, 630, 300, 660] }),
+      bubble("end", 2_200),
+    ];
+    expect(moved(page(elements))).toMatchObject({ hangs: -80, hair: -80, "near-1": 0, end: 40 });
+  });
+
+  it("거울로 그린 획의 축과 바로잡기 전의 획도 함께 옮긴다", () => {
+    const symmetry = { type: "vertical", centerX: 360, centerY: 1_000 };
+    const source = page([stroke("wings", 900, { symmetry, smartShape: { version: 1, kind: "line", original: stroke("wings", 910, { symmetry }) } }), stroke("panes", 900, { kind: "rect", points: [100, 900, 200, 1_000], symmetry })]);
+    const { next } = press(source), wings = byId<DrawEl & El>(next, "wings");
+    expect(byId(next, "panes")).toMatchObject({ points: [100, 820, 200, 920], symmetry: { centerY: 920 } });
+    expect(wings.symmetry).toEqual({ ...symmetry, centerY: 920 });
+    expect(wings.smartShape?.original).toMatchObject({ points: [100, 830, 200, 870, 300, 1_030], symmetry: { centerY: 920 } });
+  });
+
+  it("말풍선 꼬리를 고정한 점은 말풍선이 아니라 가리키던 그림을 따라간다", () => {
+    const source = page([
+      bubble("asks", 380, { tailAnchorPoint: { x: 300, y: 1_000 }, extraTailAnchorPoints: [{ x: 200, y: 300 }, { x: 200, y: 1_700 }] }),
+      bubble("replies", 900, { tailAnchorPoint: { x: 300, y: 1_200 } }), bubble("looks-back", 880, { tailAnchorPoint: { x: 300, y: 300 } }),
+    ]);
+    const { next } = press(source);
+    expect(byId(next, "asks")).toMatchObject({ y: 380, tailAnchorPoint: { x: 300, y: 920 }, extraTailAnchorPoints: [{ x: 200, y: 300 }, { x: 200, y: 1_740 }] });
+    expect(byId(next, "replies")).toMatchObject({ y: 820, tailAnchorPoint: { x: 300, y: 1_120 } });
+    expect(byId(next, "looks-back")).toMatchObject({ y: 800, tailAnchorPoint: { x: 300, y: 300 } });
+  });
+
+  it("말풍선과 가리키던 그림이 다른 만큼 옮겨 가면 꼬리를 다시 겨눈다", () => {
+    const tail = { tail: "left", tailDirection: "bottom", tailXRatio: 0.5, tailHeight: 150 };
+    // 여백에 놓인 말풍선을 덮지 않으려고 컷 2는 56px만 올라간다.
+    const point = press(page([bubble("say", 640, { ...tail, tailAnchorPoint: { x: 340, y: 1_000 } })])).next;
+    expect(byId(point, "cut-2")).toMatchObject({ y: 784 });
+    expect(byId(point, "say")).toMatchObject({ y: 640, tailDirection: "bottom", tailHeight: Math.round((944 - 760) * 0.55) });
+    const hero = press(page([image("hero", 900, { height: 250 }), bubble("say", 640, { ...tail, tailAnchorId: "hero" })])).next;
+    expect(byId(hero, "say")).toMatchObject({ y: 640, tailDirection: "bottom", tailHeight: Math.round((844 + 80 - 760) * 0.55) });
+    const same = { ...bubble("say", 900, { ...tail, tailAnchorPoint: { x: 340, y: 1_200 } }) };
+    expect(byId(press(page([same])).next, "say")).toMatchObject({ y: 820, tailHeight: 150 });
+  });
+
+  it("잠근 폴더의 말풍선은 사선 안으로 밀어 넣지 않는다", () => {
+    const corner = { x: 60, groupId: "done" };
+    const place = (locked: boolean) => press(page([bubble("say", 124, corner)], { groups: [{ id: "done", name: "완성", locked }] })).next;
+    expect(byId(place(false), "say")).not.toMatchObject({ x: 60, y: 124 });
+    expect(byId(place(true), "say")).toMatchObject({ x: 60, y: 124 });
+  });
+
+  it("대본에서 만든 네모 획은 점과 함께 적힌 자리도 옮긴다", () => {
+    const seeded = { id: "mood", type: "draw", kind: "rect", frameId: "cut-2", x: 48, y: 840, width: 624, height: 500, points: [48, 840, 672, 1_340] };
+    const { pages } = autoApplyPanelSlantAndGutterInPages([{ id: "seeds", elements: [...CUTS, seeded] }]);
+    expect(pages[0]!.elements.find(({ id }) => id === "mood")).toMatchObject({ y: 760, points: [48, 760, 672, 1_260] });
+  });
+
+  it("페이지를 덮는 바탕과 보정은 제자리에 두고 페이지도 늘리지 않는다", () => {
+    const paper = { ...stroke("paper", 0), kind: "rect", points: [0, 0, W, H], fill: "#fdf6e3" } as El;
+    const adjustment = { id: "tint", type: "adjustment", x: 0, y: 0, width: W, height: H, rotation: 0, adjustment: "hue", parameters: {}, clipToBelow: false } as unknown as El;
+    const live = sheet("live", { adjustmentLayer: { version: 1, scope: "composite-below" } });
+    const sky = sheet("sky"), source = page([paper, adjustment, live, sky]);
+    const options = { inkOf: () => ({ left: 0, top: 0, right: 1, bottom: 1, filled: true }) };
+    expect(moved(source, options)).toMatchObject({ "cut-2": -80, paper: 0, tint: 0, live: 0, sky: 0 });
+    expect(press(source, options).next.canvasH).toBe(H);
+    expect(press(page([adjustment, live])).result).toMatchObject({ heldPageCount: 0, unreadSheets: [] });
+  });
+
+  it("거의 페이지만 한 컷이 있어도, 잘리지 않는 바탕은 그 컷을 따라가지 않는다", () => {
+    const elements = [cut("low", "컷 1 · 섬광 폭발", 20, { height: 300 }), cut("tall", "컷 2 · 방", 540, { height: 1_000 }), stroke("paper", 0, { kind: "rect", points: [0, 0, W, 1_560], noClip: true })];
+    expect(moved({ ...page([]), elements, canvasH: 1_560 })).toEqual({ low: 0, tall: -80, paper: 0 });
+  });
+
+  it("다시 눌러도 더 옮기지 않는다", () => {
+    const { next } = press(page([image("art-2", 900), stroke("ink-3", 1_700), bubble("say", 900)]));
+    expect(Object.values(moved(next)).every((distance) => distance === 0)).toBe(true);
+  });
+});
+
+describe("컷을 옮기면 그림이 어긋나거나 가려질 때", () => {
+  const ink = (top: number, bottom: number) => ({ left: 0.1, top: top / H, right: 0.8, bottom: bottom / H, filled: false });
+
+  it("한 컷에만 칠한 페이지 크기의 색은 그 컷을 따라간다", () => {
+    const source = page([sheet("color-2"), sheet("flipped-3", { flippedY: true })]);
+    const inks: Record<string, ReturnType<typeof ink>> = { "asset:color-2": ink(860, 1_300), "asset:flipped-3": ink(H - 2_000, H - 1_600) };
+    expect(moved(source, { inkOf: ({ src }) => inks[src] })).toMatchObject({ "cut-2": -80, "color-2": -80, "cut-3": 40, "flipped-3": 40 });
+  });
+
+  it("여러 컷에 걸쳐 칠한 그림이 있으면 컷을 옮기지 않고 그렇다고 알린다", () => {
+    const source = page([sheet("color"), image("art-2", 900)]), options = { inkOf: () => ink(200, 1_900) };
+    expect(Object.values(moved(source, options)).every((distance) => distance === 0)).toBe(true);
+    const { result, next } = press(source, options);
+    expect(result).toMatchObject({ heldPageCount: 1, gutterAdjustedCount: 0 });
+    expect(byId<FrameEl & El>(next, "cut-1").points).toHaveLength(8);
+  });
+
+  it("아직 색이 있는 자리를 재지 않은 그림은 옮기기 전에 알려 준다", () => {
+    const { result, next } = press(page([sheet("color")]));
+    expect(result.unreadSheets.map(({ src }) => src)).toEqual(["asset:color"]);
+    expect(byId<ImageEl & El>(next, "cut-2")).toMatchObject({ y: 840 });
+    expect(press(page([image("art-2", 900)])).result.unreadSheets).toEqual([]);
+  });
+
+  it("여백에 놓인 대사를 다음 컷이 덮지 않을 만큼은 여백을 남긴다", () => {
+    const wide = [cut("cut-1", "컷 1 · 섬광 폭발", 120), cut("cut-2", "컷 2 · 방", 1_220)];
+    const { next } = press({ ...page([]), elements: [...wide, bubble("narration", 840), bubble("lower", 1_000)] });
+    const second = byId<FrameEl & El>(next, "cut-2"), said = byId<El & { y: number }>(next, "narration"), lower = byId<El & { y: number }>(next, "lower");
+    expect(second.y).toBeLessThan(1_220);
+    expect(second.y).toBeGreaterThanOrEqual(lower.y + 120);
+    expect(lower.y).toBeGreaterThanOrEqual(said.y + 120);
+  });
+
+  it("나란히 놓인 컷과 컷 안의 작은 컷은 놓인 모양 그대로 옮긴다", () => {
+    const elements = [
+      cut("top", "컷 1 · 섬광 폭발", 120), cut("left", "컷 2 · 방", 840, { width: 300 }), cut("right", "컷 3 · 방", 860, { x: 372, width: 300 }),
+      cut("inset", "컷 4 · 방", 1_000, { x: 80, width: 120, height: 150 }), image("inset-art", 1_020, { x: 90, width: 80, height: 80 }), image("right-art", 1_000, { x: 420 }),
+    ];
+    expect(moved({ ...page([]), elements })).toEqual({ top: 0, left: -80, right: -80, inset: -80, "inset-art": -80, "right-art": -80 });
+  });
+
+  it("권하는 여백이 잠근 컷 앞에 다 들어가지 않으면 앞의 컷을 내려 덮지 않는다", () => {
+    const upTo = (locked: number) => [cut("cut-1", "컷 1 · 방", 120), cut("cut-2", "컷 2 · 방", 680), cut("cut-3", "컷 3 · 방", locked, { locked: true })];
+    expect(moved({ ...page([]), elements: [...upTo(1_300), image("art-2", 750)] })).toEqual({ "cut-1": 0, "cut-2": 0, "cut-3": 0, "art-2": 0 });
+    expect(moved({ ...page([]), elements: [...upTo(1_600), image("art-2", 750)] })).toEqual({ "cut-1": 0, "cut-2": 160, "cut-3": 0, "art-2": 160 });
+  });
+});

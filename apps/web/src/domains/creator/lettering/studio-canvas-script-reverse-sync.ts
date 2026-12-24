@@ -64,11 +64,25 @@ export function extractSeededVisualStyleOptions(
 export function formatAutoSlantGutterStatusKo(
   result: AutoApplyPanelSlantAndGutterResult,
 ): string {
+  if (result.cutCount === 0) {
+    return translateBilingualPair("studio.storyEditor", "사선과 여백을 맞출 컷 프레임이 없어요.", "There are no cuts to slant or space out.");
+  }
   const insetNote =
     result.insetClampedCount > 0 ? ` · 예각 경계 보정 ${result.insetClampedCount}건` : "";
   const lockNote =
     result.lockedSkipped > 0 ? ` · 잠김 제외 ${result.lockedSkipped}건` : "";
-  return `사선 폴리곤 프레임 ${result.slantedFrameCount}건 · 호흡 여백 정렬 ${result.gutterAdjustedCount}건을 반영했어요${insetNote}${lockNote}.`;
+  const heldNote = result.heldPageCount > 0
+    ? translateBilingualPair(
+      "studio.storyEditor",
+      "여러 컷에 걸친 그림이 있는 {count}쪽은 컷을 옮기지 않았어요. 그림을 컷마다 다른 레이어로 나누면 함께 옮길 수 있어요.",
+      "Cuts stayed in place on pages with a picture that spans several cuts: {count}. Split that picture into one layer per cut to move them together.",
+    ).replace("{count}", String(result.heldPageCount))
+    : null;
+  if (result.slantedFrameCount + result.gutterAdjustedCount + result.insetClampedCount === 0) {
+    return heldNote ?? translateBilingualPair("studio.storyEditor", "컷의 사선과 여백이 이미 맞춰져 있어요.", "The cuts are already slanted and spaced out.");
+  }
+  const done = `사선 폴리곤 프레임 ${result.slantedFrameCount}건 · 호흡 여백 정렬 ${result.gutterAdjustedCount}건을 반영했어요${insetNote}${lockNote}.`;
+  return heldNote ? `${done} ${heldNote}` : done;
 }
 
 export function formatAutoGutterTransitionStatusKo(
