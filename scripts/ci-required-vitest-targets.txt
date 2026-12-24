@@ -67,6 +67,7 @@ apps/api/src/modules/creator/studio-live-acoustic-binding.test.ts
 apps/api/src/modules/creator/studio-live-bg3d-reader-fence.test.ts
 apps/api/src/modules/creator/studio-review-task-completion-invalidation.test.ts
 apps/api/src/modules/creator/studio-review-task-completion.repository.test.ts
+apps/api/src/modules/creator/studio-revision-crdt-restore-fence.test.ts
 apps/api/src/modules/creator/studio-scoped-crdt-reference-sources.test.ts
 apps/api/src/modules/creator/studio-scoped-crdt-write.test.ts
 apps/api/src/modules/creator/studio-scoped-live-op-write.test.ts
@@ -940,6 +941,7 @@ apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test
 apps/web/src/domains/creator/live/studio-pending-stroke-admission.test.ts
 apps/web/src/domains/creator/live/studio-project-library-sync.test.ts
 apps/web/src/domains/creator/live/studio-rejected-stroke-recovery-persistence.test.ts
+apps/web/src/domains/creator/live/studio-restore-scene-conflict.test.ts
 apps/web/src/domains/creator/live/studio-retained-stroke-undo-durability.test.ts
 apps/web/src/domains/creator/live/studio-scoped-write-wire.test.ts
 apps/web/src/domains/creator/localization-model-sync/__tests__/localization-sync.test.tsx
@@ -1019,6 +1021,7 @@ apps/web/src/domains/creator/project/page-orchestration-intent-lock.test.ts
 apps/web/src/domains/creator/project/project-creation.test.ts
 apps/web/src/domains/creator/project/project-document
 apps/web/src/domains/creator/project/project-library-store.test.ts
+apps/web/src/domains/creator/project/project-restore-shared-scene.test.tsx
 apps/web/src/domains/creator/project/workspace-route.test.ts
 apps/web/src/domains/creator/publishing/StudioPublishingHandoffPersistence.test.tsx
 apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.test.tsx
@@ -1446,6 +1449,8 @@ apps/web/src/domains/creator/workspace/section6-full-matrix.gating.test.ts
 apps/web/src/domains/creator/workspace/section6-highrisk-residual.gating.test.ts
 apps/web/src/domains/creator/workspace/sensitive-session-storage-boundary.test.ts
 apps/web/src/domains/creator/workspace/server-ai-client.test.ts
+apps/web/src/domains/creator/workspace/server-revision-rehydrate.test.ts
+apps/web/src/domains/creator/workspace/server-revision-restore-conflict.test.ts
 apps/web/src/domains/creator/workspace/server-revision-restore-controller-boundary.test.ts
 apps/web/src/domains/creator/workspace/shared-3d-scene-integration-boundary.test.ts
 apps/web/src/domains/creator/workspace/shared-asset-drag.test.ts
