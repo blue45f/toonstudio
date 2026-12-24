@@ -48,7 +48,7 @@ describe("evaluateStudioVrmPoseBalance", () => {
     }));
     expect(report.severity).toBe("unstable");
     expect(report.supportMargin!).toBeLessThan(0);
-    expect(report.warnings.join(" ")).toContain("무게중심이 지지 범위를 벗어났어요");
+    expect(report.warnings).toContain("offSupport");
   });
 
   it("겉면을 모르는 리그에서도 의자에 앉은 다리면 엉덩이를 받친다", () => {
@@ -79,7 +79,7 @@ describe("evaluateStudioVrmPoseBalance", () => {
       leftFoot: [-0.1, -0.05, 0], rightFoot: [0.1, -0.05, 0],
     }));
     expect(report.penetratingBones).toEqual(expect.arrayContaining(["leftFoot", "rightFoot"]));
-    expect(report.warnings.join(" ")).toContain("바닥 아래로 파고들었어요");
+    expect(report.warnings).toContain("buried");
     expect(report.severity).not.toBe("stable");
   });
 
@@ -91,14 +91,14 @@ describe("evaluateStudioVrmPoseBalance", () => {
     expect(report.severity).toBe("airborne");
     expect(report.groundedBones).toEqual([]);
     expect(report.supportMargin).toBeNull();
-    expect(report.warnings.join(" ")).toContain("바닥에 닿은 곳이 없어요");
+    expect(report.warnings).toContain("airborne");
   });
 
   it("한쪽 발만 접지하고 다른 발이 살짝 떠 있으면 뜸 경고를 낸다", () => {
     const report = evaluateStudioVrmPoseBalance(standingBones({
       rightFoot: [0.1, 0.06, 0],
     }));
-    expect(report.warnings.join(" ")).toContain("한쪽 발이 바닥에서 살짝 떠 있어요");
+    expect(report.warnings).toContain("footLifted");
   });
 
   it("엎드린 포즈처럼 손이 지면에 닿으면 손도 지지점으로 쓴다", () => {
@@ -118,7 +118,7 @@ describe("evaluateStudioVrmPoseBalance", () => {
     const buried = evaluateStudioVrmPoseBalance(standingBones({
       leftHand: [0.1, 0.9, 0],
     }));
-    expect(buried.warnings.join(" ")).toContain("손이 몸에 파묻혀 보여요");
+    expect(buried.warnings).toContain("handBuried");
   });
 
   it("소품 앵커에 손이 닿으면 prop 접점을 기록한다", () => {

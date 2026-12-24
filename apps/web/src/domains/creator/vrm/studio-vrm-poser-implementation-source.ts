@@ -24,6 +24,8 @@ export const STUDIO_VRM_POSER_IMPLEMENTATION_FILES = [
   "./StudioVrmPoser.tsx",
   "./StudioVrmPoserDialog.tsx",
   "./StudioVrmPoserViewport.tsx",
+  "./studio-vrm-viewport-hint-i18n.ts",
+  "./studio-vrm-surface-paint-status-i18n.ts",
   "./StudioVrmViewportPropAttachments.tsx",
   "./StudioVrmPoserPanelBodyA.tsx",
   "./StudioVrmJointHandleCard.tsx",

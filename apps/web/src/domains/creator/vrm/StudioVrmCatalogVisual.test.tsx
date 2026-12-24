@@ -32,8 +32,8 @@ describe("StudioVrmCatalogVisual", () => {
         <StudioVrmWardrobeItemVisual item={item} />
         <StudioVrmWardrobeSetVisual set={set} />
         <StudioVrmCostumePresetVisual preset={preset} />
-        <StudioVrmExpressionPresetVisual preset={expression} />
-        <StudioVrmScenePropVisual prop={sceneProp} />
+        <StudioVrmExpressionPresetVisual preset={expression} label={`${expression.label} 표정 미리보기`} />
+        <StudioVrmScenePropVisual prop={sceneProp} label={`${sceneProp.label} 3D 오브젝트 미리보기`} />
       </>,
     );
     expect(screen.getByRole("img", { name: `${item.label} 3D 의상 미리보기` })).toBeTruthy();

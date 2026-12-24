@@ -163,6 +163,8 @@ export type StudioVrmGenerateRecipe = {
    * 기본 메타를 쓴다. 썸네일 번호는 생성기가 붙이므로 여기 들어 있어도 무시한다.
    */
   readonly exportMeta?: StudioVrmExportMeta;
+  /** 내보내기 폼을 쓰지 않을 때 VRM 에 적을 이름. 화면에 보인 스타일 이름을 넘긴다. 생략하면 `label` 을 쓴다. */
+  readonly characterName?: string;
   /** VRM `meta.thumbnailImage` 로 넣을 정사각형 이미지. */
   readonly thumbnail?: Pick<StudioVrmThumbnailImage, "mimeType" | "bytes">;
 };
@@ -172,6 +174,7 @@ export type StudioVrmGenerateRecipeInput = {
   readonly state?: unknown;
   readonly allowDefaultPreset?: boolean;
   readonly exportMeta?: StudioVrmExportMeta;
+  readonly characterName?: string;
   readonly thumbnail?: Pick<StudioVrmThumbnailImage, "mimeType" | "bytes">;
 };
 
@@ -195,6 +198,7 @@ export function createStudioVrmGenerateRecipe(
     state: seed.state,
     appliedDefaultPresetId: seed.appliedDefaultPresetId,
     ...(input.exportMeta ? { exportMeta: input.exportMeta } : {}),
+    ...(input.characterName ? { characterName: input.characterName } : {}),
     ...(input.thumbnail ? { thumbnail: input.thumbnail } : {}),
   };
 }
@@ -546,7 +550,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
   const meta: StudioVrmExportMeta = recipe.exportMeta
     ? { ...recipe.exportMeta, thumbnailImage: undefined }
     : {
-        name: label,
+        name: recipe.characterName ?? label,
         authors: [STUDIO_VRM_GENERATE_GENERATOR],
         version: `generate-${recipe.presetId ?? "custom"}-v${recipe.version}`,
         copyrightInformation: "Generated in ToonStudio Studio",

@@ -13,22 +13,22 @@ const jointHandleSource = readFileSync(new URL("./StudioVrmJointHandles.tsx", im
 
 describe("Studio VRM poser accessibility boundary", () => {
   it("names file, search, state, expression, joint, and color controls", () => {
-    expect(libraryPanelSource).toContain('aria-label="VRM 캐릭터 파일 선택"');
-    expect(libraryPanelSource).toContain('aria-label="캐릭터 라이브러리 검색"');
+    expect(libraryPanelSource).toContain('aria-label={text("chooseFile")}');
+    expect(libraryPanelSource).toContain('aria-label={text("search")}');
     expect(poserSource).toContain('aria-label={t("studio.vrmPoseLibrary.search")}');
-    expect(poserSource).toContain('aria-label="저장할 3D 캐릭터 상태 이름"');
-    expect(poserSource).toContain('aria-label={`${action.label} 표정 강도`}');
+    expect(poserSource).toContain('aria-label={text("stateNameLabel")}');
+    expect(poserSource).toContain('aria-label={text("strength", { name: label })}');
     expect(poserSource).toContain('aria-label={t("studio.vrmJoint.fine.bendLabel", { joint })}');
     expect(poserSource).toContain('aria-label={t("studio.vrmJoint.fine.twistLabel", { joint })}');
     expect(poserSource).toContain('aria-label={t("studio.vrmJoint.fine.sideLabel", { joint })}');
-    expect(poserSource).toContain('aria-label={`${entry.label} 의상 색상`}');
-    expect(poserSource).toContain("aria-label={row.label}");
+    expect(poserSource).toContain('aria-label={text("partColor", { part: entry.label })}');
+    expect(poserSource).toContain("aria-label={text(colorKey)}");
   });
 
   it("uses visible focus styling and label ownership for webcam options", () => {
     const librarySearchLine = libraryPanelSource
       .split("\n")
-      .find((line) => line.includes('placeholder="캐릭터 이름 검색..."'));
+      .find((line) => line.includes('placeholder={text("searchPlaceholder")}'));
     const librarySearchClassLine = libraryPanelSource
       .slice(libraryPanelSource.indexOf(librarySearchLine ?? ""))
       .split("\n")
@@ -38,9 +38,9 @@ describe("Studio VRM poser accessibility boundary", () => {
     expect(`${poserSource}\n${libraryPanelSource}`).not.toMatch(
       /(?:^|\s)(?:focus:)?outline-none(?![^"\n]*focus-visible:outline)/u,
     );
-    expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?거울 모드 \(좌우 반전\)[\s\S]*?trackingOptions\.mirrorMode[\s\S]*?<\/label>/u);
-    expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?시선 고정 \(정면 바라보기\)[\s\S]*?trackingOptions\.gazeLock[\s\S]*?<\/label>/u);
-    expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?손가락 추적 \(재시작 시 적용\)[\s\S]*?trackingOptions\.fingerTracking[\s\S]*?<\/label>/u);
+    expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?webcamText\("mirrorMode"\)[\s\S]*?trackingOptions\.mirrorMode[\s\S]*?<\/label>/u);
+    expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?webcamText\("gazeLock"\)[\s\S]*?trackingOptions\.gazeLock[\s\S]*?<\/label>/u);
+    expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?webcamText\("fingerTracking"\)[\s\S]*?trackingOptions\.fingerTracking[\s\S]*?<\/label>/u);
   });
 
   it("keeps the undo and camera buttons above the joint handles", () => {
@@ -55,8 +55,8 @@ describe("Studio VRM poser accessibility boundary", () => {
   it("composes the library panel without moving VRM persistence or renderer ownership", () => {
     expect(poserSource).toContain('from "./StudioVrmCharacterLibraryPanel"');
     expect(poserSource).toContain("<StudioVrmCharacterLibraryPanel");
-    expect(poserSource).not.toContain('aria-label="VRM 캐릭터 파일 선택"');
-    expect(poserSource).not.toContain('aria-label="캐릭터 라이브러리 검색"');
+    expect(poserSource).not.toContain("useCharacterLibraryText");
+    expect(poserSource).not.toContain('aria-label={text("chooseFile")}');
     expect(libraryPanelSource).not.toMatch(/from "\.\/StudioVrmPoser"|from "three"|@react-three|indexedDB/u);
     expect(libraryPanelSource).toContain("onChange={onFileChange}");
     expect(libraryPanelSource).toContain("onSelect(entry)");

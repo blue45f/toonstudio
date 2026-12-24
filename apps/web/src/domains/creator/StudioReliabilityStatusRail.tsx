@@ -44,6 +44,7 @@ import {
 import {
   dismissStudioDestructiveActionRecord,
 } from "./workspace/destructive-action-preview";
+import { useDestructiveConfirmText } from "./workspace/destructive-confirm-i18n";
 import {
   dismissStudioRejectedStroke,
   restoreStudioRejectedStroke,
@@ -185,6 +186,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
   const rootRef = useRef<HTMLDivElement>(null), returnTrigger = useRef<HTMLElement | null>(null);
   const status = useStudioReliabilityStatus();
   const destructive = useStudioDestructiveActionRecord();
+  const confirmText = useDestructiveConfirmText();
   const rejectedStrokes = useStudioRejectedStrokeRecords();
   const rejectedStrokeStorageError = useStudioRejectedStrokeStorageError();
   const [detailOpen, setDetailOpen] = useState(false);
@@ -395,7 +397,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
               }}
               className="ml-auto min-h-11 shrink-0 rounded-lg bg-accent/20 px-3 py-2 font-bold text-accent hover:bg-accent/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              {bt("실행 취소", "Undo")}
+              {confirmText("undo")}
             </button>
           ) : (
             <button
@@ -403,7 +405,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
               onClick={() => dismissStudioDestructiveActionRecord(destructive.id)}
               className="ml-auto min-h-11 shrink-0 rounded-lg bg-line px-3 py-2 font-medium text-fg-3 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              {bt("닫기", "Close")}
+              {confirmText("close")}
             </button>
           )}
         </div>

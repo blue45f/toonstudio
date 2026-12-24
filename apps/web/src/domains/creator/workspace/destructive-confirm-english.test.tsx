@@ -18,19 +18,17 @@ import {
 } from "./destructive-action-preview";
 import * as edits from "./destructive-editor-requests";
 import { StudioDestructiveConfirmDialog } from "./StudioDestructiveConfirmDialog";
+import { destructiveRequestSamples } from "./destructive-confirm-test-support";
 
 import type { StudioDestructiveActionRequest } from "./destructive-action-preview";
 
 const HANGUL = /[가-힣]/u;
-/** 공유 동의 창은 권리를 밝히는 문장이라 따로 다룬다. */
+/** 공유 동의 창의 권리 문구는 별도 typed fixture에서 함께 검사한다. */
 const CONSENT = /Share(Pose|Vrm|Rendered)|UseContext|PoseShare/u;
-/** 요청마다 받는 이름과 숫자가 달라서, 무엇으로 읽어도 «3»이 되는 값 하나로 채운다. */
-const ANY: unknown = new Proxy({}, { get: (_target, key) => (key === Symbol.toPrimitive ? () => "3" : 3) });
-
 function requests(): (readonly [string, StudioDestructiveActionRequest])[] {
-  return Object.entries({ ...commands, ...edits })
-    .filter(([name, make]) => typeof make === "function" && name.endsWith("Request") && !CONSENT.test(name))
-    .map(([name, make]) => [name, (make as (value: unknown) => StudioDestructiveActionRequest)(ANY)] as const);
+  return Object.entries(destructiveRequestSamples)
+    .filter(([name]) => !CONSENT.test(name))
+    .flatMap(([name, make]) => make().map(request => [name, request] as const));
 }
 
 beforeEach(() => showStudioIn("en"));
@@ -55,14 +53,14 @@ describe("영어 화면의 지우기 전 확인", () => {
   it("끝난 일·막힌 일·실패한 일의 결과도 영어로 남긴다", async () => {
     const request = edits.studioStartFromExampleRequest(12);
     recordStudioDestructiveOutcome({ request, outcome: "committed" });
-    expect(getStudioDestructiveActionRecord()?.summary).toBe("Cleared: Items on this page: 12");
+    expect(getStudioDestructiveActionRecord()?.summary).toBe("Cleared. Elements on this page: 12");
     recordStudioDestructiveOutcome({ request, outcome: "refused" });
-    expect(getStudioDestructiveActionRecord()?.summary).toBe("Couldn't do this: Load the example. The document may be locked or saving.");
+    expect(getStudioDestructiveActionRecord()?.summary).toBe("“Load the example” was not applied. The document may be locked or still saving.");
     setStudioDestructiveConfirmPresenter(() => true);
     await act(async () => { await runStudioDestructiveAction({ request, execute: () => { throw new Error("한국어로 적힌 까닭"); } }); });
-    expect(getStudioDestructiveActionRecord()?.summary).toBe("Something went wrong: Load the example (unknown error)");
+    expect(getStudioDestructiveActionRecord()?.summary).toBe("“Load the example” stopped because of an error: Unknown error");
     recordStudioDestructiveOutcome({ request: commands.studioDeleteWorkRequest("My comic"), outcome: "committed" });
-    expect(getStudioDestructiveActionRecord()?.summary).toBe("Deleted for good: The manuscript, pages, and public link of “My comic” on the server");
+    expect(getStudioDestructiveActionRecord()?.summary).toBe("Permanently deleted. The manuscript, pages, and public link of “My comic” on the server");
   });
 
   it("한국어 화면의 결과는 조사까지 전과 같다", () => {

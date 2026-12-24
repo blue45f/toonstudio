@@ -355,10 +355,11 @@ export async function loadRuntimeTranslationBundle(locale: string): Promise<void
     }
   }
 
-  const inFlight = runtimeTranslationLoads.get(normalized);
-  if (inFlight) {
-    await inFlight;
-    if (getRuntimeTranslationPendingKeys(normalized).length === 0) return;
+  // 여러 화면이 같은 작업을 기다렸다면 먼저 깬 쪽만 남은 글을 맡고, 나머지는 그 작업을 다시 기다린다.
+  let running = runtimeTranslationLoads.get(normalized);
+  while (running) {
+    await running;
+    running = runtimeTranslationLoads.get(normalized);
   }
 
   const pendingEntries = [...getRuntimeTranslationPendingEntries(normalized)];

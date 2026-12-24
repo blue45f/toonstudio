@@ -6,6 +6,7 @@ import {
   type StudioVrmAvatarReferenceCatalogueLoadOptions,
   type StudioVrmAvatarReferenceCatalogueLoadResult,
 } from "./studio-vrm-avatar-reference-catalogue-runtime";
+import { avatarReferenceTextNow } from "./studio-vrm-avatar-reference-i18n";
 
 import type { StudioVrmAvatarReferenceCatalogue } from "./studio-vrm-avatar-reference-recommendation";
 
@@ -33,14 +34,16 @@ const IDLE_SNAPSHOT: StudioVrmAvatarReferenceCatalogueUiSnapshot = Object.freeze
   diagnosticCode: null,
 });
 
+/** 그리는 중이면 `useAvatarReferenceText()`를 `text`로 넘긴다. 언어가 바뀔 때 안내도 다시 만들어진다. */
 export function studioVrmAvatarReferenceCatalogueDiagnosticMessage(
   code: StudioVrmAvatarReferenceCatalogueDiagnosticCode | null,
+  text: (id: "catalogueNetwork" | "catalogueAborted" | "catalogueUnverified") => string = avatarReferenceTextNow,
 ): string {
   if (code === "network" || code === "http" || code === "timeout" || code === "fetch-unavailable") {
-    return "추천 기준을 불러오지 못했어요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.";
+    return text("catalogueNetwork");
   }
-  if (code === "aborted") return "추천 기준 불러오기가 중단됐어요. 다시 시도해 주세요.";
-  return "추천 기준 파일을 안전하게 검증하지 못했어요. 다시 시도해 주세요.";
+  if (code === "aborted") return text("catalogueAborted");
+  return text("catalogueUnverified");
 }
 
 /**

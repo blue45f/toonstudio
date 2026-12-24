@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { hangulTexts, setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { StudioVrmViewportStatusOverlay } from "./StudioVrmViewportStatusOverlay";
 
 const initialLang = useI18n.getState().lang;
@@ -27,4 +28,21 @@ it.each([
   const detail = "HTTP 404 (model.vrm)";
   rerender(<StudioVrmViewportStatusOverlay {...props} status="error" error={detail} />);
   expect(screen.getByRole("alert").textContent).toBe(heading + detail);
+});
+
+it("모델이 없을 때의 안내와 단추가 떠 있는 동안에도 고른 언어로 바뀐다", () => {
+  setTestLanguage("ko");
+  const onOpenLibrary = vi.fn();
+  const onSampleLoad = vi.fn();
+  const { container } = render(
+    <StudioVrmViewportStatusOverlay status="empty" presentation="poser" error="" onOpenLibrary={onOpenLibrary} onSampleLoad={onSampleLoad} />,
+  );
+  expect(screen.getByText("VRM 모델을 불러와 장면을 시작하세요.")).toBeTruthy();
+  expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["모델 라이브러리", "루미 불러오기"]);
+  setTestLanguage("en");
+  expect(hangulTexts(container)).toEqual([]);
+  screen.getByRole("button", { name: "Model library" }).click();
+  screen.getByRole("button", { name: "Load Lumi" }).click();
+  expect(onOpenLibrary).toHaveBeenCalledOnce();
+  expect(onSampleLoad).toHaveBeenCalledOnce();
 });

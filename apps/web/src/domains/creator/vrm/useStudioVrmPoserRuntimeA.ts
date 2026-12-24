@@ -38,6 +38,7 @@ import {
 import {
   getErrorMessage, studioVrmCaptureCameraIdentity,
 } from "./studio-vrm-poser-helpers";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import {
   selectSharedPoseAssets,
 } from "./studio-vrm-shared-pose-library";
@@ -57,9 +58,7 @@ import {
 import {
   canonicalizeVrmContentHash,
 } from "./vrm-library";
-import {
-  resolveStudioVrmTexturePaintArtifactErrorFromCause,
-} from "../status-i18n/studio-producer-error-i18n-vrm-paint-artifact";
+import { surfacePaintErrorNow } from "./studio-vrm-surface-paint-error-i18n";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import type { StudioVrmPoserAfterNotice } from "./StudioVrmPoserHost";
@@ -350,8 +349,8 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserAfterNotice) {
         ) return;
         setTexturePaintPersistenceStatus("error");
         setTexturePaintPersistenceError(
-          resolveStudioVrmTexturePaintArtifactErrorFromCause(cause)
-          ?? getErrorMessage(cause, "저장된 표면 페인팅 원본을 복원하지 못했어요."),
+          surfacePaintErrorNow(cause)
+          ?? getErrorMessage(cause, poserNotice("paintOriginalUnrestored")),
         );
       });
 

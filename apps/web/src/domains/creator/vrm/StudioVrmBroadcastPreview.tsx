@@ -11,6 +11,11 @@ import { LogOut, MonitorUp, ShieldCheck } from "lucide-react";
 import { useEffectEvent, useId, useLayoutEffect, type RefObject } from "react";
 
 import {
+  useBroadcastBackgroundName,
+  useBroadcastNotice,
+  useBroadcastText,
+} from "./studio-vrm-broadcast-i18n";
+import {
   STUDIO_VRM_BROADCAST_BACKGROUNDS,
   type StudioVrmBroadcastBackgroundId,
   type StudioVrmBroadcastPreviewReceipt,
@@ -41,6 +46,9 @@ export function StudioVrmBroadcastPreviewPanel({
   onBackgroundChange,
   onStart,
 }: StudioVrmBroadcastPreviewPanelProps) {
+  const text = useBroadcastText();
+  const backgroundName = useBroadcastBackgroundName();
+  const noticeText = useBroadcastNotice();
   const titleId = useId();
   const authorityId = useId();
   const statusId = useId();
@@ -60,16 +68,15 @@ export function StudioVrmBroadcastPreviewPanel({
           <MonitorUp size={17} />
         </span>
         <div className="min-w-0">
-          <h3 id={titleId} className="text-sm font-bold text-fg">방송 미리보기</h3>
+          <h3 id={titleId} className="text-sm font-bold text-fg">{text("title")}</h3>
           <p id={authorityId} className="mt-1 text-xs leading-relaxed text-fg-3">
-            현재 VRM 장면을 고정 크로마 배경에서 확인해요. 녹화·송출 연결은 만들지 않으며,
-            카메라와 배경 선택을 프로젝트, OPFS, Undo 기록에 저장하지 않아요.
+            {text("about")}
           </p>
         </div>
       </header>
 
-      <div className="mt-3" role="group" aria-label="방송 미리보기 배경">
-        <p className="mb-1.5 text-xs font-bold uppercase text-fg-3">검증된 배경</p>
+      <div className="mt-3" role="group" aria-label={text("backgrounds")}>
+        <p className="mb-1.5 text-xs font-bold uppercase text-fg-3">{text("verifiedBackgrounds")}</p>
         <div className="grid grid-cols-3 gap-2">
           {STUDIO_VRM_BROADCAST_BACKGROUNDS.map((background) => {
             const selected = background.id === backgroundId;
@@ -77,7 +84,7 @@ export function StudioVrmBroadcastPreviewPanel({
               <button
                 key={background.id}
                 type="button"
-                aria-label={background.label}
+                aria-label={backgroundName(background.id)}
                 aria-pressed={selected}
                 disabled={Boolean(disabledReason)}
                 className={cx(
@@ -95,7 +102,7 @@ export function StudioVrmBroadcastPreviewPanel({
                   className="mx-auto mb-1 block size-4 rounded-sm border border-on-scrim/25 shadow-sm"
                   style={{ backgroundColor: background.hex }}
                 />
-                {background.label}
+                {backgroundName(background.id)}
               </button>
             );
           })}
@@ -113,10 +120,10 @@ export function StudioVrmBroadcastPreviewPanel({
         aria-atomic="true"
       >
         {error
-          ? error
+          ? noticeText(error)
           : disabledReason
-            ? disabledReason
-            : "현재 카메라 구도를 그대로 사용하며 편집 UI와 장면 환경·바닥 그림자만 임시로 숨겨요."}
+            ? noticeText(disabledReason)
+            : text("ready")}
       </p>
 
       <button
@@ -127,7 +134,7 @@ export function StudioVrmBroadcastPreviewPanel({
         onClick={onStart}
       >
         <MonitorUp size={15} aria-hidden />
-        방송 화면 열기
+        {text("open")}
       </button>
     </section>
   );
@@ -144,6 +151,8 @@ export function StudioVrmBroadcastPreviewOverlay({
   exitButtonRef,
   onExit,
 }: StudioVrmBroadcastPreviewOverlayProps) {
+  const text = useBroadcastText();
+  const backgroundName = useBroadcastBackgroundName();
   return (
     <div
       className="pointer-events-none absolute inset-0 z-40"
@@ -152,18 +161,18 @@ export function StudioVrmBroadcastPreviewOverlay({
       <div className="pointer-events-auto absolute right-3 top-3 flex items-center gap-2 rounded-lg border border-on-scrim/30 bg-scrim/75 p-2 text-on-scrim shadow-xl sm:right-4 sm:top-4">
         <span className="hidden items-center gap-1.5 px-1 text-xs font-semibold sm:flex">
           <ShieldCheck size={14} aria-hidden />
-          {receipt.background.label} · 세션 전용
+          {text("sessionOnly", { background: backgroundName(receipt.background.id) })}
         </span>
         <button
           ref={exitButtonRef}
           type="button"
-          aria-label="방송 미리보기 종료"
+          aria-label={text("exit")}
           aria-keyshortcuts="Escape"
           className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-on-scrim/35 bg-on-scrim/10 px-3 py-2 text-xs font-bold text-on-scrim transition-colors hover:bg-on-scrim/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           onClick={onExit}
         >
           <LogOut size={15} aria-hidden />
-          편집기로 돌아가기
+          {text("backToEditor")}
         </button>
       </div>
       <p
@@ -171,7 +180,7 @@ export function StudioVrmBroadcastPreviewOverlay({
         role="status"
         aria-live="polite"
       >
-        방송 미리보기 실행 중 · 녹화와 송출은 외부 도구에서 제어해요.
+        {text("running")}
       </p>
     </div>
   );

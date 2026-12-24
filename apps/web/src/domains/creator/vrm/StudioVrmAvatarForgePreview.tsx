@@ -3,14 +3,13 @@ import { useId, type ReactNode } from "react";
 import { shortHairSketch } from "./studio-vrm-short-hair-art";
 
 import {
-  avatarForgeBangStyleOptions,
-  AVATAR_FORGE_HAIR_STYLE_OPTIONS,
   DEFAULT_AVATAR_FORGE_STATE,
   sanitizeAvatarForgeState,
   type AvatarForgeBangStyle,
   type AvatarForgeHairStyle,
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
+import { avatarForgeBangNameId, avatarForgeNameNow, useAvatarForgeNames } from "./studio-vrm-avatar-forge-names-i18n";
 
 export type StudioVrmAvatarForgePreviewVariant = "compact" | "card" | "hero";
 
@@ -87,38 +86,36 @@ export function countStudioVrmAvatarForgeChanges(
   return count;
 }
 
-function faceShapeLabel(state: AvatarForgeState): string {
+function faceShapeId(state: AvatarForgeState): string {
   const { headWidth, headHeight, cheekVolume, chinLength } = state.face;
-  if (headHeight >= 1.07 && chinLength >= 1.05) return "긴 계란형";
-  if (headWidth >= 1.07 || cheekVolume >= 0.65) return "둥근형";
-  if (headWidth <= 0.94 && chinLength >= 1.06) return "샤프형";
-  if (cheekVolume >= 0.65) return "볼륨형";
-  if (chinLength <= 0.94) return "짧은 턱";
-  return "균형형";
+  if (headHeight >= 1.07 && chinLength >= 1.05) return "longOval";
+  if (headWidth >= 1.07 || cheekVolume >= 0.65) return "round";
+  if (headWidth <= 0.94 && chinLength >= 1.06) return "sharp";
+  if (cheekVolume >= 0.65) return "full";
+  if (chinLength <= 0.94) return "shortChin";
+  return "balanced";
 }
 
-function bodyShapeLabel(state: AvatarForgeState): string {
+function bodyShapeId(state: AvatarForgeState): string {
   const { shoulderWidth, torsoLength, legLength } = state.proportions;
-  if (shoulderWidth >= 1.08) return "넓은 어깨";
-  if (legLength >= 1.08 || torsoLength >= 1.07) return "롱라인";
-  if (legLength <= 0.95 || torsoLength <= 0.95) return "컴팩트";
-  return "균형 체형";
+  if (shoulderWidth >= 1.08) return "wideShoulders";
+  if (legLength >= 1.08 || torsoLength >= 1.07) return "longLine";
+  if (legLength <= 0.95 || torsoLength <= 0.95) return "compact";
+  return "balanced";
 }
 
+/** 그리는 중이면 `useAvatarForgeNames()`를 `name`으로 넘긴다. 언어가 바뀔 때 요약도 다시 만들어진다. */
 export function describeStudioVrmAvatarForgeState(
   state: AvatarForgeState,
   baseline: AvatarForgeState = DEFAULT_AVATAR_FORGE_STATE,
+  name: (id: string) => string = avatarForgeNameNow,
 ): StudioVrmAvatarForgeVisualSummary {
   const safe = sanitizeAvatarForgeState(state);
   return Object.freeze({
-    hair:
-      AVATAR_FORGE_HAIR_STYLE_OPTIONS.find((option) => option.id === safe.hair.style)?.label
-      ?? "헤어 없음",
-    bangs:
-      avatarForgeBangStyleOptions(safe.hair.style).find((option) => option.id === safe.hair.bangStyle)?.label
-      ?? "기본 앞머리",
-    face: faceShapeLabel(safe),
-    body: bodyShapeLabel(safe),
+    hair: name(`hair.${safe.hair.style}.label`),
+    bangs: name(`${avatarForgeBangNameId(safe.hair.style, safe.hair.bangStyle)}.label`),
+    face: name(`faceShape.${faceShapeId(safe)}`),
+    body: name(`bodyShape.${bodyShapeId(safe)}`),
     changedControls: countStudioVrmAvatarForgeChanges(safe, baseline),
   });
 }
@@ -389,8 +386,9 @@ export function StudioVrmAvatarForgePreview({
   label,
   showBody = true,
 }: StudioVrmAvatarForgePreviewProps) {
+  const name = useAvatarForgeNames();
   const safe = sanitizeAvatarForgeState(state);
-  const summary = describeStudioVrmAvatarForgeState(safe);
+  const summary = describeStudioVrmAvatarForgeState(safe, undefined, name);
   const fringe = shortHairSketch(safe.hair.style, safe.hair.bangStyle)?.fringe;
   const rawId = useId().replaceAll(":", "");
   const hairGradientId = `forge-hair-${rawId}`;
@@ -411,7 +409,7 @@ export function StudioVrmAvatarForgePreview({
       ? "h-[4.6rem]"
       : "h-24";
   const accessibleLabel = label
-    ?? `${summary.face}, ${summary.hair}, ${summary.bangs}, ${summary.body} 스타일 미리보기`;
+    ?? name("preview", { face: summary.face, hair: summary.hair, bangs: summary.bangs, body: summary.body });
 
   return (
     <svg

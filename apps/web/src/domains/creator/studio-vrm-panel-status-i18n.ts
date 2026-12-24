@@ -116,7 +116,7 @@ registerI18nLocaleEntries("en", {
   "studio.vrmPanelStatus.characterLibrary.loadNextPage": "Load the next page of saved characters",
   "studio.vrmPanelStatus.broadcastPreview.restoreBackgroundFailed": "Could not restore the previous 3D background. Close the editor and open it again.",
   "studio.vrmPanelStatus.poserBody.loadModelFirst": "Load a model first.",
-  "studio.vrmPanelStatus.poserBody.noCostumeSeparation": "This model has no costume separation information.",
+  "studio.vrmPanelStatus.poserBody.noCostumeSeparation": "This model has no separate outfit parts.",
   "studio.vrmPanelStatus.poserBody.noMToonSupport": "This model does not use MToon materials, so material effects are not supported.",
   "studio.vrmPanelStatus.archiveAttestation.unknownBlocksExport": "An item is marked “not verified”, so the archive export cannot proceed.",
   "studio.vrmPanelStatus.textureExport.exportFailed": "Could not export the texture.",

@@ -114,6 +114,7 @@ describe("sensitive Studio browser state stays session-scoped", () => {
       source("../vrm/useStudioVrmPoserPoseEdit.ts"),
       source("../vrm/StudioVrmPoserDialog.tsx"),
       source("../vrm/StudioVrmPoserPanelBodyD.tsx"),
+      source("../vrm/studio-vrm-poser-frame-i18n.ts"),
     ].join("\n");
     const preferences = source("../vrm/studio-vrm-poser-preferences-sqlite.ts");
 

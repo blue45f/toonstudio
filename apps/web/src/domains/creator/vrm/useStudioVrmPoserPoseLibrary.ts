@@ -67,6 +67,8 @@ import {
   SCENE_PROP_IDS,
 } from "./studio-vrm-procedural-scene-props";
 import { restoredPropSelection } from "./studio-vrm-prop-placement";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
+import { jointStatusText } from "./studio-vrm-joint-status-i18n";
 import {
   parseVrmProps,
 } from "./studio-vrm-props";
@@ -485,7 +487,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
       forceInvalidate: true,
       restoreBaseline: false,
       status: jointHandleInteracting || jointIkTransactionRef.current
-        ? "진행 중인 IK 이동을 취소하고 전체 포즈 상태를 복원했어요."
+        ? jointStatusText("restoredAfterIk")
         : undefined,
     });
     pendingPersistentIkCommandRef.current = null;
@@ -545,9 +547,9 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
           ) {
             setProportionRigStatus("reload-required");
             setProportionRigMessage(
-              "직전 포즈와 의상 기준을 안전하게 복구하지 못했어요. 캐릭터를 다시 불러와 주세요.",
+              poserNotice("poseBasisLost"),
             );
-            setError("체형 복원 중 직전 화면 상태까지 되돌리지 못했어요. 캐릭터를 다시 불러와 주세요.");
+            setError(poserNotice("viewUnrestored"));
             return false;
           }
           setWardrobeMetrics(measurements.wardrobe);
@@ -556,8 +558,8 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
         }
         setError(
           requiresProportionRuntime && !hadProportionRuntime
-            ? "이 VRM에서는 저장된 관절 비율을 안전하게 재생할 수 없어 복원을 중단했어요."
-            : "저장된 체형을 안전하게 복원하지 못해 직전 상태를 유지했어요.",
+            ? poserNotice("savedProportionsUnsupported")
+            : poserNotice("savedBodyKept"),
         );
         return false;
       }

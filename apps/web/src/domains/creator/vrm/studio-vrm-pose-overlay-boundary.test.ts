@@ -21,10 +21,10 @@ const studioLazyPanelStackSource = readFileSync(
   new URL("../StudioThreeDPreviewPanelStack.tsx", import.meta.url),
   "utf8"
 );
-const destructiveCatalogSource = readFileSync(
-  new URL("../workspace/destructive-command-catalog.ts", import.meta.url),
-  "utf8"
-);
+// 묻는 말은 요청을 만드는 파일과 두 언어의 사전에 나뉘어 있다.
+const destructiveCatalogSource = ["destructive-command-catalog", "destructive-command-i18n"]
+  .map((name) => readFileSync(new URL(`../workspace/${name}.ts`, import.meta.url), "utf8"))
+  .join("\n");
 
 describe("Studio VRM visual pose bone boundary", () => {
   it("renders ephemeral normalized-bone markers that never enter captures", () => {
@@ -266,7 +266,7 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(shareSource).toContain('tags: ["VRM", "3D 데생 인형", "포즈"]');
     expect(source).not.toContain("preserveDrawingBuffer: true");
     expect(source).not.toContain('gl.domElement.toDataURL("image/png")');
-    expect(source).toContain('{isSharingPose ? "공유 취소" : "포즈 서버에 공유"}');
+    expect(source).toContain('{sharedText(isSharingPose ? "cancelShare" : "share")}');
     expect(readbackIndex).toBeGreaterThan(-1);
     expect(releaseIndex).toBeGreaterThan(readbackIndex);
     expect(encodeIndex).toBeGreaterThan(releaseIndex);

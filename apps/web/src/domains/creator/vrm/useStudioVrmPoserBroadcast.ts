@@ -45,6 +45,7 @@ import {
   propDefById,
 } from "./studio-vrm-props";
 import { readStudioVrmAuthoredFingers } from "./studio-vrm-rendered-fingers";
+import { broadcastNotice } from "./studio-vrm-broadcast-i18n";
 import {
   amendStudioVrmFullStateHistory,
   appendStudioVrmFullStateHistory,
@@ -201,7 +202,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     setBroadcastCanvasDpr(STUDIO_VRM_BROADCAST_FRAMEBUFFER_MIN_DPR);
     if (!cameraRestored) {
       setBroadcastPreviewError(
-        "기존 3D 카메라 구도를 복원하지 못했어요. 편집기를 닫았다가 다시 열어 주세요.",
+        broadcastNotice("cameraNotRestored"),
       );
     }
 
@@ -239,7 +240,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const viewportApi = viewportApiRef.current;
     const cameraSnapshot = viewportApi?.readCamera() ?? null;
     if (!viewportApi || !cameraSnapshot) {
-      setBroadcastPreviewError("현재 카메라 구도를 확인한 뒤 방송 화면을 열 수 있어요.");
+      setBroadcastPreviewError(broadcastNotice("cameraNotReady"));
       return;
     }
     const framebufferPreflight = planStudioVrmBroadcastFramebuffer({
@@ -307,7 +308,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const host = broadcastViewportHostRef.current;
     if (!host || typeof ResizeObserver !== "function") {
       reportBroadcastPreviewRuntimeError(
-        "방송 뷰포트의 실제 크기를 안전하게 관찰할 수 없어요.",
+        broadcastNotice("sizeNotObserved"),
       );
       return;
     }

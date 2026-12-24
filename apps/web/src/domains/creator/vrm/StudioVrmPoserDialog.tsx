@@ -1,4 +1,3 @@
-import { creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { StudioDeviceStorageMessage } from "../storage-feedback/StudioDeviceStorageMessage";
 import "../scene-3d/viewport-ui/studio-3d-reference-workspace.css";
@@ -18,6 +17,7 @@ import {
 import {
   PANEL_TABS,
 } from "./studio-vrm-poser-catalogs";
+import { resolveInstalledVrmDisplayName } from "./studio-vrm-display-name";
 import { useStudioVrmPoserFrameText } from "./studio-vrm-poser-frame-i18n";
 import {
   cx,
@@ -40,7 +40,7 @@ import {
   studioVrmProportionsRequireRuntime,
 } from "./StudioVrmViewportUtils";
 
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type {
@@ -88,6 +88,9 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
   } = h;
   const t = useT();
   const frame = useStudioVrmPoserFrameText();
+  const lang = useI18n((state) => state.lang);
+  // 저장과 짝맞춤에는 모델의 원래 이름을 쓰고, 창에는 라이브러리 카드와 같은 이름을 보인다.
+  const shownModelName = resolveInstalledVrmDisplayName(h.libraryEntries, h.installedModelId, displayModelName, lang);
   return createDomPortal(
     <div
       ref={dialogRef}
@@ -129,9 +132,9 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
             <div className="min-w-0">
               <p className="eyebrow text-fg-2">{frame.text("eyebrow")}</p>
               <h2 id={dialogTitleId} className="mt-1 truncate text-lg font-bold tracking-tight text-fg sm:text-xl">{frame.text(h.cutPaintSession ? "paintTitle" : "title")}</h2>
-              <p id={dialogDescriptionId} className="mt-1 line-clamp-1 text-xs text-fg-3">
-                {h.cutPaintSession ? h.cutPaintSession.entry.name : displayModelName
-                  ? frame.text(transparentBackground ? "addsTransparent" : "addsWithBackground", { model: displayModelName })
+              <p id={dialogDescriptionId} className="mt-1 line-clamp-2 text-xs text-fg-3 sm:line-clamp-1">
+                {h.cutPaintSession ? h.cutPaintSession.entry.name : shownModelName
+                  ? frame.text(transparentBackground ? "addsTransparent" : "addsWithBackground", { model: shownModelName })
                   : frame.text("noModel")}
               </p>
             </div>
@@ -199,7 +202,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
               className="shrink-0 rounded border border-warn/40 bg-card px-2.5 py-1 font-semibold hover:bg-raised"
               onClick={() => void recentPreferencesRuntime.retry()}
             >
-              {creatorStorageText("기기 저장 다시 시도", "Retry device saving")}
+              {frame.text("retrySaving")}
             </button>
           </div>
         ) : null}

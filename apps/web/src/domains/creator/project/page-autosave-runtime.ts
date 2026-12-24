@@ -14,6 +14,8 @@ import {
 import { normalizeStudioCharacterBible } from "../studio-character-bible";
 import { normalizeStudioCommentsDocument } from "../review/comments";
 import { confirmStudioDestructiveAction, recordStudioDestructiveOutcome } from "../workspace/destructive-action-preview";
+import { destructiveEditorText } from "../workspace/destructive-editor-i18n";
+import { getLang } from "@/shared/lib/i18n";
 import { studioClearAutosaveRequest } from "../workspace/destructive-editor-requests";
 import { normalizeDocumentMaster, type DocumentMaster } from "../workspace/master-page";
 import { normalizePageReviewState } from "../studio-page-review";
@@ -523,7 +525,7 @@ export async function clearStudioAutosaveRecord(ctx: StudioAutosaveRecordClearCo
       localStorage.removeItem(studioLifecycleAutosaveSidecarKey(autosaveKey));
       if (!workId && !remixId && autosaveKey.endsWith(":new")) localStorage.removeItem(LEGACY_STUDIO_AUTOSAVE_KEY);
     } catch {
-      throw new Error("이전 그림을 완전히 삭제하지 못했어요. 백업 파일을 받은 뒤 다시 시도해 주세요.");
+      throw new Error(destructiveEditorText("autosave.incomplete"));
     }
     autosaveRecoveryCandidateRef.current = null;
     setHasAutosave(false);
@@ -557,7 +559,7 @@ export async function requestStudioAutosaveClear(
     const savedAt = saved ? new Date(saved.savedAt) : null;
     const savedAtLabel =
       savedAt && Number.isFinite(savedAt.getTime())
-        ? savedAt.toLocaleString("ko-KR")
+        ? savedAt.toLocaleString(getLang())
         : undefined;
     const request = studioClearAutosaveRequest({
       pageCount: savedPages.length,
@@ -569,14 +571,14 @@ export async function requestStudioAutosaveClear(
     });
     if (!(await confirmStudioDestructiveAction(request))) return;
     if (autosaveRecoveryCandidateRef.current !== saved || !canClearAutosave()) {
-      recordStudioDestructiveOutcome({ request, outcome: "refused", detail: "그림이 바뀌어 삭제하지 않았어요. 다시 확인해 주세요." });
+      recordStudioDestructiveOutcome({ request, outcome: "refused", detail: destructiveEditorText("autosave.changed") });
       return;
     }
     try {
       const cleared = await clearAutosaveRecord();
       recordStudioDestructiveOutcome({ request, outcome: cleared ? "committed" : "refused" });
     } catch (cause: unknown) {
-      recordStudioDestructiveOutcome({ request, outcome: "failed", detail: cause instanceof Error ? cause.message : "삭제하지 못했어요. 백업 파일을 받은 뒤 다시 시도해 주세요." });
+      recordStudioDestructiveOutcome({ request, outcome: "failed", detail: cause instanceof Error ? cause.message : destructiveEditorText("autosave.failed") });
     }
 }
 

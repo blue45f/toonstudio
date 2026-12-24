@@ -7,7 +7,10 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { hangulTexts, setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { StudioVrmPhotoPoseScanner } from "./StudioVrmPhotoPoseScanner";
+
+import { i18nDict, useI18n } from "@/shared/lib/i18n";
 
 const scannerRuntimeMocks = vi.hoisted(() => {
   const poseLandmarks = () => Array.from({ length: 33 }, (_, index) => ({
@@ -132,8 +135,10 @@ describe("StudioVrmPhotoPoseScanner", () => {
     expect(source).toContain("initPhotoHandLandmarker()");
     expect(source).toContain("disposePhotoHandLandmarker()");
     expect(source).toContain("STUDIO_VRM_PHOTO_HAND_INIT_BUDGET_MS");
-    expect(source).toContain("인식한 손가락도 함께 적용");
-    expect(source).toContain("손 미검출 · 기존 손 유지");
+    expect(source).toContain('text("includeFingers")');
+    expect(source).toContain('return text("handsNone")');
+    expect(i18nDict.ko?.["studio.vrmPhotoPose.includeFingers"]).toBe("인식한 손가락도 함께 적용");
+    expect(i18nDict.ko?.["studio.vrmPhotoPose.handsNone"]).toBe("손 미검출 · 기존 손 유지");
     expect(source).toContain("fingerEdits: includeHandDetection && includeFingerEdits");
     expect(source).toContain("detectedHandSides: includeHandDetection && includeFingerEdits");
   });
@@ -158,7 +163,8 @@ describe("StudioVrmPhotoPoseScanner", () => {
 
     expect(source).toContain("PHOTO_POSE_QUALITY_RANK[confidence.quality]");
     expect(source).toContain("PHOTO_POSE_QUALITY_RANK[minimumQuality]");
-    expect(source).toContain("신뢰도가 적용 기준보다 낮아요");
+    expect(source).toContain('text("belowMinimum")');
+    expect(i18nDict.ko?.["studio.vrmPhotoPose.belowMinimum"]).toContain("신뢰도가 적용 기준보다 낮아요");
   });
 
   it("routes the actual selected A/B files to distinct provider bitmap inputs", async () => {
@@ -285,5 +291,37 @@ describe("사진 포즈 접근성", () => {
     expect(document.activeElement).toBe(first);
     view.rerender(<StudioVrmPhotoPoseScanner disabled includeHandDetection={false} handoff={{ file, token: 1 }} onApply={() => true} />);
     for (const button of view.getAllByRole("radio")) expect(button.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("사진 포즈 스캐너의 언어", () => {
+  it("고른 언어가 영어이면 처음 화면과 결과 화면이 모두 영어로 보인다", async () => {
+    const originalLang = useI18n.getState().lang;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const uncertainLandmarks = Array.from({ length: 33 }, (_, index) => ({
+      x: index / 100, y: index / 90, z: -index / 120, visibility: index > 22 ? 0.4 : 0.95, presence: 0.95,
+    }));
+    scannerRuntimeMocks.detector.detect.mockImplementationOnce(() => ({
+      landmarks: [uncertainLandmarks], worldLandmarks: [uncertainLandmarks], close: vi.fn(),
+    }));
+    const file = new File([new Uint8Array([3])], "pose.png", { type: "image/png" });
+    const view = render(<StudioVrmPhotoPoseScanner minimumApplyQuality="high" onApply={() => true} />);
+    try {
+      expect(view.getByRole("region", { name: "사진 포즈 스캐너" }).textContent).toContain(
+        "사진은 서버로 보내지 않고, Worker 전처리 후 브라우저 안에서 한 사람의 전신 포즈와 보이는 손가락을 분석해요.",
+      );
+      setTestLanguage("en");
+      expect(hangulTexts(view.container)).toEqual([]);
+      view.rerender(<StudioVrmPhotoPoseScanner minimumApplyQuality="high" handoff={{ file, token: 1 }} onApply={() => true} />);
+      await waitFor(() => expect(view.getAllByRole("radio")).toHaveLength(3));
+      expect(hangulTexts(view.container)).toEqual([]);
+      expect(view.getByText("Left knee")).toBeTruthy();
+      expect(view.getByText(/^Worth checking: .*left leg/u)).toBeTruthy();
+      setTestLanguage("ko");
+      expect(view.getByText("왼쪽 무릎")).toBeTruthy();
+      expect(view.getByText(/^신뢰도 (높음|보통|낮음) · \d+%$/u)).toBeTruthy();
+    } finally {
+      setTestLanguage(originalLang);
+    }
   });
 });

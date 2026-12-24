@@ -2,6 +2,7 @@ import { AlertTriangle, Upload } from "lucide-react";
 
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
+import { useStudioVrmPoserFrameText } from "./studio-vrm-poser-frame-i18n";
 import { cx } from "./studio-vrm-poser-helpers";
 import { CONTROL_BUTTON } from "./StudioVrmPoserTypes";
 
@@ -18,6 +19,8 @@ export function StudioVrmViewportStatusOverlay({
   readonly onOpenLibrary: () => void;
   readonly onSampleLoad: () => void;
 }) {
+  "use no memo"; // 상태 문구가 언어를 스스로 읽어, 기억해 두면 언어를 바꿔도 예전 글이 남는다.
+  const frame = useStudioVrmPoserFrameText();
   return (
     <>
       {status === "empty" && presentation === "poser" ? (
@@ -26,10 +29,8 @@ export function StudioVrmViewportStatusOverlay({
             <div className="mx-auto grid size-12 place-items-center rounded-xl border border-accent/35 bg-accent-soft text-accent">
               <Upload size={22} aria-hidden />
             </div>
-            <p className="mt-4 text-sm font-bold text-fg">VRM 모델을 불러와 장면을 시작하세요.</p>
-            <p className="mt-2 text-xs leading-relaxed text-fg-3">
-              내 .vrm 파일을 업로드하거나 모델 라이브러리에서 준비된 모델을 선택하세요. 불러온 뒤 조형, 포즈, 의상과 소품을 자유롭게 편집할 수 있어요.
-            </p>
+            <p className="mt-4 text-sm font-bold text-fg">{frame.text("emptyTitle")}</p>
+            <p className="mt-2 text-xs leading-relaxed text-fg-3">{frame.text("emptyHint")}</p>
             <div className="mt-4 flex justify-center gap-2">
               <button
                 type="button"
@@ -37,14 +38,14 @@ export function StudioVrmViewportStatusOverlay({
                 onClick={onOpenLibrary}
               >
                 <Upload size={14} aria-hidden />
-                모델 라이브러리
+                {frame.text("emptyLibrary")}
               </button>
               <button
                 type="button"
                 className={cx(CONTROL_BUTTON, "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg")}
                 onClick={onSampleLoad}
               >
-                루미 불러오기
+                {frame.text("emptySample")}
               </button>
             </div>
           </div>
@@ -74,9 +75,7 @@ export function StudioVrmViewportStatusOverlay({
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 shrink-0 text-accent" size={16} aria-hidden />
             <div>
-              <p className="font-semibold text-fg">
-                {frozenStatus5Text("studio.frozenStatus5.vrmViewport.loadFailed", "불러오기에 실패했어요.")}
-              </p>
+              <p className="font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.vrmViewport.loadFailed", "불러오기에 실패했어요.")}</p>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {error || frozenStatus5Text("studio.frozenStatus5.vrmViewport.loadFailedDetail", "파일 형식 또는 경로를 확인해 주세요.")}
               </p>

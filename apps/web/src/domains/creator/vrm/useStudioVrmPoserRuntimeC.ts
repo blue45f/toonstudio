@@ -35,6 +35,7 @@ import {
   findCameraPreset,
   getAvailableExpressionActions,
 } from "./studio-vrm-poser-helpers";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import {
   hasVrmMToonMaterial,
   serializeFullVrmState,
@@ -269,7 +270,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     const nextState = resolveAvatarForgeReferenceSelection(selection);
     if (!nextState) {
       setAvatarForgeReferencePreview(null);
-      setError("검증된 참고 이미지 추천 기준을 확인하지 못해 미리 보기를 시작하지 않았어요.");
+      setError(poserNotice("referenceUnverified"));
       return;
     }
     setAvatarForgeReferencePreview({
@@ -289,7 +290,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     const nextState = resolveAvatarForgeReferenceSelection(selection);
     if (!nextState) {
       setAvatarForgeReferencePreview(null);
-      setError("추천 출처가 현재 프리셋 기준과 일치하지 않아 아바타를 변경하지 않았어요.");
+      setError(poserNotice("referenceMismatch"));
       return;
     }
 
@@ -342,14 +343,14 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
           ? { legacyHipWidth: undefined }
           : { legacyHipWidth: avatarForgeState.legacyHipWidth }),
       });
-      setError("이 VRM은 안전한 관절 비율 편집을 지원하지 않아요. 헤어와 얼굴 편집은 계속 사용할 수 있어요.");
+      setError(poserNotice("proportionsUnsupported"));
       return;
     }
     cancelJointIkTransaction({
       forceInvalidate: true,
       restoreBaseline: false,
       status: jointHandleInteracting || jointIkTransactionRef.current
-        ? "체형이 바뀌어 진행 중인 IK 이동을 취소했어요."
+        ? jointStatusText("bodyAfterIk")
         : undefined,
     });
     pendingPersistentIkCommandRef.current = null;
@@ -399,8 +400,8 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     setPersistentIkReconciling(false);
     setError(
       outcome === "reload-required"
-        ? "체형 리그를 안전하게 복구하지 못했어요. 캐릭터를 다시 불러와 주세요."
-        : "새 체형을 적용하지 못해 직전 체형을 유지했어요.",
+        ? poserNotice("bodyRigBroken")
+        : poserNotice("bodyKept"),
     );
   }
 

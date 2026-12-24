@@ -43,7 +43,6 @@ import {
 } from "./studio-vrm-raster-capture";
 import {
   WARDROBE_SLOTS,
-  WARDROBE_SLOT_LABELS,
   wardrobeItemById,
   parseWardrobeDocument,
 } from "./studio-vrm-wardrobe";
@@ -67,6 +66,9 @@ import {
 } from "@/platform/creator-client";
 import { useT } from "@/shared/lib/i18n";
 import { jointStatusText } from "./studio-vrm-joint-status-i18n";
+import { studioVrmLicenseMessageNow } from "./studio-vrm-license-i18n";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
+import { wardrobeNameNow } from "./studio-vrm-wardrobe-names-i18n";
 
 export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
   const {
@@ -132,16 +134,16 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
     }
     if (!persistentIkCaptureIsReady()) {
       setJointHandleStatus(persistentIkReconciling
-        ? "손·발 고정점을 현재 포즈에 맞추는 중이에요. 완료 후 다시 공유해 주세요."
+        ? jointStatusText("sharePinsBusy")
         : pinOutOfReachText());
       return;
     }
     if (!proportionRigCaptureIsReady()) {
-      setError("현재 체형의 관절, 의상, 소품 계산이 끝난 뒤 다시 공유해 주세요.");
+      setError(poserNotice("shareRigBusy"));
       return;
     }
     if (!avatarForgeFaceCaptureIsReady()) {
-      setError("얼굴 조형이 현재 리그에 안전하게 반영된 뒤 다시 공유해 주세요.");
+      setError(poserNotice("shareFaceBusy"));
       return;
     }
     if (webcamActive || idleAnimation) {
@@ -158,12 +160,12 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       || installedModelId !== shareLibraryEntry.id
       || modelLoadTargetIdRef.current !== shareLibraryEntry.id
     ) {
-      setError("현재 렌더링 중인 VRM과 이용 조건 영수증을 연결할 수 없어요. 모델을 다시 선택한 뒤 공유해 주세요.");
+      setError(poserNotice("shareTermsUnlinked"));
       return;
     }
     const shareLicenseAuthority = readStudioVrmAssetLicenseAuthority(currentVrm);
     if (!shareLicenseAuthority) {
-      setError("현재 렌더링 중인 VRM에서 검증된 이용 조건 영수증을 찾을 수 없어요. 모델을 다시 선택한 뒤 공유해 주세요.");
+      setError(poserNotice("shareTermsMissing"));
       return;
     }
     const shareLicenseAuthorityIsCurrent = (): boolean => {
@@ -182,18 +184,18 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       );
     };
     if (!shareLicenseAuthorityIsCurrent()) {
-      setError("공유 권한을 확인하는 동안 활성 VRM이 바뀌었어요. 현재 모델에서 다시 공유해 주세요.");
+      setError(poserNotice("shareChangedWhileChecking"));
       return;
     }
     const shareAttestation = prepareStudioVrmRenderedPoseMarketplaceAttestation(
       shareLicenseAuthority,
     );
     if (!shareAttestation.ok) {
-      setError(shareAttestation.message);
+      setError(studioVrmLicenseMessageNow(shareAttestation.message));
       return;
     }
     if (!shareAttestation.permittedActorBases.includes("other")) {
-      setError("이 VRM은 저작자 또는 별도 이용 허락을 받은 사용자만 공유할 수 있어요. 현재 간편 확인 경로에서는 안전하게 공유를 진행할 수 없어요.");
+      setError(poserNotice("shareRestricted"));
       return;
     }
     const shareUseContextDisclosure = {
@@ -211,7 +213,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       studioVrmPoseShareUseContextConsentRequest(shareUseContextDisclosure),
     ))) return;
     if (!shareLicenseAuthorityIsCurrent()) {
-      setError("이용 맥락을 확인하는 동안 활성 VRM 또는 이용 조건 영수증이 바뀌었어요. 현재 모델에서 다시 공유해 주세요.");
+      setError(poserNotice("shareChangedWhileConfirmingUse"));
       return;
     }
     const shareUseContextReceipt = createStudioVrmRenderedPoseUseContextReceipt({
@@ -226,15 +228,15 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       },
     );
     if (!sharePlan.ok) {
-      setError([sharePlan.message, ...sharePlan.reasons].join("\n"));
+      setError([sharePlan.message, ...sharePlan.reasons].map(studioVrmLicenseMessageNow).join("\n"));
       return;
     }
     if (!shareLicenseAuthorityIsCurrent()) {
-      setError("공유 권한을 계획하는 동안 활성 VRM이 바뀌었어요. 현재 모델에서 다시 공유해 주세요.");
+      setError(poserNotice("shareChangedWhilePlanning"));
       return;
     }
 
-    const title = globalThis.prompt("서버에 공유할 포즈의 이름을 입력해주세요 (최대 30자):");
+    const title = globalThis.prompt(poserNotice("shareTitlePrompt"));
     if (!title) return;
 
     if (title.length > 30) {
@@ -242,7 +244,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       return;
     }
     if (!shareLicenseAuthorityIsCurrent()) {
-      setError("공유 권한을 확인하는 동안 활성 VRM이 바뀌었어요. 현재 모델에서 다시 공유해 주세요.");
+      setError(poserNotice("shareChangedWhileChecking"));
       return;
     }
     if (!(await confirmStudioDestructiveAction(studioSharePoseConsentRequest({
@@ -251,7 +253,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       attributionText: sharePlan.attributionText,
     })))) return;
     if (!shareLicenseAuthorityIsCurrent()) {
-      setError("동의하는 동안 활성 VRM 또는 이용 조건 영수증이 바뀌었어요. 현재 모델에서 다시 공유해 주세요.");
+      setError(poserNotice("shareChangedWhileAgreeing"));
       return;
     }
 
@@ -281,7 +283,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       return sync ? [{ slot, sync }] : [];
     });
     if (shareXpbdSkirtSyncEntries.length !== shareXpbdSkirtSlots.length) {
-      setError("천 물리 스커트의 최신 포즈 계산이 준비된 뒤 다시 공유해 주세요.");
+      setError(poserNotice("shareClothBusy"));
       return;
     }
     const shareVisualAuthorityIsCurrent = (): boolean => (
@@ -294,7 +296,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       ))
     );
     if (!avatarForgeFaceCaptureIsReady()) {
-      setError("확인하는 동안 얼굴 조형 상태가 바뀌었어요. 현재 화면에서 다시 공유해 주세요.");
+      setError(poserNotice("shareFaceChanged"));
       return;
     }
     if (webcamActiveRef.current || idleAnimationRef.current) {
@@ -347,7 +349,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
         (shareHasLockedConstraint
           && persistentIkResolvedSignatureRef.current !== sharePoseSignature)
       ) {
-        throw new Error("공유 캡처 장면이 변경됐어요.");
+        throw new Error(poserNotice("shareSceneChanged"));
       }
       if (countSpringBoneJoints(currentVrm) > 0) {
         settleVrmPhysics(currentVrm);
@@ -357,13 +359,13 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
         const result = sync();
         if (!result.ok) {
           throw new Error(
-            `${WARDROBE_SLOT_LABELS[slot]} 천 물리를 최신 포즈에 맞추지 못했어요. 다시 시도해 주세요.`,
+            poserNotice("clothUnsettled", { slot: wardrobeNameNow(`slot.${slot}`) }),
           );
         }
       }
       const { width, height } = roundExportSize(gl.domElement);
       const bakedPose = bakeStudioVrmRuntimePose(currentVrm);
-      if (!bakedPose) throw new Error("공유할 VRM 자세를 회전 기반 데이터로 변환하지 못했어요.");
+      if (!bakedPose) throw new Error(poserNotice("sharePoseUnreadable"));
       const poseMetadata = buildVrmPoseDataUrlMetadata({
         ...shareFullState,
         bones: stripFingerBones(bakedPose.bones),
@@ -374,7 +376,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
         || !shareVisualAuthorityIsCurrent()
         || !shareXpbdSkirtAuthorityIsCurrent()
       ) {
-        throw new Error("공유 캡처 장면이 변경됐어요.");
+        throw new Error(poserNotice("shareSceneChanged"));
       }
       const rgba = captureStudioVrmRgba(gl, scene, camera, { width, height });
       const hashPayload = encodeURIComponent(JSON.stringify(poseMetadata));

@@ -2,6 +2,7 @@ import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime"
 
 import {
   inspectStudioVrmLicenseAuthority,
+  STUDIO_VRM_LICENSE_TEXTS,
   unknownStudioVrmLicenseAuthority,
   type StudioVrmLicenseAuthority,
 } from "./studio-vrm-license-product-gate";
@@ -129,7 +130,7 @@ function parsePersistedAuthority(raw: string, expectedHash: string): StudioVrmLi
   if (TEXT_ENCODER.encode(raw).byteLength > STUDIO_VRM_LICENSE_AUTHORITY_MAX_RECORD_BYTES) {
     return unknownStudioVrmLicenseAuthority(
       "receipt-unavailable",
-      "저장된 VRM 이용 조건 receipt가 byte budget을 초과했어요.",
+      STUDIO_VRM_LICENSE_TEXTS.storedTooLarge,
     );
   }
   let parsed: unknown;
@@ -138,7 +139,7 @@ function parsePersistedAuthority(raw: string, expectedHash: string): StudioVrmLi
   } catch {
     return unknownStudioVrmLicenseAuthority(
       "receipt-unavailable",
-      "저장된 VRM 이용 조건 receipt JSON이 손상됐어요.",
+      STUDIO_VRM_LICENSE_TEXTS.storedDamaged,
     );
   }
   if (
@@ -150,7 +151,7 @@ function parsePersistedAuthority(raw: string, expectedHash: string): StudioVrmLi
   ) {
     return unknownStudioVrmLicenseAuthority(
       "receipt-unavailable",
-      "저장된 VRM 이용 조건 receipt의 schema 또는 콘텐츠 해시가 일치하지 않아요.",
+      STUDIO_VRM_LICENSE_TEXTS.storedMismatch,
     );
   }
   const source = parsed.source;
@@ -176,7 +177,7 @@ function parsePersistedAuthority(raw: string, expectedHash: string): StudioVrmLi
   }
   return unknownStudioVrmLicenseAuthority(
     "receipt-unavailable",
-    "저장된 VRM 이용 조건 source가 올바르지 않아요.",
+    STUDIO_VRM_LICENSE_TEXTS.storedInvalid,
   );
 }
 

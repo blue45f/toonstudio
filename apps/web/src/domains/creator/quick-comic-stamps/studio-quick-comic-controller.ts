@@ -1,4 +1,5 @@
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { destructiveCommandText } from "../workspace/destructive-command-i18n";
 import {
   settleStudioDestructiveCommit,
   studioQuickComicReplaceRequest,
@@ -11,7 +12,7 @@ import {
   loadStudioComipoAssembly,
   type StudioComipoAssemblyModule,
 } from "../studio-page-lazy-ui";
-import { pageDisplayName } from "../studio-page-meta";
+import { hasCustomPageName, pageDisplayName } from "../studio-page-meta";
 import {
   QUICK_SAMPLE_CANVAS_H,
   createQuickSampleFrames,
@@ -167,7 +168,9 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
       return;
     }
     const sceneSnapshotRequest = studioSceneSnapshotReplaceRequest({
-      pageName: pageDisplayName(activePage, activePageIndex),
+      pageName: hasCustomPageName(activePage)
+        ? pageDisplayName(activePage, activePageIndex)
+        : destructiveCommandText("name.page", { number: activePageIndex + 1 }),
       sceneName: snapshot.name,
       currentElementCount: activePage.elements.length,
       incomingElementCount: snapshot.page.elements.length,

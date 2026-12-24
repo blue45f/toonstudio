@@ -1123,6 +1123,7 @@ apps/web/src/domains/creator/render/studio-raster-assets.test.ts
 apps/web/src/domains/creator/render/studio-raster-cache-diagnostics.test.ts
 apps/web/src/domains/creator/render/studio-raster-export-orchestration-runtime.test.ts
 apps/web/src/domains/creator/render/studio-raster-image-presentation.test.ts
+apps/web/src/domains/creator/render/studio-raster-picture-store.test.ts
 apps/web/src/domains/creator/render/studio-raster-presentation-cache.test.ts
 apps/web/src/domains/creator/render/studio-raster-source-lease.test.ts
 apps/web/src/domains/creator/render/studio-raster-thumbnail-source.test.ts
@@ -1135,6 +1136,7 @@ apps/web/src/domains/creator/render/studio-thumbnail-native-blend.test.tsx
 apps/web/src/domains/creator/render/studio-thumbnail-paint.test.tsx
 apps/web/src/domains/creator/render/studio-webgpu-advanced-live-integration.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-live-receipt-starvation.test.ts
+apps/web/src/domains/creator/render/useStudioDecodedRasterImage.test.tsx
 apps/web/src/domains/creator/render/worker-wasm-offload/worker-wasm-offload.test.ts
 apps/web/src/domains/creator/review/capture
 apps/web/src/domains/creator/review/comment-editor-selection.test.ts
@@ -1286,6 +1288,7 @@ apps/web/src/domains/creator/vrm/StudioHandPoseTrianglePad.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmActor.paint-contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmActor.webcam-fade.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.language.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.placement.test.tsx
@@ -1300,12 +1303,16 @@ apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-project-archive.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-arm-raise.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-avatar-generate-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-surface.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-broadcast-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-character-library-language.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-document-round-trip.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-face-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-garment-sides.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
@@ -1314,6 +1321,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-hand-on-body.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hand-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-joint-rotation-status-text.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-bend.test.ts
@@ -1321,6 +1329,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-limb-drag.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-model-facing.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clip-poses.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clips.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-notice-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-photo-pose-apply.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pinned-pose.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-png-worker-client.test.ts
@@ -1336,6 +1345,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-retarget.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-scene-props-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-semantic-face-morph.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skinned-garment.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-body-profile.test.ts
@@ -1346,6 +1356,8 @@ apps/web/src/domains/creator/vrm/studio-vrm-sole-level.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-torso-silhouette-measure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-turned-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-video-hand.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-viewport-hint-i18n.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-wardrobe-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-frame.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.test.ts
@@ -1448,6 +1460,7 @@ apps/web/src/domains/creator/workspace/custom-font-sqlite-opfs-product-boundary.
 apps/web/src/domains/creator/workspace/data-discard-policy.test.ts
 apps/web/src/domains/creator/workspace/denoise-atrous.test.ts
 apps/web/src/domains/creator/workspace/destructive-confirm-english.test.tsx
+apps/web/src/domains/creator/workspace/destructive-confirm-language.test.tsx
 apps/web/src/domains/creator/workspace/detachable-panels-boundary.test.ts
 apps/web/src/domains/creator/workspace/dodge-burn.test.ts
 apps/web/src/domains/creator/workspace/domain-ops-upgrade.gating.test.ts
@@ -1688,6 +1701,7 @@ apps/web/src/shared/components/workspace/WorkspaceContextPanel.test.tsx
 apps/web/src/shared/language/error-copy.guard.test.ts
 apps/web/src/shared/language/tone-copy.guard.test.ts
 apps/web/src/shared/lib/__tests__/drawing-pwa-manifest.test.ts
+apps/web/src/shared/lib/__tests__/i18n-runtime-translation-load.test.tsx
 apps/web/src/shared/lib/__tests__/search.test.ts
 apps/web/src/shared/lib/creator-role-contract.test.ts
 apps/web/src/shared/lib/creator-role-workspace-contract.test.ts

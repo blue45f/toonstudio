@@ -10,7 +10,8 @@ import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES, pickNaturalIdlePose, POSER_FING
 import { isStudioHumanoidBoneName } from "./humanoid-bones";
 import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
-import { STUDIO_VRM_HTML_FALLBACK_ERROR as HTML_FALLBACK_VRM_ERROR } from "./studio-vrm-asset-runtime";
+import { STUDIO_VRM_DATA_MISSING_ERROR, STUDIO_VRM_HTML_FALLBACK_ERROR, StudioVrmAssetMissingError } from "./studio-vrm-asset-runtime";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expressions";
 import { createRestingHand, createStudioVrmHandPose, type StudioVrmHandPoseType } from "./studio-vrm-hand-poses";
 import { StudioVrmPngWorkerError } from "./studio-vrm-png-worker-client";
@@ -337,6 +338,10 @@ export function getErrorMessage(caughtError: unknown, fallback: string) {
 }
 
 export function getVrmLoadErrorMessage(caughtError: unknown) {
-  const message = getErrorMessage(caughtError, "VRM을 불러오지 못했어요.");
-  return /Unexpected token '<'|<!doctype/i.test(message) ? HTML_FALLBACK_VRM_ERROR : message;
+  if (caughtError instanceof StudioVrmAssetMissingError) return poserNotice("modelFileMissing", { status: caughtError.status });
+  const message = getErrorMessage(caughtError, poserNotice("modelUnloaded"));
+  if (message === STUDIO_VRM_DATA_MISSING_ERROR) return poserNotice("modelDataMissing");
+  return message === STUDIO_VRM_HTML_FALLBACK_ERROR || /Unexpected token '<'|<!doctype/i.test(message)
+    ? poserNotice("modelIsWebPage")
+    : message;
 }
