@@ -6,6 +6,7 @@ import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge
 import { studioPageToCrdtPage } from "../live/studio-crdt-page-payload";
 import { createEmptyStudioCommentsDocument, type StudioCommentsDocument } from "../review/comments";
 import { createStudioDeferredStrokeCommitEngine, type StudioDeferredStrokeCommitEngineContext } from "../studio-cuttoon-editor/studio-deferred-stroke-commit";
+import { containingPanel } from "../workspace/element-geometry";
 import { applyStudioPageMove } from "./studio-page-canvas-size";
 import { anchorStudioPageCrop, planStudioPageCrop, studioElementsLeavingPage, studioSelectionCrop } from "./studio-page-crop";
 
@@ -59,7 +60,17 @@ describe("페이지를 어느 쪽으로든 늘리거나 자르기", () => {
     expect(cropped.elements.map(({ id }) => id)).toEqual(elements.map(({ id }) => id));
     expect(byId(cropped.elements)).toMatchObject({ cut: { x: 0, y: 0 }, corner: { x: -90, y: -280 }, say: { x: 400, y: -200 } });
     const again = planStudioPageCrop(page({ elements: cropped.elements, canvasW: 400, canvasH: 500 }), { ...size, x: -100, y: -300 });
-    expect(again.elements).toEqual(elements);
+    // 페이지가 컷만 해지면 바탕색이 컷 안으로 잘릴 뻔했다. 잘리지 않게 적어 둔 것만 다르다.
+    expect(again.elements).toEqual(elements.map((element) => (element.id === "paper" ? { ...element, noClip: true } : element)));
+  });
+
+  it("페이지를 줄여 바탕색이 컷과 비슷한 크기가 돼도 컷 밖의 바탕색이 사라지지 않는다", () => {
+    const cut = { id: "cut", type: "frame", x: 24, y: 100, width: 672, height: 600 } as El, paper = elements[0]!;
+    const before = page({ elements: [paper, cut] });
+    expect(containingPanel(paper, before.elements)).toBeNull();
+    const { elements: after } = planStudioPageCrop(before, { width: 720, height: 800, x: 0, y: 0 });
+    expect(after[0]).toMatchObject({ points: [0, 0, 720, 800], noClip: true });
+    expect(after[1]).toEqual(cut);
   });
 
   it("자와 따라 그리기 그림, 안내선, 댓글 핀, 대칭 축도 함께 밀리고, 되돌리면 원래 값으로 돌아온다", () => {

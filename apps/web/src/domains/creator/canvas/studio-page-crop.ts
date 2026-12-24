@@ -7,6 +7,7 @@
 import { fitStudioElementToPage, followsStudioPageSize, readStudioPageLayout } from "../page/studio-page-layout";
 import { createStudioPlacesMove, moveStudioPageRecords } from "../page/studio-page-records";
 import { translateStudioElement } from "../workspace/element-translate";
+import { keepStudioClips } from "./studio-keep-clips";
 import { studioPageCanvasSize, type StudioPageCanvasSize, type StudioPageMove } from "./studio-page-canvas-size";
 
 import type { PageState } from "../project/page-state";
@@ -60,9 +61,10 @@ export function planStudioPageCrop(page: PageState, crop: StudioPageCrop): Studi
   const place = (sign: 1 | -1) => ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: x - sign * crop.x, y: y - sign * crop.y });
   return {
     size,
-    elements: page.elements.map((element) => (followsStudioPageSize(element) && covers(element, from.width, from.height)
+    // 페이지를 줄이면 바탕색까지 컷과 비슷한 크기가 되어 컷 안으로 잘린다.
+    elements: keepStudioClips(page.elements, page.elements.map((element) => (followsStudioPageSize(element) && covers(element, from.width, from.height)
       ? fitStudioElementToPage(element, size.width - from.width, size.height - from.height)
-      : translateStudioElement(element, -crop.x, -crop.y))),
+      : translateStudioElement(element, -crop.x, -crop.y)))),
     records: moveStudioPageRecords(page, place(1)),
     places: createStudioPlacesMove({ pageId: page.id, from, to: size, map: place(1), unmap: place(-1) }),
   };

@@ -7,6 +7,7 @@ import { buildStudioEditableFrame, createStudioEditableFrameSource } from "../le
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import { studioPageToCrdtPage } from "../live/studio-crdt-page-payload";
+import { containingPanel } from "../workspace/element-geometry";
 import { planStudioVerticalSpace, planStudioVerticalSpaceMove, type StudioVerticalSpaceRequest } from "./studio-shift-drawing";
 
 import type { PageState } from "../project/page-state";
@@ -210,6 +211,18 @@ describe("세로 여백 넣기", () => {
     expect((result.byId.round as FrameEl).editableFrame!.vertices.map(({ y }) => y)).toEqual([0, 0, 700, 700]);
   });
 
+  it("컷이 길어져도 전에 잘리지 않던 그림은 잘리지 않고, 컷에 담긴 그림은 그 컷에 남는다", () => {
+    const wide = (id: string, extra: Partial<ImageEl & El> = {}) => image(id, 0, 1080, { x: 0, width: W, ...extra });
+    const source = page([wide("scene"), frame("cut", 200, 600, { x: 24, width: 672 }), image("in-cut", 300)], { canvasH: 1080 });
+    expect(containingPanel(source.elements[0]!, source.elements)).toBeNull();
+    const { elements, byId } = plan(source, "insertion", 540, 300);
+    expect(byId.cut).toMatchObject({ y: 200, height: 900 });
+    expect(byId.scene).toMatchObject({ x: 0, y: 0, height: 1080, noClip: true });
+    expect(byId["in-cut"]).not.toHaveProperty("noClip");
+    expect(containingPanel(byId["in-cut"]!, elements)?.id).toBe("cut");
+    expect(() => studioElementToCrdtSceneElement("p1", byId.scene as Parameters<typeof studioElementToCrdtSceneElement>[1])).not.toThrow();
+  });
+
   it("3D 장면의 톤·선과 자동 채색의 색·선처럼 한 그림을 나눈 레이어는 떨어지지 않는다", () => {
     const pass = (id: string) => image(id, 800, 400, { bg3dLtBundleId: "scene" });
     const result = insert([pass("tone"), pass("line")], 990, 500, { tone: { left: 0, top: 0, right: 1, bottom: 0.3 }, line: { left: 0, top: 0.6, right: 1, bottom: 1 } });
@@ -313,6 +326,13 @@ describe("세로 여백 빼기", () => {
     const result = remove([slope], 600, 100);
     expect(result).toMatchObject({ ok: false, limit: 0 });
     expect(ids(result.blockers)).toEqual(["slope"]);
+  });
+
+  it("컷이 짧아져도 담긴 그림은 컷에서 풀려 드러나지 않는다", () => {
+    const tall = frame("tall", 200, 1000), spill = image("spill", 250, 700, { x: 40, width: 640 });
+    const shorter = remove([tall, spill], 960, 200);
+    expect(shorter.byId.tall).toMatchObject({ height: 800 });
+    expect(containingPanel(shorter.byId.spill!, shorter.elements)?.id).toBe("tall");
   });
 
   it("넣은 자리를 같은 만큼 빼면 원래 원고로 돌아온다", () => {

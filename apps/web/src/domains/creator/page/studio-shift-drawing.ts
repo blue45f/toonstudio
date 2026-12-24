@@ -10,6 +10,7 @@
  */
 import { STUDIO_CANVAS_MAX_HEIGHT, STUDIO_CANVAS_MIN_HEIGHT } from "@toonstudio/contracts/studio-authoring-geometry";
 
+import { keepStudioClips } from "../canvas/studio-keep-clips";
 import { studioPageCanvasSize, studioPageCanvasWidth, type StudioPageMove } from "../canvas/studio-page-canvas-size";
 import { buildStudioEditableFrame } from "../lettering/studio-editable-frame-builder";
 import { FRAME_FOLDER_MIN_SIDE_PX } from "../studio-frame-folder";
@@ -215,7 +216,8 @@ export function planStudioVerticalSpace(
     request, ok, limit, blockers, map, moved,
     unmap: pointMap({ operation: inserting ? "deletion" : "insertion", baseline, amount }, nextHeight),
     canvasH: ok ? nextHeight : canvasH,
-    elements: ok ? elements.map(place) : [...elements],
+    // 컷이 길어지면 페이지만 한 배경 그림까지 컷에 담겨, 컷 밖이 비어 버린다.
+    elements: ok ? keepStudioClips(elements, elements.map(place)) : [...elements],
     records: ok ? moveStudioPageRecords(page, map) : {},
     stretched: by("resize"),
     fitted: by("fit"),
