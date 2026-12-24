@@ -326,8 +326,8 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.source).toContain("onInteractionEnd");
     expect(bubbleNode.source).toContain("const bTailLen =");
     expect(bubbleNode.source).toContain("const tailHandle = selected && showTail && !exporting && !showCustomShape");
-    expect(bubbleNode.source).toContain("const w = Math.max(60, el.width * node.scaleX());");
-    expect(bubbleNode.source).toContain("const h = Math.max(50, el.height * node.scaleY());");
+    expect(bubbleNode.source).toContain("const w = Math.max(Math.min(60, el.width), el.width * node.scaleX());");
+    expect(bubbleNode.source).toContain("const h = Math.max(Math.min(50, el.height), el.height * node.scaleY());");
   });
 
   it("keeps the transform commit and unconditional live-lock release in the parent", () => {

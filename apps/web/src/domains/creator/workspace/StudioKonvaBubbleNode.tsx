@@ -308,8 +308,9 @@ export function StudioKonvaBubbleNode({
       },
       onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
         const node: Konva.Node = e.target;
-        const w = Math.max(60, el.width * node.scaleX());
-        const h = Math.max(50, el.height * node.scaleY());
+        // 이미 더 작은 말풍선은 돌리기만 해도 커지지 않게 지금 크기를 아래 한도로 쓴다.
+        const w = Math.max(Math.min(60, el.width), el.width * node.scaleX());
+        const h = Math.max(Math.min(50, el.height), el.height * node.scaleY());
         node.scaleX(1);
         node.scaleY(1);
         onChange({
