@@ -74,7 +74,12 @@ export function StudioLayerTemplateDrawer({
         say("벡터 선화 SVG를 클립보드에 복사했어요 ({count}개 획)", "Copied the vector line art as SVG (strokes: {count})", { count: result.strokes }),
         result.changed > 0 ? say("화면과 조금 다른 획 {count}개", "Look slightly different: {count}", { count: result.changed }) : "",
         result.dropped > 0 ? say("옮기지 못한 획 {count}개", "Left out: {count}", { count: result.dropped }) : "",
+        result.drafts > 0 ? say("밑그림 {count}개는 뺐어요", "Drafts left out: {count}", { count: result.drafts }) : "",
       ].filter(Boolean).join(" · "));
+    } else if (result.kind === "dismissed") {
+      setStatusMessage(bt("복사하지 않았어요.", "Nothing was copied."));
+    } else if (result.kind === "only-drafts") {
+      setStatusMessage(bt("밑그림을 빼면 담을 획이 없어서 복사하지 않았어요.", "Nothing was copied. Without the drafts, there are no strokes on this page."));
     } else if (result.kind === "denied") {
       setStatusMessage(bt("클립보드에 복사하지 못했어요. 브라우저에서 클립보드 사용을 허용한 뒤 다시 눌러 주세요.", "Nothing was copied. Allow clipboard access in your browser, then try again."));
     } else {

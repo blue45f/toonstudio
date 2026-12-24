@@ -10,6 +10,8 @@ import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
+import { setStudioDraftExportChoice } from "../export/studio-draft-export";
+import { resetStudioDestructiveActionLedger, setStudioDestructiveConfirmPresenter } from "../workspace/destructive-action-preview";
 
 import { LAYER_SELECTION_LIMIT } from "./layers";
 import { lineArtToCopy } from "./line-art-svg-copy";
@@ -119,6 +121,48 @@ describe("벡터 선화 SVG 복사", () => {
     expect(lineArtToCopy({ ...page, selectedIds: ["hair"] }).parts).toEqual([EYES]);
     expect(lineArtToCopy({ ...page, localHiddenIds: new Set(["hair", "eyes"]) }).strokes).toBe(0);
     expect(readFileSync("apps/web/src/domains/creator/StudioInspectorAsideShell.tsx", "utf8")).toContain("localHiddenIds: localHiddenElementIds");
+  });
+
+  describe("보이는 밑그림이 있을 때", () => {
+    const ROUGH = stroke("rough", "#0badf0", [20, 20, 80, 80], { layerRole: "rough" });
+    const ask = vi.fn<() => boolean | "dismissed">();
+    const copyPage = async (elements: readonly El[], selectedIds: readonly string[] = []) => {
+      const { status } = await openTemplates(elements, selectedIds);
+      fireEvent.click(copyButton());
+      await waitFor(() => expect(status()).not.toMatch(/^$|만들고 있어요/u), { timeout: 10_000 });
+      return status();
+    };
+    beforeEach(() => { ask.mockReset(); setStudioDestructiveConfirmPresenter(ask); });
+    afterEach(() => { setStudioDraftExportChoice("ask"); resetStudioDestructiveActionLedger(); });
+
+    it("다른 내보내기처럼 한 번 묻고, 빼기로 하면 밑그림 없이 담고 그 답을 계속 쓴다", async () => {
+      ask.mockReturnValue(true);
+      expect(await copyPage([ROUGH, HAIR])).toBe("벡터 선화 SVG를 클립보드에 복사했어요 (1개 획) · 밑그림 1개는 뺐어요");
+      cleanup();
+      await copyPage([ROUGH, HAIR]);
+      expect(ask).toHaveBeenCalledOnce();
+      expect(copied).toHaveLength(2);
+      for (const svg of copied) expect(svg).not.toContain("#0badf0");
+    }, 60_000);
+
+    it("함께 내보내기로 정했거나 작가가 직접 고른 밑그림은 담는다", async () => {
+      setStudioDraftExportChoice("include");
+      expect(await copyPage([ROUGH, HAIR])).toContain("(2개 획)");
+      setStudioDraftExportChoice("exclude");
+      cleanup();
+      await copyPage([ROUGH, HAIR], ["rough"]);
+      expect(copied[1]).toContain("#0badf0");
+      expect(ask).not.toHaveBeenCalled();
+    }, 60_000);
+
+    it("고르지 않고 닫거나 밑그림뿐이면 복사하지 않고 그렇게 말한다", async () => {
+      ask.mockReturnValue("dismissed");
+      expect(await copyPage([ROUGH, HAIR])).toBe("복사하지 않았어요.");
+      setStudioDraftExportChoice("exclude");
+      cleanup();
+      expect(await copyPage([ROUGH])).toBe("밑그림을 빼면 담을 획이 없어서 복사하지 않았어요.");
+      expect(copied).toEqual([]);
+    }, 60_000);
   });
 
   it("컷 밖으로 나간 획은 화면처럼 컷에서 잘린다", async () => {

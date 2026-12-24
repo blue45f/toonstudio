@@ -1,6 +1,7 @@
 /** 페이지에 그린 획을 SVG 한 장으로 만들어 복사한다. 내보내기와 같은 직렬화기를 쓴다. */
 import { isStudioFrameClipHidden } from "@toonstudio/studio-project-model/frame-clip";
 
+import { countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED, studioExportedPage } from "../export/studio-draft-export";
 import { loadStudioSvgExportWorkerClientModule } from "../export/studio-document-export-loaders";
 
 import { isEffectivelyHidden, LAYER_SELECTION_LIMIT, type LayerGroup } from "./layers";
@@ -25,8 +26,12 @@ export interface LineArtSource {
 }
 
 export type LineArtCopyResult =
-  | { readonly kind: "copied"; readonly strokes: number; /** 화면과 조금 다른 획 */ readonly changed: number; /** 옮기지 못한 획 */ readonly dropped: number }
-  | { readonly kind: "denied" | "failed" };
+  | {
+      readonly kind: "copied"; readonly strokes: number; /** 화면과 조금 다른 획 */ readonly changed: number; /** 옮기지 못한 획 */ readonly dropped: number;
+      /** 작가가 고른 대로 뺀 밑그림 */ readonly drafts: number;
+    }
+  /** `dismissed`는 밑그림을 어떻게 할지 고르지 않고 닫은 것, `only-drafts`는 밑그림을 빼면 남는 획이 없는 것이다. */
+  | { readonly kind: "denied" | "failed" | "dismissed" | "only-drafts" };
 
 const panelsOf = (elements: readonly El[]) => elements.filter(({ type }) => type === "frame");
 
@@ -41,7 +46,7 @@ function pickedIds(elements: readonly El[], selectedIds: readonly string[]): Rea
 
 /** 담을 획을 레이어 순서대로 고른다. 지우개는 제 아래 획의 모양이라 함께 담고 개수에는 넣지 않는다. */
 export function lineArtToCopy({ elements, groups, selectedIds, localHiddenIds }: Pick<LineArtSource, "elements" | "groups" | "selectedIds" | "localHiddenIds">): {
-  readonly parts: readonly DrawEl[]; readonly strokes: number;
+  readonly parts: readonly DrawEl[]; readonly strokes: number; /** 작가가 고른 획만 담는지 */ readonly isPicked: boolean;
 } {
   const panels = panelsOf(elements);
   const visible = elements.filter((el): el is DrawEl =>
@@ -52,7 +57,7 @@ export function lineArtToCopy({ elements, groups, selectedIds, localHiddenIds }:
   const kept = picked.length > 0 ? picked : drawn;
   const lowest = kept[0] ? visible.indexOf(kept[0]) : visible.length;
   const keep = new Set(kept);
-  return { parts: visible.filter((el, index) => keep.has(el) || (el.mode === "eraser" && index > lowest)), strokes: kept.length };
+  return { parts: visible.filter((el, index) => keep.has(el) || (el.mode === "eraser" && index > lowest)), strokes: kept.length, isPicked: picked.length > 0 };
 }
 
 async function exportLineArt(source: LineArtSource, parts: readonly DrawEl[]): Promise<SvgExportResult> {
@@ -79,8 +84,21 @@ async function copyWhenReady(text: Promise<string>): Promise<boolean> {
   return copyText(await text);
 }
 
+/** 다른 내보내기와 같은 답으로 밑그림을 빼거나 담는다. 작가가 직접 고른 획은 밑그림이어도 묻지 않고 담는다. */
 export async function copyLineArtSvg(source: LineArtSource): Promise<LineArtCopyResult> {
+  const { parts, isPicked } = lineArtToCopy(source);
+  if (isPicked) return copyParts(source, 0);
+  const drafts = countVisibleStudioDrafts([{ elements: parts.filter(({ mode }) => mode !== "eraser"), groups: source.groups }]);
+  const result = await exportWithStudioDraftChoice(drafts, () => {
+    const page = studioExportedPage(source);
+    return copyParts(page, page === source ? 0 : drafts);
+  });
+  return result === STUDIO_DRAFT_EXPORT_DISMISSED ? { kind: "dismissed" } : result;
+}
+
+async function copyParts(source: LineArtSource, drafts: number): Promise<LineArtCopyResult> {
   const { parts, strokes } = lineArtToCopy(source);
+  if (strokes === 0) return { kind: "only-drafts" };
   const exporting = exportLineArt(source, parts);
   try {
     const copied = await copyWhenReady(exporting.then(({ svg }) => svg));
@@ -88,7 +106,7 @@ export async function copyLineArtSvg(source: LineArtSource): Promise<LineArtCopy
     const { skipped } = await exporting;
     const dropped = new Set(skipped.filter(({ mode }) => mode === "skipped").map(({ id }) => id));
     const changed = new Set(skipped.filter(({ id, mode }) => mode === "approximated" && !dropped.has(id)).map(({ id }) => id));
-    return { kind: "copied", strokes, changed: changed.size, dropped: dropped.size };
+    return { kind: "copied", strokes, changed: changed.size, dropped: dropped.size, drafts };
   } catch {
     return { kind: "failed" };
   }
