@@ -59,6 +59,22 @@ describe("대지 실제 크기 입력", () => {
     expect(screen.queryByText(/대지 크기를 적용했습니다/)).toBeNull();
   });
 
+  it("높이가 소수인 페이지를 열어도 오류로 시작하지 않고, 올려 적은 높이에서 바로 고칠 수 있다", () => {
+    const onApply = vi.fn(() => true);
+    render(<StudioCanvasDimensionsForm size={{ width: 720, height: 1460.37 }} disabled={false} onApply={onApply} />);
+    const { height, apply } = fields();
+    expect(height.value).toBe("1461");
+    expect(height.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    // 아래쪽을 기준점으로 골라도 고친 것이 없으므로 내용이 1px 옮겨진다고 적지 않는다.
+    fireEvent.click(screen.getByRole("radio", { name: "아래 가운데" }));
+    expect(screen.queryByText(/옮겨져요/u)).toBeNull();
+    fireEvent.change(height, { target: { value: "1561" } });
+    expect(screen.getByText("페이지의 내용이 모두 아래로 100px 옮겨져요.")).toBeDefined();
+    fireEvent.click(apply);
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ width: 720, height: 1561 }, expect.any(Function));
+  });
+
   it("연결 없는 화면과 조작 차단 상태에서는 입력과 적용이 모두 비활성이다", () => {
     const { rerender } = render(<StudioCanvasDimensionsForm size={{ width: 720, height: 1080 }} disabled={false} />);
     expect(Object.values(fields()).every((field) => field.disabled)).toBe(true);

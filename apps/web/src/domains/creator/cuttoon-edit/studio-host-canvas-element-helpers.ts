@@ -245,7 +245,8 @@ export function planStudioDiagonalSplitFrames(input: {
   return {
     elements: [...input.elements, upper, lower],
     groups: [...input.groups, ...(folderUpper ? [folderUpper] : []), ...(folderLower ? [folderLower] : [])],
-    canvasH: Math.max(input.canvasHeight, top + h + margin),
+    // 끌어 놓은 컷은 자리가 소수다. 페이지 크기는 정수로만 정할 수 있으므로 올려 적는다.
+    canvasH: Math.ceil(Math.max(input.canvasHeight, top + h + margin)),
     inserted: { top, height: h },
   };
 }

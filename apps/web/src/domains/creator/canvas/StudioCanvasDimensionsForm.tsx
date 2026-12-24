@@ -48,21 +48,23 @@ function describeShift({ x, y }: StudioPageCrop, bt: Translate): string | null {
 }
 
 export function StudioCanvasDimensionsForm({
-  size, elements = NO_ELEMENTS, groups = NO_GROUPS, selectedIds = NOTHING_SELECTED, disabled, onApply,
+  size: { width: pageWidth, height: storedHeight }, elements = NO_ELEMENTS, groups = NO_GROUPS, selectedIds = NOTHING_SELECTED, disabled, onApply,
 }: StudioCanvasDimensionsFormProps) {
   const bt = useBilingual("studio.canvasSize");
   const id = useId();
+  // 컷을 끌어 맞춘 페이지는 높이가 소수다. 크기는 정수로만 정할 수 있으므로 올려 적은 데서 시작한다.
+  const pageHeight = Math.ceil(storedHeight);
   // 적은 값은 그때의 페이지 크기에 딸린 것이다. 크기가 바뀌면 새 크기부터 다시 보여 준다.
-  const basis = `${size.width}x${size.height}`;
+  const basis = `${pageWidth}x${pageHeight}`;
   const [draft, setDraft] = useState<{ readonly basis: string; readonly width: string; readonly height: string } | null>(null);
   const [anchor, setAnchor] = useState<StudioPageAnchor>({ x: 0, y: 0 });
   const [message, setMessage] = useState<string | null>(null);
-  const { width, height } = draft?.basis === basis ? draft : { width: String(size.width), height: String(size.height) };
+  const { width, height } = draft?.basis === basis ? draft : { width: String(pageWidth), height: String(pageHeight) };
   const next = { width: Number(width), height: Number(height) };
   const error = studioPageCanvasSizeError(next);
   const blocked = disabled || !onApply;
-  const crop = anchorStudioPageCrop(size, next, anchor);
-  const page = useMemo(() => ({ elements: [...elements], groups: [...groups], canvasW: size.width, canvasH: size.height }), [elements, groups, size.height, size.width]);
+  const crop = anchorStudioPageCrop({ width: pageWidth, height: pageHeight }, next, anchor);
+  const page = useMemo(() => ({ elements: [...elements], groups: [...groups], canvasW: pageWidth, canvasH: pageHeight }), [elements, groups, pageHeight, pageWidth]);
   const selection = useMemo(() => studioSelectionCrop(page, selectedIds), [page, selectedIds]);
   const selectionError = selection ? studioPageCanvasSizeError(selection) : null;
 
@@ -95,7 +97,7 @@ export function StudioCanvasDimensionsForm({
     }
   };
 
-  const changed = next.width !== size.width || next.height !== size.height;
+  const changed = next.width !== pageWidth || next.height !== pageHeight;
   const preview = !error && changed ? [describeShift(crop, bt), leavingLine(crop)].filter((line) => line !== null) : [];
   const errorText = error ? bt(error, isStudioCanvasWidth(next.width)
     ? `Enter a page height between ${STUDIO_CANVAS_MIN_HEIGHT} and ${STUDIO_CANVAS_MAX_HEIGHT}px as a whole number.`

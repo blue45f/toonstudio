@@ -104,6 +104,8 @@ export function planStudioVerticalSpace(
   const amount = Math.max(0, whole(asked.amount));
   const request = { operation: asked.operation, baseline, amount };
   const delta = inserting ? amount : -amount;
+  // 컷을 끌어 맞춘 페이지는 높이가 소수다. 새 페이지의 크기는 정수만 받으므로 올려 적는다.
+  const nextHeight = Math.ceil(canvasH + delta);
   const line = insertionLine(baseline, canvasH);
   const { boxOf, covers, leaders } = readStudioPageLayout(elements, groups, inkOf);
   const pageWidth = studioPageCanvasWidth(page);
@@ -171,7 +173,7 @@ export function planStudioVerticalSpace(
   const place = (element: El): El => {
     const step = stepOf(element);
     const body = step === "move" ? translateStudioElementBody(element, 0, delta)
-      : step === "fit" ? fitStudioElementToPage(element, 0, delta)
+      : step === "fit" ? fitStudioElementToPage(element, 0, nextHeight - canvasH)
         : step === "resize" && isCut(element) ? resizeCut(element, inserting ? line : baseline + amount, delta) : element;
     return mapStudioTailPoints(body, map);
   };
@@ -195,8 +197,8 @@ export function planStudioVerticalSpace(
   const moved = by("move"), stayed = by("stay");
   return {
     request, ok, limit, blockers, map, moved,
-    unmap: pointMap({ operation: inserting ? "deletion" : "insertion", baseline, amount }, canvasH + delta),
-    canvasH: ok ? canvasH + delta : canvasH,
+    unmap: pointMap({ operation: inserting ? "deletion" : "insertion", baseline, amount }, nextHeight),
+    canvasH: ok ? nextHeight : canvasH,
     elements: ok ? elements.map(place) : [...elements],
     records: ok ? moveStudioPageRecords(page, map) : {},
     stretched: by("resize"),

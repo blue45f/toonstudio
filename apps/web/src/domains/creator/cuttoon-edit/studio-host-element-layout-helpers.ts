@@ -287,7 +287,7 @@ export function runStudioCommitVerticalGapDrag(input: {
       (max, patch) => Math.max(max, patch.y + patch.height),
       0,
     );
-    if (movedBottom > 0) input.setCanvasH((h) => Math.max(h, movedBottom + 24));
+    if (movedBottom > 0) input.setCanvasH((h) => Math.max(h, Math.ceil(movedBottom + 24)));
   }
   input.announceDrawingShortcut("세로 공백 조정 · 아래 컷 이동");
 }

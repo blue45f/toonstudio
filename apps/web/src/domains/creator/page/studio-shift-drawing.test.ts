@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
+import { applyStudioPageMove } from "../canvas/studio-page-canvas-size";
 import { buildStudioEditableFrame, createStudioEditableFrameSource } from "../lettering/studio-editable-frame-builder";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import { studioPageToCrdtPage } from "../live/studio-crdt-page-payload";
-import { planStudioVerticalSpace, type StudioVerticalSpaceRequest } from "./studio-shift-drawing";
+import { planStudioVerticalSpace, planStudioVerticalSpaceMove, type StudioVerticalSpaceRequest } from "./studio-shift-drawing";
 
 import type { PageState } from "../project/page-state";
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
@@ -36,6 +37,30 @@ function plan(source: PageState, operation: StudioVerticalSpaceRequest["operatio
 const insert = (elements: readonly El[], baseline: number, amount: number, ink?: Record<string, StudioImageInk>) => plan(page(elements), "insertion", baseline, amount, ink);
 const remove = (elements: readonly El[], baseline: number, amount: number, ink?: Record<string, StudioImageInk>) => plan(page(elements), "deletion", baseline, amount, ink);
 const ids = (elements: readonly El[]) => elements.map(({ id }) => id);
+
+describe("컷을 끌어 맞춰 높이가 소수가 된 페이지", () => {
+  const uneven = (elements: readonly El[]) => page(elements, { canvasH: 1460.37 });
+  /** 계산한 것을 실제로 넣는다. 화면과 같은 길이다. */
+  const apply = (source: PageState, request: StudioVerticalSpaceRequest) => {
+    const commit = vi.fn(() => true), reportError = vi.fn();
+    const applied = applyStudioPageMove({ plan: (latest) => planStudioVerticalSpaceMove(latest, request), disabled: false, latestPage: () => source, commit, notePlaces: vi.fn(), reportError });
+    return { applied, reported: reportError.mock.calls, patch: (commit.mock.calls as unknown[][])[0]?.[1], elements: (commit.mock.calls as unknown[][])[0]?.[0] as El[] | undefined };
+  };
+
+  it("넣고 뺄 수 있고, 새 높이는 정수로 올려 적는다", () => {
+    const source = uneven([frame("low", 1000, 436.37)]);
+    expect(plan(source, "insertion", 800, 300)).toMatchObject({ ok: true, canvasH: 1761 });
+    expect(apply(source, { operation: "insertion", baseline: 800, amount: 300 })).toMatchObject({ applied: true, reported: [], patch: { canvasH: 1761 }, elements: [{ y: 1300, height: 436.37 }] });
+    expect(apply(source, { operation: "deletion", baseline: 600, amount: 300 })).toMatchObject({ applied: true, reported: [], patch: { canvasH: 1161 }, elements: [{ y: 700 }] });
+  });
+
+  it("페이지를 덮은 색은 올려 적은 높이까지 덮고, 맨 아래에 넣으면 아무것도 내려가지 않는다", () => {
+    const cover = stroke("cover", [0, 0, W, 1460.37], { kind: "rect", fill: "#fff8e7", strokeWidth: 0 } as Partial<El>);
+    const source = uneven([cover, frame("low", 1000, 470)]);
+    expect(plan(source, "insertion", 800, 300).byId.cover).toMatchObject({ points: [0, 0, W, 1761] });
+    expect(ids(plan(source, "insertion", 1461, 300).moved)).toEqual([]);
+  });
+});
 
 describe("세로 여백 넣기", () => {
   it("기준선 아래의 요소와 꼬리의 점만 내려가고 페이지가 그만큼 길어진다", () => {

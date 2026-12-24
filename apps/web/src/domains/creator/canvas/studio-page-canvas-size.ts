@@ -55,6 +55,10 @@ export function studioPageCanvasSizeError(size: StudioPageCanvasSize): string | 
   return null;
 }
 
+/** 예전 원고에는 지금의 한도를 넘거나 높이가 소수인 페이지가 있다. 크기를 바꾸지 않는 일은 막지 않는다. */
+const keepsPageSize = (page: { readonly canvasW?: unknown; readonly canvasH: number }, { width, height }: StudioPageCanvasSize): boolean =>
+  studioPageCanvasWidth(page) === width && page.canvasH === height;
+
 /** 현재 페이지의 기존 명령 경계가 수락했을 때만 성공을 반환한다. 요소 좌표는 변경하지 않는다. */
 export function applyStudioPageCanvasSize(input: {
   readonly page: { readonly canvasW?: unknown; readonly canvasH: number };
@@ -63,10 +67,11 @@ export function applyStudioPageCanvasSize(input: {
   readonly commit: (patch: { canvasW: number; canvasH: number }) => boolean;
   readonly reportError: (message: string) => void;
 }): boolean {
-  const error = studioPageCanvasSizeError(input.size);
+  const keepsSize = keepsPageSize(input.page, input.size);
+  const error = keepsSize ? null : studioPageCanvasSizeError(input.size);
   if (error) { input.reportError(error); return false; }
   if (input.disabled) return false;
-  if (studioPageCanvasWidth(input.page) === input.size.width && input.page.canvasH === input.size.height) return true;
+  if (keepsSize) return true;
   return input.commit({ canvasW: input.size.width, canvasH: input.size.height });
 }
 
@@ -86,8 +91,7 @@ export function applyStudioPageMove(input: {
   const page = input.latestPage();
   const move = page && input.plan(page);
   if (!move) return false;
-  const keepsSize = move.size.width === studioPageCanvasWidth(page) && move.size.height === page.canvasH;
-  // 예전 원고에는 지금의 한도를 넘는 페이지가 있다. 크기를 바꾸지 않는 일은 막지 않는다.
+  const keepsSize = keepsPageSize(page, move.size);
   const error = keepsSize ? null : studioPageCanvasSizeError(move.size);
   if (error) { input.reportError(error); return false; }
   const canvasW = move.size.width === studioPageCanvasWidth(page) ? {} : { canvasW: move.size.width };

@@ -49,8 +49,8 @@ const fill = (text: string, values: Readonly<Record<string, string | number>>): 
   Object.entries(values).reduce((copy, [name, value]) => copy.replace(`{${name}}`, String(value)), text);
 
 /** 누르기 전에 알아야 할 것. 막힌 까닭이 있으면 그것만 적는다. */
-function describePlan(plan: StudioVerticalSpacePlan, canvasHeight: number, groups: readonly LayerGroup[], bt: Translate): string[] {
-  const { request: { operation, amount }, limit, blockers, moved, stretched, crossing, backdrops } = plan;
+function describePlan(plan: StudioVerticalSpacePlan, groups: readonly LayerGroup[], bt: Translate): string[] {
+  const { request: { operation, amount }, canvasH: height, limit, blockers, moved, stretched, crossing, backdrops } = plan;
   const inserting = operation === "insertion";
   const hiddenIn = (elements: readonly El[]) => elements.filter((element) => isEffectivelyHidden(element, groups)).length;
   if (!plan.ok) {
@@ -66,7 +66,6 @@ function describePlan(plan: StudioVerticalSpacePlan, canvasHeight: number, group
       : bt("이 기준선 아래로는 {limit}px까지 뺄 수 있어요.", "Below this line you can remove up to {limit}px."), { limit }));
     return lines;
   }
-  const height = canvasHeight + (inserting ? amount : -amount);
   const lines = [moved.length === 0
     ? fill(bt("기준선 아래에 놓인 것이 없어요. 페이지 높이만 {height}px로 바뀌어요.", "Nothing sits below the line. Only the page height changes, to {height}px."), { height })
     : fill(inserting
@@ -113,7 +112,7 @@ export function StudioShiftDrawingSection({
   const bt = useBilingual("studio.verticalSpace");
   const [open, setOpen] = useState(false);
   const [operation, setOperation] = useState<StudioVerticalSpaceOperation>("insertion");
-  const [baseline, setBaseline] = useState(() => Math.min(canvasHeight, Math.max(0, Math.round(initialAnchorY ?? canvasHeight / 2))));
+  const [baseline, setBaseline] = useState(() => Math.min(Math.ceil(canvasHeight), Math.max(0, Math.round(initialAnchorY ?? canvasHeight / 2))));
   const [amount, setAmount] = useState(300);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -130,11 +129,12 @@ export function StudioShiftDrawingSection({
   const plan = useMemo(() => (page ? planStudioVerticalSpace(page, request, (image) => inks.get(image.src)) : null), [inks, page, request]);
   const edges = useMemo(() => (page ? selectionEdges(page, selectedIds) : null), [page, selectedIds]);
   const inserting = operation === "insertion";
-  const nextHeight = Math.max(0, canvasHeight + (inserting ? amount : -amount));
+  // 컷을 끌어 맞춘 페이지는 높이가 소수다. 넣고 뺀 뒤의 높이와 같이 올려 적는다.
+  const pageHeight = Math.ceil(canvasHeight);
 
   const change = (next: { operation?: StudioVerticalSpaceOperation; baseline?: number; amount?: number }) => {
     if (next.operation) setOperation(next.operation);
-    if (next.baseline !== undefined) setBaseline(Math.min(canvasHeight, Math.max(0, Math.round(next.baseline) || 0)));
+    if (next.baseline !== undefined) setBaseline(Math.min(pageHeight, Math.max(0, Math.round(next.baseline) || 0)));
     if (next.amount !== undefined) setAmount(Math.max(0, Math.round(next.amount) || 0));
     setNotice(null);
   };
@@ -166,7 +166,7 @@ export function StudioShiftDrawingSection({
           <span>{bt("세로 스크롤 여백 벌리기·좁히기", "Open or close vertical space")}</span>
         </span>
         <span className="rounded border border-line bg-card px-2 py-0.5 text-xs tabular-nums text-fg-2">
-          {plan?.ok ? `${canvasHeight}px → ${nextHeight}px` : `${canvasHeight}px`}
+          {plan?.ok ? `${pageHeight}px → ${plan.canvasH}px` : `${pageHeight}px`}
         </span>
       </summary>
 
@@ -219,7 +219,7 @@ export function StudioShiftDrawingSection({
               type="number"
               aria-label={bt("기준선 Y 좌표", "Line Y position")}
               min={0}
-              max={canvasHeight}
+              max={pageHeight}
               disabled={disabled}
               value={baseline}
               onChange={(event) => change({ baseline: Number(event.target.value) })}
@@ -259,7 +259,7 @@ export function StudioShiftDrawingSection({
           >
             {measuring
               ? <li>{bt("기준선에 걸친 그림에서 색이 있는 자리를 재고 있어요.", "Checking where the images on the line actually have color.")}</li>
-              : describePlan(plan, canvasHeight, groups ?? NO_GROUPS, bt).map((line) => <li key={line}>{line}</li>)}
+              : describePlan(plan, groups ?? NO_GROUPS, bt).map((line) => <li key={line}>{line}</li>)}
           </ul>
         ) : null}
 

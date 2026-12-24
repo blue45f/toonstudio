@@ -80,7 +80,8 @@ export function runStudioAddFrame({
   updateActivePage({
     elements: [...elements, frame],
     groups: folder ? [...groups, folder] : [...groups],
-    canvasH: Math.max(canvasH, y + height + margin),
+    // 끌어 놓은 컷은 자리가 소수다. 페이지 크기는 정수로만 정할 수 있으므로 올려 적는다.
+    canvasH: Math.ceil(Math.max(canvasH, y + height + margin)),
   });
   setSelectedId(frame.id);
   setTool("select");

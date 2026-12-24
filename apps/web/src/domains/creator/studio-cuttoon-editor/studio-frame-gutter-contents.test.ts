@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  runStudioCommitVerticalGapDrag,
   runStudioPreviewSharedGutterDrag,
   runStudioPreviewVerticalGapDrag,
 } from "../cuttoon-edit/studio-host-element-layout-helpers";
@@ -123,5 +124,24 @@ describe("컷 사이 손잡이가 데려가는 것", () => {
         ? studioDrawElementToCrdtStroke("page", element as Parameters<typeof studioDrawElementToCrdtStroke>[1])
         : studioElementToCrdtSceneElement("page", element as Parameters<typeof studioElementToCrdtSceneElement>[1]))).not.toThrow();
     }
+  });
+});
+
+describe("간격을 벌려 아래 컷이 페이지 밖으로 나가면", () => {
+  /** 손잡이를 놓았을 때 정해지는 페이지 높이. */
+  const heightAfter = (bottomY: number, delta: number, pageHeight: number): number => {
+    const elements = [frame("top", 40, 0, 640, 300), frame("bottom", 40, bottomY, 640, 300)];
+    const setCanvasH = vi.fn<(next: number | ((height: number) => number)) => void>();
+    runStudioCommitVerticalGapDrag({
+      sessionRef: { current: { elements, segment: planSharedGutterSegments(elements).find(({ axis }) => axis === "h")! } },
+      delta, preview: vi.fn(), setCanvasH, announceDrawingShortcut: vi.fn(),
+    });
+    const next = setCanvasH.mock.calls[0]?.[0];
+    return next === undefined ? pageHeight : typeof next === "function" ? next(pageHeight) : next;
+  };
+
+  it("페이지를 정수 높이로 늘리고, 들어맞으면 높이를 그대로 둔다", () => {
+    expect(heightAfter(340.4, 100, 700)).toBe(765);
+    expect(heightAfter(340.4, 100, 1200.5)).toBe(1200.5);
   });
 });

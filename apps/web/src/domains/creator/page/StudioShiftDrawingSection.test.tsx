@@ -87,6 +87,16 @@ describe("세로 여백 넣기·빼기 패널", () => {
     expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "기준선 Y 좌표" }).value).toBe("900");
   });
 
+  it("높이가 소수인 페이지에서도 정수로 적은 높이로 넣는다", () => {
+    const applied = vi.fn();
+    open(<Page applied={applied} canvasH={1460.37} start={[cut("b", 900, 536.37)]} />);
+    expect(screen.getByText("1461px → 1761px")).toBeDefined();
+    expect(screen.getByText("아래에 있는 것 1개가 300px 내려가고, 페이지는 1761px가 돼요.")).toBeDefined();
+    press("여백 추가 적용");
+    expect(applied.mock.calls[0]![0]).toMatchObject({ size: { height: 1761 } });
+    expect(screen.getByText("1761px → 2061px")).toBeDefined();
+  });
+
   it("높이의 한도를 넘으면 지금 넣을 수 있는 높이를 알리고 넣지 않는다", () => {
     open(<Page applied={vi.fn()} canvasH={29_900} start={[image("ink", 1000, 100)]} />);
     type("여백 변화량", "600");
