@@ -80,4 +80,8 @@ describe("StudioProjectIntegratedPage 화면별 본문", () => {
   it("지어낸 작가의 서명과 예시 회차의 접근성 점수를 이 작품의 것처럼 보이지 않는다", async () => {
     expect(await toolsText("export", "history")).not.toMatch(/C2PA|WCAG|AI-Cloak|단행본|Ren'Py|열두 시가 되기 전에/u);
   });
+
+  it("작품과 상관없는 브러시 소개를 홍보 카드로 내놓지 않는다", async () => {
+    expect(await toolsText("export", "history")).not.toMatch(/홍보 카드|수묵 거친 필압|임베드 코드/u);
+  });
 });

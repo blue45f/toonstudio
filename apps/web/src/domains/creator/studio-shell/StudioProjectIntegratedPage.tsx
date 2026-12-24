@@ -101,26 +101,6 @@ const StudioWebtoonProductionCompanion = lazyRetry(async () => {
   return { default: module.StudioWebtoonProductionCompanion };
 }, "StudioWebtoonProductionCompanion");
 
-const StudioProjectBeforeAfterShowcase = lazyRetry(async () => {
-  const [cardModule, modelModule] = await Promise.all([
-    import("../creator-promo-kit/StudioBeforeAfterShowcaseCard"),
-    import("../creator-promo-kit/before-after-showcase-model"),
-  ]);
-  const defaultAsset = modelModule.DEFAULT_BEFORE_AFTER_SHOWCASE_PRESETS[0]!;
-  return {
-    default: function ProjectBeforeAfterShowcase({ projectId }: { readonly projectId: string }) {
-      const asset = useMemo(
-        () => ({
-          ...defaultAsset,
-          id: `${defaultAsset.id}-${projectId}`,
-        }),
-        [projectId],
-      );
-      return <cardModule.StudioBeforeAfterShowcaseCard asset={asset} compact />;
-    },
-  };
-}, "StudioProjectBeforeAfterShowcase");
-
 const StudioRoleSpecializedCockpitPanel = lazyRetry(async () => {
   const module = await import("../role-specialized-studio-cockpit/StudioRoleSpecializedCockpitPanel");
   return { default: module.StudioRoleSpecializedCockpitPanel };
@@ -518,22 +498,6 @@ function SectionWorkflow({
             {view === "targets" || view === "packages" ? (
               <StudioIpOpportunityPanel projectId={projectId} />
             ) : null}
-          </div>
-        </details>
-      ) : null}
-
-      {section === "export" ? (
-        <details className="rounded-2xl border border-line bg-card/85">
-          <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
-            {bt(
-              "홍보 카드",
-              "Promo card",
-            )}
-          </summary>
-          <div className="space-y-4 border-t border-line p-3 sm:p-4">
-            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-              <StudioProjectBeforeAfterShowcase projectId={projectId} />
-            </Suspense>
           </div>
         </details>
       ) : null}

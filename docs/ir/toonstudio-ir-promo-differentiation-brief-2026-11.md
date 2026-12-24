@@ -36,7 +36,7 @@
 | 영역 | 실측 지표 (`2026-11-23`) | 상태 구분 | 검증 근거와 주의 사항 |
 | --- | --- | --- | --- |
 | **베타 운영 인프라 고정비** | **월 ₩0** (도메인 `toonstudio.cloud` 연 갱신비만 별도) | `current` | 서울 onpod(`toonstudio-api` + `toonstudio-db` PG 17, 39 GB `dev` 상한 고정) + Cloudflare Static/R2(`7,258`객체 · `3.56 GB` · `$0.00`)/DO/D1 하이브리드 (`2026-10-23` 컷오버 완료, [인프라 지도](../operations/infrastructure-map.md)) |
-| **로컬 연산·저장 단위경제** | AI 보조(로컬/BYOK), WebGPU 분광, Hokusai WASM, WebAudio SFX 7종, OPFS SQLite, 포터블 Remotion ZIP 모두 **서버 GPU/렌더팜 비용 ₩0** | `current` | 사용자 브라우저에서 연산과 1차 저장을 끝냄 ([차세대 기술 백서](../tech/toonstudio-nextgen-engineering-whitepaper.md)) |
+| **로컬 연산·저장 단위경제** | AI 보조(로컬/BYOK), WebGPU 분광, Hokusai WASM, WebAudio 효과음·앰비언스, OPFS SQLite, 포터블 Remotion ZIP 모두 **서버 GPU/렌더팜 비용 ₩0** | `current` | 사용자 브라우저에서 연산과 1차 저장을 끝냄 ([차세대 기술 백서](../tech/toonstudio-nextgen-engineering-whitepaper.md)) |
 | **맞춤형 주얼 아틀리에 컬러 스프라이트** | **투명 WebP 개별 소재 44종 + 스프라이트 시트 6종 = 50파일** | `current` | `apps/web/public/assets/studio/vibrant-sprites/` (도구 16, 엠블럼 12, 브러시 8, 디바이스 6, 기술 2, 커밋 `270501e2c7` · `1190c4dda9`) |
 | **엄격 린트 경고 (`creator` 75파일)** | **0 errors / 0 warnings** (`shadcn/no-raw-colors` **0건**) | `current` | Wave 6에서 `creator/` 루트 45파일과 하위 30파일의 시맨틱 OKLCH 정규화를 마침. 수정하거나 스테이징한 파일 전체에 `eslint --max-warnings=0`을 강제 |
 | **타입 안전 (`// @ts-nocheck`)** | 저장소 전체 **0개** (다시 추가하지 못하게 막는 래칫) | `current` | `node scripts/check-source-file-size.mjs` 실측 (`2026-11-23` 소스 14,672개 검사) |
@@ -58,7 +58,7 @@
 | **4** | **Fail-Closed Rights BOM & 4대 플랫폼 안전 슬라이스** | 폰트, 브러시, 3D, 효과, 오디오가 비상업(NC)이거나 만료됐거나 출처가 없으면 출고를 자동으로 막음. 네이버(690px), 카카오(720px), 레진(800px), 글로벌 규격으로 말풍선을 피해 자른 ZIP | [`rights-bom-validator.ts`](../../apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts), [`safe-slice-planner.ts`](../../apps/web/src/domains/creator/publishing/delivery-archive/safe-slice-planner.ts) |
 | **5** | **캔버스 직결 웹툰 분업 OS** | 역할별 레이어 RBAC, 컷 분할 리스와 자동 병합, 5주 다회차 스케줄러, AD 레드라인 QA, 비가시 포렌식 워터마크, 로열티 정산을 드로잉 앱 안에 통합 | [`StudioDivisionOsHub.tsx`](../../apps/web/src/domains/creator/production-hub/role-division/StudioDivisionOsHub.tsx) |
 | **6** | **로컬-퍼스트 OPFS SQLite & 멱등 동기화** | 오프라인 중에는 OPFS SQLite에 권위 저장하고 WAL 스크러버와 중복 제거 Vacuum을 돌림. 다시 연결되면 인과 정렬, 패치 압축을 거치고 삭제 후 수정 충돌은 명시적으로 돌려줌 | [`studio-offline-sync-queue-merger.ts`](../../apps/web/src/domains/creator/live/studio-offline-sync-queue-merger.ts), [`StudioOpfsSelfHealPanel.tsx`](../../apps/web/src/domains/creator/storage/StudioOpfsSelfHealPanel.tsx) |
-| **7** | **결정론적 Remotion 숏폼 & ₩0 WebAudio SFX** | 편집기 미리보기와 로컬 Remotion CLI가 같은 `drawPromoFrame()` 소스를 공유. 한국어 의성어 7종을 절차적으로 합성한 WebAudio SFX 스템으로 서버 렌더비 ₩0 | [`promo-remotion.ts`](../../apps/web/src/domains/creator/promo/promo-remotion.ts), [`shorts-webaudio-sfx-scheduler.ts`](../../apps/web/src/domains/creator/creator-promo-kit/shorts-webaudio-sfx-scheduler.ts) |
+| **7** | **결정론적 Remotion 숏폼** | 편집기 미리보기와 로컬 Remotion CLI가 같은 `drawPromoFrame()` 소스를 공유해 서버 렌더비 ₩0 | [`promo-remotion.ts`](../../apps/web/src/domains/creator/promo/promo-remotion.ts) |
 | **8** | **Chrome WebHID 직결 & 차세대 웹 플랫폼 27종** | 드라이버 매퍼 없이 TourBox, Wacom EKR, Xencelabs USB/BT HID에 바로 연결. `document.prerendering` 잠금 가드를 둔 Speculation Rules, Compute Pressure, EyeDropper, Document PiP 통합 | [`studio-webhid-left-hand-device.ts`](../../apps/web/src/domains/creator/drawing/studio-webhid-left-hand-device.ts), [`nextgen-web-capabilities.ts`](../../apps/web/src/shared/lib/web-platform-capabilities.ts) |
 
 ---
