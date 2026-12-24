@@ -1088,7 +1088,7 @@ export function StudioLayerNavigator({
         side: intent.side,
         mode: intent.mode,
       });
-      setDragAnnouncement(intent.mode === "to-root" ? say("{name}를 그룹 밖으로 이동했어요.", "Moved {name} out of the group.", { name: payload.label }) : say("{name}의 레이어 순서를 변경했어요.", "Changed the layer order of {name}.", { name: payload.label }));
+      setDragAnnouncement(intent.mode === "to-root" ? say("{name}을(를) 그룹 밖으로 이동했어요.", "Moved {name} out of the group.", { name: payload.label }) : say("{name}의 레이어 순서를 변경했어요.", "Changed the layer order of {name}.", { name: payload.label }));
     }
     finishLayerDrag();
   }
