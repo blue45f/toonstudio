@@ -37,8 +37,8 @@ describe("Studio 가져오기 화면에 원고 이미지 도우미가 들어 있
     const picker = screen.getByLabelText("파일 선택");
     // 데스크톱(jsdom 기본 UA) 선택창은 편집기로 넘길 수 있는 형식만 거른다(모바일은 StudioImportIntake 시험이 accept 비움을 지킨다).
     const accept = (picker.getAttribute("accept") ?? "").split(",");
-    for (const format of [".toonstudio", ".psd", "image/*"]) expect(accept).toContain(format);
-    expect(accept.join(",")).not.toMatch(/clip|psb|mp4|glb/iu);
+    for (const format of [".toonstudio", ".psd", ".clip", "image/*"]) expect(accept).toContain(format);
+    expect(accept.join(",")).not.toMatch(/psb|mp4|glb/iu);
     expect(entry && (picker.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
     // 다른 파일은 그림 칸 셋이 맡는다. 오디오는 음악 화면의 가져오기 단계로 바로 간다.
     for (const href of ["/studio/brushes", "/studio/bg3d", "/studio/assets/audio#music-import"]) {
