@@ -1223,6 +1223,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-skirt-body-profile.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-contact-projection.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-surface-contact.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-waist-clearance.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-sole-level.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-torso-silhouette-measure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-turned-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-video-hand.test.ts
