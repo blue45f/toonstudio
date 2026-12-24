@@ -5,6 +5,7 @@
  * 꼬리/커스텀 외곽선 반전을 하나의 patch로 계산한다. DOM·Konva·저장소·서버 의존성이 없다.
  */
 import { normalizeCustomShapePoints } from "./studio-bubble-custom-shape";
+import { scaleBubbleOutline } from "./studio-bubble-outline-scale";
 import { normalizeExtraTails } from "./studio-bubble-path";
 
 import type { BubbleEl } from "../studio-element-model";
@@ -90,13 +91,7 @@ function resizeAroundVisualCenter(
     height: nextHeight,
   };
   const points = normalizeCustomShapePoints(source.customShapePoints);
-  if (points) {
-    const scaleX = nextWidth / source.width;
-    const scaleY = nextHeight / source.height;
-    patch.customShapePoints = points.map((value, index) =>
-      roundGeometry(value * (index % 2 === 0 ? scaleX : scaleY))
-    );
-  }
+  if (points) patch.customShapePoints = scaleBubbleOutline(points, nextWidth / source.width, nextHeight / source.height);
   return patch;
 }
 
