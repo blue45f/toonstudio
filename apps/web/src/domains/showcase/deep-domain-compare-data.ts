@@ -455,7 +455,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("collab-external-roundtrip", ["외부 툴 왕복 호환 (.psd/.glb/Figma)", "External Round-Trip (.psd / .glb / Figma)"],
         ["PSD·ABR·SUT·GLB·VRM·SKP·PPTX·웹 디자인 소재까지 타사 도구와 공존하는 왕복 게이트웨이 내장", "Coexistence gateway supporting PSD, ABR, SUT, GLB, VRM, SKP, PPTX and web design round-trips"],
-        "packages/studio-format-gateway/src/artcraft-suite-formats.ts", {
+        "packages/studio-format-gateway/src/index.ts", {
           toonstudio: c("current", "PSD·ABR·SUT·GLB·VRM·SKP·웹 왕복", "PSD/ABR/SUT/GLB/VRM/SKP gateway"), magma: c("partial", "PSD 입출력 지원 · 3D 포맷 없음", "PSD import/export; no 3D formats"),
           csp: c("native-strength", "PSD·PDF·3D FBX/OBJ/VRM 실무 호환 최강", "Broad PSD, PDF & 3D interop"), procreate: c("partial", "PSD·PNG·USDZ 내보내기 지원", "PSD, PNG & USDZ export"),
           photoshop: c("native-strength", "PSD 원본 정본 · Adobe 생태계 최강", "PSD authority & Adobe ecosystem"), rebelle7: c("partial", "PSD 레이어 입출력 지원", "Layered PSD import/export"),

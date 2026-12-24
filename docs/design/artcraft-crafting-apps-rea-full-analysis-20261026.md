@@ -1,5 +1,7 @@
 # ArtCraft Crafting Apps 15종 스위트 (`3. ArtCraft Launcher`, `3.1 PhotoCraft` ~ `3.13 GridCraft`, `4.1 미공개 AniCraft`) REA 전수 역공학 분석 및 툰스튜디오(ToonStudio) 내재화 아키텍처 명세 (2026-10-26)
 
+> 2026-12-24: 작품 화면에 붙어 있던 `artcraft-tools` 작업대는 걷어냈다. 작품을 읽지 않는 예시 계산뿐이었고, 다른 회사 앱 이름과 분석 도구를 작가에게 내걸고 있었다. 아래 내용은 당시의 조사 기록이다.
+
 - **작성일**: 2026-10-26
 - **분석 도구**: REA MCP (`capture_browser_scenario`, `open_binary`, `inspect_artifact`, `analyze_javascript_application`, `inspect_macho`, `inspect_rust_binary`)
 - **증거 원장**: [`docs/evidence/rea-artcraft-crafting-apps-suite-20261026.json`](../evidence/rea-artcraft-crafting-apps-suite-20261026.json)

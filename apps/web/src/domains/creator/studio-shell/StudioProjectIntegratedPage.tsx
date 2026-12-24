@@ -73,23 +73,11 @@ const StudioEpisodeDeliveryPackPanel = lazyRetry(async () => {
   return { default: module.StudioEpisodeDeliveryPackPanel };
 }, "StudioEpisodeDeliveryPackPanel");
 
-// KAISTORY 만화 제작·다국어 검수·학습카드 워크벤치 (conti · design · editor · story 통합 표면).
-const StudioKaistoryProductionWorkbench = lazyRetry(async () => {
-  const module = await import("../episode-conti-composer/StudioContiProductionWorkbench");
-  return { default: module.StudioKaistoryProductionWorkbench };
-}, "StudioKaistoryProductionWorkbench");
-
 // 8대 디자인 워크벤치 통합 표면.
 const StudioDesignPlatformWorkbench = lazyRetry(async () => {
   const module = await import("../design-platform/StudioDesignPlatformWorkbench");
   return { default: module.StudioDesignPlatformWorkbench };
 }, "StudioDesignPlatformWorkbench");
-
-// ArtCraft 제작 앱 15종 스위트 통합 표면.
-const StudioArtCraftSuiteWorkbench = lazyRetry(async () => {
-  const module = await import("../artcraft-tools");
-  return { default: module.StudioArtCraftSuiteWorkbench };
-}, "StudioArtCraftSuiteWorkbench");
 
 const StudioWebtoonProductionCompanion = lazyRetry(async () => {
   const module = await import("./StudioWebtoonProductionCompanion");
@@ -514,13 +502,7 @@ function SectionWorkflow({
           <div className="space-y-4 border-t border-line p-3 sm:p-4">
             {view === "pipeline" ? <StudioProductionToolchainPanel projectId={projectId} view="pipeline" /> : null}
             <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-              <StudioKaistoryProductionWorkbench projectId={projectId} />
-            </Suspense>
-            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
               <StudioDesignPlatformWorkbench projectId={projectId} />
-            </Suspense>
-            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-              <StudioArtCraftSuiteWorkbench projectId={projectId} />
             </Suspense>
           </div>
         </details>

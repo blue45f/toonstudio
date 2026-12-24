@@ -101,4 +101,8 @@ describe("StudioProjectIntegratedPage 화면별 본문", () => {
     cleanup();
     expect(await toolsText("assets", "installed")).not.toMatch(promise);
   });
+
+  it("제작 화면에 다른 회사 앱 이름과 분석 도구를 내건 예시 묶음을 두지 않는다", async () => {
+    expect(await toolsText("production", "pipeline")).not.toMatch(/ArtCraft|PhotoCraft|Ghidra|REA |KAISTORY|학습카드/u);
+  });
 });
