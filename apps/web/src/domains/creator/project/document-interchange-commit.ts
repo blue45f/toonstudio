@@ -1,6 +1,5 @@
 import { throwIfStudioPsdImportAborted } from "../export/psd-import-progress";
 import type { StudioPsdSource } from "../export/studio-psd-source";
-import { studioNewPageWidth } from "../canvas/studio-page-canvas-size";
 import { studioGroupsFromPsdElements } from "../export/studio-psd-folder-structure";
 import {
   mergePsdElementsWithAdjustments,
@@ -435,7 +434,8 @@ export async function prepareStudioDocumentInterchangeCommit(
     const hasWarnings = pending.preview.constraints?.some(({ severity }) => severity === "warning") === true;
     const addedPages = imported.map(({ name, pageWidth, result }): PageState => ({
       ...clipPage(name, result, options),
-      ...(pageWidth === null ? {} : studioNewPageWidth(pageWidth)),
+      // 새 페이지는 지금 페이지의 너비를 물려받는다. 펼친 쪽의 너비가 기본 너비와 같아도 적어야 그 너비가 남지 않는다.
+      ...(pageWidth === null ? {} : { canvasW: pageWidth }),
     }));
     const pages = [...options.pages];
     pages.splice(index + 1, 0, ...addedPages);

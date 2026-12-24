@@ -295,6 +295,12 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
       expect(source).toEqual([page("anchor"), page("last")]);
     });
 
+    it("너비 360px 페이지에서 가져와도 펼친 쪽은 두 쪽 너비다", async () => {
+      const createBlankPage = (createId: () => string, canvasH: number): PageState => ({ ...blankPage(createId, canvasH), canvasW: 360 });
+      const draft = await prepareStudioDocumentInterchangeCommit(work([cover, { ...spread, pageWidth: 720 }]), { ...options([page("anchor")], "new-page"), createBlankPage });
+      expect(draft.pages.slice(1).map(({ canvasW }) => canvasW)).toEqual([360, 720]);
+    });
+
     it("확인 이후 취소되거나 저장 한도를 넘긴 여러 페이지는 한 장도 생성하지 않는다", async () => {
       const source = [page("anchor")];
       const createBlankPage = vi.fn(blankPage);
