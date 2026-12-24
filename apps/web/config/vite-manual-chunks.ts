@@ -66,6 +66,17 @@ export function createStudioManualChunks(predicates: {
     if (APP_NAVIGATION_SHELL_MODULES.some((path) => id.endsWith(path))) {
       return "app-navigation-shell";
     }
+    if (id.endsWith("/src/app/errors/LostArt.tsx") || id.endsWith("/src/shared/rest-status-i18n-core.ts")) {
+      // 정적 소유 집합이 같은 작은 오류 안내 장면·문구 코어만 한 요청으로 묶는다.
+      return "app-route-recovery";
+    }
+    if (
+      id.endsWith("/src/domains/creator/workspace/offscreen-raster-worker-client.ts")
+      || id.endsWith("/src/domains/creator/workspace/offscreen-raster-worker-protocol.ts")
+    ) {
+      // 동일한 정적 진입점의 무의존 프로토콜과 클라이언트 한 쌍이다.
+      return "studio-offscreen-raster-worker-client";
+    }
     if (id.endsWith("/src/domains/creator/assets/marketplace-cc0-catalog.generated.ts")) {
       // The curated Marketplace catalogue is a dependency-free ~300 KiB data leaf. Keep it
       // isolated so routes that never resolve built-in CC0 records do not share its payload.

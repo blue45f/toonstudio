@@ -6,7 +6,7 @@ export const DRAWING_ROOTS = [
   "StudioDraftSaveCenter", "StudioDurableSaveIntentPanel", "studio-legacy-editor-adapter", "pages-history-durable-runtime",
   "StudioPageThumbnails", "lowlatency-predictor", "studio-procedural-foley-audio",
   "StudioDrawingClarityExport", "StudioExportMenuPanel", "StudioImageLayerExportSection", "StudioPromoHandoffSection", "StudioEnhancedExportMenuPanel",
-  "RuntimeRecoveryPanel", "worker-engine-client",
+  "RuntimeRecoveryPanel", "worker-engine-client", "draw-studio-page-picture", "studio-checkpoints",
   "studio-export", "capture-readiness", "project-file", "release-schedule",
   "publication-analytics", "project-thumbnail", "watermark-preferences-sqlite",
   "studio-skia-document-font-source", "studio-skia-document-export", "studio-unified-preflight-contract",

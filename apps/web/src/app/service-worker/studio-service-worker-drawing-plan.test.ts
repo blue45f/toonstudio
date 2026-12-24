@@ -39,6 +39,7 @@ describe("explicit offline drawing pack", () => {
     expect(urls).toEqual(expect.arrayContaining([
       "/assets/StudioImageLayerExportSection-hash.js", "/assets/RuntimeRecoveryPanel-hash.js",
       "/assets/worker-engine-client-hash.js", "/assets/paint.worker-hash.js",
+      "/assets/draw-studio-page-picture-hash.js", "/assets/studio-checkpoints-hash.js",
     ]));
     expect(urls).not.toContain("/assets/codec.worker-hash.js");
     expect(urls).not.toContain("/assets/inference.worker-hash.js");

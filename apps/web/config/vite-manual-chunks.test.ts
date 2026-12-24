@@ -180,6 +180,10 @@ describe("createStudioManualChunks", () => {
     expect(manualChunk("/repo/apps/web/src/shared/components/site-header-mobile-tabs.ts")).toBe("app-navigation-shell");
     expect(manualChunk("/repo/packages/contracts/src/avatar.ts")).toBe("app-navigation-shell");
     expect(manualChunk(creatorModule("production-workflow/studio-production-scope.ts"))).toBe("app-navigation-shell");
+    expect(manualChunk("/repo/apps/web/src/app/errors/LostArt.tsx")).toBe("app-route-recovery");
+    expect(manualChunk("/repo/apps/web/src/shared/rest-status-i18n-core.ts")).toBe("app-route-recovery");
+    expect(manualChunk(creatorModule("workspace/offscreen-raster-worker-client.ts"))).toBe("studio-offscreen-raster-worker-client");
+    expect(manualChunk(creatorModule("workspace/offscreen-raster-worker-protocol.ts"))).toBe("studio-offscreen-raster-worker-client");
     expect(manualChunk(creatorModule("workspace/offscreen-raster.worker.ts"))).toBeUndefined();
     expect(manualChunk("/repo/apps/web/src/shared/components/scene/SceneOther.tsx")).toBeUndefined();
   });

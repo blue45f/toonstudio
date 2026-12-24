@@ -429,6 +429,23 @@ describe("fetch routing", () => {
     expect(harness.fetchCalls).toEqual([]);
     expect(harness.caches.entries("toonstudio-sw-heavy-v5")).toEqual([]);
   });
+  it("오프라인 준비한 고정 URL WASM만 빌드 캐시에서 복구한다", async () => {
+    const path = "/wasm/studio-wasm64-fast-kernels.wasm";
+    const other = "/wasm/other.wasm";
+    vi.stubGlobal("__STUDIO_SERVICE_WORKER_MANIFEST__", { ...MANIFEST, offlineUrls: [...MANIFEST.offlineUrls, path] });
+    const wasm = (body: string) => new Response(body, { headers: { "content-type": "application/wasm" } });
+    harness.caches.seed(PRECACHE, path, wasm("prepared"));
+    harness.caches.seed(PRECACHE, other, wasm("not prepared"));
+    harness.caches.seed("toonstudio-sw-data-v5", other, wasm("runtime"));
+    harness.setNetwork(async () => wasm("revalidated"));
+    await loadWorker();
+    const prepared = await harness.dispatch("fetch", { request: new Request(`${ORIGIN}${path}`) });
+    expect(await prepared.response?.text()).toBe("prepared");
+    expect(harness.fetchCalls).toEqual([]);
+    const runtime = await harness.dispatch("fetch", { request: new Request(`${ORIGIN}${other}`) });
+    expect(await runtime.response?.text()).toBe("runtime");
+    expect(harness.fetchCalls).toEqual([`${ORIGIN}${other}`]);
+  });
   it("serves stable bootstrap code from the build precache while offline", async () => {
     harness.caches.seed(PRECACHE, "/bootstrap-compat.js", new Response("cached bootstrap"));
     harness.setNetwork(async () => { throw new Error("offline"); });
