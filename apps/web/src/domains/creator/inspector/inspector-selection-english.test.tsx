@@ -29,8 +29,9 @@ import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel"
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
-// 글자 모양·이미지 도구·도형 채우기는 제 화면이 따로 있고, 말풍선의 모양 고치기는 제 시험이 따로 있다.
-vi.mock("../StudioInspectorTypographySection", () => ({ StudioInspectorTypographySection: () => null }));
+// 이미지 도구·도형 채우기는 제 화면이 따로 있고, 구간 서식·글자 옮기기·말풍선의 모양 고치기는 제 시험이 따로 있다.
+vi.mock("../lettering/StudioTextRangeFormatControls", () => ({ StudioTextRangeFormatControls: () => null }));
+vi.mock("../lettering/StudioGlyphOffsetControls", () => ({ StudioGlyphOffsetControls: () => null }));
 vi.mock("../StudioInspectorImageToolsSection", () => ({ StudioInspectorSelectedImageTools: () => null }));
 vi.mock("../StudioInspectorShapeSection", () => ({
   StudioInspectorShapeSection: () => null, StudioInspectorTextFillSection: () => null,
@@ -44,9 +45,12 @@ vi.mock("../studio-page-lazy-ui", async () => ({
   StudioBubbleStylePresetPanel: (await import("../lettering/StudioBubbleStylePresetPanel")).StudioBubbleStylePresetPanel,
   StudioBubbleTailControls: (await import("../lettering/StudioBubbleTailControls")).StudioBubbleTailControls,
   StudioContinuityMetadataEditor: () => null,
+  StudioCustomFontsPanel: () => null,
   StudioExtendedBlendPanel: (await import("../workspace/StudioExtendedBlendPanel")).StudioExtendedBlendPanel,
   StudioGradientEnginePanel: (await import("../StudioGradientEnginePanel")).StudioGradientEnginePanel,
   StudioPanelSplitPanel: (await import("../canvas/StudioPanelSplitTool")).StudioPanelSplitPanel,
+  StudioTextEffectPanel: (await import("../lettering/StudioTextEffectPanel")).StudioTextEffectPanel,
+  StudioTextPathPanel: (await import("../lettering/StudioTextPathPanel")).StudioTextPathPanel,
 }));
 
 const { asideModel } = vi.hoisted(() => ({ asideModel: { current: null as unknown } }));

@@ -103,8 +103,8 @@ describe("Studio inspector accessibility boundary", () => {
     expect(inspectorSource).toContain('aria-label={bt("말풍선 배경 투명"');
     expect(inspectorSource).toContain('aria-label={bt("말풍선 테두리 직접 설정"');
     expect(inspectorSource).toContain('aria-label={bt("말풍선 그림자 사용"');
-    expect(inspectorSource).toContain('aria-label="글자 외곽선 사용"');
-    expect(inspectorSource).toContain('aria-label="글자 그림자 사용"');
+    expect(inspectorSource).toContain('aria-label={bt("글자 외곽선 사용"');
+    expect(inspectorSource).toContain('aria-label={bt("글자 그림자 사용"');
     expect(inspectorSource).toContain('aria-label={bt("패널 테두리 직접 설정"');
   });
 
