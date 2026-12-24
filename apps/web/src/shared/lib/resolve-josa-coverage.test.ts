@@ -44,7 +44,6 @@ const LEFT_ON_PURPOSE: Readonly<Record<string, { readonly atMost: number; readon
   "domains/creator-resources/resource-status-i18n.ts": { atMost: 1, reason: "검색어가 다른 태그에 있어 TranslatedQueryNotice가 검색어와 함께 푼다" },
   "domains/creator/editorial-remix/channel-drafts/distribution-quality.ts": { atMost: 4, reason: "작가 글에 남은 표기를 알려 주는 설명" },
   "domains/creator/editorial-remix/lenses/continuity-term-guard.ts": { atMost: 6, reason: "작가 글에서 찾아낸 표기와 견주는 값" },
-  "domains/creator/layer/StudioLayerNavigator.tsx": { atMost: 1, reason: "레이어 목록을 고치는 작업에서 함께 바꾼다" },
 };
 
 interface Finding {
@@ -65,9 +64,24 @@ function isCopy(node: ts.Node): boolean {
   return ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) || ts.isJsxText(node);
 }
 
+/** `const say = (…) => formatI18nTemplate(…)`처럼 파일 안에서 한 번 감싼 도우미도 조사를 푼다. */
+function resolvingCallsIn(tree: ts.SourceFile): ReadonlySet<string> {
+  const names = new Set(RESOLVING_CALLS);
+  const visit = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isArrowFunction(node.initializer)) {
+      const { body } = node.initializer;
+      if (ts.isCallExpression(body) && ts.isIdentifier(body.expression) && names.has(body.expression.text)) names.add(node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return names;
+}
+
 /** 두 벌 조사가 적힌 글 가운데 resolveJosa를 거치지 않는 것. 주석은 보지 않는다. */
 function unresolvedJosa(file: string, source: string): Finding[] {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const resolvingCalls = resolvingCallsIn(tree);
   const findings: Finding[] = [];
   const visit = (node: ts.Node, resolved: boolean): void => {
     if (isCopy(node) && !resolved) {
@@ -82,7 +96,7 @@ function unresolvedJosa(file: string, source: string): Finding[] {
         });
       }
     }
-    const resolves = ts.isCallExpression(node) && ts.isIdentifier(node.expression) && RESOLVING_CALLS.has(node.expression.text);
+    const resolves = ts.isCallExpression(node) && ts.isIdentifier(node.expression) && resolvingCalls.has(node.expression.text);
     ts.forEachChild(node, (child) => visit(child, resolved || resolves));
   };
   visit(tree, false);
@@ -108,6 +122,8 @@ describe("두 벌 조사가 화면까지 가지 않게 막기", () => {
       "const e = <p>{resolveJosa(`${name}이(가) 없어요`)}</p>;",
       "const f = formatI18nTemplate(bt(\"{name}을(를) 옮기기\", \"Move {name}\"), { name });",
       "const g = \"“{name}”은(는) 없어요\"; // 은(는)은 주석에 적어도 된다",
+      "const say = (ko, en, values) => formatI18nTemplate(bt(ko, en), values);",
+      "const h = say(\"{name}을(를) 옮겼어요\", \"Moved {name}\", { name });",
     ].join("\n");
     expect(unresolvedJosa("sample.tsx", source).map(({ line, placeholder }) => [line, placeholder]))
       .toEqual([[1, false], [3, false], [4, false], [7, true]]);

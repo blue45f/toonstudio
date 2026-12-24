@@ -61,7 +61,7 @@ import { currentStudioShortcut } from "../shortcuts/studio-command-shortcut";
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "./layers";
 import type { StudioCompositeChange } from "./studio-composite-folders";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const EMPTY_LIVE_LAYER_OWNERSHIP_BY_ITEM_ID: ReadonlyMap<
   string,
@@ -1050,7 +1050,7 @@ export function StudioLayerNavigator({
     } else if (intent.kind === "clip-to-target") {
       onAction({ type: "clip-items-to-target", ids: [...payload.ids], targetId: intent.targetId, targetGroupId: intent.targetGroupId });
       const targetLabel = displayItemById.get(intent.targetId)?.label ?? "대상 레이어";
-      setDragAnnouncement(`${payload.label}을(를) ${targetLabel}에 클리핑 마스크로 연결했어요.`);
+      setDragAnnouncement(resolveJosa(`${payload.label}을(를) ${targetLabel}에 클리핑 마스크로 연결했어요.`));
     } else if (intent.mode === "within-group" || intent.mode === "into-group") {
       onAction({
         type: "drop-items",

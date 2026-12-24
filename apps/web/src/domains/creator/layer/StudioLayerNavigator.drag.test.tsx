@@ -218,6 +218,7 @@ describe("StudioLayerNavigator drag workbench", () => {
       targetId: "back",
       targetGroupId: null,
     });
+    expect(liveAnnouncement()).toContain("인물 선화를 배경 채색에 클리핑 마스크로 연결했어요.");
 
     // 키보드 폴백: Alt+ArrowDown 순서 이동 및 Ctrl/Cmd+Alt+G 클리핑 토글
     const middleRow = layerRow(/인물 선화/);
