@@ -99,6 +99,14 @@ export function selectedColorizeHintFragments(
   return selectedColorizeHints(selection, groups).map(({ fragment }) => fragment);
 }
 
+/** 낱말 중간에서 우연히 이어지는 글자는 그 말로 보지 않는다. «layered hair»에는 «red hair»가 없다. */
+function hasPhrase(text: string, phrase: string): boolean {
+  for (let at = text.indexOf(phrase); at >= 0; at = text.indexOf(phrase, at + 1)) {
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1]!)) return true;
+  }
+  return false;
+}
+
 /**
  * 기본 프롬프트에 힌트 문장을 덧붙인다. 이미 들어 있는 문장은 중복 추가하지
  * 않으며, 상한을 넘기면 뒤쪽 힌트부터 빼서 기본 프롬프트를 지킨다.
@@ -112,7 +120,7 @@ export function compileColorizeHintPrompt(
 ): string {
   const base = basePrompt.trim();
   const fragments = selectedColorizeHints(selection, groups)
-    .filter(({ fragment, fragmentEn }) => !base.includes(fragment) && !base.includes(fragmentEn))
+    .filter(({ fragment, fragmentEn }) => !hasPhrase(base, fragment) && !hasPhrase(base, fragmentEn))
     .map(({ fragment, fragmentEn }) => (english ? fragmentEn : fragment));
   if (fragments.length === 0) return base.slice(0, STUDIO_AI_COLORIZE_PROMPT_MAX);
   const kept: string[] = [];
