@@ -1,4 +1,5 @@
 import { createStudioImageExportViewScopeTracker, type StudioImageExportViewScope } from "../export/studio-image-export-view-scope";
+import { studioExportedPage } from "../export/studio-draft-export";
 import { runStudioImageLayerExport } from "../export/studio-image-layer-export-runtime";
 import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "../export/studio-image-layer-export-contract";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
@@ -148,7 +149,11 @@ export function createStudioRasterExportOrchestration({
   };
   async function capturePage(page: PageState) {
     const master = getMasterElements?.() ?? masterElements;
-    if (hasVisibleLegacyMixboxStrokes([...(page.hideMaster ? [] : master), ...page.elements], page.groups ?? [])) throw new BrushStudioV6LegacyPigmentMigrationRequiredError();
+    const exportedMaster = studioExportedPage({ elements: master }).elements;
+    const assertDrawable = (source: PageState) => {
+      if (hasVisibleLegacyMixboxStrokes([...(source.hideMaster ? [] : exportedMaster), ...source.elements], source.groups ?? [])) throw new BrushStudioV6LegacyPigmentMigrationRequiredError();
+    };
+    assertDrawable(studioExportedPage(page));
     let capturedPage = page;
     const stage = await captureReadyStageForPage(page, (readyPage) => { capturedPage = readyPage; });
     const generation = getDocumentGeneration?.();
@@ -156,8 +161,9 @@ export function createStudioRasterExportOrchestration({
       if ((getMasterElements && getMasterElements() !== master) || (getDocumentGeneration && getDocumentGeneration() !== generation)) throw new Error("캡처 중 마스터 또는 원고가 바뀌어 내보내기를 중단했어요.");
     };
     assertCurrent();
-    if (hasVisibleLegacyMixboxStrokes([...(capturedPage.hideMaster ? [] : master), ...capturedPage.elements], capturedPage.groups ?? [])) throw new BrushStudioV6LegacyPigmentMigrationRequiredError();
-    return { stage, page: capturedPage, master, assertCurrent };
+    const exportedPage = studioExportedPage(capturedPage);
+    assertDrawable(exportedPage);
+    return { stage, page: exportedPage, master: exportedMaster, assertCurrent };
   }
 
   async function captureRawPageAtScale(

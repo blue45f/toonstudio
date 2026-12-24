@@ -77,7 +77,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
       onRequestCloseAndReturn={() => setExportMenuOpen(false)}
       renderAdditionalExports={(context) => (
         <Suspense fallback={null}>
-          <ImageLayerExportSection context={context} pageId={s.activePage.id} elements={s.activePage.elements}
+          <ImageLayerExportSection context={context} pageId={s.activePage.id} elements={s.activePage.elements} groups={s.activePage.groups}
             selectedId={s.selectedId} masterEditMode={s.masterEditMode} exportImages={handlers.exportCurrentPageImageAssets} onBusyChange={setImageBusy} />
           <PromoHandoffSection
             context={context}

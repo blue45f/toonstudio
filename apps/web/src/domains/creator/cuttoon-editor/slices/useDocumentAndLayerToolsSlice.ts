@@ -12,6 +12,7 @@ import { uid } from "../../workspace/studio-id";
 import { resolveStudioToolbarGroup } from "../../studio-menu-session-model";
 import { loadStudioCaptureReadinessRuntime } from "../../studio-page-lazy-ui";
 import { pageDisplayName } from "../../studio-page-meta";
+import { countVisibleStudioDrafts, exportWithStudioDraftChoice } from "../../export/studio-draft-export";
 import { runStudioPageSavePipeline } from "../../studio-page-save-pipeline";
 import {
   type SelectionFrame, type SelectionToolKind, beginPolyLassoSession, beginSelectionDrag,
@@ -284,7 +285,8 @@ export function useDocumentAndLayerToolsSlice({
       openLocalStudioFormalSave();
       return;
     }
-    await runStudioPageSavePipeline(status, {
+    const drafts = status === "published" ? countVisibleStudioDrafts([{ elements: master.elements }, ...pages]) : 0;
+    await exportWithStudioDraftChoice(drafts, () => runStudioPageSavePipeline(status, {
       studioAuthUserId, workId, remixId, sourceProjectId: studioRoute.projectId, sourceDocumentId: studioRoute.documentId, loggedIn, autosaveKey,
       linkedTitleId, linkedSeriesId, linkedChallengeId, location,
       navigate: studioReviewCaptureSaveNavigation(navigate, workId, options?.preserveEditor),
@@ -312,7 +314,7 @@ export function useDocumentAndLayerToolsSlice({
       clearAutosaveDurableAuthority, studioLifecycleDurableGenerationRef,
       studioRevisionProjectGenerationRef, studioLifecycleDurablePendingFingerprintRef,
       setSaving, setError,
-    });
+    }), "publish");
   }
 
   function continuePendingSaveIntent() {

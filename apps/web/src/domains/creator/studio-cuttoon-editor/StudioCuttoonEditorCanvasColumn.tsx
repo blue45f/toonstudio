@@ -18,6 +18,7 @@ import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRul
 import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../project/page-shell-runtime";
 import { StudioScrollViewportSubscriber } from "../workspace/StudioScrollViewportSubscriber";
 import { StudioLessonMissionBarSlot } from "./StudioLessonMissionBarSlot";
+import { useStudioDraftFreeStage } from "../export/use-studio-draft-export";
 import { StudioPixelSelectionHud } from "../StudioPixelSelectionHud";
 import { SELECTION_EXPAND_DEFAULT, expandContractSelection, setSelectionFeather, toggleSelectionInvert, type PixelSelection } from "../studio-selection-tools";
 import { cn } from "@/shared/lib/utils";
@@ -135,6 +136,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
   const opening = useStudioOpeningView({
     pages, activePage, master, suspended: isExporting || saving || timelapseCapturing || masterEditMode, project: s.composeWorkAssetPreviewPage,
   });
+  const exportStage = useStudioDraftFreeStage(localHiddenElementIds, activePage, studioFilterMaskMasterRenderElements);
   const bt = useBilingual("studio.characterQuickBar");
   const [charBarManual, setCharBarManual] = useState(false);
   const [charDismissKey, setCharDismissKey] = useState<string | null>(null);
@@ -332,7 +334,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           quickMaskTintCanvas={quickMaskTintCanvas}
           quickMaskTintColor={quickMaskTintColor}
           quickMaskTintOpacity={quickMaskTintOpacity}
-          localHiddenElementIds={localHiddenElementIds}
+          localHiddenElementIds={exportStage.hiddenIds}
           liveDraftDirectRef={liveDraftDirectRef}
           draftPreviewDynamicLayerRef={draftPreviewDynamicLayerRef}
           draftPreviewNormalLayerRef={draftPreviewNormalLayerRef}
@@ -346,7 +348,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           master={master}
           masterEditMode={masterEditMode}
           masterPanelOpen={masterPanelOpen}
-          masterRenderEls={studioFilterMaskMasterRenderElements}
+          masterRenderEls={exportStage.masterElements}
           mobileImmersive={mobileImmersive}
           mobileKeyboardInset={mobileKeyboardInset}
           navigate={navigate}

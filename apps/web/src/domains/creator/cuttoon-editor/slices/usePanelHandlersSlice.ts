@@ -240,14 +240,16 @@ export function usePanelHandlersSlice({
   } = rasterFilterDialogSlice;
   const { createEditableRasterCopyForInspector } = mainMenuSlice;
   const {
-    handleCopyToClipboard, handleDownload, handleDownloadAll, exportCurrentPageToRasterInterchange,
-    exportCurrentPageImageAssets, handleCapturePagesForPreset, handleCapturePagesForIndices,
-    handleExportPresetSlices, executePublishPackageExport, captureTimelapseStep, handleTimelapseRecordingStart,
-    handleTimelapseRecordingEnd, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
-    exportCurrentPageToInkMl, exportCurrentPageToWillV1, exportCurrentPageToPsd,
+    captureTimelapseStep, handleTimelapseRecordingStart, handleTimelapseRecordingEnd,
     downloadPublishPreflightReport, downloadPublishPackageManifest, downloadAiPublicSummary,
     currentStudioProjectSnapshot, reviewCapture
   } = quickActionsAndExportSlice;
+  const {
+    handleCopyToClipboard, handleDownload, handleDownloadAll, exportCurrentPageToRasterInterchange,
+    exportCurrentPageImageAssets, handleCapturePagesForPreset, handleCapturePagesForIndices,
+    handleExportPresetSlices, executePublishPackageExport, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
+    exportCurrentPageToInkMl, exportCurrentPageToWillV1, exportCurrentPageToPsd,
+  } = quickActionsAndExportSlice.artistExports;
   const {
     handleExportProject, handleExportProjectArchive, handleImportProject, handleImportProjectArchive,
     createNamedCheckpoint, removeNamedCheckpoint, restoreNamedCheckpoint, openOwnerFxPanel,

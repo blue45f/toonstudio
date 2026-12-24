@@ -3,6 +3,7 @@ import { useId, useRef, type ReactNode, type RefObject } from "react";
 
 import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioDraftExportOption } from "./StudioDraftExportOption";
 import { StudioExportScaleOptions } from "./StudioExportScaleOptions";
 import { EXPORT_FORMATS, canCopyImageToClipboard, exportFormatLabel } from "./studio-export";
 import { exportMenuText } from "./studio-export-menu-i18n";
@@ -20,13 +21,13 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 // headingId: 시트 머리 제목(없으면 같은 이름을 접근성 이름으로만). downloadRef: 바닥 행동 줄의 내려받기 단추.
 type StudioExportBasicOptionsProps = Pick<StudioExportMenuPanelProps, "canvasWidth" | "canvasHeight" | "exportScale" | "exportFormat" | "exportTransparent" | "watermark" | "isExporting" | "setExportScale" | "setExportFormat" | "setExportTransparent" | "setExportPresetId" | "setWatermark" | "onCopyToClipboard">
-  & { busy: boolean; activePage?: StudioExportPreviewPageLike | null; headingId?: string; downloadRef?: RefObject<HTMLButtonElement | null>; quality?: number; children?: ReactNode;
+  & { busy: boolean; activePage?: StudioExportPreviewPageLike | null; documentPages?: readonly object[] | null; headingId?: string; downloadRef?: RefObject<HTMLButtonElement | null>; quality?: number; children?: ReactNode;
     /** 접지 않고 형식·크기 바로 뒤에 두는 내보내기(여러 페이지 작품의 전체 저장). */ front?: ReactNode;
     /** `자세히` 안 다른 설정이 기본값과 다른지와, 처음부터 펼칠지. */ changedSettings?: readonly boolean[]; moreOpen?: boolean };
 
 /** 첫 화면: 내보낼 모습 · 형식 · 크기 · 요약. 나머지 설정은 `자세히` 하나에 모은다. 내려받기 단추는 시트 바닥 행동 줄에 있다. */
 export function StudioExportBasicOptions({
-  canvasWidth, canvasHeight, exportScale, exportFormat, exportTransparent, watermark, isExporting, busy, activePage, headingId, downloadRef, quality,
+  canvasWidth, canvasHeight, exportScale, exportFormat, exportTransparent, watermark, isExporting, busy, activePage, documentPages, headingId, downloadRef, quality,
   setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard, children, front, changedSettings = [], moreOpen,
 }: StudioExportBasicOptionsProps) {
   const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`, summaryRef = useRef<HTMLElement>(null);
@@ -44,6 +45,7 @@ export function StudioExportBasicOptions({
           <StudioExportCompositePreview previewId={`${instanceId}-preview`} page={activePage} canvasWidth={canvasWidth} canvasHeight={canvasHeight} exportFormat={exportFormat} exportTransparent={exportTransparent} watermark={watermark} />
         </div>
       ) : null}
+      {documentPages ? <StudioDraftExportOption pages={documentPages} disabled={locked} /> : null}
       {locked ? <p id={busyHelpId} aria-live="polite" className="mt-2 text-xs leading-5 text-fg-2">{exportMenuText("settingsBusy")}</p> : null}
       <fieldset className="mt-3 min-w-0" disabled={locked} aria-describedby={locked ? busyHelpId : formatHelpId}>
         <legend className="mb-1 text-xs font-semibold text-fg-2">{exportMenuText("format")}</legend>

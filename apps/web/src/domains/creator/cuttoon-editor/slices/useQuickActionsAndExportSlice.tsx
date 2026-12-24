@@ -3,7 +3,7 @@
 import { preloadStudioAssetToolPopoverBody } from "../../workspace/tool-belt-lazy-ui";
 import { hostErrorText } from "../../status-i18n/studio-host-reason-i18n";
 import { Command } from "lucide-react";
-import { type ReactNode, useCallback, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo } from "react";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioReviewCaptureHost } from "../../review/capture/useStudioReviewCaptureHost";
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
@@ -27,6 +27,8 @@ import { openStudioToolsCompanionForMenu } from "../../workspace/tools-companion
 import { stepStudioViewZoom } from "../../studio-view-controls";
 import type { StudioWillV1PageExportResult } from "../../export/studio-will-v1-export-bridge";
 import { useStudioRasterExportOrchestration } from "../../render/useStudioRasterExportOrchestration";
+import { setStudioDraftExportChoice, studioExportedPage } from "../../export/studio-draft-export";
+import { askingAboutStudioDrafts } from "../../export/studio-draft-export-handlers";
 import type { SvgExportResult } from "../../export/studio-svg-export";
 import type { DrawEl } from "../../studio-element-model";
 import type { StudioInkMlExportResult } from "../../workspace/inkml-interchange";
@@ -436,10 +438,7 @@ export function useQuickActionsAndExportSlice({
     setSelectedId, selectedId, setMasterEditMode, setIsExporting, setError, setCurrentPageId,
     onCopied: () => announceDrawingShortcut(translateBilingualPair("studio.copyPageImage", "이 페이지의 그림을 복사했어요", "Copied this page as an image")),
   });
-  const {
-    handleDownload, exportCurrentPageToRasterInterchange, exportCurrentPageImageAssets, handleDownloadAll,
-    handleCapturePagesForPreset, handleCapturePagesForIndices, handleExportPresetSlices,
-  } = rasterExportOrchestration;
+  const { handleCapturePagesForPreset, handleCapturePagesForIndices } = rasterExportOrchestration;
 
   // 게시 패키지 조립·검증·ZIP 다운로드는 export/studio-publish-package-export.ts 로 추출(B-04).
   // 가드(공동 문서·busy·캡처 완결성·목적지 재검증) 순서는 추출 모듈이 그대로 소유한다.
@@ -484,10 +483,11 @@ export function useQuickActionsAndExportSlice({
 
   // 현재 페이지 → 벡터 SVG 직렬화(요소 데이터 필요라 여기서 조립). 다운로드·고지는 내보내기 패널이 담당.
   async function exportCurrentPageToSvg(): Promise<SvgExportResult> {
+    const exported = studioExportedPage({ elements, groups });
     return runStudioExportCurrentPageToSvg({
       ensureSharedDocumentAvailableForExport,
       sharedDocRequiredError: hostErrorText("studio.hostError.sharedDocRequiredSvg", "공동 문서를 불러온 뒤 SVG로 내보낼 수 있어요."),
-      elements, canvasH, canvasW, bg, bgGrad, exportTransparent, groups, webtoonTheme,
+      elements: exported.elements, canvasH, canvasW, bg, bgGrad, exportTransparent, groups, webtoonTheme,
     });
   }
 
@@ -495,7 +495,7 @@ export function useQuickActionsAndExportSlice({
     return runStudioExportCurrentPageToVectorPdf({
       ensureSharedDocumentAvailableForExport,
       sharedDocRequiredError: hostErrorText("studio.hostError.sharedDocRequiredVectorPdf", "공동 문서를 불러온 뒤 벡터 PDF로 내보낼 수 있어요."),
-      handleCapturePagesForPreset, activePage, title,
+      handleCapturePagesForPreset, activePage: studioExportedPage(activePage), title,
       captureCreateFailedMessage: t("studio.hostStatus.vectorPdfCaptureCreateFailed", "벡터 PDF용 현재 페이지 캡처를 만들지 못했어요."),
     });
   }
@@ -504,7 +504,7 @@ export function useQuickActionsAndExportSlice({
     return runStudioExportCurrentPageToInkMl({
       ensureSharedDocumentAvailableForExport,
       sharedDocRequiredError: hostErrorText("studio.hostError.sharedDocRequiredInkMl", "공동 문서를 불러온 뒤 InkML로 내보낼 수 있어요."),
-      activePage,
+      activePage: studioExportedPage(activePage),
     });
   }
 
@@ -513,7 +513,7 @@ export function useQuickActionsAndExportSlice({
       throw new Error(hostErrorText("studio.hostError.sharedDocRequiredWill", "공동 문서를 불러온 뒤 WILL v1으로 내보낼 수 있어요."));
     }
     const pageGroups = activePage.groups ?? EMPTY_LAYER_GROUPS;
-    const drawElements = activePage.elements.filter(
+    const drawElements = studioExportedPage(activePage).elements.filter(
       (element): element is DrawEl =>
         element.type === "draw" && !isEffectivelyHidden(element, pageGroups),
     );
@@ -537,8 +537,8 @@ export function useQuickActionsAndExportSlice({
     setIsExporting(true);
     try {
       const { exportPagePsd } = await loadStudioPsdExportModule();
-      let capturedPage = activePage;
-      const stage = await captureReadyStageForPage(activePage, (page) => { capturedPage = page; });
+      let capturedPage = studioExportedPage(activePage);
+      const stage = await captureReadyStageForPage(activePage, (page) => { capturedPage = studioExportedPage(page); });
       const pageGroups = capturedPage.groups ?? EMPTY_LAYER_GROUPS;
       const panels = capturedPage.elements.filter((element) => element.type === "frame");
       const visible = capturedPage.elements.filter(
@@ -614,17 +614,19 @@ export function useQuickActionsAndExportSlice({
       select: selectCommentEditorTarget,
     },
   });
+  // 다른 원고를 열면 다시 묻는다. 앞 원고에서 고른 대로 조용히 빼거나 넣지 않는다.
+  useEffect(() => () => setStudioDraftExportChoice("ask"), [autosaveKey]);
+  const artistExports = askingAboutStudioDrafts({
+    ...rasterExportOrchestration, handleCopyToClipboard, executePublishPackageExport, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
+    exportCurrentPageToInkMl, exportCurrentPageToWillV1, exportCurrentPageToPsd,
+  }, { pages, activePage, masterElements: master.elements });
   forwardSlots.currentStudioProjectSnapshot = currentStudioProjectSnapshot;
-  forwardSlots.handleCopyToClipboard = handleCopyToClipboard;
+  forwardSlots.handleCopyToClipboard = artistExports.handleCopyToClipboard;
   forwardSlots.openStudioQuickActionsAtCanvasPointer = openStudioQuickActionsAtCanvasPointer;
   return {
-    handleCopyToClipboard, studioMainMenuGroups, quickActionsDisabledActions, quickAccessCatalog,
-    executeStudioQuickAccessCommand, mobileQuickActionsButton, rasterExportOrchestration, handleDownload,
-    handleDownloadAll, exportCurrentPageToRasterInterchange, exportCurrentPageImageAssets,
-    handleCapturePagesForPreset, handleCapturePagesForIndices, handleExportPresetSlices,
-    executePublishPackageExport, captureTimelapseStep, handleTimelapseRecordingStart,
-    handleTimelapseRecordingEnd, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
-    exportCurrentPageToInkMl, exportCurrentPageToWillV1, exportCurrentPageToPsd,
+    studioMainMenuGroups, quickActionsDisabledActions, quickAccessCatalog,
+    executeStudioQuickAccessCommand, mobileQuickActionsButton, rasterExportOrchestration, artistExports,
+    handleCapturePagesForIndices, captureTimelapseStep, handleTimelapseRecordingStart, handleTimelapseRecordingEnd,
     downloadPublishPreflightReport, downloadPublishPackageManifest, downloadAiPublicSummary,
     currentStudioProjectSnapshot, reviewCapture
   } as const;

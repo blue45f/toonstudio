@@ -61,11 +61,9 @@ import {
   type StudioBookLayoutSpecState,
 } from "./studio-export-book-spec";
 import { StudioExportBookLayoutSection } from "./StudioExportBookLayoutSection";
+import { useStudioExportedPages } from "./use-studio-draft-export";
 
-import type {
-  StudioRasterEncoded,
-  StudioRasterInterchangeFormat,
-} from "../render/studio-raster-interchange";
+import type { StudioRasterEncoded, StudioRasterInterchangeFormat } from "../render/studio-raster-interchange";
 import type { StudioInkMlExportResult } from "../workspace/inkml-interchange";
 import type { PsdExportResult } from "./studio-psd-export";
 import type { SvgExportResult } from "./studio-svg-export";
@@ -195,7 +193,7 @@ export interface StudioExportMenuPanelProps {
 export function StudioExportMenuPanel({
   canvasWidth, canvasHeight, exportScale, exportFormat, exportTransparent, exportPresetId, watermark,
   isExporting: parentExporting, exportTitle, pageCount, activePageIndex = 0, pageLabels, exportDpi = 72,
-  exportTrimWidthMm, exportTrimHeightMm, exportBleedMm, dialoguePages = null, setExportScale,
+  exportTrimWidthMm, exportTrimHeightMm, exportBleedMm, dialoguePages: documentPages = null, setExportScale,
   setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard,
   onDownloadCurrentPage, capturePagesForPreset, capturePagesForIndices, exportPresetSlicesFromDocument,
   exportCurrentPageToSvg, exportCurrentPageToVectorPdf, exportCurrentPageToInkMl,
@@ -203,6 +201,7 @@ export function StudioExportMenuPanel({
   sourceWorkId = null, onNavigateToPublish, renderAdditionalExports, renderPrimaryExport,
   externalCancellableBusy = false, onRequestCloseAndReturn, onWorkspaceAbortNotice,
 }: StudioExportMenuPanelProps) {
+  const dialoguePages = useStudioExportedPages(documentPages);
   const [panelDeliveryBusy, setPanelDeliveryBusy] = useState(false);
   const isExporting = parentExporting || panelDeliveryBusy;
   const cancelCtrl = useStudioExportCancelController({
@@ -1074,7 +1073,7 @@ export function StudioExportMenuPanel({
         canvasWidth={canvasWidth} canvasHeight={canvasHeight}
         exportScale={exportScale} exportFormat={exportFormat} exportTransparent={exportTransparent}
         watermark={watermark} isExporting={isExporting} busy={packageContext.busy}
-        activePage={activePreviewPage} headingId={sheetTitleId} downloadRef={downloadRef} quality={quality}
+        activePage={activePreviewPage} documentPages={documentPages} headingId={sheetTitleId} downloadRef={downloadRef} quality={quality}
         {...{ setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard }}
         moreOpen={rangeNeedsAttention} changedSettings={[usePageSelection || exportRangeIsPartial, exportPresetId !== null, geometryPresetId !== null, pdfPrintSpec.enabled, bookLayoutSpec.enabled, includeDialogueTxt]}
         front={pageCount > 1 ? renderPrimaryExport?.(packageContext) : undefined}

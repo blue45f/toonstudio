@@ -1,0 +1,103 @@
+/**
+ * 내보낼 때 밑그림을 함께 낼지 뺄지. 화면을 찍는 길과 원고 자료를 읽는 길이 여기서 같은 답을 본다.
+ *
+ * 빼는 동안에는 밑그림을 숨긴 것으로 넘긴다. 모든 형식이 숨긴 레이어를 이미 빼므로, 작가가 밑그림을 모두 숨기고
+ * 내보낸 것과 같은 그림이 나간다. 원고는 바꾸지 않는다.
+ */
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
+import { isStudioDraftElement, type StudioDraftCandidate } from "../layer/studio-draft-layers";
+import { confirmStudioDestructiveAction, type StudioDestructiveActionRequest } from "../workspace/destructive-action-preview";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
+/** `ask`면 밑그림이 처음 나가려 할 때 한 번 묻고, 그 답을 이 원고를 닫을 때까지 쓴다. */
+export type StudioDraftExportChoice = "ask" | "include" | "exclude";
+
+export interface StudioDraftExportPage {
+  readonly elements: readonly (StudioDraftCandidate & { readonly id: string; readonly hidden?: boolean })[];
+  readonly groups?: readonly LayerGroup[];
+}
+
+let choice: StudioDraftExportChoice = "ask";
+/** 밑그림을 빼고 내보내는 중인 작업 수. */
+let excluding = 0;
+const listeners = new Set<() => void>();
+const announce = (): void => { for (const listener of listeners) listener(); };
+
+export function subscribeStudioDraftExport(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+export const getStudioDraftExportChoice = (): StudioDraftExportChoice => choice;
+export const isExcludingStudioDrafts = (): boolean => excluding > 0;
+
+export function setStudioDraftExportChoice(next: StudioDraftExportChoice): void {
+  if (choice === next) return;
+  choice = next;
+  announce();
+}
+
+export function visibleStudioDraftIds({ elements, groups = [] }: StudioDraftExportPage): readonly string[] {
+  return elements.flatMap((element) => (isStudioDraftElement(element, groups) && !isEffectivelyHidden(element, groups) ? [element.id] : []));
+}
+
+export const countVisibleStudioDrafts = (pages: readonly StudioDraftExportPage[]): number =>
+  pages.reduce((total, page) => total + visibleStudioDraftIds(page).length, 0);
+
+/** 보이는 밑그림을 숨긴 것으로 적은 사본. 밑그림이 없으면 받은 것 그대로다. */
+export function hideStudioDrafts<Page extends StudioDraftExportPage>(page: Page): Page {
+  const drafts = new Set(visibleStudioDraftIds(page));
+  if (drafts.size === 0) return page;
+  return { ...page, elements: page.elements.map((element) => (drafts.has(element.id) ? { ...element, hidden: true } : element)) };
+}
+
+/** 내보내기가 읽을 페이지. 밑그림을 빼는 중이 아니면 받은 것 그대로다. */
+export const studioExportedPage = <Page extends StudioDraftExportPage>(page: Page): Page => (isExcludingStudioDrafts() ? hideStudioDrafts(page) : page);
+
+type StudioDraftExportPurpose = "export" | "publish";
+
+function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): StudioDestructiveActionRequest {
+  const text = (ko: string, en: string) => translateBilingualPair("studio.draftExport", ko, en);
+  const publishing = purpose === "publish";
+  return {
+    id: `studio.drafts.${purpose}`,
+    title: text("보이는 밑그림이 {count}개 있어요", "Drafts are visible ({count})").replace("{count}", String(count)),
+    intro: publishing
+      ? text(
+          "빼고 게시하면 밑그림을 모두 숨긴 것과 같은 그림이 독자에게 보여요.",
+          "If you leave them out, readers see the same picture as with every draft hidden.",
+        )
+      : text(
+          "빼고 내보내면 밑그림을 모두 숨긴 것과 같은 그림이 나가요. 고른 대로 계속 내보내고, 내보내기 창에서 바꿀 수 있어요.",
+          "If you leave them out, you get the same picture as with every draft hidden. We'll keep using your choice; change it in the export window.",
+        ),
+    losses: [],
+    reversibility: "document-untouched",
+    confirmLabel: publishing ? text("밑그림 빼고 게시하기", "Publish without drafts") : text("밑그림 빼고 내보내기", "Export without drafts"),
+    cancelLabel: publishing ? text("밑그림과 함께 게시하기", "Publish with drafts") : text("밑그림과 함께 내보내기", "Export with drafts"),
+  };
+}
+
+/**
+ * 나갈 밑그림이 있으면 작가가 고른 대로 내보낸다. 아직 고르지 않았으면 먼저 묻는다.
+ * 게시는 독자에게 바로 보이므로 내보낼 때 고른 것을 따르지 않고 매번 묻는다.
+ */
+export async function exportWithStudioDraftChoice<Result>(
+  draftCount: number, run: () => Promise<Result>, purpose: StudioDraftExportPurpose = "export",
+): Promise<Result> {
+  if (draftCount === 0) return run();
+  let excludes = choice === "exclude";
+  if (purpose === "publish" || choice === "ask") {
+    excludes = await confirmStudioDestructiveAction(draftExportRequest(draftCount, purpose));
+    if (purpose === "export") setStudioDraftExportChoice(excludes ? "exclude" : "include");
+  }
+  if (!excludes) return run();
+  excluding += 1;
+  announce();
+  try {
+    return await run();
+  } finally {
+    excluding -= 1;
+    announce();
+  }
+}

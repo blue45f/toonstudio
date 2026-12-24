@@ -167,7 +167,7 @@ export function useOptionsBarsSlice({
   const { activatePrimaryCanvasTool, activateDrawToolWithProperties } = drawingSessionSlice;
   const { studioPageElementsFromHistory } = stagePointerBindingSlice;
   const { openPixelSelectionTransform, openStudioFilter } = rasterFilterDialogSlice;
-  const { handleDownload } = quickActionsAndExportSlice;
+  const { handleDownload } = quickActionsAndExportSlice.artistExports;
   const { studioBrushCatalogHandlers, editSelectedElementText } = panelHandlersSlice;
 
   const studioMobileEditingDockHandlers = useStudioStableHandlers<StudioMobileEditingDockHandlers>({
