@@ -182,3 +182,21 @@ test("buildScopedTsconfig는 임시 디렉터리에서 실행해도 원본 프�
   });
   assert.equal(e2eMtsExists.mode, "scoped");
 });
+
+test("API↔웹 통합 변경 범위는 Nest 데코레이터 규약을 보존하되 웹 단독 설정은 바꾸지 않는다", (t) => {
+  const projectDir = mkdtempSync(join(tmpdir(), "toonstudio-api-web-scope-"));
+  const scratchDir = mkdtempSync(join(tmpdir(), "toonstudio-api-web-scratch-"));
+  t.after(() => {
+    rmSync(projectDir, { recursive: true, force: true });
+    rmSync(scratchDir, { recursive: true, force: true });
+  });
+  const project = join(projectDir, "tsconfig.json");
+  writeFileSync(project, JSON.stringify({ compilerOptions: { strict: true } }));
+  const web = join(projectDir, "apps/web/src/editor.ts");
+  const integration = join(projectDir, "tests/integration/api-web/api/modules/creator/creator.service.test.ts");
+  const config = (files) => JSON.parse(readFileSync(buildScopedTsconfig({ project, files, scratchDir }), "utf8"));
+  assert.equal(config([web]).compilerOptions?.experimentalDecorators, undefined);
+  const mixed = config([web, integration]);
+  assert.equal(mixed.compilerOptions?.experimentalDecorators, true);
+  assert.deepEqual(mixed.files, [web, integration]);
+});

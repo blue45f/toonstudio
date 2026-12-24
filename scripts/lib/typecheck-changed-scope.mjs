@@ -247,7 +247,12 @@ export function buildScopedTsconfig({ project, files, scratchDir }) {
   // 끌어오지만 변경 파일 몇 개만 볼 때는 빠지므로, 원본이 types를 정하지 않았다면 여기서 넣는다.
   const needsNodeTypes = !Array.isArray(baseConfig.compilerOptions?.types)
     && Boolean(baseTypeRoots?.some((root) => existsSync(resolve(root, "node"))));
+  // API↔웹 통합 테스트는 Nest의 parameter decorator가 있는 API 코드를 직접 가져온다.
+  // 웹 설정만 상속하면 이 테스트에 한해 정상 코드가 TS1206으로 거절된다. 검사 범위는 그대로 두고
+  // API tsconfig와 동일한 데코레이터 규약을 이 변경 범위 프로그램에만 적용한다.
+  const hasApiWebIntegration = uniqueFiles.some((file) => normalizeRepoPath(file, projectDir).startsWith("tests/integration/api-web/"));
   const compilerOptions = {
+    ...(hasApiWebIntegration ? { experimentalDecorators: true } : {}),
     ...(baseTypeRoots ? { typeRoots: baseTypeRoots } : {}),
     ...(needsNodeTypes ? { types: ["node"] } : {}),
   };
