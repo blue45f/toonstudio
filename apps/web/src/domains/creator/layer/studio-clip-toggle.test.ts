@@ -102,6 +102,24 @@ describe.each([["메뉴", fromMenu], ["Ctrl+Alt+G", fromShortcut], ["레이어 �
   },
 );
 
+describe.each([["메뉴", fromMenu], ["Ctrl+Alt+G", fromShortcut]] satisfies [string, Toggle][])("%s로 바꾸는 컷의 클리핑", (_path, toggle) => {
+  it("새로 걸지 않는다", () => {
+    expect(toggled(toggle, FRAME)).toBe(FRAME);
+  });
+
+  it("이미 걸린 컷은 캔버스가 자르고 있으므로 풀 수 있다", () => {
+    const clipped: El = { ...FRAME, clipBelow: true };
+    expect(isCut(clipped)).toBe(true);
+    expect(isCut(toggled(toggle, clipped))).toBe(false);
+  });
+});
+
+it("컷을 고르고 메뉴로 클리핑하려 하면 걸 수 없는 까닭을 알린다", () => {
+  const setError = vi.fn();
+  runStudioToggleSelectedClippingMask({ selected: FRAME, setError, patchEl: () => true, lockedMessage: "잠겨 있어요.", announceDrawingShortcut: vi.fn() });
+  expect(setError).toHaveBeenCalledWith(expect.stringContaining("컷은 다른 레이어를 담는 틀"));
+});
+
 describe("Ctrl+Alt+G", () => {
   it("바꾸지 못했으면 바꿨다고 말하지 않는다", () => {
     const said = vi.fn();

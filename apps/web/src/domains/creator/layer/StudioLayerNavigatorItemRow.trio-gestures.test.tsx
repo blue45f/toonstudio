@@ -123,6 +123,23 @@ describe("StudioLayerNavigatorItemRow T9 Layer Trio & Touch Gestures", () => {
     ).toBe(true);
   });
 
+  it("컷에는 클리핑을 새로 걸 수 없고 까닭을 알리지만, 걸려 있으면 어디에 있든 풀 수 있다", () => {
+    const handlers = makeHandlers();
+    const button = () => screen.getByRole<HTMLButtonElement>("button", { name: /펜선 레이어.*클리핑 마스크/ });
+    const { unmount } = renderItemRow(handlers, { ...BASE_ITEM, type: "frame" });
+    expect(button().disabled).toBe(true);
+    expect(button().title).toContain("컷은 다른 레이어를 담는 틀");
+    unmount();
+    for (const canClipBelow of [true, false]) {
+      const { unmount: close } = renderItemRow(handlers, { ...BASE_ITEM, type: "frame", clipBelow: true }, { canClipBelow });
+      expect(button().getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(button());
+      expect(handlers.onToggleItemClipBelow).toHaveBeenLastCalledWith("ink-layer", false);
+      close();
+    }
+    expect(handlers.onToggleItemClipBelow).toHaveBeenCalledTimes(2);
+  });
+
   it.each(["draw", "text", "bubble", "sticker", "frame", "focusLines", "speedLines", "adjustment"] as const)(
     "%s 레이어에는 칠한 픽셀이 없으므로 알파 잠금과 참조를 켤 수 없고 까닭을 알린다", (type) => {
       const handlers = makeHandlers();

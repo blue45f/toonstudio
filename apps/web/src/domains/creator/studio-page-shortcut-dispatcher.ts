@@ -20,7 +20,7 @@ import {
 } from "./studio-edit-controls";
 import { planGroupEscape, type GroupSelectionState } from "./workspace/group-selection";
 import { isEffectivelyLocked, type LayerGroup } from "./layer/layers";
-import { isStudioElementClipped, studioClipPatch } from "./layer/studio-clip-base";
+import { canToggleStudioElementClip, isStudioElementClipped, studioClipPatch } from "./layer/studio-clip-base";
 import { STUDIO_FILTER_SHORTCUTS } from "./project/page-editor-runtime-contracts";
 import {
   canRedoPixelSelectionHistory,
@@ -1220,7 +1220,7 @@ export function buildStudioShortcutHandler(
       } else if (mod && e.altKey && (e.key === "g" || e.key === "G" || e.key === "ㅎ")) {
         // Photoshop / ClipStudio / Figma: ⌥⌘G (Alt+Cmd+G / Alt+Ctrl+G) = 클리핑 마스크 토글
         e.preventDefault();
-        if (selected && selected.type !== "frame") {
+        if (selected && canToggleStudioElementClip(selected)) {
           const nextClip = !isStudioElementClipped(selected);
           if (patchEl(selected.id, studioClipPatch(selected, nextClip))) announceDrawingShortcut({ code: nextClip ? "clipMaskOn" : "clipMaskOff" });
         }

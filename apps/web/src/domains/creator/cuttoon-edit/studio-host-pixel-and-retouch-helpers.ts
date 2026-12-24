@@ -9,7 +9,7 @@ import type { ColorDropSession } from "../studio-colordrop-gesture";
 import { bindStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
-import { isStudioElementClipped, studioClipPatch } from "../layer/studio-clip-base";
+import { canToggleStudioElementClip, isStudioElementClipped, studioClipPatch } from "../layer/studio-clip-base";
 import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
 import { acquireProductStudioUiPreferencesRepository } from "../studio-legacy-editor-runtime-helpers";
 import type { StudioLiquifyMode } from "../filter/liquify-contract";
@@ -581,8 +581,10 @@ export function runStudioToggleSelectedClippingMask({
   readonly lockedMessage: string;
   readonly announceDrawingShortcut: (message: string) => void;
 }): void {
-  if (!selected || selected.type === "frame") {
-    setError(translateBilingualPair("studio.shortcutNotice", "클리핑할 레이어를 먼저 선택하세요.", "Select a layer to clip first."));
+  if (!selected || !canToggleStudioElementClip(selected)) {
+    setError(selected
+      ? translateBilingualPair("studio.shortcutNotice", "컷은 다른 레이어를 담는 틀이라 아래 레이어에 클리핑할 수 없어요.", "A panel holds other layers, so it can't be clipped to the layer below.")
+      : translateBilingualPair("studio.shortcutNotice", "클리핑할 레이어를 먼저 선택하세요.", "Select a layer to clip first."));
     return;
   }
   const clipped = isStudioElementClipped(selected);

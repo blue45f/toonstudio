@@ -60,11 +60,11 @@ function liveAnnouncement(): string {
   return [...document.querySelectorAll('[aria-live="polite"]')].map((node) => node.textContent ?? "").join(" ");
 }
 
-function renderNavigator(selectedIds: string[], extra: { onSelectionChange?: (ids: readonly string[]) => void; drawingToolActive?: boolean } = {}) {
+function renderNavigator(selectedIds: string[], extra: { onSelectionChange?: (ids: readonly string[]) => void; drawingToolActive?: boolean; items?: StudioLayerNavigatorItem[] } = {}) {
   const actions: StudioLayerNavigatorAction[] = [];
   render(
     <StudioLayerNavigator
-      items={ITEMS}
+      items={extra.items ?? ITEMS}
       groups={[]}
       selectedIds={selectedIds}
       pageKey="reorder-paths"
@@ -233,6 +233,15 @@ describe("StudioLayerNavigator drag workbench", () => {
     fireEvent.keyDown(bottomRow, { key: "g", code: "KeyG", ctrlKey: true, altKey: true });
     expect(actions).toHaveLength(actionCountBefore);
   });
+
+  it.each([["걸리지 않은 컷에는 새로 걸지 않는다", false, []], ["걸린 컷은 푼다", true, [{ type: "set-item-flag", id: "cut", flag: "clipBelow", value: false }]]] as const)(
+    "목록에서 Ctrl+Alt+G를 누르면 %s", (_name, clipBelow, expected) => {
+      const actions = renderNavigator(["cut"], {
+        items: [{ id: "cut", type: "frame", label: "둘째 컷", zIndex: 1, clipBelow }, { id: "back", type: "image", label: "배경 채색", zIndex: 0 }],
+      });
+      fireEvent.keyDown(layerRow(/둘째 컷/), { key: "g", code: "KeyG", ctrlKey: true, altKey: true });
+      expect(actions).toEqual(expected);
+    });
 
   it("uses the center of a group row as an explicit membership drop target", () => {
     const group = createLayerGroup("character", "캐릭터");

@@ -19,6 +19,11 @@ export function isStudioElementClipped(element: StudioClipFields): boolean {
   return element.clipBelow === true;
 }
 
+/** 컷은 다른 레이어를 담는 틀이라 새로 클리핑하지 않는다. 이미 걸린 컷은 캔버스와 내보내기가 그대로 자르므로 풀 수는 있어야 한다. */
+export function canToggleStudioElementClip(element: StudioClipFields): boolean {
+  return element.type !== "frame" || isStudioElementClipped(element);
+}
+
 /**
  * 아래 레이어에 클리핑하거나 푸는 변경. 어느 화면에서 바꾸든 이것을 쓴다.
  * 조정 레이어는 캔버스가 `clipToBelow`를 읽고 레이어 목록·PSD 내보내기는 둘 다 읽으므로 함께 적는다.

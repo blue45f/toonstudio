@@ -744,7 +744,7 @@ export function StudioLayerNavigator({
       if (event.repeat || target.kind !== "item") return;
       const item = target.entry.item;
       const clipGate = studioLiveSelectionEditGate({ selectedIds: [item.id], ownershipByItemId: liveOwnershipByItemId });
-      if (readOnly || target.entry.effectivelyLocked || clipGate.allowed === false || item.type === "frame" || item.zIndex <= 0) {
+      if (readOnly || target.entry.effectivelyLocked || clipGate.allowed === false || (!item.clipBelow && (item.type === "frame" || item.zIndex <= 0))) {
         setDragAnnouncement(clipGate.reason ?? (item.zIndex <= 0 ? "맨 아래 레이어에는 클리핑 마스크를 적용할 수 없어요." : "이 레이어의 클리핑 마스크를 바꿀 수 없어요."));
         return;
       }

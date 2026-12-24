@@ -289,7 +289,8 @@ export const StudioLayerNavigatorItemRow = memo(
     const handleTrioToggle = (flag: "clippingMask" | "alphaLock" | "reference") => {
       const nextValue = evaluateLayerRowTrioToggle({
         id: item.id, label: item.label, locked: trioDisabled, selected, opacity: committedOpacityPercent / 100,
-        clipBelow: item.clipBelow, alphaLocked: item.alphaLocked, fillReference: item.fillReference, canClipBelow, flag,
+        clipBelow: item.clipBelow, alphaLocked: item.alphaLocked, fillReference: item.fillReference, flag,
+        canClipBelow: canClipBelow || item.clipBelow === true,
       });
       if (nextValue === null) return;
       if (flag === "clippingMask") stableHandlers.onToggleItemClipBelow?.(item.id, nextValue);
@@ -338,12 +339,15 @@ export const StudioLayerNavigatorItemRow = memo(
     const trioEntries = showTrioControls
       ? ([
           stableHandlers.onToggleItemClipBelow && {
-            flag: "clippingMask" as const, active: item.clipBelow === true, disabled: trioDisabled || !canClipBelow,
+            flag: "clippingMask" as const, active: item.clipBelow === true,
+            disabled: trioDisabled || (!item.clipBelow && (!canClipBelow || item.type === "frame")),
             label: "클리핑", icon: LayerClipMaskIcon, iconActiveClass: "text-fg",
             ariaLabel: `${item.label} 아래 모양에 가두기${item.clipBelow ? " 해제" : ""} (클리핑 마스크)`,
-            title: canClipBelow
-              ? "클리핑: 아래 레이어의 그림 모양 안에만 얹혀 보여요"
-              : "맨 아래 레이어는 아래 기준 레이어가 없어 클리핑할 수 없어요",
+            title: item.type === "frame"
+              ? bt("컷은 다른 레이어를 담는 틀이라 아래 레이어에 클리핑할 수 없어요", "A panel holds other layers, so it can't be clipped to the layer below")
+              : canClipBelow
+                ? "클리핑: 아래 레이어의 그림 모양 안에만 얹혀 보여요"
+                : "맨 아래 레이어는 아래 기준 레이어가 없어 클리핑할 수 없어요",
           },
           stableHandlers.onToggleItemAlphaLock && {
             flag: "alphaLock" as const, active: item.alphaLocked === true, disabled: trioDisabled || (!hasPixels && !item.alphaLocked),

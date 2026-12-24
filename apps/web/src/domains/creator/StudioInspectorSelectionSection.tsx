@@ -21,7 +21,7 @@ import { containingPanel } from "./workspace/element-geometry";
 import { elementLabel } from "./workspace/element-label";
 import { executeStudioInspectorArmedToggle } from "./inspector/inspector-tool-transition";
 import { groupOfItem } from "./layer/layers";
-import { isStudioElementClipped, studioClipPatch } from "./layer/studio-clip-base";
+import { canToggleStudioElementClip, isStudioElementClipped, studioClipPatch } from "./layer/studio-clip-base";
 import {
   StudioBubbleTailControls,
   StudioBubbleAnchorPanel,
@@ -525,8 +525,8 @@ export function StudioInspectorSelectionSection({
                 아래 레이어에 클리핑
                 <input
                   type="checkbox"
-                  disabled={selected.type === "frame"}
-                  checked={selected.type !== "frame" && isStudioElementClipped(selected)}
+                  disabled={!canToggleStudioElementClip(selected)}
+                  checked={isStudioElementClipped(selected)}
                   onChange={(e) => patchEl(selected.id, studioClipPatch(selected, e.target.checked))}
                   className="size-4 accent-accent cursor-pointer disabled:cursor-default disabled:opacity-40"
                 />
