@@ -51,7 +51,7 @@ describe("Studio canvas and layer navigator selection boundary", () => {
       "selectedIds={marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : []}",
     );
     expect(inspectorSource).toContain("onSelectionChange={selectLayersFromNavigator}");
-    expect(inspectorSource).toContain('drawingToolActive={(tool === "draw" || (advancedFillActive && selected?.type !== "image")) && !masterEditMode}');
+    expect(inspectorSource).toContain('drawingToolActive={(tool === "draw" || (advancedFillActive && (selected?.type !== "image" || isStudioFillLayer(selected.id)))) && !masterEditMode}');
   });
 
   it("maps navigator 0/1/2+ selection back to the authoritative canvas selection shape", () => {
@@ -114,6 +114,8 @@ describe("Studio canvas and layer navigator selection boundary", () => {
     );
 
     const callNames = calls.map(calledIdentifier);
+    // 이미 골라져 있던 그림을 다시 누르면 선택이 바뀌지 않으므로, 작가가 골랐다는 것을 여기서 남긴다.
+    expect(callNames).toContain("rememberStudioPickedElement");
     expect(callNames).not.toContain("setSelectedId");
     expect(callNames).not.toContain("setMarqueeIds");
   });

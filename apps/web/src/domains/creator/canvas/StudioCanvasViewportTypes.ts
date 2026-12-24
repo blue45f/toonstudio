@@ -316,6 +316,8 @@ export interface StudioCanvasViewportProps {
   strokeGuideRef: StudioReadonlyRef<StudioLineNodeLike | null>;
   brushOpacity: number;
   bubbleShapeArmed: boolean;
+  /** 말풍선 꼬리가 가리킬 곳이나 색 범위의 색을 캔버스에서 찍는 중. */
+  canvasPickArmed: boolean;
   bubbleShapeDraft: { elId: string; points: number[]; } | null;
   bubbleShapeHandles: NodeEditHandle[];
   canvasFlipH: boolean;
@@ -634,6 +636,8 @@ export interface StudioCanvasViewportDocumentLayerProps {
   advancedFillPreview: StudioCanvasViewportProps["advancedFillPreview"];
   animTimeline: StudioCanvasViewportProps["animTimeline"];
   bubbleShapeArmed: StudioCanvasViewportProps["bubbleShapeArmed"];
+  canvasPickArmed: StudioCanvasViewportProps["canvasPickArmed"];
+  eyedropperActive: StudioCanvasViewportProps["eyedropperActive"];
   bubbleShapeDraft: StudioCanvasViewportProps["bubbleShapeDraft"];
   canvasInteractionBlocked: StudioCanvasViewportProps["canvasInteractionBlocked"];
   commentPinArmed: StudioCanvasViewportProps["commentPinArmed"];

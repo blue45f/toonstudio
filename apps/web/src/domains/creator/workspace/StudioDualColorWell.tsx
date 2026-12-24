@@ -35,6 +35,7 @@ export function StudioDualColorWell({
   onTransparentToggle,
   brushEraseAvailable = false,
   onRequestCanvasEyedropper,
+  onCanvasSampleStart,
   compact = false,
 }: {
   primary: string;
@@ -49,6 +50,8 @@ export function StudioDualColorWell({
   /** 지금 브러시로 지울 수 있을 때(펜) 투명색으로 칠하기 단추를 보인다. */
   brushEraseAvailable?: boolean;
   onRequestCanvasEyedropper?: () => void;
+  /** 스포이드를 켰을 때. 캔버스를 가리던 창은 여기서 닫아야 첫 누름에 색이 뽑힌다. */
+  onCanvasSampleStart?: () => void;
   compact?: boolean;
 }) {
   const history = useStudioSharedColorHistory(recent);
@@ -74,6 +77,19 @@ export function StudioDualColorWell({
     onPrimaryChange(color);
     history.rememberColor(color);
   };
+  // 캔버스를 가리던 창은 스포이드를 켤 때 함께 닫는다.
+  const sampling = (start: (() => void) | undefined) =>
+    start &&
+    (() => {
+      start();
+      onCanvasSampleStart?.();
+    });
+  const samplePrimary = sampling(
+    workspace?.onRequestSample ? () => workspace.sampleColor("primary") : onRequestCanvasEyedropper,
+  );
+  const sampleSecondary = sampling(
+    workspace?.onRequestSample ? () => workspace.sampleColor("secondary") : undefined,
+  );
 
   return (
     <div
@@ -94,11 +110,7 @@ export function StudioDualColorWell({
           triggerVariant={compact ? "swatch" : "labeled"}
           onRequestOpen={() => workspace?.requestDock("primary") ?? false}
           onPinToWorkspace={workspace ? () => workspace.pinDock("primary") : undefined}
-          onRequestCanvasEyedropper={
-            workspace?.onRequestSample
-              ? () => workspace.sampleColor("primary")
-              : onRequestCanvasEyedropper
-          }
+          onRequestCanvasEyedropper={samplePrimary}
         />
         {showSecondary ? (
           <LazyStudioColorPopover
@@ -110,9 +122,7 @@ export function StudioDualColorWell({
             triggerVariant="swatch"
             onRequestOpen={() => workspace?.requestDock("secondary") ?? false}
             onPinToWorkspace={workspace ? () => workspace.pinDock("secondary") : undefined}
-            onRequestCanvasEyedropper={
-              workspace?.onRequestSample ? () => workspace.sampleColor("secondary") : undefined
-            }
+            onRequestCanvasEyedropper={sampleSecondary}
           />
         ) : null}
       </div>
@@ -135,14 +145,13 @@ export function StudioDualColorWell({
         </StudioToolHintTarget>
       ) : null}
 
-      {onRequestCanvasEyedropper || workspace?.onRequestSample ? (
+      {samplePrimary ? (
         <button
           type="button"
           aria-label="캔버스 스포이드"
           onClick={() => {
             workspace?.onBeforePopupOpen();
-            if (workspace?.onRequestSample) workspace.sampleColor("primary");
-            else onRequestCanvasEyedropper?.();
+            samplePrimary();
           }}
           className={cn(
             "grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2 pointer-coarse:size-11",

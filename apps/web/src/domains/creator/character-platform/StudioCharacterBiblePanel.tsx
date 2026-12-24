@@ -11,7 +11,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -44,6 +44,7 @@ import {
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import { studioDeleteCharacterBibleEntryRequest } from "../workspace/destructive-command-catalog";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
+import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
 
 export interface StudioCharacterBiblePanelProps {
   open: boolean;
@@ -758,20 +759,7 @@ export function StudioCharacterBiblePanel({
   const [requestedCharacterId, setRequestedCharacterId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialogRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      globalThis.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onClose]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   if (!open || typeof document === "undefined") return null;
 

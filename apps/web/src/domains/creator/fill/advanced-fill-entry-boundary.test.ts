@@ -86,7 +86,13 @@ describe("Studio advanced fill entry boundary", () => {
   });
 
   it("delegates raster ambiguity and vector fallback to the canonical non-mutating entry decision", () => {
-    const toggle = nestedFunction("toggleAdvancedFill");
+    // 켜기와 레이어 바꾸기가 같은 함수로 대상을 맞추므로 함께 본다.
+    const move = nestedFunction("moveAdvancedFillToChosenLayer");
+    const arm = nestedFunction("armAdvancedFillVectorTarget");
+    const toggle = [
+      nestedFunction("toggleAdvancedFill"), arm, nestedFunction("advancedFillVectorReadyStatus"),
+      nestedFunction("advancedFillAmbiguousMessage"), nestedFunction("advancedFillUnavailableMessage"),
+    ].join("\n");
     const editor = nestedFunction("useCommentAndPixelTargetSlice");
 
     expect(source).toContain(
@@ -107,10 +113,11 @@ describe("Studio advanced fill entry boundary", () => {
       "const pendingAutoArm = takeStudioAdvancedFillAutoArmTarget(advancedFillAutoArmTargetRef)",
     );
     expect(advancedFillEffectsSource).toContain("const pendingAutoArm = ref.current");
-    expect(advancedFillEffectsSource).toContain("if (pendingAutoArm?.targetId === selectedId)");
+    expect(advancedFillEffectsSource).toContain("if (pendingAutoArm && pendingAutoArm.targetId === selectedId)");
     expect(advancedFillEffectsSource).toContain("setAdvancedFillVirtualTarget(pendingAutoArm.virtualTarget)");
     expect(advancedFillEffectsSource).toContain("setAdvancedFillStatus(pendingAutoArm.status)");
-    expect(toggle).toContain("virtualTarget: entry.target");
+    expect(toggle).toContain("armAdvancedFillVectorTarget(entry.target,");
+    expect(arm).toContain("advancedFillAutoArmTargetRef.current = { targetId, status, virtualTarget: target }");
     expect(toggle).toContain('selectInspectorRoute({ primary: "properties", image: "fill" }');
     expect(toggle).not.toContain(
       'openInspectorRoute({ primary: "properties", image: "fill" }, null)',
@@ -118,7 +125,16 @@ describe("Studio advanced fill entry boundary", () => {
     expect(toggle).toContain("setAdvancedFillActive(true)");
     expect(toggle).toContain("레이어에서 하나를 선택한 뒤 채우기를 다시 누르세요");
     expect(toggle).toContain("flushPendingStrokeCommitsRef.current()");
-    expect(toggle).toContain("setAdvancedFillVirtualTarget(entry.target)");
+    expect(arm).toContain("setAdvancedFillVirtualTarget(target)");
+    expect(toggle).toContain("layerId: findChosenFillLayer(groups)?.id ?? null");
+    // 레이어를 고른 것만으로 패널을 열거나 닫지 않고, 넣은 색이 들어간 최신 원고로 대상을 정한다.
+    expect(move).toContain("settleAdvancedFillRef.current(false)");
+    expect(move).toContain("const vectorInput = currentAdvancedFillVectorInput()");
+    expect(move.indexOf("settleAdvancedFillRef.current(false)")).toBeLessThan(move.indexOf("currentAdvancedFillVectorInput()"));
+    expect(move).toContain("rasterLayers: vectorInput.elements.filter(");
+    expect(move).toContain("layerId: chosen?.id ?? null");
+    expect(move).toContain("armAdvancedFillVectorTarget(entry.target,");
+    for (const other of ["setMobileSheet(", "selectInspectorRoute(", "disarmAllPixelTools(", "commit("]) expect(move).not.toContain(other);
     expect(toggle).toContain("적용 전까지 문서는 바뀌지 않아요");
     expect(toggle).not.toContain("rasterLayers.length === 0");
     expect(toggle).not.toContain("planStudioAdvancedFillVectorTarget(");
@@ -126,7 +142,11 @@ describe("Studio advanced fill entry boundary", () => {
     expect(toggle).not.toContain("setPages(");
     expect(toggle).not.toContain("commit(");
     expect(editor).toContain("const advancedFillEligibleRasterElements = elements.filter(");
-    expect(editor).toContain("advancedFillEligibleRasterElements.length === 1");
+    // 버튼을 막는 이유와 도구를 켜는 판단이 같은 기준으로 그림을 센다.
+    expect(editor).toContain("countStudioFillRasterChoices({");
+    expect(editor).toContain("layerId: findStudioChosenDrawingLayer(groups)?.id ?? null");
+    expect(toggle).toContain("selectedByArtist: selected !== null && isStudioPickedElement(selected.id)");
+    expect(toggle).toContain('existingRasterOnly: typeof advancedFillSettings.lassoFill === "string"');
     expect(editor).toContain("advancedFillHasVisibleVectorLineArt");
     expect(editor).not.toContain(
       "advancedFillRasterLayers.length === 0 && advancedFillHasVisibleVectorLineArt",

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -121,6 +122,10 @@ export function StudioCanvasPreviewAndRhythmOverlay({
     onChangeLightingPreset?.(next);
   };
 
+  const closeFromEffect = useEffectEvent(() => {
+    onClose();
+    returnFocus?.()?.focus({ preventScroll: true });
+  });
   useEffect(() => {
     if (!open || typeof document === "undefined") return;
     closeBtnRef.current?.focus({ preventScroll: true });
@@ -128,12 +133,11 @@ export function StudioCanvasPreviewAndRhythmOverlay({
       if (event.key !== "Escape" || event.defaultPrevented || isImeKeyboardEvent(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      onClose();
-      returnFocus?.()?.focus({ preventScroll: true });
+      closeFromEffect();
     };
     document.addEventListener("keydown", handleKeyDown, true);
     return () => document.removeEventListener("keydown", handleKeyDown, true);
-  }, [open, onClose, returnFocus]);
+  }, [open]);
 
   // 비파괴 조명 DNA 미리보기 속성을 캔버스 작업영역에 CSS 커스텀 속성으로만 연결한다.
   const activeShader = useMemo(() => {

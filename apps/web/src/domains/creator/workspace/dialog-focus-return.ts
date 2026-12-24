@@ -4,7 +4,9 @@
  * restores its own focus always wins: retry only while focus is on the document.
  */
 const MODAL_SELECTOR = '[aria-modal="true"]';
-const FALLBACK_ANCHOR_SELECTOR = "[data-studio-main-menu-trigger]";
+/** 펼친 메뉴 막대의 단추, 접힌 화면의 '메뉴', 휴대폰의 '⋯'. 화면마다 있는 것이 다르다. */
+const FALLBACK_ANCHOR_SELECTOR =
+  "[data-studio-main-menu-trigger], [data-studio-clarity-menu-trigger], [data-studio-clarity-more-trigger]";
 
 function asElement(node: Node | null): Element | null {
   return node?.nodeType === 1 ? (node as Element) : null;

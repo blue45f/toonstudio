@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, BookOpenText, Check, LoaderCircle, Plus, Compass, Trash2, UserRoundCog, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { WriterRoomWorkflowStaircaseSvg } from "../components/StudioWorkflowVisualDiagrams";
 import { confirmStudioDestructiveAction } from "./destructive-action-preview";
@@ -25,6 +25,7 @@ import {
 import { StudioOneClickAutopilotCard } from "../writer-room/StudioOneClickAutopilotCard";
 
 import type { StudioCharacterBibleEntry } from "../studio-character-bible";
+import { useStudioDialogFocus } from "./useStudioDialogFocus";
 
 export type { StudioWriterRoomCanvasPlanSummary } from "../StudioWriterRoomReviewSurfaces";
 
@@ -1265,14 +1266,6 @@ function DialogueSfxEditor({
   );
 }
 
-function focusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter((element) => !element.hasAttribute("hidden") && element.offsetParent !== null);
-}
-
 export function StudioWriterRoomPanel({
   open,
   onClose,
@@ -1311,47 +1304,7 @@ export function StudioWriterRoomPanel({
   ).length;
   const effectiveAiBusy = aiBusy || requestingAi;
 
-  useEffect(() => {
-    if (!open || typeof globalThis.document === "undefined") return;
-    const body = globalThis.document.body;
-    const previousOverflow = body.style.overflow;
-    const previousFocus = globalThis.document.activeElement as HTMLElement | null;
-    body.style.overflow = "hidden";
-    const frame = globalThis.requestAnimationFrame(() => dialogRef.current?.focus());
-
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = focusableElements(dialogRef.current);
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialogRef.current.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (!first || !last) return;
-      if (event.shiftKey && globalThis.document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && globalThis.document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      globalThis.cancelAnimationFrame(frame);
-      globalThis.removeEventListener("keydown", onKeyDown);
-      body.style.overflow = previousOverflow;
-      previousFocus?.focus?.();
-    };
-  }, [open, onClose]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   if (!open || typeof globalThis.document === "undefined") return null;
 

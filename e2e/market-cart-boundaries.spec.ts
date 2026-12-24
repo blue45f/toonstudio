@@ -187,8 +187,11 @@ test("견적 HTTP 503 뒤 재시도하면 변경된 가격을 새로 읽고 거�
   await seedCarts(context, { [`account:${ALICE}`]: [record.id] });
   await market.signIn(ALICE);
   await openMarket(page, "/market/cart");
+  // 장바구니가 가격을 한 번 읽은 뒤에 장애를 넣는다. 먼저 넣으면 첫 조회가 실패해 결제 링크가 나오지 않는다.
+  const checkout = cartRow(page, record.name).getByRole("link", { name: "이 소재 결제하기", exact: true });
+  await expect(checkout).toBeVisible();
   market.api.setQuoteStatus(record.id, 503);
-  await cartRow(page, record.name).getByRole("link", { name: "이 소재 결제하기", exact: true }).click();
+  await checkout.click();
   const retry = page.getByRole("alert").getByRole("button", { name: "다시 시도", exact: true });
   await expect(retry).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);

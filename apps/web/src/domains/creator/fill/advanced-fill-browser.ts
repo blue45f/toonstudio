@@ -16,8 +16,9 @@ import {
   type AdvancedFillRgba,
 } from "./advanced-fill";
 import type { StudioAdvancedFillSettings } from "./advanced-fill-settings";
+import { fillText } from "./advanced-fill-text";
 import { formatNumber } from "@/shared/lib/format";
-import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export { softenStudioAdvancedFillEdges } from "./advanced-fill";
 
@@ -477,8 +478,6 @@ export async function runStudioAdvancedFillInBrowser(
     target.release();
   }
 }
-
-const fillText = (ko: string, en: string) => translateBilingualPair("studio.advancedFill", ko, en);
 
 export function studioAdvancedFillResultMessage(result: StudioAdvancedFillBrowserResult): string {
   if (result.blockedReason === "area") {

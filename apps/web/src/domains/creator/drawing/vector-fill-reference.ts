@@ -19,7 +19,7 @@ import {
   STUDIO_ADVANCED_FILL_BROWSER_MAX_PIXELS,
   validateStudioAdvancedFillRasterDimensions,
 } from "../fill/advanced-fill-raster-safety";
-import { STUDIO_FILL_LAYER_ID_PREFIX } from "../fill/studio-fill-layer";
+import { studioFillLayerId } from "../fill/studio-fill-layer";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   createStudioOffscreenRasterSession,
@@ -1115,7 +1115,7 @@ export function planStudioAdvancedFillVectorTarget(
   return {
     ok: true,
     target: {
-      id: `${STUDIO_FILL_LAYER_ID_PREFIX}${stableIdHash(prepared.pageId)}-${sourceFingerprint.slice(-16)}`,
+      id: studioFillLayerId(`${stableIdHash(prepared.pageId)}-${sourceFingerprint.slice(-16)}`, input.elements),
       pageId: prepared.pageId,
       width: prepared.width,
       height: prepared.height,

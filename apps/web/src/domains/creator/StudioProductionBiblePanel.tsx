@@ -61,6 +61,7 @@ import {
   ensureStudioWorldWikiSettings,
   writeStudioWorldWikiSettings,
 } from "./workspace/world-wiki-store";
+import { useStudioDialogFocus } from "./workspace/useStudioDialogFocus";
 
 export interface StudioProductionBibleLinkOption {
   readonly id: string;
@@ -1008,20 +1009,7 @@ export function StudioProductionBiblePanel({
 }: StudioProductionBiblePanelProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialogRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      globalThis.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onClose]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   if (!open || typeof document === "undefined") return null;
 

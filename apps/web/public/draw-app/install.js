@@ -50,7 +50,7 @@
     if (!installButton) return;
     hideHelp();
     installButton.disabled = false;
-    installButton.textContent = '작품 보관함 열기';
+    installButton.textContent = '캔버스 열기';
     setStatus(message);
   };
 
@@ -62,7 +62,7 @@
   });
 
   window.addEventListener('appinstalled', () => {
-    showLaunch('설치를 마쳤습니다. 홈 화면에서 작품 보관함을 열 수 있습니다.');
+    showLaunch('설치를 마쳤습니다. 홈 화면에서 앱을 열면 바로 캔버스가 나옵니다.');
   });
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -82,7 +82,7 @@
     }
 
     if (canLaunch || isStandalone()) {
-      showLaunch('작품 보관함에서 원고를 선택하세요.');
+      showLaunch('캔버스를 열고 바로 그리세요.');
     } else if (installPrompt) {
       showReady();
     } else {
@@ -109,7 +109,7 @@
         const choice = await prompt.userChoice;
         if (canLaunch) return;
         if (choice.outcome === 'accepted') {
-          showLaunch('설치 요청을 수락했습니다. 작품 보관함에서 작업을 시작하세요.');
+          showLaunch('설치 요청을 수락했습니다. 캔버스를 열고 바로 그리세요.');
         } else {
           showManual();
           setStatus('설치를 취소했습니다. 다시 설치하려면 설치 방법을 확인하세요.');

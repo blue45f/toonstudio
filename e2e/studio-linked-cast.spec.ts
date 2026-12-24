@@ -328,7 +328,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         expect(snapshot.background.nodes).toHaveLength(1);
         expect(snapshot.background.nodes[0].name).toMatch(/등대/);
         expect(snapshot.background.camera.fovDegrees).toBeCloseTo(40);
-        expect(placement.position).toEqual([0, 0, 0]);
+        // 높이는 작업실이 발을 바닥에 맞추며 잰 몇 mm다. 가로 자리와 방향은 그대로여야 한다.
+        expect(placement.position).toEqual([0, expect.closeTo(0, 2), 0]);
         expect(placement.rotationY).toBe(0);
         assertClean();
       } finally {
@@ -531,7 +532,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(insert);
         await expect(assistant).toBeHidden({ timeout: PREPARE });
         const saved = await readStageSnapshot(page, info, "after-cancel");
-        expect(saved.placement.position).toEqual([2.8, 0, 0]);
+        expect(saved.placement.position).toEqual([2.8, expect.closeTo(0, 2), 0]);
         expect(saved.snapshot.background).toMatchObject({ output: { line: { enabled: true }, tone: { mode: "none" } } });
         await saveDraft(page);
         await page.close();

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -49,6 +49,15 @@ function scenario(destination: StudioPublishPackageDestination = "generic", aiUs
   const complianceResult = validateStudioPublishCompliance(compliance, destination, { aiUsage });
   return { plan, pages, snapshot, compliance, preflight, complianceResult,
     readiness: resolveStudioPublishPackageReadiness(plan, preflight, complianceResult) };
+}
+
+/** 다시 그린 뒤 예약됐을 수 있는 초점 이동까지 흘려보낸다. */
+async function flushAnimationFrame() {
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
+  });
 }
 
 beforeEach(() => { useI18n.getState().setLang("ko"); });
@@ -141,5 +150,28 @@ describe("패키지 화면과 실제 생성 경계의 필수 점검", () => {
     } else {
       expect(result.readiness.packageErrorCount).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("패키지 화면의 초점", () => {
+  it("부모가 다시 그려져도 초점이 그대로 있고 Esc는 지금 넘겨받은 함수를 부른다", async () => {
+    const result = scenario();
+    const firstClose = vi.fn();
+    const secondClose = vi.fn();
+    const shared = { open: true, settings: { ...result.plan.settings, includeCredits: true },
+      onSettingsChange: vi.fn(), onCreditsTextChange: vi.fn(), plan: result.plan,
+      preflightResult: result.preflight, complianceResult: result.complianceResult, onBeginExport: vi.fn() };
+    const view = render(<StudioPublishPackagePanel {...shared} onClose={() => firstClose()} />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+    const credits = screen.getByRole("textbox", { name: /출처·라이선스 내용/u });
+    credits.focus();
+
+    view.rerender(<StudioPublishPackagePanel {...shared} onClose={() => secondClose()} />);
+    await flushAnimationFrame();
+    expect(document.activeElement).toBe(credits);
+
+    fireEvent.keyDown(credits, { key: "Escape" });
+    expect(secondClose).toHaveBeenCalledOnce();
+    expect(firstClose).not.toHaveBeenCalled();
   });
 });

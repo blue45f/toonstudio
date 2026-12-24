@@ -11,7 +11,14 @@ interface ProofLine { rect: ProofRect; stack: number[]; samples: { x: number; y:
 export interface OpaqueTextContrastEvidence {
   selector: string; matches: number; target: number | null; leafText: boolean; ancestors: number[];
   nodes: ProofNode[]; lines: ProofLine[]; viewport: { width: number; height: number };
-  foreground: ProofColor | null; textFill: ProofColor | null; error?: string;
+  foreground: ProofColor | null; textFill: ProofColor | null; error?: string; select?: ProofSelect;
+}
+/** 단일 선택 상자의 실제 계산값. 화살표가 글자 칸을 건드리지 않는지는 판정 함수가 다시 계산한다. */
+interface ProofSelect { multiple: boolean; size: number; selected: number; above: string[]; textWidth: number; css: Record<string, string> }
+export interface SelectArrowContrastAssessment {
+  passed: boolean; reason: string; ratio?: number; minimumRatio?: number;
+  arrow?: ProofRect; textArea?: { left: number; right: number; textWidth: number };
+  foreground?: ProofColor; background?: ProofColor;
 }
 export interface OpaqueTextContrastAssessment {
   passed: boolean; reason: string; ratio?: number; minimumRatio?: number; surface?: number;
@@ -28,7 +35,8 @@ export function collectOpaqueTextContrastEvidence(selectors: string[]): OpaqueTe
   });
   const axe = (window as unknown as { axe?: {
     _tree?: unknown; setup: (node: Element) => unknown; teardown: () => void;
-    commons: { dom: { getTextElementStack: (node: Element) => Element[][] } };
+    commons: { dom: { getTextElementStack: (node: Element) => Element[][]; visuallySort: (left: unknown, right: unknown) => number } };
+    utils: { getNodeFromTree: (node: Element) => unknown };
   } }).axe;
   if (!axe || axe._tree) return selectors.map((selector) => failed(selector, "독립적인 axe 수집 상태가 아닙니다."));
   const canvas = new OffscreenCanvas(1, 1);
@@ -36,6 +44,23 @@ export function collectOpaqueTextContrastEvidence(selectors: string[]): OpaqueTe
   if (!context) {
     return selectors.map((selector) => failed(selector, "sRGB 색상 정규화를 사용할 수 없습니다."));
   }
+  // 글자 칸 어디든 덮는 요소를 모은다. 클릭을 통과시키는 장식은 elementsFromPoint에 없으므로 axe의 쌓임 순서로도 확인한다.
+  const coversOf = (target: Element, style: CSSStyleDeclaration): string[] => {
+    const box = target.getBoundingClientRect(); const size = (name: string) => Number.parseFloat(style.getPropertyValue(name));
+    const left = box.left + size("border-left-width") + size("padding-left"); const right = box.right - size("border-right-width") - size("padding-right");
+    const top = box.top + size("border-top-width"); const bottom = box.bottom - size("border-bottom-width");
+    const name = (node: Element | undefined) => node ? node.tagName.toLowerCase() + (node.id ? "#" + node.id : "") : "화면 밖";
+    const hit = [0.02, 0.25, 0.5, 0.75, 0.98].flatMap((fx) => [0.1, 0.5, 0.9].map((fy) => (
+      document.elementsFromPoint(left + (right - left) * fx, top + (bottom - top) * fy)[0]))).filter((node) => node !== target).map(name);
+    const own = axe.utils.getNodeFromTree(target);
+    const painted = [...document.body.querySelectorAll("*")].filter((node) => {
+      if (node.contains(target) || target.contains(node) || getComputedStyle(node).visibility !== "visible") return false;
+      const other = axe.utils.getNodeFromTree(node);
+      return [...node.getClientRects()].some((rect) => rect.left < right - 0.5 && rect.right > left + 0.5 && rect.top < bottom - 0.5
+        && rect.bottom > top + 0.5) && (!other || !own || axe.commons.dom.visuallySort(other, own) < 0);
+    }).map(name);
+    return [...new Set([...hit, ...painted])];
+  };
   const color = (css: string): ProofColor => {
     if (!/^(?:rgba?|oklch)\([^()]+\)$/u.test(css) || /\b(?:none|nan|infinity)\b/iu.test(css) || !CSS.supports("color", css)) {
       throw new Error("지원하지 않는 실제 CSS 색상입니다: " + css);
@@ -111,7 +136,23 @@ export function collectOpaqueTextContrastEvidence(selectors: string[]): OpaqueTe
           for (let owner = root.parentElement; owner; owner = owner.parentElement) remember(owner);
         }
         const style = getComputedStyle(target);
-        return { selector, matches: 1, target: remember(target), ancestors, nodes: [...nodes.values()], lines,
+        let select: ProofSelect | undefined;
+        if (target instanceof HTMLSelectElement) {
+          context.font = "1px monospace"; const fallback = context.font;
+          // font-feature-settings가 있으면 style.font가 빈 문자열이라 낱개 값으로 조립한다. 캔버스가 못 옮기는 글꼴 설정은 거절한다.
+          context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          context.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
+          if (context.font === fallback || style.fontVariant !== "normal" || style.fontVariationSettings !== "normal"
+            || style.getPropertyValue("font-stretch") !== "100%") throw new Error("선택 상자의 실제 글꼴로 글자 폭을 재지 못했습니다.");
+          const names = ["appearance", "direction", "writing-mode", "text-align", "text-indent", "text-transform", "word-spacing", "line-height",
+            "padding-left", "padding-right", "background-repeat", "background-attachment", "background-origin", "background-size",
+            "background-position", "box-shadow"];
+          select = { multiple: target.multiple, size: target.size, selected: target.selectedOptions.length,
+            above: coversOf(target, style),
+            textWidth: context.measureText(target.selectedOptions[0]?.label ?? "").width,
+            css: Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)])) };
+        }
+        return { selector, ...(select ? { select } : {}), matches: 1, target: remember(target), ancestors, nodes: [...nodes.values()], lines,
           leafText: target.tagName === "P" && target.childNodes.length > 0 && [...target.childNodes].every((node) => node.nodeType === Node.TEXT_NODE)
             && Boolean(target.textContent?.trim()) && stacks.length === textRects.length,
           viewport: { width: innerWidth, height: innerHeight }, foreground: color(style.color),
@@ -121,30 +162,23 @@ export function collectOpaqueTextContrastEvidence(selectors: string[]): OpaqueTe
   } finally { if (setup) axe.teardown(); }
 }
 
-/** DOM 수집 증거만 읽는다. 누락·합성 효과·실제 가림·다른 유형의 axe 미판정은 승인하지 않는다. */
-export function assessOpaqueTextContrastEvidence(input: unknown): OpaqueTextContrastAssessment {
-  const fail = (reason: string): OpaqueTextContrastAssessment => ({ passed: false, reason });
-  const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
-  const validRect = (value: unknown): value is ProofRect => object(value)
-    && [value.x, value.y, value.width, value.height].every((item) => typeof item === "number" && Number.isFinite(item))
-    && Number(value.width) >= 0 && Number(value.height) >= 0;
-  const validColor = (value: unknown): value is ProofColor => object(value) && typeof value.css === "string" && value.css.length > 0
-    && value.colorSpace === "srgb" && typeof value.alpha === "number" && Number.isFinite(value.alpha) && value.alpha >= 0 && value.alpha <= 1
-    && Array.isArray(value.rgba) && value.rgba.length === 4 && value.rgba.every((item) => Number.isInteger(item) && item >= 0 && item <= 255)
-    && value.rgba[3] === Math.round(value.alpha * 255);
-  const same = (left: readonly number[], right: readonly number[]) => left.length === right.length && left.every((id, index) => id === right[index]);
-  if (!object(input)) return fail("증거가 없습니다.");
-  const evidence = input as unknown as OpaqueTextContrastEvidence;
-  if (evidence.error || evidence.matches !== 1 || evidence.leafText !== true || typeof evidence.selector !== "string"
-    || !Array.isArray(evidence.nodes) || !Array.isArray(evidence.ancestors) || !Array.isArray(evidence.lines)
-    || evidence.lines.length < 2 || !validColor(evidence.foreground) || !validColor(evidence.textFill)
-    || !object(evidence.viewport) || !Number.isFinite(evidence.viewport.width) || !Number.isFinite(evidence.viewport.height)
-    || evidence.viewport.width <= 0 || evidence.viewport.height <= 0) return fail("필수 수집 증거가 없거나 지원하지 않는 텍스트입니다.");
+const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const validRect = (value: unknown): value is ProofRect => object(value)
+  && [value.x, value.y, value.width, value.height].every((item) => typeof item === "number" && Number.isFinite(item))
+  && Number(value.width) >= 0 && Number(value.height) >= 0;
+const validColor = (value: unknown): value is ProofColor => object(value) && typeof value.css === "string" && value.css.length > 0
+  && value.colorSpace === "srgb" && typeof value.alpha === "number" && Number.isFinite(value.alpha) && value.alpha >= 0 && value.alpha <= 1
+  && Array.isArray(value.rgba) && value.rgba.length === 4 && value.rgba.every((item) => Number.isInteger(item) && item >= 0 && item <= 255)
+  && value.rgba[3] === Math.round(value.alpha * 255);
+const same = (left: readonly number[], right: readonly number[]) => left.length === right.length && left.every((id, index) => id === right[index]);
+
+/** 노드 증거를 검사해 id별로 돌려준다. 손상됐으면 거절 사유를 돌려준다. */
+function verifiedNodes(input: readonly ProofNode[]): Map<number, ProofNode> | string {
   const nodes = new Map<number, ProofNode>();
   const optionalString = (value: unknown) => value === null || typeof value === "string";
   const nodeIds = (value: unknown): value is number[] => Array.isArray(value)
     && value.every((id) => Number.isInteger(id) && id > 0) && new Set(value).size === value.length;
-  for (const node of evidence.nodes) {
+  for (const node of input) {
     if (!object(node) || !Number.isInteger(node.id) || node.id < 1 || nodes.has(node.id) || typeof node.tag !== "string"
       || !(node.parent === null || Number.isInteger(node.parent)) || !(node.svg === null || Number.isInteger(node.svg))
       || !validRect(node.rect) || !validColor(node.background) || !object(node.effects) || typeof node.generated !== "boolean"
@@ -153,21 +187,50 @@ export function assessOpaqueTextContrastEvidence(input: unknown): OpaqueTextCont
       || !optionalString(node.ariaHidden) || !optionalString(node.role) || !optionalString(node.href) || !optionalString(node.editable)
       || !(node.tabIndex === null || Number.isInteger(node.tabIndex)) || typeof node.directText !== "string"
       || !Array.isArray(node.pseudoContent) || node.pseudoContent.length !== 2 || !node.pseudoContent.every((content) => typeof content === "string")) {
-      return fail("DOM 노드 증거가 손상됐습니다.");
+      return "DOM 노드 증거가 손상됐습니다.";
     }
     nodes.set(node.id, node);
   }
   for (const node of nodes.values()) {
     if (node.children.some((id) => nodes.has(id) && nodes.get(id)!.parent !== node.id)
       || (node.parent !== null && nodes.has(node.parent) && !nodes.get(node.parent)!.children.includes(node.id))) {
-      return fail("실제 부모·자식 소유권 증거가 서로 다릅니다.");
+      return "실제 부모·자식 소유권 증거가 서로 다릅니다.";
     }
   }
+  return nodes;
+}
+
+/** 대상에서 html까지 끊기지 않은 실제 조상만 돌려준다. */
+function verifiedAncestors(evidence: OpaqueTextContrastEvidence, nodes: ReadonlyMap<number, ProofNode>, tag: string): ProofNode[] | null {
   const ancestry = evidence.ancestors.map((id) => nodes.get(id));
   if (ancestry.length < 2 || ancestry.some((node) => !node) || new Set(evidence.ancestors).size !== ancestry.length
-    || ancestry[0]?.id !== evidence.target || ancestry[0]?.tag !== "p" || ancestry.at(-1)?.tag !== "html"
-    || ancestry.some((node, index) => node?.parent !== (ancestry[index + 1]?.id ?? null))) return fail("원본 조상 경계가 불완전합니다.");
-  const ancestors = ancestry as ProofNode[];
+    || ancestry[0]?.id !== evidence.target || ancestry[0]?.tag !== tag || ancestry.at(-1)?.tag !== "html"
+    || ancestry.some((node, index) => node?.parent !== (ancestry[index + 1]?.id ?? null))) return null;
+  return ancestry as ProofNode[];
+}
+
+function contrastRatio(first: readonly number[], second: readonly number[]): number {
+  const luminance = (rgba: readonly number[]) => rgba.slice(0, 3).reduce((sum, channel, index) => {
+    const value = channel / 255; return sum + (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][index]!;
+  }, 0);
+  const left = luminance(first); const right = luminance(second);
+  return (Math.max(left, right) + 0.05) / (Math.min(left, right) + 0.05);
+}
+
+/** DOM 수집 증거만 읽는다. 누락·합성 효과·실제 가림·다른 유형의 axe 미판정은 승인하지 않는다. */
+export function assessOpaqueTextContrastEvidence(input: unknown): OpaqueTextContrastAssessment {
+  const fail = (reason: string): OpaqueTextContrastAssessment => ({ passed: false, reason });
+  if (!object(input)) return fail("증거가 없습니다.");
+  const evidence = input as unknown as OpaqueTextContrastEvidence;
+  if (evidence.error || evidence.matches !== 1 || evidence.leafText !== true || typeof evidence.selector !== "string"
+    || !Array.isArray(evidence.nodes) || !Array.isArray(evidence.ancestors) || !Array.isArray(evidence.lines)
+    || evidence.lines.length < 2 || !validColor(evidence.foreground) || !validColor(evidence.textFill)
+    || !object(evidence.viewport) || !Number.isFinite(evidence.viewport.width) || !Number.isFinite(evidence.viewport.height)
+    || evidence.viewport.width <= 0 || evidence.viewport.height <= 0) return fail("필수 수집 증거가 없거나 지원하지 않는 텍스트입니다.");
+  const nodes = verifiedNodes(evidence.nodes);
+  if (typeof nodes === "string") return fail(nodes);
+  const ancestors = verifiedAncestors(evidence, nodes, "p");
+  if (!ancestors) return fail("원본 조상 경계가 불완전합니다.");
   const noEffects = ["filter", "backdrop-filter", "background-image", "text-shadow", "mask-image", "clip-path", "transform", "translate", "rotate", "scale", "border-image-source"];
   for (const node of ancestors) {
     const css = node.effects;
@@ -245,13 +308,102 @@ export function assessOpaqueTextContrastEvidence(input: unknown): OpaqueTextCont
     roots.add(root.id); owners.add(owner.id);
   }
   if (owners.size !== 1) return fail("행별 차이의 장식 소유자가 서로 다릅니다.");
-  const luminance = (rgba: number[]) => rgba.slice(0, 3).reduce((sum, channel, index) => {
-    const value = channel / 255; return sum + (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][index]!;
-  }, 0);
-  const foreground = luminance(evidence.foreground.rgba); const background = luminance(surface.background.rgba);
-  const ratio = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+  const ratio = contrastRatio(evidence.foreground.rgba, surface.background.rgba);
   if (!Number.isFinite(ratio) || ratio < 4.5) return fail("실제 sRGB 글자·배경 대비가 4.5:1 미만입니다.");
   return { passed: true, reason: "동일한 불투명 단색 배경 뒤 소유권이 확인된 비대화형 장식 차이만 있으며 실제 글자 대비를 독립적으로 확인했습니다.",
     ratio, minimumRatio: 4.5, surface: surface.id, lineCount: evidence.lines.length, identicalPrefix: prefixes[0],
     decorativeDifference: difference, decorativeOwner: [...owners][0], decorativeRoots: [...roots], foreground: evidence.foreground, background: surface.background };
+}
+
+/** 계산된 px 하나만 읽는다. 다른 단위나 여러 값은 NaN이라 뒤 비교에서 거절된다. */
+const pixels = (value: string | undefined): number => /^-?\d+(?:\.\d+)?px$/u.test(value ?? "") ? Number.parseFloat(value!) : Number.NaN;
+
+/** 계산된 background-position 한 축을 그림의 시작 좌표로 바꾼다. */
+function backgroundOffset(value: string | undefined, free: number): number {
+  const match = /^(?:calc\((-?[\d.]+)% ([+-]) ([\d.]+)px\)|(-?[\d.]+)%|(-?[\d.]+)px)$/u.exec(value ?? "");
+  if (!match) return Number.NaN;
+  if (match[5] !== undefined) return Number(match[5]);
+  if (match[4] !== undefined) return free * Number(match[4]) / 100;
+  return free * Number(match[1]) / 100 + (match[2] === "-" ? -1 : 1) * Number(match[3]);
+}
+
+/** 배경 그림이 data SVG 한 장일 때만 그려지는 상자를 padding 상자 기준으로 계산한다. */
+function arrowBox(image: string | undefined, css: Record<string, string>, width: number, height: number): ProofRect | null {
+  const source = /^url\("data:image\/svg\+xml,([^"\\]+)"\)$/u.exec(image ?? "")?.[1];
+  const size = /^(\S+) (\S+)$/u.exec(css["background-size"] ?? "") ?? /^(\S+)()$/u.exec(css["background-size"] ?? "");
+  const position = /^(calc\([^()]+\)|\S+) (calc\([^()]+\)|\S+)$/u.exec(css["background-position"] ?? "");
+  if (!source || !size || !position || css["background-repeat"] !== "no-repeat" || css["background-attachment"] !== "scroll"
+    || css["background-origin"] !== "padding-box") return null;
+  const arrowWidth = pixels(size[1]);
+  let arrowHeight = pixels(size[2]);
+  if (size[2] === "auto" || size[2] === "") {
+    // 높이가 auto면 SVG가 직접 적은 크기의 비율로만 정한다.
+    const root = /^(?:%3C|<)svg\s(?:(?!%3E|>).)*/iu.exec(source)?.[0] ?? "";
+    const natural = (name: string) => Number(new RegExp(`\\s${name}='(\\d+(?:\\.\\d+)?)'`, "u").exec(root)?.[1]);
+    arrowHeight = arrowWidth * natural("height") / natural("width");
+  }
+  const box = { x: backgroundOffset(position[1], width - arrowWidth), y: backgroundOffset(position[2], height - arrowHeight),
+    width: arrowWidth, height: arrowHeight };
+  return validRect(box) && box.width > 0 && box.height > 0 ? box : null;
+}
+
+/** 안쪽 그림자가 글자 칸까지 번지지 않는지 본다. 바깥 그림자는 상자 안쪽 색을 바꾸지 않는다. */
+function shadowStaysOnEdge(shadow: string | undefined, horizontal: number, vertical: number): boolean {
+  if (shadow === "none") return true;
+  if (!shadow) return false;
+  return shadow.replaceAll(/[a-z]+\([^()]*\)/gu, "").split(",").every((layer) => {
+    const parts = layer.trim().split(/\s+/u); const inset = parts.at(-1) === "inset";
+    const values = (inset ? parts.slice(0, -1) : parts).map(pixels);
+    if (values.length !== 4 || values.some((value) => !Number.isFinite(value))) return false;
+    const [x, y, blur, spread] = values as [number, number, number, number];
+    return !inset || (Math.abs(x) + blur + spread <= horizontal && Math.abs(y) + blur + spread <= vertical);
+  });
+}
+
+/** 단일 선택 상자의 화살표 그림이 끝쪽 여백 안에만 있을 때, 글자색과 상자 자체 단색 배경의 대비를 증명한다. */
+export function assessSelectArrowContrastEvidence(input: unknown): SelectArrowContrastAssessment {
+  const fail = (reason: string): SelectArrowContrastAssessment => ({ passed: false, reason });
+  if (!object(input)) return fail("증거가 없습니다.");
+  const evidence = input as unknown as OpaqueTextContrastEvidence;
+  const select = evidence.select;
+  if (evidence.error || evidence.matches !== 1 || typeof evidence.selector !== "string" || !Array.isArray(evidence.nodes)
+    || !Array.isArray(evidence.ancestors) || !validColor(evidence.foreground) || !validColor(evidence.textFill)
+    || !object(select) || !object(select.css)) return fail("필수 수집 증거가 없거나 선택 상자가 아닙니다.");
+  const { css } = select;
+  if (select.multiple !== false || !Number.isInteger(select.size) || select.size < 0 || select.size > 1 || select.selected !== 1
+    || !Array.isArray(select.above) || select.above.length > 0) return fail("가려지지 않은 단일 선택 상자가 아닙니다.");
+  const nodes = verifiedNodes(evidence.nodes);
+  if (typeof nodes === "string") return fail(nodes);
+  const ancestors = verifiedAncestors(evidence, nodes, "select");
+  if (!ancestors) return fail("원본 조상 경계가 불완전합니다.");
+  const plain = ["filter", "backdrop-filter", "mask-image", "clip-path", "transform", "translate", "rotate", "scale"];
+  if (ancestors.some(({ effects }) => effects.opacity !== "1" || effects.visibility !== "visible" || !effects.display || effects.display === "none"
+    || effects.zoom !== "1" || effects.clip !== "auto" || effects["mix-blend-mode"] !== "normal"
+    || plain.some((property) => effects[property] !== "none"))) return fail("선택 상자나 조상에 합성 효과가 있습니다.");
+  const target = ancestors[0]!; const { effects } = target;
+  if (target.generated || effects["background-blend-mode"] !== "normal" || effects["background-clip"] !== "border-box" || effects["text-shadow"] !== "none"
+    || effects["border-image-source"] !== "none" || effects["-webkit-text-stroke-width"] !== "0px") return fail("선택 상자 자체의 칠이 단순하지 않습니다.");
+  if (css.appearance !== "none" || css.direction !== "ltr" || css["writing-mode"] !== "horizontal-tb" || !["start", "left"].includes(css["text-align"] ?? "")
+    || css["text-indent"] !== "0px" || css["text-transform"] !== "none" || css["word-spacing"] !== "0px") return fail("왼쪽에서 시작하는 가로쓰기 선택 상자만 증명합니다.");
+  if (target.background.alpha !== 1) return fail("선택 상자의 배경색이 불투명하지 않습니다.");
+  if (evidence.foreground.alpha !== 1 || evidence.textFill.alpha !== 1 || !same(evidence.foreground.rgba, evidence.textFill.rgba)) {
+    return fail("불투명한 실제 글자색을 증명할 수 없습니다.");
+  }
+  const left = pixels(css["padding-left"]); const right = pixels(css["padding-right"]);
+  const width = target.rect.width - pixels(effects["border-left-width"]) - pixels(effects["border-right-width"]);
+  const height = target.rect.height - pixels(effects["border-top-width"]) - pixels(effects["border-bottom-width"]);
+  const textRight = width - right;
+  if (![left, right, width, height].every((value) => Number.isFinite(value) && value >= 0)
+    || !Number.isFinite(select.textWidth) || select.textWidth <= 0 || left + select.textWidth > textRight + 0.01) return fail("글자가 여백 안쪽 칸에 다 들어간다고 볼 수 없습니다.");
+  const corners = ["top-left", "top-right", "bottom-left", "bottom-right"].map((corner) => pixels(effects[`border-${corner}-radius`]));
+  if (!corners.every((radius) => radius >= 0 && radius <= Math.min(left, right))) return fail("둥근 모서리가 글자 칸에 닿을 수 있습니다.");
+  if (!shadowStaysOnEdge(css["box-shadow"], left, (height - pixels(css["line-height"])) / 2)) return fail("안쪽 그림자가 글자 칸에 닿을 수 있습니다.");
+  const arrow = arrowBox(effects["background-image"], css, width, height);
+  if (!arrow) return fail("반복 없는 SVG 화살표 한 장의 위치를 계산할 수 없습니다.");
+  if (arrow.x < textRight || arrow.x + arrow.width > width || arrow.y < 0 || arrow.y + arrow.height > height) return fail("화살표가 끝쪽 여백을 벗어납니다.");
+  const ratio = contrastRatio(evidence.foreground.rgba, target.background.rgba);
+  if (!Number.isFinite(ratio) || ratio < 4.5) return fail("실제 sRGB 글자·배경 대비가 4.5:1 미만입니다.");
+  return { passed: true, reason: "화살표 그림이 끝쪽 여백 안에만 있어 글자 뒤는 선택 상자의 불투명 단색뿐이며, 그 대비를 독립적으로 확인했습니다.",
+    ratio, minimumRatio: 4.5, arrow, textArea: { left, right: textRight, textWidth: select.textWidth },
+    foreground: evidence.foreground, background: target.background };
 }

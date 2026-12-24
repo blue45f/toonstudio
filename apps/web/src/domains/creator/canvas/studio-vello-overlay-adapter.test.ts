@@ -56,10 +56,10 @@ function createCanvas2DSpy() {
   return { ctx, calls };
 }
 
-describe("studio-vello-phase1-overlay-adapter", () => {
+describe("studio-vello-overlay-adapter", () => {
   it("keeps zero Konva imports and stays within the 360-line adapter budget", () => {
     const src = readFileSync(
-      path.resolve(__dirname, "studio-vello-phase1-overlay-adapter.ts"),
+      path.resolve(__dirname, "studio-vello-overlay-adapter.ts"),
       "utf8",
     );
     expect(src).not.toMatch(/from\s+["'](?:konva|react-konva)/u);

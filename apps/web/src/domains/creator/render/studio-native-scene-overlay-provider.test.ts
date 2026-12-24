@@ -65,7 +65,7 @@ describe("Studio native Canvas 2D scene overlay provider", () => {
       STUDIO_NATIVE_SCENE_OVERLAY_CANVAS_MARKER,
     );
     expect(provider.canvas.dataset.studioSceneInputAuthority).toBe("inactive");
-    expect(provider.canvas.style.background).toBe("transparent");
+    expect(provider.canvas.style.backgroundColor).toBe("transparent");
     expect(provider.canvas.style.pointerEvents).toBe("none");
     expect(provider.canvas.width).toBe(1_440);
     expect(provider.canvas.height).toBe(2_560);

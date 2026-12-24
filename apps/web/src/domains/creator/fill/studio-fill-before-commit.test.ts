@@ -51,6 +51,38 @@ describe("적용하지 않은 채우기가 있을 때 들어온 편집", () => {
     expect(paged.history.at(-1)![0]!.name).toBe("1화");
   });
 
+  it("칠한 레이어를 지우거나 푸는 편집이면 색도 그 레이어를 따라간다", () => {
+    type Drawn = { readonly id: string; readonly groupId?: string };
+    type Sheet = { readonly id: string; readonly elements: Drawn[]; readonly groups?: readonly { readonly id: string }[] };
+    const layered = () => {
+      let page: Sheet = { id: "p1", elements: [{ id: "line", groupId: "one" }], groups: [{ id: "one" }] };
+      let waiting = true;
+      const commits = settleStudioFillBeforeCommits(
+        {
+          commit: (elements: Drawn[], patch?: { readonly groups?: readonly { readonly id: string }[] }) => { page = { ...page, elements, ...patch }; return true; },
+          commitCoalesced: (elements: Drawn[]) => { page = { ...page, elements }; },
+          commitPages: (next: Sheet[], _options?: object) => { page = next[0]!; return true; },
+        },
+        {
+          pending: () => waiting,
+          settle: () => { waiting = false; page = { ...page, elements: [{ id: "color", groupId: "one" }, ...page.elements] }; },
+          pages: () => [page],
+          pageId: "p1",
+        },
+      );
+      return { commits, elements: () => page.elements };
+    };
+    const removed = layered();
+    removed.commits.commit([], { groups: [] });
+    expect(removed.elements()).toEqual([]);
+    const loose = layered();
+    loose.commits.commitPages([{ id: "p1", elements: [{ id: "line" }], groups: [] }]);
+    expect(loose.elements()).toEqual([{ id: "color" }, { id: "line" }]);
+    const erased = layered();
+    erased.commits.commit([]);
+    expect(erased.elements()).toEqual([{ id: "color", groupId: "one" }]);
+  });
+
   it("다른 페이지에 넣는 편집은 그 페이지만 바꾼다", () => {
     const { commits, shown } = book();
     commits.commit([{ id: "bubble" }], undefined, "p2");

@@ -5,6 +5,7 @@ import { runStudioAutoColorWorkflowWorker } from "./fill/studio-auto-color-workf
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./fill/advanced-fill-settings";
+import { fillText } from "./fill/advanced-fill-text";
 import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./selection/crop";
 import { uid } from "./workspace/studio-id";
 import { studioWorkspaceDocumentIdentity } from "./project/workspace-route";
@@ -242,8 +243,8 @@ export function StudioInspectorSelectedImageTools({
                             patchEl(selected.id, { fillReference: !selected.fillReference } as Partial<El>);
                             setAdvancedFillStatus(
                               selected.fillReference
-                                ? "채우기 참조를 해제했어요."
-                                : "이 래스터를 채우기 참조 선화로 지정했어요.",
+                                ? fillText("채우기 참조를 해제했어요.", "No longer a fill reference.")
+                                : fillText("이 래스터를 채우기 참조 선화로 지정했어요.", "This image is now the reference line art for fills."),
                             );
                           }
                         }}

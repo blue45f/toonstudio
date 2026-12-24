@@ -5,6 +5,7 @@ import { StudioPinnedColorPanelSlot } from "./color/StudioPinnedColorPanelSlot";
 import { ChevronRight, Loader2, Move, PanelRight } from "lucide-react";
 import { Suspense, useRef, useState } from "react";
 
+import { isStudioFillLayer } from "./fill/studio-fill-layer";
 import { StudioLayerBorderEffectPanel } from "./layer/StudioLayerBorderEffectPanel";
 import { StudioLayerCompsPanel } from "./layer/StudioLayerCompsPanel";
 import { EMPTY_LAYER_EFFECTS_STACK } from "./layer/studio-layer-effects-stack";
@@ -562,7 +563,7 @@ export function StudioInspectorAsideShell({
                       blendModeById={layerBlendModeById}
                       onCommitBlendMode={handleCommitLayerBlendMode}
                       onRestoreDeletedEntry={handleRestoreDeletedLayerEntry}
-                      drawingToolActive={(tool === "draw" || (advancedFillActive && selected?.type !== "image")) && !masterEditMode}
+                      drawingToolActive={(tool === "draw" || (advancedFillActive && (selected?.type !== "image" || isStudioFillLayer(selected.id)))) && !masterEditMode}
                       onSelectionChange={selectLayersFromNavigator}
                       onAction={handleNavigatorActionWithSnapshot}
                     />

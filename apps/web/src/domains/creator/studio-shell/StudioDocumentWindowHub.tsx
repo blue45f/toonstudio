@@ -297,7 +297,7 @@ export function StudioDocumentWindowHub({
       aria-pressed={quickMode}
       aria-label={quickModeLabel}
       title={quickMode ? bi("선택 도구로 돌아가기", "Return to the selection tool") : bi("펜으로 바로 그리기", "Start drawing with the pen")}
-      className={buttonClass({ variant: quickMode ? "solid" : "quiet", size: "sm", className: "min-h-11 shrink-0 gap-1 rounded-xl px-2" })}
+      className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 shrink-0 gap-1 rounded-xl px-2" })}
       onClick={onToggleQuickMode}
     >
       <Zap size={15} aria-hidden="true" />

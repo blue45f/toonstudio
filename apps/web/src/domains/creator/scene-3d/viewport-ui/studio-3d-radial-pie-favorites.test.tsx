@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Studio3dRadialPieMenu } from "./Studio3dRadialPieMenu";
@@ -83,5 +83,29 @@ describe("studio-3d-radial-pie-favorites & Studio3dRadialPieMenu", () => {
 
     fireEvent.keyDown(screen.getByTestId("studio-3d-radial-pie-menu"), { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("부모가 다시 그려져도 초점이 그대로 있고 Esc는 지금 넘겨받은 함수를 부른다", async () => {
+    const firstClose = vi.fn();
+    const nextClose = vi.fn();
+    const view = (onClose: () => void) => (
+      <Studio3dRadialPieMenu open menuId="mode" onSelectAction={vi.fn()} onClose={() => onClose()} />
+    );
+    const { rerender } = render(view(firstClose));
+    const opened = screen.getByTestId("studio-3d-radial-pie-menu");
+    await waitFor(() => expect(document.activeElement).toBe(opened));
+
+    const control = screen.getByRole("button", { name: "파이 메뉴 닫기" });
+    control.focus();
+    expect(document.activeElement).toBe(control);
+    rerender(view(nextClose));
+    await act(async () => {
+      await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    });
+    expect(document.activeElement).toBe(control);
+
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(nextClose).toHaveBeenCalledTimes(1);
+    expect(firstClose).not.toHaveBeenCalled();
   });
 });

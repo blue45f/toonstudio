@@ -1,3 +1,5 @@
+import { fillText } from "./advanced-fill-text";
+
 /**
  * Browser-side raster allocation guard for Advanced Fill.
  *
@@ -128,29 +130,48 @@ function formatInteger(value: number): string {
   return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-/** Converts validation failures into actionable Korean UI copy without exposing engine internals. */
+/** Converts validation failures into actionable UI copy without exposing engine internals. */
 export function formatStudioAdvancedFillRasterSizeError(error: unknown): string {
   if (!(error instanceof StudioAdvancedFillRasterSizeError)) {
-    return "고급 채우기용 이미지 크기를 확인하지 못했어요. 이미지를 다시 불러온 뒤 시도해 주세요.";
+    return fillText(
+      "고급 채우기용 이미지 크기를 확인하지 못했어요. 이미지를 다시 불러온 뒤 시도해 주세요.",
+      "Could not check the image size for filling. Load the image again and retry.",
+    );
   }
 
   switch (error.code) {
     case "invalid-number":
-      return "고급 채우기 이미지의 가로, 세로 픽셀 정보를 확인할 수 없어요. 이미지를 다시 불러오거나 다른 형식으로 바꿔 주세요.";
+      return fillText(
+        "고급 채우기 이미지의 가로, 세로 픽셀 정보를 확인할 수 없어요. 이미지를 다시 불러오거나 다른 형식으로 바꿔 주세요.",
+        "Could not read the image's width and height. Load it again or use another format.",
+      );
     case "non-integer":
-      return "고급 채우기 이미지 크기는 정수 픽셀이어야 해요. 이미지를 다시 불러온 뒤 시도해 주세요.";
+      return fillText(
+        "고급 채우기 이미지 크기는 정수 픽셀이어야 해요. 이미지를 다시 불러온 뒤 시도해 주세요.",
+        "The image size must be whole pixels. Load the image again and retry.",
+      );
     case "non-positive":
-      return "고급 채우기 이미지의 가로, 세로 크기는 1픽셀 이상이어야 해요. 이미지 파일을 확인해 주세요.";
+      return fillText(
+        "고급 채우기 이미지의 가로, 세로 크기는 1픽셀 이상이어야 해요. 이미지 파일을 확인해 주세요.",
+        "The image must be at least 1 pixel wide and tall. Check the image file.",
+      );
     case "unsafe-integer":
     case "pixel-count-overflow":
-      return "이미지가 브라우저에서 안전하게 계산할 수 있는 크기 범위를 벗어났어요. 이미지를 나누거나 해상도를 낮춰 주세요.";
+      return fillText(
+        "이미지가 브라우저에서 안전하게 계산할 수 있는 크기 범위를 벗어났어요. 이미지를 나누거나 해상도를 낮춰 주세요.",
+        "This image is too large for the browser to calculate safely. Split it or lower its resolution.",
+      );
     case "pixel-cap-exceeded": {
       const dimensions =
         typeof error.width === "number" && typeof error.height === "number"
           ? `${formatInteger(error.width)} × ${formatInteger(error.height)}`
-          : "확인할 수 없는 크기";
-      const pixelCount = error.pixelCount === undefined ? "" : ` (${formatInteger(error.pixelCount)}픽셀)`;
-      return `고급 채우기는 브라우저 메모리를 보호하려고 이 기기에서 최대 ${formatInteger(error.maxPixelCount)}픽셀까지만 지원해요. 지금 이미지 크기: ${dimensions}${pixelCount}. 이미지를 나누거나 해상도를 낮춘 뒤 다시 시도해 주세요.`;
+          : fillText("확인할 수 없는 크기", "unknown size");
+      const pixelCount = error.pixelCount === undefined ? "" : fillText(" ({count}픽셀)", " ({count} pixels)", { count: formatInteger(error.pixelCount) });
+      return fillText(
+        "고급 채우기는 브라우저 메모리를 보호하려고 이 기기에서 최대 {limit}픽셀까지만 지원해요. 지금 이미지 크기: {size}. 이미지를 나누거나 해상도를 낮춘 뒤 다시 시도해 주세요.",
+        "Fill supports up to {limit} pixels on this device to protect browser memory. This image: {size}. Split it or lower its resolution, then try again.",
+        { limit: formatInteger(error.maxPixelCount), size: `${dimensions}${pixelCount}` },
+      );
     }
   }
 }

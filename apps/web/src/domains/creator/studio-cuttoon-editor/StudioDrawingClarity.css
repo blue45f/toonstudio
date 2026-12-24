@@ -1010,7 +1010,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 /* 간단히·집중: 세션 진단 방패는 안정일 때 숨기고, 경고·위험일 때만 보인다. */
 [data-studio-context-aux="popover"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) [data-studio-endurance-guard][data-endurance-status="healthy"]{display:none}
 /* 집중: 옵션 줄이 비면 행2를 접는다. 선택 작업이 생기면 그 자리에 다시 나타난다. */
-.studio-drawing-clarity-context-row[data-studio-context-row-quiet="true"]:not(:has(>.studio-drawing-selection-slot:not(:empty))):not(:has(>#studio-document-quick-mode-slot:not(:empty))){display:none}
+.studio-drawing-clarity-context-row[data-studio-context-row-quiet="true"]:not(:has(>.studio-drawing-selection-slot:not(:empty))){display:none}
 .studio-drawing-clarity-context-row[data-studio-context-row-quiet="true"] .studio-drawing-selected-tools{display:none}
 /* 간단히·집중: 강조 채움은 손에 든 도구 하나. 내보내기는 테두리형으로 둔다. */
 [data-studio-context-aux="popover"] .studio-drawing-clarity-header .studio-drawing-header-action-cluster .studio-drawing-clarity-export{background:transparent;color:var(--color-fg);box-shadow:inset 0 0 0 1px var(--color-line-strong)}
