@@ -114,7 +114,7 @@ export function useProjectRestoreSlice({
     studioProjectDocumentSessionRef, checkpointKey, loggedIn, currentStudioDocumentScopeRef,
     ownerDetailAbortRef, serverRevisionAbortRef, sharedDocumentRestoreAbortRef, markStudioDocumentChanged,
     lockStudioMutationsNow, setSharedDocumentScope, setDocumentReloadRequired, authorizedWorkAssetScopeId,
-    studioCrdtDocumentReady, publishStudioCrdtSceneTransitionRef, studioProjectDocumentSessionScopeKey, pages, pagesHiRef, pagesHistoryRef,
+    studioCrdtDocumentReady, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, publishStudioCrdtSceneTransitionRef, studioProjectDocumentSessionScopeKey, pages, pagesHiRef, pagesHistoryRef,
     setPagesHi, setPagesHistory, resetStudioHistoryJournal, recordStudioHistoryJournalPages,
     resetStudioHistoryRetention, noteStudioHistoryRetention, pagesHistoryCommandJournalRef,
     recordStudioHistoryTransition, currentPageId, setCurrentPageId, hydrateStudioSidecarDocuments,
@@ -394,6 +394,7 @@ export function useProjectRestoreSlice({
     normalizeReleaseSchedule: (value: unknown) => StudioReleaseSchedule,
     normalizeWriterRoomDocument: (value: unknown) => StudioWriterRoomDocument,
     publicationAnalyticsDocument: StudioPublicationAnalyticsDocument,
+    admitServerRehydration?: () => boolean,
   ): boolean {
     if (!editorMountedRef.current) return false;
     if (documentSaveInFlightRef.current) {
@@ -405,7 +406,6 @@ export function useProjectRestoreSlice({
       return false;
     }
     if (!prepareStudioDocumentReplacement("프로젝트를 교체")) return false;
-    setSharedDocumentNotice(null);
     const restoredPages = projectData.pagesList as PageState[];
     const currentHistory = pagesHistoryRef.current;
     const currentHistoryIndex = Math.max(
@@ -421,8 +421,9 @@ export function useProjectRestoreSlice({
       setError(workAssetReason);
       return false;
     }
-    // 공유 원고에도 같은 교체를 보낸다. 보내지 않으면 다음 편집이 공유 원고의 앞선 내용을 되살려 복원한 것이 사라진다.
-    if (!publishStudioCrdtSceneTransitionRef.current(currentPages, restoredPages)) return false;
+    // 로컬 백업 교체는 편집 명령이지만, 이미 커밋된 서버 버전의 재수화는 새 공동 변경을 보내지 않는다.
+    if (admitServerRehydration ? !admitServerRehydration() : !publishStudioCrdtSceneTransitionRef.current(currentPages, restoredPages)) return false;
+    setSharedDocumentNotice(null);
     // 정본 JSON을 가져오면 교체가 끝난 뒤 해당 파일의 메타데이터를 다시 연결한다.
     cancelPendingMobileSheet();
     studioProjectDocumentSessionRef.current = null;
@@ -487,16 +488,18 @@ export function useProjectRestoreSlice({
     return true;
   }
 
-  async function applyStudioProjectSnapshot(projectData: StudioProjectFile): Promise<boolean> {
+  async function applyStudioProjectSnapshot(projectData: StudioProjectFile, source?: "server-rehydrate"): Promise<boolean> {
     const mutationTicket = captureStudioMutationTicket();
     const [
       { normalizeStudioReleaseSchedule },
       { normalizeStudioWriterRoomDocument },
       publicationAnalyticsDocument,
+      serverRehydration,
     ] = await Promise.all([
       loadStudioReleaseScheduleRuntime(),
       loadStudioWriterRoomRuntime(),
       normalizeStudioPublicationAnalyticsDeferred(projectData.publicationAnalytics),
+      source === "server-rehydrate" ? import("../../workspace/server-revision-rehydrate") : null,
     ]);
     if (!canApplyStudioMutation(mutationTicket)) return false;
     return applyStudioProjectSnapshotWithPreparedDocuments(
@@ -504,6 +507,7 @@ export function useProjectRestoreSlice({
       normalizeStudioReleaseSchedule,
       normalizeStudioWriterRoomDocument,
       publicationAnalyticsDocument,
+      serverRehydration ? () => serverRehydration.canRehydrateStudioServerRevision(projectData.pagesList as PageState[], studioCrdtDocumentRef.current, studioCrdtSceneRuntimeRef.current) : undefined,
     );
   }
 
