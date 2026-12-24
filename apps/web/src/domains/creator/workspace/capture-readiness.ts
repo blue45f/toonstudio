@@ -126,8 +126,11 @@ export interface StudioCaptureReadinessOptions<
    * 어느 단계도 시간을 다 쓰지 않게, 그림은 남은 시간의 절반까지만 기다린다.
    */
   missingImages?: StudioCaptureMissingImages | undefined;
-  /** 화면에 놓고 보기만 할 그림이면 참. 큰 그림의 원본을 바로 푸는 대신, 화면용으로 줄인 그림이 준비되기를 기다린다. */
-  usesScreenPictures?: boolean;
+  /**
+   * 화면 밖의 무대에 보기만 할 그림을 그리면 참. 큰 그림의 원본을 바로 푸는 대신, 화면용으로 줄인 그림이 준비되기를 기다린다.
+   * 편집 캔버스를 쓰지 않으므로, 다른 내보내기가 캔버스를 차지한 동안에도 준비하고 그 내보내기가 빼는 밑그림도 빼지 않는다.
+   */
+  isPreview?: boolean;
   /** The browser default waits for requestAnimationFrame, which never fires while the tab is hidden. */
   nextFrame?: () => Promise<void>;
   /** Test seam; the browser default loads the fonts of this page and waits for document.fonts.ready. */
@@ -566,7 +569,9 @@ export async function waitForStudioCaptureReady<
     timeoutMs, frameCount: 0, commitChecked: false,
   };
   diagnostics.mark("started", observed);
-  const releaseScreenPictures = options.usesScreenPictures ? () => undefined : holdStudioScreenPictures();
+  const releaseScreenPictures = options.isPreview ? () => undefined : holdStudioScreenPictures();
+  const assertCanvasIsOurs = () => { if (!options.isPreview) assertStudioDraftExportScope(options.draftScope); };
+  const drawn = options.isPreview ? (document: unknown) => document : exported;
   const observeCommit = (fields: StudioCaptureDiagnosticFields) => {
     const changed = Object.entries(fields).some(([key, value]) => Reflect.get(observed, key) !== value);
     Object.assign(observed, fields);
@@ -594,7 +599,7 @@ export async function waitForStudioCaptureReady<
   try {
     return await withTimeout(async (operationSignal) => {
       throwIfAborted(operationSignal);
-      assertStudioDraftExportScope(options.draftScope);
+      assertCanvasIsOurs();
       if (options.expectedDocumentGeneration !== undefined && options.getDocumentGeneration?.() !== options.expectedDocumentGeneration) {
         throw new StudioCaptureReadinessError("stale-page", "캡처를 시작하기 전에 원고가 바뀌어 내보내기를 중단했어요.");
       }
@@ -607,12 +612,12 @@ export async function waitForStudioCaptureReady<
       observed.assetCount = sources.length;
       const drawnDocuments = (): readonly unknown[] => {
         const page = document?.page ?? options.sourcePage;
-        return page ? [exported(page), ...(page.hideMaster ? [] : [exported(master)])] : [];
+        return page ? [drawn(page), ...(page.hideMaster ? [] : [drawn(master)])] : [];
       };
       const drawnElements = () => drawnDocuments().flatMap(elementsOf);
       const assertCurrent = () => {
         throwIfAborted(operationSignal);
-        assertStudioDraftExportScope(options.draftScope);
+        assertCanvasIsOurs();
         document?.assertCurrent();
         for (const [src, url] of projectedUrls) {
           if (readWorkImage(src) !== url) throw new StudioCaptureReadinessError("asset-load", "작품 이미지 접근 상태가 바뀌었어요. 원고를 다시 열어 주세요.");

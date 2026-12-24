@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getStudioInkwashWash, resetStudioInkwashWash } from "../../brush/studio-inkwash-wash";
 import { planStudioWetInkBrushReplay } from "../../brush/studio-wet-ink-brush-runtime";
+import { exportWithStudioDraftChoice, setStudioDraftExportChoice, STUDIO_DRAFT_EXPORT_DISMISSED } from "../../export/studio-draft-export";
 import { setStudioColoredLayers } from "../../layer/studio-layer-view-color";
 import { studioKonvaRuntime as KonvaRuntime } from "../../render/studio-konva-runtime";
 import { captureStudioRasterAtExportScale } from "../../render/studio-raster-export-orchestration-runtime";
@@ -37,6 +38,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  setStudioDraftExportChoice("ask");
   resetStudioInkwashWash();
   setStudioColoredLayers(new Set());
 });
@@ -223,6 +225,14 @@ describe("drawStudioPagePicture", () => {
     expect(snapshotStudioMountedRasterImagePresentations()).toEqual([mounted]);
   }, 30_000);
 
+  it("편집 캔버스를 쓰지 않으므로 다른 내보내기가 돌아도 그린다. 그 내보내기가 뺀 밑그림도 그대로 보인다", async () => {
+    const page = pageOf([box("sketch", [200, 200, 200, 200], "#0000ff", { layerRole: "rough" } as Partial<DrawEl>)]);
+    setStudioDraftExportChoice("exclude");
+    const picture = await exportWithStudioDraftChoice(1, () => draw(page));
+    if (picture === STUDIO_DRAFT_EXPORT_DISMISSED) throw new Error("내보내지 않았다");
+    expect(picture.at(300, 300)).toEqual([0, 0, 255]);
+  });
+
   it("받지 못한 그림이 있어도 나머지는 그리고, 이 페이지에서 빠진 수를 센다", async () => {
     vi.stubGlobal("Image", function BrokenImage() {
       const image = document.createElement("img");
@@ -233,6 +243,8 @@ describe("drawStudioPagePicture", () => {
       photo("AA"), photo("BB", { hidden: true }), box("kept", [200, 200, 200, 200], "#0000ff"),
       { id: "panel", type: "frame", x: 40, y: 500, width: 200, height: 200, bg: "data:image/png;base64,CC", bgColor: "#ffeeaa", strokeWidth: 0 } as Partial<El>,
     ]);
+    // 같은 페이지가 편집 캔버스에도 떠 있다. 거기서도 받지 못한 그림을 두 번 세지 않는다.
+    render(<StudioPagePictureStage surface={undefined} source={{ page, masterElements: [photo("DD") as El], theme: "soft" }} scale={1} paper={null} onMount={() => undefined} />);
     const missing: StudioCaptureMissingImages = new Map([["다른 페이지의 그림", true]]);
     const result = await drawStudioPagePicture({ page, masterElements: [photo("DD") as El], theme: "soft" }, live(), missing);
     // 보이는 사진, 컷의 배경, 공통 요소의 그림이다. 숨긴 그림과 다른 페이지의 그림은 세지 않는다.

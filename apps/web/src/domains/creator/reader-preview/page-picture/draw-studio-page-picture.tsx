@@ -121,7 +121,7 @@ export async function drawStudioPagePicture(
       assetSources: collectStudioCaptureAssetSources(page, master),
       timeoutMs: DRAW_TIMEOUT_MS,
       signal,
-      usesScreenPictures: true,
+      isPreview: true,
       missingImages: missing,
       get rasterPresentationIdentities() { return snapshotStudioMountedRasterImagePresentations(surface); },
     })]);
