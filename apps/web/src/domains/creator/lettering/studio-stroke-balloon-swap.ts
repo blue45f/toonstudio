@@ -3,7 +3,7 @@ import { studioDrawPaintBounds } from "../brush/studio-draw-paint-bounds";
 import { groupOfItem, isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import { studioCompositePathOf } from "../layer/studio-clip-base";
 import { isStudioClippedElement, isStudioEraseStroke } from "../layer/studio-layer-erase-scope";
-import { visibleElBounds } from "../workspace/element-geometry";
+import { containingPanel, visibleElBounds } from "../workspace/element-geometry";
 
 import { reconcileTextElementsAfterVectorSurgery } from "./studio-text-shape-flow";
 
@@ -68,7 +68,10 @@ export function replaceStrokeWithBalloon(
   const current = elements.find((element) => element.id === stroke.id);
   if (!current || current !== stroke || isEffectivelyLocked(current, groups)) return null;
   const { above } = strokeBalloonPlace(elements, groups, stroke);
-  const next = elements.flatMap((element, at) => [...(element === current ? [] : [element]), ...(at === above ? [balloon] : [])]);
+  // 컷은 요소의 한가운데로 정하는데 말풍선은 대사 자리만 잰다. 컷 밖까지 보이던 꼬리가 말풍선이 되면서 잘리지 않게 한다.
+  const isNewlyClipped = !containingPanel(stroke, elements) && containingPanel(balloon, elements) !== null;
+  const placed = isNewlyClipped ? { ...balloon, noClip: true } : balloon;
+  const next = elements.flatMap((element, at) => [...(element === current ? [] : [element]), ...(at === above ? [placed] : [])]);
   // 이 획 안에 흘리던 글은 보이던 줄 그대로 남긴다.
   return reconcileTextElementsAfterVectorSurgery(next, {
     changed: true, stale: false, removedIds: [stroke.id], beforeStrokes: [stroke], addedStrokes: [],

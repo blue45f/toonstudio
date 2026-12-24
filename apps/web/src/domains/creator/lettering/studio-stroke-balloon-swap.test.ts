@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { containingPanel } from "../workspace/element-geometry";
 import { planStrokeBalloon } from "./studio-stroke-balloon";
 import { replaceStrokeWithBalloon, strokeBalloonPlace } from "./studio-stroke-balloon-swap";
 
@@ -60,5 +61,38 @@ describe("선을 그린 뒤에 지우개로 지운 자리", () => {
 
   it("사이에 있어도 말풍선과 떨어진 그림이면 가리지 않으므로 올린다", async () => {
     expect(await swapped([line, art("elsewhere", outside), eraser("clean")])).toEqual(["elsewhere", "clean", "balloon"]);
+  });
+});
+
+describe("선이 놓인 컷", () => {
+  const cut = (id: string, y: number, extra: object = {}) =>
+    ({ id, type: "frame", x: 40, y, width: 640, height: 400, bg: "#ffffff", stroke: "#111111", strokeWidth: 4, rotation: 0, ...extra }) as unknown as El;
+  const cuts = [cut("upper", 40), cut("lower", 480)];
+  /** 본체는 위 컷에, 꼬리 끝은 아래 컷에 있는 선. */
+  const speaking = stroke("line", Array.from({ length: 80 }, (_, index) => {
+    const angle = (index / 78) * Math.PI * 2 - Math.PI / 2;
+    return index === 42 ? [300, 600] : [360 + 120 * Math.cos(angle), 370 + 70 * Math.sin(angle)];
+  }).flat());
+  const balloonIn = async (elements: readonly El[], source: DrawEl) => {
+    const balloon = (await planStrokeBalloon(source, "balloon"))!;
+    return replaceStrokeWithBalloon(elements, [], source, balloon)!.find(({ id }) => id === "balloon")!;
+  };
+  /** 화면과 내보내기가 요소를 자를 컷. */
+  const clipOf = (element: El, elements: readonly El[]) => (element.noClip ? null : containingPanel(element, elements)?.id ?? null);
+
+  it("컷 밖까지 보이던 선은 말풍선이 돼도 컷에서 잘리지 않는다", async () => {
+    const small = cut("small", 200, { x: 215, y: 175, width: 170, height: 170 });
+    for (const [elements, source] of [[[...cuts, speaking], speaking], [[small, line], line]] as const) {
+      expect(clipOf(source, elements)).toBeNull();
+      expect(clipOf(await balloonIn(elements, source), elements)).toBeNull();
+    }
+  });
+
+  it("컷에 담겨 있던 선은 말풍선이 돼도 그 컷에 담긴다", async () => {
+    const elements = [...cuts, line];
+    expect(clipOf(line, elements)).toBe("upper");
+    const balloon = await balloonIn(elements, line);
+    expect(balloon.noClip).toBeUndefined();
+    expect(clipOf(balloon, elements)).toBe("upper");
   });
 });
