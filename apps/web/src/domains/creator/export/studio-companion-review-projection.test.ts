@@ -132,6 +132,33 @@ describe("studio companion review projection", () => {
     expect(captureCanvas).not.toHaveBeenCalled();
   });
 
+  it("waits for pictures that are still being prepared, and stops when the request is aborted", async () => {
+    const blob = new Blob([new Uint8Array(32)], { type: "image/webp" });
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage: vi.fn() }), toBlob: (done: (result: Blob) => void) => { done(blob); } }) });
+    let finish: (canvas: HTMLCanvasElement) => void = () => undefined;
+    const captureCanvas = vi.fn((_edge: number, signal: AbortSignal) => new Promise<HTMLCanvasElement>((resolve, reject) => {
+      finish = resolve;
+      signal.addEventListener("abort", () => { reject(new Error("aborted")); });
+    }));
+    const capture = (controller: AbortController) => captureStudioCompanionNavigatorFrame({
+      request: { generation: 1, revision: 2, sequence: 3, signal: controller.signal }, isCaptureBlocked: () => false, captureCanvas,
+    });
+    try {
+      const first = capture(new AbortController());
+      await vi.waitFor(() => { expect(captureCanvas).toHaveBeenCalledOnce(); });
+      finish({ width: 200, height: 100 } as HTMLCanvasElement);
+      expect(await first).toMatchObject({ generation: 1, revision: 2, sequence: 3, width: 200, height: 100, blob });
+
+      const controller = new AbortController();
+      const second = capture(controller);
+      await vi.waitFor(() => { expect(captureCanvas).toHaveBeenCalledTimes(2); });
+      controller.abort();
+      expect(await second).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps a selected back layer inside the bounded front-to-back projection", () => {
     const result = createStudioCompanionReviewProjection({
       revision: 1,

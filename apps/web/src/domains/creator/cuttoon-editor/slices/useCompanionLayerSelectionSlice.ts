@@ -17,6 +17,7 @@ import { studioLinked3dPassDestructiveEditReason } from "../../workspace/linked-
 import { useStudioCompanionRuntime } from "../../studio-page-companion-runtime";
 import { studioPaperVectorDocumentIneligibilityReason } from "../../brush/studio-paper-vector-eligibility";
 import { readStudioStageInDocumentView } from "../../canvas/studio-stage-document-view";
+import { snapshotStudioMountedRasterImagePresentations, waitForStudioRasterImagePresentations } from "../../render/studio-raster-image-presentation";
 import { hasPendingStudioScreenPictures } from "../../render/studio-screen-picture-pool";
 import type { WatermarkSettings } from "../../publishing/watermark";
 import { pruneStudioGpuPendingAuthority } from "../../render/studio-webgpu-pending-authority";
@@ -319,10 +320,13 @@ export function useCompanionLayerSelectionSlice({
     ),
     // 동반 창 내비게이터는 "문서 전체 축소판"이다 — 화면 거울이 아니다. 다른 캡처 경로와 같은
     // 초크 포인트를 지나 문서 전체 스테이지에서 읽는다(보기 전용 회전·반전도 함께 정규화된다).
-    captureNavigatorCanvas: (maximumLongestEdge) => {
+    captureNavigatorCanvas: async (maximumLongestEdge, signal) => {
       const stage = stageRef.current;
-      // 아직 보이지 않는 그림이 있으면 빠진 채로 떠내지 않는다. 부르는 쪽이 조금 뒤에 다시 부른다.
-      if (!stage || hasPendingStudioScreenPictures()) return null;
+      if (!stage) return null;
+      // 아직 보이지 않는 그림이 있으면 빠진 채로 떠내지 않고, 모두 그려지기를 기다린다.
+      if (hasPendingStudioScreenPictures()) {
+        await waitForStudioRasterImagePresentations(snapshotStudioMountedRasterImagePresentations(), () => { stage.batchDraw(); }, signal);
+      }
       const geometry = stageDocumentGeometryRef.current;
       return readStudioStageInDocumentView(stage, geometry, () => {
         const longestEdge = Math.max(1, stage.width(), stage.height());
