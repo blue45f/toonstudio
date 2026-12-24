@@ -88,4 +88,11 @@ describe("StudioProjectIntegratedPage 화면별 본문", () => {
   it("제작 화면에 지어낸 작품의 마감·복선·정산액을 보이는 역할별 작업판을 두지 않는다", async () => {
     expect(await toolsText("production", "board")).not.toMatch(/역할별 작업판|콕핏|번다운|복선 회수|WAL 기여도|정산액/u);
   });
+
+  it("스토리와 소재 화면에 지어낸 회사의 세계관과 외주 회수를 이 작품의 것처럼 보이지 않는다", async () => {
+    const fake = /세계관 정본·비공개 소재|에셋 금고|야경꾼|외주 원클릭|Rights BOM/u;
+    expect(await toolsText("story", "relations")).not.toMatch(fake);
+    cleanup();
+    expect(await toolsText("assets", "installed")).not.toMatch(fake);
+  });
 });

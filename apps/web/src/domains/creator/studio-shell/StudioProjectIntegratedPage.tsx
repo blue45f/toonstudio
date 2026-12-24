@@ -101,11 +101,6 @@ const StudioWebtoonProductionCompanion = lazyRetry(async () => {
   return { default: module.StudioWebtoonProductionCompanion };
 }, "StudioWebtoonProductionCompanion");
 
-const StudioOrgUniverseVaultPanel = lazyRetry(async () => {
-  const module = await import("../organization-asset-vault/StudioOrgUniverseVaultPanel");
-  return { default: module.StudioOrgUniverseVaultPanel };
-}, "StudioOrgUniverseVaultPanel");
-
 interface ProjectIntegrityCheckSummary {
   readonly artifactId: string;
   readonly revisionCount: number;
@@ -548,21 +543,6 @@ function SectionWorkflow({
             </Suspense>
             <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
               <StudioArtCraftSuiteWorkbench projectId={projectId} />
-            </Suspense>
-          </div>
-        </details>
-      ) : null}
-      {section === "assets" || section === "story" ? (
-        <details className="rounded-2xl border border-line bg-card/85">
-          <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
-            {bt(
-              "세계관 정본·비공개 소재",
-              "Universe canon and private assets",
-            )}
-          </summary>
-          <div className="border-t border-line p-3 sm:p-4">
-            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-              <StudioOrgUniverseVaultPanel />
             </Suspense>
           </div>
         </details>

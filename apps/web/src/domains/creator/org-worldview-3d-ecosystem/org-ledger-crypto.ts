@@ -1,65 +1,21 @@
 /**
- * Fable 5.2 Track-9 보안 암호화·정규 직렬화·열거형 검증·불변 동결 기반 유틸리티.
+ * 조직 세계관 기록에 쓰는 서명·정규 직렬화·값 확인 함수.
  *
- * - 순수 TypeScript RFC 2104 HMAC-SHA256 (브라우저·jsdom·Node 완전 호환)
+ * - 순수 TypeScript RFC 2104 HMAC-SHA256 (브라우저·jsdom·Node 호환)
  * - 상수 시간 다이제스트 비교(타이밍 누출 차단)
- * - 결정론적 키 정렬 JSON 직렬화 및 비유한 숫자 거부
- * - 프로토타입 오염·런타임 변조 차단을 위한 `deepFreeze` 및 Allowlist `Set`
+ * - 키를 정렬한 JSON 직렬화, 유한하지 않은 숫자 거부
  */
 
 import { sha256HexPortable } from "../studio-sha256";
 
 export type Sha256Digest = `sha256:${string}`;
 export type HmacSha256Digest = `hmac-sha256:${string}`;
-export type LedgerChainDigest = Sha256Digest | HmacSha256Digest;
-
-/** 원장 해시 체인 제네시스 해시(초기 이전 해시). */
-export const GENESIS_LEDGER_HASH: Sha256Digest =
-  "sha256:0000000000000000000000000000000000000000000000000000000000000000";
-
-/** 데모·패널 기본 서버 권위 시각(2026-12-01T09:00:00Z, 렌더 순수성 보장). */
-export const DEFAULT_ORG_SERVER_NOW_MS = Date.UTC(2026, 11, 1, 9, 0, 0);
-
-/** 시연·자가진단 전용 로컬 HMAC 서명 키(운영 환경에서는 서버 시크릿 매니저에서 주입). */
-export const DEMO_ORG_SIGNING_SECRET = "toonstudio-demo-local-hmac-verifier-v2";
 
 const MIN_SIGNING_SECRET_LENGTH = 8;
 const SHA256_BLOCK_BYTES = 64;
 const TEXT_ENCODER = new TextEncoder();
 const SHA256_REGEX = /^sha256:[0-9a-f]{64}$/u;
 const HMAC_SHA256_REGEX = /^hmac-sha256:[0-9a-f]{64}$/u;
-const CHAIN_DIGEST_REGEX = /^(?:sha256|hmac-sha256):[0-9a-f]{64}$/u;
-
-export const CANON_ENTITY_KINDS: ReadonlySet<string> = Object.freeze(
-  new Set(["character", "location", "faction", "world-rule", "artifact"]),
-);
-export const CANON_VITAL_STATUSES: ReadonlySet<string> = Object.freeze(
-  new Set(["alive", "deceased", "missing", "sealed"]),
-);
-export const CANON_VISIBILITIES: ReadonlySet<string> = Object.freeze(
-  new Set(["published", "unreleased"]),
-);
-export const CANON_BRANCH_KINDS: ReadonlySet<string> = Object.freeze(
-  new Set(["main", "mainline", "spinoff", "prequel", "side-story"]),
-);
-export const CANON_BRANCH_STATUSES: ReadonlySet<string> = Object.freeze(
-  new Set(["active", "merged", "archived"]),
-);
-export const ORG_ASSET_VISIBILITIES: ReadonlySet<string> = Object.freeze(
-  new Set(["org-shared", "title-restricted", "unreleased-vault"]),
-);
-export const ASSET_LINEAGE_CHANNELS: ReadonlySet<string> = Object.freeze(
-  new Set(["episode", "print-volume", "merchandise", "video-adaptation"]),
-);
-export const PREFAB_EPISODE_STATUSES: ReadonlySet<string> = Object.freeze(
-  new Set(["draft", "in-production", "locked-for-publish", "published"]),
-);
-export const PREFAB_CHANGE_SEVERITIES: ReadonlySet<string> = Object.freeze(
-  new Set(["patch-material", "minor-geometry", "breaking-rig-topology"]),
-);
-export const PREFAB_POLICY_OVERRIDES: ReadonlySet<string> = Object.freeze(
-  new Set(["auto", "force-pin", "force-upgrade"]),
-);
 
 /** 객체와 중첩 배열·프로퍼티를 재귀적으로 동결한다(런타임 Allowlist 변조 차단). */
 export function deepFreeze<T>(value: T): Readonly<T> {
@@ -85,10 +41,6 @@ export function isValidHmacSha256Digest(value: unknown): value is HmacSha256Dige
   return typeof value === "string" && HMAC_SHA256_REGEX.test(value);
 }
 
-export function isValidChainDigest(value: unknown): value is LedgerChainDigest {
-  return typeof value === "string" && CHAIN_DIGEST_REGEX.test(value);
-}
-
 export function isSafePositiveTimestampMs(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
@@ -99,10 +51,6 @@ export function isSafeNonNegativeInt(value: unknown): value is number {
 
 export function isSafePositiveInt(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
-
-export function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
 }
 
 export function normalizeNonEmptyText(value: unknown): string | null {
