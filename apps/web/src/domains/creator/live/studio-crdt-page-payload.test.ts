@@ -4,6 +4,7 @@ import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawin
 import { captureLayerComp } from "../layer/studio-layer-comps";
 import { createStudioDrawingPracticeDocument } from "../drawing/drawing-practice-document";
 import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
+import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 import { cloneJsonObject, jsonObject, jsonValue } from "./studio-crdt-json-value";
 import { studioPageToCrdtPage as bridgePageToCrdtPage } from "./studio-crdt-page-bridge";
 import {
@@ -59,11 +60,20 @@ describe("lightweight page payload admission", () => {
     const next: PageState = {
       ...page, id: "copied-page", elements: [{
         id: "image", type: "image", src: "", x: 0, y: 0, width: 10, height: 10, rotation: 0,
-      }], groups: [{ id: "folder", name: "새 폴더" }], grade: { ...DEFAULT_PAGE_GRADE, brightness: 0.5 },
+      }], groups: [{ id: "folder", name: "새 폴더" }], animTimeline: createEmptyAnimationTimelineDoc(),
     };
     expect(hasSameStudioCrdtPageMetadata(page, page)).toBe(true);
     expect(hasSameStudioCrdtPageMetadata(page, next)).toBe(true);
     expect(studioPageToCrdtPage(next).payload).toEqual(studioPageToCrdtPage(page).payload);
+  });
+
+  it("페이지 색보정을 함께 보내고, 옛 저장본의 빠지거나 넘친 값은 화면과 같은 값으로 맞춘다", () => {
+    const grade = { ...DEFAULT_PAGE_GRADE, brightness: 0.5, vignette: 0.4 };
+    expect(hasSameStudioCrdtPageMetadata(page, { ...page, grade })).toBe(false);
+    expect(studioPageToCrdtPage({ ...page, grade }).payload.props.grade).toEqual(grade);
+    const old: PageState = { ...page, grade: { ...DEFAULT_PAGE_GRADE, hue: 999 } };
+    Reflect.deleteProperty(old.grade!, "sepia");
+    expect(studioPageToCrdtPage(old).payload.props.grade).toEqual({ ...DEFAULT_PAGE_GRADE, hue: 180 });
   });
 
   it.each([

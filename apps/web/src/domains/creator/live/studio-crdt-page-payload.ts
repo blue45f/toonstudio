@@ -9,6 +9,7 @@ import {
   type StudioDrawingPracticeDocument,
 } from "../drawing/drawing-practice-document";
 import { parseStudioLayerComps } from "../layer/studio-layer-comps-document";
+import { normalizePageGrade, type PageGrade } from "../project/page-grade";
 import { copyStudioAdvancedRulerAsJson, type StudioAdvancedRulerDocument } from "../workspace/advanced-ruler-document";
 
 import {
@@ -72,6 +73,7 @@ export interface StudioCrdtCompatibleOrderedPage<
   printFrames?: readonly StudioPrintFrame[];
   layerComps?: readonly StudioLayerComp[];
   colorProof?: StudioColorProofDocument;
+  grade?: PageGrade;
   /** Synchronized through the dedicated per-stage CRDT sidecar, never the 8 KiB page envelope. */
   shared3dStage?: StudioShared3dStagePersistedState;
   groups?: StudioCrdtCompatibleLayerGroup[];
@@ -238,6 +240,8 @@ export function validateStudioCrdtPagePayload(payload: StudioCrdtPagePayload): S
     if (!proof) throw new Error("페이지 ICC 색상 설정이 올바르지 않아요.");
     props.colorProof = proof as unknown as StudioCrdtJsonValue;
   }
+  // 화면은 빠지거나 넘친 색보정 값을 맞춰서 그린다. 옛 저장본 때문에 페이지 전체가 막히지 않게 여기서도 맞춘다.
+  if ("grade" in props) props.grade = { ...normalizePageGrade(props.grade as Partial<PageGrade> | null) };
   if ("drawingAssist" in props) props.drawingAssist = normalizeDrawingAssist(props.drawingAssist);
   if ("drawingPractice" in props) {
     props.drawingPractice = normalizeDrawingPractice(props.drawingPractice);
