@@ -146,14 +146,24 @@ export function readStudioPageLayout(
       const linked = linkedCut(element);
       if (linked) return linked;
     }
-    const bounds = elBounds(element);
-    const around = (candidates: readonly CutEl[]): CutEl | null => {
+    return cutAround(element, elBounds(element));
+  }
+
+  function cutAround(element: El, bounds: ReturnType<typeof elBounds>): CutEl | null {
+    const among = (candidates: readonly CutEl[]): CutEl | null => {
       // 컷 안의 작은 컷은 그것을 품은 더 큰 컷을 따른다.
       const holders = isCut(element) ? candidates.filter((cut) => cut !== element && cut.width * cut.height > bounds.w * bounds.h) : candidates;
       const found = panelContainingBounds(bounds, holders.map((cut) => (cut.hidden ? { ...cut, hidden: false } : cut)));
       return found && (holders.find(({ id }) => id === found.id) ?? null);
     };
-    return around(shownCuts) ?? around(cuts);
+    return among(shownCuts) ?? among(cuts);
+  }
+
+  /** 이 요소가 따라다닐 컷. 컷에 잘리지 않는 채우기는 페이지만 한 그림이라, 색이 있는 자리를 쟀으면 그 자리로 찾는다. */
+  function carrierOf(element: El): CutEl | null {
+    const isPainted = element.type === "image" && element.noClip && !element.frameClipId && !isOneOfSeveral(element) && inkOf(element);
+    const ink = isPainted ? paintedBox(element) : null;
+    return ink ? cutAround(element, { x: ink.left, y: ink.top, w: ink.right - ink.left, h: ink.bottom - ink.top }) : cutOf(element);
   }
 
   function paintedBox(element: El): StudioShownBox | null {
@@ -212,7 +222,7 @@ export function readStudioPageLayout(
     const index = orderOf.get(element) ?? elements.length;
     clipItems ??= studioElementClipTree(elements, groups).items;
     const base = clipItems[index]?.base ?? null;
-    const cut = cutOf(element);
+    const cut = carrierOf(element);
     return [
       base ? studioClipNodeElements(base, elements) : [],
       isStudioEraseStroke(element) ? erasedBy(element, index) : [],

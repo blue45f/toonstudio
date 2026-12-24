@@ -168,6 +168,22 @@ describe("세로 여백 넣기", () => {
     expect(result.backdrops).toEqual([]);
   });
 
+  it("컷 안에 채운 색은 큰 컷이 페이지 한가운데에 있어도 색이 있는 컷을 따른다", () => {
+    const paint = (id: string) => sheet(id, { noClip: true });
+    /** 위에서 `from`부터 `to`까지 색이 있다. */
+    const inkAt = (from: number, to: number): StudioImageInk => ({ left: 0.06, top: from / H, right: 0.94, bottom: to / H });
+    const strips = { above: frame("strip", 100, 300), below: frame("strip", 1660, 300) }, splash = { above: frame("splash", 440, 1500), below: frame("splash", 100, 1500) };
+    // 큰 컷이 위, 작은 컷이 아래: 작은 컷 위에 넣으면 작은 컷과 그 색만 내려간다.
+    const low = insert([splash.below, strips.below, paint("strip-color"), paint("splash-color")], 1640, 300, { "strip-color": inkAt(1662, 1958), "splash-color": inkAt(102, 1598) });
+    expect(low.byId).toMatchObject({ splash: { y: 100 }, strip: { y: 1960 }, "strip-color": { y: 300 }, "splash-color": { y: 0 } });
+    // 작은 컷이 위, 큰 컷이 아래: 큰 컷과 그 색만 내려가고 작은 컷의 색은 남는다.
+    const high = insert([strips.above, splash.above, paint("strip-color"), paint("splash-color")], 420, 300, { "strip-color": inkAt(102, 398), "splash-color": inkAt(442, 1938) });
+    expect(high.byId).toMatchObject({ strip: { y: 100 }, splash: { y: 740 }, "strip-color": { y: 0 }, "splash-color": { y: 300 } });
+    // 색이 어느 컷에도 들지 않으면 컷을 따르지 않고 색이 놓인 높이로 정한다.
+    const loose = insert([splash.below, paint("margin-color")], 1640, 300, { "margin-color": inkAt(1700, 1900) });
+    expect(loose.byId).toMatchObject({ splash: { y: 100 }, "margin-color": { y: 300 } });
+  });
+
   it("3D 장면의 톤·선과 자동 채색의 색·선처럼 한 그림을 나눈 레이어는 떨어지지 않는다", () => {
     const pass = (id: string) => image(id, 800, 400, { bg3dLtBundleId: "scene" });
     const result = insert([pass("tone"), pass("line")], 990, 500, { tone: { left: 0, top: 0, right: 1, bottom: 0.3 }, line: { left: 0, top: 0.6, right: 1, bottom: 1 } });
