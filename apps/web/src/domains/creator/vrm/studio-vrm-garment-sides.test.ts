@@ -78,7 +78,7 @@ const nearest = (eye: Vector3, shapes: readonly { points: readonly Vector3[]; in
 /** 앞에서 볼 때 치마의 천이 있는데도 부푼 외곽선 껍질이 먼저 보이는 칸의 수. */
 const blackSpots = (id: string) => {
   const pose = POSES.find((preset) => preset.id === id)!;
-  applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, pose.bones), pose.yOffset ?? 0);
+  applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, pose.bones), 0);
   vrm.scene.updateMatrixWorld(true);
   const eye = vrm.humanoid.getRawBoneNode("hips")!.getWorldPosition(new Vector3());
   eye.z += CAMERA.distance;
