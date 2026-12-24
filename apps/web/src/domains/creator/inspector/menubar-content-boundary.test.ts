@@ -225,7 +225,7 @@ describe("Studio menubar ownership boundary", () => {
     );
     expect(rasterIntent).toContain("handleCapturePagesForIndices: (indices, draftScope) =>");
     expect(rasterIntent).toContain(
-      "(await load()).handleCapturePagesForIndices(indices, owned)"
+      "runtime.handleCapturePagesForIndices(indices, owned)"
     );
     expect(page).toContain(
       "const rasterExportOrchestration = useStudioRasterExportOrchestration({"
