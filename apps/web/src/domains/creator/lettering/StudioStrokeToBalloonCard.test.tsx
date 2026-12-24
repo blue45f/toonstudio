@@ -92,10 +92,24 @@ describe("닫힌 획의 «말풍선으로 바꾸기»", () => {
     expect(onReplace).not.toHaveBeenCalled();
   });
 
+  it("위에 남는 지우개가 대사를 지우게 되면 누르기 전에 알리고, 그렇지 않으면 말하지 않는다", () => {
+    const source = stroke();
+    const eraser = stroke({ id: "eraser", mode: "eraser", points: [260, 250, 340, 270], strokeWidth: 20 });
+    const hand = stroke({ id: "hand", points: [280, 240, 320, 280] });
+    openCard(source, { elements: [source, hand, eraser] });
+    expect(screen.getByText(/그 자리의 대사도 지워져 보여요/u)).toBeTruthy();
+    cleanup();
+    // 지우개 위로 올라갈 수 있으면 대사가 지워지지 않는다.
+    openCard(source, { elements: [source, eraser] });
+    expect(screen.queryByText(/지워져 보여요/u)).toBeNull();
+  });
+
   it("영어 화면에는 한글이 남지 않는다", () => {
     useI18n.setState({ lang: "en" });
+    const eraser = stroke({ id: "eraser", mode: "eraser", groupId: "other" });
     for (const extra of [{}, { gradient: {} }, { points: loop(0.7) }, { points: loop(1.02, 0.12) }, { symmetry: { type: "vertical", centerX: 0, centerY: 0 } }]) {
-      const { container } = openCard(stroke(extra as Partial<DrawEl>));
+      const source = stroke(extra as Partial<DrawEl>);
+      const { container } = openCard(source, { elements: [source, eraser] });
       expect(container.textContent!.length).toBeGreaterThan(20);
       expect(container.innerHTML).not.toMatch(/[가-힣]/u);
       cleanup();
@@ -113,6 +127,12 @@ describe("속성 패널에서의 자리", () => {
     render(<StudioInspectorAsideBody {...({} as ComponentProps<typeof StudioInspectorAsideBody>)} />);
     return screen.queryByRole<HTMLButtonElement>("button", { name: NAME });
   };
+
+  it("원고의 다른 획을 보고 지워질 자리를 알린다", () => {
+    const source = stroke();
+    openBody(source, { elements: [source, stroke({ id: "eraser", mode: "eraser", groupId: "tone" })], groups: [{ id: "tone", name: "톤" }] });
+    expect(screen.getByText(/그 자리의 대사도 지워져 보여요/u)).toBeTruthy();
+  });
 
   it("닫힌 획 하나를 고르면 «선택한 요소» 바로 위에 나온다", () => {
     const button = openBody(stroke())!;

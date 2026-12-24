@@ -4,23 +4,30 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { uid } from "../workspace/studio-id";
 import { readStrokeForBalloon } from "./studio-closed-stroke";
+import { strokeBalloonPlace, type StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
 
-import type { DrawEl } from "../studio-element-model";
-import type { StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
+import type { LayerGroup } from "../layer/layers";
+import type { DrawEl, El } from "../studio-element-model";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioStrokeToBalloonCardProps {
   readonly stroke: DrawEl;
+  /** 이 획이 놓인 페이지. 위에 놓인 지우개가 말풍선의 대사까지 지우는지 본다. */
+  readonly elements?: readonly El[];
+  readonly groups?: readonly LayerGroup[];
   readonly disabled: boolean;
   readonly disabledReason?: string;
   /** 획과 말풍선을 바꿔 끼운다. 그사이 원고가 바뀌어 넣지 못했으면 false다. */
   readonly onReplace: (stroke: DrawEl, balloon: StudioStrokeBalloon) => boolean;
 }
 
-export function StudioStrokeToBalloonCard({ stroke, disabled, disabledReason, onReplace }: StudioStrokeToBalloonCardProps): ReactElement | null {
+const NONE: readonly never[] = [];
+
+export function StudioStrokeToBalloonCard({ stroke, elements = NONE, groups = NONE, disabled, disabledReason, onReplace }: StudioStrokeToBalloonCardProps): ReactElement | null {
   const bt = useBilingual("studio.strokeToBalloon");
   const { obstacle } = useMemo(() => readStrokeForBalloon(stroke), [stroke]);
+  const isErased = useMemo(() => !obstacle && strokeBalloonPlace(elements, groups, stroke).isErased, [elements, groups, obstacle, stroke]);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{ readonly strokeId: string; readonly text: string } | null>(null);
   const latestStroke = useRef<DrawEl | null>(null);
@@ -101,6 +108,12 @@ export function StudioStrokeToBalloonCard({ stroke, disabled, disabledReason, on
         )}
         {stroke.gradient || stroke.pattern
           ? ` ${bt("그라데이션과 패턴 채우기는 말풍선에 나타나지 않아요.", "Gradient and pattern fills don't show in the balloon.")}`
+          : null}
+        {isErased
+          ? ` ${bt(
+              "이 선 위로 지우개가 지나가서 그 자리의 대사도 지워져 보여요. 바꾼 뒤 «맨 앞으로»를 누르면 모두 보여요.",
+              "An eraser went over this line, so dialogue there will look erased too. After changing it, press Bring to front to see it all.",
+            )}`
           : null}
       </p>
       <p role="status" className="mt-1 text-xs leading-relaxed text-warning empty:hidden">

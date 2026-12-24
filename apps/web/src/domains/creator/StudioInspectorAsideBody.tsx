@@ -182,6 +182,8 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
           {inspectorContentMode === "selection" && !hasMultiSelection && selected?.type === "draw" && !model.masterEditMode ? (
             <StudioStrokeToBalloonCard
               stroke={selected}
+              elements={model.elements}
+              groups={model.groups}
               disabled={inspectorInteractionPolicy.selection.disabled}
               disabledReason={inspectorInteractionPolicy.selection.reason}
               onReplace={model.replaceStrokeWithBalloon}
