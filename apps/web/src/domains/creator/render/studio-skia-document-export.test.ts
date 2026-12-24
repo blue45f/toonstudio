@@ -140,7 +140,11 @@ describe("detached Skia document export", () => {
     else expect(paperPass).toHaveBeenCalledWith("destination-over", "#aabbcc", [0, 0, 720, 300]);
   });
 
-  it("크림 패널 위 지우개 출력 시 페이지 배경 전에 패널 색지 바탕을 destination-over로 합성한다", async () => {
+  it.each([
+    [false, [["#FAF8F3", [48, 32, 800, 440]], ["#ffffff", [0, 0, 1440, 600]]]],
+    // 투명하게 내보내면 페이지의 배경만 빠진다. 컷의 종이는 캔버스처럼 지운 자리에 남는다.
+    [true, [["#FAF8F3", [48, 32, 800, 440]]]],
+  ] as const)("크림 패널 위 지우개 출력 시 페이지 배경 전에 패널 색지 바탕을 destination-over로 합성한다 (투명 %s)", async (transparent, papers) => {
     const deps = dependencies();
     const calls: Array<{ op: string; fill: string; rect: number[] }> = [];
     const context = {
@@ -180,15 +184,12 @@ describe("detached Skia document export", () => {
           },
         ],
       }),
-      transparent: false,
+      transparent,
       exportScale: 2,
     }, deps.value);
 
     expect(result.status).toBe("captured");
-    expect(calls).toEqual([
-      { op: "destination-over", fill: "#FAF8F3", rect: [48, 32, 800, 440] },
-      { op: "destination-over", fill: "#ffffff", rect: [0, 0, 1440, 600] },
-    ]);
+    expect(calls).toEqual(papers.map(([fill, rect]) => ({ op: "destination-over", fill, rect })));
   });
 
   it("keeps transparent exports free of the authored page background", async () => {

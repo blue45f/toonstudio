@@ -434,7 +434,7 @@ export function useQuickActionsAndExportSlice({
     activePage, pages, masterElements: master.elements, getMasterElements: () => captureCommitRef.current.master.elements,
     getDocumentGeneration: () => studioRevisionProjectGenerationRef.current,
     getImageExportScopeKey: () => JSON.stringify([autosaveKey, currentPageIdRef.current, collaborationAccessRef.current.accessGeneration, studioProjectDocumentSessionScopeRef.current]),
-    currentPageId, masterEditMode, exportTransparent, exportFormat, exportScale, effectiveScale: effScale, pageGrade, title, sourceWorkId: workId,
+    currentPageId, masterEditMode, exportTransparent, exportFormat, exportScale, effectiveScale: effScale, pageGrade, webtoonTheme, title, sourceWorkId: workId,
     exportRevision: loadedWork?.revision ?? sharedDocument?.revision ?? studioRevisionProjectGenerationRef.current,
     ensureSharedDocumentAvailableForExport, ensureWatermarkLoaded, captureReadyStageForPage, preserveStudioViewBeforeCapture, setExportMenuOpen,
     setSelectedId, selectedId, setMasterEditMode, setIsExporting, setError, setCurrentPageId,

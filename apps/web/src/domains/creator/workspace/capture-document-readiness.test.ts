@@ -275,7 +275,7 @@ function rasterExport(state: ReturnType<typeof editor>, format: ExportFormat = "
   const orchestration = createStudioRasterExportOrchestration({
     activePage: page, pages: [page], currentPageId: page.id, masterEditMode: false,
     exportTransparent: false, exportFormat: format, exportScale: 1, effectiveScale: 1,
-    pageGrade: { ...DEFAULT_PAGE_GRADE, brightness: 1.25 }, title: "accepted ink",
+    pageGrade: { ...DEFAULT_PAGE_GRADE, brightness: 1.25 }, webtoonTheme: "soft", title: "accepted ink",
     ensureSharedDocumentAvailableForExport: () => true,
     ensureWatermarkLoaded: async () => ({ enabled: false, text: "", opacity: 0, position: "br", size: 1 }),
     drawWatermarkOnCanvas: () => undefined,

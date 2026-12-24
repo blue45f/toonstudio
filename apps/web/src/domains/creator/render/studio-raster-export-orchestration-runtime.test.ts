@@ -118,6 +118,7 @@ function orchestrationInput(
     exportScale: 1,
     effectiveScale: 1,
     pageGrade: DEFAULT_PAGE_GRADE,
+    webtoonTheme: "soft" as const,
     title: "test",
     ensureSharedDocumentAvailableForExport: () => true,
     ensureWatermarkLoaded: async () => ({ enabled: false, text: "", opacity: 0.2, position: "br" as const, size: 1 }),
@@ -342,6 +343,13 @@ describe("raster export renderer migration", () => {
       exportScale: 1,
       transparent: false,
     }));
+  });
+
+  it.each(["classic", "soft", "vivid"] as const)("컷의 테두리를 원고에서 고른 모양(%s)으로 그리게 한다", async (webtoonTheme) => {
+    const h = stageHarness();
+    const captureSkiaDocumentForExport = vi.fn(async () => ({ status: "captured" as const, canvas: h.legacyCanvas, ownedDocumentIds: [] as string[] }));
+    await createStudioRasterExportOrchestration({ ...orchestrationInput(h.stage, captureSkiaDocumentForExport), webtoonTheme }).handleCapturePagesForPreset("current");
+    expect(captureSkiaDocumentForExport).toHaveBeenCalledWith(expect.objectContaining({ frameTheme: webtoonTheme }));
   });
 
   it("retains the canonical compatibility capture when Skia cannot represent the document", async () => {

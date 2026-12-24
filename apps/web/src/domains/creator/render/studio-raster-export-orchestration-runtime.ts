@@ -66,6 +66,8 @@ export interface StudioRasterExportOrchestrationInput {
   readonly exportScale: number;
   readonly effectiveScale: number;
   readonly pageGrade: PageGrade;
+  /** 원고에서 고른 컷의 모양. 문서 렌더러가 테두리와 모서리를 캔버스와 같게 그린다. */
+  readonly webtoonTheme: "classic" | "soft" | "vivid";
   readonly title: string;
   readonly sourceWorkId?: string | null;
   readonly exportRevision?: number | null;
@@ -127,6 +129,7 @@ export function createStudioRasterExportOrchestration({
   exportFormat,
   exportScale,
   effectiveScale,
+  webtoonTheme,
   title,
   sourceWorkId,
   exportRevision,
@@ -196,6 +199,7 @@ export function createStudioRasterExportOrchestration({
           masterElements: captured.master,
           exportScale: scale,
           transparent,
+          frameTheme: webtoonTheme,
         });
         if (import.meta.env.DEV) diagnostics?.mark(skia.status === "captured" ? "skia-captured" : skia.status === "unsupported" ? "skia-unsupported" : "skia-unavailable");
         captured.assertCurrent();

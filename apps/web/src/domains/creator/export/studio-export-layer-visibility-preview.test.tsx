@@ -338,6 +338,7 @@ describe("Item 29 — 출력 미리보기와 결과의 레이어 가시성·배�
         exportScale: 1,
         effectiveScale: 1,
         pageGrade: DEFAULT_PAGE_GRADE,
+        webtoonTheme: "soft",
         title: "투명스트립검증",
         ensureSharedDocumentAvailableForExport: () => true,
         ensureWatermarkLoaded: async () => DEFAULT_WATERMARK,

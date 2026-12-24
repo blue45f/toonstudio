@@ -324,6 +324,7 @@ function createOrchestration(
     exportScale: EXPORT_SCALE,
     effectiveScale: EFFECTIVE_SCALE,
     pageGrade: DEFAULT_PAGE_GRADE,
+    webtoonTheme: "soft",
     title: "contract",
     ensureSharedDocumentAvailableForExport: () => true,
     ensureWatermarkLoaded: watermarkOptions.ensureWatermarkLoaded ?? (async () => ({
