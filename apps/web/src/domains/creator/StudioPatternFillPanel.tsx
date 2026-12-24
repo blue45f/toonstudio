@@ -379,7 +379,7 @@ export function StudioPatternFillPanel({
       ) : (
         <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center">
           <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.patternFill.patternsEmpty", "일치하는 패턴이 없어요")}</p>
-          <p className="mt-1 text-xs text-fg-3">{bt("‘번개’, ‘벽돌’, ‘스파클’처럼 모양으로 찾아보세요.", "Try a shape, such as “lightning”, “bricks”, or “sparkles”.")}</p>
+          <p className="mt-1 text-xs text-fg-3">{bt("‘번개’, ‘벽돌’, ‘스파클’처럼 모양으로 찾아보세요.", "Try a shape, such as “lightning”, “bricks”, or “twinkles”.")}</p>
         </div>
       )}
     </div>

@@ -109,7 +109,7 @@ describe("영어 화면의 무늬 채우기", () => {
   it("화면에 보이는 영어 이름과 검색창의 보기 낱말로 찾는다", () => {
     const missed = STUDIO_PATTERNS.filter((pattern) => !searchStudioPatterns(patternCopy((_ko, en) => en, pattern).label).includes(pattern)).map(({ id }) => id);
     expect(missed).toEqual([]);
-    for (const example of ["하프톤", "속도", "물결", "halftone", "speed", "waves"]) expect(searchStudioPatterns(example).length, example).toBeGreaterThan(0);
+    for (const example of ["하프톤", "속도", "물결", "번개", "벽돌", "스파클", "halftone", "speed", "waves", "lightning", "bricks", "twinkles", "sparkles"]) expect(searchStudioPatterns(example).length, example).toBeGreaterThan(0);
     expect(DEFAULT_PATTERN_SPEC.patternId).toBe("dots");
   });
 });

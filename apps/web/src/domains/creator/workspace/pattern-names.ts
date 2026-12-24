@@ -22,7 +22,7 @@ const PATTERNS_EN: Readonly<Record<StudioPatternId, readonly [label: string, tip
   honeycomb: ["Honeycomb", "Six-sided cells for sci-fi screens or tech scenes."],
   diamonds: ["Diamonds", "Repeating argyle diamonds for fashion or retro posters."],
   confetti: ["Confetti", "Scattered scraps for parties and celebrations."],
-  sparkles: ["Sparkles", "Four-pointed glints of different sizes, for magic or highlights."],
+  sparkles: ["Twinkles", "Four-pointed sparkles of different sizes, for magic or highlights."],
   clouds: ["Clouds", "Small repeating clouds for skies or dreams."],
   lightning: ["Lightning", "Small zigzag bolts for action, anger, or energy."],
   "speed-lines": ["Speed lines", "Horizontal lines of different lengths for movement or tension."],
