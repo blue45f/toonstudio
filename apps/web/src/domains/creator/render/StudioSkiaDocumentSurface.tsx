@@ -13,7 +13,7 @@ import { createStudioSkiaDocumentProjector } from "./studio-skia-document-plan";
 import { projectStudioSkiaLiveTransformElements } from "./studio-skia-live-transform-projection";
 import type { StudioSkiaSpecialistDocumentProjection } from "./studio-skia-specialist-document-projection";
 import {
-  requiresStudioSkiaSpecialistRaster,
+  isShownStudioSkiaSpecialistRaster,
   STUDIO_SKIA_SPECIALIST_RASTER_ANIMATION_INTERVAL_MS,
 } from "./studio-skia-specialist-raster-contract";
 import type { StudioSkiaSpecialistRasterCache } from "./studio-skia-specialist-raster-cache";
@@ -109,7 +109,8 @@ export function StudioSkiaDocumentSurface({ enabled, mountParent, width, height,
     const preparationGeneration = ++specialistPreparationGeneration.current;
     const controller = new AbortController();
     const previous = specialistStateRef.current.projection;
-    const hasCandidates = elements.some(requiresStudioSkiaSpecialistRaster);
+    // 꺼져 있으면 그릴 일이 없다. 켜질 때 준비한다.
+    const hasCandidates = enabled && elements.some(isShownStudioSkiaSpecialistRaster);
     specialistStateRef.current = {
       elements,
       liveFrameRevision,
@@ -177,7 +178,7 @@ export function StudioSkiaDocumentSurface({ enabled, mountParent, width, height,
       setSpecialistPresentationRevision((value) => value + 1);
     });
     return () => controller.abort();
-  }, [elements, liveFrameRevision]);
+  }, [elements, enabled, liveFrameRevision]);
 
   useLayoutEffect(() => {
     const hasLiveFrame = elements.some((element) =>
@@ -320,11 +321,7 @@ export function StudioSkiaDocumentSurface({ enabled, mountParent, width, height,
       );
       const projectionToken = transformProjection.token;
       liveTransformProjectionToken = projectionToken;
-      const requiresSpecialistProjection = transformProjection.elements.some((element) =>
-        !element.hidden
-        && (element.opacity ?? 1) > 0
-        && requiresStudioSkiaSpecialistRaster(element)
-      );
+      const requiresSpecialistProjection = transformProjection.elements.some(isShownStudioSkiaSpecialistRaster);
       const specialistState = specialistStateRef.current;
       if (requiresSpecialistProjection && (
         !specialistState.ready
