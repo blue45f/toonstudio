@@ -53,7 +53,7 @@ export interface StudioServerRevisionRestoreControllerInput {
     options?: { readonly allowDuringSave?: boolean },
   ) => boolean;
   readonly lockStudioMutationsNow: () => void;
-  readonly applyStudioProjectSnapshot: (snapshot: StudioProjectFile) => Promise<boolean>;
+  readonly applyStudioProjectSnapshot: (snapshot: StudioProjectFile, source?: "server-rehydrate") => Promise<boolean>;
   readonly reloadServerRevisions: () => Promise<void>;
   readonly setLoadedWork: (work: WorkDetail) => void;
   readonly setSharedDocumentScope: (scope: {
@@ -246,14 +246,14 @@ export async function restoreStudioServerRevision({
         ) {
           return false;
         }
-        return await applyStudioProjectSnapshot(candidate);
+        return await applyStudioProjectSnapshot(candidate, "server-rehydrate");
       },
     });
     if (!applied) {
       lockStudioMutationsNow();
       setDocumentReloadRequired(true);
       setServerRevisionError(
-        "서버 복원은 완료됐지만 편집 중인 원고에 적용하지 못했어요. 페이지를 다시 불러와 주세요. 이전 내용이 그대로 보이면 공동 원고가 복원을 받지 못한 거예요.",
+        "서버 버전은 복원됐지만 현재 공동 편집 상태와 일치하지 않아 로컬에는 적용하지 않았어요. 새 편집 변경을 보내지 않았으니 페이지를 다시 불러와 주세요.",
       );
       return false;
     }
