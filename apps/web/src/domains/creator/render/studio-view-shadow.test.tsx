@@ -135,6 +135,22 @@ describe("turnStudioShadowWithView", () => {
     expect(spread(page(node, "좌우로 뒤집기"))).toEqual(upright);
   });
 
+  it.each<[string, Partial<TextEl>]>([
+    ["한 줄", {}],
+    ["색을 나눈 글자", { rangeFormats: [{ start: 0, end: 1, textColor: "#ff2000" }] }],
+    ["세로쓰기", { vertical: true, text: "■" }],
+    ["배경 상자", { textBackgroundEnabled: true, textBackgroundColor: "#ff0000", textBackgroundAlpha: 1 }],
+  ])("글을 거꾸로 돌려도 그림자는 문서의 아래에 진다: %s", (_, extra) => {
+    const { seen } = page(
+      <StudioKonvaTextNode el={{ ...text, x: 50, y: 40, rotation: 180, ...extra }} draggable={false} innerRef={nothing} onSelect={nothing} onEdit={nothing} onPatch={nothing}
+        dragBoundFunc={(place) => place} onInteractionBegin={() => true} onInteractionEnd={nothing} onCommitTransform={nothing} />,
+    );
+    const shaded = Array.from({ length: SIZE * SIZE }, (_, i) => [i % SIZE, Math.floor(i / SIZE)] as const).filter(([x, y]) => seen(x, y) === "그림자").map(([, y]) => y);
+    // 글은 24부터 40까지이고, 그림자는 거기서 20만큼 아래에 진다.
+    expect(shaded.length).toBeGreaterThan(20);
+    expect(Math.min(...shaded)).toBeGreaterThanOrEqual(40);
+  });
+
   it.each([{}, { points: [0, 0, 30, 0, 30, 30, 0, 30] }])("컷 테두리의 그림자도 보기를 따라 돈다 %#", (extra) => {
     const { layer } = page(
       <StudioFramePanel el={{ id: "컷", type: "frame", x: 10, y: 10, width: 30, height: 30, ...extra }} theme="vivid" draggable={false}
