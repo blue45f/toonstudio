@@ -8,10 +8,6 @@ import {
   useRef,
 } from "react";
 
-import {
-  EXTRA_POSE_PRESETS,
-  NATURAL_IDLE_POSES,
-} from "../studio-pose-presets";
 import { creatorStorageDetail, creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
 
 import {
@@ -40,7 +36,6 @@ import {
 } from "./studio-vrm-poser-helpers";
 import {
   hasVrmMToonMaterial,
-  POSE_PRESETS,
   serializeFullVrmState,
   readStudioVrmSharedPoseForPlayback,
   normalizeFullVrmModelId,
@@ -51,11 +46,6 @@ import {
   type EnvVariant,
   type VrmMaterialFx,
 } from "./studio-vrm-poser-utils";
-import {
-  filterStudioVrmPosesByBucket,
-  filterStudioVrmPosesByQuery,
-  type StudioVrmPoseListItem,
-} from "./studio-vrm-poser-ux";
 import {
   STUDIO_VRM_FINGER_BONES,
   type StudioVrmCameraSettings,
@@ -432,27 +422,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     }
   }, []);
   const activeCamera = findCameraPreset(activeCameraId);
-  // 포즈 검색 + 상황 버킷(최근/서기/액션/앉기/감정/손짓) — 상용 포즈 팔레트 탐색 속도용.
-  const allPoseListItems: StudioVrmPoseListItem[] = [
-    ...POSE_PRESETS.map((pose) => ({ id: pose.id, label: pose.label, tone: pose.tone })),
-    ...NATURAL_IDLE_POSES.map((pose) => ({ id: pose.id, label: pose.label, tone: pose.tone })),
-    ...EXTRA_POSE_PRESETS.map((pose) => ({ id: pose.id, label: pose.label, tone: pose.tone })),
-    ...savedPoses.map((pose: CustomPose) => ({ id: pose.id, label: pose.label, tone: "사용자 저장" })),
-  ];
-  const bucketedPoseIds = new Set(
-    filterStudioVrmPosesByBucket(allPoseListItems, poseBucket, recentPoseState.ids).map((item) => item.id)
-  );
-  const poseQ = poseQuery.trim().toLowerCase();
-  const poseMatches = (p: { id: string; label: string; tone?: string }) => {
-    if (poseBucket !== "all" && !bucketedPoseIds.has(p.id)) return false;
-    if (!poseQ) return true;
-    return filterStudioVrmPosesByQuery([p], poseQuery).length > 0;
-  };
-  const poseResultCount =
-    POSE_PRESETS.filter(poseMatches).length +
-    NATURAL_IDLE_POSES.filter(poseMatches).length +
-    EXTRA_POSE_PRESETS.filter(poseMatches).length +
-    savedPoses.filter(poseMatches).length;
   // 비활성 탭 섹션은 hidden 속성으로 숨겨 마운트는 유지(웹캠 video 등 ref 보존).
   // hidden 속성은 space-y 유틸의 :not([hidden]) 선택자에서 제외돼 간격도 자연 정리된다.
   const hideOnTab = (tab: PanelTab) => activePanelTab !== tab;
@@ -767,11 +736,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     handleAvatarForgeChange,
     onCaptureUpdate,
     activeCamera,
-    allPoseListItems,
-    bucketedPoseIds,
-    poseQ,
-    poseMatches,
-    poseResultCount,
     hideOnTab,
     hideOnCharacterSection,
     libraryEntryById,

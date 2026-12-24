@@ -23,10 +23,6 @@ import {
 } from "../studio-pose-presets";
 
 import {
-  StudioWebtoonPosePresetGrid,
-} from "../scene-3d/StudioWebtoonPosePresetGrid";
-
-import {
   getStudioVrmJointLimit,
 } from "./studio-vrm-joint-limits";
 import {
@@ -60,6 +56,7 @@ import {
   VrmColorControl,
 } from "./StudioVrmColorControl";
 import { DEFAULT_VRM_CUSTOM_COLORS } from "./StudioVrmPoserTypes";
+import { StudioVrmWebtoonPoseSection } from "./StudioVrmWebtoonPoseSection";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import {
   StudioVrmCostumePresetVisual,
@@ -297,20 +294,11 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 ) : null}
               </details>
 
-              <details
+              <StudioVrmWebtoonPoseSection
                 hidden={hideOnTab("pose")}
-                className="group rounded-xl border border-line bg-card/45 p-3"
-              >
-                <summary className="mb-2 flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
-                  <PersonStanding size={15} className="text-accent" aria-hidden />
-                  웹툰 포즈 프리셋
-                  <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <StudioWebtoonPosePresetGrid
-                  onApplyPreset={h.handleWebtoonPoseSelect}
-                  applyDisabled={!vrm}
-                />
-              </details>
+                disabled={!vrm}
+                onApply={h.handleWebtoonPoseSelect}
+              />
 
               <section
                 id="vrm-character-section-wardrobe"

@@ -535,10 +535,6 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus4.vrmA.pinLockKept": "다른 포즈 편집 중에도 고정점을 유지해요.",
   "studio.frozenStatus4.vrmA.pinLockReleased": "고정점 유지 잠금을 해제했어요.",
   "studio.frozenStatus4.vrmA.pinRemoved": "손·발 고정점을 삭제했어요.",
-  "studio.frozenStatus4.vrmA.poseSearchEmpty": "“{query}” 검색 결과가 없어요.",
-  "studio.frozenStatus4.vrmA.poseRecentEmpty": "최근에 쓴 포즈가 없어요. 포즈를 선택하면 여기에 쌓여요.",
-  "studio.frozenStatus4.vrmA.poseCategoryEmpty": "이 분류에 맞는 포즈가 없어요.",
-  "studio.frozenStatus4.vrmA.customPosesEmpty": "저장된 커스텀 포즈가 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus4.vrmA.rigStatusUnknown": "Could not check the rig readiness state.",
@@ -555,10 +551,6 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus4.vrmA.pinLockKept": "The pin is kept during other pose edits.",
   "studio.frozenStatus4.vrmA.pinLockReleased": "Released the pin keep lock.",
   "studio.frozenStatus4.vrmA.pinRemoved": "Deleted the hand/foot pin.",
-  "studio.frozenStatus4.vrmA.poseSearchEmpty": "No search results for “{query}”.",
-  "studio.frozenStatus4.vrmA.poseRecentEmpty": "No recently used poses. Selected poses collect here.",
-  "studio.frozenStatus4.vrmA.poseCategoryEmpty": "No poses match this category.",
-  "studio.frozenStatus4.vrmA.customPosesEmpty": "No saved custom poses.",
 });
 
 // ── StudioVrmPoserPanelBodyD

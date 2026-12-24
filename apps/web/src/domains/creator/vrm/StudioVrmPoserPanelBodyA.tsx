@@ -13,19 +13,13 @@ import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import { StudioVrmTextureExportButton } from "./StudioVrmTextureExportButton";
 import {
   FlipHorizontal2,
-  Search,
   Sliders,
   Compass,
-  Trash2,
   UserRound,
 } from "lucide-react";
 import { useMemo } from "react";
 
-import {
-  EXPRESSION_PRESETS,
-  EXTRA_POSE_PRESETS,
-  NATURAL_IDLE_POSES,
-} from "../studio-pose-presets";
+import { EXPRESSION_PRESETS } from "../studio-pose-presets";
 
 import {
   removeStudioVrmIkConstraint,
@@ -39,15 +33,7 @@ import {
   cx,
   getExpressionCategory,
 } from "./studio-vrm-poser-helpers";
-import {
-  applyExpressionWeightsToVrm,
-  POSE_PRESETS,
-} from "./studio-vrm-poser-utils";
-import {
-  filterStudioVrmPosesByBucket,
-  STUDIO_VRM_POSE_BUCKETS,
-  studioVrmPoseBucketCountLabel,
-} from "./studio-vrm-poser-ux";
+import { applyExpressionWeightsToVrm } from "./studio-vrm-poser-utils";
 import {
   formatStudioVrmHeadUnits,
 } from "./studio-vrm-proportion-core";
@@ -69,6 +55,7 @@ import {
 import {
   StudioVrmPhotoPoseScanner,
 } from "./StudioVrmPhotoPoseScanner";
+import { StudioVrmPoseLibrarySection } from "./StudioVrmPoseLibrarySection";
 import {
   StudioVrmPoseMaterialPanel,
 } from "./StudioVrmPoseMaterialPanel";
@@ -201,10 +188,6 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
     handleAvatarForgeReferencePreview,
     handleAvatarForgeReferenceApply,
     handleAvatarForgeChange,
-    allPoseListItems,
-    poseQ,
-    poseMatches,
-    poseResultCount,
     hideOnTab,
     hideOnCharacterSection,
     availableExpressionActions,
@@ -781,189 +764,26 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   onMaterialReplaced={handlePoseMaterialProvenanceInvalidated}
                 />
 
-                <div className="mb-3 flex flex-wrap gap-1.5">
-                  {STUDIO_VRM_POSE_BUCKETS.map((bucket) => {
-                    const count =
-                      bucket.id === "all"
-                        ? allPoseListItems.length
-                        : filterStudioVrmPosesByBucket(allPoseListItems, bucket.id, recentPoseState.ids).length;
-                    return (
-                      <button
-                        key={bucket.id}
-                        type="button"
-                        title={`${bucket.hint} · ${studioVrmPoseBucketCountLabel(bucket.id, count)}`}
-                        aria-pressed={poseBucket === bucket.id}
-                        className={cx(
-                          "min-h-8 rounded-full border px-2.5 text-xs font-bold transition-colors",
-                          poseBucket === bucket.id
-                            ? "border-accent/55 bg-accent text-on-accent"
-                            : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
-                        )}
-                        onClick={() => setPoseBucket(bucket.id)}
-                      >
-                        {bucket.label}
-                        <span className="ml-1 opacity-75">{count}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="relative mb-3">
-                  <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
-                  <input
-                    type="search"
-                    value={poseQuery}
-                    onChange={(e) => setPoseQuery(e.target.value)}
-                    placeholder="포즈 검색 (이름 · 분위기)"
-                    aria-label="포즈 검색"
-                    className="w-full rounded-lg border border-line bg-card py-1.5 pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  />
-                </div>
-                {poseResultCount === 0 ? (
-                  <p className="rounded-xl border border-dashed border-line/55 bg-card/20 py-4 text-center text-xs italic text-fg-3">
-                    {poseQ
-                      ? frozenStatus4Text("studio.frozenStatus4.vrmA.poseSearchEmpty", { query: poseQuery }, "“{query}” 검색 결과가 없어요.")
-                      : poseBucket === "recent"
-                        ? frozenStatus4Text("studio.frozenStatus4.vrmA.poseRecentEmpty", "최근에 쓴 포즈가 없어요. 포즈를 선택하면 여기에 쌓여요.")
-                        : frozenStatus4Text("studio.frozenStatus4.vrmA.poseCategoryEmpty", "이 분류에 맞는 포즈가 없어요.")}
-                  </p>
-                ) : null}
-
-                <div className={cx("grid grid-cols-2 gap-2", poseQ && !POSE_PRESETS.some(poseMatches) && "hidden")}>
-                  {POSE_PRESETS.filter(poseMatches).map((pose) => (
-                    <button
-                      key={pose.id}
-                      type="button"
-                      className={cx(
-                        "min-h-[3.2rem] rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
-                        activePoseId === pose.id
-                          ? "border-accent/55 bg-accent-soft text-accent"
-                          : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
-                      )}
-                      disabled={!vrm}
-                      onClick={() => handlePoseSelect(pose.id)}
-                    >
-                      <span className="block text-xs font-bold">{pose.label}</span>
-                      <span className="mt-0.5 block text-xs text-fg-3">{pose.tone}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* 자연 아이들 포즈 — 캐릭터 스폰 시 자동 적용되는 비대칭 컨트라포스토 대기 */}
-                <div className={cx("mt-3.5 border-t border-line/45 pt-3", poseQ && !NATURAL_IDLE_POSES.some(poseMatches) && "hidden")}>
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fg-3">자연 대기 · 스폰 포즈 ({poseQ ? NATURAL_IDLE_POSES.filter(poseMatches).length : NATURAL_IDLE_POSES.length})</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {NATURAL_IDLE_POSES.filter(poseMatches).map((pose) => (
-                      <button
-                        key={pose.id}
-                        type="button"
-                        className={cx(
-                          "min-h-[3.2rem] rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
-                          activePoseId === pose.id
-                            ? "border-accent/55 bg-accent-soft text-accent"
-                            : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
-                        )}
-                        disabled={!vrm}
-                        onClick={() => handlePoseSelect(pose.id)}
-                      >
-                        <span className="block text-xs font-bold">{pose.label}</span>
-                        <span className="mt-0.5 block text-xs text-fg-3">{pose.tone}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 확장 포즈 프리셋(studio-pose-presets) — 코미Po!식 상황별 포즈 팩 */}
-                <div className={cx("mt-3.5 border-t border-line/45 pt-3", poseQ && !EXTRA_POSE_PRESETS.some(poseMatches) && "hidden")}>
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fg-3">확장 포즈 팩 ({poseQ ? EXTRA_POSE_PRESETS.filter(poseMatches).length : EXTRA_POSE_PRESETS.length})</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {EXTRA_POSE_PRESETS.filter(poseMatches).map((pose) => (
-                      <button
-                        key={pose.id}
-                        type="button"
-                        className={cx(
-                          "min-h-[3.2rem] rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
-                          activePoseId === pose.id
-                            ? "border-accent/55 bg-accent-soft text-accent"
-                            : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
-                        )}
-                        disabled={!vrm}
-                        onClick={() => handlePoseSelect(pose.id)}
-                      >
-                        <span className="block text-xs font-bold">{pose.label}</span>
-                        <span className="mt-0.5 block text-xs text-fg-3">{pose.tone}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className={cx("mt-3.5 space-y-2 border-t border-line/45 pt-3", poseQ && !savedPoses.some(poseMatches) && "hidden")}>
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold text-fg-3 uppercase tracking-wider">내가 만든 포즈 ({savedPoses.length})</p>
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={handleExportPoses}
-                        disabled={savedPoses.length === 0}
-                        className="inline-flex items-center rounded border border-line bg-card px-1.5 py-0.5 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
-                        title="JSON 파일로 백업 내보내기"
-                      >
-                        내보내기
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleImportPoses}
-                        disabled={vrmCreativeReadOnly}
-                        className="inline-flex items-center rounded border border-line bg-card px-1.5 py-0.5 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg"
-                        title="JSON 포즈 파일 가져오기"
-                      >
-                        가져오기
-                      </button>
-                    </div>
-                  </div>
-
-                  {vrmCreativePersistenceMessage ? (
+                <StudioVrmPoseLibrarySection
+                  ready={Boolean(vrm)}
+                  activePoseId={activePoseId}
+                  bucket={poseBucket}
+                  query={poseQuery}
+                  recentIds={recentPoseState.ids}
+                  savedPoses={savedPoses}
+                  savedPosesReady={!poseMaterialRuntimeDisabled && status === "ready"}
+                  readOnly={vrmCreativeReadOnly}
+                  storageNotice={vrmCreativePersistenceMessage ? (
                     <StudioVrmStorageNotice message={vrmCreativePersistenceMessage} authority={vrmCreativePersistenceStatus} />
                   ) : null}
-                  
-                  {savedPoses.length === 0 ? (
-                    <p className="text-center py-4 text-xs text-fg-3 italic bg-card/20 rounded-xl border border-dashed border-line/55">{frozenStatus4Text("studio.frozenStatus4.vrmA.customPosesEmpty", "저장된 커스텀 포즈가 없어요.")}</p>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                      {savedPoses.filter((pose: CustomPose) => poseMatches(pose)).map((pose: CustomPose) => (
-                        <div
-                          key={pose.id}
-                          className={cx(
-                            "relative flex min-h-[3.2rem] flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors",
-                            activePoseId === pose.id
-                              ? "border-accent/55 bg-accent-soft text-accent"
-                              : "border-line bg-card text-fg-2"
-                          )}
-                        >
-                          <button
-                            type="button"
-                            className="w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            disabled={poseMaterialRuntimeDisabled || status !== "ready"}
-                            onClick={() => handleCustomPoseSelect(pose)}
-                          >
-                            <span className="block text-xs font-bold truncate pr-5">{pose.label}</span>
-                            <span className="mt-0.5 block text-xs text-fg-3">Y-Offset: {pose.yOffset.toFixed(2)}m</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeletePose(pose.id, e)}
-                            disabled={vrmCreativeReadOnly}
-                            className="absolute right-2 top-2 grid size-5 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-bad"
-                            aria-label="포즈 삭제"
-                            title="삭제"
-                          >
-                            <Trash2 size={11} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                  onBucketChange={setPoseBucket}
+                  onQueryChange={setPoseQuery}
+                  onSelect={handlePoseSelect}
+                  onSelectSaved={handleCustomPoseSelect}
+                  onDeleteSaved={handleDeletePose}
+                  onExport={handleExportPoses}
+                  onImport={handleImportPoses}
+                />
               </section>
               </>
   );

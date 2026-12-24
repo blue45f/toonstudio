@@ -423,7 +423,7 @@ export function StudioMannequinPoseSection({
               favorites={webtoonFavorites}
               onFavoritesChange={setWebtoonFavorites}
               onMessage={setShareMessage}
-              ariaPrefix="웹툰 즐겨찾기"
+              scope="scopeWebtoon"
             />
           </div>
           {shareMessage ? (
