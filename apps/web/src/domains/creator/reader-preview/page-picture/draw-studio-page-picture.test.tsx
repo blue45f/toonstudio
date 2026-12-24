@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getStudioInkwashWash, resetStudioInkwashWash } from "../../brush/studio-inkwash-wash";
 import { planStudioWetInkBrushReplay } from "../../brush/studio-wet-ink-brush-runtime";
+import { setStudioColoredLayers } from "../../layer/studio-layer-view-color";
 import { captureStudioRasterAtExportScale } from "../../render/studio-raster-export-orchestration-runtime";
 import { snapshotStudioMountedRasterImagePresentations } from "../../render/studio-raster-image-presentation";
 
@@ -32,8 +33,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   resetStudioInkwashWash();
+  setStudioColoredLayers(new Set());
 });
 
 const live = () => new AbortController().signal;
@@ -93,6 +96,14 @@ describe("drawStudioPagePicture", () => {
     expect(alone.at(150, 150)).toEqual(WHITE);
   });
 
+  it("작가의 화면에서만 파랗게 보기로 한 레이어도 원래 색으로 그린다", async () => {
+    setStudioColoredLayers(new Set(["alone", "folder"]));
+    const picture = await draw(pageOf([
+      line("alone", [100, 100, 400, 100], "#aa0000", 40), line("inside", [100, 300, 400, 300], "#007700", 40, { groupId: "folder" }),
+    ], { groups: [{ id: "folder", name: "선화" }] }));
+    expect([picture.at(250, 100), picture.at(250, 300)]).toEqual([[170, 0, 0], [0, 119, 0]]);
+  });
+
   it("내보내기가 같은 무대를 찍은 그림과 화소까지 같다", async () => {
     const page = pageOf([
       { id: "bubble", type: "bubble", variant: "thought", text: "생각", x: 100, y: 60, width: 320, height: 220, fill: "#fff3c4", textFill: "#000000", rotation: 4, fontSize: 40 } as Partial<El>,
@@ -130,10 +141,50 @@ describe("drawStudioPagePicture", () => {
     expect(snapshotStudioMountedRasterImagePresentations()).toEqual([]);
   });
 
-  it("넓은 페이지와 아주 긴 페이지는 한 장의 크기를 넘지 않게 배율을 낮춘다", () => {
-    expect(studioPagePictureScale({ canvasH: 1080 })).toBeCloseTo(4 / 3);
-    expect(studioPagePictureScale({ canvasW: 1920, canvasH: 1080 })).toBeCloseTo(0.5);
-    const long = studioPagePictureScale({ canvasH: 30_000 });
+  it("인쇄 크기의 그림이 많은 원고는 원본을 푸는 대신, 캔버스가 쓰는 줄인 그림이 준비되기를 기다려 그린다", async () => {
+    const pngUrl = (width: number, height: number) => {
+      const number = (value: number) => [value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
+      const bytes = [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...number(width), ...number(height)];
+      return `data:image/png;base64,${btoa(String.fromCharCode(...bytes))}`;
+    };
+    const filled = (color: string) => {
+      const canvas = document.createElement("canvas");
+      [canvas.width, canvas.height] = [60, 40];
+      const context = canvas.getContext("2d")!;
+      context.fillStyle = color;
+      context.fillRect(0, 0, 60, 40);
+      return canvas;
+    };
+    // 원본은 빨강, 줄인 그림은 파랑이다. 크기만 큰 원본을 정말 만들면 시험이 무거워진다.
+    vi.stubGlobal("Image", function LoadedImage() {
+      let source = "";
+      return Object.defineProperties(filled("#ff0000"), {
+        naturalWidth: { value: 6000 }, naturalHeight: { value: 4000 }, complete: { value: true }, onload: { value: null, writable: true }, onerror: { value: null, writable: true },
+        src: { get: () => source, set(this: HTMLImageElement, next: string) { source = next; queueMicrotask(() => this.onload?.(new Event("load"))); } },
+      });
+    });
+    const decoded: (() => void)[] = [];
+    vi.stubGlobal("createImageBitmap", () => new Promise((resolve) => {
+      decoded.push(() => resolve(Object.assign(filled("#0000ff"), { close: () => undefined })));
+    }));
+    const photo = (id: string, y: number, src: string) => ({ id, type: "image", src, x: 100, y, width: 300, height: 200, rotation: 0 }) as Partial<El>;
+    const drawing = draw(pageOf([photo("a", 100, pngUrl(6000, 4000)), photo("b", 400, pngUrl(6000, 4001))]));
+    await vi.waitFor(() => expect(decoded).toHaveLength(2));
+    await new Promise((resolve) => { setTimeout(resolve, 80); });
+    expect(drawn).toBeNull();
+    for (const finish of decoded) finish();
+    const picture = await drawing;
+    expect([picture.at(250, 200), picture.at(250, 500), picture.at(250, 350)]).toEqual([[0, 0, 255], [0, 0, 255], WHITE]);
+  });
+
+  it("화면의 화소 밀도에 맞춰 뜨고, 넓은 페이지와 아주 긴 페이지는 한 장의 크기를 넘지 않게 배율을 낮춘다", () => {
+    const scaleAt = (density: number, page: { canvasW?: number; canvasH: number }) => {
+      vi.stubGlobal("devicePixelRatio", density);
+      return studioPagePictureScale(page);
+    };
+    expect([1, 1.5, 2, 3].map((density) => scaleAt(density, { canvasH: 1080 }) * 720)).toEqual([720, 720, 960, 960]);
+    expect(scaleAt(2, { canvasW: 1920, canvasH: 1080 })).toBeCloseTo(0.5);
+    const long = scaleAt(2, { canvasH: 30_000 });
     expect(720 * long * 30_000 * long).toBeLessThanOrEqual(12 * 1024 * 1024 + 1);
     expect(720 * long).toBeGreaterThan(360);
   });

@@ -28,8 +28,10 @@ import type Konva from "konva";
 
 export type { StudioPagePictureSource } from "./StudioPagePictureStage";
 
-/** 가장 넓은 미리보기(480px)의 두 배. 폭을 바꿔도 다시 그리지 않고, 화소가 촘촘한 화면에서도 글자가 또렷하다. */
-const PICTURE_WIDTH = 960;
+/** 가장 넓은 미리보기의 폭. 폭을 바꿔도 다시 그리지 않게 늘 여기에 맞춘다. */
+const WIDEST_FRAME = 480;
+/** 폭 1px에 두는 화소 수의 범위. 화소가 성긴 화면에서도 넉넉히 떠서 줄여 보여야 글자가 또렷하다. */
+const [LEAST_DENSITY, MOST_DENSITY] = [1.5, 2];
 /** 아주 긴 페이지 한 장이 메모리를 다 쓰지 않게 하는 한도. 넘으면 배율을 낮춘다. */
 const PICTURE_MAX_PIXELS = 12 * 1024 * 1024;
 const DRAW_TIMEOUT_MS = 20_000;
@@ -38,8 +40,9 @@ const PAPER_TIMEOUT_MS = 3_000;
 export function studioPagePictureScale(page: Pick<PageState, "canvasW" | "canvasH">): number {
   const width = studioPageCanvasWidth(page);
   const { maxHeight, maxPixels } = studioRasterCaptureBudget();
+  const density = Math.min(MOST_DENSITY, Math.max(LEAST_DENSITY, globalThis.devicePixelRatio || 1));
   return Math.min(
-    PICTURE_WIDTH / width,
+    (WIDEST_FRAME * density) / width,
     maxHeight / page.canvasH,
     Math.sqrt(Math.min(PICTURE_MAX_PIXELS, maxPixels) / (width * page.canvasH)),
   );
@@ -65,7 +68,7 @@ function readStage(stage: Konva.Stage, page: PageState, scale: number): HTMLCanv
   if (!context) throw new Error("page-picture-surface-unavailable");
   readStudioStageInDocumentView(
     stage,
-    { documentWidth: studioPageCanvasWidth(page), documentHeight: page.canvasH, effectiveScale: scale },
+    { documentWidth: studioPageCanvasWidth(page), documentHeight: page.canvasH, effectiveScale: scale, purpose: "preview" },
     () => {
       for (const layer of stage.getLayers()) {
         const drawn = layer.getNativeCanvasElement();
@@ -108,6 +111,7 @@ export async function drawStudioPagePicture(source: StudioPagePictureSource, sig
       assetSources: collectStudioCaptureAssetSources(page, master),
       timeoutMs: DRAW_TIMEOUT_MS,
       signal,
+      usesScreenPictures: true,
       // 편집 캔버스의 그림은 이 무대를 다시 그려도 나오지 않으므로 기다리지 않는다.
       get rasterPresentationIdentities() {
         return snapshotStudioMountedRasterImagePresentations(ownIds).filter(({ elementId }) => ownIds.has(elementId));
