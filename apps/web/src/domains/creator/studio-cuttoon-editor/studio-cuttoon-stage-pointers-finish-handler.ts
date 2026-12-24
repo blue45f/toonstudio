@@ -12,7 +12,7 @@ import { hasStudioCanonicalVNextQualityShadowRuntime } from "../brush/canonical-
 import { planStudioDeferredStrokePostprocess } from "../workspace/deferred-stroke-postprocess";
 import { containingPanel, elBounds } from "../workspace/element-geometry";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
-import { QUICKSHAPE_KIND_LABELS } from "../workspace/quickshape-labels";
+import { QUICKSHAPE_KIND_LABELS, shownQuickShapeLabel } from "../workspace/quickshape-labels";
 import {
   EMPTY_FREEHAND_OBJECT_SNAP_LATCH,
   EMPTY_SMART_GUIDE_OVERLAY,
@@ -43,6 +43,8 @@ import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-poin
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 import type { StudioLiveStrokeFoleyBridgeRuntime } from "./studio-live-stroke-foley-bridge";
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
+
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export function createStudioCuttoonStagePointerFinishHandler(
   h: StudioCuttoonStagePointersHost,
@@ -343,7 +345,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
         }
         if (releasePlan.quickShapeAnnouncementKind) {
           const kind = releasePlan.quickShapeAnnouncementKind;
-          announceDrawingShortcut(`스마트 도형 · ${QUICKSHAPE_KIND_LABELS[kind] ?? kind}`);
+          announceDrawingShortcut(formatI18nTemplate(translateBilingualPair("studio.quickShape", "스마트 도형 · {shape}", "Smart shape · {shape}"), { shape: shownQuickShapeLabel(QUICKSHAPE_KIND_LABELS[kind] ?? kind) }));
         }
         const specialistRelease = finishStudioSpecialistStroke(finished);
         if (specialistRelease !== "ordinary") {

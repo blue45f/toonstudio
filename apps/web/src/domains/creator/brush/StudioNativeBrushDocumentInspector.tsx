@@ -102,7 +102,7 @@ export default function StudioNativeBrushDocumentInspector(props: StudioNativeBr
         setStatus(say("{engine} 미리보기 완료. 원본은 아직 변경되지 않았어요.", "The {engine} preview is ready. The original stroke is still unchanged.", { engine }));
         return;
       }
-      if (!commit(result)) throw new Error("문서·원본·실행 취소 이력이 변경되어 결과를 적용하지 않았어요.");
+      if (!commit(result)) throw new Error(bt("문서·원본·실행 취소 이력이 변경되어 결과를 적용하지 않았어요.", "The document changed in the meantime, so the result wasn't applied."));
       setStatus(say("{engine} 변환 완료. 원본은 숨김 보존되며 실행 취소로 되돌릴 수 있어요.", "Converted with {engine}. The original stroke is kept but hidden, and undo brings it back.", { engine }));
     } catch (error) {
       if (!controller.signal.aborted && active.current === controller) {
@@ -118,7 +118,7 @@ export default function StudioNativeBrushDocumentInspector(props: StudioNativeBr
     if (!pending) return;
     clearPreview(); // One click owns the receipt; double clicks cannot add a second image.
     try {
-      if (!pending.commit(pending.result)) throw new Error("문서·원본·실행 취소 이력이 변경되어 미리보기를 적용하지 않았어요.");
+      if (!pending.commit(pending.result)) throw new Error(bt("문서·원본·실행 취소 이력이 변경되어 미리보기를 적용하지 않았어요.", "The document changed in the meantime, so the preview wasn't applied."));
       setStatus(bt("확인한 미리보기를 적용했어요. 원본 숨김 보존 · 실행 취소 가능", "Applied the preview. The original stroke is kept but hidden, and undo brings it back."));
     } catch (error) {
       releaseSession(); setStatus(error instanceof Error ? error.message : String(error));
