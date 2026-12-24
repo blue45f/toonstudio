@@ -156,6 +156,27 @@ describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
     }
   });
 
+  it("페이지만 한 색 그림이 내려가도 컷이 페이지 안에 있으면 페이지를 늘리지 않는다", () => {
+    const two = [cut("c1", "컷 1 · 방", 120), cut("c2", "컷 2 · 방", 700)];
+    const options = { inkOf: () => ({ left: 0.1, top: 720 / H, right: 0.8, bottom: 1_180 / H, filled: false }) };
+    const linked = page([], { groups: [{ id: "folder", name: "컷 폴더 · 컷 2 · 방" }] });
+    for (const color of [sheet("color"), sheet("color", { groupId: "folder" })]) {
+      const source = { ...linked, elements: [...two, color] }, { next } = press(source, options);
+      expect(moved(source, options)).toEqual({ c1: 0, c2: 140, color: 140 });
+      expect(next.canvasH).toBe(H);
+      // 이미 페이지 아래로 삐져나온 그림이 다시 내려가도 같다.
+      const again = press({ ...next, elements: [...next.elements, bubble("thinks", 200, { variant: "thought" })] }, options).next;
+      expect(byId<FrameEl & El>(again, "c2").y).toBeGreaterThan(840);
+      expect(again.canvasH).toBe(H);
+    }
+  });
+
+  it("맨 아래에 붙여 둔 작은 그림이 내려가면 잘리지 않게 페이지를 늘린다", () => {
+    const { next } = press({ ...page([]), elements: [cut("c1", "컷 1 · 방", 120), cut("c2", "컷 2 · 방", 700), image("logo", H - 200)] });
+    expect(byId<ImageEl & El>(next, "logo").y).toBe(H - 60);
+    expect(next.canvasH).toBeGreaterThanOrEqual(H + 140);
+  });
+
   it("맨 위에서 시작하지 않는 색 띠나 페이지보다 좁은 그림이 두 컷에 걸치면 컷과 어긋나게 하지 않는다", () => {
     const night = stroke("art", 700, { kind: "rect", points: [0, 700, W, 2_100], fill: "#101830" }), tower = stroke("art", 0, { kind: "rect", points: [0, 0, 260, 1_500], fill: "#101830" });
     for (const art of [night, tower]) {

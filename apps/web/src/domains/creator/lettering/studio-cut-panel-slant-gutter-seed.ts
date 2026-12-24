@@ -682,7 +682,10 @@ export function autoApplyPanelSlantAndGutterInPages(
     if (!pageChanged) return page;
     anyPageChanged = true;
 
-    const maxBottom = Math.ceil(workingElements.reduce((most, el) => Math.max(most, cutRowElementBottom(el)), 0));
+    // 채우기로 칠한 색은 한 컷에만 칠해도 페이지만 한 그림이다. 함께 내려가면 빈 아래쪽이 페이지를 넘을 뿐이라 세지 않는다. 그 컷은 따로 센다.
+    const pageEnd = existingCanvasH ?? Infinity;
+    const sheets = new Set(page.elements.filter((el) => el.type === "image" && (el.height ?? 0) * 2 > pageEnd && cutRowElementBottom(el) >= pageEnd - 2).map(({ id }) => id));
+    const maxBottom = Math.ceil(workingElements.reduce((most, el) => (sheets.has(el.id) ? most : Math.max(most, cutRowElementBottom(el))), 0));
     return {
       ...page,
       ...(typeof existingCanvasH === "number"

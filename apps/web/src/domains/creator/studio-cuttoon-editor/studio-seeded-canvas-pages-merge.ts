@@ -475,7 +475,9 @@ export function mergeSeededDialoguePagesIntoLiveCanvasPages(
       }
       for (const rem of newKineticByFrameId.values()) orderedElements.push(...rem);
       orderedElements.push(...appendedTail);
-      const bottomY = measureContentBottomY(orderedElements);
+      // 고치기 전부터 페이지 끝에 닿던 그림은 페이지만 한 색이나 바탕이라 세지 않는다. 그런 그림이 넘친 만큼은 도구가 정한 높이에 들어 있다.
+      const sheets = new Set(page.elements.filter((el) => el.type === "image" && measureContentBottomY([el]) >= page.canvasH - 2).map(({ id }) => id));
+      const bottomY = measureContentBottomY(orderedElements.filter(({ id }) => !sheets.has(id)));
       return {
         ...page,
         elements: orderedElements,
