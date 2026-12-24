@@ -164,7 +164,7 @@ describe("SQLite 저장이 끊겼을 때", () => {
 });
 
 describe("저장하는 동안 편집이 이어질 때", () => {
-  it("저장을 시작한 순간의 원고를 적는다", async () => {
+  it("OPFS 봉투에는 만들기 시작한 순간의 원고가 담긴다", async () => {
     const element = image("a", FIRST);
     const payload = saved(0, [element, { ...TEXT }]);
     const expected = plainOpfsBytes(payload);
