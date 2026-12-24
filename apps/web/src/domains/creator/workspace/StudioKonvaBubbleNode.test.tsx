@@ -292,11 +292,13 @@ describe("StudioKonvaBubbleNode text and interaction", () => {
       text: "かんじ",
       fontSize: 9,
       listening: false,
-      align: "center",
       wrap: "none",
     });
-    // classic 테마의 자간은 0.3px이다.
-    expect(texts[1]!.x).toBeCloseTo(BUBBLE_TEXT_MEASURER.measureWidth("AB", 20, "Pretendard, sans-serif", "bold") + 0.6);
+    // 폭을 주면 아래 글자보다 긴 루비가 잘린다. 가운데 자리를 셈해서 놓는다.
+    expect(texts[1]!.width).toBeUndefined();
+    // classic 테마의 자간은 0.3px이고, «漢字»의 폭에는 두 글자 사이의 자간만 든다.
+    const wide = (text: string, px: number) => BUBBLE_TEXT_MEASURER.measureWidth(text, px, "Pretendard, sans-serif", "bold");
+    expect(texts[1]!.x).toBeCloseTo(wide("AB", 20) + 0.6 + (wide("漢字", 20) + 0.3 - wide("かんじ", 9)) / 2);
     expect(texts[1]!.y).toBeCloseTo(2.5 - 9 * 0.9);
   });
 
@@ -313,7 +315,9 @@ describe("StudioKonvaBubbleNode text and interaction", () => {
     const [first, tinted, rest, ruby] = konvaCapture.texts;
     expect([first, tinted, rest, ruby].map((node) => node?.text)).toEqual(["가나다", "라", "마바", "루비"]);
     expect(tinted).toMatchObject({ x: 0, fill: "#e11d48" });
-    expect(ruby).toMatchObject({ x: 0 });
+    // 둘째 줄 맨 앞 낱말의 가운데에 놓인다. 낱말의 폭은 마지막 글자 뒤의 자간(0.3px)을 뺀다.
+    const wide = (text: string, px: number) => BUBBLE_TEXT_MEASURER.measureWidth(text, px, "Pretendard, sans-serif", "bold");
+    expect(Number(ruby!.x) + wide("루비", 9) / 2).toBeCloseTo((Number(rest!.x) + wide("마바", 20) + 0.3) / 2);
     expect(Number(ruby!.y)).toBeGreaterThan(Number(first!.y) + 10);
   });
 

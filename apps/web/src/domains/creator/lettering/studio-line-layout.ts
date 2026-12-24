@@ -61,6 +61,8 @@ export interface StudioLineRuby {
   readonly baseline: number;
   /** 아래 글자의 폭. 루비는 이 폭의 가운데에 놓는다. */
   readonly width: number;
+  /** 루비의 폭. 아래 글자보다 길면 양옆으로 넘친다. */
+  readonly textWidth: number;
   readonly fontSize: number;
 }
 
@@ -280,7 +282,8 @@ export function layoutStudioLines(input: StudioLineLayoutInput, measurer: Studio
     bottom = baseline + below * tallest;
     for (const { text, x, width: under, tallest: base, fontSize } of readings[row]!) {
       const y = baseline - (0.5 + drop) * base - fontSize * RUBY_RISE;
-      ruby.push({ text, x, y, baseline: y + (0.5 + drop) * fontSize, width: under, fontSize });
+      const textWidth = measurer.measureWidth(text, fontSize, input.fontFamily, input.fontStyle);
+      ruby.push({ text, x, y, baseline: y + (0.5 + drop) * fontSize, width: under, textWidth, fontSize });
     }
     let x = left;
     const pieces = groupAlike(letters).map((group, index, groups): StudioLinePiece => {

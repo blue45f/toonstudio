@@ -44,10 +44,9 @@ export function StudioKonvaLineLetters({ layout, fontFamily, letterSpacing, fill
         <KText
           key={`ruby-${ruby.y}-${ruby.x}`}
           text={ruby.text}
-          x={ruby.x}
+          // 폭을 주면 캔버스 라이브러리가 넘치는 글자를 잘라 버린다. 가운데 자리는 직접 셈한다.
+          x={ruby.x + (ruby.width - ruby.textWidth) / 2}
           y={ruby.y}
-          width={Math.max(1, ruby.width)}
-          align="center"
           wrap="none"
           fontSize={ruby.fontSize}
           fontFamily={fontFamily}

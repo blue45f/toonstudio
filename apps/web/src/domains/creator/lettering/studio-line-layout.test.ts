@@ -142,6 +142,14 @@ describe("루비", () => {
   });
 });
 
+describe("아래 글자보다 긴 루비", () => {
+  it("루비의 폭을 따로 알려 주어, 넘치더라도 가운데에 온전히 놓게 한다", () => {
+    const { ruby: [ruby] } = layout({ text: "는", rubySpans: [{ start: 0, end: 1, ruby: "아야어여오" }] });
+    expect(ruby).toMatchObject({ text: "아야어여오", x: 0, width: 16 });
+    expect(ruby!.textWidth).toBeCloseTo(5 * 0.8 * 9);
+  });
+});
+
 describe("줄 길이 고르게", () => {
   const even = (text: string, width: number, extra: Partial<StudioLineLayoutInput> = {}) => lineTexts(layout({ text, width, balance: true, ...extra }));
 

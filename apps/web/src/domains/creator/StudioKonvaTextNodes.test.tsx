@@ -458,10 +458,11 @@ describe("StudioKonvaTextNode", () => {
       text: "かんじ",
       fontSize: 9,
       listening: false,
-      align: "center",
       wrap: "none",
     });
-    expect(texts[1]!.x).toBeCloseTo(drawnWidth("AB", 20));
+    // 폭을 주면 아래 글자보다 긴 루비가 잘린다. 가운데 자리를 셈해서 놓는다.
+    expect(texts[1]!.width).toBeUndefined();
+    expect(texts[1]!.x).toBeCloseTo(drawnWidth("AB", 20) + (drawnWidth("漢字", 20) - drawnWidth("かんじ", 9)) / 2);
     expect(texts[1]!.y).toBeCloseTo(-9 * 0.9);
 
     const transformEvent = { target: "ruby-group" };
