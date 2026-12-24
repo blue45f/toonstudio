@@ -168,6 +168,7 @@
   },
   "marks": {
     "count": 192,
-    "sha256": "1f2834ccc3a7a9d5d53ba9703b803069c739361e7968633d0beda8fed8a0030e"
+    "sha256": "1f2834ccc3a7a9d5d53ba9703b803069c739361e7968633d0beda8fed8a0030e",
+    "darwinArm64Sha256": "c6d380548ec63b2392cab209212891fc303123544c24b7bd4aacdac980325b0e"
   }
 }

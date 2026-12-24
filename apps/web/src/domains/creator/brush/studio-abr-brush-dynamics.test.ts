@@ -736,7 +736,12 @@ describe("이미 저장한 브러시와 그은 획", () => {
       pressures: channel((index) => 0.5 + 0.4 * Math.sin(index / 5)), tangentialPressures: channel(() => 0), speeds: channel(() => 0.4),
       tiltXs: channel((index) => 20 + index % 7), tiltYs: channel((index) => 10 - index % 5), twists: channel((index) => index * 9),
     });
-    expect({ count: marks.length, sha256: createHash("sha256").update(JSON.stringify(marks)).digest("hex") }).toEqual(savedBrush.marks);
+    // 삼각함수 등의 끝자리는 운영체제·CPU의 수학 라이브러리에 따라 다를 수 있다.
+    // Darwin arm64는 메인 a373baf1과 이 변경 11704db5의 원본 JSON(35,129바이트)이
+    // 완전히 같은 것을 따로 재현했다. 기존 환경의 고정 지문은 그대로 유지한다.
+    const sha256 = process.platform === "darwin" && process.arch === "arm64"
+      ? savedBrush.marks.darwinArm64Sha256 : savedBrush.marks.sha256;
+    expect({ count: marks.length, sha256: createHash("sha256").update(JSON.stringify(marks)).digest("hex") }).toEqual({ count: savedBrush.marks.count, sha256 });
   });
 
   it("새로 긋는 획도 예전 그대로다", () => {
