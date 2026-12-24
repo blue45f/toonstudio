@@ -115,7 +115,7 @@ describe(`폭 ${WIDTH}px 페이지의 자와 선택 막대`, () => {
   it("선택 막대가 고른 것 위에 뜬다", () => {
     const host = { isConnected: true, getBoundingClientRect: () => ({ left: 100, top: 50, width: 600, height: 800 }) } as unknown as HTMLDivElement;
     const handlers = buildStudioOnCanvasSurfaceHandlers({
-      setStrokeWidth: vi.fn(), setBrushOpacity: vi.fn(), openColorWheelAt: vi.fn(), drawMode: "pen", executeQuickAction: vi.fn(), reorder: vi.fn(), alignSelected: vi.fn(),
+      setStrokeWidth: vi.fn(), setBrushOpacity: vi.fn(), openColorWheelAt: vi.fn(), drawMode: "pen", executeQuickAction: vi.fn(), discardStroke: vi.fn(), reorder: vi.fn(), alignSelected: vi.fn(),
       wrapRef: { current: null }, zoomHostRef: { current: host }, canvasW: WIDTH, canvasH: 1600, currentCanvasSelectionIds: () => [rightCut.id],
       elementById: new Map<string, El>([[rightCut.id, rightCut]]), canvasFlipH: false, canvasRotation: 0,
     });

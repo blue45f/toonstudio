@@ -237,7 +237,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
     updateRepo(
       rolled.repo,
       pick(
-        `브랜치 '${repo.activeBranch}'를 ${targetCommitId} 스냅샷으로 결정론적 롤백 완료`,
+        `'${repo.activeBranch}' 브랜치를 ${targetCommitId} 스냅샷으로 결정론적 롤백 완료`,
         `Deterministically rolled back '${repo.activeBranch}' to ${targetCommitId}`,
       ),
     );
@@ -540,7 +540,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
                 return (
                   <button
                     key={name} type="button" data-testid={`btn-branch-${name}`}
-                    onClick={() => updateRepo(switchSemanticBranch(repo, name), pick(`브랜치 '${name}'로 전환함`, `Switched to branch '${name}'`))}
+                    onClick={() => updateRepo(switchSemanticBranch(repo, name), pick(`'${name}' 브랜치로 전환함`, `Switched to branch '${name}'`))}
                     className={`${ACTION_BTN} ${isActive ? ACTIVE_TONE : IDLE_TONE}`}
                   >
                     <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />

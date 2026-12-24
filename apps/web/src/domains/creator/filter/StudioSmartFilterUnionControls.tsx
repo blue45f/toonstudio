@@ -1,9 +1,12 @@
 import { useId, type ReactElement } from "react";
 
+import { studioFilterParamName } from "./studio-filter-names";
 import {
   STUDIO_FILTER_UNION_WAVE_KINDS,
   type StudioFilterUnionWaveKind,
 } from "./studio-filter-pack-registry";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioSmartFilterUnionParams = Record<string, number | string | boolean>;
 
@@ -222,13 +225,14 @@ function UnionNumericControl({
   params: StudioSmartFilterUnionParams;
   onChange: (next: StudioSmartFilterUnionParams) => void;
 }): ReactElement {
+  const bt = useBilingual("studio.filterSeed");
   const id = useId();
   const value = numericParam(params, spec.key, spec.fallback);
   if (spec.key === "seed") {
     const nextSeed = (Math.round(value) + 7919) % 10_000;
     return (
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-fg-2">무늬 변화</span>
+        <span className="text-xs font-semibold text-fg-2">{bt("무늬 변화", "Pattern")}</span>
         <div className="flex items-center gap-2">
           <span className="text-xs tabular-nums text-fg-3">#{Math.round(value)}</span>
           <button
@@ -236,7 +240,7 @@ function UnionNumericControl({
             onClick={() => onChange({ ...params, seed: nextSeed })}
             className="min-h-8 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
           >
-            무늬 다시 섞기
+            {bt("무늬 다시 섞기", "Shuffle")}
           </button>
         </div>
       </div>
@@ -245,7 +249,7 @@ function UnionNumericControl({
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2">
       <label htmlFor={id} className="text-xs font-semibold text-fg-2">
-        {spec.label}
+        {studioFilterParamName(bt, spec.label)}
       </label>
       <input
         id={id}
@@ -310,6 +314,7 @@ export function StudioSmartFilterUnionControls({
   params: StudioSmartFilterUnionParams;
   onChange: (next: StudioSmartFilterUnionParams) => void;
 }): ReactElement | null {
+  const bt = useBilingual("studio.smartFilters");
   if (!isStudioSmartFilterUnionEngine(engine)) return null;
   const controls = UNION_NUMERIC_CONTROLS[engine];
   const hasCenterXY = controls.some((c) => c.key === "centerX") && controls.some((c) => c.key === "centerY");
@@ -319,10 +324,10 @@ export function StudioSmartFilterUnionControls({
     <>
       {hasCenterXY ? (
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line/70 bg-card/55 px-2.5 py-1.5">
-          <span className="text-xs text-fg-3">중심 위치 클릭 ({Math.round(cx)}%, {Math.round(cy)}%)</span>
+          <span className="text-xs text-fg-3">{bt("중심 위치 클릭", "Click to set the center")} ({Math.round(cx)}%, {Math.round(cy)}%)</span>
           <button
             type="button"
-            aria-label="효과 중심 위치 지정"
+            aria-label={bt("효과 중심 위치 지정", "Set the center of the effect")}
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               if (rect.width <= 0 || rect.height <= 0) return;
@@ -341,12 +346,12 @@ export function StudioSmartFilterUnionControls({
       ) : null}
       {engine === "polar-coordinates" ? (
         <UnionSelectControl
-          label="좌표 모드"
+          label={bt("좌표 모드", "Direction")}
           paramKey="mode"
           value={params.mode === "polar-to-rectangular" ? "polar-to-rectangular" : "rectangular-to-polar"}
           options={[
-            { value: "rectangular-to-polar", label: "직교 → 극좌표" },
-            { value: "polar-to-rectangular", label: "극좌표 → 직교" },
+            { value: "rectangular-to-polar", label: bt("직교 → 극좌표", "Into a circle") },
+            { value: "polar-to-rectangular", label: bt("극좌표 → 직교", "Out of a circle") },
           ]}
           params={params}
           onChange={onChange}
@@ -354,12 +359,12 @@ export function StudioSmartFilterUnionControls({
       ) : null}
       {GEOMETRY_ENGINE_SET.has(engine) ? (
         <UnionSelectControl
-          label="보간"
+          label={bt("보간", "Pixels")}
           paramKey="interpolation"
           value={params.interpolation === "nearest" ? "nearest" : "bilinear"}
           options={[
-            { value: "bilinear", label: "부드러운 보간" },
-            { value: "nearest", label: "최근접 · 픽셀 보존" },
+            { value: "bilinear", label: bt("부드러운 보간", "Smooth") },
+            { value: "nearest", label: bt("최근접 · 픽셀 보존", "Crisp · keep pixels") },
           ]}
           params={params}
           onChange={onChange}

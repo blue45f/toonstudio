@@ -25,6 +25,10 @@ import {
 
 import type { DrawEl } from "../studio-element-model";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
+const bt = (ko: string, en: string): string => translateBilingualPair("studio.naturalMedia", ko, en);
+
 export const STUDIO_HOKUSAI_PRODUCT_ENGINE_EPOCH = 1 as const;
 export const STUDIO_HOKUSAI_PRODUCT_STARTUP_TIMEOUT_MS = 30_000 as const;
 export const STUDIO_HOKUSAI_PRODUCT_RENDER_TIMEOUT_MS = 60_000 as const;
@@ -415,7 +419,7 @@ export async function probeStudioHokusaiNaturalMediaProduct(
     return Object.freeze({
       available: true,
       message:
-        "Hokusai 0.3.0 · packed dirty-frame WASM · 전용 Worker를 사용할 수 있어요.",
+        bt("Hokusai 0.3.0 · packed dirty-frame WASM · 전용 Worker를 사용할 수 있어요.", "The converter is ready (Hokusai 0.3.0)."),
       runtime: ready.runtime,
     });
   } catch (error) {
@@ -477,14 +481,14 @@ export async function generateStudioHokusaiNaturalMediaProduct(
     );
     const presetLabel =
       plan.presetId === "pencil"
-        ? "연필"
+        ? bt("연필", "Pencil")
         : plan.presetId === "charcoal"
-          ? "목탄"
+          ? bt("목탄", "Charcoal")
           : plan.presetId === "oil"
-            ? "오일"
+            ? bt("오일", "Oil")
             : plan.presetId === "calligraphy"
-              ? "캘리그래피"
-              : "마커";
+              ? bt("캘리그래피", "Calligraphy")
+              : bt("마커", "Marker");
     return Object.freeze({
       src,
       rasterWidth: result.receipt.outputRasterWidth,
@@ -492,10 +496,10 @@ export async function generateStudioHokusaiNaturalMediaProduct(
       logicalBounds,
       sourceElementId: plan.source.elementId,
       sourceRevision: plan.source.revision,
-      name: `Hokusai ${presetLabel} · ${source.name ?? source.brush ?? "선화"}`,
+      name: `Hokusai ${presetLabel} · ${source.name ?? source.brush ?? bt("선화", "Line art")}`,
       receipt: result.receipt,
       message:
-        `선택 획을 ${presetLabel} 자연매체 레이어로 변환했어요. 원본 벡터는 숨김 보존돼요.`,
+        formatI18nTemplate(bt("선택 획을 {medium} 자연매체 레이어로 변환했어요. 원본 벡터는 숨김 보존돼요.", "Converted the stroke to a {medium} layer. The original stroke is kept but hidden."), { medium: presetLabel }),
     });
   } finally {
     worker?.terminate();

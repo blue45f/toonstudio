@@ -16,7 +16,7 @@ export interface StudioCrdtDecodedAuthoring {
   rawByEntity: ReadonlyMap<string, unknown>;
 }
 const SAMPLE_KEYS = ["points", "pressures", "tiltXs", "tiltYs", "twists", "speeds", "tangentialPressures", "altitudeAngles", "azimuthAngles", "contactWidths", "contactHeights", "sampleTimeOffsets"] as const;
-const STRING_KEYS = ["fill", "brush", "blendMode", "brushCatalogId", "brushCatalogName"] as const;
+const STRING_KEYS = ["fill", "fillRule", "brush", "blendMode", "brushCatalogId", "brushCatalogName"] as const;
 const JSON_KEYS = ["gradient", "pattern", "brushDynamics", "brushTip", "strokeStyle", "shapeParams", "sketch", "symmetry", "extensions"] as const;
 const SCENE_TYPES = new Set(["text", "bubble", "sticker", "frame", "focusLines", "speedLines", "reference"]);
 
@@ -104,7 +104,7 @@ function readStroke(record: Y.Map<unknown>): StudioCrdtDecodedStroke["payload"] 
     const value = record.get(key);
     if (value !== undefined) { if (typeof value !== "number" || !Number.isFinite(value)) fail("획 수치가 올바르지 않아요."); payload[key] = value; }
   }
-  for (const key of STRING_KEYS) { const value = record.get(key); if (value !== undefined) { if (typeof value !== "string") fail("획 문자열이 올바르지 않아요."); payload[key] = value; } }
+  for (const key of STRING_KEYS) { const value = record.get(key); if (value !== undefined) { if (typeof value !== "string" || (key === "fillRule" && value !== "evenodd")) fail("획 문자열이 올바르지 않아요."); payload[key] = value; } }
   for (const key of JSON_KEYS) { const value = record.get(key); if (value !== undefined) payload[key] = authoringRecord(readStudioCrdtRawValue(value)); }
   if (!hasValidStudioLegacyPigmentArchiveStroke(payload)) fail("외부 혼색 원본 출처가 올바르지 않아요.");
   return payload;

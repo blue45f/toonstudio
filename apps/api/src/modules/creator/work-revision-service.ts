@@ -1,3 +1,4 @@
+import { assertStudioPublicDraftSaveBoundary } from "./studio-public-draft-save-boundary";
 // 작품 리비전 이력 — 목록/조회/비교/복원(낙관적 동시성 포함).
 import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { assertStudioBg3dRestDocumentInTransaction } from "./studio-bg3d-bundle-rest-gate";
@@ -186,6 +187,8 @@ export async function restoreWorkRevision(
       target.snapshot as CreatorWorkRevisionSnapshotSource
     ) };
     await preserveCreatorReleaseAuthority(tx, workId, snapshot, { doc: current.document, status: current.status }, false);
+    assertStudioPublicDraftSaveBoundary({ workId, previousDoc: current.document, candidateDoc: snapshot.doc, pages: snapshot.pages, pagesProvided: true,
+      documentProvided: true, status: snapshot.status, previousStatus: current.status, readerCapabilities });
     await admitStudioRolePipelineFullDocument(tx, userId, workId, snapshot.doc);
     await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(tx, workId, snapshot.doc, current.document, readerCapabilities, true);
     await assertStudioBg3dRestDocumentInTransaction(tx, workId, snapshot.doc, readerCapabilities, current.document);

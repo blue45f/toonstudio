@@ -5,7 +5,7 @@ interface PageLike<Element> { readonly id: string; readonly elements: Element[];
 
 interface StudioDocumentCommits<Element, Page extends PageLike<Element>, Patch, PageOptions> {
   readonly commit: (next: Element[], patch?: Patch, pageId?: string) => boolean;
-  readonly commitCoalesced: (next: Element[], key: string) => void;
+  readonly commitCoalesced: (next: Element[], key: string, patch?: Patch) => void;
   readonly commitPages: (next: Page[], options?: PageOptions) => boolean;
 }
 
@@ -36,9 +36,9 @@ export function settleStudioFillBeforeCommits<Element extends { readonly id: str
       const carry = settled();
       return commits.commit(carry && (pageId ?? fill.pageId) === fill.pageId ? carry(next, patch?.groups) : next, patch, pageId);
     },
-    commitCoalesced: (next, key) => {
+    commitCoalesced: (next, key, patch) => {
       const carry = settled();
-      commits.commitCoalesced(carry ? carry(next) : next, key);
+      commits.commitCoalesced(carry ? carry(next) : next, key, patch);
     },
     commitPages: (next, options) => {
       const carry = settled();

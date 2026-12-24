@@ -27,6 +27,7 @@
  * 혼용 판정에만 쓰고, 흔들림 판정은 단일 토큰 표면형으로만 한다. 토큰 경계를
  * 넘는 흔들림(띄어쓰기 차이)은 이 검사가 아니라 맞춤법 검사의 영역이다.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioStoryBible } from "./story-bible";
 import type { StudioLoreEntryKind, StudioWorldLore } from "./studio-world-lore";
 
@@ -276,7 +277,7 @@ export function checkLoreNames(
           found: token.text,
           suggestion: best.surface + particle,
           sourceId: best.entry.sourceId,
-          message: `"${token.text}": 사전의 "${best.entry.canonical}" 표기와 비슷해요. 같은 대상이라면 정본 "${best.surface}"로 맞추는 게 좋아요.`,
+          message: resolveJosa`"${token.text}": 사전의 "${best.entry.canonical}" 표기와 비슷해요. 같은 대상이라면 정본 "${best.surface}"(으)로 맞추는 게 좋아요.`,
         });
       }
     }
@@ -318,7 +319,7 @@ export function checkLoreNames(
           found: occurrence.surface,
           suggestion: entry.canonical,
           sourceId,
-          message: `"${occurrence.surface}"는 "${entry.canonical}"의 별칭인데, 이 글에서는 정본 "${entry.canonical}"도 함께 쓰였어요. 한 글 안에서는 하나로 통일하는 게 좋아요.`,
+          message: resolveJosa`"${occurrence.surface}"은(는) "${entry.canonical}"의 별칭인데, 이 글에서는 정본 "${entry.canonical}"도 함께 쓰였어요. 한 글 안에서는 하나로 통일하는 게 좋아요.`,
         });
       }
     }
@@ -353,7 +354,7 @@ export function checkLoreNames(
         found: stem,
         suggestion: null,
         sourceId: null,
-        message: `"${stem}"이(가) 이 글에 ${value.count}번 나오는데 설정 사전에 없어요. 고유명사라면 등록해 두면 다음부터 표기 흔들림까지 검사해요.`,
+        message: resolveJosa`"${stem}"이(가) 이 글에 ${value.count}번 나오는데 설정 사전에 없어요. 고유명사라면 등록해 두면 다음부터 표기 흔들림까지 검사해요.`,
       });
     }
   }

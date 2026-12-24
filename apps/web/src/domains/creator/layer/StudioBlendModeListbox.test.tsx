@@ -3,13 +3,17 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
 import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "../studio-blend-preview";
 import {
   StudioBlendModeListbox,
   type StudioBlendModeListboxProps,
 } from "./StudioBlendModeListbox";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  showStudioIn("ko");
+});
 
 function renderListbox(overrides: Partial<StudioBlendModeListboxProps> = {}) {
   const props: StudioBlendModeListboxProps = {
@@ -118,5 +122,15 @@ describe("StudioBlendModeListbox", () => {
     expect((button as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(button);
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("영어 화면은 이름표의 괄호에 적힌 업계 이름만 쓰고 설명도 영어로 보여 준다", () => {
+    showStudioIn("en");
+    const { container } = renderListbox({ value: "multiply" });
+    fireEvent.click(screen.getByRole("button", { name: "Multiply" }));
+    const names = screen.getAllByRole("option").map((option) => option.getAttribute("aria-label"));
+    const industryNames = STUDIO_LAYER_BLEND_MODE_OPTIONS.map(({ label }) => label.slice(label.indexOf(" (") + 2, -1));
+    expect(names.toSorted()).toEqual(industryNames.toSorted());
+    expect(hangulOnScreen(container)).toEqual([]);
   });
 });

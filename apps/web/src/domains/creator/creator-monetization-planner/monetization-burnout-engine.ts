@@ -638,7 +638,7 @@ export function calculateKoreanCreatorSettlement(input: KoreanCreatorSettlementI
 
   if (postVatNetAfterExpensesDiffKrw > 10_000) {
     favoredCashflowStructure = "business-vat-10";
-    summaryKo = `부가세 정산·경비 차감 후 부가세 ${vatRatePct}% 가정이 원천징수 ${withholdingRatePct}% 가정 대비 ${formatKrw(postVatNetAfterExpensesDiffKrw)} 유리해요(추정). 납부 부가세 ${formatKrw(netVatPayableKrw)}는 별도 유보하세요.`;
+    summaryKo = `부가세 정산·경비 차감 후 부가세 ${vatRatePct}% 가정이 원천징수 ${withholdingRatePct}% 가정 대비 ${formatKrw(postVatNetAfterExpensesDiffKrw)} 유리해요(추정). 납부 부가세 ${formatKrw(netVatPayableKrw)}은 별도 유보하세요.`;
     summaryEn = `After VAT settlement and expenses, Assumed VAT ${vatRatePct}% retains ${formatKrw(postVatNetAfterExpensesDiffKrw)} more than assumed withholding ${withholdingRatePct}% (estimate). Reserve ${formatKrw(netVatPayableKrw)} for VAT filing.`;
   } else if (postVatNetAfterExpensesDiffKrw < -10_000) {
     favoredCashflowStructure = "freelancer-3.3";

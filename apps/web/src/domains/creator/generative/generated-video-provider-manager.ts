@@ -1,4 +1,5 @@
 import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
+import { assertGenerativeAiOn, GenerativeAiOffError, isGenerativeAiOffError, isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { probeGeneratedVideo } from "./generated-video-media";
 import { cancelGeneratedVideoProvider, downloadGeneratedVideoProvider, generatedVideoRequestFingerprint, GeneratedVideoProviderHttpError,
@@ -75,6 +76,7 @@ export function createGeneratedVideoProviderManager(options: {
       active(controller);
       job = await store({ ...job, state: "submission-unknown", updatedAt: now() }); active(controller);
       if (job.state !== "submission-unknown" || job.providerRequestId || job.cancellationRequested) throw new DOMException("Aborted", "AbortError");
+      assertGenerativeAiOn();
       if (isInputCurrent && !isInputCurrent()) throw new Error(t("접수 직전에 선택한 원고나 설정이 바뀌었어요. 준비 기록을 확인한 뒤 재개해 주세요.", "The selection or settings changed immediately before submission. Review the prepared records before resuming."));
       submitted = true;
       // 화면·계정 변경과 독립된 최대30초 접수 읽기: 늦은 ID도 원래 범위에 반드시 보관한다.
@@ -88,6 +90,8 @@ export function createGeneratedVideoProviderManager(options: {
       // 배치 취소 도중 도착한 영수증도 먼저 보존한 뒤, 이미 기록한 취소 의도를 수행한다.
       if (job.cancellationRequested) await cancelAccepted(job, AbortSignal.timeout(30_000));
     } catch (cause) {
+      // 꺼 두어서 막힌 요청은 나가지 않았다. 배치의 컷은 준비 상태로 돌아가 다시 켠 뒤 이어서 접수한다.
+      if (!receivedId && isGenerativeAiOffError(cause)) submitted = false;
       if (!receivedId && (!submitted || rejectedSubmission(cause))) {
         const latest = await find(job.id);
         await store({ ...latest, state: latest.cancellationRequested && !submitted ? "cancelled"
@@ -107,6 +111,7 @@ export function createGeneratedVideoProviderManager(options: {
       const next = jobs.filter((job) => job.batch?.id === batchId && job.state === "prepared" && !job.cancellationRequested)
         .sort((left, right) => (left.batch?.index ?? 0) - (right.batch?.index ?? 0))[0];
       if (!next) { authorize(null); return; }
+      if (!isGenerativeAiOn()) throw new Error(t("생성형 AI를 꺼 두어서 남은 컷은 접수하지 않았어요. 다시 켠 뒤 이어서 접수할 수 있어요.", "Generative AI is turned off, so the remaining cuts were not submitted. Turn it on to resume them."), { cause: new GenerativeAiOffError() });
       if (jobs.filter((job) => acceptedStates.has(job.state)).length >= GENERATED_VIDEO_ACTIVE_LIMIT) return;
       const input = await inputFor(next); active(controller);
       await submitPrepared(next, input, controller, firstSubmissionGuard); firstSubmissionGuard = undefined; active(controller);
@@ -135,6 +140,7 @@ export function createGeneratedVideoProviderManager(options: {
       const controller = begin(); if (!controller) return;
       const captured = { ...input }; let sourceId: string | null = null; let recorded = false;
       try {
+        assertGenerativeAiOn();
         const fingerprint = generatedVideoRequestFingerprint(captured); active(controller);
         await locked(async () => {
           active(controller); const jobs = await reload(); active(controller);
@@ -158,6 +164,7 @@ export function createGeneratedVideoProviderManager(options: {
       const controller = begin(); if (!controller) return;
       const sourceIds: string[] = []; let recorded = false;
       try {
+        assertGenerativeAiOn();
         if (!items.length || items.length > GENERATED_VIDEO_BATCH_LIMIT) throw new RangeError(t("일괄 생성할 컷은 최대8개예요.", "A batch supports up to 8 cuts."));
         const captured = items.map((item) => ({ ...item, input: { ...item.input }, fingerprint: generatedVideoRequestFingerprint(item.input) }));
         if (new Set(captured.map((item) => item.sourceCutId)).size !== captured.length || new Set(captured.map((item) => item.fingerprint)).size !== captured.length) throw new Error(t("같은 컷·입력을 중복 접수할 수 없어요.", "Duplicate cuts or inputs cannot be submitted."));
@@ -189,6 +196,7 @@ export function createGeneratedVideoProviderManager(options: {
     async resumeBatch(batchId: string, costConfirmed: boolean) {
       const controller = begin(); if (!controller) return;
       try {
+        assertGenerativeAiOn();
         if (!costConfirmed) throw new Error(t("남은 컷의 생성 비용을 확인해 주세요.", "Confirm billing for the remaining cuts."));
         await locked(async () => {
           const jobs = await reload(); active(controller);

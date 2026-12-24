@@ -238,7 +238,7 @@ export function checkGlossaryText(
     foundForm: occurrence.foundForm,
     index: occurrence.index,
     detail: {
-      ko: '금지 표기 "{foundForm}" 대신 표준 표기 "{standardForm}"를 써요.',
+      ko: '금지 표기 "{foundForm}" 대신 표준 표기 "{standardForm}"을(를) 써요.',
       en: 'Use the standard form "{standardForm}" instead of "{foundForm}".',
     },
     detailValues: { foundForm: occurrence.foundForm, standardForm: occurrence.standardForm },
@@ -265,7 +265,7 @@ export function validateGlossary(glossary: readonly GlossaryEntry[]): readonly S
         code: "glossary-duplicate-standard",
         severity: "error",
         detail: {
-          ko: '표준 표기 "{standardForm}"가 두 항목에 등록돼 있어요.',
+          ko: '표준 표기 "{standardForm}"이(가) 두 항목에 등록돼 있어요.',
           en: 'The standard form "{standardForm}" is registered twice.',
         },
         detailValues: { standardForm: entry.standardForm },
@@ -281,7 +281,7 @@ export function validateGlossary(glossary: readonly GlossaryEntry[]): readonly S
           code: "glossary-forbidden-equals-standard",
           severity: "error",
           detail: {
-            ko: '"{form}"가 표준 표기이면서 금지 표기로도 등록돼 있어요.',
+            ko: '"{form}"이(가) 표준 표기이면서 금지 표기로도 등록돼 있어요.',
             en: '"{form}" is registered as both standard and forbidden.',
           },
           detailValues: { form: forbidden },
@@ -291,7 +291,7 @@ export function validateGlossary(glossary: readonly GlossaryEntry[]): readonly S
           code: "glossary-forbidden-is-other-standard",
           severity: "warn",
           detail: {
-            ko: '금지 표기 "{forbiddenForm}"는 다른 항목의 표준 표기예요. 의도한 등록인지 확인해요.',
+            ko: '금지 표기 "{forbiddenForm}"은(는) 다른 항목의 표준 표기예요. 의도한 등록인지 확인해요.',
             en: "Forbidden form \"{forbiddenForm}\" is another entry's standard form. Check whether that is intended.",
           },
           detailValues: { forbiddenForm: forbidden },
@@ -351,7 +351,7 @@ export function checkDialogueAgainstVoiceCard(
         foundExpression: expression,
         index,
         detail: {
-          ko: '{characterName}의 말투 카드에서 금지한 표현 "{expression}"이 있어요.',
+          ko: '{characterName}의 말투 카드에서 금지한 표현 "{expression}"이(가) 있어요.',
           en: "\"{expression}\" is listed as forbidden on {characterName}'s voice card.",
         },
         detailValues: { characterName: card.characterName, expression },

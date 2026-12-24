@@ -165,7 +165,7 @@ export function ProductionAssetLicenseDistributionSuite() {
       purchasePriceKrw: current.purchasePriceKrw + upgradeEval.estimatedUpgradeDiffKrw,
     }));
     setLastBatchMessage(
-      formatI18nTemplate(hubText("[{v0}] {v1}으로 업그레이드 완료 (추가 차액 {v2}원 반영)"), { v0: selectedAsset.titleKo, v1: spec.labelKo, v2: upgradeEval.estimatedUpgradeDiffKrw.toLocaleString(getCurrentUiLocale()) }),
+      formatI18nTemplate(hubText("[{v0}] {v1}(으)로 업그레이드 완료 (추가 차액 {v2}원 반영)"), { v0: selectedAsset.titleKo, v1: spec.labelKo, v2: upgradeEval.estimatedUpgradeDiffKrw.toLocaleString(getCurrentUiLocale()) }),
     );
   };
 

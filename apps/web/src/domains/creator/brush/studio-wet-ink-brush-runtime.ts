@@ -37,6 +37,7 @@ import {
   resetStudioInkwashWash,
   studioInkwashDocumentToField,
   studioInkwashWashDigest,
+  studioInkwashDocument,
   studioInkwashWashDisplay,
   studioInkwashWashNeedsDeposit,
   studioInkwashStrokeSignature,
@@ -554,12 +555,6 @@ export function isStudioInkwashFluidElement(element: DrawEl): boolean {
     && isStudioInkwashFluidBrush(element.brush);
 }
 
-/**
- * 문서에 한 번이라도 존재했던 수묵 획 id. 오버레이가 pointer-up 에서 정착시킨 획은 지연 커밋이 끝날
- * 때까지 문서에 없으므로, "본 적 없는 id" 는 아직 오지 않은 획이지 지워진 획이 아니다.
- */
-let documentSeenInkwashIds: ReadonlySet<string> = new Set();
-
 function isDrawElement(element: El): element is DrawEl {
   return element.type === "draw";
 }
@@ -592,7 +587,7 @@ export function reconcileStudioInkwashWashWithDocument(
         stale = true;
         break;
       }
-    } else if (documentSeenInkwashIds.has(id)) {
+    } else if (studioInkwashDocument.seenIds.has(id)) {
       stale = true;
       break;
     }
@@ -600,13 +595,13 @@ export function reconcileStudioInkwashWashWithDocument(
   if (!stale) {
     const seen = new Set(currentById.keys());
     for (const [id] of applied) {
-      if (documentSeenInkwashIds.has(id)) seen.add(id);
+      if (studioInkwashDocument.seenIds.has(id)) seen.add(id);
     }
-    documentSeenInkwashIds = seen;
+    studioInkwashDocument.seenIds = seen;
     return false;
   }
   resetStudioInkwashWash();
-  documentSeenInkwashIds = new Set(currentById.keys());
+  studioInkwashDocument.seenIds = new Set(currentById.keys());
   for (const element of current) {
     planStudioWetInkBrushReplay(element, { phase: "committed" });
   }

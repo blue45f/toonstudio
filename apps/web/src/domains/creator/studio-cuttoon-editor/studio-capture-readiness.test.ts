@@ -8,6 +8,8 @@ import {
   type StudioCaptureStageLike,
 } from "../workspace/capture-readiness";
 
+import { registerStudioMountedRasterImagePresentation } from "../render/studio-raster-image-presentation";
+
 import type { StudioLinked3dPassCasAuthority } from "../workspace/linked-3d-pass-transaction";
 
 afterEach(() => {
@@ -275,6 +277,24 @@ describe("waitForStudioCaptureReady", () => {
     })).resolves.toBe(targetStage);
 
     expect(waitForRasterPresentations).toHaveBeenCalledOnce();
+  });
+
+  it("화면 밖의 무대에 있는 그림은 기다리지 않는다. 그 무대가 같은 페이지를 그리고 있어도 마찬가지다", async () => {
+    const here = { elementId: "shared", src: "blob:x", requestKey: "1:6" };
+    const mounted = [here, { ...here, requestKey: "2:6", surface: "aside" }, { elementId: "there", src: "blob:y", surface: "aside" }].map(registerStudioMountedRasterImagePresentation);
+    const waitForRasterPresentations = vi.fn(async () => undefined);
+    const targetStage = stage();
+    try {
+      // 저장은 지금 페이지의 무대만 다시 그린다. 다른 무대의 그림을 기다리면 시간이 다 되어 저장이 실패한다.
+      await waitForStudioCaptureReady({
+        pageId: "page-1", getRenderedPageId: () => "page-1", getStage: () => targetStage,
+        sourcePage: { id: "page-1", elements: [{ id: "shared" }] },
+        waitForRasterPresentations, nextFrame: async () => undefined, waitForFonts: async () => undefined, preloadImage: async () => undefined,
+      });
+      expect(waitForRasterPresentations).toHaveBeenCalledWith([here], expect.anything(), expect.anything());
+    } finally {
+      for (const release of mounted) release();
+    }
   });
 
   it("fails closed before resolver or preload when a linked-3D locator hash is not strict", async () => {

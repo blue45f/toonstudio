@@ -38,6 +38,8 @@ import {
   type StageFurnitureAnchorKind,
 } from "./studio-bg3d-rich-scene-presets";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioBg3dCharacterCompositePanelProps {
   readonly disabled?: boolean;
   readonly targetDocumentId?: string | null;
@@ -233,7 +235,7 @@ export function StudioBg3dCharacterCompositePanel({
                 data-testid={`bg3d-density-${option.id}`}
                 onClick={() => {
                   setDensity(option.id);
-                  emitStatus(`배경 디테일 밀도를 “${option.labelKo}”(입자 ${option.particleCount}개)으로 바꿨어요.`);
+                  emitStatus(resolveJosa`배경 디테일 밀도를 “${option.labelKo}”(입자 ${option.particleCount}개)(으)로 바꿨어요.`);
                 }}
                 className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none"
               >

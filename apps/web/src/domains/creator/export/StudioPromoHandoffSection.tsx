@@ -6,6 +6,7 @@ import { SHOWCASE_PROMO_PATH } from "../publishing/showcase-links";
 import { downloadBlob } from "./studio-export";
 import { exportScaleLabel } from "./export-scale-label";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
+import { askStudioDialoguePages, studioDialoguePagesAsChosen, useStudioDialoguePages } from "./studio-draft-text-export";
 import {
   exceedsStudioPromoCutLimit,
   listStudioPromoCuts,
@@ -69,7 +70,7 @@ const ACTION_BUTTON =
  */
 export function StudioPromoHandoffSection({
   context,
-  pages,
+  pages: documentPages,
   canvasWidth,
   exportScale,
   exportTitle,
@@ -77,6 +78,8 @@ export function StudioPromoHandoffSection({
   sourceWorkId,
   onBusyChange,
 }: StudioPromoHandoffSectionProps) {
+  // 컷 그림에서 빠지는 밑그림은 자막 후보와 번역할 글에서도 뺀다.
+  const pages = useStudioDialoguePages(documentPages ?? null);
   const [busy, setBusy] = useState<Action | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [partialCuts, setPartialCuts] = useState<PartialPromoCutResumeState | null>(null);
@@ -165,7 +168,8 @@ export function StudioPromoHandoffSection({
       if (captured.pages.length !== captured.indices.length) throw new Error(subStatusText("studio.subStatus.handoff.captureFailed", "페이지 캡처가 끝까지 되지 않았어요. 다시 시도해 주세요."));
       handoffMod = await import("./studio-promo-handoff");
       const result = await handoffMod.buildStudioPromoCutBundle({
-        listing: cuts,
+        // 캡처하면서 밑그림을 빼기로 골랐을 수 있다. 그림에 없는 글은 자막 후보에도 넣지 않는다.
+        listing: listStudioPromoCuts(studioDialoguePagesAsChosen(documentPages ?? []), pageIndices),
         captures: captured.indices.map((pageIndex, index) => ({ pageIndex, canvas: captured.pages[index] })),
         canvasWidth,
         title: exportTitle,
@@ -233,8 +237,10 @@ export function StudioPromoHandoffSection({
     setBusy("translations");
     setStatus({ action: "translations", rangeLabel, tone: "info", text: subStatusText("studio.subStatus.handoff.makingTranslations", "번역 초안 파일을 만드는 중이에요.") });
     try {
+      const written = await askStudioDialoguePages(documentPages ?? [], pageIndices);
+      if (!written) { finish(null); return; }
       const handoff = await import("./studio-promo-handoff");
-      const result = handoff.buildStudioPromoTranslationFile({ listing: translations, documentId: sourceWorkId ?? null, title: exportTitle, exportedAt: new Date() });
+      const result = handoff.buildStudioPromoTranslationFile({ listing: listStudioPromoTranslations(written, pageIndices), documentId: sourceWorkId ?? null, title: exportTitle, exportedAt: new Date() });
       if (context.cancelSignal?.aborted || !mountedRef.current) throw new DOMException("취소", "AbortError");
       downloadBlob(new Blob([result.json], { type: "application/json" }), result.fileName);
       finish({

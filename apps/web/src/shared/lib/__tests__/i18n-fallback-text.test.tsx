@@ -68,4 +68,15 @@ describe("translateNow resolves with the language at call time", () => {
     expect(translateNow("synthetic.now.same", { value: "copy" })).toBe(result.current("synthetic.now.same", { value: "copy" }));
     expect(translateNow("synthetic.now.absent", "Fallback")).toBe(result.current("synthetic.now.absent", "Fallback"));
   });
+  it("leaves names and brace syntax literal across locales while resolving authored Korean particles", () => {
+    const key = "synthetic.now.josa-literal-review";
+    registerI18nLocaleEntries("ko", { [key]: "{first} / {second}을(를) / {literal}" });
+    registerI18nLocaleEntries("en", { [key]: "Saved {first} to {literal}." });
+    const values = { first: "원고은(는)", second: "말풍선", literal: "{second} ‘책이(가)’" };
+    useI18n.setState({ lang: "ko" });
+    expect(translateNow(key, values)).toBe("원고은(는) / 말풍선을 / {second} ‘책이(가)’");
+    useI18n.setState({ lang: "en" });
+    expect(translateNow(key, values)).toBe("Saved 원고은(는) to {second} ‘책이(가)’.");
+  });
+
 });

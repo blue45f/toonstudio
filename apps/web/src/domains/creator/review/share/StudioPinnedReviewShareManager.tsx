@@ -1,4 +1,4 @@
-import { Copy, EyeOff, Link2, Scissors, Trash2 } from "lucide-react";
+import { Copy, EyeOff, Link2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -13,7 +13,7 @@ import type {
   PinnedSharePage,
 } from "@toonstudio/studio-project-model/pinned-review-share";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ReviewDeliveryPipelineStrip } from "../export/PublishAndReviewVisualCards";
 import type { StudioVirtualSpaceVerifiedReview } from "../../virtual-space/studio-virtual-space-review-invitation";
 import {
@@ -22,13 +22,14 @@ import {
   listPinnedReviewShares,
   revokePinnedReviewShare,
 } from "./studio-pinned-review-share-client";
-import {
-  StudioScopedHandoffDrawer,
-  buildScopedHandoffManuscriptFromPinnedPages,
-} from "./scoped-handoff";
+import { StudioPinnedShareFeedback } from "./StudioPinnedShareFeedback";
 
 type Purpose = PinnedShareCreate["purpose"];
 type Role = PinnedShareCreate["role"];
+/** partial: 앞쪽 공유는 읽었지만 나머지를 읽지 못했다. */
+type ShareListState = "loading" | "ready" | "partial" | "failed";
+/** 접어 둔 동안 의견 수를 세려고 미리 읽는 공유 수. 나머지는 펼칠 때 읽는다. */
+const CLOSED_SHARE_LIMIT = 100;
 
 interface OneTimeLink {
   readonly url: string;
@@ -47,6 +48,11 @@ function lifetimeLabel(hours: number, ko: boolean): string {
   if (hours === 24) return ko ? "24시간" : "24 hours";
   if (hours % 24 === 0) return ko ? `${hours / 24}일` : `${hours / 24} days`;
   return ko ? `${hours}시간` : `${hours} hours`;
+}
+
+/** 같은 공유는 나중에 읽은 것으로 바꾼다. */
+function mergeShares(current: readonly PinnedShareOwnerView[], read: readonly PinnedShareOwnerView[]): readonly PinnedShareOwnerView[] {
+  return [...new Map([...current, ...read].map((share) => [share.id, share])).values()];
 }
 
 function activeShare(share: PinnedShareOwnerView): boolean {
@@ -82,11 +88,11 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
   const bt = useBilingual("StudioPinnedReviewShareManager");
   const key = JSON.stringify(verified.subject);
   const [open, setOpen] = useState(false);
-  const [scopedHandoffOpen, setScopedHandoffOpen] = useState(false);
   const [sources, setSources] = useState<PinnedSharePage[]>([]);
   const [sourceOffset, setSourceOffset] = useState<number | null>(0);
   const [sourceApproved, setSourceApproved] = useState(false);
-  const [shares, setShares] = useState<PinnedShareOwnerView[]>([]);
+  const [shares, setShares] = useState<readonly PinnedShareOwnerView[]>([]);
+  const [shareState, setShareState] = useState<ShareListState>("loading");
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [purpose, setPurpose] = useState<Purpose>("external-review");
@@ -107,26 +113,49 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
   const [authorityEpoch, setAuthorityEpoch] = useState(0);
   const generation = useRef<object>({});
+  const shareGeneration = useRef<object>({});
+  const continuedCursor = useRef<string | null>(null);
   const attempted = useRef<{ fingerprint: string; id: string; operationId: string } | null>(null);
 
-  const currentAuthority = useCallback((own: object, sessionRevision: number): boolean => {
+  const currentAuthority = useCallback((own: object, sessionRevision: number, owner = generation): boolean => {
     const publishedActor = getAuthUserId();
-    return own === generation.current
+    return own === owner.current
       && sessionRevision === getAuthSessionRevision()
       && publishedActor === actorId
       && document.visibilityState !== "hidden"
       && (typeof navigator === "undefined" || navigator.onLine !== false);
   }, [actorId]);
 
-  const refreshShares = async (append = false) => {
-    const own = generation.current, sessionRevision = getAuthSessionRevision();
+  const workId = verified.subject.workId;
+  const refreshShares = useCallback(async (cursor: string | null) => {
+    const own = shareGeneration.current, sessionRevision = getAuthSessionRevision();
     if (!actorId || !online || document.visibilityState === "hidden") return;
-    const cursor = append ? nextCursor : null;
-    const result = await listPinnedReviewShares(verified.subject.workId, cursor);
-    if (!currentAuthority(own, sessionRevision)) return;
-    setShares((current) => append ? [...current, ...result.items] : result.items);
-    setNextCursor(result.nextCursor);
-  };
+    if (cursor === null) continuedCursor.current = null;
+    try {
+      const result = await listPinnedReviewShares(workId, cursor);
+      if (!currentAuthority(own, sessionRevision, shareGeneration)) return;
+      setShares((current) => mergeShares(current, result.items));
+      setNextCursor(result.nextCursor);
+      setShareState("ready");
+    } catch {
+      if (currentAuthority(own, sessionRevision, shareGeneration)) setShareState(cursor === null ? "failed" : "partial");
+    }
+  }, [actorId, currentAuthority, online, workId]);
+
+  // 의견이 왔는지는 접어 둔 채로도 보여야 하므로 공유 목록은 펼치기 전에 읽는다.
+  useEffect(() => {
+    shareGeneration.current = {};
+    setShares([]); setNextCursor(null); setShareState("loading");
+    void refreshShares(null);
+    return () => { shareGeneration.current = {}; };
+  }, [authorityEpoch, refreshShares]);
+
+  // 서버는 공유를 만든 순서가 아니라 식별자 순서로 나눠 준다. 끝까지 읽어야 최근 공유와 그 의견이 빠지지 않는다.
+  useEffect(() => {
+    if (!nextCursor || shareState !== "ready" || continuedCursor.current === nextCursor || (!open && shares.length >= CLOSED_SHARE_LIMIT)) return;
+    continuedCursor.current = nextCursor;
+    void refreshShares(nextCursor);
+  }, [nextCursor, open, refreshShares, shareState, shares.length]);
 
   const loadSources = async (offset: number, append = false) => {
     const own = generation.current, sessionRevision = getAuthSessionRevision();
@@ -149,8 +178,8 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
     }
     const own = {}, sessionRevision = getAuthSessionRevision();
     generation.current = own;
-    setLoading(true); setNotice(""); setOneTimeLink(null); setSources([]); setShares([]); setSelected([]);
-    setSourceOffset(0); setSourceApproved(false); setNextCursor(null); setTitle(verified.review.title);
+    setLoading(true); setNotice(""); setOneTimeLink(null); setSources([]); setSelected([]);
+    setSourceOffset(0); setSourceApproved(false); setTitle(verified.review.title);
     if (!actorId) {
       setLoading(false);
       setNotice(bt("로그인한 계정으로 공유 권한을 다시 확인해 주세요.", "Sign in and verify share access again."));
@@ -161,17 +190,12 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
       setNotice(bt("연결이 복구되고 화면이 활성화되면 공유 범위를 다시 확인해요.", "Share scope will be checked again after reconnection and focus."));
       return () => { generation.current = {}; };
     }
-    void Promise.all([
-      listPinnedReviewShareSources(verified.subject.workId, verified.subject, 0),
-      listPinnedReviewShares(verified.subject.workId, null),
-    ]).then(([sourceResult, shareResult]) => {
+    void listPinnedReviewShareSources(verified.subject.workId, verified.subject, 0).then((sourceResult) => {
       if (!currentAuthority(own, sessionRevision)) return;
       setSources(sourceResult.pages);
       setSelected(sourceResult.pages.map((page) => page.ordinal));
       setSourceOffset(sourceResult.nextOffset);
       setSourceApproved(sourceResult.approved);
-      setShares(shareResult.items);
-      setNextCursor(shareResult.nextCursor);
     }).catch(() => {
       if (currentAuthority(own, sessionRevision)) {
         setNotice(bt("공유 가능한 검수본을 불러오지 못했어요.", "Could not load shareable review pages."));
@@ -212,17 +236,9 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
   }, [purpose]);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
-  const scopedManuscript = useMemo(
-    () => buildScopedHandoffManuscriptFromPinnedPages({
-      workId: verified.subject.workId,
-      projectId: verified.subject.projectId,
-      episodeLabel: verified.review.title,
-      baseRevisionId: verified.revision.id,
-      baseRevisionHash: verified.revision.rootGraphHash,
-      pages: sources,
-    }),
-    [sources, verified.review.title, verified.revision.id, verified.revision.rootGraphHash, verified.subject.projectId, verified.subject.workId],
-  );
+  const recentShares = useMemo(() => [...shares].sort((left, right) =>
+    Date.parse(right.createdAt) - Date.parse(left.createdAt) || left.id.localeCompare(right.id)), [shares]);
+  const receivedCount = shares.reduce((sum, share) => sum + share.feedback.length, 0);
   const showcaseAllowed = sourceApproved && verified.review.status === "approved";
   const canCreate = Boolean(actorId) && online && selected.length > 0 && title.trim().length > 0 && !busy
     && (purpose !== "showcase" || (showcaseAllowed && publicationConsent && rightsStatement.trim().length > 0));
@@ -270,7 +286,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
       setNotice(result.replayed && !url
         ? bt("이 요청은 이미 처리됐어요. 비공개 토큰은 다시 표시되지 않으므로 새 공유를 만들어 주세요.", "This request was already processed. Private tokens are not shown twice; create a new share if you need another link.")
         : bt("선택한 고정 검수본으로 공유 링크를 만들었어요.", "Created a link for the selected immutable review pages."));
-      await refreshShares();
+      await refreshShares(null);
     } catch {
       if (currentAuthority(own, sessionRevision)) setNotice(bt("공유 생성 결과를 확인하지 못했어요. 같은 입력으로 다시 시도하면 중복 생성하지 않아요.", "Could not confirm share creation. Retrying the same input will not create a duplicate."));
     } finally {
@@ -296,7 +312,9 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
 
   return <section className="mt-4 rounded-xl border border-line p-3" aria-label={bt("고정 검수본 공유", "Share immutable review")}>
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold">{bt("외부 검토·멘토링·전시 링크", "External review, mentoring and showcase links")}</summary>
+      <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold">{bt("외부 검토·멘토링·전시 링크", "External review, mentoring and showcase links")}
+        {receivedCount > 0 ? <span className="ml-2 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-xs tabular-nums text-accent">{formatI18nTemplate(bt("받은 의견 {n}", "Comments {n}"), { n: `${receivedCount}${nextCursor ? "+" : ""}` })}</span> : null}
+      </summary>
       {open ? <>
       <p className="mt-2 text-sm text-fg-2">{bt("현재 편집본이 아니라 선택한 검수 이미지의 해시와 페이지 범위를 고정해요. 비공개 토큰은 생성 직후 한 번만 표시돼요.", "Pins the selected review images, hashes and page range rather than the current editable work. Private tokens are shown only once after creation.")}</p>
       <div className="mt-3"><ReviewDeliveryPipelineStrip stage="share" /></div>
@@ -407,7 +425,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
         <div className="mt-5 border-t border-line pt-4">
           <h4 className="font-bold">{bt("만든 공유", "Created shares")}</h4>
           <div className="mt-2 space-y-2">
-            {shares.map((share) => {
+            {recentShares.map((share) => {
               const active = activeShare(share);
               return <article key={share.id} className="rounded-lg border border-line p-3 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -424,35 +442,24 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
                     {" · "}{item.reviewerName}{item.note ? ` · ${item.note}` : ""}
                   </p>
                 ))}
+                <StudioPinnedShareFeedback share={share} defaultOpen={active} />
                 {active ? <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-bad/50 px-3 text-sm text-bad" disabled={busy || !online}
                   onClick={() => { void revoke(share); }}><Trash2 size={14} aria-hidden />{bt("링크 철회", "Revoke link")}</button> : null}
               </article>;
             })}
-            {!shares.length ? <p className="text-sm text-fg-3">{bt("아직 만든 공유가 없어요.", "No shares have been created yet.")}</p> : null}
+            {!shares.length && shareState === "ready" ? <p className="text-sm text-fg-3">{bt("아직 만든 공유가 없어요.", "No shares have been created yet.")}</p> : null}
           </div>
-          {nextCursor ? <button type="button" className="mt-3 min-h-11 rounded-lg border border-line px-3 text-sm" disabled={busy || !online}
-            onClick={() => { setBusy(true); void refreshShares(true).catch(() => setNotice(bt("공유 목록을 더 불러오지 못했어요.", "Could not load more shares."))).finally(() => setBusy(false)); }}>
-            {bt("공유 더 불러오기", "Load more shares")}</button> : null}
+          {shareState === "loading" && actorId && online ? <p role="status" className="mt-2 text-sm text-fg-3">{bt("공유 목록을 불러오는 중…", "Loading shares…")}</p> : null}
+          {shareState === "failed" || shareState === "partial" ? <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <span>{shareState === "failed" ? bt("공유 목록을 불러오지 못했어요.", "Could not load the shares.")
+              : bt("공유를 모두 불러오지 못했어요. 의견이 빠져 있을 수 있어요.", "Some shares did not load, so comments may be missing.")}</span>
+            <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-sm" disabled={busy || !online}
+              onClick={() => { setShareState("loading"); void refreshShares(shareState === "failed" ? null : nextCursor); }}>{bt("다시 불러오기", "Try again")}</button>
+          </div> : null}
         </div>
       </>}
       {notice ? <p className="mt-3 text-sm" role="status">{notice}</p> : null}
       </> : null}
     </details>
-    <div className="mt-2 border-t border-line pt-2">
-      <button
-        type="button"
-        data-testid="open-scoped-cut-handoff-btn"
-        onClick={() => setScopedHandoffOpen(true)}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        <Scissors size={14} aria-hidden />
-        {bt("컷 단위 어시스턴트 전달", "Scoped cut assistant handoff")}
-      </button>
-    </div>
-    <StudioScopedHandoffDrawer
-      open={scopedHandoffOpen}
-      onClose={() => setScopedHandoffOpen(false)}
-      manuscript={scopedManuscript}
-    />
   </section>;
 }

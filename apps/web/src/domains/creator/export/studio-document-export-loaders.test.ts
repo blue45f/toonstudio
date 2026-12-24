@@ -55,8 +55,8 @@ it("loads WILL preparation only on demand and coalesces concurrent requests", as
 it("keeps WILL host snapshot and export admission ahead of the optional loader", () => {
   const source = readStudioCuttoonEditorHostSource();
   expect(source).not.toContain('import { exportStudioPageToWillV1 }');
-  const handler = source.slice(source.indexOf("  async function exportCurrentPageToWillV1()"),
-    source.indexOf("  async function exportCurrentPageToPsd()"));
+  const handler = source.slice(source.indexOf("  async function exportCurrentPageToWillV1("),
+    source.indexOf("  async function exportCurrentPageToPsd("));
   expect(handler.indexOf("ensureSharedDocumentAvailableForExport")).toBeLessThan(handler.indexOf("await loadStudioWillExportModule()"));
   expect(handler.indexOf("const snapshot =")).toBeLessThan(handler.indexOf("await loadStudioWillExportModule()"));
   expect(handler).toContain("return exportStudioPageToWillV1(snapshot)");

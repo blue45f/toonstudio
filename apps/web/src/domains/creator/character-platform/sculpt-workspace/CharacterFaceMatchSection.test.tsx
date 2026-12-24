@@ -78,7 +78,7 @@ describe("CharacterFaceMatchSection", () => {
 
     // 입은 그대로 두기로 바꾸면 3개만 적용한다.
     const mouth = view.container.querySelector("[data-character-face-match-category='mouth']") as HTMLElement;
-    fireEvent.click(within(mouth).getByLabelText("입은(는) 그대로 두기"));
+    fireEvent.click(within(mouth).getByLabelText("입은 그대로 두기"));
     const apply = screen.getByRole("button", { name: "고른 파츠 한 번에 적용 (3)" });
     fireEvent.click(apply);
     expect(commitEntries).toHaveBeenCalledTimes(1);
@@ -106,7 +106,7 @@ describe("CharacterFaceMatchSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "이 점으로 분석하기" }));
     const eyes = view.container.querySelector("[data-character-face-match-category='eyes']") as HTMLElement;
     expect(eyes.textContent).toContain("신뢰도가 낮아 미리 고르지 않았어요");
-    expect((within(eyes).getByLabelText("눈은(는) 그대로 두기") as HTMLInputElement).checked).toBe(true);
+    expect((within(eyes).getByLabelText("눈은 그대로 두기") as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "고른 파츠 한 번에 적용 (3)" }));
     expect(commitEntries).toHaveBeenCalledTimes(1);
   });

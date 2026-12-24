@@ -36,6 +36,7 @@ import type { Camera as ThreeCamera } from "three";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import "./character-sculpt-i18n";
 
@@ -480,7 +481,7 @@ export function CharacterShaperOutputDock({
       title={
         transparent
           ? "투명 배경 · 캔버스와 PNG에 캐릭터만 남아요"
-          : `배경색 ${insertBackgroundColor.toUpperCase()}로 채워요`
+          : resolveJosa`배경색 ${insertBackgroundColor.toUpperCase()}(으)로 채워요`
       }
       onClick={() => h.setTransparentBackground(!transparent)}
       className={cn(BUTTON, transparent && ACTIVE_BUTTON)}

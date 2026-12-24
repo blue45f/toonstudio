@@ -22,6 +22,7 @@ import {
   subscribeStudioStylusPressureProfile,
 } from "../brush/studio-stylus-pressure-profile-store";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const CURVE_W = 260;
@@ -68,13 +69,13 @@ const EMPTY_INPUT_HEALTH: InputHealth = Object.freeze({
 
 const PRESETS: readonly Readonly<{
   id: StudioStylusPressurePresetId;
-  label: string;
-  description: string;
+  label: readonly [ko: string, en: string];
+  description: readonly [ko: string, en: string];
 }>[] = Object.freeze([
-  { id: "linear", label: "선형", description: "장치 입력을 그대로 사용" },
-  { id: "light-touch", label: "가벼운 터치", description: "약한 압력을 빠르게 살림" },
-  { id: "firm-touch", label: "단단한 터치", description: "중·고압 중심의 단단한 반응" },
-  { id: "inking", label: "잉킹", description: "초입 제어와 중압 표현을 함께 확보" },
+  { id: "linear", label: ["선형", "Linear"], description: ["장치 입력을 그대로 사용", "Uses the device pressure as it is"] },
+  { id: "light-touch", label: ["가벼운 터치", "Light touch"], description: ["약한 압력을 빠르게 살림", "Picks up light pressure quickly"] },
+  { id: "firm-touch", label: ["단단한 터치", "Firm touch"], description: ["중·고압 중심의 단단한 반응", "Responds mostly to medium and hard pressure"] },
+  { id: "inking", label: ["잉킹", "Inking"], description: ["초입 제어와 중압 표현을 함께 확보", "Controlled starts and expressive medium pressure"] },
 ]);
 
 type CoalescedPointerEvent = PointerEvent & {
@@ -163,21 +164,21 @@ function averageDeliveryDelay(health: InputHealth): number {
     : 0;
 }
 
-function healthGrade(health: InputHealth): Readonly<{ label: string; detail: string }> {
+function healthGrade(health: InputHealth): Readonly<{ label: readonly [ko: string, en: string]; detail: readonly [ko: string, en: string] }> {
   if (health.sampleCount === 0) {
-    return { label: "입력 대기", detail: "시험선을 그리면 장치 입력 품질을 진단해요." };
+    return { label: ["입력 대기", "Waiting"], detail: ["시험선을 그리면 장치 입력 품질을 진단해요.", "Draw a test stroke to check your device."] };
   }
   const delay = averageDeliveryDelay(health);
   if (health.timeRegressionCount > 0 || health.maximumGapPx > 26 || delay > 30) {
     return {
-      label: "점검 권장",
-      detail: "브라우저·태블릿 드라이버·절전 설정을 확인하세요.",
+      label: ["점검 권장", "Check setup"],
+      detail: ["브라우저·태블릿 드라이버·절전 설정을 확인하세요.", "Check your browser, tablet driver, and power-saving settings."],
     };
   }
   if (delay <= 12 && health.maximumGapPx <= 10 && health.duplicateCount === 0) {
-    return { label: "최상", detail: "연속 샘플과 이벤트 전달 상태가 안정적이에요." };
+    return { label: ["최상", "Excellent"], detail: ["연속 샘플과 이벤트 전달 상태가 안정적이에요.", "Pen input arrives steadily."] };
   }
-  return { label: "양호", detail: "일반적인 드로잉에 충분한 입력 품질이에요." };
+  return { label: ["양호", "Good"], detail: ["일반적인 드로잉에 충분한 입력 품질이에요.", "Good enough for regular drawing."] };
 }
 
 function profileWithPoint(
@@ -207,6 +208,8 @@ export interface StudioStylusPressurePanelProps {
 export function StudioStylusPressurePanel({
   density = "compact",
 }: StudioStylusPressurePanelProps): ReactElement {
+  const bt = useBilingual("studio.pressureSettings");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const touch = density === "touch";
   const profile = useSyncExternalStore(
     subscribeStudioStylusPressureProfile,
@@ -384,9 +387,11 @@ export function StudioStylusPressurePanel({
     if (points.length === 0) return;
 
     const processingTime = globalThis.performance?.now?.() ?? event.timeStamp;
+    // 갱신 함수는 나중에 돌 수 있다. 그때는 ref가 이미 새 점이라 앞 점을 여기서 붙잡아 둔다.
+    const lastPoint = replace ? null : latestTestPointRef.current;
     setInputHealth((current) => {
       const base = replace ? EMPTY_INPUT_HEALTH : current;
-      let previous = replace ? null : latestTestPointRef.current;
+      let previous = lastPoint;
       let duplicateCount = base.duplicateCount;
       let timeRegressionCount = base.timeRegressionCount;
       let maximumGapPx = base.maximumGapPx;
@@ -476,19 +481,17 @@ export function StudioStylusPressurePanel({
       className="group mt-2.5 rounded-lg border border-line/55 bg-canvas/45 p-2"
     >
       <summary className={cn("flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-xs font-bold text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent/45 [&::-webkit-details-marker]:hidden", touch ? "min-h-11" : "min-h-9")}>
-        <span>장치 필압 프로필 · 입력 진단</span>
-        <span className="text-xs font-semibold text-fg-3 group-open:hidden">약한 터치 무시 · 부드러운 필압 · 최대 굵기</span>
-        <span className="hidden text-xs font-semibold text-fg-3 group-open:inline">접기</span>
+        <span>{bt("장치 필압 프로필 · 입력 진단", "Device pressure · input check")}</span>
+        <span className="text-xs font-semibold text-fg-3 group-open:hidden">{bt("약한 터치 무시 · 부드러운 필압 · 최대 굵기", "Light touches · smooth pressure · full width")}</span>
+        <span className="hidden text-xs font-semibold text-fg-3 group-open:inline">{bt("접기", "Close")}</span>
       </summary>
 
       <div className="mt-2 space-y-2 border-t border-line/45 pt-2">
         <StylusPressureZonesSvg />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-bold text-fg-2">장치 전처리</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              브러시별 감마보다 먼저 적용하고, 작품에는 보정된 샘플만 기록해요.
-            </p>
+            <p className="text-xs font-bold text-fg-2">{bt("장치 전처리", "Adjust device pressure")}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{bt("브러시별 감마보다 먼저 적용하고, 작품에는 보정된 샘플만 기록해요.", "Applied before each brush's own curve. Your art keeps only the adjusted strokes.")}</p>
           </div>
           <button
             type="button"
@@ -503,17 +506,17 @@ export function StudioStylusPressurePanel({
                 : "border-line/70 bg-raised text-fg-3",
             )}
           >
-            {profile.enabled ? "사용 중" : "사용 안 함"}
+            {profile.enabled ? bt("사용 중", "On") : bt("사용 안 함", "Off")}
           </button>
         </div>
 
-        <div className="mt-2 grid grid-cols-2 gap-1.5" aria-label="장치 필압 프리셋">
+        <div className="mt-2 grid grid-cols-2 gap-1.5" aria-label={bt("장치 필압 프리셋", "Device pressure presets")}>
           {PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
               data-studio-stylus-pressure-preset={preset.id}
-              title={preset.description}
+              title={bt(preset.description[0], preset.description[1])}
               onClick={() => {
                 updateProfile(studioStylusPressurePreset(preset.id));
                 setSelectedPointIndex(null);
@@ -523,14 +526,14 @@ export function StudioStylusPressurePanel({
                 touch ? "min-h-11" : "min-h-8",
               )}
             >
-              {preset.label}
+              {bt(preset.label[0], preset.label[1])}
             </button>
           ))}
         </div>
 
         <svg
           role="group"
-          aria-label="장치 필압 다중 제어점 곡선"
+          aria-label={bt("장치 필압 다중 제어점 곡선", "Device pressure curve")}
           viewBox={`0 0 ${CURVE_W} ${CURVE_H}`}
           data-studio-stylus-pressure-curve="true"
           className={cn(
@@ -601,11 +604,11 @@ export function StudioStylusPressurePanel({
                 key={`${index}-${point.input.toFixed(4)}-${point.output.toFixed(4)}`}
                 role={endpoint ? undefined : "slider"}
                 tabIndex={endpoint ? -1 : 0}
-                aria-label={endpoint ? undefined : `장치 필압 제어점 ${index}`}
+                aria-label={endpoint ? undefined : say("장치 필압 제어점 {index}", "Device curve point {index}", { index })}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(point.output * 100)}
-                aria-valuetext={`입력 ${pressurePercent(rawInput)}, 출력 ${pressurePercent(point.output)}`}
+                aria-valuetext={say("입력 {input}, 출력 {output}", "Input {input}, output {output}", { input: pressurePercent(rawInput), output: pressurePercent(point.output) })}
                 data-studio-stylus-pressure-point={endpoint ? "endpoint" : "control"}
                 onFocus={() => !endpoint && setSelectedPointIndex(index)}
                 onPointerDown={(event) => onCurvePointPointerDown(event, index)}
@@ -624,24 +627,22 @@ export function StudioStylusPressurePanel({
             );
           })}
         </svg>
-        <p className="mt-1 text-xs leading-relaxed text-fg-3">
-          점을 끌어 조정 · 빈 곡선을 더블클릭해 추가 · Delete로 삭제 · 화살표로 미세 조정
-        </p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">{bt("점을 끌어 조정 · 빈 곡선을 더블클릭해 추가 · Delete로 삭제 · 화살표로 미세 조정", "Drag a point to adjust · double-click to add · Delete to remove · arrow keys for small steps")}</p>
 
         <div className="mt-2 grid grid-cols-2 gap-2">
           <label className="text-xs font-semibold text-fg-3">
-            <span className="mb-1 flex justify-between gap-2"><span>약한 터치 무시</span><span className="tabular-nums">{pressurePercent(profile.deadZone)}</span></span>
-            <input type="range" aria-label="장치 필압 약한 터치 무시 범위" min={0} max={20} step={0.5} value={profile.deadZone * 100} onChange={(event) => updateProfile({ ...profile, deadZone: Number(event.currentTarget.value) / 100 })} className="w-full accent-accent" />
+            <span className="mb-1 flex justify-between gap-2"><span>{bt("약한 터치 무시", "Ignore light touches")}</span><span className="tabular-nums">{pressurePercent(profile.deadZone)}</span></span>
+            <input type="range" aria-label={bt("장치 필압 약한 터치 무시 범위", "Ignore light touches below this pressure")} min={0} max={20} step={0.5} value={profile.deadZone * 100} onChange={(event) => updateProfile({ ...profile, deadZone: Number(event.currentTarget.value) / 100 })} className="w-full accent-accent" />
           </label>
           <label className="text-xs font-semibold text-fg-3">
-            <span className="mb-1 flex justify-between gap-2"><span>최대 굵기</span><span className="tabular-nums">{pressurePercent(profile.saturation)}</span></span>
-            <input type="range" aria-label="장치 필압 최대 굵기 도달점" min={70} max={100} step={0.5} value={profile.saturation * 100} onChange={(event) => updateProfile({ ...profile, saturation: Number(event.currentTarget.value) / 100 })} className="w-full accent-accent" />
+            <span className="mb-1 flex justify-between gap-2"><span>{bt("최대 굵기", "Full width")}</span><span className="tabular-nums">{pressurePercent(profile.saturation)}</span></span>
+            <input type="range" aria-label={bt("장치 필압 최대 굵기 도달점", "Full width at this pressure")} min={70} max={100} step={0.5} value={profile.saturation * 100} onChange={(event) => updateProfile({ ...profile, saturation: Number(event.currentTarget.value) / 100 })} className="w-full accent-accent" />
           </label>
         </div>
 
         <div className="mt-2 flex items-center justify-between gap-2">
           <p className="text-xs leading-relaxed text-fg-3">
-            내부 제어점 {Math.max(0, profile.points.length - 2)}개 / 최대 {STUDIO_STYLUS_PRESSURE_PROFILE_POINT_LIMIT - 2}개
+            {say("내부 제어점 {count}개 / 최대 {max}개", "Curve points: {count} of {max}", { count: Math.max(0, profile.points.length - 2), max: STUDIO_STYLUS_PRESSURE_PROFILE_POINT_LIMIT - 2 })}
           </p>
           <div className="flex gap-1">
             <button
@@ -657,7 +658,7 @@ export function StudioStylusPressurePanel({
                 touch ? "min-h-11" : "min-h-8",
               )}
             >
-              선택 점 삭제
+              {bt("선택 점 삭제", "Delete point")}
             </button>
             <button
               type="button"
@@ -670,7 +671,7 @@ export function StudioStylusPressurePanel({
                 touch ? "min-h-11" : "min-h-8",
               )}
             >
-              초기화
+              {bt("초기화", "Reset")}
             </button>
           </div>
         </div>
@@ -681,15 +682,13 @@ export function StudioStylusPressurePanel({
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-fg-2">펜 뒤집기 · 배럴 버튼</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                획을 시작할 때 도구를 고정해서, 획 중간에 버튼이 바뀌어도 잉크가 섞이지 않아요.
-              </p>
+              <p className="text-xs font-bold text-fg-2">{bt("펜 뒤집기 · 배럴 버튼", "Pen eraser · side button")}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{bt("획을 시작할 때 도구를 고정해서, 획 중간에 버튼이 바뀌어도 잉크가 섞이지 않아요.", "The tool is set when a stroke starts, so pressing a button midway doesn't change the ink.")}</p>
             </div>
             <button
               type="button"
               role="switch"
-              aria-label="펜 뒤집기 지우개"
+              aria-label={bt("펜 뒤집기 지우개", "Flip to erase")}
               aria-checked={penButtonPolicy.eraserTipEnabled}
               onClick={() => setStudioPenButtonPolicy({
                 ...penButtonPolicy,
@@ -703,14 +702,14 @@ export function StudioStylusPressurePanel({
                   : "border-line/70 bg-raised text-fg-3",
               )}
             >
-              뒤집기 {penButtonPolicy.eraserTipEnabled ? "지우개" : "끔"}
+              {penButtonPolicy.eraserTipEnabled ? bt("뒤집기 지우개", "Flip to erase: on") : bt("뒤집기 끔", "Flip to erase: off")}
             </button>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <label className="text-xs font-semibold text-fg-3">
-              <span className="mb-1 block">배럴 버튼</span>
+              <span className="mb-1 block">{bt("배럴 버튼", "Side button")}</span>
               <select
-                aria-label="펜 배럴 버튼 동작"
+                aria-label={bt("펜 배럴 버튼 동작", "Side button action")}
                 value={penButtonPolicy.barrelAction}
                 onChange={(event) => setStudioPenButtonPolicy({
                   ...penButtonPolicy,
@@ -721,18 +720,18 @@ export function StudioStylusPressurePanel({
                   touch ? "min-h-11" : "h-8",
                 )}
               >
-                <option value="context-menu">컨텍스트 메뉴 유지</option>
-                <option value="eraser">누르는 동안 지우개</option>
+                <option value="context-menu">{bt("컨텍스트 메뉴 유지", "Open the menu")}</option>
+                <option value="eraser">{bt("누르는 동안 지우개", "Erase while held")}</option>
               </select>
             </label>
             <label className="text-xs font-semibold text-fg-3">
               <span className="mb-1 flex justify-between gap-2">
-                <span>순간 지우개 크기</span>
+                <span>{bt("순간 지우개 크기", "Quick eraser size")}</span>
                 <span className="tabular-nums">{penButtonPolicy.eraserWidthScale.toFixed(1)}×</span>
               </span>
               <input
                 type="range"
-                aria-label="순간 지우개 크기 배율"
+                aria-label={bt("순간 지우개 크기 배율", "Quick eraser size")}
                 min={1}
                 max={4}
                 step={0.25}
@@ -745,26 +744,24 @@ export function StudioStylusPressurePanel({
               />
             </label>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-            Pointer Events 표준의 배럴(button 2)과 지우개 팁(button 5)을 써요. 배럴 기본값은 우클릭과 호환되도록 컨텍스트 메뉴예요.
-          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{bt("Pointer Events 표준의 배럴(button 2)과 지우개 팁(button 5)을 써요. 배럴 기본값은 우클릭과 호환되도록 컨텍스트 메뉴예요.", "For pens with a side button and an eraser tip. The side button opens the menu by default, like a right-click.")}</p>
         </div>
 
         <div className="mt-3 border-t border-line/45 pt-2">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-fg-2">실제 펜 시험선</p>
+              <p className="text-xs font-bold text-fg-2">{bt("실제 펜 시험선", "Pen test stroke")}</p>
               <p className="mt-0.5 text-xs text-fg-3">
-                약하게 시작해 강하게 한 번에 그리면 다중점 프로필을 자동으로 맞춰요.
+                {bt("약하게 시작해 강하게 한 번에 그리면 다중점 프로필을 자동으로 맞춰요.", "Draw one stroke from light to hard, then fit the curve to it.")}
               </p>
             </div>
             <span className="tabular-nums text-xs font-semibold text-fg-3">
-              입력 {pressurePercent(latest?.rawPressure ?? 0)} → 장치 {pressurePercent(latest?.mappedPressure ?? 0)}
+              {say("입력 {input} → 장치 {output}", "Pen {input} → result {output}", { input: pressurePercent(latest?.rawPressure ?? 0), output: pressurePercent(latest?.mappedPressure ?? 0) })}
             </span>
           </div>
           <svg
             role="group"
-            aria-label="장치 필압 시험선 입력 영역"
+            aria-label={bt("장치 필압 시험선 입력 영역", "Area for pen test strokes")}
             viewBox={`0 0 ${TEST_W} ${TEST_H}`}
             data-studio-stylus-pressure-test-pad="true"
             className={cn(
@@ -792,7 +789,7 @@ export function StudioStylusPressurePanel({
                 className="text-fg-3 text-xs"
                 aria-hidden="true"
               >
-                펜을 약하게→강하게 눌러 한 획을 그리세요
+                {bt("펜을 약하게→강하게 눌러 한 획을 그리세요", "Draw one stroke, pressing light to hard")}
               </text>
             ) : null}
             <g className="text-fg-3" aria-hidden="true">
@@ -840,25 +837,25 @@ export function StudioStylusPressurePanel({
             className="mt-2 rounded-md border border-line/45 bg-card/45 p-2"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-fg-2">입력 건강도</span>
+              <span className="text-xs font-bold text-fg-2">{bt("입력 건강도", "Input check")}</span>
               <span className="text-xs font-extrabold text-accent" aria-live="polite">
-                {grade.label}
+                {bt(grade.label[0], grade.label[1])}
               </span>
             </div>
             <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-fg-3">
-              <span>포인터 <b className="text-fg-2">{inputHealth.pointerType}</b></span>
-              <span>샘플 <b className="tabular-nums text-fg-2">{inputHealth.sampleCount}</b></span>
-              <span>전달당 코얼레싱 <b className="tabular-nums text-fg-2">{averageCoalesced.toFixed(1)}</b></span>
-              <span>최대 간격 <b className="tabular-nums text-fg-2">{inputHealth.maximumGapPx.toFixed(1)}px</b></span>
-              <span>평균 이벤트 지연 <b className="tabular-nums text-fg-2">{averageDelay.toFixed(1)}ms</b></span>
-              <span>중복/시간 역행 <b className="tabular-nums text-fg-2">{inputHealth.duplicateCount}/{inputHealth.timeRegressionCount}</b></span>
+              <span>{bt("포인터", "Pointer")} <b className="text-fg-2">{inputHealth.sampleCount === 0 ? bt("대기", "waiting") : inputHealth.pointerType}</b></span>
+              <span>{bt("샘플", "Samples")} <b className="tabular-nums text-fg-2">{inputHealth.sampleCount}</b></span>
+              <span>{bt("전달당 코얼레싱", "Extra samples per update")} <b className="tabular-nums text-fg-2">{averageCoalesced.toFixed(1)}</b></span>
+              <span>{bt("최대 간격", "Widest gap")} <b className="tabular-nums text-fg-2">{inputHealth.maximumGapPx.toFixed(1)}px</b></span>
+              <span>{bt("평균 이벤트 지연", "Average delay")} <b className="tabular-nums text-fg-2">{averageDelay.toFixed(1)}ms</b></span>
+              <span>{bt("중복/시간 역행", "Repeats/out of order")} <b className="tabular-nums text-fg-2">{inputHealth.duplicateCount}/{inputHealth.timeRegressionCount}</b></span>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{grade.detail}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{bt(grade.detail[0], grade.detail[1])}</p>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
             <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
-              원시 입력은 회색, 실제 장치 프로필 출력은 강조선으로 겹쳐 보여 줘요.
+              {bt("원시 입력은 회색, 실제 장치 프로필 출력은 강조선으로 겹쳐 보여 줘요.", "Gray is the raw pen input. The colored line is the result.")}
             </p>
             <div className="flex shrink-0 gap-1">
               <button
@@ -870,12 +867,12 @@ export function StudioStylusPressurePanel({
                   touch ? "min-h-11" : "min-h-8",
                 )}
               >
-                지우기
+                {bt("지우기", "Clear")}
               </button>
               <button
                 type="button"
                 disabled={fittedProfile === null}
-                title={fittedProfile ? "시험선 분포로 다중 제어점 프로필 적용" : "서로 다른 필압 샘플이 12개 이상 필요해요"}
+                title={fittedProfile ? bt("시험선 분포로 다중 제어점 프로필 적용", "Fit the curve to your test stroke") : bt("서로 다른 필압 샘플이 12개 이상 필요해요", "Needs at least 12 different pressure samples")}
                 onClick={() => {
                   if (fittedProfile) updateProfile(fittedProfile);
                 }}
@@ -884,7 +881,7 @@ export function StudioStylusPressurePanel({
                   touch ? "min-h-11" : "min-h-8",
                 )}
               >
-                다중점 자동 맞춤
+                {bt("다중점 자동 맞춤", "Fit curve")}
               </button>
             </div>
           </div>

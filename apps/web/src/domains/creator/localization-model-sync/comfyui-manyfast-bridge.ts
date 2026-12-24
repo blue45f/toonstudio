@@ -5,6 +5,9 @@
  * 불변식: 기본 연결은 루프백(127.0.0.1/localhost)만 허용하며 외부 유료 API 자동 호출은 항상 0건이다.
  */
 
+import { generativeAiOffMessage, isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export const DEFAULT_COMFYUI_HTTP_URL = "http://127.0.0.1:8188";
 export const DEFAULT_COMFYUI_WS_URL = "ws://127.0.0.1:8188/ws";
 
@@ -302,6 +305,7 @@ function buildDryRunResult(
   trace: ComfyUiBridgeProgressEvent[],
   nowIso: string,
   mode: "dry-run-fallback" | "blocked-paid-guard" = "dry-run-fallback",
+  advice?: { readonly summaryKo: string; readonly guidanceKo: string },
 ): ComfyUiBridgeResult {
   trace.push({ stage: "dry-run-fallback", percent: 100, messageKo: reasonKo });
   return Object.freeze({
@@ -325,6 +329,7 @@ function buildDryRunResult(
       mode === "blocked-paid-guard"
         ? "로컬 ComfyUI(127.0.0.1:8188)를 사용하거나 BYOK 수동 실행 정책을 확인하세요."
         : "실제 렌더링은 내 PC에서 ComfyUI를 --listen 127.0.0.1 --port 8188 로 실행한 뒤 다시 눌러주세요.",
+    ...advice,
     completedAtIso: nowIso,
   });
 }
@@ -343,6 +348,12 @@ export async function executeComfyUiBridgeJob(
     options.onProgress?.(event);
   };
 
+  if (!isGenerativeAiOn()) {
+    return buildDryRunResult(workflow, httpUrl, generativeAiOffMessage(), trace, nowIso, "dry-run-fallback", {
+      summaryKo: generativeAiOffMessage(),
+      guidanceKo: translateBilingualPair("generativeAiSwitch", "ComfyUI로 보내지 않고 작업 계획만 만들었어요.", "Nothing was sent to ComfyUI. Only the plan was made."),
+    });
+  }
   if (options.byokConfig && options.byokConfig.provider !== "local-comfyui") {
     const validation = validateByokConfig(options.byokConfig);
     if (validation.blockedPaidAutoCall || !options.explicitUserApprovedPaidRun) {

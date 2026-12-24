@@ -30,6 +30,8 @@ import {
   type AuthorityStage,
 } from "../workspace/provider-authority-lifecycle";
 
+import { markStudioCanonicalVNextQualityShadowRuntime } from "./canonical-quality-shadow-installed";
+
 import type { StudioLinearColorSpace } from "../color/color-quality-engine";
 import type { DrawEl } from "../studio-element-model";
 
@@ -390,19 +392,18 @@ export function installStudioCanonicalVNextQualityShadowRuntime(
     activeShardCatalogIds: new Set(manifest.shards[activeShardIndex]),
   });
   installedState = installed;
+  markStudioCanonicalVNextQualityShadowRuntime(true);
   let active = true;
   return Object.freeze({
     status: "installed" as const,
     dispose(): void {
       if (!active) return;
       active = false;
-      if (installedState === installed) installedState = null;
+      if (installedState !== installed) return;
+      installedState = null;
+      markStudioCanonicalVNextQualityShadowRuntime(false);
     },
   });
-}
-
-export function hasStudioCanonicalVNextQualityShadowRuntime(): boolean {
-  return installedState !== null;
 }
 
 /** Introspection for tests/telemetry: which manifest shard this run audits. */

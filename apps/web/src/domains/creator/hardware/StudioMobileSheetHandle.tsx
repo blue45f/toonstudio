@@ -10,6 +10,7 @@ import { useStudioBottomSheetGesture } from "../workspace/useStudioBottomSheetGe
 
 import type { RefObject } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioMobileSheetKind = "pages" | "props" | "draw" | "brushes";
@@ -40,13 +41,15 @@ export function StudioMobileSheetHandle({
   sheetRef,
   snap,
 }: StudioMobileSheetHandleProps) {
-  const snapLabel = snap ? studioMobileSheetSnapLabel(snap) : null;
+  const bt = useBilingual("studio.mobileSheet");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const snapLabel = snap ? studioMobileSheetSnapLabel(snap, bt) : null;
   const snapEnabled = snap !== undefined && onSnapChange !== undefined;
   const { handleProps } = useStudioBottomSheetGesture({
     activeKey: active ? kind : null,
     ariaLabel: snapEnabled
-      ? `${label} 크기 조절 — 현재 ${snapLabel}. 위아래로 밀거나 눌러 크기 전환`
-      : `${label} 닫기 — 아래로 밀거나 눌러 닫기`,
+      ? say("{label} 크기 조절 — 현재 {size}. 위아래로 밀거나 눌러 크기 전환", "{label} size, now {size}. Swipe up or down, or press to change it", { label, size: snapLabel ?? "" })
+      : say("{label} 닫기 — 아래로 밀거나 눌러 닫기", "Close {label}. Swipe down or press", { label }),
     onActivate: snapEnabled
       ? () => onSnapChange(nextStudioMobileSheetSnap(snap))
       : undefined,
@@ -79,12 +82,12 @@ export function StudioMobileSheetHandle({
       aria-valuemax={snapEnabled ? 2 : undefined}
       aria-valuemin={snapEnabled ? 0 : undefined}
       aria-valuenow={snapEnabled ? studioMobileSheetSnapValue(snap) : undefined}
-      aria-valuetext={snapLabel ? `시트 높이 ${snapLabel}` : undefined}
+      aria-valuetext={snapLabel ? say("시트 높이 {size}", "Sheet height {size}", { size: snapLabel }) : undefined}
       data-studio-sheet-kind={kind}
       data-studio-sheet-snap={snap}
       role={snapEnabled ? "slider" : undefined}
       tabIndex={active ? undefined : -1}
-      title={snapEnabled ? `${label} 크기 전환 (현재 ${snapLabel})` : `${label} 닫기`}
+      title={snapEnabled ? say("{label} 크기 전환 (현재 {size})", "Change {label} size (now {size})", { label, size: snapLabel ?? "" }) : say("{label} 닫기", "Close {label}", { label })}
       className={cn(
         "group relative flex min-h-11 w-full shrink-0 cursor-grab select-none items-start justify-center rounded-xl pt-2 active:cursor-grabbing",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",

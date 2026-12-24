@@ -11,6 +11,7 @@ import {
   STUDIO_GUIDED_HELP_ARTICLE_BY_ID,
   studioGuidedHelpArticleForCommand,
 } from "../../drawing/guided-help";
+import { getStudioContextHelpGuide } from "../../inspector/help-content";
 import { resolveStudioHelpSurface } from "../../inspector/help-surface-routing";
 
 const BASE_DRAW = { tool: "draw", drawMode: "pen" } as const;
@@ -100,6 +101,17 @@ describe("authored Studio Guided Help graph", () => {
     const results = searchStudioGuidedHelp(query);
     expect(results.length).toBeGreaterThan(0);
     expect(results.some(({ article }) => article.id === expectedId)).toBe(true);
+  });
+
+  it("자르기 도구는 고른 그림만 자른다고 적고, 페이지를 자르는 곳을 따로 알려 준다", () => {
+    const article = studioGuidedHelpArticleForCommand("tool.crop")!;
+    expect(article.title).toBe("그림 자르기");
+    expect(JSON.stringify(article)).not.toMatch(/캔버스 범위가 바뀌/u);
+    expect(JSON.stringify(article)).toContain("페이지 자르기·늘리기");
+    expect(searchStudioGuidedHelp("캔버스 자르기").some(({ article: found }) => found.id === "tool.crop")).toBe(true);
+    const guide = getStudioContextHelpGuide("tool.crop")!;
+    expect(guide.summary).toContain("고른 그림 한 장만 잘라요");
+    expect(JSON.stringify(guide)).toContain("선택에 맞춰 자르기");
   });
 
   it("returns a bounded featured set before the user types", () => {

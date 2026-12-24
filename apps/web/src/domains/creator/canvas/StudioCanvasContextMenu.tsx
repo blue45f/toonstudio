@@ -34,6 +34,8 @@ import {
   studioChromeIconClass,
 } from "../workspace/chrome-ui";
 
+import { StudioLayersHere, type StudioLayerHere } from "./StudioLayersHere";
+
 export type StudioCanvasLayerReorder = "front" | "forward" | "backward" | "back";
 
 export interface StudioCanvasContextMenuProps {
@@ -42,6 +44,9 @@ export interface StudioCanvasContextMenuProps {
   y: number;
   hasElement: boolean;
   locked: boolean;
+  /** 누른 자리에 겹쳐 보이는 레이어. 위에 있는 것부터다. */
+  layersHere?: readonly StudioLayerHere[];
+  onPickLayer?: (elementId: string) => void;
   onEditVrm?: () => void;
   onRefreshLinkedCuts?: () => void;
   onEditBackground3d?: () => void;
@@ -75,6 +80,8 @@ export function StudioCanvasContextMenu({
   y,
   hasElement,
   locked,
+  layersHere = [],
+  onPickLayer,
   onEditVrm,
   onRefreshLinkedCuts,
   onEditBackground3d,
@@ -97,9 +104,9 @@ export function StudioCanvasContextMenu({
   onClose,
 }: StudioCanvasContextMenuProps) {
   const bt = useBilingual("StudioCanvasContextMenu");
-  const undoName = nameWithShortcut("실행 취소", useStudioShortcut("edit.undo", "⌘Z"));
-  const redoName = nameWithShortcut("다시 실행", useStudioShortcut("edit.redo", "⇧⌘Z"));
-  const duplicateName = nameWithShortcut("복제하기", useStudioShortcut("edit.duplicate", "⌘J"));
+  const undoName = nameWithShortcut(bt("실행 취소", "Undo"), useStudioShortcut("edit.undo", "⌘Z"));
+  const redoName = nameWithShortcut(bt("다시 실행", "Redo"), useStudioShortcut("edit.redo", "⇧⌘Z"));
+  const duplicateName = nameWithShortcut(bt("복제하기", "Duplicate"), useStudioShortcut("edit.duplicate", "⌘J"));
   const menuRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const menu = menuRef.current;
@@ -148,7 +155,7 @@ export function StudioCanvasContextMenu({
       ref={menuRef}
       role="menu"
       tabIndex={-1}
-      aria-label="캔버스 작업"
+      aria-label={bt("캔버스 작업", "Canvas actions")}
       data-studio-canvas-context-menu="true"
       style={{ top: y, left: x, zIndex: STUDIO_Z.toolPopover }}
       className="fixed w-max min-w-0 overflow-y-auto overscroll-contain rounded-lg border border-line bg-panel p-1 shadow-xl motion-safe:animate-fade-in"
@@ -179,7 +186,7 @@ export function StudioCanvasContextMenu({
       {hasQuickStrip ? (
         <div
           role="group"
-          aria-label="빠른 캔버스 제어"
+          aria-label={bt("빠른 캔버스 제어", "Quick canvas controls")}
           data-testid="canvas-context-quick-strip"
           className="mb-1 flex items-center justify-between gap-1 rounded-md border border-line/70 bg-card/75 p-1"
         >
@@ -191,7 +198,7 @@ export function StudioCanvasContextMenu({
               onClick={() => runAndClose(onUndo, onClose)}
               className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <Undo2 size={14} aria-hidden />취소
+              <Undo2 size={14} aria-hidden />{bt("취소", "Undo")}
             </button>
           ) : null}
           {onRedo ? (
@@ -202,35 +209,36 @@ export function StudioCanvasContextMenu({
               onClick={() => runAndClose(onRedo, onClose)}
               className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <Redo2 size={14} aria-hidden />다시
+              <Redo2 size={14} aria-hidden />{bt("다시", "Redo")}
             </button>
           ) : null}
           {onFlipHorizontal ? (
             <button
               type="button" role="menuitem" tabIndex={-1}
-              title="캔버스 좌우 반전(보기만 바뀜)"
-              aria-label="캔버스 좌우 반전(보기만 바뀜)"
+              title={bt("캔버스 좌우 반전(보기만 바뀜)", "Flip the canvas (view only)")}
+              aria-label={bt("캔버스 좌우 반전(보기만 바뀜)", "Flip the canvas (view only)")}
               onClick={() => runAndClose(onFlipHorizontal, onClose)}
               className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <FlipHorizontal2 size={14} aria-hidden />반전
+              <FlipHorizontal2 size={14} aria-hidden />{bt("반전", "Flip")}
             </button>
           ) : null}
           {onZoomReset ? (
             <button
               type="button" role="menuitem" tabIndex={-1}
-              title="보기 배율 초기화"
-              aria-label="보기 배율 초기화"
+              title={bt("보기 배율 초기화", "Reset the zoom")}
+              aria-label={bt("보기 배율 초기화", "Reset the zoom")}
               onClick={() => runAndClose(onZoomReset, onClose)}
               className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <Maximize2 size={14} aria-hidden />배율
+              <Maximize2 size={14} aria-hidden />{bt("배율", "Zoom")}
             </button>
           ) : null}
         </div>
       ) : null}
+      {onPickLayer ? <StudioLayersHere layers={layersHere} onPick={(elementId) => runAndClose(() => onPickLayer(elementId), onClose)} /> : null}
       {onOpenQuickAccess ? <button type="button" role="menuitem" tabIndex={-1} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-fg hover:bg-raised"
-        onClick={() => runAndClose(onOpenQuickAccess, onClose)}><Compass size={18} aria-hidden />커서 근처 빠른 실행</button> : null}
+        onClick={() => runAndClose(onOpenQuickAccess, onClose)}><Compass size={18} aria-hidden />{bt("커서 근처 빠른 실행", "Quick actions near the cursor")}</button> : null}
       {hasElement ? (
         <>
           {onEditVrm && (
@@ -246,7 +254,7 @@ export function StudioCanvasContextMenu({
                   aria-hidden
                   className={studioChromeIconClass({ tone: "accent" })}
                 />
-                3D 캐릭터 편집
+                {bt("3D 캐릭터 편집", "Edit the 3D character")}
               </button>
               <div className="my-1 h-px bg-line" />
             </>
@@ -275,7 +283,7 @@ export function StudioCanvasContextMenu({
                   aria-hidden
                   className={studioChromeIconClass({ tone: "accent" })}
                 />
-                3D 배경 편집
+                {bt("3D 배경 편집", "Edit the 3D background")}
               </button>
               <div className="my-1 h-px bg-line" />
             </>
@@ -291,7 +299,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            내 틀 보관함에 저장(이메레스)
+            {bt("내 틀 보관함에 저장(이메레스)", "Save to my templates")}
           </button>
           <div className="my-1 h-px bg-line" />
           <button
@@ -319,7 +327,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            맨 앞으로
+            {bt("맨 앞으로", "Bring to front")}
           </button>
           <button
             type="button" role="menuitem" tabIndex={-1}
@@ -332,7 +340,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            한 단계 앞으로
+            {bt("한 단계 앞으로", "Bring forward")}
           </button>
           <button
             type="button" role="menuitem" tabIndex={-1}
@@ -345,7 +353,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            한 단계 뒤로
+            {bt("한 단계 뒤로", "Send backward")}
           </button>
           <button
             type="button" role="menuitem" tabIndex={-1}
@@ -358,7 +366,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            맨 뒤로
+            {bt("맨 뒤로", "Send to back")}
           </button>
           <div className="my-1 h-px bg-line" />
           <button
@@ -381,7 +389,7 @@ export function StudioCanvasContextMenu({
                 className={studioChromeIconClass({ tone: "default" })}
               />
             )}
-            {locked ? "잠금 해제" : "위치 잠금"}
+            {locked ? bt("잠금 해제", "Unlock") : bt("위치 잠금", "Lock position")}
           </button>
           <button
             type="button" role="menuitem" tabIndex={-1}
@@ -394,7 +402,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "danger" })}
             />
-            삭제하기
+            {bt("삭제하기", "Delete")}
           </button>
         </>
       ) : (
@@ -410,7 +418,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            펜으로 그리기
+            {bt("펜으로 그리기", "Draw with the pen")}
           </button>
           <button
             type="button" role="menuitem" tabIndex={-1}
@@ -423,7 +431,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            말풍선 추가
+            {bt("말풍선 추가", "Add a balloon")}
           </button>
           <button
             type="button" role="menuitem" tabIndex={-1}
@@ -436,7 +444,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            텍스트 추가
+            {bt("텍스트 추가", "Add text")}
           </button>
           <div className="my-1 h-px bg-line" />
           <button
@@ -450,7 +458,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            새 페이지 추가
+            {bt("새 페이지 추가", "Add a page")}
           </button>
           <button
             type="button" role="menuitem" tabIndex={-1}
@@ -463,7 +471,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "accent" })}
             />
-            스마트 도형 켜기
+            {bt("스마트 도형 켜기", "Turn on smart shapes")}
           </button>
         </>
       )}

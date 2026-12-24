@@ -34,13 +34,14 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function StudioInspectorDisabledReasons({
   reasons,
 }: {
   reasons: readonly string[];
 }) {
+  const bt = useBilingual("studio.inspectorLock");
   if (reasons.length === 0) return null;
 
   return (
@@ -49,7 +50,7 @@ export function StudioInspectorDisabledReasons({
       aria-live="polite"
       className="rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad"
     >
-      <p className="font-semibold">우측 메뉴가 잠긴 이유</p>
+      <p className="font-semibold">{bt("우측 메뉴가 잠긴 이유", "Why the right panel is locked")}</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-4">
         {reasons.map((reason) => (
           <li key={reason}>{reason}</li>
@@ -143,6 +144,7 @@ export function StudioInspectorBrushCatalogButton({
 }: {
   onOpen: (trigger: HTMLButtonElement) => void;
 }) {
+  const bt = useBilingual("studio.inspectorPanels");
   return (
     <button
       type="button"
@@ -153,7 +155,7 @@ export function StudioInspectorBrushCatalogButton({
       className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
     >
       <LayoutGrid size={14} aria-hidden />
-      브러시 목록
+      {bt("브러시 목록", "Brushes")}
     </button>
   );
 }
@@ -178,6 +180,7 @@ export function StudioInspectorDrawColorControls({
   clearRecentColors: () => void;
 }) {
   const bt = useBilingual("studio.colorPalettes");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [activeCspPalette, setActiveCspPalette] = useState<
     "intermediate" | "approximate" | "history" | null
   >(null);
@@ -231,10 +234,10 @@ export function StudioInspectorDrawColorControls({
           aria-pressed={eyedropperActive}
           aria-label={
             eyedropperActive
-              ? "스포이드 끄기"
-              : "스포이드로 캔버스 색상 선택"
+              ? bt("스포이드 끄기", "Turn off the eyedropper")
+              : bt("스포이드로 캔버스 색상 선택", "Pick a color from the canvas")
           }
-          title="캔버스를 클릭하면 그 지점의 색을 그대로 가져와요. 펜 도구를 쓰는 중에는 Alt+클릭으로도 가져올 수 있어요."
+          title={bt("캔버스를 클릭하면 그 지점의 색을 그대로 가져와요. 펜 도구를 쓰는 중에는 Alt+클릭으로도 가져올 수 있어요.", "Click the canvas to pick that color. While using the pen, Alt+click works too.")}
           className={cn(
             "grid size-11 place-items-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:size-5 lg:rounded",
             eyedropperActive
@@ -254,7 +257,7 @@ export function StudioInspectorDrawColorControls({
             aria-pressed={color.toLowerCase() === swatch.toLowerCase()}
             className="group grid size-11 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:size-5 lg:rounded"
             title={swatch}
-            aria-label={`${swatch} 색상 선택`}
+            aria-label={say("{color} 색상 선택", "Use {color}", { color: swatch })}
           >
             <span
               aria-hidden
@@ -270,14 +273,14 @@ export function StudioInspectorDrawColorControls({
         ))}
         <label
           className="relative grid size-11 cursor-pointer place-items-center rounded-lg focus-within:ring-2 focus-within:ring-accent lg:size-5 lg:rounded"
-          title="사용자 정의 색상"
+          title={bt("사용자 정의 색상", "Custom color")}
         >
           <input
             type="color"
             value={color}
             onChange={(event) => selectColor(event.target.value)}
             className="absolute inset-0 size-full cursor-pointer opacity-0"
-            aria-label="사용자 정의 색상 선택"
+            aria-label={bt("사용자 정의 색상 선택", "Pick a custom color")}
           />
           <span
             aria-hidden
@@ -328,6 +331,7 @@ export function StudioInspectorMutationLockNotice({
   hasActiveSession: boolean;
   onExit: () => void;
 }) {
+  const bt = useBilingual("studio.inspectorLock");
   if (!gate.disabled || !hasActiveSession) return null;
 
   return (
@@ -346,7 +350,7 @@ export function StudioInspectorMutationLockNotice({
           className: "shrink-0",
         })}
       >
-        활성 도구 종료
+        {bt("활성 도구 종료", "Turn off the active tool")}
       </button>
     </div>
   );
@@ -377,6 +381,7 @@ export function StudioInspectorPageGradeSurface({
   panelId?: string;
   panelLabelledBy?: string;
 }) {
+  const bt = useBilingual("studio.inspectorPanels");
   const t = useT();
   const contentId = useId();
 
@@ -384,7 +389,7 @@ export function StudioInspectorPageGradeSurface({
     <div
       id={panelId}
       role="tabpanel"
-      aria-label={panelLabelledBy ? undefined : "페이지 색보정"}
+      aria-label={panelLabelledBy ? undefined : bt("페이지 색보정", "Page color")}
       aria-labelledby={panelLabelledBy}
       hidden={!active}
       className="rounded-xl border border-line bg-panel/40 p-3"
@@ -398,9 +403,9 @@ export function StudioInspectorPageGradeSurface({
               aria-expanded={true}
               aria-controls={contentId}
               className="inline-flex items-center gap-0.5 rounded text-xs text-fg-3 transition-colors hover:text-fg"
-              title="색보정 패널 접기"
+              title={bt("색보정 패널 접기", "Close the page color panel")}
             >
-              접기 <ChevronUp size={13} aria-hidden />
+              {bt("접기", "Close")}{" "}<ChevronUp size={13} aria-hidden />
             </button>
           </div>
           <div id={contentId}>
@@ -411,7 +416,7 @@ export function StudioInspectorPageGradeSurface({
                 title={gate.reason}
                 className="m-0 min-w-0 border-0 p-0 disabled:[&_button]:cursor-not-allowed disabled:[&_button]:opacity-50 disabled:[&_input]:cursor-not-allowed disabled:[&_input]:opacity-55"
               >
-                <legend className="sr-only">페이지 색보정 설정</legend>
+                <legend className="sr-only">{bt("페이지 색보정 설정", "Page color settings")}</legend>
                 <StudioPageGradePanel
                   grade={grade}
                   onPatch={onPatch}
@@ -433,10 +438,10 @@ export function StudioInspectorPageGradeSurface({
           >
             <span className="min-w-0">
               <span className="block text-xs font-semibold uppercase tracking-wider text-fg-3">
-                페이지 색보정
+                {bt("페이지 색보정", "Page color")}
               </span>
               <span className="mt-0.5 block text-xs text-fg-2">
-                {gradeActive ? "보정 적용됨" : "무드 프리셋·밝기·대비"}
+                {gradeActive ? bt("보정 적용됨", "Adjusted") : bt("무드 프리셋·밝기·대비", "Moods, brightness, contrast")}
               </span>
             </span>
             <ChevronDown size={14} aria-hidden className="shrink-0 text-fg-3" />
@@ -453,33 +458,33 @@ export function StudioInspectorEmptySelection({
 }: {
   visible: boolean;
 }) {
+  const bt = useBilingual("studio.inspectorPanels");
   if (!visible) return null;
 
   return (
     <div
       role="tabpanel"
-      aria-label="선택 요소 속성"
+      aria-label={bt("선택 요소 속성", "Properties of the selected item")}
       className="rounded-xl border border-line bg-panel/40 px-4 py-8 text-center"
     >
       <div className="mx-auto mb-2 grid size-11 place-items-center rounded-xl border border-line bg-card text-fg-3">
         <MousePointer2 size={20} aria-hidden />
       </div>
       <p className="text-pretty text-xs font-semibold text-fg-2">
-        편집할 요소를 선택하세요
+        {bt("편집할 요소를 선택하세요", "Select something to edit")}
       </p>
       <p className="mx-auto mt-1.5 max-w-[30ch] text-pretty text-xs leading-relaxed text-fg-3">
-        캔버스에서 프레임, 말풍선, 획을 고르면 여기에 기본 설정과 전문 설정이 나타나요. 펜 도구(B)로
-        바로 그릴 수도 있어요.
+        {bt("캔버스에서 프레임, 말풍선, 획을 고르면 여기에 기본 설정과 전문 설정이 나타나요. 펜 도구(B)로 바로 그릴 수도 있어요.", "Pick a frame, balloon, or stroke on the canvas to see its settings here. You can also just draw with the pen (B).")}
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs text-fg-3">
         <span className="rounded-full border border-line bg-card px-2 py-1 font-semibold">
-          레이어 탭 · 순서
+          {bt("레이어 탭 · 순서", "Layers tab · order")}
         </span>
         <span className="rounded-full border border-line bg-card px-2 py-1 font-semibold">
-          검색 · 채우기/마스크
+          {bt("검색 · 채우기/마스크", "Search · fill and masks")}
         </span>
         <span className="rounded-full border border-line bg-card px-2 py-1 font-semibold">
-          게시 · 내보내기
+          {bt("게시 · 내보내기", "Publish · export")}
         </span>
       </div>
     </div>
@@ -519,6 +524,8 @@ export function StudioInspectorPublishPanel({
   panelId?: string;
   panelLabelledBy?: string;
 }) {
+  const bt = useBilingual("studio.inspectorPanels");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const fieldId = useId();
   const titleId = `${fieldId}-title`;
   const titleHelpId = `${titleId}-help`;
@@ -538,7 +545,7 @@ export function StudioInspectorPublishPanel({
   );
   const tagsInvalid = tagsOverCount || tagsOverLength;
   const continueLabel =
-    pendingSaveIntent === "published" ? "게시 계속" : "초안 저장 계속";
+    pendingSaveIntent === "published" ? bt("게시 계속", "Continue publishing") : bt("초안 저장 계속", "Continue saving the draft");
   const imeGuard = usePaletteImeGuard(active);
   const guardImeInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (imeGuard.shouldIgnoreKeyDown(event) && (event.key === "Enter" || event.key === "Escape")) {
@@ -556,7 +563,7 @@ export function StudioInspectorPublishPanel({
     <form
       id={panelId}
       role="tabpanel"
-      aria-label={panelLabelledBy ? undefined : "작품 정보"}
+      aria-label={panelLabelledBy ? undefined : bt("작품 정보", "About this work")}
       aria-labelledby={panelLabelledBy}
       hidden={!active}
       className="rounded-xl border border-line bg-panel/40 p-3"
@@ -574,15 +581,15 @@ export function StudioInspectorPublishPanel({
         onContinuePendingSave();
       }}
     >
-      <p className="text-xs font-semibold text-fg">작품 정보</p>
+      <p className="text-xs font-semibold text-fg">{bt("작품 정보", "About this work")}</p>
       <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-        초안 저장과 게시에 함께 쓰는 기본 정보예요.
+        {bt("초안 저장과 게시에 함께 쓰는 기본 정보예요.", "Used when you save a draft and when you publish.")}
       </p>
       <label
         htmlFor={titleId}
         className="mt-3 block text-xs font-semibold text-fg-2"
       >
-        작품 제목 (필수)
+        {bt("작품 제목 (필수)", "Title (required)")}
       </label>
       <input
         id={titleId}
@@ -593,7 +600,7 @@ export function StudioInspectorPublishPanel({
         aria-describedby={titleHelpId}
         aria-invalid={titleInvalid || undefined}
         aria-required="true"
-        placeholder="작품 제목"
+        placeholder={bt("작품 제목", "Title")}
         required
         maxLength={STUDIO_WORK_TITLE_MAX_LENGTH}
         spellCheck
@@ -605,19 +612,19 @@ export function StudioInspectorPublishPanel({
         className={cn("mt-1 text-xs", titleOverLength ? "text-bad" : "text-fg-3")}
       >
         {titleOverLength
-          ? `${title.length}/${STUDIO_WORK_TITLE_MAX_LENGTH}자 · ${STUDIO_WORK_TITLE_MAX_LENGTH}자 이하로 줄여 주세요.`
-          : `초안 저장과 게시에 함께 쓰여요. ${title.length}/${STUDIO_WORK_TITLE_MAX_LENGTH}자`}
+          ? say("{count}/{max}자 · {max}자 이하로 줄여 주세요.", "{count}/{max} characters · shorten it to {max} or fewer.", { count: title.length, max: STUDIO_WORK_TITLE_MAX_LENGTH })
+          : say("초안 저장과 게시에 함께 쓰여요. {count}/{max}자", "Used for drafts and publishing. {count}/{max} characters", { count: title.length, max: STUDIO_WORK_TITLE_MAX_LENGTH })}
       </p>
 
       <fieldset className="mt-3 border-t border-line/70 pt-3">
         <legend className="pr-2 text-xs font-semibold text-fg-2">
-          게시용 정보 (선택)
+          {bt("게시용 정보 (선택)", "For publishing (optional)")}
         </legend>
         <label
           htmlFor={descriptionId}
           className="mt-1 block text-xs font-medium text-fg-2"
         >
-          게시용 설명
+          {bt("게시용 설명", "Description")}
         </label>
         <textarea
           id={descriptionId}
@@ -625,7 +632,7 @@ export function StudioInspectorPublishPanel({
           onChange={(event) => onDescriptionChange(event.target.value)}
           aria-describedby={descriptionHelpId}
           aria-invalid={descriptionOverLength || undefined}
-          placeholder="작품을 소개해 주세요."
+          placeholder={bt("작품을 소개해 주세요.", "Tell readers about your work.")}
           maxLength={STUDIO_WORK_DESCRIPTION_MAX_LENGTH}
           spellCheck
           rows={3}
@@ -639,15 +646,15 @@ export function StudioInspectorPublishPanel({
             descriptionOverLength ? "text-bad" : "text-fg-3",
           )}
         >
-          {description.length.toLocaleString("ko-KR")}/{STUDIO_WORK_DESCRIPTION_MAX_LENGTH.toLocaleString("ko-KR")}자
-          {descriptionOverLength ? " · 입력 제한 이하로 줄여 주세요." : null}
+          {say("{count}/{max}자", "{count}/{max} characters", { count: description.length.toLocaleString("ko-KR"), max: STUDIO_WORK_DESCRIPTION_MAX_LENGTH.toLocaleString("ko-KR") })}
+          {descriptionOverLength ? bt(" · 입력 제한 이하로 줄여 주세요.", " · shorten it to fit the limit.") : null}
         </p>
 
         <label
           htmlFor={tagsId}
           className="mt-2 block text-xs font-medium text-fg-2"
         >
-          게시용 태그
+          {bt("게시용 태그", "Tags")}
         </label>
         <input
           id={tagsId}
@@ -656,7 +663,7 @@ export function StudioInspectorPublishPanel({
           onKeyDown={guardImeInputKeyDown}
           aria-describedby={tagsHelpId}
           aria-invalid={tagsInvalid || undefined}
-          placeholder="로맨스, 일상"
+          placeholder={bt("로맨스, 일상", "romance, slice of life")}
           readOnly={readOnly}
           className="mt-1 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent read-only:cursor-default read-only:text-fg-2"
         />
@@ -665,10 +672,10 @@ export function StudioInspectorPublishPanel({
           className={cn("mt-1 text-xs", tagsInvalid ? "text-bad" : "text-fg-3")}
         >
           {tagsOverCount
-            ? `${parsedTags.length}개 입력됨 · 최대 ${STUDIO_WORK_TAG_MAX_COUNT}개까지 입력할 수 있어요.`
+            ? say("{count}개 입력됨 · 최대 {max}개까지 입력할 수 있어요.", "{count} tags · you can have up to {max}.", { count: parsedTags.length, max: STUDIO_WORK_TAG_MAX_COUNT })
             : tagsOverLength
-              ? `태그 하나는 ${STUDIO_WORK_TAG_MAX_LENGTH}자 이하로 써 주세요.`
-              : `최대 ${STUDIO_WORK_TAG_MAX_COUNT}개 · 태그당 ${STUDIO_WORK_TAG_MAX_LENGTH}자 · 쉼표 또는 공백으로 구분`}
+              ? say("태그 하나는 {max}자 이하로 써 주세요.", "Keep each tag to {max} characters or fewer.", { max: STUDIO_WORK_TAG_MAX_LENGTH })
+              : say("최대 {count}개 · 태그당 {max}자 · 쉼표 또는 공백으로 구분", "Up to {count} · {max} characters each · separate with commas or spaces", { count: STUDIO_WORK_TAG_MAX_COUNT, max: STUDIO_WORK_TAG_MAX_LENGTH })}
         </p>
       </fieldset>
 
@@ -676,11 +683,11 @@ export function StudioInspectorPublishPanel({
         <div className="mt-3 rounded-lg border border-accent/35 bg-accent-soft/45 p-2.5">
           <p className="text-xs font-semibold leading-relaxed text-fg">
             {pendingSaveIntent === "published"
-              ? "제목만 정하면 게시를 이어갈 수 있어요."
-              : "제목만 정하면 저장돼요. 게시는 나중에 따로 할 수 있어요."}
+              ? bt("제목만 정하면 게시를 이어갈 수 있어요.", "Add a title to continue publishing.")
+              : bt("제목만 정하면 저장돼요. 게시는 나중에 따로 할 수 있어요.", "Add a title to save. You can publish later.")}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
-            필수 정보와 입력 제한을 확인하면 요청한 저장 흐름을 여기서 바로 이어갈 수 있어요.
+            {bt("필수 정보와 입력 제한을 확인하면 요청한 저장 흐름을 여기서 바로 이어갈 수 있어요.", "Once the required fields are filled in and within the limits, you can continue from here.")}
           </p>
           <button
             type="submit"

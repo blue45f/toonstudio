@@ -61,6 +61,7 @@ import { StudioVrmGenerateThumbnailShot, type StudioVrmThumbnailExpressionOption
 
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 import type { StudioVrmExportMeta } from "./studio-vrm-export-vrm-extension";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 type GenerateOption = "expressions" | "hairSway" | "outfit" | "exportInfo";
 
@@ -490,7 +491,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           data-studio-vrm-generate-default-preset={previewRecipe.appliedDefaultPresetId}
           className="rounded-xl border border-line bg-raised/60 px-3 py-2 text-xs leading-relaxed text-fg-3"
         >
-          아직 고른 스타일이 없어 기본 스타일 <b className="text-fg-2">{previewRecipe.label}</b>로
+          아직 고른 스타일이 없어 기본 스타일 <b className="text-fg-2">{previewRecipe.label}</b>{resolveJosa("(으)로", previewRecipe.label)}
           생성돼요. 위에서 다른 스타일을 고르거나 슬라이더를 조절하면 그 설정이 그대로 쓰여요.
         </p>
       ) : null}

@@ -27,7 +27,9 @@ import type {
   StudioCommentsDocument,
 } from "../review/comments";
 import type { DrawEl, El } from "../studio-element-model";
+import { pressStartsStudioLasso } from "../selection/studio-object-select-shape";
 import {
+  currentSelectionIds,
   planGroupClickSelection,
   planGroupEnter,
   type GroupSelectionState,
@@ -145,6 +147,9 @@ export function runStudioSelectElementFromCanvas(input: {
     marqueeIds: input.marqueeIdsRef.current,
     activeGroupId: input.activeGroupIdRef.current,
   };
+  // 올가미로 고르는 중에는 누르기만 해서는 고르지 않는다. 끌지 않고 뗐을 때 고른다.
+  const pressing = input.evt?.type === "mousedown" || input.evt?.type === "pointerdown";
+  if (pressing && nativeEvent && pressStartsStudioLasso(nativeEvent, input.elementId, currentSelectionIds(current))) return;
   const next =
     input.forceGroupEnter && !additive
       ? planGroupEnter({ items: input.elements, groups: input.groups, clickedId: input.elementId })

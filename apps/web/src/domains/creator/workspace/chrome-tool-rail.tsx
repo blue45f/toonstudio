@@ -23,9 +23,11 @@ import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import type { StudioToolHintConsumerPreviewFields } from "../inspector/tool-hint-preview-kind";
 import type { LucideIcon } from "lucide-react";
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./chrome-ui";
 import { StudioKbdBadge } from "./chrome-tool-buttons";
+import { railToolHint, railToolText } from "./rail-tool-text";
 
 /**
  * Collapsed edge rail (Figma/CSP style) — thin vertical strip that re-opens a dock.
@@ -46,12 +48,13 @@ export function StudioEdgeRailButton({
   className?: string;
   title?: string;
 }): ReactElement {
+  const expand = formatI18nTemplate(useBilingual("studio.edgeRail")("{label} 펼치기", "Expand {label}"), { label });
   return (
     <button
       type="button"
       onClick={onClick}
-      title={title ?? `${label} 펼치기`}
-      aria-label={`${label} 펼치기`}
+      title={title ?? expand}
+      aria-label={expand}
       data-studio-edge-rail={side}
       className={cn(
         "group hidden w-10 min-w-10 shrink-0 flex-col items-center gap-2.5 border-line bg-panel py-4 text-fg-3",
@@ -293,12 +296,9 @@ export function StudioRailToolButton({
   const railId = (rest as Record<string, unknown>)["data-studio-rail-tool-id"];
   const lang = useI18n((state) => state.lang);
   const t = useT();
-  const localizedLabel = localizeStudioRailToolLabel({
-    toolId: typeof railId === "string" ? railId : undefined,
-    authoredLabel: label,
-    lang,
-    t,
-  });
+  const toolId = typeof railId === "string" ? railId : undefined;
+  // 고정하지 않은 «현재» 도구에는 id가 없고 번역 묶음에 이름이 없는 도구도 있다. 남은 한국어 이름은 여기서 옮긴다.
+  const localizedLabel = railToolText(localizeStudioRailToolLabel({ toolId, authoredLabel: label, lang, t }), lang, t);
   // When a rich description is provided, leave title empty so the rich hint bubble is the only hover UI.
   const nativeTitle = description ? undefined : (title ?? localizedLabel);
   const button = (
@@ -356,15 +356,15 @@ export function StudioRailToolButton({
 
   if (!description) return button;
   const shortcut = studioRailShortcutSuffix(label) ?? undefined;
-  const hint = hintPreview === undefined
+  const hint = railToolHint(hintPreview === undefined
     ? studioToolHintFromLabel(label, description, shortcut)
-    : studioToolHintFromLabel(label, description, shortcut, hintPreview, hintPreviewVariant);
+    : studioToolHintFromLabel(label, description, shortcut, hintPreview, hintPreviewVariant), lang, t);
   return (
     <StudioToolHintTarget
       disabled={disabled}
       unavailableReason={
         disabled
-          ? unavailableReason ?? (typeof title === "string" ? title : "선택 항목과 편집 권한 조건을 확인하세요.")
+          ? railToolText(unavailableReason ?? (typeof title === "string" ? title : "선택 항목과 편집 권한 조건을 확인하세요."), lang, t)
           : undefined
       }
       hint={hint}

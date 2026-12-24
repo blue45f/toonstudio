@@ -1,3 +1,5 @@
+import { assertStudioPublicDraftSaveBoundary } from "./studio-public-draft-save-boundary";
+import { STUDIO_READER_CAPABILITIES } from "./studio-bg3d-reader-capability";
 import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray, isNull, max, ne, sql } from "drizzle-orm";
@@ -93,6 +95,9 @@ function releaseManifest(
   source: ReleaseSource,
   capturedAt: Date,
 ): CreatorCommunityReleaseManifest {
+  assertStudioPublicDraftSaveBoundary({ workId: source.id, previousDoc: source.doc, candidateDoc: source.doc,
+    pages: parsePages(source.pages), pagesProvided: false, documentProvided: false, status: "published",
+    readerCapabilities: STUDIO_READER_CAPABILITIES, historicLegacyPromotion: true });
   return {
     version: 1,
     workId: source.id,

@@ -3,8 +3,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createDefaultLayerEffect } from "./studio-layer-effects-stack";
-import { StudioLayerEffectsStackPanel } from "./StudioLayerEffectsStackPanel";
 import { StudioLayerNavigator, type StudioLayerNavigatorAction } from "./StudioLayerNavigator";
 import { StudioLayerNavigatorBatchBar } from "./StudioLayerNavigatorBatchBar";
 import {
@@ -122,80 +120,6 @@ describe("studio-layer-quick-maintenance pure helpers", () => {
 });
 
 describe("Layer workflow UI components", () => {
-  it("supports blend hover preview/revert and effect/manuscript recovery in StudioLayerEffectsStackPanel", () => {
-    const onChange = vi.fn();
-    const onPreviewBlendMode = vi.fn();
-    const onCommitBlendMode = vi.fn();
-    const onRestoreTrashEntry = vi.fn();
-    const glow = createDefaultLayerEffect("glow", "fx-glow-1");
-
-    const { container, rerender } = render(
-      <StudioLayerEffectsStackPanel
-        stack={{ effects: [glow] }}
-        onChange={onChange}
-        blendMode="source-over"
-        onPreviewBlendMode={onPreviewBlendMode}
-        onCommitBlendMode={onCommitBlendMode}
-        deletedTrashEntries={[
-          {
-            entryId: "trash-ms-1",
-            kind: "manuscript",
-            pageKey: "page-1",
-            label: "1화 스케치 원고",
-            deletedAtIso: "2026-12-06T12:00:00.000Z",
-            items: [],
-          },
-        ]}
-        onRestoreTrashEntry={onRestoreTrashEntry}
-      />,
-    );
-
-    const addBtn = screen.getByRole("button", { name: "발광 효과 추가" });
-    expect(addBtn.className).toContain("min-h-11");
-
-    // Delete existing effect so it lands in internal effect recovery trash
-    fireEvent.click(screen.getByRole("button", { name: "효과 삭제" }));
-    expect(onChange).toHaveBeenCalledWith({ effects: [] });
-    rerender(
-      <StudioLayerEffectsStackPanel
-        stack={{ effects: [] }}
-        onChange={onChange}
-        blendMode="source-over"
-        onPreviewBlendMode={onPreviewBlendMode}
-        onCommitBlendMode={onCommitBlendMode}
-        deletedTrashEntries={[
-          {
-            entryId: "trash-ms-1",
-            kind: "manuscript",
-            pageKey: "page-1",
-            label: "1화 스케치 원고",
-            deletedAtIso: "2026-12-06T12:00:00.000Z",
-            items: [],
-          },
-        ]}
-        onRestoreTrashEntry={onRestoreTrashEntry}
-      />,
-    );
-
-    const details = container.querySelector<HTMLDetailsElement>('[data-studio-effects-blend-and-trash="true"]');
-    expect(details).not.toBeNull();
-    details!.open = true;
-
-    const multiplyBtn = container.querySelector<HTMLButtonElement>('[data-studio-effects-blend-option="multiply"]')!;
-    fireEvent.mouseEnter(multiplyBtn);
-    expect(onPreviewBlendMode).toHaveBeenCalledWith("multiply");
-    fireEvent.mouseLeave(multiplyBtn.parentElement!);
-    expect(onPreviewBlendMode).toHaveBeenCalledWith(null);
-    fireEvent.click(multiplyBtn);
-    expect(onCommitBlendMode).toHaveBeenCalledWith("multiply");
-
-    fireEvent.click(screen.getByRole("button", { name: "효과 복구" }));
-    expect(onChange).toHaveBeenLastCalledWith({ effects: [glow] });
-
-    fireEvent.click(screen.getByRole("button", { name: "원고 복구" }));
-    expect(onRestoreTrashEntry).toHaveBeenCalledWith("trash-ms-1");
-  });
-
   it("renders 44px maintenance drawer in StudioLayerNavigatorBatchBar", () => {
     const onDeleteEmptyLayers = vi.fn();
     const onToggleLayerSolo = vi.fn();

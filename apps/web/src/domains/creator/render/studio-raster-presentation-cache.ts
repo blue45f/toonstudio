@@ -59,11 +59,17 @@ function rasterCacheDepth(node: StudioNodeLike): number {
   return depth;
 }
 
-let activeCaptures = 0;
+/** 뜬 그림의 쓰임. 파일이나 픽셀 작업에 쓰면 `output`, 화면에 놓고 보기만 하면 `preview`다. */
+export type StudioRasterCapturePurpose = "output" | "preview";
+const activeCaptures: Record<StudioRasterCapturePurpose, number> = { output: 0, preview: 0 };
 
 /** 출력용으로 그리는 중인지. 이때는 화면용으로 줄여 둔 그림을 쓰지 않는다. */
 export function isStudioRasterCapturing(): boolean {
-  return activeCaptures > 0;
+  return activeCaptures.output > 0;
+}
+/** 화면에 놓을 그림을 뜨는 중인지. 이때는 화면용으로 줄여 둔 그림이 넉넉할 때만 그것을 쓴다. */
+export function isStudioRasterPreviewing(): boolean {
+  return activeCaptures.preview > 0;
 }
 
 const isInside = (node: StudioNodeLike, container: StudioNodeLike): boolean => {
@@ -75,15 +81,17 @@ const isInside = (node: StudioNodeLike, container: StudioNodeLike): boolean => {
  * Rebuild children before parents; restore in the same order to avoid retaining scaled child pixels.
  * `container`만 떼어 뜰 때는 그 안의 것만 다시 만든다.
  */
-export function prepareStudioRasterCapture(stage: object, pixelRatio: number, container?: StudioNodeLike): () => void {
+export function prepareStudioRasterCapture(
+  stage: object, pixelRatio: number, container?: StudioNodeLike, purpose: StudioRasterCapturePurpose = "output",
+): () => void {
   let isActive = true;
   const finish = () => {
-    if (isActive) activeCaptures -= 1;
+    if (isActive) activeCaptures[purpose] -= 1;
     isActive = false;
   };
   const entries = rasterCapturePreparations.get(stage);
   if (entries?.size && (!Number.isFinite(pixelRatio) || pixelRatio <= 0)) throw new Error("출력 배율이 올바르지 않아요.");
-  activeCaptures += 1;
+  activeCaptures[purpose] += 1;
   if (!entries?.size) return finish;
   const restores: Array<() => void> = [];
   const restore = () => {

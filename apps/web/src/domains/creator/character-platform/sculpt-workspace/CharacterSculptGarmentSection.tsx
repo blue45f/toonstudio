@@ -22,6 +22,7 @@ import type { StudioVrmCostumeMeshEntry } from "../../vrm/studio-vrm-costume-run
 import type { WardrobeEquip, WardrobeSlot } from "../../vrm/studio-vrm-wardrobe";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const WARDROBE_SLOTS_BY_SLOT: Partial<Record<CharacterSlotKind, readonly WardrobeSlot[]>> = {
   top: ["top", "outer"],
@@ -241,7 +242,7 @@ export function CharacterShaperGarmentSection({
                     key={palette.id}
                     type="button"
                     disabled={locked}
-                    aria-label={`${COSTUME_SLOT_LABELS[costumeSlot]} ${palette.label}으로 덮기`}
+                    aria-label={resolveJosa`${COSTUME_SLOT_LABELS[costumeSlot]} ${palette.label}(으)로 덮기`}
                     title={`${palette.label} ${palette.color.toUpperCase()}`}
                     onClick={() => h.recolorCostumeSlot(costumeSlot, palette.color)}
                     className={cn(SWATCH_TONE, STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}

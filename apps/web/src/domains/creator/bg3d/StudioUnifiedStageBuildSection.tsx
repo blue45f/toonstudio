@@ -3,6 +3,7 @@ import { Box, Compass, Info, RotateCcw, Upload } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   STAGE_BLOCKOUT_PRIMITIVES,
@@ -101,7 +102,7 @@ export function StudioUnifiedStageBuildSection({
     } else {
       return;
     }
-    onNotice(bt(`기본 도형 “${spec.labelKo}”을(를) 3D 무대에 추가했어요.`, `Added primitive "${spec.labelEn}".`));
+    onNotice(bt(resolveJosa`기본 도형 “${spec.labelKo}”을(를) 3D 무대에 추가했어요.`, `Added primitive "${spec.labelEn}".`));
   };
 
   return (

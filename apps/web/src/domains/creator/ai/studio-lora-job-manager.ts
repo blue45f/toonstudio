@@ -1,3 +1,4 @@
+import { assertGenerativeAiOn, generativeAiOffSignal } from "@/shared/ai/generative-ai-switch";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 
 import { loraText } from "./studio-lora-copy";
@@ -134,6 +135,7 @@ export function createStudioLoraJobManager(options: {
     try {
       return await (options.withSubmissionLock ?? browserSubmissionLock)(`toonstudio-lora:${scope}`, async () => {
         if (!current() || operation.controller.signal.aborted) return false;
+        assertGenerativeAiOn();
         const validation = validateStudioStyleTrainingDataset(input);
         if (!validation.ready) throw new Error(validation.blockingReason ?? loraText("학습 이미지를 확인해 주세요.", "Check the training images."));
         if (!input.characterLabel.trim() || input.characterLabel.length > 160 || !/^[A-Za-z0-9_-]{2,64}$/u.test(input.triggerWord.trim())) {
@@ -160,7 +162,8 @@ export function createStudioLoraJobManager(options: {
         const entries = input.images.map((source, index) => studioLoraArchiveEntryFromDataUrl(source, index));
         if (entries.some((entry) => !entry)) throw new Error(loraText("학습 이미지 형식을 확인해 주세요.", "Check the training image formats."));
         const archive = createStudioLoraArchive(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null));
-        const upload = await uploadStudioLoraFile({ ...deps, signal: operation.controller.signal }, apiKey, {
+        // 올리기는 아직 접수가 아니므로 끄는 순간 멈춘다. 아래 접수는 보내기 시작했으면 영수증까지 받는다.
+        const upload = await uploadStudioLoraFile({ ...deps, signal: AbortSignal.any([operation.controller.signal, generativeAiOffSignal()]) }, apiKey, {
           name: "training-images.zip", contentType: "application/zip", body: new Blob([archive], { type: "application/zip" }),
         });
         if (!upload.ok) throw new Error(upload.error);
@@ -168,12 +171,13 @@ export function createStudioLoraJobManager(options: {
           update(id, (latest) => latest.lifecycle === "preparing" ? { ...latest, status: "failed", lifecycle: "cancelled", updatedAt: now() } : latest);
           return false;
         }
+        assertGenerativeAiOn();
         update(id, (latest) => ({ ...latest, lifecycle: "submitting", updatedAt: now() }));
         const submitted = await submitStudioLoraTraining({ ...deps, signal: operation.controller.signal }, apiKey, {
           imagesDataUrl: upload.data.fileUrl, triggerWord: job.triggerWord, isStyle: job.kind === "style", steps: validation.recommendedSteps,
         });
         if (!submitted.ok) {
-          const rejected = submitted.httpStatus !== undefined && submitted.httpStatus >= 400 && submitted.httpStatus < 500 && submitted.httpStatus !== 408;
+          const rejected = submitted.code === "turned_off" || submitted.httpStatus !== undefined && submitted.httpStatus >= 400 && submitted.httpStatus < 500 && submitted.httpStatus !== 408;
           update(id, (latest) => ({ ...latest, status: rejected ? "failed" : "queued", lifecycle: rejected ? null : "submission-unknown",
             lastError: rejected ? submitted.error : unknownSubmission(), updatedAt: now() }));
           if (current()) emit({ error: rejected ? submitted.error : unknownSubmission() });

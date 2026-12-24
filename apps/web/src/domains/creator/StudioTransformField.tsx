@@ -16,9 +16,11 @@ import {
   type StudioTransformPercentMode,
 } from "./selection/transform-field-math";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export const STUDIO_TRANSFORM_FIELD_SYNTAX_HINT = "숫자 · +=10 · *=2 · 150% · Shift/Alt + ↑↓";
+export const STUDIO_TRANSFORM_FIELD_SYNTAX_HINT_EN = "Numbers · +=10 · *=2 · 150% · Shift/Alt + ↑↓";
 
 export interface StudioTransformFieldProps {
   readonly label: string;
@@ -61,6 +63,7 @@ export function StudioTransformField({
   percentMode = "relative",
   onCommit,
 }: StudioTransformFieldProps) {
+  const bt = useBilingual("studio.transformField");
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [unitMenu, setUnitMenu] = useState(false);
@@ -79,7 +82,7 @@ export function StudioTransformField({
   const displayMin = min === undefined ? undefined : studioTransformLengthToDisplay(min, unit, reference);
   const displayMax = max === undefined ? undefined : studioTransformLengthToDisplay(max, unit, reference);
   const inertHint = disabled ? (disabledReason ?? undefined) : undefined;
-  const inputHint = inertHint ?? STUDIO_TRANSFORM_FIELD_SYNTAX_HINT;
+  const inputHint = inertHint ?? bt(STUDIO_TRANSFORM_FIELD_SYNTAX_HINT, STUDIO_TRANSFORM_FIELD_SYNTAX_HINT_EN);
 
   function commitDraft(reason: "submit" | "blur") {
     if (draft === null) return;
@@ -125,7 +128,7 @@ export function StudioTransformField({
           disabled={disabled}
           title={inputHint}
           value={draft ?? (mixed ? "" : formatStudioTransformFieldValue(displayed))}
-          placeholder={mixed ? "혼합" : undefined}
+          placeholder={mixed ? bt("혼합", "Mixed") : undefined}
           aria-label={label}
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? errorId : undefined}
@@ -179,7 +182,7 @@ export function StudioTransformField({
         {lengthActive && !hideUnitButton ? (
           <button
             type="button"
-            aria-label="길이 단위"
+            aria-label={bt("길이 단위", "Length unit")}
             aria-expanded={unitMenu}
             data-inspector-priority="contextual"
             data-inspector-control-id={`${controlId}.unit`}
@@ -197,9 +200,9 @@ export function StudioTransformField({
         ) : null}
       </span>
       {unitMenu ? (
-        <span className="flex gap-1" role="menu" aria-label="길이 단위 고르기">
-          <button type="button" role="menuitem" data-inspector-priority="contextual" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("px"); setDraft(null); setUnitMenu(false); }}>픽셀</button>
-          <button type="button" role="menuitem" data-inspector-priority="contextual" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("percent"); setDraft(null); setUnitMenu(false); }}>페이지 너비 %</button>
+        <span className="flex gap-1" role="menu" aria-label={bt("길이 단위 고르기", "Choose a length unit")}>
+          <button type="button" role="menuitem" data-inspector-priority="contextual" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("px"); setDraft(null); setUnitMenu(false); }}>{bt("픽셀", "Pixels")}</button>
+          <button type="button" role="menuitem" data-inspector-priority="contextual" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("percent"); setDraft(null); setUnitMenu(false); }}>{bt("페이지 너비 %", "% of page width")}</button>
         </span>
       ) : null}
       {invalid ? (

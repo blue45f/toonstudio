@@ -10,16 +10,14 @@ import {
   locateStudioStrokeHit,
   planStudioEraseToIntersection,
   studioStrokePiecePatchFields,
-  STUDIO_ERASE_TO_INTERSECTION_LABEL,
   type StudioStrokePerPointAttributes,
   type StudioStrokePiece,
   type StudioVectorEraseReasonCode,
   type StudioVectorEraseReasonParams,
 } from "./vector-erase-to-intersection";
+import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "./vector-erase-labels";
 
 import type { DrawEl, El } from "../studio-element-model";
-
-export { STUDIO_ERASE_TO_INTERSECTION_LABEL, STUDIO_ERASE_TO_INTERSECTION_TIP } from "./vector-erase-to-intersection";
 
 const DEFAULT_HIT_PADDING_PX = 4;
 const MIN_HIT_HALF_WIDTH_PX = 4;

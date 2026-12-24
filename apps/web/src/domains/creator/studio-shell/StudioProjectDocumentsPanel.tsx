@@ -1,6 +1,5 @@
 import {
   Archive,
-  Copy,
   FilePlus2,
   FolderOpen,
   RotateCcw,
@@ -8,7 +7,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
@@ -104,7 +103,7 @@ function DocumentRow({
   view,
   onWorkspace,
   onOpen,
-  onDuplicate,
+  onCreateSameSize,
   onArchive,
   onTrash,
   onRestore,
@@ -115,7 +114,7 @@ function DocumentRow({
   readonly view: DocumentView;
   readonly onWorkspace: (workspace: StudioDocumentWorkspace) => void;
   readonly onOpen: () => void;
-  readonly onDuplicate: () => void;
+  readonly onCreateSameSize: () => void;
   readonly onArchive: () => void;
   readonly onTrash: () => void;
   readonly onRestore: () => void;
@@ -164,8 +163,8 @@ function DocumentRow({
                 <FolderOpen size={15} aria-hidden="true" />
                 {bt("열기", "Open")}
               </Link>
-              <button type="button" onClick={onDuplicate} aria-label={bt("문서 복제", "Duplicate document")} className={buttonClass({ variant: "outline", size: "icon" })}>
-                <Copy size={15} aria-hidden="true" />
+              <button type="button" onClick={onCreateSameSize} aria-label={bt("같은 크기로 빈 문서 만들기", "New blank document of the same size")} title={bt("같은 크기로 빈 문서 만들기", "New blank document of the same size")} className={buttonClass({ variant: "outline", size: "icon" })}>
+                <FilePlus2 size={15} aria-hidden="true" />
               </button>
               <button type="button" onClick={onArchive} aria-label={bt("문서 보관", "Archive document")} className={buttonClass({ variant: "quiet", size: "icon" })}>
                 <Archive size={15} aria-hidden="true" />
@@ -199,6 +198,17 @@ function DocumentRow({
       </div>
     </article>
   );
+}
+
+/** 이름 뒤에 표시를 붙여도 문서 이름 한도(120자)를 넘지 않게 뒤를 자른다. */
+function blankTitle(title: string, template: string): string {
+  const room = 120 - (template.length - "{title}".length);
+  let stem = "";
+  for (const char of title) {
+    if (stem.length + char.length > room) break;
+    stem += char;
+  }
+  return formatI18nTemplate(template, { title: stem.trimEnd() });
 }
 
 /** Project-owned document list and creation flow. */
@@ -375,9 +385,10 @@ export function StudioProjectDocumentsPanel({
               view={view}
               onWorkspace={(workspace) => documents.setWorkspace(document.id, workspace)}
               onOpen={() => markOpened(document)}
-              onDuplicate={() => {
-                const copy = documents.duplicate(document.id);
-                if (copy) setMessage(bt("문서 복사본을 만들었어요.", "Document copy created."));
+              onCreateSameSize={() => {
+                // 이름과 크기, 쪽수만 옮긴다. 그림까지 옮긴 «복사본»으로 믿지 않게 적는다.
+                const blank = documents.duplicate(document.id, blankTitle(document.title, bt("{title} (빈 문서)", "{title} (blank)")));
+                if (blank) setMessage(bt("같은 크기와 쪽수로 빈 문서를 만들었어요. 그림은 옮기지 않아요.", "Created a blank document with the same size and page count. The drawing is not copied."));
               }}
               onArchive={() => documents.archive(document.id)}
               onTrash={() => documents.trash(document.id)}

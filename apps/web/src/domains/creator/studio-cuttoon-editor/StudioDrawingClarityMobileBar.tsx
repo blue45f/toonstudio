@@ -1,7 +1,8 @@
-import { ArrowLeftRight, Eye, Maximize2, Minimize2, Scan, Share2 } from "lucide-react";
+import { ArrowLeftRight, Eye, Lasso, Maximize2, Minimize2, Scan, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toggleStudioObjectLasso, useStudioObjectSelectShape } from "../selection/studio-object-select-shape";
 import { StudioEditorReturnButton } from "../workspace/StudioEditorReturnButton";
 import { returnFromStudioEditorInBrowser } from "../workspace/editor-return-navigation";
 import { StudioDocumentChromeSlot } from "../studio-shell/StudioDocumentChromeSlot";
@@ -34,7 +35,7 @@ export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopove
   "title" | "studioMenubarActivePageLabel" | "studioMainMenuGroups" | "setMobileSheet" | "setMenu" | "location" | "activePageIndex"
   | "mobileSheet" | "setHistoryPanelOpen" | "setExportMenuOpen" | "setTeamPanelOpen" | "setTutorialHubOpen" | "appSettings" | "saveSyncStore"
   | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide">
-  & Partial<Pick<StudioCuttoonEditorViewSession, "advancedFillActive" | "studioLeftToolRailHandlers" | "zoom" | "effScale" | "zoomLocked" | "viewTransformSuppressed">>
+  & Partial<Pick<StudioCuttoonEditorViewSession, "tool" | "activatePrimaryCanvasTool" | "advancedFillActive" | "studioLeftToolRailHandlers" | "zoom" | "effScale" | "zoomLocked" | "viewTransformSuppressed">>
   & Omit<StudioMobileOptionCommandSession, "studioOptionsBarsHandlers">
   & {
     readonly studioOptionsBarsHandlers?: StudioMobileOptionCommandSession["studioOptionsBarsHandlers"];
@@ -108,6 +109,7 @@ export function StudioDrawingClarityMobileBar({
   const closeHelp = () => { setHelpOpen(false); moreRef.current?.focus({ preventScroll: true }); };
   const pageLabel = s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim()
     ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`;
+  const lassoing = useStudioObjectSelectShape() === "lasso";
   const quick: StudioDrawingClarityQuickAction[] = [
     { id: "preview", icon: Eye, label: bt("미리보기", "Preview"), dataAttributes: { "data-studio-clarity-preview-btn": "true" },
       run: (trigger) => { if (previewCtx) previewCtx.togglePreviewOverlay(trigger); else s.studioMenubarContentHandlers.openScrollPreview?.(); } },
@@ -116,6 +118,8 @@ export function StudioDrawingClarityMobileBar({
     { id: "app-mode", icon: s.mobileImmersive ? Minimize2 : Maximize2, pressed: s.mobileImmersive, dataAttributes: { "data-studio-mobile-app-mode": "true" },
       label: s.mobileImmersive ? bt("전체 화면 끄기", "Exit full screen") : bt("전체 화면", "Full screen"),
       run: () => s.studioMenubarContentHandlers.changeMobileImmersiveMode(!s.mobileImmersive) },
+    { id: "object-lasso", icon: Lasso, pressed: s.tool === "select" && lassoing, label: bt("올가미로 고르기", "Lasso select"), dataAttributes: { "data-studio-object-lasso": "true" },
+      run: () => toggleStudioObjectLasso(s.tool === "select", () => s.activatePrimaryCanvasTool?.("select")) },
     { id: "handedness", icon: ArrowLeftRight, pressed: leftHanded, label: bt("왼손 배치", "Left-handed"), dataAttributes: { "data-studio-mobile-handedness": "true" },
       run: () => s.studioLeftToolRailHandlers?.commitAppSettings?.({
         ...s.appSettings,

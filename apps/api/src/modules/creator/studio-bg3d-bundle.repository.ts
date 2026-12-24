@@ -1,3 +1,4 @@
+import { STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY } from "@toonstudio/contracts/studio-public-draft-projection";
 import { STUDIO_AUTHORING_READER_CAPABILITIES, studioAuthoringDocumentReaders } from "@toonstudio/contracts/studio-authoring-reader";
 import { STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY, hasStudioPreservedDrawReaderDocument } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { studioAuthoringCrdtRequiredReaders } from "./studio-authoring-reader";
@@ -130,6 +131,16 @@ export async function studioBg3dReaderRequirements(transaction: Transaction, wor
   return revisions.some(row => row.version === "2") ? [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY]
     : [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY];
 }
+/** Publication projection is REST-owned but stale joined clients may still try a CRDT write.
+ * Read only the existence of the policy, not the large raw authoring document. */
+async function studioPublicDraftReaderRequirements(transaction: Transaction, workId: string): Promise<readonly string[]> {
+  const [row] = await transaction.select({ required: sql<boolean>`coalesce(${creatorWorks.doc} ? 'publicDraftProjection', false)` })
+    .from(creatorWorks).where(eq(creatorWorks.id, workId)).limit(1);
+  return row?.required ? [STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY] : [];
+}
+export async function studioWorkReaderRequirements(transaction: Transaction, workId: string): Promise<readonly string[]> {
+  return [...await studioBg3dReaderRequirements(transaction, workId), ...await studioPublicDraftReaderRequirements(transaction, workId)];
+}
 export async function hasStudioBg3dRetainedBundlesInTransaction(transaction: Transaction, workId: string): Promise<boolean> {
   return (await studioBg3dReaderRequirements(transaction, workId)).length > 0;
 }
@@ -139,6 +150,11 @@ function assertReaderRequirements(required: readonly string[], features: readonl
       message: "이 원고의 보존된 6패스를 읽을 수 있는 앱으로 업데이트해 주세요." });
 }
 export async function assertStudioBg3dBundleReaderInTransaction(transaction: Transaction, workId: string, features: readonly string[]): Promise<void> {
+  if (!features.includes(STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY)) {
+    const required = await studioPublicDraftReaderRequirements(transaction, workId);
+    if (required.length) throw new ConflictException({ code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: required,
+      message: "밑그림 공개 범위를 유지하려면 앱을 업데이트해 주세요." });
+  }
   if (features.includes(STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY) && features.includes(STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY)) return;
   assertReaderRequirements(await studioBg3dReaderRequirements(transaction, workId), features);
 }

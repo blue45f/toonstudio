@@ -60,3 +60,30 @@ describe("브라우저 원본 준비가 컷별·전체 편집의 기존 저장 �
     if (entry === "modal") expect(raster?.pixels).toEqual(Uint8Array.of(91, 92, 93, 76, 31, 32, 33, 57));
   });
 });
+
+describe("컷을 고쳤다는 안내는 작가가 지은 컷 제목에 맞는 조사를 쓴다", () => {
+  function editing(sceneTitle: string) {
+    const original = sourceDocument();
+    const notices: (string | undefined)[] = [];
+    const cut = { ...original.cuts[0]!, sceneTitle };
+    const document = { ...original, cuts: [cut, { ...cut, id: `${cut.id}-next`, orderIndex: 1 }] };
+    const update = (_apply: (current: PlotrDocumentState) => PlotrDocumentState, notice?: string) => { notices.push(notice); return true; };
+    return { document, cut, notices, update };
+  }
+
+  it.each([["불러온 장면 2", "불러온 장면 2를"], ["바다", "바다를"], ["1컷", "1컷을"]])("좌우 반전: %s", async (title, object) => {
+    decode.mockResolvedValue({ width: 2, height: 1, pixels: Uint8Array.of(31, 32, 33, 57, 91, 92, 93, 76) });
+    const { document, cut, notices, update } = editing(title);
+    render(<StoryCutQuickEditModal document={document} cut={cut} onClose={() => {}} onUpdateDocument={update} />);
+    fireEvent.click(screen.getByTestId(`story-cut-flip-h-btn-${cut.id}`));
+    await waitFor(() => expect(notices).toEqual([`${object} 좌우 반전했어요.`]));
+  });
+
+  it("나누기와 합치기", () => {
+    const { document, notices, update } = editing("바다");
+    render(<MemoryRouter><PlotrCutStripAndAssetsPane document={document} expertMode onUpdateDocument={update} /></MemoryRouter>);
+    fireEvent.click(screen.getAllByRole("button", { name: "나누기" })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: "합치기" })[0]!);
+    expect(notices).toEqual(["바다를 두 컷으로 나눴어요.", "바다와 다음 컷을 하나로 합쳤어요."]);
+  });
+});

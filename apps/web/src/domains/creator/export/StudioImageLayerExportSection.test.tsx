@@ -3,12 +3,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
 import { StudioImageLayerExportSection } from "./StudioImageLayerExportSection";
+import { setStudioDraftExportChoice } from "./studio-draft-export";
 import { downloadBlob } from "./studio-export";
 import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "./studio-image-layer-export-contract";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko, translateBilingualPair: (_scope: string, ko: string) => ko }));
 vi.mock("./studio-export", () => ({ downloadBlob: vi.fn() }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); setStudioDraftExportChoice("ask"); vi.clearAllMocks(); });
 
 const elements = [
   { id: "hidden", type: "image" as const, src: "data:image/png;base64,AAAA", x: 0, y: 0, width: 5, height: 6, rotation: 0, hidden: true },
@@ -40,6 +41,13 @@ describe("실제 출력 메뉴의 이미지 레이어 실행", () => {
     await screen.findByText("2개 중 1개를 저장했어요. 제외된 레이어와 사유를 확인해 주세요.");
     expect(screen.getByText("숨김 원본")).toBeTruthy();
     expect(p.exportImages).toHaveBeenCalledWith(expect.objectContaining({ kind: "layers" }));
+  });
+  it("밑그림을 빼기로 골랐으면 저장할 이미지 수에서도 뺀다", () => {
+    const p = { ...props(), elements: [...elements, { ...elements[1]!, id: "sketch", layerRole: "rough" as const }] };
+    render(<StudioImageLayerExportSection {...p} />);
+    expect(screen.getByText(/^이미지 3개를/u)).toBeTruthy();
+    act(() => setStudioDraftExportChoice("exclude"));
+    expect(screen.getByText(/^이미지 2개를/u)).toBeTruthy();
   });
   it("취소 뒤 늦게 도착한 파일은 다운로드하지 않는다", async () => {
     const p = props(); let resolve: ((value: StudioImageLayerExportResult) => void) | undefined;

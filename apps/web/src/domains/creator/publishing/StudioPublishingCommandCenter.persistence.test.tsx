@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioPublishingCommandCenter } from "../StudioPublishingCommandCenter";
@@ -21,6 +21,14 @@ const mockCreateWork = vi.hoisted(() => vi.fn());
 const mockGetSharedDocument = vi.hoisted(() => vi.fn());
 const mockGetSharedDocumentMeta = vi.hoisted(() => vi.fn());
 const mockUpdateSharedDocument = vi.hoisted(() => vi.fn());
+
+const mockLoadHandoff = vi.hoisted(() => vi.fn());
+
+vi.mock("./publish-handoff", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./publish-handoff")>(),
+  loadStudioPublishHandoffAsUploadPages: (...args: unknown[]) => mockLoadHandoff(...args),
+  acquireStudioPublishHandoffRepository: () => ({ remove: vi.fn() }),
+}));
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({
@@ -77,12 +85,64 @@ afterEach(() => {
 beforeEach(() => {
   mockSessionState.user = null;
   mockCreateWork.mockReset();
+  mockLoadHandoff.mockReset();
   mockGetSharedDocument.mockReset();
   mockGetSharedDocumentMeta.mockReset();
   mockUpdateSharedDocument.mockReset();
 });
 
 describe("StudioPublishingCommandCenter persistence status alignment (isolated local dummy data)", () => {
+  it.each(["include", "exclude", undefined] as const)("binds a work handoff to its explicit raster choice (%s)", async (draftChoice) => {
+    mockSessionState.user = { id: "owner-1", name: "Owner", email: "owner@example.test", role: "user" };
+    const canonicalPages = [{ id: "page-1", elements: [{ id: "rough-1", type: "text", layerRole: "rough" }] }];
+    const shared = {
+      workId: "work-1",
+      role: "owner",
+      status: "active",
+      capabilities: { view: true, edit: true },
+      access: "edit",
+      revision: 1,
+      crdtServerSequence: "0",
+      updatedAt: "2026-11-17T00:00:00.000Z",
+      document: {
+        format: "upload", title: "기존 작품", description: "", tags: [], pages: [],
+        seriesId: null, challengeId: null, titleId: null, doc: { pagesList: canonicalPages },
+      },
+    };
+    mockGetSharedDocument.mockResolvedValue(shared);
+    mockGetSharedDocumentMeta.mockResolvedValue(shared);
+    mockUpdateSharedDocument.mockResolvedValue({ workId: "work-1", revision: 2, updatedAt: "2026-11-17T01:00:00.000Z" });
+    mockLoadHandoff.mockResolvedValue({
+      title: "인계 작품",
+      sourceWorkId: "work-1",
+      draftChoice,
+      pages: [{ src: DUMMY_PIXEL_DATA_URL, width: 1, height: 1, name: "page.png" }],
+    });
+    render(
+      <MemoryRouter initialEntries={["/studio/work/work-1/publish?handoff=handoff-1"]}>
+        <Routes>
+          <Route path="/studio/work/:workId/publish" element={<StudioPublishingCommandCenter workId="work-1" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    if (!draftChoice) {
+      expect(await screen.findByText(/편집기에서 초안 포함 여부를 선택/u)).toBeTruthy();
+      expect(mockUpdateSharedDocument).not.toHaveBeenCalled();
+      return;
+    }
+    expect(await screen.findByText(/편집기 원고 1페이지를 받았어요/u)).toBeTruthy();
+    expect(Boolean(screen.queryByText(/리믹스에는 초안을 뺀 이미지 페이지만/u))).toBe(draftChoice === "exclude");
+    fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+    await waitFor(() => expect(mockUpdateSharedDocument).toHaveBeenCalled());
+    const patch = mockUpdateSharedDocument.mock.calls[0]?.[2];
+    expect(patch.doc.pagesList).toEqual(canonicalPages);
+    expect(patch.doc.publicDraftProjection.choice).toBe(draftChoice);
+    expect(patch.doc.publicDraftProjection.pages).toEqual([
+      { pageId: "page-1", excludedElementIds: draftChoice === "exclude" ? ["rough-1"] : [] },
+    ]);
+    expect(patch.doc.publicDraftProjection.rasterOnly).toBe(draftChoice === "exclude" ? true : undefined);
+  });
+
   it("비로그인 초기 진입(0페이지·수정 없음)에서 로그인 안내 바로 아래 초록 '저장됨'을 표시하지 않고 게스트 편집 시 guest-unsaved로 전환한다", () => {
     render(
       <MemoryRouter initialEntries={["/studio/publish"]}>

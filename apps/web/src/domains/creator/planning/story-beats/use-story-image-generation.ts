@@ -1,6 +1,7 @@
 import { runStoryImagePool } from "./story-image-pool";
 import { storyProductionScenes, storySceneCutIds } from "./story-scene-batch";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import type { PlotrDocumentState, StoryCutImage } from "./story-beat-types";
 import { buildStoryAssetImageRequest, buildStoryCutImageRequest, storyAssetImage, storyImageFingerprint,
   type StoryCutImageOptions, type StoryImageGenerator, type StoryImageRequest } from "./story-image-generation";
@@ -93,7 +94,7 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
     const operation = { controller: new AbortController(), projectId: initial.projectId }; active.current = operation;
     const signal = operation.controller.signal;
     const scopeFingerprint = storyImageFingerprint({ projectId: initial.projectId, format: initial.format, style: initial.artStyle });
-    const isCurrent = () => mounted.current && active.current === operation && !signal.aborted && !latest.current.readOnly
+    const isCurrent = () => mounted.current && active.current === operation && !signal.aborted && !latest.current.readOnly && isGenerativeAiOn()
       && readDocument().projectId === initial.projectId && latest.current.generator === engine && engine.configurationKey() === configurationKey;
     const ensureCurrent = () => {
       if (!isCurrent()) throw new DOMException("Aborted", "AbortError");
@@ -179,7 +180,9 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
       await runStoryImagePool(cutTargets, work, signal);
       if (isCurrent()) publish((current) => ({ ...current, phase: "done" }));
     } finally { if (active.current === operation) {
-      if (!isCurrent()) publish((current) => ({ ...current, phase: "cancelled", message: t("계정·권한·프로젝트가 바뀌어 이전 요청을 중지했어요.", "The account, permission or project changed. Previous requests were stopped.") }));
+      if (!isCurrent()) publish((current) => ({ ...current, phase: "cancelled", message: !isGenerativeAiOn()
+        ? t("생성형 AI를 꺼 두어서 남은 이미지는 만들지 않았어요. 이미 만든 이미지는 그대로 있어요.", "Generative AI is turned off, so the remaining images were not made. Images already made are kept.")
+        : t("계정·권한·프로젝트가 바뀌어 이전 요청을 중지했어요.", "The account, permission or project changed. Previous requests were stopped.") }));
       active.current = null; if (mounted.current) setBusy(false);
     } }
   }, [publish, readDocument]);

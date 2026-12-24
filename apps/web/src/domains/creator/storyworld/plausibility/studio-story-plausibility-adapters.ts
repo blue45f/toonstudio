@@ -29,6 +29,8 @@ import type {
   PlausibilityFinding,
 } from "./studio-story-plausibility-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /** 개연성 리포트가 다루는 엔진 축. 제작·현지화·접근성·권리는 출시 위험이라 제외한다. */
 const PLAUSIBILITY_ENGINE_AXES: ReadonlySet<StoryworldIssue["axis"]> = new Set([
   "canon",
@@ -233,8 +235,8 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         confidence: "certain",
         title: "없는 항목을 가리키고 있어요",
         message: sceneId
-          ? `‘${sceneName}’ 장면이 만들어 두지 않은 ${kind}(${missingId})을 가리키고 있어요.`
-          : `만들어 두지 않은 ${kind}(${missingId})을 가리키는 항목이 있어요.`,
+          ? resolveJosa`‘${sceneName}’ 장면이 만들어 두지 않은 ${kind}(${missingId})을(를) 가리키고 있어요.`
+          : resolveJosa`만들어 두지 않은 ${kind}(${missingId})을(를) 가리키는 항목이 있어요.`,
         question: `${kind}${josa(kind, "을", "를")} 새로 만들까요, 아니면 참조를 지울까요?`,
         evidence: [...sceneEvidence, { kind: "note", id: missingId, label: `없는 ${kind}: ${missingId}` }],
         options: sceneSettings,

@@ -99,6 +99,8 @@ function canvasProps(
     ],
     webtoonGuides: null,
     webtoonTheme: "classic",
+    elements: [],
+    onApplyMove: vi.fn(() => null),
     onAddUserGuide: vi.fn(),
     onApplyBackgroundPreset: vi.fn(),
     onApplyMagicResizePreset: vi.fn(),
@@ -126,6 +128,33 @@ function canvasProps(
 }
 
 describe("StudioInspectorCanvasControls", () => {
+  it("페이지 자르기와 세로 여백에 지금 원고의 요소와 고른 것을 넘긴다", async () => {
+    const onApplyMove = vi.fn(() => ({ leftTeamPins: 0 }));
+    const cut = { id: "cut", type: "frame", x: 100, y: 300, width: 400, height: 500 } as const;
+    render(<StudioInspectorCanvasControls {...canvasProps({ canvasWidth: 720, canvasHeight: 2000, elements: [cut], selectedIds: ["cut"], onApplyMove })} />);
+    for (const name of ["페이지 자르기·늘리기", "세로 스크롤 여백 벌리기·좁히기"]) {
+      const section = (await screen.findByText(name, {}, { timeout: 20_000 })).closest("details")!;
+      section.open = true;
+      fireEvent(section, new Event("toggle"));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "선택에 맞춰 자르기 (400×500px)" }));
+    expect(onApplyMove).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "고른 것 바로 위로" }));
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "기준선 Y 좌표" }).value).toBe("300");
+    fireEvent.click(screen.getByRole("button", { name: "여백 추가 적용" }));
+    expect(onApplyMove).toHaveBeenCalledTimes(2);
+  }, 30_000);
+
+  it("페이지 자르기에 이 페이지의 댓글 핀을 넘긴다", async () => {
+    const cut = { id: "cut", type: "frame", x: 100, y: 300, width: 400, height: 500 } as const;
+    const comments = [{ anchor: { type: "point", pageId: "p1", x: 0.3, y: 0.9 }, resolved: false }] as const;
+    render(<StudioInspectorCanvasControls {...canvasProps({ canvasWidth: 720, canvasHeight: 2000, elements: [cut], selectedIds: ["cut"], pageId: "p1", comments })} />);
+    const section = (await screen.findByText("페이지 자르기·늘리기", {}, { timeout: 20_000 })).closest("details")!;
+    section.open = true;
+    fireEvent(section, new Event("toggle"));
+    expect(screen.getByText(/댓글 핀 1개가 페이지 밖으로 나가 가장자리에 붙어요/u)).toBeDefined();
+  }, 30_000);
+
   it("높이가 같은 플랫폼 규격도 현재 원고 너비를 구별해 표시한다", () => {
     const view = render(<StudioInspectorCanvasControls {...canvasProps({ canvasWidth: 690, canvasHeight: 8000 })} />);
     const indicator = () => screen.getByLabelText("높이 8000px");

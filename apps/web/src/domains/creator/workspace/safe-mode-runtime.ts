@@ -19,6 +19,8 @@
  * 획득하지 않는다. 설치만으로 없던 GPUDevice 가 생기지 않는다.
  */
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import { acquireStudioGpuDevice, onStudioGpuDeviceLost } from "../render/studio-gpu-fabric";
 import {
   createDeviceLossRecovery,
@@ -93,6 +95,10 @@ export interface StudioSafeModeRuntime {
   dispose(): void;
 }
 
+/** 신호를 알리는 때의 화면 언어로 적는다. */
+const words = (ko: string, en: string, values: Readonly<Record<string, string | number>> = {}) =>
+  formatI18nTemplate(translateBilingualPair("studio.gpuStatus", ko, en), values);
+
 let installed: StudioSafeModeRuntime | null = null;
 
 function createRuntime(options: StudioSafeModeRuntimeOptions): StudioSafeModeRuntime {
@@ -120,8 +126,8 @@ function createRuntime(options: StudioSafeModeRuntimeOptions): StudioSafeModeRun
         reportStudioReliabilitySignal({
           channel: "gpu",
           level: "degraded",
-          title: "GPU에서 처리하던 작업을 버리고 다시 계산해요",
-          detail: `사유: ${event.reason}`,
+          title: words("GPU에서 처리하던 작업을 버리고 다시 계산해요", "Dropped the GPU's unfinished work and starting over"),
+          detail: words("사유: {reason}", "Reason: {reason}", { reason: event.reason }),
           at: clock.now(),
         });
       },
@@ -135,11 +141,11 @@ function createRuntime(options: StudioSafeModeRuntimeOptions): StudioSafeModeRun
           channel: "gpu",
           level: permanent ? "failed" : "degraded",
           title: permanent
-            ? "선택한 GPU 렌더러를 이번 세션에서는 쓸 수 없어요"
-            : "선택한 GPU 렌더러를 지금 쓸 수 없어요",
+            ? words("선택한 GPU 렌더러를 이번 세션에서는 쓸 수 없어요", "The GPU renderer you chose can't be used in this session")
+            : words("선택한 GPU 렌더러를 지금 쓸 수 없어요", "The GPU renderer you chose isn't available right now"),
           detail: permanent
-            ? `그림과 마지막 정상 프레임은 그대로 남아 있어요. 다른 엔진은 직접 골라야 해요. (${event.lossCount}회 끊김)`
-            : "다른 엔진으로 자동 전환하지 않고 같은 GPU 렌더러에 다시 연결하고 있어요.",
+            ? words("그림과 마지막 정상 프레임은 그대로 남아 있어요. 다른 엔진은 직접 골라야 해요. ({count}회 끊김)", "Your artwork is safe. Pick another engine yourself. (Disconnected: {count})", { count: event.lossCount })
+            : words("다른 엔진으로 자동 전환하지 않고 같은 GPU 렌더러에 다시 연결하고 있어요.", "Reconnecting to the same GPU renderer. It won't switch to another engine by itself."),
           at: clock.now(),
         });
       },
@@ -148,8 +154,8 @@ function createRuntime(options: StudioSafeModeRuntimeOptions): StudioSafeModeRun
         reportStudioReliabilitySignal({
           channel: "gpu",
           level: "ok",
-          title: "GPU 가속을 다시 켰어요",
-          detail: `${event.attempts}번째 시도에서 복구됐어요.`,
+          title: words("GPU 가속을 다시 켰어요", "GPU acceleration is back on"),
+          detail: words("{attempt}번째 시도에서 복구됐어요.", "Recovered on try {attempt}.", { attempt: event.attempts }),
           at: clock.now(),
         });
       },

@@ -79,11 +79,13 @@ export function applyBubbleAnchors(nextElements: El[], canvasWidth: number): El[
     const hasExtraAnchors =
       e.type === "bubble" &&
       ((e.extraTailAnchorIds?.length ?? 0) > 0 || (e.extraTailAnchorPoints?.length ?? 0) > 0);
-    if (
-      e.type !== "bubble"
-      || (!e.tailAnchorId && !e.tailAnchorPoint && !hasExtraAnchors)
-      || hasCustomBubbleShape(e.customShapePoints)
-    ) return e;
+    if (e.type !== "bubble" || (!e.tailAnchorId && !e.tailAnchorPoint && !hasExtraAnchors)) return e;
+    if (hasCustomBubbleShape(e.customShapePoints)) {
+      // 직접 만든 윤곽은 대상을 따라가지 않는다. 기본 모양으로 되돌리면 다시 따라가도록 적어만 두고, 대상이 지워지면 잊는다.
+      if (!e.tailAnchorId || boundsById.has(e.tailAnchorId)) return e;
+      changed = true;
+      return { ...e, tailAnchorId: undefined } as El;
+    }
 
     const lookupMouthBounds = (id: string): AnchorTargetBounds | null => {
       if (id === e.id) return null;

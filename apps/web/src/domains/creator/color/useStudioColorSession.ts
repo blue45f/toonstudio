@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { beginStudioColorSession, editStudioColorSession, resolveStudioColorCommit } from "./studio-color-session";
 
 export interface StudioColorSessionOptions {
@@ -36,7 +37,7 @@ export function useStudioColorSession(options: StudioColorSessionOptions) {
     if (options.disabled || resolveStudioColorCommit(existing, options.targetKey, options.value).status === "stale") {
       activeRef.current = false;
       replace(beginStudioColorSession(options.targetKey, options.value));
-      setMessage("편집 대상이 바뀌어 이전 색상 선택을 취소했어요.");
+      setMessage(translateBilingualPair("studio.colorWindow", "편집 대상이 바뀌어 이전 색상 선택을 취소했어요.", "You moved to another item, so the color pick was canceled."));
       options.onInvalidated?.();
     }
   }, [options, replace]);
@@ -66,13 +67,13 @@ export function useStudioColorSession(options: StudioColorSessionOptions) {
     const current = currentRef.current;
     const result = resolveStudioColorCommit(sessionRef.current, current.targetKey, current.value);
     if (result.status === "invalid") {
-      setMessage("#RGB 또는 #RRGGBB 형식의 색상 코드를 입력해 주세요.");
+      setMessage(translateBilingualPair("studio.colorWindow", "#RGB 또는 #RRGGBB 형식의 색상 코드를 입력해 주세요.", "Enter a color code as #RGB or #RRGGBB."));
       return false;
     }
     activeRef.current = false;
     if (current.disabled || result.status === "stale") {
       replace(beginStudioColorSession(current.targetKey, current.value));
-      setMessage("편집 대상이 바뀌어 색상을 적용하지 않았어요.");
+      setMessage(translateBilingualPair("studio.colorWindow", "편집 대상이 바뀌어 색상을 적용하지 않았어요.", "You moved to another item, so the color wasn't applied."));
       current.onInvalidated?.();
       return false;
     }

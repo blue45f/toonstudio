@@ -54,8 +54,26 @@ const LABELS: Record<StudioServerAiProvider, string> = {
   user: "내 클라우드 AI",
 };
 
-export function studioServerAiProviderLabel(provider: StudioServerAiProvider): string {
-  return LABELS[provider];
+const LABELS_EN: Readonly<Record<StudioServerAiProvider, string>> = {
+  anthropic: "ToonStudio high-performance AI",
+  gemini: "Gemini (free)",
+  qwen: "Qwen Beijing (free quota)",
+  groq: "Groq (free)",
+  sambanova: "SambaNova (free)",
+  zai: "Z.AI Flash (free)",
+  mistral: "Mistral (free)",
+  cloudflare: "Cloudflare Workers AI (free)",
+  openrouter: "OpenRouter (free)",
+  siliconflow: "SiliconFlow text (free)",
+  deepseek: "DeepSeek",
+  user: "My cloud AI",
+};
+
+export function studioServerAiProviderLabel(
+  provider: StudioServerAiProvider,
+  bt: (ko: string, en: string) => string = (ko) => ko,
+): string {
+  return bt(LABELS[provider], LABELS_EN[provider]);
 }
 
 

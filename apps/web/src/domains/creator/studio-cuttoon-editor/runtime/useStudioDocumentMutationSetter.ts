@@ -10,11 +10,13 @@ export function useStudioDocumentMutationSetter<T>(
   value: T,
   setValue: Dispatch<SetStateAction<T>>,
   { markStudioDocumentChanged, onAcceptedMutation }: StudioDocumentMutationCallbacks,
+  latestRef?: { current: T },
 ): (next: SetStateAction<T>) => boolean {
-  const latest = useRef(value);
+  const internalLatest = useRef(value);
+  const latest = latestRef ?? internalLatest;
   useLayoutEffect(() => {
     latest.current = value;
-  }, [value]);
+  }, [value, latest]);
 
   return (next) => {
     const before = latest.current;

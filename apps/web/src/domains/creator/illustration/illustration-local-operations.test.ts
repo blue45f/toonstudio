@@ -2,6 +2,8 @@ import { deflateSync } from "node:zlib";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import { runLocalIllustrationOperation, type LocalIllustrationOptions } from "./illustration-local-operations";
 import { inspectIllustrationOutputImage, ILLUSTRATION_MAX_RESULT_BYTES, verifyIllustrationOutputImage } from "./illustration-output-validation";
 import { inspectIllustrationDataUrl, type IllustrationRaster } from "./illustration-raster";
@@ -65,7 +67,7 @@ beforeEach(() => {
     return { width: view.getUint32(16), height: view.getUint32(20), close: mocks.close };
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { setGenerativeAiOn(true); vi.unstubAllGlobals(); });
 
 describe("로컬 처리 엔진 연결", () => {
   it("U2Netp의 알파만 원본에 적용하며 원본 알파를 증가시키지 않는다", async () => {
@@ -134,6 +136,22 @@ describe("로컬 처리 엔진 연결", () => {
     expect(mocks.nanopixel).toHaveBeenCalledWith(expect.any(Uint8ClampedArray), 2, 2, expect.objectContaining({ scale: 4, paperReliefStrength: 0, granulationStrength: 0 }));
     expect(mocks.nanopixel.mock.calls[0][0]).not.toBe(original.data);
     expect(mocks.nanopixel.mock.calls[0][0]).toEqual(original.data);
+  });
+
+  it("생성형 AI를 꺼 두면 4배 모델을 부르지 않고 보간으로 확대하며, 모델이 고장 났다고 하지 않는다", async () => {
+    setGenerativeAiOn(false);
+    const result = await runLocalIllustrationOperation({ tool: "upscale", sourceDataUrl: SOURCE, options });
+    expect(mocks.upscale).not.toHaveBeenCalled();
+    expect(mocks.nanopixel).toHaveBeenCalledWith(expect.any(Uint8ClampedArray), 2, 2, expect.objectContaining({ scale: 4 }));
+    expect(result.model).toBe("nanopixel"); expect(result.note).toContain("생성형 AI를 꺼 두어서"); expect(result.note).not.toContain("실행하지 못해");
+  });
+
+  it("생성형 AI를 꺼 두어도 배경 제거와 입체 명암은 그대로 된다", async () => {
+    setGenerativeAiOn(false);
+    mocks.readPixels.mockResolvedValue({ width: 2, height: 2, data: new Uint8ClampedArray(16).fill(220) });
+    expect((await runLocalIllustrationOperation({ tool: "remove-background", sourceDataUrl: SOURCE, options })).model).toBe("U-2-Netp");
+    expect((await runLocalIllustrationOperation({ tool: "shading", sourceDataUrl: SOURCE, options })).layers).toHaveLength(3);
+    expect(mocks.foreground).toHaveBeenCalledOnce();
   });
 
   it("2배 보간은 4배 모델을 호출하지 않는다", async () => {

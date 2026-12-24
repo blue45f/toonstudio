@@ -8,6 +8,7 @@
  *   예전 "작업공간에 적용"이 남긴 `engineCommits`·엔진 envelope는 문서에 반영된 적이 없는 기록이라
  *   읽기와 지우기(clearLegacyEngineSampleRecords)만 남긴다.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { CharacterInlineQuickState } from "../comic/StudioCharacterInlineQuickBar";
 import type { UnderpaintingCharacterLabel, UnderpaintingColorJob, UnderpaintingMarkingStroke } from "../fill/studio-underpainting-three-layer-engine";
 import type { StudioAdjustmentLayerSpec } from "../layer/studio-adjustment-layer";
@@ -237,7 +238,7 @@ export function dispatchCanvasZoneDragTransfer(
   return commitExpandedLiveWorkspace(
     projectId,
     "studio-canvas-zone-drag",
-    `${transfer.label} 항목을 ${fromLabel}에서 ${toLabel}(으)로 이동했어요.`,
+    resolveJosa`${transfer.label} 항목을 ${fromLabel}에서 ${toLabel}(으)로 이동했어요.`,
     (prev, now) => {
       const nextZoneIds: Record<StudioCanvasZoneId, readonly string[]> = {
         ...prev.canvasZoneDrag.zoneItemIds,

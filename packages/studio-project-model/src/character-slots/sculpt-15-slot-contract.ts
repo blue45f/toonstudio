@@ -377,7 +377,7 @@ export function validateShaperSlotAssignment(
         slot,
         presetId,
         conflictingWith: other,
-        messageKo: `${presetId}와(과) ${other}는 지오메트리 간섭으로 동시에 착용할 수 없습니다.`,
+        messageKo: `${presetId}·${other} 프리셋은 지오메트리 간섭으로 동시에 착용할 수 없습니다.`,
       });
     }
   }
@@ -464,7 +464,7 @@ export function planShaperSlotCompatibility(
         slot: entry.slot,
         presetId: entry.presetId,
         disposition: "conflicted",
-        reasonKo: `${hit}와(과) 충돌하여 자동 보류됨`,
+        reasonKo: `${hit} 프리셋과 충돌하여 자동 보류됨`,
       };
     }
     kept.add(entry.presetId);

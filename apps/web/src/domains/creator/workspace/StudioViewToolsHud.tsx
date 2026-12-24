@@ -17,10 +17,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import {
-  STUDIO_VIEW_ACTION_HINTS,
-  studioViewFlipHint,
-} from "./view-action-hints";
+import { viewActionHint, viewFlipHint } from "./view-action-hints";
 import {
   clampStudioViewMagnification,
   parseStudioViewMagnificationPercent,
@@ -38,6 +35,7 @@ import type { LucideIcon } from "lucide-react";
 import type { KeyboardEvent, ReactElement, ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioViewToolMode = "zoom" | "rotate" | null;
 
@@ -116,7 +114,7 @@ function HudAction({
           if (!disabled) onClick();
         }}
         tabIndex={-1}
-        data-studio-view-action={label}
+        data-studio-view-action={hint.id}
         className={cn(
           HUD_ACTION_CLASS,
           text && "h-11 w-auto min-w-11 grid-flow-col gap-1.5 px-2.5",
@@ -144,6 +142,8 @@ function ZoomPresetButton({
   bounds: StudioViewMagnificationBounds;
   onSelect: (magnification: number) => void;
 }): ReactElement {
+  const bt = useBilingual("studio.viewTools");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const available =
     preset >= bounds.min - 1e-6 && preset <= bounds.max + 1e-6;
   const active = Math.abs(preset - magnification) < 0.005;
@@ -153,7 +153,7 @@ function ZoomPresetButton({
     <button
       type="button"
       tabIndex={-1}
-      aria-label={`캔버스 확대율 ${percent}퍼센트`}
+      aria-label={say("캔버스 확대율 {percent}퍼센트", "Zoom to {percent} percent", { percent })}
       aria-pressed={active}
       aria-disabled={!available ? true : undefined}
       data-studio-view-zoom-preset={percent}
@@ -217,6 +217,8 @@ export function StudioViewToolsHud({
   onClose,
   className,
 }: StudioViewToolsHudProps): ReactElement | null {
+  const bt = useBilingual("studio.viewTools");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const skipZoomBlurCommitRef = useRef(false);
   const safeMagnification =
@@ -254,11 +256,11 @@ export function StudioViewToolsHud({
   if (mode === null) return null;
 
   const isZoom = mode === "zoom";
-  const toolName = isZoom ? "확대/축소" : "회전";
+  const toolName = isZoom ? bt("확대/축소", "Zoom") : bt("회전", "Rotate");
   const currentValue = isZoom ? `${zoomPercent}%` : `${rotation}°`;
   const toolbarLabel = isZoom
-    ? "캔버스 확대 및 축소 보기 도구"
-    : "캔버스 회전 보기 도구";
+    ? bt("캔버스 확대 및 축소 보기 도구", "Canvas zoom tools")
+    : bt("캔버스 회전 보기 도구", "Canvas rotation tools");
   const precisionZoomAvailable = typeof onSetMagnification === "function";
   const setMagnification = (next: number) => {
     onSetMagnification?.(next);
@@ -365,13 +367,13 @@ export function StudioViewToolsHud({
         {isZoom && precisionZoomAvailable ? (
           <label
             className="relative flex shrink-0 items-center"
-            aria-label={`현재 확대율 ${zoomPercent}퍼센트`}
+            aria-label={say("현재 확대율 {percent}퍼센트", "Zoomed to {percent} percent", { percent: zoomPercent })}
           >
             <input
               type="text"
               inputMode="decimal"
               value={zoomDraft}
-              aria-label="캔버스 확대율 입력"
+              aria-label={bt("캔버스 확대율 입력", "Type a zoom level")}
               aria-describedby="studio-view-zoom-range"
               onFocus={(event) => event.currentTarget.select()}
               onChange={(event) => setZoomDraft(event.currentTarget.value)}
@@ -405,8 +407,8 @@ export function StudioViewToolsHud({
             aria-atomic="true"
             aria-label={
               isZoom
-                ? `현재 확대율 ${zoomPercent}퍼센트`
-                : `현재 회전 각도 ${rotation}도`
+                ? say("현재 확대율 {percent}퍼센트", "Zoomed to {percent} percent", { percent: zoomPercent })
+                : say("현재 회전 각도 {degrees}도", "Rotated {degrees} degrees", { degrees: rotation })
             }
             className="min-w-11 rounded-lg border border-line/70 bg-card px-2 py-1 text-center text-xs font-bold tabular-nums text-fg-2"
           >
@@ -422,15 +424,15 @@ export function StudioViewToolsHud({
           <div
             className="flex shrink-0 items-center gap-0.5"
             role="group"
-            aria-label="확대 및 축소"
+            aria-label={bt("확대 및 축소", "Zoom")}
           >
             <HudAction
-              label="캔버스 축소"
-              hint={STUDIO_VIEW_ACTION_HINTS.zoomOut}
+              label={bt("캔버스 축소", "Zoom out")}
+              hint={viewActionHint("zoomOut", bt)}
               icon={Minus}
               onClick={onZoomOut}
               disabled={!canZoomOut}
-              unavailableReason="가장 작은 배율이에요."
+              unavailableReason={bt("가장 작은 배율이에요.", "This is as small as it goes.")}
             />
             {precisionZoomAvailable ? (
               <div className="flex h-11 shrink-0 items-center px-1.5">
@@ -440,7 +442,7 @@ export function StudioViewToolsHud({
                   max={STUDIO_VIEW_MAGNIFICATION_SLIDER_MAX}
                   step={1}
                   value={sliderValue}
-                  aria-label="캔버스 확대율 정밀 조절"
+                  aria-label={bt("캔버스 확대율 정밀 조절", "Fine zoom")}
                   aria-valuetext={`${zoomPercent}%`}
                   onChange={(event) => {
                     setMagnification(
@@ -462,46 +464,45 @@ export function StudioViewToolsHud({
                   className="h-11 w-28 cursor-ew-resize accent-[var(--accent)] sm:w-36"
                 />
                 <span id="studio-view-zoom-range" className="sr-only">
-                  허용 범위 {Math.round(bounds.min * 100)}%에서{" "}
-                  {Math.round(bounds.max * 100)}%
+                  {say("허용 범위 {min}%에서 {max}%", "From {min}% to {max}%", { min: Math.round(bounds.min * 100), max: Math.round(bounds.max * 100) })}
                 </span>
               </div>
             ) : null}
             <HudAction
-              label="캔버스 확대"
-              hint={STUDIO_VIEW_ACTION_HINTS.zoomIn}
+              label={bt("캔버스 확대", "Zoom in")}
+              hint={viewActionHint("zoomIn", bt)}
               icon={Plus}
               onClick={onZoomIn}
               disabled={!canZoomIn}
-              unavailableReason="가장 큰 배율이에요."
+              unavailableReason={bt("가장 큰 배율이에요.", "This is as large as it goes.")}
             />
             <HudAction
-              label={STUDIO_VIEW_ACTION_HINTS.fitViewport.title}
-              text="전체"
-              hint={STUDIO_VIEW_ACTION_HINTS.fitViewport}
+              label={viewActionHint("fitViewport", bt).title}
+              text={bt("전체", "Page")}
+              hint={viewActionHint("fitViewport", bt)}
               icon={Scan}
               onClick={onFitViewport}
             />
             <HudAction
-              label="캔버스 너비에 맞춤"
-              text="폭"
-              hint={STUDIO_VIEW_ACTION_HINTS.fitWidth}
+              label={bt("캔버스 너비에 맞춤", "Fit the canvas width")}
+              text={bt("폭", "Width")}
+              hint={viewActionHint("fitWidth", bt)}
               icon={ScanLine}
               onClick={onFit}
             />
             {onFitSelection ? (
               <HudAction
-                label="선택 영역에 맞춤"
-                hint={STUDIO_VIEW_ACTION_HINTS.fitSelection}
+                label={bt("선택 영역에 맞춤", "Fit the selection")}
+                hint={viewActionHint("fitSelection", bt)}
                 icon={Focus}
                 onClick={onFitSelection}
                 disabled={selectionCount <= 0}
-                unavailableReason="먼저 캔버스 요소를 하나 이상 선택하세요."
+                unavailableReason={bt("먼저 캔버스 요소를 하나 이상 선택하세요.", "Select something on the canvas first.")}
               />
             ) : null}
             <HudAction
-              label="캔버스 실제 픽셀 100%"
-              hint={STUDIO_VIEW_ACTION_HINTS.actualSize}
+              label={bt("캔버스 실제 픽셀 100%", "Actual pixels 100%")}
+              hint={viewActionHint("actualSize", bt)}
               onClick={onActual}
             >
               <span
@@ -518,7 +519,7 @@ export function StudioViewToolsHud({
               <div
                 className="flex shrink-0 items-center gap-1 px-1"
                 role="group"
-                aria-label="확대율 프리셋"
+                aria-label={bt("확대율 프리셋", "Zoom presets")}
               >
                 {STUDIO_VIEW_MAGNIFICATION_PRESETS.map((preset) => (
                   <ZoomPresetButton
@@ -537,11 +538,11 @@ export function StudioViewToolsHud({
         <div
           className="flex shrink-0 items-center gap-0.5"
           role="group"
-          aria-label="캔버스 회전"
+          aria-label={bt("캔버스 회전", "Rotate the canvas")}
         >
           <HudAction
-            label="캔버스 왼쪽으로 90도 회전"
-            hint={STUDIO_VIEW_ACTION_HINTS.rotateLeft}
+            label={bt("캔버스 왼쪽으로 90도 회전", "Rotate the canvas left 90 degrees")}
+            hint={viewActionHint("rotateLeft", bt)}
             icon={RotateCcw}
             onClick={onRotateLeft}
           />
@@ -549,14 +550,14 @@ export function StudioViewToolsHud({
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            aria-label={`현재 회전 각도 ${rotation}도`}
+            aria-label={say("현재 회전 각도 {degrees}도", "Rotated {degrees} degrees", { degrees: rotation })}
             className="mx-1 min-w-12 rounded-lg border border-line/70 bg-card px-2 py-1.5 text-center text-xs font-bold tabular-nums text-fg-2"
           >
             {rotation}°
           </span>
           <HudAction
-            label="캔버스 오른쪽으로 90도 회전"
-            hint={STUDIO_VIEW_ACTION_HINTS.rotateRight}
+            label={bt("캔버스 오른쪽으로 90도 회전", "Rotate the canvas right 90 degrees")}
+            hint={viewActionHint("rotateRight", bt)}
             icon={RotateCw}
             onClick={onRotateRight}
           />
@@ -568,26 +569,26 @@ export function StudioViewToolsHud({
       <div
         className="flex shrink-0 items-center gap-0.5"
         role="group"
-        aria-label="공통 보기 작업"
+        aria-label={bt("공통 보기 작업", "View actions")}
       >
         <HudAction
           label={
-            flipped ? "캔버스 좌우 반전 해제" : "캔버스 좌우 반전"
+            flipped ? bt("캔버스 좌우 반전 해제", "Undo the canvas flip") : bt("캔버스 좌우 반전", "Flip the canvas")
           }
-          hint={studioViewFlipHint(flipped)}
+          hint={viewFlipHint(flipped, bt)}
           icon={FlipHorizontal2}
           pressed={flipped}
           onClick={onToggleFlip}
         />
         <HudAction
-          label="캔버스 보기 초기화"
-          hint={STUDIO_VIEW_ACTION_HINTS.reset}
+          label={bt("캔버스 보기 초기화", "Reset the canvas view")}
+          hint={viewActionHint("reset", bt)}
           icon={RotateCcw}
           onClick={onReset}
         />
         <HudAction
-          label="보기 도구 닫기"
-          hint={STUDIO_VIEW_ACTION_HINTS.close}
+          label={bt("보기 도구 닫기", "Close the view tools")}
+          hint={viewActionHint("close", bt)}
           icon={X}
           onClick={restoreFocusAndClose}
         />

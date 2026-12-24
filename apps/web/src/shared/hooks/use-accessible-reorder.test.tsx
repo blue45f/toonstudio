@@ -139,7 +139,7 @@ describe("useAccessibleReorder", () => {
 
     fireEvent.keyDown(first, { key: " " });
     expect(first.getAttribute("data-reorder-state")).toBe("grabbed");
-    expect(live.textContent).toContain("1번 컷을(를) 집었어요");
+    expect(live.textContent).toContain("1번 컷을 집었어요");
 
     fireEvent.keyDown(first, { key: "ArrowDown" });
     fireEvent.keyDown(first, { key: "ArrowDown" });

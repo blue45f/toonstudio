@@ -526,9 +526,9 @@ describe("7. 엄격 품질·하네스·디자인 계약 및 고유 브랜드 청
     const dir = path.resolve(import.meta.dirname);
     const required = [
       "atelier-solid-kernel.ts",
-      "StudioAtelierSolidCadProPanel.tsx",
+      "StudioAtelierSolidCadPanel.tsx",
       "index.ts",
-      "atelier-solid-cad-pro.test.tsx",
+      "atelier-solid-cad.test.tsx",
     ];
     for (const f of required) expect(existsSync(path.join(dir, f))).toBe(true);
     const allTs = readdirSync(dir).filter((f) => /\.(?:ts|tsx)$/u.test(f));
@@ -536,14 +536,14 @@ describe("7. 엄격 품질·하네스·디자인 계약 및 고유 브랜드 청
 
     const limits: Record<string, number> = {
       "atelier-solid-kernel.ts": 740,
-      "StudioAtelierSolidCadProPanel.tsx": 680,
+      "StudioAtelierSolidCadPanel.tsx": 680,
       "index.ts": 80,
-      "atelier-solid-cad-pro.test.tsx": 750,
+      "atelier-solid-cad.test.tsx": 750,
     };
     for (const f of allTs) {
       const src = readFileSync(path.join(dir, f), "utf8");
       expect(src.split(/\r?\n/).length).toBeLessThanOrEqual(limits[f]);
-      if (f !== "atelier-solid-cad-pro.test.tsx") {
+      if (f !== "atelier-solid-cad.test.tsx") {
         expect(src).not.toMatch(/\blocalStorage\b/u);
         expect(src).not.toMatch(/\bsessionStorage\b/u);
         expect(src).not.toMatch(/\b\d+n\b/u);
@@ -554,7 +554,7 @@ describe("7. 엄격 품질·하네스·디자인 계약 및 고유 브랜드 청
         expect(src).not.toContain("직관적인 경험을 제공");
         expect(src).not.toContain("원활한 워크플로우를 보장");
       }
-      if (f === "StudioAtelierSolidCadProPanel.tsx") {
+      if (f === "StudioAtelierSolidCadPanel.tsx") {
         expect(src).not.toContain("transition-all");
         expect(src).not.toContain("Sparkles");
         expect(src).not.toMatch(/Props\s*=\s*\{\}/u);

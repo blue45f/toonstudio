@@ -22,6 +22,7 @@ import { useStudioAutoColorInspectorLifetime } from "../fill/useStudioAutoColorI
 import { useStudioInspectorDockResize } from "./use-studio-inspector-dock-resize";
 import type { El } from "../studio-element-model";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSession & { readonly inspectorAsSheet?: boolean }) {
   const {
@@ -160,7 +161,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     liveDraftShapeKind,
     localHiddenElementIds,
     magicResizeStrategy,
-    marqueeIds,
+    marqueeIds, studioComments,
     masterEditMode,
     menuFilterDisabled,
     mobileBrushDockButtonRef,
@@ -432,25 +433,23 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     : undefined;
   const { inspectorDockSide, inspectorHandleProps, inspectorHandleDragging } =
     useStudioInspectorDockResize(rightResize);
+  const bt = useBilingual("studio.workPanel");
   return (
     <>
         {/* 캔버스 ↔ 작업 패널 너비 스플리터(데스크톱) */}
         {visibleRightPanelOpen && (
-          <StudioPanelResizeHandle handleProps={inspectorHandleProps} dragging={inspectorHandleDragging} label="작업 패널 너비 조절" />
+          <StudioPanelResizeHandle handleProps={inspectorHandleProps} dragging={inspectorHandleDragging} label={bt("작업 패널 너비 조절", "Work panel width")} />
         )}
 
         {/* 사이드: 작업 패널(대상·레이어·문서) + 게시 — 접히면 아이콘 엣지 레일 */}
         {!visibleRightPanelOpen && !presentationPanelsHidden && (
           <StudioEdgeRailButton
             side={inspectorDockSide}
-            // 이 레일이 되돌리는 패널은 스스로를 "작업 패널"이라고 부른다
-            // (`StudioInspectorNavigator` COPY.panelTitle, `StudioInspectorAsideShell`
-            // 의 "작업 패널 접기"). 레일의 접근 이름은 `${label} 펼치기` 로 만들어지므로
-            // 라벨을 줄여 쓰면 접기/펼치기 짝이 서로 다른 이름을 갖게 된다.
-            label="작업 패널"
+            // 레일은 `${label} 펼치기`로 읽힌다. 접기 버튼(`StudioInspectorAsideShell`)과 짝이 맞게 같은 이름을 쓴다.
+            label={bt("작업 패널", "Work panel")}
             icon={SlidersHorizontal}
             onClick={() => setRightPanelOpenWithOverride(true)}
-            title="작업 패널 펼치기"
+            title={bt("작업 패널 펼치기", "Expand the work panel")}
           />
         )}
         {autoColorLifetime.shouldMount ? (
@@ -597,7 +596,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           liquifyStrength={liquifyStrength}
           liveDraftShapeKind={liveDraftShapeKind}
           magicResizeStrategy={magicResizeStrategy}
-          marqueeIds={marqueeIds}
+          marqueeIds={marqueeIds} studioComments={studioComments}
           masterEditMode={masterEditMode}
           mobileKeyboardInset={mobileKeyboardInset}
           mobileInspectorSnap={mobileInspectorSnap}

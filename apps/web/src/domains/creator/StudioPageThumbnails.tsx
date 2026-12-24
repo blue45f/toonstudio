@@ -10,7 +10,7 @@
  * 키보드/터치 대체 수단은 기존 이동 버튼(위/아래/맨위/맨아래)을 그대로 유지한다(a11y).
  */
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import { useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import {
   isDefaultPageGrade,
@@ -24,9 +24,12 @@ import {
   type ThumbNode,
   type ThumbPageLike,
 } from "./studio-page-thumbs";
+import { THUMB_SHADOW_REGION, type ThumbGradient } from "./render/studio-thumbnail-paint";
+import { THUMB_MASK_KEEP, thumbMaskStrokes, type ThumbTree } from "./render/studio-thumbnail-erasure";
 import { studioThumbnailNativeBlends, type StudioThumbnailNativeBlend } from "./render/studio-thumbnail-native-blend";
 import { useStudioThumbnailPixelScale } from "./render/use-studio-thumbnail-pixel-scale";
 import { useStudioRasterSourcePresentation } from "./render/use-studio-raster-source-presentation";
+import { useStudioFontEpoch } from "./workspace/studio-font-epoch";
 
 import { parseStudioWorkAssetSourceUri } from "@/shared/lib/studio-work-asset-contract";
 import { cn } from "@/shared/lib/utils";
@@ -123,7 +126,7 @@ function renderThumbNode(node: ThumbNode, pixelScale: number | null, nativeBlend
           fillOpacity={node.fillOpacity !== 1 ? node.fillOpacity : undefined}
           stroke={node.stroke ?? undefined}
           strokeWidth={node.stroke ? node.strokeWidth : undefined}
-          strokeDasharray={node.dashed ? "10 5" : undefined}
+          strokeDasharray={node.dash?.join(" ") ?? (node.dashed ? "10 5" : undefined)}
           transform={transform}
           opacity={node.opacity}
         />
@@ -179,9 +182,10 @@ function renderThumbNode(node: ThumbNode, pixelScale: number | null, nativeBlend
           key={node.key}
           d={node.d}
           fill={node.fill ?? "none"}
+          fillRule={node.fillRule}
           stroke={node.stroke ?? undefined}
           strokeWidth={node.stroke ? node.strokeWidth : undefined}
-          strokeDasharray={node.dashed ? "8 5" : undefined}
+          strokeDasharray={node.dash?.join(" ") ?? (node.dashed ? "8 5" : undefined)}
           strokeLinejoin="round"
           transform={transform}
           opacity={node.opacity}
@@ -215,6 +219,13 @@ function renderThumbNode(node: ThumbNode, pixelScale: number | null, nativeBlend
         </text>
       );
   }
+}
+
+function ThumbGradientDef({ id, gradient: { stops, line, circle } }: { readonly id: string; readonly gradient: ThumbGradient }): ReactElement {
+  const colors = stops.map(({ offset, color }) => <stop key={`${offset}-${color}`} offset={offset} stopColor={color} />);
+  return line
+    ? <linearGradient id={id} gradientUnits="userSpaceOnUse" {...line}>{colors}</linearGradient>
+    : <radialGradient id={id} gradientUnits="userSpaceOnUse" {...circle}>{colors}</radialGradient>;
 }
 
 function useStudioThumbnailPresentationWindow(): {
@@ -254,7 +265,7 @@ export function StudioPageThumbnail({
   className?: string;
 }): ReactElement {
   const { nearViewport, rootRef } = useStudioThumbnailPresentationWindow();
-  const { nodes, skipped } = buildThumbNodes(page);
+  const { tree, clips, skipped } = buildThumbNodes(page, { fontEpoch: useStudioFontEpoch(nearViewport) });
   const nativeBlends = studioThumbnailNativeBlends(page.elements);
   const grade = normalizePageGrade(page.grade as Partial<PageGrade> | undefined);
   const gradeFilter = pageGradeToCssFilter(grade);
@@ -262,8 +273,45 @@ export function StudioPageThumbnail({
   const canvasH = page.canvasH > 0 ? page.canvasH : 1080;
   const pixelScale = useStudioThumbnailPixelScale(rootRef, studioPageCanvasWidth(page), canvasH);
   const hasGradient = Array.isArray(page.bgGrad) && page.bgGrad.length >= 2;
-  // useId 는 특수문자(«») id 를 만들 수 있어 url(#…) 참조가 불안정 — 페이지 uuid 기반 id 사용.
-  const gradientId = `studio-page-thumb-grad-${page.id}`;
+  // 같은 페이지가 한 화면에 여러 번 나온다. url(#…)이 다른 그림의 것을 가리키지 않게 그림마다 다른 이름을 쓰고, 괄호 같은 특수문자는 뺀다.
+  const scope = `studio-page-thumb-${page.id}-${useId()}`.replace(/[^\w-]/gu, "");
+  const gradientId = `${scope}-grad`;
+  const clipIds = new Map(clips.map(({ frameId }, index) => [frameId, `${scope}-clip-${index}`]));
+  const drawNode = (node: ThumbNode): ReactElement | null => {
+    if (node.kind === "image" && (!nearViewport || (localImagesOnly && !/^(?:data:image\/|blob:|studio-opfs-cas:|procedural-svg:)/u.test(node.src)))) return null;
+    const nativeBlend = nativeBlends.get(node.key);
+    // 묶음으로 감싸면 그 안에서만 섞인다. 아래 그림과 섞을 그림은 감싸지 않는다.
+    const { clip, shadow, gradient } = node;
+    if (nativeBlend || (!clip && !shadow && !gradient)) return renderThumbNode(node, pixelScale, nativeBlend);
+    const name = node.key.replace(/[^\w-]/gu, "_");
+    const [fillId, shadowId] = [`${scope}-fill-${name}`, `${scope}-shadow-${name}`];
+    return (
+      <g key={node.key} clipPath={clip && `url(#${clipIds.get(clip.frameId)})`} filter={shadow && `url(#${shadowId})`}>
+        {gradient ? <ThumbGradientDef id={fillId} gradient={gradient} /> : null}
+        {shadow ? (
+          <filter id={shadowId} {...THUMB_SHADOW_REGION}>
+            {/* 캔버스의 번짐은 표준편차의 두 배다. */}
+            <feDropShadow dx={shadow.offsetX} dy={shadow.offsetY} stdDeviation={shadow.blur / 2} floodColor={shadow.color} floodOpacity={shadow.opacity} />
+          </filter>
+        ) : null}
+        {renderThumbNode(gradient ? { ...node, fill: `url(#${fillId})` } as ThumbNode : node, pixelScale)}
+      </g>
+    );
+  };
+  const canvasW = studioPageCanvasWidth(page);
+  const drawTree = (items: ThumbTree): (ReactElement | null)[] => items.map((item) => {
+    if (item.kind !== "sheet") return drawNode(item);
+    const id = `${scope}-${item.key}`;
+    return (
+      <Fragment key={item.key}>
+        <mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={canvasW} height={canvasH}>
+          <rect width={canvasW} height={canvasH} fill={THUMB_MASK_KEEP} />
+          {thumbMaskStrokes(item).map(drawNode)}
+        </mask>
+        <g mask={`url(#${id})`}>{drawTree(item.children)}</g>
+      </Fragment>
+    );
+  });
 
   return (
     <div
@@ -278,18 +326,19 @@ export function StudioPageThumbnail({
         focusable="false"
         style={nativeBlends.size > 0 || (hasGrade && gradeFilter) ? { filter: hasGrade && gradeFilter ? gradeFilter : undefined, isolation: nativeBlends.size > 0 ? "isolate" : undefined } : undefined}
       >
-        {hasGradient ? (
+        {hasGradient || clips.length > 0 ? (
           <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={page.bgGrad?.[0]} />
-              <stop offset="1" stopColor={page.bgGrad?.[1]} />
-            </linearGradient>
+            {hasGradient ? (
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={page.bgGrad?.[0]} />
+                <stop offset="1" stopColor={page.bgGrad?.[1]} />
+              </linearGradient>
+            ) : null}
+            {clips.map(({ frameId, d }) => <clipPath key={frameId} id={clipIds.get(frameId)}><path d={d} /></clipPath>)}
           </defs>
         ) : null}
-        <rect x={0} y={0} width={studioPageCanvasWidth(page)} height={canvasH} fill={hasGradient ? `url(#${gradientId})` : page.bg} />
-        {nodes.map((node) => node.kind === "image" && (!nearViewport || (localImagesOnly && !/^(?:data:image\/|blob:|studio-opfs-cas:|procedural-svg:)/u.test(node.src)))
-          ? null
-          : renderThumbNode(node, pixelScale, nativeBlends.get(node.key)))}
+        <rect x={0} y={0} width={canvasW} height={canvasH} fill={hasGradient ? `url(#${gradientId})` : page.bg} />
+        {drawTree(tree)}
       </svg>
       {hasGrade && grade.vignette > 0 ? (
         <div

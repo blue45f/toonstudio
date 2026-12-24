@@ -588,7 +588,18 @@ describe("StudioDialogueBatchPanel file interchange", () => {
     expect(screen.getByText(/2개 대사를 \.csv 파일로 내보냈어요/u)).toBeTruthy();
   });
 
-  it("parses a JSON translation and delegates one transactional apply with the chosen match mode", async () => {
+  function chooseFile(container: HTMLElement, payload: string, name: string, type: string) {
+    const file = new File([payload], name, { type });
+    Object.defineProperty(file, "arrayBuffer", {
+      configurable: true,
+      value: async () => new TextEncoder().encode(payload).buffer,
+    });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    expect(input).not.toBeNull();
+    fireEvent.change(input!, { target: { files: [file] } });
+  }
+
+  it("shows what a JSON file replaces, then delegates one transactional apply with the chosen match mode", async () => {
     const onImportInterchange = vi.fn().mockResolvedValue({
       pages: PAGES,
       matched: 1,
@@ -601,26 +612,51 @@ describe("StudioDialogueBatchPanel file interchange", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "가져온 대사 연결 방식" }), {
       target: { value: "id" },
     });
-    const payload = JSON.stringify({
+    chooseFile(container, JSON.stringify({
       schema: "toonstudio.dialogue-script",
       version: 1,
       cues: [{ id: "bubble-1", page: 1, text: "번역" }],
-    });
-    const file = new File([payload], "translation.json", { type: "application/json" });
-    Object.defineProperty(file, "arrayBuffer", {
-      configurable: true,
-      value: async () => new TextEncoder().encode(payload).buffer,
-    });
-    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
-    expect(input).not.toBeNull();
-    fireEvent.change(input!, { target: { files: [file] } });
+    }), "translation.json", "application/json");
 
+    // 파일의 글은 말풍선에 있던 글을 대신한다. 묻기 전에는 원고를 건드리지 않는다.
+    const review = await screen.findByRole("region", { name: "말풍선 글이 바뀌어요" });
+    expect(onImportInterchange).not.toHaveBeenCalled();
+    expect(review.textContent).toContain("translation.json");
+    expect(review.textContent).toContain("첫 번째 대사");
+    expect(review.textContent).toContain("번역");
+
+    fireEvent.click(screen.getByRole("button", { name: "확인하고 적용" }));
     await waitFor(() => expect(onImportInterchange).toHaveBeenCalledTimes(1));
     expect(onImportInterchange).toHaveBeenCalledWith(
       expect.objectContaining({ cues: [expect.objectContaining({ id: "bubble-1", text: "번역" })] }),
       "id"
     );
-    expect(screen.getByText(/1개 대사를 한 번에 반영했어요/u)).toBeTruthy();
+    expect(await screen.findByText(/1개 대사를 한 번에 반영했어요/u)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "말풍선 글이 바뀌어요" })).toBeNull();
+  });
+
+  it("keeps the current text when the author cancels a CSV that would replace it", async () => {
+    const onImportInterchange = vi.fn();
+    const { container } = renderInterchange(onImportInterchange);
+    chooseFile(container, "id,page,panel,speaker,text\r\nbubble-1,1,1,,First line\r\ntext-1,1,2,,Second line\r\n", "english.csv", "text/csv");
+
+    expect(await screen.findByRole("region", { name: "말풍선 글이 바뀌어요" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+
+    expect(onImportInterchange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "말풍선 글이 바뀌어요" })).toBeNull();
+    expect(screen.getByText("가져오기를 취소했어요. 원고는 그대로예요.")).toBeTruthy();
+  });
+
+  it("applies at once when the file replaces no existing text", async () => {
+    const onImportInterchange = vi.fn().mockResolvedValue({
+      pages: PAGES, matched: 1, changed: 0, locked: 0, missing: 0, droppedMetadata: 0,
+    });
+    const { container } = renderInterchange(onImportInterchange);
+    chooseFile(container, "id,page,panel,speaker,text\r\nbubble-1,1,1,,첫 번째 대사\r\n", "same.csv", "text/csv");
+
+    await waitFor(() => expect(onImportInterchange).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("region", { name: "말풍선 글이 바뀌어요" })).toBeNull();
   });
 
   it("shows an FDX loss preview and applies only after explicit confirmation", async () => {

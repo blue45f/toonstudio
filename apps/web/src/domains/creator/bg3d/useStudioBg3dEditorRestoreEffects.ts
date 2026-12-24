@@ -284,12 +284,13 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
       }
 
       const parsed = parseBg3dSceneWithModelsFromDataUrl(initialDataUrl);
-      setSceneBaseDocument(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT);
+      const openingScene = h.openingScene ?? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+      setSceneBaseDocument(openingScene);
       pendingInitialCameraRef.current = viewportApiRef.current?.applyView(
-        DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera,
+        openingScene.camera,
       ) === true
         ? null
-        : DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
+        : openingScene.camera;
       const nextPrimitives = parsed?.primitives ?? [];
       const nextModels = parsed?.customModels ?? [];
       resetStudioBg3dCommandHistory(
@@ -297,7 +298,7 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
         createStudioBg3dHistorySnapshot({
           primitives: nextPrimitives,
           customModels: nextModels,
-          document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+          document: openingScene,
         }),
       );
       setPrimitives(nextPrimitives);
@@ -306,7 +307,7 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
 
       let recoveryFailed = false;
       if (nextModels.length > 0) {
-        const quality = resolveDeviceQuality(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, viewportHostRef.current, "edit", h.recoveryQuality?.active === true);
+        const quality = resolveDeviceQuality(openingScene, viewportHostRef.current, "edit", h.recoveryQuality?.active === true);
         const uniqueStorageIds = [...new Set<string>(nextModels.map((model) => model.modelId))];
         for (const storageId of uniqueStorageIds) {
           if (!isCurrent()) return;
@@ -318,7 +319,7 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
             if (!isCurrent()) return;
             await admitAndCacheModel({
               record,
-              document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+              document: openingScene,
               quality,
               cumulativeUsedBytes: totalStudioBg3dModelAttachmentBytes(
                 attachmentByStorageModelIdRef.current.values(),

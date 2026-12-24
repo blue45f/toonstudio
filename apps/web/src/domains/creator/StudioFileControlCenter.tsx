@@ -421,7 +421,7 @@ export function StudioFileControlCenter(): ReactElement {
           || t(
             "studio.panelStatus.fileCenter.actionUnavailableInState",
             { label: action.label },
-            "{label}은 현재 문서 상태에서 사용할 수 없어요.",
+            "{label}은(는) 현재 문서 상태에서 사용할 수 없어요.",
           ),
       );
       return;

@@ -36,7 +36,7 @@ export const TENSION_KIND_GLYPHS: Readonly<Record<TensionSegmentKind, string>> =
 export const TENSION_REASON_TEMPLATES: Readonly<Record<TensionSegmentReason, TensionCopyPair>> =
   Object.freeze({
     peak: {
-      ko: "긴장도 {value}로 이웃한 컷보다 높은 지점이에요 (기준 {min} 이상)",
+      ko: "긴장도 {value}(으)로 이웃한 컷보다 높은 지점이에요 (기준 {min} 이상)",
       en: "A local high point at tension {value} (threshold {min} or more)",
     },
     "abrupt-rise": {

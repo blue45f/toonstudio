@@ -10,6 +10,7 @@
  * - `generateReply`는 절대 throw하지 않는다.
  */
 
+import { generativeAiOffMessage, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import {
   completeUserAiTextDetailed,
   UserAiTransportError,
@@ -124,7 +125,9 @@ export function createByokMentorEngine(
           code: notConfigured ? "not_configured" : "request_failed",
           error: notConfigured
             ? NOT_CONFIGURED_MESSAGE
-            : "멘토 답변을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+            : isGenerativeAiOffError(error)
+              ? generativeAiOffMessage()
+              : "멘토 답변을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.",
         };
       }
       const trimmed = raw.trim();

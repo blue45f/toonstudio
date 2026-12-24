@@ -82,6 +82,12 @@ function enhancementText(
       "Free AI was unavailable, so one rule coach suggestion was added. ",
     );
   }
+  if (enhancement.kind === "turned-off") {
+    return bt(
+      "생성형 AI를 꺼 두어서 규칙 코치 제안 1줄을 더했어요. ",
+      "Generative AI is turned off, so one rule coach suggestion was added. ",
+    );
+  }
   if (enhancement.kind === "unchanged") {
     return bt("더할 제안이 없어 그대로예요. ", "No suggestion to add. Nothing changed. ");
   }

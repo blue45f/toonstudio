@@ -18,6 +18,7 @@ import {
   redactStudioDiagnosticText,
   redactStudioLocation,
 } from "../studio-diagnostic-redaction";
+import { bugReportLine } from "./help-center-names";
 
 import type { StudioErrorJournalEntry } from "./error-journal";
 
@@ -115,25 +116,27 @@ export function buildStudioBugReportPackage(
 /** 이슈 트래커에 그대로 붙여 넣을 수 있는 마크다운. */
 export function formatStudioBugReportMarkdown(
   packaged: StudioBugReportPackage,
+  bt: (ko: string, en: string) => string = (ko) => ko,
 ): string {
+  const unknown = bt("확인 못 함", "Couldn't check");
   const lines: string[] = [
-    "# ToonStudio 버그 리포트",
+    bt("# ToonStudio 버그 리포트", "# ToonStudio bug report"),
     "",
-    `- 스키마: \`${packaged.schema}\``,
-    `- 생성 시각: ${packaged.createdAt}`,
-    `- 앱 빌드: ${packaged.appVersion}`,
-    `- 도메인: ${packaged.origin ?? "확인 못 함"}`,
-    `- 로케일: ${packaged.locale ?? "확인 못 함"}`,
+    `- ${bt("스키마", "Schema")}: \`${packaged.schema}\``,
+    `- ${bt("생성 시각", "Created")}: ${packaged.createdAt}`,
+    `- ${bt("앱 빌드", "App build")}: ${packaged.appVersion}`,
+    `- ${bt("도메인", "Domain")}: ${packaged.origin ?? unknown}`,
+    `- ${bt("로케일", "Language")}: ${packaged.locale ?? unknown}`,
     "",
-    "## 기기 · 브라우저 진단",
+    bt("## 기기 · 브라우저 진단", "## Device and browser"),
     "",
-    formatStudioDiagnosticsText(packaged.diagnostics),
+    formatStudioDiagnosticsText(packaged.diagnostics, bt),
     "",
-    "## 이 세션의 오류",
+    bt("## 이 세션의 오류", "## Errors in this session"),
     "",
   ];
   if (packaged.errors.length === 0) {
-    lines.push("- 기록된 오류 없음");
+    lines.push(bt("- 기록된 오류 없음", "- No errors recorded"));
   } else {
     for (const error of packaged.errors) {
       lines.push(`- ${error.at} · ${error.source} · ${error.name}: ${error.message}`);
@@ -141,9 +144,9 @@ export function formatStudioBugReportMarkdown(
   }
   lines.push(
     "",
-    "## 이 리포트에 담기지 않은 것",
+    bt("## 이 리포트에 담기지 않은 것", "## Not in this report"),
     "",
-    ...packaged.excluded.map((row) => `- ${row}`),
+    ...packaged.excluded.map((row) => `- ${bugReportLine(bt, row)}`),
   );
   return lines.join("\n");
 }

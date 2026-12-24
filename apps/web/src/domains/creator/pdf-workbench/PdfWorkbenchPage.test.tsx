@@ -137,7 +137,7 @@ describe("PdfWorkbenchPage — REA 단행본 인쇄 도련 & CMYK 프리플라�
 
     fireEvent.click(removeSourceBtn);
     expect(screen.getByRole("status").textContent).toContain(
-      "sample-gap-r6-02.pdf을(를) 워크벤치에서 뺐어요.",
+      "sample-gap-r6-02.pdf를 워크벤치에서 뺐어요.",
     );
   });
 });

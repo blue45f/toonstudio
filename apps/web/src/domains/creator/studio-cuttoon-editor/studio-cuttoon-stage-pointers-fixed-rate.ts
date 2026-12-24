@@ -41,10 +41,6 @@ import {
 } from "../fill/auto-color-hints-canvas-seed";
 import { normalizeCalligraphyStylusInput, strokeSampleDistanceForScale } from "../brush/brush";
 import { applyStudioStylusTiltHandedness } from "../brush/studio-stylus-tilt-mouse-policy";
-import {
-  hasStudioCanonicalVNextQualityShadowRuntime,
-  submitStudioCanonicalVNextQualityShadowFinalParity,
-} from "../brush/canonical-quality-shadow";
 import { studioElementIdOf } from "../canvas/studio-canvas-shared-runtime";
 import { shouldAppendStudioCausalInkSample } from "../workspace/causal-ink";
 import { shouldOwnStudioCoalescedBatchDraft } from "../workspace/coalesced-batch-mutation";

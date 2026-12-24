@@ -18,7 +18,6 @@ import {
   Presentation,
   Settings,
   Users,
-  Wand2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -149,7 +148,7 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
     actions: [
       action(Boxes, "사용 중인 소재", "Assets in use", "현재 프로젝트에 설치하거나 사용한 소재를 확인해요.", "Review installed and used assets for this project.", (id) => queryHref("/studio/assets", { project: id })),
       action(Brush, "브러시", "Brushes", "전체·내 브러시·팀 브러시를 하나의 라이브러리에서 찾아요.", "Find built-in, personal and team brushes in one library.", () => "/studio/assets/brushes"),
-      action(Palette, "작품 스타일", "Project style", "작품 로고·색상·글꼴·말풍선·출력 규칙을 재사용해요.", "Reuse logos, colors, fonts, balloons and export rules.", (id) => queryHref("/studio/assets", { project: id, view: "series-kit" })),
+      action(Palette, "작품 스타일", "Project style", "작품 색상·글꼴·말풍선·출력 기준을 적어 두고 확인해요.", "Write down and check colors, fonts, balloons and export rules.", (id) => queryHref("/studio/assets", { project: id, view: "series-kit" })),
       action(Compass, "새 소재 찾기", "Find assets", "호환성과 상업 이용 조건을 확인한 뒤 프로젝트에 설치해요.", "Check compatibility and commercial-use terms before installing.", (id) => queryHref("/market", { project: id })),
     ],
   },
@@ -182,7 +181,7 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
       action(LayoutGrid, "연재본 만들기", "Create release files", "분할·용량·썸네일·글자 가독성을 자동 검사해요.", "Check slicing, file size, thumbnails and text readability automatically.", (id) => workHref(id, "publish")),
       action(ImagePlus, "이미지·PDF", "Images & PDF", "SNS 공유와 검토용 이미지·PDF를 만들어요.", "Create image and PDF packages for sharing and review.", (id) => workHref(id, "publish")),
       action(Presentation, "PPTX·피칭", "PPTX & pitch", "작품 소개와 피칭 자료를 편집 가능한 문서로 내보내요.", "Export project introductions and pitches as editable documents.", (id) => workHref(id, "present")),
-      action(FileOutput, "전체 프로젝트 백업", "Full project backup", "원고, 소재, 설정, 권리 정보를 담은 완전한 사본을 만들어요.", "Create a complete copy with documents, assets, settings and rights data.", (id) => workHref(id, "publish")),
+      action(FileOutput, "원고 백업", "Manuscript backup", "편집기에서 «파일 → 아카이브 백업»을 누르면 원고와 쓴 그림을 한 파일에 담아요.", "In the editor, File → Archive backup keeps the manuscript and its images in one file.", (id) => workHref(id)),
     ],
   },
   settings: {
@@ -190,14 +189,13 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
     eyebrow: "PROJECT SETTINGS",
     title: { ko: "작품과 팀의 기본 규칙을 관리하세요.", en: "Manage project and team defaults." },
     description: {
-      ko: "이름·템플릿·제작 단계·권한·자동 버전과 기본 출력 목적을 설정해요.",
-      en: "Configure name, templates, production stages, permissions, automatic versions and export defaults.",
+      ko: "공개 등급과 팀 권한, 보관과 삭제를 정해요.",
+      en: "Set the audience rating and team permissions, or archive and delete the project.",
     },
     icon: Settings,
     actions: [
       action(Settings, "프로젝트 정보", "Project information", "작품명·설명·대표 이미지와 기본 규격을 관리해요.", "Manage title, description, cover image and default specifications.", (id) => projectViewHref(id, "settings", "general")),
       action(Users, "팀·권한", "Team & permissions", "역할과 편집·검토·게시 권한을 관리해요.", "Manage roles and edit, review and publish permissions.", (id) => queryHref("/studio/share", { scope: `work:${id}` })),
-      action(Wand2, "자동화", "Automation", "자동 버전·작업 단계·출력 규칙을 설정해요.", "Configure automatic versions, workflow stages and export rules.", (id) => projectViewHref(id, "settings", "automation")),
       action(MoreHorizontal, "보관·삭제", "Archive & delete", "복구 가능한 상태로 보관하거나 휴지통으로 이동해요.", "Archive safely or move the project to trash with recovery available.", (id) => projectViewHref(id, "settings", "archive")),
     ],
   },

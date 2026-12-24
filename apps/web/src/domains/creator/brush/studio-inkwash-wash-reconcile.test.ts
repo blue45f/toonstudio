@@ -4,6 +4,7 @@ import {
   getStudioInkwashWash,
   readStudioInkwashWashDocumentCell,
   resetStudioInkwashWash,
+  setAsideStudioInkwashWash,
   studioInkwashWashAppliedEntries,
   studioInkwashWashDisplay,
 } from "./studio-inkwash-wash";
@@ -162,5 +163,42 @@ describe("reconcileStudioInkwashWashWithDocument", () => {
     expect(pigmentAlongPath(40, 240, 220)).toBeGreaterThan(0);
     expect(studioInkwashWashAppliedEntries().map(([id]) => id)).toEqual(["pen-1", "pen-3"]);
     expect(getStudioInkwashWash()!.journal.map((entry) => entry.id)).toEqual(["pen-1", "pen-3"]);
+  });
+});
+
+describe("setAsideStudioInkwashWash", () => {
+  beforeEach(() => {
+    resetStudioInkwashWash();
+    reconcileStudioInkwashWashWithDocument([]);
+  });
+
+  it("다른 페이지를 화면 밖에서 그리는 동안 두 페이지의 안료가 섞이지 않고, 되돌리면 지금 원고의 번짐이 그대로다", () => {
+    const here = inkwash("here", "inkwash-pen", 40, 240, 60);
+    commit(here);
+    reconcileStudioInkwashWashWithDocument([here]);
+    const wash = getStudioInkwashWash()!.session;
+    const pigment = pigmentAlongPath(40, 240, 60);
+
+    const putBack = setAsideStudioInkwashWash();
+    const there = inkwash("there", "inkwash-pen", 40, 240, 160);
+    commit(there);
+    reconcileStudioInkwashWashWithDocument([there]);
+    expect(pigmentAlongPath(40, 240, 60)).toBe(0);
+    expect(pigmentAlongPath(40, 240, 160)).toBeGreaterThan(0);
+
+    putBack();
+    expect(getStudioInkwashWash()!.session).toBe(wash);
+    expect(pigmentAlongPath(40, 240, 60)).toBe(pigment);
+    expect(pigmentAlongPath(40, 240, 160)).toBe(0);
+    // 되돌린 뒤에도 지금 원고의 획으로 기억한다. 그러지 않으면 실행취소로 지운 획이 물붓에 되살아난다.
+    expect(reconcileStudioInkwashWashWithDocument([here])).toBe(false);
+    expect(reconcileStudioInkwashWashWithDocument([])).toBe(true);
+  });
+
+  it("번짐이 없던 원고로 되돌리면 그동안 생긴 번짐을 남기지 않는다", () => {
+    const putBack = setAsideStudioInkwashWash();
+    commit(inkwash("there", "inkwash-pen", 40, 240, 160));
+    putBack();
+    expect(getStudioInkwashWash()).toBeNull();
   });
 });

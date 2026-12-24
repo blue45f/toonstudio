@@ -22,6 +22,7 @@ import {
 import { StudioPanelChip, StudioSliderRow } from "../studio-panel-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 
 // 세기·스케일 슬라이더 정의 — 표시 순서·한글 라벨·범위(세기는 amount, 스케일은 scale).
@@ -88,7 +89,7 @@ export function StudioDistortPanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as DistortType })}
-            title={`왜곡을 "${t.label}"로 바꿉니다.`}
+            title={resolveJosa`왜곡을 "${t.label}"(으)로 바꿉니다.`}
           >
             {t.label}
           </StudioPanelChip>

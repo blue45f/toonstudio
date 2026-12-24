@@ -85,7 +85,7 @@ describe("shared advanced color workspace", () => {
   it("restores the session's previous color without mutating an unrelated external revision", () => {
     const changed = open("#112233");
     fireEvent.change(screen.getByRole("textbox", { name: "헥스 색상 코드" }), { target: { value: "#998877" } });
-    fireEvent.click(screen.getByRole("button", { name: "이전 색상 #112233로 되돌리기" }));
+    fireEvent.click(screen.getByRole("button", { name: "이전 색상 #112233으로 되돌리기" }));
     expect(screen.getByLabelText("선택 중인 색상").textContent).toBe("#112233");
     apply(); expect(changed).not.toHaveBeenCalled();
   });

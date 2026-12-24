@@ -1,5 +1,7 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { isEffectivelyHidden } from "../layer/layers";
+import { isStudioDraftElement } from "../layer/studio-draft-layers";
+import { isExcludingStudioDrafts } from "./studio-draft-export";
 import { buildStudioPackageArchiveBlob, STUDIO_PACKAGE_ARCHIVE_LIMITS, type StudioPackageArchiveEntry } from "../studio-package-archive";
 import { createStudioDownloadFileName, dedupeStudioDownloadFileNames } from "./studio-download-file-name";
 import {
@@ -10,6 +12,8 @@ import {
 import {
   acquireStudioImageLayerSource, renderStudioImageLayerDocumentPng, renderStudioImageLayerNativePng,
 } from "./studio-image-layer-raster";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 interface StudioImageLayerExportDependencies {
   readonly acquireSource?: typeof acquireStudioImageLayerSource;
@@ -63,8 +67,12 @@ export async function exportStudioImageLayerAssets(
     return exportStudioAutoColorResultBundle(input, dependencies);
   }
   const all = input.page.elements.filter((element): element is StudioExportImageLayer => element.type === "image");
-  const layers = input.kind === "native" ? all.filter(layer => layer.id === input.selectedId) : all;
-  if (!layers.length) throw new StudioImageLayerExportError(input.kind === "native" ? "원본을 저장할 이미지 레이어를 선택해 주세요." : "현재 페이지에 이미지 레이어가 없어요.");
+  // 이 묶음에는 숨긴 레이어도 담는다. 그래서 밑그림은 숨긴 것으로 적는 대신 목록에서 뺀다.
+  const kept = isExcludingStudioDrafts() ? all.filter(layer => !isStudioDraftElement(layer, input.page.groups ?? [])) : all;
+  const layers = input.kind === "native" ? all.filter(layer => layer.id === input.selectedId) : kept;
+  if (!layers.length) throw new StudioImageLayerExportError(input.kind === "native" ? "원본을 저장할 이미지 레이어를 선택해 주세요."
+    : all.length ? translateBilingualPair("studio.draftExport", "밑그림을 빼면 저장할 이미지 레이어가 없어요.", "There are no image layers left without the drafts.")
+    : "현재 페이지에 이미지 레이어가 없어요.");
   if (new Set(layers.map(layer => layer.id)).size !== layers.length) throw new StudioImageLayerExportError("중복된 레이어 ID가 있어 출력할 수 없어요.");
   if (layers.length + 1 > STUDIO_PACKAGE_ARCHIVE_LIMITS.maxFiles) throw new StudioImageLayerExportError("한 번에 출력할 이미지 레이어 수가 너무 많아요.");
   const entries: StudioPackageArchiveEntry[] = [];

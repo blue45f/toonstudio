@@ -239,11 +239,11 @@ async function readOptionalAsset(
   try {
     bytes = await archive.readEntry(entry, { signal });
   } catch (cause) {
-    warnings.add("resource", "kra-resource-read-failed", `${label}을(를) 읽지 못했다: ${describeReadFailure(cause)}`, clipForMessage(path, 120));
+    warnings.add("resource", "kra-resource-read-failed", `${label} 읽기에 실패했다: ${describeReadFailure(cause)}`, clipForMessage(path, 120));
     return null;
   }
   if (png && !looksLikePng(bytes)) {
-    warnings.add("resource", "kra-png-signature-invalid", `${label}이(가) PNG 서명으로 시작하지 않아 버렸다`, clipForMessage(path, 120));
+    warnings.add("resource", "kra-png-signature-invalid", `${label}의 앞부분이 PNG 서명이 아니어서 버렸다`, clipForMessage(path, 120));
     return null;
   }
   return bytes;
@@ -398,7 +398,7 @@ async function decodeRasterLayer(ctx: DecodeContext, draft: KraLayerDraft): Prom
     unsupported.add(
       "semantic",
       "kra-colorspace-unsupported",
-      `레이어 ${label}의 색 공간 ${clipForMessage(colorSpaceName)}은(는) RGBA8로 환원하지 않는다 (${KRA_SUPPORTED_COLOR_SPACES.join("·")}만 읽는다)`,
+      `레이어 ${label}의 색 공간(${clipForMessage(colorSpaceName)})은 RGBA8로 환원하지 않는다 (${KRA_SUPPORTED_COLOR_SPACES.join("·")}만 읽는다)`,
       where,
     );
     return NO_PIXELS;
@@ -446,7 +446,7 @@ async function decodeRasterLayer(ctx: DecodeContext, draft: KraLayerDraft): Prom
     ctx.warnings.add(
       "semantic",
       "kra-layer-colorspace-differs",
-      `레이어 ${label}의 색 공간 ${clipForMessage(draft.colorSpace)}이(가) 이미지의 ${clipForMessage(image.colorSpace)}과 달라 전달 함수를 이미지 프로파일로 가정했다 (레이어별 프로파일은 읽지 않는다)`,
+      `레이어 ${label}의 색 공간(${clipForMessage(draft.colorSpace)})이 이미지의 색 공간(${clipForMessage(image.colorSpace)})과 달라 전달 함수를 이미지 프로파일로 가정했다 (레이어별 프로파일은 읽지 않는다)`,
       where,
     );
   }
@@ -464,7 +464,7 @@ async function decodeRasterLayer(ctx: DecodeContext, draft: KraLayerDraft): Prom
     ctx.warnings.add(
       "semantic",
       "kra-profile-primaries-unconverted",
-      `프로파일 ${image.profileName === null ? "(없음)" : `"${clipForMessage(image.profileName)}"`}이(가) sRGB로 보이지 않지만 원색을 변환하지 않고 값을 그대로 RGBA8로 옮겼다`,
+      `프로파일(${image.profileName === null ? "없음" : `"${clipForMessage(image.profileName)}"`})이 sRGB로 보이지 않지만 원색을 변환하지 않고 값을 그대로 RGBA8로 옮겼다`,
     );
   }
 

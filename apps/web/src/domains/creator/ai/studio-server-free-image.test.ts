@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { inferAiRecoveryCode } from "@/shared/ai/ai-recovery-code";
 import { resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
 import { setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION } from "@/shared/ai/user-ai-types";
+import { useI18n } from "@/shared/lib/i18n";
 
 import { generateFreeServerBackgroundImage, generateFreeServerCharacterImage, generateFreeServerReferenceImage } from "./studio-ai-free-image";
 import * as freeImageReference from "./studio-ai-free-image-reference";
@@ -182,6 +184,30 @@ describe("서버 무료 이미지 AI 클라이언트", () => {
 
     expect(result).toMatchObject({ ok: false, code: resultCode, error: expect.stringMatching(message) });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // 채색·배경·캐릭터 화면은 까닭의 문장만 들고 다닌다. 그 문장으로도 로그인·설정 단추가 맞게 나와야 한다.
+  it.each([
+    ["FREE_AI_LOGIN_REQUIRED", "login_required"],
+    ["FREE_AI_IMAGE_DAILY_LIMIT", "free_exhausted"],
+    ["FREE_AI_IMAGE_POOL_EXHAUSTED", "free_exhausted"],
+    ["FREE_AI_IMAGE_REJECTED", "invalid_input"],
+    ["FREE_AI_IMAGE_REFERENCE_INVALID", "invalid_input"],
+    ["FREE_AI_IMAGE_UNAVAILABLE", "not_configured"],
+    ["ANYTHING_ELSE", "http_error"],
+  ] as const)("%s의 안내 문장은 두 언어에서 모두 %s로 이어진다", async (code, expected) => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ code, message: "" }, 429)));
+    const inferred: string[] = [];
+    try {
+      for (const lang of ["ko", "en"] as const) {
+        useI18n.getState().setLang(lang);
+        const result = await generateStudioServerFreeImage({ prompt: "x", operationId: OPERATION_ID });
+        inferred.push(result.ok ? "ok" : inferAiRecoveryCode(result.error));
+      }
+    } finally {
+      useI18n.getState().setLang("ko");
+    }
+    expect(inferred).toEqual([expected, expected]);
   });
 
   it("한국어 설명은 자동 무료 텍스트 AI로 영어 프롬프트로 바꾼 뒤 그린다", async () => {

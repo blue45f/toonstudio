@@ -14,6 +14,7 @@ import {
   type StudioLiveLockLike,
 } from "./studio-live-mutation-guard";
 
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 import { parseStudioLiveLockResourceScope } from "@/shared/lib/studio-live-lock-resource";
 
 
@@ -55,9 +56,34 @@ function isActiveLock(lock: StudioLiveLockLike, now: number): boolean {
   return Number.isFinite(lock.leaseUntil) && lock.leaseUntil > now;
 }
 
+/** 화면이 `useBilingual`을 넘기면 문구를 화면 언어로 만든다. */
+type Bilingual = (ko: string, en: string) => string;
+const inKorean: Bilingual = (ko) => ko;
+const UNNAMED_PARTICIPANT = "참가자";
+
 function displayName(lock: StudioLiveLockLike): string {
   const name = lock.owner.displayName?.trim();
-  return name && name.length > 0 ? name : "참가자";
+  return name && name.length > 0 ? name : UNNAMED_PARTICIPANT;
+}
+
+/** 화면에 적는 편집자 이름. 이름을 정하지 않은 참가자만 화면 언어로 부른다. */
+export function studioLiveOwnerName(name: string | null, bt: Bilingual = inKorean): string {
+  return name === null || name === UNNAMED_PARTICIPANT ? bt(UNNAMED_PARTICIPANT, "Someone") : name;
+}
+
+/** 레이어 행에 적는 편집 상태. */
+export function studioLiveOwnershipStatus(
+  { kind, resource, ownerDisplayName }: Pick<StudioLiveLayerOwnership, "kind" | "resource" | "ownerDisplayName">,
+  bt: Bilingual = inKorean,
+): string | null {
+  if (kind === "free") return null;
+  if (kind === "self") return bt("내가 편집 중", "you're editing");
+  const status = kind === "page-peer"
+    ? bt("{name} · 페이지 편집 중", "{name} · editing the page")
+    : resource.startsWith("layer:")
+      ? bt("{name} · 레이어 편집 중", "{name} · editing this layer")
+      : bt("{name} · 편집 중", "{name} · editing");
+  return formatI18nTemplate(status, { name: studioLiveOwnerName(ownerDisplayName, bt) });
 }
 
 /**
@@ -118,7 +144,7 @@ export function resolveStudioLiveLayerOwnership(input: {
       ownerSessionId: pagePeer.owner.sessionId,
       ownerDisplayName: name,
       ownerColor: studioLiveParticipantColor(pagePeer.owner.sessionId),
-      statusLabel: `${name} · 페이지 편집 중`,
+      statusLabel: studioLiveOwnershipStatus({ kind: "page-peer", resource: pagePeer.resource, ownerDisplayName: name }),
       blocksLocalEdit: true,
     });
   }
@@ -131,7 +157,7 @@ export function resolveStudioLiveLayerOwnership(input: {
       ownerSessionId: layerPeer.owner.sessionId,
       ownerDisplayName: name,
       ownerColor: studioLiveParticipantColor(layerPeer.owner.sessionId),
-      statusLabel: `${name} · 레이어 편집 중`,
+      statusLabel: studioLiveOwnershipStatus({ kind: "peer", resource: layerPeer.resource, ownerDisplayName: name }),
       blocksLocalEdit: true,
     });
   }
@@ -144,7 +170,7 @@ export function resolveStudioLiveLayerOwnership(input: {
       ownerSessionId: elementPeer.owner.sessionId,
       ownerDisplayName: name,
       ownerColor: studioLiveParticipantColor(elementPeer.owner.sessionId),
-      statusLabel: `${name} · 편집 중`,
+      statusLabel: studioLiveOwnershipStatus({ kind: "peer", resource: elementPeer.resource, ownerDisplayName: name }),
       blocksLocalEdit: true,
     });
   }
@@ -157,7 +183,7 @@ export function resolveStudioLiveLayerOwnership(input: {
       ownerSessionId: self,
       ownerDisplayName: displayName(lock),
       ownerColor: studioLiveParticipantColor(self),
-      statusLabel: "내가 편집 중",
+      statusLabel: studioLiveOwnershipStatus({ kind: "self", resource: lock.resource, ownerDisplayName: null }),
       blocksLocalEdit: false,
     });
   }
@@ -331,7 +357,7 @@ export interface StudioLiveSelectionOwnershipSummary {
 export function summarizeStudioLiveSelectionOwnership(input: {
   readonly selectedIds: readonly string[];
   readonly ownershipByItemId: ReadonlyMap<string, StudioLiveLayerOwnership>;
-}): StudioLiveSelectionOwnershipSummary {
+}, bt: Bilingual = inKorean): StudioLiveSelectionOwnershipSummary {
   const selected = input.selectedIds.filter(
     (id) => typeof id === "string" && id.trim().length > 0,
   );
@@ -377,23 +403,23 @@ export function summarizeStudioLiveSelectionOwnership(input: {
   }
 
   const blocksLocalEdit = blockedCount > 0;
+  const total = selected.length;
+  const name = primaryPeerName && studioLiveOwnerName(primaryPeerName, bt);
   let bannerLabel: string | null = null;
   if (blocksLocalEdit) {
-    if (blockedCount === selected.length && primaryPeerName) {
-      bannerLabel =
-        blockedCount === 1
-          ? `${primaryPeerName} · 편집 중`
-          : `${primaryPeerName} 외 ${blockedCount - 1}개 · 편집 중`;
-    } else if (primaryPeerName) {
-      bannerLabel = `선택 ${blockedCount}/${selected.length} · ${primaryPeerName} 편집 중`;
+    if (blockedCount === total && name) {
+      bannerLabel = blockedCount === 1
+        ? formatI18nTemplate(bt("{name} · 편집 중", "{name} · editing"), { name })
+        : formatI18nTemplate(bt("{name} 외 {count}개 · 편집 중", "{name} and {count} more · editing"), { name, count: blockedCount - 1 });
+    } else if (name) {
+      bannerLabel = formatI18nTemplate(bt("선택 {count}/{total} · {name} 편집 중", "{count}/{total} selected · {name} is editing"), { count: blockedCount, total, name });
     } else {
-      bannerLabel = `선택 ${blockedCount}/${selected.length} · 다른 참가자 편집 중`;
+      bannerLabel = formatI18nTemplate(bt("선택 {count}/{total} · 다른 참가자 편집 중", "{count}/{total} selected · someone else is editing"), { count: blockedCount, total });
     }
   } else if (selfCount > 0) {
-    bannerLabel =
-      selfCount === selected.length
-        ? "내가 편집 중"
-        : `선택 ${selfCount}/${selected.length} · 내가 편집 중`;
+    bannerLabel = selfCount === total
+      ? bt("내가 편집 중", "you're editing")
+      : formatI18nTemplate(bt("선택 {count}/{total} · 내가 편집 중", "{count}/{total} selected · you're editing"), { count: selfCount, total });
   }
 
   return Object.freeze({
@@ -415,12 +441,12 @@ export function summarizeStudioLiveSelectionOwnership(input: {
 export function studioLiveSelectionEditGate(input: {
   readonly selectedIds: readonly string[];
   readonly ownershipByItemId: ReadonlyMap<string, StudioLiveLayerOwnership>;
-}): {
+}, bt: Bilingual = inKorean): {
   readonly allowed: boolean;
   readonly reason: string | null;
   readonly summary: StudioLiveSelectionOwnershipSummary;
 } {
-  const summary = summarizeStudioLiveSelectionOwnership(input);
+  const summary = summarizeStudioLiveSelectionOwnership(input, bt);
   if (!summary.blocksLocalEdit) {
     return Object.freeze({
       allowed: true,
@@ -428,13 +454,16 @@ export function studioLiveSelectionEditGate(input: {
       summary,
     });
   }
-  const who = summary.primaryPeerName?.trim() || "다른 편집자";
+  const peerName = summary.primaryPeerName?.trim();
+  const who = peerName ? studioLiveOwnerName(peerName, bt) : bt("다른 편집자", "Someone else");
   return Object.freeze({
     allowed: false,
-    reason:
+    reason: formatI18nTemplate(
       summary.blockedCount === 1
-        ? `${who}가 선택한 레이어를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.`
-        : `${who} 등이 선택한 레이어 ${summary.blockedCount}개를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.`,
+        ? bt("{who}이(가) 선택한 레이어를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.", "{who} is editing the selected layer. Wait until it's unlocked.")
+        : bt("{who} 등이 선택한 레이어 {count}개를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.", "{who} and others are editing {count} of the selected layers. Wait until they're unlocked."),
+      { who, count: summary.blockedCount },
+    ),
     summary,
   });
 }

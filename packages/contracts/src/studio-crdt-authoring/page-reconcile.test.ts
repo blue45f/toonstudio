@@ -14,7 +14,7 @@ const { reconcileStudioCrdtSceneGraphPages } = createStudioCrdtPageReconciler({
 const STAGE = { stages: ["무대"] };
 /** 공유하는 칸을 모두 지니고, 공유하지 않는 값도 지닌 페이지. */
 const page = {
-  id: "page-1", elements: [{ id: "text", type: "text" }], grade: { brightness: 1 }, animTimeline: { fps: 12 }, shared3dStage: STAGE,
+  id: "page-1", elements: [{ id: "text", type: "text" }], review: { status: "draft" }, animTimeline: { fps: 12 }, shared3dStage: STAGE,
   ...Object.fromEntries([...STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES, ...STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES].map((key) => [key, `원고의 ${key}`])),
 };
 const record = (change: Partial<StudioCrdtAuthoringPageRecord> = {}): StudioCrdtAuthoringPageRecord => ({
@@ -33,7 +33,7 @@ describe("받은 페이지 기록을 원고에 합치기", () => {
   });
 
   it("공유하지 않는 칸과 늘 있어야 하는 칸은 지웠다고 적혀 있어도 건드리지 않는다", () => {
-    const unsetProps = ["id", "elements", "groups", "grade", "animTimeline", "shared3dStage", "__proto__", ...STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES];
+    const unsetProps = ["id", "elements", "groups", "review", "animTimeline", "shared3dStage", "__proto__", ...STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES];
     expect(merge({ unsetProps }).pages).toEqual([{ ...page, bg: "#000", bgGrad: null, canvasH: 900 }]);
   });
 

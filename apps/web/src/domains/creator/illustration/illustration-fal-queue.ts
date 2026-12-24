@@ -1,3 +1,5 @@
+import { assertGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import type { StudioLoraJobStorage } from "../ai/studio-lora-training";
 import { studioLoraAccountScope, currentStudioLoraAccountScope, subscribeStudioLoraConnection } from "../ai/studio-lora-job-scope";
 
@@ -317,6 +319,8 @@ async function runScopedIllustrationFalQueue(
     receiptRaw = writeIllustrationFalReceipt(storage, key, next, receiptRaw);
   };
   if (!receipt) {
+    // 이미 접수한 요청의 조회는 꺼도 이어 가고, 새 접수만 기록하기 전에 막는다.
+    assertGenerativeAiOn();
     receipt = { version: 2, actorId: input.actorId, accountScope: input.accountScope,
       operationId: input.operationId, modelId: input.modelId, fingerprint, state: "submitting" };
     persist(receipt);

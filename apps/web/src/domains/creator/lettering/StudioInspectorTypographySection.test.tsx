@@ -97,7 +97,7 @@ describe("StudioInspectorTypographySection", () => {
   it("영문 검사기에 실제 연결 대상의 도형 이름을 영어로 표시한다", () => {
     useI18n.setState({ lang: "en" });
     render(<StudioInspectorTypographySection selected={dummyTextEl} flowShapes={flowShapes} patchEl={vi.fn()} />);
-    fireEvent.click(screen.getByText("외형"));
+    fireEvent.click(screen.getByText("Text outline and shadow"));
 
     const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Flow text inside a shape" });
     expect(Array.from(select.options).find((option) => option.value === "rect")?.text).toBe("Rectangle 1");

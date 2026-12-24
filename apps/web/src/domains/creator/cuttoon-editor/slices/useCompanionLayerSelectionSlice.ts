@@ -12,7 +12,9 @@ import {
 } from "../../layer/studio-layer-lift-session-lazy";
 import type { StudioLayerNavigatorItem } from "../../layer/studio-layer-navigator";
 import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "../../layer/studio-layer-role-color";
+import { canColorStudioLayer } from "../../layer/studio-layer-view-color";
 import { isEffectivelyLocked } from "../../layer/layers";
+import { isStudioElementClipped } from "../../layer/studio-clip-base";
 import { studioLinked3dPassDestructiveEditReason } from "../../workspace/linked-3d-raster-edit-policy";
 import { useStudioCompanionRuntime } from "../../studio-page-companion-runtime";
 import { studioPaperVectorDocumentIneligibilityReason } from "../../brush/studio-paper-vector-eligibility";
@@ -23,7 +25,7 @@ import { resolveStudioWorkAssetReadableImageSource } from "../../project/work-as
 import type { DrawMode } from "../../workspace/editor-tool-model";
 import type { El } from "../../studio-element-model";
 import type { StudioWatermarkPreferenceRuntime } from "../../publishing/watermark-preferences-sqlite";
-import { translateNow } from "@/shared/lib/i18n";
+import { translateNow, useI18n } from "@/shared/lib/i18n";
 import {
   resolveStudioHostCanvasInsertionTarget
 } from "../../cuttoon-edit/studio-host-view-and-resize-helpers";
@@ -571,8 +573,10 @@ export function useCompanionLayerSelectionSlice({
   // 요소 객체가 커밋을 넘어 reference-stable(불변 업데이트)인 점을 이용해 아이템 객체도
   // 요소별로 재사용한다 — 레이어 내비게이터 행 memo가 "새 획 1개 추가" 커밋에서 기존 행을
   // 전부 다시 그리지 않게 하는 열쇠(입력이 같으면 같은 참조를 돌려준다).
+  // 이름을 짓지 않은 레이어는 화면 언어로 부르므로, 언어를 바꾸면 다시 만든다.
+  const lang = useI18n((state) => state.lang);
   const layerNavigatorItemCacheRef = useRef(
-    new WeakMap<El, { zIndex: number; masterEditMode: boolean; animTimeline: typeof animTimeline; item: StudioLayerNavigatorItem }>()
+    new WeakMap<El, { zIndex: number; masterEditMode: boolean; animTimeline: typeof animTimeline; lang: string; item: StudioLayerNavigatorItem }>()
   );
   const layerNavigatorItems: StudioLayerNavigatorItem[] = useMemo(() => {
     const cache = layerNavigatorItemCacheRef.current;
@@ -582,7 +586,8 @@ export function useCompanionLayerSelectionSlice({
         cached &&
         cached.zIndex === zIndex &&
         cached.masterEditMode === masterEditMode &&
-        cached.animTimeline === animTimeline
+        cached.animTimeline === animTimeline &&
+        cached.lang === lang
       ) {
         return cached.item;
       }
@@ -612,17 +617,19 @@ export function useCompanionLayerSelectionSlice({
         aiGenerated:
           ((element.type === "image" || element.type === "frame") && Boolean(element.aiProvenance)) ||
           (element.type === "frame" && Boolean(element.storyBeat?.textAiProvenance)),
-        clipBelow: element.clipBelow,
+        clipBelow: isStudioElementClipped(element),
         animated:
           element.type === "image" &&
           (element.isAnimatedGif === true || (element.frames?.length ?? 0) > 1 || hasTrack(animTimeline, element.id)),
         role: normalizeStudioLayerRole(element.layerRole),
         color: normalizeStudioLayerColor(element.layerColor),
+        emeresSourceId: element.emeresSourceId,
+        canShowColor: canColorStudioLayer(element),
       };
-      cache.set(element, { zIndex, masterEditMode, animTimeline, item });
+      cache.set(element, { zIndex, masterEditMode, animTimeline, lang, item });
       return item;
     });
-  }, [elements, masterEditMode, animTimeline]);
+  }, [elements, masterEditMode, animTimeline, lang]);
   forwardSlots.cancelRejectedSelectedGpuPendingStroke = cancelRejectedSelectedGpuPendingStroke;
   forwardSlots.currentCanvasInsertionTarget = currentCanvasInsertionTarget;
   return {

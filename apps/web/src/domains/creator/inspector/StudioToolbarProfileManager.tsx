@@ -41,8 +41,9 @@ export function StudioToolbarProfileManager({ value, onChange }: {
             ref={(node) => { if (node) buttons.current.set(profile.id, node); else buttons.current.delete(profile.id); }}
             onClick={() => onChange({ ...value, visibleIds: [...profile.visibleIds], view: profile.view, activeProfileId: profile.id })}>
             {profile.name}
+            {/* 눌린 상태는 aria-pressed가 알린다. 이름에 붙으면 상태에 따라 단추 이름이 바뀐다. */}
             {value.activeProfileId === profile.id && studioToolbarProfileMatches(profile, value)
-              ? <span className="ml-1.5 rounded bg-accent px-1 py-0.5 text-xs font-semibold text-on-accent">현재 구성</span>
+              ? <span aria-hidden="true" className="ml-1.5 rounded bg-accent px-1 py-0.5 text-xs font-semibold text-on-accent">현재 구성</span>
               : null}
           </button>
           <button type="button" className={action} aria-label={`${profile.name} 구성을 현재 배치로 업데이트`}

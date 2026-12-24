@@ -37,7 +37,7 @@ const page = (id: string, scale = 1): ScrollPreviewPage => ({
     { id: `${id}-f2`, type: "frame", x: 24 * scale, y: 1700 * scale, width: 672 * scale, height: 700 * scale },
   ] as unknown as ScrollPreviewPage["elements"],
 });
-const boxes = () => [...document.querySelectorAll("[data-page-thumbnail]")].map((thumbnail) => (thumbnail.parentElement as HTMLElement).style.aspectRatio);
+const boxes = () => [...document.querySelectorAll("[data-page-thumbnail]")].map((thumbnail) => thumbnail.closest("section")!.style.aspectRatio);
 
 describe("폭이 다른 페이지의 미리보기", () => {
   it("스크롤 미리보기와 독자 미리보기의 칸이 원고와 같은 비율이다", () => {

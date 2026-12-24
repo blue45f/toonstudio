@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   formatTrashDate,
@@ -64,7 +65,7 @@ export function StudioTeamTrashPanel() {
       try {
         const result = await restoreStudioTeamTrashWork(workId);
         setNotice(
-          t(`“${result.title}”을(를) 복원했어요.`, `Restored “${result.title}”.`),
+          t(resolveJosa`“${result.title}”을(를) 복원했어요.`, `Restored “${result.title}”.`),
         );
         await refresh();
       } catch {

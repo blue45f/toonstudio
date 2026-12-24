@@ -149,7 +149,7 @@ describe("Studio inspector focus, speed, and frame boundary", () => {
     expect(mounts).toEqual([
       { selectedType: "focusLines", props: sharedProps },
       { selectedType: "speedLines", props: sharedProps },
-      { selectedType: "frame", props: { ...sharedProps, onReplaceSplitFrames: "onReplaceSplitFrames" } },
+      { selectedType: "frame", props: { ...sharedProps, onCommitKnifeSplit: "onCommitKnifeSplit" } },
     ]);
     expect(descendants(leaf.file, ts.isJsxSelfClosingElement)
       .filter((element) => element.tagName.getText(leaf.file) === "StudioComicEffectV2Drawer"))

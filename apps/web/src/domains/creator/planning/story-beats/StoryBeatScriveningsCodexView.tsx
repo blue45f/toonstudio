@@ -59,6 +59,8 @@ import { StoryScriveningsInMediasResToolbar } from "./StoryScriveningsInMediasRe
 import { StoryScriveningsMruToolbar } from "./StoryScriveningsMruToolbar";
 import "./story-beat-story-atelier.css";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface PlotrScriveningsCodexViewProps {
   readonly scenes: readonly ScriptSceneCard[];
   readonly snapshots: readonly SceneSnapshotRecord[];
@@ -180,7 +182,7 @@ export function PlotrScriveningsCodexView({
     setUndoScenes(payload.previousScenes);
     onChange({ scenes: payload.nextScenes, snapshots });
     setDraftComposite(null);
-    setStatusMessage(`'${activeScene.title}'과 '${nextScene.title}'을 하나로 합쳤어요.`);
+    setStatusMessage(resolveJosa`'${activeScene.title}'과(와) '${nextScene.title}'을(를) 하나로 합쳤어요.`);
   };
 
   const handleUndoSplitMerge = () => {

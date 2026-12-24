@@ -8,6 +8,7 @@ import { StudioGradientMapPresetLibrary } from "../filter/StudioGradientMapPrese
 import { gradientMapFromFilterParams, gradientMapToFilterParams } from "../filter/studio-gradient-map-params";
 import type { StudioAdjustmentEntry } from "../filter/adjustment-stack";
 import { DEFAULT_GRADIENT_MAP, GRADIENT_MAP_PRESETS, normalizeGradientMap, type GradientMap } from "./gradient-map";
+import { gradientMapPresetCopy } from "../gradient/gradient-names";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -67,14 +68,14 @@ export function StudioGradientMapPanel({
       </div>
       <div className="space-y-0.5">
         <div className="flex justify-between text-[11px] text-fg-3">
-          <span>어두운 곳(0%)</span>
-          <span>중간톤</span>
-          <span>밝은 곳(100%)</span>
+          <span>{bt("어두운 곳(0%)", "Dark (0%)")}</span>
+          <span>{bt("중간톤", "Midtones")}</span>
+          <span>{bt("밝은 곳(100%)", "Light (100%)")}</span>
         </div>
         <div aria-hidden="true" className="h-4 w-full rounded border border-line" style={{ backgroundImage: gradientCss(value) }} />
       </div>
       <div className="grid grid-cols-2 gap-1.5">
-        {GRADIENT_MAP_PRESETS.map((preset) => (
+        {GRADIENT_MAP_PRESETS.map((preset) => ({ ...preset, ...gradientMapPresetCopy(bt, preset) })).map((preset) => (
           <button key={preset.id} type="button" onClick={() => onChange(preset.map)} title={preset.tip}
             style={{ backgroundImage: gradientCss(preset.map) }} className={CHIP_CLASS}>
             {preset.label}

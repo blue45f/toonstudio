@@ -272,11 +272,11 @@ export function classifyBoneNames(names: readonly string[], override?: Readonly<
 
   for (const [name, bone] of Object.entries(override ?? {})) {
     if (!isHumanoidBoneName(bone)) {
-      unmapped.push({ name, reasonKo: `override 값 '${bone}'이(가) 휴머노이드 본 어휘(55본) 밖입니다.` });
+      unmapped.push({ name, reasonKo: `override 값('${bone}')이 휴머노이드 본 어휘(55본) 밖입니다.` });
       continue;
     }
     if (taken.has(bone)) {
-      unmapped.push({ name, reasonKo: `본 '${bone}'은(는) 이미 다른 노드에 배정되어 있습니다(역방향 유일 위반).` });
+      unmapped.push({ name, reasonKo: `본('${bone}')은 이미 다른 노드에 배정되어 있습니다(역방향 유일 위반).` });
       continue;
     }
     mapped[name] = bone;
@@ -288,11 +288,11 @@ export function classifyBoneNames(names: readonly string[], override?: Readonly<
     if (name in mapped || unmapped.some((entry) => entry.name === name)) continue;
     const guess = guessHumanoidBone(name);
     if (!guess) {
-      unmapped.push({ name, reasonKo: `노드 '${name}'은(는) VRM·Mixamo·Blender(Rigify/VRoid) 본 명명 규칙에 맞지 않거나 끝 본(End)입니다.` });
+      unmapped.push({ name, reasonKo: `노드('${name}')는 VRM·Mixamo·Blender(Rigify/VRoid) 본 명명 규칙에 맞지 않거나 끝 본(End)입니다.` });
       continue;
     }
     if (taken.has(guess)) {
-      unmapped.push({ name, reasonKo: `노드 '${name}'의 추정 본 '${guess}'은(는) 이미 배정되어 건너뜁니다.` });
+      unmapped.push({ name, reasonKo: `노드 '${name}'의 추정 본('${guess}')은 이미 배정되어 건너뜁니다.` });
       continue;
     }
     mapped[name] = guess;

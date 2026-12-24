@@ -58,9 +58,9 @@ import {
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { studioToolHintFromLabel } from "../studio-tool-hints";
 import {
-  STUDIO_ERASE_TO_INTERSECTION_LABEL,
-  STUDIO_ERASE_TO_INTERSECTION_TIP,
-} from "../drawing/vector-erase-to-intersection-apply";
+  eraseToIntersectionLabel,
+  eraseToIntersectionTip,
+} from "../drawing/vector-erase-labels";
 import { StudioDualColorWell } from "../workspace/StudioDualColorWell";
 import {
   StudioLivingInkControls,
@@ -78,7 +78,7 @@ import type { StudioBrushSlot } from "./studio-brush-slots";
 import type { StudioStabilizerMode } from "./studio-stroke-stabilizer";
 import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa"; import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioDrawModeUi = "pen" | "pixel" | "eraser" | "shape";
 export type StudioSymmetryUi = "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
@@ -587,17 +587,17 @@ export function StudioDrawOptionsBar({
             <StudioToolHintTarget
               preferredSide="top"
               hint={studioToolHintFromLabel(
-                STUDIO_ERASE_TO_INTERSECTION_LABEL,
+                eraseToIntersectionLabel(),
                 eraseToIntersection
-                  ? `${STUDIO_ERASE_TO_INTERSECTION_TIP} 다시 누르면 일반 지우개로 돌아가요.`
-                  : STUDIO_ERASE_TO_INTERSECTION_TIP,
+                  ? `${eraseToIntersectionTip()} ${translateBilingualPair("studio.vectorErase", "다시 누르면 일반 지우개로 돌아가요.", "Press again to go back to the normal eraser.")}`
+                  : eraseToIntersectionTip(),
                 undefined,
                 "erase"
               )}
             >
               <button
                 type="button"
-                aria-label={STUDIO_ERASE_TO_INTERSECTION_LABEL}
+                aria-label={eraseToIntersectionLabel()}
                 aria-pressed={eraseToIntersection}
                 data-studio-erase-to-intersection="true"
                 onClick={onToggleEraseToIntersection}
@@ -889,7 +889,7 @@ export function StudioDrawOptionsBar({
                   key={chip.id}
                   hint={studioToolHintFromLabel(
                     `브러시 불투명도 · ${chip.label}`,
-                    `현재 브러시의 획 불투명도를 정확히 ${chip.label}로 설정해요. 이후 새로 그리는 획부터 이 농도가 적용돼요.`,
+                    resolveJosa`현재 브러시의 획 불투명도를 정확히 ${chip.label}(으)로 설정해요. 이후 새로 그리는 획부터 이 농도가 적용돼요.`,
                     undefined,
                     "opacity",
                     BRUSH_OPACITY_HINT_VARIANT[chip.id]

@@ -1,3 +1,4 @@
+import { assertStudioPublicDraftSaveBoundary } from "../../modules/creator/studio-public-draft-save-boundary";
 import { assertStudioAuthoringReader } from "../../modules/creator/studio-authoring-reader";
 import { validateCreatorStoryDoc } from "../creator-story-document-policy";
 import { readStudioLinkedPassAssetRows } from "../../modules/creator/studio-linked-pass-asset-admission";
@@ -389,6 +390,7 @@ export async function createWork(userId: string, input: CreatorWorkInput): Promi
   const doc = validateCreatorStoryDoc(input.doc ?? {});
   assertStudioAuthoringReader(doc, input.readerCapabilities ?? []);
   const status = parseStatus(input.status);
+  assertStudioPublicDraftSaveBoundary({ candidateDoc: doc, pages, pagesProvided: true, documentProvided: true, status, readerCapabilities: input.readerCapabilities ?? [] });
 
   // A brand-new random work ID cannot already own immutable cloud rows. Linked-pass creation must
   // therefore use the hidden provisional-work flow: provision ID -> upload rows -> locked update.
@@ -610,6 +612,10 @@ export async function updateWork(
       throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
     }
     await preserveCreatorReleaseAuthority(tx, id, fields, locked, options.legacyScheduleOnly ?? false);
+    assertStudioPublicDraftSaveBoundary({ workId: id, previousDoc: locked.doc, candidateDoc: Object.hasOwn(fields, "doc") ? fields.doc : locked.doc,
+      pages: Object.hasOwn(fields, "pages") ? fields.pages : locked.pages, pagesProvided: Object.hasOwn(fields, "pages"),
+      documentProvided: Object.hasOwn(fields, "doc"), status: fields.status ?? locked.status, previousStatus: locked.status,
+      readerCapabilities: patch.readerCapabilities ?? [], historicLegacyPromotion: options.legacyScheduleOnly });
     if (Object.hasOwn(fields, "doc")) await admitStudioRolePipelineFullDocument(tx, userId, id, fields.doc);
     if (Object.hasOwn(fields, "doc")) await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(tx, id, fields.doc, locked.doc, patch.readerCapabilities ?? []);
     await assertStudioBg3dRestDocumentInTransaction(tx, id, Object.hasOwn(fields, "doc") ? fields.doc : locked.doc, patch.readerCapabilities ?? [], locked.doc);

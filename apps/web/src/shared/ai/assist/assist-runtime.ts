@@ -14,7 +14,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
-import { UserAiTransportError } from "../user-ai-transport-error";
+import { isGenerativeAiOffError } from "../generative-ai-switch";
+import { UserAiTransportError, userAiTurnedOffError } from "../user-ai-transport-error";
 
 import {
   AssistGuardError,
@@ -94,6 +95,7 @@ function isBillingFailure(error: InstanceType<typeof Anthropic.APIError>): boole
 
 /** SDK·가드 오류를 기존 BYOK 전송이 쓰는 오류 모델(`UserAiTransportError`/`Error`)로 바꾼다. */
 export function mapAssistError(error: unknown): Error {
+  if (isGenerativeAiOffError(error)) return userAiTurnedOffError();
   if (error instanceof UserAiTransportError || error instanceof AssistGuardError) return error;
   if (error instanceof Anthropic.APIUserAbortError || error instanceof Anthropic.APIConnectionTimeoutError) {
     return new Error(CANCELLED_MESSAGE, { cause: error });

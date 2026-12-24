@@ -2,6 +2,7 @@
  * Quality Gates, Safety Guardrails, Register-Drift Audit & Mode C Ecosystem Chaining Engine (REQ-071 ~ REQ-100).
  */
 
+import { findJosaMarks } from "@/shared/lib/josa-mark-diagnostics";
 import type { KoreanSpeechRegister, TargetChannelId } from "../contracts";
 import {
   expandLensToChannelDraft,
@@ -126,7 +127,6 @@ const BANNED_CLICHES = [
 ] as const;
 const VAGUE_PLACEHOLDER_RE = /\[\s*(?:X|XX|X%|XX%|TBD|\.\.\.|수치|수치\s*입력|데이터\s*입력)\s*\]/i;
 const REGULATED_UNSAFE_RE = /(?:처방약\s*임의\s*중단|탈세\s*방법|무조건\s*레버리지\s*올인)/;
-const MECHANICAL_PARTICLE_RE = /(?:이\(가\)|을\(를\)|은\(는\)|과\(와\)|로\(으로\)|\(으\)로)/;
 
 const GENERIC_STOP_WORDS = new Set([
   "우리가", "모두가", "중요한", "이유는", "방법은", "성공하는", "더나은",
@@ -341,7 +341,7 @@ export function auditFreshIdeasQualityAndSafety(
   if (corpus.includes("!")) {
     violations.push({ code: "UNSLOP_EXCLAMATION", detailKo: "느낌표(!) 사용이 감지됐어요." });
   }
-  if (MECHANICAL_PARTICLE_RE.test(corpus)) {
+  if (findJosaMarks(corpus).length > 0) {
     violations.push({
       code: "MECHANICAL_PARTICLE",
       detailKo: "기계적 병기 조사(이(가)·을(를)·은(는)·과(와))가 감지됐어요.",

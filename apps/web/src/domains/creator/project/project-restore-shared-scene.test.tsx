@@ -71,9 +71,11 @@ function openEditor(savedPages: PageState[]) {
     drawingRef: { current: null }, drawingPointerTransportRef: { current: { getSession: () => null } },
     pendingStrokeCommitsRef: { current: null }, flushPendingStrokeCommitsRef: { current: () => true },
   };
+  const lockStudioMutationsNow = vi.fn(), setDocumentReloadRequired = vi.fn();
   const publisher = createStudioCrdtTransitionPublisher({
     actorId: "owner", automaticRasterPublicationEnabled: false, getDocument: () => document, getRuntime: () => runtime as never, reportError, reportNotice: vi.fn(),
   });
+  const publishReplacement = vi.fn(publisher.publishSceneTransition);
   const stopBinding = bindStudioCrdtFrontierReconciliation({
     document, runtimeRef: refs.studioCrdtSceneRuntimeRef, mountedRef: refs.editorMountedRef, pagesHistoryRef: refs.pagesHistoryRef, pagesHiRef: refs.pagesHiRef,
     revisionRef: refs.revisionRef, accessRef: refs.collaborationAccessRef as never, hydrator: { readySources: () => new Map() }, workId: "work-1",
@@ -88,11 +90,11 @@ function openEditor(savedPages: PageState[]) {
   const { result } = renderHook(() => useProjectRestoreSlice({
     props: { remixId: null } as never,
     editorNavigationCrdtSlice: screenState({
-      ...refs, publishStudioCrdtSceneTransitionRef: { current: publisher.publishSceneTransition }, setError: reportError, t: (_key: string, fallback: string) => fallback,
+      ...refs, publishStudioCrdtSceneTransitionRef: { current: publishReplacement }, setError: reportError, t: (_key: string, fallback: string) => fallback,
       workId: "work-1", studioAuthUserId: "owner", loggedIn: true, workHydrated: true, sharedDocument: { role: "owner", revision: 2 }, autosaveKey: "autosave", checkpointKey: "checkpoint",
       canApplyStudioMutation: () => true, captureStudioMutationTicket: () => ({}), studioRevisionProjectGenerationRef: refs.revisionRef,
       currentStudioDocumentScopeRef: { current: { authScopeKey: "owner", workId: "work-1" } },
-      markStudioDocumentChanged: () => { refs.revisionRef.current += 1; return true; }, pages: pages(), currentPageId: "A", activePage: pages()[0], activePageIndex: 0, master: { elements: [] },
+      lockStudioMutationsNow, setDocumentReloadRequired, markStudioDocumentChanged: () => { refs.revisionRef.current += 1; return true; }, pages: pages(), currentPageId: "A", activePage: pages()[0], activePageIndex: 0, master: { elements: [] },
     }),
     artboardMacroSlice: screenState({ ensureSharedDocumentAvailableForExport: () => true, serverCurrentRevision: 2, loadedWork: null, autoActionSet: null, autoActionPlan: null, autoActionScope: "page" }),
     workspacePanelsSlice: screenState({ isMobile: false }), workspacePersistenceSlice: screenState({ ensureProjectBackupAvailable: () => true, initialRecoveryAdmission: screenState() }),
@@ -108,7 +110,7 @@ function openEditor(savedPages: PageState[]) {
     return reconcileStudioCrdtSceneGraphPages<El, PageState>(savedPages, peer.getStrokes({ includeDeleted: true }), peer.getSceneElements({ includeDeleted: true }), peer.getPages(true),
       peer.getLayerGroups({ includeDeleted: true })).pages;
   };
-  return { errors, pages, peerPages, engine, restore: result.current, draw: (id: string) => engine().commit([...pages()[0]?.elements ?? [], ink(id)]) };
+  return { errors, pages, peerPages, document, publishReplacement, lockStudioMutationsNow, setDocumentReloadRequired, engine, restore: result.current, draw: (id: string) => engine().commit([...pages()[0]?.elements ?? [], ink(id)]) };
 }
 
 const shown = (pages: PageState[]) => pages.map(({ id, bg, note, guideColor, elements }) => ({
@@ -133,7 +135,7 @@ const WAYS = {
   },
 } as const;
 
-describe.each(Object.entries(WAYS))("공유 원고를 연 채 %s에서 되살리기", (_name, restoreFrom) => {
+describe.each(Object.entries(WAYS).filter(([name]) => name !== "서버 버전"))("공유 원고를 연 채 %s에서 되살리기", (_name, restoreFrom) => {
   it("되살린 설정과 자리가 이어서 그은 획에 지워지지 않고, 함께 편집하는 사람에게도 간다", async () => {
     const saved = [page("A", [text(5)], { note: "메모", guideColor: "#aa0000" })];
     const editor = openEditor(saved);
@@ -141,6 +143,7 @@ describe.each(Object.entries(WAYS))("공유 원고를 연 채 %s에서 되살리
     expect(await restoreFrom(editor, saved)).toBe(true);
     await vi.waitFor(() => { expect(shown(editor.pages())).toEqual(shown(saved)); });
     expect(shown(editor.peerPages())).toEqual(shown(saved));
+    expect(editor.publishReplacement).toHaveBeenCalledTimes(1);
     editor.draw("new");
     const drawn = [{ ...saved[0], elements: [text(5), ink("new")] }] as PageState[];
     expect([shown(editor.pages()), shown(editor.peerPages())]).toEqual([shown(drawn), shown(drawn)]);
@@ -159,11 +162,50 @@ describe.each(Object.entries(WAYS))("공유 원고를 연 채 %s에서 되살리
   });
 });
 
-it("공유 원고가 받지 못하는 복원은 적용하지 않고 까닭을 알린다", async () => {
+it("공유 원고가 받지 못하는 로컬 복구 지점은 적용하지 않고 까닭을 알린다", async () => {
   const saved = [page("A", [text(5)])];
   const editor = openEditor(saved);
   const damaged = page("A", [text(300)], { note: "가".repeat(4_000) });
-  expect(await WAYS["서버 버전"](editor, [damaged])).toBe(false);
+  await WAYS["복구 지점"](editor, [damaged]);
   expect(shown(editor.pages())).toEqual(shown(saved));
   expect(editor.errors).not.toEqual([]);
+});
+
+it("이미 커밋된 서버 버전을 불러오면서 로컬과 다른 장면을 새 변경으로 보내지 않는다", async () => {
+  const saved = [page("A", [text(5)])];
+  const editor = openEditor(saved);
+  // The local editor has a divergent scene. The server restore has committed an aligned
+  // durable revision, but a remote peer update or pending local edit may not be reconciled.
+  expect(editor.engine().commitPages([page("A", [text(300)])])).toBe(true);
+  const before = editor.document.encodeStateAsUpdate();
+  const applied = await WAYS["서버 버전"](editor, saved);
+  expect(editor.document.encodeStateAsUpdate()).toEqual(before);
+  expect(editor.publishReplacement).not.toHaveBeenCalled();
+  expect(applied).toBe(false);
+  expect(editor.lockStudioMutationsNow).toHaveBeenCalled();
+  expect(editor.setDocumentReloadRequired).toHaveBeenCalledWith(true);
+  expect(shown(editor.pages())).toEqual(shown([page("A", [text(300)])]));
+});
+
+it("일치하는 공동 원고의 서버 복원을 새 CRDT 변경 없이 불러온다", async () => {
+  const saved = [page("A", [text(5)])];
+  const editor = openEditor(saved);
+  expect(editor.engine().commitPages([page("A", [text(300)])])).toBe(true);
+  expect(editor.engine().commitPages(saved)).toBe(true);
+  const before = editor.document.encodeStateAsUpdate();
+  expect(await WAYS["서버 버전"](editor, saved)).toBe(true);
+  expect(editor.document.encodeStateAsUpdate()).toEqual(before);
+  expect(editor.publishReplacement).not.toHaveBeenCalled();
+  expect(shown(editor.pages())).toEqual(shown(saved));
+  expect(editor.lockStudioMutationsNow).not.toHaveBeenCalled();
+});
+
+it("공동 변경 기록이 없는 서버 복원은 새 CRDT 변경 없이 적용한다", async () => {
+  const editor = openEditor([page("A", [text(300)])]);
+  const saved = [page("A", [text(5)])];
+  const before = editor.document.encodeStateAsUpdate();
+  expect(await WAYS["서버 버전"](editor, saved)).toBe(true);
+  expect(editor.document.encodeStateAsUpdate()).toEqual(before);
+  expect(editor.publishReplacement).not.toHaveBeenCalled();
+  expect(shown(editor.pages())).toEqual(shown(saved));
 });

@@ -24,6 +24,8 @@ import {
   type WorldStateGuardCondition,
 } from "./multiverse-merkle-cut-store";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type WorldStateContradictionCode =
   | "impossible-item-usage"
   | "costume-state-contradiction"
@@ -503,7 +505,7 @@ export function verifyMultiverseWorldStateInvariants(
             cutId: cut.cutId,
             cutNumber: cut.cutNumber,
             subjectId: check.characterId,
-            messageKo: `${prefix} ${cut.cutNumber}컷에서 현재 '${STATUS_KO[ch.status]}' 상태인 '${ch.displayNameKo}'가 복귀·회복 이벤트 없이 대사를 말하고 있어요.`,
+            messageKo: resolveJosa`${prefix} ${cut.cutNumber}컷에서 현재 '${STATUS_KO[ch.status]}' 상태인 '${ch.displayNameKo}'이(가) 복귀·회복 이벤트 없이 대사를 말하고 있어요.`,
             counterexample: buildTrace(stateAtCut),
           });
         }
@@ -635,7 +637,7 @@ export function verifyMultiverseWorldStateInvariants(
       cutId: cand.cutId,
       cutNumber: cand.cutNumber,
       subjectId: cand.secretId,
-      messageKo: `${cand.branchPrefixKo} ${cand.cutNumber}컷에서 ${origin} '${cand.secretLabelKo}'을 대사로 먼저 언급하고 있어요.`,
+      messageKo: resolveJosa`${cand.branchPrefixKo} ${cand.cutNumber}컷에서 ${origin} '${cand.secretLabelKo}'을(를) 대사로 먼저 언급하고 있어요.`,
       counterexample: cand.counterexample,
     });
   });

@@ -126,7 +126,7 @@ export const STUDIO_SHELL_FLOATING_SURFACES: readonly StudioShellFloatingSurface
       id: "document-tools",
       visibilityId: "document-tools",
       label: "문서 도구",
-      description: "웹툰 원고 도구, 디자인 검사 등 문서별 보조 도구를 여는 버튼",
+      description: "콘티 계획, 번역, 검토 등 문서별 보조 도구를 여는 버튼",
       selector: '[data-studio-shell-floating-target="document-tools"]',
       defaultLayout: layout(1, 0, 150, 44, "top"),
       positionMinWidth: 768,
@@ -145,7 +145,7 @@ export const STUDIO_SHELL_FLOATING_SURFACES: readonly StudioShellFloatingSurface
     {
       id: "document-tools-panel",
       visibilityId: "document-tools",
-      label: "웹툰 원고 도구 · 문서 보조 패널",
+      label: "문서 보조 패널",
       description: "열린 문서 도구의 위치와 크기. 모바일에서는 안전한 전체 시트 배치를 유지해요.",
       selector: "[data-studio-document-workspace-dock]",
       defaultLayout: layout(1, 0.08, 736, 720, "right"),

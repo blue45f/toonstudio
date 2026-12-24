@@ -29,6 +29,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 registerI18nLocaleEntries("ko", {
   "studio.hostReason.paperVectorSelectFreehand": "자유선 펜 획 하나를 선택하세요.",
@@ -72,9 +73,9 @@ registerI18nLocaleEntries("ko", {
   "studio.hostLivingInk.actionClear": "지우기",
   "studio.hostLivingInk.scopeSelection": "선택 영역",
   "studio.hostLivingInk.scopeAll": "전체",
-  "studio.hostLivingInk.lockedSaveFailed": "문서가 잠겨 Living Ink {action}를 저장하지 못했어요.",
+  "studio.hostLivingInk.lockedSaveFailed": "문서가 잠겨 Living Ink {action}을(를) 저장하지 못했어요.",
   "studio.hostLivingInk.announce": "수채 번짐 · {scope} {action}",
-  "studio.hostLivingInk.actionFailed": "수채 번짐 {action}를 완료하지 못했어요.",
+  "studio.hostLivingInk.actionFailed": "수채 번짐 {action}을(를) 완료하지 못했어요.",
   "studio.hostError.liveStrokeSyncStartFailed": "실시간 획 동기화를 시작하지 못했어요.",
   "studio.hostError.liveStrokeSyncCloseFailed": "실시간 획 동기화를 닫지 못했어요.",
   "studio.hostError.liveStrokeSyncSendFailed": "실시간 획 동기화에 실패했어요.",
@@ -172,7 +173,7 @@ export function hostErrorText(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(params, token) ? String(params[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(params, token) ? params[token] : undefined,
   );
 }

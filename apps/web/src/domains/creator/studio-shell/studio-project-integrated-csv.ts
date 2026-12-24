@@ -42,11 +42,12 @@ export function buildProjectIntegratedIntegrityCsv(options: {
     "단계섹션",
     "세부화면",
     "진단실행여부",
-    "기본아티팩트",
-    "리비전수",
-    "감지항목수",
-    "차단항목수",
-    "검토요청가능",
+    "진단범위",
+    "예시아티팩트",
+    "예시리비전수",
+    "예시감지항목수",
+    "예시차단항목수",
+    "예시검토요청판정",
     "점검시각",
   ];
   const s = options.summary;
@@ -55,11 +56,12 @@ export function buildProjectIntegratedIntegrityCsv(options: {
     options.section,
     options.view,
     s ? "checked" : "pending",
+    "sample-only-not-current-manuscript",
     s?.artifactId ?? "-",
     s?.revisionCount ?? 0,
     s?.issueCount ?? 0,
     s?.blockerCount ?? 0,
-    s ? (s.canRequestReview ? "ready" : "blocked") : "-",
+    s ? (s.canRequestReview ? "sample-ready" : "sample-blocked") : "-",
     s?.checkedAt ?? "-",
   ];
   const lines = [header, row].map((cols) =>
@@ -85,5 +87,5 @@ export function downloadProjectIntegratedIntegrityCsv(options: {
 }): void {
   const csv = buildProjectIntegratedIntegrityCsv(options);
   const safeId = options.projectId.replace(/[^a-zA-Z0-9_-]/g, "-") || "project";
-  downloadCsvFile(`toonstudio-project-integrity-${safeId}-${options.section}.csv`, csv, { revokeDelayMs: 1000 });
+  downloadCsvFile(`toonstudio-workflow-sample-check-${safeId}-${options.section}.csv`, csv, { revokeDelayMs: 1000 });
 }

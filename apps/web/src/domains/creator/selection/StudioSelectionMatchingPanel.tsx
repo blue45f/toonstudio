@@ -7,6 +7,7 @@ import type {
 } from "../workspace/select-matching";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioSelectionMatchingPanelProps {
@@ -27,6 +28,7 @@ export function StudioSelectionMatchingPanel({
   onSelect,
   className,
 }: StudioSelectionMatchingPanelProps) {
+  const bt = useBilingual("studio.selectMatching");
   const selectId = useId();
   const descriptionId = useId();
   const [preferredCriterion, setPreferredCriterion] =
@@ -38,7 +40,7 @@ export function StudioSelectionMatchingPanel({
 
   return (
     <section
-      aria-label="같은 항목 선택"
+      aria-label={bt("같은 항목 선택", "Select matching")}
       data-studio-selection-matching-panel="true"
       data-inspector-section="selection.matching"
       data-inspector-section-open="true"
@@ -55,20 +57,20 @@ export function StudioSelectionMatchingPanel({
           <ListFilter size={14} strokeWidth={1.8} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold tracking-tight text-fg">같은 항목 선택</p>
+          <p className="text-xs font-extrabold tracking-tight text-fg">{bt("같은 항목 선택", "Select matching")}</p>
           <p className="mt-0.5 text-xs font-medium leading-relaxed text-fg-3">
-            현재 페이지의 보이는 레이어에서 같은 속성을 한 번에 찾아요.
+            {bt("현재 페이지의 보이는 레이어에서 같은 속성을 한 번에 찾아요.", "Finds visible items on this page that share a property.")}
           </p>
         </div>
       </div>
 
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-1.5">
         <label htmlFor={selectId} className="sr-only">
-          같은 항목 선택 기준
+          {bt("같은 항목 선택 기준", "Match by")}
         </label>
         <select
           id={selectId}
-          aria-label="같은 항목 선택 기준"
+          aria-label={bt("같은 항목 선택 기준", "Match by")}
           aria-describedby={descriptionId}
           data-inspector-control-id="selection.matching.criterion"
           data-inspector-priority="contextual"
@@ -84,14 +86,14 @@ export function StudioSelectionMatchingPanel({
         >
           {options.map((option) => (
             <option key={option.criterion} value={option.criterion}>
-              {option.label} · {option.count}개
+              {bt("{name} · {count}개", "{name} · {count}").replace("{name}", option.label).replace("{count}", String(option.count))}
             </option>
           ))}
         </select>
         <button
           type="button"
           onClick={() => onSelect(activeOption.criterion)}
-          aria-label={`${activeOption.label} ${activeOption.count}개 전체 선택`}
+          aria-label={bt("{name} {count}개 전체 선택", "Select all {count}: {name}").replace("{name}", activeOption.label).replace("{count}", String(activeOption.count))}
           aria-describedby={descriptionId}
           data-studio-select-matching-action={activeOption.criterion}
           data-inspector-control-id="selection.matching.select"
@@ -103,7 +105,7 @@ export function StudioSelectionMatchingPanel({
           })}
         >
           <MousePointer2 size={14} aria-hidden />
-          전체 선택
+          {bt("전체 선택", "Select all")}
         </button>
       </div>
 

@@ -15,6 +15,8 @@ import {
   type StoryworldScene,
 } from "./studio-storyworld-causality";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type StoryworldContinuityIssueCode =
   | "fact-initial-value-conflict"
   | "knowledge-use-absent"
@@ -100,7 +102,7 @@ function checkAbsentParticipants(project: StoryworldProject): StoryworldContinui
         id: issueId("knowledge-use-absent", [scene.id, use.characterId, use.factId]),
         code: "knowledge-use-absent",
         severity: "warning",
-        messageKo: `장면 "${scene.title}"에서 ${characterName.get(use.characterId) ?? use.characterId}가 지식을 사용하지만 장면 참여자에 없어요. 참여자에 넣거나 지식 사용을 지워야 해요.`,
+        messageKo: resolveJosa`장면 "${scene.title}"에서 ${characterName.get(use.characterId) ?? use.characterId}이(가) 지식을 사용하지만 장면 참여자에 없어요. 참여자에 넣거나 지식 사용을 지워야 해요.`,
         messageEn: `In scene "${scene.title}", ${use.characterId} uses knowledge but is not a participant. Add them as a participant or remove the knowledge use.`,
         evidence: [`장면 참여자: ${[...participants].join(", ") || "(없음)"}`, `지식 사용 인물: ${use.characterId}`, `사실: ${use.factId}`],
         target: { kind: "scene", id: scene.id, sceneId: scene.id },
@@ -147,7 +149,7 @@ function checkNeverAppearingCharacters(project: StoryworldProject): StoryworldCo
       id: issueId("character-never-appears", [character.id]),
       code: "character-never-appears" as const,
       severity: "info" as const,
-      messageKo: `캐릭터 "${character.name}"가 활성 장면 ${scenes.length}개 중 어디에도 참여자로 등장하지 않아요.`,
+      messageKo: resolveJosa`캐릭터 "${character.name}"이(가) 활성 장면 ${scenes.length}개 중 어디에도 참여자로 등장하지 않아요.`,
       messageEn: `Character "${character.name}" does not appear as a participant in any of the ${scenes.length} active scenes.`,
       evidence: [`활성 장면 수: ${scenes.length}`, `등장 장면 수: 0`],
       target: { kind: "character" as const, id: character.id },
@@ -174,7 +176,7 @@ function checkNeverReferencedFacts(project: StoryworldProject): StoryworldContin
       id: issueId("fact-never-referenced", [fact.id]),
       code: "fact-never-referenced" as const,
       severity: "info" as const,
-      messageKo: `사실 "${fact.label}"가 어떤 장면, 인물, 계약에서도 참조되지 않아요. 미사용 설정이거나 연결이 빠진 상태예요.`,
+      messageKo: resolveJosa`사실 "${fact.label}"이(가) 어떤 장면, 인물, 계약에서도 참조되지 않아요. 미사용 설정이거나 연결이 빠진 상태예요.`,
       messageEn: `Fact "${fact.label}" is not referenced by any scene, character, or contract. It is either unused or missing its links.`,
       evidence: [`주체: ${fact.subjectId}`, `속성 키: ${fact.key}`],
       target: { kind: "fact" as const, id: fact.id },

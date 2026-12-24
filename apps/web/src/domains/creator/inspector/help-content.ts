@@ -1,3 +1,5 @@
+import { helpRecipeEnglishText } from "./help-recipe-english";
+
 import type { StudioHelpCenterSection } from "../studio-help-center-channel";
 
 export type StudioContextHelpView = "home" | "tool" | "troubleshooting";
@@ -106,7 +108,7 @@ export const STUDIO_CONTEXT_HELP_GUIDES = [
       { title: "투명 영역 점검", body: "배경색을 바꾸거나 레이어를 숨겨 남은 픽셀이 없는지 확인해요." },
     ],
     tips: ["되돌리기를 반복하기보다 지우개 크기를 먼저 줄이는 편이 빨라요."],
-    troubleshooting: [{ symptom: "지워지지 않음", resolution: "레이어 잠금과 선택 영역을 확인하고, 편집 대상이 벡터나 텍스트 객체는 아닌지 보세요." }],
+    troubleshooting: [{ symptom: "지워지지 않음", resolution: "레이어 잠금과 퀵 마스크를 확인하고, 편집 대상이 벡터나 텍스트 객체는 아닌지 보세요." }],
     relatedRecipeIds: ["stroke-not-visible", "missing-object"],
     tutorialId: "eraser",
   },
@@ -276,7 +278,7 @@ export const STUDIO_CONTEXT_HELP_GUIDES = [
       { title: "경계 검사", body: "확대해 빠지거나 넘친 곳이 없는지 확인하고, 복잡한 부분은 퀵 마스크로 다듬어요." },
     ],
     tips: ["선택 테두리가 보이지 않더라도 선택이 남아 있을 수 있으니 동작 전 상태 표시를 확인하세요."],
-    troubleshooting: [{ symptom: "일부 영역만 그려짐", resolution: "전에 만든 선택 영역이 남아 있는지 확인하고, 필요하면 선택을 해제하세요." }],
+    troubleshooting: [{ symptom: "채우기나 보정이 일부에만 됨", resolution: "전에 만든 선택 영역이 남아 있는지 확인하고, 필요하면 선택을 해제하세요. 브러시로 긋는 선은 선택 영역에서 잘리지 않아요." }],
     relatedRecipeIds: ["stroke-not-visible", "selection-confusing"],
   },
   {
@@ -298,17 +300,17 @@ export const STUDIO_CONTEXT_HELP_GUIDES = [
   {
     id: "crop-canvas",
     commandIds: ["tool.crop"],
-    eyebrow: "캔버스",
-    title: "구도를 유지하며 캔버스 자르기",
-    summary: "최종 출력 비율을 먼저 정하고, 중요한 요소 둘레에 여백을 남긴 채 자를 범위를 조정해요.",
-    outcome: "중요한 장면을 잃지 않고 게시나 출력 용도에 맞는 구도를 만들 수 있어요.",
+    eyebrow: "자르기",
+    title: "그림과 페이지를 따로 자르기",
+    summary: "자르기 도구는 고른 그림 한 장만 잘라요. 페이지는 설정 패널의 «페이지» 탭에 있는 «페이지 자르기·늘리기»에서 잘라요.",
+    outcome: "그림에서 필요 없는 부분을 덜어 내거나, 페이지를 원하는 쪽으로 줄이고 늘릴 수 있어요.",
     steps: [
-      { title: "출력 목적 확인", body: "게시 위치나 내보내기 규격에 필요한 비율과 해상도를 먼저 확인해요." },
-      { title: "안전 여백 남기기", body: "말풍선, 글자, 인물 얼굴이 경계에 붙지 않게 여백을 남겨요." },
-      { title: "확정 전 축소 확인", body: "전체 보기로 시선 흐름과 잘린 요소가 없는지 확인한 뒤 적용해요." },
+      { title: "그림 자르기", body: "그림 레이어를 고르고 자르기 도구를 누른 뒤, 틀을 맞추고 적용해요." },
+      { title: "페이지 자르기", body: "페이지 크기를 적고 기준점을 고르거나, 요소를 고른 채 «선택에 맞춰 자르기»를 눌러요." },
+      { title: "밖으로 나간 요소 확인", body: "페이지 밖으로 나간 요소는 지워지지 않고 남아요. 무엇이 나가는지 누르기 전에 알려 줘요." },
     ],
-    tips: ["원본 크기로 다시 돌아갈 가능성이 있다면 자르기 전에 버전을 저장하세요."],
-    troubleshooting: [{ symptom: "필요한 요소가 잘림", resolution: "적용하기 전이면 취소하고, 이미 적용했다면 복구 기록에서 이전 상태를 골라 범위를 다시 잡으세요." }],
+    tips: ["위나 왼쪽을 늘리려면 기준점을 아래나 오른쪽으로 골라요. 그림이 그쪽에 붙어 있고 반대쪽이 늘어나요."],
+    troubleshooting: [{ symptom: "필요한 요소가 페이지 밖으로 나감", resolution: "되돌리기를 누르거나 페이지를 다시 늘리세요. 요소는 원고에 그대로 남아 있어요." }],
     relatedRecipeIds: ["save-and-recovery", "export-result"],
   },
   {
@@ -362,11 +364,11 @@ export const STUDIO_HELP_RECIPES = [
   {
     id: "stroke-not-visible",
     title: "선이나 지우개 결과가 보이지 않아요",
-    summary: "도구를 의심하기 전에 레이어, 선택 영역, 퀵 마스크, 색 상태를 차례로 확인하세요.",
+    summary: "도구를 의심하기 전에 레이어, 퀵 마스크, 색 상태를 차례로 확인하세요.",
     keywords: ["펜", "브러시", "선", "안그려짐", "지우개", "입력", "퀵마스크"],
     checks: [
       { title: "레이어", body: "지금 레이어가 보이는지, 잠겨 있지 않은지, 맞는 페이지에 있는지 확인해요." },
-      { title: "선택 상태", body: "남아 있는 선택 영역이나 퀵 마스크가 그릴 수 있는 범위를 막고 있지 않은지 확인해요." },
+      { title: "퀵 마스크", body: "켜져 있으면 그은 선이 그림이 아니라 선택 범위에 들어가요. 꺼서 일반 편집으로 돌아와요." },
       { title: "도구와 색", body: "현재 도구, 크기, 불투명도, 전경색 알파 값을 확인하고 짧게 시험 삼아 그어 봐요." },
     ],
     primaryAction: { type: "view", label: "현재 도구 확인", view: "tool" },
@@ -520,7 +522,7 @@ export function filterStudioHelpRecipes(query: string): readonly StudioHelpRecip
       [
         recipe.title,
         recipe.summary,
-        ...recipe.keywords,
+        ...recipe.keywords, helpRecipeEnglishText(recipe.id),
         ...recipe.checks.flatMap((check) => [check.title, check.body]),
       ].join(" "),
     );

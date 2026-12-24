@@ -20,6 +20,8 @@ import type {
   StudioWorkspacePersistenceSnapshot,
 } from "./workspace-menu-constants";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface UseWorkspaceCatalogActionsInput {
   readonly dialogRef: RefObject<HTMLElement | null>;
   readonly syncedState: StudioWorkspaceState;
@@ -145,7 +147,7 @@ export function createWorkspaceCatalogActions({
       const next = duplicateStudioWorkspace(syncedState, id);
       const duplicate = next.customWorkspaces.find((w) => !previousIds.has(w.id));
       const result = commitState(next);
-      announceCommitted(`“${duplicate?.name ?? "작업공간 복사본"}”을 만들었어요.`, result);
+      announceCommitted(resolveJosa`“${duplicate?.name ?? "작업공간 복사본"}”을(를) 만들었어요.`, result);
       if (duplicate) {
         setActionsWorkspaceId(duplicate.id);
         focusWorkspaceManagement(duplicate.id);
@@ -167,7 +169,7 @@ export function createWorkspaceCatalogActions({
     try {
       const workspace = resolveStudioWorkspace(syncedState, id);
       const result = commitState(moveStudioWorkspace(syncedState, id, direction));
-      announceCommitted(`“${workspace?.name ?? "내 작업공간"}”을 ${direction === "up" ? "위" : "아래"}로 옮겼어요.`, result);
+      announceCommitted(resolveJosa`“${workspace?.name ?? "내 작업공간"}”을(를) ${direction === "up" ? "위" : "아래"}로 옮겼어요.`, result);
       focusWorkspaceManagement(id);
       setConfirmDeleteId(null);
       setRenameWorkspaceId(null);

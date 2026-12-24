@@ -101,6 +101,8 @@ export interface PlanStudioBg3dLtLayersInput<
    * element. Its src must be the anchor raster, preventing a stale render/template pairing.
    */
   readonly newElementTemplate?: TElement & StudioBg3dLtImageElementLike<TScene>;
+  /** 새 묶음을 넣을 차례. 적지 않으면 맨 앞이다. 이미 있는 묶음을 고칠 때는 쓰지 않는다. */
+  readonly insertAt?: number | undefined;
 }
 
 /**
@@ -497,7 +499,7 @@ export function planStudioBg3dLtLayers<
   let operation: StudioBg3dLtLayerPlanSuccess<TElement>["operation"] = "insert";
   let bundleId: string | undefined;
   let groupId: string | undefined;
-  let insertionIndex = input.elements.length;
+  let insertionIndex = input.insertAt ?? input.elements.length;
   let commonGeometry: CommonGeometry | undefined;
   let bundleIndices: number[] = [];
   let bundleElements: Array<TElement & StudioBg3dLtImageElementLike<TScene>> = [];

@@ -1,154 +1,166 @@
-/**
- * 곡선 스플라인 말풍선 외곽선 및 다관절 꼬리 지연 드로어 (`StudioBubbleShapePanel` 내부 마운트).
- */
-import {
-  authorBalloonFromCurveControlPoints,
-  buildMultiJointBalloonTail,
-  type BalloonPoint2D,
-  type MultiJointTailKind,
-  type MultiJointTailPlan,
-} from "./studio-balloon-pen-and-tails";
+/** 말풍선 모양 패널의 «곡선 스플라인·다관절 꼬리» 서랍. 계산은 `studio-balloon-outline-tools.ts`가 한다. */
+import { useEffect, useRef, useState, type ReactElement } from "react";
 
-import type { ReactElement } from "react";
+import { hasCustomBubbleShape, type BubbleShapeTheme } from "./studio-bubble-custom-shape";
+import {
+  balloonHasTail,
+  balloonOutlineDropsStyle,
+  planBalloonOutline,
+  thoughtBalloonPatch,
+  type BalloonOutlineFailure,
+  type BalloonOutlineTool,
+} from "./studio-balloon-outline-tools";
+
+import type { BubbleEl } from "../studio-element-model";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+/** 단추가 바꿀 말풍선. */
+export interface StudioBalloonOutlineTarget {
+  readonly bubble: BubbleEl;
+  readonly theme: BubbleShapeTheme;
+  readonly onApply: (patch: Partial<BubbleEl>) => void;
+}
 
 export interface StudioBalloonPenAndTailsDrawerProps {
   readonly disabled: boolean;
-  readonly onConvert: () => void;
-  readonly onApplyCurveBalloonPoints?: (points: readonly number[]) => void;
-  readonly onApplyMultiJointTail?: (plan: MultiJointTailPlan) => void;
+  readonly target: StudioBalloonOutlineTarget;
 }
 
-const round2 = (v: number): number => Math.round(v * 100) / 100;
+const BUTTON_CLASS =
+  "inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:border-accent/45 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40";
 
-/**
- * 상위 편집기에서 별도 꼬리 전용 콜백(`onApplyMultiJointTail`)이 생략된 경우에도
- * 기본 둥근 말풍선 몸통과 다관절 꼬리/생각 방울 외곽선을 단일 폐곡선(`customShapePoints`)으로
- * 용접해 3종 꼬리 버튼이 항상 동작하도록 보장한다.
- */
-function mergeBalloonBodyWithTailPlan(plan: MultiJointTailPlan): number[] {
-  const vertices: BalloonPoint2D[] = [
-    { x: 24, y: 0 },
-    { x: 156, y: 0 },
-    { x: 174, y: 10 },
-    { x: 180, y: 28 },
-    { x: 180, y: 92 },
-    { x: 174, y: 110 },
-    { x: 156, y: 120 },
+export function StudioBalloonPenAndTailsDrawer({ disabled, target }: StudioBalloonPenAndTailsDrawerProps): ReactElement {
+  const bt = useBilingual("studio.balloonOutlineTools");
+  const { bubble, theme, onApply } = target;
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<{ readonly bubbleId: string; readonly text: string } | null>(null);
+  const latestBubble = useRef<BubbleEl | null>(null);
+  useEffect(() => {
+    latestBubble.current = bubble;
+    return () => { latestBubble.current = null; };
+  }, [bubble]);
+
+  const edited = hasCustomBubbleShape(bubble.customShapePoints);
+  const thought = !edited && bubble.variant === "thought" && bubble.tail !== "none";
+  // 꼬리까지 한 번에 그린 말풍선은 어디가 꼬리인지 적혀 있지 않다. 그런 꼬리는 떼지 못하고 하나가 더 붙는다.
+  const replacesTail = balloonHasTail(bubble);
+  const refusalText = (reason: BalloonOutlineFailure): string => {
+    switch (reason) {
+      case "split":
+        return bt(
+          "꼬리와 말풍선이 한 덩어리로 이어지지 않아서 바꾸지 않았어요. 윤곽이 서로 엇갈리지 않게 점을 옮긴 뒤 다시 눌러 주세요.",
+          "Nothing changed: the tail and balloon don't join into one outline. Move the points so the outline doesn't cross itself, then try again.",
+        );
+      case "thought-dots":
+        return bt(
+          "생각 방울은 떨어져 있어서 한 윤곽에 담을 수 없어요. 말풍선 종류를 바꾸거나 꼬리를 없앤 뒤 눌러 주세요.",
+          "Thought bubbles are separate dots, so they can't join one outline. Change the balloon type or remove the tail, then try again.",
+        );
+      case "already-smooth":
+        return bt("이미 부드러운 곡선이라 바꾸지 않았어요.", "Nothing changed: the outline is already smooth.");
+      default:
+        return bt(
+          "윤곽을 계산하지 못해서 바꾸지 않았어요. 말풍선 크기를 조금 바꾼 뒤 다시 눌러 주세요.",
+          "Nothing changed: the outline couldn't be calculated. Resize the balloon slightly, then try again.",
+        );
+    }
+  };
+  const run = async (tool: BalloonOutlineTool) => {
+    setBusy(true);
+    setRefusal(null);
+    const result = await planBalloonOutline(bubble, theme, tool);
+    setBusy(false);
+    // 계산하는 사이에 말풍선이 바뀌었으면 옛 크기로 만든 윤곽을 덮어쓰지 않는다.
+    if (latestBubble.current !== bubble) return;
+    if (result.ok) onApply(result.patch);
+    else setRefusal({ bubbleId: bubble.id, text: refusalText(result.reason) });
+  };
+
+  const tools: readonly { readonly tool: BalloonOutlineTool; readonly label: string; readonly title: string }[] = [
+    {
+      tool: "spline",
+      label: bt("스플라인 곡선 윤곽", "Spline curve outline"),
+      title: edited
+        ? bt("찍어 둔 점을 모두 지나는 부드러운 곡선으로 이어요.", "Joins every point you placed with a smooth curve.")
+        : bt("말풍선 크기에 맞춘 부드러운 곡선 윤곽으로 바꿔요.", "Turns the balloon into a smooth curve that fits its size."),
+    },
+    {
+      tool: "jointed",
+      label: bt("다관절 대사 꼬리", "Jointed speech tail"),
+      title: replacesTail
+        ? bt(
+          "지금 꼬리 자리에 두 번 꺾인 꼬리를 이어 붙여요. 짧은 꼬리는 꺾임이 보이도록 길어져요.",
+          "Adds a tail that bends twice where the tail is now. A short tail gets longer so the bends show.",
+        )
+        : bt("두 번 꺾인 꼬리를 새로 이어 붙여요.", "Adds a new tail that bends twice."),
+    },
+    {
+      tool: "lightning",
+      label: bt("전파·번개 꼬리", "Radio/lightning tail"),
+      title: replacesTail
+        ? bt(
+          "지금 꼬리 자리에 지그재그 꼬리를 이어 붙여요. 짧은 꼬리는 꺾임이 보이도록 길어져요.",
+          "Adds a zigzag tail where the tail is now. A short tail gets longer so the bends show.",
+        )
+        : bt("지그재그 꼬리를 새로 이어 붙여요.", "Adds a new zigzag tail."),
+    },
   ];
 
-  if (plan.polygonVertices.length >= 3) {
-    for (let i = plan.polygonVertices.length - 1; i >= 0; i -= 1) {
-      vertices.push(plan.polygonVertices[i]!);
-    }
-  } else if (plan.thoughtDots.length > 0) {
-    for (let i = 0; i < plan.thoughtDots.length; i += 1) {
-      const dot = plan.thoughtDots[i]!;
-      vertices.push({ x: dot.cx + dot.rx, y: dot.cy });
-    }
-    const lastDot = plan.thoughtDots[plan.thoughtDots.length - 1]!;
-    vertices.push({ x: lastDot.cx, y: lastDot.cy + lastDot.ry });
-    for (let i = plan.thoughtDots.length - 1; i >= 0; i -= 1) {
-      const dot = plan.thoughtDots[i]!;
-      vertices.push({ x: dot.cx - dot.rx, y: dot.cy });
-    }
-  }
-
-  vertices.push(
-    { x: 24, y: 120 },
-    { x: 6, y: 110 },
-    { x: 0, y: 92 },
-    { x: 0, y: 28 },
-    { x: 6, y: 10 },
-  );
-
-  let minX = Infinity;
-  let minY = Infinity;
-  for (const pt of vertices) {
-    if (pt.x < minX) minX = pt.x;
-    if (pt.y < minY) minY = pt.y;
-  }
-
-  const out: number[] = [];
-  for (const pt of vertices) {
-    out.push(round2(pt.x - minX), round2(pt.y - minY));
-  }
-  return out;
-}
-
-export function StudioBalloonPenAndTailsDrawer({
-  disabled,
-  onConvert,
-  onApplyCurveBalloonPoints,
-  onApplyMultiJointTail,
-}: StudioBalloonPenAndTailsDrawerProps): ReactElement {
   return (
     <details className="rounded-lg border border-line/60 bg-panel/50 p-1.5 [word-break:keep-all]">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-2 py-1 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-raised/70">
-        <span>곡선 스플라인·다관절 꼬리</span>
+        <span>{bt("곡선 스플라인·다관절 꼬리", "Spline curves and jointed tails")}</span>
       </summary>
       <div className="mt-1.5 grid grid-cols-2 gap-1.5 px-1 pb-1">
-        <button
-          type="button"
-          disabled={disabled}
-          title="제어점 기반 매끄러운 스플라인 외곽선을 생성해요."
-          onClick={() => {
-            const authored = authorBalloonFromCurveControlPoints([
-              { x: 24, y: 8 },
-              { x: 156, y: 8 },
-              { x: 180, y: 64 },
-              { x: 156, y: 120 },
-              { x: 24, y: 120 },
-              { x: 0, y: 64 },
-            ]);
-            if (authored && onApplyCurveBalloonPoints) {
-              onApplyCurveBalloonPoints(authored.customShapePoints);
-            } else {
-              onConvert();
-            }
-          }}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:border-accent/45 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          스플라인 곡선 윤곽
-        </button>
-        {(
-          [
-            { kind: "speech" as MultiJointTailKind, label: "다관절 대사 꼬리" },
-            { kind: "lightning" as MultiJointTailKind, label: "전파·번개 꼬리" },
-            { kind: "thought" as MultiJointTailKind, label: "생각 방울 체인" },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.kind}
-            type="button"
-            disabled={disabled}
-            title={`${item.label} 외곽선을 생성해 적용해요.`}
-            onClick={() => {
-              const plan = buildMultiJointBalloonTail({
-                kind: item.kind,
-                root: { x: 90, y: 120 },
-                joints: [
-                  { x: 78, y: 148 },
-                  { x: 102, y: 172 },
-                ],
-                tip: { x: 84, y: 204 },
-              });
-              if (onApplyMultiJointTail) {
-                onApplyMultiJointTail(plan);
-                return;
-              }
-              const merged = mergeBalloonBodyWithTailPlan(plan);
-              if (onApplyCurveBalloonPoints && merged.length >= 6) {
-                onApplyCurveBalloonPoints(merged);
-              } else {
-                onConvert();
-              }
-            }}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:border-accent/45 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {item.label}
+        {tools.map(({ tool, label, title }) => (
+          <button key={tool} type="button" disabled={disabled || busy} title={title} onClick={() => void run(tool)} className={BUTTON_CLASS}>
+            {label}
           </button>
         ))}
+        <button
+          type="button"
+          disabled={disabled || busy || edited || thought}
+          title={thought
+            ? bt("이미 생각 방울 꼬리가 있어요.", "This balloon already has thought dots.")
+            : bt("동그라미 방울 꼬리가 있는 생각 말풍선으로 바꿔요.", "Changes this to a thought balloon with a dotted tail.")}
+          onClick={() => { setRefusal(null); onApply(thoughtBalloonPatch(bubble)); }}
+          className={BUTTON_CLASS}
+        >
+          {bt("생각 말풍선으로 바꾸기", "Change to thought balloon")}
+        </button>
       </div>
+      <p className="px-1 pb-1 text-xs leading-relaxed text-fg-3">
+        {edited && !replacesTail
+          ? bt(
+            "다듬은 윤곽은 그대로 두고 꼬리를 하나 새로 이어 붙여요. 직접 그린 꼬리가 있으면 그대로 남아요. 생각 방울은 떨어져 있어서 직접 만든 윤곽에는 붙일 수 없어요. 실행 취소 한 번이면 돌아와요.",
+            "Your edited outline stays as it is and one new tail is attached. If you drew a tail yourself, that stays too. Thought dots are separate, so they can't be added to a custom outline. One undo brings everything back.",
+          )
+          : edited
+          ? bt(
+            "다듬은 윤곽은 그대로 두고 꼬리만 새로 이어 붙여요. 생각 방울은 떨어져 있어서 직접 만든 윤곽에는 붙일 수 없어요. 실행 취소 한 번이면 돌아와요.",
+            "Your edited outline stays as it is and only a new tail is attached. Thought dots are separate, so they can't be added to a custom outline. One undo brings everything back.",
+          )
+          : bt(
+            "곡선 윤곽과 꺾인 꼬리는 직접 만든 윤곽이 돼요. 그러면 꼬리 방향·길이·자동 부착 칸이 사라지고, 꼬리는 «점 편집»으로 고쳐요. 실행 취소 한 번이면 돌아와요.",
+            "The curve and bent tails become a custom outline. The tail direction, length, and auto-attach controls then disappear, and you edit the tail by moving points. One undo brings everything back.",
+          )}
+        {bubble.tailAnchorId || bubble.tailAnchorPoint
+          ? ` ${bt(
+            "직접 만든 윤곽의 꼬리는 붙여 둔 대상을 따라가지 않아요. «되돌리기»로 기본 모양이 되면 다시 따라가요.",
+            "On a custom outline the tail stops following what it was attached to. It follows again when you revert to the standard shape.",
+          )}`
+          : null}
+        {balloonOutlineDropsStyle(bubble)
+          ? ` ${bt(
+            "점선 테두리와 그라데이션, 이 종류만의 색은 직접 만든 윤곽에 나타나지 않아요.",
+            "Dashed borders, gradients, and this type's own colors don't show on a custom outline.",
+          )}`
+          : null}
+      </p>
+      <p role="status" className="px-1 text-xs leading-relaxed text-warning empty:hidden">
+        {refusal?.bubbleId === bubble.id ? refusal.text : null}
+      </p>
     </details>
   );
 }

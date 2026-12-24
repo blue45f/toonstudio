@@ -81,6 +81,7 @@ const BASE_STATE: StudioMainMenuBuilderState = {
   activeToolCommandId: "tool.pen",
   pixelSelectionTool: null,
   quickMaskActive: false,
+  objectLassoActive: false,
   animationTimelineOpen: false,
   onionSkinEnabled: false,
   documentCommentsOpen: false,
@@ -223,7 +224,9 @@ describe("§15.3 menu group spec", () => {
       // 메뉴 문을 얻어 extras(41 → 42). §15.3 행이 없는 우리 동선이라 has가 아닌 extras다.
       // 창 ▸ 이 기기에서 할 수 있는 작업(window/device-guide)도 §15.3 행이 없는 폰·태블릿 기기 안내 문이라 extras(42 → 43).
       // 파일 ▸ 그리기 과정 타임랩스(file/timelapse)도 §15.3 행이 없어 extras(43 → 44).
-      extras: 44,
+      // 선택 ▸ 올가미로 요소 고르기(select/object-lasso)는 픽셀이 아니라 요소를 골라서 Lasso 행에 넣지 않는다. extras(44 → 45).
+      // 보기 ▸ 열었을 때와 비교(view/compare-opening)도 §15.3 행이 없어 extras(45 → 46).
+      extras: 46,
     });
   });
 

@@ -71,7 +71,7 @@ registerI18nLocaleEntries("ko", {
   "studio.bg3d.skpSource.next": "다음",
   "studio.bg3d.skpSource.applyCamera": "이 평행 카메라 적용",
   "studio.bg3d.skpSource.applyingCamera": "평행 카메라 적용 중",
-  "studio.bg3d.skpSource.cameraApplied": "파서가 읽은 평행 카메라 ‘{name}’를 적용했어요. 다른 Page 상태는 적용하지 않았어요.",
+  "studio.bg3d.skpSource.cameraApplied": "파서가 읽은 평행 카메라 ‘{name}’을(를) 적용했어요. 다른 Page 상태는 적용하지 않았어요.",
   "studio.bg3d.skpSource.perspectiveCameraApplied": "원근 카메라 ‘{name}’의 구도를 세로 화각 추정으로 적용했어요.",
   "studio.bg3d.skpSource.cameraError": "원본 카메라를 적용하지 못했어요. 다시 시도하세요.",
   "studio.bg3d.skpSource.download": "검증된 원본 정보 JSON 내려받기",

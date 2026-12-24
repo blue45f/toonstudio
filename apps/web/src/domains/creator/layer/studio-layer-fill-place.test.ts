@@ -44,4 +44,10 @@ describe("채우기 결과의 자리", () => {
     expect(insertStudioFillIntoLayer(page, fill, 0, paint).map(({ id }) => id)).toEqual(["fill", "ink"]);
     expect(insertStudioFillIntoLayer(page, fill, 0, top).map(({ id }) => id)).toEqual(["ink", "fill"]);
   });
+  it("밑그림만 든 레이어에 채운 색도 밑그림이다", () => {
+    const rough = { ...el("sketch", "draft"), layerRole: "rough" } as El;
+    const roleOf = (elements: readonly El[]) => elements.find(({ id }) => id === "fill")?.layerRole;
+    expect(roleOf(insertStudioFillIntoLayer([rough], fill, 1, "draft"))).toBe("rough");
+    expect(roleOf(insertStudioFillIntoLayer([rough, el("ink", "draft")], fill, 1, "draft"))).toBeUndefined();
+  });
 });

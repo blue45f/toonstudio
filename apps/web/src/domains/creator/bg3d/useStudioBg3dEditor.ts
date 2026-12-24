@@ -56,7 +56,7 @@ import {
 } from "./studio-bg3d-organization-mutation";
 import { buildStudioBg3dOrganizationView } from "./studio-bg3d-scene-organization";
 import { collectStudioBg3dSkpSources } from "./studio-bg3d-skp-sidecar";
-import { readStudioBg3dUnappliedDraft, resolveStudioBg3dPropsWithUnappliedDraft, studioBg3dUnappliedDraftScopeKey } from "./studio-bg3d-draft-session";
+import { resolveStudioBg3dOpening, type StudioBg3dOpening } from "./studio-bg3d-opening";
 import { scheduleStudioScene3dIdlePrewarm } from "../scene-3d/studio-scene3d-idle-prewarm";
 
 import type { StudioBg3dOutlinerMutationAction } from "./studio-bg3d-outliner-mutation";
@@ -68,39 +68,16 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     duplicateBgCustomModelInstance,
     duplicatePrimitive,
   } = R;
-  const draftSessionLatchRef = R.useRef<{
-    openKey: string | null;
-    draftScopeKey: string | null;
-    source: unknown;
-    snapshot: ReturnType<typeof readStudioBg3dUnappliedDraft>;
-    resolution: ReturnType<typeof resolveStudioBg3dPropsWithUnappliedDraft<StudioBackground3DProps>>;
-  } | null>(null);
-  const currentDraftOpenKey = props.open
-    ? JSON.stringify([props.sharedStageSessionScopeKey, props.operation ?? "insert", props.cutWorkId, props.cutDocumentKey])
-    : null;
-  // 열 때 본 초안만 복원한다. 원고 모듈이 늦게 준비되거나 인물이 교체되면 같은 초안을 다시 검증한다.
-  const draftScopeKey = studioBg3dUnappliedDraftScopeKey(props);
-  let latch = draftSessionLatchRef.current;
-  if (latch?.draftScopeKey !== draftScopeKey) latch = null;
-  if (!latch || latch.openKey !== currentDraftOpenKey || (latch.snapshot?.cast && latch.source !== props.sharedSceneSession)) {
-    const snapshot = latch?.openKey === currentDraftOpenKey ? latch.snapshot
-      : props.open ? readStudioBg3dUnappliedDraft(draftScopeKey) : null;
-    latch = {
-      openKey: currentDraftOpenKey, draftScopeKey,
-      source: props.sharedSceneSession,
-      snapshot,
-      resolution: props.open
-        ? resolveStudioBg3dPropsWithUnappliedDraft(props, snapshot)
-        : { effectiveProps: props, unappliedDraftEligible: false, restoredDraft: null },
-    };
-    draftSessionLatchRef.current = latch;
-  }
-  const { unappliedDraftEligible, restoredDraft, effectiveProps } = latch.resolution;
+  const openingRef = R.useRef<StudioBg3dOpening | null>(null);
+  const opening = resolveStudioBg3dOpening(props, openingRef.current);
+  openingRef.current = opening;
+  const currentDraftOpenKey = opening.openKey;
+  const { unappliedDraftEligible, restoredDraft, effectiveProps } = opening.resolution;
   const effectiveEditorProps = props.open && restoredDraft
-    ? { ...props, initialScene: restoredDraft.document,
+    ? { ...props, initialScene: opening.openingScene,
       ...(restoredDraft.cast ? { sharedSceneSession: effectiveProps.sharedSceneSession } : {}) }
     : props;
-  const h = useStudioBg3dEditorState(effectiveEditorProps);
+  const h = useStudioBg3dEditorState(effectiveEditorProps, opening);
   const resourceRecoveryHost = Object.assign(h, {
     recoveryQuality: useStudioBg3dRecoveryQuality(currentDraftOpenKey),
     ...useStudioBg3dCameraFrameLock(currentDraftOpenKey),

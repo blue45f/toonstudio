@@ -6,7 +6,8 @@ import { FirstRunChecklist, type FirstRunChecklistStep } from "@/shared/componen
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
-import { translateParallelBilingualCopy, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { translateParallelBilingualCopy } from "@/shared/lib/i18n-bilingual-tree";
 
 import "./studio-project-library-empty-visual.css";
 

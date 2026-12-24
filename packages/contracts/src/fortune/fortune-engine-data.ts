@@ -467,7 +467,7 @@ export function getFallbackSajuInterpretation(saju: SajuResult, character: Fortu
   const persona = analysis.personality;
   const useStr =
     analysis.strength === "신강"
-      ? `기운이 강한 신강 사주라, 넘치는 힘을 ${analysis.usefulElement}(으)로 흘려보내면 더 빛나요`
+      ? `기운이 강한 신강 사주라, 넘치는 힘을 ${withParticle(analysis.usefulElement, "으로", "로")} 흘려보내면 더 빛나요`
       : analysis.strength === "신약"
         ? `기운을 도와줄 뿌리가 필요한 신약 사주라, ${analysis.usefulElement}의 기운으로 채우면 단단해져요`
         : `오행이 비교적 고른 중화 사주라, 가장 옅은 ${withParticle(analysis.usefulElement, "을", "를")} 더하면 균형이 살아나요`;

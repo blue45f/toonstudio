@@ -10,6 +10,8 @@ import {
   buildWeb3dBlenderChoreographySections,
 } from "./technical-spec-builder";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface ChannelDraftHeadlineVariants {
   readonly directThesisKo: string;
   readonly tensionQuestionKo: string;
@@ -90,11 +92,6 @@ const TRANSLATIONESE_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
     "검증된",
   ],
   [/supercharge|paradigm\s+shift|game-changer|unlock\s+the\s+full\s+potential/gi, "기준선 개선"],
-  [/이\(가\)|가\(이\)/g, "이"],
-  [/을\(를\)|를\(을\)/g, "을"],
-  [/은\(는\)|는\(은\)/g, "은"],
-  [/과\(와\)|와\(과\)/g, "와"],
-  [/로\(으로\)|으로\(로\)|\(으\)로/g, "으로"],
 ];
 
 /** [haera, haeyo, hapsyo] 한국어 어미 대칭 변환 사전 (REQ-066). */
@@ -296,7 +293,8 @@ export function localizeKoreanEditorialCopy(
       text = text.replace(getCachedCaseInsensitivePhraseRegex(cleaned, "gi"), "검증된 기준");
     }
   }
-  text = text
+  // 낱말을 모두 바꾼 뒤에 골라야 바뀐 말에 맞는 조사가 붙는다.
+  text = resolveJosa(text)
     .replace(MULTI_INLINE_SPACE_RE, " ")
     .replace(LINE_EDGE_WHITESPACE_RE, "")
     .trim();

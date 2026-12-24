@@ -425,7 +425,6 @@ const GUARDED_FILES = [
   "hybrid-dcc/StudioHybridDccTransformUtilities.tsx",
   "hybrid-dcc/StudioHybridDccViewportParts.tsx",
   "layer/StudioLayerCompsPanel.tsx",
-  "layer/StudioLayerEffectsStackPanel.tsx",
   "layer/StudioLayerNavigatorBatchBar.tsx",
   "layer/StudioLayerNavigatorTree.tsx",
   "lettering/StudioBubbleAnchorPanel.tsx",

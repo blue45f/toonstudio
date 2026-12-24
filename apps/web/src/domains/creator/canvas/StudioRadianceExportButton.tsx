@@ -1,6 +1,9 @@
 import { useState } from "react";
 
+import { causeText } from "../workspace/cause-text";
+
 import { loadPixelEditImage } from "./studio-canvas-image-io";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 async function radianceBytesForImage(src: string): Promise<Uint8Array> {
   const { encodeStudioRasterInterchange } = await import("../render/studio-raster-interchange");
@@ -22,13 +25,14 @@ async function radianceBytesForImage(src: string): Promise<Uint8Array> {
 }
 
 export function StudioRadianceExportButton({ src }: { readonly src: string }) {
+  const bt = useBilingual("studio.radianceExport");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
     <div className="space-y-1">
       <button
         type="button"
-        aria-label="Radiance로 받기"
+        aria-label={bt("Radiance로 받기", "Download as Radiance (.hdr)")}
         disabled={busy || src.length === 0}
         className="min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-60"
         onClick={() => {
@@ -45,12 +49,12 @@ export function StudioRadianceExportButton({ src }: { readonly src: string }) {
               URL.revokeObjectURL(url);
             })
             .catch((reason: unknown) => {
-              setError(reason instanceof Error ? reason.message : "Radiance로 저장하지 못했어요.");
+              setError(causeText(reason, bt("Radiance로 저장하지 못했어요.", "Couldn't save it as Radiance.")));
             })
             .finally(() => setBusy(false));
         }}
       >
-        Radiance로 받기
+        {bt("Radiance로 받기", "Download as Radiance (.hdr)")}
       </button>
       {error ? <p className="text-[11px] text-fg-2">{error}</p> : null}
     </div>

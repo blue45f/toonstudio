@@ -31,6 +31,7 @@ import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
 import type { DrawEl, El } from "./studio-element-model";
 import type { PageState } from "./project/page-state";
 import type { StudioQualityWorkerClient } from "./workspace/quality-worker-client";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 import {
   resolveStudioPathBooleanReasonCode,
@@ -248,16 +249,11 @@ export function createStudioPageVectorOps(
         requestSequence,
         engineEpoch,
         refinement: operation === "simplify"
-          ? {
-              kind: "simplify",
-              tolerance: 0.25 + Math.min(1, Math.max(0, nodeSmoothStrength)) * 2.75,
-            }
+          ? { kind: "simplify", tolerance: 0.25 + Math.min(1, Math.max(0, nodeSmoothStrength)) * 2.75 }
           : {
               kind: "smooth",
-              smoothing: {
-                type: "catmull-rom",
-                factor: Math.min(1, Math.max(0, nodeSmoothStrength)),
-              },
+              strength: Math.min(1, Math.max(0, nodeSmoothStrength)),
+              smoothing: { type: "catmull-rom", factor: 0.5 },
             },
         signal: controller.signal,
       });
@@ -319,11 +315,11 @@ export function createStudioPageVectorOps(
         return;
       }
 
-      const nextElements = latestElements.map((element) =>
-        element === source ? result.replacement : element
-      );
-      const committed = commit(nextElements, undefined, targetPageId);
-      if (!committed) return;
+      if (result.replacement === source) {
+        return announceDrawingShortcut(translateBilingualPair("vector-refinement", "이 획에는 더 줄일 점이 없어요.", "This stroke has no extra points to remove."));
+      }
+      const nextElements = latestElements.map((element) => element === source ? result.replacement : element);
+      if (!commit(nextElements, undefined, targetPageId)) return;
       selectedIdRef.current = source.id;
       marqueeIdsRef.current = [];
       setSelectedId(source.id);

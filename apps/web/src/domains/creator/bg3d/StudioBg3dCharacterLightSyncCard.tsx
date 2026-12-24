@@ -1,14 +1,12 @@
-import { Check, Contrast, RefreshCw, SunMedium } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { Check, Contrast, SunMedium } from "lucide-react";
+import { useId, useMemo } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS,
   deriveCharacterLightSyncFromBg3dLighting,
-  dispatchStudioBg3d2dCharacterLightSync,
   resolveStudioBg3d2dLightSyncPreset,
-  type StudioBg3d2dCharacterLightSyncPayload,
   type StudioBg3d2dCharacterLightSyncResult,
   type StudioBg3d2dLightSyncPreset,
   type StudioBg3d2dRimBlendMode,
@@ -23,8 +21,6 @@ export interface StudioBg3dCharacterLightSyncCardProps {
   readonly onUpdateLighting: (patch: Partial<StudioBg3dLightingSettings>) => void;
   readonly onUpdateExposure: (value: number) => void;
   readonly onCommitLightingHistory?: () => void;
-  /** 1클릭 2D 캐릭터 광원 동기화 실행 시 최신 페이로드를 상위 에디터에 전달한다. */
-  readonly onSync2dCharacterLight?: (payload: StudioBg3d2dCharacterLightSyncPayload) => void;
 }
 
 const COMPASS_SIZE = 48;
@@ -45,21 +41,6 @@ function blendModeLabel(mode: StudioBg3d2dRimBlendMode, copy: (ko: string, en: s
 function gradientBarBackground(result: StudioBg3d2dCharacterLightSyncResult): string {
   const { shadow, midtone, highlight } = result.gradientMap;
   return `linear-gradient(90deg, ${shadow.color.srgbHex} 0%, ${midtone.color.srgbHex} 50%, ${highlight.color.srgbHex} 100%)`;
-}
-
-function buildResultSignature(result: StudioBg3d2dCharacterLightSyncResult): string {
-  const { normalizedInput, rimLight, shadowCast, gradientMap } = result;
-  return [
-    normalizedInput.azimuthDeg,
-    normalizedInput.elevationDeg,
-    normalizedInput.colorTemperatureK,
-    gradientMap.shadow.color.srgbHex,
-    gradientMap.midtone.color.srgbHex,
-    gradientMap.highlight.color.srgbHex,
-    rimLight.blendMode,
-    rimLight.thicknessPx,
-    shadowCast.angleDeg,
-  ].join("|");
 }
 
 function LightDirectionPreviewDiagram({
@@ -129,8 +110,8 @@ function LightDirectionPreviewDiagram({
 }
 
 /**
- * 3D 배경 광원·색온도를 2D 캐릭터 3단계 그라데이션 맵·역광 림라이트·그림자 방향으로
- * 1클릭 동기화하는 BG3D 조명 스튜디오 연결 카드.
+ * 지금 3D 장면의 빛으로 셈한 그림자색·중간색·밝은색과 빛 방향을 보여 주는 참고 카드.
+ * 2D 캐릭터에 넣는 길은 없다. 프리셋은 3D 장면의 조명과 노출만 바꾼다.
  */
 export function StudioBg3dCharacterLightSyncCard({
   lighting,
@@ -139,17 +120,9 @@ export function StudioBg3dCharacterLightSyncCard({
   onUpdateLighting,
   onUpdateExposure,
   onCommitLightingHistory,
-  onSync2dCharacterLight,
 }: StudioBg3dCharacterLightSyncCardProps) {
   const copy = useBilingual("StudioBg3dCharacterLightSyncCard");
   const titleId = useId();
-  const [lastSynced, setLastSynced] = useState<{
-    readonly signature: string;
-    readonly labelKo: string;
-    readonly labelEn: string;
-    readonly summaryKo: string;
-    readonly summaryEn: string;
-  } | null>(null);
 
   const activePreset = useMemo(
     () => resolveStudioBg3d2dLightSyncPreset(lighting, exposure),
@@ -159,37 +132,12 @@ export function StudioBg3dCharacterLightSyncCard({
     () => deriveCharacterLightSyncFromBg3dLighting(lighting, exposure),
     [lighting, exposure],
   );
-  const currentSignature = useMemo(() => buildResultSignature(syncResult), [syncResult]);
-  const isSyncedWithCurrent = lastSynced?.signature === currentSignature;
 
   const handleApplyPreset = (preset: StudioBg3d2dLightSyncPreset) => {
     if (disabled) return;
     onUpdateLighting(preset.bg3dLighting);
     onUpdateExposure(preset.exposure);
     onCommitLightingHistory?.();
-  };
-
-  const handleOneClickSync = () => {
-    if (disabled) return;
-    const labelKo = activePreset
-      ? `${activePreset.labelKo} ${activePreset.kelvinLabel}`
-      : `현재 3D 씬 ${syncResult.normalizedInput.colorTemperatureK}K`;
-    const labelEn = activePreset
-      ? `${activePreset.labelEn} ${activePreset.kelvinLabel}`
-      : `Live 3D scene ${syncResult.normalizedInput.colorTemperatureK}K`;
-    const receipt = dispatchStudioBg3d2dCharacterLightSync(syncResult, {
-      source: activePreset ? "preset" : "scene-3d",
-      presetId: activePreset?.id ?? null,
-      labelKo,
-    });
-    onSync2dCharacterLight?.(receipt.payload);
-    setLastSynced({
-      signature: currentSignature,
-      labelKo,
-      labelEn,
-      summaryKo: `림 ${syncResult.rimLight.thicknessPx.toFixed(1)}px (${syncResult.rimLight.blendMode}) · 그림자 ${Math.round(syncResult.shadowCast.angleDeg)}°`,
-      summaryEn: `Rim ${syncResult.rimLight.thicknessPx.toFixed(1)}px (${syncResult.rimLight.blendMode}) · Shadow ${Math.round(syncResult.shadowCast.angleDeg)}°`,
-    });
   };
 
   const stops = [
@@ -220,12 +168,12 @@ export function StudioBg3dCharacterLightSyncCard({
         <div className="min-w-0">
           <h3 id={titleId} className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <Contrast size={14} className="shrink-0 text-accent" aria-hidden />
-            <span>{copy("2D 캐릭터 광원 동기화", "2D character light sync")}</span>
+            <span>{copy("캐릭터 채색 참고", "Shading reference for characters")}</span>
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {copy(
-              "3D 배경의 태양각·색온도를 2D 캐릭터 그라데이션 맵과 역광 림라이트로 맞춰요.",
-              "Match 2D character gradient maps and rim lighting to the active 3D background sun angle and color temperature.",
+              "지금 3D 장면의 빛으로 셈한 그림자색, 밝은색, 빛 방향이에요. 2D 캐릭터를 칠할 때 보고 쓰세요. 그림에는 저절로 칠해지지 않아요.",
+              "Shadow and highlight colors and light directions worked out from this 3D scene. Use them as a guide when you shade 2D characters. Nothing is painted on your drawing.",
             )}
           </p>
         </div>
@@ -237,7 +185,7 @@ export function StudioBg3dCharacterLightSyncCard({
         </span>
       </div>
 
-      {/* 실시간 3D 씬 파생 미리보기(3단계 그라데이션 + 림/그림자 방향) */}
+      {/* 지금 장면에서 셈한 값(색 세 단계 + 빛·그림자 방향) */}
       <div className="mt-2.5 rounded-lg border border-line bg-card p-2.5">
         <div className="flex items-center gap-2.5">
           <LightDirectionPreviewDiagram
@@ -252,10 +200,10 @@ export function StudioBg3dCharacterLightSyncCard({
               <span className="font-semibold text-fg">
                 {activePreset
                   ? copy(
-                      `${activePreset.labelKo} 프리셋 연동`,
-                      `${activePreset.labelEn} preset active`,
+                      `${activePreset.labelKo} 프리셋`,
+                      `${activePreset.labelEn} preset`,
                     )
-                  : copy("현재 3D 씬 직결", "Live 3D scene linked")}
+                  : copy("지금 3D 장면의 빛", "Light in this 3D scene")}
               </span>
               <span className="font-mono text-xs tabular-nums text-fg-3">
                 {copy(
@@ -317,15 +265,15 @@ export function StudioBg3dCharacterLightSyncCard({
         </div>
       </div>
 
-      {/* 웹툰 현장 즉시 프리셋 5종 */}
+      {/* 3D 장면의 조명과 노출을 바꾸는 프리셋 */}
       <div className="mt-2.5">
         <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-fg-2">
           <SunMedium size={13} className="shrink-0 text-accent" aria-hidden />
-          <span>{copy("웹툰 현장 광원 프리셋 5종", "5 webtoon lighting presets")}</span>
+          <span>{copy("3D 조명 프리셋 5종", "5 lighting presets for the 3D scene")}</span>
         </p>
         <div
           role="group"
-          aria-label={copy("웹툰 현장 광원 프리셋 5종", "5 webtoon lighting presets")}
+          aria-label={copy("3D 조명 프리셋 5종", "5 lighting presets for the 3D scene")}
           className="grid grid-cols-2 gap-1.5"
         >
           {STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS.map((preset) => {
@@ -337,8 +285,8 @@ export function StudioBg3dCharacterLightSyncCard({
                 disabled={disabled}
                 aria-pressed={selected}
                 aria-label={copy(
-                  `${preset.labelKo} ${preset.kelvinLabel} 캐릭터 광원 프리셋 선택`,
-                  `Select ${preset.labelEn} ${preset.kelvinLabel} character light preset`,
+                  `${preset.labelKo} ${preset.kelvinLabel} 3D 조명 프리셋 고르기`,
+                  `Use the ${preset.labelEn} ${preset.kelvinLabel} 3D lighting preset`,
                 )}
                 title={copy(preset.summaryKo, preset.summaryEn)}
                 data-testid={`bg3d-2d-light-sync-preset-${preset.id}`}
@@ -367,44 +315,6 @@ export function StudioBg3dCharacterLightSyncCard({
             );
           })}
         </div>
-      </div>
-
-      {/* 1클릭 2D 캐릭터 동기화 실행 버튼 */}
-      <div className="mt-2.5 flex flex-col gap-1.5">
-        <button
-          type="button"
-          disabled={disabled}
-          data-testid="bg3d-2d-character-light-sync-apply-btn"
-          onClick={handleOneClickSync}
-          className="inline-flex min-h-11 min-w-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
-        >
-          {isSyncedWithCurrent ? (
-            <Check size={14} className="shrink-0" aria-hidden />
-          ) : (
-            <RefreshCw size={14} className="shrink-0" aria-hidden />
-          )}
-          <span>
-            {isSyncedWithCurrent
-              ? copy("2D 캐릭터 광원 동기화 완료 (다시 적용)", "2D character light synced (re-apply)")
-              : copy("2D 캐릭터 광원 동기화", "Sync 2D character lighting")}
-          </span>
-        </button>
-
-        {lastSynced ? (
-          <p
-            aria-live="polite"
-            data-testid="bg3d-2d-character-light-sync-status"
-            className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs leading-relaxed text-fg-2"
-          >
-            <span className="font-semibold text-good">
-              {copy("적용됨", "Applied")}
-            </span>{" "}
-            · {copy(lastSynced.labelKo, lastSynced.labelEn)} ·{" "}
-            <span className="font-mono tabular-nums">
-              {copy(lastSynced.summaryKo, lastSynced.summaryEn)}
-            </span>
-          </p>
-        ) : null}
       </div>
     </section>
   );

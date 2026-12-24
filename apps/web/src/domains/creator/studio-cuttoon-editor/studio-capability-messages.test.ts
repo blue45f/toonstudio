@@ -231,7 +231,7 @@ describe("describeStudioCapabilityTier", () => {
       "이 기기의 CPU 코어 수(4개)가 '고급' 등급 기준(8개)에 못 미쳐 '표준' 등급으로 실행해요.",
     );
     expect(describeStudioCapabilityTier(classify({ deviceMemoryGb: 2 }))).toBe(
-      "이 기기의 메모리 용량(2GB)가 '표준' 등급 기준(4GB)에 못 미쳐 '경량' 등급으로 실행해요.",
+      "이 기기의 메모리 용량(2GB)이 '표준' 등급 기준(4GB)에 못 미쳐 '경량' 등급으로 실행해요.",
     );
   });
 });

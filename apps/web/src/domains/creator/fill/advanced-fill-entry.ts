@@ -19,6 +19,21 @@ export interface StudioAdvancedFillRasterCandidate {
   readonly id: string;
   /** Layer that holds this raster. */
   readonly groupId?: string;
+  /** Place on the page. A raster without one is taken to cover the page. */
+  readonly x?: number;
+  readonly y?: number;
+  readonly width?: number;
+  readonly height?: number;
+}
+
+interface FillPageSize { readonly width: number; readonly height: number }
+
+/**
+ * The bucket makes its color layers as large as the page. One that moved with a cut, or was left
+ * behind when the page grew, no longer covers the page, and nothing outside it can be filled.
+ */
+function isShortFillLayer({ id, x = 0, y = 0, width = Infinity, height = Infinity }: StudioAdvancedFillRasterCandidate, page: FillPageSize | undefined): boolean {
+  return page !== undefined && isStudioFillLayer(id) && (x > 1 || y > 1 || x + width < page.width - 1 || y + height < page.height - 1);
 }
 
 export interface StudioAdvancedFillEntryInput<
@@ -82,12 +97,22 @@ function pickContinuedRaster<Raster extends StudioAdvancedFillRasterCandidate>(
 
 type StudioAdvancedFillPlaceInput<Raster> =
   & Pick<StudioAdvancedFillEntryInput<StudioAdvancedFillRasterCandidate>, "layerId" | "existingRasterOnly">
-  & { readonly eligibleRasters: readonly Raster[]; readonly rasterLayers: readonly StudioAdvancedFillRasterCandidate[] };
+  & { readonly eligibleRasters: readonly Raster[]; readonly rasterLayers: readonly StudioAdvancedFillRasterCandidate[]; readonly page?: FillPageSize };
 
 /** Rasters the tool may continue, and whether a new color layer should be tried before them. */
 function planFillPlace<Raster extends StudioAdvancedFillRasterCandidate>(
-  { eligibleRasters, rasterLayers, layerId = null, existingRasterOnly = false }: StudioAdvancedFillPlaceInput<Raster>,
+  { eligibleRasters, rasterLayers, layerId = null, existingRasterOnly = false, page }: StudioAdvancedFillPlaceInput<Raster>,
 ): { readonly candidates: readonly Raster[]; readonly newColorFirst: boolean } {
+  const short = existingRasterOnly ? [] : eligibleRasters.filter((raster) => isShortFillLayer(raster, page));
+  if (short.length > 0) {
+    const whole = planFillPlace({
+      layerId, page,
+      eligibleRasters: eligibleRasters.filter((raster) => !short.includes(raster)),
+      rasterLayers: rasterLayers.filter((raster) => !isShortFillLayer(raster, page)),
+    });
+    // A color layer that still covers the page is continued. Otherwise a new one comes before any other image.
+    return whole.candidates.some(({ id }) => isStudioFillLayer(id)) ? whole : { candidates: short, newColorFirst: true };
+  }
   if (layerId !== null) {
     const here = eligibleRasters.filter((raster) => raster.groupId === layerId);
     if (here.length > 0) return { candidates: here, newColorFirst: false };
@@ -118,9 +143,9 @@ export function countStudioFillRasterChoices<Raster extends StudioAdvancedFillRa
  * Resolve Advanced Fill entry without mutating selection, history, or tool state.
  *
  * Precedence is intentionally strict:
- * 1. A selected eligible raster wins. The exception is a color layer the bucket made inside a
- *    layer other than the chosen one, unless the artist picked it after choosing the layer or the
- *    tool can only change an existing raster.
+ * 1. A selected eligible raster wins. The exception is a color layer the bucket made that sits in a
+ *    layer other than the chosen one or no longer covers the page, unless the artist picked it after
+ *    choosing the layer or the tool can only change an existing raster.
  * 2. When the chosen layer holds eligible rasters, only those are considered.
  * 3. When it holds none but the bucket already made a color layer elsewhere on the page, a new
  *    virtual vector target is planned so the color stays in the chosen layer.
@@ -143,9 +168,10 @@ export function resolveStudioAdvancedFillEntry<
   }
 
   const layerId = input.layerId ?? null;
+  const page = { width: input.vectorInput.width, height: input.vectorInput.height };
   const isLeftoverSelection = (raster: Raster) =>
-    !input.selectedByArtist && !input.existingRasterOnly
-    && layerId !== null && raster.groupId !== layerId && isStudioFillLayer(raster.id);
+    !input.selectedByArtist && !input.existingRasterOnly && isStudioFillLayer(raster.id)
+    && ((layerId !== null && raster.groupId !== layerId) || isShortFillLayer(raster, page));
   const selectedRaster = input.selectedRasterId === null
     ? null
     : eligibleRasters.find((raster) => raster.id === input.selectedRasterId) ?? null;
@@ -153,7 +179,7 @@ export function resolveStudioAdvancedFillEntry<
     return { mode: "selected-raster", target: selectedRaster, ineligibleRasters };
   }
 
-  const { candidates, newColorFirst } = planFillPlace({ ...input, eligibleRasters });
+  const { candidates, newColorFirst } = planFillPlace({ ...input, eligibleRasters, page });
   let vectorPlan: StudioAdvancedFillVectorTargetPlan | null = null;
   if (newColorFirst) {
     vectorPlan = planStudioAdvancedFillVectorTarget(input.vectorInput);

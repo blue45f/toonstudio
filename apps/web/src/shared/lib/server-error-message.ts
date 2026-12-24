@@ -51,6 +51,7 @@ function pickUserFacingCandidate(value: unknown): string | null {
  * NestJS / Zod / Core API 오류 응답에서 사용자에게 그대로 보여줄 수 있는 문구를 추출한다.
  * 기본 HTTP 상태 문구("Bad Request", "Forbidden", "Not Found")와 기계 식별자 토큰을 걸러내며,
  * 의미 있는 `payload.message`(문자열 또는 문자열 배열의 첫 유효 항목)를 `payload.error`보다 우선한다.
+ * 서버 문구에는 사용자가 입력한 이름이 섞일 수 있어 별도 교정하지 않는다.
  */
 export function extractUserFacingServerMessage(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;

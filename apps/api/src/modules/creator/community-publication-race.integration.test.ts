@@ -240,6 +240,75 @@ describe.skipIf(!target)("공개 전환과 원고 저장의 PostgreSQL 경쟁", 
     expect(await publication.getWork(id, outsider)).toBeNull();
   });
 
+  it("명시적인 밑그림 제외 공개 원본과 미공개 최신 raster를 같은 공개 캐시로 취급하지 않는다", async () => {
+    const { buildStudioPublicDraftProjection, STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY: projectionCap } =
+      await import("@toonstudio/contracts/studio-public-draft-projection");
+    const { CreatorCollaborationRepository } = await import("./creator-collaboration.repository");
+    const { CreatorService } = await import("./creator.service");
+    const { decodeCreatorWorkDataImage } = await import("./creator-work-media");
+    const { id, owner, outsider, releaseId } = await fixture(true);
+    const team = new CreatorCollaborationRepository();
+    const red = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
+    const white = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO5W2L8AAAAASUVORK5CYII=";
+    const rough = { ...manuscript.pagesList[0]!.elements[0]!, id: "rough", layerRole: "rough", text: "private rough source" };
+    const source = { ...manuscript, pagesList: [{ ...manuscript.pagesList[0]!, elements: [...manuscript.pagesList[0]!.elements, rough] }],
+      master: { elements: [{ ...rough, id: "master-rough", hidden: true }] } };
+    const excluded = { ...source, publicDraftProjection: buildStudioPublicDraftProjection(source, "exclude") };
+    const before = await read(id);
+    await raw.updateWork(owner, id, { doc: excluded, pages: [white], cover: white, baseRevision: before.revision, readerCapabilities: caps });
+    const revision = await read(id);
+    const projectedRelease = await publishing.createCreatorWorkRelease(owner, id);
+    await publishing.publishCreatorWorkRelease(owner, id, projectedRelease.id, { visibility: "public" });
+    expect(JSON.stringify((await publication.getWork(id, outsider))?.doc)).not.toContain("private rough source");
+    expect(JSON.stringify((await publication.getWork(id, owner))?.doc)).toContain("private rough source");
+    const prior = await read(id), oldReader = caps.filter(cap => cap !== projectionCap);
+    await expect(raw.updateWork(owner, id, { doc: source, baseRevision: prior.revision, readerCapabilities: oldReader })).rejects.toThrow();
+    await expect(raw.updateWork(owner, id, { doc: source, baseRevision: prior.revision, readerCapabilities: caps })).rejects.toThrow();
+    expect(await read(id)).toEqual(prior);
+    await team.invite(owner, id, outsider, "editor");
+    const invite = (await team.listInvitations(outsider, 50)).find(entry => entry.workId === id)!;
+    await team.respondToInvitation(outsider, id, "accept", invite.invitationId);
+    const included = { ...source, publicDraftProjection: buildStudioPublicDraftProjection(source, "include") };
+    // Authorized editors may update a captured snapshot using the existing choice but cannot
+    // change that publication decision on the owner's behalf.
+    await expect(team.saveSharedDocument(outsider, id, prior.revision, 0n, { doc: included, pages: [red] }, undefined, caps)).rejects.toThrow();
+    await expect(team.saveSharedDocument(outsider, id, prior.revision, 0n, { doc: excluded, pages: [red] }, undefined, oldReader)).rejects.toThrow();
+    const editorSnapshot = await team.getSharedDocument(outsider, id);
+    expect(JSON.stringify(editorSnapshot?.document.doc)).toContain("private rough source");
+    await team.saveSharedDocument(outsider, id, prior.revision, 0n, { doc: excluded, pages: [red] }, undefined, caps);
+    const saved = await read(id);
+    expect(saved.revision).toBe(prior.revision + 1);
+    // Old active release is immutable although current raw raster has changed.
+    expect((await publication.getWork(id, outsider))?.pages).toEqual([white]);
+    const rawMedia = { publicationMedia: undefined } as unknown as CreatorService;
+    const get = (actor: string, value: string) => CreatorService.prototype.getWorkMedia.call(rawMedia, id, { kind: "page", pageIndex: 0 },
+      decodeCreatorWorkDataImage(value)!.sha256, actor);
+    expect((await get(owner, red)).cacheControl).toContain("private");
+    await expect(get(outsider, red)).rejects.toThrow();
+    expect((await get(outsider, white)).cacheControl).toContain("public");
+    // Owner explicitly creates a new include capture and releases it.
+    const newCapture = await raw.updateWork(owner, id, { doc: included, pages: [red], baseRevision: saved.revision, readerCapabilities: caps });
+    expect(newCapture.revision).toBe(saved.revision + 1);
+    const newRelease = await publishing.createCreatorWorkRelease(owner, id);
+    await publishing.publishCreatorWorkRelease(owner, id, newRelease.id, { visibility: "public" });
+    expect(JSON.stringify((await publication.getWork(id, outsider))?.doc)).toContain("private rough source");
+    expect((await get(owner, red)).cacheControl).toContain("public");
+    // Even a damaged explicit manifest cannot expose the current authoring raster by falling
+    // back to its mutable raw row. Simulate only our isolated fixture's invalid object.
+    const invalidReleaseId = randomUUID();
+    await pool.query(`INSERT INTO creator_work_release (id,"workId","ownerUserId","releaseNo","workRevision",fingerprint,manifest,state)
+      VALUES($1,$2,$3,999,$4,$5,'{}'::jsonb,'published')`, [invalidReleaseId, id, owner, newCapture.revision + 1, "a".repeat(64)]);
+    await pool.query('UPDATE creator_work_publication SET "releaseId"=$1 WHERE "workId"=$2', [invalidReleaseId, id]);
+    expect(await publication.getWork(id, outsider)).toBeNull();
+    expect((await publication.listWorks({ viewerId: outsider, userId: owner })).some(work => work.id === id)).toBe(false);
+    expect(await publication.getWork(id, owner)).not.toBeNull();
+    const { restoreWorkRevision } = await import("./work-revision-service");
+    await expect(restoreWorkRevision(owner, id, 1, newCapture.revision, caps)).rejects.toThrow();
+    expect((await read(id)).revision).toBe(newCapture.revision);
+    expect(revision.revision).toBeGreaterThan(1);
+    expect(releaseId).not.toBe(projectedRelease.id);
+  }, 60_000);
+
   it("다른 사용자는 예약 릴리스를 취소하지 못하고 이미 공개된 릴리스는 예약 취소로 되돌리지 않는다", async () => {
     const { id, owner, outsider, releaseId } = await fixture(true);
     const before = await read(id), scheduled = await readPublication(id);

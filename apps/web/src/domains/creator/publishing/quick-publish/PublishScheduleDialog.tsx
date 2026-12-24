@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { publishScheduleStore } from "./publish-schedule-store";
 import {
@@ -421,7 +422,7 @@ export function PublishScheduleDialog({
           <div className="psched__error" role="alert">
             {lt("같은 시간대 예약이 있어요", "studio.publish.schedule.conflictTitle")}:{" "}
             {lt(
-              `${conflict.title}(${conflict.time})와 ${conflict.gap}분 간격이에요. 그래도 예약할까요?`,
+              resolveJosa`${conflict.title}(${conflict.time})과(와) ${conflict.gap}분 간격이에요. 그래도 예약할까요?`,
               "studio.publish.schedule.conflictBody",
               { title: conflict.title, time: conflict.time, gap: conflict.gap },
             )}

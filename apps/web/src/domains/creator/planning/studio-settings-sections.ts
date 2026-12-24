@@ -102,7 +102,7 @@ export const STUDIO_SETTINGS_SECTIONS: readonly StudioSettingsSection[] = [
   },
   {
     section: "element.layout",
-    labelEn: "Skew",
+    labelEn: "Slant",
     description: "이미지나 글자를 가로·세로로 비스듬히 기울여요.",
     words: ["비스듬히", "스큐", "skew", "shear"],
     needs: "image-or-text",

@@ -165,7 +165,7 @@ registerI18nLocaleEntries("ko", {
   "studio.hostStatus.sharedAssetsLoadFailed": "공유 소재를 불러오지 못했어요.",
   "studio.hostStatus.sharedAssetsNextLoadFailed": "다음 공유 소재를 불러오지 못했어요.",
   "studio.hostStatus.shotSaveToReferenceFailed": "현재 3D 샷을 AI 구도 참조에 저장하지 못했어요.",
-  "studio.hostStatus.slotSaveFailed": "슬롯 {slot}을 SQLite에 저장하지 못했어요.",
+  "studio.hostStatus.slotSaveFailed": "슬롯 {slot}을(를) SQLite에 저장하지 못했어요.",
   "studio.hostStatus.smudgeApplyFailed": "문지르기를 적용하지 못했어요.",
   "studio.hostStatus.stickerAssetsLoadFailed": "스티커 소재를 불러오지 못했어요.",
   "studio.hostStatus.strokeRecoveryKept": "입력 준비 중 접촉이 중단되어 원본을 획 복구에 보관했어요.",

@@ -60,7 +60,7 @@ export function buildAutoColorLayerPlan(input: {
     guarantee,
     layers: Object.freeze(layers),
     summaryKo: guarantee.level === "flat"
-      ? "층 분리 없음 · 한 장으로 합쳐진 결과예요. 밑색·명암을 따로 고치려면 기기 채색 층 분리를 쓰세요."
+      ? "층 분리 없음 · 한 장으로 합쳐진 결과예요. 밑색·명암을 따로 고치려면 자동 채색 힌트와 자동 명암을 쓰세요."
       : `선·밑색·명암 ${guarantee.separatedCount}개 층을 따로 편집할 수 있어요.`,
   });
 }

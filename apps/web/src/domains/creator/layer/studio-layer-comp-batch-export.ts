@@ -1,3 +1,4 @@
+import { isStudioDraftExportInProgress, withStudioDraftExportScope, type StudioDraftExportScope } from "../export/studio-draft-export";
 /**
  * 저장한 레이어 보기를 한꺼번에 내보낸다.
  *
@@ -7,15 +8,12 @@ import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { findStudioStageDocument, readStudioStageDocumentOnly } from "../canvas/studio-stage-document-only";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
 import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
+import { elementsMissingStudioImages, studioElementImageSources, type StudioCaptureMissingImages } from "../workspace/capture-missing-images";
 import { elementLabel } from "../workspace/element-label";
-import { isEffectivelyHidden } from "./layers";
 import { clearStudioLayerCompCaptureView, getRenderedStudioLayerCompCaptureView, getStudioLayerCompCaptureView, showStudioLayerCompCaptureView, type StudioLayerCompCaptureView } from "./studio-layer-comp-capture-view";
-import { shouldApplyLayerMask } from "./studio-layer-mask";
 
 import type { Stage } from "konva/lib/Stage";
 import type { PageState } from "../project/page-state";
-import type { El } from "../studio-element-model";
-import type { StudioCaptureMissingImages } from "../workspace/capture-missing-images";
 import type { StudioCaptureWaitOptions } from "../workspace/capture-readiness";
 import type { StudioLayerComp } from "./studio-layer-comps";
 
@@ -67,19 +65,10 @@ function downloadPicture(fileName: string, dataUrl: string): void {
   link.remove();
 }
 
-const imageSources = (element: El): readonly string[] => {
-  if (element.type !== "image") return [];
-  return element.maskSrc && shouldApplyLayerMask(element) ? [element.src, element.maskSrc] : [element.src];
-};
-
 /** 이 보기에 보여야 하는데 오지 않은 그림의 이름을 더한다. */
 function addMissingNames(page: PageState, missingImages: StudioCaptureMissingImages, names: Map<string, string>): void {
-  const onPage = new Set<string>();
-  for (const element of page.elements) {
-    const keys = [element.id, ...imageSources(element)];
-    for (const key of keys) onPage.add(key);
-    if (!isEffectivelyHidden(element, page.groups ?? []) && keys.some((key) => missingImages.get(key))) names.set(element.id, elementLabel(element));
-  }
+  const onPage = new Set(page.elements.flatMap((element) => [element.id, ...studioElementImageSources(element)]));
+  for (const element of elementsMissingStudioImages(page.elements, page.groups ?? [], missingImages)) names.set(element.id, elementLabel(element));
   for (const [key, isMissing] of missingImages) if (isMissing && !onPage.has(key)) names.set(key, "마스터 페이지의 그림");
 }
 
@@ -123,6 +112,13 @@ let isRunning = false;
 export async function exportStudioLayerComps(
   jobs: readonly LayerCompBatchExportJob[], host: LayerCompBatchExportHost, download = downloadPicture,
 ): Promise<void> {
+  if (isStudioDraftExportInProgress()) { host.announce("지금 하는 저장이나 내보내기가 끝난 뒤에 다시 눌러 주세요."); return; }
+  return withStudioDraftExportScope(undefined, (draftScope) => runStudioLayerCompExport(jobs, host, download, draftScope));
+}
+
+async function runStudioLayerCompExport(
+  jobs: readonly LayerCompBatchExportJob[], host: LayerCompBatchExportHost, download: typeof downloadPicture, draftScope: StudioDraftExportScope,
+): Promise<void> {
   const pageId = host.currentPageIdRef.current;
   const page = host.pagesHistoryRef.current[host.pagesHiRef.current]?.find(({ id }) => id === pageId);
   const comps = new Map((page?.layerComps ?? []).map((comp) => [comp.id, comp]));
@@ -147,7 +143,7 @@ export async function exportStudioLayerComps(
       let shown = captureView.page;
       try {
         const stage = await host.captureReadyStageForPage(shown, (ready) => { shown = ready; }, {
-          timeoutMs: Math.max(250, limit - Date.now()), nextFrame, missingImages,
+          timeoutMs: Math.max(250, limit - Date.now()), nextFrame, missingImages, draftScope,
           layerCompProjection: {
             original, projected: shown,
             isCurrent: () => getStudioLayerCompCaptureView() === captureView,

@@ -14,12 +14,13 @@ import {
   createEmptyStudioAdjustmentStack,
   normalizeStudioAdjustmentStack,
   studioAdjustmentDefaultParams,
-  studioAdjustmentEngineLabel,
   studioAdjustmentStackSerializedByteLength,
   type StudioAdjustmentEngineId,
   type StudioAdjustmentEntry,
   type StudioAdjustmentStack,
 } from "../filter/adjustment-stack";
+import { studioEffectRecipeEnglishWords } from "./effect-recipe-copy";
+import { studioEffectStackMessages } from "./effect-stack-messages";
 
 export const STUDIO_EFFECT_RECIPE_VERSION = 1 as const;
 
@@ -527,6 +528,7 @@ export function searchStudioEffectRecipes(
       recipe.description,
       studioEffectRecipeCategoryLabel(recipe.category),
       ...recipe.tags,
+      studioEffectRecipeEnglishWords(recipe),
     ].join(" "));
     return needles.every((needle) => haystack.includes(needle));
   });
@@ -817,18 +819,13 @@ function entryCostPoints(entry: StudioAdjustmentEntry): number {
   return cost;
 }
 
-function duplicateEngineLabels(entries: readonly StudioAdjustmentEntry[]): string[] {
-  const counts = new Map<StudioAdjustmentEngineId, number>();
-  for (const entry of entries) counts.set(entry.engine, (counts.get(entry.engine) ?? 0) + 1);
-  return [...counts.entries()]
-    .filter(([, count]) => count >= 3)
-    .map(([engine]) => studioAdjustmentEngineLabel(engine));
-}
-
 /**
  * Hardware-independent heuristic. It detects composition risks; it is not a frame-time benchmark.
  */
-export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiagnostics {
+export function diagnoseStudioEffectStack(
+  stack: unknown,
+  bt: (ko: string, en: string) => string = (ko) => ko,
+): StudioEffectStackDiagnostics {
   const current = normalizeStudioAdjustmentStack(stack);
   const zeroOpacityCount = current.entries.filter((entry) => entry.enabled && entry.opacity === 0).length;
   const active = current.entries.filter((entry) => entry.enabled && entry.opacity !== 0);
@@ -843,94 +840,23 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
   const expensive = active.filter((entry) => HEAVY_ENGINES.has(entry.engine));
   const blurEntries = active.filter((entry) => BLUR_ENGINES.has(entry.engine));
   const geometryEntries = active.filter((entry) => GEOMETRY_ENGINES.has(entry.engine));
-  const messages: StudioEffectDiagnosticMessage[] = [];
-
-  if (active.length === 0) {
-    messages.push({
-      id: "empty-stack",
-      severity: "info",
-      title: "활성 효과 없음",
-      detail: "레시피를 적용하거나 아래 카탈로그에서 필터를 추가하면 원본은 그대로 둔 채 시작할 수 있어요.",
-    });
-  }
-  if (active.length >= 12) {
-    messages.push({
-      id: "long-stack",
-      severity: "warning",
-      title: "긴 효과 스택",
-      detail: `켜진 효과가 ${active.length}개예요. 결과가 비슷한 항목을 합치거나 꺼 둔 항목을 정리하면 조절과 미리보기가 빨라져요.`,
-    });
-  }
-  if (expensive.length >= 3) {
-    messages.push({
-      id: "expensive-stack",
-      severity: "warning",
-      title: "고비용 효과 중첩",
-      detail: `${expensive.slice(0, 3).map((entry) => studioAdjustmentEngineLabel(entry.engine)).join(" · ")} 등이 함께 켜져 있어요. 편집하는 동안에는 50% 미리보기를 쓰면 좋아요.`,
-    });
-  }
-  if (blurEntries.length >= 3) {
-    messages.push({
-      id: "blur-stack",
-      severity: "warning",
-      title: "블러 계열 중첩",
-      detail: `블러와 복원 계열이 ${blurEntries.length}개 겹쳐요. 반경이 큰 효과를 앞에 두고 세부 보정은 뒤에 두면 의도를 따라가기 쉬워요.`,
-    });
-  }
-  if (geometryEntries.length >= 2) {
-    messages.push({
-      id: "geometry-stack",
-      severity: "warning",
-      title: "기하 왜곡 중첩",
-      detail: `${geometryEntries.map((entry) => studioAdjustmentEngineLabel(entry.engine)).join(" · ")} 순서에 따라 가장자리와 중심점이 크게 달라져요. 내보내기 전에 캔버스 경계 전체를 확인하세요.`,
-    });
-  }
-
   const colorToAlphaIndex = active.findIndex((entry) => entry.engine === "color-to-alpha");
-  if (colorToAlphaIndex >= 0 && colorToAlphaIndex < active.length - 1) {
-    messages.push({
-      id: "alpha-order",
-      severity: "warning",
-      title: "투명화 이후 효과 있음",
-      detail: "색상 투명화 뒤에 블러나 왜곡을 두면 반투명 가장자리가 다시 생길 수 있어요. 필터 마스크와 알파 가장자리를 확대해서 확인하세요.",
-    });
-  }
-
   const firstMonoIndex = active.findIndex((entry) => MONO_OR_THRESHOLD_ENGINES.has(entry.engine));
-  if (firstMonoIndex >= 0) {
-    const laterColorGrade = active.slice(firstMonoIndex + 1).some((entry) =>
-      entry.engine === "hue-saturation"
-      || entry.engine === "color-balance"
-      || entry.engine === "channel-mixer"
-      || entry.engine === "gradient-map"
-    );
-    if (laterColorGrade) {
-      messages.push({
-        id: "mono-color-order",
-        severity: "info",
-        title: "단색 변환 뒤 색 보정",
-        detail: "지금 순서는 원본 색을 보정하기보다 단색 결과에 색을 입히는 쪽에 가까워요. 원본 색을 보정하려면 색 효과를 단색 변환 앞으로 옮기세요.",
-      });
-    }
-  }
-
-  const duplicates = duplicateEngineLabels(active);
-  if (duplicates.length > 0) {
-    messages.push({
-      id: "duplicate-engines",
-      severity: "info",
-      title: "동일 엔진 반복",
-      detail: `같은 엔진을 3번 이상 썼어요: ${duplicates.join(", ")}. 일부러 여러 번 쓴 것인지 불투명도와 순서를 확인하세요.`,
-    });
-  }
-  if (zeroOpacityCount > 0) {
-    messages.push({
-      id: "zero-opacity",
-      severity: "info",
-      title: "0% 효과 정리 가능",
-      detail: `불투명도 0% 항목 ${zeroOpacityCount}개는 렌더 체인에서 빠져요. 비교용이 아니라면 지워서 스택을 단순하게 하세요.`,
-    });
-  }
+  const colorAfterMono = firstMonoIndex >= 0 && active.slice(firstMonoIndex + 1).some((entry) =>
+    entry.engine === "hue-saturation"
+    || entry.engine === "color-balance"
+    || entry.engine === "channel-mixer"
+    || entry.engine === "gradient-map"
+  );
+  const messages = studioEffectStackMessages({
+    active,
+    expensive,
+    blurCount: blurEntries.length,
+    geometry: geometryEntries,
+    effectsAfterTransparency: colorToAlphaIndex >= 0 && colorToAlphaIndex < active.length - 1,
+    colorAfterMono,
+    zeroOpacityCount,
+  }, bt);
 
   return {
     entryCount: current.entries.length,

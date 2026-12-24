@@ -7,6 +7,7 @@ import { useMemo, useRef, useState, type JSX } from "react";
 import { cn } from "@/shared/lib/utils";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { causeText } from "../workspace/cause-text";
 import {
   useStudioServerFreeImageStatus,
 } from "../workspace/server-ai-client";
@@ -14,6 +15,7 @@ import { repairStudioAiComicImageRegion } from "./studio-ai-comic-director-media
 import { loadEffectiveStudioAiSettings } from "./studio-ai-settings";
 import { StudioDirectorMaskEditor } from "./StudioDirectorMaskEditor";
 import type { StudioAiPartialRetryRegion } from "./studio-ai-partial-retry";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioColorizeMaskRetryDrawerProps {
   readonly selectedSrc: string;
@@ -82,6 +84,7 @@ export function StudioColorizeMaskRetryDrawer({
   busy,
   onSyncRegion,
 }: StudioColorizeMaskRetryDrawerProps): JSX.Element {
+  const bt = useBilingual("studio.recolorArea");
   const serverFreeImage = useStudioServerFreeImageStatus();
   const freeRepair = useMemo(
     () => (serverFreeImage?.configured && serverFreeImage.references?.configured ? serverFreeImage.references : null),
@@ -117,7 +120,7 @@ export function StudioColorizeMaskRetryDrawer({
     }
     const hasPersonalKey = Boolean(settings?.apiKey && settings?.baseUrl);
     if (!hasPersonalKey && !freeRepair) {
-      setStatusMessage("부분 영역 AI 인페인팅을 쓰려면 AI 설정에서 개인 키나 서버 무료 이미지 연결이 필요해요.");
+      setStatusMessage(bt("부분 영역 AI 인페인팅을 쓰려면 AI 설정에서 개인 키나 서버 무료 이미지 연결이 필요해요.", "To recolor an area with AI, add your own key or set up the free image AI in AI settings."));
       return;
     }
 
@@ -130,7 +133,7 @@ export function StudioColorizeMaskRetryDrawer({
       const repairInput = {
         sourceImageDataUrl: selectedSrc,
         maskDataUrl,
-        prompt: prompt.trim() || "칠한 마스크 영역만 자연스럽게 다시 채색",
+        prompt: prompt.trim() || bt("칠한 마스크 영역만 자연스럽게 다시 채색", "Recolor only the painted area so it blends in naturally"),
         target: "composition" as const,
         parentCandidateId: "colorize-selected",
         signal: controller.signal,
@@ -147,7 +150,7 @@ export function StudioColorizeMaskRetryDrawer({
             })
           : null;
       if (!result || controller.signal.aborted) {
-        setStatusMessage("마스크 부분 다시 채색을 취소했어요.");
+        setStatusMessage(bt("마스크 부분 다시 채색을 취소했어요.", "Recoloring canceled."));
         return;
       }
       if (!result.ok) {
@@ -155,9 +158,9 @@ export function StudioColorizeMaskRetryDrawer({
         return;
       }
       setRepairedUrl(result.data.imageDataUrl);
-      setStatusMessage("마스크 영역만 다시 채색한 결과를 만들었어요.");
+      setStatusMessage(bt("마스크 영역만 다시 채색한 결과를 만들었어요.", "Recolored only the painted area."));
     } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : "마스크 부분 채색에 실패했어요.");
+      setStatusMessage(causeText(error, bt("마스크 부분 채색에 실패했어요.", "Couldn't recolor the area. Try again in a moment.")));
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setRepairBusy(false);
@@ -169,8 +172,8 @@ export function StudioColorizeMaskRetryDrawer({
       <StudioDirectorMaskEditor
         source={selectedSrc}
         onChange={handleMaskChange}
-        imageAlt="부분 다시 채색할 선택 이미지"
-        maskLabel="다시 채색할 영역 마스크"
+        imageAlt={bt("부분 다시 채색할 선택 이미지", "The selected image to recolor")}
+        maskLabel={bt("다시 채색할 영역 마스크", "Area to recolor")}
       />
       <div className="flex flex-wrap gap-1.5">
         <button
@@ -183,7 +186,7 @@ export function StudioColorizeMaskRetryDrawer({
           disabled={busy || repairBusy || !maskDataUrl || !selectedSrc}
           onClick={() => void handleExecuteMaskRepair()}
         >
-          {repairBusy ? "마스크 영역 채색 중…" : "칠한 영역만 AI로 다시 채색"}
+          {repairBusy ? bt("마스크 영역 채색 중…", "Recoloring the area…") : bt("칠한 영역만 AI로 다시 채색", "Recolor the painted area with AI")}
         </button>
         {repairBusy ? (
           <button
@@ -191,7 +194,7 @@ export function StudioColorizeMaskRetryDrawer({
             className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg"
             onClick={() => abortRef.current?.abort()}
           >
-            취소
+            {bt("취소", "Cancel")}
           </button>
         ) : null}
       </div>
@@ -202,14 +205,14 @@ export function StudioColorizeMaskRetryDrawer({
       ) : null}
       {repairedUrl ? (
         <div className="space-y-1.5 rounded-lg border border-line bg-panel p-2">
-          <p className="text-xs font-semibold text-fg">부분 재채색 결과 미리보기</p>
-          <img src={repairedUrl} alt="부분 재채색 결과" className="max-h-48 w-full rounded object-contain" />
+          <p className="text-xs font-semibold text-fg">{bt("부분 재채색 결과 미리보기", "Preview")}</p>
+          <img src={repairedUrl} alt={bt("부분 재채색 결과", "The recolored image")} className="max-h-48 w-full rounded object-contain" />
           <a
             href={repairedUrl}
             download="colorize-retake.png"
             className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-accent"
           >
-            PNG로 저장
+            {bt("PNG로 저장", "Save as PNG")}
           </a>
         </div>
       ) : null}

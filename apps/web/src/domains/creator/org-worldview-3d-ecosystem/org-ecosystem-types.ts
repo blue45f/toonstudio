@@ -7,7 +7,7 @@ import {
   deepFreeze,
   type HmacSha256Digest,
   type Sha256Digest,
-} from "../organization-asset-vault/org-ledger-crypto";
+} from "./org-ledger-crypto";
 
 /** 조직 규모 4단계 식별자. */
 export type OrganizationScaleTier = "solo" | "duo" | "small_studio" | "enterprise";

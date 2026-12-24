@@ -5,6 +5,8 @@
  * 네트워크 전송 0바이트 · 메모리 전용 연산(브라우저 영속 저장소 미사용).
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type CvdSimulationMode = "protanopia" | "deuteranopia" | "tritanopia";
 export type DeviceProofTarget =
   | "iphone-display-p3" | "android-oled-vivid" | "print-cmyk-fogra39"
@@ -487,9 +489,9 @@ export function calibratePersonalPenProfile(samples: readonly PenCalibrationStro
   const medPct = Math.round(median * 100);
   const summaryKo =
     handArchetype === "light-touch"
-      ? `가벼운 필압(중위 ${medPct}%)에 맞춰 γ ${optimalPressureGamma.toFixed(2)}로 감도를 높이고 안정화 ${stabilizationWindowPx.toFixed(1)}px를 적용했어요.`
+      ? resolveJosa`가벼운 필압(중위 ${medPct}%)에 맞춰 γ ${optimalPressureGamma.toFixed(2)}(으)로 감도를 높이고 안정화 ${stabilizationWindowPx.toFixed(1)}px를 적용했어요.`
       : handArchetype === "heavy-press"
-        ? `강한 필압(중위 ${medPct}%)의 선 굵기 뭉침을 막기 위해 γ ${optimalPressureGamma.toFixed(2)}로 완충하고 안정화 ${stabilizationWindowPx.toFixed(1)}px를 맞췄어요.`
+        ? resolveJosa`강한 필압(중위 ${medPct}%)의 선 굵기 뭉침을 막기 위해 γ ${optimalPressureGamma.toFixed(2)}(으)로 완충하고 안정화 ${stabilizationWindowPx.toFixed(1)}px를 맞췄어요.`
         : `균형 필압(중위 ${medPct}%) 기준으로 γ ${optimalPressureGamma.toFixed(2)} · 안정화 ${stabilizationWindowPx.toFixed(1)}px를 보정했어요.`;
   const summaryEn =
     handArchetype === "light-touch"

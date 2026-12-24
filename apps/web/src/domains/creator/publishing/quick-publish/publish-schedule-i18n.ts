@@ -32,7 +32,7 @@ registerI18nLocaleEntries("ko", {
   "studio.publish.schedule.conflictTitle": "같은 시간대 예약이 있어요",
   "studio.publish.schedule.scheduleAnyway": "그래도 예약",
   "studio.publish.schedule.conflictBody":
-    "{title}({time})와 {gap}분 간격이에요. 그래도 예약할까요?",
+    "{title}({time})과(와) {gap}분 간격이에요. 그래도 예약할까요?",
   "studio.publish.schedule.checklistTitle": "발행 전 체크리스트",
   "studio.publish.schedule.checkThumbnail": "회차 썸네일",
   "studio.publish.schedule.checkMetadata": "제목·시놉시스",

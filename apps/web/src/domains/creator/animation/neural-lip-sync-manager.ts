@@ -1,3 +1,4 @@
+import { assertGenerativeAiOn, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { probeGeneratedVideo } from "../generative/generated-video-media";
 import { readGeneratedVideoSourceAudio } from "../generative/generated-video-source-audio";
 import { withStudioMediaSourceHash, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
@@ -69,10 +70,11 @@ export function createNeuralLipSyncManager(options: {
     },
     async start(input: NeuralLipSyncInput, isInputCurrent: () => boolean = () => true) {
       const controller = begin(); if (!controller) return;
-      const activeInput = () => { active(controller); if (!isInputCurrent()) throw new Error(t("그림·음성이 변경되어 접수하지 않았어요. 현재 입력을 확인해 주세요.", "The artwork or audio changed, so no request was submitted. Check the current inputs.")); };
+      const activeInput = () => { active(controller); assertGenerativeAiOn(); if (!isInputCurrent()) throw new Error(t("그림·음성이 변경되어 접수하지 않았어요. 현재 입력을 확인해 주세요.", "The artwork or audio changed, so no request was submitted. Check the current inputs.")); };
       let job: NeuralLipSyncJob | undefined; let submitted = false; let received = false;
       let reservation: NeuralLipSyncReceiptReservation | undefined;
       try {
+        assertGenerativeAiOn();
         const prepared = await (options.prepare ?? prepareNeuralLipSyncInput)(input, controller.signal); activeInput();
         await (options.lock ?? lockNeuralLipSyncSubmission)(options.scope, async () => {
           activeInput(); await reconcileReceipts(); activeInput();
@@ -91,7 +93,7 @@ export function createNeuralLipSyncManager(options: {
           if (saved.cancelIntent && !terminal(saved)) await cancelKnown(saved, AbortSignal.timeout(30_000));
         });
       } catch (cause) {
-        const refused = cause instanceof NeuralLipSyncHttpError && cause.status >= 400 && cause.status < 500 && cause.status !== 408;
+        const refused = isGenerativeAiOffError(cause) || cause instanceof NeuralLipSyncHttpError && cause.status >= 400 && cause.status < 500 && cause.status !== 408;
         if (job && !received && (!submitted || refused)) {
           try { await repository.upsert({ ...job, state: "failed", updatedAt: now() }); await reload(); }
           catch (saveCause) { error(saveCause); }

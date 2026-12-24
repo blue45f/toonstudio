@@ -1,9 +1,11 @@
 /** 편집기가 원고를 바꾸거나 지우기 전에 묻는 말. 나머지 화면의 것은 `destructive-command-catalog.ts`에 있다. */
 
-import { recordStudioDestructiveOutcome, withObjectParticle } from "./destructive-action-preview";
+import { destructiveWords as words, recordStudioDestructiveOutcome, withObjectParticle } from "./destructive-action-preview";
 import type { StudioDestructiveActionRequest } from "./destructive-action-preview";
 
-const PAGE_ELEMENTS_LABEL = "현재 페이지의 요소";
+import { getLang } from "@/shared/lib/i18n";
+
+const pageElementsLabel = () => words("현재 페이지의 요소", "Items on this page");
 
 /** ① 빠른 웹툰 결과로 현재 페이지 교체 — commit() 경유, ⌘Z 가능. */
 export function studioQuickComicReplaceRequest(
@@ -11,9 +13,9 @@ export function studioQuickComicReplaceRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.quick-comic.replace-page",
-    title: "빠른 웹툰 결과로 현재 페이지 교체",
-    losses: [{ label: PAGE_ELEMENTS_LABEL, count: elementCount }],
-    gains: ["빠른 웹툰이 조립한 컷과 말풍선"],
+    title: words("빠른 웹툰 결과로 현재 페이지 교체", "Replace this page with the quick comic"),
+    losses: [{ label: pageElementsLabel(), count: elementCount }],
+    gains: [words("빠른 웹툰이 조립한 컷과 말풍선", "Panels and balloons from the quick comic")],
     reversibility: "undoable",
   };
 }
@@ -27,11 +29,11 @@ export function studioSceneSnapshotReplaceRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.scene-snapshot.replace-page",
-    title: `${withObjectParticle(input.pageName)} “${input.sceneName}” 장면으로 교체`,
+    title: words("{page} “{scene}” 장면으로 교체", "Replace {page} with the scene “{scene}”", { page: getLang().startsWith("ko") ? withObjectParticle(input.pageName) : input.pageName, scene: input.sceneName }),
     losses: [
-      { label: `${input.pageName}의 요소`, count: input.currentElementCount },
+      { label: words("{page}의 요소", "Items on {page}", { page: input.pageName }), count: input.currentElementCount },
     ],
-    gains: [`“${input.sceneName}” 장면 레이어 ${input.incomingElementCount}개`],
+    gains: [words("“{scene}” 장면 레이어 {count}개", "Layers from “{scene}”: {count}", { scene: input.sceneName, count: input.incomingElementCount })],
     reversibility: "undoable",
   };
 }
@@ -42,9 +44,9 @@ export function studioStartFromExampleRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.example.replace-page",
-    title: "예시 작품 불러오기",
-    losses: [{ label: PAGE_ELEMENTS_LABEL, count: elementCount }],
-    gains: ["예시 웹툰 한 페이지"],
+    title: words("예시 작품 불러오기", "Load the example"),
+    losses: [{ label: pageElementsLabel(), count: elementCount }],
+    gains: [words("예시 웹툰 한 페이지", "One page of the example webtoon")],
     reversibility: "undoable",
   };
 }
@@ -55,12 +57,12 @@ export function studioRemoveEmeresUnderlaysRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.emeres.remove-underlays",
-    title: "이메레스 밑그림 전부 지우기",
+    title: words("이메레스 밑그림 전부 지우기", "Remove all pose templates"),
     losses: [
       {
-        label: "이메레스 밑그림",
+        label: words("이메레스 밑그림", "Pose templates"),
         count: underlayCount,
-        note: "그 위에 그린 펜 선은 지워지지 않아요",
+        note: words("그 위에 그린 펜 선은 지워지지 않아요", "The pen lines you drew over them stay"),
       },
     ],
     reversibility: "undoable",
@@ -74,9 +76,9 @@ export function studioApplyTemplateRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.template.apply",
-    title: "템플릿 적용",
-    losses: [{ label: PAGE_ELEMENTS_LABEL, count: input.elementCount }],
-    gains: [`템플릿 컷 ${input.frameCount}개`],
+    title: words("템플릿 적용", "Apply a template"),
+    losses: [{ label: pageElementsLabel(), count: input.elementCount }],
+    gains: [words("템플릿 컷 {count}개", "Panels from the template: {count}", { count: input.frameCount })],
     reversibility: "undoable",
   };
 }
@@ -88,9 +90,9 @@ export function studioApplyPanelLayoutRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.panel-layout.apply",
-    title: `컷 템플릿 “${input.layoutName}” 적용`,
-    losses: [{ label: PAGE_ELEMENTS_LABEL, count: input.elementCount }],
-    gains: ["선택한 컷 배치"],
+    title: words("컷 템플릿 “{layout}” 적용", "Apply the panel layout “{layout}”", { layout: input.layoutName }),
+    losses: [{ label: pageElementsLabel(), count: input.elementCount }],
+    gains: [words("선택한 컷 배치", "The panel layout you picked")],
     reversibility: "undoable",
   };
 }
@@ -102,9 +104,9 @@ export function studioApplyCollageRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.collage.apply",
-    title: "콜라주로 현재 페이지 교체",
-    losses: [{ label: PAGE_ELEMENTS_LABEL, count: input.elementCount }],
-    gains: [`콜라주 컷 ${input.frameCount}개와 배치한 사진`],
+    title: words("콜라주로 현재 페이지 교체", "Replace this page with the collage"),
+    losses: [{ label: pageElementsLabel(), count: input.elementCount }],
+    gains: [words("콜라주 컷 {count}개와 배치한 사진", "Collage panels: {count}, with your photos", { count: input.frameCount })],
     reversibility: "undoable",
   };
 }
@@ -120,18 +122,18 @@ export function studioRestoreCheckpointRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.checkpoint.restore",
-    title: `'${input.checkpointName}' 시점으로 문서 복원`,
+    title: words("'{name}' 시점으로 문서 복원", "Go back to “{name}”", { name: input.checkpointName }),
     losses: [
-      { label: "현재 페이지", count: input.currentPageCount },
+      { label: words("현재 페이지", "Your current pages"), count: input.currentPageCount },
       {
-        label: "현재 제목·설명·마스터·캐릭터 설정",
-        note: "체크포인트에 담긴 값으로 덮어써져요",
+        label: words("현재 제목·설명·마스터·캐릭터 설정", "Your current title, description, masters, and characters"),
+        note: words("체크포인트에 담긴 값으로 덮어써져요", "Replaced with what the checkpoint has"),
       },
     ],
-    gains: [`'${input.checkpointName}' 시점의 문서 전체`],
+    gains: [words("'{name}' 시점의 문서 전체", "The whole document as of “{name}”", { name: input.checkpointName })],
     reversibility: "undoable",
     undoNote:
-      "다만 실행 취소는 페이지에만 적용돼요. 제목, 설명, 마스터 같은 문서 정보는 되돌아오지 않아요.",
+      words("다만 실행 취소는 페이지에만 적용돼요. 제목, 설명, 마스터 같은 문서 정보는 되돌아오지 않아요.", "Undo only brings back pages. The title, description, masters, and other document info don't come back."),
   };
 }
 
@@ -145,11 +147,11 @@ export function studioDeleteCheckpointRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.checkpoint.delete",
-    title: `'${input.checkpointName}' 복구 지점 삭제`,
+    title: words("'{name}' 복구 지점 삭제", "Delete the recovery point “{name}”", { name: input.checkpointName }),
     losses: [
       {
-        label: `복구 지점 '${input.checkpointName}'`,
-        ...(input.savedAtLabel ? { note: `${input.savedAtLabel}에 저장된 스냅샷` } : {}),
+        label: words("복구 지점 '{name}'", "The recovery point “{name}”", { name: input.checkpointName }),
+        ...(input.savedAtLabel ? { note: words("{time}에 저장된 스냅샷", "Saved {time}", { time: input.savedAtLabel }) } : {}),
       },
     ],
     reversibility: "irreversible",
@@ -160,11 +162,11 @@ export function studioDeleteCheckpointRequest(input: {
 export function studioClearLivingInkRequest(): StudioDestructiveActionRequest {
   return {
     id: "studio.living-ink.clear-page",
-    title: "현재 페이지의 수채 번짐 레이어 지우기",
+    title: words("현재 페이지의 수채 번짐 레이어 지우기", "Clear this page's watercolor layer"),
     losses: [
       {
-        label: "이 페이지의 수채 번짐 레이어",
-        note: "펜 선과 다른 레이어는 그대로 남아요",
+        label: words("이 페이지의 수채 번짐 레이어", "This page's watercolor layer"),
+        note: words("펜 선과 다른 레이어는 그대로 남아요", "Pen lines and other layers stay"),
       },
     ],
     reversibility: "undoable",
@@ -184,19 +186,19 @@ export function studioClearAutosaveRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.autosave.clear",
-    title: "이전 그림을 삭제할까요?",
-    intro: "이 기기에 남겨 둔 이전 그림만 삭제해요. 지금 화면의 그림과 서버에 저장한 작품을 지우는 기능이 아니에요. 삭제하면 되돌릴 수 없으니, 필요하다면 취소하고 백업 파일을 먼저 받아 주세요.",
+    title: words("이전 그림을 삭제할까요?", "Delete the previous drawing?"),
+    intro: words("이 기기에 남겨 둔 이전 그림만 삭제해요. 지금 화면의 그림과 서버에 저장한 작품을 지우는 기능이 아니에요. 삭제하면 되돌릴 수 없으니, 필요하다면 취소하고 백업 파일을 먼저 받아 주세요.", "This deletes only the previous drawing kept on this device, not what's on screen or saved on the server. It can't be undone, so cancel and download a backup first if you need one."),
     losses: [
       {
-        label: "이 기기에 남겨 둔 이전 그림",
+        label: words("이 기기에 남겨 둔 이전 그림", "The previous drawing kept on this device"),
         note:
-          `페이지 ${input.pageCount}개 · 요소 ${input.elementCount}개`
-          + (input.savedAtLabel ? ` (${input.savedAtLabel} 저장)` : ""),
+          words("페이지 {pages}개 · 요소 {items}개", "Pages: {pages} · items: {items}", { pages: input.pageCount, items: input.elementCount })
+          + (input.savedAtLabel ? words(" ({time} 저장)", " (saved {time})", { time: input.savedAtLabel }) : ""),
       },
     ],
     reversibility: "irreversible",
-    confirmLabel: "이전 그림 영구 삭제",
-    cancelLabel: "그대로 두기",
+    confirmLabel: words("이전 그림 영구 삭제", "Delete it for good"),
+    cancelLabel: words("그대로 두기", "Keep it"),
   };
 }
 

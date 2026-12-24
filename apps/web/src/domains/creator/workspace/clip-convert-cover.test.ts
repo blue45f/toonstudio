@@ -346,11 +346,18 @@ describe("폴더의 불투명도와 합성 모드", () => {
     expect(result.skipped).toEqual([{ layerName: "레이어 2", kind: "합성 모드", reason: "합성 모드(발광 닷지)는 Studio에 없어, 투명도와 불투명도를 색에 넣으면 결과가 같은 '색상 닷지'로 가져왔어요." }]);
   });
 
-  it("보이는 밑그림 레이어는 Studio에서 함께 내보내진다고 알린다", async () => {
-    const note = "밑그림 레이어는 CSP에서 내보낼 때 빠지지만, Studio에서는 함께 내보내져요.";
+  it("보이는 밑그림 레이어는 내보낼 때 뺄지 고를 수 있다고 알린다", async () => {
+    const note = "밑그림으로 표시해 가져왔어요. 내보낼 때 뺄지 함께 낼지 고를 수 있어요.";
     expect(reasons(await convert([bar(0, 0, 8, { outputAttribute: 1 })]))).toEqual([note]);
     expect(reasons(await convert([bar(0, 0, 8, { outputAttribute: 1, visible: false, effectiveVisible: false })]))).toEqual([]);
     expect(reasons(await convert([bar(0, 0, 8, { outputAttribute: 3 })]))).toEqual([]);
+  });
+
+  it("밑그림 레이어와 밑그림 폴더에 든 레이어는 밑그림 역할로 가져와 한 번에 숨기고 뺄 수 있다", async () => {
+    const result = await convert([
+      clipLayer({ index: 0, kind: "folder", outputAttribute: 1 }), bar(1, 0, 8, { parentIndex: 0 }), bar(2, 0, 8, { outputAttribute: 1 }), bar(3, 0, 8),
+    ]);
+    expect(result.elements.map(({ name, layerRole }) => [name, layerRole])).toEqual([["레이어 4", undefined], ["레이어 3", "rough"], ["레이어 2", "rough"]]);
   });
 });
 
