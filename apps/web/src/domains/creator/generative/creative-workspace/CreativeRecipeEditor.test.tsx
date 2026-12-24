@@ -54,6 +54,7 @@ describe("이미지 작업 그래프 실제 화면", () => {
     const original = asset(); const onSave = vi.fn().mockResolvedValue(undefined);
     render(<CreativeRecipeEditor assets={[original]} onSave={onSave} />);
     addRotate();
+    expect(screen.getAllByRole("combobox").every(field => field.hasAttribute("data-select-native"))).toBe(true);
     expect(screen.getByRole("combobox", { name: "입력 연결 2" })).toHaveProperty("value", "source");
     expect(screen.getByRole("combobox", { name: "입력 연결 3" })).toHaveProperty("value", "step-1");
     run();

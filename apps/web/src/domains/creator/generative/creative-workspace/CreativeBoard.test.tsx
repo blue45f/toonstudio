@@ -76,6 +76,7 @@ describe("CreativeBoard의 항목과 댓글 검색", () => {
     render(<BoardHarness initial={initial} onChange={onChange} />);
     const canvas = screen.getByRole("region", { name: "보드 캔버스" });
     const search = screen.getByRole("searchbox", { name: "보드 항목과 댓글 검색" });
+    expect(screen.getByRole("combobox", { name: "확대" }).hasAttribute("data-select-native")).toBe(true);
     fireEvent.change(screen.getByLabelText("확대"), { target: { value: "2" } });
     fireEvent.change(search, { target: { value: "  suNseT  " } });
     expect(screen.getByRole("status").textContent).toBe("일치하는 항목 2 · 댓글 2");
