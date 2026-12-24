@@ -601,6 +601,7 @@ export function autoApplyPanelSlantAndGutterInPages(
       cuts: spatialFrames,
       gapAfter: ({ id }) => advice.get(id)?.gutterAfterPx ?? null,
       skipped: new Set([...transitionByFrameId.values()].map(({ id }) => id)),
+      canvasW: canvasWidth,
       ...(existingCanvasH === undefined ? {} : { canvasH: existingCanvasH }),
       ...(options.inkOf ? { inkOf: options.inkOf } : {}),
     });

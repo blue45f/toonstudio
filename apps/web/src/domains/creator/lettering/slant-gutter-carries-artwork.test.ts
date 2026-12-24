@@ -138,6 +138,32 @@ describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
     expect(press(page([adjustment, live])).result).toMatchObject({ heldPageCount: 0, unreadSheets: [] });
   });
 
+  it("페이지보다 짧은 바탕도 제자리에 두고, 이 도구가 페이지를 늘린 뒤에도 바탕으로 본다", () => {
+    const paper = (height: number) => stroke("paper", 0, { kind: "rect", points: [0, 0, W, height], fill: "#fdf6e3" }), sky = (height: number) => sheet("sky", { height });
+    const filled = { inkOf: () => ({ left: 0, top: 0, right: 1, bottom: 1, filled: true }) };
+    const three = [cut("c1", "컷 1 · 방", 60), cut("c2", "컷 2 · 방", 660), cut("c3", "컷 3 · 방", 1_260)];
+    for (const ground of [paper, sky]) {
+      const short = { ...page([]), elements: [ground(1_800), ...three] };
+      expect(moved(short, filled)).toEqual({ [ground(0).id]: 0, c1: 0, c2: 120, c3: 240 });
+      expect(press(short, filled).result.heldPageCount).toBe(0);
+      // 1,800px 페이지가 늘어난 뒤에 컷 1에 생각 풍선을 넣으면 여백을 다시 맞춰야 한다.
+      const grown = press({ ...short, canvasH: 1_800 }, filled).next;
+      expect(grown.canvasH).toBeGreaterThan(1_800);
+      const again = { ...grown, elements: [...grown.elements, bubble("thinks", 200, { variant: "thought" })] };
+      const { [ground(0).id]: groundShift, c2 = 0 } = moved(again, filled);
+      expect(groundShift).toBe(0);
+      expect(c2).not.toBe(0);
+    }
+  });
+
+  it("맨 위에서 시작하지 않는 색 띠나 페이지보다 좁은 그림이 두 컷에 걸치면 컷과 어긋나게 하지 않는다", () => {
+    const night = stroke("art", 700, { kind: "rect", points: [0, 700, W, 2_100], fill: "#101830" }), tower = stroke("art", 0, { kind: "rect", points: [0, 0, 260, 1_500], fill: "#101830" });
+    for (const art of [night, tower]) {
+      expect(moved(page([art]))).toMatchObject({ "cut-2": 0, "cut-3": 0, art: 0 });
+      expect(press(page([art])).result.heldPageCount).toBe(1);
+    }
+  });
+
   it("거의 페이지만 한 컷이 있어도, 잘리지 않는 바탕은 그 컷을 따라가지 않는다", () => {
     const elements = [cut("low", "컷 1 · 섬광 폭발", 20, { height: 300 }), cut("tall", "컷 2 · 방", 540, { height: 1_000 }), stroke("paper", 0, { kind: "rect", points: [0, 0, W, 1_560], noClip: true })];
     expect(moved({ ...page([]), elements, canvasH: 1_560 })).toEqual({ low: 0, tall: -80, paper: 0 });

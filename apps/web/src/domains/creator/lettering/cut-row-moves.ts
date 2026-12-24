@@ -64,6 +64,7 @@ export type CutSheetInkOf = (sheet: CutSheet) => CutSheetInk | null | undefined;
 export interface CutRowMoveInput {
   readonly elements: readonly CutRowElement[];
   readonly groups: readonly LayerGroup[];
+  readonly canvasW?: number;
   readonly canvasH?: number;
   /** 읽는 순서로 놓은 컷. */
   readonly cuts: readonly SpatialFrame[];
@@ -187,7 +188,7 @@ function shiftRows(rows: readonly CutRow[], gaps: readonly (number | null)[]): n
   return wall > 0 && shifts[wall - 1]! > 0 && cursor > rows[wall]!.top ? rows.map(() => 0) : shifts;
 }
 
-export function planCutRowMoves({ elements, groups, canvasH = Infinity, cuts, gapAfter, skipped, inkOf }: CutRowMoveInput): CutRowMoves {
+export function planCutRowMoves({ elements, groups, canvasW = Infinity, canvasH = Infinity, cuts, gapAfter, skipped, inkOf }: CutRowMoveInput): CutRowMoves {
   const rows = groupCutRows(cuts);
   const rowOfCut = new Map(rows.flatMap((row, index) => row.cuts.map(({ id }) => [id, index] as const)));
   const cutElements = elements.filter(({ type, id }) => type === "frame" && rowOfCut.has(id));
@@ -209,15 +210,16 @@ export function planCutRowMoves({ elements, groups, canvasH = Infinity, cuts, ga
 
   const rowAt = (box: StudioElementBoundsRect): number => rowOfCut.get(cutAt(box) ?? "") ?? nearestRow(rows, box.y + box.h / 2);
   const rowsUnder = (box: StudioElementBoundsRect): number[] => rows.flatMap((row, index) => (row.cuts.some((cut) => crosses(box, cut)) ? [index] : []));
-  const isPageHigh = ({ y, h }: StudioElementBoundsRect): boolean => y <= EDGE && y + h >= canvasH - EDGE;
+  /** 페이지 뒤에 깔린 바탕. 이 도구가 페이지를 늘려도 바탕은 그대로 남으므로, 맨 위에서 시작해 너비를 다 덮으면 페이지보다 짧아도 바탕으로 본다. */
+  const isBackdrop = ({ x, y, w, h }: StudioElementBoundsRect): boolean => y <= EDGE && (y + h >= canvasH - EDGE || (x <= EDGE && x + w >= canvasW - EDGE));
 
   /** 어느 컷에도 들지 않은 그림. 채우기와 번짐은 한 컷에만 칠해도 페이지만 한 그림으로 저장되므로 색이 있는 자리를 본다. */
   function sheetSpot(element: CutRowElement, box: StudioElementBoundsRect): Spot {
     const under = rowsUnder(box);
-    if (under.length < 2 || element.src === undefined) return isPageHigh(box) ? { place: STAYS } : { loose: box };
+    if (under.length < 2 || element.src === undefined) return isBackdrop(box) ? { place: STAYS } : { loose: box };
     const sheet = { id: element.id, src: element.src }, ink = inkOf?.(sheet);
     if (!ink) return { place: { rows: under, ...(ink === undefined ? { unread: sheet } : {}) } };
-    if (ink.right <= ink.left || (ink.filled && isPageHigh(box))) return { place: STAYS };
+    if (ink.right <= ink.left || (ink.filled && isBackdrop(box))) return { place: STAYS };
     const painted = placeInk(box, element, ink), crossed = rowsUnder(painted), cut = cutAt(painted);
     // 긴 컷의 1.4배 안에 드는 색도 아래의 짧은 컷까지 칠했을 수 있다. 화면이 자르는 컷보다 닿은 컷을 먼저 본다.
     if (crossed.length > 1) return { place: { rows: crossed } };
@@ -245,11 +247,11 @@ export function planCutRowMoves({ elements, groups, canvasH = Infinity, cuts, ga
     if (owner !== null) return { place: { rows: [rowOfCut.get(owner)!] } };
     if (!box) return { place: STAYS };
     // 컷에 잘리지 않고 페이지를 덮는 것은 큰 컷 가운데에 놓였어도 그 컷의 것이 아니다.
-    const cut = element.noClip && isPageHigh(box) ? null : cutAt(box);
+    const cut = element.noClip && isBackdrop(box) ? null : cutAt(box);
     if (cut !== null) return { place: { rows: [rowOfCut.get(cut)!], ...(element.noClip ? { outside: box } : {}) } };
     if (element.type === "adjustment" || element.adjustmentLayer) return { place: STAYS };
     if (element.type === "image") return sheetSpot(element, box);
-    return isPageHigh(box) ? { place: STAYS } : { loose: box };
+    return isBackdrop(box) ? { place: STAYS } : { loose: box };
   }
   const loose: GutterItem[] = [], strokes: CutStroke[] = [];
   elements.forEach(({ id, type, points }, index) => {
