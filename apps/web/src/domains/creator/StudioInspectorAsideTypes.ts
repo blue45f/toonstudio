@@ -139,7 +139,7 @@ export interface StudioInspectorAsideHandlers {
   applyCropToSelectedImage: () => Promise<void>;
   applyDynamicsPreset: (id: StudioBrushDynamicsPresetId, settings: NormalizedStudioBrushDynamicsSettings) => void;
   applyMagicResizePreset: (preset: MagicResizePreset) => void;
-  /** 페이지의 내용을 옮긴다. 함께 옮기지 못한 팀 댓글 핀의 수를 주고, 옮기지 않았으면 null이다. */
+  /** 페이지의 내용을 옮긴다. 자리가 어긋난 팀 댓글 핀의 수를 주고, 옮기지 않았으면 null이다. */
   applyPageMove: (plan: import("./canvas/studio-page-canvas-size").StudioPageMovePlanner) => { readonly leftTeamPins: number } | null;
   applyPageGrade: (grade: PageGrade) => void;
   applyPixelSelectionAdjust: (plan: SelectionAdjustPlan) => Promise<void>;

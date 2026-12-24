@@ -33,7 +33,7 @@ export interface StudioShiftDrawingSectionProps extends Pick<StudioCanvasDimensi
   /** 가려진 동안에는 획을 그을 때마다 다시 계산하지 않는다. */
   readonly hidden?: boolean;
   readonly disabled?: boolean;
-  /** 페이지의 내용을 옮긴다. 함께 옮기지 못한 팀 댓글 핀의 수를 주고, 옮기지 않았으면 null이다. */
+  /** 페이지의 내용을 옮긴다. 자리가 어긋난 팀 댓글 핀의 수를 주고, 옮기지 않았으면 null이다. */
   readonly onApplyMove: (plan: StudioPageMovePlanner) => { readonly leftTeamPins: number } | null;
   readonly className?: string;
 }
@@ -154,7 +154,7 @@ export function StudioShiftDrawingSection({
     const done = fill(inserting
       ? bt("{amount}px을 넣었어요. 되돌리기 한 번으로 돌아와요.", "Added {amount}px. One undo brings it back.")
       : bt("{amount}px을 뺐어요. 되돌리기 한 번으로 돌아와요.", "Removed {amount}px. One undo brings it back."), { amount });
-    const pins = result.leftTeamPins === 0 ? "" : ` ${fill(bt("팀 댓글 핀 {n}개는 제자리에 남았어요. 핀을 끌어 옮겨 주세요.", "Team comment pins left in place: {n}. Drag them to where they belong."), { n: result.leftTeamPins })}`;
+    const pins = result.leftTeamPins === 0 ? "" : ` ${fill(bt("팀 댓글 핀 {n}개는 페이지 높이가 바뀐 만큼 자리가 어긋났어요. 하나씩 확인하고 끌어 맞춰 주세요.", "Team comment pins shifted with the page height: {n}. Check each one and drag it into place."), { n: result.leftTeamPins })}`;
     setNotice(done + pins);
   };
 
@@ -190,7 +190,7 @@ export function StudioShiftDrawingSection({
             <li>{bt("말풍선 꼬리를 고정한 점, 대칭으로 그린 획의 축, 이 페이지의 자, 이 원고의 댓글 핀은 놓인 높이를 따라 움직여요.", "Pinned bubble tails, the axis of mirrored strokes, this page's rulers and this manuscript's comment pins follow the height they sit at.")}</li>
             <li>{bt("안내선과 대칭 그리기의 축은 모든 페이지가 함께 써요. 페이지가 하나일 때만 따라 움직이고, 여러 페이지면 그대로 둬요.", "Guides and the mirror-drawing axis are shared by every page. They follow only when there is one page; otherwise they stay where they are.")}</li>
             <li>{bt("3D 장면에서 뽑은 톤과 선은 한 장처럼 함께 움직여요. 3D 카메라는 바뀌지 않아요.", "Tone and line layers taken from a 3D scene move as one image. The 3D camera doesn't change.")}</li>
-            <li>{bt("팀 댓글 핀은 서버에 있어 옮기지 못해요. 넣거나 뺀 뒤에 핀을 끌어 맞춰 주세요.", "Team comment pins live on the server and can't be moved here. Drag them into place afterwards.")}</li>
+            <li>{bt("팀 댓글 핀은 서버에 있어 함께 옮기지 못해요. 페이지 높이가 바뀌면 기준선 위에 있는 핀도 어긋나니, 넣거나 뺀 뒤에 하나씩 확인해 주세요.", "Team comment pins live on the server and can't be moved here. Changing the page height shifts them all, even above the line, so check each one afterwards.")}</li>
           </ul>
         </details>
         <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={bt("여백 편집 방식", "Add or remove space")}>

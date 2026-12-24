@@ -113,10 +113,12 @@ describe("세로 여백 넣기·빼기 패널", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "여백 추가 적용" }).disabled).toBe(true);
   });
 
-  it("함께 옮기지 못한 팀 댓글 핀이 있으면 몇 개인지 알린다", () => {
+  it("팀 댓글 핀은 높이가 바뀐 만큼 모두 어긋나므로, 몇 개를 확인해야 하는지 알린다", () => {
     open(<Page applied={vi.fn()} leftTeamPins={2} start={[cut("b", 900, 400)]} />);
     press("여백 추가 적용");
-    expect(screen.getByRole("status").textContent).toContain("팀 댓글 핀 2개는 제자리에 남았어요.");
+    const said = screen.getByRole("status").textContent;
+    expect(said).toContain("팀 댓글 핀 2개는 페이지 높이가 바뀐 만큼 자리가 어긋났어요. 하나씩 확인하고 끌어 맞춰 주세요.");
+    expect(said).not.toContain("제자리에 남았어요");
   });
 
   it("페이지만 한 그림은 색이 있는 자리를 잰 뒤에 움직인다", async () => {

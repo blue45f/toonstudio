@@ -590,7 +590,8 @@ export function useElementMutationSlice({
     });
     if (!moved) return null;
     const pins = studioTeamCommentsWorkId ? studioTeamComments.threads : [];
-    return { leftTeamPins: pins.filter(({ anchor }) => (anchor.type === "point" || anchor.type === "region") && anchor.pageId === activePage.id).length };
+    // 해결한 댓글은 핀을 그리지 않는다.
+    return { leftTeamPins: pins.filter(({ anchor, resolved }) => !resolved && (anchor.type === "point" || anchor.type === "region") && anchor.pageId === activePage.id).length };
   }
   // 캔버스 제스처를 가로채는 도구는 여기서 한 번에 해제한다. 새 도구는 이 경계를
   // 먼저 호출해야 하며, 미적용 advanced-fill preview는 의도적으로 보존한다.
