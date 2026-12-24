@@ -1,22 +1,37 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { El } from "../studio-element-model";
+import { STUDIO_UPLOAD_MAX_SOURCE_FILE_BYTES } from "../studio-upload-image-safety";
 import {
   STUDIO_RASTER_FILTERED_STORE_MAX_PIXELS,
+  STUDIO_RASTER_PICTURE_STORE_MAX_CHARS,
   STUDIO_RASTER_PICTURE_STORE_MAX_ENTRIES,
-  STUDIO_RASTER_PICTURE_STORE_MAX_KEY_CHARS,
   STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS,
+  STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS,
   clearStudioRasterPictureStore,
+  forgetStudioDecodedPicture,
   readStudioDecodedPicture,
   readStudioFilteredPicture,
   rememberStudioDecodedPicture,
   rememberStudioFilteredPicture,
+  retainStudioPendingPicture,
   snapshotStudioRasterPictureStore,
   touchStudioDecodedPicture,
 } from "./studio-raster-picture-store";
+import { isStudioSkiaDocumentElement } from "./studio-skia-document-plan";
 
 const decoded = (width = 10, height = 10, complete = true) =>
   ({ complete, naturalWidth: width, naturalHeight: height }) as HTMLImageElement;
+
+const HEADER = "data:image/png;base64,";
+/** 끝 글자로 구별되는, 길이가 정해진 원본. 실패했을 때 출력하지 않도록 길이와 참거짓만 비교한다. */
+const long = (length: number, id: string) => `${HEADER}${"A".repeat(length - HEADER.length - id.length)}${id}`;
+const kept = (src: string) => readStudioDecodedPicture(src) !== undefined;
+const keptFilter = (src: string, look: string) => readStudioFilteredPicture(src, look) !== undefined;
+const filter = (src: string, look: string) => rememberStudioFilteredPicture(src, look, { width: 40, height: 20 } as HTMLCanvasElement);
+const chars = () => snapshotStudioRasterPictureStore().chars;
+const stubContext = () => vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as unknown as RenderingContext as never);
 
 afterEach(() => { clearStudioRasterPictureStore(); vi.restoreAllMocks(); });
 
@@ -36,7 +51,7 @@ describe("푼 그림 보관함", () => {
     rememberStudioDecodedPicture("data:image/png;base64,b", decoded(half, 1));
     rememberStudioDecodedPicture("data:image/png;base64,c", decoded(1, 1));
     expect(readStudioDecodedPicture("data:image/png;base64,a")).toBeUndefined();
-    expect(snapshotStudioRasterPictureStore()).toEqual({ entryCount: 2, pixels: half + 1, filteredPixels: 0 });
+    expect(snapshotStudioRasterPictureStore()).toEqual({ entryCount: 2, pixels: half + 1, filteredPixels: 0, chars: 2 * (HEADER.length + 1) });
     expect(rememberStudioDecodedPicture("data:image/png;base64,huge", decoded(STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS + 1, 1))).toBe(false);
     expect(readStudioDecodedPicture("data:image/png;base64,b")).toBeDefined();
   });
@@ -44,31 +59,104 @@ describe("푼 그림 보관함", () => {
   it("다 풀리지 않은 그림과 임대 원본은 받지 않는다", () => {
     expect(rememberStudioDecodedPicture("data:image/png;base64,loading", decoded(10, 10, false))).toBe(false);
     expect(rememberStudioDecodedPicture("data:image/png;base64,broken", decoded(0, 0))).toBe(false);
-    for (const src of ["studio-opfs-cas:a", "bg3d-lt-artifact:a", "procedural-svg:a"]) expect(rememberStudioDecodedPicture(src, decoded())).toBe(false);
+    for (const src of ["studio-opfs-cas:a", "bg3d-lt-artifact:a", "procedural-svg://a"]) expect(rememberStudioDecodedPicture(src, decoded())).toBe(false);
   });
 
-  it("작은 픽셀 그림이라도 큰 원본/마스크 문자열을 무제한 담지 않는다", () => {
-    const prefix = "data:image/png;base64,";
-    const pad = "A".repeat(STUDIO_RASTER_PICTURE_STORE_MAX_KEY_CHARS / 3);
-    const a = prefix + pad + "a";
-    const b = prefix + pad + "b";
-    expect(rememberStudioDecodedPicture(a, decoded())).toBe(true);
-    expect(rememberStudioDecodedPicture(b, decoded())).toBe(true);
-    expect(readStudioDecodedPicture(a)).toBeUndefined();
-    expect(readStudioDecodedPicture(b)).toBeDefined();
-    const context = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
-    rememberStudioFilteredPicture("data:image/png;base64,a", pad.repeat(4), document.createElement("canvas"));
-    expect(context).not.toHaveBeenCalled();
-  });
-
-  it("임대나 외부 URL은 필터 결과도 다시 계산한다", () => {
-    const context = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
-    for (const src of ["https://example.invalid/a.png", "/api/image", "blob:revoked", "studio-opfs-cas:a"]) {
-      expect(rememberStudioDecodedPicture(src, decoded())).toBe(false);
-      rememberStudioFilteredPicture(src, "밝기", document.createElement("canvas"));
-      expect(readStudioFilteredPicture(src, "밝기")).toBeUndefined();
+  it("넣을 수 있는 가장 긴 원본도 보관한다", () => {
+    // 12 MB 파일을 그대로 담은 주소와, PNG로 다시 저장되며 길어진 실측 길이.
+    for (const length of [Math.ceil(STUDIO_UPLOAD_MAX_SOURCE_FILE_BYTES / 3) * 4 + HEADER.length, 19_103_314, STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS]) {
+      const src = long(length, "z");
+      expect(rememberStudioDecodedPicture(src, decoded())).toBe(true);
+      expect(kept(src)).toBe(true);
     }
+    expect(rememberStudioDecodedPicture(long(STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS + 1, "z"), decoded())).toBe(false);
+  });
+
+  it("보관하지 못할 만큼 긴 원본은 GPU도 맡지 않는다", () => {
+    const owned = (length: number) => isStudioSkiaDocumentElement({
+      id: "a", type: "image", src: long(length, "z"), x: 0, y: 0, width: 10, height: 10, rotation: 0,
+    } as El);
+    expect(owned(STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS)).toBe(true);
+    expect(owned(STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS + 1)).toBe(false);
+  });
+
+  it("510만 자짜리 그림 둘과 저마다의 필터 결과가 모두 남는다", () => {
+    stubContext();
+    const pictures = [long(5_100_000, "a"), long(5_100_000, "b")];
+    for (const src of pictures) { rememberStudioDecodedPicture(src, decoded()); filter(src, "밝기"); }
+    expect(pictures.map((src) => [kept(src), keptFilter(src, "밝기")])).toEqual([[true, true], [true, true]]);
+    // 푼 그림과 필터 결과가 함께 쓰는 원본은 한 번만 센다.
+    expect(chars()).toBe(2 * 5_100_000 + 4);
+  });
+
+  it("글자 수의 합이 넘으면 오래 쓰지 않은 것부터 버리고 방금 넣은 것은 남긴다", () => {
+    const share = STUDIO_RASTER_PICTURE_STORE_MAX_CHARS / 4 + 1;
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((id) => long(share, id)) as [string, string, string, string];
+    for (const src of [a, b, c]) rememberStudioDecodedPicture(src, decoded());
+    touchStudioDecodedPicture(a);
+    rememberStudioDecodedPicture(d, decoded());
+    expect([a, b, c, d].map(kept)).toEqual([true, false, true, true]);
+    expect(chars()).toBe(3 * share);
+    const longest = long(STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS, "z");
+    rememberStudioDecodedPicture(longest, decoded());
+    expect([a, c, d, longest].map(kept)).toEqual([false, false, false, true]);
+    expect(chars()).toBe(STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS);
+  });
+
+  it("마스크가 든 긴 필터 열쇠도 글자 수에 넣고, 혼자 한도를 넘으면 베끼지 않는다", () => {
+    const context = stubContext();
+    const mask = "m".repeat(STUDIO_RASTER_PICTURE_STORE_MAX_CHARS / 2);
+    filter(`${HEADER}a`, mask);
+    expect(chars()).toBe(HEADER.length + 1 + mask.length);
+    filter(`${HEADER}b`, mask);
+    expect([keptFilter(`${HEADER}a`, mask), keptFilter(`${HEADER}b`, mask)]).toEqual([false, true]);
+    context.mockClear();
+    filter(`${HEADER}a`, mask + mask);
     expect(context).not.toHaveBeenCalled();
+  });
+
+  it("바꾸고 지우면 글자 수가 0으로 돌아온다", () => {
+    stubContext();
+    const src = long(1_000, "a"), asset = "/assets/a.png";
+    rememberStudioDecodedPicture(src, decoded());
+    rememberStudioDecodedPicture(src, decoded(20, 20));
+    filter(src, "밝기");
+    filter(src, "밝기");
+    expect(chars()).toBe(1_002);
+    // 다시 넣지 못한 그림은 앞 것도 남기지 않는다.
+    rememberStudioDecodedPicture(src, decoded(STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS + 1, 1));
+    expect([kept(src), keptFilter(src, "밝기"), chars()]).toEqual([false, true, 1_002]);
+    forgetStudioDecodedPicture(src);
+    rememberStudioDecodedPicture(asset, decoded());
+    forgetStudioDecodedPicture(asset);
+    forgetStudioDecodedPicture(asset);
+    expect(snapshotStudioRasterPictureStore()).toEqual({ entryCount: 0, pixels: 0, filteredPixels: 0, chars: 0 });
+  });
+
+  it("내용이 바뀔 수 있는 주소를 다시 읽으면 옛 필터 결과를 버리고, OPFS 원본은 보관하지 않는다", () => {
+    stubContext();
+    for (const src of ["https://example.invalid/a.png", "/api/image", "blob:a"]) {
+      expect(rememberStudioDecodedPicture(src, decoded())).toBe(true);
+      filter(src, "밝기");
+      expect(keptFilter(src, "밝기")).toBe(true);
+      rememberStudioDecodedPicture(src, decoded());
+      expect([kept(src), keptFilter(src, "밝기")]).toEqual([true, false]);
+    }
+    // 벡터는 주소에 그리는 값이 다 들어 있어 다시 읽지 않고 보관한다.
+    expect(rememberStudioDecodedPicture("procedural-svg:render/a", decoded())).toBe(true);
+    filter("studio-opfs-cas:a", "밝기");
+    expect(keptFilter("studio-opfs-cas:a", "밝기")).toBe(false);
+  });
+
+  it("떨어진 읽기도 넣을 수 있는 큰 그림 셋까지 이어가고, 합이 넘으면 오래된 것부터 취소한다", () => {
+    const cancels = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+    const releases = cancels.map((cancel, index) => retainStudioPendingPicture(long(19_103_314, String(index)), cancel));
+    expect(cancels.map((cancel) => cancel.mock.calls.length)).toEqual([1, 0, 0, 0]);
+    // 끝난 읽기는 한 번만 빠진다. 두 번 빼면 아래 읽기가 한도를 넘고도 취소되지 않는다.
+    releases[1]!(); releases[1]!();
+    const last = vi.fn();
+    retainStudioPendingPicture(long(STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS, "z"), last);
+    expect([...cancels, last].map((cancel) => cancel.mock.calls.length)).toEqual([1, 0, 1, 1, 0]);
   });
 
   it("필터 결과는 원본과 필터가 모두 같을 때만 돌려준다", () => {
@@ -99,7 +187,7 @@ describe("푼 그림 보관함", () => {
     expect(readStudioFilteredPicture("data:image/png;base64,a", "대비")).toBeDefined();
     expect(readStudioFilteredPicture("data:image/png;base64,a", "흐림")).toBeDefined();
     expect(snapshotStudioRasterPictureStore()).toEqual({
-      entryCount: 3, pixels: STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS, filteredPixels: half + 1,
+      entryCount: 3, pixels: STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS, filteredPixels: half + 1, chars: HEADER.length + 1 + 4,
     });
     keepFiltered("너무 큼", STUDIO_RASTER_FILTERED_STORE_MAX_PIXELS + 1);
     expect(readStudioFilteredPicture("data:image/png;base64,a", "너무 큼")).toBeUndefined();
