@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "../studio-cuttoon-editor/studio-seeded-canvas-pages-merge";
 import { cutSheetInkOf, measureCutSheetInk } from "./cut-sheet-ink";
 import { StudioStoryEditorFindReplace } from "./StudioStoryEditorFindReplace";
@@ -41,7 +43,10 @@ const place = (id: string) => pages[0]!.elements.find((el) => el.id === id) as {
 const cuts = () => [cut("c1", "컷 1 · 섬광 폭발", 120), cut("c2", "컷 2 · 방", 840)];
 
 beforeEach(() => vi.mocked(measureCutSheetInk).mockReset());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: "ko" });
+});
 
 describe("사선 컷·여백 리듬 단추", () => {
   it("페이지만 한 색 그림이 있으면 어느 컷의 색인지 확인한 뒤 그사이 바뀐 원고에 적용한다", async () => {
@@ -90,6 +95,21 @@ describe("사선 컷·여백 리듬 단추", () => {
     await act(async () => undefined);
     expect([place("c2").y, place("color").y, place("color-2").y]).toEqual([760, 0, -80]);
     expect(vi.mocked(measureCutSheetInk).mock.calls).toEqual([["asset:color", "asset:first"], ["asset:color", "asset:second"]]);
+  });
+
+  it.each([
+    ["ko", "잠긴 컷 {count}개는 그대로 두었어요. 잠금을 풀면 사선과 여백을 맞출 수 있어요."],
+    ["en", "Locked cuts stayed as they are: {count}. Unlock them to slant and space them out."],
+  ] as const)("잠긴 컷을 두고 끝났으면 이미 맞춰져 있다고 하지 않는다 (%s)", (lang, message) => {
+    useI18n.setState({ lang });
+    const [first, second] = cuts().map((el) => ({ ...el, locked: true }) as El);
+    for (const [elements, count] of [[[first!, second!], 2], [[first!, cuts()[1]!], 1]] as const) {
+      open(elements);
+      press();
+      expect(pages[0]!.elements).toEqual(elements);
+      expect(said()).toContain(message.replace("{count}", String(count)));
+      cleanup();
+    }
   });
 
   it("재야 할 그림이 없으면 바로 적용하고, 컷이 없으면 그렇다고 알린다", () => {

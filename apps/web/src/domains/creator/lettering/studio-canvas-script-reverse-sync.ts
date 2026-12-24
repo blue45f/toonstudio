@@ -79,7 +79,15 @@ export function formatAutoSlantGutterStatusKo(
     ).replace("{count}", String(result.heldPageCount))
     : null;
   if (result.slantedFrameCount + result.gutterAdjustedCount + result.insetClampedCount === 0) {
-    return heldNote ?? translateBilingualPair("studio.storyEditor", "컷의 사선과 여백이 이미 맞춰져 있어요.", "The cuts are already slanted and spaced out.");
+    const lockedCuts = result.lockedSkipped > 0
+      ? translateBilingualPair(
+        "studio.storyEditor",
+        "잠긴 컷 {count}개는 그대로 두었어요. 잠금을 풀면 사선과 여백을 맞출 수 있어요.",
+        "Locked cuts stayed as they are: {count}. Unlock them to slant and space them out.",
+      ).replace("{count}", String(result.lockedSkipped))
+      : null;
+    return [heldNote, lockedCuts].filter((note) => note !== null).join(" ")
+      || translateBilingualPair("studio.storyEditor", "컷의 사선과 여백이 이미 맞춰져 있어요.", "The cuts are already slanted and spaced out.");
   }
   const done = `사선 폴리곤 프레임 ${result.slantedFrameCount}건 · 호흡 여백 정렬 ${result.gutterAdjustedCount}건을 반영했어요${insetNote}${lockNote}.`;
   return heldNote ? `${done} ${heldNote}` : done;
