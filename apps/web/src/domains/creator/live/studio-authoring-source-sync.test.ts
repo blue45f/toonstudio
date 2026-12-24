@@ -146,6 +146,39 @@ describe("인쇄 안내선 및 타원 자의 요구 메타 누락", () => {
       expect(restorePages(receiver)[0]).toMatchObject(extra);
     } finally { author.destroy(); receiver.destroy(); }
   });
+  it.each(cases)("부모 없이 먼저 도착한 변경과 구 peer 동기화를 막는다", extra => {
+    const author = new StudioCrdtDocument(), receiver = new StudioCrdtDocument();
+    try {
+      const next = [{ ...plain, ...extra }];
+      publishStudioCrdtSceneGraphDiff(author, [], before);
+      publishStudioCrdtSceneGraphDiff(author, before, next);
+      const parent = author.encodeStateAsUpdate(), vector = author.encodeStateVector();
+      const changedRuler = { ...ruler, ellipse: { ratio: 0.6, angleDeg: 25 } };
+      const changed: PageState[] = [{ ...plain, ...extra, ...(extra.printFrames
+        ? { printFrames: [{ ...extra.printFrames[0]!, bleed: 12 }] }
+        : { drawingAssist: { ...assist, advanced: { ...assist.advanced, rulers: [changedRuler] } } }) }];
+      publishStudioCrdtSceneGraphDiff(author, next, changed);
+      const child = author.encodeStateAsUpdate(vector), meta = studioCrdtBg3dReaderMetadata(author);
+      expect(studioCrdtPeerSyncResponse({ document: author, workId: "work-a", transferId: "transfer", sequence: 1,
+        request: { protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION, workId: "work-a", requestId: "old-reader", stateVector: "AA==", readerCapabilities: CAPS } })).toBeNull();
+      const applyChild = vi.fn(() => receiver.applyUpdate(child));
+      expect(() => applyStudioCrdtBg3dReaderUpdate(receiver, child, {}, "work-a", true,
+        { isActive: () => true, apply: applyChild })).toThrow("최신 편집기");
+      expect(applyChild).not.toHaveBeenCalled();
+      applyStudioCrdtBg3dReaderUpdate(receiver, child, meta, "work-a", false,
+        { isActive: () => true, apply: applyChild });
+      expect(asStudioCrdtDocumentHost(receiver).doc.store.pendingStructs).not.toBeNull();
+      expect(studioCrdtBg3dReaderMetadata(receiver).requiredReaderCapabilities).toEqual([STUDIO_PRINT_GUIDE_CAPABILITY]);
+      const applyParent = vi.fn(() => receiver.applyUpdate(parent));
+      expect(() => applyStudioCrdtBg3dReaderUpdate(receiver, parent, {}, "work-a", true,
+        { isActive: () => true, apply: applyParent })).toThrow();
+      expect(applyParent).not.toHaveBeenCalled();
+      applyStudioCrdtBg3dReaderUpdate(receiver, parent, meta, "work-a", false,
+        { isActive: () => true, apply: applyParent });
+      expect(asStudioCrdtDocumentHost(receiver).doc.store.pendingStructs).toBeNull();
+      expect(restorePages(receiver)[0]).toMatchObject(changed[0]!);
+    } finally { author.destroy(); receiver.destroy(); }
+  });
   it("저장본만의 안내선 초기화 표식도 요구 메타가 필요하다", () => {
     const author = new StudioCrdtDocument(), receiver = new StudioCrdtDocument();
     try {
