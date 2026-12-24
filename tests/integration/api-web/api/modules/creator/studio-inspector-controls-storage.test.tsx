@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { studioWorkAssetSourceUri } from "@toonstudio/contracts/studio-work-asset-contract";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
@@ -12,6 +13,7 @@ import { createStudioInspectorTabA11y } from "../../../../../../apps/web/src/dom
 import { StudioCrdtDocument } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { reconcileStudioCrdtSceneGraphPages } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-bridge";
 import { publishStudioCrdtSceneGraphDiff } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-scene-publisher";
+import { StudioInspectorMultiSelectionSection } from "../../../../../../apps/web/src/domains/creator/StudioInspectorMultiSelectionSection";
 import { StudioInspectorSelectionSection } from "../../../../../../apps/web/src/domains/creator/StudioInspectorSelectionSection";
 
 import type { PageState } from "../../../../../../apps/web/src/domains/creator/project/page-state";
@@ -40,10 +42,10 @@ const SELECTED: [string, El][] = [
   ["화살표", { ...STROKE, kind: "arrow", fill: undefined }],
 ];
 
-const pagesOf = (element: El): PageState[] => [{ id: "page-1", bg: "#ffffff", bgGrad: null, canvasH: 1_080, elements: [PANEL, element] }];
+const pagesOf = (elements: readonly El[]): PageState[] => [{ id: "page-1", bg: "#ffffff", bgGrad: null, canvasH: 1_080, elements: [PANEL, ...elements] }];
 
 /** 그 변경을 보냈을 때 막힌 까닭. 웹이 보내고, 서버가 받고, 다른 편집기에 같은 값으로 닿으면 null이다. */
-function refusal(before: El, after: El): string | null {
+function refusal(before: readonly El[], after: readonly El[]): string | null {
   const local = new StudioCrdtDocument(), remote = new StudioCrdtDocument(), server = new Y.Doc();
   try {
     publishStudioCrdtSceneGraphDiff(local, [], pagesOf(before));
@@ -55,8 +57,10 @@ function refusal(before: El, after: El): string | null {
     const { pages } = reconcileStudioCrdtSceneGraphPages<El, PageState>(
       pagesOf(before), remote.getStrokes(), remote.getSceneElements(), remote.getPages(), remote.getLayerGroups(),
     );
-    const received = new Map(Object.entries(pages[0]!.elements[1]!));
-    const lost = Object.entries(after).filter(([key, value]) => JSON.stringify(received.get(key)) !== JSON.stringify(value)).map(([key]) => key);
+    const lost = after.flatMap((element, index) => {
+      const received = new Map(Object.entries(pages[0]!.elements[index + 1]!));
+      return Object.entries(element).filter(([key, value]) => JSON.stringify(received.get(key)) !== JSON.stringify(value)).map(([key]) => `${element.id}의 ${key}`);
+    });
     return lost.length > 0 ? `${lost.join(", ")}이(가) 닿지 않아요` : null;
   } catch (error) {
     return String(error);
@@ -112,7 +116,8 @@ function operate(control: Element): void {
   }
 }
 
-const nameOf = (control: Element) => control.getAttribute("aria-label") ?? control.closest("label")?.textContent?.trim() ?? control.textContent?.trim() ?? "";
+const nameOf = (control: Element) => control.getAttribute("aria-label") ?? control.closest("label")?.textContent?.trim()
+  ?? (control instanceof HTMLInputElement ? control.labels?.[0]?.textContent?.trim() : undefined) ?? control.textContent?.trim() ?? "";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
@@ -127,7 +132,7 @@ describe("속성 패널의 조절기", () => {
       model={modelFor(selected, (id, patch) => {
         if (id !== selected.id) return true;
         patches += 1;
-        const reason = refusal(current, { ...current, ...patch } as El);
+        const reason = refusal([current], [{ ...current, ...patch } as El]);
         if (reason === null) return true;
         refused.push(`«${control}» ${JSON.stringify(patch)}: ${reason}`);
         return false;
@@ -143,6 +148,39 @@ describe("속성 패널의 조절기", () => {
     }
     expect(refused).toEqual([]);
     expect(patches).toBeGreaterThan(5);
+  }, 60_000);
+
+  it("여러 개를 골라 함께 바꾸는 것도 모두 저장된다", async () => {
+    // 올린 그림은 요소와 같은 id의 작품 저장소 주소를 쓴다.
+    const uploaded = (id: string, contrast?: number): El =>
+      ({ id, type: "image", src: studioWorkAssetSourceUri({ elementType: "image", assetId: id }), x: 0, y: 0, width: 200, height: 200, rotation: 0, contrast });
+    const elements = [...SELECTED.map(([, element], index) => ({ ...element, id: `selected-${index}` }) as El), uploaded("image-1"), uploaded("image-2", 20)];
+    const refused: string[] = [];
+    let control = "", commits = 0;
+    const commit = (next: readonly El[]) => {
+      commits += 1;
+      const reason = refusal(elements, next);
+      if (reason !== null) refused.push(`«${control}»: ${reason}`);
+      return reason === null;
+    };
+    const model = modelFor(PANEL, () => true);
+    const { container } = render(<StudioInspectorMultiSelectionSection model={new Proxy(model, {
+      get: (target, key) => {
+        if (key === "elements") return elements;
+        if (key === "marqueeIds") return elements.map(({ id }) => id);
+        if (key === "commit" || key === "commitCoalesced") return commit;
+        if (key === "filterClipboard") return { brightness: 0.2, contrast: 12, sepia: true };
+        return Reflect.get(target, key);
+      },
+    })} />);
+    await showEverything(container);
+    for (const node of container.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled)")) {
+      if (!node.isConnected || node.getAttribute("aria-expanded") === "true") continue;
+      control = nameOf(node);
+      operate(node);
+    }
+    expect(refused).toEqual([]);
+    expect(commits).toBeGreaterThan(10);
   }, 60_000);
 
   it("컷은 잘리지 않으므로 클리핑 칸을 누를 수 없게 하고 까닭을 알린다", async () => {

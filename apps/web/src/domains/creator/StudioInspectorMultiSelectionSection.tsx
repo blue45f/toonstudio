@@ -1,5 +1,5 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import { useId, useMemo, useState } from "react";
+import { Suspense, useId, useMemo, useState } from "react";
 
 import { collectStudioDocumentColors } from "./project/document-colors";
 import { isEffectivelyLocked } from "./layer/layers";
@@ -21,9 +21,16 @@ import { StudioInspectorSelectionActions } from "./StudioInspectorOrderAlignSect
 import { StudioInspectorMutationLockNotice } from "./StudioInspectorUtilityPanels";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
+
+// 필터 목록과 룩을 함께 불러오므로 그림을 골랐을 때만 받는다.
+const StudioMultiImageToneControls = lazyRetry(
+  () => import("./image-adjustments/StudioMultiImageToneControls").then((mod) => ({ default: mod.StudioMultiImageToneControls })),
+  "StudioMultiImageToneControls",
+);
 
 /** 다중 선택 명령과 공통 글자 서식을 같은 편집 권한·실행 취소 경계에서 적용한다. */
 export function StudioInspectorMultiSelectionSection({
@@ -77,6 +84,10 @@ export function StudioInspectorMultiSelectionSection({
     return isLayer ? resolveStudioMultiSelectionStrokeOpacity(elements, marqueeIds, targetOptions) : null;
   }, [elements, groups, marqueeIds, targetOptions]);
   const strokeOpacityPercent = Math.round((strokeOpacity?.value ?? 1) * 100);
+  const hasImages = useMemo(() => {
+    const selected = new Set(marqueeIds);
+    return elements.some((element) => element.type === "image" && selected.has(element.id));
+  }, [elements, marqueeIds]);
   const selectionKey = [...marqueeIds].sort().join(",");
   // 슬라이더 위쪽 끝은 선택이 바뀔 때(또는 더 굵은 선이 생길 때)만 올려 잡는다. 끌 때마다 "지금 가장 굵은 선"으로 다시
   // 계산하면 끄는 동안 값이 줄어드는 것을 따라 위쪽 끝도 줄어, 굵은 선이 의도보다 가늘어지고 다시 올릴 수도 없게 된다.
@@ -149,6 +160,7 @@ export function StudioInspectorMultiSelectionSection({
       >
         <legend className="sr-only">다중 선택 공통 스타일과 빠른 작업</legend>
         <StudioMultiTextStyleControls model={model} documentColors={documentColors} />
+        {hasImages ? <Suspense fallback={null}><StudioMultiImageToneControls model={model} /></Suspense> : null}
         {strokeColorState.targets.length > 0 ? (
           <div
             className="mb-3 space-y-1.5 rounded-xl border border-line/55 bg-card/55 p-2.5"
