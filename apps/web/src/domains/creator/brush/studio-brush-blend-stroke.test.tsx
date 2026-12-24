@@ -76,7 +76,7 @@ function draw(stroke: DrawEl & El) {
       <Rect width={WIDTH / 2} height={HEIGHT} fill={`rgb(${PAINT.join()})`} />
       {renderStudioDocumentTree(buildStudioLiveAdjustmentRenderTree([stroke], () => true), {
         renderElement: (element) => <Group key={element.id} studioElementId={element.id}><StudioDrawElementNode el={element as DrawEl} /></Group>,
-        isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1, elementRevision: ({ id }) => id, page: { width: WIDTH, height: HEIGHT },
+        isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1, page: { width: WIDTH, height: HEIGHT },
       })}
     </>,
   );

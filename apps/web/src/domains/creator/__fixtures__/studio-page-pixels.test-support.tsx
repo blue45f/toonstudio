@@ -7,7 +7,7 @@ import { Image as KonvaImage } from "react-konva/lib/ReactKonvaCore";
 
 import { createStudioKonvaPixels, type StudioPixel } from "./studio-konva-pixels.test-support";
 import { renderStudioDocumentTree } from "../canvas/studio-document-tree";
-import { buildStudioLiveAdjustmentRenderTree, studioElementComposite, studioLiveAdjustmentObjectRevision } from "../live/live-adjustment";
+import { buildStudioLiveAdjustmentRenderTree, studioElementComposite } from "../live/live-adjustment";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 
 import type { LayerGroup } from "../layer/layers";
@@ -84,8 +84,7 @@ export function drawStudioTestPage(
             // 문서 레이어는 그림에 적힌 지우기를 쓰지 않는다. 지우기는 지우개 획의 것이다.
             globalCompositeOperation={(composite === "destination-out" ? "source-over" : composite) as GlobalCompositeOperation} />;
         },
-        isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
-        elementRevision: (element) => String(studioLiveAdjustmentObjectRevision(element)), page: { width, height },
+        isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1, page: { width, height },
       })}
     </>,
   );

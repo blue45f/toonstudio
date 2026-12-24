@@ -41,8 +41,7 @@ async function exported(marks: readonly Mark[], groups: readonly LayerGroup[] = 
           return <Rect key={id} studioElementId={id} x={x} y={1} width={width} height={3} fill={color} opacity={alpha * opacity}
             globalCompositeOperation={mode === "eraser" ? "destination-out" : "source-over"} />;
         },
-        isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
-        elementRevision: ({ id }) => id, page: { width: WIDTH, height: HEIGHT },
+        isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1, page: { width: WIDTH, height: HEIGHT },
       })}
     </>,
   );
