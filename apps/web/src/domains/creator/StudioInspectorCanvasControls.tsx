@@ -23,6 +23,7 @@ import { StudioCanvasGridRow } from "./inspector/StudioCanvasGridRow";
 import { StudioPrintFrameRow } from "./inspector/StudioPrintFrameRow";
 
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
+import type { StudioShiftDrawingSectionProps } from "./page/StudioShiftDrawingSection";
 
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -43,7 +44,7 @@ export interface StudioInspectorUserGuide {
   readonly pos: number;
 }
 
-export interface StudioInspectorCanvasControlsProps {
+export interface StudioInspectorCanvasControlsProps extends Pick<StudioShiftDrawingSectionProps, "elements" | "groups" | "selectedIds" | "onApplyMove"> {
   readonly background: string;
   readonly backgroundGradient: readonly string[] | null;
   readonly canvasHeight: number;
@@ -147,6 +148,7 @@ export function StudioInspectorCanvasControls({
   onPanelGutterChange, onPaperGrainKindChange, onPaperGrainVisibleChange,
   onApplyPaperTintBackground, onShowAlignmentGuidesChange, onShowGridChange,
   onShowWebtoonGuidesChange, onSnapEnabledChange, onWarmWebtoonGuides, onWebtoonThemeChange,
+  elements, groups, selectedIds, onApplyMove,
 }: StudioInspectorCanvasControlsProps) {
   const t = useT();
   const panelGutterReasonId = useId();
@@ -566,11 +568,8 @@ export function StudioInspectorCanvasControls({
 
       <Suspense fallback={null}>
         <StudioShiftDrawingSection
-          canvasWidth={canvasWidth}
-          canvasHeight={canvasHeight}
-          elements={[]}
-          disabled={controlsDisabled}
-          onCanvasHeightChange={(nextHeight) => onCanvasHeightDelta(nextHeight - canvasHeight)}
+          canvasWidth={canvasWidth} canvasHeight={canvasHeight} hidden={hidden} disabled={controlsDisabled}
+          elements={elements} groups={groups} selectedIds={selectedIds} onApplyMove={onApplyMove}
         />
       </Suspense>
     </div>

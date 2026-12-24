@@ -7,7 +7,9 @@ import { isLayerMetadataPatch } from "../../studio-cuttoon-editor/studio-layer-m
 import { commitStudioDeferredStrokeBatch } from "../../studio-cuttoon-editor/studio-deferred-stroke-commit";
 import { canPatchStudioLayers } from "../../team-collab/studio-scoped-write-mutation";
 import { resolveStudioCanvasPresetSize } from "../../canvas/studio-canvas-preset-size";
-import { studioPageCanvasSizeError } from "../../canvas/studio-page-canvas-size";
+import { applyStudioPageMove, studioPageCanvasSizeError, type StudioPageMovePlanner } from "../../canvas/studio-page-canvas-size";
+import { useStudioPlacesFollower } from "../../studio-cuttoon-editor/runtime/useStudioUnifiedHistoryJournal";
+import { noteStudioHistoryJournalPlaces } from "../../studio-history-journal";
 import {
   type StudioCommittedInkAuthorityEvidence, type StudioCommittedInkSurfaceCounts,
   type StudioCommittedInkSurfaceHandoff, type StudioCommittedInkVisibleDrawReceipt,
@@ -75,9 +77,10 @@ export function useElementMutationSlice({
     collaborationAccessRef, authorizedWorkAssetScopeId, isRealtimeTeamSession, studioCrdtOperationSyncReady,
     studioRevisionProjectGenerationRef, editorMountedRef, pagesHistoryRef, pagesHiRef, pages,
     setHasPendingOverlayCommit, masterEditMode, activePage, activePageMutationLocked, pendingStrokeCommitsRef,
-    drawingRef, flushPendingStrokeCommitsRef
+    drawingRef, flushPendingStrokeCommitsRef, settleAdvancedFillRef, followPlacesRef, historyJournalRef,
+    commitStudioHistoryJournal, studioComments, setStudioCommentsState, studioTeamComments
   } = editorNavigationCrdtSlice;
-  const { elements, canvasH, canvasW, groups, elementById, magicResizeStrategy } = artboardMacroSlice;
+  const { elements, canvasH, canvasW, groups, elementById, magicResizeStrategy, studioTeamCommentsWorkId } = artboardMacroSlice;
   const { groupDragRef } = workspacePersistenceSlice;
   const {
     pixelMarqueeRasterPreparationRunIdRef, pixelMarqueeRasterPreparationAbortRef, inspectorColorSampleApplyRef,
@@ -85,7 +88,8 @@ export function useElementMutationSlice({
   } = filterBrushStateSlice;
   const {
     setQuickShapeActive, setEyedropperActive, setAutoColorScribbleCanvasArmed, setAutoColorCanvasSeedHit,
-    setAutoColorCanvasSeedHits, autoColorScribbleStrokeRef, setBubbleAnchorPickActive
+    setAutoColorCanvasSeedHits, autoColorScribbleStrokeRef, setBubbleAnchorPickActive,
+    symmetryCenterX, setSymmetryCenterX, symmetryCenterY, setSymmetryCenterY
   } = brushMenuAndSceneAdmissionSlice;
   const { pendingStrokeAdmissionRef, draftPreviewStoreRef, webGpuCanvasHandleRef } = gpuStrokeFallbackSlice;
   const {
@@ -127,7 +131,7 @@ export function useElementMutationSlice({
     setHealCloneTool, healCloneDragRef, clearHealCloneDragPreview, setLayerMaskPaintActive,
     setFilterMaskPaintActive, filterMaskDragRef, clearFilterMaskDragPreview, setQuickMaskActive,
     quickMaskSessionRef, quickMaskDragRef, clearQuickMaskDragPreview, setQuickMaskTintCanvas,
-    setHistoryBrushActive, setColorWheelOpen, canvasEditingGestureIsOwned
+    setHistoryBrushActive, setColorWheelOpen, canvasEditingGestureIsOwned, userGuides, setUserGuides
   } = canvasToolsAndExportSlice;
   const { disarmAllPixelToolsRef } = companionLayerSelectionSlice;
   const {
@@ -562,6 +566,31 @@ export function useElementMutationSlice({
     // 인쇄용 재단선은 다시 배치한 내용과 맞지 않으므로 지운다.
     return commit(nextElements as El[], { canvasW: to.width, canvasH: to.height, printFrames: undefined });
   }
+  useStudioPlacesFollower(followPlacesRef, { guides: userGuides, comments: studioComments, symmetryCentre: { x: symmetryCenterX, y: symmetryCenterY } }, ({ guides, comments, symmetryCentre }) => {
+    setUserGuides(guides);
+    setStudioCommentsState(comments);
+    setSymmetryCenterX(symmetryCentre.x);
+    setSymmetryCenterY(symmetryCentre.y);
+  });
+  /** 페이지의 내용을 옮긴다. 팀 댓글은 서버에 있어 함께 옮기지 못하므로, 제자리에 남은 핀의 수를 돌려준다. 옮기지 않았으면 null이다. */
+  function applyPageMove(plan: StudioPageMovePlanner): { readonly leftTeamPins: number } | null {
+    const moved = applyStudioPageMove({
+      plan, commit, reportError: setError,
+      disabled: masterEditMode || activePageMutationLocked || canvasEditingGestureIsOwned(),
+      latestPage: () => {
+        // 적용하지 않은 채우기는 먼저 원고에 넣는다. 작가가 본 안내에 없던 그림이므로 옮기는 일은 다시 누르게 한다.
+        const seen = pagesHiRef.current;
+        settleAdvancedFillRef.current(false);
+        if (pagesHiRef.current !== seen) return null;
+        if (pendingStrokeCommitsRef.current && !flushPendingStrokeCommitsRef.current()) return null;
+        return pagesHistoryRef.current[pagesHiRef.current]?.find(({ id }) => id === activePage.id) ?? null;
+      },
+      notePlaces: (places) => commitStudioHistoryJournal(noteStudioHistoryJournalPlaces(historyJournalRef.current, places)),
+    });
+    if (!moved) return null;
+    const pins = studioTeamCommentsWorkId ? studioTeamComments.threads : [];
+    return { leftTeamPins: pins.filter(({ anchor }) => (anchor.type === "point" || anchor.type === "region") && anchor.pageId === activePage.id).length };
+  }
   // 캔버스 제스처를 가로채는 도구는 여기서 한 번에 해제한다. 새 도구는 이 경계를
   // 먼저 호출해야 하며, 미적용 advanced-fill preview는 의도적으로 보존한다.
   function disarmAllPixelTools() {
@@ -624,7 +653,7 @@ export function useElementMutationSlice({
   disarmAllPixelToolsRef.current = disarmAllPixelTools;
   forwardSlots.disarmAllPixelTools = disarmAllPixelTools;
   forwardSlots.patchEl = patchEl;
-  return { patchPageReview, patchEl, applyMagicResizePreset, disarmAllPixelTools } as const;
+  return { patchPageReview, patchEl, applyMagicResizePreset, applyPageMove, disarmAllPixelTools } as const;
 }
 
 export type ElementMutationSlice = ReturnType<typeof useElementMutationSlice>;

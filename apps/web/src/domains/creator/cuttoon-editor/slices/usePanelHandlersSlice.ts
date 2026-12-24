@@ -180,7 +180,7 @@ export function usePanelHandlersSlice({
     applyStudioArtboardSize, applyWriterRoomCanvasPlan, loadSharedAssets, loadMoreSharedAssets, onShareAsset,
     onUseSharedAsset, onDeleteSharedAsset, onReportSharedAsset, commit, commitCoalesced, drawingPractice
   } = pageCommitAndSharingSlice;
-  const { patchPageReview, patchEl, applyMagicResizePreset, disarmAllPixelTools } = elementMutationSlice;
+  const { patchPageReview, patchEl, applyMagicResizePreset, applyPageMove, disarmAllPixelTools } = elementMutationSlice;
   const {
     requestInspectorColorSample, toggleBubbleAnchorPick, detachBubbleAnchor, addAdvancedRuler,
     duplicateAdvancedRuler, addVanishingPointHandler, alignPerspectiveToEyeLevel, patchAdvancedRuler,
@@ -271,7 +271,7 @@ export function usePanelHandlersSlice({
       addFilterMask, addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler, alignPerspectiveToEyeLevel, alignSelected,
       zoomToSelection, flipSelected, rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,
       onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill, extractPixelSelectionToLayer, applyCropToSelectedImage,
-      applyDynamicsPreset, applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust, applyPixelSelectionContentTransform,
+      applyDynamicsPreset, applyMagicResizePreset, applyPageMove, applyPageGrade, applyPixelSelectionAdjust, applyPixelSelectionContentTransform,
       applySelectionFrameScale, applyPuppetWarpToSelectedImage, applySavedBrush, assignElementToGroup, changeInspectorLayout, clearHealCloneSource,
       clearPolyLassoDraft, captureStudioMutationTicket, canApplyStudioMutation, commit, commitCoalesced, createEditableRasterCopyForInspector,
       deleteFilterMask, deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected, ensureRecentColorsLoaded,

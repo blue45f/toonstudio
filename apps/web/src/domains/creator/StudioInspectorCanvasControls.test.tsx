@@ -99,6 +99,8 @@ function canvasProps(
     ],
     webtoonGuides: null,
     webtoonTheme: "classic",
+    elements: [],
+    onApplyMove: vi.fn(() => null),
     onAddUserGuide: vi.fn(),
     onApplyBackgroundPreset: vi.fn(),
     onApplyMagicResizePreset: vi.fn(),

@@ -1,5 +1,7 @@
 import type { El, FrameEl } from "../studio-element-model";
+import type { StudioPagePoint } from "./element-translate";
 import { explicitStudioFrameClipTarget } from "@toonstudio/studio-project-model/frame-clip";
+import { skewDegToKonva } from "./skew";
 
 export interface StudioElementBounds {
   x: number;
@@ -59,6 +61,14 @@ export function visibleElBounds(el: El): StudioElementBounds {
     [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
   }
   return { x: box.x + left, y: box.y + top, w: right - left, h: bottom - top };
+}
+
+/** 놓은 요소 안의 점이 원고에서 놓이는 곳. 요소는 (x, y)를 축으로 돌고 기울어 있다. */
+export function elementPointOnPage(element: Exclude<El, { type: "draw" | "adjustment" }>, localX: number, localY: number): StudioPagePoint {
+  const { rotation = 0, skewX = 0, skewY = 0 } = element as { rotation?: number; skewX?: number; skewY?: number };
+  const x = localX + skewDegToKonva(skewX) * localY, y = localY + skewDegToKonva(skewY) * localX;
+  const radians = (rotation * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+  return { x: element.x + x * cos - y * sin, y: element.y + x * sin + y * cos };
 }
 
 /** 축 정렬 경계 상자 — `elBounds`가 돌려주는 모양 그대로. */

@@ -325,7 +325,7 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
     workId,
   });
   const {
-    commitStudioHistoryJournal, historyJournalRef, recordStudioHistoryJournalPages, resetStudioHistoryJournal,
+    commitStudioHistoryJournal, followPlacesRef, historyJournalRef, recordStudioHistoryJournalPages, resetStudioHistoryJournal,
     studioHistorySidecarRedoAvailable, studioHistorySidecarUndoAvailable,
   } = useStudioUnifiedHistoryJournal();
   const {
@@ -651,7 +651,7 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
     requestStudioDraftCollaborationShare, effectiveWorkId, requiresStudioLiveServer, studioLiveJam,
     setStatusNotice, offlineSceneNotice, scopedDraftSaveState, statusNotice, pages, pagesHistory, pagesHi,
     pagesHistoryRef, pagesHiRef, setPagesHistoryState, setPagesHiState, setPagesHi, setPagesHistory,
-    commitStudioHistoryJournal, recordStudioHistoryJournalPages, historyJournalRef,
+    commitStudioHistoryJournal, followPlacesRef, recordStudioHistoryJournalPages, historyJournalRef,
     studioHistorySidecarUndoAvailable, studioHistorySidecarRedoAvailable, resetStudioHistoryJournal,
     resetStudioHistoryRetention, noteStudioHistoryRetention, studioHistoryRetention, rejectedStrokeRecords,
     setHasPendingOverlayCommit, hasPendingOverlayCommit, setHasUndonePendingOverlay, hasUndonePendingOverlay,

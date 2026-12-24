@@ -75,7 +75,7 @@ export function StudioInspectorAsideShell({
   // 도킹 방향에 따라 캔버스와 맞닿는 쪽 테두리만 남긴다(왼쪽 도킹이면 오른쪽 테두리).
   const inspectorDockSide = useStudioInspectorDockSide();
   const {
-    activeImageRasterPolicy, activateCanvasTool, advancedFillActive, applyBgPreset, applyMagicResizePreset, applyPageGrade,
+    activeImageRasterPolicy, activateCanvasTool, advancedFillActive, applyBgPreset, applyMagicResizePreset, applyPageMove, applyPageGrade,
     applyPaperTintBackground, bg, bgGrad, canvasControlsDisabled, canvasFlipH, canvasH, canvasW = CANVAS_W, canvasRotation,
     changeInspectorLayout, commit, currentPageId, currentTemplate, description, disarmAllPixelTools, drawMode,
     effScale, elements, ensureWebtoonGuidesLoaded, gridSize, groups, handleLayerNavigatorAction, hasPrintFrames,
@@ -418,6 +418,8 @@ export function StudioInspectorAsideShell({
             )}
             onApplyBackgroundPreset={withCanvasControlsGuard(applyBgPreset)}
             onApplyMagicResizePreset={withCanvasControlsGuard(applyMagicResizePreset)}
+            elements={elements} groups={groups} selectedIds={marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : []}
+            onApplyMove={(plan) => (canvasControlsDisabled ? null : applyPageMove(plan))}
             onBackgroundChange={withCanvasControlsGuard(setBg)}
             onCanvasHeightDelta={withCanvasControlsGuard((delta: number) =>
               setCanvasH((height) => height + delta)

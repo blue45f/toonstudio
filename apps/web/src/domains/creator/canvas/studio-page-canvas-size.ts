@@ -8,10 +8,25 @@ import {
   STUDIO_DEFAULT_CANVAS_WIDTH,
 } from "@toonstudio/contracts/studio-authoring-geometry";
 
+import type { PageState } from "../project/page-state";
+import type { El } from "../studio-element-model";
+import type { StudioPlacesMove } from "../studio-history-journal";
+
 export interface StudioPageCanvasSize {
   readonly width: number;
   readonly height: number;
 }
+
+/** 페이지의 내용을 옮긴 결과. 계산은 화면이 하고, 커밋은 `applyStudioPageMove`가 한 번에 한다. */
+export interface StudioPageMove {
+  readonly size: StudioPageCanvasSize;
+  readonly elements: El[];
+  /** 페이지에 적힌 자와 따라 그리기 그림. 달라진 것만 든다. */
+  readonly records: Partial<Pick<PageState, "drawingAssist" | "drawingPractice">>;
+  readonly places: StudioPlacesMove;
+}
+
+export type StudioPageMovePlanner = (page: PageState) => StudioPageMove | null;
 
 /** 폭이 없던 원고는 기존 720px 좌표계를 그대로 사용한다. */
 export function studioPageCanvasWidth(page: { readonly canvasW?: unknown } | null | undefined): number {
@@ -51,4 +66,28 @@ export function applyStudioPageCanvasSize(input: {
   if (input.disabled) return false;
   if (studioPageCanvasWidth(input.page) === input.size.width && input.page.canvasH === input.size.height) return true;
   return input.commit({ canvasW: input.size.width, canvasH: input.size.height });
+}
+
+/**
+ * 페이지의 내용을 옮기면서 크기를 바꾼다. 막 그은 획까지 든 최신 원고로 계산하고 한 번에 커밋하므로, 되돌리기 한 번으로 돌아온다.
+ * 안내선과 댓글 핀처럼 페이지 밖에 적힌 자리는 그 단계에 함께 적어 둔다.
+ */
+export function applyStudioPageMove(input: {
+  readonly plan: StudioPageMovePlanner;
+  readonly disabled: boolean;
+  readonly latestPage: () => PageState | null;
+  readonly commit: (elements: El[], patch: Partial<Pick<PageState, "canvasW" | "canvasH" | "drawingAssist" | "drawingPractice">>) => boolean;
+  readonly notePlaces: (places: StudioPlacesMove) => void;
+  readonly reportError: (message: string) => void;
+}): boolean {
+  if (input.disabled) return false;
+  const page = input.latestPage();
+  const move = page && input.plan(page);
+  if (!move) return false;
+  const error = studioPageCanvasSizeError(move.size);
+  if (error) { input.reportError(error); return false; }
+  const canvasW = move.size.width === studioPageCanvasWidth(page) ? {} : { canvasW: move.size.width };
+  if (!input.commit(move.elements, { ...canvasW, canvasH: move.size.height, ...move.records })) return false;
+  input.notePlaces(move.places);
+  return true;
 }
