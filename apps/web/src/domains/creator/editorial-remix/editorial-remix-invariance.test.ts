@@ -119,6 +119,15 @@ describe("fresh-ideas & perspectives extreme-optimization behavioral invariance"
     );
   });
 
+  it("두 벌로 적힌 조사는 앞말에 맞는 하나로 고르고, 작가가 쓴 다른 글은 그대로 둔다", () => {
+    expect(localizeKoreanEditorialCopy("바다이(가) 열리고 새벽을(를) 지난다. 주인공과(와) 서울(으)로 간다. 하루은(는) 웃는다."))
+      .toBe("바다가 열리고 새벽을 지난다. 주인공과 서울로 간다. 하루는 웃는다.");
+    // 금지어를 바꿔 넣은 자리에서는 바뀐 말에 맞춘다.
+    expect(localizeKoreanEditorialCopy("레버리지이(가) 크다.", { extraBannedPhrases: ["레버리지"] })).toBe("검증된 기준이 크다.");
+    const original = "작가(이)라면 사과(와인 빛)를 바다(이름)에 적는다.\n이(가)로 시작한 줄이다. 은(는)도 앞말이 없다.";
+    expect(localizeKoreanEditorialCopy(original)).toBe(original);
+  });
+
   it("eliminates stateful /gi and /gu regex lastIndex alternation across repeated thesis deconstruction and task-brief evaluations", () => {
     const abstractSources = [
       {

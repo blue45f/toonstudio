@@ -137,6 +137,19 @@ describe("두 벌로 적힌 조사를 하나로 고르기", () => {
     expect(resolveJosa(input)).toBe(input);
   });
 
+  it.each([
+    "첫 줄이 끝났어요\n은(는)으로 시작한 줄",
+    "비가 그쳤다. 은(는) 조사예요",
+    "정말? 이(가) 맞아요",
+  ])("줄 첫머리나 문장이 끝난 뒤에는 앞말이 없어 줄바꿈까지 그대로 둔다: %j", (input) => {
+    expect(resolveJosa(input)).toBe(input);
+  });
+
+  it("«작가(이)라면»의 «가(이)»는 조사 두 벌이 아니다", () => {
+    expect(resolveJosa("작가(이)라면 누구나")).toBe("작가(이)라면 누구나");
+    expect(resolveJosa("본가(이) 없어요")).toBe("본이 없어요");
+  });
+
   it("조사 표기가 없는 글은 한 글자도 바꾸지 않는다", () => {
     for (const text of ["", "Moved {name} up (2 of 3).", "나이(만)를 적어요", "을/를", "이(가격)", "로(써)"]) {
       expect(resolveJosa(text)).toBe(text);

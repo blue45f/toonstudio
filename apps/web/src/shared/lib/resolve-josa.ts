@@ -14,7 +14,8 @@ const JOSA_PAIRS: Readonly<Record<string, readonly [string, string]>> = {
   "과(와)": ["과", "와"], "와(과)": ["과", "와"],
   "(으)로": ["으로", "로"], "으로(로)": ["으로", "로"], "로(으로)": ["으로", "로"],
 };
-const JOSA_MARK = /은\(는\)|는\(은\)|이\(가\)|가\(이\)|을\(를\)|를\(을\)|과\(와\)|와\(과\)|\(으\)로|으로\(로\)|로\(으로\)/gu;
+/** «작가(이)라면»의 «가(이)»는 이름 끝 글자와 어미라서 뒤에 한글이 이어지면 조사로 보지 않는다. */
+const JOSA_MARK = /은\(는\)|는\(은\)|이\(가\)|가\(이\)(?![가-힣])|을\(를\)|를\(을\)|과\(와\)|와\(과\)|\(으\)로|으로\(로\)|로\(으로\)/gu;
 
 /** 소리 내어 읽지 않는 글자. 소괄호는 안의 말까지 묶음째 따로 건너뛴다. */
 const SILENT = /[\s"'”’»」』`\]〉》】.,!?…~]/u;
@@ -65,6 +66,13 @@ function latinFinalConsonant(spoken: string): number | null {
   return "BCDEGKPT".includes(last) ? null : NO_FINAL;
 }
 
+/** 줄 첫머리나 문장이 끝난 뒤에 홀로 선 조사 표기에는 붙을 앞말이 없다. */
+function standsAlone(before: string): boolean {
+  const word = before.trimEnd();
+  const gap = before.slice(word.length);
+  return /[\r\n]/u.test(gap) || (gap !== "" && /[.!?…]$/u.test(word));
+}
+
 /** 앞말을 소리 내어 읽었을 때의 마지막 받침. 읽는 소리를 모르면 null. */
 function lastFinalConsonant(before: string): number | null {
   const spoken = spokenPart(before);
@@ -86,7 +94,7 @@ export function resolveJosa(text: string, precedingText = ""): string {
   for (const match of text.matchAll(JOSA_MARK)) {
     const head = resolved + text.slice(cursor, match.index);
     // 맥에서 온 파일 이름은 한글이 자모로 풀려 있다.
-    const final = lastFinalConsonant((precedingText + head).normalize("NFC"));
+    const final = standsAlone(head) ? null : lastFinalConsonant((precedingText + head).normalize("NFC"));
     if (final === null) continue;
     const [withFinal, withoutFinal] = JOSA_PAIRS[match[0]];
     const short = final === NO_FINAL || (final === FINAL_RIEUL && withFinal === "으로");
