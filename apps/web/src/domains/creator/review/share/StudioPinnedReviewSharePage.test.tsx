@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PinnedShareView } from "@toonstudio/studio-project-model/pinned-review-share";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { StudioPinnedReviewSharePage } from "./StudioPinnedReviewSharePage";
 
 function openMore() {
@@ -383,6 +385,32 @@ describe("external immutable review page", () => {
       expect(await screen.findByRole("img", { name: "3페이지 고정 검수 이미지" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "1번 의견" }).style.top).toBe("20%");
     });
+  });
+
+  it("영어로 연 검수 링크에는 한글이 없다", async () => {
+    const initialI18n = useI18n.getState();
+    useI18n.setState({ lang: "en" });
+    try {
+      const english = { ...shareView(), title: "Episode 12 layout", instructions: "Check the pacing.",
+        guestDecision: "approve-or-request-changes" as const, versionPolicy: "latest-only" as const, downloadPolicy: "blocked" as const,
+        decisions: [{ id: "44444444-4444-4444-8444-444444444444", reviewerName: "외부 검수자", decision: "changes-requested" as const, note: "Slow down",
+          revisionFingerprint: "c".repeat(64), createdAt: "2026-12-24T00:00:00.000Z" }] };
+      const opening = deferred<PinnedShareView>();
+      mocks.view.mockImplementationOnce(() => opening.promise);
+      mocks.view.mockResolvedValue(english);
+      const { container } = render(<Harness />);
+      const words = () => [container.textContent ?? "", ...[...container.querySelectorAll("*")].flatMap((node) =>
+        ["aria-label", "alt", "placeholder", "title"].map((name) => node.getAttribute(name) ?? ""))].join(" ");
+      expect(words()).not.toMatch(/[가-힣]/u);
+      await act(async () => { opening.resolve(english); });
+      await screen.findByRole("img", { name: "Page 1, pinned review image" });
+      expect(words()).not.toMatch(/[가-힣]/u);
+
+      fireEvent.change(screen.getAllByLabelText("Your name")[0]!, { target: { value: "PD" } });
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+      await screen.findByText("Approval recorded.");
+      expect(words()).not.toMatch(/[가-힣]/u);
+    } finally { useI18n.setState(initialI18n); }
   });
 
   it("보기만 하는 링크에서 보지 못하는 의견을 «없다»고 말하지 않는다", async () => {

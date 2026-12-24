@@ -42,11 +42,14 @@ import { pinnedFeedbackByPage, pinnedSpotFocus, type PinnedFeedbackNote, type Pi
 import { pinnedReviewDate } from "./pinned-review-date";
 import { PinnedFeedbackList, PinnedFeedbackPins } from "./PinnedFeedbackNotes";
 
-function purposeLabel(purpose: PinnedShareView["purpose"]): string {
-  if (purpose === "mentoring") return "멘토링 제출본";
-  if (purpose === "showcase") return "공개 전시본";
-  return "외부 검토본";
+function purposeLabel(purpose: PinnedShareView["purpose"], bt: ReturnType<typeof useBilingual>): string {
+  if (purpose === "mentoring") return bt("멘토링 제출본", "Mentoring copy");
+  if (purpose === "showcase") return bt("공개 전시본", "Public showcase copy");
+  return bt("외부 검토본", "External review copy");
 }
+
+/** 서버가 손님에게 다른 검토자의 이름 대신 적어 보내는 말. */
+const HIDDEN_REVIEWER_NAME = "외부 검수자";
 
 function accessFromLocation(shareId: string | undefined, token: string): PinnedShareAccess | null {
   if (shareId && token) return null;
@@ -358,10 +361,10 @@ export function StudioPinnedReviewSharePage() {
       });
       decisionAttempt.current = null;
       setDecisionNote("");
-      setNotice(decision === "approved" ? "승인을 기록했어요." : "수정 요청을 기록했어요.");
+      setNotice(decision === "approved" ? bt("승인을 기록했어요.", "Approval recorded.") : bt("수정 요청을 기록했어요.", "Change request recorded."));
       await refresh(true);
     } catch (cause) {
-      const message = await getApiErrorMessage(cause, "결정 저장 결과를 확인하지 못했어요.");
+      const message = await getApiErrorMessage(cause, bt("결정이 저장됐는지 확인하지 못했어요.", "Could not confirm that your decision was saved."));
       setError(message);
     } finally {
       setDeciding(false);
@@ -376,7 +379,7 @@ export function StudioPinnedReviewSharePage() {
   if (loading && !view) {
     return <div className="flex min-h-dvh items-center justify-center bg-canvas p-6 text-fg">
       <p className="flex items-center gap-3 rounded-2xl border border-line bg-card px-5 py-4 text-sm font-semibold" role="status">
-        <LoaderCircle className="size-5 animate-spin text-accent" aria-hidden="true" /> 고정 검수본을 확인하는 중…
+        <LoaderCircle className="size-5 animate-spin text-accent" aria-hidden="true" /> {bt("고정 검수본을 확인하는 중…", "Checking the pinned review…")}
       </p>
     </div>;
   }
@@ -398,7 +401,7 @@ export function StudioPinnedReviewSharePage() {
       </div>
       <PageExtrasDock>
         <div className="grid gap-1.5 text-sm text-fg-2">
-          <p className="font-bold text-fg">ToonStudio · {purposeLabel(view.purpose)}</p>
+          <p className="font-bold text-fg">ToonStudio · {purposeLabel(view.purpose, bt)}</p>
           <p>{view.role === "commenter" ? bt("의견을 남길 수 있어요", "You can comment") : bt("보기만 할 수 있어요", "View only")}</p>
           <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden="true" />{bt("현재 원고가 아닌 고정 검수 이미지", "Pinned review images, not the live manuscript")}</p>
           <p className="tabular-nums">{bt("만료", "Expires")} · {pinnedReviewDate(view.expiresAt)}</p>
@@ -438,7 +441,7 @@ export function StudioPinnedReviewSharePage() {
                 if (pin) { setReviewPin(pin); setPinArmed(false); document.getElementById("pinned-review-comment")?.scrollIntoView({ behavior: preferredScrollBehavior() }); }
               }} /> : null}
               {reviewPin ? <span aria-hidden="true" className="pointer-events-none absolute z-10 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-accent bg-accent-soft text-xs font-bold text-accent" style={{ left: `${reviewPin.xRatio * 100}%`, top: `${reviewPin.yRatio * 100}%` }}><MapPin className="size-4" /></span> : null}
-              {imageUrl ? <img src={imageUrl} alt={`${currentPage.ordinal + 1}페이지 고정 검수 이미지`} className="block h-auto w-full max-w-none"
+              {imageUrl ? <img src={imageUrl} alt={formatI18nTemplate(bt("{n}페이지 고정 검수 이미지", "Page {n}, pinned review image"), { n: currentPage.ordinal + 1 })} className="block h-auto w-full max-w-none"
                 draggable={view.downloadPolicy !== "blocked"}
                 onContextMenu={view.downloadPolicy === "blocked" ? (event) => event.preventDefault() : undefined} /> : null}
               {imageUrl ? <PinnedFeedbackPins notes={currentNotes} activeId={activeNoteId} onSelect={(note) => setActiveNoteId(note.id)} /> : null}
@@ -485,20 +488,20 @@ export function StudioPinnedReviewSharePage() {
 
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
         {view.guestDecision === "approve-or-request-changes" ? (
-          <section id="pinned-review-decision" className="scroll-mt-4" aria-label="승인 결정">
-            <h2 className="font-semibold">이 버전을 승인할까요?</h2>
-            <label className="mt-4 block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
-            <label className="mt-4 block text-xs font-semibold text-fg-2">수정 요청 사유<textarea className="mt-1.5 min-h-20 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={2000} value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder="수정 요청일 때만 필요해요" /></label>
+          <section id="pinned-review-decision" className="scroll-mt-4" aria-label={bt("승인 결정", "Approval decision")}>
+            <h2 className="font-semibold">{bt("이 버전을 승인할까요?", "Approve this version?")}</h2>
+            <label className="mt-4 block text-xs font-semibold text-fg-2">{bt("검토자 이름", "Your name")}<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
+            <label className="mt-4 block text-xs font-semibold text-fg-2">{bt("수정 요청 사유", "What needs to change")}<textarea className="mt-1.5 min-h-20 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={2000} value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder={bt("수정 요청일 때만 필요해요", "Only needed when requesting changes")} /></label>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className={cn(buttonClass({ className: "min-h-11" }), "w-full")} disabled={deciding || !reviewerName.trim()} onClick={() => void submitDecision("approved")}>승인</button>
-              <button type="button" className={cn(buttonClass({ variant: "outline", className: "min-h-11" }), "w-full")} disabled={deciding || !reviewerName.trim() || !decisionNote.trim()} onClick={() => void submitDecision("changes-requested")}>수정 요청</button>
+              <button type="button" className={cn(buttonClass({ className: "min-h-11" }), "w-full")} disabled={deciding || !reviewerName.trim()} onClick={() => void submitDecision("approved")}>{bt("승인", "Approve")}</button>
+              <button type="button" className={cn(buttonClass({ variant: "outline", className: "min-h-11" }), "w-full")} disabled={deciding || !reviewerName.trim() || !decisionNote.trim()} onClick={() => void submitDecision("changes-requested")}>{bt("수정 요청", "Request changes")}</button>
             </div>
             {(view.decisions ?? []).length > 0 ? (
               <ul className="mt-4 space-y-2">
                 {(view.decisions ?? []).map((item) => (
                   <li key={item.id} className="rounded-xl border border-line bg-panel p-3 text-xs leading-5">
-                    <span className="font-semibold">{item.decision === "approved" ? "승인" : "수정 요청"}</span>
-                    {" · "}{item.reviewerName} · <time dateTime={item.createdAt}>{pinnedReviewDate(item.createdAt)}</time>
+                    <span className="font-semibold">{item.decision === "approved" ? bt("승인", "Approved") : bt("수정 요청", "Changes requested")}</span>
+                    {" · "}{item.reviewerName === HIDDEN_REVIEWER_NAME ? bt("외부 검수자", "External reviewer") : item.reviewerName} · <time dateTime={item.createdAt}>{pinnedReviewDate(item.createdAt)}</time>
                     {item.note ? <span className="mt-1 block whitespace-pre-wrap text-fg-2">{item.note}</span> : null}
                   </li>
                 ))}
