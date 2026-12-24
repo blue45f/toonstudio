@@ -229,7 +229,7 @@ describe("합친 레이어의 밑그림 표시", () => {
   const draft = { layerRole: "rough" as const };
   const merged = async (patches: readonly Partial<ImageEl>[], extended: boolean) => {
     const base = context();
-    const elements = base.elements.map((element, index) => ({ ...element, ...patches[index] }));
+    const elements = [image("base", patches[0]), image("top", patches[1])];
     const ctx = { ...base, elements, groups: [{ id: "folder", name: "밑그림 (인쇄 제외)" }], elementById: new Map(elements.map((element) => [element.id, element])), selected: elements[1]! };
     const operations = createStudioLayerOperations(ctx);
     if (extended) await operations.applyExtendedBlendMergeDown();
