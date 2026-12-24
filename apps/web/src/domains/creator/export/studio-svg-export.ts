@@ -55,6 +55,7 @@ import {
   escapeXml,
   fmt,
   nodeTransform,
+  placedBox,
   pointsToPathD,
 } from "./studio-svg-export-geometry";
 import { nextId } from "./studio-svg-export-png";
@@ -271,13 +272,9 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
 }
 
 /** 도형 하나의 그림자. 필터를 달 묶음은 돌리지 않으므로 도형의 칸을 원고의 좌표로 옮겨 잰다. 테두리는 둥글게 이으므로 두께의 절반만 더한다. */
-function bubbleShadowFilter(ctx: ExportCtx, part: StudioBubblePart, shadow: StudioBubbleShadow, el: SvgBubbleElLike): string {
-  const { x, y, width, height } = studioBubblePartBox(part), edge = part.strokeWidth / 2 + 1;
-  const turn = ((el.rotation ?? 0) * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
-  const corners = [x - edge, x + width + edge].flatMap((left) => [y - edge, y + height + edge].map((top) => ({ x: el.x + left * cos - top * sin, y: el.y + left * sin + top * cos })));
-  const xs = corners.map((corner) => corner.x), ys = corners.map((corner) => corner.y);
-  const box = { x: Math.min(...xs), y: Math.min(...ys) };
-  return shadowFilterDef(ctx, shadow, { ...box, width: Math.max(...xs) - box.x, height: Math.max(...ys) - box.y });
+function bubbleShadowFilter(ctx: ExportCtx, part: StudioBubblePart, shadow: StudioBubbleShadow, { x, y, rotation }: SvgBubbleElLike): string {
+  const box = studioBubblePartBox(part), edge = part.strokeWidth / 2 + 1;
+  return shadowFilterDef(ctx, shadow, placedBox({ x, y, rotation }, { x: box.x - edge, y: box.y - edge, width: box.width + edge * 2, height: box.height + edge * 2 }));
 }
 
 function bubblePartMarkup(ctx: ExportCtx, part: StudioBubblePart, { width, height }: SvgBubbleElLike): string {
