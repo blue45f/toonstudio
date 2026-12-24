@@ -159,6 +159,7 @@ const IMAGE_NODE_CALL_PROPS = [
   "onHokusaiCanonicalImageReady",
   "onLivingInkCanonicalImageReady",
   "rasterPresentationEligible",
+  "composite",
 ] as const;
 
 const IMAGE_NODE_CONTRACT_PROPS = [
@@ -167,6 +168,7 @@ const IMAGE_NODE_CONTRACT_PROPS = [
   "onHokusaiCanonicalImageReady",
   "onLivingInkCanonicalImageReady",
   "rasterPresentationEligible",
+  "composite",
 ] as const;
 
 const MOVED_DECLARATIONS = [
@@ -228,6 +230,7 @@ describe("Studio Konva image node boundary", () => {
       .toBe("{onLivingInkCanonicalImageReady}");
     expect(attributes.get("rasterPresentationEligible"))
       .toBe("{!isNonInteractiveRender}");
+    expect(attributes.get("composite")).toBe("{isDirect ? composite : undefined}");
   });
 
   it("keeps filters and the worker behind literal image-node intent boundaries", () => {

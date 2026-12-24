@@ -2,7 +2,7 @@ import { Group, Rect, Shape } from "react-konva/lib/ReactKonvaCore";
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioKonvaPixels, type StudioPixel } from "../__fixtures__/studio-konva-pixels.test-support";
-import { buildStudioLiveAdjustmentRenderTree, createStudioLiveAdjustment, studioElementComposite, studioLiveAdjustmentObjectRevision } from "../live/live-adjustment";
+import { buildStudioLiveAdjustmentRenderTree, createStudioLiveAdjustment, studioElementComposite } from "../live/live-adjustment";
 import { renderStudioDocumentTree } from "./studio-document-tree";
 
 import type { LayerGroup } from "../layer/layers";
@@ -88,7 +88,7 @@ function drawPage(elements: readonly El[], groups: readonly LayerGroup[] = [], h
       <Rect width={size[0]} height={size[1]} fill={css(PAGE)} />
       {renderStudioDocumentTree(buildStudioLiveAdjustmentRenderTree(shown, (element) => element.hidden !== true, { groups: shownGroups }), {
         renderElement: renderRect, isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
-        elementRevision: (element) => String(studioLiveAdjustmentObjectRevision(element)), page: { width: size[0], height: size[1] }, ...host,
+        page: { width: size[0], height: size[1] }, ...host,
       })}
     </>,
   );
@@ -238,7 +238,7 @@ describe("합성 폴더", () => {
     near(page.pixel(7, 2), onPage(base(upper!), late!));
     near(page.pixel(11, 2), PAGE);
 
-    // 잘라 둔 그림은 폴더의 내용이 달라지면 다시 만든다.
+    // 폴더의 내용이 달라지면 자르는 모양도 달라진다.
     page.show([elements[0]!, image("upper", upper!, 8, 4, inSheet), ...elements.slice(2)]);
     near(page.pixel(11, 2), onPage(base(upper!), late!));
   });
@@ -299,9 +299,16 @@ describe("지우는 중인 획", () => {
     near(page.pixel(3, 2), GRAY);
   });
 
-  it("그려 둔 그림을 다시 쓰는 폴더에는 넣지 않는다. 넣으면 확정할 때까지 보이지 않는다", () => {
+  it("묶음에 들지 못해 따로 잘리는 폴더도 그 폴더의 그림만 지운다", () => {
     const clipped = sheet("line", { id: "scope", clipBelow: true });
     const page = drawPage([color, erasing(1), line("ink")], [clipped], { eraseDraft: { node, folderId: "scope" } });
+    near(page.pixel(7, 2), BLUE);
+    near(page.pixel(3, 2), RED);
+  });
+
+  it("보정이 걸려 그려 둔 그림을 다시 쓰는 폴더에는 넣지 않는다. 넣으면 확정할 때까지 보이지 않는다", () => {
+    const tone = { id: "tone", type: "adjustment", adjustment: "invert", parameters: {}, clipToBelow: true } as unknown as El;
+    const page = drawPage([color, line("ink"), tone], [layer], { eraseDraft: { node, folderId: "scope" } });
     expect(page.pixel(7, 2)[3]).toBe(0);
   });
 });
@@ -411,14 +418,14 @@ describe("자르는 모양으로 쓰는 사본", () => {
       buildStudioLiveAdjustmentRenderTree([image("base", layer, 2, 5), live, clippedImage("shade", layer, 4, 5)], () => true),
       {
         renderElement: renderRect, isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
-        elementRevision: ({ id }) => id, page: { width: WIDTH, height: HEIGHT },
+        page: { width: WIDTH, height: HEIGHT },
       },
     );
-    const [own, clipped] = tree.map((node) => (node as ReactElement<{ asMask?: boolean; instanceId?: string; children?: ReactNode }>).props);
-    const [copy] = clipped?.children as readonly ReactElement<{ asMask?: boolean; instanceId?: string }>[];
+    const [own, clipped] = tree.map((node) => (node as ReactElement<{ asMask?: boolean; instanceId?: string; mask?: ReactNode }>).props);
+    const copy = clipped?.mask as ReactElement<{ asMask?: boolean; instanceId?: string }>;
     expect(own).toMatchObject({ asMask: false });
     expect(own).not.toHaveProperty("instanceId");
-    expect(copy?.props).toMatchObject({ asMask: true, instanceId: "shade:clip-mask:tone" });
+    expect(copy.props).toMatchObject({ asMask: true, instanceId: "shade:clip-mask:tone" });
   });
 });
 

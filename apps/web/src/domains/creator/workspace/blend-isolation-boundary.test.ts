@@ -31,7 +31,7 @@ describe("blend modes composite once per element", () => {
   it("지우개 외의 합성 모드를 컷 경로와 함께 격리 캐시 그룹으로 연결한다", () => {
     const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
     const panel = source("../canvas/StudioPanelClipGroup.tsx");
-    expect(viewport).toContain('const isolatedComposite = composite !== "source-over" && composite !== "destination-out"');
+    expect(viewport).toContain('const isolatedComposite = !isDirect && composite !== "source-over" && composite !== "destination-out"');
     expect(viewport).toMatch(/<StudioPanelClipGroup\s+key=\{el\.id\}\s+isolated=\{isolatedComposite\}\s+composite=\{composite\}\s+cacheKey=\{blendCacheKey\}\s+clip=\{clip\}>/u);
     expect(panel).toMatch(/if \(isolated\) return <BlendIsolationGroup\s+composite=\{composite\}\s+cacheKey=\{cacheKey\}\s+\{\.\.\.\(clip \? \{ clip \} : \{\}\)\}>/u);
     // The bare-Group fallback must carry clipping only. If `globalCompositeOperation` ever appears
@@ -39,6 +39,14 @@ describe("blend modes composite once per element", () => {
     const bareClipGroup = /<Group\s+\{\.\.\.studioKonvaPanelClip\(clip\)\}[^>]*>/u.exec(panel)?.[0] ?? "";
     expect(bareClipGroup).not.toBe("");
     expect(bareClipGroup).not.toContain("globalCompositeOperation");
+  });
+
+  // 그림은 한 번에 그려져 되풀이해 섞일 일이 없다. 캐시에 담으면 확대할 때 흐려지므로 노드에 직접 건다.
+  it("그림은 여러 번 나눠 그릴 때만 모으고, 아니면 합성 모드를 노드에 직접 건다", () => {
+    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
+    expect(viewport).toContain("const isDirect = !effectiveEl.shadowColor && !isAnimTarget;");
+    expect(viewport).toContain("composite={isDirect ? composite : undefined}");
+    expect(viewport).toContain("{ isDirect, imagePresentationKey: studioOnionSkinCacheKey(onion) },");
   });
 
   it("지우개 획은 레이어의 혼합 모드를 바꿔도 아래를 지운다", () => {
@@ -59,9 +67,8 @@ describe("blend modes composite once per element", () => {
     expect(group).toContain("node.cache({ pixelRatio: cachePixelRatio })");
     expect(group).toContain("node.clearCache()");
     expect(group).toContain("if (rect.width > 0 && rect.height > 0)");
-    // The ref'd (cached) Group must be the one carrying the composite. ClipMaskGroup deliberately
-    // does the opposite — composite on a child, cache to contain it — and copying that arrangement
-    // here would isolate the stroke without ever blending it into the layer below.
+    // The ref'd (cached) Group must be the one carrying the composite. On a child it would isolate
+    // the stroke without ever blending it into the layer below.
     const groupTag = /<Group\s+ref=\{ref\}[\s\S]*?>/u.exec(group)?.[0] ?? "";
     expect(groupTag).not.toBe("");
     expect(groupTag).toContain("globalCompositeOperation={composite}");

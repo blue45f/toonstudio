@@ -442,6 +442,8 @@ export interface StudioKonvaImageNodeProps {
   ) => void;
   /** False for mask/preview copies that must never satisfy the canonical raster draw fence. */
   rasterPresentationEligible?: boolean;
+  /** 아래와 섞는 방법. 없으면 그대로 덮는다. */
+  composite?: GlobalCompositeOperation | undefined;
 }
 
 // 비동기 로드가 필요한 이미지 노드 — src 가 바뀌면 다시 로드한다.
@@ -460,6 +462,7 @@ export function StudioKonvaImageNode({
   onHokusaiCanonicalImageReady,
   onLivingInkCanonicalImageReady,
   rasterPresentationEligible = true,
+  composite,
 }: StudioKonvaImageNodeProps) {
   const [loadedImage, setLoadedImage] = useState<LoadedImageState>();
   const [displayImage, setDisplayImage] = useState<DisplayImageState>();
@@ -2005,6 +2008,7 @@ export function StudioKonvaImageNode({
       }}
       image={imageSource}
       sceneFunc={imageSource === decodedImg ? screenPicture.draw : undefined}
+      globalCompositeOperation={composite}
       x={el.x}
       y={el.y}
       width={el.width}

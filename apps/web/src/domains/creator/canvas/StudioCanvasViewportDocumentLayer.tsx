@@ -16,10 +16,9 @@ import { reconcileStudioInkwashWashWithDocument } from "../brush/studio-wet-ink-
 import { ClipMaskGroup } from "../workspace/ClipMaskGroup";
 import { shouldApplyLayerMask } from "../layer/studio-layer-mask";
 import { studioLayerMaskElement } from "../layer/studio-layer-mask-element";
-import { imageFilterCacheKey } from "../render/studio-konva-filter-fields";
 import { studioAdjustmentStackToFilterFields } from "../filter/adjustment-stack";
 import { resolveTimelineComposite, resolveTimelineTransforms } from "../timeline/anim-tracks";
-import { createStudioPanelResolver, elBounds } from "../workspace/element-geometry";
+import { createStudioPanelResolver } from "../workspace/element-geometry";
 import { studioKonvaDrawTransformRecoveryPendingForElement } from "../transform/studio-live-transform-recovery";
 import { studioLiveTransformPreviewBlockedForElement } from "../live/live-transform-preview-eligibility";
 import { clampFrameIndex, frameIndexOf, onionSkinLayers } from "../timeline/frame-animation";
@@ -205,7 +204,7 @@ export function StudioCanvasViewportDocumentLayer({
                 const autoFitFrameCandidates = canvasRenderElements.filter((e): e is FrameEl => e.type === "frame" && !e.hidden);
                 const resolvePanel = createStudioPanelResolver(canvasRenderElements);
                 // 한 요소를 렌더하는 함수. opts.asMask=클리핑 마스크의 베이스 사본(비상호작용),
-                // opts.compositeOverride=알파 클리핑 자식의 "source-in" 합성.
+                // opts.compositeOverride=요소의 합성 모드 대신 쓸 것. 한 장에 모아 얹을 때는 "source-over"로 그린다.
                 const renderEl = (el: El, idx: number, opts: { asMask?: boolean; compositeOverride?: string } = {}) => {
                 const isAdvancedFillVirtualPreview = virtualFillPreviewTarget?.id === el.id;
                 const isLiveGesturePreview =
@@ -279,21 +278,21 @@ export function StudioCanvasViewportDocumentLayer({
                   ) : (
                     node
                   );
-                const wrapClip = (node: ReactNode, imagePresentationKey?: string) => {
-                  const composite = (opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation;
+                const composite = (opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation;
+                /** 컷의 모양으로 자르고 합성 모드를 건다. `isDirect`면 노드가 한 번에 그려지고 합성 모드도 스스로 건다. */
+                const wrapClip = (node: ReactNode, { isDirect = false, imagePresentationKey }: { isDirect?: boolean; imagePresentationKey?: string } = {}) => {
                   // 합성 모드가 켜진 요소는 캐시 그룹으로 평탄화해야 한다. 평범한 Group에
                   // globalCompositeOperation을 걸면 자식 스탬프 하나하나가 레이어와 개별
                   // 합성되어, 한 획(스탬프 수십 개)이 같은 물리를 그만큼 반복 적용받는다.
                   // 실측: 단일 탭(fill 1회) 곱하기는 이론값과 1/255 일치하는데 30스탬프 획은
                   // 검정으로 붕괴했다. BlendIsolationGroup이 획을 비트맵 한 장으로 만든 뒤
                   // 합성을 정확히 한 번 적용한다.
-                  const isolatedComposite = composite !== "source-over" && composite !== "destination-out";
-                  const previewSequence =
-                    studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id);
+                  const isolatedComposite = !isDirect && composite !== "source-over" && composite !== "destination-out";
                   const blendCacheKey = isolatedComposite
                     ? studioBlendCacheKey(el, {
-                        composite, previewSequence, imagePresentationKey, nodeEditDraft: nodeEditDraft?.elId === el.id ? nodeEditDraft : null,
-                        pose: timelineTransforms?.get(el.id), elements: canvasRenderElements, paperSurface: paperSurfaceForPreview, theme: webtoonTheme,
+                        composite, imagePresentationKey, nodeEditDraft: nodeEditDraft?.elId === el.id ? nodeEditDraft : null,
+                        previewSequence: studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id), pose: timelineTransforms?.get(el.id),
+                        elements: canvasRenderElements, paperSurface: paperSurfaceForPreview, theme: webtoonTheme,
                         page: { width: studioPageCanvasWidth(activePage), height: activePage.canvasH },
                       })
                     : "";
@@ -366,6 +365,8 @@ export function StudioCanvasViewportDocumentLayer({
                     })
                       ? autoFitFrameCandidates
                       : null;
+                  // 그림은 한 번에 그려지므로 합성 모드를 직접 건다. 그러면 확대해도 흐려지지 않는다. 그림자나 앞뒤 장면이 함께 보이면 여러 번 그리므로 모아서 건다.
+                  const isDirect = !effectiveEl.shadowColor && !isAnimTarget;
                   return wrapClip(
                     <Fragment key={el.id}>
                       <Suspense fallback={null}>
@@ -397,8 +398,10 @@ export function StudioCanvasViewportDocumentLayer({
                         onHokusaiCanonicalImageReady={onHokusaiCanonicalImageReady}
                         onLivingInkCanonicalImageReady={onLivingInkCanonicalImageReady}
                         rasterPresentationEligible={!isNonInteractiveRender}
+                        composite={isDirect ? composite : undefined}
                       />
-                    </Fragment>, studioOnionSkinCacheKey(onion)
+                    </Fragment>,
+                    { isDirect, imagePresentationKey: studioOnionSkinCacheKey(onion) },
                   );
                 }
                 if (el.type === "frame") {
@@ -741,7 +744,7 @@ export function StudioCanvasViewportDocumentLayer({
                   els.map((element, index) => ({ kind: "content", id: element.id, element, index })),
                   {
                     renderElement: (el, idx, opts) => renderEl(el, idx, { ...opts, asMask: true }),
-                    isDrawn: () => true, elementRevision: (el) => el.id, contextRevision: "", underlay: null, pointsDraft: nodeEditDraft, page, pixelRatio,
+                    isDrawn: () => true, contextRevision: "", underlay: null, pointsDraft: nodeEditDraft, page, pixelRatio,
                   },
                 );
                 // 문서 마스터 밑그림 — 일반 요소 "아래"(배경 위)에 비상호작용(asMask)으로 합성(studio-master-page).
@@ -765,22 +768,12 @@ export function StudioCanvasViewportDocumentLayer({
                 // clipBelow와는 별개 축이고 교집합이어야 하므로, 클리핑보다 먼저 적용한다.
                 const renderWithOwnMask = (el: El, idx: number, opts: { asMask?: boolean; compositeOverride?: string } = {}) => {
                   if (el.type !== "image" || !el.maskSrc || !shouldApplyLayerMask(el)) return renderEl(el, idx, opts);
-                  // The sandwich content must composite `source-in` against its mask sibling — ALWAYS,
-                  // not only when the caller wanted source-in for the element itself. Passing it through
-                  // with `source-over` covered the mask instead of being clipped by it. The caller's
-                  // intent (the element's blend mode, or clipBelow's source-in) moves onto the cached
-                  // sandwich root, where it applies exactly once to the already-masked result.
-                  const mck = [
-                    el.id, "mask",
-                    studioLiveAdjustmentObjectRevision(el),
-                    studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id) ?? "authoritative",
-                    el.maskSrc, JSON.stringify(elBounds(el)), el.rotation ?? 0,
-                  ].join("|");
+                  // The element's blend mode moves onto the group, where it applies exactly once to the already-masked result.
                   return (
-                    <ClipMaskGroup key={`${el.id}-mask`} layerMaskOwnerId={opts.asMask ? undefined : el.id} cacheKey={mck}
-                      composite={(opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation}>
-                      {renderEl(studioLayerMaskElement(el, el.maskSrc), idx, { asMask: true })}
-                      {renderEl(el, idx, { ...opts, compositeOverride: "source-in" })}
+                    <ClipMaskGroup key={`${el.id}-mask`} layerMaskOwnerId={opts.asMask ? undefined : el.id}
+                      composite={(opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation}
+                      mask={renderEl(studioLayerMaskElement(el, el.maskSrc), idx, { asMask: true })}>
+                      {renderEl(el, idx, { ...opts, compositeOverride: "source-over" })}
                     </ClipMaskGroup>
                   );
                 };
@@ -794,12 +787,6 @@ export function StudioCanvasViewportDocumentLayer({
                   // last-good WebGPU snapshot. Provider failure therefore cannot reveal Konva as
                   // an automatic renderer fallback.
                   && !studioCanonicalDryMediaOwnsDocumentElement(el.id, canonicalDryMediaHiddenElementId);
-                const elementRevision = (target: El) => [
-                  target.id, studioLiveAdjustmentObjectRevision(target),
-                  nodeEditDraft?.elId === target.id ? studioLiveAdjustmentObjectRevision(nodeEditDraft) : "authoritative",
-                  studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(target.id) ?? "authoritative",
-                  imageFilterCacheKey(target as ImageEl), JSON.stringify(elBounds(target)),
-                ].join("|");
                 const contextRevision = [
                   timelinePlayhead, timelinePreviewFrame,
                   ...Array.from(studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.entries()).flatMap(([id, sequence]) => [id, sequence]),
@@ -810,7 +797,7 @@ export function StudioCanvasViewportDocumentLayer({
                   groups, underlayId: masterUnderlay ? "studio-master-underlay" : undefined,
                 });
                 const mainEls = renderStudioDocumentTree(renderTree, {
-                  renderElement: renderWithOwnMask, isDrawn: isDrawnHere, elementRevision, contextRevision, underlay: masterUnderlay, pointsDraft: nodeEditDraft,
+                  renderElement: renderWithOwnMask, isDrawn: isDrawnHere, contextRevision, underlay: masterUnderlay, pointsDraft: nodeEditDraft,
                   page, pixelRatio, eraseDraft: { node: eraseDraft, folderId: eraseScope?.folderId },
                 });
                 return (
