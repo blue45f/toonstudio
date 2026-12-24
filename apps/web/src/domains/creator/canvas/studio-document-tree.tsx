@@ -182,7 +182,7 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
   const renderRun = (run: StudioClipRun, place: Place): ReactNode => {
     const inside = { ...place, sized: true };
     return (
-      <StudioClipRunGroup key={run.id} composite={place.neutral ? NORMAL : studioRenderTreeComposite(run.base)}
+      <StudioClipRunGroup key={run.id} composite={place.neutral ? NORMAL : studioRenderTreeComposite(run.base, true)}
         base={renderNode(run.base, { ...inside, neutral: true })}
         isBlended={run.clipped.some((member) => studioRenderTreeComposite(member) !== NORMAL)}>
         {run.clipped.map((member) =>
@@ -202,7 +202,7 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
       (node.kind === "content" || node.kind === "folder") && planeModeOf(studioRenderTreeComposite(node), place) === null ? node.clipBase ?? null : null
     );
     const lay = (node: FoldedNode, shape?: ReactNode, at = place): ReactNode => {
-      if (node.kind === "clip-run") return layBlended(node.id, studioRenderTreeComposite(node.base), at, (inside) => renderRun(node, inside));
+      if (node.kind === "clip-run") return layBlended(node.id, studioRenderTreeComposite(node.base, true), at, (inside) => renderRun(node, inside));
       return layBlended(node.id, studioRenderTreeComposite(node), at, (inside) => renderNode(node, inside, baseOf(node) ? shape : undefined));
     };
     /**

@@ -684,6 +684,7 @@ apps/web/src/domains/creator/canvas/studio-cut-merge.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-outline.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-split-merge.pixel.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-split.test.ts
+apps/web/src/domains/creator/canvas/studio-document-tree.test.tsx
 apps/web/src/domains/creator/canvas/studio-page-crop.test.ts
 apps/web/src/domains/creator/canvas/studio-scene-popover-page-size.test.tsx
 apps/web/src/domains/creator/canvas/studio-stage-document-raster-contract.test.ts
