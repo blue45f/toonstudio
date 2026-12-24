@@ -163,7 +163,8 @@ describe("참 바 호스트 계약: 삽입 한 번 = 되돌리기 한 단계", (
   it("addEl 은 커밋을 정확히 한 번 부르고 선택·도구 전환은 히스토리를 쌓지 않는다", () => {
     expect(findFunctions(host, "addEl")).toHaveLength(1);
     expect(historyWritesOf(hostIndex, "addEl")).toBe(1);
-    const analysis = analyzeHostCommand(hostIndex, "addEl", new Set(["commit", "setSelectedId", "setTool"]));
+    // 내 소재를 넣은 기록은 이 기기에만 남고 문서를 바꾸지 않는다.
+    const analysis = analyzeHostCommand(hostIndex, "addEl", new Set(["commit", "recordStudioLocalAssetUse", "setSelectedId", "setTool"]));
     expect(analysis.unreviewed).toEqual([]);
   });
 
