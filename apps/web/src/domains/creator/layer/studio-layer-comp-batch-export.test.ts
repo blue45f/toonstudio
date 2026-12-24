@@ -5,11 +5,12 @@ import { addStudioScreenPicture, isStudioScreenPictureReady, type StudioScreenPi
 import { studioKonvaRuntime as Konva } from "../render/studio-konva-runtime";
 import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { planLayerCompsBatchExport, type StudioLayerComp } from "./studio-layer-comps";
-import { captureStudioLayerCompImage, executeLayerCompsBatchExport } from "./studio-layer-comp-batch-export";
+import { captureStudioLayerCompImage, describeLayerCompsBatchExport, executeLayerCompsBatchExport, type LayerCompMissingPictures } from "./studio-layer-comp-batch-export";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
 
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+const cleanups: (() => void)[] = [];
+afterEach(() => { for (const clean of cleanups.splice(0)) clean(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("executeLayerCompsBatchExport", () => {
   it("exports each saved layer comp and restores original visibility without polluting state", async () => {
@@ -92,13 +93,48 @@ describe("executeLayerCompsBatchExport", () => {
     const comps: StudioLayerComp[] = [{ id: "하나", name: "하나", createdAt: 1, layerStates: {} }];
     const input = { jobs: planLayerCompsBatchExport(comps, "ep01", "png"), comps, elements: [], groups: [], applySnapshotWithoutHistory: look, triggerDownload: vi.fn(), waitForPaint: async () => undefined };
     look();
-    expect(await executeLayerCompsBatchExport({ ...input, captureStageDataUrl: () => { look(); return null; } })).toEqual({ exportedCount: 0, fileNames: [] });
+    expect(await executeLayerCompsBatchExport({ ...input, captureStageDataUrl: () => { look(); return null; } })).toEqual({ exportedCount: 0, fileNames: [], missing: [] });
     look();
     // 켜고, 떠내고, 되돌리는 동안에는 원본으로 바로 보인다.
     expect(seen).toEqual([false, true, true, true, false]);
     await expect(executeLayerCompsBatchExport({ ...input, captureStageDataUrl: () => { throw new Error("떠내지 못함"); } })).rejects.toThrow("떠내지 못함");
     expect(isStudioScreenPictureReady(picture)).toBe(false);
     remove();
+  });
+
+  it("보기마다 같은 기록을 건네고, 빠진 그림을 이름으로 돌려준다", async () => {
+    const image = (id: string, name?: string): El => ({ id, type: "image", src: "a", x: 0, y: 0, width: 1, height: 1, rotation: 0, ...(name === undefined ? {} : { name }) });
+    const comps: StudioLayerComp[] = ["하나", "둘", "셋"].map((name) => ({ id: name, name, createdAt: 1, layerStates: {} }));
+    const given: LayerCompMissingPictures[] = [];
+    const restored = vi.fn();
+    const result = await executeLayerCompsBatchExport({
+      jobs: planLayerCompsBatchExport(comps, "ep01", "png"), comps, elements: [image("a", "배경"), image("b"), image("c", "인물")], groups: [],
+      applySnapshotWithoutHistory: restored, triggerDownload: vi.fn(), waitForPaint: async () => undefined,
+      captureStageDataUrl: (missing) => {
+        given.push(missing);
+        for (const id of ["b", "a", "마스터"].slice(0, given.length)) missing.set(id, true);
+        return given.length === 2 ? null : "data:image/png;base64,AAAA";
+      },
+    });
+    expect(new Set(given).size).toBe(1);
+    // 가운데 보기를 떠내지 못해도 나머지는 내보낸다.
+    expect(result).toEqual({ exportedCount: 2, fileNames: ["ep01_하나.png", "ep01_셋.png"], missing: ["이미지", "배경", "마스터 페이지의 그림"] });
+    expect(restored).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("describeLayerCompsBatchExport", () => {
+  const describeResult = (exportedCount: number, missing: readonly string[] = []) => describeLayerCompsBatchExport(3, { exportedCount, fileNames: [], missing });
+
+  it("내보내지 않은 보기와, 빠진 채로 내보낸 그림을 알린다", () => {
+    expect(describeResult(3)).toBe("레이어 보기 3개를 내보냈어요.");
+    expect(describeResult(1)).toBe("레이어 보기 1개를 내보냈어요. 2개는 그림을 다 그리지 못해 내보내지 않았어요.");
+    expect(describeResult(3, ["배경"])).toBe("레이어 보기 3개를 내보냈어요. 그림 1개는 불러오지 못해 빠졌어요(배경).");
+  });
+
+  it("같은 이름은 한 번만, 이름은 셋까지만 적는다", () => {
+    expect(describeResult(3, ["이미지", "배경", "이미지"])).toMatch(/그림 3개는 불러오지 못해 빠졌어요\(이미지, 배경\)\.$/u);
+    expect(describeResult(3, ["가", "나", "다", "라"])).toMatch(/그림 4개는 불러오지 못해 빠졌어요\(가, 나, 다 등\)\.$/u);
   });
 });
 
@@ -130,7 +166,7 @@ describe("captureStudioLayerCompImage", () => {
 
   it("보기를 확대하고 옮겨 두었어도 문서만 원래 크기로 떠내고, 무대를 되돌린다", async () => {
     const shown = stage();
-    const url = await captureStudioLayerCompImage(shown, geometry);
+    const url = await captureStudioLayerCompImage(shown, geometry, new Map());
     const { size, at } = await pixelsOf(url!);
     expect(size).toEqual([40, 30]);
     expect([at(2, 2), at(17, 27), at(22, 2), at(37, 27)]).toEqual([[255, 0, 0, 255], [255, 0, 0, 255], [255, 255, 255, 255], [255, 255, 255, 255]]);
@@ -138,25 +174,85 @@ describe("captureStudioLayerCompImage", () => {
     shown.destroy();
   });
 
-  it("방금 켠 그림이 그려진 뒤에 떠내고, 끝내 그려지지 않으면 떠내지 않는다", async () => {
+  /** 켜 둔 그림. `isDrawn`이면 무대를 그릴 때마다 그려졌다고 알린다. */
+  function picture(shown: ReturnType<typeof stage>, elementId: string, isDrawn: boolean) {
+    const identity = { elementId, src: "data:image/png;base64,AAAA" };
+    const state = { isDrawn };
+    const [layer] = shown.getLayers();
+    const tell = () => { if (state.isDrawn) acknowledgeStudioRasterImagePresentationDraw(identity); };
+    layer!.on(`draw.${elementId}`, tell);
+    const unregister = registerStudioMountedRasterImagePresentation(identity);
+    cleanups.push(() => { unregister(); layer!.off(`draw.${elementId}`, tell); });
+    return state;
+  }
+  /** 떠내는 데 걸린 시간(초)과 결과. 시간은 `limit`초까지 흘려보낸다. */
+  async function capture(shown: ReturnType<typeof stage>, missing: LayerCompMissingPictures, limit = 30) {
+    const done = vi.fn();
+    const running = captureStudioLayerCompImage(shown, geometry, missing).then(done);
+    let seconds = 0;
+    for (await vi.advanceTimersByTimeAsync(0); done.mock.calls.length === 0 && seconds < limit; seconds += 0.5) await vi.advanceTimersByTimeAsync(500);
+    if (done.mock.calls.length > 0) await running;
+    return { seconds, url: done.mock.calls[0]?.[0] as string | null | undefined };
+  }
+  const PNG = expect.stringMatching(/^data:image\/png;base64,/u);
+
+  it("방금 켠 그림이 그려진 뒤에 떠낸다", async () => {
     vi.useFakeTimers();
     const shown = stage();
-    const identity = { elementId: "그림", src: "data:image/png;base64,AAAA" };
-    const unregister = registerStudioMountedRasterImagePresentation(identity);
+    const late = picture(shown, "늦은 그림", false);
+    const missing: LayerCompMissingPictures = new Map();
     const redraw = vi.spyOn(shown, "batchDraw");
-    const done = vi.fn();
-    const capture = captureStudioLayerCompImage(shown, geometry).then(done);
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(done).not.toHaveBeenCalled();
+    setTimeout(() => { late.isDrawn = true; shown.draw(); }, 5000);
+    const { seconds, url } = await capture(shown, missing);
     // 그린 것을 알리도록 무대를 다시 그리게 한다.
     expect(redraw).toHaveBeenCalled();
-    acknowledgeStudioRasterImagePresentationDraw(identity);
-    await capture;
-    expect(done).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^data:image\/png;base64,/));
-    const missed = captureStudioLayerCompImage(shown, geometry);
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(await missed).toBeNull();
-    unregister();
+    expect(seconds).toBeGreaterThanOrEqual(5);
+    expect(seconds).toBeLessThan(7);
+    expect([url, [...missing]]).toEqual([PNG, []]);
+    shown.destroy();
+  });
+
+  it("끝내 오지 않은 그림은 빠진 채로 떠내고, 다음 보기에서는 그 그림을 다시 기다리지 않는다", async () => {
+    vi.useFakeTimers();
+    const shown = stage();
+    picture(shown, "깨진 그림", false);
+    const missing: LayerCompMissingPictures = new Map();
+    const first = await capture(shown, missing);
+    expect([first.url, [...missing.keys()]]).toEqual([PNG, ["깨진 그림"]]);
+    expect(first.seconds).toBeGreaterThanOrEqual(15);
+    expect(await capture(shown, missing)).toEqual({ seconds: 0, url: PNG });
+    // 다른 그림은 여전히 기다린다.
+    const late = picture(shown, "늦은 그림", false);
+    setTimeout(() => { late.isDrawn = true; shown.draw(); }, 3000);
+    const third = await capture(shown, missing);
+    expect(third.seconds).toBeGreaterThanOrEqual(3);
+    expect(third.seconds).toBeLessThan(5);
+    expect([...missing.keys()]).toEqual(["깨진 그림"]);
+    shown.destroy();
+  });
+
+  it("늦게라도 온 그림은 다시 기다리고, 한 번 빠졌던 것은 그대로 알린다", async () => {
+    vi.useFakeTimers();
+    const shown = stage();
+    const slow = picture(shown, "느린 그림", false);
+    const missing: LayerCompMissingPictures = new Map();
+    await capture(shown, missing);
+    slow.isDrawn = true;
+    expect((await capture(shown, missing)).seconds).toBe(0);
+    slow.isDrawn = false;
+    setTimeout(() => { slow.isDrawn = true; shown.draw(); }, 2000);
+    const { seconds } = await capture(shown, missing);
+    expect(seconds).toBeGreaterThanOrEqual(2);
+    expect(seconds).toBeLessThan(4);
+    expect([...missing.keys()]).toEqual(["느린 그림"]);
+    shown.destroy();
+  });
+
+  it("떠내다 실패하면 그 보기만 없던 것으로 하고 무대를 되돌린다", async () => {
+    const shown = stage();
+    vi.spyOn(shown, "toDataURL").mockImplementation(() => { throw new Error("보정 레이어 준비가 끝나지 않음"); });
+    expect(await captureStudioLayerCompImage(shown, geometry, new Map())).toBeNull();
+    expect([shown.width(), shown.scaleX(), shown.x(), shown.getLayers().every((layer) => layer.isVisible())]).toEqual([30, 2, -20, true]);
     shown.destroy();
   });
 });

@@ -121,7 +121,7 @@ export function buildStudioLayerCompHandlers<Ticket>({
       const activeId = currentPageIdRef.current;
       const page = snapshot.find((candidate) => candidate.id === activeId);
       if (!page || !(page.layerComps?.length)) return;
-      const { captureStudioLayerCompImage, executeLayerCompsBatchExport } = await import("../layer/studio-layer-comp-batch-export");
+      const { captureStudioLayerCompImage, describeLayerCompsBatchExport, executeLayerCompsBatchExport } = await import("../layer/studio-layer-comp-batch-export");
       const updatePageVisibility = (nextElements: El[], nextGroups: LayerGroup[]) => {
         setPagesHistoryState((prev) => prev.map((entry, idx) => (idx === hi
           ? entry.map((candidate) => (candidate.id === activeId ? { ...candidate, elements: nextElements, groups: nextGroups } : candidate))
@@ -133,13 +133,12 @@ export function buildStudioLayerCompHandlers<Ticket>({
         elements: page.elements,
         groups: page.groups ?? [],
         applySnapshotWithoutHistory: updatePageVisibility,
-        captureStageDataUrl: () => {
+        captureStageDataUrl: (missing) => {
           const target = getExportStage();
-          return target && captureStudioLayerCompImage(target.stage, target.geometry);
+          return target && captureStudioLayerCompImage(target.stage, target.geometry, missing);
         },
       });
-      const missed = jobs.length - result.exportedCount;
-      announceDrawingShortcut?.(`레이어 보기 ${result.exportedCount}개를 내보냈어요.${missed > 0 ? ` ${missed}개는 그림을 다 그리지 못해 내보내지 않았어요.` : ""}`);
+      announceDrawingShortcut?.(describeLayerCompsBatchExport(jobs.length, result));
     },
   };
   function prepareBatchSafe(): boolean {
