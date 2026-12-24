@@ -39,6 +39,40 @@ export interface StudioVrmLicensePresentation {
   readonly localPreviewAllowed: boolean;
 }
 
+/** 이용 조건 문구의 한국어 정본. 프로젝트 기록에는 이 글이 남고, 화면은 고른 언어로 읽는다. */
+export const STUDIO_VRM_LICENSE_TEXTS = {
+  "commercial.allow": "상업 이용 허용",
+  "commercial.disallow": "상업 이용 금지",
+  "commercial.personal-nonprofit": "개인 비영리 전용",
+  "commercial.personal-profit": "개인 수익 활동 허용",
+  "commercial.corporation": "법인 상업 이용 허용",
+  "commercial.unknown": "상업 이용 미확인",
+  "modification.prohibited": "모델 개조 금지",
+  "modification.allow-modification": "개조 허용·개조본 재배포 금지",
+  "modification.allow-modification-redistribution": "개조 및 개조본 재배포 허용",
+  "modification.unknown": "개조 권한 미확인",
+  "redistribution.allow": "원본 파일 재배포 허용",
+  "redistribution.disallow": "원본 파일 재배포 금지",
+  "redistribution.unknown": "재배포 권한 미확인",
+  "credit.required": "크레딧 필수",
+  "credit.unnecessary": "크레딧 선택",
+  "credit.unknown": "크레딧 조건 미확인",
+  "badge.unknown": "권리 미확인",
+  "badge.invalid": "조건 오류",
+  "badge.verified": "이용 조건 확인",
+  "badge.restricted": "재배포 제한",
+  localOnly: "로컬 미리보기만 가능하며 내보내기, 재배포, 공유는 차단돼요.",
+  "terms.vrm1": "VRM 1.0 이용 조건",
+  "terms.vrm0": "VRM 0.x 이용 조건",
+  noReceipt: "저장된 이용 조건 receipt가 없어요.",
+  unverified: "VRM 이용 조건을 확인할 수 없어요.",
+  storedTooLarge: "저장된 VRM 이용 조건 receipt가 byte budget을 초과했어요.",
+  storedDamaged: "저장된 VRM 이용 조건 receipt JSON이 손상됐어요.",
+  storedMismatch: "저장된 VRM 이용 조건 receipt의 schema 또는 콘텐츠 해시가 일치하지 않아요.",
+  storedInvalid: "저장된 VRM 이용 조건 source가 올바르지 않아요.",
+} as const;
+export type StudioVrmLicenseTextId = keyof typeof STUDIO_VRM_LICENSE_TEXTS;
+
 export interface StudioVrmRenderedPoseUseContextReceipt {
   readonly schema: "toonstudio.vrm-rendered-pose-use-context";
   readonly version: 1;
@@ -262,7 +296,7 @@ export function inspectStudioVrmLicenseAuthority(
 
 export function unknownStudioVrmLicenseAuthority(
   code: Extract<StudioVrmLicenseAuthority, { status: "unknown" }>["code"] = "not-inspected",
-  message = "VRM 이용 조건을 확인할 수 없어요.",
+  message: string = STUDIO_VRM_LICENSE_TEXTS.unverified,
 ): StudioVrmLicenseAuthority {
   return deepFreeze({ status: "unknown" as const, code, message: message.slice(0, 500) });
 }
@@ -575,38 +609,23 @@ export function planStudioVrmRenderedPoseMarketplaceShare(
   });
 }
 
-function commercialLabel(receipt: StudioVrmLicenseMetadataReceipt): string {
-  const labels: Record<StudioVrmLicenseMetadataReceipt["commercial"], string> = {
-    allow: "상업 이용 허용",
-    disallow: "상업 이용 금지",
-    "personal-nonprofit": "개인 비영리 전용",
-    "personal-profit": "개인 수익 활동 허용",
-    corporation: "법인 상업 이용 허용",
-    unknown: "상업 이용 미확인",
-  };
-  return labels[receipt.commercial];
-}
+const LICENSE_TEXT_IDS = new Map(
+  Object.entries(STUDIO_VRM_LICENSE_TEXTS).map(([id, message]) => [message as string, id as StudioVrmLicenseTextId]),
+);
 
-function modificationLabel(receipt: StudioVrmLicenseMetadataReceipt): string {
-  const labels: Record<StudioVrmLicenseMetadataReceipt["modification"], string> = {
-    prohibited: "모델 개조 금지",
-    "allow-modification": "개조 허용·개조본 재배포 금지",
-    "allow-modification-redistribution": "개조 및 개조본 재배포 허용",
-    unknown: "개조 권한 미확인",
-  };
-  return labels[receipt.modification];
-}
-
+/** `text`를 주지 않으면 한국어 정본을 낸다. 화면은 고른 언어의 문구를 읽는 함수를 넘긴다. */
 export function presentStudioVrmLicenseAuthority(
   authority: StudioVrmLicenseAuthority | null | undefined,
+  text: (id: StudioVrmLicenseTextId) => string = (id) => STUDIO_VRM_LICENSE_TEXTS[id],
 ): StudioVrmLicensePresentation {
   const localPolicy = evaluateStudioVrmLicenseAuthority(authority, "local-preview");
   if (!authority || authority.status === "unknown") {
+    const reasonId = authority ? LICENSE_TEXT_IDS.get(authority.message) : "noReceipt";
     return deepFreeze({
       tone: "warning" as const,
-      badge: "권리 미확인",
-      summary: "로컬 미리보기만 가능하며 내보내기, 재배포, 공유는 차단돼요.",
-      details: Object.freeze([authority?.message ?? "저장된 이용 조건 receipt가 없어요."]),
+      badge: text("badge.unknown"),
+      summary: text("localOnly"),
+      details: Object.freeze([reasonId ? text(reasonId) : authority?.message ?? ""]),
       licenseUrl: null,
       localPreviewAllowed: true,
     });
@@ -621,16 +640,6 @@ export function presentStudioVrmLicenseAuthority(
       shareAlikeSatisfied: receipt.shareAlike === "required" ? true : null,
     },
   );
-  const redistribution = receipt.redistribution === "allow"
-    ? "원본 파일 재배포 허용"
-    : receipt.redistribution === "disallow"
-      ? "원본 파일 재배포 금지"
-      : "재배포 권한 미확인";
-  const credit = receipt.credit === "required"
-    ? "크레딧 필수"
-    : receipt.credit === "unnecessary"
-      ? "크레딧 선택"
-      : "크레딧 조건 미확인";
   const tone = localPolicy.decision === "allow" && redistributionPolicy.decision === "allow"
     ? "positive" as const
     : localPolicy.decision === "block" || redistributionPolicy.decision === "block"
@@ -639,18 +648,18 @@ export function presentStudioVrmLicenseAuthority(
   return deepFreeze({
     tone,
     badge: receipt.conformance !== "conformant"
-      ? "조건 오류"
+      ? text("badge.invalid")
       : redistributionPolicy.authorized
-        ? "이용 조건 확인"
-        : "재배포 제한",
+        ? text("badge.verified")
+        : text("badge.restricted"),
     summary: receipt.title
       ? `${receipt.title} · ${receipt.spec === "vrm1" ? "VRM 1.0" : "VRM 0.x"}`
-      : receipt.spec === "vrm1" ? "VRM 1.0 이용 조건" : "VRM 0.x 이용 조건",
+      : text(receipt.spec === "vrm1" ? "terms.vrm1" : "terms.vrm0"),
     details: Object.freeze([
-      commercialLabel(receipt),
-      modificationLabel(receipt),
-      redistribution,
-      credit,
+      text(`commercial.${receipt.commercial}`),
+      text(`modification.${receipt.modification}`),
+      text(`redistribution.${receipt.redistribution}`),
+      text(`credit.${receipt.credit}`),
     ]),
     licenseUrl: receipt.additionalLicenseUrl ?? receipt.licenseUrl,
     localPreviewAllowed: localPolicy.decision !== "block",

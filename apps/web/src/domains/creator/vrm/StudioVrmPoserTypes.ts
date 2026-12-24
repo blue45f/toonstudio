@@ -3,7 +3,6 @@ import * as THREE from "three";
 import { STUDIO_STAMP_BRUSH_DEFAULTS } from "../brush/studio-brush-stamp-engine";
 
 import type { StudioVrmPoserInsertResult } from "../scene-3d/studio-3d-insert-contract";
-import type { StudioToolHintSpec } from "../studio-tool-hints";
 import type {
   StudioVrmCreativeSqliteRepository,
   StudioVrmCustomPose,
@@ -106,53 +105,7 @@ export const ICON_BUTTON =
 export const VIEWPORT_BTN =
   "grid size-11 place-items-center rounded-lg border border-line/70 bg-panel/80 text-fg-2 shadow-sm transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:size-9";
 
-export const VRM_VIEWPORT_HINTS = {
-  undo: {
-    id: "vrm:history:undo",
-    title: "캐릭터 작업 실행 취소",
-    description: "직전에 적용한 포즈, 표정, 조형 또는 장면 설정을 한 단계 되돌려요.",
-    shortcut: "⌘Z",
-    preview: "undo",
-  },
-  redo: {
-    id: "vrm:history:redo",
-    title: "캐릭터 작업 다시 실행",
-    description: "실행 취소한 캐릭터 편집을 다시 적용해요.",
-    shortcut: "⌘⇧Z",
-    preview: "redo",
-  },
-  zoomIn: {
-    id: "vrm:camera:zoom-in",
-    title: "캐릭터 화면 확대",
-    description: "카메라를 캐릭터 쪽으로 이동해 얼굴, 손과 의상 디테일을 크게 확인해요.",
-    preview: "camera-zoom",
-  },
-  zoomOut: {
-    id: "vrm:camera:zoom-out",
-    title: "캐릭터 화면 축소",
-    description: "카메라를 뒤로 이동해 전신 포즈와 소품이 프레임 안에 들어오는지 확인해요.",
-    preview: "camera-zoom",
-  },
-  resetView: {
-    id: "vrm:camera:reset",
-    title: "캐릭터 시점 초기화",
-    description: "카메라의 회전과 거리를 선택한 구도 프리셋의 기본 시점으로 되돌려요.",
-    preview: "camera-reset",
-  },
-  turntable: {
-    id: "vrm:camera:turntable",
-    title: "턴테이블 회전 시작",
-    description: "다음 클릭으로 카메라가 캐릭터 주위를 자동으로 돌며 포즈와 소품 결합을 모든 방향에서 보여줘요.",
-    preview: "camera-orbit",
-    previewVariant: "start",
-    tip: "의상 관통이나 뒤쪽 소품 정렬을 빠르게 점검할 때 사용하세요.",
-  },
-} satisfies Record<string, StudioToolHintSpec>;
-
 export const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
-
-export const STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON =
-  "검증된 round 촉 기반 3D 표면 브러시예요. 필압, 크기, 불투명도, 경도는 로컬 UV atlas에 반영되며, stamp/image 촉과 wet/smudge 혼색은 아직 지원하지 않아요.";
 
 export function isStudioVrmTexturePaintBrushProductBlocked(
   tool: StudioVrmTexturePaintPanelSettings["tool"],

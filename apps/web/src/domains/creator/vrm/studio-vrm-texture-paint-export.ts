@@ -1,4 +1,5 @@
 import { buildStudioPackageArchiveBlob, type StudioPackageArchiveBuildOptions, type StudioPackageArchiveEntry } from "../studio-package-archive";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import { studioVrmTexturePaintChannelEncoding } from "./studio-vrm-texture-paint-channel";
 import { persistStudioVrmTexturePaintRuntime, type StudioVrmTexturePaintPersistenceDependencies } from "./studio-vrm-texture-paint-persistence";
 import type { StudioVrmTexturePaintRuntime } from "./studio-vrm-texture-paint-runtime";
@@ -24,7 +25,7 @@ export async function exportStudioVrmTexturePaintArchive(
       },
     },
   });
-  if (settings.textures.length === 0) throw new Error("내보낼 표면 페인팅이 없어요.");
+  if (settings.textures.length === 0) throw new Error(poserNotice("paintNothingToExport"));
   const manifest = {
     kind: "toonstudio/surface-textures", version: 1,
     textures: settings.textures.map((texture) => ({

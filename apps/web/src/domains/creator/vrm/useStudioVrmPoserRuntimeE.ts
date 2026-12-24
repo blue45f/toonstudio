@@ -38,6 +38,8 @@ import {
 } from "./studio-vrm-raster-capture";
 import { readEditableCutFrame, resolveVrmCaptureCameraForFrame, type LinkedCutFrame } from "./studio-vrm-linked-cut-frame";
 import { createStudioVrmRigProfileSelection } from "./studio-vrm-rig-profile";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
+import { wardrobeNameNow } from "./studio-vrm-wardrobe-names-i18n";
 import {
   STUDIO_VRM_HUMANOID_BONES,
   STUDIO_VRM_MODEL_MAX_BYTES,
@@ -51,7 +53,6 @@ import {
 import { serializeSceneProps } from "./studio-vrm-scene-props";
 import {
   WARDROBE_SLOTS,
-  WARDROBE_SLOT_LABELS,
   wardrobeItemById,
   selectableWardrobeSetById,
   applyWardrobeItemSelection,
@@ -699,16 +700,14 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
             const result = sync();
             if (!result.ok) {
               throw new Error(
-                `${WARDROBE_SLOT_LABELS[slot]} 천 물리를 최신 포즈에 맞추지 못했어요. 다시 시도해 주세요.`,
+                poserNotice("clothUnsettled", { slot: wardrobeNameNow(`slot.${slot}`) }),
               );
             }
           }
           const editableFrame = frame ? undefined : readEditableCutFrame(h.initialScene, h.initialDataUrl);
           const { displayWidth, displayHeight, width, height } = vrmInsertCaptureSize(gl.domElement, frame ?? editableFrame);
           const bakedPose = bakeStudioVrmRuntimePose(currentVrm);
-          if (!bakedPose) {
-            throw new Error("삽입할 VRM 자세를 회전 기반 데이터로 변환하지 못했어요.");
-          }
+          if (!bakedPose) throw new Error(poserNotice("insertPoseUnreadable"));
           const poseMetadata = buildVrmPoseDataUrlMetadata({
             ...captureVisualAuthority.fullState,
             bones: stripFingerBones(bakedPose.bones),
@@ -723,7 +722,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
             surfacePaint,
           );
           if (!sceneDocument) {
-            throw new Error("재편집 가능한 3D 데생 인형 장면을 만들지 못했어요.");
+            throw new Error(poserNotice("insertSceneFailed"));
           }
           const camera = resolveVrmCaptureCameraForFrame(viewportCamera, sceneDocument, frame, editableFrame);
           releaseCaptureHelpers = acquireVrmCaptureHelperLease({
@@ -763,7 +762,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
             return;
           }
           if (accepted === false) {
-            throw new Error("편집 중 문서가 바뀌어 캡처를 삽입하지 않았어요. 현재 페이지에서 다시 시도해 주세요.");
+            throw new Error(poserNotice("insertDocumentChanged"));
           }
           inserted = fullDataUrl;
         } catch (caughtError: unknown) {

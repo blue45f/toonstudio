@@ -200,8 +200,9 @@ describe("Studio 3D viewport Motion Coach integration", () => {
       '<div className="absolute left-2.5 top-2.5 z-[81] flex flex-col gap-1.5">',
       "{texturePaintModeSelected || !viewportHinted ?"
     );
-    expect(toolbar).toContain("VRM_VIEWPORT_HINTS.undo");
-    expect(toolbar).toContain("hint={turntableHint}");
+    for (const id of ["undo", "redo", "zoomIn", "zoomOut", "resetView", "turntable"]) {
+      expect(toolbar).toContain(`hint={hints.${id}}`);
+    }
     expect(toolbar).not.toContain("title=");
     expect(toolbar).toContain('!viewportCanUndo');
     expect(toolbar).toContain('"표면 페인트 획을 마친 뒤 실행 취소할 수 있어요."');
@@ -212,17 +213,8 @@ describe("Studio 3D viewport Motion Coach integration", () => {
   });
 
   it("switches the active turntable coach to the stop action", () => {
-    const idleHints = sliceBetween(vrmSource, "const VRM_VIEWPORT_HINTS =", "const HEX_COLOR_PATTERN");
-    const activeHint = sliceBetween(
-      vrmSource,
-      "const turntableHint: StudioToolHintSpec = turntable",
-      "const [viewResetNonce"
-    );
-    expect(vrmSource).toContain("const turntableHint: StudioToolHintSpec = turntable");
-    expect(vrmSource).toContain('title: "턴테이블 회전 중지"');
-    expectPreviewVariant(idleHints, "camera-orbit", "start");
-    expectPreviewVariant(activeHint, "camera-orbit", "stop");
-    expect(activeHint).not.toContain('preview: "timeline"');
+    // 누르면 무엇이 되는지는 `studio-vrm-viewport-hint-i18n.test.tsx`가 실제 값으로 확인한다.
+    expect(vrmSource).toContain("const hints = useStudioVrmViewportHints(turntable);");
     expect(vrmSource).toContain(
       'aria-label={frame.text(turntable ? "turntableStop" : "turntableStart")}'
     );

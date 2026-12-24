@@ -140,7 +140,7 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["머�
     expect(measureStudioVrmPoseBalance(vrm, 0.2).severity, "바닥을 20cm 높인 장면").not.toBe("airborne");
     pose(vrm, "default");
     pose(vrm, "default", -0.08 - lowest(vrm));
-    expect(measureStudioVrmPoseBalance(vrm).warnings[0]).toContain("바닥 아래로 파고들었어요");
+    expect(measureStudioVrmPoseBalance(vrm).warnings[0]).toBe("buried");
   });
 
   it("「발 접지·균형 맞춤」은 발목이 아니라 몸의 가장 낮은 곳을 바닥에 올린다", () => {

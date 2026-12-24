@@ -1,0 +1,35 @@
+/** 업로드한 모델 카드에 보이는 이용 조건의 ko/en 사전. 한국어 정본은 `STUDIO_VRM_LICENSE_TEXTS`다. */
+import { defineStudioVrmTexts } from "./studio-vrm-i18n";
+import { STUDIO_VRM_LICENSE_TEXTS } from "./studio-vrm-license-product-gate";
+
+export const { useText: useStudioVrmLicenseText } = defineStudioVrmTexts("studio.vrmLicense.", STUDIO_VRM_LICENSE_TEXTS, {
+  "commercial.allow": "Commercial use allowed",
+  "commercial.disallow": "Commercial use prohibited",
+  "commercial.personal-nonprofit": "Personal nonprofit use only",
+  "commercial.personal-profit": "Personal for-profit use allowed",
+  "commercial.corporation": "Commercial use by corporations allowed",
+  "commercial.unknown": "Commercial use not confirmed",
+  "modification.prohibited": "Modifying the model prohibited",
+  "modification.allow-modification": "Modification allowed · Redistributing modified copies prohibited",
+  "modification.allow-modification-redistribution": "Modification and redistributing modified copies allowed",
+  "modification.unknown": "Permission to modify not confirmed",
+  "redistribution.allow": "Redistributing the original file allowed",
+  "redistribution.disallow": "Redistributing the original file prohibited",
+  "redistribution.unknown": "Permission to redistribute not confirmed",
+  "credit.required": "Credit required",
+  "credit.unnecessary": "Credit optional",
+  "credit.unknown": "Credit terms not confirmed",
+  "badge.unknown": "Rights not confirmed",
+  "badge.invalid": "Problem with the terms",
+  "badge.verified": "Terms of use confirmed",
+  "badge.restricted": "Redistribution restricted",
+  localOnly: "Only a local preview is available. Exporting, redistributing, and sharing are blocked.",
+  "terms.vrm1": "VRM 1.0 terms of use",
+  "terms.vrm0": "VRM 0.x terms of use",
+  noReceipt: "There is no saved record of the terms of use.",
+  unverified: "The terms of use of this VRM could not be confirmed.",
+  storedTooLarge: "The saved record of the VRM terms of use is larger than allowed.",
+  storedDamaged: "The saved record of the VRM terms of use is damaged.",
+  storedMismatch: "The format or content hash of the saved record of the VRM terms of use does not match.",
+  storedInvalid: "The source of the saved VRM terms of use is not valid.",
+});

@@ -21,6 +21,8 @@ import {
   studioVrmPoseBalanceSignature,
   type StudioVrmPoseBalanceReport,
 } from "./studio-vrm-pose-balance";
+import { useStudioVrmPoseBalanceText } from "./studio-vrm-pose-balance-i18n";
+import { useStudioVrmViewportHints } from "./studio-vrm-viewport-hint-i18n";
 import { measureStudioVrmPoseBalance } from "./studio-vrm-pose-balance-sample";
 import { useStudioVrmViewportBudget } from "./useStudioVrmViewportBudget";
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
@@ -49,7 +51,6 @@ import {
 } from "./StudioVrmPoseBoneOverlay";
 import {
   VIEWPORT_BTN,
-  VRM_VIEWPORT_HINTS,
 } from "./StudioVrmPoserTypes";
 import { StudioVrmViewportStatusOverlay } from "./StudioVrmViewportStatusOverlay";
 import {
@@ -151,7 +152,6 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
     broadcastPreviewReceipt,
     broadcastCanvasDpr,
     broadcastPreviewActive,
-    turntableHint,
     viewResetNonce,
     viewportHinted,
     setViewportHinted,
@@ -234,6 +234,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   // 소프트웨어 렌더러에서는 비용이 큰 MSAA를 계속 끄고 정지 화면의 픽셀 예산만 조절한다.
   const gpuTier = getStudioVrmQualityTier();
   const frameless = broadcastPreviewActive || presentation === "shaper";
+  const hints = useStudioVrmViewportHints(turntable);
   // 해부학 한계 근접 판정(표시 전용) — 관절 한계가 켜져 있을 때만 계산해 핸들 경고로 전달한다.
   const jointLimitProximity = useMemo(
     () => (jointLimitsEnabled
@@ -253,6 +254,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
     && activePanelTab === "pose"
     && !captureActive
     && !webcamActive;
+  const balanceText = useStudioVrmPoseBalanceText();
   const poseBalanceWarning =
     poseBalanceActive
     && poseBalanceReport
@@ -617,7 +619,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                     {/* 손을 든 자세에서 관절 핸들(층 최대 80)이 단추를 덮지 않게 그 위에 둔다. */}
                     <div className="absolute left-2.5 top-2.5 z-[81] flex flex-col gap-1.5">
                       <StudioToolHintTarget
-                        hint={VRM_VIEWPORT_HINTS.undo}
+                        hint={hints.undo}
                         disabled={!viewportCanUndo}
                         unavailableReason={texturePaintStrokeActive
                           ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoPaintLocked", "표면 페인트 획을 마친 뒤 실행 취소할 수 있어요.")
@@ -635,7 +637,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         </button>
                       </StudioToolHintTarget>
                       <StudioToolHintTarget
-                        hint={VRM_VIEWPORT_HINTS.redo}
+                        hint={hints.redo}
                         disabled={!viewportCanRedo}
                         unavailableReason={texturePaintStrokeActive
                           ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoPaintLocked", "표면 페인트 획을 마친 뒤 다시 실행할 수 있어요.")
@@ -674,7 +676,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                     ) : null}
                     <div className="absolute right-2.5 top-2.5 z-[81] flex flex-col gap-1.5">
                       <StudioToolHintTarget
-                        hint={VRM_VIEWPORT_HINTS.zoomIn}
+                        hint={hints.zoomIn}
                         disabled={viewportCameraInteractionLocked}
                         unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
                         preferredSide="left"
@@ -684,7 +686,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         </button>
                       </StudioToolHintTarget>
                       <StudioToolHintTarget
-                        hint={VRM_VIEWPORT_HINTS.zoomOut}
+                        hint={hints.zoomOut}
                         disabled={viewportCameraInteractionLocked}
                         unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
                         preferredSide="left"
@@ -694,7 +696,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         </button>
                       </StudioToolHintTarget>
                       <StudioToolHintTarget
-                        hint={VRM_VIEWPORT_HINTS.resetView}
+                        hint={hints.resetView}
                         disabled={viewportCameraInteractionLocked}
                         unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
                         preferredSide="left"
@@ -704,7 +706,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         </button>
                       </StudioToolHintTarget>
                       <StudioToolHintTarget
-                        hint={turntableHint}
+                        hint={hints.turntable}
                         disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
                         unavailableReason={
                           viewportCameraInteractionLocked
@@ -757,12 +759,12 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
 
                 {poseBalanceWarning && poseBalanceReport ? (
                   <div
-                    className="absolute bottom-2.5 left-2.5 z-10 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full border border-warning/40 bg-panel/92 py-1 pl-3 pr-3 text-xs font-bold text-warning shadow-sm"
+                    className="absolute bottom-2.5 left-2.5 z-10 flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-2xl border border-warning/40 bg-panel/92 px-3 py-1 text-xs font-bold text-warning shadow-sm sm:max-w-[calc(100%-5rem)]"
                     role="status"
                     data-studio-vrm-pose-balance={poseBalanceReport.severity}
                   >
                     <AlertTriangle size={11} aria-hidden className="shrink-0" />
-                    <span className="truncate">{poseBalanceWarning}</span>
+                    <span>{balanceText(poseBalanceWarning)}<span className="max-sm:sr-only"> {balanceText(`${poseBalanceWarning}Hint`)}</span></span>
                     {poseBalanceReport.warnings.length > 1 ? (
                       <span className="shrink-0 text-fg-3">+{poseBalanceReport.warnings.length - 1}</span>
                     ) : null}

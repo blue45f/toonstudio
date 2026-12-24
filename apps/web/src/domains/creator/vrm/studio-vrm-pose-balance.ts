@@ -30,6 +30,15 @@ export type StudioVrmPoseBalanceSeverity =
   | "airborne"
   | "unknown";
 
+/** 경고의 까닭. 문구는 화면이 고른 언어로 붙인다(`studio-vrm-pose-balance-i18n.ts`). */
+export type StudioVrmPoseBalanceWarning =
+  | "buried"
+  | "airborne"
+  | "offSupport"
+  | "nearEdge"
+  | "footLifted"
+  | "handBuried";
+
 export interface StudioVrmPoseBalanceContact {
   readonly kind: CharacterPoseContactV3["kind"];
   readonly bone: string;
@@ -53,8 +62,8 @@ export interface StudioVrmPoseBalanceReport {
   readonly centerOfMass: CharacterVector3 | null;
   /** 무게중심 지면 투영이 지지 다각형 경계에서 떨어진 거리(m). 음수면 범위 밖. */
   readonly supportMargin: number | null;
-  /** 사용자에게 그대로 보여줄 경고 문구(심각한 순). stable이면 빈 배열. */
-  readonly warnings: readonly string[];
+  /** 사용자에게 알릴 경고(심각한 순). stable이면 빈 배열. */
+  readonly warnings: readonly StudioVrmPoseBalanceWarning[];
 }
 
 /** 몸 겉면의 점. three의 벡터를 그대로 넘길 수 있다. */
@@ -335,25 +344,25 @@ export function evaluateStudioVrmPoseBalance(
     ? characterSupportMargin(projected, supportPolygon) + (options.surface?.size ? CENTER_OF_MASS_ERROR : 0)
     : null;
 
-  const warnings: string[] = [];
+  const warnings: StudioVrmPoseBalanceWarning[] = [];
   let severity: StudioVrmPoseBalanceSeverity;
 
   if (penetratingBones.length > 0) {
-    warnings.push("몸이 바닥 아래로 파고들었어요. 「발 접지·균형 맞춤」으로 올려 보세요.");
+    warnings.push("buried");
   }
 
   if (groundedBones.length === 0) {
     severity = "airborne";
-    warnings.push("바닥에 닿은 곳이 없어요. 공중 포즈가 아니면 발을 바닥에 붙여 보세요.");
+    warnings.push("airborne");
   } else if (supportMargin !== null && supportMargin < 0) {
     severity = "unstable";
     if (!options.allowImbalance) {
-      warnings.push("무게중심이 지지 범위를 벗어났어요. 넘어질 수 있는 포즈예요.");
+      warnings.push("offSupport");
     }
   } else if (supportMargin !== null && supportMargin < marginalMargin) {
     severity = "marginal";
     if (!options.allowImbalance) {
-      warnings.push("무게중심이 지지 범위 가장자리에 가까워요. 발 위치를 넓히면 안정돼요.");
+      warnings.push("nearEdge");
     }
   } else {
     severity = "stable";
@@ -367,7 +376,7 @@ export function evaluateStudioVrmPoseBalance(
     const floating = leftGrounded ? ["rightFoot", "rightToes"] : ["leftFoot", "leftToes"];
     const height = Math.min(...ground.filter(({ bone }) => floating.includes(bone)).map(({ position }) => position[1])) - groundY;
     if (height > contactTolerance && height <= FLOATING_FOOT_MAX) {
-      warnings.push("한쪽 발이 바닥에서 살짝 떠 있어요. 발을 바닥까지 내려 보세요.");
+      warnings.push("footLifted");
       if (severity === "stable") severity = "marginal";
     }
   }
@@ -379,7 +388,7 @@ export function evaluateStudioVrmPoseBalance(
       const targetPosition = bones[target];
       return finitePoint(targetPosition) && distance(contact.position, targetPosition) <= SELF_PENETRATION_DISTANCE;
     });
-    if (buried) warnings.push("손이 몸에 파묻혀 보여요. 조금 떼어 보세요.");
+    if (buried) warnings.push("handBuried");
   }
 
   return Object.freeze({

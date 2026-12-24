@@ -21,6 +21,14 @@ export const STUDIO_VRM_BASE_ROTATION_Y_KEY = "studioVrmBaseRotationY";
 export const STUDIO_VRM_HTML_FALLBACK_ERROR =
   "VRM 파일 대신 웹 페이지가 응답했어요. 배포에 해당 .vrm 파일이 포함되어 있는지 확인해 주세요.";
 
+/** 서버에 모델 파일이 없을 때. 화면은 `status`로 고른 언어의 안내를 만든다. */
+export class StudioVrmAssetMissingError extends Error {
+  constructor(readonly status: number) {
+    super(`VRM 파일을 찾지 못했어요. (${status})`);
+    this.name = "StudioVrmAssetMissingError";
+  }
+}
+
 /**
  * Which MToon implementation the loaded VRM carries.
  *
@@ -283,7 +291,7 @@ async function preflightVrmUrl(url: string, signal?: AbortSignal): Promise<void>
     url,
     signal ? { method: "HEAD", cache: "force-cache", signal } : { method: "HEAD", cache: "force-cache" },
   );
-  if (!response.ok) throw new Error(`VRM 파일을 찾지 못했어요. (${response.status})`);
+  if (!response.ok) throw new StudioVrmAssetMissingError(response.status);
   if (!isUsableVrmAssetResponse(response)) throw new Error(STUDIO_VRM_HTML_FALLBACK_ERROR);
   // 일부 브라우저는 HEAD에도 빈 스트림을 전달한다. 응답 종료 전에 수거되어 취소되는 일을 막는다.
   if (response.body) await response.arrayBuffer();

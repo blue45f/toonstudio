@@ -24,6 +24,7 @@ import {
   roundThumbnailCaptureSize,
 } from "./studio-vrm-poser-helpers";
 import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import {
   DEFAULT_VRM_PROP_RIG_METRICS,
 } from "./studio-vrm-prop-rig";
@@ -338,7 +339,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
       if (!targetEntry) {
         setStatus("error");
         setLibraryStatus("error");
-        setLibraryError("이 장면이 사용하는 VRM 모델을 찾지 못했어요. 프로젝트 모델 attachment를 먼저 복원해 주세요.");
+        setLibraryError(poserNotice("sceneModelMissing"));
         return;
       }
       // 이미 설치되었거나 현재 이 마운트 주기에서 동일 모델 로드가 진행 중이면 중복 자동 로드를 건너뛴다.
@@ -425,7 +426,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
         setLibraryEntries(entries);
         setLibraryNextCursor(null);
         setLibraryStatus("error");
-        setLibraryError(getErrorMessage(caughtError, "저장된 VRM 라이브러리를 불러오지 못했어요."));
+        setLibraryError(getErrorMessage(caughtError, poserNotice("libraryUnloaded")));
         loadResolvedEntry(entries);
       }
     })();
@@ -468,7 +469,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
         });
         setLibraryNextCursor(refreshed?.nextCursor ?? null);
         setLibraryStatus("error");
-        setLibraryError("다른 작업에서 VRM 라이브러리가 변경되어 첫 페이지부터 안전하게 다시 불러왔어요.");
+        setLibraryError(poserNotice("libraryRestarted"));
         return;
       }
       setLibraryEntries((current: VrmLibraryEntry[]) => {
@@ -486,7 +487,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
       setLibraryStatus("ready");
     } catch (caughtError: unknown) {
       setLibraryStatus("error");
-      setLibraryError(getErrorMessage(caughtError, "저장된 VRM 다음 페이지를 불러오지 못했어요."));
+      setLibraryError(getErrorMessage(caughtError, poserNotice("libraryPageUnloaded")));
     } finally {
       setIsLoadingLibraryPage(false);
     }
@@ -521,7 +522,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
       setLibraryStatus("error");
       setLibraryError(getErrorMessage(
         caughtError,
-        "VRM 라이브러리를 다시 불러오지 못했어요. 현재 목록을 유지하고 있어요.",
+        poserNotice("libraryUnrefreshed"),
       ));
     } finally {
       setIsLoadingLibraryPage(false);
@@ -562,7 +563,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
       }).catch((caughtError: unknown) => {
         if (controller.signal.aborted || thumbnailWindowAbortRef.current !== controller) return;
         setLibraryStatus("error");
-        setLibraryError(getErrorMessage(caughtError, "표시 중인 VRM 썸네일을 불러오지 못했어요."));
+        setLibraryError(getErrorMessage(caughtError, poserNotice("thumbnailsUnloaded")));
       });
     },
     [],
@@ -660,10 +661,10 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
           return;
         }
         saveVrmThumbnail(activeLibraryEntry.id, thumbnail).catch((caughtError: unknown) => {
-          setLibraryError(getErrorMessage(caughtError, "썸네일을 저장하지 못했어요."));
+          setLibraryError(getErrorMessage(caughtError, poserNotice("thumbnailUnsaved")));
         });
       } catch (caughtError) {
-        setLibraryError(getErrorMessage(caughtError, "썸네일을 만들지 못했어요."));
+        setLibraryError(getErrorMessage(caughtError, poserNotice("thumbnailFailed")));
       } finally {
         finish();
       }
@@ -679,7 +680,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
     if (pendingGrip) {
       void pendingGrip.then(scheduleCapture, (error: unknown) => {
         if (!controller.signal.aborted && !(error instanceof Error && error.name === "AbortError")) {
-          setLibraryError(getErrorMessage(error, "썸네일을 만들지 못했어요."));
+          setLibraryError(getErrorMessage(error, poserNotice("thumbnailFailed")));
         }
       });
     } else {

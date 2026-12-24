@@ -38,6 +38,7 @@ import {
 import {
   getErrorMessage, studioVrmCaptureCameraIdentity,
 } from "./studio-vrm-poser-helpers";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import {
   selectSharedPoseAssets,
 } from "./studio-vrm-shared-pose-library";
@@ -350,7 +351,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserAfterNotice) {
         setTexturePaintPersistenceStatus("error");
         setTexturePaintPersistenceError(
           resolveStudioVrmTexturePaintArtifactErrorFromCause(cause)
-          ?? getErrorMessage(cause, "저장된 표면 페인팅 원본을 복원하지 못했어요."),
+          ?? getErrorMessage(cause, poserNotice("paintOriginalUnrestored")),
         );
       });
 
