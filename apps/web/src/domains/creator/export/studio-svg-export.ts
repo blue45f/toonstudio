@@ -19,14 +19,12 @@
  * 집계해 반환한다(콜러가 사용자에게 고지). 예: 픽셀 필터/보정(제외 아님, 원본 이미지로
  * 근사), 아래 레이어 클리핑(근사). 지우개는 그 시점 이전 콘텐츠에만
  * 적용되는 causal luminance mask로 destination-out 순서와 투명도를 보존한다.
- * 말풍선 그룹 그림자는 캔버스에서도 그려지지 않으므로(Konva 컨테이너 그림자는 cache 필요)
- * 내보내지 않는다 — 화면과 동일.
  *
  * Konva 무의존. 곡선 글자 폭은 화면과 같은 캔버스 실측/서버 추정치를 쓴다. Blob 생성·다운로드는
  * 콜러(StudioPage) 몫이다. 사용자 노출 문자열은 한글.
  */
 
-import { studioBubbleBody, studioBubblePartBox, type StudioBubblePart, type StudioBubbleShadow } from "../lettering/studio-bubble-body";
+import { studioBubbleBody, studioBubblePartBox, type StudioBubblePart } from "../lettering/studio-bubble-body";
 import {
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
@@ -71,6 +69,7 @@ import {
   verticalTextBlockMarkup,
 } from "./studio-svg-text-block";
 
+import type { StudioBubbleShadow } from "../lettering/studio-bubble-shadow";
 import type { StudioClipNode } from "@toonstudio/contracts/studio-clip-run";
 import type {
   ExportCtx,
@@ -271,17 +270,20 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(words, el.width, height)}</g>`;
 }
 
-/** 테두리까지 담은 칸에 그림자를 단다. 별의 뾰족한 끝은 둥글게 이으므로 테두리의 절반만 더하면 된다. */
-function bubbleShadowFilter(ctx: ExportCtx, part: StudioBubblePart, shadow: StudioBubbleShadow): string {
+/** 도형 하나의 그림자. 필터를 달 묶음은 돌리지 않으므로 도형의 칸을 원고의 좌표로 옮겨 잰다. 테두리는 둥글게 이으므로 두께의 절반만 더한다. */
+function bubbleShadowFilter(ctx: ExportCtx, part: StudioBubblePart, shadow: StudioBubbleShadow, el: SvgBubbleElLike): string {
   const { x, y, width, height } = studioBubblePartBox(part), edge = part.strokeWidth / 2 + 1;
-  return shadowFilterDef(ctx, shadow, { x: x - edge, y: y - edge, width: width + edge * 2, height: height + edge * 2 });
+  const turn = ((el.rotation ?? 0) * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+  const corners = [x - edge, x + width + edge].flatMap((left) => [y - edge, y + height + edge].map((top) => ({ x: el.x + left * cos - top * sin, y: el.y + left * sin + top * cos })));
+  const xs = corners.map((corner) => corner.x), ys = corners.map((corner) => corner.y);
+  const box = { x: Math.min(...xs), y: Math.min(...ys) };
+  return shadowFilterDef(ctx, shadow, { ...box, width: Math.max(...xs) - box.x, height: Math.max(...ys) - box.y });
 }
 
 function bubblePartMarkup(ctx: ExportCtx, part: StudioBubblePart, { width, height }: SvgBubbleElLike): string {
   const fill = part.gradient ? gradientDef(ctx, part.gradient, { x: 0, y: 0, width, height }, { x: 0, y: 0 }) : part.fill;
   const paint = `${att("fill", fill)}${att("stroke", part.stroke)}${att("stroke-width", part.strokeWidth)}`
-    + `${part.dash ? att("stroke-dasharray", part.dash.map(fmt).join(" ")) : ""}${part.opacity === undefined ? "" : att("opacity", part.opacity)}`
-    + (part.shadow ? att("filter", bubbleShadowFilter(ctx, part, part.shadow)) : "");
+    + `${part.dash ? att("stroke-dasharray", part.dash.map(fmt).join(" ")) : ""}${part.opacity === undefined ? "" : att("opacity", part.opacity)}`;
   if (part.shape === "rect") {
     return `<rect${part.x || part.y ? `${att("x", part.x)}${att("y", part.y)}` : ""}${att("width", part.width)}${att("height", part.height)}${att("rx", part.radius)}${paint}/>`;
   }
@@ -291,8 +293,6 @@ function bubblePartMarkup(ctx: ExportCtx, part: StudioBubblePart, { width, heigh
 }
 
 function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
-  const body = studioBubbleBody(el, ctx.theme).map((part) => bubblePartMarkup(ctx, part, el));
-
   // 글자 크기·행간·자간·여백과 줄은 캔버스와 같은 곳에서 정한다.
   const lettering = ctx.lettering.bubbles.get(el.id);
   const words: string[] = [];
@@ -327,11 +327,19 @@ function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
     }
   }
 
-  body.push(scaleX === 1 && scaleY === 1 ? words.join("")
-    : `<g transform="translate(${fmt(left * (1 - scaleX))} ${fmt(top * (1 - scaleY))}) scale(${fmt(scaleX)} ${fmt(scaleY)})">${words.join("")}</g>`);
-  const transform = nodeTransform(el.x, el.y, el.rotation);
-  const opacity = el.opacity ?? 1;
-  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${body.join("")}</g>`;
+  const spoken = scaleX === 1 && scaleY === 1 ? words.join("")
+    : `<g transform="translate(${fmt(left * (1 - scaleX))} ${fmt(top * (1 - scaleY))}) scale(${fmt(scaleX)} ${fmt(scaleY)})">${words.join("")}</g>`;
+  const transform = att("transform", nodeTransform(el.x, el.y, el.rotation) || undefined);
+  const fade = el.opacity === undefined || el.opacity === 1 ? "" : att("opacity", el.opacity);
+  const body = studioBubbleBody(el, ctx.theme);
+  if (!body.some(({ shadow }) => shadow)) return `<g${transform}${fade}>${body.map((part) => bubblePartMarkup(ctx, part, el)).join("")}${spoken}</g>`;
+  // 캔버스의 그림자는 말풍선을 돌려도 원고의 같은 쪽으로 진다. 돌린 도형에 필터를 달면 그림자가 함께 돌고, 돌리지 않는 렌더러도 있다.
+  const placed = (markup: string): string => `<g${transform}>${markup}</g>`;
+  const parts = body.map((part) => {
+    const markup = placed(bubblePartMarkup(ctx, part, el));
+    return part.shadow ? `<g${att("filter", bubbleShadowFilter(ctx, part, part.shadow, el))}>${markup}</g>` : markup;
+  });
+  return `<g${fade}>${parts.join("")}${spoken ? placed(spoken) : ""}</g>`;
 }
 
 // ---------------------------------------------------------------------------

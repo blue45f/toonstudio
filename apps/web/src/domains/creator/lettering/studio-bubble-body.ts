@@ -13,6 +13,7 @@ import {
   BURST_STAR_VARIANT_PARAMS, bubblePathData, bubblePathDataMulti, burstStarPathData, doubleBubblePathData, heartBubblePathData,
   normalizeBurstStarPoints, normalizeExtraTails, scaredBubblePathData, thoughtBubbleBodyPath, thoughtTailDots,
 } from "./studio-bubble-path";
+import { readStudioBubbleShadow, type StudioBubbleShadow } from "./studio-bubble-shadow";
 
 import type { BubbleEl } from "../studio-element-model";
 import type { StudioGradientSpec } from "../workspace/gradient-engine";
@@ -21,16 +22,8 @@ export type StudioBubbleBodySource = Pick<
   BubbleEl,
   | "id" | "variant" | "width" | "height" | "fill" | "gradient" | "stroke" | "strokeWidth" | "strokeStyle" | "outlineStyle" | "customShapePoints"
   | "tail" | "tailDirection" | "tailXRatio" | "tailHeight" | "tailBase" | "tailBend" | "extraTails" | "starAmplitude" | "starPoints"
+  | "shadowColor" | "shadowBlur" | "shadowOffsetX" | "shadowOffsetY" | "shadowOpacity"
 >;
-
-/** 도형 뒤에 지는 그림자. 불투명도는 도형의 불투명도에 곱해진다. */
-export interface StudioBubbleShadow {
-  readonly color: string;
-  readonly blur: number;
-  readonly offsetX: number;
-  readonly offsetY: number;
-  readonly opacity: number;
-}
 
 interface StudioBubblePaint {
   readonly fill: string;
@@ -67,18 +60,25 @@ function lineWidth({ width, height, strokeWidth }: StudioBubbleBodySource, theme
   return strokeWidth ?? (size < 300 ? small : size < 500 ? medium : large);
 }
 
-/** 뒤에 놓인 것부터 준다. */
+/** 뒤에 놓인 것부터 준다. 그림자는 바깥 윤곽을 이루는 도형에만 단다. 묶음이나 대사에 달면 캔버스가 그리지 못하거나 글자가 번진다. */
 export function studioBubbleBody(el: StudioBubbleBodySource, theme: BubbleShapeTheme): readonly StudioBubblePart[] {
   const { id, variant, width, height, fill, gradient } = el;
   const stroke = el.stroke ?? LINE_COLORS[theme], strokeWidth = lineWidth(el, theme);
   const outlineStyle = normalizeBubbleOutlineStyle(el.outlineStyle);
   const styled = (data: string): string => styledBubblePathData(data, outlineStyle, id, strokeWidth);
+  const chosen = readStudioBubbleShadow(el);
+  /** 고른 그림자. 켜지 않았으면 모양에 딸린 빛이다. */
+  const shade = (glow?: StudioBubbleShadow): { readonly shadow?: StudioBubbleShadow } => {
+    const shadow = chosen ?? glow;
+    return shadow && shadow.opacity > 0 ? { shadow } : {};
+  };
+  const line = { fill, stroke, strokeWidth, ...shade() };
 
   const custom = normalizeCustomShapePoints(el.customShapePoints);
   if (hasCustomBubbleShape(custom)) {
     return [outlineStyle
-      ? { shape: "path", data: styledBubblePolygonPathData(custom, outlineStyle, id, strokeWidth), fill, stroke, strokeWidth }
-      : { shape: "polygon", points: custom, fill, stroke, strokeWidth }];
+      ? { ...line, shape: "path", data: styledBubblePolygonPathData(custom, outlineStyle, id, strokeWidth) }
+      : { ...line, shape: "polygon", points: custom }];
   }
 
   const { radius, tailSpec, extraTails } = computeBubbleShapeGeometry({
@@ -86,7 +86,7 @@ export function studioBubbleBody(el: StudioBubbleBodySource, theme: BubbleShapeT
     tailBase: el.tailBase, tailBend: el.tailBend, extraTails: normalizeExtraTails(el.extraTails),
   });
   const dash = el.strokeStyle ? strokeDashArray(normalizeStrokeStyle(el.strokeStyle).dash, strokeWidth) : variant === "whisper" ? [8, 5] : undefined;
-  const paint: StudioBubblePaint = { fill, stroke, strokeWidth, ...(gradient ? { gradient } : {}), ...(dash ? { dash } : {}) };
+  const paint: StudioBubblePaint = { ...line, ...(gradient ? { gradient } : {}), ...(dash ? { dash } : {}) };
   const undashed: StudioBubblePaint = { ...paint, dash: undefined };
   const star = ({ points, outer, innerRatio }: { readonly points: number; readonly outer: number; readonly innerRatio: number }): string =>
     burstStarPathData(width, height, normalizeBurstStarPoints(el.starPoints, points), outer * Math.min(0.95, Math.max(0.1, el.starAmplitude ?? innerRatio)), outer);
@@ -103,16 +103,17 @@ export function studioBubbleBody(el: StudioBubbleBodySource, theme: BubbleShapeT
       const dots = tail === "none" ? [] : thoughtTailDots({
         width, height, direction: tailDirection, mirror: tail, ratio: tailXRatio, length: tailHeight,
       });
+      // 방울을 몸통보다 위에 두면 방울의 그림자가 몸통에 묻는다.
       return [
+        ...dots.map(({ x, y, rx, ry }): StudioBubblePart => ({ ...line, shape: "ellipse", x, y, radiusX: rx, radiusY: ry, strokeWidth: strokeWidth * 0.8 })),
         { ...paint, shape: "path", data: styled(thoughtBubbleBodyPath(width, height)) },
-        ...dots.map(({ x, y, rx, ry }): StudioBubblePart => ({ shape: "ellipse", x, y, radiusX: rx, radiusY: ry, fill, stroke, strokeWidth: strokeWidth * 0.8 })),
       ];
     }
     case "scared":
-      return [{ ...undashed, shape: "path", data: styled(scaredBubblePathData(width, height, tailSpec)), fill: fill === "#ffffff" ? "#f5f3ff" : fill, stroke: "#2563eb", strokeWidth: 2, shadow: SCARED_GLOW }];
+      return [{ ...undashed, shape: "path", data: styled(scaredBubblePathData(width, height, tailSpec)), fill: fill === "#ffffff" ? "#f5f3ff" : fill, stroke: "#2563eb", strokeWidth: 2, ...shade(SCARED_GLOW) }];
     case "system":
       return [
-        { shape: "rect", x: 0, y: 0, width, height, radius: 4, fill: "#0a0f24", stroke: "#0ea5e9", strokeWidth: 2.5, opacity: 0.88, shadow: SYSTEM_GLOW },
+        { shape: "rect", x: 0, y: 0, width, height, radius: 4, fill: "#0a0f24", stroke: "#0ea5e9", strokeWidth: 2.5, opacity: 0.88, ...shade(SYSTEM_GLOW) },
         { shape: "rect", x: 4, y: 4, width: width - 8, height: height - 8, radius: 2, fill: "transparent", stroke: "#38bdf8", strokeWidth: 1, opacity: 0.5 },
       ];
     case "phone": {

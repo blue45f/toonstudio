@@ -326,7 +326,7 @@ export function bindStudioCuttoonStagePointersSnap(
       const node = nodeRefsRef.current[el.id];
       if (node && mainLayerRef.current) {
         try {
-          const rect = node.getClientRect({ relativeTo: mainLayerRef.current });
+          const rect = node.getClientRect({ relativeTo: mainLayerRef.current, skipShadow: true });
           if (Number.isFinite(rect.width) && Number.isFinite(rect.height)) {
             targets.push({
               id: el.id,

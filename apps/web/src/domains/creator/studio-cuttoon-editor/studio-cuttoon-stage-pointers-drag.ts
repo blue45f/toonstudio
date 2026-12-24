@@ -365,13 +365,13 @@ export function bindStudioCuttoonStagePointersDrag(
     const liveSelectionRect = () => {
       const selectedIds = activeGroupDrag?.selectedIds;
       if (!selectedIds || selectedIds.length < 2) {
-        return node.getClientRect({ relativeTo: layer });
+        return node.getClientRect({ relativeTo: layer, skipShadow: true });
       }
       const rects = selectedIds
         .map((id: string) => elementById.get(id))
         .filter((candidate: El | undefined): candidate is El => Boolean(candidate))
         .map((candidate: El) => liveCanvasElementRect(candidate));
-      if (rects.length === 0) return node.getClientRect({ relativeTo: layer });
+      if (rects.length === 0) return node.getClientRect({ relativeTo: layer, skipShadow: true });
       const left = Math.min(...rects.map((rect: { x: number; y: number; width: number; height: number }) => rect.x));
       const top = Math.min(...rects.map((rect: { x: number; y: number; width: number; height: number }) => rect.y));
       const right = Math.max(...rects.map((rect: { x: number; y: number; width: number; height: number }) => rect.x + rect.width));

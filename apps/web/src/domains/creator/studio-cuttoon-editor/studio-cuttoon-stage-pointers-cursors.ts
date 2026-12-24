@@ -561,8 +561,8 @@ export function bindStudioCuttoonStagePointersCursors(
       // node against its own Layer instead.
       const nodeLayer = node.getLayer();
       const rect = nodeLayer
-        ? node.getClientRect({ relativeTo: nodeLayer })
-        : node.getClientRect();
+        ? node.getClientRect({ relativeTo: nodeLayer, skipShadow: true })
+        : node.getClientRect({ skipShadow: true });
       if (
         Number.isFinite(rect.x) &&
         Number.isFinite(rect.y) &&

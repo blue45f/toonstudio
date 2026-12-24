@@ -12,6 +12,7 @@ import {
   assertPsdPixelBudget, capturePsdDrawNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, readPsdDrawPixels,
 } from "./studio-psd-node-capture";
 import { groupPsdExportLayers, type StudioPsdFolder } from "./studio-psd-folder-structure";
+import { readStudioBubbleShadow } from "../lettering/studio-bubble-shadow";
 /**
  * Studio PSD Layer Export — 레이어별 PSD(.psd) 내보내기.
  *
@@ -126,11 +127,12 @@ export interface PsdBubbleElLike extends PsdElMeta {
   y: number;
   width: number;
   height: number;
-  // 말풍선은 <Group> 자체에 그림자가 걸린다(Container.getClientRect 는 자식 bbox만 합쳐
-  // 컨테이너 자신의 그림자를 패딩하지 않음) — 캡처 사각형을 수동으로 넓힐 때만 쓴다.
+  /** 그림자는 그림으로 굳혀 옮긴다. 캡처 사각형을 넓힐 때만 읽는다. */
+  shadowColor?: string;
   shadowBlur?: number;
   shadowOffsetX?: number;
   shadowOffsetY?: number;
+  shadowOpacity?: number;
 }
 
 export interface PsdTextElLike extends PsdElMeta, PsdTextOnlyDrawn {
@@ -766,13 +768,14 @@ function containingPanel(el: PsdExportEl, all: readonly PsdExportEl[]): PsdFrame
   return best;
 }
 
-/** 말풍선(Group) 자체 그림자를 캡처 사각형에 반영할 여유(문서 좌표 단위). 그 외 타입은 0. */
+/**
+ * 말풍선의 그림자가 캡처 사각형 밖으로 나가는 만큼(문서 좌표 단위). 그 외 타입은 0.
+ *
+ * 노드의 칸은 그림자까지 재지만 말풍선과 함께 돌린 쪽으로 잰다. 그림자는 돌려도 같은 쪽으로 지므로 어느 쪽이든 담기게 넓힌다.
+ */
 function shadowPaddingLogical(el: PsdExportEl): number {
-  if (el.type !== "bubble") return 0;
-  const blur = el.shadowBlur ?? 5;
-  const offX = Math.abs(el.shadowOffsetX ?? 1);
-  const offY = Math.abs(el.shadowOffsetY ?? 2);
-  return blur + Math.max(offX, offY);
+  const shadow = el.type === "bubble" ? readStudioBubbleShadow(el) : null;
+  return shadow && shadow.opacity > 0 ? shadow.blur + Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY)) : 0;
 }
 
 /** 자기 마스크까지만 포함한다. 아래 레이어 클리핑은 PSD clipping 속성으로 보존한다. */
@@ -1280,7 +1283,6 @@ export async function exportPagePsd(
       continue;
     }
 
-    // 말풍선 그림자는 Container.getClientRect 가 패딩하지 않으므로 수동으로 여유를 준다.
     const padLogical = shadowPaddingLogical(el);
     const padView = padLogical * safeEffScale;
 
