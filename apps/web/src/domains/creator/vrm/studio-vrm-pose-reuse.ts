@@ -44,7 +44,7 @@ function turnPoseAround({ bones, poseTranslations }: PlacedPose): PlacedPose {
  * 다른 캐릭터에도 입힐 자세를 앞이 +Z인 값으로 적는다. 정하지 않은 몸 관절은 쉬는 각도로 적어, 입힐 때 앞 자세의
  * 어깨가 남지 않게 한다. 손목은 비워 두어야 입힌 캐릭터에서 손바닥 방향을 새로 맞춘다.
  */
-export function captureStudioVrmReusablePose(vrm: VRM, pose: PlacedPose): PlacedPose {
+export function captureStudioVrmReusablePose(vrm: VRM, pose: PlacedPose): PlacedPose & Pick<CustomPose, "poseBasis"> {
   const bones: PoseBoneMap = { ...pose.bones };
   for (const name of STUDIO_HUMANOID_BONE_NAMES) {
     const { region } = getStudioHumanoidBoneDescriptor(name);
@@ -52,7 +52,7 @@ export function captureStudioVrmReusablePose(vrm: VRM, pose: PlacedPose): Placed
     if (vrm.humanoid.getNormalizedBoneNode(name)) bones[name] = { rotation: [0, 0, 0] };
   }
   const complete = { bones, poseTranslations: cloneStudioVrmPoseTranslations(pose.poseTranslations) };
-  return vrmBonesFaceBack(vrm) ? turnPoseAround(complete) : complete;
+  return { ...(vrmBonesFaceBack(vrm) ? turnPoseAround(complete) : complete), poseBasis: "canonical-positive-z-v1" };
 }
 
 /** 전체 상태는 적은 캐릭터의 앞 방향을 함께 들고 다닌다. 반대로 선 캐릭터에 불러올 때만 자세를 돌린다. */
@@ -75,7 +75,7 @@ type PoseReuseInput = Pick<StudioVrmPoseApplyInput,
 
 /** 적혀 있지 않은 관절은 지금 자세를 지킨다. 빈 손에 프리셋용 기본 손가락을 채우지 않는다. */
 export function planStudioVrmPoseReuse(saved: CustomPose, scope: StudioPoseScope, input: PoseReuseInput) {
-  const pose = input.modelFacesBack ? { ...saved, ...turnPoseAround(saved) } : saved;
+  const pose = input.modelFacesBack && saved.poseBasis === "canonical-positive-z-v1" ? { ...saved, ...turnPoseAround(saved) } : saved;
   const incomingBones: PoseBoneMap = {};
   const incomingFingerEdits: FingerRotationMap = {};
   for (const name of studioHumanoidBonesForScope(scope)) {
