@@ -1,5 +1,7 @@
 import { ForbiddenException, HttpException } from "@nestjs/common";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { creatorWorks } from "../../platform/database";
+import { preserveCreatorReleaseAuthority } from "./creator-release-authority";
 import { assertStudioBg3dRestDocumentInTransaction } from "./studio-bg3d-bundle-rest-gate";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "./studio-legacy-pigment-archive-rest-gate";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
@@ -17,17 +19,25 @@ export async function withStudioRolePipelineFullDocumentUpdate<T extends { reado
   input: { readonly actorUserId: string; readonly workId: string; readonly baseRevision: number;
     readonly patch: CreatorSharedDocumentPatch; readonly updatedAt: Date; readonly readerCapabilities?: readonly string[];
     readonly scoped?: { readonly mutationId: string; readonly writeContext: StudioScopedWriteContext; readonly crdtServerSequence: bigint } },
-  update: () => Promise<readonly T[]>,
+  update: (patch: CreatorSharedDocumentPatch) => Promise<readonly T[]>,
 ): Promise<T | null> {
   if (!("rollback" in executor)) throw new Error("원고 저장에는 같은 transaction의 권한 검사가 필요해요.");
-  const { actorUserId, workId, baseRevision, patch, updatedAt, scoped } = input;
+  const { actorUserId, workId, baseRevision, updatedAt, scoped } = input;
+  const patch = { ...input.patch };
+  if (Object.hasOwn(patch, "doc") || Object.hasOwn(patch, "status")) {
+    const [current] = await executor.select({ doc: creatorWorks.doc, status: creatorWorks.status, ownerId: creatorWorks.userId })
+      .from(creatorWorks).where(eq(creatorWorks.id, workId)).limit(1);
+    if (!current) return null;
+    // Do not add an owner-only status field to an editor's doc-only update.
+    await preserveCreatorReleaseAuthority(executor, workId, patch, current, false, actorUserId === current.ownerId);
+  }
   if (Object.hasOwn(patch, "doc")) await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(executor, workId, patch.doc, undefined, input.readerCapabilities ?? []);
   await assertStudioBg3dRestDocumentInTransaction(executor, workId, patch.doc, input.readerCapabilities ?? []);
   const mapped = Object.hasOwn(patch, "doc") ? await admitStudioRolePipelineFullDocument(executor, actorUserId, workId, patch.doc, scoped?.writeContext) : null;
-  const saved = (await update())[0];
+  const saved = (await update(patch))[0];
   if (saved && mapped && scoped) await recordStudioScopedReceipt(studioScopedDrizzle(executor), mapped.authorization,
     "rest", scoped.mutationId, studioScopedRequestHash({ baseRevision, crdtServerSequence: scoped.crdtServerSequence.toString(),
-      patch, writeContext: scoped.writeContext }), mapped.admission.targetIds,
+      patch: input.patch, writeContext: scoped.writeContext }), mapped.admission.targetIds,
     { workId, revision: saved.revision, updatedAt: updatedAt.toISOString() });
   return saved ?? null;
 }

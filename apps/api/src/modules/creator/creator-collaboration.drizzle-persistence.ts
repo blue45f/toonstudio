@@ -819,7 +819,7 @@ export class DrizzleCreatorCollaborationUnitOfWork implements CreatorCollaborati
     // 바뀌어도 pending/viewer 권한이 write primitive까지 도달하지 못하도록 하는 방어선이다.
     return withStudioRolePipelineFullDocumentUpdate(
       this.executor, { actorUserId, workId, baseRevision, patch, updatedAt, scoped, readerCapabilities },
-      () => buildCreatorSharedDocumentUpdateQuery(this.executor, actorUserId, workId, baseRevision, patch, updatedAt),
+      (effectivePatch) => buildCreatorSharedDocumentUpdateQuery(this.executor, actorUserId, workId, baseRevision, effectivePatch, updatedAt),
     );
   }
 

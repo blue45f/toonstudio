@@ -8,7 +8,6 @@ import {
   normalizeCreatorPublicationDirective,
   normalizeCreatorPublicationSlug,
   readCreatorPublicationDirective,
-  writeCreatorPublicationDirective,
   type CreatorPublicationVisibility,
 } from "@toonstudio/contracts/creator-publication-contract";
 import {
@@ -41,6 +40,7 @@ import {
 
 import {
   CREATOR_WORK_REPORT_REASONS,
+  creatorPublicationDirectiveSql, lockCreatorReleaseSource,
   assertSeriesNotOnHiatus,
   listHiatusSeriesIds,
   parseManifest,
@@ -510,16 +510,16 @@ export async function publishCreatorWorkRelease(
   input: PublishCreatorWorkReleaseInput,
 ) {
   const publicationId = await db.transaction(async (transaction) => {
+    const source = await lockCreatorReleaseSource(transaction, workId);
+    if (!source || source.userId !== userId) {
+      throw new Error("작품 소유자만 게시할 수 있어요.");
+    }
     const release = await assertReleasePublishable(
       transaction,
       userId,
       workId,
       releaseId,
     );
-    const source = await selectReleaseSource(transaction, workId);
-    if (!source || source.userId !== userId) {
-      throw new Error("작품 소유자만 게시할 수 있어요.");
-    }
     // 휴재 중인 시리즈는 새 회차 게시(즉시·예약)만 막는다. 이미 공개된 회차의
     // 교체(새 릴리스 게시)·재예약은 허용한다.
     const [existingPublication] = await transaction
@@ -590,7 +590,7 @@ export async function publishCreatorWorkRelease(
       .update(creatorWorks)
       .set({
         status: immediate ? "published" : "draft",
-        doc: writeCreatorPublicationDirective(source.doc, directive),
+        doc: creatorPublicationDirectiveSql(directive),
         updatedAt: now,
       })
       .where(eq(creatorWorks.id, workId));
@@ -650,9 +650,10 @@ export async function publishCreatorWorkRelease(
 export async function unpublishCreatorWork(
   userId: string,
   workId: string,
+  options: { scheduledOnly?: boolean } = {},
 ) {
   return db.transaction(async (transaction) => {
-    const source = await selectReleaseSource(transaction, workId);
+    const source = await lockCreatorReleaseSource(transaction, workId);
     if (!source || source.userId !== userId) {
       throw new Error("작품 소유자만 공개를 취소할 수 있어요.");
     }
@@ -665,9 +666,10 @@ export async function unpublishCreatorWork(
         unpublishedAt: now,
         updatedAt: now,
       })
-      .where(eq(creatorWorkPublications.workId, workId))
+      .where(and(eq(creatorWorkPublications.workId, workId),
+        options.scheduledOnly ? eq(creatorWorkPublications.state, "scheduled") : undefined))
       .returning();
-    if (!publication) throw new Error("공개된 릴리스를 찾을 수 없어요.");
+    if (!publication) throw new Error(options.scheduledOnly ? "예약된 공개가 없어요." : "공개된 릴리스를 찾을 수 없어요.");
     const directive = normalizeCreatorPublicationDirective({
       ...(readCreatorPublicationDirective(source.doc) ??
         createDefaultCreatorPublicationDirective("UTC")),
@@ -680,7 +682,7 @@ export async function unpublishCreatorWork(
       .update(creatorWorks)
       .set({
         status: "draft",
-        doc: writeCreatorPublicationDirective(source.doc, directive),
+        doc: creatorPublicationDirectiveSql(directive),
         updatedAt: now,
       })
       .where(eq(creatorWorks.id, workId));

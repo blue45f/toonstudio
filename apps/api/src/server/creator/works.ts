@@ -51,6 +51,7 @@ import {
   requireCreatorCommunitySchema,
 } from "../../modules/creator/community-schema";
 import { insertCreatorWorkRelease } from "../../modules/creator/community-publishing";
+import { preserveCreatorReleaseAuthority } from "../../modules/creator/creator-release-authority";
 import { deleteOwnedStudioGraphForWork } from "../../modules/creator/works-studio-graph-deletion";
 import { getOwnedSeriesOrThrow, nextEpisodeNoOf, touchSeries } from "../../modules/creator/series-admission";
 import {
@@ -518,7 +519,8 @@ export async function mutationResultForWork(
 export async function updateWork(
   userId: string,
   id: string,
-  patch: CreatorWorkInput
+  patch: CreatorWorkInput,
+  options: { legacyScheduleOnly?: boolean } = {},
 ): Promise<CreatorWorkMutationResult> {
   return withDatabaseCapability("creator.works.write", async () => {
     await requireCreatorCommunitySchema("creator.works.write");
@@ -607,6 +609,7 @@ export async function updateWork(
     if (locked.revision >= CREATOR_WORK_REVISION_MAX) {
       throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
     }
+    await preserveCreatorReleaseAuthority(tx, id, fields, locked, options.legacyScheduleOnly ?? false);
     if (Object.hasOwn(fields, "doc")) await admitStudioRolePipelineFullDocument(tx, userId, id, fields.doc);
     if (Object.hasOwn(fields, "doc")) await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(tx, id, fields.doc, locked.doc, patch.readerCapabilities ?? []);
     await assertStudioBg3dRestDocumentInTransaction(tx, id, Object.hasOwn(fields, "doc") ? fields.doc : locked.doc, patch.readerCapabilities ?? [], locked.doc);

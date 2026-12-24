@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, notExists, sql } from "drizzle-orm";
 
 import {
   creatorPublicationCommentsAllowed,
@@ -46,6 +46,7 @@ import {
 } from "../../modules/creator/challenges";
 import { requireCreatorCommunitySchema } from "../../modules/creator/community-schema";
 import { STUDIO_READER_CAPABILITIES } from "../../modules/creator/studio-bg3d-reader-capability";
+import { creatorReleasePublicVisibility } from "../../modules/creator/creator-release-authority";
 import {
   getSeries as rawGetSeries,
   listSeries as rawListSeries,
@@ -279,11 +280,11 @@ export async function cancelScheduledCreatorPublication(
     .where(eq(creatorWorkPublications.workId, workId))
     .limit(1);
   if (publication?.state === "scheduled") {
-    await unpublishCreatorWork(userId, workId);
+    await unpublishCreatorWork(userId, workId, { scheduledOnly: true });
     return { workId, source: "release", state: "unpublished" };
   }
   const directive = readCreatorPublicationDirective(existing.doc);
-  if (directive?.mode !== "scheduled") {
+  if (publication || directive?.mode !== "scheduled") {
     throw new Error("예약된 공개가 없어요.");
   }
   const nextDirective = normalizeCreatorPublicationDirective({
@@ -293,13 +294,13 @@ export async function cancelScheduledCreatorPublication(
     scheduledAt: null,
     publishedAt: null,
   });
-  await updateWork(userId, workId, {
+  await rawUpdateWork(userId, workId, {
     status: "draft",
     doc: writeCreatorPublicationDirective(existing.doc, nextDirective),
     baseRevision: existing.revision,
     // 저장된 원고에서 공개 지시만 바꾸므로 잃을 내용이 없다.
     readerCapabilities: STUDIO_READER_CAPABILITIES,
-  });
+  }, { legacyScheduleOnly: true });
   return { workId, source: "legacy", state: "unpublished" };
 }
 
@@ -325,10 +326,14 @@ async function documentsByWorkId(
 ): Promise<Map<string, unknown>> {
   if (ids.length === 0) return new Map();
   const rows = await db
-    .select({ id: creatorWorks.id, doc: creatorWorks.doc })
+    .select({ id: creatorWorks.id, doc: creatorWorks.doc, publicationState: creatorWorkPublications.state,
+      publicationVisibility: creatorWorkPublications.visibility })
     .from(creatorWorks)
+    .leftJoin(creatorWorkPublications, eq(creatorWorkPublications.workId, creatorWorks.id))
     .where(inArray(creatorWorks.id, [...ids]));
-  return new Map(rows.map((row) => [row.id, row.doc] as const));
+  return new Map(rows.map(row => [row.id, row.publicationState === null ? row.doc : {
+    publication: { visibility: creatorReleasePublicVisibility({ state: row.publicationState, visibility: row.publicationVisibility ?? "private" }) },
+  }] as const));
 }
 
 export function filterCreatorPublicationSummaries<Work extends { id: string }>(
@@ -463,7 +468,10 @@ export async function getWork(
   await promoteDueCreatorPublicationsSafely();
   const work = await resolveCreatorWorkReference(id, viewerId);
   if (!work || work.isOwner) return work;
-  if (!isCreatorPublicationDirectlyReadable(work.doc)) return null;
+  // Already-inconsistent raw drafts must not bypass explicit release visibility.
+  const [explicit] = await db.select({ state: creatorWorkPublications.state, visibility: creatorWorkPublications.visibility })
+    .from(creatorWorkPublications).where(eq(creatorWorkPublications.workId, work.id)).limit(1);
+  if (explicit ? creatorReleasePublicVisibility(explicit) === "private" : !isCreatorPublicationDirectlyReadable(work.doc)) return null;
   try {
     const [neighbors, remixRelations] = await Promise.all([
       publicationAwareNeighbors(work, viewerId),
@@ -699,6 +707,7 @@ export async function promoteDueCreatorPublications(
         and(
           eq(creatorWorks.status, "draft"),
           eq(creatorWorks.hidden, false),
+          notExists(db.select({ id: creatorWorkPublications.id }).from(creatorWorkPublications).where(eq(creatorWorkPublications.workId, creatorWorks.id))),
           lt(creatorWorks.revision, CREATOR_WORK_REVISION_MAX),
           sql`${creatorWorks.doc} -> 'publication' ->> 'mode' = 'scheduled'`,
           sql`${creatorWorks.doc} -> 'publication' ->> 'publishedAt' is null`,
@@ -734,7 +743,7 @@ export async function promoteDueCreatorPublications(
           status: "published",
           // 저장된 원고에서 공개 지시만 바꾸므로 잃을 내용이 없다.
           readerCapabilities: STUDIO_READER_CAPABILITIES,
-        });
+        }, { legacyScheduleOnly: true });
         workIds.push(candidate.id);
         if (candidate.seriesId) await touchSeries(candidate.seriesId);
       } catch (error) {

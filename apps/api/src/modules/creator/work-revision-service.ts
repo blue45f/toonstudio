@@ -2,6 +2,7 @@
 import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { assertStudioBg3dRestDocumentInTransaction } from "./studio-bg3d-bundle-rest-gate";
 import { assertStudioRevisionCrdtRestoreAligned } from "./studio-revision-crdt-restore-fence";
+import { preserveCreatorReleaseAuthority } from "./creator-release-authority";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "./studio-legacy-pigment-archive-rest-gate";
 
 import { withDatabaseCapability } from "../../platform/http/service-availability";
@@ -159,7 +160,7 @@ export async function restoreWorkRevision(
   const restored = await db.transaction(async (tx) => {
     await tx.execute(studioCrdtWorkAdvisoryLockQuery(workId));
     const [current] = await tx
-      .select({ ownerId: creatorWorks.userId, revision: creatorWorks.revision, document: creatorWorks.doc })
+      .select({ ownerId: creatorWorks.userId, revision: creatorWorks.revision, document: creatorWorks.doc, status: creatorWorks.status })
       .from(creatorWorks)
       .where(eq(creatorWorks.id, workId))
       .limit(1)
@@ -181,9 +182,10 @@ export async function restoreWorkRevision(
       )
       .limit(1);
     if (!target) throw new CreatorWorkRevisionNotFoundError();
-    const snapshot = createCreatorWorkRevisionSnapshot(
+    const snapshot = { ...createCreatorWorkRevisionSnapshot(
       target.snapshot as CreatorWorkRevisionSnapshotSource
-    );
+    ) };
+    await preserveCreatorReleaseAuthority(tx, workId, snapshot, { doc: current.document, status: current.status }, false);
     await admitStudioRolePipelineFullDocument(tx, userId, workId, snapshot.doc);
     await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(tx, workId, snapshot.doc, current.document, readerCapabilities, true);
     await assertStudioBg3dRestDocumentInTransaction(tx, workId, snapshot.doc, readerCapabilities, current.document);
