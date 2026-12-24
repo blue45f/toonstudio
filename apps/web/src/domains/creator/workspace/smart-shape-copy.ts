@@ -50,6 +50,10 @@ export function copyStudioSmartShapeSnapshot<E extends SmartShapeCopyElement>(
       points.push(point[0], point[1]);
     }
     original.points = points;
+    if (original.symmetry) {
+      const [centerX, centerY] = transform.mapPoint(original.symmetry.centerX, original.symmetry.centerY);
+      original.symmetry = { ...original.symmetry, centerX, centerY };
+    }
   }
   if (transform.mapStrokeWidth) original.strokeWidth = transform.mapStrokeWidth(original.strokeWidth);
   return { ...copied, smartShape: { ...snapshot, original } };

@@ -31,7 +31,10 @@ import {
   type ClipboardElementLike,
   type StudioClipboardPayload,
 } from "../studio-page-meta";
+import { commitStudioSmartShapeEdit } from "../workspace/smart-shape-edit";
 import { createStudioVrmSceneDocument } from "./studio-vrm-scene-document";
+
+import type { DrawEl } from "../studio-element-model";
 
 // 결정적 id 생성기 (uuid 대체)
 function seqId(prefix = "id") {
@@ -760,6 +763,36 @@ describe("planClipboardPaste", () => {
     expect(plan.els[0]).toMatchObject({ x: 200, y: 400, width: 440, fontSize: 80 });
     expect(plan.els[1].points).toEqual([20, 40, 60, 80]);
     expect(plan.els[1].strokeWidth).toBe(8);
+  });
+
+  it("폭이 다른 페이지에 붙이면 요소 안에 적힌 자리와 길이도 모두 같은 비율로 줄어든다", () => {
+    const raw = { id: "raw", type: "draw" as const, kind: "freehand" as const, points: [270, 90, 360, 180, 450, 90], stroke: "#111111", strokeWidth: 9, symmetry: { type: "vertical", centerX: 360, centerY: 540 } };
+    const corrected = commitStudioSmartShapeEdit(raw as DrawEl, "polyline", [270, 90, 360, 180, 450, 90])!;
+    const plan = planClipboardPaste(buildClipboardPayload([
+      { ...raw, id: "wings" }, { ...corrected },
+      {
+        id: "say", type: "bubble", variant: "speech", text: "여기!", x: 90, y: 90, width: 180, height: 90, fill: "#fff", textFill: "#111", rotation: 0, tail: "left",
+        tailHeight: 36, tailBase: 18, extraTails: [{ direction: "bottom", ratio: 0.5, length: 45, base: 27, side: "center" }],
+        tailAnchorPoint: { x: 180, y: 360 }, extraTailAnchorPoints: [{ x: 540, y: 270 }], customShapePoints: [0, 0, 180, 0, 180, 90, 0, 90],
+      },
+      { id: "cut", type: "frame", x: 90, y: 180, width: 360, height: 270, points: [0, 0, 360, 0, 360, 270, 0, 270], editableFrame: { version: 1, vertices: [{ x: 0, y: 0, cornerRadius: 36 }, { x: 360, y: 270, cornerRadius: 0 }] } },
+      {
+        id: "words", type: "text", text: "가나다", x: 90, y: 90, width: 180, fontSize: 36, fill: "#111", rotation: 0, flowInsideCircle: true, flowEllipseHeight: 90, flowShiftX: 18, flowShiftY: -9,
+        baselineShift: 9, glyphOffsets: [{ dx: 9, dy: -18 }], rangeFormats: [{ start: 0, end: 1, fontSize: 54, textColor: "#f00" }],
+      },
+    ], SRC, 1), { canvasW: 400, canvasH: 600, pageId: "narrow" }, seqId())!;
+    const [wings, shaped, say, cut, words] = plan.els;
+    const symmetry = { type: "vertical", centerX: 200, centerY: 300 };
+    expect(wings).toMatchObject({ points: [150, 50, 200, 100, 250, 50], strokeWidth: 5, symmetry });
+    expect(shaped).toMatchObject({ points: [150, 50, 200, 100, 250, 50], symmetry, smartShape: { original: { points: [150, 50, 200, 100, 250, 50], strokeWidth: 5, symmetry } } });
+    expect(say).toMatchObject({
+      x: 50, y: 50, width: 100, height: 50, tailHeight: 20, tailBase: 10, extraTails: [{ direction: "bottom", ratio: 0.5, length: 25, base: 15, side: "center" }],
+      tailAnchorPoint: { x: 100, y: 200 }, extraTailAnchorPoints: [{ x: 300, y: 150 }], customShapePoints: [0, 0, 100, 0, 100, 50, 0, 50],
+    });
+    expect(cut).toMatchObject({ x: 50, width: 200, points: [0, 0, 200, 0, 200, 150, 0, 150], editableFrame: { version: 1, vertices: [{ x: 0, y: 0, cornerRadius: 20 }, { x: 200, y: 150, cornerRadius: 0 }] } });
+    expect(words).toMatchObject({
+      width: 100, fontSize: 20, flowEllipseHeight: 50, flowShiftX: 10, flowShiftY: -5, baselineShift: 5, glyphOffsets: [{ dx: 5, dy: -10 }], rangeFormats: [{ start: 0, end: 1, fontSize: 30, textColor: "#f00" }],
+    });
   });
 
   it("대상 캔버스에서 완전히 벗어난 묶음만 안으로 구조(짧은 페이지로 붙여넣기)", () => {

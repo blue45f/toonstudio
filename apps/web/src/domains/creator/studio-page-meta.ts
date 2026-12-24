@@ -732,14 +732,33 @@ const SCALE_KEYS = [
   "innerRadius",
   "outerRadius",
   "tailHeight",
+  "tailBase",
   "shadowOffsetX",
   "shadowOffsetY",
   "shadowBlur",
+  "flowEllipseHeight",
+  "flowShiftX",
+  "flowShiftY",
+  "baselineShift",
 ] as const;
+
+/** 목록이나 객체 안에 든 px 값. 숫자만 늘어놓은 목록이면 이름이 없다. */
+const NESTED_SCALE_KEYS: Readonly<Record<string, readonly string[]>> = {
+  points: [], tailAnchorPoint: ["x", "y"], extraTailAnchorPoints: ["x", "y"], extraTails: ["length", "base"],
+  symmetry: ["centerX", "centerY"], glyphOffsets: ["dx", "dy"], rangeFormats: ["fontSize"],
+};
 
 /** 부동소수 잡음 제거(직렬화 비대·좌표 떨림 방지). */
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
+}
+
+/** 숫자는 배율대로, 객체는 `keys`에 적은 것만, 목록은 하나씩 바꾼다. */
+function scaleNested(value: unknown, keys: readonly string[], s: number): unknown {
+  if (typeof value === "number" && Number.isFinite(value)) return round2(value * s);
+  if (Array.isArray(value)) return value.map((item) => scaleNested(item, keys, s));
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, keys.includes(key) ? scaleNested(inner, [], s) : inner]));
 }
 
 /** 요소 지오메트리를 균일 스케일(s)로 보정한 사본. s=1 이면 사본만 반환. */
@@ -750,16 +769,13 @@ export function scaleStudioLooseElement(el: ClipboardElementLike, s: number): Cl
     const v = next[key];
     if (typeof v === "number" && Number.isFinite(v)) next[key] = round2(v * s);
   }
-  const points = next.points;
-  if (Array.isArray(points)) {
-    next.points = points.map((v) => (typeof v === "number" && Number.isFinite(v) ? round2(v * s) : v));
+  for (const [key, keys] of Object.entries(NESTED_SCALE_KEYS)) {
+    if (next[key] !== undefined) next[key] = scaleNested(next[key], keys, s);
   }
   if (el.type === "bubble") Object.assign(next, scaledBubbleOutline(el as Parameters<typeof scaledBubbleOutline>[0], s, s));
-  if (isRecord(next.tailAnchorPoint)) {
-    next.tailAnchorPoint = {
-      x: round2((next.tailAnchorPoint.x as number) * s),
-      y: round2((next.tailAnchorPoint.y as number) * s),
-    };
+  // 컷의 모서리를 다시 고칠 때 여기서 모양을 만든다.
+  if (isRecord(next.editableFrame)) {
+    next.editableFrame = { ...next.editableFrame, vertices: scaleNested(next.editableFrame.vertices, ["x", "y", "cornerRadius"], s) };
   }
   return copyStudioSmartShapeSnapshot(el, next, {
     mapPoint: (x, y) => [round2(x * s), round2(y * s)],
