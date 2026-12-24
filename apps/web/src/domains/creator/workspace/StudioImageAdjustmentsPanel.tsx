@@ -11,7 +11,7 @@ import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { isIdentityCurveChannels, normalizeCurve } from "./curves";
 import { createStudioEffectId } from "./effect-favorites";
 import { isIdentityLevelsChannels, normalizeLevels } from "./levels";
-import { extractFilterFields, looksResetPatch } from "./looks";
+import { allFiltersResetPatch, extractFilterFields, looksResetPatch } from "./looks";
 import { applyPhotoWebtoonPreset, resetPhotoWebtoonPreset } from "./photo-webtoon-preset";
 import { getStudioShadingAssistRequestSnapshot, subscribeStudioShadingAssistRequest } from "../shading/studio-shading-assist-open-request";
 import { useStudioHistogramSource } from "./useStudioHistogramSource";
@@ -222,9 +222,9 @@ export function StudioImageAdjustmentsPanel({
           }}
           onCopy={() => onSetFilterClipboard(extractFilterFields(selected))}
           onPaste={() => {
-            if (filterClipboard) onPatch({ ...looksResetPatch(), ...filterClipboard } as Partial<El>);
+            if (filterClipboard) onPatch({ ...allFiltersResetPatch(), ...filterClipboard } as Partial<El>);
           }}
-          onResetAll={() => onPatch(looksResetPatch() as Partial<El>)}
+          onResetAll={() => onPatch(allFiltersResetPatch() as Partial<El>)}
           canPaste={!!filterClipboard}
           favoriteState={effectFavoriteState}
           onToggleFavorite={onToggleEffectFavorite}
