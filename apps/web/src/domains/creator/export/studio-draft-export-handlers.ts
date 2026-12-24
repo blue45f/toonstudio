@@ -1,5 +1,5 @@
 /** 작가가 누르는 내보내기마다 «밑그림을 뺄지»를 붙인다. 색 확인·AI 입력·검토·애니매틱처럼 화면을 그대로 찍는 일은 붙이지 않은 것을 쓴다. */
-import { isStudioDraftElement } from "../layer/studio-draft-layers";
+import { isStudioDraftElement, STUDIO_EMPTY_LAYER_SRC } from "../layer/studio-draft-layers";
 import { countDrawnStudioDrafts, countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED } from "./studio-draft-export";
 
 import type { PageState } from "../project/page-state";
@@ -47,7 +47,8 @@ export function askingAboutStudioDrafts(
   const written = () => countVisibleStudioDrafts([activePage]);
   const strokes = () => countVisibleStudioDrafts([{ ...activePage, elements: activePage.elements.filter(({ type }) => type === "draw") }]);
   /** 이미지 레이어 묶음에는 숨긴 레이어도 담긴다. */
-  const images = () => activePage.elements.filter((element) => element.type === "image" && isStudioDraftElement(element, activePage.groups ?? [])).length;
+  const images = () => activePage.elements.filter((element) =>
+    element.type === "image" && element.src !== STUDIO_EMPTY_LAYER_SRC && isStudioDraftElement(element, activePage.groups ?? [])).length;
   return {
     handleDownload: askingFirst(exports.handleDownload, current),
     handleCopyToClipboard: askingFirst(exports.handleCopyToClipboard, current),

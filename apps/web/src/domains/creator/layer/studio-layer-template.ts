@@ -10,7 +10,7 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
-import { STUDIO_PRINT_EXCLUDED_FOLDER_NAME } from "./studio-draft-layers";
+import { STUDIO_EMPTY_LAYER_SRC, STUDIO_PRINT_EXCLUDED_FOLDER_NAMES } from "./studio-draft-layers";
 import { normalizeStudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
 import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "./studio-layer-role-color";
 
@@ -224,7 +224,7 @@ export const BUILTIN_STUDIO_LAYER_TEMPLATES: readonly StudioLayerTemplate[] = Ob
     description: "인쇄용 1비트 모노크롬 먹선, 먹베타, 스크린톤, 파란선 밑그림을 나눈 출판 원고 구성이에요.",
     builtin: true,
     groups: [
-      { slotId: "g-manga-draft", name: STUDIO_PRINT_EXCLUDED_FOLDER_NAME },
+      { slotId: "g-manga-draft", name: STUDIO_PRINT_EXCLUDED_FOLDER_NAMES[0] },
       { slotId: "g-manga-tone", name: "스크린톤·먹베타" },
       { slotId: "g-manga-ink", name: "펜터치 원화" },
       { slotId: "g-manga-text", name: "식자·말풍선" },
@@ -558,9 +558,6 @@ export function instantiateLayerTemplate(
   return { groups, layers, groupIdMap };
 }
 
-const TRANSPARENT_1PX_PNG =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIAAAUAAeImBZsAAAAASUVORK5CYII=";
-
 /** 인스턴스화된 레이어 템플릿 슬롯을 실제 페이지 문서 요소(`El[]`)로 구체화한다. */
 export function buildPageElementsFromInstantiatedTemplate(
   instantiated: InstantiatedLayerTemplateResult,
@@ -585,6 +582,6 @@ export function buildPageElementsFromInstantiatedTemplate(
     if (layer.type === "text") return { id: layer.id, type: "text", text: layer.name, x: Math.round(w * 0.15), y: 80, width: Math.round(w * 0.5), fontSize: 24, fill: "#111827", rotation: 0, ...meta };
     if (layer.type === "frame") return { id: layer.id, type: "frame", x: 40, y: 40, width: w - 80, height: Math.max(200, Math.round(h * 0.4)), stroke: "#111827", strokeWidth: 3, ...meta };
     if (layer.type === "focusLines") return { id: layer.id, type: "focusLines", x: 0, y: 0, width: w, height: h, lineCount: 36, innerRadius: 120, outerRadius: Math.round(w * 0.6), stroke: "#111827", strokeWidth: 2, noise: 0.25, rotation: 0, ...meta };
-    return { id: layer.id, type: "image", src: TRANSPARENT_1PX_PNG, x: 0, y: 0, width: w, height: h, rotation: 0, ...(layer.fillReference ? { fillReference: true } : {}), ...meta };
+    return { id: layer.id, type: "image", src: STUDIO_EMPTY_LAYER_SRC, x: 0, y: 0, width: w, height: h, rotation: 0, ...(layer.fillReference ? { fillReference: true } : {}), ...meta };
   });
 }

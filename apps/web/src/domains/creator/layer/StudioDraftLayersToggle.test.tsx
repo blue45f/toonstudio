@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { planStudioLayerItemsPatch } from "../cuttoon-edit/studio-host-element-layout-helpers";
 import { mergeStudioPendingStrokeElements } from "../workspace/pending-stroke-durability";
 import { layerOperationsContext } from "./__fixtures__/layer-operations-context";
+import { isStudioDraftElement } from "./studio-draft-layers";
 import { createStudioLayerOperations } from "./studio-layer-operations";
+import { BUILTIN_STUDIO_LAYER_TEMPLATES } from "./studio-layer-template";
+import { layerTemplateInLanguage } from "./studio-layer-template-names";
 import { StudioLayerNavigator, type StudioLayerNavigatorAction } from "./StudioLayerNavigator";
 import { useSettledStudioLayerOperations } from "./useSettledStudioLayerOperations";
 import { canColorStudioLayer, getStudioColoredLayers, isStudioLayerColored, setStudioColoredLayers } from "./studio-layer-view-color";
@@ -281,6 +284,21 @@ describe("무엇을 밑그림으로 세는지", () => {
     ], { groups });
     fireEvent.click(button("밑그림 2개 숨기기"));
     expect(panel.hidden()).toEqual(["pose", "sketch"]);
+  });
+
+  it("화면 언어가 무엇이든 템플릿이 만든 인쇄 제외 폴더에 든 것을 센다", () => {
+    const template = BUILTIN_STUDIO_LAYER_TEMPLATES.find(({ id }) => id === "builtin-manga-monochrome")!;
+    const languages: readonly ((ko: string, en: string) => string)[] = [(ko) => ko, (_ko, en) => en, (_ko, en) => `[ja] ${en}`];
+    const names = languages.map((bt) => layerTemplateInLanguage(bt, template).groups[0]!.name);
+    expect(names).toEqual(["밑그림 (인쇄 제외)", "Rough (not printed)", "Rough (not printed)"]);
+    for (const name of names) expect(isStudioDraftElement({ groupId: "draft" }, [{ id: "draft", name }])).toBe(true);
+    // 폴더 이름을 바꾸면 더는 인쇄에서 빠진다고 적혀 있지 않다.
+    expect(isStudioDraftElement({ groupId: "draft" }, [{ id: "draft", name: "메모" }])).toBe(false);
+  });
+
+  it("컷은 밑그림 역할을 정해도 밑그림으로 세지 않는다. 숨기면 안에 그린 그림까지 달라진다", () => {
+    openPanel([{ id: "cut", type: "frame", x: 0, y: 0, width: 10, height: 10, layerRole: "storyboard" } as unknown as El]);
+    expect(draftButton()).toBeNull();
   });
 
   it("꺼 둔 폴더에 든 밑그림은 세지 않는다. 폴더를 켜야 보인다", () => {

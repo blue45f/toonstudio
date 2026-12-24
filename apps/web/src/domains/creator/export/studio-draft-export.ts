@@ -5,7 +5,7 @@
  * 내보낸 것과 같은 그림이 나간다. 원고는 바꾸지 않는다.
  */
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
-import { isStudioDraftElement, type StudioDraftCandidate } from "../layer/studio-draft-layers";
+import { isStudioDraftElement, STUDIO_EMPTY_LAYER_SRC, type StudioDraftCandidate } from "../layer/studio-draft-layers";
 import { chooseStudioAction, type StudioDestructiveActionRequest } from "../workspace/destructive-action-preview";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
@@ -14,7 +14,7 @@ import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 export type StudioDraftExportChoice = "ask" | "include" | "exclude";
 
 export interface StudioDraftExportPage {
-  readonly elements: readonly (StudioDraftCandidate & { readonly id: string; readonly hidden?: boolean })[];
+  readonly elements: readonly (StudioDraftCandidate & { readonly id: string; readonly hidden?: boolean; readonly src?: string })[];
   readonly groups?: readonly LayerGroup[];
 }
 
@@ -37,8 +37,10 @@ export function setStudioDraftExportChoice(next: StudioDraftExportChoice): void 
   announce();
 }
 
+/** 보이는 밑그림. 레이어 템플릿을 펼치고 아직 그리지 않은 자리는 보이는 것이 없으므로 세지 않는다. */
 export function visibleStudioDraftIds({ elements, groups = [] }: StudioDraftExportPage): readonly string[] {
-  return elements.flatMap((element) => (isStudioDraftElement(element, groups) && !isEffectivelyHidden(element, groups) ? [element.id] : []));
+  return elements.flatMap((element) =>
+    (element.src !== STUDIO_EMPTY_LAYER_SRC && isStudioDraftElement(element, groups) && !isEffectivelyHidden(element, groups) ? [element.id] : []));
 }
 
 export const countVisibleStudioDrafts = (pages: readonly StudioDraftExportPage[]): number =>

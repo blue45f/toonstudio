@@ -1,4 +1,6 @@
 /** 기본으로 들어 있는 레이어 템플릿 네 가지의 영어 이름. 작가가 저장한 템플릿은 지은 이름을 그대로 쓴다. */
+import { STUDIO_PRINT_EXCLUDED_FOLDER_NAMES } from "./studio-draft-layers";
+
 import type { StudioLayerTemplate } from "./studio-layer-template";
 
 /** 템플릿 → [이름, 폴더와 레이어의 이름]. 한국어는 `BUILTIN_STUDIO_LAYER_TEMPLATES`에서 온다. */
@@ -12,7 +14,7 @@ const TEMPLATES_EN: Readonly<Record<string, readonly [name: string, slots: Reado
     "l-rofan-aura": "Background aura gradient", "l-rofan-skin": "Watercolor skin and blush", "l-rofan-dress": "Dress and lace shading", "l-rofan-ink": "Eyelashes and main lines", "l-rofan-sparkle": "Jewel and sparkle glow",
   }],
   "builtin-manga-monochrome": ["Black-and-white print manga", {
-    "g-manga-draft": "Rough (not printed)", "g-manga-tone": "Screentone and solid blacks", "g-manga-ink": "Inked art", "g-manga-text": "Lettering and balloons",
+    "g-manga-draft": STUDIO_PRINT_EXCLUDED_FOLDER_NAMES[1], "g-manga-tone": "Screentone and solid blacks", "g-manga-ink": "Inked art", "g-manga-text": "Lettering and balloons",
     "l-manga-draft": "Storyboard and rough", "l-manga-tone": "Screentone 60L", "l-manga-beta": "Solid blacks", "l-manga-pen": "G-pen main lines", "l-manga-balloon": "Lettering balloons",
   }],
   "builtin-bg-character-split": ["Background and characters apart", {
@@ -26,6 +28,11 @@ export function layerTemplateInLanguage(bt: (ko: string, en: string) => string, 
   const english = TEMPLATES_EN[template.id];
   if (!template.builtin || english === undefined) return template;
   const [name, slots] = english;
-  const named = <T extends { readonly slotId: string; readonly name: string }>(slot: T): T => ({ ...slot, name: bt(slot.name, slots[slot.slotId] ?? slot.name) });
+  const named = <T extends { readonly slotId: string; readonly name: string }>(slot: T): T => {
+    const inLanguage = bt(slot.name, slots[slot.slotId] ?? slot.name);
+    // 밑그림 폴더는 이름으로 알아보므로, 기기가 번역한 이름을 붙이지 않고 정해 둔 둘 가운데 하나를 쓴다.
+    const [ko, other] = STUDIO_PRINT_EXCLUDED_FOLDER_NAMES;
+    return { ...slot, name: slot.name === ko && inLanguage !== ko ? other : inLanguage };
+  };
   return { ...template, name: bt(template.name, name), groups: template.groups.map(named), layers: template.layers.map(named) };
 }

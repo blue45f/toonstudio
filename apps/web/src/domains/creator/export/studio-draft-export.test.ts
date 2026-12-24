@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BUILTIN_STUDIO_LAYER_TEMPLATES, buildPageElementsFromInstantiatedTemplate, instantiateLayerTemplate } from "../layer/studio-layer-template";
 import { setStudioDestructiveConfirmPresenter, type StudioDestructiveActionRequest, type StudioDestructiveAnswer } from "../workspace/destructive-action-preview";
 import {
   countVisibleStudioDrafts,
@@ -11,6 +12,7 @@ import {
   setStudioDraftExportChoice,
   STUDIO_DRAFT_EXPORT_DISMISSED,
   studioExportedPage,
+  visibleStudioDraftIds,
 } from "./studio-draft-export";
 
 import type { DrawEl } from "../studio-element-model";
@@ -46,6 +48,17 @@ describe("밑그림을 숨긴 것으로 적은 페이지", () => {
     expect(next.elements.map(({ id, hidden }) => [id, hidden === true])).toEqual([["rough", true], ["ink", false], ["by-hand", true], ["in-folder", false]]);
     expect(next.elements[1]).toBe(page.elements[1]);
     expect(page.elements[0]).not.toHaveProperty("hidden");
+  });
+
+  it("템플릿을 펼치고 아직 그리지 않은 밑그림 자리는 세지 않고, 그리면 센다", () => {
+    const template = BUILTIN_STUDIO_LAYER_TEMPLATES.find(({ id }) => id === "builtin-manga-monochrome")!;
+    const made = instantiateLayerTemplate(template);
+    const elements = buildPageElementsFromInstantiatedTemplate(made);
+    const drafts = elements.filter(({ layerRole }) => layerRole === "rough");
+    expect(drafts).toHaveLength(1);
+    expect(visibleStudioDraftIds({ elements, groups: made.groups })).toEqual([]);
+    const drawn = elements.map((element) => (element.id === drafts[0]!.id ? { ...element, src: "data:image/png;base64,ZHJhd24=" } : element));
+    expect(visibleStudioDraftIds({ elements: drawn, groups: made.groups })).toEqual([drafts[0]!.id]);
   });
 
   it("뺄 것이 없으면 같은 페이지를 돌려준다", () => {

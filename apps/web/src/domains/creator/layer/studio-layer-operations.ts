@@ -35,6 +35,7 @@ import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-sh
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
 import { studioClipPatch } from "./studio-clip-base";
+import { mergedDraftRole, withDraftRole } from "./studio-draft-layers";
 import { applyStudioLayerClipDrop } from "./studio-layer-clip-drop";
 import { newStudioLayerId } from "./studio-layer-age";
 import { changeStudioLayerGroup } from "./studio-layer-group-change";
@@ -436,10 +437,7 @@ export function createStudioLayerOperations(
           newId: uid(),
         });
         if (baked.ok && baked.mode === "raster") {
-          const composite: ImageEl = {
-            ...baked.composite,
-            rotation: 0,
-          };
+          const composite: ImageEl = { ...baked.composite, ...mergedDraftRole(plan.removeIds, elements, groups), rotation: 0 };
           const next = applyStudioLayerMergePlan(elements, plan, composite) as El[];
           commit(next);
           setSelectedId(composite.id);
@@ -457,7 +455,7 @@ export function createStudioLayerOperations(
       const group = withStudioCompositePath(createLayerGroup(uid(), plan.resultName), plan.compositePath);
       updateActivePage({
         groups: [...groups, group],
-        elements: groupItems(elements, [...plan.removeIds], group.id) as El[],
+        elements: groupItems(elements.map((element) => (plan.removeIds.includes(element.id) ? withDraftRole(element, groups) : element)), [...plan.removeIds], group.id) as El[],
       });
       setError(null);
     } finally {
@@ -537,6 +535,7 @@ export function createStudioLayerOperations(
       // name은 ImageEl 리터럴이 아닌 병합 계약(StudioMergeBakeComposite)과 동일하게 spread로 싣는다.
       const composite: ImageEl = {
         ...{ name: layerNames.extendedBlend(extendedBlendMode, extendedBlendModeLabel(extendedBlendMode)) },
+        ...mergedDraftRole(plan.removeIds, elements, groups),
         id: uid(),
         type: "image",
         src,
