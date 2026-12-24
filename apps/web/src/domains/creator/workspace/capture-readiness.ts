@@ -686,7 +686,7 @@ export async function waitForStudioCaptureReady<
         assertCurrent();
       }
       const rasterPresentationIdentities = options.rasterPresentationIdentities
-        ?? snapshotStudioMountedRasterImagePresentations();
+        ?? snapshotStudioMountedRasterImagePresentations(new Set(drawnElements().filter(isRecord).map(({ id }) => String(id))));
       observed.rasterCount = rasterPresentationIdentities.length;
       diagnostics.mark("raster-wait", observed);
       if (missingImages) {

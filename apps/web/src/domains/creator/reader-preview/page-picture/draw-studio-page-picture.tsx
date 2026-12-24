@@ -1,0 +1,125 @@
+/**
+ * 페이지 한 장을 캔버스와 같은 노드로 그려 PNG로 돌려준다.
+ *
+ * 내보내기도 같은 노드를 찍지만, 편집 중인 캔버스의 페이지를 하나씩 바꿔 가며 찍는다. 여기서는 문서 밖의 무대에 따로 그리므로
+ * 고른 요소, 현재 페이지, 되돌리기가 그대로다. 두 무대가 함께 쓰는 상태(수묵 번짐, 그림 표시 확인)는 그리는 동안 떼어 둔다.
+ */
+import { createRoot } from "react-dom/client";
+
+import { setAsideStudioInkwashWash } from "../../brush/studio-inkwash-wash";
+import { normalizeStudioPaperSurfaceSettings } from "../../brush/studio-paper-granulation-runtime";
+import { resolveStudioPaperGrainVisibleV1 } from "../../brush/studio-paper-grain-visibility";
+import { requestStudioPaperSubstrateTileHeightsV1, STUDIO_PAPER_SUBSTRATE_TILE_SIZE_V1 } from "../../brush/studio-paper-substrate-tile-host";
+import {
+  getStudioPaperSurfacePreviewTile,
+  paintStudioPaperSubstrateTileCanvas,
+  studioPaperSurfacePreviewOpacity,
+} from "../../brush/studio-paper-surface-preview";
+import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
+import { readStudioStageInDocumentView } from "../../canvas/studio-stage-document-view";
+import { studioRasterCaptureBudget } from "../../render/studio-raster-capture-budget";
+import { detachStudioRasterImagePresentations, snapshotStudioMountedRasterImagePresentations } from "../../render/studio-raster-image-presentation";
+import { collectStudioCaptureAssetSources, waitForStudioCaptureReady } from "../../workspace/capture-readiness";
+
+import { StudioPagePictureStage, type StudioPagePicturePaper, type StudioPagePictureSource } from "./StudioPagePictureStage";
+
+import type { PageState } from "../../project/page-state";
+import type Konva from "konva";
+
+export type { StudioPagePictureSource } from "./StudioPagePictureStage";
+
+/** 가장 넓은 미리보기(480px)의 두 배. 폭을 바꿔도 다시 그리지 않고, 화소가 촘촘한 화면에서도 글자가 또렷하다. */
+const PICTURE_WIDTH = 960;
+/** 아주 긴 페이지 한 장이 메모리를 다 쓰지 않게 하는 한도. 넘으면 배율을 낮춘다. */
+const PICTURE_MAX_PIXELS = 12 * 1024 * 1024;
+const DRAW_TIMEOUT_MS = 20_000;
+const PAPER_TIMEOUT_MS = 3_000;
+
+export function studioPagePictureScale(page: Pick<PageState, "canvasW" | "canvasH">): number {
+  const width = studioPageCanvasWidth(page);
+  const { maxHeight, maxPixels } = studioRasterCaptureBudget();
+  return Math.min(
+    PICTURE_WIDTH / width,
+    maxHeight / page.canvasH,
+    Math.sqrt(Math.min(PICTURE_MAX_PIXELS, maxPixels) / (width * page.canvasH)),
+  );
+}
+
+/** 페이지에 고른 종이. 캔버스와 같은 타일을 쓰고, 제때 굽지 못하면 캔버스가 먼저 보여 주는 타일로 깐다. */
+async function pagePaper(page: PageState, signal: AbortSignal): Promise<StudioPagePicturePaper | null> {
+  if (!resolveStudioPaperGrainVisibleV1(page)) return null;
+  const surface = normalizeStudioPaperSurfaceSettings(page.paperSurface);
+  const baked = await requestStudioPaperSubstrateTileHeightsV1(
+    { kind: surface.kind, seed: surface.seed, size: STUDIO_PAPER_SUBSTRATE_TILE_SIZE_V1, halo: 1 },
+    AbortSignal.any([signal, AbortSignal.timeout(PAPER_TIMEOUT_MS)]),
+  );
+  const tile = (baked && paintStudioPaperSubstrateTileCanvas(baked.heightField, baked.size, { halo: baked.halo, relief: "lit", grainStrength: 0.68 }))
+    ?? getStudioPaperSurfacePreviewTile(surface, { size: 128, grainStrength: 0.66 });
+  return tile && { tile, opacity: studioPaperSurfacePreviewOpacity(surface.kind) };
+}
+
+/** 무대의 층을 한 장으로 합친다. 무대는 곧 버리므로, 읽은 뒤 되돌린 모습을 다시 그리지 않게 층을 끈다. */
+function readStage(stage: Konva.Stage, page: PageState, scale: number): HTMLCanvasElement {
+  const picture = document.createElement("canvas");
+  const context = picture.getContext("2d");
+  if (!context) throw new Error("page-picture-surface-unavailable");
+  readStudioStageInDocumentView(
+    stage,
+    { documentWidth: studioPageCanvasWidth(page), documentHeight: page.canvasH, effectiveScale: scale },
+    () => {
+      for (const layer of stage.getLayers()) {
+        const drawn = layer.getNativeCanvasElement();
+        if (picture.width !== drawn.width || picture.height !== drawn.height) {
+          picture.width = drawn.width;
+          picture.height = drawn.height;
+        }
+        context.drawImage(drawn, 0, 0);
+        layer.hide();
+      }
+    },
+  );
+  return picture;
+}
+
+export async function drawStudioPagePicture(source: StudioPagePictureSource, signal: AbortSignal): Promise<Blob> {
+  const { page } = source;
+  const scale = studioPagePictureScale(page);
+  const paper = await pagePaper(page, signal);
+  signal.throwIfAborted();
+
+  const master = { elements: page.hideMaster ? [] : source.masterElements };
+  const ownIds = new Set([...master.elements, ...page.elements].map(({ id }) => id));
+  const putBackWash = setAsideStudioInkwashWash();
+  const attachImages = detachStudioRasterImagePresentations(ownIds);
+  let reportBroken: (error: unknown) => void = () => undefined;
+  const broken = new Promise<never>((_resolve, reject) => { reportBroken = reject; });
+  const root = createRoot(document.createElement("div"), { onUncaughtError: (error) => reportBroken(error) });
+  let picture: HTMLCanvasElement;
+  try {
+    const stage = await Promise.race([broken, new Promise<Konva.Stage>((resolve) => {
+      root.render(<StudioPagePictureStage source={source} scale={scale} paper={paper} onMount={resolve} />);
+    })]);
+    await Promise.race([broken, waitForStudioCaptureReady({
+      pageId: page.id,
+      getRenderedPageId: () => page.id,
+      getStage: () => stage,
+      sourcePage: page,
+      getMaster: () => master,
+      assetSources: collectStudioCaptureAssetSources(page, master),
+      timeoutMs: DRAW_TIMEOUT_MS,
+      signal,
+      // 편집 캔버스의 그림은 이 무대를 다시 그려도 나오지 않으므로 기다리지 않는다.
+      get rasterPresentationIdentities() {
+        return snapshotStudioMountedRasterImagePresentations(ownIds).filter(({ elementId }) => ownIds.has(elementId));
+      },
+    })]);
+    picture = readStage(stage, page, scale);
+  } finally {
+    root.unmount();
+    attachImages();
+    putBackWash();
+  }
+  return new Promise((resolve, reject) => {
+    picture.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("page-picture-encode-failed"))), "image/png");
+  });
+}

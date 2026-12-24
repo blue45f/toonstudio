@@ -1,0 +1,177 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createStudioPagePictureShelf, isSameStudioPagePicture, type StudioPagePictureSlot } from "./studio-page-picture-shelf";
+
+import type { PageState } from "../../project/page-state";
+import type { El } from "../../studio-element-model";
+import type { StudioPagePictureSource } from "./StudioPagePictureStage";
+
+const words = (id: string, text = id): El => ({ id, type: "text", text, x: 0, y: 0, width: 100, fontSize: 20, fill: "#000000", rotation: 0 }) as El;
+const sourceOf = (id: string, page: Partial<PageState> = {}, masterElements: El[] = []): StudioPagePictureSource =>
+  ({ page: { id, elements: [words(`${id}-text`)], bg: "#ffffff", bgGrad: null, canvasH: 1080, ...page }, masterElements, theme: "soft" });
+const slot = (source: StudioPagePictureSource, distance = 0): StudioPagePictureSlot => ({ source, distance: () => distance });
+
+/** 그리기를 하나씩 손으로 끝낸다. */
+function bench() {
+  const jobs: { readonly id: string; readonly signal: AbortSignal; readonly done: (bytes?: number) => void; readonly fail: () => void }[] = [];
+  const shelf = createStudioPagePictureShelf((source, signal) => new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason));
+    jobs.push({ id: source.page.id, signal, done: (bytes = 1) => resolve({ size: bytes } as Blob), fail: () => reject(new Error("asset-load")) });
+  }), async () => undefined);
+  const settle = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolve(); };
+  return { shelf, jobs, settle, ids: () => jobs.map(({ id }) => id) };
+}
+
+let urls = 0;
+const revoked: string[] = [];
+beforeEach(() => {
+  urls = 0;
+  revoked.length = 0;
+  vi.useFakeTimers();
+  vi.stubGlobal("URL", { createObjectURL: () => `blob:${++urls}`, revokeObjectURL: (url: string) => { revoked.push(url); } });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("페이지 그림 보관대", () => {
+  it("한 번에 한 장씩, 화면 가운데에 가까운 페이지부터 그린다. 그사이 스크롤하면 그 자리에서 다시 고른다", async () => {
+    const { shelf, jobs, settle, ids } = bench();
+    let far = 900, near = 300;
+    shelf.want(slot(sourceOf("a"), 0));
+    shelf.want({ source: sourceOf("b"), distance: () => far });
+    shelf.want({ source: sourceOf("c"), distance: () => near });
+    await settle();
+    expect(ids()).toEqual(["a"]);
+    [far, near] = [10, 700];
+    jobs[0]!.done();
+    await settle();
+    expect(ids()).toEqual(["a", "b"]);
+    jobs[1]!.done();
+    await settle();
+    expect(ids()).toEqual(["a", "b", "c"]);
+  });
+
+  it("그림이 달라지지 않은 페이지는 다시 그리지 않는다. 요소를 새 객체로 옮겨 담거나 색보정만 바꿔도 그대로 쓴다", async () => {
+    const { shelf, jobs, settle, ids } = bench();
+    const first = sourceOf("a", { grade: undefined }, [words("logo")]);
+    const release = shelf.want(slot(first));
+    await settle();
+    jobs[0]!.done();
+    await settle();
+    expect(shelf.read(first)).toMatchObject({ status: "ready", url: "blob:1" });
+
+    const copied: StudioPagePictureSource = {
+      ...first, masterElements: first.masterElements.map((el) => ({ ...el })), page: { ...first.page, grade: { brightness: 40 } as PageState["grade"], note: "메모" },
+    };
+    release();
+    shelf.want(slot(copied));
+    await settle();
+    expect(ids()).toEqual(["a"]);
+    expect(shelf.read(copied)).toBe(shelf.read(first));
+
+    const edited = { ...first, page: { ...first.page, elements: [words("a-text", "고친 대사")] } };
+    expect(shelf.read(edited)).toMatchObject({ status: "waiting", url: "blob:1" });
+    expect(shelf.read(edited)).toBe(shelf.read(edited));
+    shelf.want(slot(edited));
+    await settle();
+    expect(ids()).toEqual(["a", "a"]);
+    jobs[1]!.done();
+    await settle();
+    expect(shelf.read(edited)).toMatchObject({ status: "ready", url: "blob:2" });
+    expect(revoked).toEqual(["blob:1"]);
+  });
+
+  it("그리는 동안 원고가 바뀌면 옛 그림을 그만두고 새 원고로 그린다. 화면만 다시 그려진 것이면 이어서 그린다", async () => {
+    const { shelf, jobs, settle, ids } = bench();
+    const before = sourceOf("a");
+    const release = shelf.want(slot(before));
+    await settle();
+    release();
+    const again = shelf.want(slot({ ...before, page: { ...before.page } }));
+    await settle();
+    expect(jobs[0]!.signal.aborted).toBe(false);
+
+    again();
+    const after = sourceOf("a", { bg: "#000000" });
+    shelf.want(slot(after));
+    await settle();
+    expect(jobs[0]!.signal.aborted).toBe(true);
+    expect(ids()).toEqual(["a", "a"]);
+    jobs[1]!.done();
+    await settle();
+    expect(shelf.read(after)).toMatchObject({ status: "ready" });
+  });
+
+  it("그리지 못한 페이지는 실패로 알리고 다음 페이지로 넘어간다. 닫았다 열면 한 번 더 그려 본다", async () => {
+    const { shelf, jobs, settle, ids } = bench();
+    const heard = vi.fn();
+    shelf.subscribe(heard);
+    const [a, b] = [sourceOf("a"), sourceOf("b")];
+    const releases = [shelf.want(slot(a, 0)), shelf.want(slot(b, 1))];
+    await settle();
+    jobs[0]!.fail();
+    await settle();
+    expect(shelf.read(a)).toMatchObject({ status: "failed", url: null });
+    expect(heard).toHaveBeenCalledOnce();
+    expect(ids()).toEqual(["a", "b"]);
+    jobs[1]!.done();
+    await settle();
+    for (const release of releases) release();
+    shelf.want(slot(a));
+    await settle();
+    expect(ids()).toEqual(["a", "b", "a"]);
+  });
+
+  it("모두 닫으면 그리던 것을 그만두고, 한동안 다시 열지 않으면 그림을 비운다", async () => {
+    const { shelf, jobs, settle } = bench();
+    const [a, b] = [sourceOf("a"), sourceOf("b")];
+    const releases = [shelf.want(slot(a, 0)), shelf.want(slot(b, 1))];
+    await settle();
+    jobs[0]!.done();
+    await settle();
+    for (const release of releases) release();
+    await settle();
+    expect(jobs[1]!.signal.aborted).toBe(true);
+    expect(shelf.read(b)).toMatchObject({ status: "waiting", url: null });
+    expect(shelf.read(a)).toMatchObject({ status: "ready" });
+    vi.advanceTimersByTime(3 * 60_000);
+    expect(shelf.read(a)).toMatchObject({ status: "waiting", url: null });
+    expect(revoked).toEqual(["blob:1"]);
+  });
+
+  it("그림이 너무 많이 쌓이면 보이지 않는 페이지의 것부터 버린다", async () => {
+    const { shelf, jobs, settle } = bench();
+    const [a, b, c] = [sourceOf("a"), sourceOf("b"), sourceOf("c")];
+    const half = 50 * 1024 * 1024;
+    const leave = shelf.want(slot(a, 0));
+    await settle();
+    jobs[0]!.done(half);
+    await settle();
+    shelf.want(slot(b, 0));
+    leave();
+    await settle();
+    jobs[1]!.done(half);
+    await settle();
+    expect(shelf.read(a)).toMatchObject({ status: "waiting", url: null });
+    shelf.want(slot(c, 0));
+    await settle();
+    jobs[2]!.done(half);
+    await settle();
+    // 보이는 두 장은 한도를 넘어도 남긴다.
+    expect([shelf.read(b).status, shelf.read(c).status]).toEqual(["ready", "ready"]);
+  });
+});
+
+describe("isSameStudioPagePicture", () => {
+  it("테마, 배경, 종이, 레이어 그룹, 공통 요소가 달라지면 다른 그림이다", () => {
+    const base = sourceOf("a", { bgGrad: ["#fff", "#000"] });
+    expect(isSameStudioPagePicture(base, { ...base, page: { ...base.page, bgGrad: ["#fff", "#000"] } })).toBe(true);
+    expect(isSameStudioPagePicture(base, { ...base, theme: "classic" })).toBe(false);
+    expect(isSameStudioPagePicture(base, { ...base, masterElements: [words("logo")] })).toBe(false);
+    for (const change of [{ bg: "#000" }, { bgGrad: ["#fff", "#111"] }, { canvasH: 2000 }, { hideMaster: true }, { groups: [] }, { paperGrainVisible: true }]) {
+      expect(isSameStudioPagePicture(base, { ...base, page: { ...base.page, ...change } })).toBe(false);
+    }
+  });
+});

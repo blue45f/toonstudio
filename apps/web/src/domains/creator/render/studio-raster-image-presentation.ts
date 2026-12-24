@@ -78,10 +78,28 @@ export function registerStudioMountedRasterImagePresentation(
   };
 }
 
-/** Snapshot taken after the target page commit; therefore hidden and non-canonical copies vanish. */
-export function snapshotStudioMountedRasterImagePresentations(): readonly StudioRasterImagePresentationIdentity[] {
+const detachedPages = new Set<ReadonlySet<string>>();
+
+/**
+ * 편집 화면과 따로 그리는 페이지의 요소들을 알린다. 돌려준 함수를 부를 때까지 다른 무대를 찍는 쪽은 이 그림들을 기다리지 않는다.
+ * 그 무대를 다시 그려도 여기 그림은 그려지지 않아, 기다리면 저장과 내보내기가 시간 초과로 끝난다.
+ */
+export function detachStudioRasterImagePresentations(elementIds: ReadonlySet<string>): () => void {
+  detachedPages.add(elementIds);
+  return () => { detachedPages.delete(elementIds); };
+}
+
+/**
+ * Snapshot taken after the target page commit; therefore hidden and non-canonical copies vanish.
+ * 찍는 페이지의 요소를 `ownElementIds`로 주면, 따로 그리는 페이지에도 있는 요소를 빠뜨리지 않는다.
+ */
+export function snapshotStudioMountedRasterImagePresentations(
+  ownElementIds?: ReadonlySet<string>,
+): readonly StudioRasterImagePresentationIdentity[] {
+  const pages = [...detachedPages];
   return Object.freeze(
     [...studioMountedRasterImagePresentations.values()]
+      .filter(({ identity: { elementId } }) => ownElementIds?.has(elementId) || !pages.some((ids) => ids.has(elementId)))
       .map(({ identity }) => Object.freeze({ ...identity }))
       .toSorted((left, right) => presentationIdentityKey(left).localeCompare(presentationIdentityKey(right))),
   );
