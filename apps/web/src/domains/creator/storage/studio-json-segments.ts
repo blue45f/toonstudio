@@ -64,13 +64,12 @@ function isPlainContainer(value: object): boolean {
 function holdsVerbatimText(value: object, holders: Map<object, boolean>): boolean {
   const known = holders.get(value);
   if (known !== undefined) return known;
-  // 순환 참조가 되돌아오면 여기서 멈춘다.
-  holders.set(value, false);
   if (!isPlainContainer(value)) return false;
   let found = false;
   const inspect = (key: string | number, entry: unknown): void => {
+    // 안에 객체가 든 것만 표시해 둔다. 순환 참조가 되돌아오면 그 표시에서 멈춘다.
     if (typeof entry === "string" ? isVerbatimText(value, key, entry)
-      : typeof entry === "object" && entry !== null && holdsVerbatimText(entry, holders)) found = true;
+      : typeof entry === "object" && entry !== null && holdsVerbatimText(entry, holders.set(value, false))) found = true;
   };
   if (!Array.isArray(value)) for (const key of Object.keys(value)) inspect(key, Reflect.get(value, key));
   else if (typeof value.at(0) !== "number") value.forEach((entry, index) => inspect(index, entry));

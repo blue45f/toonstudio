@@ -15,6 +15,7 @@ import type { El } from "../studio-element-model";
 import type { StudioRasterClipPanels } from "./studio-raster-edit-clip-panels";
 
 export const EDITABLE_RASTER_COPY_NAMESPACE = "editable-raster-copy-v1";
+export const EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES = 16 * 1024 * 1024;
 
 const TEXT_ENCODER = new TextEncoder();
 const PICTURE_BYTES = new Uint8Array(1 << 16);
@@ -82,7 +83,7 @@ interface FoldedPicture {
   readonly to: FingerprintState;
 }
 
-/** 마지막 지문에 든 그림들. 지문은 크기 한도(16 MB) 안에서 세운 계획에만 내므로 붙잡는 글도 그 정도다. */
+/** 마지막 지문에 든 그림들. 계획이 낡았는지 볼 때는 한도를 넘는 원고도 접으므로, 한도 안의 그림만 붙잡는다. */
 let foldedPictures: readonly FoldedPicture[] = [];
 
 export interface EditableRasterCopyFingerprintSource {
@@ -121,7 +122,7 @@ export function fingerprintEditableRasterCopySource(input: EditableRasterCopyFin
     pictures.push(picture);
     state = picture.to;
   }
-  foldedPictures = pictures;
+  foldedPictures = pictures.reduce((total, { text }) => total + text.length, 0) <= EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES ? pictures : [];
   const hex = (value: number): string => (value >>> 0).toString(16).padStart(8, "0");
   return `${EDITABLE_RASTER_COPY_NAMESPACE}:${hex(state.first)}${hex(state.second)}`;
 }
