@@ -1,4 +1,4 @@
-import { captureStudioSavePublicationSnapshot, prepareStudioSaveSnapshot, studioSaveSnapshotChangedMessage, prepareStudioSavePublicationBase } from "./export/studio-save-publication-boundary";
+import { captureStudioSavePublicationSnapshot, prepareStudioSaveSnapshot, studioSaveSnapshotChangedMessage } from "./export/studio-save-publication-boundary";
 import type { StudioDraftExportScope } from "./export/studio-draft-export";
 import { flushSync } from "react-dom";
 import type { StudioScopedPageSaveBindings } from "./team-collab/studio-scoped-page-save-pipeline";
@@ -470,6 +470,7 @@ export async function runStudioPageSavePipeline(
     setMasterEditMode(originalMasterEditMode);
     stageViewMutated = false;
 
+    const { prepareStudioSavePublicationBase } = await import("./export/studio-save-publication-base");
     const publicationDocumentBase = await prepareStudioSavePublicationBase({
       document: sharedDocument?.document.doc ?? loadedWork?.doc,
       sourceKind: "studio_document",
