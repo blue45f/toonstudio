@@ -633,6 +633,8 @@ jobs:
       # 파일별 조건식을 반복하지 않고 3D 회귀가 읽는 경로만 최초 체크아웃에 전달한다.
       STUDIO_STAGE_PATHS: |-
         /apps/web/public/assets/3d/environments/authored-v1/
+        /apps/web/public/assets/3d/environments/coast-v1/coastal_signal_station.glb
+        /apps/web/public/assets/3d/environments/glasshouse-v1/botanical_glasshouse.glb
         /apps/web/public/assets/3d/environments/bundle-v1/theme-packs.*.json
         /apps/web/public/assets/3d/environments/bundle-v1/deploy-index.*.json
         /apps/web/public/vrm/Erika.vrm
