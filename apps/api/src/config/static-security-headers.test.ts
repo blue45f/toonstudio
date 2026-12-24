@@ -110,6 +110,15 @@ describe("provider-neutral static security headers", () => {
     expect(tokens).not.toContain("https:"); expect(tokens).not.toContain("*");
   });
 
+  it("합성본에 담을 웹 글꼴을 읽을 수 있게, 이미 스타일과 글꼴로 허용한 두 서버에만 연결한다", () => {
+    const csp = headerValue("Content-Security-Policy") ?? "";
+    expect(directive(csp, "style-src")).toContain("https://fonts.googleapis.com");
+    expect(directive(csp, "font-src")).toContain("https://fonts.gstatic.com");
+    const connections = directive(csp, "connect-src").split(/\s+/u);
+    expect(connections).toContain("https://fonts.googleapis.com");
+    expect(connections).toContain("https://fonts.gstatic.com");
+  });
+
   it("permits same-origin framing only", () => {
     expect(headerValue("X-Frame-Options")).toBe("SAMEORIGIN");
   });
