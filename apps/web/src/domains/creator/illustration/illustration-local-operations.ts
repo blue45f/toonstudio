@@ -1,3 +1,6 @@
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import {
   assertIllustrationSeparationBudget,
   separateIllustrationLayers,
@@ -104,7 +107,11 @@ async function upscale(
   let image: { readonly width: number; readonly height: number; readonly dataUrl: string } | undefined;
   let model = "nanopixel";
   let note = "기기 안 픽셀 보간으로 2배 확대했어요. AI가 새 세부를 추정한 결과는 아니에요.";
-  if (factor === 4) {
+  if (factor === 4 && !isGenerativeAiOn()) {
+    note = translateBilingualPair("generativeAiSwitch",
+      "생성형 AI를 꺼 두어서 기기 안 픽셀 보간으로 4배 확대했어요. AI 세부 복원 결과는 아니에요.",
+      "Generative AI is turned off, so this was enlarged 4× on this device by filling in pixels. No detail was added by AI.");
+  } else if (factor === 4) {
     try {
       const { upscaleImageOnDevice } = await import("../wasm64/onnx-upscale");
       throwIfIllustrationAborted(signal);
