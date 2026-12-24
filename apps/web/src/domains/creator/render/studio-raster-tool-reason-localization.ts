@@ -115,7 +115,7 @@ const STUDIO_RASTER_LABEL_EN: Readonly<Record<string, string>> = {
   "즉시 실행": "Run now",
   "자동 대상": "Automatic target",
   "벡터 채색": "Vector coloring",
-  "합성본 준비": "Composite prepared",
+  "합성본 준비": "Needs a page copy",
 
   // studio-inspector-raster-tool-policy.ts — 실행 라벨
   "사용할 수 없음": "Not available",

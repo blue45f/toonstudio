@@ -96,6 +96,10 @@ describe("raster tool reason localization", () => {
 });
 
 describe("raster tool label localization", () => {
+  it("누르기 전에는 만들지 않는 합성본을 이미 만든 것처럼 말하지 않는다", () => {
+    expect(localizeStudioRasterToolLabel("합성본 준비", englishT)).toBe("Needs a page copy");
+  });
+
   it("localizes recovery action labels, status badges and target names", () => {
     expect(localizeStudioRasterToolLabel("편집용 래스터 복사본 만들기", englishT)).toBe(
       "Make an editable raster copy",
