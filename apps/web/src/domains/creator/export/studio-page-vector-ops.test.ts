@@ -273,6 +273,31 @@ describe("속성 패널의 «부드럽게»", () => {
   });
 });
 
+describe("속성 패널의 «단순화»", () => {
+  const wave = (count: number) => drawStroke({
+    points: Array.from({ length: count }, (_, index) => [(index / (count - 1)) * 300, 60 * Math.sin((index / (count - 1)) * Math.PI * 3)]).flat(),
+  });
+  async function simplify(stroke: DrawEl) {
+    const harness = makeVectorOps([stroke], [stroke.id], { selected: stroke });
+    await harness.ops.applyPaperVectorRefinement("simplify");
+    expect(harness.setError).not.toHaveBeenCalledWith(expect.any(String));
+    return harness;
+  }
+
+  it("촘촘한 획의 점은 줄이고, 줄인 획을 다시 눌러도 점을 늘리지 않는다", async () => {
+    const dense = wave(300);
+    const [lighter] = (await simplify(dense)).commit.mock.calls[0]![0] as DrawEl[];
+    expect(lighter!.points.length).toBeLessThan(dense.points.length / 2);
+    for (const [next] of (await simplify(lighter!)).commit.mock.calls) expect((next[0] as DrawEl).points.length).toBeLessThan(lighter!.points.length);
+  });
+
+  it.each([3, 9, 40])("점이 %i개뿐인 획은 그대로 두고 줄일 점이 없다고 알린다", async (count) => {
+    const { commit, announceDrawingShortcut } = await simplify(wave(count));
+    expect(commit).not.toHaveBeenCalled();
+    expect(announceDrawingShortcut).toHaveBeenCalledWith("이 획에는 더 줄일 점이 없어요.");
+  });
+});
+
 describe("studioPathBooleanSyncPolygonPointTotal — 정점 상한 판정", () => {
   it("두 스펙의 폴리곤 정점 합계를 반환한다", () => {
     const spec = { kind: "rect", points: [0, 0, 10, 10] } as const;
