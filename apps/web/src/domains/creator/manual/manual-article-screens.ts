@@ -46,7 +46,7 @@ export const MANUAL_ARTICLE_SCREENS: Readonly<Record<string, ManualArticleScreen
   brushes: {
     surface: "editor",
     focus: ["tools", "panel", "canvas"],
-    steps: { basics: ["tools", "panel", "canvas", "canvas"] },
+    steps: { basics: ["tools", "panel", "canvas", "canvas", "canvas"] },
   },
   "selection-fill": {
     surface: "editor",

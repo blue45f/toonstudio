@@ -18,8 +18,9 @@ import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSe
 
 /** 누른 자리에 겹쳐 보이는 레이어. 이름은 레이어 목록에 적힌 것과 같다. */
 function layersUnderMenu({ visible, at }: StudioCanvasMenuState, s: StudioCuttoonEditorViewSession): readonly StudioLayerHere[] {
+  if (!visible || !at) return [];
   const stage = s.stageRef.current;
-  if (!visible || !at || !stage) return [];
+  if (!stage) return [];
   /** 그림에서 누른 자리 한 점만 떠서 본다. 뜰 수 없는 그림은 있는 것으로 본다. */
   const isTransparent = ({ id }: { readonly id: string }): boolean => {
     try {
