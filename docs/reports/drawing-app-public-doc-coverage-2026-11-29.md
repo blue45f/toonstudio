@@ -6,6 +6,7 @@
 하나씩 대조한 결과, 빈자리 순위, 그중 이미 채운 것을 적는다.
 [`brush-filter-rea-internalization-2026-10-29.md`](brush-filter-rea-internalization-2026-10-29.md) 가 [미확인]으로 남긴
 Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
+여기서 다루지 않은 열일곱 프로그램은 [두 번째 대조](drawing-app-public-doc-coverage-2026-12-24.md)에 적었다.
 
 ## 1. 방법과 근거 범위
 
