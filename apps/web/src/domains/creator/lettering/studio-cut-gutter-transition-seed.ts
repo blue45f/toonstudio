@@ -2,16 +2,18 @@
  * 컷 간 세로 스크롤 여백 전환 브리지 (`DrawEl` `kind: "rect"` 무클리핑 수직 그라데이션) 시드 · 일괄 연출 엔진.
  *
  * 웹툰 세로 스크롤 연출에서 컷 `i` 하단(`frame.y + frame.height`)과 다음 컷 상단 사이의 여백(`gutter`) 구간에
- * 프레임 클리핑(`frameClipId`)이 걸리지 않는 전체 폭(`720px`) 수직 선형 그라데이션 브리지를 배치해
+ * 프레임 클리핑(`frameClipId`)이 걸리지 않는 페이지 전체 폭 수직 선형 그라데이션 브리지를 배치해
  * 암전·섬광 플래시·회상 포그·시간 경과 황혼·위기 적색 전조를 자연스럽게 연결한다.
  *
  * 불변 조건:
  *  - 브리지 요소는 `type: "draw"`, `kind: "rect"`, `frameId: undefined` 이므로 `isDialogueElement` 및
  *    대사 읽기 순서·말풍선 인덱스(`collectDialogueItems`)에 일절 영향을 주지 않는다.
- *  - `gutterSourceFrameId`로 기준 컷 프레임을 추적해 사선 프레임·여백 재정렬 시에도 항상 프레임 직하단에 밀착된다.
+ *  - 사선 프레임·여백 재정렬 시에도 항상 프레임 직하단에 밀착된다. 캔버스로 옮긴 브리지에는 기준 컷의 id가 남지 않으므로 `matchGutterTransitions`로 컷을 찾는다.
  */
 import type { StudioGradientSpec } from "../workspace/gradient-engine";
 import { isEffectivelyLocked } from "../layer/layers";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { isSameStudioCrdtJson } from "../live/studio-crdt-json-value";
 import {
   DEFAULT_KONVA_CANVAS_WIDTH_PX,
   type ViewportSafeRect,
@@ -22,6 +24,7 @@ import {
   type DialogueElementLike,
   type DialoguePageLike,
   type DialogueReplaceScope,
+  type SpatialFrame,
 } from "./studio-dialogue-batch";
 import type { ScriptDialogueKind } from "./studio-script-to-panels-seed";
 
@@ -219,10 +222,57 @@ export function getGutterTransitionLabelKo(
   return getGutterTransitionPreset(presetId)?.labelKo ?? "여백 유지";
 }
 
+/** 브리지의 id. 앞부분은 페이지나 기준 컷의 id이고, 같은 id가 있던 캔버스에 합칠 때는 끝에 `-s1ab`이 붙는다. */
+const TRANSITION_ID = /^(.+)-gutter-bridge-(\d+)(-s[0-9a-z]{1,4})?$/u;
+/** 이 도구가 지은 이름. 작가가 레이어 이름을 바꾸면 맞지 않는다. */
+const TRANSITION_NAME = /^\s*여백\s*브리지(?:\s*·\s*컷\s*(\d+))?/u;
+
 export function isGutterTransitionElement(el: DialogueElementLike): boolean {
   if (el.type !== "draw") return false;
   if (el.gutterTransitionPresetId) return true;
-  return Boolean(el.kind === "rect" && el.name && /^\s*여백\s*브리지/u.test(el.name));
+  return el.kind === "rect" && (TRANSITION_NAME.test(el.name ?? "") || TRANSITION_ID.test(el.id));
+}
+
+/** 컷마다 그 아래에 놓인 브리지. 기준 컷의 id가 남지 않은 브리지는 확실한 단서부터 차례로 찾고, 끝내 못 찾은 것은 넣지 않는다. */
+export function matchGutterTransitions(
+  elements: readonly DialogueElementLike[],
+  frames: readonly SpatialFrame[],
+): ReadonlyMap<string, DialogueElementLike> {
+  const frameOf = (id: string | undefined) => frames.find((frame) => frame.id === id);
+  const clues: readonly ((el: DialogueElementLike) => SpatialFrame | undefined)[] = [
+    (el) => frameOf(el.gutterSourceFrameId),
+    (el) => { const [, owner, , suffix = ""] = TRANSITION_ID.exec(el.id) ?? []; return frameOf(`${owner}${suffix}`); },
+    (el) => frames.find((frame) => Math.round(frame.y + frame.height) === Math.round(el.points?.[1] ?? el.y ?? Number.NaN)),
+    (el) => frames[Number(TRANSITION_NAME.exec(el.name ?? "")?.[1] ?? TRANSITION_ID.exec(el.id)?.[2]) - 1],
+  ];
+  const byFrameId = new Map<string, DialogueElementLike>();
+  let rest = elements.filter(isGutterTransitionElement);
+  for (const clue of clues) {
+    rest = rest.filter((el) => {
+      const frame = clue(el);
+      if (!frame || byFrameId.has(frame.id)) return true;
+      byFrameId.set(frame.id, el);
+      return false;
+    });
+  }
+  return byFrameId;
+}
+
+/** 컷 바로 아래에서 `gutterPx`만큼, 페이지 너비를 가득 채우는 자리. */
+export function gutterTransitionPlacement(frame: Pick<SpatialFrame, "y" | "height">, gutterPx: number, pageWidth: number) {
+  const width = Math.max(320, Math.round(pageWidth)), y = Math.round(frame.y + frame.height), height = Math.max(96, Math.round(gutterPx));
+  return { x: 0, y, width, height, points: [0, y, width, y + height] };
+}
+
+/** 있던 브리지를 새로 정한 모습에 맞춘 것. 전환의 종류가 그대로면 자리와 이름의 번호만 고쳐 작가가 바꾼 색과 투명도를 남긴다. 같으면 받은 요소를 그대로 돌려준다. */
+function refitGutterTransition(existing: DialogueElementLike, built: DialogueElementLike): DialogueElementLike {
+  const lookOf = (name: string | undefined) => name?.replace(/\d+/gu, "");
+  const isNamedByTool = TRANSITION_NAME.test(existing.name ?? "");
+  const isSameLook = isNamedByTool ? lookOf(existing.name) === lookOf(built.name) : isSameStudioCrdtJson(existing.gradient, built.gradient);
+  const name = isNamedByTool ? built.name : existing.name;
+  if (isSameLook && name === existing.name && isSameStudioCrdtJson(existing.points, built.points)) return existing;
+  const { x, y, width, height, points, gutterSourceFrameId } = built;
+  return isSameLook ? { ...existing, x, y, width, height, points, gutterSourceFrameId, name } : { ...existing, ...built, name };
 }
 
 export interface CutGutterTransitionRecommendationInput {
@@ -358,9 +408,6 @@ export function buildKonvaGutterTransitionElement(params: {
   const preset = getGutterTransitionPreset(params.presetId);
   if (!preset) return null;
 
-  const width = Math.max(320, Math.round(params.canvasWidth ?? DEFAULT_KONVA_CANVAS_WIDTH_PX));
-  const y = Math.round(params.frame.y + params.frame.height);
-  const height = Math.max(96, Math.round(params.gutterAfterPx));
   const isFinal = params.isFinalCut === true;
   const targetLabel = isFinal
     ? `컷 ${params.cutNumber} 엔딩`
@@ -371,11 +418,7 @@ export function buildKonvaGutterTransitionElement(params: {
     type: "draw",
     kind: "rect",
     name: `여백 브리지 · ${targetLabel} ${preset.labelKo}`,
-    x: 0,
-    y,
-    width,
-    height,
-    points: [0, y, width, y + height],
+    ...gutterTransitionPlacement(params.frame, params.gutterAfterPx, params.canvasWidth ?? DEFAULT_KONVA_CANVAS_WIDTH_PX),
     fill: preset.fillHex,
     gradient: isFinal ? preset.cliffhangerGradient : preset.gradient,
     // 저장 규칙은 굵기 0인 획을 받지 않는다. 보이지 않는 선이라 굵기는 모양에 영향이 없다.
@@ -392,6 +435,8 @@ export interface AutoApplyGutterTransitionsResult {
   readonly injectedCount: number;
   readonly updatedCount: number;
   readonly removedCount: number;
+  /** 이미 제자리에 맞는 모습으로 있어 손대지 않은 브리지. */
+  readonly unchangedCount: number;
   readonly lockedSkipped: number;
 }
 
@@ -408,29 +453,31 @@ export function autoApplyGutterTransitionsInPages(
   } = {},
 ): AutoApplyGutterTransitionsResult {
   const scope = options.scope ?? "all";
-  const canvasWidth = options.canvasWidth ?? DEFAULT_KONVA_CANVAS_WIDTH_PX;
   let injectedCount = 0;
   let updatedCount = 0;
   let removedCount = 0;
+  let unchangedCount = 0;
   let lockedSkipped = 0;
   let anyPageChanged = false;
 
   const nextPages = pages.map((page) => {
     if (scope === "current" && page.id !== options.currentPageId) return page;
+    const canvasWidth = options.canvasWidth ?? studioPageCanvasWidth(page);
     const groups = page.groups ?? [];
     const frames = collectSpatialFrames(page.elements);
     if (frames.length === 0) return page;
 
-    const frameMetaById = new Map<string, DialogueElementLike>();
-    const existingBridgeByFrameId = new Map<string, DialogueElementLike>();
-
-    for (const el of page.elements) {
-      if (el.type === "frame") {
-        frameMetaById.set(el.id, el);
-      } else if (isGutterTransitionElement(el) && el.gutterSourceFrameId) {
-        existingBridgeByFrameId.set(el.gutterSourceFrameId, el);
-      }
-    }
+    const frameMetaById = new Map(page.elements.filter((el) => el.type === "frame").map((el) => [el.id, el]));
+    const existingBridgeByFrameId = matchGutterTransitions(page.elements, frames);
+    const takenIds = new Set(page.elements.map((el) => el.id));
+    // 컷 사이에 컷을 더하면 번호가 밀려, 다른 컷의 브리지가 이 번호를 이미 쓰고 있을 수 있다.
+    const freshBridgeId = (cutNumber: number): string => {
+      let number = cutNumber;
+      while (takenIds.has(`${page.id}-gutter-bridge-${number}`)) number += 1;
+      const id = `${page.id}-gutter-bridge-${number}`;
+      takenIds.add(id);
+      return id;
+    };
 
     const dialoguesByRank = new Map<number, DialogueElementLike[]>();
     for (const el of page.elements) {
@@ -496,7 +543,7 @@ export function autoApplyGutterTransitionsInPages(
       }
 
       const built = buildKonvaGutterTransitionElement({
-        elementId: existing?.id ?? `${page.id}-gutter-bridge-${rank + 1}`,
+        elementId: existing?.id ?? freshBridgeId(rank + 1),
         sourceFrameId: frame.id,
         cutNumber: rank + 1,
         isFinalCut,
@@ -509,15 +556,14 @@ export function autoApplyGutterTransitionsInPages(
 
       if (existing) {
         handledBridgeIds.add(existing.id);
-        const same =
-          existing.gutterTransitionPresetId === built.gutterTransitionPresetId &&
-          existing.y === built.y &&
-          existing.height === built.height;
-        if (!same) {
+        const refitted = refitGutterTransition(existing, built);
+        if (refitted === existing) {
+          unchangedCount += 1;
+        } else {
           updatedCount += 1;
           pageChanged = true;
         }
-        bridgeByFrameId.set(frame.id, { ...existing, ...built });
+        bridgeByFrameId.set(frame.id, refitted);
       } else {
         injectedCount += 1;
         pageChanged = true;
@@ -579,6 +625,7 @@ export function autoApplyGutterTransitionsInPages(
     injectedCount,
     updatedCount,
     removedCount,
+    unchangedCount,
     lockedSkipped,
   };
 }

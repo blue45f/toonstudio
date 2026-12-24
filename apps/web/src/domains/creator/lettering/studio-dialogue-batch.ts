@@ -96,6 +96,8 @@ export type DialogueElementLike = {
 /** StudioPage PageState 의 최소 형태(요소 + 레이어 그룹). */
 export type DialoguePageLike = {
   id: string;
+  /** 페이지 너비. 없으면 기본 너비다. */
+  canvasW?: number;
   elements: readonly DialogueElementLike[];
   groups?: LayerGroup[];
 };

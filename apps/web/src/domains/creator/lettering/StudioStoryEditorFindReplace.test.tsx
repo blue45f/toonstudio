@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "../studio-cuttoon-editor/studio-seeded-canvas-pages-merge";
+
+import type { PageState } from "../project/page-state";
 import type { DialoguePageLike } from "./studio-dialogue-batch";
 import type { SeededScriptCanvasResult } from "./studio-script-to-panels-seed";
 import { StudioStoryEditorFindReplace } from "./StudioStoryEditorFindReplace";
@@ -46,6 +49,30 @@ function StatefulFindReplace({
     </div>
   );
 }
+
+describe("컷 사이 전환 단추", () => {
+  const frame = (id: string, name: string, y: number) =>
+    ({ id, type: "frame", name, x: 48, y, width: 624, height: 500, bgColor: "#ffffff", stroke: "#111111", strokeWidth: 4 }) as const;
+
+  /** 이야기 편집기가 보낸 페이지를 열린 캔버스에 합쳐 다시 받는다. */
+  function LiveCanvas() {
+    const [pages, setPages] = useState<PageState[]>([
+      { id: "p1", bg: "#ffffff", bgGrad: null, canvasH: 2_000, elements: [frame("c1", "컷 1 · 섬광 폭발", 120), frame("c2", "컷 2 · 암전", 840)] },
+    ]);
+    return <StudioStoryEditorFindReplace pages={pages} currentPageId="p1"
+      onApplyPages={(next) => setPages((current) => mergeSeededDialoguePagesIntoLiveCanvasPages(current, "p1", next))} />;
+  }
+
+  it("넣은 뒤 다시 누르면 새로 넣었다고 하지 않고 이미 제자리에 있다고 알린다", () => {
+    render(<LiveCanvas />);
+    const press = () => fireEvent.click(screen.getByRole("button", { name: /전환/u }));
+    press();
+    expect(screen.getByText(/신규 2건/u)).toBeTruthy();
+    press();
+    expect(screen.queryByText(/신규 2건/u)).toBeNull();
+    expect(screen.getByText("컷 사이 전환 2건이 이미 제자리에 있어요.")).toBeTruthy();
+  });
+});
 
 describe("StudioStoryEditorFindReplace", () => {
   it("전 페이지 대사 검색·탐색·일괄 치환·잠김 보호·되돌리기를 수행한다", () => {

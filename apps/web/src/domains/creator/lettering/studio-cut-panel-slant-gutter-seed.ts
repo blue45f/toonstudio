@@ -8,10 +8,12 @@
  *  - 사선/사다리꼴 프레임 내부의 말풍선(`bubble`)·내레이션/효과음(`text`) 박스는 4변 선형 경계로부터
  *    최소 안전 여백(`minPaddingPx`) 안쪽으로 보정하고, 이동된 말풍선 꼬리는 화자 앵커로 재스냅한다.
  */
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import {
   computeKonvaViewportBubbleTailSnap,
   type ViewportSafeRect,
 } from "./studio-bubble-viewport-tail-snap";
+import { gutterTransitionPlacement, matchGutterTransitions } from "./studio-cut-gutter-transition-seed";
 import {
   collectSpatialFrames,
   inferredFrameRank,
@@ -560,7 +562,6 @@ export function autoApplyPanelSlantAndGutterInPages(
   options: AutoApplyPanelSlantAndGutterOptions = {},
 ): AutoApplyPanelSlantAndGutterResult {
   const scope = options.scope ?? "all";
-  const canvasWidth = options.canvasWidth ?? 720;
   let slantedFrameCount = 0;
   let gutterAdjustedCount = 0;
   let insetClampedCount = 0;
@@ -569,9 +570,11 @@ export function autoApplyPanelSlantAndGutterInPages(
 
   const nextPages = pages.map((page) => {
     if (scope === "current" && page.id !== options.currentPageId) return page;
+    const canvasWidth = options.canvasWidth ?? studioPageCanvasWidth(page);
     const groups = page.groups ?? [];
     const spatialFrames = collectSpatialFrames(page.elements);
     if (spatialFrames.length === 0) return page;
+    const transitionByFrameId = matchGutterTransitions(page.elements, spatialFrames);
 
     const frameRankByElId = new Map<string, number>();
     for (const el of page.elements) {
@@ -586,6 +589,7 @@ export function autoApplyPanelSlantAndGutterInPages(
     let pageChanged = false;
     let cursorY: number | null = null;
     let canReflowVertical = true;
+    const transitionsToPlace: { readonly rank: number; readonly transition: DialogueElementLike; readonly gutterPx: number }[] = [];
 
     spatialFrames.forEach((sf, rank) => {
       const frameIdx = workingElements.findIndex((el) => el.id === sf.id);
@@ -696,22 +700,22 @@ export function autoApplyPanelSlantAndGutterInPages(
         pageChanged = true;
       }
 
-      const nextGutterTop = targetY + sf.height;
-      workingElements = workingElements.map((el) => {
-        if (el.gutterSourceFrameId !== sf.id) return el;
-        const w = typeof el.width === "number" && el.width > 0 ? el.width : canvasWidth;
-        if (el.y === nextGutterTop && el.height === rec.gutterAfterPx) return el;
-        pageChanged = true;
-        return {
-          ...el,
-          y: nextGutterTop,
-          height: rec.gutterAfterPx,
-          points: [0, nextGutterTop, w, nextGutterTop + rec.gutterAfterPx],
-        };
-      });
-
-      cursorY = nextGutterTop + rec.gutterAfterPx;
+      cursorY = targetY + sf.height + rec.gutterAfterPx;
+      const transition = transitionByFrameId.get(sf.id);
+      if (transition && !isEffectivelyLocked(transition, groups)) transitionsToPlace.push({ rank, transition, gutterPx: rec.gutterAfterPx });
     });
+
+    // 컷이 모두 자리를 잡은 뒤에 맞춘다. 잠겨서 옮기지 못한 다음 컷까지의 실제 거리는 권하는 여백과 다를 수 있다.
+    const settledFrames = collectSpatialFrames(workingElements);
+    for (const { rank, transition, gutterPx } of transitionsToPlace) {
+      const frame = settledFrames.find(({ id }) => id === spatialFrames[rank]!.id);
+      const next = settledFrames.find(({ id }) => id === spatialFrames[rank + 1]?.id);
+      if (!frame) continue;
+      const place = gutterTransitionPlacement(frame, next ? next.y - (frame.y + frame.height) : gutterPx, canvasWidth);
+      if (transition.points?.length === 4 && place.points.every((value, index) => value === transition.points![index])) continue;
+      pageChanged = true;
+      workingElements = workingElements.map((el) => (el.id === transition.id ? { ...el, ...place } : el));
+    }
 
     if (!pageChanged) return page;
     anyPageChanged = true;

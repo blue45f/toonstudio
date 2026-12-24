@@ -315,6 +315,7 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
   if (existing.type === "draw" && updated.type === "draw" && updated.kind === "rect") {
     return {
       ...existing,
+      ...(updated.name !== undefined ? { name: updated.name } : {}),
       ...(updated.fill !== undefined ? { fill: updated.fill } : {}),
       ...(updated.gradient !== undefined ? { gradient: updated.gradient } : {}),
       ...(updated.opacity !== undefined ? { opacity: updated.opacity } : {}),

@@ -28,6 +28,8 @@ import {
   type StoryDialogueMatch,
 } from "./studio-script-to-panels-seed";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export type SeededVisualStyleOptions = Pick<
   PendingStudioScriptSeedPayload,
   | "sfxPresetByCut"
@@ -74,6 +76,10 @@ export function formatAutoGutterTransitionStatusKo(
 ): string {
   const rmNote = result.removedCount > 0 ? ` · 정리 ${result.removedCount}건` : "";
   const lockNote = result.lockedSkipped > 0 ? ` · 잠김 제외 ${result.lockedSkipped}건` : "";
+  if (result.injectedCount + result.updatedCount + result.removedCount === 0) {
+    return translateBilingualPair("studio.storyEditor", "컷 사이 전환 {count}건이 이미 제자리에 있어요.", "Cut transitions already in place: {count}.")
+      .replace("{count}", String(result.unchangedCount));
+  }
   return `컷 간 스크롤 전환 브리지 신규 ${result.injectedCount}건 · 갱신 ${result.updatedCount}건을 반영했어요${rmNote}${lockNote}.`;
 }
 

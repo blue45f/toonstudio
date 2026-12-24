@@ -348,7 +348,7 @@ export function StudioStoryEditorFindReplace({
     const result = autoApplyGutterTransitionsInPages(pages, { scope, currentPageId });
     const total = result.injectedCount + result.updatedCount + result.removedCount;
     if (result.pages === pages || total === 0) {
-      setStatusMessage("전환 브리지를 배치할 대상 컷 여백이 없어요.");
+      setStatusMessage(result.unchangedCount > 0 ? formatAutoGutterTransitionStatusKo(result) : "전환 브리지를 배치할 대상 컷 여백이 없어요.");
       return;
     }
     captureUndo();
