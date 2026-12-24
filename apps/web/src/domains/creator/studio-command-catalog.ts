@@ -20,11 +20,8 @@ import {
 import type { StudioCommandCatalogEntry, StudioCommandSource } from "./studio-command-catalog-base";
 import type { CommandId } from "@toonstudio/studio-command-registry";
 
-export {
-  COMMAND_CONFLICTS,
-  STUDIO_COMMAND_CATALOG_UNCOVERED,
-  STUDIO_HELP_ROW_INVENTORY,
-} from "./studio-command-catalog-base";
+export { COMMAND_CONFLICTS, STUDIO_COMMAND_CATALOG_UNCOVERED } from "./studio-command-catalog-base";
+export { STUDIO_HELP_ROW_INVENTORY } from "./studio-command-help-rows";
 export type {
   StudioCommandCatalogEntry,
   StudioCommandConflict,
