@@ -14,6 +14,8 @@ import {
   studioJsonSegmentsEqual,
   type StudioJsonSegments,
 } from "./studio-json-segments";
+import { createStudioKeyValueOutliner } from "./studio-key-value-outline";
+import { canCopyStudioKeyValues } from "./studio-local-conditional-writes";
 
 import type { StudioLocalDatabase } from "../workspace/local-database";
 
@@ -204,8 +206,21 @@ async function archiveCurrentEnvelope(
     readonly committed: StudioAutosaveSqliteSnapshot | null;
     /** 복구본을 이 저장소가 확인했거나 직접 쓴 원고. */
     readonly checkedRecoveryKeys: Set<string>;
+    readonly outline: ReturnType<typeof createStudioKeyValueOutliner>;
   },
 ): Promise<void> {
+  const known = lineage.committed?.key === key && lineage.checkedRecoveryKeys.has(key) ? lineage.committed : null;
+  if (known && canCopyStudioKeyValues(database) && isRestorable(known)) {
+    try {
+      // 데이터베이스가 지금 행을 읽어, 마지막으로 확정한 글 그대로일 때만 그 행을 제자리에서 복구본으로 베낀다.
+      const copied = await database.kvCompareAndCopy(
+        STUDIO_AUTOSAVE_SQLITE_NAMESPACE, key, studioAutosaveSqliteLastKnownGoodKey(key), lineage.outline(encodeSnapshot(known)),
+      );
+      if (copied || !isCurrent()) return;
+    } catch {
+      // 베끼지 못했거나 응답을 잃었으면 아래에서 행을 직접 읽어 판단한다.
+    }
+  }
   const raw = await database.kvGet(STUDIO_AUTOSAVE_SQLITE_NAMESPACE, key);
   if (!isCurrent()) return;
   // 마지막으로 확정한 글과 한 글자도 다르지 않으면 그 뒤로 다른 기록이 없었다. 이때는 그림까지 다시 해석하지 않는다.
@@ -246,8 +261,15 @@ export function createStudioAutosaveSqliteStore(
   const mutations = new Map<string, MutationGroup>();
   const unsupportedKeys = new Map<string, StudioAutosaveUnsupportedVersionError>();
   const checkedRecoveryKeys = new Set<string>();
-  /** 마지막으로 확정한 저장본 하나. 다음 저장이 복구본으로 옮길 때 내용을 다시 해석하지 않으려고 둔다. 그림 밖의 글이 길면 두지 않는다. */
+  const outline = createStudioKeyValueOutliner();
+  /** 마지막으로 확정한 저장본 하나. 다음 저장이 복구본으로 옮길 때 내용을 다시 해석하지 않으려고 둔다. */
   let committed: StudioAutosaveSqliteSnapshot | null = null;
+
+  /** 그림이 없거나 그림 밖의 글이 긴 원고는 그 글을 붙잡게 되므로 두지 않고, 다음 저장이 행을 다시 해석하게 한다. 앞서 잰 그림의 글도 함께 놓는다. */
+  function remember(snapshot: StudioAutosaveSqliteSnapshot | null): void {
+    committed = snapshot?.payload.some(({ verbatim }) => verbatim) && isSmallBesidesPictures(snapshot) ? snapshot : null;
+    if (!committed) outline([]);
+  }
 
   function mutate(
     key: string,
@@ -366,18 +388,20 @@ export function createStudioAutosaveSqliteStore(
       return mutate(key, async (isCurrent, commitPrimary) => {
         if (unsupportedKeys.has(key)) throw unsupportedKeys.get(key);
         if (options?.mode !== "emergency") {
-          try { await archiveCurrentEnvelope(database, key, isCurrent, { committed, checkedRecoveryKeys }); }
+          try { await archiveCurrentEnvelope(database, key, isCurrent, { committed, checkedRecoveryKeys, outline }); }
           catch (cause) { if (cause instanceof StudioAutosaveUnsupportedVersionError) unsupportedKeys.set(key, cause); throw cause; }
         }
         if (!isCurrent()) return;
         await commitPrimary(envelope);
-        if (isCurrent()) committed = isSmallBesidesPictures(snapshot) ? snapshot : null;
+        // 긴급 저장은 앞 행을 보지 않고 덮는다. 그 사이 더 최신 앱이 복구본을 적었을 수 있어 다음 저장이 다시 확인한다.
+        if (options?.mode === "emergency") checkedRecoveryKeys.delete(key);
+        if (isCurrent()) remember(snapshot);
       });
     },
 
     async clear(key: string, savedAt = new Date().toISOString()) {
       const tombstone = encodeTombstone(savedAt);
-      committed = null;
+      remember(null);
       // Commit the recovery tombstone first. If it cannot be made durable, the operation fails
       // while the primary snapshot remains intact; acknowledging success would allow that older
       // recovery generation to resurrect after a later primary-row failure.
