@@ -91,11 +91,6 @@ const StudioArtCraftSuiteWorkbench = lazyRetry(async () => {
   return { default: module.StudioArtCraftSuiteWorkbench };
 }, "StudioArtCraftSuiteWorkbench");
 
-const StudioFeatureOperationsPanel = lazyRetry(async () => {
-  const module = await import("./StudioFeatureOperationsPanel");
-  return { default: module.StudioFeatureOperationsPanel };
-}, "StudioFeatureOperationsPanel");
-
 const StudioWebtoonProductionCompanion = lazyRetry(async () => {
   const module = await import("./StudioWebtoonProductionCompanion");
   return { default: module.StudioWebtoonProductionCompanion };
@@ -493,14 +488,6 @@ function SectionWorkflow({
       ) : null}
 
       {children}
-      <Suspense fallback={null}>
-        <StudioFeatureOperationsPanel
-          projectId={projectId}
-          section={section}
-          view={view}
-          locale={locale}
-        />
-      </Suspense>
       {section === "overview" || section === "production" ? (
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">

@@ -23,9 +23,6 @@ vi.mock("./StudioReviewPanel", () => ({
 vi.mock("./StudioProjectFeatureSuitePanel", () => ({
   StudioProjectFeatureSuitePanel: () => null,
 }));
-vi.mock("./StudioFeatureOperationsPanel", () => ({
-  StudioFeatureOperationsPanel: () => null,
-}));
 vi.mock("./StudioProjectAssistantPanel", () => ({
   StudioProjectAssistantPanel: () => null,
 }));

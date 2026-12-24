@@ -24,7 +24,6 @@ vi.mock("./StudioProjectDeliveryPanel", () => ({ StudioProjectDeliveryPanel: () 
 vi.mock("../publishing/delivery-archive/StudioEpisodeDeliveryPackPanel", () => ({ StudioEpisodeDeliveryPackPanel: () => null }));
 vi.mock("./StudioProjectAssistantPanel", () => ({ StudioProjectAssistantPanel: () => null }));
 vi.mock("./StudioProjectMediaGuide", () => ({ StudioProjectMediaGuide: () => null }));
-vi.mock("./StudioFeatureOperationsPanel", () => ({ StudioFeatureOperationsPanel: () => null }));
 vi.mock("../project-graph/StudioProjectGraphContextBar", () => ({ StudioProjectGraphContextBar: () => null }));
 
 async function open(section: StudioProjectSection, view: string) {
@@ -94,5 +93,12 @@ describe("StudioProjectIntegratedPage 화면별 본문", () => {
     expect(await toolsText("story", "relations")).not.toMatch(fake);
     cleanup();
     expect(await toolsText("assets", "installed")).not.toMatch(fake);
+  });
+
+  it("하지 않는 일을 한다고 적은 기능 카드와 «검증 연산» 개수를 보이지 않는다", async () => {
+    const promise = /검증 연산|CAPABILITY|게시 플랫폼 연결|checksum|manifest로 묶어요|출처 그래프/u;
+    expect(await toolsText("export", "preflight")).not.toMatch(promise);
+    cleanup();
+    expect(await toolsText("assets", "installed")).not.toMatch(promise);
   });
 });
