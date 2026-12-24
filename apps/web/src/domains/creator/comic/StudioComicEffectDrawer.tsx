@@ -73,7 +73,7 @@ function LazyMangaToolkitDisclosure(): ReactElement {
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">
         <span>{bt("만화 연출 툴킷", "Comic toolkit")}</span>
-        <span className="text-xs font-normal text-fg-3">{bt("컷·말풍선·효과선", "Cuts · balloons · lines")}</span>
+        <span className="text-xs font-normal text-fg-3">{bt("컷·말풍선·효과선 연습", "Practice cuts · balloons · lines")}</span>
       </summary>
       {opened ? (
         <div className="mt-2 rounded-lg border border-line/60 bg-panel/60">
