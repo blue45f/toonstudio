@@ -39,12 +39,12 @@ const DRAW_TIMEOUT_MS = 30_000;
 const PAPER_TIMEOUT_MS = 3_000;
 let stages = 0;
 
-export function studioPagePictureScale(page: Pick<PageState, "canvasW" | "canvasH">): number {
+export function studioPagePictureScale(page: Pick<PageState, "canvasW" | "canvasH">, frameWidth = WIDEST_FRAME): number {
   const width = studioPageCanvasWidth(page);
   const { maxHeight, maxPixels } = studioRasterCaptureBudget();
   const density = Math.min(MOST_DENSITY, Math.max(LEAST_DENSITY, globalThis.devicePixelRatio || 1));
   return Math.min(
-    (WIDEST_FRAME * density) / width,
+    (frameWidth * density) / width,
     maxHeight / page.canvasH,
     Math.sqrt(Math.min(PICTURE_MAX_PIXELS, maxPixels) / (width * page.canvasH)),
   );
@@ -97,8 +97,8 @@ export async function drawStudioPagePicture(
   source: StudioPagePictureSource, signal: AbortSignal, missing: StudioCaptureMissingImages = new Map(),
 ): Promise<DrawnStudioPagePicture> {
   const { page } = source;
-  const scale = studioPagePictureScale(page);
-  const paper = await pagePaper(page, signal);
+  const scale = studioPagePictureScale(page, source.frameWidth);
+  const paper = source.isTransparent ? null : await pagePaper(page, signal);
   signal.throwIfAborted();
 
   const master = { elements: page.hideMaster ? [] : source.masterElements };

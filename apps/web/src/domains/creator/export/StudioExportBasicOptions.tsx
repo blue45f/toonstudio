@@ -42,7 +42,8 @@ export function StudioExportBasicOptions({
     <section data-studio-export-basic="true" aria-labelledby={headingId} aria-label={headingId ? undefined : exportMenuText("title")} className="min-w-0">
       {activePage ? (
         <div className="studio-export-live-preview">
-          <StudioExportCompositePreview previewId={`${instanceId}-preview`} page={activePage} canvasWidth={canvasWidth} canvasHeight={canvasHeight} exportFormat={exportFormat} exportTransparent={exportTransparent} watermark={watermark} />
+          <StudioExportCompositePreview previewId={`${instanceId}-preview`} page={activePage} canvasWidth={canvasWidth} canvasHeight={canvasHeight}
+            exportFormat={exportFormat} exportScale={exportScale} exportTransparent={exportTransparent} watermark={watermark} isPaused={locked} />
         </div>
       ) : null}
       {documentPages ? <StudioDraftExportOption pages={documentPages} disabled={locked} /> : null}

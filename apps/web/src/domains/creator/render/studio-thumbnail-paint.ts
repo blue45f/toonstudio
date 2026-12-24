@@ -1,7 +1,5 @@
-/** 목록용 썸네일의 그라데이션과 그림자. 캔버스와 같은 기하와 값을 SVG와 2D 캔버스가 읽는 꼴로 옮긴다. */
-import { hexColorWithAlphaToRgba } from "../lettering/studio-text-box-style";
+/** 목록용 썸네일의 그라데이션과 그림자. 캔버스와 같은 기하와 값을 SVG가 읽는 꼴로 옮긴다. */
 import { linearGradientPoints, normalizeGradientSpec, radialGradientGeometry, type GradientBBox, type GradientStop, type StudioGradientSpec } from "../workspace/gradient-engine";
-import { isHexColor } from "../workspace/hex-color-check";
 
 /** 자리는 노드의 좌표로 적는다. `line`이면 두 끝 사이로, `circle`이면 가운데에서 퍼지며 바뀐다. */
 export interface ThumbGradient {
@@ -48,21 +46,3 @@ export function thumbShadow(element: object, defaultOpacity: number): { readonly
 
 /** 그림자가 잘리지 않게 도형의 세 배까지 넓힌 필터의 칸. */
 export const THUMB_SHADOW_REGION = { x: "-100%", y: "-100%", width: "300%", height: "300%" } as const;
-
-/** 2D 캔버스의 그림자는 변환을 따르지 않으므로 지금 배율을 곱한다. */
-export function castThumbShadow(context: CanvasRenderingContext2D, shadow: ThumbShadow): void {
-  const { a, b } = context.getTransform();
-  const scale = Math.hypot(a, b);
-  context.shadowColor = isHexColor(shadow.color) ? hexColorWithAlphaToRgba(shadow.color, shadow.opacity) : shadow.color;
-  context.shadowBlur = shadow.blur * scale;
-  context.shadowOffsetX = shadow.offsetX * scale;
-  context.shadowOffsetY = shadow.offsetY * scale;
-}
-
-export function thumbCanvasGradient(context: CanvasRenderingContext2D, { stops, line, circle }: ThumbGradient): CanvasGradient {
-  const gradient = line
-    ? context.createLinearGradient(line.x1, line.y1, line.x2, line.y2)
-    : context.createRadialGradient(circle?.cx ?? 0, circle?.cy ?? 0, 0, circle?.cx ?? 0, circle?.cy ?? 0, circle?.r ?? 0);
-  for (const { offset, color } of stops) gradient.addColorStop(offset, color);
-  return gradient;
-}

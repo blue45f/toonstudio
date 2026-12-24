@@ -90,6 +90,31 @@ describe("페이지 그림 보관대", () => {
     expect(revoked).toEqual(["blob:1"]);
   });
 
+  it("내보내기 창의 그림은 독자 미리보기의 것과 따로 둔다. 같은 페이지를 함께 띄워도 서로 지우지 않는다", async () => {
+    const { shelf, jobs, settle, ids } = bench();
+    const reader = sourceOf("a");
+    const exported: StudioPagePictureSource = { ...reader, use: "export", isTransparent: true, frameWidth: 160 };
+    shelf.want(slot(reader));
+    const release = shelf.want(slot(exported));
+    await settle();
+    jobs[0]!.done();
+    await settle();
+    jobs[1]!.done();
+    await settle();
+    expect(ids()).toEqual(["a", "a"]);
+    expect([shelf.read(reader), shelf.read(exported)]).toMatchObject([{ status: "ready", url: "blob:1" }, { status: "ready", url: "blob:2" }]);
+    // 배경을 넣기로 바꾸면 내보낼 그림만 다시 그린다.
+    const opaque = { ...exported, isTransparent: false };
+    expect(shelf.read(opaque)).toMatchObject({ status: "waiting", url: "blob:2" });
+    release();
+    shelf.want(slot(opaque));
+    await settle();
+    jobs[2]!.done();
+    await settle();
+    expect([shelf.read(reader), shelf.read(opaque)]).toMatchObject([{ url: "blob:1" }, { url: "blob:3" }]);
+    expect(ids()).toHaveLength(3);
+  });
+
   it("그리는 동안 원고가 바뀌면 옛 그림을 그만두고 새 원고로 그린다. 화면만 다시 그려진 것이면 이어서 그린다", async () => {
     const { shelf, jobs, settle, ids } = bench();
     const before = sourceOf("a");
@@ -239,11 +264,13 @@ describe("페이지 그림 보관대", () => {
 });
 
 describe("isSameStudioPagePicture", () => {
-  it("테마, 배경, 종이, 레이어 그룹, 공통 요소가 달라지면 다른 그림이다", () => {
+  it("테마, 배경, 종이, 레이어 그룹, 공통 요소, 크기가 달라지면 다른 그림이다", () => {
     const base = sourceOf("a", { bgGrad: ["#fff", "#000"] });
     expect(isSameStudioPagePicture(base, { ...base, page: { ...base.page, bgGrad: ["#fff", "#000"] } })).toBe(true);
     expect(isSameStudioPagePicture(base, { ...base, theme: "classic" })).toBe(false);
     expect(isSameStudioPagePicture(base, { ...base, masterElements: [words("logo")] })).toBe(false);
+    expect(isSameStudioPagePicture(base, { ...base, isTransparent: true })).toBe(false);
+    expect(isSameStudioPagePicture(base, { ...base, frameWidth: 160 })).toBe(false);
     for (const change of [{ bg: "#000" }, { bgGrad: ["#fff", "#111"] }, { canvasH: 2000 }, { hideMaster: true }, { groups: [] }, { paperGrainVisible: true }]) {
       expect(isSameStudioPagePicture(base, { ...base, page: { ...base.page, ...change } })).toBe(false);
     }

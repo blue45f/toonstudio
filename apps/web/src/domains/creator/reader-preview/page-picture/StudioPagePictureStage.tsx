@@ -29,6 +29,12 @@ export interface StudioPagePictureSource {
   /** 페이지 아래에 까는 공통 요소. */
   readonly masterElements: El[];
   readonly theme: StudioCanvasViewportDocumentLayerProps["webtoonTheme"];
+  /** 독자 미리보기가 아닌 곳의 그림. 같은 페이지라도 모습과 크기가 달라서 따로 보관한다. */
+  readonly use?: "export";
+  /** 투명한 파일로 내보낼 때처럼 페이지의 배경과 종이 결을 뺀다. 컷의 종이는 남는다. */
+  readonly isTransparent?: boolean;
+  /** 그림을 놓을 자리의 폭(px). 없으면 가장 넓은 독자 미리보기에 맞춘다. */
+  readonly frameWidth?: number;
 }
 
 export interface StudioPagePicturePaper {
@@ -81,7 +87,7 @@ export function StudioPagePictureStage({ surface, source, scale, paper, onMount 
   const stage = useRef<Konva.Stage>(null);
   const ground = useRef<Konva.Layer>(null);
   const drawing = useRef<Konva.Layer>(null);
-  const { page, masterElements } = source;
+  const { page, masterElements, isTransparent } = source;
   useStudioLayerImageSmoothing(ground, scale, page.canvasH);
   useStudioLayerImageSmoothing(drawing, scale, page.canvasH);
   useLayoutEffect(() => {
@@ -95,15 +101,17 @@ export function StudioPagePictureStage({ surface, source, scale, paper, onMount 
   return (
     <Stage ref={stage} width={width * scale} height={height * scale} scaleX={scale} scaleY={scale} listening={false}>
       <Layer ref={ground} listening={false}>
-        <Rect
-          name="bg"
-          width={width}
-          height={height}
-          fill={bgGrad ? undefined : bg}
-          fillLinearGradientStartPoint={bgGrad ? { x: 0, y: 0 } : undefined}
-          fillLinearGradientEndPoint={bgGrad ? { x: 0, y: height } : undefined}
-          fillLinearGradientColorStops={bgGrad ? (studioBackgroundGradientColorStops(bgGrad) as (string | number)[]) : undefined}
-        />
+        {isTransparent ? null : (
+          <Rect
+            name="bg"
+            width={width}
+            height={height}
+            fill={bgGrad ? undefined : bg}
+            fillLinearGradientStartPoint={bgGrad ? { x: 0, y: 0 } : undefined}
+            fillLinearGradientEndPoint={bgGrad ? { x: 0, y: height } : undefined}
+            fillLinearGradientColorStops={bgGrad ? (studioBackgroundGradientColorStops(bgGrad) as (string | number)[]) : undefined}
+          />
+        )}
         <StudioPanelPaperBackdrops
           elements={page.elements}
           masterElements={page.hideMaster ? undefined : masterElements}

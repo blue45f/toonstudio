@@ -32,18 +32,3 @@ export function joinTransforms(...parts: Array<string | null>): string | null {
   const list = parts.filter((p): p is string => Boolean(p));
   return list.length > 0 ? list.join(" ") : null;
 }
-
-/** 변환 글을 2D 캔버스에 차례대로 건다. SVG로 그릴 때와 같은 자리에 놓인다. */
-export function applySvgTransform(context: Pick<CanvasRenderingContext2D, "translate" | "rotate" | "scale">, transform: string | null): void {
-  for (const [, name, written = ""] of (transform ?? "").matchAll(/(translate|rotate|scale)\(([^)]*)\)/gu)) {
-    const [first = 0, second, third] = written.trim().split(/[\s,]+/u).map(Number);
-    if (name === "translate") context.translate(first, second ?? 0);
-    else if (name === "scale") context.scale(first, second ?? first);
-    else {
-      const [x, y] = [second ?? 0, third ?? 0];
-      context.translate(x, y);
-      context.rotate((first * Math.PI) / 180);
-      context.translate(-x, -y);
-    }
-  }
-}

@@ -60,9 +60,12 @@ function isSameElement(before: unknown, after: unknown): boolean {
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 }
 
+/** 내보내기 창의 그림은 독자 미리보기의 것과 따로 둔다. 함께 두면 서로 지우고 끝없이 다시 그린다. */
+const placeOf = ({ page, use }: StudioPagePictureSource): string => (use ? `${use}:${page.id}` : page.id);
+
 export function isSameStudioPagePicture(before: StudioPagePictureSource, after: StudioPagePictureSource): boolean {
   if (before === after) return true;
-  return before.theme === after.theme
+  return before.theme === after.theme && before.isTransparent === after.isTransparent && before.frameWidth === after.frameWidth
     && DRAWN_PAGE_KEYS.every((key) => before.page[key] === after.page[key])
     && isSameList(before.page.bgGrad, after.page.bgGrad, Object.is)
     && isSameList(before.masterElements, after.masterElements, isSameElement)
@@ -88,35 +91,35 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
   let emptying: ReturnType<typeof setTimeout> | undefined;
 
   const announce = () => { for (const listener of listeners) listener(); };
-  const isShown = (pageId: string) => [...slots].some(({ source }) => source.page.id === pageId);
+  const isShown = (place: string) => [...slots].some(({ source }) => placeOf(source) === place);
   const put = (source: StudioPagePictureSource, drawn: DrawnStudioPagePicture | null) => {
-    const pageId = source.page.id;
-    const before = shelved.get(pageId);
+    const place = placeOf(source);
+    const before = shelved.get(place);
     const url = drawn && URL.createObjectURL(drawn.picture);
     if (before?.url) URL.revokeObjectURL(before.url);
-    shelved.delete(pageId);
-    shelved.set(pageId, {
+    shelved.delete(place);
+    shelved.set(place, {
       source, status: drawn ? "ready" : "failed", url, missingImages: drawn?.missingImages ?? 0,
       bytes: drawn?.picture.size ?? 0, outdated: { status: "waiting", url, missingImages: 0 },
     });
   };
-  const drop = (pageId: string) => {
-    const picture = shelved.get(pageId);
+  const drop = (place: string) => {
+    const picture = shelved.get(place);
     if (picture?.url) URL.revokeObjectURL(picture.url);
-    shelved.delete(pageId);
+    shelved.delete(place);
   };
   const trim = () => {
     let bytes = [...shelved.values()].reduce((sum, picture) => sum + picture.bytes, 0);
-    for (const [pageId, picture] of shelved) {
+    for (const [place, picture] of shelved) {
       if (bytes <= KEPT_BYTES) return;
-      if (isShown(pageId)) continue;
+      if (isShown(place)) continue;
       bytes -= picture.bytes;
-      drop(pageId);
+      drop(place);
     }
   };
 
   const isDue = ({ source }: StudioPagePictureSlot) => {
-    const picture = shelved.get(source.page.id);
+    const picture = shelved.get(placeOf(source));
     return !picture || !isSameStudioPagePicture(picture.source, source);
   };
 
@@ -129,7 +132,7 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
     const stop = new AbortController();
     working = { source, stop };
     // 고친 원고는 오지 않던 그림도 다시 기다린다. 그림을 바꿨거나 연결이 돌아왔을 수 있다.
-    if (shelved.has(source.page.id)) missing.clear();
+    if (shelved.has(placeOf(source))) missing.clear();
     try {
       await turn();
       stop.signal.throwIfAborted();
@@ -155,10 +158,11 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
     want(slot: StudioPagePictureSlot): () => void {
       clearTimeout(emptying);
       slots.add(slot);
-      const kept = shelved.get(slot.source.page.id);
+      const place = placeOf(slot.source);
+      const kept = shelved.get(place);
       if (kept) {
-        shelved.delete(slot.source.page.id);
-        shelved.set(slot.source.page.id, kept);
+        shelved.delete(place);
+        shelved.set(place, kept);
       }
       void work();
       return () => {
@@ -166,18 +170,18 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
         // 화면이 다시 그려지면 자리를 거두고 곧바로 다시 놓는다. 그리던 그림이 아직 필요한지, 정말 닫았는지는 그 뒤에 본다.
         queueMicrotask(() => {
           const current = working;
-          if (current && ![...slots].some(({ source }) => source.page.id === current.source.page.id && isSameStudioPagePicture(current.source, source))) current.stop.abort();
+          if (current && ![...slots].some(({ source }) => placeOf(source) === placeOf(current.source) && isSameStudioPagePicture(current.source, source))) current.stop.abort();
           if (slots.size > 0) return;
           clearTimeout(emptying);
           // 그리지 못했거나 그림이 빠진 페이지는 다시 열 때 한 번 더 그려 본다.
-          for (const [id, { status, missingImages }] of shelved) if (status === "failed" || missingImages > 0) drop(id);
+          for (const [place, { status, missingImages }] of shelved) if (status === "failed" || missingImages > 0) drop(place);
           missing.clear();
-          emptying = setTimeout(() => { for (const id of [...shelved.keys()]) drop(id); }, KEPT_MS);
+          emptying = setTimeout(() => { for (const place of [...shelved.keys()]) drop(place); }, KEPT_MS);
         });
       };
     },
     read(source: StudioPagePictureSource): StudioPagePicture {
-      const picture = shelved.get(source.page.id);
+      const picture = shelved.get(placeOf(source));
       if (!picture) return NOT_DRAWN;
       return isSameStudioPagePicture(picture.source, source) ? picture : picture.outdated;
     },

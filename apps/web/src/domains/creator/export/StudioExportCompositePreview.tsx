@@ -1,17 +1,21 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { cx } from "@/shared/lib/cx";
-import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
-import { isEffectivelyHidden } from "../layer/layers";
+import { StudioPagePictureNote } from "../reader-preview/page-picture/StudioPagePictureNote";
+import { useStudioPagePicture } from "../reader-preview/page-picture/use-studio-page-picture";
+import { StudioPageThumbnail } from "../StudioPageThumbnails";
 import {
-  renderStudioExportCompositePreviewToCanvas,
   summarizeStudioExportLayerVisibility,
   type StudioExportPreviewPageLike,
 } from "./studio-export-composite-preview";
+import { studioExportedPictureSource, useStudioExportedLook } from "./studio-exported-look";
+import { finishStudioExportedPage } from "./studio-exported-page-finish";
 
 import type { WatermarkSettings } from "../publishing/watermark";
+import type { ThumbPageLike } from "../studio-page-thumbs";
 import type { ExportFormat } from "./studio-export";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -23,13 +27,16 @@ export interface StudioExportCompositePreviewProps {
   readonly canvasWidth: number;
   readonly canvasHeight: number;
   readonly exportFormat: ExportFormat;
+  readonly exportScale: number;
   readonly exportTransparent: boolean;
   readonly watermark: WatermarkSettings;
+  /** 내보내는 중이면 참이다. 그동안에는 새로 그리지 않는다. */
+  readonly isPaused: boolean;
 }
 
 type BackgroundSwatch = { kind: "transparent" } | { kind: "gradient" } | { kind: "color"; color: string };
 
-/** 색 코드 대신 사람이 읽는 배경 이름과 견본을 고른다. 렌더 규칙은 합성 미리보기와 같다. */
+/** 색 코드 대신 사람이 읽는 배경 이름과 견본을 고른다. */
 function describeBackground(page: StudioExportPreviewPageLike, effectiveTransparent: boolean): { label: string; swatch: BackgroundSwatch } {
   if (effectiveTransparent) return { label: bi("투명 배경", "Transparent background"), swatch: { kind: "transparent" } };
   if (page.bgGrad && page.bgGrad.length >= 2) return { label: bi("그라데이션 배경", "Gradient background"), swatch: { kind: "gradient" } };
@@ -43,9 +50,26 @@ function describeBackground(page: StudioExportPreviewPageLike, effectiveTranspar
   return { label, swatch: { kind: "color", color } };
 }
 
+/** 폭이 이만큼인 자리에 맞춰 그린다. 긴 원고는 좁은 자리에 놓고 굴려 본다. */
+const [FRAME_WIDTH, TALL_FRAME_WIDTH] = [320, 160];
+
+/** 그려 둔 그림을 푼다. 새 그림이 풀릴 때까지는 앞의 그림을 준다. */
+function useDecodedPicture(url: string | null): HTMLImageElement | null {
+  const [decoded, setDecoded] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    const image = new globalThis.Image();
+    image.onload = () => setDecoded(image);
+    image.src = url;
+    return () => { image.onload = null; };
+  }, [url]);
+  return url ? decoded : null;
+}
+
 /**
  * 내보낼 모습: 처음부터 크게 보이고, 누르면 썸네일 한 줄로 접는다. 긴 웹툰은 폭을 채워 위에서부터 굴려 본다.
- * 큰 그림과 작은 그림은 같은 합성 규칙을 쓴다(숨김 레이어·안내선 제외).
+ *
+ * 캔버스와 같은 노드로 그린 그림에 색보정과 서명을 내보내기와 같은 함수로 입힌다. 다 그릴 때까지는 간단한 그림을 두고 그렇다고 적는다.
  */
 export function StudioExportCompositePreview({
   previewId,
@@ -53,66 +77,71 @@ export function StudioExportCompositePreview({
   canvasWidth,
   canvasHeight,
   exportFormat,
+  exportScale,
   exportTransparent,
   watermark,
+  isPaused,
 }: StudioExportCompositePreviewProps) {
   const [expanded, setExpanded] = useState(true);
+  const figureRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const look = useStudioExportedLook(page);
   const visibility = useMemo(
-    () => summarizeStudioExportLayerVisibility(page, exportFormat, exportTransparent),
-    [page, exportFormat, exportTransparent],
+    () => summarizeStudioExportLayerVisibility(look.page, exportFormat, exportTransparent),
+    [look, exportFormat, exportTransparent],
   );
-
-  const heightRatio = (page.canvasH || canvasHeight) / Math.max(1, canvasWidth);
-  const tall = heightRatio > 2.5;
-  // 긴 원고는 폭 160px 자리에 또렷하게 보이도록 두 배로 그리되, 캔버스 한 변은 4096px를 넘기지 않는다.
-  const previewEdge = expanded && tall ? Math.min(4096, Math.round(320 * heightRatio)) : undefined;
-
+  const isTransparent = visibility.effectiveTransparent;
+  const [width, height] = [Math.max(1, canvasWidth), Math.max(1, page.canvasH || canvasHeight)];
+  const tall = height / width > 2.5;
+  const source = useMemo(
+    () => studioExportedPictureSource(look, { size: { width, height }, isTransparent, frameWidth: tall ? TALL_FRAME_WIDTH : FRAME_WIDTH }),
+    [look, width, height, isTransparent, tall],
+  );
+  const { picture, isDrawing } = useStudioPagePicture(figureRef, source, isPaused);
+  const image = useDecodedPicture(picture.url);
+  const { grade } = look.page;
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const draw = () => {
-      renderStudioExportCompositePreviewToCanvas(canvas, {
-        page,
-        canvasWidth,
-        canvasHeight,
-        exportFormat,
-        exportTransparent,
-        watermark,
-        maxPreviewEdge: previewEdge,
-        imageCache: imageCacheRef.current,
-      });
-    };
-
-    const groups = page.groups ?? [];
-    for (const el of page.elements) {
-      if (isEffectivelyHidden(el, groups) || el.type !== "image" || !el.src) continue;
-      if (!imageCacheRef.current.has(el.src) && typeof Image === "function") {
-        const img = new Image();
-        img.onload = draw;
-        img.src = el.src;
-        imageCacheRef.current.set(el.src, img);
-      }
+    if (image && canvasRef.current) {
+      finishStudioExportedPage(canvasRef.current, image, { grade, watermark, width: Math.round(width * exportScale), height: Math.round(height * exportScale) });
     }
-    draw();
     // 펼침에 따라 캔버스가 다른 자리에 새로 붙으므로 다시 그린다.
-  }, [page, canvasWidth, canvasHeight, exportFormat, exportTransparent, watermark, expanded, previewEdge]);
+  }, [image, grade, watermark, width, height, exportScale, expanded]);
 
-  const background = describeBackground(page, visibility.effectiveTransparent);
+  const background = describeBackground(page, isTransparent);
   const empty = visibility.visibleElementCount === 0;
-  const canvas = (
-    <canvas
-      ref={canvasRef}
+  const note = picture.status === "failed"
+    ? bi("똑같이 그리지 못해 간단한 그림으로 보여 드려요.", "This page couldn't be drawn exactly, so it's simplified.")
+    : isDrawing
+      ? (image ? bi("바뀐 내용을 그리는 중이에요.", "Drawing your changes.") : bi("내보낼 모습을 그리는 중이에요.", "Drawing what will be exported."))
+      : picture.missingImages > 0
+        ? formatI18nTemplate(bi(
+            "그림 {count}개를 받지 못해 빼고 그렸어요. 연결을 확인하고 이 창을 다시 열어 주세요.",
+            "Images that couldn't be loaded and were left out: {count}. Check your connection, then reopen this window.",
+          ), { count: picture.missingImages })
+        : null;
+  const paper = (
+    <div
+      role="img"
       data-testid="studio-export-preview-canvas"
-      aria-label={expanded ? bi("숨김 레이어와 안내선을 뺀 실제 내보낼 모습", "What will be exported, without hidden layers or guides") : undefined}
-      className={cx("max-w-full rounded-sm object-contain", expanded ? (tall ? "w-40" : "max-h-64") : "max-h-full")}
-    />
+      aria-label={image && picture.status === "ready"
+        ? bi("숨김 레이어와 안내선을 뺀 실제 내보낼 모습", "What will be exported, without hidden layers or guides")
+        : bi("내보낼 모습을 간단히 그린 그림", "A simplified picture of what will be exported")}
+      className="studio-export-preview-page"
+      style={{ "--page-ratio": width / height } as CSSProperties}
+    >
+      {image ? <canvas ref={canvasRef} className="block h-full w-full" /> : (
+        <StudioPageThumbnail
+          page={{ ...source.page, elements: look.page.elements, ...(isTransparent ? { bg: "transparent", bgGrad: null } : {}) } as ThumbPageLike}
+          className="h-full w-full rounded-none border-0"
+        />
+      )}
+    </div>
   );
   const detailId = `${previewId}-detail`;
 
   return (
     <figure
+      ref={figureRef}
       id={previewId}
       data-testid="studio-export-composite-preview"
       data-effective-transparent={visibility.effectiveTransparent ? "true" : "false"}
@@ -133,7 +162,7 @@ export function StudioExportCompositePreview({
             data-transparent-backdrop={visibility.effectiveTransparent ? "checkerboard" : "solid"}
             className="studio-export-preview-thumb grid h-12 w-10 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-panel p-0.5"
           >
-            {canvas}
+            {paper}
           </span>
         ) : null}
         <span className="min-w-0 flex-1">
@@ -153,16 +182,19 @@ export function StudioExportCompositePreview({
       </button>
       {expanded ? (
         <div id={detailId} className="border-t border-line/60 px-2.5 pb-2.5">
-          <div
-            data-transparent-backdrop={visibility.effectiveTransparent ? "checkerboard" : "solid"}
-            data-tall={tall ? "true" : undefined}
-            className={cx(
-              "mt-2 flex min-h-24 justify-center rounded-lg p-1.5",
-              tall ? "items-start overflow-y-auto overscroll-contain" : "items-center overflow-hidden",
-              visibility.effectiveTransparent ? "studio-export-checkerboard" : "bg-panel/60",
-            )}
-          >
-            {canvas}
+          <div className="relative mt-2">
+            <div
+              data-transparent-backdrop={visibility.effectiveTransparent ? "checkerboard" : "solid"}
+              data-tall={tall ? "true" : undefined}
+              className={cx(
+                "flex min-h-24 justify-center rounded-lg p-1.5",
+                tall ? "items-start overflow-y-auto overscroll-contain" : "items-center overflow-hidden",
+                visibility.effectiveTransparent ? "studio-export-checkerboard" : "bg-panel/60",
+              )}
+            >
+              {paper}
+            </div>
+            {note ? <StudioPagePictureNote>{note}</StudioPagePictureNote> : null}
           </div>
           <p data-testid="studio-export-visibility-badges" className="mt-2 text-xs leading-5 text-fg-2">
             {visibility.excludedHiddenTotal > 0

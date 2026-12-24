@@ -7,6 +7,7 @@
 import { StudioAppliedFilterPresentation } from "../filter/StudioAppliedFilterPresentation";
 import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
 import { useManuscriptColorCheck } from "../color/use-manuscript-color-check";
+import { StudioExportedStageContext } from "../export/studio-exported-look";
 import { Maximize2 } from "lucide-react";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioLiveCollaborationProviderLazy as StudioLiveCollaborationProvider } from "../live/StudioLiveCollaborationProviderLazy";
@@ -96,6 +97,8 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
     pagesHiRef,
     currentPageId,
     setCurrentPageId,
+    composeWorkAssetPreviewPage,
+    webtoonTheme,
   } = s;
   const { commitPages, applyAdvancedFillPreview } = s.studioCanvasViewportHandlers;
   const { addShapedBubble } = s.studioToolBeltContentHandlers;
@@ -116,10 +119,13 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
     },
     addShapedBubble,
   }), [projectId, documentTitleKo, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble]);
+  const exportedStage = useMemo(() => ({ compose: composeWorkAssetPreviewPage, theme: webtoonTheme }), [composeWorkAssetPreviewPage, webtoonTheme]);
   return (
     <StudioDocumentGuideContext.Provider value={documentGuide}>
       <StudioLiveCanvasBridgeContext.Provider value={liveCanvasBridge}>
-        <StudioDrawingClarityProvider session={s} presentation={drawingPresentation}><StudioCuttoonEditorViewContent {...s} /></StudioDrawingClarityProvider>
+        <StudioExportedStageContext.Provider value={exportedStage}>
+          <StudioDrawingClarityProvider session={s} presentation={drawingPresentation}><StudioCuttoonEditorViewContent {...s} /></StudioDrawingClarityProvider>
+        </StudioExportedStageContext.Provider>
       </StudioLiveCanvasBridgeContext.Provider>
     </StudioDocumentGuideContext.Provider>
   );

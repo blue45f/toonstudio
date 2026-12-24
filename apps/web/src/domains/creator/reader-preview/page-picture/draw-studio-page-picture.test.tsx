@@ -123,6 +123,26 @@ describe("drawStudioPagePicture", () => {
     expect([picture.at(140, 140), picture.at(140, 110), picture.at(290, 140)]).toEqual([[255, 238, 170], [0, 0, 0], [0, 0, 0]]);
   });
 
+  it("투명하게 그리면 페이지의 배경과 종이 결만 빠지고, 컷의 종이는 지운 자리에도 남는다", async () => {
+    const page = pageOf([
+      { id: "panel", type: "frame", x: 40, y: 40, width: 200, height: 200, bgColor: "#ffeeaa", strokeWidth: 0 } as Partial<El>,
+      box("ink", [60, 100, 400, 80], "#000000", { noClip: true } as Partial<DrawEl>), line("erase", [60, 140, 420, 140], "#ffffff", 30, { mode: "eraser", noClip: true } as Partial<DrawEl>),
+    ], { bg: "#0000ff", bgGrad: ["#00ff00", "#ff0000"], paperGrainVisible: true });
+    await drawStudioPagePicture({ page, masterElements: [], theme: "soft", isTransparent: true }, live());
+    const scale = studioPagePictureScale(page);
+    const at = (x: number, y: number) => [...drawn!.getContext("2d")!.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data];
+    // 왼쪽부터 컷 안의 잉크, 컷 안을 지운 자리, 컷 밖을 지운 자리, 아무것도 없는 자리.
+    expect([at(140, 110), at(140, 140), at(400, 140), at(600, 700)]).toEqual([[0, 0, 0, 255], [255, 238, 170, 255], [0, 0, 0, 0], [0, 0, 0, 0]]);
+  });
+
+  it("작은 자리에 놓을 그림은 그 자리에 맞춰 작게 그린다", async () => {
+    const page = pageOf([box("mine", [200, 200, 200, 200], "#0000ff")]);
+    await drawStudioPagePicture({ page, masterElements: [], theme: "soft", frameWidth: 160 }, live());
+    const widest = studioPagePictureScale(page) * 720;
+    expect([drawn!.width, drawn!.height]).toEqual([Math.round(widest / 3), Math.round((widest / 3 / 720) * 900)]);
+    expect([...drawn!.getContext("2d")!.getImageData(Math.round(drawn!.width * (300 / 720)), Math.round(drawn!.height / 3), 1, 1).data]).toEqual([0, 0, 255, 255]);
+  });
+
   it("공통 요소를 페이지 아래에 깔고, 공통 요소를 끈 페이지와 숨긴 레이어는 그리지 않는다", async () => {
     const common = [box("common", [100, 100, 200, 200], "#ff0000")];
     const mine = [box("mine", [200, 200, 200, 200], "#0000ff"), box("hidden", [500, 500, 100, 100], "#000000", { hidden: true })];

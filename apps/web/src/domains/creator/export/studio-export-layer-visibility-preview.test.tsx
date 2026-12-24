@@ -2,15 +2,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioExportedPage } from "../__fixtures__/studio-exported-page-pixels.test-support";
 import { createStudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
 import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 import type { PageState } from "../project/page-state";
 import { DEFAULT_WATERMARK } from "../publishing/watermark";
 import { StudioExportBasicOptions } from "./StudioExportBasicOptions";
-import {
-  renderStudioExportCompositePreviewToCanvas,
-  summarizeStudioExportLayerVisibility,
-} from "./studio-export-composite-preview";
+import { summarizeStudioExportLayerVisibility } from "./studio-export-composite-preview";
 
 import type Konva from "konva";
 
@@ -71,7 +69,7 @@ function createSyntheticVisibilityPage(): PageState {
 }
 
 describe("Item 29 — 출력 미리보기와 결과의 레이어 가시성·배경·투명도 정합성", () => {
-  it("개별 숨김 레이어와 숨김 폴더 하위 레이어를 미리보기 가시성 집계 및 드로잉 호출에서 모두 제외한다", () => {
+  it("개별 숨김 레이어와 숨김 폴더 하위 레이어를 미리보기 가시성 집계 및 드로잉 호출에서 모두 제외한다", async () => {
     const page = createSyntheticVisibilityPage();
     const summary = summarizeStudioExportLayerVisibility(page, "png", false);
 
@@ -84,114 +82,40 @@ describe("Item 29 — 출력 미리보기와 결과의 레이어 가시성·배�
       effectiveTransparent: false,
     });
 
-    const fillStyles: unknown[] = [];
-    const clearCalls: number[][] = [];
-    const fakeCtx = {
-      clearRect: (x: number, y: number, w: number, h: number) => clearCalls.push([x, y, w, h]),
-      createLinearGradient: () => ({ addColorStop: vi.fn(), kind: "bg-gradient" }),
-      fillRect: vi.fn(function (this: { fillStyle?: unknown }) {
-        fillStyles.push(this.fillStyle);
-      }),
-      save: vi.fn(),
-      restore: vi.fn(),
-      scale: vi.fn(),
-      translate: vi.fn(),
-      rotate: vi.fn(),
-      beginPath: vi.fn(),
-      roundRect: vi.fn(),
-      rect: vi.fn(),
-      fill: vi.fn(function (this: { fillStyle?: unknown }) {
-        fillStyles.push(this.fillStyle);
-      }),
-      stroke: vi.fn(),
-      setLineDash: vi.fn(),
-      drawImage: vi.fn(),
-      globalAlpha: 1,
-      fillStyle: "" as unknown,
-      strokeStyle: "",
-      lineWidth: 1,
-      filter: "none",
-    } as unknown as CanvasRenderingContext2D;
-    const canvas = {
-      width: 0,
-      height: 0,
-      getContext: vi.fn(() => fakeCtx),
-    } as unknown as HTMLCanvasElement;
-
-    renderStudioExportCompositePreviewToCanvas(canvas, {
-      page,
-      canvasWidth: 720,
-      canvasHeight: 720,
-      exportFormat: "png",
-      exportTransparent: false,
-      watermark: DEFAULT_WATERMARK,
-    });
-
-    expect(clearCalls).toEqual([[0, 0, 360, 360]]);
-    // 지정 그라디언트 배경 + 가시 초록 요소(#10b981)만 채워지고 숨김 마젠타(#ff00ff / #ff00aa)는 단 한 번도 채워지지 않는다
-    expect(fillStyles).toContain("#10b981");
-    expect(fillStyles).not.toContain("#ff00ff");
-    expect(fillStyles).not.toContain("#ff00aa");
+    const shown = await readStudioExportedPage(page, { width: 720, height: 720 });
+    expect(shown.summary).toEqual(summary);
+    expect([shown.width, shown.height]).toEqual([720, 720]);
+    // 지정 그라디언트 배경과 가시 초록 요소(#10b981)만 있고, 숨김 마젠타(#ff00ff / #ff00aa)는 어디에도 없다.
+    expect(shown.at(360, 300)).toEqual([16, 185, 129, 255]);
+    const [top, bottom] = [shown.at(2, 2), shown.at(2, 717)];
+    [30, 41, 59].forEach((channel, index) => { expect(Math.abs(top[index]! - channel)).toBeLessThanOrEqual(1); });
+    [15, 23, 42].forEach((channel, index) => { expect(Math.abs(bottom[index]! - channel)).toBeLessThanOrEqual(1); });
+    expect([shown.at(80, 80), shown.at(620, 80)].map(([red]) => red! < 40)).toEqual([true, true]);
+    let magenta = 0;
+    for (let index = 0; index < shown.data.length; index += 4) if (shown.data[index]! > 200) magenta += 1;
+    expect(magenta).toBe(0);
   });
 
-  it("PNG·WebP 투명 배경에서는 배경 채우기를 생략(알파 0)하고 JPG에서는 투명 요청 시에도 지정 배경을 불투명하게 채운다", () => {
+  it("PNG·WebP 투명 배경에서는 배경 채우기를 생략(알파 0)하고 JPG에서는 투명 요청 시에도 지정 배경을 불투명하게 채운다", async () => {
     const page: PageState = {
       ...createSyntheticVisibilityPage(),
       bgGrad: null,
       bg: "#1e293b",
     };
 
-    const runPreview = (exportFormat: "png" | "jpg" | "webp", exportTransparent: boolean) => {
-      const fillRectStyles: unknown[] = [];
-      const fakeCtx = {
-        clearRect: vi.fn(),
-        fillRect: vi.fn(function (this: { fillStyle?: unknown }) {
-          fillRectStyles.push(this.fillStyle);
-        }),
-        save: vi.fn(),
-        restore: vi.fn(),
-        scale: vi.fn(),
-        translate: vi.fn(),
-        rotate: vi.fn(),
-        beginPath: vi.fn(),
-        roundRect: vi.fn(),
-        rect: vi.fn(),
-        fill: vi.fn(),
-        stroke: vi.fn(),
-        setLineDash: vi.fn(),
-        globalAlpha: 1,
-        fillStyle: "" as unknown,
-        strokeStyle: "",
-        lineWidth: 1,
-        filter: "none",
-      } as unknown as CanvasRenderingContext2D;
-      const canvas = {
-        width: 0,
-        height: 0,
-        getContext: vi.fn(() => fakeCtx),
-      } as unknown as HTMLCanvasElement;
-      const result = renderStudioExportCompositePreviewToCanvas(canvas, {
-        page,
-        canvasWidth: 720,
-        canvasHeight: 720,
-        exportFormat,
-        exportTransparent,
-        watermark: DEFAULT_WATERMARK,
-      });
-      return { result, fillRectStyles };
-    };
+    const runPreview = (exportFormat: "png" | "jpg" | "webp", exportTransparent: boolean) =>
+      readStudioExportedPage(page, { width: 720, height: 720, exportFormat, exportTransparent });
 
-    const pngTrans = runPreview("png", true);
-    expect(pngTrans.result.effectiveTransparent).toBe(true);
-    expect(pngTrans.fillRectStyles).toEqual([]);
+    for (const format of ["png", "webp"] as const) {
+      const transparent = await runPreview(format, true);
+      expect(transparent.summary.effectiveTransparent).toBe(true);
+      expect(transparent.at(2, 2)).toEqual([0, 0, 0, 0]);
+      expect(transparent.at(360, 300)).toEqual([16, 185, 129, 255]);
+    }
 
-    const webpTrans = runPreview("webp", true);
-    expect(webpTrans.result.effectiveTransparent).toBe(true);
-    expect(webpTrans.fillRectStyles).toEqual([]);
-
-    const jpgTrans = runPreview("jpg", true);
-    expect(jpgTrans.result.effectiveTransparent).toBe(false);
-    expect(jpgTrans.fillRectStyles).toEqual(["#1e293b"]);
+    const jpgTrans = await runPreview("jpg", true);
+    expect(jpgTrans.summary.effectiveTransparent).toBe(false);
+    expect(jpgTrans.at(2, 2)).toEqual([30, 41, 59, 255]);
   });
 
   it("StudioExportBasicOptions에 activePage를 전달하면 큰 그림으로 시작해 썸네일 한 줄로 접히고, 펼치면 숨김 제외 개수·안내선 제외·투명 체크보드 상태를 쉬운 말로 보여준다", () => {
