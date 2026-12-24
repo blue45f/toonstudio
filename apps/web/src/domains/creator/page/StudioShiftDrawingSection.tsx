@@ -52,7 +52,7 @@ const fill = (text: string, values: Readonly<Record<string, string | number>>): 
 
 /** 누르기 전에 알아야 할 것. 막힌 까닭이 있으면 그것만 적는다. */
 function describePlan(plan: StudioVerticalSpacePlan, groups: readonly LayerGroup[], bt: Translate): string[] {
-  const { request: { operation, amount }, canvasH: height, limit, blockers, moved, stretched, crossing, backdrops, maskedCorrections } = plan;
+  const { request: { operation, amount }, canvasH: height, limit, blockers, besideBlockers, moved, stretched, crossing, backdrops, maskedCorrections } = plan;
   const inserting = operation === "insertion";
   const hiddenIn = (elements: readonly El[]) => elements.filter((element) => isEffectivelyHidden(element, groups)).length;
   if (!plan.ok) {
@@ -62,6 +62,10 @@ function describePlan(plan: StudioVerticalSpacePlan, groups: readonly LayerGroup
       lines.push(fill(bt("뺄 구간에 {kinds}가 있어요. 지우지 않으려고 멈췄어요.", "The band to remove contains {kinds}. Nothing is deleted, so it stops here."), { kinds: describeStudioElementKinds(blockers) }));
       const hidden = hiddenIn(blockers);
       if (hidden > 0) lines.push(fill(bt("그중 {n}개는 숨긴 것이라 캔버스에 보이지 않아요.", "Hidden among them, so not visible on the canvas: {n}."), { n: hidden }));
+      if (besideBlockers.length > 0) lines.push(fill(bt(
+        "그중 {n}개는 페이지의 왼쪽이나 오른쪽 밖에 있어 보이지 않아요. 페이지를 옆으로 늘리면 볼 수 있어요.",
+        "Off the left or right side of the page among them, so not visible: {n}. Widen the page to see them.",
+      ), { n: besideBlockers.length }));
     }
     lines.push(fill(inserting
       ? bt("페이지는 30,000px까지 길어질 수 있어요. 지금은 {limit}px까지 넣을 수 있어요.", "A page can be up to 30,000px tall. You can add up to {limit}px now.")

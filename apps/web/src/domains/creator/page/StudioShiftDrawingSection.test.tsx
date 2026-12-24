@@ -88,6 +88,21 @@ describe("세로 여백 넣기·빼기 패널", () => {
     expect(applied.mock.calls[0]![0]).toMatchObject({ size: { height: 1700 }, elements: [{ y: 100 }, { y: 650 }, { y: 800 }, { id: "b", y: 900 }] });
   });
 
+  it("페이지를 자를 때 밖에 남은 그림이 막고 있으면, 보이지 않는 까닭과 볼 방법을 적는다", () => {
+    open(<Page applied={vi.fn()} start={[cut("a", 100, 500), image("beside", 650, 100, { x: 730 }), image("left", 700, 60, { x: -320 }), image("ink", 900, 40)]} />);
+    press("여백 삭제 (당기기)");
+    expect(screen.getByText("뺄 구간에 그림 3개가 있어요. 지우지 않으려고 멈췄어요.")).toBeDefined();
+    expect(screen.getByText("그중 2개는 페이지의 왼쪽이나 오른쪽 밖에 있어 보이지 않아요. 페이지를 옆으로 늘리면 볼 수 있어요.")).toBeDefined();
+    expect(screen.queryByText(/숨긴 것이라/u)).toBeNull();
+  });
+
+  it("막고 있는 것이 모두 페이지 안에 있으면 페이지 밖이라는 말을 하지 않는다", () => {
+    open(<Page applied={vi.fn()} start={[cut("a", 100, 500), image("ink", 700, 100, { x: 700 })]} />);
+    press("여백 삭제 (당기기)");
+    expect(screen.getByText("뺄 구간에 그림 1개가 있어요. 지우지 않으려고 멈췄어요.")).toBeDefined();
+    expect(screen.queryByText(/페이지의 왼쪽이나 오른쪽 밖/u)).toBeNull();
+  });
+
   it("고른 것의 위나 아래에 기준선을 맞춘다", () => {
     open(<Page applied={vi.fn()} selectedIds={["b"]} start={[cut("a", 100, 500), cut("b", 900, 400)]} />);
     press("고른 것 바로 아래로");

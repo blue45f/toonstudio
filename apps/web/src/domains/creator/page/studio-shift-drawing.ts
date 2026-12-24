@@ -56,6 +56,8 @@ export interface StudioVerticalSpacePlan {
   readonly maskedCorrections: readonly El[];
   /** 뺄 구간에 걸치거나 든 요소. */
   readonly blockers: readonly El[];
+  /** 그 가운데 페이지의 옆으로 완전히 나가 보이지 않는 것. 페이지를 좁게 자르면 생긴다. */
+  readonly besideBlockers: readonly El[];
   /** 기준선 아래의 빈 구간. 뺄 때는 청한 높이가 들어가는 첫 구간이고, 없으면 가장 높은 구간이다. */
   readonly gap: { readonly top: number; readonly bottom: number } | null;
   readonly map: StudioPagePointMap;
@@ -220,6 +222,7 @@ export function planStudioVerticalSpace(
   const moved = by("move"), stayed = by("stay");
   return {
     request, ok, limit, blockers, map, moved,
+    besideBlockers: blockers.filter((element) => { const { left, right } = boxOf(element); return right <= 0 || left >= pageWidth; }),
     unmap: pointMap({ operation: inserting ? "deletion" : "insertion", baseline, amount }, nextHeight),
     canvasH: ok ? nextHeight : canvasH,
     // 컷이 길어지면 페이지만 한 배경 그림까지 컷에 담겨, 컷 밖이 비어 버린다.
