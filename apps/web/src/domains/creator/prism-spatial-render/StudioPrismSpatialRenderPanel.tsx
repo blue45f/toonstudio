@@ -19,6 +19,8 @@ import {
   type PrismSceneId, type PrismSpatialRenderInput, type PrismSpatialRenderReport, type SpatialHashBristleResult,
 } from "./prism-spatial-render-engine";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioPrismSpatialRenderPanelProps {
   readonly initialSceneId?: PrismSceneId;
   readonly initialHiZEnabled?: boolean;
@@ -448,7 +450,7 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
               <label htmlFor={lodSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("LOD 거리 바이어스", "LOD Distance Bias")}</label>
               <span data-testid="lod-bias-readout" className="font-mono font-bold text-fg tabular-nums">{config.lodBias >= 0 ? `+${config.lodBias.toFixed(2)}` : config.lodBias.toFixed(2)}</span>
             </div>
-            <input id={lodSliderId} data-testid="lod-bias-slider" type="range" min={MIN_LOD_BIAS} max={MAX_LOD_BIAS} step={0.25} value={config.lodBias} onChange={(e) => applyInputUpdate({ lodBias: Number(e.target.value) }, `LOD 바이어스를 ${Number(e.target.value).toFixed(2)}로 조정했어요.`, `Adjusted LOD bias to ${Number(e.target.value).toFixed(2)}.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
+            <input id={lodSliderId} data-testid="lod-bias-slider" type="range" min={MIN_LOD_BIAS} max={MAX_LOD_BIAS} step={0.25} value={config.lodBias} onChange={(e) => applyInputUpdate({ lodBias: Number(e.target.value) }, resolveJosa(`LOD 바이어스를 ${Number(e.target.value).toFixed(2)}(으)로 조정했어요.`), `Adjusted LOD bias to ${Number(e.target.value).toFixed(2)}.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">

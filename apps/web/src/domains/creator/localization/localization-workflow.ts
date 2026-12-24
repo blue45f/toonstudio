@@ -1,3 +1,5 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const STUDIO_LOCALIZATION_STATUSES = [
   "untranslated",
   "ai-draft",
@@ -211,7 +213,7 @@ export function evaluateStudioLocalizationQa(
       findings.push(finding(
         `glossary:${match.sourceTerm}`,
         "warning",
-        `권장 용어 ‘${match.sourceTerm}’가 다르게 번역됐어요.`,
+        resolveJosa(`권장 용어 ‘${match.sourceTerm}’이(가) 다르게 번역됐어요.`),
         `The recommended translation for “${match.sourceTerm}” differs.`,
       ));
     }

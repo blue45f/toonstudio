@@ -986,8 +986,8 @@ export function StudioPaletteLibraryPanel({
                         type="button"
                         onClick={() => void handleExport(palette)}
                         disabled={busy}
-                        aria-label={`${palette.name} ${selectedFormat.shortLabel}로 내보내기`}
-                        title={`${selectedFormat.label}로 내보내기`}
+                        aria-label={resolveJosa(`${palette.name} ${selectedFormat.shortLabel}(으)로 내보내기`)}
+                        title={resolveJosa(`${selectedFormat.label}(으)로 내보내기`)}
                         className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors duration-150 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-45"
                       >
                         <Download size={14} aria-hidden />

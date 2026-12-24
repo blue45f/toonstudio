@@ -12,6 +12,7 @@ import { FirstRunChecklist } from "@/shared/components/feedback/first-run-checkl
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer, type BilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { PERSONAL_CLOUD_PROVIDER_IDS, getPersonalCloudAccessToken, type PersonalCloudProviderId } from "../save-first/personal-cloud-client";
 import { PersonalCloudUploadError, uploadPersonalCloudProjectPackage, type PersonalCloudUploadProgress } from "../save-first/personal-cloud-upload";
@@ -268,7 +269,7 @@ export function StudioSaveFirstProjectLibraryPage({
         revision: saved.revision,
       });
       setMessage(method === "file-picker"
-        ? bt(`“${project.title}”을 선택한 파일·동기화 폴더에 저장했어요.`, `Saved “${project.title}” to the selected file or synced folder.`)
+        ? bt(resolveJosa(`“${project.title}”을(를) 선택한 파일·동기화 폴더에 저장했어요.`), `Saved “${project.title}” to the selected file or synced folder.`)
         : bt(`“${project.title}” 프로젝트 파일을 다운로드했어요.`, `Downloaded the “${project.title}” project file.`));
       setMessageAction({
         label: bt("저장한 파일 열기·복원", "Open or restore saved file"),
@@ -347,7 +348,7 @@ export function StudioSaveFirstProjectLibraryPage({
         revision: saved.revision,
       });
       setMessageAction(null);
-      setMessage(bt(`“${project.title}”을 ${personalCloudProviderLabel(provider)}에 저장했어요.`, `Saved “${project.title}” to ${personalCloudProviderLabel(provider)}.`));
+      setMessage(bt(resolveJosa(`“${project.title}”을(를) ${personalCloudProviderLabel(provider)}에 저장했어요.`), `Saved “${project.title}” to ${personalCloudProviderLabel(provider)}.`));
     } catch (cause) {
       const detail = uploadFailureMessage(cause, bt);
       const uploadError = cause instanceof PersonalCloudUploadError ? cause : null;

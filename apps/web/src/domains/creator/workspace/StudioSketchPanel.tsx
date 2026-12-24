@@ -22,6 +22,7 @@ import {
 } from "./sketch";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 // 세기·디테일 슬라이더 정의 — 표시 순서·한글 라벨·범위(세기는 strength, 디테일은 detail).
 const SKETCH_SLIDERS: {
@@ -80,7 +81,7 @@ export function StudioSketchPanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as SketchType })}
-            title={`효과를 "${t.label}"로 바꿉니다.`}
+            title={resolveJosa(`효과를 "${t.label}"(으)로 바꿉니다.`)}
           >
             {t.label}
           </StudioPanelChip>

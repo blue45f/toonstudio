@@ -20,6 +20,7 @@ import {
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { VoiceBalloonStripSvg } from "./VoiceBalloonStripSvg";
 import { VoiceBalloonVisualPresetStrip } from "./VoiceBalloonVisualPresetStrip";
@@ -183,7 +184,7 @@ export function StudioVoiceToBalloonPanel({
     };
     setCues((prev) => [...prev, nextCue]);
     setSelectedCueId(nextId);
-    setNoticeText(pick(`대사 #${nextIndex}을 추가했어요.`, `Added line #${nextIndex}.`));
+    setNoticeText(pick(resolveJosa(`대사 #${nextIndex}을(를) 추가했어요.`), `Added line #${nextIndex}.`));
   };
 
   const handleCopyLayoutJson = async (): Promise<void> => {

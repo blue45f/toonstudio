@@ -235,7 +235,8 @@ describe("StudioPaletteLibraryPanel interchange", () => {
     await screen.findByRole("button", { name: "theme GPL로 내보내기" });
     fireEvent.change(screen.getByRole("combobox", { name: "내보내기 형식" }), { target: { value: format } });
 
-    fireEvent.click(screen.getByRole("button", { name: `theme ${shortLabel}로 내보내기` }));
+    const toward = shortLabel === "JSON" ? "으로" : "로";
+    fireEvent.click(screen.getByRole("button", { name: `theme ${shortLabel}${toward} 내보내기` }));
 
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalledOnce());
     const [blob, fileName] = downloadBlobMock.mock.calls[0] as [Blob, string];

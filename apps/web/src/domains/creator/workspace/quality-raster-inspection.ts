@@ -14,6 +14,8 @@ import {
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioRasterProbeMetadata {
   readonly width: number;
   readonly height: number;
@@ -253,7 +255,7 @@ function embeddedAssetIssue(reference: RasterReference, bytes: number): StudioQu
     category: "asset",
     severity: "warning",
     title: "대용량 인라인 이미지",
-    message: `${reference.pageName}의 ${roleLabel(reference.role)}가 약 ${(bytes / 1024 / 1024).toFixed(1)}MB 크기로 문서에 직접 들어 있어요.`,
+    message: resolveJosa(`${reference.pageName}의 ${roleLabel(reference.role)}이(가) 약 ${(bytes / 1024 / 1024).toFixed(1)}MB 크기로 문서에 직접 들어 있어요.`),
     remediation: "저장·동기화 속도가 느리면 프로젝트 자산 저장소의 영구 참조로 교체하세요.",
     pageId: reference.pageId,
     pageIndex: reference.pageIndex,
@@ -293,7 +295,7 @@ function intrinsicQualityIssues(
         category: "asset",
         severity: "error",
         title: "심한 래스터 확대",
-        message: `${reference.pageName}의 ${roleLabel(reference.role)}가 원본 픽셀보다 약 ${(1 / Math.max(scaleRatio, 0.01)).toFixed(1)}배 크게 배치돼 선과 톤이 흐려질 수 있어요.`,
+        message: resolveJosa(`${reference.pageName}의 ${roleLabel(reference.role)}이(가) 원본 픽셀보다 약 ${(1 / Math.max(scaleRatio, 0.01)).toFixed(1)}배 크게 배치돼 선과 톤이 흐려질 수 있어요.`),
         remediation: "더 큰 원본으로 교체하거나 배치 크기를 줄인 뒤 100%·200% 확대에서 확인하세요.",
         pageId: reference.pageId,
         pageIndex: reference.pageIndex,
@@ -315,7 +317,7 @@ function intrinsicQualityIssues(
         category: "asset",
         severity: "warning",
         title: "래스터 해상도 부족 가능성",
-        message: `${reference.pageName}의 ${roleLabel(reference.role)}가 표시 크기보다 작은 원본 픽셀을 써요.`,
+        message: resolveJosa(`${reference.pageName}의 ${roleLabel(reference.role)}이(가) 표시 크기보다 작은 원본 픽셀을 써요.`),
         remediation: "고해상도 원본으로 교체하거나 실제 게시 배율에서 선명도를 확인하세요.",
         pageId: reference.pageId,
         pageIndex: reference.pageIndex,

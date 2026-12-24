@@ -10,6 +10,8 @@ import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import { createStudioVrmHandPose, type StudioVrmHandPoseType, type StudioVrmHandRotations } from "../vrm/studio-vrm-hand-poses";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type FacialGuideProportionStyle = "standard-thirds" | "anime-webtoon" | "chibi-sd";
 export type MultiHandGripPresetId = "phone-grip" | "coffee-cup" | "sword-hilt" | "guitar-neck" | "fist" | "open-hand";
 export type MultiHandSyncMode = "mirrored" | "parallel";
@@ -180,7 +182,7 @@ export function syncMultiHandPoseTargets(input: {
     syncMode,
     plans,
     syncedActorCount: plans.length,
-    summaryKo: `${plans.length}개 손 대상에 “${preset.labelKo}” (${modeKo} 동기화)를 적용했어요.`,
+    summaryKo: resolveJosa(`${plans.length}개 손 대상에 “${preset.labelKo}” (${modeKo} 동기화)을(를) 적용했어요.`),
     summaryEn: `Synced "${preset.labelEn}" (${modeEn}) across ${plans.length} hand target(s).`,
   };
 }

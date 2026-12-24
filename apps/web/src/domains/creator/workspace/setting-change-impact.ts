@@ -299,7 +299,7 @@ export function diffStudioStoryBible(
         targetKind: "character",
         targetId: before.id,
         targetLabel: characterLabel(after),
-        summaryKo: `캐릭터 이름·별칭이 '${characterLabel(before)}'에서 '${characterLabel(after)}'로 바뀌었어요`,
+        summaryKo: resolveJosa(`캐릭터 이름·별칭이 '${characterLabel(before)}'에서 '${characterLabel(after)}'(으)로 바뀌었어요`),
         summaryEn: `Character '${characterLabel(before)}' was renamed to '${characterLabel(after)}'`,
         severity: "warning",
         detail: `name:${before.name}->${after.name}`,
@@ -329,7 +329,7 @@ export function diffStudioStoryBible(
         targetKind: "location",
         targetId: before.id,
         targetLabel: locationLabel(after),
-        summaryKo: `장소 이름이 '${locationLabel(before)}'에서 '${locationLabel(after)}'로 바뀌었어요`,
+        summaryKo: resolveJosa(`장소 이름이 '${locationLabel(before)}'에서 '${locationLabel(after)}'(으)로 바뀌었어요`),
         summaryEn: `Location '${locationLabel(before)}' was renamed to '${locationLabel(after)}'`,
         severity: "warning",
         detail: `name:${before.name}->${after.name}`,
@@ -503,7 +503,7 @@ export function analyzeStudioSettingChangeImpacts(
         detail: foreshadow.episode !== null
           ? `${foreshadow.episode}화 · ${role.ko}`
           : role.ko,
-        reasonKo: `이 복선의 ${role.ko}이 영향 받는 장면과 겹쳐요`,
+        reasonKo: resolveJosa(`이 복선의 ${role.ko}이(가) 영향 받는 장면과 겹쳐요`),
         reasonEn: `This foreshadow's ${role.en} overlaps an impacted scene`,
       });
     }

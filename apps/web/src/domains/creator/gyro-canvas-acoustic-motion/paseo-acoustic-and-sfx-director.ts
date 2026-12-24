@@ -33,6 +33,8 @@ import {
   type SfxSampleRateHz,
 } from "../wasm64/sfx-procedural-foley-haptic-bridge";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const PASEO_ACOUSTIC_SCHEMA_VERSION = "paseo-acoustic/1" as const;
 
 export type PaseoDeskMaterialId = "solid-oak" | "drafting-glass" | "aluminum-stand" | "felt-mat";
@@ -369,7 +371,7 @@ export function compilePaseoAcousticProfile(input: PaseoAcousticCompileInput): P
       role: "psychoacoustic-tuner",
       roleLabelKo: "심리음향 튜너",
       verdict: rawScratchQ > tunedScratchQ ? "tuned" : "pass",
-      summaryKo: `피크 게인 ${peakGain} 및 공명 Q ${tunedScratchQ}로 장시간 청취 피로를 억제하고 원시 삼각파 버즈를 차단했습니다.`,
+      summaryKo: resolveJosa(`피크 게인 ${peakGain} 및 공명 Q ${tunedScratchQ}(으)로 장시간 청취 피로를 억제하고 원시 삼각파 버즈를 차단했습니다.`),
     }),
     Object.freeze({
       role: "haptic-choreographer",

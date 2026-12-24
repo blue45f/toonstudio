@@ -46,7 +46,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
-import { useT } from "@/shared/lib/i18n";
+import { useT } from "@/shared/lib/i18n"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { productionToneClass, type ProductionTone } from "./production-tone";
 import { formatProductionDateTime } from "./production-format"; import { hubText } from "./production-hub-text";
 
@@ -285,7 +285,7 @@ function RiskDetail({
         toStatus,
         reason: transitionReason,
         expectedRiskRevision: risk.revision,
-      }, `${risk.title} 상태를 ${STATUS_LABELS[toStatus]}으로 변경했어요.`);
+      }, resolveJosa(`${risk.title} 상태를 ${STATUS_LABELS[toStatus]}(으)로 변경했어요.`));
       setReason("");
     } finally {
       setBusy(false);

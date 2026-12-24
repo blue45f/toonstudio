@@ -7,6 +7,8 @@
  *   불변 상태 전환으로 처리한다(전역 가변 저장소·Web Storage 미사용).
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type EmotionTone = "neutral" | "shout" | "whisper" | "monologue" | "narrator";
 export type BalloonShapeKind = "oval" | "spiky" | "cloud" | "box" | "dashed";
 
@@ -538,7 +540,7 @@ export function handoffCutStage(state: CutHandoffBoardState, request: HandoffCut
   if (targetStage !== "final-review") {
     const targetConflict = nextLeases.find((l) => l.cutId === request.cutId && l.stage === targetStage && l.status === "active");
     if (targetConflict) {
-      return { ok: false, state: { ...state, leases: normalizedLeases }, errorKo: `대상 공정 [${getStageLabelKo(targetStage)}]이 이미 ${targetConflict.holderName} 님에게 점유되어 있어요.` };
+      return { ok: false, state: { ...state, leases: normalizedLeases }, errorKo: resolveJosa(`대상 공정 [${getStageLabelKo(targetStage)}]이(가) 이미 ${targetConflict.holderName} 님에게 점유되어 있어요.`) };
     }
     const durationMs = Math.max(60000, Math.floor(request.nextLeaseDurationMs ?? 3600000));
     nextLease = {

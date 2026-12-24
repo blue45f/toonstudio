@@ -6,6 +6,8 @@
  * 실제 실행은 각 패널이 그대로 맡는다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type StudioAgentRouteId =
   | "episode-production"
   | "comic-director"
@@ -202,7 +204,7 @@ export function resolveStudioAgentEntry(input: {
     matchedBy,
     alternative,
     summaryKo: matched.available
-      ? `${matched.route.labelKo}으로 보낼게요.`
-      : `${matched.route.labelKo}은 지금 열 수 없어요. ${matched.blockedReasonKo ?? ""}`.trim(),
+      ? resolveJosa(`${matched.route.labelKo}(으)로 보낼게요.`)
+      : resolveJosa(`${matched.route.labelKo}은(는) 지금 열 수 없어요. ${matched.blockedReasonKo ?? ""}`).trim(),
   });
 }

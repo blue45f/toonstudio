@@ -44,7 +44,7 @@ import type {
   StudioPublishPreflightInput,
 } from "./studio-publish-preflight";
 import type { StudioSharedDocument } from "./workspace/shared-document-client";
-import type { WorkDetail } from "@/platform/creator-client";
+import type { WorkDetail } from "@/platform/creator-client"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioExportStageLike } from "./canvas/studio-stage-handle-types";
 import type { Location, NavigateFunction } from "react-router-dom";
 import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
@@ -786,8 +786,8 @@ export async function runStudioPageSavePipeline(
       setLoadedWork(invalidateStudioOwnerDetailAfterSharedSave);
       setSharedDocumentNotice(
         status === "published"
-          ? `공동 문서 revision ${saved.revision}로 게시 상태를 저장했어요.`
-          : `공동 문서 revision ${saved.revision}로 저장했어요.`
+          ? resolveJosa(`공동 문서 revision ${saved.revision}(으)로 게시 상태를 저장했어요.`)
+          : resolveJosa(`공동 문서 revision ${saved.revision}(으)로 저장했어요.`)
       );
     } else {
       const { createWork, updateWork } = await import("@/platform/creator-client");

@@ -33,6 +33,8 @@ import {
   type SurfaceVoiceCardSummary,
 } from "./pace-review-advisor";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface DivisionTriagedTaskAction {
   readonly taskId: string;
   readonly taskTitle: string;
@@ -326,7 +328,7 @@ export function buildDivisionQueueEnergyAndPerspectives(params: {
         : `${safeEp}의 입력·선행 점검 ${blockedOrStaleCount}건 중 "${doNowAction?.taskTitle ?? "최우선 작업"}"부터 해소하세요.`
       : en
         ? `Queue is healthy (${entries.length} task(s)) — execute "${doNowAction?.taskTitle ?? "next handoff"}" smoothly.`
-        : `분업 큐(${entries.length}건)가 안정적입니다. "${doNowAction?.taskTitle ?? "다음 인계 작업"}"을 바로 진행하세요.`;
+        : resolveJosa(`분업 큐(${entries.length}건)가 안정적입니다. "${doNowAction?.taskTitle ?? "다음 인계 작업"}"을(를) 바로 진행하세요.`);
 
   const faultLineRebuttal = en
     ? "Fast parallel handoff speed clashes with Dependency Auditor insisting on strict upstream revision parity."

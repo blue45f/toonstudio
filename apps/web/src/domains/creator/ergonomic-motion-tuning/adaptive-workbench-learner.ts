@@ -458,7 +458,7 @@ export function buildWorkbenchProposal(
         probability,
         reverseCount,
         bidirectionalAffinity: count + reverseCount,
-        rationaleKo: `${fromSpec.labelKo} 사용 후 ${Math.round(probability * 100)}% 확률로 ${toSpec.labelKo}로 전환됨 (${count}회)`,
+        rationaleKo: resolveJosa(`${fromSpec.labelKo} 사용 후 ${Math.round(probability * 100)}% 확률로 ${toSpec.labelKo}(으)로 전환됨 (${count}회)`),
         rationaleEn: `Switched from ${fromSpec.labelEn} to ${toSpec.labelEn} ${Math.round(probability * 100)}% of the time (${count}x)`,
       });
     }
@@ -582,7 +582,7 @@ export function buildWorkbenchProposal(
       usageCount: state.usageCounts[spec.id] ?? 0,
       partnerToolId,
       reasonKo: partnerSpec
-        ? resolveJosa(`${partnerSpec.labelKo}와 자주 교차하는 ${spec.labelKo}을(를) 왼손 홈키 ${freeKey}로 승격`)
+        ? resolveJosa(`${partnerSpec.labelKo}과(와) 자주 교차하는 ${spec.labelKo}을(를) 왼손 홈키 ${freeKey}로 승격`)
         : resolveJosa(`고빈도 도구 ${spec.labelKo}을(를) 왼손 즉시 호출 키 ${freeKey}로 승격`),
       reasonEn: partnerSpec
         ? `Promote ${spec.labelEn} (paired often with ${partnerSpec.labelEn}) to left-hand key ${freeKey}`

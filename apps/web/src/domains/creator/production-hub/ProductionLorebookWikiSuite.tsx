@@ -235,7 +235,7 @@ export function ProductionNotionLorebookWikiSuite() {
     const targetName =
       characters.find((c) => c.characterId === relTargetId)?.name ?? relTargetId;
     setNotice(
-      formatI18nTemplate(hubText("'{v0} ↔ {v1}' 인물 관계를 {v2}으로 저장했어요."), { v0: sourceName, v1: targetName, v2: relMirrorInverse ? "양방향 대칭 미러링(relation_toggle_inverse_on)" : "단방향" }),
+      formatI18nTemplate(hubText("'{v0} ↔ {v1}' 인물 관계를 {v2}(으)로 저장했어요."), { v0: sourceName, v1: targetName, v2: relMirrorInverse ? "양방향 대칭 미러링(relation_toggle_inverse_on)" : "단방향" }),
     );
   };
 

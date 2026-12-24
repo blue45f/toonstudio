@@ -533,7 +533,7 @@ export function buildContextualInterviewAnswer(options: {
       case "obstacle":
         return `‘${shortSeed}’에는 단 한 번만 선택할 수 있다는 뜻밖의 조건이 붙어 있었다`;
       case "turn":
-        return `우연인 줄 알았던 ‘${shortSeed}’이 사실 처음부터 나를 향해 열려 있었다는 걸 알게 된다. “이제 내 차례야.”`;
+        return resolveJosa(`우연인 줄 알았던 ‘${shortSeed}’이(가) 사실 처음부터 나를 향해 열려 있었다는 걸 알게 된다. “이제 내 차례야.”`);
       case "ending":
         return "망설임을 접고 직접 문을 열며, 어제와는 전혀 다른 내일이 시작된다";
       case "lesson":

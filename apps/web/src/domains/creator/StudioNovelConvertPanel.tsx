@@ -32,6 +32,7 @@ import { Link } from "react-router-dom";
 
 import { useUserAi } from "@/shared/ai/user-ai-store";
 import { USER_AI_SETTINGS_HREF } from "@/shared/ai/user-ai-types";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { summarizeAiKeyStatus } from "../integrations/api-key-hub/api-key-hub-model";
 import {
@@ -487,7 +488,7 @@ export function StudioNovelConvertPanel({
                         }}
                       >
                         <option value="auto">
-                          자동 — {autoMatch ? `${autoMatch.name}으로 연결` : "일치하는 인물 없음"}
+                          자동 — {autoMatch ? resolveJosa(`${autoMatch.name}(으)로 연결`) : "일치하는 인물 없음"}
                         </option>
                         <option value="none">연결 안 함</option>
                         {characters.map((character) => (

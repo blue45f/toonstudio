@@ -8,6 +8,7 @@ import { Check, Lock, Plus, RotateCcw, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { captureStoryAssetDeletion, restoreDeletedStoryAsset, type StoryAssetDeletion } from "./story-asset-undo";
 import { storyImageText as t } from "./story-image-copy";
 import {
@@ -277,7 +278,7 @@ export function PlotrConsistencyAssetStrip({
                     costumeOrMaterial: newAssetVisual || "직접 등록한 소재",
                   }),
                 }),
-                `소재 '${newAssetName.trim()}'를 추가했어요.`,
+                resolveJosa(`소재 '${newAssetName.trim()}'을(를) 추가했어요.`),
               );
               setNewAssetName("");
               setNewAssetVisual("");

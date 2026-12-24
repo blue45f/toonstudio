@@ -23,6 +23,8 @@ import {
   type WorkerEligibilityResult,
 } from "./toonmesh-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const DEFAULT_TILE_SIZE_PX = 256;
 const MIN_TILE_SIZE_PX = 64;
 const MAX_TILE_SIZE_PX = 1024;
@@ -103,9 +105,9 @@ export function classifyAndGuardWorkloadForToonMesh(
       metadataStripRequired: false,
       securityPolicyCode: "PRIVACY_LOCKED_LOCAL",
       rationaleKo: blockedPublicP2p
-        ? `${labelKo} 작업은 공개 Allowlist 대상이 아니므로 공용 P2P 전송을 차단하고 ${
+        ? resolveJosa(`${labelKo} 작업은 공개 Allowlist 대상이 아니므로 공용 P2P 전송을 차단하고 ${
             localTarget === "private-home-farm" ? "개인 홈팜" : "로컬 WebGPU/WASM64"
-          }(Tier 1)으로 안전 우회했습니다.`
+          }(Tier 1)(으)로 안전 우회했습니다.`)
         : blockedUnoptedBurst
           ? `${labelKo} 작업은 외부 버스트 전송을 차단하고 ${
               localTarget === "private-home-farm" ? "개인 홈팜" : "로컬 WebGPU/WASM64"

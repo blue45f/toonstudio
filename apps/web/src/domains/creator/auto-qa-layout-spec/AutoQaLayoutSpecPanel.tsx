@@ -8,6 +8,7 @@ import { AlertTriangle, CheckCircle2, Globe2, Lock, RotateCcw, Scissors, ShieldC
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   DEFAULT_BLOCKED_GATE_INPUT, DEFAULT_MULTILINGUAL_LETTERING_ENTRIES, LETTERING_TARGET_LANGS,
@@ -126,7 +127,7 @@ export function AutoQaLayoutSpecPanel({
     setGateInput((prev) => ({ ...prev, platformId: nextId }));
     const spec = WEBTOON_PLATFORM_SPECS[nextId];
     setStatusNotice(pick(
-      `플랫폼 프리셋을 ${spec.nameKo}(${spec.widthPx}×${spec.maxSliceHeightPx.toLocaleString("ko-KR")}px)으로 전환했어요.`,
+      resolveJosa(`플랫폼 프리셋을 ${spec.nameKo}(${spec.widthPx}×${spec.maxSliceHeightPx.toLocaleString("ko-KR")}px)(으)로 전환했어요.`),
       `Switched platform preset to ${spec.nameEn} (${spec.widthPx}x${spec.maxSliceHeightPx.toLocaleString("en-US")}px).`,
     ));
   };

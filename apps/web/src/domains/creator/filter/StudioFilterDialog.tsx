@@ -1510,7 +1510,7 @@ export function StudioFilterDialog({
                 className="text-xs leading-relaxed text-fg-3"
               >
                 현재 선택{selectionInverted ? "(반전)" : ""}
-                {selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로
+                {selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}을 마스크로
                 저장해요. 미리보기는 필터 값 확인을 위해 전체 이미지로 보이며, 적용 뒤에는
                 필터 마스크에 계속 칠할 수 있어요.
               </p>

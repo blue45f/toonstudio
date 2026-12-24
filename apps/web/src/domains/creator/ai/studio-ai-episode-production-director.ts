@@ -9,7 +9,7 @@
  */
 
 import { CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
-import { StudioAiStoryboardDirector, type StoryboardCutPlan } from "./studio-ai-storyboard-director";
+import { StudioAiStoryboardDirector, type StoryboardCutPlan } from "./studio-ai-storyboard-director"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export const STUDIO_AI_PRODUCTION_MODES = ["fast", "balanced", "quality"] as const;
 export type StudioAiProductionMode = (typeof STUDIO_AI_PRODUCTION_MODES)[number];
@@ -757,9 +757,9 @@ export function planStudioAiEpisodeProduction(
       severity: "warning",
       category: "costume",
       title: "의상 버전 전환이 설명되지 않았어요",
-      description: `${costumeConflicts
+      description: resolveJosa(`${costumeConflicts
         .map((conflict) => `${conflict.character}: ${conflict.costumes.join(" → ")}`)
-        .join(" / ")}가 감지됐지만 환복·시간 전환 지시가 없어요.`,
+        .join(" / ")}이(가) 감지됐지만 환복·시간 전환 지시가 없어요.`),
       resolution: "장면별 의상 버전을 붙이거나 환복 전환 문장을 추가하세요.",
       params: { detail: costumeConflicts.map((conflict) => `${conflict.character}: ${conflict.costumes.join(" → ")}`).join(" / ") },
     });

@@ -33,6 +33,8 @@ import {
   type WorldLocationSpec,
 } from "./timeline-canon-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface PreparedEvent {
   readonly raw: EpisodeTimelineEvent;
   readonly parsedDate: ParsedWorldDate | null;
@@ -354,7 +356,7 @@ export function auditSimultaneousLocationTeleports(
           relatedEventIds: [prev.raw.eventId, curr.raw.eventId],
           characterIds: [ch.characterId],
           threadId: null,
-          messageKo: `${ch.nameKo}가 ${prev.raw.worldDateIso} ${prevLocName}(${prev.raw.eventId})에서 ${curr.raw.worldDateIso} ${currLocName}(${curr.raw.eventId})로 ${dayDelta}일 만에 이동했어요(최소 필요 ${requiredMinDays}일).`,
+          messageKo: resolveJosa(`${ch.nameKo}이(가) ${prev.raw.worldDateIso} ${prevLocName}(${prev.raw.eventId})에서 ${curr.raw.worldDateIso} ${currLocName}(${curr.raw.eventId})(으)로 ${dayDelta}일 만에 이동했어요(최소 필요 ${requiredMinDays}일).`),
           fixHintKo: "이동 경과일을 확보하거나 동일 권역 씬으로 묶고, 원거리 이동이라면 중간 이동 전환 씬을 삽입하세요.",
         });
       }
@@ -490,7 +492,7 @@ export function auditForeshadowThreads(
           relatedEventIds: [thread.setupEventId],
           characterIds: [],
           threadId: thread.threadId,
-          messageKo: `[${impLabel}] ${thread.setupEpisode}화 설치 복선 「${thread.titleKo}」이 ${reasonKo}`,
+          messageKo: resolveJosa(`[${impLabel}] ${thread.setupEpisode}화 설치 복선 「${thread.titleKo}」이(가) ${reasonKo}`),
           fixHintKo: "회수 씬을 연표에 추가하거나, 속편 이월 복선이면 속편 보류 플래그를 명시하세요.",
         });
       } else {

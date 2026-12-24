@@ -8,6 +8,8 @@
  * 순수 메모리 결정론적 연산(외부 I/O · 브라우저 스토리지 · 변경 가능 전역 저장소 없음).
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type CausalitySeverity = "critical" | "warning" | "info";
 export type ForeshadowImportance = "core" | "major" | "minor";
 export type ContinuityCategory = "scar-injury" | "key-prop" | "season-weather";
@@ -385,7 +387,7 @@ function detectCausalDag(
         targetId: list[0] ?? "dag",
         titleKo: `순환 인과 모순 감지 (${list.length}개 복선)`,
         titleEn: `Causal Cycle Detected (${list.length} threads)`,
-        detailKo: `복선 [${list.join(" → ")}]가 서로 선행 조건을 순환 참조해 DAG가 깨졌어요.`,
+        detailKo: resolveJosa(`복선 [${list.join(" → ")}]이(가) 서로 선행 조건을 순환 참조해 DAG가 깨졌어요.`),
         detailEn: `Threads [${list.join(" -> ")}] form a circular dependency breaking DAG acyclicity.`,
         suggestionKo: `순환 고리의 역방향 간선을 제거해 단일 방향 인과선으로 정리하세요.`,
         suggestionEn: `Remove the back-edge in the cycle to restore an acyclic causal timeline.`,
@@ -629,7 +631,7 @@ function auditContinuity(
             targetId: curr.observationId,
             titleKo: `계절·배경 연속성 불일치: ${curr.entityNameKo}`,
             titleEn: `Season/Weather Mismatch: ${curr.entityNameEn}`,
-            detailKo: `EP.${prev.episode}(${prev.stateLabelKo}) → EP.${curr.episode}(${curr.stateLabelKo})로 시간 경과 표기 없이 급변했어요.`,
+            detailKo: resolveJosa(`EP.${prev.episode}(${prev.stateLabelKo}) → EP.${curr.episode}(${curr.stateLabelKo})(으)로 시간 경과 표기 없이 급변했어요.`),
             detailEn: `Abrupt jump from ${prev.stateLabelEn} (EP.${prev.episode}) to ${curr.stateLabelEn} (EP.${curr.episode}) with no time-skip cue.`,
             suggestionKo: `시간 경과 캡션을 추가하거나 배경 계절과 의상을 직전 회차에 맞추세요.`,
             suggestionEn: `Add an explicit time-skip caption or match foliage and wardrobe to prior episode.`,

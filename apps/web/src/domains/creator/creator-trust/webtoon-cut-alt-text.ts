@@ -313,8 +313,8 @@ function formatSfxClause(
   if (locale === "ko") {
     const nuance = [intensity, meaning ? `(${meaning})` : ""].filter(Boolean).join(" ");
     return nuance
-      ? `효과음 '${text}'가 ${nuance} 울린다.`
-      : `효과음 '${text}'가 화면에 연출된다.`;
+      ? resolveJosa(`효과음 '${text}'이(가) ${nuance} 울린다.`)
+      : resolveJosa(`효과음 '${text}'이(가) 화면에 연출된다.`);
   }
 
   const nuance = [intensity, meaning ? `(${meaning})` : ""].filter(Boolean).join(" ");

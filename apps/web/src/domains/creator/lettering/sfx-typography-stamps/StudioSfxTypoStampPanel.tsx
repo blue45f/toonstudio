@@ -28,6 +28,7 @@ import {
 } from "./sfx-typo-engine";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface StudioSfxTypoStampPanelProps {
   readonly projectId: string;
@@ -118,14 +119,14 @@ export function StudioSfxTypoStampPanel({
     const swapped = swapSfxLocalizedText(spec, clean, targetLocale);
     setSpec(swapped);
     setNotice(
-      `스타일·배치(${swapped.placement.x}, ${swapped.placement.y})를 유지한 채 "${swapped.text}"(${SFX_LOCALE_LABELS[targetLocale]})로 교체했어요.`,
+      resolveJosa(`스타일·배치(${swapped.placement.x}, ${swapped.placement.y})를 유지한 채 "${swapped.text}"(${SFX_LOCALE_LABELS[targetLocale]})(으)로 교체했어요.`),
     );
   };
 
   const handleRestoreOriginal = () => {
     const restored = swapSfxLocalizedText(spec, spec.originalText, "ko");
     setSpec(restored);
-    setNotice(`원문 "${spec.originalText}"으로 복원했어요.`);
+    setNotice(resolveJosa(`원문 "${spec.originalText}"(으)로 복원했어요.`));
   };
 
   const handleSaveStamp = () => {

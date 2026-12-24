@@ -27,6 +27,7 @@ import {
   studioChromeIconClass,
 } from "../workspace/chrome-ui";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   AUXILIARY_TEXT_CLASS,
   focusClass,
@@ -472,7 +473,7 @@ export function WorkspaceManageCatalogSection({
                       className="mt-2 border-t border-bad/25 pt-2"
                     >
                       <p className="text-xs leading-relaxed text-fg-2">
-                        “{workspace.name}”을 삭제할까요? 원고 내용은 삭제되지 않아요.
+                        {resolveJosa(`“${workspace.name}”을(를) 삭제할까요? 원고 내용은 삭제되지 않아요.`)}
                         {active && dirty ? " 저장하지 않은 배치 변경도 사라져요." : ""}
                       </p>
                       <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-1.5">

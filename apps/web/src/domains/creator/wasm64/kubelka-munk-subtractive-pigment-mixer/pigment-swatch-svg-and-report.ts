@@ -27,6 +27,8 @@ import {
 } from "./wet-medium-glazing-and-backrun";
 import type { SubtractivePigmentWgslValidationReport } from "./subtractive-pigment-wgsl";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type PigmentAuditGrade = "PASS" | "WARN" | "FAIL";
 
 export interface PigmentRecipeManifestInput {
@@ -696,7 +698,7 @@ export function summarizePigmentMixAuditKo(
     : `[${grade}] ${pigmentPairLabelKo} 채색 물리 기준 ${String(failedChecks.length)}건 점검 필요${dateSuffix}`;
 
   const summaryParagraphKo = passed
-    ? `${pigmentPairLabelKo} 50:50 혼합에서 Kubelka-Munk 10-밴드 모델은 OKLCH 채도 ${comparison.subtractiveMidpoint.oklch.c.toFixed(3)}(색상각 ${comparison.subtractiveMidpoint.oklch.h.toFixed(1)}°)를 기록해 일반 RGB 선형 보간(${comparison.rgbLinearMidpointOklch.c.toFixed(3)})의 회색화 현상을 해소했어요. ${medium.nameKo} 2D 타일은 질량 보존 오차 ${backrun.massConservationRelativeError.toExponential(2)}로 안정 수렴했어요.`
+    ? resolveJosa(`${pigmentPairLabelKo} 50:50 혼합에서 Kubelka-Munk 10-밴드 모델은 OKLCH 채도 ${comparison.subtractiveMidpoint.oklch.c.toFixed(3)}(색상각 ${comparison.subtractiveMidpoint.oklch.h.toFixed(1)}°)을(를) 기록해 일반 RGB 선형 보간(${comparison.rgbLinearMidpointOklch.c.toFixed(3)})의 회색화 현상을 해소했어요. ${medium.nameKo} 2D 타일은 질량 보존 오차 ${backrun.massConservationRelativeError.toExponential(2)}(으)로 안정 수렴했어요.`)
     : `${pigmentPairLabelKo} 채색 검증에서 ${failedChecks.map((f) => f.labelKo).join(", ")} 항목이 기준을 충족하지 못했어요. 해당 파라미터와 셰이더 구성을 확인한 뒤 다시 검증하세요.`;
 
   const bulletLinesKo: readonly string[] = checks.map(

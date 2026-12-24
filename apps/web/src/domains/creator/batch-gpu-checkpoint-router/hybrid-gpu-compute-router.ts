@@ -7,6 +7,8 @@
  *   초기 미매칭 `reservedKrw > 0` 거부, `hardCapEnforced: false` 소프트캡 경고/명시 초과 승인 구분
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const HYBRID_GPU_WORKLOAD_KINDS = [
   "realtime-brush-stroke",
   "tile-composite-2d",
@@ -481,8 +483,8 @@ export function routeHybridGpuComputeJob(
       blockReasonCode: "none",
       explanationKo:
         throttle === "eco-half-rate"
-          ? `${descriptor.labelKo}을 로컬 WebGPU 저전력 리듬으로 우선 실행합니다.`
-          : `${descriptor.labelKo}을 로컬 WebGPU 파이프라인에서 즉시 실행합니다.`,
+          ? resolveJosa(`${descriptor.labelKo}을(를) 로컬 WebGPU 저전력 리듬으로 우선 실행합니다.`)
+          : resolveJosa(`${descriptor.labelKo}을(를) 로컬 WebGPU 파이프라인에서 즉시 실행합니다.`),
     });
   }
 
@@ -506,7 +508,7 @@ export function routeHybridGpuComputeJob(
       softCapOverrunWarning: false,
       localThrottleMode: "full",
       blockReasonCode: "none",
-      explanationKo: `로컬 WebGPU 여유 자원이 충분해 서버 비용 없이 ${descriptor.labelKo}을 온디바이스에서 처리합니다.`,
+      explanationKo: resolveJosa(`로컬 WebGPU 여유 자원이 충분해 서버 비용 없이 ${descriptor.labelKo}을(를) 온디바이스에서 처리합니다.`),
     });
   }
 

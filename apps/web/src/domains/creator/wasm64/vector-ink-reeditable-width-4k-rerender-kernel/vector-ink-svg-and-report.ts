@@ -23,6 +23,8 @@ import type {
 } from "./vector-intersection-eraser";
 import type { VectorVsRasterUpscaleComparison } from "./vector-ink-sdf-rerender-and-wgsl";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface VectorInkAuditSvgOptions {
   readonly titleOverrideKo?: string;
   readonly eraserResult?: VectorIntersectionEraseResult;
@@ -469,7 +471,7 @@ export function summarizeVectorInkKernelKo(
   // 4K/600DPI SDF 재렌더링 비교 요약
   const verdictKo = comparison.passedAdvantageGate ? "합격" : "기준 미달(재검토 필요)";
   lines.push(
-    `해상도 독립 재렌더링(${String(comparison.upscaleFactor)}배 · ${String(comparison.targetDpi)} DPI): 벡터 SDF 에지 선명도 ${comparison.vectorEdgeAcutance.toFixed(3)} 대 래스터 확대 ${comparison.rasterUpscaleEdgeAcutance.toFixed(3)}로 ${ratioText}배 우위를 기록했어요.`,
+    resolveJosa(`해상도 독립 재렌더링(${String(comparison.upscaleFactor)}배 · ${String(comparison.targetDpi)} DPI): 벡터 SDF 에지 선명도 ${comparison.vectorEdgeAcutance.toFixed(3)} 대 래스터 확대 ${comparison.rasterUpscaleEdgeAcutance.toFixed(3)}(으)로 ${ratioText}배 우위를 기록했어요.`),
   );
   lines.push(
     `경계 번짐 폭: 벡터 SDF ${comparison.vectorTransitionBandPx.toFixed(2)}px vs 래스터 확대 ${comparison.rasterUpscaleTransitionBandPx.toFixed(2)}px (번짐 ${comparison.transitionTighteningRatio.toFixed(2)}배 축소) — 최종 판정: ${verdictKo}.`,

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface StudioSplitWipeOverlayProps {
   readonly ratio: number;
@@ -179,7 +180,7 @@ export function StudioSplitWipeOverlay({
   };
 
   const resolvedAriaLabel =
-    ariaLabel ?? bt(`${leftLabel}과 ${rightLabel} 비교 분할선`, `Compare ${leftLabel} and ${rightLabel}`);
+    ariaLabel ?? bt(resolveJosa(`${leftLabel}과(와) ${rightLabel} 비교 분할선`), `Compare ${leftLabel} and ${rightLabel}`);
 
   return (
     <div

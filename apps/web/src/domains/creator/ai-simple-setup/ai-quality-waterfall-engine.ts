@@ -28,6 +28,8 @@ import {
   type UserByokProviderId,
 } from "./ai-quality-waterfall-catalog";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   AI_DEFAULT_TIER1_FREE_TOKENS,
   AI_DEFAULT_TIER2_FREE_TOKENS,
@@ -405,7 +407,7 @@ function resolveActiveTierSummary(
       needsUserKeyPrompt: false,
       signalTone: "good",
       headlineKo: "내 API 키로 최상 품질 연결됨",
-      sublineKo: `${tier3.providerLabelKo}(${tier3.modelId})로 바로 작업해요. 키는 상위 보안 저장소에 위임돼요.`,
+      sublineKo: resolveJosa(`${tier3.providerLabelKo}(${tier3.modelId})(으)로 바로 작업해요. 키는 상위 보안 저장소에 위임돼요.`),
     };
   }
   if (!serverPoolConnected) {

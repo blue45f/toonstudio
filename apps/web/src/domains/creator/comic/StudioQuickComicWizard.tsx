@@ -36,7 +36,7 @@ import {
   type QuickComicDraft,
 } from "./studio-quick-comic-plan";
 
-import type { ComipoAssemblyInput } from "../workspace/quick-comic-assembly";
+import type { ComipoAssemblyInput } from "../workspace/quick-comic-assembly"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface StudioQuickComicWizardProps {
   onApply: (input: ComipoAssemblyInput) => void;
@@ -409,7 +409,7 @@ export function StudioQuickComicWizard({
     if (!layout) return;
     selectLayout(layout);
     setAssistantMessage(
-      `추천 레이아웃 ‘${layout.label}’을 적용했어요. ${preflight.recommendation.reason}`
+      resolveJosa(`추천 레이아웃 ‘${layout.label}’을(를) 적용했어요. ${preflight.recommendation.reason}`)
     );
   }
 

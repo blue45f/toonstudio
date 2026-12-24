@@ -1,6 +1,8 @@
 import type { StudioAiJobStatus } from "../studio-ai-job";
 import type { StudioCandidateComparison } from "./generation-detail-model";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /**
  * 후보 채택을 검토·승인 흐름으로 잇는 순수 모델.
  *
@@ -128,7 +130,7 @@ export interface AdoptionApprovalRecord {
 
 function requireText(value: string, label: string): string {
   const trimmed = value.trim();
-  if (!trimmed) throw new Error(`${label}이 비어 있어 승인 기록을 남길 수 없어요.`);
+  if (!trimmed) throw new Error(resolveJosa(`${label}이(가) 비어 있어 승인 기록을 남길 수 없어요.`));
   return trimmed;
 }
 

@@ -15,6 +15,7 @@ import {
 } from "./studio-live-mutation-guard";
 
 import { parseStudioLiveLockResourceScope } from "@/shared/lib/studio-live-lock-resource";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 
 export const STUDIO_LIVE_LAYER_OWNERSHIP_VERSION =
@@ -433,7 +434,7 @@ export function studioLiveSelectionEditGate(input: {
     allowed: false,
     reason:
       summary.blockedCount === 1
-        ? `${who}가 선택한 레이어를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.`
+        ? resolveJosa(`${who}이(가) 선택한 레이어를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.`)
         : `${who} 등이 선택한 레이어 ${summary.blockedCount}개를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.`,
     summary,
   });

@@ -23,6 +23,8 @@ import type {
   StudioFinishQualitySeverity,
 } from "./studio-finish-quality";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const SEVERITY_META: Readonly<
   Record<
     StudioFinishQualitySeverity,
@@ -164,7 +166,7 @@ function IssueRow({
       <button
         type="button"
         onClick={() => onSelect(issue)}
-        aria-label={`${issue.title}, ${locationText(issue)}로 이동`}
+        aria-label={resolveJosa(`${issue.title}, ${locationText(issue)}(으)로 이동`)}
         className="flex w-full items-start gap-2.5 px-3 py-3 transition-colors hover:bg-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/65"
       >
         {content}

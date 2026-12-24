@@ -156,7 +156,7 @@ export function auditSpatialPropAndChronologyState(
           cutId: cut.id,
           cutNumber: i + 1,
           entityName: loc,
-          messageKo: `${i + 1}컷('${loc}') 조명이 직전 '${DIURNAL_LABELS[prevPhase]}'에서 시간 경과 설명 없이 '${DIURNAL_LABELS[phase]}'으로 역행했어요.`,
+          messageKo: resolveJosa(`${i + 1}컷('${loc}') 조명이 직전 '${DIURNAL_LABELS[prevPhase]}'에서 시간 경과 설명 없이 '${DIURNAL_LABELS[phase]}'(으)로 역행했어요.`),
         });
       }
     }

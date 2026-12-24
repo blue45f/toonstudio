@@ -290,7 +290,7 @@ export function StudioInterchangeLossPreviewDialog({
               변환 전 손실 확인
             </h2>
             <p id={descriptionId} className="mt-0.5 break-words text-xs leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
-              <span className="font-semibold text-fg-2">{summary.fileName}</span>을 가져온 뒤 유지되는 내용을 먼저 확인하세요.
+              <span className="font-semibold text-fg-2">{summary.fileName}</span> 파일을 가져온 뒤 유지되는 내용을 먼저 확인하세요.
             </p>
           </div>
           <button

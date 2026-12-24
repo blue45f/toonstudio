@@ -30,6 +30,8 @@ import {
   type LivingSpriteState, type SpriteControlInput, type Vec2,
 } from "./sprite-physics-engine";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type LivingStudioTabId = "sprite-physics" | "atmosphere-wheel" | "avatar-room-pomodoro";
 
 export interface StudioVirtualSpaceLivingPanelProps {
@@ -210,7 +212,7 @@ export function StudioVirtualSpaceLivingPanel({
     setGazePresetId(presetId);
     const chosen = GAZE_PRESETS.find((g) => g.id === presetId) ?? GAZE_PRESETS[0];
     runSpriteFrames(moveHeading, 10, sprinting, chosen.pointerTarget);
-    setStatusMessage(`시선 추적 목표를 '${chosen.labelKo}'로 전환했어요.`);
+    setStatusMessage(resolveJosa(`시선 추적 목표를 '${chosen.labelKo}'(으)로 전환했어요.`));
   };
 
   const handleBurstParticle = (kind: AtmosphereParticleKind): void => {
@@ -239,7 +241,7 @@ export function StudioVirtualSpaceLivingPanel({
     setSelectedRoomId(room.id);
     setTimeOfDay(room.recommendedTimeOfDay);
     setParticles((prev) => stepAtmosphereParticles({ ...prev, weatherPreset: room.recommendedWeather }, 0.3));
-    setStatusMessage(`테마 스튜디오 '${room.nameKo}'로 전환하고 권장 광원·날씨를 맞췄어요.`);
+    setStatusMessage(resolveJosa(`테마 스튜디오 '${room.nameKo}'(으)로 전환하고 권장 광원·날씨를 맞췄어요.`));
   };
 
   const handleGridCellClick = (col: number, row: number): void => {
@@ -481,7 +483,7 @@ export function StudioVirtualSpaceLivingPanel({
                     data-testid={`weather-${preset.id}`}
                     onClick={() => {
                       setParticles((prev) => stepAtmosphereParticles({ ...prev, weatherPreset: preset.id as WeatherMoodPresetId }, 0.5));
-                      setStatusMessage(`날씨·감정 파티클 프리셋을 '${preset.labelKo}'로 변경했어요.`);
+                      setStatusMessage(resolveJosa(`날씨·감정 파티클 프리셋을 '${preset.labelKo}'(으)로 변경했어요.`));
                     }}
                     className={particles.weatherPreset === preset.id ? BTN_ACTIVE : BTN_OUTLINE}
                   >
@@ -722,7 +724,7 @@ export function StudioVirtualSpaceLivingPanel({
                       type="button"
                       onClick={() => {
                         setPomodoro((prev) => switchPomodoroPreset(prev, preset.id as PomodoroPresetId));
-                        setStatusMessage(`로컬 뽀모도로 프리셋을 '${preset.labelKo}'로 변경했어요.`);
+                        setStatusMessage(resolveJosa(`로컬 뽀모도로 프리셋을 '${preset.labelKo}'(으)로 변경했어요.`));
                       }}
                       className={pomodoro.presetId === preset.id ? BTN_ACTIVE : BTN_OUTLINE}
                     >

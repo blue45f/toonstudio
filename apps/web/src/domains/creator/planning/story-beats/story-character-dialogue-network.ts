@@ -6,6 +6,8 @@
 import type { ScriptSceneCard } from "../../writer-room/studio-scrivenings-snapshot-codex";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type KoreanHonorificRegister = "polite" | "casual" | "neutral";
 
 export const HONORIFIC_REGISTER_LABELS_KO: Readonly<Record<KoreanHonorificRegister, string>> =
@@ -257,7 +259,7 @@ export function analyzeCharacterDialogueNetwork(
           driftedRegister: s.register,
           originalText: s.text,
           suggestedText,
-          messageKo: `#${s.cutNumber}컷 ${s.speaker}→${s.addressee} 대사가 평소 ${HONORIFIC_REGISTER_LABELS_KO[dominant]}에서 ${HONORIFIC_REGISTER_LABELS_KO[s.register]}로 흔들렸어요.`,
+          messageKo: resolveJosa(`#${s.cutNumber}컷 ${s.speaker}→${s.addressee} 대사가 평소 ${HONORIFIC_REGISTER_LABELS_KO[dominant]}에서 ${HONORIFIC_REGISTER_LABELS_KO[s.register]}(으)로 흔들렸어요.`),
         });
       }
     }

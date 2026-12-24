@@ -6,6 +6,8 @@
  * 결정론적으로 동작해야 같은 원화가 언제나 같은 모델(같은 해시)을 만든다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const STUDIO_LIFT3D_REVISION = 1 as const;
 
 export const STUDIO_LIFT3D_LIMITS = Object.freeze({
@@ -218,7 +220,7 @@ export function clampStudioLift3dResolution(
       resolution: fallback,
       warning: studioLift3dWarning(
         "resolution-clamped",
-        `해상도 값이 유효하지 않아 기본값 ${fallback}으로 대체했어요`,
+        resolveJosa(`해상도 값이 유효하지 않아 기본값 ${fallback}(으)로 대체했어요`),
       ),
     };
   }
@@ -226,7 +228,7 @@ export function clampStudioLift3dResolution(
   const clamped = Math.min(upper, Math.max(minResolution, rounded));
   if (clamped === rounded) return { resolution: clamped, warning: null };
   const reason = upper < maxResolution
-    ? `레이어를 겹쳐 쌓느라 상한이 ${upper}으로 내려가, 해상도를 ${clamped}으로 조정했어요`
-    : `해상도를 ${minResolution}~${upper} 범위의 ${clamped}으로 조정했어요`;
+    ? resolveJosa(`레이어를 겹쳐 쌓느라 상한이 ${upper}(으)로 내려가, 해상도를 ${clamped}(으)로 조정했어요`)
+    : resolveJosa(`해상도를 ${minResolution}~${upper} 범위의 ${clamped}(으)로 조정했어요`);
   return { resolution: clamped, warning: studioLift3dWarning("resolution-clamped", reason) };
 }

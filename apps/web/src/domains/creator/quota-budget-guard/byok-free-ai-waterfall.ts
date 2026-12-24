@@ -41,6 +41,8 @@ import {
   toSafeNonNegative,
 } from "./zero-overage-quota-guard";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   AI_FREE_EXHAUSTED_NOTICE_KO,
   AI_HARD_CUTOFF_PERCENT,
@@ -280,8 +282,8 @@ export function routeAiWaterfallRequest(
       requestBodyFragment: meta.id === "openrouter-byok-deny" ? { provider: { data_collection: "deny" } } : undefined,
       skippedTiers: skipped,
       userNoticeKo: meta.trainingOptOutGuaranteed
-        ? `사용자 ${meta.labelKo}(BYOK)로 직접 연결했습니다. 월 기본 크레딧·공용 쿼터는 차감되지 않습니다.`
-        : `사용자 ${meta.labelKo}(BYOK)로 연결했습니다. 무료 키 약관상 학습 미사용이 보장되지 않으므로 비공개 원고 입력에 주의하세요.`,
+        ? resolveJosa(`사용자 ${meta.labelKo}(BYOK)(으)로 직접 연결했습니다. 월 기본 크레딧·공용 쿼터는 차감되지 않습니다.`)
+        : resolveJosa(`사용자 ${meta.labelKo}(BYOK)(으)로 연결했습니다. 무료 키 약관상 학습 미사용이 보장되지 않으므로 비공개 원고 입력에 주의하세요.`),
     };
   };
 

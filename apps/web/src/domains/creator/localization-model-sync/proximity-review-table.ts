@@ -3,6 +3,8 @@
  * WebRTC 화면공유 시그널링 유한 상태 머신(FSM).
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type ReviewPinCategory = "composition" | "dialogue" | "anatomy" | "lighting" | "pacing";
 
 export interface ProximityParticipant {
@@ -260,7 +262,7 @@ export function transitionScreenShareState(
   switch (event.type) {
     case "request-share": {
       if (state.status !== "idle" && state.status !== "ended" && state.status !== "error") {
-        return reject(`현재 '${state.presenterName ?? "발표자"}'가 화면을 공유 중이에요. 종료 후 전환하세요.`);
+        return reject(resolveJosa(`현재 '${state.presenterName ?? "발표자"}'이(가) 화면을 공유 중이에요. 종료 후 전환하세요.`));
       }
       return bump(
         {

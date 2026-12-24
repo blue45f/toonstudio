@@ -8,6 +8,7 @@
  */
 import { Brush, ChevronDown, Compass, Droplets, FileCode2, Grid, Layers, Palette, PenTool, Printer, SlidersHorizontal, SunMedium, Volume2 } from "lucide-react";
 import { useState } from "react";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   bakeCutAnisotropicKuwaharaOnDevice,
   buildEpisodeOklab3dCubeLut,
@@ -76,7 +77,7 @@ export function StoryCutPsdExportButton({ document: storyDoc, cut, inkThreshold,
       const psdBytes = await exportCutSeparatedPsdBytes(storyDoc, cut, inkThreshold);
       if (triggerStoryPsdDownload(`${safeName}-4layers.psd`, psdBytes)) {
         setStatusKo(
-          `${cut.sceneTitle}을 배경·셀채색·조명·선화 4레이어 PSD(${psdBytes.byteLength.toLocaleString()}B)로 내보냈어요.`,
+          resolveJosa(`${cut.sceneTitle}을(를) 배경·셀채색·조명·선화 4레이어 PSD(${psdBytes.byteLength.toLocaleString()}B)로 내보냈어요.`),
         );
         return;
       }
@@ -121,7 +122,7 @@ export function StoryCutPsdExportButton({ document: storyDoc, cut, inkThreshold,
     if (disabled) return;
     const svg = exportCutRisographPressPlatesSvg(storyDoc, cut, "indigo-fluopink");
     if (triggerStoryTextDownload(`${safeName}-riso-plates.svg`, svg, "image/svg+xml;charset=utf-8")) {
-      setStatusKo(`${cut.sceneTitle}을 75°·15° 무모아레 2도 별색 리소그라프 분판 원판(.svg)으로 내보냈어요.`);
+      setStatusKo(resolveJosa(`${cut.sceneTitle}을(를) 75°·15° 무모아레 2도 별색 리소그라프 분판 원판(.svg)으로 내보냈어요.`));
       return;
     }
     setStatusKo("리소 분판 원판(.svg)을 내려받지 못했어요.");
@@ -425,7 +426,7 @@ export function StoryCutNprBakeControls({
                 onBake(
                   (prev, sourceBuffer) =>
                     bakeCutRisographDuotoneOnDevice(prev, cut.id, "indigo-fluopink", sourceBuffer),
-                  `${cut.sceneTitle}을 75°·15° 로제트 망점 인디고×형광핑크 2도 별색 리소그라프 판화로 베이킹했어요.`,
+                  resolveJosa(`${cut.sceneTitle}을(를) 75°·15° 로제트 망점 인디고×형광핑크 2도 별색 리소그라프 판화로 베이킹했어요.`),
                 )
               }
               className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}

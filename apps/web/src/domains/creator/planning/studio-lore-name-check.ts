@@ -277,7 +277,7 @@ export function checkLoreNames(
           found: token.text,
           suggestion: best.surface + particle,
           sourceId: best.entry.sourceId,
-          message: `"${token.text}": 사전의 "${best.entry.canonical}" 표기와 비슷해요. 같은 대상이라면 정본 "${best.surface}"로 맞추는 게 좋아요.`,
+          message: resolveJosa(`"${token.text}": 사전의 "${best.entry.canonical}" 표기와 비슷해요. 같은 대상이라면 정본 "${best.surface}"(으)로 맞추는 게 좋아요.`),
         });
       }
     }
@@ -319,7 +319,7 @@ export function checkLoreNames(
           found: occurrence.surface,
           suggestion: entry.canonical,
           sourceId,
-          message: `"${occurrence.surface}"는 "${entry.canonical}"의 별칭인데, 이 글에서는 정본 "${entry.canonical}"도 함께 쓰였어요. 한 글 안에서는 하나로 통일하는 게 좋아요.`,
+          message: resolveJosa(`"${occurrence.surface}"은(는) "${entry.canonical}"의 별칭인데, 이 글에서는 정본 "${entry.canonical}"도 함께 쓰였어요. 한 글 안에서는 하나로 통일하는 게 좋아요.`),
         });
       }
     }

@@ -24,6 +24,8 @@ import {
 } from "../../assistant/webtoon-platform-spec-validator";
 import type { ExportFormat } from "../../export/studio-export";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /** 발행 규격 프리셋 — 내보내기 다이얼로그의 "게시 목적지" 선택과 1:1로 대응한다. */
 export type PublishSpecPresetId = "canvas" | "tapas" | "toonstudio";
 
@@ -300,7 +302,7 @@ export function validatePublishSpecThumbnails(
       issues.push({
         severity: "warning",
         code: "thumbnail-missing",
-        message: `${spec.label}(${spec.width}×${spec.height})이 없어요. 자동 최적화에서 생성할 수 있어요.`,
+        message: resolveJosa(`${spec.label}(${spec.width}×${spec.height})이(가) 없어요. 자동 최적화에서 생성할 수 있어요.`),
       });
       continue;
     }

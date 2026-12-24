@@ -6,6 +6,8 @@
  * - 난이도 가중치 외주 정산 및 플랫폼 사전 QC는 `large-studio-settlement-qc-engine.ts`에서 함께 재노출한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   CUT_DIFFICULTY_TIERS,
   DEFAULT_PLATFORM_QC_INPUT,
@@ -257,7 +259,7 @@ export function detectDominoDelayRisk(
         sourceStageLabelKo: episode.stageLabelKo,
         impactedEpisodes: [episode.episodeNumber],
         cascadedDelayHours: cascadedDownstream,
-        deadlineImpactKo: `Ep.${episode.episodeNumber} ${episode.stageLabelKo}가 ${episode.delayHours}시간 지연되어 ${episode.nextStageLabelKo} 착수 버퍼가 ${cascadedDownstream}시간 잠식돼요.`,
+        deadlineImpactKo: resolveJosa(`Ep.${episode.episodeNumber} ${episode.stageLabelKo}이(가) ${episode.delayHours}시간 지연되어 ${episode.nextStageLabelKo} 착수 버퍼가 ${cascadedDownstream}시간 잠식돼요.`),
         mitigationKo: `${episode.stageLabelKo} 유휴 보조 인력 투입 또는 난이도 높은 배경 컷 우선 분리가 필요해요.`,
       });
     }

@@ -481,7 +481,7 @@ export function StudioProjectTeamKanbanBridge({
                     <Send size={12} aria-hidden="true" />
                     <span className="truncate">
                       {nextMeta
-                        ? bt(`${nextMeta.ko.replace(/^\d+\.\s*/u, "")}으로 인계`, `Hand off to ${nextMeta.en}`)
+                        ? bt(resolveJosa(`${nextMeta.ko.replace(/^\d+\.\s*/u, "")}(으)로 인계`), `Hand off to ${nextMeta.en}`)
                         : bt("최종 승인 기록", "Record final approval")}
                     </span>
                   </button>

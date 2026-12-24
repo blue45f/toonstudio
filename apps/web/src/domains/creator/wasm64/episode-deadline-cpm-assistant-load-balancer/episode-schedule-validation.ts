@@ -125,7 +125,7 @@ export function normalizeTeamMembers(
         );
     if (speedInvalid || speedMultiplier !== raw.speedMultiplier) {
       warnings.push(
-        `팀원 ${memberId}의 속도 계수(${String(raw.speedMultiplier)})를 안전 범위 ${speedMultiplier}로 보정했어요.`,
+        resolveJosa(`팀원 ${memberId}의 속도 계수(${String(raw.speedMultiplier)})를 안전 범위 ${speedMultiplier}(으)로 보정했어요.`),
       );
     }
 

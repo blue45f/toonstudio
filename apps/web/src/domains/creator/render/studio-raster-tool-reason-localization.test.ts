@@ -56,6 +56,13 @@ describe("raster tool reason localization", () => {
     );
   });
 
+  it.each([
+    ["채우기는 이미지 레이어가 필요해요.", "Paint bucket needs an image layer."],
+    ["마술봉은 이미지 레이어가 필요해요.", "Magic wand needs an image layer."],
+  ])("localizes the reason whichever particle follows the tool name: %s", (reason, english) => {
+    expect(localizeStudioRasterToolReason(reason, englishT)).toBe(english);
+  });
+
   it("localizes the pixel-count pattern", () => {
     expect(
       localizeStudioRasterToolReason(

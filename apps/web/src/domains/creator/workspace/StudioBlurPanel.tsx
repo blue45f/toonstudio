@@ -24,6 +24,7 @@ import {
 import { StudioPanelChip } from "../studio-panel-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다(세기 0..100·반경 1..40·각도 0..360 정수 수용).
@@ -95,7 +96,7 @@ export function StudioBlurPanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as BlurFxType })}
-            title={`흐림을 "${t.label}"으로 바꿔요.`}
+            title={resolveJosa(`흐림을 "${t.label}"(으)로 바꿔요.`)}
           >
             {t.label}
           </StudioPanelChip>

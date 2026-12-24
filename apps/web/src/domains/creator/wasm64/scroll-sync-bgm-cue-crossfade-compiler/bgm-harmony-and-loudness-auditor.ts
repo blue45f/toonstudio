@@ -28,6 +28,8 @@ import {
   validateBgmCueSheet,
 } from "./scroll-sync-bgm-cue-compiler";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const SHA256_K: readonly number[] = [
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
   0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -601,7 +603,7 @@ export function auditEpisodeBgmCueSheet(
         endYPx: hasOverlap ? overlapEnd : cueB.startYPx,
         metricValue: camelot.distance,
         thresholdValue: clashDistanceThreshold - 1,
-        messageKo: `"${cueA.cueId}"(${cueA.musicalKeyCamelot}) → "${cueB.cueId}"(${cueB.musicalKeyCamelot}) 전환의 카멜롯 거리가 ${camelot.distance}로 화성 충돌 위험이 커요.`,
+        messageKo: resolveJosa(`"${cueA.cueId}"(${cueA.musicalKeyCamelot}) → "${cueB.cueId}"(${cueB.musicalKeyCamelot}) 전환의 카멜롯 거리가 ${camelot.distance}(으)로 화성 충돌 위험이 커요.`),
         remediationKo: camelot.recommendationKo,
       });
     }

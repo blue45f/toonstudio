@@ -167,7 +167,7 @@ export function StudioStoryPlausibilityQuestionnaire(props: QuestionnaireProps) 
     if (!next) return;
     setSceneId(next.id);
     setQuestion("roles");
-    setMessage(`장면 ${next.order}. ${next.title}로 옮겼어요.`);
+    setMessage(resolveJosa(`장면 ${next.order}. ${next.title}(으)로 옮겼어요.`));
     focusSoon(headingRef.current);
   };
   const advance = () => {

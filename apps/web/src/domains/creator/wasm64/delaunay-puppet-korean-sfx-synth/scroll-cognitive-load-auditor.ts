@@ -8,6 +8,8 @@
  *   클리프행어 긴장 연출을 해치지 않으면서 최대 인지 부하를 쾌적 임계치 이하로 낮추는 컷 간 백색·암색 여백 삽입량(`recommendedGutterAddPx`)을 계산한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type CutPacingBeat =
   | "normal"
   | "establishing"
@@ -621,7 +623,7 @@ export function auditEpisodeScrollCognitiveLoad(
   const summaryKo =
     initialMetrics.wallOfTextStreaks.length === 0 && initialMetrics.peakCognitiveLoad <= comfortThreshold
       ? `전체 ${initialMetrics.cutCount}컷(${initialMetrics.evaluatedScreenCount}화면) 모두 쾌적 인지 부하 임계치(${comfortThreshold}) 이내로 추가 여백 보정이 필요하지 않습니다.`
-      : `초기 과밀 연속 구간 ${initialMetrics.wallOfTextStreaks.length}건(피크 부하 ${initialMetrics.peakCognitiveLoad})을 ${recommendations.length}개 구간 총 ${totalRecommendedGutterAddPx}px 호흡 여백 삽입으로 해소하여 예상 피크 부하를 ${projectedMetrics.peakCognitiveLoad}로 낮췄습니다.`;
+      : resolveJosa(`초기 과밀 연속 구간 ${initialMetrics.wallOfTextStreaks.length}건(피크 부하 ${initialMetrics.peakCognitiveLoad})을 ${recommendations.length}개 구간 총 ${totalRecommendedGutterAddPx}px 호흡 여백 삽입으로 해소하여 예상 피크 부하를 ${projectedMetrics.peakCognitiveLoad}(으)로 낮췄습니다.`);
 
   return {
     episodeId: strip.episodeId,

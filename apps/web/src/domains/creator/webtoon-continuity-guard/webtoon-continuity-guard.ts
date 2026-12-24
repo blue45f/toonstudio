@@ -45,6 +45,8 @@ import {
   type WebtoonEpisodeTimeline,
 } from "./continuity-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export * from "./continuity-color-math";
 export * from "./continuity-types";
 export { createDemo60CutEpisode } from "./continuity-demo-episode";
@@ -277,7 +279,7 @@ function checkPropContinuity(
             character: char,
             titleKo: `${char.nameKo} · ${prevProp.labelKo} 소품 증발`,
             titleEn: `${char.nameEn} · ${prevProp.labelEn} vanished`,
-            detailKo: `#${tracker.sceneCutNumber}컷에서 착용 중이던 ${prevProp.labelKo}(${meta.ko})가 같은 씬 #${cut.cutNumber}컷에서 이유 없이 사라졌어요.`,
+            detailKo: resolveJosa(`#${tracker.sceneCutNumber}컷에서 착용 중이던 ${prevProp.labelKo}(${meta.ko})이(가) 같은 씬 #${cut.cutNumber}컷에서 이유 없이 사라졌어요.`),
             detailEn: `${prevProp.labelEn} (${meta.en}) worn in Cut #${tracker.sceneCutNumber} disappeared without a story cue in Cut #${cut.cutNumber}.`,
             metrics: {
               propKind: prevProp.kind,
@@ -311,7 +313,7 @@ function checkPropContinuity(
           character: char,
           titleKo: `${char.nameKo} · ${currProp.labelKo} 돌연 출현`,
           titleEn: `${char.nameEn} · ${currProp.labelEn} appeared suddenly`,
-          detailKo: `#${tracker.sceneCutNumber}컷에 없던 ${currProp.labelKo}(${meta.ko})가 같은 씬 #${cut.cutNumber}컷에 착용 이벤트 없이 갑작스레 등장했어요.`,
+          detailKo: resolveJosa(`#${tracker.sceneCutNumber}컷에 없던 ${currProp.labelKo}(${meta.ko})이(가) 같은 씬 #${cut.cutNumber}컷에 착용 이벤트 없이 갑작스레 등장했어요.`),
           detailEn: `${currProp.labelEn} (${meta.en}) was absent in Cut #${tracker.sceneCutNumber} but appeared abruptly in Cut #${cut.cutNumber}.`,
           metrics: {
             propKind: currProp.kind,
@@ -357,7 +359,7 @@ function checkPropContinuity(
             character: char,
             titleKo: `${char.nameKo} · 영구 표식(${prevProp.labelKo}) 누락`,
             titleEn: `${char.nameEn} · Permanent mark (${prevProp.labelEn}) missing`,
-            detailKo: `#${existingPerm.cutNumber}컷부터 유지되던 ${prevProp.labelKo}(${meta.ko})가 씬 전환 후 #${cut.cutNumber}컷에서 누락됐어요.`,
+            detailKo: resolveJosa(`#${existingPerm.cutNumber}컷부터 유지되던 ${prevProp.labelKo}(${meta.ko})이(가) 씬 전환 후 #${cut.cutNumber}컷에서 누락됐어요.`),
             detailEn: `Permanent ${prevProp.labelEn} (${meta.en}) from Cut #${existingPerm.cutNumber} is missing after scene change in Cut #${cut.cutNumber}.`,
             metrics: {
               propKind: prevProp.kind,
@@ -427,7 +429,7 @@ function checkLeftRightFlipContinuity(
           character: char,
           titleKo: `${char.nameKo} · ${flipInfo.labelKo} 좌우 반전`,
           titleEn: `${char.nameEn} · ${flipInfo.labelEn} flipped L↔R`,
-          detailKo: `#${tracker.lastNonMirrorCutNumber}컷에서 ${formatSideKo(prevProp.side)}이던 ${currProp.labelKo}가 #${cut.cutNumber}컷에서 ${formatSideKo(currProp.side)}으로 뒤집혔어요.`,
+          detailKo: resolveJosa(`#${tracker.lastNonMirrorCutNumber}컷에서 ${formatSideKo(prevProp.side)}이던 ${currProp.labelKo}이(가) #${cut.cutNumber}컷에서 ${formatSideKo(currProp.side)}으로 뒤집혔어요.`),
           detailEn: `${currProp.labelEn} moved from ${formatSideEn(prevProp.side)} (Cut #${tracker.lastNonMirrorCutNumber}) to ${formatSideEn(currProp.side)} (Cut #${cut.cutNumber}).`,
           metrics: {
             propKind: currProp.kind,
@@ -512,10 +514,10 @@ function checkLeftRightFlipContinuity(
           character: char,
           titleKo: `${char.nameKo} · ${trait.labelKo} 좌우 반전`,
           titleEn: `${char.nameEn} · ${trait.labelEn} flipped L↔R`,
-          detailKo: `#${tracker.lastNonMirrorCutNumber}컷 기준 ${formatSideKo(prevVal)} ${trait.labelKo}가 #${cut.cutNumber}컷에서 ${formatSideKo(currVal)}으로 뒤집혔어요.`,
+          detailKo: resolveJosa(`#${tracker.lastNonMirrorCutNumber}컷 기준 ${formatSideKo(prevVal)} ${trait.labelKo}이(가) #${cut.cutNumber}컷에서 ${formatSideKo(currVal)}으로 뒤집혔어요.`),
           detailEn: `${trait.labelEn} flipped from ${formatSideEn(prevVal)} (Cut #${tracker.lastNonMirrorCutNumber}) to ${formatSideEn(currVal)} (Cut #${cut.cutNumber}).`,
           metrics: { previousSide: prevVal, currentSide: currVal },
-          patchSummaryKo: `#${cut.cutNumber}컷 ${char.nameKo} ${trait.labelKo}를 ${formatSideKo(prevVal)}으로 복원`,
+          patchSummaryKo: resolveJosa(`#${cut.cutNumber}컷 ${char.nameKo} ${trait.labelKo}을(를) ${formatSideKo(prevVal)}으로 복원`),
           patchSummaryEn: `Restore ${char.nameEn}'s ${trait.labelEn.toLowerCase()} to ${formatSideEn(prevVal)} in Cut #${cut.cutNumber}`,
           operation: {
             type: "restore-trait-side",
@@ -623,7 +625,7 @@ function checkColorContinuity(
           character: char,
           titleKo: `${char.nameKo} · ${s.labelKo} 색감 급변 (ΔE00 ${roundedDelta.toFixed(1)})`,
           titleEn: `${char.nameEn} · ${s.labelEn} color shift (ΔE00 ${roundedDelta.toFixed(1)})`,
-          detailKo: `#${tracker.colorBaselineCutNumber}컷(${formatOklchSummary(s.prevColor)}) 대비 #${cut.cutNumber}컷 ${s.labelKo} OKLCH 색차가 ΔE00 ${roundedDelta.toFixed(2)}로 임계치(${s.threshold})를 초과했어요.`,
+          detailKo: resolveJosa(`#${tracker.colorBaselineCutNumber}컷(${formatOklchSummary(s.prevColor)}) 대비 #${cut.cutNumber}컷 ${s.labelKo} OKLCH 색차가 ΔE00 ${roundedDelta.toFixed(2)}(으)로 임계치(${s.threshold})를 초과했어요.`),
           detailEn: `${s.labelEn} OKLCH shifted from Cut #${tracker.colorBaselineCutNumber} (${formatOklchSummary(s.prevColor)}) by ΔE00 ${roundedDelta.toFixed(2)} in Cut #${cut.cutNumber} (limit ${s.threshold}).`,
           metrics: {
             colorSlot: s.slot,

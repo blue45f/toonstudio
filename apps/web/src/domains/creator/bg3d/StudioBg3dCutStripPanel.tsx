@@ -2,6 +2,7 @@ import { Camera, ChevronDown, ChevronUp, FileDown, Film, Plus, RotateCcw, Trash2
 import { useMemo, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import "../studio-bg3d-panel-status-i18n";
 
 import {
@@ -250,7 +251,7 @@ export function StudioBg3dCutStripPanel({
       }),
     );
     setNotice(
-      `3D 씬을 컷 ${cuts.length + 1}으로 배치했어요. 카메라, 포즈, 조명이 함께 저장돼 나중에 씬으로 돌아갈 수 있어요.`,
+      resolveJosa(`3D 씬을 컷 ${cuts.length + 1}(으)로 배치했어요. 카메라, 포즈, 조명이 함께 저장돼 나중에 씬으로 돌아갈 수 있어요.`),
     );
   };
 

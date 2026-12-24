@@ -37,6 +37,8 @@ import {
   type UserByokCascadeBinding,
 } from "./credit-cascade-catalog";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   CREDIT_CASCADE_SERVICES,
   CREDIT_CASCADE_STORAGE_KEY,
@@ -284,7 +286,7 @@ export function resolveThreeTierExecutionPlan(
       zeroPaidOverageEnforced: state.blockPaidOverage,
       safetyCutoffPercent: null,
       headlineKo: `1순위 내 키(${state.tier1UserByok.providerLabelKo})를 최우선으로 실행해요`,
-      sublineKo: `내 키 한도 도달 시 ${nextFallbackLabelKo}로 끊김 없이 이어가요.`,
+      sublineKo: resolveJosa(`내 키 한도 도달 시 ${nextFallbackLabelKo}(으)로 끊김 없이 이어가요.`),
       nextFallbackLabelKo,
       availableTier2Count,
       totalTier2Count,
@@ -338,7 +340,7 @@ export function resolveThreeTierExecutionPlan(
       zeroPaidOverageEnforced: state.blockPaidOverage,
       safetyCutoffPercent: pool.safetyCutoffPercent,
       headlineKo: `2순위 ${spec.labelKo} 고품질 풀로 실행 중`,
-      sublineKo: `안전 차단선 ${pool.safetyCutoffPercent}% 도달 시 유료 초과 과금(₩0)을 막고 ${nextFallbackLabelKo}로 자동 전환해요.`,
+      sublineKo: resolveJosa(`안전 차단선 ${pool.safetyCutoffPercent}% 도달 시 유료 초과 과금(₩0)을 막고 ${nextFallbackLabelKo}(으)로 자동 전환해요.`),
       nextFallbackLabelKo,
       availableTier2Count,
       totalTier2Count,
@@ -380,7 +382,7 @@ export function resolveThreeTierExecutionPlan(
     activeModelId: bestLocalProfile.recommendedModel,
     zeroPaidOverageEnforced: true,
     safetyCutoffPercent: null,
-    headlineKo: `클라우드 한도 보호 · 3순위 ${bestLocalProfile.shortLabelKo}로 안전 전환했어요`,
+    headlineKo: resolveJosa(`클라우드 한도 보호 · 3순위 ${bestLocalProfile.shortLabelKo}(으)로 안전 전환했어요`),
     sublineKo: "1·2순위 무료·크레딧 풀이 모두 차단선에 도달해 추가 결제를 막고 기기 내 ₩0 경로로 이어가요.",
     nextFallbackLabelKo: LOCAL_GPU_TIER_PROFILES["deterministic-local"].shortLabelKo,
     availableTier2Count: 0,
@@ -438,7 +440,7 @@ export function advanceCascadeOnExhaustion(
     nextTier: nextPlan.activeTier,
     nextTargetLabelKo,
     blockedPaidOverage: true,
-    summaryKo: `${spec.labelKo} ${reasonLabelKo} → 추가 과금(₩0) 차단 후 ${nextTargetLabelKo}로 자동 전환했어요.`,
+    summaryKo: resolveJosa(`${spec.labelKo} ${reasonLabelKo} → 추가 과금(₩0) 차단 후 ${nextTargetLabelKo}(으)로 자동 전환했어요.`),
     timestampIso: nowIso,
   });
 

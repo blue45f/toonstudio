@@ -91,7 +91,7 @@ const ISSUE_TEXT: Readonly<Record<SubmissionIssueCode, IssueTextPair>> = {
     en: (p) => ({ title: `Too many episodes (${text(p.actual)} of ${text(p.max)})`, hint: "Keep only the opening episodes a submission needs." }),
   },
   "episode-number-invalid": {
-    ko: (p) => ({ title: p.number ? `회차 번호 ‘${text(p.number)}’가 올바르지 않아요` : "회차 번호가 비어 있어요", hint: "1 이상의 정수로 적어 주세요." }),
+    ko: (p) => ({ title: p.number ? resolveJosa(`회차 번호 ‘${text(p.number)}’이(가) 올바르지 않아요`) : "회차 번호가 비어 있어요", hint: "1 이상의 정수로 적어 주세요." }),
     en: (p) => ({ title: p.number ? `Episode number “${text(p.number)}” is not valid` : "The episode number is empty", hint: "Use a whole number of 1 or more." }),
   },
   "episode-number-duplicate": {

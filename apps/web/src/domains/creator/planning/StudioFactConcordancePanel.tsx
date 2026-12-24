@@ -25,6 +25,7 @@ import {
   type FactFixRecord,
   type LoreRevisionRecord,
 } from "./studio-fact-concordance";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface FactEpisodeOption {
   readonly episodeId: string;
@@ -200,7 +201,7 @@ function EntryCard({
             원고 쪽 수정 제안: 설정이 아니라 신규 원고를 고치는 것이 원칙이에요.
           </p>
           <p className="mt-1 text-xs text-fg-3">
-            대상: {episodeLabel(firstMention.episodeId)} · “{firstMention.surface}”가 실린 조각
+            대상: {episodeLabel(firstMention.episodeId)} · {resolveJosa(`“${firstMention.surface}”이(가) 실린 조각`)}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input

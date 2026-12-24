@@ -27,6 +27,8 @@ import {
 } from "./pace-review-advisor";
 import type { SurfaceGlanceCard } from "./surface-meeting-brief-bridge";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface MyReviewTriagedEntry {
   readonly item: MyReviewTriageItem;
   readonly tier: CognitiveDemandTier;
@@ -194,7 +196,7 @@ export function buildMyReviewTriageEnergyAndBrief(params: {
       microStarterStep: force10m
         ? en
           ? `10m starter: Open ${safeCut} (${safeTitle}) and confirm only the primary revision crop before full sign-off.`
-          : `10분 첫 단계: ${safeCut}(${safeTitle})을 열어 핵심 수정 1곳 반영 여부만 먼저 판정하세요.`
+          : resolveJosa(`10분 첫 단계: ${safeCut}(${safeTitle})을(를) 열어 핵심 수정 1곳 반영 여부만 먼저 판정하세요.`)
         : en
           ? `Open ${safeCut} and complete ${item.status} decision for ${mask(item.primaryAssigneeLabel)}.`
           : `${safeCut} 대상 컷으로 이동해 ${mask(item.primaryAssigneeLabel)} 담당 항목을 판정하세요.`,

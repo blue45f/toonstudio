@@ -527,8 +527,8 @@ export function auditCutContinuityGuardrail(
             characterId: canon.characterId,
             titleKo: `${canon.displayName} ${metricLabel} 편차`,
             messageKo:
-              `${canon.displayName}의 ${metricLabel}(${obsVal.toFixed(2)})이 직전 ${baseline.sampleCount}회 표본 평균` +
-              `(${baseline.mean.toFixed(2)}, z=${zScore >= 0 ? "+" : ""}${zScore.toFixed(2)}) 대비 ${pct}% 벗어났어요.`,
+              resolveJosa(`${canon.displayName}의 ${metricLabel}(${obsVal.toFixed(2)})이(가) 직전 ${baseline.sampleCount}회 표본 평균` +
+              `(${baseline.mean.toFixed(2)}, z=${zScore >= 0 ? "+" : ""}${zScore.toFixed(2)}) 대비 ${pct}% 벗어났어요.`),
             citationKo: `직전 ${baseline.sampleCount}개 컷 작가 화풍 기준선`,
             anchor: propAnchor,
             suggestedFix: {
@@ -648,8 +648,8 @@ export function auditCutContinuityGuardrail(
           characterId: taller.characterId,
           titleKo: "공동 등장 캐릭터 상대 신장 역전",
           messageKo:
-            `같은 평면에 선 ${taller.displayName}(기준 ${taller.canonicalHeightCm}cm)이 ` +
-            `${shorter.displayName}(기준 ${shorter.canonicalHeightCm}cm)보다 작게 그려져 상대 신장 순서가 뒤집혔어요.`,
+            resolveJosa(`같은 평면에 선 ${taller.displayName}(기준 ${taller.canonicalHeightCm}cm)이(가) ` +
+            `${shorter.displayName}(기준 ${shorter.canonicalHeightCm}cm)보다 작게 그려져 상대 신장 순서가 뒤집혔어요.`),
           citationKo: "캐릭터 설정 신장 비교",
           anchor: obsA.observedProportions.anchor ?? obsA.defaultAnchor ?? { x: 0.5, y: 0.3 },
           suggestedFix: {

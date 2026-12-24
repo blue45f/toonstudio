@@ -270,7 +270,7 @@ export function Office2dProWorkspaceHud({
     };
     setState((prev) => ({
       ...prev,
-      lastWorkActionNoticeKo: `${teammate.displayNameKo}(${teammate.episodeLabel} ${OFFICE2D_PIPELINE_STAGE_LABELS[teammate.pipelineStage].ko})의 ${labelMap[action]}를 열었어요.`,
+      lastWorkActionNoticeKo: resolveJosa(`${teammate.displayNameKo}(${teammate.episodeLabel} ${OFFICE2D_PIPELINE_STAGE_LABELS[teammate.pipelineStage].ko})의 ${labelMap[action]}을(를) 열었어요.`),
     }));
     onWorkAction?.({ action, teammate });
   };

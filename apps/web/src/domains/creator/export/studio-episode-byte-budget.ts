@@ -20,6 +20,8 @@
  * 전부 순수·결정적이라 node 단위 테스트가 가능하다. 사용자 노출 문자열은 한글.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /** 회차 합계 예산에서 남겨 두는 여유 비율(0~1). 96% 만 배분한다. */
 export const STUDIO_EPISODE_BYTE_BUDGET_HEADROOM = 0.96;
 
@@ -134,9 +136,9 @@ export function studioEpisodeByteBudgetMessage(budget: StudioEpisodeByteBudget):
   const total = formatStudioByteSize(budget.totalBytes);
   const limit = formatStudioByteSize(budget.episodeBudgetBytes);
   if (budget.episodeOverBytes !== undefined) {
-    return `회차 합계 ${total}로 상한 ${limit}를 ${formatStudioByteSize(
+    return resolveJosa(`회차 합계 ${total}(으)로 상한 ${limit}을(를) ${formatStudioByteSize(
       budget.episodeOverBytes
-    )} 넘었어요. 이 회차는 업로드가 반려될 수 있어요.`;
+    )} 넘었어요. 이 회차는 업로드가 반려될 수 있어요.`);
   }
   return `회차 합계 ${total} / ${limit} (여유 ${formatStudioByteSize(budget.headroomBytes ?? 0)}).`;
 }

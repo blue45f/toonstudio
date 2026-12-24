@@ -37,6 +37,8 @@
 
 import { dialogueExcerpt, type DialogueBatchItem } from "./studio-dialogue-batch";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 // ── 기준값 ────────────────────────────────────────────────────────────────
 
 /** 프로필을 만들 최소 표본(캐릭터 대사 수) — 미만이면 지문을 생성하지 않는다. */
@@ -631,7 +633,7 @@ export function findVoiceDeviations(input: {
       push(
         line,
         "forbidden-phrase",
-        `작가가 이 캐릭터의 금지 표현으로 정한 "${hitForbidden}"이 들어 있어요. 의도한 장면이면 무시해도 돼요.`,
+        resolveJosa(`작가가 이 캐릭터의 금지 표현으로 정한 "${hitForbidden}"이(가) 들어 있어요. 의도한 장면이면 무시해도 돼요.`),
       );
     }
 
@@ -658,13 +660,13 @@ export function findVoiceDeviations(input: {
           "ending-shift",
           politenessClash && dominant
             ? `평소 ${POLITENESS_LABEL[dominant.level]} 경향(${ratioPercent(dominant.ratio)}%)인 캐릭터인데 이 대사는 ${POLITENESS_LABEL[lineLevel]} 어미가 중심이에요. 말투가 바뀐 장면인지 확인해 보세요.`
-            : `이 대사의 어미 "${rareEnding}"는 평소 분포에서 ${rareRatio}%밖에 안 나와요. 캐릭터 말투가 흔들린 건 아닌지 확인해 보세요.`,
+            : resolveJosa(`이 대사의 어미 "${rareEnding}"은(는) 평소 분포에서 ${rareRatio}%밖에 안 나와요. 캐릭터 말투가 흔들린 건 아닌지 확인해 보세요.`),
         );
       } else if (politenessClash && dominant && sentences.length >= 2) {
         push(
           line,
           "ending-shift",
-          `평소 ${POLITENESS_LABEL[dominant.level]} 경향(${ratioPercent(dominant.ratio)}%)인 캐릭터인데 이 대사는 ${POLITENESS_LABEL[lineLevel]}로 말해요. 의도한 변화인지 확인해 보세요.`,
+          resolveJosa(`평소 ${POLITENESS_LABEL[dominant.level]} 경향(${ratioPercent(dominant.ratio)}%)인 캐릭터인데 이 대사는 ${POLITENESS_LABEL[lineLevel]}(으)로 말해요. 의도한 변화인지 확인해 보세요.`),
         );
       }
 

@@ -22,6 +22,8 @@ import {
 
 import { useSynthExport, useSynthNotification } from "./use-synth-operations";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioProceduralAssetSynthPanelProps {
   readonly initialRecipeId?: ProceduralAssetRecipeId;
   readonly initialSeed?: number;
@@ -227,20 +229,20 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
     const nextSeed = normalizeSeed(Number.isFinite(parsed) && raw.trim() !== "" ? parsed : seed, synthResult.recipe.defaultSeed);
     setSeed(nextSeed);
     notifySynthesized({ recipeId, seed: nextSeed, complexityLod, weathering01, lineWeightPx, pigmentHarmony, previewChannel });
-    setStatusMessage(pick(`결정론적 시드를 ${nextSeed}로 갱신했어요.`, `Updated deterministic seed to ${nextSeed}.`));
+    setStatusMessage(pick(resolveJosa(`결정론적 시드를 ${nextSeed}(으)로 갱신했어요.`), `Updated deterministic seed to ${nextSeed}.`));
   };
 
   const handleRandomizeSeed = (): void => {
     const nextSeed = nextDeterministicSeed(seed);
     setSeed(nextSeed);
     notifySynthesized({ recipeId, seed: nextSeed, complexityLod, weathering01, lineWeightPx, pigmentHarmony, previewChannel });
-    setStatusMessage(pick(`새 변주 시드 ${nextSeed}로 소재를 다시 합성했어요.`, `Synthesized new deterministic variant with seed ${nextSeed}.`));
+    setStatusMessage(pick(resolveJosa(`새 변주 시드 ${nextSeed}(으)로 소재를 다시 합성했어요.`), `Synthesized new deterministic variant with seed ${nextSeed}.`));
   };
 
   const handleLodChange = (nextLod: ComplexityLod): void => {
     setComplexityLod(nextLod);
     notifySynthesized({ recipeId, seed, complexityLod: nextLod, weathering01, lineWeightPx, pigmentHarmony, previewChannel });
-    setStatusMessage(pick(`복잡도를 LOD ${nextLod}로 전환했어요.`, `Switched geometry and PBR complexity to LOD ${nextLod}.`));
+    setStatusMessage(pick(resolveJosa(`복잡도를 LOD ${nextLod}(으)로 전환했어요.`), `Switched geometry and PBR complexity to LOD ${nextLod}.`));
   };
 
   const handleWeatheringChange = (pct: number): void => {
@@ -258,7 +260,7 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
     const spec = getPigmentHarmony(nextHarmonyId);
     setPigmentHarmony(spec.id);
     notifySynthesized({ recipeId, seed, complexityLod, weathering01, lineWeightPx, pigmentHarmony: spec.id, previewChannel });
-    setStatusMessage(pick(`탈-바이올렛 안료 팔레트를 '${spec.nameKo}'로 적용했어요.`, `Applied non-violet pigment harmony '${spec.nameEn}'.`));
+    setStatusMessage(pick(resolveJosa(`탈-바이올렛 안료 팔레트를 '${spec.nameKo}'(으)로 적용했어요.`), `Applied non-violet pigment harmony '${spec.nameEn}'.`));
   };
 
   const handleChannelChange = (nextChannel: PreviewChannelId): void => {

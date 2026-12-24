@@ -54,6 +54,8 @@ import {
   harmonizeCastColorSeparation,
 } from "./story-oklch-palette-harmony";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface PlotrCharacterConsistencySheetProps {
   readonly document: PlotrDocumentState;
   readonly audit: PlotrCharacterConsistencyAudit;
@@ -108,7 +110,7 @@ export function PlotrCharacterConsistencySheet({
         ...prev,
         assets: updateCharacterBibleOnAsset(prev.assets, assetId, { palette }),
       }),
-      `인물 대표 3색 팔레트를 '${palette.presetLabelKo}'로 잠갔어요.`,
+      resolveJosa(`인물 대표 3색 팔레트를 '${palette.presetLabelKo}'(으)로 잠갔어요.`),
     );
   };
 

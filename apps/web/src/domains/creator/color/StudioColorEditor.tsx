@@ -22,6 +22,7 @@ import { StudioWebtoonCelShadePanel } from "../workspace/StudioWebtoonCelShadePa
 import type { StudioColorSession } from "./studio-color-session";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import "../studio-brush-canvas-status-i18n";
 import type { StudioPalette } from "./color-palettes";
@@ -124,7 +125,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
       if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onCancelRequest(); }
     }}>
     <div className="flex items-center gap-2 text-xs text-fg-2">
-      <button type="button" aria-label={`이전 색상 ${session.initialColor}로 되돌리기`} onClick={() => choose(session.initialColor)}
+      <button type="button" aria-label={resolveJosa(`이전 색상 ${session.initialColor}(으)로 되돌리기`)} onClick={() => choose(session.initialColor)}
         className="flex min-h-11 items-center gap-1 rounded-md px-1 focus-visible:ring-2 focus-visible:ring-accent">
         <span className="size-6 rounded border border-line-strong" style={{ background: session.initialColor }} aria-hidden />이전
       </button>

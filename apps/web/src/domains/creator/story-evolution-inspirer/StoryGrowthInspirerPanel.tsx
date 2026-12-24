@@ -23,6 +23,8 @@ import {
   type TransitionVerdict,
 } from "./character-growth-timeline";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StoryGrowthInspirerPanelProps {
   readonly initialArcs?: readonly CharacterGrowthArc[];
   readonly onArcChange?: (arc: CharacterGrowthArc) => void;
@@ -203,7 +205,7 @@ export function StoryGrowthInspirerPanel({
                     const nextLock = raw === "" ? null : (raw as SpeechToneTag);
                     updateActiveArc(
                       { ...activeArc, lockedSpeechTone: nextLock },
-                      nextLock ? `말투 잠금을 '${SPEECH_TONE_LABELS[nextLock]}'로 설정했어요.` : "말투 고정 잠금을 해제했어요.",
+                      nextLock ? resolveJosa(`말투 잠금을 '${SPEECH_TONE_LABELS[nextLock]}'(으)로 설정했어요.`) : "말투 고정 잠금을 해제했어요.",
                     );
                   }}
                   className="min-h-11 rounded-lg border border-line bg-field px-2 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

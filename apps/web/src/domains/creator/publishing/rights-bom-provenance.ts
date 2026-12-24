@@ -10,6 +10,8 @@
  * - 순수 함수, 불변성, 결정론, DOM/React 무관
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const STUDIO_RIGHTS_BOM_VERSION = 1 as const;
 
 export const RIGHTS_ASSET_KINDS = [
@@ -156,7 +158,7 @@ export function auditRightsCompliance(
         code: "COMMERCIAL_USE_FORBIDDEN",
         itemId: item.id,
         assetName: item.assetName,
-        message: `소재 '${item.assetName}'은 상업적 이용을 허용하지 않는 라이선스(${item.license})예요.`,
+        message: resolveJosa(`소재 '${item.assetName}'은(는) 상업적 이용을 허용하지 않는 라이선스(${item.license})예요.`),
         severity: "error",
       });
     }

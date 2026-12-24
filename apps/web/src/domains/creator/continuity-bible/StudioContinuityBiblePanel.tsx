@@ -213,7 +213,7 @@ export function StudioContinuityBiblePanel({
     setActiveJumpCutId((prev) => (prev === target.cutId ? null : target.cutId));
     onJumpToCut?.(target);
     setStatusMessage(
-      `수정 대상 컷 #${target.cutNumber}(${target.sceneLabelKo})로 이동했어요.`,
+      resolveJosa(`수정 대상 컷 #${target.cutNumber}(${target.sceneLabelKo})(으)로 이동했어요.`),
     );
   };
 

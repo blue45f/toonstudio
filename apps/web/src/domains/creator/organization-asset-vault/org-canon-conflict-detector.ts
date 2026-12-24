@@ -211,8 +211,8 @@ function compareEntityPair(
         `${refEntity.timelineYear}년 소속: ${refEntity.affiliation ?? ""}`,
         `${candEntity.timelineYear}년 소속: ${candEntity.affiliation ?? ""}`,
         hasNarrativeTransition
-          ? `${refEntity.name}의 소속이 '${refEntity.affiliation ?? ""}'에서 '${candEntity.affiliation ?? ""}'로 변경되었다(사유 기록 있음).`
-          : `${refEntity.name}의 소속이 기준 설정('${refEntity.affiliation ?? ""}')과 모순되게 '${candEntity.affiliation ?? ""}'로 변경되었다.`,
+          ? resolveJosa(`${refEntity.name}의 소속이 '${refEntity.affiliation ?? ""}'에서 '${candEntity.affiliation ?? ""}'(으)로 변경되었다(사유 기록 있음).`)
+          : resolveJosa(`${refEntity.name}의 소속이 기준 설정('${refEntity.affiliation ?? ""}')과 모순되게 '${candEntity.affiliation ?? ""}'(으)로 변경되었다.`),
       );
     }
   }

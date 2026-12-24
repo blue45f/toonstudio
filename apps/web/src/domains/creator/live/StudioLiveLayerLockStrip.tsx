@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BellRing, Lock, Unlock } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioLiveLock, StudioLiveRoom } from "./studio-live-collaboration-room";
 
 export interface StudioLiveLayerLockStripProps {
@@ -92,7 +93,7 @@ export function StudioLiveLayerLockStrip({
         aria-pressed={ownedByMe}
         title={
           lockedByPeer && existingLock
-            ? `${existingLock.owner.displayName}님이 ${targetLabel}을 잠갔어요`
+            ? resolveJosa(`${existingLock.owner.displayName}님이 ${targetLabel}을(를) 잠갔어요`)
             : ownedByMe
               ? `${targetLabel} 잠금 해제`
               : `내 ${targetLabel} 잠금 걸기`

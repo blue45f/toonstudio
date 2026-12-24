@@ -14,6 +14,7 @@ import {
 import { useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   EXPANSION_PLATFORM_PROFILES, EXPANSION_WAVE_PHASES,
@@ -201,7 +202,7 @@ export function StudioRustExpansionArchitectPanel(
     const meta = EXPANSION_WAVE_PHASES.find((item) => item.phase === nextPhase);
     applySelection(
       nextPhase, platformId,
-      `전환 목표를 ${meta?.badgeKo ?? `Phase ${nextPhase}`}로 변경해 9대 서브시스템 비중을 재계산했다.`,
+      resolveJosa(`전환 목표를 ${meta?.badgeKo ?? `Phase ${nextPhase}`}(으)로 변경해 9대 서브시스템 비중을 재계산했다.`),
       `Switched target wave to ${meta?.badgeEn ?? `Phase ${nextPhase}`} and recomputed subsystem shares.`,
     );
   };
@@ -210,7 +211,7 @@ export function StudioRustExpansionArchitectPanel(
     const meta = EXPANSION_PLATFORM_PROFILES.find((item) => item.id === nextPlatform);
     applySelection(
       targetPhase, nextPlatform,
-      `대상 플랫폼을 ${meta?.shortLabelKo ?? nextPlatform}로 전환해 주소공간과 폴백 경로를 재계산했다.`,
+      resolveJosa(`대상 플랫폼을 ${meta?.shortLabelKo ?? nextPlatform}(으)로 전환해 주소공간과 폴백 경로를 재계산했다.`),
       `Switched target platform to ${meta?.shortLabelEn ?? nextPlatform} and recomputed address space & fallbacks.`,
     );
   };

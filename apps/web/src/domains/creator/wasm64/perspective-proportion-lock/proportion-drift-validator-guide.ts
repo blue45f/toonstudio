@@ -11,6 +11,8 @@ import type {
   Vec2,
 } from "./character-proportion-canon-extractor";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type DriftSeverity = "ok" | "warning" | "critical";
 export type DriftDirection = "aligned" | "oversized" | "undersized";
 export type DriftAlignmentMode = "locked-canvas" | "fit-total-height";
@@ -146,7 +148,7 @@ function buildRegionDiagnosis(
 
   let messageKo: string;
   if (severity === "ok") {
-    messageKo = `${rule.labelKo}가 원근 가이드 허용 범위(±${rule.warningPercent}%) 안에 있습니다.`;
+    messageKo = resolveJosa(`${rule.labelKo}이(가) 원근 가이드 허용 범위(±${rule.warningPercent}%) 안에 있습니다.`);
   } else {
     const magnitudeText = `${Math.abs(driftPercent).toFixed(1)}%`;
     const directionText = direction === "oversized" ? "과대" : "과소";
@@ -158,7 +160,7 @@ function buildRegionDiagnosis(
           : metricId === "lowerBodyLength" && angleClassification === "low-angle" && direction === "undersized"
             ? " 로우앵글 하체 원근 강조를 더 키우세요."
             : "";
-    messageKo = `${rule.labelKo}가 투영 기준보다 ${magnitudeText} ${directionText} 왜곡되었습니다.${angleHint}`;
+    messageKo = resolveJosa(`${rule.labelKo}이(가) 투영 기준보다 ${magnitudeText} ${directionText} 왜곡되었습니다.${angleHint}`);
   }
 
   return {

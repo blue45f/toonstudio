@@ -29,6 +29,7 @@ import {
 import type { ReactElement } from "react";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const BRUSH_MODES: { id: QuickMaskBrushMode; label: string; tip: string }[] = [
   { id: "paint", label: "칠하기", tip: "칠한 곳을 선택 영역에 추가해요. 틴트가 걷혀요." },
@@ -187,7 +188,7 @@ export function StudioQuickMaskPanel({
                 color={preset.color}
                 label={preset.label}
                 active={tintColor.toLowerCase() === preset.color.toLowerCase()}
-                title={`마스크 틴트를 ${preset.label}으로 보여 줘요. 선택 결과는 바뀌지 않아요.`}
+                title={resolveJosa(`마스크 틴트를 ${preset.label}(으)로 보여 줘요. 선택 결과는 바뀌지 않아요.`)}
                 onClick={() => onTintColorChange(preset.color)}
               />
             ))}

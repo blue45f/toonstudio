@@ -32,7 +32,7 @@ import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import type { ReactElement } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 // 그리드 셀 치수(px) — CSS 변수가 아니라 상수로 고정한 이유: 재생헤드 세로선을
 // 그리드 스크롤 컨테이너 안에서 grid-column 배치로만 계산하므로(레이아웃 흔들림 방지)
@@ -392,8 +392,8 @@ export function StudioAnimTimelinePanel({
                   key={`ruler-${col}`}
                   type="button"
                   onClick={() => onScrub(col)}
-                  aria-label={`프레임 ${col + 1}로 이동`}
-                  title={`프레임 ${col + 1}로 이동`}
+                  aria-label={resolveJosa(`프레임 ${col + 1}(으)로 이동`)}
+                  title={resolveJosa(`프레임 ${col + 1}(으)로 이동`)}
                   className="sticky top-0 z-10 flex items-center justify-center border-b border-r border-line/50 bg-panel text-xs tabular-nums text-fg-3 hover:bg-raised"
                   style={{ height: ROW_H_PX }}
                 >

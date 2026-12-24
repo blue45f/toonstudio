@@ -78,7 +78,7 @@ import type { StudioBrushSlot } from "./studio-brush-slots";
 import type { StudioStabilizerMode } from "./studio-stroke-stabilizer";
 import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export type StudioDrawModeUi = "pen" | "pixel" | "eraser" | "shape";
 export type StudioSymmetryUi = "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
@@ -889,7 +889,7 @@ export function StudioDrawOptionsBar({
                   key={chip.id}
                   hint={studioToolHintFromLabel(
                     `브러시 불투명도 · ${chip.label}`,
-                    `현재 브러시의 획 불투명도를 정확히 ${chip.label}로 설정해요. 이후 새로 그리는 획부터 이 농도가 적용돼요.`,
+                    resolveJosa(`현재 브러시의 획 불투명도를 정확히 ${chip.label}(으)로 설정해요. 이후 새로 그리는 획부터 이 농도가 적용돼요.`),
                     undefined,
                     "opacity",
                     BRUSH_OPACITY_HINT_VARIANT[chip.id]

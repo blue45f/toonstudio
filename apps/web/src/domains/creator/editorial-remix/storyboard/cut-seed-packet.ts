@@ -34,6 +34,8 @@ import {
   type SeededScriptCanvasResult,
 } from "../../lettering/studio-script-to-panels-seed";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type { StoryboardCameraShotCode };
 export type StoryboardCutCountOption = 3 | 4;
 
@@ -317,7 +319,7 @@ function resolveDialogueBudgetNoteKo(
     return `원고 평균 대사 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} · 첫 1화 오프닝 기준 컷 ${cutNumber} 대사 20자 안팎(상한 45자) 권장`;
   }
   const avg = telemetry.averageDialogueCharsPerCut;
-  if (avg >= 28) return `실측 평균 ${avg}자/컷(고밀도) · 컷 ${cutNumber}은 말풍선 호흡을 22자 이내(상한 45자)로 압축 권장`;
+  if (avg >= 28) return resolveJosa(`실측 평균 ${avg}자/컷(고밀도) · 컷 ${cutNumber}은(는) 말풍선 호흡을 22자 이내(상한 45자)로 압축 권장`);
   if (avg <= 10) return `실측 평균 ${avg}자/컷(간결형) · 현재 짧은 호흡을 유지해 시각 리듬 보존`;
   return `실측 평균 ${avg}자/컷 리듬 유지 · 컷 ${cutNumber} 대사 밀도 균형`;
 }

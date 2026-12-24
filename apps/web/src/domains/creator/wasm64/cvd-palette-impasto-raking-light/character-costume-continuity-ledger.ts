@@ -303,8 +303,8 @@ export function validateLedgerTimelineIntervals(
             firstStateId: r1.stateId,
             secondStateId: r2.stateId,
             messageKo:
-              `${sheet.nameKo}의 '${r1.itemKey}' 상태 구간 '${r1.labelKo}'(${formatEpisodeRangeKo(r1.fromEpisode, r1.toEpisode)})와 ` +
-              `'${r2.labelKo}'(${formatEpisodeRangeKo(r2.fromEpisode, r2.toEpisode)})가 서로 겹칩니다.`,
+              resolveJosa(`${sheet.nameKo}의 '${r1.itemKey}' 상태 구간 '${r1.labelKo}'(${formatEpisodeRangeKo(r1.fromEpisode, r1.toEpisode)})과(와) ` +
+              `'${r2.labelKo}'(${formatEpisodeRangeKo(r2.fromEpisode, r2.toEpisode)})이(가) 서로 겹칩니다.`),
           });
         }
       }

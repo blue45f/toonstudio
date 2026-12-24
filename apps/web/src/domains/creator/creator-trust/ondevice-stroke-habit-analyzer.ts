@@ -6,6 +6,8 @@
  * - 선 떨림 지수가 증가할수록 권장 손떨림 보정 강도·윈도우 반경이 단조 증가한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type StrokeBrushCategory =
   | "pen"
   | "pencil"
@@ -589,7 +591,7 @@ function buildWorkRhythmSuggestionsKo(params: {
 
   if (params.jitter.stabilityTier === "high-tremor") {
     tips.push(
-      `선 떨림 지수가 ${params.jitter.jitterIndex}로 높아 손떨림 보정 강도 ${params.jitter.recommendedStabilizationLevel}% · 스무딩 윈도우 ${params.jitter.recommendedStabilizationWindowPx}px 적용을 권장해요.`,
+      resolveJosa(`선 떨림 지수가 ${params.jitter.jitterIndex}(으)로 높아 손떨림 보정 강도 ${params.jitter.recommendedStabilizationLevel}% · 스무딩 윈도우 ${params.jitter.recommendedStabilizationWindowPx}px 적용을 권장해요.`),
     );
   } else if (params.jitter.stabilityTier === "moderate-tremor") {
     tips.push(
@@ -603,11 +605,11 @@ function buildWorkRhythmSuggestionsKo(params: {
 
   if (params.pressure.touchStyle === "feather-touch") {
     tips.push(
-      `평균 필압(${params.pressure.mean})이 가벼운 편이에요. 필압 감마를 ${params.pressure.recommendedPressureGamma}로 낮추면 손목 부담 없이 강약이 선명해져요.`,
+      resolveJosa(`평균 필압(${params.pressure.mean})이 가벼운 편이에요. 필압 감마를 ${params.pressure.recommendedPressureGamma}(으)로 낮추면 손목 부담 없이 강약이 선명해져요.`),
     );
   } else if (params.pressure.touchStyle === "heavy-handed") {
     tips.push(
-      `평균 필압(${params.pressure.mean})이 강해요. 필압 감마 ${params.pressure.recommendedPressureGamma}로 여유 구간을 넓혀 굵기 포화를 줄이세요.`,
+      resolveJosa(`평균 필압(${params.pressure.mean})이 강해요. 필압 감마 ${params.pressure.recommendedPressureGamma}(으)로 여유 구간을 넓혀 굵기 포화를 줄이세요.`),
     );
   }
 

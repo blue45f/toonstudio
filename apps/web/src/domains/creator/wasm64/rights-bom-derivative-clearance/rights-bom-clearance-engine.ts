@@ -25,6 +25,8 @@ import {
   type StudioEpisodeRightsBomProject,
 } from "./rights-bom-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const DEFAULT_EXPIRING_SOON_WINDOW_DAYS = 30;
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -309,7 +311,7 @@ function auditSingleAsset(
       category: asset.category,
       code: "non-commercial-license-blocker",
       severity: "blocker",
-      messageKo: `${asset.nameKo}(${LICENSE_TIER_LABELS_KO[asset.licenseTier]})은 비상업 라이선스이므로 상업 출고에 포함할 수 없어요.`,
+      messageKo: resolveJosa(`${asset.nameKo}(${LICENSE_TIER_LABELS_KO[asset.licenseTier]})은(는) 비상업 라이선스이므로 상업 출고에 포함할 수 없어요.`),
       remediationHintKo:
         "동일 카테고리의 상업 라이선스 소재로 교체하거나 저작권자와 상업 이용 계약을 별도 체결하세요.",
       missingScopes: requestedScopes,
@@ -326,7 +328,7 @@ function auditSingleAsset(
       category: asset.category,
       code: "editorial-only-in-commercial",
       severity: "blocker",
-      messageKo: `${asset.nameKo}은 보도·편집 전용(Editorial Only) 라이선스이므로 상업 웹툰·2차 저작물 출고에 사용할 수 없어요.`,
+      messageKo: resolveJosa(`${asset.nameKo}은(는) 보도·편집 전용(Editorial Only) 라이선스이므로 상업 웹툰·2차 저작물 출고에 사용할 수 없어요.`),
       remediationHintKo:
         "상업 모델·재산권 클리어런스가 완료된 대체 소재로 교체하세요.",
       missingScopes: requestedScopes,
@@ -440,7 +442,7 @@ function auditSingleAsset(
       category: asset.category,
       code: "missing-attribution-credit",
       severity: "blocker",
-      messageKo: `${asset.nameKo}은 저작자 표기가 필수이나 회차 엔딩 크레딧에 누락됐어요.`,
+      messageKo: resolveJosa(`${asset.nameKo}은(는) 저작자 표기가 필수이나 회차 엔딩 크레딧에 누락됐어요.`),
       remediationHintKo: `엔딩 크레딧에 다음 문구를 추가하세요: ${suggestedCreditLineKo ?? asset.nameKo}`,
       missingScopes: [],
       daysUntilExpiry,

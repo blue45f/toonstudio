@@ -25,6 +25,7 @@ import type {
 } from "./lettering/studio-localization-qa";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 /** 심각도 → 한글 라벨 + 토큰 클래스. 라벨이 먼저고 색은 보조다. */
 const SEVERITY_META: Readonly<
@@ -282,7 +283,7 @@ export function StudioLocalizationQaReport({
         {/* 점수의 한계를 화면이 직접 말한다 — 임계값 99는 단어 분모로만 교정돼 있다. */}
         {!score.denominator.thresholdCalibrated && (
           <p className="mt-1.5 rounded-lg border border-line bg-panel px-1.5 py-1 text-xs leading-relaxed text-fg-3">
-            분모가 글자 수({score.denominator.count}자)예요. 합격선 {score.passThreshold}은
+            분모가 글자 수({score.denominator.count}자)예요. {resolveJosa(`합격선 ${score.passThreshold}은(는)`)}
             단어 분모 기준으로만 교정된 값이라, 여기서는 상대 비교용으로만 읽으세요.
           </p>
         )}

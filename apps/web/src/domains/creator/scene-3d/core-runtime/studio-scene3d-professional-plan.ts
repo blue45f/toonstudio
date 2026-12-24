@@ -26,6 +26,8 @@ import {
 
 import type { StudioBg3dSharedCharacterGroundingReceipt } from "../../bg3d/studio-bg3d-shared-character-grounding";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioScene3dProfessionalAssetReadiness {
   readonly assetId: string;
   readonly label: string;
@@ -121,7 +123,7 @@ export function buildStudioScene3dProfessionalPlan(input: {
   const blockers = assets.flatMap(({ blockers }) => blockers);
   for (const asset of assets) {
     if (asset.status === "review") {
-      blockers.push(`자산 ${asset.label}은 production 승격 전 품질·성능 검토가 필요해요.`);
+      blockers.push(resolveJosa(`자산 ${asset.label}은(는) production 승격 전 품질·성능 검토가 필요해요.`));
     }
   }
   if (characters.blockedCount > 0) {

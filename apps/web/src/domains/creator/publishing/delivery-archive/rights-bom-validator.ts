@@ -10,6 +10,8 @@
 import { isLicenseBlockedForCommercial } from "../../export/studio-commercial-preflight-gate";
 import type { StudioProjectDiagnosticAsset } from "../../project/project-diagnostics";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const DELIVERY_BOM_ASSET_CATEGORIES = Object.freeze([
   "font",
   "brush",
@@ -197,7 +199,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "NON_COMMERCIAL_LICENSE",
-        `비상업 전용 소재 '${displayName}'(${trimmedCode || "non-commercial"})은 상업 플랫폼 납품에 포함할 수 없어요.`,
+        resolveJosa(`비상업 전용 소재 '${displayName}'(${trimmedCode || "non-commercial"})은(는) 상업 플랫폼 납품에 포함할 수 없어요.`),
         `Non-commercial asset '${displayName}' cannot be included in a commercial delivery pack.`,
         "상업적 이용이 허용된 소재로 교체하거나 원고에서 제거하세요.",
       );
@@ -205,7 +207,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "RESTRICTED_LICENSE",
-        `사용 제한 소재 '${displayName}'(${trimmedCode || "restricted"})은 납품 승인이 차단됐어요.`,
+        resolveJosa(`사용 제한 소재 '${displayName}'(${trimmedCode || "restricted"})은(는) 납품 승인이 차단됐어요.`),
         `Restricted asset '${displayName}' is blocked from platform delivery.`,
         "유효한 상업 연재 계약서를 연결하거나 허용된 대체 소재로 교체하세요.",
       );

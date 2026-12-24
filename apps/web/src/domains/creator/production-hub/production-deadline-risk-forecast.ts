@@ -8,6 +8,8 @@ import {
 } from "@toonstudio/contracts/production";
 import { parseProductionTimeMs, roundProductionMetric } from "./production-model-primitives";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /**
  * 마감 위험 예보 (REPORT T-1).
  *
@@ -308,7 +310,7 @@ export function buildDeadlineRiskForecast(
     const slowest = history.perProcess[0];
     if (slowest) {
       evidence.push(
-        `가장 오래 걸린 공정은 ${slowest.label}로 평균 약 ${slowest.meanHours}시간이에요 (실측 ${slowest.sampleCount}건)`,
+        resolveJosa(`가장 오래 걸린 공정은 ${slowest.label}(으)로 평균 약 ${slowest.meanHours}시간이에요 (실측 ${slowest.sampleCount}건)`),
       );
     }
   } else {

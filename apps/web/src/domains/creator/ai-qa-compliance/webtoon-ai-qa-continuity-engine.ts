@@ -581,11 +581,11 @@ export function auditEyeLineAndPropContinuity(
               kind: "EYELINE_MISALIGNED_SAME_CUT",
               severity: "warn",
               participantsKo: `${leftChar.characterName} ↔ ${rightChar.characterName}`,
-              reasonKo: `${cut.cutNumber}컷 투샷에서 왼쪽 '${leftChar.characterName}'(${gazeLabelKo(
+              reasonKo: resolveJosa(`${cut.cutNumber}컷 투샷에서 왼쪽 '${leftChar.characterName}'(${gazeLabelKo(
                 leftChar.gazeDirection,
-              )})과 오른쪽 '${rightChar.characterName}'(${gazeLabelKo(
+              )})과(와) 오른쪽 '${rightChar.characterName}'(${gazeLabelKo(
                 rightChar.gazeDirection,
-              )})의 시선이 서로 맞지 않아요.`,
+              )})의 시선이 서로 맞지 않아요.`),
               fixSuggestionKo: "화면 왼쪽 인물은 오른쪽 시선, 오른쪽 인물은 왼쪽 시선으로 맞추세요.",
             });
           }

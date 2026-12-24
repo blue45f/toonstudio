@@ -1,6 +1,8 @@
 import { assertEpisodeCuts, countDialogueChars, suggestBalloonTextSplit, uniqueEpisodeId } from "./episode-dialogue-contract";
 import { assertDiagnosticSnapshot, assertOklchColor, assertThumbnailInputs, requireFinitePacing } from "./thumbnail-input-contract";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export { countDialogueChars, suggestBalloonTextSplit, applySplitSuggestionToCuts } from "./episode-dialogue-contract";
 
 /**
@@ -628,7 +630,7 @@ export function evaluateThumbnailOnPlatform(
     prescriptions.push(mkRx(candidate.id, platform.id, "title-px", "critical", "title-size", `${platform.shortLabelKo} 축소 타이틀이 ${scaledTitleFontPx}px로 ${platform.minTitlePx}px 미만입니다. 원본 폰트를 ${reqPx}px 이상으로 키우세요.`, `Scaled title is ${scaledTitleFontPx}px (< ${platform.minTitlePx}px) on ${platform.shortLabelEn}. Increase source font to >= ${reqPx}px.`));
   }
   if (contrast.grade === "fail" || contrast.grade === "borderline") {
-    prescriptions.push(mkRx(candidate.id, platform.id, "contrast", contrast.grade === "fail" ? "critical" : "warn", "contrast", `${platform.shortLabelKo} 타이틀 대비가 WCAG ${contrast.wcagContrastRatio}:1 · APCA Lc ${contrast.apcaAbsLc}로 약합니다. 스크림을 켜거나 명도 차를 벌리세요.`, `Title contrast is weak (WCAG ${contrast.wcagContrastRatio}:1, APCA Lc ${contrast.apcaAbsLc}) on ${platform.shortLabelEn}. Enable scrim or widen luminance gap.`));
+    prescriptions.push(mkRx(candidate.id, platform.id, "contrast", contrast.grade === "fail" ? "critical" : "warn", "contrast", resolveJosa(`${platform.shortLabelKo} 타이틀 대비가 WCAG ${contrast.wcagContrastRatio}:1 · APCA Lc ${contrast.apcaAbsLc}(으)로 약합니다. 스크림을 켜거나 명도 차를 벌리세요.`), `Title contrast is weak (WCAG ${contrast.wcagContrastRatio}:1, APCA Lc ${contrast.apcaAbsLc}) on ${platform.shortLabelEn}. Enable scrim or widen luminance gap.`));
   }
 
   return {

@@ -44,6 +44,8 @@ import {
   type Vec3,
 } from './cel-shading-types';
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export * from './cel-math-and-color';
 
 const DEFAULT_SAFE_FEATHER = 0.045;
@@ -386,7 +388,7 @@ export function auditCutSpecularAndCelConsistency(
         thresholdValue: preset.isMetal ? 1.0 : 0.0,
         unit: 'metallic',
         messageKo: preset.isMetal
-          ? `${annotation.objectName}(금속)의 금속성 값이 ${effectiveMetallic.toFixed(2)}로 1.0 규율을 벗어납니다.`
+          ? resolveJosa(`${annotation.objectName}(금속)의 금속성 값이 ${effectiveMetallic.toFixed(2)}(으)로 1.0 규율을 벗어납니다.`)
           : `${annotation.objectName}(${preset.labelKo})에 비물리 금속성(${effectiveMetallic.toFixed(2)}) 또는 알베도 착색 반사(${effectiveTintByAlbedo.toFixed(2)})가 섞였습니다.`,
         remedyKo: preset.isMetal
           ? '금속 재질은 metallic=1.0, 알베도 틴트 반사로 고정하세요.'
@@ -425,7 +427,7 @@ export function auditCutSpecularAndCelConsistency(
         measuredValue: Number(safeVal.toFixed(4)),
         thresholdValue: thresholds.minBandFeatherWidth,
         unit: 'feather',
-        messageKo: `${annotation.objectName} 셀 경계 페더 폭이 ${safeVal.toFixed(4)}로 계단 현상이 발생합니다.`,
+        messageKo: resolveJosa(`${annotation.objectName} 셀 경계 페더 폭이 ${safeVal.toFixed(4)}(으)로 계단 현상이 발생합니다.`),
         remedyKo: `셀 밴드 경계에 최소 ${thresholds.minBandFeatherWidth} 이상의 안티앨리어싱 페더를 적용하세요.`,
       });
     }

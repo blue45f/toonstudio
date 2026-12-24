@@ -17,6 +17,8 @@ import type {
   SwordSlashImpactFxResult,
 } from "./slash-ribbon-shockwave-and-wgsl";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type ActionFxSvgTheme = "print-high-contrast" | "studio-dark";
 
 export interface ActionImpactFxScene {
@@ -310,9 +312,9 @@ export function summarizeActionImpactFxKo(sceneFx: ActionImpactFxScene): ActionI
     : "";
 
   const summaryParagraphKo =
-    `${modeLabelKo} 모드로 총 ${m.totalLineCount}개(주선 ${m.primaryLineCount}·보조선 ${m.secondaryLineCount}·플래시 가시 ${m.flashSpikeCount}) 테이퍼 잉크 폴리곤을 뽑았어요. ` +
-    `${keepOutStatusKo} 상태이며, 유기적 각도 엔트로피 ${m.angularEntropyScore.toFixed(2)}로 손펜 강약 리듬을 살렸어요.${slashSentence} ` +
-    `접근성 기준: ${reducedMotionStatusKo}.`;
+    resolveJosa(`${modeLabelKo} 모드로 총 ${m.totalLineCount}개(주선 ${m.primaryLineCount}·보조선 ${m.secondaryLineCount}·플래시 가시 ${m.flashSpikeCount}) 테이퍼 잉크 폴리곤을 뽑았어요. ` +
+    `${keepOutStatusKo} 상태이며, 유기적 각도 엔트로피 ${m.angularEntropyScore.toFixed(2)}(으)로 손펜 강약 리듬을 살렸어요.${slashSentence} ` +
+    `접근성 기준: ${reducedMotionStatusKo}.`);
 
   const checklistKo: string[] = [
     `연출 모드: ${modeLabelKo} (시드 ${speedlineField.seed})`,

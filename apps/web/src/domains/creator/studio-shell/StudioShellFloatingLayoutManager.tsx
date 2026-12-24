@@ -57,6 +57,7 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { Switch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const PRESETS: readonly {
   readonly id: StudioShellFloatingPresetId;
@@ -363,8 +364,8 @@ export function StudioShellFloatingLayoutManager() {
                             onCheckedChange={() => {
                               shell.toggleVisible(definition.visibilityId);
                               setNotice(checked
-                                ? bt(`${definition.label}을 숨겼어요.`, `Hid ${label}.`)
-                                : bt(`${definition.label}을 표시하도록 설정했어요.`, `${label} will show.`));
+                                ? bt(resolveJosa(`${definition.label}을(를) 숨겼어요.`), `Hid ${label}.`)
+                                : bt(resolveJosa(`${definition.label}을(를) 표시하도록 설정했어요.`), `${label} will show.`));
                             }}
                           />
                         </div>

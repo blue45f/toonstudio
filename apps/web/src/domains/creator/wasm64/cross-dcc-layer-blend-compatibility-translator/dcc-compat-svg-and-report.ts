@@ -25,6 +25,8 @@ import {
   type TranslatedLayerAuditItem,
 } from "./cross-dcc-layer-translator";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface DccCompatibilitySvgOptions {
   readonly titleKo?: string;
   readonly subtitleKo?: string;
@@ -597,7 +599,7 @@ export function summarizeDccTranslationAuditKo(
           ? ` 불투명도를 ${Math.round(layer.sourceOpacity * 100)}%에서 ${Math.round(layer.recommendedOpacity * 100)}%로 맞추면 색차를 줄일 수 있어요.`
           : "";
       actionItemsKo.push(
-        `「${layer.nameKo}」 레이어는 ${BLEND_MODE_LABEL_KO[layer.sourceBlendMode]} 대신 ${BLEND_MODE_LABEL_KO[layer.targetBlendMode]}로 대체돼요(ΔE ${layer.oklabMeanDeltaE.toFixed(4)}).${opacityAdvice}`,
+        resolveJosa(`「${layer.nameKo}」 레이어는 ${BLEND_MODE_LABEL_KO[layer.sourceBlendMode]} 대신 ${BLEND_MODE_LABEL_KO[layer.targetBlendMode]}(으)로 대체돼요(ΔE ${layer.oklabMeanDeltaE.toFixed(4)}).${opacityAdvice}`),
       );
     }
     for (let r = 0; r < layer.risks.length; r += 1) {

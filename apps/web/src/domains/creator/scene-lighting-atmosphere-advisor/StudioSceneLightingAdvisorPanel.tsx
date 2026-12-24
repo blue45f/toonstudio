@@ -28,6 +28,8 @@ import {
   type SceneLightingSession, type SceneLocationPresetId, type SceneTimeOfDay,
 } from "./scene-lighting-advisor-engine";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioSceneLightingAdvisorPanelProps {
   readonly initialDialogue?: string;
   readonly initialScenePreset?: SceneLocationPresetId;
@@ -267,7 +269,7 @@ export function StudioSceneLightingAdvisorPanel(
     const preset = getPreviousCutLightingPreset(nextPrevId);
     setPreviousCutId(nextPrevId);
     setSession((prev) => updateLightingPreviousCut(prev, preset.rig));
-    setStatusMessage(pick(`비교 기준을 '${preset.labelKo}'으로 전환했어요.`, `Switched previous cut comparison to '${preset.labelEn}'.`));
+    setStatusMessage(pick(resolveJosa(`비교 기준을 '${preset.labelKo}'(으)로 전환했어요.`), `Switched previous cut comparison to '${preset.labelEn}'.`));
   };
 
   const handlePreview = (proposal: SceneLightingProposal): void => {

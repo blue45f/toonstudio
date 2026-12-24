@@ -5,6 +5,8 @@
  * 추적해 "사건 기반의 의도된 성장"과 "사건 없는 설정 모순"을 구분하고 1클릭 보정 제안을 생성한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type PsychologyAxis = "courage" | "trust" | "warmth" | "restraint" | "ambition";
 export type PsychologyVector = Readonly<Record<PsychologyAxis, number>>;
 export type SpeechToneTag = "formal" | "casual" | "cynical" | "warm" | "terse";
@@ -278,12 +280,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
       episode: first.episode,
       snapshotId: first.id,
       titleKo: `${first.episode}화 말투 락킹 기준 위반`,
-      detailKo: `고정 말투(${SPEECH_TONE_LABELS[locked]})와 달리 ${SPEECH_TONE_LABELS[first.speechTone]}로 지정됐어요.`,
+      detailKo: resolveJosa(`고정 말투(${SPEECH_TONE_LABELS[locked]})와 달리 ${SPEECH_TONE_LABELS[first.speechTone]}(으)로 지정됐어요.`),
       suggestedFix: {
         kind: "restore-speech-tone",
         targetSnapshotId: first.id,
-        buttonLabelKo: `${SPEECH_TONE_LABELS[locked]}로 맞추기`,
-        summaryKo: `${first.episode}화 말투를 잠금 기준인 '${SPEECH_TONE_LABELS[locked]}'로 복구해요.`,
+        buttonLabelKo: resolveJosa(`${SPEECH_TONE_LABELS[locked]}(으)로 맞추기`),
+        summaryKo: resolveJosa(`${first.episode}화 말투를 잠금 기준인 '${SPEECH_TONE_LABELS[locked]}'(으)로 복구해요.`),
         proposedSpeechTone: locked,
       },
     });
@@ -382,12 +384,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
         episode: curr.episode,
         snapshotId: curr.id,
         titleKo: `${curr.episode}화 말투 락킹 위반`,
-        detailKo: `${lockReason} '${SPEECH_TONE_LABELS[curr.speechTone]}'로 어긋났어요.`,
+        detailKo: resolveJosa(`${lockReason} '${SPEECH_TONE_LABELS[curr.speechTone]}'(으)로 어긋났어요.`),
         suggestedFix: {
           kind: "restore-speech-tone",
           targetSnapshotId: curr.id,
-          buttonLabelKo: `${SPEECH_TONE_LABELS[expectedTone]}로 복구`,
-          summaryKo: `${curr.episode}화 말투를 '${SPEECH_TONE_LABELS[expectedTone]}'로 되돌려 톤 일관성을 지켜요.`,
+          buttonLabelKo: resolveJosa(`${SPEECH_TONE_LABELS[expectedTone]}(으)로 복구`),
+          summaryKo: resolveJosa(`${curr.episode}화 말투를 '${SPEECH_TONE_LABELS[expectedTone]}'(으)로 되돌려 톤 일관성을 지켜요.`),
           proposedSpeechTone: expectedTone,
         },
       });

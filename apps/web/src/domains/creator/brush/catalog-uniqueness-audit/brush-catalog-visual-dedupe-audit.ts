@@ -30,6 +30,8 @@ import {
   loadUnifiedBrushCatalog,
 } from "./brush-catalog-unified-loader";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   computeFingerprintRmse,
   FINGERPRINT_HEIGHT,
@@ -257,9 +259,9 @@ export function auditSingleBrushNamingParity(
             expectedMin: bound.min,
             expectedMax: bound.max,
             gap: Number((isBelow ? bound.min - observed : observed - bound.max).toFixed(3)),
-            reasonKo: `${strategy.labelKo} 명칭 대비 ${METRIC_LABEL_KO[key]}(${observed.toFixed(2)})가 ${
+            reasonKo: resolveJosa(`${strategy.labelKo} 명칭 대비 ${METRIC_LABEL_KO[key]}(${observed.toFixed(2)})이(가) ${
               isBelow ? `최소 기준(${bound.min.toFixed(2)}) 미만` : `상한 기준(${bound.max.toFixed(2)}) 초과`
-            }`,
+            }`),
           }),
         );
       }

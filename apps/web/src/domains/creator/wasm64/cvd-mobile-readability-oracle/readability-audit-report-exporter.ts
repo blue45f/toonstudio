@@ -14,6 +14,8 @@ import {
   type ReadabilityIssue,
 } from "./oklch-minimal-delta-remediation-solver";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type ReadabilityScorecardGrade = "A" | "B" | "C";
 
 export interface CvdScorecardRow {
@@ -314,7 +316,7 @@ export function buildReadabilityOracleScorecard(audit: CutReadabilityAuditResult
         currentEffectivePx: round2(e.effectiveStrokeWidthPx),
         requiredEffectivePx: round2(audit.thresholds.minEffectiveStrokeWidthPx),
         recommendedSourcePx: e.recommendedSourceStrokeWidthPx,
-        hintKo: `'${e.label}' ${e.strokeLabelKo}를 원고 ${e.recommendedSourceStrokeWidthPx}px 이상으로 보강해 360px 축소 시 흐림을 막아 주세요.`,
+        hintKo: resolveJosa(`'${e.label}' ${e.strokeLabelKo}을(를) 원고 ${e.recommendedSourceStrokeWidthPx}px 이상으로 보강해 360px 축소 시 흐림을 막아 주세요.`),
       });
     }
   }

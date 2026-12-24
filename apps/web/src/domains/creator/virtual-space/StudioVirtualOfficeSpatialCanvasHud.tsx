@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   getDynamicCreatorPersonaSpec,
   renderDynamicCreatorSpriteDataUri,
@@ -221,7 +222,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
           setSeatStatuses((prev) => setVirtualSpaceSeatStatus(prev, seatId, nextStatus));
           const seat = pomodoroSeats.find((item) => item.seatId === seatId);
           const meta = getVirtualSpaceSeatStatusMeta(nextStatus);
-          setHudToastKo(`${seat?.labelKo ?? "좌석"} 상태를 '${meta.labelKo}'로 전환했어요.`);
+          setHudToastKo(resolveJosa(`${seat?.labelKo ?? "좌석"} 상태를 '${meta.labelKo}'(으)로 전환했어요.`));
         }}
       />
 

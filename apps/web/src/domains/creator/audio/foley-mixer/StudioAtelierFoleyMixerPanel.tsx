@@ -11,6 +11,7 @@ import {
 import { useId, useMemo, useState, type ReactElement, type ReactNode } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   applyAmbiencePresetToConfig, ATELIER_AMBIENCE_IDS, ATELIER_AMBIENCE_PROFILES,
@@ -210,7 +211,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
     setNotice({
       tone: "good",
       text: pick(
-        `프리셋 "${parsed.preset.name}"을 메모리 예제에 불러옴${parsed.warnings.length > 0 ? ` (보정 ${parsed.warnings.length}건)` : ""}`,
+        resolveJosa(`프리셋 "${parsed.preset.name}"을(를) 메모리 예제에 불러옴${parsed.warnings.length > 0 ? ` (보정 ${parsed.warnings.length}건)` : ""}`),
         `Loaded preset "${parsed.preset.name}" into this in-memory example${parsed.warnings.length > 0 ? ` (${parsed.warnings.length} clamped)` : ""}`,
       ),
     });

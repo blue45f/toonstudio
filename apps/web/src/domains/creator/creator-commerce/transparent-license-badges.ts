@@ -8,6 +8,8 @@ import {
   computeSha256Hex,
 } from "../creator-trust/creator-trust-sha256";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const TRIAL_STAMP_LICENSE_SCHEMA_VERSION = "toonstudio.trial-stamp-license.v1" as const;
 export const SPONSORED_BADGE_LABEL_KO = "AD·스폰서" as const;
 
@@ -225,7 +227,7 @@ function buildBadgeItem(
     spec.status === "allowed"
       ? `${axisLabelKo} 용도로 즉시 사용 가능해요.${qualifierSuffix}`
       : spec.status === "conditional"
-        ? `${axisLabelKo}은 지정 조건 충족 시 사용 가능해요.${qualifierSuffix}`
+        ? resolveJosa(`${axisLabelKo}은(는) 지정 조건 충족 시 사용 가능해요.${qualifierSuffix}`)
         : `${axisLabelKo} 용도로는 사용할 수 없어요.${qualifierSuffix}`;
 
   return Object.freeze({

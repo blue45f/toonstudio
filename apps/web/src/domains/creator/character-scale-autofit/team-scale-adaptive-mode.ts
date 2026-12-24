@@ -6,6 +6,8 @@
  * 필요한 협업 릴레이·병목 히트맵·RBAC·외주 샌드박스·병렬 렌더 큐만 정밀 활성화한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type TeamScaleTierId =
   | "solo"
   | "small-team"
@@ -329,7 +331,7 @@ export function createBatonTouchHandoff(
     cutRangeLabel,
     handedOffBy,
     statusMessageKo: toLane
-      ? `${cutRangeLabel} · ${fromLane.labelKo} 레이어를 잠그고 ${toLane.labelKo}으로 바통을 넘겼어요.`
+      ? resolveJosa(`${cutRangeLabel} · ${fromLane.labelKo} 레이어를 잠그고 ${toLane.labelKo}(으)로 바통을 넘겼어요.`)
       : `${cutRangeLabel} · 최종 레인(${fromLane.labelKo})까지 릴레이를 완료해 출고 대기 상태로 잠갔어요.`,
   };
 }

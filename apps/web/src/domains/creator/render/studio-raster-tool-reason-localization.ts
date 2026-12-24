@@ -241,7 +241,7 @@ const STUDIO_RASTER_REASON_PATTERNS: readonly {
     },
   },
   {
-    match: /^(.+?)은 이미지 레이어가 필요해요\.$/u,
+    match: /^(.+?)[은는] 이미지 레이어가 필요해요\.$/u,
     en: (m) => {
       const tool = STUDIO_RASTER_TOOL_LABEL_EN[m[1]];
       return tool ? `${tool} needs an image layer.` : null;

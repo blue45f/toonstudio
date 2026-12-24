@@ -6,6 +6,8 @@
 import type { CelContactAoRimPassResult } from "./contact-ao-cel-rim-compositor-and-wgsl";
 import type { NormalInflationProfile } from "./silhouette-sdf-normal-inflator";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /** 인쇄·고대비 Calm Atelier OKLCH 팔레트 (원시 hex/rgb 전면 금지). */
 const STUDIO_OKLCH = {
   paperBg: "oklch(0.985 0.008 90)",
@@ -388,10 +390,10 @@ export function summarizeNormalAoRimPassKo(
   const occluderPhrase =
     telemetry.occluderLayerCount > 0
       ? `상위 차폐 레이어 ${telemetry.occluderLayerCount}개(${occluderLabelsKo.join(", ")}) 기준 접촉 AO 평균은 ${telemetry.meanInteriorAo.toFixed(3)}(최저 ${telemetry.minInteriorAo.toFixed(3)})이며, 어두워진 접촉 영역은 ${contactAoDarkenedRatioPercent.toFixed(1)}%예요.`
-      : `상위 차폐 레이어가 없어 접촉 AO 평균은 ${telemetry.meanInteriorAo.toFixed(3)}로 깨끗하게 유지됐어요.`;
+      : resolveJosa(`상위 차폐 레이어가 없어 접촉 AO 평균은 ${telemetry.meanInteriorAo.toFixed(3)}(으)로 깨끗하게 유지됐어요.`);
 
   const bulletsKo = [
-    `단위 법선 최대 오차는 ${normalField.maxNormalLengthError.toFixed(6)}(최소 nz ${normalField.minInteriorNz.toFixed(3)})로 내부 전 픽셀의 방향 정합성이 유지돼요.`,
+    resolveJosa(`단위 법선 최대 오차는 ${normalField.maxNormalLengthError.toFixed(6)}(최소 nz ${normalField.minInteriorNz.toFixed(3)})(으)로 내부 전 픽셀의 방향 정합성이 유지돼요.`),
     `${bandCount}단계 셀 명암 분포는 밝은 영역 ${celLitRatioPercent.toFixed(1)}%, 그림자 영역 ${celShadowRatioPercent.toFixed(1)}%예요.`,
     occluderPhrase,
     `프레넬 림라이트 최대 강도는 ${telemetry.rimPeakIntensity.toFixed(3)}(활성 경계 ${telemetry.rimLitPixelCount}px)이며, 마스크 바깥 픽셀 번짐은 ${telemetry.outsideMaskLeakPixels}px이에요.`,

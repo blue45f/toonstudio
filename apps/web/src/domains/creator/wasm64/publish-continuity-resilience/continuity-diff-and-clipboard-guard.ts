@@ -18,6 +18,8 @@ import {
   type ProvenanceRiskFinding,
 } from "./clipboard-provenance-parser";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   inspectClipboardAssetProvenance,
   type AssetBinaryFormat,
@@ -450,7 +452,7 @@ export function analyzeCharacterContinuityDrift(
         normalizedY: round4(canvasY / Math.max(1, input.cutSurface.height)),
         colorDeltaE,
         aspectRatioDriftPercent,
-        messageKo: `${input.referenceSheet.characterName} '${refRegion.labelKo}' 영역에서 ${reasons.join(", ")}이 감지되었습니다.`,
+        messageKo: resolveJosa(`${input.referenceSheet.characterName} '${refRegion.labelKo}' 영역에서 ${reasons.join(", ")}이(가) 감지되었습니다.`),
         correctionDelta,
       });
     }

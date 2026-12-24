@@ -128,7 +128,7 @@ export function evaluateLoreClaim(
           entryId: entry.id,
           entryVersion: entry.version,
           message:
-            resolveJosa(`"${proposal.name}"은(는) 이미 확정된 설정 "${entry.name}"(v${entry.version})과 겹쳐요. ` +
+            resolveJosa(`"${proposal.name}"은(는) 이미 확정된 설정 "${entry.name}"(v${entry.version})과(와) 겹쳐요. ` +
             "확정 설정을 바꾸려면 먼저 그 항목을 고치거나 격리한 뒤 다시 시도해 주세요."),
         });
       } else if (entry.status === "speculative") {
@@ -137,7 +137,7 @@ export function evaluateLoreClaim(
           entryId: entry.id,
           entryVersion: entry.version,
           message:
-            resolveJosa(`"${proposal.name}"은(는) 추측 단계인 "${entry.name}"(v${entry.version})과 겹쳐요. ` +
+            resolveJosa(`"${proposal.name}"은(는) 추측 단계인 "${entry.name}"(v${entry.version})과(와) 겹쳐요. ` +
             "등록은 가능해요. 어느 쪽이 정본인지 정해 한쪽을 확정으로 올려 주세요."),
         });
       } else if (entry.status === "intentional-gap") {

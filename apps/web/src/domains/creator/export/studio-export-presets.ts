@@ -559,7 +559,7 @@ export async function prepareVipsRoutedPresetPages(
       throw new PresetVipsUnavailableError({
         stage: "resample",
         pageIndex: index,
-        message: `페이지 ${index + 1}을 Lanczos3로 축소하지 못해 내보내기를 중단했어요.`,
+        message: resolveJosa(`페이지 ${index + 1}을(를) Lanczos3로 축소하지 못해 내보내기를 중단했어요.`),
         cause,
       });
     }

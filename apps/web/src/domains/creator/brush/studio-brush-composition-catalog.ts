@@ -21,6 +21,8 @@ import {
   type StudioBrushCompositionNode,
 } from "./studio-brush-composition-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   STUDIO_BRUSH_COMPOSITION_SLOT_LABELS,
   type StudioBrushCompositionCost,
@@ -293,7 +295,7 @@ export function planStudioBrushComposition(input: {
       continue;
     }
     if (selected.slot !== slot) {
-      issues.push(issue(`slot-${slot}`, "error", "노드 슬롯 불일치", `${selected.label}은 ${selected.slot} 슬롯용이에요.`));
+      issues.push(issue(`slot-${slot}`, "error", "노드 슬롯 불일치", resolveJosa(`${selected.label}은(는) ${selected.slot} 슬롯용이에요.`)));
       continue;
     }
     nodes.push(selected);
@@ -304,10 +306,10 @@ export function planStudioBrushComposition(input: {
     rightsFlags.noncommercial ||= selected.rights === "noncommercial";
     rightsFlags.privateGrant ||= selected.rights === "private-grant";
     if (!supportsFamily(selected, input.family)) {
-      issues.push(issue(`family-${slot}`, "warning", "현재 캐리어와 실험적 조합", `${selected.label}은 ${input.family} 계열의 기본 검증 범위 밖이에요.`));
+      issues.push(issue(`family-${slot}`, "warning", "현재 캐리어와 실험적 조합", resolveJosa(`${selected.label}은(는) ${input.family} 계열의 기본 검증 범위 밖이에요.`)));
     }
     if (selected.integration === "lab") {
-      issues.push(issue(`lab-${slot}`, "info", `${selected.label}은 Lab 노드`, "그래프와 권리는 저장되지만 제품 픽셀 경로 승격 전에는 비교·연구 용도예요."));
+      issues.push(issue(`lab-${slot}`, "info", resolveJosa(`${selected.label}은(는) Lab 노드`), "그래프와 권리는 저장되지만 제품 픽셀 경로 승격 전에는 비교·연구 용도예요."));
     }
   }
 

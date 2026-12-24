@@ -1,5 +1,7 @@
 import { assertDriftPatch, assertDriftSession, driftNumber, driftText, nextDriftRevision, validateDriftCut, validateDriftCuts, validateDriftSpec } from "./drift-input-contract";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export { exportDriftReportJson, exportDriftReportMarkdown } from "./drift-report-export";
 
 /**
@@ -500,7 +502,7 @@ function buildOverlayActionList(
   }
   if (before.hairPartSide !== after.hairPartSide) {
     const nextHair = getHairPartMeta(after.hairPartSide);
-    ko.push(`가르마를 ${nextHair.labelKo}로 보정`);
+    ko.push(resolveJosa(`가르마를 ${nextHair.labelKo}(으)로 보정`));
     en.push(`Align hair part to ${nextHair.labelEn}`);
   }
   for (const accId of addedAccessories) {

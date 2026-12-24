@@ -357,9 +357,9 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
       ? resolveJosa(` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다. 이 설정과 어긋나는 장면은 쓰지 않는다.`)
       : "";
   const synopsisDraft =
-    `${toneNote}${loglineCandidates[0]} ${fill(kit.conflict, slots)} ` +
-    `이번 회차에서는 ${fill(kit.hook, slots)}으로 문을 열고, 감정은 ${kit.emotionFrom}에서 ${kit.emotionTo} 쪽으로 기운다. ` +
-    `자세한 장면은 전환점 골격을 채우면서 구체화한다.${loreNote}`;
+    resolveJosa(`${toneNote}${loglineCandidates[0]} ${fill(kit.conflict, slots)} ` +
+    `이번 회차에서는 ${fill(kit.hook, slots)}(으)로 문을 열고, 감정은 ${kit.emotionFrom}에서 ${kit.emotionTo} 쪽으로 기운다. ` +
+    `자세한 장면은 전환점 골격을 채우면서 구체화한다.${loreNote}`);
 
   const draft: StorySeedDraft = {
     id: `seed-${seedHash(JSON.stringify([genre, keywords, slots.protagonist, slots.stage, input.tone ?? ""]))}`,

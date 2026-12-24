@@ -6,6 +6,8 @@
 import type { MultiSourceIngestionBundle } from "./source-thesis-deconstruct";
 import type { ExtendedLensDefinition, FreshIdeaLensCardV2 } from "./orthogonal-lenses";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 function resolveExtendedRegulatedSafetyNoteKo(bundle: MultiSourceIngestionBundle): string | undefined {
   if (bundle.regulatedDomain === "none") return undefined;
   return `민감 도메인(${bundle.regulatedDomain}) 안전선 적용: 의학적·법률적·투자 자문 단정을 배제하고 제도·운영 절차의 조건부 한계만 다뤄요.`;
@@ -167,7 +169,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
         labelKo: "초심자 오해 교정",
         labelEn: "Myth vs. Reality",
         headlineKo: `${b.primaryTopic} 입문자가 가장 먼저 믿었다가 3개월 뒤 버리는 오해 3가지`,
-        angleKo: `${d.unspokenAssumptionsKo[0]}와 현장 실무의 실제 제약 조건을 1:1 대조해 시행착오 기간을 줄여요.`,
+        angleKo: resolveJosa(`${d.unspokenAssumptionsKo[0]}과(와) 현장 실무의 실제 제약 조건을 1:1 대조해 시행착오 기간을 줄여요.`),
         effortTagKo: "20분 대조표",
         falsifiableBoundaryKo:
           "튜토리얼 단일 예제와 주간 연속 납품 현장의 조건 차이를 구분하지 않으면 3개월 내 재세팅 비용이 발생한다.",

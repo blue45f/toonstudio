@@ -7,6 +7,8 @@
  *   전각 숫자/감탄부호 縦中横, 연속 금칙(`。」`) 루프 처리.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type RtlFlipPolicy = "mirror-artwork" | "preserve-orientation";
 export type RtlBalloonTailSide = "left" | "right" | "center";
 export type RtlElementKind =
@@ -184,7 +186,7 @@ export function mirrorEpisodeForArabicRtl(page: RtlPageInput): ArabicRtlMirrorRe
     const elements: MirroredRtlElement[] = panel.elements.map((el) => {
       const eRect = normalizeRect(el.x, el.y, el.width, el.height, `요소 ${el.elementId}`, auditNotesKo);
       if (eRect.x < 0 || eRect.y < 0 || eRect.x + eRect.width > pRect.width || eRect.y + eRect.height > pRect.height) {
-        auditNotesKo.push(`패널 ${panel.panelId} 내부 요소 "${el.label}"가 패널 경계를 벗어났습니다.`);
+        auditNotesKo.push(resolveJosa(`패널 ${panel.panelId} 내부 요소 "${el.label}"이(가) 패널 경계를 벗어났습니다.`));
       }
 
       const isBalloon = el.isDialogueBalloon === true;
@@ -481,7 +483,7 @@ function tokenizeTategakiSegments(
         });
       } else {
         // 컬럼 최대 길이를 초과하는 장문 루비는 안전 분할하고 경고 기록
-        warningsKo.push(`루비 베이스 "${seg.base}"(${baseGraphemes.length}자)가 열 최대 길이(${maxCharsPerColumn}자)를 초과해 자동 분할했습니다.`);
+        warningsKo.push(`루비 베이스("${seg.base}", ${baseGraphemes.length}자)가 열 최대 길이(${maxCharsPerColumn}자)를 초과해 자동 분할했습니다.`);
         const rubyGraphemes = segmentJapaneseGraphemes(seg.ruby);
         const chunkCount = Math.ceil(baseGraphemes.length / maxCharsPerColumn);
         for (let c = 0; c < chunkCount; c += 1) {

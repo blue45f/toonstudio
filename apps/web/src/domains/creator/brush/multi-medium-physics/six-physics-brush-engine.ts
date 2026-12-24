@@ -7,6 +7,8 @@
  * - 목표 런타임(Target): 엔진별 전용 WebGPU Compute/Fragment 패스 및 Rust WASM 타일 커널 직결
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const SIX_PHYSICS_MANIFEST_SCHEMA_VERSION = "toonstudio.six-physics-brush-manifest.v1" as const;
 export const VIOLET_HUE_MIN_DEG = 270 as const;
 export const VIOLET_HUE_MAX_DEG = 320 as const;
@@ -647,7 +649,7 @@ export function compareBrushPhysicsDivergence(
       id: "governing-equation", labelKo: "지배 물리 방정식", labelEn: "Governing Equation", divergenceScore: eqScore,
       primarySummaryKo: specA.governingEquationFormula, primarySummaryEn: specA.governingEquationFormula,
       compareSummaryKo: specB.governingEquationFormula, compareSummaryEn: specB.governingEquationFormula,
-      architecturalReasonKo: isDistinct ? `${specA.paperCitation.shortLabel}과 ${specB.paperCitation.shortLabel}의 WGSL 패스 이름 예제(${specA.wgslPipeline.pipelineId} ≠ ${specB.wgslPipeline.pipelineId})` : "동일한 산식·WGSL 설계 문자열",
+      architecturalReasonKo: isDistinct ? resolveJosa(`${specA.paperCitation.shortLabel}과(와) ${specB.paperCitation.shortLabel}의 WGSL 패스 이름 예제(${specA.wgslPipeline.pipelineId} ≠ ${specB.wgslPipeline.pipelineId})`) : "동일한 산식·WGSL 설계 문자열",
       architecturalReasonEn: isDistinct ? `Illustrative WGSL pass names (${specA.wgslPipeline.pipelineId} != ${specB.wgslPipeline.pipelineId})` : "Same formula and WGSL design strings",
     },
     {

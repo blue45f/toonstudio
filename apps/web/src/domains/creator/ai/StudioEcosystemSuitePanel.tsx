@@ -20,6 +20,7 @@ import {
 import { useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
@@ -352,7 +353,7 @@ export function StudioPhase6EcosystemSuitePanel({
           ))}
           {adaptation.report.osmuNotes.map((note) => (
             <div key={note.mediaFormat} className={DIRECTION_CARD_CLASS}>
-              <div className="font-semibold text-fg">{MEDIA_FORMAT_LABEL[note.mediaFormat]}로 옮길 때</div>
+              <div className="font-semibold text-fg">{resolveJosa(`${MEDIA_FORMAT_LABEL[note.mediaFormat]}(으)로 옮길 때`)}</div>
               <div className="text-fg-2">살릴 점: {note.keySellingPointKo}</div>
               <div className="text-fg-3">손볼 점: {note.adaptationBottleneckKo}</div>
             </div>

@@ -12,6 +12,8 @@ import type { StudioPageSavePipelineDeps } from "../studio-page-save-pipeline";
 import type { StudioProjectSnapshot } from "../studio-project-snapshot";
 import type { StudioScopedWriteAuthority } from "./studio-scoped-write-authority";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioScopedPageSaveBindings {
   readonly authority: StudioScopedWriteAuthority | null;
   readonly getSnapshot: () => StudioProjectSnapshot;
@@ -122,7 +124,7 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
       deps.setSharedDocumentNotice("담당 원고 요소는 저장했어요. 함께 저장할 수 없는 작품·페이지 설정 초안은 이 기기에 보존했어요.");
       return;
     }
-    deps.setSharedDocumentNotice(`담당 원고를 공동 문서 revision ${response.revision}로 저장했어요.`);
+    deps.setSharedDocumentNotice(resolveJosa(`담당 원고를 공동 문서 revision ${response.revision}(으)로 저장했어요.`));
     try { await acknowledgeStudioDurableSaveIntent(pending.intentScope, pending.intent); }
     catch { deps.setSharedDocumentNotice("서버 저장은 완료했지만 기기의 저장 대기 기록을 정리하지 못했어요."); return; }
     if (!current()) return;

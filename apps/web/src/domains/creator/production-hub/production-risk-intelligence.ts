@@ -9,7 +9,7 @@ import {
 import "./production-hub-i18n";
 import type { ProductionOperationsOverview } from "./production-episode-operations";
 import { roundProductionMetric } from "./production-model-primitives";
-import { productionScopeEpisodeId } from "./production-scope-episode";
+import { productionScopeEpisodeId } from "./production-scope-episode"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const DAY_MS = 86_400_000;
 const CLOSED_STATUSES = new Set<ProductionTaskStatus>([
@@ -720,7 +720,7 @@ function buildRegisteredSignals(aggregate: ProductionProjectAggregate): Producti
         title: risk.title,
         summary: risk.description,
         causes: [risk.trigger || "등록된 위험 조건", `상태 ${risk.status}`],
-        impact: `확률 P${risk.probability} × 영향 I${risk.impact}로 등록된 제작 위험이에요.`,
+        impact: resolveJosa(`확률 P${risk.probability} × 영향 I${risk.impact}(으)로 등록된 제작 위험이에요.`),
         mitigations: [risk.mitigation || "완화 계획을 추가하세요."],
         href: signalHref(aggregate.projectId, "registered", episodeId),
         scope: risk.scope,

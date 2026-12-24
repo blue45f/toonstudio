@@ -15,6 +15,8 @@ import {
   type StudioLiveMutationDecision,
 } from "./studio-live-mutation-guard";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type StudioCanvasMutationIntent =
   | "append-stroke"
   | "select"
@@ -120,7 +122,7 @@ export function gateStudioCanvasMutation(
     const who = decision.lock.owner.displayName?.trim() || "다른 편집자";
     return {
       ok: false,
-      reason: `${who}가 이 영역을 편집 중이라 ${verb}할 수 없어요. 잠금이 풀릴 때까지 기다려 주세요.`,
+      reason: resolveJosa(`${who}이(가) 이 영역을 편집 중이라 ${verb}할 수 없어요. 잠금이 풀릴 때까지 기다려 주세요.`),
       lock: decision.lock,
       intent: input.intent,
     };

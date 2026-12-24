@@ -12,6 +12,8 @@ import {
 } from "./story-beat-types";
 import { auditReverseShotAxis } from "./story-beat-script-cut-engine";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface ScenePromptComposeContext {
   readonly cut: PlotrCutCard;
   readonly assets: readonly PlotrConsistencyAsset[];
@@ -116,12 +118,12 @@ export function describeThreeDBlockingStagingKo(blocking: StoryThreeDBlockingSta
         ? `화면 왼쪽에 ${aName}, 오른쪽에 ${bName}`
         : b.x + 24 < a.x
           ? `화면 왼쪽에 ${bName}, 오른쪽에 ${aName}`
-          : `${aName}과 ${bName}이 중앙 축에 나란히`;
+          : resolveJosa(`${aName}과(와) ${bName}이(가) 중앙 축에 나란히`);
     const depth =
       a.z > b.z + 18
-        ? `${aName}이 앞선 전경에, ${bName}이 안쪽 깊이감 있는 위치에 자리한다.`
+        ? resolveJosa(`${aName}이(가) 앞선 전경에, ${bName}이(가) 안쪽 깊이감 있는 위치에 자리한다.`)
         : b.z > a.z + 18
-          ? `${bName}이 앞선 전경에, ${aName}이 안쪽 깊이감 있는 위치에 자리한다.`
+          ? resolveJosa(`${bName}이(가) 앞선 전경에, ${aName}이(가) 안쪽 깊이감 있는 위치에 자리한다.`)
           : "두 인물이 같은 거리감에서 마주 선다.";
     parts.push(`${horiz} 배치되어 ${depth}`);
   }
@@ -165,14 +167,14 @@ function resolveCastIdentityDirective(
   const cast = assets.filter((asset) => asset.category === "character" && cut.referencedAssetIds.includes(asset.id));
   if (cast.length === 0) {
     const speakers = [...new Set(cut.dialogues.filter((d) => d.kind === "speech" && d.speaker.trim()).map((d) => d.speaker.trim()))];
-    return speakers.length > 0 ? `${speakers.join(", ")}이 화면 중심에 자리한다` : "";
+    return speakers.length > 0 ? resolveJosa(`${speakers.join(", ")}이(가) 화면 중심에 자리한다`) : "";
   }
   const phrases = cast.map((char) => {
     if (char.referenceImageDataUrl || char.generatedImage) return `${char.name}(외형과 의상은 연결된 인물 시트 기준 유지)`;
     const brief = char.visualNote.trim() || char.costumeOrMaterial.trim();
     return brief ? `${char.name}(${brief})` : char.name;
   });
-  return `${phrases.join(", ")}이 등장한다`;
+  return resolveJosa(`${phrases.join(", ")}이(가) 등장한다`);
 }
 
 export function composeConcreteSceneVisualPrompt(ctx: ScenePromptComposeContext): {

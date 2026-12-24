@@ -85,7 +85,7 @@ import { exportMenuText } from "./studio-export-menu-i18n";
 
 import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
-import { formatNumber } from "@/shared/lib/format";
+import { formatNumber } from "@/shared/lib/format"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const bi = (ko: string, en: string): string => translateBilingualValueForActiveLocale("StudioExportMenuPanel", ko, en);
 
@@ -1444,7 +1444,7 @@ export function StudioExportMenuPanel({
         onClick={() => void runPdfExport()}
         disabled={!packagePreflight.canExport || openRasterBusy || pdfBusy || presetBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)}
         className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card min-h-11 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
-        title={`${exportRangeLabel}(${exportRangeCount}장)를 JPG로 담은 PDF 한 파일로 저장`}
+        title={resolveJosa(`${exportRangeLabel}(${exportRangeCount}장)을(를) JPG로 담은 PDF 한 파일로 저장`)}
       >
         <FileText size={13} />{" "}
         {exportRangeIsPartial
@@ -1538,7 +1538,7 @@ export function StudioExportMenuPanel({
               isExporting || contactBusy
             }
             className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
-            title={bi(`${exportRangeLabel}(${exportRangeCount}장)를 ComicInfo.xml 메타데이터와 함께 CBZ로 저장`, `Save ${exportRangeLabel} (${exportRangeCount}) as CBZ with ComicInfo.xml`)}
+            title={bi(resolveJosa(`${exportRangeLabel}(${exportRangeCount}장)을(를) ComicInfo.xml 메타데이터와 함께 CBZ로 저장`), `Save ${exportRangeLabel} (${exportRangeCount}) as CBZ with ComicInfo.xml`)}
           >
             <FileImage size={13} aria-hidden />
             {archiveBusy === "cbz" ? frozenStatusText("studio.frozenStatus.export.cbzBusyButton", "CBZ 생성 중") : `CBZ · ${exportRangeCount}P`}
@@ -1781,7 +1781,7 @@ export function StudioExportMenuPanel({
                   presetBusy || pdfBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)
                 }
                 className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
-                title={`${exportRangeLabel}(${exportRangeCount}장)를 이어 붙여 ${selectedPreset.label} 규격으로 나눠 저장`}
+                title={resolveJosa(`${exportRangeLabel}(${exportRangeCount}장)을(를) 이어 붙여 ${selectedPreset.label} 규격으로 나눠 저장`)}
               >
                 <Scissors size={12} /> {exportRangeIsPartial ? `선택 ${exportRangeCount}페이지` : `전체 ${pageCount}페이지`}
               </button>
