@@ -30,6 +30,7 @@ export const STUDIO_POSE_MATERIAL_MAX_TAG_LENGTH = 32;
  * `D = posedLocal * inverse(restLocal)` and is applied as `posedLocal = D * restLocal`. This is
  * the same relative-local contract consumed by three-vrm's `getNormalizedPose()` and
  * `setNormalizedPose()`; it is not a model-specific raw-bone or absolute-local quaternion.
+ * 회전은 앞이 +Z인 캐릭터(VRM 1.0)의 값이다. 관절이 -Z를 앞으로 여기는 캐릭터는 어댑터가 담고 입힐 때 옮긴다.
  */
 export const STUDIO_POSE_ROTATION_CONVENTION = Object.freeze({
   componentOrder: "xyzw",

@@ -46,7 +46,7 @@ import {
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
 import { isPoseMixPercent, mixPoseExpression, mixStudioVrmPosePlan } from "./studio-vrm-pose-mix";
-import { planStudioVrmPoseReuse } from "./studio-vrm-pose-reuse";
+import { captureStudioVrmReusablePose, fitStudioVrmFullStateFacing, planStudioVrmPoseReuse } from "./studio-vrm-pose-reuse";
 import { cloneStudioVrmPoseTranslations } from "./studio-vrm-pose-translations";
 import { mergeStudioVrmFingerRotationsIntoBones } from "./studio-vrm-poser-helpers";
 import {
@@ -90,6 +90,7 @@ import {
   studioVrmProportionsRequireRuntime,
 } from "./StudioVrmViewportUtils";
 import { commitStudioVrmPoseCommand } from "./useStudioVrmPoserBroadcast";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -248,11 +249,11 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
     return persisted.then(() => true, () => false);
   }
 
-  function capturePose(): Omit<CustomPose, "id" | "label"> {
+  function capturePose(currentVrm: VRM): Omit<CustomPose, "id" | "label"> {
+    const bones = mergeStudioVrmFingerRotationsIntoBones(customBones, fingerEdits);
     return {
       yOffset: customYOffset,
-      bones: mergeStudioVrmFingerRotationsIntoBones(customBones, fingerEdits),
-      poseTranslations: cloneStudioVrmPoseTranslations(poseTranslations),
+      ...captureStudioVrmReusablePose(currentVrm, { bones, poseTranslations }),
       expressionWeights: { ...expressionWeights },
     };
   }
@@ -267,7 +268,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
     const newPose: CustomPose = {
       id: `custom-${Date.now()}`,
       label: canonicalLabel,
-      ...capturePose(),
+      ...capturePose(vrm),
     };
     const next = [...savedPosesRef.current, newPose];
     try {
@@ -321,7 +322,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
     const target = planStudioVrmPoseReuse(pose, scope, {
       currentBones: before.bones, currentFingerEdits: before.fingerOverrides ?? {},
       currentYOffset: before.yOffset, currentTranslations: before.poseTranslations,
-      lockedBones: lockedPoseBones,
+      lockedBones: lockedPoseBones, modelFacesBack: vrmBonesFaceBack(vrm),
       isBoneAvailable: (name) => Boolean(vrm.humanoid?.getNormalizedBoneNode(name)),
     });
     if (!target.appliedBodyBones.length && !target.appliedFingerBones.length) {
@@ -356,8 +357,9 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
   }
 
   async function handleCopyPose() {
+    if (!vrm) return;
     try {
-      const jsonStr = JSON.stringify(capturePose(), null, 2);
+      const jsonStr = JSON.stringify(capturePose(vrm), null, 2);
       try {
         await navigator.clipboard.writeText(jsonStr);
       } catch {
@@ -474,10 +476,11 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
     );
   }
   function commitFullStateRestore(
-    s: FullVrmState,
+    saved: FullVrmState,
     vrm: VRM | null,
     options: { trustPersistentIkPose?: boolean; installingModel?: boolean } = {},
   ) {
+    const s = fitStudioVrmFullStateFacing(saved, vrm);
     cancelJointIkTransaction({
       forceInvalidate: true,
       restoreBaseline: false,

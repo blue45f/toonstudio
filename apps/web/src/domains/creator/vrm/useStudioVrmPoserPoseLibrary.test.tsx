@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-li
 import { Euler, Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { STUDIO_HUMANOID_BONE_NAMES, getStudioHumanoidBoneDescriptor } from "./humanoid-bones";
 import { createStudioVrmHandPose } from "./studio-vrm-hand-poses";
 import { mergeStudioVrmFingerRotationsIntoBones } from "./studio-vrm-poser-helpers";
 import {
@@ -44,6 +45,13 @@ const body = {
   rightHand: { rotation: [0, -0.4, 0] },
   rightFoot: { rotation: [0.2, 0, 0] },
 } as const;
+/** 정하지 않은 몸 관절은 쉬는 각도로 함께 적힌다. 손목은 입는 캐릭터에서 새로 맞추므로 비워 둔다. */
+const wholeBody = {
+  ...Object.fromEntries(STUDIO_HUMANOID_BONE_NAMES
+    .filter(name => !["finger", "face", "hand"].includes(getStudioHumanoidBoneDescriptor(name).region))
+    .map(name => [name, { rotation: [0, 0, 0] }])),
+  ...body,
+};
 const saved: CustomPose = {
   id: "custom-portrait", label: "대화", bones: mergeStudioVrmFingerRotationsIntoBones(body, hands),
   expressionWeights: { happy: 0.6 }, yOffset: 0.25,
@@ -105,7 +113,7 @@ describe("내 포즈와 포즈 클립보드", () => {
     expect(h.handleSavePose("  쉬는   중  ")).toBe(true);
     await tail.current;
     expect(poses.current).toEqual([expect.objectContaining({
-      label: "쉬는 중", bones: saved.bones, yOffset: saved.yOffset, expressionWeights: saved.expressionWeights,
+      label: "쉬는 중", bones: { ...wholeBody, ...saved.bones }, yOffset: saved.yOffset, expressionWeights: saved.expressionWeights,
     })]);
     expect(persist).toHaveBeenCalledWith(poses.current);
     expect(h.setVrmCreativePersistenceStatus).toHaveBeenLastCalledWith("sqlite");
@@ -118,17 +126,17 @@ describe("내 포즈와 포즈 클립보드", () => {
     const { before, h, history, clipboard, vrm } = fixture();
     await h.handleCopyPose();
     const copied = JSON.parse(clipboard.value);
-    expect(copied.bones).toEqual(JSON.parse(JSON.stringify(saved.bones)));
+    expect(copied.bones).toEqual(JSON.parse(JSON.stringify({ ...wholeBody, ...saved.bones })));
     expect(copied.modelId).toBeUndefined();
     await h.handlePastePose();
     const copiedHands = JSON.parse(JSON.stringify(hands));
     expect(Object.keys(copiedHands)).toHaveLength(30);
-    expect(h.setCustomBones).toHaveBeenCalledWith(body);
+    expect(h.setCustomBones).toHaveBeenCalledWith(wholeBody);
     expect(h.setFingerEdits).toHaveBeenCalledWith(copiedHands);
     expect(h.setExpressionWeights).toHaveBeenCalledWith(saved.expressionWeights);
     expect(applyExpressionWeightsToVrm).toHaveBeenCalledWith(vrm, saved.expressionWeights);
     expect(applyPoserVisualState).toHaveBeenCalledWith(vrm, expect.objectContaining({
-      bones: body, yOffset: saved.yOffset, poseTranslations: saved.poseTranslations, fingerEdits: copiedHands,
+      bones: wholeBody, yOffset: saved.yOffset, poseTranslations: saved.poseTranslations, fingerEdits: copiedHands,
     }));
     expect(history.current.entries).toHaveLength(2);
     const undo = stepStudioVrmFullStateHistory(history.current, -1, "target");
@@ -136,7 +144,7 @@ describe("내 포즈와 포즈 클립보드", () => {
     const redo = stepStudioVrmFullStateHistory(undo.history, 1, "target");
     if (!redo.snapshot) throw new Error("다시 실행할 자세가 없습니다.");
     expect(planFullStateRestore(redo.snapshot)).toMatchObject({
-      modelId: "target", bodyRotation: before.bodyRotation, strippedBones: body, fingerOverrides: copiedHands,
+      modelId: "target", bodyRotation: before.bodyRotation, strippedBones: wholeBody, fingerOverrides: copiedHands,
       expressionWeights: saved.expressionWeights, yOffset: saved.yOffset, poseTranslations: saved.poseTranslations,
     });
   });

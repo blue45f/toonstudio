@@ -44,6 +44,7 @@ const CUSTOM_POSE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$/u;
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const UTF8_ENCODER = new TextEncoder();
 
+/** 관절 회전과 골반 · 척추의 이동은 앞을 +Z로 본 값이다. 관절이 -Z를 앞으로 여기는 캐릭터에는 옮겨 입힌다. */
 export interface StudioVrmCustomPose {
   readonly id: string;
   readonly label: string;

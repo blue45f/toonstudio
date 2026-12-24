@@ -25,6 +25,7 @@ import {
   planStudioVrmBroadcastFramebuffer,
   type StudioVrmBroadcastBlocker,
 } from "./studio-vrm-broadcast-preview";
+import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import {
   applyStudioVrmPoseMaterial,
   captureStudioVrmPoseMaterial,
@@ -381,13 +382,19 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     if (!result || result.appliedBones.length === 0) return result;
 
     const poseId = `pose-material:${result.materialId}`;
+    // 소재에는 관절 회전만 있다. 다리를 바꾸면 사진 포즈처럼 지금 캐릭터의 몸으로 바닥에 놓는다.
+    const yOffset = movesStudioVrmLegs(result.appliedBones) ? studioVrmPoseHeightOnFloor(currentVrm, {
+      bones: result.bones, fingerEdits: result.fingerEdits, poseTranslations: before.poseTranslations,
+    }, { floorHeight: h.rigFloorHeight }) : before.yOffset;
     const after = serializeFullVrmState({
       ...before,
       poseId,
       bones: result.bones,
       fingerOverrides: result.fingerEdits,
+      yOffset,
     });
     commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });
+    h.setCustomYOffset(after.yOffset);
     return result;
   }
 

@@ -93,6 +93,7 @@ import type { VrmLibraryEntry } from "./vrm-library";
 export interface PendingPoseData {
     cutPresetSource?: StudioVrmCutPresetSource;
     poseId?: string;
+    bonesFaceBack?: boolean;
     bones?: PoseBoneMap;
     yOffset?: number;
     poseTranslations?: StudioVrmPoseTranslations;
@@ -522,6 +523,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
         if (!full) throw new Error("Invalid VRM pose metadata");
         const poseData: PendingPoseData = {
           poseId: full.poseId,
+          bonesFaceBack: full.bonesFaceBack,
           bones: full.bones,
           yOffset: full.yOffset,
           poseTranslations: full.poseTranslations,

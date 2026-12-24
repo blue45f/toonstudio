@@ -317,6 +317,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserAfterRuntimeD) {
         const pendingFull = serializeFullVrmState({
           modelId: nextModelId,
           poseId: selection?.poseId,
+          bonesFaceBack: pending.bonesFaceBack,
           bones: bones,
           yOffset,
           poseTranslations: pending.poseTranslations,

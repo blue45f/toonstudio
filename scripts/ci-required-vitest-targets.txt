@@ -1218,6 +1218,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-pinned-pose.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-png-worker-client.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-png.worker.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-bake.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-pose-between-characters.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-history.integration.test.tsx

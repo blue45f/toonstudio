@@ -17,11 +17,13 @@ import {
 import { blendStudioPoseMaterialMergePlan } from "../character-platform/pose-material-blend";
 
 import { bakeStudioVrmRuntimeBoneRotation, restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
+import { studioVrmThumbFromReference, studioVrmThumbToReference } from "./studio-vrm-thumb-rest";
+import { vrmBonesFaceBack, type VrmForwardAxisSourceLike } from "./vrm-forward-axis-normalizer";
 
 import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { VRMHumanBoneName, VRMPose } from "@pixiv/three-vrm";
 
-export interface StudioVrmPoseMaterialRuntime {
+export interface StudioVrmPoseMaterialRuntime extends Omit<VrmForwardAxisSourceLike, "humanoid"> {
   readonly humanoid?: {
     getNormalizedPose(): VRMPose;
     setNormalizedPose(pose: VRMPose): void;
@@ -111,6 +113,26 @@ function readNormalizedRotation(
   return tuple ? [tuple[0]!, tuple[1]!, tuple[2]!, tuple[3]!] : null;
 }
 
+type RotationTuple = [number, number, number, number];
+type NormalizedHumanoid = NonNullable<StudioVrmPoseMaterialRuntime["humanoid"]>;
+
+/** 앞을 +Z로 본 회전과 -Z로 본 회전을 서로 바꾼다. */
+function turnAround([x, y, z, w]: RotationTuple): RotationTuple {
+  return [0 - x, y, 0 - z, w];
+}
+
+/** 엄지가 쉬는 자리는 모델마다 다르다. 그 차이를 덜거나 얹는다. 다른 관절은 그대로다. */
+function moveThumb(
+  humanoid: NormalizedHumanoid,
+  bone: StudioHumanoidBoneName,
+  rotation: RotationTuple,
+  move: typeof studioVrmThumbToReference,
+): RotationTuple {
+  if (!bone.includes("Thumb")) return rotation;
+  const { x, y, z } = new THREE.Euler().setFromQuaternion(new THREE.Quaternion(...rotation), "XYZ");
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(...move(humanoid, bone, [x, y, z]), "XYZ")).toArray();
+}
+
 function findNormalizedBoneNode(
   runtime: StudioVrmPoseMaterialRuntime,
   bone: StudioHumanoidBoneName,
@@ -122,7 +144,10 @@ function findNormalizedBoneNode(
   }
 }
 
-/** Captures only portable, rest-relative normalized rotations; position and model paths are ignored. */
+/**
+ * Captures only portable, rest-relative normalized rotations; position and model paths are ignored.
+ * 회전은 앞이 +Z이고 엄지가 기준 자리에서 쉬는 캐릭터의 값으로 적는다.
+ */
 export function captureStudioVrmPoseMaterial(
   runtime: StudioVrmPoseMaterialRuntime,
   options: StudioVrmPoseMaterialCaptureOptions,
@@ -137,10 +162,13 @@ export function captureStudioVrmPoseMaterial(
     return null;
   }
 
+  const facesBack = vrmBonesFaceBack(runtime);
   const bones = studioHumanoidBonesForScope(options.scope).flatMap((bone) => {
     if (!findNormalizedBoneNode(runtime, bone)) return [];
-    const rotation = readNormalizedRotation(normalizedPose, bone);
-    return rotation ? [{ bone, rotation }] : [];
+    const shown = readNormalizedRotation(normalizedPose, bone);
+    if (!shown) return [];
+    const rotation = moveThumb(humanoid, bone, shown, studioVrmThumbToReference);
+    return [{ bone, rotation: facesBack ? turnAround(rotation) : rotation }];
   });
   if (bones.length === 0) return null;
 
@@ -198,6 +226,7 @@ export function applyStudioVrmPoseMaterial(
     return null;
   }
 
+  const facesBack = vrmBonesFaceBack(runtime);
   const runtimeOperations: RuntimeOperation[] = [];
   const skippedMissing: StudioHumanoidBoneName[] = [];
   const rollbackPose: VRMPose = {};
@@ -210,15 +239,11 @@ export function applyStudioVrmPoseMaterial(
     const previousRotation = readNormalizedRotation(currentPose, operation.bone);
     if (!previousRotation) return null;
     rollbackPose[operation.bone] = { rotation: previousRotation };
+    const rotation: RotationTuple = [...operation.rotation];
     runtimeOperations.push({
       bone: operation.bone,
       node,
-      rotation: [
-        operation.rotation[0],
-        operation.rotation[1],
-        operation.rotation[2],
-        operation.rotation[3],
-      ],
+      rotation: moveThumb(humanoid, operation.bone, facesBack ? turnAround(rotation) : rotation, studioVrmThumbFromReference),
     });
   }
 

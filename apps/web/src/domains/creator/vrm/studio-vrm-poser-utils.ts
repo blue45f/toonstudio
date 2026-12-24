@@ -2117,6 +2117,8 @@ export type FullVrmState = {
   /** 셰이퍼에서 저장한 변형의 편집 원본. 기존 포저 상태에는 없다. */
   characterDocumentV3?: string;
   poseId?: string;
+  /** `bones`를 적은 캐릭터의 관절이 -Z를 앞으로 여겼는지. 없으면 지금 캐릭터의 값이다. */
+  bonesFaceBack?: boolean;
   bones: PoseBoneMap;
   yOffset: number;
   /** Canonical v3 root/hips/spine translation state; absent v2 payloads migrate to zero. */
@@ -2170,6 +2172,7 @@ const FULL_VRM_STATE_KEYS = new Set([
   "version", "characterDocumentV3",
   "modelId",
   "poseId",
+  "bonesFaceBack",
   "bones",
   "yOffset",
   "poseTranslations",
@@ -2380,6 +2383,7 @@ function hasStrictFullVrmRuntimeFields(value: Record<string, unknown>): boolean 
   if (!isStrictFullVrmPoseBones(value.bones)) return false;
   if (value.modelId !== undefined && normalizeFullVrmModelId(value.modelId) !== value.modelId) return false;
   if (value.poseId !== undefined && !isSafeFullVrmOpaqueId(value.poseId)) return false;
+  if (value.bonesFaceBack !== undefined && typeof value.bonesFaceBack !== "boolean") return false;
   if (value.expressionId !== undefined && !isSafeFullVrmOpaqueId(value.expressionId)) return false;
   if (value.expressionWeights !== undefined
     && !isStrictFullVrmNumberRecord(value.expressionWeights, 64, 0, 1)) return false;
@@ -2448,6 +2452,7 @@ export function serializeFullVrmState(
     modelId: normalizeFullVrmModelId(state.modelId),
     ...(state.characterDocumentV3 !== undefined ? { characterDocumentV3: state.characterDocumentV3 } : {}),
     poseId: state.poseId,
+    ...(state.bonesFaceBack !== undefined ? { bonesFaceBack: state.bonesFaceBack } : {}),
     bones: state.bones || {},
     yOffset: normalizeFullVrmYOffset(state.yOffset),
     poseTranslations,
@@ -2693,6 +2698,7 @@ export function buildFullVrmStateFromSharedDataUrl(dataUrl: string): FullVrmStat
       version: sourceVersion,
       modelId: poseData.modelId,
       poseId: poseData.poseId,
+      bonesFaceBack: poseData.bonesFaceBack,
       bones: poseData.bones || {},
       yOffset: typeof poseData.yOffset === "number" ? poseData.yOffset : 0,
       bodyRotation: sourceVersion === 2 && poseData.bodyRotation === undefined

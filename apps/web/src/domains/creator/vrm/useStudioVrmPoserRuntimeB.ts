@@ -50,6 +50,7 @@ import {
   applyRotationToVrm,
 } from "./StudioVrmViewportUtils";
 import { useStudioVrmPinnedFacing } from "./useStudioVrmPinnedFacing";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import type { StudioVrmPoserAfterIk } from "./StudioVrmPoserHost";
@@ -197,6 +198,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         modelId: activeModelId,
         poseId: activePoseId,
         expressionId: activeExpressionId,
+        bonesFaceBack: vrm ? vrmBonesFaceBack(vrm) : undefined,
         bones: customBones,
         yOffset: customYOffset,
         poseTranslations,
@@ -217,7 +219,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         materialFx,
         avatarForge: serializeAvatarForgeState(avatarForgeState),
       }),
-    [activeModelId, activePoseId, activeExpressionId, customBones, customYOffset, poseTranslations, ikConstraints, bodyRotation, expressionWeights, costumeState, wardrobeState, wardrobeAutoHide, vrmPropItems, activeProps, propAttachments, vrmPhysics, bodyScale, lighting, lightingTone, envVariant, fingerEdits, customColors, materialFx, avatarForgeState]
+    [vrm, activeModelId, activePoseId, activeExpressionId, customBones, customYOffset, poseTranslations, ikConstraints, bodyRotation, expressionWeights, costumeState, wardrobeState, wardrobeAutoHide, vrmPropItems, activeProps, propAttachments, vrmPhysics, bodyScale, lighting, lightingTone, envVariant, fingerEdits, customColors, materialFx, avatarForgeState]
   );
   const captureRenderState = captureFullState();
   const captureVisualAuthorityIdentity = JSON.stringify({
