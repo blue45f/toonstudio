@@ -49,6 +49,14 @@ describe("SVG로 내보낸 말풍선의 그림자", () => {
     expect([quarter(138, 144), quarter(62, 56)]).toEqual([128, 0]);
   });
 
+  it("반투명한 말풍선은 다 그린 뒤 옅어져 몸 아래의 그림자가 비치지 않고, 바탕색만 반투명하면 비친다", () => {
+    const faded = render({ ...shadow, opacity: 0.5 }), sheer = render({ ...shadow, fill: "#ffffff80", stroke: "#ffffff00" });
+    expect([faded(148, 134), faded(120, 110), faded(52, 66)]).toEqual([64, 0, 0]);
+    // 그림자는 몸이 덮은 만큼만 지므로 0.5 × 0.5이고, 그 위에 흰 몸이 절반 덮인다.
+    expect(sheer(120, 110)).toBeGreaterThan(28);
+    expect(sheer(120, 110)).toBeLessThan(36);
+  });
+
   it("작은 말풍선의 크게 번진 그림자도 자르지 않는다", () => {
     const wide = render({ width: 60, height: 50, shadowColor: "#000000", shadowBlur: 24, shadowOffsetX: 0, shadowOffsetY: 15, shadowOpacity: 1 });
     // 아래 끝은 125, 그림자는 140까지 짙고 그 아래로 옅어진다. 칸의 40%만 넓히면 145에서 끊긴다.

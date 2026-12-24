@@ -381,6 +381,8 @@ export function StudioKonvaBubbleNode({
       y={el.y}
       rotation={el.rotation}
       opacity={el.opacity ?? 1}
+      // 따로 묶지 않으면 도형마다 옅어져 몸 아래의 그림자와 글자 뒤의 몸이 비친다. 다 그린 뒤 한 번만 옅게 한다.
+      isolated={(el.opacity ?? 1) < 1}
       draggable={draggable}
       dragBoundFunc={dragBoundFunc}
       onMouseDown={onSelect}

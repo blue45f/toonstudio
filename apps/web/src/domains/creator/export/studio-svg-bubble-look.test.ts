@@ -66,9 +66,9 @@ describe("SVG로 내보낸 말풍선의 모양", () => {
   it("소심한 말풍선과 시스템 창의 테두리 색과 번지는 빛도 캔버스와 같다", () => {
     const scared = svgOf({ variant: "scared" }), system = svgOf({ variant: "system" });
     expect(scared).toMatch(/<g filter="url\(#\w+\)"><g transform="translate\(40 60\)"><path [^>]*stroke="#2563eb" stroke-width="2"/u);
-    expect(scared).toContain('<feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#2563eb" flood-opacity="0.16"/>');
+    expect(scared).toContain('<feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dx="0" dy="0" result="cast"/><feFlood flood-color="#2563eb" flood-opacity="0.16"/>');
     expect(count(system, /<rect [^>]*stroke="#(?:0ea5e9|38bdf8)"/gu)).toBe(2);
-    expect(system).toContain('<feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#0ea5e9" flood-opacity="0.4"/>');
-    expect(count(system, /<feDropShadow /gu)).toBe(1);
+    expect(system).toContain('<feGaussianBlur in="SourceAlpha" stdDeviation="4"/><feOffset dx="0" dy="0" result="cast"/><feFlood flood-color="#0ea5e9" flood-opacity="0.4"/>');
+    expect(count(system, /<feFlood /gu)).toBe(1);
   });
 });

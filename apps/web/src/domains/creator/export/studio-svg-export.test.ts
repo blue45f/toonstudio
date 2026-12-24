@@ -3685,11 +3685,11 @@ describe("텍스트 직렬화", () => {
     expect(svg).toContain('<tspan x="1.25" y="45.8" text-anchor="start" font-size="30" font-weight="normal" font-style="italic" fill="#e11d48">다</tspan>');
   });
 
-  it("그림자 — feDropShadow 필터(σ=blur/2)로 근사한다", () => {
+  it("그림자 — 번짐(σ=blur/2)·이동·색 필터로 근사한다", () => {
     const { svg } = exportPageToSvg(
       page([textEl({ shadowColor: "#ff00ff", shadowBlur: 10, shadowOffsetX: 2, shadowOffsetY: 3, shadowOpacity: 0.5 })])
     );
-    expect(svg).toContain('<feDropShadow dx="2" dy="3" stdDeviation="5" flood-color="#ff00ff" flood-opacity="0.5"/>');
+    expect(svg).toContain('<feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="2" dy="3" result="cast"/><feFlood flood-color="#ff00ff" flood-opacity="0.5"/>');
     expect(svg).toMatch(/<text [^>]*filter="url\(#sf\d+\)"/);
   });
 
@@ -3884,7 +3884,7 @@ describe("프레임·이미지 직렬화", () => {
     expect(result.svg).toContain('transform="translate(1 2) rotate(45) matrix(1 0 0.58 1 0 0)"');
     expect(result.svg).toContain('opacity="0.5"');
     expect(result.svg).toMatch(/<clipPath id="sc\d+"><rect width="100" height="50" rx="8"\/><\/clipPath>/);
-    expect(result.svg).toContain('<feDropShadow dx="2" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.6"/>');
+    expect(result.svg).toContain('<feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="2" dy="3" result="cast"/><feFlood flood-color="#000000" flood-opacity="0.6"/>');
     expect(result.svg).toContain('href="data:image/png;base64,AAA"');
     expect(result.svg).toContain('preserveAspectRatio="none" transform="translate(100 0) scale(-1 1)"');
     expect(result.skipped).toEqual([]); // data URL + 필터 없음 → 완전 벡터(고지 없음)
