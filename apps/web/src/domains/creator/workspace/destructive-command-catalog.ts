@@ -20,6 +20,7 @@
  */
 
 import { exportScaleLabel } from "../export/export-scale-label";
+import { destructiveWords as words } from "./destructive-action-preview";
 import type { StudioDestructiveActionRequest } from "./destructive-action-preview";
 import type { StudioVrmRenderedPoseUseContextInput } from "../vrm/studio-vrm-license-product-gate";
 
@@ -39,12 +40,12 @@ export function studioDeletePageRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.page.delete",
-    title: `${input.pageNumber}페이지 삭제`,
+    title: words("{page}페이지 삭제", "Delete page {page}", { page: input.pageNumber }),
     losses: [
       {
-        label: `${input.pageNumber}페이지`,
+        label: words("{page}페이지", "Page {page}", { page: input.pageNumber }),
         ...(typeof input.elementCount === "number"
-          ? { note: `요소 ${input.elementCount}개가 함께 사라져요` }
+          ? { note: words("요소 {count}개가 함께 사라져요", "Its items go too: {count}", { count: input.elementCount }) }
           : {}),
       },
     ],
@@ -59,16 +60,16 @@ export function studioClearPageRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.page.clear",
-    title: `${input.pageNumber}페이지 내용 비우기`,
+    title: words("{page}페이지 내용 비우기", "Clear page {page}", { page: input.pageNumber }),
     losses: [
       {
-        label: `${input.pageNumber}페이지의 요소`,
+        label: words("{page}페이지의 요소", "Items on page {page}", { page: input.pageNumber }),
         count: input.elementCount,
-        note: "페이지는 남고 내용만 비워져요",
+        note: words("페이지는 남고 내용만 비워져요", "The page stays, but it's emptied"),
       },
     ],
     reversibility: "undoable",
-    confirmLabel: "내용 비우기",
+    confirmLabel: words("내용 비우기", "Clear it"),
   };
 }
 
@@ -83,14 +84,14 @@ export function studioDeletePagesBulkRequest(
   const keepsOne = typeof keptPageNumber === "number" && pageCount > 1;
   return {
     id: "studio.page.delete-bulk",
-    title: "선택한 페이지 삭제",
+    title: words("선택한 페이지 삭제", "Delete the selected pages"),
     losses: [
       {
-        label: "선택한 페이지",
+        label: words("선택한 페이지", "Selected pages"),
         count: keepsOne ? pageCount - 1 : pageCount,
         note: keepsOne
-          ? `각 페이지의 요소가 함께 사라져요. ${keptPageNumber}페이지는 문서에 남습니다`
-          : "각 페이지의 요소가 함께 사라져요",
+          ? words("각 페이지의 요소가 함께 사라져요. {page}페이지는 문서에 남습니다", "The items on each page go too. Page {page} stays in the document", { page: keptPageNumber })
+          : words("각 페이지의 요소가 함께 사라져요", "The items on each page go too"),
       },
     ],
     reversibility: "undoable",
@@ -104,17 +105,17 @@ export function studioDeletePagesBulkRequest(
 export function studioDiscardLocalChangesRequest(): StudioDestructiveActionRequest {
   return {
     id: "studio.work.discard-local-changes",
-    title: "로컬 변경 버리고 서버 원고 다시 불러오기",
+    title: words("로컬 변경 버리고 서버 원고 다시 불러오기", "Drop your changes and reload from the server"),
     losses: [
       {
-        label: "화면에 남아 있는 미저장 변경 전부",
-        note: "서버에 저장된 원고로 교체돼요",
+        label: words("화면에 남아 있는 미저장 변경 전부", "All unsaved changes on screen"),
+        note: words("서버에 저장된 원고로 교체돼요", "Replaced with what's saved on the server"),
       },
     ],
-    gains: ["서버에 저장된 최신 원고"],
+    gains: [words("서버에 저장된 최신 원고", "The latest version saved on the server")],
     reversibility: "irreversible",
     // 삭제가 아니라 폐기라 기본 라벨("영구 삭제")이 사실과 어긋난다.
-    confirmLabel: "로컬 변경 버리기",
+    confirmLabel: words("로컬 변경 버리기", "Drop my changes"),
   };
 }
 
@@ -125,16 +126,16 @@ export function studioDiscardLocalChangesRequest(): StudioDestructiveActionReque
 export function studioDiscardUnpersistedMannequinStateRequest(): StudioDestructiveActionRequest {
   return {
     id: "studio.mannequin.discard-unpersisted-state",
-    title: "저장되지 않은 3D 데생 인형 변경 닫기",
+    title: words("저장되지 않은 3D 데생 인형 변경 닫기", "Close without saving the 3D drawing doll"),
     losses: [
       {
-        label: "현재 탭의 저장되지 않은 체형·포즈 변경",
-        note: "SQLite 상태를 확인하지 못했으며 닫은 뒤에는 복구할 수 없어요",
+        label: words("현재 탭의 저장되지 않은 체형·포즈 변경", "Unsaved body and pose changes in this tab"),
+        note: words("SQLite 상태를 확인하지 못했으며 닫은 뒤에는 복구할 수 없어요", "Saving couldn't be confirmed, and they can't be recovered after you close it"),
       },
     ],
-    gains: ["3D 데생 인형 패널 닫기"],
+    gains: [words("3D 데생 인형 패널 닫기", "The 3D drawing doll panel closes")],
     reversibility: "irreversible",
-    confirmLabel: "저장하지 않고 닫기",
+    confirmLabel: words("저장하지 않고 닫기", "Close without saving"),
   };
 }
 
@@ -144,11 +145,11 @@ export function studioRemoveTimelineTrackRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.timeline.remove-track",
-    title: `“${layerLabel}” 레이어 트랙 삭제`,
+    title: words("“{layer}” 레이어 트랙 삭제", "Delete the track for “{layer}”", { layer: layerLabel }),
     losses: [
       {
-        label: `“${layerLabel}” 레이어의 키프레임 전부`,
-        note: "레이어 자체와 그림은 남아요",
+        label: words("“{layer}” 레이어의 키프레임 전부", "All keyframes of “{layer}”", { layer: layerLabel }),
+        note: words("레이어 자체와 그림은 남아요", "The layer and its artwork stay"),
       },
     ],
     reversibility: "undoable",
@@ -161,15 +162,15 @@ export function studioRemoveFrameAnimationRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.frame-animation.remove",
-    title: "애니메이션 해제",
+    title: words("애니메이션 해제", "Remove the animation"),
     losses: [
       {
-        label: "이 요소의 애니메이션 프레임",
+        label: words("이 요소의 애니메이션 프레임", "This item's animation frames"),
         ...(typeof frameCount === "number" ? { count: frameCount } : {}),
-        note: "현재 보이는 한 장은 정지 이미지로 남아요",
+        note: words("현재 보이는 한 장은 정지 이미지로 남아요", "The frame you see now stays as a still image"),
       },
     ],
-    gains: ["정지 이미지 한 장"],
+    gains: [words("정지 이미지 한 장", "One still image")],
     reversibility: "undoable",
   };
 }
@@ -216,8 +217,8 @@ export function studioDeleteCharacterBibleEntryRequest(
 ): StudioDestructiveActionRequest {
   return journaledSidecarDeleteRequest({
     id: "studio.character-bible.delete-entry",
-    title: `${characterLabel} 설정 삭제`,
-    lossLabel: `${characterLabel}의 캐릭터 설정 전부`,
+    title: words("{name} 설정 삭제", "Delete {name}'s settings", { name: characterLabel }),
+    lossLabel: words("{name}의 캐릭터 설정 전부", "All of {name}'s character settings", { name: characterLabel }),
   });
 }
 
@@ -227,9 +228,9 @@ export function studioDeleteWriterRoomItemRequest(
 ): StudioDestructiveActionRequest {
   return journaledSidecarDeleteRequest({
     id: "studio.writer-room.delete-item",
-    title: `${itemLabel} 삭제`,
+    title: words("{name} 삭제", "Delete {name}", { name: itemLabel }),
     lossLabel: `${itemLabel}`,
-    note: "연결된 참조는 직접 다시 확인해야 해요",
+    note: words("연결된 참조는 직접 다시 확인해야 해요", "Check anything linked to it yourself"),
   });
 }
 
@@ -239,9 +240,9 @@ export function studioDeleteProductionBibleEntryRequest(
 ): StudioDestructiveActionRequest {
   return sidecarDeleteRequest({
     id: "studio.production-bible.delete-entry",
-    title: `${entryLabel} 삭제`,
-    lossLabel: `${entryLabel} 항목과 장면의 내부 참조`,
-    note: "프로덕션 바이블은 실행 취소 대상이 아니에요",
+    title: words("{name} 삭제", "Delete {name}", { name: entryLabel }),
+    lossLabel: words("{name} 항목과 장면의 내부 참조", "{name} and the links to it in scenes", { name: entryLabel }),
+    note: words("프로덕션 바이블은 실행 취소 대상이 아니에요", "Undo doesn't work on the production bible"),
   });
 }
 
@@ -251,9 +252,9 @@ export function studioDeletePromisePayoffEntryRequest(
 ): StudioDestructiveActionRequest {
   return sidecarDeleteRequest({
     id: "studio.promise-payoff.delete-entry",
-    title: `“${entryLabel}” 약속 삭제`,
-    lossLabel: `“${entryLabel}” 약속과 연결된 단서`,
-    note: "약속/회수 원장은 실행 취소 대상이 아니에요",
+    title: words("“{name}” 약속 삭제", "Delete the setup “{name}”", { name: entryLabel }),
+    lossLabel: words("“{name}” 약속과 연결된 단서", "The setup “{name}” and its clues", { name: entryLabel }),
+    note: words("약속/회수 원장은 실행 취소 대상이 아니에요", "Undo doesn't work on the setup and payoff list"),
   });
 }
 
@@ -263,11 +264,11 @@ export function studioDeletePoseMaterialRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.pose-material.delete",
-    title: `“${materialName}” 포즈 소재 삭제`,
+    title: words("“{name}” 포즈 소재 삭제", "Delete the pose “{name}”", { name: materialName }),
     losses: [
       {
-        label: `이 기기에 저장된 “${materialName}” 포즈 소재`,
-        note: "이미 적용된 캐릭터 자세는 그대로 유지돼요",
+        label: words("이 기기에 저장된 “{name}” 포즈 소재", "The pose “{name}” saved on this device", { name: materialName }),
+        note: words("이미 적용된 캐릭터 자세는 그대로 유지돼요", "Characters already using it keep their pose"),
       },
     ],
     reversibility: "irreversible",
@@ -280,12 +281,12 @@ export function studioDeleteCustomPoseRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.vrm-pose.delete-custom",
-    title: poseLabel ? `커스텀 포즈 “${poseLabel}” 삭제` : "커스텀 포즈 삭제",
+    title: poseLabel ? words("커스텀 포즈 “{name}” 삭제", "Delete the custom pose “{name}”", { name: poseLabel }) : words("커스텀 포즈 삭제", "Delete the custom pose"),
     losses: [
       {
         label: poseLabel
-          ? `이 기기에 저장된 커스텀 포즈 “${poseLabel}”`
-          : "이 기기에 저장된 커스텀 포즈 1개",
+          ? words("이 기기에 저장된 커스텀 포즈 “{name}”", "The custom pose “{name}” saved on this device", { name: poseLabel })
+          : words("이 기기에 저장된 커스텀 포즈 1개", "One custom pose saved on this device"),
       },
     ],
     reversibility: "irreversible",
@@ -298,11 +299,11 @@ export function studioDeleteSharedPoseRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.vrm-pose.delete-shared",
-    title: `공유 포즈 '${poseName}' 서버에서 삭제`,
+    title: words("공유 포즈 '{name}' 서버에서 삭제", "Delete the shared pose “{name}” from the server", { name: poseName }),
     losses: [
       {
-        label: `서버에 공유된 포즈 '${poseName}'`,
-        note: "다른 사용자의 공유 목록에서도 사라져요",
+        label: words("서버에 공유된 포즈 '{name}'", "The pose “{name}” shared on the server", { name: poseName }),
+        note: words("다른 사용자의 공유 목록에서도 사라져요", "It disappears from other people's lists too"),
       },
     ],
     reversibility: "irreversible",
@@ -318,12 +319,12 @@ export function studioImportPosesRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.vrm-pose.import",
-    title: "포즈 파일 가져오기",
-    intro: "기존 포즈는 그대로 두고, 이 기기의 포즈 목록 끝에 추가해요.",
+    title: words("포즈 파일 가져오기", "Import poses"),
+    intro: words("기존 포즈는 그대로 두고, 이 기기의 포즈 목록 끝에 추가해요.", "Adds them to the end of the pose list on this device. Your existing poses stay."),
     losses: [],
-    gains: [`가져온 포즈 ${poseCount}개`],
+    gains: [words("가져온 포즈 {count}개", "Imported poses: {count}", { count: poseCount })],
     reversibility: "document-untouched",
-    confirmLabel: `${poseCount}개 가져오기`,
+    confirmLabel: words("{count}개 가져오기", "Import {count}", { count: poseCount }),
   };
 }
 
@@ -463,19 +464,17 @@ export function studioExportSplitChoiceRequest(input: {
 }): StudioDestructiveActionRequest & { readonly dismissLabel: string } {
   return {
     id: "studio.export.split-choice",
-    title: "한 장으로 합치면 캔버스 한계를 넘어요",
-    intro:
-      `${exportScaleLabel(input.scale)}로 모든 페이지를 한 장에 합치면 브라우저 캔버스 한계`
-      + `(약 ${input.maxCanvasDimLabel}px)를 넘어요. 저장 방식을 골라 주세요.`,
+    title: words("한 장으로 합치면 캔버스 한계를 넘어요", "One image would be too large"),
+    intro: words("{scale}로 모든 페이지를 한 장에 합치면 브라우저 캔버스 한계(약 {limit}px)를 넘어요. 저장 방식을 골라 주세요.", "Joining every page into one image at {scale} goes over the browser's canvas limit (about {limit}px). Pick how to save.", { scale: exportScaleLabel(input.scale), limit: input.maxCanvasDimLabel }),
     losses: [],
     gains: [
-      `나눠 저장: ${exportScaleLabel(input.scale)} 화질 그대로 ${input.partCount}개 파일`,
-      `한 파일로 저장: ${input.fittingScale}×로 배율을 낮춰 1개 파일`,
+      words("나눠 저장: {scale} 화질 그대로 {count}개 파일", "Split: {count} files at the full {scale}", { scale: exportScaleLabel(input.scale), count: input.partCount }),
+      words("한 파일로 저장: {scale}×로 배율을 낮춰 1개 파일", "One file: lowered to {scale}×", { scale: input.fittingScale }),
     ],
     reversibility: "document-untouched",
-    confirmLabel: `${input.partCount}개 파일로 나눠 저장`,
-    cancelLabel: `${input.fittingScale}×로 낮춰 한 파일`,
-    dismissLabel: "저장하지 않기",
+    confirmLabel: words("{count}개 파일로 나눠 저장", "Save {count} files", { count: input.partCount }),
+    cancelLabel: words("{scale}×로 낮춰 한 파일", "One file at {scale}×", { scale: input.fittingScale }),
+    dismissLabel: words("저장하지 않기", "Don't save"),
   };
 }
 
@@ -486,14 +485,12 @@ export function studioExportSplitRequiredRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.export.split-required",
-    title: "나눠 저장해야 해요",
-    intro:
-      `페이지가 길어서 ${exportScaleLabel(input.scale)} 한 파일로는 저장할 수 없어요. `
-      + `${input.partCount}개 파일로 나눠 저장할까요?`,
+    title: words("나눠 저장해야 해요", "This needs more than one file"),
+    intro: words("페이지가 길어서 {scale} 한 파일로는 저장할 수 없어요. {count}개 파일로 나눠 저장할까요?", "The pages are too long for one file at {scale}. Save them as {count} files?", { scale: exportScaleLabel(input.scale), count: input.partCount }),
     losses: [],
     reversibility: "document-untouched",
-    confirmLabel: `${input.partCount}개 파일로 저장`,
-    cancelLabel: "저장 취소",
+    confirmLabel: words("{count}개 파일로 저장", "Save {count} files", { count: input.partCount }),
+    cancelLabel: words("저장 취소", "Don't save"),
   };
 }
 
@@ -503,11 +500,11 @@ export function studioDeleteSeriesRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.series.delete",
-    title: `시리즈 '${seriesTitle}' 삭제`,
+    title: words("시리즈 '{title}' 삭제", "Delete the series “{title}”", { title: seriesTitle }),
     losses: [
       {
-        label: resolveJosa`시리즈 '${seriesTitle}'과(와) 회차 묶음 정보`,
-        note: "회차 작품 자체는 시리즈에서 분리될 뿐 삭제되지 않아요",
+        label: words("시리즈 '{title}'과(와) 회차 묶음 정보", "The series “{title}” and its episode list", { title: seriesTitle }),
+        note: words("회차 작품 자체는 시리즈에서 분리될 뿐 삭제되지 않아요", "Episodes leave the series but aren't deleted"),
       },
     ],
     reversibility: "irreversible",
@@ -520,10 +517,10 @@ export function studioDeleteWorkRequest(
 ): StudioDestructiveActionRequest {
   return {
     id: "studio.work.delete",
-    title: `창작물 '${workTitle}' 삭제`,
+    title: words("창작물 '{title}' 삭제", "Delete the work “{title}”", { title: workTitle }),
     losses: [
       {
-        label: `서버에 저장된 '${workTitle}'의 원고·페이지·공개 링크`,
+        label: words("서버에 저장된 '{title}'의 원고·페이지·공개 링크", "The manuscript, pages, and public link of “{title}” on the server", { title: workTitle }),
       },
     ],
     reversibility: "irreversible",
@@ -537,15 +534,15 @@ export function studioDeleteWorkRequest(
 export function studioResetApplicationSettingsRequest(): StudioDestructiveActionRequest {
   return {
     id: "studio.settings.reset-all",
-    title: "앱 설정 전체 초기화",
+    title: words("앱 설정 전체 초기화", "Reset all app settings"),
     losses: [
       {
-        label: "이 기기의 Studio 개인 설정",
-        note: "단축키·마우스·터치·도구막대·격자 설정이 기본값으로 돌아가요",
+        label: words("이 기기의 Studio 개인 설정", "Your Studio settings on this device"),
+        note: words("단축키·마우스·터치·도구막대·격자 설정이 기본값으로 돌아가요", "Shortcuts, mouse, touch, toolbar, and grid settings go back to the defaults"),
       },
     ],
-    gains: ["ToonStudio 기본 설정"],
+    gains: [words("ToonStudio 기본 설정", "The ToonStudio defaults")],
     reversibility: "irreversible",
-    confirmLabel: "전체 설정 초기화",
+    confirmLabel: words("전체 설정 초기화", "Reset everything"),
   };
 }
