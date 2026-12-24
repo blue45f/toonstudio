@@ -461,10 +461,10 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
           photoshop: c("native-strength", "PSD 원본 정본 · Adobe 생태계 최강", "PSD authority & Adobe ecosystem"), rebelle7: c("partial", "PSD 레이어 입출력 지원", "Layered PSD import/export"),
           blender: c("native-strength", "GLB·USD·FBX·Alembic 3D 호환 최강", "Top 3D interchange (GLB/USD/FBX)"), ibispaint: c("partial", "PSD 내보내기 지원 · 3D 포맷 없음", "PSD export; no 3D round-trip"),
         }),
-      row("collab-rights-c2pa", ["권리 BOM & C2PA 출고", "Rights BOM & C2PA Delivery"],
-        ["출고 전 Rights BOM 상업 라이선스 자동 검증 구현 · 외부 CA 연동 C2PA 인증 체인은 향후 목표 트랙", "Pre-export commercial Rights BOM validator shipped; external-CA C2PA attestation chain on target track"],
-        "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts", {
-          toonstudio: c("target", "Rights BOM 구현 · 외부 CA C2PA 목표", "Rights BOM live; external C2PA goal"), magma: c("none", "소재 권리 BOM·C2PA 서명 미지원", "No Rights BOM or C2PA signing"),
+      row("collab-rights-c2pa", ["소재 사용권 표 & C2PA", "Asset Licenses & C2PA"],
+        ["원고에 놓은 그림·3D 소재의 사용권을 표로 모음 · 외부 CA 연동 C2PA 인증 체인은 향후 목표 트랙", "Collects licenses of placed images and 3D assets in a table; external-CA C2PA attestation chain on target track"],
+        "apps/web/src/domains/creator/assets/asset-rights-projection.ts", {
+          toonstudio: c("target", "사용권 표 구현 · 외부 CA C2PA 목표", "License table live; external C2PA goal"), magma: c("none", "소재 권리 BOM·C2PA 서명 미지원", "No Rights BOM or C2PA signing"),
           csp: c("limited", "웹툰 일괄 분할 출고 · 권리 BOM 수동", "Slice export; manual rights tracking"), procreate: c("none", "권리 원장·C2PA 출고 검수 없음", "No rights ledger or C2PA"),
           photoshop: c("native-strength", "공식 Content Credentials(C2PA) 서명 표준", "Official C2PA Content Credentials"), rebelle7: c("none", "단일 이미지 저장 · 권리 BOM 없음", "Image export only; no BOM"),
           blender: c("none", "렌더·메쉬 출력 · 권리 원장 수동", "Mesh/frame export; manual rights"), ibispaint: c("none", "권리 BOM·C2PA 서명 미지원", "No Rights BOM or C2PA"),

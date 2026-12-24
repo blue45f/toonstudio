@@ -343,8 +343,8 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     "https://www.meshy.ai", "current",
     bi("텍스트·이미지에서 3D 소품 메시와 PBR 텍스처를 빠르게 생성·리메시하는 클라우드 AI 속도", "Rapid cloud text/image-to-3D prop generation, remeshing and PBR texture synthesis"),
     bi("클라우드 생성 크레딧 과금, 토폴로지 정리와 웹툰 NPR 선화·상업 권리 BOM 연계는 별도 검증 필요", "Cloud credit costs plus separate cleanup, NPR lineart extraction and commercial rights verification"),
-    bi("현재 구현: 생성된 GLB 반입·품질 점검·NPR 선화 변환과 Rights BOM 라이선스 기록으로 안전하게 결합", "Current: imports external GLB props with topology QA, NPR lineart bridge & Rights BOM tracking"),
-    "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
+    bi("현재 구현: 생성된 GLB 반입·품질 점검·NPR 선화 변환과 가져올 때 적은 사용권 기록으로 이어 쓰기", "Current: imports external GLB props with topology QA, NPR lineart bridge & the license noted at import"),
+    "apps/web/src/domains/creator/bg3d/studio-bg3d-import-rights-receipt.ts",
     [0, 74, 8, 0, 0, 20],
   ),
   buildSite(

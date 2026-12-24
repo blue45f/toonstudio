@@ -363,27 +363,27 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     {
       id: "rights-bom-preflight",
       subGroupId: "rights-sovereignty",
-      title: t("Rights BOM 출하 전 저작권·라이선스 Fail-Closed 감사", "Fail-Closed Rights BOM Commercial Preflight"),
-      metricTag: t("폰트, 브러시, 3D, 오디오 6범주 자동 차단", "6-category auto-block before export"),
+      title: t("원고에 쓴 소재의 사용권 확인", "Asset License Review"),
+      metricTag: t("그림·3D는 원고에서 모음 · 내보내기를 막지는 않음", "Images and 3D collected from pages; export not blocked"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "소프트웨어 공급망 SBOM과 Adobe Content Credentials 개념을 웹툰 출하 전 상업 라이선스 차단 게이트(Fail-Closed)로 발전",
-        "Adapted software SBOM and provenance concepts into a fail-closed commercial license gate before episode export",
+        "소프트웨어 공급망 SBOM과 Adobe Content Credentials의 출처 표시를 원고 단위 소재 표로 옮김",
+        "Adapted software SBOM and provenance labels into an asset table for each manuscript",
       ),
       evidenceSummary: t(
-        "폰트, 브러시, 3D 배경, 효과, 오디오, 참고자료 중 비상업, 만료, 출처 누락이 1건이라도 있으면 상업 납품 패키지 생성을 차단합니다.",
-        "Blocks commercial delivery packages whenever any font, brush, 3D set, FX or audio asset is non-commercial, expired or uncredited.",
+        "페이지에 놓은 그림·3D 소재와 AI로 만든 그림의 출처·사용권을 표로 모으고 모르는 것은 «미확인»으로 알립니다. 직접 적은 소재에 비상업, 만료, 출처 누락이 있으면 납품 목록을 만들지 않습니다.",
+        "Collects the source and license of placed images, 3D assets and AI-made pictures and flags unknowns. The hand-written material list is not produced while it holds non-commercial, expired or uncredited items.",
       ),
       evidencePaths: [
+        "apps/web/src/domains/creator/assets/asset-rights-projection.ts",
         "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
-        "apps/web/src/domains/creator/export/studio-export-rights-receipt-adapter.ts",
       ],
       honestLimit: t(
-        "작가가 외부에서 라이선스 표기 없이 직접 붙여넣은 일반 비트맵 이미지의 원저작권까지 자동 판별하지는 못합니다.",
-        "Cannot auto-detect undeclared copyright on raw external bitmaps pasted without source metadata.",
+        "글꼴과 브러시는 원고에서 찾지 않으므로 작가가 적어야 합니다. 출처 표기 없이 붙여넣은 그림의 원저작권을 판별하지 못하고, 내보내기를 막지도 않습니다.",
+        "Fonts and brushes are not detected and have to be listed by the creator. It cannot tell the copyright of images pasted without source metadata, and it does not block export.",
       ),
       cells: {
-        toonstudio: c("full", "6범주 Fail-Closed Rights BOM 출하 감사", "6-category fail-closed Rights BOM gate"),
+        toonstudio: c("partial", "놓은 그림·3D 사용권 표(차단 게이트 아님)", "License table for placed images & 3D; not a block gate"),
         tooning: c("partial", "자사 내장 에셋 약관 범위 안내(BOM 없음)", "Built-in asset terms only; no export BOM"),
         photoshop: c("partial", "Content Credentials(C2PA) 기록(차단 게이트 아님)", "C2PA Content Credentials; no license block gate"),
         "krita-ai": c("none", "상업 납품 Rights BOM 감사 없음", "No commercial Rights BOM validator"),
