@@ -39,6 +39,7 @@ function domLocator(resolve: () => HTMLElement[], timings: { operation: string; 
     )),
     waitFor: async (options: { timeout?: number }) => {
       if (options.timeout !== undefined) timings.push({ operation: "wait", timeout: options.timeout });
+      for (let i = 0; i < 20 && resolve().length === 0; i += 1) await new Promise((next) => setTimeout(next, 5));
       if (resolve().length === 0) throw new Error("표시할 대상이 없습니다");
     },
     getAttribute: async (name: string) => single().getAttribute(name),
@@ -273,6 +274,17 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     expect(state.projectOpens).toBe(0);
     expect(state.escapes).toBe(0);
     expect(state.selectedImage).toBe(true);
+  });
+
+  it("머리줄이 먼저 뜨고 메뉴 단추가 늦게 붙어도 기다렸다가 그 단추로 연다", async () => {
+    const { page, state } = standardMenuFixture("compact");
+    const trigger = document.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger="true"]');
+    if (!trigger) throw new Error("메뉴 단추 fixture가 없습니다.");
+    trigger.hidden = true;
+    setTimeout(() => { trigger.hidden = false; }, 20);
+    const menu = await openStudioMainMenu(page, "view");
+    expect(await menu.getAttribute("data-owner")).toBe("compact");
+    expect(state.projectOpens).toBe(0);
   });
 
   it("현재 진입 버튼과 연결되지 않은 body 팝오버는 조작하지 않는다", async () => {
