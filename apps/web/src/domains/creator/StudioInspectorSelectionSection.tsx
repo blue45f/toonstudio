@@ -13,6 +13,7 @@ import { hasCustomBubbleShape } from "./lettering/studio-bubble-custom-shape";
 import { normalizeExtraTails } from "./lettering/studio-bubble-path";
 import { listTextFlowShapes } from "./lettering/studio-text-shape-flow";
 import { StudioBalancedLinesSwitch } from "./lettering/StudioBalancedLinesSwitch";
+import { StudioTextAlignButtons } from "./lettering/StudioTextAlignButtons";
 import { localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
 import { StudioSelectionBrushControl } from "./brush/StudioSelectionBrushControl";
 import { collectStudioDocumentColors } from "./project/document-colors";
@@ -50,7 +51,6 @@ import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 
 
-import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 
 const StudioAuthoringSourceInspector = lazyRetry(() => import("./inspector/StudioAuthoringSourceInspector").then((module) => ({ default: module.StudioAuthoringSourceInspector })), "StudioAuthoringSourceInspector");
@@ -442,34 +442,7 @@ export function StudioInspectorSelectionSection({
                    한 번 더 있었다(같은 속성 두 번 노출, 감사 §5.4). 이제 여기 한 곳뿐이다. */
                 <StudioInspectorSection sectionId="element.text-align" loadingLabel={tPanelLoading("studio.canvas.panelLoading.paragraphSettings", "문단 설정을 여는 중...")}>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                    글자 정렬
-                    <div className="flex gap-1">
-                      {[
-                        { label: "왼쪽", v: "left" },
-                        { label: "가운데", v: "center" },
-                        { label: "오른쪽", v: "right" },
-                      ].map((a) => (
-                        <button
-                          key={a.v}
-                          type="button"
-                          onClick={() => patchEl(selected.id, { align: a.v } as Partial<El>)}
-                          aria-pressed={(selected.align ?? "center") === a.v}
-                          data-inspector-priority="advanced"
-                          data-inspector-control-id={`paragraph.align.${a.v}`}
-                          className={cn(
-                            "rounded-md border px-2.5 py-0.5 text-xs",
-                            (selected.align ?? "center") === a.v
-                              ? "border-accent/60 bg-accent-soft/50 text-fg"
-                              : "border-line text-fg-2 hover:bg-raised"
-                          )}
-                        >
-                          {a.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
+                  <StudioTextAlignButtons el={selected} onChange={(patch) => patchEl(selected.id, patch)} />
                   <label className="flex items-center justify-between gap-2 text-sm text-fg-2 cursor-pointer">
                     세로 쓰기 (세로 연출)
                     <input
