@@ -42,10 +42,10 @@ export function StudioBubbleAutoShrinkPanel({
   const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   return (
     <div className="mt-2.5 border-t border-line/40 pt-2.5 space-y-2.5">
-      <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("텍스트 크기 고정", "Fit text to the balloon")}</p>
+      <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("글자를 말풍선에 맞추기", "Fit text to the balloon")}</p>
 
       <label className={PANEL_LABEL_ROW}>
-        {bt("크기 고정(넘치면 글자 축소)", "Fixed size (shrinks text to fit)")}
+        {bt("말풍선 크기 고정(넘치면 글자 축소)", "Keep the balloon size (shrinks text to fit)")}
         <input
           type="checkbox"
           checked={enabled}
