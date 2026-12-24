@@ -220,6 +220,23 @@ describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
     const { next } = press(page([image("art-2", 900), stroke("ink-3", 1_700), bubble("say", 900)]));
     expect(Object.values(moved(next)).every((distance) => distance === 0)).toBe(true);
   });
+
+  it("여백에 대사가 있어도 한 번에 끝나고, 다시 눌러도 더 옮기지 않는다", () => {
+    // 컷 1은 140px을 권한다. 대사가 처음에는 컷 2에 가깝다가 컷 2가 올라오면 컷 1에 가까워진다.
+    const two = [cut("c1", "컷 1 · 섬광 폭발", 120), cut("c2", "컷 2 · 방", 1_120)];
+    const once = press({ ...page([]), elements: [...two, bubble("say", 920, { height: 90 })] }).next;
+    expect(Object.values(moved(once)).every((distance) => distance === 0)).toBe(true);
+    const say = byId<El & { y: number }>(once, "say"), below = byId<FrameEl & El>(once, "c2");
+    expect(say.y).toBeGreaterThanOrEqual(620);
+    expect(say.y + 90).toBeLessThanOrEqual(below.y);
+    expect(below.y - 620).toBe(140);
+
+    // 컷 2가 올라와야 두 컷에 걸치는 짧은 바탕도 그 자리에서 재어 한 번에 끝낸다.
+    const backed = { ...page([]), elements: [sheet("sky", { height: 900 }), ...two, bubble("say", 920, { height: 90 })] };
+    expect(press(backed).result.unreadSheets).toEqual([{ id: "sky", src: "asset:sky" }]);
+    const measured = press(backed, { inkOf: () => ({ left: 0, top: 0, right: 1, bottom: 1, filled: true }) }).next;
+    expect(byId<FrameEl & El>(measured, "c2").y - 620).toBe(140);
+  });
 });
 
 describe("여백에 여러 조각으로 그린 것", () => {

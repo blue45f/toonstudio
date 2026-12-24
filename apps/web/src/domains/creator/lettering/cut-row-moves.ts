@@ -85,6 +85,8 @@ const WORDS: ReadonlySet<string> = new Set(["bubble", "text"]);
 /** 여백에 놓인 대사와 다음 컷 사이에 남기는 틈. */
 const BREATH = 24;
 const STAYS: Place = { rows: [] };
+/** 여백의 대사가 많아도 이 안에 자리를 잡는다. 못 잡으면 거기서 멈춘다. */
+const MAX_PASSES = 8;
 
 /** 요소 하나만 보고 안 것. 여백의 것은 곁의 것과 함께 봐야 하고, 클리핑한 것은 아래 그림의 자리를 따른다. */
 type Spot = { readonly place: Place } | { readonly loose: StudioElementBoundsRect } | { readonly led: number };
@@ -147,7 +149,7 @@ function shiftRows(rows: readonly CutRow[], gaps: readonly (number | null)[]): n
   return wall > 0 && shifts[wall - 1]! > 0 && cursor > rows[wall]!.top ? rows.map(() => 0) : shifts;
 }
 
-export function planCutRowMoves({ elements, groups, canvasW = Infinity, canvasH = Infinity, cuts, gapAfter, skipped, inkOf }: CutRowMoveInput): CutRowMoves {
+function planOnce({ elements, groups, canvasW = Infinity, canvasH = Infinity, cuts, gapAfter, skipped, inkOf }: CutRowMoveInput): CutRowMoves {
   const rows = groupCutRows(cuts);
   const rowOfCut = new Map(rows.flatMap((row, index) => row.cuts.map(({ id }) => [id, index] as const)));
   const cutElements = elements.filter(({ type, id }) => type === "frame" && rowOfCut.has(id));
@@ -258,5 +260,25 @@ export function planCutRowMoves({ elements, groups, canvasW = Infinity, canvasH 
       const moved = body !== element && element.type === "draw" && element.points && isNumber(element.y) ? { ...body, y: element.y + shift } : body;
       return mapStudioTailPoints(moved, follow);
     },
+  };
+}
+
+/** 여백의 대사는 컷이 옮겨 온 뒤에 다른 컷에 더 가까워질 수 있다. 더 옮길 것이 없을 때까지 다시 정해서, 한 번 눌러 끝나고 다시 눌러도 그대로이게 한다. */
+export function planCutRowMoves(input: CutRowMoveInput): CutRowMoves {
+  const passes = [planOnce(input)];
+  let { elements, cuts } = input;
+  for (let last = passes[0]!; last.hasMoved && passes.length < MAX_PASSES; last = passes.at(-1)!) {
+    const { move, shiftOf } = last;
+    elements = elements.map((element) => move(element));
+    cuts = cuts.map((cut) => ({ ...cut, y: cut.y + shiftOf(cut.id) }));
+    passes.push(planOnce({ ...input, elements, cuts }));
+  }
+  const shiftOf = (id: string): number => passes.reduce((sum, pass) => sum + pass.shiftOf(id), 0);
+  return {
+    ...passes[0]!,
+    hasMoved: input.elements.some(({ id }) => shiftOf(id) !== 0),
+    unread: passes.flatMap(({ unread }) => unread),
+    shiftOf,
+    move: (element) => passes.reduce((moved, pass) => pass.move(moved), element),
   };
 }
