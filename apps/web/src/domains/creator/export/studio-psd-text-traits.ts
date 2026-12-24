@@ -1,10 +1,11 @@
-import { studioTextNeedsLines } from "../lettering/studio-element-lines";
+import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
+import { studioTextLines, studioTextNeedsLines } from "../lettering/studio-element-lines";
 import { computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 
 import type { TextEl } from "../studio-element-model";
 
 /** 편집할 수 있는 PSD 글자 레이어에는 담을 자리가 없는 설정. */
-export type PsdTextOnlyDrawn = Pick<TextEl, "rangeFormats" | "glyphOffsets" | "textBackgroundEnabled" | "textBackgroundPaddingPx"
+export type PsdTextOnlyDrawn = Pick<TextEl, "rangeFormats" | "glyphOffsets" | "dynamicText" | "textBackgroundEnabled" | "textBackgroundPaddingPx"
   | "textHorizontalRatio" | "textVerticalRatio" | "stickyNoteFill" | "flowInsideCircle" | "flowInsideTriangle" | "flowShapeId">;
 
 interface PsdTextTraits extends PsdTextOnlyDrawn {
@@ -45,4 +46,11 @@ export function psdTextTraitsOnlyDrawn(el: PsdTextTraits): string[] {
     ["도형 안에 흘린 글", !!el.flowInsideCircle || !!el.flowInsideTriangle || !!el.flowShapeId],
   ];
   return traits.filter(([, present]) => present).map(([label]) => label);
+}
+
+/** 편집할 수 있는 글자로 옮길 글. 고르게 나눈 줄은 다른 앱이 다시 접으면 달라지므로, 나눈 자리에서 줄을 바꿔 적는다. */
+export function psdEditableText(el: Pick<TextEl, "text" | "width" | "fontSize" | "fontStyle" | "lineHeight" | "letterSpacing" | "font" | "dynamicText">): string {
+  if (!el.dynamicText) return el.text;
+  const { lines } = studioTextLines(el, el.font ?? "Pretendard, sans-serif", BUBBLE_TEXT_MEASURER);
+  return lines.map(({ pieces }) => pieces.map(({ text }) => text).join("")).join("\n");
 }

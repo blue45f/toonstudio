@@ -81,7 +81,7 @@ import type { StudioExportStageLike, StudioSceneNodeLike, StudioToCanvasConfig }
 
 
 import { StudioPsdExportError, type PsdExportBlockingReason } from "./studio-psd-export-error";
-import { psdTextHasRuby, psdTextTraitsOnlyDrawn, type PsdTextOnlyDrawn } from "./studio-psd-text-traits";
+import { psdEditableText, psdTextHasRuby, psdTextTraitsOnlyDrawn, type PsdTextOnlyDrawn } from "./studio-psd-text-traits";
 
 export { psdExportFileName, psdExportResultMessage } from "./studio-psd-export-result";
 export { StudioPsdExportError, type PsdExportBlockingReason, type PsdExportBlockingReasonCode, type StudioPsdExportErrorCode } from "./studio-psd-export-error";
@@ -663,7 +663,7 @@ export function planPsdEditableTextDescriptor(
   const italic = fontStyle === "italic" || fontStyle === "bold italic";
   return {
     text: {
-      text: el.text,
+      text: psdEditableText(el),
       transform: [1, 0, 0, 1, transformX, transformY],
       left: 0,
       top: 0,
