@@ -39,3 +39,17 @@ describe("wrapTextInCircle", () => {
     expect(lines[1]?.length ?? 0).toBeLessThan(lines[2]?.length ?? 0);
   });
 });
+
+describe("실제 글꼴 폭으로 흘리기", () => {
+  // 한글 한 글자가 글자 크기보다 좁은 글꼴.
+  const narrow = (text: string) => Array.from(text).length * 16 * 0.75;
+
+  it("어림할 때보다 줄마다 글자가 더 들어가고 글자를 잃지 않는다", () => {
+    const text = "가".repeat(30);
+    const estimated = wrapTextInCircle(text, 160, 16).split("\n"), measured = wrapTextInCircle(text, 160, 16, 0, 1, 160, narrow).split("\n");
+    expect(measured.join("")).toBe(text);
+    expect(measured.length).toBeLessThan(estimated.length);
+    measured.forEach((line, index) => expect(narrow(line)).toBeLessThanOrEqual(ellipseChordWidth(160, 160, index, 16)));
+    expect(wrapTextInTriangle(text, 200, 16, 0, 1, 200, narrow).split("\n").length).toBeLessThan(wrapTextInTriangle(text, 200, 16).split("\n").length);
+  });
+});

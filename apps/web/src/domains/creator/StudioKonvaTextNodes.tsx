@@ -11,7 +11,7 @@ import {
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
 } from "./lettering/studio-dialogue-ruby-layout";
-import { studioTextLines, studioTextNeedsLines } from "./lettering/studio-element-lines";
+import { studioTextLines, studioTextNeedsLines, studioTextWidth } from "./lettering/studio-element-lines";
 import { StudioKonvaLineLetters } from "./lettering/StudioKonvaLineLetters";
 import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, hasStudioTextBoxStyle, readStudioTextBoxStyleFromElement } from "./lettering/studio-text-box-style";
@@ -297,7 +297,7 @@ function StudioKonvaWordsNode({
       </KGroup>
     );
   }
-  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
+  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans, studioTextWidth(el, fontFamily, BUBBLE_TEXT_MEASURER));
   if (!shapeFlow.inShape && studioTextNeedsLines(el)) {
     const layout = studioTextLines(el, fontFamily, BUBBLE_TEXT_MEASURER);
     return (

@@ -14,7 +14,7 @@ function context(): ExportCtx {
     brushTextureSerializedUtf16Bytes: 0,
     r8EmbeddedRgbaBytes: 0,
     seq: 0,
-    lettering: { texts: new Map(), bubbles: new Map() },
+    lettering: { texts: new Map(), flows: new Map(), shapes: new Map(), bubbles: new Map() },
   };
 }
 

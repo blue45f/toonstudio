@@ -2,6 +2,7 @@ import { readDialogueRubySpans, type StudioRubySpanInput } from "./studio-dialog
 import { layoutStudioLines, type StudioLineLayout, type StudioLineLayoutInput, type StudioLineMeasurer } from "./studio-line-layout";
 
 import type { BubbleEl, StudioDialogueRangeFormat, TextEl } from "../studio-element-model";
+import type { StudioTextWidth } from "./studio-text-ellipse-flow";
 
 type LinedText = Pick<TextEl, "text" | "width" | "fontSize" | "fontStyle" | "lineHeight" | "letterSpacing" | "align"
   | "rangeFormats" | "glyphOffsets" | "dominantBaseline" | "alignmentBaseline" | "rubySpans">;
@@ -9,6 +10,11 @@ type LinedText = Pick<TextEl, "text" | "width" | "fontSize" | "fontStyle" | "lin
 /** 글자를 나눠 그려야 하는 글인지. 나머지는 캔버스 글자 하나로 그린다. */
 export function studioTextNeedsLines(el: Pick<LinedText, "rangeFormats" | "glyphOffsets" | "rubySpans">): boolean {
   return !!el.rubySpans?.length || !!el.rangeFormats?.length || !!el.glyphOffsets?.some(({ dx, dy }) => dx !== 0 || dy !== 0);
+}
+
+/** 원이나 삼각형 안에 흘릴 때 쓰는 글의 폭. */
+export function studioTextWidth(el: Pick<LinedText, "fontSize" | "fontStyle" | "letterSpacing">, fontFamily: string, measurer: StudioLineMeasurer): StudioTextWidth {
+  return (text) => measurer.measureWidth(text, el.fontSize, fontFamily, el.fontStyle ?? "bold") + Array.from(text).length * (el.letterSpacing ?? 0);
 }
 
 /** 가로쓰기 글자의 줄과 글자 자리. 캔버스와 벡터 파일이 함께 쓴다. */

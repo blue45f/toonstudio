@@ -45,12 +45,7 @@ import {
 import { studioTextRaisedPx } from "../lettering/studio-text-baseline-shift";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWidth } from "../lettering/studio-text-path";
-import {
-  layoutTextInShape,
-  readShapeFlowOutline,
-  resolveStudioTextShapeFlow,
-  textWithShapeFlow,
-} from "../lettering/studio-text-shape-flow";
+import { resolveStudioTextShapeFlow } from "../lettering/studio-text-shape-flow";
 import { legacyTextGradientToSpec } from "../workspace/gradient-engine";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
@@ -87,7 +82,6 @@ import {
 } from "./studio-svg-text-block";
 
 import type { StudioClipNode } from "@toonstudio/contracts/studio-clip-run";
-import type { El, TextEl } from "../studio-element-model";
 import type {
   ExportCtx,
   SvgBubbleElLike,
@@ -251,12 +245,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
 
   const lineHeight = el.lineHeight ?? 1;
   const letterSpacing = el.letterSpacing ?? 0;
-  const shapeOutline = rubySpans ? undefined : readShapeFlowOutline(el as unknown as TextEl);
-  const shapeLayout = shapeOutline
-    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacing, lineHeight, {
-        fontFamily, fontStyle: el.fontStyle,
-      })
-    : null;
+  const shapeLayout = rubySpans ? undefined : ctx.lettering.shapes.get(el.id);
   if (shapeLayout) {
     const shapeTransform = nodeTransform(shapeLayout.originX + (el.flowShiftX ?? 0), shapeLayout.originY - raisedPx + (el.flowShiftY ?? 0), el.rotation, el);
     const maxLineW = Math.max(1, ...shapeLayout.lines.map((line) => line.width));
@@ -280,7 +269,8 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
 
   const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
   const layout = shapeFlow.inShape ? null : ctx.lettering.texts.get(el.id) ?? null;
-  const height = layout ? Math.max(el.fontSize, layout.height) : Math.max(el.fontSize, shapeFlow.text.split("\n").length * el.fontSize * lineHeight);
+  const flowed = ctx.lettering.flows.get(el.id) ?? shapeFlow.text;
+  const height = layout ? Math.max(el.fontSize, layout.height) : Math.max(el.fontSize, flowed.split("\n").length * el.fontSize * lineHeight);
   const fill = gradientSpec
     ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: Math.max(1, el.width), height: Math.max(el.fontSize * 1.3, height) }, { x: 0, y: 0 })
     : el.fill;
@@ -288,7 +278,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   if (rubySpans && layout?.ruby.length === 0) addSkip(ctx, el, "skipped", { code: "rubyRangeMissing" });
   const words = layout
     ? lineLayoutMarkup(layout, { ...looks, width: el.width, rubyFill: el.fill })
-    : textBlockMarkup({ ...looks, text: shapeFlow.text, x: 0, y: 0, boxWidth: el.width, lineHeight });
+    : textBlockMarkup({ ...looks, text: flowed, x: 0, y: 0, boxWidth: el.width, lineHeight });
   return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(words, el.width, height)}</g>`;
 }
 
@@ -588,13 +578,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
         markup = serializeDraw(ctx, el);
         break;
       case "text": {
-        const preparedText = el.flowShapeId
-          ? (textWithShapeFlow(
-              el as unknown as El,
-              input.elements as unknown as readonly El[],
-            ) as unknown as SvgTextElLike)
-          : el;
-        markup = serializeText(ctx, preparedText);
+        markup = serializeText(ctx, el);
         break;
       }
       case "sticker":

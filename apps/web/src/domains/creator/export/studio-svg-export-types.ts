@@ -15,6 +15,7 @@ import type { BubbleTailSpec } from "../lettering/studio-bubble-path";
 import type { StudioBubbleWords } from "../lettering/studio-bubble-words";
 import type { StudioRubySpanInput } from "../lettering/studio-dialogue-ruby-layout";
 import type { StudioLineLayout } from "../lettering/studio-line-layout";
+import type { ShapeFlowLayout } from "../lettering/studio-text-shape-flow";
 import type { TextPathConfig } from "../lettering/studio-text-path";
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { BubbleVariant } from "../studio-assets";
@@ -286,6 +287,10 @@ export interface SvgBubbleLettering {
 /** 요소 id마다 미리 정한 줄과 글자 자리. */
 export interface SvgLettering {
   readonly texts: ReadonlyMap<string, StudioLineLayout>;
+  /** 원이나 삼각형 안에 흘린 글을 줄마다 나눈 것. */
+  readonly flows: ReadonlyMap<string, string>;
+  /** 다른 도형 안에 흘린 글의 줄과 자리. */
+  readonly shapes: ReadonlyMap<string, ShapeFlowLayout>;
   readonly bubbles: ReadonlyMap<string, SvgBubbleLettering>;
 }
 
