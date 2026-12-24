@@ -68,7 +68,8 @@ describe("StudioExportMenuPanel publish handoff", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "선택 2페이지 보내기" }));
     await waitFor(() => expect(handoffMocks.prepare).toHaveBeenCalledTimes(1));
-    expect(capturePagesForPreset).toHaveBeenCalledWith("all");
+    // 게시할 그림이라고 알려야 밑그림을 뺄지 다시 묻는다.
+    expect(capturePagesForPreset).toHaveBeenCalledWith("all", "publish");
     expect(handoffMocks.prepare).toHaveBeenCalledWith({
       title: "성운의 왕관",
       sourceWorkId: "work-1",

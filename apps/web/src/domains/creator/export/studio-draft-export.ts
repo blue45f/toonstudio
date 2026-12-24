@@ -54,28 +54,53 @@ export function hideStudioDrafts<Page extends StudioDraftExportPage>(page: Page)
 /** 내보내기가 읽을 페이지. 밑그림을 빼는 중이 아니면 받은 것 그대로다. */
 export const studioExportedPage = <Page extends StudioDraftExportPage>(page: Page): Page => (isExcludingStudioDrafts() ? hideStudioDrafts(page) : page);
 
-type StudioDraftExportPurpose = "export" | "publish";
+/** `text`는 글만 담는 파일, `publish`는 게시, `live`는 이미 공개된 공동 작품의 저장이다. 뒤의 둘은 독자에게 바로 보인다. */
+export type StudioDraftExportPurpose = "export" | "text" | "publish" | "live";
 
 function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): StudioDestructiveActionRequest & { readonly dismissLabel: string } {
   const text = (ko: string, en: string) => translateBilingualPair("studio.draftExport", ko, en);
-  const publishing = purpose === "publish";
+  const words = {
+    export: () => ({
+      intro: text(
+        "빼고 내보내면 밑그림을 모두 숨긴 것과 같은 그림이 나가요. 고른 대로 계속 내보내고, 내보내기 창에서 바꿀 수 있어요.",
+        "If you leave them out, you get the same picture as with every draft hidden. We'll keep using your choice; change it in the export window.",
+      ),
+      confirmLabel: text("밑그림 빼고 내보내기", "Export without drafts"),
+      cancelLabel: text("밑그림과 함께 내보내기", "Export with drafts"),
+      dismissLabel: text("내보내지 않기", "Don't export"),
+    }),
+    text: () => ({
+      ...words.export(),
+      intro: text(
+        "빼고 내보내면 밑그림에 적은 글이 파일에 들어가지 않아요. 고른 대로 계속 내보내고, 내보내기 창에서 바꿀 수 있어요.",
+        "If you leave them out, text written in drafts stays out of the file. We'll keep using your choice; change it in the export window.",
+      ),
+    }),
+    publish: () => ({
+      intro: text(
+        "빼고 게시하면 밑그림을 모두 숨긴 것과 같은 그림이 독자에게 보여요.",
+        "If you leave them out, readers see the same picture as with every draft hidden.",
+      ),
+      confirmLabel: text("밑그림 빼고 게시하기", "Publish without drafts"),
+      cancelLabel: text("밑그림과 함께 게시하기", "Publish with drafts"),
+      dismissLabel: text("게시하지 않기", "Don't publish"),
+    }),
+    live: () => ({
+      intro: text(
+        "이미 공개된 작품이라 저장하면 독자에게 바로 보여요. 빼고 저장하면 밑그림을 모두 숨긴 것과 같은 그림이 보이고, 원고에는 밑그림이 그대로 있어요.",
+        "This work is already public, so readers see what you save right away. If you leave them out, they see the same picture as with every draft hidden; your page keeps them.",
+      ),
+      confirmLabel: text("밑그림 빼고 저장하기", "Save without drafts"),
+      cancelLabel: text("밑그림과 함께 저장하기", "Save with drafts"),
+      dismissLabel: text("저장하지 않기", "Don't save"),
+    }),
+  };
   return {
     id: `studio.drafts.${purpose}`,
     title: text("보이는 밑그림이 {count}개 있어요", "Drafts are visible ({count})").replace("{count}", String(count)),
-    intro: publishing
-      ? text(
-          "빼고 게시하면 밑그림을 모두 숨긴 것과 같은 그림이 독자에게 보여요.",
-          "If you leave them out, readers see the same picture as with every draft hidden.",
-        )
-      : text(
-          "빼고 내보내면 밑그림을 모두 숨긴 것과 같은 그림이 나가요. 고른 대로 계속 내보내고, 내보내기 창에서 바꿀 수 있어요.",
-          "If you leave them out, you get the same picture as with every draft hidden. We'll keep using your choice; change it in the export window.",
-        ),
     losses: [],
     reversibility: "document-untouched",
-    confirmLabel: publishing ? text("밑그림 빼고 게시하기", "Publish without drafts") : text("밑그림 빼고 내보내기", "Export without drafts"),
-    cancelLabel: publishing ? text("밑그림과 함께 게시하기", "Publish with drafts") : text("밑그림과 함께 내보내기", "Export with drafts"),
-    dismissLabel: publishing ? text("게시하지 않기", "Don't publish") : text("내보내지 않기", "Don't export"),
+    ...words[purpose](),
   };
 }
 
@@ -84,18 +109,19 @@ export const STUDIO_DRAFT_EXPORT_DISMISSED: unique symbol = Symbol("studio-draft
 
 /**
  * 나갈 밑그림이 있으면 작가가 고른 대로 내보낸다. 아직 고르지 않았으면 먼저 묻는다.
- * 게시는 독자에게 바로 보이므로 내보낼 때 고른 것을 따르지 않고 매번 묻는다.
+ * 독자에게 바로 보이는 게시와 공개된 작품의 저장은 내보낼 때 고른 것을 따르지 않고 매번 묻는다.
  */
 export async function exportWithStudioDraftChoice<Result>(
   draftCount: number, run: () => Promise<Result>, purpose: StudioDraftExportPurpose = "export",
 ): Promise<Result | typeof STUDIO_DRAFT_EXPORT_DISMISSED> {
   if (draftCount === 0) return run();
+  const readersSeeIt = purpose === "publish" || purpose === "live";
   let excludes = choice === "exclude";
-  if (purpose === "publish" || choice === "ask") {
+  if (readersSeeIt || choice === "ask") {
     const answer = await chooseStudioAction(draftExportRequest(draftCount, purpose));
     if (answer === null) return STUDIO_DRAFT_EXPORT_DISMISSED;
     excludes = answer === "confirm";
-    if (purpose === "export") setStudioDraftExportChoice(excludes ? "exclude" : "include");
+    if (!readersSeeIt) setStudioDraftExportChoice(excludes ? "exclude" : "include");
   }
   if (!excludes) return run();
   excluding += 1;

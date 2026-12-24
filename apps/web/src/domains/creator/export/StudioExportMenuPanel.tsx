@@ -15,6 +15,7 @@ import { readStudioExportGeometryDraft, writeStudioExportGeometryDraft } from ".
 import { StudioExportEpubAndShieldHost } from "./StudioExportEpubAndShieldHost";
 import {
   planMultiPageExportCapture,
+  planStudioExportDialogueTxt,
   preflightStudioExportPackage,
   STUDIO_EXPORT_BLEED_MM_RANGE,
   STUDIO_EXPORT_DPI_RANGE,
@@ -61,6 +62,7 @@ import {
   type StudioBookLayoutSpecState,
 } from "./studio-export-book-spec";
 import { StudioExportBookLayoutSection } from "./StudioExportBookLayoutSection";
+import { askStudioDialoguePages, studioDialoguePagesAsChosen } from "./studio-draft-text-export";
 import { useStudioExportedPages } from "./use-studio-draft-export";
 
 import type { StudioRasterEncoded, StudioRasterInterchangeFormat } from "../render/studio-raster-interchange";
@@ -144,14 +146,14 @@ export interface StudioExportMenuPanelProps {
    * 내보내기 배율·색보정 합성으로 캡처해 페이지 순서대로 반환한다. 워터마크는 여기서
    * 찍지 않는다(슬라이스 단계에서 장마다 합성 — 절단면에서 잘리지 않게).
    */
-  capturePagesForPreset: (scope: PresetExportScope) => Promise<HTMLCanvasElement[]>;
+  capturePagesForPreset: (scope: PresetExportScope, purpose?: "publish") => Promise<HTMLCanvasElement[]>;
   /**
    * Optional range-aware capture — 0-based page indices in document order.
    * When provided, multi-page CBZ/PDF/preset/contact-sheet paths prefer this over
    * capturePagesForPreset("all") so only the package page range is rasterized.
    * Parent (StudioPage) may omit this; the panel then falls back to "all" (+ slice).
    */
-  capturePagesForIndices?: (indices: number[]) => Promise<HTMLCanvasElement[]>;
+  capturePagesForIndices?: (indices: number[], purpose?: "publish") => Promise<HTMLCanvasElement[]>;
   exportPresetSlicesFromDocument?: (
     indices: readonly number[] | null,
     options: Omit<PresetSliceExportOptions, "pages">,
@@ -330,7 +332,7 @@ export function StudioExportMenuPanel({
       ...(geometryBleed != null ? { bleedMm: geometryBleed } : {}),
     },
     requireDialogueTxt: includeDialogueTxt,
-    pagesForDialogue: dialoguePages ?? undefined,
+    pagesForDialogue: documentPages ? studioDialoguePagesAsChosen(documentPages) : undefined,
     dialogueTitle: exportTitle,
     exportScale,
   });
@@ -425,7 +427,7 @@ export function StudioExportMenuPanel({
    * Multi-page capture for CBZ/PDF/preset/contact-sheet — honors package pageIndices.
    * Prefers capturePagesForIndices when the parent wired it; otherwise "all" (+ slice).
    */
-  async function captureMultiPageExportCanvases(): Promise<{
+  async function captureMultiPageExportCanvases(...purpose: [purpose?: "publish"]): Promise<{
     pages: HTMLCanvasElement[];
     indices: number[];
     rangeLabel: string;
@@ -451,12 +453,12 @@ export function StudioExportMenuPanel({
     const rangeLabel = formatStudioExportPageSelection(plan.indices);
 
     if (plan.mode === "indices" && capturePagesForIndices) {
-      const pages = await capturePagesForIndices(plan.indices);
+      const pages = await capturePagesForIndices(plan.indices, ...purpose);
       assertStudioExportCaptureComplete(pages, plan.indices.length);
       return { pages, indices: plan.indices, rangeLabel };
     }
 
-    const all = await capturePagesForPreset("all");
+    const all = await capturePagesForPreset("all", ...purpose);
     // A missing page in an all-pages capture can shift every subsequent index. Reject the
     // complete capture before selecting, including missing pages outside the requested range.
     assertStudioExportCaptureComplete(all, pageCount);
@@ -476,7 +478,7 @@ export function StudioExportMenuPanel({
     setPublishHandoffBusy(true);
     setPublishHandoffStatus({ tone: "info", text: frozenStatusText("studio.frozenStatus.export.handoffPreparing", "선택한 원고를 게시 화면용으로 준비하고 있어요...") });
     try {
-      const captured = await captureMultiPageExportCanvases();
+      const captured = await captureMultiPageExportCanvases("publish");
       if (ctrl.signal.aborted || !mountedRef.current) return;
       const handoff = await import("../publishing/publish-handoff");
       const record = await handoff.prepareStudioPublishHandoffFromCanvases({
@@ -505,17 +507,16 @@ export function StudioExportMenuPanel({
     }
   }
 
-  function exportDialogueTxtPackage() {
-    if (!packagePreflight.canExport || !packagePreflight.dialogueTxt) {
-      setPackageStatus({
-        tone: "warn",
-        text: packagePreflight.errors[0]?.message
-          ?? packagePreflight.warnings[0]?.message
-          ?? frozenStatusText("studio.frozenStatus.export.dialogueTxtUnavailable", "대사 TXT를 내보낼 수 없어요."),
-      });
+  async function exportDialogueTxtPackage() {
+    const { canExport, errors, pageIndices, warnings } = packagePreflight;
+    const pages = await askStudioDialoguePages(canExport ? documentPages ?? [] : [], pageIndices);
+    if (!pages || !mountedRef.current) return;
+    const file = planStudioExportDialogueTxt({ pages, title: exportTitle, pageIndices });
+    if (!file) {
+      const reason = errors[0]?.message ?? warnings[0]?.message;
+      setPackageStatus({ tone: "warn", text: reason ?? frozenStatusText("studio.frozenStatus.export.dialogueTxtUnavailable", "대사 TXT를 내보낼 수 없어요.") });
       return;
     }
-    const file = packagePreflight.dialogueTxt;
     downloadBlob(new Blob([file.text], { type: file.mimeType }), file.fileName);
     setPackageStatus({
       tone: issueTone(packagePreflight.issues),
@@ -1047,7 +1048,7 @@ export function StudioExportMenuPanel({
     busy: isExporting || publishHandoffBusy || presetBusy || pdfBusy || svgBusy || psdBusy || openRasterBusy || contactBusy || archiveBusy !== null || vectorPdfBusy,
     rangeLabel: exportRangeLabel,
     cancelSignal: cancelCtrl.externalCancelSignal,
-    capturePages: captureMultiPageExportCanvases,
+    capturePages: () => captureMultiPageExportCanvases(),
   };
 
   const rangeNeedsAttention = Boolean(initialUrlSelection?.usePageSelection) || (!packagePreflight.canExport && nonPrintDpiErrors.length > 0);
@@ -1811,7 +1812,7 @@ export function StudioExportMenuPanel({
         ) : null}
         <button
           type="button"
-          onClick={exportDialogueTxtPackage}
+          onClick={() => void exportDialogueTxtPackage()}
           disabled={!dialoguePages || !packagePreflight.canExport || !packagePreflight.dialogueTxt}
           className="flex h-11 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
           title="선택한 페이지 범위의 대사를 TXT로 저장해요"

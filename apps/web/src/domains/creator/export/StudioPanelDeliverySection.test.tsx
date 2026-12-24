@@ -65,4 +65,19 @@ describe("컷별로 내보내기", () => {
     fireEvent.click(button("panelSheet"));
     await waitFor(() => expect(files.saved.map(({ name }) => name)).toEqual(["원고-four-up.png"]));
   });
+
+  it("글콘티를 저장할 때 글이 든 밑그림이 보이면 묻고, 빼면 그 글을 적지 않는다", async () => {
+    const answers = [true, "dismissed" as const];
+    setStudioDestructiveConfirmPresenter(() => answers.shift()!);
+    await openSection();
+    fireEvent.click(button("panelText"));
+    await waitFor(() => expect(files.saved).toHaveLength(1));
+    const script = await files.saved[0]!.blob.text();
+    expect(script).toContain("다녀올게");
+    expect(script).not.toContain("문이 닫힌다");
+    act(() => setStudioDraftExportChoice("ask"));
+    fireEvent.click(button("panelText"));
+    await screen.findByText(exportMenuText("panelCancelled"));
+    expect(files.saved).toHaveLength(1);
+  });
 });

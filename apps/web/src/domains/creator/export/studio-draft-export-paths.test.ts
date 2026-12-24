@@ -158,6 +158,18 @@ describe("형식마다 밑그림이 나가는지", () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  it("게시 화면으로 보낼 그림은 내보내며 고른 답을 쓰지 않고 매번 묻는다", async () => {
+    setStudioDraftExportChoice("include");
+    const ask = vi.fn((_request: { readonly confirmLabel?: string }) => true);
+    setStudioDestructiveConfirmPresenter(ask);
+    for (const capture of [
+      (exports: StudioArtistExports) => exports.handleCapturePagesForIndices([0], "publish"),
+      (exports: StudioArtistExports) => exports.handleCapturePagesForPreset("current", "publish"),
+    ]) expect(await layersSentBy(capture)).toEqual(inked);
+    expect(ask.mock.calls.map(([request]) => request.confirmLabel)).toEqual(["밑그림 빼고 게시하기", "밑그림 빼고 게시하기"]);
+    expect(getStudioDraftExportChoice()).toBe("include");
+  });
+
   it("같은 원고에서는 고른 대로 이어 가고, 다른 원고를 열면 다시 묻는다", () => {
     const editor = openEditor();
     setStudioDraftExportChoice("exclude");

@@ -13,7 +13,10 @@ import type { StudioWillV1PageExportResult } from "./studio-will-v1-export-bridg
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
-export interface StudioArtistExports extends StudioRasterExportOrchestration {
+export interface StudioArtistExports extends Omit<StudioRasterExportOrchestration, "handleCapturePagesForPreset" | "handleCapturePagesForIndices"> {
+  /** `publish`면 게시 화면으로 보낼 그림이다. 내보내며 고른 답을 쓰지 않고 다시 묻는다. */
+  readonly handleCapturePagesForPreset: (scope: "current" | "all", purpose?: "publish") => Promise<HTMLCanvasElement[]>;
+  readonly handleCapturePagesForIndices: (indices: number[], purpose?: "publish") => Promise<HTMLCanvasElement[]>;
   readonly exportCurrentPageToSvg: () => Promise<SvgExportResult>;
   readonly exportCurrentPageToVectorPdf: () => Promise<StudioVectorPdfExportResult>;
   readonly exportCurrentPageToInkMl: () => Promise<StudioInkMlExportResult>;
@@ -27,12 +30,13 @@ export function askingAboutStudioDrafts(
   { pages, activePage, masterElements }: { readonly pages: readonly PageState[]; readonly activePage: PageState; readonly masterElements: readonly El[] },
 ): StudioArtistExports {
   /** 결과를 기다리는 화면이 있는 내보내기. 창을 닫았으면 그 화면이 «취소했다»고 알리도록 취소 오류를 준다. */
+  const ask = async <Result>(drafts: number, run: () => Promise<Result>, purpose?: "publish"): Promise<Result> => {
+    const result = await exportWithStudioDraftChoice(drafts, run, purpose);
+    if (result === STUDIO_DRAFT_EXPORT_DISMISSED) throw new DOMException(translateBilingualPair("studio.draftExport", "내보내기를 취소했어요.", "Export cancelled."), "AbortError");
+    return result;
+  };
   const asking = <Args extends unknown[], Result>(run: (...args: Args) => Promise<Result>, countDrafts: (args: Args) => number) =>
-    async (...args: Args): Promise<Result> => {
-      const result = await exportWithStudioDraftChoice(countDrafts(args), () => run(...args));
-      if (result === STUDIO_DRAFT_EXPORT_DISMISSED) throw new DOMException(translateBilingualPair("studio.draftExport", "내보내기를 취소했어요.", "Export cancelled."), "AbortError");
-      return result;
-    };
+    (...args: Args): Promise<Result> => ask(countDrafts(args), () => run(...args));
   /** 메뉴와 단추가 부르고 잊는 내보내기. 창을 닫았으면 그대로 끝난다. */
   const askingFirst = <Args extends unknown[]>(run: (...args: Args) => Promise<void>, countDrafts: (args: Args) => number) =>
     async (...args: Args): Promise<void> => { await exportWithStudioDraftChoice(countDrafts(args), () => run(...args)); };
@@ -51,8 +55,8 @@ export function askingAboutStudioDrafts(
     handleCopyToClipboard: askingFirst(exports.handleCopyToClipboard, current),
     handleDownloadAll: askingFirst(exports.handleDownloadAll, everyPage),
     handleExportPresetSlices: asking(exports.handleExportPresetSlices, ([indices]) => drawnAt(indices)),
-    handleCapturePagesForPreset: asking(exports.handleCapturePagesForPreset, ([scope]) => (scope === "all" ? everyPage() : current())),
-    handleCapturePagesForIndices: asking(exports.handleCapturePagesForIndices, ([indices]) => drawnAt(indices)),
+    handleCapturePagesForPreset: (scope, purpose) => ask(scope === "all" ? everyPage() : current(), () => exports.handleCapturePagesForPreset(scope), purpose),
+    handleCapturePagesForIndices: (indices, purpose) => ask(drawnAt(indices), () => exports.handleCapturePagesForIndices(indices), purpose),
     exportCurrentPageToRasterInterchange: asking(exports.exportCurrentPageToRasterInterchange, current),
     exportCurrentPageImageAssets: asking(exports.exportCurrentPageImageAssets, ([{ kind }]) => (kind === "layers" ? images() : 0)),
     exportCurrentPageToVectorPdf: asking(exports.exportCurrentPageToVectorPdf, current),

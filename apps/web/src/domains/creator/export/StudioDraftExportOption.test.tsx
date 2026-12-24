@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCuttoonEditorCanvasColumn } from "../studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn";
@@ -35,6 +35,7 @@ function openWindow(pages: readonly object[] | null = PAGES, overrides: Partial<
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   act(() => setStudioDraftExportChoice("ask"));
   useI18n.setState({ lang: "ko" });
 });
@@ -69,6 +70,22 @@ describe("내보내기 창에서 밑그림 고르기", () => {
     expect(screen.getByRole<HTMLFieldSetElement>("group", { name: "보이는 밑그림 2개" }).disabled).toBe(true);
   });
 
+  it("대사 TXT도 고른 대로 밑그림의 글을 빼고, 단추의 개수도 함께 바뀐다", async () => {
+    const files: Blob[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation((file) => { files.push(file as Blob); return "blob:txt"; });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const said = (id: string, text: string, extra: object = {}) => ({ id, type: "text", text, x: 0, y: 0, width: 100, fill: "#111111", ...extra });
+    openWindow([{ ...PAGES[0]!, elements: [said("line", "다녀올게"), said("note", "문이 닫힌다", { layerRole: "storyboard" })] as never }], { pageCount: 1, pageLabels: ["1"] });
+    const save = () => screen.getByRole("button", { name: /대사 TXT 내보내기/u });
+    expect(save().textContent).toContain("2");
+    fireEvent.click(screen.getByRole("button", { name: "밑그림 빼기" }));
+    expect(save().textContent).toContain("1");
+    fireEvent.click(save());
+    await waitFor(() => expect(files).toHaveLength(1));
+    expect(await files[0]!.text()).toContain("다녀올게");
+    expect(await files[0]!.text()).not.toContain("문이 닫힌다");
+  });
+
   it("영어 화면에는 한글이 없다", () => {
     useI18n.setState({ lang: "en" });
     openWindow();
@@ -101,7 +118,7 @@ describe("밑그림을 빼고 내보내는 동안의 캔버스", () => {
     setStudioDraftExportChoice("exclude");
     // 캔버스 칸은 편집기 값 수백 개를 받는다. 여기서 보지 않는 것은 비워 둔다.
     const session = new Proxy({
-      activePage: PAGES[0], localHiddenElementIds: nothing, studioFilterMaskMasterRenderElements: master, elements: PAGES[0]!.elements,
+      activePage: PAGES[0], localHiddenElementIds: nothing, studioFilterMaskMasterRenderElements: master, master: { elements: master }, elements: PAGES[0]!.elements,
       activeCatalogBrush: { name: "펜" }, studioCommentThreadSession: {}, studioCanvasViewportHandlers: {}, isExporting: true, canvasOnlyMode: true,
     } as Record<string, unknown>, {
       get: (target, key) => (key in target ? target[key as string] : String(key).endsWith("Ref") ? { current: null } : undefined),
