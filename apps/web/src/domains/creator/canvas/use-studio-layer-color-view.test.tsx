@@ -164,7 +164,7 @@ describe("캔버스에서 레이어를 파랗게 보기", () => {
 
   it("지우개 획은 파랗게 보기로 한 폴더에 있어도 지우기만 한다", () => {
     setStudioColoredLayers(new Set(["layer"]));
-    const pixels = drawStudioPage(SIZE, 
+    const pixels = drawStudioPage(SIZE,
       [{ ...sketch, groupId: "layer" }, line("erase", 10, { mode: "eraser", groupId: "layer", points: [40, 10, 55, 10] })], { groups: [{ id: "layer", name: "밑그림" }] },
     );
     near(pixels.pixel(15, 10), BLUE_INK);
