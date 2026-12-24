@@ -23,6 +23,7 @@
 
 import { normalizeHexColor } from "./gradient-engine";
 import { isHexColor } from "./hex-color-check";
+import { patternEnglishText } from "./pattern-names";
 
 // ---------------------------------------------------------------------------
 // 타입·상수
@@ -180,6 +181,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
     id: "dots",
     label: "도트",
     tip: "반 칸씩 어긋나게 찍은 물방울 도트. 배경과 옷감에 두루 쓰는 기본 패턴이에요.",
+    keywords: ["halftone", "하프톤", "망점"],
     tile: 16,
     inner: (fg) => `<circle cx="4" cy="4" r="2.2" fill="${fg}"/><circle cx="12" cy="12" r="2.2" fill="${fg}"/>`,
   },
@@ -386,6 +388,7 @@ export function searchStudioPatterns(query: string): StudioPatternDef[] {
       definition.id,
       definition.label,
       definition.tip,
+      patternEnglishText(definition.id),
       ...(definition.keywords ?? []),
     ].join(" ").toLowerCase();
     return terms.every((term) => searchable.includes(term));

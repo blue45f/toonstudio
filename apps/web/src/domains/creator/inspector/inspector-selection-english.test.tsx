@@ -13,10 +13,13 @@ import { resolveExtendedBlendUnavailableReason } from "../studio-blend-preview";
 import { inspectorGroupsByTier, STUDIO_INSPECTOR_DENSITY } from "../studio-inspector-density";
 import { StudioFigmaDesignPanel } from "../StudioAutolayoutDesignPanel";
 import { StudioInspectorAsideBody } from "../StudioInspectorAsideBody";
+import { StudioInspectorMultiSelectionSection } from "../StudioInspectorMultiSelectionSection";
 import { StudioInspectorSection } from "../StudioInspectorSection";
 import { StudioInspectorSelectionActions } from "../StudioInspectorOrderAlignSection";
 import { StudioInspectorSelectionSection } from "../StudioInspectorSelectionSection";
 import { StudioInspectorDisabledReasons } from "../StudioInspectorUtilityPanels";
+
+import { StudioEditTargetSummary } from "../workspace/StudioEditTargetSummary";
 
 import { resolveStudioInspectorInteractionPolicy } from "./inspector-interaction-policy";
 import { resetStudioInspectorSectionStateCache } from "./inspector-section-state";
@@ -29,13 +32,10 @@ import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel"
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
-// 이미지 도구·도형 채우기는 제 화면이 따로 있고, 구간 서식·글자 옮기기·말풍선의 모양 고치기는 제 시험이 따로 있다.
+// 이미지 도구는 제 화면이 따로 있고, 구간 서식·글자 옮기기·말풍선의 모양 고치기는 제 시험이 따로 있다.
 vi.mock("../lettering/StudioTextRangeFormatControls", () => ({ StudioTextRangeFormatControls: () => null }));
 vi.mock("../lettering/StudioGlyphOffsetControls", () => ({ StudioGlyphOffsetControls: () => null }));
 vi.mock("../StudioInspectorImageToolsSection", () => ({ StudioInspectorSelectedImageTools: () => null }));
-vi.mock("../StudioInspectorShapeSection", () => ({
-  StudioInspectorShapeSection: () => null, StudioInspectorTextFillSection: () => null,
-}));
 vi.mock("./StudioInspectorBubbleShapeControls", () => ({ StudioInspectorBubbleShapeControls: () => null }));
 // 만화 효과 서랍은 늦게 불러온다. 그 서랍의 시험이 따로 본다.
 vi.mock("../comic/StudioComicEffectDrawer", () => ({ StudioComicEffectV2Drawer: () => null }));
@@ -48,7 +48,10 @@ vi.mock("../studio-page-lazy-ui", async () => ({
   StudioCustomFontsPanel: () => null,
   StudioExtendedBlendPanel: (await import("../workspace/StudioExtendedBlendPanel")).StudioExtendedBlendPanel,
   StudioGradientEnginePanel: (await import("../StudioGradientEnginePanel")).StudioGradientEnginePanel,
+  StudioHokusaiNaturalMediaInspectorSection: (await import("../StudioHokusaiNaturalMediaInspectorSection")).StudioHokusaiNaturalMediaInspectorSection,
   StudioPanelSplitPanel: (await import("../canvas/StudioPanelSplitTool")).StudioPanelSplitPanel,
+  StudioPatternFillPanel: (await import("../StudioPatternFillPanel")).StudioPatternFillPanel,
+  StudioStrokeShapePanel: (await import("../drawing/StudioStrokeShapePanel")).StudioStrokeShapePanel,
   StudioTextEffectPanel: (await import("../lettering/StudioTextEffectPanel")).StudioTextEffectPanel,
   StudioTextPathPanel: (await import("../lettering/StudioTextPathPanel")).StudioTextPathPanel,
 }));
@@ -57,7 +60,6 @@ const { asideModel } = vi.hoisted(() => ({ asideModel: { current: null as unknow
 vi.mock("../useStudioInspectorAsideModel", () => ({ useStudioInspectorAsideModel: () => asideModel.current }));
 vi.mock("../StudioInspectorAsideShell", () => ({ StudioInspectorAsideShell: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("../StudioInspectorContextRouteSync", () => ({ StudioInspectorContextRouteSync: () => null }));
-vi.mock("../StudioInspectorMultiSelectionSection", () => ({ StudioInspectorMultiSelectionSection: () => null }));
 vi.mock("../StudioInspectorDrawingSection", () => ({ StudioInspectorDrawingSection: () => null }));
 vi.mock("../StudioInspectorEmptyCoachSection", () => ({ StudioInspectorEmptyCoachSection: () => null }));
 vi.mock("../StudioInspectorUnselectedImageTools", () => ({ StudioInspectorUnselectedImageTools: () => null }));
@@ -73,6 +75,8 @@ const ELEMENTS = {
   image: { id: "image", type: "image", src: "data:image/png;base64,AA==", x: 40, y: 40, width: 200, height: 120, rotation: 0 },
   sticker: { id: "sticker", type: "sticker", text: "!", x: 40, y: 40, fontSize: 40, rotation: 0 },
   frame: FRAME,
+  stroke: { id: "stroke", type: "draw", kind: "freehand", points: [0, 0, 40, 30, 80, 60], stroke: "#111111", strokeWidth: 4, brush: "pen" },
+  rectangle: { id: "rectangle", type: "draw", kind: "rect", points: [0, 0, 80, 60], stroke: "#111111", strokeWidth: 3, fill: "#ffeecc" },
   focusLines: {
     id: "lines", type: "focusLines", x: 0, y: 0, width: 600, height: 600, lineCount: 40, innerRadius: 80, outerRadius: 300,
     stroke: "#000000", strokeWidth: 2, noise: 0, rotation: 0, centerXRatio: 0.5, centerYRatio: 0.5,
@@ -88,7 +92,8 @@ function modelFor(selected: El, overrides: Partial<StudioInspectorAsideModel> = 
   return {
     bubbleShapeHandles: [], canvasH: 1200, canvasW: 720, color: "#111111", currentPageId: "page", elementById: new Map(), elements: [FRAME, selected],
     extendedBlendMode: "marker", extendedBlendOpacity: 1, extendedBlendUnavailableReason: resolveExtendedBlendUnavailableReason(selected, [FRAME, selected]),
-    groups: [{ id: "group", name: "Line art" }], inspectorContentMode: "selection",
+    groups: [{ id: "group", name: "Line art" }], inspectorContentMode: "selection", nodeEditTool: null, nodeEditHandles: [], nodeSmoothStrength: 0.5,
+    paperVectorRefinementBusy: false, paperVectorRefinementUnavailableReason: null, prepareNativeBrushDocumentConversion: () => null,
     inspectorInteractionPolicy: resolveStudioInspectorInteractionPolicy(POLICY_INPUT), inspectorTransientOwners: [],
     patchEl: vi.fn(), recentColors: ["#ff0000"], selected, setStudioBlendPreview: vi.fn(), t: (key: string) => key,
     ...overrides,
@@ -140,6 +145,63 @@ describe("영어 화면의 속성 패널", () => {
     expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^[^가-힣]+: 2 selected$/u));
     if (type === "bubble") expect(screen.getByRole("button", { name: "Edit dialogue" })).toBeTruthy();
     if (type === "text") expect(screen.getByRole("button", { name: "Edit text" })).toBeTruthy();
+  });
+
+  it("맨 위 한 줄은 무엇을 고치는지와 잠기거나 숨은 까닭을 영어로 적는다", () => {
+    const shown: string[] = [];
+    const summary = (selected: El | null, overrides: Partial<StudioInspectorAsideModel> = {}) => {
+      const { container } = render(<StudioEditTargetSummary model={{ ...modelFor(selected ?? FRAME), selected, localHiddenElementIds: new Set<string>(), ...overrides } as StudioInspectorAsideModel} />);
+      expect(hangulOnScreen(container), JSON.stringify(selected)).toEqual([]);
+      shown.push(container.textContent ?? "");
+      cleanup();
+    };
+    for (const element of Object.values(ELEMENTS)) {
+      summary(element);
+      summary({ ...element, locked: true } as El);
+      summary({ ...element, hidden: true } as El);
+    }
+    summary(null);
+    summary(null, { inspectorDrawing: true });
+    summary(ELEMENTS.image!, { layerMaskPaintActive: true });
+    expect(shown).toContain("Selected: DrawingVectorCheck layers");
+    expect(shown.at(-3)).toBe("Select something to editNothing selectedCheck layers");
+  });
+
+  it("획과 도형을 여러 개 고르면 공통 선 스타일과 이름 바꾸기에도 한글이 남지 않는다", () => {
+    const stroke = ELEMENTS.stroke!;
+    const two = (first: object, second: object) => [{ ...stroke, id: "one", ...first }, { ...stroke, id: "two", ...second }] as El[];
+    const cases: Readonly<Record<string, readonly El[]>> = {
+      "같은 선": two({}, {}), "다른 선": two({ stroke: "#ff0000", strokeWidth: 9, opacity: 0.4 }, {}), "선 없는 도형": two({ kind: "rect", stroke: "transparent" }, { kind: "rect", stroke: "transparent" }),
+      "하나가 잠긴 선": two({ locked: true }, {}), "모두 잠긴 선": two({ locked: true }, { locked: true }), "그림과 글자": [ELEMENTS.image!, ELEMENTS.text!],
+      "레이어 하나": two({ groupId: "group", opacity: 0.5 }, { groupId: "group" }),
+    };
+    for (const [name, elements] of Object.entries(cases)) {
+      const announce = vi.fn();
+      const { container } = render(<StudioInspectorMultiSelectionSection model={modelFor(elements[0]!, {
+        elements: [...elements], marqueeIds: elements.map(({ id }) => id), alignSelected: vi.fn(), announceDrawingShortcut: announce, commit: vi.fn(() => true), commitCoalesced: vi.fn(),
+        ensureRecentColorsLoaded: vi.fn(), finishPatchElCoalescing: vi.fn(), disarmAllPixelTools: vi.fn(), rememberColor: vi.fn(),
+      })} />);
+      openEverySection(container);
+      expect(hangulOnScreen(container), name).toEqual([]);
+      if (name === "같은 선") {
+        expect(screen.getByRole("region", { name: "Actions for 2 selected items" })).toBeTruthy();
+        expect(screen.getByText("Line art 01")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Rename 2" }));
+        expect(announce).toHaveBeenCalledWith("Layers renamed: 2");
+        expect(hangulOnScreen(container)).toEqual([]);
+        for (const [label, value] of [["Name format", "Same"], ["Name format", " "], ["Step", "0"]] as const) {
+          fireEvent.change(screen.getByLabelText(label), { target: { value } });
+          expect(hangulOnScreen(container), `${label}=${value}`).toEqual([]);
+        }
+        fireEvent.click(screen.getByRole("button", { name: "Find · replace" }));
+        expect(hangulOnScreen(container)).toEqual([]);
+        for (const value of ["zzz", "Line art"]) {
+          fireEvent.change(screen.getByLabelText("Find"), { target: { value } });
+          expect(hangulOnScreen(container), value).toEqual([]);
+        }
+      }
+      cleanup();
+    }
   });
 
   it("합성 모드 목록의 이름과 설명은 업계 이름으로 보인다", () => {

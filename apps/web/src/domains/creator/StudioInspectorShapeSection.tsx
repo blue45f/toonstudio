@@ -24,9 +24,7 @@ import type { DrawEl, El, TextEl } from "./studio-element-model";
 import type { NodeEditHandle, NodeEditTool } from "./workspace/node-edit";
 import type { StudioHokusaiNaturalMediaReplaceHandler } from "./workspace/StudioHokusaiNaturalMediaInspectorMount";
 
-
-
-
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 
@@ -98,6 +96,7 @@ export function StudioInspectorShapeSection({
   onRequestColorSample,
 }: StudioInspectorShapeSectionProps) {
   const t = useT();
+  const bt = useBilingual("studio.shapeSection");
   const evenoddLabel = t("studio.shape.fillEvenodd", "겹친 면 비우기");
   return (
     <StudioInspectorSection sectionId="element.shape-style" loadingLabel={t("studio.canvas.panelLoading.shapeStyle", "도형 스타일을 여는 중...")}>
@@ -119,16 +118,16 @@ export function StudioInspectorShapeSection({
           selected.kind === "triangle" ||
           selected.kind === "polygon") && (
           <div className="mt-2.5 border-t border-line/40 pt-2.5 space-y-2.5">
-            <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">채우기</p>
+            <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("채우기", "Fill")}</p>
             <StudioColorField
-              label="채우기 색상"
+              label={bt("채우기 색상", "Fill color")}
               value={selected.fill ?? null}
               fallbackColor="#ffffff"
               purpose="fill"
               recentColors={recentColors}
               documentColors={documentColors}
               allowNone
-              noneLabel="채우기 없음"
+              noneLabel={bt("채우기 없음", "No fill")}
               onChange={(color) =>
                 patchEl(selected.id, { fill: color ?? undefined } as Partial<El>)
               }
@@ -156,7 +155,7 @@ export function StudioInspectorShapeSection({
               <StudioGradientEnginePanel
                 value={selected.gradient ?? null}
                 onChange={(spec) => patchEl(selected.id, { gradient: spec ?? undefined } as Partial<El>)}
-                title="그라데이션 채우기"
+                title={bt("그라데이션 채우기", "Gradient fill")}
               />
             )}
             <div className="border-t border-line/40 pt-2.5">
@@ -244,7 +243,7 @@ export function StudioInspectorShapeSection({
               setNodeEditTool(null);
               disarmAllPixelTools();
               setTool("select");
-              announceDrawingShortcut("경로를 정리할 자유곡선 선화를 선택하세요 · Esc로 취소");
+              announceDrawingShortcut(bt("경로를 정리할 자유곡선 선화를 선택하세요 · Esc로 취소", "Select a freehand stroke to clean up · Esc cancels"));
             }}
             onRefine={applyPaperVectorRefinement}
             onRefineIntent={preloadStudioPageVectorOps}
@@ -268,13 +267,14 @@ export function StudioInspectorTextFillSection({
   patchEl,
 }: StudioInspectorTextFillSectionProps) {
   const t = useT();
+  const bt = useBilingual("studio.textFill");
   return (
     <StudioInspectorSection sectionId="element.text-fill" loadingLabel={t("studio.canvas.panelLoading.textFillStyle", "글자 채우기 스타일을 여는 중...")}>
       <div className="space-y-2.5">
         <div className="flex gap-1.5 bg-card rounded-lg p-0.5 border border-line">
           {[
-            { label: "단색 채우기", v: "solid" },
-            { label: "그라데이션", v: "gradient" },
+            { label: bt("단색 채우기", "Solid fill"), v: "solid" },
+            { label: bt("그라데이션", "Gradient"), v: "gradient" },
           ].map((mode) => (
             <button
               key={mode.v}
@@ -299,7 +299,7 @@ export function StudioInspectorTextFillSection({
               value={selected.gradient ?? legacyTextGradientToSpec(selected.gradientColorStart, selected.gradientColorEnd, selected.gradientDirection)}
               onChange={(spec) => patchEl(selected.id, { gradient: spec ?? undefined } as Partial<El>)}
               allowClear={false}
-              title="그라데이션 편집"
+              title={bt("그라데이션 편집", "Edit gradient")}
             />
           </div>
         )}

@@ -146,8 +146,8 @@ describe("Paper vector refinement production entry boundary", () => {
     expect(inspector).toContain("onRefineIntent={preloadStudioPageVectorOps}");
     expect(panel).toContain("onPointerEnter={onRefineIntent}");
     expect(panel).toContain("onFocus={onRefineIntent}");
-    expect(panel).toContain('aria-label="경로 정리"');
-    expect(panel).toContain('aria-label="경로 정리 취소"');
+    expect(panel).toContain('aria-label={bt("경로 정리"');
+    expect(panel).toContain('aria-label={bt("경로 정리 취소"');
     expect(panel).toContain("aria-live=\"polite\"");
   });
 

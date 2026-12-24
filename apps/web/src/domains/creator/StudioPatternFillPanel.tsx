@@ -48,11 +48,13 @@ import {
   rasterizePatternTile,
   type SeamlessTileRasterizer,
 } from "./workspace/seamless-tile-raster";
+import { patternCopy } from "./workspace/pattern-names";
 import { StudioWrapAroundCanvas } from "./StudioWrapAroundCanvas";
 
 import type { ReactElement } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioPatternFillPanelProps = {
@@ -82,10 +84,12 @@ function PatternSwatchGrid({
   patterns: readonly StudioPatternDef[];
   onChange: (spec: StudioPatternSpec) => void;
 }): ReactElement {
+  const bt = useBilingual("studio.patternFill");
   return (
     <div className="grid max-h-72 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]">
       {patterns.map((def) => {
         const active = current?.patternId === def.id;
+        const { label, tip } = patternCopy(bt, def);
         // 스와치 미리보기는 판독성을 위해 배율 1 고정(배율은 아래 슬라이더가 담당).
         const preview = normalizePatternSpec({
           ...(current ?? DEFAULT_PATTERN_SPEC),
@@ -96,7 +100,7 @@ function PatternSwatchGrid({
           <button
             key={def.id}
             type="button"
-            title={def.tip}
+            title={tip}
             aria-pressed={active}
             onClick={() => onChange(setPatternId(current ?? DEFAULT_PATTERN_SPEC, def.id))}
             className={cn(
@@ -106,7 +110,7 @@ function PatternSwatchGrid({
           >
             <span aria-hidden className="h-6 w-full rounded-md border border-line/60" style={patternPreviewCss(preview)} />
             <span className={cn("truncate text-xs text-fg-2 group-hover:text-fg", active && "text-fg")}>
-              {def.label}
+              {label}
             </span>
           </button>
         );
@@ -128,6 +132,8 @@ function SeamlessTileSection({
   spec: StudioPatternSpec;
   rasterizeTile: SeamlessTileRasterizer;
 }): ReactElement {
+  const bt = useBilingual("studio.patternFill");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const { patternId, fg, bg } = spec;
   // 배율(scale)은 이음새와 무관 — 배율 슬라이더 드래그마다 재래스터하지 않도록 필드로만 메모.
   const sourceSpec = useMemo<StudioPatternSpec>(
@@ -185,7 +191,7 @@ function SeamlessTileSection({
   return (
     <div className="space-y-2 border-t border-line/40 pt-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">심리스 타일 (미리보기)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("심리스 타일 (미리보기)", "Seamless tile (preview)")}</p>
         <button
           type="button"
           aria-pressed={seamlessOn}
@@ -195,10 +201,10 @@ function SeamlessTileSection({
             buttonClass({ size: "sm", variant: "quiet" }),
             seamlessOn && "bg-accent-soft/60 text-fg"
           )}
-          title="타일을 반 칸씩 밀어 이어 붙이고 이음새를 페더 폭만큼 섞어 반복 경계를 숨겨요. 다시 누르면 원본 타일로 돌아가요."
+          title={bt("타일을 반 칸씩 밀어 이어 붙이고 이음새를 페더 폭만큼 섞어 반복 경계를 숨겨요. 다시 누르면 원본 타일로 돌아가요.", "Shifts the tile by half and blends its seams so the repeat doesn't show. Press again for the original tile.")}
         >
           <Blend className="size-3.5" aria-hidden />
-          이음새 미리보기
+          {bt("이음새 미리보기", "Preview seams")}
         </button>
       </div>
 
@@ -207,7 +213,7 @@ function SeamlessTileSection({
         <canvas
           ref={previewCanvasRef}
           role="img"
-          aria-label={seamlessOn ? "이음새를 부드럽게 한 3×3 반복 미리보기" : "타일 3×3 반복 미리보기"}
+          aria-label={seamlessOn ? bt("이음새를 부드럽게 한 3×3 반복 미리보기", "3×3 repeat with softened seams") : bt("타일 3×3 반복 미리보기", "3×3 repeat of the tile")}
           className="block h-28 w-full rounded-lg border border-line/60 bg-card [image-rendering:pixelated]"
         />
       ) : (
@@ -217,7 +223,7 @@ function SeamlessTileSection({
       )}
 
       <StudioSliderRow
-        label="번짐 폭"
+        label={bt("번짐 폭", "Blend width")}
         min={SEAMLESS_FEATHER_RANGE.min}
         max={SEAMLESS_FEATHER_RANGE.max}
         step={SEAMLESS_FEATHER_RANGE.step}
@@ -238,8 +244,8 @@ function SeamlessTileSection({
             ? r3c07StatusText("studio.panelStatus.r3c07.patternFill.seamComputing", "이음새 점수를 계산하는 중...")
             : r3c07StatusText("studio.panelStatus.r3c07.patternFill.seamUnavailable", "이음새 점수를 계산할 수 없어요.")
           : analysis.after == null
-            ? `이음새 점수 ${formatSeamScore(analysis.before)} — 미리보기를 켜면 반복 경계가 얼마나 부드러워지는지 볼 수 있어요. 원고 패턴에는 적용되지 않아요.`
-            : `이음새 점수 ${formatSeamScore(analysis.before)} → ${formatSeamScore(analysis.after)} · 미리보기 전용이라 원고 패턴에는 적용되지 않아요.`}
+            ? say("이음새 점수 {before} — 미리보기를 켜면 반복 경계가 얼마나 부드러워지는지 볼 수 있어요. 원고 패턴에는 적용되지 않아요.", "Seam score {before}. Turn on the preview to see how much softer the repeat gets. The pattern on your page doesn't change.", { before: formatSeamScore(analysis.before) })
+            : say("이음새 점수 {before} → {after} · 미리보기 전용이라 원고 패턴에는 적용되지 않아요.", "Seam score {before} → {after} · Preview only. The pattern on your page doesn't change.", { before: formatSeamScore(analysis.before), after: formatSeamScore(analysis.after) })}
       </p>
     </div>
   );
@@ -248,9 +254,11 @@ function SeamlessTileSection({
 export function StudioPatternFillPanel({
   value,
   onChange,
-  title = "패턴 채우기",
+  title,
   rasterizeTile = rasterizePatternTile,
 }: StudioPatternFillPanelProps): ReactElement {
+  const bt = useBilingual("studio.patternFill");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const searchId = useId();
   const [query, setQuery] = useState("");
   // 문서(localStorage)에서 온 값일 수 있으므로 항상 정규화해 다룬다 — 컨트롤이 안전한 값만 본다.
@@ -262,24 +270,24 @@ export function StudioPatternFillPanel({
     <div className="space-y-2">
       {/* 헤더 + 해제(그라데이션/단색 복귀) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{title}</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{title ?? bt("패턴 채우기", "Pattern fill")}</p>
         <button
           type="button"
           onClick={() => onChange(null)}
           disabled={current == null}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="패턴을 지워요. 그라데이션이 있으면 그라데이션으로, 없으면 단색 채우기로 돌아가요."
+          title={bt("패턴을 지워요. 그라데이션이 있으면 그라데이션으로, 없으면 단색 채우기로 돌아가요.", "Removes the pattern and goes back to the gradient, or to the solid fill if there is none.")}
         >
           <RotateCcw className="size-3.5" />
-          패턴 해제
+          {bt("패턴 해제", "Remove pattern")}
         </button>
       </div>
 
       {/* 우선순위 규약 힌트 — 패턴 > 그라데이션 > 단색 */}
       <p className="text-xs text-fg-3">
         {current == null
-          ? "스와치를 고르면 바로 적용돼요. 패턴은 그라데이션이나 단색보다 먼저 적용돼요."
-          : "패턴이 그라데이션·단색 채우기보다 우선 적용되고 있어요."}
+          ? bt("스와치를 고르면 바로 적용돼요. 패턴은 그라데이션이나 단색보다 먼저 적용돼요.", "Pick a swatch to apply it. A pattern shows instead of a gradient or solid fill.")
+          : bt("패턴이 그라데이션·단색 채우기보다 우선 적용되고 있어요.", "The pattern is showing instead of the gradient or solid fill.")}
       </p>
 
       {current != null && (
@@ -289,7 +297,7 @@ export function StudioPatternFillPanel({
 
           {/* 전경(잉크)색 */}
           <label className={PANEL_LABEL_ROW}>
-            무늬 색상
+            {bt("무늬 색상", "Pattern color")}
             <input
               type="color"
               value={current.fg}
@@ -300,7 +308,7 @@ export function StudioPatternFillPanel({
 
           {/* 배경 — 투명(아래 요소가 비침) 또는 불투명 단색 */}
           <label className={PANEL_LABEL_ROW}>
-            배경 투명
+            {bt("배경 투명", "Clear background")}
             <input
               type="checkbox"
               checked={current.bg == null}
@@ -310,7 +318,7 @@ export function StudioPatternFillPanel({
           </label>
           {current.bg != null && (
             <label className={PANEL_LABEL_ROW}>
-              배경 색상
+              {bt("배경 색상", "Background color")}
               <input
                 type="color"
                 value={current.bg}
@@ -322,7 +330,7 @@ export function StudioPatternFillPanel({
 
           {/* 배율 — 타일 크기(무늬 밀도). 25%면 촘촘, 400%면 성김. */}
           <StudioSliderRow
-            label="배율"
+            label={bt("배율", "Scale")}
             min={PATTERN_SCALE_RANGE.min}
             max={PATTERN_SCALE_RANGE.max}
             step={PATTERN_SCALE_RANGE.step}
@@ -340,20 +348,20 @@ export function StudioPatternFillPanel({
       )}
 
       <div className="relative">
-        <label htmlFor={searchId} className="sr-only">패턴 검색</label>
+        <label htmlFor={searchId} className="sr-only">{bt("패턴 검색", "Search patterns")}</label>
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
         <input
           id={searchId}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="패턴 검색 (하프톤, 속도, 물결…)"
+          placeholder={bt("패턴 검색 (하프톤, 속도, 물결…)", "Search patterns (halftone, speed, waves…)")}
           className="min-h-10 w-full rounded-lg border border-line bg-card py-1 pl-8 pr-10 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent focus:ring-1 focus:ring-accent/35 pointer-coarse:min-h-11"
         />
         {query ? (
           <button
             type="button"
-            aria-label="패턴 검색어 지우기"
+            aria-label={bt("패턴 검색어 지우기", "Clear the pattern search")}
             onClick={() => setQuery("")}
             className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg pointer-coarse:size-11"
           >
@@ -363,7 +371,7 @@ export function StudioPatternFillPanel({
       </div>
 
       <p className="text-xs tabular-nums text-fg-3" role="status" aria-live="polite">
-        {query ? `검색 결과 ${visiblePatterns.length}개` : `패턴 ${visiblePatterns.length}개`}
+        {query ? say("검색 결과 {count}개", "Results: {count}", { count: visiblePatterns.length }) : say("패턴 {count}개", "Patterns: {count}", { count: visiblePatterns.length })}
       </p>
 
       {visiblePatterns.length > 0 ? (
@@ -371,7 +379,7 @@ export function StudioPatternFillPanel({
       ) : (
         <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center">
           <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.patternFill.patternsEmpty", "일치하는 패턴이 없어요")}</p>
-          <p className="mt-1 text-xs text-fg-3">‘번개’, ‘벽돌’, ‘스파클’처럼 모양으로 찾아보세요.</p>
+          <p className="mt-1 text-xs text-fg-3">{bt("‘번개’, ‘벽돌’, ‘스파클’처럼 모양으로 찾아보세요.", "Try a shape, such as “lightning”, “bricks”, or “sparkles”.")}</p>
         </div>
       )}
     </div>

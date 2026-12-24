@@ -95,8 +95,8 @@ describe("Studio inspector accessibility boundary", () => {
     expect(inspectorSource).toContain('t("studio.canvas.guideLabel")');
     expect(inspectorSource).toContain('t("studio.canvas.guidesPosition")');
     expect(inspectorSource).toContain("#${index + 1}");
-    expect(selectionStrokeSource).toContain('label="선 색상"');
-    expect(shapeSource).toContain('label="채우기 색상"');
+    expect(selectionStrokeSource).toContain('label={bt("선 색상"');
+    expect(shapeSource).toContain('label={bt("채우기 색상"');
     expect(colorFieldSource).toContain("label={label}");
     expect(lazyColorPopoverSource).toContain("label={label}");
     expect(colorTriggerSource).toContain("aria-label={label}");
