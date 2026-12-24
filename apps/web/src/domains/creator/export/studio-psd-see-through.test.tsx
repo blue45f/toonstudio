@@ -46,8 +46,8 @@ const stroke = (look: object): readonly [El, ReactElement] => {
   const el = { id: "seen", type: "draw", kind: "line", mode: "pen", points: [40, 60, 150, 140], stroke: "#2040c0", strokeWidth: 16, opacity: 0.5, ...look } as DrawEl;
   return [el, <StudioDrawNode key="seen" el={el} />];
 };
-const focus = (): readonly [El, ReactElement] => {
-  const el = { id: "seen", type: "focusLines", x: 30, y: 30, width: 140, height: 140, lineCount: 12, innerRadius: 20, outerRadius: 60, noise: 0, stroke: "#111111", strokeWidth: 8, rotation: 0, opacity: 0.5 } as Kind<"focusLines">;
+const focus = (look: object): readonly [El, ReactElement] => {
+  const el = { id: "seen", type: "focusLines", x: 30, y: 30, width: 140, height: 140, lineCount: 12, innerRadius: 20, outerRadius: 60, noise: 0, stroke: "#111111", strokeWidth: 8, rotation: 0, opacity: 0.5, ...look } as Kind<"focusLines">;
   return [el, <StudioFocusLinesNode key="seen" {...still} el={el} />];
 };
 
@@ -61,7 +61,8 @@ const MARKS: Readonly<Record<string, readonly [El, ReactElement]>> = {
   "그림자와 테두리가 있는 글자": text({ ...shadow, stroke: "#2040c0", strokeWidth: 8 }),
   "배경 상자가 있는 글자": text({ textBackgroundEnabled: true, textBackgroundColor: "#f0e040", textBackgroundAlpha: 1 }),
   "획": stroke({}),
-  "집중선": focus(),
+  "집중선": focus({}),
+  "상자 밖으로 뻗은 집중선": focus({ x: 65, y: 65, width: 70, height: 70, outerRadius: 90, rotation: 30 }),
 };
 
 /** 흰 종이 위에 놓인 색. */
@@ -103,6 +104,6 @@ describe("반투명한 요소의 PSD 레이어", () => {
   });
 
   it("한 번에 옅어지는 것은 PSD에서도 레이어의 불투명도로 고칠 수 있다", async () => {
-    for (const name of ["그림", "말풍선", "그림자가 있고 돌린 말풍선", "글자", "집중선"]) expect((await compare(MARKS[name]!)).opacity, name).toBeCloseTo(0.5, 2);
+    for (const name of ["그림", "말풍선", "그림자가 있고 돌린 말풍선", "글자", "집중선", "상자 밖으로 뻗은 집중선"]) expect((await compare(MARKS[name]!)).opacity, name).toBeCloseTo(0.5, 2);
   });
 });

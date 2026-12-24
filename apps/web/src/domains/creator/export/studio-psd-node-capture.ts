@@ -3,7 +3,7 @@ import { studioFrameClip, studioFrameClipBounds } from "@toonstudio/studio-proje
 import { planStudioStageDocumentViewBox } from "../canvas/studio-stage-document-view";
 import { StudioPsdExportError } from "./studio-psd-export-error";
 
-import type { StudioExportStageLike, StudioSceneNodeLike, StudioToCanvasConfig } from "../canvas/studio-stage-handle-types";
+import type { StudioExportStageLike, StudioSceneNodeLike } from "../canvas/studio-stage-handle-types";
 
 export const PSD_EXPORT_MAX_DECODED_BYTES = 128 * 1024 * 1024;
 
@@ -22,13 +22,13 @@ export function findPsdElementNode(stage: StudioExportStageLike, elementId: stri
 const fadesOnce = (node: StudioSceneNodeLike): boolean =>
   node.getClassName() === "Group" ? node.getAttr("isolated") === true : node.getAttr("shadowEnabled") === false || !node.getAttr("shadowColor");
 
-/** 요소의 픽셀과, 거기에 굽지 않은 불투명도. 합성 모드와 함께 PSD 레이어가 건다. 픽셀에도 구우면 두 번 옅어진다. */
-export function capturePsdElementNode(node: StudioSceneNodeLike, options: StudioToCanvasConfig): { readonly canvas: HTMLCanvasElement; readonly opacity: number } {
+/** 요소를 `draw`로 뜬 픽셀과, 거기에 굽지 않은 불투명도. 합성 모드와 함께 PSD 레이어가 건다. 픽셀에도 구우면 두 번 옅어진다. */
+export function capturePsdElementNode(node: StudioSceneNodeLike, draw: () => HTMLCanvasElement): { readonly canvas: HTMLCanvasElement; readonly opacity: number } {
   const composite = node.globalCompositeOperation(), opacity = node.opacity(), isApart = opacity !== 1 && fadesOnce(node);
   try {
     if (composite) node.globalCompositeOperation("source-over");
     if (isApart) node.opacity(1);
-    return { canvas: node.toCanvas(options), opacity: isApart ? opacity : 1 };
+    return { canvas: draw(), opacity: isApart ? opacity : 1 };
   } finally {
     if (composite) node.globalCompositeOperation(composite);
     if (isApart) node.opacity(opacity);

@@ -1263,7 +1263,8 @@ export async function exportPagePsd(
     // box around the origin. Those decorative bounds do not enclose their painted pixels.
     // Detect the unstyled geometry, then capture the same node over the document and trim RGBA.
     const drawGeometry = el.type === "draw" ? node.getClientRect({ skipStroke: true, skipShadow: true }) : null;
-    const documentCapture = drawGeometry !== null && (drawGeometry.width < 1 || drawGeometry.height < 1);
+    // 집중선은 상자 밖으로도 뻗으므로 상자만 뜨면 선이 잘린다.
+    const documentCapture = el.type === "focusLines" || (drawGeometry !== null && (drawGeometry.width < 1 || drawGeometry.height < 1));
     // 문서(줌·팬 무관) 공간 사각형 — PSD left/top 좌표계.
     const rawDoc = documentCapture ? { x: 0, y: 0, width: canvasW, height: canvasH } : node.getClientRect({ relativeTo: stage });
     if (!documentCapture && (rawAbs.width < 1 || rawAbs.height < 1)) {
@@ -1284,11 +1285,12 @@ export async function exportPagePsd(
     assertPsdPixelBudget(capturedPixelBytes + nextPixels * 4);
 
     let canvas: HTMLCanvasElement;
-    // 픽셀에 굽지 않아 레이어에 적을 불투명도. 획과 마스크를 건 그림은 이미 옅게 그려져 있다.
-    let opacity = 1;
+    // 픽셀에 굽지 않아 레이어에 적을 불투명도. 획과 마스크를 건 그림은 이미 옅게 그려져 있어 1이다.
+    let opacity: number;
     try {
-      if (documentCapture) canvas = capturePsdDrawNode(node, stage, canvasW, canvasH, scale);
-      else ({ canvas, opacity } = capturePsdElementNode(node, { x: captureX, y: captureY, width: captureW, height: captureH, pixelRatio }));
+      ({ canvas, opacity } = capturePsdElementNode(node, () => (documentCapture
+        ? capturePsdDrawNode(node, stage, canvasW, canvasH, scale)
+        : node.toCanvas({ x: captureX, y: captureY, width: captureW, height: captureH, pixelRatio }))));
     } catch {
       skipped.push(`${label}: 래스터화 실패로 건너뜀`);
       continue;

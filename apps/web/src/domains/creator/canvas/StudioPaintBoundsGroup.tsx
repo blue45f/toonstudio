@@ -1,13 +1,14 @@
 /**
- * 획이 칠할 자리를 Konva에 알려 주는 그룹.
+ * 획과 집중선이 칠할 자리를 Konva에 알려 주는 그룹.
  *
- * 붓은 캔버스에 직접 그려 자기 크기를 알려 주지 않는다. 여러 요소를 한 장에 합치는 그룹은 품은 것의 크기로 장을 잡으므로, 그대로 두면 획이 장 밖으로
- * 잘린다. 획이 수천 개여도 그릴 때마다 경로를 훑어 크기를 재지 않게 하는 몫도 있다. 획이 아닌 요소는 감싸지 않는다.
+ * 붓은 캔버스에 직접 그려 자기 크기를 알려 주지 않고, 집중선은 상자 밖으로 뻗는다. 여러 요소를 한 장에 합치는 그룹은 품은 것의 크기로 장을 잡으므로,
+ * 그대로 두면 장 밖으로 잘린다. 획이 수천 개여도 그릴 때마다 경로를 훑어 크기를 재지 않게 하는 몫도 있다. 다른 요소는 감싸지 않는다.
  */
 import { useCallback, useMemo, type ReactNode } from "react";
 import { Group } from "react-konva/lib/ReactKonvaCore";
 
 import { studioDrawPaintBounds, type StudioDrawPaintBounds } from "../brush/studio-draw-paint-bounds";
+import { studioFocusLinePaintBounds } from "../render/studio-radial-line-geometry";
 
 import type { El } from "../studio-element-model";
 import type Konva from "konva";
@@ -31,10 +32,10 @@ export function StudioPaintBoundsGroup({ element, draftPoints, children }: {
   readonly draftPoints?: number[] | undefined;
   readonly children: ReactNode;
 }) {
-  const bounds = useMemo(
-    () => (element.type === "draw" ? studioDrawPaintBounds(draftPoints ? { ...element, points: draftPoints } : element) : null),
-    [element, draftPoints],
-  );
+  const bounds = useMemo(() => {
+    if (element.type === "focusLines") return studioFocusLinePaintBounds(element);
+    return element.type === "draw" ? studioDrawPaintBounds(draftPoints ? { ...element, points: draftPoints } : element) : null;
+  }, [element, draftPoints]);
   const { id } = element;
   const holder = useCallback((node: Konva.Group | null) => {
     if (node && bounds) node.getClientRect = (config) => livePaintRect(node, id, bounds, config?.relativeTo);
