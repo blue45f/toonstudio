@@ -19,7 +19,6 @@ import { rateLimit } from "@toonstudio/contracts/rate-limit";
 import { StudioLinked3dPassAssetFenceError } from "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 import { StudioRealtimeRevocationService } from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
 import { userFacingException } from "./user-facing-error";
-import { StudioRevisionCrdtRestoreConflict } from "./studio-revision-crdt-restore-fence";
 import { isStudioRolePipelineBoundaryError } from "./studio-role-pipeline-full-write";
 import {
   MEMBERSHIP_REWARD_SERVICE,
@@ -119,6 +118,7 @@ import {
   creatorLinked3dPassAssetFenceConflict,
   creatorPublicationMediaUnavailable,
   mapCreatorCollaborationError,
+  mapCreatorWorkRevisionRestoreError,
   rethrowCreatorPublicationMediaError,
 } from "./creator-error-mapping";
 import {
@@ -501,21 +501,7 @@ export class CreatorService {
     try {
       return await restoreWorkRevision(userId, id, revision, baseRevision, readerCapabilities);
     } catch (error) {
-      if (error instanceof StudioRevisionCrdtRestoreConflict) throw error;
-      if (error instanceof CreatorWorkRevisionConflictError) {
-        throw new ConflictException({
-          code: "creator_work_revision_conflict",
-          message: "다른 저장이 먼저 반영됐어요. 작품을 다시 불러온 뒤 복원을 다시 시도해 주세요.",
-          currentRevision: error.currentRevision,
-        });
-      }
-      if (error instanceof CreatorWorkRevisionNotFoundError) {
-        throw new NotFoundException("작품 revision을 찾을 수 없어요.");
-      }
-      if (error instanceof StudioLinked3dPassAssetFenceError) {
-        throw creatorLinked3dPassAssetFenceConflict(error);
-      }
-      throw isStudioRolePipelineBoundaryError(error) ? error : new BadRequestException("작품 revision을 복원할 수 없어요.");
+      throw mapCreatorWorkRevisionRestoreError(error);
     }
   }
 

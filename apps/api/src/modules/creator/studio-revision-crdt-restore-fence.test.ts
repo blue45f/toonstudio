@@ -10,7 +10,9 @@ import {
   type StudioCrdtHydrationState,
 } from "./studio-crdt.repository";
 import { hasValidStudioCrdtRootSchema } from "./studio-crdt-root-schema";
-import { assertStudioRevisionCrdtRestoreAligned } from "./studio-revision-crdt-restore-fence";
+import { mapCreatorWorkRevisionRestoreError } from "./creator-error-mapping";
+import { CreatorWorkRevisionConflictError, CreatorWorkRevisionNotFoundError } from "../../server/creator-work-revisions";
+import { StudioRevisionCrdtRestoreConflict, assertStudioRevisionCrdtRestoreAligned } from "./studio-revision-crdt-restore-fence";
 
 vi.mock("./studio-crdt.repository", async (importOriginal) => ({
   ...await importOriginal<typeof import("./studio-crdt.repository")>(),
@@ -71,4 +73,15 @@ describe("공동 편집 기록과 서버 revision 복원 경계", () => {
     await expect(assertStudioRevisionCrdtRestoreAligned(transaction, workId, latest)).rejects.toMatchObject(conflict);
   });
 
+});
+
+
+it("공동 기록 충돌과 기존 revision 오류의 상태·응답 계약을 그대로 보존한다", () => {
+  const refusal = new StudioRevisionCrdtRestoreConflict();
+  expect(mapCreatorWorkRevisionRestoreError(refusal)).toBe(refusal);
+  expect(mapCreatorWorkRevisionRestoreError(new CreatorWorkRevisionConflictError(8))).toMatchObject({
+    status: 409, response: { code: "creator_work_revision_conflict", currentRevision: 8 },
+  });
+  expect(mapCreatorWorkRevisionRestoreError(new CreatorWorkRevisionNotFoundError()).getStatus()).toBe(404);
+  expect(mapCreatorWorkRevisionRestoreError(new Error("internal")).getStatus()).toBe(400);
 });
