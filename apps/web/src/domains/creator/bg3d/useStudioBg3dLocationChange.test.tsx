@@ -69,7 +69,7 @@ describe("원고 인물이 기다리는 첫 장소", () => {
     const search = screen.getByRole("searchbox", { name: "배경 모델 검색" });
     fireEvent.change(search, { target: { value: destination.name } });
     fireEvent.click(target());
-    await screen.findByText(/인물을 그대로 두었어요/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/배치하지 못했어요.*인물을 그대로 두었어요/);
     expect(h.addCustomModelToScene).not.toHaveBeenCalled();
     expect(panel.getAttribute("data-step")).toBe("choose");
     fireEvent.click(screen.getByRole("button", { name: "직접 놓기" }));
@@ -81,6 +81,16 @@ describe("원고 인물이 기다리는 첫 장소", () => {
     await waitFor(() => expect(panel.getAttribute("data-step")).toBe("arrange"));
     expect(place).toHaveBeenCalledTimes(1);
     expect(h.addCustomModelToScene).toHaveBeenCalledTimes(1);
+  });
+
+  it("받는 사이에 맞출 인물이 사라져도 놓지 못한 것을 알린다", async () => {
+    const { view, h, place, target } = setup();
+    let finish!: (ok: boolean) => void;
+    place.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    fireEvent.click(target());
+    view.rerender(<StudioBg3dSceneAssistantWorkspace h={{ ...h, initialLocation: undefined }} onOpenProfessional={vi.fn()} />);
+    await act(async () => { finish(false); });
+    expect(screen.getByRole("alert").textContent).toMatch(/배치하지 못했어요/);
   });
 
   it.each(["취소", "직접 놓기", "닫기"])("%s 후에 도착한 배경은 장면을 바꾸지 않는다", async action => {
