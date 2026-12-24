@@ -1,3 +1,4 @@
+import { isSameStudioCrdtJson } from "./studio-crdt-json-value";
 import {
   reconcileStudioCrdtPages,
   reconcileStudioCrdtSceneGraphPages,
@@ -123,6 +124,22 @@ export function reconcileStudioCrdtHistory<
   return { history: nextHistory, changed };
 }
 
+/**
+ * 앞뒤 판에 옮길 페이지 기록. 남이 이번에 고친 칸만 남긴다.
+ *
+ * 기록에는 그 페이지의 칸이 모두 들어 있다. 그대로 옮기면 내가 고치거나 지운 칸까지 앞의 판에 들어가, 되돌려도 달라지는 것이 없다. 지금 판과
+ * 같은 칸은 이번에 바뀐 것이 아니다.
+ */
+function onlyChangedPageProperties(record: StudioCrdtPageRecord, current: object | undefined): StudioCrdtPageRecord {
+  if (!current) return record;
+  const props = Object.fromEntries(Object.entries(record.payload.props).filter(([key, value]) => !isSameStudioCrdtJson(Reflect.get(current, key), value)));
+  return {
+    ...record,
+    payload: { ...record.payload, props },
+    ...(record.unsetProps ? { unsetProps: record.unsetProps.filter((key) => Reflect.get(current, key) !== undefined) } : {}),
+  };
+}
+
 /** Phase-2 counterpart that carries text/bubbles/page topology through remote-safe undo history. */
 export function reconcileStudioCrdtSceneGraphHistory<
   TElement extends StudioCrdtCompatibleElement,
@@ -168,16 +185,21 @@ export function reconcileStudioCrdtSceneGraphHistory<
     if (current.changed) replaceSnapshot(boundedCurrentIndex, current.pages);
   }
 
+  const partial = new Map(changedIds === null ? [] : frontier.pages.filter(({ id }) => changedIds.pageIds.has(id))
+    .map((record) => [record.id, onlyChangedPageProperties(record, currentSnapshot?.find(({ id }) => id === record.id))]));
+
   // Reconcile remaining history steps for remote-safe undo
   for (let index = 0; index < history.length; index += 1) {
     if (index === boundedCurrentIndex) continue;
     const snapshot = nextHistory[index];
     if (!snapshot) continue;
+    // 이 판에 없는 페이지는 기록 전체로 만든다.
+    const known = partial.size > 0 ? new Set(snapshot.map(({ id }) => id)) : null;
     const reconciled = reconcileStudioCrdtSceneGraphPages(
       snapshot,
       frontier.strokes,
       frontier.sceneElements,
-      frontier.pages,
+      known ? frontier.pages.map((record) => (known.has(record.id) && partial.get(record.id)) || record) : frontier.pages,
       frontier.layerGroups,
       changedIds ?? undefined,
       referenceSources
