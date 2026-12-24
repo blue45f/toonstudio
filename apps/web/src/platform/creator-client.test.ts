@@ -136,7 +136,7 @@ describe("creator client revision conflicts", () => {
     await updateWork("work/1", { title: "수정", baseRevision: 7 }, controller.signal);
     await restoreWorkRevision("work/1", 3, 7, controller.signal);
 
-    expect(apiPost).toHaveBeenNthCalledWith(1, "/creator/works", createInput, {
+    expect(apiPost).toHaveBeenNthCalledWith(1, "/creator/works", { ...createInput, readerCapabilities: STUDIO_READER_CAPABILITIES }, {
       signal: controller.signal,
     });
     expect(apiPatch).toHaveBeenCalledWith(
@@ -150,6 +150,15 @@ describe("creator client revision conflicts", () => {
       { baseRevision: 7, readerCapabilities: STUDIO_READER_CAPABILITIES },
       { signal: controller.signal }
     );
+  });
+
+  it("V8 원고 첫 저장은 signal 없이도 reader 기능을 선언한다", async () => {
+    const input = { title: "새 원고", description: "", tags: [], format: "cuttoon" as const, cover: "", pages: [], status: "draft", doc: { version: 8, pagesList: [{ printFrames: [{ trim: { x: 20, y: 20, width: 680, height: 980 }, bleed: 10, inner: null }], elements: [{ type: "text", dynamicText: false }] }] } };
+    apiPost.mockResolvedValueOnce({ id: "v8-created" });
+    await createWork(input);
+    expect(apiPost).toHaveBeenCalledWith("/creator/works", { ...input, readerCapabilities: STUDIO_READER_CAPABILITIES });
+    expect(STUDIO_READER_CAPABILITIES).toContain("print-guide.v1");
+    expect(STUDIO_READER_CAPABILITIES).toContain("studio-crdt-text-box-v1");
   });
 
   it("공유 에셋 업로드에도 AbortSignal을 전달해 멈춘 요청을 취소할 수 있다", async () => {

@@ -501,8 +501,8 @@ export async function getWork(
 export async function createWork(input: CreateWorkInput, signal?: AbortSignal): Promise<WorkSummary> {
   return callOrThrow(
     () => signal
-      ? api.post<WorkSummary>(`${BASE}/works`, input, { signal })
-      : api.post<WorkSummary>(`${BASE}/works`, input),
+      ? api.post<WorkSummary>(`${BASE}/works`, withStudioReaderCapabilities(input), { signal })
+      : api.post<WorkSummary>(`${BASE}/works`, withStudioReaderCapabilities(input)),
     "창작물을 등록하지 못했어요."
   );
 }
