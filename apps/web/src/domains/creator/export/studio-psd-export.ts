@@ -81,6 +81,7 @@ import type { StudioExportStageLike, StudioSceneNodeLike, StudioToCanvasConfig }
 
 
 import { StudioPsdExportError, type PsdExportBlockingReason } from "./studio-psd-export-error";
+import { psdTextHasRuby, psdTextTraitsOnlyDrawn, type PsdTextOnlyDrawn } from "./studio-psd-text-traits";
 
 export { psdExportFileName, psdExportResultMessage } from "./studio-psd-export-result";
 export { StudioPsdExportError, type PsdExportBlockingReason, type PsdExportBlockingReasonCode, type StudioPsdExportErrorCode } from "./studio-psd-export-error";
@@ -132,7 +133,7 @@ export interface PsdBubbleElLike extends PsdElMeta {
   shadowOffsetY?: number;
 }
 
-export interface PsdTextElLike extends PsdElMeta {
+export interface PsdTextElLike extends PsdElMeta, PsdTextOnlyDrawn {
   type: "text";
   text: string;
   x: number;
@@ -488,19 +489,11 @@ function parsePsdSolidTextColor(value: string): Color | null {
     : { r, g, b };
 }
 
-function hasActiveTextShadow(el: PsdTextElLike): boolean {
-  return !!el.shadowColor && (el.shadowOpacity ?? 0) > 0;
-}
-
-function hasRichTextRuns(el: PsdTextElLike): boolean {
-  return Array.isArray(el.rubySpans) ? el.rubySpans.length > 0 : el.rubySpans != null;
-}
-
 function planPsdRubyReceipt(
   el: PsdTextElLike,
   layerName: string,
 ): { receipt: PsdRubyExportReceipt; metadata: DialogueRubyExportMetadataRecord | null } | null {
-  if (!hasRichTextRuns(el)) return null;
+  if (!psdTextHasRuby(el)) return null;
   const plan = planDialogueRubyPdfOps({
     elementId: el.id,
     layerName,
@@ -599,16 +592,7 @@ export function planPsdEditableTextDescriptor(
   el: PsdTextElLike,
   metrics: PsdEditableTextDescriptorMetrics,
 ): PsdEditableTextDescriptorPlan {
-  const fallbackReasons: string[] = [];
-  const rotation = Number(el.rotation);
-  if (!Number.isFinite(rotation) || Math.abs(rotation) > 1e-6) fallbackReasons.push("회전");
-  if (el.vertical) fallbackReasons.push("세로쓰기");
-  if (el.textPath && el.textPath.shape !== "none") fallbackReasons.push("곡선 텍스트");
-  if (el.fillType === "gradient") fallbackReasons.push("그라데이션 채우기");
-  if (el.stroke && (el.strokeWidth ?? 0) > 0) fallbackReasons.push("외곽선 효과");
-  if (hasActiveTextShadow(el)) fallbackReasons.push("그림자 효과");
-  if ((el.skewX ?? 0) !== 0 || (el.skewY ?? 0) !== 0) fallbackReasons.push("기울이기 효과");
-  if (hasRichTextRuns(el)) fallbackReasons.push("루비/리치 텍스트");
+  const fallbackReasons = psdTextTraitsOnlyDrawn(el);
   if (metrics.panelClipped) fallbackReasons.push("패널 경계 클리핑");
 
   const font = resolvePsdEditableTextFont(el.font);

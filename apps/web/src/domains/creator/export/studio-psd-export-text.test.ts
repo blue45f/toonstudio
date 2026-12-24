@@ -415,6 +415,19 @@ describe("PSD editable text one-way export", () => {
       fallbackReasons: ["패널 경계 클리핑"],
     });
   });
+
+  it.each([
+    ["구간 서식이나 글자 이동", { rangeFormats: [{ start: 0, end: 1, fontSize: 40 }] }],
+    ["구간 서식이나 글자 이동", { glyphOffsets: [{ dx: 3, dy: 0 }] }],
+    ["배경 상자나 카드", { textBackgroundEnabled: true }],
+    ["배경 상자나 카드", { stickyNoteFill: "#fef08a" }],
+    ["가로·세로 비율", { textHorizontalRatio: 120 }],
+    ["도형 안에 흘린 글", { flowInsideCircle: true }],
+    ["도형 안에 흘린 글", { flowShapeId: "circle" }],
+  ])("편집할 수 있는 글자로 옮기면 사라지는 것은 그림으로 남기고 까닭을 적는다: %s", (reason, extra) => {
+    expect(planPsdEditableTextDescriptor(textEl("drawn", extra), { documentX: 0, documentY: 0, documentHeight: 40, scale: 1 }))
+      .toEqual({ text: null, fallbackReasons: [reason] });
+  });
 });
 
 describe("PSD export capability and loss preflight", () => {
