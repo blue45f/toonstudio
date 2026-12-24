@@ -146,6 +146,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 긋는 동안 보이는 혼색, 빠른 획, 손바닥 가리기(순위 표 밖) | 다른 앱의 문서를 대조한 것이 아니라 배포 빌드를 직접 써 보고 찾은 빈자리다 | 혼색 브러시·문지르기·닷지/번의 결과가 펜을 대고 0.1초 안에 그림의 제자리에 보인다. 이어 그은 획이 모두 남고, 두 손가락 확대와 손바닥을 펜 도구처럼 가린다([blue45f/toonstudio#4030](https://github.com/blue45f/toonstudio/pull/4030), [설명](../features/retouch-brush-live-display.md)) |
 | 펜 필압을 따르는 픽셀 붓(순위 표 밖) | Procreate 핸드북 [Paint, Smudge, and Erase](https://help.procreate.com/procreate/handbook/brushes/paint-smudge-erase)(문지르기를 세게 누르면 색이 젖은 물감처럼 번진다), Krita 설명서 [Color Smudge Brush Engine](https://docs.krita.org/en/reference_manual/brushes/brush_engines/color_smudge_engine.html)(Smudge Length와 Smudge Radius를 펜 센서에 연결). CSP 의 색 혼합 도구 설명에는 필압이 적혀 있지 않았고, Photoshop 문지르기 설명은 열리지 않아 읽지 못했다 | 혼색·문지르기·닷지/번·리퀴파이 패널의 "펜 필압" 칸([blue45f/toonstudio#4036](https://github.com/blue45f/toonstudio/pull/4036), [설명](../features/retouch-brush-live-display.md) 3절). 필압이 크기나 세기를 바꾸고, 살짝 눌렀을 때 남길 양을 붓마다 고른다. 필압을 배율로 바꾸는 곡선은 문서에 없어 골랐다. 리퀴파이는 계산에 필압 자리가 있었지만 화면과 이어진 적이 없었다. 마스크·복구·히스토리 붓은 필압을 읽지 않는다 |
 | 매끄럽게 이어지는 문지르기(순위 표 밖) | Krita 설명서 [Color Smudge Brush Engine](https://docs.krita.org/en/reference_manual/brushes/brush_engines/color_smudge_engine.html)(Smearing은 앞 도장 자리의 색을 지금 자리로 옮기고, 간격을 줄일수록 매끄럽다). 배포 빌드에서 선화를 문질러 보고 찾은 결함이다 | 가는 선을 문지르면 선의 복사본이 반지름의 0.35배마다 줄지어 남던 것을 없앴다. 도장을 두 배쯤 촘촘히 찍고, 도장마다 두 도장 뒤까지 지나온 길을 평균내어 끌어온다. 색이 끌려가는 거리는 거의 그대로다([설명](../features/smudge-color-drag.md)) |
+| 어떤 브러시로든 문지르기·섞기·밝기 바꾸기(순위 7 나머지) | Procreate 핸드북 [Paint, Smudge, and Erase](https://help.procreate.com/procreate/handbook/brushes/paint-smudge-erase)(문지르기가 칠하기·지우기와 같은 브러시 라이브러리를 쓴다), Krita 설명서 [Color Smudge Brush Engine](https://docs.krita.org/en/reference_manual/brushes/brush_engines/color_smudge_engine.html)(픽셀 브러시와 같은 붓끝을 쓴다) | 문지르기·닷지/번·혼색 패널의 "브러시 모양"([설명](../features/retouch-brush-shape.md)). 단추 한 번으로 그리기 브러시의 붓끝과 종이 결, 질감 그림을 베껴 붓마다 따로 기억한다. 빗이나 갈퀴의 결이 끊기지 않게 도장을 찍지 않고 쓸고 가며, 종이의 구멍은 그릴 때와 같은 자리에 남는다. 붓끝 그림 없이 그리는 브러시는 가장 비슷한 기본 모양을 쓴다 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -168,7 +169,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 4 | 덜 칠한 부분 칠하기 펜 + 먼지→선택 영역 | CSP | S | 다른 작업이 틈 메우기 펜·작은 영역 선택 연결(3절) |
 | 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 다른 작업이 보기 영역 가이드 연결(3절) |
 | 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 다른 작업이 브러시 합성 방식 연결(3절) |
-| 7 | 어떤 브러시로든 지우기·문지르기 | CSP·Procreate·MediBang | M | 지우기 채움: 투명색으로 칠하기(3절). 어떤 브러시로든 문지르기는 아직 |
+| 7 | 어떤 브러시로든 지우기·문지르기 | CSP·Procreate·MediBang | M | 채움: 지우기는 투명색으로 칠하기, 문지르기·닷지/번·혼색은 그리기 브러시의 모양(3절) |
 | 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 채움: 프리셋 8종(빠를 때만·고정 + 빠를 때 포함), 브러시별 필압 평활·모션 필터링(3절) |
 | 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진, 필터 갤러리 그라데이션 칠하기(직선·원·타원, 다섯 마디까지, 칠 범위 셋, 물감처럼 섞기, 바깥 처리 넷, 미리보기 끌기, 3절)와 파형 그라데이션. 캔버스에서 바로 끄는 그라데이션 도구는 아직 |
 | 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
