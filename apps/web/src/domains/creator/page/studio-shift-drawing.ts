@@ -1,7 +1,8 @@
 /**
  * 페이지 중간에 세로 여백을 넣거나 뺀다.
  *
- * 기준선 아래의 것은 통째로 내려가거나 올라온다. 기준선에 걸친 컷은 그만큼 길어지고, 걸친 그림·획·글자·말풍선은 늘리거나 자르지 않는다.
+ * 기준선 아래의 것은 통째로 내려가거나 올라온다. 기준선에 걸친 컷은 그만큼 길어지고, 누운 변이 걸친 컷과 걸친 그림·획·글자·말풍선은 늘리거나
+ * 자르지 않는다.
  * 뺄 때는 아무것도 지우지 않으므로 구간이 비어 있어야 한다. 숨기거나 잠근 것도 원고의 그림이라 함께 옮긴다.
  *
  * 페이지 전체를 덮는 것은 바탕으로 본다. 네모난 단색 도형과 보정은 늘려도 모양이 같으므로 페이지에 맞춘다. 그림은 늘리면 찌그러지고
@@ -81,6 +82,19 @@ function insertionLine(baseline: number, canvasH: number): number {
   return baseline <= 0 ? -Infinity : baseline >= canvasH ? Infinity : baseline;
 }
 
+/**
+ * 높이가 `at`인 가로줄이 컷의 누운 변을 지나는지. 그런 컷을 늘이거나 줄이면 줄 아래의 꼭짓점만 움직여 쐐기 모양이 된다. 둥근 모서리는 여러
+ * 점으로 그려지므로 꼭짓점으로 본다.
+ */
+function crossesLeaningEdge(cut: FrameEl & El, at: number): boolean {
+  const flat = cut.points ?? [];
+  const corners = cut.editableFrame?.vertices ?? flat.flatMap((x, index) => (index % 2 === 0 ? [{ x, y: flat[index + 1] ?? 0 }] : []));
+  return corners.some((a, index) => {
+    const b = corners[(index + 1) % corners.length] ?? a;
+    return Math.min(a.y, b.y) + cut.y < at - EDGE && Math.max(a.y, b.y) + cut.y > at + EDGE && Math.abs(b.x - a.x) > Math.abs(b.y - a.y);
+  });
+}
+
 /** 컷에서 `from`부터 아래에 있는 꼭짓점을 `delta`만큼 민다. */
 function resizeCut(cut: FrameEl & El, from: number, delta: number): El {
   const push = (y: number): number => (y >= from - cut.y - EDGE ? y + delta : y);
@@ -123,6 +137,7 @@ export function planStudioVerticalSpace(
     const { top, bottom } = boxOf(element);
     if (bottom <= baseline + EDGE) return Infinity;
     if (!isCut(element)) return Math.max(0, top - baseline);
+    if (crossesLeaningEdge(element, baseline)) return 0;
     const corners = [top, bottom, ...(element.points ?? []).filter((_, index) => index % 2 === 1).map((y) => element.y + y)];
     const nearest = Math.min(...corners.filter((y) => y > baseline + EDGE)) - baseline;
     // 구간이 컷 안이면 컷을 줄인다. 너무 작아지지는 않게 한다.
@@ -133,9 +148,10 @@ export function planStudioVerticalSpace(
   function ownStep(element: El): Step {
     const { top, bottom } = boxOf(element);
     if (!inserting) return top >= baseline + amount - EDGE ? "move" : bottom > baseline + EDGE && isCut(element) ? "resize" : "stay";
-    if (!isCut(element)) return (top + bottom) / 2 >= line ? "move" : "stay";
-    if (top >= line - EDGE) return "move";
-    return bottom <= line + EDGE ? "stay" : "resize";
+    if (isCut(element) && top < line - EDGE && bottom > line + EDGE && !crossesLeaningEdge(element, line)) return "resize";
+    // 줄에 살짝 걸친 컷은 걸치지 않은 것이다. 나머지는 가운데가 있는 쪽을 따른다.
+    if (isCut(element) && (top >= line - EDGE || bottom <= line + EDGE)) return top >= line - EDGE ? "move" : "stay";
+    return (top + bottom) / 2 >= line ? "move" : "stay";
   }
 
   const steps = new Map<El, Step>();
@@ -206,7 +222,7 @@ export function planStudioVerticalSpace(
     backdrops: stayed.filter((element) => backdropStep(element) !== null && !isStudioAdjustmentLayer(element)),
     crossing: elements.filter((element) => {
       const { top, bottom } = boxOf(element);
-      return inserting && alone.has(element) && !isCut(element) && top < line - EDGE && bottom > line + EDGE;
+      return inserting && alone.has(element) && stepOf(element) !== "resize" && top < line - EDGE && bottom > line + EDGE;
     }),
     gap: gapBelow(),
   };

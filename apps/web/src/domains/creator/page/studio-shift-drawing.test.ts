@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { applyStudioPageMove } from "../canvas/studio-page-canvas-size";
+import { planStudioDiagonalSplitFrames } from "../cuttoon-edit/studio-host-canvas-element-helpers";
 import { buildStudioEditableFrame, createStudioEditableFrameSource } from "../lettering/studio-editable-frame-builder";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
@@ -184,6 +185,31 @@ describe("세로 여백 넣기", () => {
     expect(loose.byId).toMatchObject({ splash: { y: 100 }, "margin-color": { y: 300 } });
   });
 
+  it("기준선에 누운 변이 걸친 컷은 쐐기 모양으로 늘리지 않고 통째로 남거나 내려간다", () => {
+    let count = 0;
+    const pair = planStudioDiagonalSplitFrames({ elements: [], groups: [], canvasHeight: H, canvasWidth: W, allocateId: () => `d${++count}` });
+    const [upper, lower] = pair.elements as (FrameEl & El)[];
+    const result = insert([upper!, image("in-upper", 60, 100), lower!, image("in-lower", 380, 60)], lower!.y, 300);
+    expect(result.byId).toMatchObject({ [upper!.id]: { y: 24, height: upper!.height, points: upper!.points }, "in-upper": { y: 60 }, [lower!.id]: { y: lower!.y + 300, height: lower!.height, points: lower!.points }, "in-lower": { y: 680 } });
+    expect(ids(result.stretched)).toEqual([]);
+    expect(ids(result.crossing)).toEqual([upper!.id]);
+    // 가운데가 기준선보다 아래면 통째로 내려간다. 윗변이 누운 컷이다.
+    const roof = frame("roof", 500, 600, { points: [0, 200, 640, 0, 640, 600, 0, 600] });
+    expect(insert([roof], 600, 300)).toMatchObject({ byId: { roof: { y: 800, height: 600, points: roof.points } }, stretched: [] });
+    // 옆변만 걸치면 누운 윗변이 있어도 고르게 늘어난다.
+    expect(insert([roof], 900, 300).byId.roof).toMatchObject({ y: 500, height: 900, points: [0, 200, 640, 0, 640, 900, 0, 900] });
+  });
+
+  it("둥근 모서리는 누운 변으로 보지 않는다", () => {
+    const { vertices, ...source } = createStudioEditableFrameSource(150), corners = [[0, 0], [640, 0], [640, 400], [0, 400]] as const;
+    const built = buildStudioEditableFrame({ id: "round", source: { ...source, vertices: vertices.map((vertex, index) => ({ ...vertex, x: corners[index]![0], y: corners[index]![1] })) }, x: 20, y: 700 });
+    if (!built.ok) throw new Error(built.reason);
+    const round = { ...built.frame, editableFrame: built.source } as FrameEl & El;
+    const result = insert([round], round.y + round.height - 30, 300);
+    expect(ids(result.stretched)).toEqual(["round"]);
+    expect((result.byId.round as FrameEl).editableFrame!.vertices.map(({ y }) => y)).toEqual([0, 0, 700, 700]);
+  });
+
   it("3D 장면의 톤·선과 자동 채색의 색·선처럼 한 그림을 나눈 레이어는 떨어지지 않는다", () => {
     const pass = (id: string) => image(id, 800, 400, { bg3dLtBundleId: "scene" });
     const result = insert([pass("tone"), pass("line")], 990, 500, { tone: { left: 0, top: 0, right: 1, bottom: 0.3 }, line: { left: 0, top: 0.6, right: 1, bottom: 1 } });
@@ -280,6 +306,13 @@ describe("세로 여백 빼기", () => {
     expect(remove([tall, image("inside", 900)], 800, 400)).toMatchObject({ ok: false });
     expect(remove([frame("bent", 500, 1000, { points: [0, 0, 640, 0, 640, 1000, 0, 500] })], 800, 400)).toMatchObject({ ok: false });
     expect(remove([frame("sliver", 795, 410)], 800, 400)).toMatchObject({ ok: false });
+  });
+
+  it("뺄 구간을 누운 변이 지나면 컷이 찌그러지므로 막는다", () => {
+    const slope = frame("slope", 200, 900, { points: [0, 0, 640, 0, 640, 300, 0, 900] });
+    const result = remove([slope], 600, 100);
+    expect(result).toMatchObject({ ok: false, limit: 0 });
+    expect(ids(result.blockers)).toEqual(["slope"]);
   });
 
   it("넣은 자리를 같은 만큼 빼면 원래 원고로 돌아온다", () => {
