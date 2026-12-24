@@ -139,6 +139,14 @@ describe("영어 화면의 레이어 패널", () => {
     expect(korean(container)).toEqual([]);
   });
 
+  it("여러 레이어를 한꺼번에 지우면 최근 삭제 목록에도 영어로 남는다", () => {
+    const { container } = render(<Panel selected={["image", "draw", "text"]} />);
+    openMenu(container, "More actions for selected layers");
+    fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
+    expect(container.querySelector('button[aria-label^="Delete "][aria-label$=" for good"]')?.getAttribute("aria-label")).toMatch(/^Delete Layer \w+ and 2 more for good$/u);
+    expect(korean(container)).toEqual([]);
+  });
+
   it("행을 아주 많이 그릴 때의 안내에도 한글이 남지 않는다", () => {
     const many = Array.from({ length: 900 }, (_, zIndex) => ({ id: `many-${zIndex}`, type: "draw", label: `Stroke ${zIndex}`, zIndex }));
     const { container } = render(<Panel items={many} groups={[]} selected={["many-0"]} />);

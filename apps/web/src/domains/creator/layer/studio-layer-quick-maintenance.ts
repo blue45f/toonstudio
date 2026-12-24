@@ -22,6 +22,8 @@ import {
 import { studioLayerSourcesBakeToSingleLayer } from "./studio-layer-merge";
 import type { StudioLayerNavigatorItem, StudioLayerSelectionMode } from "./studio-layer-navigator";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export {
   STUDIO_LAYER_BLEND_MODE_OPTIONS,
   studioLayerBlendModeLabel,
@@ -207,7 +209,9 @@ export function recordRecentlyDeletedEntry(
     input.label ??
     (input.items.length === 1
       ? input.items[0]!.label
-      : `${input.items[0]?.label ?? "원고"} 외 ${Math.max(0, input.items.length - 1)}개`);
+      : formatI18nTemplate(translateBilingualPair("studio.layerTrash", "{name} 외 {count}개", "{name} and {count} more"), {
+        name: input.items[0]?.label ?? translateBilingualPair("studio.layerTrash", "원고", "Manuscript"), count: Math.max(0, input.items.length - 1),
+      }));
   const entry: RecentlyDeletedTrashEntry = {
     entryId: `trash-${deletedEntrySeq}-${input.pageKey}`,
     kind: input.kind,
