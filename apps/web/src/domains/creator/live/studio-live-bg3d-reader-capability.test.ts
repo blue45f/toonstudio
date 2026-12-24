@@ -20,6 +20,7 @@ const READERS = [
   "layer-composite-folder.v1",
   "studio-crdt-lettering-v1",
   "studio-crdt-text-box-v1",
+  "print-guide.v1",
 ];
 describe("원격 공동편집의 6패스 reader 광고", () => {
   it("이 기기의 origin 권위를 원격 서버 요청으로 보내지 않는다", () => {
