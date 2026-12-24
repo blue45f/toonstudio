@@ -8,10 +8,7 @@
 import { isCompleteStudioDrawOp } from "../brush/studio-draw-completion";
 import { planStudioDrawPointerRelease } from "../brush/studio-draw-pointer-release-plan";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
-import {
-  hasStudioCanonicalVNextQualityShadowRuntime,
-  submitStudioCanonicalVNextQualityShadowFinalParity,
-} from "../brush/canonical-quality-shadow";
+import { hasStudioCanonicalVNextQualityShadowRuntime } from "../brush/canonical-quality-shadow-installed";
 import { planStudioDeferredStrokePostprocess } from "../workspace/deferred-stroke-postprocess";
 import { containingPanel, elBounds } from "../workspace/element-geometry";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
@@ -330,9 +327,9 @@ export function createStudioCuttoonStagePointerFinishHandler(
           // Explicitly opted-in material providers receive the exact final DrawEl once for a
           // non-authoritative parity audit. Existing retained Studio pixels stay authoritative:
           // this shadow returns no presentation payload and cannot perform a renderer handoff.
-          void submitStudioCanonicalVNextQualityShadowFinalParity({
-            element: finished,
-          }).catch(() => undefined);
+          void import("../brush/canonical-quality-shadow").then((shadow) =>
+            shadow.submitStudioCanonicalVNextQualityShadowFinalParity({ element: finished }),
+          ).catch(() => undefined);
         }
         releaseAuthoritativeStroke = finished;
         if (

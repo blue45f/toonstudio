@@ -2,7 +2,7 @@
 import {
   resolveStudioHokusaiProductLiveAdmission,
   type StudioHokusaiProductLivePresetId,
-} from "./brush/studio-brush-backend-quality-policy";
+} from "./brush/studio-hokusai-live-admission";
 import { studioLivingInkAdmitsBrush } from "./brush/living-ink-brush-admission";
 import { loadStudioPixelEditBrushRuntime } from "./project/page-editor-runtime-loaders";
 
