@@ -986,7 +986,7 @@ export type {
   StudioWebtoonGuidesModule,
 };
 
-export { StudioCollagePanel, StudioDocumentViewAreaGuide, StudioStickerGrid } from "./project/page-lazy-assets";
+export { StudioCollagePanel, StudioDocumentViewAreaGuide, StudioPrintFrameLayer, StudioStickerGrid } from "./project/page-lazy-assets";
 
 // Keep optional scene loading in the shared registry, never in a popover body.
 export const Studio2dSceneBrowser = lazyRetry(
