@@ -1193,6 +1193,7 @@ apps/web/src/domains/creator/vrm/StudioVrmWebcamGround.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.test.ts
 apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-arm-raise.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-surface.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
