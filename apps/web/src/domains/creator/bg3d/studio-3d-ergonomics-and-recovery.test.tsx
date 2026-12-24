@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -298,5 +298,37 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
     expect(html).not.toContain("(TextureEdit)");
     expect(html).not.toContain("DCC 브리지");
     expect(STUDIO_3D_ACTION_LABELS.autoHideWalls).toBe("가림 벽 자동 숨김");
+  });
+
+  it("부모가 다시 그려져도 초점이 그대로 있고 Esc는 지금 넘겨받은 함수를 부른다", async () => {
+    const firstClose = vi.fn();
+    const nextClose = vi.fn();
+    const view = (onClose: () => void) => (
+      <StudioBg3dProStagingDrawer
+        axis180Locked={false}
+        axisSide={1}
+        onToggleAxis180Lock={vi.fn()}
+        onChangeAxisSide={vi.fn()}
+        onGroundSnap={vi.fn()}
+        onStatusMessage={vi.fn()}
+        onClose={() => onClose()}
+      />
+    );
+    const { rerender } = render(view(firstClose));
+    const opened = screen.getByTestId("studio-bg3d-pro-staging-drawer");
+    await waitFor(() => expect(document.activeElement).toBe(opened));
+
+    const control = screen.getByTestId("bg3d-pro-axis180-flip");
+    control.focus();
+    expect(document.activeElement).toBe(control);
+    rerender(view(nextClose));
+    await act(async () => {
+      await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    });
+    expect(document.activeElement).toBe(control);
+
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(nextClose).toHaveBeenCalledTimes(1);
+    expect(firstClose).not.toHaveBeenCalled();
   });
 });

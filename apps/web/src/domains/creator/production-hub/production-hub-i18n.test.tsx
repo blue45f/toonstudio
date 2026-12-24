@@ -24,7 +24,7 @@ afterEach(() => {
 
 it("첫 렌더 전에 ko/en 전체 값과 영어 원문을 등록하고 재진입에도 유지한다", async () => {
   const keys = Object.keys(productionHubI18nBuiltins.en).sort();
-  expect(keys).toHaveLength(238);
+  expect(keys).toHaveLength(239);
   expect(namespaceKeys(DICT.ko)).toEqual([]);
   expect(namespaceKeys(DICT.en)).toEqual([]);
   expect(

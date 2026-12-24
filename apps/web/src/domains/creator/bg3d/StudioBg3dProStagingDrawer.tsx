@@ -6,7 +6,7 @@
  * - SketchUp Style Builder × Blender Line Art 3.0 손그림 LT 아틀라스 (`studio-lt-style-builder-edge-atlas`)
  * - 16광원 시맨틱 태그 스위치보드 (`studio-bg3d-light-switchboard-water`)
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
@@ -359,6 +359,7 @@ export function StudioBg3dProStagingDrawer({
   const [activeShotId, setActiveShotId] = useState<string>("shot-establishing");
   const drawerRef = useRef<HTMLElement | null>(null);
 
+  const closeFromEffect = useEffectEvent(() => onClose?.());
   useEffect(() => {
     const priorActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     drawerRef.current?.focus();
@@ -366,7 +367,7 @@ export function StudioBg3dProStagingDrawer({
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
-      onClose?.();
+      closeFromEffect();
       const trigger = document.querySelector<HTMLElement>('[data-testid="studio-bg3d-pro-staging-btn"]');
       const target = trigger && trigger.isConnected ? trigger : priorActive;
       if (target && target.isConnected && !target.closest("[inert]")) {
@@ -375,7 +376,7 @@ export function StudioBg3dProStagingDrawer({
     };
     document.addEventListener("keydown", onKeyDownCapture, true);
     return () => document.removeEventListener("keydown", onKeyDownCapture, true);
-  }, [onClose]);
+  }, []);
   const [lastTransferNote, setLastTransferNote] = useState<string | null>(null);
   const [ltConfig, setLtConfig] = useState<LineArtModifierStackConfig>(() => createDefaultLineArtModifierStackConfig());
   const [switchboard, setSwitchboard] = useState<Bg3dLightSwitchboardState>(() =>

@@ -1,5 +1,5 @@
 import { Download, ExternalLink, Users, X } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useRef } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -36,16 +36,14 @@ export default function StudioShareAndInviteDialog({
     });
   };
 
+  const closeFromEffect = useEffectEvent(finishClose);
   useEffect(() => {
     closeButtonRef.current?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        onClose();
-        queueMicrotask(() => {
-          returnFocus?.()?.focus({ preventScroll: true });
-        });
+        closeFromEffect();
         return;
       }
       if (event.key === "Tab" && dialogRef.current) {
@@ -68,7 +66,7 @@ export default function StudioShareAndInviteDialog({
     };
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, [onClose, returnFocus]);
+  }, []);
 
   return (
     <div
