@@ -283,6 +283,8 @@ function cutToOwnBody(ring: readonly Point[], tip: Point, { center, base }: Tail
   // 비탈에서는 두 뿌리의 높이가 달라 잰 폭이 심을 때의 폭과 다르다. 한쪽이라도 제자리면 옮긴 적이 없는 꼬리다.
   const isMoved = Math.abs(left - center + base / 2) > SAME_LINE && Math.abs(right - center - base / 2) > SAME_LINE;
   const middle = isMoved ? (left + right) / 2 : center;
+  // 직접 그린 윤곽도 점 몇 개는 우연히 기본 모양 위에 있다. 꼬리에 가린 자리 말고는 기본 모양의 점이 모두 있어야 그 모양이다.
+  if (!own.every((point) => isNear(point, ring) || Math.abs(point[0] - middle) < Math.max(base, right - left))) return null;
   const from = crossings(own, middle)[0];
   if (from === undefined) return null;
   const half = (isMoved ? right - left : base) / 2;

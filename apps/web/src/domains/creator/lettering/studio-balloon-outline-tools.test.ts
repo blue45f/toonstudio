@@ -188,6 +188,21 @@ describe("한 윤곽으로 잇는 계산", () => {
     expect(lowest(second)).toBeLessThan(lowest(first) + 12);
   });
 
+  it("직접 그린 윤곽의 점 하나가 우연히 기본 모양 위에 있어도, 본체는 그대로 두고 꼬리만 바꾼다", async () => {
+    // 상자보다 크게 그린 타원이다. 가운데 위의 점만 기본 모양의 윗변(y=0)에 닿는다.
+    const oval = Array.from({ length: 24 }, (_, index): [number, number] => {
+      const angle = (index / 24) * Math.PI * 2 - Math.PI / 2;
+      return index === 0 ? [90, 0] : [90 + 108 * Math.cos(angle), 60 + 74 * Math.sin(angle)];
+    });
+    const left = oval.findIndex(([x, y]) => y > 100 && x < 60);
+    const drawn = balloon({ tailXRatio: 0.3, customShapePoints: [...oval.slice(0, left), [44, 182], ...oval.slice(left)].flat() });
+    for (const tool of TAIL_TOOLS) {
+      const next = pairs((await apply(drawn, tool)).customShapePoints);
+      const kept = oval.filter(([x, y]) => next.some(([nx, ny]) => Math.hypot(nx - x, ny - y) < 0.02));
+      expect(kept.length).toBeGreaterThanOrEqual(21);
+    }
+  });
+
   it("자동 부착한 대상을 적어 둔 채로도 직접 만든 윤곽은 좌우로 뒤집을 수 있다", async () => {
     const anchored = balloon({ tailAnchorPoint: { x: 40, y: 400 } });
     expect(applyBubbleQuickTransform(anchored, "flip-horizontal").outcome).toBe("anchored-tail");
