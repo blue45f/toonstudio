@@ -12,7 +12,7 @@ import { drawStudioPagePicture, studioPagePictureScale } from "./draw-studio-pag
 import { StudioPagePictureStage } from "./StudioPagePictureStage";
 
 import type { PageState } from "../../project/page-state";
-import type { DrawEl, El } from "../../studio-element-model";
+import type { BubbleEl, DrawEl, El } from "../../studio-element-model";
 import type Konva from "konva";
 
 const pageOf = (elements: readonly Partial<El>[], extra: Partial<PageState> = {}): PageState =>
@@ -85,6 +85,40 @@ describe("drawStudioPagePicture", () => {
     expect(picture.at(400, 450)).toEqual(WHITE);
     expect(picture.at(400, 610)).toEqual([0, 0, 0]);
     expect(picture.at(400, 650)).toEqual(WHITE);
+  });
+
+  it("직접 다듬은 말풍선은 그 윤곽으로 그리고, 고른 그림자·그라데이션·점선·뾰족한 끝의 수를 지킨다", async () => {
+    const balloon = (id: string, x: number, y: number, extra: Partial<BubbleEl>): Partial<El> => ({
+      id, type: "bubble", variant: "speech", text: "", x, y, width: 200, height: 200, fill: "#ffffff", textFill: "#000000", rotation: 0, stroke: "#000000", strokeWidth: 4, tail: "none", ...extra,
+    });
+    const GREEN = [0, 255, 0], BLUE = [0, 0, 255], RED = [255, 0, 0];
+    const picture = await draw(pageOf([
+      balloon("cut", 40, 40, { customShapePoints: [0, 0, 200, 0, 0, 200], fill: "#ff0000" }),
+      balloon("shade", 300, 40, { shadowColor: "#0000ff", shadowBlur: 0, shadowOffsetX: 60, shadowOffsetY: 0, shadowOpacity: 1 }),
+      balloon("fade", 40, 300, { gradient: { type: "linear", angleDeg: 180, stops: [{ offset: 0, color: "#ff0000" }, { offset: 1, color: "#0000ff" }] } }),
+      balloon("dots", 300, 300, { variant: "box", strokeStyle: { dash: "longDash", lineCap: "butt", arrowStart: "none", arrowEnd: "none" } }),
+      balloon("star", 40, 560, { variant: "shout", starPoints: 8, fill: "#000000" }),
+    ], { bg: "#00ff00" }));
+    // 기본 상자로 그렸다면 오른쪽 아래도 말풍선 안이다.
+    expect([picture.at(80, 80), picture.at(200, 200)]).toEqual([RED, GREEN]);
+    expect([picture.at(400, 140), picture.at(540, 140)]).toEqual([WHITE, BLUE]);
+    const [top, bottom] = [picture.at(140, 320), picture.at(140, 480)];
+    expect(top[0]).toBeGreaterThan(200);
+    expect(bottom[2]).toBeGreaterThan(200);
+    const runs = (inks: readonly boolean[]) => inks.filter((ink, index) => ink && !inks.at(index - 1)).length;
+    const isInk = (x: number, y: number) => picture.at(x, y)[1]! < 128;
+    expect(runs(Array.from({ length: 160 }, (_, step) => isInk(320 + step, 300)))).toBeGreaterThanOrEqual(3);
+    expect(runs(Array.from({ length: 720 }, (_, step) => isInk(140 + Math.cos(step * Math.PI / 360) * 85, 660 + Math.sin(step * Math.PI / 360) * 85)))).toBe(8);
+  });
+
+  it("컷 안을 지우면 그림만 지워지고 컷의 종이는 남는다. 다른 컷에는 닿지 않는다", async () => {
+    const picture = await draw(pageOf([
+      { id: "left", type: "frame", x: 40, y: 40, width: 200, height: 200, bgColor: "#ffeeaa", strokeWidth: 0 } as Partial<El>,
+      { id: "right", type: "frame", x: 260, y: 40, width: 200, height: 200, bgColor: "#ffeeaa", strokeWidth: 0 } as Partial<El>,
+      box("a", [60, 100, 160, 80], "#000000"), box("b", [280, 100, 160, 80], "#000000"),
+      line("erase", [60, 140, 300, 140], "#ffffff", 30, { mode: "eraser" }),
+    ]));
+    expect([picture.at(140, 140), picture.at(140, 110), picture.at(290, 140)]).toEqual([[255, 238, 170], [0, 0, 0], [0, 0, 0]]);
   });
 
   it("공통 요소를 페이지 아래에 깔고, 공통 요소를 끈 페이지와 숨긴 레이어는 그리지 않는다", async () => {
