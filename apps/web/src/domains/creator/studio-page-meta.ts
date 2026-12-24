@@ -18,6 +18,8 @@ import { serializeStudioVrmSceneDocument } from "./contracts/studio-vrm-scene-do
 
 import type { LayerGroup } from "./layer/layers";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 1) 페이지 메타 (이름 · 콘티 메모)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -64,10 +66,10 @@ function cleanMetaText(raw: unknown, max: number): string | undefined {
   return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
 }
 
-/** 자동 이름 규칙 — 0-기반 인덱스로 "1페이지", "2페이지"… (음수/실수/NaN 방어). */
+/** 자동 이름 규칙 — 0-기반 인덱스로 "1페이지", "2페이지"… (음수/실수/NaN 방어). 저장하지 않으므로 화면 언어를 따른다. */
 export function autoPageName(index: number): string {
   const n = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : 0;
-  return `${n + 1}페이지`;
+  return formatI18nTemplate(translateBilingualPair("studio.pageName", "{number}페이지", "Page {number}"), { number: n + 1 });
 }
 
 /** 표시 이름: 커스텀 이름(정리 후 유효)이 있으면 그것, 없으면 자동 이름. */

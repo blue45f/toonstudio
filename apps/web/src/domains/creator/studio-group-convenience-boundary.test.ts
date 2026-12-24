@@ -382,8 +382,8 @@ describe("Studio PPT-style group convenience boundary", () => {
     );
     expect(STUDIO_GROUP_SELECTION_OVERLAY_NAME).toBe("studio-group-selection-overlay");
     expect(selectionDecorationsSource).toContain('name="studio-group-selection-badge"');
-    expect(selectionDecorationsSource).toContain('? "잠금"');
-    expect(selectionDecorationsSource).toContain('? "일부 잠금"');
+    expect(selectionDecorationsSource).toContain('? translateBilingualPair("studio.selectionBadge", "잠금", "Locked")');
+    expect(selectionDecorationsSource).toContain('? translateBilingualPair("studio.selectionBadge", "일부 잠금", "Partly locked")');
     expect(selectionDecorationsSource).toContain(
       'stroke={constrained ? "#b45309" : "#c2410c"}',
     );
