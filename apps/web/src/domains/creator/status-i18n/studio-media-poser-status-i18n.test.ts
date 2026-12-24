@@ -134,6 +134,8 @@ const CONSUMERS = [
   "scene-3d/StudioMagicPoserPanel.tsx",
   "vrm/StudioVrmPoserPanelBodyA.tsx",
   "vrm/StudioVrmPoserPanelBodyD.tsx",
+  // 포즈 패널에서 분리한 물리 설정 칸(흔들림 뼈가 없다는 안내 키 1개가 함께 옮겨 감).
+  "vrm/StudioVrmPhysicsSettingsSection.tsx",
 ] as const;
 
 /** 이관 전 줄 수(래칫 기준선) — 소비 파일은 이 줄 수를 넘을 수 없다. */
@@ -156,6 +158,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "scene-3d/StudioMagicPoserPanel.tsx": 1130,
   "vrm/StudioVrmPoserPanelBodyA.tsx": 1030,
   "vrm/StudioVrmPoserPanelBodyD.tsx": 818,
+  "vrm/StudioVrmPhysicsSettingsSection.tsx": 122,
 };
 
 /** 이관 뒤 탐지기 위반 수(실측 고정) — 17파일과 거기서 분리한 파일 전부 상태 채널 위반 0. */
@@ -178,6 +181,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "scene-3d/StudioMagicPoserPanel.tsx": 0,
   "vrm/StudioVrmPoserPanelBodyA.tsx": 0,
   "vrm/StudioVrmPoserPanelBodyD.tsx": 0,
+  "vrm/StudioVrmPhysicsSettingsSection.tsx": 0,
 };
 
 const blocks = parseRegisterModule(

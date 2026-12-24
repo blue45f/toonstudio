@@ -65,8 +65,13 @@ let chalk: BrushInHand;
 let pen: BrushInHand;
 let hatching: BrushInHand;
 let grainyChalk: BrushInHand;
+/** 작가가 촉에 막대 그림을 넣은 먹. */
+let barWash: BrushInHand;
 beforeAll(async () => {
-  [chalk, pen, hatching, grainyChalk] = await Promise.all([pick("chalk"), pick("gpen"), pick("web-hatch-color"), pick("v6:texture-chalk")]);
+  [chalk, pen, hatching, grainyChalk, barWash] = await Promise.all(
+    [pick("chalk"), pick("gpen"), pick("web-hatch-color"), pick("v6:texture-chalk"), pick("ink-wash")],
+  );
+  barWash = { ...barWash, brush: { ...barWash.brush, brushDynamics: bar.brush.brushDynamics } };
 });
 
 const rows = new Map<string, string>();
@@ -216,7 +221,7 @@ describe("픽셀 붓의 브러시 모양 칸", () => {
   it("고른 모양이 어떻게 그어지는지 알려 준다", async () => {
     const { hold } = await show(chalk);
     expect(hint()).toBe(said("hintRound"));
-    const hints = [chalk, pen, hatching, grainyChalk, bar, woven(bar), woven(chalk)].map((inHand) => {
+    const hints = [chalk, pen, hatching, grainyChalk, bar, woven(bar), woven(chalk), barWash].map((inHand) => {
       hold(inHand);
       fireEvent.click(takeButton());
       return hint();
@@ -225,6 +230,7 @@ describe("픽셀 붓의 브러시 모양 칸", () => {
       said("hintPaper", "hintHardness"), said("hintLookalike", "hintHardness"), said("hintShape", "hintHardness"),
       said("hintLookalike", "hintHardness"), said("hintShape", "hintHardness"), said("hintTexture", "hintHardness"),
       said("hintTexture", "hintHardness"), // 질감 그림을 고른 마른 브러시는 그릴 때 종이를 타지 않는다.
+      said("hintShape", "hintHardness"), // 먹은 모양을 빌리지만, 작가가 넣은 그림은 그대로 쓴다.
     ]);
   });
 

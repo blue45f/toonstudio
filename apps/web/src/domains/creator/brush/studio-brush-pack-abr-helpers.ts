@@ -10,8 +10,9 @@ import {
   type StudioBrushTextureCombineModeV1,
 } from "./studio-brush-texture-combine";
 
+import type { StudioBrushDynamicsSource } from "./studio-brush-dynamics-types";
 import type { BrushProgramIR, DynamicMappingIR } from "@toonstudio/studio-project-model";
-import type { Brush } from "ag-psd";
+import type { Brush, BrushDynamics } from "ag-psd";
 
 export interface StudioAbrDescriptorSummary {
   readonly hasDualBrush: boolean;
@@ -47,11 +48,43 @@ export function normalizedAbrUnitFraction(value: number | undefined, fallback: n
   return clamp(value > 1 ? value / 100 : value, 0, 1);
 }
 
+/**
+ * 파일에 적힌 최솟값(0..1). 옛 Photoshop 파일에는 없고, ag-psd 31은 없는 백분율을 1로 돌려준다. 함께 적힌 제어의 최솟값까지 모두 1이면
+ * 적히지 않은 것으로 보고 null을 돌려준다. 1을 그대로 쓰면 펜을 눌러도 아무것도 바뀌지 않는다.
+ */
+export function recordedAbrMinimum(minimum: number | undefined, together: readonly BrushDynamics[] = []): number | null {
+  if (minimum === undefined || (minimum >= 1 && together.every((dynamics) => dynamics.minimum >= 1))) return null;
+  return clamp(minimum, 0, 1);
+}
+
+/** 제어 밖에 따로 적힌 최소 지름과 최소 원형도. */
+export function recordedAbrShapeMinimum(shape: Brush["shapeDynamics"], key: "minimumDiameter" | "minimumRoundness"): number | null {
+  return shape ? recordedAbrMinimum(shape[key], [shape.sizeDynamics, shape.angleDynamics, shape.roundnessDynamics]) : null;
+}
+
+/** 브러시 포즈가 고정한 펜 입력(0..1). 그 입력을 읽는 제어는 펜과 상관없이 늘 같은 값이고, 읽는 제어가 없으면 포즈는 아무것도 바꾸지 않는다. */
+export type PosedAbrInputs = Partial<Record<StudioBrushDynamicsSource, number>>;
+
+export function posedAbrInputs(pose: Brush["brushPose"]): PosedAbrInputs {
+  if (!pose) return {};
+  const turn = (degrees: number) => clamp(((degrees % 360) + 360) % 360, 0, 360) / 360;
+  // 기울기는 축마다 −100~100이다. 한 축만 0으로 고정한 포즈는 다른 축을 펜에 맡긴 것이라 고정으로 보지 않는다.
+  const tiltX = pose.overrideTiltX ? pose.tiltX : 0, tiltY = pose.overrideTiltY ? pose.tiltY : 0;
+  return {
+    ...(pose.overridePressure ? { pressure: normalizedAbrUnitFraction(pose.pressure, 1) } : {}),
+    ...(pose.overrideAngle ? { twist: turn(pose.angle) } : {}),
+    ...(tiltX !== 0 || tiltY !== 0 || (pose.overrideTiltX && pose.overrideTiltY)
+      ? { "tilt-magnitude": clamp(Math.hypot(tiltX, tiltY) / 100, 0, 1), "tilt-azimuth": turn(Math.atan2(tiltY, tiltX) * 180 / Math.PI) }
+      : {}),
+  };
+}
+
 export function mapAbrTextureBlendMode(blendMode: string | undefined): StudioBrushTextureCombineModeV1 {
   const normalized = (blendMode ?? "multiply").toLowerCase().replace(/\s+/gu, "-");
   if ((STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1 as readonly string[]).includes(normalized)) {
     return normalized as StudioBrushTextureCombineModeV1;
   }
+  if (normalized === "subtraction") return "subtract";
   if (normalized === "linear-height") return "linear-height";
   if (normalized === "linear-burn") return "linear-burn";
   if (normalized === "color-dodge") return "color-dodge";
@@ -124,6 +157,15 @@ export function resampleStudioAbrR8Alpha(
   return output;
 }
 
+/** 정사각형 촉 그림을 가로·세로로 거울처럼 뒤집는다. */
+export function mirrorStudioAbrR8Alpha(alpha: Uint8Array, size: number, { flipX, flipY }: { readonly flipX: boolean; readonly flipY: boolean }): Uint8Array {
+  if (!flipX && !flipY) return alpha;
+  return alpha.map((_, index) => {
+    const x = index % size, y = (index - x) / size;
+    return alpha[(flipY ? size - 1 - y : y) * size + (flipX ? size - 1 - x : x)] ?? 0;
+  });
+}
+
 export function buildAbrProgramIr(
   brush: Brush,
   name: string,
@@ -138,10 +180,11 @@ export function buildAbrProgramIr(
     { input: "constant", curve: [Math.min(1, size / 1000), Math.min(1, size / 1000)], min: 0, max: 1 },
   ];
   const szDyn = brush.shapeDynamics?.sizeDynamics;
+  const minimumDiameter = recordedAbrShapeMinimum(brush.shapeDynamics, "minimumDiameter");
   if (szDyn && szDyn.control === "pen pressure") {
-    sizeDynamics.push({ input: "pressure", curve: [clamp(szDyn.minimum, 0, 1), 1], min: 0, max: 1 });
+    sizeDynamics.push({ input: "pressure", curve: [minimumDiameter ?? 0, 1], min: 0, max: 1 });
   } else if (szDyn && szDyn.control === "pen tilt") {
-    sizeDynamics.push({ input: "tiltAltitude", curve: [clamp(szDyn.minimum, 0, 1), 1], min: 0, max: 1 });
+    sizeDynamics.push({ input: "tiltAltitude", curve: [minimumDiameter ?? 1, 1], min: 0, max: 1 });
   }
 
   const flowDynamics: DynamicMappingIR[] = [
@@ -149,7 +192,7 @@ export function buildAbrProgramIr(
   ];
   const opDyn = brush.transfer?.opacityDynamics ?? brush.toolOptions?.opacityDynamics;
   if (opDyn && opDyn.control === "pen pressure") {
-    flowDynamics.push({ input: "pressure", curve: [clamp(opDyn.minimum, 0, 1), 1], min: 0, max: 1 });
+    flowDynamics.push({ input: "pressure", curve: [recordedAbrMinimum(opDyn.minimum, brush.transfer && Object.values(brush.transfer)) ?? 0, 1], min: 0, max: 1 });
   }
 
   const isSmudge = brush.toolOptions?.type === "smudge brush";
@@ -195,7 +238,7 @@ export function buildAbrProgramIr(
       kind: sampleId ? "image" : brush.dualBrush || brush.texture ? "stamp" : "round",
       hardness,
       spacingPct: clamp(Math.round(spacingRatio * 1000) / 10, 1, 1000),
-      angleJitterDeg: clamp((brush.shapeDynamics?.angleDynamics.jitter ?? 0) * 180, 0, 180),
+      angleJitterDeg: clamp((brush.shapeDynamics?.angleDynamics.jitter ?? 0) * 360, 0, 180),
       ...(sampleId ? { imageAssetId: sampleId } : {}),
     },
     mixing: { kind: mixingKind, strength: mixingStrength },

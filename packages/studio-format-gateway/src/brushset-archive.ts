@@ -133,7 +133,8 @@ export interface ProcreateBrushFeatures {
   readonly maxDiameterPx: number;
   readonly minDiameterRatio: number;
   readonly roundness: number;
-  readonly angleDeg: number;
+  /** 핸드북 Shape › Rotation(−1..1): 0은 촉을 세워 두고, 1은 획을 따라, −1은 획과 반대로 돌린다. */
+  readonly strokeRotation: number;
   readonly angleJitterDeg: number;
   readonly azimuthFollow: boolean;
   readonly wetMix: ProcreateWetMixSettings;
@@ -390,10 +391,8 @@ function decodeBrushFolder(
     1,
   );
   const shapeRoundness = clamp(readNum(dict, ["shapeRoundness", "roundness"], 1), 0.08, 1);
-  const shapeRotationRaw = readNum(dict, ["shapeRotation", "rotation"], 0);
-  const angleDeg = Math.abs(shapeRotationRaw) <= Math.PI * 2
-    ? Math.round((shapeRotationRaw * 180) / Math.PI)
-    : clamp(shapeRotationRaw, -180, 180);
+  // 파일 형식은 공개되지 않았다. 이 값이 Rotation 슬라이더라는 것은 이름과, 실제 파일로 확인한 다른 변환기의 공개 설명에 따른 해석이다.
+  const strokeRotation = clamp(readNum(dict, ["shapeRotation", "rotation"], 0), -1, 1);
   const shapeScatterRaw = readNum(dict, ["shapeScatter", "shapeRotationJitter"], 0);
   const angleJitterDeg = clamp(shapeScatterRaw <= 1 ? shapeScatterRaw * 180 : shapeScatterRaw, 0, 180);
   const azimuthFollow = readBool(dict, ["shapeAzimuth", "azimuth"], false);
@@ -557,7 +556,7 @@ function decodeBrushFolder(
       maxDiameterPx,
       minDiameterRatio,
       roundness: shapeRoundness,
-      angleDeg,
+      strokeRotation,
       angleJitterDeg,
       azimuthFollow,
       wetMix,

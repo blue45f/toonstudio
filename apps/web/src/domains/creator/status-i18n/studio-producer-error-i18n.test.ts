@@ -216,8 +216,9 @@ describe("D4 pilot — display-side resolution keeps ko copy identical", () => {
     // liveScene에 실시간으로 복구할 수 없는 항목은 지우지 않는다는 안내 1키(irreversibleDeletion)를 더했다 — 전체 누적 2,387키.
     // rasterEdit에 페이지 너비가 한도를 넘었다는 안내 1키(invalidDimensionsWidth)를 더했다 — 전체 누적 2,388키.
     // SVG가 대사의 줄과 루비 자리를 그대로 옮기게 되어 «자동 줄바꿈 없음»·«루비 자리 근사» 안내 4키와 rasterEdit의 자동 줄바꿈 복구 안내 1키를 뺐다 — 전체 누적 2,383키.
-    expect(new Set(accumulated.ko).size).toBe(2383);
-    expect(accumulated.ko).toHaveLength(2383);
+    // brushPack에 펜의 기울기나 회전을 아는 펜에서만 듣는 굵기와 농도의 안내 1키(warnPenSensorOnly)를 더했다 — 전체 누적 2,384키.
+    expect(new Set(accumulated.ko).size).toBe(2384);
+    expect(accumulated.ko).toHaveLength(2384);
     expect(accumulated.ko).toContain("studio.producerError.rasterEdit.invalidDimensionsWidth");
     expect(accumulated.ko).not.toContain("studio.producerError.rasterEdit.fidelityActionWrap");
     expect(accumulated.en).toEqual(accumulated.ko);
