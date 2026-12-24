@@ -16,10 +16,10 @@ interface EnglishRecipe {
 const RECIPES_EN: Readonly<Record<string, EnglishRecipe>> = {
   "stroke-not-visible": {
     title: "My strokes or eraser don't show",
-    summary: "Before you blame the tool, check the layer, the selection, Quick Mask, and the color, in that order.",
+    summary: "Before you blame the tool, check the layer, Quick Mask, and the color, in that order.",
     checks: [
       ["Layer", "Check that the layer is visible, unlocked, and on the right page."],
-      ["Selection", "Check that a leftover selection or Quick Mask isn't limiting where you can draw."],
+      ["Quick Mask", "While it is on, strokes go into the selection instead of your drawing. Turn it off to draw again."],
       ["Tool and color", "Check the tool, size, opacity, and transparency of the color, then draw a short test line."],
     ],
     actions: ["Check the current tool", "Open the input check"],

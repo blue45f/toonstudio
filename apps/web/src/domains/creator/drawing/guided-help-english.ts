@@ -80,7 +80,7 @@ const ARTICLES_EN: Readonly<Record<string, EnglishArticle>> = {
     checks: ["Make sure the selected layer isn't locked.", "If you need pressure, check that your browser is receiving pen input."],
     tips: ["Raise the stabilizer a little at a time to calm shaky lines. If the line lags behind, lower it again.", "Press X to swap the main and secondary colors."],
     problems: [
-      ["No line appears", "The layer may be locked, you may be outside a selection, the color may be transparent, or input may be blocked.", "Check the layer lock and the selection, raise the opacity of the color, and test again with a short line."],
+      ["No line appears", "The layer may be locked, Quick Mask may be on, the color may be transparent, or input may be blocked.", "Check the layer lock and Quick Mask (Q), raise the opacity of the color, and test again with a short line."],
       ["The line lags far behind", "The stabilizer may be high, or the brush engine settings may be heavy for your device.", "Lower the stabilizer and compare with a simple preset. Then turn texture options back on one by one."],
     ],
   },
@@ -224,9 +224,9 @@ const ARTICLES_EN: Readonly<Record<string, EnglishArticle>> = {
       ["Drag from corner to corner", "Take a little more than you need, then refine by adding or subtracting."],
       ["Work inside the selection", "Apply your adjustment or fill, then deselect when you are done."],
     ],
-    tips: ["While a selection remains, the next edit is limited to it too. Check the outline when you finish."],
+    tips: ["While a selection remains, the next fill or adjustment is limited to it too. Brush strokes are not clipped."],
     problems: [
-      ["I can only draw on part of the canvas", "An earlier pixel selection may still be there.", "Deselect, then try again on the whole canvas."],
+      ["Fills or adjustments only work on one part", "An earlier pixel selection may still be there.", "Deselect (⌘/Ctrl+D), then apply it again."],
     ],
   },
   "tool.marquee-ellipse": {

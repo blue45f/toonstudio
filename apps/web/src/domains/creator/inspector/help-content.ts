@@ -108,7 +108,7 @@ export const STUDIO_CONTEXT_HELP_GUIDES = [
       { title: "투명 영역 점검", body: "배경색을 바꾸거나 레이어를 숨겨 남은 픽셀이 없는지 확인해요." },
     ],
     tips: ["되돌리기를 반복하기보다 지우개 크기를 먼저 줄이는 편이 빨라요."],
-    troubleshooting: [{ symptom: "지워지지 않음", resolution: "레이어 잠금과 선택 영역을 확인하고, 편집 대상이 벡터나 텍스트 객체는 아닌지 보세요." }],
+    troubleshooting: [{ symptom: "지워지지 않음", resolution: "레이어 잠금과 퀵 마스크를 확인하고, 편집 대상이 벡터나 텍스트 객체는 아닌지 보세요." }],
     relatedRecipeIds: ["stroke-not-visible", "missing-object"],
     tutorialId: "eraser",
   },
@@ -278,7 +278,7 @@ export const STUDIO_CONTEXT_HELP_GUIDES = [
       { title: "경계 검사", body: "확대해 빠지거나 넘친 곳이 없는지 확인하고, 복잡한 부분은 퀵 마스크로 다듬어요." },
     ],
     tips: ["선택 테두리가 보이지 않더라도 선택이 남아 있을 수 있으니 동작 전 상태 표시를 확인하세요."],
-    troubleshooting: [{ symptom: "일부 영역만 그려짐", resolution: "전에 만든 선택 영역이 남아 있는지 확인하고, 필요하면 선택을 해제하세요." }],
+    troubleshooting: [{ symptom: "채우기나 보정이 일부에만 됨", resolution: "전에 만든 선택 영역이 남아 있는지 확인하고, 필요하면 선택을 해제하세요. 브러시로 긋는 선은 선택 영역에서 잘리지 않아요." }],
     relatedRecipeIds: ["stroke-not-visible", "selection-confusing"],
   },
   {
@@ -364,11 +364,11 @@ export const STUDIO_HELP_RECIPES = [
   {
     id: "stroke-not-visible",
     title: "선이나 지우개 결과가 보이지 않아요",
-    summary: "도구를 의심하기 전에 레이어, 선택 영역, 퀵 마스크, 색 상태를 차례로 확인하세요.",
+    summary: "도구를 의심하기 전에 레이어, 퀵 마스크, 색 상태를 차례로 확인하세요.",
     keywords: ["펜", "브러시", "선", "안그려짐", "지우개", "입력", "퀵마스크"],
     checks: [
       { title: "레이어", body: "지금 레이어가 보이는지, 잠겨 있지 않은지, 맞는 페이지에 있는지 확인해요." },
-      { title: "선택 상태", body: "남아 있는 선택 영역이나 퀵 마스크가 그릴 수 있는 범위를 막고 있지 않은지 확인해요." },
+      { title: "퀵 마스크", body: "켜져 있으면 그은 선이 그림이 아니라 선택 범위에 들어가요. 꺼서 일반 편집으로 돌아와요." },
       { title: "도구와 색", body: "현재 도구, 크기, 불투명도, 전경색 알파 값을 확인하고 짧게 시험 삼아 그어 봐요." },
     ],
     primaryAction: { type: "view", label: "현재 도구 확인", view: "tool" },
