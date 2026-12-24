@@ -216,7 +216,8 @@ export function planCutRowMoves({ elements, groups, canvasH = Infinity, cuts, ga
     if (!ink) return { rows: under, ...(ink === undefined ? { unread: sheet } : {}) };
     if (ink.right <= ink.left || (ink.filled && isPageHigh(box))) return STAYS;
     const painted = placeInk(box, element, ink), crossed = rowsUnder(painted);
-    return cutAt(painted) !== null || crossed.length < 2 ? { rows: [rowAt(painted)], outside: painted } : { rows: crossed };
+    // 긴 컷의 1.4배 안에 드는 색도 아래의 짧은 컷까지 칠했을 수 있다. 화면이 자르는 컷보다 닿은 컷을 먼저 본다.
+    return crossed.length > 1 ? { rows: crossed } : { rows: [rowAt(painted)], outside: painted };
   }
 
   const places = new Map<string, Place>();

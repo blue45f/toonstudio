@@ -166,6 +166,19 @@ describe("컷을 옮기면 그림이 어긋나거나 가려질 때", () => {
     expect(byId<FrameEl & El>(next, "cut-1").points).toHaveLength(8);
   });
 
+  it.each([
+    { how: "긴 컷과 그 아래의 짧은 컷을 함께 칠한", first: 1_000, second: 300, painted: [150, 1_480] },
+    { how: "짧은 컷과 그 아래의 긴 컷을 함께 칠한", first: 250, second: 1_000, painted: [150, 1_430] },
+    { how: "위 컷을 칠하다 아래 컷으로 조금 넘친", first: 500, second: 500, painted: [150, 800] },
+  ])("$how 색이 있으면 색을 떼어 놓지 않고 컷을 제자리에 둔다", ({ first, second, painted }) => {
+    const below = 120 + first + 80, elements = [
+      cut("c1", "컷 1 · 방", 120, { height: first }), cut("c2", "컷 2 · 방", below, { height: second }), sheet("color"), stroke("ink-1", 150), stroke("ink-2", below + 20),
+    ];
+    const source = { ...page([]), elements }, options = { inkOf: () => ink(painted[0]!, painted[1]!) };
+    expect(moved(source, options)).toEqual({ c1: 0, c2: 0, color: 0, "ink-1": 0, "ink-2": 0 });
+    expect(press(source, options).result).toMatchObject({ heldPageCount: 1, gutterAdjustedCount: 0 });
+  });
+
   it("아직 색이 있는 자리를 재지 않은 그림은 옮기기 전에 알려 준다", () => {
     const { result, next } = press(page([sheet("color")]));
     expect(result.unreadSheets.map(({ src }) => src)).toEqual(["asset:color"]);
