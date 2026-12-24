@@ -238,7 +238,7 @@ describe("글자를 말풍선으로 바꾼 결과", () => {
       id: "line", type: "bubble", variant: "speech", text: "첫 대사", x: 40, y: 50, width: 200, height: expect.any(Number), fill: "#ffffff", textFill: "#123456", rotation: 5,
       font: "Pretendard", fontSize: 22, lineHeight: 1.4, vertical: false, align: "left", fontStyle: "bold", stroke: "#ffffff", strokeWidth: 3,
       shadowColor: "#000000", shadowBlur: 4, shadowOffsetX: 1, shadowOffsetY: 2, shadowOpacity: 0.5,
-      rubySpans: FULL_TEXT.rubySpans, rangeFormats: FULL_TEXT.rangeFormats, textHorizontalRatio: 120, textVerticalRatio: 90, name: "대사", opacity: 0.8, frameClipId: "panel",
+      rubySpans: FULL_TEXT.rubySpans, rangeFormats: FULL_TEXT.rangeFormats, dynamicText: true, textHorizontalRatio: 120, textVerticalRatio: 90, name: "대사", opacity: 0.8, frameClipId: "panel",
     });
   });
 
