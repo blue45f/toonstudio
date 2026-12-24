@@ -266,13 +266,13 @@ export function CreativeGenerationForm({ onSave }: CreativeGenerationFormProps) 
         </fieldset>}
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           {!comparing && <label className="block min-w-0 space-y-1 text-sm font-semibold">{bt("이미지 모델", "Image model")}
-            <select className={INPUT} disabled={busy || !route} value={route?.routeId ?? ""} onChange={event => setRouteId(event.target.value)}>
+            <select data-select-native className={INPUT} disabled={busy || !route} value={route?.routeId ?? ""} onChange={event => setRouteId(event.target.value)}>
               {!route && <option value="">{bt("연결 필요", "Connection required")}</option>}
               {routes.map(item => <option key={item.routeId} value={item.routeId}>{item.label} · {item.imageModel}</option>)}
             </select>
           </label>}
           <label className="block min-w-0 space-y-1 text-sm font-semibold">{bt("크기", "Size")}
-            <select className={INPUT} disabled={busy || !route} value={selectedAspect} onChange={event => {
+            <select data-select-native className={INPUT} disabled={busy || !route} value={selectedAspect} onChange={event => {
               const next = ASPECTS.find(item => item.value === event.target.value);
               if (next) setAspect(next.value);
             }}>
@@ -288,7 +288,7 @@ export function CreativeGenerationForm({ onSave }: CreativeGenerationFormProps) 
         <p className="text-xs text-fg-2">{bt("시드 고정은 현재 연결에서 지원하지 않아요. 표시한 크기는 요청값이며 결과에 실제 크기를 표시해요.", "Seed locking is not supported by this connection. Requested sizes are shown here; results show their actual dimensions.")}</p>
         <div className="flex flex-wrap items-end gap-3">
           {!comparing && <label className="block space-y-1 text-sm font-semibold">{bt("후보 수", "Candidates")}
-            <select className={INPUT} value={count} disabled={busy} onChange={event => setCount(Number(event.target.value))}>
+            <select data-select-native className={INPUT} value={count} disabled={busy} onChange={event => setCount(Number(event.target.value))}>
               {[1, 2, 3, 4].map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>}
@@ -307,7 +307,7 @@ export function CreativeGenerationForm({ onSave }: CreativeGenerationFormProps) 
       <section className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-4" aria-label={bt("참조 이미지", "Reference images")}>
         <h3 className="font-semibold">{bt("참조 이미지", "Reference images")} <span className="text-sm text-fg-2">{currentReferences.length}/{referenceLimit}</span></h3>
         <label className="block space-y-1 text-sm font-semibold">{bt("추가할 참조 역할", "Role for new references")}
-          <select className={INPUT} value={referenceRole} disabled={busy || reading} onChange={event => {
+          <select data-select-native className={INPUT} value={referenceRole} disabled={busy || reading} onChange={event => {
             const role = ROLES.find(item => item.value === event.target.value);
             if (role) setReferenceRole(role.value);
           }}>
@@ -333,7 +333,7 @@ export function CreativeGenerationForm({ onSave }: CreativeGenerationFormProps) 
               onClick={() => setReferences(previous => previous.filter(item => item.referenceId !== reference.referenceId))}>{bt("제거", "Remove")}</button>
           </div>
           <label className="block space-y-1 text-xs">{bt("참조 역할", "Reference role")}
-            <select className={INPUT} value={reference.role} disabled={busy || reading} onChange={event => {
+            <select data-select-native className={INPUT} value={reference.role} disabled={busy || reading} onChange={event => {
               const role = ROLES.find(item => item.value === event.target.value);
               if (role) setReferences(previous => previous.map(item => item.referenceId === reference.referenceId ? { ...item, role: role.value } : item));
             }}>{ROLES.map(role => <option key={role.value} value={role.value}>{bt(role.ko, role.en)}</option>)}</select>

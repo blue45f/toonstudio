@@ -134,7 +134,7 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
       <button className={BUTTON} disabled={busy} onClick={() => add("frame")}><Frame size={16} aria-hidden="true" />{bt("아트보드", "Artboard")}</button>
       <label className="flex min-h-11 items-center gap-2 text-sm text-fg" htmlFor={formId + "-zoom"}>
         <span className="shrink-0 whitespace-nowrap">{bt("확대", "Zoom")}</span>
-        <select id={formId + "-zoom"} aria-label={bt("확대", "Zoom")} className={INPUT} value={zoom} onChange={(event) => setZoom(Number(event.target.value))}><option value={1}>{bt("화면 맞춤", "Fit")}</option><option value={1.5}>150%</option><option value={2}>200%</option></select>
+        <select data-select-native id={formId + "-zoom"} aria-label={bt("확대", "Zoom")} className={INPUT} value={zoom} onChange={(event) => setZoom(Number(event.target.value))}><option value={1}>{bt("화면 맞춤", "Fit")}</option><option value={1.5}>150%</option><option value={2}>200%</option></select>
       </label>
     </div>
     {error ? <p role="alert" className="rounded-xl bg-bad/10 p-3 text-sm text-fg">{error}</p> : null}

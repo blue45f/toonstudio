@@ -113,8 +113,8 @@ function OperationFields({ operation, onChange, disabled, bt }: {
   readonly operation: CreativeRecipeOperation; readonly onChange: (operation: CreativeRecipeOperation) => void;
   readonly disabled: boolean; readonly bt: Bilingual;
 }) {
-  if (operation.kind === "rotate") return <label className="grid gap-1 text-sm">{bt("회전 방향", "Rotation direction")}<select aria-label={bt("회전 방향", "Rotation direction")} className={FIELD} disabled={disabled} value={operation.direction} onChange={(event) => onChange({ ...operation, direction: event.target.value === "clockwise" ? "clockwise" : "counterclockwise" })}><option value="clockwise">{bt("오른쪽 90°", "Clockwise 90°")}</option><option value="counterclockwise">{bt("왼쪽 90°", "Counterclockwise 90°")}</option></select></label>;
-  if (operation.kind === "flip") return <label className="grid gap-1 text-sm">{bt("뒤집기 방향", "Flip direction")}<select aria-label={bt("뒤집기 방향", "Flip direction")} className={FIELD} disabled={disabled} value={operation.axis} onChange={(event) => onChange({ ...operation, axis: event.target.value === "horizontal" ? "horizontal" : "vertical" })}><option value="horizontal">{bt("좌우", "Horizontal")}</option><option value="vertical">{bt("상하", "Vertical")}</option></select></label>;
+  if (operation.kind === "rotate") return <label className="grid gap-1 text-sm">{bt("회전 방향", "Rotation direction")}<select data-select-native aria-label={bt("회전 방향", "Rotation direction")} className={FIELD} disabled={disabled} value={operation.direction} onChange={(event) => onChange({ ...operation, direction: event.target.value === "clockwise" ? "clockwise" : "counterclockwise" })}><option value="clockwise">{bt("오른쪽 90°", "Clockwise 90°")}</option><option value="counterclockwise">{bt("왼쪽 90°", "Counterclockwise 90°")}</option></select></label>;
+  if (operation.kind === "flip") return <label className="grid gap-1 text-sm">{bt("뒤집기 방향", "Flip direction")}<select data-select-native aria-label={bt("뒤집기 방향", "Flip direction")} className={FIELD} disabled={disabled} value={operation.axis} onChange={(event) => onChange({ ...operation, axis: event.target.value === "horizontal" ? "horizontal" : "vertical" })}><option value="horizontal">{bt("좌우", "Horizontal")}</option><option value="vertical">{bt("상하", "Vertical")}</option></select></label>;
   if (operation.kind === "resize") return <div className="grid grid-cols-2 gap-2">
     <label className="grid gap-1 text-sm">{bt("너비 (px)", "Width (px)")}<input type="number" className={FIELD} min={1} max={4096} step={1} disabled={disabled} value={operation.width} onChange={(event) => onChange({ ...operation, width: Number(event.target.value) })} /></label>
     <label className="grid gap-1 text-sm">{bt("높이 (px)", "Height (px)")}<input type="number" className={FIELD} min={1} max={4096} step={1} disabled={disabled} value={operation.height} onChange={(event) => onChange({ ...operation, height: Number(event.target.value) })} /></label>
@@ -153,7 +153,7 @@ function CreativeRecipeFragmentPanel({ recipe, targets, disabled, bt, onExport, 
     <fieldset disabled={disabled} className="mt-3 grid min-w-0 gap-3 text-sm">
       <p className="leading-6 text-fg-2">{bt("원본부터 선택한 단계까지 저장해요. AI 지시문과 모델 선택도 파일에 들어갑니다.", "Save the path from the source through the selected step. This includes any AI prompts and model choices.")}</p>
       <label className="grid min-w-0 gap-1">{bt("저장할 마지막 단계", "Last step to save")}
-        <select aria-label={bt("저장할 마지막 단계", "Last step to save")} className={FIELD} value={currentEnd} disabled={!endpoints.length} onChange={(event) => setLast(event.target.value)}>
+        <select data-select-native aria-label={bt("저장할 마지막 단계", "Last step to save")} className={FIELD} value={currentEnd} disabled={!endpoints.length} onChange={(event) => setLast(event.target.value)}>
           <option value="">{endpoints.length ? bt("단계 선택", "Choose a step") : bt("변환이나 AI 단계를 먼저 추가하세요", "Add a transform or AI step first")}</option>
           {endpoints.map(option)}
         </select>
@@ -172,7 +172,7 @@ function CreativeRecipeFragmentPanel({ recipe, targets, disabled, bt, onExport, 
       {error ? <p role="alert">{error}</p> : null}
       {preview ? <p role="status" className="leading-6">{preview}</p> : null}
       <label className="grid min-w-0 gap-1">{bt("삽입할 위치", "Insert before")}
-        <select aria-label={bt("삽입할 위치", "Insert before")} className={FIELD} value={currentTarget} onChange={(event) => setBefore(event.target.value)}>
+        <select data-select-native aria-label={bt("삽입할 위치", "Insert before")} className={FIELD} value={currentTarget} onChange={(event) => setBefore(event.target.value)}>
           <option value="">{bt("이 단계 바로 앞에 삽입", "Choose the following step")}</option>
           {targets.map(option)}
         </select>
@@ -393,12 +393,12 @@ export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEd
               {node.kind !== "input" ? <button type="button" className={BUTTON} aria-label={bt("단계 삭제", "Remove step") + " " + (index + 1)} onClick={() => removeNode(node)}>{bt("삭제", "Remove")}</button> : null}
             </div>
           </div>
-          {node.kind !== "input" ? <label className="grid gap-1 text-sm">{bt("입력 연결", "Input connection")}<select aria-label={bt("입력 연결", "Input connection") + " " + (index + 1)} className={FIELD} value={node.input} onChange={(event) => replaceNode({ ...node, input: event.target.value })}>
+          {node.kind !== "input" ? <label className="grid gap-1 text-sm">{bt("입력 연결", "Input connection")}<select data-select-native aria-label={bt("입력 연결", "Input connection") + " " + (index + 1)} className={FIELD} value={node.input} onChange={(event) => replaceNode({ ...node, input: event.target.value })}>
             {recipe.nodes.filter((candidate) => candidate.kind !== "output" && candidate.id !== node.id).map((candidate) => <option key={candidate.id} value={candidate.id}>{nodeTitle(candidate, bt)} ({candidate.id})</option>)}
           </select></label> : <p className="text-sm text-fg-2">{bt("위에서 선택한 각 이미지를 같은 작업 흐름에 넣어요.", "Each selected image enters this workflow separately.")}</p>}
           {node.kind === "transform" ? <OperationFields operation={node.operation} onChange={(operation) => replaceNode({ ...node, operation })} disabled={busy} bt={bt} /> : null}
           {node.kind === "ai-image" ? <div className="grid min-w-0 gap-3">
-            <label className="grid gap-1 text-sm">{bt("AI 이미지 모델", "AI image model")}<select aria-label={bt("AI 이미지 모델", "AI image model") + " " + (index + 1)} className={FIELD} value={node.routeId} onChange={(event) => replaceNode({ ...node, routeId: event.target.value })}>
+            <label className="grid gap-1 text-sm">{bt("AI 이미지 모델", "AI image model")}<select data-select-native aria-label={bt("AI 이미지 모델", "AI image model") + " " + (index + 1)} className={FIELD} value={node.routeId} onChange={(event) => replaceNode({ ...node, routeId: event.target.value })}>
               {!routes.some((route) => route.routeId === node.routeId) ? <option value={node.routeId}>{bt("모델을 연결하거나 다시 선택하세요", "Connect or reselect a model")}</option> : null}
               {routes.map((route) => <option key={route.routeId} value={route.routeId}>{route.label} · {route.imageModel}</option>)}
             </select></label>
@@ -408,7 +408,7 @@ export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEd
           </div> : null}
         </li>)}
       </ol>
-      <div className="flex flex-wrap items-end gap-2"><label className="grid min-w-0 flex-1 gap-1 text-sm">{bt("추가할 단계", "Step to add")}<select aria-label={bt("추가할 단계", "Step to add")} className={FIELD} value={addedKind} onChange={(event) => {
+      <div className="flex flex-wrap items-end gap-2"><label className="grid min-w-0 flex-1 gap-1 text-sm">{bt("추가할 단계", "Step to add")}<select data-select-native aria-label={bt("추가할 단계", "Step to add")} className={FIELD} value={addedKind} onChange={(event) => {
         const value = event.target.value; if (value === "rotate" || value === "flip" || value === "resize" || value === "adjust" || value === "output" || value === "ai-image") setAddedKind(value);
       }}>{(["rotate", "flip", "resize", "adjust", "ai-image", "output"] as const).map((kind) => <option key={kind} value={kind}>{operationTitle(kind, bt)}</option>)}</select></label><button type="button" className={BUTTON} disabled={recipe.nodes.length >= CREATIVE_RECIPE_LIMITS.nodes} onClick={addNode}>{bt("단계 추가", "Add step")}</button></div>
     </fieldset>
