@@ -2,6 +2,7 @@
 import { createElement } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GenerativeAiOffError, generativeAiOffMessage } from "@/shared/ai/generative-ai-switch";
 import { PromoImageJobControls } from "./PromoImageJobControls";
 import { emptyPromoProject, type PromoProject } from "./promo-model";
 
@@ -81,5 +82,13 @@ describe("홍보 장면의 명시적 요청·검토·복구", () => {
     expect(signal?.aborted).toBe(true);
     await act(async () => { resolve(source); });
     expect(screen.queryByText("creatorMedia.promoJob.restoreWarning")).toBeNull(); expect(view.onApply).not.toHaveBeenCalled();
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 홍보 장면 화면", () => {
+  it("저장 공간이나 연결을 확인하라고 하지 않고 꺼 두었다고 알린다", async () => {
+    ui.submit.mockRejectedValueOnce(new GenerativeAiOffError()); show(); await open();
+    fireEvent.click(button("shorten")); fireEvent.click(screen.getByRole("checkbox")); fireEvent.click(button("submit"));
+    expect((await screen.findByRole("alert")).textContent).toBe(generativeAiOffMessage());
   });
 });

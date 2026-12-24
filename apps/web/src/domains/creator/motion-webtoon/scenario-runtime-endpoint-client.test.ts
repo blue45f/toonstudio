@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { deviceCompareAndSet, scenarioTestDatabase } from "./__tests__/scenario-device-database";
 import { scenarioDeviceKey } from "./scenario-device-store";
 
@@ -74,6 +75,7 @@ beforeEach(() => {
     );
 });
 afterEach(() => {
+  setGenerativeAiOn(true);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -379,5 +381,24 @@ describe("런타임 요청의 취소·응답 크기와 작업 재조회", () => 
         json({ video_url: "https://u:p@assets.example/video.mp4" })
       )
     ).toMatchObject({ ok: false });
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 ComfyUI 접수", () => {
+  it("보내지 않은 작업을 접수했다고 답하지 않는다", async () => {
+    const fetcher = vi.fn<ScenarioFetchFn>().mockResolvedValue(json({ prompt_id: "job-1" }));
+    setGenerativeAiOn(false);
+    expect(await executeLiveComfyContiRender(comfy, fetcher)).toEqual({ ok: false, reasonKo: generativeAiOffMessage(), submitted: false });
+    expect(fetcher).not.toHaveBeenCalled();
+    setGenerativeAiOn(true);
+    fetcher.mockImplementationOnce(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    expect(await executeLiveComfyContiRender(comfy, fetcher)).toMatchObject({ ok: false, submitted: false });
+  });
+
+  it("이미 접수한 작업은 꺼도 같은 작업 번호로 조회한다", async () => {
+    setGenerativeAiOn(false);
+    const fetcher = vi.fn<ScenarioFetchFn>().mockResolvedValue(json({}));
+    expect(await executeLiveComfyContiRender({ ...comfy, resumePromptId: "job-1" }, fetcher)).toEqual({ ok: true, status: "pending", promptId: "job-1" });
+    expect(fetcher.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([["http://localhost:8188/history/job-1", undefined]]);
   });
 });

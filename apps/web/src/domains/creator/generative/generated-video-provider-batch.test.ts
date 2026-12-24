@@ -7,6 +7,7 @@ import { GeneratedVideoProviderHttpError } from "./generated-video-provider";
 import { createGeneratedVideoProviderManager } from "./generated-video-provider-manager";
 import { createGeneratedVideoProviderRepository } from "./generated-video-provider-store";
 import { pendingGeneratedVideoReceipts, releaseGeneratedVideoReceipt } from "./generated-video-submission-receipts";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 const client = vi.hoisted(() => ({ submit: vi.fn(), poll: vi.fn(), cancel: vi.fn(), download: vi.fn() }));
 vi.mock("./generated-video-provider", async (importOriginal) => ({ ...await importOriginal<typeof import("./generated-video-provider")>(), submitGeneratedVideoProvider: client.submit, pollGeneratedVideoProvider: client.poll, cancelGeneratedVideoProvider: client.cancel, downloadGeneratedVideoProvider: client.download }));
@@ -33,7 +34,7 @@ beforeEach(() => {
   let sequence = 0; client.submit.mockReset().mockImplementation(async () => `batch-request-${++sequence}`);
   client.poll.mockReset().mockResolvedValue("queued"); client.cancel.mockReset().mockResolvedValue("cancel-requested"); client.download.mockReset().mockResolvedValue(video());
 });
-afterEach(() => { for (const receipt of pendingGeneratedVideoReceipts(scope)) releaseGeneratedVideoReceipt(receipt.reservation); vi.restoreAllMocks(); });
+afterEach(() => { for (const receipt of pendingGeneratedVideoReceipts(scope)) releaseGeneratedVideoReceipt(receipt.reservation); vi.restoreAllMocks(); setGenerativeAiOn(true); });
 
 describe("일괄 영상의 보관·제한·중단·복원", () => {
   it("모든5컷 원본을 보관한 뒤 첫 POST를 하고3개만 진행하며 완료 원본 검증 뒤 다음 컷을 접수한다", async () => {
@@ -135,5 +136,42 @@ describe("일괄 영상의 보관·제한·중단·복원", () => {
     const event = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(event); expect(event.defaultPrevented).toBe(true);
     h.manager.dispose(); fail = false; const restored = createGeneratedVideoProviderManager(h.options); await restored.initialize();
     expect((await jobs(h))[0]?.providerRequestId).toBe("batch-request-1"); expect(pendingGeneratedVideoReceipts(scope)).toEqual([]); expect(client.submit).toHaveBeenCalledOnce();
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 일괄 영상", () => {
+  it("꺼져 있으면 준비 기록부터 만들지 않는다", async () => {
+    const h = harness(); setGenerativeAiOn(false); await h.manager.startBatch(items());
+    expect(client.submit).not.toHaveBeenCalled(); expect(await jobs(h)).toEqual([]); expect(await h.cas.list()).toEqual([]);
+    expect(h.manager.getSnapshot()).toMatchObject({ activeBatchId: null, error: generativeAiOffMessage() });
+  });
+  it("접수하던 도중에 끄면 보내던 컷은 영수증까지 남기고 나머지는 준비 상태로 두었다가 다시 켠 뒤 이어서 접수한다", async () => {
+    const h = harness();
+    client.submit.mockImplementationOnce(async () => { setGenerativeAiOn(false); return "sent-before-off"; });
+    await h.manager.startBatch(items());
+    expect(client.submit).toHaveBeenCalledOnce();
+    expect((await jobs(h)).map((job) => job.state)).toEqual(["queued", "prepared", "prepared", "prepared", "prepared"]);
+    expect((await jobs(h))[0]?.providerRequestId).toBe("sent-before-off");
+    expect(h.manager.getSnapshot().activeBatchId).toBeNull(); expect(h.manager.getSnapshot().error).toMatch(/꺼 두어서 남은 컷/u);
+
+    await h.manager.resumeBatch(await batchId(h), true);
+    expect(client.submit).toHaveBeenCalledOnce(); expect(h.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true); await h.manager.resumeBatch(await batchId(h), true);
+    expect(client.submit).toHaveBeenCalledTimes(3);
+    expect((await jobs(h)).map((job) => job.state)).toEqual(["queued", "queued", "queued", "prepared", "prepared"]);
+  });
+  it("보내는 길에서 막힌 컷도 준비 상태로 되돌린다", async () => {
+    const h = harness();
+    client.submit.mockImplementationOnce(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    await h.manager.startBatch(items());
+    expect((await jobs(h)).map((job) => job.state)).toEqual(Array(5).fill("prepared"));
+    expect(h.manager.getSnapshot().error).not.toContain("자동 재접수");
+  });
+  it("꺼져 있어도 끝난 컷의 원본은 받아 두고 다음 컷만 접수하지 않는다", async () => {
+    const h = harness(); await h.manager.startBatch(items()); const first = (await jobs(h))[0]; if (!first) throw new Error("fixture 누락");
+    setGenerativeAiOn(false); client.poll.mockResolvedValueOnce("completed"); await h.manager.refresh(first.id);
+    expect((await jobs(h)).map((job) => job.state)).toEqual(["completed", "queued", "queued", "prepared", "prepared"]);
+    expect(client.submit).toHaveBeenCalledTimes(3); expect(h.manager.getSnapshot().error).toMatch(/꺼 두어서 남은 컷/u);
+    await h.manager.cancelBatch(await batchId(h)); expect(client.cancel).toHaveBeenCalledTimes(2);
   });
 });

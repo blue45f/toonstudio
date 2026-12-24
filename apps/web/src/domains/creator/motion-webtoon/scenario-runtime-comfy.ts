@@ -1,3 +1,5 @@
+import { assertGenerativeAiOn, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
+
 import {
   validatedScenarioImage,
   validatedScenarioVideo,
@@ -126,6 +128,7 @@ export async function executeLiveComfyContiRender(
           params.checkpointOverride
         );
       }
+      assertGenerativeAiOn();
       submitted = true;
       promptId = await withRuntimeResponse(
         fetchImpl,
@@ -268,7 +271,8 @@ export async function executeLiveComfyContiRender(
         "ComfyUI 작업을 확인하지 못했어요. 같은 작업 번호로 다시 조회할 수 있어요."
       ),
       ...(promptId ? { promptId } : {}),
-      submitted,
+      // 꺼 두어서 막힌 요청은 나가지 않았다. «접수 미확인» 영수증을 남기면 다음 접수까지 막는다.
+      submitted: submitted && !isGenerativeAiOffError(error),
     };
   }
 }

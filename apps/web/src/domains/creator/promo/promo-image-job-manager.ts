@@ -1,3 +1,5 @@
+import { assertGenerativeAiOn, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
+
 import {
   cancelPersonalInferenceJob, downloadPersonalInferenceArtifact, lookupPersonalInferenceJob,
   personalInferenceCapabilities, PersonalInferenceError, submitPersonalInferenceJob, validatePersonalInferenceJob,
@@ -53,9 +55,11 @@ export function createPromoImageJobManager({ scope, storage, client = promoImage
   async function submitPrepared(entry: PromoJobReceipt) {
     guard();
     let result: PersonalInferenceJob;
-    try { result = await client.submit(entry.request, entry.id, signal, scope); }
+    try { assertGenerativeAiOn(); result = await client.submit(entry.request, entry.id, signal, scope); }
     catch (cause) {
       guard();
+      // 꺼 두어서 보내지 않은 요청이다. «준비» 상태로 두면 확인할 것이 없는데도 새 작업을 막는다.
+      if (isGenerativeAiOffError(cause)) { await save(entry, { ...entry, submission: "rejected" }); throw cause; }
       if (cause instanceof PersonalInferenceError && cause.admissionRejected) {
         await save(entry, { ...entry, submission: "rejected" }); throw new PromoJobError("runtime", { cause });
       }
@@ -66,7 +70,7 @@ export function createPromoImageJobManager({ scope, storage, client = promoImage
     return save(entry, { ...entry, submission: "accepted", job: jobFor(result) });
   }
   async function submit(project: PromoProject, text: string, consent: boolean) {
-    guard(); if (!consent) throw new PromoJobError("consent");
+    guard(); assertGenerativeAiOn(); if (!consent) throw new PromoJobError("consent");
     const existing = await read(); if (existing.some(promoJobActive)) throw new PromoJobError("blocked");
     const original = parsePromoProject(project); const scenes = promoImageScenes(text, original);
     const request = promoImageRequest(original, scenes, randomPromoImageSeed());
@@ -78,7 +82,7 @@ export function createPromoImageJobManager({ scope, storage, client = promoImage
       project: source, scenes, request, submission: "prepared", job: null, files: [],
     };
     // 검증한 복구 스냅샷과 요청 본문·키의 원자적 저장이 완료되기 전에는 생성 POST가 없다.
-    await storage.project(prepared, signal); guard();
+    await storage.project(prepared, signal); guard(); assertGenerativeAiOn();
     return submitPrepared(await save(null, prepared));
   }
   async function refresh(receipt: PromoJobReceipt) {
@@ -103,6 +107,7 @@ export function createPromoImageJobManager({ scope, storage, client = promoImage
     await storage.project(saved, signal); guard();
     const found = await client.lookup(saved.id, signal, scope); guard();
     if (found) return save(saved, { ...saved, submission: "accepted", job: jobFor(found) });
+    assertGenerativeAiOn();
     // 사용자 명시 재전송만, 저장된 payload/key 그대로. 다른 탭의 변경은 원자적 비교에서 거절한다.
     return submitPrepared(await save(saved, { ...saved, submission: "prepared" }));
   }

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GenerativeAiOffError, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { captureDubbingAudio, dubbingWave } from "./creative-dubbing-audio";
 import { attachDubbingId, clearDubbingReceipt, pollDubbingJob, readDubbingReceipt, submitDubbingJob, type DubbingReceipt, type DubbingSlot } from "./creative-dubbing";
 import type { CreativeReference } from "./creative-provider-schema";
@@ -24,7 +25,7 @@ function mockQueue(...responses: unknown[]) {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json(responses.shift()));
   return { signal: new AbortController().signal, current: () => true, fetch };
 }
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); setGenerativeAiOn(true); });
 
 describe("더빙 전사·음성 합성", () => {
   it("무동의, 잘못된 음원, 잘못된 속도, 세션 변경은 전송 전에 중단한다", async () => {
@@ -116,5 +117,30 @@ describe("기기 내 음성 처리", () => {
     owner.abort();
     await expect(promise).rejects.toMatchObject({ name: "AbortError" });
     expect(stop).toHaveBeenCalledTimes(1); expect(onStart).not.toHaveBeenCalled();
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 더빙", () => {
+  it("음성 합성은 접수증을 남기지 않고 보내지 않으며, 다시 켜면 접수한다", async () => {
+    const slot = memory(); const deps = mockQueue({ request_id: receipt.id }); setGenerativeAiOn(false);
+    await expect(submitDubbingJob(request, "key", slot, deps)).rejects.toThrow(GenerativeAiOffError);
+    expect(await slot.read()).toBeNull(); expect(deps.fetch).not.toHaveBeenCalled();
+    setGenerativeAiOn(true); expect(await submitDubbingJob(request, "key", slot, deps)).toMatchObject({ id: receipt.id });
+  });
+
+  it("접수증을 적은 뒤 끄거나 보내는 길에서 막히면 접수증을 지워 다음 접수를 막지 않는다", async () => {
+    const slot = memory(); const deps = mockQueue();
+    const offAfterReceipt: DubbingSlot = { read: slot.read, async swap(expected, next) { const done = await slot.swap(expected, next); if (next) setGenerativeAiOn(false); return done; } };
+    await expect(submitDubbingJob(request, "key", offAfterReceipt, deps)).rejects.toThrow(GenerativeAiOffError);
+    expect(await slot.read()).toBeNull(); expect(deps.fetch).not.toHaveBeenCalled(); setGenerativeAiOn(true);
+    deps.fetch.mockImplementationOnce(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    await expect(submitDubbingJob(request, "key", slot, deps)).rejects.toThrow(GenerativeAiOffError);
+    expect(await slot.read()).toBeNull();
+  });
+
+  it("받아쓰기와 이미 접수한 결과의 조회는 꺼도 된다", async () => {
+    const slot = memory(); const deps = mockQueue({ request_id: "script-1" }, { ...done, request_id: "script-1" }, { text: "대사" }); setGenerativeAiOn(false);
+    const accepted = await submitDubbingJob({ kind: "transcribe", confirmed: true, audio }, "key", slot, deps);
+    expect(await pollDubbingJob(accepted, "key", deps)).toEqual({ state: "transcribed", text: "대사" });
   });
 });

@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GenerativeAiOffError, generativeAiOffMessage } from "@/shared/ai/generative-ai-switch";
 import { CreativeDubbingSource } from "./CreativeDubbingSource";
 import type { CreativeReference } from "./creative-provider-schema";
 
@@ -16,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   poll: vi.fn(),
   clear: vi.fn(),
 }));
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko, translateBilingualPair: (_scope: string, ko: string) => ko }));
 vi.mock("@/shared/ai/user-ai-store", () => ({
   useUserAi: () => ({ revision: mocks.revision }),
   getUserAiSnapshot: () => ({ revision: mocks.revision, configuration: {} }),
@@ -132,5 +133,19 @@ describe("더빙 입력", () => {
     expect(screen.queryByText("이 음성 사용")).toBeNull();
     expect(mocks.submit).not.toHaveBeenCalled();
     await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(false));
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 더빙 입력", () => {
+  it("합성이 막히면 요청을 확인하라고 하지 않고 꺼 두었다고 알린다", async () => {
+    mocks.submit.mockRejectedValueOnce(new GenerativeAiOffError());
+    setup();
+    fireEvent.change(screen.getByRole("textbox", { name: "더빙 대본" }), { target: { value: "대사" } });
+    const consent = screen.getByRole("checkbox", { name: /MiniMax/ });
+    await waitFor(() => expect(consent.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(consent);
+    click("대본으로 음성 합성");
+    expect(await screen.findByText(generativeAiOffMessage())).toBeTruthy();
+    expect(screen.queryByText("음성 합성 요청을 확인해 주세요.")).toBeNull();
   });
 });
