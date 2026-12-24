@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
   LayeredStageCharacterSheetRequest,
@@ -8,6 +8,9 @@ import {
   TOONSPECTRUM_CSRF_HEADER,
   TOONSPECTRUM_CSRF_HEADER_VALUE,
 } from "@toonstudio/contracts/security/csrf";
+
+import { guardGenerativeAiRequests } from "@/shared/ai/generative-ai-request-guard";
+import { generativeAiOffMessage, isGenerativeAiOffError, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 import {
   LAYERED_TEST_STATUS,
@@ -221,4 +224,17 @@ it("응답 헤더 뒤 본문을 읽다가 취소해도 AbortError를 그대로 �
   vi.spyOn(response, "json").mockRejectedValue(aborted);
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
   await expect(createLayeredStageApiClient(fetchImpl).status()).rejects.toBe(aborted);
+});
+
+describe("생성형 AI를 꺼 두었을 때의 레이어 생성 API", () => {
+  afterEach(() => { setGenerativeAiOn(true); vi.unstubAllGlobals(); });
+
+  it("보내지 않고, 부른 쪽이 «꺼 두어서»인 것을 알아볼 수 있는 오류를 준다", async () => {
+    const network = vi.fn<typeof fetch>();
+    vi.stubGlobal("location", new URL("https://www.toonstudio.cloud/studio")); vi.stubGlobal("fetch", guardGenerativeAiRequests(network));
+    setGenerativeAiOn(false);
+    const error = await createLayeredStageApiClient().character(character).catch((cause: unknown) => cause);
+    expect(isGenerativeAiOffError(error)).toBe(true); expect(error).toMatchObject({ message: generativeAiOffMessage(), status: 403 });
+    expect(network).not.toHaveBeenCalled();
+  });
 });

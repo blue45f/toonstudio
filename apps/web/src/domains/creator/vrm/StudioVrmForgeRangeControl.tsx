@@ -1,5 +1,7 @@
 import { Minus, Plus, RotateCcw } from "lucide-react";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioVrmForgeRangeControlProps {
   readonly label: string;
   readonly hint?: string;
@@ -131,7 +133,7 @@ export function StudioVrmForgeRangeControl({
         <button
           type="button"
           aria-label={`${label} 기본값으로 복원`}
-          title={`기본값 ${displayValue(normalizedDefault, step, unit)}로 복원`}
+          title={resolveJosa`기본값 ${displayValue(normalizedDefault, step, unit)}(으)로 복원`}
           className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-bold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30"
           disabled={disabled || atDefault}
           onClick={() => commit(normalizedDefault)}

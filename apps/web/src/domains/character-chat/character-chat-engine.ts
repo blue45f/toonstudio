@@ -13,6 +13,7 @@
  * 같은 성공/실패 결과 타입을 돌려줘 호출부가 try/catch 없이 분기할 수 있게 한다.
  */
 
+import { generativeAiOffMessage, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import {
   completeUserAiTextDetailed,
   UserAiTransportError,
@@ -141,7 +142,9 @@ export function createByokCharacterChatEngine(
           code: notConfigured ? "not_configured" : "request_failed",
           error: notConfigured
             ? NOT_CONFIGURED_MESSAGE
-            : "캐릭터 답변을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+            : isGenerativeAiOffError(error)
+              ? generativeAiOffMessage()
+              : "캐릭터 답변을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.",
         };
       }
       const trimmed = raw.trim();

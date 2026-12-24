@@ -280,7 +280,7 @@ describe("buildBg3dMultiPassPsd", () => {
     const layers = sceneLayers();
     expect(() =>
       buildBg3dMultiPassPsd({ title: "x", width: 4096, height: 4096, layers }),
-    ).toThrow("크기가 4096×4096와 맞지 않아요");
+    ).toThrow("크기가 4096×4096과 맞지 않아요");
   });
 
   it("hidden 레이어도 영수증에는 모두 기록된다", () => {

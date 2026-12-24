@@ -19,7 +19,7 @@ export const STUDIO_PROJECT_SECTION_VIEWS = {
   assets: ["project", "series", "team", "installed", "missing", "rights"],
   review: ["inbox", "comments", "requests", "approvals", "versions", "compare", "share"],
   export: ["preflight", "targets", "localization", "packages", "history", "analytics"],
-  settings: ["general", "team", "automation", "defaults", "archive"],
+  settings: ["general", "team", "archive"],
 } as const;
 
 export type StudioProjectSection = keyof typeof STUDIO_PROJECT_SECTION_VIEWS;
@@ -86,8 +86,6 @@ export const STUDIO_PROJECT_VIEW_LABELS: Readonly<
   settings: Object.freeze({
     general: { ko: "프로젝트 정보", en: "General" },
     team: { ko: "팀·권한", en: "Team & permissions" },
-    automation: { ko: "자동 작업", en: "Automation" },
-    defaults: { ko: "기본 설정", en: "Defaults" },
     archive: { ko: "보관·삭제", en: "Archive & delete" },
   }),
 });

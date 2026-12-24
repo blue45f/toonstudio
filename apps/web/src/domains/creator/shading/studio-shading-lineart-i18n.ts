@@ -65,7 +65,7 @@ registerI18nLocaleEntries("en", {
   "studio.shadingLineArt.error.changed": "The line art changed. Try again in a moment.",
   "studio.shadingLineArt.error.stillLoading": "Still reading the line art. Try again once it's done.",
   "studio.shadingLineArt.unavailableTarget": "Couldn't read the image pixels, so shading runs without line art. Try selecting the image layer again.",
-  "studio.shadingLineArt.targetSkewed": "Line art can't be aligned to a skewed image. Remove the skew to use it.",
+  "studio.shadingLineArt.targetSkewed": "Line art can't be aligned to a slanted image. Remove the slant to use it.",
   "studio.shadingLineArt.rawNote": "Filters and effects on the line art layer are ignored; the original lines are read.",
   "studio.shadingLineArt.unavailable.skewed": "skewed — can't use",
   "studio.shadingLineArt.unavailable.masked": "layer mask on — can't use",

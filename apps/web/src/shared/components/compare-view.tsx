@@ -18,6 +18,7 @@ import { statsAreEstimated } from "@/shared/lib/estimate";
 import { STATUS_LABEL } from "@/shared/lib/taxonomy";
 import { buildThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-remix-bridge";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -421,7 +422,8 @@ function VerdictBanner({ a, b }: { a: Title; b: Title }) {
           </p>
         ) : (
           <p className="mt-1 text-pretty text-sm font-semibold text-fg">
-            <span className="text-accent">{winnerTitle?.title}</span>이(가) 주요 지표 {verdict.total}개 중{" "}
+            <span className="text-accent">{winnerTitle?.title}</span>
+            {resolveJosa("이(가)", winnerTitle?.title)} 주요 지표 {verdict.total}개 중{" "}
             <span className="numeral">{winnerWins}</span>개에서 앞서요
             <span className="font-normal text-fg-3">
               {" "}

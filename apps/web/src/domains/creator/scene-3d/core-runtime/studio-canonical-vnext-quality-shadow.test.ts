@@ -167,15 +167,15 @@ describe("Studio canonical vNext quality shadow", () => {
     expect(releaseEnd).toBeGreaterThan(releaseStart);
     const release = page.slice(releaseStart, releaseEnd);
 
-    expect(page).toContain('from "../brush/canonical-quality-shadow"');
+    // 제품에서는 켜지지 않는 비교라, 편집기를 열 때는 켜졌는지만 아는 작은 파일을 받고 비교 코드는 켜졌을 때 불러온다.
+    expect(page).toContain('from "../brush/canonical-quality-shadow-installed"');
+    expect(page).not.toContain('from "../brush/canonical-quality-shadow"');
     expect(page).toContain("const finishDrawingPointer = createStudioCuttoonStagePointerFinishHandler(h, api);");
     expect(release).toContain("const finished = releasePlan.stroke");
     expect(release).toContain("if (hasStudioCanonicalVNextQualityShadowRuntime())");
-    expect(release).toContain(
-      "void submitStudioCanonicalVNextQualityShadowFinalParity({",
-    );
-    expect(release).toContain("element: finished");
-    expect(release).toContain("}).catch(() => undefined)");
+    expect(release).toContain('void import("../brush/canonical-quality-shadow")');
+    expect(release).toContain("submitStudioCanonicalVNextQualityShadowFinalParity({ element: finished })");
+    expect(release).toContain(".catch(() => undefined)");
     expect(page.match(/submitStudioCanonicalVNextQualityShadowFinalParity\(/gu))
       .toHaveLength(1);
     expect(page.slice(pointerStart, releaseStart)).not.toContain(

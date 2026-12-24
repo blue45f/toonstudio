@@ -295,7 +295,7 @@ describe("스토리 아틀리에 드라마투르기 시각 대본 변환 · OKLa
       "text/plain;charset=utf-8",
     );
     expect(zipDownloadSpy).toHaveBeenCalledWith(
-      expect.stringMatching(/kakao-720-master\.zip$/u),
+      expect.stringMatching(/kakao-720-storyboard\.zip$/u),
       expect.any(Uint8Array),
     );
 

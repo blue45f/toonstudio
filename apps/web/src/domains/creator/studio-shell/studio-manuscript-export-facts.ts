@@ -152,3 +152,41 @@ export async function loadPersistedManuscriptExportFacts(
     return syncFallback;
   }
 }
+
+/** 저장된 문서의 실제 캔버스. 여러 쪽은 첫 쪽의 폭에 맞춰 이어 붙인 세로로 센다. */
+export interface SavedDocumentCanvas {
+  readonly width: number;
+  readonly height: number;
+  readonly pageCount: number;
+}
+
+/** 이 기기에 저장된 문서의 크기를 읽는다. 저장본이 없거나 읽지 못하면 null이다. */
+export async function readSavedDocumentCanvas(
+  storage: Storage,
+  projectId: string,
+  document: StudioProjectDocumentEntry,
+  authUserId: string | null,
+): Promise<SavedDocumentCanvas | null> {
+  try {
+    const project = readStudioProjectLibrary(storage).projects.find((item) => item.id === projectId);
+    const [snapshot] = await collectStudioProjectWorkspaceSnapshots({
+      storage,
+      projectId,
+      documents: [document],
+      authUserId,
+      allowGuestFallback: false,
+      lastOpenedDocumentId: project?.lastOpenedDocumentId ?? null,
+    });
+    const pages = snapshot?.payload.pagesList;
+    const first = pages?.[0];
+    if (!pages || !first) return null;
+    const width = studioPageCanvasWidth(first);
+    const height = pages.reduce(
+      (sum, page) => sum + Math.max(1, Math.round((positiveIntOrFallback(page.canvasH, 1280) * width) / studioPageCanvasWidth(page))),
+      0,
+    );
+    return Object.freeze({ width, height, pageCount: pages.length });
+  } catch {
+    return null;
+  }
+}

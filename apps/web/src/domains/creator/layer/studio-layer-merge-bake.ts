@@ -13,6 +13,8 @@ import { isStudioBlendModeId } from "@toonstudio/contracts/studio-blend-mode";
 import { fitsStudioRasterCapture, studioRasterCaptureBudget } from "../render/studio-raster-capture-budget";
 import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
 
+import { layerNames, layerNotices } from "./studio-layer-notices";
+
 import type { StudioLayerBounds, StudioLayerMergePlan } from "./studio-layer-merge";
 
 export interface StudioMergeBakeImageSource {
@@ -135,7 +137,7 @@ export function planStudioMergeBakeMode(
   if (!studioMergeSourcesAreRasterizable(sources)) {
     return {
       mode: "group",
-      reason: "이미지 외 요소가 포함되어 비파괴 그룹으로 묶어요.",
+      reason: layerNotices.bakeAsGroup(),
     };
   }
   return { mode: "raster" };
@@ -207,7 +209,7 @@ export async function bakeStudioMergeComposite(input: {
     .sort((a, b) => a.zIndex - b.zIndex)
     .map((entry) => sources.find((source) => source.id === entry.id))
     .filter((source): source is StudioMergeBakeImageSource => Boolean(source));
-  if (ordered.length < 2) return { ok: false, reason: "병합할 이미지 소스가 부족해요." };
+  if (ordered.length < 2) return { ok: false, reason: layerNotices.bakeNeedsImages() };
 
   const bounds = studioMergeBoundsFromSources(ordered, plan.bounds);
   const width = Math.max(1, Math.ceil(bounds.width));
@@ -252,7 +254,7 @@ export async function bakeStudioMergeComposite(input: {
     // Decode in order, as before. Unbounded concurrent decode of large images can exhaust memory.
     for (const { id, src = "" } of ordered) images.set(id, await input.loadImage(src));
   } catch {
-    return { ok: false, reason: "이미지 소스를 불러오지 못했어요." };
+    return { ok: false, reason: layerNotices.bakeImageFailed() };
   }
   /** 장을 하나라도 만들지 못하면 합치지 않는다. 모드를 빼고 합치면 보이던 그림과 달라진다. */
   const createSheet = (): CanvasRenderingContext2D => {
@@ -347,14 +349,14 @@ export async function bakeStudioMergeComposite(input: {
         width,
         height,
         rotation: 0,
-        name: upperBlend ? `확장 블렌드 ${extendedBlendModeLabel(upperBlend.mode)}` : plan.resultName,
+        name: upperBlend ? layerNames.extendedBlend(upperBlend.mode, extendedBlendModeLabel(upperBlend.mode)) : plan.resultName,
         opacity: 1,
         ...(kept ? { blendMode: kept } : {}),
         ...(lowest?.clipBelow ? { clipBelow: true } : {}),
       },
     };
   } catch {
-    return { ok: false, reason: "병합 이미지를 인코딩하지 못했어요." };
+    return { ok: false, reason: layerNotices.bakeEncodeFailed() };
   }
 }
 

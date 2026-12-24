@@ -9,7 +9,7 @@ import { selectQuickBrushes, type StudioSavedBrush } from "../brush/studio-brush
 import { StudioMaterialBrushThumbnail } from "../brush/StudioMaterialBrushThumbnail";
 
 import { cx } from "@/shared/lib/cx";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioSavedBrushShelfProps {
   brushes: readonly StudioSavedBrush[];
@@ -36,6 +36,8 @@ export function StudioSavedBrushShelf({
   onApply,
   onManage,
 }: StudioSavedBrushShelfProps) {
+  const bt = useBilingual("studio.brushShelf");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const t = useBilingual("StudioSavedBrushShelf");
   const retryLabel = t("다시 시도", "Retry");
   const dismissLabel = t("닫기", "Dismiss");
@@ -82,13 +84,13 @@ export function StudioSavedBrushShelf({
     }
     if (result.status === "rebuilt-v6-receipt") {
       if (failureState !== null) setFailureState(null);
-      setRecoveryMessage(`"${target.name}" 엔진 영수증을 자동 복구해 캔버스에 연결했어요.`);
+      setRecoveryMessage(say("\"{name}\" 엔진 영수증을 자동 복구해 캔버스에 연결했어요.", "Repaired “{name}” and switched to it.", { name: target.name }));
       if (restoreFocus) restoreFocusToBrushChip(target.id);
       return;
     }
     if (result.status === "sanitized-snapshot") {
       if (failureState !== null) setFailureState(null);
-      setRecoveryMessage(`"${target.name}" 설정 범위를 안전 값으로 보정해 연결했어요.`);
+      setRecoveryMessage(say("\"{name}\" 설정 범위를 안전 값으로 보정해 연결했어요.", "Fixed out-of-range settings in “{name}” and switched to it.", { name: target.name }));
       if (restoreFocus) restoreFocusToBrushChip(target.id);
       return;
     }
@@ -167,11 +169,11 @@ export function StudioSavedBrushShelf({
   }
 
   return (
-    <section ref={sectionRef} className="mb-2.5" aria-label="고정 및 최근 브러시">
+    <section ref={sectionRef} className="mb-2.5" aria-label={bt("고정 및 최근 브러시", "Pinned and recent brushes")}>
       <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <p className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-3">
-            <Pin size={11} aria-hidden /> 고정·최근
+            <Pin size={11} aria-hidden />{" "}{bt("고정·최근", "Pinned · recent")}
             <span className="tabular-nums text-fg-2">{quickBrushes.length}/8</span>
           </p>
           {activePresetLabel ? (
@@ -180,7 +182,7 @@ export function StudioSavedBrushShelf({
               aria-live="polite"
               className="truncate rounded-md bg-accent-soft/40 px-1.5 py-0.5 text-xs font-semibold text-fg-2"
             >
-              현재 적용: {activePresetLabel}
+              {say("현재 적용: {name}", "In use: {name}", { name: activePresetLabel })}
             </span>
           ) : null}
         </div>
@@ -191,7 +193,7 @@ export function StudioSavedBrushShelf({
             onClick={onManage}
             className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <SlidersHorizontal size={13} aria-hidden /> 저장·관리
+            <SlidersHorizontal size={13} aria-hidden />{" "}{bt("저장·관리", "Save and manage")}
           </button>
         ) : null}
       </div>
@@ -202,12 +204,12 @@ export function StudioSavedBrushShelf({
           onClick={onManage}
           className="flex min-h-14 w-full items-center justify-center rounded-xl border border-dashed border-line px-3 text-center text-xs leading-relaxed text-fg-3 hover:border-accent/60 hover:bg-accent-soft/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          브러시를 저장하거나 고정하면 이 선반에서 바로 꺼내 쓸 수 있어요.
+          {bt("브러시를 저장하거나 고정하면 이 선반에서 바로 꺼내 쓸 수 있어요.", "Save or pin a brush to reach it quickly from here.")}
         </button>
       ) : (
         <div
           role="toolbar"
-          aria-label="고정 및 최근 빠른 브러시 목록"
+          aria-label={bt("고정 및 최근 빠른 브러시 목록", "Quick list of pinned and recent brushes")}
           className="-mx-1 flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain px-1 pb-1 pr-8 [mask-image:linear-gradient(to_right,#000_0%,#000_calc(100%-1.5rem),transparent_100%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {quickBrushes.map((brush, index) => {
@@ -227,7 +229,7 @@ export function StudioSavedBrushShelf({
                 onFocus={() => setFocusedBrushId(brush.id)}
                 onKeyDown={(event) => handleShelfKeyDown(event, index)}
                 aria-pressed={active}
-                aria-label={`${brush.name} 브러시 적용, ${brush.strokeWidth}px, ${Math.round(brush.brushOpacity * 100)}퍼센트`}
+                aria-label={say("{name} 브러시 적용, {width}px, {opacity}퍼센트", "Use {name}, {width}px, {opacity} percent", { name: brush.name, width: brush.strokeWidth, opacity: Math.round(brush.brushOpacity * 100) })}
                 className={cx(
                   "relative flex min-h-14 w-[5.4rem] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl border px-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                   active

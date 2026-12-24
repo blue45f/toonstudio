@@ -25,6 +25,7 @@ import {
 import {
   buildStudioInspectorAsideRestHandlers, buildStudioLazyPanelStackRestHandlers
 } from "../../cuttoon-edit/studio-host-surface-handlers";
+import { canPatchStudioLayers } from "../../team-collab/studio-scoped-write-mutation";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
 import type { WorkspacePanelsSlice } from "./useWorkspacePanelsSlice";
@@ -120,7 +121,7 @@ export function usePanelHandlersSlice({
     activeSurfaceReviewLockedRef, setWebtoonTheme, setBg, setBgGrad, setCanvasH, setPaperGrainKind,
     setPaperGrainVisible, applyPaperTintBackground, patchPageGrade, applyPageGrade, resetPageGrade,
     ensureWebtoonGuidesLoaded, setHistoryPanelOpen, poserInitialElementId, setPageReviewOpen, setCommentsOpen,
-    setTeamPanelOpen, bg3dOpen, setBg3dOpen, setStoryboardGridOpen, setTimelineOpen, setTimelinePlaying
+    setTeamPanelOpen, bg3dOpen, setBg3dOpen, setStoryboardGridOpen, setTimelineOpen, setTimelinePlaying, studioCommentViewDocument
   } = artboardMacroSlice;
   const {
     refreshStudioTeamComments, setDrawingPaletteLayout, isMobile, isTablet, mobileSheet, setMobileSheet, mobileBrushDockButtonRef,
@@ -179,7 +180,7 @@ export function usePanelHandlersSlice({
     applyStudioArtboardSize, applyWriterRoomCanvasPlan, loadSharedAssets, loadMoreSharedAssets, onShareAsset,
     onUseSharedAsset, onDeleteSharedAsset, onReportSharedAsset, commit, commitCoalesced, drawingPractice
   } = pageCommitAndSharingSlice;
-  const { patchPageReview, patchEl, applyMagicResizePreset, disarmAllPixelTools } = elementMutationSlice;
+  const { patchPageReview, patchEl, applyMagicResizePreset, applyPageMove, disarmAllPixelTools } = elementMutationSlice;
   const {
     requestInspectorColorSample, toggleBubbleAnchorPick, detachBubbleAnchor, addAdvancedRuler,
     duplicateAdvancedRuler, addVanishingPointHandler, alignPerspectiveToEyeLevel, patchAdvancedRuler,
@@ -194,13 +195,13 @@ export function usePanelHandlersSlice({
     addBuiltinRasterAsset
   } = layerAndSceneInsertionSlice;
   const {
-    insertStockImage, splitFrameSelected, addFocusLines, addSpeedLines, yieldQuickStart, removeSelected,
+    insertStockImage, splitCut, splitFrameSelected, mergeSelectedCuts, addFocusLines, addSpeedLines, yieldQuickStart, removeSelected,
     studioAuthoringCommands, duplicateSelected, commitShotTag, alignSelected, flipSelected,
     rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, reorder, undo, redo
   } = authoringHistorySlice;
   const {
     zoomToSelection, fitCanvasToWidth, resetView, setActualPixelView, spawnCenter, addText, addBubble,
-    addSticker, addSfxPreset, addBgScene
+    addShapedBubble, addSticker, addSfxPreset, addBgScene
   } = canvasInsertionSlice;
   const {
     onCancelAiBackground, onGenerateAiBackground, applyAiAssistPresetPrompt, onColorizeSelected,
@@ -240,14 +241,16 @@ export function usePanelHandlersSlice({
   } = rasterFilterDialogSlice;
   const { createEditableRasterCopyForInspector } = mainMenuSlice;
   const {
-    handleCopyToClipboard, handleDownload, handleDownloadAll, exportCurrentPageToRasterInterchange,
-    exportCurrentPageImageAssets, handleCapturePagesForPreset, handleCapturePagesForIndices,
-    handleExportPresetSlices, executePublishPackageExport, captureTimelapseStep, handleTimelapseRecordingStart,
-    handleTimelapseRecordingEnd, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
-    exportCurrentPageToInkMl, exportCurrentPageToWillV1, exportCurrentPageToPsd,
+    captureTimelapseStep, handleTimelapseRecordingStart, handleTimelapseRecordingEnd,
     downloadPublishPreflightReport, downloadPublishPackageManifest, downloadAiPublicSummary,
     currentStudioProjectSnapshot, reviewCapture
   } = quickActionsAndExportSlice;
+  const {
+    handleCopyToClipboard, handleDownload, handleDownloadAll, exportCurrentPageToRasterInterchange,
+    exportCurrentPageImageAssets, handleCapturePagesForPreset, handleCapturePagesForIndices,
+    handleExportPresetSlices, executePublishPackageExport, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
+    exportCurrentPageToInkMl, exportCurrentPageToWillV1, exportCurrentPageToPsd,
+  } = quickActionsAndExportSlice.artistExports;
   const {
     handleExportProject, handleExportProjectArchive, handleImportProject, handleImportProjectArchive,
     createNamedCheckpoint, removeNamedCheckpoint, restoreNamedCheckpoint, openOwnerFxPanel,
@@ -258,7 +261,8 @@ export function usePanelHandlersSlice({
   const { studioLayerCompHandlers } = layerCompSlice;
   const studioInspectorAsideHandlers = useStudioStableHandlers<StudioInspectorAsideHandlers>({
     ...buildStudioInspectorAsideRestHandlers({
-      activePageId: activePage.id, masterEditModeRef, collaborationDocumentLocked,
+      activePageId: activePage.id, layerComps: activePage.layerComps, commentThreads: studioCommentViewDocument.threads,
+      canPatchLayers: canPatchStudioLayers(collaborationAccessRef), masterEditModeRef, collaborationDocumentLocked,
       activeSurfaceReviewLocked, elements, groups, commit, setSelectedId,
       announceDrawingShortcut, setTimelinePlaying,
       forwarded: {
@@ -267,7 +271,7 @@ export function usePanelHandlersSlice({
       addFilterMask, addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler, alignPerspectiveToEyeLevel, alignSelected,
       zoomToSelection, flipSelected, rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,
       onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill, extractPixelSelectionToLayer, applyCropToSelectedImage,
-      applyDynamicsPreset, applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust, applyPixelSelectionContentTransform,
+      applyDynamicsPreset, applyMagicResizePreset, applyPageMove, applyPageGrade, applyPixelSelectionAdjust, applyPixelSelectionContentTransform,
       applySelectionFrameScale, applyPuppetWarpToSelectedImage, applySavedBrush, assignElementToGroup, changeInspectorLayout, clearHealCloneSource,
       clearPolyLassoDraft, captureStudioMutationTicket, canApplyStudioMutation, commit, commitCoalesced, createEditableRasterCopyForInspector,
       deleteFilterMask, deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected, ensureRecentColorsLoaded,
@@ -279,7 +283,7 @@ export function usePanelHandlersSlice({
       rememberEffectRecent, removeSelected, removeAdvancedRuler, removeBubbleShapePointFromInspector, removeVanishingPointHandler, reorder,
       resetIsometricOrigin, resetPageGrade, selectLayersFromNavigator, selectAdvancedRuler, setActiveAdvancedRuler, setBg, setBgGrad, setCanvasH,
       setPaperGrainKind, setPaperGrainVisible, applyPaperTintBackground, setDescription, setIsometricAngleDegClamped, setIsometricCellSizeClamped,
-      previewIsometricAngleDegClamped, previewIsometricCellSizeClamped, setPanelGutter, setTagsText, setTitle, setWebtoonTheme, splitFrameSelected,
+      previewIsometricAngleDegClamped, previewIsometricCellSizeClamped, setPanelGutter, setTagsText, setTitle, setWebtoonTheme, splitCut, splitFrameSelected,
       startEditText, toggleAdvancedFill, toggleLiquifyTool, toggleSmudgeTool, toggleDodgeBurnTool, toggleWetMixTool, toggleBubbleAnchorPick,
       toggleEffectFavorite, toggleFilterMaskEnabled, toggleIsometricGridActive, toggleLayerMaskEnabled, toggleLocalHidden, toggleLayerSolo,
       updateAdvancedFillSettings,
@@ -334,7 +338,7 @@ export function usePanelHandlersSlice({
 
   const studioToolBeltContentHandlers = useStudioStableHandlers<StudioToolBeltContentHandlers>({
     activatePrimaryCanvasTool, openFrameAnimationForSelected,
-    addBgScene, addBubble, addBuiltinRasterAsset, addCatalogElement, addEditableFrame,
+    addBgScene, addBubble, addShapedBubble, addBuiltinRasterAsset, addCatalogElement, addEditableFrame,
     openStudioObjectInsert, addDiagonalSplit, addDialogueBubbles, addDialogueSuggestionToScript,
     addEmeresLibraryItem, addEmeresTemplate, addFocusLines, addFrame, addFxOverlay,
     addRenderedImage, insertSavedBg3dMaterial, addSceneTemplate,
@@ -397,6 +401,7 @@ export function usePanelHandlersSlice({
     toggleFullscreen,
     toggleMaximize,
     splitFrameSelected,
+    mergeSelectedCuts,
     toggleSelectedFrameDiagonal,
     undo,
     updateAiSettings,

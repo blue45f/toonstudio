@@ -10,6 +10,7 @@ interface SmartShapeCopyElement {
   frameClipId?: unknown;
   hidden?: unknown;
   locked?: unknown;
+  noClip?: unknown;
 }
 
 export interface StudioSmartShapeCopyTransform {
@@ -37,7 +38,7 @@ export function copyStudioSmartShapeSnapshot<E extends SmartShapeCopyElement>(
   else delete original.groupId;
   if (typeof copied.frameClipId === "string") original.frameClipId = copied.frameClipId;
   else delete original.frameClipId;
-  for (const key of ["hidden", "locked"] as const) {
+  for (const key of ["hidden", "locked", "noClip"] as const) {
     const value = copied[key];
     if (typeof value === "boolean") original[key] = value;
     else delete original[key];
@@ -49,6 +50,10 @@ export function copyStudioSmartShapeSnapshot<E extends SmartShapeCopyElement>(
       points.push(point[0], point[1]);
     }
     original.points = points;
+    if (original.symmetry) {
+      const [centerX, centerY] = transform.mapPoint(original.symmetry.centerX, original.symmetry.centerY);
+      original.symmetry = { ...original.symmetry, centerX, centerY };
+    }
   }
   if (transform.mapStrokeWidth) original.strokeWidth = transform.mapStrokeWidth(original.strokeWidth);
   return { ...copied, smartShape: { ...snapshot, original } };

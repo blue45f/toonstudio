@@ -7,6 +7,7 @@ import {
   STUDIO_SPEED_LINE_DEFAULTS,
   type StudioLineSegment,
 } from "../render/studio-radial-line-geometry";
+import { placedBox } from "../workspace/placed-box";
 
 import { addSkip, shadowFilterDef } from "./studio-svg-export-defs";
 import {
@@ -124,20 +125,6 @@ export function serializeImage(ctx: ExportCtx, el: SvgImageElLike): string {
     ctx.defs.push(`<clipPath id="${clipId}"><rect width="${fmt(el.width)}" height="${fmt(el.height)}" rx="${fmt(rx)}"/></clipPath>`);
     attrs.push(` clip-path="url(#${clipId})"`);
   }
-  if (el.shadowColor) {
-    attrs.push(
-      att(
-        "filter",
-        shadowFilterDef(ctx, {
-          color: el.shadowColor,
-          blur: el.shadowBlur ?? 0,
-          offsetX: el.shadowOffsetX ?? 0,
-          offsetY: el.shadowOffsetY ?? 0,
-          opacity: el.shadowOpacity ?? 1,
-        })
-      )
-    );
-  }
   // 좌우/상하 반전 — 캔버스는 비트맵을 미리 뒤집는다. SVG 는 로컬 반전 변환으로 동일 결과.
   let flip = "";
   if (el.flipped || el.flippedY) {
@@ -146,7 +133,13 @@ export function serializeImage(ctx: ExportCtx, el: SvgImageElLike): string {
     flip = ` transform="translate(${fmt(el.flipped ? el.width : 0)} ${fmt(el.flippedY ? el.height : 0)}) scale(${sx} ${sy})"`;
   }
   const image = `<image href="${escapeXml(el.src)}" width="${fmt(el.width)}" height="${fmt(el.height)}" preserveAspectRatio="none"${flip}/>`;
-  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}${attrs.join("")}>${image}</g>`;
+  const placed = `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}${attrs.join("")}>${image}</g>`;
+  if (!el.shadowColor) return placed;
+  // 캔버스는 이미지를 둥글리고 돌린 뒤에 그림자를 붙인다. 한 묶음에 함께 달면 SVG는 그림자까지 잘라 내고 그림자를 함께 돌린다.
+  const filter = shadowFilterDef(ctx, {
+    color: el.shadowColor, blur: el.shadowBlur ?? 0, offsetX: el.shadowOffsetX ?? 0, offsetY: el.shadowOffsetY ?? 0, opacity: el.shadowOpacity ?? 1,
+  }, placedBox(el, { x: 0, y: 0, width: el.width, height: el.height }));
+  return `<g${att("filter", filter)}>${placed}</g>`;
 }
 
 export function serializeSticker(ctx: ExportCtx, el: SvgStickerElLike): string {

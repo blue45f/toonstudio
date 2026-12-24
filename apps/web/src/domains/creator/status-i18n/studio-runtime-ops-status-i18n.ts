@@ -23,6 +23,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 
 // ── studio-pdf-conformance-profile.ts
@@ -241,8 +242,8 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.layerOps.reviewLockedEdit": "This page is review-locked. Unlock it before editing layers.",
   "studio.frozenStatus6.layerOps.imageLayersOnly": "Only image layers can be merged with extended blending.",
   "studio.frozenStatus6.layerOps.blendApplyFailed": "Could not apply the extended blend (image pixel read/encode failed).",
-  "studio.frozenStatus6.layerOps.frameNotFound": "Could not find a frame to group into a shot folder.",
-  "studio.frozenStatus6.layerOps.selectOtherLayers": "Select the other layers to group into the shot folder first.",
+  "studio.frozenStatus6.layerOps.frameNotFound": "Could not find a cut to make a cut folder for.",
+  "studio.frozenStatus6.layerOps.selectOtherLayers": "First select the other layers to put in the cut folder.",
   "studio.frozenStatus6.layerOps.reviewLockedDelete": "This page is review-locked. Unlock it before deleting layers.",
   "studio.frozenStatus6.layerOps.stageLinkCleanupFailed": "Could not safely clean up the original links of the 3D background to delete. Check the link state and try again.",
 });
@@ -485,7 +486,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.liveRoom.authorityConnectionChanged": "공유 자리 서버 연결이 변경됐어요.",
   "studio.frozenStatus6.liveRoom.lockRequestInvalid": "편집 잠금 요청이 올바르지 않아요.",
   "studio.frozenStatus6.liveRoom.connectionNotReady": "공동작업 연결이 준비되지 않았어요.",
-  "studio.frozenStatus6.liveRoom.lockConflictOwner": "{owner}가 이 영역을 편집 중이에요.",
+  "studio.frozenStatus6.liveRoom.lockConflictOwner": "{owner}이(가) 이 영역을 편집 중이에요.",
   "studio.frozenStatus6.liveRoom.localLockSendFailed": "로컬 편집 잠금 요청을 보내지 못했어요.",
   "studio.frozenStatus6.liveRoom.lockTaken": "다른 편집 세션이 이 영역의 잠금을 먼저 획득했어요.",
   "studio.frozenStatus6.liveRoom.lockUnsupported": "현재 팀 연결은 서버 확인형 편집 잠금을 지원하지 않아요.",
@@ -708,7 +709,7 @@ export function frozenStatus6Text(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(params, token) ? String(params[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(params, token) ? params[token] : undefined,
   );
 }

@@ -733,7 +733,7 @@ function inspectImageAsset(
       category: "asset",
       severity: "error",
       title: "애니메이션 FPS 손상",
-      message: `${pageName}의 애니메이션 FPS가 지원 범위 ${MIN_FRAME_FPS}~${MAX_FRAME_FPS}를 벗어나요.`,
+      message: `${pageName}의 애니메이션 FPS가 지원 범위 ${MIN_FRAME_FPS}~${MAX_FRAME_FPS}을 벗어나요.`,
       remediation: "프레임 애니메이션 패널에서 재생 속도를 다시 지정하세요.",
       pageId: page.id,
       pageIndex,

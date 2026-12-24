@@ -9,6 +9,7 @@ import type {
   WorkDetail,
   WorkRevisionSummary,
 } from "@/platform/creator-client";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 interface StudioCurrentValue<T> {
   readonly current: T;
@@ -53,7 +54,7 @@ export interface StudioServerRevisionRestoreControllerInput {
     options?: { readonly allowDuringSave?: boolean },
   ) => boolean;
   readonly lockStudioMutationsNow: () => void;
-  readonly applyStudioProjectSnapshot: (snapshot: StudioProjectFile) => Promise<boolean>;
+  readonly applyStudioProjectSnapshot: (snapshot: StudioProjectFile, source?: "server-rehydrate") => Promise<boolean>;
   readonly reloadServerRevisions: () => Promise<void>;
   readonly setLoadedWork: (work: WorkDetail) => void;
   readonly setSharedDocumentScope: (scope: {
@@ -224,7 +225,7 @@ export async function restoreStudioServerRevision({
       || restoredShared.revision !== committedRevision
     ) {
       throw new Error(
-        `복원은 서버 버전 r${committedRevision}로 기록됐지만 그 직후 공동 원고가 다시 변경됐어요. 최신 원고를 다시 열어 확인해 주세요.`,
+        resolveJosa`복원은 서버 버전 r${committedRevision}(으)로 기록됐지만 그 직후 공동 원고가 다시 변경됐어요. 최신 원고를 다시 열어 확인해 주세요.`,
       );
     }
     if (!isCuttoonSourceFormat(restoredWork.format)) {
@@ -246,14 +247,14 @@ export async function restoreStudioServerRevision({
         ) {
           return false;
         }
-        return await applyStudioProjectSnapshot(candidate);
+        return await applyStudioProjectSnapshot(candidate, "server-rehydrate");
       },
     });
     if (!applied) {
       lockStudioMutationsNow();
       setDocumentReloadRequired(true);
       setServerRevisionError(
-        "서버 복원은 완료됐지만 편집 중인 원고에 적용하지 못했어요. 페이지를 다시 불러와 주세요. 이전 내용이 그대로 보이면 공동 원고가 복원을 받지 못한 거예요.",
+        "서버 버전은 복원됐지만 현재 공동 편집 상태와 일치하지 않아 로컬에는 적용하지 않았어요. 새 편집 변경을 보내지 않았으니 페이지를 다시 불러와 주세요.",
       );
       return false;
     }
@@ -304,7 +305,7 @@ export async function restoreStudioServerRevision({
               value: latestShared,
             });
             setServerRevisionError(
-              `다른 창이 서버 버전 r${latestShared.revision}을 먼저 저장했어요. 로컬 편집본은 보존했으며 최신 버전을 기준으로 다시 검토해 주세요.`,
+              resolveJosa`다른 창이 서버 버전 r${latestShared.revision}을(를) 먼저 저장했어요. 로컬 편집본은 보존했으며 최신 버전을 기준으로 다시 검토해 주세요.`,
             );
           }
         } catch {

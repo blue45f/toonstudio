@@ -15,7 +15,7 @@
  *
  * 기하학 계산은 전부 `./reader-preview-analysis` (순수 함수)에 위임한다 — 이 파일은
  * 렌더와 인터랙션만 담당한다. 페이지는 `StudioScrollPreviewPanel` 과 같은
- * `StudioPageThumbnail`(SVG 프록시)로 렌더한다.
+ * `StudioPagePicture`(캔버스와 같은 노드)로 렌더한다.
  *
  * 반응형: 모바일(base)에서는 전체화면 시트, 데스크톱(md:)에서는 중앙 모달 +
  * 좌측 읽기 체크리스트 사이드패널.
@@ -40,7 +40,6 @@ import { createPortal } from "react-dom";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { pageDisplayName } from "../studio-page-meta";
 import { analyzeStudioScrollRhythm, planStudioAutoScrollStep } from "../studio-scroll-rhythm";
-import { StudioPageThumbnail } from "../StudioPageThumbnails";
 import type { ThumbPageLike } from "../studio-page-thumbs";
 
 import {
@@ -57,6 +56,7 @@ import {
   type ReaderPreviewWarning,
   type ReaderPreviewWarningSeverity,
 } from "./reader-preview-analysis";
+import { StudioPagePicture, type StudioPagePictureProps } from "./page-picture/StudioPagePicture";
 import { formatReaderPreviewText } from "./reader-preview-i18n";
 import { StudioEyeFlowOverlay } from "../eyeflow/StudioEyeFlowOverlay";
 import { StudioEyeFlowSummaryRail } from "../eyeflow/StudioEyeFlowSummaryRail";
@@ -77,6 +77,9 @@ export interface ReaderPreviewPanelProps {
   open: boolean;
   onClose: () => void;
   pages: ReaderPreviewPage[];
+  /** 공통 요소를 합치기 전의 `pages`와 말풍선·컷의 기본 모양. `StudioScrollPreviewPanel` 과 같다. */
+  sourcePages?: readonly Pick<ReaderPreviewPage, "elements">[];
+  theme?: StudioPagePictureProps["theme"];
   /** 현재 편집 중인 페이지 — 열릴 때 그 위치로 자동 스크롤한다. */
   currentPageId: string;
   /** 페이지 클릭 시 그 페이지로 점프 + 패널 닫기. 생략하면 순수 열람 모드. */
@@ -253,8 +256,8 @@ function ReaderFramePage({
   showEyeFlow,
   pageLabel,
   onSelectPage,
-  pageRef,
-}: {
+  pageRef, ownElementCount, theme,
+}: Pick<StudioPagePictureProps, "ownElementCount" | "theme"> & {
   page: ReaderPreviewPage;
   pageIndex: number;
   pageCount: number;
@@ -311,7 +314,7 @@ function ReaderFramePage({
         className="relative w-full overflow-hidden rounded-lg bg-[oklch(0.99_0_0)] shadow-sm"
         style={{ aspectRatio: `${studioPageCanvasWidth(page)} / ${canvasH}` }}
       >
-        <StudioPageThumbnail page={page} className="h-full w-full rounded-none border-0" />
+        <StudioPagePicture page={page} ownElementCount={ownElementCount} theme={theme} className="h-full w-full" />
 
         {/* 안전영역 가이드라인 — 좌우 16px 점선 */}
         <div
@@ -455,7 +458,7 @@ function ReaderFramePage({
 export function ReaderPreviewPanel({
   open,
   onClose,
-  pages,
+  pages, sourcePages, theme,
   currentPageId,
   onSelectPage,
 }: ReaderPreviewPanelProps): ReactElement | null {
@@ -749,7 +752,7 @@ export function ReaderPreviewPanel({
                     pages.map((page, index) => (
                       <ReaderFramePage
                         key={page.id}
-                        page={page}
+                        page={page} ownElementCount={sourcePages?.[index]?.elements.length} theme={theme}
                         pageIndex={index}
                         pageCount={pages.length}
                         pageAnalysis={

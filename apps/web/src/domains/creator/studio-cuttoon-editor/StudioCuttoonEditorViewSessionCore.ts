@@ -204,7 +204,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   completeSelectedGroupId: () => string | null;
   composeWorkAssetPreviewPage: (page: import("../project/page-state").PageState) => import("../project/page-state").PageState;
   configuredServerAiProviders: { id: import("../workspace/server-ai-client").StudioServerAiProvider; label: string; configured: boolean; model: string; }[];
-  contextMenu: { visible: boolean; x: number; y: number; elId: string | null; };
+  contextMenu: import("../canvas/studio-canvas-menu-state").StudioCanvasMenuState;
   contextMenuBg3dEditSource: { readonly scene?: import("../bg3d/studio-bg3d-scene-document-types").StudioBg3dSceneDocument | undefined; readonly legacyDataUrl?: string | undefined; } | null;
   contextMenuEl: import("../studio-element-model").El | null;
   continuityIssues: import("../project/continuity").StudioContinuityIssue[] | null;

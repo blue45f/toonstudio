@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 
+import { sampleBubblePathDataToPolygon } from "./studio-bubble-custom-shape";
 import {
   bubblePathData,
   bubblePathDataMulti,
@@ -170,6 +171,66 @@ describe("다중 꼬리(bubblePathDataMulti)", () => {
     ]);
     expect(curved).not.toBe(straight);
     expect(curved.match(/Q /g)).toHaveLength(4);
+  });
+});
+
+describe("둥근 모서리 사이에 곧은 부분이 모자란 변의 꼬리", () => {
+  type Pull = readonly [direction: BubbleTailSpec["direction"], width: number, height: number, radius: number];
+  // 두 줄짜리 낮은 말풍선(기본 테마), 양 끝이 반원인 말풍선(선명한 테마), 세로로 좁은 말풍선.
+  const cramped: readonly Pull[] = [["right", 144, 72, 24], ["left", 144, 60, 24], ["right", 280, 180, 90], ["left", 144, 72, 36], ["bottom", 60, 200, 24], ["top", 320, 400, 160]];
+  const upright = (direction: Pull[0]) => direction === "left" || direction === "right";
+  const pointed = (direction: Pull[0], ratio: number, extra: Partial<BubbleTailSpec> = {}) => tail({ direction, ratio, base: 10, length: 20, ...extra });
+  /** 꼬리 끝이 변을 따라 놓인 자리. 위·왼쪽 끝부터 잰다. */
+  const tips = (path: string, direction: Pull[0]) =>
+    [...path.matchAll(/Q \S+ \S+ (\S+) (\S+)/gu)].filter((_, index) => index % 2 === 0).map(([, x, y]) => Number(upright(direction) ? y : x));
+  /** 윤곽이 온 길을 되짚는 곳. 꼬리 밑동에 선이 남거나 꼬리가 몸통에서 떨어져 보인다. */
+  const doublesBack = (path: string): number => {
+    const flat = sampleBubblePathDataToPolygon(path), at = (index: number) => [flat[(index * 2) % flat.length]!, flat[(index * 2 + 1) % flat.length]!] as const;
+    return Array.from({ length: flat.length / 2 }, (_, index) => {
+      const [[ax, ay], [bx, by], [cx, cy]] = [at(index), at(index + 1), at(index + 2)];
+      const turn = Math.atan2(cy - by, cx - bx) - Math.atan2(by - ay, bx - ax);
+      return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
+    }).filter((turn) => turn > (165 * Math.PI) / 180).length;
+  };
+
+  it.each(cramped)("%s 꼬리(%d×%d, 모서리 %d)는 정한 자리를 따라 양쪽으로 움직인다", (direction, width, height, radius) => {
+    const span = upright(direction) ? height : width;
+    const at = (ratio: number) => tips(bubblePathData(width, height, radius, pointed(direction, ratio)), direction)[0]!;
+    expect(at(0.5)).toBeCloseTo(span / 2, 1);
+    expect(at(0.35)).toBeLessThan(span / 2);
+    expect(at(0.8)).toBeGreaterThan(span * 0.58);
+    expect(at(0.8)).toBeCloseTo(span - at(0.2), 1);
+  });
+
+  it.each(cramped)("%s 꼬리(%d×%d, 모서리 %d)의 밑동이 둥근 모서리에 걸려도 윤곽이 끊기거나 겹치지 않는다", (direction, width, height, radius) => {
+    for (const ratio of [0.15, 0.35, 0.5, 0.65, 0.85]) {
+      expect(doublesBack(bubblePathData(width, height, radius, pointed(direction, ratio))), String(ratio)).toBe(0);
+      expect(doublesBack(bubblePathDataMulti(width, height, radius, [pointed(direction, ratio), pointed(direction, 1 - ratio, { base: 14 })])), String(ratio)).toBe(0);
+    }
+  });
+
+  it("한쪽에 단 두 꼬리는 정한 차례대로 놓이고, 같은 끝으로 몰려도 둘 다 보인다", () => {
+    // 길이를 달리해 어느 꼬리인지 가린다. 위에서부터 차례대로 나온다.
+    const lengths = (long: number, short: number) => {
+      const path = bubblePathDataMulti(144, 72, 24, [pointed("right", long), pointed("right", short, { base: 18, length: 12 })]);
+      return [...path.matchAll(/Q \S+ \S+ (\S+) \S+/gu)].filter((_, index) => index % 2 === 0).map(([, x]) => Number(x) - 144);
+    };
+    expect(lengths(0.3, 0.7)).toEqual([20, 12]);
+    expect(lengths(0.7, 0.3)).toEqual([12, 20]);
+    expect(lengths(0.15, 0.2)).toEqual([20, 12]);
+    expect(lengths(0.85, 0.8)).toEqual([12, 20]);
+    for (const end of [0.15, 0.5, 0.85]) expect(lengths(end, end), String(end)).toHaveLength(2);
+  });
+
+  it("이웃한 두 변의 꼬리가 같은 모서리로 몰려도 서로 엇갈리지 않는다", () => {
+    const corner = bubblePathDataMulti(120, 120, 60, [pointed("top", 0.85), pointed("right", 0.15), pointed("left", 0.15)]);
+    expect(corner.match(/Q /gu)).toHaveLength(6);
+    expect(doublesBack(corner)).toBe(0);
+  });
+
+  it("곧은 부분이 넉넉하면 저장된 말풍선의 모양이 그대로다", () => {
+    expect(bubblePathData(240, 140, 24, pointed("right", 0.85))).toBe("M 24 0 H 216 A 24 24 0 0 1 240 24 V 86.8 Q 251 89.3 260 91.8 Q 251 94.3 240 96.8 V 116 A 24 24 0 0 1 216 140 H 24 A 24 24 0 0 1 0 116 V 24 A 24 24 0 0 1 24 0 Z");
+    expect(bubblePathDataMulti(240, 140, 24, [pointed("bottom", 0.2), pointed("left", 0.5, { side: "left", bend: 0.5 })])).toBe("M 24 0 H 216 A 24 24 0 0 1 240 24 V 116 A 24 24 0 0 1 216 140 H 53.2 Q 50.7 151 48.2 160 Q 45.7 151 43.2 140 H 24 A 24 24 0 0 1 0 116 V 75 Q -11 74.45 -20 65.5 Q -11 69.45 0 65 V 24 A 24 24 0 0 1 24 0 Z");
   });
 });
 

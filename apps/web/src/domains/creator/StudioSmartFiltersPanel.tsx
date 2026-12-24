@@ -17,8 +17,9 @@ import {
   STUDIO_FILTER_GROUP_ORDER,
   searchStudioFilterCatalog,
   studioFilterCatalogEntry,
-  studioFilterGroupLabel,
 } from "./filter/studio-filter-catalog";
+import { studioFilterGroupDisplayLabel } from "./filter/studio-filter-catalog-meta";
+import { studioFilterDescription, studioFilterParamName, studioFilterTitle } from "./filter/studio-filter-names";
 import { StudioSmartGradientMapPanel } from "./workspace/StudioGradientMapPanel";
 import { StudioFilterFocusPad, StudioFilterSeedButton } from "./filter/StudioFilterSeedAndCenterControls";
 import { StudioSmartFilterUnionControls } from "./filter/StudioSmartFilterUnionControls";
@@ -47,12 +48,8 @@ import { StudioEffectsWorkspacePanel } from "./StudioEffectsWorkspacePanel";
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import {
-  getCurrentUiLocale,
-  translateAuthoredSourceText,
-  useBilingualI18nRevision,
-} from "@/shared/lib/i18n-bilingual-copy";
 
 type SmartFilterParams = StudioAdjustmentEntry["params"];
 
@@ -339,13 +336,13 @@ const CONVOLUTION_PRESETS: readonly {
   { id: "box-blur", label: "박스 블러", kernel: [1, 1, 1, 1, 1, 1, 1, 1, 1], divisor: 9, bias: 0 },
 ];
 
-const STATIC_EFFECT_DESCRIPTIONS: Partial<Record<StudioAdjustmentEngineId, string>> = {
-  invert: "RGB 채널을 바로 반전해요.",
-  grayscale: "밝기를 기준으로 흑백으로 바꿔요.",
-  sepia: "옛날 사진 같은 갈색 계열 색감을 입혀요.",
-  "line-extraction": "밝기 경계를 찾아 검정과 흰색 선화로 바꿔요.",
-  screentone: "밝기를 고정 크기의 흑백 망점으로 바꿔요.",
-  "high-pass": "주변 픽셀 대비를 비교해 윤곽선만 따로 떼어 내요.",
+const STATIC_EFFECT_DESCRIPTIONS: Partial<Record<StudioAdjustmentEngineId, readonly [ko: string, en: string]>> = {
+  invert: ["RGB 채널을 바로 반전해요.", "Inverts the red, green, and blue channels."],
+  grayscale: ["밝기를 기준으로 흑백으로 바꿔요.", "Turns the picture black and white by brightness."],
+  sepia: ["옛날 사진 같은 갈색 계열 색감을 입혀요.", "Adds brown tones, like an old photo."],
+  "line-extraction": ["밝기 경계를 찾아 검정과 흰색 선화로 바꿔요.", "Finds edges and turns them into black-and-white line art."],
+  screentone: ["밝기를 고정 크기의 흑백 망점으로 바꿔요.", "Turns tones into black dots of a fixed size."],
+  "high-pass": ["주변 픽셀 대비를 비교해 윤곽선만 따로 떼어 내요.", "Compares nearby pixels and keeps only the outlines."],
 };
 
 const SEEDED_EFFECT_ENGINES = new Set<StudioAdjustmentEngineId>([
@@ -375,13 +372,14 @@ function NumericParameterControl({
   params: SmartFilterParams;
   onChange: (next: SmartFilterParams) => void;
 }) {
+  const bt = useBilingual("studio.smartFilters");
   const id = useId();
   const stored = numericParam(params, spec.key, spec.fallback);
   const value = spec.radians ? Math.round((stored * 180) / Math.PI) : stored;
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2">
       <label htmlFor={id} className="text-xs font-semibold text-fg-2">
-        {spec.label}
+        {studioFilterParamName(bt, spec.label)}
       </label>
       <input
         id={id}
@@ -421,10 +419,11 @@ function SelectParameterControl({
   params: SmartFilterParams;
   onChange: (next: SmartFilterParams) => void;
 }) {
+  const bt = useBilingual("studio.smartFilters");
   const id = useId();
   return (
     <label htmlFor={id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
-      <span>{label}</span>
+      <span>{studioFilterParamName(bt, label)}</span>
       <select
         id={id}
         value={value}
@@ -432,7 +431,7 @@ function SelectParameterControl({
         className="min-h-10 min-w-0 rounded-lg border border-line bg-canvas px-2 text-xs text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
+          <option key={option.value} value={option.value}>{studioFilterParamName(bt, option.label)}</option>
         ))}
       </select>
     </label>
@@ -446,6 +445,7 @@ function ConvolutionKernelEditor({
   params: SmartFilterParams;
   onChange: (next: SmartFilterParams) => void;
 }) {
+  const bt = useBilingual("studio.smartFilters");
   return (
     <div className="space-y-2 rounded-lg border border-line/70 bg-canvas/45 p-2">
       <div className="flex flex-wrap gap-1">
@@ -461,18 +461,18 @@ function ConvolutionKernelEditor({
             })}
             className="min-h-9 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg pointer-coarse:min-h-11"
           >
-            {preset.label}
+            {studioFilterParamName(bt, preset.label)}
           </button>
         ))}
       </div>
       <fieldset>
-        <legend className="mb-1 text-xs font-semibold text-fg-3">3 × 3 필터 격자</legend>
+        <legend className="mb-1 text-xs font-semibold text-fg-3">{bt("3 × 3 필터 격자", "3 × 3 filter grid")}</legend>
         <div className="grid grid-cols-3 gap-1">
           {Array.from({ length: 9 }, (_, index) => {
             const key = `k${index}`;
             return (
               <label key={key} className="min-w-0">
-                <span className="sr-only">격자 칸 {index + 1}</span>
+                <span className="sr-only">{bt("격자 칸", "Grid cell")} {index + 1}</span>
                 <input
                   type="number"
                   min={-16}
@@ -498,6 +498,7 @@ function StudioSmartFilterControls({
   entry: StudioAdjustmentEntry;
   onChange: (params: SmartFilterParams) => void;
 }) {
+  const bt = useBilingual("studio.smartFilters");
   if (entry.engine === "gradient-map") {
     return <StudioSmartGradientMapPanel params={entry.params} onChange={onChange} />;
   }
@@ -512,13 +513,14 @@ function StudioSmartFilterControls({
     ? numericParam(entry.params, "focusCenterY", 0.5)
     : numericParam(entry.params, "centerY", 50) / 100;
   const seed = Math.round(numericParam(entry.params, "seed", 1_337));
+  const note = STATIC_EFFECT_DESCRIPTIONS[entry.engine];
   return (
     <div className="ml-7 space-y-2 rounded-lg border border-line/60 bg-panel/35 p-2">
       {(isIris || isCenteredBlur) ? (
         <StudioFilterFocusPad
           compact
-          label="초점·중심 위치"
-          ariaLabel="필터 초점 위치 지정"
+          label={bt("초점·중심 위치", "Focus · center")}
+          ariaLabel={bt("필터 초점 위치 지정", "Set the focus point")}
           xRatio={focusXRatio}
           yRatio={focusYRatio}
           onSelectRatio={(rx, ry) => onChange(
@@ -613,7 +615,7 @@ function StudioSmartFilterControls({
       ) : null}
       {entry.engine === "color-to-alpha" ? (
         <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
-          <span>배경색</span>
+          <span>{bt("배경색", "Background")}</span>
           <input
             type="color"
             value={
@@ -624,7 +626,7 @@ function StudioSmartFilterControls({
             }
             onChange={(event) => onChange({ ...entry.params, keyColor: event.target.value })}
             className="h-10 w-full cursor-pointer rounded-lg border border-line bg-canvas p-1 pointer-coarse:min-h-11"
-            aria-label="투명화할 배경색"
+            aria-label={studioFilterParamName(bt, "투명화할 배경색")}
           />
         </label>
       ) : null}
@@ -641,11 +643,7 @@ function StudioSmartFilterControls({
           onChange={onChange}
         />
       ))}
-      {STATIC_EFFECT_DESCRIPTIONS[entry.engine] ? (
-        <p className="text-xs leading-relaxed text-fg-3">
-          {STATIC_EFFECT_DESCRIPTIONS[entry.engine]}
-        </p>
-      ) : null}
+      {note ? <p className="text-xs leading-relaxed text-fg-3">{bt(note[0], note[1])}</p> : null}
     </div>
   );
 }
@@ -662,9 +660,8 @@ export function StudioSmartFiltersPanel({
   validateStack?: (next: StudioAdjustmentStack) => string | null;
 }): React.ReactElement {
   const searchId = useId();
-  useBilingualI18nRevision();
-  const locale = getCurrentUiLocale();
-  const tx = (source: string) => translateAuthoredSourceText(locale, "ko", "StudioSmartFiltersPanel", source);
+  const bt = useBilingual("studio.smartFilters");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [query, setQuery] = useState("");
   const [mutationError, setMutationError] = useState<string | null>(null);
   const current = normalizeStudioAdjustmentStack(stack);
@@ -699,21 +696,20 @@ export function StudioSmartFiltersPanel({
       {mutationError ? <p role="alert" className="text-sm text-fg-2">{mutationError}</p> : null}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">필터 관리</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">{bt("필터 관리", "Filters")}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            원본은 그대로 남아요. 필터를 검색해 추가하고 각 항목의 값을 언제든 다시 조절하세요.
-            적용 순서와 불투명도도 원본을 바꾸지 않고 조절할 수 있어요.
+            {bt("원본은 그대로 남아요. 필터를 검색해 추가하고 각 항목의 값을 언제든 다시 조절하세요. 적용 순서와 불투명도도 원본을 바꾸지 않고 조절할 수 있어요.", "Your original stays as it is. Search for a filter to add it, then adjust it any time. You can also change the order and opacity.")}
           </p>
         </div>
         <span className="shrink-0 rounded-lg border border-line bg-card px-2 py-1 text-xs tabular-nums text-fg-3">
-          {current.entries.length}{maxEntries === undefined ? "개" : ` / ${maxEntries}개`}
+          {maxEntries === undefined ? say("{count}개", "{count}", { count: current.entries.length }) : say("{count} / {max}개", "{count} / {max}", { count: current.entries.length, max: maxEntries })}
         </span>
       </div>
 
       <StudioEffectsWorkspacePanel stack={current} onChange={patch} />
 
       <div className="rounded-xl border border-line/70 bg-card/40 p-2.5">
-        <label htmlFor={searchId} className="sr-only">필터 검색</label>
+        <label htmlFor={searchId} className="sr-only">{bt("필터 검색", "Search filters")}</label>
         <div className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 focus-within:border-accent">
           <Search className="size-3.5 shrink-0 text-fg-3" aria-hidden />
           <input
@@ -721,14 +717,14 @@ export function StudioSmartFiltersPanel({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={tx("필터 이름·효과 검색")}
+            placeholder={bt("필터 이름·효과 검색", "Search filter names or effects")}
             className="min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-3"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
-              aria-label={tx("필터 검색어 지우기")}
+              aria-label={bt("필터 검색어 지우기", "Clear search")}
               className="grid size-9 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg pointer-coarse:size-11"
             >
               <X className="size-3.5" aria-hidden />
@@ -737,7 +733,7 @@ export function StudioSmartFiltersPanel({
         </div>
 
         <p className="mt-2 text-xs text-fg-3" role="status" aria-live="polite">
-          {query ? `${tx("검색 결과")} ${visibleCatalog.length}개` : `${tx("사용 가능한 필터")} ${visibleCatalog.length}개`}
+          {query ? say("검색 결과 {count}개", "Filters found: {count}", { count: visibleCatalog.length }) : say("사용 가능한 필터 {count}개", "Filters available: {count}", { count: visibleCatalog.length })}
         </p>
 
         <div className="mt-2 max-h-72 space-y-2.5 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]">
@@ -747,7 +743,7 @@ export function StudioSmartFiltersPanel({
             return (
               <section key={group} aria-labelledby={`${searchId}-${group}`}>
                 <h3 id={`${searchId}-${group}`} className="mb-1 text-xs font-bold uppercase tracking-wider text-fg-3">
-                  {tx(studioFilterGroupLabel(group))} · {items.length}
+                  {studioFilterGroupDisplayLabel(group)} · {items.length}
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
                   {items.map((entry) => (
@@ -755,10 +751,10 @@ export function StudioSmartFiltersPanel({
                       key={entry.engine}
                       hint={{
                         id: `smart-filter-${entry.engine}`,
-                        title: entry.title,
-                        description: tx(entry.description),
+                        title: studioFilterTitle(bt, entry.engine, entry.title),
+                        description: studioFilterDescription(bt, entry.engine, entry.description),
                         preview: "filter",
-                        tip: tx("모든 계산은 먼저 브라우저의 로컬 Worker에서 실행돼요. 원본은 그대로 둔 채 스택에 추가되고, 나중에 값을 다시 바꿀 수 있어요."),
+                        tip: bt("모든 계산은 먼저 브라우저의 로컬 Worker에서 실행돼요. 원본은 그대로 둔 채 스택에 추가되고, 나중에 값을 다시 바꿀 수 있어요.", "Filters run on this device. Your original stays as it is, and you can change the settings later."),
                       }}
                     >
                       <button
@@ -772,7 +768,7 @@ export function StudioSmartFiltersPanel({
                         )}
                       >
                         <Plus className="size-3" aria-hidden />
-                        {tx(entry.title)}
+                        {studioFilterTitle(bt, entry.engine, entry.title)}
                       </button>
                     </StudioToolHintTarget>
                   ))}
@@ -782,8 +778,8 @@ export function StudioSmartFiltersPanel({
           })}
           {visibleCatalog.length === 0 ? (
             <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center">
-              <p className="text-xs font-semibold text-fg-2">{tx("일치하는 필터가 없어요")}</p>
-              <p className="mt-1 text-xs text-fg-3">{tx("‘선명’, ‘구름’, ‘감마’처럼 효과 이름으로 찾아보세요.")}</p>
+              <p className="text-xs font-semibold text-fg-2">{bt("일치하는 필터가 없어요", "No matching filters")}</p>
+              <p className="mt-1 text-xs text-fg-3">{bt("‘선명’, ‘구름’, ‘감마’처럼 효과 이름으로 찾아보세요.", "Try an effect name, such as “sharp”, “cloud”, or “gamma”.")}</p>
             </div>
           ) : null}
         </div>
@@ -791,13 +787,13 @@ export function StudioSmartFiltersPanel({
 
       {current.entries.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-card/40 px-3 py-4 text-center text-xs text-fg-3">
-          {tx("스택이 비어 있어요. 위 카탈로그에서 필터를 추가하면 여기에 조절값이 나타나요.")}
+          {bt("스택이 비어 있어요. 위 카탈로그에서 필터를 추가하면 여기에 조절값이 나타나요.", "No filters yet. Add one from the list above and its settings appear here.")}
         </p>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line" aria-label={tx("스마트 필터 목록")}>
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line" aria-label={bt("스마트 필터 목록", "Smart filters")}>
           {current.entries.map((entry, index) => {
             const catalog = studioFilterCatalogEntry(entry.engine);
-            const entryTitle = tx(studioAdjustmentEngineLabel(entry.engine));
+            const entryTitle = studioFilterTitle(bt, entry.engine, studioAdjustmentEngineLabel(entry.engine));
             const rowActionClass = buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11" });
             return (
               <li key={entry.id} className={cn("space-y-2 bg-card/50 px-2 py-2", !entry.enabled && "opacity-55")}>
@@ -805,37 +801,37 @@ export function StudioSmartFiltersPanel({
                   <span className="w-5 shrink-0 text-right font-display text-xs tabular-nums text-fg-3">{index + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold text-fg">{entryTitle}</p>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-fg-3">{tx(catalog?.description ?? entry.engine)}</p>
+                    <p className="line-clamp-2 text-xs leading-relaxed text-fg-3">{studioFilterDescription(bt, entry.engine, catalog?.description ?? entry.engine)}</p>
                   </div>
-                  <button type="button" aria-label={entry.enabled ? `${entryTitle} ${tx("끄기")}` : `${entryTitle} ${tx("켜기")}`} aria-pressed={entry.enabled} title={entry.enabled ? tx("미리보기 끄기") : tx("미리보기 켜기")} className={rowActionClass} onClick={() => patch(setStudioAdjustmentEntryEnabled(current, entry.id, !entry.enabled))}>
+                  <button type="button" aria-label={entry.enabled ? say("{name} 끄기", "Turn off {name}", { name: entryTitle }) : say("{name} 켜기", "Turn on {name}", { name: entryTitle })} aria-pressed={entry.enabled} title={entry.enabled ? bt("미리보기 끄기", "Turn off preview") : bt("미리보기 켜기", "Turn on preview")} className={rowActionClass} onClick={() => patch(setStudioAdjustmentEntryEnabled(current, entry.id, !entry.enabled))}>
                     {entry.enabled ? <Eye className="size-3.5" aria-hidden /> : <EyeOff className="size-3.5" aria-hidden />}
                   </button>
-                  <button type="button" aria-label={`${entryTitle} 위로 이동`} disabled={index === 0} className={rowActionClass} onClick={() => patch(reorderStudioAdjustmentEntry(current, index, index - 1))}>
+                  <button type="button" aria-label={say("{name} 위로 이동", "Move {name} up", { name: entryTitle })} disabled={index === 0} className={rowActionClass} onClick={() => patch(reorderStudioAdjustmentEntry(current, index, index - 1))}>
                     <ArrowUp className="size-3.5" aria-hidden />
                   </button>
-                  <button type="button" aria-label={`${entryTitle} 아래로 이동`} disabled={index >= current.entries.length - 1} className={rowActionClass} onClick={() => patch(reorderStudioAdjustmentEntry(current, index, index + 1))}>
+                  <button type="button" aria-label={say("{name} 아래로 이동", "Move {name} down", { name: entryTitle })} disabled={index >= current.entries.length - 1} className={rowActionClass} onClick={() => patch(reorderStudioAdjustmentEntry(current, index, index + 1))}>
                     <ArrowDown className="size-3.5" aria-hidden />
                   </button>
-                  <button type="button" aria-label={`${entryTitle} 복제`} className={rowActionClass} disabled={maxEntries !== undefined && current.entries.length >= maxEntries} onClick={() => patch(duplicateStudioEffectEntry(current, entry.id))}>
+                  <button type="button" aria-label={say("{name} 복제", "Copy {name}", { name: entryTitle })} className={rowActionClass} disabled={maxEntries !== undefined && current.entries.length >= maxEntries} onClick={() => patch(duplicateStudioEffectEntry(current, entry.id))}>
                     <Copy className="size-3.5" aria-hidden />
                   </button>
-                  <button type="button" aria-label={`${entryTitle} 삭제`} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 text-bad pointer-coarse:min-h-11 pointer-coarse:min-w-11" })} onClick={() => patch(removeStudioAdjustmentEntry(current, entry.id))}>
+                  <button type="button" aria-label={say("{name} 삭제", "Delete {name}", { name: entryTitle })} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 text-bad pointer-coarse:min-h-11 pointer-coarse:min-w-11" })} onClick={() => patch(removeStudioAdjustmentEntry(current, entry.id))}>
                     <Trash2 className="size-3.5" aria-hidden />
                   </button>
                 </div>
                 <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-                  불투명도
+                  {bt("불투명도", "Opacity")}
                   <span className="flex items-center gap-1">
-                    <input type="number" min={0} max={100} step={1} value={Number(((entry.opacity ?? 1) * 100).toFixed(2))} aria-label={`${entryTitle} 필터 ${index + 1} 불투명도`} className="min-h-11 w-20 rounded border border-line bg-card px-2 text-right tabular-nums text-fg"
+                    <input type="number" min={0} max={100} step={1} value={Number(((entry.opacity ?? 1) * 100).toFixed(2))} aria-label={say("{name} 필터 {index} 불투명도", "Opacity of {name}, filter {index}", { name: entryTitle, index: index + 1 })} className="min-h-11 w-20 rounded border border-line bg-card px-2 text-right tabular-nums text-fg"
                       onChange={(event) => patch({ ...current, entries: current.entries.map((candidate) => candidate.id === entry.id ? { ...candidate, opacity: Number(event.target.value) / 100 } : candidate) })}
                     />
                     %
                   </span>
                 </label>
                 <div className="flex justify-end">
-                  <button type="button" aria-label={`${entryTitle} 초기값으로 재설정`} title={tx("파라미터와 불투명도를 기본값으로 재설정")} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 gap-1 px-2 text-xs pointer-coarse:min-h-11" })} onClick={() => patch(resetStudioEffectEntry(current, entry.id))}>
+                  <button type="button" aria-label={say("{name} 초기값으로 재설정", "Reset {name}", { name: entryTitle })} title={bt("파라미터와 불투명도를 기본값으로 재설정", "Reset the settings and opacity")} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 gap-1 px-2 text-xs pointer-coarse:min-h-11" })} onClick={() => patch(resetStudioEffectEntry(current, entry.id))}>
                     <RotateCcw className="size-3.5" aria-hidden />
-                    {tx("초기값")}
+                    {bt("초기값", "Reset")}
                   </button>
                 </div>
                 {entry.enabled ? (

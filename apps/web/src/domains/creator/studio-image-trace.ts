@@ -58,6 +58,8 @@ export interface StudioImageTracePreset {
   readonly id: StudioImageTracePresetId;
   readonly label: string;
   readonly description: string;
+  readonly labelEn: string;
+  readonly descriptionEn: string;
   /** 색상 레이어 최대 수. 선화는 잉크 단색이라 1. */
   readonly maxColors: number;
   /** 마스크 단순화 epsilon 배율(샘플링 스케일 × 이 값). 클수록 거칠고 가볍다. */
@@ -72,7 +74,9 @@ export const STUDIO_IMAGE_TRACE_PRESETS: readonly StudioImageTracePreset[] = Obj
   Object.freeze({
     id: "lineart",
     label: "선화",
+    labelEn: "Line art",
     description: "어두운 선을 단색 채움 패스로 변환해요. 밑그림·선화 정리에 좋아요.",
+    descriptionEn: "Turns dark lines into single-color filled shapes. Good for cleaning up sketches and line art.",
     maxColors: 1,
     simplifyFactor: 1.5,
     inkLumaThreshold: 200,
@@ -81,7 +85,9 @@ export const STUDIO_IMAGE_TRACE_PRESETS: readonly StudioImageTracePreset[] = Obj
   Object.freeze({
     id: "logo",
     label: "로고",
+    labelEn: "Logo",
     description: "최대 4색으로 색을 나눠 채움 패스로 변환해요. 로고·타이틀 장식에 좋아요.",
+    descriptionEn: "Splits the image into up to 4 colors of filled shapes. Good for logos and title art.",
     maxColors: 4,
     simplifyFactor: 2,
     inkLumaThreshold: 200,
@@ -90,7 +96,9 @@ export const STUDIO_IMAGE_TRACE_PRESETS: readonly StudioImageTracePreset[] = Obj
   Object.freeze({
     id: "poster",
     label: "포스터",
+    labelEn: "Poster",
     description: "최대 8색으로 포스터라이즈해 채움 패스로 변환해요.",
+    descriptionEn: "Reduces the image to up to 8 colors of filled shapes.",
     maxColors: 8,
     simplifyFactor: 2.5,
     inkLumaThreshold: 200,

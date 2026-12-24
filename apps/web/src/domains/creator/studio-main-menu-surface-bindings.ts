@@ -29,6 +29,7 @@ export interface StudioMainMenuSurfaceHandlerBundle {
   readonly activatePixelSelectionToolFromInspector: (
     tool: StudioPixelSelectionToolId,
   ) => unknown;
+  readonly toggleObjectLasso: () => unknown;
   readonly toggleStudioCommandBar: () => unknown;
   readonly openLayerPanelForBorderEffect: () => unknown;
   readonly enterQuickMask: () => unknown;
@@ -79,6 +80,7 @@ export function bindStudioMainMenuSurfaceActions(
 ): StudioMainMenuSurfaceActions {
   return {
     activatePixelSelectionTool: actions.activatePixelSelectionToolFromInspector,
+    toggleObjectLasso: actions.toggleObjectLasso,
     toggleCommandBar: actions.toggleStudioCommandBar,
     openLayerPanel: actions.openLayerPanelForBorderEffect,
     enterQuickMask: actions.enterQuickMask,

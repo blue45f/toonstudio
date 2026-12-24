@@ -42,13 +42,14 @@ describe("studio save payload ownership boundary", () => {
     // wrapper, so the ordering contract reads the extracted pipeline function.
     const pipeline = source("../studio-page-save-pipeline.ts");
     const lazyRegistry = source("../studio-page-lazy-ui.ts");
+    const capture = source("../export/studio-save-publication-boundary.ts");
     const saveStart = pipeline.indexOf("export async function runStudioPageSavePipeline(");
     expect(saveStart).toBeGreaterThanOrEqual(0);
     const save = pipeline.slice(saveStart);
 
     expect(page).not.toContain('from "./workspace/save-payload"');
     expect(pipeline).not.toContain('from "./workspace/save-payload"');
-    expect(page).toContain('await runStudioPageSavePipeline(status, {');
+    expect(page).toMatch(/(?:await |=> )runStudioPageSavePipeline\(status, \{/u);
     expect(lazyRegistry.match(/import\("\.\/workspace\/save-payload"\)/gu)).toHaveLength(1);
     expect(save).toContain("await loadStudioSavePayloadRuntime()");
     expect(save).toContain("validateStudioPublishPreflight(");
@@ -56,7 +57,7 @@ describe("studio save payload ownership boundary", () => {
     expect(save).toContain("new AbortController()");
     expect(save).toContain("await authoritativeSaveBarrier(10_000)");
     expect(save).toContain("await draftProtectionRuntime.flushAndWaitForDraftProtection(10_000)");
-    expect(save).toContain("await captureReadyStageForPage(page)");
+    expect(save).toContain("await captureStudioSavePublicationSnapshot(snapshot, deps, status,");
     expect(save).toContain("await downscaleStudioCanvasDataUrl(pageImages[0] || \"\", 480)");
     expect(save).toContain("await updateStudioSharedDocument(");
     expect(save).toContain("await updateWork(");
@@ -69,10 +70,19 @@ describe("studio save payload ownership boundary", () => {
       "validateStudioPublishPreflight(",
       "sharedDocumentSaveAbortRef.current?.abort()",
       "await authoritativeSaveBarrier(10_000)",
-      "await captureReadyStageForPage(page)",
+      "await captureStudioSavePublicationSnapshot(snapshot, deps, status,",
       "await downscaleStudioCanvasDataUrl(pageImages[0] || \"\", 480)",
       "await loadStudioSavePayloadRuntime()",
       "buildStudioSavePayload({",
+      "capture.assertPayloadCurrent(payload.doc)",
+    ]);
+    expectTokenOrder(capture, [
+      "buildStudioPublicDraftProjection({ pagesList: serverSavePages",
+      "await deps.captureReadyStageForPage(page, deps.draftScope,",
+      "if (requiresExactCapture && !captureConfirmed)",
+      "readStudioStageFromOriginals(stage,",
+      "assertPayloadCurrent(document:",
+      "assertStudioPublicDraftProjection(document)",
     ]);
 
     const sharedTransport = save.slice(save.indexOf("if (workId && sharedDocument)"));

@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/platform/api";
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 import { StudioAiSupportCenterChat } from "../StudioAiSupportCenterChat";
 import {
@@ -213,6 +214,14 @@ describe("support-ai-chat-client · 결정론적 로컬 엔진·PII 마스킹·A
     expect(reply.mode).toBe("local-fallback");
     expect(reply.topicId).toBe("free-ai-zero-bill");
     expect(reply.costKrw).toBe(0);
+  });
+
+  it("생성형 AI를 꺼 두면 서버 AI를 부르지 않고 정해진 안내로 답한다", async () => {
+    setGenerativeAiOn(false);
+    try {
+      const reply = await sendSupportAiChatMessage({ message: "무료 AI 한도 알려줘", history: [] });
+      expect(api.post).not.toHaveBeenCalled(); expect(reply).toMatchObject({ mode: "local-fallback", topicId: "free-ai-zero-bill" });
+    } finally { setGenerativeAiOn(true); }
   });
 
   it("API 오류 시 티켓 자동 채우기도 로컬 폴백으로 분류·긴급도·체크리스트를 채운다", async () => {

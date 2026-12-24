@@ -18,8 +18,8 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
   const {
     THREE, View, Canvas, Camera, PRIMITIVE_DEFS, getSkyPreset, normalizePanoramaRotationDegrees,
     createStudioShared3dCharacterShadowEntity, resolveStudioBg3dCameraDistanceLimits,
-    resolveStudioBg3dCameraNearClip, resolveStudioBg3dCameraUpVector, STUDIO_BG3D_CAPTURE_ASPECT_PRESETS,
-    createStudioBg3dDocumentCaptureAspectPreset, matchStudioBg3dCaptureAspectPreset,
+    resolveStudioBg3dCameraNearClip, resolveStudioBg3dCameraUpVector,
+    listStudioBg3dCaptureAspectPresets, matchStudioBg3dCaptureAspectPreset,
     resolveStudioBg3dCaptureFrame, matchingLtPreset, collectStudioBg3dEffectivelyVisibleEntityIds,
     resolveStudioBg3dHierarchy, studioBg3dFovDegreesToFocalLength, resolveStudioBg3dLtCaptureSize,
     STUDIO_BG3D_LT_RENDER_MAX_PIXELS, resolveStudioBg3dAppliedMoodRig, filterStudioBg3dLayerItems,
@@ -28,7 +28,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     collectStudioBg3dShadowSceneBounds, fitStudioBg3dDirectionalShadowFrustum,
     readStudioBg3dShadowGeometryLocalBounds, readStudioBg3dShadowModelLocalBounds,
     createStudioBg3dSharedCharacterGroundSurfaceRevision, resolveStudioBg3dSunLightState,
-    STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS, BG3D_VIEWPORT_HINTS, documentCanvasSize, primitiveGeometryPool,
+    STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS, BG3D_VIEWPORT_HINTS, documentCanvasSize, targetCut, primitiveGeometryPool,
     primitives, selectedIds, lineArtPreview, isTransforming, isQuadView, viewPerspRef, isCapturing,
     activePanelTab, physicsPhase, ltUserPresetPayload, ltPreferredPresetId, ltManagedUserPresetId,
     isBatchRenderingShots, sunRigConfig, measurementActive, snapSettings, surfaceSnapArmed, layerQuery,
@@ -261,17 +261,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     requestedHeight: sceneBaseDocument.output.exportHeight,
     maxPixels: Math.min(deviceQuality.maxRenderPixels, STUDIO_BG3D_LT_RENDER_MAX_PIXELS),
   });
-  const ltDocumentAspectPreset = createStudioBg3dDocumentCaptureAspectPreset(
-    documentCanvasSize?.width,
-    documentCanvasSize?.height,
-  );
-  const ltCaptureAspectPresets = ltDocumentAspectPreset
-    ? [
-        STUDIO_BG3D_CAPTURE_ASPECT_PRESETS[0]!,
-        ltDocumentAspectPreset,
-        ...STUDIO_BG3D_CAPTURE_ASPECT_PRESETS.slice(1),
-      ]
-    : STUDIO_BG3D_CAPTURE_ASPECT_PRESETS;
+  const ltCaptureAspectPresets = listStudioBg3dCaptureAspectPresets({ canvas: documentCanvasSize, cut: targetCut });
   const ltCaptureAspectPresetId = matchStudioBg3dCaptureAspectPreset(
     ltExportAspectRatio,
     ltCaptureAspectPresets,
@@ -531,7 +521,6 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     ltExportAspectRatio,
     ltCaptureSafeFrame,
     ltCaptureSizePreview,
-    ltDocumentAspectPreset,
     ltCaptureAspectPresets,
     ltCaptureAspectPresetId,
     ltCaptureAspectLabel,

@@ -58,6 +58,8 @@ export interface StudioCanvasCursorInput {
   puppetWarpArmed: boolean;
   perspectiveRulerActive: boolean;
   precisionBrushArmed: boolean;
+  /** 선택 도구가 올가미로 고르는 중인지. */
+  objectLasso?: boolean;
 }
 
 export interface StudioCanvasInteractionBlockInput {
@@ -264,6 +266,7 @@ export function studioCanvasCursorClassName(
     || input.bubbleShapeArmed
     || input.puppetWarpArmed
     || input.perspectiveRulerActive
+    || (input.tool === "select" && input.objectLasso)
   ) {
     return "cursor-crosshair";
   }

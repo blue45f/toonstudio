@@ -48,6 +48,8 @@ import {
   srgbTripletToOklchCss,
 } from "./wardrobe-oklab-and-sha256";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export { computeFips1804Sha256Hex, computeOklabDeltaE, computeWardrobeBibleSha256Hex };
 
 interface DamageOriginRecord {
@@ -522,8 +524,8 @@ export function auditEpisodeWardrobeContinuity(
           originCutId: acquiredOrigin?.originCutId,
           expectedSummaryKo: `${slot.labelKo} 착용 유지`,
           observedSummaryKo: "이탈 이벤트 없이 미표시(누락)",
-          messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}'이 이탈(prop-dropped) 기록 없이 사라졌어요.`,
-          remediationKo: `이전 컷과 이어지게 '${slot.labelKo}'을 그려 넣거나, 의도된 분실·해제라면 prop-dropped 이벤트를 기록하세요.`,
+          messageKo: resolveJosa`${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}'이(가) 이탈(prop-dropped) 기록 없이 사라졌어요.`,
+          remediationKo: resolveJosa`이전 컷과 이어지게 '${slot.labelKo}'을(를) 그려 넣거나, 의도된 분실·해제라면 prop-dropped 이벤트를 기록하세요.`,
         });
         cells.push(buildTimelineCell(cellBase, "missing-error", priorCausalDamages, ["missing-signature-prop"]));
         continue;
@@ -562,7 +564,7 @@ export function auditEpisodeWardrobeContinuity(
               observedDamageSet.size === 0
                 ? "손상 없는 정상(intact) 상태로 복구됨"
                 : `${formatDamagesKo(observedDamages)}만 표기되고 ${missingText} 누락`,
-            messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}'에 ${originRef}부터 누적된 ${missingText}이 의상 교체나 시간 경과 없이 갑자기 복구됐어요.`,
+            messageKo: resolveJosa`${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}'에 ${originRef}부터 누적된 ${missingText}이(가) 의상 교체나 시간 경과 없이 갑자기 복구됐어요.`,
             remediationKo: `'${slot.labelKo}'에 ${missingText} 묘사를 유지하거나, 장면 전환이라면 wardrobe-change 또는 scene-time-skip-reset 이벤트를 명시하세요.`,
           });
         }
@@ -586,7 +588,7 @@ export function auditEpisodeWardrobeContinuity(
           expectedSummaryKo: `${HANDEDNESS_LABEL_KO[slot.handedness]} 착용`,
           observedSummaryKo: `${HANDEDNESS_LABEL_KO[observed.observedHandedness]} 착용으로 반전`,
           messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}' 착용 위치가 기준(${HANDEDNESS_LABEL_KO[slot.handedness]})에서 ${HANDEDNESS_LABEL_KO[observed.observedHandedness]}으로 뒤집혔어요.`,
-          remediationKo: `좌우 반전(캔버스 플립) 실수를 점검하고 '${slot.labelKo}'을 ${HANDEDNESS_LABEL_KO[slot.handedness]} 위치로 바로잡으세요.`,
+          remediationKo: resolveJosa`좌우 반전(캔버스 플립) 실수를 점검하고 '${slot.labelKo}'을(를) ${HANDEDNESS_LABEL_KO[slot.handedness]} 위치로 바로잡으세요.`,
         });
       }
 

@@ -45,8 +45,10 @@ describe("selection hit helpers used by product marquee / pick paths", () => {
 
   it("StudioPage marquee completion calls the selection facade", () => {
     const page = readStudioCuttoonEditorSource();
-    expect(page).toContain("selectIdsByMarquee");
-    expect(page).toMatch(/const hitIds = selectIdsByMarquee(?:<El>)?\(/u);
+    expect(page).toContain("applyGroupSelectionState(planStudioMarqueeSelection({");
+    const completion = readFileSync(new URL("./studio-marquee-selection.ts", import.meta.url), "utf8");
+    expect(completion).toMatch(/const hitIds = selectIdsByMarquee\(/u);
+    expect(completion).toContain("selectIdsByLasso(");
 
     const selectionFacade = readFileSync(
       new URL("./selection.ts", import.meta.url),

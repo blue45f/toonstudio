@@ -171,8 +171,7 @@ export {
 } from "./studio-bg3d-capture-background";
 export { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 export {
-  STUDIO_BG3D_CAPTURE_ASPECT_PRESETS,
-  createStudioBg3dDocumentCaptureAspectPreset,
+  listStudioBg3dCaptureAspectPresets,
   matchStudioBg3dCaptureAspectPreset,
   normalizeStudioBg3dCaptureAspectRatio,
   resolveStudioBg3dCaptureFrame,

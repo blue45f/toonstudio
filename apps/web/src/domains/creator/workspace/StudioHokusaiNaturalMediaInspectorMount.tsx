@@ -5,6 +5,8 @@ import { StudioHokusaiNaturalMediaInspectorSection } from "../studio-page-lazy-u
 import type { StudioHokusaiNaturalMediaProductResult } from "../render/studio-hokusai-natural-media-product";
 import type { El } from "../studio-element-model";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export type StudioHokusaiNaturalMediaReplaceHandler = (
   result: StudioHokusaiNaturalMediaProductResult,
   targetPageId: string,
@@ -30,15 +32,16 @@ interface StudioHokusaiNaturalMediaInspectorMountProps {
 
 function disabledReason(
   locks: StudioHokusaiNaturalMediaInspectorMountProps["locks"],
+  bt: (ko: string, en: string) => string,
 ): string | null {
   if (locks.collaboration) {
-    return "협업 문서 잠금을 해제한 뒤 자연매체로 변환할 수 있어요.";
+    return bt("협업 문서 잠금을 해제한 뒤 자연매체로 변환할 수 있어요.", "Unlock the shared document first, then convert the stroke.");
   }
   if (locks.surfaceReview) {
-    return "표면 리뷰를 마친 뒤 자연매체로 변환할 수 있어요.";
+    return bt("표면 리뷰를 마친 뒤 자연매체로 변환할 수 있어요.", "Finish the page review first, then convert the stroke.");
   }
   if (locks.selectedContent) {
-    return "선택 레이어 잠금을 해제한 뒤 자연매체로 변환할 수 있어요.";
+    return bt("선택 레이어 잠금을 해제한 뒤 자연매체로 변환할 수 있어요.", "Unlock the selected layer first, then convert the stroke.");
   }
   return null;
 }
@@ -56,8 +59,9 @@ export function StudioHokusaiNaturalMediaInspectorMount({
   onRequestSelectStroke,
   onReplace,
 }: StudioHokusaiNaturalMediaInspectorMountProps): ReactElement | null {
+  const bt = useBilingual("studio.naturalMedia");
   if (!visible) return null;
-  const reason = disabledReason(locks);
+  const reason = disabledReason(locks, bt);
   return (
     <Suspense
       fallback={(

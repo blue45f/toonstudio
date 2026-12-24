@@ -1,6 +1,6 @@
 # ToonStudio session implementation status
 
-Updated: 2026-09-11
+Updated: 2026-12-24
 
 This document records the user-visible implementation completed in the ToonStudio information-architecture session. Executable routes, stores, domain contracts, UI tests, and workflow checks remain the authoritative source of truth.
 
@@ -16,8 +16,9 @@ This document records the user-visible implementation completed in the ToonStudi
 
 ### Overview and analytics
 
-- Project progress, release readiness, review state, audience events, completion, scroll depth, reactions, revenue, production cost, and net result share one project context.
-- Analytics events are project-scoped and persisted locally until a remote connector is configured.
+- Project progress, release readiness, and review state share one project context.
+- Recent work lists the project's own documents, most recently opened first.
+- The project's Analytics view opens `/studio/analytics`, which reads published series. The project shell never shows sample reader or revenue numbers.
 
 ### Story and continuity
 
@@ -30,10 +31,9 @@ This document records the user-visible implementation completed in the ToonStudi
 ### Production
 
 - Production tasks model stage, assignee, estimate, dependencies, status, blocked reason, progress, ready work, bottlenecks, critical path, and workload.
-- Webtoon quality checks cover mobile type size, balloon overlap, reading order, face obstruction, scene spacing, cut density, and scroll rhythm.
-- 3D render planning validates camera, lighting, scene load, asset rights, editable scene preservation, and color, line, shadow, depth, and object-mask passes.
-- Voice and motion planning regenerates only changed dialogue, validates commercial-use and attribution requirements, and calculates scene timing.
-- Template and presentation workflows validate typed slots, required assets, rights, title length, slide overlap, text size, and recommended layouts.
+- Processing shows real jobs sent to the local production runner, with their progress and output files.
+- A project keeps the template it was started from and checks its typed slots, required assets, and rights. Projects without a chosen template show nothing.
+- Manuscript quality is checked inside the editor, where the actual pages are available. The project shell does not score a manuscript it has not read.
 
 ### Assets and Series Kit
 
@@ -61,7 +61,6 @@ This document records the user-visible implementation completed in the ToonStudi
 - Handoffs expire, are consumed once, reject another project, and prevent duplicate execution.
 - Generated work is applied as a copy instead of silently replacing the source.
 - External transfer, paid execution, destructive operations, and publication require explicit confirmation.
-- Automation recipes run safe quality and preflight steps directly while gating external-write, paid, and destructive steps.
 - Missing providers produce an explicit blocked state rather than a false success result.
 
 ## Persistence and integrity

@@ -10,6 +10,7 @@
  * 버전은 추가만 가능하고(append-only), 정본은 항상 가장 큰 버전 번호다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type {
   StudioBg3dCameraSettings,
   StudioBg3dLightingSettings,
@@ -339,7 +340,7 @@ export function diffStudioBg3dPlaceSetStates(
       changes.push({
         kind: "prop-added",
         nodeId: prop.nodeId,
-        label: `소품 '${prop.name}'이(가) 추가됐어요`,
+        label: resolveJosa`소품 '${prop.name}'이(가) 추가됐어요`,
         labelEn: `Prop '${prop.name}' was added`,
       });
       continue;
@@ -366,7 +367,7 @@ export function diffStudioBg3dPlaceSetStates(
       changes.push({
         kind: "prop-removed",
         nodeId: prop.nodeId,
-        label: `소품 '${prop.name}'이(가) 제거됐어요`,
+        label: resolveJosa`소품 '${prop.name}'이(가) 제거됐어요`,
         labelEn: `Prop '${prop.name}' was removed`,
       });
     }
@@ -474,7 +475,7 @@ export function buildStudioBg3dPlaceSetImpactNotices(
       toVersion: latest.version,
       usage,
       changes,
-      message: `'${placeSet.placeName}' 세트 정본이 v${usage.appliedVersion}에서 v${latest.version}(으)로 올랐어요. ${where}은(는) 옛 정본을 쓰고 있어요.`,
+      message: resolveJosa`'${placeSet.placeName}' 세트 정본이 v${usage.appliedVersion}에서 v${latest.version}(으)로 올랐어요. ${where}은(는) 옛 정본을 쓰고 있어요.`,
       messageEn: `The canonical set for '${placeSet.placeName}' moved from v${usage.appliedVersion} to v${latest.version}. ${where} still uses the older version.`,
     });
   }

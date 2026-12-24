@@ -73,12 +73,25 @@ describe("6패스 수신 reader fence", () => {
     expect(old.disconnect).toHaveBeenCalledWith(true); expect(current.disconnect).not.toHaveBeenCalled();
   });
   it("어떤 기능을 함께 쓰든 모두 읽는 편집기에만 닿는다", async () => {
-    // 기능 여덟 가지의 모든 조합을 작품과 편집기에 하나씩 맡긴다.
+    // 작품과 편집기의 모든 기능 조합을 검증한다. 기능이 늘어도 각 편집기의 방 가입을 한 번만 계산한다.
     const subsets = EVERY_READER.reduce<string[][]>((sets, capability) => [...sets, ...sets.map((set) => [...set, capability])], [[]]);
+    const allPeers = (1n << BigInt(subsets.length)) - 1n;
+    const roomPeers = new Map<string, bigint>(), capabilityPeers = new Map<string, bigint>();
+    const addPeer = (index: Map<string, bigint>, key: string, bit: bigint) => index.set(key, (index.get(key) ?? 0n) | bit);
+    for (const [index, capabilities] of subsets.entries()) {
+      const bit = 1n << BigInt(index);
+      // Actual room membership and the independent capability oracle are indexed separately.
+      for (const room of studioReaderRooms("work-room", capabilities)) addPeer(roomPeers, room, bit);
+      for (const capability of capabilities) addPeer(capabilityPeers, capability, bit);
+    }
     for (const required of subsets.slice(1)) {
       const h = harness(); await broadcastStudioBg3dReaderSafe(h.host, h.sender, "work-room", "update", { id: 1 }, reversed(required));
-      const wrong = subsets.filter((capabilities) => h.reaches("work-room", capabilities) !== required.every((capability) => capabilities.includes(capability)));
-      expect(wrong, required.join("+")).toEqual([]);
+      // Socket.IO broadcasts to the union of target rooms, minus the union of excepted rooms.
+      // Each bit is one actual peer; equality checks every required/peer combination.
+      const targeted = h.to.mock.calls.reduce((peers, [room]) => peers | (roomPeers.get(room) ?? 0n), 0n);
+      const excepted = h.except.mock.calls.flat(2).reduce((peers, room) => peers | (roomPeers.get(room) ?? 0n), 0n);
+      const expected = required.reduce((peers, capability) => peers & capabilityPeers.get(capability)!, allPeers);
+      expect((targeted & ~excepted) === expected, required.join("+")).toBe(true);
       expect(h.emit).toHaveBeenCalledExactlyOnceWith("update", { id: 1 });
     }
   });

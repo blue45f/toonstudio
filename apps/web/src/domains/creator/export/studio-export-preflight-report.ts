@@ -9,6 +9,7 @@
  * - 미리보기: 스마트폰·플랫폼 규격·인쇄 페이지 3종 모델
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   WEBTOON_PLATFORM_SPECS,
   WebtoonPlatformSpecValidator,
@@ -280,7 +281,7 @@ function specItems(
       "파일 형식",
       allowed
         ? `${format.toUpperCase()} · ${profile.labelKo}에서 쓸 수 있어요.`
-        : `${format.toUpperCase()}은(는) ${profile.labelKo}에서 쓸 수 없어요.`,
+        : resolveJosa`${format.toUpperCase()}은(는) ${profile.labelKo}에서 쓸 수 없어요.`,
       allowed ? null : `${profile.allowedFormats.join(", ").toUpperCase()} 중 하나로 바꾸세요.`,
     ));
   }

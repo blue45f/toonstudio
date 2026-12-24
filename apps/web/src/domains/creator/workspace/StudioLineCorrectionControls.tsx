@@ -2,6 +2,7 @@ import { useId, useMemo } from "react";
 
 import {
   describeStudioStabilizerLatency,
+  normalizeStudioStabilizerMode,
   STUDIO_STABILIZER_MODES,
   type StudioStabilizerMode,
 } from "../brush/studio-stroke-stabilizer";
@@ -18,10 +19,12 @@ import {
 } from "../brush/studio-stroke-stabilizer-presets";
 import { STUDIO_STABILIZER_PRESET_COPY_KEYS } from "../brush/studio-stroke-stabilizer-preset-i18n";
 import { STABILIZER_MAX } from "../brush/brush";
+import { brushSummaryWord } from "../brush/brush-summary-words";
 
 import { cx } from "@/shared/lib/cx";
 import { useT } from "@/shared/lib/i18n";
 import { resolveVectorMagnetRadiusPx } from "../vector/studio-vector-magnet-snap";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioLineCorrectionControlsProps {
   stabilizer: number;
@@ -56,6 +59,8 @@ export function StudioLineCorrectionControls({
   density = "compact",
   className,
 }: StudioLineCorrectionControlsProps) {
+  const bt = useBilingual("studio.lineCorrection");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const t = useT();
   const descriptionId = useId();
   const latencyDescriptionId = useId();
@@ -71,10 +76,8 @@ export function StudioLineCorrectionControls({
       : "border-cool/30 bg-cool/10 text-cool";
   const activePreset = findMatchingStudioStabilizerStrengthPreset(mode, stabilizer, postCorrection);
   const activeStabilizerPreset = findActiveStudioStabilizerPreset(mode, stabilizer);
-  const flickPreview = useMemo(
-    () => simulateStudioFastFlickPreview(selectedMode.id, stabilizer),
-    [selectedMode.id, stabilizer],
-  );
+  const modeId = normalizeStudioStabilizerMode(mode);
+  const flickPreview = useMemo(() => simulateStudioFastFlickPreview(modeId, stabilizer), [modeId, stabilizer]);
   const rawSvgPath = flickPreview.rawPoints
     .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`)
     .join(" ");
@@ -91,7 +94,7 @@ export function StudioLineCorrectionControls({
     <div
       className={cx("grid grid-cols-5 gap-1", touch && "gap-1.5")}
       role="group"
-      aria-label="선 보정 강도 프리셋"
+      aria-label={bt("선 보정 강도 프리셋", "Line correction strength")}
     >
       {STUDIO_STABILIZER_STRENGTH_PRESETS.map((preset) => (
         <button
@@ -112,7 +115,7 @@ export function StudioLineCorrectionControls({
               : "border-line bg-card text-fg-2 hover:border-accent/45 hover:bg-raised"
           )}
         >
-          {touch ? preset.label : preset.shortLabel}
+          {touch ? bt(preset.label, preset.labelEn[0]) : bt(preset.shortLabel, preset.labelEn[1])}
         </button>
       ))}
     </div>
@@ -121,7 +124,7 @@ export function StudioLineCorrectionControls({
   const detailedControls = (
     <div className={cx("space-y-2.5", touch && "pt-2")}>
       <label className={cx("flex items-center justify-between gap-3 text-fg-3", touch ? "min-h-11 text-xs" : "text-xs")}>
-        <span className="shrink-0">보정 프리셋</span>
+        <span className="shrink-0">{bt("보정 프리셋", "Preset")}</span>
         <select
           value={activeStabilizerPreset?.id ?? ""}
           onChange={(event) => {
@@ -130,13 +133,13 @@ export function StudioLineCorrectionControls({
             onModeChange(preset.mode);
             onStabilizerChange(preset.strength);
           }}
-          aria-label="선 보정 프리셋"
+          aria-label={bt("선 보정 프리셋", "Line correction preset")}
           className={cx(
             "min-w-0 rounded-lg border border-line bg-card px-2 text-fg outline-none focus:border-accent",
             touch ? "min-h-11 flex-1 text-xs" : "min-h-9 w-32 text-xs"
           )}
         >
-          <option value="">직접 설정</option>
+          <option value="">{bt("직접 설정", "Custom")}</option>
           {STUDIO_STABILIZER_PRESETS.map((preset) => (
             <option key={preset.id} value={preset.id}>
               {t(STUDIO_STABILIZER_PRESET_COPY_KEYS[preset.id].label, preset.label)}
@@ -147,11 +150,11 @@ export function StudioLineCorrectionControls({
       <p className="text-xs leading-relaxed text-fg-3">
         {activeStabilizerPreset
           ? t(STUDIO_STABILIZER_PRESET_COPY_KEYS[activeStabilizerPreset.id].description, activeStabilizerPreset.description)
-          : "프리셋을 고르면 보정 방식과 강도가 목적에 맞게 한 번에 바뀌어요."}
+          : bt("프리셋을 고르면 보정 방식과 강도가 목적에 맞게 한 번에 바뀌어요.", "Pick a preset to set the method and strength together.")}
       </p>
 
       <label className={cx("flex items-center justify-between gap-2 text-fg-3", touch ? "text-xs" : "text-xs")}>
-        <span>입력 선 보정</span>
+        <span>{bt("입력 선 보정", "While drawing")}</span>
         <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
           <input
             type="range"
@@ -160,20 +163,20 @@ export function StudioLineCorrectionControls({
             step={1}
             value={stabilizer}
             onChange={(event) => onStabilizerChange(Number(event.target.value))}
-            aria-label="입력 선 보정 강도"
+            aria-label={bt("입력 선 보정 강도", "Correction strength while drawing")}
             aria-describedby={latencyDescriptionId}
             className={cx("cursor-pointer accent-accent", touch ? "h-11 w-full max-w-52" : "w-24")}
           />
           <span className="min-w-5 text-right tabular-nums" data-testid="stabilizer-strength-readout">
             {activeStabilizerPreset?.speedSamples
-              ? `느림 ${activeStabilizerPreset.speedSamples.slow} · 빠름 ${activeStabilizerPreset.speedSamples.fast}`
+              ? say("느림 {slow} · 빠름 {fast}", "Slow {slow} · Fast {fast}", { slow: activeStabilizerPreset.speedSamples.slow, fast: activeStabilizerPreset.speedSamples.fast })
               : stabilizer}
           </span>
         </span>
       </label>
 
       <label className={cx("flex items-center justify-between gap-3 text-fg-3", touch ? "min-h-11 text-xs" : "text-xs")}>
-        <span className="shrink-0">보정 방식</span>
+        <span className="shrink-0">{bt("보정 방식", "Method")}</span>
         <select
           value={mode}
           onChange={(event) => onModeChange(event.target.value as StudioStabilizerMode)}
@@ -184,23 +187,23 @@ export function StudioLineCorrectionControls({
           )}
         >
           {STUDIO_STABILIZER_MODES.map((candidate) => (
-            <option key={candidate.id} value={candidate.id}>{candidate.label}</option>
+            <option key={candidate.id} value={candidate.id}>{brushSummaryWord(bt, candidate.label)}</option>
           ))}
         </select>
       </label>
       <p id={descriptionId} className="text-xs leading-relaxed text-fg-3">
-        {selectedMode.description}
+        {brushSummaryWord(bt, selectedMode.description)}
       </p>
 
       <div
         role="group"
-        aria-label="입력 반응 예상"
+        aria-label={bt("입력 반응 예상", "Expected response")}
         className={cx("flex items-start justify-between gap-2 rounded-lg border px-2.5 py-2", latencyTone)}
       >
         <span className="min-w-0">
-          <span className="block text-xs font-bold tabular-nums">{latency.label}</span>
+          <span className="block text-xs font-bold tabular-nums">{latency.kind === "estimated" ? say("약 {ms}ms", "About {ms}ms", { ms: latency.estimatedMs ?? 0 }) : brushSummaryWord(bt, latency.label)}</span>
           <span id={latencyDescriptionId} className="block text-xs leading-relaxed text-fg-3">
-            {latency.description}
+            {brushSummaryWord(bt, latency.description)}
           </span>
         </span>
         <button
@@ -213,8 +216,8 @@ export function StudioLineCorrectionControls({
           aria-pressed={instantResponseActive}
           aria-describedby={latencyDescriptionId}
           aria-label={instantResponseActive
-            ? "즉시 반응 사용 중"
-            : "즉시 반응: 고정 주기 모드와 입력 보정 0으로 전환"}
+            ? bt("즉시 반응 사용 중", "Instant response is on")
+            : bt("즉시 반응: 고정 주기 모드와 입력 보정 0으로 전환", "Instant response: switch to the steady method with no correction")}
           className={cx(
             "inline-flex shrink-0 items-center justify-center rounded-lg border border-line bg-card px-2.5 font-semibold text-fg-2 transition-colors",
             "hover:border-accent/45 hover:bg-raised hover:text-fg disabled:cursor-default disabled:border-good/30 disabled:bg-good/10 disabled:text-good",
@@ -222,12 +225,12 @@ export function StudioLineCorrectionControls({
             touch ? "min-h-11 text-xs" : "min-h-8 text-xs"
           )}
         >
-          즉시 반응
+          {bt("즉시 반응", "Instant")}
         </button>
       </div>
 
       <label className={cx("flex items-center justify-between gap-2 text-fg-3", touch ? "text-xs" : "text-xs")}>
-        <span title="펜을 뗀 뒤 좌표를 한 번 더 다듬어요.">그린 후 보정</span>
+        <span title={bt("펜을 뗀 뒤 좌표를 한 번 더 다듬어요.", "Smooths the line once more after you lift the pen.")}>{bt("그린 후 보정", "After drawing")}</span>
         <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
           <input
             type="range"
@@ -236,7 +239,7 @@ export function StudioLineCorrectionControls({
             step={1}
             value={postCorrection}
             onChange={(event) => onPostCorrectionChange(Number(event.target.value))}
-            aria-label="그린 후 선 보정 강도"
+            aria-label={bt("그린 후 선 보정 강도", "Correction strength after drawing")}
             className={cx("cursor-pointer accent-accent", touch ? "h-11 w-full max-w-52" : "w-24")}
           />
           <span className="w-5 text-right tabular-nums">{postCorrection}</span>
@@ -248,8 +251,8 @@ export function StudioLineCorrectionControls({
         touch ? "min-h-11 text-xs" : "min-h-8 text-xs"
       )}>
         <span>
-          <span className="block font-medium">각진 선 보존</span>
-          {touch ? <span className="block text-xs leading-relaxed text-fg-3">말풍선·의상 모서리가 둥글어지는 것을 방지</span> : null}
+          <span className="block font-medium">{bt("각진 선 보존", "Keep corners sharp")}</span>
+          {touch ? <span className="block text-xs leading-relaxed text-fg-3">{bt("말풍선·의상 모서리가 둥글어지는 것을 방지", "Keeps balloon and clothing corners from rounding off")}</span> : null}
         </span>
         <input
           type="checkbox"
@@ -262,10 +265,10 @@ export function StudioLineCorrectionControls({
       {onVectorMagnetEnabledChange ? (
         <div className="space-y-1.5 rounded-lg bg-card/45 px-2.5 py-2 text-xs text-fg-2 [word-break:keep-all]">
           <label className="flex min-h-9 cursor-pointer items-center justify-between gap-2">
-            <span className="font-medium">벡터 끝점 자석 결합</span>
+            <span className="font-medium">{bt("벡터 끝점 자석 결합", "Snap vector ends together")}</span>
             <input
               type="checkbox"
-              aria-label="벡터 끝점 자석 결합"
+              aria-label={bt("벡터 끝점 자석 결합", "Snap vector ends together")}
               checked={vectorMagnetEnabled}
               onChange={(event) => onVectorMagnetEnabledChange(event.target.checked)}
               className={cx("shrink-0 rounded accent-accent", touch ? "size-5" : "size-4")}
@@ -273,11 +276,11 @@ export function StudioLineCorrectionControls({
           </label>
           {vectorMagnetEnabled && onVectorMagnetPowerChange ? (
             <label className="flex items-center justify-between gap-2 text-fg-3">
-              <span>자석 흡착 반경</span>
+              <span>{bt("자석 흡착 반경", "Snap distance")}</span>
               <span className="flex items-center gap-1.5">
                 <input
                   type="range"
-                  aria-label="자석 흡착 반경"
+                  aria-label={bt("자석 흡착 반경", "Snap distance")}
                   min={0}
                   max={100}
                   step={5}
@@ -298,21 +301,21 @@ export function StudioLineCorrectionControls({
 
   return (
     <section
-      aria-label="선 보정"
+      aria-label={bt("선 보정", "Line correction")}
       className={cx("border-t border-line/35", touch ? "mt-2.5 space-y-2.5 pt-2.5" : "space-y-2 pt-2", className)}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={cx("font-semibold text-fg-2", touch ? "text-xs" : "text-xs")} title="손떨림을 줄여 부드러운 곡선으로 다듬어요">선 보정 (손떨림 다듬기)</span>
-        <span className="text-xs tabular-nums text-fg-3">보정 {stabilizer} · 마무리 {postCorrection}</span>
+        <span className={cx("font-semibold text-fg-2", touch ? "text-xs" : "text-xs")} title={bt("손떨림을 줄여 부드러운 곡선으로 다듬어요", "Steadies your hand for smoother curves")}>{bt("선 보정 (손떨림 다듬기)", "Line correction (steady hand)")}</span>
+        <span className="text-xs tabular-nums text-fg-3">{say("보정 {drawing} · 마무리 {after}", "Drawing {drawing} · After {after}", { drawing: stabilizer, after: postCorrection })}</span>
       </div>
 
       {touch ? (
         <>
-          <p className="text-xs leading-relaxed text-fg-3">흔들림을 얼마나 부드럽게 다듬을지 먼저 고르세요.</p>
+          <p className="text-xs leading-relaxed text-fg-3">{bt("흔들림을 얼마나 부드럽게 다듬을지 먼저 고르세요.", "First pick how much to steady your lines.")}</p>
           {strengthPresetGroup}
           <details className="rounded-lg border border-line bg-card/35 px-2.5">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg-2">
-              세부 선 보정 설정
+              {bt("세부 선 보정 설정", "More line correction settings")}
             </summary>
             {detailedControls}
           </details>
@@ -326,13 +329,13 @@ export function StudioLineCorrectionControls({
 
       <div
         data-studio-stabilizer-flick-preview="true"
-        aria-label="빠른 손동작 끝점·필압 보존 미리보기"
+        aria-label={bt("빠른 손동작 끝점·필압 보존 미리보기", "Preview: quick flicks keep their end point and pressure")}
         className="rounded-lg border border-line/65 bg-card/55 px-2.5 py-2"
       >
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-fg-2">빠른 손동작 끝점·필압 보존</span>
+          <span className="font-semibold text-fg-2">{bt("빠른 손동작 끝점·필압 보존", "Quick flicks keep their ends")}</span>
           <span className="tabular-nums text-good">
-            끝점 오차 {flickPreview.endpointErrorPx.toFixed(1)}px · 끝 필압 {Math.round(flickPreview.preservedEndPressure * 100)}%
+            {say("끝점 오차 {gap}px · 끝 필압 {pressure}%", "End off by {gap}px · End pressure {pressure}%", { gap: flickPreview.endpointErrorPx.toFixed(1), pressure: Math.round(flickPreview.preservedEndPressure * 100) })}
           </span>
         </div>
         <svg

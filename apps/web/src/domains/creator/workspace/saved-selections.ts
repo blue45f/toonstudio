@@ -7,6 +7,8 @@ import {
   type PixelSelection,
 } from "../studio-selection-tools";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export const STUDIO_SAVED_SELECTION_LIBRARY_VERSION = 1;
 export const STUDIO_SAVED_SELECTION_NAME_MAX_LENGTH = 48;
 export const STUDIO_SAVED_SELECTION_MAX_SERIALIZED_LENGTH = 16 * 1024 * 1024;
@@ -198,7 +200,7 @@ export function upsertStudioSavedSelection(
   const next: StudioSavedSelectionLibrary = { version: STUDIO_SAVED_SELECTION_LIBRARY_VERSION, items };
   // 다시 열 때의 동일한 한도를 저장 전에 검사해 재복원할 수 없는 문서를 만들지 않는다.
   if (encodeStudioSavedSelectionLibrary(next).length > STUDIO_SAVED_SELECTION_MAX_SERIALIZED_LENGTH) {
-    throw new RangeError("저장한 선택 데이터가 허용 크기를 넘었어요. 기존에 저장한 선택을 정리한 뒤 다시 저장해 주세요.");
+    throw new RangeError(translateBilingualPair("studio.actionableCause", "저장한 선택 데이터가 허용 크기를 넘었어요. 기존에 저장한 선택을 정리한 뒤 다시 저장해 주세요.", "Your saved selections take up too much space. Delete some older ones, then save again."));
   }
   return next;
 }

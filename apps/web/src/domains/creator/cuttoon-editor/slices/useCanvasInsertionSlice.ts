@@ -11,6 +11,8 @@ import { useStudioPageViewControls } from "../../canvas/studio-page-view-control
 import { routeStudioCompanionHistory } from "../../team-collab/studio-scoped-history";
 import type { BubbleVariant } from "../../studio-assets";
 import { studioBubbleSpawnSize } from "../../lettering/studio-bubble-spawn-size";
+import type { StudioShapedBalloon } from "../../lettering/studio-shaped-balloon";
+import { visibleElBounds } from "../../workspace/element-geometry";
 import { svgToDataUrl } from "../../contracts/character-model";
 import {
   useStudioEditorHardwareCommandBridge
@@ -27,6 +29,7 @@ import { preloadStudioTextEditOverlay } from "../../studio-page-lazy-ui";
 import { buildStudioShortcutHandler } from "../../studio-page-shortcut-dispatcher";
 import { useStudioDeviceInput } from "../../device-input/useStudioDeviceInput";
 import { resolveNextArtistLayerName } from "../../layer/studio-drawing-layer-name";
+import { layerNames } from "../../layer/studio-layer-notices";
 import type { StudioPublishAiProvenance } from "../../studio-publish-preflight";
 import { studioWorkAssetSourceReplacementReason } from "../../project/work-asset-edit-guard";
 import type { StudioBgScene } from "../../StudioToolBeltContent";
@@ -36,7 +39,7 @@ import type { SfxPreset } from "../../studio-sfx-presets";
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 import type { StudioImageAiSurface } from "../../cuttoon-edit/studio-image-ai-executors";
 import {
-  buildStudioInsertState, runStudioCommitVerticalGapDrag, runStudioPreviewSharedGutterDrag,
+  beginStudioGutterDrag, buildStudioInsertState, runStudioCommitVerticalGapDrag, runStudioPreviewSharedGutterDrag,
   runStudioPreviewVerticalGapDrag
 } from "../../cuttoon-edit/studio-host-element-layout-helpers";
 import { runStudioJumpToHistoryIndex } from "../../cuttoon-edit/studio-host-workspace-helpers";
@@ -66,6 +69,8 @@ import type { ElementMutationSlice } from "./useElementMutationSlice";
 import type { LayerAndSceneInsertionSlice } from "./useLayerAndSceneInsertionSlice";
 import type { AuthoringHistorySlice } from "./useAuthoringHistorySlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface CanvasInsertionSliceDeps {
   readonly editorNavigationCrdtSlice: EditorNavigationCrdtSlice;
@@ -107,7 +112,7 @@ export function useCanvasInsertionSlice({
     pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef
   } = editorNavigationCrdtSlice;
   const {
-    elements, canvasH, canvasW, groups, activeElementsRef, activeSurfaceReviewLockedRef, setCanvasH,
+    elements, canvasH, canvasW, groups, activeElementsRef, activeSurfaceReviewLockedRef,
     setColorBlindPreview, colorPreviewBeforeGrayscaleRef, toggleCanvasRulers, setStudioCommentPinsHidden,
     setIsSpacePressed, setIsPanning
   } = artboardMacroSlice;
@@ -337,28 +342,24 @@ export function useCanvasInsertionSlice({
   });
 
   function beginSharedGutterDrag(segment: SharedGutterSegment) {
-    sharedGutterDragBaseRef.current = { elements: elements.map((el) => el), segment };
+    sharedGutterDragBaseRef.current = beginStudioGutterDrag(elements, segment, canvasH);
   }
   function previewSharedGutterDrag(_segment: SharedGutterSegment, delta: number) {
     runStudioPreviewSharedGutterDrag(sharedGutterDragBaseRef.current, delta, commitCoalesced);
   }
-  function commitSharedGutterDrag(segment: SharedGutterSegment, delta: number) {
-    previewSharedGutterDrag(segment, delta);
-    const session = sharedGutterDragBaseRef.current;
+  function commitSharedGutterDrag(_segment: SharedGutterSegment, delta: number) {
+    const moved = runStudioPreviewSharedGutterDrag(sharedGutterDragBaseRef.current, delta, commitCoalesced);
     sharedGutterDragBaseRef.current = null;
-    if (session && delta !== 0) announceDrawingShortcut("공유 거터 조정 · 양 프레임 · 자식 리플로우");
+    if (moved !== 0) announceDrawingShortcut(translateBilingualPair("studio.gapDrag", "두 컷 사이의 선을 옮겼어요. 안에 있는 것도 함께 맞췄어요.", "Moved the line between the two cuts. What's inside moved with it."));
   }
   function beginVerticalGapDrag(segment: SharedGutterSegment) {
-    verticalGapDragBaseRef.current = { elements: elements.map((el) => el), segment };
+    verticalGapDragBaseRef.current = beginStudioGutterDrag(elements, segment, canvasH);
   }
   function previewVerticalGapDrag(_segment: SharedGutterSegment, delta: number) {
     runStudioPreviewVerticalGapDrag(verticalGapDragBaseRef.current, delta, commitCoalesced);
   }
-  function commitVerticalGapDrag(segment: SharedGutterSegment, delta: number) {
-    runStudioCommitVerticalGapDrag({
-      sessionRef: verticalGapDragBaseRef, delta, preview: () => previewVerticalGapDrag(segment, delta),
-      setCanvasH, announceDrawingShortcut,
-    });
+  function commitVerticalGapDrag(_segment: SharedGutterSegment, delta: number) {
+    runStudioCommitVerticalGapDrag({ sessionRef: verticalGapDragBaseRef, delta, commitCoalesced, announceDrawingShortcut });
   }
 
   function showAllLocallyHiddenLayers() {
@@ -430,7 +431,7 @@ export function useCanvasInsertionSlice({
     createDrawingLayer: () => {
       if (masterEditMode) return;
       handleLayerNavigatorAction({
-        type: "create-group", seedIds: [], activateForDrawing: true, name: resolveNextArtistLayerName(groups, "선화"),
+        type: "create-group", seedIds: [], activateForDrawing: true, name: resolveNextArtistLayerName(groups, layerNames.lineArt()),
       });
     },
     eyedropperActive, setEyedropperActive,
@@ -541,6 +542,17 @@ export function useCanvasInsertionSlice({
       setPendingLetteringEdit({ elementId: element.id, pageId: activePage.id });
     }
   }
+  function addShapedBubble(balloon: StudioShapedBalloon): boolean {
+    const shaped: El = { ...balloon, id: uid(), type: "bubble", x: 0, y: 0, rotation: 0 };
+    // 윤곽은 대사 상자보다 넓고 한쪽으로 치우치기도 한다. 보이는 테두리의 한가운데를 놓을 자리에 맞춘다.
+    const { x, y, w: width, h: height } = visibleElBounds(shaped);
+    const [cx, cy] = spawnCenter({ width, height, margin: 8 });
+    if (!addEl({ ...shaped, x: cx - x - width / 2, y: cy - y - height / 2 })) return false;
+    lastLetteringInsertRef.current = { kind: "bubble", variant: balloon.variant };
+    setMenu(null);
+    setPendingLetteringEdit({ elementId: shaped.id, pageId: activePage.id });
+    return true;
+  }
   function addSticker(emoji: string, at?: { x: number; y: number }) {
     setMenu(null);
     const [cx, cy] = spawnCenter({ width: 80, height: 80, margin: 8 }, at);
@@ -642,7 +654,7 @@ export function useCanvasInsertionSlice({
     toggleHorizontalCanvasView, togglePerspectiveGuideView, zoomToSelection, resetView, fitCanvasToViewport,
     jumpToHistoryIndex, beginSharedGutterDrag, previewSharedGutterDrag, commitSharedGutterDrag,
     beginVerticalGapDrag, previewVerticalGapDrag, commitVerticalGapDrag, showAllLocallyHiddenLayers,
-    studioInsertState, spawnCenter, addText, addBubble, addSticker, addSfxPreset, addBgScene, imageAiSurface,
+    studioInsertState, spawnCenter, addText, addBubble, addShapedBubble, addSticker, addSfxPreset, addBgScene, imageAiSurface,
     imageAiSurfaceAccess
   } as const;
 }

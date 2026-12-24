@@ -10,6 +10,8 @@
  *   0회 소비 상태에서 스타일·조명·OKLCH 팔레트·구도·브러시를 추천한다.
  */
 
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 export const PROVENANCE_SCHEMA_VERSION = "toonstudio.c2pa-rights-bom.v1" as const;
 export const GENESIS_CHAIN_HASH = "0".repeat(64);
 export const STYLE_EMBEDDING_DIM = 256;
@@ -708,7 +710,7 @@ export class LocalStyleKeywordAssistant {
   /** Chrome 내장 AI(`window.ai`) 가용 시 연출 노트를 보강하고, 미지원·오류 시 오프라인 폴백한다. */
   async recommend(query: string, topK = 3): Promise<StyleAssistResponse> {
     const offline = this.recommendOffline(query, topK);
-    if (!this.useChromeBuiltinAi || !this.chromeAiAdapter || offline.recommendations.length === 0) return offline;
+    if (!this.useChromeBuiltinAi || !this.chromeAiAdapter || !isGenerativeAiOn() || offline.recommendations.length === 0) return offline;
     const t0 = nowMs();
     let session: ChromeBuiltinAiSessionLike | null = null;
     try {

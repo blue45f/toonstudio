@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { askStudioDialoguePages } from "./studio-draft-text-export";
 import { downloadBlob, safeExportBaseName } from "./studio-export";
 import { exportMenuText } from "./studio-export-menu-i18n";
 import { listDeliveryPanels, panelScriptText, renderPanelDelivery, type PanelDeliveryFormat, type PanelPage } from "./studio-panel-delivery";
@@ -9,7 +10,10 @@ import type { WatermarkSettings } from "../publishing/watermark";
 
 interface Props {
   context: StudioExportMenuPackageContext;
+  /** 나갈 페이지. 밑그림을 빼기로 골랐으면 밑그림이 없다. */
   pages?: readonly PanelPage[] | null;
+  /** 원고의 페이지. 원고가 바뀌면 하던 일을 멈춘다. */
+  documentPages?: readonly PanelPage[] | null;
   title: string;
   width: number;
   watermark: WatermarkSettings;
@@ -20,7 +24,7 @@ interface Props {
 const actions = { text: "panelText", squares: "panelSquares", sheet: "panelSheet" } as const;
 const formats: PanelDeliveryFormat[] = ["text", "squares", "sheet"];
 
-export function StudioPanelDeliverySection({ context, pages, width, title, watermark, transparent, onBusyChange }: Props) {
+export function StudioPanelDeliverySection({ context, pages, documentPages = pages, width, title, watermark, transparent, onBusyChange }: Props) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
   const [working, setWorking] = useState(false);
@@ -33,7 +37,7 @@ export function StudioPanelDeliverySection({ context, pages, width, title, water
   useEffect(() => {
     setNotice(null);
     return () => { active.current?.abort(); };
-  }, [pages, selected]);
+  }, [documentPages, selected]);
   useEffect(() => () => {
     active.current?.abort();
     active.current = null;
@@ -55,7 +59,11 @@ export function StudioPanelDeliverySection({ context, pages, width, title, water
       request.signal.throwIfAborted();
       const stem = safeExportBaseName(title);
       if (format === "text") {
-        const script = panelScriptText(title, plan);
+        const written = await askStudioDialoguePages(documentPages ?? [], scope);
+        if (!written) request.abort();
+        request.signal.throwIfAborted();
+        if (!written) return;
+        const script = panelScriptText(title, listDeliveryPanels(written, scope));
         downloadBlob(new Blob(["\uFEFF", script], { type: "text/plain;charset=utf-8" }), stem + "-storyboard.txt");
       } else {
         setNotice({ message: exportMenuText("panelPreparing") });

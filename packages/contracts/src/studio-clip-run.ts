@@ -1,5 +1,22 @@
 import type { StudioCompositeFolder } from "./studio-composite-folder";
 
+/** 클리핑을 적는 칸. 저장본에서 읽은 값은 검사하지 않은 채로 온다. */
+export interface StudioClipFields {
+  readonly type?: unknown;
+  readonly clipBelow?: unknown;
+  readonly clipToBelow?: unknown;
+  readonly adjustmentLayer?: unknown;
+}
+
+/** 요소가 아래 레이어의 모양으로 잘리는지. 그리는 쪽, 화면의 켜짐 표시, 공개 원고를 나누는 쪽이 같은 답을 쓴다. */
+export function isStudioElementClipped({ type, clipBelow, clipToBelow, adjustmentLayer }: StudioClipFields): boolean {
+  if (type === "adjustment") return clipToBelow === true;
+  if (type === "image" && clipBelow === undefined) {
+    return typeof adjustmentLayer === "object" && adjustmentLayer !== null && "scope" in adjustmentLayer && adjustmentLayer.scope === "clip-previous";
+  }
+  return clipBelow === true;
+}
+
 /** 클리핑 묶음과 합성 폴더를 셀 때 보는 요소의 칸. */
 export interface StudioClipRunItem {
   /** 아래 기준의 알파로 잘리는 요소인지(`clipBelow`, 문서 조정 레이어는 `clipToBelow`). */

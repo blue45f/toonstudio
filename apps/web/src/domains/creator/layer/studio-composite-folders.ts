@@ -1,4 +1,5 @@
 import { studioLayerBlendModeLabel } from "../studio-blend-preview";
+import { studioBlendModeName } from "./studio-blend-mode-names";
 import { studioCompositePathOf } from "./studio-clip-base";
 
 import type { LayerGroup, LayerItemLike } from "./layers";
@@ -18,12 +19,15 @@ export function isWithinOneCompositeFolder(items: readonly LayerItemLike[], grou
   return new Set(items.map(({ groupId }) => (groupId === undefined ? undefined : folders.get(groupId)))).size <= 1;
 }
 
-/** 레이어 목록에 적는 짧은 설명. 혼합 모드의 영어 이름은 뺀다. */
-export function studioCompositeFolderLabel({ blendMode = "source-over", opacity = 1, clipBelow }: StudioCompositeFolder): string {
+/** 레이어 목록에 적는 짧은 설명. 한국어 화면에서는 혼합 모드의 영어 이름을 뺀다. */
+export function studioCompositeFolderLabel(
+  { blendMode = "source-over", opacity = 1, clipBelow }: StudioCompositeFolder,
+  bt: (ko: string, en: string) => string = (ko) => ko,
+): string {
   return [
-    blendMode === "source-over" && (opacity < 1 || clipBelow) ? null : studioLayerBlendModeLabel(blendMode).split(" (")[0],
+    blendMode === "source-over" && (opacity < 1 || clipBelow) ? null : studioBlendModeName(bt, blendMode, studioLayerBlendModeLabel(blendMode).split(" (")[0]),
     opacity < 1 ? `${Math.round(opacity * 100)}%` : null,
-    clipBelow ? "클리핑" : null,
+    clipBelow ? bt("클리핑", "Clipped") : null,
   ].filter((part) => part !== null).join(" · ");
 }
 

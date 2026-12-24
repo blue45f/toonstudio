@@ -29,6 +29,8 @@
  * 키 원문은 로그·오류 메시지·반환값 어디에도 넣지 않는다.
  */
 
+import { generativeAiOffMessage, isGenerativeAiOffError, isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import { aiErrorText } from "./studio-ai-error-i18n";
 import { loraText } from "./studio-lora-copy";
 import { isStudioLoraPublicUrl, isStudioLoraRequestId, isStudioLoraWeightsFile, studioFalQueueUrl } from "./studio-lora-protocol";
@@ -94,6 +96,7 @@ export function isStudioFalConfigured(apiKey: string): boolean {
 }
 
 export type StudioLoraErrorCode =
+  | "turned_off"
   | "not_configured"
   | "invalid_input"
   | "network_error"
@@ -130,6 +133,11 @@ function failure<T>(
   error: string,
 ): StudioLoraResult<T> {
   return { ok: false, code, error };
+}
+
+/** 작가가 생성형 AI를 꺼 두어 보내지 않았다. 공급자의 거절도 네트워크 오류도 아니다. */
+function turnedOff<T>(): StudioLoraResult<T> {
+  return failure("turned_off", generativeAiOffMessage());
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -191,7 +199,8 @@ async function callFal(
     });
     const payload: unknown = await response.json().catch(() => null);
     return { ok: true, data: { status: response.status, payload } };
-  } catch {
+  } catch (error) {
+    if (isGenerativeAiOffError(error) || isGenerativeAiOffError(deps.signal?.reason)) return turnedOff();
     if (deps.signal?.aborted) return failure("aborted", cancelledText());
     return failure("network_error", aiErrorText("studio.aiError.fal.networkUnreachable", "fal 서버에 연결하지 못했어요. 네트워크 상태를 확인해 주세요."));
   } finally {
@@ -230,6 +239,7 @@ async function submitFalQueueRequest(
   modelId: string,
   input: Record<string, unknown>,
 ): Promise<StudioLoraResult<FalQueueSubmission>> {
+  if (!isGenerativeAiOn()) return turnedOff();
   if (!isStudioFalConfigured(apiKey)) {
     return failure("not_configured", aiErrorText("studio.aiError.fal.notConfigured", "fal.ai 키가 등록되어 있지 않아요."));
   }
@@ -300,6 +310,7 @@ export async function uploadStudioLoraFile(
   apiKey: string,
   file: { readonly name: string; readonly contentType: string; readonly body: Blob },
 ): Promise<StudioLoraResult<{ readonly fileUrl: string }>> {
+  if (!isGenerativeAiOn()) return turnedOff();
   if (!isStudioFalConfigured(apiKey)) {
     return failure("not_configured", aiErrorText("studio.aiError.fal.notConfigured", "fal.ai 키가 등록되어 있지 않아요."));
   }
@@ -317,6 +328,8 @@ export async function uploadStudioLoraFile(
   if (!isStudioLoraPublicUrl(fileUrl) || !isStudioLoraPublicUrl(uploadUrl)) {
     return failure("parse_error", aiErrorText("studio.aiError.fal.storageUploadAddressesMissing", "fal 스토리지 업로드 응답에서 주소를 찾지 못했어요."));
   }
+  // 올릴 주소는 공급자가 정해 주는 저장소라서 공용 요청 차단이 알아보지 못한다.
+  if (!isGenerativeAiOn()) return turnedOff();
   let putResponse: Response;
   try {
     putResponse = await resolveFetch(deps)(uploadUrl, {
@@ -327,6 +340,7 @@ export async function uploadStudioLoraFile(
       body: file.body,
     });
   } catch {
+    if (isGenerativeAiOffError(deps.signal?.reason)) return turnedOff();
     return failure("network_error", aiErrorText("studio.aiError.fal.storageUploadNetwork", "fal 스토리지에 파일을 올리지 못했어요."));
   }
   if (!putResponse.ok) {

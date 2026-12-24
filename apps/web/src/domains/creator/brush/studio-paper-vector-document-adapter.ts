@@ -16,6 +16,8 @@ import type {
   StudioPaperVectorSmoothCommand,
 } from "./studio-paper-vector-refinement-provider";
 import { studioPaperVectorDocumentIneligibilityReason } from "./studio-paper-vector-eligibility";
+import { keepStudioStrokeWidth, pickStudioFreehandPoints } from "../vector/freehand-point-reduction";
+import { smoothStudioFreehandPoints } from "../vector/studio-freehand-path-smoothing";
 
 export const STUDIO_PAPER_VECTOR_DOCUMENT_ADAPTER_LIMITS = Object.freeze({
   maxInputPoints: 32_768,
@@ -32,10 +34,13 @@ export interface StudioPaperVectorDocumentAdapterLimits {
 export type StudioPaperVectorDocumentRefinement =
   | Readonly<{
       readonly kind: "simplify";
+      /** 벗어나도 되는 거리의 제곱(px²). 엔진이 거리의 제곱으로 견준다. */
       readonly tolerance: number;
     }>
   | Readonly<{
       readonly kind: "smooth";
+      /** 0~1. 점 사이를 잇기 전에 손떨림과 꺾임을 이만큼 다듬는다. 없으면 점을 옮기지 않고 잇기만 한다. */
+      readonly strength?: number;
       readonly smoothing?: StudioPaperVectorSmoothCommand["smoothing"];
     }>;
 
@@ -71,6 +76,7 @@ export type StudioPaperVectorDocumentAdapterFailureReason =
 export type StudioPaperVectorDocumentAdapterResult =
   | Readonly<{
       readonly ok: true;
+      /** 단순화할 점이 없으면 받은 획 그대로다. */
       readonly replacement: DrawEl;
     }>
   | Readonly<{
@@ -460,7 +466,11 @@ export async function refineStudioDrawElementWithPaper(
       "The source polyline is malformed or exceeds the input geometry budget.",
     );
   }
-  const sourceArc = arcLengthTable(input.element.points);
+  // 다듬어도 점의 개수와 순서는 그대로라, 필압과 기울기는 아래에서 원래 점과 같은 자리로 옮겨진다.
+  const sourcePoints = input.refinement.kind === "smooth" && input.refinement.strength !== undefined
+    ? smoothStudioFreehandPoints(input.element.points, input.refinement.strength)
+    : input.element.points;
+  const sourceArc = arcLengthTable(sourcePoints);
   if (sourceArc === null) {
     return failure("invalid-input", "The source polyline has zero arc length.");
   }
@@ -470,7 +480,7 @@ export async function refineStudioDrawElementWithPaper(
     pathData: string;
     tolerance: number;
   }>;
-  const pathData = canonicalOpenPolylinePathData(input.element.points);
+  const pathData = canonicalOpenPolylinePathData(sourcePoints);
   if (input.refinement.kind === "simplify") {
     if (
       typeof input.refinement.tolerance !== "number"
@@ -530,7 +540,15 @@ export async function refineStudioDrawElementWithPaper(
       "Paper refinement did not return exactly one non-empty open contour.",
     );
   }
-  const outputPoints = [...artifact.contours[0]!.points];
+  const fittedPoints = [...artifact.contours[0]!.points];
+  const fittedArc = input.refinement.kind === "simplify" ? arcLengthTable(fittedPoints) : null;
+  // 단순화는 곧은 곳의 점을 모두 빼므로, 그 사이에서 굵어졌다 가늘어진 자리를 되살린다.
+  const outputPoints = fittedArc === null ? fittedPoints : keepStudioStrokeWidth(
+    input.element,
+    sourceArc.cumulative.map((length) => length / sourceArc.total),
+    fittedPoints,
+    fittedArc.cumulative.map((length) => length / fittedArc.total),
+  );
   if (!finitePointPairs(
     outputPoints,
     limits.maxOutputPoints,
@@ -547,6 +565,10 @@ export async function refineStudioDrawElementWithPaper(
     return failure("invalid-provider-output", "The refined contour has zero arc length.");
   }
 
+  // 곡선을 다시 점으로 풀면 점이 듬성하던 획은 오히려 늘어난다. 그러면 획에 있던 점 가운데서 고른다.
+  if (input.refinement.kind === "simplify" && outputPoints.length >= input.element.points.length) {
+    return Object.freeze({ ok: true, replacement: pickStudioFreehandPoints(input.element, Math.sqrt(input.refinement.tolerance)) ?? input.element });
+  }
   return Object.freeze({
     ok: true,
     replacement: replacementWithRemappedMetadata(

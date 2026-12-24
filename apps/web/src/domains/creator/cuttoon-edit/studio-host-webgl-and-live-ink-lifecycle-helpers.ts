@@ -63,6 +63,8 @@ import { selectStudioCausalInkSamples } from "../workspace/causal-ink";
 import { containingPanel } from "../workspace/element-geometry";
 import { isStudioLocalDatabaseOwnershipBusyError, isStudioLocalDatabaseSoftDegradeError, STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT } from "../workspace/local-database-ownership";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export function runStudioLivingInkReopenLifecycleEffect(input: {
   readonly activePageId: string;
   readonly canvasWidth: number;
@@ -106,7 +108,7 @@ export function runStudioLivingInkReopenLifecycleEffect(input: {
     livingInkConfigRef.current = null;
     void livingInkCoordinatorRef.current.dispose();
     setLivingInkState("unavailable");
-    setLivingInkStateMessage("일반 수채처럼 각 획을 독립 레이어로 저장해요.");
+    setLivingInkStateMessage(translateBilingualPair("studio.watercolor", "일반 수채처럼 각 획을 독립 레이어로 저장해요.", "Each stroke is saved on its own layer, like normal watercolor."));
     return () => undefined;
   }
   const freshPlan = planStudioLivingInkProductExecutionConfig({
@@ -117,7 +119,7 @@ export function runStudioLivingInkReopenLifecycleEffect(input: {
   });
   const config = receipt?.config ?? (freshPlan.ok ? freshPlan.config : null);
   const qualityFailure = receipt && !studioLivingInkConfigMeetsProductQualityFloor(receipt.config)
-    ? "저장된 수채 번짐 필드가 현재 제품 해상도 하한보다 낮아 PNG만 보존하고 번짐 편집은 열지 않았어요."
+    ? translateBilingualPair("studio.watercolor", "저장된 수채 번짐 필드가 현재 제품 해상도 하한보다 낮아 PNG만 보존하고 번짐 편집은 열지 않았어요.", "This wash layer was saved too small to keep spreading, so only its picture was kept.")
     : !freshPlan.ok ? freshPlan.message : null;
   if (!config || qualityFailure) {
     livingInkAuthorityVerificationEpochRef.current += 1;
@@ -171,7 +173,7 @@ export function runStudioLivingInkReopenLifecycleEffect(input: {
         coordinatorState: livingInkCoordinatorRef.current.state,
       })) return;
       setLivingInkState("loading");
-      setLivingInkStateMessage("저장 PNG 실제 바이트와 물리 영수증을 확인하는 중이에요.");
+      setLivingInkStateMessage(translateBilingualPair("studio.watercolor", "저장 PNG 실제 바이트와 물리 영수증을 확인하는 중이에요.", "Checking the saved wash layer."));
       const authority = await verifyStudioLivingInkCanonicalImageAuthority({
         image: canonicalImage,
         expectedPageId: activePageId,

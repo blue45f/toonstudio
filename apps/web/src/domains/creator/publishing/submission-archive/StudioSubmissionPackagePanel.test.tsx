@@ -414,13 +414,13 @@ describe("투고 패키지 화면 — 회차 원고", () => {
     expect(rows()[0]?.textContent).toContain("690 × 4000px");
     expect(within(card).getByText(/이미지 2장 · 가로 폭 690px · 합계/u)).toBeTruthy();
 
-    expect(within(card).getByRole("button", { name: "01.png을(를) 위로 옮기기" }).hasAttribute("disabled")).toBe(true);
-    expect(within(card).getByRole("button", { name: "02.png을(를) 아래로 옮기기" }).hasAttribute("disabled")).toBe(true);
-    fireEvent.click(within(card).getByRole("button", { name: "02.png을(를) 위로 옮기기" }));
+    expect(within(card).getByRole("button", { name: "01.png 파일을 위로 옮기기" }).hasAttribute("disabled")).toBe(true);
+    expect(within(card).getByRole("button", { name: "02.png 파일을 아래로 옮기기" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(within(card).getByRole("button", { name: "02.png 파일을 위로 옮기기" }));
     expect(rows()[0]?.textContent).toContain("02.png");
     expect(rows()[1]?.textContent).toContain("01.png");
 
-    fireEvent.click(within(card).getByRole("button", { name: "02.png을(를) 목록에서 빼기" }));
+    fireEvent.click(within(card).getByRole("button", { name: "02.png 파일을 목록에서 빼기" }));
     expect(rows()).toHaveLength(1);
     expect(rows()[0]?.textContent).toContain("01.png");
   });
@@ -430,8 +430,8 @@ describe("투고 패키지 화면 — 회차 원고", () => {
     const card = await addImages(/^2화/u, [imageFile(gifBytes(), "anim.gif", "image/gif")]);
 
     expect(within(card).getByText("읽지 못함")).toBeTruthy();
-    expect(within(card).getAllByText("‘anim.gif’은(는) 담을 수 없는 형식이에요").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("‘anim.gif’은(는) 담을 수 없는 형식이에요").length).toBeGreaterThan(1);
+    expect(within(card).getAllByText("‘anim.gif’ 파일은 담을 수 없는 형식이에요").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("‘anim.gif’ 파일은 담을 수 없는 형식이에요").length).toBeGreaterThan(1);
     expect(buildButton().hasAttribute("disabled")).toBe(true);
   });
 
@@ -675,11 +675,11 @@ describe("투고 패키지 화면 — 초점 이동", () => {
     renderPanel();
     const card = await addImages(/^1화/u, [png("01.png"), png("02.png", 690, 3_000)]);
 
-    fireEvent.click(within(card).getByRole("button", { name: "02.png을(를) 위로 옮기기" }));
+    fireEvent.click(within(card).getByRole("button", { name: "02.png 파일을 위로 옮기기" }));
     // 맨 위로 올라가 '위로' 단추가 꺼졌으므로 같은 줄의 '아래로' 단추가 초점을 받는다.
-    expect(document.activeElement).toBe(within(episodeCard(/^1화/u)).getByRole("button", { name: "02.png을(를) 아래로 옮기기" }));
+    expect(document.activeElement).toBe(within(episodeCard(/^1화/u)).getByRole("button", { name: "02.png 파일을 아래로 옮기기" }));
 
-    fireEvent.click(within(episodeCard(/^1화/u)).getByRole("button", { name: "02.png을(를) 목록에서 빼기" }));
+    fireEvent.click(within(episodeCard(/^1화/u)).getByRole("button", { name: "02.png 파일을 목록에서 빼기" }));
     expect(document.activeElement).toBe(within(episodeCard(/^1화/u)).getByRole("heading", { level: 4 }));
   });
 });

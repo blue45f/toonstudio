@@ -125,6 +125,7 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
     scenarioStageLabel,
     scenarioStoryText,
     scrollPreviewOpen,
+    selected,
     scrollPreviewDocumentEpoch,
     readerPreviewOpen,
     serverCurrentRevision,
@@ -202,6 +203,7 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
     timelapseOpen,
     title,
     validateRecoveryAccess,
+    webtoonTheme,
     workId,
     writerRoom,
     writerRoomAiBusy,
@@ -215,8 +217,8 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
     type: "point", pageId: pin.pageId, x: pin.x, y: pin.y,
   }), [studioLazyPanelStackHandlers]);
   const scrollPreview = useMemo(() => ({
-    open: scrollPreviewOpen, documentEpoch: scrollPreviewDocumentEpoch, onOpenPin,
-  }), [scrollPreviewOpen, scrollPreviewDocumentEpoch, onOpenPin]);
+    open: scrollPreviewOpen, documentEpoch: scrollPreviewDocumentEpoch, theme: webtoonTheme, onOpenPin,
+  }), [scrollPreviewOpen, scrollPreviewDocumentEpoch, webtoonTheme, onOpenPin]);
   const sixPassReason = useStudioBg3dSixPassDocumentCapability(workId, masterEditMode, admittedBg3dOpen);
   // 캐릭터 셰이퍼의 컷 백플레이트가 원고 스테이지를 읽기 전용으로 빌린다(평탄화 코드는 셰이퍼 쪽 지연 모듈).
   const backplateSessionRef = useRef(s);
@@ -244,7 +246,7 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
           bg3dInitialScene={bg3dInitialScene}
           bg3dOperation={bg3dInitialElementId ? "update" : "insert"}
           bg3dSixPassLtUnavailableReason={sixPassReason}
-          bg3dTargetBundleId={bg3dTargetBundleId} cutDocumentKey={cutDocumentKey} cutTeamDocument={s.cutTeamDocument} cutWorkScope={s.cutWorkScope}
+          bg3dTargetBundleId={bg3dTargetBundleId} bg3dSelectedCut={admittedBg3dOpen && selected?.type === "frame" ? selected : undefined} cutDocumentKey={cutDocumentKey} cutTeamDocument={s.cutTeamDocument} cutWorkScope={s.cutWorkScope}
           bg3dBatchRecoveryScope={bg3dBatchRecoveryScope}
           validateRecoveryAccess={validateRecoveryAccess}
           bg3dOpen={admittedBg3dOpen}

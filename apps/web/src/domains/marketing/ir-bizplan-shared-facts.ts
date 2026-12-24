@@ -193,10 +193,10 @@ export const CLEANROOM_EIGHT_ENGINES: readonly CleanroomEngineItem[] = [
   },
   {
     id: "timelapse-bom-light",
-    nameKo: "8. 로컬 타임랩스 · Rights BOM · 3D→2D 광원 동기화",
-    nameEn: "8. Local Timelapse · Rights BOM · 3D→2D Light Sync",
-    specKo: "WebCodecs 숏폼 플래너, 플랫폼 화수 납품 슬라이스 + 권리 증명서, 림라이트 동기화",
-    specEn: "Local timelapse planner, platform delivery slicing with Rights BOM & rim-light sync",
+    nameKo: "8. 로컬 타임랩스 · Rights BOM · 3D 빛 참고색",
+    nameEn: "8. Local Timelapse · Rights BOM · 3D Light Reference",
+    specKo: "WebCodecs 숏폼 플래너, 플랫폼 화수 납품 슬라이스 + 권리 증명서, 캐릭터 채색 참고색",
+    specEn: "Local timelapse planner, platform delivery slicing with Rights BOM & shading reference colors",
   },
 ] as const;
 
@@ -398,12 +398,12 @@ export const INVESTOR_DEFENSE_QA: readonly DefenseQaItem[] = [
     ko: {
       question: "클립스튜디오(CSP)·Procreate가 표준인데 작가와 스튜디오가 왜 ToonStudio를 쓰나요?",
       answer:
-        "첫날부터 클립스튜디오를 버리게 하는 대체 전략이 아니라, 기존 PSD 원고를 그대로 불러와 핀 검수·승인 기록·3D 앵글 12종·3D→2D 광원 동기화·Rights BOM 납품 슬라이스를 한 브라우저에서 잇는 공존형 협업 OS로 진입합니다. 초기 결제 결정권자는 개인이 아니라 파일 이동·버전 혼란으로 마감이 밀리는 분업 스튜디오 대표이며, 5~10컷 단편 베타에서 실제 시간 절감과 지불 의사를 검증합니다.",
+        "첫날부터 클립스튜디오를 버리게 하는 대체 전략이 아니라, 기존 PSD 원고를 그대로 불러와 핀 검수·승인 기록·3D 앵글 12종·Rights BOM 납품 슬라이스를 한 브라우저에서 잇는 공존형 협업 OS로 진입합니다. 초기 결제 결정권자는 개인이 아니라 파일 이동·버전 혼란으로 마감이 밀리는 분업 스튜디오 대표이며, 5~10컷 단편 베타에서 실제 시간 절감과 지불 의사를 검증합니다.",
     },
     en: {
       question: "Clip Studio and Procreate are standards — why would creators or studios adopt ToonStudio?",
       answer:
-        "Rather than demanding a day-one switch from Clip Studio, ToonStudio enters as a coexisting collaboration OS: import existing PSD manuscripts, run pin review and approval logs, compose 12 webtoon 3D camera angles with 3D-to-2D light sync, and export Rights BOM delivery slices in one browser. Initial buyers are studio decision makers facing handoff bottlenecks, to be validated in 5–10 panel beta tests.",
+        "Rather than demanding a day-one switch from Clip Studio, ToonStudio enters as a coexisting collaboration OS: import existing PSD manuscripts, run pin review and approval logs, compose 12 webtoon 3D camera angles, and export Rights BOM delivery slices in one browser. Initial buyers are studio decision makers facing handoff bottlenecks, to be validated in 5–10 panel beta tests.",
     },
   },
   {

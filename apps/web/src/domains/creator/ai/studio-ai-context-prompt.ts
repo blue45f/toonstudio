@@ -39,9 +39,10 @@ export function composeColorizeContextPrompt(
   if (!reference.ok) return "";
   let prompt = reference.value.basePrompt.trim().slice(0, STUDIO_AI_CONTEXT_PROMPT_MAX);
 
-  function appendIfFits(fragment: string): boolean {
+  /** `forms`는 같은 말의 다른 언어 꼴이다. 화면 언어를 바꾸기 전에 넣은 말이 있으면 또 붙이지 않는다. */
+  function appendIfFits(fragment: string, forms: readonly string[] = [fragment]): boolean {
     const text = fragment.trim();
-    if (!text || prompt.includes(text)) return true;
+    if (!text || forms.some((form) => prompt.includes(form.trim()))) return true;
     const candidate = prompt ? `${prompt}, ${text}` : text;
     if (candidate.length > STUDIO_AI_CONTEXT_PROMPT_MAX) return false;
     prompt = candidate;
@@ -49,10 +50,11 @@ export function composeColorizeContextPrompt(
   }
 
   if (input.note) {
-    for (const { label, items, separator } of listContextNotePromptSections(input.note)) {
-      if (appendIfFits(`${label}: ${items.join(separator)}`)) continue;
+    for (const { label, labels, items, separator } of listContextNotePromptSections(input.note)) {
+      const append = (rule: string) => appendIfFits(`${label}: ${rule}`, labels.map((form) => `${form}: ${rule}`));
+      if (append(items.join(separator))) continue;
       // 긴 그룹은 개별 규칙으로 나눠, 들어가는 항목의 의미와 출처를 보존한다.
-      for (const item of items) appendIfFits(`${label}: ${item}`);
+      for (const item of items) append(item);
     }
   }
   for (const fragment of input.hintFragments ?? []) appendIfFits(fragment);

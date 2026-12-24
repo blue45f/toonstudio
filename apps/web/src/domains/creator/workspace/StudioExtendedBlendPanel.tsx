@@ -20,8 +20,11 @@ import {
 } from "../studio-extended-blend";
 import { PANEL_CHIP_CLASS, StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 
+import { studioBlendModeName, studioBlendModeTip } from "../layer/studio-blend-mode-names";
+
 import type { ReactElement } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioExtendedBlendPanelProps = {
@@ -54,19 +57,20 @@ export function StudioExtendedBlendPanel({
   onOpacityChange,
   onApply,
 }: StudioExtendedBlendPanelProps): ReactElement {
+  const bt = useBilingual("studio.extendedBlend");
   const applyDisabled = busy || Boolean(unavailableReason);
   const activeEntry = EXTENDED_BLEND_MODES.find((entry) => entry.id === mode) ?? EXTENDED_BLEND_MODES[0]!;
   const statusText = busy
-    ? "병합하는 중..."
+    ? bt("병합하는 중...", "Merging...")
     : unavailableReason
-      ?? "선택한 이미지와 바로 아래 이미지를 합쳐서 확장 합성 효과를 적용해요. ⌘Z 한 번으로 되돌릴 수 있어요.";
+      ?? bt("선택한 이미지와 바로 아래 이미지를 합쳐서 확장 합성 효과를 적용해요. ⌘Z 한 번으로 되돌릴 수 있어요.", "Merges the selected image with the image right below it using this blend. One ⌘Z undoes it.");
 
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5 [word-break:keep-all]">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
           <Blend size={12} aria-hidden />
-          확장 블렌드 병합
+          {bt("확장 블렌드 병합", "Extended blend merge")}
         </p>
         {busy && <Loader2 size={13} className="animate-spin text-accent" aria-hidden />}
       </div>
@@ -78,20 +82,20 @@ export function StudioExtendedBlendPanel({
             active={mode === entry.id}
             disabled={busy}
             onClick={() => onModeChange(entry.id)}
-            title={busy ? "병합이 끝나면 모드를 바꿀 수 있어요." : entry.tip}
+            title={busy ? bt("병합이 끝나면 모드를 바꿀 수 있어요.", "You can change the mode once the merge finishes.") : studioBlendModeTip(bt, entry.id, entry.tip)}
           >
-            {entry.label}
+            {studioBlendModeName(bt, entry.id, entry.label)}
           </StudioToggleChip>
         ))}
       </div>
 
       <div className="flex items-center gap-2 rounded-lg border border-line/60 bg-raised/60 px-2.5 py-1.5 text-xs text-fg-2">
         <BlendModeOverlapIcon category="extended" className="w-5 h-3.5 shrink-0" />
-        <p className="leading-snug">{activeEntry.tip}</p>
+        <p className="leading-snug">{studioBlendModeTip(bt, activeEntry.id, activeEntry.tip)}</p>
       </div>
 
       <StudioSliderRow
-        label="불투명도"
+        label={bt("불투명도", "Opacity")}
         min={EXTENDED_BLEND_OPACITY_RANGE.min}
         max={EXTENDED_BLEND_OPACITY_RANGE.max}
         step={EXTENDED_BLEND_OPACITY_RANGE.step}
@@ -104,7 +108,7 @@ export function StudioExtendedBlendPanel({
       {previewDataUrl && (
         <img
           src={previewDataUrl}
-          alt="확장 블렌드 미리보기"
+          alt={bt("확장 블렌드 미리보기", "Extended blend preview")}
           className="h-16 w-full rounded-lg border border-line bg-raised object-contain"
         />
       )}
@@ -115,7 +119,7 @@ export function StudioExtendedBlendPanel({
         disabled={applyDisabled}
         title={
           unavailableReason
-            ?? "선택한 이미지와 바로 아래 이미지를 확장 블렌드로 합쳐 하나의 이미지로 만들어요."
+            ?? bt("선택한 이미지와 바로 아래 이미지를 확장 블렌드로 합쳐 하나의 이미지로 만들어요.", "Blends the selected image with the image right below it into one image.")
         }
         className={cn(
           PANEL_CHIP_CLASS,
@@ -126,7 +130,7 @@ export function StudioExtendedBlendPanel({
         {busy
           ? <Loader2 className="size-3 animate-spin" aria-hidden />
           : <Layers2 className="size-3" aria-hidden />}
-        아래 레이어와 병합
+        {bt("아래 레이어와 병합", "Merge with layer below")}
       </button>
 
       <p className="text-xs leading-relaxed text-fg-3" role="status">

@@ -237,6 +237,7 @@ test("브러시 디스크·화면 ROI·실제 갈필 경계 회귀를 필수 Cor
     ["apps/web/src/domains/creator/render/useStudioDecodedRasterImage.test.tsx", "studio-foundation"],
     ["packages/contracts/src/studio-blend-mode.test.ts", "product"],
     ["tests/integration/api-web/api/modules/creator/studio-live-gesture-preview.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/project/archive/studio-project-archive-inline-budget.test.ts", "studio-foundation"],
     ["apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-float32-atlas.test.ts", "studio-editing"],
     ["tests/integration/web-api/domains/creator/virtual-space/studio-virtual-space-design-closure.test.ts", "product"],
     ["apps/api/src/modules/creator/studio-crdt-bg3d-shape.test.ts", "product"],

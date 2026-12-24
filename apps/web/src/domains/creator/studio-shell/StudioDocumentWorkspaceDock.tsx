@@ -37,36 +37,10 @@ type WorkspaceToolProjection =
     readonly descriptionEn: string;
   };
 
+/** 이 작품의 자료로 실제로 되는 도구가 있는 작업공간만 적는다. 없으면 단추를 두지 않는다. */
 const WORKSPACE_TOOL_PROJECTIONS: Partial<
   Readonly<Record<StudioDocumentWorkspaceId, WorkspaceToolProjection>>
 > = Object.freeze({
-  comic: {
-    kind: "suite",
-    section: "production",
-    view: "documents",
-    titleKo: "웹툰 원고 도구",
-    titleEn: "Webtoon manuscript tools",
-    descriptionKo: "모바일 가독성, 말풍선, 읽기 순서와 원고 품질을 현재 문서에서 확인해요.",
-    descriptionEn: "Check mobile readability, balloons, reading order and manuscript quality in context.",
-  },
-  design: {
-    kind: "suite",
-    section: "production",
-    view: "documents",
-    titleKo: "디자인 템플릿",
-    titleEn: "Design templates",
-    descriptionKo: "작품 스타일과 템플릿 슬롯을 현재 디자인 문서에 연결해요.",
-    descriptionEn: "Connect project styles and structured template slots to this design document.",
-  },
-  slides: {
-    kind: "suite",
-    section: "production",
-    view: "documents",
-    titleKo: "발표 자료 검사",
-    titleEn: "Presentation checks",
-    descriptionKo: "슬라이드 레이아웃, 글자 크기, 겹침과 소재 권리를 확인해요.",
-    descriptionEn: "Check slide layout, type size, overlap and asset rights.",
-  },
   storyboard: {
     kind: "suite",
     section: "story",
@@ -84,42 +58,6 @@ const WORKSPACE_TOOL_PROJECTIONS: Partial<
     titleEn: "World and relationship checks",
     descriptionKo: "캐릭터, 장소, 사건과 연속성 정보를 자유 배치 작업과 함께 확인해요.",
     descriptionEn: "Review characters, locations, events and continuity beside freeform planning.",
-  },
-  "3d": {
-    kind: "suite",
-    section: "production",
-    view: "renders",
-    titleKo: "3D 장면·분리 출력",
-    titleEn: "3D scene and render passes",
-    descriptionKo: "카메라, 조명, 선화, 그림자, 깊이와 마스크 출력을 계획해요.",
-    descriptionEn: "Plan camera, lighting, line art, shadow, depth and mask output.",
-  },
-  animation: {
-    kind: "suite",
-    section: "production",
-    view: "renders",
-    titleKo: "애니메이션 타이밍",
-    titleEn: "Animation timing",
-    descriptionKo: "장면 지속 시간, 전환, 음성 구간과 렌더 작업을 함께 확인해요.",
-    descriptionEn: "Review scene duration, transitions, voice segments and render work together.",
-  },
-  motion: {
-    kind: "suite",
-    section: "production",
-    view: "renders",
-    titleKo: "모션 웹툰 제작",
-    titleEn: "Motion comic production",
-    descriptionKo: "컷, 대사, 음성과 카메라 움직임을 장면 타이밍으로 연결해요.",
-    descriptionEn: "Connect panels, dialogue, voice and camera movement to scene timing.",
-  },
-  audio: {
-    kind: "suite",
-    section: "production",
-    view: "renders",
-    titleKo: "음성·오디오 제작",
-    titleEn: "Voice and audio production",
-    descriptionKo: "변경된 대사만 다시 생성하고 음성 권리와 전체 길이를 확인해요.",
-    descriptionEn: "Regenerate changed dialogue only, then verify voice rights and total duration.",
   },
   localization: {
     kind: "localization",

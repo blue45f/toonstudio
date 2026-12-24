@@ -19,6 +19,7 @@ import {
   type ShotGridStatusCode,
 } from "./production-shotgrid-media-matrix-model";
 import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { hubText } from "./production-hub-text";
 
 const STATUS_CYCLE_OPTIONS: readonly ShotGridStatusCode[] = [
@@ -166,7 +167,7 @@ export function ProductionShotGridMediaMatrixSuite() {
       );
     } else {
       setHandoffBanner(
-        `${cutCode} · ${getShotGridStepMeta(step).labelKo} 상태가 [${getShotGridStatusMeta(nextStatus).labelKo}]로 변경됐어요.`,
+        resolveJosa`${cutCode} · ${getShotGridStepMeta(step).labelKo} 상태가 [${getShotGridStatusMeta(nextStatus).labelKo}](으)로 변경됐어요.`,
       );
     }
   };

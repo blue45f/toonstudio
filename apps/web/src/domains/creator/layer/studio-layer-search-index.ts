@@ -3,12 +3,13 @@ import type { StudioLayerKind, StudioLayerNavigatorItem } from "./studio-layer-n
 import type { StudioLayerColor, StudioLayerRole } from "./studio-layer-role-color";
 import { normalizeStudioLayerSearchText } from "./studio-layer-smart-views";
 
+// 화면에 보이는 두 언어의 이름을 모두 담는다. 이름표를 불러오면 서로 불러오는 고리가 생겨 글로 적고 시험이 맞춰 본다.
 const KIND_KEYWORDS: Record<Exclude<StudioLayerKind, "all">, readonly string[]> = {
   image: ["image", "raster", "이미지", "래스터", "사진"],
   text: ["text", "type", "텍스트", "글자", "대사"],
   bubble: ["bubble", "speech", "balloon", "말풍선", "대사"],
-  draw: ["draw", "pen", "line", "stroke", "선화", "펜", "그리기", "도형"],
-  frame: ["frame", "panel", "컷", "패널", "프레임"],
+  draw: ["draw", "pen", "line", "line art", "stroke", "선화", "펜", "그리기", "도형"],
+  frame: ["frame", "panel", "cut", "컷", "패널", "프레임"],
   sticker: ["sticker", "emoji", "스티커", "장식"],
   effect: ["effect", "focus", "speed", "효과", "집중선", "속도선"],
   other: ["other", "unknown", "기타", "알 수 없음"],
@@ -16,8 +17,8 @@ const KIND_KEYWORDS: Record<Exclude<StudioLayerKind, "all">, readonly string[]> 
 
 const ROLE_SEARCH_LABELS: Record<StudioLayerRole, string> = {
   storyboard: "콘티",
-  rough: "밑그림",
-  lineart: "선화",
+  rough: "sketch 밑그림",
+  lineart: "line art 선화",
   color: "채색",
   tone: "톤",
   lettering: "레터링",
@@ -31,7 +32,7 @@ const COLOR_SEARCH_LABELS: Record<StudioLayerColor, string> = {
   yellow: "노랑",
   green: "초록",
   blue: "파랑",
-  violet: "보라",
+  violet: "purple 보라",
 };
 
 type StudioLayerSearchCacheEntry = {

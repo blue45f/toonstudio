@@ -20,6 +20,7 @@ import type { StudioServerRevisionComparison } from "./workspace/server-revision
 
 import { getWorkRevisionComparison } from "@/platform/creator-client";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { resolveStudioRevisionCompareErrorFromCause } from "./status-i18n/studio-producer-error-i18n-revision-compare";
 
 export interface StudioServerRevisionSummary {
@@ -624,7 +625,7 @@ export function StudioCheckpointPanel({
           {localAtCapacity && confirmingCapacityCreate && checkpoints.length > 0 ? (
             <p role="status" className="w-full rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg">
               저장하면 가장 오래된 기록 ‘{checkpoints[checkpoints.length - 1]!.name}’({checkpointDate(checkpoints[checkpoints.length - 1]!.createdAt)})
-              {checkpointSnapshotMeta(checkpoints[checkpoints.length - 1]!).autoPreRestore ? " — 복원 전 자동 보관본이에요 —" : ""}가 영구 삭제돼요.
+              {checkpointSnapshotMeta(checkpoints[checkpoints.length - 1]!).autoPreRestore ? " — 복원 전 자동 보관본이에요 —" : ""}{resolveJosa("이(가)", checkpoints[checkpoints.length - 1]!.name)} 영구 삭제돼요.
               확정하려면 버튼을 한 번 더 눌러 주세요.
             </p>
           ) : null}

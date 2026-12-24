@@ -620,7 +620,7 @@ export function StudioInsertBatchPreflight({
       setNotice({ tone: "error", message: frozenStatus4Text("studio.frozenStatus4.batch.insertPartial", { succeeded: succeeded.size, failed: failures.length, first: failures[0] }, "{succeeded}개 삽입, {failed}개 실패 · {first}") });
       return;
     }
-    setNotice({ tone: "success", message: frozenStatus4Text("studio.frozenStatus4.batch.inserted", { count: succeeded.size, label: STUDIO_INSERT_BATCH_LAYOUT_LABELS[layout] }, "{count}개 이미지를 {label}로 삽입했어요.") });
+    setNotice({ tone: "success", message: frozenStatus4Text("studio.frozenStatus4.batch.inserted", { count: succeeded.size, label: STUDIO_INSERT_BATCH_LAYOUT_LABELS[layout] }, "{count}개 이미지를 {label}(으)로 삽입했어요.") });
   }
 
   return (

@@ -1,15 +1,17 @@
 /**
- * 작가 공지 관리 — 시리즈 상세(소유자 화면)에서 공지를 쓰고 게시한다.
+ * 작가 공지 관리 — 시리즈 상세(소유자 화면)에서 공지를 써 둔다.
  *
- * 작성 폼(범위·유형·제목·본문)과 내 공지 목록(초안/게시 상태, 게시·게시 취소·
- * 수정·삭제)을 한곳에 둔다. 상태 전환으로 자동 생성된 초안도 이 목록에 나타난다.
- * 빈 목록은 "아직 쓴 공지가 없어요"로, 저장 실패는 오류 문구로 구분해 표시한다.
+ * 공지는 이 브라우저에만 저장된다. 독자 화면은 독자 자신의 브라우저 저장소를 읽으므로
+ * 여기서 «보이기»를 눌러도 독자에게 닿지 않는다. 그래서 화면은 «게시»라고 하지 않고,
+ * 연재처나 SNS에 붙여 넣을 수 있게 글을 통째로 복사해 준다.
+ * 상태 전환으로 자동 생성된 초안도 이 목록에 나타난다.
  */
 
-import { Megaphone, Pencil, Plus, Send, Trash2, Undo2 } from "lucide-react";
+import { Copy, Eye, EyeOff, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { copyText } from "@/shared/lib/copy-text";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { HiatusReturnKitPanel, type ReturnRecapSource } from "./HiatusReturnKitPanel";
@@ -128,7 +130,7 @@ export function AuthorNoticeManager({
       }
       setNotice({
         kind: "success",
-        text: t("초안을 저장했어요. 게시하면 독자 페이지에 보여요.", "Draft saved. Publish it to show it on reader pages."),
+        text: t("초안을 저장했어요. 이 브라우저에만 남아요.", "Draft saved. It stays in this browser only."),
       });
     }
     resetForm();
@@ -160,9 +162,22 @@ export function AuthorNoticeManager({
       kind: "success",
       text:
         next === "published"
-          ? t("공지를 게시했어요.", "Notice published.")
-          : t("게시 취소했어요. 초안으로 돌아갔어요.", "Notice unpublished and back to draft."),
+          ? t("이 브라우저의 작품·작가 페이지에 보여요. 독자에게는 아직 보이지 않아요.", "It now shows on the work and author pages in this browser. Readers can't see it yet.")
+          : t("숨겼어요. 초안으로 돌아갔어요.", "Hidden and back to draft."),
     });
+  };
+
+  const handleCopy = async (item: AuthorNotice) => {
+    const copied = await copyText(`${item.title}\n\n${item.body}`);
+    setNotice(copied
+      ? {
+          kind: "success",
+          text: t("제목과 본문을 복사했어요. 연재처 공지나 SNS에 붙여 넣으세요.", "Copied the title and body. Paste them into your platform notice or a social post."),
+        }
+      : {
+          kind: "error",
+          text: t("복사하지 못했어요. «수정»을 눌러 글을 직접 골라 복사해 주세요.", "Could not copy. Choose Edit, then select the text and copy it yourself."),
+        });
   };
 
   const handleDelete = (item: AuthorNotice) => {
@@ -183,16 +198,22 @@ export function AuthorNoticeManager({
         <Megaphone size={15} className="text-accent" aria-hidden />
         {t("작가 공지", "Author notices")}
       </h2>
+      <p className="mt-2 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+        {t(
+          "공지는 아직 이 브라우저에만 저장돼요. 독자에게는 보이지 않아요. 연재처 공지나 SNS에도 따로 알려 주세요.",
+          "Notices are saved only in this browser for now. Readers can't see them, so post the news on your platform or social channels too.",
+        )}
+      </p>
 
       <SurfaceTelemetryAudioHud
         className="mt-3"
         testId="author-notices-telemetry-hud"
         audioButtonTestId="author-notices-telemetry-audio-btn"
         locale={locale === "en" ? "en" : "ko"}
-        title={t("작가 공지 운영 현황", "Author notice distribution")}
+        title={t("이 브라우저에 적어 둔 공지", "Notices in this browser")}
         summaryBadge={t(`${works.length}개 작품`, `${works.length} works`)}
         segments={[
-          { id: "published", label: t("게시 중", "Published"), value: publishedCount, tone: "good" },
+          { id: "published", label: t("내 화면에 보임", "Shown to me"), value: publishedCount, tone: "good" },
           { id: "draft", label: t("초안", "Drafts"), value: draftCount, tone: "accent" },
           { id: "schedule", label: t("휴재·일정", "Schedule alerts"), value: hiatusOrScheduleCount, tone: hiatusOrScheduleCount > 0 ? "warn" : "cool" },
         ]}
@@ -319,7 +340,7 @@ export function AuthorNoticeManager({
                       }`}
                     >
                       {item.status === "published"
-                        ? t("게시 중", "Published")
+                        ? t("내 화면에 보임", "Shown to me")
                         : t("초안", "Draft")}
                     </span>
                     <span className="inline-flex items-center rounded-full bg-panel px-2 py-0.5 text-xs font-medium text-fg-2">
@@ -333,18 +354,26 @@ export function AuthorNoticeManager({
                     <span className="ml-auto flex flex-wrap items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => handleToggleStatus(item)}
+                        onClick={() => void handleCopy(item)}
                         className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-accent transition hover:bg-accent/10"
+                      >
+                        <Copy size={12} aria-hidden />
+                        {t("글 복사", "Copy text")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(item)}
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-fg-2 transition hover:bg-panel"
                       >
                         {item.status === "published" ? (
                           <>
-                            <Undo2 size={12} aria-hidden />
-                            {t("게시 취소", "Unpublish")}
+                            <EyeOff size={12} aria-hidden />
+                            {t("숨기기", "Hide")}
                           </>
                         ) : (
                           <>
-                            <Send size={12} aria-hidden />
-                            {t("게시", "Publish")}
+                            <Eye size={12} aria-hidden />
+                            {t("내 화면에 보이기", "Show on my pages")}
                           </>
                         )}
                       </button>

@@ -30,8 +30,8 @@ function setup(erasers: number, accepted: boolean, defer = false) {
   return { blob, confirmation, create, click, exportCurrentPageToPsd, finish: () => pending.resolve(receipt) };
 }
 
-// 단추를 누르면 PSD 모듈을 그때 불러온다. 바쁜 컴퓨터에서는 그것만으로 기다리는 1초를 넘겨, 시험하려는 안내가 나오기 전에 끝난다.
-beforeAll(async () => { await import("./studio-psd-export"); }, 60_000);
+// 단추를 누르면 PSD 모듈을 처음 불러온다. 느린 기계에서는 그것만으로 기본 대기 1초를 넘기므로 먼저 읽어 둔다.
+beforeAll(async () => { await import("./studio-psd-export"); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("layered PSD eraser appearance warning", () => {

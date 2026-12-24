@@ -21,6 +21,8 @@ export interface StudioStabilizerStrengthPreset {
   readonly id: "off" | "light" | "normal" | "strong" | "precision";
   readonly label: string;
   readonly shortLabel: string;
+  /** 영어 화면의 이름과 짧은 이름. */
+  readonly labelEn: readonly [label: string, shortLabel: string];
   readonly mode: StudioStabilizerMode;
   readonly stabilizer: number;
   readonly postCorrection: number;
@@ -33,6 +35,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       id: "off",
       label: "끔",
       shortLabel: "끔 0",
+      labelEn: ["Off", "Off 0"],
       mode: "standard",
       stabilizer: 0,
       postCorrection: 0,
@@ -42,6 +45,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       id: "light",
       label: "약하게",
       shortLabel: "약함 2",
+      labelEn: ["Light", "Light 2"],
       mode: "standard",
       stabilizer: 2,
       postCorrection: 0,
@@ -51,6 +55,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       id: "normal",
       label: "보통",
       shortLabel: "보통 4",
+      labelEn: ["Medium", "Med 4"],
       mode: "adaptive",
       stabilizer: 4,
       postCorrection: 1,
@@ -60,6 +65,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       id: "strong",
       label: "강하게",
       shortLabel: "강함 8",
+      labelEn: ["Strong", "Str 8"],
       mode: "adaptive",
       stabilizer: Math.min(8, STABILIZER_MAX),
       postCorrection: 2,
@@ -69,6 +75,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       id: "precision",
       label: "정밀",
       shortLabel: "정밀 10",
+      labelEn: ["Precise", "Prec 10"],
       mode: "precision",
       stabilizer: STABILIZER_MAX,
       postCorrection: 2,

@@ -797,6 +797,11 @@
       "import": "./src/studio-blend-mode.ts",
       "default": "./src/studio-blend-mode.ts"
     },
+    "./studio-public-draft-projection": {
+      "types": "./src/studio-public-draft-projection.ts",
+      "import": "./src/studio-public-draft-projection.ts",
+      "default": "./src/studio-public-draft-projection.ts"
+    },
     "./studio-authoring-reader": {
       "types": "./src/studio-authoring-reader.ts",
       "import": "./src/studio-authoring-reader.ts",

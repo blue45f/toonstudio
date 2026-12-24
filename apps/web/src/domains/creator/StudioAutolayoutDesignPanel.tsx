@@ -7,7 +7,7 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { STUDIO_INSPECTOR_CANONICAL_LABELS } from "./studio-inspector-density";
+import { inspectorName } from "./inspector/inspector-label-names";
 import {
   scrollStudioInspectorTargetIntoView,
   useStudioInspectorFocusRequest,
@@ -30,6 +30,7 @@ import type {
   StudioSelectionResizeAnchor,
 } from "./selection/selection-transform-advanced";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioFigmaDesignPanelProps {
@@ -65,6 +66,7 @@ export function StudioFigmaDesignPanel({
   className,
   defaultGeometryOpen = false,
 }: StudioFigmaDesignPanelProps) {
+  const bt = useBilingual("studio.selectionGeometry");
   const rootRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLButtonElement>(null);
   const gridId = useId();
@@ -122,7 +124,7 @@ export function StudioFigmaDesignPanel({
       data-inspector-section="selection.geometry"
       data-inspector-section-open={open ? "true" : "false"}
       data-inspector-section-highlighted={focusHighlighted ? "true" : undefined}
-      aria-label="위치와 크기"
+      aria-label={inspectorName(bt, "geometry")}
       className={cn(
         "rounded-xl border border-line/80 bg-panel/50 p-2.5 shadow-[inset_0_1px_0_oklch(0.98_0.01_85/0.04)] transition-[background-color,box-shadow] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         focusHighlighted && "bg-accent-soft/55 shadow-[0_0_0_2px_oklch(0.72_0.185_42/0.55)]",
@@ -132,21 +134,25 @@ export function StudioFigmaDesignPanel({
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)] items-end gap-2">
         <div className="min-w-0">
           <p className="truncate text-xs font-extrabold tracking-tight text-fg" title={layerName}>
-            {layerName ? `${layerName} · 모두 ${metrics.elementCount}개` : multi ? `${metrics.elementCount}개 선택 · 공통 속성` : "선택 대상"}
+            {layerName
+              ? bt("{name} · 모두 {count}개", "{name} · {count} in all").replace("{count}", String(metrics.elementCount)).replace("{name}", () => layerName)
+              : multi
+                ? bt("{count}개 선택 · 공통 속성", "{count} selected · shared settings").replace("{count}", String(metrics.elementCount))
+                : bt("선택 대상", "Selection")}
           </p>
           <p className="truncate text-xs font-medium text-fg-3">
             {layerName
-              ? "불투명도는 레이어 전체에 걸려요"
+              ? bt("불투명도는 레이어 전체에 걸려요", "Opacity covers the whole layer")
               : multi
                 ? precisionControls
-                  ? "위치, 크기, 회전, 불투명도를 묶음 전체에 적용해요"
-                  : "위치와 불투명도는 묶음 전체에 함께 적용돼요"
-                : "위치·크기는 캔버스 핸들 또는 아래 변형에서"}
+                  ? bt("위치, 크기, 회전, 불투명도를 묶음 전체에 적용해요", "Applies to everything selected")
+                  : bt("위치와 불투명도는 묶음 전체에 함께 적용돼요", "Position and opacity apply to all")
+                : bt("위치·크기는 캔버스 핸들 또는 아래 변형에서", "Edit on canvas or below")}
           </p>
         </div>
         <StudioTransformField
           key={`opacity:${metrics.selectionKey}`}
-          label={STUDIO_INSPECTOR_CANONICAL_LABELS.opacity}
+          label={inspectorName(bt, "opacity")}
           controlId="selection.opacity"
           priority="essential"
           value={Math.round(metrics.opacity * 100)}
@@ -181,12 +187,12 @@ export function StudioFigmaDesignPanel({
         )}
       >
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="shrink-0 text-xs font-bold text-fg">변형</span>
+          <span className="shrink-0 text-xs font-bold text-fg">{bt("변형", "Transform")}</span>
           <span
             className="truncate text-xs font-medium tabular-nums text-fg-3"
             data-studio-selection-geometry-summary="true"
           >
-            {studioSelectionGeometrySummary(metrics)}
+            {studioSelectionGeometrySummary(metrics, bt)}
           </span>
         </span>
         <ChevronDown

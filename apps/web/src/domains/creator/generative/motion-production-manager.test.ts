@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppApiError } from "@/platform/api-error";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { createMotionProductionManager, withMotionSubmissionLock } from "./motion-production-manager";
 import { initialMotionFields, buildMotionPayload, motionInputFingerprint, motionJobSchema, motionScope, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { createMotionProductionRepository, type MotionProductionRepository } from "./motion-production-store";
@@ -13,7 +14,7 @@ vi.mock("@/platform/api", () => ({ apiPath: (path: string) => "/api" + path, api
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => null }));
 vi.mock("@/shared/lib/i18n-core", () => ({ getLang: () => "ko", FALLBACK_CHAIN: [], resolveTranslationForDisplay: () => "" }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ defineStaticSourceText: () => "", resolveUiLocale: () => "ko", translateBilingualPair: (_namespace: string, ko: string) => ko }));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); setGenerativeAiOn(true); });
 
 const payload = () => buildMotionPayload("text-to-video", { ...initialMotionFields("text-to-video"), prompt: "서 있는 인물 앞으로 천천히 이동" });
 function deferred<T>() {
@@ -276,3 +277,30 @@ describe("작품별 원장과 CAS 원본 보관", () => {
   });
 });
 
+describe("생성형 AI를 꺼 두었을 때의 미디어 제작", () => {
+  it("기록하지도 접수하지도 않고 이유를 말하며, 다시 켜면 시작한다", async () => {
+    const f = fixture(); await f.manager.initialize(); setGenerativeAiOn(false); await f.start();
+    expect(f.submit).not.toHaveBeenCalled(); expect(f.repository.upsert).not.toHaveBeenCalled(); expect(f.jobs()).toEqual([]);
+    expect(f.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true); await f.start(); expect(f.jobs()[0]?.state).toBe("queued");
+  });
+  it("기록한 뒤 보내기 전에 끄면 확인할 접수가 아니라 보내지 않은 기록으로 닫는다", async () => {
+    const f = fixture(); await f.manager.initialize();
+    const beforeSubmit = vi.fn(async () => { setGenerativeAiOn(false); });
+    await f.manager.start({ operation: "text-to-video", payload: payload(), costConfirmed: true, beforeSubmit });
+    expect(f.submit).not.toHaveBeenCalled(); expect(f.jobs()[0]?.state).toBe("rejected"); expect(f.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true); await f.start(); expect(f.submit).toHaveBeenCalledOnce();
+  });
+  it.each([
+    ["브라우저에서 막힌 요청", () => new GenerativeAiOffError()],
+    ["서버 응답 모양의 거절", () => new AppApiError("꺼 둠", { kind: "forbidden", status: 403, code: "GENERATIVE_AI_OFF" })],
+  ])("%s도 접수 미확정으로 남기지 않는다", async (_name, cause) => {
+    const f = fixture(); await f.manager.initialize();
+    f.submit.mockImplementationOnce(async () => { setGenerativeAiOn(false); throw cause(); });
+    await f.start(); expect(f.jobs()[0]?.state).toBe("rejected"); expect(f.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+  });
+  it("이미 접수한 영상은 꺼도 조회하고 받아 온다", async () => {
+    const f = fixture(); await f.manager.initialize(); await f.start(); const job = f.jobs()[0]; if (!job) throw new Error("missing fixture");
+    setGenerativeAiOn(false); await f.manager.refresh(job.id); await f.manager.collect(job.id); expect(f.jobs()[0]?.state).toBe("completed");
+  });
+});

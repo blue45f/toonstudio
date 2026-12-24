@@ -226,7 +226,7 @@ function repositoryError(error: unknown, operation: string): StudioCustomFontRep
   }
   // 패스스루 잔존 (설계 §4.3): 하위 SQLite/OPFS 원문(raw)을 message에 그대로 싣는 유일한 지점.
   return new StudioCustomFontRepositoryError("unavailable", "operationFailed", { operation },
-    { cause: error, message: `사용자 글꼴 SQLite/OPFS ${operation}를 완료하지 못했습니다: ${raw}` });
+    { cause: error, message: `사용자 글꼴 SQLite/OPFS ${operation} 작업을 완료하지 못했습니다: ${raw}` });
 }
 
 function codePointLength(value: string): number {

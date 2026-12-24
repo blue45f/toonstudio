@@ -108,7 +108,7 @@ describe("OrgWorldviewPanel", () => {
     expect(await screen.findByText("주인공")).toBeTruthy();
     expect(screen.getByText("본편 1화")).toBeTruthy();
     expect(screen.getByText(/연결 뒤 바뀐 설정 1건/)).toBeTruthy();
-    expect(screen.getByText("캐릭터 “주인공”을(를) 추가했어요.")).toBeTruthy();
+    expect(screen.getByText("캐릭터 “주인공”을 추가했어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "승인" }));
     await waitFor(() => expect(mocks.commandWorldview).toHaveBeenCalledWith(
       "org-1", "wv-1", 2, expect.objectContaining({ type: "approve-change", changeId: "cg-1" }),

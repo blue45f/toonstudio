@@ -258,6 +258,15 @@ describe("Studio insert hub model", () => {
     expect(reconciled.placementMode).toBe("page");
   });
 
+  it("내 소재는 보관함을 읽기 전이라 목록에 없어도 찜과 최근 사용에서 지우지 않는다", () => {
+    const preferences = normalizeStudioInsertHubPreferences({
+      version: STUDIO_INSERT_HUB_STATE_VERSION, favoriteIds: [localAsset.id, "removed:item"], recentIds: [localAsset.id, background.id], placementMode: "auto",
+    });
+    const reconciled = reconcileStudioInsertHubPreferences(preferences, new Set([background.id]));
+    expect(reconciled.favoriteIds).toEqual([localAsset.id]);
+    expect(reconciled.recentIds).toEqual([localAsset.id, background.id]);
+  });
+
   it("fails open when browser storage is unavailable", () => {
     const throwingRead = {
       getItem(): string | null {

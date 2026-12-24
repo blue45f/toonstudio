@@ -31,6 +31,8 @@ import {
   type VectorStroke,
 } from "../vector-layer/vector-layer-model";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface TraceVectorStrokeOptions {
   /** 지정하면 요소의 strokeWidth 대신 이 굵기를 쓴다(px). */
   readonly strokeWidth?: number;
@@ -115,14 +117,13 @@ export function traceDrawElementToVectorStroke(
   });
 }
 
+/** 벡터로 바꾼 레이어의 이름. 만들 때의 화면 언어로 짓는다. */
+export const vectorLayerName = (source: string): string =>
+  formatI18nTemplate(translateBilingualPair("studio.vectorLayerName", "{name} · 벡터 레이어", "{name} · vector layer"), { name: source });
+
 function deriveLayerName(elements: readonly DrawEl[]): string {
-  const firstName = elements[0]?.name?.trim();
-  if (firstName) {
-    const source = firstName.split(" · ")[0]?.trim();
-    if (source) return `${source} · 벡터 레이어`;
-    return "트레이싱 벡터 레이어";
-  }
-  return "트레이싱 벡터 레이어";
+  const source = elements[0]?.name?.trim().split(" · ")[0]?.trim();
+  return source ? vectorLayerName(source) : translateBilingualPair("studio.vectorLayerName", "트레이싱 벡터 레이어", "Traced vector layer");
 }
 
 /** 트레이싱 DrawEl 목록 → VectorLayer. 변환 불가 조각은 건너뛰고 수를 보고한다. */

@@ -6,6 +6,8 @@
 import { sha256HexPortable } from "../studio-sha256";
 import { canonicalSerialize } from "./asset-checkout-lock-and-redline-patch";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type TargetAgeRating = "all" | "age-12" | "age-15" | "adult";
 export type TargetSerializationPlatform = "kr-portal-webtoon" | "kr-page-webtoon" | "global-vertical-canvas" | "jp-vertical-manga";
 export type ComplianceCategory =
@@ -198,7 +200,7 @@ export function runPlatformCompliancePreflight(input: PlatformCompliancePrefligh
       findings.push(Object.freeze({
         findingId: `cmp-${episodeId}-${seq}`, cutNumber: firstCut, category: "copyright-license-mix", severity: "block",
         matchedSnippet: `${asset.assetNameKo} (${asset.licenseKind})`,
-        contextualReasonKo: `상업 연재 불가 라이선스(${asset.licenseKind}) 에셋 "${asset.assetNameKo}"가 ${asset.usedInCutNumbers.join(", ")}번 컷에 혼입되었습니다.`,
+        contextualReasonKo: resolveJosa`상업 연재 불가 라이선스(${asset.licenseKind}) 에셋 "${asset.assetNameKo}"이(가) ${asset.usedInCutNumbers.join(", ")}번 컷에 혼입되었습니다.`,
         policyBasisKo: "상업 연재 출고 전 Rights BOM 저작권·라이선스 검증 필수 규칙",
         remediationKo: "상업 허용(CC0·직접 제작·상업 계약 완료) 에셋으로 교체한 뒤 다시 검수하세요.",
       }));

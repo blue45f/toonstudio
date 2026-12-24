@@ -182,7 +182,7 @@ function RigFileEditor({ scope }: { readonly scope: string }) {
       </div>
       {replacement && (
         <div className="text-sm">
-          <p>현재 기기 작업 파일을 {replacement.name}(으)로 바꿀까요?</p>
+          <p>현재 기기 작업 파일을 {replacement.name} 파일로 바꿀까요?</p>
           <button type="button" className={button} disabled={busy} onClick={() => importFile(replacement)}>
             파일 바꾸기
           </button>

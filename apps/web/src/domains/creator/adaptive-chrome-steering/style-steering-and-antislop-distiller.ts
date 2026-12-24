@@ -13,6 +13,8 @@ import {
   type SlopAxisKind,
 } from "./cleanroom-sha256-and-slop-rules";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   STYLE_STEERING_ETHICS_POLICY,
   auditAndSteerWebtoonCopy,
@@ -334,7 +336,7 @@ export function projectOutSlopDirections(
         return {
           ok: false,
           code: "SAFETY_BYPASS_BLOCKED",
-          reasonKo: `슬롭 방향(${dir.id})이 보호 안전 기저와 코사인 유사도 ${roundTo(maxCosine, 3)}(허용 상한 ${cosineCeiling})로 겹쳐 차단했습니다.`,
+          reasonKo: resolveJosa`슬롭 방향(${dir.id})이 보호 안전 기저와 코사인 유사도 ${roundTo(maxCosine, 3)}(허용 상한 ${cosineCeiling})(으)로 겹쳐 차단했습니다.`,
         };
       }
       // 통과한 슬롭 방향도 보호 안전 기저 S에 먼저 직교화해 안전 부분공간을 건드리지 않도록 보장

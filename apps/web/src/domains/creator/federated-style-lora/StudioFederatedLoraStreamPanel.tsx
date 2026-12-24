@@ -11,6 +11,7 @@ import {
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   aggregateFederatedLoraDeltas, computeFederatedLoraTelemetry,
@@ -144,14 +145,14 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
     if (notification.isPending()) return;
     const next = createFederatedLoraSession({ rank, privacyConfig: session.privacyConfig });
     setFedAvgResult(null);
-    commitSession(next, pick(`LoRA 랭크를 r=${rank} (${next.currentAdapter.parameterCount} 파라미터)로 전환했어요.`, `Switched LoRA rank to r=${rank} (${next.currentAdapter.parameterCount} params).`));
+    commitSession(next, pick(resolveJosa`LoRA 랭크를 r=${rank} (${next.currentAdapter.parameterCount} 파라미터)(으)로 전환했어요.`, `Switched LoRA rank to r=${rank} (${next.currentAdapter.parameterCount} params).`));
   };
 
   const handleSelectNoise = (sigma: number): void =>
-    commitSession({ ...session, privacyConfig: { ...session.privacyConfig, noiseMultiplier: sigma } }, pick(`가우시안 노이즈 배율을 σ=${sigma}로 조정했어요.`, `Adjusted Gaussian noise multiplier to σ=${sigma}.`));
+    commitSession({ ...session, privacyConfig: { ...session.privacyConfig, noiseMultiplier: sigma } }, pick(resolveJosa`가우시안 노이즈 배율을 σ=${sigma}(으)로 조정했어요.`, `Adjusted Gaussian noise multiplier to σ=${sigma}.`));
 
   const handleSelectClip = (clipNormC: number): void =>
-    commitSession({ ...session, privacyConfig: { ...session.privacyConfig, clipNormC } }, pick(`L2 그래디언트 클리핑 한계를 C=${clipNormC}로 설정했어요.`, `Set L2 gradient clipping norm to C=${clipNormC}.`));
+    commitSession({ ...session, privacyConfig: { ...session.privacyConfig, clipNormC } }, pick(resolveJosa`L2 그래디언트 클리핑 한계를 C=${clipNormC}(으)로 설정했어요.`, `Set L2 gradient clipping norm to C=${clipNormC}.`));
 
   const handleRunTrainingSteps = (count: number): void => {
     if (notification.isPending()) return;

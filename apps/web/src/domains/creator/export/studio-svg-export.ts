@@ -9,7 +9,7 @@
  *  - 도형(draw): studio-stroke-shapes 의 별/다각형 포인트·점선 프리셋·화살촉 지오메트리,
  *    studio-gradient-engine 그라데이션(defs), studio-pattern-fill 패턴(defs <pattern>).
  *    채우기 우선순위는 캔버스와 동일: 패턴 > 그라데이션 > 단색.
- *  - 말풍선: studio-bubble-path 의 bubblePathData/Multi 를 그대로 재사용(이음새 없는 단일 path).
+ *  - 말풍선: 캔버스와 함께 읽는 studio-bubble-body 의 도형과 색(이음새 없는 단일 path).
  *  - 텍스트: 글꼴/크기/자간/행간/정렬 + 곡선 텍스트(studio-text-path)는 <textPath> 로.
  *  - 이미지: <image> 태그(data URL 은 그대로 임베드), 프레임은 <clipPath> 클립.
  *  - 회전/기울이기: Konva 변환 순서(translate→rotate→skew)와 동일한 transform 문자열.
@@ -20,24 +20,12 @@
  * 집계해 반환한다(콜러가 사용자에게 고지). 예: 픽셀 필터/보정(제외 아님, 원본 이미지로
  * 근사), 아래 레이어 클리핑(근사). 지우개는 그 시점 이전 콘텐츠에만
  * 적용되는 causal luminance mask로 destination-out 순서와 투명도를 보존한다.
- * 말풍선 그룹 그림자는 캔버스에서도 그려지지 않으므로(Konva 컨테이너 그림자는 cache 필요)
- * 내보내지 않는다 — 화면과 동일.
  *
  * Konva 무의존. 곡선 글자 폭은 화면과 같은 캔버스 실측/서버 추정치를 쓴다. Blob 생성·다운로드는
  * 콜러(StudioPage) 몫이다. 사용자 노출 문자열은 한글.
  */
 
-import {
-  bubblePathData,
-  bubblePathDataMulti,
-  burstStarPathData,
-  doubleBubblePathData,
-  heartBubblePathData,
-  normalizeExtraTails,
-  scaredBubblePathData,
-  thoughtBubbleBodyPath,
-  type BubbleTailSpec,
-} from "../lettering/studio-bubble-path";
+import { studioBubbleBody, studioBubblePartBox, type StudioBubblePart } from "../lettering/studio-bubble-body";
 import {
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
@@ -48,6 +36,7 @@ import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioText
 import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWidth } from "../lettering/studio-text-path";
 import { resolveStudioTextShapeFlow } from "../lettering/studio-text-shape-flow";
 import { legacyTextGradientToSpec } from "../workspace/gradient-engine";
+import { placedBox } from "../workspace/placed-box";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import { isStudioEraseFolder } from "../layer/studio-layer-erase-scope";
 import {
@@ -67,6 +56,7 @@ import {
 } from "./studio-svg-export-elements";
 import {
   att,
+  canvasShadowScale,
   escapeXml,
   fmt,
   nodeTransform,
@@ -84,6 +74,7 @@ import {
   verticalTextBlockMarkup,
 } from "./studio-svg-text-block";
 
+import type { StudioBubbleShadow } from "../lettering/studio-bubble-shadow";
 import type { StudioClipNode } from "@toonstudio/contracts/studio-clip-run";
 import type {
   ExportCtx,
@@ -91,7 +82,6 @@ import type {
   SvgExportEl,
   SvgExportPageInput,
   SvgExportResult,
-  SvgExportTheme,
   SvgTextElLike,
 } from "./studio-svg-export-types";
 
@@ -137,29 +127,18 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   const fontStyle = el.fontStyle ?? "bold";
   ctx.fonts.add(fontFamily);
   const raisedPx = studioTextRaisedPx(el);
-  const transform = nodeTransform(el.x, el.y - raisedPx, el.rotation, el);
+  const origin = { x: el.x, y: el.y - raisedPx };
   const opacity = el.opacity ?? 1;
-  const shadowEnabled = !!el.shadowColor && (el.shadowOpacity ?? 0) > 0;
-  const filter = shadowEnabled
-    ? shadowFilterDef(ctx, {
-        color: el.shadowColor ?? "#000000",
-        blur: el.shadowBlur ?? 0,
-        offsetX: el.shadowOffsetX ?? 0,
-        offsetY: el.shadowOffsetY ?? 0,
-        opacity: el.shadowOpacity ?? 1,
-      })
-    : undefined;
 
   const textPath = normalizeTextPath(el.textPath);
   const usesPath = el.textPath && !isFlatTextPath(textPath);
   const rubySpans = readDialogueRubySpans(el.rubySpans);
   const boxStyle = readStudioTextBoxStyleFromElement(el);
   const scaleSpec = computeTextScaleTransform(boxStyle);
-  const decorateBoxAndScale = (inner: string, w: number, h: number): string => {
-    const scaled =
-      scaleSpec.scaleX !== 1 || scaleSpec.scaleY !== 1
-        ? `<g transform="scale(${fmt(scaleSpec.scaleX)} ${fmt(scaleSpec.scaleY)})">${inner}</g>`
-        : inner;
+  /** 글자를 상자와 함께 놓는다. `plain`은 그림자가 지지 않는 덧말이다. */
+  const placeWords = (at: { readonly x: number; readonly y: number }, words: string, w: number, h: number, plain = ""): string => {
+    const scaled = (inner: string) =>
+      (inner && (scaleSpec.scaleX !== 1 || scaleSpec.scaleY !== 1) ? `<g transform="scale(${fmt(scaleSpec.scaleX)} ${fmt(scaleSpec.scaleY)})">${inner}</g>` : inner);
     const bg = computeTextBoxBackgroundRect(
       { x: 0, y: 0, width: Math.max(1, w * scaleSpec.scaleX), height: Math.max(1, h * scaleSpec.scaleY) },
       boxStyle,
@@ -167,7 +146,16 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
     const bgRect = bg
       ? `<rect x="${fmt(bg.x)}" y="${fmt(bg.y)}" width="${fmt(bg.width)}" height="${fmt(bg.height)}"${bg.cornerRadius ? att("rx", bg.cornerRadius) : ""} fill="${escapeXml(bg.hexColor)}"${bg.alpha !== 1 ? att("fill-opacity", bg.alpha) : ""}/>`
       : "";
-    return `${bgRect}${scaled}`;
+    const transform = nodeTransform(at.x, at.y, el.rotation, el), fade = opacity !== 1 ? att("opacity", opacity) : "";
+    if (!el.shadowColor || (el.shadowOpacity ?? 0) <= 0) return `<g${att("transform", transform)}${fade}>${bgRect}${scaled(words + plain)}</g>`;
+    // 캔버스는 글자를 돌려도 그림자를 돌리지 않는다. 돌린 글자에 단 필터는 뷰어마다 방향이 달라서, 돌리지 않은 바깥 묶음에 단다.
+    const reach = canvasShadowScale(el, scaleSpec), edge = el.fontSize + (el.strokeWidth ?? 0);
+    const filter = shadowFilterDef(ctx, {
+      color: el.shadowColor, opacity: el.shadowOpacity ?? 1, blur: (el.shadowBlur ?? 0) * Math.min(Math.abs(reach.x), Math.abs(reach.y)),
+      offsetX: (el.shadowOffsetX ?? 0) * reach.x, offsetY: (el.shadowOffsetY ?? 0) * reach.y,
+    }, placedBox({ ...el, ...at }, { x: -edge, y: -edge, width: w * scaleSpec.scaleX + edge * 2, height: h * scaleSpec.scaleY + edge * 2 }));
+    const moved = (inner: string) => (inner ? `<g${att("transform", transform)}>${inner}</g>` : "");
+    return `<g${fade}>${moved(bgRect)}<g${att("filter", filter)}>${moved(scaled(words))}</g>${moved(scaled(plain))}</g>`;
   };
 
   // 채우기 — 그라데이션이면 로컬(0,0 원점) bbox 로 defs 생성(그룹 translate 안이라 로컬 좌표).
@@ -197,9 +185,9 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
       `<text xml:space="preserve" font-family="${escapeXml(fontFamily)}" font-size="${fmt(el.fontSize)}"` +
       `${att("font-weight", weight)}${att("font-style", style)}` +
       `${(el.letterSpacing ?? 0) !== 0 ? att("letter-spacing", el.letterSpacing ?? 0) : ""}` +
-      ` fill="${escapeXml(fill)}"${strokeAttrs}${filter ? att("filter", filter) : ""}>` +
+      ` fill="${escapeXml(fill)}"${strokeAttrs}>` +
       `<textPath href="#${pathId}" startOffset="${startOffset}" text-anchor="${anchor}">${escapeXml(el.text)}</textPath></text>`;
-    return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(curvedNode, el.width, el.fontSize * 2.8)}</g>`;
+    return placeWords(origin, curvedNode, el.width, el.fontSize * 2.8);
   }
 
   if (el.vertical) {
@@ -233,7 +221,6 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
           : el.fill,
       stroke: el.stroke,
       strokeWidth: el.strokeWidth,
-      filter,
     });
     const verticalRuby = planDialogueVerticalRubyOverlayPlacements(el.text, rubySpans, verticalLayout, {
       fontSize: el.fontSize,
@@ -242,15 +229,14 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
     });
     reportVerticalRubyPlan(ctx, el, verticalRuby);
     const rubyBlock = verticalRubyBlockMarkup(verticalRuby, { fontFamily, fontStyle, fill: el.fill });
-    const inner = decorateBoxAndScale(`${verticalBlock}${rubyBlock}`, Math.max(1, verticalLayout.width), Math.max(1, verticalLayout.height));
-    return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${inner}</g>`;
+    return placeWords(origin, verticalBlock, Math.max(1, verticalLayout.width), Math.max(1, verticalLayout.height), rubyBlock);
   }
 
   const lineHeight = el.lineHeight ?? 1;
   const letterSpacing = el.letterSpacing ?? 0;
   const shapeLayout = rubySpans ? undefined : ctx.lettering.shapes.get(el.id);
   if (shapeLayout) {
-    const shapeTransform = nodeTransform(shapeLayout.originX + (el.flowShiftX ?? 0), shapeLayout.originY - raisedPx + (el.flowShiftY ?? 0), el.rotation, el);
+    const shapeOrigin = { x: shapeLayout.originX + (el.flowShiftX ?? 0), y: shapeLayout.originY - raisedPx + (el.flowShiftY ?? 0) };
     const maxLineW = Math.max(1, ...shapeLayout.lines.map((line) => line.width));
     const fill = gradientSpec
       ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: shapeLayout.width, height: shapeLayout.height }, { x: 0, y: 0 })
@@ -265,9 +251,8 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
       stroke: el.stroke,
       strokeWidth: el.strokeWidth,
       paintOrder: el.paintOrder,
-      filter,
     });
-    return `<g${shapeTransform ? att("transform", shapeTransform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(shapeBlock, maxLineW, shapeLayout.height)}</g>`;
+    return placeWords(shapeOrigin, shapeBlock, maxLineW, shapeLayout.height);
   }
 
   const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
@@ -277,165 +262,33 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   const fill = gradientSpec
     ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: Math.max(1, el.width), height: Math.max(el.fontSize * 1.3, height) }, { x: 0, y: 0 })
     : el.fill;
-  const looks = { fontSize: el.fontSize, letterSpacing, align: shapeFlow.align, fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, paintOrder: el.paintOrder, filter };
+  const looks = { fontSize: el.fontSize, letterSpacing, align: shapeFlow.align, fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, paintOrder: el.paintOrder };
   if (rubySpans && layout?.ruby.length === 0) addSkip(ctx, el, "skipped", { code: "rubyRangeMissing" });
   const words = layout
     ? lineLayoutMarkup(layout, { ...looks, width: el.width, rubyFill: el.fill })
     : textBlockMarkup({ ...looks, text: flowed, x: 0, y: 0, boxWidth: el.width, lineHeight });
-  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(words, el.width, height)}</g>`;
+  return placeWords(origin, words, el.width, height);
 }
 
-/** 말풍선 테마 파라미터(StudioPage 렌더의 classic/soft/vivid 분기 포트). */
-function bubbleThemeParams(el: SvgBubbleElLike, theme: SvgExportTheme) {
-  const avgSize = (el.width + el.height) / 2;
-  let stroke = el.stroke ?? "#1f1a16";
-  let strokeW = el.strokeWidth ?? (avgSize < 300 ? 2.5 : avgSize < 500 ? 3 : 3.5);
-  let radius = 18;
-  let tailHeightAdjust = 0;
-  let borderRatio = 0.08;
-  if (theme === "soft") {
-    stroke = el.stroke ?? "#2d2d2d";
-    strokeW = el.strokeWidth ?? (avgSize < 300 ? 1.5 : avgSize < 500 ? 1.8 : 2);
-    radius = 24;
-    tailHeightAdjust = -10;
-  } else if (theme === "vivid") {
-    stroke = el.stroke ?? "#444444";
-    strokeW = el.strokeWidth ?? (avgSize < 300 ? 1.2 : avgSize < 500 ? 1.5 : 1.8);
-    radius = Math.min(el.width, el.height) / 2;
-    tailHeightAdjust = -14;
-    borderRatio = 0.06;
+/** 도형 하나의 그림자. 필터를 달 묶음은 돌리지 않으므로 도형의 칸을 원고의 좌표로 옮겨 잰다. 테두리는 둥글게 이으므로 두께의 절반만 더한다. */
+function bubbleShadowFilter(ctx: ExportCtx, part: StudioBubblePart, shadow: StudioBubbleShadow, { x, y, rotation }: SvgBubbleElLike): string {
+  const box = studioBubblePartBox(part), edge = part.strokeWidth / 2 + 1;
+  return shadowFilterDef(ctx, shadow, placedBox({ x, y, rotation }, { x: box.x - edge, y: box.y - edge, width: box.width + edge * 2, height: box.height + edge * 2 }));
+}
+
+function bubblePartMarkup(ctx: ExportCtx, part: StudioBubblePart, { width, height }: SvgBubbleElLike): string {
+  const fill = part.gradient ? gradientDef(ctx, part.gradient, { x: 0, y: 0, width, height }, { x: 0, y: 0 }) : part.fill;
+  const paint = `${att("fill", fill)}${att("stroke", part.stroke)}${att("stroke-width", part.strokeWidth)}`
+    + `${part.dash ? att("stroke-dasharray", part.dash.map(fmt).join(" ")) : ""}${part.opacity === undefined ? "" : att("opacity", part.opacity)}`;
+  if (part.shape === "rect") {
+    return `<rect${part.x || part.y ? `${att("x", part.x)}${att("y", part.y)}` : ""}${att("width", part.width)}${att("height", part.height)}${att("rx", part.radius)}${paint}/>`;
   }
-  return { stroke, strokeW, radius, tailHeightAdjust, borderRatio };
+  if (part.shape === "ellipse") return `<ellipse${att("cx", part.x)}${att("cy", part.y)}${att("rx", part.radiusX)}${att("ry", part.radiusY)}${paint}/>`;
+  const data = part.shape === "path" ? part.data : pointsToPathD(part.points, true);
+  return `<path${att("d", data)}${paint} stroke-linejoin="round" stroke-linecap="round"/>`;
 }
 
 function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
-  const theme = ctx.theme;
-  const { stroke: bStroke, strokeW: bStrokeW, radius: bRadius, tailHeightAdjust, borderRatio } = bubbleThemeParams(el, theme);
-  const tXRatio = el.tailXRatio ?? 0.35;
-  const tHeight = el.tailHeight ?? 30;
-  const tailDir = el.tail ?? "left";
-  const tailDirection = el.tailDirection ?? "bottom";
-  const showTail = tailDir !== "none";
-
-  // 본체+꼬리 단일 path — StudioPage 와 동일 정규화(최소변 비례 꼬리 길이/밑동).
-  const tailIsVertical = tailDirection === "bottom" || tailDirection === "top";
-  const bMinDim = Math.min(el.width, el.height);
-  const bTailLen = Math.max(bMinDim * 0.12, Math.min(Math.max(8, tHeight + tailHeightAdjust), bMinDim * 0.3));
-  const automaticTailBase = Math.max(
-    bMinDim * 0.1,
-    (tailIsVertical ? el.width : el.height) * borderRatio * 1.8
-  );
-  const bTailBase = Math.max(4, Math.min(el.tailBase ?? automaticTailBase, bMinDim * 0.62));
-  const bubbleTailSpec: BubbleTailSpec | null = showTail
-    ? {
-        direction: tailDirection,
-        ratio: tailDir === "right" && tailIsVertical ? 1 - tXRatio : tXRatio,
-        length: bTailLen,
-        base: bTailBase,
-        side: "center",
-        bend: Math.max(-1, Math.min(el.tailBend ?? 0, 1)),
-      }
-    : null;
-  const bubbleExtraTails = normalizeExtraTails(el.extraTails);
-  const speechPathData =
-    bubbleExtraTails.length > 0
-      ? bubblePathDataMulti(el.width, el.height, bRadius, [...(bubbleTailSpec ? [bubbleTailSpec] : []), ...bubbleExtraTails])
-      : bubblePathData(el.width, el.height, bRadius, bubbleTailSpec);
-
-  const body: string[] = [];
-  const strokeAttrs = `${att("stroke", bStroke)}${att("stroke-width", bStrokeW)}`;
-
-  if (el.customShapePoints && el.customShapePoints.length >= 6) {
-    body.push(
-      `<path d="${pointsToPathD(el.customShapePoints, true)}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "shout" || el.variant === "angry") {
-    const isShout = el.variant === "shout";
-    const outer = isShout ? 68 : 64;
-    const innerBase = isShout ? 36 / 68 : 28 / 64;
-    const amp = el.starAmplitude ?? innerBase;
-    const inner = outer * Math.min(0.95, Math.max(0.1, amp));
-    const starStroke = isShout
-      ? bStroke
-      : theme === "soft"
-        ? "#dc2626"
-        : theme === "vivid"
-          ? "#7f1d1d"
-          : "#991b1b";
-    const starStrokeW = isShout ? bStrokeW : Math.max(bStrokeW, 3.5);
-    body.push(
-      `<path d="${escapeXml(burstStarPathData(el.width, el.height, isShout ? 20 : 22, inner, outer))}" fill="${escapeXml(el.fill)}" stroke="${escapeXml(starStroke)}" stroke-width="${fmt(starStrokeW)}" stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "double") {
-    body.push(
-      `<path d="${escapeXml(doubleBubblePathData(el.width, el.height, bubbleTailSpec))}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "thought") {
-    body.push(
-      `<path d="${escapeXml(thoughtBubbleBodyPath(el.width, el.height))}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-    if (showTail) {
-      const thoughtSW = bStrokeW * 0.8;
-      const bigX = tailDir === "right" ? el.width * 0.74 : el.width * 0.26;
-      const smallX = tailDir === "right" ? el.width * 0.84 : el.width * 0.16;
-      const bigY = tailDir === "right" ? el.height * 0.74 : el.height * 0.26;
-      const smallY = tailDir === "right" ? el.height * 0.84 : el.height * 0.16;
-      const dot = (x: number, y: number, rx: number, ry: number) =>
-        `<ellipse cx="${fmt(x)}" cy="${fmt(y)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="${escapeXml(el.fill)}" stroke="${escapeXml(bStroke)}" stroke-width="${fmt(thoughtSW)}"/>`;
-      if (tailDirection === "bottom") {
-        body.push(dot(bigX, el.height + 14, 14, 11), dot(bigX, el.height + 32, 10, 8), dot(smallX, el.height + 54, 6, 5));
-      } else if (tailDirection === "top") {
-        body.push(dot(bigX, -14, 14, 11), dot(bigX, -32, 10, 8), dot(smallX, -54, 6, 5));
-      } else if (tailDirection === "left") {
-        body.push(dot(-14, bigY, 11, 14), dot(-32, bigY, 8, 10), dot(-54, smallY, 5, 6));
-      } else {
-        body.push(dot(el.width + 14, bigY, 11, 14), dot(el.width + 32, bigY, 8, 10), dot(el.width + 54, smallY, 5, 6));
-      }
-    }
-  } else if (el.variant === "whisper") {
-    body.push(
-      `<path d="${escapeXml(speechPathData)}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`
-    );
-  } else if (el.variant === "scared") {
-    const scaredFill = el.fill === "transparent" ? "transparent" : el.fill === "#ffffff" ? "#f5f3ff" : el.fill;
-    body.push(
-      `<path d="${escapeXml(scaredBubblePathData(el.width, el.height, bubbleTailSpec))}" fill="${escapeXml(scaredFill)}" stroke="#7c3aed" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "system") {
-    body.push(
-      `<rect width="${fmt(el.width)}" height="${fmt(el.height)}" rx="4" fill="#0a0f24" opacity="0.88" stroke="#0ea5e9" stroke-width="2.5"/>`,
-      `<rect x="4" y="4" width="${fmt(el.width - 8)}" height="${fmt(el.height - 8)}" rx="2" fill="none" stroke="#38bdf8" stroke-width="1" opacity="0.5"/>`
-    );
-  } else if (el.variant === "phone") {
-    const phoneRadius = theme === "soft" ? 10 : theme === "vivid" ? 6 : 8;
-    const bMinDim = Math.min(el.width, el.height);
-    const phoneTail =
-      showTail && bubbleTailSpec
-        ? {
-            ...bubbleTailSpec,
-            length: Math.min(bubbleTailSpec.length, Math.max(8, bMinDim * 0.1)),
-            base: Math.min(bubbleTailSpec.base, Math.max(6, bMinDim * 0.12)),
-          }
-        : null;
-    body.push(
-      `<path d="${escapeXml(bubblePathData(el.width, el.height, phoneRadius, phoneTail))}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "heart") {
-    body.push(
-      `<path d="${escapeXml(heartBubblePathData(el.width, el.height))}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "box") {
-    const boxRadius = theme === "soft" ? 6 : theme === "vivid" ? 3 : 4;
-    body.push(
-      `<rect width="${fmt(el.width)}" height="${fmt(el.height)}" rx="${fmt(boxRadius)}" fill="${escapeXml(el.fill)}"${strokeAttrs}/>`
-    );
-  } else {
-    // speech(기본) — 본체+꼬리 단일 path.
-    body.push(
-      `<path d="${escapeXml(speechPathData)}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  }
-
   // 글자 크기·행간·자간·여백과 줄은 캔버스와 같은 곳에서 정한다.
   const lettering = ctx.lettering.bubbles.get(el.id);
   const words: string[] = [];
@@ -470,11 +323,19 @@ function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
     }
   }
 
-  body.push(scaleX === 1 && scaleY === 1 ? words.join("")
-    : `<g transform="translate(${fmt(left * (1 - scaleX))} ${fmt(top * (1 - scaleY))}) scale(${fmt(scaleX)} ${fmt(scaleY)})">${words.join("")}</g>`);
-  const transform = nodeTransform(el.x, el.y, el.rotation);
-  const opacity = el.opacity ?? 1;
-  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${body.join("")}</g>`;
+  const spoken = scaleX === 1 && scaleY === 1 ? words.join("")
+    : `<g transform="translate(${fmt(left * (1 - scaleX))} ${fmt(top * (1 - scaleY))}) scale(${fmt(scaleX)} ${fmt(scaleY)})">${words.join("")}</g>`;
+  const transform = att("transform", nodeTransform(el.x, el.y, el.rotation) || undefined);
+  const fade = el.opacity === undefined || el.opacity === 1 ? "" : att("opacity", el.opacity);
+  const body = studioBubbleBody(el, ctx.theme);
+  if (!body.some(({ shadow }) => shadow)) return `<g${transform}${fade}>${body.map((part) => bubblePartMarkup(ctx, part, el)).join("")}${spoken}</g>`;
+  // 캔버스의 그림자는 말풍선을 돌려도 원고의 같은 쪽으로 진다. 돌린 도형에 필터를 달면 그림자가 함께 돌고, 돌리지 않는 렌더러도 있다.
+  const placed = (markup: string): string => `<g${transform}>${markup}</g>`;
+  const parts = body.map((part) => {
+    const markup = placed(bubblePartMarkup(ctx, part, el));
+    return part.shadow ? `<g${att("filter", bubbleShadowFilter(ctx, part, part.shadow, el))}>${markup}</g>` : markup;
+  });
+  return `<g${fade}>${parts.join("")}${spoken ? placed(spoken) : ""}</g>`;
 }
 
 // ---------------------------------------------------------------------------

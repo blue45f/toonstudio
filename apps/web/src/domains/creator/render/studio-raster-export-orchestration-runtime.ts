@@ -1,4 +1,5 @@
 import { createStudioImageExportViewScopeTracker, type StudioImageExportViewScope } from "../export/studio-image-export-view-scope";
+import { studioExportedPage, withStudioDraftExportScope, type StudioDraftExportScope } from "../export/studio-draft-export";
 import { runStudioImageLayerExport } from "../export/studio-image-layer-export-runtime";
 import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "../export/studio-image-layer-export-contract";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
@@ -6,7 +7,7 @@ import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixbo
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { assertStudioRasterCaptureBudget, studioRasterCaptureBudget } from "./studio-raster-capture-budget";
 import { beginStudioCaptureDiagnostics, type StudioCaptureDiagnostics } from "./studio-capture-diagnostics";
-import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { chooseStudioAction, confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import {
   studioExportSplitChoiceRequest,
   studioExportSplitRequiredRequest,
@@ -65,6 +66,8 @@ export interface StudioRasterExportOrchestrationInput {
   readonly exportScale: number;
   readonly effectiveScale: number;
   readonly pageGrade: PageGrade;
+  /** 원고에서 고른 컷의 모양. 문서 렌더러가 테두리와 모서리를 캔버스와 같게 그린다. */
+  readonly webtoonTheme: "classic" | "soft" | "vivid";
   readonly title: string;
   readonly sourceWorkId?: string | null;
   readonly exportRevision?: number | null;
@@ -74,7 +77,7 @@ export interface StudioRasterExportOrchestrationInput {
     canvas: HTMLCanvasElement,
     settings: WatermarkSettings,
   ) => void;
-  readonly captureReadyStageForPage: (page: PageState, onReady?: (page: PageState) => void) => Promise<StudioExportStageLike>;
+  readonly captureReadyStageForPage: (page: PageState, onReady?: (page: PageState) => void, wait?: { readonly draftScope?: StudioDraftExportScope }) => Promise<StudioExportStageLike>;
   readonly preserveStudioViewBeforeCapture: () => void;
   readonly setExportMenuOpen: (open: boolean) => void;
   readonly setSelectedId: (id: string | null) => void;
@@ -87,22 +90,23 @@ export interface StudioRasterExportOrchestrationInput {
 }
 
 export interface StudioRasterExportOrchestration {
-  readonly exportCurrentPageImageAssets: (options: StudioImageLayerExportOptions) => Promise<StudioImageLayerExportResult>;
+  readonly exportCurrentPageImageAssets: (options: StudioImageLayerExportOptions, draftScope?: StudioDraftExportScope) => Promise<StudioImageLayerExportResult>;
   readonly handleExportPresetSlices: (
     indices: readonly number[] | null,
     options: Omit<PresetSliceExportOptions, "pages">,
+    draftScope?: StudioDraftExportScope,
   ) => Promise<PresetExportResult>;
-  readonly handleDownload: () => Promise<void>;
+  readonly handleDownload: (draftScope?: StudioDraftExportScope) => Promise<void>;
   readonly exportCurrentPageToRasterInterchange: (
-    format: StudioRasterInterchangeFormat
+    format: StudioRasterInterchangeFormat, draftScope?: StudioDraftExportScope,
   ) => Promise<StudioRasterEncoded>;
-  readonly handleCopyToClipboard: () => Promise<void>;
-  readonly handleDownloadAll: (spacing?: number) => Promise<void>;
+  readonly handleCopyToClipboard: (draftScope?: StudioDraftExportScope) => Promise<void>;
+  readonly handleDownloadAll: (spacing?: number, draftScope?: StudioDraftExportScope) => Promise<void>;
   readonly handleCapturePagesForPreset: (
-    scope: "current" | "all"
+    scope: "current" | "all", draftScope?: StudioDraftExportScope,
   ) => Promise<HTMLCanvasElement[]>;
   readonly handleCapturePagesForIndices: (
-    indices: number[]
+    indices: number[], draftScope?: StudioDraftExportScope,
   ) => Promise<HTMLCanvasElement[]>;
 }
 
@@ -125,6 +129,7 @@ export function createStudioRasterExportOrchestration({
   exportFormat,
   exportScale,
   effectiveScale,
+  webtoonTheme,
   title,
   sourceWorkId,
   exportRevision,
@@ -146,24 +151,30 @@ export function createStudioRasterExportOrchestration({
       setSelectedId(previousSelectedId);
     }
   };
-  async function capturePage(page: PageState) {
+  async function capturePage(page: PageState, draftScope: StudioDraftExportScope) {
     const master = getMasterElements?.() ?? masterElements;
-    if (hasVisibleLegacyMixboxStrokes([...(page.hideMaster ? [] : master), ...page.elements], page.groups ?? [])) throw new BrushStudioV6LegacyPigmentMigrationRequiredError();
+    const exportedMaster = studioExportedPage({ elements: master }).elements;
+    const assertDrawable = (source: PageState) => {
+      if (hasVisibleLegacyMixboxStrokes([...(source.hideMaster ? [] : exportedMaster), ...source.elements], source.groups ?? [])) throw new BrushStudioV6LegacyPigmentMigrationRequiredError();
+    };
+    assertDrawable(studioExportedPage(page));
     let capturedPage = page;
-    const stage = await captureReadyStageForPage(page, (readyPage) => { capturedPage = readyPage; });
+    const stage = await captureReadyStageForPage(page, (readyPage) => { capturedPage = readyPage; }, { draftScope });
     const generation = getDocumentGeneration?.();
     const assertCurrent = () => {
       if ((getMasterElements && getMasterElements() !== master) || (getDocumentGeneration && getDocumentGeneration() !== generation)) throw new Error("캡처 중 마스터 또는 원고가 바뀌어 내보내기를 중단했어요.");
     };
     assertCurrent();
-    if (hasVisibleLegacyMixboxStrokes([...(capturedPage.hideMaster ? [] : master), ...capturedPage.elements], capturedPage.groups ?? [])) throw new BrushStudioV6LegacyPigmentMigrationRequiredError();
-    return { stage, page: capturedPage, master, assertCurrent };
+    const exportedPage = studioExportedPage(capturedPage);
+    assertDrawable(exportedPage);
+    return { stage, page: exportedPage, master: exportedMaster, assertCurrent };
   }
 
   async function captureRawPageAtScale(
     page: PageState,
     scale: number,
     transparent: boolean,
+    draftScope: StudioDraftExportScope,
     diagnostics: StudioCaptureDiagnostics | undefined = import.meta.env.DEV ? beginStudioCaptureDiagnostics("raster-export") : undefined,
   ): Promise<{ canvas: HTMLCanvasElement; page: PageState }> {
     const assertPageBudget = (source: PageState) => assertStudioRasterCaptureBudget(
@@ -172,7 +183,7 @@ export function createStudioRasterExportOrchestration({
     assertPageBudget(page);
     if (import.meta.env.DEV) diagnostics?.mark("readiness-wait");
     try {
-      const captured = await capturePage(page);
+      const captured = await capturePage(page, draftScope);
       assertPageBudget(captured.page);
       if (import.meta.env.DEV) diagnostics?.mark("readiness-ready");
       try {
@@ -188,6 +199,7 @@ export function createStudioRasterExportOrchestration({
           masterElements: captured.master,
           exportScale: scale,
           transparent,
+          frameTheme: webtoonTheme,
         });
         if (import.meta.env.DEV) diagnostics?.mark(skia.status === "captured" ? "skia-captured" : skia.status === "unsupported" ? "skia-unsupported" : "skia-unavailable");
         captured.assertCurrent();
@@ -247,10 +259,11 @@ export function createStudioRasterExportOrchestration({
   async function captureBakedPageAtScale(
     page: PageState,
     scale: number,
+    draftScope: StudioDraftExportScope,
     transparent = false,
     diagnostics?: StudioCaptureDiagnostics,
   ): Promise<{ canvas: HTMLCanvasElement; page: PageState }> {
-    const captured = await captureRawPageAtScale(page, scale, transparent, diagnostics);
+    const captured = await captureRawPageAtScale(page, scale, transparent, draftScope, diagnostics);
     if (import.meta.env.DEV) diagnostics?.mark("grade-start");
     const canvas = bakeStudioPageGradeIntoCanvas(
       captured.canvas,
@@ -263,7 +276,7 @@ export function createStudioRasterExportOrchestration({
     };
   }
 
-  async function handleDownload() {
+  async function handleDownload(draftScope: StudioDraftExportScope) {
     const diagnostics = import.meta.env.DEV ? beginStudioCaptureDiagnostics("raster-export") : undefined;
     if (import.meta.env.DEV) diagnostics?.mark("started");
     if (!ensureSharedDocumentAvailableForExport()) {
@@ -286,6 +299,7 @@ export function createStudioRasterExportOrchestration({
       const { canvas } = await captureBakedPageAtScale(
         activePage,
         exportScale,
+        draftScope,
         transparent,
         diagnostics,
       );
@@ -327,7 +341,7 @@ export function createStudioRasterExportOrchestration({
   }
 
   async function exportCurrentPageToRasterInterchange(
-    format: StudioRasterInterchangeFormat
+    format: StudioRasterInterchangeFormat, draftScope: StudioDraftExportScope,
   ): Promise<StudioRasterEncoded> {
     if (!ensureSharedDocumentAvailableForExport()) {
       throw new Error("공유 문서를 불러온 뒤 내보낼 수 있어요.");
@@ -352,6 +366,7 @@ export function createStudioRasterExportOrchestration({
       const { canvas } = await captureBakedPageAtScale(
         activePage,
         exportScale,
+        draftScope,
         transparent,
       );
       drawWatermarkOnCanvas(canvas, watermarkForExport);
@@ -373,7 +388,7 @@ export function createStudioRasterExportOrchestration({
     }
   }
 
-  async function handleCopyToClipboard() {
+  async function handleCopyToClipboard(draftScope: StudioDraftExportScope) {
     if (!ensureSharedDocumentAvailableForExport()) return;
     const watermarkForExport = await ensureWatermarkLoaded();
     setExportMenuOpen(false);
@@ -384,7 +399,7 @@ export function createStudioRasterExportOrchestration({
     preserveStudioViewBeforeCapture();
     setIsExporting(true);
     try {
-      const { canvas } = await captureBakedPageAtScale(activePage, exportScale);
+      const { canvas } = await captureBakedPageAtScale(activePage, exportScale, draftScope);
       drawWatermarkOnCanvas(canvas, watermarkForExport);
       const { copyCanvasToClipboard } = await import("../export/studio-export");
       await copyCanvasToClipboard(canvas);
@@ -399,7 +414,7 @@ export function createStudioRasterExportOrchestration({
     }
   }
 
-  async function handleDownloadAll(spacing = 24) {
+  async function handleDownloadAll(spacing: number = 24, draftScope: StudioDraftExportScope) {
     if (!ensureSharedDocumentAvailableForExport()) return;
     const watermarkForExport = await ensureWatermarkLoaded();
     const exportedAt = new Date();
@@ -423,9 +438,8 @@ export function createStudioRasterExportOrchestration({
       const fittingScale = maxFittingScale(pageHeights, spacing, scale);
       const plannedParts = splitPagesForExport(pageHeights, spacing, scale).length;
       if (fittingScale !== null) {
-        // 취소가 "저장 안 함"이 아니라 "배율을 낮춰 한 파일로 저장"이다. 두 결과를 버튼
-        // 라벨로 드러내야 사용자가 무엇을 고르는지 안다(네이티브 confirm 은 못 하던 일).
-        split = await confirmStudioDestructiveAction(
+        // 두 단추가 모두 저장이다. 창을 닫으면 어느 쪽도 고르지 않은 것이므로 저장하지 않는다.
+        const choice = await chooseStudioAction(
           studioExportSplitChoiceRequest({
             scale,
             maxCanvasDimLabel: formatNumber(MAX_CANVAS_DIM),
@@ -433,6 +447,8 @@ export function createStudioRasterExportOrchestration({
             fittingScale,
           })
         );
+        if (choice === null) return;
+        split = choice === "confirm";
         if (!split) scale = fittingScale;
       } else {
         if (
@@ -477,7 +493,7 @@ export function createStudioRasterExportOrchestration({
       try {
         for (const page of pages) {
           setCurrentPageId(page.id);
-          const { canvas } = await captureBakedPageAtScale(page, scale, transparent);
+          const { canvas } = await captureBakedPageAtScale(page, scale, draftScope, transparent);
           pageCanvases.push(canvas);
         }
       } finally {
@@ -586,7 +602,7 @@ export function createStudioRasterExportOrchestration({
   }
 
   async function handleCapturePagesForIndices(
-    indices: number[]
+    indices: number[], draftScope: StudioDraftExportScope,
   ): Promise<HTMLCanvasElement[]> {
     if (!ensureSharedDocumentAvailableForExport()) return [];
     const originalSelectedId = selectedId;
@@ -605,7 +621,7 @@ export function createStudioRasterExportOrchestration({
         seen.add(index);
         const page = pages[index]!;
         setCurrentPageId(page.id);
-        const { canvas } = await captureBakedPageAtScale(page, exportScale);
+        const { canvas } = await captureBakedPageAtScale(page, exportScale, draftScope);
         captured.push(canvas);
       }
     } finally {
@@ -620,6 +636,7 @@ export function createStudioRasterExportOrchestration({
   async function handleExportPresetSlices(
     indices: readonly number[] | null,
     options: Omit<PresetSliceExportOptions, "pages">,
+    draftScope: StudioDraftExportScope,
   ): Promise<PresetExportResult> {
     if (!ensureSharedDocumentAvailableForExport()) throw new Error("공동 문서를 불러온 뒤 내보낼 수 있어요.");
     const selected = indices === null
@@ -641,13 +658,13 @@ export function createStudioRasterExportOrchestration({
       return await exportRasterPresetPages(selected, exportScale, options, {
         captureCanvas: async (page) => {
           setCurrentPageId(page.id);
-          const captured = await captureBakedPageAtScale(page, exportScale);
+          const captured = await captureBakedPageAtScale(page, exportScale, draftScope);
           return captured.canvas;
         },
         readRegion: async (page, width, height, region) => {
           if (currentCapture?.page.id !== page.id) {
             setCurrentPageId(page.id);
-            currentCapture = await capturePage(page);
+            currentCapture = await capturePage(page, draftScope);
           }
           currentCapture.assertCurrent();
           const { stage, page: capturedPage } = currentCapture;
@@ -682,10 +699,10 @@ export function createStudioRasterExportOrchestration({
   }
 
   async function handleCapturePagesForPreset(
-    scope: "current" | "all"
+    scope: "current" | "all", draftScope: StudioDraftExportScope,
   ): Promise<HTMLCanvasElement[]> {
     if (scope === "all" && pages.length > 1) {
-      return handleCapturePagesForIndices(pages.map((_, index) => index));
+      return handleCapturePagesForIndices(pages.map((_, index) => index), draftScope);
     }
     if (!ensureSharedDocumentAvailableForExport()) return [];
     const originalSelectedId = selectedId;
@@ -698,7 +715,7 @@ export function createStudioRasterExportOrchestration({
     const captured: HTMLCanvasElement[] = [];
     try {
       const page = pages.find((item) => item.id === currentPageId) ?? activePage;
-      const { canvas } = await captureBakedPageAtScale(page, exportScale);
+      const { canvas } = await captureBakedPageAtScale(page, exportScale, draftScope);
       captured.push(canvas);
     } finally {
       setCurrentPageId(originalPageId);
@@ -710,22 +727,22 @@ export function createStudioRasterExportOrchestration({
   }
 
   return {
-    exportCurrentPageImageAssets: (options) => {
+    exportCurrentPageImageAssets: (options, scope) => withStudioDraftExportScope(scope, async (draftScope) => {
       const viewScope = imageExportViewScope ?? createStudioImageExportViewScopeTracker(
         getImageExportScopeKey ?? (() => JSON.stringify([sourceWorkId, currentPageId])),
       ).capture(() => true);
       return runStudioImageLayerExport({
         title, sourceWorkId, selectedId, masterEditMode, ensureSharedDocumentAvailableForExport,
-        preparePage: () => capturePage(activePage), preserveStudioViewBeforeCapture,
+        preparePage: () => capturePage(activePage, draftScope), preserveStudioViewBeforeCapture,
         setSelectedId, setMasterEditMode, setIsExporting, viewScope,
       }, options);
-    },
-    handleExportPresetSlices,
-    handleDownload,
-    exportCurrentPageToRasterInterchange,
-    handleCopyToClipboard,
-    handleDownloadAll,
-    handleCapturePagesForPreset,
-    handleCapturePagesForIndices,
+    }),
+    handleExportPresetSlices: (indices, options, scope) => withStudioDraftExportScope(scope, (owned) => handleExportPresetSlices(indices, options, owned)),
+    handleDownload: (scope) => withStudioDraftExportScope(scope, handleDownload),
+    exportCurrentPageToRasterInterchange: (format, scope) => withStudioDraftExportScope(scope, (owned) => exportCurrentPageToRasterInterchange(format, owned)),
+    handleCopyToClipboard: (scope) => withStudioDraftExportScope(scope, handleCopyToClipboard),
+    handleDownloadAll: (spacing, scope) => withStudioDraftExportScope(scope, (owned) => handleDownloadAll(spacing, owned)),
+    handleCapturePagesForPreset: (purpose, scope) => withStudioDraftExportScope(scope, (owned) => handleCapturePagesForPreset(purpose, owned)),
+    handleCapturePagesForIndices: (indices, scope) => withStudioDraftExportScope(scope, (owned) => handleCapturePagesForIndices(indices, owned)),
   };
 }

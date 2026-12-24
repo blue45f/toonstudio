@@ -89,18 +89,19 @@ export const STUDIO_LAYER_TRIO_BUTTON_ACTIVE_CLASSES = {
 } as const;
 
 export function studioLayerNavigatorItemStatusLabel(
-  entry: StudioLayerNavigatorResult
+  entry: StudioLayerNavigatorResult,
+  bt: (ko: string, en: string) => string = (ko) => ko,
 ): string {
   const labels: string[] = [];
-  if (entry.effectivelyHidden) labels.push("숨김");
-  if (entry.effectivelyLocked) labels.push("잠김");
-  if (entry.item.fillReference) labels.push("채우기 참조");
-  if (entry.item.alphaLocked) labels.push("칠한 부분 보호");
+  if (entry.effectivelyHidden) labels.push(bt("숨김", "hidden"));
+  if (entry.effectivelyLocked) labels.push(bt("잠김", "locked"));
+  if (entry.item.fillReference) labels.push(bt("채우기 참조", "fill reference"));
+  if (entry.item.alphaLocked) labels.push(bt("칠한 부분 보호", "alpha lock"));
   if (entry.item.masked) {
-    labels.push(entry.item.maskEnabled === false ? "마스크 꺼짐" : "마스크");
+    labels.push(entry.item.maskEnabled === false ? bt("마스크 꺼짐", "mask off") : bt("마스크", "mask"));
   }
-  if (entry.item.aiGenerated) labels.push("AI 작업");
-  if (entry.item.clipBelow) labels.push("아래 레이어에 맞춰 넣기");
-  if (entry.item.animated) labels.push("애니메이션");
+  if (entry.item.aiGenerated) labels.push(bt("AI 작업", "AI work"));
+  if (entry.item.clipBelow) labels.push(bt("아래 레이어에 맞춰 넣기", "clipped to layer below"));
+  if (entry.item.animated) labels.push(bt("애니메이션", "animated"));
   return labels.join(", ");
 }

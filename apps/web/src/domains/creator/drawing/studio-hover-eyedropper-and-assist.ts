@@ -183,6 +183,11 @@ export class TouchHoldEyedropperController {
     return this.snapshot();
   }
 
+  /** 지금 어디를 누르고 있는지. */
+  current(): EyedropperLoupeState {
+    return this.snapshot();
+  }
+
   endTouch(): EyedropperLoupeState {
     const prev = this.snapshot();
     this.phase = "idle";

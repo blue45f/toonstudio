@@ -7,6 +7,8 @@
  * - 연재 공개 전 캐릭터별 소품(prop)·부상(injury)·복장(costume) 상태머신 전이 규칙을 검사한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type TimeOfDaySlot =
   | "midnight"
   | "dawn"
@@ -352,7 +354,7 @@ function checkDomainTransitionRule(
       return `'${characterId}'의 이미 ${prevState === "destroyed" ? "파괴된" : "소모된"} 소품('${itemKey}')이 재획득 서사 없이 다시 '${nextState}' 상태로 등장했습니다.`;
     }
     if ((prevState === "unowned" || prevState === "dropped") && nextState === "equipped") {
-      return `'${characterId}'이(가) 소유하지 않거나 떨어뜨린 소품('${itemKey}')을 획득 과정 없이 바로 장착했습니다.`;
+      return resolveJosa`'${characterId}'이(가) 소유하지 않거나 떨어뜨린 소품('${itemKey}')을 획득 과정 없이 바로 장착했습니다.`;
     }
     return null;
   }
@@ -466,7 +468,7 @@ function validateCharacterStateTransitions(
                 previousState: `${aState.characterId}:${aState.state}`,
                 nextState: `${bState.characterId}:${bState.state}`,
                 elapsedMinutes: 0,
-                messageKo: `유일 소품 '${aState.itemKey}'을(를) 동시 시간대 장면(${sceneA.id}, ${sceneB.id})에서 '${aState.characterId}'와 '${bState.characterId}'가 동시에 소유하고 있습니다.`,
+                messageKo: resolveJosa`유일 소품 '${aState.itemKey}'을(를) 동시 시간대 장면(${sceneA.id}, ${sceneB.id})에서 '${aState.characterId}'와 '${bState.characterId}'가 동시에 소유하고 있습니다.`,
               });
             }
           }

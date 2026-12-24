@@ -1,6 +1,6 @@
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { buildPracticeCopyPages } from "../studio-sample-manuscript-seed";
-import { insertVerticalDrawingSpace, deleteVerticalDrawingSpace } from "../page/studio-shift-drawing";
+import { planStudioVerticalSpace } from "../page/studio-shift-drawing";
 import { describe, expect, it, vi } from "vitest";
 import { runStudioInsertClip } from "../cuttoon-edit/studio-host-content-insert-helpers";
 import { autoColorPairProject, createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
@@ -24,14 +24,15 @@ describe("자동채색 관계를 보존하거나 분리하는 실제 복제 경�
     expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile(project))).pagesList[0]?.elements).toEqual(copied.elements);
     expect(JSON.stringify(elements)).toBe(before);
   });
-  it.each(["insert", "delete"] as const)("%s 여백 분할은 새 조각의 이전 관계를 제거하여 저장한다", kind => {
+  it("페이지 중간에 여백을 넣어도 네 장을 나누지 않고 함께 옮겨, 관계와 저장이 그대로다", () => {
     const elements = createAutoColorPairFixture({}, true), before = JSON.stringify(elements);
-    const input = { canvasWidth: 1200, canvasHeight: 900, anchorY: 50, amountPx: 20, elements, straddlingMode: "split" as const };
-    const plan = kind === "insert" ? insertVerticalDrawingSpace(input) : deleteVerticalDrawingSpace(input);
-    expect(plan.elements).toHaveLength(8);
-    expect(plan.elements.every(element => element.autoColorLayerPair === undefined)).toBe(true);
-    expect(plan.elements.every(element => element.id.endsWith("__top") || element.id.endsWith("__bottom"))).toBe(true);
-    expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile(autoColorPairProject(plan.elements)))).pagesList[0]?.elements).toEqual(plan.elements);
+    const { ok, elements: next, canvasH } = planStudioVerticalSpace({ elements, canvasW: 1200, canvasH: 900 }, { operation: "insertion", baseline: 50, amount: 20 });
+    const moved = next as typeof elements;
+    expect({ ok, canvasH }).toEqual({ ok: true, canvasH: 920 });
+    expect(moved.map(({ id, autoColorLayerPair }) => ({ id, autoColorLayerPair }))).toEqual(elements.map(({ id, autoColorLayerPair }) => ({ id, autoColorLayerPair })));
+    expect(new Set(moved.map((element) => JSON.stringify([element.x, element.y, element.width, element.height]))).size).toBe(new Set(elements.map((element) => JSON.stringify([element.x, element.y, element.width, element.height]))).size);
+    expect(planStudioAutoColorResultBundle(moved, moved.find((element) => element.autoColorLayerPair?.role === "color")?.id).slots).toHaveLength(planStudioAutoColorResultBundle(elements, elements.find((element) => element.autoColorLayerPair?.role === "color")?.id).slots.length);
+    expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile(autoColorPairProject(moved)))).pagesList[0]?.elements).toEqual(moved);
     expect(JSON.stringify(elements)).toBe(before);
   });
   it.each(["page", "mirror"] as const)("%s 전체 복제는 세 ID와 상대 관계를 함께 바꾸며 원본을 유지한다", kind => {

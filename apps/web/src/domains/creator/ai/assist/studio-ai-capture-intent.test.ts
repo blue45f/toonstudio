@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { captureStudioAiInput } from "../../render/studio-ai-input-capture";
-import { createStudioAiCanvasCaptureIntent, runStudioRasterExportExclusive } from "../../render/useStudioRasterExportOrchestration";
+import { createStudioAiCanvasCaptureIntent, runStudioRasterExportExclusive } from "../../render/studio-raster-export-intent-lock";
 
 import type { StudioExportStageLike } from "../../canvas/studio-stage-handle-types";
 import type { StudioAiInputCaptureHost } from "../../render/studio-ai-input-capture";

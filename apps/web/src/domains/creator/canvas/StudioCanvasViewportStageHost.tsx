@@ -678,7 +678,7 @@ export function StudioCanvasViewportStageHost({
                 visible: true,
                 x: e.evt.clientX,
                 y: e.evt.clientY,
-                elId: clickedElId,
+                elId: clickedElId, at: pointerPos,
               });
             }}
           >

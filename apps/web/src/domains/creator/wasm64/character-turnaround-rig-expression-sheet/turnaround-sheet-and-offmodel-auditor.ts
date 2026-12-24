@@ -26,6 +26,8 @@ import {
   type ScreenSide,
 } from "./loomis-head-3d-turnaround-rig";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   computeCanonSheetFingerprints,
   computeFipsSha256Hex,
@@ -348,7 +350,7 @@ export function auditDrawnPanelFaceAgainstCanon(
           expectedValue: `${expected.expectedScreenSide} (노출)`,
           observedValue: "미표기(누락)",
           penaltyPoints: 12,
-          messageKo: `누락 의심: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 현재 각도(${yawDeg}°)에서 뚜렷이 보여야 하지만 패널에 빠졌어요.`,
+          messageKo: resolveJosa`누락 의심: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})은(는) 현재 각도(${yawDeg}°)에서 뚜렷이 보여야 하지만 패널에 빠졌어요.`,
           recommendedFixKo: `설정 시트의 '${expected.labelKo}' 특징점을 ${screenSideLabelKo(expected.expectedScreenSide)} 위치에 복원하세요.`,
         });
         landmarkChecks.push({
@@ -388,8 +390,8 @@ export function auditDrawnPanelFaceAgainstCanon(
           expectedValue: `${expected.expectedScreenSide} (노출)`,
           observedValue: "비가시 처리",
           penaltyPoints: 12,
-          messageKo: `특징점 누락: '${expected.labelKo}'는 ${yawDeg}° 시점에서 노출되어야 하지만 가려진 상태로 그려졌어요.`,
-          recommendedFixKo: `해당 컷에서 '${expected.labelKo}'를 ${screenSideLabelKo(expected.expectedScreenSide)}에 다시 그려 넣으세요.`,
+          messageKo: resolveJosa`특징점 누락: '${expected.labelKo}'은(는) ${yawDeg}° 시점에서 노출되어야 하지만 가려진 상태로 그려졌어요.`,
+          recommendedFixKo: resolveJosa`해당 컷에서 '${expected.labelKo}'을(를) ${screenSideLabelKo(expected.expectedScreenSide)}에 다시 그려 넣으세요.`,
         });
       }
       landmarkChecks.push({
@@ -414,8 +416,8 @@ export function auditDrawnPanelFaceAgainstCanon(
         expectedValue: "occluded (후면 가림)",
         observedValue: `${observed.observedScreenSide} (노출)`,
         penaltyPoints: expected.normalDotView < -0.35 ? 18 : 14,
-        messageKo: `가림 오류: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 현재 회전각(${yawDeg}°)에서 두상 반대편으로 가려져야 하지만 화면에 그려졌어요.`,
-        recommendedFixKo: `측면/후면 각도에서는 반대편 뺨의 '${expected.labelKo}'를 숨기고 보이는 쪽 실루엣만 유지하세요.`,
+        messageKo: resolveJosa`가림 오류: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})은(는) 현재 회전각(${yawDeg}°)에서 두상 반대편으로 가려져야 하지만 화면에 그려졌어요.`,
+        recommendedFixKo: resolveJosa`측면/후면 각도에서는 반대편 뺨의 '${expected.labelKo}'을(를) 숨기고 보이는 쪽 실루엣만 유지하세요.`,
       });
       landmarkChecks.push({
         landmarkId: expected.landmarkId,
@@ -439,7 +441,7 @@ export function auditDrawnPanelFaceAgainstCanon(
         expectedValue: expected.expectedScreenSide,
         observedValue: observed.observedScreenSide,
         penaltyPoints: 38,
-        messageKo: `좌우 반전 작붕: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 ${yawDeg}° 시점에서 ${screenSideLabelKo(expected.expectedScreenSide)}에 위치해야 하지만 ${screenSideLabelKo(observed.observedScreenSide)}으로 뒤집혔어요.`,
+        messageKo: resolveJosa`좌우 반전 작붕: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})은(는) ${yawDeg}° 시점에서 ${screenSideLabelKo(expected.expectedScreenSide)}에 위치해야 하지만 ${screenSideLabelKo(observed.observedScreenSide)}으로 뒤집혔어요.`,
         recommendedFixKo: `캔버스 좌우 반전 작업 뒤 '${expected.labelKo}' 레이어를 ${screenSideLabelKo(expected.expectedScreenSide)}으로 즉시 교정하세요.`,
       });
       landmarkChecks.push({
@@ -515,7 +517,7 @@ export function auditDrawnPanelFaceAgainstCanon(
       observedValue: observedVal.toFixed(3),
       delta,
       penaltyPoints,
-      messageKo: `${labelKo} 이탈: 기준 ${expectedVal.toFixed(2)} 대비 실측 ${observedVal.toFixed(2)}(오차 ${delta >= 0 ? "+" : ""}${delta.toFixed(2)}, 허용 ±${tolerance.toFixed(2)})로 ${directionKo}.`,
+      messageKo: resolveJosa`${labelKo} 이탈: 기준 ${expectedVal.toFixed(2)} 대비 실측 ${observedVal.toFixed(2)}(오차 ${delta >= 0 ? "+" : ""}${delta.toFixed(2)}, 허용 ±${tolerance.toFixed(2)})(으)로 ${directionKo}.`,
       recommendedFixKo: fixKo,
     });
   };

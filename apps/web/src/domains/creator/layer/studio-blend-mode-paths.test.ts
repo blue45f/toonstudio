@@ -12,14 +12,12 @@ import {
 } from "../__fixtures__/studio-page-pixels.test-support";
 import { STUDIO_BRUSH_BLEND_GROUPS } from "../brush/studio-brush-composite-settings";
 import { normalizeStudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics";
-import { renderStudioExportCompositePreviewToCanvas, type StudioExportPreviewElement } from "../export/studio-export-composite-preview";
 import { STUDIO_TO_PSD_BLEND_MODE } from "../export/studio-psd-blend-modes";
 import { exportPageToSvg, type SvgExportEl } from "../export/studio-svg-export";
 import { exportStudioCurrentPageVectorPdf } from "../export/studio-vector-pdf-product";
 import { createStudioLiveAdjustment } from "../live/live-adjustment";
 import { studioLiveGesturePreviewRendererOf } from "../live/studio-live-gesture-preview-publisher";
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
-import { DEFAULT_WATERMARK } from "../publishing/watermark";
 import { createStudioSkiaDocumentProjector } from "../render/studio-skia-document-plan";
 import { createStudioLiveAdjustmentPlan } from "../studio-adjustment-layer-runtime";
 import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "../studio-blend-preview";
@@ -72,16 +70,6 @@ const onCanvas = (page: PageOf) => (mode: string) => {
   const { elements, groups } = page(mode);
   return drawStudioTestPage(elements, pictures, { width: SIZE, height: SIZE, groups });
 };
-const inExportWindow = (page: PageOf) => (mode: string) => {
-  const canvas = createStudioTestCanvas(SIZE, SIZE);
-  renderStudioExportCompositePreviewToCanvas(canvas, {
-    page: { id: "page", bg: "#ffffff", canvasH: SIZE, ...page(mode) } as { readonly id: string; readonly elements: readonly StudioExportPreviewElement[] },
-    canvasWidth: SIZE, canvasHeight: SIZE, exportFormat: "png", exportTransparent: false, watermark: DEFAULT_WATERMARK, maxPreviewEdge: SIZE,
-    imageCache: new Map([...pictures].map(([id, picture]) => [id, Object.assign(picture, { complete: true, naturalWidth: SIZE }) as unknown as HTMLImageElement])),
-  });
-  return readStudioTestCanvas(canvas);
-};
-
 const base = { id: "one", x: 0, y: 0, width: 40, height: 20, rotation: 0 };
 const stroke = (mode?: string): DrawEl & El =>
   ({ id: "one", type: "draw", kind: "freehand", mode: "pen", brush: "pen", points: [0, 0, 20, 10, 40, 20], stroke: "#336699", strokeWidth: 4, sampleSpacing: 1, blendMode: mode });
@@ -154,8 +142,8 @@ const PATHS: readonly Path[] = [
   { name: "자동 액션 파일", fateOf: (mode) => kept(modeIn(importStudioAutoActionSetJson(exportStudioAutoActionSetJson(recorded(mode)))) === mode) },
   { name: "긋는 동안 함께 그리는 사람에게 보내는 미리보기", fateOf: (mode) => kept(studioLiveGesturePreviewRendererOf(stroke(mode)).blendMode === mode), lost: NOT_SENT },
   { name: "레이어 합치기", fateOf: async (mode) => { const [mixed, plain] = [await merged(mode), await merged(NORMAL)]; return mixes((name) => (name === NORMAL ? plain : mixed))(mode); } },
-  { name: "내보내기 창의 그림 속 레이어", fateOf: mixes(inExportWindow(pages.layer)) },
-  { name: "내보내기 창의 그림 속 폴더", fateOf: mixes(inExportWindow(pages.folder)) },
+  // Preview layer/folder fate is exercised in studio-export-composite-preview.test.ts, using the actual DOM offscreen renderer.
+  // Node native Konva backend cannot share a process with DOM Konva canvas nodes.
   { name: "PSD의 합성 모드", fateOf: (mode) => kept((STUDIO_TO_PSD_BLEND_MODE[mode] ?? "normal") !== "normal") },
   ...Object.keys(elementsOf(NORMAL)).map((kind): Path => ({ name: `SVG의 ${kind}`, fateOf: (mode) => toSvg([elementsOf(mode)[kind]], []) })),
   { name: "SVG의 폴더", fateOf: (mode) => toSvg([{ ...elementsOf(NORMAL).도형, groupId: "group" }], inFolder(mode)) },

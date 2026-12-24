@@ -197,10 +197,12 @@ function sampleArc(
   if (sweep === 1 && dtheta < 0) dtheta += 2 * Math.PI;
 
   const n = Math.max(1, Math.round(samples));
-  for (let i = 1; i <= n; i++) {
+  for (let i = 1; i < n; i++) {
     const t = theta1 + (dtheta * i) / n;
     emit(cx + Rx * Math.cos(t), cy + Ry * Math.sin(t));
   }
+  // 끝점은 다시 재지 않는다. 각도로 재면 조금 어긋나, 윤곽이 닫히는 자리에 거의 겹친 점이 하나 더 생긴다.
+  emit(x1, y1);
 }
 
 /** 3차 베지어를 samples 개 점으로 샘플링해 emit(끝점 포함, 시작점 제외) — heart 실루엣용. */

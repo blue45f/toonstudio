@@ -115,7 +115,7 @@ const STUDIO_RASTER_LABEL_EN: Readonly<Record<string, string>> = {
   "즉시 실행": "Run now",
   "자동 대상": "Automatic target",
   "벡터 채색": "Vector coloring",
-  "합성본 준비": "Composite prepared",
+  "합성본 준비": "Needs a page copy",
 
   // studio-inspector-raster-tool-policy.ts — 실행 라벨
   "사용할 수 없음": "Not available",
@@ -241,7 +241,7 @@ const STUDIO_RASTER_REASON_PATTERNS: readonly {
     },
   },
   {
-    match: /^(.+?)은 이미지 레이어가 필요해요\.$/u,
+    match: /^(.+?)[은는] 이미지 레이어가 필요해요\.$/u,
     en: (m) => {
       const tool = STUDIO_RASTER_TOOL_LABEL_EN[m[1]];
       return tool ? `${tool} needs an image layer.` : null;

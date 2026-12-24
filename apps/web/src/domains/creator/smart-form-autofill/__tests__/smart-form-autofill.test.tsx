@@ -9,6 +9,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { FreeAiZeroBillAssistResponse } from "@/shared/ai/free-ai-zero-bill-cascade";
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { StudioCreateQuickPresetStrip } from "../../studio-shell/StudioCreateQuickPresetStrip";
@@ -579,6 +580,20 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
     const status = screen.getByTestId("smart-form-status-banner").textContent ?? "";
     expect(status).toContain("무료 AI에 연결되지 않아 규칙 코치 제안 1줄을 더했어요.");
     expect(status).not.toContain("무료 AI가");
+  });
+
+  it.each([
+    ["ko", "생성형 AI를 꺼 두어서 규칙 코치 제안 1줄을 더했어요."],
+    ["en", "Generative AI is turned off, so one rule coach suggestion was added."],
+  ] as const)("생성형 AI를 꺼 두면 서버로 보내지 않고 규칙 코치로 채우며, 연결이 안 돼서라고 하지 않는다 (%s)", async (lang, sentence) => {
+    const network = vi.fn<typeof fetch>(); vi.stubGlobal("fetch", network); setGenerativeAiOn(false); useI18n.setState({ lang });
+    try {
+      render(<StudioSmartAutofillAssistantCard initialPrompt="서울 야경 로판 학원물 1화" />);
+      fireEvent.click(screen.getByTestId("smart-form-cascade-btn"));
+      await waitFor(() => { expect(screen.getByTestId("smart-form-status-banner").textContent).toContain(sentence); });
+      expect(screen.getByTestId("smart-form-status-banner").textContent).not.toMatch(/연결되지 않아|unavailable|Check your connection/u);
+      expect(network).not.toHaveBeenCalled();
+    } finally { setGenerativeAiOn(true); vi.unstubAllGlobals(); }
   });
 
   it("실제 무료 클라우드 AI가 답한 칸에만 '무료 AI 제안' 배지를 붙이고 바뀐 칸 하나를 말한다", async () => {

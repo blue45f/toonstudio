@@ -373,7 +373,9 @@ describe("V12 vertical text quality evidence contract", () => {
       readFile(join(ROOT, "apps/web/src/domains/creator/export/studio-svg-text-block.ts"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/studio-vertical-text.ts"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/lettering/studio-dialogue-ruby-layout.ts"), "utf8"),
-      readFile(join(ROOT, "crates/studio-engine-vello/src/text_vertical.rs"), "utf8"),
+      // 열 배치는 text_vertical/ 아래로 나뉘었다. 모듈과 그 하위 파일을 한 소스로 본다.
+      Promise.all(["text_vertical.rs", "text_vertical/column_layout.rs"].map((file) =>
+        readFile(join(ROOT, "crates/studio-engine-vello/src", file), "utf8"))).then((parts) => parts.join("\n")),
     ]);
     expect(browserHarness).toContain("layoutVerticalText(");
     expect(browserHarness).toContain("planDialogueVerticalRubyOverlayPlacements(");

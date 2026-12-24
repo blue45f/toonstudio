@@ -1,17 +1,14 @@
-import {
-  translateCurrentStaticSourceText,
-} from "@/shared/lib/i18n-bilingual-copy";
 // 기기 채색 패널 — 클라우드 AI를 쓸 수 없을 때(오프라인·키 미설정)의 폴백.
 // Tag2Pix 선화 채색 GAN을 기기에서 직접 실행한다. 코드는 MIT지만 배포 가중치는
-// 비상업·재배포 제한이 있어 별도 권리 해결 또는 검증된 동등 대체가 필요하다.
-// 클라우드 경로가 가능하면 그쪽이 우선이며, 이 패널은 ① AI 미설정 시 제안
-// 자리에서, ② 사용자가 "기기에서 채색"을 명시적으로 고를 때만 쓰인다.
+// 비상업·재배포 제한이 있어 앱에 넣지 않는다. 그래서 이 패널은 직접 준비한 가중치가
+// 등록되어 있을 때만 보인다(own-model-weights, StudioOnnxInspectorImageTools).
 // 모델·런타임은 실행 버튼을 눌렀을 때만 동적 import로 지연 로딩된다.
 import { Layers, Loader2, Palette, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { chooseExportSaveTarget, writeExportBlobToTarget } from "../export/studio-export";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { causeText } from "../workspace/cause-text";
 import type { StudioOnnxColorizeLayeredResult } from "../wasm64/onnx-colorize";
 import type { StudioTag2pixTagName } from "../studio-onnx-tag2pix";
 
@@ -20,18 +17,14 @@ import {
   buildColorizeLayerGuarantee,
   validateColorizeLayerSplit,
 } from "./colorize-layer-guarantee";
+import { colorizeWord } from "./colorize-words";
 import { buildGenerationSafetyNotice } from "./generation-safety";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import {
   StudioColorizeLayerGuaranteeStrip,
   StudioGenerationSafetyNoticePanel,
 } from "./StudioGenerationWiringPanels";
-
-const T = (ko: string) => translateCurrentStaticSourceText(
-  "domains.creator.ai.StudioOnnxColorizePanel",
-  "ko",
-  ko,
-);
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface ColorizeTagGroup {
   readonly id: string;
@@ -163,6 +156,7 @@ export function StudioOnnxColorizePanel({
   cloudConfigured: boolean;
   onResult: (dataUrl: string) => void;
 }) {
+  const bt = useBilingual("studio.deviceColorize");
   const [selections, setSelections] = useState<
     Readonly<Record<string, StudioTag2pixTagName | null>>
   >({});
@@ -222,13 +216,9 @@ export function StudioOnnxColorizePanel({
     } catch (cause) {
       if (abortRef.current !== controller) return;
       if (controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) {
-        setError(T("채색을 취소했어요."));
+        setError(bt("채색을 취소했어요.", "Coloring canceled."));
       } else {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : T("기기 채색에 실패했어요."),
-        );
+        setError(causeText(cause, bt("기기 채색에 실패했어요.", "Couldn't color it on this device. Try a smaller image.")));
       }
     } finally {
       if (abortRef.current === controller) {
@@ -253,7 +243,7 @@ export function StudioOnnxColorizePanel({
         }],
       });
       if (saveTarget.kind === "cancelled") {
-        setExportNote(T("저장을 취소했어요."));
+        setExportNote(bt("저장을 취소했어요.", "Saving canceled."));
         return;
       }
       // 분리·PSD 조립 모듈(ag-psd 포함)은 저장 버튼을 눌렀을 때만 불러온다.
@@ -276,7 +266,7 @@ export function StudioOnnxColorizePanel({
         );
       }
       const { blob, receipt } = layersModule.buildStudioColorizeLayerPsd({
-        title: T("기기 채색 레이어"),
+        title: bt("기기 채색 레이어", "On-device coloring"),
         width: layered.width,
         height: layered.height,
         layers: split.layers,
@@ -292,17 +282,16 @@ export function StudioOnnxColorizePanel({
       if (!mountedRef.current) return;
       const skippedReason = receipt.skipped[0]?.reason;
       setExportNote(
-        layersModule.studioColorizeLayerPsdMessage(receipt)
+        bt(
+          layersModule.studioColorizeLayerPsdMessage(receipt),
+          `Saved the PSD · layers: ${receipt.layerNames.length}${receipt.skipped.length > 0 ? ` · skipped: ${receipt.skipped.length}` : ""}`,
+        )
         + (skippedReason ? ` ${skippedReason}` : "")
-        + (saveOutcome === "file-handle" ? ` ${T("선택한 파일에 저장했어요.")}` : ""),
+        + (saveOutcome === "file-handle" ? ` ${bt("선택한 파일에 저장했어요.", "Saved to the file you picked.")}` : ""),
       );
     } catch (cause) {
       if (!mountedRef.current) return;
-      setExportError(
-        cause instanceof Error && cause.message
-          ? cause.message
-          : T("레이어 PSD를 만들지 못했어요. 이미지가 너무 크면 줄여서 다시 시도해 주세요."),
-      );
+      setExportError(causeText(cause, bt("레이어 PSD를 만들지 못했어요. 이미지가 너무 크면 줄여서 다시 시도해 주세요.", "Couldn't make the layered PSD. If the image is very large, make it smaller and try again.")));
     } finally {
       if (mountedRef.current) setExporting(false);
     }
@@ -315,19 +304,19 @@ export function StudioOnnxColorizePanel({
     >
       <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <Palette size={14} className="text-accent" aria-hidden />
-        {T("기기에서 채색")} <StudioAiConnectionBadge kind="local" /></div>
+        {bt("기기에서 채색", "Color on this device")} <StudioAiConnectionBadge kind="local" /></div>
 
       <p className="text-xs leading-relaxed text-fg-2">
         {cloudConfigured
-          ? T("서버 AI 대신 이 기기에서 바로 채색해요. 오프라인에서도 돼요.")
-          : T("AI 키가 없어도 괜찮아요. 이 기기에서 바로 채색할 수 있어요.")}
+          ? bt("서버 AI 대신 이 기기에서 바로 채색해요. 오프라인에서도 돼요.", "Colors right here instead of on an AI server. It also works offline.")
+          : bt("AI 키가 없어도 괜찮아요. 이 기기에서 바로 채색할 수 있어요.", "No AI key needed. It colors right on this device.")}
       </p>
 
       {previewSrc && (
         <div className="overflow-hidden rounded-lg border border-line bg-card">
           <img
             src={previewSrc}
-            alt={T("기기 채색 결과 미리보기")}
+            alt={bt("기기 채색 결과 미리보기", "Preview of the coloring")}
             className="max-h-32 w-full object-contain"
           />
         </div>
@@ -364,10 +353,10 @@ export function StudioOnnxColorizePanel({
             {exporting
               ? <Loader2 size={14} className="animate-spin" aria-hidden />
               : <Layers size={14} aria-hidden />}
-            {exporting ? T("PSD 만드는 중…") : T("레이어를 나눠 PSD로 저장")}
+            {exporting ? bt("PSD 만드는 중…", "Making the PSD…") : bt("레이어를 나눠 PSD로 저장", "Save as a layered PSD")}
           </button>
           <p className="text-xs leading-relaxed text-fg-3">
-            {T("선화, 음영, 밑색 레이어로 나눈 PSD예요. 포토샵·클립스튜디오에서 이어서 편집할 수 있어요.")}
+            {bt("선화, 음영, 밑색 레이어로 나눈 PSD예요. 포토샵·클립스튜디오에서 이어서 편집할 수 있어요.", "The PSD has separate layers for line art, shading, and base color, so you can keep editing it in other drawing apps.")}
           </p>
           {exportNote && (
             <p className="text-xs leading-relaxed text-fg-2">{exportNote}</p>
@@ -383,8 +372,8 @@ export function StudioOnnxColorizePanel({
       <div className="space-y-1.5">
         {TAG_GROUPS.map((group) => (
           <div key={group.id} className="flex flex-wrap items-center gap-1">
-            <span className="w-14 shrink-0 text-xs font-semibold text-fg-3">
-              {group.label}
+            <span className="min-w-14 shrink-0 text-xs font-semibold text-fg-3">
+              {colorizeWord(bt, group.label)}
             </span>
             <button
               type="button"
@@ -400,7 +389,7 @@ export function StudioOnnxColorizePanel({
                 "disabled:opacity-50",
               )}
             >
-              {T("자동")}
+              {bt("자동", "Auto")}
             </button>
             {group.options.map((option) => (
               <button
@@ -418,7 +407,7 @@ export function StudioOnnxColorizePanel({
                   "disabled:opacity-50",
                 )}
               >
-                {option.label}
+                {colorizeWord(bt, option.label)}
               </button>
             ))}
           </div>
@@ -439,7 +428,7 @@ export function StudioOnnxColorizePanel({
           {busy
             ? <Loader2 size={14} className="animate-spin" aria-hidden />
             : <Palette size={14} aria-hidden />}
-          {busy ? T("채색하는 중…") : T("기기에서 채색하기")}
+          {busy ? bt("채색하는 중…", "Coloring…") : bt("기기에서 채색하기", "Color on this device")}
         </button>
         {busy && (
           <button
@@ -452,7 +441,7 @@ export function StudioOnnxColorizePanel({
             )}
           >
             <X size={14} aria-hidden />
-            {T("취소")}
+            {bt("취소", "Cancel")}
           </button>
         )}
       </div>
@@ -463,7 +452,7 @@ export function StudioOnnxColorizePanel({
         </p>
       ) : (
         <p className="text-xs leading-relaxed text-fg-3">
-          {T("서버 AI 채색보다 색이 옅고 단순해요. 선화를 512px로 줄여 채색한 뒤 원본 선을 합성해요. 기기에 따라 10~30초쯤 걸리고, 처음 한 번은 모델(약 79MB)을 내려받아요.")}
+          {bt("서버 AI 채색보다 색이 옅고 단순해요. 선화를 512px로 줄여 채색한 뒤 원본 선을 합성해요. 기기에 따라 10~30초쯤 걸려요.", "Colors are lighter and simpler than AI server coloring. The line art is colored at 512px, then your original lines are put back on top. It takes about 10 to 30 seconds.")}
         </p>
       )}
     </div>

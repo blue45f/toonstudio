@@ -416,7 +416,7 @@ describe("StudioFilterDialog", () => {
       />,
     );
     await waitFor(() => expect(screen.getByText("대사 집중 비네트")).toBeTruthy());
-    expect(screen.getByText("1개 · 무제한 · 로컬 SQL")).toBeTruthy();
+    expect(screen.getByText("설치한 프리셋 1개 · 이 기기에 저장됨")).toBeTruthy();
     expect(product.repository.query).toHaveBeenCalledWith({
       cursor: null,
       engine: "vignette",
@@ -472,7 +472,7 @@ describe("StudioFilterDialog", () => {
     );
 
     await waitFor(() => expect(screen.getByText(
-      "1개 · 비영속 메모리 세션 · 브라우저 종료 시 사라짐",
+      "설치한 프리셋 1개 · 저장되지 않음 · 브라우저를 닫으면 사라져요",
     )).toBeTruthy());
     expect(container.querySelector("[data-studio-filter-library-authority]")
       ?.getAttribute("data-studio-filter-library-authority")).toBe("memory-session");

@@ -25,7 +25,7 @@ import { applyProductionRoleAssignment } from "./production-role-assignment";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface StudioProductionRoleCandidate {
   readonly memberId: string;
@@ -186,7 +186,7 @@ export function StudioProductionOperationsPanel({
           },
         ],
       };
-    }, `${HIERARCHY_LABELS[hierarchyKind]}를 추가했어요.`);
+    }, resolveJosa`${HIERARCHY_LABELS[hierarchyKind]}을(를) 추가했어요.`);
     setHierarchyTitle("");
     setPageId("");
   };
@@ -270,7 +270,7 @@ export function StudioProductionOperationsPanel({
       handoffs: current.handoffs.map((handoff) => handoff.id === id
         ? { ...handoff, status, updatedAt: new Date().toISOString() }
         : handoff),
-    }), `인계 상태를 ${HANDOFF_LABELS[status]}로 변경했어요.`);
+    }), resolveJosa`인계 상태를 ${HANDOFF_LABELS[status]}(으)로 변경했어요.`);
   };
 
   const removeHandoff = (id: string) => {

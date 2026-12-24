@@ -94,7 +94,7 @@ describe("StudioAnimTimelinePanel motion coach", () => {
     // 눈금자: 내용이 비는 칸도 이름이 있어야 한다.
     expect(html).toContain('aria-label="프레임 1로 이동"');
     expect(html).toContain('aria-label="프레임 2로 이동"');
-    expect(html).toContain('aria-label="프레임 3로 이동"');
+    expect(html).toContain('aria-label="프레임 3으로 이동"');
     // 셀: 행 라벨 + 프레임 번호 + 키프레임 여부로 이름을 지어야 한다.
     // 1프레임은 재생헤드 위치라 키프레임 추가 안내가 붙는다.
     expect(html).toContain('aria-label="이미지 프레임 1 — 여기에 키프레임 추가"');

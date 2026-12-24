@@ -205,15 +205,40 @@ describe("previewPanelSplit — 여백 정확성(겹침 방지)", () => {
       preview!.cutSegment[2] - preview!.cutSegment[0],
       preview!.cutSegment[3] - preview!.cutSegment[1]
     );
-    // 사선 절단은 절단 변의 두 끝점을 같은 벡터로 평행 이동하므로(양쪽 인접 변까지 함께 변형),
-    // 제거되는 넓이가 edgeLength×half 를 축 기준(가로/세로) 절단만큼 정확히 따르진 않는다
-    // (등주부등식 보정항). 그래도 겹치면(부호 반전 버그) 제거량이 0 이하이거나 음수가 되므로,
-    // "대략 gutter×cutLen 규모로, 분명히 줄었다"는 느슨한 범위로 겹침 유무를 검증한다.
+    // 간격만큼의 띠를 잘라 내므로 제거되는 넓이는 대략 gutter×cutLen이다. 겹치면(부호 반전 버그) 제거량이 0 이하가 된다.
     const removedStrip = cutLen * gutter;
     const originalArea = 300 * 300;
     const actualRemoved = originalArea - (areaA + areaB);
     expect(actualRemoved).toBeGreaterThan(removedStrip * 0.5);
     expect(actualRemoved).toBeLessThan(removedStrip * 1.5);
+  });
+});
+
+describe("previewPanelSplit — 사선으로 나눈 컷의 옆변", () => {
+  const frame: FrameLikeShape = { x: 24, y: 24, width: 672, height: 480 };
+  const corners = [[24, 24], [696, 24], [696, 504], [24, 504]] as const;
+
+  it.each([
+    { name: "완만한 사선", a: { x: 0, y: 200 }, b: { x: 720, y: 300 }, gutter: 24 },
+    { name: "가파른 사선", a: { x: 300, y: 0 }, b: { x: 420, y: 540 }, gutter: 40 },
+    { name: "모서리에 가까운 사선", a: { x: 24, y: 494 }, b: { x: 696, y: 40 }, gutter: 96 },
+  ])("$name — 두 컷이 원래 컷 밖으로 나가지 않고, 원래 모서리와 간격이 그대로다", ({ a, b, gutter }) => {
+    const { polyA, polyB } = previewPanelSplit({ frame, line: { a, b }, gutterPx: gutter })!;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const besideLine = (x: number, y: number) => ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / length;
+    for (const [poly, side] of [[polyA!, 1], [polyB!, -1]] as const) {
+      for (let index = 0; index < poly.length; index += 2) {
+        const [x = 0, y = 0] = poly.slice(index, index + 2);
+        expect(x).toBeGreaterThanOrEqual(24 - 1e-6);
+        expect(x).toBeLessThanOrEqual(696 + 1e-6);
+        expect(y).toBeGreaterThanOrEqual(24 - 1e-6);
+        expect(y).toBeLessThanOrEqual(504 + 1e-6);
+        // 원래 모서리가 아니면 옆변 위의 점이고, 그은 줄에서 간격의 절반만큼 떨어져 있다.
+        const isCorner = corners.some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 1e-6);
+        if (!isCorner) expect(besideLine(x, y) * side).toBeCloseTo(gutter / 2, 6);
+        expect(besideLine(x, y) * side).toBeGreaterThanOrEqual(gutter / 2 - 0.5);
+      }
+    }
   });
 });
 

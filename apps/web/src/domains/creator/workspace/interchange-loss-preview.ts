@@ -6,6 +6,8 @@
  * CBZ, PSD bridges, and ordinary raster insertion use the same severity and blocking vocabulary.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type StudioInterchangeLossFormat = "cbz" | "clip" | "ora" | "psd" | "raster";
 
 export type StudioInterchangeLossCategory =
@@ -217,7 +219,7 @@ function countFinding(
       ...common,
       severity: "critical",
       gate: "blocking",
-      summary: `${CATEGORY_LABELS[category]}를 하나도 가져올 수 없어요.`,
+      summary: resolveJosa`${CATEGORY_LABELS[category]}을(를) 하나도 가져올 수 없어요.`,
       detail: `${sourceValue} 전체가 빠지기 때문에 현재 설정으로는 진행할 수 없어요.`,
     };
   }
@@ -227,7 +229,7 @@ function countFinding(
       severity: "warning",
       gate: "advisory",
       summary: `${sourceValue} 중 ${resultValue}만 남아요.`,
-      detail: `${(source - result).toLocaleString("ko-KR")}${unit}이 결과에서 빠지거나 합쳐져요.`,
+      detail: resolveJosa`${(source - result).toLocaleString("ko-KR")}${unit}이(가) 결과에서 빠지거나 합쳐져요.`,
     };
   }
   if (result > source) {
@@ -235,7 +237,7 @@ function countFinding(
       ...common,
       severity: "notice",
       gate: "advisory",
-      summary: `${sourceValue}가 ${resultValue}로 다시 구성돼요.`,
+      summary: resolveJosa`${sourceValue}이(가) ${resultValue}(으)로 다시 구성돼요.`,
       detail: "내용이 사라지지는 않지만 구조가 달라질 수 있어요.",
     };
   }
@@ -243,7 +245,7 @@ function countFinding(
     ...common,
     severity: "neutral",
     gate: "advisory",
-    summary: `${sourceValue}를 그대로 유지해요.`,
+    summary: resolveJosa`${sourceValue}을(를) 그대로 유지해요.`,
     detail: `${CATEGORY_LABELS[category]} 수는 바뀌지 않아요.`,
   };
 }
@@ -312,7 +314,7 @@ function resolutionFinding(
       severity: "neutral",
       gate: "advisory",
       summary: "원본 픽셀 크기를 그대로 유지해요.",
-      detail: `${sourceValue}로 가져와요.`,
+      detail: resolveJosa`${sourceValue}(으)로 가져와요.`,
     };
   }
   const sourceRatio = sourceWidth / sourceHeight;
@@ -433,7 +435,7 @@ function colorSpaceFinding(
     ...common,
     severity: "warning",
     gate: "advisory",
-    summary: `${sourceValue}에서 ${resultValue}(으)로 변환돼요.`,
+    summary: `${sourceValue} 색공간에서 ${resultValue} 색공간으로 변환돼요.`,
     detail: "프로필을 변환하거나 지우면서 채도와 명암이 달라질 수 있어요.",
   };
 }
@@ -488,7 +490,7 @@ function editabilityFinding(
       ...common,
       severity: "warning",
       gate: "advisory",
-      summary: `${sourceValue}에서 ${resultValue}(으)로 제한돼요.`,
+      summary: resolveJosa`${sourceValue}에서 ${resultValue}(으)로 제한돼요.`,
       detail: "원본의 텍스트, 벡터, 레이어를 결과에서 따로 편집하지 못할 수 있어요.",
     };
   }
@@ -496,7 +498,7 @@ function editabilityFinding(
     ...common,
     severity: "notice",
     gate: "advisory",
-    summary: `${sourceValue}가 ${resultValue}(으)로 다시 구성돼요.`,
+    summary: resolveJosa`${sourceValue}이(가) ${resultValue}(으)로 다시 구성돼요.`,
     detail: "편집 단위가 늘어나도 원본의 구조가 자동으로 되살아나지는 않아요.",
   };
 }

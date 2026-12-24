@@ -12,11 +12,12 @@ import {
 } from "./page-grade";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 // 슬라이더 한 줄 메타 — 표시 순서/라벨/읽기값 포맷을 한곳에 고정한다.
 type GradeRow = {
   key: keyof PageGrade;
-  label: string;
+  label: readonly [ko: string, en: string];
   format: (value: number) => string;
 };
 
@@ -27,14 +28,28 @@ const asScalar = (value: number): string => value.toFixed(2);
 
 // 표시 순서 고정: 밝기 → 대비 → 채도 → 색조 → 세피아 → 흑백 → 비네트.
 const GRADE_ROWS: GradeRow[] = [
-  { key: "brightness", label: "밝기", format: asScalar },
-  { key: "contrast", label: "대비", format: asScalar },
-  { key: "saturation", label: "채도", format: asScalar },
-  { key: "hue", label: "색조", format: asDegrees },
-  { key: "sepia", label: "세피아", format: asPercent },
-  { key: "grayscale", label: "흑백", format: asPercent },
-  { key: "vignette", label: "비네트(주변 어둡게)", format: asPercent },
+  { key: "brightness", label: ["밝기", "Brightness"], format: asScalar },
+  { key: "contrast", label: ["대비", "Contrast"], format: asScalar },
+  { key: "saturation", label: ["채도", "Saturation"], format: asScalar },
+  { key: "hue", label: ["색조", "Hue"], format: asDegrees },
+  { key: "sepia", label: ["세피아", "Sepia"], format: asPercent },
+  { key: "grayscale", label: ["흑백", "Black and white"], format: asPercent },
+  { key: "vignette", label: ["비네트(주변 어둡게)", "Vignette (darker edges)"], format: asPercent },
 ];
+
+/** 무드 프리셋의 영어 이름과 설명. */
+const PRESETS_EN: Readonly<Record<string, readonly [label: string, tip: string]>> = {
+  neutral: ["None", "The original page with no changes."],
+  recall: ["Flashback", "Faded sepia with a light vignette, for scenes from the past."],
+  night: ["Night", "A dark night scene with a blue tint."],
+  dawn: ["Dawn", "Pale blue, low-saturation morning air."],
+  dusk: ["Dusk", "A warm evening with sunset light."],
+  horror: ["Horror", "Drained color and a heavy vignette for a scary mood."],
+  dreamy: ["Dreamy", "Soft, bright, glowing light."],
+  "mono-manuscript": ["Black-and-white page", "The look of a printed page with strong ink."],
+  rainy: ["Rainy day", "A gray, rainy scene with little color."],
+  "warm-afternoon": ["Warm afternoon", "Cozy afternoon sunlight."],
+};
 
 export function StudioPageGradePanel({
   grade,
@@ -47,6 +62,7 @@ export function StudioPageGradePanel({
   onApplyPreset: (grade: PageGrade) => void;
   onReset: () => void;
 }): React.ReactElement {
+  const bt = useBilingual("studio.pageGrade");
   const isDefault = isDefaultPageGrade(grade);
 
   return (
@@ -54,16 +70,16 @@ export function StudioPageGradePanel({
       <StudioColorProofLauncher />
       {/* 헤더 + 초기화(기본값일 땐 비활성) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">페이지 색보정 (전체 톤)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("페이지 색보정 (전체 톤)", "Page color (overall tone)")}</p>
         <button
           type="button"
           onClick={onReset}
           disabled={isDefault}
-          title="페이지 색보정 초기화"
+          title={bt("페이지 색보정 초기화", "Reset the page color")}
           className={buttonClass({ variant: "quiet", size: "sm", className: "h-7 gap-1 px-2 text-xs" })}
         >
           <RotateCcw className="size-3.5" aria-hidden />
-          초기화
+          {bt("초기화", "Reset")}
         </button>
       </div>
 
@@ -73,11 +89,11 @@ export function StudioPageGradePanel({
           <button
             key={preset.id}
             type="button"
-            title={preset.tip}
+            title={bt(preset.tip, PRESETS_EN[preset.id]?.[1] ?? preset.tip)}
             onClick={() => onApplyPreset(preset.grade)}
             className="rounded text-xs px-2 py-1 bg-card border border-line text-fg-2 hover:bg-raised hover:text-fg transition-colors"
           >
-            {preset.label}
+            {bt(preset.label, PRESETS_EN[preset.id]?.[0] ?? preset.label)}
           </button>
         ))}
       </div>
@@ -89,7 +105,7 @@ export function StudioPageGradePanel({
           const value = grade[key];
           return (
             <label key={key} className="flex items-center justify-between gap-2 text-xs text-fg-2">
-              {label}
+              {bt(label[0], label[1])}
               <span className="flex items-center gap-1.5">
                 <input
                   type="range"

@@ -421,7 +421,7 @@ export function CreateSeriesPage() {
           role="status"
           className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-accent/40 bg-accent-soft/40 px-4 py-3 text-sm text-fg"
         >
-          {t("연재 상태가 바뀌어 공지 초안을 만들었어요. 내용을 확인하고 게시해 주세요.", "A status notice draft is ready. Review and publish it below.")}
+          {t("연재 상태가 바뀌어 공지 초안을 만들었어요. 독자에게는 보이지 않으니 글을 복사해 연재처에도 알려 주세요.", "The status changed, so a notice draft is ready. Readers can't see it, so copy the text and post it on your platform too.")}
           <a href="#author-notices" className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
             {t("공지 보러 가기", "View notices")}
           </a>

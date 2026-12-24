@@ -5,6 +5,8 @@
  * 안전 등급(`SAFE_AUTO_PATCH` | `PROPOSE_REVIEW_PATCH` | `HARD_HUMAN_BLOCKER`)을 부여한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type OvernightLayerRole =
   | "ink"
   | "cel-fill"
@@ -306,7 +308,7 @@ function scanPanelLayers(
         subtype: layer.role,
         panelId: panel.panelId,
         layerId: layer.layerId,
-        summaryKo: `패널 ${panel.panelId}의 ${roleKo} 레이어 '${layer.name}'가 켜진 채 출고 대기 중이에요.`,
+        summaryKo: resolveJosa`패널 ${panel.panelId}의 ${roleKo} 레이어 '${layer.name}'이(가) 켜진 채 출고 대기 중이에요.`,
         recommendedActionKo: "스테이징에서 해당 보조 레이어를 비표시로 전환해요.",
         metrics: { role: layer.role, opacity: layer.opacity },
       });
@@ -320,7 +322,7 @@ function scanPanelLayers(
           subtype: "non-normal-blend-mode",
           panelId: panel.panelId,
           layerId: layer.layerId,
-          summaryKo: `패널 ${panel.panelId}의 ${layer.role === "ink" ? "선화" : "채색"} 레이어 '${layer.name}'가 '${layer.blendMode}' 블렌드 모드로 설정되어 있어요.`,
+          summaryKo: resolveJosa`패널 ${panel.panelId}의 ${layer.role === "ink" ? "선화" : "채색"} 레이어 '${layer.name}'이(가) '${layer.blendMode}' 블렌드 모드로 설정되어 있어요.`,
           recommendedActionKo: "의도된 연출인지 확인한 뒤 필요하면 'normal' 모드로 전환해요.",
           metrics: { blendMode: layer.blendMode, layerRole: layer.role },
         });
@@ -568,7 +570,7 @@ function scanRightsBomAssets(episode: OvernightEpisodeSnapshot): readonly Overni
       subtype: status,
       assetId: asset.assetId,
       panelId: asset.usedInPanelIds[0],
-      summaryKo: `Rights BOM 자산 '${asset.assetName}'(${asset.assetType})이 ${statusKo} 상태여서 상업 출고를 차단했어요.`,
+      summaryKo: resolveJosa`Rights BOM 자산 '${asset.assetName}'(${asset.assetType})이(가) ${statusKo} 상태여서 상업 출고를 차단했어요.`,
       recommendedActionKo: "상업 라이선스 증빙을 갱신하거나 대체 자산으로 교체해야 출고 잠금이 해제돼요.",
       metrics: { licenseStatus: status, assetType: asset.assetType, usedPanelCount: asset.usedInPanelIds.length },
     });

@@ -13,6 +13,8 @@ import type {
   FixedTraitCategory,
 } from "./character-identity-anchor";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type IdentityCheckSeverity = "conflict" | "warn";
 
 export interface IdentityCheckIssue {
@@ -124,7 +126,7 @@ function checkColor(
       id: `${category}-color-conflict`,
       severity: "conflict",
       category,
-      message: `${partLabel}이 앵커(${anchorColorText})와 다르게 적혀 있어요.`,
+      message: resolveJosa`${partLabel}이(가) 앵커(${anchorColorText})와 다르게 적혀 있어요.`,
       evidence: word,
     });
     return;

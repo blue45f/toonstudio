@@ -52,6 +52,8 @@ import {
   type VectorControlPoint,
 } from "./chore-rescue-ai-catalog";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   ANATOMY_TARGET_LABELS,
   ATMOSPHERE_OKLCH_CATALOG,
@@ -547,7 +549,7 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
           category: "missing-accessory",
           categoryLabelKo: FLAW_CATEGORY_LABELS["missing-accessory"],
           severity: "warning",
-          descriptionKo: `${cut.cutNumber}컷 캐릭터에서 필수 소품 "${accessory}"가 누락됐어요.`,
+          descriptionKo: resolveJosa`${cut.cutNumber}컷 캐릭터에서 필수 소품 "${accessory}"이(가) 누락됐어요.`,
           autoFixActionKo: `캐릭터 시트 기준 "${accessory}" 벡터 스탬프 레이어 자동 복원`,
           fixed: applyFix,
           fixLayerId: `fix-acc-${hash}`,
@@ -565,7 +567,7 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
           category: "mirrored-text",
           categoryLabelKo: FLAW_CATEGORY_LABELS["mirrored-text"],
           severity: "critical",
-          descriptionKo: `${cut.cutNumber}컷 간판/문구 "${sign.text}"가 좌우 반전되어 있어요.`,
+          descriptionKo: resolveJosa`${cut.cutNumber}컷 간판/문구 "${sign.text}"이(가) 좌우 반전되어 있어요.`,
           autoFixActionKo: `"${sign.text}" 텍스트 레이어 수평 반전 복구 및 투시 재정렬`,
           fixed: applyFix,
           fixLayerId: `fix-mirror-${hash}`,
@@ -599,7 +601,7 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
           category: "mismatched-balloon-tail",
           categoryLabelKo: FLAW_CATEGORY_LABELS["mismatched-balloon-tail"],
           severity: "critical",
-          descriptionKo: `${cut.cutNumber}컷 말풍선(${tail.balloonId}) 화자는 "${tail.assignedSpeaker}"이지만 꼬리가 "${tail.tailTargetSpeaker}"를 향해요.`,
+          descriptionKo: resolveJosa`${cut.cutNumber}컷 말풍선(${tail.balloonId}) 화자는 "${tail.assignedSpeaker}"이지만 꼬리가 "${tail.tailTargetSpeaker}"을(를) 향해요.`,
           autoFixActionKo: `말풍선 꼬리 벡터 방향을 "${tail.assignedSpeaker}" 입 위치로 재정렬`,
           fixed: applyFix,
           fixLayerId: `fix-tail-${hash}`,

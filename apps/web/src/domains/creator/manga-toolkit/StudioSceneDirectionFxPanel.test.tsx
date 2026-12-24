@@ -19,6 +19,12 @@ describe("StudioSceneDirectionFxPanel", () => {
     expect(screen.getByRole("status").textContent).toContain("[FX] 벚꽃 흩날림");
   });
 
+  it("컷에 넣는 길이 이어져 있지 않으면 적용 단추를 두지 않는다", () => {
+    render(<StudioSceneDirectionFxPanel />);
+    expect(screen.queryByRole("button", { name: "컷 레이어로 적용" })).toBeNull();
+    expect(document.body.textContent).not.toContain("적용했어요");
+  });
+
   it("허용목록 SVG 파서로 그라디언트·도형을 안전하게 렌더링하고 비정상 블렌드·색상 입력을 거부한다", () => {
     render(<StudioSceneDirectionFxPanel />);
     const preview = screen.getByLabelText("특수 효과 실시간 미리보기");

@@ -20,6 +20,8 @@ import {
   applyByokPresetToWizard,
   STUDIO_AI_BYOK_PROVIDER_PRESETS,
 } from "./studio-ai-byok-wizard-adapter";
+import { useGenerativeAiOn } from "./generative-ai-switch";
+import { GenerativeAiSwitchCard } from "./GenerativeAiSwitchCard";
 import { AiHomeSection } from "./UnifiedAiSettingsHome";
 import { AiOrderSection, SimpleChoice } from "./UnifiedAiSettingsOrder";
 import {
@@ -150,6 +152,7 @@ export interface UnifiedAiSettingsProps {
 export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSettingsProps = {}) {
   const t = useBilingual("UnifiedAiSettings");
   const viewItems = useUnifiedAiSettingsViews();
+  const generativeAiOn = useGenerativeAiOn();
   const [ownView, setOwnView] = useState<UnifiedAiSettingsView>(givenView ?? "home");
   const view = onViewChange ? givenView ?? "home" : ownView;
   const snapshot = useUserAi();
@@ -413,7 +416,9 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
         <SceneSwitch label={t("AI 설정 화면", "AI settings view")} items={viewItems.map((item) => ({ ...item, active: item.id === view, onSelect: () => setOwnView(item.id) }))} />
       )}
 
-      {view === "home" && (
+      {view === "home" && <GenerativeAiSwitchCard />}
+      {/* 꺼 두면 «AI를 사용할 준비가 됐어요»가 거짓이 된다. */}
+      {view === "home" && generativeAiOn && (
         <AiHomeSection pool={pool} readyCount={readyConnections.length} keyOrder={userAiTextKeyOrder(configuration)} paidUse={paidUse} />
       )}
 

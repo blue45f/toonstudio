@@ -30,10 +30,12 @@ import {
 } from "./curves";
 import { StudioToggleChip } from "../studio-panel-ui";
 import { StudioHistogramSection } from "./StudioHistogramGraph";
+import { curvePresetCopy, toneChannelTip } from "./tone-curve-names";
 
 import type { StudioImageDataLike } from "../filter/filters";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 // SVG 기하 — 정사각 플롯. PAD만큼 안쪽 여백을 두고 150x150 영역에 0..255 도메인을 매핑한다.
@@ -133,6 +135,7 @@ function CurveCoordinateInput({
   describedBy?: string;
   onCommit: (value: number) => void;
 }): React.ReactElement {
+  const bt = useBilingual("studio.toneCurve");
   const [draft, setDraft] = useState(String(value));
   const editingRef = useRef(false);
 
@@ -158,7 +161,7 @@ function CurveCoordinateInput({
         pattern="[0-9]*"
         value={draft}
         readOnly={readOnly}
-        aria-label={`선택한 제어점 ${axis} 좌표`}
+        aria-label={formatI18nTemplate(bt("선택한 제어점 {axis} 좌표", "{axis} position of the selected point"), { axis })}
         aria-describedby={describedBy}
         onFocus={() => {
           editingRef.current = !readOnly;
@@ -204,6 +207,8 @@ export function StudioCurvePanel({
   onChannelsChange?: (channels: CurveRgbChannels) => void;
   onReset: () => void;
 }): React.ReactElement {
+  const bt = useBilingual("studio.toneCurve");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const svgRef = useRef<SVGSVGElement>(null);
   const pointHitRefs = useRef<Array<SVGRectElement | null>>([]);
   // 방금 pointerdown이 새로 만든 점의 시각. 같은 제스처의 dblclick이 그 점을 곧바로 되지우지 않게
@@ -397,7 +402,7 @@ export function StudioCurvePanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀(모든 채널) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">톤 커브 (Curves)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("톤 커브 (Curves)", "Tone curve")}</p>
         <button
           type="button"
           onClick={() => {
@@ -407,21 +412,21 @@ export function StudioCurvePanel({
           }}
           disabled={channelEditable ? allIdentity : identityByChannel.master}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="모든 채널의 톤 커브를 없애고 원본 톤으로 되돌려요."
+          title={bt("모든 채널의 톤 커브를 없애고 원본 톤으로 되돌려요.", "Removes the curves of every channel and goes back to the original tones.")}
         >
           <RotateCcw className="size-3.5" />
-          원본으로
+          {bt("원본으로", "Back to original")}
         </button>
       </div>
 
       {/* 채널 세그먼트 — RGB(마스터)/R/G/B. 조정된 채널에는 점 배지를 띄운다. */}
       {channelEditable && (
-        <div role="group" aria-label="곡선 채널" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={bt("곡선 채널", "Curve channel")} className="flex flex-wrap gap-1.5">
           {TONE_CHANNELS.map((c) => (
             <StudioToggleChip
               key={c.id}
               active={activeChannel === c.id}
-              title={c.tip}
+              title={toneChannelTip(bt, c)}
               onClick={() => {
                 setDrag(null); // 채널 전환 시 진행 중 드래그를 끊어 다른 곡선으로 이어지지 않게.
                 setSelectedPointIndex(0);
@@ -432,7 +437,7 @@ export function StudioCurvePanel({
               {!identityByChannel[c.id] && (
                 <>
                   <span aria-hidden className="ml-1 inline-block size-1.5 rounded-full bg-accent align-middle" />
-                  <span className="sr-only">(조정됨)</span>
+                  <span className="sr-only">{bt("(조정됨)", "(adjusted)")}</span>
                 </>
               )}
             </StudioToggleChip>
@@ -444,6 +449,7 @@ export function StudioCurvePanel({
       {activeChannel === "master" && (
         <div className="flex flex-wrap gap-1.5">
           {CURVE_PRESETS.map((preset) => {
+            const copy = curvePresetCopy(bt, preset);
             const active = preset.id === "linear" && identityByChannel.master;
             return (
               <button
@@ -453,10 +459,10 @@ export function StudioCurvePanel({
                   setSelectedPointIndex(0);
                   onChange(normalizeCurve(preset.points));
                 }}
-                title={preset.tip}
+                title={copy.tip}
                 className={cn(CHIP_CLASS, active && "border-accent bg-raised text-fg")}
               >
-                {preset.label}
+                {copy.label}
               </button>
             );
           })}
@@ -469,15 +475,15 @@ export function StudioCurvePanel({
       {/* 인터랙티브 커브 — 격자/대각 기준선 + (채널 편집 시) 마스터 참조선 + 폴리라인 + 드래그 핸들. */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-[11px] text-fg-3 px-0.5">
-          <span>↑ 출력 밝기 (밝아짐)</span>
-          <span>입력 밝기 (오른쪽=밝은 톤) →</span>
+          <span>{bt("↑ 출력 밝기 (밝아짐)", "↑ Output (lighter)")}</span>
+          <span>{bt("입력 밝기 (오른쪽=밝은 톤) →", "Input (light tones on the right) →")}</span>
         </div>
         <svg
         ref={svgRef}
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="mx-auto w-full min-w-[170px] max-w-[180px] touch-none select-none rounded border border-line bg-card"
         role="group"
-        aria-label={`톤 커브 편집기 (${channelLabel} 채널)`}
+        aria-label={say("톤 커브 편집기 ({channel} 채널)", "Tone curve editor ({channel} channel)", { channel: channelLabel })}
         aria-describedby={instructionsId}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -533,7 +539,7 @@ export function StudioCurvePanel({
               tabIndex={0}
               role="button"
               aria-pressed={selectedIndex === i}
-              aria-label={`${channelLabel} 제어점 ${i + 1}/${curve.length}, X ${p.x}, Y ${p.y}`}
+              aria-label={say("{channel} 제어점 {index}/{count}, X {x}, Y {y}", "{channel} point {index} of {count}, X {x}, Y {y}", { channel: channelLabel, index: i + 1, count: curve.length, x: p.x, y: p.y })}
               aria-describedby={instructionsId}
               aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"
               data-studio-curve-point-hit-target="true"
@@ -573,15 +579,15 @@ export function StudioCurvePanel({
 
       <div
         role="group"
-        aria-label={`${channelLabel} 채널 선택한 제어점`}
+        aria-label={say("{channel} 채널 선택한 제어점", "Selected point, {channel} channel", { channel: channelLabel })}
         data-studio-curve-point-editor="true"
         className="rounded-xl border border-line/70 bg-card/55 p-2.5"
       >
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-xs font-semibold text-fg-2">
-            선택한 점 {selectedIndex + 1}/{curve.length}
+            {bt("선택한 점", "Selected point")} {selectedIndex + 1}/{curve.length}
           </p>
-          <span className="text-xs font-semibold text-fg-3">{channelLabel} 채널</span>
+          <span className="text-xs font-semibold text-fg-3">{say("{channel} 채널", "{channel} channel", { channel: channelLabel })}</span>
         </div>
         <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
           <CurveCoordinateInput
@@ -601,8 +607,8 @@ export function StudioCurvePanel({
             disabled={!suggestedPoint}
             aria-describedby={curvePointLimitReached ? instructionsId : undefined}
             title={curvePointLimitReached
-              ? `채널마다 제어점은 최대 ${STUDIO_CURVE_MAX_CONTROL_POINTS}개까지 쓸 수 있어요.`
-              : "가장 넓은 구간에 제어점을 추가해요."}
+              ? say("채널마다 제어점은 최대 {count}개까지 쓸 수 있어요.", "Each channel can have up to {count} points.", { count: STUDIO_CURVE_MAX_CONTROL_POINTS })
+              : bt("가장 넓은 구간에 제어점을 추가해요.", "Adds a point in the widest gap.")}
             onClick={addSuggestedPoint}
             className={buttonClass({
               size: "sm",
@@ -611,7 +617,7 @@ export function StudioCurvePanel({
             })}
           >
             <Plus className="size-3.5" aria-hidden />
-            점 추가
+            {bt("점 추가", "Add point")}
           </button>
           <button
             type="button"
@@ -625,18 +631,18 @@ export function StudioCurvePanel({
             })}
           >
             <Trash2 className="size-3.5" aria-hidden />
-            점 삭제
+            {bt("점 삭제", "Delete point")}
           </button>
         </div>
         <p id={endpointHintId} className="mt-2 text-xs leading-relaxed text-fg-3">
           {selectedPointIsEndpoint
-            ? "첫 점과 마지막 점은 X 위치가 고정돼서 Y만 조절할 수 있어요."
-            : "X와 Y를 직접 입력하거나 화살표 키로 조금씩 조절할 수 있어요."}
+            ? bt("첫 점과 마지막 점은 X 위치가 고정돼서 Y만 조절할 수 있어요.", "The first and last points keep their X, so only Y can change.")
+            : bt("X와 Y를 직접 입력하거나 화살표 키로 조금씩 조절할 수 있어요.", "Type X and Y, or use the arrow keys for small steps.")}
         </p>
       </div>
 
       <p id={instructionsId} className="text-xs leading-relaxed text-fg-3">
-        그래프의 빈 곳을 클릭하면 그 자리에 점이 생기고 바로 드래그할 수 있어요. 점을 더블클릭하면 지워져요. 점을 고른 뒤 화살표 키로 1씩, Shift+화살표로 10씩 옮겨요. 점 추가 버튼을 누르면 가장 넓은 구간의 가운데에 점이 생기고, 채널마다 최대 {STUDIO_CURVE_MAX_CONTROL_POINTS}개까지 쓸 수 있어요.
+        {say("그래프의 빈 곳을 클릭하면 그 자리에 점이 생기고 바로 드래그할 수 있어요. 점을 더블클릭하면 지워져요. 점을 고른 뒤 화살표 키로 1씩, Shift+화살표로 10씩 옮겨요. 점 추가 버튼을 누르면 가장 넓은 구간의 가운데에 점이 생기고, 채널마다 최대 {count}개까지 쓸 수 있어요.", "Click an empty spot on the graph to add a point, then drag it. Double-click a point to delete it. Select a point and use the arrow keys to move it by 1, or Shift+arrow keys by 10. Add point puts one in the middle of the widest gap. Each channel can have up to {count} points.", { count: STUDIO_CURVE_MAX_CONTROL_POINTS })}
       </p>
     </div>
   );

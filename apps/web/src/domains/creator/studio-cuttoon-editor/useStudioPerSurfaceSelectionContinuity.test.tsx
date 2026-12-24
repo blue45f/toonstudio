@@ -8,7 +8,7 @@ import { useStudioPerSurfaceSelectionContinuity } from "./useStudioPerSurfaceSel
 
 interface PageFixture {
   readonly id: string;
-  readonly elements: readonly { readonly id: string }[];
+  readonly elements: readonly { readonly id: string; readonly groupId?: string }[];
 }
 
 function Harness({
@@ -22,7 +22,7 @@ function Harness({
   const [pagesHi, setPagesHi] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [marqueeIds, setMarqueeIds] = useState<string[]>([]);
-  const [, setActiveGroupId] = useState<string | null>(null);
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
   const selectedIdRef = useRef<string | null>(null);
   const marqueeIdsRef = useRef<string[]>([]);
@@ -55,6 +55,8 @@ function Harness({
 
   return (
     <div>
+      <output data-testid="active-group">{activeGroupId ?? "없음"}</output>
+      <button type="button" data-testid="enter-group" onClick={() => { activeGroupIdRef.current = "folder"; setActiveGroupId("folder"); }} />
       <button
         type="button"
         data-testid="select-cut1-stroke"
@@ -196,5 +198,29 @@ describe("useStudioPerSurfaceSelectionContinuity", () => {
       selectedId: null,
       marqueeIds: [],
     });
+  });
+
+  it("그룹 안에서 고친 뒤에도 그 그룹에 머물고, 작업면이 바뀌거나 그룹이 비면 나온다", () => {
+    const inside = [{ id: "cut-1", elements: [{ id: "a", groupId: "folder" }, { id: "b", groupId: "folder" }] }, { id: "cut-2", elements: [{ id: "c", groupId: "folder" }] }];
+    const { rerender } = render(<Harness documentScopeKey="work-1" pages={inside} />);
+    const group = () => screen.getByTestId("active-group").textContent;
+    const press = (id: string) => act(() => { screen.getByTestId(id).click(); });
+    press("enter-group");
+    press("bump-history");
+    expect(group()).toBe("folder");
+    // 다른 컷으로 가면 나온다.
+    press("go-cut-2");
+    expect(group()).toBe("없음");
+    // 그룹의 요소를 모두 지우면 나온다.
+    press("go-cut-1");
+    press("enter-group");
+    rerender(<Harness documentScopeKey="work-1" pages={[{ id: "cut-1", elements: [{ id: "a" }] }, inside[1]!]} />);
+    press("bump-history");
+    expect(group()).toBe("없음");
+    // 다른 문서를 열면 이름이 같은 그룹이 있어도 나온다.
+    rerender(<Harness documentScopeKey="work-1" pages={inside} />);
+    press("enter-group");
+    rerender(<Harness documentScopeKey="work-2" pages={inside} />);
+    expect(group()).toBe("없음");
   });
 });

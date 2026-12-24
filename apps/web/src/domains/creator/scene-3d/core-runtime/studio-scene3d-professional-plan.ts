@@ -121,7 +121,7 @@ export function buildStudioScene3dProfessionalPlan(input: {
   const blockers = assets.flatMap(({ blockers }) => blockers);
   for (const asset of assets) {
     if (asset.status === "review") {
-      blockers.push(`자산 ${asset.label}은 production 승격 전 품질·성능 검토가 필요해요.`);
+      blockers.push(`${asset.label} 자산은 production 승격 전 품질·성능 검토가 필요해요.`);
     }
   }
   if (characters.blockedCount > 0) {

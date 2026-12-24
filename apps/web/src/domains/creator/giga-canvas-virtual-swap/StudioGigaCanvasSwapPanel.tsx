@@ -22,6 +22,8 @@ import {
   type MemoryBudgetGb, type TileSwapRoundTripResult, type VirtualTileTier, type WatermarkState,
 } from "./giga-canvas-swap-engine";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioGigaCanvasSwapPanelProps {
   readonly initialPresetId?: GigaCanvasPresetId;
   readonly initialMemoryBudgetGb?: MemoryBudgetGb;
@@ -243,7 +245,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
     setRoundTripResult(null);
     emitPlanUpdate(
       { presetId: nextPreset.id, scrollPositionPct: nextPreset.defaultScrollPct, zoomPct: nextPreset.defaultZoomPct, activeDensityPct: nextPreset.defaultActiveDensityPct, scrollVelocityPxPerSec: nextPreset.defaultScrollVelocityPxPerSec },
-      `프리셋을 '${nextPreset.titleKo}'로 전환했다.`, `Switched preset to '${nextPreset.titleEn}'.`,
+      resolveJosa`프리셋을 '${nextPreset.titleKo}'(으)로 전환했다.`, `Switched preset to '${nextPreset.titleEn}'.`,
     );
   };
 

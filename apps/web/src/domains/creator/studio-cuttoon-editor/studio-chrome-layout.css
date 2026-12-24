@@ -62,6 +62,20 @@
   display: none;
 }
 
+/* 옵션 줄이 보이면 올가미 단추도 거기에 있다. 줄이 접힌 동안에만 켜 둔 올가미를 끄는 단추를 머리줄에 둔다. */
+[data-studio-editor="true"]:not([data-studio-chrome-compact="true"]) .studio-lasso-while-on {
+  display: none;
+}
+
+/* 휴대폰 배치는 아래에 도구 막대와 설정 창이 뜬다. 비교 막대를 위에 두고, 입력 안내가 있으면 그 아래로 내린다. */
+[data-studio-editor="true"][data-studio-drawing-clarity-mobile="true"] [data-studio-opening-compare] {
+  top: 0.75rem;
+  bottom: auto;
+}
+[data-studio-editor="true"][data-studio-drawing-clarity-mobile="true"] #studio-canvas-workspace:has([data-studio-canvas-input-notice]) > [data-studio-opening-compare] {
+  top: 7rem;
+}
+
 /* 그림을 고르면 그 작업만 캔버스 위에 뜬다. 음수 여백이 줄 높이를 지워 원고는 움직이지 않는다. */
 [data-studio-editor="true"][data-studio-chrome-compact="true"] .studio-drawing-clarity-context-row:has(> .studio-drawing-selection-slot:not(:empty)) {
   align-self: center;

@@ -311,8 +311,8 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       },
       {
         fromTool: bi("다국어 식자·출고 팩 생성", "Multilingual export"),
-        formatBadge: "BOM + Slice",
-        detail: bi("번역 메모리와 Rights BOM 검증을 통과한 최종 플랫폼 슬라이스로 즉시 출고", "Validate licenses with Rights BOM and export platform-ready vertical slices"),
+        formatBadge: "License + Slice",
+        detail: bi("번역 메모리로 식자를 바꾸고, 소재 사용권 표를 확인한 뒤 연재처 규격으로 나눠 저장", "Swap lettering with translation memory, review the license table, then save slices to the platform spec"),
       },
     ],
     honestVerdict: bi(
@@ -392,7 +392,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       {
         fromTool: bi("Rights BOM 출고·홍보 쇼츠", "BOM export & shorts"),
         formatBadge: "BOM + MP4",
-        detail: bi("상업 라이선스 충돌을 자동 점검한 뒤 연재 플랫폼 슬라이스와 홍보 쇼츠로 동시 마감", "Audit commercial licenses automatically and export platform slices plus promo shorts"),
+        detail: bi("쓴 소재의 사용권을 표로 확인한 뒤 연재처 규격 그림과 홍보 쇼츠로 마감", "Review asset licenses in a table, then finish with platform slices and promo shorts"),
       },
     ],
     honestVerdict: bi(
@@ -585,7 +585,7 @@ export const WORKFLOW_ENVIRONMENTS: readonly WorkflowEnvironmentComparison[] = [
       {
         order: 3,
         toolLabel: bi("Rights BOM 출고 · 쇼츠 마감", "Rights BOM & Promo Shorts"),
-        action: bi("상업 권리 자동 검증 후 플랫폼 슬라이스와 Remotion 홍보 영상을 한 작업대에서 완료", "Run automated Rights BOM checks and export platform slices plus Remotion promo shorts"),
+        action: bi("소재 사용권 표를 확인하고 연재처 규격 그림과 Remotion 홍보 영상을 한 작업대에서 완료", "Review the asset license table, then finish platform slices and Remotion promo shorts in one place"),
       },
     ],
     coexistenceNote: bi(

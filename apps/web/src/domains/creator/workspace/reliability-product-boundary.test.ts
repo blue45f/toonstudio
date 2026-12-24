@@ -175,7 +175,7 @@ describe("Studio reliability product boundary", () => {
     expect(confirmHost).toContain("setStudioDestructiveConfirmPresenter(");
     expect(confirmHost).toContain("StudioDestructiveConfirmDialog");
     // 호스트가 사라질 때 대기 중인 승인은 반드시 닫힌다 — 미해결 프라미스는 조용한 정지다.
-    expect(confirmHost).toContain("pending.settle(false)");
+    expect(confirmHost).toContain('pending.settle("dismissed")');
     // 스튜디오와 /create 라우트 양쪽에 표면이 있어야 네이티브 fallback 으로 떨어지지 않는다.
     for (const mount of [studioCuttoonEditorView, createWorkPage, createSeriesPage]) {
       expect(mount).toContain("<StudioDestructiveConfirmHost />");

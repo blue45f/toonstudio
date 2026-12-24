@@ -18,6 +18,8 @@
  *   "실험적 고품질 옵션"으로만 제공한다.
  */
 
+import { GenerativeAiOffError, generativeAiOffSignal, isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 export interface EdgeTtsVoice {
   readonly name: string;
   readonly shortName: string;
@@ -110,6 +112,9 @@ function buildConfigMessage(outputFormat: string): string {
  * 호출자는 반드시 try/catch로 감싸고 Web Speech API로 폴백해야 한다.
  */
 export function synthesizeWithEdgeTts(options: EdgeTtsSynthesizeOptions): Promise<EdgeTtsResult> {
+  // WebSocket은 요청을 막는 겹을 지나지 않아 여기서 직접 확인한다.
+  if (!isGenerativeAiOn()) return Promise.reject(new GenerativeAiOffError());
+  const turnedOff = generativeAiOffSignal();
   const voiceShortName = options.voiceShortName ?? "ko-KR-SunHiNeural";
   const outputFormat = options.outputFormat ?? "audio-24khz-48kbitrate-mono-mp3";
   const startedAt = Date.now();
@@ -128,11 +133,21 @@ export function synthesizeWithEdgeTts(options: EdgeTtsSynthesizeOptions): Promis
 
     const audioChunks: BlobPart[] = [];
     const timeout = window.setTimeout(() => {
+      cleanup();
       socket.close();
       reject(new Error("Edge TTS 타임아웃 (15초)"));
     }, 15_000);
 
-    const cleanup = () => window.clearTimeout(timeout);
+    const stop = () => {
+      cleanup();
+      socket.close();
+      reject(new GenerativeAiOffError());
+    };
+    turnedOff.addEventListener("abort", stop, { once: true });
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      turnedOff.removeEventListener("abort", stop);
+    };
 
     socket.onopen = () => {
       socket.send(buildConfigMessage(outputFormat));

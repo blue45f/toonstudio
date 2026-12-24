@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GenerativeAiOffError, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import type { PersonalInferenceArtifact, PersonalInferenceJob } from "../ai/personal-inference-client";
 import type { StoryInferenceRequest } from "../ai/personal-story-inference-contract";
 import { createPromoImageJobManager, promoImageJobClient } from "./promo-image-job-manager";
@@ -16,7 +17,7 @@ vi.mock("@/shared/ai/unified-ai-settings", () => ({
   validateUserAiBaseUrl: (url: string) => url,
 }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ getAuthUserId: () => "owner" }));
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); setGenerativeAiOn(true); });
 const scope = "1".repeat(64);
 const source = { ...emptyPromoProject(), title: "해변의 약속", cta: "첫 화 보기", synopsis: "기차에서 만났다. 해변을 찾았다. 편지가 도착했다." };
 const lines = "노을 지는 역 | 1막\n바닷가 우체통 | 2막";
@@ -231,5 +232,30 @@ describe("홍보 장면 계획·저장·수동 재개", () => {
     expect(bitmap).not.toHaveBeenCalled();
     await expect(verifyPromoImageBytes(bytes, 576, 1024, signal)).rejects.toMatchObject({ code: "result" });
     expect(close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 홍보 장면", () => {
+  it("준비 기록을 남기지 않아 다시 켰을 때 새 작업을 막지 않는다", async () => {
+    const f = fixture(); setGenerativeAiOn(false);
+    await expect(f.open().submit(source, lines, true)).rejects.toThrow(GenerativeAiOffError);
+    expect(f.client.capabilities).not.toHaveBeenCalled(); expect(f.client.submit).not.toHaveBeenCalled();
+    expect(await f.open().read()).toEqual([]); expect(f.live()).toHaveLength(0);
+    setGenerativeAiOn(true); expect((await f.open().submit(source, lines, true)).submission).toBe("accepted");
+  });
+  it("기록한 뒤 보내기 전에 끄면 «준비»로 남겨 두지 않는다", async () => {
+    const f = fixture(); const write = f.db.kvCompareAndSet.getMockImplementation(); if (!write) throw new Error("fixture");
+    f.db.kvCompareAndSet.mockImplementationOnce(async (...args) => { const done = await write(...args); setGenerativeAiOn(false); return done; });
+    await expect(f.open().submit(source, lines, true)).rejects.toThrow(GenerativeAiOffError);
+    expect(f.client.submit).not.toHaveBeenCalled(); expect((await f.load()).submission).toBe("rejected");
+    setGenerativeAiOn(true); expect((await f.open().submit(source, lines, true)).submission).toBe("accepted");
+  });
+  it("재전송은 막지만 접수된 작업의 확인과 취소는 꺼도 된다", async () => {
+    const f = fixture(); f.client.submit.mockRejectedValueOnce(Error("connection lost"));
+    await expect(f.open().submit(source, lines, true)).rejects.toMatchObject({ code: "unknown" }); const saved = await f.load();
+    setGenerativeAiOn(false); await expect(f.open().retry(saved, true)).rejects.toThrow(GenerativeAiOffError);
+    expect(await f.load()).toEqual(saved); expect(f.client.submit).toHaveBeenCalledOnce();
+    f.client.lookup.mockResolvedValue(job); const found = await f.open().refresh(saved); expect(found.job?.id).toBe(job.id);
+    expect((await f.open().cancel(found)).job?.state).toBe("cancelled");
   });
 });

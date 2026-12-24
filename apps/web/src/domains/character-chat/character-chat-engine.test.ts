@@ -4,11 +4,13 @@
 
 import { describe, expect, it, vi } from "vitest";
 
+import { generativeAiOffMessage } from "@/shared/ai/generative-ai-switch";
 import {
   EMPTY_AI_CONFIGURATION,
   type UserAiConfiguration,
 } from "@/shared/ai/user-ai-types";
 import { UserAiTransportError } from "@/shared/ai/user-ai-transport";
+import { userAiTurnedOffError } from "@/shared/ai/user-ai-transport-error";
 
 import {
   createByokCharacterChatEngine,
@@ -122,6 +124,12 @@ describe("createByokCharacterChatEngine", () => {
     const result = await engine.generateReply({ profile, history: [], userText: "안녕" });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.code).toBe("not_configured");
+  });
+
+  it("생성형 AI를 꺼 두어 막히면 다시 시도하라고 하지 않고 꺼 두었다고 답한다", async () => {
+    const engine = createByokCharacterChatEngine(async () => { throw userAiTurnedOffError(); });
+    expect(await engine.generateReply({ profile, history: [], userText: "안녕" }))
+      .toEqual({ ok: false, code: "request_failed", error: generativeAiOffMessage() });
   });
 
   it("일반 오류는 request_failed로 변환하고 throw하지 않는다", async () => {

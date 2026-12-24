@@ -308,7 +308,7 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
       : key === "brushCatalogName"
         ? STUDIO_BRUSH_CATALOG_NAME_MAX_LENGTH
         : 512;
-    if (value !== undefined && !exactText(value, maximum)) {
+    if (value !== undefined && (!exactText(value, maximum) || (key === "fillRule" && value !== "evenodd"))) {
       throw new Error(`${key} 값이 올바르지 않아요.`);
     }
   }

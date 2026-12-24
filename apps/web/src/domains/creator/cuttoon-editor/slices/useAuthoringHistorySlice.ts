@@ -20,11 +20,10 @@ import { studioLiveRetainedMediaOverlaySupportsElement } from "../../live/studio
 import {
   preloadStudioCaptureReadinessRuntime, preloadStudioSavePayloadRuntime
 } from "../../studio-page-lazy-ui";
+import type { StudioCutSplitRequest } from "../../canvas/studio-cut-split";
 import type { StudioMenu } from "../../workspace/editor-tool-model";
 import type { StudioStockPhoto } from "../../workspace/stock-image-client";
-import {
-  createStudioFocusLinesElement, createStudioSpeedLinesElement, planStudioSplitFrameSelected
-} from "../../cuttoon-edit/studio-host-canvas-element-helpers";
+import { createStudioFocusLinesElement, createStudioSpeedLinesElement } from "../../cuttoon-edit/studio-host-canvas-element-helpers";
 import { runStudioMergeSelectedBubbles } from "../../cuttoon-edit/studio-host-element-layout-helpers";
 import {
   buildStudioCompanionReviewProjectionInput, runStudioOpenWorkMetadataStep
@@ -97,12 +96,12 @@ export function useAuthoringHistorySlice({
     studioHistoryCanRedo, recordStudioHistoryUndoRedo, comipoActionBusyRef, currentPageIdRef,
     masterEditModeRef, masterEditMode, masterRef, restoreStudioSidecarDocument, studioTeamUnreadCommentIds,
     activePageIndex, activePage, activeSurfaceReviewLocked, collaborationLockMessage, pendingStrokeCommitsRef,
-    drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef
+    drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef, studioTeamComments
   } = editorNavigationCrdtSlice;
   const {
     elements, canvasH, canvasW, groups, animTimeline, elementById, activeElementsRef,
     activeSurfaceReviewLockedRef, scopedCanvasBoundaryRef, webtoonTheme, setWebtoonTheme, setBg, setBgGrad,
-    setCanvasH, setSceneSnapshotOpen, studioCommentViewDocument
+    setCanvasH, setSceneSnapshotOpen, studioCommentViewDocument, studioTeamCommentsWorkId
   } = artboardMacroSlice;
   const {
     setPendingSaveIntent, isMobile, propsSheetRef, titleInputRef, mobileSheetAutofocusTargetRef,
@@ -112,7 +111,7 @@ export function useAuthoringHistorySlice({
     setCurrentTemplate, panelGutter, panelSplitRatio, hasAutosave, setAutosaveRetryNonce,
     pendingUndoneStrokeCommitsRef, pendingStrokeRealtimeHistory, persistPendingStrokeEmergencyAutosaveRef,
     syncPendingStrokeSignal, setTool, setSelectedId, selectedId, setMarqueeIds, marqueeIds, selectedIdRef,
-    marqueeIdsRef, activeGroupIdRef
+    marqueeIdsRef, activeGroupIdRef, applyGroupSelectionState
   } = workspacePersistenceSlice;
   const {
     editing, drawingShortcutNotice, announceDrawingShortcut, color, strokeWidth, brushOpacity, brush,
@@ -162,9 +161,9 @@ export function useAuthoringHistorySlice({
   const { companionReviewProjectionInputRef, companionProjectionRevisionRef, selected } = companionLayerSelectionSlice;
   const { showQuickStart } = sourceHydrationSlice;
   const {
-    updateActivePage, publishStudioCrdtHistoryTransition, commit, commitPages, commitCoalesced
+    publishStudioCrdtHistoryTransition, commit, commitPages, commitCoalesced
   } = pageCommitAndSharingSlice;
-  const { patchEl } = elementMutationSlice;
+  const { patchEl, applyPageMove } = elementMutationSlice;
   const {
     addEl, deleteLayerElements, completeSelectedGroupId, reorderSelectedElements
   } = layerAndSceneInsertionSlice;
@@ -191,13 +190,26 @@ export function useAuthoringHistorySlice({
     });
     addEl({ ...base, stockImageCredit: photo.credit });
   }
-  function splitFrameSelected(orientation: "horizontal" | "vertical") {
-    if (!selected || selected.type !== "frame") return;
-    const planned = planStudioSplitFrameSelected({
-      frame: selected, orientation, panelSplitRatio, panelGutter, elements, groups, allocateId: uid,
+  /** 컷을 둘로 나눈다. 단추와 캔버스에 그은 선, 설정 패널의 나이프가 함께 쓴다. 계산은 처음 나눌 때 불러온다. */
+  async function splitCut(request: StudioCutSplitRequest): Promise<boolean> {
+    const ticket = captureStudioMutationTicket();
+    const command = await import("../../canvas/studio-cut-split").catch(() => null);
+    if (!command) {
+      setError(translateBilingualPair("studio.cutTool", "컷 나누기를 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.", "Couldn't load the split tool. Check your connection and try again."));
+      return false;
+    }
+    return command.runStudioCutSplit(request, {
+      isCurrent: () => canApplyStudioMutation(ticket), select: setSelectedId, reportError: setError,
+      // 모든 페이지에 함께 나오는 요소를 고치는 동안에는 페이지가 아니라 그 목록에 넣는다.
+      applyPageMove: !masterEditMode ? applyPageMove : (plan) => {
+        const move = plan({ ...activePage, elements, groups: [] });
+        return move && commit(move.elements) ? move : null;
+      },
     });
-    updateActivePage({ elements: planned.elements, groups: planned.groups });
-    setSelectedId(planned.selectedId);
+  }
+  function splitFrameSelected(orientation: "horizontal" | "vertical") {
+    if (selected?.type !== "frame") return;
+    void splitCut({ cutId: selected.id, way: { kind: "ratio", orientation, percent: panelSplitRatio, gutter: panelGutter } });
   }
   function addFocusLines() {
     addEl(createStudioFocusLinesElement(uid()));
@@ -291,6 +303,20 @@ export function useAuthoringHistorySlice({
       activeSurfaceReviewLocked, marqueeIds, elements, webtoonTheme,
       captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
       commit, setMarqueeIds, setSelectedId, setError,
+    });
+  }
+  /** 함께 고른 컷 둘을 하나로 합친다. 둘레를 잇는 계산은 처음 누를 때 불러온다. */
+  async function mergeSelectedCuts() {
+    const ticket = captureStudioMutationTicket();
+    const command = await import("../../canvas/studio-cut-merge-command").catch(() => null);
+    if (!command) {
+      setError(translateBilingualPair("studio.cutMerge", "컷 합치기를 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.", "Couldn't load the merge tool. Check your connection and try again."));
+      return;
+    }
+    await command.runStudioCutMerge({
+      selectedIds: marqueeIds, teamThreads: studioTeamCommentsWorkId ? studioTeamComments.threads : [],
+      isCurrent: () => canApplyStudioMutation(ticket), applyPageMove, announce: announceDrawingShortcut, reportError: setError,
+      select: (cutId) => applyGroupSelectionState({ activeGroupId: null, selectedId: cutId, marqueeIds: [] }),
     });
   }
   function moveLayer(id: string, dir: "up" | "down") {
@@ -633,10 +659,10 @@ export function useAuthoringHistorySlice({
   forwardSlots.reorder = reorder;
   forwardSlots.yieldQuickStart = yieldQuickStart;
   return {
-    insertStockImage, splitFrameSelected, addFocusLines, addSpeedLines, yieldQuickStart, dismissQuickStart,
+    insertStockImage, splitCut, splitFrameSelected, addFocusLines, addSpeedLines, yieldQuickStart, dismissQuickStart,
     openQuickComicWizard, dismissMobileHint, showMobileHint, openQuickStartMenu, openWorkMetadataStep,
     captureDeferredComipoAction, canApplyDeferredComipoAction, startFromExample, applyQuickComicInput,
-    applySceneSnapshot, removeSelected, studioAuthoringCommands, mergeSelectedBubbles, copySelectedElements,
+    applySceneSnapshot, removeSelected, studioAuthoringCommands, mergeSelectedBubbles, mergeSelectedCuts, copySelectedElements,
     cutSelectedElements, duplicateSelected, pasteStudioElementsFromClipboard, commitShotTag, commitPageMeta,
     metaEditPageId, setMetaEditPageId, flipSelected, nudgeSelected, reorder, alignSelected,
     rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, scopedHistory, undo, redo

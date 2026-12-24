@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  STUDIO_ERASE_TO_INTERSECTION_LABEL,
   compareStudioStrokeParams,
   findStudioStrokeCuts,
   intersectStudioSegments,
@@ -11,6 +10,7 @@ import {
   type StudioEraseToIntersectionResult,
   type StudioStrokePiece,
 } from "../drawing/vector-erase-to-intersection";
+import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "../drawing/vector-erase-labels";
 
 // ---------------------------------------------------------------------------
 // 픽스처 헬퍼 — 전부 결정적(난수 없음).

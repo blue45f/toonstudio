@@ -12,6 +12,7 @@ import {
   studioDrawSymmetryIsMirrored,
 } from "../brush/studio-draw-object-transform";
 import { studioOpacityTargets } from "../layer/studio-layer-opacity";
+import { mirroredBalloonLooks, tailFollowsAnchor } from "../lettering/studio-bubble-mirror";
 import { elBounds, type StudioElementBounds } from "./element-geometry";
 import {
   normalizeStudioViewRotation,
@@ -326,9 +327,30 @@ function mirrorFrame(frame: FrameEl, axis: StudioSelectionFlipAxis, centerX: num
   };
 }
 
+/** 자리를 셈하다 남은 소수점 아래 찌꺼기는 움직인 것이 아니다. 움직였다고 보면 그대로인데도 반전했다고 알린다. */
+const settled = (from: number, to: number): number => (Math.abs(to - from) < 0.01 ? from : to);
+
+/** 자리 말고 요소 안에서 뒤집을 것. 없으면 null이다. */
+function mirroredLooks(element: El, across: boolean): Partial<El> | null {
+  if (element.type === "bubble") {
+    const looks = tailFollowsAnchor(element) ? {} : mirroredBalloonLooks(element, across ? "horizontal" : "vertical");
+    return Object.keys(looks).length > 0 ? looks : null;
+  }
+  if (element.type !== "image") return null;
+  // The flip flags mirror the bitmap in its own local space, so rotation and skew — which
+  // Konva applies on top of that — have to reverse too or the result is off by 2θ.
+  return {
+    rotation: negateFinite(element.rotation),
+    ...(typeof element.skewX === "number" ? { skewX: negateFinite(element.skewX) } : {}),
+    ...(typeof element.skewY === "number" ? { skewY: negateFinite(element.skewY) } : {}),
+    ...(across ? { flipped: !element.flipped } : { flippedY: !element.flippedY }),
+  };
+}
+
 /**
  * Mirror element transforms around the selection AABB center (Figma Flip).
- * Draw strokes flip point coordinates; positioned elements flip origin + optional flip flags.
+ * Draw strokes flip point coordinates; positioned elements flip origin + optional flip flags;
+ * balloons flip their tail and hand-made outline too.
  *
  * Elements that cannot mirror (no flip flag, and already centred on the axis — e.g. a lone
  * text block) are returned by reference so callers can tell a real flip from a no-op and skip
@@ -380,38 +402,13 @@ export function planStudioSelectionFlip(
     const box = elBounds(element);
     // 사선 컷은 꼭짓점을 뒤집는다. 네모난 컷은 뒤집어도 같은 모양이다.
     if (element.type === "frame" && element.points) return mirrorFrame(element, axis, centerX, centerY);
-    const mirrorable = element.type === "image";
-    // The flip flags mirror the bitmap in its own local space, so rotation and skew — which
-    // Konva applies on top of that — have to reverse too or the result is off by 2θ.
-    const mirroredTransform = mirrorable
-      ? {
-          rotation: negateFinite(element.rotation),
-          ...(typeof element.skewX === "number" ? { skewX: negateFinite(element.skewX) } : {}),
-          ...(typeof element.skewY === "number" ? { skewY: negateFinite(element.skewY) } : {}),
-        }
-      : {};
-    if (axis === "horizontal") {
-      const nextX = centerX * 2 - (box.x + box.w);
-      if (!mirrorable && nextX === element.x) return element;
-      return {
-        ...element,
-        x: nextX,
-        ...mirroredTransform,
-        ...(mirrorable
-          ? { flipped: !(element as { flipped?: boolean }).flipped }
-          : {}),
-      } as El;
-    }
-    const nextY = centerY * 2 - (box.y + box.h);
-    if (!mirrorable && nextY === element.y) return element;
-    return {
-      ...element,
-      y: nextY,
-      ...mirroredTransform,
-      ...(mirrorable
-        ? { flippedY: !(element as { flippedY?: boolean }).flippedY }
-        : {}),
-    } as El;
+    const across = axis === "horizontal";
+    const position = across
+      ? { x: settled(element.x, centerX * 2 - (box.x + box.w)) }
+      : { y: settled(element.y, centerY * 2 - (box.y + box.h)) };
+    const mirrored = mirroredLooks(element, across);
+    if (!mirrored && (across ? position.x === element.x : position.y === element.y)) return element;
+    return { ...element, ...position, ...mirrored } as El;
   });
 }
 
