@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { selectionHintCopy, selectionModeCopy, selectionToolCopy } from "./selection/selection-tool-copy";
-import { StudioShrinkSelectionDetails } from "./selection/StudioShrinkSelectionDetails";
 import { StudioRegionToolsPanel } from "./selection/StudioRegionToolsPanel";
 import { COLOR_RANGE_FUZZINESS_RANGE, type ColorRangeSample } from "./studio-color-range";
 import { COLOR_RANGE_FUZZINESS_DEFAULT } from "./selection/studio-color-range-limits";
@@ -1451,7 +1450,6 @@ export function StudioSelectionToolsPanel({
             onKeepBackgroundOnly={onKeepBackgroundOnly}
           />
         ) : null}
-        <StudioShrinkSelectionDetails busy={busy} selection={selection} />
       </div>
     </section>
   );

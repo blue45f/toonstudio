@@ -1,6 +1,7 @@
 import { EXACT_SELECTION_MAX_AXIS, EXACT_SELECTION_MAX_PIXELS } from "./selection/studio-selection-exact-mask";
 import { StudioSelectionBorderDrawControls } from "./selection/StudioSelectionBorderDrawControls";
 import { StudioSelectionInnerFlashControls } from "./selection/StudioSelectionInnerFlashControls";
+import { StudioShrinkSelectionDetails } from "./selection/StudioShrinkSelectionDetails";
 import {
   FolderOpen,
   Layers,
@@ -71,6 +72,7 @@ export type StudioSelectionWorkbenchCommitIntent =
   | "select-subject"
   | "smooth"
   | "border"
+  | "shrink"
   | "restore-saved";
 
 export interface StudioSelectionWorkbenchPanelProps {
@@ -96,7 +98,7 @@ export interface StudioSelectionWorkbenchPanelProps {
   readonly drawColor?: string;
 }
 
-type SourceJob = "opaque" | "subject" | "border" | "border-draw" | "inner-flash" | "smooth" | null;
+type SourceJob = "opaque" | "subject" | "border" | "border-draw" | "inner-flash" | "shrink" | "smooth" | null;
 
 function browserStorage(explicit: StudioSelectionStorage | null | undefined): StudioSelectionStorage | null {
   if (explicit !== undefined) return explicit;
@@ -470,6 +472,17 @@ export function StudioSelectionWorkbenchPanel({
           </p>
         ) : null}
       </div>
+
+      <StudioShrinkSelectionDetails
+        selection={selectionReady ? selection : null}
+        imageSource={imageSource}
+        flipX={flipX}
+        flipY={flipY}
+        disabled={busy || sourceJob !== null}
+        onShrink={(next) => onCommitSelection(next, "shrink")}
+        onRunningChange={(shrinking) => setSourceJob(shrinking ? "shrink" : null)}
+        onStatus={setStatus}
+      />
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5" data-studio-selection-border="true">
         <span className="text-xs font-semibold text-fg-2">{bt("테두리 선택", "Select the border")}</span>

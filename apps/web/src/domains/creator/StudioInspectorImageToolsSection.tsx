@@ -487,7 +487,7 @@ export function StudioInspectorSelectedImageTools({
                             clearPolyLassoDraft();
                             commitPixelSelectionState(
                               next,
-                              intent === "smooth" || intent === "border"
+                              intent === "smooth" || intent === "border" || intent === "shrink"
                                 ? "transform"
                                 : intent === "restore-saved"
                                   ? "other"

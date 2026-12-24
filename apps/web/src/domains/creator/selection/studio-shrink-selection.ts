@@ -277,11 +277,6 @@ export function computeShrinkSelectionMask(
     return { mask: new Uint8Array(total), width: w, height: h, selectedPixelCount: 0, holeCount: 0 };
   }
 
-  const colorTol = Math.max(0, Math.min(255, options?.colorTolerance ?? 24));
-  const alphaThreshold = Math.max(0, Math.min(255, options?.alphaThreshold ?? 16));
-  const closeGapRadius = Math.max(0, Math.min(16, Math.floor(options?.closeGapRadius ?? 2)));
-  const targetMode = options?.targetMode ?? "transparent-or-surrounding";
-
   const lassoMask = rasterizePolygon(w, h, outerPolygon);
   const holeSeedsMask = new Uint8Array(total);
   for (const holePoly of options?.holePolygons ?? []) {
@@ -293,6 +288,29 @@ export function computeShrinkSelectionMask(
       }
     }
   }
+  return shrinkMaskToSubject(image, lassoMask, holeSeedsMask, options);
+}
+
+/**
+ * 느슨한 선택 마스크(0/255, 그림과 같은 크기)를 배경을 따라 안쪽으로 줄여 피사체에 맞춘다. 떨어진 영역이 여럿이면
+ * 저마다 맞춘다. `holeSeedsMask`는 구멍 안에서도 바깥처럼 줄여 갈 자리다.
+ */
+export function shrinkMaskToSubject(
+  image: ShrinkRgbaImageLike,
+  lassoMask: Uint8Array,
+  holeSeedsMask: Uint8Array,
+  options?: ShrinkSelectionOptions,
+): ShrinkSelectionMaskResult {
+  const w = Math.max(0, Math.floor(image.width));
+  const h = Math.max(0, Math.floor(image.height));
+  const total = w * h;
+  if (image.data.length < total * 4 || lassoMask.length !== total || holeSeedsMask.length !== total) {
+    throw new RangeError("축소 선택 마스크와 그림의 크기가 달라요.");
+  }
+  const colorTol = Math.max(0, Math.min(255, options?.colorTolerance ?? 24));
+  const alphaThreshold = Math.max(0, Math.min(255, options?.alphaThreshold ?? 16));
+  const closeGapRadius = Math.max(0, Math.min(16, Math.floor(options?.closeGapRadius ?? 2)));
+  const targetMode = options?.targetMode ?? "transparent-or-surrounding";
 
   const modeCode = targetMode === "transparent" ? 0 : targetMode === "surrounding-color" ? 1 : 2;
   const packedOpts =
@@ -627,53 +645,5 @@ export function computeReferenceAutoSelectMask(
     height: h,
     selectedPixelCount,
     interiorHoleCount,
-  };
-}
-
-/**
- * 선택 도구 패널에서 현재 정규화(0..1) 올가미 경로와 선택한 배경 판정·선 틈 닫기 반경으로
- * `computeShrinkSelectionMask` 및 `computeReferenceAutoSelectMask`를 실제 실행해 진단 요약을 반환한다.
- */
-export function evaluateShrinkAndReferenceSelectionSummary(options: {
-  readonly normalizedOuterPoints?: readonly ShrinkPoint2D[];
-  readonly targetMode: ShrinkTargetBackgroundMode;
-  readonly closeGapRadius: number;
-}): {
-  readonly shrunkSelectedPx: number;
-  readonly referenceSelectedPx: number;
-  readonly preservedHoles: number;
-} {
-  const size = 20;
-  const data = new Uint8ClampedArray(size * size * 4);
-  for (let t = 5; t <= 14; t++) {
-    if (t !== 9) {
-      const top = (5 * size + t) * 4;
-      data[top] = 16; data[top + 1] = 16; data[top + 2] = 16; data[top + 3] = 255;
-    }
-    const bot = (14 * size + t) * 4;
-    const lft = (t * size + 5) * 4;
-    const rgt = (t * size + 14) * 4;
-    data[bot] = 16; data[bot + 1] = 16; data[bot + 2] = 16; data[bot + 3] = 255;
-    data[lft] = 16; data[lft + 1] = 16; data[lft + 2] = 16; data[lft + 3] = 255;
-    data[rgt] = 16; data[rgt + 1] = 16; data[rgt + 2] = 16; data[rgt + 3] = 255;
-  }
-  const holeOff = (10 * size + 10) * 4;
-  data[holeOff] = 16; data[holeOff + 1] = 16; data[holeOff + 2] = 16; data[holeOff + 3] = 255;
-
-  const poly = options.normalizedOuterPoints && options.normalizedOuterPoints.length >= 3
-    ? options.normalizedOuterPoints.map((p) => ({ x: p.x * size, y: p.y * size }))
-    : [{ x: 1, y: 1 }, { x: 18, y: 1 }, { x: 18, y: 18 }, { x: 1, y: 18 }];
-  const plate = { data, width: size, height: size };
-  const shrunk = computeShrinkSelectionMask(plate, poly, {
-    targetMode: options.targetMode,
-    closeGapRadius: options.closeGapRadius,
-  });
-  const refAuto = computeReferenceAutoSelectMask(plate, { x: 8, y: 8 }, {
-    closeGapRadius: options.closeGapRadius,
-  });
-  return {
-    shrunkSelectedPx: shrunk.selectedPixelCount,
-    referenceSelectedPx: refAuto.selectedPixelCount,
-    preservedHoles: refAuto.interiorHoleCount,
   };
 }
