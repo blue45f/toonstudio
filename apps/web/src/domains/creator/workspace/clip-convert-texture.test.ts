@@ -50,6 +50,21 @@ const pixelAt = ({ rgba, width }: Encoded, x: number, y: number): readonly numbe
 /** 마스크 그림에서 자리 (x, y)를 보여 주는 정도. */
 const shownAt = (mask: Encoded, x: number, y: number): number => pixelAt(mask, Math.floor((x * mask.width) / 1000), Math.floor((y * mask.height) / 800))[3]!;
 
+describe("붓으로 그린 참조 레이어", () => {
+  it("그림이 된 획에도 채우기 참조를 켜고, 선으로 남은 획과 참조가 아닌 레이어는 그대로 둔다", async () => {
+    // 1번은 끝이 부드러운 붓이라 그림이 되고, 2번은 굳은 펜이라 선으로 남는다.
+    const brushStyles = new Map([[1, clipBrushStyle({}, { Hardness: 0.5 })], [2, clipBrushStyle()]]);
+    const inked = (index: number, brushStyleId: number, fillReference: boolean): ClipLayer => clipLayer({
+      index, kind: "vector", name: `${index}`, fillReference,
+      vector: { vectorType: 0, source: "index", listsTruncated: false, lists: [clipVectorList("stroke", [clipStroke([{ x: 100, y: 100 }, { x: 200, y: 160 }], 20, { brushStyleId })])] },
+    });
+    const { elements } = await convertClipDocumentToStudioElements(clipDocument([inked(0, 1, true), inked(1, 2, true), inked(2, 1, false)], { brushStyles }), {
+      canvasWidth: 1000, createId: clipIds(), mediaByLayerIndex: new Map(), encodeRgba: async () => "#",
+    });
+    expect(elements.map((element) => [element.name, element.type, "fillReference" in element])).toEqual([["2", "image", false], ["1", "draw", false], ["0", "image", true]]);
+  });
+});
+
 describe("오버레이 텍스처를 켠 레이어", () => {
   it("그림 대신 어두운 결과 밝은 결을 페이지 전체에 얹는다", async () => {
     const result = await convert(grain({ opacity: 0.5 }), art({ index: 1 }), paper(2, WHITE));

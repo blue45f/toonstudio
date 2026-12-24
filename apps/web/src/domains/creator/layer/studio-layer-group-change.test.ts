@@ -61,6 +61,27 @@ function context(overrides: Partial<StudioLayerOperationsContext> = {}) {
   return { operations, updateActivePage };
 }
 
+describe("레이어 패널의 참조 레이어", () => {
+  it("다른 것을 고르면 앞서 고른 것을 모두 한 번에 끄고, 끌 때는 그것만 끈다", () => {
+    const picture = (id: string, change: Partial<ImageEl> = {}): ImageEl => ({ id, type: "image", src: "data:image/png;base64,AA==", x: 0, y: 0, width: 4, height: 4, rotation: 0, ...change });
+    let elements: El[] = [picture("folder-1", { fillReference: true }), picture("folder-2", { fillReference: true }), picture("line"), picture("paint")];
+    const shown = [...elements];
+    const patchLayerItems = vi.fn<StudioLayerOperationsContext["patchLayerItems"]>((ids, patch) => {
+      // 화면이 다시 그려지기 전에는 모든 명령이 같은 요소에서 시작한다.
+      const chosen = new Set(ids);
+      elements = shown.map((element) => (chosen.has(element.id) ? { ...element, ...patch(element) } as El : element));
+    });
+    const { operations } = context({ elements: shown, patchLayerItems });
+    const references = () => elements.filter((element) => element.type === "image" && element.fillReference).map(({ id }) => id);
+    operations.handleLayerNavigatorAction({ type: "set-item-flag", id: "line", flag: "fillReference", value: true });
+    expect(references()).toEqual(["line"]);
+    expect(patchLayerItems).toHaveBeenCalledOnce();
+    expect(elements[3]).toBe(shown[3]);
+    operations.handleLayerNavigatorAction({ type: "set-item-flag", id: "folder-1", flag: "fillReference", value: false });
+    expect(references()).toEqual(["folder-2"]);
+  });
+});
+
 describe("레이어 패널의 그룹 명령", () => {
   it("폴더 합성을 현재 페이지에 적고, 마스터 편집 중이면 적지 않는다", () => {
     const { operations, updateActivePage } = context();
