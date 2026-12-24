@@ -59,7 +59,9 @@ describe("선택 이미지 채색의 참조 팔레트", () => {
     render(<Harness onRun={onRun} onPick={onPick} />);
     openPanel();
     chooseFile();
-    const swatch = await screen.findByRole("button", { name: "#112233을 선택한 부위에 배정" });
+    const swatch = await screen.findByRole("button", { name: "#112233 색을 선택한 부위에 배정" });
+    // 끝 글자가 b·c·d·e인 색도 두 벌 조사 없이 읽힌다.
+    expect(screen.getByRole("button", { name: "#aabbcc 색을 선택한 부위에 배정" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "채색 지시에 적용" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(swatch);
     fireEvent.click(screen.getByRole("button", { name: "브러시 색으로" }));
@@ -82,9 +84,9 @@ describe("선택 이미지 채색의 참조 팔레트", () => {
     chooseFile("first.png");
     chooseFile("second.png");
     await act(async () => { requests[1]?.(["#00ff00"]); });
-    expect(screen.getByRole("button", { name: "#00ff00을 선택한 부위에 배정" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "#00ff00 색을 선택한 부위에 배정" })).toBeTruthy();
     await act(async () => { requests[0]?.(["#ff0000"]); });
-    expect(screen.queryByRole("button", { name: "#ff0000을 선택한 부위에 배정" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "#ff0000 색을 선택한 부위에 배정" })).toBeNull();
     expect(revoked).toHaveBeenCalledWith("blob:reference/first.png");
     view.unmount();
     expect(revoked).toHaveBeenCalledWith("blob:reference/second.png");
@@ -100,7 +102,7 @@ describe("선택 이미지 채색의 참조 팔레트", () => {
     chooseFile();
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("다시 추출"));
     fireEvent.click(screen.getByRole("button", { name: "색 다시 추출" }));
-    await screen.findByRole("button", { name: "#112233을 선택한 부위에 배정" });
+    await screen.findByRole("button", { name: "#112233 색을 선택한 부위에 배정" });
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -137,7 +139,7 @@ describe("선택 이미지 채색의 참조 팔레트", () => {
     const view = render(panel("셀 채색\n\n[Region colors]\nhair=#112233\n[/Region colors]"));
     openPanel();
     chooseFile();
-    await screen.findByRole("button", { name: "#112233을 선택한 부위에 배정" });
+    await screen.findByRole("button", { name: "#112233 색을 선택한 부위에 배정" });
     view.rerender(panel("다른 채색\n\n[Region colors]\nhair=#aabbcc; 망토=#334455\n[/Region colors]"));
     expect(screen.getByLabelText("선택한 부위의 색")).toHaveProperty("value", "#aabbcc");
     expect(screen.getByRole("button", { name: "망토 색상 편집" }).textContent).toContain("#334455");
@@ -184,7 +186,7 @@ describe("선택 이미지 채색의 참조 팔레트", () => {
     render(<Harness onRun={onRun} />);
     openPanel();
     chooseFile();
-    await screen.findByRole("button", { name: "#112233을 선택한 부위에 배정" });
+    await screen.findByRole("button", { name: "#112233 색을 선택한 부위에 배정" });
     fireEvent.change(screen.getByLabelText("이미지를 읽을 AI 연결"), { target: { value: "toonstudio:managed" } });
     fireEvent.click(screen.getByRole("button", { name: "AI로 부위색 읽기" }));
     await screen.findByText("실제 테스트 모델에서 1개 부위색을 읽었어요. 색을 확인한 뒤 채색 지시에 적용하세요.");

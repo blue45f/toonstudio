@@ -10,7 +10,7 @@ const ko = {
   extracting: "색 추출 중…",
   noColors: "추출할 색이 없어요. 불투명한 영역이 있는 이미지를 선택해 주세요.",
   swatches: "추출한 색",
-  assignSwatch: "{color}을(를) 선택한 부위에 배정",
+  assignSwatch: "{color} 색을 선택한 부위에 배정",
   region: "색을 지정할 부위",
   regionColor: "선택한 부위의 색",
   unassigned: "미지정",
