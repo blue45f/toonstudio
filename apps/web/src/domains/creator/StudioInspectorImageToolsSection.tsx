@@ -9,6 +9,7 @@ import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } fro
 import { uid } from "./workspace/studio-id";
 import { studioWorkspaceDocumentIdentity } from "./project/workspace-route";
 import { executeStudioInspectorArmedChange, executeStudioInspectorArmedToggle } from "./inspector/inspector-tool-transition";
+import { studioBrushInHand } from "./inspector/studio-brush-in-hand";
 import { LIQUIFY_RADIUS_RANGE, LIQUIFY_STRENGTH_RANGE } from "./filter/liquify-contract";
 import { updateStudioLiquifyStrokeDynamics, useStudioLiquifyStrokeDynamics } from "./liquify/studio-liquify-stroke-dynamics-store";
 import { studioLiquifyAdjustHandler, useStudioLiquifyAdjustPercent } from "./liquify/studio-liquify-adjust-store";
@@ -525,6 +526,7 @@ export function StudioInspectorSelectedImageTools({
                           active={smudgeActive}
                           radius={smudgeRadius}
                           strength={smudgeStrength}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleSmudgeTool}
                           onRadiusChange={setSmudgeRadius}
                           onStrengthChange={setSmudgeStrength}
@@ -538,6 +540,7 @@ export function StudioInspectorSelectedImageTools({
                           radiusPx={dodgeBurnRadius}
                           hardness={dodgeBurnHardness}
                           exposure={dodgeBurnExposure}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleDodgeBurnTool}
                           onModeChange={setDodgeBurnMode}
                           onRangeChange={setDodgeBurnRange}
@@ -555,6 +558,7 @@ export function StudioInspectorSelectedImageTools({
                           pickup={wetMixPickup}
                           hardness={wetMixHardness}
                           paintColor={color}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleWetMixTool}
                           onRadiusChange={setWetMixRadius}
                           onStrengthChange={setWetMixStrength}

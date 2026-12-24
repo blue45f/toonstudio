@@ -11,9 +11,10 @@
  *
  * 완전히 controlled — 내부 비즈니스 상태 없음(StudioSmudgePanel/StudioHealClonePanel 과 동일
  * 관례). 톤 범위 칩은 닷지/번 모드에서만, 스펀지 방향 칩은 스펀지 모드에서만 노출된다.
+ * 브러시 모양과 펜 필압만은 붓마다 기억하는 설정이라 각 칸이 저장소를 직접 읽고 쓴다.
  */
 import { Contrast } from "lucide-react";
-import { useId, useRef } from "react";
+import { useId, useRef, useSyncExternalStore } from "react";
 
 import {
   DODGE_BURN_EXPOSURE_RANGE,
@@ -29,7 +30,9 @@ import {
 import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
+import { retouchTips, type BrushInHand } from "./retouch-tip-choice";
 import { StudioRetouchPressureControls } from "./StudioRetouchPressureControls";
+import { StudioRetouchTipControls } from "./StudioRetouchTipControls";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
@@ -57,6 +60,8 @@ export type StudioDodgeBurnPanelProps = {
   exposure: number;
   /** 대상 없음/잠금 등 상위 게이트 — 모든 컨트롤을 비활성화한다. */
   disabled?: boolean;
+  /** 그리기에서 고른 브러시. 넘기면 그 모양을 빌려 쓰는 "브러시 모양" 칸이 나온다. */
+  drawingBrush?: BrushInHand;
   onToggleActive: () => void;
   onModeChange: (mode: DodgeBurnMode) => void;
   onRangeChange: (range: DodgeBurnRange) => void;
@@ -76,6 +81,7 @@ export function StudioDodgeBurnPanel({
   hardness,
   exposure,
   disabled = false,
+  drawingBrush,
   onToggleActive,
   onModeChange,
   onRangeChange,
@@ -89,6 +95,9 @@ export function StudioDodgeBurnPanel({
   const panelRef = useRef<HTMLElement>(null);
   useStudioInspectorRevealWhenActive(active, panelRef);
   const help = studioRetouchToolHelp("dodge-burn");
+  // 빌려 온 브러시 모양은 제 가장자리로 그린다. 그동안 가장자리 단단함은 값을 지닌 채 쉰다.
+  const readTip = () => retouchTips.get("dodge-burn");
+  const { shaped } = useSyncExternalStore(retouchTips.subscribe, readTip, readTip);
 
   return (
     <section
@@ -185,7 +194,7 @@ export function StudioDodgeBurnPanel({
         max={DODGE_BURN_HARDNESS_RANGE.max}
         step={DODGE_BURN_HARDNESS_RANGE.step}
         value={hardness}
-        disabled={disabled}
+        disabled={disabled || shaped}
         onChange={onHardnessChange}
         readout={`${Math.round(hardness * 100)}%`}
       />
@@ -200,6 +209,8 @@ export function StudioDodgeBurnPanel({
         onChange={onExposureChange}
         readout={`${exposure}%`}
       />
+
+      {drawingBrush ? <StudioRetouchTipControls tool="dodge-burn" drawingBrush={drawingBrush} hardness={hardness} disabled={disabled} /> : null}
 
       <StudioRetouchPressureControls tool="dodge-burn" disabled={disabled} />
 
