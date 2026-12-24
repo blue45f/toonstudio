@@ -36,6 +36,21 @@ export function elBounds(el: El): StudioElementBounds {
   return { x: el.x, y: el.y, w: el.width, h: el.height };
 }
 
+/**
+ * 화면에 그려지는 상자. 직접 만든 윤곽의 말풍선은 대사 상자 밖으로도 그려지므로 그 점까지 품는다.
+ * 어느 컷에 담겼는지는 지금처럼 `elBounds`로 정한다.
+ */
+export function visibleElBounds(el: El): StudioElementBounds {
+  const box = elBounds(el);
+  if (el.type !== "bubble" || (el.customShapePoints?.length ?? 0) < 6) return box;
+  let [left, top, right, bottom] = [0, 0, box.w, box.h];
+  el.customShapePoints!.forEach((value, index) => {
+    if (index % 2 === 0) [left, right] = [Math.min(left, value), Math.max(right, value)];
+    else [top, bottom] = [Math.min(top, value), Math.max(bottom, value)];
+  });
+  return { x: box.x + left, y: box.y + top, w: right - left, h: bottom - top };
+}
+
 /** 축 정렬 경계 상자 — `elBounds`가 돌려주는 모양 그대로. */
 export interface StudioElementBoundsRect {
   readonly x: number;

@@ -40,7 +40,7 @@ import type { PageState } from "../project/page-state";
 import { readStudioProjectDocuments } from "../project/project-document-reader";
 import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import type { StudioProjectSnapshot } from "../studio-project-snapshot";
-import { elBounds } from "../workspace/element-geometry";
+import { visibleElBounds } from "../workspace/element-geometry";
 
 type BilingualFn = (ko: string, en: string) => string;
 
@@ -373,7 +373,7 @@ export async function runStudioSaveElementAsEmeresLibraryItem<
   }
   const stage = stageRef.current;
   if (!stage) return;
-  const bounds = elBounds(el);
+  const bounds = visibleElBounds(el);
   setSelectedId(null);
   await new Promise((r) => setTimeout(r, 60));
   const src = readStageInDocumentView(stage, () => readStudioAuthoritativeStageFrame({
