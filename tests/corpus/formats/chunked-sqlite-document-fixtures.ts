@@ -321,7 +321,8 @@ export function buildClipDocument(spec: FixtureDocumentSpec): BuiltClipDocument 
   try {
     const database = new DatabaseSync(filePath);
     try {
-      database.exec("PRAGMA page_size = 4096; PRAGMA journal_mode = DELETE;");
+      // 곧 지울 파일이라 디스크에 내려쓰기를 기다리지 않는다. 적히는 바이트는 그대로다.
+      database.exec("PRAGMA page_size = 4096; PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF;");
       for (const [name, schema] of Object.entries(TABLES)) {
         if (!omitTables.includes(name)) database.exec(createTableSql(name, schema, omitColumns[name] ?? []));
       }
