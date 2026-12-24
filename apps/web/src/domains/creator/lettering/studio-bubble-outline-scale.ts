@@ -1,5 +1,5 @@
 /** 직접 만든 말풍선 윤곽은 점의 좌표라 상자 크기만 바꾸면 따라오지 않는다. 같은 비율로 함께 옮긴다. */
-import { normalizeCustomShapePoints } from "./studio-bubble-custom-shape";
+import { hasCustomBubbleShape, normalizeCustomShapePoints } from "./studio-bubble-custom-shape";
 
 import type { BubbleEl, El } from "../studio-element-model";
 
@@ -22,6 +22,10 @@ export function scaledBubbleOutline(
     ...(bubble.tailBase === undefined ? {} : { tailBase: Math.round(bubble.tailBase * (isOnSide ? scaleY : scaleX) * 100) / 100 }),
   };
 }
+
+/** 직접 만든 테두리 안에서 글자가 줄어드는 말풍선인지. 글에 맞춰 상자를 키우면 그림이 한쪽으로 늘어나므로 크기를 그대로 둔다. */
+export const shrinksTextInOwnOutline = ({ customShapePoints, autoShrinkText }: Pick<BubbleEl, "customShapePoints" | "autoShrinkText">): boolean =>
+  autoShrinkText === true && hasCustomBubbleShape(customShapePoints);
 
 /** 크기를 바꾸는 변경에 새 윤곽을 더한다. 윤곽까지 정해 온 변경은 그대로 둔다. */
 export function withScaledBubbleOutline(target: El, patch: Partial<El>): Partial<El> {

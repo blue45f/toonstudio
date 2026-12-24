@@ -2,6 +2,8 @@
  * 스토리 에디터·5-Lens 콘티 시드(`DialoguePageLike[]`)를 실제 열린 Konva 2D `PageState[]`로
  * 비파괴 병합·변환하는 순수 어댑터(실행취소 히스토리 `commitPages`와 100% 호환).
  */
+import { hasCustomBubbleShape } from "../lettering/studio-bubble-custom-shape";
+import { shrinksTextInOwnOutline, withScaledBubbleOutline } from "../lettering/studio-bubble-outline-scale";
 import { translateStudioElementBody } from "../workspace/element-translate";
 
 import type { DialogueElementLike, DialoguePageLike } from "../lettering/studio-dialogue-batch";
@@ -265,10 +267,26 @@ function followMove<E extends El>(existing: E, updated: DialogueElementLike): E 
   return translateStudioElementBody(existing, toX - fromX, toY - fromY);
 }
 
+const BOX_KEYS = ["x", "y", "width", "height"];
+const TAIL_KEYS = ["tail", "tailDirection", "tailXRatio", "tailHeight", "extraTails", "tailAnchorId", "tailAnchorPoint", "extraTailAnchorIds", "extraTailAnchorPoints"];
+
+/**
+ * 도구가 정한 상자와 꼬리를 직접 만든 테두리에 맞게 고친다. 옮긴 것은 따라가고, 글에 맞춰 키운 것은 테두리와 함께 커질 수 있을 때만 따른다.
+ * 테두리에는 꼬리까지 그려져 있다. 꼬리 값을 덮어쓰면 보이는 것은 그대로인데, 다음에 꼬리를 바꿀 때 그린 선이 잘린다.
+ */
+function insideOwnOutline(existing: BubbleEl, patch: Partial<BubbleEl>): Partial<BubbleEl> {
+  if (!hasCustomBubbleShape(existing.customShapePoints)) return patch;
+  const without = (...keys: readonly string[]): Partial<BubbleEl> => Object.fromEntries(Object.entries(patch).filter(([key]) => !keys.includes(key)));
+  const { width = existing.width, height = existing.height } = patch;
+  // 도구는 크기를 정수로 다듬는다. 1px이 안 되는 차이는 키운 것이 아니다.
+  if (Math.abs(width - existing.width) < 1 && Math.abs(height - existing.height) < 1) return without("width", "height", ...TAIL_KEYS);
+  if (shrinksTextInOwnOutline(existing)) return without(...BOX_KEYS, ...TAIL_KEYS);
+  return withScaledBubbleOutline(existing, without(...TAIL_KEYS)) as Partial<BubbleEl>;
+}
+
 function patchExistingElement(existing: El, updated: DialogueElementLike): El {
   if (existing.type === "bubble" && updated.type === "bubble") {
-    return {
-      ...existing,
+    return { ...existing, ...insideOwnOutline(existing, {
       ...(updated.variant !== undefined ? { variant: normalizeBubbleVariant(updated.variant) } : {}),
       ...(updated.text !== undefined ? { text: updated.text } : {}),
       ...(updated.x !== undefined ? { x: updated.x } : {}),
@@ -291,7 +309,7 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
       ...(updated.extraTailAnchorPoints !== undefined
         ? { extraTailAnchorPoints: updated.extraTailAnchorPoints.map((pt) => ({ ...pt })) }
         : {}),
-    };
+    }) };
   }
   if (existing.type === "text" && updated.type === "text") {
     return {

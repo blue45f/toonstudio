@@ -10,7 +10,9 @@ import type { DialoguePageLike } from "./studio-dialogue-batch";
 import type { SeededScriptCanvasResult } from "./studio-script-to-panels-seed";
 import { StudioStoryEditorFindReplace } from "./StudioStoryEditorFindReplace";
 
-afterEach(() => cleanup());
+import { useI18n } from "@/shared/lib/i18n";
+
+afterEach(() => { cleanup(); useI18n.setState({ lang: "ko" }); });
 
 const INITIAL_PAGES: readonly DialoguePageLike[] = [
   {
@@ -49,6 +51,31 @@ function StatefulFindReplace({
     </div>
   );
 }
+
+describe("«다국어 박스·꼬리 재스냅»의 알림", () => {
+  const ordinary = { id: "plain", type: "bubble", variant: "speech", text: "오늘은 정말 긴 하루였어. 너는 어땠어?", x: 60, y: 400, width: 169, height: 66 } as const;
+  const drawn = { ...ordinary, id: "drawn", y: 80, autoShrinkText: true, tail: "none" as const, customShapePoints: [0, -30, 84, -12, 169, -30, 160, 40, 84, 110, 8, 40] };
+  const press = (...elements: DialoguePageLike["elements"][number][]) => {
+    const onApplyPages = vi.fn();
+    render(<StudioStoryEditorFindReplace pages={[{ id: "p1", elements }]} currentPageId="p1" onApplyPages={onApplyPages} />);
+    fireEvent.click(screen.getByTestId("story-editor-reflow-snap-ko"));
+    return onApplyPages;
+  };
+
+  it("모양을 직접 만든 말풍선만 있으면 바꾸지 않고 까닭을 말한다", () => {
+    expect(press(drawn)).not.toHaveBeenCalled();
+    expect(screen.getByText("모양을 직접 만든 말풍선 1개는 글자가 테두리에 맞춰 줄어들므로 크기를 그대로 두었어요.")).toBeTruthy();
+    cleanup();
+    useI18n.setState({ lang: "en" });
+    press(drawn);
+    expect(screen.getByText("Balloons with your own outline kept their size (1); their text shrinks to fit.")).toBeTruthy();
+  });
+
+  it("함께 있으면 맞춘 수와 그대로 둔 수를 나눠 말한다", () => {
+    expect(press(drawn, ordinary)).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/말풍선 1건 리플로우 .*직접 만든 말풍선 1개는/u)).toBeTruthy();
+  });
+});
 
 describe("컷 사이 전환 단추", () => {
   const frame = (id: string, name: string, y: number) =>

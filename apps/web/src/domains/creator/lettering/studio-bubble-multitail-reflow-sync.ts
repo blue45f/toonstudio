@@ -24,6 +24,7 @@ import {
   sameBubbleTailSpecs,
   type MultiSpeakerAnchorTarget,
 } from "./studio-bubble-multitail-snap";
+import { shrinksTextInOwnOutline } from "./studio-bubble-outline-scale";
 import {
   normalizeExtraTails,
   type BubbleTailDirection,
@@ -112,6 +113,8 @@ export interface PageLocaleReflowSnapResult {
   readonly multiTailResnappedCount: number;
   readonly overflowCount: number;
   readonly lockedSkipped: number;
+  /** 직접 만든 테두리 안에서 글자가 줄어들어 크기를 그대로 둔 말풍선 수. */
+  readonly keptOutlineCount: number;
 }
 
 const LOCALE_PREVIEW_EXPANSION_SAMPLE: Readonly<Record<BubbleReflowLocale, (src: string) => string>> = {
@@ -375,6 +378,7 @@ export function reflowAndSnapPagesForLocale(
   let multiTailResnappedCount = 0;
   let overflowCount = 0;
   let lockedSkipped = 0;
+  let keptOutlineCount = 0;
   let anyPageChanged = false;
 
   const snappedFirst = autoSnapMultiSpeakerPageBubbles(pages, {
@@ -411,6 +415,13 @@ export function reflowAndSnapPagesForLocale(
         (options.simulateExpansionWhenUntranslated
           ? LOCALE_PREVIEW_EXPANSION_SAMPLE[options.locale](el.text)
           : el.text);
+      if (shrinksTextInOwnOutline(el)) {
+        keptOutlineCount += 1;
+        if (effectiveText === el.text) return el;
+        updatedBubbleCount += 1;
+        pageChanged = true;
+        return { ...el, text: effectiveText };
+      }
 
       const patch = reflowAndSnapLocalizedBubble({
         cutId: el.frameId ?? page.id,
@@ -485,5 +496,6 @@ export function reflowAndSnapPagesForLocale(
     multiTailResnappedCount,
     overflowCount,
     lockedSkipped,
+    keptOutlineCount,
   };
 }
