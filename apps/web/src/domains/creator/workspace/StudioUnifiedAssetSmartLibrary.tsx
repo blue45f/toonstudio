@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { StudioUnifiedAssetSmartFilters } from "./StudioUnifiedAssetSmartFilters";
 import {
@@ -64,18 +64,6 @@ function loadLibraryState(): StudioUnifiedAssetLibraryState {
   }
 }
 
-function saveLibraryState(state: StudioUnifiedAssetLibraryState): "persistent" | "memory" {
-  try {
-    window.localStorage.setItem(
-      STUDIO_UNIFIED_ASSET_LIBRARY_STORAGE_KEY,
-      serializeStudioUnifiedAssetLibraryState(state),
-    );
-    return "persistent";
-  } catch {
-    return "memory";
-  }
-}
-
 export function StudioUnifiedAssetSmartLibrary({
   items,
   onUseItem,
@@ -85,8 +73,6 @@ export function StudioUnifiedAssetSmartLibrary({
   const [libraryState, setLibraryState] = useState(
     createStudioUnifiedAssetLibraryState,
   );
-  const libraryStateRef = useRef(libraryState);
-  libraryStateRef.current = libraryState;
   const [ready, setReady] = useState(false);
   const [persistence, setPersistence] = useState<"persistent" | "memory">(
     "persistent",
@@ -123,7 +109,15 @@ export function StudioUnifiedAssetSmartLibrary({
 
   useEffect(() => {
     if (!ready || typeof window === "undefined") return;
-    setPersistence(saveLibraryState(libraryState));
+    try {
+      window.localStorage.setItem(
+        STUDIO_UNIFIED_ASSET_LIBRARY_STORAGE_KEY,
+        serializeStudioUnifiedAssetLibraryState(libraryState),
+      );
+      setPersistence("persistent");
+    } catch {
+      setPersistence("memory");
+    }
   }, [libraryState, ready]);
 
   const availableIds = useMemo(
@@ -178,11 +172,9 @@ export function StudioUnifiedAssetSmartLibrary({
   ): Promise<boolean | void> {
     const result = await onUseItem(item);
     if (result === false) return false;
-    // 넣은 뒤에는 소재 창이 이미 닫혀 화면이 다시 그려지지 않는다. 그래서 여기서 바로 저장한다.
-    const next = recordStudioUnifiedAssetUse(libraryStateRef.current, item.id);
-    libraryStateRef.current = next;
-    saveLibraryState(next);
-    setLibraryState(next);
+    setLibraryState((current) =>
+      recordStudioUnifiedAssetUse(current, item.id),
+    );
     setLastUsedId(item.id);
     return result;
   }

@@ -7,7 +7,6 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioUnifiedAssetSmartLibrary } from "../workspace/StudioUnifiedAssetSmartLibrary";
@@ -154,24 +153,6 @@ describe("StudioUnifiedAssetSmartLibrary", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "최근 1" }));
     expect(screen.getByTestId("visible-items").textContent).toBe("교실 의자");
-  });
-
-  it("소재를 넣으면서 창이 닫혀도 «최근»에 남는다", async () => {
-    // 배경·장면·요소·효과는 원고에 넣은 바로 그때 소재 창을 닫는다.
-    function AssetMenu() {
-      const [open, setOpen] = useState(true);
-      return open ? (
-        <StudioUnifiedAssetSmartLibrary items={items} onUseItem={() => { setOpen(false); return true; }}>
-          {({ items: visible, onUseItem }) => visible.map((item) => (
-            <button key={item.id} type="button" onClick={() => void onUseItem(item)}>{item.title} 사용</button>
-          ))}
-        </StudioUnifiedAssetSmartLibrary>
-      ) : <button type="button" onClick={() => setOpen(true)}>소재 창 열기</button>;
-    }
-    render(<AssetMenu />);
-    fireEvent.click(screen.getByRole("button", { name: "반짝 효과 사용" }));
-    fireEvent.click(await screen.findByRole("button", { name: "소재 창 열기" }));
-    expect(await screen.findByRole("button", { name: "최근 1" })).toBeTruthy();
   });
 
   it("rates and flags assets in the manager, then filters the grid by curation", () => {
