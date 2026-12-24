@@ -136,7 +136,7 @@ describe("creator client revision conflicts", () => {
     await updateWork("work/1", { title: "수정", baseRevision: 7 }, controller.signal);
     await restoreWorkRevision("work/1", 3, 7, controller.signal);
 
-    expect(apiPost).toHaveBeenNthCalledWith(1, "/creator/works", { ...createInput, readerCapabilities: STUDIO_READER_CAPABILITIES }, {
+    expect(apiPost).toHaveBeenNthCalledWith(1, "/creator/works", createInput, {
       signal: controller.signal,
     });
     expect(apiPatch).toHaveBeenCalledWith(
@@ -150,6 +150,29 @@ describe("creator client revision conflicts", () => {
       { baseRevision: 7, readerCapabilities: STUDIO_READER_CAPABILITIES },
       { signal: controller.signal }
     );
+  });
+
+  it.each([
+    { version: 7, pagesList: [{ id: "legacy", elements: [] }] },
+    {},
+  ])("일반 원고 첫 저장은 이전 strict DTO와 호환되는 본문을 유지한다 (%j)", async doc => {
+    const input = { title: "일반 원고", description: "", tags: [], format: "cuttoon" as const, cover: "", pages: [], status: "draft", doc };
+    apiPost.mockResolvedValueOnce({ id: "ordinary-created" });
+    await createWork(input);
+    expect(apiPost).toHaveBeenCalledWith("/creator/works", input);
+    expect(apiPost.mock.calls[0]?.[1]).not.toHaveProperty("readerCapabilities");
+  });
+
+  it.each([
+    { version: 7, pagesList: [{ id: "legacy", canvasW: 720, elements: [] }] },
+    { version: 8, pagesList: [] },
+    { version: 7, pagesList: [{ elements: [{ type: "draw", psdGroupId: "g" }] }] },
+  ])("편집기 호환성이 필요한 첫 원고는 signal과 reader 기능을 함께 선언한다 (%j)", async doc => {
+    const input = { title: "편집 원고", description: "", tags: [], format: "cuttoon" as const, cover: "", pages: [], status: "draft", doc };
+    const signal = new AbortController().signal;
+    apiPost.mockResolvedValueOnce({ id: "protected-created" });
+    await createWork(input, signal);
+    expect(apiPost).toHaveBeenCalledWith("/creator/works", { ...input, readerCapabilities: STUDIO_READER_CAPABILITIES }, {signal});
   });
 
   it("V8 원고 첫 저장은 signal 없이도 reader 기능을 선언한다", async () => {
