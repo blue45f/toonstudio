@@ -10,6 +10,7 @@ import { bindStudioCuttoonStagePointersDownArmed } from "../studio-cuttoon-edito
 import { planGroupClickSelection } from "../workspace/group-selection";
 import { useStudioVectorNodeBubbleEdit } from "../vector/studio-node-bubble-edit-controller";
 
+import { studioDoublePressProps } from "./studio-double-press";
 import { StudioSkiaDocumentHitLayer } from "./StudioSkiaDocumentHitLayer";
 
 import type { StudioCuttoonStagePointersApi } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-api";
@@ -124,6 +125,15 @@ describe("Skia 문서 선택의 도구 권위 경계", () => {
       });
     },
   );
+
+  it("고른 요소를 더블클릭의 첫 눌림으로 적어, 바뀐 글자의 다음 클릭과 이어 준다", () => {
+    render(<StudioSkiaDocumentHitLayer elements={[stroke]} effectiveScale={1} onSelect={vi.fn()} selectionState={idleSelection} />);
+    const onEdit = vi.fn(), { event } = hitEvent();
+    Object.assign(event.evt, { timeStamp: 5_000 });
+    dispatchDown(event);
+    studioDoublePressProps(stroke.id, vi.fn(), onEdit).onClick({ evt: { button: 0, timeStamp: 5_300 } } as never);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
 
   it("StrictMode 재연결 뒤에도 현재 획만 선택한다", () => {
     const onSelect = vi.fn();

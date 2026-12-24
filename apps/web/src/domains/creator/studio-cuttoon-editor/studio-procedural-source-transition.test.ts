@@ -61,4 +61,12 @@ describe("벡터 원본에서 래스터로의 명시적 정본 전환", () => {
     expect(normalizeStudioProceduralSourceTransition([before], [bad])[0]).toBe(bad);
     expect(studioAuthoringDocumentError({ elements: [bad] })).toContain("일치하지");
   });
+  it("대사만 바꾼 변경에서 루비가 제 글자를 따라간다", () => {
+    const line: El = { id: "line", type: "text", text: "가나", x: 0, y: 0, width: 200, fontSize: 20, fill: "#111111", rotation: 0, rubySpans: [{ start: 1, end: 2, ruby: "나" }] };
+    const page = { id: "first", bg: "#ffffff", bgGrad: null, canvasH: 1600, elements: [line] };
+    const next = normalizeStudioProceduralDocumentTransition([page], [{ ...page, elements: [{ ...line, text: "아 가나" }] }]);
+    expect(next[0]?.elements[0]).toMatchObject({ text: "아 가나", rubySpans: [{ start: 3, end: 4, ruby: "나" }] });
+    const same = [{ ...page, elements: [{ ...line, x: 40 }] }];
+    expect(normalizeStudioProceduralDocumentTransition([page], same)).toBe(same);
+  });
 });

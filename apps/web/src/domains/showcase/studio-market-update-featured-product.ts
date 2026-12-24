@@ -519,8 +519,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Keep mixed text sizes on one baseline",
         },
         detail: {
-          ko: "이 글자 키우기를 누르면 그 글자만 커지고, 알파벳 기준에서는 큰 글자의 아래쪽에 맞춰요. 매달림 기준에서는 위쪽에 맞춰요.",
-          en: "Enlarge this letter grows only that letter. An alphabetic baseline lines it up with the bottom of the larger letters. A hanging baseline lines it up with the top.",
+          ko: "글에서 끌어 고른 글자만 크기를 바꿀 수 있고, 알파벳 기준에서는 큰 글자의 아래쪽에 맞춰요. 매달림 기준에서는 위쪽에 맞춰요.",
+          en: "You can change the size of only the letters you select. An alphabetic baseline lines them up with the bottom of the larger letters. A hanging baseline lines them up with the top.",
         },
       },
       {

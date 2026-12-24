@@ -2,7 +2,6 @@
 // 매칭 입력은 SVG skip의 매칭 토큰(구조화 라벨은 코드, 문자열 라벨은 원문)과
 // 구조 사유 문자열이다 — 코드 매칭이 문자열 매칭보다 먼저다.
 const FIDELITY_ACTIONS: readonly { readonly match: RegExp; readonly actionCode: string }[] = [
-  { match: /자동 줄바꿈/u, actionCode: "wrap" },
   { match: /세로쓰기/u, actionCode: "vertical" },
   { match: /외부 주소/u, actionCode: "external" },
   { match: /혼합 모드|클리핑 마스크|아래 레이어로 자르기/u, actionCode: "blend" },
@@ -11,7 +10,6 @@ const FIDELITY_ACTIONS: readonly { readonly match: RegExp; readonly actionCode: 
 ];
 
 const FIDELITY_ACTION_BY_SKIP_CODE: Readonly<Record<string, string>> = {
-  manualWrapOnly: "wrap",
   verticalLatinApprox: "vertical",
   verticalBubbleLatinApprox: "vertical",
   blendModeUnsupported: "blend",

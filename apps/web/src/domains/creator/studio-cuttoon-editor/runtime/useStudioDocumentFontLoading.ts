@@ -4,11 +4,14 @@ import {
   buildStudioPresetFontsCss2Url,
   collectStudioPresetFontsInUse,
   ensureStudioDocumentFontStylesheet,
-  type StudioFontBearingElementLike,
 } from "../../workspace/preset-font-loading";
+import { advanceStudioFontEpoch } from "../../workspace/studio-font-epoch";
+import { studioUnlistedFonts, type StudioFontUser } from "../../workspace/studio-font-uses";
+
+import { registerPretendardFamily } from "@/shared/lib/pretendard-family";
 
 interface StudioDocumentFontLoadingOptions {
-  elements: readonly StudioFontBearingElementLike[];
+  elements: readonly StudioFontUser[];
   stageRef: RefObject<{ batchDraw: () => unknown } | null>;
 }
 
@@ -18,8 +21,14 @@ export function useStudioDocumentFontLoading({
   stageRef,
 }: StudioDocumentFontLoadingOptions): void {
   useEffect(() => {
-    const redrawStage = () => stageRef.current?.batchDraw();
+    // 글꼴이 도착하면 폭부터 다시 잰 뒤에 칠한다.
+    const redrawStage = () => {
+      advanceStudioFontEpoch();
+      stageRef.current?.batchDraw();
+    };
     document.fonts.addEventListener("loadingdone", redrawStage);
+    // 등록만으로는 받지 않는다. 한 번 더 칠해 지금 보이는 글자가 쓰는 조각을 부르게 한다.
+    if (registerPretendardFamily()) stageRef.current?.batchDraw();
     return () => document.fonts.removeEventListener("loadingdone", redrawStage);
   }, [stageRef]);
 
@@ -39,4 +48,19 @@ export function useStudioDocumentFontLoading({
       current = false;
     };
   }, [href, stageRef]);
+
+  // 업로드한 글꼴은 보관함에서 꺼내 등록해야 캔버스에 나온다. 보관함은 그런 글꼴을 쓰는 원고에서만 연다.
+  const unlisted = studioUnlistedFonts(elements).join("\n");
+  useEffect(() => {
+    if (!unlisted) return;
+    let current = true;
+    void import("../../workspace/studio-document-fonts")
+      .then(({ registerStudioUploadedFonts }) => registerStudioUploadedFonts(unlisted.split("\n")))
+      .then((added) => {
+        if (!current || !added) return;
+        advanceStudioFontEpoch();
+        stageRef.current?.batchDraw();
+      });
+    return () => { current = false; };
+  }, [stageRef, unlisted]);
 }

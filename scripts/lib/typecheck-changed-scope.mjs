@@ -7,6 +7,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 
+import { resolveFullWebNativeCommand } from "./typecheck-native-command.mjs";
+import { runTsgoTypecheck } from "./typecheck-tsgo-engine.mjs";
+
 const GLOBAL_CONFIG_PATTERN = /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/u;
 const PACKAGE_JSON_PATTERN = /(?:^|\/)package\.json$/u;
 const NON_TYPE_PACKAGE_JSON_KEYS = Object.freeze(new Set([
@@ -44,6 +47,13 @@ const ROOT_JS_PROGRAM_FILES = Object.freeze(new Set(["eslint.config.mjs", "postc
  */
 const OWN_PROJECT_PACKAGES = Object.freeze(["packages/studio-engine-skia"]);
 const ownProjectPackageOf = (repoPath) => OWN_PROJECT_PACKAGES.find((dir) => repoPath.startsWith(`${dir}/`));
+/**
+ * 서버 코드와 웹 코드를 함께 부르는 시험. 서버는 매개변수 장식자와 BigInt를 쓰므로, 웹 설정으로 읽으면 고치지 않은 서버 파일까지 실패한다.
+ * 전체 검사와 서버 검사는 이 시험을 보지 않는다. 그래서 웹 대상에서 빼는 만큼 서버에 맞춘 설정으로 여기서 따로 검사한다.
+ */
+const API_WEB_TEST_PREFIX = "tests/integration/api-web/";
+const API_WEB_COMPILER_OPTIONS = Object.freeze({ target: "ES2022", experimentalDecorators: true, verbatimModuleSyntax: false });
+const isTypeScriptSource = (repoPath) => SCOPED_SOURCE_EXTENSIONS.has(extname(repoPath).toLowerCase()) && !repoPath.endsWith(".d.ts");
 
 function normalizeRepoPath(filePath, cwd) {
   const rel = isAbsolute(filePath) ? relative(cwd, filePath) : filePath;
@@ -117,18 +127,16 @@ function isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run }) {
 export function isScopedWebTypecheckPath(repoPath) {
   if (!repoPath || repoPath.startsWith("../")) return false;
   if (EXCLUDED_SCOPED_PREFIXES.some((prefix) => repoPath.startsWith(prefix))) return false;
-  if (ownProjectPackageOf(repoPath)) return false;
+  if (ownProjectPackageOf(repoPath) || repoPath.startsWith(API_WEB_TEST_PREFIX)) return false;
   if (repoPath.startsWith("e2e/") && !repoPath.endsWith(".mts")) return false;
   if (ROOT_JS_PROGRAM_FILES.has(repoPath)) return true;
-  if (!SCOPED_SOURCE_EXTENSIONS.has(extname(repoPath).toLowerCase())) return false;
-  if (repoPath.endsWith(".d.ts")) return false;
-  return true;
+  return isTypeScriptSource(repoPath);
 }
 
 /**
  * 로컬 `--changed-only` 대상 파일 목록을 수집한다.
  * 전역 설정·lockfile·선언 파일(.d.ts)이 바뀌면 안전하게 전체 샤드 검사(`fallback-full`)로 승격한다.
- * `ownProjects`는 어느 mode에서든 `runOwnProjectTypechecks`로 따로 검사해야 하는 패키지다.
+ * `ownProjects`는 어느 mode에서든 `runOwnProjectTypechecks`로, `apiWebFiles`는 `runApiWebTestTypecheck`로 따로 검사해야 한다.
  */
 export function collectChangedTypecheckTargets({
   cwd,
@@ -157,6 +165,8 @@ export function collectChangedTypecheckTargets({
 
   const normalized = [...new Set(candidates.map((file) => normalizeRepoPath(file, cwd)))].sort((a, b) => a.localeCompare(b, "en"));
   const ownProjects = [...new Set(normalized.map(ownProjectPackageOf).filter(Boolean))];
+  const present = (paths) => paths.map((file) => resolve(cwd, file)).filter((absPath) => existsSync(absPath));
+  const apiWebFiles = present(normalized.filter((file) => file.startsWith(API_WEB_TEST_PREFIX) && isTypeScriptSource(file)));
   for (const file of normalized) {
     if (GLOBAL_CONFIG_PATTERN.test(file)) {
       if (isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run })) {
@@ -167,6 +177,7 @@ export function collectChangedTypecheckTargets({
         reason: `전역 설정 파일(${file}) 변경으로 전체 샤드 타입 검사를 실행합니다.`,
         files: [],
         ownProjects,
+        apiWebFiles,
       };
     }
     if (file.endsWith(".d.ts") && !EXCLUDED_SCOPED_PREFIXES.some((prefix) => file.startsWith(prefix))) {
@@ -175,14 +186,12 @@ export function collectChangedTypecheckTargets({
         reason: `전역 선언 파일(${file}) 변경으로 전체 샤드 타입 검사를 실행합니다.`,
         files: [],
         ownProjects,
+        apiWebFiles,
       };
     }
   }
 
-  const absFiles = normalized
-    .filter((file) => isScopedWebTypecheckPath(file))
-    .map((file) => resolve(cwd, file))
-    .filter((absPath) => existsSync(absPath));
+  const absFiles = present(normalized.filter((file) => isScopedWebTypecheckPath(file)));
 
   if (absFiles.length === 0) {
     return {
@@ -190,9 +199,25 @@ export function collectChangedTypecheckTargets({
       reason: "변경된 웹·루트 TypeScript 소스 파일이 없어 로컬 변경 범위 검사를 건너뜁니다.",
       files: [],
       ownProjects,
+      apiWebFiles,
     };
   }
-  return { mode: "scoped", reason: null, files: absFiles, ownProjects };
+  return { mode: "scoped", reason: null, files: absFiles, ownProjects, apiWebFiles };
+}
+
+/** `apiWebFiles`를 서버에 맞춘 설정으로 검사한다. 전이 import를 포함해 진단이 하나라도 있으면 실패한다. */
+export function runApiWebTestTypecheck(apiWebFiles, { project, scratchDir }) {
+  if (apiWebFiles.length === 0) return 0;
+  const scoped = buildScopedTsconfig({ project, files: apiWebFiles, scratchDir, name: "tsconfig.api-web.json", overrides: API_WEB_COMPILER_OPTIONS });
+  const report = runTsgoTypecheck(
+    { project: scoped, scope: "changed-only" },
+    { ...resolveFullWebNativeCommand({ scope: "changed-only", project: scoped }), cwd: dirname(project) },
+  );
+  const { diagnostics } = report;
+  for (const { file = "(전역)", line = 0, column = 0, code, message } of diagnostics) process.stdout.write(`${file}(${line},${column}) TS${code}: ${message}\n`);
+  if (diagnostics.length > 0) return 1;
+  process.stdout.write(`[typecheck-shards] 서버와 웹을 함께 부르는 시험 ${apiWebFiles.length}개: 서버에 맞춘 설정으로 타입 검사 통과\n`);
+  return 0;
 }
 
 /** `ownProjects`를 자기 tsconfig와 그 참조로 검사한다. 하나라도 실패하면 그 종료 코드를 돌려준다. */
@@ -216,9 +241,9 @@ function readBaseTsconfig(projectPath) {
 
 /**
  * 원본 tsconfig를 extends하면서 변경 파일 + 프로젝트의 ambient .d.ts 선언만 루트로 삼는 임시 tsconfig를 생성한다.
- * TypeScript가 변경 파일의 모든 import를 전이적으로 로드하므로 타입 엄격도는 100% 동일하다.
+ * TypeScript가 변경 파일의 모든 import를 전이적으로 로드하므로, `overrides`를 주지 않으면 타입 엄격도는 100% 동일하다.
  */
-export function buildScopedTsconfig({ project, files, scratchDir }) {
+export function buildScopedTsconfig({ project, files, scratchDir, name = "tsconfig.changed-only.json", overrides = {} }) {
   const projectDir = dirname(project);
   const baseConfig = readBaseTsconfig(project);
   const ambientFiles = Array.isArray(baseConfig.files)
@@ -255,6 +280,7 @@ export function buildScopedTsconfig({ project, files, scratchDir }) {
     ...(hasApiWebIntegration ? { experimentalDecorators: true } : {}),
     ...(baseTypeRoots ? { typeRoots: baseTypeRoots } : {}),
     ...(needsNodeTypes ? { types: ["node"] } : {}),
+    ...overrides,
   };
   const scopedConfig = {
     extends: project,
@@ -265,7 +291,7 @@ export function buildScopedTsconfig({ project, files, scratchDir }) {
       ? { exclude: baseConfig.exclude.map((entry) => (typeof entry === "string" ? resolve(projectDir, entry) : entry)) }
       : {}),
   };
-  const scopedPath = resolve(scratchDir, "tsconfig.changed-only.json");
+  const scopedPath = resolve(scratchDir, name);
   writeFileSync(scopedPath, `${JSON.stringify(scopedConfig, null, 2)}\n`);
   return scopedPath;
 }

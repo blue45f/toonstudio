@@ -433,12 +433,12 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         id: "dynamic-text-style",
         live: true,
         title: {
-          ko: "동적 글자를 켜고 꺼도 속성이 남음",
-          en: "Character attributes survive the dynamic text switch",
+          ko: "대사의 줄 길이를 고르게 나누기",
+          en: "Even line lengths in dialogue",
         },
         detail: {
-          ko: "동적 글자를 켜거나 꺼도 문장·글꼴·크기·색은 지워지지 않아요.",
-          en: "Turning dynamic text on or off keeps the words, font, size, and color.",
+          ko: "줄 길이 고르게를 켜면 저절로 접히는 줄을 비슷한 길이로 나눠, 마지막 줄에 한 어절만 남지 않아요. 직접 나눈 줄은 그대로예요.",
+          en: "Even line lengths splits wrapped lines into similar lengths, so the last line isn't left with a single word. Your own line breaks stay.",
         },
       },
       {

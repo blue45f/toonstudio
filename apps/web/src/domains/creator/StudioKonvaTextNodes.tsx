@@ -1,19 +1,20 @@
-import { Group as KGroup, Text as KText, TextPath as KTextPath } from "react-konva/lib/ReactKonvaCore";
+import { useLayoutEffect, useRef } from "react";
+import { Group as KGroup, Rect as KRect, Text as KText, TextPath as KTextPath } from "react-konva/lib/ReactKonvaCore";
 
 import {
+  BUBBLE_TEXT_MEASURER,
   verticalBlockAlign,
   verticalTextItemGeometry,
   verticalTextLayout,
 } from "./lettering/studio-bubble-text-runtime";
 import {
-  planDialogueRubyOverlayPlacements,
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
 } from "./lettering/studio-dialogue-ruby-layout";
+import { studioTextLines, studioTextNeedsLines, studioTextWidth } from "./lettering/studio-element-lines";
+import { StudioKonvaLineLetters } from "./lettering/StudioKonvaLineLetters";
 import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
-import { planStudioGlyphOffsetPlacements } from "./lettering/studio-glyph-offset";
-import { planStudioTextRangeRuns } from "./lettering/studio-text-range-runs";
-import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
+import { computeTextBoxBackgroundRect, computeTextScaleTransform, hasStudioTextBoxStyle, readStudioTextBoxStyleFromElement } from "./lettering/studio-text-box-style";
 import { layoutTextInShape, readShapeFlowOutline, resolveStudioTextShapeFlow } from "./lettering/studio-text-shape-flow";
 import {
   buildTextPathData,
@@ -28,6 +29,7 @@ import {
 } from "./workspace/gradient-engine";
 import { textNodeProps } from "./workspace/node-props";
 import { toKonvaSkewAttrs } from "./workspace/skew";
+import { useStudioCanvasFontFamily } from "./workspace/studio-font-epoch";
 
 import type { El } from "./studio-element-model";
 import type Konva from "konva";
@@ -58,11 +60,86 @@ export interface StudioKonvaTextNodeProps extends StudioKonvaTextInteractionProp
   el: Extract<El, { type: "text" }>;
 }
 
+/** 상자와 비율을 걷어내고 제자리(0, 0)에 똑바로 놓은 글자. */
+const WORDS_ONLY = {
+  x: 0, y: 0, rotation: 0, opacity: undefined, skewX: undefined, skewY: undefined, stickyNoteFill: undefined,
+  textBackgroundEnabled: undefined, textHorizontalRatio: undefined, textVerticalRatio: undefined,
+} as const;
+const nothing = () => undefined;
+
+/**
+ * 배경 상자나 가로·세로 비율이 있는 글자. 글자는 안쪽 묶음에 그려 비율을 주고, 고르고 옮기는 일은 바깥 묶음이 맡는다.
+ * 줄바꿈은 Konva가 글꼴을 재서 하므로, 상자는 실제로 그려진 글자의 크기를 재서 맞춘다.
+ */
+function StudioKonvaBoxedTextNode({
+  el, draggable, innerRef, onSelect, onEdit, onPatch, dragBoundFunc, onInteractionBegin, onInteractionEnd, onCommitTransform,
+}: StudioKonvaTextNodeProps) {
+  const style = readStudioTextBoxStyleFromElement(el);
+  const { scaleX, scaleY } = computeTextScaleTransform(style);
+  const words = useRef<Konva.Group>(null);
+  const box = useRef<Konva.Rect>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const drawn = words.current?.getClientRect({ skipTransform: true, skipShadow: true, skipStroke: true });
+      if (!drawn) return;
+      const area = { x: drawn.x * scaleX, y: drawn.y * scaleY, width: drawn.width * scaleX, height: drawn.height * scaleY };
+      const { x, y, width, height } = computeTextBoxBackgroundRect(area, style) ?? area;
+      box.current?.setAttrs({ x, y, width, height });
+    };
+    fit();
+    // 캔버스에서 고치는 동안에는 글자 노드만 바뀐다. 줄이 늘면 상자도 바로 따라간다.
+    const typed = words.current?.find<Konva.Text>("Text") ?? [];
+    for (const node of typed) node.on("textChange.box heightChange.box", fit);
+    return () => { for (const node of typed) node.off(".box"); };
+  });
+  return (
+    <KGroup
+      studioElementId={el.id}
+      key={el.id}
+      ref={innerRef}
+      x={el.x}
+      y={el.y}
+      width={el.width}
+      rotation={el.rotation}
+      opacity={el.opacity ?? 1}
+      {...toKonvaSkewAttrs(el)}
+      {...textNodeProps<Partial<El>>({ id: el.id, draggable, dragBoundFunc, onSelect, onEdit, onPatch, onInteractionBegin, onInteractionEnd })}
+      onTransformEnd={(event: Konva.KonvaEventObject<Event>) => onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })}
+    >
+      {/* 상자를 끈 글자도 이 네모로 누른 것을 받는다. */}
+      <KRect
+        ref={box}
+        fill={style.textBackgroundEnabled ? style.textBackgroundColor : "transparent"}
+        opacity={style.textBackgroundEnabled ? style.textBackgroundAlpha : 1}
+        cornerRadius={style.cardCornerPx ?? 0}
+      />
+      <KGroup ref={words} scaleX={scaleX} scaleY={scaleY} listening={false}>
+        <StudioKonvaWordsNode
+          el={{ ...el, ...WORDS_ONLY, id: "" }}
+          draggable={false}
+          innerRef={nothing}
+          onSelect={nothing}
+          onEdit={nothing}
+          onPatch={nothing}
+          dragBoundFunc={(position) => position}
+          onInteractionBegin={() => false}
+          onInteractionEnd={nothing}
+          onCommitTransform={nothing}
+        />
+      </KGroup>
+    </KGroup>
+  );
+}
+
+export function StudioKonvaTextNode(props: StudioKonvaTextNodeProps) {
+  return hasStudioTextBoxStyle(props.el) ? <StudioKonvaBoxedTextNode {...props} /> : <StudioKonvaWordsNode {...props} />;
+}
+
 export interface StudioKonvaStickerNodeProps extends StudioKonvaTextInteractionProps {
   el: Extract<El, { type: "sticker" }>;
 }
 
-export function StudioKonvaTextNode({
+function StudioKonvaWordsNode({
   el,
   draggable,
   innerRef,
@@ -74,6 +151,7 @@ export function StudioKonvaTextNode({
   onInteractionEnd,
   onCommitTransform,
 }: StudioKonvaTextNodeProps) {
+  const fontFamily = useStudioCanvasFontFamily(el.font ?? "Pretendard, sans-serif");
   const interactionProps = textNodeProps<Partial<El>>({
     id: el.id,
     draggable,
@@ -91,13 +169,13 @@ export function StudioKonvaTextNode({
     const pathAdvance = textPathAdvanceWidth({
       text: el.text,
       fontSize: el.fontSize,
-      fontFamily: el.font ?? "Pretendard, sans-serif",
+      fontFamily,
       fontStyle: el.fontStyle ?? "bold",
       letterSpacing: el.letterSpacing ?? 0,
     });
     return (
       <KTextPath
-        studioElementId={el.id}
+        studioElementId={el.id || undefined}
         key={el.id}
         ref={innerRef}
         text={el.text}
@@ -120,7 +198,7 @@ export function StudioKonvaTextNode({
         lineJoin="round"
         rotation={el.rotation}
         opacity={el.opacity ?? 1}
-        fontFamily={el.font ?? "Pretendard, sans-serif"}
+        fontFamily={fontFamily}
         fontStyle={el.fontStyle ?? "bold"}
         align={el.align ?? "left"}
         letterSpacing={el.letterSpacing ?? 0}
@@ -149,24 +227,35 @@ export function StudioKonvaTextNode({
     );
   }
 
-  const letterSpacingForWrap = el.letterSpacing ?? 0;
+  const gradient = el.fillType === "gradient"
+    ? el.gradient ?? legacyTextGradientToSpec(el.gradientColorStart, el.gradientColorEnd, el.gradientDirection)
+    : null;
+  const fontStyle = el.fontStyle ?? "bold";
+  const letterSpacing = el.letterSpacing ?? 0;
+  const lineHeight = el.lineHeight ?? 1;
+  const finish = {
+    stroke: el.stroke,
+    strokeWidth: el.strokeWidth ?? 0,
+    fillAfterStrokeEnabled: el.paintOrder !== "fill",
+    lineJoin: "round" as const,
+    shadowColor: el.shadowColor,
+    shadowBlur: el.shadowBlur,
+    shadowOffsetX: el.shadowOffsetX,
+    shadowOffsetY: el.shadowOffsetY,
+    shadowOpacity: el.shadowOpacity,
+    shadowEnabled: !!el.shadowColor && (el.shadowOpacity ?? 0) > 0,
+  };
   const rubySpans = readDialogueRubySpans(el.rubySpans);
   const shapeOutline = rubySpans ? undefined : readShapeFlowOutline(el);
   const shapeLayout = shapeOutline
-    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacingForWrap, el.lineHeight ?? 1, {
-        fontFamily: el.font, fontStyle: el.fontStyle,
+    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacing, lineHeight, {
+        fontFamily, fontStyle: el.fontStyle,
       })
     : null;
   if (shapeLayout) {
-    const fontFamily = el.font ?? "Pretendard, sans-serif";
-    const fontStyle = el.fontStyle ?? "bold";
-    const gradient = el.fillType === "gradient"
-      ? el.gradient ?? legacyTextGradientToSpec(el.gradientColorStart, el.gradientColorEnd, el.gradientDirection)
-      : null;
-    const shadowEnabled = !!el.shadowColor && (el.shadowOpacity ?? 0) > 0;
     return (
       <KGroup
-        studioElementId={el.id}
+        studioElementId={el.id || undefined}
         key={el.id}
         ref={innerRef}
         rotation={el.rotation}
@@ -198,66 +287,22 @@ export function StudioKonvaTextNode({
               fontSize={el.fontSize}
               fill={gradient ? undefined : el.fill}
               {...konvaGradientProps(gradient, { x: -x, y: -y, width: shapeLayout.width, height: shapeLayout.height })}
-              stroke={el.stroke}
-              strokeWidth={el.strokeWidth ?? 0}
-              fillAfterStrokeEnabled={el.paintOrder !== "fill"}
-              lineJoin="round"
+              {...finish}
               fontFamily={fontFamily}
               fontStyle={fontStyle}
-              letterSpacing={letterSpacingForWrap}
-              shadowColor={el.shadowColor}
-              shadowBlur={el.shadowBlur}
-              shadowOffsetX={el.shadowOffsetX}
-              shadowOffsetY={el.shadowOffsetY}
-              shadowOpacity={el.shadowOpacity}
-              shadowEnabled={shadowEnabled}
+              letterSpacing={letterSpacing}
             />
           );
         })}
       </KGroup>
     );
   }
-  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
-  const text = shapeFlow.inShape
-    ? shapeFlow.text
-    : el.wrapInBox && !rubySpans
-      ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacingForWrap)
-      : el.text;
-  const fontFamily = el.font ?? "Pretendard, sans-serif";
-  const fontStyle = el.fontStyle ?? "bold";
-  const letterSpacing = el.letterSpacing ?? 0;
-  const lineHeight = el.lineHeight ?? 1;
-  const align = shapeFlow.align;
-  const fill = el.fillType === "gradient" ? undefined : el.fill;
-  const gradientProps =
-    el.fillType === "gradient"
-      ? konvaGradientProps(
-          el.gradient ?? legacyTextGradientToSpec(el.gradientColorStart, el.gradientColorEnd, el.gradientDirection),
-          estimateTextGradientBBox({
-            width: el.width,
-            text,
-            fontSize: el.fontSize,
-            lineHeight,
-          }),
-        )
-      : {};
-  const shadowEnabled = !!el.shadowColor && (el.shadowOpacity ?? 0) > 0;
-
-  // rubySpans is a stable element-model field; base stays one KText and each horizontal reading is
-  // a smaller overlay Text centered on its annotated segment.
-  const rubyOverlays = rubySpans
-    ? planDialogueRubyOverlayPlacements(text, rubySpans, {
-        fontSize: el.fontSize,
-        letterSpacing,
-        textWidth: el.width,
-        align,
-      })
-    : [];
-
-  if (rubyOverlays.length > 0) {
+  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans, studioTextWidth(el, fontFamily, BUBBLE_TEXT_MEASURER));
+  if (!shapeFlow.inShape && studioTextNeedsLines(el)) {
+    const layout = studioTextLines(el, fontFamily, BUBBLE_TEXT_MEASURER);
     return (
       <KGroup
-        studioElementId={el.id}
+        studioElementId={el.id || undefined}
         key={el.id}
         ref={innerRef}
         x={el.x}
@@ -271,158 +316,22 @@ export function StudioKonvaTextNode({
           onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })
         }
       >
-        <KText
-          text={text}
-          x={0}
-          y={0}
-          width={el.width}
-          fontSize={el.fontSize}
-          fill={fill}
-          {...gradientProps}
-          stroke={el.stroke}
-          strokeWidth={el.strokeWidth ?? 0}
-          fillAfterStrokeEnabled={el.paintOrder !== "fill"}
-          lineJoin="round"
+        <StudioKonvaLineLetters
+          layout={layout}
           fontFamily={fontFamily}
-          fontStyle={fontStyle}
-          align={align}
           letterSpacing={letterSpacing}
-          lineHeight={lineHeight}
-          shadowColor={el.shadowColor}
-          shadowBlur={el.shadowBlur}
-          shadowOffsetX={el.shadowOffsetX}
-          shadowOffsetY={el.shadowOffsetY}
-          shadowOpacity={el.shadowOpacity}
-          shadowEnabled={shadowEnabled}
+          fill={el.fill}
+          gradient={gradient && { spec: gradient, width: Math.max(1, el.width), height: Math.max(el.fontSize * 1.3, layout.height) }}
+          finish={finish}
         />
-        {rubyOverlays.map((placement) => (
-          <KText
-            key={`ruby-${placement.start}-${placement.end}-${placement.ruby}`}
-            text={placement.ruby}
-            x={placement.x}
-            y={placement.y}
-            width={Math.max(placement.baseWidth, 1)}
-            align="center"
-            wrap="none"
-            fontSize={placement.rubyFontSize}
-            fontFamily={fontFamily}
-            fontStyle={fontStyle}
-            // Solid fill only — gradient on tiny ruby overlays is out of MVP scope.
-            fill={el.fill}
-            // listening=false so selection/transform stay on the group, not tiny ruby hits.
-            listening={false}
-          />
-        ))}
       </KGroup>
     );
   }
-
-  const rangeRuns = !shapeFlow.inShape && !el.wrapInBox && !rubySpans && el.fillType !== "gradient"
-    ? planStudioTextRangeRuns({
-      text,
-      fontSize: el.fontSize,
-      fill: el.fill,
-      fontStyle,
-      letterSpacing,
-      align,
-      boxWidth: el.width,
-      dominantBaseline: el.dominantBaseline,
-      alignmentBaseline: el.alignmentBaseline,
-      ranges: el.rangeFormats,
-    })
-    : null;
-  if (rangeRuns) {
-    return (
-      <KGroup
-        studioElementId={el.id}
-        key={el.id}
-        ref={innerRef}
-        x={el.x}
-        y={el.y - studioTextRaisedPx(el)}
-        width={el.width}
-        rotation={el.rotation}
-        opacity={el.opacity ?? 1}
-        {...toKonvaSkewAttrs(el)}
-        {...interactionProps}
-        onTransformEnd={(event: Konva.KonvaEventObject<Event>) =>
-          onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })
-        }
-      >
-        {rangeRuns.map((run, index) => (
-          <KText
-            key={`${index}-${run.text}`}
-            text={run.text}
-            x={run.x}
-            y={run.y}
-            fontSize={run.fontSize}
-            fill={run.fill}
-            fontFamily={fontFamily}
-            fontStyle={run.fontStyle ?? fontStyle}
-            wrap="none"
-          />
-        ))}
-      </KGroup>
-    );
-  }
-
-  const glyphPlacements = !shapeFlow.inShape && !el.wrapInBox && !rubySpans
-    ? planStudioGlyphOffsetPlacements({
-      text,
-      fontSize: el.fontSize,
-      letterSpacing,
-      align,
-      boxWidth: el.width,
-      offsets: el.glyphOffsets,
-    })
-    : null;
-  if (glyphPlacements) {
-    return (
-      <KGroup
-        studioElementId={el.id}
-        key={el.id}
-        ref={innerRef}
-        x={el.x}
-        y={el.y - studioTextRaisedPx(el)}
-        width={el.width}
-        rotation={el.rotation}
-        opacity={el.opacity ?? 1}
-        {...toKonvaSkewAttrs(el)}
-        {...interactionProps}
-        onTransformEnd={(event: Konva.KonvaEventObject<Event>) =>
-          onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })
-        }
-      >
-        {glyphPlacements.map((glyph, index) => (
-          <KText
-            key={`${index}-${glyph.char}`}
-            text={glyph.char}
-            x={glyph.x}
-            y={glyph.y}
-            fontSize={el.fontSize}
-            fill={fill}
-            {...gradientProps}
-            stroke={el.stroke}
-            strokeWidth={el.strokeWidth ?? 0}
-            fillAfterStrokeEnabled={el.paintOrder !== "fill"}
-            lineJoin="round"
-            fontFamily={fontFamily}
-            fontStyle={fontStyle}
-            wrap="none"
-            shadowColor={el.shadowColor}
-            shadowBlur={el.shadowBlur}
-            shadowOffsetX={el.shadowOffsetX}
-            shadowOffsetY={el.shadowOffsetY}
-            shadowOpacity={el.shadowOpacity}
-            shadowEnabled={shadowEnabled}
-          />
-        ))}
-      </KGroup>
-    );
-  }
+  const text = shapeFlow.inShape ? shapeFlow.text : el.text;
 
   return (
     <KText
-      studioElementId={el.id}
+      studioElementId={el.id || undefined}
       key={el.id}
       ref={innerRef}
       text={text}
@@ -430,25 +339,16 @@ export function StudioKonvaTextNode({
       y={el.y - studioTextRaisedPx(el)}
       width={el.width}
       fontSize={el.fontSize}
-      fill={fill}
-      {...gradientProps}
-      stroke={el.stroke}
-      strokeWidth={el.strokeWidth ?? 0}
-      fillAfterStrokeEnabled={el.paintOrder !== "fill"}
-      lineJoin="round"
+      fill={gradient ? undefined : el.fill}
+      {...konvaGradientProps(gradient, estimateTextGradientBBox({ width: el.width, text, fontSize: el.fontSize, lineHeight }))}
+      {...finish}
       rotation={el.rotation}
       opacity={el.opacity ?? 1}
       fontFamily={fontFamily}
       fontStyle={fontStyle}
-      align={align}
+      align={shapeFlow.align}
       letterSpacing={letterSpacing}
       lineHeight={lineHeight}
-      shadowColor={el.shadowColor}
-      shadowBlur={el.shadowBlur}
-      shadowOffsetX={el.shadowOffsetX}
-      shadowOffsetY={el.shadowOffsetY}
-      shadowOpacity={el.shadowOpacity}
-      shadowEnabled={shadowEnabled}
       {...toKonvaSkewAttrs(el)}
       {...interactionProps}
       onTransformEnd={(event) => onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })}
@@ -479,7 +379,7 @@ function StudioKonvaVerticalTextNode({
   interactionProps: Record<string, unknown>;
   onCommitTransform: StudioKonvaTextInteractionProps["onCommitTransform"];
 }) {
-  const fontFamily = el.font ?? "Pretendard, sans-serif";
+  const fontFamily = useStudioCanvasFontFamily(el.font ?? "Pretendard, sans-serif");
   const fontStyle = el.fontStyle ?? "bold";
   const lineHeight = el.lineHeight ?? 1.4;
   const letterSpacing = el.letterSpacing ?? 0;
@@ -509,7 +409,7 @@ function StudioKonvaVerticalTextNode({
 
   return (
     <KGroup
-      studioElementId={el.id}
+      studioElementId={el.id || undefined}
       key={el.id}
       ref={innerRef}
       x={el.x}

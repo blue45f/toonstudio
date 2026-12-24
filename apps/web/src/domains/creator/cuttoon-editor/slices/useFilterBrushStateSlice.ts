@@ -327,7 +327,6 @@ export function useFilterBrushStateSlice({
       presetId,
       text: "아이디어",
     });
-    // Sticky notes ride the TextEl pipeline; stickyNoteFill is presentation metadata for hosts.
     addEl(note);
   }
   /** Photoshop/CSP foreground-background pair — X swaps. */

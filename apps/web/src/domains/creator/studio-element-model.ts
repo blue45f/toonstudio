@@ -309,7 +309,7 @@ export interface TextEl {
   gradientDirection?: "vertical" | "horizontal";
   gradient?: StudioGradientSpec; // 멀티스톱 그라데이션(엔진) — 있으면 위 2색 레거시 필드보다 우선.
   textPath?: TextPathConfig; // 곡선 텍스트(아치/물결/원) — 미설정/none이면 직선.
-  /** 가로쓰기에서 상자 너비 안에 줄을 나눈다. 세로쓰기·루비는 기존 조판을 유지한다. */
+  /** 예전 원고에만 있다. 글은 언제나 상자 너비에서 접히므로 그리기는 이 값을 읽지 않는다. */
   wrapInBox?: boolean;
   /** 가로쓰기 글자를 너비와 같은 지름의 원 안에 흘린다. */
   flowInsideCircle?: boolean;
@@ -330,7 +330,7 @@ export interface TextEl {
   alignmentBaseline?: "alphabetic" | "central" | "hanging";
   /** 줄바꿈 없는 가로쓰기에서 글자마다 제자리를 벗어나는 거리. 전부 0이면 생략한다. */
   glyphOffsets?: readonly { readonly dx: number; readonly dy: number }[];
-  /** 동적 글자. 켜고 꺼도 글꼴·크기·색은 지워지지 않는다. */
+  /** 줄 길이 고르게. 저절로 접히는 줄을 비슷한 길이로 나눈다. */
   dynamicText?: boolean;
   /** Lossless dialogue ruby annotations. Rendering/exporters must report unsupported spans. */
   rubySpans?: readonly StudioDialogueRubySpan[];
@@ -342,11 +342,22 @@ export interface TextEl {
   stickyNoteFill?: string;
   /** 이 글자를 꾸민 효과음 프리셋. 이야기 편집기가 효과음 글자를 알아보고 다시 꾸밀 때 읽는다. */
   sfxPresetId?: string;
+  /** 글자 뒤에 까는 색 상자. 읽을 때는 `readStudioTextBoxStyleFromElement`를 쓴다. */
+  textBackgroundEnabled?: boolean;
+  textBackgroundColor?: string;
+  textBackgroundAlpha?: number;
+  textBackgroundPaddingPx?: number;
+  /** 글자의 가로·세로 비율(%). 없으면 100이다. */
+  textHorizontalRatio?: number;
+  textVerticalRatio?: number;
   skewX?: number; // 가로 기울임(도, -60..60) — studio-skew 직렬화 규약. 미설정=0.
   skewY?: number; // 세로 기울임(도) — studio-skew 직렬화 규약. 미설정=0.
 }
 
 export interface BubbleEl {
+  /** 대사의 가로·세로 비율(%). 없으면 100이다. */
+  textHorizontalRatio?: number;
+  textVerticalRatio?: number;
   id: string;
   type: "bubble";
   variant: BubbleVariant;
@@ -369,6 +380,8 @@ export interface BubbleEl {
   rubySpans?: readonly StudioDialogueRubySpan[];
   /** Optional range-local typography retained independently of the base text style. */
   rangeFormats?: readonly StudioDialogueRangeFormat[];
+  /** 줄 길이 고르게. 저절로 접히는 줄을 비슷한 길이로 나눈다. */
+  dynamicText?: boolean;
   align?: "left" | "center" | "right";
   fontStyle?: "normal" | "bold" | "italic" | "bold italic";
   tailXRatio?: number;

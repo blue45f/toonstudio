@@ -28,6 +28,14 @@ const inspectorSources = [
     source: readFileSync(new URL("./StudioCanvasGridRow.tsx", import.meta.url), "utf8"),
   },
   {
+    file: "StudioTextAlignButtons.tsx",
+    source: readFileSync(new URL("../lettering/StudioTextAlignButtons.tsx", import.meta.url), "utf8"),
+  },
+  {
+    file: "StudioBalancedLinesSwitch.tsx",
+    source: readFileSync(new URL("../lettering/StudioBalancedLinesSwitch.tsx", import.meta.url), "utf8"),
+  },
+  {
     file: "StudioPercentGuideControls.tsx",
     source: readFileSync(
       new URL("../StudioPercentGuideControls.tsx", import.meta.url),
@@ -101,16 +109,14 @@ describe("Studio inspector accessibility boundary", () => {
   });
 
   it("exposes exclusive text alignment and text fill choices as pressed-state buttons", () => {
-    const selectionSource = inspectorSources.find(
-      ({ file }) => file === "StudioInspectorSelectionSection.tsx",
+    const alignSource = inspectorSources.find(
+      ({ file }) => file === "StudioTextAlignButtons.tsx",
     )?.source;
     const shapeSource = inspectorSources.find(
       ({ file }) => file === "StudioInspectorShapeSection.tsx",
     )?.source;
 
-    expect(selectionSource).toContain(
-      'aria-pressed={(selected.align ?? "center") === a.v}',
-    );
+    expect(alignSource).toContain("aria-pressed={drawn === side}");
     expect(shapeSource).toContain(
       'aria-pressed={(selected.fillType ?? "solid") === mode.v}',
     );

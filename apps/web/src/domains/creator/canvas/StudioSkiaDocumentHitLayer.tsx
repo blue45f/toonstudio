@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Shape } from "react-konva/lib/ReactKonvaCore";
 
 import { canSelectStudioCanvasElement } from "./studio-canvas-element-selection";
+import { noteStudioPress } from "./studio-double-press";
 import { createStudioSkiaDocumentHitIndex } from "./studio-skia-document-hit-index";
 
 import type { StudioCanvasElementSelectionState } from "./studio-canvas-element-selection";
@@ -62,7 +63,9 @@ export function StudioSkiaDocumentHitLayer({
       // The existing Stage background path owns empty-click deselection and marquee start.
       name: element ? "skia-document-hit-proxy" : "bg",
     });
-    if (element && select && canSelectStudioCanvasElement(selectionState)) onSelect(element.id, event);
+    if (!element || !select || !canSelectStudioCanvasElement(selectionState)) return;
+    noteStudioPress(element.id, event.evt.timeStamp);
+    onSelect(element.id, event);
   };
 
   return (

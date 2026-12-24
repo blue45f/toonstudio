@@ -12,7 +12,10 @@ import type {
   StrokeStyle,
 } from "../brush/studio-stroke-shapes";
 import type { BubbleTailSpec } from "../lettering/studio-bubble-path";
+import type { StudioBubbleWords } from "../lettering/studio-bubble-words";
 import type { StudioRubySpanInput } from "../lettering/studio-dialogue-ruby-layout";
+import type { StudioLineLayout } from "../lettering/studio-line-layout";
+import type { ShapeFlowLayout } from "../lettering/studio-text-shape-flow";
 import type { TextPathConfig } from "../lettering/studio-text-path";
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { BubbleVariant } from "../studio-assets";
@@ -98,8 +101,17 @@ export interface SvgTextElLike extends SvgElMeta, SkewFields {
   dominantBaseline?: "alphabetic" | "central" | "hanging" | "ideographic";
   alignmentBaseline?: "alphabetic" | "central" | "hanging";
   rangeFormats?: readonly import("../studio-element-model").StudioDialogueRangeFormat[];
+  glyphOffsets?: readonly { readonly dx: number; readonly dy: number }[];
+  dynamicText?: boolean;
   textPath?: TextPathConfig;
   rubySpans?: readonly StudioRubySpanInput[];
+  textBackgroundEnabled?: boolean;
+  textBackgroundColor?: string;
+  textBackgroundAlpha?: number;
+  textBackgroundPaddingPx?: number;
+  textHorizontalRatio?: number;
+  textVerticalRatio?: number;
+  stickyNoteFill?: string;
 }
 
 export interface SvgBubbleElLike extends SvgElMeta {
@@ -117,6 +129,7 @@ export interface SvgBubbleElLike extends SvgElMeta {
   tail?: "left" | "right" | "none";
   tailDirection?: "bottom" | "top" | "left" | "right";
   extraTails?: BubbleTailSpec[];
+  dynamicText?: boolean;
   font?: string;
   fontSize?: number;
   lineHeight?: number;
@@ -136,7 +149,12 @@ export interface SvgBubbleElLike extends SvgElMeta {
   shadowOpacity?: number;
   starAmplitude?: number;
   customShapePoints?: number[];
+  autoShrinkText?: boolean;
+  autoShrinkMinFontSize?: number;
+  rangeFormats?: readonly import("../studio-element-model").StudioDialogueRangeFormat[];
   rubySpans?: readonly StudioRubySpanInput[];
+  textHorizontalRatio?: number;
+  textVerticalRatio?: number;
 }
 
 export interface SvgFrameElLike extends SvgElMeta {
@@ -262,6 +280,22 @@ export type SvgExportTheme = "classic" | "soft" | "vivid";
  */
 export type SvgExportWetPaperBake = "bake" | "base-wash";
 
+export interface SvgBubbleLettering {
+  readonly words: StudioBubbleWords;
+  /** 세로쓰기는 열로 놓으므로 없다. */
+  readonly lines: { readonly layout: StudioLineLayout; readonly lift: number } | null;
+}
+
+/** 요소 id마다 미리 정한 줄과 글자 자리. */
+export interface SvgLettering {
+  readonly texts: ReadonlyMap<string, StudioLineLayout>;
+  /** 원이나 삼각형 안에 흘린 글을 줄마다 나눈 것. */
+  readonly flows: ReadonlyMap<string, string>;
+  /** 다른 도형 안에 흘린 글의 줄과 자리. */
+  readonly shapes: ReadonlyMap<string, ShapeFlowLayout>;
+  readonly bubbles: ReadonlyMap<string, SvgBubbleLettering>;
+}
+
 export interface SvgExportPageInput {
   width: number;
   height: number;
@@ -273,6 +307,8 @@ export interface SvgExportPageInput {
   clipPanels?: readonly SvgFrameElLike[];
   groups?: readonly LayerGroup[];
   theme?: SvgExportTheme;
+  /** 미리 정한 대사의 줄과 자리. 없으면 이 자리에서 잰다. 워커에는 글꼴이 없어 꼭 넘겨야 한다. */
+  lettering?: SvgLettering;
   wetPaperBake?: SvgExportWetPaperBake;
   /**
    * 무엇을 그대로 옮길 수 있는지(`skipped`·`elementCount`)만 볼 때 켠다. 젖은 종이를 굽지 않고 브러시 질감 PNG도 만들지
@@ -320,6 +356,7 @@ export interface ExportCtx {
   skips: SvgExportSkip[];
   fonts: Set<string>;
   theme: SvgExportTheme;
+  lettering: SvgLettering;
   brushTextureAssets: Map<string, Readonly<{ symbolId: string; size: number }>>;
   brushTextureAssetsByAlphaMap: Map<
     StudioBrushTipAlphaMap,

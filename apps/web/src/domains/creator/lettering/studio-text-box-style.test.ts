@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { createStudioStickyNoteElement } from "../workspace/sticky-note";
 import {
   computeTextBoxBackgroundRect,
   computeTextScaleTransform,
+  hasStudioTextBoxStyle,
   normalizeStudioTextBoxStyle,
+  readStudioTextBoxStyleFromElement,
   searchAndReplaceStoryDialogues,
 } from "./studio-text-box-style";
 
@@ -50,6 +53,25 @@ describe("studio-text-box-style", () => {
       { ...normalized, textBackgroundEnabled: false },
     );
     expect(disabledRect).toBeNull();
+  });
+
+  it("스티키 노트의 카드도 글자 배경 상자로 읽는다", () => {
+    const note = createStudioStickyNoteElement({ x: 0, y: 0, presetId: "mint" });
+    expect(hasStudioTextBoxStyle(note)).toBe(true);
+    const card = computeTextBoxBackgroundRect({ x: 0, y: 0, width: 200, height: 22 }, readStudioTextBoxStyleFromElement(note));
+    expect(card).toMatchObject({ x: -16, y: -16, width: 232, height: 128, hexColor: "#bbf7d0", alpha: 1, cornerRadius: 4 });
+    // 글이 길면 카드도 길어지고, 패널에서 고른 색과 여백이 처음 색보다 앞선다.
+    const styled = readStudioTextBoxStyleFromElement({ ...note, textBackgroundColor: "#112233", textBackgroundPaddingPx: 4 });
+    expect(computeTextBoxBackgroundRect({ x: 0, y: 0, width: 200, height: 300 }, styled)).toMatchObject({ height: 308, hexColor: "#112233" });
+    expect(hasStudioTextBoxStyle({ ...note, textBackgroundEnabled: false })).toBe(false);
+  });
+
+  it("아무것도 바꾸지 않은 글자와 다른 도형 안에 흘린 글에는 상자도 비율도 없다", () => {
+    const plain = { type: "text", text: "가", width: 100 };
+    expect(hasStudioTextBoxStyle(plain)).toBe(false);
+    expect(hasStudioTextBoxStyle({ ...plain, textBackgroundEnabled: true, textBackgroundAlpha: 0 })).toBe(false);
+    expect(hasStudioTextBoxStyle({ ...plain, textHorizontalRatio: 90 })).toBe(true);
+    expect(hasStudioTextBoxStyle({ ...plain, textHorizontalRatio: 90, textBackgroundEnabled: true, flowShapeId: "cloud" })).toBe(false);
   });
 
   it("대사 검색·치환이 일반 문자열·정규식·대소문자·온전한 단어·화자·페이지 필터를 지원한다", () => {

@@ -10,6 +10,7 @@ import {
   ensureStudioDocumentFontStylesheet,
   type StudioFontBearingElementLike,
 } from "../../workspace/preset-font-loading";
+import { useStudioCanvasFontFamily } from "../../workspace/studio-font-epoch";
 import { useStudioDocumentFontLoading } from "./useStudioDocumentFontLoading";
 
 function deferred() {
@@ -63,6 +64,30 @@ describe("useStudioDocumentFontLoading", () => {
     unmount();
     fonts.dispatchEvent(new Event("loadingdone"));
     expect(nextStage.batchDraw).toHaveBeenCalledTimes(1);
+  });
+
+  it("글꼴이 도착하면 캔버스에 줄 이름을 바꿔 폭부터 다시 재게 한다", () => {
+    const options = fixture();
+    const { result } = renderHook(() => {
+      useStudioDocumentFontLoading(options);
+      return useStudioCanvasFontFamily("Pretendard, sans-serif");
+    });
+    const before = result.current;
+    act(() => { fonts.dispatchEvent(new Event("loadingdone")); });
+    // 앞의 글꼴이 그대로 있어 모양은 같고, 이름만 달라진다.
+    expect(result.current).toMatch(/^Pretendard, sans-serif, studio-font-\d+$/u);
+    expect(result.current).not.toBe(before);
+  });
+
+  it("원고가 쓰는 이름의 글꼴을 등록했으면 한 번 더 칠해 부르게 한다", () => {
+    const options = fixture();
+    vi.stubGlobal("FontFace", class { constructor(readonly family: string) {} });
+    const added: { family: string }[] = [];
+    Object.assign(fonts, { add: (face: { family: string }) => added.push(face), [Symbol.iterator]: () => added[Symbol.iterator]() });
+    renderHook(() => useStudioDocumentFontLoading(options));
+    expect(added.map(({ family }) => family)).toEqual(["Pretendard"]);
+    expect(options.stageRef.current.batchDraw).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 
   it("updates one stylesheet for late document fonts and repaints when its new href finishes", async () => {

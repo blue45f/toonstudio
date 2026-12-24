@@ -7,7 +7,7 @@
  * - ev_4571415adae1548e2078cdaf17fdc17fc7b43d1c9bdbbb5a58461c885bbdd64d
  *
  * 클린룸 구현 원칙:
- * - 자폭(가로 비율, TextHorizontalRatio) 및 장평(세로 비율, TextVerticalRatio)을 50%~200% 범위로 정규화한다.
+ * - 글자의 가로 비율(장평, TextHorizontalRatio)과 세로 비율(TextVerticalRatio)을 50%~200% 범위로 정규화한다.
  * - 텍스트 배경 상자 색상·알파(0..1)·여백을 계산해 비파괴 배경 사각형 기술자를 반환한다.
  * - 대사 일괄 검색·치환은 일반 문자열/정규식, 대소문자 구분, 유니코드 온전한 단어 일치,
  *   화자·페이지 필터를 지원하며 잘못된 정규식이나 0길이 무한 루프 패턴을 예외 없이 안전하게 차단한다.
@@ -24,10 +24,16 @@ export interface StudioTextBoxStyle {
   readonly textBackgroundAlpha: number;
   /** 배경 상자 안쪽 여백(px, 0..48, 기본 6). */
   readonly textBackgroundPaddingPx: number;
-  /** CSP TextHorizontalRatio — 자폭(가로 스케일 백분율, 50..200, 기본 100). */
+  /** 장평. 글자의 가로 비율(50..200%, 기본 100). */
   readonly textHorizontalRatio: number;
-  /** CSP TextVerticalRatio — 장평(세로 스케일 백분율, 50..200, 기본 100). */
+  /** 글자의 세로 비율(50..200%, 기본 100). */
   readonly textVerticalRatio: number;
+}
+
+/** 스티키 노트의 카드에만 있는 가장 낮은 높이와 모서리. 저장하지 않는다. */
+export interface StudioTextCardShape {
+  readonly cardMinHeightPx?: number;
+  readonly cardCornerPx?: number;
 }
 
 export const STUDIO_TEXT_SCALE_RATIO_RANGE = Object.freeze({
@@ -53,6 +59,7 @@ export interface StudioTextBoxBackgroundRect {
   readonly fillRgba: string;
   readonly hexColor: string;
   readonly alpha: number;
+  readonly cornerRadius?: number;
 }
 
 export interface StoryDialogueElementMeta {
@@ -168,24 +175,26 @@ export function normalizeStudioTextBoxStyle(raw: unknown): StudioTextBoxStyle {
   };
 }
 
-/** TextEl 또는 BubbleEl에서 텍스트 박스·장평·자폭 속성을 읽는다. */
-export function readStudioTextBoxStyleFromElement(element: unknown): StudioTextBoxStyle {
-  return normalizeStudioTextBoxStyle(element);
+/** 스티키 노트의 카드. 저장된 카드 색을 글자 배경 상자로 읽어, 상자를 그리는 곳이면 어디서나 카드가 나온다. */
+const STICKY_CARD = { textBackgroundEnabled: true, textBackgroundAlpha: 1, textBackgroundPaddingPx: 16 };
+
+/** 글자나 말풍선에서 배경 상자와 가로·세로 비율을 읽는다. */
+export function readStudioTextBoxStyleFromElement(element: unknown): StudioTextBoxStyle & StudioTextCardShape {
+  const { stickyNoteFill, flowShapeId } = (element ?? {}) as { stickyNoteFill?: unknown; flowShapeId?: unknown };
+  // 다른 도형 안에 흘린 글은 그 도형이 자리를 정한다.
+  if (typeof flowShapeId === "string") return DEFAULT_STUDIO_TEXT_BOX_STYLE;
+  if (typeof stickyNoteFill !== "string") return normalizeStudioTextBoxStyle(element);
+  const card = normalizeStudioTextBoxStyle({ textBackgroundColor: stickyNoteFill, ...STICKY_CARD, ...(element as object) });
+  return { ...card, cardMinHeightPx: 128, cardCornerPx: 4 };
 }
 
-/** patchEl에 전달할 수 있는 타입 안전한 부분 패치 객체를 만든다. */
-export function toStudioTextBoxStyleElementPatch(
-  elementId: string,
-  patch: Partial<StudioTextBoxStyle>,
-): Partial<El> {
-  const carrier: Partial<TextEl> & Partial<StudioTextBoxStyle> = {
-    id: elementId,
-    ...patch,
-  };
-  return carrier;
+/** 배경 상자나 비율이 있어 글자만 그려서는 안 되는지. */
+export function hasStudioTextBoxStyle(element: unknown): boolean {
+  const style = readStudioTextBoxStyleFromElement(element);
+  return (style.textBackgroundEnabled && style.textBackgroundAlpha > 0) || style.textHorizontalRatio !== 100 || style.textVerticalRatio !== 100;
 }
 
-/** 장평·자폭 비율로부터 2D 스케일 계수 및 CSS transform 문자열을 산출한다. */
+/** 글자의 가로·세로 비율로부터 2D 스케일 계수 및 CSS transform 문자열을 산출한다. */
 export function computeTextScaleTransform(style: Pick<
   StudioTextBoxStyle,
   "textHorizontalRatio" | "textVerticalRatio"
@@ -208,7 +217,7 @@ export function computeTextScaleTransform(style: Pick<
 /** 텍스트 바운딩 박스와 배경 설정으로 배경 상자 사각형을 계산한다(비활성 시 null). */
 export function computeTextBoxBackgroundRect(
   bounds: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
-  style: StudioTextBoxStyle,
+  style: StudioTextBoxStyle & StudioTextCardShape,
 ): StudioTextBoxBackgroundRect | null {
   if (!style.textBackgroundEnabled || style.textBackgroundAlpha <= 0) {
     return null;
@@ -218,7 +227,8 @@ export function computeTextBoxBackgroundRect(
     x: bounds.x - pad,
     y: bounds.y - pad,
     width: Math.max(1, bounds.width + pad * 2),
-    height: Math.max(1, bounds.height + pad * 2),
+    height: Math.max(1, style.cardMinHeightPx ?? 0, bounds.height + pad * 2),
+    ...(style.cardCornerPx ? { cornerRadius: style.cardCornerPx } : {}),
     fillRgba: hexColorWithAlphaToRgba(style.textBackgroundColor, style.textBackgroundAlpha),
     hexColor: style.textBackgroundColor,
     alpha: style.textBackgroundAlpha,

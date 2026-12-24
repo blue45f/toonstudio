@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
+import { assertStudioAuthoringReader } from "./studio-authoring-reader";
 import { parseStudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
 import { loadStudioCrdtDocumentInTransaction, type DrizzleStudioCrdtTransaction, type StudioCrdtHydrationState } from "./studio-crdt.repository";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "./studio-legacy-pigment-archive-rest-gate";
@@ -98,5 +99,33 @@ describe("REST 저장에서 아직 JSON에 반영되지 않은 편집 원본 보
     vi.mocked(loadStudioCrdtDocumentInTransaction).mockResolvedValue(durable("legacy"));
     await expect(assertStudioLegacyPigmentArchiveRestDocumentInTransaction(transaction, "work-a", legacy, legacy, []))
       .resolves.toBeUndefined();
+  });
+});
+
+describe("JSON 원고의 글자 상자 reader 보호", () => {
+  const reader = "studio-crdt-text-box-v1";
+  it.each([
+    { type: "text", textBackgroundEnabled: true },
+    { type: "text", textBackgroundColor: "#ffffff" },
+    { type: "text", textBackgroundAlpha: 0 },
+    { type: "text", textBackgroundPaddingPx: 6 },
+    { type: "text", textHorizontalRatio: 150 },
+    { type: "bubble", textVerticalRatio: 50 },
+    { type: "text", dynamicText: true },
+    { type: "text", dynamicText: false },
+    { type: "bubble", dynamicText: true },
+    { type: "bubble", dynamicText: false },
+  ])("구형 reader는 CRDT가 없는 원고의 $type 새 속성을 읽지 못한다", (element) => {
+    const document = { ...legacy, pagesList: [{ ...legacy.pagesList[0], elements: [element] }] };
+    try {
+      assertStudioAuthoringReader(document, []);
+      expect.unreachable("구형 reader로 새 글자 속성이 전달됐습니다.");
+    } catch (error) {
+      expect(error).toMatchObject({ response: { code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: [reader] } });
+    }
+    expect(() => assertStudioAuthoringReader(document, [reader])).not.toThrow();
+  });
+  it("글자 상자 없는 기존 문서는 구 reader로 읽는다", () => {
+    expect(() => assertStudioAuthoringReader({ pagesList: [{ elements: [{ type: "text", text: "대사" }] }] }, [])).not.toThrow();
   });
 });
