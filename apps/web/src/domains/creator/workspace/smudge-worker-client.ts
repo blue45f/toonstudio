@@ -1,6 +1,7 @@
 import { isStudioSmudgeMixModel } from "../brush/studio-smudge-mix-settings";
 import { createStudioAbortableSerialQueue } from "./abortable-serial-queue";
 import { copyRetouchDabPoint, isRetouchDabWeight } from "./retouch-dab-path";
+import { isRetouchTip } from "./retouch-tip";
 import { smudgeStroke } from "./smudge";
 import {
   STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION,
@@ -93,7 +94,7 @@ function boundedTimeout(value: number | undefined, fallback: number): number {
 }
 
 function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWorkerRunRequest {
-  const { data, w, h, points, radiusPx, strength, hardness, mixModel } = request;
+  const { data, w, h, points, radiusPx, strength, hardness, mixModel, tip } = request;
   if (
     !(data instanceof Uint8ClampedArray)
     || !Number.isSafeInteger(w)
@@ -128,6 +129,9 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
   if (mixModel !== undefined && !isStudioSmudgeMixModel(mixModel)) {
     throw new TypeError("문지르기 색 섞기 방식이 올바르지 않아요.");
   }
+  if (tip !== undefined && !isRetouchTip(tip)) {
+    throw new TypeError("문지르기 브러시 모양이 올바르지 않아요.");
+  }
   const transferable = data.buffer instanceof ArrayBuffer
     && data.byteOffset === 0
     && data.byteLength === data.buffer.byteLength
@@ -137,7 +141,8 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
   // postMessage time; caller-owned points can be reused while this request is queued. Project
   // only protocol fields so UI helpers cannot produce DataCloneError at the transfer boundary.
   // Dedicated pixel buffers retain the existing ownership-transfer contract.
-  // 선택 항목은 값이 있을 때만 싣는다 — 두 항목이 없는 요청은 이전과 같은 모양으로 전송된다.
+  // 선택 항목은 값이 있을 때만 싣는다 — 항목이 없는 요청은 이전과 같은 모양으로 전송된다. 붓끝은 다음 획도 쓰므로
+  // 넘기지 않고 복사해 보낸다.
   return {
     data: transferable,
     w,
@@ -147,6 +152,7 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
     strength,
     ...(hardness === undefined ? {} : { hardness }),
     ...(mixModel === undefined ? {} : { mixModel }),
+    ...(tip === undefined ? {} : { tip }),
   };
 }
 

@@ -5,7 +5,10 @@ import {
   getStudioSmudgeStrokeMixOptions as settingsStrokeMixOptions,
   setStudioSmudgeMixSettings,
 } from "../brush/studio-smudge-mix-settings";
+import { planStudioRasterRetouchRegion } from "../render/studio-raster-retouch-region";
+import { cropRetouchTip, type RetouchTip } from "./retouch-tip";
 import { getStudioSmudgeStrokeMixOptions, smudgeStrokeImage } from "./smudge-browser";
+import { smudgeReadMargin } from "./smudge-path";
 import { runStudioSmudgeWorker } from "./smudge-worker-client";
 
 const mocks = vi.hoisted(() => ({
@@ -195,5 +198,30 @@ describe("Studio smudge browser — 가장자리 단단함·색 섞기 방식", 
     expect(getStudioSmudgeStrokeMixOptions()).toStrictEqual({ hardness: 0.4, mixModel: "pigment" });
     expect((await run({ ...getStudioSmudgeStrokeMixOptions() })).request)
       .toMatchObject({ hardness: 0.4, mixModel: "pigment" });
+  });
+});
+
+describe("Studio smudge browser — 그리기 브러시의 모양", () => {
+  const tip: RetouchTip = {
+    cells: new Uint8Array(128 * 128).fill(200), follows: true, rest: 0, angle: 0.2, wander: 0,
+    layers: [{
+      width: 2, height: 2, texels: Uint8Array.from([0, 80, 160, 240]), kept: new Uint8Array(256).fill(9),
+      reads: [{ uX: 0.5, uY: 0.25, u0: 1, vX: -0.25, vY: 0.5, v0: 2, weight: 1 }],
+    }],
+  };
+
+  it("붓끝은 그림의 원래 크기에 맞춰 한 번 만들고, 떼어 낸 네모에 맞춰 옮겨 보낸다", async () => {
+    const send = stubSmudgeHost(), place = vi.fn(() => tip);
+    const { request } = await send({ tip: place });
+    expect(place).toHaveBeenCalledExactlyOnceWith(400, 300);
+    const { x, y } = planStudioRasterRetouchRegion([{ x: 160, y: 150 }, { x: 240, y: 150 }], 20, 400, 300, smudgeReadMargin(20))!;
+    expect(x).toBeGreaterThan(0);
+    expect(request.tip).toStrictEqual(cropRetouchTip(tip, x, y));
+    expect(request.tip).not.toStrictEqual(tip);
+  });
+
+  it("둥근 붓의 요청에는 붓끝 항목이 없다", async () => {
+    const { request } = await stubSmudgeHost()();
+    expect("tip" in request).toBe(false);
   });
 });
