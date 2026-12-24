@@ -26,6 +26,8 @@ import {
   type StudioProductionStage,
 } from "./cut-lock-burndown-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const STAGE_ORDER_INDEX: Readonly<Record<StudioProductionStage, number>> = {
   "line-art": 0,
   "background-3d": 1,
@@ -669,7 +671,7 @@ export function planAssistantRebalanceSuggestions(
       projectedBeforeHours: bestMove.beforeHours,
       projectedAfterHours: bestMove.afterHours,
       incrementalHoursSaved: bestMove.saved,
-      rationaleKo: `${stageKo} 병목 해소를 위해 ${moved.cutId}(${stageKo}, 잔여 ${bestMove.remainingHours.toFixed(1)}h)를 ${fromName}에서 숙련 여유 인력 ${toName}로 재배정 — 완료 예상 ${bestMove.saved.toFixed(1)}h 단축`,
+      rationaleKo: resolveJosa`${stageKo} 병목 해소를 위해 ${moved.cutId}(${stageKo}, 잔여 ${bestMove.remainingHours.toFixed(1)}h)를 ${fromName}에서 숙련 여유 인력 ${toName}(으)로 재배정 — 완료 예상 ${bestMove.saved.toFixed(1)}h 단축`,
     });
   }
 

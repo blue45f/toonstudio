@@ -5,6 +5,7 @@
  */
 import { createContext, useContext } from "react";
 
+import type { StudioShapedBalloon } from "../lettering/studio-shaped-balloon";
 import type { PageState } from "../project/page-state";
 
 export interface StudioLiveCanvasBridgeValue {
@@ -13,12 +14,16 @@ export interface StudioLiveCanvasBridgeValue {
   readonly pages: readonly PageState[];
   /** 렌더 사이에 확정된 편집까지 포함하는 정본 페이지 읽기. */
   readonly readPages?: () => readonly PageState[];
+  /** «적용»을 기다리는 채우기를 원고에 넣는다. 원고를 읽고 계획하기 전에 부르지 않으면 채운 색만 옛 자리에 남는다. */
+  readonly settlePendingFill?: () => void;
   readonly currentPageId: string;
   readonly commitPages: (
     nextPages: PageState[],
     options?: { readonly bypassReviewLock?: boolean },
   ) => boolean;
   readonly setCurrentPageId?: (pageId: string) => void;
+  /** 모양을 다듬은 말풍선을 보고 있는 자리에 넣고 대사를 바로 쓰게 한다. 넣지 못했으면 false다. */
+  readonly addShapedBubble?: (balloon: StudioShapedBalloon) => boolean;
 }
 
 export const StudioLiveCanvasBridgeContext = createContext<StudioLiveCanvasBridgeValue | null>(

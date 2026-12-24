@@ -495,13 +495,21 @@ export function setStudioInsertPlacementMode(
   });
 }
 
+/** 내 소재와 공유받은 소재의 id. 보관함을 읽어야 목록에 나타난다. */
+const LIBRARY_ENTRY_ID = /^(?:local|shared):/u;
+
+/**
+ * 제품에서 빠진 기본 소재를 찜과 최근 사용에서 지운다. 보관함의 소재는 목록에 없어도 남긴다. 아직 읽지 않았거나 읽지 못한 것일 수 있어서,
+ * 지우면 창을 여는 것만으로 기록이 영영 사라진다. 정말 없어진 소재는 화면에 나오지 않고 새 기록에 밀려난다.
+ */
 export function reconcileStudioInsertHubPreferences(
   preferences: StudioInsertHubPreferences,
   availableIds: ReadonlySet<string>,
 ): StudioInsertHubPreferences {
   const normalized = normalizeStudioInsertHubPreferences(preferences);
-  const favoriteIds = normalized.favoriteIds.filter((id) => availableIds.has(id));
-  const recentIds = normalized.recentIds.filter((id) => availableIds.has(id));
+  const isKept = (id: string) => availableIds.has(id) || LIBRARY_ENTRY_ID.test(id);
+  const favoriteIds = normalized.favoriteIds.filter(isKept);
+  const recentIds = normalized.recentIds.filter(isKept);
   if (
     favoriteIds.length === normalized.favoriteIds.length &&
     recentIds.length === normalized.recentIds.length

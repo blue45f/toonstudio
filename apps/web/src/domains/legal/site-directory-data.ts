@@ -742,8 +742,8 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
         "/about/technology/benchmarks/3d-studio",
         "3D 배경, VRM, CAD, 조형 벤치마크",
         "3D stage, CAD & sculpt benchmarks",
-        "Wasm64, SKP, HLR 선화·광원 동기화·PBD 천, CAD, 조형 15종 × 10개 툴 대조",
-        "Compare Wasm64 intake, HLR lineart, light sync, PBD cloth, CAD and sculpt across 10 3D tools",
+        "Wasm64, SKP, HLR 선화·PBD 천, CAD, 조형 15종 × 10개 툴 대조",
+        "Compare Wasm64 intake, HLR lineart, PBD cloth, CAD and sculpt across 10 3D tools",
       ),
       destination(
         "/about/technology/benchmarks/ai-assist",

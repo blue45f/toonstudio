@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -88,6 +89,7 @@ export function StudioInlineScrubber({
   rowAction,
   tabIndex = 0,
 }: StudioInlineScrubberProps) {
+  const bt = useBilingual("studio.inlineScrubber");
   const dragRef = useRef<{ pointerId: number; originX: number; originValue: number } | null>(null);
   // Last previewed value that still owes `onCommit` a call. Null means the gesture is settled,
   // so a trailing blur after a pointerup can never commit the same edit twice.
@@ -185,7 +187,7 @@ export function StudioInlineScrubber({
       data-layer-row-control
       data-studio-inline-scrubber={surface ?? label}
       data-studio-layer-row-action={rowAction}
-      title={title ?? `${label} · 드래그하거나 방향키로 조절`}
+      title={title ?? `${label} · ${bt("드래그하거나 방향키로 조절", "drag or use the arrow keys")}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

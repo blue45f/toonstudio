@@ -21,6 +21,14 @@ describe("studio-ai-colorize-hints", () => {
     ).toBe("머리색 갈색 채색");
   });
 
+  it("낱말 중간에서 우연히 이어진 글자를 이미 있는 힌트로 보지 않는다", () => {
+    const english = (prompt: string, selection: Record<string, string>) => compileColorizeHintPrompt(prompt, selection, undefined, true);
+    expect(english("girl with layered hair", { hair: "red" })).toBe("girl with layered hair, red hair");
+    expect(english("tired eyes", { eyes: "red" })).toBe("tired eyes, red eyes");
+    expect(english("girl with black hair", { hair: "black" })).toBe("girl with black hair");
+    expect(english("layered hair, red hair", { hair: "red" })).toBe("layered hair, red hair");
+  });
+
   it("모르는 그룹·옵션은 무시한다", () => {
     expect(
       selectedColorizeHintFragments({ hair: "nope", unknown: "brown" }),

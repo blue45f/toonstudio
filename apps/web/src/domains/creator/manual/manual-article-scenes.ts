@@ -33,7 +33,7 @@ export const MANUAL_ARTICLE_SCENES: Readonly<Record<string, ArticleScenes>> = {
     },
   },
   workspace: { head: "guide", steps: { navigation: ["move", "zoom", "select"] } },
-  brushes: { head: "drawer", steps: { basics: ["eraser", "brush", "draw", "steady"] } },
+  brushes: { head: "drawer", steps: { basics: ["eraser", "brush", "draw", "steady", "seek"] } },
   "selection-fill": { head: "slice", steps: { fill: ["layer", "fill", "adjust", "zoom"] } },
   layers: { head: "trace", steps: { check: ["layer", "lock", "move", "select"] } },
   filters: {
@@ -62,7 +62,7 @@ export const MANUAL_ARTICLE_SCENES: Readonly<Record<string, ArticleScenes>> = {
   "background-3d": {
     head: "model",
     steps: {
-      compose: ["shelf", "vanish", "move", "weigh"],
+      compose: ["panel", "shelf", "vanish", "move", "weigh"],
       inference: ["guide", "lock", "adjust", "undo", "map"],
       sketchup: ["note", "drawer", "weigh", "seek"],
     },

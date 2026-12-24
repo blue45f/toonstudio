@@ -8,6 +8,10 @@ interface StudioMenuPopoverDismissOptions {
   readonly onDismiss: () => void;
 }
 
+/** 위에 뜬 대화창이나 그 뒤의 가림막을 누른 것인지. 그 누름은 아래에 열린 창의 «바깥»이 아니다. */
+export const isStudioModalPress = (target: Element): boolean =>
+  target.closest('[aria-modal="true"], [data-studio-modal-backdrop="true"]') !== null;
+
 /** Menubar popovers share dismissal while their lazy panels may mount or change in a portal. */
 export function useStudioMenuPopoverDismiss({
   open, triggerRef, fallbackLauncher, panelSelector, onDismiss,
@@ -22,7 +26,7 @@ export function useStudioMenuPopoverDismiss({
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (!target || triggerRef.current?.contains(target)) return;
-      if ((target as Element).closest?.(panelSelector)) return;
+      if (target instanceof Element && (target.closest(panelSelector) || isStudioModalPress(target))) return;
       onDismiss();
     };
     const onKeyDown = (event: KeyboardEvent) => {

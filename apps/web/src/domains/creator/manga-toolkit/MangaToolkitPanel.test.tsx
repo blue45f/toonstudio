@@ -20,6 +20,14 @@ describe("MangaToolkitPanel", () => {
     }
   });
 
+  it("여기서 만든 것이 원고에 들어가지 않는다는 것과 원고에 넣는 자리를 알리고, 적용했다고 말하는 단추를 두지 않는다", () => {
+    render(<MangaToolkitPanel />);
+    const note = screen.getByRole("note").textContent ?? "";
+    expect(note).toContain("원고에 들어가지 않아요");
+    for (const place of ["컷", "말풍선", "소재"]) expect(note).toContain(place);
+    expect(screen.queryByRole("button", { name: "컷 레이어로 적용" })).toBeNull();
+  });
+
   it("프레임 분할 탭에서 분할 버튼을 누르면 행×열 수만큼 rect가 미리보기에 그려진다", () => {
     render(<MangaToolkitPanel />);
     fireEvent.click(screen.getByRole("tab", { name: L.tabs.frame }));

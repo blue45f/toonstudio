@@ -25,6 +25,18 @@ describe("컷을 넣는 자리", () => {
     expect(added.y).toBe(inserted.top);
   });
 
+  it("맨 아래 컷을 끌어 자리가 소수가 됐어도 늘어난 페이지 높이는 정수다", () => {
+    const dragged: FrameEl = { ...lowest, y: 612.37, height: 320 };
+    const updateActivePage = vi.fn();
+    runStudioAddFrame({ elements: [dragged], groups: [], canvasH: 1000, canvasW: 1200, updateActivePage, setSelectedId: vi.fn(), setTool: vi.fn() });
+    const { canvasH } = updateActivePage.mock.calls[0]![0] as { canvasH: number };
+    expect(canvasH).toBe(Math.ceil(612.37 + 320 + 24 + 320 + 24));
+    const diagonal = planStudioDiagonalSplitFrames({ elements: [dragged], groups: [], canvasHeight: 1000, canvasWidth: 1200, allocateId: ids() });
+    expect(diagonal.canvasH).toBe(Math.ceil(612.37 + 320 + 24 + 440 + 24));
+    // 이미 소수인 페이지도 이때 정수가 된다.
+    expect(planStudioDiagonalSplitFrames({ elements: [], groups: [], canvasHeight: 1460.37, canvasWidth: 1200, allocateId: ids() }).canvasH).toBe(1461);
+  });
+
   it.each([690, 1200, 1600])("사선 컷도 페이지 너비(%d)에 맞는다", (canvasWidth) => {
     const { inserted, ...page } = planStudioDiagonalSplitFrames({
       elements: [lowest], groups: [], canvasHeight: 400, canvasWidth, allocateId: ids(),

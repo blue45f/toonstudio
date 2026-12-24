@@ -13,7 +13,7 @@
  * 보존한 마스크)이 있으면 디코드해 커버리지로 곱한다. 라이브 조정 그룹과
  * 같은 규약으로, 커버리지는 캐시 버퍼 크기(=현재 밀도)에 맞춰 원본
  * 마스크에서 다시 투영하므로 출력 배율에서도 미리보기 마스크를 확대하지
- * 않는다. `maskHash`는 픽셀 실물이 없는 해시라 적용 대상이 아니다.
+ * 않는다. 마스크는 요소가 놓인 칸에 그리고 칸 밖은 비워 둔다. `maskHash`는 픽셀 실물이 없는 해시라 적용 대상이 아니다.
  * 마스크 디코드가 끝나기 전에는 조정 캐시를 확정하지 않고(자식은 무조정
  * 상태로 그려진다), 캡처는 디코드가 끝나 다시 그려질 때까지 기다린다.
  * 디코드가 실패하면 화면은 마스크 없이 진행하되 캡처는 아래 펜스가 막는다.
@@ -36,6 +36,7 @@ import {
   type AdjustmentMaskCoverage,
 } from "../layer/studio-adjustment-composite-executor";
 import type { AdjustmentElement } from "../layer/studio-adjustment-layer-elements";
+import { drawStudioAdjustmentMask, type StudioAdjustmentMaskPlace } from "../layer/studio-adjustment-mask-draw";
 import { acknowledgeStudioRasterImagePresentationDraw, registerStudioMountedRasterImagePresentation } from "../render/studio-raster-image-presentation";
 import {
   isStudioRasterCapturing,
@@ -43,6 +44,7 @@ import {
   registerStudioRasterCapturePreparation,
   registerStudioRasterPresentationCache,
 } from "../render/studio-raster-presentation-cache";
+import { useStudioRasterSurface } from "../render/studio-raster-surface";
 import { hasStudioReducedPicture } from "./studio-reduced-picture-search";
 
 import type Konva from "konva";
@@ -89,9 +91,10 @@ async function decodeMaskImage(src: string, signal: AbortSignal): Promise<HTMLIm
   });
 }
 
-/** 디코드된 마스크 원본을 캐시 버퍼 크기(=현재 밀도)로 다시 투영해 커버리지를 만든다. */
+/** 디코드된 마스크 원본을 캐시 버퍼 크기(=현재 밀도)로 다시 투영해, 보정이 놓인 칸의 커버리지를 만든다. */
 function renderMaskCoverage(
   image: HTMLImageElement,
+  place: StudioAdjustmentMaskPlace,
   bufferWidth: number,
   bufferHeight: number,
 ): AdjustmentMaskCoverage {
@@ -101,7 +104,7 @@ function renderMaskCoverage(
   try {
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("조정 레이어 마스크 캔버스를 만들지 못했어요.");
-    context.drawImage(image, 0, 0, bufferWidth, bufferHeight);
+    drawStudioAdjustmentMask(context, image, place, { width: bufferWidth, height: bufferHeight });
     const rgba = context.getImageData(0, 0, bufferWidth, bufferHeight);
     return adjustmentMaskCoverageFromImageData(
       { data: rgba.data, width: rgba.width, height: rgba.height },
@@ -127,6 +130,7 @@ export function StudioAdjustmentElGroup({ element, composite = "source-over", wi
   const ref = useRef<Konva.Group>(null);
   const inputsRef = useRef({ element });
   inputsRef.current = { element };
+  const surface = useStudioRasterSurface();
   useLayoutEffect(() => {
     const node = ref.current;
     const layer = node?.getLayer();
@@ -154,7 +158,7 @@ export function StudioAdjustmentElGroup({ element, composite = "source-over", wi
       try {
         node.filters([(imageData) => {
           const mask = maskState === "ready" && maskImage
-            ? renderMaskCoverage(maskImage, imageData.width, imageData.height)
+            ? renderMaskCoverage(maskImage, { ...inputsRef.current.element, page: { width, height } }, imageData.width, imageData.height)
             : undefined;
           const result = compositeAdjustmentPixels(
             { data: imageData.data, width: imageData.width, height: imageData.height },
@@ -200,7 +204,7 @@ export function StudioAdjustmentElGroup({ element, composite = "source-over", wi
       return restore;
     });
     // 캡처가 마스크를 기다리게 하는 이름. 디코드가 실패해도 알린다. 그때는 위의 펜스가 까닭을 말하며 막는다.
-    const maskIdentity = { elementId: element.id, src: "adjustment-mask", requestKey: `adjustment-mask:${++nextMaskRequest}` };
+    const maskIdentity = { elementId: element.id, src: "adjustment-mask", requestKey: `adjustment-mask:${++nextMaskRequest}`, surface };
     const unregisterMask = maskSrc ? registerStudioMountedRasterImagePresentation(maskIdentity) : undefined;
     const acknowledgeMask = () => {
       if (maskState !== "loading" && node.getLayer() === layer && node.isVisible()) acknowledgeStudioRasterImagePresentationDraw(maskIdentity);
@@ -231,6 +235,6 @@ export function StudioAdjustmentElGroup({ element, composite = "source-over", wi
       node.clearCache();
       node.filters([]);
     };
-  }, [cacheKey, width, height, pixelRatio, element.id, element.maskEnabled, element.maskSrc]);
+  }, [cacheKey, width, height, pixelRatio, element.id, element.maskEnabled, element.maskSrc, surface]);
   return <Group ref={ref} globalCompositeOperation={composite as GlobalCompositeOperation}>{children}</Group>;
 }

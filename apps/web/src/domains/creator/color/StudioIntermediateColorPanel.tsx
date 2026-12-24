@@ -21,6 +21,7 @@ import {
 } from "./studio-intermediate-color";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioIntermediateColorPanelProps {
   readonly activeColor?: string;
@@ -28,11 +29,17 @@ export interface StudioIntermediateColorPanelProps {
   readonly className?: string;
 }
 
+const PRESETS_EN: Readonly<Record<string, string>> = {
+  "korean-webtoon-skin": "Webtoon skin", "anime-golden-hair": "Golden hair", "cool-night-shadow": "Cool night shadow", "sunset-lighting": "Sunset light",
+};
+
 export function StudioIntermediateColorPanel({
   activeColor = "#fcd5b5",
   onSelectColor,
   className,
 }: StudioIntermediateColorPanelProps) {
+  const bt = useBilingual("studio.intermediateColors");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [corners, setCorners] = useState<StudioIntermediateColorCorners>(DEFAULT_INTERMEDIATE_CORNERS);
   const [gridSize, setGridSize] = useState<StudioIntermediateGridSize>(6);
   const [interpolationSpace, setInterpolationSpace] =
@@ -138,7 +145,7 @@ export function StudioIntermediateColorPanel({
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-line/60">
         <div className="flex items-center gap-1.5 min-w-0">
           <Grid size={14} className="text-accent shrink-0" aria-hidden />
-          <span className="font-semibold truncate text-fg">중간색 (Intermediate Color)</span>
+          <span className="font-semibold truncate text-fg">{bt("중간색 (Intermediate Color)", "In-between colors")}</span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -146,7 +153,7 @@ export function StudioIntermediateColorPanel({
           <div
             className="inline-flex items-center rounded border border-line bg-card p-0.5"
             role="group"
-            aria-label="보간 색공간 선택"
+            aria-label={bt("보간 색공간 선택", "How to mix")}
           >
             {(["oklab", "srgb"] as const).map((space) => (
               <button
@@ -163,11 +170,11 @@ export function StudioIntermediateColorPanel({
                 )}
                 title={
                   space === "oklab"
-                    ? "OKLab: 중간 톤이 탁해지지 않고 자연스럽게 섞여요"
-                    : "sRGB: 화면 RGB 수치를 직선으로 섞어요"
+                    ? bt("OKLab: 중간 톤이 탁해지지 않고 자연스럽게 섞여요", "OKLab: mixes naturally, without muddy midtones")
+                    : bt("sRGB: 화면 RGB 수치를 직선으로 섞어요", "sRGB: mixes the screen's RGB values evenly")
                 }
               >
-                {space === "oklab" ? "자연 섞임 (OKLab)" : "직선 섞임 (sRGB)"}
+                {space === "oklab" ? bt("자연 섞임 (OKLab)", "Natural (OKLab)") : bt("직선 섞임 (sRGB)", "Even (sRGB)")}
               </button>
             ))}
           </div>
@@ -185,8 +192,8 @@ export function StudioIntermediateColorPanel({
                   ? "bg-accent text-on-accent border-accent font-semibold"
                   : "bg-card text-fg-2 border-line hover:text-fg hover:bg-raised",
               )}
-              title={`${size}x${size} 그리드`}
-              aria-label={`${size}x${size} 그리드`}
+              title={say("{columns}x{rows} 그리드", "{columns}×{rows} grid", { columns: size, rows: size })}
+              aria-label={say("{columns}x{rows} 그리드", "{columns}×{rows} grid", { columns: size, rows: size })}
             >
               {size}x{size}
             </button>
@@ -204,7 +211,7 @@ export function StudioIntermediateColorPanel({
             onClick={() => handleApplyPreset(preset.corners)}
             className="px-2 py-0.5 rounded-full text-xs bg-card hover:bg-raised border border-line text-fg-2 hover:text-fg whitespace-nowrap transition-colors"
           >
-            {preset.name}
+            {bt(preset.name, PRESETS_EN[preset.id] ?? preset.name)}
           </button>
         ))}
       </div>
@@ -220,19 +227,19 @@ export function StudioIntermediateColorPanel({
                 value={corners.c00}
                 onChange={(e) => handleUpdateCorner("c00", e.target.value)}
                 className="absolute inset-0 opacity-0 cursor-pointer size-full"
-                aria-label="좌상단 코너 색상"
+                aria-label={bt("좌상단 코너 색상", "Top left color")}
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c00 }} />
             </label>
-            <span className="text-fg-2 text-xs">왼쪽 위</span>
+            <span className="text-fg-2 text-xs">{bt("왼쪽 위", "Top left")}</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c00")}
             className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
-            title="현재 선택된 색으로 왼쪽 위 모서리 설정"
+            title={bt("현재 선택된 색으로 왼쪽 위 모서리 설정", "Use the current color for the top left")}
           >
-            현재색
+            {bt("현재색", "Current")}
           </button>
         </div>
 
@@ -245,19 +252,19 @@ export function StudioIntermediateColorPanel({
                 value={corners.c10}
                 onChange={(e) => handleUpdateCorner("c10", e.target.value)}
                 className="absolute inset-0 opacity-0 cursor-pointer size-full"
-                aria-label="오른쪽 위 모서리 색상"
+                aria-label={bt("오른쪽 위 모서리 색상", "Top right color")}
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c10 }} />
             </label>
-            <span className="text-fg-2 text-xs">오른쪽 위</span>
+            <span className="text-fg-2 text-xs">{bt("오른쪽 위", "Top right")}</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c10")}
             className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
-            title="현재 선택된 색으로 오른쪽 위 모서리 설정"
+            title={bt("현재 선택된 색으로 오른쪽 위 모서리 설정", "Use the current color for the top right")}
           >
-            현재색
+            {bt("현재색", "Current")}
           </button>
         </div>
 
@@ -270,19 +277,19 @@ export function StudioIntermediateColorPanel({
                 value={corners.c01}
                 onChange={(e) => handleUpdateCorner("c01", e.target.value)}
                 className="absolute inset-0 opacity-0 cursor-pointer size-full"
-                aria-label="왼쪽 아래 모서리 색상"
+                aria-label={bt("왼쪽 아래 모서리 색상", "Bottom left color")}
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c01 }} />
             </label>
-            <span className="text-fg-2 text-xs">왼쪽 아래</span>
+            <span className="text-fg-2 text-xs">{bt("왼쪽 아래", "Bottom left")}</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c01")}
             className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
-            title="현재 선택된 색으로 왼쪽 아래 모서리 설정"
+            title={bt("현재 선택된 색으로 왼쪽 아래 모서리 설정", "Use the current color for the bottom left")}
           >
-            현재색
+            {bt("현재색", "Current")}
           </button>
         </div>
 
@@ -295,19 +302,19 @@ export function StudioIntermediateColorPanel({
                 value={corners.c11}
                 onChange={(e) => handleUpdateCorner("c11", e.target.value)}
                 className="absolute inset-0 opacity-0 cursor-pointer size-full"
-                aria-label="오른쪽 아래 모서리 색상"
+                aria-label={bt("오른쪽 아래 모서리 색상", "Bottom right color")}
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c11 }} />
             </label>
-            <span className="text-fg-2 text-xs">오른쪽 아래</span>
+            <span className="text-fg-2 text-xs">{bt("오른쪽 아래", "Bottom right")}</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c11")}
             className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
-            title="현재 선택된 색으로 오른쪽 아래 모서리 설정"
+            title={bt("현재 선택된 색으로 오른쪽 아래 모서리 설정", "Use the current color for the bottom right")}
           >
-            현재색
+            {bt("현재색", "Current")}
           </button>
         </div>
       </div>
@@ -315,7 +322,7 @@ export function StudioIntermediateColorPanel({
       {/* 2D Interpolated Swatch Grid with Roving Tabindex Spatial Navigation */}
       <div
         data-studio-intermediate-grid="true"
-        aria-label="중간색 2D 보간 그리드 (방향키로 이동)"
+        aria-label={bt("중간색 2D 보간 그리드 (방향키로 이동)", "Grid of in-between colors (move with the arrow keys)")}
         className="grid gap-0.5 p-1 rounded-lg bg-card border border-line/70"
         style={{
           gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
@@ -351,8 +358,8 @@ export function StudioIntermediateColorPanel({
                 onKeyDown={(e) => handleCellKeyDown(e, rowIndex, colIndex)}
                 onPointerEnter={() => setHoveredCellColor(cellHex)}
                 onPointerLeave={() => setHoveredCellColor(null)}
-                aria-label={`${cellHex} 색상 선택`}
-                title={`${cellHex} (${rowIndex + 1}행 ${colIndex + 1}열)`}
+                aria-label={say("{color} 색상 선택", "Use {color}", { color: cellHex })}
+                title={say("{color} ({row}행 {column}열)", "{color} (row {row}, column {column})", { color: cellHex, row: rowIndex + 1, column: colIndex + 1 })}
                 className={cn(
                   "aspect-square rounded-sm transition-transform hover:scale-110 relative [forced-color-adjust:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:z-20",
                   isMatch ? "ring-2 ring-accent z-10" : "hover:z-10",
@@ -367,7 +374,7 @@ export function StudioIntermediateColorPanel({
       {/* Hover Info Readout */}
       <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-xs text-fg-2 font-mono">
         <span>
-          선택 색상: {readoutHex} · 명도 {readoutLuminancePct}%
+          {say("선택 색상: {color} · 명도 {lightness}%", "Color: {color} · lightness {lightness}%", { color: readoutHex, lightness: readoutLuminancePct })}
         </span>
         <span
           className="size-3 rounded border border-line [forced-color-adjust:none]"

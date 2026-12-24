@@ -35,6 +35,9 @@ import {
   selectionToMask,
 } from "../workspace/quick-mask";
 import { quickSelectionToleranceFromSlider } from "../studio-quick-selection";
+import { readMagicWandOptions } from "../selection/magic-wand-options";
+import type { MagicWandTraceSize } from "../studio-magic-wand-browser";
+import { causeText } from "../workspace/cause-text";
 import {
   buildSelectionMaskPlan,
   canvasPointToNormalized,
@@ -48,6 +51,8 @@ import {
   type SelectionToolKind,
   type SelPoint,
 } from "../studio-selection-tools";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioQuickSelectStrokeSession {
   elId: string;
@@ -67,7 +72,7 @@ export async function runStudioMagicWandSelectOnTarget({
   target, pos, frame, activeSurfaceReviewLockedRef, groups, wandTolerance, pixelCombine,
   pixelWandRunIdRef, pixelWandActiveRunIdRef, captureStudioMutationTicket,
   canApplyStudioMutation, activePixelSelectionElementId, commitPixelSelectionState,
-  setPixelBusy, setError, pointNotFoundMessage,
+  setPixelBusy, setError, pointNotFoundMessage, drawReference,
 }: {
   readonly target: ImageEl & El;
   readonly pos: { readonly x: number; readonly y: number };
@@ -88,13 +93,15 @@ export async function runStudioMagicWandSelectOnTarget({
   readonly setPixelBusy: Dispatch<SetStateAction<boolean>>;
   readonly setError: Dispatch<SetStateAction<string | null>>;
   readonly pointNotFoundMessage: string;
+  /** 참조 선화를 훑는 크기로 그린다. «참조 선화 레이어 기준»을 켰을 때만 부른다. */
+  readonly drawReference?: (target: ImageEl & El, size: MagicWandTraceSize) => Promise<Uint8ClampedArray>;
 }): Promise<void> {
   if (
     activeSurfaceReviewLockedRef.current
     || isEffectivelyLocked(target, groups)
     || isEffectivelyHidden(target, groups)
   ) {
-    setError("매직완드 대상 레이어의 표시·잠금 상태를 확인해 주세요.");
+    setError(translateBilingualPair("studio.magicWand", "매직완드 대상 레이어의 표시·잠금 상태를 확인해 주세요.", "Check that the layer is visible and unlocked."));
     return;
   }
   const mutationTicket = captureStudioMutationTicket();
@@ -102,11 +109,14 @@ export async function runStudioMagicWandSelectOnTarget({
   const runId = ++pixelWandRunIdRef.current;
   pixelWandActiveRunIdRef.current = runId;
   setPixelBusy(true);
+  const { closeGapPx, referenceOnly } = readMagicWandOptions();
   try {
     const { magicWandScanFromImage } = await loadStudioPixelEditBrushRuntime();
     const region = await magicWandScanFromImage(target.src, p.x, p.y, wandTolerance, {
       flipX: target.flipped,
       flipY: target.flippedY,
+      closeGapPx,
+      drawBoundary: referenceOnly && drawReference ? (size) => drawReference(target, size) : undefined,
     });
     if (!canApplyStudioMutation(mutationTicket)) return;
     if (runId !== pixelWandRunIdRef.current) return;
@@ -120,9 +130,7 @@ export async function runStudioMagicWandSelectOnTarget({
       "magic-wand",
     );
   } catch (err) {
-    if (runId === pixelWandRunIdRef.current) {
-      setError(err instanceof Error ? err.message : pointNotFoundMessage);
-    }
+    if (runId === pixelWandRunIdRef.current) setError(causeText(err, pointNotFoundMessage));
   } finally {
     if (pixelWandActiveRunIdRef.current === runId) {
       pixelWandActiveRunIdRef.current = null;

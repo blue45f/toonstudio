@@ -14,8 +14,8 @@ import { withCsrfProtection } from "@/shared/lib/csrf";
 import { useApp } from "@/shared/lib/store";
 
 export class LayeredStageApiError extends Error {
-  constructor(message: string, readonly status: number | null) {
-    super(message);
+  constructor(message: string, readonly status: number | null, options?: ErrorOptions) {
+    super(message, options);
     this.name = "LayeredStageApiError";
   }
 }
@@ -60,7 +60,7 @@ export function createLayeredStageApiClient(fetchImpl: typeof fetch = globalThis
     if (!response.ok) {
       throw new LayeredStageApiError(messageFromError(body,
         response.status === 401 ? "로그인한 뒤 생성 기능을 사용할 수 있어요." : "생성 요청을 처리하지 못했어요."),
-      response.status);
+      response.status, { cause: body });
     }
     const parsed = schema.safeParse(body);
     if (!parsed.success) throw new LayeredStageApiError("생성 서버 응답을 확인할 수 없어 결과를 적용하지 않았어요.", response.status);

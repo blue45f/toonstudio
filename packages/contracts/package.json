@@ -792,6 +792,11 @@
       "import": "./src/studio-print-frame.ts",
       "default": "./src/studio-print-frame.ts"
     },
+    "./studio-public-draft-projection": {
+      "types": "./src/studio-public-draft-projection.ts",
+      "import": "./src/studio-public-draft-projection.ts",
+      "default": "./src/studio-public-draft-projection.ts"
+    },
     "./studio-authoring-reader": {
       "types": "./src/studio-authoring-reader.ts",
       "import": "./src/studio-authoring-reader.ts",

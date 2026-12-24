@@ -35,7 +35,7 @@ describe("채색 층 분리 보장", () => {
     expect(guarantee.level).toBe("flat");
     expect(guarantee.separatedCount).toBe(0);
     expect(guarantee.summaryKo).toContain("층 분리 없음");
-    expect(guarantee.warningKo).toContain("기기 채색");
+    expect(guarantee.warningKo).toContain("자동 채색 힌트");
     expect(guarantee.rows.find((row) => row.kind === "line")?.state).toBe("merged");
   });
 

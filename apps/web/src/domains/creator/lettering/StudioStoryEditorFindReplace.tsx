@@ -51,7 +51,6 @@ import {
 import {
   extractSeededVisualStyleOptions,
   formatAutoGutterTransitionStatusKo,
-  formatAutoSlantGutterStatusKo,
   renderExcerptSegments,
   runCanvasToScriptReverseSync,
   seedPendingScriptWithLocaleReflow,
@@ -68,13 +67,15 @@ import {
 } from "./studio-script-to-panels-seed";
 import { autoApplyGutterTransitionsInPages } from "./studio-cut-gutter-transition-seed";
 import { autoApplyLightingAtmosphereInPages } from "./studio-cut-lighting-atmosphere-seed";
-import { autoApplyPanelSlantAndGutterInPages } from "./studio-cut-panel-slant-gutter-seed";
 import { autoInjectKineticLinesInPages } from "./studio-kinetic-lines-seed";
 import { autoStyleSfxElementsInPages } from "./studio-sfx-shot-curve-seed";
 import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonActionBar";
 import { StudioStoryScriptSeedSection } from "./StudioStoryScriptSeedSection";
+import { useSlantGutterTool } from "./useSlantGutterTool";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface StudioStoryEditorFindReplaceProps {
   readonly pages: readonly DialoguePageLike[];
@@ -87,6 +88,8 @@ export interface StudioStoryEditorFindReplaceProps {
     summary: { readonly replacedCount: number; readonly plan?: DialogueReplacePlan },
   ) => void;
   readonly captureExactUndo?: () => () => boolean;
+  /** 지금 원고. 적용을 기다리는 채우기를 먼저 넣은 뒤에 읽는다. 없으면 `pages`를 쓴다. */
+  readonly readLatestPages?: () => readonly DialoguePageLike[];
   readonly onNavigateMatch?: (pageId: string, elementId: string) => void;
   readonly onSeedFromScript?: (result: SeededScriptCanvasResult) => void;
   readonly onCanvasReverseSync?: (result: CanvasReverseSyncDispatchResult) => void;
@@ -107,6 +110,7 @@ export function StudioStoryEditorFindReplace({
   onApplyPages,
   onNavigateMatch,
   captureExactUndo,
+  readLatestPages,
   onSeedFromScript,
   onCanvasReverseSync,
 }: StudioStoryEditorFindReplaceProps): ReactElement {
@@ -192,7 +196,7 @@ export function StudioStoryEditorFindReplace({
     const nextPages = replaceSingleStoryMatch(pages, activeMatch, replaceText);
     if (nextPages === pages) return;
     captureUndo();
-    setStatusMessage(`${activeMatch.pageIndex + 1}페이지 대사 1건을 "${replaceText}"(으)로 바꿨어요.`);
+    setStatusMessage(resolveJosa`${activeMatch.pageIndex + 1}페이지 대사 1건을 "${replaceText}"(으)로 바꿨어요.`);
     onApplyPages(nextPages, { replacedCount: 1 });
   }, [captureUndo, activeMatch, disabled, onApplyPages, pages, replaceText]);
 
@@ -330,25 +334,20 @@ export function StudioStoryEditorFindReplace({
     );
   }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
-  const handleAutoStyleSlantGutter = useCallback(() => {
-    if (disabled) return;
-    const result = autoApplyPanelSlantAndGutterInPages(pages, { scope, currentPageId });
-    const total = result.slantedFrameCount + result.gutterAdjustedCount + result.insetClampedCount;
-    if (result.pages === pages || total === 0) {
-      setStatusMessage("사선 프레임·여백 리듬을 적용할 대상 컷 프레임이 없어요.");
-      return;
-    }
-    captureUndo();
-    onApplyPages(result.pages, { replacedCount: Math.max(1, total) });
-    setStatusMessage(formatAutoSlantGutterStatusKo(result));
-  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
+  const handleAutoStyleSlantGutter = useSlantGutterTool({
+    readPages: readLatestPages ?? (() => pages), scope, currentPageId, disabled, onStatus: setStatusMessage,
+    onApply: (nextPages, replacedCount) => {
+      captureUndo();
+      onApplyPages(nextPages, { replacedCount });
+    },
+  });
 
   const handleAutoStyleGutterTransitions = useCallback(() => {
     if (disabled) return;
     const result = autoApplyGutterTransitionsInPages(pages, { scope, currentPageId });
     const total = result.injectedCount + result.updatedCount + result.removedCount;
     if (result.pages === pages || total === 0) {
-      setStatusMessage("전환 브리지를 배치할 대상 컷 여백이 없어요.");
+      setStatusMessage(result.unchangedCount > 0 ? formatAutoGutterTransitionStatusKo(result) : "전환 브리지를 배치할 대상 컷 여백이 없어요.");
       return;
     }
     captureUndo();
@@ -365,15 +364,20 @@ export function StudioStoryEditorFindReplace({
         scope,
         currentPageId,
       });
+      const say = (ko: string, en: string) => translateBilingualPair("studio.storyEditor.reflow", ko, en);
+      const kept = result.keptOutlineCount > 0 ? formatI18nTemplate(say(
+        "모양을 직접 만든 말풍선 {count}개는 글자가 테두리에 맞춰 줄어들므로 크기를 그대로 두었어요.",
+        "Balloons with your own outline kept their size ({count}); their text shrinks to fit.",
+      ), { count: String(result.keptOutlineCount) }) : "";
       if (result.pages === pages || result.updatedBubbleCount === 0) {
-        setStatusMessage("리플로우할 대사 말풍선이 없어요.");
+        setStatusMessage(kept || say("리플로우할 대사 말풍선이 없어요.", "There are no dialogue balloons to fit."));
         return;
       }
       captureUndo();
       onApplyPages(result.pages, { replacedCount: result.updatedBubbleCount });
       const labelKo = LOCALE_TYPOGRAPHY_PROFILES[targetLocale].labelKo;
       setStatusMessage(
-        `${labelKo}${targetLocale === "ja" ? "(세로쓰기)" : ""} 기준 말풍선 ${result.updatedBubbleCount}건 리플로우 · 크기 조정 ${result.resizedBubbleCount}건 · 꼬리 재스냅을 반영했어요.`,
+        `${labelKo}${targetLocale === "ja" ? "(세로쓰기)" : ""} 기준 말풍선 ${result.updatedBubbleCount}건 리플로우 · 크기 조정 ${result.resizedBubbleCount}건 · 꼬리 재스냅을 반영했어요.${kept && ` ${kept}`}`,
       );
     },
     [captureUndo, currentPageId, disabled, onApplyPages, pages, scope],

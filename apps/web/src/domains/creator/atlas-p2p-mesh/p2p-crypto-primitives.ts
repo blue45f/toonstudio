@@ -32,7 +32,7 @@ export function isSafeIdentifier(value: string): boolean {
 export function assertSafeIdentifier(value: string, fieldName: string): string {
   if (typeof value !== "string" || !isSafeIdentifier(value)) {
     throw new RangeError(
-      `${fieldName}은(는) 1~64자 영문/숫자/._-만 허용하며 예약 프로토타입 키를 쓸 수 없습니다.`,
+      `${fieldName} 값은 1~64자 영문/숫자/._-만 허용하며 예약 프로토타입 키를 쓸 수 없습니다.`,
     );
   }
   return value;
@@ -40,14 +40,14 @@ export function assertSafeIdentifier(value: string, fieldName: string): string {
 
 export function assertPositiveSafeInteger(value: number, fieldName: string): number {
   if (!Number.isSafeInteger(value) || value < 1) {
-    throw new RangeError(`${fieldName}은(는) 1 이상의 안전한 정수여야 합니다.`);
+    throw new RangeError(`${fieldName} 값은 1 이상의 안전한 정수여야 합니다.`);
   }
   return value;
 }
 
 export function assertNonNegativeSafeInteger(value: number, fieldName: string): number {
   if (!Number.isSafeInteger(value) || value < 0) {
-    throw new RangeError(`${fieldName}은(는) 0 이상의 안전한 정수여야 합니다.`);
+    throw new RangeError(`${fieldName} 값은 0 이상의 안전한 정수여야 합니다.`);
   }
   return value;
 }

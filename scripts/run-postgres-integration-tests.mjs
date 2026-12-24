@@ -54,6 +54,7 @@ export const POSTGRES_INTEGRATION_SUITES = Object.freeze([
   "apps/api/src/modules/community-participation/community-participation.repository.integration.test.ts",
   "apps/api/src/modules/creator/creator-asset-schema-preflight.integration.test.ts",
   "apps/api/src/modules/creator/creator-asset-runtime.integration.test.ts",
+  "apps/api/src/modules/creator/community-publication-race.integration.test.ts",
   "tests/integration/api-web/api/modules/creator/creator-asset-platform-integrity.integration.test.ts",
   "apps/api/src/modules/creator/studio-team-comment-reanchor-migration.integration.test.ts",
   "apps/api/src/realtime/studio-postgres-io.adapter.integration.test.ts",

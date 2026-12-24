@@ -18,6 +18,7 @@ import {
   type StudioGpuNextDiagnosticsSnapshot,
 } from "../render/gpu-acceleration/gpu-next-runtime-bridge";
 import { STUDIO_CAPABILITY_TIER_LABELS } from "./capability-messages";
+import { capabilityTierName } from "./help-center-names";
 import { describeStudioSafeModeReason } from "../studio-reliability-status-store";
 
 import type { StudioGpuFabricCapabilities } from "../render/studio-gpu-fabric";
@@ -26,6 +27,8 @@ import type { StudioCapabilityClassification } from "../studio-capability-tier";
 import type { StudioSqliteSupportProbe } from "./local-database";
 import type { StudioOpfsQuotaEstimate } from "../storage/opfs-asset-store";
 import type { StudioReliabilityStatusSnapshot } from "../studio-reliability-status-store";
+
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 /* ------------------------------------------------------------------ types */
 
@@ -96,31 +99,23 @@ export interface StudioDiagnosticsInput {
 
 /* -------------------------------------------------------------- formatting */
 
-const UNMEASURED = "확인 못 함";
+type Bilingual = (ko: string, en: string) => string;
 
-function field(
-  id: string,
-  label: string,
-  value: string | null | undefined,
-  detail?: string,
-): StudioDiagnosticsField {
-  const measured = typeof value === "string" && value.length > 0;
+/** 진단 항목을 화면 언어로 적는 함수 묶음. 재지 못한 값은 빈칸 대신 그 사실을 적는다. */
+function diagnosticsWriter(bt: Bilingual) {
   return {
-    id,
-    label,
-    value: measured ? value : UNMEASURED,
-    measured,
-    ...(detail === undefined ? {} : { detail }),
+    bt,
+    say: (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values),
+    yesNo: (value: boolean) => value ? bt("예", "Yes") : bt("아니오", "No"),
+    field: (id: string, label: string, value: string | null | undefined, detail?: string): StudioDiagnosticsField => {
+      const measured = typeof value === "string" && value.length > 0;
+      return { id, label, value: measured ? value : bt("확인 못 함", "Couldn't check"), measured, ...(detail === undefined ? {} : { detail }) };
+    },
+    unmeasured: (id: string, label: string, reason: string): StudioDiagnosticsField => ({ id, label, value: reason, measured: false }),
   };
 }
 
-function unmeasured(
-  id: string,
-  label: string,
-  reason: string,
-): StudioDiagnosticsField {
-  return { id, label, value: reason, measured: false };
-}
+type DiagnosticsWriter = ReturnType<typeof diagnosticsWriter>;
 
 export function formatStudioDiagnosticsBytes(bytes: number | null): string | null {
   if (bytes === null || !Number.isFinite(bytes) || bytes < 0) return null;
@@ -135,52 +130,48 @@ export function formatStudioDiagnosticsBytes(bytes: number | null): string | nul
   return `${value.toFixed(value >= 100 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
-function yesNo(value: boolean): string {
-  return value ? "예" : "아니오";
-}
-
 /* --------------------------------------------------------------- assembly */
 
-function browserGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
+function browserGroup(input: StudioDiagnosticsInput, { bt, say, yesNo, field, unmeasured }: DiagnosticsWriter): StudioDiagnosticsGroup {
   const browser = input.browser;
   return {
     id: "browser",
-    label: "브라우저 · 페이지",
+    label: bt("브라우저 · 페이지", "Browser · page"),
     fields: [
       browser
-        ? field("browser.name", "브라우저", `${browser.name} ${browser.version}`)
-        : unmeasured("browser.name", "브라우저", "브라우저 점검을 아직 하지 않았어요."),
+        ? field("browser.name", bt("브라우저", "Browser"), `${browser.name} ${browser.version}`)
+        : unmeasured("browser.name", bt("브라우저", "Browser"), bt("브라우저 점검을 아직 하지 않았어요.", "The browser hasn't been checked yet.")),
       browser
-        ? field("browser.os", "운영체제", browser.os)
-        : unmeasured("browser.os", "운영체제", "브라우저 점검을 아직 하지 않았어요."),
+        ? field("browser.os", bt("운영체제", "Operating system"), browser.os)
+        : unmeasured("browser.os", bt("운영체제", "Operating system"), bt("브라우저 점검을 아직 하지 않았어요.", "The browser hasn't been checked yet.")),
       browser
         ? field(
             "browser.support",
-            "지원 판정",
+            bt("지원 판정", "Support"),
             browser.isSupported
               ? browser.isLegacy
-                ? "지원(구버전, 업데이트 권장)"
-                : "지원"
-              : "미지원",
+                ? bt("지원(구버전, 업데이트 권장)", "Supported (old version, please update)")
+                : bt("지원", "Supported")
+              : bt("미지원", "Not supported"),
             browser.missingFeatures.length > 0
-              ? `없는 기능: ${browser.missingFeatures.join(", ")}`
+              ? say("없는 기능: {names}", "Missing: {names}", { names: browser.missingFeatures.join(", ") })
               : undefined,
           )
-        : unmeasured("browser.support", "지원 판정", "브라우저 점검을 아직 하지 않았어요."),
+        : unmeasured("browser.support", bt("지원 판정", "Support"), bt("브라우저 점검을 아직 하지 않았어요.", "The browser hasn't been checked yet.")),
       input.secureContext === null
-        ? unmeasured("browser.secure-context", "보안 컨텍스트", "페이지 컨텍스트를 읽지 못했어요.")
-        : field("browser.secure-context", "보안 컨텍스트", yesNo(input.secureContext)),
+        ? unmeasured("browser.secure-context", bt("보안 컨텍스트", "Secure context"), bt("페이지 컨텍스트를 읽지 못했어요.", "Couldn't read the page context."))
+        : field("browser.secure-context", bt("보안 컨텍스트", "Secure context"), yesNo(input.secureContext)),
       field(
         "app.version",
-        "앱 빌드 모드",
+        bt("앱 빌드 모드", "App build mode"),
         input.appVersion,
-        "빌드 과정에서 버전 식별자가 들어가지 않아 모드만 보여 줘요.",
+        bt("빌드 과정에서 버전 식별자가 들어가지 않아 모드만 보여 줘요.", "The build has no version number, so only the mode is shown."),
       ),
     ],
   };
 }
 
-function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
+function gpuGroup(input: StudioDiagnosticsInput, { bt, say, yesNo, field, unmeasured }: DiagnosticsWriter): StudioDiagnosticsGroup {
   const capability = input.capability;
   const snapshot = capability?.snapshot ?? null;
   const fabric = input.gpuFabric;
@@ -190,50 +181,50 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
 
   if (!capability || !snapshot) {
     fields.push(
-      unmeasured("gpu.webgpu", "WebGPU 지원", "기능 점검을 아직 하지 않았어요."),
+      unmeasured("gpu.webgpu", bt("WebGPU 지원", "WebGPU support"), bt("기능 점검을 아직 하지 않았어요.", "Features haven't been checked yet.")),
     );
   } else {
     fields.push(
       field(
         "gpu.webgpu",
-        "WebGPU 지원",
-        snapshot.webgpuAvailable ? "navigator.gpu 있음" : "navigator.gpu 없음",
+        bt("WebGPU 지원", "WebGPU support"),
+        snapshot.webgpuAvailable ? bt("navigator.gpu 있음", "navigator.gpu found") : bt("navigator.gpu 없음", "navigator.gpu not found"),
         capability.snapshot.probeFailure === null
           ? undefined
-          : `프로브 결과: ${capability.snapshot.probeFailure}`,
+          : say("프로브 결과: {result}", "Check result: {result}", { result: capability.snapshot.probeFailure }),
       ),
       field(
         "gpu.adapter",
-        "어댑터 확보",
-        snapshot.adapterAvailable ? "성공" : "실패",
+        bt("어댑터 확보", "Adapter"),
+        snapshot.adapterAvailable ? bt("성공", "OK") : bt("실패", "Failed"),
       ),
       field(
         "gpu.tier",
-        "능력 티어",
-        `${STUDIO_CAPABILITY_TIER_LABELS[capability.tier]} (${capability.code})`,
+        bt("능력 티어", "Capability tier"),
+        `${capabilityTierName(bt, capability.tier, STUDIO_CAPABILITY_TIER_LABELS[capability.tier])} (${capability.code})`,
         capability.deciding
-          ? `결정 신호: ${capability.deciding.signal} · 측정 ${
-              capability.deciding.measured ?? "미확인"
-            } / 요구 ${capability.deciding.required}`
+          ? say("결정 신호: {signal} · 측정 {measured} / 요구 {required}", "Decided by: {signal} · measured {measured} / needed {required}", {
+              signal: capability.deciding.signal, measured: String(capability.deciding.measured ?? bt("미확인", "unknown")), required: String(capability.deciding.required),
+            })
           : undefined,
       ),
       snapshot.limits.maxTextureDimension2D === undefined
         ? unmeasured(
             "gpu.max-texture",
-            "최대 2D 텍스처",
+            bt("최대 2D 텍스처", "Largest 2D texture"),
             snapshot.adapterAvailable
-              ? "어댑터가 한계값을 알려 주지 않았어요."
-              : "어댑터를 가져오지 못해서 한계값을 읽지 못했어요.",
+              ? bt("어댑터가 한계값을 알려 주지 않았어요.", "The adapter didn't report its limits.")
+              : bt("어댑터를 가져오지 못해서 한계값을 읽지 못했어요.", "There is no adapter, so its limits can't be read."),
           )
         : field(
             "gpu.max-texture",
-            "최대 2D 텍스처",
+            bt("최대 2D 텍스처", "Largest 2D texture"),
             `${snapshot.limits.maxTextureDimension2D} px`,
           ),
       field(
         "gpu.features",
-        "확인한 기능",
-        snapshot.features.length > 0 ? snapshot.features.join(", ") : "없음",
+        bt("확인한 기능", "Features found"),
+        snapshot.features.length > 0 ? snapshot.features.join(", ") : bt("없음", "None"),
         `timestamp-query ${yesNo(capability.supportsTimestampQuery)} · float32-filterable ${yesNo(
           capability.supportsFloat32Filterable,
         )} · shader-f16 ${yesNo(capability.supportsShaderF16)}`,
@@ -245,11 +236,11 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
         yesNo(snapshot.sharedArrayBufferAvailable),
       ),
       snapshot.hardwareConcurrency === null
-        ? unmeasured("gpu.cores", "논리 코어", "브라우저가 값을 알려 주지 않았어요.")
-        : field("gpu.cores", "논리 코어", `${snapshot.hardwareConcurrency}개`),
+        ? unmeasured("gpu.cores", bt("논리 코어", "CPU cores"), bt("브라우저가 값을 알려 주지 않았어요.", "The browser didn't say."))
+        : field("gpu.cores", bt("논리 코어", "CPU cores"), say("{count}개", "{count}", { count: snapshot.hardwareConcurrency })),
       snapshot.deviceMemoryGb === null
-        ? unmeasured("gpu.device-memory", "기기 메모리", "브라우저가 값을 알려 주지 않았어요.")
-        : field("gpu.device-memory", "기기 메모리", `${snapshot.deviceMemoryGb} GB`),
+        ? unmeasured("gpu.device-memory", bt("기기 메모리", "Device memory"), bt("브라우저가 값을 알려 주지 않았어요.", "The browser didn't say."))
+        : field("gpu.device-memory", bt("기기 메모리", "Device memory"), `${snapshot.deviceMemoryGb} GB`),
     );
   }
 
@@ -257,34 +248,34 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
     input.renderBackend === null
       ? unmeasured(
           "gpu.render-backend",
-          "현재 래스터 백엔드",
-          "이 세션에서는 아직 백엔드 전환 보고가 없어요.",
+          bt("현재 래스터 백엔드", "Current render engine"),
+          bt("이 세션에서는 아직 백엔드 전환 보고가 없어요.", "No engine has been reported in this session."),
         )
-      : field("gpu.render-backend", "현재 래스터 백엔드", input.renderBackend),
+      : field("gpu.render-backend", bt("현재 래스터 백엔드", "Current render engine"), input.renderBackend),
     fabric === null
       ? unmeasured(
           "gpu.device",
-          "GPU 디바이스",
-          "이 세션에서 GPUDevice를 연 적이 없어서 디바이스 한계를 잴 수 없어요.",
+          bt("GPU 디바이스", "GPU device"),
+          bt("이 세션에서 GPUDevice를 연 적이 없어서 디바이스 한계를 잴 수 없어요.", "No GPU device was opened in this session, so its limits can't be measured."),
         )
       : field(
           "gpu.device",
-          "GPU 디바이스",
-          `epoch ${fabric.deviceEpoch} · 최대 텍스처 ${fabric.maxTextureDimension2D}px`,
-          `timestamp-query ${yesNo(fabric.timestampQuery)} · 최대 버퍼 ${
-            formatStudioDiagnosticsBytes(fabric.maxBufferSize) ?? "?"
-          }`,
+          bt("GPU 디바이스", "GPU device"),
+          say("epoch {epoch} · 최대 텍스처 {size}px", "epoch {epoch} · largest texture {size} px", { epoch: fabric.deviceEpoch, size: fabric.maxTextureDimension2D }),
+          say("timestamp-query {timestamps} · 최대 버퍼 {size}", "timestamp-query {timestamps} · largest buffer {size}", {
+            timestamps: yesNo(fabric.timestampQuery), size: formatStudioDiagnosticsBytes(fabric.maxBufferSize) ?? "?",
+          }),
         ),
     adapter === null
       ? unmeasured(
           "gpu.adapter-identity",
-          "어댑터 신원",
-          "조회하지 않았어요. 4MB 정도 되는 WebGPU 점검 모듈을 내려받아야 해요.",
+          bt("어댑터 신원", "Adapter name"),
+          bt("조회하지 않았어요. 4MB 정도 되는 WebGPU 점검 모듈을 내려받아야 해요.", "Not looked up. It needs a WebGPU check module of about 4 MB."),
         )
       : adapter.supported
         ? field(
             "gpu.adapter-identity",
-            "어댑터 신원",
+            bt("어댑터 신원", "Adapter name"),
             [adapter.name, adapter.backend, adapter.deviceType]
               .filter((part): part is string => Boolean(part))
               .join(" · "),
@@ -294,8 +285,8 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
           )
         : field(
             "gpu.adapter-identity",
-            "어댑터 신원",
-            `조회 실패: ${adapter.reason ?? "이유 없음"}`,
+            bt("어댑터 신원", "Adapter name"),
+            say("조회 실패: {reason}", "Lookup failed: {reason}", { reason: adapter.reason ?? bt("이유 없음", "no reason given") }),
           ),
   );
 
@@ -311,53 +302,53 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
     );
   }
 
-  return { id: "gpu", label: "GPU · 렌더링", fields };
+  return { id: "gpu", label: bt("GPU · 렌더링", "GPU · rendering"), fields };
 }
 
-function storageGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
+function storageGroup(input: StudioDiagnosticsInput, { bt, say, field, unmeasured }: DiagnosticsWriter): StudioDiagnosticsGroup {
   const sqlite = input.sqlite;
   const storage = input.storage;
   return {
     id: "storage",
-    label: "저장소",
+    label: bt("저장소", "Storage"),
     fields: [
       sqlite === null
-        ? unmeasured("storage.sqlite", "SQLite(wasm)", "점검을 아직 하지 않았어요.")
+        ? unmeasured("storage.sqlite", "SQLite(wasm)", bt("점검을 아직 하지 않았어요.", "Not checked yet."))
         : field(
             "storage.sqlite",
             "SQLite(wasm)",
-            sqlite.wasm ? "사용 가능" : "사용 불가",
+            sqlite.wasm ? bt("사용 가능", "Available") : bt("사용 불가", "Not available"),
             sqlite.reason,
           ),
       sqlite === null
-        ? unmeasured("storage.opfs", "OPFS 동기 접근", "점검을 아직 하지 않았어요.")
-        : field("storage.opfs", "OPFS 동기 접근", sqlite.opfs ? "사용 가능" : "사용 불가"),
+        ? unmeasured("storage.opfs", bt("OPFS 동기 접근", "OPFS sync access"), bt("점검을 아직 하지 않았어요.", "Not checked yet."))
+        : field("storage.opfs", bt("OPFS 동기 접근", "OPFS sync access"), sqlite.opfs ? bt("사용 가능", "Available") : bt("사용 불가", "Not available")),
       storage === null
-        ? unmeasured("storage.usage", "저장소 사용량", "저장 공간 추정을 아직 하지 않았어요.")
+        ? unmeasured("storage.usage", bt("저장소 사용량", "Storage used"), bt("저장 공간 추정을 아직 하지 않았어요.", "Storage hasn't been estimated yet."))
         : storage.usage === null
           ? unmeasured(
               "storage.usage",
-              "저장소 사용량",
-              "브라우저가 사용량을 알려 주지 않았어요.",
+              bt("저장소 사용량", "Storage used"),
+              bt("브라우저가 사용량을 알려 주지 않았어요.", "The browser didn't report usage."),
             )
           : field(
               "storage.usage",
-              "저장소 사용량",
+              bt("저장소 사용량", "Storage used"),
               `${formatStudioDiagnosticsBytes(storage.usage) ?? "?"} / ${
                 formatStudioDiagnosticsBytes(storage.quota) ?? "?"
               }`,
               storage.usedRatio === null
                 ? undefined
-                : `사용률 ${(storage.usedRatio * 100).toFixed(1)}% · 판정 ${storage.level}`,
+                : say("사용률 {percent}% · 판정 {level}", "{percent}% used · {level}", { percent: (storage.usedRatio * 100).toFixed(1), level: storage.level }),
             ),
       storage === null || storage.message === null
-        ? field("storage.pressure", "쿼터 경고", "없음")
-        : field("storage.pressure", "쿼터 경고", storage.message),
+        ? field("storage.pressure", bt("쿼터 경고", "Storage warning"), bt("없음", "None"))
+        : field("storage.pressure", bt("쿼터 경고", "Storage warning"), storage.message),
     ],
   };
 }
 
-function reliabilityGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
+function reliabilityGroup(input: StudioDiagnosticsInput, { bt, say, yesNo, field }: DiagnosticsWriter): StudioDiagnosticsGroup {
   const { gpu, save, storage, safeMode } = input.reliability;
   const signal = (
     id: string,
@@ -365,26 +356,26 @@ function reliabilityGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup
     value: (typeof input.reliability)["gpu"],
   ): StudioDiagnosticsField =>
     value === null
-      ? field(`reliability.${id}`, label, "이상 없음")
+      ? field(`reliability.${id}`, label, bt("이상 없음", "No problems"))
       : field(`reliability.${id}`, label, `${value.level} · ${value.title}`, value.detail);
 
   return {
     id: "reliability",
-    label: "신뢰성 채널 · 안전 모드",
+    label: bt("신뢰성 채널 · 안전 모드", "Status · safe mode"),
     fields: [
-      signal("save", "저장", save),
+      signal("save", bt("저장", "Saving"), save),
       signal("gpu", "GPU", gpu),
-      signal("storage", "저장소", storage),
+      signal("storage", bt("저장소", "Storage"), storage),
       field(
         "reliability.safe-mode",
-        "안전 모드",
+        bt("안전 모드", "Safe mode"),
         safeMode.active
-          ? `켜짐 — ${safeMode.reasons.map(describeStudioSafeModeReason).join(" · ")}`
-          : "꺼짐",
+          ? say("켜짐 — {reasons}", "On — {reasons}", { reasons: safeMode.reasons.map((reason) => describeStudioSafeModeReason(reason, bt)).join(" · ") })
+          : bt("꺼짐", "Off"),
         safeMode.active
-          ? `GPU 레인 차단 ${yesNo(safeMode.quality.gpuLanesDisabled)} · 리빙 잉크 중단 ${yesNo(
-              safeMode.quality.livingInkSuspended,
-            )}`
+          ? say("GPU 레인 차단 {gpu} · 리빙 잉크 중단 {ink}", "GPU drawing blocked: {gpu} · living ink paused: {ink}", {
+              gpu: yesNo(safeMode.quality.gpuLanesDisabled), ink: yesNo(safeMode.quality.livingInkSuspended),
+            })
           : undefined,
       ),
     ],
@@ -393,13 +384,10 @@ function reliabilityGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup
 
 export function buildStudioDiagnosticsReport(
   input: StudioDiagnosticsInput,
+  bt: Bilingual = (ko) => ko,
 ): StudioDiagnosticsReport {
-  const groups = [
-    browserGroup(input),
-    gpuGroup(input),
-    storageGroup(input),
-    reliabilityGroup(input),
-  ];
+  const writer = diagnosticsWriter(bt);
+  const groups = [browserGroup, gpuGroup, storageGroup, reliabilityGroup].map((build) => build(input, writer));
   let measuredCount = 0;
   let unmeasuredCount = 0;
   for (const group of groups) {
@@ -412,12 +400,12 @@ export function buildStudioDiagnosticsReport(
 }
 
 /** 사람이 읽고 붙여 넣을 수 있는 평문. 버그 리포트 패키지도 이 형식을 쓴다. */
-export function formatStudioDiagnosticsText(report: StudioDiagnosticsReport): string {
+export function formatStudioDiagnosticsText(report: StudioDiagnosticsReport, bt: Bilingual = (ko) => ko): string {
   const lines: string[] = [];
   for (const group of report.groups) {
     lines.push(`## ${group.label}`);
     for (const entry of group.fields) {
-      const marker = entry.measured ? "" : " (미측정)";
+      const marker = entry.measured ? "" : bt(" (미측정)", " (not measured)");
       lines.push(`- ${entry.label}: ${entry.value}${marker}`);
       if (entry.detail) lines.push(`  - ${entry.detail}`);
     }

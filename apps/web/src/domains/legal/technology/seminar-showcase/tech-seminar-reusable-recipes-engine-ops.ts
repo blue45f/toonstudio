@@ -25,7 +25,7 @@ export const SEMINAR_RECIPES_ENGINE_AND_OPS: readonly TechSeminarReusableRecipe[
         { title: "1. 지연 로드", detail: "dynamic import · 청크 분리", tone: "accent" },
         { title: "2. Worker 격리", detail: "Rapier3D · SQLite SAHPool", tone: "cool" },
         { title: "3. 예산·세대 가드", detail: "PSD 8.3Mpx · VRM 세대 추적", tone: "warn" },
-        { title: "4. 바이너리 검증", detail: "8BPS 헤더 · Rights BOM ZIP", tone: "good" },
+        { title: "4. 바이너리 검증", detail: "8BPS 헤더 · 결정적 ZIP", tone: "good" },
       ],
       edgeLabels: ["초기 번들 0B", "Transferable / RPC", "fail-closed 출력"],
       guardNote:
@@ -61,11 +61,11 @@ export const SEMINAR_RECIPES_ENGINE_AND_OPS: readonly TechSeminarReusableRecipe[
         errorContract: "중복 초기화 감지 시 즉시 throw, finally에서 sqlite3ApiConfig 정리",
       },
       {
-        endpointOrSymbol: "fflate · createEpisodeDeliveryPackZip",
-        methodOrKind: "apps/web/.../delivery-pack-bundler.ts",
-        requestOrInput: "Rights BOM 통과 결과 + 선택적 슬라이스 바이너리(zipPath → Uint8Array)",
-        responseOrOutput: "결정적 ZIP Uint8Array (고정 mtime 2026-01-01, jpg/png/webp는 level: 0 STORE)",
-        errorContract: "Rights BOM 미통과·경로 이탈·총 500MB 초과 시 fail-closed 예외",
+        endpointOrSymbol: "fflate · promoZip",
+        methodOrKind: "apps/web/.../promo-zip.ts",
+        requestOrInput: "경로 → 문자열 또는 Uint8Array 목록(영상·이미지·소스)",
+        responseOrOutput: "결정적 ZIP Uint8Array (고정 mtime 2000-01-01, png/jpg/webp/mp4는 level: 0 STORE)",
+        errorContract: "경로 이탈·파일 2,000개 초과·총 500MB 초과 시 예외",
       },
     ],
     codeExcerpt: {
@@ -96,18 +96,18 @@ export const SEMINAR_RECIPES_ENGINE_AND_OPS: readonly TechSeminarReusableRecipe[
   }
 }
 
-// apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts
-const STORE_ONLY_EXTENSION = /\\.(?:jpe?g|png|webp|gif|zip)$/iu;
-const ZIP_FIXED_MTIME = new Date(Date.UTC(2026, 0, 1));
+// apps/web/src/domains/creator/promo/promo-zip.ts
+const STORE_ONLY_EXTENSION = /\\.(?:png|jpe?g|webp|avif|gif|mp4|webm|mp3|ogg|opus|zip|woff2)$/iu;
+const ZIP_FIXED_MTIME = new Date(Date.UTC(2000, 0, 1));
 // 이미 압축된 이미지는 level: 0(STORE)로 묶어 CPU 낭비를 없애고, 고정 mtime으로 결정적 해시를 보장한다.
-zippable[zipPath] = [data, { level: STORE_ONLY_EXTENSION.test(zipPath) ? 0 : 6, mtime: ZIP_FIXED_MTIME }];`,
+zippable[path] = [data, { level: STORE_ONLY_EXTENSION.test(path) ? 0 : 6, mtime: ZIP_FIXED_MTIME }];`,
     },
     repoEvidencePaths: [
       "apps/web/src/domains/creator/workspace/local-database-worker-sqlite-loader.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-multipass-psd.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-physics.worker.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-shared-vrm-runtime.ts",
-      "apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts",
+      "apps/web/src/domains/creator/promo/promo-zip.ts",
     ],
     adoptionSteps: [
       {
@@ -140,7 +140,7 @@ zippable[zipPath] = [data, { level: STORE_ONLY_EXTENSION.test(zipPath) ? 0 : 6, 
     speakerNotes: [
       "라이브러리 5종을 한 번에 정리한 이유는, 다 다른 도메인 같아도 실무에서 터지는 지점이 똑같기 때문입니다. 초기 번들 비대화, 메인 스레드 블로킹, 깨진 파일 출력입니다.",
       "ToonStudio는 SQLite-WASM을 단 하나의 DedicatedWorker에 가두고 opfs-sahpool만 켭니다. 덕분에 COOP/COEP 없이도 빠른 동기 파일 핸들을 안전하게 씁니다.",
-      "납품 ZIP을 묶는 fflate에서는 JPEG·PNG를 level 0 무압축으로 넣고 mtime을 2026-01-01로 고정해, 같은 입력이면 언제 묶어도 바이트가 100% 같은 결정적 ZIP을 만듭니다.",
+      "홍보 영상 묶음을 만드는 fflate에서는 JPEG·PNG·MP4를 level 0 무압축으로 넣고 mtime을 2000-01-01로 고정해, 같은 입력이면 언제 묶어도 바이트가 100% 같은 결정적 ZIP을 만듭니다.",
     ],
     officialLinks: [
       {

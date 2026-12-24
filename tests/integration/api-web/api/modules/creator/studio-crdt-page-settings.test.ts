@@ -48,6 +48,7 @@ const SAMPLES: readonly (readonly [key: string, value: Json])[] = [
   ["drawingPractice", json(practice)],
   ["paperSurface", { kind: "washi", seed: 7 }],
   ["paperGrainVisible", false],
+  ["grade", { brightness: 1.2, contrast: 0.8, saturation: 1.5, hue: -30, sepia: 0.2, grayscale: 0, vignette: 0.4 }],
   ["guideColor", "#12ab9f"],
   ["guideLattice", "isometric"], ["guideLattice", "hex"],
   ["guideAxis", "both"], ["guideAxis", "horizontal"], ["guideAxis", "vertical"],

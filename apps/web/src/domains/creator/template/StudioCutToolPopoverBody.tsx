@@ -1,7 +1,8 @@
-import { Columns2, Plus, Rows2, SlidersHorizontal, SquareSplitHorizontal } from "lucide-react";
+import { Columns2, Combine, Plus, Rows2, SlidersHorizontal, SquareSplitHorizontal } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
+import { pickStudioCutsToMerge, studioCutMergeGateCopy } from "../canvas/studio-cut-merge-gate";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { requestStudioInspectorFocus } from "../studio-inspector-focus";
 import { STUDIO_DESKTOP_FLOATING_QUERY } from "../workspace/StudioDesktopFloatingSurface";
@@ -29,7 +30,7 @@ function CutSection({ title, note, children }: { readonly title: string; readonl
 }
 
 /**
- * «컷» 창 — 컷 넣기, 고른 컷 나누기, 컷 템플릿을 한곳에 둔다. 도구 줄·메뉴·검색·휴대전화가 모두 이 창을 연다.
+ * «컷» 창 — 컷 넣기, 고른 컷 나누기와 합치기, 컷 템플릿을 한곳에 둔다. 도구 줄·메뉴·검색·휴대전화가 모두 이 창을 연다.
  *
  * 넓은 화면에서는 원고 옆에 떠 있으므로 넣은 뒤에도 열어 둔다. 새 컷이 골라져 있어 바로 나눌 수 있다.
  * 좁은 화면에서는 창이 원고를 덮으므로 넣거나 나눈 뒤 닫아 결과를 보여 준다.
@@ -37,7 +38,7 @@ function CutSection({ title, note, children }: { readonly title: string; readonl
 export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: StudioToolBeltContentProps }) {
   const bt = useBilingual("studio.cutTool");
   const besideCanvas = useMediaQuery(STUDIO_DESKTOP_FLOATING_QUERY);
-  const lockId = useId(), splitReasonId = useId();
+  const lockId = useId(), splitReasonId = useId(), mergeReasonId = useId();
   const { setMenu, stableHandlers } = toolBelt;
   const groups = toolBelt.activePage.groups ?? [];
   const cut = toolBelt.selected?.type === "frame" ? toolBelt.selected : null;
@@ -57,6 +58,9 @@ export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: Stud
         : isEffectivelyHidden(cut, groups) ? bt("숨긴 컷이에요. 레이어에서 다시 보이게 한 뒤 나누세요.", "This cut is hidden. Show it in Layers first.")
           : null;
   const splitDescription = lockReason ? lockId : splitReason ? splitReasonId : undefined;
+  const toMerge = pickStudioCutsToMerge(toolBelt.elements, groups, toolBelt.marqueeIds);
+  const mergeReason = lockReason || typeof toMerge !== "string" ? null : studioCutMergeGateCopy(toMerge);
+  const mergeDescription = lockReason ? lockId : mergeReason ? mergeReasonId : undefined;
 
   const change = (run: () => void) => () => {
     run();
@@ -101,6 +105,16 @@ export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: Stud
             <SlidersHorizontal size={14} aria-hidden />{bt("비율·간격 바꾸기", "Change ratio and gap")}
           </button>
         ) : null}
+      </CutSection>
+
+      <CutSection
+        title={bt("컷 합치기", "Merge cuts")}
+        note={bt("이웃한 컷 둘을 사이 간격까지 메워 한 컷으로 만들어요. 그림은 옮기거나 지우지 않아요.", "Turns two neighboring cuts into one and fills the gap between them. Your art isn't moved or removed.")}
+      >
+        <button type="button" className={ACTION} disabled={Boolean(mergeDescription)} aria-describedby={mergeDescription} onClick={change(stableHandlers.mergeSelectedCuts)}>
+          <Combine size={16} aria-hidden />{bt("고른 두 컷 합치기", "Merge the two selected cuts")}
+        </button>
+        {mergeReason ? <p id={mergeReasonId} className="text-xs text-fg-3">{mergeReason}</p> : null}
       </CutSection>
 
       <CutSection

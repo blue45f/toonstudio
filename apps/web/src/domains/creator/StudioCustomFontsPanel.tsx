@@ -35,6 +35,7 @@ import type {
 } from "./workspace/custom-font-sqlite-opfs-repository";
 
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 function localizeText(
@@ -103,7 +104,7 @@ function storageErrorDetail(error: unknown): { code: string | null; detail: stri
 }
 
 function withFailureDetail(base: string, detail: string | null): string {
-  return detail ? `${base} 원인: ${detail}` : base;
+  return detail ? formatI18nTemplate(translateBilingualPair("studio.customFonts", "{message} 원인: {detail}", "{message} Cause: {detail}"), { message: base, detail }) : base;
 }
 
 export function StudioCustomFontsPanel({
@@ -136,6 +137,7 @@ export function StudioCustomFontsPanel({
   const mutationGenerationRef = useRef(0);
   const mutationTailRef = useRef<Promise<void>>(Promise.resolve());
   const t = useT();
+  const bt = useBilingual("studio.customFonts");
 
   const activeFonts: readonly StudioCustomFont[] = controlled ? (fonts ?? []) : productFonts;
 
@@ -610,12 +612,12 @@ export function StudioCustomFontsPanel({
         {storageState === "loading"
           ? tText(t, "내 글꼴 확인 중", "studio.customFonts.storageCheckingBadge")
           : storageState === "sqlite-opfs"
-            ? "이 기기 SQLite manifest · OPFS SHA-256 원본 저장"
+            ? bt("이 기기 SQLite manifest · OPFS SHA-256 원본 저장", "Saved on this device")
             : storageState === "memory-only"
-              ? "현재 탭 메모리 임시 · 새로고침 시 사라짐"
+              ? bt("현재 탭 메모리 임시 · 새로고침 시 사라짐", "Only in this tab · gone after a refresh")
               : storageState === "unavailable"
                 ? tText(t, "저장소 무결성 확인 실패 · 가져오기 중단", "studio.customFonts.storageIntegrityBadge")
-                : "주입된 controlled 보관함"}
+                : bt("주입된 controlled 보관함", "Fonts given to this panel")}
       </p>
 
       <label
@@ -714,7 +716,7 @@ export function StudioCustomFontsPanel({
           <ul
             className="max-h-72 space-y-1.5 overflow-y-auto pr-1"
             aria-label={productPaged
-              ? `담은 글꼴 총 ${totalEntries.toLocaleString("ko-KR")}개 중 ${activeFonts.length.toLocaleString("ko-KR")}개 표시`
+              ? formatI18nTemplate(bt("담은 글꼴 총 {total}개 중 {shown}개 표시", "Showing {shown} of {total} saved fonts"), { total: totalEntries.toLocaleString("ko-KR"), shown: activeFonts.length.toLocaleString("ko-KR") })
               : tText(
                 t,
                 `담은 글꼴 ${activeFonts.length}개`,
@@ -788,7 +790,7 @@ export function StudioCustomFontsPanel({
             >
               {pageBusy
                 ? tText(t, "글꼴 더 불러오는 중", "studio.customFonts.loadMoreLoading")
-                : `글꼴 더 보기 (${activeFonts.length.toLocaleString("ko-KR")}/${totalEntries.toLocaleString("ko-KR")})`}
+                : `${bt("글꼴 더 보기", "Show more fonts")} (${activeFonts.length.toLocaleString("ko-KR")}/${totalEntries.toLocaleString("ko-KR")})`}
             </button>
           )}
         </div>

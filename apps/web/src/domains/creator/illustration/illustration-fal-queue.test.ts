@@ -2,6 +2,7 @@
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GenerativeAiOffError, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { illustrationFalQueueUrl, runIllustrationFalQueue, type IllustrationFalFetch, type IllustrationFalQueueInput } from "./illustration-fal-queue";
 import { connectTrainedModelAccount, falJson, trainedMemoryStorage, TRAINED_TEST_FAL_KEY } from "./illustration-trained-models.test-fixtures";
 
@@ -15,7 +16,7 @@ beforeEach(() => {
   input = { actorId: "actor-a", accountScope: connectTrainedModelAccount(), operationId: "operation-illustration-one",
     modelId: "fal-ai/flux-lora/image-to-image", body: JSON.stringify({ prompt: "test", image_url: "data:image/png;base64,test" }) };
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); setGenerativeAiOn(true); });
 
 function deferredResponse() {
   let resolve: (response: Response) => void = () => undefined;
@@ -273,5 +274,26 @@ describe("fal 생성 접수와 같은 요청 재개", () => {
     await expect(runIllustrationFalQueue(input, { storage, fetchImpl, apiKey: KEY })).rejects.toMatchObject({ code: "invalid-receipt" });
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(storage.getItem(key)).toBe("");
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 삽화 생성", () => {
+  it("새 요청은 접수 기록도 남기지 않고 보내지 않으며, 다시 켜면 같은 요청으로 이어 간다", async () => {
+    const fetchImpl = vi.fn<IllustrationFalFetch>()
+      .mockResolvedValueOnce(falJson({ request_id: "request-one" })).mockResolvedValueOnce(falJson({ status: "COMPLETED" })).mockResolvedValueOnce(falJson({ images: [] }));
+    const storage = trainedMemoryStorage(); setGenerativeAiOn(false);
+    await expect(runIllustrationFalQueue(input, { fetchImpl, storage, apiKey: KEY })).rejects.toThrow(GenerativeAiOffError);
+    expect(fetchImpl).not.toHaveBeenCalled(); expect([...storage.values.keys()].filter((key) => key.includes("fal-receipt"))).toEqual([]);
+    setGenerativeAiOn(true); await expect(runIllustrationFalQueue(input, { fetchImpl, storage, apiKey: KEY })).resolves.toEqual({ images: [] });
+  });
+
+  it("이미 접수한 요청의 결과는 꺼도 받아 온다", async () => {
+    const fetchImpl = vi.fn<IllustrationFalFetch>()
+      .mockResolvedValueOnce(falJson({ request_id: "request-one" })).mockResolvedValueOnce(falJson({ status: "IN_PROGRESS" }))
+      .mockResolvedValueOnce(falJson({ status: "COMPLETED" })).mockResolvedValueOnce(falJson({ images: [] }));
+    const deps = { fetchImpl, storage: trainedMemoryStorage(), apiKey: KEY, maxPolls: 1 };
+    await expect(runIllustrationFalQueue(input, deps)).rejects.toMatchObject({ code: "pending" }); setGenerativeAiOn(false);
+    await expect(runIllustrationFalQueue(input, deps)).resolves.toEqual({ images: [] });
+    expect(fetchImpl.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
   });
 });

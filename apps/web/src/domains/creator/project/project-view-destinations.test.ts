@@ -35,7 +35,7 @@ describe("Studio project view destinations", () => {
     }
   });
 
-  it("keeps review, export, story planning and automation inside the project shell", () => {
+  it("keeps review, export and story planning inside the project shell", () => {
     expect(resolveStudioProjectViewDestination("project-1", "review", "comments"))
       .toMatchObject({ owner: "project-shell", href: null });
     expect(resolveStudioProjectViewDestination("project-1", "review", "versions"))
@@ -44,8 +44,18 @@ describe("Studio project view destinations", () => {
       .toMatchObject({ owner: "project-shell", href: null });
     expect(resolveStudioProjectViewDestination("project-1", "story", "world"))
       .toMatchObject({ owner: "project-shell", href: null });
-    expect(resolveStudioProjectViewDestination("project-1", "settings", "automation"))
-      .toMatchObject({ owner: "project-shell", href: null });
+  });
+
+  it("성과는 지어낸 수치 대신 공개한 작품의 실제 수치를 보는 화면으로 보낸다", () => {
+    expect(resolveStudioProjectViewDestination("project-1", "export", "analytics").href).toBe("/studio/analytics");
+  });
+
+  it("설명은 실제로 있는 화면만 말한다", () => {
+    const copy = Object.entries(STUDIO_PROJECT_SECTION_VIEWS).flatMap(([section, views]) => views.map((view) => {
+      const { descriptionKo, descriptionEn } = resolveStudioProjectViewDestination("project-1", section as StudioProjectSection, view);
+      return `${descriptionKo} ${descriptionEn}`;
+    })).join("\n");
+    expect(copy).not.toMatch(/독자 반응|음성 재생성|분리 출력|제작 비용|audience activity|voice regeneration|production costs/u);
   });
 
   it("uses specialist editors only where immersive editing is still required", () => {

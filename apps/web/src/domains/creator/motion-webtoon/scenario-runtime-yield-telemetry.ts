@@ -13,6 +13,8 @@ import type { BalloonSafeZoneMaskLayout } from "../ai/studio-comfy-balloon-safez
 import type { ContiRoundtripTargetStage } from "../ai/studio-conti-layered-roundtrip-bridge";
 import { captureScenarioDeviceGuard, commitScenarioDeviceRecord, readScenarioDeviceRecord, readScenarioLegacyValue, scenarioDeviceKey, type ScenarioDeviceGuard } from "./scenario-device-store";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const STORAGE_PREFIX = "toonstudio:scenario-runtime-yield:v1";
 const YIELD_EVENT_NAME = "toonstudio:scenario-runtime-yield-changed";
 const YIELD_NOTIFICATION_SOURCE = crypto.randomUUID();
@@ -437,7 +439,7 @@ export function inspectScenarioContinuityDiagnostics(
         titleKo: `씬 #${prev.sceneNumber} → #${curr.sceneNumber} 색온도 급변 (${prev.kelvin}K → ${curr.kelvin}K)`,
         detailKo: sameLocation
           ? `동일 공간(${curr.locationName})에서 ${prev.timeLabelKo} 조명이 ${curr.timeLabelKo} 조명으로 직결돼요. 전환 컷이나 무드 팔레트 보정을 권장해요.`
-          : `${prev.timeLabelKo}(${prev.kelvin}K)에서 ${curr.timeLabelKo}(${curr.kelvin}K)로 넘어가므로 배경 톤 연결 컷을 확인해 주세요.`,
+          : resolveJosa`${prev.timeLabelKo}(${prev.kelvin}K)에서 ${curr.timeLabelKo}(${curr.kelvin}K)(으)로 넘어가므로 배경 톤 연결 컷을 확인해 주세요.`,
       });
     }
 

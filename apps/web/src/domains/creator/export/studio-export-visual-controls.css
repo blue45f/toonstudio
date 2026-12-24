@@ -10,14 +10,23 @@
   max-block-size: min(17rem, 34dvh);
 }
 
-.studio-export-live-preview [data-expanded="true"] [data-testid="studio-export-preview-canvas"] {
-  max-block-size: min(16rem, 32dvh);
+/* 그림이 오기 전에도 페이지와 같은 비율로 자리를 잡아, 다 그렸을 때 창이 밀리지 않는다. */
+.studio-export-preview-page {
+  --page-height: min(16rem, 32dvh);
+  flex-shrink: 0;
+  overflow: hidden;
+  aspect-ratio: var(--page-ratio);
+  inline-size: min(100%, calc(var(--page-height) * var(--page-ratio)));
+  border-radius: 0.125rem;
 }
 
 /* 긴 세로 원고는 실처럼 가늘어지지 않게 폭을 지키고 안에서 굴려 본다. */
-.studio-export-live-preview [data-expanded="true"] [data-tall="true"] [data-testid="studio-export-preview-canvas"] {
-  max-block-size: none;
-  block-size: auto;
+[data-tall="true"] > .studio-export-preview-page {
+  inline-size: 10rem;
+}
+
+.studio-export-preview-thumb > .studio-export-preview-page {
+  --page-height: 2.75rem;
 }
 
 .studio-export-format-art {

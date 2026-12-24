@@ -24,6 +24,8 @@ import {
 } from "../studio-color-harmony-engine";
 import { formatLabString, hexToLab, labToHex, type StudioLabColor } from "../workspace/lab-color";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioColorSlidersPanelProps {
   readonly value: string;
   readonly onChange: (hex: string) => void;
@@ -73,12 +75,13 @@ export function StudioColorSlidersPanel({
     onChange(hex);
   };
 
+  const bt = useBilingual("studio.colorSliders");
   return (
     <div className="flex flex-col gap-2.5">
       {/* Color Space Toggle */}
       <div
         role="tablist"
-        aria-label="색상 공간 선택"
+        aria-label={bt("색상 공간 선택", "Color model")}
         className="flex flex-wrap rounded-xl border border-line/70 bg-raised/50 p-1"
       >
         {(["rgb", "hsv", "hsl", "cmyk", "lab"] as const).map((space, index, spaces) => {
@@ -103,7 +106,7 @@ export function StudioColorSlidersPanel({
                 setColorSpace(spaces[next]!);
                 event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
               }}
-              aria-label={`${labels[space]} 슬라이더`}
+              aria-label={formatI18nTemplate(bt("{space} 슬라이더", "{space} sliders"), { space: labels[space] })}
               onClick={() => setColorSpace(space)}
               className={`min-h-9 min-w-12 flex-1 rounded-lg px-1 py-1 text-xs pointer-coarse:min-h-11 font-medium uppercase transition-[background-color,border-color,color,transform,opacity] ${
                 isActive
@@ -134,7 +137,7 @@ export function StudioColorSlidersPanel({
               min={0}
               max={255}
               value={rgb.r}
-              aria-label="빨강 채널 R"
+              aria-label={bt("빨강 채널 R", "Red R")}
               onChange={(e) => handleRgbChange("r", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
@@ -142,7 +145,7 @@ export function StudioColorSlidersPanel({
                 backgroundImage: `linear-gradient(to right, rgb(0, ${rgb.g}, ${rgb.b}), rgb(255, ${rgb.g}, ${rgb.b}))`,
               }}
             />
-            <StudioColorChannelInput min={0} max={255} value={rgb.r} label="빨강 수치 입력" onChange={(next) => handleRgbChange("r", next)} />
+            <StudioColorChannelInput min={0} max={255} value={rgb.r} label={bt("빨강 수치 입력", "Red value")} onChange={(next) => handleRgbChange("r", next)} />
           </div>
 
           {/* Green */}
@@ -155,7 +158,7 @@ export function StudioColorSlidersPanel({
               min={0}
               max={255}
               value={rgb.g}
-              aria-label="초록 채널 G"
+              aria-label={bt("초록 채널 G", "Green G")}
               onChange={(e) => handleRgbChange("g", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
@@ -163,7 +166,7 @@ export function StudioColorSlidersPanel({
                 backgroundImage: `linear-gradient(to right, rgb(${rgb.r}, 0, ${rgb.b}), rgb(${rgb.r}, 255, ${rgb.b}))`,
               }}
             />
-            <StudioColorChannelInput min={0} max={255} value={rgb.g} label="초록 수치 입력" onChange={(next) => handleRgbChange("g", next)} />
+            <StudioColorChannelInput min={0} max={255} value={rgb.g} label={bt("초록 수치 입력", "Green value")} onChange={(next) => handleRgbChange("g", next)} />
           </div>
 
           {/* Blue */}
@@ -176,7 +179,7 @@ export function StudioColorSlidersPanel({
               min={0}
               max={255}
               value={rgb.b}
-              aria-label="파랑 채널 B"
+              aria-label={bt("파랑 채널 B", "Blue B")}
               onChange={(e) => handleRgbChange("b", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
@@ -184,7 +187,7 @@ export function StudioColorSlidersPanel({
                 backgroundImage: `linear-gradient(to right, rgb(${rgb.r}, ${rgb.g}, 0), rgb(${rgb.r}, ${rgb.g}, 255))`,
               }}
             />
-            <StudioColorChannelInput min={0} max={255} value={rgb.b} label="파랑 수치 입력" onChange={(next) => handleRgbChange("b", next)} />
+            <StudioColorChannelInput min={0} max={255} value={rgb.b} label={bt("파랑 수치 입력", "Blue value")} onChange={(next) => handleRgbChange("b", next)} />
           </div>
         </div>
       )}
@@ -193,7 +196,7 @@ export function StudioColorSlidersPanel({
       {colorSpace === "hsv" && (
         <div className="space-y-2.5">
           <p className="text-xs text-fg-3 [word-break:keep-all]">
-            HSV/HSB: 채도 0%·명도 V 100%면 순수 흰색, 명도 0%면 검정이에요.
+            {bt("HSV/HSB: 채도 0%·명도 V 100%면 순수 흰색, 명도 0%면 검정이에요.", "HSV/HSB: 0% saturation at 100% V is pure white, and 0% V is black.")}
           </p>
           {/* Hue */}
           <div className="flex items-center gap-2">
@@ -205,7 +208,7 @@ export function StudioColorSlidersPanel({
               min={0}
               max={360}
               value={hsv.h}
-              aria-label="색상 H (Hue)"
+              aria-label={bt("색상 H (Hue)", "Hue H")}
               onChange={(e) => handleHsvChange("h", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
@@ -214,7 +217,7 @@ export function StudioColorSlidersPanel({
                   "linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)",
               }}
             />
-            <StudioColorChannelInput min={0} max={360} step={0.1} value={hsv.h} label="HSV 색상 H 수치 입력" onChange={(next) => handleHsvChange("h", next)} />
+            <StudioColorChannelInput min={0} max={360} step={0.1} value={hsv.h} label={bt("HSV 색상 H 수치 입력", "HSV hue value")} onChange={(next) => handleHsvChange("h", next)} />
           </div>
 
           {/* Saturation */}
@@ -227,7 +230,7 @@ export function StudioColorSlidersPanel({
               min={0}
               max={100}
               value={hsv.s}
-              aria-label="채도 S (Saturation)"
+              aria-label={bt("채도 S (Saturation)", "Saturation S")}
               onChange={(e) => handleHsvChange("s", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
@@ -235,7 +238,7 @@ export function StudioColorSlidersPanel({
                 backgroundImage: `linear-gradient(to right, ${hsvToHex(hsv.h, 0, hsv.v)}, ${hsvToHex(hsv.h, 100, hsv.v)})`,
               }}
             />
-            <StudioColorChannelInput min={0} max={100} step={0.1} value={hsv.s} label="HSV 채도 S 수치 입력" onChange={(next) => handleHsvChange("s", next)} />
+            <StudioColorChannelInput min={0} max={100} step={0.1} value={hsv.s} label={bt("HSV 채도 S 수치 입력", "HSV saturation value")} onChange={(next) => handleHsvChange("s", next)} />
           </div>
 
           {/* Brightness/Value */}
@@ -248,7 +251,7 @@ export function StudioColorSlidersPanel({
               min={0}
               max={100}
               value={hsv.v}
-              aria-label="명도 V (Value/Brightness)"
+              aria-label={bt("명도 V (Value/Brightness)", "Brightness V")}
               onChange={(e) => handleHsvChange("v", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
@@ -256,7 +259,7 @@ export function StudioColorSlidersPanel({
                 backgroundImage: `linear-gradient(to right, #000000, ${hsvToHex(hsv.h, hsv.s, 100)})`,
               }}
             />
-            <StudioColorChannelInput min={0} max={100} step={0.1} value={hsv.v} label="HSV 명도 V 수치 입력" onChange={(next) => handleHsvChange("v", next)} />
+            <StudioColorChannelInput min={0} max={100} step={0.1} value={hsv.v} label={bt("HSV 명도 V 수치 입력", "HSV brightness value")} onChange={(next) => handleHsvChange("v", next)} />
           </div>
         </div>
       )}
@@ -265,11 +268,11 @@ export function StudioColorSlidersPanel({
       {colorSpace === "lab" && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-xs text-fg-3 px-0.5">
-            <span>사람 눈 기준 색공간 (CIELAB)</span>
+            <span>{bt("사람 눈 기준 색공간 (CIELAB)", "Color as the eye sees it (CIELAB)")}</span>
             <span className="font-mono text-fg-2 font-medium">{formatLabString(lab)}</span>
           </div>
           <p className="text-xs text-fg-3 [word-break:keep-all]">
-            L*은 밝기(0~100), a*는 초록(−)↔자홍(+), b*는 파랑(−)↔노랑(+) 축이에요.
+            {bt("L*은 밝기(0~100), a*는 초록(−)↔자홍(+), b*는 파랑(−)↔노랑(+) 축이에요.", "L* is lightness (0 to 100), a* runs green (−) to magenta (+), and b* runs blue (−) to yellow (+).")}
           </p>
 
           {/* L* */}
@@ -282,7 +285,7 @@ export function StudioColorSlidersPanel({
               min={0}
               max={100}
               value={Math.round(lab.l)}
-              aria-label="CIELAB 명도 L*"
+              aria-label={bt("CIELAB 명도 L*", "CIELAB lightness L*")}
               onChange={(e) => handleLabChange("l", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
               style={{
@@ -290,7 +293,7 @@ export function StudioColorSlidersPanel({
                 backgroundImage: "linear-gradient(to right, #000000, #ffffff)",
               }}
             />
-            <StudioColorChannelInput min={0} max={100} step={0.1} value={Number(lab.l.toFixed(1))} label="CIELAB 명도 L* 수치 입력" onChange={(next) => handleLabChange("l", next)} />
+            <StudioColorChannelInput min={0} max={100} step={0.1} value={Number(lab.l.toFixed(1))} label={bt("CIELAB 명도 L* 수치 입력", "CIELAB L* value")} onChange={(next) => handleLabChange("l", next)} />
           </div>
 
           {/* a* */}
@@ -303,7 +306,7 @@ export function StudioColorSlidersPanel({
               min={-128}
               max={127}
               value={Math.round(lab.a)}
-              aria-label="CIELAB 적녹 a*"
+              aria-label={bt("CIELAB 적녹 a*", "CIELAB green to red a*")}
               onChange={(e) => handleLabChange("a", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
               style={{
@@ -311,7 +314,7 @@ export function StudioColorSlidersPanel({
                 backgroundImage: "linear-gradient(to right, #00ff00, #808080, #ff00ff)",
               }}
             />
-            <StudioColorChannelInput min={-128} max={127} step={0.1} value={Number(lab.a.toFixed(1))} label="CIELAB 적녹 a* 수치 입력" onChange={(next) => handleLabChange("a", next)} />
+            <StudioColorChannelInput min={-128} max={127} step={0.1} value={Number(lab.a.toFixed(1))} label={bt("CIELAB 적녹 a* 수치 입력", "CIELAB a* value")} onChange={(next) => handleLabChange("a", next)} />
           </div>
 
           {/* b* */}
@@ -324,7 +327,7 @@ export function StudioColorSlidersPanel({
               min={-128}
               max={127}
               value={Math.round(lab.b)}
-              aria-label="CIELAB 황청 b*"
+              aria-label={bt("CIELAB 황청 b*", "CIELAB blue to yellow b*")}
               onChange={(e) => handleLabChange("b", Number(e.target.value))}
               className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
               style={{
@@ -332,7 +335,7 @@ export function StudioColorSlidersPanel({
                 backgroundImage: "linear-gradient(to right, #0000ff, #808080, #ffff00)",
               }}
             />
-            <StudioColorChannelInput min={-128} max={127} step={0.1} value={Number(lab.b.toFixed(1))} label="CIELAB 황청 b* 수치 입력" onChange={(next) => handleLabChange("b", next)} />
+            <StudioColorChannelInput min={-128} max={127} step={0.1} value={Number(lab.b.toFixed(1))} label={bt("CIELAB 황청 b* 수치 입력", "CIELAB b* value")} onChange={(next) => handleLabChange("b", next)} />
           </div>
         </div>
       )}

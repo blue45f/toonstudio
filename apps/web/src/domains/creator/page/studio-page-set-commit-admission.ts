@@ -16,6 +16,12 @@ export function studioBg3dRetainedPageRemovalReason(before: readonly PageState[]
     : null;
 }
 
+/** 모든 페이지 높이 변경은 같은 원고 한도와 안내 문구를 쓴다. */
+export function studioPageCanvasHeightAdmissionError(height: number): string | null {
+  if (Number.isFinite(height) && height > 0 && height <= STUDIO_PROJECT_MAX_CANVAS_HEIGHT) return null;
+  return frozenStatus6Text("studio.frozenStatus6.deferred.canvasHeightRange", { max: STUDIO_PROJECT_MAX_CANVAS_HEIGHT.toLocaleString("ko-KR") }, `페이지 높이는 1–${STUDIO_PROJECT_MAX_CANVAS_HEIGHT.toLocaleString("ko-KR")}px 범위여야 저장할 수 있어요.`);
+}
+
 /** 페이지 세트 교체의 공통 사전 검사. pending 획·history·CRDT를 건드리기 전에 실행한다. */
 export function studioPageSetCommitAdmissionError(before: readonly PageState[], after: readonly PageState[]): string | null {
   const retainedPageError = studioBg3dRetainedPageRemovalReason(before, after);
@@ -23,8 +29,9 @@ export function studioPageSetCommitAdmissionError(before: readonly PageState[], 
   if (after.length === 0 || after.length > STUDIO_PROJECT_MAX_PAGES) {
     return frozenStatus6Text("studio.frozenStatus6.deferred.pageCountRange", { max: STUDIO_PROJECT_MAX_PAGES }, `프로젝트는 1–${STUDIO_PROJECT_MAX_PAGES}페이지 범위에서 편집할 수 있어요.`);
   }
-  if (after.some((page) => !Number.isFinite(page.canvasH) || page.canvasH <= 0 || page.canvasH > STUDIO_PROJECT_MAX_CANVAS_HEIGHT)) {
-    return frozenStatus6Text("studio.frozenStatus6.deferred.canvasHeightRange", { max: STUDIO_PROJECT_MAX_CANVAS_HEIGHT.toLocaleString("ko-KR") }, `페이지 높이는 1–${STUDIO_PROJECT_MAX_CANVAS_HEIGHT.toLocaleString("ko-KR")}px 범위여야 저장할 수 있어요.`);
+  for (const page of after) {
+    const heightError = studioPageCanvasHeightAdmissionError(page.canvasH);
+    if (heightError) return heightError;
   }
   return null;
 }

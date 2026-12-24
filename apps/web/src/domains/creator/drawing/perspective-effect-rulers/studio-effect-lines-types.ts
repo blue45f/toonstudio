@@ -150,6 +150,8 @@ export type ProceduralEffectLineConfig =
 export interface ProceduralEffectLinePreset {
   readonly id: string;
   readonly label: string;
+  readonly labelEn: string;
   readonly description: string;
+  readonly descriptionEn: string;
   readonly config: ProceduralEffectLineConfig;
 }

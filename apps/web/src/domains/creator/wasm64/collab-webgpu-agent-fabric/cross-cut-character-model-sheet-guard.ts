@@ -9,6 +9,8 @@
  * 4. 캐릭터 두신비(`headHeightPx / bodyHeightPx`) 상·하한 범위 검증
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /** 의상 부위별 허용 기본 OKLab 지각 색차 상한(`0.045`). */
 export const DEFAULT_MAX_OUTFIT_OKLAB_DELTA_E = 0.045 as const;
 /** 후면 시점 소품 자연 차폐를 인정하는 최소 카메라 절대 회전각(`120°`). */
@@ -349,7 +351,7 @@ export function verifyEpisodeModelSheetConsistency(
           kind: "asymmetric-mark-occluded-in-profile",
           targetId: spec.featureId,
           suspectedMirrorFlip: appearance.horizontalMirrorApplied === true,
-          summaryKo: `${sheet.nameKo}의 ${spec.labelKo}(신체 ${spec.anatomicalSide === "left" ? "왼쪽" : "오른쪽"})은 현재 측면 각도(${appearance.cameraYawDeg}°)에서 반대편으로 가려져 보여서는 안 됩니다.`,
+          summaryKo: resolveJosa`${sheet.nameKo}의 ${spec.labelKo}(신체 ${spec.anatomicalSide === "left" ? "왼쪽" : "오른쪽"})은(는) 현재 측면 각도(${appearance.cameraYawDeg}°)에서 반대편으로 가려져 보여서는 안 됩니다.`,
         });
         if (acc) {
           acc.violations += 1;

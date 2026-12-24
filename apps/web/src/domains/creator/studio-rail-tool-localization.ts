@@ -45,23 +45,25 @@ export function localizeStudioRailToolLabel(input: {
   readonly lang: string | undefined;
   readonly t: ((key: string) => string) | undefined;
 }): string {
-  const { toolId, authoredLabel, t } = input;
+  const { toolId, authoredLabel, lang, t } = input;
   if (!toolId || !t) return authoredLabel;
   const translated = studioRailToolLabel(toolId as StudioRailToolId, t);
   if (isMissingTranslation(translated, toolId)) return authoredLabel;
   const shortcut = studioRailShortcutSuffix(authoredLabel);
-  return shortcut ? `${translated} (${shortcut})` : translated;
+  if (!shortcut) return translated;
+  return `${translated} (${isKoreanUiLocale(lang) ? shortcut : shortcut.replace("클릭", "click")})`;
 }
 
 /** 카탈로그 도구가 아닌 도구막대 셸 문구 — 컨테이너 이름과 그룹 구분선. */
 const STUDIO_RAIL_SHELL_EN: Readonly<Record<string, string>> = {
   "그리기 도구": "Drawing tools",
   "스튜디오 도구": "Studio tools",
-  "선택·이동": "Select & move",
+  "선택·변형·이동": "Select & move",
   그리기: "Draw",
   "채색·보정": "Paint & retouch",
   "선택 범위": "Selection",
-  변형: "Transform",
+  자르기: "Crop",
+  "제작 모드": "Create",
   오브젝트: "Objects",
   "3D·참고": "3D & reference",
   보기: "View",

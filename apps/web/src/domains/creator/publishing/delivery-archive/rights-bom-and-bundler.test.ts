@@ -5,7 +5,7 @@ import {
   buildEpisodeDeliveryPack,
   createEpisodeDeliveryPackZip,
   DELIVERY_MANIFEST_PATH,
-  RIGHTS_BOM_CERTIFICATE_PATH,
+  MATERIAL_LIST_PATH,
 } from "./delivery-pack-bundler";
 import {
   mapWorkspaceDiagnosticAssetsToDeliveryBom,
@@ -206,8 +206,8 @@ describe("Rights BOM 상업 라이선스 fail-closed 검증", () => {
   });
 });
 
-describe("납품 증명서(Markdown/JSON) 및 ZIP 매니페스트 번들러", () => {
-  it("상업 불가 소재가 1건이라도 있으면 증명서·매니페스트·ZIP 생성을 fail-closed로 차단한다", () => {
+describe("납품 목록(소재 목록 + 나눌 계획)", () => {
+  it("상업 불가 소재가 1건이라도 있으면 목록을 만들지 않는다", () => {
     const blockedPack = buildEpisodeDeliveryPack({
       projectId: "proj-delivery-blocked",
       seriesTitle: "달빛 편의점",
@@ -231,14 +231,14 @@ describe("납품 증명서(Markdown/JSON) 및 ZIP 매니페스트 번들러", ()
 
     expect(blockedPack.ok).toBe(false);
     expect(blockedPack.blocked).toBe(true);
-    expect(blockedPack.certificateMarkdown).toBeNull();
+    expect(blockedPack.materialListMarkdown).toBeNull();
     expect(blockedPack.manifest).toBeNull();
     expect(blockedPack.files).toEqual([]);
-    expect(blockedPack.blockReasons.some((r) => r.includes("개인용 비상업 폰트"))).toBe(true);
-    expect(() => createEpisodeDeliveryPackZip(blockedPack)).toThrow(/차단된 납품 패키지/u);
+    expect(blockedPack.blockReasons.some((reason) => reason.ko.includes("개인용 비상업 폰트"))).toBe(true);
+    expect(() => createEpisodeDeliveryPackZip(blockedPack)).toThrow(/납품 목록을 만들 수 없어요/u);
   });
 
-  it("모든 검증 통과 시 RIGHTS-BOM-CERTIFICATE.md, delivery-manifest.json, 파일 목록과 결정적 ZIP을 생성한다", () => {
+  it("소재 목록과 나눌 계획을 적고, 같은 입력이면 같은 ZIP을 만든다", () => {
     const pack = buildEpisodeDeliveryPack({
       projectId: "proj-delivery-ok",
       seriesTitle: "달빛 편의점",
@@ -265,55 +265,53 @@ describe("납품 증명서(Markdown/JSON) 및 ZIP 매니페스트 번들러", ()
     });
 
     expect(pack.ok).toBe(true);
-    if (!pack.ok) throw new Error("expected cleared pack");
+    if (!pack.ok) throw new Error("expected a delivery list");
 
     expect(pack.digest).toMatch(/^tsbom-[0-9a-f]{16}$/u);
-    expect(pack.certificateMarkdown).toContain("# 상업 납품 Rights BOM 증명서");
-    expect(pack.certificateMarkdown).toContain("달빛 편의점");
-    expect(pack.certificateMarkdown).toContain("네이버 웹툰");
-    expect(pack.certificateMarkdown).toContain("Pretendard");
-    expect(pack.certificateMarkdown).toContain("3D 배경: 도심 카페 (Atelier3D / CC-BY 4.0)");
+    expect(pack.materialListMarkdown).toContain("# 납품 소재 목록");
+    expect(pack.materialListMarkdown).toContain("달빛 편의점");
+    expect(pack.materialListMarkdown).toContain("네이버 웹툰");
+    expect(pack.materialListMarkdown).toContain("Pretendard");
+    expect(pack.materialListMarkdown).toContain("3D 배경: 도심 카페 (Atelier3D / CC-BY 4.0)");
 
-    expect(pack.manifest.schemaVersion).toBe(1);
+    expect(pack.manifest.schemaVersion).toBe(2);
+    expect(pack.manifest.imagesIncluded).toBe(false);
     expect(pack.manifest.platform.id).toBe("naver_webtoon");
     expect(pack.manifest.platform.targetWidthPx).toBe(690);
-    expect(pack.manifest.rightsCertification.clearedForDelivery).toBe(true);
-    expect(pack.manifest.rightsCertification.certificatePath).toBe(RIGHTS_BOM_CERTIFICATE_PATH);
+    expect(pack.manifest.platform.officiallyConfirmed).toBe(false);
+    expect(pack.manifest.materials.listedBy).toBe("author");
+    expect(pack.manifest.materials.listPath).toBe(MATERIAL_LIST_PATH);
+    expect(pack.manifest.materials.items).toHaveLength(4);
     expect(pack.manifest.summary.episodeCount).toBe(2);
     expect(pack.manifest.summary.totalAdjustedCutCount).toBe(1);
 
-    const fileNames = pack.files.map((file) => file.fileName);
-    expect(fileNames[0]).toBe(RIGHTS_BOM_CERTIFICATE_PATH);
-    expect(fileNames[1]).toBe(DELIVERY_MANIFEST_PATH);
-    expect(fileNames).toContain("EP01_001.jpg");
-    expect(fileNames).toContain("EP02_001.jpg");
+    expect(pack.files.map((file) => file.fileName)).toEqual([MATERIAL_LIST_PATH, DELIVERY_MANIFEST_PATH]);
+    const plannedNames = pack.manifest.episodes.flatMap((episode) => episode.slices.map((slice) => slice.fileName));
+    expect(plannedNames).toContain("EP01_001.jpg");
+    expect(plannedNames).toContain("EP02_001.jpg");
 
-    const fakeSlicePath = pack.files.find((f) => f.fileName === "EP01_001.jpg")?.zipPath;
-    expect(fakeSlicePath).toBeTruthy();
+    const zipBytes = createEpisodeDeliveryPackZip(pack);
+    expect(zipBytes).toEqual(createEpisodeDeliveryPackZip(pack));
 
-    const sampleJpgHeader = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
-    const zipBytesA = createEpisodeDeliveryPackZip(pack, {
-      [fakeSlicePath!]: sampleJpgHeader,
-    });
-    const zipBytesB = createEpisodeDeliveryPackZip(pack, {
-      [fakeSlicePath!]: sampleJpgHeader,
-    });
-    // 동일 입력은 바이트 단위까지 결정적으로 동일한 ZIP을 생성한다.
-    expect(zipBytesA).toEqual(zipBytesB);
-
-    const unpacked = unzipSync(zipBytesA);
-    expect(Object.keys(unpacked).sort()).toEqual(
-      [DELIVERY_MANIFEST_PATH, RIGHTS_BOM_CERTIFICATE_PATH, fakeSlicePath!].sort(),
-    );
-    expect(textDecoder.decode(unpacked[RIGHTS_BOM_CERTIFICATE_PATH])).toBe(
-      pack.certificateMarkdown,
-    );
+    const unpacked = unzipSync(zipBytes);
+    expect(Object.keys(unpacked).sort()).toEqual([DELIVERY_MANIFEST_PATH, MATERIAL_LIST_PATH].sort());
+    expect(textDecoder.decode(unpacked[MATERIAL_LIST_PATH])).toBe(pack.materialListMarkdown);
     expect(JSON.parse(textDecoder.decode(unpacked[DELIVERY_MANIFEST_PATH]))).toEqual(pack.manifest);
-    expect(unpacked[fakeSlicePath!]).toEqual(sampleJpgHeader);
+  });
 
-    // 매니페스트에 선언되지 않은 임의 경로 주입을 차단한다.
-    expect(() =>
-      createEpisodeDeliveryPackZip(pack, { "../escape.jpg": sampleJpgHeader }),
-    ).toThrow(/선언되지 않은 슬라이스 경로/u);
+  it("소재를 적지 않았으면 쓰지 않았다고 단정하지 않는다", () => {
+    const pack = buildEpisodeDeliveryPack({
+      projectId: "proj-delivery-empty",
+      seriesTitle: "빈 목록",
+      authorName: "",
+      platformId: "naver_webtoon",
+      episodes: [{ episodeNumber: 1, sourceWidthPx: 690, sourceHeightPx: 1600 }],
+      rightsBomAssets: [],
+      generatedAt: FIXED_TIME,
+    });
+    if (!pack.ok) throw new Error("expected a delivery list");
+    expect(pack.materialListMarkdown).toContain("적은 소재가 없어요");
+    expect(pack.materialListMarkdown).toContain("소재를 쓰지 않았다는 뜻은 아니에요");
+    expect(pack.materialListMarkdown).not.toMatch(/100%|증명|적합/u);
   });
 });

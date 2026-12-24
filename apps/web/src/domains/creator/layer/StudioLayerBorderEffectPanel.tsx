@@ -19,6 +19,7 @@ import {
   type StudioLayerBorderEffectType,
 } from "./studio-layer-border-effect";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
@@ -29,12 +30,12 @@ const TYPE_CHIP_CLASS =
 
 const BORDER_TYPE_OPTIONS: ReadonlyArray<{
   id: StudioLayerBorderEffectType;
-  label: string;
-  tip: string;
+  label: readonly [ko: string, en: string];
+  tip: readonly [ko: string, en: string];
 }> = [
-  { id: "outer", label: "바깥", tip: "실루엣 바깥쪽에 테두리를 그려요." },
-  { id: "inner", label: "안쪽", tip: "실루엣 안쪽에 테두리를 그려요." },
-  { id: "center", label: "중앙", tip: "실루엣 경계를 중심으로 양쪽에 그려요." },
+  { id: "outer", label: ["바깥", "Outside"], tip: ["실루엣 바깥쪽에 테두리를 그려요.", "Draws the outline outside the shape."] },
+  { id: "inner", label: ["안쪽", "Inside"], tip: ["실루엣 안쪽에 테두리를 그려요.", "Draws the outline inside the shape."] },
+  { id: "center", label: ["중앙", "Center"], tip: ["실루엣 경계를 중심으로 양쪽에 그려요.", "Draws the outline on both sides of the edge."] },
 ];
 
 // input[type=color]는 rgba() 문자열을 못 먹는다 — hex가 아니면 검정 폴백으로 보여준다.
@@ -53,6 +54,7 @@ export function StudioLayerBorderEffectPanel({
   /** 정규화된 절대값 교체 콜백 — patchEl 한 번이 undo 한 번이 된다. */
   onChange: (next: StudioLayerBorderEffectSettings) => void;
 }): React.ReactElement {
+  const bt = useBilingual("studio.layerOutline");
   const current = normalizeStudioLayerBorderEffect(value);
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
   // 저장돼 있던 유효 굵기가 없으면 켤 때 기본 굵기부터 시작한다(0px 테두리는 항등이라 무의미).
@@ -90,28 +92,28 @@ export function StudioLayerBorderEffectPanel({
   return (
     <section
       role="group"
-      aria-label="레이어 경계 효과"
+      aria-label={bt("레이어 경계 효과", "Layer outline")}
       data-studio-layer-border-effect-panel
       className="shrink-0 space-y-2 rounded-xl border border-line bg-panel/40 p-2.5"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">
-          경계 효과 (레이어 테두리)
+          {bt("경계 효과 (레이어 테두리)", "Layer outline")}
         </p>
         <label className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-2">
           <input
             type="checkbox"
-            aria-label="경계 효과 사용"
+            aria-label={bt("경계 효과 사용", "Use the layer outline")}
             className="accent-accent"
             checked={current.enabled}
             disabled={disabled}
             onChange={(e) => patch({ enabled: e.target.checked })}
           />
-          사용
+          {bt("사용", "On")}
         </label>
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="경계 효과 종류">
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={bt("경계 효과 종류", "Outline position")}>
         {BORDER_TYPE_OPTIONS.map((option, index) => {
           const isChecked = current.type === option.id;
           return (
@@ -124,7 +126,7 @@ export function StudioLayerBorderEffectPanel({
               role="radio"
               aria-checked={isChecked}
               tabIndex={isChecked ? 0 : -1}
-              title={option.tip}
+              title={bt(option.tip[0], option.tip[1])}
               disabled={controlsDisabled}
               onClick={() => patch({ type: option.id })}
               onKeyDown={(e) => handleTypeKeyDown(index, e)}
@@ -133,18 +135,18 @@ export function StudioLayerBorderEffectPanel({
                 isChecked && "border-accent bg-raised text-fg",
               )}
             >
-              {option.label}
+              {bt(option.label[0], option.label[1])}
             </button>
           );
         })}
       </div>
 
       <label className={LABEL_ROW}>
-        <span>굵기</span>
+        <span>{bt("굵기", "Thickness")}</span>
         <span className="flex items-center gap-1.5">
           <input
             type="range"
-            aria-label="경계 굵기"
+            aria-label={bt("경계 굵기", "Outline thickness")}
             min={STUDIO_LAYER_BORDER_EFFECT_THICKNESS_RANGE.min}
             max={STUDIO_LAYER_BORDER_EFFECT_THICKNESS_RANGE.max}
             step={1}
@@ -158,10 +160,10 @@ export function StudioLayerBorderEffectPanel({
       </label>
 
       <div className={LABEL_ROW}>
-        <span>색</span>
+        <span>{bt("색", "Color")}</span>
         <input
           type="color"
-          aria-label="경계 색"
+          aria-label={bt("경계 색", "Outline color")}
           value={colorInputValue(current.color)}
           disabled={controlsDisabled}
           onChange={(e) => patch({ color: e.target.value })}
@@ -173,19 +175,19 @@ export function StudioLayerBorderEffectPanel({
         <label className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-2">
           <input
             type="checkbox"
-            aria-label="경계 부드럽게"
+            aria-label={bt("경계 부드럽게", "Smooth edge")}
             className="accent-accent"
             checked={current.antiAliased !== false}
             disabled={controlsDisabled}
             onChange={(e) => patch({ antiAliased: e.target.checked })}
           />
-          가장자리 부드럽게
+          {bt("가장자리 부드럽게", "Smooth edge")}
         </label>
 
         <label className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-2">
           <input
             type="checkbox"
-            aria-label="수채 경계"
+            aria-label={bt("수채 경계", "Watercolor edge")}
             className="accent-accent"
             checked={current.watercolorEdge === true}
             disabled={controlsDisabled}
@@ -199,17 +201,17 @@ export function StudioLayerBorderEffectPanel({
               })
             }
           />
-          수채 경계
+          {bt("수채 경계", "Watercolor edge")}
         </label>
       </div>
 
       {current.watercolorEdge === true && (
         <label className={LABEL_ROW}>
-          <span>어두운 정도</span>
+          <span>{bt("어두운 정도", "Darkness")}</span>
           <span className="flex items-center gap-1.5">
             <input
               type="range"
-              aria-label="수채 경계 어두운 정도"
+              aria-label={bt("수채 경계 어두운 정도", "Watercolor edge darkness")}
               min={STUDIO_LAYER_BORDER_EFFECT_WATERCOLOR_DARKNESS_RANGE.min}
               max={STUDIO_LAYER_BORDER_EFFECT_WATERCOLOR_DARKNESS_RANGE.max}
               step={1}

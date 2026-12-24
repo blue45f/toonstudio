@@ -34,7 +34,7 @@ describe("Studio project section views", () => {
       assets: ["project", "series", "team", "installed", "missing", "rights"],
       review: ["inbox", "comments", "requests", "approvals", "versions", "compare", "share"],
       export: ["preflight", "targets", "localization", "packages", "history", "analytics"],
-      settings: ["general", "team", "automation", "defaults", "archive"],
+      settings: ["general", "team", "archive"],
     });
 
     for (const [section, views] of Object.entries(STUDIO_PROJECT_SECTION_VIEWS)) {
@@ -70,6 +70,14 @@ describe("Studio project section views", () => {
     expect(studioProjectDefaultView("review")).toBe("inbox");
     expect(studioProjectDefaultView("export")).toBe("preflight");
     expect(studioProjectDefaultView("settings")).toBe("general");
+  });
+
+  it("없앤 설정 화면의 예전 주소는 설정 첫 화면으로 보낸다", () => {
+    for (const view of ["automation", "defaults"]) {
+      expect(resolveStudioProjectView("project-1", "settings", `?view=${view}`)).toMatchObject({
+        view: "general", canonicalHref: "/studio/p/project-1/settings?view=general", changed: true,
+      });
+    }
   });
 
   it("canonicalizes missing, duplicate and unknown view values", () => {

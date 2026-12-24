@@ -9,7 +9,7 @@ export interface StudioPerSurfaceSelectionContinuityInput {
   readonly pagesHi: number;
   readonly selectedId: string | null;
   readonly marqueeIds: readonly string[];
-  readonly activeElementsRef: { readonly current: readonly { readonly id: string }[] };
+  readonly activeElementsRef: { readonly current: readonly { readonly id: string; readonly groupId?: string }[] };
   readonly pendingStrokeCommitsRef: {
     readonly current: {
       readonly pageId: string;
@@ -97,7 +97,8 @@ export function useStudioPerSurfaceSelectionContinuity(
   });
 
   useEffect(() => {
-    if (memoryRef.current.scopeKey !== documentScopeKey) {
+    const documentChanged = memoryRef.current.scopeKey !== documentScopeKey;
+    if (documentChanged) {
       memoryRef.current = {
         scopeKey: documentScopeKey,
         committedSurfaceKey: null,
@@ -151,6 +152,10 @@ export function useStudioPerSurfaceSelectionContinuity(
       setMarqueeIds(nextShape.marqueeIds);
     }
 
+    // 그룹 안에서 고칠 때마다 이 효과가 돈다. 같은 작업면이고 그 그룹에 요소가 남아 있으면 안에 머문다.
+    const insideId = activeGroupIdRef.current;
+    const staysInside = !documentChanged && !surfaceChanged && activeElementsRef.current.some(({ groupId }) => groupId === insideId);
+    if (insideId === null || staysInside) return;
     clearSurfaceActiveGroupRef(activeGroupIdRef);
     setActiveGroupId(null);
   }, [

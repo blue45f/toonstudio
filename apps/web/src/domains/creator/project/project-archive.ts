@@ -7,6 +7,7 @@ import { z } from "zod";
 import { isStandardBase64 } from "@/shared/lib/standard-base64";
 import { resolveStudioProjectArchiveLimits as resolveLimits } from "./archive/studio-project-archive-limits";
 import { StudioProjectArchiveError } from "./archive/studio-project-archive-primitives";
+import { canonicalizeProjectValue, canonicalJson, childPointer, isRecord, warning, STUDIO_PROJECT_ARCHIVE_ASSET_URI_PREFIX } from "./archive/studio-project-archive-canonical-json";
 import { hasStudioSixPassBundleProjectContent } from "../studio-project-version";
 import { collectStudioBg3dSixPassProjectBundles } from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-project-contract";
 import { deriveStudioBg3dGlbBudgetProfiles } from "../bg3d/studio-bg3d-device-quality";
@@ -77,7 +78,7 @@ import { audioMimeType, normalizeMimeType, rasterMimeType } from "../save-first/
 export const STUDIO_PROJECT_ARCHIVE_SCHEMA = "toonstudio.studio-project-archive" as const;
 /** Current writer version. Import remains compatible with the original version-1 manifest. */
 export const STUDIO_PROJECT_ARCHIVE_VERSION = 2 as const;
-export const STUDIO_PROJECT_ARCHIVE_ASSET_URI_PREFIX = "toonstudio-asset://sha256/" as const;
+export { STUDIO_PROJECT_ARCHIVE_ASSET_URI_PREFIX };
 export const STUDIO_PROJECT_ARCHIVE_MIME = "application/vnd.toonstudio.project+zip" as const;
 
 export const STUDIO_PROJECT_ARCHIVE_ATTACHMENT_KINDS = [
@@ -374,14 +375,6 @@ interface MutableAttachment {
   references: Map<string, StudioProjectArchiveDocumentReference>;
 }
 
-interface CanonicalizeContext {
-  seen: WeakSet<object>;
-  diagnostics: StudioProjectArchiveDiagnostic[];
-  limits: StudioProjectArchiveLimits;
-  nodes: number;
-  minimumJsonBytes?: number;
-}
-
 interface BuildContext {
   limits: StudioProjectArchiveLimits;
   diagnostics: StudioProjectArchiveDiagnostic[];
@@ -463,6 +456,7 @@ export function collectStudioBg3dProjectArchivePlan(
   const limits = resolveLimits(options.limits, isRecord(rawProject) && Array.isArray(rawProject.pagesList)
     && hasStudioSixPassBundleProjectContent(rawProject.pagesList, rawProject.master));
   const boundedProject = canonicalizeProjectValue(rawProject, "", 0, {
+    embeddedRasterBudget: { bytes: 0, count: 0 },
     seen: new WeakSet(),
     diagnostics: [],
     limits,
@@ -475,13 +469,14 @@ export function collectStudioBg3dProjectArchivePlan(
     fail("PROJECT_INVALID", "bg3dPlanProjectInvalid");
   }
   const boundedParsedProject = canonicalizeProjectValue(project, "", 0, {
+    embeddedRasterBudget: { bytes: 0, count: 0 },
     seen: new WeakSet(),
     diagnostics: [],
     limits,
     nodes: 0,
   });
   if (
-    textEncoder.encode(canonicalJson(boundedParsedProject)).byteLength
+    textEncoder.encode(canonicalJson(boundedParsedProject, true)).byteLength
     > limits.maxProjectBytes
   ) {
     fail("PROJECT_SIZE_LIMIT", "bg3dPlanProjectTooLarge");
@@ -587,31 +582,6 @@ export function fail(
   throw new StudioProjectArchiveError(code, variant, details, params);
 }
 
-function warning(
-  diagnostics: StudioProjectArchiveDiagnostic[],
-  code: StudioProjectArchiveDiagnosticCode,
-  variant: string,
-  details: Pick<StudioProjectArchiveDiagnostic, "path" | "pointer"> = {},
-  params?: Readonly<Record<string, string>>
-): void {
-  if (!diagnostics.some((candidate) =>
-    candidate.severity === "warning"
-    && candidate.code === code
-    && candidate.variant === variant
-    && JSON.stringify(candidate.params ?? null) === JSON.stringify(params ?? null)
-    && candidate.path === details.path
-    && candidate.pointer === details.pointer
-  )) {
-    diagnostics.push({
-      severity: "warning",
-      code,
-      variant,
-      ...(params !== undefined ? { params } : {}),
-      ...details,
-    });
-  }
-}
-
 function diagnosticsAreSelfContained(diagnostics: readonly StudioProjectArchiveDiagnostic[]): boolean {
   return !diagnostics.some(({ code }) =>
     code === "EXTERNAL_ATTACHMENT_DEPENDENCY" || code === "EXTERNAL_PROJECT_DEPENDENCY"
@@ -642,16 +612,6 @@ function rethrowPackageArchiveError(cause: unknown): never {
     }
   }
   fail("ARCHIVE_INVALID", "zipAssembleFailed");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (!isRecord(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 /**
@@ -687,148 +647,6 @@ function assertDecodedProjectWithinLimits(
       pending.push({ value: child, depth: current.depth + 1 });
     }
   }
-}
-
-function pointerSegment(value: string): string {
-  return value.replace(/~/gu, "~0").replace(/\//gu, "~1");
-}
-
-function childPointer(parent: string, segment: string): string {
-  return `${parent}/${pointerSegment(segment)}`;
-}
-
-function credentialShapedKey(key: string): boolean {
-  const compact = key.replace(/[-_]/gu, "").toLowerCase();
-  return compact === "apikey"
-    || compact.endsWith("apikey")
-    || compact === "authorization"
-    || compact === "authorizationcode"
-    || compact === "accesstoken"
-    || compact === "refreshtoken"
-    || compact === "authtoken"
-    || compact === "sessiontoken"
-    || compact === "idtoken"
-    || compact === "bearertoken"
-    || compact === "secret"
-    || compact === "secretkey"
-    || compact === "apisecret"
-    || compact === "clientsecret"
-    || compact === "webhooksecret"
-    || compact === "signingsecret"
-    || compact === "providerkey"
-    || compact === "privatekey"
-    || compact === "password"
-    || compact === "rawprompt"
-    || compact === "rawrevisedprompt"
-    || compact === "prompttext"
-    || compact === "revisedprompttext";
-}
-
-function addMinimumCanonicalJsonBytes(
-  context: CanonicalizeContext,
-  amount: number,
-  pointer: string
-): void {
-  const current = context.minimumJsonBytes ?? 0;
-  if (!Number.isSafeInteger(amount) || amount < 0 || current > context.limits.maxProjectBytes - amount) {
-    fail("PROJECT_SIZE_LIMIT", "jsonSizeExceeded", { pointer });
-  }
-  context.minimumJsonBytes = current + amount;
-}
-
-function canonicalizeProjectValue(
-  value: unknown,
-  pointer: string,
-  depth: number,
-  context: CanonicalizeContext,
-  inArray = false
-): unknown {
-  context.nodes += 1;
-  if (context.nodes > context.limits.maxJsonNodes) {
-    fail("PROJECT_SIZE_LIMIT", "jsonNodeCountExceeded", { pointer });
-  }
-  if (depth > context.limits.maxDepth) {
-    fail("PROJECT_SIZE_LIMIT", "jsonDepthExceeded", { pointer });
-  }
-  if (value === null) {
-    addMinimumCanonicalJsonBytes(context, 4, pointer);
-    return value;
-  }
-  if (typeof value === "string") {
-    addMinimumCanonicalJsonBytes(context, value.length + 2, pointer);
-    return value;
-  }
-  if (typeof value === "boolean") {
-    addMinimumCanonicalJsonBytes(context, value ? 4 : 5, pointer);
-    return value;
-  }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) {
-      fail("PROJECT_INVALID", "nonFiniteNumber", { pointer });
-    }
-    addMinimumCanonicalJsonBytes(context, String(value).length, pointer);
-    return Object.is(value, -0) ? 0 : value;
-  }
-  if (value === undefined || typeof value === "function" || typeof value === "symbol") {
-    return inArray ? null : undefined;
-  }
-  if (typeof value === "bigint" || !isPlainRecord(value) && !Array.isArray(value)) {
-    fail("PROJECT_INVALID", "unserializableValue", { pointer });
-  }
-  const object = value as object;
-  if (context.seen.has(object)) {
-    fail("PROJECT_INVALID", "circularReference", { pointer });
-  }
-  context.seen.add(object);
-  try {
-    if (Array.isArray(value)) {
-      if (depth >= context.limits.maxDepth && value.length > 0) {
-        fail("PROJECT_SIZE_LIMIT", "jsonDepthExceeded", { pointer });
-      }
-      if (context.nodes > context.limits.maxJsonNodes - value.length) {
-        fail("PROJECT_SIZE_LIMIT", "jsonNodeCountExceeded", { pointer });
-      }
-      addMinimumCanonicalJsonBytes(context, 2 + Math.max(0, value.length - 1), pointer);
-      return value.map((item, index) =>
-        canonicalizeProjectValue(item, childPointer(pointer, String(index)), depth + 1, context, true)
-      );
-    }
-    const output: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
-    const keys = Object.keys(value).sort();
-    if (depth >= context.limits.maxDepth && keys.length > 0) {
-      fail("PROJECT_SIZE_LIMIT", "jsonDepthExceeded", { pointer });
-    }
-    if (context.nodes > context.limits.maxJsonNodes - keys.length) {
-      fail("PROJECT_SIZE_LIMIT", "jsonNodeCountExceeded", { pointer });
-    }
-    addMinimumCanonicalJsonBytes(context, 2 + Math.max(0, keys.length - 1), pointer);
-    for (const key of keys) {
-      const nextPointer = childPointer(pointer, key);
-      if (credentialShapedKey(key)) {
-        warning(context.diagnostics, "PRIVACY_FIELD_REMOVED", "privacyFieldRemoved", { pointer: nextPointer });
-        continue;
-      }
-      addMinimumCanonicalJsonBytes(context, key.length + 3, nextPointer);
-      const normalized = canonicalizeProjectValue(value[key], nextPointer, depth + 1, context);
-      if (normalized !== undefined) output[key] = normalized;
-    }
-    return output;
-  } finally {
-    context.seen.delete(object);
-  }
-}
-
-function canonicalJson(value: unknown): string {
-  const serialize = (candidate: unknown): string => {
-    if (candidate === null || typeof candidate === "number" || typeof candidate === "boolean") {
-      return JSON.stringify(candidate);
-    }
-    if (typeof candidate === "string") return JSON.stringify(candidate);
-    if (Array.isArray(candidate)) return `[${candidate.map(serialize).join(",")}]`;
-    if (!isRecord(candidate)) fail("CANONICAL_JSON_REQUIRED", "invalidValue");
-    return `{${Object.keys(candidate).sort().map((key) => `${JSON.stringify(key)}:${serialize(candidate[key])}`).join(",")}}`;
-  };
-  return serialize(value);
 }
 
 async function sha256Bytes(bytes: Uint8Array): Promise<string> {
@@ -1914,6 +1732,7 @@ export async function buildStudioProjectArchive(
   let limits = resolveLimits(options.limits, true);
   const diagnostics: StudioProjectArchiveDiagnostic[] = [];
   const boundedInput = canonicalizeProjectValue(input.project, "", 0, {
+    embeddedRasterBudget: { bytes: 0, count: 0 },
     seen: new WeakSet(),
     diagnostics,
     limits,
@@ -1934,6 +1753,7 @@ export async function buildStudioProjectArchive(
   limits = resolveLimits(options.limits, hasStudioSixPassBundleProjectContent(parsedProject.pagesList, parsedProject.master));
   await collectStudioBg3dSixPassProjectBundles(parsedProject);
   const canonicalProjectValue = canonicalizeProjectValue(parsedProject, "", 0, {
+    embeddedRasterBudget: { bytes: 0, count: 0 },
     seen: new WeakSet(),
     diagnostics,
     limits,

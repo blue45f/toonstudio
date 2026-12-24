@@ -54,7 +54,7 @@ function repositoryError(error: unknown, operation: string): never {
   }
   throw new StudioSavedClipSqliteRepositoryError(
     "unavailable",
-    `클립 SQLite ${operation}를 완료하지 못했습니다: ${
+    `클립 SQLite ${operation} 작업을 완료하지 못했습니다: ${
       error instanceof Error ? error.message : String(error)
     }`,
     { cause: error },

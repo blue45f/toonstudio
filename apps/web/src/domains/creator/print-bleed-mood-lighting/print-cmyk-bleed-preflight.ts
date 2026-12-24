@@ -9,6 +9,8 @@
 
 import type { RgbColor8 } from "./script-mood-lighting-engine";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type PrintIccProfileId = "japan-color-2001-coated" | "fogra39-coated" | "swop-v2-coated" | "uncoated-book";
 export type PrintTrimFormatId = "shin-gukpan" | "a5" | "b6" | "4x6" | "b5" | "custom";
 export type PaperStockKind = "white-uncoated" | "cream-novel" | "art-coated" | "snow-coated" | "matte-bulk";
@@ -528,7 +530,7 @@ export function runPrintCmykBleedPreflight(input: PrintPreflightInput): PrintPre
         code: "SAFE_MARGIN_VIOLATION",
         severity: isBoxInsideRect(element.boxMm, geometry.trimBoxMm) ? "WARN" : "BLOCK",
         elementId: element.id,
-        messageKo: `핵심 요소 '${element.label}'가 안전여백 밖으로 벗어나 재단 또는 제본 시 잘릴 위험이 있어요.`,
+        messageKo: resolveJosa`핵심 요소 '${element.label}'이(가) 안전여백 밖으로 벗어나 재단 또는 제본 시 잘릴 위험이 있어요.`,
       });
     }
   }

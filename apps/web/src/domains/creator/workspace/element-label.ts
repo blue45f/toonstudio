@@ -1,34 +1,33 @@
-import { BUBBLE_VARIANTS } from "../studio-assets";
+import { studioBubbleVariantName } from "../lettering/studio-bubble-variant-names";
 
 import type { El } from "../studio-element-model";
 
-const BUBBLE_VARIANT_BY_ID = new Map(
-  BUBBLE_VARIANTS.map((variant) => [variant.id, variant] as const)
-);
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
+/** 문서에 저장하지 않는 이름이라 부르는 순간의 화면 언어로 만든다. */
+const say = (ko: string, en: string) => translateBilingualPair("studio.elementLabel", ko, en);
 
 /** Returns the stable display label used by layer, selection, and review surfaces. */
 export function elementLabel(el: El): string {
   if (el.name) return el.name;
   switch (el.type) {
     case "text":
-      return `T ${el.text.slice(0, 14).trim() || "텍스트"}`;
-    case "bubble": {
-      const variant = BUBBLE_VARIANT_BY_ID.get(el.variant);
-      return `${variant?.label ?? "대사"} 말풍선`;
-    }
+      return `T ${el.text.slice(0, 14).trim() || say("텍스트", "Text")}`;
+    case "bubble":
+      return formatI18nTemplate(say("{kind} 말풍선", "{kind} balloon"), { kind: studioBubbleVariantName(say, el.variant) });
     case "sticker":
-      return `${el.text} 스티커`;
+      return formatI18nTemplate(say("{text} 스티커", "{text} sticker"), { text: el.text });
     case "draw":
-      return "그림";
+      return say("그림", "Drawing");
     case "frame":
-      return "패널";
+      return say("패널", "Cut");
     case "image":
-      return "이미지";
+      return say("이미지", "Image");
     case "focusLines":
-      return "집중선";
+      return say("집중선", "Focus lines");
     case "speedLines":
-      return "속도선";
+      return say("속도선", "Speed lines");
     default:
-      return "요소";
+      return say("요소", "Item");
   }
 }

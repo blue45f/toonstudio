@@ -11,6 +11,8 @@ import {
   type DccLayerKind,
 } from "./dcc-blend-math-and-matrix";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type DccRiskSeverity = "info" | "warning" | "blocker";
 
 export type DccLossRiskCode =
@@ -134,7 +136,7 @@ export function appendNonBlendLayerRisks(
       layerNameKo: node.nameKo,
       code: "adjustment-layer-flatten-risk",
       severity: "blocker",
-      messageKo: `「${node.nameKo}」 비파괴 톤 커브 보정 레이어를 ${targetProfile.shortLabel}가 지원하지 않아 색보정이 하단 픽셀에 직접 병합돼요.`,
+      messageKo: resolveJosa`「${node.nameKo}」 비파괴 톤 커브 보정 레이어를 ${targetProfile.shortLabel}이(가) 지원하지 않아 색보정이 하단 픽셀에 직접 병합돼요.`,
       mitigationKo: "색보정 전 원본 채색 레이어를 백업해 두고 톤 커브 수치를 작업 시트에 기록하세요.",
       measuredDeltaE: 0,
     });

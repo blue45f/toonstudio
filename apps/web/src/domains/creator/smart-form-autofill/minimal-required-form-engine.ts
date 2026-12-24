@@ -4,6 +4,7 @@ import {
   type FreeAiZeroBillAssistInput,
   type FreeAiZeroBillAssistResponse,
 } from "@/shared/ai/free-ai-zero-bill-cascade";
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 import {
   DIVISION_PRESET_OPTIONS,
@@ -64,11 +65,11 @@ export interface SmartFormContextSignals {
 
 /**
  * 무료 AI 보강 한 번의 실제 결과. `cloud-free`만 실제 무료 클라우드 AI가 답한 경우이고, `rule-coach`는 무료 AI가
- * 답하지 못해 규칙 코치 제안을 더한 경우, `unchanged`는 더할 제안이 없던 경우, `unavailable`은 보강 요청 자체가
+ * 답하지 못해 규칙 코치 제안을 더한 경우, `turned-off`는 작가가 생성형 AI를 꺼 두어 규칙 코치가 답한 경우, `unchanged`는 더할 제안이 없던 경우, `unavailable`은 보강 요청 자체가
  * 실패해 키워드 규칙 추천만 남은 경우다. 바뀐 칸은 많아야 하나다(REA 17회차: 문구는 화면이 이 값으로 만든다).
  */
 export interface SmartFormEnhancementOutcome {
-  readonly kind: "cloud-free" | "rule-coach" | "unchanged" | "unavailable";
+  readonly kind: "cloud-free" | "rule-coach" | "turned-off" | "unchanged" | "unavailable";
   readonly fieldId: string | null;
   readonly changedCount: 0 | 1;
 }
@@ -561,6 +562,8 @@ export async function enhanceRecommendationsWithZeroBillAi(params: {
     const isCloudFree =
       response.providerTier === "cloud-free" && response.providerId !== "local-zero-cost-fallback";
 
+    const coachNotice = `${isGenerativeAiOn() ? "무료 AI에 연결되지 않아" : "생성형 AI를 꺼 두어서"} 규칙 코치 제안 1줄을 더했어요.`;
+
     if (!existingTarget || !leadBullet) {
       const enhancement: SmartFormEnhancementOutcome = { kind: "unchanged", fieldId: null, changedCount: 0 };
       return { ...baseline, summaryKo: "더할 제안이 없어 그대로예요.", enhancement };
@@ -573,12 +576,12 @@ export async function enhanceRecommendationsWithZeroBillAi(params: {
         value: `${existingTarget.value}\n· ${leadBullet}`,
         reasonKo: isCloudFree
           ? "키워드 규칙 추천에 무료 AI 제안 1줄을 더했어요."
-          : "무료 AI에 연결되지 않아 규칙 코치 제안 1줄을 더했어요.",
+          : coachNotice,
         source: isCloudFree ? "ai-zero-bill-cascade" : "rule-coach",
       },
     };
     const enhancement: SmartFormEnhancementOutcome = {
-      kind: isCloudFree ? "cloud-free" : "rule-coach",
+      kind: isCloudFree ? "cloud-free" : isGenerativeAiOn() ? "rule-coach" : "turned-off",
       fieldId: targetFieldId,
       changedCount: 1,
     };
@@ -595,7 +598,7 @@ export async function enhanceRecommendationsWithZeroBillAi(params: {
       piiRedactedCount: baseline.piiRedactedCount + response.piiRedactedCount,
       summaryKo: isCloudFree
         ? `무료 AI가 ‘${fieldLabel}’ 칸에 제안 1줄을 더했어요.`
-        : "무료 AI에 연결되지 않아 규칙 코치 제안 1줄을 더했어요.",
+        : coachNotice,
       recommendations: enrichedRecommendations,
       enhancement,
     };

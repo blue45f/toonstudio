@@ -23,7 +23,10 @@ import {
   STUDIO_FILTER_ALL_KINDS,
   STUDIO_FILTER_ALL_LABELS,
 } from "./filter/studio-filter-pack-registry";
+import { studioFilterTitle } from "./filter/studio-filter-names";
+import { imageToolReason } from "./inspector/image-tool-reasons";
 import { preloadStudioRasterRetouchRuntime } from "./render/studio-raster-retouch-preload";
+import { localizeStudioInspectorRasterPolicy, localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
 import {
   resolveStudioInspectorRasterToolPolicy,
   type StudioInspectorRasterToolPolicy,
@@ -38,7 +41,9 @@ import type {
 } from "./render/studio-raster-tool-availability";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioRasterRecoveryRequest = Readonly<{
   toolId: StudioRasterToolAvailability["tool"]["id"];
@@ -51,8 +56,24 @@ export interface StudioRasterToolRecoveryPanelProps {
   onRecover: (request: StudioRasterRecoveryRequest) => void;
 }
 
-function gateLabel(entry: StudioRasterToolAvailability): string {
-  return resolveStudioInspectorRasterToolPolicy(entry).statusLabel;
+/** 도구 이름과 까닭, 단추 글을 화면 언어로 바꿔 준다. 켜짐과 복구 방법은 원래 값 그대로다. */
+function useRasterToolWords() {
+  const t = useT();
+  const korean = useI18n((state) => state.lang).startsWith("ko");
+  return {
+    entry: (source: StudioRasterToolAvailability): StudioRasterToolAvailability => {
+      const shown = localizeStudioRasterToolAvailability(source, t);
+      return { ...shown, entry: { ...shown.entry, reason: imageToolReason(shown.entry.reason, korean) } };
+    },
+    policy: (source: StudioRasterToolAvailability): StudioInspectorRasterToolPolicy => {
+      const shown = localizeStudioInspectorRasterPolicy(resolveStudioInspectorRasterToolPolicy(source), t);
+      return {
+        ...shown,
+        description: imageToolReason(shown.description, korean) ?? shown.description,
+        unavailableReason: imageToolReason(shown.unavailableReason, korean),
+      };
+    },
+  };
 }
 
 function gateTone(
@@ -109,11 +130,14 @@ function recoveryIntentProps(request: StudioRasterRecoveryRequest) {
  * 원본을 파괴하는 자동 변환은 하지 않으며 canonical availability의 문구와 액션만 표시한다.
  */
 export function StudioRasterToolRecoveryPanel({
-  entries,
+  entries: sourceEntries,
   busy = false,
   onRecover,
 }: StudioRasterToolRecoveryPanelProps): ReactElement | null {
-  if (entries.length === 0) return null;
+  const bt = useBilingual("studio.pixelToolSetup");
+  const words = useRasterToolWords();
+  if (sourceEntries.length === 0) return null;
+  const entries = sourceEntries.map(words.entry);
   const firstRecovery = entries[0]?.entry.action ?? null;
   const sharedRecovery =
     entries.length > 1 &&
@@ -128,7 +152,7 @@ export function StudioRasterToolRecoveryPanel({
 
   return (
     <section
-      aria-label="픽셀 편집 준비"
+      aria-label={bt("픽셀 편집 준비", "Get ready to edit pixels")}
       aria-busy={busy}
       data-studio-raster-tool-recovery="true"
       className="overflow-hidden rounded-xl border border-line bg-card/50"
@@ -143,7 +167,7 @@ export function StudioRasterToolRecoveryPanel({
         </span>
         <span className="min-w-0">
           <span className="block text-xs font-semibold tracking-tight text-fg">
-            픽셀 편집 대상
+            {bt("픽셀 편집 대상", "What you'll edit")}
           </span>
           <span
             role="status"
@@ -152,7 +176,7 @@ export function StudioRasterToolRecoveryPanel({
           >
             {busy
               ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingCopy", "편집용 래스터 복사본을 준비 중이에요. Esc를 누르면 준비를 취소할 수 있어요.")
-              : "원본 레이어는 그대로 두고 필요한 대상만 안전하게 준비해요."}
+              : bt("원본 레이어는 그대로 두고 필요한 대상만 안전하게 준비해요.", "Your original layers stay as they are. Only what a tool needs is prepared.")}
           </span>
         </span>
       </header>
@@ -160,7 +184,7 @@ export function StudioRasterToolRecoveryPanel({
       <div className="divide-y divide-line/50">
         {entries.map((entry) => {
           const recovery = entry.entry.action;
-          const policy = resolveStudioInspectorRasterToolPolicy(entry);
+          const policy = words.policy(entry);
           const showRecovery =
             recovery !== null &&
             (!entry.entry.enabled || policy.state === "prepare-page-composite") &&
@@ -181,7 +205,7 @@ export function StudioRasterToolRecoveryPanel({
                   )}
                   <span className="truncate">{entry.tool.label}</span>
                 </span>
-                <StudioContextPill tone={gateTone(entry)}>{gateLabel(entry)}</StudioContextPill>
+                <StudioContextPill tone={gateTone(entry)}>{policy.statusLabel}</StudioContextPill>
               </div>
 
               {entry.entry.reason ? (
@@ -243,11 +267,12 @@ export function StudioRasterToolRecoveryPanel({
             })}
           >
             <span>
-              {entries.length}개 도구용 ·{" "}
-              {resolveStudioInspectorRasterToolPolicy(entries[0]!).state ===
-              "prepare-page-composite"
-                ? "페이지 합성본 준비 후 실행"
-                : sharedRecovery.label}
+              {formatI18nTemplate(bt("{count}개 도구용 · {action}", "For {count} tools · {action}"), {
+                count: entries.length,
+                action: resolveStudioInspectorRasterToolPolicy(entries[0]!).state === "prepare-page-composite"
+                  ? words.policy(entries[0]!).actionLabel
+                  : sharedRecovery.label,
+              })}
             </span>
             <ChevronRight className="size-3.5 shrink-0" aria-hidden />
           </button>
@@ -276,57 +301,57 @@ const STUDIO_INSPECTOR_PIXEL_SELECTION_TOOLS: Readonly<
   Record<
     StudioInspectorPixelSelectionToolId,
     Readonly<{
-      label: string;
-      shortDescription: string;
+      label: readonly [ko: string, en: string];
+      shortDescription: readonly [ko: string, en: string];
       icon: typeof Square;
       iconClassName?: string;
     }>
   >
 > = {
   rect: {
-    label: "사각 선택",
-    shortDescription: "드래그한 사각 영역",
+    label: ["사각 선택", "Rectangle"],
+    shortDescription: ["드래그한 사각 영역", "The box you drag"],
     icon: Square,
   },
   ellipse: {
-    label: "타원 선택",
-    shortDescription: "드래그한 타원 영역",
+    label: ["타원 선택", "Ellipse"],
+    shortDescription: ["드래그한 타원 영역", "The ellipse you drag"],
     icon: Circle,
     iconClassName: "scale-x-125",
   },
   circle: {
-    label: "원형 선택",
-    shortDescription: "가로·세로가 같은 정원",
+    label: ["원형 선택", "Circle"],
+    shortDescription: ["가로·세로가 같은 정원", "A perfect circle"],
     icon: Circle,
   },
   lasso: {
-    label: "자유 올가미",
-    shortDescription: "손으로 그린 자유 영역",
+    label: ["자유 올가미", "Lasso"],
+    shortDescription: ["손으로 그린 자유 영역", "The area you draw"],
     icon: Lasso,
   },
   "poly-lasso": {
-    label: "다각형 올가미",
-    shortDescription: "꼭짓점을 잇는 다각형",
+    label: ["다각형 올가미", "Polygon lasso"],
+    shortDescription: ["꼭짓점을 잇는 다각형", "Joins the corners you click"],
     icon: Pentagon,
   },
   brush: {
-    label: "선택 브러시",
-    shortDescription: "붓으로 칠한 선택 영역",
+    label: ["선택 브러시", "Brush"],
+    shortDescription: ["붓으로 칠한 선택 영역", "The area you paint"],
     icon: Paintbrush,
   },
   wand: {
-    label: "마술봉",
-    shortDescription: "이어진 비슷한 색 영역",
+    label: ["마술봉", "Magic wand"],
+    shortDescription: ["이어진 비슷한 색 영역", "Connected similar colors"],
     icon: Compass,
   },
   "quick-select": {
-    label: "빠른 선택",
-    shortDescription: "가장자리와 질감을 따라 선택",
+    label: ["빠른 선택", "Quick select"],
+    shortDescription: ["가장자리와 질감을 따라 선택", "Follows edges and texture"],
     icon: Compass,
   },
   "color-range": {
-    label: "색상 범위",
-    shortDescription: "추출한 색과 비슷한 영역",
+    label: ["색상 범위", "Color range"],
+    shortDescription: ["추출한 색과 비슷한 영역", "Areas like the picked color"],
     icon: Pipette,
   },
 };
@@ -350,15 +375,17 @@ export function StudioInspectorPixelSelectionLauncher({
   availability,
   activeTool,
   busy = false,
-  heading = "선택 도구",
+  heading,
   toolIds = STUDIO_INSPECTOR_PIXEL_SELECTION_TOOL_IDS,
   onPickTool,
   onRecover,
 }: StudioInspectorPixelSelectionLauncherProps): ReactElement {
+  const bt = useBilingual("studio.pixelToolSetup");
+  const words = useRasterToolWords();
   const descriptionId = useId();
   const titleId = `${descriptionId}-title`;
-  const policy = resolveStudioInspectorRasterToolPolicy(availability);
-  const recovery = availability.entry.action;
+  const policy = words.policy(availability);
+  const recovery = words.entry(availability).entry.action;
   const statusDescription = busy && policy.selectable
     ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingComposite", "페이지 합성본을 준비 중이에요. 다른 선택 도구를 누르면 마지막에 고른 도구로 이어서 실행해요.")
     : policy.description;
@@ -385,7 +412,7 @@ export function StudioInspectorPixelSelectionLauncher({
             ) : (
               <Square className="size-3.5 shrink-0 text-accent" aria-hidden />
             )}
-            {heading}
+            {heading ?? bt("선택 도구", "Selection tools")}
           </span>
           <span
             id={descriptionId}
@@ -413,22 +440,23 @@ export function StudioInspectorPixelSelectionLauncher({
 
       <div
         role="toolbar"
-        aria-label="픽셀 선택 도구"
+        aria-label={bt("픽셀 선택 도구", "Pixel selection tools")}
         aria-describedby={descriptionId}
         className="grid grid-cols-2 gap-1.5"
       >
         {toolIds.map((toolId) => {
           const tool = STUDIO_INSPECTOR_PIXEL_SELECTION_TOOLS[toolId];
+          const label = bt(tool.label[0], tool.label[1]);
           const Icon = tool.icon;
           const active = activeTool === toolId;
           const buttonTitle = policy.selectable
-            ? `${tool.label} · ${policy.actionLabel}`
+            ? `${label} · ${policy.actionLabel}`
             : policy.unavailableReason ?? policy.description;
           return (
             <button
               key={toolId}
               type="button"
-              aria-label={tool.label}
+              aria-label={label}
               aria-pressed={active}
               aria-disabled={!policy.selectable}
               aria-describedby={descriptionId}
@@ -453,10 +481,10 @@ export function StudioInspectorPixelSelectionLauncher({
                   className={cn("size-3.5 shrink-0", tool.iconClassName)}
                   aria-hidden
                 />
-                <span className="truncate">{tool.label}</span>
+                <span className="truncate">{label}</span>
               </span>
               <span className="mt-0.5 block truncate pl-5 text-xs font-medium text-fg-3">
-                {active ? "선택됨" : tool.shortDescription}
+                {active ? bt("선택됨", "Selected") : bt(tool.shortDescription[0], tool.shortDescription[1])}
               </span>
             </button>
           );
@@ -466,7 +494,7 @@ export function StudioInspectorPixelSelectionLauncher({
       <p className="rounded-lg border border-line/70 bg-canvas/45 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
         <span className="font-semibold text-fg-2">{policy.actionLabel}</span>
         {policy.selectable && policy.state !== "ready"
-          ? " · 원본 레이어는 그대로 남아요."
+          ? bt(" · 원본 레이어는 그대로 남아요.", " · your original layers stay as they are.")
           : null}
       </p>
 
@@ -515,10 +543,14 @@ export function StudioInspectorFilterLauncher({
   onRecover,
   onSelect,
 }: StudioInspectorFilterLauncherProps): ReactElement {
+  const bt = useBilingual("studio.pixelToolSetup");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const preloadStudioFilterDialog = useStudioFilterDialogIntent();
+  const words = useRasterToolWords();
   const descriptionId = useId();
-  const gate = availability.entry;
-  const policy = resolveStudioInspectorRasterToolPolicy(availability);
+  const shown = words.entry(availability);
+  const gate = shown.entry;
+  const policy = words.policy(availability);
   const disabled = busy || !policy.selectable;
   const recovery = gate.action;
   const targetLabel = policy.targetLabel;
@@ -527,10 +559,10 @@ export function StudioInspectorFilterLauncher({
     recovery?.id === "create-editable-raster-copy";
   const description = busy
     ? preparesEffectCopy
-      ? "효과용 이미지 복사본을 만드는 중이에요. 다 만들면 고른 효과가 자동으로 열려요. Esc를 누르면 취소할 수 있어요."
-      : "원본은 그대로 두고 필터 미리보기를 준비하고 있어요."
+      ? bt("효과용 이미지 복사본을 만드는 중이에요. 다 만들면 고른 효과가 자동으로 열려요. Esc를 누르면 취소할 수 있어요.", "Making an image copy for the effect. The effect opens when it's ready. Press Esc to cancel.")
+      : bt("원본은 그대로 두고 필터 미리보기를 준비하고 있어요.", "Getting the filter preview ready. The original stays as it is.")
     : preparesEffectCopy
-      ? "효과를 고르면 지금 보이는 결과를 새 이미지 복사본으로 준비하고 바로 미리보기를 열어요."
+      ? bt("효과를 고르면 지금 보이는 결과를 새 이미지 복사본으로 준비하고 바로 미리보기를 열어요.", "Pick an effect, and what you see now is copied into a new image with a preview.")
       : policy.description;
 
   return (
@@ -548,7 +580,7 @@ export function StudioInspectorFilterLauncher({
             className="flex items-center gap-1.5 text-xs font-semibold tracking-tight text-fg"
           >
             <Compass className="size-3.5 text-accent" aria-hidden />
-            필터 갤러리
+            {bt("필터 갤러리", "Filter gallery")}
           </h3>
           <p id={descriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {description}
@@ -565,40 +597,39 @@ export function StudioInspectorFilterLauncher({
                   : "neutral"
           }
         >
-          {preparesEffectCopy ? "자동 준비" : policy.statusLabel}
+          {preparesEffectCopy ? bt("자동 준비", "Set up for you") : policy.statusLabel}
         </StudioContextPill>
       </header>
 
       {preparesEffectCopy ? (
         <div
           role="note"
-          aria-label="효과 적용 안내"
+          aria-label={bt("효과 적용 안내", "How effects are applied")}
           className="space-y-2 rounded-xl border border-accent/30 bg-accent-soft/45 px-2.5 py-2.5"
         >
           <div className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-fg">
-                선과 도형 원본은 그대로 남아요
+                {bt("선과 도형 원본은 그대로 남아요", "Your lines and shapes stay as they are")}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                필요하면 지금 화면을 새 이미지(래스터) 레이어로 준비해요. 원본을 덮어쓰거나
-                삭제하지 않아 나중에 선을 다시 수정할 수 있어요.
+                {bt("필요하면 지금 화면을 새 이미지(래스터) 레이어로 준비해요. 원본을 덮어쓰거나 삭제하지 않아 나중에 선을 다시 수정할 수 있어요.", "If needed, what you see now becomes a new image layer. The originals aren't replaced or deleted, so you can still edit the lines later.")}
               </p>
             </div>
           </div>
           <ol
-            aria-label="효과 적용 단계"
+            aria-label={bt("효과 적용 단계", "Steps")}
             className="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold text-fg-2"
           >
             <li className="rounded-md border border-line/70 bg-canvas/65 px-1.5 py-1.5">
-              <span className="mr-1 text-accent">1</span>효과 선택
+              <span className="mr-1 text-accent">1</span>{bt("효과 선택", "Pick an effect")}
             </li>
             <li className="rounded-md border border-line/70 bg-canvas/65 px-1.5 py-1.5">
-              <span className="mr-1 text-accent">2</span>복사본 준비
+              <span className="mr-1 text-accent">2</span>{bt("복사본 준비", "Make a copy")}
             </li>
             <li className="rounded-md border border-line/70 bg-canvas/65 px-1.5 py-1.5">
-              <span className="mr-1 text-accent">3</span>미리보기 조절
+              <span className="mr-1 text-accent">3</span>{bt("미리보기 조절", "Adjust it")}
             </li>
           </ol>
         </div>
@@ -608,7 +639,7 @@ export function StudioInspectorFilterLauncher({
         title={
           policy.selectable
             ? preparesEffectCopy
-              ? "효과를 고르면 이미지 복사본을 자동으로 준비하고 미리보기를 열어요."
+              ? bt("효과를 고르면 이미지 복사본을 자동으로 준비하고 미리보기를 열어요.", "Pick an effect, and a copy is made and previewed for you.")
               : policy.actionLabel
             : policy.unavailableReason ?? undefined
         }
@@ -627,7 +658,7 @@ export function StudioInspectorFilterLauncher({
         <select
           data-select-native
           aria-describedby={descriptionId}
-          aria-label={`${targetLabel} 필터 선택`}
+          aria-label={say("{target} 필터 선택", "Pick a filter for: {target}", { target: targetLabel })}
           defaultValue=""
           disabled={disabled}
           onFocus={disabled ? undefined : preloadStudioFilterDialog}
@@ -648,12 +679,12 @@ export function StudioInspectorFilterLauncher({
             {busy
               ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingPreview", "미리보기 준비 중…")
               : preparesEffectCopy
-                ? "효과를 고르세요. 복사본은 자동으로 준비돼요"
-                : "필터 선택…"}
+                ? bt("효과를 고르세요. 복사본은 자동으로 준비돼요", "Pick an effect. A copy is made for you")
+                : bt("필터 선택…", "Pick a filter…")}
           </option>
           {STUDIO_FILTER_ALL_KINDS.map((kind) => (
             <option key={kind} value={kind}>
-              {STUDIO_FILTER_ALL_LABELS[kind]}
+              {studioFilterTitle(bt, kind, STUDIO_FILTER_ALL_LABELS[kind])}
             </option>
           ))}
         </select>
@@ -675,7 +706,7 @@ export function StudioInspectorFilterLauncher({
             type="button"
             disabled={busy}
             aria-describedby={descriptionId}
-            title="효과를 고르기 전에 이미지(래스터) 복사본을 직접 준비해요."
+            title={bt("효과를 고르기 전에 이미지(래스터) 복사본을 직접 준비해요.", "Make the image copy yourself before picking an effect.")}
             {...recoveryIntentProps({ toolId: availability.tool.id, action: recovery })}
             onClick={() => onRecover({ toolId: availability.tool.id, action: recovery })}
             className={cn(
@@ -694,13 +725,13 @@ export function StudioInspectorFilterLauncher({
                 <ImagePlus className="size-3.5 shrink-0" aria-hidden />
               )}
               <span className="truncate">
-                {busy ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingEffectCopy", "효과용 이미지 복사본 준비 중…") : "효과용 이미지 복사본 먼저 만들기"}
+                {busy ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingEffectCopy", "효과용 이미지 복사본 준비 중…") : bt("효과용 이미지 복사본 먼저 만들기", "Make the image copy first")}
               </span>
             </span>
             <ChevronRight className="size-3.5 shrink-0" aria-hidden />
           </button>
           <p className="px-1 text-xs leading-relaxed text-fg-3">
-            ‘래스터 변환’이 필요할 때 쓰는 안전한 방식이에요. 새 레이어만 만들고 원본은 그대로 둬요.
+            {bt("‘래스터 변환’이 필요할 때 쓰는 안전한 방식이에요. 새 레이어만 만들고 원본은 그대로 둬요.", "A safe way to rasterize. It only adds a new layer and leaves the originals alone.")}
           </p>
         </div>
       ) : !policy.selectable && recovery ? (
@@ -719,7 +750,7 @@ export function StudioInspectorFilterLauncher({
             STUDIO_FOCUS_RING,
           )}
         >
-          <span>{recoveryButtonLabel(availability, policy)}</span>
+          <span>{recoveryButtonLabel(shown, policy)}</span>
           <ChevronRight className="size-3.5 shrink-0" aria-hidden />
         </button>
       ) : null}

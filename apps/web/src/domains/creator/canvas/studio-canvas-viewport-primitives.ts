@@ -38,7 +38,7 @@ export function liveNodeDisplayBounds(
 ): { x: number; y: number; w: number; h: number } {
   if (!node || !layer) return fallback;
   try {
-    const rect = node.getClientRect({ relativeTo: layer });
+    const rect = node.getClientRect({ relativeTo: layer, skipShadow: true });
     if (
       Number.isFinite(rect.x) &&
       Number.isFinite(rect.y) &&

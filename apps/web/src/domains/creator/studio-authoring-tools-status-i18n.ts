@@ -23,6 +23,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 // ── StudioProductionBiblePanel
 registerI18nLocaleEntries("ko", {
@@ -413,7 +414,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus3.refDrawer.presetApplied": "{label} 프리셋을 적용했어요.",
   "studio.frozenStatus3.refDrawer.applyUnavailableNow": "지금은 적용할 수 없어요.",
   "studio.frozenStatus3.refDrawer.comboApplied": "추천 조합 {total}개 중 {applied}개를 적용했어요.",
-  "studio.frozenStatus3.refDrawer.colorChanged": "{name} 색을 {color}로 바꿨어요.",
+  "studio.frozenStatus3.refDrawer.colorChanged": "{name} 색을 {color}(으)로 바꿨어요.",
   "studio.frozenStatus3.refDrawer.gradePresetApplied": "참고 이미지 프리셋 추천을 적용했어요.",
   "studio.frozenStatus3.refDrawer.irisBlockedReason": "이 모델에서는 홍채 메시를 찾지 못했어요.",
   "studio.frozenStatus3.refDrawer.notFoundValue": "찾지 못했어요",
@@ -609,7 +610,7 @@ export function frozenStatus3Text(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(params, token) ? String(params[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(params, token) ? params[token] : undefined,
   );
 }

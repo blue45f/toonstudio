@@ -4,6 +4,8 @@ import {
   MANAGED_FREE_MAX_OUTPUT_TOKENS,
   resetFreeAiRuntimeBudget,
 } from "@/shared/ai/free-ai-runtime-budget";
+import { guardGenerativeAiRequests } from "@/shared/ai/generative-ai-request-guard";
+import { generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION } from "@/shared/ai/user-ai-types";
 
@@ -690,5 +692,31 @@ describe("studio automatic free AI client", () => {
       model: "openai/gpt-oss-120b",
       billing: { version: 1, maxCredits: 1, reservedCredits: 8, chargedCredits: 8, status: "captured" },
     })?.billing).toBeUndefined();
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 ToonStudio AI", () => {
+  const request = { task: "composition" as const, promptVersion: 1 as const, system: "지시", user: "다음 장면", operationId: OPERATION_ID };
+  const network = vi.fn<typeof fetch>();
+  beforeEach(() => {
+    network.mockReset(); setUserAiConfiguration(EMPTY_AI_CONFIGURATION);
+    vi.stubGlobal("location", new URL("https://www.toonstudio.cloud/studio")); vi.stubGlobal("fetch", guardGenerativeAiRequests(network));
+  });
+  afterEach(() => { setGenerativeAiOn(true); vi.unstubAllGlobals(); });
+
+  it("글을 보내지 않고, 로그인이나 한도 문제가 아니라 꺼 두었다고 말한다", async () => {
+    setGenerativeAiOn(false);
+    expect(await completeStudioServerText(request)).toMatchObject({ ok: false, code: "http_error", error: generativeAiOffMessage() });
+    expect(network.mock.calls.filter(([input]) => !(input instanceof Request) || input.method !== "GET")).toEqual([]);
+  });
+
+  it("답을 기다리는 중에 끄면 기다림을 끝내고 꺼 두었다고 말한다", async () => {
+    network.mockImplementation((_input, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => { reject(init.signal?.reason); });
+    }));
+    const waiting = completeStudioServerText(request);
+    await vi.waitFor(() => expect(network.mock.calls.some(([input]) => input instanceof Request && input.method === "POST")).toBe(true));
+    setGenerativeAiOn(false);
+    expect(await waiting).toMatchObject({ ok: false, error: generativeAiOffMessage() });
   });
 });

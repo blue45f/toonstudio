@@ -143,7 +143,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           "Hidden-line removal (HLR) and distance/angle variable-width stroke extraction from 3D sets directly to 2D vector lines",
         ),
         cells: {
-          toonstudio: cell("supported", "3D→벡터 HLR + 24종 3D 소품", "3D→Vector HLR + 24 props", "실루엣/은선 벡터 추출 + 24종 Meshy+glbforge 100/100 3D 소품·광원 동기화", "Silhouette/crease HLR vectors + 24 Meshy/glbforge 100/100 props & 2D sync"),
+          toonstudio: cell("supported", "3D→벡터 HLR + 24종 3D 소품", "3D→Vector HLR + 24 props", "실루엣/은선 벡터 추출 + 24종 Meshy+glbforge 100/100 3D 소품", "Silhouette/crease HLR vectors + 24 Meshy/glbforge 100/100 props"),
           csp: cell("supported", "EX LT 변환 표준", "EX LT conversion", "EX 판본 3D→래스터/벡터 선화+톤 추출 웹툰 현역 표준", "EX edition LT line + tone extraction is the webtoon standard"),
           krita: cell("unsupported", "3D 씬 미내장", "No 3D scene", "2D 전용(Blender Grease Pencil 외부 연동 필요)", "2D only; relies on Blender externally"),
           magma: cell("unsupported", "3D 씬 미내장", "No 3D scene", "3D 모델 선화 추출 미지원", "No 3D scene or HLR extraction"),
@@ -165,7 +165,6 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           repoPaths: [
             "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-3d-vector-lineart-hlr.ts",
             "apps/web/src/domains/creator/bg3d/studio-stage-mcp-prop-catalog.ts",
-            "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
           ],
         },
       },
@@ -694,13 +693,13 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
       {
         id: "ai-training-optout-rights-bom",
         categoryId: "pricing-sovereignty",
-        title: t("AI 학습 배제 표시 & 출고 전 Rights BOM 자동 감사", "AI Training Opt-Out Controls & Fail-Closed Rights BOM"),
+        title: t("AI 학습 배제 표시 & 소재 사용권 표", "AI Training Opt-Out Controls & Asset License Table"),
         summary: t(
-          "작품의 AI 학습 비동의 메타데이터 명시와 원고에 쓰인 폰트, 브러시, 3D, 오디오 상업 권리 출고 전 검증",
-          "Explicit AI-training refusal signals plus automated pre-export Rights BOM checks across fonts, brushes, 3D & audio",
+          "작품의 AI 학습 비동의 메타데이터 명시와, 원고에 놓은 그림·3D 소재의 사용권을 표로 모아 확인하기",
+          "Explicit AI-training refusal signals plus a table that collects the licenses of placed images and 3D assets",
         ),
         cells: {
-          toonstudio: cell("supported", "학습 배제 + Rights BOM", "Opt-out + Rights BOM", "작품별 AI 학습 동의/거부 명시 + 6대 자산 Fail-Closed Rights BOM", "Explicit per-work AI consent field + 6-asset Fail-Closed Rights BOM"),
+          toonstudio: cell("supported", "학습 배제 + 사용권 표", "Opt-out + license table", "작품별 AI 학습 동의/거부 명시 + 놓은 그림·3D 사용권 표(내보내기를 막지는 않음)", "Explicit per-work AI consent field + license table for placed images and 3D (export is not blocked)"),
           csp: cell("partial", "AI 미탑재 정책", "No Gen-AI policy", "생성 AI 미탑재 원칙 명확, 에셋 라이선스 자동 BOM 차단은 없음", "Clear no-GenAI stance; no automated multi-asset export BOM"),
           krita: cell("partial", "오프라인·학습 없음", "Offline / no training", "로컬 오픈소스라 학습 수집 없음, 출고 권리 BOM은 별도 관리", "Local OSS collects nothing; export rights BOM is manual"),
           magma: cell("partial", "AI 학습 비동의 약관", "Opt-out terms", "작품 AI 학습 배제 정책 제공, 출고 자산 BOM 자동 검증은 없음", "Art protection terms; no multi-asset export Rights BOM"),
@@ -712,17 +711,17 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "작품별 AI 학습 비동의 필드·배지와 6대 자산(폰트, 브러시, 3D, 효과, 오디오, 참고) Fail-Closed Rights BOM 검증기를 납품 패널에 직결했습니다.",
-            "Connects per-work AI training consent badges and a 6-category fail-closed Rights BOM validator straight into the delivery pack panel.",
+            "작품별 AI 학습 비동의 필드·배지를 두고, 편집기에서 원고에 놓은 그림의 사용권과 AI 사용 여부를 표로 모읍니다.",
+            "Adds per-work AI training consent badges, and the editor collects licenses and AI use of placed images into a table.",
           ),
           implementationDiff: t(
-            "Procreate·CSP의 AI 비학습 철학에 더해, 실제 연재 출고 사고(무료 비상업 폰트·NC 브러시·3D 좌석 위반)를 시스템이 자동 차단하는 실무 안전망을 추가했습니다.",
-            "Builds on creator-first no-training principles by adding an automated export safety gate against NC fonts, brushes and 3D seat violations.",
+            "Procreate·CSP의 AI 비학습 철학에 더해, 연재 전에 사용권을 놓치지 않도록 원고의 소재를 한 표에서 확인하게 했습니다. 글꼴과 브러시는 작가가 적습니다.",
+            "Builds on creator-first no-training principles by letting creators review the assets in a manuscript in one table before release. Fonts and brushes are listed by hand.",
           ),
           repoPaths: [
             "apps/web/src/domains/creator/ai-training-consent/CreatorAiTrainingConsentField.tsx",
-            "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
-            "apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.tsx",
+            "apps/web/src/domains/creator/assets/asset-rights-projection.ts",
+            "apps/web/src/domains/creator/StudioAssetRightsManifestPanel.tsx",
           ],
         },
       },

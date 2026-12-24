@@ -35,6 +35,7 @@ const SAMPLES: { readonly [Key in OptionalKey]: NonNullable<PageState[Key]> } = 
     version: 1, sourceSpace: "srgb", intent: "media-relative",
     profile: { name: "교정", base64: "AAAA".repeat(44), sha256: "0".repeat(64), embeddingAuthorized: true },
   },
+  grade: { brightness: 1.2, contrast: 0.8, saturation: 1.5, hue: -30, sepia: 0.2, grayscale: 0, vignette: 0.4 },
 };
 
 /** 동료가 연 원고와 서버에 저장된 원고는 `opened`다. 내 문서의 변경을 받은 뒤 둘이 지닌 `key`의 값을 돌려준다. */

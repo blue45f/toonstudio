@@ -178,8 +178,8 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
     shortLabel: { ko: "3D, CAD, 조형", en: "3D & CAD" },
     title: { ko: "3D 배경, VRM, CAD, 조형, 선화/천 벤치마크", en: "3D stage, VRM, CAD, sculpt & HLR benchmark" },
     summary: {
-      ko: "Wasm64 대용량 로드·SKP 변환·HLR 벡터 선화·광원 동기화·PBD 천·CAD/스컬프를 Blender, SketchUp, ACON3D, CSP 3D, DesignDoll, Shapr3D, Nomad, Spline, Tooning Plus와 비교합니다.",
-      en: "Compare Wasm64 intake, HLR lineart, light sync, PBD cloth, CAD and sculpt against Blender, SketchUp, ACON3D, CSP 3D, DesignDoll, Shapr3D, Nomad, Spline and Tooning Plus.",
+      ko: "Wasm64 대용량 로드·SKP 변환·HLR 벡터 선화·PBD 천·CAD/스컬프를 Blender, SketchUp, ACON3D, CSP 3D, DesignDoll, Shapr3D, Nomad, Spline, Tooning Plus와 비교합니다.",
+      en: "Compare Wasm64 intake, HLR lineart, PBD cloth, CAD and sculpt against Blender, SketchUp, ACON3D, CSP 3D, DesignDoll, Shapr3D, Nomad, Spline and Tooning Plus.",
     },
     badge: { ko: "10개 도구 · 15항목", en: "10 tools · 15 items" },
   },
@@ -189,7 +189,7 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
     shortLabel: { ko: "AI 보조·권리", en: "AI Assist & Rights" },
     title: { ko: "AI 보조 · 결정적 자동화 · 저작권 보호 벤치마크", en: "AI assist, deterministic automation & rights benchmark" },
     summary: {
-      ko: "₩0 로컬 Watershed 밑색, PatchMatch, HLR, 광원 동기화·시선 검사·스마트 태깅·Rights BOM을 Tooning Plus·Photoshop(Firefly)·Krita AI, CSP, Canva/ComfyUI와 비교합니다.",
+      ko: "₩0 로컬 Watershed 밑색, PatchMatch, HLR, 시선 검사·스마트 태깅·Rights BOM을 Tooning Plus·Photoshop(Firefly)·Krita AI, CSP, Canva/ComfyUI와 비교합니다.",
       en: "Compare KRW 0 local deterministic assistance and fail-closed Rights BOM against Tooning Plus, Photoshop Firefly, Krita AI, CSP and Canva/ComfyUI.",
     },
     badge: { ko: "6개 도구 · 12항목", en: "6 tools · 12 items" },

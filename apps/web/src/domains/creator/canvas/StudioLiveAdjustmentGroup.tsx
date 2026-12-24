@@ -4,6 +4,7 @@ import { Group } from "react-konva/lib/ReactKonvaCore";
 import { computeFilterMaskCoverage, shouldApplyFilterMask } from "../filter/studio-filter-mask";
 import { acknowledgeStudioRasterImagePresentationDraw, registerStudioMountedRasterImagePresentation } from "../render/studio-raster-image-presentation";
 import { isStudioRasterCapturing, refreshStudioRasterPresentationCaches, registerStudioRasterCapturePreparation, registerStudioRasterPresentationCache } from "../render/studio-raster-presentation-cache";
+import { useStudioRasterSurface } from "../render/studio-raster-surface";
 import type { StudioLiveAdjustmentElement } from "../live/live-adjustment";
 import { publishStudioLiveAdjustmentStatus } from "../live/live-adjustment-status";
 import { brushCanvasStatusText } from "../status-i18n/studio-brush-canvas-status-i18n-core";
@@ -76,13 +77,14 @@ export function StudioLiveAdjustmentGroup({ element, width, height, sourceIds, c
   const inputsRef = useRef({ element, sourceIds });
   inputsRef.current = { element, sourceIds };
   const previewDensity = Math.max(1, Math.ceil(pixelRatio));
+  const surface = useStudioRasterSurface();
   useLayoutEffect(() => {
     const { element, sourceIds } = inputsRef.current;
     const node = ref.current;
     const layer = node?.getLayer();
     if (!node || !layer) return;
     const controller = new AbortController();
-    const identity = { elementId: element.id, src: element.src, requestKey: `adjustment:${++nextRequest}` };
+    const identity = { elementId: element.id, src: element.src, requestKey: `adjustment:${++nextRequest}`, surface };
     const unregisterPresentation = registerStudioMountedRasterImagePresentation(identity);
     let runtime: Runtime | undefined;
     let maskSources: MaskSource[] = [];
@@ -94,7 +96,8 @@ export function StudioLiveAdjustmentGroup({ element, width, height, sourceIds, c
     let holdsOriginals = false;
     const publish: typeof publishStudioLiveAdjustmentStatus = (id, status) => {
       // A clipping-mask copy has its own capture fence, but must not overwrite the source UI state.
-      if (!asMask) publishStudioLiveAdjustmentStatus(id, status);
+      // 화면 밖의 무대도 마찬가지다. 그 무대를 치울 때 편집 화면의 상태까지 지워지면 안 된다.
+      if (!asMask && surface === undefined) publishStudioLiveAdjustmentStatus(id, status);
     };
     const fail = (error: unknown) => {
       ready = false;
@@ -181,6 +184,6 @@ export function StudioLiveAdjustmentGroup({ element, width, height, sourceIds, c
       node.clearCache(); node.filters([]);
       publish(element.id, undefined);
     };
-  }, [cacheKey, height, width, previewDensity, asMask]);
+  }, [cacheKey, height, width, previewDensity, asMask, surface]);
   return <Group id={instanceId ?? element.id} ref={ref} listening={!asMask} globalCompositeOperation={composite as GlobalCompositeOperation}>{children}</Group>;
 }

@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { generativeAiOffMessage, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
+
 import { translateDubbingCues, type DubbingTarget, type TranslatedLine } from "./motion-dubbing-translation";
 import type { MultilingualDubbingPack } from "./motion-interactive-director";
 
@@ -16,7 +18,7 @@ export function MotionDubbingTranslation({ isKo, btnClass, dubbingPack, locale, 
   const active = useRef<AbortController | null>(null);
   const [status, setStatus] = useState<{
     readonly source: MultilingualDubbingPack;
-    readonly state: "busy" | "error";
+    readonly state: "busy" | "error" | "turnedOff";
   } | null>(null);
   const state = status?.source === dubbingPack ? status.state : null;
   const sheet = dubbingPack.sheets[locale];
@@ -38,9 +40,9 @@ export function MotionDubbingTranslation({ isKo, btnClass, dubbingPack, locale, 
       if (controller.signal.aborted || active.current !== controller) return;
       setStatus(null);
       onTranslate(locale, lines);
-    } catch {
+    } catch (error) {
       if (!controller.signal.aborted && active.current === controller) {
-        setStatus({ source: dubbingPack, state: "error" });
+        setStatus({ source: dubbingPack, state: isGenerativeAiOffError(error) ? "turnedOff" : "error" });
       }
     } finally {
       if (active.current === controller) active.current = null;
@@ -53,6 +55,7 @@ export function MotionDubbingTranslation({ isKo, btnClass, dubbingPack, locale, 
           : translated ? pick("기기 번역을 적용했어요. 회차를 수정하거나 화면을 닫기 전에 대사를 확인하고 필요한 파일을 내려받으세요.", "Device translation applied. Review and download it before editing the episode or leaving this screen.")
           : pick("기본 대본에는 한국어 원문과 예시 번역이 포함될 수 있어요.", "The default script may include Korean text and sample translations.")}
       </p>
+      {state === "turnedOff" && <p role="alert">{generativeAiOffMessage()}</p>}
       {state === "error" && <p role="alert">{pick("번역을 적용하지 못해 기존 대본을 유지했어요. 브라우저의 기기 번역 지원과 언어팩을 확인하세요.", "Could not apply translation. Your script is unchanged. Check browser translation support and language packs.")}</p>}
       {!translated && <p className="text-xs text-fg-2">{pick(
         "버튼을 누르면 브라우저가 언어팩을 내려받을 수 있어요. 대사는 기기에서 번역하며 화자와 자막 시간을 유지합니다.",

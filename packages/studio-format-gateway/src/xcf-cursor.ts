@@ -52,7 +52,7 @@ export class XcfCursor {
 
   private need(count: number, what: string): void {
     if (count < 0 || this.position + count > this.bytes.byteLength) {
-      throw new XcfError(`${what}을(를) 읽을 바이트가 부족하다 (오프셋 ${this.position})`, "structure-invalid");
+      throw new XcfError(`읽을 바이트가 부족하다: ${what} (오프셋 ${this.position})`, "structure-invalid");
     }
   }
 

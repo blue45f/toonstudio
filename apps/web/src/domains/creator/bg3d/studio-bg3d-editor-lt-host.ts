@@ -10,6 +10,7 @@ import { patchStudioBg3dLtStyle, type StudioBg3dLtStylePatch } from "./studio-bg
 import { captureStudioBg3dLtStylePreview, type StudioBg3dLtStylePreviewHost } from "./studio-bg3d-lt-style-preview";
 import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { studioBg3dDocumentRequiresSixPassReader } from "../contracts/studio-bg3d-six-pass-settings";
 import type { BgPanelTab, StudioBg3dBackgroundSettings, StudioBg3dLightingSettings, StudioBg3dLineOutputSettings, StudioBg3dLtUserPresetMutationResult, StudioBg3dLtUserPresetMutationSuccess, StudioBg3dSceneDocument, StudioBg3dSunRigConfig, StudioBg3dToneOutputSettings } from "./studio-bg3d-editor-runtime-bindings";
 import {
@@ -162,7 +163,7 @@ export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
       ltUserPresetName
     );
     if (!reportLtUserPresetMutationFailure(result)) return;
-    if (!persistLtUserPresetMutation(result, `프리셋 이름을 “${result.preset?.name ?? ltUserPresetName}”(으)로 변경했어요.`)) return;
+    if (!persistLtUserPresetMutation(result, resolveJosa`프리셋 이름을 “${result.preset?.name ?? ltUserPresetName}”(으)로 변경했어요.`)) return;
     setLtPreferredPresetId(ltManagedUserPresetId);
     setLtDeleteConfirmId(null);
   }
@@ -188,7 +189,7 @@ export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
       ltManagedUserPresetId
     );
     if (!reportLtUserPresetMutationFailure(result)) return;
-    if (!persistLtUserPresetMutation(result, `“${deletingName ?? "사용자 프리셋"}”을 삭제했어요.`)) return;
+    if (!persistLtUserPresetMutation(result, resolveJosa`“${deletingName ?? "사용자 프리셋"}”을(를) 삭제했어요.`)) return;
     setLtManagedUserPresetId(null);
     setLtPreferredPresetId(null);
     setLtDeleteConfirmId(null);

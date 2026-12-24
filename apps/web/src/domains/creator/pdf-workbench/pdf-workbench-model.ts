@@ -16,6 +16,8 @@
  * 사용자 노출 문자열은 한글로 둔다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /** 워크벤치에 올라온 원본 PDF 한 개. */
 export interface PdfWorkbenchSource {
   /** 호출자가 발급하는 안정 id (파일 지문 기반 권장 — 같은 파일 재추가 판정에 쓴다). */
@@ -213,7 +215,7 @@ export function parsePdfPageRanges(spec: string, pageCount: number): PdfRangePar
       return { ok: false, error: `"${part}" 범위의 끝이 시작보다 앞에 있어요.` };
     }
     if (end > pageCount) {
-      return { ok: false, error: `전체 ${pageCount}페이지까지만 지정할 수 있어요. "${part}"를 확인해 주세요.` };
+      return { ok: false, error: resolveJosa`전체 ${pageCount}페이지까지만 지정할 수 있어요. "${part}"을(를) 확인해 주세요.` };
     }
     ranges.push({ start, end });
   }

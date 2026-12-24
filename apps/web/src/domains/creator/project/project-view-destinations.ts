@@ -96,8 +96,8 @@ function destination(
   if (section === "overview") {
     if (view === "activity") {
       return owned(
-        "최근 제작, 검토, 출력 활동과 독자 반응을 프로젝트 안에서 함께 확인해요.",
-        "Review recent production, review, export and audience activity in this project.",
+        "최근에 연 문서부터 차례로 보고 이어서 열어요.",
+        "See this project's documents, most recently opened first, and pick up where you left off.",
       );
     }
     if (view === "readiness") {
@@ -200,8 +200,8 @@ function destination(
     }
     if (view === "renders") {
       return owned(
-        "3D 분리 출력, 음성 재생성, 장면 타이밍, 오래 걸리는 처리 작업을 한곳에서 계획해요.",
-        "Plan 3D render passes, voice regeneration, scene timing and long-running jobs in one place.",
+        "이 컴퓨터의 제작 실행기로 보낸 작업의 진행 상태와 결과 파일을 확인해요.",
+        "Check the progress and output files of jobs sent to the production runner on this computer.",
       );
     }
     const descriptions: Readonly<Record<string, readonly [string, string]>> = {
@@ -229,8 +229,8 @@ function destination(
   if (section === "assets") {
     if (view === "series") {
       return owned(
-        "작품 로고, 색상, 글꼴, 말풍선, 출력 규칙을 Series Kit으로 저장해 모든 결과물에 다시 써요.",
-        "Store logos, colors, fonts, balloon styles and export rules in a reusable Series Kit.",
+        "작품에서 쓰는 색상, 글꼴, 말풍선, 출력 기준을 Series Kit에 적어 두고 작업할 때 보고 맞춰요.",
+        "Write down this project's colors, fonts, balloon styles and export rules in a Series Kit and check them while you work.",
       );
     }
     if (view === "team") {
@@ -298,6 +298,16 @@ function destination(
   }
 
   if (section === "export") {
+    if (view === "analytics") {
+      return external(
+        "production",
+        "/studio/analytics",
+        "공개 성과 보기",
+        "Open analytics",
+        "공개한 시리즈의 조회와 반응, 회차별 이탈 지점을 실제 수치로 확인해요.",
+        "See real views, reactions and per-episode drop-off for your published series.",
+      );
+    }
     const descriptions: Readonly<Record<string, readonly [string, string]>> = {
       preflight: [
         "출력하기 전에 플랫폼 규격, 가독성, 빠진 소재, 사용 권리, 현지화 상태를 검사해요.",
@@ -319,10 +329,6 @@ function destination(
         "출력한 버전, 설정, 경고, 파일을 기록해 같은 결과를 다시 만들 수 있어요.",
         "Record exported versions, settings, warnings and files so results can be reproduced.",
       ],
-      analytics: [
-        "언어와 에피소드별로 조회, 완독, 반응, 수익, 제작 비용을 비교해요.",
-        "Compare opens, completion, reactions, revenue and production costs by episode and locale.",
-      ],
     };
     const text = descriptions[view] ?? descriptions.preflight!;
     return owned(text[0], text[1]);
@@ -343,17 +349,9 @@ function destination(
       "프로젝트 이름, 설명, 종류, 기본 언어와 제작 메타데이터를 관리해요.",
       "Manage project name, description, type, primary locale and production metadata.",
     ],
-    automation: [
-      "안전한 검사는 자동으로 실행하고, 외부 게시나 유료 작업, 되돌릴 수 없는 작업만 확인을 받아요.",
-      "Run safe checks automatically and confirm only external, paid or destructive steps.",
-    ],
-    defaults: [
-      "새 문서, 컷, 레이어, 말풍선, 템플릿, 출력의 프로젝트 기본값을 관리해요.",
-      "Manage project defaults for documents, panels, layers, balloons, templates and export.",
-    ],
     archive: [
-      "프로젝트 전체 사본을 만들어 언제든 복원할 수 있게 보관해요.",
-      "Create a complete project copy, then archive the project in a reversible state.",
+      "프로젝트를 작업 목록에서 보관함으로 옮기거나 되돌려요. 파일 사본을 만들지는 않아요.",
+      "Move the project to Archive or bring it back to My work. This does not make a file copy.",
     ],
   };
   const text = settingsDescriptions[view] ?? settingsDescriptions.general!;

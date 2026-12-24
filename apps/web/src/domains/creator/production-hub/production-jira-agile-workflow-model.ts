@@ -4,6 +4,8 @@
  * `WHEN-IF-THEN` 스마트 자동화 규칙 엔진 도메인 모델.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type JiraIssueKind = "epic" | "task" | "subtask";
 export type JiraStatusCategory = "todo" | "in_progress" | "in_review" | "blocked" | "done";
 export type JiraPriorityLevel = "highest" | "high" | "medium" | "low";
@@ -392,7 +394,7 @@ export function transitionIssueWithAutomation(
       workingIssues = workingIssues.map((candidate) => {
         if (candidate.blockedByIssueKeys.includes(targetIssueKey)) {
           auditLogs.push(
-            `[자동화: ${rule.name}] 후속 ${candidate.issueKey} 담당자를 '${nextAssigneeName}'(으)로 자동 배정했어요.`,
+            resolveJosa`[자동화: ${rule.name}] 후속 ${candidate.issueKey} 담당자를 '${nextAssigneeName}'(으)로 자동 배정했어요.`,
           );
           return {
             ...candidate,

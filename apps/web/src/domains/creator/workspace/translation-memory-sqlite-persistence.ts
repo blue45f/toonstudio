@@ -37,7 +37,7 @@ function sqliteFailure(
   error: unknown,
   operation: "읽기" | "저장",
 ): string {
-  return `SQLite 번역 메모리 ${operation}를 완료하지 못했습니다: ${
+  return `SQLite 번역 메모리 ${operation} 작업을 완료하지 못했습니다: ${
     error instanceof Error ? error.message : String(error)
   }`;
 }

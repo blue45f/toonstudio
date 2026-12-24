@@ -34,6 +34,8 @@ import {
   STUDIO_BG3D_SHOT_PSD_MIME,
 } from "./studio-bg3d-shot-psd-contract";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /* -------------------------------------------------------------------------- */
 /* 공개 타입                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -151,7 +153,7 @@ function assertRgbaShape(
   label: string,
 ): void {
   if (!(rgba instanceof Uint8ClampedArray) || rgba.length !== width * height * 4) {
-    throw new TypeError(`${label} 패스의 크기가 ${width}×${height}와 맞지 않아요.`);
+    throw new TypeError(resolveJosa`${label} 패스의 크기가 ${width}×${height}과(와) 맞지 않아요.`);
   }
 }
 

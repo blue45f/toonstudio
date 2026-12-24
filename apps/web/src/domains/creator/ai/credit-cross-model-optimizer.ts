@@ -19,6 +19,8 @@ import {
   type LocalGpuTierProfile,
 } from "./credit-cascade-policy";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type CrossModelWorkflowPresetId =
   | "episode-directing"
   | "dialogue-localization"
@@ -439,7 +441,7 @@ function resolveSingleCrossModelStage(
       substitutedFromServiceId: stage.primaryServiceId,
       substitutedFromLabelKo: primarySpec.shortLabelKo,
       statusLabelKo: "대체 풀 전환",
-      substitutionReasonKo: `${primarySpec.shortLabelKo} 차단선·소진 → 추가 결제 없이 ${fallbackSpec.shortLabelKo}로 대체`,
+      substitutionReasonKo: `${primarySpec.shortLabelKo} 차단선·소진 → 추가 결제 없이 ${fallbackSpec.shortLabelKo} 쪽으로 대체`,
     });
   }
 
@@ -455,7 +457,7 @@ function resolveSingleCrossModelStage(
     substitutedFromServiceId: stage.primaryServiceId,
     substitutedFromLabelKo: primarySpec.shortLabelKo,
     statusLabelKo: "₩0 로컬 GPU 전환",
-    substitutionReasonKo: `${primarySpec.shortLabelKo} 포함 클라우드 소진 → ₩0 ${localProfile.shortLabelKo}로 자동 전환`,
+    substitutionReasonKo: resolveJosa`${primarySpec.shortLabelKo} 포함 클라우드 소진 → ₩0 ${localProfile.shortLabelKo}(으)로 자동 전환`,
   });
 }
 

@@ -16,7 +16,7 @@ describe("StudioPage R8 grain hydration boundary", () => {
     expect(source).toContain("history: pagesHistory");
     expect(source).toContain("extraElements: master.elements");
     expect(source).toMatch(
-      /projectStudioBrushR8GrainRenderElements\(\s*elements,\s*studioBrushR8GrainHydrationRevision/u
+      /projectStudioBrushR8GrainRenderElements\(\s*renderElements,\s*studioBrushR8GrainHydrationRevision/u
     );
     expect(source).toContain(
       "elements={studioBrushR8GrainRenderElements}"

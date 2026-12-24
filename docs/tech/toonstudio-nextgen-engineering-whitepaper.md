@@ -192,7 +192,6 @@ canvas.clearDirty();
 
 | 계층 | 상태 | 구현 원리 및 특징 | 저장소 근거 파일 |
 | --- | --- | --- | --- |
-| **₩0 절차적 WebAudio SFX 스템 합성** | `current` | 한국어 의성어(`쿵/퍽/두근/샤라랑/우르릉/스윽/사락`)나 컷 감정 톤을 7종 프리셋(`whoosh-pan`, `impact-thud`, `heartbeat-pulse`, `sparkle-chime`, `paper-turn`, `thunder-rumble`, `rain-ambient`)으로 자동 매핑. 결정론적 LCG 노이즈 + BiquadFilter + ADSR 엔벨로프로 매 실행 동일 파형 생성 | [`shorts-webaudio-sfx-scheduler.ts`](../../apps/web/src/domains/creator/creator-promo-kit/shorts-webaudio-sfx-scheduler.ts) |
 | **무음원 절차적 앰비언스 & 연필 마찰음** | `current` | `wind`, `room`, `ocean`, `hearth`, `focus-stream`, `atelier-breeze`, `soft-rain`, **`pencil-scratch`(연필 사각임)** 8종을 오디오 파일 0바이트로 합성. `mulberry32` 화이트 노이즈를 1폴 저역 필터 원형 버퍼로 3회 순환시켜 루프 이음새 클릭음을 완전히 제거 | [`studio-virtual-space-ambient-synth.ts`](../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-ambient-synth.ts) |
 | **3D HRTF 공간 음향 패너** | `current` | 리스너 카메라 요(Yaw) 각도에 맞춰 동료 아바타 음성을 `PannerNode(HRTF)`로 3D 투영하고, 미지원 환경에서는 `StereoPannerNode`로 자연 저하 | [`studio-virtual-space-spatial-panner.ts`](../../apps/web/src/domains/creator/virtual-space/audio/studio-virtual-space-spatial-panner.ts) |
 | **저지연 48kHz AudioWorklet 프로세서** | `current` | `latencyHint: "interactive"` 48kHz `AudioWorkletNode` + SFX/BGM 덕킹 믹스 설정과 오프라인 폴백 핸들 | [`chrome-nextgen-media-tools.ts`](../../apps/web/src/domains/creator/browser-creation-tools/browser-media-tools.ts) |
@@ -229,11 +228,9 @@ flowchart TD
   subgraph P2["2. 창작자 홍보 쇼츠 & 포터블 Render Kit (/create/promo)"]
     Model["promo-model.ts (단일 타임라인 계약)<br/>10/15/30/60초 · 16종 모션 · 2초 엔딩 포함"]
     Canvas["promo-canvas.ts (결정론 프레임 렌더러)<br/>drawPromoFrame() 브라우저·CLI 100% 공유"]
-    Cue["shorts-audio-cue-planner.ts<br/>읽기 속도 · 감정 템포 · WebAudio SFX 스템"]
     Rec["브라우저 MediaRecorder 즉시 녹화<br/>WebM/MP4 (720/1080 짧은 변)"]
     Kit["promo-remotion.ts → ZIP 생성<br/>Root.tsx · Promo.tsx · project.json · SRT/VTT"]
     Model --> Canvas
-    Cue --> Model
     Canvas --> Rec
     Canvas --> Kit
     Kit -->|"로컬 Node 22+ npm run render"| MP4["프레임 정확 H.264/AAC MP4<br/>--codec=h264 --crf=18 --pixel-format=yuv420p"]
@@ -306,7 +303,6 @@ export const Promo = ({ project }: { project: PromoProject }) => {
    - 길이(`10 / 15 / 30 / 60초`, 10초 쇼츠는 최대 6컷·본편 8초 + 2초 엔딩)와 화면비(`9:16`, `16:9`, `1:1`) 선택
    - 6종 로컬 템플릿(애니 오프닝·시네마틱·로맨스·미스터리·런칭 쇼츠·스토리 리캡) 적용 후 16종 카메라 모션(`push-in`, `impact`, `orbit`, `arc-left`, `diagonal-reveal` 등), 4종 전환(`fade`, `dissolve`, `wipe`, `cut`), 4종 절차적 입자(`rain`, `snow`, `embers`, `speedlines`), 3종 자막 스타일(`classic`, `boxed`, `typewriter`) 미세 조정
    - BGM 업로드 또는 로컬 합성 패드 선택, 내레이션 시작 시각·음량 설정(자동 덕킹 적용), 다국어 배포 시 로케일별 SRT/WebVTT 일괄 ZIP 출력([Comic video director](../features/comic-video-director.md))
-   - 오디오 드라마/9:16 릴스 자막 큐 시트가 필요하면 [`shorts-audio-cue-planner.ts`](../../apps/web/src/domains/creator/creator-promo-kit/shorts-audio-cue-planner.ts)가 대사 글자 수와 7종 감정 템포(`sad: 1.22x`, `action: 0.84x` 등)로 자동 타이밍과 WebAudio SFX 스템을 배치한다.
 3. **출력 방식 선택**:
    - **즉시 브라우저 녹화**: 탭을 열어 둔 채 MediaRecorder로 720/1080 짧은 변 WebM/MP4를 바로 내려받는다(네트워크 오프라인에서도 페이지 로드 후 동작).
    - **프레임 드롭 없는 마스터 H.264 렌더링 (Remotion Render Kit ZIP)**: ZIP을 내려받아 로컬(Node.js 22+, 한국어 시스템 폰트 예: `Noto Sans CJK` 설치 환경)에서 실행한다.

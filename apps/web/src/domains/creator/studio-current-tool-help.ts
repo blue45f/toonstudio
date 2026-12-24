@@ -49,6 +49,8 @@ export interface StudioToolHelpView {
   readonly labelEn: string | null;
   /** 카탈로그가 들고 있는 한 줄 설명. 없으면 `null` — 지어내지 않는다. */
   readonly description: string | null;
+  /** 카탈로그에 영어 설명이 따로 있을 때만 있다. */
+  readonly descriptionEn: string | null;
   readonly shortcut: string | null;
   /** 화면에서 찾아가는 자리. 예: «메뉴 › 파일». */
   readonly location: string;
@@ -124,6 +126,7 @@ export function buildStudioToolHelp(commandId: string): StudioToolHelpView | nul
     label,
     labelEn: en.label,
     description: ko.description ?? en.description,
+    descriptionEn: en.description,
     shortcut: currentStudioShortcut(entry.id, entry.shortcut) ?? null,
     location: studioCommandPlace(entry),
     helpNodeId: entry.helpNodeId,

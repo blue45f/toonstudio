@@ -37,6 +37,15 @@ describe("페이지 대지 크기 명령과 저장", () => {
     expect(reportError).toHaveBeenCalledOnce();
   });
 
+  it("높이가 소수이거나 한도를 넘는 예전 페이지도 크기를 그대로 두는 일은 막지 않는다", () => {
+    const commit = vi.fn(() => true), reportError = vi.fn();
+    for (const canvasH of [1460.37, 48_000]) {
+      expect(applyStudioPageCanvasSize({ page: { ...legacy, canvasH }, size: { width: 720, height: canvasH }, disabled: false, commit, reportError })).toBe(true);
+    }
+    expect(commit).not.toHaveBeenCalled();
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
   it("직접 적용은 치수만 한 번 커밋하고 요소 좌표와 원본 객체를 유지한다", () => {
     const elements = [{ id: "draw", type: "draw", points: [17, 29, 33, 45] }];
     const page = { ...legacy, elements };

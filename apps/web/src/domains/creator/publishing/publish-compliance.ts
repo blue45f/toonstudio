@@ -11,6 +11,8 @@ import {
   type StudioAiGenerationLabelPlan,
 } from "../ai/ai-generation-label";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const STUDIO_PUBLISH_COMPLIANCE_VERSION = 1 as const;
 
 export const STUDIO_PUBLISH_COMPLIANCE_DESTINATIONS = ["generic", "webtoon", "tapas"] as const;
@@ -423,7 +425,7 @@ export function validateStudioPublishCompliance(
       makeIssue(
         "warning",
         "AI_RESULT_LABEL_REQUIRED",
-        `${aiLabel.rationale} 내보내기는 이 문구를 패키지 안 별도 JSON에만 기록하므로, 작품 이미지에 「${aiLabel.labelText}」를 직접 넣어 주세요.`,
+        resolveJosa`${aiLabel.rationale} 내보내기는 이 문구를 패키지 안 별도 JSON에만 기록하므로, 작품 이미지에 「${aiLabel.labelText}」을(를) 직접 넣어 주세요.`,
         "aiDisclosureConfirmed"
       )
     );
@@ -432,7 +434,7 @@ export function validateStudioPublishCompliance(
       makeIssue(
         "warning",
         "AI_RESULT_LABEL_ADVISED",
-        `${aiLabel.rationale} 표기하려면 작품 이미지에 「${aiLabel.labelText}」를 직접 넣어 주세요.`,
+        resolveJosa`${aiLabel.rationale} 표기하려면 작품 이미지에 「${aiLabel.labelText}」을(를) 직접 넣어 주세요.`,
         "aiDisclosureConfirmed"
       )
     );

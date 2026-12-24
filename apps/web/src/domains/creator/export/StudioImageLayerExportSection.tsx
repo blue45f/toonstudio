@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, X } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { isStudioDraftElement } from "../layer/studio-draft-layers";
+import type { LayerGroup } from "../layer/layers";
 import type { El } from "../studio-element-model";
 import { downloadBlob } from "./studio-export";
 import { StudioColorizePsdBridgeSection } from "./StudioColorizePsdBridgeSection";
@@ -10,11 +12,13 @@ import {
   studioImageLayerExportIssue, type StudioImageAssetExportHandlers,
   type StudioImageLayerExportIssue, type StudioImageLayerExportKind,
 } from "./studio-image-layer-export-contract";
+import { useStudioDraftExportChoice } from "./use-studio-draft-export";
 
 interface StudioImageLayerExportSectionProps {
   readonly context: StudioExportMenuPackageContext;
   readonly pageId: string;
   readonly elements: readonly El[];
+  readonly groups?: readonly LayerGroup[];
   readonly selectedId: string | null;
   readonly masterEditMode: boolean;
   readonly exportImages: StudioImageAssetExportHandlers["exportCurrentPageImageAssets"];
@@ -24,7 +28,7 @@ interface StudioImageLayerExportSectionProps {
 const BUTTON = "flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-semibold hover:bg-card/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 export function StudioImageLayerExportSection({
-  context, pageId, elements, selectedId, masterEditMode, exportImages, onBusyChange,
+  context, pageId, elements, groups = [], selectedId, masterEditMode, exportImages, onBusyChange,
 }: StudioImageLayerExportSectionProps) {
   const bt = useBilingual("studio.imageLayerExport");
   const [busy, setBusy] = useState(false);
@@ -49,7 +53,8 @@ export function StudioImageLayerExportSection({
     signal?.addEventListener("abort", abort, { once: true });
     return () => signal?.removeEventListener("abort", abort);
   }, [context.cancelSignal]);
-  const imageCount = elements.filter(element => element.type === "image").length;
+  const leavesDraftsOut = useStudioDraftExportChoice() === "exclude";
+  const imageCount = elements.filter(element => element.type === "image" && !(leavesDraftsOut && isStudioDraftElement(element, groups))).length;
   const selectedImage = elements.find(element => element.id === selectedId && element.type === "image");
   const selectedLighting = selectedImage?.type === "image" && Boolean(selectedImage.normalLighting || selectedImage.normalLightingAttachment);
   const selectedAutoColor = selectedImage?.type === "image" && Boolean(selectedImage.autoColorLayerPair);

@@ -19,18 +19,14 @@ import {
 import { colorDropGestureView, endColorDropSession } from "../studio-colordrop-gesture";
 import { endStudioLassoFillDrag } from "../selection/lasso-fill-gesture";
 import { finishStudioAutoColorCanvasStroke } from "../fill/studio-auto-color-canvas-stroke";
-import { elBounds } from "../workspace/element-geometry";
-import {
-  expandSelectionIdsToGroupUnits,
-  selectionShapeForIds,
-} from "../workspace/group-selection";
-import { uid } from "../workspace/studio-id";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { isEffectivelyLocked } from "../layer/layers";
+import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
 import { isStudioLiquifyPointerOwner } from "../filter/liquify-pointer";
 import { planPanelSplit } from "../canvas/panel-split";
-import { relinkStudioSplitPanel } from "../canvas/panel-split-links";
 import { isStudioStrokePointerEvent } from "../canvas/studio-pointer-input";
-import { selectIdsByMarquee } from "../selection/selection";
+import { isMeaningfulMarquee } from "../selection/selection";
+import { planStudioMarqueeSelection } from "../selection/studio-marquee-selection";
+import type { StudioMarqueeArea, StudioMarqueeStart } from "../selection/studio-marquee-selection";
 import type { El } from "../studio-element-model";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { recordStudioDrawingStabilityCounts } from "./studio-cuttoon-drawing-stability-telemetry";
@@ -43,6 +39,8 @@ import { handleStudioStagePointerRetouchAndMaskUp } from "./studio-cuttoon-stage
 import { triggerStudioUiMicroFoleyIfLoaded } from "./studio-foley-tool-gesture";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export function bindStudioCuttoonStagePointersUp(
   h: StudioCuttoonStagePointersHost,
@@ -76,6 +74,7 @@ export function bindStudioCuttoonStagePointersUp(
     getClientPointFromKonvaEvent,
     liquifyDragRef,
     liquifyHandledNativeEndEventsRef,
+    marqueeIdsRef,
     marqueeStartRef,
     nodeEditDragRef,
     panelGutter,
@@ -91,11 +90,12 @@ export function bindStudioCuttoonStagePointersUp(
     pixelSelectionHandledNativeEndEventsRef,
     releaseBubbleShapePointerCapture,
     runAdvancedFillAt,
+    selectedIdRef,
     setBubbleShapeDraft,
     setBubbleShapeSelectedPointIndex,
     setPanelSplitHint,
     setPanelSplitPreview,
-    setSelectedId,
+    splitCut,
     stopQuickShapeTracking,
     activeSurfaceReviewLocked,
     advancedFillArmed,
@@ -243,16 +243,13 @@ export function bindStudioCuttoonStagePointersUp(
       ) {
         const plan = planPanelSplit({ frame, line, gutterPx: panelGutter });
         if (plan) {
-          const shapeA = { ...frame, ...plan.shapeA, id: uid() };
-          const shapeB = { ...frame, ...plan.shapeB, id: uid() };
-          commit([...relinkStudioSplitPanel(elements.filter((elItem: El) => elItem.id !== frame.id), frame.id, shapeA, shapeB), shapeA, shapeB]);
-          setSelectedId(shapeA.id);
-          triggerStudioUiMicroFoleyIfLoaded("panel-cut");
+          void splitCut({ cutId: frame.id, way: { kind: "shapes", shapes: [plan.shapeA, plan.shapeB] } })
+            .then((isSplit) => { if (isSplit) triggerStudioUiMicroFoleyIfLoaded("panel-cut"); });
         } else {
           setPanelSplitHint(
             panelSplitPreview
-              ? "여백을 적용하면 한쪽 칸이 너무 작아져요. 여백을 줄이거나 더 넓게 갈라보세요."
-              : "선이 패널을 가로지르지 않았어요. 패널 양쪽 변을 관통하도록 다시 그어보세요.",
+              ? translateBilingualPair("studio.panelSplit", "여백을 적용하면 한쪽 칸이 너무 작아져요. 여백을 줄이거나 더 넓게 갈라보세요.", "With this gutter, one side gets too small. Lower the gutter or split it more evenly.")
+              : translateBilingualPair("studio.panelSplit", "선이 패널을 가로지르지 않았어요. 패널 양쪽 변을 관통하도록 다시 그어보세요.", "The line didn't cross the cut. Draw it again so it goes through both sides."),
           );
         }
       }
@@ -317,27 +314,15 @@ export function bindStudioCuttoonStagePointersUp(
     if (pixelBrushContact.interceptUp(pointerEvent)) return;
     if (handleStudioStagePointerRetouchAndMaskUp(h)) return;
     if (marqueeStartRef.current) {
-      const rect = pendingMarqueeRectRef.current;
+      const area: StudioMarqueeArea | null = pendingMarqueeRectRef.current;
+      const { additive }: StudioMarqueeStart = marqueeStartRef.current;
       marqueeStartRef.current = null;
       clearMarqueePreview();
-      if (rect && rect.w > 3 && rect.h > 3) {
-        const hitIds = selectIdsByMarquee<El>(
-          elements,
-          (el) => elBounds(el),
-          rect,
-          // 잠긴 요소는 함께 옮기거나 바꿀 수 없다. 눌러서 고를 수는 있다.
-          { include: (el) => !isEffectivelyHidden(el, groups) && !isEffectivelyLocked(el, groups) },
-        );
-        const ids = expandSelectionIdsToGroupUnits(
-          elements,
-          groups,
-          hitIds,
-          activeGroupIdRef.current,
-        );
-        applyGroupSelectionState({
-          ...selectionShapeForIds(ids),
-          activeGroupId: activeGroupIdRef.current,
-        });
+      if (area && isMeaningfulMarquee(area)) {
+        applyGroupSelectionState(planStudioMarqueeSelection({
+          area, elements, groups, additive, measurer: BUBBLE_TEXT_MEASURER,
+          current: { selectedId: selectedIdRef.current, marqueeIds: marqueeIdsRef.current, activeGroupId: activeGroupIdRef.current },
+        }));
       }
       return;
     }

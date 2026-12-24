@@ -11,7 +11,6 @@ import {
   listAllLayerTemplates,
   loadSavedLayerTemplates,
   saveLayerTemplateToStorage,
-  serializeVectorsToClipboardSvg,
   STUDIO_LAYER_TEMPLATE_STORAGE_KEY,
   updateSavedLayerTemplate,
   validateStudioLayerTemplate,
@@ -151,33 +150,5 @@ describe("studio-layer-template", () => {
       expect(existingLayerIds.has(layer.id)).toBe(false);
     }
     expect(hasContiguousLayerGroups(first.layers)).toBe(true);
-  });
-
-  it("선택한 벡터 획을 XML 이스케이프된 유효한 클립보드 SVG 마크업으로 직렬화한다", () => {
-    const svg = serializeVectorsToClipboardSvg(
-      [
-        {
-          id: 'ink-"1" & <main>',
-          points: [10, 20, 110, 70, 150, 40],
-          stroke: "#111827",
-          strokeWidth: 4,
-          opacity: 0.85,
-        },
-        {
-          id: "dot",
-          points: [30, 35],
-          stroke: "#ef4444",
-          strokeWidth: 6,
-        },
-      ],
-      { title: "선화 <클립보드>" },
-    );
-
-    expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
-    expect(svg).toContain("<title>선화 &lt;클립보드&gt;</title>");
-    expect(svg).toContain('id="ink-&quot;1&quot; &amp; &lt;main&gt;"');
-    expect(svg).toContain('d="M 10 20 L 110 70 L 150 40"');
-    expect(svg).toContain('opacity="0.85"');
-    expect(svg).toContain('<circle id="dot" cx="30" cy="35" r="3" fill="#ef4444" />');
   });
 });

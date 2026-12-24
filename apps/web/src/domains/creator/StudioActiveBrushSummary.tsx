@@ -1,12 +1,14 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
+import { brushSummaryWord } from "./brush/brush-summary-words";
 import { resolveStudioBrushBehaviorPresentation } from "./brush/studio-brush-behavior-ui";
 import {
   studioCoreBrushCatalogItemById,
   studioBrushCatalogKindLabel,
 } from "./brush/studio-brush-catalog-core";
 import { loadStudioBrushCatalogItemById } from "./brush/studio-brush-catalog-loader";
+import { studioBrushDisplayName } from "./brush/studio-brush-discovery";
 import { isStudioBrushPackCatalogId } from "./brush/studio-brush-pack-id";
 import { describeStudioBrushRuntimeSemantics } from "./brush/studio-brush-semantic-quality";
 import { STUDIO_STABILIZER_MODES } from "./brush/studio-stroke-stabilizer";
@@ -19,7 +21,7 @@ import type { StudioBrushCatalogItem } from "./brush/studio-brush-catalog-core";
 import type { StudioStabilizerMode } from "./brush/studio-stroke-stabilizer";
 import type { StudioBrushTrayItem } from "./workspace/creative-ux";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 function studioBrushTipLabel(item: StudioBrushTrayItem | null): string {
@@ -60,11 +62,12 @@ function studioBrushRuntimeId(
 function studioStabilizerSummary(
   mode: StudioStabilizerMode,
   stabilizer: number,
+  bt: (ko: string, en: string) => string,
 ): string {
   const label =
     STUDIO_STABILIZER_MODES.find((candidate) => candidate.id === mode)?.label
     ?? mode;
-  return stabilizer <= 0 ? "보정 끔" : `${label} ${Math.round(stabilizer)}`;
+  return stabilizer <= 0 ? bt("보정 끔", "Smoothing off") : `${brushSummaryWord(bt, label)} ${Math.round(stabilizer)}`;
 }
 
 export interface StudioActiveBrushSummaryProps {
@@ -107,7 +110,7 @@ export function StudioActiveBrushSummary({
   tipRoundness = 1,
   trailing,
   className,
-  label = "현재 브러시",
+  label,
   compact = false,
   detailActions,
   detailsLabel,
@@ -130,35 +133,43 @@ export function StudioActiveBrushSummary({
       ? deferredMetadata.item
       : null;
   const catalogItem = injectedCatalogItem ?? coreCatalogItem ?? deferredCatalogItem;
-  const displayBrushName =
+  const displayBrushName = studioBrushDisplayName(
+    brushId,
     (!brushName.trim() || brushName === brushId) && catalogItem?.name
       ? catalogItem.name
-      : brushName;
+      : brushName,
+    bt,
+  ) ?? brushName;
   const metadataFailed =
     needsProMetadata
     && deferredMetadata?.brushId === brushId
     && deferredMetadata.status === "error";
   const mediaLabel = catalogItem
-    ? studioBrushCatalogKindLabel(catalogItem)
+    ? brushSummaryWord(bt, studioBrushCatalogKindLabel(catalogItem))
     : needsProMetadata
-      ? "프로 브러시"
-      : "사용자";
+      ? bt("프로 브러시", "Pro brush")
+      : bt("사용자", "Custom");
   const runtimeBrushId = studioBrushRuntimeId(catalogItem, brushId);
   const runtimeSemantics = describeStudioBrushRuntimeSemantics(brushId, runtimeBrushId);
-  const tipLabel = runtimeSemantics?.tipLabelKo
+  const tipLabelKo = runtimeSemantics?.tipLabelKo
     ?? (catalogItem
       ? studioBrushTipLabel(catalogItem)
       : needsProMetadata
         ? metadataFailed
-          ? "세부 정보 지연"
+          ? bt("세부 정보 지연", "Details delayed")
           : r3c07StatusText("studio.panelStatus.r3c07.activeBrushSummary.infoLoading", "정보 불러오는 중")
         : studioBrushTipLabel(null));
+  const tipLabel = brushSummaryWord(bt, tipLabelKo);
   const behavior = resolveStudioBrushBehaviorPresentation(brushId);
   const calligraphy = catalogItem?.previewStyle === "calligraphy";
   const referenceSample = studioBrushReferenceSample(brushId);
+  const hint = brushSummaryWord(bt, behavior.hintKo);
+  const semanticWords = runtimeSemantics
+    ? [runtimeSemantics.tipLabelKo, runtimeSemantics.textureLabelKo, runtimeSemantics.dynamicsLabelKo].map((word) => brushSummaryWord(bt, word))
+    : [];
   const summaryTitle = runtimeSemantics
-    ? `${behavior.hintKo} ${bt("프리셋의 렌더 방식", "Preset rendering behavior")} · ${runtimeSemantics.summaryKo}.`
-    : behavior.hintKo;
+    ? `${hint} ${bt("프리셋의 렌더 방식", "Preset rendering behavior")} · ${semanticWords.join(" · ")}.`
+    : hint;
 
   const featureReadout = <>
     <span className="rounded-md bg-raised px-1.5 py-1 font-semibold text-fg-2">
@@ -166,15 +177,15 @@ export function StudioActiveBrushSummary({
     </span>
     {runtimeSemantics ? (
       <span className="rounded-md bg-raised px-1.5 py-1 font-semibold text-fg-2" data-studio-brush-runtime-chip="true">
-        {runtimeSemantics.textureLabelKo} · {runtimeSemantics.dynamicsLabelKo}
+        {semanticWords.slice(1).join(" · ")}
       </span>
     ) : null}
     <span className="rounded-md bg-raised px-1.5 py-1">
-      {studioStabilizerSummary(stabilizerMode, stabilizer)}
+      {studioStabilizerSummary(stabilizerMode, stabilizer, bt)}
     </span>
     {calligraphy ? (
       <span className="rounded-md bg-raised px-1.5 py-1 tabular-nums">
-        촉 {Math.round(tipAngle)}° · 원형도 {Math.round(tipRoundness * 100)}%
+        {formatI18nTemplate(bt("촉 {angle}° · 원형도 {round}%", "Tip {angle}° · roundness {round}%"), { angle: Math.round(tipAngle), round: Math.round(tipRoundness * 100) })}
       </span>
     ) : null}
   </>;
@@ -230,7 +241,7 @@ export function StudioActiveBrushSummary({
       <div className="min-w-0 flex-1">
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-fg-3">
-            {label}
+            {label ?? bt("현재 브러시", "Current brush")}
           </span>
           <span aria-live="polite" className="truncate text-xs font-bold text-fg">
             {displayBrushName}
@@ -242,7 +253,7 @@ export function StudioActiveBrushSummary({
             {Math.round(strokeWidth * 10) / 10}px
           </span>
           <span className="rounded-md bg-raised px-1.5 py-1 font-semibold tabular-nums text-fg">
-            농도 {Math.round(opacity * 100)}%
+            {formatI18nTemplate(bt("농도 {percent}%", "Opacity {percent}%"), { percent: Math.round(opacity * 100) })}
           </span>
           <span
             className={cn(
@@ -253,7 +264,7 @@ export function StudioActiveBrushSummary({
             )}
             data-studio-brush-behavior-chip={behavior.kind}
           >
-            {behavior.labelKo}
+            {brushSummaryWord(bt, behavior.labelKo)}
           </span>
           {compact ? null : featureReadout}
         </span>

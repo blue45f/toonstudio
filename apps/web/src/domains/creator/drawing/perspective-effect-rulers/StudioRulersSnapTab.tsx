@@ -23,30 +23,32 @@ import { StudioSliderRow, studioSegmentChipClass } from "../../studio-panel-ui";
 
 import type { PointerEvent as ReactPointerEvent, ReactElement } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 const PREVIEW_W = 360;
 const PREVIEW_H = 240;
 
-const PERSPECTIVE_MODE_OPTIONS: readonly { readonly id: "off" | PerspectiveMode; readonly label: string }[] = [
-  { id: "off", label: "꺼짐" },
-  { id: "1p", label: "1점" },
-  { id: "2p", label: "2점" },
-  { id: "3p", label: "3점" },
-  { id: "5p-fisheye", label: "5점 어안" },
+const PERSPECTIVE_MODE_OPTIONS: readonly { readonly id: "off" | PerspectiveMode; readonly label: string; readonly labelEn: string }[] = [
+  { id: "off", label: "꺼짐", labelEn: "Off" },
+  { id: "1p", label: "1점", labelEn: "1-pt" },
+  { id: "2p", label: "2점", labelEn: "2-pt" },
+  { id: "3p", label: "3점", labelEn: "3-pt" },
+  { id: "5p-fisheye", label: "5점 어안", labelEn: "Fisheye" },
 ];
 
-const SYMMETRY_MODE_OPTIONS: readonly { readonly id: SymmetryRulerMode; readonly label: string }[] = [
-  { id: "off", label: "없음" },
-  { id: "mirror", label: "거울" },
-  { id: "quad", label: "4분할" },
-  { id: "radial", label: "방사" },
-  { id: "kaleidoscope", label: "만화경" },
+const SYMMETRY_MODE_OPTIONS: readonly { readonly id: SymmetryRulerMode; readonly label: string; readonly labelEn: string }[] = [
+  { id: "off", label: "없음", labelEn: "None" },
+  { id: "mirror", label: "거울", labelEn: "Mirror" },
+  { id: "quad", label: "4분할", labelEn: "Quarters" },
+  { id: "radial", label: "방사", labelEn: "Radial" },
+  { id: "kaleidoscope", label: "만화경", labelEn: "Prism" },
 ];
 
-const DIVISION_MODE_OPTIONS: readonly { readonly id: "off" | DivisionRulerMode; readonly label: string }[] = [
-  { id: "off", label: "없음" },
-  { id: "rule-of-thirds", label: "3분할" },
-  { id: "golden-ratio", label: "황금비" },
-  { id: "equal", label: "N등분" },
+const DIVISION_MODE_OPTIONS: readonly { readonly id: "off" | DivisionRulerMode; readonly label: string; readonly labelEn: string }[] = [
+  { id: "off", label: "없음", labelEn: "None" },
+  { id: "rule-of-thirds", label: "3분할", labelEn: "Thirds" },
+  { id: "golden-ratio", label: "황금비", labelEn: "Golden" },
+  { id: "equal", label: "N등분", labelEn: "Equal" },
 ];
 
 function polylineToSvgPath(points: readonly SnapPoint2D[]): string {
@@ -67,6 +69,8 @@ export function StudioRulersSnapTab({
   canvasHeight,
   disabled = false,
 }: StudioRulersSnapTabProps): ReactElement {
+  const bt = useBilingual("studio.rulerSnapPreview");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [perspectiveMode, setPerspectiveMode] = useState<"off" | PerspectiveMode>("5p-fisheye");
   const [symmetryMode, setSymmetryMode] = useState<SymmetryRulerMode>("kaleidoscope");
   const [symmetryAxes, setSymmetryAxes] = useState<number>(6);
@@ -189,14 +193,14 @@ export function StudioRulersSnapTab({
   return (
     <div className="space-y-2">
       <p className="rounded-md border border-line/60 bg-card/45 px-2.5 py-1.5 text-xs leading-relaxed text-fg-2">
-        미리보기 전용이에요. 여기서 켠 투시·대칭·분할 스냅은 원고 캔버스에 적용되지 않아요.
+        {bt("미리보기 전용이에요. 여기서 켠 투시·대칭·분할 스냅은 원고 캔버스에 적용되지 않아요.", "This is only a preview. Perspective, symmetry, and division snapping turned on here doesn't affect your canvas.")}
       </p>
       <div className="space-y-1">
         <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-3">
           <PerspectiveVanishingIcon points={perspectiveMode === "1p" ? 1 : perspectiveMode === "3p" ? 3 : 2} />
-          <span>원근 투시선 (1·2·3점·어안)</span>
+          <span>{bt("원근 투시선 (1·2·3점·어안)", "Perspective (1, 2, 3-point, fisheye)")}</span>
         </p>
-        <div className="grid grid-cols-5 gap-1" role="group" aria-label="투시 모드">
+        <div className="grid grid-cols-5 gap-1" role="group" aria-label={bt("투시 모드", "Perspective")}>
           {PERSPECTIVE_MODE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -206,15 +210,15 @@ export function StudioRulersSnapTab({
               onClick={() => setPerspectiveMode(opt.id)}
               className={`${studioSegmentChipClass(perspectiveMode === opt.id)} min-h-9 justify-center px-1 text-xs pointer-coarse:min-h-11`}
             >
-              {opt.label}
+              {bt(opt.label, opt.labelEn)}
             </button>
           ))}
         </div>
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-fg-3">대칭 자 (선 대칭 복사)</p>
-        <div className="grid grid-cols-5 gap-1" role="group" aria-label="대칭 모드">
+        <p className="text-xs font-semibold text-fg-3">{bt("대칭 자 (선 대칭 복사)", "Symmetry ruler (mirrors your lines)")}</p>
+        <div className="grid grid-cols-5 gap-1" role="group" aria-label={bt("대칭 모드", "Symmetry")}>
           {SYMMETRY_MODE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -227,27 +231,27 @@ export function StudioRulersSnapTab({
               {(opt.id === "radial" || opt.id === "kaleidoscope") ? (
                 <SymmetryModeIcon mode={opt.id} className="size-3.5" />
               ) : null}
-              <span>{opt.label}</span>
+              <span>{bt(opt.label, opt.labelEn)}</span>
             </button>
           ))}
         </div>
         {(symmetryMode === "radial" || symmetryMode === "kaleidoscope") ? (
           <StudioSliderRow
-            label="대칭 축 수"
+            label={bt("대칭 축 수", "Symmetry axes")}
             min={2}
             max={12}
             step={1}
             value={symmetryAxes}
             disabled={disabled}
             onChange={setSymmetryAxes}
-            formatReadout={(val) => `${Math.round(val)}축`}
+            formatReadout={(val) => say("{count}축", "{count}", { count: Math.round(val) })}
           />
         ) : null}
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-fg-3">컷 내 등분 분할자</p>
-        <div className="grid grid-cols-4 gap-1" role="group" aria-label="분할자 모드">
+        <p className="text-xs font-semibold text-fg-3">{bt("컷 내 등분 분할자", "Division guides inside the cut")}</p>
+        <div className="grid grid-cols-4 gap-1" role="group" aria-label={bt("분할자 모드", "Division guides")}>
           {DIVISION_MODE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -257,20 +261,20 @@ export function StudioRulersSnapTab({
               onClick={() => setDivisionMode(opt.id)}
               className={`${studioSegmentChipClass(divisionMode === opt.id)} min-h-9 justify-center px-1 text-xs pointer-coarse:min-h-11`}
             >
-              {opt.label}
+              {bt(opt.label, opt.labelEn)}
             </button>
           ))}
         </div>
         {divisionMode === "equal" ? (
           <StudioSliderRow
-            label="등분 수"
+            label={bt("등분 수", "Parts")}
             min={2}
             max={12}
             step={1}
             value={divisionCount}
             disabled={disabled}
             onChange={setDivisionCount}
-            formatReadout={(val) => `${Math.round(val)}등분`}
+            formatReadout={(val) => say("{count}등분", "{count}", { count: Math.round(val) })}
           />
         ) : null}
       </div>
@@ -278,7 +282,7 @@ export function StudioRulersSnapTab({
       <svg
         viewBox={`0 0 ${PREVIEW_W} ${PREVIEW_H}`}
         role="img"
-        aria-label="투시 대칭 분할 0ms 자석 스냅 미리보기"
+        aria-label={bt("투시 대칭 분할 0ms 자석 스냅 미리보기", "Ruler snapping preview")}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -345,12 +349,12 @@ export function StudioRulersSnapTab({
           onClick={runDeterministicSampleStroke}
           className="min-h-9 rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-[background-color,border-color] duration-150 hover:bg-raised disabled:opacity-45 motion-reduce:transition-none pointer-coarse:min-h-11"
         >
-          샘플 획 스냅 테스트
+          {bt("샘플 획 스냅 테스트", "Test with a sample stroke")}
         </button>
         <span className="text-xs tabular-nums text-fg-3">
-          캔버스 {Math.round(canvasWidth)}×{Math.round(canvasHeight)} · 분기 {snapTelemetry.branchCount}개
-          {snapTelemetry.axisId ? ` · 축 ${snapTelemetry.axisId}` : ""}
-          {snapTelemetry.axisId ? ` · 오차 ${snapTelemetry.residualPx.toFixed(2)}px` : ""}
+          {say("캔버스 {width}×{height} · 분기 {count}개", "Canvas {width}×{height} · copies {count}", { width: Math.round(canvasWidth), height: Math.round(canvasHeight), count: snapTelemetry.branchCount })}
+          {snapTelemetry.axisId ? ` · ${bt("축", "axis")} ${snapTelemetry.axisId}` : ""}
+          {snapTelemetry.axisId ? ` · ${bt("오차", "off by")} ${snapTelemetry.residualPx.toFixed(2)}px` : ""}
         </span>
       </div>
     </div>

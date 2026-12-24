@@ -23,6 +23,7 @@ import { StudioAiDrawingLayerLauncher } from "./ai/drawing-layer/StudioAiDrawing
 import { StudioInspectorMultiSelectionSection } from "./StudioInspectorMultiSelectionSection";
 import { StudioInspectorSelectionSection } from "./StudioInspectorSelectionSection";
 import { StudioInspectorUnselectedImageTools } from "./StudioInspectorUnselectedImageTools";
+import { StudioStrokeToBalloonCard } from "./lettering/StudioStrokeToBalloonCard";
 import { StudioSelectionMatchingPanel } from "./selection/StudioSelectionMatchingPanel";
 import { useStudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import { preloadStudioPageVectorOps } from "./vector/studio-page-vector-ops-loader";
@@ -30,9 +31,11 @@ import { preloadStudioPageVectorOps } from "./vector/studio-page-vector-ops-load
 import type { StudioInspectorAsideProps } from "./StudioInspectorAsideTypes";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
   const model = useStudioInspectorAsideModel(props);
+  const bt = useBilingual("studio.selectionInspector");
   const tabA11y = createStudioInspectorTabA11y(useId());
   const {
     inspectorContentMode,
@@ -57,6 +60,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
     applyPathBooleanCombine,
     applyPathBooleanCombineSync,
   } = model;
+  const editTextName = selected?.type === "bubble" ? bt("대사 편집", "Edit dialogue") : bt("글자 편집", "Edit text");
   const hasMultiSelection =
     inspectorContentMode === "selection" && marqueeIds.length > 1;
   const figmaDesignTargets = inspectorContentMode === "selection"
@@ -84,9 +88,9 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
   );
   const matchingOptions = useMemo(
     () => matchingSourceId
-      ? resolveStudioSelectMatchingOptions(visibleMatchingElements, matchingSourceId)
+      ? resolveStudioSelectMatchingOptions(visibleMatchingElements, matchingSourceId, bt)
       : [],
-    [matchingSourceId, visibleMatchingElements],
+    [bt, matchingSourceId, visibleMatchingElements],
   );
 
   const selectMatchingElements = (criterion: StudioSelectMatchingCriterion) => {
@@ -99,7 +103,8 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
     if (ids.length < 2) return;
     const option = matchingOptions.find((candidate) => candidate.criterion === criterion);
     selectLayersFromNavigator(ids);
-    announceDrawingShortcut(`${option?.label ?? "같은 항목"} ${ids.length}개 선택`);
+    announceDrawingShortcut(bt("{name} {count}개 선택", "{name}: {count} selected")
+      .replace("{name}", option?.label ?? bt("같은 항목", "Matching items")).replace("{count}", String(ids.length)));
   };
 
   return (
@@ -135,7 +140,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
               type="button"
               disabled={inspectorInteractionPolicy.selection.disabled}
               title={inspectorInteractionPolicy.selection.reason}
-              aria-label={selected.type === "bubble" ? "대사 편집" : "글자 편집"}
+              aria-label={editTextName}
               data-studio-inspector-primary-text-edit="true"
               data-inspector-priority="essential"
               data-inspector-control-id="element.edit-text"
@@ -146,8 +151,8 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
                 className: "min-h-11 w-full justify-between px-3 text-left",
               })}
             >
-              <span>{selected.type === "bubble" ? "대사 편집" : "글자 편집"}</span>
-              <span className="text-xs font-semibold opacity-80">내용 수정</span>
+              <span>{editTextName}</span>
+              <span className="text-xs font-semibold opacity-80">{bt("내용 수정", "Change wording")}</span>
             </button>
           ) : null}
           {inspectorContentMode === "selection" && matchingSourceId ? (
@@ -174,6 +179,17 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
               />
             </div>
           )}
+          {inspectorContentMode === "selection" && !hasMultiSelection && selected?.type === "draw" && !model.masterEditMode ? (
+            <StudioStrokeToBalloonCard
+              stroke={selected}
+              elements={model.elements}
+              groups={model.groups}
+              leftovers={model.strokeLeftovers(selected)}
+              disabled={inspectorInteractionPolicy.selection.disabled}
+              disabledReason={inspectorInteractionPolicy.selection.reason}
+              onReplace={model.replaceStrokeWithBalloon}
+            />
+          ) : null}
           {!hasMultiSelection ? (
             <StudioInspectorSelectionSection model={model} tabA11y={tabA11y} />
           ) : (
@@ -181,7 +197,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
           )}
           {inspectorContentMode === "selection" && marqueeIds.length === 2 && (
             <div
-              aria-label="도형 결합"
+              aria-label={bt("도형 결합", "Combine shapes")}
               className="rounded-xl border border-line bg-panel/40 p-3"
               onPointerEnter={preloadStudioPageVectorOps}
               onPointerDown={preloadStudioPageVectorOps}

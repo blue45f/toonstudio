@@ -6,8 +6,8 @@ import {
 } from "./useStudioProjectArchiveOrchestration";
 import {
   createStudioRasterExportIntentController,
-  type StudioRasterExportIntentLock,
 } from "../render/useStudioRasterExportOrchestration";
+import type { StudioRasterExportIntentLock } from "../render/studio-raster-export-intent-lock";
 
 import type { StudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
 import type { StudioProjectArchiveOrchestration } from "../studio-project-archive-orchestration-runtime";

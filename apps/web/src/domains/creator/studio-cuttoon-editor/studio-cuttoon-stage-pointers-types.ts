@@ -205,6 +205,7 @@ export type StudioCuttoonStagePointersHost = {
   livingInkWaterNoopStrokeIdsRef: any;
   mainLayerRef: any;
   markStudioDocumentChanged: any;
+  marqueeIdsRef: any;
   marqueeStartRef: any;
   master: any;
   masterEditMode: any;
@@ -310,6 +311,7 @@ export type StudioCuttoonStagePointersHost = {
   setNodeSmoothStrength: any;
   setPagesHistoryState: any;
   setPanelSplitHint: any;
+  splitCut: (request: import("../canvas/studio-cut-split").StudioCutSplitRequest) => Promise<boolean>;
   setPanelSplitPreview: any;
   setPixelSel: any;
   setPolyLassoHover: any;
@@ -440,6 +442,7 @@ export type StudioCuttoonStagePointersHost = {
   salvageRejectedStroke: any;
   sealCausalPostCorrectionState: any;
   selected: any;
+  selectedIdRef: any;
   settleGpuLiveStroke: any;
   smudgeArmed: any;
   studioAuthUserId: any;

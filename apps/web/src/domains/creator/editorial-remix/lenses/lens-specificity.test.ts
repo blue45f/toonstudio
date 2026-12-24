@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 import {
   deconstructFreshIdeasThesis,
@@ -62,6 +64,17 @@ describe("Fresh Ideas v2.2 Deep Features (Streaming, Export/IdeaBank, Cross-Labs
     if (abortedRes.done) {
       expect(abortedRes.value.cancelled).toBe(true);
     }
+  });
+
+  it("생성형 AI를 꺼 두면 적어 준 서버로 글을 보내지 않고 정해진 규칙으로 초안을 만든다", async () => {
+    const bundle = ingestFreshIdeasSources([{ id: "off-src", title: "3D 배경 표준화", kind: "article", content: "주간 70컷 마감 시간을 줄인다." }]);
+    const lens = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle))[0]!;
+    const network = vi.fn<typeof fetch>(async () => new Response(null, { status: 503 })); vi.stubGlobal("fetch", network); setGenerativeAiOn(false);
+    try {
+      const sources = new Set<string>();
+      for await (const chunk of streamFreshIdeasRemixDraft({ lens, channelId: "linkedin-kr", chunkDelayMs: 0, cloudEndpointUrl: "https://writer.example/draft" })) sources.add(chunk.source);
+      expect([...sources]).toEqual(["local-deterministic"]); expect(network).not.toHaveBeenCalled();
+    } finally { setGenerativeAiOn(true); vi.unstubAllGlobals(); }
   });
 
   it("serializes RFC-4180 Sheets CSV, Docs 4-seed Markdown, and persists Idea Bank rows", () => {

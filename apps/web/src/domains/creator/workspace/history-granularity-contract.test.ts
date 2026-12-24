@@ -193,7 +193,7 @@ describe("B — 복구 배너의 비우기는 파괴 승인 seam을 지난다", 
 
     expect(body).toContain('id: "studio.autosave.clear"');
     expect(body).toContain('reversibility: "irreversible"');
-    expect(body).toContain('cancelLabel: "그대로 두기"');
+    expect(body).toContain('cancelLabel: words("그대로 두기", "Keep it")');
     expect(body).toContain("백업 파일");
   });
 

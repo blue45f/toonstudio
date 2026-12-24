@@ -6,6 +6,7 @@ import {
   setStudioBrushMutationRanges,
   subscribeStudioBrushMutationRanges,
 } from "./studio-brush-mutator";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function StudioBrushMutatorControls({
   strokeWidth,
@@ -22,6 +23,7 @@ export function StudioBrushMutatorControls({
   readonly onTipAngle: (angle: number) => void;
   readonly onColor: (color: string) => void;
 }) {
+  const bt = useBilingual("studio.brushVariation");
   const ranges = useSyncExternalStore(
     subscribeStudioBrushMutationRanges,
     readStudioBrushMutationRanges,
@@ -32,7 +34,7 @@ export function StudioBrushMutatorControls({
     <div className="space-y-1.5">
       <button
         type="button"
-        aria-label="붓 흔들기"
+        aria-label={bt("붓 흔들기", "Vary the brush")}
         className="min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg hover:bg-raised"
         onClick={() => {
           const next = planStudioBrushMutation({ strokeWidth, tipAngle, color, ranges });
@@ -41,39 +43,39 @@ export function StudioBrushMutatorControls({
           onColor(next.color);
         }}
       >
-        붓 흔들기
+        {bt("붓 흔들기", "Vary the brush")}
       </button>
       <label className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
-        <span>크기 폭</span>
+        <span>{bt("크기 폭", "Size range")}</span>
         <input
           type="range"
           min={0}
           max={50}
-          aria-label="크기 폭"
+          aria-label={bt("크기 폭", "Size range")}
           value={Math.round(ranges.sizeRatio * 100)}
           onChange={(event) => setStudioBrushMutationRanges({ sizeRatio: Number(event.currentTarget.value) / 100 })}
           className="h-11 w-24 accent-accent"
         />
       </label>
       <label className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
-        <span>기울기 폭</span>
+        <span>{bt("기울기 폭", "Tilt range")}</span>
         <input
           type="range"
           min={0}
           max={90}
-          aria-label="기울기 폭"
+          aria-label={bt("기울기 폭", "Tilt range")}
           value={ranges.rotationDeg}
           onChange={(event) => setStudioBrushMutationRanges({ rotationDeg: Number(event.currentTarget.value) })}
           className="h-11 w-24 accent-accent"
         />
       </label>
       <label className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
-        <span>색 폭</span>
+        <span>{bt("색 폭", "Color range")}</span>
         <input
           type="range"
           min={0}
           max={40}
-          aria-label="색 폭"
+          aria-label={bt("색 폭", "Color range")}
           value={ranges.hueDeg}
           onChange={(event) => setStudioBrushMutationRanges({ hueDeg: Number(event.currentTarget.value) })}
           className="h-11 w-24 accent-accent"

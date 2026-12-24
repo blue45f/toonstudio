@@ -7,6 +7,8 @@
  * 1원 오차(reconciliationErrorKrw === 0)를 구조적으로 보장한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface FundingFeePolicyBps {
   /** 플랫폼 중개 수수료 (bps, 100 bps = 1.00%). 예: 500 = 5.00%. */
   readonly platformFeeBps: number;
@@ -643,7 +645,7 @@ export function planFanFundingMilestones(input: FanFundingPlanInput): FanFunding
     const marginTrapDetected = settled.netCreatorProfitKrw < 0;
     if (marginTrapDetected) {
       warnings.push(
-        `마일스톤 "${milestone.title}"(${milestone.unlockAmountKrw.toLocaleString("ko-KR")}원)은 특전 원가로 인해 달성 직후 ${settled.netCreatorProfitKrw.toLocaleString("ko-KR")}원 적자가 발생해요.`,
+        resolveJosa`마일스톤 "${milestone.title}"(${milestone.unlockAmountKrw.toLocaleString("ko-KR")}원)은(는) 특전 원가로 인해 달성 직후 ${settled.netCreatorProfitKrw.toLocaleString("ko-KR")}원 적자가 발생해요.`,
       );
     }
     milestones.push({

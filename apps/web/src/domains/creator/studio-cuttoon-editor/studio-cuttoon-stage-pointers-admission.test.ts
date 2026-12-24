@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resetStudioRebelleEnvironmentForTests, setStudioRebelleEnvironment } from "../brush/studio-rebelle-physics-store";
+import { setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { resetStudioStrokeFocusActivityForTests } from "../studio-stroke-focus-activity";
 import type { DrawEl } from "../studio-element-model";
@@ -15,6 +16,7 @@ import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-point
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 
 afterEach(() => {
+  setStudioActiveDrawingGroupId(null);
   resetStudioStrokeFocusActivityForTests();
   resetStudioRebelleEnvironmentForTests();
   vi.restoreAllMocks();
@@ -32,7 +34,7 @@ function drawPointer(pointerType: "mouse" | "pen"): PointerEvent {
   });
 }
 
-function drawFixture(options: { zoom?: boolean; backdrop?: boolean; flushScroll?: boolean; nullPosition?: boolean; rejectPage?: boolean; brush?: string } = {}) {
+function drawFixture(options: { zoom?: boolean; backdrop?: boolean; flushScroll?: boolean; nullPosition?: boolean; rejectPage?: boolean; brush?: string; page?: object } = {}) {
   const brush = options.brush ?? "pen";
   let bounds = { left: 4, top: 4 };
   let point = { x: 0, y: 0 };
@@ -69,7 +71,7 @@ function drawFixture(options: { zoom?: boolean; backdrop?: boolean; flushScroll?
     stageRef: { current: stage }, settleZoomGestureRef: { current: settleZoom },
     flushScrollViewportCommitRef: { current: flushScrollViewportCommit },
     prepareStrokeCommitPage, setError, beginLiveResourceEdit: () => true, endLiveResourceEdit,
-    activePage: { id: "page", elements: [] }, collaborationAccessRef: { current: { locked: false } },
+    activePage: { id: "page", elements: [], ...options.page }, collaborationAccessRef: { current: { locked: false } },
     pendingStrokeCommitsRef: { current: options.backdrop ? { pageId: "page", strokes: [prior] } : null },
     pendingGpuStrokesRef: { current: [] }, flushPendingStrokeCommitsRef: { current: flushBackdrop },
     liveInkOverlayRendererRef: { current: { hasSettledStrokes: false } },
@@ -155,6 +157,19 @@ describe("pointer admission host wiring", () => {
     fixture.dispatch(drawPointer("pen"));
     expect(fixture.drawingRef.current?.brush).toBe("pen");
     expect(fixture.drawingRef.current).not.toHaveProperty("wetPaperEnvironment");
+  });
+  it.each([
+    ["밑그림만 든 레이어", ["rough", "rough"], "rough"],
+    ["콘티만 든 레이어", ["storyboard"], "storyboard"],
+    ["선화가 섞인 레이어", ["rough", undefined], undefined],
+    ["빈 레이어", [], undefined],
+  ] as const)("%s에 이어 그은 획은 그 레이어의 밑그림 역할을 따른다", (_name, roles, expected) => {
+    const elements = roles.map((layerRole, index) => ({ id: `member-${index}`, type: "draw", points: [0, 0], stroke: "#111111", strokeWidth: 1, groupId: "layer", ...(layerRole ? { layerRole } : {}) }));
+    const fixture = drawFixture({ page: { elements, groups: [{ id: "layer", name: "레이어 1" }] } });
+    setStudioActiveDrawingGroupId("layer");
+    fixture.dispatch(drawPointer("pen"));
+    expect(fixture.drawingRef.current).toMatchObject({ groupId: "layer" });
+    expect(fixture.drawingRef.current?.layerRole).toBe(expected);
   });
   it("asks the host to settle the previous page before starting a new draw operation", () => {
     const fixture = drawFixture({ rejectPage: true });

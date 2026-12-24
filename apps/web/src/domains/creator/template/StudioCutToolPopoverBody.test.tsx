@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PANEL_LAYOUTS } from "../canvas/panel-layouts";
+import { MANUAL_ARTICLES } from "../manual/studio-manual-data";
+import { STUDIO_FEATURE_TUTORIALS } from "../workspace/feature-tutorials";
 import { resetStudioInspectorFocusForTest, studioInspectorFocusSnapshot } from "../studio-inspector-focus";
 import { StudioCutToolPopoverBody } from "./StudioCutToolPopoverBody";
 
@@ -15,12 +17,12 @@ const cut: FrameEl = { id: "cut-1", type: "frame", x: 24, y: 24, width: 672, hei
 
 function toolBelt(overrides: Partial<StudioToolBeltContentProps> = {}) {
   const handlers = {
-    addFrame: vi.fn(), addDiagonalSplit: vi.fn(), splitFrameSelected: vi.fn(), applyPanelLayout: vi.fn(), openInspectorRoute: vi.fn(),
+    addFrame: vi.fn(), addDiagonalSplit: vi.fn(), splitFrameSelected: vi.fn(), mergeSelectedCuts: vi.fn(), applyPanelLayout: vi.fn(), openInspectorRoute: vi.fn(),
   };
   const setMenu = vi.fn();
   const value = {
     activePage: { id: "page-1", elements: [], bg: "white", bgGrad: null, canvasH: 1200 },
-    elements: [], selected: null, activeSurfaceReviewLocked: false, pageEditLocked: false, collaborationDocumentLocked: false,
+    elements: [], selected: null, marqueeIds: [], activeSurfaceReviewLocked: false, pageEditLocked: false, collaborationDocumentLocked: false,
     masterEditMode: false, panelLayoutPresets: PANEL_LAYOUTS, panelLayoutsLoading: false, panelLayoutsError: null,
     setMenu, stableHandlers: handlers, ...overrides,
   } as unknown as StudioToolBeltContentProps;
@@ -71,15 +73,16 @@ describe("컷 창에서 컷을 넣는다", () => {
     ["협업 잠금", { collaborationDocumentLocked: true }],
     ["마스터 편집", { masterEditMode: true }],
   ])("%s 중에는 넣거나 바꾸는 단추를 막고 이유를 읽어 준다", (_when, lock) => {
-    const { value, handlers } = toolBelt({ ...lock, selected: cut });
+    const below: FrameEl = { ...cut, id: "cut-2", y: 408 };
+    const { value, handlers } = toolBelt({ ...lock, selected: cut, elements: [cut, below], marqueeIds: ["cut-1", "cut-2"] });
     render(<StudioCutToolPopoverBody toolBelt={value} />);
-    for (const name of ["컷 추가", "사선 컷", "세로로 분할", "가로로 분할", /^2단 기본/u]) {
+    for (const name of ["컷 추가", "사선 컷", "세로로 분할", "가로로 분할", "고른 두 컷 합치기", /^2단 기본/u]) {
       const target = button(name);
       expect(target.disabled).toBe(true);
       expect(describedBy(target)).not.toBe("");
       fireEvent.click(target);
     }
-    for (const run of [handlers.addFrame, handlers.addDiagonalSplit, handlers.splitFrameSelected, handlers.applyPanelLayout]) {
+    for (const run of [handlers.addFrame, handlers.addDiagonalSplit, handlers.splitFrameSelected, handlers.mergeSelectedCuts, handlers.applyPanelLayout]) {
       expect(run).not.toHaveBeenCalled();
     }
   });
@@ -121,6 +124,56 @@ describe("고른 컷을 나눈다", () => {
     render(<StudioCutToolPopoverBody toolBelt={value} />);
     expect(button("세로로 분할").disabled).toBe(true);
     expect(describedBy(button("세로로 분할"))).toContain("잠금");
+  });
+});
+
+describe("고른 두 컷을 합친다", () => {
+  const below: FrameEl = { ...cut, id: "cut-2", y: 408 };
+  const picture = { id: "ink", type: "image", src: "/ink.png", x: 40, y: 40, width: 100, height: 100, rotation: 0 } as const;
+
+  it("컷 둘을 함께 고르면 합친다. 함께 골라진 그림은 세지 않는다", () => {
+    const { value, handlers, setMenu } = toolBelt({ elements: [cut, below, picture], marqueeIds: ["cut-1", "ink", "cut-2"] });
+    render(<StudioCutToolPopoverBody toolBelt={value} />);
+    fireEvent.click(button("고른 두 컷 합치기"));
+    expect(handlers.mergeSelectedCuts).toHaveBeenCalledOnce();
+    expect(setMenu).not.toHaveBeenCalled();
+  });
+
+  it("좁은 화면에서는 결과와 안내가 보이게 창을 닫는다", () => {
+    screenWidth(false);
+    const { value, setMenu } = toolBelt({ elements: [cut, below], marqueeIds: ["cut-1", "cut-2"] });
+    render(<StudioCutToolPopoverBody toolBelt={value} />);
+    fireEvent.click(button("고른 두 컷 합치기"));
+    expect(setMenu).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it.each([
+    ["하나만 고르면", { selected: cut, elements: [cut, below], marqueeIds: [] }, "두 개를 함께 고르"],
+    ["셋을 고르면", { elements: [cut, below, { ...cut, id: "cut-3", y: 800 }], marqueeIds: ["cut-1", "cut-2", "cut-3"] }, "두 개를 함께 고르"],
+    ["잠긴 컷이 있으면", { elements: [cut, { ...below, locked: true }], marqueeIds: ["cut-1", "cut-2"] }, "잠긴 컷"],
+    ["숨긴 컷이 있으면", { elements: [cut, { ...below, hidden: true }], marqueeIds: ["cut-1", "cut-2"] }, "숨긴 컷"],
+    ["배경 그림이 서로 다르면", { elements: [{ ...cut, bg: "/a.png" }, { ...below, bg: "/b.png" }], marqueeIds: ["cut-1", "cut-2"] }, "서로 다른 배경 그림"],
+  ])("%s 막고 무엇을 하면 되는지 알려 준다", (_when, overrides, reason) => {
+    const { value, handlers } = toolBelt(overrides as Partial<StudioToolBeltContentProps>);
+    render(<StudioCutToolPopoverBody toolBelt={value} />);
+    const target = button("고른 두 컷 합치기");
+    expect(target.disabled).toBe(true);
+    expect(describedBy(target)).toContain(reason);
+    fireEvent.click(target);
+    expect(handlers.mergeSelectedCuts).not.toHaveBeenCalled();
+  });
+});
+
+describe("도움말에 적은 컷 단추", () => {
+  it("매뉴얼과 따라 하기가 가리키는 단추가 컷 창에 있다", () => {
+    render(<StudioCutToolPopoverBody toolBelt={toolBelt({ selected: cut }).value} />);
+    const [steps] = MANUAL_ARTICLES.flatMap(({ sections }) => sections.filter(({ id }) => id === "add-cuts").map((section) => section.steps?.join(" ") ?? ""));
+    for (const name of ["컷 추가", "세로로 분할", "가로로 분할", "비율·간격 바꾸기", "고른 두 컷 합치기"]) {
+      expect(steps).toContain(`\`${name}\``);
+      expect(button(name)).toBeTruthy();
+    }
+    const tutorial = STUDIO_FEATURE_TUTORIALS.find(({ id }) => id === "template");
+    expect(tutorial?.steps.map(({ body }) => body).join(" ")).toContain("합칠 수 있어요");
   });
 });
 

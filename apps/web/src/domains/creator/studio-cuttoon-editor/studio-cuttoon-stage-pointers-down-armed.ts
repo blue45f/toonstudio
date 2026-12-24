@@ -42,10 +42,6 @@ import {
 } from "../fill/auto-color-hints-canvas-seed";
 import { createStudioAutoColorPreviewHit } from "../fill/studio-auto-color-stroke-completion";
 import { normalizeCalligraphyStylusInput, strokeSampleDistanceForScale } from "../brush/brush";
-import {
-  hasStudioCanonicalVNextQualityShadowRuntime,
-  submitStudioCanonicalVNextQualityShadowFinalParity,
-} from "../brush/canonical-quality-shadow";
 import { studioElementIdOf } from "../canvas/studio-canvas-shared-runtime";
 import { shouldAppendStudioCausalInkSample } from "../workspace/causal-ink";
 import { shouldOwnStudioCoalescedBatchDraft } from "../workspace/coalesced-batch-mutation";

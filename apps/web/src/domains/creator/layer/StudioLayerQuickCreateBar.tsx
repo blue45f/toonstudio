@@ -11,7 +11,7 @@ import { resolveNextArtistLayerName } from "./studio-drawing-layer-name";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-/** 만들어지는 레이어 이름은 원고 데이터라 한국어 그대로 두고, 버튼에 보이는 말만 영어 짝을 둔다. */
+/** 만들어지는 레이어 이름도 버튼에 보이는 말을 따른다. */
 const STUDIO_ARTIST_LAYER_PRESETS = [
   { name: "배경", en: "Background" },
   { name: "밑색", en: "Flats" },
@@ -96,7 +96,7 @@ export function StudioLayerQuickCreateBar({
               type="button"
               disabled={disabled}
               data-studio-layer-preset-create={preset.name}
-              onClick={() => onCreateLayer(resolveNextArtistLayerName(groups, preset.name))}
+              onClick={() => onCreateLayer(resolveNextArtistLayerName(groups, bt(preset.name, preset.en)))}
               aria-label={bt(`${preset.name} 레이어 추가`, `Add ${preset.en} layer`)}
               className={cn(
                 "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 [word-break:keep-all] hover:border-accent/50 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",

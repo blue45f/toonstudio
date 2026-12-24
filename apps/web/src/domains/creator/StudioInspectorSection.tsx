@@ -9,7 +9,7 @@
 import { ChevronDown } from "lucide-react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 
-import { inspectorSectionLabel } from "./studio-inspector-density";
+import { inspectorSectionName } from "./inspector/inspector-label-names";
 import { isStudioInspectorFocusTarget } from "./studio-inspector-focus";
 import {
   scrollStudioInspectorTargetIntoView,
@@ -25,6 +25,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioInspectorSectionProps {
   /** Must exist in `STUDIO_INSPECTOR_DENSITY` as an advanced-tier group id. */
@@ -51,6 +52,7 @@ export function StudioInspectorSection({
   children,
 }: StudioInspectorSectionProps) {
   const t = useT();
+  const bt = useBilingual("studio.inspectorSection");
   const resolvedLoadingLabel =
     loadingLabel ?? t("studio.canvas.panelLoading.inspectorDefault", "설정을 여는 중...");
   const [open, setOpen] = useState(
@@ -89,7 +91,10 @@ export function StudioInspectorSection({
     return () => globalThis.clearTimeout(timeout);
   }, [focusHighlighted]);
 
-  const heading = title ?? inspectorSectionLabel(sectionId) ?? sectionId;
+  const heading = title ?? inspectorSectionName(bt, sectionId) ?? sectionId;
+  const activeNote = activeCount > 0 && !open
+    ? bt("설정 {count}개 켜짐", "{count} on").replace("{count}", String(activeCount))
+    : null;
 
   return (
     <section
@@ -107,8 +112,9 @@ export function StudioInspectorSection({
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`${heading}${activeCount > 0 && !open ? `, 설정 ${activeCount}개 켜짐` : ""}, 세부 설정 ${open ? "접기" : "펼치기"}`}
-        title="세밀한 옵션이에요. 필요할 때만 펼쳐도 기본 작업에는 지장이 없어요."
+        aria-label={[heading, activeNote, open ? bt("세부 설정 접기", "hide options") : bt("세부 설정 펼치기", "show options")]
+          .filter(Boolean).join(", ")}
+        title={bt("세밀한 옵션이에요. 필요할 때만 펼쳐도 기본 작업에는 지장이 없어요.", "Extra options. You can leave this closed until you need it.")}
         onClick={toggleOpen}
         data-inspector-control-id={`section.${sectionId}`}
         data-inspector-priority="chrome"
@@ -117,18 +123,18 @@ export function StudioInspectorSection({
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{heading}</span>
           <span className="shrink-0 rounded-full border border-line bg-card px-1.5 py-px text-xs font-semibold text-fg-3">
-            세부
+            {bt("세부", "More")}
           </span>
-          {activeCount > 0 && !open ? (
+          {activeNote ? (
             <>
               <span
                 aria-hidden
                 className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px text-xs font-bold tabular-nums text-accent"
-                title={`${activeCount}개 설정이 켜져 있어요.`}
+                title={bt("{count}개 설정이 켜져 있어요.", "Settings turned on: {count}").replace("{count}", String(activeCount))}
               >
                 {activeCount}
               </span>
-              <span className="sr-only">{`, 설정 ${activeCount}개 켜짐`}</span>
+              <span className="sr-only">{`, ${activeNote}`}</span>
             </>
           ) : null}
         </span>

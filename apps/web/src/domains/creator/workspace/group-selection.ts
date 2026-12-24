@@ -178,6 +178,22 @@ export interface GroupClickSelectionInput {
 }
 
 /**
+ * 올가미처럼 요소를 하나하나 짚어 고른 결과. 그룹 전체로 넓히지 않는다. 레이어 하나에 그린 획 가운데 일부만 고를 수 있어야 하기 때문이다.
+ * 고른 것이 모두 한 그룹의 일부이면 그 그룹에 들어간 것으로 본다. 이어서 누르면 낱개가 골라지고, Escape로 그룹 전체를 고른다.
+ */
+export function planPickedSelection(
+  items: readonly GroupSelectionItemLike[],
+  groups: readonly GroupSelectionGroupLike[],
+  pickedIds: ReadonlySet<string>
+): GroupSelectionState {
+  const picked = items.filter((item) => pickedIds.has(item.id));
+  const knownGroupIds = new Set(groups.map((group) => group.id));
+  const [groupId, ...others] = new Set(picked.map((item) => effectiveGroupId(item, knownGroupIds)));
+  const partOfOne = others.length === 0 && groupId !== undefined && picked.length < groupMemberIds(items, groupId).length;
+  return { ...selectionShapeForIds(picked.map((item) => item.id)), activeGroupId: partOfOne ? groupId : null };
+}
+
+/**
  * "이미 선택된 멤버를 Shift 없이 눌렀다" — 누름(press) 단계에서 다중 선택을 유지해야 하는가.
  *
  * Figma·PowerPoint·클립스튜디오·일러스트레이터가 공유하는 규약이다. 여러 개를 골라 둔 상태에서
@@ -189,19 +205,22 @@ export interface GroupClickSelectionInput {
  *
  * `unit.length >= currentIds.length` 는 유지할 이유가 없다. 그 경우 단위가 곧 현재 선택이므로
  * 유지하든 대체하든 결과가 같고, 좁힐 여지도 없다.
+ *
+ * 올가미나 레이어 목록으로 그룹의 일부만 골라 둔 선택도 유지한다. 그 가운데 하나를 눌러 끌면 고른 것만 옮겨야 한다.
  */
 function preservesMultiSelectionOnPress(
   current: GroupSelectionState,
   unit: readonly string[],
-  additive: boolean | undefined
+  { clickedId, additive }: Pick<GroupClickSelectionInput, "clickedId" | "additive">
 ): boolean {
   if (additive === true) return false;
   if (unit.length === 0) return false;
   const currentIds = currentSelectionIds(current);
   if (currentIds.length < 2) return false;
-  if (unit.length >= currentIds.length) return false;
   const currentSet = new Set(currentIds);
-  return unit.every((id) => currentSet.has(id));
+  const wholeUnit = unit.every((id) => currentSet.has(id));
+  if (!wholeUnit) return currentSet.has(clickedId);
+  return unit.length < currentIds.length;
 }
 
 /**
@@ -221,7 +240,7 @@ export function planGroupClickSelection(input: GroupClickSelectionInput): GroupS
   );
 
   if (!input.additive) {
-    if (preservesMultiSelectionOnPress(input.current, unit, input.additive)) {
+    if (preservesMultiSelectionOnPress(input.current, unit, input)) {
       return {
         selectedId: input.current.selectedId,
         marqueeIds: [...input.current.marqueeIds],
@@ -273,7 +292,7 @@ export function planGroupClickSelectionRelease(
     input.clickedId,
     input.current.activeGroupId
   );
-  if (!preservesMultiSelectionOnPress(input.current, unit, input.additive)) return null;
+  if (!preservesMultiSelectionOnPress(input.current, unit, input)) return null;
   return { ...selectionShapeForIds(unit), activeGroupId: nextActiveGroupId };
 }
 

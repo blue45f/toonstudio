@@ -1,5 +1,7 @@
 import type { El, FrameEl } from "../studio-element-model";
+import type { StudioPagePoint } from "./element-translate";
 import { explicitStudioFrameClipTarget } from "@toonstudio/studio-project-model/frame-clip";
+import { skewDegToKonva } from "./skew";
 
 export interface StudioElementBounds {
   x: number;
@@ -34,6 +36,51 @@ export function elBounds(el: El): StudioElementBounds {
     return { x: el.x, y: el.y, w: el.fontSize, h: el.fontSize };
   }
   return { x: el.x, y: el.y, w: el.width, h: el.height };
+}
+
+type PlacedEl = Exclude<El, { type: "draw" | "adjustment" }>;
+
+function boxAround(points: readonly number[], place: (x: number, y: number) => StudioPagePoint): StudioElementBounds {
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let index = 0; index + 1 < points.length; index += 2) {
+    const { x, y } = place(points[index]!, points[index + 1]!);
+    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+  }
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+/** 요소가 그려지는 끝을 정하는 점. 왼쪽 위가 원점이고 돌리기 전이다. 직접 만든 윤곽의 말풍선은 대사 상자 밖으로 나간 점까지 품는다. */
+function drawnPoints(el: PlacedEl): readonly number[] {
+  const { w, h } = elBounds(el);
+  const box = [0, 0, w, 0, w, h, 0, h];
+  const outline = el.type === "bubble" && (el.customShapePoints?.length ?? 0) >= 6 ? el.customShapePoints! : null;
+  if (!outline) return box;
+  const around = boxAround(outline, (x, y) => ({ x, y }));
+  // 윤곽이 품은 대사 상자는 그려지지 않는다. 돌리면 그 모서리가 윤곽 밖으로 나와 보이는 끝보다 넓게 잰다.
+  const coversBox = around.x <= 0 && around.y <= 0 && around.x + around.w >= w && around.y + around.h >= h;
+  return coversBox ? outline : [...box, ...outline];
+}
+
+/** 돌리고 기울이기 전에 그려지는 상자. 요소의 왼쪽 위가 원점이다. */
+export function drawnElBox(el: PlacedEl): StudioElementBounds {
+  return boxAround(drawnPoints(el), (x, y) => ({ x, y }));
+}
+
+/**
+ * 원고에서 눈에 보이는 상자. 돌리거나 기울인 요소는 그려진 모서리까지 품는다.
+ * 어느 컷에 담겼는지는 지금처럼 `elBounds`로 정한다.
+ */
+export function visibleElBounds(el: El): StudioElementBounds {
+  if (el.type === "draw" || el.type === "adjustment") return elBounds(el);
+  return boxAround(drawnPoints(el), (x, y) => elementPointOnPage(el, x, y));
+}
+
+/** 놓은 요소 안의 점이 원고에서 놓이는 곳. 요소는 (x, y)를 축으로 돌고 기울어 있다. */
+export function elementPointOnPage(element: PlacedEl, localX: number, localY: number): StudioPagePoint {
+  const { rotation = 0, skewX = 0, skewY = 0 } = element as { rotation?: number; skewX?: number; skewY?: number };
+  const x = localX + skewDegToKonva(skewX) * localY, y = localY + skewDegToKonva(skewY) * localX;
+  const radians = (rotation * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+  return { x: element.x + x * cos - y * sin, y: element.y + x * sin + y * cos };
 }
 
 /** 축 정렬 경계 상자 — `elBounds`가 돌려주는 모양 그대로. */

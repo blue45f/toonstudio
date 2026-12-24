@@ -22,6 +22,7 @@ import {
 } from "../workspace/chrome-ui";
 import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   DEVICE_KIND_ICONS,
   DEVICE_KIND_LABELS,
@@ -224,7 +225,7 @@ export function WorkspacePreferencesSection({
                   aria-pressed={selected}
                   aria-label={
                     side === null
-                      ? `${DEVICE_KIND_LABELS[overrideDevice]}는 기본 손 위치를 따름`
+                      ? resolveJosa`${DEVICE_KIND_LABELS[overrideDevice]}은(는) 기본 손 위치를 따름`
                       : `${DEVICE_KIND_LABELS[overrideDevice]} 주요 도구 ${label} 배치`
                   }
                   onClick={() =>

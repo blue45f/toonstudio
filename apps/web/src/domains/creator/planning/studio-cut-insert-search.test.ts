@@ -33,6 +33,8 @@ describe("작가가 쓰는 말로 찾아 바로 넣는다", () => {
       .map((query) => [query, "insert.cut"]),
     ...["컷 나누기", "컷 분할", "컷 틀", "컷 템플릿", "컷 레이아웃", "사선 컷", "4컷", "컷선 분할", "컷 폴더 분할", "Split panel", "Panel layout"]
       .map((query) => [query, "insert.cut-tools"]),
+    ...["컷 합치기", "컷 병합", "칸 합치기", "패널 합치기", "프레임 합치기", "컷 이어 붙이기", "Merge panels", "Merge cuts", "Combine frames"]
+      .map((query) => [query, "insert.cut-tools"]),
     ...["글자 넣기", "글자 추가", "텍스트 추가", "텍스트"].map((query) => [query, "insert.text"]),
     ...["도형 추가", "도형 넣기", "사각형 넣기"].map((query) => [query, "insert.elements"]),
   ])("«%s»로 찾으면 %s 명령이 나오고, 고르면 실행된다", (query, commandId) => {

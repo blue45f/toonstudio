@@ -4,7 +4,7 @@
  *
  * 조립은 hiatus-return-kit 순수 모듈이 하고, 이 컴포넌트는 입력·미리보기·
  * 저장만 소유한다. 저장은 공지 스토어의 createNotice를 그대로 쓰므로
- * 결과는 항상 "초안" 상태다 — 게시 여부는 작가가 공지 목록에서 결정한다.
+ * 결과는 항상 "초안" 상태로 이 브라우저에 남는다(독자에게는 닿지 않는다).
  * 리캡 재료(회차 줄거리·복선)는 호출자가 작품별로 넘긴다(recapByWorkId).
  * 재료가 없는 작품은 휴재 공지만 만들 수 있고, 그 이유를 문구로 알린다.
  */
@@ -124,8 +124,8 @@ export function HiatusReturnKitPanel({
         ? {
             kind: "success",
             text: t(
-              "초안으로 저장했어요. 게시 여부는 위 공지 목록에서 직접 결정하세요.",
-              "Saved as a draft. Publishing is up to you in the notice list above.",
+              "초안으로 저장했어요. 아래 공지 목록에서 글을 복사할 수 있어요.",
+              "Saved as a draft. You can copy the text from the notice list below.",
             ),
           }
         : {
@@ -151,8 +151,8 @@ export function HiatusReturnKitPanel({
       </h3>
       <p className="mt-1 text-xs leading-5 text-fg-3">
         {t(
-          "사유와 기간만 넣으면 휴재 공지 초안과 복귀 리캡 초안이 조립돼요. 저장은 항상 초안으로만 되고, 게시는 작가가 결정해요.",
-          "Enter a reason and a period to assemble a hiatus notice draft and a return recap draft. Everything saves as a draft — publishing is your call.",
+          "사유와 기간만 넣으면 휴재 공지 초안과 복귀 리캡 초안이 조립돼요. 저장하면 이 브라우저에 초안으로 남아요.",
+          "Enter a reason and a period to assemble a hiatus notice draft and a return recap draft. Saving keeps it as a draft in this browser.",
         )}
       </p>
 

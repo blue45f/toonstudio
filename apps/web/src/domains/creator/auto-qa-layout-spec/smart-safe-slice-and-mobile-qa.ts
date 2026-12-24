@@ -3,6 +3,8 @@
  * 모바일 360px/390px 가독성 및 캐릭터 얼굴 가림(Occlusion) 자동 검수 엔진.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type WebtoonPlatformId = "naver" | "kakao" | "webtoon-global" | "piccoma";
 
 export interface WebtoonPlatformSpec {
@@ -578,7 +580,7 @@ export function auditMobileReadabilityAndOcclusion(
             targetIds: [overlay.box.id, face.id],
             metricValue: pct,
             thresholdValue: Math.round(MOBILE_FACE_OCCLUSION_THRESHOLD * 100),
-            messageKo: `컷 #${cut.cutNumber} ${overlayKindKo} '${overlay.box.labelKo ?? overlay.box.id}'이(가) '${face.labelKo ?? face.id}' 얼굴의 ${pct}%를 가림 (허용 12% 초과)`,
+            messageKo: resolveJosa`컷 #${cut.cutNumber} ${overlayKindKo} '${overlay.box.labelKo ?? overlay.box.id}'이(가) '${face.labelKo ?? face.id}' 얼굴의 ${pct}%를 가림 (허용 12% 초과)`,
             messageEn: `Cut #${cut.cutNumber} ${overlayKindEn} '${overlay.box.labelEn ?? overlay.box.id}' occludes ${pct}% of '${face.labelEn ?? face.id}' (> 12% limit)`,
             suggestionKo: `말풍선·SFX 위치를 캐릭터 얼굴 외곽 여백으로 이동해 가림 비율을 12% 이하로 낮추세요.`,
             suggestionEn: `Move the balloon/SFX to open margin so face occlusion stays <= 12%.`,

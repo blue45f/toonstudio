@@ -7,10 +7,12 @@
 import { RotateCcw, Type } from "lucide-react";
 
 import { studioTextFxPatch, TEXT_FX_PRESETS, type TextFxPatch } from "./studio-text-effects";
+import { studioTextFxCopy } from "./studio-type-names";
 
 import type { TextEl } from "../studio-element-model";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 
@@ -62,32 +64,33 @@ export function StudioTextEffectPanel({
   text: Pick<TextEl, "fill">;
   onApply: (patch: TextFxPatch) => void;
 }): React.ReactElement {
+  const bt = useBilingual("studio.textEffects");
   return (
     <div className="space-y-2">
       {/* 헤더 + 기본(효과 제거) */}
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <Type className="size-3.5" />
-          텍스트 연출 프리셋
+          {bt("텍스트 연출 프리셋", "Text effect presets")}
         </p>
         <button
           type="button"
           onClick={() => onApply(studioTextFxPatch({}, text))}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="텍스트 효과를 제거하되 현재 글자색은 유지해요. 이전 색은 실행 취소로 복원할 수 있어요."
+          title={bt("텍스트 효과를 제거하되 현재 글자색은 유지해요. 이전 색은 실행 취소로 복원할 수 있어요.", "Removes text effects and keeps the current text color. Undo brings back the earlier color.")}
           // 고급 조판 디스클로저 안에서만 보이므로 advanced. 선언이 없으면 밀도 감사가
           // unclassified-control 로 잡는다(그게 이 속성이 있는 이유다).
           data-inspector-control-id="typography.fx.reset"
           data-inspector-priority="advanced"
         >
           <RotateCcw className="size-3.5" />
-          기본
+          {bt("기본", "Default")}
         </button>
       </div>
 
       {/* 프리셋 칩 — reset 후 적용해 절대값으로 덮어쓴다(누적 아님). */}
       <div className="flex flex-wrap gap-1.5">
-        {TEXT_FX_PRESETS.map((preset) => (
+        {TEXT_FX_PRESETS.map((preset) => ({ ...preset, ...studioTextFxCopy(bt, preset) })).map((preset) => (
           <button
             key={preset.id}
             type="button"

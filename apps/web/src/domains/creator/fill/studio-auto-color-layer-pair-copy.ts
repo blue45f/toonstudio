@@ -23,7 +23,7 @@ const COPY = {
   changed: ["원본이나 문서 상태가 바뀌어 두 레이어를 적용하지 못했어요. 다시 계획해 주세요.", "The source or document changed, so the two layers could not be applied. Make a new plan."],
   applied: ["투명 선화·밑색 레이어 생성 · 원본은 숨김 보존 · 실행 취소 한 번으로 복원", "Created transparent line art and base color · original hidden and preserved · restore with one undo"],
   backgroundName: ["배경 밑색", "Background color"],
-  hintSkew: ["힌트 이미지 입력은 기울이기를 적용하지 않은 레이어에서 사용할 수 있어요.", "Image hints require layers without skew."],
+  hintSkew: ["힌트 이미지 입력은 기울이기를 적용하지 않은 레이어에서 사용할 수 있어요.", "Image hints require layers without a slant."],
   transparentHint: ["힌트 이미지는 투명 바탕에 불투명한 색 표시를 넣어 주세요.", "Use opaque color marks on a transparent hint image."],
   characterConflict: ["같은 캐릭터 영역에 서로 다른 힌트 색이 있어요. 하나의 색으로 정리해 주세요.", "The same character region has different hint colors. Keep one color per region."],
   backgroundConflict: ["같은 배경 영역에 서로 다른 힌트 색이 있어요. 하나의 색으로 정리해 주세요.", "The same background region has different hint colors. Keep one color per region."],

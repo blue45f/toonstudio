@@ -36,8 +36,8 @@ import { suppressNextStudioToolHintFocus } from "./inspector/tool-hint-focus-sup
 import { studioUiDensityAllows } from "./studio-ui-density";
 import type { DrawMode, DrawShapeKind } from "./workspace/editor-tool-model";
 
-import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 type StudioRailToolDefinition = StudioRailToolButtonProps & { [key: `data-${string}`]: string | boolean | undefined };
 
@@ -195,6 +195,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
     viewTransformSuppressed,
     viewTool,
   } = snapshot;
+  const bt = useBilingual("studio.toolRail");
   const railMoreDialogId = useId();
   const [railMoreQuery, setRailMoreQuery] = useState("");
   const [toolbarBeforeShowAll, setToolbarBeforeShowAll] = useState<StudioToolbarPreferences | null>(null);
@@ -586,9 +587,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
                   disarmAllPixelTools();
                   returnToSelectTool();
                   setMenu(null);
-                  announceDrawingShortcut(
-                    "변형할 요소를 클릭해 선택한 뒤 모서리 핸들로 크기를 조절하세요",
-                  );
+                  announceDrawingShortcut(bt("변형할 요소를 클릭해 선택한 뒤 모서리 핸들로 크기를 조절하세요", "Click the item to transform, then drag its corner handles"));
                   return;
                 }
                 openPixelSelectionTransform();
@@ -816,9 +815,9 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
                 const next = !quickShapeActive;
                 if (next) {
                   activateDrawTool("pen");
-                  announceDrawingShortcut("스마트 도형 켜짐 · 그려서 손을 떼면 다듬어요");
+                  announceDrawingShortcut(bt("스마트 도형 켜짐 · 그려서 손을 떼면 다듬어요", "Smart shapes on · let go to tidy the shape"));
                 } else {
-                  announceDrawingShortcut("스마트 도형 꺼짐");
+                  announceDrawingShortcut(bt("스마트 도형 꺼짐", "Smart shapes off"));
                 }
                 setQuickShapeActive(next);
                 setMenu(null);
@@ -872,7 +871,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
                   : "댓글 핀 배치",
 "description": commentPinArmed
                 ? "댓글 핀 놓기를 취소하고 쓰던 편집 도구로 돌아가요."
-                : `캔버스에서 댓글을 남길 위치를 클릭하세요. ${formattedCommentShortcut ? `${formattedCommentShortcut}로 바로 시작하고, ` : ""}⇧·C로 핀을 숨길 수 있어요.`,
+                : `캔버스에서 댓글을 남길 위치를 클릭하세요. ${formattedCommentShortcut ? resolveJosa`${formattedCommentShortcut}(으)로 바로 시작하고, ` : ""}⇧·C로 핀을 숨길 수 있어요.`,
 "aria-keyshortcuts": commentShortcut || undefined,
 "hintPreview": commentPinArmed ? "dismiss" : "comment",
 "active": commentPinArmed,
@@ -890,9 +889,9 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
                 setPerspectiveRulerActive(next);
                 if (next) {
                   activateDrawTool("pen");
-                  announceDrawingShortcut("투시도 켜짐 · 소실점 방향으로 펜 선을 맞춰요");
+                  announceDrawingShortcut(bt("투시도 켜짐 · 소실점 방향으로 펜 선을 맞춰요", "Perspective on · lines follow the vanishing points"));
                 } else {
-                  announceDrawingShortcut("투시도 꺼짐");
+                  announceDrawingShortcut(bt("투시도 꺼짐", "Perspective off"));
                 }
                 setMenu(null);
               }
@@ -994,7 +993,7 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
     <div className="relative flex w-full flex-col items-center gap-1" data-studio-tool-rail-settings="true">
       <button type="button" id={railMoreTriggerId}
         onMouseEnter={preloadStudioAllToolsCatalog} onFocus={preloadStudioAllToolsCatalog}
-        aria-label="전체 도구" aria-controls={railMoreOpen ? railMoreDialogId : undefined}
+        aria-label={bt("전체 도구", "All tools")} aria-controls={railMoreOpen ? railMoreDialogId : undefined}
         aria-expanded={railMoreOpen} aria-haspopup="dialog" data-vibrant-accent="layers"
         data-vibrant-active={railMoreOpen ? "true" : "false"}
         className="studio-vibrant-touch-target studio-vibrant-ink-bloom studio-vibrant-press studio-vibrant-anchor-trigger studio-vibrant-keep-all flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-lg text-fg-2 hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
@@ -1006,10 +1005,10 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
             if (rect) setRailMorePosition(measureStudioRailMorePosition(rect));
           }
           setRailMoreOpen((value) => !value);
-        }}><LayoutGrid size={22} strokeWidth={1.75} aria-hidden /><span className="text-xs">전체</span></button>
-      <button type="button" aria-label="도구막대 구성" data-vibrant-accent="neutral"
+        }}><LayoutGrid size={22} strokeWidth={1.75} aria-hidden /><span className="text-xs">{bt("전체", "All")}</span></button>
+      <button type="button" aria-label={bt("도구막대 구성", "Set up the toolbar")} data-vibrant-accent="neutral"
         className="studio-vibrant-touch-target studio-vibrant-press studio-vibrant-keep-all flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-lg text-fg-2 hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-        onClick={openConfiguration}><Settings2 size={22} strokeWidth={1.75} aria-hidden /><span className="text-xs">구성</span></button>
+        onClick={openConfiguration}><Settings2 size={22} strokeWidth={1.75} aria-hidden /><span className="text-xs">{bt("구성", "Set up")}</span></button>
       {railMoreOpen && typeof document !== "undefined" ? createPortal(
         <div ref={railMoreDialogRef} id={railMoreDialogId} role="dialog" aria-modal="false"
           aria-labelledby={railMoreTitleId} tabIndex={-1} data-studio-shortcut-boundary="true"
@@ -1019,10 +1018,10 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
           <header className="mb-2 flex shrink-0 items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <LayoutGrid size={22} strokeWidth={1.75} aria-hidden className="shrink-0 text-fg-2" />
-              <div><h2 id={railMoreTitleId} className="text-sm font-semibold">전체 도구</h2>
-                <p className="text-xs tabular-nums text-fg-2" aria-live="polite">고정 {visibleRailIds.length} · 전체 {STUDIO_RAIL_TOOL_CATALOG.length}</p></div>
+              <div><h2 id={railMoreTitleId} className="text-sm font-semibold">{bt("전체 도구", "All tools")}</h2>
+                <p className="text-xs tabular-nums text-fg-2" aria-live="polite">{formatI18nTemplate(bt("고정 {pinned} · 전체 {all}", "Pinned {pinned} · all {all}"), { pinned: visibleRailIds.length, all: STUDIO_RAIL_TOOL_CATALOG.length })}</p></div>
             </div>
-            <button type="button" aria-label="전체 도구 닫기" onClick={closeRailMoreAndRestoreFocus} className="studio-vibrant-touch-target studio-vibrant-press grid size-11 place-items-center rounded-lg hover:bg-raised"><X size={18} aria-hidden /></button>
+            <button type="button" aria-label={bt("전체 도구 닫기", "Close all tools")} onClick={closeRailMoreAndRestoreFocus} className="studio-vibrant-touch-target studio-vibrant-press grid size-11 place-items-center rounded-lg hover:bg-raised"><X size={18} aria-hidden /></button>
           </header>
           <div className="min-h-0 overflow-y-auto overscroll-contain">
             <StudioAllToolsCatalog definitions={railToolDefinitions} pinned={visibleRailIds} fixed={pinnedToolHost ? STUDIO_DRAWING_RAIL_FIXED_IDS : undefined} query={railMoreQuery} onQuery={setRailMoreQuery}
@@ -1030,10 +1029,10 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
               onUsed={closeRailMoreAndRestoreFocus} />
           </div>
           <footer className="mt-2 flex shrink-0 flex-wrap gap-2 border-t border-line pt-2">
-            <button type="button" className="studio-vibrant-touch-target studio-vibrant-press min-h-11 rounded-lg border border-line px-3 text-xs [word-break:keep-all]" onClick={() => changePins(pinAllStudioToolbarTools(toolbar))}>모든 도구 고정</button>
+            <button type="button" className="studio-vibrant-touch-target studio-vibrant-press min-h-11 rounded-lg border border-line px-3 text-xs [word-break:keep-all]" onClick={() => changePins(pinAllStudioToolbarTools(toolbar))}>{bt("모든 도구 고정", "Pin all tools")}</button>
             {toolbarBeforeShowAll ? <button type="button" className="studio-vibrant-touch-target studio-vibrant-press min-h-11 rounded-lg border border-line px-3 text-xs [word-break:keep-all]"
-              onClick={() => changePins(toolbarBeforeShowAll, true)}>이전 구성</button> : null}
-            <button type="button" className="studio-vibrant-touch-target studio-vibrant-press min-h-11 rounded-lg border border-line px-3 text-xs [word-break:keep-all]" onClick={openConfiguration}>구성 편집</button>
+              onClick={() => changePins(toolbarBeforeShowAll, true)}>{bt("이전 구성", "Go back")}</button> : null}
+            <button type="button" className="studio-vibrant-touch-target studio-vibrant-press min-h-11 rounded-lg border border-line px-3 text-xs [word-break:keep-all]" onClick={openConfiguration}>{bt("구성 편집", "Edit the toolbar")}</button>
           </footer>
         </div>, document.body) : null}
     </div>
@@ -1042,7 +1041,7 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
   return <>
     <span ref={entryRootRef} hidden />
     <input ref={imageFileInputRef} type="file" accept={STUDIO_CANVAS_IMAGE_ACCEPT}
-      aria-label="캔버스 이미지 파일 선택" className="sr-only" tabIndex={-1}
+      aria-label={bt("캔버스 이미지 파일 선택", "Choose an image file for the canvas")} className="sr-only" tabIndex={-1}
       onChange={onPickImage} disabled={activeSurfaceReviewLocked} />
     {pinnedToolHost && createPortal(visibleRailIds.filter(id => !STUDIO_DRAWING_RAIL_FIXED_IDS.includes(id)).map(id =>
       <StudioRailToolButton key={id} {...buildVibrantRailToolProps(id, railToolDefinitions[id])} data-studio-rail-tool-id={id} showLabel />), pinnedToolHost)}
@@ -1052,7 +1051,7 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
         <StudioRailDivider data-studio-rail-group-divider="creator-modes" label="제작 모드" />
         {currentToolId && !visibleRailIds.includes(currentToolId) ? (
           <div className="col-span-full w-full border-b border-line pb-2" data-studio-unpinned-current-tool={currentToolId}>
-            <span className="block text-center text-xs text-fg-2">현재</span>
+            <span className="block text-center text-xs text-fg-2">{bt("현재", "Current")}</span>
             <StudioRailToolButton {...buildVibrantRailToolProps(currentToolId, railToolDefinitions[currentToolId])} data-studio-rail-tool-id={undefined} data-studio-current-tool-id={currentToolId} showLabel={appSettings.toolbar.view === "list"} />
           </div>
         ) : null}

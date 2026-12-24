@@ -3,6 +3,7 @@
  * Three.js 비의존 순수 데이터/연산 모듈.
  */
 
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { getUserAiSnapshot } from "@/shared/ai/user-ai-store";
 import { analyzeDialogueEmotionDetail } from "../ai/studio-ai-emotion-staging-matcher";
 import type { MultiHandGripPresetId } from "../bg3d/studio-head-guide-and-hand-sync";
@@ -270,7 +271,7 @@ export async function requestFreeGeminiSceneStaging(input: string, fetchImpl: ty
           isTrustedGeminiBaseUrl(c.baseUrl),
       )
     : undefined;
-  if (!conn) return fallback;
+  if (!conn || !isGenerativeAiOn()) return fallback;
   try {
     const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(conn.apiKey.trim())}`, {
       method: "POST", headers: { "Content-Type": "application/json" },

@@ -17,11 +17,18 @@ function subscribe(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
+const ignore = (): (() => void) => () => {};
+
+/** 글꼴이 도착한 회차. 화면 밖에 있는 동안(`listening`이 false)에는 듣지 않고, 다음에 그릴 때 맞춘다. */
+export function useStudioFontEpoch(listening = true): number {
+  return useSyncExternalStore(listening ? subscribe : ignore, () => epoch, () => 0);
+}
+
 /**
  * 캔버스에 줄 글꼴 이름. 회차가 바뀌면 이름 끝에 아무 글꼴도 아닌 이름을 붙인다.
  * 이름이 달라지므로 캔버스와 줄 나누기가 다시 재고, 앞의 글꼴이 있으므로 모양은 같다.
  */
 export function useStudioCanvasFontFamily(family: string): string {
-  const current = useSyncExternalStore(subscribe, () => epoch, () => 0);
+  const current = useStudioFontEpoch();
   return current === 0 ? family : `${family}, studio-font-${current}`;
 }

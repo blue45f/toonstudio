@@ -1,4 +1,5 @@
-import { scanMagicWandRegionFromImageData, type MagicWandRegion } from "../studio-magic-wand";
+import type { MagicWandRegion } from "../studio-magic-wand";
+import { scanMagicWandRequest } from "./magic-wand-scan";
 import {
   STUDIO_MAGIC_WAND_WORKER_PROTOCOL_VERSION,
   studioMagicWandRequestTransfers,
@@ -69,15 +70,7 @@ function runMagicWandDirect(
   signal: AbortSignal | undefined,
 ): StudioMagicWandWorkerClientResult {
   throwIfAborted(signal);
-  const region = scanMagicWandRegionFromImageData(
-    request.data,
-    request.w,
-    request.h,
-    request.startX,
-    request.startY,
-    request.tolerance,
-  );
-  return { execution: "direct", region };
+  return { execution: "direct", region: scanMagicWandRequest(request) };
 }
 
 function deserializeWorkerError(response: Extract<

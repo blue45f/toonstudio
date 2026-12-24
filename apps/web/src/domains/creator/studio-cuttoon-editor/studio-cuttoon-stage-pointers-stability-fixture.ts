@@ -211,6 +211,8 @@ export function createLiveStageStabilityHarness(
     zoomGestureRef: { current: null },
     settleZoomGestureRef: { current: vi.fn() },
     marqueeStartRef: { current: null },
+    marqueeIdsRef: { current: [] },
+    selectedIdRef: { current: null },
     pendingMarqueeRectRef: { current: null },
     nodeEditDragRef: { current: null },
     liquifyDragRef: { current: null },

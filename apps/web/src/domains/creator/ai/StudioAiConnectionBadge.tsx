@@ -3,7 +3,7 @@
  *
  * 모든 AI 패널은 제목 옆에 이 배지 하나를 달아 연결 상태를 통일 표기한다.
  * 판정 기준·전수 표는 studio-ai-connection-status.ts가 정본이다.
- * 색만으로 상태를 전하지 않도록 항상 한국어 상태 문구를 함께 렌더한다.
+ * 색만으로 상태를 전하지 않도록 항상 화면 언어의 상태 문구를 함께 렌더한다.
  */
 import {
   STUDIO_AI_CONNECTION_STATUS_META,
@@ -11,6 +11,7 @@ import {
   type StudioAiConnectionStatusKind,
 } from "./studio-ai-connection-status";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const KIND_CLASS: Readonly<Record<StudioAiConnectionStatusKind, string>> = Object.freeze({
@@ -36,6 +37,7 @@ export function StudioAiConnectionBadge({
   detail?: string;
   className?: string;
 }) {
+  const bt = useBilingual("studio.aiConnection");
   const resolved: StudioAiConnectionStatusKind =
     configured !== undefined
       ? studioAiConnectionKindForConfigured(configured)
@@ -45,14 +47,14 @@ export function StudioAiConnectionBadge({
     <span
       data-studio-ai-connection-status={resolved}
       role="status"
-      title={detail ?? meta.detailKo}
+      title={detail ?? bt(meta.detailKo, meta.detailEn)}
       className={cn(
         "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-bold leading-tight",
         KIND_CLASS[resolved],
         className,
       )}
     >
-      {label ?? meta.labelKo}
+      {label ?? bt(meta.labelKo, meta.labelEn)}
     </span>
   );
 }
@@ -69,6 +71,7 @@ export function StudioAiConnectionNotice({
   detail?: string;
   className?: string;
 }) {
+  const bt = useBilingual("studio.aiConnection");
   const resolved: StudioAiConnectionStatusKind =
     configured !== undefined
       ? studioAiConnectionKindForConfigured(configured)
@@ -81,7 +84,7 @@ export function StudioAiConnectionNotice({
     >
       <StudioAiConnectionBadge kind={resolved} />
       <span className="text-xs leading-relaxed text-fg-3">
-        {detail ?? meta.detailKo}
+        {detail ?? bt(meta.detailKo, meta.detailEn)}
       </span>
     </div>
   );

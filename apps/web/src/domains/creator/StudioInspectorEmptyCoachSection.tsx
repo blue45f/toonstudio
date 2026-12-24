@@ -3,12 +3,14 @@ import { useEffect, useRef } from "react";
 
 import { useStudioCanvasStartDockExpanded } from "./canvas/studio-canvas-start-dock-state";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function StudioInspectorEmptyCoachSection({
   model,
 }: {
   model: StudioInspectorAsideModel;
 }) {
+  const bt = useBilingual("studio.startCoach");
   const {
     activateCanvasTool,
     announceDrawingShortcut,
@@ -44,34 +46,34 @@ export function StudioInspectorEmptyCoachSection({
           className="rounded-xl border border-line bg-panel/40 p-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold tracking-tight text-fg">바로 시작</p>
+            <p className="text-xs font-bold tracking-tight text-fg">{bt("바로 시작", "Get started")}</p>
             <div aria-hidden="true" className="flex items-center gap-1 font-mono text-[11px] text-fg-3">
               <kbd className="rounded border border-line bg-card px-1.5 py-0.5 font-semibold text-fg-2">B</kbd>
-              <span>펜</span>
+              <span>{bt("펜", "Pen")}</span>
               <kbd className="ml-1 rounded border border-line bg-card px-1.5 py-0.5 font-semibold text-fg-2">V</kbd>
-              <span>선택</span>
+              <span>{bt("선택", "Select")}</span>
             </div>
           </div>
           <div className="mt-2.5 grid grid-cols-2 gap-1.5">
             <button
               type="button"
-              aria-label="펜으로 그리기"
+              aria-label={bt("펜으로 그리기", "Draw with the pen")}
               data-inspector-priority="essential"
               data-inspector-control-id="coach.pen"
               className="flex min-h-11 items-center gap-2 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-2 text-left text-xs font-semibold text-fg transition-colors hover:border-accent/70"
               onClick={() => {
                 activateCanvasTool("draw", "pen");
                 setEyedropperActive(false);
-                announceDrawingShortcut("펜 · 캔버스에 바로 그려 보세요");
+                announceDrawingShortcut(bt("펜 · 캔버스에 바로 그려 보세요", "Pen · draw right on the canvas"));
               }}
             >
               <PenTool size={14} className="shrink-0 text-accent" aria-hidden="true" />
-              <span>펜 그리기</span>
+              <span>{bt("펜 그리기", "Draw")}</span>
             </button>
             <button
               ref={imageEditButtonRef}
               type="button"
-              aria-label="이미지 편집 · 전문 도구 열기"
+              aria-label={bt("이미지 편집 · 전문 도구 열기", "Edit an image · open the pixel tools")}
               data-inspector-priority="essential"
               data-inspector-control-id="coach.image-edit"
               className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-fg"
@@ -85,19 +87,19 @@ export function StudioInspectorEmptyCoachSection({
               }}
             >
               <ImagePlus size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
-              <span>이미지 편집</span>
+              <span>{bt("이미지 편집", "Edit an image")}</span>
             </button>
           </div>
           <button
             type="button"
-            aria-label="스튜디오 사용법 따라 하기"
+            aria-label={bt("스튜디오 사용법 따라 하기", "Follow the Studio guide")}
             data-inspector-priority="essential"
             data-inspector-control-id="coach.tutorial"
             className="mt-1.5 flex min-h-11 w-full items-center gap-2 rounded-lg border border-line bg-canvas/45 px-2.5 py-2 text-left text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-fg"
             onClick={() => openFeatureTutorial(null)}
           >
             <Compass size={14} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>사용법 가이드 투어</span>
+            <span>{bt("사용법 가이드 투어", "Take the guided tour")}</span>
           </button>
         </div>
       )}

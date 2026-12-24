@@ -19,6 +19,7 @@ import {
 import { studioBrushPresetById } from "./studio-draw-ux";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { r5CreatorStatusText } from "../r5-cat1-status-i18n";
 
 const ENGINE_FAMILY_GUIDE: Readonly<Record<StudioBrushRenderFamily, {
@@ -175,7 +176,7 @@ function StudioOilProgramMatrix({
         <Layers aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-3" />
         <div className="min-w-0 text-xs leading-relaxed">
           <p className="font-semibold text-fg">
-            {presetName ? `${presetName}와 같은 조합` : "커스텀 조합"}
+            {presetName ? resolveJosa`${presetName}과(와) 같은 조합` : "커스텀 조합"}
           </p>
           <p className="mt-0.5 text-pretty text-fg-3">
             실제 유화 획에 적용되는 강모·소모·두께 구성이에요. 현재 효과 {activeCount}개

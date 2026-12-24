@@ -16,6 +16,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import Link from "@/shared/navigation/router-link";
 
 import {
@@ -205,7 +206,7 @@ export function StudioProjectTeamKanbanBridge({
       if (stageMeta) {
         setLastAnnouncement(
           bt(
-            `${stageMeta.ko} 상태를 '${statusMeta.ko}'(으)로 저장했어요.`,
+            resolveJosa`${stageMeta.ko} 상태를 '${statusMeta.ko}'(으)로 저장했어요.`,
             `Updated ${stageMeta.en} to ${statusMeta.en}.`,
           ),
         );
@@ -480,7 +481,7 @@ export function StudioProjectTeamKanbanBridge({
                     <Send size={12} aria-hidden="true" />
                     <span className="truncate">
                       {nextMeta
-                        ? bt(`${nextMeta.ko.replace(/^\d+\.\s*/u, "")}으로 인계`, `Hand off to ${nextMeta.en}`)
+                        ? bt(resolveJosa`${nextMeta.ko.replace(/^\d+\.\s*/u, "")}(으)로 인계`, `Hand off to ${nextMeta.en}`)
                         : bt("최종 승인 기록", "Record final approval")}
                     </span>
                   </button>

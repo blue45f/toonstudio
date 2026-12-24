@@ -324,6 +324,7 @@ export function useDrawingSessionSlice({
     setError,
     refuseBlockedFillTarget,
     fillLayerId: () => findAdvancedFillLayer()?.id ?? null,
+    moveAdvancedFillToChosenLayer: () => forwardSlots.moveAdvancedFillToChosenLayer(),
     setAdvancedFillPreview,
     setAdvancedFillActive,
   };

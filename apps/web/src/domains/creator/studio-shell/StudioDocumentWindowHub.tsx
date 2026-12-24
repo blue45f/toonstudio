@@ -26,6 +26,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   STUDIO_DOCUMENT_WORKSPACES,
@@ -527,7 +528,7 @@ export function StudioDocumentWindowHub({
                 <div>
                   <h3 tabIndex={-1} id={`${panelId}-quick`}>{directory.quick}</h3>
                   <p className="mt-1 text-xs text-fg-3">
-                    {bi(`${currentWorkspace.labelKo}와 함께 쓰기 좋은 화면을 바로 분리해요.`, `Open views that pair well with ${currentWorkspace.labelEn}.`)}
+                    {bi(resolveJosa`${currentWorkspace.labelKo}과(와) 함께 쓰기 좋은 화면을 바로 분리해요.`, `Open views that pair well with ${currentWorkspace.labelEn}.`)}
                   </p>
                 </div>
                 <button

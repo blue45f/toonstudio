@@ -4,6 +4,8 @@
  * custom team banned-phrase redaction, and live @unslop sanitization.
  */
 
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import {
   expandLensToChannelDraft,
   getCachedCaseInsensitivePhraseRegex,
@@ -111,7 +113,7 @@ export async function* streamFreshIdeasRemixDraft(
     };
   }
 
-  if (request.cloudEndpointUrl && typeof fetch === "function") {
+  if (request.cloudEndpointUrl && isGenerativeAiOn() && typeof fetch === "function") {
     try {
       const response = await fetch(request.cloudEndpointUrl, {
         method: "POST",

@@ -8,6 +8,7 @@
  */
 
 import {
+  ArrowLeftRight,
   Bookmark,
   ClipboardCheck,
   ClipboardPaste,
@@ -41,6 +42,7 @@ import {
   Video,
 } from "lucide-react";
 
+import { toggleStudioOpeningCompare } from "./compare/studio-opening-compare";
 import { STUDIO_EDIT_MENU_COMMANDS } from "./studio-edit-controls";
 import { studioMainMenuReason } from "./workspace/main-menu-unavailable";
 
@@ -461,10 +463,19 @@ export function buildStudioViewMenuItems({
       icon: HistoryIcon,
       shortcut: "⇧Z",
       disabled: state.viewTransformSuppressed || !state.hasSavedView,
-      separatorAfter: true,
       onSelect: () => {
         editor.restoreSavedStudioView();
       },
+    },
+    {
+      id: "compare-opening",
+      commandId: "view.compare-opening",
+      searchActivation: "execute",
+      label: "열었을 때와 비교",
+      labelEn: "Compare with when opened",
+      icon: ArrowLeftRight,
+      separatorAfter: true,
+      onSelect: toggleStudioOpeningCompare,
     },
     // 검수·미리보기 3종(타임라인·세로 스크롤·스토리보드)은 View에서 제거했다 —
     // 같은 핸들러의 문이 Animation ▸ 타임라인, Comic ▸ 스토리보드/세로 스크롤,

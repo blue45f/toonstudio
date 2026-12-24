@@ -4,7 +4,7 @@ import { acrossStudioStrokes } from "../../workspace/editor-scope";
 import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
-  STUDIO_AI_RECENT_PROMPTS_KEY, type StudioAiAssistToolId, type StudioAiRecentPromptsState,
+  initialColorizePrompt, STUDIO_AI_RECENT_PROMPTS_KEY, type StudioAiAssistToolId, type StudioAiRecentPromptsState,
   loadStudioAiRecentPrompts
 } from "../../ai/studio-ai-assist-ux";
 import { createColorizeCandidateSession } from "../../ai/studio-ai-colorize-candidates";
@@ -246,7 +246,7 @@ export function useAssetGenerationSlice({
   }, []);
   /** Composition panel draft (lifted so hub presets can fill it). */
   const [aiCompositionDraft, setAiCompositionDraft] = useState("");
-  const [aiColorizePrompt, setAiColorizePrompt] = useState("파스텔톤 웹툰 셀 채색, 부드러운 그림자와 하이라이트");
+  const [aiColorizePrompt, setAiColorizePrompt] = useState(initialColorizePrompt);
   const [aiColorizeBusy, setAiColorizeBusy] = useState(false);
   const [aiColorizeError, setAiColorizeError] = useState<string | null>(null);
   // 채색 후보·맥락 노트·참조 첨부 배선 상태. 후보는 모으는 동안 patchEl을

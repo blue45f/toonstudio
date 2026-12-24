@@ -9,6 +9,7 @@ import {
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { useT } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import "../../studio-brush-canvas-status-i18n";
 
@@ -516,7 +517,7 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
             <p className="mt-3 rounded-xl border border-line bg-panel/45 p-3 text-xs leading-relaxed text-fg-3" aria-live="polite">{message}</p>
           </section>
 
-          {library.length ? <section className={CARD}><h2 className="text-base font-bold text-fg">내 브러시 · {library.length}</h2><ul className="mt-3 space-y-2">{library.map((entry) => <li key={entry.id} className="rounded-xl border border-line bg-panel/45 p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate text-sm text-fg">{entry.name}</strong><span className="mt-0.5 block text-xs text-fg-3">{new Date(entry.updatedAt).toLocaleString()}</span></div><button type="button" className={`min-h-9 rounded-lg border border-line px-2 text-xs text-fg-3 hover:text-warn ${STUDIO_FOCUS_RING}`} onClick={() => deleteProgram(entry.id)}>삭제</button></div><button type="button" className={`${BUTTON} mt-2 w-full`} onClick={() => replace(entry.program, `"${entry.name}"을 불러왔어요.`)}>불러오기</button></li>)}</ul></section> : null}
+          {library.length ? <section className={CARD}><h2 className="text-base font-bold text-fg">내 브러시 · {library.length}</h2><ul className="mt-3 space-y-2">{library.map((entry) => <li key={entry.id} className="rounded-xl border border-line bg-panel/45 p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate text-sm text-fg">{entry.name}</strong><span className="mt-0.5 block text-xs text-fg-3">{new Date(entry.updatedAt).toLocaleString()}</span></div><button type="button" className={`min-h-9 rounded-lg border border-line px-2 text-xs text-fg-3 hover:text-warn ${STUDIO_FOCUS_RING}`} onClick={() => deleteProgram(entry.id)}>삭제</button></div><button type="button" className={`${BUTTON} mt-2 w-full`} onClick={() => replace(entry.program, resolveJosa`"${entry.name}"을(를) 불러왔어요.`)}>불러오기</button></li>)}</ul></section> : null}
 
           <section className={CARD}>
             <h2 className="text-sm font-bold text-fg">현재 선택 요약</h2>

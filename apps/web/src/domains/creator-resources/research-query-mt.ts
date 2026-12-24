@@ -1,3 +1,5 @@
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import type { ResearchQueryTranslator } from "./research-query-translation";
 
 /**
@@ -136,11 +138,13 @@ function readTranslationText(output: unknown): string | null {
 /**
  * opus-mt-ko-en 번역기를 lazy load 한다. 세션 내 1회만 시도하고 결과를 캐시한다.
  * 어떤 실패도 null로 귀결된다 — 호출자는 사전/원문 폴백으로 진행하면 된다.
+ * 생성형 AI를 꺼 두면 받지도 돌리지도 않는다. 이 null은 캐시하지 않아 다시 켜면 그때 받는다.
  * `importModule`은 테스트 주입용이며, 실사용에서는 기본 동적 import를 쓴다.
  */
 export function loadOpusMtTranslator(
   importModule: () => Promise<TransformersModuleShape | null> = importTransformers,
 ): Promise<ResearchQueryTranslator | null> {
+  if (!isGenerativeAiOn()) return Promise.resolve(null);
   translatorPromise ??= (async () => {
     const mod = await importModule();
     if (!mod) return null;
@@ -160,7 +164,7 @@ export function loadOpusMtTranslator(
       });
       if (typeof loaded !== "function") return null;
       const run = loaded as (text: string) => Promise<unknown>;
-      return async (text: string) => readTranslationText(await run(text));
+      return async (text: string) => isGenerativeAiOn() ? readTranslationText(await run(text)) : null;
     } catch {
       return null;
     }

@@ -36,7 +36,8 @@ import {
 } from "../../workspace/shared-3d-stage-document";
 import { suppressNextStudioToolHintFocus } from "../../inspector/tool-hint-focus-suppression";
 import { rememberStudioToolOperationSnapshot } from "../../workspace/tool-operation-memory";
-import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "../../drawing/vector-erase-to-intersection-apply";
+import { eraseToIntersectionLabel } from "../../drawing/vector-erase-labels";
+import { loadStudioVectorErase } from "../../drawing/vector-erase-loader";
 import {
   type Studio2dWorkspaceSurface, studioDocumentToolNavigation, studioWorkspaceDocumentIdentity
 } from "../../project/workspace-route";
@@ -63,6 +64,7 @@ import type { FilterBrushStateSlice } from "./useFilterBrushStateSlice";
 import type { BrushSymmetrySlice } from "./useBrushSymmetrySlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
 import type { LegacyStudioEditorAdapterProps } from "../../studio-legacy-editor-adapter";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface BrushMenuAndSceneAdmissionSliceDeps {
   readonly props: LegacyStudioEditorAdapterProps;
@@ -391,6 +393,8 @@ export function useBrushMenuAndSceneAdmissionSlice({
   const [eyedropperActive, setEyedropperActive] = useState(false);
   /** CSP vector eraser: click freehand ink and erase between nearest intersections. */
   const [eraseToIntersection, setEraseToIntersection] = useState(false);
+  // 켜자마자 계산 코드를 불러 둔다. 실패하면 캔버스를 누를 때 다시 부르고 그때 알린다.
+  useEffect(() => { if (eraseToIntersection) void loadStudioVectorErase().catch(() => undefined); }, [eraseToIntersection]);
   /**
    * §15.3 Vector ▸ Vector Eraser. Named rather than inlined into the options-bar
    * handler bundle because the main menu needs the same door: the chip only
@@ -403,8 +407,8 @@ export function useBrushMenuAndSceneAdmissionSlice({
     setEraseToIntersection(next);
     announceDrawingShortcut(
       next
-        ? `${STUDIO_ERASE_TO_INTERSECTION_LABEL} 켜짐`
-        : `${STUDIO_ERASE_TO_INTERSECTION_LABEL} 꺼짐`
+        ? `${eraseToIntersectionLabel()} ${translateBilingualPair("studio.vectorErase", "켜짐", "on")}`
+        : `${eraseToIntersectionLabel()} ${translateBilingualPair("studio.vectorErase", "꺼짐", "off")}`
     );
   }
   /** Auto-color canvas scribble: click/drag selected line art to drop color seeds. */

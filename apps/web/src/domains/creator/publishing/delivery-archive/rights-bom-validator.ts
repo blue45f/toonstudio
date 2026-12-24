@@ -1,14 +1,16 @@
 /**
- * Rights BOM 상업 라이선스 검증 엔진 (Fail-Closed).
+ * 납품 목록에 적은 소재의 사용 조건 확인.
  *
- * PRODUCT.md 원칙에 따라 플랫폼 납품 패키지 생성 전 사용된 폰트·브러시·3D 배경·효과·오디오
- * 소재의 상업 이용 권한, 출처 표기 충족 여부, 라이선스 만료를 검사한다.
- * 비상업(`non-commercial`), 제한(`restricted`), 미확인(`unknown`), 출처 표기 누락,
- * 기한 만료 항목이 1건이라도 있으면 상업 납품을 차단한다.
+ * 작가가 적은 폰트·브러시·3D 배경·효과·오디오의 상업 이용 여부, 출처 표기, 만료일을 본다.
+ * 비상업(`non-commercial`), 제한(`restricted`), 미확인(`unknown`), 출처 누락, 만료가
+ * 하나라도 있으면 목록을 막는다. 원고에 놓인 소재를 찾아오지는 않는다(그 일은
+ * `assets/asset-rights-projection.ts`가 한다).
  */
 
 import { isLicenseBlockedForCommercial } from "../../export/studio-commercial-preflight-gate";
 import type { StudioProjectDiagnosticAsset } from "../../project/project-diagnostics";
+
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export const DELIVERY_BOM_ASSET_CATEGORIES = Object.freeze([
   "font",
@@ -125,7 +127,7 @@ function resolveEvaluatedAt(evaluatedAt?: string): { readonly iso: string; reado
 }
 
 /**
- * 상업 납품 전 Rights BOM 소재 목록을 fail-closed 기준으로 전수 검증한다.
+ * 적은 소재를 하나도 빼지 않고 살펴, 막을 것과 알릴 것을 가른다.
  */
 export function validateDeliveryRightsBom(
   assets: readonly DeliveryRightsBomAsset[],
@@ -180,9 +182,9 @@ export function validateDeliveryRightsBom(
     } else if (seenIds.has(trimmedId)) {
       pushBlocker(
         "DUPLICATE_ASSET_ID",
-        `소재 ID '${trimmedId}'가 Rights BOM 목록에 중복 등록되어 있어요.`,
-        `Duplicate Rights BOM asset id '${trimmedId}'.`,
-        "중복된 소재 항목을 하나로 정리한 뒤 다시 패키지를 생성하세요.",
+        `소재 ID '${trimmedId}'가 목록에 두 번 적혀 있어요.`,
+        `Asset id '${trimmedId}' is listed twice.`,
+        "겹친 소재를 하나만 남기세요.",
       );
     } else {
       seenIds.add(trimmedId);
@@ -197,7 +199,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "NON_COMMERCIAL_LICENSE",
-        `비상업 전용 소재 '${displayName}'(${trimmedCode || "non-commercial"})은 상업 플랫폼 납품에 포함할 수 없어요.`,
+        resolveJosa`비상업 전용 소재 '${displayName}'(${trimmedCode || "non-commercial"})은(는) 상업 플랫폼 납품에 포함할 수 없어요.`,
         `Non-commercial asset '${displayName}' cannot be included in a commercial delivery pack.`,
         "상업적 이용이 허용된 소재로 교체하거나 원고에서 제거하세요.",
       );
@@ -205,7 +207,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "RESTRICTED_LICENSE",
-        `사용 제한 소재 '${displayName}'(${trimmedCode || "restricted"})은 납품 승인이 차단됐어요.`,
+        resolveJosa`사용이 제한된 소재 '${displayName}'(${trimmedCode || "restricted"})은(는) 납품 목록에 넣을 수 없어요.`,
         `Restricted asset '${displayName}' is blocked from platform delivery.`,
         "유효한 상업 연재 계약서를 연결하거나 허용된 대체 소재로 교체하세요.",
       );
@@ -213,8 +215,8 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "UNKNOWN_LICENSE",
-        `소재 '${displayName}'의 라이선스 코드가 확인되지 않아 안전을 위해 납품을 차단했어요.`,
-        `Asset '${displayName}' has an unverified or empty license and is blocked fail-closed.`,
+        `소재 '${displayName}'의 사용권을 아직 적지 않았어요. 사용 조건을 고르고 사용권 이름을 적어 주세요.`,
+        `Add usage terms and a license name for '${displayName}'.`,
         "정확한 라이선스 코드(예: OFL-1.1, CC0-1.0, 상업 구매 라이선스)를 확인해 입력하세요.",
       );
     } else if (codeIsRestricted) {
@@ -248,7 +250,7 @@ export function validateDeliveryRightsBom(
           "ATTRIBUTION_MISSING",
           `출처 표기 필수 소재 '${displayName}'의 출처 문구가 누락되어 납품이 차단됐어요.`,
           `Attribution text is required for '${displayName}' before delivery.`,
-          "권리자와 출처 문구(예: '배경 제공: ○○ / CC-BY 4.0')를 입력해 증명서에 포함하세요.",
+          "권리자와 출처 문구(예: '배경 제공: ○○ / CC-BY 4.0')를 적으세요.",
         );
       } else {
         attributionSet.add(trimmedAttribution);
@@ -271,7 +273,7 @@ export function validateDeliveryRightsBom(
           "LICENSE_EXPIRED",
           `소재 '${displayName}'의 라이선스가 만료됐어요(${asset.expiresAt.slice(0, 10)}).`,
           `License for '${displayName}' expired on ${asset.expiresAt.slice(0, 10)}.`,
-          "라이선스를 갱신하고 새 만료일을 반영한 뒤 납품 패키지를 다시 생성하세요.",
+          "사용권을 갱신하고 새 만료일을 적으세요.",
         );
       } else if (expiresMs - evaluatedAtMs <= THIRTY_DAYS_MS) {
         const daysLeft = Math.max(1, Math.ceil((expiresMs - evaluatedAtMs) / (24 * 60 * 60 * 1000)));

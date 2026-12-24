@@ -911,9 +911,9 @@ function assertCanonicalDocument(document: StudioAiProvenanceDocument): void {
   }
 }
 
-function canonicalRequiredText(value: unknown, maxCodeUnits: number, label: string): string {
+function canonicalRequiredText(value: unknown, maxCodeUnits: number, objectPhrase: string): string {
   const text = normalizeText(value, maxCodeUnits);
-  if (!text) throw new Error(`${label}을(를) 입력해 주세요.`);
+  if (!text) throw new Error(`${objectPhrase} 입력해 주세요.`);
   return text;
 }
 
@@ -942,11 +942,11 @@ function canonicalizeInputOperation(
   if (status === "pending" || status === "succeeded") error = undefined;
   const seed = canonicalSeed(input.seed);
   const operation: StudioAiOperation = {
-    id: canonicalRequiredText(input.id, STUDIO_AI_PROVENANCE_LIMITS.maxIdCodeUnits, "AI 작업 ID"),
+    id: canonicalRequiredText(input.id, STUDIO_AI_PROVENANCE_LIMITS.maxIdCodeUnits, "AI 작업 ID를"),
     kind,
     task: input.task,
-    provider: canonicalRequiredText(input.provider, STUDIO_AI_PROVENANCE_LIMITS.maxProviderCodeUnits, "AI 제공자"),
-    model: canonicalRequiredText(input.model, STUDIO_AI_PROVENANCE_LIMITS.maxModelCodeUnits, "AI 모델"),
+    provider: canonicalRequiredText(input.provider, STUDIO_AI_PROVENANCE_LIMITS.maxProviderCodeUnits, "AI 제공자를"),
+    model: canonicalRequiredText(input.model, STUDIO_AI_PROVENANCE_LIMITS.maxModelCodeUnits, "AI 모델을"),
     transport: input.transport,
     promptVersion: input.promptVersion,
     prompt: buildPromptProvenance(input.prompt, kind, options.retainRawPrompt === true),
@@ -962,7 +962,7 @@ function canonicalizeInputOperation(
     references: [...(input.references ?? [])],
     ...(seed ? { seed } : {}),
     ...(input.requestId
-      ? { requestId: canonicalRequiredText(input.requestId, STUDIO_AI_PROVENANCE_LIMITS.maxRequestIdCodeUnits, "AI 요청 ID") }
+      ? { requestId: canonicalRequiredText(input.requestId, STUDIO_AI_PROVENANCE_LIMITS.maxRequestIdCodeUnits, "AI 요청 ID를") }
       : {}),
     ...(error ? { error } : {}),
   };
@@ -1015,15 +1015,15 @@ export function updateStudioAiOperation(
         );
   const provider = patch.provider === undefined
     ? current.provider
-    : canonicalRequiredText(patch.provider, STUDIO_AI_PROVENANCE_LIMITS.maxProviderCodeUnits, "AI 제공자");
+    : canonicalRequiredText(patch.provider, STUDIO_AI_PROVENANCE_LIMITS.maxProviderCodeUnits, "AI 제공자를");
   const model = patch.model === undefined
     ? current.model
-    : canonicalRequiredText(patch.model, STUDIO_AI_PROVENANCE_LIMITS.maxModelCodeUnits, "AI 모델");
+    : canonicalRequiredText(patch.model, STUDIO_AI_PROVENANCE_LIMITS.maxModelCodeUnits, "AI 모델을");
   const requestId = patch.requestId === undefined
     ? current.requestId
     : patch.requestId === null
       ? undefined
-      : canonicalRequiredText(patch.requestId, STUDIO_AI_PROVENANCE_LIMITS.maxRequestIdCodeUnits, "AI 요청 ID");
+      : canonicalRequiredText(patch.requestId, STUDIO_AI_PROVENANCE_LIMITS.maxRequestIdCodeUnits, "AI 요청 ID를");
   const seed = patch.seed === undefined ? current.seed : canonicalSeed(patch.seed);
   const next: StudioAiOperation = StudioAiOperationSchema.parse({
     ...current,

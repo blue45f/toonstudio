@@ -522,14 +522,14 @@ export function computeDeploySecretMapSummary(snapshot: DeploySecretMapSnapshot)
             alerts.push({
               id: `pair-${pairKey}`, severity: "error", code: "pair-fingerprint-mismatch",
               envNames: [entry.envName, mate.envName],
-              messageKo: `${entry.envName}(${entry.fingerprint})와 ${mate.envName}(${mate.fingerprint}) 짝 지문이 다릅니다. ${pairImpactCopyKo(entry.envName, mate.envName)}`,
+              messageKo: `${entry.envName}(${entry.fingerprint})·${mate.envName}(${mate.fingerprint}) 짝 지문이 다릅니다. ${pairImpactCopyKo(entry.envName, mate.envName)}`,
               recommendedCommand: snapshot.localSyncCommand,
             });
           } else if (eitherPresent && (!bothPresent || !entry.fingerprint || !mate.fingerprint)) {
             alerts.push({
               id: `pair-incomplete-${pairKey}`, severity: "warn", code: "pair-incomplete",
               envNames: [entry.envName, mate.envName],
-              messageKo: `${entry.envName}와 ${mate.envName} 짝 중 한쪽만 설정되었거나 지문이 누락되었습니다. ${pairImpactCopyKo(entry.envName, mate.envName)}`,
+              messageKo: `${entry.envName}·${mate.envName} 짝 중 한쪽만 설정되었거나 지문이 누락되었습니다. ${pairImpactCopyKo(entry.envName, mate.envName)}`,
               recommendedCommand: snapshot.localSyncCommand,
             });
           }
@@ -539,13 +539,13 @@ export function computeDeploySecretMapSummary(snapshot: DeploySecretMapSnapshot)
     if (entry.cloudDeployNeeded && entry.githubSyncStatus === "missing") {
       alerts.push({
         id: `gh-missing-${entry.id}`, severity: "warn", code: "github-sync-drift", envNames: [entry.envName],
-        messageKo: `클라우드 필수 키 ${entry.envName}가 GitHub production-deploy에 동기화되지 않았습니다.`,
+        messageKo: `클라우드 필수 키 ${entry.envName} 값이 GitHub production-deploy에 동기화되지 않았습니다.`,
         recommendedCommand: entry.oneLineSyncCommand,
       });
     } else if (entry.cloudDeployNeeded && snapshot.mode === "local-vault-linked" && entry.localStatus !== "present") {
       alerts.push({
         id: `local-missing-${entry.id}`, severity: "warn", code: "required-cloud-missing", envNames: [entry.envName],
-        messageKo: `로컬 저장소에서 클라우드 필수 키 ${entry.envName}가 비어 있거나 예시값 상태입니다.`,
+        messageKo: `로컬 저장소에서 클라우드 필수 키 ${entry.envName} 값이 비어 있거나 예시값 상태입니다.`,
         recommendedCommand: entry.oneLineSyncCommand,
       });
     }
