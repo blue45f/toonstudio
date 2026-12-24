@@ -94,22 +94,49 @@ function lastFinalConsonant(before: string): number | null {
   return /[%°×]/u.test(last) ? NO_FINAL : null;
 }
 
-/**
- * 완성된 문장에 있는 두 벌 조사를 모두 하나로 바꾼다. 조사 표기가 없는 글(영어 문장 등)은 그대로 돌려준다.
- * 앞말이 다른 태그에 있어 한 문자열로 이을 수 없을 때만 그 말을 `precedingText`로 넘긴다.
- */
-export function resolveJosa(text: string, precedingText = ""): string {
+/** 두 벌 조사를 차례로 고른다. 읽는 소리를 모르면 `choice`가 null이고 표기를 그대로 둔다. */
+function replaceJosaMarks(
+  text: string,
+  precedingText: string,
+  onMark?: (head: string, mark: string, choice: string | null) => void,
+): string {
   let resolved = "";
   let cursor = 0;
   for (const match of text.matchAll(JOSA_MARK)) {
     const head = resolved + text.slice(cursor, match.index);
     // 맥에서 온 파일 이름은 한글이 자모로 풀려 있다.
     const final = standsAlone(head) ? null : lastFinalConsonant((precedingText + head).normalize("NFC"));
-    if (final === null) continue;
     const [withFinal, withoutFinal] = JOSA_PAIRS[match[0]];
     const short = final === NO_FINAL || (final === FINAL_RIEUL && withFinal === "으로");
-    resolved = head.trimEnd() + (short ? withoutFinal : withFinal);
+    const choice = final === null ? null : short ? withoutFinal : withFinal;
+    onMark?.(head, match[0], choice);
+    if (choice === null) continue;
+    resolved = head.trimEnd() + choice;
     cursor = match.index + match[0].length;
   }
   return resolved + text.slice(cursor);
+}
+
+/**
+ * 완성된 문장에 있는 두 벌 조사를 모두 하나로 바꾼다. 조사 표기가 없는 글(영어 문장 등)은 그대로 돌려준다.
+ * 앞말이 다른 태그에 있어 한 문자열로 이을 수 없을 때만 그 말을 `precedingText`로 넘긴다.
+ */
+export function resolveJosa(text: string, precedingText = ""): string {
+  return replaceJosaMarks(text, precedingText);
+}
+
+/** 글에 있는 두 벌 조사와 바로 앞말. `choice`가 null이면 `resolveJosa`를 거쳐도 두 벌로 남는다. */
+export interface JosaMark {
+  readonly word: string;
+  readonly mark: string;
+  readonly choice: string | null;
+}
+
+/** 작가의 글을 내보내기 전에 두 벌 조사가 남았는지 살필 때 쓴다. */
+export function findJosaMarks(text: string): JosaMark[] {
+  const marks: JosaMark[] = [];
+  replaceJosaMarks(text, "", (head, mark, choice) => {
+    marks.push({ word: head.trimEnd().split(/\s/u).at(-1) ?? "", mark, choice });
+  });
+  return marks;
 }

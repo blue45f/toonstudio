@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { resolveJosa } from "./resolve-josa";
+import { findJosaMarks, resolveJosa } from "./resolve-josa";
 
 /** 앞말 하나를 네 조사와 (으)로에 붙여 본다: 은는·이가·을를·과와·(으)로 순서. */
 function allFive(word: string): string[] {
@@ -189,6 +189,19 @@ describe("두 벌로 적힌 조사를 하나로 고르기", () => {
     expect(resolveJosa("이(가) 주요 지표에서 앞서요.", "바다")).toBe("가 주요 지표에서 앞서요.");
     expect(resolveJosa("(으)로 검색 중이에요.", "‘서울’")).toBe("로 검색 중이에요.");
     expect(resolveJosa("이(가) 앞서고 강은(는) 뒤져요.", "바다")).toBe("가 앞서고 강은 뒤져요.");
+  });
+
+  it("두 벌 조사를 차례로 찾아 앞말과 고른 조사를 알려 주고, 고르지 못한 것은 null로 남긴다", () => {
+    const text = "하루은(는) Mark를(을) 불렀다. 작가(이)라면 안다. Luke이(가) 왔다.";
+    const expected = [
+      { word: "하루", mark: "은(는)", choice: "는" },
+      { word: "Mark", mark: "를(을)", choice: null },
+      { word: "Luke", mark: "이(가)", choice: null },
+    ];
+    expect(findJosaMarks(text)).toEqual(expected);
+    // 전역 정규식의 위치가 남아 두 번째부터 결과가 달라지는 일이 없어야 한다.
+    expect(findJosaMarks(text)).toEqual(expected);
+    expect(findJosaMarks("조사 표기가 없다")).toEqual([]);
   });
 
   it("첫 화면 묶음에 들어가도 되게 아무 모듈도 불러오지 않는다", () => {

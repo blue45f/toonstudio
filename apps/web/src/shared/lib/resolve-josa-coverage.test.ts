@@ -71,7 +71,6 @@ const LEFT_ON_PURPOSE: Readonly<Record<string, { readonly atMost: number; readon
   "shared/lib/resolve-josa.ts": { atMost: 11, reason: "바꿀 표기를 적은 표" },
   "domains/creator-resources/resource-status-i18n.ts": { atMost: 1, reason: "검색어가 다른 태그에 있어 TranslatedQueryNotice가 검색어와 함께 푼다" },
   "domains/creator/editorial-remix/channel-drafts/distribution-quality.ts": { atMost: 4, reason: "작가 글에 남은 표기를 알려 주는 설명" },
-  "domains/creator/editorial-remix/lenses/continuity-term-guard.ts": { atMost: 6, reason: "작가 글에서 찾아낸 표기와 견주는 값" },
 };
 
 interface Finding {
