@@ -189,6 +189,13 @@ function isRestorable(stored: string | StudioAutosaveSqliteSnapshot): boolean {
   }
 }
 
+/** 그림 밖의 글이 이보다 긴 저장본은 붙잡아 두지 않는다. 획이 많은 쪽은 좌표를 글로 적은 것이 원고의 몇 배라, 두면 그만큼을 내내 쓴다. */
+const KEPT_TEXT_MAX_LENGTH = 1_000_000;
+
+function isSmallBesidesPictures({ payload }: StudioAutosaveSqliteSnapshot): boolean {
+  return payload.reduce((total, { text, verbatim }) => total + (verbatim ? 0 : text.length), 0) <= KEPT_TEXT_MAX_LENGTH;
+}
+
 async function archiveCurrentEnvelope(
   database: Pick<StudioLocalDatabase, "kvGet" | "kvSet">,
   key: string,
@@ -239,7 +246,7 @@ export function createStudioAutosaveSqliteStore(
   const mutations = new Map<string, MutationGroup>();
   const unsupportedKeys = new Map<string, StudioAutosaveUnsupportedVersionError>();
   const checkedRecoveryKeys = new Set<string>();
-  /** 마지막으로 확정한 저장본 하나. 다음 저장이 복구본으로 옮길 때 내용을 다시 해석하지 않으려고 둔다. */
+  /** 마지막으로 확정한 저장본 하나. 다음 저장이 복구본으로 옮길 때 내용을 다시 해석하지 않으려고 둔다. 그림 밖의 글이 길면 두지 않는다. */
   let committed: StudioAutosaveSqliteSnapshot | null = null;
 
   function mutate(
@@ -364,7 +371,7 @@ export function createStudioAutosaveSqliteStore(
         }
         if (!isCurrent()) return;
         await commitPrimary(envelope);
-        if (isCurrent()) committed = snapshot;
+        if (isCurrent()) committed = isSmallBesidesPictures(snapshot) ? snapshot : null;
       });
     },
 

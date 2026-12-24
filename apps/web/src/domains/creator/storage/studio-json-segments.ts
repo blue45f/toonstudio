@@ -58,7 +58,8 @@ function isPlainContainer(value: object): boolean {
 
 /**
  * 긴 문자열이 든 객체를 찾는다. 놓친 값은 JSON.stringify 가 통째로 적으므로 글은 언제나 같다.
- * 숫자로 시작하는 배열은 좌표·필압 목록이라 들여다보지 않는다.
+ * 숫자로 시작하는 배열은 좌표·필압 목록이라 들여다보지 않는다. 첫 칸을 `value[0]` 으로 읽으면 V8 이 최적화하면서
+ * 열어 둔 원고의 숫자 목록을 자리를 두 배 쓰고 느린 형식으로 바꿔 버리므로 `at` 으로 읽는다.
  */
 function holdsVerbatimText(value: object, holders: Map<object, boolean>): boolean {
   const known = holders.get(value);
@@ -72,7 +73,7 @@ function holdsVerbatimText(value: object, holders: Map<object, boolean>): boolea
       : typeof entry === "object" && entry !== null && holdsVerbatimText(entry, holders)) found = true;
   };
   if (!Array.isArray(value)) for (const key of Object.keys(value)) inspect(key, Reflect.get(value, key));
-  else if (typeof value[0] !== "number") value.forEach((entry, index) => inspect(index, entry));
+  else if (typeof value.at(0) !== "number") value.forEach((entry, index) => inspect(index, entry));
   if (!found || typeof Reflect.get(value, "toJSON") === "function") return false;
   holders.set(value, true);
   return true;

@@ -247,6 +247,19 @@ describe("SQLite 복구본 돌리기", () => {
     expect(database.rows.get(RECOVERY_KEY) === beforeThird).toBe(true);
   });
 
+  it("그림 밖의 글이 긴 저장본은 붙잡아 두지 않고, 다음 저장이 적어 둔 행을 다시 해석한다", async () => {
+    const database = memoryDatabase();
+    const store = createStudioAutosaveSqliteStore(database);
+    const drawn = (index: number) => saved(index, [
+      image("a", FIRST), { id: "s", type: "draw", points: Array.from({ length: 200_000 }, (_, point) => point + 0.25) },
+    ]);
+    await store.write(KEY, drawn(0));
+    await store.write(KEY, drawn(1));
+    const beforeThird = database.rows.get(KEY);
+    expect(await longestParsedText(() => store.write(KEY, drawn(2)))).toBe(beforeThird?.length);
+    expect(database.rows.get(RECOVERY_KEY) === beforeThird).toBe(true);
+  });
+
   it("다른 기록이 끼어들면 두 행을 모두 다시 확인한다", async () => {
     const database = memoryDatabase();
     const store = createStudioAutosaveSqliteStore(database);
