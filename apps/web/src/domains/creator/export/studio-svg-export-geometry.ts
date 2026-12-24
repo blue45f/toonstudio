@@ -57,21 +57,6 @@ export function nodeTransform(x: number, y: number, rotation?: number, skew?: Sk
   return parts.length > 0 ? parts.join(" ") : undefined;
 }
 
-export interface SvgBox { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
-
-/** `nodeTransform`으로 돌리고 기울인 칸을 감싸는 원고 좌표의 칸. 돌리지 않은 묶음에 다는 필터의 범위를 잰다. */
-export function placedBox(node: { readonly x: number; readonly y: number; readonly rotation?: number } & SkewFields, box: SvgBox): SvgBox {
-  const turn = ((node.rotation ?? 0) * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
-  const tanX = skewDegToKonva(node.skewX ?? 0), tanY = skewDegToKonva(node.skewY ?? 0);
-  const corners = [box.x, box.x + box.width].flatMap((left) => [box.y, box.y + box.height].map((top) => {
-    const x = left + tanX * top, y = tanY * left + top;
-    return { x: node.x + x * cos - y * sin, y: node.y + x * sin + y * cos };
-  }));
-  const xs = corners.map((corner) => corner.x), ys = corners.map((corner) => corner.y);
-  const x = Math.min(...xs), y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
-
 /** 평탄 포인트 → path d("M x0 y0 L x1 y1 ...") — closed 면 "Z" 로 닫는다. */
 export function pointsToPathD(points: readonly number[], closed = false): string {
   if (points.length < 2) return "";

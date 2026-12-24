@@ -35,6 +35,7 @@ import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioText
 import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWidth } from "../lettering/studio-text-path";
 import { resolveStudioTextShapeFlow } from "../lettering/studio-text-shape-flow";
 import { legacyTextGradientToSpec } from "../workspace/gradient-engine";
+import { placedBox } from "../workspace/placed-box";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   layoutVerticalText,
@@ -55,7 +56,6 @@ import {
   escapeXml,
   fmt,
   nodeTransform,
-  placedBox,
   pointsToPathD,
 } from "./studio-svg-export-geometry";
 import { nextId } from "./studio-svg-export-png";

@@ -302,6 +302,29 @@ describe("컷을 옮기면 그림이 어긋나거나 가려질 때", () => {
     expect(lower.y).toBeGreaterThanOrEqual(said.y + 120);
   });
 
+  it.each([
+    { how: "네 줄짜리 해설을 터지는 컷 아래에 놓았을", first: "컷 1 · 섬광 폭발", second: 1_120, extra: { text: "그날 밤\n아무도\n돌아오지\n않았다", y: 650 }, bottom: 650 + 4 * 28 * 1.4 },
+    { how: "세 줄짜리 해설을 넓은 여백 가운데에 놓았을", first: "컷 1 · 방", second: 1_020, extra: { text: "그날 밤\n아무도\n오지 않았다", y: 760 }, bottom: 760 + 3 * 28 * 1.4 },
+    { how: "상자 너비에서 저절로 줄이 바뀔", first: "컷 1 · 섬광 폭발", second: 1_120, extra: { text: "가".repeat(60), y: 650, width: 280 }, bottom: 650 + 4 * 28 * 1.4 },
+    { how: "세로로 쓴 해설을 놓았을", first: "컷 1 · 방", second: 1_220, extra: { text: "아무도오지않은밤이었다", y: 650, vertical: true, width: 300 }, bottom: 650 + 11 * 28 * 0.9 },
+  ])("$how 때도 다음 컷이 글을 덮지 않는다", ({ first, second, extra, bottom }) => {
+    const words = { id: "words", type: "text", x: 160, width: 400, fontSize: 28, lineHeight: 1.4, fill: "#111111", rotation: 0, ...extra } as unknown as El;
+    const { next } = press({ ...page([]), elements: [cut("c1", first, 120), cut("c2", "컷 2 · 방", second), words] });
+    const shift = byId<El & { y: number }>(next, "words").y - extra.y, below = byId<FrameEl & El>(next, "c2").y;
+    expect(below).toBeLessThan(second);
+    expect(below).toBeGreaterThanOrEqual(bottom + shift);
+  });
+
+  it("돌려 놓은 말풍선도 돌린 자리까지 덮지 않는다", () => {
+    for (const rotation of [25, 90]) {
+      const turned = bubble("say", 640, { x: 360, width: 400, height: 80, rotation });
+      const { next } = press({ ...page([]), elements: [cut("c1", "컷 1 · 방", 120), cut("c2", "컷 2 · 방", 1_320), turned] });
+      const angle = rotation * Math.PI / 180, bottom = byId<El & { y: number }>(next, "say").y + 400 * Math.sin(angle) + 80 * Math.cos(angle);
+      expect(byId<FrameEl & El>(next, "c2").y).toBeLessThan(1_320);
+      expect(byId<FrameEl & El>(next, "c2").y).toBeGreaterThanOrEqual(bottom);
+    }
+  });
+
   it("나란히 놓인 컷과 컷 안의 작은 컷은 놓인 모양 그대로 옮긴다", () => {
     const elements = [
       cut("top", "컷 1 · 섬광 폭발", 120), cut("left", "컷 2 · 방", 840, { width: 300 }), cut("right", "컷 3 · 방", 860, { x: 372, width: 300 }),

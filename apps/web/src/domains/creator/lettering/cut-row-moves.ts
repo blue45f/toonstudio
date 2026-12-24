@@ -13,38 +13,11 @@ import { formatFrameFolderGroupName } from "../studio-frame-folder";
 import { panelContainingBounds, type StudioElementBoundsRect } from "../workspace/element-geometry";
 import { mapStudioTailPoints, translateStudioElementBody, type StudioPagePoint } from "../workspace/element-translate";
 
+import { clipBoxOf, isNumber, seenBoxOf, type CutRowElement } from "./cut-row-element";
 import { nearestRow, placeGutterPieces, type CutStroke, type GutterItem } from "./gutter-pieces";
-import { resolveElementSpeakerMouthPoint } from "./studio-bubble-viewport-tail-snap";
 
 import type { FrameEl } from "../studio-element-model";
 import type { SpatialFrame } from "./studio-dialogue-batch";
-
-/** 자리를 정할 때 보는 칸. 캔버스의 요소와 대본에서 만든 요소가 모두 이 모양이다. */
-export interface CutRowElement {
-  readonly id: string;
-  readonly type: string;
-  readonly name?: string;
-  readonly x?: number;
-  readonly y?: number;
-  readonly width?: number;
-  readonly height?: number;
-  readonly fontSize?: number;
-  readonly points?: readonly number[];
-  readonly hidden?: boolean;
-  readonly noClip?: boolean;
-  readonly clipBelow?: boolean;
-  readonly clipToBelow?: boolean;
-  readonly adjustmentLayer?: { readonly scope: string };
-  readonly groupId?: string;
-  readonly frameId?: string;
-  readonly frameClipId?: string;
-  readonly src?: string;
-  readonly flipped?: boolean;
-  readonly flippedY?: boolean;
-  readonly blendMode?: string;
-  readonly layerRole?: string;
-  readonly fillReference?: boolean;
-}
 
 /** 그림에서 색이 있는 자리. 그림의 너비와 높이를 1로 본 값이다. */
 export interface CutSheetInk {
@@ -112,32 +85,6 @@ const STAYS: Place = { rows: [] };
 
 /** 요소 하나만 보고 안 것. 여백의 것은 곁의 것과 함께 봐야 하고, 클리핑한 것은 아래 그림의 자리를 따른다. */
 type Spot = { readonly place: Place } | { readonly loose: StudioElementBoundsRect } | { readonly led: number };
-
-const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-
-/** 화면이 속을 자를 컷을 고를 때 쓰는 칸과 같다. */
-function boxOf(element: CutRowElement): StudioElementBoundsRect | null {
-  const { type, points, x, y, width = 0, height = 0, fontSize = 0 } = element;
-  if (type === "draw" && points && points.length >= 2) {
-    const xs = points.filter((_, index) => index % 2 === 0), ys = points.filter((_, index) => index % 2 === 1);
-    const left = xs.reduce((least, value) => Math.min(least, value), Infinity), top = ys.reduce((least, value) => Math.min(least, value), Infinity);
-    return { x: left, y: top, w: xs.reduce((most, value) => Math.max(most, value), left) - left, h: ys.reduce((most, value) => Math.max(most, value), top) - top };
-  }
-  if (!isNumber(x) || !isNumber(y)) return null;
-  if (type === "sticker") return { x, y, w: fontSize, h: fontSize };
-  return { x, y, w: width, h: type === "text" ? fontSize * 1.4 : height };
-}
-
-/** 말풍선 꼬리가 이 요소를 가리킬 때 겨누는 점. */
-export function cutRowElementAim(element: CutRowElement): StudioPagePoint | undefined {
-  const box = boxOf(element);
-  return box ? resolveElementSpeakerMouthPoint(box, element.type) : undefined;
-}
-
-export function cutRowElementBottom(element: CutRowElement): number {
-  const box = boxOf(element);
-  return box ? box.y + box.h : 0;
-}
 
 /** 높이가 절반 넘게 겹치면 옆에 놓였거나 큰 컷 안에 든 것이다. */
 function isBeside(a: SpatialFrame, b: SpatialFrame): boolean {
@@ -209,7 +156,7 @@ export function planCutRowMoves({ elements, groups, canvasW = Infinity, canvasH 
   const linkedCut = ({ frameId, frameClipId }: CutRowElement): string | null =>
     [frameId, frameClipId].find((id) => id !== undefined && rowOfCut.has(id)) ?? null;
   const folders = readCutFolders(cutElements, elements, groups, (element) => {
-    const box = boxOf(element);
+    const box = clipBoxOf(element);
     return linkedCut(element) ?? (box && cutAt(box));
   });
   const paths = new Map(groups.map((group) => [group.id, studioCompositePathOf(group)]));
@@ -223,9 +170,9 @@ export function planCutRowMoves({ elements, groups, canvasW = Infinity, canvasH 
   const isBackdrop = ({ x, y, w, h }: StudioElementBoundsRect): boolean => y <= EDGE && (y + h >= canvasH - EDGE || (x <= EDGE && x + w >= canvasW - EDGE));
 
   /** 어느 컷에도 들지 않은 그림. 채우기와 번짐은 한 컷에만 칠해도 페이지만 한 그림으로 저장되므로 색이 있는 자리를 본다. */
-  function sheetSpot(element: CutRowElement, box: StudioElementBoundsRect): Spot {
+  function sheetSpot(element: CutRowElement, box: StudioElementBoundsRect, seen: StudioElementBoundsRect): Spot {
     const under = rowsUnder(box);
-    if (under.length < 2 || element.src === undefined) return isBackdrop(box) ? { place: STAYS } : { loose: box };
+    if (under.length < 2 || element.src === undefined) return isBackdrop(box) ? { place: STAYS } : { loose: seen };
     const sheet = { id: element.id, src: element.src }, ink = inkOf?.(sheet);
     if (!ink) return { place: { rows: under, ...(ink === undefined ? { unread: sheet } : {}) } };
     if (ink.right <= ink.left || (ink.filled && isBackdrop(box) && isGround(element))) return { place: STAYS };
@@ -252,15 +199,17 @@ export function planCutRowMoves({ elements, groups, canvasW = Infinity, canvasH 
         if (!("place" in under) || under.place.rows.length > 0) return { led: at };
       }
     }
-    const owner = linkedCut(element) ?? folders.get(element.groupId ?? "") ?? null, box = boxOf(element);
+    const owner = linkedCut(element) ?? folders.get(element.groupId ?? "") ?? null, box = clipBoxOf(element);
     if (owner !== null) return { place: { rows: [rowOfCut.get(owner)!] } };
     if (!box) return { place: STAYS };
     // 컷에 잘리지 않고 페이지를 덮는 것은 큰 컷 가운데에 놓였어도 그 컷의 것이 아니다.
     const cut = element.noClip && isBackdrop(box) ? null : cutAt(box);
-    if (cut !== null) return { place: { rows: [rowOfCut.get(cut)!], ...(element.noClip ? { outside: box } : {}) } };
+    // 컷에 잘리지 않는 것과 여백의 것은 다음 컷에 가려질 수 있어 눈에 보이는 칸으로 잰다.
+    const seen = seenBoxOf(element) ?? box;
+    if (cut !== null) return { place: { rows: [rowOfCut.get(cut)!], ...(element.noClip ? { outside: seen } : {}) } };
     if (element.type === "adjustment" || element.adjustmentLayer) return { place: STAYS };
-    if (element.type === "image") return sheetSpot(element, box);
-    return isBackdrop(box) ? { place: STAYS } : { loose: box };
+    if (element.type === "image") return sheetSpot(element, box, seen);
+    return isBackdrop(box) ? { place: STAYS } : { loose: seen };
   }
   const loose: GutterItem[] = [], strokes: CutStroke[] = [];
   elements.forEach(({ id, type, points }, index) => {

@@ -7,6 +7,7 @@ import {
   STUDIO_SPEED_LINE_DEFAULTS,
   type StudioLineSegment,
 } from "../render/studio-radial-line-geometry";
+import { placedBox } from "../workspace/placed-box";
 
 import { addSkip, shadowFilterDef } from "./studio-svg-export-defs";
 import {
@@ -14,7 +15,6 @@ import {
   escapeXml,
   fmt,
   nodeTransform,
-  placedBox,
   pointsAttr,
 } from "./studio-svg-export-geometry";
 import { nextId } from "./studio-svg-export-png";

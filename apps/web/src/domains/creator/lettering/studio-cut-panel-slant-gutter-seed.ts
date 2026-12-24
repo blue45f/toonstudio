@@ -13,7 +13,8 @@ import {
   computeKonvaViewportBubbleTailSnap,
   type ViewportSafeRect,
 } from "./studio-bubble-viewport-tail-snap";
-import { cutRowElementAim, cutRowElementBottom, planCutRowMoves, type CutSheet, type CutSheetInkOf } from "./cut-row-moves";
+import { cutRowElementAim, cutRowElementBottom } from "./cut-row-element";
+import { planCutRowMoves, type CutSheet, type CutSheetInkOf } from "./cut-row-moves";
 import { gutterTransitionPlacement, matchGutterTransitions } from "./studio-cut-gutter-transition-seed";
 import {
   collectSpatialFrames,
