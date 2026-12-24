@@ -104,6 +104,23 @@ describe("PNG 머리", () => {
   });
 });
 
+describe("잠시 쥐는 그림", () => {
+  it("화소를 만들기 전에 사라진 원본들까지 무제한 붙잡지 않는다", async () => {
+    const active = large();
+    const first = picture(800, 800, 1000);
+    const [, leaveFirst] = await ready(active, first);
+    const original = baseOf(first)!;
+    leaveFirst!();
+    // 이 노드들은 풀기도 전에 떠난다. 화소 예산만으로는 쫓아낼 수 없다.
+    for (let index = 0; index < 32; index++) {
+      const leave = pool.addStudioScreenPicture(picture(800, 800, 1000));
+      leave();
+    }
+    expect(closed(original)).toBe(true);
+    expect(pool.isStudioScreenPictureReady(active)).toBe(true);
+  });
+});
+
 describe("바탕", () => {
   it("그림이 적으면 아무것도 만들지 않고 바로 보인다", async () => {
     const small = picture(5000, 6000, 480_000);

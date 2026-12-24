@@ -39,6 +39,22 @@ V12 로컬 제품 데이터의 구조화 metadata/manifest 권위는 다음 SQLi
 고쳤으므로 버전을 올릴 때 이 패치를 지운다. `local-database-interrupted-write.test.ts`가 저장 하나를 쓰는
 순간마다 끊어 앞이나 새 저장본이 온전히 남는지 지킨다.
 
+업스트림 근거: [SQLite hot journal 보고와 채택된 수정](https://sqlite.org/forum/forumpost/53b73bd8fb?t=h).
+이 패치는 그 첫 수정과 같은 예약 잠금 조회만 포함하고, 이후의 다중 handle 잠금 표 전체를 대체하지 않는다.
+제품은 한 Dedicated Worker에 하나의 OPFS 권위 handle만 연다. 실제 Chromium/WebKit의 격리된 OPFS에서
+300행 변경의 open transaction을 Worker 종료로 끊었을 때 패치 적용본은 원래 300행을 전부 복구했다.
+패치 전 조회로 되돌린 대조군은 두 브라우저 모두 12행만 원래대로였지만 integrity_check는 OK였다.
+
+자동저장 복구본의 행 비교는 긴 ASCII 이미지 구간을 SHA-256과 길이, 나머지를 UTF-8 원문 바이트로 확인한다.
+CRC-32는 같은 길이의 다른 Base64 문자열이 같은 값을 가질 수 있어 동일 원문을 판단하는 용도로 쓰지 않는다.
+이 목록은 일시적인 RPC 값이며 SQLite 저장 행 형식은 바꾸지 않는다. CRC-only/미지원 워커 또는 응답 실패는
+기존 전체 원문 읽기와 유효성 확인 경로를 그대로 사용한다. 최종 확인과 행 복사는 한 트랜잭션이다.
+새 그림의 SHA-256은 64KiB 창으로 나눠 UI 이벤트 루프에 양보하고 이전 그림은 해시를 재사용한다.
+80MiB 합성 ASCII 입력의 로컬 Node 실측에서 이전 CRC 동기 계산 약 57ms, 새 SHA-256 양보 계산 약 2.13s,
+캐시 재사용 약 1ms, Worker의 동기 확인 약 2.19s였다. SHA-256은 저장 정확성을 위한 시간 비용이며
+제품 UI 전체·물리 디스크의 성능 수치가 아니다. SQLite WASM의 전체 행 바이트 검증은 별도 Worker에서
+실행하므로 메인 스레드에서 원고 전체를 다시 인코딩하지 않는다.
+
 ### 책임 분리
 
 - ToonStudio 소유: stable IR/JSON schema, command sequence, CRC32, A/B snapshot 선택, 손상 절단,

@@ -83,6 +83,12 @@ export interface StudioDocumentInkReadiness {
   readonly flushPendingStrokes: () => unknown;
 }
 
+interface CapturePageProjection<TPage> {
+  readonly original: TPage;
+  readonly projected: TPage;
+  readonly isCurrent: () => boolean;
+  readonly isRendered: () => boolean;
+}
 export interface StudioCaptureDocumentReadiness<TPage extends StudioCaptureDocumentPage> extends StudioDocumentInkReadiness {
   readonly pagesHistoryRef: { readonly current: readonly (readonly TPage[])[] };
   readonly pagesHiRef: { readonly current: number };
@@ -90,6 +96,7 @@ export interface StudioCaptureDocumentReadiness<TPage extends StudioCaptureDocum
     readonly current: { readonly pageId: string; readonly historyIndex: number; readonly page: TPage };
   };
   readonly master: unknown;
+  readonly layerCompProjection?: CapturePageProjection<TPage>;
   /** Metadata consumers receive the same immutable page whose Stage passed the capture fence. */
   readonly onReady?: (page: TPage) => void;
 }
@@ -138,7 +145,7 @@ export interface StudioCaptureReadinessOptions<
 }
 
 /** 준비를 어떻게 기다릴지. 떠내는 쪽마다 다르다. */
-export type StudioCaptureWaitOptions = Pick<StudioCaptureReadinessOptions, "timeoutMs" | "nextFrame" | "missingImages">;
+export type StudioCaptureWaitOptions = Pick<StudioCaptureReadinessOptions, "timeoutMs" | "nextFrame" | "missingImages"> & { readonly layerCompProjection?: CapturePageProjection<import("../project/page-state").PageState> };
 
 /** Shared by raster capture and JSON's generation/cache selection; returns a later recheck. */
 export function flushStudioDocumentInkForExport(document: StudioDocumentInkReadiness): () => void {
@@ -168,14 +175,18 @@ function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
   const assertInkSettled = flushStudioDocumentInkForExport(document);
   const history = document.pagesHistoryRef.current;
   const historyIndex = document.pagesHiRef.current;
-  const page = history[historyIndex]?.find((candidate) => candidate.id === pageId);
-  if (!page) throw new StudioCaptureReadinessError("stale-page", "캡처할 페이지가 현재 원고에 없어요.");
+  const original = history[historyIndex]?.find((candidate) => candidate.id === pageId);
+  const projection = document.layerCompProjection;
+  if (!original || (projection && (projection.original !== original || !projection.isCurrent()))) {
+    throw new StudioCaptureReadinessError("stale-page", "캡처할 페이지가 현재 원고에 없어요.");
+  }
+  const page = projection?.projected ?? original;
   return {
     page,
     sources: collectStudioCaptureAssetSources(page, master),
     assertCurrent() {
       assertInkSettled();
-      if (document.pagesHistoryRef.current !== history || document.pagesHiRef.current !== historyIndex) {
+      if (document.pagesHistoryRef.current !== history || document.pagesHiRef.current !== historyIndex || (projection && !projection.isCurrent())) {
         throw new StudioCaptureReadinessError("stale-page", "캡처 준비 중 원고가 바뀌어 내보내기를 중단했어요.");
       }
     },
@@ -183,7 +194,7 @@ function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
       const rendered = document.captureCommitRef.current;
       const commitPageMatches = rendered.pageId === page.id;
       const historyIndexMatches = commitPageMatches ? rendered.historyIndex === historyIndex : undefined;
-      const pageObjectMatches = historyIndexMatches ? rendered.page === page : undefined;
+      const pageObjectMatches = historyIndexMatches ? rendered.page === original && (!projection || projection.isRendered()) : undefined;
       observeCommit?.({ commitChecked: true, commitPageMatches, historyIndexMatches, pageObjectMatches });
       return commitPageMatches && historyIndexMatches === true && pageObjectMatches === true;
     },
@@ -194,7 +205,7 @@ function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
       return {
         commitPageMatches: rendered.pageId === page.id,
         historyIndexMatches: rendered.historyIndex === historyIndex,
-        pageObjectMatches: rendered.page === page,
+        pageObjectMatches: rendered.page === original && (!projection || projection.isRendered()),
         exporting: typeof exporting === "boolean" ? exporting : undefined,
         masterEditMode: typeof masterEditMode === "boolean" ? masterEditMode : undefined,
       };

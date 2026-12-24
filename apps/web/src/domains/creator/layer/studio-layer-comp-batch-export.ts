@@ -9,7 +9,7 @@ import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-v
 import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 import { elementLabel } from "../workspace/element-label";
 import { isEffectivelyHidden } from "./layers";
-import { applyStudioElementLayerComp } from "./studio-layer-comps-document";
+import { clearStudioLayerCompCaptureView, getRenderedStudioLayerCompCaptureView, getStudioLayerCompCaptureView, showStudioLayerCompCaptureView, type StudioLayerCompCaptureView } from "./studio-layer-comp-capture-view";
 import { shouldApplyLayerMask } from "./studio-layer-mask";
 
 import type { Stage } from "konva/lib/Stage";
@@ -33,12 +33,8 @@ export interface LayerCompBatchExportHost {
   readonly currentPageIdRef: Ref<string>;
   readonly pagesHistoryRef: Ref<PageState[][]>;
   readonly pagesHiRef: Ref<number>;
-  readonly setPagesHistoryState: (history: PageState[][]) => void;
   readonly captureCommitRef: Ref<{ readonly exporting: boolean; readonly timelapse: boolean }>;
   readonly documentSaveInFlightRef: Ref<boolean>;
-  /** 원고를 고칠 때마다 느는 수와, 자동 저장이 담은 데까지의 수. */
-  readonly studioRevisionProjectGenerationRef: { current: number };
-  readonly studioLifecycleDurableGenerationRef: Ref<number>;
   readonly preserveStudioViewBeforeCapture: () => void;
   /** 내보내는 중에는 GPU 화면이 문서를 맡지 않고, 격자와 안내선이 빠진다. */
   readonly setIsExporting: (isExporting: boolean) => void;
@@ -69,76 +65,6 @@ function downloadPicture(fileName: string, dataUrl: string): void {
   document.body.appendChild(link);
   link.click();
   link.remove();
-}
-
-/** 보기가 바꾸는 칸을 지닌 레이어나 폴더. */
-interface Shown { readonly id: string; hidden?: boolean; opacity?: number; blendMode?: string }
-const VIEW_FIELDS = ["hidden", "opacity", "blendMode"] as const;
-
-/** 보기가 바꾼 칸을 되돌린다. 그사이 사람이 바꾼 칸과 새로 생긴 레이어는 그대로 둔다. */
-function revertView<Item extends Shown>(items: readonly Item[], before: readonly Item[], after: readonly Item[]): Item[] {
-  const views = new Map(after.map((shown, index) => [shown.id, { shown, original: before[index] }]));
-  return items.map((item) => {
-    const view = views.get(item.id);
-    if (!view?.original || view.original === view.shown) return item;
-    if (item === view.shown) return view.original;
-    const reverted = { ...item };
-    for (const field of VIEW_FIELDS) {
-      if (item[field] !== view.shown[field]) continue;
-      if (view.original[field] === undefined) Reflect.deleteProperty(reverted, field);
-      else Reflect.set(reverted, field, view.original[field]);
-    }
-    return reverted;
-  });
-}
-
-/** 원고의 한 페이지에 보기를 잠깐 켠다. */
-function createTemporaryView({ pagesHistoryRef, pagesHiRef, setPagesHistoryState }: LayerCompBatchExportHost, pageId: string) {
-  let view: { readonly comp: StudioLayerComp; readonly before: PageState; readonly after: PageState; readonly known: ReadonlySet<PageState> } | null = null;
-  const replacePage = (pages: PageState[], replace: (page: PageState) => PageState): PageState[] => {
-    const next = pages.map((page) => (page.id === pageId ? replace(page) : page));
-    return next.some((page, index) => page !== pages[index]) ? next : pages;
-  };
-  /** 켜 둔 보기를 걷은 히스토리. 켜 둔 동안 새로 쌓인 단계에서도 걷는다. */
-  const withoutView = (): PageState[][] => {
-    const history = pagesHistoryRef.current;
-    if (!view) return history;
-    const { before, after, known } = view;
-    view = null;
-    return history.map((pages) => replacePage(pages, (page) => {
-      if (page === after) return before;
-      if (known.has(page)) return page;
-      return {
-        ...page,
-        elements: revertView(page.elements, before.elements, after.elements),
-        ...(page.groups ? { groups: revertView(page.groups, before.groups ?? [], after.groups ?? []) } : {}),
-      };
-    }));
-  };
-  return {
-    /** 앞의 보기를 걷고 `comp`를 켠 페이지. 이미 켜 두었으면 그대로 둔다. 지금 원고에 그 페이지가 없으면 켜지 않는다. */
-    putOn(comp: StudioLayerComp): PageState | null {
-      const index = pagesHiRef.current;
-      if (view?.comp === comp && pagesHistoryRef.current[index]?.includes(view.after)) return view.after;
-      const history = withoutView();
-      const before = history[index]?.find((page) => page.id === pageId);
-      if (!before) { setPagesHistoryState(history); return null; }
-      const after: PageState = {
-        ...before,
-        elements: applyStudioElementLayerComp(before.elements, comp),
-        ...(before.groups ? {
-          groups: before.groups.map((group) => {
-            const saved = comp.groupStates && Object.hasOwn(comp.groupStates, group.id) ? comp.groupStates[group.id] : undefined;
-            return saved ? { ...group, hidden: !saved.visible } : group;
-          }),
-        } : {}),
-      };
-      view = { comp, before, after, known: new Set(history.flat()) };
-      setPagesHistoryState(history.map((pages, at) => (at === index ? replacePage(pages, () => after) : pages)));
-      return after;
-    },
-    takeOff(): void { setPagesHistoryState(withoutView()); },
-  };
 }
 
 const imageSources = (element: El): readonly string[] => {
@@ -206,8 +132,7 @@ export async function exportStudioLayerComps(
     return;
   }
   isRunning = true;
-  const view = createTemporaryView(host, pageId);
-  const savedGeneration = host.studioLifecycleDurableGenerationRef.current;
+  let view: StudioLayerCompCaptureView | null = null;
   // 켜진 레이어의 큰 그림은 화면용으로 줄인 그림을 기다리느라 늦게 보인다. 내보내는 동안에는 원본으로 바로 보인다.
   const releaseScreenPictures = holdStudioScreenPictures();
   const missingImages: StudioCaptureMissingImages = new Map();
@@ -215,10 +140,20 @@ export async function exportStudioLayerComps(
   const showOnStage = async (comp: StudioLayerComp): Promise<{ readonly stage: Stage; readonly shown: PageState } | null> => {
     const limit = Date.now() + VIEW_WAIT;
     for (;;) {
-      let shown = host.editorMountedRef.current && host.currentPageIdRef.current === pageId ? view.putOn(comp) : null;
-      if (!shown) return null;
+      const original = host.editorMountedRef.current && host.currentPageIdRef.current === pageId
+        ? host.pagesHistoryRef.current[host.pagesHiRef.current]?.find(page => page.id === pageId) : null;
+      if (!original) return null;
+      const captureView = view = showStudioLayerCompCaptureView(original, comp);
+      let shown = captureView.page;
       try {
-        const stage = await host.captureReadyStageForPage(shown, (ready) => { shown = ready; }, { timeoutMs: VIEW_WAIT, nextFrame, missingImages });
+        const stage = await host.captureReadyStageForPage(shown, (ready) => { shown = ready; }, {
+          timeoutMs: Math.max(250, limit - Date.now()), nextFrame, missingImages,
+          layerCompProjection: {
+            original, projected: shown,
+            isCurrent: () => getStudioLayerCompCaptureView() === captureView,
+            isRendered: () => getRenderedStudioLayerCompCaptureView() === captureView,
+          },
+        });
         return { stage, shown };
       } catch (error) {
         if (!isInterrupted(error) || Date.now() > limit) throw error;
@@ -248,9 +183,7 @@ export async function exportStudioLayerComps(
       }
     }
   } finally {
-    view.takeOff();
-    // 저장하지 않은 편집이 있었으면 자동 저장이 켜 둔 보기까지 담았을 수 있다. 되돌린 원고를 다시 저장하게 한다.
-    if (host.studioRevisionProjectGenerationRef.current > savedGeneration) host.studioRevisionProjectGenerationRef.current += 1;
+    if (view) clearStudioLayerCompCaptureView(view);
     host.setIsExporting(false);
     // 되돌린 것이 그려진 뒤에 놓는다. 먼저 놓으면 다시 보이는 큰 그림이 화면용 그림을 기다리느라 깜박인다.
     await nextFrame();

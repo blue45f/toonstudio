@@ -213,14 +213,17 @@ async function archiveCurrentEnvelope(
   if (known && canCopyStudioKeyValues(database) && isRestorable(known)) {
     try {
       // 데이터베이스가 지금 행을 읽어, 마지막으로 확정한 글 그대로일 때만 그 행을 제자리에서 복구본으로 베낀다.
+      const outline = await lineage.outline.buildAsync(encodeSnapshot(known), isCurrent);
+      if (!isCurrent()) return;
       const copied = await database.kvCompareAndCopy(
-        STUDIO_AUTOSAVE_SQLITE_NAMESPACE, key, studioAutosaveSqliteLastKnownGoodKey(key), lineage.outline(encodeSnapshot(known)),
+        STUDIO_AUTOSAVE_SQLITE_NAMESPACE, key, studioAutosaveSqliteLastKnownGoodKey(key), outline,
       );
       if (copied || !isCurrent()) return;
     } catch {
       // 베끼지 못했거나 응답을 잃었으면 아래에서 행을 직접 읽어 판단한다.
     }
   }
+  if (!isCurrent()) return;
   const raw = await database.kvGet(STUDIO_AUTOSAVE_SQLITE_NAMESPACE, key);
   if (!isCurrent()) return;
   // 마지막으로 확정한 글과 한 글자도 다르지 않으면 그 뒤로 다른 기록이 없었다. 이때는 그림까지 다시 해석하지 않는다.
@@ -268,7 +271,7 @@ export function createStudioAutosaveSqliteStore(
   /** 그림이 없거나 그림 밖의 글이 긴 원고는 그 글을 붙잡게 되므로 두지 않고, 다음 저장이 행을 다시 해석하게 한다. 앞서 잰 그림의 글도 함께 놓는다. */
   function remember(snapshot: StudioAutosaveSqliteSnapshot | null): void {
     committed = snapshot?.payload.some(({ verbatim }) => verbatim) && isSmallBesidesPictures(snapshot) ? snapshot : null;
-    if (!committed) outline([]);
+    outline.retain(committed?.payload ?? []);
   }
 
   function mutate(

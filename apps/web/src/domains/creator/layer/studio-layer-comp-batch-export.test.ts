@@ -8,6 +8,7 @@ import { waitForStudioCaptureReady } from "../workspace/capture-readiness";
 import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { isEffectivelyHidden } from "./layers";
 import { captureLayerComp } from "./studio-layer-comps";
+import { getStudioLayerCompCaptureView, markStudioLayerCompCaptureViewRendered, subscribeStudioLayerCompCaptureView } from "./studio-layer-comp-capture-view";
 import { captureStudioLayerCompImage, describeLayerCompsBatchExport, exportStudioLayerComps, type LayerCompBatchExportHost } from "./studio-layer-comp-batch-export";
 import type { PageState } from "../project/page-state";
 import type { El } from "../studio-element-model";
@@ -48,17 +49,22 @@ function editor(elements: El[], { views, groups, scale = 1, height = 40, width =
   const pagesHistoryRef = { current: [[page]] };
   const pagesHiRef = { current: 0 };
   const now = () => pagesHistoryRef.current[pagesHiRef.current]![0]!;
+  const shown = () => { const view = getStudioLayerCompCaptureView(); return view?.original === now() ? view.page : now(); };
   const state = { exporting: false, documentIsGone: false };
   const rendered = (exporting: boolean) => ({ pageId: page.id, historyIndex: pagesHiRef.current, page: now(), master, exporting, timelapse: false, masterEditMode: false });
   const captureCommitRef = { current: rendered(false) };
+  let unmark: (() => void) | undefined;
   const render = () => {
+    unmark?.();
+    const captureView = getStudioLayerCompCaptureView();
+    if (captureView?.original === now() && state.exporting) unmark = markStudioLayerCompCaptureViewRendered(captureView);
     captureCommitRef.current = rendered(state.exporting);
     const isOnStage = state.exporting && !state.documentIsGone;
     document.visible(isOnStage);
     document.destroyChildren();
     if (isOnStage) {
-      for (const element of now().elements) {
-        if (element.type !== "image" || isEffectivelyHidden(element, now().groups ?? []) || broken.includes(element.src)) continue;
+      for (const element of shown().elements) {
+        if (element.type !== "image" || isEffectivelyHidden(element, shown().groups ?? []) || broken.includes(element.src)) continue;
         const { x, y, width: across, height: down, src, opacity } = element;
         document.add(new Konva.Rect({ x, y, width: across, height: down, fill: src, opacity: opacity ?? 1 }));
       }
@@ -66,6 +72,7 @@ function editor(elements: El[], { views, groups, scale = 1, height = 40, width =
     stage.draw();
   };
   const change = () => { setTimeout(render, 5); };
+  cleanups.push(subscribeStudioLayerCompCaptureView(change), () => unmark?.());
   const said: string[] = [];
   const files: { name: string; url: string }[] = [];
   const steps: string[] = [];
@@ -75,12 +82,6 @@ function editor(elements: El[], { views, groups, scale = 1, height = 40, width =
   const generations = { current: 3, saved: 3 };
   const host: LayerCompBatchExportHost = {
     editorMountedRef: { current: true }, currentPageIdRef, pagesHistoryRef, pagesHiRef, captureCommitRef, documentSaveInFlightRef,
-    studioRevisionProjectGenerationRef: {
-      get current() { return generations.current; },
-      set current(next) { steps.push(`다시 저장(${now() === page ? "되돌린 뒤" : "되돌리기 전"})`); generations.current = next; },
-    },
-    studioLifecycleDurableGenerationRef: { get current() { return generations.saved; } },
-    setPagesHistoryState: (history) => { pagesHistoryRef.current = history; change(); },
     setIsExporting: (exporting) => { steps.push(exporting ? "내보내기 시작" : "내보내기 끝"); state.exporting = exporting; change(); },
     preserveStudioViewBeforeCapture: () => { steps.push("보던 자리 기억"); },
     captureReadyStageForPage: (target, onReady, wait) => waitForStudioCaptureReady({
@@ -89,14 +90,14 @@ function editor(elements: El[], { views, groups, scale = 1, height = 40, width =
       preloadImage: (source) => (broken.includes(source) ? Promise.reject(new Error("깨짐")) : Promise.resolve()),
       document: {
         drawingRef, drawingPointerTransportRef: { current: null }, pendingStrokeCommitsRef: { current: null }, flushPendingStrokes: () => undefined,
-        pagesHistoryRef, pagesHiRef, captureCommitRef, master, onReady,
+        pagesHistoryRef, pagesHiRef, captureCommitRef, master, onReady, layerCompProjection: wait.layerCompProjection,
       },
     }),
     announce: (message) => { said.push(message); },
   };
   render();
   return {
-    host, stage, page, now, pagesHistoryRef, pagesHiRef, currentPageIdRef, documentSaveInFlightRef, drawingRef, generations, state, said, files, steps,
+    host, stage, page, now, shown, pagesHistoryRef, pagesHiRef, currentPageIdRef, documentSaveInFlightRef, drawingRef, generations, state, said, files, steps,
     run: (names = views.map(({ name }) => name)) => exportStudioLayerComps(jobsOf(names), host, (name, url) => { files.push({ name, url }); }),
     /** 편집기의 commit처럼 지금 페이지를 고쳐 새 단계로 쌓는다. */
     edit(update: (now: PageState) => Partial<PageState>) {
@@ -137,6 +138,18 @@ describe("exportStudioLayerComps", () => {
     expect(page.now()).toBe(page.page);
     // 보던 자리는 내보내기가 화면을 바꾸기 전에 기억한다.
     expect(page.steps).toEqual(["보던 자리 기억", "내보내기 시작", "내보내기 끝"]);
+  });
+
+  it("내보내기를 기다리는 중에도 자동 저장이 읽는 원고는 바뀌지 않는다", async () => {
+    const page = editor([line, base], { views: [view("선화만", [line, hidden(base)])] });
+    const run = page.run();
+    try {
+      await tick(1);
+      expect(page.pagesHistoryRef.current).toEqual([[page.page]]);
+      expect(page.now()).toBe(page.page);
+      expect(page.now().elements[1]).toBe(base);
+    } finally { await run; }
+    expect(page.files).toHaveLength(1);
   });
 
   it("문서가 무대에 놓이지 않으면 빈 종이를 내보내지 않는다", async () => {
@@ -203,7 +216,8 @@ describe("exportStudioLayerComps", () => {
       const page = editor([line, base], { views: [view("흐린 선화", faded), view("전체", [line, base])] });
       const first = page.run();
       await tick(1);
-      expect(page.now()).not.toBe(page.page);
+      expect(page.now()).toBe(page.page);
+      expect(page.shown()).not.toBe(page.page);
       await Promise.all([page.run(), first]);
       expect(page.files).toHaveLength(2);
       expect(page.said).toEqual(["지금 하는 저장이나 내보내기가 끝난 뒤에 다시 눌러 주세요.", "레이어 보기 2개를 내보냈어요."]);
@@ -225,7 +239,8 @@ describe("exportStudioLayerComps", () => {
       const page = editor(elements, { views: [view("흐린 선화", faded, [{ ...folder, hidden: true }]), view("전체", [line, base])], groups: [folder] });
       const run = page.run();
       await tick(1);
-      expect(page.now()).toMatchObject({ elements: [{ opacity: 0.4 }, { hidden: true }], groups: [{ hidden: true }] });
+      expect(page.now()).toBe(page.page);
+      expect(page.shown()).toMatchObject({ elements: [{ opacity: 0.4 }, { hidden: true }], groups: [{ hidden: true }] });
       page.edit((now) => ({ elements: [...now.elements.map((element) => (element.id === "밑칠" ? { ...element, x: 40 } : element)), stroke] }));
       await run;
       const [before, after] = page.pagesHistoryRef.current;
@@ -241,12 +256,15 @@ describe("exportStudioLayerComps", () => {
 
     it("획을 긋는 동안에는 그 보기를 켜 둔 채 기다리고, 놓으면 이어 간다", async () => {
       const page = editor([line, base], { views: [view("흐린 선화", faded), view("전체", [line, base])] });
-      const put = vi.spyOn(page.host, "setPagesHistoryState");
+      const put = vi.fn();
+      const unsubscribe = subscribeStudioLayerCompCaptureView(put);
+      cleanups.push(unsubscribe);
       page.drawingRef.current = "획";
       const run = page.run();
       await tick(700);
       // 긋는 동안 원고를 거듭 바꾸지 않는다.
       expect([put.mock.calls.length, page.files, page.said]).toEqual([1, [], []]);
+      expect(page.now()).toBe(page.page);
       page.edit((now) => ({ elements: [...now.elements, stroke] }));
       page.drawingRef.current = null;
       await run;
@@ -297,14 +315,15 @@ describe("exportStudioLayerComps", () => {
       expect(page.now()).toBe(page.page);
     });
 
-    it("저장하지 않은 편집이 있었으면 되돌린 원고를 다시 저장하게 하고, 없었으면 그대로 둔다", async () => {
+    it("저장하지 않은 편집이 있더라도 투영이 원고 세대나 자동 저장 대상을 바꾸지 않는다", async () => {
       const page = editor([line, base], { views: [view("흐린 선화", faded)] });
       await page.run();
       expect(page.steps).toEqual(["보던 자리 기억", "내보내기 시작", "내보내기 끝"]);
       page.generations.current += 1;
       await page.run();
-      expect(page.steps.slice(-2)).toEqual(["다시 저장(되돌린 뒤)", "내보내기 끝"]);
-      expect(page.generations.current).toBe(page.generations.saved + 2);
+      expect(page.steps.slice(-2)).toEqual(["내보내기 시작", "내보내기 끝"]);
+      expect(page.generations.current).toBe(page.generations.saved + 1);
+      expect(page.now()).toBe(page.page);
     });
 
     it("큰 그림이 화면용 그림을 기다리지 않는다. 되돌린 것이 그려진 뒤에 놓는다", async () => {
@@ -314,9 +333,10 @@ describe("exportStudioLayerComps", () => {
       const page = editor([line, base], { views: [view("흐린 선화", faded)] });
       const seen: boolean[] = [];
       const look = () => { seen.push(isStudioScreenPictureReady(large)); };
-      const { setPagesHistoryState } = page.host;
       look();
-      await exportStudioLayerComps(jobsOf(["흐린 선화"]), { ...page.host, setPagesHistoryState: (history) => { setPagesHistoryState(history); look(); setTimeout(look, 5); } }, look);
+      const unsubscribe = subscribeStudioLayerCompCaptureView(() => { look(); setTimeout(look, 5); });
+      try { await exportStudioLayerComps(jobsOf(["흐린 선화"]), page.host, look); }
+      finally { unsubscribe(); }
       look();
       // 켜고, 그려지고, 떠내고, 되돌리고, 되돌린 것이 그려지는 동안에는 원본으로 바로 보인다.
       expect(seen).toEqual([false, true, true, true, true, true, false]);

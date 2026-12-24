@@ -34,6 +34,7 @@ const RENDERER_REST = 30_000;
  * 원고를 고칠 때마다 새로 만들면 그림을 모두 다시 부르고, 버린 WebGL 문맥이 쌓여 편집 화면의 문맥을 밀어낼 수 있다. 하나를 돌려 쓴다.
  */
 let kept: OffscreenDocument | null = null;
+let offscreenTail: Promise<void> = Promise.resolve();
 interface OffscreenDocument { readonly canvas: HTMLCanvasElement; renderer?: Promise<SkiaDocumentRenderer>; timer?: ReturnType<typeof setTimeout> }
 
 function letGo(offscreen: OffscreenDocument): void {
@@ -42,8 +43,17 @@ function letGo(offscreen: OffscreenDocument): void {
   void offscreen.renderer?.then((renderer) => { renderer.dispose(); }, () => undefined);
 }
 
+/** 같은 렌더러의 present와 snapshot이 서로 덮지 않게, 문서를 떠내는 작업을 차례로 실행한다. */
+function drawDocument(
+  input: StudioCompanionNavigatorCanvasInput, scale: number, dependencies: Required<StudioCompanionNavigatorDependencies>,
+): Promise<HTMLCanvasElement | null> {
+  const job = offscreenTail.then(() => input.signal.aborted ? null : drawDocumentExclusive(input, scale, dependencies));
+  offscreenTail = job.then(() => undefined, () => undefined);
+  return job;
+}
+
 /** 종이 없이 문서만 `scale`배로 그린다. 그리지 못하면 null이다. */
-async function drawDocument(
+async function drawDocumentExclusive(
   { page, localHiddenElementIds, workAssets, frameTheme, signal }: StudioCompanionNavigatorCanvasInput, scale: number,
   { capture, createRenderer, createCanvas }: Required<StudioCompanionNavigatorDependencies>,
 ): Promise<HTMLCanvasElement | null> {
@@ -68,7 +78,7 @@ async function drawDocument(
   clearTimeout(offscreen.timer);
   if (result.status === "unavailable" && !signal.aborted) letGo(offscreen);
   else offscreen.timer = setTimeout(() => { letGo(offscreen); }, RENDERER_REST);
-  return result.status === "captured" ? result.canvas : null;
+  return !signal.aborted && result.status === "captured" ? result.canvas : null;
 }
 
 interface StudioCompanionNavigatorDependencies {
@@ -82,10 +92,12 @@ export async function captureStudioCompanionNavigatorCanvas(
   input: StudioCompanionNavigatorCanvasInput, dependencies: StudioCompanionNavigatorDependencies = {},
 ): Promise<HTMLCanvasElement | null> {
   const { stage, geometry, maximumLongestEdge, signal } = input;
+  if (signal.aborted) return null;
   // 아직 보이지 않는 그림이 있으면 빠진 채로 떠내지 않고, 모두 그려지기를 기다린다.
   if (hasPendingStudioScreenPictures()) {
     await waitForStudioRasterImagePresentations(snapshotStudioMountedRasterImagePresentations(), () => { stage.batchDraw(); }, signal);
   }
+  if (signal.aborted) return null;
   const shownSize = () => {
     const [width, height] = [stage.width(), stage.height()];
     return { x: 0, y: 0, width, height, pixelRatio: Math.min(1, maximumLongestEdge / Math.max(1, width, height)) };
@@ -100,7 +112,7 @@ export async function captureStudioCompanionNavigatorCanvas(
     capture: skia.captureStudioSkiaDocumentForExport, createRenderer: skia.createStudioSkiaDocumentExportRenderer,
     createCanvas: () => globalThis.document.createElement("canvas"), ...dependencies,
   });
-  const context = document && picture.getContext("2d");
+  const context = !signal.aborted && document && picture.getContext("2d");
   if (!context) return null;
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.drawImage(document, 0, 0, picture.width, picture.height);

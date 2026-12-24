@@ -3,7 +3,6 @@
 import { buildStudioLayerCompHandlers } from "../../cuttoon-edit/studio-host-surface-handlers";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
-import type { WorkspacePersistenceSlice } from "./useWorkspacePersistenceSlice";
 import type { FilterBrushStateSlice } from "./useFilterBrushStateSlice";
 import type { CanvasToolsAndExportSlice } from "./useCanvasToolsAndExportSlice";
 import type { PageCommitAndSharingSlice } from "./usePageCommitAndSharingSlice";
@@ -13,7 +12,6 @@ import type { DocumentAndLayerToolsSlice } from "./useDocumentAndLayerToolsSlice
 export interface LayerCompSliceDeps {
   readonly editorNavigationCrdtSlice: EditorNavigationCrdtSlice;
   readonly artboardMacroSlice: ArtboardMacroSlice;
-  readonly workspacePersistenceSlice: WorkspacePersistenceSlice;
   readonly filterBrushStateSlice: FilterBrushStateSlice;
   readonly canvasToolsAndExportSlice: CanvasToolsAndExportSlice;
   readonly pageCommitAndSharingSlice: PageCommitAndSharingSlice;
@@ -22,19 +20,17 @@ export interface LayerCompSliceDeps {
 }
 
 export function useLayerCompSlice({
-  editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, canvasToolsAndExportSlice, pageCommitAndSharingSlice,
+  editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, canvasToolsAndExportSlice, pageCommitAndSharingSlice,
   canvasInsertionSlice, documentAndLayerToolsSlice
 }: LayerCompSliceDeps) {
   const {
     setError, studioLiveRoomRef, studioLiveMutationGenerationRef, studioLiveHeldResourcesRef,
     studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, editorMountedRef, documentSaveInFlightRef,
     collaborationAccessRef, captureStudioMutationTicket, canApplyStudioMutation, pagesHistoryRef, pagesHiRef,
-    pages, setPagesHistoryState, currentPageIdRef, masterEditModeRef, beginLiveResourceEditAsync,
-    endLiveResourceEdit, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef,
-    studioRevisionProjectGenerationRef
+    pages, currentPageIdRef, masterEditModeRef, beginLiveResourceEditAsync,
+    endLiveResourceEdit, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef
   } = editorNavigationCrdtSlice;
   const { activeSurfaceReviewLockedRef } = artboardMacroSlice;
-  const { studioLifecycleDurableGenerationRef } = workspacePersistenceSlice;
   const { announceDrawingShortcut } = filterBrushStateSlice;
   const { setIsExporting, captureCommitRef } = canvasToolsAndExportSlice;
   const { commit } = pageCommitAndSharingSlice;
@@ -49,8 +45,7 @@ export function useLayerCompSlice({
     studioCrdtSceneRuntimeRef, beginLiveResourceEditAsync, studioLiveMutationGenerationRef,
     studioLiveHeldResourcesRef, endLiveResourceEdit,
     batchExport: {
-      setPagesHistoryState, setIsExporting, captureCommitRef, captureReadyStageForPage, preserveStudioViewBeforeCapture, announce: announceDrawingShortcut,
-      studioRevisionProjectGenerationRef, studioLifecycleDurableGenerationRef,
+      setIsExporting, captureCommitRef, captureReadyStageForPage, preserveStudioViewBeforeCapture, announce: announceDrawingShortcut,
     },
   });
   return { studioLayerCompHandlers } as const;

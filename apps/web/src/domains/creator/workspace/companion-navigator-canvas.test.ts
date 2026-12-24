@@ -146,6 +146,55 @@ describe("captureStudioCompanionNavigatorCanvas", () => {
     expect(renderers.map(({ dispose }) => dispose.mock.calls.length)).toEqual([1]);
   });
 
+  it("같은 렌더러의 겹친 요청을 차례로 실행하고, 진행 중에는 유휴 시간으로 폐기하지 않는다", async () => {
+    const { run, capture, renderers } = setup();
+    const shown = stage({ gpu: true });
+    const finish: (() => void)[] = [];
+    capture.mockImplementation(async (input, dependencies) => {
+      await dependencies!.createRenderer!(dependencies!.createCanvas!());
+      await new Promise<void>(resolve => { finish.push(resolve); });
+      return drawn(input);
+    });
+    const first = run(shown);
+    const second = run(shown);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(finish).toHaveLength(1);
+    finish[0]!();
+    await first;
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(finish).toHaveLength(2);
+    expect(renderers[0]!.dispose).not.toHaveBeenCalled();
+    finish[1]!();
+    await second;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(renderers[0]!.dispose).toHaveBeenCalledOnce();
+  });
+
+  it("오래된 실패가 다음 렌더러를 폐기하지 않고, 취소한 대기 요청은 그리지 않는다", async () => {
+    const { run, capture, renderers, createRenderer } = setup();
+    const shown = stage({ gpu: true });
+    let failOld: (() => void) | undefined;
+    capture.mockImplementationOnce(async (_input, dependencies) => {
+      await dependencies!.createRenderer!(dependencies!.createCanvas!());
+      await new Promise<void>(resolve => { failOld = resolve; });
+      return { status: "unavailable", reason: "오래된 요청 실패" };
+    });
+    const old = run(shown);
+    const aborted = new AbortController();
+    const skipped = run(shown, { signal: aborted.signal });
+    const fresh = run(shown);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(capture).toHaveBeenCalledTimes(1);
+    aborted.abort();
+    failOld!();
+    expect(await old).toBeNull();
+    expect(await skipped).toBeNull();
+    expect(colors(await fresh)[0]).toEqual(BLUE);
+    expect(capture).toHaveBeenCalledTimes(2);
+    expect(createRenderer).toHaveBeenCalledTimes(2);
+    expect(renderers.map(({ dispose }) => dispose.mock.calls.length)).toEqual([1, 0]);
+  });
+
   it("렌더러가 고장 나면 버리고 다음에 새로 만든다. 그만둔 것은 고장이 아니다", async () => {
     const { run, capture, createRenderer, renderers } = setup();
     const shown = stage({ gpu: true });

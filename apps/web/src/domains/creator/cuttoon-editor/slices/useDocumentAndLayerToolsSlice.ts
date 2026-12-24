@@ -210,7 +210,7 @@ export function useDocumentAndLayerToolsSlice({
       document: {
         drawingRef, drawingPointerTransportRef, pendingStrokeCommitsRef,
         flushPendingStrokes: () => flushSync(() => flushPendingStrokeCommitsRef.current()),
-        pagesHistoryRef, pagesHiRef, captureCommitRef, master, onReady,
+        pagesHistoryRef, pagesHiRef, captureCommitRef, master, onReady, layerCompProjection: wait?.layerCompProjection,
       },
     });
   }

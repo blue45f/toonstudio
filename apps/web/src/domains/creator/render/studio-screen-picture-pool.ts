@@ -104,6 +104,9 @@ const SETTLE = 150;
 const MAX_WAIT = 600;
 /** 마지막 노드가 사라진 그림을 더 쥐는 시간(ms). 레이어를 껐다가 다시 켜도 비지 않는다. 자리가 모자라면 먼저 놓는다. */
 const KEEP = 20_000;
+const MAX_KEPT_ENTRIES = 16;
+/** 노드가 떠난 원본 문자열과 Blob도 화소와 별개로 묶는다. */
+const MAX_KEPT_SOURCE_BYTES = 32 * 1024 * 1024;
 /**
  * 그림이 이어서 만들어질 때, 다시 그린 뒤 쉬는 시간. 적어도 `REST`(ms)이고, 그리는 데 걸린 시간의 `REST_SHARE`배다.
  *
@@ -282,7 +285,8 @@ async function make(picture: Picture, work: DetailRequest | "base"): Promise<voi
     picture.detail = sheet;
   }
   freeKept(maxPixels());
-  changed.add(picture);
+  trimKeptSources();
+  if (pictures.get(picture.src) === picture) changed.add(picture);
 }
 
 function pump(): void {
@@ -416,6 +420,20 @@ function reconsider(): void {
   flush();
 }
 
+/** 아직 디코드하지 않은 그림도 긴 수명 동안 원본을 무제한 잡지 않게 한다. */
+function trimKeptSources(): void {
+  const kept = [...pictures.values()].filter(picture => !isShown(picture));
+  const sourceBytes = ({ src, blob }: Picture) => 2 * src.length + (blob?.size ?? 0);
+  let bytes = sum(kept, sourceBytes);
+  let count = kept.length;
+  for (const picture of kept) {
+    if (count <= MAX_KEPT_ENTRIES && bytes <= MAX_KEPT_SOURCE_BYTES) break;
+    count -= 1;
+    bytes -= sourceBytes(picture);
+    drop(picture);
+  }
+}
+
 /** 마지막 노드가 사라진 그림을 조금 더 쥔다. */
 function keep(picture: Picture): void {
   if (!isActive) { drop(picture); return; }
@@ -423,6 +441,7 @@ function keep(picture: Picture): void {
   pictures.delete(picture.src);
   pictures.set(picture.src, picture);
   picture.leaving = setTimeout(() => { drop(picture); reconsider(); }, KEEP);
+  trimKeptSources();
 }
 
 /** 그림을 맡는다. 돌려준 함수로 놓는다. */
