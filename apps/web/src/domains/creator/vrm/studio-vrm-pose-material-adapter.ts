@@ -10,8 +10,8 @@ import {
   createStudioPoseMaterialMergePlan,
   parseStudioPoseMaterial,
   STUDIO_POSE_MATERIAL_KIND,
-  STUDIO_POSE_MATERIAL_VERSION,
-  STUDIO_POSE_ROTATION_CONVENTION,
+  STUDIO_POSE_MATERIAL_PORTABLE_VERSION,
+  STUDIO_POSE_PORTABLE_ROTATION_CONVENTION,
   type StudioPoseMaterial,
 } from "../character-platform/pose-material";
 import { blendStudioPoseMaterialMergePlan } from "../character-platform/pose-material-blend";
@@ -174,8 +174,8 @@ export function captureStudioVrmPoseMaterial(
 
   return parseStudioPoseMaterial({
     kind: STUDIO_POSE_MATERIAL_KIND,
-    version: STUDIO_POSE_MATERIAL_VERSION,
-    rotationConvention: STUDIO_POSE_ROTATION_CONVENTION,
+    version: STUDIO_POSE_MATERIAL_PORTABLE_VERSION,
+    rotationConvention: STUDIO_POSE_PORTABLE_ROTATION_CONVENTION,
     id: options.id,
     name: options.name,
     scope: options.scope,
@@ -243,7 +243,9 @@ export function applyStudioVrmPoseMaterial(
     runtimeOperations.push({
       bone: operation.bone,
       node,
-      rotation: moveThumb(humanoid, operation.bone, facesBack ? turnAround(rotation) : rotation, studioVrmThumbFromReference),
+      rotation: material.version === STUDIO_POSE_MATERIAL_PORTABLE_VERSION
+        ? moveThumb(humanoid, operation.bone, facesBack ? turnAround(rotation) : rotation, studioVrmThumbFromReference)
+        : rotation,
     });
   }
 
