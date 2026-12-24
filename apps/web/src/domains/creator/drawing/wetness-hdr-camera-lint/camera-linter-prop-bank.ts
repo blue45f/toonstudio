@@ -274,7 +274,7 @@ export function lintDialogueComplianceAndGlossary(input: DialogueLintInput): Dia
         pushIssue({
           category: "glossary-typo", severity: "error", platformScope: "all",
           startOffset: idx, endOffset: idx + wrong.length, matchedText: wrong, suggestions: [entry.canonical],
-          messageKo: resolveJosa(`고유명사 오타: 설정집 정식 명칭 '${entry.canonical}'과(와) 달라요.`),
+          messageKo: resolveJosa`고유명사 오타: 설정집 정식 명칭 '${entry.canonical}'과(와) 달라요.`,
           messageEn: `Glossary mismatch: expected canonical name '${entry.canonical}'.`,
         });
         pos = idx + wrong.length;
@@ -326,7 +326,7 @@ export function lintDialogueComplianceAndGlossary(input: DialogueLintInput): Dia
     pushIssue({
       category: "spelling-typo", severity: "warning", platformScope: "all",
       startOffset: start, endOffset: start + matched.length, matchedText: matched, suggestions: [word],
-      messageKo: resolveJosa(`반복 오탈자: '${word}'이(가) 연속 중복됐어요.`),
+      messageKo: resolveJosa`반복 오탈자: '${word}'이(가) 연속 중복됐어요.`,
       messageEn: `Repeated word typo: duplicate '${word}'.`,
     });
   }

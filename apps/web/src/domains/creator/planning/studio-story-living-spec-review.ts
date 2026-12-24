@@ -366,7 +366,7 @@ export function triageReviewFinding(
       actor: "review_engine",
       action: "review_triaged",
       targetEntityId: target.targetNodeKey,
-      summary: resolveJosa(`검수 항목(${target.title}) 상태를 ${statusLabel}(으)로 바꿨어요.`),
+      summary: resolveJosa`검수 항목(${target.title}) 상태를 ${statusLabel}(으)로 바꿨어요.`,
     }),
   };
 }

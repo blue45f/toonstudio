@@ -720,7 +720,7 @@ function buildRegisteredSignals(aggregate: ProductionProjectAggregate): Producti
         title: risk.title,
         summary: risk.description,
         causes: [risk.trigger || "등록된 위험 조건", `상태 ${risk.status}`],
-        impact: resolveJosa(`확률 P${risk.probability} × 영향 I${risk.impact}(으)로 등록된 제작 위험이에요.`),
+        impact: resolveJosa`확률 P${risk.probability} × 영향 I${risk.impact}(으)로 등록된 제작 위험이에요.`,
         mitigations: [risk.mitigation || "완화 계획을 추가하세요."],
         href: signalHref(aggregate.projectId, "registered", episodeId),
         scope: risk.scope,

@@ -285,7 +285,7 @@ export function auditPanelBalloonTails(
             ? speakerById.get(aimDiag.closestCompetingSpeakerId)
             : undefined;
           const detailKo = competitor
-            ? resolveJosa(`'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 연장선에서 '${competitor.nameKo}'이(가) 더 가까워 화자 귀속이 모호해요.`)
+            ? resolveJosa`'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 연장선에서 '${competitor.nameKo}'이(가) 더 가까워 화자 귀속이 모호해요.`
             : `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 끝 방향이 화자 입에서 크게 벗어나 있어요(오차 ${aimDiag.aimAngleErrorDeg}°).`;
           defects.push({
             kind: "ambiguous-speaker-aim",

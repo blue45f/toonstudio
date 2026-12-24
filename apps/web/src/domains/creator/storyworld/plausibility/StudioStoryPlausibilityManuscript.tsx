@@ -419,7 +419,7 @@ function SceneRow({ draft, index, register, characterEntries, locationEntries, o
         </div>
         {unresolved.map((match) => (
           <label key={match.surface}>
-            <span>{resolveJosa(`‘${match.surface}’은(는) 누구인가요? (이름이 같은 사람이 여럿이에요)`)}</span>
+            <span>{resolveJosa`‘${match.surface}’은(는) 누구인가요? (이름이 같은 사람이 여럿이에요)`}</span>
             <select
               onChange={(event) => {
                 const picked = register.find((entry) => entry.id === event.target.value);

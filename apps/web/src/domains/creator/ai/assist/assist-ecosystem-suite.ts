@@ -350,11 +350,11 @@ export function buildLocalNovelAdaptationAndIpExpansionReport(
     narrativePacingVerdictKo:
       "긴 속마음은 대사로 옮기기보다 표정·손동작·소품으로 보여 주고, 말풍선에는 꼭 필요한 한마디만 남겨 주세요. 첫 3컷 안에 궁금증을 만들고, 마지막 컷 앞에는 세로 여백을 넉넉히 두어요.",
     adaptedBeats: [
-      { beatNumber: 1, originalProseSummaryKo: resolveJosa(`${protagonist}이(가) 과거 배신당했던 기억을 떠올리며 속으로 분노를 삼키는 3문단 독백`), visualShowDontTellActionKo: `부서진 회중시계를 쥔 ${protagonist}의 손등 핏줄 익스트림 클로즈업과 차갑게 가라앉은 눈빛`, adaptedBubbleDialogueKo: "이번 생엔, 단 한 명도 놓치지 않는다.", recommendedScrollGapPx: 420 },
-      { beatNumber: 2, originalProseSummaryKo: resolveJosa(`${partner}이(가) ${protagonist}의 달라진 기세를 느끼고 경계하며 마력을 끌어올리는 묘사`), visualShowDontTellActionKo: `${partner}의 발밑에서 퍼져 나가는 푸른 마법진 파동과 바람에 흩날리는 망토 로우앵글`, adaptedBubbleDialogueKo: "당신… 내가 알던 그 사람이 아니군요.", recommendedScrollGapPx: 1100 },
+      { beatNumber: 1, originalProseSummaryKo: resolveJosa`${protagonist}이(가) 과거 배신당했던 기억을 떠올리며 속으로 분노를 삼키는 3문단 독백`, visualShowDontTellActionKo: `부서진 회중시계를 쥔 ${protagonist}의 손등 핏줄 익스트림 클로즈업과 차갑게 가라앉은 눈빛`, adaptedBubbleDialogueKo: "이번 생엔, 단 한 명도 놓치지 않는다.", recommendedScrollGapPx: 420 },
+      { beatNumber: 2, originalProseSummaryKo: resolveJosa`${partner}이(가) ${protagonist}의 달라진 기세를 느끼고 경계하며 마력을 끌어올리는 묘사`, visualShowDontTellActionKo: `${partner}의 발밑에서 퍼져 나가는 푸른 마법진 파동과 바람에 흩날리는 망토 로우앵글`, adaptedBubbleDialogueKo: "당신… 내가 알던 그 사람이 아니군요.", recommendedScrollGapPx: 1100 },
     ],
     osmuNotes: [
-      { mediaFormat: "k-drama-series", keySellingPointKo: resolveJosa(`${protagonist}·${partner}이(가) 원수에서 동료로 바뀌는 과정은 드라마 회차마다 끊기 좋아요`), adaptationBottleneckKo: "대규모 마법 결전 씬의 VFX 예산을 중반부 실내 정치 암투 씬과 균형 배분 필요" },
+      { mediaFormat: "k-drama-series", keySellingPointKo: resolveJosa`${protagonist}·${partner}이(가) 원수에서 동료로 바뀌는 과정은 드라마 회차마다 끊기 좋아요`, adaptationBottleneckKo: "대규모 마법 결전 씬의 VFX 예산을 중반부 실내 정치 암투 씬과 균형 배분 필요" },
       { mediaFormat: "ott-animation", keySellingPointKo: "이펙트 레이어를 나눠 그려 두면 액션 장면을 애니메이션 콘티로 옮기기 쉬워요", adaptationBottleneckKo: "복잡한 제복 장식 문양을 애니메이션 작화용 2단 셰이딩 시트로 단순화 권장" },
       { mediaFormat: "audio-drama", keySellingPointKo: "인물마다 말투가 다르면 목소리만 들어도 누가 말하는지 알기 쉬워요", adaptationBottleneckKo: "비언어적 시선 교환 컷에 짧은 폴리 사운드(칼집 마찰음·발걸음) 보강 필요" },
     ],
@@ -473,7 +473,7 @@ export function buildLocalCameraAxisEyelineHeightLockReport(
       "마주 선 두 인물은 장면이 끝날 때까지 왼쪽·오른쪽 자리를 바꾸지 않고, 시선도 서로를 향하게 그려 주세요. 키 차이는 먼저 정해 두고, 카메라가 낮아진 컷에서는 원근만큼만 달라 보이게 그려요.",
     cutAxisAudits: [
       { cutNumber: 1, cameraSideOfAxis: "axis-side-A-standard", leftScreenCharacter: protagonist, rightScreenCharacter: partner, heightDeltaApparentCm: 16, horizonLineRatioY: 0.48, spatialCorrectionGuideKo: `아이레벨(Y:0.48) 투샷에서 ${partner}의 정수리가 ${protagonist}의 눈썹 높이에 오도록 신장 차 16cm 고정` },
-      { cutNumber: 2, cameraSideOfAxis: "axis-side-A-standard", leftScreenCharacter: protagonist, rightScreenCharacter: partner, heightDeltaApparentCm: 19, horizonLineRatioY: 0.28, spatialCorrectionGuideKo: resolveJosa(`로우앵글(Y:0.28) 오버더숄더 컷에서 원근 과장으로 전경 ${protagonist} 어깨 너머 ${partner}이(가) 위압감 있게 내려다보이는 시선각 보정`) },
+      { cutNumber: 2, cameraSideOfAxis: "axis-side-A-standard", leftScreenCharacter: protagonist, rightScreenCharacter: partner, heightDeltaApparentCm: 19, horizonLineRatioY: 0.28, spatialCorrectionGuideKo: resolveJosa`로우앵글(Y:0.28) 오버더숄더 컷에서 원근 과장으로 전경 ${protagonist} 어깨 너머 ${partner}이(가) 위압감 있게 내려다보이는 시선각 보정` },
     ],
   };
 }

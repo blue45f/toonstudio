@@ -153,7 +153,7 @@ export function compileWebtoonToWebNovelProse(input: CompileWebtoonToWebNovelInp
       dialogueCount += 1;
       const attributed =
         panel.speaker && panel.speaker !== "내레이션"
-          ? resolveJosa(`${panel.speaker}이(가) 입을 열었다.\n"${panel.dialogue}"`)
+          ? resolveJosa`${panel.speaker}이(가) 입을 열었다.\n"${panel.dialogue}"`
           : `"${panel.dialogue}"`;
       txtParagraphs.push(attributed, "");
       mdSections.push("", `> **${panel.speaker}**: "${panel.dialogue}"`, "");

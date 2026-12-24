@@ -239,7 +239,7 @@ export function handoffProductionEpisode(
   const episode = episodeOf(state, input.episodeId);
   if (!episode) return { ok: false, error: "회차를 찾을 수 없어요." };
   if (!HANDOFF_ALLOWED[episode.assigneeRole].includes(input.toRole)) {
-    return { ok: false, error: resolveJosa(`${PRODUCTION_ROLE_LABELS[episode.assigneeRole]}에서 ${PRODUCTION_ROLE_LABELS[input.toRole]}(으)로는 인계할 수 없어요.`) };
+    return { ok: false, error: resolveJosa`${PRODUCTION_ROLE_LABELS[episode.assigneeRole]}에서 ${PRODUCTION_ROLE_LABELS[input.toRole]}(으)로는 인계할 수 없어요.` };
   }
   const next: ProductionWorkflowState = {
     ...state,

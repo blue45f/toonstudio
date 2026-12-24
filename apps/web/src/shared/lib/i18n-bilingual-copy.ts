@@ -13,7 +13,7 @@ import {
 } from "./i18n-core";
 import { normalizeLocaleCode } from "./i18n-intl-utils";
 import { loadRuntimeTranslationBundle } from "./i18n-runtime-translation";
-import { resolveJosa } from "./resolve-josa";
+import { formatJosaTemplate } from "./resolve-josa";
 
 export interface BilingualText {
   readonly ko: string;
@@ -544,10 +544,9 @@ export function formatI18nTemplate(
   template: string,
   values: Readonly<Record<string, string | number>>,
 ): string {
-  return resolveJosa(template.replace(/\{([\p{L}\p{N}_.-]+)\}/gu, (token, name: string) => {
-    const value = values[name];
-    return value === undefined ? token : String(value);
-  }));
+  return formatJosaTemplate(template, /\{([\p{L}\p{N}_.-]+)\}/gu, (name) =>
+    Object.hasOwn(values, name) ? values[name] : undefined,
+  );
 }
 
 /** Subscribe legacy-migrated surfaces to both locale and async translation bundle changes. */

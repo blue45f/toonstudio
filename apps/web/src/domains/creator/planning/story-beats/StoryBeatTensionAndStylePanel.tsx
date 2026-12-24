@@ -109,7 +109,7 @@ export function PlotrTensionAndStylePanel({
           ...prev.customStylePresets.filter((p) => p.labelKo !== labelKo),
         ],
       }),
-      resolveJosa(`내 커스텀 그림체 '${labelKo}'을(를) 저장해 작품 전체에 적용했어요.`),
+      resolveJosa`내 커스텀 그림체 '${labelKo}'을(를) 저장해 작품 전체에 적용했어요.`,
     );
     setCustomStyleName("");
   };
@@ -378,7 +378,7 @@ export function PlotrTensionAndStylePanel({
             onSelect={(preset) =>
               onUpdateDocument(
                 (prev) => ({ ...prev, artStyle: preset }),
-                resolveJosa(`작품 전체 그림체를 '${preset.labelKo}'(으)로 설정했어요.`),
+                resolveJosa`작품 전체 그림체를 '${preset.labelKo}'(으)로 설정했어요.`,
               )
             }
           />

@@ -215,7 +215,7 @@ export function parsePdfPageRanges(spec: string, pageCount: number): PdfRangePar
       return { ok: false, error: `"${part}" 범위의 끝이 시작보다 앞에 있어요.` };
     }
     if (end > pageCount) {
-      return { ok: false, error: resolveJosa(`전체 ${pageCount}페이지까지만 지정할 수 있어요. "${part}"을(를) 확인해 주세요.`) };
+      return { ok: false, error: resolveJosa`전체 ${pageCount}페이지까지만 지정할 수 있어요. "${part}"을(를) 확인해 주세요.` };
     }
     ranges.push({ start, end });
   }

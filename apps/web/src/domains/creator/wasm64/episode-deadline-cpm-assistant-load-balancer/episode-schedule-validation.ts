@@ -125,7 +125,7 @@ export function normalizeTeamMembers(
         );
     if (speedInvalid || speedMultiplier !== raw.speedMultiplier) {
       warnings.push(
-        resolveJosa(`팀원 ${memberId}의 속도 계수(${String(raw.speedMultiplier)})를 안전 범위 ${speedMultiplier}(으)로 보정했어요.`),
+        resolveJosa`팀원 ${memberId}의 속도 계수(${String(raw.speedMultiplier)})를 안전 범위 ${speedMultiplier}(으)로 보정했어요.`,
       );
     }
 
@@ -224,7 +224,7 @@ export function normalizeAndValidateTasks(
         code: "INELIGIBLE_STAGE_ASSIGNMENT",
         taskId,
         memberId: assignedMemberId,
-        detailKo: resolveJosa(`팀원 ${member.nameKo}(${assignedMemberId})은(는) ${raw.stage} 공정 자격이 없어요.`),
+        detailKo: resolveJosa`팀원 ${member.nameKo}(${assignedMemberId})은(는) ${raw.stage} 공정 자격이 없어요.`,
       });
     }
 

@@ -462,7 +462,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: resolveJosa(`로컬 VRAM이 부족해 같은 LAN의 ${bestPeer.displayName}(${bestPeer.rttMs.toFixed(1)}ms)(으)로 작업을 넘겨요.`),
+      statusMessageKo: resolveJosa`로컬 VRAM이 부족해 같은 LAN의 ${bestPeer.displayName}(${bestPeer.rttMs.toFixed(1)}ms)(으)로 작업을 넘겨요.`,
     };
   }
 
@@ -481,7 +481,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: resolveJosa(`기기 발열을 줄이기 위해 로컬 LAN의 ${bestPeer.displayName}(으)로 연산을 분산해요.`),
+      statusMessageKo: resolveJosa`기기 발열을 줄이기 위해 로컬 LAN의 ${bestPeer.displayName}(으)로 연산을 분산해요.`,
     };
   }
 
@@ -497,7 +497,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: resolveJosa(`배터리 소모를 아끼기 위해 전원이 연결된 ${bestPeer.displayName}(으)로 무거운 연산을 오프로드해요.`),
+      statusMessageKo: resolveJosa`배터리 소모를 아끼기 위해 전원이 연결된 ${bestPeer.displayName}(으)로 무거운 연산을 오프로드해요.`,
     };
   }
 
@@ -513,7 +513,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: resolveJosa(`로컬 LAN의 ${bestPeer.displayName}(${bestPeer.rttMs.toFixed(1)}ms)이(가) ${speedupRatio.toFixed(1)}배 빨라 자동으로 오프로드해요.`),
+      statusMessageKo: resolveJosa`로컬 LAN의 ${bestPeer.displayName}(${bestPeer.rttMs.toFixed(1)}ms)이(가) ${speedupRatio.toFixed(1)}배 빨라 자동으로 오프로드해요.`,
     };
   }
 

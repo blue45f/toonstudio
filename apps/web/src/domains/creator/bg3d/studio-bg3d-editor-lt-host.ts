@@ -163,7 +163,7 @@ export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
       ltUserPresetName
     );
     if (!reportLtUserPresetMutationFailure(result)) return;
-    if (!persistLtUserPresetMutation(result, resolveJosa(`프리셋 이름을 “${result.preset?.name ?? ltUserPresetName}”(으)로 변경했어요.`))) return;
+    if (!persistLtUserPresetMutation(result, resolveJosa`프리셋 이름을 “${result.preset?.name ?? ltUserPresetName}”(으)로 변경했어요.`)) return;
     setLtPreferredPresetId(ltManagedUserPresetId);
     setLtDeleteConfirmId(null);
   }
@@ -189,7 +189,7 @@ export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
       ltManagedUserPresetId
     );
     if (!reportLtUserPresetMutationFailure(result)) return;
-    if (!persistLtUserPresetMutation(result, resolveJosa(`“${deletingName ?? "사용자 프리셋"}”을(를) 삭제했어요.`))) return;
+    if (!persistLtUserPresetMutation(result, resolveJosa`“${deletingName ?? "사용자 프리셋"}”을(를) 삭제했어요.`)) return;
     setLtManagedUserPresetId(null);
     setLtPreferredPresetId(null);
     setLtDeleteConfirmId(null);

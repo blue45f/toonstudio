@@ -136,9 +136,9 @@ export function studioEpisodeByteBudgetMessage(budget: StudioEpisodeByteBudget):
   const total = formatStudioByteSize(budget.totalBytes);
   const limit = formatStudioByteSize(budget.episodeBudgetBytes);
   if (budget.episodeOverBytes !== undefined) {
-    return resolveJosa(`회차 합계 ${total}(으)로 상한 ${limit}을(를) ${formatStudioByteSize(
+    return resolveJosa`회차 합계 ${total}(으)로 상한 ${limit}을(를) ${formatStudioByteSize(
       budget.episodeOverBytes
-    )} 넘었어요. 이 회차는 업로드가 반려될 수 있어요.`);
+    )} 넘었어요. 이 회차는 업로드가 반려될 수 있어요.`;
   }
   return `회차 합계 ${total} / ${limit} (여유 ${formatStudioByteSize(budget.headroomBytes ?? 0)}).`;
 }

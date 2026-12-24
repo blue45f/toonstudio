@@ -613,8 +613,8 @@ export function recommendSpectralBrushForFile(
     confidence01,
     matchedSignals: Object.freeze(best.signals),
     reasonKo: hasDirectSignal
-      ? resolveJosa(`${inspection.formatVersionLabel} · 일치 신호(${signalPreview}) 기반으로 ${best.spec.nameKo}을(를) 매핑했어요.`)
-      : resolveJosa(`${inspection.formatVersionLabel} 기본 프로필을 기준으로 ${best.spec.nameKo}을(를) 추천했어요.`),
+      ? resolveJosa`${inspection.formatVersionLabel} · 일치 신호(${signalPreview}) 기반으로 ${best.spec.nameKo}을(를) 매핑했어요.`
+      : resolveJosa`${inspection.formatVersionLabel} 기본 프로필을 기준으로 ${best.spec.nameKo}을(를) 추천했어요.`,
     reasonEn: hasDirectSignal
       ? `Mapped to ${best.spec.nameEn} from ${inspection.formatVersionLabel} signals (${signalPreview}).`
       : `Recommended ${best.spec.nameEn} from ${inspection.formatVersionLabel} default profile.`,

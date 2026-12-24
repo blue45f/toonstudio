@@ -578,7 +578,7 @@ export function generateKitbashCharacterModelingFreshIdeas(
       badgeKo: "2. 📖 PERSONAL STORY HOOK",
       lensTitle: "반복 등장하는 장소의 구도를 먼저 저장하는 작업 예시",
       pitchKo: "상가·복도에서 재사용할 카메라와 인물 위치를 블록아웃으로 정하기",
-      angleKo: resolveJosa(`${bgResult.labelKo}과(와) ${charResult.effectiveHeadRatio}등신 인체 블록아웃을 함께 놓고 대화 컷과 전경 컷을 만들어 보세요. 구도를 저장한 뒤 화면에 크게 보이는 파츠부터 검수한 소재로 교체하면 같은 장소를 일관되게 다듬을 수 있어요.`),
+      angleKo: resolveJosa`${bgResult.labelKo}과(와) ${charResult.effectiveHeadRatio}등신 인체 블록아웃을 함께 놓고 대화 컷과 전경 컷을 만들어 보세요. 구도를 저장한 뒤 화면에 크게 보이는 파츠부터 검수한 소재로 교체하면 같은 장소를 일관되게 다듬을 수 있어요.`,
     },
     {
       id: "data-evidence-angle",

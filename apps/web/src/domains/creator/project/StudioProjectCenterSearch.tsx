@@ -640,7 +640,7 @@ export function StudioProjectCenterSearch(): ReactElement {
     setAnnouncement(
       removing
         ? `‘${action.label}’ 즐겨찾기를 해제했어요.`
-        : resolveJosa(`‘${action.label}’을(를) 즐겨찾기에 추가했어요.`),
+        : resolveJosa`‘${action.label}’을(를) 즐겨찾기에 추가했어요.`,
     );
   }, []);
 

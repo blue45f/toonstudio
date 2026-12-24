@@ -266,7 +266,7 @@ export function resolveStudioEnsurePixelToolTarget(input: {
   }
   input.setError(
     candidates.length === 0
-      ? resolveJosa(`${input.toolLabel}은(는) 이미지 레이어에 적용해요. 이미지를 먼저 추가하세요.`)
+      ? resolveJosa`${input.toolLabel}은(는) 이미지 레이어에 적용해요. 이미지를 먼저 추가하세요.`
       : `${input.toolLabel} 대상을 먼저 고르세요 — 편집 가능한 이미지가 ${candidates.length}장 있어요.`,
   );
   return null;

@@ -99,7 +99,7 @@ export function compositeStudioBg3dCyclesLayers(
     const src = buffers[layer.pass];
     if (!src) continue;
     if (src.length !== pixelCount * 4) {
-      throw new TypeError(resolveJosa(`${layer.pass} 패스 버퍼 크기가 ${width}×${height}과(와) 일치하지 않아요.`));
+      throw new TypeError(resolveJosa`${layer.pass} 패스 버퍼 크기가 ${width}×${height}과(와) 일치하지 않아요.`);
     }
     const opacity = clampOpacity(layer.opacity, 1);
     const isMultiply = layer.blendMode === "multiply";
@@ -177,7 +177,7 @@ export function buildStudioBg3dCyclesMultiPassPsd(
   const children: Layer[] = topToBottom.map((layer) => {
     const rgba = buffers[layer.pass]!;
     if (rgba.length !== pixels * 4) {
-      throw new TypeError(resolveJosa(`${layer.pass} 패스 버퍼 크기가 ${width}×${height}과(와) 맞지 않아요.`));
+      throw new TypeError(resolveJosa`${layer.pass} 패스 버퍼 크기가 ${width}×${height}과(와) 맞지 않아요.`);
     }
     const blendMode: BlendMode = layer.blendMode === "multiply" ? "multiply" : "normal";
     return {

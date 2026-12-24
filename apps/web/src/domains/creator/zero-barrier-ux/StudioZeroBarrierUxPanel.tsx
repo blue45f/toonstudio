@@ -169,8 +169,8 @@ export function StudioZeroBarrierUxPanel() {
       setConsecutiveUndoCount((count) => count + 1);
       setStatusBanner(
         reasonLabel
-          ? resolveJosa(`${reasonLabel} — 1초 만에 '${outcome.restoredLabelKo ?? "이전 상태"}'(으)로 안전 복구했어요.`)
-          : resolveJosa(`1초 만에 '${outcome.restoredLabelKo ?? "방금 전 상태"}'(으)로 안전 복구했어요.`),
+          ? resolveJosa`${reasonLabel} — 1초 만에 '${outcome.restoredLabelKo ?? "이전 상태"}'(으)로 안전 복구했어요.`
+          : resolveJosa`1초 만에 '${outcome.restoredLabelKo ?? "방금 전 상태"}'(으)로 안전 복구했어요.`,
       );
       return outcome.store;
     });

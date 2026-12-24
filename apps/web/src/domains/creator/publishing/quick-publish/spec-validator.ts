@@ -302,7 +302,7 @@ export function validatePublishSpecThumbnails(
       issues.push({
         severity: "warning",
         code: "thumbnail-missing",
-        message: resolveJosa(`${spec.label}(${spec.width}×${spec.height})이(가) 없어요. 자동 최적화에서 생성할 수 있어요.`),
+        message: resolveJosa`${spec.label}(${spec.width}×${spec.height})이(가) 없어요. 자동 최적화에서 생성할 수 있어요.`,
       });
       continue;
     }

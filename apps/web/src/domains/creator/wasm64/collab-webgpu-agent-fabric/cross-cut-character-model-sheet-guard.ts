@@ -351,7 +351,7 @@ export function verifyEpisodeModelSheetConsistency(
           kind: "asymmetric-mark-occluded-in-profile",
           targetId: spec.featureId,
           suspectedMirrorFlip: appearance.horizontalMirrorApplied === true,
-          summaryKo: resolveJosa(`${sheet.nameKo}의 ${spec.labelKo}(신체 ${spec.anatomicalSide === "left" ? "왼쪽" : "오른쪽"})은(는) 현재 측면 각도(${appearance.cameraYawDeg}°)에서 반대편으로 가려져 보여서는 안 됩니다.`),
+          summaryKo: resolveJosa`${sheet.nameKo}의 ${spec.labelKo}(신체 ${spec.anatomicalSide === "left" ? "왼쪽" : "오른쪽"})은(는) 현재 측면 각도(${appearance.cameraYawDeg}°)에서 반대편으로 가려져 보여서는 안 됩니다.`,
         });
         if (acc) {
           acc.violations += 1;

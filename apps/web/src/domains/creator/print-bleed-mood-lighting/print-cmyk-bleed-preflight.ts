@@ -530,7 +530,7 @@ export function runPrintCmykBleedPreflight(input: PrintPreflightInput): PrintPre
         code: "SAFE_MARGIN_VIOLATION",
         severity: isBoxInsideRect(element.boxMm, geometry.trimBoxMm) ? "WARN" : "BLOCK",
         elementId: element.id,
-        messageKo: resolveJosa(`핵심 요소 '${element.label}'이(가) 안전여백 밖으로 벗어나 재단 또는 제본 시 잘릴 위험이 있어요.`),
+        messageKo: resolveJosa`핵심 요소 '${element.label}'이(가) 안전여백 밖으로 벗어나 재단 또는 제본 시 잘릴 위험이 있어요.`,
       });
     }
   }

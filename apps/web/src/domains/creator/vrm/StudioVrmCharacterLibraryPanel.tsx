@@ -398,7 +398,7 @@ export function StudioVrmCharacterLibraryPanel({
 
         {catalogEntries.length > 0 && filteredEntries.length === 0 ? (
           <div className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3">
-            {resolveJosa(`"${query}"과(와) 일치하는 캐릭터가 없어요.`)}
+            {resolveJosa`"${query}"과(와) 일치하는 캐릭터가 없어요.`}
           </div>
         ) : null}
 

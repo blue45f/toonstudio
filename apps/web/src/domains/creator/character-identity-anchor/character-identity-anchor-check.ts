@@ -126,7 +126,7 @@ function checkColor(
       id: `${category}-color-conflict`,
       severity: "conflict",
       category,
-      message: resolveJosa(`${partLabel}이(가) 앵커(${anchorColorText})와 다르게 적혀 있어요.`),
+      message: resolveJosa`${partLabel}이(가) 앵커(${anchorColorText})와 다르게 적혀 있어요.`,
       evidence: word,
     });
     return;

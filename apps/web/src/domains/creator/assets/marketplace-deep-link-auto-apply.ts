@@ -141,7 +141,7 @@ export async function applyInstalledStudioCreatorPackNow(
       : "저장소 상태를 확인해 주세요.";
     return {
       status: "error",
-      message: resolveJosa(`“${pack.metadata.name}”을(를) 바로 적용하지 못했어요. ${detail}`),
+      message: resolveJosa`“${pack.metadata.name}”을(를) 바로 적용하지 못했어요. ${detail}`,
     };
   }
 }

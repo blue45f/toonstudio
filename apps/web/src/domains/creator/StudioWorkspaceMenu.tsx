@@ -501,7 +501,7 @@ export function StudioWorkspaceMenu({
       setActionsWorkspaceId(null);
       setConfirmDeleteId(null);
       setRenameWorkspaceId(null);
-      announceCommitted(resolveJosa(`“${workspace?.name ?? "내 작업공간"}”을(를) 삭제했어요.`), result);
+      announceCommitted(resolveJosa`“${workspace?.name ?? "내 작업공간"}”을(를) 삭제했어요.`, result);
       setError(null);
     } catch (actionError) {
       setError(errorText(actionError));

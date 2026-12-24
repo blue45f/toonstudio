@@ -335,13 +335,13 @@ export function auditSingleCutCharacterConsistency(
 
     if (observedSide === "occluded") {
       defect = "occluded";
-      messageKo = resolveJosa(`${anchor.labelKo}은(는) 구도·역광 가림으로 검수 제외`);
+      messageKo = resolveJosa`${anchor.labelKo}은(는) 구도·역광 가림으로 검수 제외`;
     } else if (observedSide === "missing") {
       defect = moodTag === "backlit-silhouette" ? "occluded" : "missing";
       severity = moodTag === "backlit-silhouette" ? "ok" : "warning";
       messageKo =
         moodTag === "backlit-silhouette"
-          ? resolveJosa(`${anchor.labelKo}은(는) 역광 실루엣에서 생략 허용`)
+          ? resolveJosa`${anchor.labelKo}은(는) 역광 실루엣에서 생략 허용`
           : `${anchor.labelKo} 소품 앵커가 누락됐어요`;
     } else if (observedSide !== anchor.expectedSide) {
       defect = "flipped";

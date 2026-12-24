@@ -172,7 +172,7 @@ export function StudioContinuityBiblePanel({
       }),
     );
     setStatusMessage(
-      resolveJosa(`${activeProfile.characterName}의 핵심 소품 '${newPropLabel.trim()}'을(를) 등록했어요.`),
+      resolveJosa`${activeProfile.characterName}의 핵심 소품 '${newPropLabel.trim()}'을(를) 등록했어요.`,
     );
     setNewPropLabel("");
   };
@@ -189,7 +189,7 @@ export function StudioContinuityBiblePanel({
       }),
     );
     setStatusMessage(
-      resolveJosa(`${activeProfile.characterName}의 ${syncedBible.currentEpisodeNumber}화 복장 '${newOutfitLabel.trim()}'을(를) 등록했어요.`),
+      resolveJosa`${activeProfile.characterName}의 ${syncedBible.currentEpisodeNumber}화 복장 '${newOutfitLabel.trim()}'을(를) 등록했어요.`,
     );
     setNewOutfitLabel("");
     setNewOutfitDetails("");
@@ -213,7 +213,7 @@ export function StudioContinuityBiblePanel({
     setActiveJumpCutId((prev) => (prev === target.cutId ? null : target.cutId));
     onJumpToCut?.(target);
     setStatusMessage(
-      resolveJosa(`수정 대상 컷 #${target.cutNumber}(${target.sceneLabelKo})(으)로 이동했어요.`),
+      resolveJosa`수정 대상 컷 #${target.cutNumber}(${target.sceneLabelKo})(으)로 이동했어요.`,
     );
   };
 

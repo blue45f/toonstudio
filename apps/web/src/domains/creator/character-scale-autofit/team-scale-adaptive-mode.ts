@@ -331,7 +331,7 @@ export function createBatonTouchHandoff(
     cutRangeLabel,
     handedOffBy,
     statusMessageKo: toLane
-      ? resolveJosa(`${cutRangeLabel} · ${fromLane.labelKo} 레이어를 잠그고 ${toLane.labelKo}(으)로 바통을 넘겼어요.`)
+      ? resolveJosa`${cutRangeLabel} · ${fromLane.labelKo} 레이어를 잠그고 ${toLane.labelKo}(으)로 바통을 넘겼어요.`
       : `${cutRangeLabel} · 최종 레인(${fromLane.labelKo})까지 릴레이를 완료해 출고 대기 상태로 잠갔어요.`,
   };
 }

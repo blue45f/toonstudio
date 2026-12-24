@@ -581,7 +581,7 @@ export function summarizeStylusCalibrationKo(
   }
   if (!dst.supportsBarrelRoll) {
     actionItemsKo.push(
-      resolveJosa(`${dst.displayNameKo}은(는) 하드웨어 배럴 롤 센서가 없어 '${rotSourceKo}'(으)로 치즐 닙 방향을 맞춰요.`),
+      resolveJosa`${dst.displayNameKo}은(는) 하드웨어 배럴 롤 센서가 없어 '${rotSourceKo}'(으)로 치즐 닙 방향을 맞춰요.`,
     );
   }
   if (actionItemsKo.length === 0) {

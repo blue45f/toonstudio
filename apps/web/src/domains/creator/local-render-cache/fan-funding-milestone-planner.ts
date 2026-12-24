@@ -645,7 +645,7 @@ export function planFanFundingMilestones(input: FanFundingPlanInput): FanFunding
     const marginTrapDetected = settled.netCreatorProfitKrw < 0;
     if (marginTrapDetected) {
       warnings.push(
-        resolveJosa(`마일스톤 "${milestone.title}"(${milestone.unlockAmountKrw.toLocaleString("ko-KR")}원)은(는) 특전 원가로 인해 달성 직후 ${settled.netCreatorProfitKrw.toLocaleString("ko-KR")}원 적자가 발생해요.`),
+        resolveJosa`마일스톤 "${milestone.title}"(${milestone.unlockAmountKrw.toLocaleString("ko-KR")}원)은(는) 특전 원가로 인해 달성 직후 ${settled.netCreatorProfitKrw.toLocaleString("ko-KR")}원 적자가 발생해요.`,
       );
     }
     milestones.push({

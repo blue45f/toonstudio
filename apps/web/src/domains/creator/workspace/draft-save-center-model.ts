@@ -418,7 +418,7 @@ export function resolveStudioDraftSaveCenter(
     compactLabel = t("서버 저장 기록 확인", "Server save found");
     headline = t("서버에 저장한 기록이 있어요", "There is a save on the server");
     detail = input.lastServerSaveAt === null
-      ? t(resolveJosa(`저장 기록 #${serverRevision}을(를) 확인했어요. 최신 변경 내용은 ‘지금 서버에 저장’으로 남길 수 있어요.`), `Save #${serverRevision} checked. Use Save to server now to keep your latest changes.`)
+      ? t(resolveJosa`저장 기록 #${serverRevision}을(를) 확인했어요. 최신 변경 내용은 ‘지금 서버에 저장’으로 남길 수 있어요.`, `Save #${serverRevision} checked. Use Save to server now to keep your latest changes.`)
       : t(`저장 기록 #${serverRevision} · ${formatStudioDraftSaveTime(input.lastServerSaveAt)}`, `Save #${serverRevision} · ${formatStudioDraftSaveTime(input.lastServerSaveAt)}`);
   } else if (input.localRole !== null) {
     phase = "local-only";

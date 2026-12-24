@@ -498,7 +498,7 @@ export function buildKitbashRightsBomCertificate(
     if (!authoritative.commercialSafe || !ALLOWED_COMMERCIAL_LICENSES.has(authoritative.licenseId)) {
       hasBlockedViolation = true;
       warningsKo.push(
-        resolveJosa(`'${authoritative.nameKo}'(${authoritative.licenseId})은(는) 허용된 상업 연재 라이선스 목록에 없어 출고가 차단됩니다.`),
+        resolveJosa`'${authoritative.nameKo}'(${authoritative.licenseId})은(는) 허용된 상업 연재 라이선스 목록에 없어 출고가 차단됩니다.`,
       );
     }
 

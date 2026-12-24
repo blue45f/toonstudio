@@ -42,7 +42,7 @@ export function ReadStateSelector({ titleId, className }: { titleId: string; cla
             onClick={() => {
               const next = active ? null : o.state;
               setRead(titleId, next);
-              toast(next ? resolveJosa(`'${o.label}'(으)로 표시했어요`) : `'${o.label}' 표시를 해제했어요`, {
+              toast(next ? resolveJosa`'${o.label}'(으)로 표시했어요` : `'${o.label}' 표시를 해제했어요`, {
                 tone: next ? "success" : "default",
               });
             }}

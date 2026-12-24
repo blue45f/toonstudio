@@ -1,10 +1,4 @@
-/**
- * «은(는)», «이(가)», «(으)로»처럼 두 벌로 적힌 조사를 앞말의 소리에 맞는 하나로 바꾼다.
- *
- * 이름이나 숫자를 끼워 넣어 다 만들어진 문장을 받는다. 읽는 소리가 확실하지 않은 앞말(이모지, 한자, 낱말마다
- * 끝소리가 다른 영문)은 틀린 조사를 보이느니 두 벌을 그대로 둔다. 첫 화면 묶음에 들어갈 수 있어 es-hangul을
- * 불러오지 않는다.
- */
+/** 두 벌 조사를 앞말의 소리에 맞춘다. 이모지·한자·불명확한 영문은 그대로 둔다. 첫 화면용이라 es-hangul 없이 처리한다. */
 
 /** 두 벌 표기 → [받침 있는 말 뒤, 받침 없는 말 뒤]. */
 const JOSA_PAIRS: Readonly<Record<string, readonly [string, string]>> = {
@@ -117,12 +111,24 @@ function replaceJosaMarks(
   return resolved + text.slice(cursor);
 }
 
-/**
- * 완성된 문장에 있는 두 벌 조사를 모두 하나로 바꾼다. 조사 표기가 없는 글(영어 문장 등)은 그대로 돌려준다.
- * 앞말이 다른 태그에 있어 한 문자열로 이을 수 없을 때만 그 말을 `precedingText`로 넘긴다.
- */
-export function resolveJosa(text: string, precedingText = ""): string {
-  return replaceJosaMarks(text, precedingText);
+/** 글의 두 벌 조사를 하나로 바꾼다. 다른 태그의 앞말은 precedingText로 전달한다. */
+export function resolveJosa(text: string, precedingText?: string): string;
+export function resolveJosa(strings: TemplateStringsArray, ...values: unknown[]): string;
+export function resolveJosa(text: string | TemplateStringsArray, ...values: unknown[]): string {
+  if (typeof text === "string") return replaceJosaMarks(text, typeof values[0] === "string" ? values[0] : "");
+  // Interpolated values are context, never editable copy.
+  return text.reduce((result, part, index) => result + replaceJosaMarks(part, result)
+    + (index < values.length ? String(values[index]) : ""), "");
+}
+
+/** Resolve authored copy, not inserted values. */
+export function formatJosaTemplate(template: string, placeholderPattern: RegExp, lookup: (token: string) => string | number | undefined): string {
+  let result = "", cursor = 0;
+  for (const match of template.matchAll(placeholderPattern)) {
+    result += replaceJosaMarks(template.slice(cursor, match.index), result) + String(lookup(match[1]!) ?? match[0]);
+    cursor = match.index + match[0].length;
+  }
+  return result + replaceJosaMarks(template.slice(cursor), result);
 }
 
 /** 글에 있는 두 벌 조사와 바로 앞말. `choice`가 null이면 `resolveJosa`를 거쳐도 두 벌로 남는다. */

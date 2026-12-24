@@ -128,7 +128,7 @@ export function StorySceneVisualPromptCard({
               onChangeCutFields(
                 cut.id,
                 { panelType: e.target.value as StoryCutPanelType },
-                resolveJosa(`${cut.sceneTitle} 유형을 '${STORY_CUT_PANEL_TYPE_LABELS[e.target.value as StoryCutPanelType]}'(으)로 바꿨어요.`),
+                resolveJosa`${cut.sceneTitle} 유형을 '${STORY_CUT_PANEL_TYPE_LABELS[e.target.value as StoryCutPanelType]}'(으)로 바꿨어요.`,
               )
             }
             className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg"
@@ -149,7 +149,7 @@ export function StorySceneVisualPromptCard({
               onChangeCutFields(
                 cut.id,
                 { isFlashback: !isFlashback },
-                !isFlashback ? resolveJosa(`${cut.sceneTitle}을(를) 회상 컷으로 전환했어요.`) : resolveJosa(`${cut.sceneTitle}을(를) 현재 장면으로 되돌렸어요.`),
+                !isFlashback ? resolveJosa`${cut.sceneTitle}을(를) 회상 컷으로 전환했어요.` : resolveJosa`${cut.sceneTitle}을(를) 현재 장면으로 되돌렸어요.`,
               )
             }
             className={`${BTN_SM} ${

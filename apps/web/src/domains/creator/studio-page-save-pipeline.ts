@@ -786,8 +786,8 @@ export async function runStudioPageSavePipeline(
       setLoadedWork(invalidateStudioOwnerDetailAfterSharedSave);
       setSharedDocumentNotice(
         status === "published"
-          ? resolveJosa(`공동 문서 revision ${saved.revision}(으)로 게시 상태를 저장했어요.`)
-          : resolveJosa(`공동 문서 revision ${saved.revision}(으)로 저장했어요.`)
+          ? resolveJosa`공동 문서 revision ${saved.revision}(으)로 게시 상태를 저장했어요.`
+          : resolveJosa`공동 문서 revision ${saved.revision}(으)로 저장했어요.`
       );
     } else {
       const { createWork, updateWork } = await import("@/platform/creator-client");

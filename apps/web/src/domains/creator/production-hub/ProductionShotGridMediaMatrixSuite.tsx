@@ -167,7 +167,7 @@ export function ProductionShotGridMediaMatrixSuite() {
       );
     } else {
       setHandoffBanner(
-        resolveJosa(`${cutCode} · ${getShotGridStepMeta(step).labelKo} 상태가 [${getShotGridStatusMeta(nextStatus).labelKo}](으)로 변경됐어요.`),
+        resolveJosa`${cutCode} · ${getShotGridStepMeta(step).labelKo} 상태가 [${getShotGridStatusMeta(nextStatus).labelKo}](으)로 변경됐어요.`,
       );
     }
   };

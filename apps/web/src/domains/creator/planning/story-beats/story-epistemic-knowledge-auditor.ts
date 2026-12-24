@@ -225,7 +225,7 @@ export function auditEpistemicKnowledgeAndIrony(
             speaker,
             factId: fact.factId,
             factLabelKo: fact.labelKo,
-            messageKo: resolveJosa(`#${cutNum}컷에서 '${speaker}'이(가) 목격·전달받지 못한 단서('${fact.labelKo}', #${fact.originCutNumber}컷 발생)를 언급해요.`),
+            messageKo: resolveJosa`#${cutNum}컷에서 '${speaker}'이(가) 목격·전달받지 못한 단서('${fact.labelKo}', #${fact.originCutNumber}컷 발생)를 언급해요.`,
           });
         }
 

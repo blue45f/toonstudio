@@ -405,7 +405,7 @@ export function PlotrStoryAtelierWorkbench({
           referenceImageDataUrl: payload.dataUrl,
         }),
       }),
-      resolveJosa(`참조 이미지 '${payload.name}'을(를) 대표 OKLCH 색과 함께 일관성 소재로 등록했어요.`),
+      resolveJosa`참조 이미지 '${payload.name}'을(를) 대표 OKLCH 색과 함께 일관성 소재로 등록했어요.`,
       guard,
     );
   };

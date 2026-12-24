@@ -11,7 +11,7 @@ import {
 } from "./webtoon-pixel-license-voice-qa-engine";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 const ALL_LOCALES: readonly SupportedQaLocale[] = ["ko", "en", "ja", "vi", "th", "id", "es"];
 
@@ -285,9 +285,8 @@ export function CommercialRightsGateTabView({
                       data-testid={`qa-rights-swap-${v.assetId}`}
                       onClick={() => onSwapAsset(v.assetId, firstAlt.alternativeId)}
                     >
-                      {resolveJosa(bt("{name} ({license})(으)로 바꿔 보기", "Try {name} ({license})")
-                        .replace("{name}", firstAlt.name)
-                        .replace("{license}", firstAlt.licenseBadge))}
+                      {formatJosaTemplate(bt("{name} ({license})(으)로 바꿔 보기", "Try {name} ({license})"),
+                        /\{(name|license)\}/gu, (key) => key === "name" ? firstAlt.name : firstAlt.licenseBadge)}
                     </button>
                   ) : null}
                 </div>

@@ -375,7 +375,7 @@ export function auditSequenceCameraContinuity(
       appliedCorrections.push("monotonous-shot-repetition");
       violations.push({
         cutId: cut.cutId, cutIndex: i,
-        descriptionKo: resolveJosa(`컷 '${cut.cutId}'까지 '${SHOT_GRAMMAR_PRESETS[cut.shotGrammar].labelKo}'이(가) ${consecutiveSameShotRun}회 연속 반복됩니다. '${SHOT_GRAMMAR_PRESETS[suggested].labelKo}' 전환을 권장합니다.`),
+        descriptionKo: resolveJosa`컷 '${cut.cutId}'까지 '${SHOT_GRAMMAR_PRESETS[cut.shotGrammar].labelKo}'이(가) ${consecutiveSameShotRun}회 연속 반복됩니다. '${SHOT_GRAMMAR_PRESETS[suggested].labelKo}' 전환을 권장합니다.`,
         kind: "monotonous-shot-repetition", previousCutId: prev.cutId, severity: "warning", suggestedShotGrammar: suggested,
       });
       nextGrammar = suggested;

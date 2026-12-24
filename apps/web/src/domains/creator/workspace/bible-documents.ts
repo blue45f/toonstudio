@@ -389,7 +389,7 @@ export function validateBibleDocument(document: StudioBibleDocument): readonly S
       }
       if (!thread.introducedEpisodeLabel.trim()) {
         issues.push(
-          issue("season-arc-thread-introduced-missing", "warning", document.id, resolveJosa(`스레드 "${thread.title}"이(가) 처음 등장하는 회차를 적어 주세요.`)),
+          issue("season-arc-thread-introduced-missing", "warning", document.id, resolveJosa`스레드 "${thread.title}"이(가) 처음 등장하는 회차를 적어 주세요.`),
         );
       }
     }
@@ -402,7 +402,7 @@ export function validateBibleDocument(document: StudioBibleDocument): readonly S
       for (const threadId of episode.threadIds) {
         if (!threadIds.has(threadId)) {
           issues.push(
-            issue("season-arc-episode-thread-unknown", "error", document.id, resolveJosa(`${episode.episodeLabel}이(가) 없는 스레드 "${threadId}"을(를) 참조해요.`)),
+            issue("season-arc-episode-thread-unknown", "error", document.id, resolveJosa`${episode.episodeLabel}이(가) 없는 스레드 "${threadId}"을(를) 참조해요.`),
           );
         }
       }
@@ -458,13 +458,13 @@ export function validateContinuityDbAgainstStoryBible(
     for (const characterId of fact.characterIds) {
       if (!characterIds.has(characterId)) {
         issues.push(
-          issue("continuity-fact-character-unknown", "error", document.id, resolveJosa(`사실 "${fact.label}"이(가) 모르는 캐릭터 "${characterId}"를 참조해요.`)),
+          issue("continuity-fact-character-unknown", "error", document.id, resolveJosa`사실 "${fact.label}"이(가) 모르는 캐릭터 "${characterId}"를 참조해요.`),
         );
       }
     }
     if (fact.locationId && !locationIds.has(fact.locationId)) {
       issues.push(
-        issue("continuity-fact-location-unknown", "error", document.id, resolveJosa(`사실 "${fact.label}"이(가) 모르는 장소 "${fact.locationId}"를 참조해요.`)),
+        issue("continuity-fact-location-unknown", "error", document.id, resolveJosa`사실 "${fact.label}"이(가) 모르는 장소 "${fact.locationId}"를 참조해요.`),
       );
     }
   }

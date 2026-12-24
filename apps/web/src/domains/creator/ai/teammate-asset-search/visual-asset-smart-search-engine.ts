@@ -229,7 +229,7 @@ function buildRecommendedBundles(
       bundleName,
       commercialSafe: siblings.every((item) => item.rightsBom.commercialSafe),
       items: siblings,
-      reason: resolveJosa(`'${hit.asset.title}'과(와) 톤·구도가 맞물리는 ${siblings.length}종 연관 세트`),
+      reason: resolveJosa`'${hit.asset.title}'과(와) 톤·구도가 맞물리는 ${siblings.length}종 연관 세트`,
     });
     if (bundles.length >= 3) break;
   }

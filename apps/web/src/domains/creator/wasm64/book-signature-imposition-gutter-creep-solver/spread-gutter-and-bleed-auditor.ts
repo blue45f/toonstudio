@@ -259,7 +259,7 @@ function auditSinglePageSpec(
         intrusionMm,
         uncompensatedMeasuredMm: roundMm(layoutSpineClearanceMm),
         creepShiftAppliedMm: appliedCreepShiftMm,
-        messageKo: resolveJosa(`p.${String(page.pageNumber)} '${box.label}'(${kindLabel})이(가) 책등에서 ${String(effectiveSpineClearanceMm)}mm 위치에 있어 ${BOOK_BINDING_PROFILES[plan.bindingMethod].labelKo} 책등 금지대(${String(spineHiddenZoneMm)}mm)를 ${String(intrusionMm)}mm 침범했어요.`),
+        messageKo: resolveJosa`p.${String(page.pageNumber)} '${box.label}'(${kindLabel})이(가) 책등에서 ${String(effectiveSpineClearanceMm)}mm 위치에 있어 ${BOOK_BINDING_PROFILES[plan.bindingMethod].labelKo} 책등 금지대(${String(spineHiddenZoneMm)}mm)를 ${String(intrusionMm)}mm 침범했어요.`,
         recommendationKo: buildSpineRecommendationKo(plan, spineHiddenZoneMm, intrusionMm),
       });
       overlayStatus = "blocker";
@@ -295,7 +295,7 @@ function auditSinglePageSpec(
           intrusionMm,
           uncompensatedMeasuredMm: minBeforeCreepMm,
           creepShiftAppliedMm: appliedCreepShiftMm,
-          messageKo: resolveJosa(`p.${String(page.pageNumber)} '${box.label}'(${kindLabel})이(가) 외곽/상하 재단선에서 ${String(activeMinClearanceMm)}mm까지 접근해 안전 여백(${String(safeMarginMm)}mm)을 ${String(intrusionMm)}mm 침범했어요.`),
+          messageKo: resolveJosa`p.${String(page.pageNumber)} '${box.label}'(${kindLabel})이(가) 외곽/상하 재단선에서 ${String(activeMinClearanceMm)}mm까지 접근해 안전 여백(${String(safeMarginMm)}mm)을 ${String(intrusionMm)}mm 침범했어요.`,
           recommendationKo: buildOuterTrimRecommendationKo(
             safeMarginMm,
             intrusionMm,
@@ -450,8 +450,8 @@ function auditSpreadSpec(
         uncompensatedMeasuredMm: roundMm(layoutSpineClearanceMm),
         creepShiftAppliedMm: appliedCreepShiftMm,
         messageKo: crossesCenterSpine
-          ? resolveJosa(`양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이(가) 중앙 책등선을 직접 가로질러 ${BOOK_BINDING_PROFILES[plan.bindingMethod].labelKo} 제본 시 먹힘이 발생해요.`)
-          : resolveJosa(`양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이(가) 책등에서 ${String(effectiveSpineClearanceMm)}mm 위치에 있어 책등 금지대(${String(spineHiddenZoneMm)}mm)를 ${String(intrusionMm)}mm 침범했어요.`),
+          ? resolveJosa`양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이(가) 중앙 책등선을 직접 가로질러 ${BOOK_BINDING_PROFILES[plan.bindingMethod].labelKo} 제본 시 먹힘이 발생해요.`
+          : resolveJosa`양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이(가) 책등에서 ${String(effectiveSpineClearanceMm)}mm 위치에 있어 책등 금지대(${String(spineHiddenZoneMm)}mm)를 ${String(intrusionMm)}mm 침범했어요.`,
         recommendationKo: buildSpineRecommendationKo(plan, spineHiddenZoneMm, intrusionMm),
       });
       overlayStatus = "blocker";
@@ -499,7 +499,7 @@ function auditSpreadSpec(
           intrusionMm,
           uncompensatedMeasuredMm: minBeforeCreepMm,
           creepShiftAppliedMm: appliedCreepShiftMm,
-          messageKo: resolveJosa(`양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이(가) 외곽/상하 재단선에서 ${String(activeMinClearanceMm)}mm까지 접근해 안전 여백(${String(safeMarginMm)}mm)을 ${String(intrusionMm)}mm 침범했어요.`),
+          messageKo: resolveJosa`양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이(가) 외곽/상하 재단선에서 ${String(activeMinClearanceMm)}mm까지 접근해 안전 여백(${String(safeMarginMm)}mm)을 ${String(intrusionMm)}mm 침범했어요.`,
           recommendationKo: buildOuterTrimRecommendationKo(
             safeMarginMm,
             intrusionMm,

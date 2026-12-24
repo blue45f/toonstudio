@@ -86,7 +86,7 @@ export function ProductionShotGridVersionLineageSuite() {
       return;
     }
     setVersions(result.versions);
-    setStatusFeedback(resolveJosa(`버전 상태를 '${SHOTGRID_STATUS_META[nextStatus].labelKo}'(으)로 변경했어요.`));
+    setStatusFeedback(resolveJosa`버전 상태를 '${SHOTGRID_STATUS_META[nextStatus].labelKo}'(으)로 변경했어요.`);
   };
 
   const handleAppendVersion = () => {

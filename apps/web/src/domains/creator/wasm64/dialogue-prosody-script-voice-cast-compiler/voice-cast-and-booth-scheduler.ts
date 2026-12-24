@@ -175,7 +175,7 @@ export function assignVoiceActorsWithoutSceneCollision(
       const existingActor = fixedAssigned.get(charId);
       if (existingActor && existingActor !== actor.actorId) {
         fixedLeadConflictIssues.push(
-          resolveJosa(`캐릭터 '${charId}'이(가) 성우 '${existingActor}'과(와) '${actor.actorId}'에 중복 고정됨`),
+          resolveJosa`캐릭터 '${charId}'이(가) 성우 '${existingActor}'과(와) '${actor.actorId}'에 중복 고정됨`,
         );
         continue;
       }
@@ -190,7 +190,7 @@ export function assignVoiceActorsWithoutSceneCollision(
     const actorB = fixedAssigned.get(edge.characterB);
     if (actorA && actorB && actorA === actorB) {
       fixedLeadConflictIssues.push(
-        resolveJosa(`고정 성우 '${actorA}'이(가) 동일 씬(${edge.sharedSceneIds.join(", ")}) 공존 캐릭터 '${edge.characterA}'·'${edge.characterB}'에 동시 지정됨`),
+        resolveJosa`고정 성우 '${actorA}'이(가) 동일 씬(${edge.sharedSceneIds.join(", ")}) 공존 캐릭터 '${edge.characterA}'·'${edge.characterB}'에 동시 지정됨`,
       );
     }
   }

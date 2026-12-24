@@ -203,7 +203,7 @@ export function ProductionJiraAgileWorkflowSuite() {
     } else {
       setAutomationLogs((prev) =>
         [
-          resolveJosa(`[상태 변경] ${issueKey} 상태가 '${getJiraStatusLabelKo(nextStatus)}'(으)로 업데이트됐어요.`),
+          resolveJosa`[상태 변경] ${issueKey} 상태가 '${getJiraStatusLabelKo(nextStatus)}'(으)로 업데이트됐어요.`,
           ...prev,
         ].slice(0, 8),
       );

@@ -89,7 +89,7 @@ export function StudioDistortPanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as DistortType })}
-            title={resolveJosa(`왜곡을 "${t.label}"(으)로 바꿉니다.`)}
+            title={resolveJosa`왜곡을 "${t.label}"(으)로 바꿉니다.`}
           >
             {t.label}
           </StudioPanelChip>

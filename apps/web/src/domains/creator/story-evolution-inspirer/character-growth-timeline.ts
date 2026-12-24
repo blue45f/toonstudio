@@ -280,12 +280,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
       episode: first.episode,
       snapshotId: first.id,
       titleKo: `${first.episode}화 말투 락킹 기준 위반`,
-      detailKo: resolveJosa(`고정 말투(${SPEECH_TONE_LABELS[locked]})와 달리 ${SPEECH_TONE_LABELS[first.speechTone]}(으)로 지정됐어요.`),
+      detailKo: resolveJosa`고정 말투(${SPEECH_TONE_LABELS[locked]})와 달리 ${SPEECH_TONE_LABELS[first.speechTone]}(으)로 지정됐어요.`,
       suggestedFix: {
         kind: "restore-speech-tone",
         targetSnapshotId: first.id,
-        buttonLabelKo: resolveJosa(`${SPEECH_TONE_LABELS[locked]}(으)로 맞추기`),
-        summaryKo: resolveJosa(`${first.episode}화 말투를 잠금 기준인 '${SPEECH_TONE_LABELS[locked]}'(으)로 복구해요.`),
+        buttonLabelKo: resolveJosa`${SPEECH_TONE_LABELS[locked]}(으)로 맞추기`,
+        summaryKo: resolveJosa`${first.episode}화 말투를 잠금 기준인 '${SPEECH_TONE_LABELS[locked]}'(으)로 복구해요.`,
         proposedSpeechTone: locked,
       },
     });
@@ -384,12 +384,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
         episode: curr.episode,
         snapshotId: curr.id,
         titleKo: `${curr.episode}화 말투 락킹 위반`,
-        detailKo: resolveJosa(`${lockReason} '${SPEECH_TONE_LABELS[curr.speechTone]}'(으)로 어긋났어요.`),
+        detailKo: resolveJosa`${lockReason} '${SPEECH_TONE_LABELS[curr.speechTone]}'(으)로 어긋났어요.`,
         suggestedFix: {
           kind: "restore-speech-tone",
           targetSnapshotId: curr.id,
-          buttonLabelKo: resolveJosa(`${SPEECH_TONE_LABELS[expectedTone]}(으)로 복구`),
-          summaryKo: resolveJosa(`${curr.episode}화 말투를 '${SPEECH_TONE_LABELS[expectedTone]}'(으)로 되돌려 톤 일관성을 지켜요.`),
+          buttonLabelKo: resolveJosa`${SPEECH_TONE_LABELS[expectedTone]}(으)로 복구`,
+          summaryKo: resolveJosa`${curr.episode}화 말투를 '${SPEECH_TONE_LABELS[expectedTone]}'(으)로 되돌려 톤 일관성을 지켜요.`,
           proposedSpeechTone: expectedTone,
         },
       });

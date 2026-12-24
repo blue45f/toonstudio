@@ -259,7 +259,7 @@ export function detectDominoDelayRisk(
         sourceStageLabelKo: episode.stageLabelKo,
         impactedEpisodes: [episode.episodeNumber],
         cascadedDelayHours: cascadedDownstream,
-        deadlineImpactKo: resolveJosa(`Ep.${episode.episodeNumber} ${episode.stageLabelKo}이(가) ${episode.delayHours}시간 지연되어 ${episode.nextStageLabelKo} 착수 버퍼가 ${cascadedDownstream}시간 잠식돼요.`),
+        deadlineImpactKo: resolveJosa`Ep.${episode.episodeNumber} ${episode.stageLabelKo}이(가) ${episode.delayHours}시간 지연되어 ${episode.nextStageLabelKo} 착수 버퍼가 ${cascadedDownstream}시간 잠식돼요.`,
         mitigationKo: `${episode.stageLabelKo} 유휴 보조 인력 투입 또는 난이도 높은 배경 컷 우선 분리가 필요해요.`,
       });
     }

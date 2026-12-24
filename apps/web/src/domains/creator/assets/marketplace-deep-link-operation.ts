@@ -101,9 +101,9 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
       if (!asset) {
         return {
           status: "error",
-          message: resolveJosa(`“${record.name}”을(를) 캔버스에 삽입할 수 없어요. ${
+          message: resolveJosa`“${record.name}”을(를) 캔버스에 삽입할 수 없어요. ${
             projection.reason ?? "현재 Studio에서 안전하게 쓸 수 있는 소재가 없어요."
-          }`),
+          }`,
           resourceId: normalizedResourceId,
         };
       }
@@ -118,7 +118,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
       if (!inserted) {
         return {
           status: "error",
-          message: resolveJosa(`“${record.name}”을(를) 삽입하지 못했어요. 캔버스 잠금과 저장 상태를 확인해 주세요.`),
+          message: resolveJosa`“${record.name}”을(를) 삽입하지 못했어요. 캔버스 잠금과 저장 상태를 확인해 주세요.`,
           resourceId: normalizedResourceId,
         };
       }
@@ -139,7 +139,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
     if (projection.status !== "installable") {
       return {
         status: "error",
-        message: resolveJosa(`“${record.name}”을(를) 설치할 수 없어요. ${projection.reason}`),
+        message: resolveJosa`“${record.name}”을(를) 설치할 수 없어요. ${projection.reason}`,
         resourceId: normalizedResourceId,
       };
     }
@@ -153,7 +153,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
     installGuard.assertCurrent();
     reportProgress({
       phase: "installing",
-      message: resolveJosa(`“${record.name}”을(를) 기기 Studio 저장소에 설치하고 있어요…`),
+      message: resolveJosa`“${record.name}”을(를) 기기 Studio 저장소에 설치하고 있어요…`,
       resourceName: record.name,
     });
     const installResult = await dependencies.installPack(projection.pack, installGuard);

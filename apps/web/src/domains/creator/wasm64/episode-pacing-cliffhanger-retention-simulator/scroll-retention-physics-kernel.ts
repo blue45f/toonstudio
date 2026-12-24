@@ -84,7 +84,7 @@ function sanitizeFinite(
   if (value < min || value > max) {
     const clamped = clampNumber(value, min, max);
     warnings.push(
-      resolveJosa(`${warningLabel} 값(${value})이 허용 범위(${min}~${max})를 벗어나 ${clamped}(으)로 보정했어요.`),
+      resolveJosa`${warningLabel} 값(${value})이 허용 범위(${min}~${max})를 벗어나 ${clamped}(으)로 보정했어요.`,
     );
     return clamped;
   }

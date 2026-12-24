@@ -483,8 +483,8 @@ export function routeHybridGpuComputeJob(
       blockReasonCode: "none",
       explanationKo:
         throttle === "eco-half-rate"
-          ? resolveJosa(`${descriptor.labelKo}을(를) 로컬 WebGPU 저전력 리듬으로 우선 실행합니다.`)
-          : resolveJosa(`${descriptor.labelKo}을(를) 로컬 WebGPU 파이프라인에서 즉시 실행합니다.`),
+          ? resolveJosa`${descriptor.labelKo}을(를) 로컬 WebGPU 저전력 리듬으로 우선 실행합니다.`
+          : resolveJosa`${descriptor.labelKo}을(를) 로컬 WebGPU 파이프라인에서 즉시 실행합니다.`,
     });
   }
 
@@ -508,7 +508,7 @@ export function routeHybridGpuComputeJob(
       softCapOverrunWarning: false,
       localThrottleMode: "full",
       blockReasonCode: "none",
-      explanationKo: resolveJosa(`로컬 WebGPU 여유 자원이 충분해 서버 비용 없이 ${descriptor.labelKo}을(를) 온디바이스에서 처리합니다.`),
+      explanationKo: resolveJosa`로컬 WebGPU 여유 자원이 충분해 서버 비용 없이 ${descriptor.labelKo}을(를) 온디바이스에서 처리합니다.`,
     });
   }
 

@@ -580,7 +580,7 @@ export function resolveWearableDialAction(input: WearableDialActionInput): Weara
     previousValue: spec.prev, nextValue: next, unit: spec.unit, clamped,
     hapticPattern: isPress ? "detent-notch" : clamped ? "boundary-thud" : delta === 0 ? "none" : spec.haptic,
     nextState,
-    summaryKo: isPress ? resolveJosa(`크라운 클릭으로 ${spec.labelKo}을(를) 기본값(${next}${spec.unit})으로 복원했어요.`) : `${spec.labelKo} ${spec.prev}${spec.unit} → ${next}${spec.unit}.`,
+    summaryKo: isPress ? resolveJosa`크라운 클릭으로 ${spec.labelKo}을(를) 기본값(${next}${spec.unit})으로 복원했어요.` : `${spec.labelKo} ${spec.prev}${spec.unit} → ${next}${spec.unit}.`,
     summaryEn: isPress ? `Crown press reset ${spec.labelEn} to ${next}${spec.unit}.` : `Adjusted ${spec.labelEn} from ${spec.prev}${spec.unit} to ${next}${spec.unit}.`,
   };
 }

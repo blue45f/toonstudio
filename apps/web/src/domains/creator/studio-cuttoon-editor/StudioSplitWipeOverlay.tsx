@@ -180,7 +180,7 @@ export function StudioSplitWipeOverlay({
   };
 
   const resolvedAriaLabel =
-    ariaLabel ?? bt(resolveJosa(`${leftLabel}과(와) ${rightLabel} 비교 분할선`), `Compare ${leftLabel} and ${rightLabel}`);
+    ariaLabel ?? bt(resolveJosa`${leftLabel}과(와) ${rightLabel} 비교 분할선`, `Compare ${leftLabel} and ${rightLabel}`);
 
   return (
     <div

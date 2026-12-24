@@ -206,8 +206,8 @@ export function detectSettingConflicts(
             sourceId: source.id,
             excerpt: excerptOf(source.text),
             messageKo: name
-              ? resolveJosa(`${name}이(가) 이미 아는 것으로 등록된 사실 '${fact.label}'을(를) 모른다고 말하는 것처럼 보여요. 연출인지 설정 충돌인지 확인해 주세요.`)
-              : resolveJosa(`이미 등록된 사실 '${fact.label}'을(를) 모른다는 표현이 있어요. 연출인지 설정 충돌인지 확인해 주세요.`),
+              ? resolveJosa`${name}이(가) 이미 아는 것으로 등록된 사실 '${fact.label}'을(를) 모른다고 말하는 것처럼 보여요. 연출인지 설정 충돌인지 확인해 주세요.`
+              : resolveJosa`이미 등록된 사실 '${fact.label}'을(를) 모른다는 표현이 있어요. 연출인지 설정 충돌인지 확인해 주세요.`,
             messageEn: name
               ? `${name} appears to say they don't know '${fact.label}', which the bible records them as knowing. Please check whether this is intentional or a setting conflict.`
               : `A line suggests not knowing the registered fact '${fact.label}'. Please check whether this is intentional or a setting conflict.`,
@@ -239,7 +239,7 @@ export function detectSettingConflicts(
             sourceKind: source.kind,
             sourceId: source.id,
             excerpt: excerptOf(source.text),
-            messageKo: resolveJosa(`사실 '${fact.label}'의 장소는 '${factLocationName}'인데, 이 회차에서는 '${otherName}'(으)로 읽혀요. 장소 이동이 있는 회차인지 확인해 주세요.`),
+            messageKo: resolveJosa`사실 '${fact.label}'의 장소는 '${factLocationName}'인데, 이 회차에서는 '${otherName}'(으)로 읽혀요. 장소 이동이 있는 회차인지 확인해 주세요.`,
             messageEn: `Fact '${fact.label}' is set in '${factLocationName}', but this episode reads as '${otherName}'. Please check whether the episode actually moves location.`,
           }));
         }

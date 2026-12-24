@@ -188,7 +188,7 @@ export function StudioQuickMaskPanel({
                 color={preset.color}
                 label={preset.label}
                 active={tintColor.toLowerCase() === preset.color.toLowerCase()}
-                title={resolveJosa(`마스크 틴트를 ${preset.label}(으)로 보여 줘요. 선택 결과는 바뀌지 않아요.`)}
+                title={resolveJosa`마스크 틴트를 ${preset.label}(으)로 보여 줘요. 선택 결과는 바뀌지 않아요.`}
                 onClick={() => onTintColorChange(preset.color)}
               />
             ))}

@@ -1915,8 +1915,8 @@ export function StudioCommentsPanel({
                             >
                               {taskConversionDisabledReason
                                 ?? (thread.assignee
-                                  ? resolveJosa(`담당자를 ${thread.assignee.displayName}에서 ${currentActor.displayName}(으)로 바꿔요.`)
-                                  : resolveJosa(`${currentActor.displayName}을(를) 이 댓글의 담당자로 지정해요.`))}
+                                  ? resolveJosa`담당자를 ${thread.assignee.displayName}에서 ${currentActor.displayName}(으)로 바꿔요.`
+                                  : resolveJosa`${currentActor.displayName}을(를) 이 댓글의 담당자로 지정해요.`)}
                             </p>
                             <button
                               type="button"

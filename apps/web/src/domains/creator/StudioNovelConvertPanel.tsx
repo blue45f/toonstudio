@@ -488,7 +488,7 @@ export function StudioNovelConvertPanel({
                         }}
                       >
                         <option value="auto">
-                          자동 — {autoMatch ? resolveJosa(`${autoMatch.name}(으)로 연결`) : "일치하는 인물 없음"}
+                          자동 — {autoMatch ? resolveJosa`${autoMatch.name}(으)로 연결` : "일치하는 인물 없음"}
                         </option>
                         <option value="none">연결 안 함</option>
                         {characters.map((character) => (

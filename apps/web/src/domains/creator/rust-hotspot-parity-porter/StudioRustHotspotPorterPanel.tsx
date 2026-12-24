@@ -234,7 +234,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
     copyRequest.current += 1;
     const target = getHotspotTarget(hotspotId);
     setSelectedId(hotspotId);
-    setStatusMessage(pick(resolveJosa(`핫스팟 대상을 '${target.shortLabelKo}'(으)로 바꿨어요.`), `Switched active hotspot to '${target.shortLabelEn}'.`));
+    setStatusMessage(pick(resolveJosa`핫스팟 대상을 '${target.shortLabelKo}'(으)로 바꿨어요.`, `Switched active hotspot to '${target.shortLabelEn}'.`));
   };
 
   const handleStageAction = (stageId: PorterPipelineStage): void => {

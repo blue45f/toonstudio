@@ -137,7 +137,7 @@ export function buildRevisionConflictView(input: {
 
   const theirSummary: string[] = [
     locale === "ko"
-      ? resolveJosa(`상대(${theirAuthor})가 ${theirTime}에 ${theirKindNoun}을(를) 저장했어요`)
+      ? resolveJosa`상대(${theirAuthor})가 ${theirTime}에 ${theirKindNoun}을(를) 저장했어요`
       : `The other editor (${theirAuthor}) saved a new ${theirKindNoun} at ${theirTime}`,
   ];
   if (changeCount > 0) {

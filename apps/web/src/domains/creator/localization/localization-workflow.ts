@@ -213,7 +213,7 @@ export function evaluateStudioLocalizationQa(
       findings.push(finding(
         `glossary:${match.sourceTerm}`,
         "warning",
-        resolveJosa(`권장 용어 ‘${match.sourceTerm}’이(가) 다르게 번역됐어요.`),
+        resolveJosa`권장 용어 ‘${match.sourceTerm}’이(가) 다르게 번역됐어요.`,
         `The recommended translation for “${match.sourceTerm}” differs.`,
       ));
     }

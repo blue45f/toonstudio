@@ -115,7 +115,7 @@ function hasControlCharacter(value: string): boolean {
 function canonicalText(value: string, maximumLength: number, label: string): string {
   const normalized = value.normalize("NFKC").replace(/\s+/gu, " ").trim();
   if (!normalized || normalized.length > maximumLength || hasControlCharacter(normalized)) {
-    throw new Error(resolveJosa(`${label}이(가) 올바르지 않아요.`));
+    throw new Error(resolveJosa`${label}이(가) 올바르지 않아요.`);
   }
   return normalized;
 }

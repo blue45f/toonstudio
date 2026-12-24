@@ -220,7 +220,7 @@ export function clampStudioLift3dResolution(
       resolution: fallback,
       warning: studioLift3dWarning(
         "resolution-clamped",
-        resolveJosa(`해상도 값이 유효하지 않아 기본값 ${fallback}(으)로 대체했어요`),
+        resolveJosa`해상도 값이 유효하지 않아 기본값 ${fallback}(으)로 대체했어요`,
       ),
     };
   }
@@ -228,7 +228,7 @@ export function clampStudioLift3dResolution(
   const clamped = Math.min(upper, Math.max(minResolution, rounded));
   if (clamped === rounded) return { resolution: clamped, warning: null };
   const reason = upper < maxResolution
-    ? resolveJosa(`레이어를 겹쳐 쌓느라 상한이 ${upper}(으)로 내려가, 해상도를 ${clamped}(으)로 조정했어요`)
-    : resolveJosa(`해상도를 ${minResolution}~${upper} 범위의 ${clamped}(으)로 조정했어요`);
+    ? resolveJosa`레이어를 겹쳐 쌓느라 상한이 ${upper}(으)로 내려가, 해상도를 ${clamped}(으)로 조정했어요`
+    : resolveJosa`해상도를 ${minResolution}~${upper} 범위의 ${clamped}(으)로 조정했어요`;
   return { resolution: clamped, warning: studioLift3dWarning("resolution-clamped", reason) };
 }

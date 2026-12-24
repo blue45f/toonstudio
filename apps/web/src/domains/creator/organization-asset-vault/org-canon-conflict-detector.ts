@@ -140,7 +140,7 @@ function compareEntityPair(
         "critical",
         `${refBranch.titleName} 기준 ${deathYear}년 사망 확정`,
         `${sourceBranch.titleName} ${candEntity.timelineYear}년 상태=${candEntity.vitalStatus}`,
-        resolveJosa(`${refEntity.name}은(는) ${deathYear}년 사망 확정이므로 '${candEntity.vitalStatus}' 상태로 변경하거나 덮어쓸 수 없다.`),
+        resolveJosa`${refEntity.name}은(는) ${deathYear}년 사망 확정이므로 '${candEntity.vitalStatus}' 상태로 변경하거나 덮어쓸 수 없다.`,
       );
     } else if (
       refEntity.deathTimelineYear !== undefined &&
@@ -162,7 +162,7 @@ function compareEntityPair(
         "critical",
         `${refBranch.titleName} ${refEntity.timelineYear}년 생존 확정`,
         `${sourceBranch.titleName} 선행 시점(${candDeathYear}년) 사망 처리`,
-        resolveJosa(`${refEntity.name}은(는) 후속 시점(${refEntity.timelineYear}년) 생존 확정인데 ${candDeathYear}년 사망으로 변경했다.`),
+        resolveJosa`${refEntity.name}은(는) 후속 시점(${refEntity.timelineYear}년) 생존 확정인데 ${candDeathYear}년 사망으로 변경했다.`,
       );
     }
   }
@@ -211,8 +211,8 @@ function compareEntityPair(
         `${refEntity.timelineYear}년 소속: ${refEntity.affiliation ?? ""}`,
         `${candEntity.timelineYear}년 소속: ${candEntity.affiliation ?? ""}`,
         hasNarrativeTransition
-          ? resolveJosa(`${refEntity.name}의 소속이 '${refEntity.affiliation ?? ""}'에서 '${candEntity.affiliation ?? ""}'(으)로 변경되었다(사유 기록 있음).`)
-          : resolveJosa(`${refEntity.name}의 소속이 기준 설정('${refEntity.affiliation ?? ""}')과 모순되게 '${candEntity.affiliation ?? ""}'(으)로 변경되었다.`),
+          ? resolveJosa`${refEntity.name}의 소속이 '${refEntity.affiliation ?? ""}'에서 '${candEntity.affiliation ?? ""}'(으)로 변경되었다(사유 기록 있음).`
+          : resolveJosa`${refEntity.name}의 소속이 기준 설정('${refEntity.affiliation ?? ""}')과 모순되게 '${candEntity.affiliation ?? ""}'(으)로 변경되었다.`,
       );
     }
   }
@@ -242,7 +242,7 @@ function compareEntityPair(
       "critical",
       `핵심 규칙: ${refEntity.coreRuleInvariant ?? ""}`,
       `변경 규칙: ${candEntity.coreRuleInvariant ?? "(삭제됨)"}`,
-      resolveJosa(`세계관 핵심 규칙 '${refEntity.name}'이(가) 기존 불변 조항과 모순되게 수정·삭제되었다.`),
+      resolveJosa`세계관 핵심 규칙 '${refEntity.name}'이(가) 기존 불변 조항과 모순되게 수정·삭제되었다.`,
     );
   }
 
@@ -252,7 +252,7 @@ function compareEntityPair(
       "critical",
       "공개 범위: 미공개(unreleased)",
       "공개 범위: 공개(published)로 전환 시도",
-      resolveJosa(`미공개 세계관 항목 '${refEntity.name}'을(를) 승인 없이 공개 상태로 전환할 수 없다.`),
+      resolveJosa`미공개 세계관 항목 '${refEntity.name}'을(를) 승인 없이 공개 상태로 전환할 수 없다.`,
     );
   }
 }

@@ -889,7 +889,7 @@ export function StudioDrawOptionsBar({
                   key={chip.id}
                   hint={studioToolHintFromLabel(
                     `브러시 불투명도 · ${chip.label}`,
-                    resolveJosa(`현재 브러시의 획 불투명도를 정확히 ${chip.label}(으)로 설정해요. 이후 새로 그리는 획부터 이 농도가 적용돼요.`),
+                    resolveJosa`현재 브러시의 획 불투명도를 정확히 ${chip.label}(으)로 설정해요. 이후 새로 그리는 획부터 이 농도가 적용돼요.`,
                     undefined,
                     "opacity",
                     BRUSH_OPACITY_HINT_VARIANT[chip.id]

@@ -520,7 +520,7 @@ export function injectSingleByteTamper(events: readonly HumanInkLedgerEvent[], t
   return {
     tamperedEvents: events.map((ev, idx) => (idx === safeIndex ? mutated : ev)),
     targetIndex: safeIndex, mode, mutatedField, beforeValue, afterValue,
-    mutationSummaryKo: resolveJosa(`리프 #${safeIndex}(${original.eventId})의 ${mutatedField} 값을 ${beforeValue} → ${afterValue}(으)로 1단위 변조했어요.`),
+    mutationSummaryKo: resolveJosa`리프 #${safeIndex}(${original.eventId})의 ${mutatedField} 값을 ${beforeValue} → ${afterValue}(으)로 1단위 변조했어요.`,
     mutationSummaryEn: `Mutated leaf #${safeIndex} (${original.eventId}) ${mutatedField}: ${beforeValue} -> ${afterValue}.`,
   };
 }

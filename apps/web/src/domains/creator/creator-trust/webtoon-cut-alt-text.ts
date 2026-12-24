@@ -252,12 +252,12 @@ function formatCharacterClause(
     const moodParts = [emotion, expression].filter(Boolean);
     const moodText = moodParts.length > 0 ? `${moodParts.join("·")} 표정으로 ` : "";
     if (action) {
-      return resolveJosa(`${lead}이(가) ${moodText}${action}.`);
+      return resolveJosa`${lead}이(가) ${moodText}${action}.`;
     }
     if (moodParts.length > 0) {
-      return resolveJosa(`${lead}이(가) ${moodParts.join("·")} 감정을 드러낸다.`);
+      return resolveJosa`${lead}이(가) ${moodParts.join("·")} 감정을 드러낸다.`;
     }
-    return resolveJosa(`${lead}이(가) 장면에 등장한다.`);
+    return resolveJosa`${lead}이(가) 장면에 등장한다.`;
   }
 
   const moodParts = [emotion, expression].filter(Boolean);
@@ -291,7 +291,7 @@ function formatDialogueClause(
       return `${BUBBLE_VERBS[style].ko}: "${quote}".`;
     }
     const attributed = speaker || "화자";
-    return resolveJosa(`${attributed}이(가) ${BUBBLE_VERBS[style].ko}: "${quote}".`);
+    return resolveJosa`${attributed}이(가) ${BUBBLE_VERBS[style].ko}: "${quote}".`;
   }
 
   if (style === "narration" || style === "caption") {
@@ -313,8 +313,8 @@ function formatSfxClause(
   if (locale === "ko") {
     const nuance = [intensity, meaning ? `(${meaning})` : ""].filter(Boolean).join(" ");
     return nuance
-      ? resolveJosa(`효과음 '${text}'이(가) ${nuance} 울린다.`)
-      : resolveJosa(`효과음 '${text}'이(가) 화면에 연출된다.`);
+      ? resolveJosa`효과음 '${text}'이(가) ${nuance} 울린다.`
+      : resolveJosa`효과음 '${text}'이(가) 화면에 연출된다.`;
   }
 
   const nuance = [intensity, meaning ? `(${meaning})` : ""].filter(Boolean).join(" ");

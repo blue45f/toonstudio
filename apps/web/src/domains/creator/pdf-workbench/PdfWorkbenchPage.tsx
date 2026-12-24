@@ -239,7 +239,7 @@ export function PdfWorkbenchPage() {
       return next;
     });
     setWb((current) => removePdfSource(current, sourceId));
-    setNotice(bt(resolveJosa(`${name}을(를) 워크벤치에서 뺐어요.`), `Removed ${name} from the workbench.`));
+    setNotice(bt(resolveJosa`${name}을(를) 워크벤치에서 뺐어요.`, `Removed ${name} from the workbench.`));
   };
 
   const clearAll = () => {

@@ -654,7 +654,7 @@ export class CharacterCanonicalPartSession {
           this.#targetVrm.scene.add(transplanted);
           roots.push(transplanted);
         }
-        if (roots.length === 0) throw new Error(resolveJosa(`${part.label}은(는) 스킨 메시를 포함하지 않아 재바인딩할 수 없어요.`));
+        if (roots.length === 0) throw new Error(resolveJosa`${part.label}은(는) 스킨 메시를 포함하지 않아 재바인딩할 수 없어요.`);
       } else {
         const target = targetAnchor(this.#targetVrm, this.#manifest, part);
         const sourceAnchor = sourceAnchorForRigid(sourceLease.vrm, part);
@@ -673,7 +673,7 @@ export class CharacterCanonicalPartSession {
           cloned.userData.characterSemanticLayer = semanticLayerForSlot(part.slot);
           roots.push(cloned);
         }
-        if (roots.length === 0) throw new Error(resolveJosa(`${part.label}은(는) rigid 파츠 메시를 포함하지 않아요.`));
+        if (roots.length === 0) throw new Error(resolveJosa`${part.label}은(는) rigid 파츠 메시를 포함하지 않아요.`);
       }
     } catch (error) {
       roots.forEach(disposeInstalledRoot);

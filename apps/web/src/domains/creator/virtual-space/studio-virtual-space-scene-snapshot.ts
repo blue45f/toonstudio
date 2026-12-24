@@ -448,7 +448,7 @@ export function useStudioVirtualSceneSnapshotBinding(options: {
       onApplyRestore(plan);
       setNotice(
         plan.relocatedSelfPoint
-          ? resolveJosa(`"${target?.name ?? "스냅샷"}"(으)로 복원하고 겹친 캐릭터 위치를 안전 타일로 보정했어요.`)
+          ? resolveJosa`"${target?.name ?? "스냅샷"}"(으)로 복원하고 겹친 캐릭터 위치를 안전 타일로 보정했어요.`
           : `"${target?.name ?? "스냅샷"}"의 카메라, 조명, 가구 배치를 손상 없이 되돌렸어요.`,
       );
     },

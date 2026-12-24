@@ -464,7 +464,7 @@ export function planWebCodecsMirrorProfile(
     transportMode = "webcodecs-webrtc-p2p";
     codec = losslessChroma ? "av01.0.12M.08" : "vp09.00.41.08";
     estimatedGlassToGlassMs = qualityMode === "ultra-low-latency" ? 14 : losslessChroma ? 22 : 18;
-    summaryKo = resolveJosa(`${preset.labelKo}(으)로 WebCodecs(${chromaSubsampling}) + WebRTC P2P 직접 전송(${targetBitrateMbps} Mbps).`);
+    summaryKo = resolveJosa`${preset.labelKo}(으)로 WebCodecs(${chromaSubsampling}) + WebRTC P2P 직접 전송(${targetBitrateMbps} Mbps).`;
   } else if (capability.supported) {
     transportMode = "webcodecs-local-stream";
     codec = losslessChroma ? "av01.0.12M.08" : "avc1.640033";

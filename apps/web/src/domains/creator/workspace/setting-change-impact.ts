@@ -229,7 +229,7 @@ export function diffStudioStoryBible(
         targetKind: "fact",
         targetId: before.id,
         targetLabel: before.label || before.id,
-        summaryKo: resolveJosa(`사실 '${before.label || before.id}'이(가) 삭제됐어요`),
+        summaryKo: resolveJosa`사실 '${before.label || before.id}'이(가) 삭제됐어요`,
         summaryEn: `Fact '${before.label || before.id}' was removed`,
         severity: "error",
         detail: "removed",
@@ -260,7 +260,7 @@ export function diffStudioStoryBible(
         targetKind: "character",
         targetId: before.id,
         targetLabel: characterLabel(before),
-        summaryKo: resolveJosa(`캐릭터 '${characterLabel(before)}'이(가) 삭제됐어요`),
+        summaryKo: resolveJosa`캐릭터 '${characterLabel(before)}'이(가) 삭제됐어요`,
         summaryEn: `Character '${characterLabel(before)}' was removed`,
         severity: "error",
         detail: "removed",
@@ -299,7 +299,7 @@ export function diffStudioStoryBible(
         targetKind: "character",
         targetId: before.id,
         targetLabel: characterLabel(after),
-        summaryKo: resolveJosa(`캐릭터 이름·별칭이 '${characterLabel(before)}'에서 '${characterLabel(after)}'(으)로 바뀌었어요`),
+        summaryKo: resolveJosa`캐릭터 이름·별칭이 '${characterLabel(before)}'에서 '${characterLabel(after)}'(으)로 바뀌었어요`,
         summaryEn: `Character '${characterLabel(before)}' was renamed to '${characterLabel(after)}'`,
         severity: "warning",
         detail: `name:${before.name}->${after.name}`,
@@ -316,7 +316,7 @@ export function diffStudioStoryBible(
         targetKind: "location",
         targetId: before.id,
         targetLabel: locationLabel(before),
-        summaryKo: resolveJosa(`장소 '${locationLabel(before)}'이(가) 삭제됐어요`),
+        summaryKo: resolveJosa`장소 '${locationLabel(before)}'이(가) 삭제됐어요`,
         summaryEn: `Location '${locationLabel(before)}' was removed`,
         severity: "error",
         detail: "removed",
@@ -329,7 +329,7 @@ export function diffStudioStoryBible(
         targetKind: "location",
         targetId: before.id,
         targetLabel: locationLabel(after),
-        summaryKo: resolveJosa(`장소 이름이 '${locationLabel(before)}'에서 '${locationLabel(after)}'(으)로 바뀌었어요`),
+        summaryKo: resolveJosa`장소 이름이 '${locationLabel(before)}'에서 '${locationLabel(after)}'(으)로 바뀌었어요`,
         summaryEn: `Location '${locationLabel(before)}' was renamed to '${locationLabel(after)}'`,
         severity: "warning",
         detail: `name:${before.name}->${after.name}`,
@@ -503,7 +503,7 @@ export function analyzeStudioSettingChangeImpacts(
         detail: foreshadow.episode !== null
           ? `${foreshadow.episode}화 · ${role.ko}`
           : role.ko,
-        reasonKo: resolveJosa(`이 복선의 ${role.ko}이(가) 영향 받는 장면과 겹쳐요`),
+        reasonKo: resolveJosa`이 복선의 ${role.ko}이(가) 영향 받는 장면과 겹쳐요`,
         reasonEn: `This foreshadow's ${role.en} overlaps an impacted scene`,
       });
     }

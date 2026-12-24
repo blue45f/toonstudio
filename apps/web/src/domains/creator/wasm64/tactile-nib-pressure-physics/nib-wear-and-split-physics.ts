@@ -598,7 +598,7 @@ export function compensateAdaptiveNibWear(
       widthCorrectionFactor: 1,
       tineBalanceOffset: 0,
       lockedPreset: null,
-      actionSummaryKo: resolveJosa(`${spec.labelKo}을(를) 새 펜촉 기준 상태로 교체했습니다.`),
+      actionSummaryKo: resolveJosa`${spec.labelKo}을(를) 새 펜촉 기준 상태로 교체했습니다.`,
     };
   }
 

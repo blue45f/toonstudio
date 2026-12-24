@@ -401,7 +401,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
             {WEBTOON_AI_WORKLOADS.map((wl) => (
               <button
                 key={wl.id} type="button" data-testid={`workload-btn-${wl.id}`} aria-pressed={wl.id === config.workloadId}
-                onClick={() => updateConfig({ workloadId: wl.id }, resolveJosa(`웹툰 AI 워크로드를 '${wl.nameKo}'(으)로 전환했어요.`), `Switched workload to '${wl.nameEn}'.`)}
+                onClick={() => updateConfig({ workloadId: wl.id }, resolveJosa`웹툰 AI 워크로드를 '${wl.nameKo}'(으)로 전환했어요.`, `Switched workload to '${wl.nameEn}'.`)}
                 className={`${wl.id === config.workloadId ? BTN_ACTIVE : BTN_OUTLINE} justify-start text-left`}
               >
                 <span className="font-mono text-xs opacity-75">{`0${wl.order}`}</span>
@@ -415,7 +415,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               {QUANTIZATION_MODES.map((mode) => (
                 <button
                   key={mode} type="button" data-testid={`quant-btn-${mode}`} aria-pressed={mode === config.quantizationMode}
-                  onClick={() => updateConfig({ quantizationMode: mode }, resolveJosa(`양자화 모드를 ${QUANT_LABELS[mode].ko}(으)로 변경해 가정 손실과 한계를 비교했어요.`), `Changed quantization mode to ${QUANT_LABELS[mode].en}.`)}
+                  onClick={() => updateConfig({ quantizationMode: mode }, resolveJosa`양자화 모드를 ${QUANT_LABELS[mode].ko}(으)로 변경해 가정 손실과 한계를 비교했어요.`, `Changed quantization mode to ${QUANT_LABELS[mode].en}.`)}
                   className={mode === config.quantizationMode ? BTN_ACTIVE : BTN_OUTLINE}
                 >
                   {isEn ? QUANT_LABELS[mode].en : QUANT_LABELS[mode].ko}
@@ -480,7 +480,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
                 {POWER_SOURCE_MODES.map((mode) => (
                   <button
                     key={mode} type="button" data-testid={`battery-btn-${mode}`} aria-pressed={mode === config.batteryMode}
-                    onClick={() => updateConfig({ batteryMode: mode }, resolveJosa(`전원 가정을 '${BATTERY_LABELS[mode].ko}'(으)로 바꿨어요.`), `Switched power assumption to ${BATTERY_LABELS[mode].en}.`)}
+                    onClick={() => updateConfig({ batteryMode: mode }, resolveJosa`전원 가정을 '${BATTERY_LABELS[mode].ko}'(으)로 바꿨어요.`, `Switched power assumption to ${BATTERY_LABELS[mode].en}.`)}
                     className={`${mode === config.batteryMode ? BTN_ACTIVE : BTN_OUTLINE} px-2 text-xs`}
                   >
                     {isEn ? BATTERY_LABELS[mode].en : BATTERY_LABELS[mode].ko}
@@ -494,7 +494,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
                 {AMBIENT_THERMAL_LEVELS.map((lvl) => (
                   <button
                     key={lvl} type="button" data-testid={`ambient-btn-${lvl}`} aria-pressed={lvl === config.ambientLoadLevel}
-                    onClick={() => updateConfig({ ambientLoadLevel: lvl }, resolveJosa(`주변 열 부하를 '${AMBIENT_LABELS[lvl].ko}'(으)로 조정했어요.`), `Set ambient thermal baseline to ${AMBIENT_LABELS[lvl].en}.`)}
+                    onClick={() => updateConfig({ ambientLoadLevel: lvl }, resolveJosa`주변 열 부하를 '${AMBIENT_LABELS[lvl].ko}'(으)로 조정했어요.`, `Set ambient thermal baseline to ${AMBIENT_LABELS[lvl].en}.`)}
                     className={`${lvl === config.ambientLoadLevel ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 text-xs`}
                   >
                     {isEn ? AMBIENT_LABELS[lvl].en : AMBIENT_LABELS[lvl].ko}

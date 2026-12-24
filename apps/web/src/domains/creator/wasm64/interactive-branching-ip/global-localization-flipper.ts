@@ -361,7 +361,7 @@ function auditBalloonGeometryAndCulture(
           severity: "info",
           panelId,
           balloonId: balloon.balloonId,
-          messageKo: resolveJosa(`문화권 특화 표현 '${rule.token}'(${rule.categoryKo})이(가) 감지되었습니다.`),
+          messageKo: resolveJosa`문화권 특화 표현 '${rule.token}'(${rule.categoryKo})이(가) 감지되었습니다.`,
           suggestedActionKo: rule.adviceKo,
         });
       }
@@ -536,7 +536,7 @@ export function auditAndFlipGlobalLocalization(
           severity: "warning",
           panelId: panel.panelId,
           sfxId: sfx.sfxId,
-          messageKo: resolveJosa(`효과음 '${sfx.text}'이(가) 선화에 병합되어 식자 전 배경 복원(클린플레이트)이 필요합니다.`),
+          messageKo: resolveJosa`효과음 '${sfx.text}'이(가) 선화에 병합되어 식자 전 배경 복원(클린플레이트)이 필요합니다.`,
           suggestedActionKo: "원본 분리 레이어를 확보하거나 로컬 인페인팅으로 배경을 복원하세요.",
         });
       }

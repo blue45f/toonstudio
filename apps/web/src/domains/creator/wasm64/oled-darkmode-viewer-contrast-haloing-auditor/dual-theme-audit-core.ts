@@ -268,7 +268,7 @@ export function auditEpisodeDualThemeReadability(
             cutId: cut.cutId,
             affectedThemes: darkThemeIds,
             measuredDeltaLuma: deltaLuma,
-            reasonKo: resolveJosa(`${prevCut.labelKo}(평균 휘도 ${fromLuma.toFixed(2)}) 직후 ${cut.labelKo}(${toLuma.toFixed(2)})(으)로 ΔLuma ${deltaLuma.toFixed(2)} 급전환되어 야간 OLED 독자 눈부심이 발생해요.`),
+            reasonKo: resolveJosa`${prevCut.labelKo}(평균 휘도 ${fromLuma.toFixed(2)}) 직후 ${cut.labelKo}(${toLuma.toFixed(2)})(으)로 ΔLuma ${deltaLuma.toFixed(2)} 급전환되어 야간 OLED 독자 눈부심이 발생해요.`,
             recommendationKo:
               "두 컷 사이 거터에 360px 이상의 다단계 OKLCH 완충 거터(Ramp Gutter)를 넣어 단계당 휘도 상승을 0.20 이하로 낮추세요.",
           });
@@ -321,7 +321,7 @@ export function auditEpisodeDualThemeReadability(
             affectedThemes: fail.failedThemes,
             measuredWcag: fail.minWcag,
             measuredApcaLc: fail.worstLc,
-            reasonKo: resolveJosa(`말풍선 대사 "${element.labelKo}"의 대비가 WCAG ${fail.minWcag.toFixed(2)}:1 / APCA Lc ${fail.worstLc.toFixed(1)}(으)로 기준(4.5:1 · |Lc| 60)에 못 미쳐요.`),
+            reasonKo: resolveJosa`말풍선 대사 "${element.labelKo}"의 대비가 WCAG ${fail.minWcag.toFixed(2)}:1 / APCA Lc ${fail.worstLc.toFixed(1)}(으)로 기준(4.5:1 · |Lc| 60)에 못 미쳐요.`,
             recommendationKo:
               "말풍선 내부에 고대비 불투명 백킹 플레이트를 깔거나 비파괴 대사 농도 보정 레이어를 추가하세요.",
           });
@@ -360,7 +360,7 @@ export function auditEpisodeDualThemeReadability(
             affectedThemes: lightFail.failedThemes,
             measuredWcag: lightFail.minWcag,
             measuredApcaLc: lightFail.worstLc,
-            reasonKo: resolveJosa(`투명 여백 위 밝은 요소 "${element.labelKo}"이(가) 라이트/세피아 배경에서 사라져요 (WCAG ${lightFail.minWcag.toFixed(2)}:1 · APCA Lc ${lightFail.worstLc.toFixed(1)}).`),
+            reasonKo: resolveJosa`투명 여백 위 밝은 요소 "${element.labelKo}"이(가) 라이트/세피아 배경에서 사라져요 (WCAG ${lightFail.minWcag.toFixed(2)}:1 · APCA Lc ${lightFail.worstLc.toFixed(1)}).`,
             recommendationKo:
               "밝은 효과음·자막 외곽에 짙은 먹색 OKLCH 림(Stroke Halo)을 둘러 주간·야간 모두 판독성을 확보하세요.",
           });

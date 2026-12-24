@@ -381,7 +381,7 @@ export function StudioAtelierBrandRegistryPanel(
               type="button"
               data-testid={`audit-context-${opt.id}`}
               aria-pressed={context === opt.id}
-              onClick={() => updateAuditQuery(query, opt.id, pick(resolveJosa(`감사 문맥을 '${opt.ko}'(으)로 전환했어요.`), `Switched audit context to ${opt.en}.`))}
+              onClick={() => updateAuditQuery(query, opt.id, pick(resolveJosa`감사 문맥을 '${opt.ko}'(으)로 전환했어요.`, `Switched audit context to ${opt.en}.`))}
               className={context === opt.id ? BTN_ACTIVE : BTN_OUTLINE}
             >
               {isEn ? opt.en : opt.ko}

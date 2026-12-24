@@ -96,7 +96,7 @@ export function StudioBg3dProceduralStarterPanel({
       if (result.ok) {
         setNotice({
           tone: "success",
-          message: resolveJosa(`${asset.label}을(를) ${result.primitives.length}개 편집 파츠로 추가했어요.`),
+          message: resolveJosa`${asset.label}을(를) ${result.primitives.length}개 편집 파츠로 추가했어요.`,
         });
         return;
       }

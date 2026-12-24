@@ -342,7 +342,7 @@ export function submitWebtoonTicketForPdReview(
     createdAt: submittedAt,
     channels,
     acknowledged: false,
-    message: resolveJosa(`[자동 검수 알림] ${input.workerName} 담당자가 '${target.title}' (${target.issueKey}) 작업을 완료하고 ShotGrid 버전 ${versionCode}을(를) 제출했어요. ${target.reporterPdName} PD님의 검수가 필요해요.`),
+    message: resolveJosa`[자동 검수 알림] ${input.workerName} 담당자가 '${target.title}' (${target.issueKey}) 작업을 완료하고 ShotGrid 버전 ${versionCode}을(를) 제출했어요. ${target.reporterPdName} PD님의 검수가 필요해요.`,
   };
 
   const nextTickets = tickets.map((item) =>

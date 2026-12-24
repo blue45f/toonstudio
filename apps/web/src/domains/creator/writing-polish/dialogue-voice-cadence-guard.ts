@@ -353,7 +353,7 @@ export function detectCharacterVoiceMismatches(
               expectedSummaryKo: `${rule.targetName} 호칭: "${rule.expectedAddress}"`,
               detectedSummaryKo: `금지/이탈 호칭: "${disallowed}"`,
               suggestionKo: utterance.text.replace(disallowed, rule.expectedAddress),
-              reasonKo: resolveJosa(`${profile.name}은(는) ${rule.targetName}을(를) "${rule.expectedAddress}"(으)로 부르도록 설정돼 있어요.`),
+              reasonKo: resolveJosa`${profile.name}은(는) ${rule.targetName}을(를) "${rule.expectedAddress}"(으)로 부르도록 설정돼 있어요.`,
             }),
           );
           searchFrom = idx + disallowed.length;
@@ -385,7 +385,7 @@ export function detectCharacterVoiceMismatches(
             expectedSummaryKo: "캐릭터 금지어 제외",
             detectedSummaryKo: `금지어 "${matched}"`,
             suggestionKo: utterance.text.replace(matched, "").replace(/\s{2,}/gu, " ").trim(),
-            reasonKo: resolveJosa(`"${matched}"은(는) ${profile.name} 캐릭터 프로파일의 금지어 목록에 등록돼 있어요.`),
+            reasonKo: resolveJosa`"${matched}"은(는) ${profile.name} 캐릭터 프로파일의 금지어 목록에 등록돼 있어요.`,
           }),
         );
         searchFrom = idx + forbidden.length;

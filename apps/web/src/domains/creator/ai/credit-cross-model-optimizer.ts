@@ -457,7 +457,7 @@ function resolveSingleCrossModelStage(
     substitutedFromServiceId: stage.primaryServiceId,
     substitutedFromLabelKo: primarySpec.shortLabelKo,
     statusLabelKo: "₩0 로컬 GPU 전환",
-    substitutionReasonKo: resolveJosa(`${primarySpec.shortLabelKo} 포함 클라우드 소진 → ₩0 ${localProfile.shortLabelKo}(으)로 자동 전환`),
+    substitutionReasonKo: resolveJosa`${primarySpec.shortLabelKo} 포함 클라우드 소진 → ₩0 ${localProfile.shortLabelKo}(으)로 자동 전환`,
   });
 }
 

@@ -872,7 +872,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
                   : "댓글 핀 배치",
 "description": commentPinArmed
                 ? "댓글 핀 놓기를 취소하고 쓰던 편집 도구로 돌아가요."
-                : `캔버스에서 댓글을 남길 위치를 클릭하세요. ${formattedCommentShortcut ? resolveJosa(`${formattedCommentShortcut}(으)로 바로 시작하고, `) : ""}⇧·C로 핀을 숨길 수 있어요.`,
+                : `캔버스에서 댓글을 남길 위치를 클릭하세요. ${formattedCommentShortcut ? resolveJosa`${formattedCommentShortcut}(으)로 바로 시작하고, ` : ""}⇧·C로 핀을 숨길 수 있어요.`,
 "aria-keyshortcuts": commentShortcut || undefined,
 "hintPreview": commentPinArmed ? "dismiss" : "comment",
 "active": commentPinArmed,

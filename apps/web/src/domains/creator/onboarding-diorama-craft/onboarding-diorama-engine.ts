@@ -712,7 +712,7 @@ export function matchCreatorStarterPrescription(answers: CreatorMatcherAnswers):
     archetypeId: archetype.id,
     archetypeTitleKo: archetype.titleKo,
     archetypeTitleEn: archetype.titleEn,
-    rationaleKo: resolveJosa(`${background.labelKo} 무드에 ${brush.labelKo}(${brush.tipSizePx}px · 보정 ${brush.stabilizationPct}%)과(와) ${paper.labelKo} 질감을 조합했어요. ${target.route.labelKo}(으)로 진입하면 바로 첫 작업을 시작할 수 있어요.`),
+    rationaleKo: resolveJosa`${background.labelKo} 무드에 ${brush.labelKo}(${brush.tipSizePx}px · 보정 ${brush.stabilizationPct}%)과(와) ${paper.labelKo} 질감을 조합했어요. ${target.route.labelKo}(으)로 진입하면 바로 첫 작업을 시작할 수 있어요.`,
     rationaleEn: `Pairs ${brush.labelEn} (${brush.tipSizePx}px, ${brush.stabilizationPct}% stab.) and ${paper.labelEn} with ${background.labelEn}, launching directly into ${target.route.labelEn}.`,
     fitScorePct,
     brush,

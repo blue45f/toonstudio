@@ -130,7 +130,7 @@ export interface AdoptionApprovalRecord {
 
 function requireText(value: string, label: string): string {
   const trimmed = value.trim();
-  if (!trimmed) throw new Error(resolveJosa(`${label}이(가) 비어 있어 승인 기록을 남길 수 없어요.`));
+  if (!trimmed) throw new Error(resolveJosa`${label}이(가) 비어 있어 승인 기록을 남길 수 없어요.`);
   return trimmed;
 }
 

@@ -69,7 +69,7 @@ function buildSceneIntroSegment(
       return lighting.length > 0 ? `${lighting} 아래 ${setting} ${shotLabel}` : `${setting} ${shotLabel}`;
     }
     return reusedSetting && !reusedLighting && lighting.length > 0
-      ? resolveJosa(`${lighting}(으)로 바뀐 ${shotLabel}`)
+      ? resolveJosa`${lighting}(으)로 바뀐 ${shotLabel}`
       : shotLabel;
   }
   if (locale === "en-US") {

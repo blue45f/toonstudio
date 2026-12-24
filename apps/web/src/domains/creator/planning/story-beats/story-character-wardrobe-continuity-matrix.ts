@@ -274,7 +274,7 @@ export function auditCharacterWardrobeAndPropContinuity(
                   expectedState: anchoredState,
                   actualState: stateId,
                   missingPropName: prop.name,
-                  messageKo: resolveJosa(`${cut.sceneTitle}(${cut.locationName})에서 '${charAsset.name}'이(가) 휴대하던 소품 '${prop.name}' 참조가 중간에 증발했어요.`),
+                  messageKo: resolveJosa`${cut.sceneTitle}(${cut.locationName})에서 '${charAsset.name}'이(가) 휴대하던 소품 '${prop.name}' 참조가 중간에 증발했어요.`,
                 }),
               );
             }

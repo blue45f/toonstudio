@@ -422,7 +422,7 @@ export function StudioDialogueBatchPanel({
     onApplyFormat(ids, patch);
     setFormatStatus({
       tone: "good",
-      text: resolveJosa(`${label ?? "서식"}을(를) 대사 ${ids.length}개에 적용했어요. ⌘/Ctrl+Z로 한 번에 되돌릴 수 있어요.`),
+      text: resolveJosa`${label ?? "서식"}을(를) 대사 ${ids.length}개에 적용했어요. ⌘/Ctrl+Z로 한 번에 되돌릴 수 있어요.`,
     });
   };
 

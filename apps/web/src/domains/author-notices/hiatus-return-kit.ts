@@ -263,7 +263,7 @@ export function buildReturnRecapKit(input: ReturnRecapInput): ReturnRecapKit | n
     `[복귀 전 리캡: 지난 이야기]`,
     ...storyLines.map((line) => `· ${line}`),
     ...(cliffhanger
-      ? [``, resolveJosa(`이야기는 여기서 끊겼습니다: ${lastEpisode.episodeNumber}화는 "${cliffhanger}"(으)로 끝났습니다.`)]
+      ? [``, resolveJosa`이야기는 여기서 끊겼습니다: ${lastEpisode.episodeNumber}화는 "${cliffhanger}"(으)로 끝났습니다.`]
       : []),
     ``,
     `[아직 풀리지 않은 이야기]`,

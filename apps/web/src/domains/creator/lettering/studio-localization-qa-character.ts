@@ -261,7 +261,7 @@ function checkBannedTerms({ cue, card }: CueFacts, ctx: RuleContext): boolean {
       ctx,
       cue,
       { key: `banned-term:${index}`, ruleId: "banned-term", dimension: "terminology", severity: ctx.severity.bannedTerm },
-      resolveJosa(`‘${card.name}’의 대사에 금지어 “${term}”이(가) 쓰였어요.`),
+      resolveJosa`‘${card.name}’의 대사에 금지어 “${term}”이(가) 쓰였어요.`,
       { characterId: card.characterId, characterName: card.name, expected: "쓰지 않음", actual: term },
     );
   });
@@ -288,7 +288,7 @@ function checkFixedTerms({ cue, card }: CueFacts, ctx: RuleContext): boolean {
       ctx,
       cue,
       { key: `fixed-term:${index}`, ruleId: "fixed-term", dimension: "terminology", severity: ctx.severity.fixedTerm },
-      resolveJosa(`‘${card.name}’의 고정어 “${cleanStudioTranslationCardTerm(fixed.source)}”은(는) “${target}” 표기로 옮겨야 해요.`),
+      resolveJosa`‘${card.name}’의 고정어 “${cleanStudioTranslationCardTerm(fixed.source)}”은(는) “${target}” 표기로 옮겨야 해요.`,
       { characterId: card.characterId, characterName: card.name, expected: target },
     );
   });
@@ -327,7 +327,7 @@ function checkAddressTerms({ cue, assignment, card, rows }: CueFacts, ctx: RuleC
         ctx,
         cue,
         { key: `address-variant:${index}`, ruleId: "address-variant", dimension: "terminology", severity: ctx.severity.addressVariant },
-        resolveJosa(`‘${card.name}’이(가) ‘${listener}’을(를) 부르는 호칭이 인물 카드(“${term}”)와 달라요 — “${actual}” 표기로 옮겼어요.`),
+        resolveJosa`‘${card.name}’이(가) ‘${listener}’을(를) 부르는 호칭이 인물 카드(“${term}”)와 달라요 — “${actual}” 표기로 옮겼어요.`,
         { ...common, actual },
       );
     } else if (
@@ -339,7 +339,7 @@ function checkAddressTerms({ cue, assignment, card, rows }: CueFacts, ctx: RuleC
         ctx,
         cue,
         { key: `address-missing:${index}`, ruleId: "address-missing", dimension: "terminology", severity: ctx.severity.addressMissing },
-        resolveJosa(`원문에 ‘${listener}’을(를) 부르는 호칭 “${cleanStudioTranslationCardTerm(row.sourceTerm)}”이(가) 있는데 번역에 인물 카드 호칭 “${term}”이(가) 없어요.`),
+        resolveJosa`원문에 ‘${listener}’을(를) 부르는 호칭 “${cleanStudioTranslationCardTerm(row.sourceTerm)}”이(가) 있는데 번역에 인물 카드 호칭 “${term}”이(가) 없어요.`,
         common,
       );
     }
@@ -422,7 +422,7 @@ function checkRegisters(facts: readonly CueFacts[], ctx: RuleContext): RegisterO
         dimension: "style",
         severity: mismatch === "tier" ? ctx.severity.registerTier : ctx.severity.registerLevel,
       },
-      resolveJosa(`‘${card.name}’은(는) ${listenerName === undefined ? "" : `‘${listenerName}’에게 `}${expectedLabel}로 말하는 인물인데 번역은 ${detectedLabel}로 읽혀요.`),
+      resolveJosa`‘${card.name}’은(는) ${listenerName === undefined ? "" : `‘${listenerName}’에게 `}${expectedLabel}로 말하는 인물인데 번역은 ${detectedLabel}로 읽혀요.`,
       {
         characterId: card.characterId,
         characterName: card.name,

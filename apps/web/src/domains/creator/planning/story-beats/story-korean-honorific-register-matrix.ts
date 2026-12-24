@@ -290,7 +290,7 @@ export function annotateIntentionalRegisterShifts(
     const drift = driftByLine.get(i);
     if (drift) {
       out.push(
-        resolveJosa(`[감정 전환 지문: ${drift.speaker}, ${drift.listener}을(를) 향한 거리감을 허물며 ${SPEECH_LEVEL_LABEL_KO[drift.dominantLevel]}에서 ${SPEECH_LEVEL_LABEL_KO[drift.driftedLevel]}로 어조가 돌변한다.]`),
+        resolveJosa`[감정 전환 지문: ${drift.speaker}, ${drift.listener}을(를) 향한 거리감을 허물며 ${SPEECH_LEVEL_LABEL_KO[drift.dominantLevel]}에서 ${SPEECH_LEVEL_LABEL_KO[drift.driftedLevel]}로 어조가 돌변한다.]`,
       );
       annotatedCount += 1;
     }

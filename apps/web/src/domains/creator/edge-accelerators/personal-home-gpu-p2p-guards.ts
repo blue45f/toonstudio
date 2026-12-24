@@ -160,7 +160,7 @@ export function planEffortlessHomePairing(input: EffortlessPairingInput): Effort
           ? (lanDirect
             ? `계정 서명 인증서가 확인된 같은 Wi-Fi(LAN)의 '${matched.displayName}'에 버튼 1번으로 1~3ms 직결합니다.`
             : `계정 서명 인증서가 확인된 '${matched.displayName}'에 버튼 1번으로 무료 STUN 직결 P2P를 시작합니다.`)
-          : resolveJosa(`동일 계정 '${matched.displayName}'을(를) 찾았으나 기기 인증서가 미등록 상태입니다. 시그널링 위조 방지를 위해 최초 1회 6자리 SAS 화면 확인 후 연결하세요.`),
+          : resolveJosa`동일 계정 '${matched.displayName}'을(를) 찾았으나 기기 인증서가 미등록 상태입니다. 시그널링 위조 방지를 위해 최초 1회 6자리 SAS 화면 확인 후 연결하세요.`,
       };
     }
   }

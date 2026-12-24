@@ -649,7 +649,7 @@ export function compareBrushPhysicsDivergence(
       id: "governing-equation", labelKo: "지배 물리 방정식", labelEn: "Governing Equation", divergenceScore: eqScore,
       primarySummaryKo: specA.governingEquationFormula, primarySummaryEn: specA.governingEquationFormula,
       compareSummaryKo: specB.governingEquationFormula, compareSummaryEn: specB.governingEquationFormula,
-      architecturalReasonKo: isDistinct ? resolveJosa(`${specA.paperCitation.shortLabel}과(와) ${specB.paperCitation.shortLabel}의 WGSL 패스 이름 예제(${specA.wgslPipeline.pipelineId} ≠ ${specB.wgslPipeline.pipelineId})`) : "동일한 산식·WGSL 설계 문자열",
+      architecturalReasonKo: isDistinct ? resolveJosa`${specA.paperCitation.shortLabel}과(와) ${specB.paperCitation.shortLabel}의 WGSL 패스 이름 예제(${specA.wgslPipeline.pipelineId} ≠ ${specB.wgslPipeline.pipelineId})` : "동일한 산식·WGSL 설계 문자열",
       architecturalReasonEn: isDistinct ? `Illustrative WGSL pass names (${specA.wgslPipeline.pipelineId} != ${specB.wgslPipeline.pipelineId})` : "Same formula and WGSL design strings",
     },
     {

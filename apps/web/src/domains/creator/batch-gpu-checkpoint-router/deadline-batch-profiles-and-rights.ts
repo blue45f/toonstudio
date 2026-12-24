@@ -362,7 +362,7 @@ function buildRecommendedActionKo(
 ): string {
   switch (reasonCode) {
     case "license-personal-only":
-      return resolveJosa(`"${asset.name}"(${asset.assetId})은(는) 비상업 전용입니다. 상업 연재 허용 에셋으로 교체하거나 라이선스를 업그레이드하세요.`);
+      return resolveJosa`"${asset.name}"(${asset.assetId})은(는) 비상업 전용입니다. 상업 연재 허용 에셋으로 교체하거나 라이선스를 업그레이드하세요.`;
     case "license-expired":
       return `"${asset.name}"(${asset.assetId}) 라이선스가 만료되었습니다. 갱신 증빙을 등록하거나 대체 에셋으로 교체하세요.`;
     case "license-unknown":

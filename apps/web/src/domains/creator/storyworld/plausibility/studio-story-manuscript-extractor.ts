@@ -387,7 +387,7 @@ function buildSurfaceIndex(register: readonly ManuscriptNameEntry[]): SurfaceInd
       const surface = raw.trim();
       if (Array.from(surface).length < 2) {
         if (surface.length > 0) {
-          warnings.push({ code: "short-name-skipped", message: resolveJosa(`한 글자 이름 ‘${surface}’은(는) 다른 낱말과 겹치기 쉬워 자동 일치에서 제외했어요.`) });
+          warnings.push({ code: "short-name-skipped", message: resolveJosa`한 글자 이름 ‘${surface}’은(는) 다른 낱말과 겹치기 쉬워 자동 일치에서 제외했어요.` });
         }
         continue;
       }

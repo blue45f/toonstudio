@@ -441,7 +441,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
                 type="button"
                 data-testid={`toon-silicon-env-${env}`}
                 aria-pressed={state.environment === env}
-                onClick={() => applyPatch({ environment: env }, resolveJosa(`계획 대상 환경을 '${ENV_LABELS[env].ko}'(으)로 바꿨어요. 실제 환경은 전환하지 않아요.`), `Selected '${ENV_LABELS[env].en}' as the plan target; the actual runtime is unchanged.`)}
+                onClick={() => applyPatch({ environment: env }, resolveJosa`계획 대상 환경을 '${ENV_LABELS[env].ko}'(으)로 바꿨어요. 실제 환경은 전환하지 않아요.`, `Selected '${ENV_LABELS[env].en}' as the plan target; the actual runtime is unchanged.`)}
                 className={`${state.environment === env ? BTN_ACTIVE : BTN_OUTLINE} justify-start text-left`}
               >
                 {isEn ? ENV_LABELS[env].en : ENV_LABELS[env].ko}

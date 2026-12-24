@@ -106,7 +106,7 @@ export function useCharacterAuthoringInputs(
       operations: [{ kind: "restore-document", document: validateCharacterDocumentV3(document) }],
     });
     if (result.status !== "applied" && result.status !== "noop") throw new Error(result.reason ?? "입력을 적용하지 못했어요.");
-    notice(resolveJosa(`${label}을(를) 적용했어요. 실행 취소로 이전 상태를 복원할 수 있어요.`));
+    notice(resolveJosa`${label}을(를) 적용했어요. 실행 취소로 이전 상태를 복원할 수 있어요.`);
     return true;
   };
   const photo = (payload: StudioVrmPhotoPoseApplyPayload): boolean => {

@@ -368,8 +368,8 @@ function CommunityRecordCard({
     ),
     createAssetRecord: createStudioMarketplaceImageRecord,
     onStatus,
-    formatSuccessMessage: (asset) => tText(t, resolveJosa(`${marketplaceImageAssetName(asset)}을(를) 현재 캔버스 위치에 넣었어요.`), "studio.community.useAsset.success", { resourceName: marketplaceImageAssetName(asset) }),
-    formatRejectedMessage: (asset) => tText(t, resolveJosa(`${marketplaceImageAssetName(asset)}을(를) 넣지 못했어요. 캔버스 잠금과 저장 상태를 확인해 주세요.`), "studio.community.useAsset.failed", { resourceName: marketplaceImageAssetName(asset) }),
+    formatSuccessMessage: (asset) => tText(t, resolveJosa`${marketplaceImageAssetName(asset)}을(를) 현재 캔버스 위치에 넣었어요.`, "studio.community.useAsset.success", { resourceName: marketplaceImageAssetName(asset) }),
+    formatRejectedMessage: (asset) => tText(t, resolveJosa`${marketplaceImageAssetName(asset)}을(를) 넣지 못했어요. 캔버스 잠금과 저장 상태를 확인해 주세요.`, "studio.community.useAsset.failed", { resourceName: marketplaceImageAssetName(asset) }),
     formatErrorMessage: (caught) => errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.assetInsertFailed", { name: record.name }, "{name} 소재 삽입을 완료하지 못했어요.")),
   });
 

@@ -202,7 +202,7 @@ export function StudioRustExpansionArchitectPanel(
     const meta = EXPANSION_WAVE_PHASES.find((item) => item.phase === nextPhase);
     applySelection(
       nextPhase, platformId,
-      resolveJosa(`전환 목표를 ${meta?.badgeKo ?? `Phase ${nextPhase}`}(으)로 변경해 9대 서브시스템 비중을 재계산했다.`),
+      resolveJosa`전환 목표를 ${meta?.badgeKo ?? `Phase ${nextPhase}`}(으)로 변경해 9대 서브시스템 비중을 재계산했다.`,
       `Switched target wave to ${meta?.badgeEn ?? `Phase ${nextPhase}`} and recomputed subsystem shares.`,
     );
   };

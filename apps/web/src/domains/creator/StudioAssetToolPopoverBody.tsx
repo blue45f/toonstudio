@@ -327,7 +327,7 @@ export function StudioAssetToolPopoverBody({
                         <div id="emeres-similar-strip" className="mb-2 rounded-lg border border-accent/30 bg-accent/5 p-2">
                           <div className="mb-1 flex items-center justify-between gap-2">
                             <p className="truncate text-xs font-semibold text-fg-2">
-                              {resolveJosa(`“${emeresSimilarAnchor.label}”과(와) 비슷한 스타일`)}
+                              {resolveJosa`“${emeresSimilarAnchor.label}”과(와) 비슷한 스타일`}
                             </p>
                             <button
                               type="button"

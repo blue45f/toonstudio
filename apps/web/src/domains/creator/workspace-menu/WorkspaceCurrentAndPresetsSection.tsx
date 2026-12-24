@@ -178,7 +178,7 @@ export function WorkspaceCurrentAndPresetsSection({
                 key={workspace.id}
                 type="button"
                 onClick={(event) => onRequestWorkspaceSwitch(workspace.id, event.currentTarget)}
-                aria-label={resolveJosa(`최근 작업공간 ${workspace.name}(으)로 전환`)}
+                aria-label={resolveJosa`최근 작업공간 ${workspace.name}(으)로 전환`}
                 className={cn(
                   "min-h-11 min-w-0 truncate rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
                   focusClass,

@@ -251,7 +251,7 @@ export function StudioBg3dCutStripPanel({
       }),
     );
     setNotice(
-      resolveJosa(`3D 씬을 컷 ${cuts.length + 1}(으)로 배치했어요. 카메라, 포즈, 조명이 함께 저장돼 나중에 씬으로 돌아갈 수 있어요.`),
+      resolveJosa`3D 씬을 컷 ${cuts.length + 1}(으)로 배치했어요. 카메라, 포즈, 조명이 함께 저장돼 나중에 씬으로 돌아갈 수 있어요.`,
     );
   };
 

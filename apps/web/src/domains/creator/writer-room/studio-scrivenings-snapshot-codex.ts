@@ -603,9 +603,9 @@ export function scanTextForCodexMatches(
       const isRetired = out.entity.status === "deprecated" || out.entity.status === "quarantined";
       const warningKo =
         out.entity.status === "deprecated"
-          ? resolveJosa(`폐기된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`)
+          ? resolveJosa`폐기된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`
           : out.entity.status === "quarantined"
-            ? resolveJosa(`격리된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`)
+            ? resolveJosa`격리된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`
             : null;
       candidates.push(
         Object.freeze({

@@ -328,7 +328,7 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
 
   const handleAddPanel = () => {
     if (project.panels.length >= format.maxPanels) {
-      setStatusMessage(resolveJosa(`${format.labelKo}은(는) 최대 ${format.maxPanels}컷까지 추가할 수 있어요.`));
+      setStatusMessage(resolveJosa`${format.labelKo}은(는) 최대 ${format.maxPanels}컷까지 추가할 수 있어요.`);
       return;
     }
     const next = addComicPanel(project);

@@ -201,7 +201,7 @@ export function snapshotIllustrationGenerationInput(input: IllustrationGeneratio
     throw new IllustrationGenerationError("reference-required", "원본 이미지를 먼저 선택해 주세요.");
   }
   if (tool.secondary === "required" && !secondaryDataUrl) {
-    throw new IllustrationGenerationError("reference-required", resolveJosa(`${tool.secondaryLabel?.ko ?? "두 번째 참고 이미지"}을(를) 먼저 선택해 주세요.`));
+    throw new IllustrationGenerationError("reference-required", resolveJosa`${tool.secondaryLabel?.ko ?? "두 번째 참고 이미지"}을(를) 먼저 선택해 주세요.`);
   }
   if (tool.source === "none" && sourceDataUrl) invalid("텍스트로 그리기는 참고 이미지 없이 실행해 주세요.");
   if (tool.secondary === "none" && secondaryDataUrl) invalid("이 도구는 두 번째 참고 이미지를 사용하지 않아요.");

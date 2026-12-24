@@ -379,7 +379,7 @@ export function auditHandAnatomicalRom(spec: HandPoseSpec): HandAnatomicalRomAud
         maxDeg: range.maxDeg,
         excessDeg: roundFixed(range.minDeg - actualDeg, 3),
         clampedDeg: range.minDeg,
-        messageKo: resolveJosa(`${labelKo}이(가) ${roundFixed(actualDeg, 1)}°로 허용 하한(${range.minDeg}°)을 넘어 역꺾임 상태예요.`),
+        messageKo: resolveJosa`${labelKo}이(가) ${roundFixed(actualDeg, 1)}°로 허용 하한(${range.minDeg}°)을 넘어 역꺾임 상태예요.`,
       });
     } else if (actualDeg > range.maxDeg) {
       violations.push({
@@ -391,7 +391,7 @@ export function auditHandAnatomicalRom(spec: HandPoseSpec): HandAnatomicalRomAud
         maxDeg: range.maxDeg,
         excessDeg: roundFixed(actualDeg - range.maxDeg, 3),
         clampedDeg: range.maxDeg,
-        messageKo: resolveJosa(`${labelKo}이(가) ${roundFixed(actualDeg, 1)}°로 허용 상한(${range.maxDeg}°)을 초과했어요.`),
+        messageKo: resolveJosa`${labelKo}이(가) ${roundFixed(actualDeg, 1)}°로 허용 상한(${range.maxDeg}°)을 초과했어요.`,
       });
     }
   };

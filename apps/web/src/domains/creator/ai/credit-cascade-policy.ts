@@ -382,7 +382,7 @@ export function resolveThreeTierExecutionPlan(
     activeModelId: bestLocalProfile.recommendedModel,
     zeroPaidOverageEnforced: true,
     safetyCutoffPercent: null,
-    headlineKo: resolveJosa(`클라우드 한도 보호 · 3순위 ${bestLocalProfile.shortLabelKo}(으)로 안전 전환했어요`),
+    headlineKo: resolveJosa`클라우드 한도 보호 · 3순위 ${bestLocalProfile.shortLabelKo}(으)로 안전 전환했어요`,
     sublineKo: "1·2순위 무료·크레딧 풀이 모두 차단선에 도달해 추가 결제를 막고 기기 내 ₩0 경로로 이어가요.",
     nextFallbackLabelKo: LOCAL_GPU_TIER_PROFILES["deterministic-local"].shortLabelKo,
     availableTier2Count: 0,

@@ -481,7 +481,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
 
         <div className="storyworld-settings-layout">
           <div className="storyworld-settings-list" role="listbox" aria-label={`${KIND_LABELS[kind]} 목록`}>
-            {elements.length === 0 ? <p className="storyworld-settings-hint">{resolveJosa(`아직 ${KIND_LABELS[kind]}이(가) 없어요. 위에서 추가하세요.`)}</p> : null}
+            {elements.length === 0 ? <p className="storyworld-settings-hint">{resolveJosa`아직 ${KIND_LABELS[kind]}이(가) 없어요. 위에서 추가하세요.`}</p> : null}
             {elements.map((element) => (
               <button
                 aria-selected={selectedId === element.id}

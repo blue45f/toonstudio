@@ -85,7 +85,7 @@ export function StoryCutQuickEditModal({
       e.preventDefault();
       runRasterEdit(
         (prev, sourceBuffer) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, sourceBuffer, operation: "flip-h" }).nextDocument,
-        resolveJosa(`${cut.sceneTitle}을(를) 좌우 반전했어요.`),
+        resolveJosa`${cut.sceneTitle}을(를) 좌우 반전했어요.`,
       );
     }
   };
@@ -187,7 +187,7 @@ export function StoryCutQuickEditModal({
               type="button"
               data-testid={`story-cut-restore-source-btn-${cut.id}`}
               disabled={isLocked}
-              onClick={() => runEdit((prev) => restorePreviousCutImage(prev, cut.id), resolveJosa(`${cut.sceneTitle}을(를) 직전 이미지 상태로 되돌렸어요.`))}
+              onClick={() => runEdit((prev) => restorePreviousCutImage(prev, cut.id), resolveJosa`${cut.sceneTitle}을(를) 직전 이미지 상태로 되돌렸어요.`)}
               className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
             >
               <RotateCcw className="size-3.5 text-accent" aria-hidden="true" />
@@ -378,7 +378,7 @@ export function StoryCutQuickEditModal({
               onClick={() =>
                 runRasterEdit(
                   (prev, sourceBuffer) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, sourceBuffer, operation: "flip-h" }).nextDocument,
-                  resolveJosa(`${cut.sceneTitle}을(를) 좌우 반전했어요.`),
+                  resolveJosa`${cut.sceneTitle}을(를) 좌우 반전했어요.`,
                 )
               }
               className={`${BTN} border-line bg-card text-fg hover:bg-raised`}

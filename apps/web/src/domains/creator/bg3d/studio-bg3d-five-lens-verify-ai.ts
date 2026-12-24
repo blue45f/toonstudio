@@ -282,7 +282,7 @@ export function generateBlenderWebtoonFreshIdeasRemix(
       badgeKo: "1. CONTRARIAN TAKE",
       lensTitle: "스튜디오에 필요한 건 더 많은 슬라이더가 아니라, 잘못된 선굵기·조명 조합을 막는 장르 락인 가드예요.",
       pitchKo: `${lightingPreset.nameKo}에서 비파괴 마감·장르 락인 가드와 ${lightingEval.contrastRatio}:1 대비율로 작화 통일성을 유지하는 연출`,
-      angleKo: resolveJosa(`세부 파라미터가 늘어날수록 담당자마다 선 두께와 색온도가 달라져 검수 병목이 생겨요. ${freestylePreset.nameKo}(Crease ${freestylePreset.creaseAngleDeg}°)과(와) 역광 림(${lightingEval.combinedRimIntensity})을 장르 락인 세트로 고정해야 ${monsterPreset.nameKo}과(와) 2D 인물 작화가 한 화면에서 자연스럽게 어우러져요.`),
+      angleKo: resolveJosa`세부 파라미터가 늘어날수록 담당자마다 선 두께와 색온도가 달라져 검수 병목이 생겨요. ${freestylePreset.nameKo}(Crease ${freestylePreset.creaseAngleDeg}°)과(와) 역광 림(${lightingEval.combinedRimIntensity})을 장르 락인 세트로 고정해야 ${monsterPreset.nameKo}과(와) 2D 인물 작화가 한 화면에서 자연스럽게 어우러져요.`,
     },
     {
       id: "personal-story-hook",

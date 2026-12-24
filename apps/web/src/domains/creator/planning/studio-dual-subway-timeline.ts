@@ -320,7 +320,7 @@ export function analyzeNarrativeCausality(
         code: "flashback-jump",
         severity: "info",
         eventId: ev.id,
-        messageKo: resolveJosa(`'${ev.title}'은(는) 직전 서사 장면보다 과거 시점(회상/역행)으로 이동해요.`),
+        messageKo: resolveJosa`'${ev.title}'은(는) 직전 서사 장면보다 과거 시점(회상/역행)으로 이동해요.`,
       });
     }
     prevChronoOrder = ev.chronologicalOrder;
@@ -352,7 +352,7 @@ export function analyzeNarrativeCausality(
           severity: "error",
           eventId: ev.id,
           factId: reqFact,
-          messageKo: resolveJosa(`작중 연대기 기준 '${ev.title}'이(가) 원인 사실(${reqFact}) 발생보다 앞서 배치되어 인과 모순이에요.`),
+          messageKo: resolveJosa`작중 연대기 기준 '${ev.title}'이(가) 원인 사실(${reqFact}) 발생보다 앞서 배치되어 인과 모순이에요.`,
         });
       }
     }

@@ -494,7 +494,7 @@ function ScenarioWorkspace({
     });
     onOpenDraft(episode);
     setStatusMessage(
-      bt(resolveJosa(`"${episode.titleKo}"(${episode.cuts.length}컷)을(를) 모션 웹툰 타임라인으로 보냈어요.`), `Sent "${episode.titleKo}" (${episode.cuts.length} cuts) to the motion comic timeline.`)
+      bt(resolveJosa`"${episode.titleKo}"(${episode.cuts.length}컷)을(를) 모션 웹툰 타임라인으로 보냈어요.`, `Sent "${episode.titleKo}" (${episode.cuts.length} cuts) to the motion comic timeline.`)
     );
   };
 

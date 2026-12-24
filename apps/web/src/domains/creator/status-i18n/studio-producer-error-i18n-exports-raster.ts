@@ -28,7 +28,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
-import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import { resolveStudioVectorReferenceErrorFromCause } from "./studio-producer-error-i18n-vector";
 import type { StudioPdfVectorErrorCode } from "../render/studio-canvaskit-pdf-vector-error";
 import type {
@@ -43,9 +43,9 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  ));
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(values, token) ? values[token] : undefined,
+  );
 }
 
 // ---------------------------------------------------------------------------

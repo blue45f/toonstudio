@@ -314,7 +314,7 @@ export function CharacterRangeControl({
           >{direction < 0 ? <Minus size={13} aria-hidden /> : <Plus size={13} aria-hidden />}</button>
         ))}
         {changed ? (
-          <button type="button" disabled={disabled} aria-label={resolveJosa(`${label} 기본값 ${defaultReadout}(으)로 되돌리기`)} title={resolveJosa(`기본값 ${defaultReadout}(으)로 되돌리기`)}
+          <button type="button" disabled={disabled} aria-label={resolveJosa`${label} 기본값 ${defaultReadout}(으)로 되돌리기`} title={resolveJosa`기본값 ${defaultReadout}(으)로 되돌리기`}
             onPointerDown={(event) => event.preventDefault()} onClick={() => commit(normalizedDefault)} className={ACTION_BUTTON}>
             <RotateCcw size={14} aria-hidden />
           </button>

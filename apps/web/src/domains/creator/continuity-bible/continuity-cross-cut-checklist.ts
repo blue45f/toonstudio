@@ -263,7 +263,7 @@ export function evaluateCrossCutContinuity(
         status = "unverified";
         severity = "warn";
         reasonKo = `컷 #${obs.cutNumber} 복장('${activeOutfit.label}') 대조 미확인`;
-        fixHintKo = resolveJosa(`컷 #${obs.cutNumber}(으)로 이동해 '${activeOutfit.label}' 착용 여부를 확인하세요.`);
+        fixHintKo = resolveJosa`컷 #${obs.cutNumber}(으)로 이동해 '${activeOutfit.label}' 착용 여부를 확인하세요.`;
       }
 
       const divergesFromPreviousCut =
@@ -346,7 +346,7 @@ export function evaluateCrossCutContinuity(
             observedLabelKo = "누락";
             observedSignature = "missing";
             reasonKo = `핵심 소품 '${prop.label}' 누락`;
-            fixHintKo = resolveJosa(`컷 #${obs.cutNumber}에서 ${profile.characterName}의 ${handLabelKo(prop.handPreference)}에 '${prop.label}'을(를) 추가하세요.`);
+            fixHintKo = resolveJosa`컷 #${obs.cutNumber}에서 ${profile.characterName}의 ${handLabelKo(prop.handPreference)}에 '${prop.label}'을(를) 추가하세요.`;
           } else if (handMismatch) {
             status = "mismatch";
             severity = "warn";
@@ -445,7 +445,7 @@ export function evaluateCrossCutContinuity(
             observedLabelKo = "누락";
             observedSignature = "missing";
             reasonKo = `${scar.sinceEpisode}화 '${scar.locationKo}' 누락`;
-            fixHintKo = resolveJosa(`컷 #${obs.cutNumber}에 '${scar.locationKo}'(${scar.note})을(를) 복원하세요.`);
+            fixHintKo = resolveJosa`컷 #${obs.cutNumber}에 '${scar.locationKo}'(${scar.note})을(를) 복원하세요.`;
           } else if (isMirrored) {
             status = "mismatch";
             severity = "error";

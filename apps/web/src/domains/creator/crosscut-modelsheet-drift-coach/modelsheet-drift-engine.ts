@@ -502,7 +502,7 @@ function buildOverlayActionList(
   }
   if (before.hairPartSide !== after.hairPartSide) {
     const nextHair = getHairPartMeta(after.hairPartSide);
-    ko.push(resolveJosa(`가르마를 ${nextHair.labelKo}(으)로 보정`));
+    ko.push(resolveJosa`가르마를 ${nextHair.labelKo}(으)로 보정`);
     en.push(`Align hair part to ${nextHair.labelEn}`);
   }
   for (const accId of addedAccessories) {

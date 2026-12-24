@@ -24,7 +24,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
-import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 
 // ── StudioCharacterBiblePanel
@@ -554,7 +554,7 @@ export function frozenStatus5Text(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(params, token) ? String(params[token]) : placeholder,
-  ));
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(params, token) ? params[token] : undefined,
+  );
 }

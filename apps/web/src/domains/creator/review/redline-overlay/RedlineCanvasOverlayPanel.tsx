@@ -337,7 +337,7 @@ export function RedlineCanvasOverlayPanel({
       const target = computeViewportJumpTarget(createdPin, viewportMetrics);
       onViewportJump?.(target, createdPin);
       setStatusMessage({
-        ko: resolveJosa(`새 붉은펜 핀 #${createdPin.pinNumber} (${createdPin.cutId})이(가) 비출력 레이어에 등록됐어요.`),
+        ko: resolveJosa`새 붉은펜 핀 #${createdPin.pinNumber} (${createdPin.cutId})이(가) 비출력 레이어에 등록됐어요.`,
         en: `Added redline pin #${createdPin.pinNumber} (${createdPin.cutId}) to the non-print layer.`,
       });
     }

@@ -242,7 +242,7 @@ export function StudioRevisionCompareView({
 
   return (
     <section
-      aria-label={resolveJosa(`서버 저장 #${targetRevision}(으)로 복원할 때의 변경 검토`)}
+      aria-label={resolveJosa`서버 저장 #${targetRevision}(으)로 복원할 때의 변경 검토`}
       aria-busy={loading || restoring}
       className="flex min-h-0 flex-1 flex-col"
       data-testid="studio-revision-compare"
@@ -262,7 +262,7 @@ export function StudioRevisionCompareView({
             <GitCompareArrows size={15} className="text-accent" aria-hidden /> 변경 검토
           </p>
           <p className="mt-0.5 truncate text-xs text-fg-3">
-            {resolveJosa(`현재 편집본 → 서버 저장 #${targetRevision}(으)로 복원하면 · 현재 서버 기준 #${baseRevision}`)}
+            {resolveJosa`현재 편집본 → 서버 저장 #${targetRevision}(으)로 복원하면 · 현재 서버 기준 #${baseRevision}`}
           </p>
         </div>
         <span className="hidden rounded-full border border-accent/25 bg-accent-soft/20 px-2.5 py-1 text-xs font-semibold text-accent sm:inline-flex">
@@ -330,7 +330,7 @@ export function StudioRevisionCompareView({
               <div className="flex items-start gap-2.5 rounded-xl border border-good/25 bg-good-soft/30 px-3 py-3 text-good">
                 <CheckCircle2 size={17} className="mt-0.5 shrink-0" aria-hidden />
                 <div>
-                  <p className="text-xs font-bold">{resolveJosa(`현재 편집본이 서버 저장 #${baseRevision}과(와) 같아요`)}</p>
+                  <p className="text-xs font-bold">{resolveJosa`현재 편집본이 서버 저장 #${baseRevision}과(와) 같아요`}</p>
                   <p className="mt-1 text-xs leading-relaxed text-fg-3">서버에 저장되지 않은 변경은 감지되지 않았어요.</p>
                 </div>
               </div>
@@ -437,7 +437,7 @@ export function StudioRevisionCompareView({
               tabIndex={restoring ? 0 : -1}
               className="rounded-xl border border-bad/30 bg-bad/10 p-3 outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <p className="text-xs font-bold text-fg">{resolveJosa(`정말 서버 버전 r${targetRevision}을(를) 현재 버전으로 복원할까요?`)}</p>
+              <p className="text-xs font-bold text-fg">{resolveJosa`정말 서버 버전 r${targetRevision}을(를) 현재 버전으로 복원할까요?`}</p>
               <p className="mt-1 text-xs leading-relaxed text-fg-3">
                 기준 버전이 r{baseRevision}에서 바뀌면 서버가 복원을 거부해요. 성공하면 복원 기록도 새 버전으로 남아요.
               </p>

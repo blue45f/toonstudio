@@ -447,9 +447,9 @@ export function auditLayerNamingConvention(input: LayerAuditDocumentInput): Laye
     if (matchedCode) {
       presentSet.add(matchedCode);
     } else if (arbitrary) {
-      layerIssues.push(makeIssue(`layer-arbitrary-${layer.id}`, "arbitrary-layer-name", "blocker", `임의 레이어명 탐지: "${layer.name || "(빈 이름)"}"`, `Arbitrary layer name: "${layer.name || "(empty)"}"`, "복사본·기본 생성명 상태로는 후공정 어시스턴트가 레이어 역할을 판별할 수 없어요.", "Generic/copy layer names break downstream assistant handoff.", resolveJosa(`표준명 "${suggestedName}"(으)로 변경하세요.`), `Rename to "${suggestedName}".`, meta));
+      layerIssues.push(makeIssue(`layer-arbitrary-${layer.id}`, "arbitrary-layer-name", "blocker", `임의 레이어명 탐지: "${layer.name || "(빈 이름)"}"`, `Arbitrary layer name: "${layer.name || "(empty)"}"`, "복사본·기본 생성명 상태로는 후공정 어시스턴트가 레이어 역할을 판별할 수 없어요.", "Generic/copy layer names break downstream assistant handoff.", resolveJosa`표준명 "${suggestedName}"(으)로 변경하세요.`, `Rename to "${suggestedName}".`, meta));
     } else {
-      layerIssues.push(makeIssue(`layer-nonstandard-${layer.id}`, "non-standard-layer-name", "warning", `비표준 레이어명: "${layer.name}"`, `Non-standard layer name: "${layer.name}"`, "한국 스튜디오 7대 표준 접두사(01_LINE~07_TEXT)를 따르지 않는 이름이에요.", "Layer does not start with a standard prefix (01_LINE..07_TEXT).", resolveJosa(`표준명 "${suggestedName}"(으)로 통일하세요.`), `Standardize name to "${suggestedName}".`, meta));
+      layerIssues.push(makeIssue(`layer-nonstandard-${layer.id}`, "non-standard-layer-name", "warning", `비표준 레이어명: "${layer.name}"`, `Non-standard layer name: "${layer.name}"`, "한국 스튜디오 7대 표준 접두사(01_LINE~07_TEXT)를 따르지 않는 이름이에요.", "Layer does not start with a standard prefix (01_LINE..07_TEXT).", resolveJosa`표준명 "${suggestedName}"(으)로 통일하세요.`, `Standardize name to "${suggestedName}".`, meta));
     }
 
     if (trimmed.length > 0 && seenExactNames.has(trimmed)) {

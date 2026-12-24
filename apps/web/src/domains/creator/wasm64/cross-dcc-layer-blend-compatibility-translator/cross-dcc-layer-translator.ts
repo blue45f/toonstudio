@@ -413,10 +413,10 @@ function translateSingleLayerRecursive(
         layerNameKo: node.nameKo,
         code: "blend-mode-approximated",
         severity,
-        messageKo: resolveJosa(`「${node.nameKo}」의 ${BLEND_MODE_LABEL_KO[node.blendMode]} 모드가 ${targetProfile.shortLabel}에 없어 ${BLEND_MODE_LABEL_KO[targetBlendMode]}(으)로 근사 변환돼요 (평균 OKLab ΔE ${oklabMeanDeltaE.toFixed(4)})${opacityNote}.`),
+        messageKo: resolveJosa`「${node.nameKo}」의 ${BLEND_MODE_LABEL_KO[node.blendMode]} 모드가 ${targetProfile.shortLabel}에 없어 ${BLEND_MODE_LABEL_KO[targetBlendMode]}(으)로 근사 변환돼요 (평균 OKLab ΔE ${oklabMeanDeltaE.toFixed(4)})${opacityNote}.`,
         mitigationKo:
           recommendedOpacity !== safeOpacity
-            ? resolveJosa(`타깃 파일에서 블렌드모드를 ${BLEND_MODE_LABEL_KO[targetBlendMode]}(으)로 바꾸고 불투명도를 ${formatOpacityPercent(recommendedOpacity)}로 맞추세요.`)
+            ? resolveJosa`타깃 파일에서 블렌드모드를 ${BLEND_MODE_LABEL_KO[targetBlendMode]}(으)로 바꾸고 불투명도를 ${formatOpacityPercent(recommendedOpacity)}로 맞추세요.`
             : "타깃 파일에서 하이라이트 포화도를 육안 검수하고 필요 시 광원 패스를 별도 PNG로 분리하세요.",
         measuredDeltaE: oklabMeanDeltaE,
       });

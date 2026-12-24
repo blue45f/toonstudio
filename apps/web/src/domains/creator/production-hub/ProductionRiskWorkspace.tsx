@@ -285,7 +285,7 @@ function RiskDetail({
         toStatus,
         reason: transitionReason,
         expectedRiskRevision: risk.revision,
-      }, resolveJosa(`${risk.title} 상태를 ${STATUS_LABELS[toStatus]}(으)로 변경했어요.`));
+      }, resolveJosa`${risk.title} 상태를 ${STATUS_LABELS[toStatus]}(으)로 변경했어요.`);
       setReason("");
     } finally {
       setBusy(false);

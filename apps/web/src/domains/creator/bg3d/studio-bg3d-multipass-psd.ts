@@ -153,7 +153,7 @@ function assertRgbaShape(
   label: string,
 ): void {
   if (!(rgba instanceof Uint8ClampedArray) || rgba.length !== width * height * 4) {
-    throw new TypeError(resolveJosa(`${label} 패스의 크기가 ${width}×${height}과(와) 맞지 않아요.`));
+    throw new TypeError(resolveJosa`${label} 패스의 크기가 ${width}×${height}과(와) 맞지 않아요.`);
   }
 }
 

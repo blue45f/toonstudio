@@ -392,8 +392,8 @@ export function StudioAnimTimelinePanel({
                   key={`ruler-${col}`}
                   type="button"
                   onClick={() => onScrub(col)}
-                  aria-label={resolveJosa(`프레임 ${col + 1}(으)로 이동`)}
-                  title={resolveJosa(`프레임 ${col + 1}(으)로 이동`)}
+                  aria-label={resolveJosa`프레임 ${col + 1}(으)로 이동`}
+                  title={resolveJosa`프레임 ${col + 1}(으)로 이동`}
                   className="sticky top-0 z-10 flex items-center justify-center border-b border-r border-line/50 bg-panel text-xs tabular-nums text-fg-3 hover:bg-raised"
                   style={{ height: ROW_H_PX }}
                 >

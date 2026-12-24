@@ -213,7 +213,7 @@ export function auditLoglineFivePillarPremise(doc: PlotrDocumentState): LoglineF
     const p2 = pillars[2]!.present ? "" : PILLAR_SPECS[2]!.fallbackBuilder(doc);
 
     if (!rawLogline) {
-      strengthenedLoglineKo = resolveJosa(`${p0}이(가) ${p1}, ${p3} ${p4} ${p2}.`).replace(/\s+/gu, " ").trim();
+      strengthenedLoglineKo = resolveJosa`${p0}이(가) ${p1}, ${p3} ${p4} ${p2}.`.replace(/\s+/gu, " ").trim();
     } else {
       const prefixes = [p4, p3, p1].filter((s) => s.length > 0);
       const cleanBase = rawLogline.replace(/[.!?]+$/u, "").trim();
@@ -318,21 +318,21 @@ export function compileStructuredBeatScriptSkeleton(doc: PlotrDocumentState): Co
   for (const slot of beatPlan.cuts) {
     const n = slot.cutNumber;
     if (slot.beatIndex === 0) {
-      lines.push(resolveJosa(`[컷 ${n}] ${location}. ${mood} 공기 속에서 ${lead}이(가) ${prop}을(를) 내려다본다. (${slot.recommendedShotKo})`), `${lead}: (나레이션) ${effectiveLogline}`);
+      lines.push(resolveJosa`[컷 ${n}] ${location}. ${mood} 공기 속에서 ${lead}이(가) ${prop}을(를) 내려다본다. (${slot.recommendedShotKo})`, `${lead}: (나레이션) ${effectiveLogline}`);
     } else if (slot.beatIndex === 1) {
-      lines.push(resolveJosa(`[컷 ${n}] ${location} 입구가 열리며 ${rival}이(가) 결정적 단서를 들이민다. (${slot.recommendedShotKo})`), `${rival}: "시한이 시작됐어. 지금 선택하지 않으면 퇴로는 영원히 닫혀."`);
+      lines.push(resolveJosa`[컷 ${n}] ${location} 입구가 열리며 ${rival}이(가) 결정적 단서를 들이민다. (${slot.recommendedShotKo})`, `${rival}: "시한이 시작됐어. 지금 선택하지 않으면 퇴로는 영원히 닫혀."`);
     } else if (slot.beatIndex === 2) {
-      lines.push(resolveJosa(`[컷 ${n}] ${lead}이(가) ${prop}을(를) 고쳐 쥐며 물러서지 않고 시선을 맞춘다. (${slot.recommendedShotKo})`), `${lead}: "도망칠 생각은 처음부터 없었어. 조건은 내가 다시 정해."`);
+      lines.push(resolveJosa`[컷 ${n}] ${lead}이(가) ${prop}을(를) 고쳐 쥐며 물러서지 않고 시선을 맞춘다. (${slot.recommendedShotKo})`, `${lead}: "도망칠 생각은 처음부터 없었어. 조건은 내가 다시 정해."`);
     } else if (slot.beatIndex === 3) {
-      lines.push(resolveJosa(`[컷 ${n}] ${lead}이(가) 숨겨 둔 역제안 카드를 테이블 위에 꺼내 놓자 공기가 반전된다. (${slot.recommendedShotKo})`), `${lead}: "당신이 감춰 온 진짜 약점, 오늘 밤 내 손으로 직접 증명할게."`);
+      lines.push(resolveJosa`[컷 ${n}] ${lead}이(가) 숨겨 둔 역제안 카드를 테이블 위에 꺼내 놓자 공기가 반전된다. (${slot.recommendedShotKo})`, `${lead}: "당신이 감춰 온 진짜 약점, 오늘 밤 내 손으로 직접 증명할게."`);
     } else if (slot.beatIndex === 4) {
-      lines.push(resolveJosa(`[컷 ${n}] ${rival}이(가) 반보 다가서며 그림자가 ${lead}의 어깨를 덮는다. (${slot.recommendedShotKo})`), `${rival}: "그 거래의 대가를 감당할 수 있겠나? 실패하면 전부를 잃는다!"`);
+      lines.push(resolveJosa`[컷 ${n}] ${rival}이(가) 반보 다가서며 그림자가 ${lead}의 어깨를 덮는다. (${slot.recommendedShotKo})`, `${rival}: "그 거래의 대가를 감당할 수 있겠나? 실패하면 전부를 잃는다!"`);
     } else if (slot.beatIndex === 5) {
       lines.push(`[컷 ${n}] 정적. ${prop}에 금이 가며 예상치 못한 위기 징후가 번쩍인다. (${slot.recommendedShotKo})`, `${lead}: (나레이션) 준비해 둔 첫 번째 방어선이 눈앞에서 무너져 내렸다.`);
     } else if (slot.beatIndex === 6) {
-      lines.push(resolveJosa(`[컷 ${n}] ${lead}이(가) 정면으로 고개를 들어 비가역적 승부수를 선언한다. (${slot.recommendedShotKo})`), `${lead}: "돌이킬 수 없어도 상관없어. 이 판은 지금 여기서 내가 끝낸다!"`);
+      lines.push(resolveJosa`[컷 ${n}] ${lead}이(가) 정면으로 고개를 들어 비가역적 승부수를 선언한다. (${slot.recommendedShotKo})`, `${lead}: "돌이킬 수 없어도 상관없어. 이 판은 지금 여기서 내가 끝낸다!"`);
     } else if (beatPlan.scope === "oneshot") {
-      lines.push(resolveJosa(`[컷 ${n}] 폭풍이 지나간 ${location}. ${lead}이(가) 달라진 새벽빛 속에서 ${prop}을(를) 거둔다. (${slot.recommendedShotKo})`), `${lead}: (나레이션) 대가를 치른 끝에야 비로소 내 진짜 시간이 움직이기 시작했다.`);
+      lines.push(resolveJosa`[컷 ${n}] 폭풍이 지나간 ${location}. ${lead}이(가) 달라진 새벽빛 속에서 ${prop}을(를) 거둔다. (${slot.recommendedShotKo})`, `${lead}: (나레이션) 대가를 치른 끝에야 비로소 내 진짜 시간이 움직이기 시작했다.`);
     } else {
       lines.push(`[컷 ${n}] 암전 직전, 문 너머에서 뜻밖의 진실이 드러나며 ${rival}의 눈동자가 흔들린다. (${slot.recommendedShotKo})`, `${rival}: "설마… 처음부터 진짜 목표는 따로 있었던 건가?"`);
     }

@@ -433,7 +433,7 @@ export function studioSharePoseConsentRequest(
   const licenseLabel = boundedStudioShareConsentText(input.licenseLabel, 80);
   const attributionText = boundedStudioShareConsentText(input.attributionText, 160);
   const attributionStatement = attributionText
-    ? resolveJosa(`필수 크레딧 “${attributionText}”을(를) 변경하지 않고 게시 정보에 함께 싣습니다.`)
+    ? resolveJosa`필수 크레딧 “${attributionText}”을(를) 변경하지 않고 게시 정보에 함께 싣습니다.`
     : "이 사용권은 이 포즈 게시에 별도 출처 표시를 요구하지 않습니다.";
   return {
     id: "studio.vrm-pose.share-consent",
@@ -505,7 +505,7 @@ export function studioDeleteSeriesRequest(
     title: `시리즈 '${seriesTitle}' 삭제`,
     losses: [
       {
-        label: resolveJosa(`시리즈 '${seriesTitle}'과(와) 회차 묶음 정보`),
+        label: resolveJosa`시리즈 '${seriesTitle}'과(와) 회차 묶음 정보`,
         note: "회차 작품 자체는 시리즈에서 분리될 뿐 삭제되지 않아요",
       },
     ],

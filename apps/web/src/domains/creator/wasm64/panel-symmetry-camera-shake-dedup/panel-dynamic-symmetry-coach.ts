@@ -601,7 +601,7 @@ function solveCameraCropPanAdjustment(
           allBalloonsInsideSafeMargin: true,
           projectedNegativeSpaceRatio: candidateEval.negativeSpace.negativeSpaceRatio,
           projectedOverallScore: candidateEval.scoreBreakdown.overallScore,
-          summaryKo: resolveJosa(`${node.labelKo}(으)로 시선 중심을 이동(가로 ${dxPx.toFixed(1)}px, 세로 ${dyPx.toFixed(1)}px, ${scaleText})하고 말풍선 안전 여백을 지킵니다.`),
+          summaryKo: resolveJosa`${node.labelKo}(으)로 시선 중심을 이동(가로 ${dxPx.toFixed(1)}px, 세로 ${dyPx.toFixed(1)}px, ${scaleText})하고 말풍선 안전 여백을 지킵니다.`,
         };
       }
     }

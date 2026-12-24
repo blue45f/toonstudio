@@ -178,7 +178,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
     const preset = getPreviousCutPreset(nextId);
     setPreviousCutId(nextId);
     setSession((prev) => updateAdvisorPreviousCut(prev, preset.snapshot));
-    setStatusMessage(pick(resolveJosa(`직전 컷 기준을 '${preset.labelKo}'(으)로 바꿨어요.`), `Switched previous cut reference to '${preset.labelEn}'.`));
+    setStatusMessage(pick(resolveJosa`직전 컷 기준을 '${preset.labelKo}'(으)로 바꿨어요.`, `Switched previous cut reference to '${preset.labelEn}'.`));
   };
 
   const handleLoadScenario = (scenarioId: string): void => {
@@ -212,7 +212,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
     }
     setSession(next);
     applyNotification.notify({ proposal, state: next });
-    setStatusMessage(pick(resolveJosa(`메모리 예제에서 선택하여 '${proposal.titleKo}'을(를) 계산 예제에 적용했어요. 실제 캐릭터·원고는 바꾸지 않아요.`), `Applied '${proposal.titleEn}' to the in-memory example. No actual character or artwork is changed.`));
+    setStatusMessage(pick(resolveJosa`메모리 예제에서 선택하여 '${proposal.titleKo}'을(를) 계산 예제에 적용했어요. 실제 캐릭터·원고는 바꾸지 않아요.`, `Applied '${proposal.titleEn}' to the in-memory example. No actual character or artwork is changed.`));
   };
 
   const handleRevert = (): void => {

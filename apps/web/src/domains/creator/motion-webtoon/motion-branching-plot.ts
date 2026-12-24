@@ -205,7 +205,7 @@ export function validateBranchingPlotGraph(graph: BranchingPlotGraph): Branching
         issues.push({
           code: "dangling-target",
           nodeId: node.id,
-          messageKo: resolveJosa(`선택지 '${choice.labelKo || choice.id}'이(가) 없는 노드(${choice.targetNodeId})를 가리켜요.`),
+          messageKo: resolveJosa`선택지 '${choice.labelKo || choice.id}'이(가) 없는 노드(${choice.targetNodeId})를 가리켜요.`,
           messageEn: `Choice '${choice.labelEn || choice.id}' points to missing node (${choice.targetNodeId}).`,
         });
       }

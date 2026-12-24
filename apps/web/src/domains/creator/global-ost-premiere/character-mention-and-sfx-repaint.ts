@@ -293,7 +293,7 @@ export function resolveCharacterBibleMentions(
   const warningsKo: string[] = [];
   if (unresolvedHandles.length > 0) {
     warningsKo.push(
-      resolveJosa(`미등록 멘션 ${unresolvedHandles.map((h) => `@${h}`).join(", ")}을(를) 바이블에 추가하면 컷 간 외형 이탈을 막을 수 있어요.`),
+      resolveJosa`미등록 멘션 ${unresolvedHandles.map((h) => `@${h}`).join(", ")}을(를) 바이블에 추가하면 컷 간 외형 이탈을 막을 수 있어요.`,
     );
   }
   if (uniqueEntries.length === 0) {

@@ -407,7 +407,7 @@ function resolveActiveTierSummary(
       needsUserKeyPrompt: false,
       signalTone: "good",
       headlineKo: "내 API 키로 최상 품질 연결됨",
-      sublineKo: resolveJosa(`${tier3.providerLabelKo}(${tier3.modelId})(으)로 바로 작업해요. 키는 상위 보안 저장소에 위임돼요.`),
+      sublineKo: resolveJosa`${tier3.providerLabelKo}(${tier3.modelId})(으)로 바로 작업해요. 키는 상위 보안 저장소에 위임돼요.`,
     };
   }
   if (!serverPoolConnected) {

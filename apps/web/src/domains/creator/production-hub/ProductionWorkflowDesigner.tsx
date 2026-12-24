@@ -105,7 +105,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
     if (!canManage || busy) return;
     update({ ...profile, steps: moveProductionItem(profile.steps, from, to) });
     setAnnouncement(
-      resolveJosa(`${profile.steps[from]?.name ?? "공정"}을(를) ${to + 1}번째로 이동했어요. 선행 연결은 유지돼요.`),
+      resolveJosa`${profile.steps[from]?.name ?? "공정"}을(를) ${to + 1}번째로 이동했어요. 선행 연결은 유지돼요.`,
     );
   };
   const applyReplacement = (replacement: PendingReplacement) => {

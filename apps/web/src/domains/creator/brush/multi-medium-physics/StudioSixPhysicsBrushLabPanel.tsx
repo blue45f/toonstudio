@@ -606,7 +606,7 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
           data-compare-engine={compareId}
           viewBox="0 0 744 318"
           role="img"
-          aria-label={pick(resolveJosa(`${primarySpec.nameKo}과(와) ${compareSpec.nameKo}의 동일 획 물리 단면·에지 비교 도해`), `Physical cross-section and edge behavior comparison between ${primarySpec.nameEn} and ${compareSpec.nameEn}`)}
+          aria-label={pick(resolveJosa`${primarySpec.nameKo}과(와) ${compareSpec.nameKo}의 동일 획 물리 단면·에지 비교 도해`, `Physical cross-section and edge behavior comparison between ${primarySpec.nameEn} and ${compareSpec.nameEn}`)}
           className="h-auto w-full rounded-xl border border-line bg-card text-fg"
         >
           <PhysicsEngineSvgColumn slot="primary" offsetX={12} spec={primarySpec} sim={divergence.primarySim} isEn={isEn} />

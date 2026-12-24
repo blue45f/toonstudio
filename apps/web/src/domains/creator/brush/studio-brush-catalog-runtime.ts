@@ -71,7 +71,7 @@ function selectionBlockForProgram(
     licenseProfile: plan.licenseProfile,
     blockedNodeIds: plan.blockedNodeIds,
     blockedNodes: plan.blockedNodes,
-    reason: resolveJosa(`${program.name}은(는) 현재 라이선스 프로필에서 제공되지 않는 재료를 사용해요: ${plan.blockedNodeIds.join(", ")}`),
+    reason: resolveJosa`${program.name}은(는) 현재 라이선스 프로필에서 제공되지 않는 재료를 사용해요: ${plan.blockedNodeIds.join(", ")}`,
   });
   BLOCK_BY_CATALOG_ID.set(catalogId, block);
   return block;

@@ -294,7 +294,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
     const nextLeaf = nextEvents.length - 1;
     setCommittedEvents(nextEvents); setSelectedLeafIndex(nextLeaf); setTamperActive(false);
     notifyChange(nextEvents, scenarioId, false, nextLeaf, tamperMode);
-    setStatusMessage(pick(resolveJosa(`표본 펜 스트로크 ${nextEvent.eventId}(${nextEvent.toolLabel})을(를) 원장에 추가하고 머클 루트를 갱신했어요.`), `Appended sample pen stroke ${nextEvent.eventId} (${nextEvent.toolLabel}) and recomputed the Merkle root.`));
+    setStatusMessage(pick(resolveJosa`표본 펜 스트로크 ${nextEvent.eventId}(${nextEvent.toolLabel})을(를) 원장에 추가하고 머클 루트를 갱신했어요.`, `Appended sample pen stroke ${nextEvent.eventId} (${nextEvent.toolLabel}) and recomputed the Merkle root.`));
   };
 
   const handleToggleTamper = (): void => {

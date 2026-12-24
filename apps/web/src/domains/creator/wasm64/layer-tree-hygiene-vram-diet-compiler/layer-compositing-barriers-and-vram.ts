@@ -108,7 +108,7 @@ export function evaluateIntrinsicBarriers(
       layerId: node.id,
       adjacentLayerId: null,
       reasonCode: "locked-layer",
-      mathematicalReasonKo: resolveJosa(`잠금(locked) 레이어 '${node.normalizedName}'은(는) 작가 보호 지정을 유지하기 위해 병합과 정리를 모두 차단했어요.`),
+      mathematicalReasonKo: resolveJosa`잠금(locked) 레이어 '${node.normalizedName}'은(는) 작가 보호 지정을 유지하기 위해 병합과 정리를 모두 차단했어요.`,
     });
   }
 
@@ -117,7 +117,7 @@ export function evaluateIntrinsicBarriers(
       layerId: node.id,
       adjacentLayerId: null,
       reasonCode: "non-destructive-kind",
-      mathematicalReasonKo: resolveJosa(`비파괴 종류('${node.kind}') 레이어 '${node.normalizedName}'은(는) 편집 가능 구조를 보존하기 위해 래스터 병합을 금지했어요.`),
+      mathematicalReasonKo: resolveJosa`비파괴 종류('${node.kind}') 레이어 '${node.normalizedName}'은(는) 편집 가능 구조를 보존하기 위해 래스터 병합을 금지했어요.`,
     });
   }
 
@@ -126,7 +126,7 @@ export function evaluateIntrinsicBarriers(
       layerId: node.id,
       adjacentLayerId: node.clipBaseLayerId,
       reasonCode: "clipped-layer",
-      mathematicalReasonKo: resolveJosa(`클리핑 마스크 종속 레이어 '${node.normalizedName}'은(는) 베이스 알파 매트 결합 경계를 유지해야 하므로 병합을 차단했어요.`),
+      mathematicalReasonKo: resolveJosa`클리핑 마스크 종속 레이어 '${node.normalizedName}'은(는) 베이스 알파 매트 결합 경계를 유지해야 하므로 병합을 차단했어요.`,
     });
   }
 
@@ -135,7 +135,7 @@ export function evaluateIntrinsicBarriers(
       layerId: node.id,
       adjacentLayerId: null,
       reasonCode: "clip-chain-base",
-      mathematicalReasonKo: resolveJosa(`클리핑 체인 베이스 레이어 '${node.normalizedName}'은(는) 상위 클리핑 레이어들의 알파 매트 기준이므로 병합과 삭제를 차단했어요.`),
+      mathematicalReasonKo: resolveJosa`클리핑 체인 베이스 레이어 '${node.normalizedName}'은(는) 상위 클리핑 레이어들의 알파 매트 기준이므로 병합과 삭제를 차단했어요.`,
     });
   }
 
@@ -161,7 +161,7 @@ export function evaluateIntrinsicBarriers(
         layerId: node.id,
         adjacentLayerId: null,
         reasonCode: "hidden-nonempty-layer",
-        mathematicalReasonKo: resolveJosa(`숨겨진 비공백 레이어 '${node.normalizedName}'(활성 타일 ${node.nonEmptyTileCount}개)은(는) 원화 손실과 Z-순서 역전을 막기 위해 병합·삭제를 차단했어요.`),
+        mathematicalReasonKo: resolveJosa`숨겨진 비공백 레이어 '${node.normalizedName}'(활성 타일 ${node.nonEmptyTileCount}개)은(는) 원화 손실과 Z-순서 역전을 막기 위해 병합·삭제를 차단했어요.`,
       });
     }
     if (protectAlphaMaskedLayers && node.hasAlphaMask) {
@@ -169,7 +169,7 @@ export function evaluateIntrinsicBarriers(
         layerId: node.id,
         adjacentLayerId: null,
         reasonCode: "editable-alpha-mask",
-        mathematicalReasonKo: resolveJosa(`편집 가능한 알파 마스크 보유 레이어 '${node.normalizedName}'은(는) 마스크 분리 편집을 유지하기 위해 병합을 차단했어요.`),
+        mathematicalReasonKo: resolveJosa`편집 가능한 알파 마스크 보유 레이어 '${node.normalizedName}'은(는) 마스크 분리 편집을 유지하기 위해 병합을 차단했어요.`,
       });
     }
   }

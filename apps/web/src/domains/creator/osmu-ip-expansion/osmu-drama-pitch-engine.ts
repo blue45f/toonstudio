@@ -153,9 +153,9 @@ function buildSeasonArc(input: DramaPitchIpInput): readonly SeasonEpisodeArc[] {
         : actNumber === 2
           ? `${antagonistName}의 숨겨진 의도가 드러나고, 조력자와의 신뢰가 시험대에 오른다.`
           : actNumber === 3
-            ? resolveJosa(`기존 전제가 뒤집히는 반전 속에 ${leadName}이(가) 정면 돌파를 선택하며 판이 최대치로 커진다.`)
+            ? resolveJosa`기존 전제가 뒤집히는 반전 속에 ${leadName}이(가) 정면 돌파를 선택하며 판이 최대치로 커진다.`
             : ep === totalEpisodes
-              ? resolveJosa(`${antagonistName}과(와)의 최종 결착 이후 시즌 2를 예고하는 미회수 떡밥이 열리며 막을 내린다.`)
+              ? resolveJosa`${antagonistName}과(와)의 최종 결착 이후 시즌 2를 예고하는 미회수 떡밥이 열리며 막을 내린다.`
               : `최종 결전 직전 모든 인물의 선택이 한 공간(${keyScene?.setting ?? "핵심 무대"})으로 집결한다.`;
 
     const cliffhangerHook =
@@ -281,7 +281,7 @@ export function buildDramaPitchPackage(ipInput: DramaPitchIpInput): DramaPitchPa
       ],
       screenTimeSharePercent: share,
       chemistryWithLead: char.chemistryNote,
-      auditionSidePrompt: resolveJosa(`[오디션 지정 씬] ${char.name}(${char.ageRange})이(가) ‘${char.coreDesire}’을(를) 지키기 위해 ‘${char.flaw}’을(를) 드러내는 90초 독백·대면 연기.`),
+      auditionSidePrompt: resolveJosa`[오디션 지정 씬] ${char.name}(${char.ageRange})이(가) ‘${char.coreDesire}’을(를) 지키기 위해 ‘${char.flaw}’을(를) 드러내는 90초 독백·대면 연기.`,
     };
   });
 

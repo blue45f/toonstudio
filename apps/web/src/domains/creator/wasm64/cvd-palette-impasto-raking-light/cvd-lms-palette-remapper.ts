@@ -453,9 +453,7 @@ export function auditPaletteCvdConfusions(
       if (worstCvdDeltaE < minDistinguishableDeltaE) {
         const deficit = minDistinguishableDeltaE - worstCvdDeltaE;
         const diagnosisKo =
-          resolveJosa(`${CVD_LABEL_KO[worstCvdType]} 시야에서 '${first.labelKo}'과(와) '${second.labelKo}'의 색차가 ` +
-          `ΔE ${worstCvdDeltaE.toFixed(3)}(으)로 줄어들어 기준치(${minDistinguishableDeltaE.toFixed(3)})에 못 미칩니다. ` +
-          `OKLCH 명도 단차를 넓히고 혼동선 바깥 색상각으로 분리해야 합니다.`);
+          resolveJosa`${CVD_LABEL_KO[worstCvdType]} 시야에서 '${first.labelKo}'과(와) '${second.labelKo}'의 색차가 ΔE ${worstCvdDeltaE.toFixed(3)}(으)로 줄어들어 기준치(${minDistinguishableDeltaE.toFixed(3)})에 못 미칩니다. OKLCH 명도 단차를 넓히고 혼동선 바깥 색상각으로 분리해야 합니다.`;
         confusionPairs.push({
           firstId: first.id,
           secondId: second.id,

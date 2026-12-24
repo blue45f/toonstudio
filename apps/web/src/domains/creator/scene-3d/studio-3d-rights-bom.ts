@@ -111,7 +111,7 @@ export class Studio3DRightsBOM {
           assetName: record.assetName,
           severity: "error",
           code: "GPL_COPYLEFT_CONFLICT",
-          message: resolveJosa(`소재 "${record.assetName}"은(는) ${record.license} 라이선스로, 상용 배포 시 전체 작품 소스/소재 공개 의무가 발생해요.`),
+          message: resolveJosa`소재 "${record.assetName}"은(는) ${record.license} 라이선스로, 상용 배포 시 전체 작품 소스/소재 공개 의무가 발생해요.`,
           remediation: "CC0, MIT, 또는 상용 라이선스 대체 소재로 교체하세요.",
         });
       }
@@ -123,7 +123,7 @@ export class Studio3DRightsBOM {
           assetName: record.assetName,
           severity: "error",
           code: "NC_COMMERCIAL_CONFLICT",
-          message: resolveJosa(`소재 "${record.assetName}"은(는) 비상업 전용(${record.license}) 라이선스이며 유료 웹툰 연재에 사용할 수 없어요.`),
+          message: resolveJosa`소재 "${record.assetName}"은(는) 비상업 전용(${record.license}) 라이선스이며 유료 웹툰 연재에 사용할 수 없어요.`,
           remediation: "원작자에게 상용 라이선스를 구매하거나 상용 허용 소재로 교체하세요.",
         });
       }
@@ -162,7 +162,7 @@ export class Studio3DRightsBOM {
           assetName: record.assetName,
           severity: "warning",
           code: "ATTRIBUTION_MISSING",
-          message: resolveJosa(`소재 "${record.assetName}"은(는) 크레딧 표기가 필수이지만 표기 문구가 비어 있어요.`),
+          message: resolveJosa`소재 "${record.assetName}"은(는) 크레딧 표기가 필수이지만 표기 문구가 비어 있어요.`,
           remediation: "후기/엔드카드에 들어갈 저작자명 및 라이선스 표기를 입력하세요.",
         });
       }

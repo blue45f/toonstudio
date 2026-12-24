@@ -443,7 +443,7 @@ export function proposeStyleSpectrumTop3(input: StyleProposalInput): StyleSpectr
     return {
       id: `style-proposal-${rank}-${genreMeta.id}-${preset.id}`, rank, styleId: preset.id, preset,
       matchScore, confidence: clamp01(matchScore / 100), matchedSignals, requiresAuthorApproval: true,
-      reasonKo: resolveJosa(`${genreMeta.labelKo} 원고의 ${sigKo}호흡에 맞춰 ${toneKo}, OKLCH 채도 상한 ${preset.maxChromaOklch.toFixed(2)}(으)로 컷 밀도를 정돈해요.`),
+      reasonKo: resolveJosa`${genreMeta.labelKo} 원고의 ${sigKo}호흡에 맞춰 ${toneKo}, OKLCH 채도 상한 ${preset.maxChromaOklch.toFixed(2)}(으)로 컷 밀도를 정돈해요.`,
       reasonEn: `Fits ${genreMeta.labelEn} scenes via ${sigEn}${toneEn} with an OKLCH chroma ceiling of ${preset.maxChromaOklch.toFixed(2)}.`,
     };
   };

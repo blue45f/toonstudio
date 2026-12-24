@@ -413,7 +413,7 @@ export function StoryCutCardItem({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: splitPlotrCut(prev.cuts, cut.id) }), resolveJosa(`${cut.sceneTitle}을(를) 두 컷으로 나눴어요.`))}
+                      onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: splitPlotrCut(prev.cuts, cut.id) }), resolveJosa`${cut.sceneTitle}을(를) 두 컷으로 나눴어요.`)}
                       className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}
                     >
                       <Scissors className="size-3.5" aria-hidden="true" />
@@ -429,7 +429,7 @@ export function StoryCutCardItem({
                             ? "같은 장면에 연결된 컷끼리만 합칠 수 있어요"
                             : "다음 컷과 합치기"
                       }
-                      onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: mergePlotrCutWithNext(prev.cuts, cut.id) }), resolveJosa(`${cut.sceneTitle}과(와) 다음 컷을 하나로 합쳤어요.`))}
+                      onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: mergePlotrCutWithNext(prev.cuts, cut.id) }), resolveJosa`${cut.sceneTitle}과(와) 다음 컷을 하나로 합쳤어요.`)}
                       className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg disabled:opacity-40`}
                     >
                       <Layers className="size-3.5" aria-hidden="true" />

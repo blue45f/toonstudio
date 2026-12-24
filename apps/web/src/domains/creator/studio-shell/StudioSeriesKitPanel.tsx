@@ -161,7 +161,7 @@ export function StudioSeriesKitPanel({
       });
       setSaved(next);
       setKit(cloneKit(next));
-      setMessage(bt(resolveJosa(`버전 ${next.version}(으)로 저장했어요.`), `Saved as version ${next.version}.`));
+      setMessage(bt(resolveJosa`버전 ${next.version}(으)로 저장했어요.`, `Saved as version ${next.version}.`));
       setStorageError(null);
     } catch {
       setStorageError(bt("Series Kit 저장에 실패했어요. 변경 내용은 화면에 남아 있어요.", "Series Kit could not be saved. Your edits remain on screen."));

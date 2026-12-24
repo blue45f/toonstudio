@@ -364,8 +364,8 @@ export function StudioShellFloatingLayoutManager() {
                             onCheckedChange={() => {
                               shell.toggleVisible(definition.visibilityId);
                               setNotice(checked
-                                ? bt(resolveJosa(`${definition.label}을(를) 숨겼어요.`), `Hid ${label}.`)
-                                : bt(resolveJosa(`${definition.label}을(를) 표시하도록 설정했어요.`), `${label} will show.`));
+                                ? bt(resolveJosa`${definition.label}을(를) 숨겼어요.`, `Hid ${label}.`)
+                                : bt(resolveJosa`${definition.label}을(를) 표시하도록 설정했어요.`, `${label} will show.`));
                             }}
                           />
                         </div>

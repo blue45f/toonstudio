@@ -467,7 +467,7 @@ export function evaluateRoleLayerEditGuard(params: {
     return {
       allowed: false,
       code: "blocked-role-rbac",
-      reasonKo: resolveJosa(`[권한 예시상 제외] ${preset.roleLabelKo}의 담당 그룹에 '${layerLabel}'이(가) 없어요.`),
+      reasonKo: resolveJosa`[권한 예시상 제외] ${preset.roleLabelKo}의 담당 그룹에 '${layerLabel}'이(가) 없어요.`,
       reasonEn: `Permission preview: ${params.targetLayerGroup} is outside this role's planned groups.`,
     };
   }

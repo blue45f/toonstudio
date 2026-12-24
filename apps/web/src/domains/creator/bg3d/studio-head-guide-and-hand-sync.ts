@@ -182,7 +182,7 @@ export function syncMultiHandPoseTargets(input: {
     syncMode,
     plans,
     syncedActorCount: plans.length,
-    summaryKo: resolveJosa(`${plans.length}개 손 대상에 “${preset.labelKo}” (${modeKo} 동기화)을(를) 적용했어요.`),
+    summaryKo: resolveJosa`${plans.length}개 손 대상에 “${preset.labelKo}” (${modeKo} 동기화)을(를) 적용했어요.`,
     summaryEn: `Synced "${preset.labelEn}" (${modeEn}) across ${plans.length} hand target(s).`,
   };
 }

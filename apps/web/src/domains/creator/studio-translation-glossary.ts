@@ -269,7 +269,7 @@ export function findStudioTranslationMemoryGlossaryConflicts(input: {
         kind: "missing-target",
         sourceTerm: group.displaySource,
         expectedTargets,
-        message: resolveJosa(`“${group.displaySource}”은(는) “${expectedTargets[0]}” 규칙과 일치하지 않아요.`),
+        message: resolveJosa`“${group.displaySource}”은(는) “${expectedTargets[0]}” 규칙과 일치하지 않아요.`,
       });
     }
   }

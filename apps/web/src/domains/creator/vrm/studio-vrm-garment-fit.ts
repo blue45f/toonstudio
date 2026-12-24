@@ -407,7 +407,7 @@ function evaluateGarmentFit(
         severity: "warning",
         slots: [candidate.slot],
         regions: candidate.item.fitProfile.regions,
-        message: resolveJosa(`${candidate.item.label}이(가) 몸에 ${formatMillimetres(bodyShortfall)} 정도 가까워 관절을 크게 굽히면 겹칠 수 있어요.`),
+        message: resolveJosa`${candidate.item.label}이(가) 몸에 ${formatMillimetres(bodyShortfall)} 정도 가까워 관절을 크게 굽히면 겹칠 수 있어요.`,
         estimatedPenetrationM: round(bodyShortfall),
         suggestedFit: round(candidate.suggestedFit),
       });
@@ -418,7 +418,7 @@ function evaluateGarmentFit(
         severity: "warning",
         slots: [candidate.slot],
         regions: candidate.item.fitProfile.regions,
-        message: resolveJosa(`${candidate.item.label}이(가) 현재 포즈에서 ${formatMillimetres(totalMotionShortfall)}의 동작 여유가 부족해요. 자동 맞춤 또는 권장 여유값을 적용해 주세요.`),
+        message: resolveJosa`${candidate.item.label}이(가) 현재 포즈에서 ${formatMillimetres(totalMotionShortfall)}의 동작 여유가 부족해요. 자동 맞춤 또는 권장 여유값을 적용해 주세요.`,
         estimatedPenetrationM: round(totalMotionShortfall),
         suggestedFit: round(candidate.suggestedFit),
       });
@@ -465,7 +465,7 @@ function evaluateGarmentFit(
         severity: "warning",
         slots: [inner.slot, outer.slot],
         regions,
-        message: resolveJosa(`${inner.item.label}과(와) ${outer.item.label} 사이 여유가 ${formatMillimetres(shortfall)} 부족해요.${poseLayerAllowanceM > EPSILON_M ? " 현재 포즈의 굽힘 여유를 포함한 값이에요." : ""} 겉 의상을 자동 맞춤으로 바꿔 주세요.`),
+        message: resolveJosa`${inner.item.label}과(와) ${outer.item.label} 사이 여유가 ${formatMillimetres(shortfall)} 부족해요.${poseLayerAllowanceM > EPSILON_M ? " 현재 포즈의 굽힘 여유를 포함한 값이에요." : ""} 겉 의상을 자동 맞춤으로 바꿔 주세요.`,
         estimatedPenetrationM: round(shortfall),
         suggestedFit: round(outer.suggestedFit),
       });

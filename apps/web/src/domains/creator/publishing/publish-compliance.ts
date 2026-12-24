@@ -425,7 +425,7 @@ export function validateStudioPublishCompliance(
       makeIssue(
         "warning",
         "AI_RESULT_LABEL_REQUIRED",
-        resolveJosa(`${aiLabel.rationale} 내보내기는 이 문구를 패키지 안 별도 JSON에만 기록하므로, 작품 이미지에 「${aiLabel.labelText}」을(를) 직접 넣어 주세요.`),
+        resolveJosa`${aiLabel.rationale} 내보내기는 이 문구를 패키지 안 별도 JSON에만 기록하므로, 작품 이미지에 「${aiLabel.labelText}」을(를) 직접 넣어 주세요.`,
         "aiDisclosureConfirmed"
       )
     );
@@ -434,7 +434,7 @@ export function validateStudioPublishCompliance(
       makeIssue(
         "warning",
         "AI_RESULT_LABEL_ADVISED",
-        resolveJosa(`${aiLabel.rationale} 표기하려면 작품 이미지에 「${aiLabel.labelText}」을(를) 직접 넣어 주세요.`),
+        resolveJosa`${aiLabel.rationale} 표기하려면 작품 이미지에 「${aiLabel.labelText}」을(를) 직접 넣어 주세요.`,
         "aiDisclosureConfirmed"
       )
     );

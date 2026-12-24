@@ -183,7 +183,7 @@ export function PlotrSpatialBoardView({
       ...latestDocRef.current,
       arrows: latestDocRef.current.arrows.map((a) => (a.id === arrowId ? { ...a, labelKo } : a)),
     });
-    setStatusNote(resolveJosa(`연결선 인과 관계를 '${labelKo}'(으)로 설정했어요.`));
+    setStatusNote(resolveJosa`연결선 인과 관계를 '${labelKo}'(으)로 설정했어요.`);
   };
 
   const handleDuplicateNode = (source: SpatialBoardNode) => {
@@ -244,7 +244,7 @@ export function PlotrSpatialBoardView({
     commitWithUndo(nextDoc);
     setNewTitle("");
     setNewBody("");
-    setStatusNote(resolveJosa(`하위 보드 '${titleKo}'을(를) 만들었어요. 포털 카드를 누르면 바로 들어가요.`));
+    setStatusNote(resolveJosa`하위 보드 '${titleKo}'을(를) 만들었어요. 포털 카드를 누르면 바로 들어가요.`);
   };
 
   const handleNudgeSelected = (dx: number, dy: number) => {

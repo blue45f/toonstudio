@@ -299,7 +299,7 @@ export function buildMuscleMemoryKeymap(options: {
         winnerActionId: existingWinner,
         reassignedActionId: spec.actionId,
         resolvedChord: formatChordForOs(resolved, targetOs),
-        reasonKo: resolveJosa(`우선순위가 높은 작업과 키가 겹쳐 ${formatChordForOs(resolved, targetOs)}(으)로 안전하게 분리했습니다.`),
+        reasonKo: resolveJosa`우선순위가 높은 작업과 키가 겹쳐 ${formatChordForOs(resolved, targetOs)}(으)로 안전하게 분리했습니다.`,
       });
       assigned = resolved;
     }

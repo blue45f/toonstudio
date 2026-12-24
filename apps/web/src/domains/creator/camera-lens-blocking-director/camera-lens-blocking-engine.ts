@@ -334,7 +334,7 @@ export function analyzeCameraBlocking(input: {
     ) {
       axisCrossedFromCutNumber = prevCut?.cutNumber ?? 1;
       const suggestedMirrorPosition = mirrorCameraAcrossAxis(lineOfAction, cut.cameraPosition);
-      const msg = resolveJosa(`컷 ${cut.cutNumber}(${cut.labelKo})이(가) 180° 액션 라인을 넘어 반대 반평면(${axisSide})으로 이탈했어요.`);
+      const msg = resolveJosa`컷 ${cut.cutNumber}(${cut.labelKo})이(가) 180° 액션 라인을 넘어 반대 반평면(${axisSide})으로 이탈했어요.`;
       warningsKo.push(msg);
       violations.push({
         id: `axis-${cut.id}`,

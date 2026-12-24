@@ -254,7 +254,7 @@ export function StudioLoreNameCheckPanel({
                       )}
                       {finding.suggestion && (
                         <button type="button" onClick={() => applySuggestion(finding)}>
-                          {resolveJosa(`이 글에서 "${finding.suggestion}"(으)로 바꾸기`)}
+                          {resolveJosa`이 글에서 "${finding.suggestion}"(으)로 바꾸기`}
                         </button>
                       )}{" "}
                       {finding.code === "name-variant"

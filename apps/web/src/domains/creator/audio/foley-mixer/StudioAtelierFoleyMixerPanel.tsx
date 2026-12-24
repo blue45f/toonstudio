@@ -211,7 +211,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
     setNotice({
       tone: "good",
       text: pick(
-        resolveJosa(`프리셋 "${parsed.preset.name}"을(를) 메모리 예제에 불러옴${parsed.warnings.length > 0 ? ` (보정 ${parsed.warnings.length}건)` : ""}`),
+        resolveJosa`프리셋 "${parsed.preset.name}"을(를) 메모리 예제에 불러옴${parsed.warnings.length > 0 ? ` (보정 ${parsed.warnings.length}건)` : ""}`,
         `Loaded preset "${parsed.preset.name}" into this in-memory example${parsed.warnings.length > 0 ? ` (${parsed.warnings.length} clamped)` : ""}`,
       ),
     });

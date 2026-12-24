@@ -232,7 +232,7 @@ export class Studio3DShotManager {
           toShotId: shotB.shotId,
           type: "180-rule-violation",
           severity: "warning",
-          message: resolveJosa(`"${shotA.name}"과(와) "${shotB.name}" 간 카메라 축이 180도 반전됐어요 (아이콘택트 혼선 주의).`),
+          message: resolveJosa`"${shotA.name}"과(와) "${shotB.name}" 간 카메라 축이 180도 반전됐어요 (아이콘택트 혼선 주의).`,
         });
       }
 
@@ -244,7 +244,7 @@ export class Studio3DShotManager {
           toShotId: shotB.shotId,
           type: "focal-jump",
           severity: "info",
-          message: resolveJosa(`"${shotA.name}"(${shotA.camera.focalLengthMm}mm)에서 "${shotB.name}"(${shotB.camera.focalLengthMm}mm)(으)로의 급격한 화각 전환이에요.`),
+          message: resolveJosa`"${shotA.name}"(${shotA.camera.focalLengthMm}mm)에서 "${shotB.name}"(${shotB.camera.focalLengthMm}mm)(으)로의 급격한 화각 전환이에요.`,
         });
       }
 
@@ -259,7 +259,7 @@ export class Studio3DShotManager {
             toShotId: shotB.shotId,
             type: "lighting-flip",
             severity: "warning",
-            message: resolveJosa(`"${shotA.name}"과(와) "${shotB.name}" 간 주 광원 방향이 크게 달라 그림자 연속성이 깨질 수 있어요.`),
+            message: resolveJosa`"${shotA.name}"과(와) "${shotB.name}" 간 주 광원 방향이 크게 달라 그림자 연속성이 깨질 수 있어요.`,
           });
         }
       }

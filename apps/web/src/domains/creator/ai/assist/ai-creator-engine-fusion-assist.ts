@@ -695,7 +695,7 @@ export async function runAiLoreAndForeshadowIntegrityAssist(
       : `제안된 '${input.claimProposal.name}' 설정이 선점 게이트(${loreGateResult.verdict})를 통과했으므로 스토리 바이블 정본과 안전하게 병합할 수 있습니다.`,
     overdueForeshadowPayoffScriptKo:
       foreshadowDigest.overdue[0] !== undefined
-        ? resolveJosa(`만기 경과 복선 '${foreshadowDigest.overdue[0].title}'을(를) 이번 회차(${input.currentEpisodeId}) 엔딩 컷의 시각 소품 클로즈업과 회상 대사로 즉시 회수하세요.`)
+        ? resolveJosa`만기 경과 복선 '${foreshadowDigest.overdue[0].title}'을(를) 이번 회차(${input.currentEpisodeId}) 엔딩 컷의 시각 소품 클로즈업과 회상 대사로 즉시 회수하세요.`
         : "모든 활성 복선이 예정 회수 구간 내에서 안정적으로 관리되고 있습니다.",
     manuscriptFixProposals: [
       {

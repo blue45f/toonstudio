@@ -105,7 +105,7 @@ export function StudioCanvasConsistencyDock({
     };
     setStyleDna(mergedDna);
     void persistAndEmit(effectiveSlots, mergedDna);
-    onActivity?.(resolveJosa(`화풍 DNA 프리셋을 "${preset.labelKo}"(으)로 전환했어요.`));
+    onActivity?.(resolveJosa`화풍 DNA 프리셋을 "${preset.labelKo}"(으)로 전환했어요.`);
   };
 
   const updateStyleField = <K extends keyof ConsistencyStyleTrainerDna>(

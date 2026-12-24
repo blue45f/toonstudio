@@ -450,14 +450,14 @@ export function summarizePanelBreakoutLayoutKo(
     const col = audit.neighborCriticalZoneCollisions[i];
     if (!col) continue;
     actionLinesKo.push(
-      resolveJosa(`[${col.ownerPanelId}] '${col.subjectLabelKo}' 돌출부가 [${col.neighborPanelId}] '${col.zoneLabelKo}'과(와) ${Math.round(col.overlapAreaPx2)}px² 겹쳐요. 세로 거터를 최소 ${Math.ceil(col.requiredVerticalShiftPx + 16)}px 넓히세요.`),
+      resolveJosa`[${col.ownerPanelId}] '${col.subjectLabelKo}' 돌출부가 [${col.neighborPanelId}] '${col.zoneLabelKo}'과(와) ${Math.round(col.overlapAreaPx2)}px² 겹쳐요. 세로 거터를 최소 ${Math.ceil(col.requiredVerticalShiftPx + 16)}px 넓히세요.`,
     );
   }
   for (let i = 0; i < audit.canvasHorizontalClipViolations.length; i += 1) {
     const vio = audit.canvasHorizontalClipViolations[i];
     if (!vio) continue;
     actionLinesKo.push(
-      resolveJosa(`[${vio.panelId}] '${vio.subjectLabelKo}'이(가) 캔버스 밖으로 ${(vio.clippedOutsideRatio * 100).toFixed(1)}% 잘려 나가요. 안쪽으로 수평 이동해 10% 이내로 맞추세요.`),
+      resolveJosa`[${vio.panelId}] '${vio.subjectLabelKo}'이(가) 캔버스 밖으로 ${(vio.clippedOutsideRatio * 100).toFixed(1)}% 잘려 나가요. 안쪽으로 수평 이동해 10% 이내로 맞추세요.`,
     );
   }
   if (audit.zeroOverflowBreakoutSubjectIds.length > 0) {

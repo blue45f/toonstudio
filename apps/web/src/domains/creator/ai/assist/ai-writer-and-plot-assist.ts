@@ -230,7 +230,7 @@ export function buildLocalPlotDevelopmentDoctorReport(
     })),
     creatorCoachingTip: pkg.creatorCoachingTip,
     foreshadowPayoffHint: firstForeshadow
-      ? resolveJosa(`미회수 복선 "${firstForeshadow}"의 단서를 ${idx === 0 ? "배경 소품 클로즈업" : "대사 속 의미심장한 키워드"}(으)로 슬쩍 노출하세요.`)
+      ? resolveJosa`미회수 복선 "${firstForeshadow}"의 단서를 ${idx === 0 ? "배경 소품 클로즈업" : "대사 속 의미심장한 키워드"}(으)로 슬쩍 노출하세요.`
       : `${pkg.stageLabel} 단계에서 회차 후반부 클리프행어로 이어질 시각적 복선 소품을 1컷 배치하세요.`,
     nextEpisodeSeed: pkg.nextEpisodeSeed ?? null,
   }));

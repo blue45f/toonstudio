@@ -310,7 +310,7 @@ export function buildDeadlineRiskForecast(
     const slowest = history.perProcess[0];
     if (slowest) {
       evidence.push(
-        resolveJosa(`가장 오래 걸린 공정은 ${slowest.label}(으)로 평균 약 ${slowest.meanHours}시간이에요 (실측 ${slowest.sampleCount}건)`),
+        resolveJosa`가장 오래 걸린 공정은 ${slowest.label}(으)로 평균 약 ${slowest.meanHours}시간이에요 (실측 ${slowest.sampleCount}건)`,
       );
     }
   } else {

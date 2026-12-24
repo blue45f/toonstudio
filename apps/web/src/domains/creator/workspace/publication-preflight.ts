@@ -272,7 +272,7 @@ export function validateStudioPublicationPreflight(
       add(
         "TAG_DUPLICATE",
         "warning",
-        resolveJosa(`중복 태그 “${tag}”을(를) 정리해 주세요.`),
+        resolveJosa`중복 태그 “${tag}”을(를) 정리해 주세요.`,
         `tags[${index}]`,
       );
     }
@@ -361,14 +361,14 @@ export function validateStudioPublicationPreflight(
         add(
           "NON_COMMERCIAL_BLOCK",
           directive.visibility === "private" ? "warning" : "error",
-          resolveJosa(`${item.name}(${item.license})은(는) 비상업·미확인 라이선스라 상업 게시가 차단돼요. 상업 허용 소재로 교체하거나 출고 전 권리 X-Ray에서 크레딧 시트를 확인해 주세요.`),
+          resolveJosa`${item.name}(${item.license})은(는) 비상업·미확인 라이선스라 상업 게시가 차단돼요. 상업 허용 소재로 교체하거나 출고 전 권리 X-Ray에서 크레딧 시트를 확인해 주세요.`,
           `rightsBom.${item.id}`,
         );
       } else if (item.attributionRequired && !input.community?.attributionText?.trim()) {
         add(
           "RIGHTS_ATTRIBUTION_RECOMMENDED",
           "warning",
-          resolveJosa(`${item.name}(${item.license})은(는) 저작자(${item.author}) 표기가 권장돼요. 제작 참여·출처란이나 크레딧 시트에 반영해 주세요.`),
+          resolveJosa`${item.name}(${item.license})은(는) 저작자(${item.author}) 표기가 권장돼요. 제작 참여·출처란이나 크레딧 시트에 반영해 주세요.`,
           `rightsBom.${item.id}`,
         );
       }

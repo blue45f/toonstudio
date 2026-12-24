@@ -242,7 +242,7 @@ export function CharacterShaperGarmentSection({
                     key={palette.id}
                     type="button"
                     disabled={locked}
-                    aria-label={resolveJosa(`${COSTUME_SLOT_LABELS[costumeSlot]} ${palette.label}(으)로 덮기`)}
+                    aria-label={resolveJosa`${COSTUME_SLOT_LABELS[costumeSlot]} ${palette.label}(으)로 덮기`}
                     title={`${palette.label} ${palette.color.toUpperCase()}`}
                     onClick={() => h.recolorCostumeSlot(costumeSlot, palette.color)}
                     className={cn(SWATCH_TONE, STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}

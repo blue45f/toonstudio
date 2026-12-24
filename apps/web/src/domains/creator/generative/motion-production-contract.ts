@@ -181,7 +181,7 @@ export function buildMotionPayload(id: MotionOperation, fields: Readonly<Record<
   for (const field of motionOperation(id).fields) {
     const value = fields[field.name]?.trim() ?? "";
     if (!value) {
-      if (field.required) throw new Error(resolveJosa(field.ko + "을(를) 입력해 주세요."));
+      if (field.required) throw new Error(resolveJosa`${field.ko}을(를) 입력해 주세요.`);
       if (id === "video-template" && field.name === "prompt") result.prompt = "";
       continue;
     }

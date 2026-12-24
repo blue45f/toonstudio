@@ -128,8 +128,7 @@ export function evaluateLoreClaim(
           entryId: entry.id,
           entryVersion: entry.version,
           message:
-            resolveJosa(`"${proposal.name}"은(는) 이미 확정된 설정 "${entry.name}"(v${entry.version})과(와) 겹쳐요. ` +
-            "확정 설정을 바꾸려면 먼저 그 항목을 고치거나 격리한 뒤 다시 시도해 주세요."),
+            resolveJosa`"${proposal.name}"은(는) 이미 확정된 설정 "${entry.name}"(v${entry.version})과(와) 겹쳐요. 확정 설정을 바꾸려면 먼저 그 항목을 고치거나 격리한 뒤 다시 시도해 주세요.`,
         });
       } else if (entry.status === "speculative") {
         reasons.push({
@@ -137,8 +136,7 @@ export function evaluateLoreClaim(
           entryId: entry.id,
           entryVersion: entry.version,
           message:
-            resolveJosa(`"${proposal.name}"은(는) 추측 단계인 "${entry.name}"(v${entry.version})과(와) 겹쳐요. ` +
-            "등록은 가능해요. 어느 쪽이 정본인지 정해 한쪽을 확정으로 올려 주세요."),
+            resolveJosa`"${proposal.name}"은(는) 추측 단계인 "${entry.name}"(v${entry.version})과(와) 겹쳐요. 등록은 가능해요. 어느 쪽이 정본인지 정해 한쪽을 확정으로 올려 주세요.`,
         });
       } else if (entry.status === "intentional-gap") {
         reasons.push({
@@ -146,8 +144,7 @@ export function evaluateLoreClaim(
           entryId: entry.id,
           entryVersion: entry.version,
           message:
-            resolveJosa(`"${proposal.name}"은(는) 의도적으로 비워 둔 "${entry.name}" 자리를 채우는 설정이에요. ` +
-            "등록은 가능해요. 빈칸 항목은 채워진 상태로 상태를 바꿔 주세요."),
+            resolveJosa`"${proposal.name}"은(는) 의도적으로 비워 둔 "${entry.name}" 자리를 채우는 설정이에요. 등록은 가능해요. 빈칸 항목은 채워진 상태로 상태를 바꿔 주세요.`,
         });
       } else {
         // deprecated · quarantined — 이름 공간을 점유하지 않는다.
@@ -156,7 +153,7 @@ export function evaluateLoreClaim(
           entryId: entry.id,
           entryVersion: entry.version,
           message:
-            resolveJosa(`"${entry.name}"은(는) ${label} 상태라 이름이 비어 있어요. 새 정본으로 다시 세울 수 있어요.`),
+            resolveJosa`"${entry.name}"은(는) ${label} 상태라 이름이 비어 있어요. 새 정본으로 다시 세울 수 있어요.`,
         });
       }
     }
@@ -168,8 +165,7 @@ export function evaluateLoreClaim(
       entryId: null,
       entryVersion: null,
       message:
-        resolveJosa(`"${proposal.name}"은(는) 아직 허브에 없는 새 이름이에요. 기획 단계에서 먼저 등록해 두면 ` +
-        "이후 회차의 충돌을 여기서 바로 잡을 수 있어요."),
+        resolveJosa`"${proposal.name}"은(는) 아직 허브에 없는 새 이름이에요. 기획 단계에서 먼저 등록해 두면 이후 회차의 충돌을 여기서 바로 잡을 수 있어요.`,
     });
   }
 

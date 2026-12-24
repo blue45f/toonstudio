@@ -127,7 +127,7 @@ export function AutoQaLayoutSpecPanel({
     setGateInput((prev) => ({ ...prev, platformId: nextId }));
     const spec = WEBTOON_PLATFORM_SPECS[nextId];
     setStatusNotice(pick(
-      resolveJosa(`플랫폼 프리셋을 ${spec.nameKo}(${spec.widthPx}×${spec.maxSliceHeightPx.toLocaleString("ko-KR")}px)(으)로 전환했어요.`),
+      resolveJosa`플랫폼 프리셋을 ${spec.nameKo}(${spec.widthPx}×${spec.maxSliceHeightPx.toLocaleString("ko-KR")}px)(으)로 전환했어요.`,
       `Switched platform preset to ${spec.nameEn} (${spec.widthPx}x${spec.maxSliceHeightPx.toLocaleString("en-US")}px).`,
     ));
   };

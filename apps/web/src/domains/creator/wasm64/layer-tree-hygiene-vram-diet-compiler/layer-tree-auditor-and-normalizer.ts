@@ -268,7 +268,7 @@ function auditClippingChainsInParent(
         severity: "error",
         layerId: node.raw.id,
         relatedLayerIds: [base.raw.id],
-        messageKo: resolveJosa(`레이어 '${node.raw.rawName}'의 클리핑 베이스 '${base.raw.rawName}'(${base.raw.kind}/${base.raw.blendMode})은(는) 유효한 알파 매트를 만들지 못해요.`),
+        messageKo: resolveJosa`레이어 '${node.raw.rawName}'의 클리핑 베이스 '${base.raw.rawName}'(${base.raw.kind}/${base.raw.blendMode})은(는) 유효한 알파 매트를 만들지 못해요.`,
       });
       continue;
     }
@@ -295,7 +295,7 @@ function auditClippingChainsInParent(
         severity: "warning",
         layerId: node.raw.id,
         relatedLayerIds: [base.raw.id],
-        messageKo: resolveJosa(`클리핑 베이스 '${base.raw.rawName}'이(가) 비어 있거나 숨겨져 있어 '${node.raw.rawName}'의 클리핑이 화면에 반영되지 않아요.`),
+        messageKo: resolveJosa`클리핑 베이스 '${base.raw.rawName}'이(가) 비어 있거나 숨겨져 있어 '${node.raw.rawName}'의 클리핑이 화면에 반영되지 않아요.`,
       });
     }
   }
@@ -503,7 +503,7 @@ export function auditLayerTreeHygiene(
         severity: "warning",
         layerId: entry.raw.id,
         relatedLayerIds: [],
-        messageKo: resolveJosa(`무의미한 레이어명 '${entry.raw.rawName}'을(를) 스튜디오 표준 '${entry.normalizedName}'(으)로 정규화 대상으로 지정했어요.`),
+        messageKo: resolveJosa`무의미한 레이어명 '${entry.raw.rawName}'을(를) 스튜디오 표준 '${entry.normalizedName}'(으)로 정규화 대상으로 지정했어요.`,
       });
     }
 
@@ -533,7 +533,7 @@ export function auditLayerTreeHygiene(
           severity: "warning",
           layerId: entry.raw.id,
           relatedLayerIds: [],
-          messageKo: resolveJosa(`숨겨진 레이어 '${entry.raw.rawName}'이(가) 활성 타일 ${entry.nonEmptyTileCount}개(${mib} MiB)를 점유하고 있어요.`),
+          messageKo: resolveJosa`숨겨진 레이어 '${entry.raw.rawName}'이(가) 활성 타일 ${entry.nonEmptyTileCount}개(${mib} MiB)를 점유하고 있어요.`,
         });
       }
     }

@@ -89,7 +89,7 @@ export function validateBgmCueSheet(
       issues.push({
         code: "duplicate-cue-id",
         cueId: idLabel,
-        messageKo: resolveJosa(`큐 ID "${idLabel}"이(가) 중복 선언됐어요.`),
+        messageKo: resolveJosa`큐 ID "${idLabel}"이(가) 중복 선언됐어요.`,
       });
     } else {
       seenIds[idLabel] = true;

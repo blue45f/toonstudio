@@ -96,7 +96,7 @@ export function StudioBlurPanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as BlurFxType })}
-            title={resolveJosa(`흐림을 "${t.label}"(으)로 바꿔요.`)}
+            title={resolveJosa`흐림을 "${t.label}"(으)로 바꿔요.`}
           >
             {t.label}
           </StudioPanelChip>

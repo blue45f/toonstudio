@@ -81,7 +81,7 @@ export function StudioStylizePanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as StylizeType })}
-            title={resolveJosa(`효과를 "${t.label}"(으)로 바꿉니다.`)}
+            title={resolveJosa`효과를 "${t.label}"(으)로 바꿉니다.`}
           >
             {t.label}
           </StudioPanelChip>

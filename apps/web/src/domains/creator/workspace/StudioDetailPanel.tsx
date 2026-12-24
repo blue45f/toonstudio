@@ -82,7 +82,7 @@ export function StudioDetailPanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as DetailType })}
-            title={resolveJosa(`도구를 "${t.label}"(으)로 바꿉니다.`)}
+            title={resolveJosa`도구를 "${t.label}"(으)로 바꿉니다.`}
           >
             {t.label}
           </StudioPanelChip>

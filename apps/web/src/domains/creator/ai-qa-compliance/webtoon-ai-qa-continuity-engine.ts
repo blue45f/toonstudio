@@ -581,11 +581,11 @@ export function auditEyeLineAndPropContinuity(
               kind: "EYELINE_MISALIGNED_SAME_CUT",
               severity: "warn",
               participantsKo: `${leftChar.characterName} ↔ ${rightChar.characterName}`,
-              reasonKo: resolveJosa(`${cut.cutNumber}컷 투샷에서 왼쪽 '${leftChar.characterName}'(${gazeLabelKo(
+              reasonKo: resolveJosa`${cut.cutNumber}컷 투샷에서 왼쪽 '${leftChar.characterName}'(${gazeLabelKo(
                 leftChar.gazeDirection,
               )})과(와) 오른쪽 '${rightChar.characterName}'(${gazeLabelKo(
                 rightChar.gazeDirection,
-              )})의 시선이 서로 맞지 않아요.`),
+              )})의 시선이 서로 맞지 않아요.`,
               fixSuggestionKo: "화면 왼쪽 인물은 오른쪽 시선, 오른쪽 인물은 왼쪽 시선으로 맞추세요.",
             });
           }
@@ -664,9 +664,9 @@ export function auditEyeLineAndPropContinuity(
             previousHand: prev.hand,
             currentHand: prop.hand,
             severity: cutGap <= 2 ? "block" : "warn",
-            reasonKo: resolveJosa(`${prev.cutNumber}컷에서 ${handLabelKo(prev.hand)}에 들었던 '${prop.propName}'이(가) 전환 연출 없이 ${cut.cutNumber}컷에서 ${handLabelKo(
+            reasonKo: resolveJosa`${prev.cutNumber}컷에서 ${handLabelKo(prev.hand)}에 들었던 '${prop.propName}'이(가) 전환 연출 없이 ${cut.cutNumber}컷에서 ${handLabelKo(
               prop.hand,
-            )}으로 급변했어요.`),
+            )}으로 급변했어요.`,
             fixSuggestionKo: `'${prop.propName}' 소품 레이어를 ${handLabelKo(
               prev.hand,
             )}으로 교정하거나 손을 바꿔 쥐는 동작을 명시하세요.`,

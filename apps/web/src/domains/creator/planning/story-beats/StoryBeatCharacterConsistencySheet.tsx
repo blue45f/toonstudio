@@ -110,7 +110,7 @@ export function PlotrCharacterConsistencySheet({
         ...prev,
         assets: updateCharacterBibleOnAsset(prev.assets, assetId, { palette }),
       }),
-      resolveJosa(`인물 대표 3색 팔레트를 '${palette.presetLabelKo}'(으)로 잠갔어요.`),
+      resolveJosa`인물 대표 3색 팔레트를 '${palette.presetLabelKo}'(으)로 잠갔어요.`,
     );
   };
 

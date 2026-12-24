@@ -409,7 +409,7 @@ export function StudioQuickComicWizard({
     if (!layout) return;
     selectLayout(layout);
     setAssistantMessage(
-      resolveJosa(`추천 레이아웃 ‘${layout.label}’을(를) 적용했어요. ${preflight.recommendation.reason}`)
+      resolveJosa`추천 레이아웃 ‘${layout.label}’을(를) 적용했어요. ${preflight.recommendation.reason}`
     );
   }
 

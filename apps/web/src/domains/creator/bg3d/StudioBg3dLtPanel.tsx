@@ -128,7 +128,7 @@ export function StudioBg3dMagicLayerControl({
         ? `${unavailableReason} 이 옵션을 끄거나 선택을 바로잡아 주세요.`
         : unavailableReason
       : enabled
-        ? resolveJosa(`“${selectionName ?? "선택 객체"}”을(를) 동일 프레임에서 정밀 분리해요.`)
+        ? resolveJosa`“${selectionName ?? "선택 객체"}”을(를) 동일 프레임에서 정밀 분리해요.`
         : "한 객체에만 색보정, 블러, 톤 효과를 걸고 싶을 때 켜세요.";
 
   return (
@@ -343,7 +343,7 @@ export function StudioBg3dLtPanel({
                   <div className="border-t border-line/70 px-3 py-3">
                     <p className="text-xs leading-relaxed text-fg-3">
                       {managedLtUserPreset
-                        ? resolveJosa(`“${managedLtUserPreset.name}”을(를) 관리 중이에요. 현재 LT 값을 덮어쓰거나 이름만 바꿀 수 있어요.`)
+                        ? resolveJosa`“${managedLtUserPreset.name}”을(를) 관리 중이에요. 현재 LT 값을 덮어쓰거나 이름만 바꿀 수 있어요.`
                         : "현재 선화·톤 값을 새 사용자 프리셋으로 저장해요."}
                     </p>
                     <label htmlFor="bg3d-lt-user-preset-name" className="mt-3 block text-xs font-semibold text-fg-2">

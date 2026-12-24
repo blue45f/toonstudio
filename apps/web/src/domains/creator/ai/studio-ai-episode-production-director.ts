@@ -757,9 +757,9 @@ export function planStudioAiEpisodeProduction(
       severity: "warning",
       category: "costume",
       title: "의상 버전 전환이 설명되지 않았어요",
-      description: resolveJosa(`${costumeConflicts
+      description: resolveJosa`${costumeConflicts
         .map((conflict) => `${conflict.character}: ${conflict.costumes.join(" → ")}`)
-        .join(" / ")}이(가) 감지됐지만 환복·시간 전환 지시가 없어요.`),
+        .join(" / ")}이(가) 감지됐지만 환복·시간 전환 지시가 없어요.`,
       resolution: "장면별 의상 버전을 붙이거나 환복 전환 문장을 추가하세요.",
       params: { detail: costumeConflicts.map((conflict) => `${conflict.character}: ${conflict.costumes.join(" → ")}`).join(" / ") },
     });

@@ -124,7 +124,7 @@ export function buildDialogueForBeat(
         en: `Tonight in the grand hall, the truth behind "${safeKwEn}" comes to light.`,
       },
       rise: {
-        ko: resolveJosa(`${partnerNameKo}, 그 '${safeKwKo}'을(를) 먼저 꺼내면 승부가 끝날 텐데요?`),
+        ko: resolveJosa`${partnerNameKo}, 그 '${safeKwKo}'을(를) 먼저 꺼내면 승부가 끝날 텐데요?`,
         en: `${partnerNameEn}, revealing "${safeKwEn}" early changes the whole pact.`,
       },
       twist: {
@@ -132,7 +132,7 @@ export function buildDialogueForBeat(
         en: `Wait! My own name is signed on the final line of "${safeKwEn}"?!`,
       },
       climax: {
-        ko: resolveJosa(`이번 생의 '${safeKwKo}'은(는) 내가 직접 다시 쓰겠어.`),
+        ko: resolveJosa`이번 생의 '${safeKwKo}'은(는) 내가 직접 다시 쓰겠어.`,
         en: `This time, I will rewrite "${safeKwEn}" on my own terms.`,
       },
     },
@@ -142,7 +142,7 @@ export function buildDialogueForBeat(
         en: `We have to find "${safeKwEn}" before the after-school bell rings!`,
       },
       rise: {
-        ko: resolveJosa(`${partnerNameKo}, 방금 교실 창문 밖으로 '${safeKwKo}'이(가) 날아갔어!`),
+        ko: resolveJosa`${partnerNameKo}, 방금 교실 창문 밖으로 '${safeKwKo}'이(가) 날아갔어!`,
         en: `${partnerNameEn}, "${safeKwEn}" just fluttered out toward the rooftop!`,
       },
       twist: {
@@ -164,7 +164,7 @@ export function buildDialogueForBeat(
         en: `Stand back, ${partnerNameEn}! I will shatter the seal on "${safeKwEn}"!`,
       },
       twist: {
-        ko: resolveJosa(`이 공명… '${safeKwKo}'이(가) 내 호흡에 맞춰 반응하고 있어.`),
+        ko: resolveJosa`이 공명… '${safeKwKo}'이(가) 내 호흡에 맞춰 반응하고 있어.`,
         en: `This resonance... "${safeKwEn}" is syncing with my breathing.`,
       },
       climax: {
@@ -196,7 +196,7 @@ export function buildDialogueForBeat(
         en: `Let us break down "${safeKwEn}" clearly in four quick panels!`,
       },
       rise: {
-        ko: resolveJosa(`보통 '${safeKwKo}'을(를) 건너뛰면 나중에 큰 혼란이 생기곤 해요.`),
+        ko: resolveJosa`보통 '${safeKwKo}'을(를) 건너뛰면 나중에 큰 혼란이 생기곤 해요.`,
         en: `Skipping "${safeKwEn}" is the most common mistake beginners make.`,
       },
       twist: {

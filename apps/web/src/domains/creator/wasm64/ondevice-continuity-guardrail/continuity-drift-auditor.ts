@@ -527,8 +527,7 @@ export function auditCutContinuityGuardrail(
             characterId: canon.characterId,
             titleKo: `${canon.displayName} ${metricLabel} 편차`,
             messageKo:
-              resolveJosa(`${canon.displayName}의 ${metricLabel}(${obsVal.toFixed(2)})이(가) 직전 ${baseline.sampleCount}회 표본 평균` +
-              `(${baseline.mean.toFixed(2)}, z=${zScore >= 0 ? "+" : ""}${zScore.toFixed(2)}) 대비 ${pct}% 벗어났어요.`),
+              resolveJosa`${canon.displayName}의 ${metricLabel}(${obsVal.toFixed(2)})이(가) 직전 ${baseline.sampleCount}회 표본 평균(${baseline.mean.toFixed(2)}, z=${zScore >= 0 ? "+" : ""}${zScore.toFixed(2)}) 대비 ${pct}% 벗어났어요.`,
             citationKo: `직전 ${baseline.sampleCount}개 컷 작가 화풍 기준선`,
             anchor: propAnchor,
             suggestedFix: {
@@ -568,8 +567,7 @@ export function auditCutContinuityGuardrail(
             characterId: canon.characterId,
             titleKo: `${canon.displayName} 장면 내 의상 불일치`,
             messageKo:
-              resolveJosa(`같은 장면(${observation.sceneId}) ${refLabel}의 '${prev.outfitLabel}' 의상이 ` +
-              `장면 전환 없이 '${curr.outfitLabel}'(으)로 바뀌었어요.`),
+              resolveJosa`같은 장면(${observation.sceneId}) ${refLabel}의 '${prev.outfitLabel}' 의상이 장면 전환 없이 '${curr.outfitLabel}'(으)로 바뀌었어요.`,
             referenceCut: priorCostume.at,
             citationKo: `동일 장면 ${refLabel} 기준`,
             anchor: costumeAnchor,
@@ -648,8 +646,7 @@ export function auditCutContinuityGuardrail(
           characterId: taller.characterId,
           titleKo: "공동 등장 캐릭터 상대 신장 역전",
           messageKo:
-            resolveJosa(`같은 평면에 선 ${taller.displayName}(기준 ${taller.canonicalHeightCm}cm)이(가) ` +
-            `${shorter.displayName}(기준 ${shorter.canonicalHeightCm}cm)보다 작게 그려져 상대 신장 순서가 뒤집혔어요.`),
+            resolveJosa`같은 평면에 선 ${taller.displayName}(기준 ${taller.canonicalHeightCm}cm)이(가) ${shorter.displayName}(기준 ${shorter.canonicalHeightCm}cm)보다 작게 그려져 상대 신장 순서가 뒤집혔어요.`,
           citationKo: "캐릭터 설정 신장 비교",
           anchor: obsA.observedProportions.anchor ?? obsA.defaultAnchor ?? { x: 0.5, y: 0.3 },
           suggestedFix: {

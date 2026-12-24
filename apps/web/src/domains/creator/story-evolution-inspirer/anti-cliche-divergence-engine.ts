@@ -750,7 +750,7 @@ export function combineRandomInspirationSpark(seed: number | string): Inspiratio
     conflict,
     visualDevice,
     emotionalArc,
-    combinedPromptKo: resolveJosa(`[${setting.labelKo}]을(를) 무대로, '${conflict.labelKo}'에 휘말린 인물이 [${emotionalArc.labelKo}]의 감정선을 밟아 가는 이야기. 핵심 연출은 '${visualDevice.labelKo}'(으)로 밀어붙입니다.`),
-    firstCutVisualKo: resolveJosa(`1화 첫 컷 메모: ${setting.detailKo}을(를) 와이드로 연 뒤, ${visualDevice.detailKo} 기법으로 '${conflict.labelKo}'의 첫 징후를 무음 인서트로 각인 (${visualDevice.studioTipKo}).`),
+    combinedPromptKo: resolveJosa`[${setting.labelKo}]을(를) 무대로, '${conflict.labelKo}'에 휘말린 인물이 [${emotionalArc.labelKo}]의 감정선을 밟아 가는 이야기. 핵심 연출은 '${visualDevice.labelKo}'(으)로 밀어붙입니다.`,
+    firstCutVisualKo: resolveJosa`1화 첫 컷 메모: ${setting.detailKo}을(를) 와이드로 연 뒤, ${visualDevice.detailKo} 기법으로 '${conflict.labelKo}'의 첫 징후를 무음 인서트로 각인 (${visualDevice.studioTipKo}).`,
   };
 }

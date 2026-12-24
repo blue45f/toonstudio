@@ -381,7 +381,7 @@ function resolveClientLimit(
   ) {
     throw clientError(
       "OPTIONS_INVALID",
-      resolveJosa(`${optionName}은(는) 0 이상 ${hardMaximum} 이하의 safe integer여야 해요.`)
+      resolveJosa`${optionName}은(는) 0 이상 ${hardMaximum} 이하의 safe integer여야 해요.`
     );
   }
   return supplied;

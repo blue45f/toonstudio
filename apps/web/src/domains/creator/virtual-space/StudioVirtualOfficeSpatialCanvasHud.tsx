@@ -222,7 +222,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
           setSeatStatuses((prev) => setVirtualSpaceSeatStatus(prev, seatId, nextStatus));
           const seat = pomodoroSeats.find((item) => item.seatId === seatId);
           const meta = getVirtualSpaceSeatStatusMeta(nextStatus);
-          setHudToastKo(resolveJosa(`${seat?.labelKo ?? "좌석"} 상태를 '${meta.labelKo}'(으)로 전환했어요.`));
+          setHudToastKo(resolveJosa`${seat?.labelKo ?? "좌석"} 상태를 '${meta.labelKo}'(으)로 전환했어요.`);
         }}
       />
 

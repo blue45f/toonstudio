@@ -154,7 +154,7 @@ export function PptxDeckStudioTab({
     setSelectedSlideIdx(deck.slides.length);
     setTransitionPulseKey((k) => k + 1);
     setStatusTone("info");
-    setStatusMessage(resolveJosa(`슬라이드 ${deck.slides.length + 1}을(를) 추가했어요.`));
+    setStatusMessage(resolveJosa`슬라이드 ${deck.slides.length + 1}을(를) 추가했어요.`);
   };
 
   const handleDuplicateSlide = () => {
@@ -174,7 +174,7 @@ export function PptxDeckStudioTab({
     });
     setSelectedSlideIdx(safeSlideIdx + 1);
     setStatusTone("info");
-    setStatusMessage(resolveJosa(`슬라이드 ${safeSlideIdx + 1}을(를) 복제했어요.`));
+    setStatusMessage(resolveJosa`슬라이드 ${safeSlideIdx + 1}을(를) 복제했어요.`);
   };
 
   const handleMoveSlide = (direction: -1 | 1) => {

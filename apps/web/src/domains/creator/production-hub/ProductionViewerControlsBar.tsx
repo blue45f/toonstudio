@@ -175,7 +175,7 @@ export function ProductionViewerControlsBar({
   const handleBulkVisibilityChange = (nextScope: FeedbackVisibilityScope) => {
     setFeedbacks((prev) => bulkUpdateFeedbackVisibility(prev, selectedFeedbackIds, nextScope));
     setStatusNotice(
-      resolveJosa(`선택된 피드백 ${selectedFeedbackIds.size}건의 공개 범위를 '${VISIBILITY_LABELS[nextScope]}'(으)로 일괄 변경했어요.`),
+      resolveJosa`선택된 피드백 ${selectedFeedbackIds.size}건의 공개 범위를 '${VISIBILITY_LABELS[nextScope]}'(으)로 일괄 변경했어요.`,
     );
   };
 

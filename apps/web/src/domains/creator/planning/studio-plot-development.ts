@@ -265,7 +265,7 @@ export function suggestNextDevelopments(
     ? normalize(input.turningPoints[input.turningPoints.length - 1] ?? "")
     : "";
   const rationaleBase = conflict
-    ? resolveJosa(`핵심 갈등 “${shorten(conflict, 30)}”을(를) ${stage.label} 단계에서 밀어붙이는 전개예요.`)
+    ? resolveJosa`핵심 갈등 “${shorten(conflict, 30)}”을(를) ${stage.label} 단계에서 밀어붙이는 전개예요.`
     : lastPoint
       ? `직전 사건 “${shorten(lastPoint, 30)}” 다음에 이어 붙이기 좋은 ${stage.label} 전개예요.`
       : `${stage.intent} — ${stage.label} 단계의 시작점으로 좋아요.`;

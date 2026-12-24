@@ -248,7 +248,7 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
     const profile = getSiliconDeviceProfile(nextId);
     applyScheduleState(
       nextId, profile.defaultFlags,
-      resolveJosa(`실리콘 프로파일을 '${profile.shortLabelKo}'(으)로 전환해 3레인 스케줄과 ORT EP를 재계산했다.`),
+      resolveJosa`실리콘 프로파일을 '${profile.shortLabelKo}'(으)로 전환해 3레인 스케줄과 ORT EP를 재계산했다.`,
       `Switched silicon profile to '${profile.shortLabelEn}' and recomputed 3-lane schedule and ORT EP options.`,
     );
   };

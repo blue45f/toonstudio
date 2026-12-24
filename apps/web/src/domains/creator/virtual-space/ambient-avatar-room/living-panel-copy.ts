@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 const ENGLISH_COPY: Readonly<Record<string, string>> = {
   "가상 스튜디오 2.5D 리빙 엔진 워크벤치": "Virtual studio 2.5D living engine workbench",
@@ -160,7 +160,7 @@ export function useLivingPanelCopy(): (source: string) => string {
       entry.keys.forEach((key, index) => {
         parameters[key] = match[index + 1] ?? "";
       });
-      return resolveJosa(bt(entry.ko, entry.en).replace(/\{(\w+)\}/gu, (_placeholder, key: string) => copy(parameters[key] ?? "")));
+      return formatJosaTemplate(bt(entry.ko, entry.en), /\{(\w+)\}/gu, (key) => copy(parameters[key] ?? ""));
     }
     return source;
   }, [bt]);

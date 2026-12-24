@@ -1168,7 +1168,7 @@ export function inspectStudioFinishQuality(
             severity: "error",
             category: "page",
             title: "요소가 페이지 밖에 있어요",
-            message: resolveJosa(`${elementLabel(element)}이(가) 최종 원고에 전혀 보이지 않아요.`),
+            message: resolveJosa`${elementLabel(element)}이(가) 최종 원고에 전혀 보이지 않아요.`,
           });
         } else if (partlyOutsidePage(box, studioPageCanvasSize(page))) {
           add({

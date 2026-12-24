@@ -170,7 +170,7 @@ export function ProductionBatchScheduleSuite() {
       },
     ]);
     setStatusMessage(
-      resolveJosa(`특별 회차 '${specialTitle}'을(를) 기준 회차 ${specialPlacement === "before" ? "앞" : "뒤"}에 배치했어요.`),
+      resolveJosa`특별 회차 '${specialTitle}'을(를) 기준 회차 ${specialPlacement === "before" ? "앞" : "뒤"}에 배치했어요.`,
     );
   };
 

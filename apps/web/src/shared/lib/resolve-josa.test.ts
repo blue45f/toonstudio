@@ -9,6 +9,17 @@ function allFive(word: string): string[] {
   return ["은(는)", "이(가)", "을(를)", "과(와)", "(으)로"].map((mark) => resolveJosa(`${word}${mark}`));
 }
 
+describe("tagged authored particle interpolation", () => {
+  it("keeps every interpolated value literal and resolves only the template grammar", () => {
+    const name = "레이어은(는)", title = "말풍선", text = "책이(가) \n`{title}`";
+    expect(resolveJosa`${name} / ${title}을(를) ${2}개 옮겼어요: ${text}`)
+      .toBe("레이어은(는) / 말풍선을 2개 옮겼어요: " + text);
+    expect(resolveJosa`Saved ${name} to ${text}.`).toBe("Saved " + name + " to " + text + ".");
+    expect(resolveJosa`${"판"}(으)로 ${"서울"}(으)로`).toBe("판으로 서울로");
+    expect(resolveJosa`${2}은(는) ${3}은(는)`).toBe("2는 3은");
+  });
+});
+
 describe("두 벌로 적힌 조사를 하나로 고르기", () => {
   it.each([
     // [앞말, 은/는, 이/가, 을/를, 과/와, 으로/로]

@@ -597,7 +597,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
       diagnostics.push({
         code: "SSIM_DROP",
         severity: "fail",
-        messageKo: resolveJosa(`지각 SSIM ${ssimRes.ssim.toFixed(4)}이(가) 실패 기준(${thresholds.warnMinSsim.toFixed(2)}) 미만이에요.`),
+        messageKo: resolveJosa`지각 SSIM ${ssimRes.ssim.toFixed(4)}이(가) 실패 기준(${thresholds.warnMinSsim.toFixed(2)}) 미만이에요.`,
         messageEn: `Perceptual SSIM ${ssimRes.ssim.toFixed(4)} below fail threshold ${thresholds.warnMinSsim.toFixed(2)}.`,
         metricValue: ssimRes.ssim,
         thresholdValue: thresholds.warnMinSsim,
@@ -606,7 +606,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
       diagnostics.push({
         code: "SSIM_DROP",
         severity: "warn",
-        messageKo: resolveJosa(`지각 SSIM ${ssimRes.ssim.toFixed(4)}이(가) 통과 기준(${thresholds.passMinSsim.toFixed(2)})에 소폭 미달해요.`),
+        messageKo: resolveJosa`지각 SSIM ${ssimRes.ssim.toFixed(4)}이(가) 통과 기준(${thresholds.passMinSsim.toFixed(2)})에 소폭 미달해요.`,
         messageEn: `Perceptual SSIM ${ssimRes.ssim.toFixed(4)} slightly below pass threshold ${thresholds.passMinSsim.toFixed(2)}.`,
         metricValue: ssimRes.ssim,
         thresholdValue: thresholds.passMinSsim,

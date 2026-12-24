@@ -435,7 +435,7 @@ export function auditCharacterConsistencyAcrossCuts(
           characterName: speaker,
           canonicalName: null,
           assetId: null,
-          messageKo: resolveJosa(`${cut.sceneTitle}의 화자 '${speaker}'이(가) 인물 바이블에 등록되지 않았어요.`),
+          messageKo: resolveJosa`${cut.sceneTitle}의 화자 '${speaker}'이(가) 인물 바이블에 등록되지 않았어요.`,
         });
         continue;
       }
@@ -451,7 +451,7 @@ export function auditCharacterConsistencyAcrossCuts(
           characterName: speaker,
           canonicalName: resolved.asset.name,
           assetId: resolved.asset.id,
-          messageKo: resolveJosa(`${cut.sceneTitle} 화자 '${speaker}'이(가) 바이블 정식 이름 '${resolved.asset.name}'과(와) 달라요.`),
+          messageKo: resolveJosa`${cut.sceneTitle} 화자 '${speaker}'이(가) 바이블 정식 이름 '${resolved.asset.name}'과(와) 달라요.`,
         });
       }
       if (!cut.referencedAssetIds.includes(resolved.asset.id)) {
@@ -486,7 +486,7 @@ export function auditCharacterConsistencyAcrossCuts(
         characterName: asset.name,
         canonicalName: asset.name,
         assetId: asset.id,
-        messageKo: resolveJosa(`${cut.sceneTitle}에 '${asset.name}'이(가) 등장하지만 일관성 소재 참조가 누락됐어요.`),
+        messageKo: resolveJosa`${cut.sceneTitle}에 '${asset.name}'이(가) 등장하지만 일관성 소재 참조가 누락됐어요.`,
       });
     }
   }

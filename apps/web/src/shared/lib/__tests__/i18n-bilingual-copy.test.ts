@@ -37,4 +37,14 @@ describe("legacy bilingual copy bridge", () => {
       provider: "Drive",
     })).toBe("Saved Episode 01 to Drive.");
   });
+  it("preserves literal interpolated names while resolving only the authored particles", () => {
+    const values = { first: "원고은(는)", second: "말풍선", literal: "{second} ‘책이(가)’" };
+    expect(formatI18nTemplate("{first} / {second}을(를) / {literal}", values))
+      .toBe("원고은(는) / 말풍선을 / {second} ‘책이(가)’");
+    expect(formatI18nTemplate("Saved {first} to {literal}.", values))
+      .toBe("Saved 원고은(는) to {second} ‘책이(가)’.");
+    expect(formatI18nTemplate("{first}  {missing}", { first: "원고은(는) " })).toBe("원고은(는)   {missing}");
+    expect(formatI18nTemplate("{name}을(를) 옮겼어요", { name: "$& 판" })).toBe("$& 판을 옮겼어요");
+  });
+
 });

@@ -85,7 +85,7 @@ export function StudioGrainPanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as GrainType })}
-            title={resolveJosa(`질감을 "${t.label}"(으)로 바꿉니다.`)}
+            title={resolveJosa`질감을 "${t.label}"(으)로 바꿉니다.`}
           >
             {t.label}
           </StudioPanelChip>

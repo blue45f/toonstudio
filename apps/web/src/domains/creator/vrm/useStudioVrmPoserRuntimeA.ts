@@ -482,7 +482,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserAfterNotice) {
       setActivePoseId(`shared-${asset.id}`);
       setSharedPoseSelectionAssetId(null);
       void markSharedAssetUsed(asset.id);
-      notify?.(t("studio.vrmPoser.notice.sharedPoseApplied", { name: asset.name.replace("[3D_POSE] ", "") }, resolveJosa(`공유된 포즈 '${asset.name.replace("[3D_POSE] ", "")}'을(를) 적용했어요.`)), "success");
+      notify?.(t("studio.vrmPoser.notice.sharedPoseApplied", { name: asset.name.replace("[3D_POSE] ", "") }, resolveJosa`공유된 포즈 '${asset.name.replace("[3D_POSE] ", "")}'을(를) 적용했어요.`), "success");
     } catch (caughtError: unknown) {
       if (
         controller.signal.aborted ||

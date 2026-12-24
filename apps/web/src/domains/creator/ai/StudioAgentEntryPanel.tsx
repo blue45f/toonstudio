@@ -107,7 +107,7 @@ export function StudioAgentEntryPanel({
               .join(" ")
           : resolution.summaryKo}
         {!blocked && resolution.alternative && target && !target.available
-          ? resolveJosa(` 대신 ${resolution.alternative.route.labelKo}은(는) 열 수 있어요.`)
+          ? resolveJosa` 대신 ${resolution.alternative.route.labelKo}은(는) 열 수 있어요.`
           : null}
       </p>
       <p className="text-xs text-fg-3 [word-break:keep-all]">

@@ -238,7 +238,7 @@ export function dispatchCanvasZoneDragTransfer(
   return commitExpandedLiveWorkspace(
     projectId,
     "studio-canvas-zone-drag",
-    resolveJosa(`${transfer.label} 항목을 ${fromLabel}에서 ${toLabel}(으)로 이동했어요.`),
+    resolveJosa`${transfer.label} 항목을 ${fromLabel}에서 ${toLabel}(으)로 이동했어요.`,
     (prev, now) => {
       const nextZoneIds: Record<StudioCanvasZoneId, readonly string[]> = {
         ...prev.canvasZoneDrag.zoneItemIds,

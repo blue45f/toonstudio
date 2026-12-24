@@ -13,14 +13,14 @@ import { resolveJosa } from "@/shared/lib/resolve-josa";
 type Session = StudioAiComicDirectorSessionDocument;
 
 function text(value: string, maximum: number, label: string, required = false): string {
-  if (value.length > maximum) throw new Error(resolveJosa(`${label}은(는) ${maximum.toLocaleString("ko-KR")}자까지 입력할 수 있어요. 내용을 줄인 뒤 다시 시도해 주세요.`));
-  if (required && !value.trim()) throw new Error(resolveJosa(`${label}을(를) 입력해 주세요.`));
+  if (value.length > maximum) throw new Error(resolveJosa`${label}은(는) ${maximum.toLocaleString("ko-KR")}자까지 입력할 수 있어요. 내용을 줄인 뒤 다시 시도해 주세요.`);
+  if (required && !value.trim()) throw new Error(resolveJosa`${label}을(를) 입력해 주세요.`);
   return value;
 }
 
 function sessionTitle(value: string, label: string): string {
   if (!isStudioAiComicDirectorSessionTitle(value)) {
-    throw new Error(resolveJosa(`${label}은(는) 1~${STUDIO_COMIC_CONTEXT_LIMITS.sessionTitle}자로 입력해 주세요. 입력한 원문은 보존했어요.`));
+    throw new Error(resolveJosa`${label}은(는) 1~${STUDIO_COMIC_CONTEXT_LIMITS.sessionTitle}자로 입력해 주세요. 입력한 원문은 보존했어요.`);
   }
   return value;
 }

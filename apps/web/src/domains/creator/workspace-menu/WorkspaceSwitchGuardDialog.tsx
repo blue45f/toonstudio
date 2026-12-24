@@ -71,7 +71,7 @@ export function WorkspaceSwitchGuardDialog({
           변경을 저장하고 전환할까요?
         </h3>
         <p id={switchGuardDescriptionId} className="mt-1.5 text-xs leading-relaxed text-fg-2">
-          {resolveJosa(`“${activeWorkspace?.name ?? "현재 작업공간"}”의 배치가 바뀌었어요. “${pendingWorkspace?.name ?? "선택한 작업공간"}”(으)로 바꾸기 전에 저장 방법을 고르세요.`)}
+          {resolveJosa`“${activeWorkspace?.name ?? "현재 작업공간"}”의 배치가 바뀌었어요. “${pendingWorkspace?.name ?? "선택한 작업공간"}”(으)로 바꾸기 전에 저장 방법을 고르세요.`}
         </p>
         {!activeIsCustom ? (
           <p className="mt-2 text-xs leading-relaxed text-fg-3">

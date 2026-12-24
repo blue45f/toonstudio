@@ -252,7 +252,7 @@ export function checkPlatformDeliverySpec(
       issue(
         "PRESET_NOT_DELIVERY_PLATFORM",
         "error",
-        resolveJosa(`${preset.label}은(는) 외부 연재처 납품 검사 대상이 아니에요. 네이버 도전만화·웹툰 캔버스·레진코믹스·카카오페이지 중에서 고르세요.`),
+        resolveJosa`${preset.label}은(는) 외부 연재처 납품 검사 대상이 아니에요. 네이버 도전만화·웹툰 캔버스·레진코믹스·카카오페이지 중에서 고르세요.`,
       ),
     );
   }
@@ -282,7 +282,7 @@ export function checkPlatformDeliverySpec(
             issue(
               "FORMAT_NOT_ALLOWED",
               "error",
-              resolveJosa(`${preset.label}은(는) ${image.format.toUpperCase()} 형식을 받지 않아요. ${preset.recommendedFormat.toUpperCase()}로 내보내세요.`),
+              resolveJosa`${preset.label}은(는) ${image.format.toUpperCase()} 형식을 받지 않아요. ${preset.recommendedFormat.toUpperCase()}로 내보내세요.`,
               image.fileName,
             ),
           );

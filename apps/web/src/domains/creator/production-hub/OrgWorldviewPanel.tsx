@@ -11,7 +11,6 @@ import {
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
 import type { TeamWorkspaceSummary } from "@toonstudio/contracts/production-workspace";
 import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   commandOrgWorldview, commandSharedLibrary, createOrgWorldview,
   createSharedLibraryPlacement, getOrgWorldview, listOrgWorldviews, listSharedLibrary,
@@ -558,7 +557,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
                               )}
                             <span className="ml-auto text-xs text-fg-3">{change.actorName} · {formatTime(change.createdAt)}</span>
                           </div>
-                          <p className="mt-1 text-sm leading-6 text-fg-2">{resolveJosa(change.summary)}</p>
+                          <p className="mt-1 text-sm leading-6 text-fg-2">{change.summary}</p>
                         </li>
                       ))}
                     </ul>

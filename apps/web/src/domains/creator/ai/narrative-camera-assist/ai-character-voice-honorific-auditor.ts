@@ -458,7 +458,7 @@ export function buildLocalCharacterVoiceHonorificAudit(
         detectedRegister: detected,
         expectedRegister: expected,
         originalLine: trimSafe(cut.line, "(빈 대사)", 360),
-        reasonKo: resolveJosa(`${speakerName} -> ${listenerName}(${relationLabelKo}) 관계는 ${SPEECH_REGISTER_LABEL_KO[expected]}이(가) 기준인데 ${SPEECH_REGISTER_LABEL_KO[detected]} 어미가 섞였습니다.`),
+        reasonKo: resolveJosa`${speakerName} -> ${listenerName}(${relationLabelKo}) 관계는 ${SPEECH_REGISTER_LABEL_KO[expected]}이(가) 기준인데 ${SPEECH_REGISTER_LABEL_KO[detected]} 어미가 섞였습니다.`,
         rewrittenLineKo: trimSafe(
           convertKoreanLineToRegister(cleanedLineForRewrite || cut.line, expected),
           cut.line,
@@ -520,7 +520,7 @@ export function buildLocalCharacterVoiceHonorificAudit(
         detectedRegister: detected,
         expectedRegister: expected,
         originalLine: trimSafe(cut.line, "(빈 대사)", 360),
-        reasonKo: resolveJosa(`${speakerName}은(는) 짧고 건조한 단문 화법 캐릭터인데 한 말풍선에 긴 설명문이 몰려 캐릭터 결이 흐려졌습니다.`),
+        reasonKo: resolveJosa`${speakerName}은(는) 짧고 건조한 단문 화법 캐릭터인데 한 말풍선에 긴 설명문이 몰려 캐릭터 결이 흐려졌습니다.`,
         rewrittenLineKo: trimSafe(
           convertKoreanLineToRegister(firstSentence, expected),
           cut.line,

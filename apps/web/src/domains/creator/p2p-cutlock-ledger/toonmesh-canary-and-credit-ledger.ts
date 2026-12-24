@@ -305,7 +305,7 @@ function slashAndRejectBatch(
     state: appended.state,
     summaryKo: updatedPeer.banned
       ? `배치 무결성 검증 실패로 보상 0 처리 후 피어(${submission.peerId})를 영구 격리했습니다(평판 ${slashedRep.toFixed(2)}).`
-      : resolveJosa(`배치 무결성 검증 실패로 보상을 0 처리하고 평판을 ${slashedRep.toFixed(2)}(으)로 삭감했습니다.`),
+      : resolveJosa`배치 무결성 검증 실패로 보상을 0 처리하고 평판을 ${slashedRep.toFixed(2)}(으)로 삭감했습니다.`,
   };
 }
 

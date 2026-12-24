@@ -320,7 +320,7 @@ export function validateStudioPsdHandoffLayers(
         id: "duplicate-cut-folder",
         severity: "warn",
         target: cutName,
-        messageKo: resolveJosa(`컷 폴더 \`${cutName}\`이(가) ${count}번 중복 선언되었습니다.`),
+        messageKo: resolveJosa`컷 폴더 \`${cutName}\`이(가) ${count}번 중복 선언되었습니다.`,
         fixGuideKo: "동일 컷 번호 폴더를 하나로 합치거나 다음 컷 번호로 정리해 주세요.",
       });
     }

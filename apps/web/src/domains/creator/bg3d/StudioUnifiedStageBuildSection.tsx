@@ -102,7 +102,7 @@ export function StudioUnifiedStageBuildSection({
     } else {
       return;
     }
-    onNotice(bt(resolveJosa(`기본 도형 “${spec.labelKo}”을(를) 3D 무대에 추가했어요.`), `Added primitive "${spec.labelEn}".`));
+    onNotice(bt(resolveJosa`기본 도형 “${spec.labelKo}”을(를) 3D 무대에 추가했어요.`, `Added primitive "${spec.labelEn}".`));
   };
 
   return (

@@ -306,7 +306,7 @@ export function buildBarrierFreeEpisodeScript(input: BarrierFreeEpisodeInput): B
     const settingKo = cleanText(cut.settingKo) || "장면 배경 설명 없음";
     const settingEn = cleanText(cut.settingEn) || settingKo;
 
-    const charKo = cut.characters.map((c) => resolveJosa(`${cleanText(c.nameKo)}(${cleanText(c.emotionKo)})이(가) ${cleanText(c.actionKo)}`));
+    const charKo = cut.characters.map((c) => resolveJosa`${cleanText(c.nameKo)}(${cleanText(c.emotionKo)})이(가) ${cleanText(c.actionKo)}`);
     const charEn = cut.characters.map((c) => `${cleanText(c.nameEn) || cleanText(c.nameKo)} (${cleanText(c.emotionEn) || cleanText(c.emotionKo)}) ${cleanText(c.actionEn) || cleanText(c.actionKo)}`);
 
     const sfxKo: string[] = [], sfxEn: string[] = [];

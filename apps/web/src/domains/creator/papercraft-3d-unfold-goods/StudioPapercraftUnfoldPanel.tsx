@@ -213,7 +213,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
   const handleSelectPaperSize = (nextSize: PaperSizeId): void => {
     setPaperSize(nextSize);
     setActivePageIndex(0);
-    setStatusMessage(pick(resolveJosa(`용지 규격을 ${nextSize}(으)로 전환했어요.`), `Switched sheet size to ${nextSize}.`));
+    setStatusMessage(pick(resolveJosa`용지 규격을 ${nextSize}(으)로 전환했어요.`, `Switched sheet size to ${nextSize}.`));
   };
 
   const handleSelectWeight = (gsm: PaperWeightGsm): void => {

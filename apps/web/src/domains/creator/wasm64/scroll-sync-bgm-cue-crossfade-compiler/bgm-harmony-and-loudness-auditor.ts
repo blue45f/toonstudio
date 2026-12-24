@@ -603,7 +603,7 @@ export function auditEpisodeBgmCueSheet(
         endYPx: hasOverlap ? overlapEnd : cueB.startYPx,
         metricValue: camelot.distance,
         thresholdValue: clashDistanceThreshold - 1,
-        messageKo: resolveJosa(`"${cueA.cueId}"(${cueA.musicalKeyCamelot}) → "${cueB.cueId}"(${cueB.musicalKeyCamelot}) 전환의 카멜롯 거리가 ${camelot.distance}(으)로 화성 충돌 위험이 커요.`),
+        messageKo: resolveJosa`"${cueA.cueId}"(${cueA.musicalKeyCamelot}) → "${cueB.cueId}"(${cueB.musicalKeyCamelot}) 전환의 카멜롯 거리가 ${camelot.distance}(으)로 화성 충돌 위험이 커요.`,
         remediationKo: camelot.recommendationKo,
       });
     }

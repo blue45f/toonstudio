@@ -205,7 +205,7 @@ export function analyzeScriveningsStylometryAndEchoes(
           characterA: nameA,
           characterB: nameB,
           lexicalCosineSimilarity: round2(sim),
-          messageKo: resolveJosa(`'${nameA}'과(와) '${nameB}'의 대사 어휘 분포가 ${Math.round(sim * 100)}% 유사해요. 고유 입버릇이나 어미를 차별화해 보세요.`),
+          messageKo: resolveJosa`'${nameA}'과(와) '${nameB}'의 대사 어휘 분포가 ${Math.round(sim * 100)}% 유사해요. 고유 입버릇이나 어미를 차별화해 보세요.`,
         });
       }
     }

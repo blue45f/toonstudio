@@ -204,7 +204,7 @@ export function resolveStudioAgentEntry(input: {
     matchedBy,
     alternative,
     summaryKo: matched.available
-      ? resolveJosa(`${matched.route.labelKo}(으)로 보낼게요.`)
-      : resolveJosa(`${matched.route.labelKo}은(는) 지금 열 수 없어요. ${matched.blockedReasonKo ?? ""}`).trim(),
+      ? resolveJosa`${matched.route.labelKo}(으)로 보낼게요.`
+      : resolveJosa`${matched.route.labelKo}은(는) 지금 열 수 없어요. ${matched.blockedReasonKo ?? ""}`.trim(),
   });
 }

@@ -189,7 +189,7 @@ export function PuppetWarpStudioPanel({
     setNextCustomIndex((count) => count + 1);
     setSelectedPinId(newId);
     setAddPinMode(false);
-    commitPins([...pins, created], pick(resolveJosa(`${newLabel} (${rx}, ${ry})을(를) 추가했어요.`), `Added ${newLabel} at (${rx}, ${ry}).`), null);
+    commitPins([...pins, created], pick(resolveJosa`${newLabel} (${rx}, ${ry})을(를) 추가했어요.`, `Added ${newLabel} at (${rx}, ${ry}).`), null);
   };
 
   const handleQuickAddPin = () => {

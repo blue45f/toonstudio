@@ -245,7 +245,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
     setRoundTripResult(null);
     emitPlanUpdate(
       { presetId: nextPreset.id, scrollPositionPct: nextPreset.defaultScrollPct, zoomPct: nextPreset.defaultZoomPct, activeDensityPct: nextPreset.defaultActiveDensityPct, scrollVelocityPxPerSec: nextPreset.defaultScrollVelocityPxPerSec },
-      resolveJosa(`프리셋을 '${nextPreset.titleKo}'(으)로 전환했다.`), `Switched preset to '${nextPreset.titleEn}'.`,
+      resolveJosa`프리셋을 '${nextPreset.titleKo}'(으)로 전환했다.`, `Switched preset to '${nextPreset.titleEn}'.`,
     );
   };
 

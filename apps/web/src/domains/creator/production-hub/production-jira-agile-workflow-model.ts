@@ -394,7 +394,7 @@ export function transitionIssueWithAutomation(
       workingIssues = workingIssues.map((candidate) => {
         if (candidate.blockedByIssueKeys.includes(targetIssueKey)) {
           auditLogs.push(
-            resolveJosa(`[자동화: ${rule.name}] 후속 ${candidate.issueKey} 담당자를 '${nextAssigneeName}'(으)로 자동 배정했어요.`),
+            resolveJosa`[자동화: ${rule.name}] 후속 ${candidate.issueKey} 담당자를 '${nextAssigneeName}'(으)로 자동 배정했어요.`,
           );
           return {
             ...candidate,

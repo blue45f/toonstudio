@@ -509,7 +509,7 @@ export function generateFourCutWebtoonFromIdea(input: {
       id: "plotr-idea-cut-1",
       orderIndex: 0,
       sceneTitle: "1컷",
-      actionSummary: resolveJosa(`${bp.locationName}. ${bp.protagonistName}이(가) ${bp.propName}을(를) 손에 쥔 채 멈춰 서서 낯익은 기척을 감지한다.`),
+      actionSummary: resolveJosa`${bp.locationName}. ${bp.protagonistName}이(가) ${bp.propName}을(를) 손에 쥔 채 멈춰 서서 낯익은 기척을 감지한다.`,
       dialogues: Object.freeze([
         Object.freeze({
           id: "dlg-idea-1",
@@ -543,7 +543,7 @@ export function generateFourCutWebtoonFromIdea(input: {
       id: "plotr-idea-cut-2",
       orderIndex: 1,
       sceneTitle: "2컷",
-      actionSummary: resolveJosa(`시야 너머에서 ${bp.counterpartName}이(가) 천천히 걸어 나와 ${bp.protagonistName}과(와) 정면으로 시선을 맞춘다.`),
+      actionSummary: resolveJosa`시야 너머에서 ${bp.counterpartName}이(가) 천천히 걸어 나와 ${bp.protagonistName}과(와) 정면으로 시선을 맞춘다.`,
       dialogues: Object.freeze([
         Object.freeze({
           id: "dlg-idea-2",
@@ -577,7 +577,7 @@ export function generateFourCutWebtoonFromIdea(input: {
       id: "plotr-idea-cut-3",
       orderIndex: 2,
       sceneTitle: "3컷",
-      actionSummary: resolveJosa(`${bp.protagonistName}의 흔들리는 눈동자와 꽉 쥔 ${bp.propName}을(를) 익스트림 클로즈업으로 포착한다.`),
+      actionSummary: resolveJosa`${bp.protagonistName}의 흔들리는 눈동자와 꽉 쥔 ${bp.propName}을(를) 익스트림 클로즈업으로 포착한다.`,
       dialogues: Object.freeze([
         Object.freeze({
           id: "dlg-idea-3",
@@ -610,7 +610,7 @@ export function generateFourCutWebtoonFromIdea(input: {
       id: "plotr-idea-cut-4",
       orderIndex: 3,
       sceneTitle: "4컷",
-      actionSummary: resolveJosa(`하이앵글로 내려다본 ${bp.locationName}. ${bp.counterpartName}이(가) 한 걸음 다가서며 두 사람 사이의 거리가 단숨에 좁혀진다.`),
+      actionSummary: resolveJosa`하이앵글로 내려다본 ${bp.locationName}. ${bp.counterpartName}이(가) 한 걸음 다가서며 두 사람 사이의 거리가 단숨에 좁혀진다.`,
       dialogues: Object.freeze([
         Object.freeze({
           id: "dlg-idea-4",

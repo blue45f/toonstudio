@@ -518,7 +518,7 @@ export function bindStagePropToCharacterSocket(
     && (propModelId === undefined || id === propModelId));
   if (matching.length > 1) return bindFailure("같은 소품이 여러 개예요. 연결할 소품 하나를 선택해 주세요.", "Select one of the matching prop instances.");
   const prop = matching.length === 1 ? tree.nodes[matching[0]!] : undefined;
-  if (!prop) return bindFailure(resolveJosa(`장면에 ‘${entry.labelKo}’을(를) 먼저 배치해 주세요.`), `Place “${entry.labelEn}” in this scene first.`);
+  if (!prop) return bindFailure(resolveJosa`장면에 ‘${entry.labelKo}’을(를) 먼저 배치해 주세요.`, `Place “${entry.labelEn}” in this scene first.`);
   if (prop.locked) return bindFailure("소품의 잠금과 표시 상태를 확인해 주세요.", "Check this prop’s lock and visibility.");
   const binding: UnifiedSceneSocketBinding = { actorId, socketSlot, propAssetId: entry.id, localOffsetMeters: entry.socketBinding.localOffsetMeters };
   const worldPosition = attachedPosition(actorNode, prop, binding);

@@ -327,7 +327,7 @@ export function generateFiveOrthogonalLenses(
   const contrarianAngleByMode: Record<ContrarianIntensityMode, string> = {
     "conditional-nuance": `무조건적인 찬반 대신 팀 규모와 숙련도 경계를 세분화해요. ${decon.boundaryConditionKo}`,
     "root-cause-flip": `흔히 기능을 더 얹으면 해결된다고 보지만 실제 병목은 ${decon.concreteBehaviorTerms[0] ?? "공정 간 핸드오프"}에 있어요. ${decon.boundaryConditionKo}`,
-    "priority-inversion": resolveJosa(`실행 순서를 뒤집어 산출량 확대보다 검수 반려 기준 합의를 첫 단계에 배치해요. ${decon.logicalLeapKo}을(를) 먼저 교정해요.`),
+    "priority-inversion": resolveJosa`실행 순서를 뒤집어 산출량 확대보다 검수 반려 기준 합의를 첫 단계에 배치해요. ${decon.logicalLeapKo}을(를) 먼저 교정해요.`,
   };
 
   const regulatedSafetyNoteKo = resolveRegulatedSafetyNoteKo(bundle);
@@ -399,7 +399,7 @@ export function generateFiveOrthogonalLenses(
         labelKo: "데이터 검증",
         labelEn: "Data & Evidence",
         headlineKo: `감각적 논쟁 대신 주간 수정 리드타임과 검수 반려율로 검증하는 ${topic} 효율`,
-        angleKo: resolveJosa(`${decon.logicalLeapKo}을(를) 바로잡기 위해 실제 측정 지표(${metricsText})를 전후 대조해요. 표본 조건과 팀 규모 차이를 분리해 상관관계 왜곡을 차단해요.`),
+        angleKo: resolveJosa`${decon.logicalLeapKo}을(를) 바로잡기 위해 실제 측정 지표(${metricsText})를 전후 대조해요. 표본 조건과 팀 규모 차이를 분리해 상관관계 왜곡을 차단해요.`,
         effortTagKo: "35분 리서치·지표",
         dataFlipToMicroStory: false,
         regulatedSafetyNoteKo,

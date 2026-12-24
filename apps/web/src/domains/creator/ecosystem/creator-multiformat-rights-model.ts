@@ -591,7 +591,7 @@ export function evaluateRightsBomXRay(
       attributionRequired = true;
       conflictReasonKo = isUnknown
         ? `'${asset.name}'의 라이선스가 명시되지 않아 상업 출고가 차단돼요.`
-        : resolveJosa(`'${asset.name}'(${lic})은(는) 비상업·카피레프트 조건으로 상업 연재/출고가 차단돼요.`);
+        : resolveJosa`'${asset.name}'(${lic})은(는) 비상업·카피레프트 조건으로 상업 연재/출고가 차단돼요.`;
       counts.conflict += 1;
     } else if (ATTRIBUTION_RE.test(lic)) {
       tier = "attribution";

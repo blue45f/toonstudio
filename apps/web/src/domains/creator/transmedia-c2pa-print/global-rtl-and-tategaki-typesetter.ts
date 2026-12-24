@@ -186,7 +186,7 @@ export function mirrorEpisodeForArabicRtl(page: RtlPageInput): ArabicRtlMirrorRe
     const elements: MirroredRtlElement[] = panel.elements.map((el) => {
       const eRect = normalizeRect(el.x, el.y, el.width, el.height, `요소 ${el.elementId}`, auditNotesKo);
       if (eRect.x < 0 || eRect.y < 0 || eRect.x + eRect.width > pRect.width || eRect.y + eRect.height > pRect.height) {
-        auditNotesKo.push(resolveJosa(`패널 ${panel.panelId} 내부 요소 "${el.label}"이(가) 패널 경계를 벗어났습니다.`));
+        auditNotesKo.push(resolveJosa`패널 ${panel.panelId} 내부 요소 "${el.label}"이(가) 패널 경계를 벗어났습니다.`);
       }
 
       const isBalloon = el.isDialogueBalloon === true;

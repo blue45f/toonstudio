@@ -150,7 +150,7 @@ export function StudioProjectArchiveSettingsPanel({ projectId }: { readonly proj
           title={confirmation.status === "active" ? bt("이 프로젝트를 보관할까요?", "Archive this project?") : bt("이 프로젝트를 내 작업으로 돌릴까요?", "Return this project to My work?")}
           description={confirmation.status === "active"
             ? bt(`‘${confirmation.title}’의 목록 위치를 보관함으로 옮겨요. 원고 파일은 기존 위치에 남고, 보관함에서 내 작업으로 다시 옮길 수 있어요.`, `Move “${confirmation.title}” to Archive. Manuscript files stay in place, and you can return the project to My work.`)
-            : bt(resolveJosa(`‘${confirmation.title}’이(가) 내 작업 목록에 다시 표시돼요.`), `“${confirmation.title}” will appear in My work again.`)}
+            : bt(resolveJosa`‘${confirmation.title}’이(가) 내 작업 목록에 다시 표시돼요.`, `“${confirmation.title}” will appear in My work again.`)}
           closeLabel={bt("닫기", "Close")}
           onClose={() => setConfirmation(null)}
         >

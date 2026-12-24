@@ -16,7 +16,7 @@ const JOSA_MARK = /은\(는\)|는\(은\)|이\(가\)|가\(이\)|을\(를\)|를\(�
 
 /** 이 함수에 넘긴 글은 이름을 채운 뒤 resolveJosa를 거친다. */
 const RESOLVING_CALLS: ReadonlySet<string> = new Set([
-  "resolveJosa", "formatI18nTemplate", "frozenStatus2Text", "frozenStatus3Text", "frozenStatus4Text", "frozenStatus5Text",
+  "resolveJosa", "formatJosaTemplate", "formatI18nTemplate", "frozenStatus2Text", "frozenStatus3Text", "frozenStatus4Text", "frozenStatus5Text",
 ]);
 
 const SHARED_FILLER = "shared/lib/i18n-bilingual-copy.ts";
@@ -122,6 +122,18 @@ function unresolvedJosa(file: string, source: string): Finding[] {
         });
       }
     }
+    if (ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag) && resolvingCalls.has(node.tag.text)) {
+      const { template } = node;
+      if (ts.isTemplateExpression(template)) {
+        visit(template.head, true);
+        for (const span of template.templateSpans) {
+          // Tagged interpolation preserves values, so only authored template chunks resolve.
+          visit(span.expression, resolved);
+          visit(span.literal, true);
+        }
+      } else visit(template, true);
+      return;
+    }
     const resolves = ts.isCallExpression(node) && ts.isIdentifier(node.expression) && resolvingCalls.has(node.expression.text);
     ts.forEachChild(node, (child) => visit(child, resolved || resolves));
   };
@@ -150,9 +162,11 @@ describe("두 벌 조사가 화면까지 가지 않게 막기", () => {
       "const g = \"“{name}”은(는) 없어요\"; // 은(는)은 주석에 적어도 된다",
       "const say = (ko, en, values) => formatI18nTemplate(bt(ko, en), values);",
       "const h = say(\"{name}을(를) 옮겼어요\", \"Moved {name}\", { name });",
+      'const i = resolveJosa`${name}을(를) 옮겼어요`;',
+      'const j = resolveJosa`${"이름이(가)"}`;',
     ].join("\n");
     expect(unresolvedJosa("sample.tsx", source).map(({ line, placeholder }) => [line, placeholder]))
-      .toEqual([[1, false], [3, false], [4, false], [7, true]]);
+      .toEqual([[1, false], [3, false], [4, false], [7, true], [11, false]]);
   });
 
   it("웹 소스의 두 벌 조사는 모두 resolveJosa를 거친다", () => {
@@ -168,7 +182,7 @@ describe("두 벌 조사가 화면까지 가지 않게 막기", () => {
 
   it("문구 표를 푸는 파일은 이름을 채운 뒤 resolveJosa를 부른다", () => {
     for (const resolver of new Set(Object.values(COPY_TABLES))) {
-      expect(readFileSync(path.join(SRC_ROOT, resolver), "utf8"), resolver).toContain("resolveJosa(");
+      expect(readFileSync(path.join(SRC_ROOT, resolver), "utf8"), resolver).toMatch(/(?:resolveJosa|formatJosaTemplate)\(/u);
     }
   });
 

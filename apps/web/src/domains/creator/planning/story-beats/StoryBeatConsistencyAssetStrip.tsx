@@ -278,7 +278,7 @@ export function PlotrConsistencyAssetStrip({
                     costumeOrMaterial: newAssetVisual || "직접 등록한 소재",
                   }),
                 }),
-                resolveJosa(`소재 '${newAssetName.trim()}'을(를) 추가했어요.`),
+                resolveJosa`소재 '${newAssetName.trim()}'을(를) 추가했어요.`,
               );
               setNewAssetName("");
               setNewAssetVisual("");

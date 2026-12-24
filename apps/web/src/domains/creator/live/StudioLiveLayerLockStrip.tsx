@@ -93,7 +93,7 @@ export function StudioLiveLayerLockStrip({
         aria-pressed={ownedByMe}
         title={
           lockedByPeer && existingLock
-            ? resolveJosa(`${existingLock.owner.displayName}님이 ${targetLabel}을(를) 잠갔어요`)
+            ? resolveJosa`${existingLock.owner.displayName}님이 ${targetLabel}을(를) 잠갔어요`
             : ownedByMe
               ? `${targetLabel} 잠금 해제`
               : `내 ${targetLabel} 잠금 걸기`

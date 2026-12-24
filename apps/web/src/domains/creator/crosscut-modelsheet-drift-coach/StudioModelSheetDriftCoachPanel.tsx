@@ -301,7 +301,7 @@ export function StudioModelSheetDriftCoachPanel(
     const nextSession = createDriftCoachSession(archetypeId, 60);
     const nextSpec = getModelSheetSpec(archetypeId);
     setSession(nextSession);
-    setStatusMessage(pick(resolveJosa(`설정집 기준을 '${nextSpec.nameKo}(${nextSpec.headToBodyRatio.toFixed(1)}등신)'(으)로 바꾸고 60컷을 다시 스캔했어요.`), `Switched model sheet to '${nextSpec.nameEn} (${nextSpec.headToBodyRatio.toFixed(1)}H)' and re-scanned 60 cuts.`));
+    setStatusMessage(pick(resolveJosa`설정집 기준을 '${nextSpec.nameKo}(${nextSpec.headToBodyRatio.toFixed(1)}등신)'(으)로 바꾸고 60컷을 다시 스캔했어요.`, `Switched model sheet to '${nextSpec.nameEn} (${nextSpec.headToBodyRatio.toFixed(1)}H)' and re-scanned 60 cuts.`));
   };
 
   const handleToggleAccessory = (accId: ModelSheetAccessoryId): void => {
@@ -325,7 +325,7 @@ export function StudioModelSheetDriftCoachPanel(
     const next = applyCutCorrection(session, selectedCut.cutNumber, candidate);
     setSession(next);
     applyDelivery.notify({ candidate, session: next });
-    setStatusMessage(pick(resolveJosa(`${selectedCut.cutNumber}컷에 '${candidate.titleKo}'을(를) 메모리 예제를 선택했어요. 실제 원고는 수정하지 않아요.`), `Selected the '${candidate.titleEn}' in-memory example for Cut #${selectedCut.cutNumber}.`));
+    setStatusMessage(pick(resolveJosa`${selectedCut.cutNumber}컷에 '${candidate.titleKo}'을(를) 메모리 예제를 선택했어요. 실제 원고는 수정하지 않아요.`, `Selected the '${candidate.titleEn}' in-memory example for Cut #${selectedCut.cutNumber}.`));
   };
 
   const handleRevertSelected = (): void => {

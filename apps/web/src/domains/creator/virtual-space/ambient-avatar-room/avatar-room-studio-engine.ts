@@ -417,7 +417,7 @@ export function checkFurniturePlacementCollision(
       collidingInstanceIds: [],
       effectiveWidthCells: span.widthCells,
       effectiveHeightCells: span.heightCells,
-      messageKo: resolveJosa(`${spec.nameKo}(${span.widthCells}×${span.heightCells})이(가) 방 격자 경계를 벗어나요.`),
+      messageKo: resolveJosa`${spec.nameKo}(${span.widthCells}×${span.heightCells})이(가) 방 격자 경계를 벗어나요.`,
     };
   }
 

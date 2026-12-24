@@ -157,7 +157,7 @@ function synthesizeElementFix(
           haloColorOklch: bestHalo.oklchCss,
           haloColorSrgba: bestHalo.srgba,
           nonDestructiveLayerNameKo: `비파괴 외곽 림 (${element.labelKo})`,
-          rationaleKo: resolveJosa(`투명 여백 요소 외곽에 ${haloWidthPx}px ${bestHalo.label}을(를) 추가해 4종 뷰어 모두에서 사라짐을 막았어요.`),
+          rationaleKo: resolveJosa`투명 여백 요소 외곽에 ${haloWidthPx}px ${bestHalo.label}을(를) 추가해 4종 뷰어 모두에서 사라짐을 막았어요.`,
         },
       };
     }
@@ -206,7 +206,7 @@ function synthesizeElementFix(
         plateColorOklch: bestPlate.oklchCss,
         plateColorSrgba: bestPlate.srgba,
         nonDestructiveLayerNameKo: `비파괴 백킹 플레이트 (${element.labelKo})`,
-        rationaleKo: resolveJosa(`원본 픽셀을 건드리지 않고 ${platePaddingPx}px 여백의 ${bestPlate.label}을(를) 배치해 4종 뷰어 기준 대비를 확보했어요.`),
+        rationaleKo: resolveJosa`원본 픽셀을 건드리지 않고 ${platePaddingPx}px 여백의 ${bestPlate.label}을(를) 배치해 4종 뷰어 기준 대비를 확보했어요.`,
       },
     };
   }

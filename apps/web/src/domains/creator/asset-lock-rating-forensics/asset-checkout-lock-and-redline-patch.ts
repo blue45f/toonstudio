@@ -570,7 +570,7 @@ export function reviewRedlinePatchProposal(workspace: CutRedlineWorkspace, input
   });
   const updatedProposals = Object.freeze(workspace.proposals.map((item, idx) => (idx === targetIndex ? updatedProposal : item)));
   if (input.decision === "reject") {
-    return { ok: true, messageKo: resolveJosa(`레드라인 제안(${proposalId})을 반려했습니다. 원본 컷 r${workspace.cutRevision}은(는) 그대로 유지됩니다.`), updatedProposal, nextWorkspace: Object.freeze({ ...workspace, proposals: updatedProposals }) };
+    return { ok: true, messageKo: resolveJosa`레드라인 제안(${proposalId})을 반려했습니다. 원본 컷 r${workspace.cutRevision}은(는) 그대로 유지됩니다.`, updatedProposal, nextWorkspace: Object.freeze({ ...workspace, proposals: updatedProposals }) };
   }
   const existingApplied = Array.isArray(workspace.cutPayload.appliedRedlinePatches) ? workspace.cutPayload.appliedRedlinePatches : [];
   const nextCutPayload = cloneFrozenPayload({

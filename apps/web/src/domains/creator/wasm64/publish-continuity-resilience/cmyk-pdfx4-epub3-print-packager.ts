@@ -382,7 +382,7 @@ export function runPublishPreflightGate(input: PackagePublishInput): PublishPref
       blockingIssues.push({
         code: "rights-commercial-blocked",
         severity: "error",
-        messageKo: resolveJosa(`에셋 '${asset.name}'(${asset.licenseCode})은(는) 상업적 출판이 금지되어 있습니다.`),
+        messageKo: resolveJosa`에셋 '${asset.name}'(${asset.licenseCode})은(는) 상업적 출판이 금지되어 있습니다.`,
       });
     } else if (asset.attributionRequired && (!asset.attributionText || asset.attributionText.trim().length === 0)) {
       warnings.push({

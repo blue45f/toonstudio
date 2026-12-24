@@ -481,7 +481,7 @@ export function CharacterShaperOutputDock({
       title={
         transparent
           ? "투명 배경 · 캔버스와 PNG에 캐릭터만 남아요"
-          : resolveJosa(`배경색 ${insertBackgroundColor.toUpperCase()}(으)로 채워요`)
+          : resolveJosa`배경색 ${insertBackgroundColor.toUpperCase()}(으)로 채워요`
       }
       onClick={() => h.setTransparentBackground(!transparent)}
       className={cn(BUTTON, transparent && ACTIVE_BUTTON)}

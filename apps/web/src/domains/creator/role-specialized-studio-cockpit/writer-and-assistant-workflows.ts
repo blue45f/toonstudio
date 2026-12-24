@@ -471,7 +471,7 @@ export function analyzeForeshadowCausalityGraph(
         nodeId: node.id,
         targetPlantId: node.targetPlantId,
         severity: "error",
-        messageKo: resolveJosa(`${node.episodeNumber}화 '${node.title}'이(가) 존재하지 않는 복선(${node.targetPlantId})을 참조합니다.`),
+        messageKo: resolveJosa`${node.episodeNumber}화 '${node.title}'이(가) 존재하지 않는 복선(${node.targetPlantId})을 참조합니다.`,
       });
       continue;
     }
@@ -485,7 +485,7 @@ export function analyzeForeshadowCausalityGraph(
         nodeId: node.id,
         targetPlantId: target.id,
         severity: "error",
-        messageKo: resolveJosa(`시간 역전 모순: '${node.title}'(${node.episodeNumber}화 ${node.cutIndex}컷)이(가) 원본 복선 '${target.title}'(${target.episodeNumber}화 ${target.cutIndex}컷)보다 앞서 등장했습니다.`),
+        messageKo: resolveJosa`시간 역전 모순: '${node.title}'(${node.episodeNumber}화 ${node.cutIndex}컷)이(가) 원본 복선 '${target.title}'(${target.episodeNumber}화 ${target.cutIndex}컷)보다 앞서 등장했습니다.`,
       });
       continue;
     }

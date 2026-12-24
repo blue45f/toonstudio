@@ -184,7 +184,7 @@ export function StudioVoiceToBalloonPanel({
     };
     setCues((prev) => [...prev, nextCue]);
     setSelectedCueId(nextId);
-    setNoticeText(pick(resolveJosa(`대사 #${nextIndex}을(를) 추가했어요.`), `Added line #${nextIndex}.`));
+    setNoticeText(pick(resolveJosa`대사 #${nextIndex}을(를) 추가했어요.`, `Added line #${nextIndex}.`));
   };
 
   const handleCopyLayoutJson = async (): Promise<void> => {

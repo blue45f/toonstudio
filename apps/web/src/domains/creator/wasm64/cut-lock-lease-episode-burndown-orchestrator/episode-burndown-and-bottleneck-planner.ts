@@ -671,7 +671,7 @@ export function planAssistantRebalanceSuggestions(
       projectedBeforeHours: bestMove.beforeHours,
       projectedAfterHours: bestMove.afterHours,
       incrementalHoursSaved: bestMove.saved,
-      rationaleKo: resolveJosa(`${stageKo} 병목 해소를 위해 ${moved.cutId}(${stageKo}, 잔여 ${bestMove.remainingHours.toFixed(1)}h)를 ${fromName}에서 숙련 여유 인력 ${toName}(으)로 재배정 — 완료 예상 ${bestMove.saved.toFixed(1)}h 단축`),
+      rationaleKo: resolveJosa`${stageKo} 병목 해소를 위해 ${moved.cutId}(${stageKo}, 잔여 ${bestMove.remainingHours.toFixed(1)}h)를 ${fromName}에서 숙련 여유 인력 ${toName}(으)로 재배정 — 완료 예상 ${bestMove.saved.toFixed(1)}h 단축`,
     });
   }
 

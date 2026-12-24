@@ -235,8 +235,8 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         confidence: "certain",
         title: "없는 항목을 가리키고 있어요",
         message: sceneId
-          ? resolveJosa(`‘${sceneName}’ 장면이 만들어 두지 않은 ${kind}(${missingId})을(를) 가리키고 있어요.`)
-          : resolveJosa(`만들어 두지 않은 ${kind}(${missingId})을(를) 가리키는 항목이 있어요.`),
+          ? resolveJosa`‘${sceneName}’ 장면이 만들어 두지 않은 ${kind}(${missingId})을(를) 가리키고 있어요.`
+          : resolveJosa`만들어 두지 않은 ${kind}(${missingId})을(를) 가리키는 항목이 있어요.`,
         question: `${kind}${josa(kind, "을", "를")} 새로 만들까요, 아니면 참조를 지울까요?`,
         evidence: [...sceneEvidence, { kind: "note", id: missingId, label: `없는 ${kind}: ${missingId}` }],
         options: sceneSettings,

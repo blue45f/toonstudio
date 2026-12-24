@@ -472,7 +472,7 @@ export function verifyCommercialRightsGate(
 
     if (asset.licenseStatus === "non-commercial" || asset.licenseStatus === "personal-only") {
       failureReasonCode = "NON_COMMERCIAL_FORBIDDEN";
-      reasonKo = resolveJosa(`'${asset.assetName}'은(는) 비상업/개인용 전용(${asset.licenseStatus}) 라이선스로 유료 연재 및 상업 출판에 사용할 수 없어요.`);
+      reasonKo = resolveJosa`'${asset.assetName}'은(는) 비상업/개인용 전용(${asset.licenseStatus}) 라이선스로 유료 연재 및 상업 출판에 사용할 수 없어요.`;
     } else if (asset.licenseStatus === "unverified") {
       failureReasonCode = "UNVERIFIED_LICENSE";
       reasonKo = `'${asset.assetName}'의 상업 이용 증빙이 확인되지 않아 Fail-Closed 정책으로 출판이 차단됐어요.`;

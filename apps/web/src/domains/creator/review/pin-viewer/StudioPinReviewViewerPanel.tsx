@@ -146,7 +146,7 @@ export function StudioPinReviewViewerPanel({
     setWorkspace(result.nextState);
     setVersionSummaryInput("");
     setStatusNotice(
-      resolveJosa(`1클릭 불변 버전 ${result.createdVersion.label}을(를) 생성했어요. 이전 버전 기록은 100% 보존돼요.`),
+      resolveJosa`1클릭 불변 버전 ${result.createdVersion.label}을(를) 생성했어요. 이전 버전 기록은 100% 보존돼요.`,
     );
   }, [selectedStageId, versionSummaryInput, workspace]);
 
@@ -177,7 +177,7 @@ export function StudioPinReviewViewerPanel({
         ...prev,
         compare: syncCompareScroll(prev.compare, firstSlotId, ratio, nextCut),
       }));
-      setStatusNotice(resolveJosa(`컷 ${nextCut + 1}/${cutCount}(으)로 모든 비교 레인을 동기 이동했어요.`));
+      setStatusNotice(resolveJosa`컷 ${nextCut + 1}/${cutCount}(으)로 모든 비교 레인을 동기 이동했어요.`);
     },
     [cutCount, workspace.compare.activeCutIndex, workspace.compare.slots],
   );

@@ -182,7 +182,7 @@ export function PlotrScriveningsCodexView({
     setUndoScenes(payload.previousScenes);
     onChange({ scenes: payload.nextScenes, snapshots });
     setDraftComposite(null);
-    setStatusMessage(resolveJosa(`'${activeScene.title}'과(와) '${nextScene.title}'을(를) 하나로 합쳤어요.`));
+    setStatusMessage(resolveJosa`'${activeScene.title}'과(와) '${nextScene.title}'을(를) 하나로 합쳤어요.`);
   };
 
   const handleUndoSplitMerge = () => {

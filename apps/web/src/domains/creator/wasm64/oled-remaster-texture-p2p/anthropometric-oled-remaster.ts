@@ -197,7 +197,7 @@ export function detectMultiEpisodeAnthropometricDrift(
       if (az >= watchZThreshold) {
         drifted.push(key);
         const pct = Math.round(((item.ratios[key] - refMap[key]) / Math.max(1e-4, refMap[key])) * 1000) / 10;
-        notesKo.push(resolveJosa(`${METRIC_LABELS_KO[key]}이(가) 기준(${refMap[key]}) 대비 ${pct > 0 ? `+${pct}` : `${pct}`}% 이탈했습니다(Z=${rz}).`));
+        notesKo.push(resolveJosa`${METRIC_LABELS_KO[key]}이(가) 기준(${refMap[key]}) 대비 ${pct > 0 ? `+${pct}` : `${pct}`}% 이탈했습니다(Z=${rz}).`);
       }
     }
 

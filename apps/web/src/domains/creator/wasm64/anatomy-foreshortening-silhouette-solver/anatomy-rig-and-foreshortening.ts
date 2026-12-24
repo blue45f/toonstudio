@@ -238,7 +238,7 @@ export function auditJointRangeOfMotion(angles: AnatomyPoseAngles): JointRomAudi
         maxDeg,
         severity: isHyper ? "error" : "warn",
         messageKo: isHyper
-          ? resolveJosa(`${labelKo}이(가) ${Math.round(rawDeg * 10) / 10}°로 역꺾임 상태다(허용 ${minDeg}°~${maxDeg}°).`)
+          ? resolveJosa`${labelKo}이(가) ${Math.round(rawDeg * 10) / 10}°로 역꺾임 상태다(허용 ${minDeg}°~${maxDeg}°).`
           : `${labelKo} 각도(${Math.round(rawDeg * 10) / 10}°)가 해부학 하한(${minDeg}°)을 벗어났다.`,
       });
     } else if (rawDeg > maxDeg + 1e-6) {

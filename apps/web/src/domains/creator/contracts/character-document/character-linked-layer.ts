@@ -252,7 +252,7 @@ export function reconcileCharacterLinkedLayer(
       conflicts.push(conflict(
         anchor.anchorId,
         "topology-revision-changed",
-        resolveJosa(`Topology가 ${anchor.topologyRevision}에서 ${input.currentTopologyRevision}(으)로 바뀌어 재투영이 필요해요.`),
+        resolveJosa`Topology가 ${anchor.topologyRevision}에서 ${input.currentTopologyRevision}(으)로 바뀌어 재투영이 필요해요.`,
       ));
     }
     if (anchor.kind === "object-mask" && anchor.objectId > 0xffffff) {
