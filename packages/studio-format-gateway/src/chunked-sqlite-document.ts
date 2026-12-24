@@ -613,6 +613,7 @@ function buildLayer(
     outputAttribute: row.outputAttribute,
     folderFlags: row.folder,
     folderCollapsed: (row.folder & FOLDER_COLLAPSED_BITS) === FOLDER_COLLAPSED_BITS,
+    fillReference: row.refer !== 0,
     opacity: Math.min(1, Math.max(0, clipLayerOpacityRaw(row, parts.timeline ?? undefined) / 256)),
     opacityRaw: row.opacity,
     compositeRaw: row.composite,

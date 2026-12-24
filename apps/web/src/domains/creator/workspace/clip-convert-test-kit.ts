@@ -65,6 +65,7 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
     outputAttribute: 0,
     folderFlags: 0,
     folderCollapsed: false,
+    fillReference: false,
     opacity: 1,
     opacityRaw: 256,
     compositeRaw: 0,

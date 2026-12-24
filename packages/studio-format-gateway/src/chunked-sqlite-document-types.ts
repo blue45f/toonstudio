@@ -376,6 +376,8 @@ export interface ClipLayer {
    * 15차 개정에서 R1로 접힘임을 확인했다(설계 문서 4절).
    */
   readonly folderCollapsed: boolean;
+  /** 채우기·자동 선택·스포이트가 살필 참조 레이어인지(`ReferLayer`, 39차 개정). 폴더에 켜져 있으면 안의 레이어도 참조다. 합성과는 무관하다. */
+  readonly fillReference: boolean;
   /** 0~1. 원본은 0~256(256 = 100%)이다. 키프레임이 켜진 레이어는 현재 프레임의 값이다(31차 개정). */
   readonly opacity: number;
   /** `Layer.LayerOpacity` 원본 값. */

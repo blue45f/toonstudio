@@ -38,7 +38,7 @@ import { createClipCoverage, isClipLayerShown, type ClipFrameShape } from "./cli
 import { CLIP_EDGE_NOTE, clipEdgeReach, clipShownEdge, dimClipEdgeUnder, isClipMaskedBeforeEffects, type ClipBakedEffect } from "./clip-edge-convert";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { clipFillArt, clipFillPainter } from "./clip-fill-layer-convert";
-import { clipEnclosingFolders, createClipGroups, isClipFolder, splitClipGroupRuns } from "./clip-folder-groups";
+import { clipEnclosingFolders, createClipGroups, isClipFillReference, isClipFolder, splitClipGroupRuns } from "./clip-folder-groups";
 import { clipFrameArt, clipFramePanel, clipFrameRing } from "./clip-frame-convert";
 import { clipCoverMaskSrc, clipLayerImage, type ClipImageContext, type ClipLayerImage, type StudioClipRgbaEncoder } from "./clip-image-convert";
 import { bundleClipInk, CLIP_BUNDLE_POINTS } from "./clip-ink-bundle";
@@ -485,7 +485,7 @@ export async function convertClipDocumentToStudioElements(
   const images: ClipImageContext = { layers: document.layers, canvas: document.canvas, scale, pictures, toneOf, mediaByLayerIndex, encodeRgba: options.encodeRgba, pace };
 
   const imageElement = (layer: ClipLayer, { src, maskSrc, maskEnabled, box, blend, opacity }: ClipLayerImage, clipBelow: boolean): El =>
-    ({ id: options.createId(), type: "image", src, ...box, ...metadata(layer, laidOf(layer, clipBelow, blend, opacity)), maskSrc, maskEnabled }) as El;
+    ({ id: options.createId(), type: "image", src, ...box, ...metadata(layer, laidOf(layer, clipBelow, blend, opacity)), maskSrc, maskEnabled, ...(isClipFillReference(document.layers, layer) ? { fillReference: true } : {}) }) as El;
 
   /** 레이어의 그림을 오버레이 텍스처의 결로 바꿔 쌓는다. 그림이 없으면 false다. */
   const placeTexture = async (layer: ClipLayer, texture: ClipOverlayTexture, painted?: ClipPaintedLayer): Promise<boolean> => {

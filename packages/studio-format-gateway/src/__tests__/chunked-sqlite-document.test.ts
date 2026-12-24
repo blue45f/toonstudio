@@ -243,6 +243,19 @@ describe("importChunkedSqliteDocument: 레이어 속성", () => {
     expect(layerNamed(result, "plain").folderCollapsed).toBe(false);
   });
 
+  it("참조 레이어의 표지를 읽고, 칸이 비었거나 열이 없으면 참조가 아니다(39차 개정)", async () => {
+    const references = async (afterBuild?: FixtureDocumentSpec["afterBuild"]): Promise<readonly string[]> => {
+      const { layers } = await importSpec({ layers: [{ id: 1, children: [2, 3, 4] }, rasterLayer(2, "one", 2, 2), rasterLayer(3, "zero", 2, 2), rasterLayer(4, "null", 2, 2)], afterBuild });
+      return layers.filter(({ fillReference }) => fillReference).map(({ name }) => name);
+    };
+    expect(await references()).toEqual([]);
+    expect(await references((run) => {
+      run("ALTER TABLE Layer ADD COLUMN ReferLayer INTEGER");
+      run("UPDATE Layer SET ReferLayer = 1 WHERE MainId = 2");
+      run("UPDATE Layer SET ReferLayer = 0 WHERE MainId = 3");
+    })).toEqual(["one"]);
+  });
+
   it("폴더 플래그의 비트 0(폴더)과 비트 4(접힘)가 모두 켜져야 접힌 폴더다(15차 개정, R1)", async () => {
     const result = await importSpec({
       layers: [
