@@ -244,6 +244,9 @@ test("브러시 디스크·화면 ROI·실제 갈필 경계 회귀를 필수 Cor
     ["apps/web/src/domains/creator/brush/studio-wet-wash-live-pipeline.test.ts", "studio-editing"],
     ["apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts", "studio-editing"],
     ["apps/web/src/domains/creator/canvas/studio-document-tree.test.tsx", "studio-editing"],
+    ["apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan-boundary.test.ts", "studio-editing"],
+    ["apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan.test.ts", "studio-editing"],
+    ["apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-lift-tail.test.tsx", "studio-foundation"],
     ["apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.wet-live.test.tsx", "studio-editing"],
   ]) {
     assert.equal(REQUIRED_VITEST_TARGETS.filter((item) => item === target).length, 1, `필수 회귀 선택자 누락·중복: ${target}`);
