@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { normalizeShapeParams } from "../brush/studio-stroke-shapes";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import { signedDistanceToPolygon } from "./studio-balloon-pen-and-tails";
 import { bubbleSilhouetteLocalPolygon } from "./studio-bubble-merge";
@@ -139,7 +140,7 @@ describe("닫힌 획 알아보기", () => {
       }
     }
     for (const points of [10, 12]) {
-      expect(obstacleOf(stroke([[100, 100], [340, 260]], { kind: "star", shapeParams: { starPoints: points, starInnerRatio: 0.5 } })), `별 ${points}`).toBeNull();
+      expect(obstacleOf(stroke([[100, 100], [340, 260]], { kind: "star", shapeParams: normalizeShapeParams({ starPoints: points, starInnerRatio: 0.5 }) })), `별 ${points}`).toBeNull();
     }
   });
 

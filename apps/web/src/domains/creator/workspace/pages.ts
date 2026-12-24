@@ -43,6 +43,7 @@ export interface PageElementLike {
   tail?: unknown;
   tailDirection?: unknown;
   tailXRatio?: unknown;
+  customShapePoints?: unknown;
   text?: unknown;
 }
 
