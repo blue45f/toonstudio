@@ -1,4 +1,4 @@
-import { studioStrokeRouteProviderId } from "./brush/studio-stroke-route-tournament";
+import { studioStrokeRouteProviderId } from "./brush/studio-stroke-route-identity";
 import { studioFilterLaneProviderId } from "./filter/studio-filter-island-plan";
 import {
   getStudioTournamentRuntime,
