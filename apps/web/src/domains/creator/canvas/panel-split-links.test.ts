@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { studioDrawReach } from "../brush/studio-draw-paint-bounds";
 import { planStudioSplitFrameSelected } from "../cuttoon-edit/studio-host-canvas-element-helpers";
 import { bindStudioCuttoonStagePointersUp } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-up";
+import { containingPanel } from "../workspace/element-geometry";
+import { commitStudioSmartShapeEdit, restoreStudioSmartShapeOriginal } from "../workspace/smart-shape-edit";
 
-import { relinkStudioSplitPanel } from "./panel-split-links";
+import { replaceStudioSplitPanel } from "./panel-split-links";
 
+import type { PageState } from "../project/page-state";
 import type { StudioCuttoonStagePointersApi } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-api";
 import type { StudioCuttoonStagePointersHost } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-types";
-import type { DrawEl, El, FrameEl } from "../studio-element-model";
+import type { DrawEl, El } from "../studio-element-model";
 
 type Cut = Extract<El, { type: "frame" }>;
 
@@ -18,13 +22,23 @@ const at = (id: string, x: number, y: number, link: Pick<DrawEl, "frameClipId"> 
 });
 const linksOf = (elements: readonly El[]) => Object.fromEntries(elements.filter(({ type }) => type === "draw").map(({ id, frameClipId }) => [id, frameClipId]));
 
+/** 요소마다 이름과, 화면에서 그 요소를 자르는 컷. 나뉜 컷은 위(왼쪽)부터 1, 2로 적고 자르는 컷이 없으면 0이다. */
+const seenIn = (elements: readonly El[]): string[] => {
+  const cuts = cutsOf(elements).map(({ id }) => id);
+  return elements.filter(({ type }) => type !== "frame").map((element) => `${element.name ?? element.id}@${element.noClip ? 0 : cuts.indexOf(containingPanel(element, elements)?.id ?? "") + 1}`);
+};
+const picture = (id: string, x: number, y: number, width: number, height: number, extra: Partial<Extract<El, { type: "image" }>> = {}): El =>
+  ({ id, name: id, type: "image", src: `/${id}.png`, x, y, width, height, rotation: 0, ...extra });
+
 const cutsOf = (elements: readonly El[]) => elements.filter((element): element is Cut => element.type === "frame").toSorted((a, b) => a.y - b.y || a.x - b.x);
 
-/** 캔버스에 가로줄을 그어 `panel`을 나눈 뒤의 요소들. */
-function splitAcrossCanvas(elements: El[], y = 100): El[] {
-  const commit = vi.fn((_next: El[]) => true);
+type Records = Pick<PageState, "animTimeline" | "layerComps">;
+
+/** 캔버스에 가로줄을 그어 `panel`을 나눈 결과. */
+function planAcrossCanvas(elements: El[], records: Records = {}, y = 100): { readonly elements: El[]; readonly records: Records } {
+  const commit = vi.fn((_next: El[], _patch?: Records) => true);
   const values: Record<string, unknown> = {
-    elements, elementById: new Map(elements.map((element) => [element.id, element])), groups: [], panelGutter: 20, commit,
+    activePage: { id: "A", bg: "#ffffff", canvasH: 400, elements, ...records }, elements, elementById: new Map(elements.map((element) => [element.id, element])), groups: [], panelGutter: 20, commit,
     panelSplitDragRef: { current: { targetFrameId: "panel", start: { x: -10, y } } },
     panelSplitLastLineRef: { current: { a: { x: -10, y }, b: { x: 210, y } } },
     drawingPointerTransportRef: { current: { getSession: () => null, consumeHandledNativeEnd: () => false } },
@@ -40,21 +54,24 @@ function splitAcrossCanvas(elements: El[], y = 100): El[] {
   const api = {} as StudioCuttoonStagePointersApi;
   bindStudioCuttoonStagePointersUp(host, api);
   api.onStageUp({ evt: { pointerId: 1, pointerType: "mouse" }, target: { getStage: () => null } } as unknown as Parameters<typeof api.onStageUp>[0]);
-  return commit.mock.calls[0]?.[0] ?? [];
+  const [next = [], patch = {}] = commit.mock.calls[0] ?? [];
+  return { elements: next, records: patch };
 }
+const splitAcrossCanvas = (elements: El[], y?: number): El[] => planAcrossCanvas(elements, {}, y).elements;
 
-/** 비율로 `panel`을 나눈 뒤의 요소들. */
-function splitByRatio(elements: El[], orientation: "horizontal" | "vertical" = "horizontal", gutter = 20): El[] | null {
+/** 비율로 `panel`을 나눈 결과. */
+function planByRatio(elements: El[], records: Pick<PageState, "animTimeline" | "layerComps"> = {}, orientation: "horizontal" | "vertical" = "horizontal", gutter = 20) {
   let count = 0;
   const [cut] = elements.filter((element): element is Cut => element.id === "panel");
   return planStudioSplitFrameSelected({
-    frame: cut!, orientation, panelSplitRatio: 50, panelGutter: gutter, elements, groups: [], allocateId: () => `half-${++count}`,
-  })?.elements ?? null;
+    frame: cut!, orientation, panelSplitRatio: 50, panelGutter: gutter, elements, groups: [], records, allocateId: () => `half-${++count}`,
+  });
 }
+const splitByRatio = (elements: El[], orientation?: "horizontal" | "vertical", gutter?: number): El[] | null => planByRatio(elements, {}, orientation, gutter)?.elements ?? null;
 
 const WAYS = [
-  { way: "비율로 나누면", split: (elements: El[]) => splitByRatio(elements) ?? [] },
-  { way: "줄을 그어 나누면", split: (elements: El[]) => splitAcrossCanvas(elements) },
+  { way: "비율로 나누면", split: (elements: El[]) => splitByRatio(elements) ?? [], plan: (elements: El[], records: Records) => planByRatio(elements, records) },
+  { way: "줄을 그어 나누면", split: (elements: El[]) => splitAcrossCanvas(elements), plan: (elements: El[], records: Records) => planAcrossCanvas(elements, records) },
 ];
 
 describe("컷을 나눈 뒤의 연결", () => {
@@ -70,21 +87,25 @@ describe("컷을 나눈 뒤의 연결", () => {
     expect(linksOf(split?.elements ?? [])).toEqual({ ...links, free: undefined, other: "other-panel" });
   });
 
-  it("비스듬히 나눈 컷은 두 쪽의 상자가 겹쳐도 실제 모양으로 가른다", () => {
-    const upper: FrameEl = { ...panel, id: "upper", points: [0, 0, 200, 0, 0, 200] };
-    const lower: FrameEl = { ...panel, id: "lower", points: [200, 0, 200, 200, 0, 200] };
+  /** `panel`을 두 모양으로 나눈 뒤의 요소들. */
+  const splitInto = (first: Partial<Cut>, second: Partial<Cut>, elements: readonly El[]) => {
+    let count = 0;
+    return replaceStudioSplitPanel({
+      page: { elements: [panel, ...elements] }, panelId: "panel", first: { ...panel, ...first, id: "upper" }, second: { ...panel, ...second, id: "lower" }, makeId: () => `copy-${++count}`,
+    }).elements;
+  };
+
+  it("비스듬히 나눈 컷은 두 쪽의 상자가 겹쳐도 실제 모양으로 가르고, 경계에 걸친 획은 양쪽에 둔다", () => {
     const elements = [at("in-upper", 60, 60), at("in-lower", 140, 140), at("near-edge", 90, 100), at("outside", 230, 230)];
-    expect(linksOf(relinkStudioSplitPanel(elements, "panel", upper, lower))).toEqual({
-      "in-upper": "upper", "in-lower": "lower", "near-edge": "upper", outside: "lower",
+    expect(linksOf(splitInto({ points: [0, 0, 200, 0, 0, 200] }, { points: [200, 0, 200, 200, 0, 200] }, elements))).toEqual({
+      "in-upper": "upper", "in-lower": "lower", "near-edge": "upper", "copy-1": "lower", outside: "lower",
     });
   });
 
   it("컷 밖에 있는 요소는 변의 연장선이 아니라 변까지의 거리로 고르고, 거리가 같으면 앞쪽에 연결한다", () => {
-    const upper: FrameEl = { ...panel, id: "upper", width: 40, height: 40 };
-    const lower: FrameEl = { ...panel, id: "lower", x: 150, y: 60, width: 40, height: 40 };
     // 위쪽 컷의 아랫변을 늘이면 (140, 42)를 지나지만, 가까운 것은 아래쪽 컷이다.
     const elements = [at("beside-line", 140, 42), at("middle", 95, 50)];
-    expect(linksOf(relinkStudioSplitPanel(elements, "panel", upper, lower))).toEqual({ "beside-line": "lower", middle: "upper" });
+    expect(linksOf(splitInto({ width: 40, height: 40 }, { x: 150, y: 60, width: 40, height: 40 }, elements))).toEqual({ "beside-line": "lower", middle: "upper" });
   });
 
   it("캔버스에 선을 그어 나누면 같은 커밋에서 다시 연결한다", () => {
@@ -96,17 +117,151 @@ describe("컷을 나눈 뒤의 연결", () => {
 });
 
 describe("컷에 담겨 있던 그림", () => {
-  it.each(WAYS)("$way 가운데가 간격에 놓인 그림도 가까운 쪽 컷에 담긴다", ({ split }) => {
-    const elements: El[] = [panel, at("centre", 100, 103, {}), at("top", 100, 30, {}), { ...at("open", 100, 100, {}), noClip: true }, at("outside", 100, 260, {})];
-    const next = split(elements), [, lower] = cutsOf(next);
-    // 자리로 담을 컷을 알 수 있는 그림과, 처음부터 컷에 담기지 않은 그림은 건드리지 않는다.
-    expect(linksOf(next)).toEqual({ centre: lower?.id, top: undefined, open: undefined, outside: undefined });
+  it.each(WAYS)("$way 컷을 가득 채운 그림은 두 컷이 저마다 제 부분을 보인다", ({ split }) => {
+    for (const link of [{}, { frameClipId: "panel" }]) {
+      const cover = picture("cover", -20, -20, 240, 240, { opacity: 0.8, ...link });
+      const next = split([panel, cover, at("top", 100, 30, {})]);
+      expect(seenIn(next).toSorted()).toEqual(["cover@1", "cover@2", "top@1"]);
+      const [one, other] = next.filter(({ name }) => name === "cover");
+      expect(other?.id).not.toBe(one?.id);
+      expect({ ...other, id: "cover", frameClipId: undefined }).toEqual({ ...cover, frameClipId: undefined });
+    }
   });
 
-  it.each(WAYS)("$way 컷을 가득 채운 그림도 컷 밖으로 드러나지 않는다", ({ split }) => {
-    const cover: DrawEl = { id: "cover", type: "draw", kind: "rect", points: [-40, -10, 240, 230], stroke: "#111111", strokeWidth: 0, fill: "#0000ff" };
-    const next = split([panel, cover]), [upper, lower] = cutsOf(next);
-    expect([upper?.id, lower?.id]).toContain(linksOf(next).cover);
+  it.each(["horizontal", "vertical"] as const)("비율 슬라이더를 어디에 두고 나눠도(%s) 컷에 꼭 맞춘 그림이 두 컷에 모두 보인다", (orientation) => {
+    const frame: Cut = { ...panel, x: 24, y: 24, width: 672, height: 480 }, art = picture("art", 24, 24, 672, 480);
+    for (let ratio = 20; ratio <= 80; ratio += 1) {
+      let count = 0;
+      const split = planStudioSplitFrameSelected({ frame, orientation, panelSplitRatio: ratio, panelGutter: 24, elements: [frame, art], groups: [], allocateId: () => `half-${++count}` });
+      expect(seenIn(split?.elements ?? []).toSorted(), `${ratio}%`).toEqual(["art@1", "art@2"]);
+    }
+  });
+
+  it.each(WAYS)("$way 한쪽에만 걸친 그림은 한 장 그대로다. 놓인 자리로 컷을 알 수 있으면 연결을 적지 않는다", ({ split }) => {
+    const elements: El[] = [
+      panel, at("top", 100, 30, {}), picture("tall", 20, 112, 60, 160), { ...at("open", 100, 100, {}), noClip: true }, at("outside", 100, 260, {}),
+    ];
+    const next = split(elements), [, lower] = cutsOf(next);
+    // 나뉜 컷보다 너무 큰 그림은 자리만으로는 담을 컷을 잃으므로 연결한다.
+    expect(next.filter(({ type }) => type !== "frame").map(({ id, frameClipId }) => [id, frameClipId])).toEqual([["top", undefined], ["tall", lower?.id], ["open", undefined], ["outside", undefined]]);
+  });
+
+  describe("대사", () => {
+    const say = (id: string, y: number, height: number, extra = {}): El =>
+      ({ id, name: id, type: "bubble", variant: "speech", text: "여기!", x: 60, y, width: 80, height, fill: "#fff", textFill: "#111", rotation: 0, ...extra }) as El;
+
+    it.each(WAYS)("$way 두 컷에 걸친 말풍선과 글자는 두 번 적거나 자르지 않고 온전히 한 번만 보인다", ({ split }) => {
+      const note = { id: "note", name: "note", type: "text", text: "쿵", x: 20, y: 60, width: 160, fontSize: 40, fill: "#111", rotation: 0 } as El;
+      const next = split([panel, say("low", 60, 90), say("linked", 60, 60, { frameClipId: "panel" }), note, say("centre", 70, 60)]);
+      expect(seenIn(next)).toEqual(["low@0", "linked@0", "note@0", "centre@0"]);
+      // 가운데가 간격에 놓여 이미 잘리지 않는 말풍선에는 아무것도 적지 않는다.
+      expect(next.at(-1)).toEqual(say("centre", 70, 60));
+    });
+
+    it.each(WAYS)("$way 한쪽 컷에 다 들어가는 말풍선은 그 컷에 담기고, 예전부터 컷 선에 잘려 있던 것은 드러나지 않는다", ({ split }) => {
+      const next = split([panel, say("inside", 20, 50), say("inside-linked", 120, 50, { frameClipId: "panel" }), say("cut-off", 40, 100, { x: 160 })]);
+      expect(seenIn(next)).toEqual(["inside@1", "inside-linked@2", "cut-off@1"]);
+    });
+
+    it("몸통은 한쪽 컷에 들어도 꼬리나 다음 줄이 새 컷 선을 넘으면 자르지 않는다", () => {
+      const lines = { id: "lines", name: "lines", type: "text", text: "하나\n둘\n셋", x: 20, y: 40, width: 100, fontSize: 24, fill: "#111", rotation: 0 } as El;
+      const next = splitByRatio([
+        panel, say("tail", 35, 45), say("no-tail", 35, 45, { tail: "none" }), say("up", 115, 45), say("up-tail", 115, 45, { tailDirection: "top" }), say("second-tail", 35, 45, { tail: "none", extraTails: [{ direction: "bottom", ratio: 0.5, length: 40, base: 12, side: "center" }] }),
+        say("spikes", 20, 65, { variant: "shout", tail: "none" }), lines,
+      ]) ?? [];
+      expect(seenIn(next)).toEqual(["tail@0", "no-tail@1", "up@2", "up-tail@0", "second-tail@0", "spikes@0", "lines@0"]);
+    });
+  });
+
+  it.each(WAYS)("$way 간격에만 있는 그림은 걸친 그림의 그 부분처럼 가려지고, 가까운 컷에 담겨 있다", ({ split }) => {
+    const next = split([panel, at("centre", 100, 103, {})]), [, lower] = cutsOf(next);
+    expect(linksOf(next)).toEqual({ centre: lower?.id });
+  });
+
+  it("꺾인 획은 상자가 아니라 지나간 자리로 걸친 컷을 찾는다", () => {
+    const corner: DrawEl = { ...at("corner", 0, 0, {}), name: "corner", points: [10, 150, 10, 10, 150, 10] };
+    const { elements: next } = replaceStudioSplitPanel({
+      page: { elements: [panel, corner] }, panelId: "panel", makeId: () => "copy",
+      first: { ...panel, id: "upper", points: [0, 0, 190, 0, 0, 190] }, second: { ...panel, id: "lower", points: [200, 10, 200, 200, 10, 200] },
+    });
+    expect(seenIn(next)).toEqual(["corner@1"]);
+  });
+
+  it("채운 도형은 테두리가 컷 밖에 있어도 두 컷에 남고, 넓게 뿌리는 붓은 뿌린 자리까지 본다", () => {
+    const blob: DrawEl = { ...at("blob", 0, 0, {}), name: "blob", points: [-9, -9, 209, -9, 209, 209, -9, 209, -9, -9], fill: "#88aaff" };
+    const spray: DrawEl = { ...at("spray", 0, 0, {}), name: "spray", points: [40, 80, 160, 80], brush: "spray", strokeWidth: 30 };
+    const pen: DrawEl = { ...spray, id: "pen", name: "pen", brush: "pen", strokeWidth: 4 };
+    expect(studioDrawReach(spray)).toBeGreaterThan(40);
+    expect(seenIn(splitByRatio([panel, blob, spray, pen]) ?? []).toSorted()).toEqual(["blob@1", "blob@2", "pen@1", "spray@1", "spray@2"]);
+  });
+
+  it("대칭으로 그린 획은 비친 쪽까지 두 컷에 남는다", () => {
+    const wings: DrawEl = { ...at("wings", 40, 100, {}), name: "wings", symmetry: { type: "vertical", centerX: 100, centerY: 100 } as DrawEl["symmetry"] };
+    expect(seenIn(splitByRatio([panel, wings], "vertical") ?? [])).toEqual(["wings@1", "wings@2"]);
+  });
+
+  it("그림에 클리핑한 음영은 그림과 함께 나뉘고, 한쪽에만 그린 음영은 그쪽 그림 위로 간다", () => {
+    const base = picture("base", 0, 0, 200, 200), all = picture("all", 0, 0, 200, 200, { clipBelow: true });
+    const low = { ...at("low", 100, 170, {}), name: "low", clipBelow: true } as El, high = { ...at("high", 100, 30, {}), name: "high", clipBelow: true } as El;
+    const next = splitByRatio([panel, base, all, low, high, picture("above", 20, 20, 40, 40)]) ?? [];
+    expect(seenIn(next)).toEqual(["base@1", "all@1", "high@1", "base@2", "all@2", "low@2", "above@1"]);
+  });
+
+  it("글자에 클리핑한 그림은 글자가 온전히 보이면 글자 위에서 잘리지 않고, 한쪽 컷에 든 글자의 것은 그 컷에 남는다", () => {
+    const word = (id: string, y: number, height: number) => ({ id, name: id, type: "bubble", variant: "speech", text: "쾅", x: 40, y, width: 100, height, fill: "#fff", textFill: "#111", rotation: 0 }) as El;
+    const texture = (id: string, y: number, height: number) => picture(id, 40, y, 100, height, { clipBelow: true });
+    const next = splitByRatio([panel, word("across", 40, 110), texture("fire", 40, 110), word("inside", 10, 60), texture("ice", 10, 60)]) ?? [];
+    expect(seenIn(next)).toEqual(["across@0", "fire@0", "inside@1", "ice@1"]);
+  });
+
+  it("큰 컷 위에 놓은 작은 컷의 그림은 나뉜 컷이 더 작아져도 작은 컷에 남는다", () => {
+    const inset: Cut = { ...panel, id: "inset", x: 20, y: 60, width: 160, height: 135 };
+    const next = splitByRatio([panel, inset, picture("face", 40, 110, 90, 70)]) ?? [];
+    expect(containingPanel(next.find(({ id }) => id === "face")!, next)?.id).toBe("inset");
+  });
+
+  it.each(WAYS)("$way 한 장 더 생긴 그림도 타임라인의 움직임과 저장한 레이어 보기를 따른다", ({ plan }) => {
+    const track = [{ frameIndex: 0, frame: { id: "k0", src: "/a.png", durationMs: 80 } }, { frameIndex: 6, frame: { id: "k6", src: "/b.png", durationMs: 80 }, transform: { x: 4, y: 0, rotation: 0, scaleX: 1, scaleY: 1 } }];
+    const state = (layerId: string, visible: boolean) => ({ layerId, visible, opacity: 0.5 });
+    const records: Records = {
+      animTimeline: { fps: 12, frameCount: 24, tracks: { cover: track, top: track } },
+      layerComps: [{ id: "night", name: "밤", createdAt: 1, layerStates: { panel: state("panel", true), cover: state("cover", false), top: state("top", true) } }],
+    };
+    const result = plan([panel, picture("cover", -20, -20, 240, 240), at("top", 100, 30, {})], records)!;
+    const [copy] = result.elements.filter(({ id, name }) => name === "cover" && id !== "cover"), [upper, lower] = cutsOf(result.elements);
+    const tracks = result.records.animTimeline!.tracks;
+    expect(Object.keys(tracks).toSorted()).toEqual(["cover", "top", copy!.id].toSorted());
+    expect(tracks.cover).toBe(track);
+    expect(tracks[copy!.id]).toEqual(track.map((keyframe) => ({ ...keyframe, frame: { ...keyframe.frame, id: expect.any(String) } })));
+    expect(tracks[copy!.id]!.map(({ frame }) => frame.id)).not.toEqual(["k0", "k6"]);
+    expect(result.records.layerComps![0]!.layerStates).toEqual({
+      cover: state("cover", false), top: state("top", true), [copy!.id]: state(copy!.id, false), [upper!.id]: state(upper!.id, true), [lower!.id]: state(lower!.id, true),
+    });
+  });
+
+  it("도형으로 고친 획은 원래 자유선으로 되돌려도 나뉜 컷에 담겨 있다", () => {
+    const line: DrawEl = { ...at("line", 100, 100), points: [40, 20, 100, 180, 160, 20] };
+    const next = splitByRatio([panel, commitStudioSmartShapeEdit(line, "polyline", [40, 20, 100, 190, 160, 20])!]) ?? [];
+    const strokes = next.filter((element): element is DrawEl => element.type === "draw");
+    expect(strokes).toHaveLength(2);
+    expect(strokes.map((stroke) => restoreStudioSmartShapeOriginal(stroke))).toEqual(strokes.map(({ id, frameClipId }) => ({ ...line, id, frameClipId })));
+  });
+
+  it("움직임도 저장한 보기도 없으면 기록을 건드리지 않는다", () => {
+    expect(planByRatio([panel, picture("cover", -20, -20, 240, 240)])?.records).toEqual({});
+  });
+
+  it("함께 놓인 3D 톤과 선은 새 묶음 번호를 함께 받고, 봉인된 묶음은 복제하지 않고 한쪽에 둔다", () => {
+    const scene = { version: 1 } as unknown as Extract<El, { type: "image" }>["bg3dScene"];
+    const layers = [picture("tone", 0, 0, 200, 200, { bg3dLtBundleId: "b", groupId: "g", bg3dScene: scene }), picture("line", 0, 0, 200, 200, { bg3dLtBundleId: "b", groupId: "g" })];
+    const next = (splitByRatio([panel, ...layers]) ?? []).filter((element) => element.type === "image");
+    expect(next.map(({ name }) => name)).toEqual(["tone", "tone", "line", "line"]);
+    const [tone, toneCopy, line, lineCopy] = next.map(({ bg3dLtBundleId }) => bg3dLtBundleId);
+    expect([tone, line]).toEqual(["b", "b"]);
+    expect(toneCopy).toBe(lineCopy);
+    expect(toneCopy).not.toBe("b");
+    const sealed = picture("sealed", 0, 0, 200, 200, { bg3dLtBundleReference: { bundleId: "s" } as unknown as Extract<El, { type: "image" }>["bg3dLtBundleReference"] });
+    expect(seenIn(splitByRatio([panel, sealed]) ?? [])).toEqual(["sealed@1"]);
   });
 });
 

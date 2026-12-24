@@ -194,13 +194,13 @@ export function useAuthoringHistorySlice({
   function splitFrameSelected(orientation: "horizontal" | "vertical") {
     if (!selected || selected.type !== "frame") return;
     const planned = planStudioSplitFrameSelected({
-      frame: selected, orientation, panelSplitRatio, panelGutter, elements, groups, allocateId: uid,
+      frame: selected, orientation, panelSplitRatio, panelGutter, elements, groups, records: activePage, allocateId: uid,
     });
     if (!planned) {
       setError(translateBilingualPair("studio.cutTool", "간격을 빼면 한쪽 컷이 너무 작아져요. 비율이나 간격을 바꿔 보세요.", "With this gap, one side would be too small. Change the ratio or the gap."));
       return;
     }
-    updateActivePage({ elements: planned.elements, groups: planned.groups });
+    updateActivePage({ elements: planned.elements, groups: planned.groups, ...planned.records });
     setSelectedId(planned.selectedId);
   }
   function addFocusLines() {

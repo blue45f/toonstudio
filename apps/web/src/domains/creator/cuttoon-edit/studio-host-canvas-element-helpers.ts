@@ -36,6 +36,7 @@ import type { LayerGroup } from "../layer/layers";
 import type { StudioMacroCommand } from "../studio-macro-recorder";
 import type { StudioInsertedRow } from "./studio-host-content-insert-helpers";
 import type { PageState } from "../project/page-state";
+import type { StudioElementRecords } from "../workspace/page-element-records";
 import {
   layoutScenarioPanels,
   scenarioGenerationPreferences,
@@ -167,10 +168,14 @@ export function planStudioSplitFrameSelected(input: {
   readonly panelGutter: number;
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
+  /** 요소마다 적어 둔 움직임과 저장한 레이어 보기. */
+  readonly records?: StudioElementRecords;
   readonly allocateId: () => string;
 }): {
   readonly elements: El[];
   readonly groups: LayerGroup[];
+  /** 달라진 기록만 든다. */
+  readonly records: StudioElementRecords;
   readonly selectedId: string;
 } | null {
   const f = input.frame;
@@ -182,7 +187,9 @@ export function planStudioSplitFrameSelected(input: {
   const folder1 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
   const folder2 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
   return {
-    elements: replaceStudioSplitPanel(input.elements, f.id, f1, f2),
+    ...replaceStudioSplitPanel({
+      page: { ...input.records, elements: [...input.elements], groups: [...input.groups] }, panelId: f.id, first: f1, second: f2, makeId: input.allocateId,
+    }),
     groups: [...input.groups, ...(folder1 ? [folder1] : []), ...(folder2 ? [folder2] : [])],
     selectedId: f1.id,
   };

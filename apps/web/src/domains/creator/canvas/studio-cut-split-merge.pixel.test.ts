@@ -56,7 +56,11 @@ function splitCut(elements: readonly El[]): El[] {
 function splitAcross(elements: readonly El[], line: PanelSplitLine): El[] {
   const plan = planPanelSplit({ frame: cut, line, gutterPx: 20 });
   if (!plan) throw new Error("나누지 못한 줄");
-  return replaceStudioSplitPanel(elements, "cut", studioSplitPanelHalf(cut, plan.shapeA, "half-1"), studioSplitPanelHalf(cut, plan.shapeB, "half-2"));
+  let count = 0;
+  return replaceStudioSplitPanel({
+    page: { elements: [...elements] }, panelId: "cut", makeId: () => `copy-${++count}`,
+    first: studioSplitPanelHalf(cut, plan.shapeA, "half-1"), second: studioSplitPanelHalf(cut, plan.shapeB, "half-2"),
+  }).elements;
 }
 
 function mergeCuts(elements: readonly El[]): El[] {
@@ -73,10 +77,16 @@ describe("컷을 나눈 뒤의 화면", () => {
 });
 
 describe("컷을 가득 채운 그림이 있을 때", () => {
-  it("나누어도 그림이 두 컷 사이의 간격을 덮지 않는다", () => {
-    const pixel = painted(splitCut([cut, box("cover", "#0000ff", [0, 0, 200, 200])]));
-    expect([pixel(100, 100), pixel(3, 100)]).toEqual(["#00ff00", "#00ff00"]);
-    expect([pixel(100, 50), pixel(100, 150)]).toContain("#0000ff");
+  /** 위쪽은 파랗고 아래쪽은 빨간 그림. 컷보다 커서 사방으로 넘친다. */
+  const TWO_TONE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNgYPgPQmCCAQAb8gP90GEIIgAAAABJRU5ErkJggg==";
+
+  it("나누어도 두 컷이 저마다 제 부분을 보이고, 간격과 컷 밖에는 페이지가 보인다", () => {
+    const cover: El = { id: "cover", type: "image", src: TWO_TONE, x: -20, y: -20, width: 240, height: 240, rotation: 0 };
+    const before = painted([cut, cover]), after = painted(splitCut([cut, cover]));
+    const spots = [[100, 40], [100, 160], [100, 100], [3, 40], [197, 160]] as const;
+    const [top, bottom] = [before(100, 40), before(100, 160)];
+    expect(top).not.toBe(bottom);
+    expect(spots.map(([x, y]) => after(x, y))).toEqual([top, bottom, "#00ff00", "#00ff00", "#00ff00"]);
   });
 });
 

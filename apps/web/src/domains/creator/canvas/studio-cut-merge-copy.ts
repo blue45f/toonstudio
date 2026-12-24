@@ -22,11 +22,12 @@ export function studioCutMergeBlockCopy(reason: StudioCutMergeBlock): string {
 }
 
 /** 무엇이 바뀌었는지. 보이는 모습이 달라진 것만 적는다. */
-export function studioCutMergeDoneCopy({ gap, hasOtherLook, hasPicture, revealed, foldersStayApart, leftTeamPins }: StudioCutMerge["notes"]): string {
+export function studioCutMergeDoneCopy({ gap, hasOtherLook, hasPicture, joinedTwins, revealed, foldersStayApart, leftTeamPins }: StudioCutMerge["notes"]): string {
   return [
     gap > 0 ? say("간격 {n}px을 메워 한 컷으로 합쳤어요.", "Filled the {n}px gap and merged the two cuts.").replace("{n}", String(gap)) : say("두 컷을 한 컷으로 합쳤어요.", "Merged the two cuts."),
     hasOtherLook ? say("테두리와 바탕은 먼저 읽는 컷의 것을 썼어요.", "The border and paper come from the cut that reads first.") : null,
     hasPicture ? say("배경 그림은 합친 컷에 맞춰 다시 채웠어요.", "The background picture now fills the merged cut.") : null,
+    joinedTwins > 0 ? say("나눌 때 두 장이 된 똑같은 그림 {n}개는 한 장씩으로 모았어요.", "Pictures the split had doubled are single again: {n}.").replace("{n}", String(joinedTwins)) : null,
     revealed.length > 0 ? say("컷 선에서 잘려 있던 {kinds}가 이어져 보여요.", "Parts that the cut line was hiding now show: {kinds}.").replace("{kinds}", describeStudioElementKinds(revealed)) : null,
     foldersStayApart ? say("하나로 모으면 그림이 달라 보여서 컷 폴더는 둘로 남겼어요.", "The two cut folders stay separate, because joining them would change how the art looks.") : null,
     leftTeamPins > 0 ? say("팀 댓글 {n}개는 옮기지 못해 핀이 사라졌어요. 댓글 목록에는 남아 있어요.", "Team comments that lost their pin: {n}. They are still in the comment list.").replace("{n}", String(leftTeamPins)) : null,

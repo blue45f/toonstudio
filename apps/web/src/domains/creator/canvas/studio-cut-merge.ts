@@ -2,19 +2,23 @@
  * 컷 둘을 하나로 합친 페이지를 계산한다.
  *
  * 그림은 옮기거나 지우지 않는다. 합친 컷은 먼저 읽는 컷의 모습을 이어받아 두 컷 가운데 뒤쪽의 순서에 놓이고, 없어진 컷에 이어 둔 것은 모두
- * 남은 컷에 잇는다. 컷이 커지면서 새로 잘리게 되는 것은 전처럼 잘리지 않게 적어 둔다.
+ * 남은 컷에 잇는다. 컷이 커지면서 새로 잘리게 되는 것은 전처럼 잘리지 않게 적어 둔다. 나눌 때 컷마다 한 장씩 둔 같은 그림은 다시 한 장으로 모은다.
  */
 import { isFrameFolderGroupName, possibleFrameFolderGroupNames } from "../comic/studio-frame-folder-name";
 import { studioClipNodeElements, studioCompositePathOf, studioElementClipTree } from "../layer/studio-clip-base";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
-import { isStudioAdjustmentLayer, readStudioPageLayout, STUDIO_PAGE_EDGE, type StudioShownBox } from "../page/studio-page-layout";
-import { moveStudioCutComments } from "../page/studio-page-records";
+import { readStudioPageLayout, STUDIO_PAGE_EDGE, type StudioShownBox } from "../page/studio-page-layout";
+import { moveStudioJoinedComments } from "../page/studio-page-records";
 import { normalizeMultiPolygon, ringSignedArea, roundRing, type StudioPathRing } from "../vector/studio-polygon-union";
 import { createStudioPanelResolver } from "../workspace/element-geometry";
 import { followStudioElementLinks } from "../workspace/element-links";
+import { replaceStudioElementRecords } from "../workspace/page-element-records";
+import { copyStudioSmartShapeSnapshot } from "../workspace/smart-shape-copy";
 import { studioPageCanvasSize, type StudioPageMove } from "./studio-page-canvas-size";
 import { isStudioCutElement, pickStudioCutsToMerge, type StudioCutElement, type StudioCutMergeGate } from "./studio-cut-merge-gate";
 import { joinStudioCutOutlines, studioCutRing, type StudioCutOutlineBlock, type StudioPolygonClipping } from "./studio-cut-outline";
+import { findStudioSplitTwins } from "./studio-cut-twins";
+import { keepStudioClips } from "./studio-keep-clips";
 
 import type { PageState } from "../project/page-state";
 import type { StudioCommentThread } from "../review/comments";
@@ -40,6 +44,8 @@ export interface StudioCutMerge {
     /** 두 컷의 테두리나 바탕이 달라, 먼저 읽는 컷의 것을 썼다. */
     readonly hasOtherLook: boolean;
     readonly hasPicture: boolean;
+    /** 다시 한 장으로 모은 같은 그림의 수. */
+    readonly joinedTwins: number;
     /** 컷 선에서 잘려 있다가 더 보이게 된 것. */
     readonly revealed: readonly El[];
     readonly foldersStayApart: boolean;
@@ -107,19 +113,6 @@ function isBetween(other: StudioCutElement, [first, second]: CutPair, filled: St
   }
 }
 
-/** 컷이 커져 새로 잘리게 된 것은 잘리지 않게, 다른 컷으로 넘어가게 된 것은 원래 담긴 컷에 있도록 적는다. */
-function keepClips(before: readonly El[], after: readonly El[], links: ReadonlyMap<string, string>): El[] {
-  const was = createStudioPanelResolver(before), is = createStudioPanelResolver(after);
-  const originals = new Map(before.map((element) => [element.id, element]));
-  return after.map((element): El => {
-    const original = originals.get(element.id);
-    if (!original || isStudioCutElement(element) || element.noClip || isStudioAdjustmentLayer(element)) return element;
-    const held = was(original)?.id, wanted = held === undefined ? undefined : links.get(held) ?? held;
-    if (is(element)?.id === wanted) return element;
-    return wanted === undefined ? { ...element, noClip: true } : { ...element, frameClipId: wanted };
-  });
-}
-
 /** 아래 레이어에 클리핑한 것이 무엇에 잘리는지. */
 const clipBases = (elements: readonly El[], groups: readonly LayerGroup[]): string => JSON.stringify(studioElementClipTree(elements, groups).items
   .map(({ index, base }) => [elements[index]?.id ?? "", base ? studioClipNodeElements(base, elements).map(({ id }) => id) : null] as const)
@@ -181,14 +174,17 @@ function gatherCutFolders(page: PageState, merged: readonly El[], [first, second
   return { elements, groups, removedIds, keptId, stayApart };
 }
 
-/** 합친 뒤에 더 보이게 된 것. */
-function revealedBy(page: PageState, elements: readonly El[], groups: readonly LayerGroup[]): El[] {
+/** 합친 뒤에 더 보이게 된 것. 한 장으로 모은 그림은 두 장이 보이던 자리를 함께 본다. */
+function revealedBy(page: PageState, elements: readonly El[], groups: readonly LayerGroup[], joined: ReadonlyMap<string, string>): El[] {
   const was = readStudioPageLayout(page.elements, page.groups ?? []).shownBox, is = readStudioPageLayout(elements, groups).shownBox;
-  const originals = new Map(page.elements.map((element) => [element.id, element]));
+  const seen = new Map<string, StudioShownBox | null>();
+  for (const element of page.elements) {
+    const id = joined.get(element.id) ?? element.id, box = was(element), other = seen.get(id);
+    seen.set(id, box && other ? { left: Math.min(box.left, other.left), top: Math.min(box.top, other.top), right: Math.max(box.right, other.right), bottom: Math.max(box.bottom, other.bottom) } : box ?? other ?? null);
+  }
   return elements.filter((element) => {
-    const original = originals.get(element.id);
-    if (!original || isStudioCutElement(element) || isEffectivelyHidden(element, groups)) return false;
-    const before = was(original), after = is(element);
+    if (isStudioCutElement(element) || isEffectivelyHidden(element, groups)) return false;
+    const before = seen.get(element.id) ?? null, after = is(element);
     return after !== null && (before === null || before.left - after.left > STUDIO_PAGE_EDGE || before.top - after.top > STUDIO_PAGE_EDGE
       || after.right - before.right > STUDIO_PAGE_EDGE || after.bottom - before.bottom > STUDIO_PAGE_EDGE);
   });
@@ -205,28 +201,40 @@ export function planStudioCutMerge(page: PageState, { selectedIds, teamThreads, 
     .some((cut) => cut !== first && cut !== second && !isEffectivelyHidden(cut, groupsBefore) && isBetween(cut, pair, filled, clipping));
   if (isBlocked) return { ok: false, reason: "cut-between" };
 
-  // 팀 댓글은 옮길 수 없으므로, 뒤 컷에만 달렸으면 그 컷의 번호를 남긴다.
-  const teamPinsOn = (cutId: string): number => teamThreads.filter(({ anchor }) => (anchor.type === "frame" || anchor.type === "element")
-    && anchor.pageId === page.id && (anchor.type === "frame" ? anchor.frameId : anchor.elementId) === cutId).length;
+  // 팀 댓글은 옮길 수 없으므로, 없앨 쪽에만 달렸으면 그쪽의 번호를 남긴다.
+  const teamPinsOn = (id: string): number => teamThreads.filter(({ anchor }) => (anchor.type === "frame" || anchor.type === "element")
+    && anchor.pageId === page.id && (anchor.type === "frame" ? anchor.frameId : anchor.elementId) === id).length;
   const [kept, gone] = teamPinsOn(second.id) > 0 && teamPinsOn(first.id) === 0 ? [second, first] : [first, second];
-  const links = new Map([[gone.id, kept.id]]);
+  const twins = findStudioSplitTwins(page, first, second);
+  const links = new Map([[gone.id, kept.id]]), renamed = new Map<string, string>();
+  for (const [extra, original] of twins) {
+    const keepsExtraId = teamPinsOn(extra) > 0 && teamPinsOn(original) === 0;
+    links.set(keepsExtraId ? original : extra, keepsExtraId ? extra : original);
+    if (keepsExtraId) renamed.set(original, extra);
+  }
   const slot = page.elements.findIndex((element) => element === first || element === second);
   const cut = mergedCut(pair, joined.shape, kept.id, page.elements[slot]?.groupId);
   const replaced = page.elements.flatMap((element, index): El[] => {
     if (index === slot) return [cut];
-    return element === first || element === second ? [] : [followStudioElementLinks(element, links, true)];
+    if (element === first || element === second || twins.has(element.id)) return [];
+    const linked = followStudioElementLinks(element, links, true), id = renamed.get(element.id) ?? element.id;
+    return [linked === element && id === element.id ? element : copyStudioSmartShapeSnapshot(element, { ...linked, id })];
   });
-  const { elements, groups, removedIds, keptId, stayApart } = gatherCutFolders(page, keepClips(page.elements, replaced, links), pair);
+  const { elements, groups, removedIds, keptId, stayApart } = gatherCutFolders(page, keepStudioClips(page.elements, replaced, links), pair);
   return {
     ok: true,
     merge: {
       cutId: kept.id,
-      move: { size: studioPageCanvasSize(page), elements, records: { groups }, places: moveStudioCutComments(page.id, gone.id, kept.id) },
+      move: {
+        size: studioPageCanvasSize(page), elements, places: moveStudioJoinedComments(page.id, links),
+        records: { groups, ...replaceStudioElementRecords(page, [], new Set(links.keys()), () => "") },
+      },
       folders: { removedIds, keptId },
       notes: {
-        gap: Math.round(joined.gap), hasPicture: Boolean(cut.bg), foldersStayApart: stayApart, leftTeamPins: teamPinsOn(gone.id),
+        gap: Math.round(joined.gap), hasPicture: Boolean(cut.bg), joinedTwins: twins.size, foldersStayApart: stayApart,
+        leftTeamPins: [...links.keys()].reduce((sum, id) => sum + teamPinsOn(id), 0),
         hasOtherLook: LOOK.some((key) => first[key] !== second[key]),
-        revealed: revealedBy(page, elements, groups),
+        revealed: revealedBy(page, elements, groups, links),
       },
     },
   };

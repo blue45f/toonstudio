@@ -75,9 +75,9 @@ describe("컷 합치기 명령", () => {
   });
 
   it("바뀐 것이 있을 때만 그 줄을 적는다", () => {
-    const quiet = { gap: 0, hasOtherLook: false, hasPicture: false, revealed: [], foldersStayApart: false, leftTeamPins: 0 };
+    const quiet = { gap: 0, hasOtherLook: false, hasPicture: false, joinedTwins: 0, revealed: [], foldersStayApart: false, leftTeamPins: 0 };
     expect(studioCutMergeDoneCopy(quiet)).toBe("두 컷을 한 컷으로 합쳤어요.");
-    const all = studioCutMergeDoneCopy({ gap: 24, hasOtherLook: true, hasPicture: true, revealed: elements.slice(2), foldersStayApart: true, leftTeamPins: 2 });
-    for (const part of ["24px", "먼저 읽는 컷", "배경 그림", "그림 1개", "컷 폴더는 둘로", "팀 댓글 2개"]) expect(all).toContain(part);
+    const all = studioCutMergeDoneCopy({ gap: 24, hasOtherLook: true, hasPicture: true, joinedTwins: 3, revealed: elements.slice(2), foldersStayApart: true, leftTeamPins: 2 });
+    for (const part of ["24px", "먼저 읽는 컷", "배경 그림", "3개는 한 장씩으로", "그림 1개", "컷 폴더는 둘로", "팀 댓글 2개"]) expect(all).toContain(part);
   });
 });

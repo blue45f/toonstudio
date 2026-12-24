@@ -153,20 +153,21 @@ export function createStudioPlacesMove({ pageId, from, to, map, unmap }: StudioP
   };
 }
 
-/** 댓글이 없어진 컷을 가리키면 남은 컷을 가리키게 한다. 아니면 받은 것을 그대로 준다. */
-function followCut(anchor: StudioCommentAnchor, pageId: string, fromId: string, toId: string): StudioCommentAnchor {
+/** 댓글이 없어진 것을 가리키면 대신 남은 것을 가리키게 한다. 아니면 받은 것을 그대로 준다. */
+function followJoined(anchor: StudioCommentAnchor, pageId: string, joined: ReadonlyMap<string, string>): StudioCommentAnchor {
   if ((anchor.type !== "frame" && anchor.type !== "element") || anchor.pageId !== pageId) return anchor;
-  if (anchor.type === "frame") return anchor.frameId === fromId ? { ...anchor, frameId: toId } : anchor;
-  if (anchor.elementId !== fromId && anchor.frameId !== fromId) return anchor;
-  return { ...anchor, elementId: anchor.elementId === fromId ? toId : anchor.elementId, ...(anchor.frameId === fromId ? { frameId: toId } : {}) };
+  const cut = anchor.frameId === undefined ? undefined : joined.get(anchor.frameId);
+  if (anchor.type === "frame") return cut === undefined ? anchor : { ...anchor, frameId: cut };
+  const element = joined.get(anchor.elementId);
+  return cut === undefined && element === undefined ? anchor : { ...anchor, elementId: element ?? anchor.elementId, ...(cut === undefined ? {} : { frameId: cut }) };
 }
 
-/** 합쳐져 없어진 컷에 단 이 원고의 댓글을 남은 컷으로 옮긴다. 옮긴 뒤에 작가가 다시 옮겨 단 것은 되돌릴 때 건드리지 않는다. */
-export function moveStudioCutComments(pageId: string, fromId: string, toId: string): StudioPlacesMove {
+/** 하나로 합쳐져 없어진 것에 단 이 원고의 댓글을 남은 것으로 옮긴다. 옮긴 뒤에 작가가 다시 옮겨 단 것은 되돌릴 때 건드리지 않는다. */
+export function moveStudioJoinedComments(pageId: string, joined: ReadonlyMap<string, string>): StudioPlacesMove {
   return (before) => {
     const moved = new Map<string, { readonly was: StudioCommentAnchor; readonly now: StudioCommentAnchor }>();
     const threads = before.comments.threads.map((thread) => {
-      const now = followCut(thread.anchor, pageId, fromId, toId);
+      const now = followJoined(thread.anchor, pageId, joined);
       if (now === thread.anchor) return thread;
       moved.set(thread.id, { was: thread.anchor, now });
       return { ...thread, anchor: now };

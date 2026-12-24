@@ -32,6 +32,8 @@ export type StudioImageInk = StudioShownBox;
 export const STUDIO_PAGE_EDGE = 2;
 
 export interface StudioPageLayout {
+  /** 컷에 잘리기 전에 그려지는 칸. 말풍선은 몸통만 든다. */
+  readonly paintedBox: (element: El) => StudioShownBox | null;
   /** 눈에 보이는 칸. 자기 그림이 없는 보정 레이어와, 컷 밖에 있어 모두 잘린 요소는 null이다. */
   readonly shownBox: (element: El) => StudioShownBox | null;
   /** 보이는 칸이 없으면 적힌 자리. */
@@ -231,5 +233,5 @@ export function readStudioPageLayout(
     return left <= STUDIO_PAGE_EDGE && top <= STUDIO_PAGE_EDGE && right >= width - STUDIO_PAGE_EDGE && bottom >= height - STUDIO_PAGE_EDGE;
   }
 
-  return { shownBox, boxOf, covers, leaders };
+  return { paintedBox, shownBox, boxOf, covers, leaders };
 }

@@ -1,18 +1,21 @@
+import { isStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { planStudioSplitFrameSelected } from "../cuttoon-edit/studio-host-canvas-element-helpers";
+import { createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import { studioPageToCrdtPage } from "../live/studio-crdt-page-payload";
 import { createEmptyStudioCommentsDocument, type StudioCommentsDocument } from "../review/comments";
 import { createStudioDeferredStrokeCommitEngine, type StudioDeferredStrokeCommitEngineContext } from "../studio-cuttoon-editor/studio-deferred-stroke-commit";
 import { loadPolygonClipping } from "../vector/studio-polygon-union";
+import { commitStudioSmartShapeEdit, restoreStudioSmartShapeOriginal } from "../workspace/smart-shape-edit";
 import { applyStudioPageMove } from "./studio-page-canvas-size";
 import { planStudioCutMerge, type StudioCutMerge, type StudioCutMergeResult } from "./studio-cut-merge";
 
 import type { LayerGroup } from "../layer/layers";
 import type { PageState } from "../project/page-state";
-import type { El } from "../studio-element-model";
+import type { DrawEl, El } from "../studio-element-model";
 import type { StudioPolygonClipping } from "./studio-cut-outline";
 
 type Cut = Extract<El, { type: "frame" }>;
@@ -51,7 +54,7 @@ describe("컷 둘을 하나로 합치기", () => {
     expect(move.elements[1]).toBe(ink);
     expect(move.elements[2]).toBe(mark);
     expect(move.size).toEqual({ width: 720, height: 1000 });
-    expect(notes).toMatchObject({ gap: 24, hasOtherLook: false, revealed: [], foldersStayApart: false, leftTeamPins: 0 });
+    expect(notes).toMatchObject({ gap: 24, hasOtherLook: false, joinedTwins: 0, revealed: [], foldersStayApart: false, leftTeamPins: 0 });
   });
 
   it("양옆에 놓인 컷은 조금 어긋나 있어도 왼쪽 컷이 먼저다", () => {
@@ -62,17 +65,117 @@ describe("컷 둘을 하나로 합치기", () => {
   it("나누었다가 합치면 나누기 전의 원고로 돌아온다", () => {
     const look: Partial<Cut> = { name: "골목", bg: "data:image/png;base64,AA==", bgColor: "#101010", stroke: "#ff0000", strokeWidth: 6, storyBeat: { type: "setup", summary: "비가 온다" } };
     const whole = cut("whole", 24, 24, 672, 485, look);
-    const contents = [picture("top", 40, 40, 300, 160, { frameClipId: "whole" }), picture("low", 40, 320, 300, 160, { frameClipId: "whole" }), picture("loose", 60, 60, 200, 90)];
+    const contents = [
+      picture("top", 40, 40, 300, 160, { frameClipId: "whole" }), picture("low", 40, 320, 300, 160, { frameClipId: "whole" }), picture("loose", 60, 60, 200, 90),
+      // 두 컷에 걸쳐 나눌 때 한 장씩 더 생기는 그림과 음영.
+      picture("cover", 0, 0, 720, 530, { opacity: 0.5, frameClipId: "whole" }), picture("shade", 0, 0, 720, 530, { clipBelow: true, frameClipId: "whole" }),
+    ];
     const groups = [folder("own", "컷 폴더 · 골목")];
     let count = 0;
     const split = planStudioSplitFrameSelected({
       frame: whole, orientation: "horizontal", panelSplitRatio: 40, panelGutter: 30, elements: [picture("paper", 0, 0, 720, 1000), whole, ...contents], groups, allocateId: () => `new-${++count}`,
     })!;
+    expect(split.elements).toHaveLength(1 + 2 + contents.length + 2);
     const halves = split.elements.filter(({ type }) => type === "frame").map(({ id }) => id);
     const { move, cutId } = merged(page(split.elements, split.groups), halves);
     expect(move.elements.map((element) => (element.id === cutId ? { ...element, id: "whole" } : "frameClipId" in element ? { ...element, frameClipId: "whole" } : element)))
       .toEqual([picture("paper", 0, 0, 720, 1000), whole, ...contents]);
     expect(move.records.groups).toHaveLength(1);
+  });
+
+  describe("컷을 나눌 때 한 장 더 생긴 그림", () => {
+    const whole = { x: 40, y: 40, width: 600, height: 440 };
+    const twin = (id: string, frameClipId: string, extra: Partial<Extract<El, { type: "image" }>> = {}) => picture(id, whole.x, whole.y, whole.width, whole.height, { name: "하늘", src: "/sky.png", frameClipId, ...extra });
+
+    it("그대로면 한 장으로 모으고, 그것을 가리키던 말풍선 꼬리와 댓글은 남은 그림을 가리킨다", () => {
+      const say = { id: "say", type: "bubble", variant: "speech", text: "저기", x: 300, y: 60, width: 120, height: 80, fill: "#fff", textFill: "#111", rotation: 0, tailAnchorId: "sky-2" } as El;
+      const { move, notes } = merged(page([upper, lower, twin("sky", "upper", { opacity: 0.5 }), twin("sky-2", "lower", { opacity: 0.5 }), say]));
+      expect(idsOf(move.elements)).toEqual(["upper", "sky", "say"]);
+      expect(byId(move.elements)).toMatchObject({ say: { tailAnchorId: "sky" } });
+      expect(notes).toMatchObject({ joinedTwins: 1, revealed: [] });
+      const comments = { ...createEmptyStudioCommentsDocument(), threads: [{ id: "c", anchor: { type: "element", pageId: "A", elementId: "sky-2" } }] } as unknown as StudioCommentsDocument;
+      expect(move.places({ guides: [], comments, symmetryCentre: { x: 0, y: 0 } }).next.comments.threads[0]!.anchor).toMatchObject({ elementId: "sky" });
+    });
+
+    it("한 장이라도 고쳤으면 둘 다 남기고, 같은 컷에 일부러 겹쳐 둔 같은 그림도 남긴다", () => {
+      expect(idsOf(merged(page([upper, lower, twin("sky", "upper"), twin("sky-2", "lower", { opacity: 0.4 })])).move.elements)).toEqual(["upper", "sky", "sky-2"]);
+      expect(idsOf(merged(page([upper, lower, twin("sky", "upper"), twin("sky-2", "upper")])).move.elements)).toEqual(["upper", "sky", "sky-2"]);
+      expect(idsOf(merged(page([upper, lower, twin("sky", "upper"), twin("sky-2", "lower"), twin("sky-3", "lower")])).move.elements)).toEqual(["upper", "sky", "sky-3"]);
+    });
+
+    it("그 사이에 끼워 그린 것이 가려져 있으면, 모았을 때 드러나지 않게 둘 다 남긴다", () => {
+      const between = picture("between", 60, 300, 100, 100, { frameClipId: "lower" });
+      expect(idsOf(merged(page([upper, lower, twin("sky", "upper"), between, twin("sky-2", "lower")])).move.elements)).toEqual(["upper", "sky", "between", "sky-2"]);
+      const apart = picture("apart", 60, 60, 100, 100, { frameClipId: "upper" });
+      expect(idsOf(merged(page([upper, lower, twin("sky", "upper"), apart, twin("sky-2", "lower")])).move.elements)).toEqual(["upper", "sky", "apart"]);
+    });
+
+    it("음영을 고쳤으면 그림은 한 장으로 모으되 고친 음영은 그 그림 위에 남는다", () => {
+      const shade = (id: string, frameClipId: string, extra = {}) => twin(id, frameClipId, { name: "그림자", src: "/shade.png", clipBelow: true, ...extra });
+      const { move } = merged(page([upper, lower, twin("sky", "upper"), shade("dim", "upper"), twin("sky-2", "lower"), shade("dim-2", "lower", { opacity: 0.3 })]));
+      expect(idsOf(move.elements)).toEqual(["upper", "sky", "dim", "dim-2"]);
+      expect(byId(move.elements)).toMatchObject({ "dim-2": { frameClipId: "upper", opacity: 0.3 } });
+      // 그림을 고쳤으면 그 그림에 잘리는 음영도 그림과 함께 남는다.
+      const edited = merged(page([upper, lower, twin("sky", "upper"), shade("dim", "upper"), twin("sky-2", "lower", { opacity: 0.4 }), shade("dim-2", "lower")]));
+      expect(idsOf(edited.move.elements)).toEqual(["upper", "sky", "dim", "sky-2", "dim-2"]);
+    });
+
+    it("자동 채색한 그림은 나눌 때 두 벌이 저마다 이어지고, 합치면 처음의 한 벌로 돌아온다", () => {
+      const family = createAutoColorPairFixture({ x: 60, y: 60, width: 560, height: 400, rotation: 0 }), frame = cut("whole", 40, 40, 600, 440);
+      let count = 0;
+      const split = planStudioSplitFrameSelected({ frame, orientation: "horizontal", panelSplitRatio: 50, panelGutter: 20, elements: [frame, ...family], groups: [], allocateId: () => `new-${++count}` })!;
+      const images = split.elements.filter((element) => element.type === "image");
+      expect(images).toHaveLength(family.length * 2);
+      // 저장할 때 채색 결과의 연결이 제 번호를 가리키는지 검사한다.
+      const paired = images.filter(({ autoColorLayerPair }) => autoColorLayerPair !== undefined);
+      expect(paired).toHaveLength(4);
+      expect(paired.every(isStudioAutoColorLayerPairElement)).toBe(true);
+      const halves = split.elements.filter(({ type }) => type === "frame").map(({ id }) => id);
+      const { move, notes } = merged(page(split.elements), halves);
+      expect(move.elements.slice(1).map(({ frameClipId: _link, ...element }) => element)).toEqual(family);
+      expect(notes.joinedTwins).toBe(family.length);
+      // 색 레이어를 고쳤으면 원본과 선도 짝을 잃지 않게 두 벌을 모두 남긴다.
+      const edited = split.elements.map((element): El => (element === paired.at(-1) ? { ...element, opacity: 0.4 } : element));
+      expect(merged(page(edited), halves).move.elements).toHaveLength(1 + family.length * 2);
+    });
+
+    it("움직임과 저장한 레이어 보기까지 같을 때만 모으고, 없어진 그림의 기록은 지운다", () => {
+      const track = (id: string, src: string) => [{ frameIndex: 0, frame: { id, src, durationMs: 80 } }];
+      const view = (layerId: string, visible: boolean) => ({ layerId, visible, opacity: 1 });
+      const records = (src: string, visible: boolean): Partial<PageState> => ({
+        animTimeline: { fps: 12, frameCount: 24, tracks: { sky: track("k1", "/a.png"), "sky-2": track("k2", src), other: track("k3", "/c.png") } },
+        layerComps: [{ id: "night", name: "밤", createdAt: 1, layerStates: { sky: view("sky", false), "sky-2": view("sky-2", visible), lower: view("lower", true) } }],
+      });
+      const elements = [upper, lower, twin("sky", "upper"), twin("sky-2", "lower")];
+      const { move } = merged(page(elements, [], records("/a.png", false)));
+      expect(idsOf(move.elements)).toEqual(["upper", "sky"]);
+      expect(Object.keys(move.records.animTimeline!.tracks)).toEqual(["sky", "other"]);
+      expect(Object.keys(move.records.layerComps![0]!.layerStates)).toEqual(["sky"]);
+      for (const changed of [records("/b.png", false), records("/a.png", true)]) expect(idsOf(merged(page(elements, [], changed)).move.elements)).toEqual(["upper", "sky", "sky-2"]);
+    });
+
+    it("3D 배경의 기록이 가리키는 그림은 지우지 않는다", () => {
+      const elements = [upper, lower, twin("sky", "upper"), twin("sky-2", "lower", { bg3dLtBundleId: "stage" })];
+      const shared3dStage = { background: { bundleId: "stage" } } as unknown as NonNullable<PageState["shared3dStage"]>;
+      expect(idsOf(merged(page(elements)).move.elements)).toEqual(["upper", "sky"]);
+      expect(idsOf(merged(page(elements, [], { shared3dStage })).move.elements)).toEqual(["upper", "sky", "sky-2"]);
+    });
+
+    it("도형으로 고친 획은 원래 자유선으로 되돌려도 남은 컷에 담겨 있다", () => {
+      const line: DrawEl = { id: "line", type: "draw", kind: "freehand", points: [60, 300, 200, 420, 340, 300], stroke: "#111111", strokeWidth: 4, frameClipId: "lower" };
+      const shaped = commitStudioSmartShapeEdit(line, "line", [60, 300, 340, 300])!;
+      const { move } = merged(page([upper, lower, shaped]));
+      const stroke = move.elements.find((element): element is DrawEl => element.id === "line")!;
+      expect(stroke.frameClipId).toBe("upper");
+      expect(restoreStudioSmartShapeOriginal(stroke)?.frameClipId).toBe("upper");
+    });
+
+    it("함께 놓인 3D 톤과 선은 모두 그대로일 때만 한 묶음으로 모은다", () => {
+      const layer = (id: string, frameClipId: string, bg3dLtBundleId: string, src: string, extra = {}) => twin(id, frameClipId, { name: src, src, bg3dLtBundleId, groupId: "g", ...extra });
+      const layers = (extra = {}) => [layer("tone", "upper", "b", "/tone.png"), layer("tone-2", "lower", "c", "/tone.png"), layer("line", "upper", "b", "/line.png"), layer("line-2", "lower", "c", "/line.png", extra)];
+      expect(idsOf(merged(page([upper, lower, ...layers()])).move.elements)).toEqual(["upper", "tone", "line"]);
+      expect(idsOf(merged(page([upper, lower, ...layers({ opacity: 0.4 })])).move.elements)).toEqual(["upper", "tone", "tone-2", "line", "line-2"]);
+    });
   });
 
   describe("담긴 것", () => {

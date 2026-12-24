@@ -99,6 +99,7 @@ export function bindStudioCuttoonStagePointersUp(
     setPanelSplitPreview,
     setSelectedId,
     stopQuickShapeTracking,
+    activePage,
     activeSurfaceReviewLocked,
     advancedFillArmed,
     clearMarqueePreview,
@@ -247,7 +248,8 @@ export function bindStudioCuttoonStagePointersUp(
         if (plan) {
           const shapeA = studioSplitPanelHalf(frame, plan.shapeA, uid());
           const shapeB = studioSplitPanelHalf(frame, plan.shapeB, uid());
-          commit(replaceStudioSplitPanel(elements, frame.id, shapeA, shapeB));
+          const split = replaceStudioSplitPanel({ page: { ...activePage, elements, groups }, panelId: frame.id, first: shapeA, second: shapeB, makeId: uid });
+          commit(split.elements, split.records);
           setSelectedId(shapeA.id);
           triggerStudioUiMicroFoleyIfLoaded("panel-cut");
         } else {

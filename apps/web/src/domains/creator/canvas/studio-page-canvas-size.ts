@@ -17,13 +17,13 @@ export interface StudioPageCanvasSize {
   readonly height: number;
 }
 
-type StudioPageMoveRecords = Partial<Pick<PageState, "drawingAssist" | "drawingPractice" | "groups">>;
+type StudioPageMoveRecords = Partial<Pick<PageState, "drawingAssist" | "drawingPractice" | "groups" | "animTimeline" | "layerComps">>;
 
 /** 페이지의 내용을 옮긴 결과. 계산은 화면이 하고, 커밋은 `applyStudioPageMove`가 한 번에 한다. */
 export interface StudioPageMove {
   readonly size: StudioPageCanvasSize;
   readonly elements: El[];
-  /** 페이지에 적힌 자와 따라 그리기 그림, 레이어 폴더. 달라진 것만 든다. */
+  /** 페이지에 적힌 자와 따라 그리기 그림, 레이어 폴더, 요소마다의 움직임과 저장한 보기. 달라진 것만 든다. */
   readonly records: StudioPageMoveRecords;
   readonly places: StudioPlacesMove;
 }
