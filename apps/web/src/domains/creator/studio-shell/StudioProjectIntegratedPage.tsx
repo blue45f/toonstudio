@@ -101,11 +101,6 @@ const StudioWebtoonProductionCompanion = lazyRetry(async () => {
   return { default: module.StudioWebtoonProductionCompanion };
 }, "StudioWebtoonProductionCompanion");
 
-const TransmediaProtectionGlobalPrintPanel = lazyRetry(async () => {
-  const module = await import("../transmedia-c2pa-print/TransmediaProtectionGlobalPrintPanel");
-  return { default: module.TransmediaProtectionGlobalPrintPanel };
-}, "TransmediaProtectionGlobalPrintPanel");
-
 const StudioProjectBeforeAfterShowcase = lazyRetry(async () => {
   const [cardModule, modelModule] = await Promise.all([
     import("../creator-promo-kit/StudioBeforeAfterShowcaseCard"),
@@ -531,13 +526,12 @@ function SectionWorkflow({
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
             {bt(
-              "인쇄 보호·홍보 카드",
-              "Print protection and promo card",
+              "홍보 카드",
+              "Promo card",
             )}
           </summary>
           <div className="space-y-4 border-t border-line p-3 sm:p-4">
             <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-              <TransmediaProtectionGlobalPrintPanel />
               <StudioProjectBeforeAfterShowcase projectId={projectId} />
             </Suspense>
           </div>

@@ -76,4 +76,8 @@ describe("StudioProjectIntegratedPage 화면별 본문", () => {
   it("파일을 만들지 않으면서 «배치 완료»라고 알리는 실행 단추를 두지 않는다", async () => {
     expect(await toolsText("export", "history")).not.toMatch(/마감 배치|밤의 경계|서버 GPU/u);
   });
+
+  it("지어낸 작가의 서명과 예시 회차의 접근성 점수를 이 작품의 것처럼 보이지 않는다", async () => {
+    expect(await toolsText("export", "history")).not.toMatch(/C2PA|WCAG|AI-Cloak|단행본|Ren'Py|열두 시가 되기 전에/u);
+  });
 });
