@@ -797,7 +797,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           isFullscreen={isFullscreen}
           toggleWorkspaceWideMode={toggleCanvasWideMode}
           magicResizeStrategy={magicResizeStrategy}
-          masterEditMode={masterEditMode}
+          marqueeIds={s.marqueeIds} masterEditMode={masterEditMode}
           maximized={maximized}
           menu={menu}
           menuRef={menuRef}

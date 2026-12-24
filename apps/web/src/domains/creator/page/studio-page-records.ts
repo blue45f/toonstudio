@@ -152,3 +152,36 @@ export function createStudioPlacesMove({ pageId, from, to, map, unmap }: StudioP
     return { next: after, back };
   };
 }
+
+/** 댓글이 없어진 컷을 가리키면 남은 컷을 가리키게 한다. 아니면 받은 것을 그대로 준다. */
+function followCut(anchor: StudioCommentAnchor, pageId: string, fromId: string, toId: string): StudioCommentAnchor {
+  if ((anchor.type !== "frame" && anchor.type !== "element") || anchor.pageId !== pageId) return anchor;
+  if (anchor.type === "frame") return anchor.frameId === fromId ? { ...anchor, frameId: toId } : anchor;
+  if (anchor.elementId !== fromId && anchor.frameId !== fromId) return anchor;
+  return { ...anchor, elementId: anchor.elementId === fromId ? toId : anchor.elementId, ...(anchor.frameId === fromId ? { frameId: toId } : {}) };
+}
+
+/** 합쳐져 없어진 컷에 단 이 원고의 댓글을 남은 컷으로 옮긴다. 옮긴 뒤에 작가가 다시 옮겨 단 것은 되돌릴 때 건드리지 않는다. */
+export function moveStudioCutComments(pageId: string, fromId: string, toId: string): StudioPlacesMove {
+  return (before) => {
+    const moved = new Map<string, { readonly was: StudioCommentAnchor; readonly now: StudioCommentAnchor }>();
+    const threads = before.comments.threads.map((thread) => {
+      const now = followCut(thread.anchor, pageId, fromId, toId);
+      if (now === thread.anchor) return thread;
+      moved.set(thread.id, { was: thread.anchor, now });
+      return { ...thread, anchor: now };
+    });
+    if (moved.size === 0) return { next: before, back: (later) => later };
+    const back = (later: StudioOffPagePlaces): StudioOffPagePlaces => ({
+      ...later,
+      comments: {
+        ...later.comments,
+        threads: later.comments.threads.map((thread) => {
+          const old = moved.get(thread.id);
+          return old && JSON.stringify(thread.anchor) === JSON.stringify(old.now) ? { ...thread, anchor: old.was } : thread;
+        }),
+      },
+    });
+    return { next: { ...before, comments: { ...before.comments, threads } }, back };
+  };
+}

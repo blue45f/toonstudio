@@ -254,7 +254,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(toolBelt.source).not.toContain('"use no memo"');
   });
 
-  it("preserves all 87 stable handlers including manuscript source insertion", () => {
+  it("preserves all 88 stable handlers including manuscript source insertion", () => {
     const page = moduleShape("../StudioCuttoonEditorHost.tsx");
     const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const handlerNames = propertyNames(
@@ -280,10 +280,11 @@ describe("Studio ToolBelt content module boundary", () => {
     // 85 = 84 + 저장한 스토리 및 3D 이미지 삽입.
     // 86 = 85 + 컷 창에서 고른 컷을 나누는 splitFrameSelected.
     // 87 = 86 + 감정 말풍선 패널에서 다듬은 모양을 그대로 넣는 addShapedBubble.
+    // 88 = 87 + 컷 창에서 함께 고른 컷 둘을 합치는 mergeSelectedCuts.
     // 개수는 변경을 알아차리게 하는 래칫이고, 계약 본체는 선언된 핸들러와 호스트가 배선한 핸들러가
     // 정확히 같다는 아래 동등 단언이다.
-    expect(handlerNames).toHaveLength(87);
-    expect(wiredHandlerNames).toHaveLength(87);
+    expect(handlerNames).toHaveLength(88);
+    expect(wiredHandlerNames).toHaveLength(88);
     expect(wiredHandlerNames).toEqual(handlerNames);
     expect(handlerNames).toContain("openInspectorRoute");
     expect(handlerNames).toContain("onSavedLocalAsset");
@@ -316,7 +317,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(createModeGroups).not.toContain('setTool("draw")');
   });
 
-  it("preserves all 213 props at the single Page call site", () => {
+  it("preserves all 214 props at the single Page call site", () => {
     const editorView = moduleShape("../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx");
     const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const propNames = propertyNames(
@@ -330,10 +331,11 @@ describe("Studio ToolBelt content module boundary", () => {
     //       uiFirstScreenExposure — 호스트가 세 개 모두 배선한다. workMode 가 없으면 "all" 로 보아
     //       작업 모드 접힘이 없다).
     // 213 = 212 + 제안 결과와 원본 컷을 연결하는 aiDialogueSuggestLockedTarget.
+    // 214 = 213 + 컷 합치기와 선택에 맞춰 자르기가 함께 고른 요소를 읽는 marqueeIds.
     // 개수는 변경을 알아차리게 하는 래칫이고, 계약 본체는 호출 지점이 선언된 props 를 하나도
     // 빠뜨리거나 더하지 않는다는 아래 동등 단언이다.
-    expect(propNames).toHaveLength(213);
-    expect(wiredPropNames).toHaveLength(213);
+    expect(propNames).toHaveLength(214);
+    expect(wiredPropNames).toHaveLength(214);
     expect(wiredPropNames).toEqual(propNames);
     expect(propNames).toContain("aiDialogueSuggestLockedTarget");
     expect(propNames).toEqual(

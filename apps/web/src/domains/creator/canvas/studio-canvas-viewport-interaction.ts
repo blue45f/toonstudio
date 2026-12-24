@@ -592,6 +592,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
   const bubbleMergeReason = proceduralCount > 0
     ? proceduralCount !== marqueeSelectedEls.length ? "맞춤 말풍선끼리 선택해 주세요." : proceduralCount > 5 ? "맞춤 말풍선은 2~5개를 선택해 주세요." : null
     : showBubbleMerge ? bubbleMergeUnavailableReason(marqueeSelectedEls) : null;
+  const showCutMerge = marqueeSelectedEls.filter((element) => element.type === "frame").length >= 2;
   const zoomOutAtLimit = stepStudioViewZoom(zoom, -1) === zoom;
   const zoomInAtLimit = stepStudioViewZoom(zoom, 1) === zoom;
   const zoomLockedReason = zoomLocked
@@ -715,6 +716,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     selectionMutationDisabledReason,
     selectionRotatable,
     showBubbleMerge,
+    showCutMerge,
     singleDrawFreeScale,
     singleObjectDragLayerRef,
     splitDialogueText,

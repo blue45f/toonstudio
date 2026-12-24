@@ -22,8 +22,9 @@ export function possibleFrameFolderGroupNames(frameLabel: string): readonly stri
   return PREFIXES.map((prefix) => nameWith(prefix, frameLabel));
 }
 
+/** 컷과 함께 만들었거나 «컷 폴더로 묶기»로 만든 폴더인지. 컷과 폴더를 잇는 값은 없어 이름으로 안다. */
 export function isFrameFolderGroupName(name: string): boolean {
-  return PREFIXES.some((prefix) => name.startsWith(prefix));
+  return PREFIXES.some((prefix) => name === prefix || name.startsWith(`${prefix} · `));
 }
 
 /** 작가가 이름을 짓지 않은 컷을 부르는 말. */

@@ -191,6 +191,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
     flipSelected,
     groupSelectedElements,
     mergeSelectedBubbles,
+    mergeSelectedCuts,
     openFeatureTutorial,
     removeSelected,
     reorderSelectedElements,
@@ -220,6 +221,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
     selectionLockState,
     selectionMutationDisabledReason,
     showBubbleMerge,
+    showCutMerge,
     bubbleMergeReason,
     t,
     toggleWheelCanvasMode,
@@ -338,6 +340,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         showBubbleMerge={showBubbleMerge}
         bubbleMergeDisabledReason={bubbleMergeReason}
         onMergeBubbles={mergeSelectedBubbles}
+        onMergeCuts={showCutMerge ? mergeSelectedCuts : undefined}
         onDuplicateSelection={duplicateSelected}
         onRemoveSelection={removeSelected}
         onClearSelection={clearCanvasSelection}

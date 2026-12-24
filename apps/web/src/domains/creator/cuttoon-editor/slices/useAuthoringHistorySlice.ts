@@ -97,12 +97,12 @@ export function useAuthoringHistorySlice({
     studioHistoryCanRedo, recordStudioHistoryUndoRedo, comipoActionBusyRef, currentPageIdRef,
     masterEditModeRef, masterEditMode, masterRef, restoreStudioSidecarDocument, studioTeamUnreadCommentIds,
     activePageIndex, activePage, activeSurfaceReviewLocked, collaborationLockMessage, pendingStrokeCommitsRef,
-    drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef
+    drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef, studioTeamComments
   } = editorNavigationCrdtSlice;
   const {
     elements, canvasH, canvasW, groups, animTimeline, elementById, activeElementsRef,
     activeSurfaceReviewLockedRef, scopedCanvasBoundaryRef, webtoonTheme, setWebtoonTheme, setBg, setBgGrad,
-    setCanvasH, setSceneSnapshotOpen, studioCommentViewDocument
+    setCanvasH, setSceneSnapshotOpen, studioCommentViewDocument, studioTeamCommentsWorkId
   } = artboardMacroSlice;
   const {
     setPendingSaveIntent, isMobile, propsSheetRef, titleInputRef, mobileSheetAutofocusTargetRef,
@@ -112,7 +112,7 @@ export function useAuthoringHistorySlice({
     setCurrentTemplate, panelGutter, panelSplitRatio, hasAutosave, setAutosaveRetryNonce,
     pendingUndoneStrokeCommitsRef, pendingStrokeRealtimeHistory, persistPendingStrokeEmergencyAutosaveRef,
     syncPendingStrokeSignal, setTool, setSelectedId, selectedId, setMarqueeIds, marqueeIds, selectedIdRef,
-    marqueeIdsRef, activeGroupIdRef
+    marqueeIdsRef, activeGroupIdRef, applyGroupSelectionState
   } = workspacePersistenceSlice;
   const {
     editing, drawingShortcutNotice, announceDrawingShortcut, color, strokeWidth, brushOpacity, brush,
@@ -164,7 +164,7 @@ export function useAuthoringHistorySlice({
   const {
     updateActivePage, publishStudioCrdtHistoryTransition, commit, commitPages, commitCoalesced
   } = pageCommitAndSharingSlice;
-  const { patchEl } = elementMutationSlice;
+  const { patchEl, applyPageMove } = elementMutationSlice;
   const {
     addEl, deleteLayerElements, completeSelectedGroupId, reorderSelectedElements
   } = layerAndSceneInsertionSlice;
@@ -295,6 +295,20 @@ export function useAuthoringHistorySlice({
       activeSurfaceReviewLocked, marqueeIds, elements, webtoonTheme,
       captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
       commit, setMarqueeIds, setSelectedId, setError,
+    });
+  }
+  /** 함께 고른 컷 둘을 하나로 합친다. 둘레를 잇는 계산은 처음 누를 때 불러온다. */
+  async function mergeSelectedCuts() {
+    const ticket = captureStudioMutationTicket();
+    const command = await import("../../canvas/studio-cut-merge-command").catch(() => null);
+    if (!command) {
+      setError(translateBilingualPair("studio.cutMerge", "컷 합치기를 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.", "Couldn't load the merge tool. Check your connection and try again."));
+      return;
+    }
+    await command.runStudioCutMerge({
+      selectedIds: marqueeIds, teamThreads: studioTeamCommentsWorkId ? studioTeamComments.threads : [],
+      isCurrent: () => canApplyStudioMutation(ticket), applyPageMove, announce: announceDrawingShortcut, reportError: setError,
+      select: (cutId) => applyGroupSelectionState({ activeGroupId: null, selectedId: cutId, marqueeIds: [] }),
     });
   }
   function moveLayer(id: string, dir: "up" | "down") {
@@ -640,7 +654,7 @@ export function useAuthoringHistorySlice({
     insertStockImage, splitFrameSelected, addFocusLines, addSpeedLines, yieldQuickStart, dismissQuickStart,
     openQuickComicWizard, dismissMobileHint, showMobileHint, openQuickStartMenu, openWorkMetadataStep,
     captureDeferredComipoAction, canApplyDeferredComipoAction, startFromExample, applyQuickComicInput,
-    applySceneSnapshot, removeSelected, studioAuthoringCommands, mergeSelectedBubbles, copySelectedElements,
+    applySceneSnapshot, removeSelected, studioAuthoringCommands, mergeSelectedBubbles, mergeSelectedCuts, copySelectedElements,
     cutSelectedElements, duplicateSelected, pasteStudioElementsFromClipboard, commitShotTag, commitPageMeta,
     metaEditPageId, setMetaEditPageId, flipSelected, nudgeSelected, reorder, alignSelected,
     rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, scopedHistory, undo, redo

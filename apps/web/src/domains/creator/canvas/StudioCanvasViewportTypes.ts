@@ -191,6 +191,7 @@ export interface StudioCanvasViewportHandlers {
   toggleSelectedElementsLocked: () => void;
   reorderSelectedElements: (direction: "front" | "back") => void;
   mergeSelectedBubbles: () => void;
+  mergeSelectedCuts: () => void;
   handleTutorialTry: (
     action: StudioTutorialTryAction,
     trigger: HTMLButtonElement,

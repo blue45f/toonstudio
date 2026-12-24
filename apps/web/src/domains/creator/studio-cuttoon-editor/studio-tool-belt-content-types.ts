@@ -227,6 +227,7 @@ export interface StudioToolBeltContentHandlers {
   toggleFullscreen: () => void;
   toggleMaximize: () => void;
   splitFrameSelected: (orientation: "horizontal" | "vertical") => void;
+  mergeSelectedCuts: () => void;
   toggleSelectedFrameDiagonal: () => void;
   undo: () => void;
   updateAiSettings: (next: StudioAiSettings) => void;
@@ -321,6 +322,8 @@ export interface StudioToolBeltContentProps {
   historyPanelOpen: boolean;
   isFullscreen: boolean;
   magicResizeStrategy: MagicResizeStrategy;
+  /** 함께 고른 요소들. 하나만 고르면 비어 있고, 그 요소는 `selected`에 있다. */
+  marqueeIds: readonly string[];
   masterEditMode: boolean;
   maximized: boolean;
   menu: StudioMenu | null;
