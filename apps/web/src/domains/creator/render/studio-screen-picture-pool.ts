@@ -148,6 +148,9 @@ const sum = <T>(items: Iterable<T>, value: (item: T) => number): number => {
 const isShown = ({ users }: Picture): boolean => users.size > 0;
 const shownPictures = (): readonly Picture[] => [...pictures.values()].filter(isShown);
 const heldPixels = ({ base, detail }: Picture): number => (base ? pixelsOf(base) : 0) + (detail ? pixelsOf(detail) : 0);
+const requestedPixels = (need: StudioPictureNeed | null): number =>
+  need ? Math.max(1, Math.round(need.area.width * need.share)) * Math.max(1, Math.round(need.area.height * need.share)) : 0;
+const plannedPixels = ({ base, request }: Picture): number => (base ? pixelsOf(base) : 0) + requestedPixels(request);
 const covers = (outer: StudioPictureArea, inner: StudioPictureArea): boolean =>
   outer.x <= inner.x && outer.y <= inner.y && outer.x + outer.width >= inner.x + inner.width && outer.y + outer.height >= inner.y + inner.height;
 
@@ -277,6 +280,8 @@ async function make(picture: Picture, work: DetailRequest | "base"): Promise<voi
     if (sheet !== null) {
       picture.base?.bitmap.close();
       picture.base = sheet;
+      // 새 바탕이 이미 배정된 자세한 그림의 자리를 먹으면, 다음 확대 조작을 기다리지 않고 다시 나눈다.
+      if (sum(shownPictures(), plannedPixels) > maxPixels() * ROUNDING) settleSoon();
     }
   } else {
     picture.made = work;
@@ -365,6 +370,7 @@ function settle(): void {
   const isMoving = performance.now() - lackingAt < SETTLE - 10;
   const slack = isMoving ? MOVING_SLACK : STUDIO_PICTURE_SLACK;
   const room = Math.max(0, maxPixels() - sum(shown, ({ base }) => (base ? pixelsOf(base) : 0)));
+  const overBudget = sum(shown, plannedPixels) > maxPixels() * ROUNDING;
   const spare = Math.sqrt(room / Math.max(1, sum(lacking, ({ picture, need }) => {
     const { width, height } = grow(need.area, MIN_MARGIN, picture);
     return width * height * need.share ** 2;
@@ -372,11 +378,13 @@ function settle(): void {
   for (const { picture, need } of lacking) {
     const share = need.share * Math.min(1, spare);
     const made = picture.request?.share ?? 0;
-    // 자리가 나서 더 자세히 만들 수 있거나, 자리를 나눠야 해서 줄일 것이 아니면 그대로 쓴다.
-    if (isMet(picture, need, slack) && share <= made * slack && (spare >= 1 || made <= share * slack)) continue;
+    const area = grow(need.area, Math.min(MAX_MARGIN, MIN_MARGIN * Math.max(1, spare)), picture);
+    // 평소에는 조금 더 자세한 그림을 그대로 쓰되, 실제로 자리가 모자라면 그 여유를 허용하지 않는다.
+    const mustShrink = overBudget && requestedPixels({ area, share }) < requestedPixels(picture.request);
+    if (!mustShrink && isMet(picture, need, slack) && share <= made * slack && (spare >= 1 || made <= share * slack)) continue;
     // 바탕이 아직 없거나, 자리가 모자라 바탕보다 나을 것이 별로 없다.
     if (picture.base === null || share <= picture.base.share * STUDIO_PICTURE_SLACK) { dropDetail(picture); continue; }
-    picture.request = { area: grow(need.area, Math.min(MAX_MARGIN, MIN_MARGIN * Math.max(1, spare)), picture), share, wantedShare: need.share };
+    picture.request = { area, share, wantedShare: need.share };
   }
   pump();
   if (isMoving) settleSoon();

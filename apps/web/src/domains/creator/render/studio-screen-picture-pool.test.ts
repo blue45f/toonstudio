@@ -788,6 +788,50 @@ describe("자세한 그림", () => {
     expect(decodes).toHaveLength(begun);
   });
 
+  it.each([false, true])("새 바탕이 들어와도 작은 기기의 자세한 그림 한도를 되찾는다 (resize=%s)", async (resize) => {
+    vi.stubGlobal("navigator", { deviceMemory: 4, maxTouchPoints: 5 });
+    const items = [picture(8192, 8192, 480_000), picture(8192, 8192, 480_000)];
+    const removes = await ready(...items);
+    for (const item of items) pool.noteStudioPictureNeed(item, { area: { x: 0, y: 0, width: 8192, height: 8192 }, share: 1 });
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    while (done < decodes.length) await decodes[done++]!.finish();
+    const limit = 67_108_864;
+    const held = () => bitmaps.filter(({ isClosed }) => !isClosed).reduce((sum, bitmap) => sum + bitmap.width * bitmap.height, 0);
+    expect(held()).toBeLessThanOrEqual(limit * 1.02);
+    const before = items.map(detailOf);
+    const later = picture(4096, 4096, 16_777_216);
+    const [removeLater] = await ready(later);
+    if (resize) pool.resizeStudioScreenPicture(later, later.wanted);
+    pool.noteStudioPictureNeed(later, null);
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    while (done < decodes.length) await decodes[done++]!.finish();
+    expect(held()).toBeLessThanOrEqual(limit * 1.02);
+    expect([...items, later].every(pool.isStudioScreenPictureReady)).toBe(true);
+    expect(before.every(closed)).toBe(true);
+    expect(items.every((item) => (detailOf(item)?.share ?? 0) > (baseOf(item)?.share ?? 1))).toBe(true);
+    const settledDecodes = decodes.length;
+    // 동일한 화면을 다시 그리거나 2%씩 작은 배율 변화가 일어나도 재디코드하지 않는다.
+    for (const item of items) pool.noteStudioPictureNeed(item, { area: { x: 0, y: 0, width: 8192, height: 8192 }, share: 0.98 });
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    expect(decodes).toHaveLength(settledDecodes);
+    const laterBase = baseOf(later);
+    removeLater!();
+    // 다시 가까운 화면으로 돌아오면 따뜻한 바탕을 재사용하거나, 공간이 부족해 내보낸 경우 안전하게 재생성한다.
+    const remount = copyOf(later);
+    const [removeRemount] = await ready(remount);
+    expect(pool.isStudioScreenPictureReady(remount)).toBe(true);
+    if (!closed(laterBase)) expect(baseOf(remount)).toBe(laterBase);
+    removeRemount!();
+    removes.forEach((remove) => remove());
+    vi.advanceTimersByTime(20_000);
+    await flushMicrotasks();
+    while (done < decodes.length) await decodes[done++]!.finish();
+    expect(bitmaps.every(({ isClosed }) => isClosed)).toBe(true);
+  });
+
   it("바탕보다 조금 나을 뿐이면 만들지 않는다", async () => {
     const item = picture(8000, 6000, 480_000 * 25);
     await ready(item);
