@@ -325,7 +325,7 @@ export function StudioInspectorBubbleAppearanceControls({
         </div>
       </div>
 
-      <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.textSizeLockPanel", "텍스트 크기 고정 패널을 여는 중...")} />}>
+      <Suspense fallback={<StudioPanelLoading label={bt("글자 맞추기를 여는 중...", "Opening text fit...")} />}>
         <StudioBubbleAutoShrinkPanel
           enabled={Boolean(selected.autoShrinkText)}
           minFontSize={
