@@ -1,6 +1,7 @@
 import { planStudioDeferredStrokeHistoryPrefixes } from "./studio-deferred-stroke-history-prefix";
 import { normalizeStudioProceduralSourceTransition, normalizeStudioProceduralDocumentTransition, studioAuthoringDocumentError } from "./studio-procedural-source-transition";
 import { registerStudioPendingStrokeCommitFlusher } from "./studio-pending-stroke-commit-flusher";
+import { createStudioWaitingStrokeOrder } from "./studio-waiting-stroke-order";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { noteStudioSliderHistoryHead, planStudioSliderHistoryEdit } from "../history/studio-slider-edit-key";
@@ -30,7 +31,6 @@ import {
 import {
   appendStudioPagesHistorySnapshot,
   mergeStudioPendingStrokeElements,
-  projectStudioPendingStrokes,
   stripStudioPendingStrokeEchoes,
   type StudioPagesHistoryAppendResult,
 } from "../workspace/pending-stroke-durability";
@@ -173,7 +173,7 @@ export interface StudioDeferredStrokeCommitEngineContext extends Pick<
     input: StudioHistoryJournalTransitionInput
   ) => void;
   readonly registerLiveStrokeGpuRequest: (strokeId: string, requestId: string) => boolean;
-  readonly setMaster: (next: SetStateAction<DocumentMaster<El>>) => void;
+  readonly setMaster: (next: SetStateAction<DocumentMaster<El>>) => boolean | void;
   readonly setPagesHi: (next: SetStateAction<number>) => void;
   readonly setPagesHistory: (next: SetStateAction<PageState[][]>) => void;
   readonly setSharedDocumentNotice: (notice: string | null) => void;
@@ -397,7 +397,7 @@ export function createStudioDeferredStrokeCommitEngine(
         setError(frozenStatus6Text("studio.frozenStatus6.deferred.masterLocatorForbidden", "문서 마스터에는 연결형 3D pass locator나 correction을 둘 수 없어요."));
         return false;
       }
-      setMaster((m) => withMasterElements(m, resolved)); // extraPatch는 마스터엔 개념 없음 — 무시
+      if (setMaster((m) => withMasterElements(m, resolved)) === false) return false; // extraPatch는 마스터엔 개념 없음 — 무시
       return true;
     }
     if (pageEditLocked) {
@@ -1002,13 +1002,8 @@ export function createStudioDeferredStrokeCommitEngine(
       Math.min(pagesHiRef.current, Math.max(0, currentHistory.length - 1))
     );
     const currentPages = currentHistory[currentHistoryIndex] ?? pages;
-    let rebasedNextPages = nextPages;
-    if (pendingBatch && options.pendingStrokePolicy !== "drop") {
-      rebasedNextPages = projectStudioPendingStrokes(nextPages, {
-        pageId: pendingBatch.pageId,
-        strokes: pendingBatch.strokes,
-      }).pagesList as PageState[];
-    }
+    if (pendingBatch) waitingStrokes.note(pendingBatch);
+    let rebasedNextPages = waitingStrokes.carryPages(nextPages, options.pendingStrokePolicy === "drop" ? pages : undefined);
     rebasedNextPages = normalizeStudioProceduralDocumentTransition(currentPages, rebasedNextPages);
     const workAssetReason = studioAuthoringDocumentError({ pagesList: rebasedNextPages }) ?? studioWorkAssetDocumentSourceTransitionReason(
       currentPages,
@@ -1057,9 +1052,13 @@ export function createStudioDeferredStrokeCommitEngine(
     setPagesHi(appended.historyIndex);
     return true;
   }
+  const waitingStrokes = createStudioWaitingStrokeOrder({
+    pendingStrokeCommitsRef, flushPendingStrokeCommitsRef, drawingRef, currentPageIdRef, activePageId: activePage.id, masterEditMode,
+    documentSaveInFlightRef, collaborationAccessRef, pageEditLocked, pagesHistoryRef, renderedPages: pages, readPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
+  });
   registerStudioPendingStrokeCommitFlusher(pagesHistoryRef, () => {
     if (!editorMountedRef.current || drawingRef.current || !pendingStrokeCommitsRef.current) return;
     flushPendingStrokeCommitsRef.current();
   });
-  return { commit, commitCoalesced, commitPages, expandDeferredStrokeCommitHistory, releaseCommittedInkSurfaceCounts, scheduleCommittedInkRetainedRetry, scheduleCommittedInkSurfaceHandoffRetry };
+  return { ...waitingStrokes.inOrder({ commit, commitCoalesced, commitPages, expandDeferredStrokeCommitHistory }), releaseCommittedInkSurfaceCounts, scheduleCommittedInkRetainedRetry, scheduleCommittedInkSurfaceHandoffRetry };
 }

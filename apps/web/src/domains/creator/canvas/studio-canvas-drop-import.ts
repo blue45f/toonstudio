@@ -544,7 +544,7 @@ export function dispatchStudioCanvasFileDrop(
   return plan.kind !== "none";
 }
 
-/** 검증된 다중 이미지 드롭 배치를 좌표를 조금씩 어긋나게 차례로 배치한다. */
+/** 놓은 이미지를 모두 읽은 뒤 조금씩 어긋나게 한 번에 넣는다. 한 장씩 넣으면 첫 장이 원고를 바꿔 나머지가 취소된다. */
 export async function placeStudioCanvasDroppedImages<TLoaded extends { readonly src: string; readonly width: number; readonly height: number; readonly isAnimatedGif?: boolean }>(
   images: readonly File[],
   rejectedCount: number,
@@ -552,26 +552,34 @@ export async function placeStudioCanvasDroppedImages<TLoaded extends { readonly 
   ops: {
     readonly loadImage: (file: File) => Promise<TLoaded>;
     readonly isScopeCurrent: () => boolean;
-    readonly placeAt: (loaded: TLoaded, point: { readonly x: number; readonly y: number }) => void;
+    /** 원고에 넣지 못하면 false. */
+    readonly placeAll: (images: readonly { readonly loaded: TLoaded; readonly point: { readonly x: number; readonly y: number } }[]) => boolean;
     readonly setNotice: (message: string) => void;
     readonly setError: (message: string) => void;
     readonly fallbackErrorMessage: string;
   },
 ): Promise<void> {
-  let placedCount = 0;
+  const messageOf = (err: unknown) => (err instanceof Error ? err.message : ops.fallbackErrorMessage);
+  const loadedImages: TLoaded[] = [];
+  const failures: string[] = [];
+  for (const imageFile of images) {
+    try {
+      loadedImages.push(await ops.loadImage(imageFile));
+    } catch (err) {
+      failures.push(messageOf(err));
+    }
+    if (!ops.isScopeCurrent()) return;
+  }
+  const placements = loadedImages.map((loaded, index) => ({ loaded, point: { x: origin.x + index * 24, y: origin.y + index * 24 } }));
   try {
-    for (const imageFile of images) {
-      const loaded = await ops.loadImage(imageFile);
-      if (!ops.isScopeCurrent()) return;
-      const offset = placedCount * 24;
-      ops.placeAt(loaded, { x: origin.x + offset, y: origin.y + offset });
-      placedCount += 1;
-    }
-    if (placedCount > 1 || rejectedCount > 0) {
-      ops.setNotice(studioCanvasDropMultiImageNotice(placedCount, rejectedCount));
-    }
+    if (placements.length > 0 && !ops.placeAll(placements)) return;
   } catch (err) {
-    ops.setError(err instanceof Error ? err.message : ops.fallbackErrorMessage);
+    failures.push(messageOf(err));
+  }
+  if (failures.length > 0) {
+    ops.setError(failures[0]!);
+  } else if (placements.length > 1 || rejectedCount > 0) {
+    ops.setNotice(studioCanvasDropMultiImageNotice(placements.length, rejectedCount));
   }
 }
 

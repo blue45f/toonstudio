@@ -1,3 +1,4 @@
+import { acrossStudioStrokes } from "../workspace/editor-scope";
 import type { ChangeEvent, Dispatch, MutableRefObject, SetStateAction } from "react";
 import { flushSync } from "react-dom";
 import type { StudioExportStageLike, StudioReadonlyRef } from "../canvas/studio-stage-handle-types";
@@ -432,7 +433,7 @@ export async function runStudioPickImageFile({
   const file = event.target.files?.[0];
   event.target.value = "";
   if (!file) return;
-  const mutationTicket = captureStudioMutationTicket();
+  const mutationTicket = acrossStudioStrokes(captureStudioMutationTicket());
   const insertionPlacement = nextAssetInsertionPlacement();
   try {
     const { src, width, height, isAnimatedGif, frames, frameFps, frameLoop } = await loadImageFile(file);

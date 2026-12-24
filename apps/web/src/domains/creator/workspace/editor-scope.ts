@@ -58,11 +58,17 @@ export interface StudioEditorMutationTicket
   extends Pick<StudioEditorInstanceScope, "authScopeKey" | "workId"> {
   accessGeneration: number;
   documentGeneration: number;
+  /** 그 사이에 새 획만 더해졌다면 그대로 넣어도 되는 작업. `acrossStudioStrokes`로 표시한다. */
+  acrossStrokes?: true;
 }
+
+/** `from`부터 `to`까지의 문서 세대에는 획이 더해지기만 했다. 다른 변경이 세대를 올리면 `to`가 어긋나 효력을 잃는다. */
+export interface StudioStrokeOnlyGenerations { readonly from: number; readonly to: number }
 
 export interface StudioEditorMutationState extends StudioEditorAsyncScope {
   accessGeneration: number;
   documentGeneration: number;
+  strokesOnly?: StudioStrokeOnlyGenerations;
   locked: boolean;
 }
 
@@ -114,8 +120,21 @@ export function isStudioEditorMutationContinuationAllowed(
     isStudioEditorAsyncScopeCurrent(ticket, current) &&
     !current.locked &&
     ticket.accessGeneration === current.accessGeneration &&
-    ticket.documentGeneration === current.documentGeneration
+    (ticket.documentGeneration === current.documentGeneration ||
+      (ticket.acrossStrokes === true &&
+        current.strokesOnly?.to === current.documentGeneration &&
+        ticket.documentGeneration >= current.strokesOnly.from &&
+        ticket.documentGeneration <= current.strokesOnly.to))
   );
+}
+
+/**
+ * 획은 손을 멈춘 지 2초 뒤에야 원고에 들어가므로, 파일을 읽는 사이에 원고가 바뀐 것처럼 보인다.
+ * 새 요소를 얹거나 한 요소만 고치는 작업은 획이 더해져도 결과가 같으니 이 표를 쓴다.
+ * 페이지 전체를 읽어 계산하거나 원고를 통째로 바꾸는 작업에는 쓰지 않는다.
+ */
+export function acrossStudioStrokes<Ticket>(ticket: Ticket): Ticket & { acrossStrokes: true } {
+  return { ...ticket, acrossStrokes: true };
 }
 
 /**
