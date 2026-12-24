@@ -24,9 +24,9 @@ import { fitStudioMannequinCameraToBounds } from "./studio-mannequin-camera-fram
 import { resolveStudioMannequinSurfaceMode, type StudioMannequinHandState, type StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
 import { StudioMannequinWebglUnavailableError, probeStudioMannequinWebgl2Support } from "./studio-mannequin-webgl-probe";
 import { attachStudioMannequinCanvasInputListeners } from "./studio-mannequin-webgl-context";
-import { solveStudioMannequinTwoBoneIk } from "./studio-mannequin-ik";
+import { dragStudioMannequinLimb } from "./studio-mannequin-limb-drag";
 import {
-  buildStudioMannequinSpec, clampStudioMannequinJointRotation, getStudioMannequinJointLimit,
+  buildStudioMannequinSpec, clampStudioMannequinJointRotation,
   type StudioMannequinChainSpec, type StudioMannequinJointId,
   type StudioMannequinMaterialStyle, type StudioMannequinSpec, type StudioMannequinVec3,
 } from "./studio-mannequin-model";
@@ -737,65 +737,17 @@ export function createStudioMannequinScene(
     figure.applyPose(read);
   }
 
-  function solveChainToward(
+  function dragLimbToward(
     figure: StudioMannequinSceneFigure,
     chain: StudioMannequinChainSpec,
-    worldTarget: THREE.Vector3,
+    start: StudioMannequinPose,
+    targetWorld: THREE.Vector3,
   ): void {
-    const activeLocks = figure.id === "lead" ? jointLocks : {};
-    if (activeLocks[chain.rootJointId] && activeLocks[chain.midJointId]) return;
-
-    const figureJoints = figure.joints();
-    const upperJoint = figureJoints.get(chain.rootJointId);
-    const midJoint = figureJoints.get(chain.midJointId);
-    const parent = upperJoint?.parent;
-    if (!upperJoint || !midJoint || !parent) return;
-
-    parent.updateWorldMatrix(true, false);
-    const parentInverse = parent.matrixWorld.clone().invert();
-    const rootLocal = upperJoint.position.clone();
-    const targetLocal = worldTarget.clone().applyMatrix4(parentInverse);
-
-    midJoint.updateWorldMatrix(true, false);
-    const midLocal = new THREE.Vector3()
-      .setFromMatrixPosition(midJoint.matrixWorld)
-      .applyMatrix4(parentInverse);
-    const axis = targetLocal.clone().sub(rootLocal);
-    const midOffset = midLocal.clone().sub(rootLocal);
-    const bendLever = axis.lengthSq() > 1e-12
-      ? midOffset.clone().sub(axis.clone().multiplyScalar(midOffset.dot(axis) / axis.lengthSq()))
-      : midOffset;
-    const effector = figureJoints.get(chain.effectorJointId);
-    const measuredUpper = midLocal.distanceTo(rootLocal);
-    const measuredLower = effector?.getWorldPosition(new THREE.Vector3()).applyMatrix4(parentInverse).distanceTo(midLocal);
-    const projected = perspectiveExaggeration.get().strength > 0;
-    const upperLength = projected && measuredUpper > 1e-7 ? measuredUpper : chain.upperLength;
-    const lowerLength = projected && measuredLower !== undefined && measuredLower > 1e-7 ? measuredLower : chain.lowerLength;
-    const chainScale = upperLength + lowerLength;
-    const pole = bendLever.lengthSq() > (chainScale * 0.02) ** 2
-      ? midLocal
-      : rootLocal.clone().add(toVec3(chain.poleHint).multiplyScalar(chainScale));
-
-    const upperLimit = getStudioMannequinJointLimit(chain.rootJointId);
-    const lowerLimit = getStudioMannequinJointLimit(chain.midJointId);
-    const solved = solveStudioMannequinTwoBoneIk(
-      {
-        root: [rootLocal.x, rootLocal.y, rootLocal.z],
-        target: [targetLocal.x, targetLocal.y, targetLocal.z],
-        pole: [pole.x, pole.y, pole.z],
-        upperLength,
-        lowerLength,
-        hingeSign: chain.hingeSign,
-      },
-      {
-        upper: { x: upperLimit.x, y: upperLimit.y, z: upperLimit.z },
-        lower: { x: lowerLimit.x, y: lowerLimit.y, z: lowerLimit.z },
-      },
-    );
-
-    if (!activeLocks[chain.rootJointId]) upperJoint.rotation.set(...solved.upperEuler);
-    if (!activeLocks[chain.midJointId]) midJoint.rotation.set(...solved.lowerEuler);
-    syncFigureRhythmAndBulge(figure);
+    dragStudioMannequinLimb({
+      joints: figure.joints(), chain, start, targetWorld, locks: figure.id === "lead" ? jointLocks : {},
+      shoulderFollows: scapulohumeralRhythmEnabled && !importedModels.getState(),
+    });
+    figure.applyPose(figure.readPose());
   }
 
   function commitFigurePose(figureId: StudioMannequinFigureId): void {
@@ -936,7 +888,7 @@ export function createStudioMannequinScene(
       event.preventDefault();
       return;
     }
-    if (!draggingChain || event.pointerId !== dragPointerId) return;
+    if (!draggingChain || !dragStartPose || event.pointerId !== dragPointerId) return;
     const figure = figureById(draggingFigureId);
     if (!figure) return;
     const pr = dragPaneRect ?? { left: 0, top: 0, width: viewWidth, height: viewHeight };
@@ -946,7 +898,7 @@ export function createStudioMannequinScene(
     );
     raycaster.setFromCamera(pointerNdc, dragCamera);
     if (!raycaster.ray.intersectPlane(dragPlane, dragPoint)) return;
-    solveChainToward(figure, draggingChain, dragPoint);
+    dragLimbToward(figure, draggingChain, dragStartPose, dragPoint);
     invalidate();
     event.preventDefault();
   }

@@ -86,6 +86,20 @@ export function aimStudioVrmLowerLimb(
     : direction;
 }
 
+/**
+ * 손·발이 닿는 범위의 한가운데에서 `direction`까지 팔다리를 곧장 돌리는 회전. 두 방향의 회전을 이으면 어느 길로 끌어도 같은
+ * 자리에서 같은 자세가 된다. 왼쪽 팔다리는 `outward`가 1, 관절이 -Z를 앞으로 보면 `front`가 -1이다.
+ */
+export function swingStudioLimbFromReachCenter(
+  kind: StudioVrmLimbBendInput["kind"],
+  outward: 1 | -1,
+  front: 1 | -1,
+  direction: THREE.Vector3,
+): THREE.Quaternion {
+  const [x, y, z] = kind === "hand" ? ARM_REACH_CENTER : LEG_REACH_CENTER;
+  return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(x * outward, y, z * front).normalize(), direction);
+}
+
 export function carryStudioVrmLimbBend(input: StudioVrmLimbBendInput): StudioVrmLimbBend | null {
   const { start, middle, end, target, upperRotation, parentRotation } = input;
   const upper = middle.clone().sub(start);
@@ -96,11 +110,9 @@ export function carryStudioVrmLimbBend(input: StudioVrmLimbBendInput): StudioVrm
   const front = input.modelFacesBack ? -1 : 1;
   const outward = upper.clone().applyQuaternion(upperRotation.clone().invert()).x < 0 ? -1 : 1;
   const inParent = ([x, y, z]: readonly [number, number, number]) => new THREE.Vector3(x * outward, y, z * front);
-  const center = inParent(input.kind === "hand" ? ARM_REACH_CENTER : LEG_REACH_CENTER).normalize();
-  /** 닿는 범위의 한가운데에서 `direction`까지 팔다리를 곧장 돌리는 회전. */
   const swing = (direction: THREE.Vector3) => {
     const local = direction.clone().applyQuaternion(parentRotation.clone().invert());
-    return parentRotation.clone().multiply(new THREE.Quaternion().setFromUnitVectors(center, local));
+    return parentRotation.clone().multiply(swingStudioLimbFromReachCenter(input.kind, outward, front, local));
   };
   const swingBefore = swing(axis);
   const carry = swing(nextAxis).multiply(swingBefore.clone().invert());

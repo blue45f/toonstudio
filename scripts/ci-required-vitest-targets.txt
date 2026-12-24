@@ -1075,6 +1075,7 @@ apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-tex
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-hand-pose-adapter.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-hand-tracking.test.ts
+apps/web/src/domains/creator/scene-3d/studio-mannequin-limb-drag.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-photo-pose-apply.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-tracked-pose.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-webcam-tracking.test.ts
