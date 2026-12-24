@@ -402,3 +402,19 @@ describe("생성형 AI를 꺼 두었을 때의 ComfyUI 접수", () => {
     expect(fetcher.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([["http://localhost:8188/history/job-1", undefined]]);
   });
 });
+
+describe("생성형 AI를 꺼 두었을 때의 작가 서버", () => {
+  afterEach(() => { setGenerativeAiOn(true); });
+
+  it("글과 영상을 만드는 요청은 보내지 않고, 서버 확인은 그대로 한다", async () => {
+    const send = vi.fn<ScenarioFetchFn>(async () => json({ data: [{ id: "example-model" }] }));
+    eligibility.allowed = false; setGenerativeAiOn(false);
+    try {
+      const turnedOff = { ok: false, reasonKo: generativeAiOffMessage() };
+      expect(await executeLiveLlmCompletion(llm, send)).toEqual(turnedOff);
+      expect(await executeLiveT2vShotRender({ t2vBaseUrl: "https://video.example/v1", bearerToken: "", prompt: "비 오는 거리", seed: 1, durationSec: 4 }, send)).toEqual(turnedOff);
+      expect(send).not.toHaveBeenCalled();
+      expect((await probeScenarioEndpoint("llm", "https://different.example/v1", "", send)).status).toBe("online");
+    } finally { eligibility.allowed = true; }
+  });
+});

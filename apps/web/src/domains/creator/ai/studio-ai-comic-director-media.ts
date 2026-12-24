@@ -1,3 +1,5 @@
+import { generativeAiOffMessage, generativeAiOffSignal, isGenerativeAiOffError, isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import {
   dataUrlToBlob,
   isStudioAiConfigured,
@@ -206,6 +208,8 @@ export async function repairStudioAiComicImageRegion(input: {
   /** 마스크 뒤집기와 결과 합성에 쓰는 픽셀 입출력(기본: 브라우저 캔버스). */
   readonly io?: StudioAiComicRepairImageIo;
 }): Promise<StudioAiResult<StudioAiComicRepairResult>> {
+  const turnedOff = () => ({ ok: false, code: "http_error", error: generativeAiOffMessage() }) as const;
+  if (!isGenerativeAiOn()) return turnedOff();
   const capabilities = inspectStudioAiComicRepairCapabilities(input.settings);
   if (!capabilities.maskEdit) {
     return {
@@ -296,10 +300,11 @@ export async function repairStudioAiComicImageRegion(input: {
         method: "POST",
         headers: { Authorization: `Bearer ${input.settings.apiKey}` },
         body: form,
-        ...(input.signal ? { signal: input.signal } : {}),
+        signal: generativeAiOffSignal(input.signal),
       },
     );
   } catch (error) {
+    if (isGenerativeAiOffError(error)) return turnedOff();
     return {
       ok: false,
       code: "network_error",
