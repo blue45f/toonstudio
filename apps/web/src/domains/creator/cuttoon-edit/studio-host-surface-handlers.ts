@@ -2,6 +2,8 @@ import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 import { insertStudioMannequinResult } from "./studio-mannequin-result-insertion";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
+import type { Stage } from "konva/lib/Stage";
+import type { StudioStageDocumentGeometry } from "../canvas/studio-stage-document-view";
 import type { StudioCanvasViewportHandlers } from "../canvas/StudioCanvasViewport";
 import { createStudioLayerCompHandlers } from "../layer/createStudioLayerCompHandlers";
 import {
@@ -54,7 +56,7 @@ export function buildStudioLayerCompHandlers<Ticket>({
   captureStudioMutationTicket, canApplyStudioMutation, studioCrdtDocumentRef,
   studioLiveRoomRef, studioCrdtSceneRuntimeRef, beginLiveResourceEditAsync,
   studioLiveMutationGenerationRef, studioLiveHeldResourcesRef, endLiveResourceEdit,
-  setPagesHistoryState, getStageDataUrl, announceDrawingShortcut,
+  setPagesHistoryState, getExportStage, announceDrawingShortcut,
 }: {
   readonly pendingStrokeCommitsRef: MutableRefObject<unknown>;
   readonly flushPendingStrokeCommitsRef: MutableRefObject<() => boolean>;
@@ -79,7 +81,8 @@ export function buildStudioLayerCompHandlers<Ticket>({
   readonly studioLiveHeldResourcesRef: MutableRefObject<StudioLayerCompLeaseInput["resources"]>;
   readonly endLiveResourceEdit: Parameters<typeof captureStudioLayerCompLeaseRelease>[1];
   readonly setPagesHistoryState?: Dispatch<SetStateAction<PageState[][]>>;
-  readonly getStageDataUrl?: () => string | null;
+  /** 레이어 보기를 떠낼 무대와, 문서의 크기와 보는 배율. */
+  readonly getExportStage?: () => Readonly<{ stage: Stage; geometry: StudioStageDocumentGeometry }> | null;
   readonly announceDrawingShortcut?: (message: string) => void;
 }) {
   const baseHandlers = createStudioLayerCompHandlers<Ticket>({
@@ -112,13 +115,13 @@ export function buildStudioLayerCompHandlers<Ticket>({
   return {
     ...baseHandlers,
     onBatchExportLayerComps: async (jobs: readonly { readonly compId: string; readonly fileName: string; readonly compName: string }[]) => {
-      if (!jobs.length || !setPagesHistoryState || !getStageDataUrl || !prepareBatchSafe()) return;
+      if (!jobs.length || !setPagesHistoryState || !getExportStage || !prepareBatchSafe()) return;
       const hi = pagesHiRef.current;
       const snapshot = pagesHistoryRef.current[hi] ?? pages;
       const activeId = currentPageIdRef.current;
       const page = snapshot.find((candidate) => candidate.id === activeId);
       if (!page || !(page.layerComps?.length)) return;
-      const { executeLayerCompsBatchExport } = await import("../layer/studio-layer-comp-batch-export");
+      const { captureStudioLayerCompImage, executeLayerCompsBatchExport } = await import("../layer/studio-layer-comp-batch-export");
       const updatePageVisibility = (nextElements: El[], nextGroups: LayerGroup[]) => {
         setPagesHistoryState((prev) => prev.map((entry, idx) => (idx === hi
           ? entry.map((candidate) => (candidate.id === activeId ? { ...candidate, elements: nextElements, groups: nextGroups } : candidate))
@@ -130,9 +133,13 @@ export function buildStudioLayerCompHandlers<Ticket>({
         elements: page.elements,
         groups: page.groups ?? [],
         applySnapshotWithoutHistory: updatePageVisibility,
-        captureStageDataUrl: () => getStageDataUrl(),
+        captureStageDataUrl: () => {
+          const target = getExportStage();
+          return target && captureStudioLayerCompImage(target.stage, target.geometry);
+        },
       });
-      announceDrawingShortcut?.(`레이어 보기 ${result.exportedCount}개를 내보냈어요.`);
+      const missed = jobs.length - result.exportedCount;
+      announceDrawingShortcut?.(`레이어 보기 ${result.exportedCount}개를 내보냈어요.${missed > 0 ? ` ${missed}개는 그림을 다 그리지 못해 내보내지 않았어요.` : ""}`);
     },
   };
   function prepareBatchSafe(): boolean {

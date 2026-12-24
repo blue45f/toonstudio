@@ -4,21 +4,21 @@ import { buildStudioLayerCompHandlers } from "../../cuttoon-edit/studio-host-sur
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
 import type { FilterBrushStateSlice } from "./useFilterBrushStateSlice";
-import type { QuickStartViewportSlice } from "./useQuickStartViewportSlice";
 import type { DocumentDropSlice } from "./useDocumentDropSlice";
+import type { CanvasToolsAndExportSlice } from "./useCanvasToolsAndExportSlice";
 import type { PageCommitAndSharingSlice } from "./usePageCommitAndSharingSlice";
 
 export interface LayerCompSliceDeps {
   readonly editorNavigationCrdtSlice: EditorNavigationCrdtSlice;
   readonly artboardMacroSlice: ArtboardMacroSlice;
   readonly filterBrushStateSlice: FilterBrushStateSlice;
-  readonly quickStartViewportSlice: QuickStartViewportSlice;
   readonly documentDropSlice: DocumentDropSlice;
+  readonly canvasToolsAndExportSlice: CanvasToolsAndExportSlice;
   readonly pageCommitAndSharingSlice: PageCommitAndSharingSlice;
 }
 
 export function useLayerCompSlice({
-  editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, quickStartViewportSlice, documentDropSlice, pageCommitAndSharingSlice
+  editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, documentDropSlice, canvasToolsAndExportSlice, pageCommitAndSharingSlice
 }: LayerCompSliceDeps) {
   const {
     setError, studioLiveRoomRef, studioLiveMutationGenerationRef, studioLiveHeldResourcesRef,
@@ -29,8 +29,8 @@ export function useLayerCompSlice({
   } = editorNavigationCrdtSlice;
   const { activeSurfaceReviewLockedRef } = artboardMacroSlice;
   const { announceDrawingShortcut } = filterBrushStateSlice;
-  const { effScale } = quickStartViewportSlice;
   const { stageRef } = documentDropSlice;
+  const { stageDocumentGeometryRef } = canvasToolsAndExportSlice;
   const { commit } = pageCommitAndSharingSlice;
 
   const studioLayerCompHandlers = buildStudioLayerCompHandlers({
@@ -40,7 +40,7 @@ export function useLayerCompSlice({
     captureStudioMutationTicket, canApplyStudioMutation, studioCrdtDocumentRef, studioLiveRoomRef,
     studioCrdtSceneRuntimeRef, beginLiveResourceEditAsync, studioLiveMutationGenerationRef,
     studioLiveHeldResourcesRef, endLiveResourceEdit, setPagesHistoryState,
-    getStageDataUrl: () => stageRef.current?.toDataURL({ pixelRatio: 1 / Math.max(effScale, 0.25) }) ?? null, announceDrawingShortcut,
+    getExportStage: () => stageRef.current && { stage: stageRef.current, geometry: stageDocumentGeometryRef.current }, announceDrawingShortcut,
   });
   return { studioLayerCompHandlers } as const;
 }

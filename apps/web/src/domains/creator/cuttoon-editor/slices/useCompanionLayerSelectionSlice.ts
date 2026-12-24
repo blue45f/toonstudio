@@ -17,6 +17,7 @@ import { studioLinked3dPassDestructiveEditReason } from "../../workspace/linked-
 import { useStudioCompanionRuntime } from "../../studio-page-companion-runtime";
 import { studioPaperVectorDocumentIneligibilityReason } from "../../brush/studio-paper-vector-eligibility";
 import { readStudioStageInDocumentView } from "../../canvas/studio-stage-document-view";
+import { hasPendingStudioScreenPictures } from "../../render/studio-screen-picture-pool";
 import type { WatermarkSettings } from "../../publishing/watermark";
 import { pruneStudioGpuPendingAuthority } from "../../render/studio-webgpu-pending-authority";
 import { studioWorkAssetDestructiveEditReason } from "../../project/work-asset-edit-guard";
@@ -320,7 +321,8 @@ export function useCompanionLayerSelectionSlice({
     // 초크 포인트를 지나 문서 전체 스테이지에서 읽는다(보기 전용 회전·반전도 함께 정규화된다).
     captureNavigatorCanvas: (maximumLongestEdge) => {
       const stage = stageRef.current;
-      if (!stage) return null;
+      // 아직 보이지 않는 그림이 있으면 빠진 채로 떠내지 않는다. 부르는 쪽이 조금 뒤에 다시 부른다.
+      if (!stage || hasPendingStudioScreenPictures()) return null;
       const geometry = stageDocumentGeometryRef.current;
       return readStudioStageInDocumentView(stage, geometry, () => {
         const longestEdge = Math.max(1, stage.width(), stage.height());

@@ -4,9 +4,15 @@
  * triggers browser download using deterministic comp filenames, and always restores the
  * active document's layer/group visibility without polluting the undo stack.
  */
+import { findStudioStageDocument, readStudioStageDocumentOnly } from "../canvas/studio-stage-document-only";
+import { readStudioStageInDocumentView, type StudioStageDocumentGeometry } from "../canvas/studio-stage-document-view";
+import { snapshotStudioMountedRasterImagePresentations, waitForStudioRasterImagePresentations } from "../render/studio-raster-image-presentation";
+import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
+import { applyLayerComp, type StudioLayerComp } from "./studio-layer-comps";
+
+import type { Stage } from "konva/lib/Stage";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
-import { applyLayerComp, type StudioLayerComp } from "./studio-layer-comps";
 
 export interface LayerCompBatchExportJob {
   readonly compId: string;
@@ -40,6 +46,31 @@ function defaultWaitForPaint(): Promise<void> {
     return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   }
   return Promise.resolve();
+}
+
+/** 이만큼(ms) 기다려도 그림이 다 그려지지 않으면 그 보기는 내보내지 않는다. */
+const PICTURE_WAIT = 15_000;
+
+/** 방금 켠 레이어의 그림까지 모두 그려지기를 기다린다. 끝내 그려지지 않으면 거짓이다. */
+async function waitForPictures(stage: Stage): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => { controller.abort(); }, PICTURE_WAIT);
+  try {
+    await waitForStudioRasterImagePresentations(snapshotStudioMountedRasterImagePresentations(), () => { stage.batchDraw(); }, controller.signal);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 무대에 그린 문서를 원래 크기로 떠낸다. 보기를 돌리거나 확대해 두었어도 같고, 격자나 선택 장식은 빠진다. 그림이 빠질 것 같으면 null이다. */
+export async function captureStudioLayerCompImage(stage: Stage, geometry: StudioStageDocumentGeometry): Promise<string | null> {
+  if (!await waitForPictures(stage)) return null;
+  const read = () => readStudioStageInDocumentView(stage, { ...geometry, capturePixelRatio: 1 }, () => stage.toDataURL({ pixelRatio: 1 / geometry.effectiveScale }));
+  const document = findStudioStageDocument(stage);
+  return document ? readStudioStageDocumentOnly(stage, document, { paper: true }, read) : read();
 }
 
 function applyCompToPageSnapshot(
@@ -91,6 +122,8 @@ export async function executeLayerCompsBatchExport(
   const triggerDownload = input.triggerDownload ?? defaultTriggerDownload;
   const waitForPaint = input.waitForPaint ?? defaultWaitForPaint;
   const fileNames: string[] = [];
+  // 켜진 레이어의 큰 그림은 화면용으로 줄인 그림을 기다리느라 늦게 보인다. 내보내는 동안에는 원본으로 바로 보인다.
+  const releaseScreenPictures = holdStudioScreenPictures();
 
   try {
     for (const job of input.jobs) {
@@ -109,5 +142,6 @@ export async function executeLayerCompsBatchExport(
   } finally {
     input.applySnapshotWithoutHistory(originalElements, originalGroups);
     await waitForPaint();
+    releaseScreenPictures();
   }
 }
