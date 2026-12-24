@@ -33,6 +33,12 @@ V12 로컬 제품 데이터의 구조화 metadata/manifest 권위는 다음 SQLi
   + app-lifetime shared handle: acquireStudioLocalDatabase()
 ```
 
+배포본 3.53의 SAH-pool 파일 층은 예약 잠금이 늘 있다고 답해서, 끊긴 트랜잭션의 저널을 SQLite가 되돌리지
+않았다. 저장하는 도중에 탭이 죽으면 이미지가 깨졌고, 다음에 열 때 데이터베이스를 비웠다.
+`patches/@sqlite.org__sqlite-wasm@3.53.0-build1.patch`가 실제 잠금을 답하게 고친다. 업스트림은 3.54에서
+고쳤으므로 버전을 올릴 때 이 패치를 지운다. `local-database-interrupted-write.test.ts`가 저장 하나를 쓰는
+순간마다 끊어 앞이나 새 저장본이 온전히 남는지 지킨다.
+
 ### 책임 분리
 
 - ToonStudio 소유: stable IR/JSON schema, command sequence, CRC32, A/B snapshot 선택, 손상 절단,
