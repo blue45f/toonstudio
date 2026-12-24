@@ -6,8 +6,6 @@
  * 3) Rights BOM 상업 라이선스 충돌(NC/GPL/AGPL/비상업 전용) 자동 차단
  */
 
-import { resolveJosa } from "@/shared/lib/resolve-josa";
-
 export type ExportCommercialMode = "commercial" | "personal-preview";
 
 export interface PreflightBubbleBox {
@@ -128,7 +126,7 @@ export function runCommercialPreflightGate(
           severity: "blocker",
           category: "rights-bom",
           targetId: asset.assetId,
-          messageKo: resolveJosa(`상업 출고 불가 라이선스(${asset.licenseCode}) 소재 '${asset.name}'이(가) 포함되어 있어요. 교체하거나 비상업 미리보기로 전환하세요.`),
+          messageKo: `상업 출고 불가 라이선스(${asset.licenseCode})인 '${asset.name}' 소재가 포함되어 있어요. 교체하거나 비상업 미리보기로 전환하세요.`,
         });
       }
     }

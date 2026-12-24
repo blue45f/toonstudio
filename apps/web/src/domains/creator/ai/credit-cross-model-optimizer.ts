@@ -441,7 +441,7 @@ function resolveSingleCrossModelStage(
       substitutedFromServiceId: stage.primaryServiceId,
       substitutedFromLabelKo: primarySpec.shortLabelKo,
       statusLabelKo: "대체 풀 전환",
-      substitutionReasonKo: resolveJosa(`${primarySpec.shortLabelKo} 차단선·소진 → 추가 결제 없이 ${fallbackSpec.shortLabelKo}(으)로 대체`),
+      substitutionReasonKo: `${primarySpec.shortLabelKo} 차단선·소진 → 추가 결제 없이 ${fallbackSpec.shortLabelKo} 쪽으로 대체`,
     });
   }
 

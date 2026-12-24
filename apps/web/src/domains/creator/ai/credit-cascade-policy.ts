@@ -286,7 +286,7 @@ export function resolveThreeTierExecutionPlan(
       zeroPaidOverageEnforced: state.blockPaidOverage,
       safetyCutoffPercent: null,
       headlineKo: `1순위 내 키(${state.tier1UserByok.providerLabelKo})를 최우선으로 실행해요`,
-      sublineKo: resolveJosa(`내 키 한도 도달 시 ${nextFallbackLabelKo}(으)로 끊김 없이 이어가요.`),
+      sublineKo: `내 키 한도 도달 시 ${nextFallbackLabelKo} 쪽으로 끊김 없이 이어가요.`,
       nextFallbackLabelKo,
       availableTier2Count,
       totalTier2Count,
@@ -340,7 +340,7 @@ export function resolveThreeTierExecutionPlan(
       zeroPaidOverageEnforced: state.blockPaidOverage,
       safetyCutoffPercent: pool.safetyCutoffPercent,
       headlineKo: `2순위 ${spec.labelKo} 고품질 풀로 실행 중`,
-      sublineKo: resolveJosa(`안전 차단선 ${pool.safetyCutoffPercent}% 도달 시 유료 초과 과금(₩0)을 막고 ${nextFallbackLabelKo}(으)로 자동 전환해요.`),
+      sublineKo: `안전 차단선 ${pool.safetyCutoffPercent}% 도달 시 유료 초과 과금(₩0)을 막고 ${nextFallbackLabelKo} 쪽으로 자동 전환해요.`,
       nextFallbackLabelKo,
       availableTier2Count,
       totalTier2Count,
@@ -440,7 +440,7 @@ export function advanceCascadeOnExhaustion(
     nextTier: nextPlan.activeTier,
     nextTargetLabelKo,
     blockedPaidOverage: true,
-    summaryKo: resolveJosa(`${spec.labelKo} ${reasonLabelKo} → 추가 과금(₩0) 차단 후 ${nextTargetLabelKo}(으)로 자동 전환했어요.`),
+    summaryKo: `${spec.labelKo} ${reasonLabelKo} → 추가 과금(₩0) 차단 후 ${nextTargetLabelKo} 쪽으로 자동 전환했어요.`,
     timestampIso: nowIso,
   });
 

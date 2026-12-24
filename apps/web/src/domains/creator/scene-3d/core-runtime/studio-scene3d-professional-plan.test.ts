@@ -211,7 +211,7 @@ describe("Studio Scene3D professional plan", () => {
     expect(plan.editorReady).toBe(true);
     expect(plan.assets[0]?.status).toBe("review");
     expect(plan.productionReady).toBe(false);
-    expect(plan.blockers.join(" ")).toContain("production 승격 전 품질·성능 검토");
+    expect(plan.blockers.join(" ")).toContain("자산은 production 승격 전 품질·성능 검토");
   });
 
   it("keeps the Three WebGL editor usable when specialist FX is unavailable", () => {

@@ -211,7 +211,7 @@ export function StudioRustExpansionArchitectPanel(
     const meta = EXPANSION_PLATFORM_PROFILES.find((item) => item.id === nextPlatform);
     applySelection(
       targetPhase, nextPlatform,
-      resolveJosa(`대상 플랫폼을 ${meta?.shortLabelKo ?? nextPlatform}(으)로 전환해 주소공간과 폴백 경로를 재계산했다.`),
+      `대상 플랫폼을 ${meta?.shortLabelKo ?? nextPlatform} 쪽으로 전환해 주소공간과 폴백 경로를 재계산했다.`,
       `Switched target platform to ${meta?.shortLabelEn ?? nextPlatform} and recomputed address space & fallbacks.`,
     );
   };

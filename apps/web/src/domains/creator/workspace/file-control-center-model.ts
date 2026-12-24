@@ -2,8 +2,6 @@ import { STUDIO_INTERCHANGE_CAPABILITIES } from "../studio-interchange-capabilit
 
 import type { StudioInterchangeCapability } from "../studio-interchange-capabilities";
 
-import { resolveJosa } from "@/shared/lib/resolve-josa";
-
 export type StudioFileControlActionId =
   | "archive-copy"
   | "archive-recovery"
@@ -251,15 +249,15 @@ function summaryFor(
   }
   switch (tier) {
     case "native":
-      return resolveJosa(`${capability.label}은(는) 프로젝트 구조와 포함된 소재를 그대로 옮기고 복구하는 정식 경로예요.`);
+      return `${capability.label} 형식은 프로젝트 구조와 포함된 소재를 그대로 옮기고 복구하는 정식 경로예요.`;
     case "structured":
-      return resolveJosa(`${capability.label}은(는) 가져올 수 있지만 원본 앱 전용 기능은 바뀌거나 빠질 수 있어요.`);
+      return `${capability.label} 형식은 가져올 수 있지만 원본 앱 전용 기능은 바뀌거나 빠질 수 있어요.`;
     case "bridge":
       return `${capability.label} 가져오기는 아직 화면에 다 연결되지 않았거나, 브라우저 환경에 따라 동작이 달라져요.`;
     case "blocked":
       return `${capability.label} 파일이 한 파일당 용량 한도를 넘었어요.`;
     case "unsupported":
-      return resolveJosa(`${capability.label}은(는) 아직 직접 가져올 수 없어요.`);
+      return `${capability.label} 형식은 아직 직접 가져올 수 없어요.`;
   }
 }
 

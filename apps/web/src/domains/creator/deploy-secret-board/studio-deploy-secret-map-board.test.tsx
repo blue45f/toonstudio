@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { findJosaMarks } from "@/shared/lib/resolve-josa";
+
 import {
   DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT,
   MetadataGuardError,
@@ -208,6 +210,8 @@ describe("deploy-secret-map-model P0/P1/P2 하드닝 가드 및 계산", () => {
     const rtAlert = summary.driftAlerts.find((a) => a.code === "pair-fingerprint-mismatch");
     expect(rtAlert?.messageKo).toContain("실시간 협업");
     expect(rtAlert?.messageKo).not.toContain("/api/* 403");
+    // 키 이름은 늘 영문이라 조사를 고를 수 없다.
+    for (const alert of summary.driftAlerts) expect(findJosaMarks(alert.messageKo), alert.messageKo).toEqual([]);
 
     expect(filterSecretMapEntries(populated.entries, { tab: "required-cloud-deploy", query: "", maskedOnly: false })).toHaveLength(5);
     expect(filterDerivedConstants(populated.derivedConstants, "R2")).toHaveLength(1);

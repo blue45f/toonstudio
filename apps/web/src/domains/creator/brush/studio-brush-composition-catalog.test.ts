@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { findJosaMarks } from "@/shared/lib/resolve-josa";
+
 import {
   STUDIO_BRUSH_COMPOSITION_NODES,
   STUDIO_BRUSH_COMPOSITION_RECIPES,
@@ -26,6 +28,17 @@ describe("Brush Studio V5 composition catalog", () => {
       expect(studioBrushCompositionNodeById(node.id)).toBe(node);
     }
     expect(ids.size).toBeGreaterThanOrEqual(70);
+  });
+
+  it("노드 이름이 영문이어도 조합 안내에 두 벌 조사가 남지 않는다", () => {
+    const baseline = createStudioBrushCompositionBaseline("pen", "pen");
+    for (const node of STUDIO_BRUSH_COMPOSITION_NODES) {
+      const wrongSlot = STUDIO_BRUSH_COMPOSITION_SLOT_IDS.find((slot) => slot !== node.slot)!;
+      for (const slot of [node.slot, wrongSlot]) {
+        const plan = planStudioBrushComposition({ brushId: "pen", family: "pen", composition: { ...baseline, [slot]: node.id } });
+        for (const { title, description } of plan.issues) expect(findJosaMarks(`${title}\n${description}`), `${title} ${description}`).toEqual([]);
+      }
+    }
   });
 
   it("creates a complete, valid baseline for every representative render family", () => {
