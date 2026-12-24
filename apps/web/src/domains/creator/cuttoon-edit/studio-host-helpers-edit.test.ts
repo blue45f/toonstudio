@@ -238,6 +238,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       openColorWheelAt: vi.fn(),
       drawMode: "eraser",
       executeQuickAction,
+      discardStroke: vi.fn(),
       reorder: vi.fn(),
       alignSelected: vi.fn(),
       wrapRef: { current: null },

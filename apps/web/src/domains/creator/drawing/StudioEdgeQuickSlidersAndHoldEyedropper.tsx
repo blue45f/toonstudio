@@ -14,11 +14,13 @@ import {
   evaluateEdgeQuickSlider,
   findCanvasesWithoutArtwork,
   TouchHoldEyedropperController,
+  type EyedropperLoupeState,
   type StylusHoverCursorProjection,
 } from "./studio-hover-eyedropper-and-assist";
 import { StudioTouchGestureGuard, type TouchPointerType } from "./studio-touch-gesture-guard";
 import { showStudioLayersInOwnColor } from "../layer/studio-layer-view-color";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
+import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { resolveStudioTouchTapAction } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 
 import type { StudioTouchTapPreferences } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
@@ -43,6 +45,8 @@ export interface StudioEdgeQuickSlidersAndHoldEyedropperProps {
   readonly onStrokeWidthChange: (next: number) => void;
   readonly onOpacityChange: (next: number) => void;
   readonly onPickColor: (hex: string) => void;
+  /** 길게 눌러 색을 뽑기 시작했다. 같은 손가락이 그리던 획을 거둔다. */
+  readonly onSamplingStart?: () => void;
   readonly onUndo?: () => void;
   readonly onRedo?: () => void;
   /**
@@ -148,6 +152,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
   onStrokeWidthChange,
   onOpacityChange,
   onPickColor,
+  onSamplingStart,
   onUndo,
   onRedo,
   touchTapPreferences,
@@ -160,12 +165,6 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
   const hudClearTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const eyedropperRef = useRef(new TouchHoldEyedropperController({ holdDelayMs, maxJitterPx: 10 }));
   const gestureGuardRef = useRef(new StudioTouchGestureGuard());
-  // 설정이 바뀌어도 포인터 리스너를 다시 달지 않는다 — 폴링 시점에 최신 값을 읽는다.
-  const touchTapPreferencesRef = useRef(touchTapPreferences);
-  useEffect(() => {
-    touchTapPreferencesRef.current = touchTapPreferences;
-  }, [touchTapPreferences]);
-
   const [draggingKind, setDraggingKind] = useState<"brush-size" | "brush-opacity" | null>(null);
   const [sampling, setSampling] = useState<SamplingOverlayState | null>(null);
   const [hoverCursor, setHoverCursor] = useState<StylusHoverCursorProjection | null>(null);
@@ -204,14 +203,41 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     setSampling(null);
   }, []);
 
-  const resolveSampleColor = useCallback(
-    (clientX: number, clientY: number): string => {
-      const custom = sampleColorAtClientPoint?.(clientX, clientY);
-      if (custom) return custom;
-      return sampleCanvasColorAt(canvasHostRef.current, clientX, clientY) ?? currentColor;
+  /**
+   * 누르고 있는 동안에도 편집기는 여러 번 다시 그려진다. 듣는 함수를 그때마다 새로 붙이면 누르던 상태가 사라져
+   * 색을 뽑지 못하므로 한 번만 붙이고, 바뀌는 값은 여기서 읽는다.
+   */
+  const latest = useStudioStableHandlers({
+    sampleColor: (clientX: number, clientY: number): string =>
+      sampleColorAtClientPoint?.(clientX, clientY) || (sampleCanvasColorAt(canvasHostRef.current, clientX, clientY) ?? currentColor),
+    pickColor: (hex: string) => {
+      onPickColor(hex);
+      showGestureHud(`${bt("색을 가져왔어요", "Picked colour")} ${hex.toUpperCase()}`);
     },
-    [canvasHostRef, currentColor, sampleColorAtClientPoint],
-  );
+    startSampling: () => onSamplingStart?.(),
+    ignoredPalm: (rejected: boolean): boolean => {
+      if (!palmRejectionEnabled || !rejected) return false;
+      showGestureHud(bt("손바닥 터치를 무시했어요", "Ignored a palm touch"));
+      return true;
+    },
+    /** 가드는 두 손가락=undo, 세 손가락=redo를 낸다. 실제 동작은 그 손가락 수의 톡 설정을 따른다. */
+    repeatHistory: (action: "undo" | "redo") => {
+      const repeat = touchTapPreferences ? resolveStudioTouchTapAction(action === "undo" ? 2 : 3, touchTapPreferences) : action;
+      if (repeat === "undo") {
+        onUndo?.();
+        showGestureHud(bt("계속 되돌리는 중", "Undoing repeatedly"));
+      } else if (repeat === "redo") {
+        onRedo?.();
+        showGestureHud(bt("계속 다시 하는 중", "Redoing repeatedly"));
+      }
+    },
+    hoverPen: (event: PointerEvent) => {
+      if (!showStylusHoverCursor) return;
+      setHoverCursor(computeStylusHoverCursorProjection({
+        x: event.clientX, y: event.clientY, brushDiameterPx: strokeWidth, tiltXDeg: event.tiltX, tiltYDeg: event.tiltY, twistDeg: event.twist,
+      }));
+    },
+  });
 
   // T1(2/3손가락 홀드 스크럽) + T4(펜 호버 투영) + T5(팜 리젝션) + T12(400ms 터치-홀드 스포이드)
   useEffect(() => {
@@ -227,6 +253,11 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     eyedropperRef.current = new TouchHoldEyedropperController({ holdDelayMs, maxJitterPx: 10 });
     const guard = gestureGuardRef.current;
     const activeTouchIds = new Set<number>();
+
+    let sampleFrame = 0;
+    const showSample = ({ phase, x, y }: EyedropperLoupeState) => {
+      if (phase === "sampling") setSampling({ x, y, sampledColor: latest.sampleColor(x, y) });
+    };
 
     const readMonotonicNowMs = (): number =>
       typeof performance !== "undefined" && typeof performance.now === "function"
@@ -249,11 +280,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         height: event.height,
         timestampMs: nowMs,
       };
-      const decision = guard.onPointerDown(sample);
-      if (palmRejectionEnabled && decision.rejected) {
-        showGestureHud(bt("손바닥 터치를 무시했어요", "Ignored a palm touch"));
-        return;
-      }
+      if (latest.ignoredPalm(guard.onPointerDown(sample).rejected)) return;
       if (pointerType === "pen") {
         setHoverCursor(null);
         return;
@@ -270,14 +297,12 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
             event.clientY,
             readMonotonicNowMs(),
           );
-          if (state.phase === "sampling") {
-            restoreViewColorRef.current ??= showStudioLayersInOwnColor();
-            setSampling({
-              x: state.x,
-              y: state.y,
-              sampledColor: resolveSampleColor(state.x, state.y),
-            });
-          }
+          if (state.phase !== "sampling") return;
+          latest.startSampling();
+          restoreViewColorRef.current ??= showStudioLayersInOwnColor();
+          showSample(state);
+          // 거둔 획은 다음 화면에서 사라진다. 그 자리의 원고 색으로 다시 읽는다.
+          sampleFrame = requestAnimationFrame(() => { sampleFrame = requestAnimationFrame(() => showSample(eyedropperRef.current.current())); });
         }, holdDelayMs);
       } else {
         // 멀티터치(2~3손가락) 진입 시 단일 터치 스포이드 취소 및 홀드 스크럽 폴링 시작
@@ -288,18 +313,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         if (scrubTimerRef.current === null) {
           scrubTimerRef.current = globalThis.setInterval(() => {
             const action = guard.pollHoldScrub(readMonotonicNowMs());
-            if (action.type === "none") return;
-            // 가드는 두 손가락=undo, 세 손가락=redo를 낸다. 실제 동작은 그 손가락 수의 톡 설정을 따른다.
-            const fingers = action.type === "undo" ? 2 : 3;
-            const preferences = touchTapPreferencesRef.current;
-            const repeat = preferences ? resolveStudioTouchTapAction(fingers, preferences) : action.type;
-            if (repeat === "undo") {
-              onUndo?.();
-              showGestureHud(bt("계속 되돌리는 중", "Undoing repeatedly"));
-            } else if (repeat === "redo") {
-              onRedo?.();
-              showGestureHud(bt("계속 다시 하는 중", "Redoing repeatedly"));
-            }
+            if (action.type !== "none") latest.repeatHistory(action.type);
           }, 120);
         }
       }
@@ -307,17 +321,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "pen" && event.buttons === 0) {
-        if (!showStylusHoverCursor) return;
-        setHoverCursor(
-          computeStylusHoverCursorProjection({
-            x: event.clientX,
-            y: event.clientY,
-            brushDiameterPx: strokeWidth,
-            tiltXDeg: event.tiltX,
-            tiltYDeg: event.tiltY,
-            twistDeg: event.twist,
-          }),
-        );
+        latest.hoverPen(event);
         return;
       }
       if (event.pointerType !== "touch") return;
@@ -334,12 +338,8 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         if (state.phase === "idle") {
           clearHoldTimer();
           stopSampling();
-        } else if (state.phase === "sampling") {
-          setSampling({
-            x: state.x,
-            y: state.y,
-            sampledColor: resolveSampleColor(state.x, state.y),
-          });
+        } else {
+          showSample(state);
         }
       }
     };
@@ -359,14 +359,8 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         if (activeTouchIds.size < 2) clearScrubTimer();
         clearHoldTimer();
         const prevEyedropper = eyedropperRef.current.endTouch();
-        if (prevEyedropper.phase === "sampling") {
-          const picked = resolveSampleColor(prevEyedropper.x, prevEyedropper.y);
-          onPickColor(picked);
-          stopSampling();
-          showGestureHud(`${bt("색을 가져왔어요", "Picked colour")} ${picked.toUpperCase()}`);
-        } else {
-          stopSampling();
-        }
+        if (prevEyedropper.phase === "sampling") latest.pickColor(latest.sampleColor(prevEyedropper.x, prevEyedropper.y));
+        stopSampling();
       }
     };
 
@@ -389,6 +383,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     host.addEventListener("pointercancel", onPointerCancel);
     host.addEventListener("pointerleave", onPointerLeave);
     return () => {
+      cancelAnimationFrame(sampleFrame);
       clearHoldTimer();
       clearScrubTimer();
       stopSampling();
@@ -399,23 +394,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
       host.removeEventListener("pointercancel", onPointerCancel);
       host.removeEventListener("pointerleave", onPointerLeave);
     };
-  }, [
-    bt,
-    canvasHostRef,
-    clearHoldTimer,
-    clearScrubTimer,
-    holdDelayMs,
-    onPickColor,
-    onRedo,
-    onUndo,
-    palmRejectionEnabled,
-    resolveSampleColor,
-    showGestureHud,
-    showStylusHoverCursor,
-    stopSampling,
-    strokeWidth,
-    visible,
-  ]);
+  }, [canvasHostRef, clearHoldTimer, clearScrubTimer, holdDelayMs, latest, stopSampling, visible]);
 
   if (!visible) return null;
 

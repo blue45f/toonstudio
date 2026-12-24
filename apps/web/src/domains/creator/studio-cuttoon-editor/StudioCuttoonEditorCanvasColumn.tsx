@@ -546,7 +546,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
               showStylusHoverCursor={false}
               onStrokeWidthChange={studioOnCanvasSurfaceHandlers.onStrokeWidthChange}
               onOpacityChange={studioOnCanvasSurfaceHandlers.onOpacityChange}
-              onPickColor={(hex) => s.setColor(hex)} onUndo={s.undo} onRedo={s.redo}
+              onPickColor={(hex) => s.setColor(hex)} onSamplingStart={studioOnCanvasSurfaceHandlers.onDiscardStroke} onUndo={s.undo} onRedo={s.redo}
             />
           </Suspense>
         ) : null}

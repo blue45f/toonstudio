@@ -530,7 +530,7 @@ export function buildStudioMainMenuSurfaceActions({
 }
 
 export function buildStudioOnCanvasSurfaceHandlers({
-  setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction,
+  setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction, discardStroke,
   reorder, alignSelected, wrapRef, zoomHostRef, canvasW, canvasH, currentCanvasSelectionIds,
   elementById, canvasFlipH, canvasRotation,
 }: {
@@ -539,6 +539,7 @@ export function buildStudioOnCanvasSurfaceHandlers({
   readonly openColorWheelAt: (clientX: number, clientY: number) => void;
   readonly drawMode: DrawMode;
   readonly executeQuickAction: (action: StudioQuickActionId) => void;
+  readonly discardStroke: () => void;
   readonly reorder: (direction: "front" | "back" | "forward" | "backward") => void;
   readonly alignSelected: (mode: StudioSelectionAlignMode) => void;
   readonly wrapRef: MutableRefObject<HTMLDivElement | null>;
@@ -556,6 +557,7 @@ export function buildStudioOnCanvasSurfaceHandlers({
     onOpenColorWheel: (clientX: number, clientY: number) => openColorWheelAt(clientX, clientY),
     onToggleEraser: () => executeQuickAction(drawMode === "eraser" ? "pen" : "eraser"),
     onQuickAction: (action: StudioQuickActionId) => executeQuickAction(action),
+    onDiscardStroke: () => discardStroke(),
     onReorder: (direction: "front" | "back" | "forward" | "backward") => reorder(direction),
     onAlign: (mode: StudioSelectionAlignMode) => alignSelected(mode),
     getCanvasRect: (): StudioSurfaceRect | null => {

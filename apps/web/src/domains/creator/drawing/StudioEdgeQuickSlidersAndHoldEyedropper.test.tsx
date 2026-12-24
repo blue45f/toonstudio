@@ -302,6 +302,93 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
   });
 });
 
+describe("누르고 있는 동안 편집기가 다시 그려질 때", () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  /** 편집기처럼 그릴 때마다 새 함수를 넘긴다. */
+  function openHold() {
+    vi.useFakeTimers();
+    const hostRef = createRef<HTMLDivElement>();
+    const picked: string[] = [];
+    const [started, undone] = [vi.fn(), vi.fn()];
+    let color = "#cc3366";
+    const tree = () => (
+      <div ref={hostRef} data-testid="canvas-host">
+        <StudioEdgeQuickSlidersAndHoldEyedropper
+          visible strokeWidth={12} brushOpacity={1} currentColor="#111111" canvasHostRef={hostRef}
+          onStrokeWidthChange={() => {}} onOpacityChange={() => {}} sampleColorAtClientPoint={() => color}
+          onPickColor={(hex) => { picked.push(hex); }} onSamplingStart={() => { started(); }} onUndo={() => { undone(); }} onRedo={() => {}}
+        />
+      </div>
+    );
+    const view = render(tree());
+    const dispatch = dispatcher(screen.getByTestId("canvas-host"));
+    const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+    const at = { clientX: 80, clientY: 120, width: 10, height: 10 };
+    return {
+      picked, started, undone, wait,
+      rerender: () => view.rerender(tree()),
+      setColor: (next: string) => { color = next; },
+      press: (pointerId = 1) => dispatch("pointerdown", { pointerId, pointerType: "touch", ...at }),
+      release: (pointerId = 1) => dispatch("pointerup", { pointerId, pointerType: "touch", ...at }),
+    };
+  }
+
+  it("누르는 중에도, 색을 보여 주는 중에도 다시 그려진 뒤 손을 떼면 색을 뽑는다", () => {
+    const hold = openHold();
+    hold.press();
+    hold.wait(200);
+    hold.rerender();
+    hold.wait(300);
+    expect(document.querySelector("[data-studio-touch-hold-eyedropper]")?.textContent).toContain("#cc3366");
+    hold.rerender();
+    expect(document.querySelector("[data-studio-touch-hold-eyedropper]")).not.toBeNull();
+    hold.release();
+    expect(hold.picked).toEqual(["#cc3366"]);
+    expect(document.querySelector("[data-studio-touch-hold-eyedropper]")).toBeNull();
+  });
+
+  it("뽑기 시작할 때 한 번만 그리던 획을 거두라고 알리고, 짧게 누르면 알리지 않는다", () => {
+    const hold = openHold();
+    hold.press();
+    hold.wait(80);
+    hold.release();
+    expect(hold.started).not.toHaveBeenCalled();
+    hold.press();
+    hold.wait(500);
+    expect(hold.started).toHaveBeenCalledTimes(1);
+    hold.release();
+    expect(hold.started).toHaveBeenCalledTimes(1);
+  });
+
+  it("거둔 획이 화면에서 사라진 뒤의 색으로 고쳐 보여 준다", () => {
+    const hold = openHold();
+    hold.setColor("#111111");
+    hold.press();
+    hold.wait(400);
+    hold.setColor("#cc3366");
+    hold.wait(100);
+    expect(document.querySelector("[data-studio-touch-hold-eyedropper]")?.textContent).toContain("#cc3366");
+    hold.release();
+  });
+
+  it("두 손가락을 누르고 있는 동안 다시 그려져도 이어서 되돌린다", () => {
+    const hold = openHold();
+    hold.press(1);
+    hold.press(2);
+    hold.wait(500);
+    const before = hold.undone.mock.calls.length;
+    hold.rerender();
+    hold.wait(800);
+    expect(hold.undone.mock.calls.length).toBeGreaterThan(before);
+    hold.release(1);
+    hold.release(2);
+  });
+});
+
 describe("길게 눌러 색 뽑기", () => {
   const colors = new WeakMap<HTMLCanvasElement, readonly number[]>();
   const stages: InstanceType<typeof studioKonvaRuntime.Stage>[] = [];
