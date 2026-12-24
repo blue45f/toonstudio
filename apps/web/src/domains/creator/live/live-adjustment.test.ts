@@ -1,3 +1,4 @@
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { studioLiveAdjustmentDescriptorError } from "../contracts/studio-work-asset-contract";
 import type { StudioCrdtJsonValue } from "./studio-crdt-scene-schema";
 import { STUDIO_ADJUSTMENT_ENGINE_IDS, studioAdjustmentDefaultParams } from "../filter/adjustment-stack";
@@ -10,6 +11,7 @@ import { createStudioWorkAssetInitialImageDescriptor } from "../project/work-ass
 import { buildStudioLiveAdjustmentRenderTree, createStudioLiveAdjustment, studioLiveAdjustmentRenderRevision } from "./live-adjustment";
 import { createStudioLiveAdjustmentPlan, createStudioAdjustmentLayerRuntimeRecipe, executeStudioAdjustmentLayerRuntime, executeStudioAdjustmentLayerRuntimeSync } from "../studio-adjustment-layer-runtime";
 import { studioDocumentAllowsKonvaHide } from "../render/studio-document-scene-lower";
+import { blendAdjustmentRgb, resolveAdjustmentCompositeBlendMode } from "../layer/studio-adjustment-composite-executor";
 import type { El } from "../studio-element-model";
 
 const image = (id: string): El => ({ ...createStudioLiveAdjustment(id, 800, 1080), adjustmentLayer: undefined });
@@ -104,6 +106,30 @@ describe("actual cache compositor pixels", () => {
     expect(sync.imageData.data[3]).toBe(128);
     expect(sync.imageData.data[0]).toBe(Math.round(10 + 235 * opacity));
     expect(source.imageData.data).toEqual(original);
+  });
+  it.each(STUDIO_BLEND_MODE_IDS)("레이어에 걸 수 있는 %s 모드로 보정한 그림을 얹는다", (blendMode) => {
+    const colors = [[10, 40, 90, 255], [128, 20, 200, 255], [250, 240, 3, 128]] as const;
+    const source = { revision: 1, width: colors.length, height: 1, renderKinds: ["group" as const], imageData: { width: colors.length, height: 1, data: new Uint8ClampedArray(colors.flat()) } };
+    for (const opacity of [1, 0.4]) {
+      const recipe = createStudioAdjustmentLayerRuntimeRecipe({ plan: createStudioLiveAdjustmentPlan({ ...invert(), blendMode, opacity }, ["source"], false), source });
+      const { data } = executeStudioAdjustmentLayerRuntimeSync(recipe, source).imageData;
+      colors.forEach(([red, green, blue, alpha], index) => {
+        const base = [red, green, blue] as const;
+        const filtered = [255 - red, 255 - green, 255 - blue] as const;
+        const blended = blendMode === "invert" ? filtered : blendAdjustmentRgb(resolveAdjustmentCompositeBlendMode(blendMode), base, filtered);
+        base.forEach((value, channel) => {
+          // 더하기(발광)은 화면처럼 불투명도를 곱한 빛을 더한 뒤에 자른다.
+          const wanted = blendMode === "lighter" ? Math.min(255, value + filtered[channel]! * opacity) : value + (blended[channel]! - value) * opacity;
+          expect(Math.abs(data[index * 4 + channel]! - wanted), `${blendMode} ${opacity}`).toBeLessThanOrEqual(0.51);
+        });
+        expect(data[index * 4 + 3]).toBe(alpha);
+      });
+    }
+  });
+  it("모르는 모드는 보통으로 바꾸지 않고 오류로 알린다", () => {
+    for (const blendMode of ["marker", "destination-out", "no-such-mode"]) {
+      expect(() => createStudioLiveAdjustmentPlan({ ...invert(), blendMode }, ["source"], false), blendMode).toThrow(/blend mode/u);
+    }
   });
   it("rejects cancelled, stale and over-budget synchronous captures without touching original pixels", () => {
     const source = { revision: 1, width: 1, height: 1, renderKinds: ["group" as const], imageData: { width: 1, height: 1, data: new Uint8ClampedArray([10, 20, 30, 0]) } };

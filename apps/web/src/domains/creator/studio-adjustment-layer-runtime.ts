@@ -1,5 +1,6 @@
 import { studioFilterSkippedDuring } from "./filter/studio-filter-skipped";
 import { canonicalizeStudioLiveAdjustmentElement } from "./contracts/studio-live-adjustment-contract";
+import { studioAdjustmentLayerBlender } from "./filter/adjustment-layer-blend";
 import { buildStudioAdjustmentLayerCompositorPlan } from "./filter/adjustment-layer-plan";
 import type { StudioLiveAdjustmentElement } from "./live/live-adjustment";
 import {
@@ -976,140 +977,6 @@ async function runAdapter(
   }
 }
 
-function luminance(red: number, green: number, blue: number): number {
-  return 0.299 * red + 0.587 * green + 0.114 * blue;
-}
-
-function clipColor(red: number, green: number, blue: number): [number, number, number] {
-  const lightness = luminance(red, green, blue);
-  const minimum = Math.min(red, green, blue);
-  const maximum = Math.max(red, green, blue);
-  if (minimum < 0) {
-    const divisor = lightness - minimum;
-    if (divisor !== 0) {
-      red = lightness + ((red - lightness) * lightness) / divisor;
-      green = lightness + ((green - lightness) * lightness) / divisor;
-      blue = lightness + ((blue - lightness) * lightness) / divisor;
-    }
-  }
-  if (maximum > 255) {
-    const divisor = maximum - lightness;
-    if (divisor !== 0) {
-      red = lightness + ((red - lightness) * (255 - lightness)) / divisor;
-      green = lightness + ((green - lightness) * (255 - lightness)) / divisor;
-      blue = lightness + ((blue - lightness) * (255 - lightness)) / divisor;
-    }
-  }
-  return [red, green, blue];
-}
-
-function setLuminance(
-  color: readonly [number, number, number],
-  nextLuminance: number,
-): [number, number, number] {
-  const delta = nextLuminance - luminance(color[0], color[1], color[2]);
-  return clipColor(color[0] + delta, color[1] + delta, color[2] + delta);
-}
-
-function saturation(red: number, green: number, blue: number): number {
-  return Math.max(red, green, blue) - Math.min(red, green, blue);
-}
-
-function setSaturation(
-  color: readonly [number, number, number],
-  nextSaturation: number,
-): [number, number, number] {
-  const entries = color.map((value, index) => ({ value, index }))
-    .sort((left, right) => left.value - right.value);
-  const output: [number, number, number] = [0, 0, 0];
-  const minimum = entries[0]!;
-  const middle = entries[1]!;
-  const maximum = entries[2]!;
-  if (maximum.value > minimum.value) {
-    output[middle.index] =
-      ((middle.value - minimum.value) * nextSaturation) / (maximum.value - minimum.value);
-    output[maximum.index] = nextSaturation;
-  }
-  output[minimum.index] = 0;
-  return output;
-}
-
-function blendChannel(
-  mode: Exclude<StudioAdjustmentLayerBlendMode, "color" | "luminosity" | "hue" | "saturation">,
-  base: number,
-  blend: number,
-): number {
-  switch (mode) {
-    case "normal":
-      return blend;
-    case "multiply":
-      return (base * blend) / 255;
-    case "screen":
-      return 255 - ((255 - base) * (255 - blend)) / 255;
-    case "overlay":
-      return base <= 127.5
-        ? (2 * base * blend) / 255
-        : 255 - (2 * (255 - base) * (255 - blend)) / 255;
-    case "soft-light": {
-      const source = blend / 255;
-      const destination = base / 255;
-      const value = source <= 0.5
-        ? destination - (1 - 2 * source) * destination * (1 - destination)
-        : destination + (2 * source - 1)
-          * ((destination <= 0.25
-            ? ((16 * destination - 12) * destination + 4) * destination
-            : Math.sqrt(destination)) - destination);
-      return value * 255;
-    }
-    case "hard-light":
-      return blend <= 127.5
-        ? (2 * base * blend) / 255
-        : 255 - (2 * (255 - base) * (255 - blend)) / 255;
-    case "darken":
-      return Math.min(base, blend);
-    case "lighten":
-      return Math.max(base, blend);
-    case "color-dodge":
-      return base === 0 ? 0 : blend === 255 ? 255 : Math.min(255, base * 255 / (255 - blend));
-    case "color-burn":
-      return base === 255 ? 255 : blend === 0 ? 0 : 255 - Math.min(255, (255 - base) * 255 / blend);
-    case "difference":
-      return Math.abs(base - blend);
-    case "exclusion":
-      return base + blend - 2 * base * blend / 255;
-  }
-}
-
-function blendRgb(
-  mode: StudioAdjustmentLayerBlendMode,
-  base: readonly [number, number, number],
-  filtered: readonly [number, number, number],
-): [number, number, number] {
-  if (mode === "hue") {
-    return setLuminance(
-      setSaturation(filtered, saturation(base[0], base[1], base[2])),
-      luminance(base[0], base[1], base[2]),
-    );
-  }
-  if (mode === "color") {
-    return setLuminance(filtered, luminance(base[0], base[1], base[2]));
-  }
-  if (mode === "saturation") {
-    return setLuminance(
-      setSaturation(base, saturation(filtered[0], filtered[1], filtered[2])),
-      luminance(base[0], base[1], base[2]),
-    );
-  }
-  if (mode === "luminosity") {
-    return setLuminance(base, luminance(filtered[0], filtered[1], filtered[2]));
-  }
-  return [
-    blendChannel(mode, base[0], filtered[0]),
-    blendChannel(mode, base[1], filtered[1]),
-    blendChannel(mode, base[2], filtered[2]),
-  ];
-}
-
 function compositeFilteredPass(
   before: StudioImageDataLike,
   filtered: StudioImageDataLike,
@@ -1119,6 +986,7 @@ function compositeFilteredPass(
   mask: StudioAdjustmentLayerMask | undefined,
 ): StudioImageDataLike {
   const output = cloneImageData(before);
+  const blend = studioAdjustmentLayerBlender(pass.blendMode);
   const selectionEndX = selectionBounds ? selectionBounds.x + selectionBounds.width : 0;
   const selectionEndY = selectionBounds ? selectionBounds.y + selectionBounds.height : 0;
   for (let localY = 0; localY < output.height; localY += 1) {
@@ -1150,7 +1018,7 @@ function compositeFilteredPass(
         filtered.data[index + 1]!,
         filtered.data[index + 2]!,
       ];
-      const blended = blendRgb(pass.blendMode, base, candidate);
+      const blended = blend(base, candidate);
       const baseAlpha = before.data[index + 3]!;
       const filteredAlpha = filtered.data[index + 3]!;
       const alpha = baseAlpha + (filteredAlpha - baseAlpha) * coverage;
