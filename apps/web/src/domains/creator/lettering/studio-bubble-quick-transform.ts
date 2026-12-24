@@ -5,8 +5,10 @@
  * 꼬리/커스텀 외곽선 반전을 하나의 patch로 계산한다. DOM·Konva·저장소·서버 의존성이 없다.
  */
 import { normalizeCustomShapePoints } from "./studio-bubble-custom-shape";
+import {
+  mirroredExtraTails, mirroredTailBend, mirroredTailEdge, mirroredTailRatio, mirroredTailSide, tailSlidesWhenMirrored, type BubbleMirrorAxis,
+} from "./studio-bubble-mirror";
 import { scaledBubbleOutline } from "./studio-bubble-outline-scale";
-import { normalizeExtraTails } from "./studio-bubble-path";
 
 import type { BubbleEl } from "../studio-element-model";
 
@@ -35,6 +37,7 @@ export type BubbleQuickTransformSource = Pick<
   | "tail"
   | "tailDirection"
   | "tailXRatio"
+  | "tailHeight"
   | "tailBase"
   | "tailBend"
   | "tailAnchorId"
@@ -68,7 +71,6 @@ export interface BubbleQuickTransformResult {
 }
 
 const roundGeometry = (value: number): number => Math.round(value * 100) / 100;
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 function isFiniteGeometry(source: BubbleQuickTransformSource): boolean {
   return [source.x, source.y, source.width, source.height, source.rotation].every(Number.isFinite) &&
@@ -95,75 +97,29 @@ function resizeAroundVisualCenter(
   };
 }
 
-function mirroredDirection(
-  direction: NonNullable<BubbleEl["tailDirection"]>,
-  axis: "horizontal" | "vertical"
-): NonNullable<BubbleEl["tailDirection"]> {
-  if (axis === "horizontal") {
-    if (direction === "left") return "right";
-    if (direction === "right") return "left";
-    return direction;
-  }
-  if (direction === "top") return "bottom";
-  if (direction === "bottom") return "top";
-  return direction;
-}
-
-function shouldMirrorRatio(
-  direction: NonNullable<BubbleEl["tailDirection"]>,
-  axis: "horizontal" | "vertical"
-): boolean {
-  return axis === "horizontal"
-    ? direction === "top" || direction === "bottom"
-    : direction === "left" || direction === "right";
-}
-
-function flipTailSide(side: "left" | "right" | "center"): "left" | "right" | "center" {
-  return side === "left" ? "right" : side === "right" ? "left" : "center";
-}
-
 function flipPatch(
   source: BubbleQuickTransformSource,
-  axis: "horizontal" | "vertical"
+  axis: BubbleMirrorAxis
 ): BubbleQuickTransformPatch {
   const patch: BubbleQuickTransformPatch = {};
   const direction = source.tailDirection ?? "bottom";
-  const ratioMirrored = shouldMirrorRatio(direction, axis);
   const points = normalizeCustomShapePoints(source.customShapePoints);
 
   // 꼬리를 꺼 둔 말풍선도 직접 만든 윤곽에 붙인 꼬리의 자리를 적어 둔다.
   if (source.tail !== "none" || (points && source.tailXRatio !== undefined)) {
-    patch.tailDirection = mirroredDirection(direction, axis);
-    if (ratioMirrored) {
-      const ratio = Number.isFinite(source.tailXRatio) ? source.tailXRatio! : 0.35;
-      patch.tailXRatio = roundGeometry(1 - clamp01(ratio));
-    }
-    if (source.tailBend !== undefined && Number.isFinite(source.tailBend) && ratioMirrored) {
-      patch.tailBend = roundGeometry(-source.tailBend);
-    }
-
-    // thought 변형은 작은 구름방울의 축 위치를 tail(left/right)로 계산하므로 해당 축에서만 반전한다.
-    if (source.variant === "thought" && ratioMirrored) {
-      patch.tail = (source.tail ?? "left") === "right" ? "left" : "right";
+    patch.tailDirection = mirroredTailEdge(direction, axis);
+    if (tailSlidesWhenMirrored(direction, axis)) {
+      // 생각 말풍선의 방울은 `tail`을 보고 흐르는 쪽을 정한다. 위아래 변에서는 자리까지 `tail`이 정하므로 자리를 또 뒤집으면 제자리로 온다.
+      const dots = source.variant === "thought" && source.tail !== "none";
+      const placed = source.tailXRatio !== undefined || source.tailHeight !== undefined;
+      if (dots) patch.tail = mirroredTailSide(source.tail);
+      if (!dots || (axis === "vertical" && placed)) patch.tailXRatio = mirroredTailRatio(source.tailXRatio);
+      if (source.tailBend !== undefined && Number.isFinite(source.tailBend)) patch.tailBend = mirroredTailBend(source.tailBend);
     }
   }
 
-  const extraTails = normalizeExtraTails(source.extraTails);
-  if (extraTails.length) {
-    patch.extraTails = extraTails.map((tail) => {
-      const mirrorAlongSegment = shouldMirrorRatio(tail.direction, axis);
-      return {
-        ...tail,
-        direction: mirroredDirection(tail.direction, axis),
-        ratio: mirrorAlongSegment ? roundGeometry(1 - clamp01(tail.ratio)) : tail.ratio,
-        side: mirrorAlongSegment ? flipTailSide(tail.side) : tail.side,
-        bend:
-          tail.bend === undefined || !mirrorAlongSegment
-            ? tail.bend
-            : roundGeometry(-tail.bend),
-      };
-    });
-  }
+  const extraTails = mirroredExtraTails(source.extraTails, axis);
+  if (extraTails.length) patch.extraTails = extraTails;
 
   if (points) {
     patch.customShapePoints = points.map((value, index) => {

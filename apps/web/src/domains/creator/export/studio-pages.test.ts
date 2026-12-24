@@ -391,7 +391,7 @@ describe("studio-pages (pure, real exports)", () => {
     expect([bubble.x + bubble.customShapePoints[6], bubble.y + bubble.customShapePoints[7]]).toEqual([680, 290]);
   });
 
-  it("duplicateMirroredPage mirrors bubble tail left<->right and tailXRatio (and text)", () => {
+  it("duplicateMirroredPage는 오른쪽 변의 말풍선 꼬리를 왼쪽 변의 같은 높이로 옮긴다 (글자도 함께)", () => {
     resetIds();
     const bubble = {
       id: "b1",
@@ -409,9 +409,8 @@ describe("studio-pages (pure, real exports)", () => {
     const mb = mir.elements.find((e: any) => e.type === "bubble") as any;
     expect(mb.id).not.toBe("b1");
     expect(mb.x).toBe(720 - 80 - 120); // 520
-    expect(mb.tail).toBe("right");
-    expect(mb.tailDirection).toBe("left");
-    expect(mb.tailXRatio).toBeCloseTo(0.8);
+    // 옆 변에서 `tailXRatio`는 높이다. 좌우로 뒤집어도 달라지지 않는다.
+    expect(mb).toMatchObject({ tail: "left", tailDirection: "left", tailXRatio: 0.2 });
     // text also gets id + x flip
     const mt = mir.elements.find((e: any) => e.type === "text") as any;
     expect(mt.x).toBe(720 - 30 - 80);

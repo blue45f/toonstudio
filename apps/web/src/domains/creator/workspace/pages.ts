@@ -24,12 +24,15 @@ import {
   remapStudioShared3dStageCollectionElementIds,
   studioShared3dStageLinkedCharacterElementIds,
 } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
+import { bubbleTailsOnMirroredPage } from "../lettering/studio-bubble-mirror";
 import { DEFAULT_BG } from "../page/studio-page-constants";
 import { mirrorStudioPrintFrames } from "../page/studio-page-print-frames";
 import { mirrorAnimationTracks, type AnimationTimelineDoc } from "../timeline/anim-tracks";
 import { followStudioElementLinks } from "./element-links";
 import { followStudioPageRecords } from "./page-element-records";
 import { copyStudioSmartShapeSnapshot } from "./smart-shape-copy";
+
+import type { BubbleEl } from "../studio-element-model";
 
 export interface PageElementLike {
   id: string;
@@ -40,9 +43,6 @@ export interface PageElementLike {
   height?: unknown;
   rotation?: unknown;
   points?: unknown;
-  tail?: unknown;
-  tailDirection?: unknown;
-  tailXRatio?: unknown;
   customShapePoints?: unknown;
   text?: unknown;
 }
@@ -212,7 +212,7 @@ export function applyBackgroundToAllPages<P extends PageLike>(
 }
 
 /** 가로 미러(좌우 반전) 복제 — 위치/폭/points x 좌표 반전. draw/image/text/frame 등 지원.
- * 버블 꼬리(left/right)와 tailXRatio도 대칭 보정.
+ * 말풍선의 꼬리와 꼬리가 향하도록 정해 둔 점도 뒤집는다.
  */
 export function duplicateMirroredPage<P extends PageLike>(
   page: P,
@@ -251,16 +251,8 @@ export function duplicateMirroredPage<P extends PageLike>(
       newEl.points = flipped;
     }
 
-    // Bubble tail 대칭: left <-> right, tailXRatio 1-x 로 반전 (상하 tailDirection은 시각적 유지)
     if (el.type === "bubble") {
-      if (el.tail === "left") newEl.tail = "right";
-      else if (el.tail === "right") newEl.tail = "left";
-      if (el.tailDirection === "left") newEl.tailDirection = "right";
-      else if (el.tailDirection === "right") newEl.tailDirection = "left";
-      if (typeof el.tailXRatio === "number") {
-        newEl.tailXRatio = 1 - el.tailXRatio;
-      }
-      // tailHeight, top/bottom direction 등은 수평 반전에서 상대적으로 유지
+      Object.assign(newEl, bubbleTailsOnMirroredPage(el as unknown as BubbleEl, canvasW));
       // 직접 만든 윤곽의 점은 말풍선 상자 안의 좌표다.
       if (Array.isArray(el.customShapePoints)) {
         newEl.customShapePoints = (el.customShapePoints as number[]).map((value, at) => (at % 2 === 0 ? w - value : value));
