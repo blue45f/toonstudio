@@ -5,6 +5,7 @@
  * 채우기와 번짐은 색이 한 컷에만 있어도 페이지만 한 그림으로 저장된다.
  */
 import { studioBrushSymmetryTransforms, transformStudioBrushSymmetryPoint } from "../brush/studio-brush-symmetry";
+import { hasFilterMask } from "../filter/studio-filter-mask";
 import { studioClipNodeElements, studioCompositePathOf, studioElementClipTree } from "../layer/studio-clip-base";
 import { isEffectivelyHidden } from "../layer/layers";
 import { isStudioEraseStroke } from "../layer/studio-layer-erase-scope";
@@ -53,9 +54,12 @@ const isOneOfSeveral = (image: ImageEl): boolean => image.bg3dLtBundleId !== und
 
 export const isStudioAdjustmentLayer = (element: El): boolean => element.type === "adjustment" || isStudioLiveAdjustment(element);
 
-/** 늘려도 모양이 같아, 페이지의 크기가 바뀌면 거기에 맞추는 것: 네모난 단색 도형과 가리개 없는 보정. */
+/** 마스크로 한 곳에만 건 보정. 마스크는 요소의 칸에 그려진다. */
+export const isMaskedStudioAdjustment = (element: El): boolean => isStudioAdjustmentLayer(element) && (Boolean(element.maskSrc) || (element.type === "image" && hasFilterMask(element)));
+
+/** 늘려도 모양이 같아, 페이지의 크기가 바뀌면 거기에 맞추는 것: 네모난 단색 도형과 마스크 없는 보정. */
 export function followsStudioPageSize(element: El): boolean {
-  if (isStudioAdjustmentLayer(element)) return !element.maskSrc;
+  if (isStudioAdjustmentLayer(element)) return !isMaskedStudioAdjustment(element);
   return element.type === "draw" && element.kind === "rect" && !isStudioEraseStroke(element);
 }
 
@@ -141,11 +145,12 @@ export function readStudioPageLayout(
 
   /** 이 요소를 담은 컷. 화면이 자를 컷을 고르는 규칙과 같고, 보이는 컷이 없으면 숨긴 컷에서 찾는다. */
   function cutOf(element: El): CutEl | null {
-    if (isStudioAdjustmentLayer(element)) return null;
     if (!isCut(element)) {
       const linked = linkedCut(element);
       if (linked) return linked;
     }
+    // 보정은 컷에 이어 두었을 때만 컷에 담긴다.
+    if (isStudioAdjustmentLayer(element)) return null;
     return cutAround(element, elBounds(element));
   }
 

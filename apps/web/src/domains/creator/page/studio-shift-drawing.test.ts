@@ -160,6 +160,27 @@ describe("세로 여백 넣기", () => {
     expect(ids(result.fitted)).toEqual(["paper", "tint", "live"]);
   });
 
+  it("마스크가 있는 보정은 늘리지 않는다. 기준선 아래에 있으면 내려가고, 그림에 클리핑했으면 그 그림을 따르고, 걸쳐 있으면 남긴다", () => {
+    const tone = (id: string, y: number, height: number, extra: Record<string, unknown> = {}) =>
+      ({ id, type: "adjustment", x: 0, y, width: W, height, rotation: 0, adjustment: "hue", parameters: {}, clipToBelow: false, maskSrc: "/mask.png", ...extra }) as unknown as El;
+    const live = { adjustmentLayer: { version: 1, scope: "composite-below" } } as const;
+    const result = insert([
+      image("low", 1500), tone("clipped", 0, H, { clipToBelow: true }), tone("above", 0, 700), tone("below", 900, H), tone("across", 0, H),
+      sheet("live-across", { ...live, filterMaskSrc: "/filter.png" }), image("live-below", 1200, 300, { ...live, maskSrc: "/mask.png" }),
+    ], 800, 600);
+    expect(result.byId).toMatchObject({
+      low: { y: 2100 }, clipped: { y: 600, height: H }, above: { y: 0, height: 700 }, below: { y: 1500, height: H }, across: { y: 0, height: H },
+      "live-across": { y: 0, height: H }, "live-below": { y: 1800, height: 300 },
+    });
+    expect(ids(result.maskedCorrections)).toEqual(["across", "live-across"]);
+    expect(result.fitted).toEqual([]);
+    expect(result.crossing).toEqual([]);
+    // 뺄 때도 막지 않고 남긴다.
+    const removed = remove([image("low", 1500), tone("across", 0, H), tone("below", 1200, H)], 800, 300);
+    expect(removed).toMatchObject({ ok: true, byId: { low: { y: 1200 }, across: { y: 0, height: H }, below: { y: 900 } } });
+    expect(ids(removed.maskedCorrections)).toEqual(["across"]);
+  });
+
   it("페이지만 하게 저장된 색 레이어는 색이 칠해진 자리로 정한다", () => {
     const low: StudioImageInk = { left: 0.1, top: 0.6, right: 0.9, bottom: 0.8 };
     const result = insert([sheet("low-color"), sheet("high-color"), sheet("both"), sheet("empty")], 1000, 600, {

@@ -50,7 +50,7 @@ const fill = (text: string, values: Readonly<Record<string, string | number>>): 
 
 /** 누르기 전에 알아야 할 것. 막힌 까닭이 있으면 그것만 적는다. */
 function describePlan(plan: StudioVerticalSpacePlan, groups: readonly LayerGroup[], bt: Translate): string[] {
-  const { request: { operation, amount }, canvasH: height, limit, blockers, moved, stretched, crossing, backdrops } = plan;
+  const { request: { operation, amount }, canvasH: height, limit, blockers, moved, stretched, crossing, backdrops, maskedCorrections } = plan;
   const inserting = operation === "insertion";
   const hiddenIn = (elements: readonly El[]) => elements.filter((element) => isEffectivelyHidden(element, groups)).length;
   if (!plan.ok) {
@@ -87,6 +87,12 @@ function describePlan(plan: StudioVerticalSpacePlan, groups: readonly LayerGroup
       "페이지 전체를 덮는 {kinds}는 제자리에 둬요. 그 위에 올린 것과 어긋날 수 있어요.",
       "Covering the whole page, {kinds} stay in place. What sits on top may no longer line up.",
     ), { kinds: describeStudioElementKinds(backdrops) }));
+  }
+  if (maskedCorrections.length > 0) {
+    lines.push(fill(bt(
+      "마스크로 한 곳에만 건 보정 {n}개는 제자리에 남아요. 옮겨지는 그림과 어긋날 수 있어요.",
+      "Corrections limited by a mask that stay in place: {n}. They may no longer line up with the art that moves.",
+    ), { n: maskedCorrections.length }));
   }
   const changed = [...moved, ...stretched];
   const hidden = hiddenIn(changed), locked = changed.filter((element) => isEffectivelyLocked(element, groups)).length;

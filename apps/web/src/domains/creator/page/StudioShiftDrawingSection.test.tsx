@@ -65,6 +65,15 @@ describe("세로 여백 넣기·빼기 패널", () => {
     expect(screen.getByText("2600px → 3200px")).toBeDefined();
   });
 
+  it("마스크로 한 곳에만 건 보정이 어긋날 수 있으면 누르기 전에 몇 개인지 알린다", () => {
+    const tone = { id: "tone", type: "adjustment", x: 0, y: 0, width: 720, height: 2000, rotation: 0, adjustment: "hue", parameters: {}, clipToBelow: false } as unknown as El;
+    const { unmount } = open(<Page applied={vi.fn()} start={[cut("b", 900, 400), { ...tone, maskSrc: "/mask.png" } as El]} />);
+    expect(screen.getByText("마스크로 한 곳에만 건 보정 1개는 제자리에 남아요. 옮겨지는 그림과 어긋날 수 있어요.")).toBeDefined();
+    unmount();
+    open(<Page applied={vi.fn()} start={[cut("b", 900, 400), tone]} />);
+    expect(screen.queryByText(/한 곳에만 건 보정/u)).toBeNull();
+  });
+
   it("뺄 구간에 그림이 있으면 무엇이 막는지 적고 단추를 끄며, 빈 구간으로 맞추면 뺄 수 있다", () => {
     const applied = vi.fn();
     open(<Page applied={applied} start={[cut("a", 100, 500), image("ink", 650, 100), image("rough", 800, 50, { hidden: true }), cut("b", 1200, 400)]} />);

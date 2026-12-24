@@ -1205,7 +1205,7 @@ export async function exportPagePsd(
           assertPsdPixelBudget(capturedPixelBytes + psdWidth * psdHeight * 4);
           let maskPixels: Awaited<ReturnType<typeof decodeStudioMaskPixelsForPsd>>;
           try {
-            maskPixels = await decodeStudioMaskPixelsForPsd(el.maskSrc, psdWidth, psdHeight);
+            maskPixels = await decodeStudioMaskPixelsForPsd(el.maskSrc, { ...el, page: { width: canvasW, height: canvasH } }, psdWidth, psdHeight);
           } catch (err) {
             throw new StudioPsdExportError("maskReadFailed", { label }, { cause: err });
           }

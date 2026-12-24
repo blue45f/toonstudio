@@ -6,7 +6,7 @@
  * 뺄 때는 아무것도 지우지 않으므로 구간이 비어 있어야 한다. 숨기거나 잠근 것도 원고의 그림이라 함께 옮긴다.
  *
  * 페이지 전체를 덮는 것은 바탕으로 본다. 네모난 단색 도형과 보정은 늘려도 모양이 같으므로 페이지에 맞춘다. 그림은 늘리면 찌그러지고
- * 내리면 맨 위가 비므로 제자리에 둔다.
+ * 내리면 맨 위가 비므로 제자리에 둔다. 마스크로 한 곳에만 건 보정은 마스크가 기준선 아래에 있을 때만 함께 옮긴다.
  */
 import { STUDIO_CANVAS_MAX_HEIGHT, STUDIO_CANVAS_MIN_HEIGHT } from "@toonstudio/contracts/studio-authoring-geometry";
 
@@ -16,7 +16,7 @@ import { buildStudioEditableFrame } from "../lettering/studio-editable-frame-bui
 import { FRAME_FOLDER_MIN_SIDE_PX } from "../studio-frame-folder";
 import { mapStudioTailPoints, translateStudioElementBody } from "../workspace/element-translate";
 import {
-  fitStudioElementToPage, followsStudioPageSize, isStudioAdjustmentLayer, readStudioPageLayout, STUDIO_PAGE_EDGE as EDGE, type StudioImageInk,
+  fitStudioElementToPage, followsStudioPageSize, isMaskedStudioAdjustment, isStudioAdjustmentLayer, readStudioPageLayout, STUDIO_PAGE_EDGE as EDGE, type StudioImageInk,
 } from "./studio-page-layout";
 import { createStudioPlacesMove, moveStudioPageRecords, type StudioPagePointMap, type StudioPageRecords } from "./studio-page-records";
 
@@ -52,6 +52,8 @@ export interface StudioVerticalSpacePlan {
   readonly fitted: readonly El[];
   /** 페이지를 덮지만 제자리에 두는 그림. */
   readonly backdrops: readonly El[];
+  /** 마스크가 기준선에 걸쳐 제자리에 두는 보정. 옮겨지는 그림과 어긋날 수 있다. */
+  readonly maskedCorrections: readonly El[];
   /** 뺄 구간에 걸치거나 든 요소. */
   readonly blockers: readonly El[];
   /** 기준선 아래의 빈 구간. 뺄 때는 청한 높이가 들어가는 첫 구간이고, 없으면 가장 높은 구간이다. */
@@ -127,6 +129,8 @@ export function planStudioVerticalSpace(
 
   /** 바탕이면 어떻게 할지, 아니면 null. */
   function backdropStep(element: El): Step | null {
+    // 마스크로 한 곳에만 건 보정은 페이지만 해도 바탕이 아니다. 마스크가 놓인 자리가 있다.
+    if (isMaskedStudioAdjustment(element)) return null;
     if (covers(element, pageWidth, canvasH)) return followsStudioPageSize(element) ? "fit" : "stay";
     if (isStudioAdjustmentLayer(element)) return "stay";
     return !inserting && covers(element, pageWidth, canvasH - amount) ? "stay" : null;
@@ -134,7 +138,7 @@ export function planStudioVerticalSpace(
 
   /** 이 요소를 건드리지 않고 기준선 아래로 뺄 수 있는 높이. */
   function roomBelow(element: El): number {
-    if (backdropStep(element)) return Infinity;
+    if (backdropStep(element) || isStudioAdjustmentLayer(element)) return Infinity;
     const { top, bottom } = boxOf(element);
     if (bottom <= baseline + EDGE) return Infinity;
     if (!isCut(element)) return Math.max(0, top - baseline);
@@ -149,6 +153,8 @@ export function planStudioVerticalSpace(
   function ownStep(element: El): Step {
     const { top, bottom } = boxOf(element);
     if (!inserting) return top >= baseline + amount - EDGE ? "move" : bottom > baseline + EDGE && isCut(element) ? "resize" : "stay";
+    // 걸친 마스크는 어느 쪽으로 옮겨도 한쪽 그림과 어긋난다. 그대로 두고 알린다.
+    if (isStudioAdjustmentLayer(element)) return top >= line - EDGE ? "move" : "stay";
     if (isCut(element) && top < line - EDGE && bottom > line + EDGE && !crossesLeaningEdge(element, line)) return "resize";
     // 줄에 살짝 걸친 컷은 걸치지 않은 것이다. 나머지는 가운데가 있는 쪽을 따른다.
     if (isCut(element) && (top >= line - EDGE || bottom <= line + EDGE)) return top >= line - EDGE ? "move" : "stay";
@@ -224,8 +230,9 @@ export function planStudioVerticalSpace(
     backdrops: stayed.filter((element) => backdropStep(element) !== null && !isStudioAdjustmentLayer(element)),
     crossing: elements.filter((element) => {
       const { top, bottom } = boxOf(element);
-      return inserting && alone.has(element) && stepOf(element) !== "resize" && top < line - EDGE && bottom > line + EDGE;
+      return inserting && alone.has(element) && !isStudioAdjustmentLayer(element) && stepOf(element) !== "resize" && top < line - EDGE && bottom > line + EDGE;
     }),
+    maskedCorrections: stayed.filter((element) => alone.has(element) && isMaskedStudioAdjustment(element) && boxOf(element).bottom > baseline + EDGE),
     gap: gapBelow(),
   };
 }
