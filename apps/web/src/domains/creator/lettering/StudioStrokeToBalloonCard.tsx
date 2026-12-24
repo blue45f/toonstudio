@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { uid } from "../workspace/studio-id";
 import { readStrokeForBalloon } from "./studio-closed-stroke";
-import { strokeBalloonPlace, type StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
+import { strokeBalloonPlace, type StrokeLeftover, type StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
 
 import type { LayerGroup } from "../layer/layers";
 import type { DrawEl, El } from "../studio-element-model";
@@ -16,6 +16,7 @@ export interface StudioStrokeToBalloonCardProps {
   /** 이 획이 놓인 페이지. 위에 놓인 지우개가 말풍선의 대사까지 지우는지 본다. */
   readonly elements?: readonly El[];
   readonly groups?: readonly LayerGroup[];
+  readonly leftovers?: readonly StrokeLeftover[];
   readonly disabled: boolean;
   readonly disabledReason?: string;
   /** 획과 말풍선을 바꿔 끼운다. 그사이 원고가 바뀌어 넣지 못했으면 false다. */
@@ -24,7 +25,7 @@ export interface StudioStrokeToBalloonCardProps {
 
 const NONE: readonly never[] = [];
 
-export function StudioStrokeToBalloonCard({ stroke, elements = NONE, groups = NONE, disabled, disabledReason, onReplace }: StudioStrokeToBalloonCardProps): ReactElement | null {
+export function StudioStrokeToBalloonCard({ stroke, elements = NONE, groups = NONE, leftovers = NONE, disabled, disabledReason, onReplace }: StudioStrokeToBalloonCardProps): ReactElement | null {
   const bt = useBilingual("studio.strokeToBalloon");
   const { obstacle } = useMemo(() => readStrokeForBalloon(stroke), [stroke]);
   const isErased = useMemo(() => !obstacle && strokeBalloonPlace(elements, groups, stroke).isErased, [elements, groups, obstacle, stroke]);
@@ -113,6 +114,18 @@ export function StudioStrokeToBalloonCard({ stroke, elements = NONE, groups = NO
           ? ` ${bt(
               "이 선 위로 지우개가 지나가서 그 자리의 대사도 지워져 보여요. 바꾼 뒤 «맨 앞으로»를 누르면 모두 보여요.",
               "An eraser went over this line, so dialogue there will look erased too. After changing it, press Bring to front to see it all.",
+            )}`
+          : null}
+        {leftovers.includes("comment")
+          ? ` ${bt(
+              "이 선에 단 댓글은 댓글 창에 남지만 캔버스의 핀은 사라져요. 핀을 남기려면 먼저 끌어서 다른 자리에 놓아 주세요.",
+              "Comments on this line stay in the comment panel, but their pin leaves the canvas. To keep the pin, drag it somewhere else first.",
+            )}`
+          : null}
+        {leftovers.includes("views")
+          ? ` ${bt(
+              "저장한 레이어 보기는 이 말풍선을 숨기거나 보이지 못해요. 레이어 설정을 바꿀 수 있는 사람이 보기를 다시 저장해야 해요.",
+              "Saved layer views won't hide or show this balloon until someone who can change layer settings saves them again.",
             )}`
           : null}
       </p>

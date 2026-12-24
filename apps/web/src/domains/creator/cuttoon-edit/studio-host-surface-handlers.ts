@@ -9,7 +9,7 @@ import {
   captureStudioLayerCompLeaseRelease,
   captureStudioLayerCompSynchronization,
 } from "../layer/studio-layer-comp-synchronization";
-import { replaceStrokeWithBalloon } from "../lettering/studio-stroke-balloon-swap";
+import { isInStudioLayerViews, layerViewsForBalloon, replaceStrokeWithBalloon } from "../lettering/studio-stroke-balloon-swap";
 import { planStudioHokusaiNaturalMediaReplacement } from "../render/studio-hokusai-natural-media-replacement";
 import { pressureCurveValueForPreset } from "../brush/brush";
 import type { DrawMode, Tool } from "../workspace/editor-tool-model";
@@ -18,6 +18,7 @@ import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import { STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED } from "../brush/living-ink-brush-admission";
 import type { PageState } from "../project/page-state";
+import type { StudioCommentThread } from "../review/comments";
 import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { elBounds } from "../workspace/element-geometry";
 import {
@@ -132,19 +133,24 @@ type InspectorInlineKeys =
 type InspectorComputedKeys =
   | "replaceDrawWithHokusaiNaturalMedia"
   | "replaceStrokeWithBalloon"
+  | "strokeLeftovers"
   | "stopTimeline";
 
 export function buildStudioInspectorAsideRestHandlers({
-  activePageId, masterEditModeRef, collaborationDocumentLocked, activeSurfaceReviewLocked,
+  activePageId, layerComps, commentThreads, canPatchLayers, masterEditModeRef, collaborationDocumentLocked, activeSurfaceReviewLocked,
   elements, groups, commit, setSelectedId, announceDrawingShortcut, setTimelinePlaying, forwarded,
 }: {
   readonly activePageId: string;
+  readonly layerComps: PageState["layerComps"];
+  readonly commentThreads: readonly StudioCommentThread[];
+  /** 저장한 레이어 보기까지 바꿀 수 있는지. 맡은 범위에만 쓰는 참여자는 바꾸지 못한다. */
+  readonly canPatchLayers: boolean;
   readonly masterEditModeRef: MutableRefObject<boolean>;
   readonly collaborationDocumentLocked: boolean;
   readonly activeSurfaceReviewLocked: boolean;
   readonly elements: El[];
   readonly groups: LayerGroup[];
-  readonly commit: (next: El[]) => boolean;
+  readonly commit: (next: El[], extra?: Pick<PageState, "layerComps">) => boolean;
   readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
   readonly announceDrawingShortcut: (message: string) => void;
   readonly setTimelinePlaying: Dispatch<SetStateAction<boolean>>;
@@ -174,13 +180,19 @@ export function buildStudioInspectorAsideRestHandlers({
       // 마스터 편집은 실행 취소에 남지 않아 한 번에 되돌릴 수 없다.
       if (masterEditModeRef.current || collaborationDocumentLocked || activeSurfaceReviewLocked) return false;
       const next = replaceStrokeWithBalloon(elements, groups, stroke, balloon);
-      if (!next || !commit(next)) return false;
+      const views = canPatchLayers ? layerViewsForBalloon(layerComps, stroke, balloon) : null;
+      if (!next || !commit(next, views ? { layerComps: views } : undefined)) return false;
       setSelectedId(balloon.id);
       announceDrawingShortcut(translateBilingualPair(
         "studio.strokeToBalloon", "말풍선으로 바꿨어요 · «대사 편집»을 눌러 대사를 넣어 주세요", "Changed to a balloon · Press Edit dialogue to add text",
       ));
       return true;
     },
+    strokeLeftovers: ({ id }) => [
+      ...(commentThreads.some(({ resolved, anchor }) => !resolved && anchor.type === "element" && anchor.pageId === activePageId && anchor.elementId === id)
+        ? ["comment" as const] : []),
+      ...(!canPatchLayers && isInStudioLayerViews(layerComps, id) ? ["views" as const] : []),
+    ],
     stopTimeline: () => {
       setTimelinePlaying(false);
       announceDrawingShortcut("타임라인을 멈췄어요");

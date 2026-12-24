@@ -46,7 +46,7 @@ import type {
 import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
 import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "./workspace/editor-tool-model";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./workspace/effect-favorites";
-import type { StudioStrokeBalloon } from "./lettering/studio-stroke-balloon-swap";
+import type { StrokeLeftover, StudioStrokeBalloon } from "./lettering/studio-stroke-balloon-swap";
 import type { DrawEl, El, ImageEl } from "./studio-element-model";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
 import type { StudioBlendPreview } from "./studio-blend-preview";
@@ -103,6 +103,8 @@ export interface StudioInspectorAsideHandlers {
   replaceDrawWithHokusaiNaturalMedia: StudioHokusaiNaturalMediaReplaceHandler;
   /** 닫힌 획을 그 선을 테두리로 쓰는 말풍선과 한 번의 커밋으로 바꿔 끼운다. 그사이 획이 바뀌었으면 false다. */
   replaceStrokeWithBalloon: (stroke: DrawEl, balloon: StudioStrokeBalloon) => boolean;
+  /** 그 획을 말풍선으로 바꾸면 따라가지 못하는 것. */
+  strokeLeftovers: (stroke: DrawEl) => readonly StrokeLeftover[];
   prepareNativeBrushDocumentConversion?: StudioNativeBrushDocumentPrepare;
   addAdvancedRuler: (type: StudioAdvancedRuler["type"]) => void;
   duplicateAdvancedRuler: (id: string) => void;

@@ -25,6 +25,7 @@ import {
 import {
   buildStudioInspectorAsideRestHandlers, buildStudioLazyPanelStackRestHandlers
 } from "../../cuttoon-edit/studio-host-surface-handlers";
+import { canPatchStudioLayers } from "../../team-collab/studio-scoped-write-mutation";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
 import type { WorkspacePanelsSlice } from "./useWorkspacePanelsSlice";
@@ -120,7 +121,7 @@ export function usePanelHandlersSlice({
     activeSurfaceReviewLockedRef, setWebtoonTheme, setBg, setBgGrad, setCanvasH, setPaperGrainKind,
     setPaperGrainVisible, applyPaperTintBackground, patchPageGrade, applyPageGrade, resetPageGrade,
     ensureWebtoonGuidesLoaded, setHistoryPanelOpen, poserInitialElementId, setPageReviewOpen, setCommentsOpen,
-    setTeamPanelOpen, bg3dOpen, setBg3dOpen, setStoryboardGridOpen, setTimelineOpen, setTimelinePlaying
+    setTeamPanelOpen, bg3dOpen, setBg3dOpen, setStoryboardGridOpen, setTimelineOpen, setTimelinePlaying, studioCommentViewDocument
   } = artboardMacroSlice;
   const {
     refreshStudioTeamComments, setDrawingPaletteLayout, isMobile, isTablet, mobileSheet, setMobileSheet, mobileBrushDockButtonRef,
@@ -260,7 +261,8 @@ export function usePanelHandlersSlice({
   const { studioLayerCompHandlers } = layerCompSlice;
   const studioInspectorAsideHandlers = useStudioStableHandlers<StudioInspectorAsideHandlers>({
     ...buildStudioInspectorAsideRestHandlers({
-      activePageId: activePage.id, masterEditModeRef, collaborationDocumentLocked,
+      activePageId: activePage.id, layerComps: activePage.layerComps, commentThreads: studioCommentViewDocument.threads,
+      canPatchLayers: canPatchStudioLayers(collaborationAccessRef), masterEditModeRef, collaborationDocumentLocked,
       activeSurfaceReviewLocked, elements, groups, commit, setSelectedId,
       announceDrawingShortcut, setTimelinePlaying,
       forwarded: {

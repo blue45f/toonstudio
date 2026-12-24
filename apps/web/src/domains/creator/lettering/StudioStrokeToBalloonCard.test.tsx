@@ -3,11 +3,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildStudioInspectorAsideRestHandlers } from "../cuttoon-edit/studio-host-surface-handlers";
+import { applyStudioElementLayerComp } from "../layer/studio-layer-comps-document";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import { StudioInspectorAsideBody } from "../StudioInspectorAsideBody";
 import { StudioStrokeToBalloonCard } from "./StudioStrokeToBalloonCard";
 
 import type { ComponentProps, ReactNode } from "react";
+import type { StudioLayerComp } from "../layer/studio-layer-comps";
+import type { PageState } from "../project/page-state";
+import type { StudioCommentThread } from "../review/comments";
 import type { StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
 import type { DrawEl, El } from "../studio-element-model";
 
@@ -104,12 +108,23 @@ describe("닫힌 획의 «말풍선으로 바꾸기»", () => {
     expect(screen.queryByText(/지워져 보여요/u)).toBeNull();
   });
 
+  it("말풍선으로 옮기지 못하는 댓글 핀과 레이어 보기가 있으면 누르기 전에 알린다", () => {
+    openCard(stroke());
+    expect(screen.queryByText(/댓글|레이어 보기/u)).toBeNull();
+    cleanup();
+    openCard(stroke(), { leftovers: ["comment"] });
+    expect(screen.getByText(/캔버스의 핀은 사라져요/u).textContent).not.toMatch(/레이어 보기/u);
+    cleanup();
+    openCard(stroke(), { leftovers: ["views"] });
+    expect(screen.getByText(/저장한 레이어 보기는 이 말풍선을 숨기거나 보이지 못해요/u)).toBeTruthy();
+  });
+
   it("영어 화면에는 한글이 남지 않는다", () => {
     useI18n.setState({ lang: "en" });
     const eraser = stroke({ id: "eraser", mode: "eraser", groupId: "other" });
     for (const extra of [{}, { gradient: {} }, { points: loop(0.7) }, { points: loop(1.02, 0.12) }, { symmetry: { type: "vertical", centerX: 0, centerY: 0 } }]) {
       const source = stroke(extra as Partial<DrawEl>);
-      const { container } = openCard(source, { elements: [source, eraser] });
+      const { container } = openCard(source, { elements: [source, eraser], leftovers: ["comment", "views"] });
       expect(container.textContent!.length).toBeGreaterThan(20);
       expect(container.innerHTML).not.toMatch(/[가-힣]/u);
       cleanup();
@@ -122,7 +137,8 @@ describe("속성 패널에서의 자리", () => {
     asideModel.current = {
       inspectorContentMode: "selection", inspectorLayout: { primary: "properties" }, inspectorTransientOwners: [], rightResize: { width: 320 },
       inspectorInteractionPolicy: { selection: { disabled: false, reason: "" } }, localHiddenElementIds: new Set<string>(), marqueeIds: [], groups: [],
-      elements: [selected, caption], selected, canvasW: 720, canvasH: 1200, masterEditMode: false, replaceStrokeWithBalloon: vi.fn(() => true), ...overrides,
+      elements: [selected, caption], selected, canvasW: 720, canvasH: 1200, masterEditMode: false, replaceStrokeWithBalloon: vi.fn(() => true),
+      strokeLeftovers: () => [], ...overrides,
     };
     render(<StudioInspectorAsideBody {...({} as ComponentProps<typeof StudioInspectorAsideBody>)} />);
     return screen.queryByRole<HTMLButtonElement>("button", { name: NAME });
@@ -132,6 +148,12 @@ describe("속성 패널에서의 자리", () => {
     const source = stroke();
     openBody(source, { elements: [source, stroke({ id: "eraser", mode: "eraser", groupId: "tone" })], groups: [{ id: "tone", name: "톤" }] });
     expect(screen.getByText(/그 자리의 대사도 지워져 보여요/u)).toBeTruthy();
+  });
+
+  it("고른 획에 남는 것이 있는지 편집기에 묻는다", () => {
+    const source = stroke();
+    openBody(source, { strokeLeftovers: (asked: DrawEl) => (asked === source ? ["comment"] : []) });
+    expect(screen.getByText(/캔버스의 핀은 사라져요/u)).toBeTruthy();
   });
 
   it("닫힌 획 하나를 고르면 «선택한 요소» 바로 위에 나온다", () => {
@@ -152,10 +174,10 @@ describe("속성 패널에서의 자리", () => {
 
 describe("원고에 넣기", () => {
   function hostHandlers(elements: El[], overrides: Partial<Parameters<typeof buildStudioInspectorAsideRestHandlers>[0]> = {}) {
-    const commit = vi.fn<(next: El[]) => boolean>(() => true);
+    const commit = vi.fn<(next: El[], extra?: Partial<PageState>) => boolean>(() => true);
     const setSelectedId = vi.fn();
     const handlers = buildStudioInspectorAsideRestHandlers({
-      activePageId: "page", masterEditModeRef: { current: false }, collaborationDocumentLocked: false, activeSurfaceReviewLocked: false,
+      activePageId: "page", layerComps: undefined, commentThreads: [], canPatchLayers: true, masterEditModeRef: { current: false }, collaborationDocumentLocked: false, activeSurfaceReviewLocked: false,
       elements, groups: [], commit, setSelectedId, announceDrawingShortcut: vi.fn(), setTimelinePlaying: vi.fn(), forwarded: {} as never, ...overrides,
     });
     return { commit, setSelectedId, handlers };
@@ -189,5 +211,59 @@ describe("원고에 넣기", () => {
       expect(commit).not.toHaveBeenCalled();
       expect(setSelectedId).not.toHaveBeenCalled();
     }
+  });
+
+  const view = (id: string, states: Readonly<Record<string, boolean>>): StudioLayerComp => ({
+    id, name: id, createdAt: 0,
+    layerStates: Object.fromEntries(Object.entries(states).map(([layerId, visible]) => [layerId, { layerId, visible, opacity: 0.4, blendMode: "multiply" }])),
+  }) as unknown as StudioLayerComp;
+
+  it("저장한 레이어 보기가 선을 숨기고 보이던 대로 말풍선도 숨기고 보인다. 실행 취소 한 번으로 함께 돌아온다", async () => {
+    const source = stroke();
+    const balloon = await balloonFor(source);
+    const layerComps = [view("clean", { line: false, caption: true }), view("all", { line: true, caption: true })];
+    const { commit, handlers } = hostHandlers([source, caption], { layerComps });
+    expect(handlers.replaceStrokeWithBalloon(source, balloon)).toBe(true);
+    expect(commit).toHaveBeenCalledTimes(1);
+    const [next, extra] = commit.mock.calls[0]!;
+    const hiddenBy = (index: number) => applyStudioElementLayerComp(next, extra!.layerComps![index]!).filter(({ hidden }) => hidden).map(({ id }) => id);
+    expect([hiddenBy(0), hiddenBy(1)]).toEqual([[balloon.id], []]);
+    // 반쯤 비치는 선이었어도 보기를 적용한 말풍선의 대사가 흐려지지 않는다.
+    const shown = applyStudioElementLayerComp(next, extra!.layerComps![1]!).find(({ id }) => id === balloon.id)!;
+    expect([shown.opacity ?? 1, shown.blendMode ?? "source-over"]).toEqual([1, "source-over"]);
+    expect(handlers.strokeLeftovers(source)).toEqual([]);
+  });
+
+  it("보기에 없는 선이면 보기를 건드리지 않고, 레이어 설정을 바꿀 수 없는 사람은 획만 바꾸고 보기가 남는다고 알린다", async () => {
+    const source = stroke();
+    const balloon = await balloonFor(source);
+    for (const [overrides, leftovers] of [
+      [{ layerComps: [view("other", { caption: false })] }, []], [{ layerComps: undefined }, []],
+      [{ layerComps: [view("clean", { line: false })], canPatchLayers: false }, ["views"]],
+    ] as const) {
+      const { commit, handlers } = hostHandlers([source, caption], overrides as never);
+      expect(handlers.strokeLeftovers(source)).toEqual(leftovers);
+      expect(handlers.replaceStrokeWithBalloon(source, balloon)).toBe(true);
+      expect(commit.mock.calls[0]![1]).toBeUndefined();
+    }
+  });
+
+  it("이 페이지의 그 획에 단, 끝나지 않은 댓글만 핀이 사라진다고 알린다", () => {
+    const thread = (anchor: object, resolved = false) => ({ id: "thread", resolved, anchor, replies: [] }) as unknown as StudioCommentThread;
+    const leftovers = (...commentThreads: StudioCommentThread[]) => hostHandlers([stroke()], { commentThreads }).handlers.strokeLeftovers(stroke());
+    expect(leftovers(thread({ type: "element", pageId: "page", elementId: "line" }))).toEqual(["comment"]);
+    expect(leftovers(
+      thread({ type: "element", pageId: "page", elementId: "line" }, true), thread({ type: "element", pageId: "other", elementId: "line" }),
+      thread({ type: "element", pageId: "page", elementId: "caption" }), thread({ type: "page", pageId: "page" }),
+    )).toEqual([]);
+  });
+
+  it("그 선을 향하던 다른 말풍선의 꼬리는 새 말풍선을 향한다", async () => {
+    const source = stroke();
+    const balloon = await balloonFor(source);
+    const pointing = { ...balloon, id: "pointing", tail: "left", tailAnchorId: "line", extraTailAnchorIds: ["caption", "line"] } as El;
+    const { commit, handlers } = hostHandlers([source, pointing]);
+    handlers.replaceStrokeWithBalloon(source, balloon);
+    expect(commit.mock.calls[0]![0].find(({ id }) => id === "pointing")).toMatchObject({ tailAnchorId: balloon.id, extraTailAnchorIds: ["caption", balloon.id] });
   });
 });

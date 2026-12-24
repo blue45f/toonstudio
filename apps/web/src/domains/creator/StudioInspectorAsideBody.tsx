@@ -184,6 +184,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
               stroke={selected}
               elements={model.elements}
               groups={model.groups}
+              leftovers={model.strokeLeftovers(selected)}
               disabled={inspectorInteractionPolicy.selection.disabled}
               disabledReason={inspectorInteractionPolicy.selection.reason}
               onReplace={model.replaceStrokeWithBalloon}

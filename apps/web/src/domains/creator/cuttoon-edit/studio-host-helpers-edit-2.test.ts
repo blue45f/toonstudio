@@ -1025,6 +1025,9 @@ describe("Wave 6 StudioCuttoonEditorHost 추출 헬퍼 단위 검증", () => {
 
       const inspectorRest = buildStudioInspectorAsideRestHandlers({
         activePageId: "p1",
+        layerComps: undefined,
+        commentThreads: [],
+        canPatchLayers: true,
         masterEditModeRef: { current: false },
         collaborationDocumentLocked: true,
         activeSurfaceReviewLocked: false,

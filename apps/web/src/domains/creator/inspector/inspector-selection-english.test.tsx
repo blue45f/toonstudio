@@ -133,7 +133,7 @@ describe("영어 화면의 속성 패널", () => {
     asideModel.current = {
       ...modelFor(ELEMENTS[type]!), elements: [ELEMENTS[type]!, twin], marqueeIds: [], localHiddenElementIds: new Set<string>(),
       inspectorLayout: { primary: "properties" }, rightResize: { width: 320 }, announceDrawingShortcut: announce,
-      selectLayersFromNavigator: vi.fn(),
+      selectLayersFromNavigator: vi.fn(), strokeLeftovers: () => ["comment", "views"],
     };
     const { container } = render(<StudioInspectorAsideBody {...({} as ComponentProps<typeof StudioInspectorAsideBody>)} />);
     const criteria = screen.getByRole<HTMLSelectElement>("combobox", { name: "Match by" });
