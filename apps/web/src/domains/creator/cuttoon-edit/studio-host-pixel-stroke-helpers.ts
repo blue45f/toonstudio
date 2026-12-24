@@ -132,12 +132,13 @@ export function runStudioAttachPendingRasterRetouchTarget(input: {
   }
 }
 
+/** 미리보기는 저장된 문서에 `update`를 한 번 적용한 것이다. 앞선 미리보기에 이어 적용하면 지나온 값이 남아, 물려도 저장된 상태로 돌아가지 못한다. */
 export function runStudioPreviewDrawingAssistDocument(input: {
   readonly update: (current: StudioDrawingAssistDocument) => StudioDrawingAssistDocument;
   readonly blocked: boolean;
   readonly current: {
     readonly page: { readonly id: string; readonly canvasW?: number; readonly canvasH: number; readonly drawingAssist?: StudioDrawingAssistDocument };
-    readonly document: StudioDrawingAssistDocument;
+    readonly persistedDocument: StudioDrawingAssistDocument;
   } | null;
   readonly setPreview: (preview: {
     pageId: string;
@@ -150,7 +151,7 @@ export function runStudioPreviewDrawingAssistDocument(input: {
     return;
   }
   if (!input.current) return;
-  const next = normalizeStudioDrawingAssistDocument(input.update(input.current.document), {
+  const next = normalizeStudioDrawingAssistDocument(input.update(input.current.persistedDocument), {
     canvasWidth: studioPageCanvasWidth(input.current.page),
     canvasHeight: input.current.page.canvasH,
   });
