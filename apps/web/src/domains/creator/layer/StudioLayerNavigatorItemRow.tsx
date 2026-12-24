@@ -26,8 +26,9 @@ import {
   isIdentityStudioLayerExpressionColorSettings,
   normalizeStudioLayerExpressionColorSettings,
   STUDIO_LAYER_EXPRESSION_MODE_BADGES,
+  STUDIO_LAYER_EXPRESSION_MODE_EN,
 } from "./studio-layer-expression-color";
-import { STUDIO_LAYER_COLOR_LABELS, STUDIO_LAYER_ROLE_LABELS } from "./studio-layer-navigator";
+import { studioLayerColorName, studioLayerRoleName, studioLayerSemanticKindName, studioLayerStatusName } from "./studio-layer-names";
 import {
   STUDIO_LAYER_COLOR_DOT_CLASS as COLOR_DOT_CLASS,
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
@@ -43,11 +44,11 @@ import {
   buildStudioLayerPaletteStatuses,
   resolveStudioLayerSemanticKind,
   STUDIO_LAYER_SEMANTIC_KIND_CLASSES,
-  STUDIO_LAYER_SEMANTIC_KIND_LABELS,
   visibleStudioLayerPaletteStatuses,
 } from "./studio-layer-palette-visual";
 
 import type { LayerSelectionDropSide } from "./layers";
+import { studioLiveOwnerName, studioLiveOwnershipStatus } from "../live/studio-live-layer-ownership";
 import type { StudioLiveLayerOwnership } from "../live/studio-live-layer-ownership";
 import type { StudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
 import type { StudioLayerKind, StudioLayerNavigatorItem } from "./studio-layer-navigator";
@@ -59,7 +60,7 @@ import type {
   TouchEvent as ReactTouchEvent,
 } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface LayerNavigatorRowHandlers {
@@ -184,6 +185,8 @@ export const StudioLayerNavigatorItemRow = memo(
     dragHelpId,
     canClipBelow = item.zIndex > 0,
   }: StudioLayerNavigatorItemRowProps) {
+    const bt = useBilingual("studio.layerRow");
+    const named = (ko: string, en: string) => formatI18nTemplate(bt(ko, en), { name: item.label });
     const touchGestureRef = useRef<LayerRowTouchGestureSession | null>(null);
     const Icon = STUDIO_LAYER_NAVIGATOR_KIND_ICONS[kind];
     const peerBlocked = liveOwnership?.blocksLocalEdit === true;
@@ -212,25 +215,23 @@ export const StudioLayerNavigatorItemRow = memo(
           return `rgb(${sample.data[0]}, ${sample.data[1]}, ${sample.data[2]})`;
         })()
       : null;
-    const expressionSummary = describeStudioLayerExpressionColorSummary(rawExpressionColor);
-    const liveStatusLabel =
-      liveOwnership && liveOwnership.kind !== "free"
-        ? liveOwnership.statusLabel
-        : null;
+    const expressionSummary = describeStudioLayerExpressionColorSummary(rawExpressionColor, bt);
+    const liveStatusLabel = liveOwnership ? studioLiveOwnershipStatus(liveOwnership, bt) : null;
     const displayedStatusLabel = [
       statusLabel || null,
       liveStatusLabel,
-      locallyHidden ? "나만 숨김" : null,
+      locallyHidden ? bt("나만 숨김", "hidden for me") : null,
     ]
       .filter(Boolean)
       .join(", ");
     const semanticKind = resolveStudioLayerSemanticKind(item);
+    const colorLabel = item.color ? `${bt("색 라벨", "color label")} ${studioLayerColorName(bt, item.color)}` : undefined;
     const accessibleMetadata = [
-      current ? "현재 작업 레이어" : selected ? "다중 선택됨" : null,
-      STUDIO_LAYER_SEMANTIC_KIND_LABELS[semanticKind],
-      groupName ? `그룹 ${groupName}` : null,
-      item.role ? `역할 ${STUDIO_LAYER_ROLE_LABELS[item.role]}` : null,
-      item.color ? `색 라벨 ${STUDIO_LAYER_COLOR_LABELS[item.color]}` : null,
+      current ? bt("현재 작업 레이어", "current layer") : selected ? bt("다중 선택됨", "multi-selected") : null,
+      studioLayerSemanticKindName(bt, semanticKind),
+      groupName ? `${bt("그룹", "group")} ${groupName}` : null,
+      item.role ? `${bt("역할", "role")} ${studioLayerRoleName(bt, item.role)}` : null,
+      item.color ? colorLabel : null,
       expressionSummary,
       displayedStatusLabel || null,
     ]
@@ -254,7 +255,7 @@ export const StudioLayerNavigatorItemRow = memo(
     });
     const visibleStatuses = visibleStudioLayerPaletteStatuses(statuses);
     const statusSummary = [
-      ...statuses.map((status) => status.label),
+      ...statuses.map((status) => studioLayerStatusName(bt, status)),
       liveStatusLabel,
     ]
       .filter(Boolean)
@@ -263,8 +264,8 @@ export const StudioLayerNavigatorItemRow = memo(
       Math.min(1, Math.max(0, item.opacity ?? 1)) * 100
     );
     const liveOwnerInitial =
-      liveOwnership?.ownerDisplayName?.trim().charAt(0) ||
-      (liveOwnership?.kind === "self" ? "나" : "·");
+      (liveOwnership?.ownerDisplayName?.trim() && studioLiveOwnerName(liveOwnership.ownerDisplayName, bt).trim().charAt(0)) ||
+      (liveOwnership?.kind === "self" ? bt("나", "Me") : "·");
     const showLiveOwnershipBadge =
       liveOwnership != null && liveOwnership.kind !== "free";
     // One scrub gesture must be one undo step — and the canvas must follow the pointer while it
@@ -274,7 +275,6 @@ export const StudioLayerNavigatorItemRow = memo(
     // never comes back as `item.opacity`, and the row must still track the pointer.
     const [opacityDraft, setOpacityDraft] = useState<number | null>(null);
     const [trioGuideOpen, setTrioGuideOpen] = useState(false);
-    const bt = useBilingual("studio.layerRow");
     // 알파 잠금과 채우기 참조는 이미지 레이어의 픽셀만 읽는다. 다른 레이어에 적으면 저장이 거절되거나 아무 일도 하지 않는다.
     const hasPixels = item.type === "image";
     const [gestureFeedback, setGestureFeedback] = useState<string | null>(null);
@@ -307,12 +307,12 @@ export const StudioLayerNavigatorItemRow = memo(
       const result = stepLayerRowTouchMove(session, toTouchPoints(event.touches), {
         id: item.id, label: item.label, locked: effectivelyLocked, selected, canMergeDown: canClipBelow,
       });
-      if (result.kind === "merged") { stableHandlers.onPinchMergeItem?.(item.id); flashGesture("아래 레이어와 합침"); }
+      if (result.kind === "merged") { stableHandlers.onPinchMergeItem?.(item.id); flashGesture(bt("아래 레이어와 합침", "Merged with layer below")); }
       else if (result.kind === "opacity-changed") {
         const pct = Math.round(result.opacity * 100);
         setOpacityDraft(pct);
         stableHandlers.onPreviewItemOpacity(item.id, result.opacity);
-        flashGesture(`불투명도 ${pct}%`);
+        flashGesture(`${bt("불투명도", "Opacity")} ${pct}%`);
       }
     };
     const handleRowTouchEnd = (event: ReactTouchEvent<HTMLElement>) => {
@@ -323,8 +323,8 @@ export const StudioLayerNavigatorItemRow = memo(
       const changed = toTouchPoints(event.changedTouches)[0];
       const result = finishLayerRowTouchEnd(session, changed, { id: item.id, label: item.label, locked: effectivelyLocked, selected });
       if (result.kind === "opacity-changed") { setOpacityDraft(null); stableHandlers.onSetItemOpacity(item.id, result.opacity); }
-      else if (result.kind === "toggled-lock" && !lockedByGroup) { stableHandlers.onToggleItemLocked(item.id, result.locked); flashGesture(result.locked ? "레이어 잠금" : "잠금 해제"); }
-      else if (result.kind === "toggled-select") { stableHandlers.onToggleItemMultiSelect?.(item.id); flashGesture("다중 선택 전환"); }
+      else if (result.kind === "toggled-lock" && !lockedByGroup) { stableHandlers.onToggleItemLocked(item.id, result.locked); flashGesture(result.locked ? bt("레이어 잠금", "Layer locked") : bt("잠금 해제", "Unlocked")); }
+      else if (result.kind === "toggled-select") { stableHandlers.onToggleItemMultiSelect?.(item.id); flashGesture(bt("다중 선택 전환", "Selection changed")); }
     };
 
     const hasTrioHandlers = Boolean(
@@ -341,26 +341,32 @@ export const StudioLayerNavigatorItemRow = memo(
           stableHandlers.onToggleItemClipBelow && {
             flag: "clippingMask" as const, active: item.clipBelow === true,
             disabled: trioDisabled || (!item.clipBelow && (!canClipBelow || item.type === "frame")),
-            label: "클리핑", icon: LayerClipMaskIcon, iconActiveClass: "text-fg",
-            ariaLabel: `${item.label} 아래 모양에 가두기${item.clipBelow ? " 해제" : ""} (클리핑 마스크)`,
+            label: bt("클리핑", "Clip"), icon: LayerClipMaskIcon, iconActiveClass: "text-fg",
+            ariaLabel: item.clipBelow
+              ? named("{name} 아래 모양에 가두기 해제 (클리핑 마스크)", "{name}: stop clipping (clipping mask)")
+              : named("{name} 아래 모양에 가두기 (클리핑 마스크)", "{name}: clip to layer below (clipping mask)"),
             title: item.type === "frame"
               ? bt("컷은 다른 레이어를 담는 틀이라 아래 레이어에 클리핑할 수 없어요", "A panel holds other layers, so it can't be clipped to the layer below")
               : canClipBelow
-                ? "클리핑: 아래 레이어의 그림 모양 안에만 얹혀 보여요"
-                : "맨 아래 레이어는 아래 기준 레이어가 없어 클리핑할 수 없어요",
+                ? bt("클리핑: 아래 레이어의 그림 모양 안에만 얹혀 보여요", "Clip: shows only inside what's drawn on the layer below")
+                : bt("맨 아래 레이어는 아래 기준 레이어가 없어 클리핑할 수 없어요", "The bottom layer can't be clipped because nothing is below it"),
           },
           stableHandlers.onToggleItemAlphaLock && {
             flag: "alphaLock" as const, active: item.alphaLocked === true, disabled: trioDisabled || (!hasPixels && !item.alphaLocked),
-            label: "알파 잠금", icon: LayerAlphaLockIcon, iconActiveClass: "text-accent",
-            ariaLabel: `${item.label} 칠한 안쪽만 잠금${item.alphaLocked ? " 해제" : ""} (알파 잠금)`,
-            title: hasPixels ? "알파 잠금: 이미 칠한 선·면 안쪽에만 덧칠되고 투명 바깥은 보호돼요"
+            label: bt("알파 잠금", "Alpha lock"), icon: LayerAlphaLockIcon, iconActiveClass: "text-accent",
+            ariaLabel: item.alphaLocked
+              ? named("{name} 칠한 안쪽만 잠금 해제 (알파 잠금)", "{name}: paint anywhere again (turn off alpha lock)")
+              : named("{name} 칠한 안쪽만 잠금 (알파 잠금)", "{name}: paint only over what's there (alpha lock)"),
+            title: hasPixels ? bt("알파 잠금: 이미 칠한 선·면 안쪽에만 덧칠되고 투명 바깥은 보호돼요", "Alpha lock: paints only over lines and fills that are already there; transparent areas stay clean")
               : bt("알파 잠금은 픽셀이 있는 이미지 레이어에서만 쓸 수 있어요", "Alpha lock works only on image layers, which have pixels"),
           },
           stableHandlers.onToggleItemReference && {
             flag: "reference" as const, active: item.fillReference === true, disabled: trioDisabled || !hasPixels,
-            label: "참조", icon: LayerReferenceIcon, iconActiveClass: "text-cool",
-            ariaLabel: `${item.label} 채우기 경계 기준${item.fillReference ? " 해제" : ""} (참조 레이어)`,
-            title: hasPixels ? "참조: 다른 레이어에서 채우기·자동 명암 시 경계선 기준으로 삼아요"
+            label: bt("참조", "Reference"), icon: LayerReferenceIcon, iconActiveClass: "text-cool",
+            ariaLabel: item.fillReference
+              ? named("{name} 채우기 경계 기준 해제 (참조 레이어)", "{name}: stop using as the fill boundary (reference layer)")
+              : named("{name} 채우기 경계 기준 (참조 레이어)", "{name}: use as the fill boundary (reference layer)"),
+            title: hasPixels ? bt("참조: 다른 레이어에서 채우기·자동 명암 시 경계선 기준으로 삼아요", "Reference: fills and auto shading on other layers stop at these lines")
               : bt("참조로 쓸 수 있는 것은 이미지 레이어예요", "Only image layers can be a fill reference"),
           },
         ] as const).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
@@ -424,7 +430,7 @@ export const StudioLayerNavigatorItemRow = memo(
             />
           ) : dropClipTarget ? (
             <span aria-hidden data-studio-layer-drop-indicator="clip-to-target" className="pointer-events-none absolute right-2 top-1/2 z-20 inline-flex -translate-y-1/2 items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">
-              <CornerDownRight size={11} aria-hidden />클리핑 연결
+              <CornerDownRight size={11} aria-hidden />{bt("클리핑 연결", "Clip here")}
             </span>
           ) : null}
           <div
@@ -466,9 +472,9 @@ export const StudioLayerNavigatorItemRow = memo(
                 stableHandlers.onItemDragStart?.(event, item.id, rowKey);
               }}
               onDragEnd={() => stableHandlers.onItemDragEnd?.()}
-              aria-label={`${item.label} 레이어 끌어 순서 변경`}
+              aria-label={named("{name} 레이어 끌어 순서 변경", "Drag {name} to reorder")}
               aria-describedby={dragHelpId}
-              title={dragEnabled ? "끌어서 순서를 바꾸거나 그룹으로 이동" : undefined}
+              title={dragEnabled ? bt("끌어서 순서를 바꾸거나 그룹으로 이동", "Drag to reorder or move into a group") : undefined}
               className={cn(
                 "hidden size-6 shrink-0 cursor-grab place-items-center rounded text-fg-3 hover:bg-raised hover:text-fg active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-25 [@media(pointer:fine)]:grid",
                 STUDIO_LAYER_NAVIGATOR_FOCUS_RING
@@ -478,7 +484,7 @@ export const StudioLayerNavigatorItemRow = memo(
             </button>
             {item.color ? (
               <span
-                aria-label={`색 라벨 ${STUDIO_LAYER_COLOR_LABELS[item.color]}`}
+                aria-label={colorLabel}
                 className={cn("h-5 w-1.5 shrink-0 rounded-full shadow-sm @max-[23rem]/layerrow:absolute @max-[23rem]/layerrow:inset-y-2 @max-[23rem]/layerrow:left-0 @max-[23rem]/layerrow:h-auto @max-[23rem]/layerrow:w-1", COLOR_DOT_CLASS[item.color])}
               />
             ) : null}
@@ -517,18 +523,18 @@ export const StudioLayerNavigatorItemRow = memo(
                       STUDIO_LAYER_SEMANTIC_KIND_CLASSES[semanticKind]
                     )}
                   >
-                    {STUDIO_LAYER_SEMANTIC_KIND_LABELS[semanticKind]}
+                    {studioLayerSemanticKindName(bt, semanticKind)}
                   </span>
                   {groupName ? <span className="truncate">{groupName}</span> : null}
                   {item.role ? (
-                    <span className="shrink-0 rounded bg-raised px-1 py-0.5">{STUDIO_LAYER_ROLE_LABELS[item.role]}</span>
+                    <span className="shrink-0 rounded bg-raised px-1 py-0.5">{studioLayerRoleName(bt, item.role)}</span>
                   ) : null}
                   {normalizedExpression && normalizedExpression.expressionMode !== "color" ? (
                     <span
                       data-studio-layer-expression-badge={normalizedExpression.expressionMode}
                       className="shrink-0 rounded border border-line-strong bg-card px-1 py-0.5 font-semibold tabular-nums [word-break:keep-all]"
                     >
-                      {STUDIO_LAYER_EXPRESSION_MODE_BADGES[normalizedExpression.expressionMode]}
+                      {bt(STUDIO_LAYER_EXPRESSION_MODE_BADGES[normalizedExpression.expressionMode], STUDIO_LAYER_EXPRESSION_MODE_EN[normalizedExpression.expressionMode])}
                     </span>
                   ) : null}
                   {normalizedExpression?.layerColorTint.enabled ? (
@@ -542,7 +548,7 @@ export const StudioLayerNavigatorItemRow = memo(
                         className="size-2 rounded-full border border-on-scrim/25"
                         style={{ backgroundColor: previewSwatchRgb ?? normalizedExpression.layerColorTint.mainColor }}
                       />
-                      컬러
+                      {bt("컬러", "Color")}
                     </span>
                   ) : null}
                   {normalizedExpression?.watercolorEdge.enabled &&
@@ -553,7 +559,7 @@ export const StudioLayerNavigatorItemRow = memo(
                       className="inline-flex shrink-0 items-center gap-0.5 rounded border border-accent/35 bg-accent-soft/35 px-1 py-0.5 text-accent [word-break:keep-all]"
                     >
                       <Droplets size={9} aria-hidden />
-                      수채
+                      {bt("수채", "Watercolor")}
                     </span>
                   ) : null}
                   {visibleStatuses.visible.length > 0 ? (
@@ -594,7 +600,7 @@ export const StudioLayerNavigatorItemRow = memo(
               <span
                 data-studio-live-ownership-badge={liveOwnership!.kind}
                 title={liveStatusLabel ?? undefined}
-                aria-label={liveStatusLabel ?? "협업 편집 상태"}
+                aria-label={liveStatusLabel ?? bt("협업 편집 상태", "Live editing status")}
                 className={cn(
                   "grid size-5 shrink-0 place-items-center rounded-full border text-xs font-bold leading-none text-on-scrim shadow-sm @max-[23rem]/layerrow:absolute @max-[23rem]/layerrow:left-0 @max-[23rem]/layerrow:top-0 @max-[23rem]/layerrow:size-4",
                   peerBlocked ? "border-on-scrim/25 ring-1 ring-bad/40" : "border-on-scrim/20 ring-1 ring-good/35"
@@ -624,10 +630,10 @@ export const StudioLayerNavigatorItemRow = memo(
                 )}
                 aria-label={
                   hiddenByGroup
-                    ? `${item.label}, 그룹에서 숨김`
+                    ? named("{name}, 그룹에서 숨김", "{name}, hidden by its group")
                     : item.hidden
-                      ? `${item.label} 표시`
-                      : `${item.label} 숨김`
+                      ? named("{name} 표시", "Show {name}")
+                      : named("{name} 숨김", "Hide {name}")
                 }
               >
                 {effectivelyHidden ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -651,12 +657,12 @@ export const StudioLayerNavigatorItemRow = memo(
                 )}
                 aria-label={
                   peerBlocked
-                    ? `${item.label}, ${liveStatusLabel ?? "다른 참가자가 편집 중"}`
+                    ? `${item.label}, ${liveStatusLabel ?? bt("다른 참가자가 편집 중", "someone else is editing")}`
                     : lockedByGroup
-                      ? `${item.label}, 그룹에서 잠김`
+                      ? named("{name}, 그룹에서 잠김", "{name}, locked by its group")
                       : item.locked
-                        ? `${item.label} 잠금 해제`
-                        : `${item.label} 잠금`
+                        ? named("{name} 잠금 해제", "Unlock {name}")
+                        : named("{name} 잠금", "Lock {name}")
                 }
               >
                 {peerBlocked ? <Users size={13} /> : effectivelyLocked ? <Lock size={13} /> : <LockOpen size={13} />}
@@ -665,7 +671,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 surface="layer-opacity"
                 rowAction="opacity"
                 tabIndex={-1}
-                label={`${item.label} 불투명도`}
+                label={named("{name} 불투명도", "{name} opacity")}
                 value={opacityPercent}
                 min={0}
                 max={100}
@@ -696,7 +702,7 @@ export const StudioLayerNavigatorItemRow = memo(
               >
                 <span aria-hidden>{opacityPercent}</span>
               </StudioInlineScrubber>
-              <button type="button" tabIndex={-1} data-layer-row-control data-studio-layer-row-action="menu" onClick={(event) => { event.stopPropagation(); stableHandlers.onOpenItemActionMenu(event, item.id); }} aria-haspopup="dialog" aria-expanded={actionOpen} aria-controls={actionPopoverId} aria-label={`${item.label} 레이어 작업`}
+              <button type="button" tabIndex={-1} data-layer-row-control data-studio-layer-row-action="menu" onClick={(event) => { event.stopPropagation(); stableHandlers.onOpenItemActionMenu(event, item.id); }} aria-haspopup="dialog" aria-expanded={actionOpen} aria-controls={actionPopoverId} aria-label={named("{name} 레이어 작업", "Actions for {name}")}
                 className={cn("grid size-8 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
               >
                 <MoreHorizontal size={15} />
@@ -706,7 +712,7 @@ export const StudioLayerNavigatorItemRow = memo(
           {showAuxBar ? (
             <div data-studio-layer-trio-bar="true" className="flex min-w-0 flex-wrap items-center gap-1 border-t border-line/40 pt-1">
               {trioEntries.length > 0 ? (
-                <span className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label={`${item.label} 레이어 트리오`} data-studio-layer-trio-controls="true">
+                <span className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label={named("{name} 레이어 트리오", "Clip, alpha lock, and reference for {name}")} data-studio-layer-trio-controls="true">
                   {trioEntries.map((entry) => {
                     const TrioIcon = entry.icon;
                     return (
@@ -719,7 +725,7 @@ export const StudioLayerNavigatorItemRow = memo(
                       </button>
                     );
                   })}
-                  <button type="button" tabIndex={-1} data-layer-row-control aria-expanded={trioGuideOpen} aria-label="클리핑·알파 잠금·참조 차이 설명" title="세 가지 제한 모드 차이 보기"
+                  <button type="button" tabIndex={-1} data-layer-row-control aria-expanded={trioGuideOpen} aria-label={bt("클리핑·알파 잠금·참조 차이 설명", "How clip, alpha lock, and reference differ")} title={bt("세 가지 제한 모드 차이 보기", "See how the three modes differ")}
                     onClick={(event) => { event.stopPropagation(); setTrioGuideOpen((prev) => !prev); }} onDoubleClick={(event) => event.stopPropagation()}
                     className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded border border-line/70 bg-card text-fg-3 hover:bg-raised hover:text-fg", trioGuideOpen && "border-accent/50 bg-accent-soft/45 text-accent", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
                   >
@@ -729,13 +735,13 @@ export const StudioLayerNavigatorItemRow = memo(
               ) : null}
               {showColorTintToggle ? (
                 <button type="button" tabIndex={-1} data-studio-layer-color-tint-toggle="true" disabled={readOnly || effectivelyLocked || peerBlocked}
-                  aria-pressed={normalizedExpression?.layerColorTint.enabled === true} aria-label={normalizedExpression?.layerColorTint.enabled ? `${item.label} 레이어 컬러 끄기` : `${item.label} 레이어 컬러 켜기`} title="밑그림 파란선처럼 레이어 색으로 보기"
+                  aria-pressed={normalizedExpression?.layerColorTint.enabled === true} aria-label={normalizedExpression?.layerColorTint.enabled ? named("{name} 레이어 컬러 끄기", "Turn off layer color for {name}") : named("{name} 레이어 컬러 켜기", "Turn on layer color for {name}")} title={bt("밑그림 파란선처럼 레이어 색으로 보기", "Show this layer in one color, like a blue-line sketch")}
                   onClick={(event) => { event.stopPropagation(); const nextEnabled = !(normalizedExpression?.layerColorTint.enabled === true); setLocalLayerColorEnabled(nextEnabled); stableHandlers.onToggleItemLayerColorTint?.(item.id, nextEnabled); }}
                   onDoubleClick={(event) => event.stopPropagation()}
                   className={cn(TRIO_BUTTON_BASE_CLASS, normalizedExpression?.layerColorTint.enabled ? TRIO_BUTTON_ACTIVE_CLASSES.colorTint : TRIO_BUTTON_INACTIVE_CLASS, STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
                 >
                   <span aria-hidden className="size-2.5 shrink-0 rounded-full border border-current" style={previewSwatchRgb ? { backgroundColor: previewSwatchRgb } : undefined} />
-                  <span>컬러</span>
+                  <span>{bt("컬러", "Color")}</span>
                 </button>
               ) : null}
               {gestureFeedback ? (
@@ -745,9 +751,9 @@ export const StudioLayerNavigatorItemRow = memo(
               ) : null}
               {trioGuideOpen ? (
                 <div role="note" className="mt-1 grid w-full grid-cols-1 gap-1 rounded-lg border border-line/80 bg-card px-2 py-1.5 text-[11px] text-fg-2 [word-break:keep-all]">
-                  <div className="flex items-center gap-1.5"><LayerClipMaskIcon className="size-3.5 shrink-0 text-fg" /><span><strong className="text-fg">클리핑</strong>: 아래 모양에 가두기 (새 레이어에 명암 얹기)</span></div>
-                  <div className="flex items-center gap-1.5"><LayerAlphaLockIcon className="size-3.5 shrink-0 text-accent" /><span><strong className="text-fg">알파 잠금</strong>: 칠한 안쪽만 잠금 (선 색 바꾸기)</span></div>
-                  <div className="flex items-center gap-1.5"><LayerReferenceIcon className="size-3.5 shrink-0 text-cool" /><span><strong className="text-fg">참조</strong>: 채우기 경계 기준 (선화 지정)</span></div>
+                  <div className="flex items-center gap-1.5"><LayerClipMaskIcon className="size-3.5 shrink-0 text-fg" /><span><strong className="text-fg">{bt("클리핑", "Clip")}</strong>: {bt("아래 모양에 가두기 (새 레이어에 명암 얹기)", "stays inside the shape below (add shading on a new layer)")}</span></div>
+                  <div className="flex items-center gap-1.5"><LayerAlphaLockIcon className="size-3.5 shrink-0 text-accent" /><span><strong className="text-fg">{bt("알파 잠금", "Alpha lock")}</strong>: {bt("칠한 안쪽만 잠금 (선 색 바꾸기)", "paints only over what's there (recolor lines)")}</span></div>
+                  <div className="flex items-center gap-1.5"><LayerReferenceIcon className="size-3.5 shrink-0 text-cool" /><span><strong className="text-fg">{bt("참조", "Reference")}</strong>: {bt("채우기 경계 기준 (선화 지정)", "sets where fills stop (use your line art)")}</span></div>
                 </div>
               ) : null}
             </div>

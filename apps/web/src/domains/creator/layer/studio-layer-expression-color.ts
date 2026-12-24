@@ -47,6 +47,13 @@ export const STUDIO_LAYER_EXPRESSION_MODE_BADGES: Readonly<
   monochrome: "모노",
 });
 
+/** 표현색 이름과 딱지의 영어 짝. 짧아서 같은 말을 쓴다. */
+export const STUDIO_LAYER_EXPRESSION_MODE_EN: Readonly<Record<StudioLayerExpressionMode, string>> = Object.freeze({
+  color: "Color",
+  gray: "Gray",
+  monochrome: "Mono",
+});
+
 export interface StudioLayerColorTintSettings {
   readonly enabled: boolean;
   /** 어두운 먹/선(휘도 0)에 대응하는 주색 (#rrggbb). 밑그림용 기본값은 파란선. */
@@ -236,27 +243,29 @@ export function isIdentityStudioLayerExpressionColorSettings(
 }
 
 /**
- * 레이어 행 스크린리더 메타데이터 및 툴팁용 한국어 상태 요약을 생성한다.
+ * 레이어 행 스크린리더 메타데이터 및 툴팁용 상태 요약을 생성한다. `bt`를 넘기면 화면 언어로 만든다.
  * 기본(항등) 상태면 `null`을 반환해 일반 레이어 행 접근성 이름을 오염시키지 않는다.
  */
 export function describeStudioLayerExpressionColorSummary(
   raw?: Parameters<typeof normalizeStudioLayerExpressionColorSettings>[0],
+  bt: (ko: string, en: string) => string = (ko) => ko,
 ): string | null {
   if (!raw) return null;
   const normalized = normalizeStudioLayerExpressionColorSettings(raw);
   const parts: string[] = [];
   if (normalized.expressionMode !== "color") {
-    parts.push(`표현색 ${STUDIO_LAYER_EXPRESSION_MODE_LABELS[normalized.expressionMode]}`);
+    const mode = normalized.expressionMode;
+    parts.push(`${bt("표현색", "expression color")} ${bt(STUDIO_LAYER_EXPRESSION_MODE_LABELS[mode], STUDIO_LAYER_EXPRESSION_MODE_EN[mode])}`);
   }
   if (normalized.layerColorTint.enabled) {
-    parts.push(`레이어 컬러 ${normalized.layerColorTint.mainColor}`);
+    parts.push(`${bt("레이어 컬러", "layer color")} ${normalized.layerColorTint.mainColor}`);
   }
   if (
     normalized.watercolorEdge.enabled &&
     normalized.watercolorEdge.opacity > 0 &&
     normalized.watercolorEdge.darkness > 0
   ) {
-    parts.push("수채 경계");
+    parts.push(bt("수채 경계", "watercolor edge"));
   }
   return parts.length > 0 ? parts.join(", ") : null;
 }
