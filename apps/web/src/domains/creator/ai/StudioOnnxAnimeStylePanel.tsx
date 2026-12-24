@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { causeText } from "../workspace/cause-text";
+import { hasOwnModelWeights } from "../wasm64/own-model-weights";
 import type { StudioAnimeganStyleKind } from "../wasm64/onnx-animegan";
 import {
   WEBTOON_STYLE_PURPOSES,
@@ -25,6 +26,7 @@ import { cn } from "@/shared/lib/utils";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+/** 풍경 화풍의 모델은 앱에 없어서, 직접 준비한 가중치가 있을 때만 고를 수 있다. */
 const STYLE_OPTIONS: readonly {
   readonly kind: StudioAnimeganStyleKind;
   readonly label: readonly [ko: string, en: string];
@@ -53,8 +55,7 @@ export function StudioOnnxAnimeStylePanel({
   onResult: (dataUrl: string) => void;
 }) {
   const bt = useBilingual("studio.animeStyle");
-  // 기본 번들에 가중치가 남은 인물 화풍을 기본으로 고른다. paprika 기본 가중치는 권리 문제로 번들에서 빠져, 직접 준비한
-  // 가중치(BYO)를 등록하지 않으면 기기 변환이 실패한다(studio-onnx-runtime-assets).
+  const styles = STYLE_OPTIONS.filter((option) => option.kind !== "paprika" || hasOwnModelWeights("animegan2-paprika"));
   const [kind, setKind] = useState<StudioAnimeganStyleKind>("face-paint");
   const [purpose, setPurpose] = useState<WebtoonStylePurposeId>("episode");
   const [busy, setBusy] = useState<BusyRoute>(null);
@@ -154,6 +155,7 @@ export function StudioOnnxAnimeStylePanel({
 
       <p className="text-xs leading-relaxed text-fg-2">
         {bt("사진, 스케치, 컷을 애니메이션 화풍으로 바꿔요. 기기에서 바로 변환하면 원본이 밖으로 나가지 않아요.", "Turns photos, sketches, and panels into an anime style. When you convert on this device, your image never leaves it.")}
+        {styles.length > 1 ? null : <>{" "}{bt("기기 변환은 인물에 맞는 화풍이에요. 풍경이나 컷 전체는 아래 AI 변환으로 해주세요.", "The style on this device is made for people. For scenery and whole panels, use the AI conversion below.")}</>}
       </p>
 
       {previewSrc && (
@@ -166,11 +168,11 @@ export function StudioOnnxAnimeStylePanel({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1">
+      {styles.length > 1 ? <div className="flex flex-wrap items-center gap-1">
         <span className="min-w-14 shrink-0 text-xs font-semibold text-fg-3">
           {bt("기기 스타일", "Style")}
         </span>
-        {STYLE_OPTIONS.map((option) => (
+        {styles.map((option) => (
           <button
             key={option.kind}
             type="button"
@@ -189,7 +191,7 @@ export function StudioOnnxAnimeStylePanel({
             {bt(option.label[0], option.label[1])}
           </button>
         ))}
-      </div>
+      </div> : null}
 
       <div className="flex flex-wrap items-center gap-1">
         <span className="min-w-14 shrink-0 text-xs font-semibold text-fg-3">

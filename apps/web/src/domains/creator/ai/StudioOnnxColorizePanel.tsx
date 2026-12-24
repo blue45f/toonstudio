@@ -1,8 +1,7 @@
 // 기기 채색 패널 — 클라우드 AI를 쓸 수 없을 때(오프라인·키 미설정)의 폴백.
 // Tag2Pix 선화 채색 GAN을 기기에서 직접 실행한다. 코드는 MIT지만 배포 가중치는
-// 비상업·재배포 제한이 있어 별도 권리 해결 또는 검증된 동등 대체가 필요하다.
-// 클라우드 경로가 가능하면 그쪽이 우선이며, 이 패널은 ① AI 미설정 시 제안
-// 자리에서, ② 사용자가 "기기에서 채색"을 명시적으로 고를 때만 쓰인다.
+// 비상업·재배포 제한이 있어 앱에 넣지 않는다. 그래서 이 패널은 직접 준비한 가중치가
+// 등록되어 있을 때만 보인다(own-model-weights, StudioOnnxInspectorImageTools).
 // 모델·런타임은 실행 버튼을 눌렀을 때만 동적 import로 지연 로딩된다.
 import { Layers, Loader2, Palette, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -219,7 +218,7 @@ export function StudioOnnxColorizePanel({
       if (controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) {
         setError(bt("채색을 취소했어요.", "Coloring canceled."));
       } else {
-        setError(causeText(cause, bt("기기 채색에 실패했어요.", "Couldn't color it on this device. Try a smaller image, and check your connection, since the model is downloaded the first time.")));
+        setError(causeText(cause, bt("기기 채색에 실패했어요.", "Couldn't color it on this device. Try a smaller image.")));
       }
     } finally {
       if (abortRef.current === controller) {
@@ -453,7 +452,7 @@ export function StudioOnnxColorizePanel({
         </p>
       ) : (
         <p className="text-xs leading-relaxed text-fg-3">
-          {bt("서버 AI 채색보다 색이 옅고 단순해요. 선화를 512px로 줄여 채색한 뒤 원본 선을 합성해요. 기기에 따라 10~30초쯤 걸리고, 처음 한 번은 모델(약 79MB)을 내려받아요.", "Colors are lighter and simpler than AI server coloring. The line art is colored at 512px, then your original lines are put back on top. It takes about 10 to 30 seconds, and downloads a model (about 79 MB) the first time.")}
+          {bt("서버 AI 채색보다 색이 옅고 단순해요. 선화를 512px로 줄여 채색한 뒤 원본 선을 합성해요. 기기에 따라 10~30초쯤 걸려요.", "Colors are lighter and simpler than AI server coloring. The line art is colored at 512px, then your original lines are put back on top. It takes about 10 to 30 seconds.")}
         </p>
       )}
     </div>

@@ -131,7 +131,9 @@ export function buildStudioAgentRouteStates(
       } else if (route.requires === "text" && !context.textConfigured) {
         blockedReasonKo = "텍스트 AI 연결이 필요해요.";
       } else if (route.requires === "image" && !context.imageConfigured) {
-        blockedReasonKo = "이미지 AI 연결이 필요해요. 기기 채색은 연결 없이 돼요.";
+        blockedReasonKo = route.id === "colorize"
+          ? "이미지 AI 연결이 필요해요. 그림 레이어의 자동 채색 힌트는 연결 없이 돼요."
+          : "이미지 AI 연결이 필요해요.";
       }
       return Object.freeze({
         route,

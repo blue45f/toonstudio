@@ -127,7 +127,7 @@ export const STUDIO_AI_PANEL_CONNECTION_REGISTRY: readonly StudioAiPanelConnecti
     E("colorize", "AI 자동 채색", "StudioAiColorizePanel", "provider",
       "호스트 StudioCuttoonEditorHost.executeAiColorize → studio-ai-client.colorizeLineArt (사용자 이미지 API, BYOK). configured=false면 입력·버튼 비활성 + AiRecoveryNotice(not_configured)"),
     E("onnx-colorize", "기기 채색 (Tag2Pix)", "StudioOnnxColorizePanel", "local",
-      "studio-onnx-colorize.colorizeLineArtOnDeviceWithLayers: onnxruntime-web 기기 추론. 실행 버튼에서 동적 import"),
+      "studio-onnx-colorize.colorizeLineArtOnDeviceWithLayers: onnxruntime-web 기기 추론. 실행 버튼에서 동적 import. 가중치는 이용 조건 때문에 앱에 없어, 직접 준비한 가중치를 등록했을 때만 화면에 보임"),
     E("auto-color-hints", "자동 채색 힌트", "StudioAutoColorHintsPanel", "local",
       "studio-auto-color-hints.planStudioAutoColorHints + advanced-fill 적용 브리지: 로컬 영역 계획/채우기. '계획 전용' 칩 병행 표기"),
     E("colorize-mask", "힌트 채색 마스크 (Colorize Mask)", "StudioColorizeMaskPanel", "local",

@@ -122,11 +122,11 @@ export function buildColorizeLayerGuarantee(input: {
         : `Split into layers: ${separatedCount}/${rows.length} · edit lines, shading, and base color separately`,
     warningKo:
       level === "flat"
-        ? "밑색·음영을 따로 고치려면 기기 채색의 층 분리 저장을 쓰세요."
+        ? "밑색·음영을 따로 고치려면 자동 채색 힌트로 밑색 레이어를 만들고 자동 명암으로 그림자 레이어를 더하세요."
         : null,
     warningEn:
       level === "flat"
-        ? "To edit base color and shading separately, color on this device and save it in layers."
+        ? "To edit base color and shading separately, make a base color layer with auto color hints, then add a shadow layer with auto shading."
         : null,
   });
 }
