@@ -38,6 +38,12 @@ describe("drawStudioPrintFrames", () => {
     expect(new Set(colors)).toEqual(new Set([false, true]));
   });
 
+  it("흰 테는 같은 자리에 양쪽으로 1px씩 더 굵게 깐다", () => {
+    const drawn = strokes([{ trim: box(60, 600), bleed: 10, inner: box(90, 540) }]);
+    const [halos, inked] = [drawn.slice(0, 3), drawn.slice(3)];
+    expect(halos).toEqual(inked.map(({ width, dash, box: at }) => ({ color: "rgba(255, 255, 255, 0.8)", width: width + 2, dash, box: at })));
+  });
+
   it("어떤 배율에서도 화면에서의 굵기와 점선의 길이가 같다", () => {
     const frames = [{ trim: box(60, 600), bleed: 10, inner: box(90, 540) }];
     const onScreen = (scale: number) => strokes(frames, scale).map(({ width, dash }) => [width, ...dash].map((value) => Number((value * scale).toFixed(9))));
@@ -60,6 +66,10 @@ describe("drawStudioPrintFrames", () => {
       // 적힌 차례와 상관없다.
       expect(bleeds(spread(120, 720, 10).reverse())).toEqual([[110, 90, 1220, 820]]);
       expect(bleeds(spread(60, 780, 10).reverse())).toEqual([[50, 90, 620, 820], [770, 90, 620, 820]]);
+      // 높이가 다른 두 쪽도 모두 감싼다.
+      const [left, right] = [{ x: 100, y: 200, width: 600, height: 500 }, { x: 700, y: 100, width: 600, height: 700 }].map((trim) => ({ trim, bleed: 10, inner: null }));
+      expect(bleeds([left!, right!])).toEqual([[90, 90, 1220, 720]]);
+      expect(bleeds([{ ...left!, trim: { ...left!.trim, height: 900 } }, right!])).toEqual([[90, 90, 1220, 1020]]);
     });
   });
 });
