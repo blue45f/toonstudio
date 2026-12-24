@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canColorStudioLayer, isStudioLayerColored, withStudioLayerColor } from "./studio-layer-view-color";
+import { canColorStudioLayer, colorStudioLayerRows, getStudioColoredLayers, isStudioLayerColored, openStudioColoredPage, withStudioLayerColor } from "./studio-layer-view-color";
 
 import type { El } from "../studio-element-model";
 
@@ -28,6 +28,18 @@ describe("화면에서만 파랗게 볼 레이어", () => {
     const one = withStudioLayerColor(folder, ["a"], false, LAYERS);
     expect(seen(one)).toEqual(["b"]);
     expect(seen(withStudioLayerColor(one, ["b"], false, LAYERS))).toEqual([]);
+  });
+
+  it("페이지마다 따로 기억한다. 다른 페이지에 같은 ID의 폴더가 있어도 파랗게 보이지 않는다", () => {
+    openStudioColoredPage("first");
+    colorStudioLayerRows(["a", "b"], true, LAYERS);
+    openStudioColoredPage("second");
+    expect(seen(getStudioColoredLayers())).toEqual([]);
+    colorStudioLayerRows(["ink"], true, LAYERS);
+    openStudioColoredPage("first");
+    expect(seen(getStudioColoredLayers())).toEqual(["a", "b"]);
+    openStudioColoredPage("second");
+    expect(seen(getStudioColoredLayers())).toEqual(["ink"]);
   });
 
   it("보정, 지우개 획, 컷에는 색을 입혀 볼 그림이 없다", () => {

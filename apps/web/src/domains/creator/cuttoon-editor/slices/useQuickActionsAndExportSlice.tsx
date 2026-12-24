@@ -3,7 +3,7 @@
 import { preloadStudioAssetToolPopoverBody } from "../../workspace/tool-belt-lazy-ui";
 import { hostErrorText } from "../../status-i18n/studio-host-reason-i18n";
 import { Command } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioReviewCaptureHost } from "../../review/capture/useStudioReviewCaptureHost";
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
@@ -14,6 +14,7 @@ import {
 import { requireStudioDrawingPointerTransport } from "../../brush/studio-drawing-pointer-transport";
 import { isStudioFrameClipHidden } from "@toonstudio/studio-project-model/frame-clip";
 import { isEffectivelyHidden } from "../../layer/layers";
+import { openStudioColoredPage } from "../../layer/studio-layer-view-color";
 import { bindStudioMainMenuEditorActions } from "../../studio-main-menu-editor-bindings";
 import { withStudioMenuShortcuts } from "../../shortcuts/studio-command-shortcut";
 import { buildStudioMainMenuGroups } from "../../studio-main-menu-groups";
@@ -616,6 +617,7 @@ export function useQuickActionsAndExportSlice({
   });
   // 다른 원고를 열면 다시 묻는다. 앞 원고에서 고른 대로 조용히 빼거나 넣지 않는다.
   useEffect(() => () => setStudioDraftExportChoice("ask"), [autosaveKey]);
+  useLayoutEffect(() => openStudioColoredPage(activePage.id), [activePage.id]);
   const artistExports = askingAboutStudioDrafts({
     ...rasterExportOrchestration, handleCopyToClipboard, executePublishPackageExport, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
     exportCurrentPageToInkMl, exportCurrentPageToWillV1, exportCurrentPageToPsd,

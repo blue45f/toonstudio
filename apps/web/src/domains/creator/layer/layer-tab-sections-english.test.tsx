@@ -205,6 +205,9 @@ describe("영어 화면의 레이어 보기와 템플릿", () => {
     expect(names.length).toBeGreaterThan(40);
     expect(names.filter((name) => /[가-힣]/u.test(name))).toEqual([]);
     expect(new Set(names).size).toBe(names.length);
+    // 펼칠 때마다 ID가 다르다. 페이지마다 같으면 한 페이지에서 파랗게 본 폴더가 다른 페이지에서도 파랗게 보인다.
+    const ids = apply.mock.calls.flatMap(([made]) => [...made.groups, ...made.layers].map(({ id }: { id: string }) => id));
+    expect(new Set(ids).size).toBe(ids.length);
     fireEvent.click(screen.getByRole("button", { name: "Save the current layers as a template" }));
     const status = () => container.querySelector("details p[role='status']")?.textContent;
     expect(status()).toBe("Saved the template “My layers (1)”.");

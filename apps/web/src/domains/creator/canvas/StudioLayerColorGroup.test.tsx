@@ -2,6 +2,7 @@ import { Rect } from "react-konva/lib/ReactKonvaCore";
 import { describe, expect, it } from "vitest";
 
 import { createStudioKonvaPixels, type StudioPixel } from "../__fixtures__/studio-konva-pixels.test-support";
+import { showStudioLayersInOwnColor } from "../layer/studio-layer-view-color";
 import { readStudioStageInDocumentView } from "./studio-stage-document-view";
 import { StudioLayerColorGroup } from "./StudioLayerColorGroup";
 
@@ -53,6 +54,16 @@ describe("레이어를 화면에서만 한 색으로 보이기", () => {
     near(pixels.pixel(2, 2), [...over(0.5), 255]);
     near(pixels.pixel(6, 2), [...MAIN.map((channel, index) => (channel * [210, 180, 90][index]!) / 255), 255]);
     near(pixels.pixel(10, 2), [210, 180, 90, 255]);
+  });
+
+  it("색을 뽑는 동안에는 화면에도 원래 색으로 보이고, 끝나면 화면의 색이 돌아온다", () => {
+    const pixels = createStudioKonvaPixels(8, 4);
+    const tinted = [...MAIN.map((channel) => channel + (255 - channel) * (17 / 255)), 255];
+    pixels.render(<StudioLayerColorGroup color={BLUE} composite="source-over"><Rect width={4} height={4} fill="#111111" /></StudioLayerColorGroup>);
+    const restore = showStudioLayersInOwnColor();
+    near(pixels.pixel(2, 2), [17, 17, 17, 255]);
+    restore();
+    near(pixels.pixel(2, 2), tinted);
   });
 
   it("원고를 그림으로 뜨는 동안에는 원래 색이 나가고, 끝나면 화면의 색이 돌아온다", () => {

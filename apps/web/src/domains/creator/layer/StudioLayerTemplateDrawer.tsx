@@ -8,6 +8,7 @@
 import { useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { uid } from "../workspace/studio-id";
 
 import { copyLineArtSvg, lineArtToCopy } from "./line-art-svg-copy";
 import {
@@ -166,6 +167,8 @@ export function StudioLayerTemplateDrawer({
                   const inst = instantiateLayerTemplate(tpl, {
                     existingLayerIds: layers.map((l) => l.id),
                     existingGroupIds: (groups ?? []).map((g) => g.id),
+                    // 펼칠 때마다 다른 ID를 쓴다. 다른 페이지나 원고의 폴더와 같은 것으로 보이지 않는다.
+                    idPrefix: `tpl-${uid().slice(0, 8)}`,
                   });
                   onApplyLayerTemplate?.(inst, tpl);
                   setStatusMessage(

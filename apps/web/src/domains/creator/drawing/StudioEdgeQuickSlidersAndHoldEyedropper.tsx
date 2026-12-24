@@ -17,6 +17,7 @@ import {
   type StylusHoverCursorProjection,
 } from "./studio-hover-eyedropper-and-assist";
 import { StudioTouchGestureGuard, type TouchPointerType } from "./studio-touch-gesture-guard";
+import { showStudioLayersInOwnColor } from "../layer/studio-layer-view-color";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 import { resolveStudioTouchTapAction } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 
@@ -195,6 +196,14 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     }
   }, []);
 
+  /** 파랗게 보는 레이어도 누르고 있는 동안에는 원고의 색으로 보인다. 보이는 색과 뽑히는 색이 같다. */
+  const restoreViewColorRef = useRef<(() => void) | null>(null);
+  const stopSampling = useCallback(() => {
+    restoreViewColorRef.current?.();
+    restoreViewColorRef.current = null;
+    setSampling(null);
+  }, []);
+
   const resolveSampleColor = useCallback(
     (clientX: number, clientY: number): string => {
       const custom = sampleColorAtClientPoint?.(clientX, clientY);
@@ -209,7 +218,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     if (!visible) {
       clearHoldTimer();
       clearScrubTimer();
-      setSampling(null);
+      stopSampling();
       setHoverCursor(null);
       return;
     }
@@ -262,6 +271,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
             readMonotonicNowMs(),
           );
           if (state.phase === "sampling") {
+            restoreViewColorRef.current ??= showStudioLayersInOwnColor();
             setSampling({
               x: state.x,
               y: state.y,
@@ -274,7 +284,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         // 모든 이벤트와 폴링이 동일한 단일 시계(readMonotonicNowMs)를 사용해 DOMHighResTimeStamp vs Epoch 불일치를 차단한다.
         clearHoldTimer();
         eyedropperRef.current.endTouch();
-        setSampling(null);
+        stopSampling();
         if (scrubTimerRef.current === null) {
           scrubTimerRef.current = globalThis.setInterval(() => {
             const action = guard.pollHoldScrub(readMonotonicNowMs());
@@ -323,7 +333,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         const state = eyedropperRef.current.updateTouch(event.clientX, event.clientY, nowMs);
         if (state.phase === "idle") {
           clearHoldTimer();
-          setSampling(null);
+          stopSampling();
         } else if (state.phase === "sampling") {
           setSampling({
             x: state.x,
@@ -352,10 +362,10 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         if (prevEyedropper.phase === "sampling") {
           const picked = resolveSampleColor(prevEyedropper.x, prevEyedropper.y);
           onPickColor(picked);
-          setSampling(null);
+          stopSampling();
           showGestureHud(`${bt("색을 가져왔어요", "Picked colour")} ${picked.toUpperCase()}`);
         } else {
-          setSampling(null);
+          stopSampling();
         }
       }
     };
@@ -366,7 +376,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
       clearHoldTimer();
       clearScrubTimer();
       eyedropperRef.current.endTouch();
-      setSampling(null);
+      stopSampling();
     };
 
     const onPointerLeave = () => {
@@ -381,6 +391,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     return () => {
       clearHoldTimer();
       clearScrubTimer();
+      stopSampling();
       if (hudClearTimerRef.current !== null) globalThis.clearTimeout(hudClearTimerRef.current);
       host.removeEventListener("pointerdown", onPointerDown);
       host.removeEventListener("pointermove", onPointerMove);
@@ -401,6 +412,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     resolveSampleColor,
     showGestureHud,
     showStylusHoverCursor,
+    stopSampling,
     strokeWidth,
     visible,
   ]);

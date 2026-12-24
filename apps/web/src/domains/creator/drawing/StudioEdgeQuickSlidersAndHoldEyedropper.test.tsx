@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { registerStudioLayerColorPainter } from "../layer/studio-layer-view-color";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { StudioEdgeQuickSlidersAndHoldEyedropper } from "./StudioEdgeQuickSlidersAndHoldEyedropper";
@@ -351,6 +352,18 @@ describe("길게 눌러 색 뽑기", () => {
 
   it("원고 위에 얹은 안내선·자의 색이 아니라 그 아래 그림의 색을 뽑는다", () => {
     expect(hold([PAPER, { color: RED, isArtwork: true }, GUIDE, {}, GUIDE])).toBe("#ff0000");
+  });
+
+  it("파랗게 보는 레이어에서도 누르고 있는 동안 원고의 색으로 보이고 그 색을 뽑는다. 떼면 다시 파랗게 보인다", () => {
+    const shown: boolean[] = [];
+    const forget = registerStudioLayerColorPainter((ownColor) => {
+      shown.push(ownColor);
+      const artwork = studioKonvaRuntime.stages.at(-1)!.getLayers().find((layer) => layer.find(`.${STUDIO_KONVA_DOCUMENT_SHADOW_NAME}`).length > 0)!;
+      colors.set(artwork.getNativeCanvasElement(), ownColor ? RED : GUIDE.color);
+    });
+    expect(hold([PAPER, { ...GUIDE, isArtwork: true }, GUIDE])).toBe("#ff0000");
+    expect(shown).toEqual([true, false]);
+    forget();
   });
 
   it("그림이 없는 자리에서는 안내선이 지나도 종이의 색을 뽑는다", () => {

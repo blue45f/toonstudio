@@ -7,6 +7,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Group, Shape } from "react-konva/lib/ReactKonvaCore";
 
+import { registerStudioLayerColorPainter } from "../layer/studio-layer-view-color";
 import { refreshStudioRasterPresentationCaches, registerStudioRasterCapturePreparation } from "../render/studio-raster-presentation-cache";
 import { flattenStudioPlane, layStudioPlane, studioPlaneAreaOf } from "./studio-canvas-planes";
 
@@ -44,10 +45,15 @@ export function StudioLayerColorGroup({ color, composite, children }: {
       // 이 레이어를 품고 그려 둔 그림(보정·클리핑)에는 색을 입힌 모습이 들어 있다. 다시 그리지 못한 그림은 지워지거나 스스로 뜨기를 막는다.
       refreshStudioRasterPresentationCaches(node);
     };
-    return registerStudioRasterCapturePreparation(node, () => {
+    const forgetCapture = registerStudioRasterCapturePreparation(node, () => {
       setReading(true);
       return () => setReading(false);
     });
+    const forgetPainter = registerStudioLayerColorPainter((ownColor) => {
+      setReading(ownColor);
+      node.getLayer()?.draw();
+    });
+    return () => { forgetCapture(); forgetPainter(); };
   }, []);
   return (
     <Group ref={group} isolated globalCompositeOperation={composite as GlobalCompositeOperation}>
