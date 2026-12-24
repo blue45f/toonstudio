@@ -530,13 +530,16 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(mib(budget("app"))).toBe("0.5 MiB");
     expect(factOf(slide, 1, "참고 예산(2.9 MiB)")).toBe(mib(studio));
     expect(mib(budget("studio"))).toBe("2.9 MiB");
-    // "참고 예산의 2.5배" — 두 배율 모두 소수 첫째 자리까지 2.5다. 예산은 관찰용이고 이미 넘었다.
-    expect((app / budget("app")).toFixed(1)).toBe("2.5");
-    expect((studio / budget("studio")).toFixed(1)).toBe("2.5");
-    expect(app).toBeGreaterThan(budget("app"));
-    expect(studio).toBeGreaterThan(budget("studio"));
-    expect(slide.facts?.[0]?.label.ko).toContain("2.5배");
-    expect(slide.facts?.[1]?.label.ko).toContain("2.5배");
+    // "참고 예산의 N배"는 기준선에서 계산한 값이어야 한다. 예산은 관찰용이고 둘 다 이미 두 배를 넘었다.
+    const appRatio = (app / budget("app")).toFixed(1);
+    const studioRatio = (studio / budget("studio")).toFixed(1);
+    expect(slide.facts?.[0]?.label.ko).toContain(`${appRatio}배`);
+    expect(slide.facts?.[1]?.label.ko).toContain(`${studioRatio}배`);
+    expect(slide.notes.ko).toContain(`앱 진입 번들은 ${mib(app).replace(" ", "")}로 참고의 ${appRatio}배`);
+    expect(slide.notes.ko).toContain(`스튜디오 라우트는 ${mib(studio).replace(" ", "")}로 ${studioRatio}배`);
+    expect(slide.points[0]?.ko).toContain("둘 다 2배 넘음");
+    expect(app / budget("app")).toBeGreaterThan(2);
+    expect(studio / budget("studio")).toBeGreaterThan(2);
     expect(baseline.policy.enforced).toBe(false);
     expect(factOf(slide, 2, "마지막 승인 측정")).toBe("없음");
     expect(checker).toContain("bundle size ratchet: disabled");
