@@ -7,6 +7,7 @@ import { hasValidStudioCrdtRootSchema } from "../../../../../../apps/api/src/mod
 import { applyStudioCrdtBg3dReaderUpdate, studioCrdtBg3dReaderMetadata } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-bg3d-reader-fence";
 import { StudioCrdtDocument } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { asStudioCrdtDocumentHost } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document-host";
+import { reconcileStudioCrdtSceneGraphHistory } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-history";
 import { reconcileStudioCrdtSceneGraphPages } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-bridge";
 import { STUDIO_CRDT_READER_CAPABILITIES } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-reader-capability";
 import { publishStudioCrdtSceneGraphDiff } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-scene-publisher";
@@ -71,6 +72,13 @@ describe("함께 편집하는 페이지의 색보정", () => {
     const renamed = [page({ name: "2화", grade: GRADE })];
     expect(opened(document, saved)).toEqual(renamed);
     expect(savedAgain(document, saved)).toEqual({ version: 2, pagesList: renamed });
+  });
+
+  it("연결될 때 되돌리기 기록의 모든 칸을 다시 맞춰도 저장본의 색보정이 남는다", () => {
+    const document = sharedByOldEditor(), dark = { ...GRADE, brightness: 0.6 };
+    const history = [[page({ grade: GRADE })], [page({ grade: dark })], [page({ grade: dark, note: "메모" })]];
+    const frontier = { strokes: document.getStrokes(), sceneElements: document.getSceneElements(), pages: document.getPages(true), layerGroups: document.getLayerGroups() };
+    expect(reconcileStudioCrdtSceneGraphHistory<El, PageState>(history, 2, frontier, null).history).toEqual(history);
   });
 
   it("저장본에만 있던 색보정을 초기화해도 상대와 저장본에서 사라지고, 지우기 전의 저장본으로 다시 열어도 되살아나지 않는다", () => {
