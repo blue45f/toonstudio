@@ -129,6 +129,26 @@ describe("원고 인물과 장면을 함께 복구하는 미적용 초안", () =
     expect(readStudioBg3dUnappliedDraft(scopeKey)?.document.camera.fovDegrees).toBe(40);
   });
 
+  it("기본 카메라의 실제 렌즈·시점 변경은 저장하고 첫 구도의 미세한 계산 오차는 버린다", () => {
+    const { host, session, scopeKey } = castDraft();
+    const camera = host.sceneBaseDocument.camera;
+    const scene = { ...host, sharedCharacters: session.characters, readOpeningCamera: () => camera };
+    const [x, y, z] = camera.position;
+    const persist = (view: typeof camera) =>
+      persistStudioBg3dUnappliedDraftFromHost({ ...scene, viewportApiRef: { current: { readView: () => view } } });
+
+    expect(persist({ ...camera, position: [x, y, z + 1e-10] })).toBe("saved");
+    expect(readStudioBg3dUnappliedDraft(scopeKey)).toBeNull();
+
+    const moved = { ...camera, position: [x + 1e-7, y, z] as const };
+    expect(persist(moved)).toBe("saved");
+    expect(readStudioBg3dUnappliedDraft(scopeKey)?.document.camera.position).toEqual(moved.position);
+
+    const lens = { ...camera, fovDegrees: camera.fovDegrees + 1e-8 };
+    expect(persist(lens)).toBe("saved");
+    expect(readStudioBg3dUnappliedDraft(scopeKey)?.document.camera.fovDegrees).toBe(lens.fovDegrees);
+  });
+
   it("빈 장면에서 주연만 옮겨도 남기며, 원래 위치이고 카메라도 그대로이면 초안을 만들지 않는다", () => {
     const { host, session, props, scopeKey } = castDraft();
     const untouched = { ...host, sharedCharacters: session.characters };
