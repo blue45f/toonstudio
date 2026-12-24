@@ -687,11 +687,9 @@ export function createStudioLayerOperations(
         return;
       }
       case "set-item-flag": {
-        if (action.flag === "fillReference" && action.value) {
-          const prevRefs = elements.filter((el) => el.id !== action.id && "fillReference" in el && Boolean(el.fillReference)).map((el) => el.id);
-          if (prevRefs.length > 0) patchLayerItems(prevRefs, () => ({ fillReference: false } as Partial<El>));
-        }
-        patchLayerItems([action.id], () => ({ [action.flag]: action.value } as Partial<El>));
+        // 채우기 참조로 고른 것은 하나다. 먼저 고른 것을 함께 꺼야 덮이지 않고, 한 번에 되돌아간다.
+        const chosen = action.flag === "fillReference" && action.value ? elements.filter((el) => "fillReference" in el && el.fillReference === true && el.id !== action.id) : [];
+        patchLayerItems([...chosen.map((el) => el.id), action.id], (element) => ({ [action.flag]: element.id === action.id && action.value } as Partial<El>));
         return;
       }
       case "assign-items-to-group": {

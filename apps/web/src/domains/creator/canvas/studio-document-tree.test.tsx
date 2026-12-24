@@ -75,7 +75,7 @@ const sheet = (id: string, ...compositePath: readonly StudioCompositeFolder[]): 
 
 const renderRect = (element: El, _index: number, { compositeOverride }: { readonly compositeOverride?: string | undefined }): ReactNode => {
   const { id, x, y, width, height, opacity } = element as ImageEl;
-  return <Rect key={id} id={id} {...{ x, y, width, height, opacity }} fill={css(colors.get(id) ?? [0, 0, 0])}
+  return <Rect key={id} id={id} studioElementId={id} {...{ x, y, width, height, opacity }} fill={css(colors.get(id) ?? [0, 0, 0])}
     globalCompositeOperation={(compositeOverride ?? studioElementComposite(element)) as GlobalCompositeOperation} />;
 };
 
@@ -166,8 +166,85 @@ describe("끊긴 묶음에서 남은 것", () => {
     near(page.pixel(5, 2), onPage(base!, first!, second!));
     near(page.pixel(8, 2), PAGE);
     near(page.exportedPixel(5, 2, 2), onPage(base!, first!, second!));
-    // 지우개가 하나씩, 남은 두 요소도 각각 기준의 모양에 마스크된다.
-    expect(copies.mock.calls).toEqual([["base"], ["base"], ["base"]]);
+    // 지우개와 남은 두 요소를 각각 기준의 모양으로 자른다. 모양은 같으므로 사본 셋 대신 하나를 함께 쓴다.
+    expect(copies.mock.calls).toEqual([["base"]]);
+  });
+
+  it("같은 기준으로 자르는 것끼리만 사본을 함께 쓴다", () => {
+    const copiesOf = (shown: readonly El[], groups: readonly LayerGroup[] = []) => {
+      const copies = vi.fn();
+      drawPage(shown, groups, {
+        renderElement: (element, index, options) => { if (options.asMask) copies(element.id); return renderRect(element, index, options); },
+      });
+      return copies.mock.calls.flat();
+    };
+    const [bottom, cut, one, two] = elements;
+    // 기준이 다르면 저마다의 사본이다.
+    expect(copiesOf([bottom!, cut!, one!, two!, image("other", base!, 9, 5), { ...erasing(3), id: "cut" } as El, clippedImage("third", first!, 9, 5)])).toEqual(["base", "other"]);
+    // 바탕과 직접 섞는 그룹에 담는 것은 다른 장에 그리므로 자기 사본으로 자른다. 그 앞뒤의 것은 그대로 함께 쓴다.
+    expect(copiesOf([bottom!, cut!, one!, clippedImage("burn", { ...second!, mode: "linear-burn" }, 5, 5), two!])).toEqual(["base", "base"]);
+    // 폴더 안에서도 같다.
+    expect(copiesOf(elements.map((element) => ({ ...element, groupId: "sheet" }) as El), [sheet("sheet", { id: "sheet" })])).toEqual(["base"]);
+  });
+
+  it("둘째가 생기거나 사라져도 하나 남은 첫째를 새로 만들지 않는다", () => {
+    // 보정에서 끊겨 남은 것이 하나뿐이다. 새로 만들면 큰 그림은 다시 풀 때까지 깜빡인다.
+    const tone = { id: "tone", type: "adjustment", adjustment: "invert", parameters: {}, clipToBelow: true } as unknown as El;
+    const alone = [image("base", base!, 2, 5), tone, clippedImage("first", first!, 4, 5)];
+    const page = drawPage(alone);
+    const before = page.layer.findOne("#first");
+    expect(before).toBeDefined();
+    page.show([...alone, clippedImage("second", second!, 5, 5)]);
+    expect(page.layer.findOne("#first")).toBe(before);
+    page.show(alone);
+    expect(page.layer.findOne("#first")).toBe(before);
+  });
+
+  it("함께 자르는 것 사이에 끼거나 뒤에 놓인 것도 제 차례에 그린다", () => {
+    const shown = [...elements.slice(0, 3), clippedImage("burn", { ...second!, mode: "linear-burn" }, 5, 5), elements[3]!, image("other", { color: WHITE, alpha: 1 }, 9, 5)];
+    const page = drawPage(shown, [], {
+      renderElement: (element, index, options) => renderRect(options.asMask ? { ...element, id: `${element.id} 사본` } as El : element, index, options),
+    });
+    // 사본은 처음 자를 것의 앞에 하나, 바탕과 직접 섞는 것에 하나 있다.
+    expect(page.layer.find("Rect").map((node) => node.id()).filter(Boolean)).toEqual(["base", "base 사본", "eraser", "first", "base 사본", "burn", "second", "other"]);
+    near(page.pixel(10, 2), WHITE);
+  });
+
+  it("남은 것이 늘거나 앞의 지우개를 되돌려도 나머지를 새로 만들지 않는다", () => {
+    const [bottom, cut, one, two] = elements;
+    const again = { ...erasing(3), id: "again" } as El;
+    const page = drawPage([bottom!, cut!, one!, again, two!]);
+    const before = page.layer.findOne("#second");
+    expect(before).toBeDefined();
+    page.show([bottom!, cut!, one!, again, two!, clippedImage("third", first!, 6, 5)]);
+    expect(page.layer.findOne("#second")).toBe(before);
+    page.show([bottom!, one!, again, two!, clippedImage("third", first!, 6, 5)]);
+    expect(page.layer.findOne("#second")).toBe(before);
+    near(page.pixel(5, 2), onPage(base!, first!, second!));
+    near(page.pixel(6, 2), onPage(base!, first!, second!, first!));
+  });
+
+  it("끌어서 옮기는 동안에도 기준이 있는 자리의 모양으로 자른다", () => {
+    const burnt: Layer = { ...second!, mode: "linear-burn" };
+    const [below, eraser, one, two] = elements;
+    // 바탕과 직접 섞는 것은 자기 사본으로 자른다. 사본끼리 따라가면, 늦게 끼운 것 뒤에 놓인 것이 한 번 그릴 만큼 늦게 온다.
+    const page = drawPage([below!, eraser!, one!, clippedImage("burn", burnt, 5, 5), two!]);
+    page.show([below!, eraser!, clippedImage("late", burnt, 6, 5), one!, clippedImage("burn", burnt, 5, 5), two!]);
+    const drag = (by: number, ...ids: readonly string[]) => { for (const id of ids) page.layer.findOne(`#${id}`)!.move({ x: by, y: 0 }); };
+    drag(-2, "first");
+    near(page.pixel(3, 2), onPage(base!, first!));
+    drag(2, "first");
+    // 기준과 함께 끌면 잘린 그림도 온전히 따라온다. 사본이 제자리에 남으면 옛 자리의 모양으로 잘려 사라진다.
+    drag(10, "base", "late", "first", "burn", "second");
+    near(page.pixel(13, 2), onPage(base!));
+    near(page.pixel(14, 2), onPage(base!, first!));
+    near(page.pixel(15, 2), onPage(base!, first!, burnt, second!));
+    near(page.pixel(16, 2), onPage(base!, burnt, first!, burnt, second!));
+    near(page.pixel(18, 2), PAGE);
+    // 끌기를 그만두면 사본도 돌아온다.
+    drag(-10, "base", "late", "first", "burn", "second");
+    near(page.pixel(5, 2), onPage(base!, first!, burnt, second!));
+    near(page.pixel(15, 2), PAGE);
   });
 
   it.each([
@@ -457,7 +534,7 @@ describe("자르는 모양으로 쓰는 사본", () => {
     };
     // 한 장으로 합치는 묶음에는 사본이 없다.
     expect(copiesOf([image("base", layer, 2, 5), clippedImage("light", layer, 4, 5)])).toEqual(["base", "light"]);
-    expect(copiesOf([image("base", layer, 2, 5), erasing(3), clippedImage("late", layer, 4, 5)])).toEqual(["base", "base 사본", "eraser", "base 사본", "late"]);
+    expect(copiesOf([image("base", layer, 2, 5), erasing(3), clippedImage("late", layer, 4, 5)])).toEqual(["base", "base 사본", "eraser", "late"]);
     expect(copiesOf([image("lower", layer, 2, 4, inSheet), image("upper", layer, 5, 4, inSheet), erasing(3)], [sheet("내용", { id: "sheet" })]))
       .toEqual(["lower", "upper", "lower 사본", "upper 사본", "eraser"]);
   });
@@ -472,11 +549,11 @@ describe("자르는 모양으로 쓰는 사본", () => {
         page: { width: WIDTH, height: HEIGHT },
       },
     );
-    const [own, clipped] = tree.map((node) => (node as ReactElement<{ asMask?: boolean; instanceId?: string; mask?: ReactNode }>).props);
-    const copy = clipped?.mask as ReactElement<{ asMask?: boolean; instanceId?: string }>;
+    const [own, clipped] = tree.map((node) => (node as ReactElement<{ asMask?: boolean; instanceId?: string; shape?: ReactNode }>).props);
+    const copy = clipped?.shape as ReactElement<{ asMask?: boolean; instanceId?: string }>;
     expect(own).toMatchObject({ asMask: false });
     expect(own).not.toHaveProperty("instanceId");
-    expect(copy.props).toMatchObject({ asMask: true, instanceId: "shade:clip-mask:tone" });
+    expect(copy.props).toMatchObject({ asMask: true, instanceId: "tone:clip-shape:0:clip-mask:tone" });
   });
 });
 

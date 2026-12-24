@@ -13,6 +13,7 @@ import { isStudioBlendPlaneMode } from "./studio-blend-planes";
 import { StudioAdjustmentElLazyBoundary } from "./StudioAdjustmentElLazyBoundary";
 import { StudioBlendPlaneGroup } from "./StudioBlendPlaneGroup";
 import { StudioClipRunGroup } from "./StudioClipRunGroup";
+import { StudioClipShapeCopy, StudioClipShapeGroup } from "./StudioClipShapeGroup";
 import { StudioCompositeFolderGroup } from "./StudioCompositeFolderGroup";
 import { StudioLiveAdjustmentGroup } from "./StudioLiveAdjustmentGroup";
 import { StudioPaintBoundsGroup } from "./StudioPaintBoundsGroup";
@@ -70,6 +71,31 @@ interface Place {
 
 const NORMAL = "source-over";
 
+type FoldedNode = StudioLiveAdjustmentRenderTree | StudioClipRun;
+
+/** 잇달아 놓인 노드의 한 토막. */
+interface FoldedPart {
+  /** `nodes`에 든 것을 하나씩 자를 기준. 하나씩 자르지 않는 노드면 null이다. */
+  readonly clipBase: StudioLiveAdjustmentRenderTree | null;
+  /** 기준이 같은 것들과, 그 사이에 낀 자르지 않는 것. */
+  readonly nodes: FoldedNode[];
+  /** 마지막으로 자를 것 뒤에 놓인 자르지 않는 것. */
+  readonly after: FoldedNode[];
+}
+
+/** 같은 기준으로 하나씩 자를 것들을 한 토막으로 모은다. `baseOf`는 노드를 하나씩 자를 기준이고, 없으면 null이다. */
+function gatherByClipBase(nodes: readonly FoldedNode[], baseOf: (node: FoldedNode) => FoldedPart["clipBase"]): readonly FoldedPart[] {
+  const parts: FoldedPart[] = [];
+  for (const node of nodes) {
+    const clipBase = baseOf(node);
+    const last = parts.at(-1);
+    if (clipBase && last?.clipBase === clipBase) last.nodes.push(...last.after.splice(0), node);
+    else if (!clipBase && last?.clipBase) last.after.push(node);
+    else parts.push({ clipBase, nodes: [node], after: [] });
+  }
+  return parts;
+}
+
 export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRenderTree[], host: StudioDocumentTreeHost): ReactNode[] {
   const { eraseDraft } = host;
   const eraseFolder = eraseDraft?.folderId === undefined ? "cached" : findEraseFolder(tree, eraseDraft.folderId, host.isDrawn);
@@ -98,14 +124,15 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
     return base.kind === "content" ? renderBare(base, place) : renderNode(base, place);
   };
 
-  const renderNode = (node: StudioLiveAdjustmentRenderTree, place: Place): ReactNode => {
+  /** `shape`는 자를 기준의 모양이다. 없으면 이 노드만 쓰는 사본을 둔다. */
+  const renderNode = (node: StudioLiveAdjustmentRenderTree, place: Place, shape?: ReactNode): ReactNode => {
     const { neutral, maskPrefix, sized } = place;
     if (node.kind === "underlay") return <Fragment key={node.id}>{host.underlay}</Fragment>;
     if (node.kind === "content" || node.kind === "folder") {
       if (!node.clipBase) return renderBare(node, place);
       // 알파 정밀 클리핑: 기준의 사본을 마스크로 써서 그 알파로만 자른다.
       return (
-        <ClipMaskGroup key={node.id} mask={maskOf(node.clipBase, node.id)}
+        <ClipMaskGroup key={node.id} mask={shape ?? <StudioClipShapeCopy>{maskOf(node.clipBase, node.id)}</StudioClipShapeCopy>}
           composite={(neutral ? NORMAL : studioRenderTreeComposite(node)) as GlobalCompositeOperation}>
           {renderBare(node, { ...place, neutral: true, sized: true })}
         </ClipMaskGroup>
@@ -131,10 +158,14 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
     );
   };
 
+  /** 바탕과 직접 섞어야 하는, 캔버스에 없는 합성 모드. 아니면 null이다. */
+  const planeModeOf = (composite: string, { neutral }: Place) => (!neutral && isStudioBlendPlaneMode(composite) ? composite : null);
+
   /** 캔버스에 없는 합성 모드로 얹는 것은 보통으로 그려서 바탕과 직접 섞는 그룹에 담는다. 나머지는 `draw`가 자기 모드로 얹는다. */
   const layBlended = (id: string, composite: string, place: Place, draw: (place: Place) => ReactNode): ReactNode => {
-    if (place.neutral || !isStudioBlendPlaneMode(composite)) return draw(place);
-    return <StudioBlendPlaneGroup key={id} mode={composite}>{draw({ ...place, neutral: true, sized: true })}</StudioBlendPlaneGroup>;
+    const mode = planeModeOf(composite, place);
+    if (mode === null) return draw(place);
+    return <StudioBlendPlaneGroup key={id} mode={mode}>{draw({ ...place, neutral: true, sized: true })}</StudioBlendPlaneGroup>;
   };
 
   /** 기준에 잇달아 클리핑된 것을 한 장으로 합쳐 기준의 합성 모드로 얹는다. */
@@ -150,12 +181,34 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
     );
   };
 
-  /** 클리핑 묶음으로 접고, 묶이지 않는 것만 하나씩 그린다. */
-  const renderNodes = (nodes: readonly StudioLiveAdjustmentRenderTree[], place: Place): ReactNode[] =>
-    foldStudioClipRuns(nodes, host.isDrawn).map((node) => {
+  /** 클리핑 묶음으로 접고, 묶이지 않는 것만 하나씩 그린다. 하나씩 자를 것은 기준의 모양을 함께 쓴다. */
+  const renderNodes = (nodes: readonly StudioLiveAdjustmentRenderTree[], place: Place): ReactNode[] => {
+    // 바탕과 직접 섞는 그룹은 다른 장에 그리므로, 거기에 담는 것은 자기 사본으로 자른다.
+    const baseOf = (node: FoldedNode) => (
+      (node.kind === "content" || node.kind === "folder") && planeModeOf(studioRenderTreeComposite(node), place) === null ? node.clipBase ?? null : null
+    );
+    const lay = (node: FoldedNode, shape?: ReactNode): ReactNode => {
       if (node.kind === "clip-run") return layBlended(node.id, studioRenderTreeComposite(node.base), place, (at) => renderRun(node, at));
-      return layBlended(node.id, studioRenderTreeComposite(node), place, (at) => renderNode(node, at));
+      return layBlended(node.id, studioRenderTreeComposite(node), place, (at) => renderNode(node, at, shape));
+    };
+    /**
+     * 기준마다 토막의 수. 토막의 이름을 첫 요소에서 따면, 그 요소를 숨길 때 나머지까지 새로 만들어진다. 하나뿐일 때도 토막으로 두어야, 둘째가 생기거나
+     * 사라질 때 첫째의 그림이 깜빡이지 않는다.
+     */
+    const counts = new Map<string, number>();
+    return gatherByClipBase(foldStudioClipRuns(nodes, host.isDrawn), baseOf).flatMap(({ clipBase, nodes: part, after }) => {
+      if (!clipBase) return part.map((node) => lay(node));
+      const count = counts.get(clipBase.id) ?? 0;
+      counts.set(clipBase.id, count + 1);
+      const key = `${clipBase.id}:clip-shape:${count}`;
+      return [
+        <StudioClipShapeGroup key={key} shape={maskOf(clipBase, key)}>
+          {(shape) => part.map((node) => lay(node, baseOf(node) ? shape : undefined))}
+        </StudioClipShapeGroup>,
+        ...after.map((node) => lay(node)),
+      ];
     });
+  };
 
   const drawn = renderNodes(tree, { neutral: false, maskPrefix: "", sized: false });
   // 폴더가 화면에 없으면 고른 레이어에 그림이 없는 것이라, 지워 보일 것도 없다.

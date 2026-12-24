@@ -21,19 +21,3 @@ export function studioApiJsonByteLength(value: unknown): number {
   }
   return new TextEncoder().encode(serialized).byteLength;
 }
-
-export function assertStudioApiJsonPayloadSize(
-  value: unknown,
-  maximumBytes = STUDIO_API_MAX_JSON_BYTES
-): number {
-  if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 1) {
-    throw new StudioApiPayloadSafetyError("저장 데이터 용량 제한이 올바르지 않아요.");
-  }
-  const bytes = studioApiJsonByteLength(value);
-  if (bytes > maximumBytes) {
-    throw new StudioApiPayloadSafetyError(
-      "저장 데이터가 안전 한도인 15MB를 넘어요. 이미지를 더 작게 줄이거나 원고를 여러 에피소드로 나눠 주세요."
-    );
-  }
-  return bytes;
-}

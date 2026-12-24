@@ -135,10 +135,7 @@ interface ClipLayerParts {
   readonly make: (meta: ClipElementMeta) => Promise<readonly El[]>;
 }
 
-/**
- * `.clip` 문서를 Studio 요소·그룹으로 변환한다. 레이어 배열 순서(깊이 우선,
- * 같은 폴더 안에서는 위쪽이 먼저)를 뒤집어 Studio 요소 순서(뒤쪽이 먼저)로 만든다.
- */
+/** `.clip` 문서를 Studio 요소·그룹으로 변환한다. 레이어 배열 순서(깊이 우선, 같은 폴더 안에서는 위쪽이 먼저)를 뒤집어 Studio 요소 순서(뒤쪽이 먼저)로 만든다. */
 export async function convertClipDocumentToStudioElements(
   source: ClipDocumentImportResult,
   options: StudioClipConvertOptions,
@@ -262,6 +259,8 @@ export async function convertClipDocumentToStudioElements(
   });
 
   const push = (layer: ClipLayer, added: readonly El[]): void => {
+    // 그림이 된 획도 채우기가 살필 선이다. 선으로 남은 획은 Studio가 늘 살핀다.
+    if (isClipFillReference(document.layers, layer)) for (const element of added) if (element.type === "image") element.fillReference = true;
     elements.push(...added);
     for (const element of added) owners.set(element, layer);
     summary.converted += added.length;
@@ -485,7 +484,7 @@ export async function convertClipDocumentToStudioElements(
   const images: ClipImageContext = { layers: document.layers, canvas: document.canvas, scale, pictures, toneOf, mediaByLayerIndex, encodeRgba: options.encodeRgba, pace };
 
   const imageElement = (layer: ClipLayer, { src, maskSrc, maskEnabled, box, blend, opacity }: ClipLayerImage, clipBelow: boolean): El =>
-    ({ id: options.createId(), type: "image", src, ...box, ...metadata(layer, laidOf(layer, clipBelow, blend, opacity)), maskSrc, maskEnabled, ...(isClipFillReference(document.layers, layer) ? { fillReference: true } : {}) }) as El;
+    ({ id: options.createId(), type: "image", src, ...box, ...metadata(layer, laidOf(layer, clipBelow, blend, opacity)), maskSrc, maskEnabled }) as El;
 
   /** 레이어의 그림을 오버레이 텍스처의 결로 바꿔 쌓는다. 그림이 없으면 false다. */
   const placeTexture = async (layer: ClipLayer, texture: ClipOverlayTexture, painted?: ClipPaintedLayer): Promise<boolean> => {

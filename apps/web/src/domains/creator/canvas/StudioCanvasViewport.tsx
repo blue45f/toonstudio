@@ -1,4 +1,5 @@
 import { memo, Suspense, useCallback, useId, useLayoutEffect } from "react";
+import { markStudioLayerCompCaptureViewRendered, useStudioLayerCompCaptureView } from "../layer/studio-layer-comp-capture-view";
 import { StudioDocumentViewAreaGuide } from "../studio-page-lazy-ui";
 import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 
@@ -48,7 +49,16 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
   zoomHostRef,
   ...rest
 }: StudioCanvasViewportProps) {
-  const props: StudioCanvasViewportProps = { zoomHostRef, ...rest };
+  const capture = useStudioLayerCompCaptureView(rest.activePage);
+  const view = rest.isExporting && !rest.masterEditMode ? capture : null;
+  const props: StudioCanvasViewportProps = {
+    zoomHostRef, ...rest,
+    ...(view ? {
+      activePage: view.page, groups: view.page.groups ?? [],
+      elementById: new Map([...rest.elementById, ...rest.elements.map(element => [element.id, element] as const)]),
+    } : {}),
+  };
+  useLayoutEffect(() => view ? markStudioLayerCompCaptureViewRendered(view) : undefined, [view]);
   const canvasW = studioPageCanvasWidth(props.activePage);
   const documentGuide = useStudioDocumentGuide();
   useStudioCanvasAutoScale({

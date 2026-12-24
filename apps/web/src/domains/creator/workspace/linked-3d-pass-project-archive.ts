@@ -234,7 +234,8 @@ function embeddedRasterAttachmentBudget(
     }
     if (typeof value !== "object" || value === null || visited.has(value)) continue;
     visited.add(value);
-    if (Array.isArray(value)) pending.push(...value);
+    // 획 하나의 좌표가 수십만 개일 수 있어 한꺼번에 인수로 펼치지 않는다.
+    if (Array.isArray(value)) for (const entry of value) pending.push(entry);
     else if (isRecord(value)) pending.push(...Object.values(value));
   }
   return Object.freeze({ bytes, count });

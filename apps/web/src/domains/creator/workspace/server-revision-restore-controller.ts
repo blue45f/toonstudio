@@ -253,7 +253,7 @@ export async function restoreStudioServerRevision({
       lockStudioMutationsNow();
       setDocumentReloadRequired(true);
       setServerRevisionError(
-        "서버 복원은 완료됐지만 로컬 편집 상태가 달라 자동 적용하지 않았어요. 페이지를 다시 불러와 주세요.",
+        "서버 복원은 완료됐지만 편집 중인 원고에 적용하지 못했어요. 페이지를 다시 불러와 주세요. 이전 내용이 그대로 보이면 공동 원고가 복원을 받지 못한 거예요.",
       );
       return false;
     }

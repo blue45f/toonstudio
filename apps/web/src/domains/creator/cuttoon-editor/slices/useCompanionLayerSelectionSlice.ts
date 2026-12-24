@@ -16,8 +16,6 @@ import { isEffectivelyLocked } from "../../layer/layers";
 import { studioLinked3dPassDestructiveEditReason } from "../../workspace/linked-3d-raster-edit-policy";
 import { useStudioCompanionRuntime } from "../../studio-page-companion-runtime";
 import { studioPaperVectorDocumentIneligibilityReason } from "../../brush/studio-paper-vector-eligibility";
-import { readStudioStageInDocumentView } from "../../canvas/studio-stage-document-view";
-import { hasPendingStudioScreenPictures } from "../../render/studio-screen-picture-pool";
 import type { WatermarkSettings } from "../../publishing/watermark";
 import { pruneStudioGpuPendingAuthority } from "../../render/studio-webgpu-pending-authority";
 import { studioWorkAssetDestructiveEditReason } from "../../project/work-asset-edit-guard";
@@ -93,7 +91,7 @@ export function useCompanionLayerSelectionSlice({
   const {
     elements, canvasH, canvasW, groups, animTimeline, elementById, activeElementsRef, activeGroupsRef,
     setCharacterShaperOpen, studioCommentViewDocument, studioCommentViewDocumentRef, setBg3dOpen,
-    timelinePlaying
+    timelinePlaying, webtoonTheme
   } = artboardMacroSlice;
   const {
     menu, exportMenuOpen, projectActionsOpen, setMenu, setExportMenuOpen, setProjectActionsOpen,
@@ -109,7 +107,7 @@ export function useCompanionLayerSelectionSlice({
     setStudioFilterPreparationBusy, setStudioFilterApplying, studioFilterPreparationRunIdRef,
     studioFilterPreparationAbortRef, studioFilterApplyBusyRef, announceDrawingShortcut, setColor, color,
     rememberColor, strokeWidth, drawMode, setStrokeWidth, setBrushOpacity, brushOpacity, brush,
-    activeCatalogBrush
+    activeCatalogBrush, localHiddenElementIds
   } = filterBrushStateSlice;
   const { applyBuiltInBrushPreset } = brushSymmetrySlice;
   const { timelapseCapturing } = sceneRecoveryTimelineSlice;
@@ -317,16 +315,11 @@ export function useCompanionLayerSelectionSlice({
     isCaptureBlocked: () => Boolean(
       drawingRef.current || drawingPointerTransportRef.current?.getSession()
     ),
-    // 동반 창 내비게이터는 "문서 전체 축소판"이다 — 화면 거울이 아니다. 다른 캡처 경로와 같은
-    // 초크 포인트를 지나 문서 전체 스테이지에서 읽는다(보기 전용 회전·반전도 함께 정규화된다).
-    captureNavigatorCanvas: (maximumLongestEdge) => {
-      const stage = stageRef.current;
-      // 아직 보이지 않는 그림이 있으면 빠진 채로 떠내지 않는다. 부르는 쪽이 조금 뒤에 다시 부른다.
-      if (!stage || hasPendingStudioScreenPictures()) return null;
-      const geometry = stageDocumentGeometryRef.current;
-      return readStudioStageInDocumentView(stage, geometry, () => {
-        const longestEdge = Math.max(1, stage.width(), stage.height());
-        return stage.toCanvas({ pixelRatio: Math.min(1, maximumLongestEdge / longestEdge) });
+    captureNavigatorCanvas: async (maximumLongestEdge, signal) => {
+      const { captureStudioCompanionNavigatorCanvas } = await import("../../workspace/companion-navigator-canvas");
+      return stageRef.current && captureStudioCompanionNavigatorCanvas({
+        stage: stageRef.current, geometry: stageDocumentGeometryRef.current, maximumLongestEdge, signal,
+        page: activePage, localHiddenElementIds, workAssets: studioWorkAssetHydrator, frameTheme: webtoonTheme,
       });
     },
     // 캡처 런타임 로딩 전 부트스트랩 투영 — 커밋된 레퍼런스 스냅샷만 한 번 읽는다.

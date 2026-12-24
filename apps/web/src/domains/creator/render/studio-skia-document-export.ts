@@ -101,7 +101,8 @@ function backgroundItem(
   };
 }
 
-async function createRenderer(canvas: HTMLCanvasElement): Promise<SkiaDocumentRenderer> {
+/** 화면 밖에서 문서를 그리는 렌더러. */
+export async function createStudioSkiaDocumentExportRenderer(canvas: HTMLCanvasElement): Promise<SkiaDocumentRenderer> {
   const [engine, fontSource] = await Promise.all([
     import("@toonstudio/studio-engine-skia"),
     import("./studio-skia-document-font-source"),
@@ -233,7 +234,7 @@ export async function captureStudioSkiaDocumentForExport(
       transparent,
     });
     const surface = (dependencies.createCanvas ?? createCanvas)();
-    renderer = await (dependencies.createRenderer ?? createRenderer)(surface);
+    renderer = await (dependencies.createRenderer ?? createStudioSkiaDocumentExportRenderer)(surface);
     const receipt = await renderer.present({
       revision,
       items,

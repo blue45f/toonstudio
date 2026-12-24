@@ -201,7 +201,7 @@ export type StudioCompanionNavigatorCaptureOrchestrationInput = {
     signal: AbortSignal;
   };
   isCaptureBlocked: () => boolean;
-  captureCanvas: (maximumLongestEdge: number) => HTMLCanvasElement | null;
+  captureCanvas: (maximumLongestEdge: number, signal: AbortSignal) => HTMLCanvasElement | null | Promise<HTMLCanvasElement | null>;
 };
 
 // eslint-disable-next-line no-control-regex -- Reject transport control bytes in bounded labels/ids.
@@ -696,7 +696,7 @@ export async function captureStudioCompanionNavigatorFrame(
 
   let source: HTMLCanvasElement | null;
   try {
-    source = input.captureCanvas(STUDIO_COMPANION_NAVIGATOR_MAX_EDGE);
+    source = await input.captureCanvas(STUDIO_COMPANION_NAVIGATOR_MAX_EDGE, request.signal);
   } catch {
     return null;
   }

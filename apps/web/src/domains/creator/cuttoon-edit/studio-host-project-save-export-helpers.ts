@@ -24,6 +24,7 @@ import {
 } from "../save-first/studio-save-profile";
 import { CANVAS_W } from "../studio-assets";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { readStudioStageFromOriginals } from "../canvas/studio-stage-document-view";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { Tool } from "../workspace/editor-tool-model";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
@@ -495,7 +496,7 @@ export async function runStudioCaptureTimelapseStep({
   setPagesHi(historyIndex);
   setCurrentPageId(targetPage.id);
   const stage = await captureReadyStageForHistoryPage(targetPage, historyIndex);
-  const pixelRatio = targetWidth / studioPageCanvasWidth(targetPage) / effScale;
-  const canvas = stage.toCanvas({ pixelRatio });
+  const density = targetWidth / studioPageCanvasWidth(targetPage);
+  const canvas = readStudioStageFromOriginals(stage, density, () => stage.toCanvas({ pixelRatio: density / effScale }));
   return { source: canvas, width: canvas.width, height: canvas.height };
 }

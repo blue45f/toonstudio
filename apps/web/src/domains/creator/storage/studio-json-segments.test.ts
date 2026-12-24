@@ -1,3 +1,5 @@
+import { setFlagsFromString } from "node:v8";
+import { runInThisContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -67,6 +69,29 @@ describe("JSON 글 조각", () => {
     } finally {
       stringify.mockRestore();
       inspect.mockRestore();
+    }
+  });
+
+  it("되풀이해 적어도 열어 둔 원고의 좌표 목록을 자리를 두 배 쓰는 형식으로 바꾸지 않는다", async () => {
+    // 앞의 시험이 온갖 배열을 넣어 본 함수는 엔진이 다르게 최적화한다. 편집기에서처럼 새로 불러와 원고만 넣는다.
+    vi.resetModules();
+    const { stringifyStudioJsonSegments: stringifyAgain } = await import("./studio-json-segments");
+    const strokes = JSON.parse(JSON.stringify(Array.from({ length: 60 }, (_, stroke) => ({ id: `획 ${stroke}`, points: Array.from({ length: 20 }, (_, index) => index + 0.5) })))) as { readonly points: number[] }[];
+    const page = JSON.parse(JSON.stringify({ elements: [{ id: "a", src: PICTURE }] })) as { elements: object[] };
+    page.elements.push(...strokes);
+    setFlagsFromString("--allow-natives-syntax");
+    try {
+      const isCompact = runInThisContext("(list) => %HasDoubleElements(list)") as (list: readonly number[]) => boolean;
+      const compactCount = () => strokes.filter(({ points }) => isCompact(points)).length;
+      expect(compactCount()).toBe(60);
+      // 엔진이 이 일을 최적화한 뒤에 바뀐다. 최적화는 다른 스레드에서 하므로 사이사이 쉬어 준다.
+      for (let round = 0; round < 20; round += 1) {
+        for (let save = 0; save < 50; save += 1) stringifyAgain(page);
+        await new Promise((resolve) => { setTimeout(resolve, 5); });
+      }
+      expect(compactCount()).toBe(60);
+    } finally {
+      setFlagsFromString("--no-allow-natives-syntax");
     }
   });
 

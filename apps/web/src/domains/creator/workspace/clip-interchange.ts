@@ -466,7 +466,13 @@ export async function importStudioClip(
   throwIfAborted(options.signal);
   const maxSourceBytes = options.limits?.maxSourceBytes ?? CLIP_DOCUMENT_LIMITS.maxSourceBytes;
   if (file.size > maxSourceBytes) throw new StudioClipImportError(`.clip 파일이 가져오기 한도 ${Math.round(maxSourceBytes / 1024 / 1024)}MB를 넘어요.`, "limit");
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch (cause) {
+    // 클라우드에만 있거나, 고른 뒤에 옮겼거나, 메모리에 다 올릴 수 없는 파일이다. 여러 쪽을 가져올 때는 이 쪽만 빠진다.
+    throw new StudioClipImportError("파일을 열지 못했어요. 파일이 이 기기에 내려받아져 있는지 확인하고 다시 골라 주세요.", "decode", { cause });
+  }
   return importStudioClipBytes(bytes, file.name, { ...options, originalFile: file });
 }
 

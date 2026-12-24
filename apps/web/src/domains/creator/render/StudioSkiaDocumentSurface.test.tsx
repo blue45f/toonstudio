@@ -8,12 +8,13 @@ import type { DrawEl, El } from "../studio-element-model";
 import type { SkiaDocumentFrame, SkiaDocumentReceipt, SkiaDocumentRendererOptions } from "@toonstudio/studio-engine-skia";
 
 const mocked = vi.hoisted(() => ({
-  create: vi.fn(), present: vi.fn(), snapshotPng: vi.fn(), dispose: vi.fn(),
+  create: vi.fn(), present: vi.fn(), snapshotPng: vi.fn(), dispose: vi.fn(), prepare: vi.fn(),
 }));
 vi.mock("@toonstudio/studio-engine-skia", () => ({ createSkiaDocumentRenderer: mocked.create }));
+vi.mock("./studio-skia-specialist-raster-cache", () => ({ createStudioSkiaSpecialistRasterCache: () => ({ acquire: mocked.prepare, snapshot: () => ({ disposed: false }), dispose: () => undefined }) }));
 const requests: Array<{ frame: SkiaDocumentFrame; finish: (result: SkiaDocumentReceipt) => void }> = [];
 beforeEach(() => {
-  requests.length = 0; mocked.create.mockReset(); mocked.present.mockReset(); mocked.dispose.mockReset();
+  requests.length = 0; mocked.create.mockReset(); mocked.present.mockReset(); mocked.dispose.mockReset(); mocked.prepare.mockReset();
   mocked.present.mockImplementation((frame: SkiaDocumentFrame) => new Promise((finish) => { requests.push({ frame, finish }); }));
   mocked.create.mockImplementation(() => ({
     present: mocked.present, snapshotPng: mocked.snapshotPng, dispose: mocked.dispose,
@@ -48,6 +49,26 @@ it("표시된 원고는 유지하고 처음 열 표면에만 최신 펜 상태�
   expect(canvas?.style.visibility).toBe("visible");
   expect(requests).toHaveLength(1);
   expect(mocked.create).toHaveBeenCalledOnce();
+});
+it("마스크가 걸린 그림은 켜져 있고 보일 때만 준비한다", async () => {
+  const h = setup();
+  const masked = (id: string, extra: Partial<El> = {}): El => ({ id, type: "image", src: "data:image/png;base64,AAAA", maskSrc: "data:image/png;base64,BBBB",
+    x: 0, y: 0, width: 80, height: 60, rotation: 0, ...extra } as El);
+  mocked.prepare.mockImplementation(async (element: El) => ({ key: element.id, src: "blob:ready", localX: 0, localY: 0, displayWidth: 80, displayHeight: 60, capturesLiveFrame: false, release: () => undefined }));
+  const prepared = () => mocked.prepare.mock.calls.map(([element]) => (element as El).id);
+  const elements = [masked("보임"), masked("숨김", { hidden: true }), masked("투명", { opacity: 0 })];
+  const view = render(<StudioSkiaDocumentSurface {...h.props} elements={elements} enabled={false} />);
+  await act(async () => { await import("./studio-skia-specialist-document-projection"); });
+  expect(prepared()).toEqual([]);
+  view.rerender(<StudioSkiaDocumentSurface {...h.props} elements={elements} />);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(prepared()).toEqual(["보임"]);
+  expect(requests[0]!.frame.items.map(({ id }) => id)).toEqual(["보임"]);
+  // 숨긴 그림은 다시 보일 때 준비한다.
+  view.rerender(<StudioSkiaDocumentSurface {...h.props} sceneRevision={{}} elements={[elements[0]!, masked("숨김"), elements[2]!]} />);
+  await waitFor(() => expect(requests.at(-1)!.frame.items).toHaveLength(2));
+  expect(prepared()).toEqual(["보임", "보임", "숨김"]);
+  view.unmount();
 });
 it("publishes exact receipts and waits for the owning stage before exposing pixels", async () => {
   const h = setup(); const view = render(<StudioSkiaDocumentSurface {...h.props} />);

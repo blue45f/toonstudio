@@ -22,6 +22,7 @@ import {
   normalizeTextPath,
   textPathAdvanceWidth,
 } from "./lettering/studio-text-path";
+import { turnStudioShadowWithView } from "./render/studio-view-shadow";
 import {
   estimateTextGradientBBox,
   konvaGradientProps,
@@ -66,6 +67,8 @@ const WORDS_ONLY = {
   textBackgroundEnabled: undefined, textHorizontalRatio: undefined, textVerticalRatio: undefined,
 } as const;
 const nothing = () => undefined;
+
+const hasTextShadow = ({ shadowColor, shadowOpacity = 0 }: Extract<El, { type: "text" }>): boolean => !!shadowColor && shadowOpacity > 0;
 
 /**
  * 배경 상자나 가로·세로 비율이 있는 글자. 글자는 안쪽 묶음에 그려 비율을 주고, 고르고 옮기는 일은 바깥 묶음이 맡는다.
@@ -163,6 +166,9 @@ function StudioKonvaWordsNode({
     onInteractionEnd,
   });
 
+  const hasShadow = hasTextShadow(el);
+  const nodeRef = hasShadow ? (node: Konva.Shape | null) => { innerRef(node); turnStudioShadowWithView(node); } : innerRef;
+
   if (el.textPath && !isFlatTextPath(normalizeTextPath(el.textPath))) {
     // 경로는 요소 박스 폭이 아니라 **글자가 실제로 먹는 폭**을 담아야 한다 — Konva TextPath는
     // 경로 길이를 넘는 글자를 조용히 버린다(studio-text-path의 "경로 길이 = 글자 예산").
@@ -177,7 +183,7 @@ function StudioKonvaWordsNode({
       <KTextPath
         studioElementId={el.id || undefined}
         key={el.id}
-        ref={innerRef}
+        ref={nodeRef}
         text={el.text}
         x={el.x}
         y={el.y - studioTextRaisedPx(el)}
@@ -207,7 +213,7 @@ function StudioKonvaWordsNode({
         shadowOffsetX={el.shadowOffsetX}
         shadowOffsetY={el.shadowOffsetY}
         shadowOpacity={el.shadowOpacity}
-        shadowEnabled={!!el.shadowColor && (el.shadowOpacity ?? 0) > 0}
+        shadowEnabled={hasShadow}
         {...toKonvaSkewAttrs(el)}
         {...interactionProps}
         onTransformEnd={(event) => onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10 })}
@@ -243,7 +249,7 @@ function StudioKonvaWordsNode({
     shadowOffsetX: el.shadowOffsetX,
     shadowOffsetY: el.shadowOffsetY,
     shadowOpacity: el.shadowOpacity,
-    shadowEnabled: !!el.shadowColor && (el.shadowOpacity ?? 0) > 0,
+    shadowEnabled: hasShadow,
   };
   const rubySpans = readDialogueRubySpans(el.rubySpans);
   const shapeOutline = rubySpans ? undefined : readShapeFlowOutline(el);
@@ -279,6 +285,7 @@ function StudioKonvaWordsNode({
           return (
             <KText
               key={`${line.y}-${index}`}
+              ref={hasShadow ? turnStudioShadowWithView : undefined}
               text={line.text}
               x={x}
               y={y}
@@ -333,7 +340,7 @@ function StudioKonvaWordsNode({
     <KText
       studioElementId={el.id || undefined}
       key={el.id}
-      ref={innerRef}
+      ref={nodeRef}
       text={text}
       x={el.x}
       y={el.y - studioTextRaisedPx(el)}
@@ -435,6 +442,7 @@ function StudioKonvaVerticalTextNode({
           return (
             <KText
               key={`${column.index}-${itemIndex}`}
+              ref={hasTextShadow(el) ? turnStudioShadowWithView : undefined}
               text={item.text}
               x={item.x}
               y={item.y}
@@ -469,7 +477,7 @@ function StudioKonvaVerticalTextNode({
               shadowOffsetX={el.shadowOffsetX}
               shadowOffsetY={el.shadowOffsetY}
               shadowOpacity={el.shadowOpacity}
-              shadowEnabled={!!el.shadowColor && (el.shadowOpacity ?? 0) > 0}
+              shadowEnabled={hasTextShadow(el)}
             />
           );
         }),

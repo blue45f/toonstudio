@@ -27,7 +27,7 @@ export interface StudioPictureSheet {
   readonly share: number;
 }
 
-/** 화면에 보이는 곳과, 거기에 드는 비율. */
+/** 화면에 보이는 곳과, 거기에 두고 싶은 비율(원본보다 자세할 수는 없으므로 1까지). */
 export interface StudioPictureNeed {
   readonly area: StudioPictureArea;
   readonly share: number;
@@ -47,7 +47,7 @@ export interface StudioScreenPictureUser {
   readonly height: number;
   /** 다시 그릴 때가 되면 부른다. */
   readonly notify: () => void;
-  /** 배율 1에서 놓인 자리를 채우는 화소 수. */
+  /** 배율 1에서 놓인 자리에 두고 싶은 화소 수. */
   wanted: number;
   /** 마지막으로 그릴 때 바탕으로 모자랐던 곳. 모자라지 않았으면 null이고, 놓인 뒤로 그린 적이 없으면 undefined다. */
   need: StudioPictureNeed | null | undefined;
@@ -76,21 +76,37 @@ const PNG_DATA_URL = "data:image/png;base64,";
 const MIN_PIXELS = 262_144;
 /** 맡은 그림의 원본 화소를 합쳐 이만큼(128MiB)이 안 되면 브라우저가 다 쥐고 있을 수 있어 원본을 그대로 그린다. */
 const ACTIVE_PIXELS = 33_554_432;
-/** 멎은 화면에서는 화소가 이 배수까지만 모자라도 된다. 눈으로는 가릴 수 없다. */
-export const STUDIO_PICTURE_SLACK = 1.02;
-/** 움직이는 동안에는 이만큼까지 참는다. 배율이 바뀔 때마다 새로 풀지 않는다. */
+/**
+ * 자리를 꼭 채우는 화소의 이 배수(한 변)로 만들고 싶다. 자리가 모자라면 덜 촘촘해진다.
+ *
+ * 브라우저는 그림을 줄여 풀 때와 그것을 제자리에 놓을 때 이웃한 화소를 섞는다. 꼭 맞는 크기로 만들면 선과 글자가 원본을 바로 그린 것보다
+ * 흐리고, 두 배로 만들면 그만큼 또렷하다.
+ */
+export const STUDIO_PICTURE_DENSITY = 2;
+/**
+ * 멎은 화면에서도 이 배수까지는 모자라거나 남아도 그대로 쓴다. 꼭 드는 화소의 1.6배는 있으니 눈에 띄지 않는다. 배율이나 그림의 수가 조금
+ * 바뀔 때마다 모두 다시 풀지 않는다.
+ */
+export const STUDIO_PICTURE_SLACK = 1.25;
+/** 움직이는 동안에는 이만큼까지 참는다. */
 const MOVING_SLACK = 1.4;
-/** 자리가 나서 이 배수보다 자세히 만들 수 있으면 다시 만든다. 바탕이 이 배수보다 크면 줄여 만든다. */
-const REMAKE = 1.25;
-/** 바탕 한 장의 최대 화소 수. 화면 하나를 채우고 남는다. */
-const MAX_BASE_PIXELS = 4_194_304;
-/** 보이는 곳의 둘레까지 자세히 만들어 두는 배수. 조금 옮겨도 다시 만들지 않는다. */
+/** 놓인 크기가 커져 바탕이 두고 싶은 것의 이만큼(한 변)도 안 되면 크게 다시 만든다. 움직이는 동안에는 바탕만 보이기도 한다. */
+const LEAST_BASE = 1 / 3;
+/** 화소 수를 반올림해 한도를 살짝 넘은 것은 넘은 것으로 보지 않는다. */
+const ROUNDING = 1.02;
+/** 바탕 한 장의 최대 화소 수. */
+const MAX_BASE_PIXELS = 16_777_216;
+/** 보이는 곳의 둘레까지 자세히 만들어 두는 배수. 자리가 모자라도 `MIN_MARGIN`은 둔다. 조금 옮길 때마다 모두 다시 풀면 멎을 때마다 몇 초씩 든다. */
+const MIN_MARGIN = 1.2;
 const MAX_MARGIN = 1.5;
 /** 화면이 이만큼(ms) 가만히 있으면 자세한 그림을 만든다. 계속 움직여도 `MAX_WAIT`마다 한 번은 만든다. */
 const SETTLE = 150;
 const MAX_WAIT = 600;
-/** 마지막 노드가 사라진 그림을 더 쥐는 시간(ms). */
-const KEEP = 2_000;
+/** 마지막 노드가 사라진 그림을 더 쥐는 시간(ms). 레이어를 껐다가 다시 켜도 비지 않는다. 자리가 모자라면 먼저 놓는다. */
+const KEEP = 20_000;
+const MAX_KEPT_ENTRIES = 16;
+/** 노드가 떠난 원본 문자열과 Blob도 화소와 별개로 묶는다. */
+const MAX_KEPT_SOURCE_BYTES = 32 * 1024 * 1024;
 /**
  * 그림이 이어서 만들어질 때, 다시 그린 뒤 쉬는 시간. 적어도 `REST`(ms)이고, 그리는 데 걸린 시간의 `REST_SHARE`배다.
  *
@@ -99,10 +115,10 @@ const KEEP = 2_000;
 const REST = 500;
 const REST_SHARE = 3;
 
-/** 메모리가 4GB 이하라고 알리는 기기인지. 알리지 않는 브라우저는 넉넉하다고 본다. */
+/** 메모리가 4GB 이하라고 알리는 기기인지. 알리지 않는 브라우저에서는 손가락으로 쓰는 기기(iPad 따위)면 그렇다고 본다. */
 function isSmallDevice(): boolean {
   const memory: unknown = Reflect.get(globalThis.navigator, "deviceMemory");
-  return typeof memory === "number" && memory <= 4;
+  return typeof memory === "number" ? memory <= 4 : globalThis.navigator.maxTouchPoints > 1;
 }
 /** 쥐고 있는 화소의 최대(512MiB, 메모리가 작은 기기에서는 절반). */
 const maxPixels = (): number => (isSmallDevice() ? 67_108_864 : 134_217_728);
@@ -171,15 +187,21 @@ async function decode(picture: Picture, { area, share }: StudioPictureNeed): Pro
   return { bitmap, area, share };
 }
 
+/** 자리가 넉넉할 때 바탕에 둘 화소 수. */
+const wantedOf = ({ users, width, height }: Picture): number => Math.min(MAX_BASE_PIXELS, width * height, Math.max(0, ...[...users].map(({ wanted }) => wanted)));
+
 /** 바탕의 크기. 페이지의 바탕을 모두 합쳐 한도의 절반을 넘지 않게 고르게 줄인다. */
 function planBases(): (picture: Picture) => StudioPictureNeed {
-  const wantedOf = ({ users }: Picture) => Math.min(MAX_BASE_PIXELS, Math.max(0, ...[...users].map(({ wanted }) => wanted)));
   const room = Math.min(1, maxPixels() / 2 / Math.max(1, sum(shownPictures(), wantedOf)));
   return (picture) => ({
     area: { x: 0, y: 0, width: picture.width, height: picture.height },
-    share: Math.min(1, Math.sqrt((wantedOf(picture) * room) / (picture.width * picture.height))),
+    share: Math.sqrt((wantedOf(picture) * room) / (picture.width * picture.height)),
   });
 }
+
+/** 바탕이 한참 모자란지. 작게 놓았던 그림을 키우면 그렇다. */
+const isBaseShort = (picture: Picture, { share }: StudioPictureSheet): boolean =>
+  share < Math.sqrt(wantedOf(picture) / (picture.width * picture.height)) * LEAST_BASE;
 
 const nextFrame = (callback: () => void): void => {
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(callback);
@@ -215,10 +237,13 @@ function nextWork(): { readonly picture: Picture; readonly work: DetailRequest |
   const shown = shownPictures();
   const plan = planBases();
   // 그림이 하나씩 늘면 먼저 만든 바탕이 제 몫보다 크다. 합이 한도를 넘었으면 그런 것부터 줄여 만든다.
-  const isOver = sum(shown, ({ base }) => (base ? pixelsOf(base) : 0)) > (maxPixels() / 2) * STUDIO_PICTURE_SLACK;
+  const isOver = sum(shown, ({ base }) => (base ? pixelsOf(base) : 0)) > (maxPixels() / 2) * ROUNDING;
   for (const picture of shown) {
     if (picture.making !== null || picture.isFailed) continue;
-    if (picture.base === null || (isOver && picture.base.share > plan(picture).share * REMAKE)) return { picture, work: "base" };
+    const { base } = picture;
+    if (base === null || (isOver && base.share > plan(picture).share * STUDIO_PICTURE_SLACK) || (isBaseShort(picture, base) && plan(picture).share > base.share * STUDIO_PICTURE_SLACK)) {
+      return { picture, work: "base" };
+    }
   }
   for (const picture of [...shown].reverse()) {
     if (picture.request !== null && picture.request !== picture.made && picture.request !== picture.making?.work) return { picture, work: picture.request };
@@ -260,7 +285,8 @@ async function make(picture: Picture, work: DetailRequest | "base"): Promise<voi
     picture.detail = sheet;
   }
   freeKept(maxPixels());
-  changed.add(picture);
+  trimKeptSources();
+  if (pictures.get(picture.src) === picture) changed.add(picture);
 }
 
 function pump(): void {
@@ -288,6 +314,7 @@ function releaseSheets(picture: Picture): void {
   picture.base?.bitmap.close();
   picture.base = null;
   picture.making = null;
+  picture.isFailed = false;
 }
 
 function drop(picture: Picture): void {
@@ -336,14 +363,20 @@ function settle(): void {
     else if (need === null) dropDetail(picture);
   }
   const isMoving = performance.now() - lackingAt < SETTLE - 10;
+  const slack = isMoving ? MOVING_SLACK : STUDIO_PICTURE_SLACK;
   const room = Math.max(0, maxPixels() - sum(shown, ({ base }) => (base ? pixelsOf(base) : 0)));
-  const spare = Math.sqrt(room / Math.max(1, sum(lacking, ({ need: { area, share } }) => area.width * area.height * share ** 2)));
+  const spare = Math.sqrt(room / Math.max(1, sum(lacking, ({ picture, need }) => {
+    const { width, height } = grow(need.area, MIN_MARGIN, picture);
+    return width * height * need.share ** 2;
+  })));
   for (const { picture, need } of lacking) {
-    const share = Math.min(1, need.share * Math.min(1, spare));
-    if (isMet(picture, need, isMoving ? MOVING_SLACK : STUDIO_PICTURE_SLACK) && share <= (picture.request?.share ?? 0) * REMAKE) continue;
-    // 바탕이 아직 없거나, 자리가 모자라 바탕보다 나을 것이 없다.
+    const share = need.share * Math.min(1, spare);
+    const made = picture.request?.share ?? 0;
+    // 자리가 나서 더 자세히 만들 수 있거나, 자리를 나눠야 해서 줄일 것이 아니면 그대로 쓴다.
+    if (isMet(picture, need, slack) && share <= made * slack && (spare >= 1 || made <= share * slack)) continue;
+    // 바탕이 아직 없거나, 자리가 모자라 바탕보다 나을 것이 별로 없다.
     if (picture.base === null || share <= picture.base.share * STUDIO_PICTURE_SLACK) { dropDetail(picture); continue; }
-    picture.request = { area: grow(need.area, Math.min(MAX_MARGIN, Math.max(1, spare)), picture), share, wantedShare: need.share };
+    picture.request = { area: grow(need.area, Math.min(MAX_MARGIN, MIN_MARGIN * Math.max(1, spare)), picture), share, wantedShare: need.share };
   }
   pump();
   if (isMoving) settleSoon();
@@ -365,6 +398,12 @@ export function noteStudioPictureNeed(user: StudioScreenPictureUser, need: Studi
   settleSoon();
 }
 
+/** 그림이 놓인 크기가 바뀌었다. 화면이 멎으면 바탕이 모자라지 않는지 다시 본다. */
+export function resizeStudioScreenPicture(user: StudioScreenPictureUser, wanted: number): void {
+  user.wanted = wanted;
+  if (isActive && pictureOf.has(user)) settleSoon();
+}
+
 /** 그림이 늘거나 줄어 켜지거나 꺼질 때를 살핀다. */
 function reconsider(): void {
   const wasActive = isActive;
@@ -381,6 +420,20 @@ function reconsider(): void {
   flush();
 }
 
+/** 아직 디코드하지 않은 그림도 긴 수명 동안 원본을 무제한 잡지 않게 한다. */
+function trimKeptSources(): void {
+  const kept = [...pictures.values()].filter(picture => !isShown(picture));
+  const sourceBytes = ({ src, blob }: Picture) => 2 * src.length + (blob?.size ?? 0);
+  let bytes = sum(kept, sourceBytes);
+  let count = kept.length;
+  for (const picture of kept) {
+    if (count <= MAX_KEPT_ENTRIES && bytes <= MAX_KEPT_SOURCE_BYTES) break;
+    count -= 1;
+    bytes -= sourceBytes(picture);
+    drop(picture);
+  }
+}
+
 /** 마지막 노드가 사라진 그림을 조금 더 쥔다. */
 function keep(picture: Picture): void {
   if (!isActive) { drop(picture); return; }
@@ -388,6 +441,7 @@ function keep(picture: Picture): void {
   pictures.delete(picture.src);
   pictures.set(picture.src, picture);
   picture.leaving = setTimeout(() => { drop(picture); reconsider(); }, KEEP);
+  trimKeptSources();
 }
 
 /** 그림을 맡는다. 돌려준 함수로 놓는다. */
@@ -439,7 +493,7 @@ export function isStudioScreenPictureReady(user: StudioScreenPictureUser): boole
   return picture !== undefined && isPrepared(picture);
 }
 
-/** 바탕을 기다리느라 아직 보이지 않는 그림이 있는지. */
+/** 바탕을 기다리거나, 다 만들었지만 다시 그리기를 기다리느라 아직 보이지 않는 그림이 있는지. */
 export function hasPendingStudioScreenPictures(): boolean {
-  return isActive && holds === 0 && shownPictures().some((picture) => !isPrepared(picture));
+  return isActive && holds === 0 && (changed.size > 0 || shownPictures().some((picture) => !isPrepared(picture)));
 }

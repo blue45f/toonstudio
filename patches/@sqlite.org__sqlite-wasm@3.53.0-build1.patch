@@ -1,0 +1,32 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 6475875..3507125 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -14589,7 +14589,8 @@ async function sqlite3InitModule(moduleArg = {}) {
+ 					const pool = getPoolForPFile(pFile);
+ 					pool.log("xCheckReservedLock");
+ 					pool.storeErr();
+-					wasm.poke32(pOut, 1);
++					const file = pool.getOFileForS3File(pFile);
++					wasm.poke32(pOut, pool.hasReservedLock(file.path) ? 1 : 0);
+ 					return 0;
+ 				},
+ 				xClose: function(pFile) {
+@@ -15118,6 +15119,17 @@ async function sqlite3InitModule(moduleArg = {}) {
+ 					return this.#mapS3FileToOFile_.get(pFile);
+ 				}
+ 				/**
++				Returns true if any file object opened by this pool under the
++				given name holds a RESERVED or greater lock. The pool holds its
++				SAHs exclusively, so no other connection can exist. Answering
++				"locked" unconditionally made SQLite ignore the hot journal of
++				an interrupted transaction (fixed upstream in 3.54).
++				*/
++				hasReservedLock(filename) {
++					for (const file of this.#mapS3FileToOFile_.values()) if (file.path === filename && file.lockType > capi.SQLITE_LOCK_SHARED) return true;
++					return false;
++				}
++				/**
+ 				Maps or unmaps (if file is falsy) the given (sqlite3_file*)
+ 				to an xOpen file object and to this pool object.
+ 				*/

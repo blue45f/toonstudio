@@ -7,8 +7,12 @@ import {
   providerDescriptorSchema,
 } from "./descriptor";
 import rawManifest from "./manifest/providers.json";
-
-import type { ProviderDescriptor } from "./descriptor";
+import {
+  descriptorIntegrityFingerprint,
+  ProviderActivationError,
+  type VerifiedProviderActivation,
+  verifiedProviderActivationIssuances,
+} from "./provider-activation-ledger";
 
 /**
  * The E01-E28 file is a candidate survey, not a runtime support manifest.
@@ -342,46 +346,6 @@ export type ProviderActivationPolicy = z.infer<
   typeof providerActivationPolicySchema
 >;
 
-export interface VerifiedProviderActivation {
-  readonly status: "verified-activation";
-  readonly candidate: CandidateEntry;
-  readonly descriptor: ProviderDescriptor;
-  readonly evidence: ProviderActivationEvidence;
-  readonly promotionScope: ProviderActivationEvidence["promotion"];
-}
-
-interface VerifiedProviderActivationIssuance {
-  readonly candidate: CandidateEntry;
-  readonly descriptor: ProviderDescriptor;
-  readonly evidence: ProviderActivationEvidence;
-  readonly promotionScope: ProviderActivationEvidence["promotion"];
-  readonly descriptorFingerprint: string;
-}
-
-/**
- * Runtime issuance ledger for activation capabilities.
- *
- * VerifiedProviderActivation is intentionally not trusted structurally. A
- * caller can deserialize or cast an object with the same public fields, but it
- * cannot add that object to this module-private WeakMap. The registry consumes
- * activation objects through resolveVerifiedProviderActivationDescriptor(),
- * which checks both issuance identity and the frozen descriptor snapshot.
- */
-const verifiedProviderActivationIssuances = new WeakMap<
-  object,
-  VerifiedProviderActivationIssuance
->();
-
-export class ProviderActivationError extends Error {
-  readonly issues: readonly string[];
-
-  constructor(issues: readonly string[]) {
-    super(`provider activation rejected: ${issues.join("; ")}`);
-    this.name = "ProviderActivationError";
-    this.issues = [...issues];
-  }
-}
-
 function sorted(values: readonly string[]): string[] {
   return [...values].sort((left, right) => left.localeCompare(right));
 }
@@ -398,56 +362,6 @@ function deepFreeze<T>(value: T): T {
     Object.freeze(value);
   }
   return value;
-}
-
-function descriptorIntegrityFingerprint(descriptor: ProviderDescriptor): string {
-  return JSON.stringify(descriptor);
-}
-
-/**
- * Resolves an activation capability issued by
- * validateProviderActivationEvidence(). Structural lookalikes, clones,
- * proxies, and objects whose descriptor reference or capability snapshot was
- * swapped all fail closed.
- */
-export function resolveVerifiedProviderActivationDescriptor(
-  input: unknown,
-): ProviderDescriptor {
-  if (input === null || typeof input !== "object") {
-    throw new ProviderActivationError([
-      "activation capability was not issued by validateProviderActivationEvidence",
-    ]);
-  }
-
-  const issuance = verifiedProviderActivationIssuances.get(input);
-  if (issuance === undefined) {
-    throw new ProviderActivationError([
-      "activation capability was not issued by validateProviderActivationEvidence",
-    ]);
-  }
-
-  const activation = input as VerifiedProviderActivation;
-  const descriptorResult = providerDescriptorSchema.safeParse(activation.descriptor);
-  const integrityMatches =
-    activation.status === "verified-activation" &&
-    activation.candidate === issuance.candidate &&
-    activation.descriptor === issuance.descriptor &&
-    activation.evidence === issuance.evidence &&
-    activation.promotionScope === issuance.promotionScope &&
-    descriptorResult.success &&
-    descriptorIntegrityFingerprint(activation.descriptor) ===
-      issuance.descriptorFingerprint &&
-    Object.isFrozen(activation) &&
-    Object.isFrozen(activation.descriptor) &&
-    Object.isFrozen(activation.descriptor.capabilities);
-
-  if (!integrityMatches) {
-    throw new ProviderActivationError([
-      "issued activation capability failed descriptor identity or integrity verification",
-    ]);
-  }
-
-  return issuance.descriptor;
 }
 
 function formatSchemaIssues(label: string, error: z.ZodError): string[] {

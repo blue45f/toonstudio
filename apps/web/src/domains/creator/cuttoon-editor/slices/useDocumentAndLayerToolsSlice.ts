@@ -22,6 +22,7 @@ import {
 import { renderStudioVectorReference } from "../../drawing/vector-fill-reference";
 import type { El, ImageEl } from "../../studio-element-model";
 import type { PageState } from "../../project/page-state";
+import type { StudioCaptureWaitOptions } from "../../workspace/capture-readiness";
 import type { StudioToolbarGroupId } from "../../inspector/toolbar-groups";
 import type Konva from "konva";
 import { countStudioEditableRasterTargets } from "../../cuttoon-edit/studio-host-pixel-retouch-helpers";
@@ -193,14 +194,14 @@ export function useDocumentAndLayerToolsSlice({
     if (!editing?.pendingText) endLiveResourceEdit();
   }
 
-  async function captureReadyStageForPage(page: PageState, onReady?: (page: PageState) => void): Promise<Konva.Stage> { const captureGeneration = studioRevisionProjectGenerationRef.current;
+  async function captureReadyStageForPage(page: PageState, onReady?: (page: PageState) => void, wait?: StudioCaptureWaitOptions): Promise<Konva.Stage> { const captureGeneration = studioRevisionProjectGenerationRef.current;
     if (!ensureSharedDocumentAvailableForExport()) {
       throw new Error(hostErrorText("studio.hostError.sharedDocRequiredCapture", "공동 문서를 불러온 뒤 캡처할 수 있어요."));
     }
     flushSync(() => settleAdvancedFillRef.current(false));
     const { waitForStudioCaptureReady } = await loadStudioCaptureReadinessRuntime();
     return waitForStudioCaptureReady({
-      pageId: page.id, workAssetHydrator: studioWorkAssetHydrator, getMaster: () => captureCommitRef.current.master, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, expectedDocumentGeneration: captureGeneration,
+      ...wait, pageId: page.id, workAssetHydrator: studioWorkAssetHydrator, getMaster: () => captureCommitRef.current.master, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, expectedDocumentGeneration: captureGeneration,
       getRenderedPageId: () => {
         const committed = captureCommitRef.current;
         return committed.exporting && !committed.masterEditMode ? committed.pageId : null;
@@ -209,7 +210,7 @@ export function useDocumentAndLayerToolsSlice({
       document: {
         drawingRef, drawingPointerTransportRef, pendingStrokeCommitsRef,
         flushPendingStrokes: () => flushSync(() => flushPendingStrokeCommitsRef.current()),
-        pagesHistoryRef, pagesHiRef, captureCommitRef, master, onReady,
+        pagesHistoryRef, pagesHiRef, captureCommitRef, master, onReady, layerCompProjection: wait?.layerCompProjection,
       },
     });
   }

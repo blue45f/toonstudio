@@ -7,6 +7,9 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 const LazyStudioProjectOpenRecoveryActions = lazyRetry(() => import("./StudioProjectOpenRecoveryActions").then((module) => ({ default: module.StudioProjectOpenRecoveryActions })), "StudioProjectOpenRecoveryActions");
+const LazyStudioSaveSizeActions = lazyRetry(() => import("./StudioSaveSizeActions").then((module) => ({ default: module.StudioSaveSizeActions })), "StudioSaveSizeActions");
+/** `workspace/save-size-limit`이 알리는 글. 저장할 때 불러오는 파일이라 글로 알아본다. */
+const SAVE_SIZE_ERROR = /서버 저장 한도|over the server limit/u;
 
 /** Keep the single dismissible error inside the active modal's accessible focus scope. */
 export function StudioModalErrorNotice({ dialogRef, children }: {
@@ -41,7 +44,7 @@ export function StudioModalErrorNotice({ dialogRef, children }: {
 
 /** The alert owns the same error state and recovery actions wherever it is displayed. */
 export function StudioEditorErrorFeedback({ session: s }: {
-  readonly session: Pick<StudioCuttoonEditorViewSession, "error" | "setError" | "modalMobileSheet" | "pagesSheetRef" | "propsSheetRef" | "brushManagerSheetRef" | "colorVisionSheetRef" | "projectArchiveStatus" | "projectArchiveBusy" | "projectArchiveImportInputRef" | "projectImportInputRef">;
+  readonly session: Pick<StudioCuttoonEditorViewSession, "error" | "setError" | "modalMobileSheet" | "pagesSheetRef" | "propsSheetRef" | "brushManagerSheetRef" | "colorVisionSheetRef" | "projectArchiveStatus" | "projectArchiveBusy" | "projectArchiveImportInputRef" | "projectImportInputRef" | "setExportMenuOpen" | "setMobileSheet" | "studioMenubarContentHandlers">;
 }) {
   const { error, projectArchiveStatus, projectArchiveBusy, projectArchiveImportInputRef, projectImportInputRef, setError } = s;
   if (!error) return null;
@@ -56,6 +59,7 @@ export function StudioEditorErrorFeedback({ session: s }: {
         <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
       </button>
       {projectArchiveStatus?.tone === "bad" && projectArchiveStatus.text === error ? <Suspense fallback={null}><LazyStudioProjectOpenRecoveryActions errorMessage={error} projectArchiveBusy={projectArchiveBusy} projectArchiveStatus={projectArchiveStatus} projectArchiveImportInputRef={projectArchiveImportInputRef} projectImportInputRef={projectImportInputRef} /></Suspense> : null}
+      {SAVE_SIZE_ERROR.test(error) ? <Suspense fallback={null}><LazyStudioSaveSizeActions session={s} /></Suspense> : null}
     </div>
   </StudioModalErrorNotice>;
 }

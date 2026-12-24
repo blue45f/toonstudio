@@ -244,6 +244,14 @@ describe("importStudioClipWork", () => {
     expect(notes(await importStudioClipWork(many.slice(2), options()))).toHaveLength(5);
   });
 
+  it("브라우저가 열지 못하는 파일도 그 쪽만 빼고 나머지를 가져온다", async () => {
+    const lost = Object.assign(file("a.clip"), { arrayBuffer: async () => { throw new DOMException("The requested file could not be read", "NotReadableError"); } });
+    const readWork = async () => workOf([link("a.clip", 1), link("b.clip", 2)]);
+    const result = await importStudioClipWork([WORK, lost, file("b.clip")], options({ readWork }));
+    expect(result.pages.map(({ name }) => name)).toEqual(["2쪽"]);
+    expect(notes(result)).toEqual([expect.stringMatching(/^가져오지 못해 빼는 페이지 1쪽: 파일을 열지 못했어요/u)]);
+  });
+
   it("넣을 수 있는 페이지 수나 그림의 크기를 넘기 전까지만 바꾼다", async () => {
     const files = Array.from({ length: 5 }, (_value, index) => file(`page${index + 1}.clip`));
     const byPages = await importStudioClipWork(files, options({ maxPages: 3 }));

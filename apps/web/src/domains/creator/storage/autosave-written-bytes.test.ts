@@ -199,6 +199,17 @@ describe("자동저장이 적는 글과 바이트", () => {
     }
   }, 60_000);
 
+  it("공유 원고가 받는 가장 긴 획이 든 원고도 저장하고 그대로 읽는다", async () => {
+    const points = Array.from({ length: 200_000 }, (_, index) => index + 0.25);
+    const payload = saved(0, [{ id: "s", type: "draw", points }], { savedAt: SAVED_AT });
+    const store = createStudioAutosaveSqliteStore(memoryDatabase());
+    await store.write(KEY, payload);
+    const restored = await store.read(KEY);
+    expect(restored?.state === "snapshot" && JSON.stringify(restored.payload.pagesList) === JSON.stringify(payload.pagesList)).toBe(true);
+    const bytes = await encodeStudioAutosaveOpfsEnvelope(KEY, "snapshot", SAVED_AT, payload);
+    expect(await decodeStudioAutosaveOpfsEnvelope(KEY, bytes)).toMatchObject({ state: "snapshot" });
+  });
+
   it("지운 원고의 표시도 예전 글 그대로다", async () => {
     const bytes = await encodeStudioAutosaveOpfsEnvelope(KEY, "cleared", SAVED_AT, null);
     expect(new TextDecoder().decode(bytes)).toBe(JSON.stringify({
@@ -233,6 +244,19 @@ describe("SQLite 복구본 돌리기", () => {
     const longest = await longestParsedText(() => store.write(KEY, saved(2, [image("a", FIRST, { x: 2 })])));
     expect(longest).toBeLessThan(2_000);
     expect(database.reads).toEqual([KEY]);
+    expect(database.rows.get(RECOVERY_KEY) === beforeThird).toBe(true);
+  });
+
+  it("그림 밖의 글이 긴 저장본은 붙잡아 두지 않고, 다음 저장이 적어 둔 행을 다시 해석한다", async () => {
+    const database = memoryDatabase();
+    const store = createStudioAutosaveSqliteStore(database);
+    const drawn = (index: number) => saved(index, [
+      image("a", FIRST), { id: "s", type: "draw", points: Array.from({ length: 200_000 }, (_, point) => point + 0.25) },
+    ]);
+    await store.write(KEY, drawn(0));
+    await store.write(KEY, drawn(1));
+    const beforeThird = database.rows.get(KEY);
+    expect(await longestParsedText(() => store.write(KEY, drawn(2)))).toBe(beforeThird?.length);
     expect(database.rows.get(RECOVERY_KEY) === beforeThird).toBe(true);
   });
 

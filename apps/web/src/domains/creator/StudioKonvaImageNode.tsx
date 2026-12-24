@@ -43,6 +43,7 @@ import { announceStudioFilterSkipped, studioFilterTimeoutText } from "./filter/s
 import { refreshStudioRasterPresentationCaches } from "./render/studio-raster-presentation-cache";
 import { useStudioHeldFilteredPicture } from "./render/useStudioHeldFilteredPicture";
 import { useStudioScreenPicture } from "./render/useStudioScreenPicture";
+import { turnStudioShadowWithView } from "./render/studio-view-shadow";
 import {
   evaluateStudioAnimatedImageFilterCapability,
   startStudioAnimatedImageFilterFrameLoop,
@@ -2002,10 +2003,7 @@ export function StudioKonvaImageNode({
       // results before rebuilding the padded Konva cache. It is runtime-only and never persisted.
       outlineWorkerRevision={cachePad > 0 ? filterCacheKey : undefined}
       outlineWorkerMaskRevision={cachePad > 0 ? activeFilterMask?.coverage : undefined}
-      ref={(n) => {
-        imageRef.current = n;
-        innerRef(n);
-      }}
+      ref={(n) => { imageRef.current = n; innerRef(n); turnStudioShadowWithView(n); }}
       image={imageSource}
       {...screenPicture.nodeProps}
       globalCompositeOperation={composite}

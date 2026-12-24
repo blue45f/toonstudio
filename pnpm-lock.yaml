@@ -86,6 +86,7 @@ patchedDependencies:
   '@capacitor/cli@5.7.8': 304b7b1840aa37a411ed15634c91fed981eadb290d7663c8a8f3c7bc6bc8ac06
   '@gltf-transform/functions@4.4.2': 6e750bb844d4b21f5b7ead6ab2063a25ce63953173b1553355c0ad6b2682fe69
   '@react-three/fiber@9.6.1': 68f1cb873dce662afa8148b10c5896d9e74acdcf70313881d944c1588be4c222
+  '@sqlite.org/sqlite-wasm@3.53.0-build1': 937877710658d254d36b530ab67bf4e0c7a79972f63e3a5494eace6c99e34f1c
   ag-psd@31.0.1: 3a4da519b77e6531405fcbe1288cf05436db1b7f5194e344124c8e8b049f1771
   braces@3.0.3: 08a8df7a89fac0c773bc078d483681205e9ddef64bc8f1932b4f3297d1b8e6d2
   ktx2-encoder@0.6.0: 20ab5cce62142bddaf85f69af8a41633b64f264f931b3ef71c8a57c3e0de5c74
@@ -171,7 +172,7 @@ importers:
         version: 2.4.0(three@0.187.0)
       '@sqlite.org/sqlite-wasm':
         specifier: 3.53.0-build1
-        version: 3.53.0-build1
+        version: 3.53.0-build1(patch_hash=937877710658d254d36b530ab67bf4e0c7a79972f63e3a5494eace6c99e34f1c)
       '@tanstack/react-virtual':
         specifier: ^3.15.4
         version: 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -12521,7 +12522,7 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@sqlite.org/sqlite-wasm@3.53.0-build1': {}
+  '@sqlite.org/sqlite-wasm@3.53.0-build1(patch_hash=937877710658d254d36b530ab67bf4e0c7a79972f63e3a5494eace6c99e34f1c)': {}
 
   '@stablelib/base64@1.0.1': {}
 

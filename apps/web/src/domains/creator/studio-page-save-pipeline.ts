@@ -1,11 +1,9 @@
 import { flushSync } from "react-dom";
 import type { StudioScopedPageSaveBindings } from "./team-collab/studio-scoped-page-save-pipeline";
 
+import { readStudioStageFromOriginals } from "./canvas/studio-stage-document-view";
 import { projectStudioFilterMaskElementsForServerSave, projectStudioFilterMaskPagesForServerSave } from "./filter/studio-filter-mask-surface-projection";
-import {
-  StudioApiPayloadSafetyError,
-  assertStudioApiJsonPayloadSize,
-} from "./workspace/api-payload-safety";
+import { StudioApiPayloadSafetyError } from "./workspace/api-payload-safety";
 import { acknowledgeStudioDurableSaveIntent, boundStudioSaveIntentOperation, studioDurableSaveIntentRepository, type StudioDurableSaveIntent } from "./workspace/durable-save-intent";
 import { CANVAS_W } from "./studio-assets";
 import {
@@ -340,10 +338,7 @@ export async function runStudioPageSavePipeline(
     }
   }
   const saveHistory = pagesHistoryRef.current;
-  const saveHistoryIndex = Math.max(
-    0,
-    Math.min(pagesHiRef.current, Math.max(0, saveHistory.length - 1))
-  );
+  const saveHistoryIndex = Math.max(0, Math.min(pagesHiRef.current, Math.max(0, saveHistory.length - 1)));
   const savePages = saveHistory[saveHistoryIndex] ?? pages;
   if (
     status === "published" &&
@@ -411,7 +406,10 @@ export async function runStudioPageSavePipeline(
     } catch {
       // A blocked/corrupt local receipt must not prevent a real server save or be erased.
     }
+    // 그림만으로도 한도를 넘는 원고는 서버의 확인과 페이지 그리기를 기다리지 않고 멈춘다.
+    const { assertStudioApiJsonPayloadSize, assertStudioSavePicturesFit } = await import("./workspace/save-size-limit");
     if (!saveScopeStillCurrent()) return;
+    assertStudioSavePicturesFit([savePages, master]);
     if (collaborationOperationSyncRequired) {
       // Publishing and shared-document PATCHes still require an authoritative server sequence.
       // A normal direct draft can instead establish a device-first boundary: the exact CRDT batch
@@ -485,7 +483,7 @@ export async function runStudioPageSavePipeline(
       setCurrentPageId(page.id);
       const stage = await captureReadyStageForPage(page);
       if (!saveScopeStillCurrent()) return;
-      const dataUrl = stage.toDataURL({ pixelRatio: 1 / effScale });
+      const dataUrl = readStudioStageFromOriginals(stage, 1, () => stage.toDataURL({ pixelRatio: 1 / effScale }));
       pageImages.push(dataUrl);
     }
 
@@ -892,8 +890,9 @@ export async function runStudioPageSavePipeline(
   } catch (err) {
     if (saveScopeStillCurrent()) {
       let message = err instanceof Error ? err.message : frozenStatus6Text("studio.frozenStatus6.pageSave.saveFailed", "저장에 실패했어요.");
-      let canReopenMetadata = true;
-      if (!(err instanceof StudioApiPayloadSafetyError) && sharedDocument && workId && saveAuthScopeKey) {
+      // 너무 큰 원고는 작품 정보를 채워도 저장되지 않으므로 다시 열지 않는다.
+      let canReopenMetadata = !(err instanceof StudioApiPayloadSafetyError);
+      if (canReopenMetadata && sharedDocument && workId && saveAuthScopeKey) {
         try {
           const { getStudioSharedDocumentMeta } = await import("./workspace/shared-document-client");
           const fresh = await getStudioSharedDocumentMeta(workId, saveController.signal);

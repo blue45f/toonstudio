@@ -19,12 +19,14 @@
 import {
   assertCompareAndRestoreRecordEntries,
   assertCompareAndRestoreSidecars,
-  type StudioAtomicKeyValueDatabase,
+  type StudioAtomicKeyValueDatabase, type StudioCopyingKeyValueDatabase,
   type StudioEnumerableKeyValueDatabase, type StudioKeyValueListOptions,
 } from "../storage/studio-local-conditional-writes";
 import {
-  compareAndSetStudioKeyValue, listStudioKeyValues, KV_DELETE_SQL, KV_GET_SQL, KV_SET_SQL,
+  compareAndCopyStudioKeyValue, compareAndSetStudioKeyValue, listStudioKeyValues, KV_DELETE_SQL, KV_GET_SQL, KV_SET_SQL,
+  type KeyValueSqlPort,
 } from "../storage/studio-local-key-values";
+import type { StudioKeyValueOutline } from "../storage/studio-key-value-outline";
 import {
   getLastStudioSqliteRecoveryReceipt,
   quarantineCorruptStudioSqliteImage,
@@ -1317,6 +1319,7 @@ function sameFilterLibraryRecord(
 
 class SqliteStudioLocalDatabase implements
   StudioAtomicKeyValueDatabase,
+  StudioCopyingKeyValueDatabase,
   StudioEnumerableKeyValueDatabase,
   StudioBrushLibraryDatabase,
   StudioFilterLibraryDatabase,
@@ -1327,6 +1330,11 @@ class SqliteStudioLocalDatabase implements
   private readonly statements = new Map<string, StudioSqliteStatementHandle>();
   private walCheckpointGeneration = 0;
   private closed = false;
+  private readonly sql: KeyValueSqlPort = {
+    selectRows: (sql, params, count) => this.selectRows(sql, params, count),
+    transaction: (work) => this.transaction(work),
+    run: (sql, params) => this.run(sql, params), now: () => this.now(),
+  };
 
   constructor(
     private readonly handle: StudioSqliteDatabaseHandle,
@@ -1414,22 +1422,20 @@ class SqliteStudioLocalDatabase implements
   }
 
   async kvGet(namespace: string, key: string): Promise<string | null> {
-    const rows = this.selectRows(KV_GET_SQL, [namespace, key], 1);
-    const first = rows[0];
-    if (first === undefined) return null;
-    return expectString(first[0], "value");
+    const row = this.selectRows(KV_GET_SQL, [namespace, key], 1)[0];
+    return row === undefined ? null : expectString(row[0], "value");
   }
 
   async kvCompareAndSet(namespace: string, key: string, expected: string | null, next: string | null): Promise<boolean> {
-    return compareAndSetStudioKeyValue({
-      selectRows: (sql, params, count) => this.selectRows(sql, params, count),
-      transaction: (work) => this.transaction(work),
-      run: (sql, params) => this.run(sql, params), now: this.now,
-    }, namespace, key, expected, next);
+    return compareAndSetStudioKeyValue(this.sql, namespace, key, expected, next);
+  }
+
+  async kvCompareAndCopy(namespace: string, sourceKey: string, targetKey: string, expected: StudioKeyValueOutline): Promise<boolean> {
+    return compareAndCopyStudioKeyValue(this.sql, namespace, sourceKey, targetKey, expected);
   }
 
   async kvList(namespace: string, options?: StudioKeyValueListOptions) {
-    return listStudioKeyValues((sql, params, count) => this.selectRows(sql, params, count), namespace, options);
+    return listStudioKeyValues(this.sql.selectRows, namespace, options);
   }
 
   async kvSet(namespace: string, key: string, value: string): Promise<void> {
@@ -2124,21 +2130,14 @@ class SqliteStudioLocalDatabase implements
     });
   }
 
-  private maintenanceRunner() {
-    return {
-      selectRows: (sql: string, params: readonly StudioSqliteBindValue[], cols: number) =>
-        this.selectRows(sql, params, cols),
-    };
-  }
-
   async inspectMaintenanceHealth(): Promise<StudioLocalDatabaseMaintenanceStats> {
-    return runSqliteMaintenanceHealthCheck(this.maintenanceRunner(), this.walCheckpointGeneration);
+    return runSqliteMaintenanceHealthCheck(this.sql, this.walCheckpointGeneration);
   }
 
   async executeWalCheckpoint(
     mode: StudioLocalDatabaseWalCheckpointMode,
   ): Promise<StudioLocalDatabaseWalCheckpointResult> {
-    const result = runSqliteWalCheckpoint(this.maintenanceRunner(), mode, this.walCheckpointGeneration + 1);
+    const result = runSqliteWalCheckpoint(this.sql, mode, this.walCheckpointGeneration + 1);
     this.walCheckpointGeneration = result.checkpointGeneration;
     return result;
   }

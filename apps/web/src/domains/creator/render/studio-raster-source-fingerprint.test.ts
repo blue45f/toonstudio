@@ -5,6 +5,7 @@ import type { El } from "../studio-element-model";
 
 import { isStudioEditableRasterCopyPlanCurrent, planStudioEditableRasterCopy } from "./studio-raster-edit-preparation";
 import {
+  EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES,
   fingerprintEditableRasterCopySource,
   measureEditableRasterCopySource,
   type EditableRasterCopyFingerprintSource,
@@ -102,6 +103,28 @@ describe("편집용 래스터 복사본의 원본 지문", () => {
     } finally {
       encode.mockRestore();
     }
+  });
+});
+
+describe("지문이 붙잡는 그림", () => {
+  it("한도를 넘는 원고는 접고 나서 놓아 주고, 한도 안의 원고만 다음에 이어 쓴다", () => {
+    const measure = (elements: readonly El[]) => {
+      const encode = vi.spyOn(TextEncoder.prototype, "encodeInto");
+      try {
+        const fingerprint = fingerprintEditableRasterCopySource(source(elements));
+        return { fingerprint, characters: encode.mock.calls.reduce((total, [text]) => total + text.length, 0) };
+      } finally {
+        encode.mockRestore();
+      }
+    };
+    const small = [image("a", FIRST)];
+    const huge = [image("a", FIRST), image("huge", `data:image/png;base64,${"A".repeat(EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES)}`)];
+    const total = huge.reduce((sum, { src }) => sum + src.length, 0);
+    const first = measure(huge);
+    expect(first.characters).toBe(total);
+    expect(measure(huge)).toEqual(first);
+    measure(small);
+    expect(measure(small).characters).toBe(0);
   });
 });
 
