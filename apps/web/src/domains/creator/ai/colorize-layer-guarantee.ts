@@ -25,6 +25,14 @@ export const COLORIZE_LAYER_LABELS_KO: Readonly<Record<ColorizeLayerKind, string
     highlight: "하이라이트",
   });
 
+export const COLORIZE_LAYER_LABELS_EN: Readonly<Record<ColorizeLayerKind, string>> =
+  Object.freeze({
+    line: "Line art",
+    shading: "Shading",
+    "flat-color": "Base color",
+    highlight: "Highlights",
+  });
+
 /** 기기 채색 분리 모듈의 층 id와 이 모델의 층 종류를 잇는다. */
 const SPLIT_ID_TO_KIND: Readonly<Record<string, ColorizeLayerKind>> = Object.freeze({
   line: "line",
@@ -51,7 +59,9 @@ export interface ColorizeLayerGuarantee {
   /** full: 편집 가능한 층이 나뉨, partial: 일부만, flat: 한 장으로 합쳐짐 */
   readonly level: "full" | "partial" | "flat";
   readonly summaryKo: string;
+  readonly summaryEn: string;
   readonly warningKo: string | null;
+  readonly warningEn: string | null;
 }
 
 const HIGHLIGHT_MISSING_NOTE =
@@ -106,9 +116,17 @@ export function buildColorizeLayerGuarantee(input: {
       level === "flat"
         ? "층 분리 없음 · 한 장으로 합쳐진 결과예요"
         : `층 분리 ${separatedCount}/${rows.length} · 선화·음영·밑색을 따로 편집해요`,
+    summaryEn:
+      level === "flat"
+        ? "No separate layers · one merged picture"
+        : `Split into layers: ${separatedCount}/${rows.length} · edit lines, shading, and base color separately`,
     warningKo:
       level === "flat"
         ? "밑색·음영을 따로 고치려면 기기 채색의 층 분리 저장을 쓰세요."
+        : null,
+    warningEn:
+      level === "flat"
+        ? "To edit base color and shading separately, color on this device and save it in layers."
         : null,
   });
 }

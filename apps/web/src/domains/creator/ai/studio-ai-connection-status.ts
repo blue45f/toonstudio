@@ -30,8 +30,10 @@ export type StudioAiConnectionStatusKind =
 export interface StudioAiConnectionStatusMeta {
   readonly kind: StudioAiConnectionStatusKind;
   readonly labelKo: string;
+  readonly labelEn: string;
   /** 실행되지 않는 경우 그 사유, 동작하는 경우 실행 위치를 한 줄로. */
   readonly detailKo: string;
+  readonly detailEn: string;
 }
 
 export const STUDIO_AI_CONNECTION_STATUS_META: Readonly<
@@ -40,27 +42,37 @@ export const STUDIO_AI_CONNECTION_STATUS_META: Readonly<
   "provider-ready": Object.freeze({
     kind: "provider-ready",
     labelKo: "실행 가능 · AI 연결됨",
+    labelEn: "Ready · AI connected",
     detailKo: "연결된 AI 제공자로 지금 실행돼요.",
+    detailEn: "Runs now on the AI service you connected.",
   }),
   "provider-unconfigured": Object.freeze({
     kind: "provider-unconfigured",
     labelKo: "연결 필요 · 아직 실행 안 됨",
+    labelEn: "Not connected yet",
     detailKo: "통합 AI 설정에서 키·모델(또는 로그인/런타임)을 연결하면 실행돼요. 지금 눌러도 생성되지 않아요.",
+    detailEn: "Add a key and a model in AI settings (or sign in) to run this. Pressing it now makes nothing.",
   }),
   local: Object.freeze({
     kind: "local",
     labelKo: "로컬 실행 · 바로 동작",
+    labelEn: "Runs on this device",
     detailKo: "외부 AI를 부르지 않고 이 기기·브라우저 안에서 실행돼요.",
+    detailEn: "Runs in this browser without calling an outside AI.",
   }),
   "not-connected": Object.freeze({
     kind: "not-connected",
     labelKo: "연결 전 · 외부 AI 미연결",
+    labelEn: "Outside AI not connected",
     detailKo: "외부 AI 제공자가 아직 연결되지 않았어요. 아래 로컬 폴백만 동작해요.",
+    detailEn: "No outside AI service is connected yet. Only the on-device option below works.",
   }),
   "editor-only": Object.freeze({
     kind: "editor-only",
     labelKo: "편집 전용 · 생성 실행 없음",
+    labelEn: "Editing only",
     detailKo: "자료를 편집·조회하는 표면이에요. 여기서 AI 생성이 실행되지는 않아요.",
+    detailEn: "You can view and edit here. Nothing is made with AI.",
   }),
 });
 

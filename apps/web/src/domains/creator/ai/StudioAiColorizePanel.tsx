@@ -1,6 +1,3 @@
-import {
-  translateCurrentStaticSourceText,
-} from "@/shared/lib/i18n-bilingual-copy";
 // AI 자동 채색 패널 — 선택 선화 이미지를 텍스트 지시로 채색.
 // Presentation only; colorize + notice gate owned by parent.
 import { Loader2, Wand2 } from "lucide-react";
@@ -11,10 +8,12 @@ import { useReferencePaletteText } from "./reference-palette/studio-reference-pa
 import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { colorizeWord } from "./colorize-words";
 import { STUDIO_AI_COLORIZE_PRESETS } from "./studio-ai-assist-ux";
 import {
   compileColorizeHintPrompt,
   STUDIO_AI_COLORIZE_HINT_GROUPS,
+  STUDIO_AI_COLORIZE_HINT_GROUPS_EN,
 } from "./studio-ai-colorize-hints";
 import {
   applyColorizePalettePrompt,
@@ -33,7 +32,16 @@ import {
   StudioColorizeLayerGuaranteeStrip,
   StudioGenerationSafetyNoticePanel,
 } from "./StudioGenerationWiringPanels";
+import { useI18n } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+const PRESETS_EN: Readonly<Record<string, readonly [label: string, prompt: string]>> = {
+  "pastel-cel": ["Pastel cel", "pastel webtoon cel coloring, soft shadows, clean highlights, keep the line art"],
+  "vivid-anime": ["Vivid anime", "vivid anime coloring, crisp shadows, saturated skin and clothes, keep the line art"],
+  "soft-watercolor": ["Watercolor", "watercolor look, gentle color bleeding, soft edges, keep the line art faint"],
+  "mono-gray": ["Grayscale", "black-and-white webtoon grayscale, screentone-like shading, crisp line art"],
+};
 
 export function StudioAiColorizePanel({
   configured,
@@ -56,6 +64,15 @@ export function StudioAiColorizePanel({
   onPickColor?: (color: string) => void;
   referenceTargetKey?: string;
 }) {
+  const bt = useBilingual("studio.aiColorize");
+  // 고른 지시는 입력칸에 그대로 보이므로 화면 언어로 넣는다.
+  const korean = useI18n((state) => state.lang).startsWith("ko");
+  const hintGroups = korean ? STUDIO_AI_COLORIZE_HINT_GROUPS : STUDIO_AI_COLORIZE_HINT_GROUPS_EN;
+  const presets = STUDIO_AI_COLORIZE_PRESETS.map((preset) => ({
+    id: preset.id,
+    label: bt(preset.label, PRESETS_EN[preset.id]?.[0] ?? preset.label),
+    prompt: bt(preset.prompt, PRESETS_EN[preset.id]?.[1] ?? preset.prompt),
+  }));
   // 개인 키가 없으면 서버 무료 참조 편집(FLUX.2 klein)으로 채색한다.
   const serverFreeImage = useStudioServerFreeImageStatus();
   const freeImage = !configured && serverFreeImage?.configured && serverFreeImage.references?.configured ? serverFreeImage : null;
@@ -81,7 +98,7 @@ export function StudioAiColorizePanel({
     >
       <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <Wand2 size={14} className="text-accent" aria-hidden />
-        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "AI 자동 채색")} <StudioAiConnectionBadge configured={ready} /></div>
+        {bt("AI 자동 채색", "AI coloring")} <StudioAiConnectionBadge configured={ready} /></div>
 
       {freeImage ? (
         <p data-testid="ai-colorize-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-xs leading-relaxed text-fg-2">
@@ -92,13 +109,13 @@ export function StudioAiColorizePanel({
       {!ready ? (
         <AiRecoveryNotice
           code="not_configured"
-          message="채색 지시를 먼저 준비할 수 있어요. 실행하려면 통합 AI 설정에서 개인 이미지 API 키와 편집 모델을 연결하세요."
+          message={bt("채색 지시를 먼저 준비할 수 있어요. 실행하려면 통합 AI 설정에서 개인 이미지 API 키와 편집 모델을 연결하세요.", "You can write your prompt first. To run it, add your own image API key and an editing model in AI settings.")}
           compact
         />
       ) : null}
 
       <div className="flex flex-wrap gap-1">
-        {STUDIO_AI_COLORIZE_PRESETS.map((preset) => (
+        {presets.map((preset) => (
           <button
             key={preset.id}
             type="button"
@@ -117,39 +134,39 @@ export function StudioAiColorizePanel({
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-fg-2">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "색 힌트: 고르면 채색 지시에 덧붙어요")}</p>
-        {STUDIO_AI_COLORIZE_HINT_GROUPS.map((group) => (
+        <p className="text-xs font-semibold text-fg-2">{bt("색 힌트: 고르면 채색 지시에 덧붙어요", "Color hints: picking one adds it to your prompt")}</p>
+        {hintGroups.map((group) => (
           <div key={group.id} className="flex flex-wrap items-center gap-1">
-            <span className="w-10 shrink-0 text-xs font-semibold text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", group.label)}
+            <span className="min-w-10 shrink-0 text-xs font-semibold text-fg-3">
+              {colorizeWord(bt, group.label)}
             </span>
             {group.options.map((option) => (
               <button
                 key={option.id}
                 type="button"
                 disabled={busy}
-                onClick={() => changeBasePrompt(compileColorizeHintPrompt(basePrompt, { [group.id]: option.id }))}
+                onClick={() => changeBasePrompt(compileColorizeHintPrompt(basePrompt, { [group.id]: option.id }, hintGroups))}
                 className={cn(
                   "rounded-full border border-line bg-card inline-flex min-h-11 items-center px-2.5 py-1 text-xs font-semibold text-fg-3",
                   STUDIO_FOCUS_RING,
                   "hover:border-accent/40 hover:text-fg disabled:opacity-50"
                 )}
               >
-                {translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", option.label)}
+                {colorizeWord(bt, option.label)}
               </button>
             ))}
           </div>
         ))}
         <div className="flex flex-wrap items-center gap-1">
-          <span className="w-10 shrink-0 text-xs font-semibold text-fg-3">
-            {translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "팔레트")}
+          <span className="min-w-10 shrink-0 text-xs font-semibold text-fg-3">
+            {bt("팔레트", "Palette")}
           </span>
           {STUDIO_AI_COLORIZE_PALETTES.map((palette) => (
             <button
               key={palette.id}
               type="button"
               disabled={busy}
-              onClick={() => changeBasePrompt(applyColorizePalettePrompt(basePrompt, palette.id))}
+              onClick={() => changeBasePrompt(applyColorizePalettePrompt(basePrompt, palette.id, !korean))}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full border border-line bg-card inline-flex min-h-11 items-center px-2.5 py-1 text-xs font-semibold text-fg-3",
                 STUDIO_FOCUS_RING,
@@ -161,7 +178,7 @@ export function StudioAiColorizePanel({
                   <span key={swatch} className="size-2 rounded-full border border-line" style={{ backgroundColor: swatch }} />
                 ))}
               </span>
-              {translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", palette.label)}
+              {bt(palette.label, palette.labelEn)}
             </button>
           ))}
         </div>
@@ -176,7 +193,7 @@ export function StudioAiColorizePanel({
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing && canRun) onColorize();
         }}
-        placeholder={translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "예: 파스텔톤 웹툰 셀 채색, 부드러운 그림자")}
+        placeholder={bt("예: 파스텔톤 웹툰 셀 채색, 부드러운 그림자", "For example: pastel cel coloring, soft shadows")}
         disabled={busy}
         className="w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
       />
@@ -204,7 +221,7 @@ export function StudioAiColorizePanel({
           )}
         >
           {busy ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Wand2 size={14} aria-hidden />}
-          {busy ? translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "채색하는 중…") : translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "선택 이미지 채색")}
+          {busy ? bt("채색하는 중…", "Coloring…") : bt("선택 이미지 채색", "Color the selected image")}
         </button>
         {busy && onCancel ? (
           <button
@@ -213,7 +230,7 @@ export function StudioAiColorizePanel({
             onClick={onCancel}
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-fg-2 transition-colors hover:bg-raised"
           >
-            취소
+            {bt("취소", "Cancel")}
           </button>
         ) : null}
       </div>

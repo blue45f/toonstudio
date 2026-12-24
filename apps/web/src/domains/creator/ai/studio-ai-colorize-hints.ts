@@ -12,6 +12,8 @@ export interface StudioAiColorizeHintOption {
   readonly id: string;
   readonly label: string;
   readonly fragment: string;
+  /** 영어 화면에서 지시에 붙이는 말. */
+  readonly fragmentEn: string;
 }
 
 export interface StudioAiColorizeHintGroup {
@@ -27,49 +29,56 @@ export const STUDIO_AI_COLORIZE_HINT_GROUPS: readonly StudioAiColorizeHintGroup[
       id: "hair",
       label: "머리색",
       options: Object.freeze([
-        { id: "black", label: "검정", fragment: "머리색 검정" },
-        { id: "brown", label: "갈색", fragment: "머리색 갈색" },
-        { id: "blonde", label: "금발", fragment: "머리색 금발" },
-        { id: "silver", label: "은색", fragment: "머리색 은색" },
-        { id: "red", label: "빨강", fragment: "머리색 빨강" },
-        { id: "blue", label: "파랑", fragment: "머리색 파랑" },
-        { id: "pink", label: "분홍", fragment: "머리색 분홍" },
-        { id: "green", label: "초록", fragment: "머리색 초록" },
+        { id: "black", label: "검정", fragment: "머리색 검정", fragmentEn: "black hair" },
+        { id: "brown", label: "갈색", fragment: "머리색 갈색", fragmentEn: "brown hair" },
+        { id: "blonde", label: "금발", fragment: "머리색 금발", fragmentEn: "blonde hair" },
+        { id: "silver", label: "은색", fragment: "머리색 은색", fragmentEn: "silver hair" },
+        { id: "red", label: "빨강", fragment: "머리색 빨강", fragmentEn: "red hair" },
+        { id: "blue", label: "파랑", fragment: "머리색 파랑", fragmentEn: "blue hair" },
+        { id: "pink", label: "분홍", fragment: "머리색 분홍", fragmentEn: "pink hair" },
+        { id: "green", label: "초록", fragment: "머리색 초록", fragmentEn: "green hair" },
       ]),
     }),
     Object.freeze({
       id: "eyes",
       label: "눈색",
       options: Object.freeze([
-        { id: "black", label: "검정", fragment: "눈색 검정" },
-        { id: "brown", label: "갈색", fragment: "눈색 갈색" },
-        { id: "blue", label: "파랑", fragment: "눈색 파랑" },
-        { id: "green", label: "초록", fragment: "눈색 초록" },
-        { id: "red", label: "빨강", fragment: "눈색 빨강" },
-        { id: "purple", label: "보라", fragment: "눈색 보라" },
+        { id: "black", label: "검정", fragment: "눈색 검정", fragmentEn: "black eyes" },
+        { id: "brown", label: "갈색", fragment: "눈색 갈색", fragmentEn: "brown eyes" },
+        { id: "blue", label: "파랑", fragment: "눈색 파랑", fragmentEn: "blue eyes" },
+        { id: "green", label: "초록", fragment: "눈색 초록", fragmentEn: "green eyes" },
+        { id: "red", label: "빨강", fragment: "눈색 빨강", fragmentEn: "red eyes" },
+        { id: "purple", label: "보라", fragment: "눈색 보라", fragmentEn: "purple eyes" },
       ]),
     }),
     Object.freeze({
       id: "skin",
       label: "피부",
       options: Object.freeze([
-        { id: "light", label: "밝은 피부", fragment: "밝은 피부" },
-        { id: "dark", label: "어두운 피부", fragment: "어두운 피부" },
+        { id: "light", label: "밝은 피부", fragment: "밝은 피부", fragmentEn: "light skin" },
+        { id: "dark", label: "어두운 피부", fragment: "어두운 피부", fragmentEn: "dark skin" },
       ]),
     }),
     Object.freeze({
       id: "background",
       label: "배경",
       options: Object.freeze([
-        { id: "white", label: "흰색", fragment: "배경 흰색" },
-        { id: "black", label: "검정", fragment: "배경 검정" },
-        { id: "blue", label: "파랑", fragment: "배경 파랑" },
-        { id: "pink", label: "분홍", fragment: "배경 분홍" },
-        { id: "yellow", label: "노랑", fragment: "배경 노랑" },
-        { id: "gradient", label: "그라데이션", fragment: "배경 그라데이션" },
+        { id: "white", label: "흰색", fragment: "배경 흰색", fragmentEn: "white background" },
+        { id: "black", label: "검정", fragment: "배경 검정", fragmentEn: "black background" },
+        { id: "blue", label: "파랑", fragment: "배경 파랑", fragmentEn: "blue background" },
+        { id: "pink", label: "분홍", fragment: "배경 분홍", fragmentEn: "pink background" },
+        { id: "yellow", label: "노랑", fragment: "배경 노랑", fragmentEn: "yellow background" },
+        { id: "gradient", label: "그라데이션", fragment: "배경 그라데이션", fragmentEn: "gradient background" },
       ]),
     }),
   ]);
+
+/** 영어 화면의 색 힌트. 지시에 영어가 붙어 입력칸에 한국어가 섞이지 않는다. */
+export const STUDIO_AI_COLORIZE_HINT_GROUPS_EN: readonly StudioAiColorizeHintGroup[] =
+  STUDIO_AI_COLORIZE_HINT_GROUPS.map((group) => ({
+    ...group,
+    options: group.options.map((option) => ({ ...option, fragment: option.fragmentEn })),
+  }));
 
 /** 그룹 id → 선택된 옵션 id (미선택은 null 또는 키 없음). */
 export type StudioAiColorizeHintSelection = Readonly<
