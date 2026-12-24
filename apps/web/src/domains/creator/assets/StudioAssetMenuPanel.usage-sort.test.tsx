@@ -68,12 +68,13 @@ describe("소재의 최근 사용순과 사용 빈도순", () => {
     expect(order("local")).toEqual(["local:b", "local:c", "local:a"]);
   });
 
-  it("공유 소재는 내 소재와 따로 세고, 내려받은 횟수로 대신하지 않는다", () => {
-    useElsewhere("local:a", "community:c", "local:a", "community:b", "community:c");
-    const view = render(panel({ assetTab: "community", assetSortOrder: "frequency" }));
-    expect(order("community")).toEqual(["community:c", "community:b", "community:a"]);
-    view.rerender(panel({ assetTab: "community", assetSortOrder: "recent" }));
-    expect(order("community")).toEqual(["community:c", "community:b", "community:a"]);
+  it.each(["recent", "frequency"] as const)("서버가 준 만큼만 보이는 공유 소재에는 사용 기록 순서를 보이지 않고, %s을(를) 골라 둔 채 넘어오면 최신순으로 보인다", (assetSortOrder) => {
+    useElsewhere("community:c", "community:b", "community:c");
+    render(panel({ assetTab: "community", assetSortOrder }));
+    const sort = screen.getByRole<HTMLSelectElement>("combobox", { name: "소재 정렬" });
+    expect(within(sort).getAllByRole("option").map(({ textContent }) => textContent)).toEqual(["최신순", "인기순", "이름순", "크기순"]);
+    expect(sort.value).toBe("newest");
+    expect(order("community")).toEqual(["community:a", "community:b", "community:c"]);
   });
 
   it("열어 둔 채 다른 탭에서 넣어도 순서가 바뀐다", () => {

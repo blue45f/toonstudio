@@ -35,24 +35,24 @@ describe("소재를 원고에 넣은 기록", () => {
 
   it("계정마다 따로 남기고, 계정이 바뀌면 그 계정의 기록을 보여 준다", () => {
     const { result } = renderHook(() => useStudioAssetUsage());
-    act(() => recordStudioAssetUse("local", "guest-cat"));
+    act(() => recordStudioAssetUse("guest-cat"));
     signIn("writer-1");
     expect(result.current.events).toEqual([]);
-    act(() => recordStudioAssetUse("community", "shared-cat"));
-    expect(result.current.events.map(({ materialId }) => materialId)).toEqual(["community:shared-cat"]);
+    act(() => recordStudioAssetUse("writer-cat"));
+    expect(result.current.events.map(({ materialId }) => materialId)).toEqual(["local:writer-cat"]);
     signIn(null);
     expect(result.current.events.map(({ materialId }) => materialId)).toEqual(["local:guest-cat"]);
   });
 
   it("창을 닫아 둔 동안 다른 탭에서 넣은 것도 다시 열면 보이고, 새로 넣어도 덮지 않는다", () => {
     const first = renderHook(() => useStudioAssetUsage());
-    act(() => recordStudioAssetUse("local", "here"));
+    act(() => recordStudioAssetUse("here"));
     first.unmount();
     recordMaterialUseInStorage(window.localStorage, null, "local:elsewhere", "image");
     const second = renderHook(() => useStudioAssetUsage());
     expect([...materialUsageStats(second.result.current).keys()]).toEqual(["local:here", "local:elsewhere"]);
     recordMaterialUseInStorage(window.localStorage, null, "local:later", "image");
-    act(() => recordStudioAssetUse("local", "here"));
+    act(() => recordStudioAssetUse("here"));
     expect(second.result.current.events.map(({ materialId }) => materialId))
       .toEqual(["local:here", "local:elsewhere", "local:later", "local:here"]);
   });
@@ -60,8 +60,8 @@ describe("소재를 원고에 넣은 기록", () => {
   it("브라우저가 저장소를 막아도 이 탭에서는 기억한다", () => {
     signIn("writer-without-storage");
     vi.spyOn(window, "localStorage", "get").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
-    recordStudioAssetUse("local", "cat");
-    recordStudioAssetUse("local", "room");
+    recordStudioAssetUse("cat");
+    recordStudioAssetUse("room");
     const { result } = renderHook(() => useStudioAssetUsage());
     expect(result.current.events.map(({ materialId }) => materialId)).toEqual(["local:cat", "local:room"]);
   });

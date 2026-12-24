@@ -37,7 +37,7 @@ import {
   favoriteOnly as filterFavoriteOnly,
   isStudioAssetFavorite,
 } from "./asset-favorites";
-import { sortStudioLocalAssets, sortStudioSharedAssets, studioLocalAssetSortOrder, type StudioAssetSortOrder } from "./asset-sort";
+import { sortStudioLocalAssets, sortStudioSharedAssets, studioLocalAssetSortOrder, studioSharedAssetSortOrder, type StudioAssetSortOrder } from "./asset-sort";
 import { useStudioAssetUsage } from "./asset-usage";
 import { StudioLocalAssetInsertButton } from "../asset-menu/StudioLocalAssetInsertButton";
 import { writeStudioAssetDragPayload } from "../workspace/insert-drag-writer";
@@ -285,7 +285,7 @@ export function StudioAssetMenuPanel({
     localFavoriteId
   );
   const sortedShared = favoriteFirst(
-    sortStudioSharedAssets(shared, assetSearchQuery, assetSortOrder, usage),
+    sortStudioSharedAssets(shared, assetSearchQuery, assetSortOrder),
     favoriteState,
     sharedFavoriteId
   );
@@ -540,7 +540,7 @@ export function StudioAssetMenuPanel({
           )}
         </div>
         <select
-          value={assetTab === "mine" ? studioLocalAssetSortOrder(assetSortOrder) : assetSortOrder}
+          value={assetTab === "mine" ? studioLocalAssetSortOrder(assetSortOrder) : studioSharedAssetSortOrder(assetSortOrder)}
           onChange={(event) => setAssetSortOrder(event.target.value as StudioAssetSortOrder)}
           aria-label={localizeText(t, "소재 정렬", "studio.assetMenu.sort.aria")}
           className={cx(
@@ -549,8 +549,8 @@ export function StudioAssetMenuPanel({
           )}
         >
           <option value="newest">{localizeText(t, "최신순", "studio.assetMenu.sort.newest")}</option>
-          <option value="recent">{localizeText(t, "최근 사용순", "studio.assetMenu.sort.recent")}</option>
-          <option value="frequency">{localizeText(t, "사용 빈도순", "studio.assetMenu.sort.frequency")}</option>
+          {assetTab === "mine" && <option value="recent">{localizeText(t, "최근 사용순", "studio.assetMenu.sort.recent")}</option>}
+          {assetTab === "mine" && <option value="frequency">{localizeText(t, "사용 빈도순", "studio.assetMenu.sort.frequency")}</option>}
           {assetTab === "community" && <option value="popular">{localizeText(t, "인기순", "studio.assetMenu.sort.popular")}</option>}
           <option value="name">{localizeText(t, "이름순", "studio.assetMenu.sort.name")}</option>
           <option value="size">{localizeText(t, "크기순", "studio.assetMenu.sort.size")}</option>

@@ -16,11 +16,6 @@ describe("shared asset lazy-content integration boundary", () => {
     expect(insert.indexOf("recordStudioLocalAssetUse(assetsRef.current, el.src);")).toBeGreaterThan(
       insert.indexOf("if (!commit([...elements, el])) return false;"),
     );
-    // 공유 소재는 로그인하지 않은 작가의 기록도 이 기기에 남긴다.
-    const shared = body("recordCommunityAssetUse(assetId: string)");
-    const recorded = shared.indexOf('recordStudioAssetUse("community", assetId);');
-    expect(recorded).toBeGreaterThan(0);
-    expect(recorded).toBeLessThan(shared.indexOf("if (!studioAuthUserId) return;"));
   });
 
   it("click insert가 await 이전 page/master scope를 캡처하고 같은 scope일 때만 커밋한다", () => {

@@ -1,4 +1,4 @@
-/** 소재를 원고에 넣은 기록. 정렬에만 쓰고 이 기기에만, 계정마다 따로 남긴다. */
+/** 내 소재를 원고에 넣은 기록. 정렬에만 쓰고 이 기기에만, 계정마다 따로 남긴다. */
 import { useSyncExternalStore } from "react";
 
 import {
@@ -16,15 +16,13 @@ import type { StudioAsset } from "./asset-library";
 
 import { getAuthUserId, listeners as authListeners } from "@/domains/auth/public/session/auth-session-state";
 
-export type StudioAssetUseOrigin = "local" | "community";
-
 const EMPTY_LEDGER = createMaterialUsageLedger();
 const subscribers = new Set<() => void>();
 let snapshot: { readonly key: string; readonly ledger: MaterialUsageLedger } | null = null;
 
-/** 찜 목록과 같은 모양의 id. 내 소재와 공유 소재의 id가 같아도 섞이지 않는다. */
-export function studioAssetUseId(origin: StudioAssetUseOrigin, assetId: string): string {
-  return `${origin}:${assetId}`;
+/** 찜 목록과 같은 모양의 id. */
+export function studioAssetUseId(assetId: string): string {
+  return `local:${assetId}`;
 }
 
 function browserStorage(): MaterialUsageStorage | null {
@@ -42,16 +40,12 @@ function readLedger(): MaterialUsageLedger {
   return snapshot.ledger;
 }
 
-export function recordStudioAssetUse(
-  origin: StudioAssetUseOrigin,
-  assetId: string,
-  kind: MaterialKind = "image",
-): void {
+export function recordStudioAssetUse(assetId: string, kind: MaterialKind = "image"): void {
   const userId = getAuthUserId();
   const storage = browserStorage();
   // 다른 탭이 그사이 남긴 기록을 덮지 않게 저장된 것부터 다시 읽는다.
   const previous = storage ? loadMaterialUsageLedger(storage, userId) : readLedger();
-  const next = recordMaterialUse(previous, studioAssetUseId(origin, assetId), kind);
+  const next = recordMaterialUse(previous, studioAssetUseId(assetId), kind);
   snapshot = { key: materialUsageStorageKey(userId), ledger: saveMaterialUsageLedger(storage, userId, next) };
   for (const notify of subscribers) notify();
 }
@@ -59,7 +53,7 @@ export function recordStudioAssetUse(
 /** 원고에 넣은 그림이 내 소재면 기록한다. 누르기·끌어 놓기·3D 소재가 모두 그림 주소만 남기므로 주소로 찾는다. */
 export function recordStudioLocalAssetUse(assets: readonly StudioAsset[], src: string): void {
   const asset = assets.find((candidate) => candidate.dataUrl === src);
-  if (asset) recordStudioAssetUse("local", asset.id, asset.kind === "bg3d" ? "3d" : "image");
+  if (asset) recordStudioAssetUse(asset.id, asset.kind === "bg3d" ? "3d" : "image");
 }
 
 function subscribe(notify: () => void): () => void {
