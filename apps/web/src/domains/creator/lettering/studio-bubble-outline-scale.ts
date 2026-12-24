@@ -7,12 +7,27 @@ export function scaleBubbleOutline(points: readonly number[], scaleX: number, sc
   return points.map((value, index) => Math.round(value * (index % 2 === 0 ? scaleX : scaleY) * 100) / 100);
 }
 
+/**
+ * 상자를 이 비율로 바꿀 때 함께 바꿀 값. 직접 만든 윤곽이 없으면 비어 있다.
+ * 정해 둔 꼬리 밑동 폭도 윤곽과 함께 커져야, 꺾인 꼬리를 바꿀 때 윤곽 속의 꼬리를 알아본다.
+ */
+export function scaledBubbleOutline(
+  bubble: Pick<BubbleEl, "customShapePoints" | "tailBase" | "tailDirection">, scaleX: number, scaleY: number,
+): Pick<BubbleEl, "customShapePoints" | "tailBase"> {
+  const points = normalizeCustomShapePoints(bubble.customShapePoints);
+  if (!points) return {};
+  const isOnSide = bubble.tailDirection === "left" || bubble.tailDirection === "right";
+  return {
+    customShapePoints: scaleBubbleOutline(points, scaleX, scaleY),
+    ...(bubble.tailBase === undefined ? {} : { tailBase: Math.round(bubble.tailBase * (isOnSide ? scaleY : scaleX) * 100) / 100 }),
+  };
+}
+
 /** 크기를 바꾸는 변경에 새 윤곽을 더한다. 윤곽까지 정해 온 변경은 그대로 둔다. */
 export function withScaledBubbleOutline(target: El, patch: Partial<El>): Partial<El> {
   if (target.type !== "bubble" || Object.hasOwn(patch, "customShapePoints")) return patch;
-  const points = normalizeCustomShapePoints(target.customShapePoints);
   const { width = target.width, height = target.height } = patch as Partial<BubbleEl>;
   const [scaleX, scaleY] = [width / target.width, height / target.height];
-  if (!points || !(scaleX > 0 && scaleY > 0) || (scaleX === 1 && scaleY === 1)) return patch;
-  return { ...patch, customShapePoints: scaleBubbleOutline(points, scaleX, scaleY) } as Partial<El>;
+  if (!(scaleX > 0 && scaleY > 0) || (scaleX === 1 && scaleY === 1)) return patch;
+  return { ...scaledBubbleOutline(target, scaleX, scaleY), ...patch } as Partial<El>;
 }

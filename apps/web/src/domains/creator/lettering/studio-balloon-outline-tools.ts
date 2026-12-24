@@ -46,13 +46,21 @@ interface TailPlacement {
 }
 
 interface CutTail {
-  /** 꼬리를 뗀 본체. 목이 있던 자리는 변과 나란히 곧게 닫힌다. */
+  /** 꼬리를 뗀 본체. 꼬리가 있던 자리는 두 뿌리를 곧게 이어 닫는다. */
   readonly body: Point[];
   readonly sides: Point[];
-  readonly neck: readonly [enter: number, leave: number];
-  /** 목이 있는 v. */
-  readonly level: number;
+  /** 꼬리가 본체에서 나오는 두 점. */
+  readonly roots: readonly [enter: Point, leave: Point];
+  /** 새 꼬리를 심을 v. */
+  readonly from: number;
   readonly tip: Point;
+}
+
+/** 꼬리를 심을 자리. `side`는 먼저 휘는 쪽이다. */
+interface TailStance {
+  readonly center: number;
+  readonly base: number;
+  readonly side: number;
 }
 
 const OUTSIDE = 0.5;
@@ -63,8 +71,12 @@ const MAX_TAIL_LENGTH = 240;
 /** 이보다 뾰족하게 나온 끝(꼬리·가시)은 곡선으로 둥글리지 않는다. */
 const SHARP_TURN = (125 * Math.PI) / 180;
 const VISIBLE_TURN = (18 * Math.PI) / 180;
+/** 꼬리와 본체가 만나는 자리는 이만큼 넘게 안으로 꺾인다. */
+const ROOT_TURN = (20 * Math.PI) / 180;
 const CURVE_TURN = (12 * Math.PI) / 180;
 const CURVE_STEP = 9;
+/** 저장하며 소수 둘째 자리로 다듬은 점도 같은 선 위에 있다고 본다. */
+const SAME_LINE = 0.05;
 /** 선이 스치며 생긴 이만한 조각은 눈에 띄지 않는다. */
 const SPECK_AREA = 4;
 /** 가시 사이처럼 꼬리 밑동 옆에 갇힌 작은 틈은 메운다. 짧은 변의 제곱에 대한 넓이 비율이다. */
@@ -138,33 +150,142 @@ function lumpBeyond(turned: readonly Point[], line: number, at: number): { reado
   return nearest;
 }
 
+/** 점마다 꺾인 각. 양수면 바깥으로 나온 모서리, 음수면 안으로 파인 모서리다. */
+function turnsOf(ring: readonly Point[]): number[] {
+  const winding = Math.sign(ringSignedArea(ring.map(([u, v]): [number, number] => [u, v])));
+  return ring.map((point, index) => {
+    const [before, after] = [ring[(index + ring.length - 1) % ring.length]!, ring[(index + 1) % ring.length]!];
+    const turn = Math.atan2(after[1] - point[1], after[0] - point[0]) - Math.atan2(point[1] - before[1], point[0] - before[0]);
+    return Math.atan2(Math.sin(turn), Math.cos(turn)) * winding;
+  });
+}
+
 /**
  * `at` 자리에서 상자 밖으로 뻗은 꼬리를 떼어 낸다. 본체도 상자 밖으로 나온 윤곽에서는 덩어리가 넓게 잡히므로
  * 꼬리만 남는 높이까지 바깥으로 훑는다. 그래서 옆의 가시나 볼록한 본체는 꼬리로 보지 않는다.
  */
 function cutTail(ring: readonly Point[], level: number, at: number, maxWidth: number, reach: number): CutTail | null {
-  const start = ring.findIndex(([, v]) => v <= level + OUTSIDE);
-  if (start < 0) return null;
-  const turned = [...ring.slice(start), ...ring.slice(0, start), ring[start]!];
-  const lines = [...new Set(ring.map(([, v]) => v).filter((v) => v > level + OUTSIDE))].sort((left, right) => left - right);
-  for (const line of [level + OUTSIDE, ...lines]) {
-    const lump = lumpBeyond(turned, line, at);
-    if (!lump || lump.away > reach) return null;
-    const { from, to } = lump;
+  // 가장 안쪽 점에서 돌기 시작하면 어느 높이에서 잘라도 꼬리가 두 토막으로 나뉘지 않는다.
+  const start = ring.reduce((inmost, [, v], index) => (v < ring[inmost]![1] ? index : inmost), 0);
+  if (!(ring[start]![1] <= level + OUTSIDE)) return null;
+  const rotated = [...ring.slice(start), ...ring.slice(0, start)];
+  const turned = [...rotated, ring[start]!];
+  const neckAt = (line: number, near: number) => {
+    const lump = lumpBeyond(turned, line, near);
+    if (!lump) return null;
     // 상자의 변에서 갈라지는 보통 꼬리는 변에 맞춰 잘라야 본체가 곧게 닫힌다.
     const edge = line === level + OUTSIDE ? level : line;
-    const neck = [atLevel(turned[from - 1]!, turned[from]!, edge)[0], atLevel(turned[to]!, turned[to + 1]!, edge)[0]] as const;
-    const width = Math.abs(neck[0] - neck[1]);
-    if (width > maxWidth) continue;
-    const sides = turned.slice(from, to + 1);
-    const tip = sides.reduce((far, point) => (point[1] > far[1] ? point : far));
-    if (width < 2 || tip[1] - edge < Math.max(MIN_TAIL_DEPTH, width * MIN_TAIL_SHARPNESS)) return null;
-    return {
-      body: withoutRepeats([...turned.slice(0, from), [neck[0], edge], [neck[1], edge], ...turned.slice(to + 1, -1)]),
-      sides, neck, tip, level: edge,
-    };
+    const neck = [atLevel(turned[lump.from - 1]!, turned[lump.from]!, edge), atLevel(turned[lump.to]!, turned[lump.to + 1]!, edge)] as const;
+    return { ...lump, edge, neck, width: Math.abs(neck[0][0] - neck[1][0]) };
+  };
+  const lines = [...new Set(ring.map(([, v]) => v))].sort((left, right) => left - right);
+  let cut: ReturnType<typeof neckAt> = null;
+  for (const line of [level + OUTSIDE, ...lines.filter((v) => v > level + OUTSIDE)]) {
+    cut = neckAt(line, at);
+    if (!cut || cut.away > reach) return null;
+    if (cut.width <= maxWidth) break;
+  }
+  if (!cut || cut.width > maxWidth) return null;
+  const tip = turned.slice(cut.from, cut.to + 1).reduce((far, point) => (point[1] > far[1] ? point : far));
+  if (cut.width < 2 || tip[1] - cut.edge < Math.max(MIN_TAIL_DEPTH, cut.width * MIN_TAIL_SHARPNESS)) return null;
+  // 하트처럼 본체가 상자에 닿지 않으면 꼬리가 상자 안쪽에서 시작한다. 목이 넓어지기 전까지 안으로 옮겨야 뿌리가 남지 않는다.
+  for (const line of lines.filter((v) => v < cut!.edge).reverse()) {
+    const deeper = neckAt(line, tip[0]);
+    if (!deeper || deeper.from > cut.from || deeper.to < cut.to || deeper.width > maxWidth) break;
+    cut = deeper;
+  }
+  // 비탈에서 나온 꼬리는 한쪽 옆선이 더 깊이 내려간다. 본체와 만나는 오목한 모서리까지 따라간다.
+  const turns = turnsOf(rotated);
+  const follow = (first: number, step: 1 | -1, neck: Point): number | null => {
+    for (let index = first; index > 0 && index < rotated.length; index += step) {
+      const [u, v] = rotated[index]!;
+      if (v > turned[index - step]![1] || Math.abs(u - neck[0]) > maxWidth / 2) return null;
+      if (turns[index]! < -ROOT_TURN) return index;
+    }
+    return null;
+  };
+  const [enter, leave] = [follow(cut.from - 1, -1, cut.neck[0]), follow(cut.to + 1, 1, cut.neck[1])];
+  const [first, last] = [enter === null ? cut.from : enter + 1, leave === null ? cut.to : leave - 1];
+  const roots = [enter === null ? cut.neck[0] : rotated[enter]!, leave === null ? cut.neck[1] : rotated[leave]!] as const;
+  const body = withoutRepeats([...rotated.slice(0, first), ...roots, ...rotated.slice(last + 1)]);
+  return { body, sides: rotated.slice(first, last + 1), roots, from: crossings(body, (roots[0][0] + roots[1][0]) / 2)[0] ?? cut.edge, tip };
+}
+
+function distanceToRing([u, v]: Point, ring: readonly Point[]): number {
+  return Math.min(...ring.map(([au, av], index) => {
+    const [bu, bv] = ring[(index + 1) % ring.length]!;
+    const [du, dv] = [bu - au, bv - av];
+    const share = clamp(((u - au) * du + (v - av) * dv) / (du * du + dv * dv || 1), 0, 1);
+    return Math.hypot(u - au - du * share, v - av - dv * share);
+  }));
+}
+
+const isNear = ([u, v]: Point, points: readonly Point[], reach = SAME_LINE): boolean =>
+  points.some(([pu, pv]) => Math.hypot(u - pu, v - pv) < reach);
+
+/**
+ * 이 서랍이 붙인 꼬리면 같은 식으로 다시 그려 그 점만 걷어 낸다. 휜 옆선은 높이마다 폭이 달라 목을 재서는 뿌리를 알 수 없다.
+ * `own`은 이 종류의 꼬리 없는 본체다. 다듬은 적이 없으면 꼬리에 가려졌던 가시나 골까지 되살린다.
+ */
+function recallTail(ring: readonly Point[], tip: Point, { center, base, side }: TailStance, own: readonly Point[]): CutTail | null {
+  const at = ring.indexOf(tip);
+  for (const kind of ["speech", "lightning"] as const) {
+    for (const step of [1, -1]) {
+      const drawFrom = (from: number) => bentTail(kind, [center, from], tip, base, side);
+      /** 꼬리 끝에서 `steps`번째 옆점. 그린 윤곽과 다시 그린 꼬리에서 차례로 찾는다. */
+      const drawnPoint = (steps: number) => ring[(at + step * steps + ring.length * steps) % ring.length]!;
+      const madePoint = (sides: readonly Point[], steps: number) => sides[sides.findIndex((point) => isNear(point, [tip])) - steps];
+      // 뿌리가 깊을수록 옆점도 안쪽에 있다. 그 점이 맞을 때까지 뿌리의 높이를 좁힌다.
+      const rootFor = (steps: number): number => {
+        let [deep, shallow] = [tip[1] - MAX_TAIL_LENGTH * 2, tip[1] - 1];
+        for (let round = 0; round < 32; round += 1) {
+          const middle = (deep + shallow) / 2;
+          const made = madePoint(drawFrom(middle), steps);
+          if (made && made[1] < drawnPoint(steps)[1]) deep = middle;
+          else shallow = middle;
+        }
+        return (deep + shallow) / 2;
+      };
+      // 끝에 가까운 점은 뿌리가 조금 달라도 거의 그대로다. 대강 맞춘 뒤 뿌리에 가장 가까운 점으로 다시 맞춘다.
+      const rough = drawFrom(rootFor(1));
+      let steps = 1;
+      for (let made = madePoint(rough, 2); made && isNear(made, [drawnPoint(steps + 1)], 1); made = madePoint(rough, steps + 1)) steps += 1;
+      const from = rootFor(steps);
+      const sides = drawFrom(from);
+      // 뿌리 쪽 점은 본체에 가려지기도 한다. 끝과 옆점 둘이 꼭 맞으면 우연이 아니다.
+      if (sides.filter((point) => isNear(point, ring)).length < 3) continue;
+      const first = sides[0]![0] >= sides.at(-1)![0] ? base / 2 : -base / 2;
+      const roots = [[center + first, from], [center - first, from]] as const;
+      const body = withoutRepeats(ring.filter((point) => !isNear(point, [...sides, ...roots])));
+      // 겹치려고 본체 안으로 늘린 밑동은 가시 사이 골에서 드러나기도 한다. 작가가 다듬은 점이 아니다.
+      const isUnder = ([u, v]: Point) => Math.abs(u - center) < base / 2 + SAME_LINE && v < from + SAME_LINE;
+      const isOwn = body.every((point) => isUnder(point) || distanceToRing(point, own) < SAME_LINE);
+      return { body: isOwn ? [...own] : body, sides, roots, from, tip };
+    }
   }
   return null;
+}
+
+/** 꼬리만 손보고 본체는 다듬지 않은 윤곽이면, 꼬리가 갈라져 나온 자리까지 이 종류의 본체를 되살린다. */
+function cutToOwnBody(ring: readonly Point[], tip: Point, { center, base }: TailStance, own: readonly Point[]): CutTail | null {
+  const start = ring.indexOf(tip);
+  const rotated = [...ring.slice(start), ...ring.slice(0, start)];
+  const isBody = rotated.map((point) => distanceToRing(point, own) < SAME_LINE);
+  const [leave, enter] = [isBody.indexOf(true), isBody.lastIndexOf(true)];
+  if (leave < 0 || isBody.slice(leave, enter + 1).includes(false)) return null;
+  const roots = [rotated[enter]!, rotated[leave]!] as const;
+  const [left, right] = roots.map(([u]) => u).sort((a, b) => a - b) as [number, number];
+  // 비탈에서는 두 뿌리의 높이가 달라 잰 폭이 심을 때의 폭과 다르다. 한쪽이라도 제자리면 옮긴 적이 없는 꼬리다.
+  const isMoved = Math.abs(left - center + base / 2) > SAME_LINE && Math.abs(right - center - base / 2) > SAME_LINE;
+  const middle = isMoved ? (left + right) / 2 : center;
+  const from = crossings(own, middle)[0];
+  if (from === undefined) return null;
+  const half = (isMoved ? right - left : base) / 2;
+  const turn = roots[0][0] <= roots[1][0] ? half : -half;
+  return {
+    body: [...own], sides: [...rotated.slice(enter + 1), ...rotated.slice(0, leave)],
+    roots: [[middle - turn, from], [middle + turn, from]], from, tip,
+  };
 }
 
 function withoutRepeats(ring: readonly Point[]): Point[] {
@@ -193,10 +314,11 @@ function embedDepth(body: readonly Point[], enter: number, leave: number, from: 
   return clamp(from - edge + 2, 2, Math.max(2, (from - far) * 0.8));
 }
 
-/** 밑동의 두 귀퉁이를 변과 나란히 놓고, 본체와 겹치도록 안쪽으로 늘린 꼬리. */
-function plantTail(body: readonly Point[], sides: readonly Point[], [enter, leave]: CutTail["neck"], from: number): Point[] {
-  const depth = embedDepth(body, enter, leave, from);
-  return [[enter, from - depth], [enter, from], ...sides, [leave, from], [leave, from - depth]];
+/** 두 뿌리에서 본체와 겹치도록 안쪽으로 늘린 꼬리. */
+function plantTail(body: readonly Point[], sides: readonly Point[], [enter, leave]: CutTail["roots"]): Point[] {
+  const [near, far] = [Math.min(enter[1], leave[1]), Math.max(enter[1], leave[1])];
+  const inner = Math.min(near - 2, far - embedDepth(body, enter[0], leave[0], far));
+  return [[enter[0], inner], enter, ...sides, leave, [leave[0], inner]];
 }
 
 function bentTail(kind: "speech" | "lightning", root: Point, tip: Point, base: number, side: number): Point[] {
@@ -215,13 +337,7 @@ function bentTail(kind: "speech" | "lightning", root: Point, tip: Point, base: n
 function curveThrough(ring: readonly Point[]): Point[] {
   const count = ring.length;
   const at = (index: number): Point => ring[(index + count) % count]!;
-  // 양수면 바깥으로 나온 모서리, 음수면 안으로 파인 모서리다.
-  const winding = Math.sign(ringSignedArea(ring.map(([u, v]): [number, number] => [u, v])));
-  const turns = ring.map((point, index) => {
-    const [before, after] = [at(index - 1), at(index + 1)];
-    const turn = Math.atan2(after[1] - point[1], after[0] - point[0]) - Math.atan2(point[1] - before[1], point[0] - before[0]);
-    return Math.atan2(Math.sin(turn), Math.cos(turn)) * winding;
-  });
+  const turns = turnsOf(ring);
   const mirrored = ([u, v]: Point, [mu, mv]: Point): Point => [2 * mu - u, 2 * mv - v];
   // 점마다 편집 손잡이가 붙으므로 점이 많은 윤곽은 덜 나눈다.
   const most = count > 24 ? 4 : 8;
@@ -272,15 +388,44 @@ async function weld(rings: readonly (readonly Point[])[], gap: number): Promise<
   return outline.flatMap(([x, y]) => [x + 0, y + 0]);
 }
 
+/** 밑동이 정해 둔 폭과 비슷한 것만 꼬리로 본다. 더 넓게 잡으면 본체의 아랫배까지 꼬리에 딸려 간다. */
+function findTail(ring: readonly Point[], frame: TailFrame, placement: TailPlacement): CutTail | null {
+  return cutTail(ring, frame.level, frame.span * placement.ratio, placement.base * 1.25 + 1, Math.max(placement.base, frame.span * 0.3));
+}
+
+/** 꼬리를 새로 심을 자리. 밑동이 본체 밖으로 나가지 않게 안으로 당긴다. */
+function tailStance(bubble: BubbleEl, placement: TailPlacement, { span }: TailFrame, outline: readonly Point[]): TailStance {
+  const [low, high] = [Math.min(...outline.map(([u]) => u)), Math.max(...outline.map(([u]) => u))];
+  const base = clamp(placement.base, 6, 120);
+  const room = Math.max(0, (high - low - base) / 2 - 2);
+  return {
+    base, center: clamp(span * placement.ratio, (low + high) / 2 - room, (low + high) / 2 + room),
+    side: Math.sign(bubble.tailBend ?? 0) || (bubble.tail === "right" ? 1 : -1),
+  };
+}
+
+/**
+ * 주 꼬리를 뿌리까지 뗀다. 다듬은 윤곽에서는 이 서랍이 붙인 꼬리인지, 본체가 이 종류의 모양 그대로인지를 먼저 본다.
+ * 종류마다 본체가 상자에 닿는 자리가 달라, 상자의 변에서만 자르면 옛 꼬리의 뿌리가 남는다.
+ */
+function uprootTail(bubble: BubbleEl, theme: BubbleShapeTheme, ring: readonly Point[], frame: TailFrame, placement: TailPlacement): CutTail | null {
+  const found = hasTail(bubble) ? findTail(ring, frame, placement) : null;
+  if (!found || !hasCustomBubbleShape(bubble.customShapePoints)) return found;
+  const own = visibleOutline({ ...bubble, customShapePoints: undefined, tail: "none" }, theme).map(frame.toFrame);
+  const stance = tailStance(bubble, placement, frame, ring);
+  return recallTail(ring, found.tip, stance, own) ?? cutToOwnBody(ring, found.tip, stance, own) ?? found;
+}
+
 function curvedOutline(bubble: BubbleEl, theme: BubbleShapeTheme): readonly Point[][] | BalloonOutlineFailure {
   const edited = hasCustomBubbleShape(bubble.customShapePoints);
   if (!edited && bubble.variant === "thought" && hasTail(bubble)) return "thought-dots";
   const { width, height } = bubble;
-  const placements = [...(hasTail(bubble) ? [tailPlacement(bubble, theme)] : []), ...normalizeExtraTails(bubble.extraTails)];
+  const main = tailPlacement(bubble, theme);
   let body = visibleOutline(bubble, theme);
-  const tails = placements.flatMap((placement) => {
+  const tails = [main, ...normalizeExtraTails(bubble.extraTails)].flatMap((placement) => {
     const frame = tailFrame(placement.direction, width, height);
-    const found = findTail(body.map(frame.toFrame), frame, placement);
+    const ring = body.map(frame.toFrame);
+    const found = placement === main ? uprootTail(bubble, theme, ring, frame, main) : findTail(ring, frame, placement);
     if (!found) return [];
     body = found.body.map(frame.toLocal);
     return [{ frame, found }];
@@ -288,12 +433,7 @@ function curvedOutline(bubble: BubbleEl, theme: BubbleShapeTheme): readonly Poin
   const curved = edited || OWN_SILHOUETTE.has(bubble.variant) ? curveThrough(body) : curveBalloon(width, height);
   if (edited && curved.length === body.length) return "already-smooth";
   return [curved, ...tails.map(({ frame, found }) =>
-    plantTail(curved.map(frame.toFrame), found.sides, found.neck, found.level).map(frame.toLocal))];
-}
-
-/** 밑동이 정해 둔 폭과 비슷한 것만 꼬리로 본다. 더 넓게 잡으면 본체의 아랫배까지 꼬리에 딸려 간다. */
-function findTail(ring: readonly Point[], frame: TailFrame, placement: TailPlacement): CutTail | null {
-  return cutTail(ring, frame.level, frame.span * placement.ratio, placement.base * 1.25 + 1, Math.max(placement.base, frame.span * 0.3));
+    plantTail(curved.map(frame.toFrame), found.sides, found.roots).map(frame.toLocal))];
 }
 
 function tailedOutline(bubble: BubbleEl, theme: BubbleShapeTheme, kind: "speech" | "lightning"): readonly Point[][] {
@@ -303,24 +443,23 @@ function tailedOutline(bubble: BubbleEl, theme: BubbleShapeTheme, kind: "speech"
   const shortSide = Math.min(width, height);
   const edited = hasCustomBubbleShape(bubble.customShapePoints);
   const outline = visibleOutline(bubble, theme).map(frame.toFrame);
-  const old = hasTail(bubble) ? findTail(outline, frame, placement) : null;
+  const stance = tailStance(bubble, placement, frame, outline);
+  const old = uprootTail(bubble, theme, outline, frame, placement);
   const body = old?.body ?? outline;
-  const base = clamp(old ? Math.abs(old.neck[0] - old.neck[1]) : placement.base, 6, 120);
-  const [low, high] = [Math.min(...body.map(([u]) => u)), Math.max(...body.map(([u]) => u))];
-  const room = Math.max(0, (high - low - base) / 2 - 2);
-  const center = old ? (old.neck[0] + old.neck[1]) / 2 : clamp(frame.span * placement.ratio, (low + high) / 2 - room, (low + high) / 2 + room);
-  const from = old?.level ?? crossings(body, center)[0] ?? frame.level;
+  const base = old ? clamp(Math.abs(old.roots[0][0] - old.roots[1][0]), 6, 120) : stance.base;
+  const center = old ? (old.roots[0][0] + old.roots[1][0]) / 2 : stance.center;
+  const from = old?.from ?? crossings(body, center)[0] ?? frame.level;
   // 다듬은 윤곽의 꼬리는 작가가 끌어 놓은 끝점을, 아니면 꼬리 길이 칸의 값을 따른다.
   const aim: Point = old && edited
     ? old.tip
     : [center, Math.max(from, frame.level) + clamp(Math.max(placement.length, bubble.tailHeight ?? 0), 0, MAX_TAIL_LENGTH)];
-  // 꺾임이 보일 만큼은 길어야 한다.
-  const stretch = Math.max(1, Math.max(base * 2.2, shortSide * 0.45) / Math.max(1, aim[1] - from));
+  // 꺾임이 보일 만큼은 길어야 한다. 이미 꺾인 꼬리를 갈아 끼울 때는 뿌리를 다시 재면서 조금 짧게 나와도 끝을 옮기지 않는다.
+  const least = Math.max(base * 2.2, shortSide * 0.45) * (old && edited ? 0.85 : 1);
+  const stretch = Math.max(1, least / Math.max(1, aim[1] - from));
   const tip: Point = [center + (aim[0] - center) * stretch, from + (aim[1] - from) * stretch];
-  const side = Math.sign(bubble.tailBend ?? 0) || (bubble.tail === "right" ? 1 : -1);
-  const sides = bentTail(kind, [center, from], tip, base, side);
+  const sides = bentTail(kind, [center, from], tip, base, stance.side);
   const first = sides[0]![0] >= sides.at(-1)![0] ? base / 2 : -base / 2;
-  return [body, plantTail(body, sides, [center + first, center - first], from)].map((ring) => ring.map(frame.toLocal));
+  return [body, plantTail(body, sides, [[center + first, from], [center - first, from]])].map((ring) => ring.map(frame.toLocal));
 }
 
 /** 단추 하나의 결과. 한 윤곽이 되지 않으면 바꾸지 않고 까닭을 돌려준다. */

@@ -5,7 +5,7 @@
  * 꼬리/커스텀 외곽선 반전을 하나의 patch로 계산한다. DOM·Konva·저장소·서버 의존성이 없다.
  */
 import { normalizeCustomShapePoints } from "./studio-bubble-custom-shape";
-import { scaleBubbleOutline } from "./studio-bubble-outline-scale";
+import { scaledBubbleOutline } from "./studio-bubble-outline-scale";
 import { normalizeExtraTails } from "./studio-bubble-path";
 
 import type { BubbleEl } from "../studio-element-model";
@@ -35,6 +35,7 @@ export type BubbleQuickTransformSource = Pick<
   | "tail"
   | "tailDirection"
   | "tailXRatio"
+  | "tailBase"
   | "tailBend"
   | "tailAnchorId"
   | "tailAnchorPoint"
@@ -52,6 +53,7 @@ export type BubbleQuickTransformPatch = Partial<
     | "tail"
     | "tailDirection"
     | "tailXRatio"
+    | "tailBase"
     | "tailBend"
     | "extraTails"
     | "customShapePoints"
@@ -84,15 +86,13 @@ function resizeAroundVisualCenter(
   const radians = (source.rotation * Math.PI) / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
-  const patch: BubbleQuickTransformPatch = {
+  return {
     x: roundGeometry(source.x + localDx * cos - localDy * sin),
     y: roundGeometry(source.y + localDx * sin + localDy * cos),
     width: nextWidth,
     height: nextHeight,
+    ...scaledBubbleOutline(source, nextWidth / source.width, nextHeight / source.height),
   };
-  const points = normalizeCustomShapePoints(source.customShapePoints);
-  if (points) patch.customShapePoints = scaleBubbleOutline(points, nextWidth / source.width, nextHeight / source.height);
-  return patch;
 }
 
 function mirroredDirection(

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
-import { unionStudioPolygons } from "../vector/studio-polygon-union";
+import { ringSignedArea, unionStudioPolygons } from "../vector/studio-polygon-union";
 import { balloonOutlineDropsStyle, planBalloonOutline, thoughtBalloonPatch, type BalloonOutlineTool } from "./studio-balloon-outline-tools";
 import { computeCustomShapePointsForBubble } from "./studio-bubble-custom-shape";
+import { withScaledBubbleOutline } from "./studio-bubble-outline-scale";
 import { applyBubbleQuickTransform } from "./studio-bubble-quick-transform";
 
 import type { BubbleEl } from "../studio-element-model";
@@ -29,6 +30,26 @@ async function apply(bubble: BubbleEl, tool: BalloonOutlineTool): Promise<Bubble
 const pairs = (points: readonly number[] = []): [number, number][] =>
   Array.from({ length: points.length / 2 }, (_, index) => [points[index * 2]!, points[index * 2 + 1]!]);
 
+/** 두 윤곽이 서로 겹치지 않는 넓이(제곱 px). */
+async function differenceBetween(left: BubbleEl, right: BubbleEl): Promise<number> {
+  const [a, b] = [pairs(left.customShapePoints), pairs(right.customShapePoints)];
+  const joined = await unionStudioPolygons([[a], [b]]);
+  const areaOf = (ring: readonly (readonly [number, number])[]) => Math.abs(ringSignedArea(ring as [number, number][]));
+  const union = joined.reduce((sum, [outer, ...holes]) => sum + areaOf(outer!) - holes.reduce((all, hole) => all + areaOf(hole), 0), 0);
+  return 2 * union - areaOf(a) - areaOf(b);
+}
+
+/** 꼬리가 나간 쪽으로 가장 멀리 나간 점까지의 거리. */
+function reachOf(bubble: BubbleEl): number {
+  const ring = pairs(bubble.customShapePoints);
+  switch (bubble.tailDirection) {
+    case "top": return -Math.min(...ring.map(([, y]) => y));
+    case "left": return -Math.min(...ring.map(([x]) => x));
+    case "right": return Math.max(...ring.map(([x]) => x));
+    default: return Math.max(...ring.map(([, y]) => y));
+  }
+}
+
 describe("한 윤곽으로 잇는 계산", () => {
   const variants = ["speech", "whisper", "shout", "angry", "heart", "scared", "phone", "box", "system", "cloud-soft"] as const;
   const directions = ["bottom", "top", "left", "right"] as const;
@@ -45,6 +66,55 @@ describe("한 윤곽으로 잇는 계산", () => {
           expect(ring.length).toBeLessThanOrEqual(260);
         }
       }
+    }
+  });
+
+  it.each([...variants, "thought"] as const)("%s 말풍선에서 꺾인 꼬리 둘을 번갈아 눌러도 끝은 제자리고 옛 꼬리의 뿌리가 남지 않는다", async (variant) => {
+    for (const tailDirection of directions) {
+      for (const [width, height] of [[180, 120], [320, 240]] as const) {
+        const bubble = balloon({ variant, tailDirection, width, height });
+        const [jointed, lightning] = [await apply(bubble, "jointed"), await apply(bubble, "lightning")];
+        let current = jointed;
+        for (const [tool, fresh] of [["lightning", lightning], ["jointed", jointed], ["lightning", lightning]] as const) {
+          current = await apply(current, tool);
+          const name = `${tool} ${tailDirection} ${width}`;
+          expect(reachOf(current), name).toBeCloseTo(reachOf(jointed), 1);
+          expect(await differenceBetween(current, fresh), name).toBeLessThan(5);
+        }
+      }
+    }
+  });
+
+  it("손으로 그린 윤곽에서도 꺾인 꼬리를 바꾸면 처음부터 그 꼬리를 붙인 것과 같다", async () => {
+    const oval = Array.from({ length: 40 }, (_, index) => {
+      const angle = (index / 40) * Math.PI * 2;
+      return [83 + 105 * Math.cos(angle) * (1 + 0.04 * Math.sin(index)), 56 + 80 * Math.sin(angle) * (1 + 0.03 * Math.cos(index * 1.7))];
+    }).flat();
+    const drawn = balloon({ width: 166, height: 112, tail: "none", customShapePoints: oval });
+    const [jointed, lightning] = [await apply(drawn, "jointed"), await apply(drawn, "lightning")];
+    expect(await differenceBetween(await apply(jointed, "lightning"), lightning)).toBeLessThan(10);
+    expect(await differenceBetween(await apply(lightning, "jointed"), jointed)).toBeLessThan(10);
+  });
+
+  it("꼬리 끝을 끌어 놓은 뒤 다른 꼬리로 바꾸면 끌어 놓은 끝만 이어받는다", async () => {
+    for (const variant of ["heart", "thought", "speech"] as const) {
+      const jointed = await apply(balloon({ variant }), "jointed");
+      const before = pairs(jointed.customShapePoints);
+      const tip = before.reduce((far, point) => (point[1] > far[1] ? point : far));
+      const moved = { ...jointed, customShapePoints: before.flatMap((point) => (point === tip ? [tip[0] - 18, tip[1] + 22] : point)) };
+      const after = pairs((await apply(moved, "lightning")).customShapePoints);
+      expect(after.some(([x, y]) => Math.hypot(x - tip[0] + 18, y - tip[1] - 22) < 0.02), variant).toBe(true);
+      // 번개 꼬리에는 옆점이 넷뿐이다. 휜 꼬리의 점이 하나라도 남으면 이보다 많아진다.
+      expect(after.filter(([, y]) => y > 122), variant).toHaveLength(5);
+    }
+  });
+
+  it("꼬리 밑동 폭을 정한 말풍선을 키운 뒤 꼬리를 바꿔도 끝이 밀려나지 않는다", async () => {
+    for (const tailDirection of ["bottom", "left"] as const) {
+      const jointed = await apply(balloon({ tailBase: 24, tailDirection }), "jointed");
+      const grown = { ...jointed, width: 288, height: 192, ...withScaledBubbleOutline(jointed, { width: 288, height: 192 } as Partial<BubbleEl>) } as BubbleEl;
+      expect(reachOf(await apply(grown, "lightning")), tailDirection).toBeCloseTo(reachOf(grown), 1);
+      expect(() => studioElementToCrdtSceneElement("page", grown)).not.toThrow();
     }
   });
 
