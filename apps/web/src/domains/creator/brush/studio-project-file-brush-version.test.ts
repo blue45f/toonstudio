@@ -105,8 +105,8 @@ describe("project file reader version for tapered station spacing", () => {
     expect(parseStudioProjectFile(backup)).toMatchObject(expected);
   });
 
-  it("rejects V8 project files and autosaves without recovering them as older documents", () => {
-    const future = { ...project([stroke(V4_PIPELINE)]), version: 8 };
+  it("rejects V9 project files and autosaves without recovering them as older documents", () => {
+    const future = { ...project([stroke(V4_PIPELINE)]), version: 9 };
     expect(() => parseStudioProjectFile(future)).toThrow(/프로젝트/);
     expect(() => serializeStudioProjectFile(future)).toThrow(/프로젝트/);
 

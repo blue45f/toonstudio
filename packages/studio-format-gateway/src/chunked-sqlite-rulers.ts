@@ -45,7 +45,7 @@ export interface ClipPerspectiveRuler extends ClipRulerBase {
   /** 1점·2점·3점 투시. 소실점의 수와 다를 수 있다(한 자에 소실점을 더 둘 수 있다). */
   readonly pointType: 1 | 2 | 3;
   readonly vanishingPoints: readonly ClipVanishingPoint[];
-  /** 눈높이 선의 각도. 1점 투시는 소실점과 눈높이 손잡이를, 그 밖은 앞의 두 소실점을 잇는 선이다. 소실점이 없으면 0이다. */
+  /** 눈높이 선의 각도. 1점 투시는 소실점과 눈높이 손잡이를, 그 밖은 앞의 두 소실점을 잇는 선이다. 소실점이 없거나 선이 정해지지 않으면 0이다. */
   readonly eyeLevelAngle: number;
   readonly isEyeLevelFixed: boolean;
   /** 눈높이와 나란한 방향에도 붙는지. 1점 투시에서만 뜻이 있다. */
@@ -194,9 +194,16 @@ function followRulers(ctx: ClipReaderContext, table: string, rows: ReadonlyMap<n
   return [...found];
 }
 
-/** 두 점을 잇는 선의 각도. 같은 점이면 0이다. */
-function lineAngle(from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }): number {
-  const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+/** 눈높이 선이 지나는 점. 무한히 먼 소실점은 각도만 뜻이 있다. */
+type EyeLevelPoint = Pick<ClipVanishingPoint, "x" | "y" | "parallelAngle">;
+
+/**
+ * 두 점을 지나는 눈높이 선의 각도. 한 점이 무한히 멀면 그쪽으로 가는 선의 각도다. 둘 다 무한히 멀거나 같은 점이면 선이 하나로 정해지지 않아
+ * 수평(0)으로 둔다. 무한히 먼 소실점에서 CSP가 눈높이를 어떻게 정하는지는 확인하지 않았다.
+ */
+function eyeLevelAngle(from: EyeLevelPoint, to: EyeLevelPoint): number {
+  if (from.parallelAngle !== null && to.parallelAngle !== null) return 0;
+  const angle = (from.parallelAngle ?? to.parallelAngle ?? (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI) % 360;
   return angle < 0 ? angle + 360 : angle;
 }
 
@@ -215,14 +222,14 @@ function perspectiveRuler(base: ClipRulerBase, row: RulerRow, vanishRows: readon
   const stored = row.number("PerspectiveType");
   const pointType = stored === 1 || stored === 2 || stored === 3 ? stored : vanishingPoints.length === 1 ? 1 : vanishingPoints.length === 2 ? 2 : 3;
   const [first, second] = vanishingPoints;
-  const handle = { x: row.number("EyeLevelHandleX") + offsetX, y: row.number("EyeLevelHandleY") + offsetY };
+  const handle = { x: row.number("EyeLevelHandleX") + offsetX, y: row.number("EyeLevelHandleY") + offsetY, parallelAngle: null };
   return {
     ...base,
     kind: "perspective",
     snaps: hasFlag(PERSPECTIVE_FLAG.snap),
     pointType,
     vanishingPoints,
-    eyeLevelAngle: first === undefined ? 0 : lineAngle(first, pointType === 1 || second === undefined ? handle : second),
+    eyeLevelAngle: first === undefined ? 0 : eyeLevelAngle(first, pointType === 1 || second === undefined ? handle : second),
     isEyeLevelFixed: hasFlag(PERSPECTIVE_FLAG.fixedEyeLevel),
     snapsAlongEyeLevel: hasFlag(PERSPECTIVE_FLAG.alongEyeLevel),
     snapsAcrossEyeLevel: hasFlag(PERSPECTIVE_FLAG.acrossEyeLevel),

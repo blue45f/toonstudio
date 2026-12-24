@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createStudioPagesHistoryCommandJournal,
@@ -376,5 +376,102 @@ describe("summarizeStudioHistorySnapshot", () => {
     expect(before.pages).toHaveLength(200);
     expect(before.pageCount).toBe(201);
     expect(after.contentDigest).not.toBe(before.contentDigest);
+  });
+});
+
+describe("긴 글이 든 요소의 요약", () => {
+  const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const pictureUrl = (seed: number, length: number): string => {
+    let state = seed;
+    let body = "";
+    while (body.length < length) {
+      state = (Math.imul(state, 1_664_525) + 1_013_904_223) | 0;
+      body += BASE64[state >>> 26];
+    }
+    return `data:image/png;base64,${body}`;
+  };
+  const FIRST = pictureUrl(1, 90_000);
+  const SECOND = pictureUrl(2, 70_001);
+  const image = (id: string, src: string, extra: object = {}) =>
+    ({ id, type: "image", src, x: 10, y: 20.5, width: 320, height: 240, rotation: 0, ...extra });
+  const snapshot = (elements: readonly unknown[]) => [{ id: "p1", canvasH: 2_000, elements }];
+  const digestOf = (elements: readonly unknown[]) => summarizeStudioHistorySnapshot(snapshot(elements), 0).contentDigest;
+
+  /** 글자마다 두 번 곱해 접는 풀이. */
+  function plainDigest(value: unknown): string {
+    const fold = (parts: readonly string[]): string => {
+      let first = 0x811c9dc5;
+      let second = 0x9e3779b9;
+      for (const part of parts) {
+        for (const text of [`${part.length}:`, part]) {
+          for (let index = 0; index < text.length; index += 1) {
+            const code = text.charCodeAt(index);
+            first = Math.imul(first ^ (code & 0xff), 0x01000193);
+            first = Math.imul(first ^ (code >>> 8), 0x01000193);
+            second = Math.imul(second ^ code, 0x85ebca6b);
+            second ^= second >>> 13;
+          }
+        }
+      }
+      return `shs1-${(first >>> 0).toString(16).padStart(8, "0")}${(second >>> 0).toString(16).padStart(8, "0")}`;
+    };
+    if (Array.isArray(value)) return fold(["array", String(value.length), ...value.map(plainDigest)]);
+    if (typeof value === "object" && value !== null) {
+      return fold(["object", ...Object.entries(value).toSorted(([left], [right]) => (left < right ? -1 : 1)).flatMap(([key, entry]) => [key, plainDigest(entry)])]);
+    }
+    return fold([typeof value, String(value)]);
+  }
+
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("예전에 내던 값과 같다", () => {
+    expect(digestOf([
+      image("a", FIRST), image("k", "가".repeat(5_000)), image("m", `${"y".repeat(65_535)}😀${"z".repeat(9)}`), image("short", "data:,x"),
+    ])).toBe("shs1-395f6223cbf164c6");
+  });
+
+  it("ASCII 가 아닌 글자가 어디에 있어도 글자마다 접은 값과 같다", () => {
+    for (const src of [FIRST, `${FIRST}é`, `한${FIRST}`, `${FIRST.slice(0, 65_536)}\ud83d${FIRST}`, `${"a".repeat(65_535)}é`, "a".repeat(4_095), "a".repeat(4_096), "\u0000".repeat(70_000)]) {
+      const element = image("a", src, { frames: [src, { src }] });
+      const [page] = summarizeStudioHistorySnapshot(snapshot([element]), 0).pages;
+      expect(page.contentDigest).toBe(plainDigest(snapshot([element])[0]));
+    }
+  });
+
+  it("그림을 옮기거나 요소를 모두 새로 만들어도 같은 그림은 다시 접지 않는다", () => {
+    const journal = createStudioPagesHistoryCommandJournal();
+    const before = [image("a", FIRST), image("b", SECOND), image("c", FIRST)];
+    journal.rebase({ pages: snapshot(before), historyIndex: 0 });
+    const encode = vi.spyOn(TextEncoder.prototype, "encodeInto");
+    try {
+      const moved = before.map((element) => ({ ...element, x: element.x + 5 }));
+      const record = (previous: readonly unknown[], next: readonly unknown[], index: number): void => journal.recordTransition({
+        mutationKind: "elements.commit", previousPages: snapshot(previous), nextPages: snapshot(next), previousHistoryIndex: index, nextHistoryIndex: index + 1,
+      });
+      record(before, moved, 0);
+      expect(encode).not.toHaveBeenCalled();
+      expect(journal.matchesTarget({ pages: snapshot(structuredClone(moved)), historyIndex: 1 })).toBe(true);
+      const replaced = [{ ...moved[0], src: pictureUrl(3, 90_000) }, ...moved.slice(1)];
+      record(moved, replaced, 1);
+      expect(encode).toHaveBeenCalled();
+      expect(journal.matchesTarget({ pages: snapshot(moved), historyIndex: 2 })).toBe(false);
+      expect(journal.matchesTarget({ pages: snapshot(structuredClone(replaced)), historyIndex: 2 })).toBe(true);
+    } finally {
+      encode.mockRestore();
+    }
+  });
+
+  it("글을 든 요소가 사라지면 그 글의 기록도 버린다", () => {
+    const journal = createStudioPagesHistoryCommandJournal();
+    const rebase = () => journal.rebase({ pages: snapshot([image("a", FIRST)]), historyIndex: 0 });
+    vi.stubGlobal("WeakRef", class { deref() { return undefined; } });
+    rebase();
+    const encode = vi.spyOn(TextEncoder.prototype, "encodeInto");
+    try {
+      rebase();
+      expect(encode).toHaveBeenCalled();
+    } finally {
+      encode.mockRestore();
+    }
   });
 });

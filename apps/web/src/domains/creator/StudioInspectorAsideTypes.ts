@@ -276,6 +276,7 @@ export interface StudioInspectorAsideProps {
   bubbleShapeSelectedPointIndex: number | null;
   canvasFlipH: boolean;
   canvasH: number; canvasW?: number;
+  hasPrintFrames?: boolean;
   canvasRotation: StudioViewRotation;
   collaborationDocumentLocked: boolean;
   paperGrainKind: PaperGrainKind;

@@ -183,7 +183,7 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
       kind: "clip", fileName: "artwork.clip", preview,
       result: {
         fileName: "artwork.clip", sourceWidth: 1_080, sourceHeight: 1_080,
-        canvasWidth: 1_080, canvasHeight: 1_080, paper, drawingAssist: null, elements, groups: [], skipped: [],
+        canvasWidth: 1_080, canvasHeight: 1_080, paper, drawingAssist: null, printFrames: null, elements, groups: [], skipped: [],
         summary: { layers: 2, converted: elements.length, skipped: 0, raster: 0, vector: 2, text: 0, adjustment: 0, fill: 0, frame: 0 },
         hasReducedPictures: false, codecNotices: [], originalFile: new File([], "artwork.clip"), lossPreview: preview,
       },
@@ -248,6 +248,29 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
     it("지금 페이지에 얹을 때는 그 페이지의 자를 그대로 둔다", async () => {
       const { pages } = await prepareStudioDocumentInterchangeCommit(withRulers(), options([page("anchor")], "current-page"));
       expect(pages[0]).not.toHaveProperty("drawingAssist");
+    });
+  });
+
+  describe("재단 안내선", () => {
+    const printFrames = [{ trim: { x: 66, y: 94, width: 948, height: 832 }, bleed: 8.4, inner: null }];
+    const withFrames = (): PendingStudioInterchangeImport => {
+      const pending = clipImport(strokes(1));
+      return pending.kind === "clip" ? { ...pending, result: { ...pending.result, printFrames } } : pending;
+    };
+
+    it("새 페이지만 재단 안내선을 지니고, 저장하고 다시 읽어도 남는다", async () => {
+      const { pages } = await prepareStudioDocumentInterchangeCommit(withFrames(), options([page("anchor")], "new-page"));
+      expect(pages[1]!.printFrames).toEqual(printFrames);
+      expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: pages }))).pagesList[1].printFrames).toEqual(printFrames);
+      expect((await prepareStudioDocumentInterchangeCommit(clipImport(strokes(1)), options([page("anchor")], "new-page"))).pages[1]).not.toHaveProperty("printFrames");
+    });
+
+    it("지금 페이지에 얹을 때는 가져오지 않고, 그 페이지의 것을 그대로 둔다", async () => {
+      const { pages } = await prepareStudioDocumentInterchangeCommit(withFrames(), options([page("anchor")], "current-page"));
+      expect(pages[0]).not.toHaveProperty("printFrames");
+      const own = [{ ...printFrames[0]!, bleed: 0 }];
+      const kept = await prepareStudioDocumentInterchangeCommit(withFrames(), options([{ ...page("anchor"), printFrames: own }], "current-page"));
+      expect(kept.pages[0]!.printFrames).toEqual(own);
     });
   });
 

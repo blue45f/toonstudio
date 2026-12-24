@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  assertStudioAutosaveReaderSupported, parseStudioAutosaveEnvelope,
   readStudioAutosave, serializeStudioAutosave, writeStudioLifecycleAutosave,
   StudioAutosaveUnsupportedVersionError, type StudioAutosavePayload,
 } from "../studio-autosave";
@@ -30,6 +31,38 @@ describe("미지원 복구본 보존", () => {
     expect(() => readStudioAutosave(storage, "draft")).toThrow(StudioAutosaveUnsupportedVersionError);
     expect(() => writeStudioLifecycleAutosave(storage, "draft", PAYLOAD, { preservePrimary: false })).toThrow(StudioAutosaveUnsupportedVersionError);
     expect(storage.values).toEqual(before);
+  });
+
+  it("봉투를 한 번만 해석해도 두 번 해석하던 때와 판 판정이 같다", () => {
+    const envelope = (extra: object) => JSON.stringify({ kind: "toonspectrum:studio-autosave-opfs-checkpoint", version: 1, state: "snapshot", savedAt: SAVED_AT, ...extra });
+    const six = { version: 2, savedAt: SAVED_AT, pagesList: [{ id: "p1", elements: [], bg3dLtBundles: { contract: "모르는 묶음" } }] };
+    const verdict = (run: () => unknown) => {
+      try { run(); return null; } catch (cause) { return cause instanceof StudioAutosaveUnsupportedVersionError ? cause.version : "해석 오류"; }
+    };
+    const rows: readonly (readonly [raw: string, version: number | null, document: unknown])[] = [
+      [envelope({ payload: JSON.stringify(PAYLOAD) }), null, PAYLOAD],
+      [envelope({ version: 2, payload: JSON.stringify(PAYLOAD) }), 2, undefined],
+      [envelope({ payload: JSON.stringify(FUTURE) }), 5, undefined],
+      [envelope({ payload: JSON.stringify(six) }), 5, undefined],
+      [envelope({ payload: JSON.stringify({ kind: "studio-authoring-geometry-autosave", version: 8, payload: {} }) }), 8, undefined],
+      [envelope({ payload: "{깨진 글" }), null, null],
+      [envelope({ payload: "null" }), null, null],
+      [envelope({ payload: "[1,2]" }), null, [1, 2]],
+      // 원고 자리에 글이 담긴 글이 와도 그 안까지 원고로 보지 않는다.
+      [envelope({ payload: JSON.stringify(JSON.stringify(FUTURE)) }), null, JSON.stringify(FUTURE)],
+      [envelope({ state: "cleared", payload: null }), null, null],
+      [envelope({ payload: { version: 9 } }), 9, undefined],
+      [JSON.stringify({ kind: "다른 봉투", version: 1, payload: JSON.stringify(FUTURE) }), null, null],
+      [JSON.stringify({ version: 12 }), 12, undefined],
+      ["[]", null, null], ["null", null, null], ["3", null, null],
+    ];
+    for (const [raw, version, document] of rows) {
+      expect(verdict(() => assertStudioAutosaveReaderSupported(raw)), raw).toBe(version);
+      expect(verdict(() => parseStudioAutosaveEnvelope(raw)), raw).toBe(version);
+      if (version === null) expect(parseStudioAutosaveEnvelope(raw), raw).toEqual({ value: JSON.parse(raw), document });
+    }
+    expect(verdict(() => assertStudioAutosaveReaderSupported("{broken"))).toBeNull();
+    expect(verdict(() => parseStudioAutosaveEnvelope("{broken"))).toBe("해석 오류");
   });
 
   it("SQLite는 관측한 미래 primary를 이전 세대로 대체하거나 긴급 쓰기로 덮어쓰지 않는다", async () => {

@@ -110,11 +110,7 @@ describe("Studio live gesture preview viewport wiring", () => {
     expect(mainLayer).toContain(
       "studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id)",
     );
-    // 클리핑의 기준도 요소와 같은 함수로 미리보기 순번을 읽는다. 순번이 바뀌면 잘라 둔 그림을 다시 만드는 것은 `studio-document-tree.test.tsx`가 확인한다.
-    expect(mainLayer).toContain(
-      "studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(target.id)",
-    );
-    expect(mainLayer).toContain("isDrawn: isDrawnHere, elementRevision, contextRevision,");
+    expect(mainLayer).toContain("isDrawn: isDrawnHere, contextRevision,");
     expect(mainLayer).not.toContain("StudioRemoteEraserOverlay");
     expect(viewportSource).not.toContain("StudioRemoteEraserOverlay");
     expect(lazyUiSource).not.toContain("StudioRemoteEraserOverlay");

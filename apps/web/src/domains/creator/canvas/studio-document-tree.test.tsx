@@ -2,7 +2,7 @@ import { Group, Rect, Shape } from "react-konva/lib/ReactKonvaCore";
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioKonvaPixels, type StudioPixel } from "../__fixtures__/studio-konva-pixels.test-support";
-import { buildStudioLiveAdjustmentRenderTree, createStudioLiveAdjustment, studioElementComposite, studioLiveAdjustmentObjectRevision } from "../live/live-adjustment";
+import { buildStudioLiveAdjustmentRenderTree, createStudioLiveAdjustment, studioElementComposite } from "../live/live-adjustment";
 import { renderStudioDocumentTree } from "./studio-document-tree";
 
 import type { LayerGroup } from "../layer/layers";
@@ -88,7 +88,7 @@ function drawPage(elements: readonly El[], groups: readonly LayerGroup[] = [], h
       <Rect width={size[0]} height={size[1]} fill={css(PAGE)} />
       {renderStudioDocumentTree(buildStudioLiveAdjustmentRenderTree(shown, (element) => element.hidden !== true, { groups: shownGroups }), {
         renderElement: renderRect, isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
-        elementRevision: (element) => String(studioLiveAdjustmentObjectRevision(element)), page: { width: size[0], height: size[1] }, ...host,
+        page: { width: size[0], height: size[1] }, ...host,
       })}
     </>,
   );
@@ -150,6 +150,57 @@ describe("클리핑 묶음", () => {
     // 클리핑한 지우개는 기준 안에서만 지운다.
     expect(page.pixel(2, 2)[3]).toBe(0);
     near(page.pixel(1, 2), PAGE);
+  });
+});
+
+describe("끊긴 묶음에서 남은 것", () => {
+  const [base, first, second]: readonly Layer[] = [{ color: RED, alpha: 1 }, { color: BLUE, alpha: 0.6 }, { color: GRAY, alpha: 0.5 }];
+  const elements = [image("base", base!, 2, 5), erasing(3), clippedImage("first", first!, 4, 5), clippedImage("second", second!, 5, 5)];
+
+  it("불투명한 기준에서 기존의 개별 마스크 합성 결과를 지킨다", () => {
+    const copies = vi.fn();
+    const page = drawPage(elements, [], {
+      renderElement: (element, index, options) => { if (options.asMask) copies(element.id); return renderRect(element, index, options); },
+    });
+    near(page.pixel(4, 2), onPage(base!, first!));
+    near(page.pixel(5, 2), onPage(base!, first!, second!));
+    near(page.pixel(8, 2), PAGE);
+    near(page.exportedPixel(5, 2, 2), onPage(base!, first!, second!));
+    // 지우개가 하나씩, 남은 두 요소도 각각 기준의 모양에 마스크된다.
+    expect(copies.mock.calls).toEqual([["base"], ["base"], ["base"]]);
+  });
+
+  it.each([
+    { alpha: 0.8, legacy: [134, 129, 144] },
+    { alpha: 0.5, legacy: [137, 120, 138] },
+    { alpha: 0.2, legacy: [172, 140, 113] },
+  ] as const)("반투명 기준(alpha=$alpha)에서 기존 화면·출력 픽셀을 유지한다", ({ alpha, legacy }) => {
+    const page = drawPage([image("base", { color: RED, alpha }, 2, 5), erasing(3),
+      clippedImage("under", { color: BLUE, alpha: 1 }, 4, 5),
+      clippedImage("top", { color: GRAY, alpha: 1 }, 4, 5)]);
+    // 47c4ad27의 실제 Konva 렌더러에서 측정한 화면/2배 출력 RGBA. 새 마스크의 개별 합성을 보존한다.
+    near(page.pixel(5, 2), legacy);
+    near(page.exportedPixel(5, 2, 2), legacy);
+    near(page.pixel(8, 2), PAGE);
+  });
+
+  it("반투명 기준에서 곱하기 다음의 일반 레이어도 기존 합성을 유지한다", () => {
+    const page = drawPage([image("base", { color: RED, alpha: 0.5 }, 2, 5), erasing(3),
+      clippedImage("shade", { color: GRAY, alpha: 0.6, mode: "multiply" }, 4, 5),
+      clippedImage("under", { color: BLUE, alpha: 1 }, 4, 5),
+      clippedImage("top", { color: WHITE, alpha: 0.7 }, 4, 5)]);
+    near(page.pixel(5, 2), [162, 150, 183]);
+    near(page.exportedPixel(5, 2, 2), [162, 150, 183]);
+    near(page.pixel(8, 2), PAGE);
+  });
+
+  it("남은 폴더에서 지우는 획도 그 폴더의 그림만 지운다", () => {
+    const groups = [sheet("line", { id: "scope", clipBelow: true })];
+    const draft = <Rect x={5} y={1} width={1} height={3} fill="#000" globalCompositeOperation="destination-out" />;
+    const page = drawPage([image("base", base!, 2, 5), erasing(3), clippedImage("first", { ...first!, alpha: 1 }, 4, 5), image("ink", { ...second!, alpha: 1 }, 4, 5, { groupId: "line" })], groups,
+      { eraseDraft: { node: draft, folderId: "scope" } });
+    near(page.pixel(5, 2), BLUE);
+    near(page.pixel(6, 2), GRAY);
   });
 });
 
@@ -238,7 +289,7 @@ describe("합성 폴더", () => {
     near(page.pixel(7, 2), onPage(base(upper!), late!));
     near(page.pixel(11, 2), PAGE);
 
-    // 잘라 둔 그림은 폴더의 내용이 달라지면 다시 만든다.
+    // 폴더의 내용이 달라지면 자르는 모양도 달라진다.
     page.show([elements[0]!, image("upper", upper!, 8, 4, inSheet), ...elements.slice(2)]);
     near(page.pixel(11, 2), onPage(base(upper!), late!));
   });
@@ -299,9 +350,16 @@ describe("지우는 중인 획", () => {
     near(page.pixel(3, 2), GRAY);
   });
 
-  it("그려 둔 그림을 다시 쓰는 폴더에는 넣지 않는다. 넣으면 확정할 때까지 보이지 않는다", () => {
+  it("묶음에 들지 못해 따로 잘리는 폴더도 그 폴더의 그림만 지운다", () => {
     const clipped = sheet("line", { id: "scope", clipBelow: true });
     const page = drawPage([color, erasing(1), line("ink")], [clipped], { eraseDraft: { node, folderId: "scope" } });
+    near(page.pixel(7, 2), BLUE);
+    near(page.pixel(3, 2), RED);
+  });
+
+  it("보정이 걸려 그려 둔 그림을 다시 쓰는 폴더에는 넣지 않는다. 넣으면 확정할 때까지 보이지 않는다", () => {
+    const tone = { id: "tone", type: "adjustment", adjustment: "invert", parameters: {}, clipToBelow: true } as unknown as El;
+    const page = drawPage([color, line("ink"), tone], [layer], { eraseDraft: { node, folderId: "scope" } });
     expect(page.pixel(7, 2)[3]).toBe(0);
   });
 });
@@ -411,14 +469,14 @@ describe("자르는 모양으로 쓰는 사본", () => {
       buildStudioLiveAdjustmentRenderTree([image("base", layer, 2, 5), live, clippedImage("shade", layer, 4, 5)], () => true),
       {
         renderElement: renderRect, isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
-        elementRevision: ({ id }) => id, page: { width: WIDTH, height: HEIGHT },
+        page: { width: WIDTH, height: HEIGHT },
       },
     );
-    const [own, clipped] = tree.map((node) => (node as ReactElement<{ asMask?: boolean; instanceId?: string; children?: ReactNode }>).props);
-    const [copy] = clipped?.children as readonly ReactElement<{ asMask?: boolean; instanceId?: string }>[];
+    const [own, clipped] = tree.map((node) => (node as ReactElement<{ asMask?: boolean; instanceId?: string; mask?: ReactNode }>).props);
+    const copy = clipped?.mask as ReactElement<{ asMask?: boolean; instanceId?: string }>;
     expect(own).toMatchObject({ asMask: false });
     expect(own).not.toHaveProperty("instanceId");
-    expect(copy?.props).toMatchObject({ asMask: true, instanceId: "shade:clip-mask:tone" });
+    expect(copy.props).toMatchObject({ asMask: true, instanceId: "shade:clip-mask:tone" });
   });
 });
 

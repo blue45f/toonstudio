@@ -86,6 +86,7 @@ import {
   type ClipLayerPixelOutcome,
   type ClipPixelDecodeSetup,
 } from "./chunked-sqlite-pixels";
+import { readClipPrintFrames } from "./chunked-sqlite-print-frame";
 import { readClipRulers } from "./chunked-sqlite-rulers";
 import { readClipLayerTexts } from "./chunked-sqlite-text";
 import { decodeClipTextLayerPixels, placeClipTextImage, type ClipTextLayerTarget } from "./chunked-sqlite-text-glyphs";
@@ -446,6 +447,7 @@ export async function importChunkedSqliteDocument(
     const gradients = await readClipLayerGradients(layerCtx, unsupported, settingTargets("fill"));
     const rulers = options.specialRulers !== true ? null : await readClipRulers(ctx, canvas.id, flat.map(({ row }, index) => (
       { index, manager: row.rulerManager, range: row.rulerRange, visibility: row.visibility, offsetX: row.offsetX, offsetY: row.offsetY })), options.rulerTraversalBudget);
+    const printFrames = options.printFrames === true ? await readClipPrintFrames(ctx, canvas) : null;
 
     if (decodePixels) {
       const pathOf = (index: number): string => layerPath(flat[index]!, index);
@@ -494,6 +496,7 @@ export async function importChunkedSqliteDocument(
       fillStyles,
       timeline: timeline.timeline,
       rulers,
+      printFrames,
     };
   } finally {
     try {
@@ -610,6 +613,7 @@ function buildLayer(
     outputAttribute: row.outputAttribute,
     folderFlags: row.folder,
     folderCollapsed: (row.folder & FOLDER_COLLAPSED_BITS) === FOLDER_COLLAPSED_BITS,
+    fillReference: row.refer !== 0,
     opacity: Math.min(1, Math.max(0, clipLayerOpacityRaw(row, parts.timeline ?? undefined) / 256)),
     opacityRaw: row.opacity,
     compositeRaw: row.composite,

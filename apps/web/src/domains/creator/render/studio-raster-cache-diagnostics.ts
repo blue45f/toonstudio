@@ -3,7 +3,7 @@ export const STUDIO_RASTER_CACHE_DIAGNOSTICS_PREFIX = "toonstudio:raster-cache:"
 const MAX_RETAINED_MARKS = 64;
 const RECT_FIELDS = ["x", "y", "width", "height"] as const;
 
-export type StudioRasterCacheDiagnosticKind = "clip" | "blend";
+export type StudioRasterCacheDiagnosticKind = "blend";
 export type StudioRasterCacheDiagnosticReason = "initial" | "timer" | "raster";
 type CacheRect = Readonly<Partial<Record<typeof RECT_FIELDS[number], number>>>;
 
@@ -25,7 +25,7 @@ export function beginStudioRasterCacheDiagnostics(
   reason: StudioRasterCacheDiagnosticReason = "raster",
 ): StudioRasterCacheDiagnostics {
   if (!import.meta.env.DEV) return DISABLED_DIAGNOSTICS;
-  if (kind !== "clip" && kind !== "blend") return DISABLED_DIAGNOSTICS;
+  if (kind !== "blend") return DISABLED_DIAGNOSTICS;
   if (reason !== "initial" && reason !== "timer" && reason !== "raster") return DISABLED_DIAGNOSTICS;
   try {
     const timing = globalThis.performance;

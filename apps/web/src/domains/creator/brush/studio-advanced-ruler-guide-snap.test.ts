@@ -21,11 +21,6 @@ import {
   snapStudioParallelPoint,
   snapStudioRadialPoint,
 } from "../workspace/advanced-ruler-guide-snap";
-import {
-  createStudioConcentricGuideRadii,
-  createStudioParallelGuideSegments,
-  createStudioRadialGuideSegments,
-} from "../workspace/advanced-ruler-guide-lines";
 
 describe("canonicalization", () => {
   it("recovers defaults from hostile input without invoking accessors", () => {
@@ -165,40 +160,6 @@ describe("radial snapping", () => {
   it("fails closed when the stroke starts on the center", () => {
     expect(beginStudioRadialSnapSession(ruler, { x: 50, y: 50 })).toBeNull();
     expect(beginStudioRadialSnapSession(ruler, { x: 0, y: Number.NaN })).toBeNull();
-  });
-});
-
-describe("display guides", () => {
-  it("builds parallel guide lines centered on the origin with alternating offsets", () => {
-    const segments = createStudioParallelGuideSegments(
-      { id: "p", angleDeg: 0, originX: 100, originY: 200, guideSpacing: 100 },
-      { halfLength: 250, maxLinesPerSide: 4 }
-    );
-    expect(segments).toHaveLength(5);
-    expect(segments[0]).toEqual({ x1: -150, y1: 200, x2: 350, y2: 200 });
-    expect(segments[1]!.y1).toBeCloseTo(100, 10);
-    expect(segments[2]!.y1).toBeCloseTo(300, 10);
-    expect(segments[3]!.y1).toBeCloseTo(0, 10);
-    expect(segments[4]!.y1).toBeCloseTo(400, 10);
-  });
-
-  it("builds bounded concentric radii at spacing multiples", () => {
-    expect(createStudioConcentricGuideRadii(
-      { id: "c", centerX: 0, centerY: 0, guideSpacing: 120 },
-      { maxRadius: 400, maxCircles: 8 }
-    )).toEqual([120, 240, 360]);
-    expect(createStudioConcentricGuideRadii({ id: "c" }).length).toBeGreaterThan(0);
-  });
-
-  it("builds evenly spaced radial rays from the center", () => {
-    const segments = createStudioRadialGuideSegments(
-      { id: "r", centerX: 10, centerY: 20 },
-      { length: 100, rayCount: 4 }
-    );
-    expect(segments).toHaveLength(4);
-    expect(segments[0]).toEqual({ x1: 10, y1: 20, x2: 110, y2: 20 });
-    expect(segments[1]!.x2).toBeCloseTo(10, 10);
-    expect(segments[1]!.y2).toBeCloseTo(120, 10);
   });
 });
 

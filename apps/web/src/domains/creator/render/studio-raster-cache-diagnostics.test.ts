@@ -88,7 +88,7 @@ describe("개발 환경 래스터 캐시 관측", () => {
     Object.defineProperty(globalThis, "performance", { configurable: true, get: access });
     try {
       const { beginStudioRasterCacheDiagnostics } = await import("./studio-raster-cache-diagnostics");
-      const first = beginStudioRasterCacheDiagnostics("clip", "initial");
+      const first = beginStudioRasterCacheDiagnostics("blend", "initial");
       expect(first).toBe(beginStudioRasterCacheDiagnostics("blend", "timer"));
       expect(first.enabled).toBe(false);
       expect(() => first.finish(rect, true, false)).not.toThrow();
@@ -104,15 +104,15 @@ describe("개발 환경 래스터 캐시 관측", () => {
     const timing = performanceRecorder();
     vi.stubGlobal("performance", timing);
     const { beginStudioRasterCacheDiagnostics } = await import("./studio-raster-cache-diagnostics");
-    const observation = beginStudioRasterCacheDiagnostics("clip", "initial");
+    const observation = beginStudioRasterCacheDiagnostics("blend", "initial");
     timing.now.mockReturnValue(112.5);
     observation.finish({ x: -10, y: 2, width: 20, height: 30 }, true, false);
     observation.finish({ width: 999 }, false, true);
     expect(timing.mark.mock.calls).toEqual([
-      ["toonstudio:raster-cache:1:start", { startTime: 100, detail: { kind: "clip", reason: "initial", elapsedMs: 0 } }],
+      ["toonstudio:raster-cache:1:start", { startTime: 100, detail: { kind: "blend", reason: "initial", elapsedMs: 0 } }],
       ["toonstudio:raster-cache:1:end", {
         startTime: 112.5,
-        detail: { kind: "clip", reason: "initial", elapsedMs: 12.5, rect: { x: -10, y: 2, width: 20, height: 30 }, isCached: true, failed: false },
+        detail: { kind: "blend", reason: "initial", elapsedMs: 12.5, rect: { x: -10, y: 2, width: 20, height: 30 }, isCached: true, failed: false },
       }],
     ]);
     expect(timing.now).toHaveBeenCalledTimes(2);
@@ -128,16 +128,16 @@ describe("개발 환경 래스터 캐시 관측", () => {
     Object.assign(rect, { width: 20, src: "data:비공개", id: "비공개-ID", error: new Error("비공개 오류") });
     beginStudioRasterCacheDiagnostics("blend").finish(rect, false, true);
     Reflect.apply(beginStudioRasterCacheDiagnostics, undefined, ["비공개-kind", "initial"]);
-    Reflect.apply(beginStudioRasterCacheDiagnostics, undefined, ["clip", "비공개-reason"]);
+    Reflect.apply(beginStudioRasterCacheDiagnostics, undefined, ["blend", "비공개-reason"]);
     expect(getter).not.toHaveBeenCalled();
     expect(timing.mark.mock.calls.at(-1)?.[1]?.detail).toEqual({
       kind: "blend", reason: "raster", elapsedMs: 0, rect: { width: 20 }, isCached: false, failed: true,
     });
     expect(timing.mark).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(timing.mark.mock.calls)).not.toContain("비공개");
-    const invalid = beginStudioRasterCacheDiagnostics("clip", "timer");
+    const invalid = beginStudioRasterCacheDiagnostics("blend", "timer");
     Reflect.apply(invalid.finish, invalid, [{ x: Number.NaN, y: Infinity, width: "비공개", height: -Infinity }, "비공개", 1]);
-    expect(timing.mark.mock.calls.at(-1)?.[1]?.detail).toEqual({ kind: "clip", reason: "timer", elapsedMs: 0 });
+    expect(timing.mark.mock.calls.at(-1)?.[1]?.detail).toEqual({ kind: "blend", reason: "timer", elapsedMs: 0 });
   });
 
   it("자신의 최근 64개 marks만 유지하고 기존 capture marks를 지우지 않는다", async () => {
@@ -147,7 +147,7 @@ describe("개발 환경 래스터 캐시 관측", () => {
     vi.stubGlobal("performance", timing);
     const { beginStudioRasterCacheDiagnostics, STUDIO_RASTER_CACHE_DIAGNOSTICS_PREFIX } = await import("./studio-raster-cache-diagnostics");
     for (let index = 0; index < 36; index += 1) {
-      beginStudioRasterCacheDiagnostics(index % 2 === 0 ? "clip" : "blend").finish({ width: 20 }, true, false);
+      beginStudioRasterCacheDiagnostics("blend").finish({ width: 20 }, true, false);
     }
     const names = timing.mark.mock.calls.map(([name]) => name);
     expect(new Set(names).size).toBe(72);
@@ -161,32 +161,30 @@ describe("개발 환경 래스터 캐시 관측", () => {
     vi.stubGlobal("performance", timing);
     const { beginStudioRasterCacheDiagnostics } = await import("./studio-raster-cache-diagnostics");
     const descriptorFailure = new Proxy({}, { getOwnPropertyDescriptor() { throw new Error("비공개 descriptor 오류"); } });
-    expect(() => beginStudioRasterCacheDiagnostics("clip").finish(descriptorFailure, true, false)).not.toThrow();
+    expect(() => beginStudioRasterCacheDiagnostics("blend").finish(descriptorFailure, true, false)).not.toThrow();
     const nowFailure = beginStudioRasterCacheDiagnostics("blend");
     timing.now.mockImplementationOnce(() => { throw new Error("비공개 시계 오류"); });
     expect(() => nowFailure.finish({}, true, false)).not.toThrow();
     timing.mark.mockImplementationOnce(() => { throw new Error("비공개 mark 오류"); });
-    expect(beginStudioRasterCacheDiagnostics("clip").enabled).toBe(false);
+    expect(beginStudioRasterCacheDiagnostics("blend").enabled).toBe(false);
     timing.now.mockReturnValueOnce(Number.NaN);
     expect(beginStudioRasterCacheDiagnostics("blend").enabled).toBe(false);
-    const backwards = beginStudioRasterCacheDiagnostics("clip");
+    const backwards = beginStudioRasterCacheDiagnostics("blend");
     const before = timing.mark.mock.calls.length;
     timing.now.mockReturnValueOnce(99);
     backwards.finish({}, false, false);
     expect(timing.mark).toHaveBeenCalledTimes(before);
-    for (let index = 0; index < 40; index += 1) beginStudioRasterCacheDiagnostics("clip").finish({}, true, false);
+    for (let index = 0; index < 40; index += 1) beginStudioRasterCacheDiagnostics("blend").finish({}, true, false);
     timing.clearMarks.mockImplementation(() => { throw new Error("비공개 clear 오류"); });
     expect(beginStudioRasterCacheDiagnostics("blend").enabled).toBe(false);
     expect(JSON.stringify(timing.mark.mock.calls)).not.toContain("비공개");
   });
 });
 
-describe.each(["clip", "blend"] as const)("%s 그룹의 관측 비간섭", (kind) => {
+describe("합성 모드 그룹의 관측 비간섭", () => {
   async function mountCacheGroup() {
-    const { ClipMaskGroup } = await import("../workspace/ClipMaskGroup");
     const { BlendIsolationGroup } = await import("../workspace/BlendIsolationGroup");
-    const CacheGroup = kind === "clip" ? ClipMaskGroup : BlendIsolationGroup;
-    CacheGroup({ cacheKey: "비공개-cache-key", composite: "multiply", children: null });
+    BlendIsolationGroup({ cacheKey: "비공개-cache-key", composite: "multiply", children: null });
     return components.effects.map((effect) => effect()).filter((cleanup): cleanup is () => void => typeof cleanup === "function");
   }
 
@@ -219,9 +217,9 @@ describe.each(["clip", "blend"] as const)("%s 그룹의 관측 비간섭", (kind
     expect(node.cache.mock.calls).toEqual(Array.from({ length: 6 }, () => [{ pixelRatio: undefined }]));
     const details = timing.mark.mock.calls.map(([, options]) => options?.detail);
     expect(details.filter((_detail, index) => index % 2 === 1)).toEqual([
-      { kind, reason: "initial", elapsedMs: 0, rect, isCached: true, failed: false },
-      { kind, reason: "raster", elapsedMs: 0, rect, isCached: true, failed: false },
-      ...Array.from({ length: 4 }, () => ({ kind, reason: "timer", elapsedMs: 0, rect, isCached: true, failed: false })),
+      { kind: "blend", reason: "initial", elapsedMs: 0, rect, isCached: true, failed: false },
+      { kind: "blend", reason: "raster", elapsedMs: 0, rect, isCached: true, failed: false },
+      ...Array.from({ length: 4 }, () => ({ kind: "blend", reason: "timer", elapsedMs: 0, rect, isCached: true, failed: false })),
     ]);
     cleanups.forEach((cleanup) => cleanup());
     expect(components.unregister).toHaveBeenCalledOnce();
@@ -305,7 +303,7 @@ describe.each(["clip", "blend"] as const)("%s 그룹의 관측 비간섭", (kind
     expect(node.isCached).toHaveBeenCalledTimes(2);
     expect(vi.getTimerCount()).toBe(4);
     if (mode !== "timing-fails") expect(timing.mark.mock.calls.at(-1)?.[1]?.detail).toMatchObject({
-      kind, reason: "raster", isCached: false, failed: mode === "cache-fails",
+      kind: "blend", reason: "raster", isCached: false, failed: mode === "cache-fails",
     });
     cleanups.forEach((cleanup) => cleanup());
   });

@@ -35,6 +35,11 @@ export function clipEnclosingFolders(layers: readonly ClipLayer[], layer: ClipLa
   return folders;
 }
 
+/** 채우기가 살필 참조 레이어인지. 참조로 둔 폴더 안의 레이어도 참조다. */
+export function isClipFillReference(layers: readonly ClipLayer[], layer: ClipLayer): boolean {
+  return [layer, ...clipEnclosingFolders(layers, layer)].some(({ fillReference }) => fillReference);
+}
+
 /**
  * 폴더나 레이어 하나의 그룹. 숨김과 잠금은 바깥 폴더의 것까지 더한다(그룹끼리는 겹쳐 들지 않는다). 레이어의 그룹은 접어 두어 레이어 하나처럼 보이게 한다. 이름이
  * 길면 안쪽 이름이 남게 앞을 자른다.

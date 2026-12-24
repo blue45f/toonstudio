@@ -25,12 +25,22 @@ export interface StudioParallelRuler {
   readonly guideSpacing: number;
 }
 
+/** 동심원자가 타원일 때의 모양. 타원의 크기는 획이 시작한 자리로 정해지므로 적지 않는다. */
+export interface StudioConcentricEllipse {
+  /** 긴 반지름에 대한 짧은 반지름의 비율. `STUDIO_CONCENTRIC_MIN_RATIO` 이상 1 미만이다. */
+  readonly ratio: number;
+  /** 긴 축의 각도(도). 오른쪽이 0이고 시계 방향으로 커지며, 0 이상 180 미만이다. */
+  readonly angleDeg: number;
+}
+
 export interface StudioConcentricRuler {
   readonly id: string;
   readonly centerX: number;
   readonly centerY: number;
   /** Display-only spacing between neighboring guide circles. */
   readonly guideSpacing: number;
+  /** 없으면 원이다. */
+  readonly ellipse?: StudioConcentricEllipse;
 }
 
 export interface StudioRadialRuler {
@@ -52,9 +62,9 @@ export interface StudioConcentricSnapSession {
   readonly version: 1;
   readonly ruler: StudioConcentricRuler;
   readonly center: StudioGuidePoint;
-  /** Constant |strokeStart − center| captured at pointer-down. */
+  /** Constant |strokeStart − center| captured at pointer-down. 타원이면 획이 시작한 타원의 긴 반지름이다. */
   readonly radius: number;
-  /** Tie-breaker so a sample exactly on the center stays deterministic. */
+  /** Tie-breaker so a sample exactly on the center stays deterministic. 타원이면 원으로 편 뒤의 각도다. */
   readonly lastAngle: number;
 }
 
@@ -85,6 +95,8 @@ export const STUDIO_GUIDE_RULER_MAX_COORDINATE = 10_000_000;
 export const STUDIO_GUIDE_RULER_MIN_SPACING = 16;
 export const STUDIO_GUIDE_RULER_MAX_SPACING = 512;
 export const STUDIO_GUIDE_RULER_DEFAULT_SPACING = 96;
+/** 이보다 납작한 타원은 선과 구별되지 않는다. */
+export const STUDIO_CONCENTRIC_MIN_RATIO = 0.01;
 
 export const DEFAULT_STUDIO_PARALLEL_RULER: StudioParallelRuler = Object.freeze({
   id: "parallel-ruler",
@@ -218,9 +230,23 @@ export function canonicalizeStudioParallelRuler(value: unknown): StudioParallelR
   });
 }
 
+/** 비율이 수가 아니거나 1 이상이면 원이다. */
+function canonicalConcentricEllipse(value: unknown): StudioConcentricEllipse | undefined {
+  const source = sourceRecord(value);
+  const ratio = ownDataValue(source, "ratio");
+  const angleDeg = ownDataValue(source, "angleDeg");
+  return finiteNumber(ratio) && ratio < 1
+    ? Object.freeze({
+        ratio: Math.max(STUDIO_CONCENTRIC_MIN_RATIO, ratio),
+        angleDeg: normalizeStudioParallelAngleDeg(finiteNumber(angleDeg) ? angleDeg : 0),
+      })
+    : undefined;
+}
+
 /** Canonicalizes untrusted concentric-ruler settings; same tolerance model as the parallel ruler. */
 export function canonicalizeStudioConcentricRuler(value: unknown): StudioConcentricRuler {
   const source = sourceRecord(value);
+  const ellipse = canonicalConcentricEllipse(ownDataValue(source, "ellipse"));
   return Object.freeze({
     id: canonicalIdentifier(ownDataValue(source, "id"), DEFAULT_STUDIO_CONCENTRIC_RULER.id),
     centerX: canonicalCoordinate(
@@ -235,6 +261,7 @@ export function canonicalizeStudioConcentricRuler(value: unknown): StudioConcent
       ownDataValue(source, "guideSpacing"),
       DEFAULT_STUDIO_CONCENTRIC_RULER.guideSpacing
     ),
+    ...(ellipse ? { ellipse } : {}),
   });
 }
 
@@ -292,6 +319,31 @@ export function snapStudioParallelPoint(
   });
 }
 
+/** 중심에서 잰 타원 위의 자리를, 긴 축이 가로이고 반지름이 긴 반지름인 원 위의 자리로 편다. */
+export function stretchEllipseToCircle(
+  { ratio, angleDeg }: StudioConcentricEllipse,
+  { x, y }: StudioGuidePoint
+): StudioGuidePoint {
+  const axis = directionFromAngleDeg(angleDeg);
+  return { x: x * axis.x + y * axis.y, y: (y * axis.x - x * axis.y) / ratio };
+}
+
+/** `stretchEllipseToCircle`의 반대. */
+export function squashCircleToEllipse(
+  { ratio, angleDeg }: StudioConcentricEllipse,
+  { x, y }: StudioGuidePoint
+): StudioGuidePoint {
+  const axis = directionFromAngleDeg(angleDeg);
+  const across = y * ratio;
+  return { x: x * axis.x - across * axis.y, y: x * axis.y + across * axis.x };
+}
+
+/** 중심에서 잰 자리. 타원이면 원으로 편 자리다. */
+function concentricOffset({ centerX, centerY, ellipse }: StudioConcentricRuler, point: StudioGuidePoint): StudioGuidePoint {
+  const offset = { x: point.x - centerX, y: point.y - centerY };
+  return ellipse ? stretchEllipseToCircle(ellipse, offset) : offset;
+}
+
 /**
  * Captures a concentric session. A stroke starting on the center has no defined circle and fails
  * closed with `null`, matching the curve ruler's degenerate-input contract.
@@ -302,22 +354,24 @@ export function beginStudioConcentricSnapSession(
 ): StudioConcentricSnapSession | null {
   const ruler = canonicalizeStudioConcentricRuler(rulerValue);
   if (!pointIsFinite(strokeStart)) return null;
-  const deltaX = strokeStart.x - ruler.centerX;
-  const deltaY = strokeStart.y - ruler.centerY;
-  const radius = Math.hypot(deltaX, deltaY);
+  const offset = concentricOffset(ruler, strokeStart);
+  const radius = Math.hypot(offset.x, offset.y);
   if (!finiteNumber(radius) || radius < CENTER_EPSILON) return null;
   return Object.freeze({
     version: 1 as const,
     ruler,
     center: freezePoint({ x: ruler.centerX, y: ruler.centerY }),
     radius,
-    lastAngle: Math.atan2(deltaY, deltaX),
+    lastAngle: Math.atan2(offset.y, offset.x),
   });
 }
 
 /**
  * Radially projects one sample onto the constant-radius circle and returns a new immutable
  * session. A sample exactly on the center reuses the previous angle deterministically.
+ *
+ * 타원은 원으로 펴서 붙이고 되누른다. 그러면 중심에서 점을 지나 뻗은 선이 타원과 만나는 곳에 붙고, 중심 말고는 어디를 지나가도 붙는 자리가
+ * 이어진다. 가장 가까운 점에 붙이면 긴 축을 건너는 순간 반대편으로 건너뛴다(긴 반지름 484px, 비율 0.4에서 1px을 움직일 때 310px).
  */
 export function snapStudioConcentricPoint(
   session: StudioConcentricSnapSession,
@@ -325,16 +379,18 @@ export function snapStudioConcentricPoint(
 ): StudioConcentricSnapTransition | null {
   if (session.version !== 1 || !pointIsFinite(point) || !finiteNumber(session.radius)
     || session.radius < CENTER_EPSILON) return null;
-  const deltaX = point.x - session.center.x;
-  const deltaY = point.y - session.center.y;
-  const length = Math.hypot(deltaX, deltaY);
-  const angle = length < CENTER_EPSILON ? session.lastAngle : Math.atan2(deltaY, deltaX);
+  const { ellipse } = session.ruler;
+  const offset = concentricOffset(session.ruler, point);
+  const length = Math.hypot(offset.x, offset.y);
+  const angle = length < CENTER_EPSILON ? session.lastAngle : Math.atan2(offset.y, offset.x);
   if (!finiteNumber(angle)) return null;
+  const onCircle = { x: Math.cos(angle) * session.radius, y: Math.sin(angle) * session.radius };
+  const snapped = ellipse ? squashCircleToEllipse(ellipse, onCircle) : onCircle;
   return Object.freeze({
     session: Object.freeze({ ...session, lastAngle: angle }),
     point: freezePoint({
-      x: session.center.x + Math.cos(angle) * session.radius,
-      y: session.center.y + Math.sin(angle) * session.radius,
+      x: session.center.x + snapped.x,
+      y: session.center.y + snapped.y,
     }),
   });
 }
@@ -399,7 +455,7 @@ export function mirrorStudioParallelRulerHorizontally(
   });
 }
 
-/** Mirrors the authored center around `canvasWidth / 2`; spacing is unchanged. */
+/** Mirrors the authored center around `canvasWidth / 2`; spacing is unchanged. 타원은 긴 축의 각도도 뒤집는다. */
 export function mirrorStudioConcentricRulerHorizontally(
   rulerValue: unknown,
   canvasWidth: number
@@ -407,10 +463,11 @@ export function mirrorStudioConcentricRulerHorizontally(
   if (!finiteNumber(canvasWidth) || Math.abs(canvasWidth) > STUDIO_GUIDE_RULER_MAX_COORDINATE) {
     return null;
   }
-  const ruler = canonicalizeStudioConcentricRuler(rulerValue);
+  const { ellipse, ...ruler } = canonicalizeStudioConcentricRuler(rulerValue);
   return canonicalizeStudioConcentricRuler({
     ...ruler,
     centerX: canvasWidth - ruler.centerX,
+    ...(ellipse ? { ellipse: { ...ellipse, angleDeg: 180 - ellipse.angleDeg } } : {}),
   });
 }
 

@@ -1,4 +1,8 @@
+import { isStudioPrintFrames } from "@toonstudio/contracts/studio-print-frame";
+import { Suspense } from "react";
 import { Layer, Rect, Circle as KCircle, Line, Shape } from "react-konva/lib/ReactKonvaCore";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import {
   studioBrushAliasEffectiveDiameter,
@@ -26,6 +30,11 @@ import type {
 import type Konva from "konva";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
+
+const StudioPrintFrameLayer = lazyRetry(
+  () => import("./StudioPrintFrameLayer").then((mod) => ({ default: mod.StudioPrintFrameLayer })),
+  "StudioPrintFrameLayer"
+);
 
 export interface StudioCanvasViewportToolLayersProps {
   activeSurfaceReviewLocked: StudioCanvasViewportProps["activeSurfaceReviewLocked"];
@@ -167,6 +176,7 @@ export interface StudioCanvasViewportToolLayersProps {
   stabilizer: StudioCanvasViewportProps["stabilizer"];
   canvasW?: number;
   canvasH: StudioCanvasViewportProps["canvasH"];
+  printFrames: StudioCanvasViewportProps["activePage"]["printFrames"];
 }
 
 export function StudioCanvasViewportToolLayers({
@@ -179,7 +189,7 @@ export function StudioCanvasViewportToolLayers({
   brushCursorRef,
   brushCursorStyle,
   stabilizer,
-  canvasH, canvasW = CANVAS_W,
+  canvasH, canvasW = CANVAS_W, printFrames,
   bubbleShapeActiveHandleIndex,
   bubbleShapeArmed,
   bubbleShapeHandles,
@@ -340,7 +350,7 @@ export function StudioCanvasViewportToolLayers({
                 다이렉트 모드(펜/마커/지우개)는 임페러티브 sceneFunc 이 ref 에서 직접 그리므로
                 포인터 프레임에 React 렌더가 없고, 그 외 브러시는 기존 선언적 경로를 유지한다. */}
             {tool === "draw" && (
-              <Layer ref={liveDraftLayerRef as RefObject<Konva.Layer | null>} listening={false}>
+              <Layer ref={liveDraftLayerRef as RefObject<Konva.Layer | null>} name="studio-live-draft" listening={false}>
                 <Shape
                   sceneFunc={(context) => {
                     const el = liveDraftVisualRef.current;
@@ -552,6 +562,11 @@ export function StudioCanvasViewportToolLayers({
               quickMaskTintColor={quickMaskTintColor}
               quickMaskTintOpacity={quickMaskTintOpacity}
             />
+            {!isExporting && isStudioPrintFrames(printFrames) && (
+              <Suspense fallback={null}>
+                <StudioPrintFrameLayer frames={printFrames} effScale={effScale} isExporting={isExporting} />
+              </Suspense>
+            )}
             <StudioCanvasGuideOverlayLayers
               isExporting={isExporting}
               drawingMode={tool === "draw"}

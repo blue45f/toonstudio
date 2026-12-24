@@ -22,6 +22,7 @@ import {
   ClipDocumentError,
   importChunkedSqliteDocument,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document";
+import type { StudioPrintFrame } from "@toonstudio/contracts/studio-print-frame";
 import type { StudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
@@ -32,6 +33,7 @@ import {
 } from "./clip-convert";
 import type { StudioClipRgbaEncoder } from "./clip-image-convert";
 import type { StudioClipLayerMedia } from "./clip-layer-picture";
+import { CLIP_PRINT_FRAME_NOTICE, convertClipPrintFrames } from "./clip-print-frame-convert";
 import { CLIP_RULER_NOTICE, convertClipRulers } from "./clip-ruler-convert";
 import { CLIP_STROKE_NOTE } from "./clip-stroke-paint";
 import { createClipSqliteOpener } from "./clip-sqlite-reader";
@@ -99,6 +101,8 @@ export interface StudioClipImportResult {
   readonly paper: StudioClipConvertResult["paper"];
   /** 새 페이지로 가져올 때 페이지가 지닐 자. 지금 페이지에 얹을 때는 쓰지 않는다. 없으면 null이다. */
   readonly drawingAssist: StudioDrawingAssistDocument | null;
+  /** 새 페이지로 가져올 때 페이지가 지닐 재단 안내선. 지금 페이지에 얹을 때는 쓰지 않는다. 없으면 null이다. */
+  readonly printFrames: readonly StudioPrintFrame[] | null;
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
   readonly skipped: readonly StudioClipConvertSkipEntry[];
@@ -211,7 +215,8 @@ function groupCodecNotices(document: ClipDocumentImportResult): readonly StudioC
   for (const [issues, isUnsupported] of [[document.warnings, false], [unsupported, true]] as const) {
     for (const { code, message } of issues) {
       const known = notices.get(code);
-      notices.set(code, known === undefined ? { code, message, count: 1, isUnsupported: isUnsupported || code.startsWith("clip-ruler-") } : { ...known, count: known.count + 1 });
+      const isDropped = isUnsupported || code.startsWith("clip-ruler-") || code.startsWith("clip-print-frame-");
+      notices.set(code, known === undefined ? { code, message, count: 1, isUnsupported: isDropped } : { ...known, count: known.count + 1 });
     }
   }
   return [...notices.values()];
@@ -254,7 +259,7 @@ function groupSkippedLayers(skipped: readonly StudioClipConvertSkipEntry[]): rea
 export function createStudioClipImportLossPreview(
   fileName: string,
   document: ClipDocumentImportResult,
-  converted: Pick<StudioClipImportResult, "paper" | "drawingAssist" | "elements" | "skipped" | "summary">,
+  converted: Pick<StudioClipImportResult, "paper" | "drawingAssist" | "printFrames" | "elements" | "skipped" | "summary">,
   options: { readonly canvasWidth: number; readonly maxEmbeddedBytes: number; readonly reducedDensity?: number },
 ): StudioInterchangeLossPreviewInput {
   const scale = Math.min(1, options.canvasWidth / Math.max(1, document.canvas.width));
@@ -280,6 +285,9 @@ export function createStudioClipImportLossPreview(
   }
   if (converted.drawingAssist !== null) {
     constraints.push({ category: "editability", severity: "notice", message: `${CLIP_RULER_NOTICE} 지금 페이지에 얹을 때는 자를 가져오지 않아요.` });
+  }
+  if (converted.printFrames !== null) {
+    constraints.push({ category: "editability", severity: "notice", message: `${CLIP_PRINT_FRAME_NOTICE} 지금 페이지에 얹을 때는 가져오지 않아요.` });
   }
   constraints.push({ category: "editability", severity: "notice", message: CLIP_SOURCE_NOTICE });
   if (options.reducedDensity !== undefined) {
@@ -384,6 +392,7 @@ export async function importStudioClipBytes(
         vectorFillStyles: true,
         specialRulers: true,
         rulerTraversalBudget: readOptions.rulerTraversalBudget,
+        printFrames: true,
       }));
     document = await readClipDocument(bytes, {
       limits: options.limits,
@@ -424,7 +433,7 @@ export async function importStudioClipBytes(
   }
   const scale = Math.min(1, options.canvasWidth / Math.max(1, document.canvas.width));
   const rulers = convertClipRulers(document, options);
-  const carried = { ...converted, drawingAssist: rulers.drawingAssist, skipped: [...converted.skipped, ...rulers.skipped] };
+  const carried = { ...converted, drawingAssist: rulers.drawingAssist, printFrames: convertClipPrintFrames(document, options), skipped: [...converted.skipped, ...rulers.skipped] };
   return {
     fileName,
     sourceWidth: document.canvas.width,
@@ -433,6 +442,7 @@ export async function importStudioClipBytes(
     canvasHeight: Math.max(1, Math.round(document.canvas.height * scale)),
     paper: carried.paper,
     drawingAssist: carried.drawingAssist,
+    printFrames: carried.printFrames,
     elements: carried.elements,
     groups: carried.groups,
     skipped: carried.skipped,

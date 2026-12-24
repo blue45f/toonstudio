@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import {
   isStudioBg3dHdriEnvironmentAssetId,
   normalizeStudioBg3dEnvironmentSettings,
@@ -663,6 +664,20 @@ describe("studio-host Wave 2 extracted helpers & eager-graph contract leaves", (
         setPreview,
       });
       expect(setPreview).toHaveBeenCalledWith(null);
+    });
+
+    it("그리기 보조의 미리보기는 앞선 미리보기가 아니라 저장된 문서에서 계산한다", () => {
+      const saved = createDefaultStudioDrawingAssistDocument({ canvasWidth: 800, canvasHeight: 600 });
+      const current = {
+        page: { id: "page", canvasW: 800, canvasH: 600, drawingAssist: saved },
+        document: { ...saved, isometric: { ...saved.isometric, cellSize: saved.isometric.cellSize + 7 } },
+        persistedDocument: saved,
+      };
+      const setPreview = vi.fn();
+      const update = vi.fn((document: typeof saved) => ({ ...document, isometric: { ...document.isometric, originX: 12 } }));
+      runStudioPreviewDrawingAssistDocument({ update, blocked: false, current, setPreview });
+      expect(update).toHaveBeenCalledExactlyOnceWith(saved);
+      expect(setPreview).toHaveBeenCalledExactlyOnceWith({ pageId: "page", source: saved, document: { ...saved, isometric: { ...saved.isometric, originX: 12 } } });
     });
   });
 });

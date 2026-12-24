@@ -20,6 +20,7 @@ import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
 import { StudioPaperSurfacePicker } from "./workspace/StudioPaperSurfacePicker";
 import { StudioPercentGuideControls } from "./StudioPercentGuideControls";
 import { StudioCanvasGridRow } from "./inspector/StudioCanvasGridRow";
+import { StudioPrintFrameRow } from "./inspector/StudioPrintFrameRow";
 
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
 
@@ -50,6 +51,8 @@ export interface StudioInspectorCanvasControlsProps {
   readonly controlsDisabled: boolean;
   readonly controlsDisabledReason: string | null | undefined;
   readonly gridSize: number;
+  /** 이 페이지에 재단 안내선이 있는지. 없으면 보기 스위치도 두지 않는다. */
+  readonly hasPrintFrames?: boolean;
   readonly showAlignmentGuides: boolean;
   readonly hidden: boolean;
   readonly magicResizeStrategy: MagicResizeStrategy;
@@ -135,7 +138,7 @@ const addGuideClass =
 
 export function StudioInspectorCanvasControls({
   background, backgroundGradient, canvasHeight, canvasWidth = CANVAS_W, controlsDisabled, controlsDisabledReason,
-  showAlignmentGuides, gridSize, hidden, magicResizeStrategy, masterEditMode,
+  showAlignmentGuides, gridSize, hasPrintFrames = false, hidden, magicResizeStrategy, masterEditMode,
   panelGutter, panelId, panelLabelledBy, paperGrainKind, paperGrainVisible,
   showGrid, showWebtoonGuides, snapEnabled, templateGutterUnavailableReason, userGuides,
   webtoonGuides, webtoonTheme, onAddUserGuide, onApplyBackgroundPreset, onApplyMagicResizePreset,
@@ -187,7 +190,7 @@ export function StudioInspectorCanvasControls({
     >
       <p className="mb-1.5 text-xs font-semibold text-fg-3">{localizeText(t, "캔버스", "studio.canvas.section")}</p>
 
-      {/* ---- 기본 티어: 매 컷 확인하는 다섯 가지만 접지 않는다 (density 표 참조) ---- */}
+      {/* ---- 기본 티어: 매 컷 확인하는 다섯 가지(density 표 참조)와, 있을 때만 보이는 재단선 보기는 접지 않는다 ---- */}
       <div className="space-y-0.5">
         <label className={rowClass}>
           {localizeText(t, "배경색", "studio.canvas.background")}
@@ -295,6 +298,7 @@ export function StudioInspectorCanvasControls({
                 )}
           </div>
         )}
+        {hasPrintFrames && <StudioPrintFrameRow checkboxClass={checkboxClass} rowClass={rowClass} />}
       </div>
 
       {/* ---- 접히는 티어 ---- */}

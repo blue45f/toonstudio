@@ -2,6 +2,9 @@ import type { El } from "../studio-element-model";
 
 type ImageElement = Extract<El, { type: "image" }>;
 
+/** 요소의 마스크를 그리는 사본의 이름. */
+export const studioLayerMaskElementId = (elementId: string): string => `${elementId}__mask`;
+
 /**
  * 이미지의 자기 마스크를 알파 스텐실로 그릴 요소. 마스크 그림은 이미지와 같은 자리에 놓이고 같은 컷으로 잘린다.
  *
@@ -10,7 +13,7 @@ type ImageElement = Extract<El, { type: "image" }>;
  */
 export function studioLayerMaskElement(image: ImageElement, maskSrc: string): ImageElement {
   return {
-    id: `${image.id}__mask`,
+    id: studioLayerMaskElementId(image.id),
     type: "image",
     src: maskSrc,
     x: image.x,

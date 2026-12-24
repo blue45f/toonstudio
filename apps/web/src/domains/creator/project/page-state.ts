@@ -13,6 +13,7 @@ import type { PageGrade } from "./page-grade";
 import type { PageReviewState } from "../studio-page-review";
 import type { StudioShared3dStagePersistedState } from "../workspace/shared-3d-stage-collection";
 import type { StudioBg3dSixPassBundleState } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
+import type { StudioPrintFrame } from "@toonstudio/contracts/studio-print-frame";
 
 export interface PageState {
   id: string;
@@ -57,6 +58,8 @@ export interface PageState {
   guideLattice?: "isometric" | "hex";
   /** 사각 격자의 줄 방향. 미설정은 가로·세로이며 키를 남기지 않는다. */
   guideAxis?: "horizontal" | "vertical";
+  /** 인쇄 원고의 재단선·도련·기본 틀. 화면에만 보이고 내보내지 않는다. 없으면 키를 남기지 않는다. */
+  printFrames?: readonly StudioPrintFrame[];
   /** 페이지 소유 원근자·아이소메트릭 가이드. 미설정 레거시는 비활성 기본값으로 정규화. */
   drawingAssist?: StudioDrawingAssistDocument;
   /** 페이지에 정렬된 비출력 따라 그리기 가이드. 원본 바이트는 에셋 저장소에만 존재한다. */

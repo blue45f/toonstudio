@@ -195,6 +195,15 @@ export function propertyKey(prefix: typeof PROPERTY_PREFIX | typeof BASELINE_PRO
   return `${prefix}${key}`;
 }
 
+/** 누군가 지웠다고 적은 속성. 값이 없는 것은 적힌 적이 없는 속성과 같지만 뜻이 다르다. */
+export function readUnsetCrdtProperties(record: Y.Map<unknown>): readonly string[] {
+  const unset: string[] = [];
+  for (const [key, value] of record) {
+    if (key.startsWith(UNSET_PROPERTY_PREFIX) && value === true) unset.push(key.slice(UNSET_PROPERTY_PREFIX.length));
+  }
+  return unset;
+}
+
 export function readCrdtProperties(record: Y.Map<unknown>): StudioCrdtJsonObject {
   const result: StudioCrdtJsonObject = {};
   let encodedKeyCount = 0;
@@ -219,10 +228,7 @@ export function readCrdtProperties(record: Y.Map<unknown>): StudioCrdtJsonObject
     const cloned = cloneAndValidateJson(value as StudioCrdtJsonValue);
     result[property] = cloned;
   }
-  for (const [key, value] of record) {
-    if (!key.startsWith(UNSET_PROPERTY_PREFIX) || value !== true) continue;
-    delete result[key.slice(UNSET_PROPERTY_PREFIX.length)];
-  }
+  for (const property of readUnsetCrdtProperties(record)) delete result[property];
   return result;
 }
 

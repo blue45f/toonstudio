@@ -197,6 +197,25 @@ describe("perspective eye level (CSP horizon)", () => {
     expect(constrainVanishingPointToEyeLevel(Number.NaN, 5, { eyeLevelY: 300, lockHorizon: true })).toEqual({ x: Number.NaN, y: 5 });
   });
 
+  it("눈높이를 옮겨도 방향을 뜻하는 먼 소실점은 높이가 같더라도 그대로다", () => {
+    // 폭 720, 길이 3만 px인 페이지의 가로 방향이다. 옮기면 0도가 179.91도로 기운다.
+    const level = vp("가로", 9_000_360, 15_000);
+    expect(movePerspectiveEyeLevel([vp("a", 100, 15_000), level], 15_000, 1_000)).toEqual([vp("a", 100, 1_000), level]);
+    const directions = [level, vp("세로", 360, -9_000_000)];
+    expect(movePerspectiveEyeLevel(directions, 15_000, 1_000)).toBe(directions);
+    expect(movePerspectiveEyeLevel(directions, -9_000_000, 1_000)).toBe(directions);
+  });
+
+  it("눈높이를 100만 px 밖으로 옮겨도 소실점은 방향이 되지 않고, 되돌리면 함께 돌아온다", () => {
+    const start = [vp("a", 400, 300), vp("b", 50, 20), vp("가로", 9_000_400, 300)];
+    for (const [far, reached] of [[1_000_000, 999_999], [-1_234_567, -999_999]] as const) {
+      const moved = movePerspectiveEyeLevel(start, 300, far);
+      expect(moved.map(({ y }) => y)).toEqual([reached, 20, 300]);
+      expect(moved.map(isDistantVanishingPoint)).toEqual([false, false, true]);
+      expect(movePerspectiveEyeLevel(moved, far, 300)).toEqual(start);
+    }
+  });
+
   it("moveVanishingPointWithEyeLevel locks y when horizon lock is active", () => {
     const points = [vp("a", 0, 0), vp("b", 1, 1)];
     const locked = moveVanishingPointWithEyeLevel(points, "a", 40, 99, {
@@ -225,5 +244,34 @@ describe("defaultVanishingPointPosition", () => {
   it("2개 이상 — 캔버스 폭 중앙, 캔버스 위쪽 바깥", () => {
     const existing = [vp("a", 400, 150), vp("b", 1120, 150)];
     expect(defaultVanishingPointPosition(existing, 800, 600)).toEqual({ x: 400, y: 300 - 600 * 0.9 });
+  });
+
+  it("방향을 뜻하는 먼 소실점은 세지 않고, 그 높이를 따르지도 않는다", () => {
+    const [vertical, level] = [vp("세로", 360, 9_000_500), vp("가로", 9_000_360, 500)];
+    // 방향만 남았으면 첫 소실점과 같다.
+    expect(defaultVanishingPointPosition([vertical], 720, 1_000)).toEqual({ x: 360, y: 500 });
+    expect(defaultVanishingPointPosition([vertical, level], 720, 1_000)).toEqual({ x: 360, y: 500 });
+    const placed = vp("a", 100, 150);
+    expect(defaultVanishingPointPosition([placed, vertical], 720, 1_000)).toEqual({ x: 1_008, y: 150 });
+    expect(defaultVanishingPointPosition([vertical, placed], 720, 1_000)).toEqual({ x: 1_008, y: 150 });
+  });
+
+  it("다른 소실점이 있는 자리에는 놓지 않는다", () => {
+    const [center, right, top] = [vp("가운데", 400, 300), vp("오른쪽", 1_120, 300), vp("위", 400, -240)];
+    const place = (...existing: VanishingPoint[]) => defaultVanishingPointPosition(existing, 800, 600);
+    // 오른쪽이 찼으면 왼쪽, 위가 찼으면 옆자리다.
+    expect(place(right)).toEqual({ x: -320, y: 300 });
+    expect(place(center, top)).toEqual({ x: 1_120, y: 300 });
+    expect(place(right, top)).toEqual({ x: -320, y: 300 });
+    // 손잡이가 겹쳐 보일 만큼 가까워도 찬 자리다.
+    expect(place(vp("a", 1_100, 300))).toEqual({ x: -320, y: 300 });
+    expect(place(vp("a", 1_000, 300))).toEqual({ x: 1_120, y: 300 });
+  });
+
+  it("눈높이가 잠겨 있으면 그 높이에서 빈자리를 고른다", () => {
+    const place = (...xs: number[]) => defaultVanishingPointPosition(xs.map((x) => vp(`x${x}`, x, 200)), 800, 600, 200);
+    expect([place(), place(400), place(400, 1_120), place(1_120), place(1_120, -320)]).toEqual([
+      { x: 400, y: 200 }, { x: 1_120, y: 200 }, { x: -320, y: 200 }, { x: -320, y: 200 }, { x: 400, y: 200 },
+    ]);
   });
 });

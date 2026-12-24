@@ -51,6 +51,17 @@ describe("canonical project envelope minimum brush reader", () => {
     },
   );
 
+  it("binds new print guides to envelope V8, and rejects a disguised V7", async () => {
+    const source = project("causal-deposit-v2");
+    const printFrames = [{ trim: { x: 10, y: 20, width: 600, height: 800 }, bleed: 10, inner: null }];
+    const withGuides = { ...source, pagesList: [{ ...source.pagesList[0], printFrames }] };
+    const artifact = await buildStudioProjectDocumentSaveArtifact(withGuides, metadata);
+    expect(artifact.project.version).toBe(8);
+    expect(artifact.envelope.format.version).toBe(8);
+    expect((await parseStudioProjectDocument(artifact.canonicalJson)).project.pagesList[0].printFrames).toEqual(printFrames);
+    const disguised = { ...artifact.envelope, format: { ...artifact.envelope.format, version: 7 } };
+    await expect(parseStudioProjectDocument(disguised)).rejects.toMatchObject({ diagnostic: { code: "INVALID_ENVELOPE" } });
+  });
   it("rejects a lower envelope version that disguises a new brush reader requirement", async () => {
     const saved = createStudioProjectDocumentEnvelope(project("causal-deposit-v4-taper-spacing"), metadata);
     const downgraded = { ...saved, format: { ...saved.format, version: 2 } };

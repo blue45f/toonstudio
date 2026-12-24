@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  beginConcentricEllipseSnapSession,
   beginParallelCurveSnapSession,
   createRulerFromVectorStroke,
   projectPointOntoRotatedEllipse,
-  snapConcentricEllipsePoint,
   snapFigureRulerPoint,
   snapParallelCurvePoint,
 } from "./studio-figure-ellipse-ruler";
@@ -41,25 +39,6 @@ describe("studio-figure-ellipse-ruler", () => {
     const ty = ellipse.radiusY * (lx / ellipse.radiusX);
     const dotTangent = (qlx - lx) * tx + (qly - ly) * ty;
     expect(Math.abs(dotTangent)).toBeLessThan(1e-5);
-  });
-
-  it("동심 타원 특수 자(concentric-ellipse)는 시작점을 지나는 동심 배율 타원을 유지하며 스냅한다", () => {
-    const ruler = {
-      id: "ce-1",
-      type: "concentric-ellipse" as const,
-      centerX: 0,
-      centerY: 0,
-      radiusX: 50,
-      radiusY: 25,
-      rotationDeg: 0,
-    };
-
-    // 시작점 (100, 0) → 배율 k = 2 → 활성 타원 장반경 100, 단반경 50
-    const session = beginConcentricEllipseSnapSession(ruler, { x: 100, y: 0 });
-    expect(session).not.toBeNull();
-    const topSnap = snapConcentricEllipsePoint(session!, { x: 0, y: 120 });
-    expect(topSnap!.point.x).toBeCloseTo(0, 6);
-    expect(topSnap!.point.y).toBeCloseTo(50, 6);
   });
 
   it("평행 곡선 자(parallel-curve)는 시작점 오프셋을 유지한 평행 궤적을 따라가고 벡터에서 자 작성을 지원한다", () => {

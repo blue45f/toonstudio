@@ -25,6 +25,7 @@ import {
   studioShared3dStageLinkedCharacterElementIds,
 } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { DEFAULT_BG } from "../page/studio-page-constants";
+import { mirrorStudioPrintFrames } from "../page/studio-page-print-frames";
 import { mirrorAnimationTracks, type AnimationTimelineDoc } from "../timeline/anim-tracks";
 import { followStudioElementLinks } from "./element-links";
 import { followStudioPageRecords } from "./page-element-records";
@@ -56,6 +57,7 @@ export interface PageLike {
   groups?: Array<{ id: string }>;
   drawingAssist?: unknown;
   drawingPractice?: unknown;
+  printFrames?: unknown;
   layerComps?: unknown;
   animTimeline?: AnimationTimelineDoc;
   shared3dStage?: unknown;
@@ -276,6 +278,9 @@ export function duplicateMirroredPage<P extends PageLike>(
       : {}),
   } as P, elementIdMap, false);
   if (mirrored.animTimeline) mirrored.animTimeline = mirrorAnimationTracks(mirrored.animTimeline);
+  const printFrames = mirrorStudioPrintFrames(page.printFrames, canvasW);
+  if (printFrames) mirrored.printFrames = printFrames;
+  else delete mirrored.printFrames;
   if (page.shared3dStage !== undefined) {
     const linkedIds = studioShared3dStageLinkedCharacterElementIds(page.shared3dStage);
     for (const elementId of linkedIds ?? []) {

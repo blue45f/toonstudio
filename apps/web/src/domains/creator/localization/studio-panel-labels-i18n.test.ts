@@ -19,11 +19,12 @@ const CONSUMERS = {
   assetMenu: read("../assets/StudioAssetMenuPanel.tsx"),
   canvasControls: read("../StudioInspectorCanvasControls.tsx"),
   canvasGridRow: read("../inspector/StudioCanvasGridRow.tsx"),
+  printFrameRow: read("../inspector/StudioPrintFrameRow.tsx"),
   paperSurface: read("../workspace/StudioPaperSurfacePicker.tsx"),
   toolsCompanion: read("../StudioToolsCompanionPage.tsx"),
 } as const;
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
-const OWNED = String.raw`studio\.(?:assetMenu\.sort\.(?:recent|frequency)|canvas\.(?:gridSize|gridAxis|gridAxis\.(?:both|horizontal|vertical)|guideColor|surfaceLoading|resizeLoading|guideLinesLoading|styleLoading|panelGutterPresets|gutterPreset\.(?:tight|dialogue|pause|scene-change)|gutterPresetHint\.(?:tight|dialogue|pause|scene-change)|paperSurface|paperSurfaceHint|paperGrainVisible)|toolsCompanion\.layoutSettings\.liveSyncDegraded)`;
+const OWNED = String.raw`studio\.(?:assetMenu\.sort\.(?:recent|frequency)|canvas\.(?:gridSize|gridAxis|gridAxis\.(?:both|horizontal|vertical)|guideColor|printFrames|printFramesLegend|surfaceLoading|resizeLoading|guideLinesLoading|styleLoading|panelGutterPresets|gutterPreset\.(?:tight|dialogue|pause|scene-change)|gutterPresetHint\.(?:tight|dialogue|pause|scene-change)|paperSurface|paperSurfaceHint|paperGrainVisible)|toolsCompanion\.layoutSettings\.liveSyncDegraded)`;
 const OWNED_KEY = new RegExp(`^${OWNED}$`, "u");
 const OWNED_KEY_LITERAL = new RegExp(`"(${OWNED})"`, "gu");
 

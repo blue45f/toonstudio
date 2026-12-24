@@ -248,7 +248,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     quickStartViewportSlice, gpuStrokeFallbackSlice, viewportGesturesSlice, webGpuRecoverySlice, canvasToolsAndExportSlice, commentAndPixelTargetSlice, sourceHydrationSlice
   });
   const layerCompSlice = useLayerCompSlice({
-    editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, quickStartViewportSlice, documentDropSlice, pageCommitAndSharingSlice
+    editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, documentDropSlice, canvasToolsAndExportSlice, pageCommitAndSharingSlice
   });
   const panelHandlersSlice = usePanelHandlersSlice({
     editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice,

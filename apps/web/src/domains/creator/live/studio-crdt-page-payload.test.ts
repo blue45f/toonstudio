@@ -112,6 +112,22 @@ describe("lightweight page payload admission", () => {
     },
   );
 
+  it("공유하는 페이지에 원과 타원의 동심원자를 그대로 싣고, 고친 원본과 나누지 않는다", () => {
+    const drawingAssist = createDefaultStudioDrawingAssistDocument({ canvasWidth: 800, canvasHeight: 1080 });
+    const base = { type: "concentric" as const, enabled: true, visible: true, scope: { kind: "page" as const, groupId: null }, centerX: 400, centerY: 300, guideSpacing: 96 };
+    drawingAssist.advanced.rulers = [{ id: "circle", name: "원", ...base }, { id: "ellipse", name: "타원", ...base, ellipse: { ratio: 0.3977, angleDeg: 90 } }];
+    const expected = JSON.parse(JSON.stringify(drawingAssist));
+    const { payload } = studioPageToCrdtPage({ ...page, drawingAssist });
+    expect(payload.props.drawingAssist).toEqual(expected);
+    drawingAssist.advanced.rulers[1] = { id: "ellipse", name: "타원", ...base };
+    expect(payload.props.drawingAssist).toEqual(expected);
+    expect(validateStudioCrdtPagePayload(JSON.parse(JSON.stringify(payload)))).toEqual(payload);
+
+    const broken = JSON.parse(JSON.stringify(payload));
+    broken.props.drawingAssist.advanced.rulers[1].ellipse.ratio = 1;
+    expect(() => validateStudioCrdtPagePayload(broken)).toThrow("페이지 드로잉 보조 설정이 손상되었거나 지원하지 않는 버전이에요.");
+  });
+
   it("detaches paper, drawing-assist, and trace-practice state without changing the serialized page", () => {
     const drawingAssist = createDefaultStudioDrawingAssistDocument({ canvasWidth: 800, canvasHeight: 1080 });
     drawingAssist.perspective.points = [{ id: "point", x: 24, y: 80 }];

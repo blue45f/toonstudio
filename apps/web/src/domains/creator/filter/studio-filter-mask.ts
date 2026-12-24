@@ -76,7 +76,7 @@ export function shouldApplyFilterMask(el: FilterMaskLike): boolean {
  * data URL 자체(내용이 곧 정체성 — el.src 를 키에 그대로 쓰는 기존 관례와 동일)를 사용한다.
  * 적용하지 않으면 빈 문자열이라 기존 키가 바뀌지 않는다.
  * imageFilterCacheKey(studio-konva-filter-fields.ts)는 이 모듈이 소유하지 않으므로, 마스크
- * 무효화가 필요한 캐시는 이 키를 별도로 함께 섞는다(StudioKonvaImageNode·ClipMaskGroup ck).
+ * 무효화가 필요한 캐시는 이 키를 별도로 함께 섞는다(StudioKonvaImageNode).
  */
 export function filterMaskRenderKey(el: FilterMaskLike): string {
   if (!shouldApplyFilterMask(el)) return "";

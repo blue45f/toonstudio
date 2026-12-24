@@ -46,7 +46,7 @@ async function exportMarks(marks: readonly Mark[], groups: readonly LayerGroup[]
           return type === "image" && brush === "cached" ? <BlendIsolationGroup key={element.id} cacheKey={element.id} composite="multiply">{rect}</BlendIsolationGroup> : rect;
         },
         isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
-        elementRevision: ({ id }) => id, page: { width: WIDTH, height: HEIGHT },
+        page: { width: WIDTH, height: HEIGHT },
       })}
     </>,
   ));

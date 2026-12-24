@@ -29,7 +29,7 @@ import {
   applyStudioLiveTransformPreviewNodeAttrs,
   resetStudioLiveTransformPreviewNodeAttrs,
   studioLiveTransformPreviewEligible,
-  studioLiveTransformPreviewHasCachedDuplicate,
+  studioLiveTransformPreviewHasUnmovedDuplicate,
 } from "../studio-live-transform-preview-konva";
 import { createStudioLiveTransformPreviewSession } from "./live-transform-preview-session";
 import {
@@ -355,7 +355,7 @@ export function beginStudioKonvaDrawTransformGesture(
   if (
     !compilation.admitted
     || !studioLiveTransformPreviewEligible(node)
-    || studioLiveTransformPreviewHasCachedDuplicate(options.stage, element.id, node)
+    || studioLiveTransformPreviewHasUnmovedDuplicate(options.stage, element.id, node)
     || studioDrawHasEffectivePerSampleOrientation(element)
   ) {
     return beginStudioKonvaDrawWireframeFallbackGesture(options, node);
