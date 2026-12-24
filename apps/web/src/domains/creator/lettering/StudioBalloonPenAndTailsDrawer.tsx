@@ -133,6 +133,12 @@ export function StudioBalloonPenAndTailsDrawer({ disabled, target }: StudioBallo
             "곡선 윤곽과 꺾인 꼬리는 직접 만든 윤곽이 돼요. 그러면 꼬리 방향·길이·자동 부착 칸이 사라지고, 꼬리는 «점 편집»으로 고쳐요. 실행 취소 한 번이면 돌아와요.",
             "The curve and bent tails become a custom outline. The tail direction, length, and auto-attach controls then disappear, and you edit the tail by moving points. One undo brings everything back.",
           )}
+        {bubble.tailAnchorId || bubble.tailAnchorPoint
+          ? ` ${bt(
+            "직접 만든 윤곽의 꼬리는 붙여 둔 대상을 따라가지 않아요. «되돌리기»로 기본 모양이 되면 다시 따라가요.",
+            "On a custom outline the tail stops following what it was attached to. It follows again when you revert to the standard shape.",
+          )}`
+          : null}
         {balloonOutlineDropsStyle(bubble)
           ? ` ${bt(
             "점선 테두리와 그라데이션, 이 종류만의 색은 직접 만든 윤곽에 나타나지 않아요.",

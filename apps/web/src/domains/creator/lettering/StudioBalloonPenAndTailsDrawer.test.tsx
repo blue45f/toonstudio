@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioInspectorBubbleShapeControls } from "../inspector/StudioInspectorBubbleShapeControls";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
+import { applyBubbleAnchors } from "../project/page-shell-runtime";
 import { computeCustomShapePointsForBubble } from "./studio-bubble-custom-shape";
+import { bubbleSilhouetteLocalPolygon } from "./studio-bubble-merge";
 
-import type { BubbleEl } from "../studio-element-model";
+import type { BubbleEl, El } from "../studio-element-model";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -39,10 +41,10 @@ function openDrawer(selected: BubbleEl, overrides: { readonly editActive?: boole
   return { onPatch, onSetEditActive };
 }
 
-const button = (name: string) => screen.findByRole<HTMLButtonElement>("button", { name, hidden: true });
+const button = (name: string | RegExp) => screen.findByRole<HTMLButtonElement>("button", { name, hidden: true });
 
 /** 단추 하나를 누르고 저장된 말풍선을 돌려준다. 저장 규칙의 검사도 함께 거친다. */
-async function press(name: string, selected: BubbleEl): Promise<BubbleEl> {
+async function press(name: string | RegExp, selected: BubbleEl): Promise<BubbleEl> {
   const { onPatch } = openDrawer(selected);
   fireEvent.click(await button(name));
   await waitFor(() => expect(onPatch).toHaveBeenCalled());
@@ -164,6 +166,37 @@ describe("곡선 윤곽·꺾인 꼬리 단추", () => {
   it("잠겨 있으면 네 단추를 모두 누를 수 없다", async () => {
     openDrawer(balloon(), { mutationLocked: true });
     for (const name of [...SHAPE_TOOLS, THOUGHT]) expect((await button(name)).disabled).toBe(true);
+  });
+});
+
+describe("꺾인 꼬리를 붙였다가 되돌리기", () => {
+  const hero = { id: "hero", type: "image", src: "data:,", x: 420, y: 300, width: 120, height: 260 } as unknown as El;
+  /** 원고에 넣었을 때 보이는 말풍선. 붙여 둔 인물을 꼬리가 따라간다. */
+  const onPage = (bubble: BubbleEl): BubbleEl => applyBubbleAnchors([hero, bubble], 720)[1] as BubbleEl;
+  const outlineOf = (bubble: BubbleEl) => bubbleSilhouetteLocalPolygon(onPage(bubble), "classic");
+
+  it.each([JOINTED, LIGHTNING])("«%s»를 되돌리면 꺼 둔 꼬리는 꺼진 채이고, 붙여 둔 꼬리는 다시 인물을 따라간다", async (name) => {
+    for (const extra of [{ tail: "none" }, { tailAnchorId: "hero" }, { tail: "right", tailAnchorPoint: { x: 40, y: 400 } }, { tail: "none", tailXRatio: 0.2 }] as const) {
+      const before = onPage(balloon(extra));
+      const reverted = await press("되돌리기", onPage(await press(name, before)));
+      expect(outlineOf(reverted), JSON.stringify(extra)).toEqual(outlineOf(before));
+      expect(reverted).toMatchObject(extra);
+    }
+  });
+
+  it("꼬리를 꺼 둔 말풍선에 붙인 꼬리도 다음 단추가 갈아 끼운다. 좌우로 뒤집은 뒤에도 하나다", async () => {
+    const once = await press(JOINTED, balloon({ tail: "none" }));
+    expect(tailsBelow((await press(LIGHTNING, once)).customShapePoints, 120)).toBe(1);
+    const flipped = await press(/좌우 반전/u, once);
+    expect(tailsBelow((await press(LIGHTNING, flipped)).customShapePoints, 120)).toBe(1);
+  });
+
+  it("인물에 붙인 말풍선도 꼬리를 꺾은 뒤에는 좌우로 뒤집을 수 있고, 인물이 지워지면 대상을 잊는다", async () => {
+    const bent = onPage(await press(JOINTED, onPage(balloon({ tailAnchorId: "hero" }))));
+    openDrawer(bent);
+    expect((await button(/좌우 반전/u)).disabled).toBe(false);
+    expect(screen.getByText(/붙여 둔 대상을 따라가지 않아요/u)).toBeTruthy();
+    expect((applyBubbleAnchors([bent], 720)[0] as BubbleEl).tailAnchorId).toBeUndefined();
   });
 });
 

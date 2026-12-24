@@ -52,7 +52,7 @@ export function StudioInspectorBubbleShapeControls({
       onAddPoint={onAddPoint}
       onRemovePoint={onRemovePoint}
       quickTransformDisabled={mutationLocked}
-      quickTransformFlipDisabled={Boolean(selected.tailAnchorId || selected.tailAnchorPoint)}
+      quickTransformFlipDisabled={!hasCustomShape && Boolean(selected.tailAnchorId || selected.tailAnchorPoint)}
       quickTransformUnavailableReasons={{
         widen: bubbleQuickTransformUnavailableReason(selected, "widen"),
         narrow: bubbleQuickTransformUnavailableReason(selected, "narrow"),

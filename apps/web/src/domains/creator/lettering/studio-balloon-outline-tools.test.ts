@@ -85,6 +85,16 @@ describe("한 윤곽으로 잇는 계산", () => {
     }
   });
 
+  it("꼬리를 꺼 둔 말풍선에 붙인 꼬리도 갈아 끼우고, «꼬리 없음»은 그대로 둔다", async () => {
+    for (const variant of [...variants, "thought"] as const) {
+      const bubble = balloon({ variant, tail: "none" });
+      const [jointed, lightning] = [await apply(bubble, "jointed"), await apply(bubble, "lightning")];
+      const swapped = await apply(jointed, "lightning");
+      expect(await differenceBetween(swapped, lightning), variant).toBeLessThan(5);
+      expect(swapped.tail, variant).toBe("none");
+    }
+  });
+
   it("손으로 그린 윤곽에서도 꺾인 꼬리를 바꾸면 처음부터 그 꼬리를 붙인 것과 같다", async () => {
     const oval = Array.from({ length: 40 }, (_, index) => {
       const angle = (index / 40) * Math.PI * 2;
@@ -170,19 +180,19 @@ describe("한 윤곽으로 잇는 계산", () => {
       pairs(bubble.customShapePoints).some(([px, py]) => Math.hypot(px - x, py - y) < 0.02));
     const first = await apply(balloon({ width: 130, height: 80, tail: "none", customShapePoints: outline }), "jointed");
     expect(kept(first)).toHaveLength(12);
-    // 꼬리가 생겼으므로 다음 단추는 이 꼬리만 갈아 끼운다.
-    expect(first.tail).toBe("left");
+    // 꼬리가 생겼으므로 다음 단추는 이 꼬리만 갈아 끼운다. 작가가 꺼 둔 «꼬리 없음»은 바꾸지 않는다.
+    expect(first.tail).toBe("none");
     const second = await apply(first, "lightning");
     expect(kept(second)).toHaveLength(12);
     const lowest = (bubble: BubbleEl) => Math.max(...pairs(bubble.customShapePoints).map(([, y]) => y));
     expect(lowest(second)).toBeLessThan(lowest(first) + 12);
   });
 
-  it("자동 부착을 풀어 직접 만든 윤곽에서도 좌우로 뒤집을 수 있다", async () => {
+  it("자동 부착한 대상을 적어 둔 채로도 직접 만든 윤곽은 좌우로 뒤집을 수 있다", async () => {
     const anchored = balloon({ tailAnchorPoint: { x: 40, y: 400 } });
     expect(applyBubbleQuickTransform(anchored, "flip-horizontal").outcome).toBe("anchored-tail");
     const next = await apply(anchored, "jointed");
-    expect(next.tailAnchorPoint).toBeUndefined();
+    expect(next.tailAnchorPoint).toEqual({ x: 40, y: 400 });
     expect(applyBubbleQuickTransform(next, "flip-horizontal").outcome).toBe("applied");
   });
 

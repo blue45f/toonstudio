@@ -129,8 +129,10 @@ function flipPatch(
   const patch: BubbleQuickTransformPatch = {};
   const direction = source.tailDirection ?? "bottom";
   const ratioMirrored = shouldMirrorRatio(direction, axis);
+  const points = normalizeCustomShapePoints(source.customShapePoints);
 
-  if (source.tail !== "none") {
+  // 꼬리를 꺼 둔 말풍선도 직접 만든 윤곽에 붙인 꼬리의 자리를 적어 둔다.
+  if (source.tail !== "none" || (points && source.tailXRatio !== undefined)) {
     patch.tailDirection = mirroredDirection(direction, axis);
     if (ratioMirrored) {
       const ratio = Number.isFinite(source.tailXRatio) ? source.tailXRatio! : 0.35;
@@ -163,7 +165,6 @@ function flipPatch(
     });
   }
 
-  const points = normalizeCustomShapePoints(source.customShapePoints);
   if (points) {
     patch.customShapePoints = points.map((value, index) => {
       if (axis === "horizontal" && index % 2 === 0) return roundGeometry(source.width - value);
@@ -182,7 +183,8 @@ export function applyBubbleQuickTransform(
   if (!isFiniteGeometry(source)) return { action, changed: false, outcome: "invalid-geometry", patch: {} };
 
   if (action === "flip-horizontal" || action === "flip-vertical") {
-    if (source.tailAnchorId || source.tailAnchorPoint) {
+    // 직접 만든 윤곽의 꼬리는 붙여 둔 대상을 따라가지 않으므로 뒤집은 그대로 남는다.
+    if ((source.tailAnchorId || source.tailAnchorPoint) && !normalizeCustomShapePoints(source.customShapePoints)) {
       return { action, changed: false, outcome: "anchored-tail", patch: {} };
     }
     const patch = flipPatch(source, action === "flip-horizontal" ? "horizontal" : "vertical");

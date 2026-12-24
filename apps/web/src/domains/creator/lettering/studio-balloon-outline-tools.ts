@@ -99,7 +99,12 @@ function tailFrame(direction: BubbleTailDirection, width: number, height: number
   }
 }
 
-const hasTail = (bubble: BubbleEl): boolean => (bubble.tail ?? "left") !== "none";
+/**
+ * 꼬리가 있는 말풍선인지. 꼬리를 꺼 둔 말풍선에 꼬리를 붙이면 «꼬리 없음»은 그대로 두고 붙인 자리(`tailXRatio`)만 적는다.
+ * 그래야 다음 단추가 그 꼬리를 갈아 끼우면서도, 기본 모양으로 되돌렸을 때 꺼 둔 꼬리가 나타나지 않는다.
+ */
+const hasTail = (bubble: BubbleEl): boolean => (bubble.tail ?? "left") !== "none"
+  || (hasCustomBubbleShape(bubble.customShapePoints) && bubble.tailXRatio !== undefined);
 
 /** 화면에 보이는 꼬리의 자리. 꼬리를 그리지 않는 종류는 저장된 값의 자리다. */
 function tailPlacement(bubble: BubbleEl, theme: BubbleShapeTheme): TailPlacement {
@@ -473,11 +478,9 @@ export async function planBalloonOutline(bubble: BubbleEl, theme: BubbleShapeThe
       ok: true,
       patch: {
         customShapePoints,
-        // 꼬리를 새로 붙였다고 적어 두어야 다음에 누를 때 이 꼬리를 알아보고 갈아 끼운다.
-        ...(tool === "spline" || hasTail(bubble) ? {} : { tail: "left" as const }),
-        // 꼬리가 윤곽에 구워지면 자동 부착은 할 일이 없는데도 좌우 반전을 막고, 푸는 칸은 사라진다.
-        ...(bubble.tailAnchorId === undefined ? {} : { tailAnchorId: undefined }),
-        ...(bubble.tailAnchorPoint === undefined ? {} : { tailAnchorPoint: undefined }),
+        // 자리를 정하지 않은 말풍선은 종류마다 꼬리가 나오는 자리가 다르다. 방금 붙인 자리를 그대로 적는다.
+        ...(tool === "spline" || bubble.tail !== "none" || bubble.tailXRatio !== undefined ? {}
+          : { tailXRatio: Math.round(tailPlacement(bubble, theme).ratio * 1e4) / 1e4 }),
       },
     };
   } catch {
