@@ -273,6 +273,19 @@ describe("컷을 옮기면 그림이 어긋나거나 가려질 때", () => {
     expect(byId<FrameEl & El>(next, "cut-1").points).toHaveLength(8);
   });
 
+  it("레이어 마스크로 가린 그림은 보이는 자리만 보고 정한다", () => {
+    const seen: (string | undefined)[] = [];
+    const options: AutoApplyPanelSlantAndGutterOptions = {
+      inkOf: ({ maskSrc }) => { seen.push(maskSrc); return maskSrc ? ink(860, 1_300) : { left: 0, top: 0, right: 1, bottom: 1, filled: true }; },
+    };
+    const tone = (extra: Extra) => page([sheet("tone", { maskSrc: "asset:mask", ...extra }), stroke("ink-2", 900)]);
+    expect(moved(tone({}), options)).toMatchObject({ "cut-2": -80, tone: -80, "ink-2": -80 });
+    // 마스크를 꺼 두면 페이지를 덮는 바탕이다.
+    expect(moved(tone({ maskEnabled: false }), options)).toMatchObject({ "cut-2": -80, tone: 0 });
+    expect(new Set(seen)).toEqual(new Set(["asset:mask", undefined]));
+    expect(press(tone({})).result.unreadSheets).toEqual([{ id: "tone", src: "asset:tone", maskSrc: "asset:mask" }]);
+  });
+
   it.each([
     { how: "긴 컷과 그 아래의 짧은 컷을 함께 칠한", first: 1_000, second: 300, painted: [150, 1_480] },
     { how: "짧은 컷과 그 아래의 긴 컷을 함께 칠한", first: 250, second: 1_000, painted: [150, 1_430] },

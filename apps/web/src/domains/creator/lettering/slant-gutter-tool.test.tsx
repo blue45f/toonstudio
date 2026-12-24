@@ -83,6 +83,15 @@ describe("사선 컷·여백 리듬 단추", () => {
     expect([place("c2").y, place("color").y]).toEqual([760, -80]);
   });
 
+  it("같은 그림이라도 마스크가 다르면 따로 잰다", async () => {
+    vi.mocked(measureCutSheetInk).mockImplementation(async (_src, maskSrc) => (maskSrc === "asset:first" ? ink(150, 600) : ink(860, 1_300)));
+    open([...cuts(), { ...sheet, maskSrc: "asset:first" } as El, { ...sheet, id: "color-2", maskSrc: "asset:second" } as El]);
+    press();
+    await act(async () => undefined);
+    expect([place("c2").y, place("color").y, place("color-2").y]).toEqual([760, 0, -80]);
+    expect(vi.mocked(measureCutSheetInk).mock.calls).toEqual([["asset:color", "asset:first"], ["asset:color", "asset:second"]]);
+  });
+
   it("재야 할 그림이 없으면 바로 적용하고, 컷이 없으면 그렇다고 알린다", () => {
     open(cuts());
     press();

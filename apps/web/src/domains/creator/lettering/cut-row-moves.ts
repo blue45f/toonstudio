@@ -9,6 +9,7 @@ import { studioClipTree } from "@toonstudio/contracts/studio-clip-run";
 
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import { isStudioElementClipped, studioCompositePathOf } from "../layer/studio-clip-base";
+import { shouldApplyLayerMask } from "../layer/studio-layer-mask";
 import { formatFrameFolderGroupName } from "../studio-frame-folder";
 import { panelContainingBounds, type StudioElementBoundsRect } from "../workspace/element-geometry";
 import { mapStudioTailPoints, translateStudioElementBody, type StudioPagePoint } from "../workspace/element-translate";
@@ -32,6 +33,8 @@ export interface CutSheetInk {
 export interface CutSheet {
   readonly id: string;
   readonly src: string;
+  /** 켜 둔 레이어 마스크. 그림의 일부만 보이게 한다. */
+  readonly maskSrc?: string;
 }
 
 /** 재지 못한 그림은 null, 아직 재지 않은 그림은 undefined다. */
@@ -173,7 +176,7 @@ export function planCutRowMoves({ elements, groups, canvasW = Infinity, canvasH 
   function sheetSpot(element: CutRowElement, box: StudioElementBoundsRect, seen: StudioElementBoundsRect): Spot {
     const under = rowsUnder(box);
     if (under.length < 2 || element.src === undefined) return isBackdrop(box) ? { place: STAYS } : { loose: seen };
-    const sheet = { id: element.id, src: element.src }, ink = inkOf?.(sheet);
+    const sheet: CutSheet = { id: element.id, src: element.src, ...(shouldApplyLayerMask(element) ? { maskSrc: element.maskSrc } : {}) }, ink = inkOf?.(sheet);
     if (!ink) return { place: { rows: under, ...(ink === undefined ? { unread: sheet } : {}) } };
     if (ink.right <= ink.left || (ink.filled && isBackdrop(box) && isGround(element))) return { place: STAYS };
     const painted = placeInk(box, element, ink), crossed = rowsUnder(painted), cut = cutAt(painted);

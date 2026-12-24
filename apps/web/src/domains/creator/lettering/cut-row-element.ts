@@ -32,6 +32,8 @@ export interface CutRowElement extends WordFields {
   readonly frameId?: string;
   readonly frameClipId?: string;
   readonly src?: string;
+  readonly maskSrc?: string;
+  readonly maskEnabled?: boolean;
   readonly flipped?: boolean;
   readonly flippedY?: boolean;
   readonly blendMode?: string;

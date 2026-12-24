@@ -27,18 +27,33 @@ export function cutSheetInkOf({ data, width, height }: Pick<ImageData, "data" | 
   return { left: left / width, top: top / height, right: right / width, bottom: bottom / height, filled: painted >= width * height * FILLED_SHARE };
 }
 
+interface CutSheetPixels {
+  readonly image: CanvasImageSource;
+  readonly width: number;
+  readonly height: number;
+  /** 레이어 마스크. 화면처럼 알파로 자른다. */
+  readonly mask: CanvasImageSource | null;
+}
+
+export function sampleCutSheetInk({ image, width, height, mask }: CutSheetPixels, canvas: HTMLCanvasElement): CutSheetInk | null {
+  canvas.width = Math.max(1, Math.min(SAMPLE_WIDTH, width));
+  canvas.height = Math.max(1, Math.min(SAMPLE_HEIGHT, height));
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  if (mask) {
+    context.globalCompositeOperation = "destination-in";
+    context.drawImage(mask, 0, 0, canvas.width, canvas.height);
+  }
+  return cutSheetInkOf(context.getImageData(0, 0, canvas.width, canvas.height));
+}
+
 /** 읽지 못한 그림은 null이다. */
-export async function measureCutSheetInk(src: string): Promise<CutSheetInk | null> {
+export async function measureCutSheetInk(src: string, maskSrc?: string): Promise<CutSheetInk | null> {
   try {
-    const image = await loadFloodFillSourceImage(src);
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.min(SAMPLE_WIDTH, image.naturalWidth));
-    canvas.height = Math.max(1, Math.min(SAMPLE_HEIGHT, image.naturalHeight));
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context) return null;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return cutSheetInkOf(context.getImageData(0, 0, canvas.width, canvas.height));
+    const image = await loadFloodFillSourceImage(src), mask = maskSrc === undefined ? null : await loadFloodFillSourceImage(maskSrc);
+    return sampleCutSheetInk({ image, width: image.naturalWidth, height: image.naturalHeight, mask }, document.createElement("canvas"));
   } catch {
     return null;
   }
