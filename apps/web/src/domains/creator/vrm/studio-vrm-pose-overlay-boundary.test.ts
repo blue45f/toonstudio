@@ -266,7 +266,7 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(shareSource).toContain('tags: ["VRM", "3D 데생 인형", "포즈"]');
     expect(source).not.toContain("preserveDrawingBuffer: true");
     expect(source).not.toContain('gl.domElement.toDataURL("image/png")');
-    expect(source).toContain('{isSharingPose ? "공유 취소" : "포즈 서버에 공유"}');
+    expect(source).toContain('{sharedText(isSharingPose ? "cancelShare" : "share")}');
     expect(readbackIndex).toBeGreaterThan(-1);
     expect(releaseIndex).toBeGreaterThan(readbackIndex);
     expect(encodeIndex).toBeGreaterThan(releaseIndex);

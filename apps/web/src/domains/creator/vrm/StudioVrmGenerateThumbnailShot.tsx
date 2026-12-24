@@ -1,6 +1,7 @@
 import { Camera } from "lucide-react";
 
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
+import { useAvatarGenerateText } from "./studio-vrm-avatar-generate-i18n";
 
 export type StudioVrmThumbnailExpressionOption = {
   /** `neutral`(무표정), VRM 프리셋 이름, 또는 커스텀 표정 이름. */
@@ -44,6 +45,7 @@ export function StudioVrmGenerateThumbnailShot({
   onExpressionChange,
   onPreview,
 }: StudioVrmGenerateThumbnailShotProps) {
+  const text = useAvatarGenerateText();
   if (!canShoot) {
     return (
       <p role="note" className="text-xs leading-relaxed text-fg-3" data-studio-vrm-thumbnail-shot="unavailable">
@@ -57,9 +59,9 @@ export function StudioVrmGenerateThumbnailShot({
   return (
     <div className="space-y-2" data-studio-vrm-thumbnail-shot="">
       <p className="text-xs leading-relaxed text-fg-3">
-        만들 캐릭터를 정면에서 찍어 머리와 어깨를 담아요. 표정을 고르고 미리 찍어 볼 수 있어요.
+        {text("shotNote")}
       </p>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="썸네일 표정">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={text("shotExpression")}>
         {expressions.map((option) => (
           <button
             key={option.id}
@@ -82,12 +84,12 @@ export function StudioVrmGenerateThumbnailShot({
           onClick={onPreview}
         >
           <Camera size={12} aria-hidden />
-          {busy ? "찍는 중…" : "미리 찍어 보기"}
+          {text(busy ? "shooting" : "shotPreview")}
         </button>
         {previewUrl ? (
           <img
             src={previewUrl}
-            alt="3D 썸네일 미리보기"
+            alt={text("shotImage")}
             className="size-16 rounded-lg border border-line object-cover"
             data-studio-vrm-thumbnail-preview=""
           />

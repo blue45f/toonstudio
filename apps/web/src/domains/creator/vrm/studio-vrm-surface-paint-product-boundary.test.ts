@@ -106,7 +106,7 @@ describe("VRM V12 surface-paint product boundary", () => {
   });
 
   it("publishes an honest capability note without interactive readback", () => {
-    expect(panelSource).toContain("직접 그리기 지원 범위");
+    expect(panelSource).toContain('text("brushSupport")');
     expect(panelSource).toContain("surfaceBrushUnavailableReason");
     expect(panelSource).toContain('data-testid="vrm-surface-brush-controls"');
     expect(poserSource).toContain("검증된 round 촉 기반 3D 표면 브러시예요");

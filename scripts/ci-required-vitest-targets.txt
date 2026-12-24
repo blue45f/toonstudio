@@ -1192,6 +1192,7 @@ apps/web/src/domains/creator/vrm/StudioHandPoseTrianglePad.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmActor.paint-contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmActor.webcam-fade.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.language.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.placement.test.tsx
@@ -1205,12 +1206,16 @@ apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.test.ts
 apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-arm-raise.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-avatar-generate-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-surface.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-broadcast-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-character-library-language.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-document-round-trip.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-face-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-garment-sides.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
@@ -1242,6 +1247,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-retarget.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-scene-props-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-semantic-face-morph.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skinned-garment.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-body-profile.test.ts
@@ -1252,6 +1258,8 @@ apps/web/src/domains/creator/vrm/studio-vrm-sole-level.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-torso-silhouette-measure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-turned-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-video-hand.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-viewport-hint-i18n.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-wardrobe-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-frame.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.test.ts

@@ -10,7 +10,8 @@ import { getStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import { availableHand, boneLabel, handPropLabel, heldOn, holdingHand, isHandBone, oppositeHand, type VrmHandReplacement } from "./studio-vrm-prop-hands";
 import { CatalogButton, StudioVrmHandPrompt, StudioVrmPropAttachmentPoint, type PendingHandChoice } from "./StudioVrmPropHands";
 import { StudioVrmHairClipSide } from "./StudioVrmHairClipSide";
-import { isStudioVrmPropSelectable, studioVrmPropQualityNotice } from "./studio-vrm-prop-quality-policy";
+import { useStudioVrmPropQualityNotice } from "./studio-vrm-prop-quality-i18n";
+import { isStudioVrmPropSelectable } from "./studio-vrm-prop-quality-policy";
 import {
   inspectAutoGripReadiness,
   type AutoGripReadiness,
@@ -455,7 +456,7 @@ function SelectedEditor({
   onStatus,
   onInspect,
 }: SelectedEditorProps) {
-  const qualityNotice = studioVrmPropQualityNotice(item.propId);
+  const qualityNotice = useStudioVrmPropQualityNotice(item.propId);
   const editorTitleId = useId();
   const sectionBaseId = useId();
   const bt = useBilingual("StudioVrmPropEditor");
@@ -570,9 +571,7 @@ function SelectedEditor({
       aria-labelledby={editorTitleId}
     >
       {qualityNotice ? (
-        <p role="note" aria-label={bt("소품 품질 안내", "Prop quality")} className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
-          품질 개선 대기 소품이에요. 기존 장면의 부착과 편집은 유지되지만 새로 추가할 수 없어요. {qualityNotice}
-        </p>
+        <p role="note" aria-label={bt("소품 품질 안내", "Prop quality")} className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">{qualityNotice}</p>
       ) : null}
       {item.bone === "head" && rigMetrics.faceSocket.hairClearanceRequired ? (
         <p role="note" aria-label={bt("헤어 간섭 안내", "Hair clearance")} className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">

@@ -24,6 +24,7 @@ import { EXPRESSION_PRESETS } from "../studio-pose-presets";
 import {
   removeStudioVrmIkConstraint,
 } from "./studio-vrm-ik-constraints";
+import { hasExpressionName, useFaceNames, useFaceText } from "./studio-vrm-face-i18n";
 import {
   CHARACTER_PANEL_SECTIONS,
 } from "./studio-vrm-poser-catalogs";
@@ -33,9 +34,6 @@ import {
   getExpressionCategory,
 } from "./studio-vrm-poser-helpers";
 import { applyExpressionWeightsToVrm } from "./studio-vrm-poser-utils";
-import {
-  formatStudioVrmHeadUnits,
-} from "./studio-vrm-proportion-core";
 import {
   StudioVrmAvatarForgePanel,
 } from "./StudioVrmAvatarForgePanel";
@@ -59,9 +57,8 @@ import { StudioVrmPoseLibrarySection } from "./StudioVrmPoseLibrarySection";
 import {
   StudioVrmPoseMaterialPanel,
 } from "./StudioVrmPoseMaterialPanel";
-import {
-  STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON,
-} from "./StudioVrmPoserTypes";
+import { useAvatarReferenceText } from "./studio-vrm-avatar-reference-i18n";
+import { useStudioVrmSurfacePaintStatusText } from "./studio-vrm-surface-paint-status-i18n";
 import {
   StudioVrmRigAssistPanel,
 } from "./StudioVrmRigAssistPanel";
@@ -83,6 +80,10 @@ import { reducedMotion } from "@/shared/hooks/use-in-view";
 
 export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
   const frame = useStudioVrmPoserFrameText();
+  const text = useFaceText();
+  const names = useFaceNames();
+  const paintStatus = useStudioVrmSurfacePaintStatusText();
+  const referenceText = useAvatarReferenceText();
   const {
     status,
     vrm,
@@ -215,7 +216,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
               <>
               {!h.cutPaintSession && activePanelTab === "character" ? (
                 <div className="sticky -top-4 z-20 -mx-4 -mt-4 border-b border-line bg-panel/95 px-4 py-2 sm:-mx-5 sm:px-5">
-                  <div role="tablist" aria-label="캐릭터 빌더 단계" className="grid grid-cols-5 gap-1">
+                  <div role="tablist" aria-label={text("sections")} className="grid grid-cols-5 gap-1">
                     {CHARACTER_PANEL_SECTIONS.map((section) => {
                       const SectionIcon = section.icon;
                       const selected = activeCharacterSection === section.id;
@@ -238,7 +239,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                           onClick={() => handleCharacterSectionChange(section.id)}
                         >
                           <SectionIcon size={14} aria-hidden />
-                          <span className="truncate">{section.label}</span>
+                          <span className="line-clamp-2 break-words text-center">{names.section(section.id)}</span>
                         </button>
                       );
                     })}
@@ -295,12 +296,15 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       proportionRigReceipt?.headMeasurement?.source
                       ?? proportionHeadMeasurement?.source
                     ) === "eye-landmarks"
-                      ? "눈 랜드마크 기반 모델 추정"
-                      : "모델 경계 기반 추정"
+                      ? text("eyeLandmarkEstimate")
+                      : text("modelBoundsEstimate")
                   }
                   proportionPresetNote={
                     proportionRigReceipt?.presetResolution?.clamped
-                      ? `${proportionRigReceipt.presetResolution.targetHeadUnits}두신 목표를 이 모델의 안전 범위에서 ${formatStudioVrmHeadUnits(proportionRigReceipt.presetResolution.achievedHeadUnits)}까지 적용했어요.`
+                      ? text("proportionClamped", {
+                        target: proportionRigReceipt.presetResolution.targetHeadUnits,
+                        achieved: (Math.round(proportionRigReceipt.presetResolution.achievedHeadUnits * 10) / 10).toFixed(1),
+                      })
                       : null
                   }
                   proportionUnavailableReason={
@@ -327,6 +331,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       avatarForgeReferenceCatalogue.status === "unavailable"
                         ? studioVrmAvatarReferenceCatalogueDiagnosticMessage(
                             avatarForgeReferenceCatalogue.diagnosticCode,
+                            referenceText,
                           )
                         : undefined
                     }
@@ -356,7 +361,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                 settings={texturePaintSettings}
                 activeTargetId={texturePaintSnapshot?.activeTargetId ?? null}
                 activeTextureLabel={texturePaintTargetLabel}
-                surfaceBrushUnavailableReason={STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON}
+                surfaceBrushUnavailableReason={paintStatus("brushScope")}
                 status={texturePaintStatus}
                 restoreError={
                   texturePaintPersistenceStatus === "error"
@@ -385,7 +390,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
               <section hidden={hideOnTab("face")}>
                 <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-fg">
                   <Compass size={15} className="text-accent" aria-hidden />
-                  표정
+                  {text("title")}
                 </h3>
                 {availableExpressionActions.length > 0 ? (
                   <div className="grid grid-cols-2 gap-2">
@@ -402,8 +407,8 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         disabled={!vrm}
                         onClick={() => handleExpressionSelect(action)}
                       >
-                        <span className="block truncate text-xs font-bold">{action.label}</span>
-                        <span className="mt-0.5 block text-xs text-fg-3">{action.tone}</span>
+                        <span className="block truncate text-xs font-bold">{names.expression(action)}</span>
+                        <span className="mt-0.5 block text-xs text-fg-3">{names.tone(action)}</span>
                       </button>
                     ))}
                   </div>
@@ -413,13 +418,13 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
 
                 {/* 표정 조합 프리셋(studio-pose-presets) — 여러 blendshape를 섞은 만화식 표정을 원클릭 적용 */}
                 <div className="mt-3 border-t border-line/45 pt-3">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fg-3">원클릭 표정 조합 ({EXPRESSION_PRESETS.length})</p>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fg-3">{text("presets", { count: EXPRESSION_PRESETS.length })}</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {EXPRESSION_PRESETS.map((preset) => (
                       <button
                         key={preset.id}
                         type="button"
-                        title={preset.tone}
+                        title={names.preset(preset, "mood")}
                         className={cx(
                           "flex min-h-[3.4rem] flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 py-1.5 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
                           activeExpressionId === `preset:${preset.id}`
@@ -429,8 +434,8 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         disabled={!vrm}
                         onClick={() => handleExpressionPresetSelect(preset)}
                       >
-                        <StudioVrmExpressionPresetVisual preset={preset} label={`${preset.label} 표정 미리보기`} className="size-8" />
-                        <span className="block w-full truncate text-xs font-bold">{preset.label}</span>
+                        <StudioVrmExpressionPresetVisual preset={preset} label={text("presetPreview", { name: names.preset(preset, "name") })} className="size-8" />
+                        <span className="line-clamp-2 w-full break-words text-xs font-bold">{names.preset(preset, "name")}</span>
                       </button>
                     ))}
                   </div>
@@ -440,18 +445,18 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
               <section hidden={hideOnTab("face")} className="rounded-xl border border-line bg-card/45 p-3">
                 <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-fg">
                   <Sliders size={14} className="text-accent" aria-hidden />
-                  표정 세부 조절 (Blendshape Mix)
+                  {text("mixTitle")}
                 </h3>
                 <p className="mb-3 text-xs leading-relaxed text-fg-3">
-                  각 표정 슬라이더를 조절하여 여러 표정을 믹스해 보세요.
+                  {text("mixHint")}
                 </p>
 
                 <div className="mb-3 flex flex-wrap gap-1">
                   {[
-                    { id: "emotion", label: "감정" },
-                    { id: "eye", label: "눈/시선" },
-                    { id: "mouth", label: "입모양" },
-                    { id: "custom", label: "기타/커스텀" },
+                    { id: "emotion", label: text("categoryEmotion") },
+                    { id: "eye", label: text("categoryEye") },
+                    { id: "mouth", label: text("categoryMouth") },
+                    { id: "custom", label: text("categoryCustom") },
                   ].map((cat) => (
                     <button
                       key={cat.id}
@@ -479,14 +484,18 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       <div className="space-y-2.5">
                         {filteredActions.map((action: ExpressionAction) => {
                           const name = action.name!;
+                          const label = names.expression(action);
                           const weight = expressionWeights[name] ?? 0;
                           // "기타/커스텀" 카테고리엔 제작자가 스냅(0/1)으로 표시해 둔 표정(isBinary)이
                           // 섞여 있을 수 있어, 슬라이더 대신 켜기/끄기 토글로 보여준다.
                           const isBinary = vrm?.expressionManager?.getExpression(name)?.isBinary ?? false;
                           return (
                             <div key={name} className="flex items-center gap-2 text-xs text-fg-3">
-                              <span className="w-20 shrink-0 truncate font-semibold text-fg-2" title={action.label}>
-                                {action.label}:
+                              <span
+                                className={cx("w-20 shrink-0 font-semibold text-fg-2", hasExpressionName(name) ? "line-clamp-2 break-words" : "truncate")}
+                                title={label}
+                              >
+                                {label}:
                               </span>
                               {isBinary ? (
                                 <button
@@ -498,7 +507,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                                     weight > 0 ? "border-accent bg-accent" : "border-line bg-card"
                                   )}
                                   aria-pressed={weight > 0}
-                                  aria-label={`${action.label} 켜기/끄기`}
+                                  aria-label={text("toggle", { name: label })}
                                 />
                               ) : (
                                 <input
@@ -508,7 +517,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                                   step="0.05"
                                   value={weight}
                                   disabled={!vrm}
-                                  aria-label={`${action.label} 표정 강도`}
+                                  aria-label={text("strength", { name: label })}
                                   className="h-2 flex-1 accent-accent"
                                   onChange={(e) => updateExpressionWeight(name, Number(e.target.value))}
                                 />
@@ -538,7 +547,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                     }
                   }}
                 >
-                  표정 믹스 초기화
+                  {text("resetMix")}
                 </button>
               </section>
 

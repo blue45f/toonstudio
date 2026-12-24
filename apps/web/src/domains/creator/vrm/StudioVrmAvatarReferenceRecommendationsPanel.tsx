@@ -11,6 +11,8 @@ import {
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 
 import { createAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
+import { useAvatarForgeNames } from "./studio-vrm-avatar-forge-names-i18n";
+import { useAvatarReferenceErrorText, useAvatarReferenceText } from "./studio-vrm-avatar-reference-i18n";
 import {
   analyzeStudioVrmAvatarReferenceImage,
   supportsStudioVrmAvatarReferenceRecommendations,
@@ -26,6 +28,7 @@ import {
   findStudioVrmAvatarReferencePreset,
   isStudioVrmAvatarReferenceRecommendationReceipt,
   type StudioVrmAvatarReferenceCatalogue,
+  type StudioVrmAvatarReferenceErrorCode,
   type StudioVrmAvatarReferenceRecommendationReceipt,
 } from "./studio-vrm-avatar-reference-recommendation";
 import {
@@ -123,6 +126,9 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
   analyzeImage = analyzeStudioVrmAvatarReferenceImage,
 }: StudioVrmAvatarReferenceRecommendationsPanelProps) {
   const t = useT();
+  const text = useAvatarReferenceText();
+  const errorText = useAvatarReferenceErrorText();
+  const name = useAvatarForgeNames();
   const inputRef = useRef<HTMLInputElement>(null);
   const mediaPipeConsentDescriptionId = useId();
   const abortRef = useRef<AbortController | null>(null);
@@ -131,7 +137,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
   const [busy, setBusy] = useState(false);
   const [mediaPipeConsentGranted, setMediaPipeConsentGranted] = useState(false);
   const [fileName, setFileName] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<StudioVrmAvatarReferenceErrorCode | null>(null);
   const [progress, setProgress] = useState<StudioVrmAvatarReferenceProgress | null>(null);
   const [receipt, setReceipt] = useState<StudioVrmAvatarReferenceRecommendationReceipt | null>(null);
   const catalogue = safeCatalogue(catalogueInput);
@@ -158,7 +164,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
     setBusy(false);
     setProgress(null);
     setReceipt(null);
-    setError("");
+    setError(null);
     setFileName("");
     setMediaPipeConsentGranted(false);
   }, [catalogueInput]);
@@ -170,7 +176,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
     setBusy(false);
     setProgress(null);
     setReceipt(null);
-    setError("");
+    setError(null);
     setFileName("");
     onPreviewClear?.();
   }
@@ -200,7 +206,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
     const generation = generationRef.current;
     setBusy(true);
     setFileName(file.name);
-    setError("");
+    setError(null);
     setProgress(null);
     setReceipt(null);
     try {
@@ -242,7 +248,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
       const failure = cause instanceof StudioVrmAvatarReferenceError
         ? cause
         : new StudioVrmAvatarReferenceError("inference-failed", { cause });
-      setError(failure.message);
+      setError(failure.code);
     } finally {
       if (
         aliveRef.current
@@ -271,10 +277,10 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
           <div className="min-w-0">
             <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-fg">
               <ScanSearch size={15} className="text-accent" aria-hidden />
-              참고 이미지로 스타일 찾기
+              {text("title")}
             </h3>
             <p className="mt-1 max-w-[34rem] text-xs leading-relaxed text-fg-3">
-              이미지 전체 특징과 프리셋 기준을 비교해 가까운 시작점을 제안해요. 추천은 자동 적용되지 않아요.
+              {text("intro")}
             </p>
           </div>
           <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-bold text-fg-3">
@@ -285,7 +291,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
         <div className="mt-3 flex items-start gap-2 rounded-xl bg-panel/70 p-2.5 text-xs leading-relaxed text-fg-3">
           <ShieldCheck size={14} className="mt-0.5 shrink-0 text-good" aria-hidden />
           <p>
-            JPG, PNG, WebP를 메모리의 전용 Worker에서만 분석해요. 원본 이미지와 픽셀은 프로젝트·브라우저 저장소·서버에 남기지 않아요.
+            {text("privacy")}
           </p>
         </div>
       </div>
@@ -304,7 +310,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
             />
             <div>
               <p className="font-bold text-fg">{t("studio.vrmPanelStatus.avatarRecommendations.catalogueLoading", "검증된 추천 기준을 불러오는 중")}</p>
-              <p className="mt-1 text-fg-3">Forge를 사용할 때만 작은 기준 파일을 확인해요.</p>
+              <p className="mt-1 text-fg-3">{text("catalogueLoadingHint")}</p>
             </div>
           </div>
         ) : effectiveCatalogueStatus === "unavailable" || !catalogue ? (
@@ -345,23 +351,20 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                   aria-describedby={mediaPipeConsentDescriptionId}
                   className="mt-1 size-4 shrink-0 accent-[var(--color-accent)]"
                 />
-                <span>MediaPipe 분석과 아래 메타데이터 처리 가능성을 확인하고 동의해요.</span>
+                <span>{text("consent")}</span>
               </label>
               <p
                 id={mediaPipeConsentDescriptionId}
                 className="mt-1.5 text-xs leading-relaxed text-fg-3"
               >
-                이미지 픽셀은 이 기기의 메모리 Worker에서 처리되고 업로드되지 않아요. Google
-                MediaPipe API는 앱 식별자, 처리 매체의 일반적 특성, 추론·세션 수, 호스트 환경 같은
-                이용·성능 메타데이터를 처리할 수 있어요. 동의하지 않아도 프리셋을 직접 선택할 수
-                있어요.{" "}
+                {text("consentDetail")}{" "}
                 <a
                   href="https://developers.google.com/edge/mediapipe/legal/tos"
                   target="_blank"
                   rel="noreferrer"
                   className="font-bold text-accent underline underline-offset-2"
                 >
-                  MediaPipe API 약관
+                  {text("terms")}
                 </a>
               </p>
             </div>
@@ -372,7 +375,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
               accept="image/jpeg,image/png,image/webp"
               disabled={disabled || busy || !mediaPipeConsentGranted}
               onChange={handleFileSelected}
-              aria-label="아바타 스타일 참고 이미지 선택"
+              aria-label={text("pickLabel")}
             />
             <button
               type="button"
@@ -381,7 +384,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
               className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-extrabold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
             >
               <ImagePlus size={16} aria-hidden />
-              {busy ? "이미지 비교 중" : receipt ? "다른 이미지 비교" : "참고 이미지 선택"}
+              {text(busy ? "comparing" : receipt ? "pickAnother" : "pick")}
             </button>
 
             {busy ? (
@@ -403,19 +406,19 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
             {error ? (
               <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-xs leading-relaxed text-fg-2">
                 <TriangleAlert size={15} className="mt-0.5 shrink-0 text-bad" aria-hidden />
-                <p>{error}</p>
+                <p>{errorText(error)}</p>
               </div>
             ) : null}
 
             {receipt ? (
-              <div className="mt-3" aria-label="추천 아바타 프리셋">
+              <div className="mt-3" aria-label={text("results")}>
                 {previewingPresetId && onPreviewClear ? (
                   <div
                     role="status"
                     className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft p-2.5"
                   >
                     <p className="text-xs leading-relaxed text-fg-2">
-                      추천 스타일을 임시로 보고 있어요. 아직 프로젝트와 되돌리기 기록에는 반영되지 않았어요.
+                      {text("previewing")}
                     </p>
                     <button
                       type="button"
@@ -424,17 +427,17 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                       className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                     >
                       <RotateCcw size={13} aria-hidden />
-                      원래대로
+                      {text("restore")}
                     </button>
                   </div>
                 ) : null}
                 <div className="flex items-end justify-between gap-3 border-b border-line/70 pb-2">
                   <div>
-                    <p className="text-xs font-extrabold text-fg">가까운 프리셋</p>
-                    <p className="mt-0.5 text-xs text-fg-3">전체 이미지 특징 기준 · 인물 식별 용도 아님</p>
+                    <p className="text-xs font-extrabold text-fg">{text("closest")}</p>
+                    <p className="mt-0.5 text-xs text-fg-3">{text("closestHint")}</p>
                   </div>
-                  <span className="text-xs tabular-nums text-fg-3">
-                    기준 {receipt.cataloguePresetIds.length}개
+                  <span className="shrink-0 text-xs tabular-nums text-fg-3">
+                    {text("referenceCount", { count: receipt.cataloguePresetIds.length })}
                   </span>
                 </div>
                 <ol className="divide-y divide-line/60">
@@ -442,7 +445,8 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                     const preset = findStudioVrmAvatarReferencePreset(recommendation.presetId);
                     if (!preset) return null;
                     const previewState = createAvatarForgeState(recommendation.presetId);
-                    const visual = describeStudioVrmAvatarForgeState(previewState);
+                    const visual = describeStudioVrmAvatarForgeState(previewState, undefined, name);
+                    const presetName = name(`preset.${preset.id}.label`);
                     return (
                       <li key={recommendation.presetId} className="py-2.5">
                         <div className="flex items-start gap-2.5">
@@ -451,23 +455,23 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                               state={previewState}
                               variant="compact"
                               showBody
-                              label={`${preset.label} 추천 미리보기`}
+                              label={text("resultPreview", { name: presetName })}
                             />
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-baseline justify-between gap-2">
-                              <p className="truncate text-xs font-extrabold text-fg">
-                                {recommendation.rank}. {preset.label}
+                              <p className="line-clamp-2 text-xs font-extrabold text-fg">
+                                {recommendation.rank}. {presetName}
                               </p>
                               <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold tabular-nums text-fg-3">
-                                {Math.round(recommendation.similarity * 100)}% 유사
+                                {text("similarity", { percent: Math.round(recommendation.similarity * 100) })}
                               </span>
                             </div>
-                            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">{preset.hint}</p>
+                            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">{name(`preset.${preset.id}.hint`)}</p>
                             <div className="mt-1.5 flex flex-wrap gap-1">
-                              {[visual.face, visual.hair, visual.body].map((label) => (
-                                <span key={label} className="rounded-full border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-3">
-                                  {label}
+                              {(["face", "hair", "body"] as const).map((part) => (
+                                <span key={part} className="rounded-full border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-3">
+                                  {visual[part]}
                                 </span>
                               ))}
                             </div>
@@ -477,20 +481,20 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                                 disabled={disabled || busy}
                                 onClick={() => emitSelection(recommendation.presetId, onPreview)}
                                 className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
-                                aria-label={`${preset.label} 프리셋 미리 보기`}
+                                aria-label={text("previewPreset", { name: presetName })}
                               >
                                 <Eye size={14} aria-hidden />
-                                미리 보기
+                                {text("preview")}
                               </button>
                               <button
                                 type="button"
                                 disabled={disabled || busy}
                                 onClick={() => emitSelection(recommendation.presetId, onApply)}
                                 className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft text-xs font-extrabold text-accent transition-colors hover:bg-accent hover:text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
-                                aria-label={`${preset.label} 프리셋 적용`}
+                                aria-label={text("applyPreset", { name: presetName })}
                               >
                                 <Check size={14} aria-hidden />
-                                적용
+                                {text("apply")}
                               </button>
                             </div>
                           </div>
@@ -500,7 +504,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                   })}
                 </ol>
                 <details className="border-t border-line/70 pt-2 text-xs leading-relaxed text-fg-3">
-                  <summary className="min-h-8 cursor-pointer font-semibold text-fg-3">분석 기술 정보</summary>
+                  <summary className="min-h-8 cursor-pointer font-semibold text-fg-3">{text("technical")}</summary>
                   <p className="mt-1 break-all">
                     {receipt.modelId} r{receipt.modelRevision} · model sha256 {receipt.modelSha256.slice(0, 12)}… · catalogue {receipt.catalogueRevision}
                   </p>

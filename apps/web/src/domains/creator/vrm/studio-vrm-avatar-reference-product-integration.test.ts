@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import catalogueRuntimeSource from "./studio-vrm-avatar-reference-catalogue-runtime.ts?raw";
 import productSource from "./studio-vrm-avatar-reference-product.ts?raw";
+import textSource from "./studio-vrm-avatar-reference-i18n.ts?raw";
 import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
 import panelSource from "./StudioVrmAvatarReferenceRecommendationsPanel.tsx?raw";
 import hookSource from "./useStudioVrmAvatarReferenceCatalogue.ts?raw";
@@ -39,8 +40,9 @@ describe("Avatar reference recommendation product wiring", () => {
     expect(catalogueRuntimeSource).toContain('mode: "same-origin"');
     expect(panelSource).toContain("추천 기준 다시 불러오기");
     expect(panelSource).toContain("mediaPipeConsentGranted");
-    expect(panelSource).toContain("이용·성능 메타데이터를 처리할 수 있어요");
-    expect(panelSource).toContain("MediaPipe API 약관");
+    for (const id of ["consentDetail", "terms"]) expect(panelSource).toContain(`text("${id}")`);
+    expect(textSource).toContain("이용·성능 메타데이터를 처리할 수 있어요");
+    expect(textSource).toContain("MediaPipe API 약관");
   });
 
   it("keeps preview ephemeral, reversible, and outside full-state persistence", () => {
@@ -52,7 +54,8 @@ describe("Avatar reference recommendation product wiring", () => {
     expect(poserSource).toContain("avatarForgeReferenceCatalogue.catalogueRevision");
     expect(poserSource).toContain("if (avatarForgeReferencePreviewActive) return false");
     expect(poserSource).toContain("onPreviewClear={() => setAvatarForgeReferencePreview(null)}");
-    expect(panelSource).toContain("아직 프로젝트와 되돌리기 기록에는 반영되지 않았어요");
+    expect(panelSource).toContain('text("previewing")');
+    expect(textSource).toContain("아직 프로젝트와 되돌리기 기록에는 반영되지 않았어요");
     expect(productSource).not.toMatch(/localStorage|indexedDB|sessionStorage|FileSystem/u);
   });
 

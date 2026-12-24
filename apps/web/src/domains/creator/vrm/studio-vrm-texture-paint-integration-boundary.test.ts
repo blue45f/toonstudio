@@ -63,8 +63,8 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     expect(panelSource).toContain('id="vrm-character-section-surface"');
     expect(panelSource).toContain('aria-labelledby="vrm-character-subtab-surface"');
     expect(panelSource).toContain("surfaceBrushUnavailableReason");
-    expect(poserSource).toContain("STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON");
-    expect(panelSource).toContain("직접 그리기 지원 범위");
+    expect(poserSource).toContain('paintStatus("brushScope")');
+    expect(panelSource).toContain('text("brushSupport")');
     expect(panelSource).toContain('onSettingsChange({ tool: "surface-brush" })');
     expect(panelSource).not.toContain('onSettingsChange({ tool: "brush" })');
     expect(panelSource).not.toContain("합성 방식");
@@ -409,7 +409,7 @@ describe("Studio VRM texture-paint production integration boundary", () => {
   it("wires one 44px panel eyedropper through the poser and runtime", () => {
     const panelButton = sourceBetween(
       panelSource,
-      'aria-label={eyedropperActive ? "표면 스포이드 취소" : "표면 스포이드"}',
+      'aria-label={text(eyedropperActive ? "eyedropperCancel" : "eyedropper")}',
       '<input',
     );
     const panelWiring = sourceBetween(
@@ -664,7 +664,7 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     expect(poserSource).toContain(
       "모델 표면을 드래그해 직접 그리세요. Ctrl/⌘+Z로 이 텍스처 획을 되돌릴 수 있어요.",
     );
-    expect(poserSource).toContain("STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON");
+    expect(poserSource).toContain('paintStatus("brushScope")');
     expect(poserSource).toContain("texturePaintSurfaceToolSnapshot.message");
   });
 

@@ -13,6 +13,7 @@ import {
   type StudioVrmAvatarReferenceCatalogue,
   type StudioVrmAvatarReferenceRecommendationReceipt,
 } from "./studio-vrm-avatar-reference-recommendation";
+import { hangulTexts, setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { StudioVrmAvatarReferenceRecommendationsPanel } from "./StudioVrmAvatarReferenceRecommendationsPanel";
 
 afterEach(cleanup);
@@ -348,5 +349,36 @@ describe("StudioVrmAvatarReferenceRecommendationsPanel", () => {
     );
     expect(signal?.aborted).toBe(true);
     expect(screen.queryByText("reference.png")).toBeNull();
+  });
+
+  it("추천 결과와 이미 보이는 오류가 고른 언어로 나온다", async () => {
+    const analyzeImage = vi.fn(async () => receipt());
+    const { container } = render(
+      <StudioVrmAvatarReferenceRecommendationsPanel
+        catalogue={catalogue()}
+        runtimeSupported
+        previewingPresetId="natural-short"
+        analyzeImage={analyzeImage}
+        onPreview={vi.fn()}
+        onPreviewClear={vi.fn()}
+        onApply={vi.fn()}
+      />,
+    );
+    upload();
+    expect(await screen.findByText("1. 내추럴 숏")).toBeTruthy();
+    try {
+      setTestLanguage("en");
+      expect(screen.getByText("1. Natural short")).toBeTruthy();
+      expect(hangulTexts(container)).toEqual([]);
+      setTestLanguage("ko");
+      analyzeImage.mockRejectedValueOnce(new StudioVrmAvatarReferenceError("timeout"));
+      upload();
+      expect((await screen.findByRole("alert")).textContent).toContain("시간이 초과");
+      setTestLanguage("en");
+      expect(screen.getByRole("alert").textContent).toBe("Image analysis timed out. Try a smaller image.");
+      expect(hangulTexts(container)).toEqual([]);
+    } finally {
+      setTestLanguage("ko");
+    }
   });
 });

@@ -1,5 +1,8 @@
 import { useId, type ReactNode } from "react";
 
+import { useWardrobeText } from "./studio-vrm-wardrobe-i18n";
+import { useWardrobeNames } from "./studio-vrm-wardrobe-names-i18n";
+
 import type { CostumePreset } from "./studio-vrm-poser-catalogs";
 import type { WardrobeItemDef, WardrobeSet } from "./studio-vrm-wardrobe";
 
@@ -101,8 +104,10 @@ export function StudioVrmWardrobeItemVisual({
   readonly item: WardrobeItemDef;
   readonly className?: string;
 }) {
+  const text = useWardrobeText();
+  const names = useWardrobeNames();
   return (
-    <VisualFrame label={`${item.label} 3D 의상 미리보기`} className={className}>
+    <VisualFrame label={text("itemPreview", { name: names(`item.${item.id}`) })} className={className}>
       {() => (
         <>
           {item.slot === "outer" ? garmentBase(item.defaultColor, outerDetail(item.id, item.defaultColor)) : null}
@@ -134,9 +139,11 @@ export function StudioVrmWardrobeSetVisual({
   readonly set: WardrobeSet;
   readonly className?: string;
 }) {
+  const text = useWardrobeText();
+  const names = useWardrobeNames();
   const colors = resolvedSetColors(set);
   return (
-    <VisualFrame label={`${set.label} 코디 미리보기`} className={className}>
+    <VisualFrame label={text("setPreview", { name: names(`set.${set.id}`) })} className={className}>
       {() => (
         <g stroke="var(--color-line)" strokeWidth="1.8" strokeLinejoin="round">
           <circle cx="48" cy="21" r="10" fill="var(--color-fg-2)" />
@@ -158,9 +165,11 @@ export function StudioVrmCostumePresetVisual({
   readonly preset: CostumePreset;
   readonly className?: string;
 }) {
+  const text = useWardrobeText();
+  const names = useWardrobeNames();
   const colors = preset.colors;
   return (
-    <VisualFrame label={`${preset.name} 색상 프리셋 미리보기`} className={className}>
+    <VisualFrame label={text("costumePreview", { name: names(`costume.${preset.id}`) })} className={className}>
       {() => (
         <g stroke="var(--color-line)" strokeWidth="1.8" strokeLinejoin="round">
           <circle cx="48" cy="24" r="14" fill={colors.face ?? "var(--color-fg-2)"} />

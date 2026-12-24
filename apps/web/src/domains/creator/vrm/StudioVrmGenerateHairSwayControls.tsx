@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
 import { readAvatarForgeVrmAuthoring, withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { useAvatarGenerateText, WRAP_UNLESS_KOREAN } from "./studio-vrm-avatar-generate-i18n";
+import { useAvatarGenerateNames } from "./studio-vrm-avatar-generate-names-i18n";
 import {
   applyStudioVrmHairSwayPreset,
   inheritedStudioVrmHairSwayBones,
@@ -29,10 +31,6 @@ import { StudioVrmForgeRangeControl } from "./StudioVrmForgeRangeControl";
 
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 import type { StudioVrmGenerateHairSwayChain } from "./studio-vrm-generate-recipe";
-
-function groupLabel(id: StudioVrmHairSwayGroupId): string {
-  return STUDIO_VRM_HAIR_SWAY_GROUPS.find((group) => group.id === id)?.label ?? id;
-}
 
 function chipClass(selected: boolean): string {
   return `min-h-9 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
@@ -68,6 +66,9 @@ export function StudioVrmGenerateHairSwayControls({
   disabled = false,
   onChange,
 }: StudioVrmGenerateHairSwayControlsProps) {
+  const text = useAvatarGenerateText();
+  const names = useAvatarGenerateNames();
+  const groupLabel = (id: StudioVrmHairSwayGroupId) => names(`swayGroup.${id}`);
   const [scope, setScope] = useState<StudioVrmHairSwayScope>("global");
   // 이전 헤어에만 있던 가닥의 조정은 걷어 낸 값에서 편집한다. 그래야 저장되는 가닥 조정이 지금 헤어의
   // 가닥 수를 넘지 않고, 쌓인 조정에 밀려 새 조정이 버려지지 않는다.
@@ -95,8 +96,8 @@ export function StudioVrmGenerateHairSwayControls({
   const scopeHasBraids = scopeChains.some((chain) => chain.kind === "braid");
   const scopeGroup = activeGroup ?? undefined;
   const scopeLabel = selectedChain
-    ? `${groupLabel(selectedChain.group)} ${selectedChain.order}번 가닥`
-    : activeGroup ? groupLabel(activeGroup) : "전체";
+    ? text("strand", { group: groupLabel(selectedChain.group), order: selectedChain.order })
+    : activeGroup ? groupLabel(activeGroup) : text("allHair");
   // 땋은 머리만 있는 범위의 본 수는 그 헤어에 닿지 않아 조정으로 보지 않는다(묶은 머리 → 땋은 머리로 바꾼 경우).
   const chainEdited = (chain: StudioVrmGenerateHairSwayChain) =>
     studioVrmHairSwayPatchApplies(authoring?.chains?.[chain.id], chain.kind !== "braid");
@@ -133,30 +134,30 @@ export function StudioVrmGenerateHairSwayControls({
 
   return (
     <div className="space-y-3" data-studio-vrm-hair-sway="">
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" role="group" aria-label="흔들림 프리셋">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" role="group" aria-label={text("swayPresets")}>
         {STUDIO_VRM_HAIR_SWAY_PRESETS.map((preset) => (
           <button
             key={preset.id}
             type="button"
             disabled={disabled}
             aria-pressed={activePreset === preset.id}
-            title={preset.hint}
+            title={names(`swayPreset.${preset.id}.hint`)}
             data-studio-vrm-hair-sway-preset={preset.id}
             className={`${chipClass(activePreset === preset.id)} text-left`}
             onClick={() => emit(applyStudioVrmHairSwayPreset(authoring, preset.id))}
           >
-            <span className="block">{preset.label}</span>
-            <span className="block truncate text-xs font-semibold text-fg-3">{preset.hint}</span>
+            <span className="block">{names(`swayPreset.${preset.id}`)}</span>
+            <span className={`block truncate text-xs font-semibold text-fg-3 ${WRAP_UNLESS_KOREAN}`}>{names(`swayPreset.${preset.id}.hint`)}</span>
           </button>
         ))}
       </div>
 
       <div className="space-y-1.5">
         <p className="text-xs font-bold text-fg-3">
-          조율 범위 {activePreset === null ? "· 직접 조정 중" : ""}
+          {text("swayScope")} {activePreset === null ? text("swayScopeCustom") : ""}
         </p>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="흔들림 조율 범위">
-          {[{ id: "global" as const, label: "전체" }, ...presentGroups].map((group) => {
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={text("swayScopeGroup")}>
+          {[{ id: "global" as const }, ...presentGroups].map((group) => {
             const selected = group.id === "global" ? activeGroup === null : activeGroup === group.id;
             return (
               <button
@@ -167,11 +168,11 @@ export function StudioVrmGenerateHairSwayControls({
                 className={chipClass(selected)}
                 onClick={() => setScope(group.id)}
               >
-                {group.label}
+                {group.id === "global" ? text("allHair") : groupLabel(group.id)}
                 {group.id !== "global" && groupEdited(group.id) ? (
                   <>
                     <span className="ml-1 inline-block size-1.5 rounded-full bg-accent align-middle" aria-hidden />
-                    <span className="sr-only">(조정됨)</span>
+                    <span className="sr-only">{text("adjustedMark")}</span>
                   </>
                 ) : null}
               </button>
@@ -182,10 +183,10 @@ export function StudioVrmGenerateHairSwayControls({
           <div
             className="flex flex-wrap items-center gap-1.5"
             role="group"
-            aria-label={`${groupLabel(activeGroup)} 가닥별 조율`}
+            aria-label={text("strandsOf", { group: groupLabel(activeGroup) })}
             data-studio-vrm-hair-sway-chains=""
           >
-            <span className="text-xs font-bold text-fg-3">가닥별(화면 왼쪽부터)</span>
+            <span className="text-xs font-bold text-fg-3">{text("strandsHint")}</span>
             <button
               type="button"
               disabled={disabled}
@@ -193,7 +194,7 @@ export function StudioVrmGenerateHairSwayControls({
               className={chipClass(resolvedScope === activeGroup)}
               onClick={() => setScope(activeGroup)}
             >
-              {groupLabel(activeGroup)} 전체
+              {text("wholeGroup", { group: groupLabel(activeGroup) })}
             </button>
             {groupChains.map((chain) => {
               const chainScope = studioVrmHairSwayChainScope(chain.id);
@@ -203,7 +204,7 @@ export function StudioVrmGenerateHairSwayControls({
                   type="button"
                   disabled={disabled}
                   aria-pressed={resolvedScope === chainScope}
-                  aria-label={`${groupLabel(chain.group)} ${chain.order}번 가닥${chainEdited(chain) ? " (조정됨)" : ""}`}
+                  aria-label={text(chainEdited(chain) ? "strandAdjusted" : "strand", { group: groupLabel(chain.group), order: chain.order })}
                   data-studio-vrm-hair-sway-chain={chain.id}
                   className={`${chipClass(resolvedScope === chainScope)} min-w-9`}
                   onClick={() => setScope(chainScope)}
@@ -225,8 +226,8 @@ export function StudioVrmGenerateHairSwayControls({
           return (
             <StudioVrmForgeRangeControl
               key={key}
-              label={`${scopeLabel} ${limit.label}`}
-              hint={limit.hint}
+              label={text("parameterOf", { target: scopeLabel, parameter: names(`swayParam.${key}`) })}
+              hint={names(`swayParam.${key}.hint`)}
               value={values[key]}
               minimum={limit.min}
               maximum={limit.max}
@@ -243,14 +244,14 @@ export function StudioVrmGenerateHairSwayControls({
       <div className="space-y-1.5" data-studio-vrm-hair-sway-structure="">
         {scopeHasStrands ? (
           <StudioVrmForgeRangeControl
-            label={`${scopeLabel} ${STUDIO_VRM_HAIR_SWAY_BONES.label}`}
-            hint={STUDIO_VRM_HAIR_SWAY_BONES.hint}
+            label={text("parameterOf", { target: scopeLabel, parameter: names("swayParam.bones") })}
+            hint={names("swayParam.bones.hint")}
             value={resolveStudioVrmHairSwayScopeBones(authoring, resolvedScope, scopeGroup)}
             minimum={STUDIO_VRM_HAIR_SWAY_BONES.min}
             maximum={STUDIO_VRM_HAIR_SWAY_BONES.max}
             step={STUDIO_VRM_HAIR_SWAY_BONES.step}
             defaultValue={inheritedStudioVrmHairSwayBones(authoring, resolvedScope, scopeGroup)}
-            unit="개"
+            unit={text("bonesUnit")}
             disabled={disabled}
             onChange={(value) => emit(setStudioVrmHairSwayBones(authoring, resolvedScope, value, scopeGroup))}
           />
@@ -267,15 +268,13 @@ export function StudioVrmGenerateHairSwayControls({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
           {selectedChain
-            ? `${scopeLabel} 배율은 전체·묶음 배율 위에 한 번 더 곱해져요.`
+            ? text("swayStrandNote", { scope: scopeLabel })
             : activeGroup
-              ? `${scopeLabel} 배율은 전체 배율 위에 한 번 더 곱해져요.${showStrandChips ? " 가닥 번호를 고르면 그 가닥만 다듬을 수 있어요." : ""}`
-              : "전체 배율은 모든 헤어 가닥에 곱해져요. 묶음을 고르면 그 묶음만 더 다듬을 수 있어요."}
-          {" "}충돌 반경은 가만히 있을 때 이미 머리·몸에 닿아 있는 가닥에는 그 거리까지만 커져, 머리카락이 밀려나지 않아요.
-          {scopeHasStrands
-            ? ` 본 수는 곱하지 않고 가닥 → 묶음 → 전체 순으로 가장 가까운 범위의 값을 써요.${scopeHasBraids ? " 땋은 머리는 구슬 수를 그대로 써요." : ""}`
-            : ""}
-          {" "}생성한 VRM 은 포저 물리에서 바로 흔들려요.
+              ? `${text("swayGroupNote", { scope: scopeLabel })}${showStrandChips ? ` ${text("swayGroupStrandNote")}` : ""}`
+              : text("swayAllNote")}
+          {" "}{text("swayReachNote")}
+          {scopeHasStrands ? ` ${text("swayBonesNote")}${scopeHasBraids ? ` ${text("swayBraidNote")}` : ""}` : ""}
+          {" "}{text("swayPhysicsNote")}
         </p>
         <button
           type="button"
@@ -284,7 +283,7 @@ export function StudioVrmGenerateHairSwayControls({
           onClick={() => emit(resetStudioVrmHairSwayScope(authoring, resolvedScope))}
         >
           <RotateCcw size={12} aria-hidden />
-          {scopeLabel} 자동으로
+          {text("swayAuto", { scope: scopeLabel })}
         </button>
       </div>
     </div>

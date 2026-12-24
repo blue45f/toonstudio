@@ -30,7 +30,6 @@ import {
   STUDIO_VRM_FULL_STATE_MAX_NAME_LENGTH,
 } from "./studio-vrm-creative-sqlite-repository";
 import {
-  STUDIO_VRM_FINGER_LABELS,
   STUDIO_VRM_FINGER_NAMES,
   readStudioVrmFingerCurlDegrees,
 } from "./studio-vrm-finger-curl";
@@ -52,12 +51,10 @@ import {
 import {
   STUDIO_VRM_LIGHTING_QUICK_PRESETS,
 } from "./studio-vrm-poser-ux";
+import { useSceneStagingName, useSceneStagingText } from "./studio-vrm-scene-staging-i18n";
 import {
   StudioVrmBroadcastPreviewPanel,
 } from "./StudioVrmBroadcastPreview";
-import type {
-  LightingTone,
-} from "./StudioVrmLighting";
 import {
   CONTROL_BUTTON,
 } from "./StudioVrmPoserTypes";
@@ -75,6 +72,8 @@ import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 
 export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
   const t = useT();
+  const text = useSceneStagingText();
+  const nameOf = useSceneStagingName();
   const {
     error,
     vrm,
@@ -146,7 +145,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
               <section hidden={hideOnTab("scene")}>
                 <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-fg">
                   <Camera size={15} className="text-accent" aria-hidden />
-                  카메라
+                  {text("camera")}
                 </h3>
                 <div className="grid grid-cols-4 gap-2">
                   {CAMERA_PRESETS.map((preset) => (
@@ -161,7 +160,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                       )}
                       onClick={() => setActiveCameraId(preset.id)}
                     >
-                      {preset.label}
+                      {nameOf(`camera.${preset.id}`)}
                     </button>
                   ))}
                 </div>
@@ -169,13 +168,13 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   <span className="flex items-center justify-between gap-3 text-xs font-semibold text-fg-2">
                     <span className="flex items-center gap-1.5">
                       <RotateCcw size={14} className="text-accent" aria-hidden />
-                      캐릭터 회전
+                      {text("characterRotation")}
                     </span>
                     <span className="numeral text-fg-3">{Math.round(THREE.MathUtils.radToDeg(bodyRotation))}°</span>
                   </span>
                   <input
                     className="mt-3 w-full accent-accent"
-                    aria-label="캐릭터 회전"
+                    aria-label={text("characterRotation")}
                     disabled={!vrm}
                     max="180"
                     min="-180"
@@ -190,42 +189,37 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
               <section hidden={hideOnTab("scene")} className="mt-4">
                 <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-fg">
                   <Layers size={15} className="text-accent" aria-hidden />
-                  조명 연출
+                  {text("lighting")}
                 </h3>
                 <div className="grid grid-cols-4 gap-2">
-                  {[
-                    { id: "morning", label: "아침" },
-                    { id: "sunset", label: "노을" },
-                    { id: "night", label: "밤" },
-                    { id: "studio", label: "스튜디오" },
-                  ].map((preset) => (
+                  {(["morning", "sunset", "night", "studio"] as const).map((tone) => (
                     <button
-                      key={preset.id}
+                      key={tone}
                       type="button"
                       className={cx(
                         CONTROL_BUTTON,
-                        lightingTone === preset.id
+                        lightingTone === tone
                           ? "border-accent/55 bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
                       )}
-                      onClick={() => setLightingTone(preset.id as LightingTone)}
+                      onClick={() => setLightingTone(tone)}
                     >
-                      {preset.label}
+                      {text(`tone_${tone}`)}
                     </button>
                   ))}
                 </div>
-                <p className="mb-1.5 mt-3 text-xs font-semibold text-fg-3">퀵 라이팅</p>
+                <p className="mb-1.5 mt-3 text-xs font-semibold text-fg-3">{text("quickLighting")}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {STUDIO_VRM_LIGHTING_QUICK_PRESETS.map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
-                      title={preset.hint}
+                      title={nameOf(`quickLightHint.${preset.id}`)}
                       className="min-h-[3rem] rounded-xl border border-line bg-card px-3 py-2 text-left transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       onClick={() => applyLightingQuickPreset(preset.id)}
                     >
-                      <span className="block text-xs font-bold text-fg">{preset.label}</span>
-                      <span className="mt-0.5 block text-xs leading-snug text-fg-3">{preset.hint}</span>
+                      <span className="block text-xs font-bold text-fg">{nameOf(`quickLight.${preset.id}`)}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-fg-3">{nameOf(`quickLightHint.${preset.id}`)}</span>
                     </button>
                   ))}
                 </div>
@@ -248,25 +242,25 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
               <details hidden={hideOnTab("scene")} className="group mt-4 rounded-xl border border-line bg-card/45 p-3">
                 <summary className="mb-3 flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
                   <Sliders size={15} className="text-accent" aria-hidden />
-                  세부 조정 · 상태 저장
+                  {text("details")}
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 <div className="space-y-3.5">
                   {/* 조명 미세 조정 */}
                   <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-fg-3">조명 미세 조정</p>
+                    <p className="text-xs font-semibold text-fg-3">{text("lightingFine")}</p>
                     <label className="flex items-center gap-2 text-xs text-fg-2">
-                      <span className="w-12 shrink-0 font-medium">밝기</span>
+                      <span className="min-w-12 shrink-0 font-medium">{text("brightness")}</span>
                       <input type="range" min="0.2" max="3" step="0.05" value={lighting.intensity} onChange={e => setLighting((l: LightingParams) => ({...l, intensity: parseFloat(e.target.value)}))} className="h-2 flex-1 accent-accent" />
                       <span className="w-11 shrink-0 text-right tabular-nums text-fg-3">{lighting.intensity.toFixed(1)}</span>
                     </label>
                     <label className="flex items-center gap-2 text-xs text-fg-2">
-                      <span className="w-12 shrink-0 font-medium">색온도</span>
+                      <span className="min-w-12 shrink-0 font-medium">{text("colorTemperature")}</span>
                       <input type="range" min="0" max="1" step="0.05" value={lighting.colorTemp} onChange={e => setLighting((l: LightingParams) => ({...l, colorTemp: parseFloat(e.target.value)}))} className="h-2 flex-1 accent-accent" />
-                      <span className="w-11 shrink-0 text-right tabular-nums text-fg-3">{lighting.colorTemp < 0.45 ? "차갑게" : lighting.colorTemp > 0.55 ? "따뜻하게" : "중간"}</span>
+                      <span className="w-11 shrink-0 text-right tabular-nums text-fg-3">{text(lighting.colorTemp < 0.45 ? "cool" : lighting.colorTemp > 0.55 ? "warm" : "neutral")}</span>
                     </label>
                     <label className="flex items-center gap-2 text-xs text-fg-2">
-                      <span className="w-12 shrink-0 font-medium">방향</span>
+                      <span className="min-w-12 shrink-0 font-medium">{text("direction")}</span>
                       <input type="range" min="-180" max="180" step="5" value={lighting.directionDeg} onChange={e => setLighting((l: LightingParams) => ({...l, directionDeg: parseFloat(e.target.value)}))} className="h-2 flex-1 accent-accent" />
                       <span className="w-11 shrink-0 text-right tabular-nums text-fg-3">{Math.round(lighting.directionDeg)}°</span>
                     </label>
@@ -274,9 +268,9 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
 
                   {/* 배경 환경 */}
                   <div className="space-y-1.5 border-t border-line/45 pt-3">
-                    <p className="text-xs font-semibold text-fg-3">배경 환경</p>
+                    <p className="text-xs font-semibold text-fg-3">{text("environment")}</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {ENV_VARIANTS.map(({ id, label }) => (
+                      {ENV_VARIANTS.map(({ id }) => (
                         <button
                           key={id}
                           type="button"
@@ -286,7 +280,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                             envVariant === id ? "border-accent/55 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
                           )}
                         >
-                          {label}
+                          {nameOf(`environment.${id}`)}
                         </button>
                       ))}
                     </div>
@@ -299,23 +293,22 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                         className="mt-0.5 size-4 accent-accent"
                       />
                       <span className="block text-xs font-bold text-fg">
-                        캐릭터만 투명 추출
+                        {text("transparent")}
                         <span className="mt-0.5 block text-xs font-normal leading-relaxed text-fg-3">
-                          삽입 PNG에서 바닥·벽 환경을 빼고 캐릭터(및 소품)만 남겨요. 끄면 단색
-                          배경색으로 불투명하게 넣어요.
+                          {text("transparentHint")}
                         </span>
                       </span>
                     </label>
                     {!transparentBackground && (
                       <label className="mt-1.5 flex items-center gap-2 text-xs text-fg-2">
-                        <span className="w-14 shrink-0 font-medium">배경색</span>
+                        <span className="min-w-14 shrink-0 font-medium">{text("backgroundColor")}</span>
                         <input
                           type="color"
                           value={insertBackgroundColor}
                           disabled={isCapturing || isSharingPose || isThumbnailCapturing}
                           onChange={(event) => setInsertBackgroundColor(event.target.value)}
                           className="h-8 w-12 cursor-pointer rounded border border-line bg-card p-0.5"
-                          aria-label="삽입 배경색"
+                          aria-label={text("insertBackgroundColor")}
                         />
                         <span className="tabular-nums text-fg-3">{insertBackgroundColor}</span>
                       </label>
@@ -326,9 +319,9 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   <div className="space-y-3 border-t border-line/45 pt-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-semibold text-fg-3">손 모양 정밀 편집</p>
+                        <p className="text-xs font-semibold text-fg-3">{text("handShape")}</p>
                         <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                          손가락을 각각 굽히고 실제 손·소품 접촉을 확대해서 확인해요.
+                          {text("handShapeHint")}
                         </p>
                       </div>
                       <div className="grid shrink-0 grid-cols-2 gap-1">
@@ -345,7 +338,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                               : "border-line bg-card text-fg-2 hover:bg-accent-soft hover:text-accent",
                           )}
                         >
-                          왼손 확대
+                          {text("zoomLeftHand")}
                         </button>
                         <button
                           type="button"
@@ -360,21 +353,21 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                               : "border-line bg-card text-fg-2 hover:bg-accent-soft hover:text-accent",
                           )}
                         >
-                          오른손 확대
+                          {text("zoomRightHand")}
                         </button>
                       </div>
                     </div>
                     {(["left", "right"] as const).map((side) => (
                       <div key={side} className="rounded-xl border border-line/70 bg-panel/35 p-2.5">
                         <p className="text-xs font-bold text-fg-2">
-                          {side === "left" ? "왼손" : "오른손"}
+                          {text(`hand_${side}`)}
                         </p>
                         <div className="mt-2 space-y-1.5">
                           {STUDIO_VRM_FINGER_NAMES.map((finger) => {
                             const degrees = readStudioVrmFingerCurlDegrees(fingerEdits, side, finger);
                             return (
                               <label key={finger} className="flex min-h-10 items-center gap-2 text-xs text-fg-2">
-                                <span className="w-10 shrink-0 font-medium">{STUDIO_VRM_FINGER_LABELS[finger]}</span>
+                                <span className="w-10 shrink-0 font-medium">{nameOf(`finger.${finger}`)}</span>
                                 <input
                                   type="range"
                                   min="0"
@@ -382,7 +375,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                                   step="1"
                                   value={degrees}
                                   disabled={!vrm || webcamActive}
-                                  aria-label={`${side === "left" ? "왼손" : "오른손"} ${STUDIO_VRM_FINGER_LABELS[finger]} 굽힘`}
+                                  aria-label={text("fingerBend", { hand: text(`hand_${side}`), finger: nameOf(`finger.${finger}`) })}
                                   onChange={(event) => updateFingerCurl(side, Number(event.target.value), finger)}
                                   className="h-2 flex-1 accent-accent disabled:opacity-45"
                                 />
@@ -403,7 +396,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                                 "border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg",
                               )}
                             >
-                              {preset.label}
+                              {nameOf(`handShape.${preset.id}`)}
                             </button>
                           ))}
                         </div>
@@ -418,25 +411,25 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                         "border-line bg-card px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-accent",
                       )}
                     >
-                      양손 손가락 초기화
+                      {text("resetFingers")}
                     </button>
                   </div>
 
                   {/* 전체 상태 저장 · 불러오기 */}
                   <div className="space-y-2 border-t border-line/45 pt-3">
-                    <p className="text-xs font-semibold text-fg-3">전체 상태 저장 · 불러오기</p>
-                    <p className="text-xs leading-relaxed text-fg-3">포즈 · 비율 · 손가락 · 의상 · 조명 · 소품을 한 번에 저장하고 불러와요.</p>
+                    <p className="text-xs font-semibold text-fg-3">{text("fullState")}</p>
+                    <p className="text-xs leading-relaxed text-fg-3">{text("fullStateHint")}</p>
                     {vrmCreativePersistenceStatus === "memory" ? (
                       <p className="text-xs leading-relaxed text-warn">
-                        현재 탭 메모리 임시 · 새로고침 시 저장되지 않은 전체 상태가 사라져요.
+                        {text("memoryOnly")}
                       </p>
                     ) : null}
                     <div className="flex gap-1.5">
                       <input
                         value={fullStateName}
                         onChange={(event) => setFullStateName(event.target.value)}
-                        placeholder="상태 이름"
-                        aria-label="저장할 3D 캐릭터 상태 이름"
+                        placeholder={text("stateName")}
+                        aria-label={text("stateNameLabel")}
                         maxLength={STUDIO_VRM_FULL_STATE_MAX_NAME_LENGTH}
                         disabled={vrmCreativeReadOnly}
                         className="min-w-0 flex-1 rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -447,12 +440,12 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                         disabled={vrmCreativeReadOnly}
                         className="shrink-0 rounded-lg border border-accent/30 bg-accent-soft/40 px-3 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent-soft disabled:opacity-45"
                       >
-                        저장
+                        {text("save")}
                       </button>
                     </div>
                     <div className="flex gap-1.5">
-                      <button type="button" onClick={handleCopyFullState} className="flex-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg">복사</button>
-                      <button type="button" onClick={handlePasteFullState} className="flex-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg">붙여넣기</button>
+                      <button type="button" onClick={handleCopyFullState} className="flex-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg">{text("copy")}</button>
+                      <button type="button" onClick={handlePasteFullState} className="flex-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg">{text("paste")}</button>
                     </div>
                     {Object.keys(savedFullStates).length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -470,7 +463,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                               disabled={vrmCreativeReadOnly}
                               onClick={() => handleDeleteFullLocal(name)}
                               className="grid size-7 place-items-center border-l border-line text-fg-3 hover:text-bad disabled:opacity-45"
-                              aria-label={`${name} 전체 포저 상태 삭제`}
+                              aria-label={text("deleteState", { name })}
                             >
                               <Trash2 size={11} aria-hidden />
                             </button>
@@ -486,27 +479,27 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
               <details hidden={hideOnTab("pose")} className="group mt-4 rounded-xl border border-line bg-card/45 p-3">
                 <summary className="mb-2 flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
                   <Compass size={15} className="text-accent" aria-hidden />
-                  생동감 연출 (대기 모션)
+                  {text("idleMotion")}
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
-                  캐릭터가 정지해 있지 않고 자연스럽게 숨을 쉬고 눈을 깜빡이도록 설정하여 씬을 생생하게 연출해요.
+                  {text("idleMotionHint")}
                 </p>
                 <div className="flex items-center justify-between text-xs text-fg-2 bg-card/40 border border-line/60 rounded-lg p-2.5">
-                  <span className="font-semibold">자연스러운 대기 모션 (숨쉬기 & 눈 깜빡임)</span>
+                  <span className="font-semibold">{text("idleMotionToggle")}</span>
                   <input
                     type="checkbox"
                     className="accent-accent size-4 cursor-pointer"
                     checked={idleAnimation}
                     disabled={webcamActive}
                     onChange={(e) => setIdleAnimation(e.target.checked)}
-                    title={webcamActive ? "웹캠 트래킹 중에는 비활성화돼요" : "대기 애니메이션 토글"}
+                    title={text(webcamActive ? "idleMotionLocked" : "idleMotionToggleHint")}
                   />
                 </div>
                 {webcamActive && (
                   <p className="mt-1.5 flex items-start gap-1.5 text-xs font-semibold leading-relaxed text-accent">
                     <Info size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden />
-                    <span>웹캠 실시간 페이스 트래킹이 활성화되어 대기 모션이 자동으로 일시 중지됐어요.</span>
+                    <span>{text("idleMotionPaused")}</span>
                   </p>
                 )}
                 <StudioVrmMotionClipSection
@@ -535,7 +528,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
               <details hidden={hideOnCharacterSection("appearance")} className="group mt-4 rounded-xl border border-line bg-card/45 p-3">
                 <summary className="mb-2 flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
                   <Sliders size={15} className="text-accent" aria-hidden />
-                  의상 분리 · 부분 채색
+                  {text("outfitParts")}
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 {costumeMeshes.length === 0 ? (
@@ -545,21 +538,21 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                 ) : (
                   <>
                     <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
-                      탐지된 의상 메시를 슬롯별로 표시/숨김 토글하거나 색을 바꿔요. 피부, 얼굴, 머리는 보호돼요.
+                      {text("outfitPartsHint")}
                     </p>
                     {(Object.keys(COSTUME_SLOT_LABELS) as CostumeSlot[]).map((slot) => {
                       const meshesInSlot = costumeMeshes.filter((m: StudioVrmCostumeMeshEntry) => m.slot === slot);
                       if (meshesInSlot.length === 0) return null;
                       return (
                         <div key={slot} className="mb-3 border-b border-line/35 pb-2.5 last:border-0">
-                          <div className="mb-1.5 flex items-center justify-between gap-2">
-                            <p className="text-xs font-bold text-fg-2">{COSTUME_SLOT_LABELS[slot]}</p>
+                          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-bold text-fg-2">{nameOf(`slot.${slot}`)}</p>
                             <div className="flex items-center gap-1">
                               {COSTUME_PALETTES.slice(0, 6).map((pal) => (
                                 <button
                                   key={pal.id}
                                   type="button"
-                                  title={`${pal.label} (${COSTUME_SLOT_LABELS[slot]} 전체)`}
+                                  title={text("colorWholeSlot", { color: nameOf(`palette.${pal.id}`), slot: nameOf(`slot.${slot}`) })}
                                   className="size-4 rounded-full border border-line/70"
                                   style={{ backgroundColor: pal.color }}
                                   onClick={() => recolorCostumeSlot(slot, pal.color)}
@@ -579,14 +572,14 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                                     <button
                                       type="button"
                                       disabled={autoHidden}
-                                      title={autoHidden ? "몸 맞춤 워드로브가 같은 부위의 원본 의상을 자동으로 숨겼어요." : undefined}
+                                      title={autoHidden ? text("autoHiddenHint") : undefined}
                                       className={cx(
                                         "rounded px-1.5 py-0.5 text-xs font-semibold transition-colors disabled:cursor-help",
                                         hidden || autoHidden ? "bg-card text-fg-3 line-through" : "bg-accent-soft text-accent"
                                       )}
                                       onClick={() => toggleCostumeMesh(entry.key)}
                                     >
-                                      {autoHidden ? "자동 숨김" : hidden ? "숨김" : "표시"}
+                                      {text(autoHidden ? "autoHidden" : hidden ? "hidden" : "shown")}
                                     </button>
                                     <span className="flex-1 truncate text-xs text-fg-2" title={entry.label}>
                                       {entry.label}
@@ -596,7 +589,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                                       className="text-xs text-fg-3 hover:underline"
                                       onClick={() => setSelectedCostumeKey(isOpen ? null : entry.key)}
                                     >
-                                      색상
+                                      {text("color")}
                                     </button>
                                   </div>
                                   {isOpen && (
@@ -604,7 +597,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                                       <input
                                         type="color"
                                         value={recolor ?? "#ffffff"}
-                                        aria-label={`${entry.label} 의상 색상`}
+                                        aria-label={text("partColor", { part: entry.label })}
                                         onChange={(e) => recolorCostumeMesh(entry.key, e.target.value)}
                                         className="size-6 cursor-pointer rounded border border-line bg-transparent p-0"
                                       />
@@ -613,7 +606,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                                         className="rounded border border-line bg-card px-2 py-0.5 text-xs text-fg-2 hover:bg-raised"
                                         onClick={() => recolorCostumeMesh(entry.key, null)}
                                       >
-                                        원래 색
+                                        {text("originalColor")}
                                       </button>
                                     </div>
                                   )}
@@ -629,7 +622,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                       className="mt-1 w-full rounded-lg border border-line bg-card py-1.5 text-xs text-fg hover:bg-raised"
                       onClick={resetCostume}
                     >
-                      의상 초기화
+                      {text("resetOutfit")}
                     </button>
                   </>
                 )}
@@ -639,11 +632,11 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
               <details hidden={hideOnCharacterSection("appearance")} className="group mt-4 rounded-xl border border-line bg-card/45 p-3">
                 <summary className="mb-2 flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
                   <Paintbrush size={15} className="text-accent" aria-hidden />
-                  재질 효과 (그림자 · 외곽선 · 림라이트)
+                  {text("material")}
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 <p className="mb-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-                  원래 색은 그대로 두고 만화 명암·외곽선·역광 분위기만 바꿔 보세요. (만화 재질 전용)
+                  {text("materialHint")}
                 </p>
                 {!hasMToonMaterial ? (
                   <p className="rounded-lg border border-dashed border-line/70 bg-card/40 px-2.5 py-2 text-xs text-fg-3">
@@ -651,13 +644,13 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="명암 분위기 빠른 선택">
-                      {[
-                        { id: "crisp", label: "또렷 웹툰", light: "#fff8f2", shade: "#8b98b8", rim: "#ffffff", outline: "#27272a", rimInt: 0.25 },
-                        { id: "soft", label: "부드러운", light: "#fef6ee", shade: "#c4b5b0", rim: "#ffe4cc", outline: "#52525b", rimInt: 0.15 },
-                        { id: "rim", label: "역광 강조", light: "#dbeafe", shade: "#334155", rim: "#38bdf8", outline: "#0f172a", rimInt: 0.8 },
-                        { id: "sunset", label: "따뜻 노을", light: "#ffedd5", shade: "#7c5878", rim: "#fb923c", outline: "#431407", rimInt: 0.6 },
-                      ].map((mood) => (
+                    <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={text("moods")}>
+                      {([
+                        { id: "crisp", light: "#fff8f2", shade: "#8b98b8", rim: "#ffffff", outline: "#27272a", rimInt: 0.25 },
+                        { id: "soft", light: "#fef6ee", shade: "#c4b5b0", rim: "#ffe4cc", outline: "#52525b", rimInt: 0.15 },
+                        { id: "rim", light: "#dbeafe", shade: "#334155", rim: "#38bdf8", outline: "#0f172a", rimInt: 0.8 },
+                        { id: "sunset", light: "#ffedd5", shade: "#7c5878", rim: "#fb923c", outline: "#431407", rimInt: 0.6 },
+                      ] as const).map((mood) => (
                         <button
                           key={mood.id}
                           type="button"
@@ -683,41 +676,36 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                             </defs>
                             <circle cx="12" cy="12" r="9.5" fill={`url(#mood-sphere-${mood.id})`} stroke={mood.outline} strokeWidth="1.3" />
                           </svg>
-                          <span className="truncate">{mood.label}</span>
+                          <span className="line-clamp-2 text-center">{text(`mood_${mood.id}`)}</span>
                         </button>
                       ))}
                     </div>
-                    {[
-                      { key: "shadeColor" as const, label: "그림자 색" },
-                      { key: "outlineColor" as const, label: "외곽선 색" },
-                      { key: "rimColor" as const, label: "림 라이트 색" },
-                      { key: "emissiveColor" as const, label: "발광 색" },
-                    ].map((row) => (
-                      <div key={row.key} className="flex items-center gap-2">
-                        <span className="w-16 shrink-0 text-xs font-semibold text-fg-2">{row.label}</span>
+                    {(["shadeColor", "outlineColor", "rimColor", "emissiveColor"] as const).map((colorKey) => (
+                      <div key={colorKey} className="flex items-center gap-2">
+                        <span className="w-16 shrink-0 text-xs font-semibold text-fg-2">{text(colorKey)}</span>
                         <input
                           type="color"
-                          value={materialFx[row.key] ?? "#ffffff"}
+                          value={materialFx[colorKey] ?? "#ffffff"}
                           disabled={!vrm}
-                          aria-label={row.label}
+                          aria-label={text(colorKey)}
                           onChange={(e) => {
                             const hex = e.target.value;
-                            setMaterialFx((prev: VrmMaterialFx) => ({ ...prev, [row.key]: hex }));
+                            setMaterialFx((prev: VrmMaterialFx) => ({ ...prev, [colorKey]: hex }));
                           }}
                           className="size-6 cursor-pointer rounded border border-line bg-transparent p-0"
                         />
                         <button
                           type="button"
-                          disabled={!vrm || !materialFx[row.key]}
-                          onClick={() => setMaterialFx((prev: VrmMaterialFx) => ({ ...prev, [row.key]: null }))}
+                          disabled={!vrm || !materialFx[colorKey]}
+                          onClick={() => setMaterialFx((prev: VrmMaterialFx) => ({ ...prev, [colorKey]: null }))}
                           className="rounded border border-line bg-card px-2 py-0.5 text-xs text-fg-2 hover:bg-raised disabled:opacity-40"
                         >
-                          끄기
+                          {text("turnOff")}
                         </button>
                       </div>
                     ))}
                     <label className="flex items-center gap-2 text-xs text-fg-3">
-                      <span className="w-16 shrink-0 font-semibold text-fg-2">림 강도</span>
+                      <span className="w-16 shrink-0 font-semibold text-fg-2">{text("rimIntensity")}</span>
                       <input
                         type="range"
                         min="0"
@@ -730,7 +718,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                       />
                     </label>
                     <label className="flex items-center gap-2 text-xs text-fg-3">
-                      <span className="w-16 shrink-0 font-semibold text-fg-2">발광 강도</span>
+                      <span className="w-16 shrink-0 font-semibold text-fg-2">{text("emissiveIntensity")}</span>
                       <input
                         type="range"
                         min="0"
@@ -753,7 +741,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                     if (vrmRef.current) applyVrmMaterialFx(vrmRef.current, DEFAULT_VRM_MATERIAL_FX);
                   }}
                 >
-                  재질 효과 초기화
+                  {text("resetMaterial")}
                 </button>
               </details>
 

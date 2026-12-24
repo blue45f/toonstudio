@@ -31,7 +31,7 @@ describe("Studio VRM portable pose-material production boundary", () => {
     expect(poserSource).toContain("lockedBones: portableLockedPoseBones()");
     expect(poserSource).toContain("...(strength !== undefined ? { strength } : {})");
     expect(poserSource).toContain('const poseId = `pose-material:${result.materialId}`');
-    expect(panelSource).toContain("적용 강도");
+    expect(panelSource).toContain('aria-label={text("strength")}');
     expect(panelSource).toContain("onApply(material, scope, applyStrength)");
   });
 

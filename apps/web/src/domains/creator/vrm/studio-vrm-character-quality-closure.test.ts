@@ -12,6 +12,7 @@ import { resolveStudioVrmHeadFit } from "./studio-vrm-head-fit";
 const semantic = readFileSync(new URL("./studio-vrm-semantic-face-morph.ts", import.meta.url), "utf8");
 const adaptive = readFileSync(new URL("./studio-vrm-adaptive-face-deformer.ts", import.meta.url), "utf8");
 const panel = readFileSync(new URL("./StudioVrmAvatarForgePanel.tsx", import.meta.url), "utf8");
+const forgeTexts = readFileSync(new URL("./studio-vrm-avatar-forge-i18n.ts", import.meta.url), "utf8");
 
 function measureCapHairline(style: "short" | "pixie") {
   const state = applyAvatarForgeHairStyleRecipe(createAvatarForgeState(), style);
@@ -119,8 +120,9 @@ describe("VRM character quality closure", () => {
 
   it("exposes a three-stop palette and honest provider labels", () => {
     expect(panel).toContain("shadowColor");
-    expect(panel).toContain("적응형 얼굴 디테일");
-    expect(panel).toContain("모델 morph");
-    expect(panel).toContain("적응형 mesh");
+    for (const id of ["faceMorphs", "nativeMorph", "adaptiveMesh"]) expect(panel).toContain(`text("${id}"`);
+    expect(forgeTexts).toContain("적응형 얼굴 디테일");
+    expect(forgeTexts).toContain("모델 morph");
+    expect(forgeTexts).toContain("적응형 mesh");
   });
 });

@@ -2,6 +2,8 @@ import { useRef, type KeyboardEvent } from "react";
 
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
 import { readAvatarForgeVrmAuthoring, withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { useAvatarGenerateText } from "./studio-vrm-avatar-generate-i18n";
+import { useAvatarGenerateNames } from "./studio-vrm-avatar-generate-names-i18n";
 import {
   resolveStudioVrmSkirtParam,
   setStudioVrmSkirtParam,
@@ -15,9 +17,9 @@ import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 
 type BottomsChoice = "fitted" | "skirt";
 
-const BOTTOMS_CHOICES: readonly { readonly id: BottomsChoice; readonly label: string; readonly hint: string }[] = [
-  { id: "fitted", label: "기본 하의", hint: "몸에 붙는 짧은 하의예요." },
-  { id: "skirt", label: "치마", hint: "허리에서 퍼지고 걸음에 맞춰 흔들려요." },
+const BOTTOMS_CHOICES: readonly { readonly id: BottomsChoice; readonly label: "fittedBottom" | "skirt"; readonly hint: "fittedBottomHint" | "skirtHint" }[] = [
+  { id: "fitted", label: "fittedBottom", hint: "fittedBottomHint" },
+  { id: "skirt", label: "skirt", hint: "skirtHint" },
 ];
 
 const SKIRT_PARAM_KEYS: readonly StudioVrmSkirtParamKey[] = ["length", "flare"];
@@ -49,6 +51,8 @@ export function StudioVrmGenerateOutfitControls({
   disabled = false,
   onChange,
 }: StudioVrmGenerateOutfitControlsProps) {
+  const text = useAvatarGenerateText();
+  const names = useAvatarGenerateNames();
   const outfit = readAvatarForgeVrmAuthoring(state)?.outfit;
   const skirt = outfit?.bottoms;
   const choice: BottomsChoice = skirt ? "skirt" : "fitted";
@@ -82,7 +86,7 @@ export function StudioVrmGenerateOutfitControls({
 
   return (
     <div className="space-y-3" data-studio-vrm-outfit="">
-      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="하의 종류">
+      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={text("bottomTypes")}>
         {BOTTOMS_CHOICES.map((option, index) => {
           const selected = option.id === choice;
           return (
@@ -101,8 +105,8 @@ export function StudioVrmGenerateOutfitControls({
               onClick={() => choose(option.id)}
               onKeyDown={(event) => moveWithKeys(event, index)}
             >
-              <span className="block">{option.label}</span>
-              <span className="block text-xs font-semibold text-fg-3">{option.hint}</span>
+              <span className="block">{text(option.label)}</span>
+              <span className="block text-xs font-semibold text-fg-3">{text(option.hint)}</span>
             </button>
           );
         })}
@@ -116,8 +120,8 @@ export function StudioVrmGenerateOutfitControls({
               return (
                 <StudioVrmForgeRangeControl
                   key={key}
-                  label={limit.label}
-                  hint={limit.hint}
+                  label={names(`skirt.${key}`)}
+                  hint={names(`skirt.${key}.hint`)}
                   value={resolveStudioVrmSkirtParam(skirt, key)}
                   minimum={limit.min}
                   maximum={limit.max}
@@ -143,14 +147,12 @@ export function StudioVrmGenerateOutfitControls({
             </p>
           )}
           <p className="text-xs leading-relaxed text-fg-3">
-            치마는 허리 둘레 10갈래 스프링본으로 흔들리고 허벅지에 밀려 다리를 비켜 가요. 허벅지를 45° 넘게 드는 자세(포저의 걷기·달리기
-            포즈, 앉기, 발차기, 무릎 들기)에서는 다리가 치마 밖으로 비칠 수 있고, 무릎 들기는 치마가 길수록 더 비쳐요. 생성한 VRM 은 포저
-            물리와 VRM 을 지원하는 다른 앱에서 그대로 흔들려요.
+            {text("skirtNote")}
           </p>
         </>
       ) : (
         <p className="text-xs leading-relaxed text-fg-3">
-          기본 하의는 몸에 붙어 따로 흔들리지 않아요. 치마를 고르면 길이와 퍼짐을 정할 수 있어요.
+          {text("fittedNote")}
         </p>
       )}
     </div>

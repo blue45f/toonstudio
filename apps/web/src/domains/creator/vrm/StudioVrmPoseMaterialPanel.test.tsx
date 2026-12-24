@@ -23,8 +23,10 @@ import {
   type StudioPoseMaterialStorage,
 } from "../character-platform/pose-material-library";
 
+import { hangulTexts, setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { StudioVrmPoseMaterialPanel } from "./StudioVrmPoseMaterialPanel";
 
+import { useI18n } from "@/shared/lib/i18n";
 
 import type { StudioPoseScope } from "./humanoid-bones";
 import type {
@@ -464,5 +466,49 @@ describe("StudioVrmPoseMaterialPanel", () => {
     const finalPayload = vi.mocked(repository.save).mock.calls[1]?.[0];
     expect(new Set(finalPayload?.materials.map((entry) => entry.name)))
       .toEqual(new Set(["첫 소재", "마지막 소재"]));
+  });
+});
+
+describe("포즈 소재 구역의 언어", () => {
+  it("고른 언어가 영어이면 빈 목록 · 저장한 소재 · 적용 결과가 모두 영어로 보인다", () => {
+    const originalLang = useI18n.getState().lang;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    setTestLanguage("en");
+    try {
+      const props = {
+        activeMaterialId: null,
+        storage: new MemoryStorage(),
+        onCapture: materialFromCapture,
+        onApply: (material: StudioPoseMaterial, scope: StudioPoseScope): StudioVrmPoseMaterialApplyResult => ({
+          materialId: material.id,
+          requestedScope: scope,
+          bones: {},
+          fingerEdits: {},
+          appliedBones: ["head"],
+          skippedLocked: ["neck"],
+          skippedOutsideScope: ["hips"],
+          skippedMissing: ["jaw"],
+        }),
+      };
+      const { container, rerender } = render(<StudioVrmPoseMaterialPanel {...props} disabled lockedBoneCount={2} />);
+      expect(hangulTexts(container)).toEqual([]);
+      rerender(<StudioVrmPoseMaterialPanel {...props} disabled={false} lockedBoneCount={0} />);
+      fireEvent.change(screen.getByLabelText("Pose material name"), { target: { value: "Guard" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save current pose as material" }));
+      expect(screen.getByText("Saved “Guard”. Bones: 1.")).toBeTruthy();
+      expect(screen.getByText("Area: full body · Bones: 1")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Delete pose material “Guard”" })).toBeTruthy();
+      expect(hangulTexts(container)).toEqual([]);
+      fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+      expect(screen.getByText(
+        "“Guard” · Bones applied: 1 · Locked, kept: 1 · Not in this model, skipped: 1 · Outside the area, kept: 1",
+      )).toBeTruthy();
+      setTestLanguage("ko");
+      expect(screen.getByText("전신 소재 · 1본")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Guard 포즈 소재 삭제" })).toBeTruthy();
+    } finally {
+      setTestLanguage(originalLang);
+      vi.unstubAllGlobals();
+    }
   });
 });
