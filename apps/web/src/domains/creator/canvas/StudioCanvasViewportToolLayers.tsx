@@ -1,3 +1,5 @@
+import { isStudioPrintFrames } from "@toonstudio/contracts/studio-print-frame";
+import { Suspense } from "react";
 import { Layer, Rect, Circle as KCircle, Line, Shape } from "react-konva/lib/ReactKonvaCore";
 
 import {
@@ -8,12 +10,12 @@ import { StudioBrushCursor } from "../brush/StudioBrushCursor";
 import { StudioLiveTransformLayer } from "../live/StudioLiveTransformLayer";
 import { StudioLiveTransformDraftNode } from "../live/StudioLiveTransformDraftNode";
 import { CANVAS_W } from "../studio-assets";
+import { StudioPrintFrameLayer } from "../studio-page-lazy-ui";
 import { StudioDraftPreviewLayers } from "../workspace/StudioDraftPreviewLayers";
 
 import { isStudioBrushCursorMode } from "./studio-canvas-cursor";
 import { StudioCanvasGuideOverlayLayers } from "./StudioCanvasGuideLayers";
 import { StudioCanvasInteractiveOverlays } from "./StudioCanvasInteractiveOverlays";
-import { StudioPrintFrameLayer } from "./StudioPrintFrameLayer";
 
 import type { RefObject } from "react";
 import type {
@@ -554,7 +556,11 @@ export function StudioCanvasViewportToolLayers({
               quickMaskTintColor={quickMaskTintColor}
               quickMaskTintOpacity={quickMaskTintOpacity}
             />
-            <StudioPrintFrameLayer frames={printFrames} effScale={effScale} isExporting={isExporting} />
+            {!isExporting && isStudioPrintFrames(printFrames) && (
+              <Suspense fallback={null}>
+                <StudioPrintFrameLayer frames={printFrames} effScale={effScale} isExporting={isExporting} />
+              </Suspense>
+            )}
             <StudioCanvasGuideOverlayLayers
               isExporting={isExporting}
               drawingMode={tool === "draw"}

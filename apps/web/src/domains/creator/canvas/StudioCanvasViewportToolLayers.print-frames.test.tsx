@@ -75,16 +75,31 @@ function mount(props: Partial<StudioCanvasViewportToolLayersProps>) {
 }
 
 describe("편집 화면의 재단 안내선", () => {
-  it("맨 위의 안내선 바로 아래에 한 겹으로 얹고, 무대를 떠 낸 그림에는 넣지 않는다", () => {
+  it("처음 불러오는 중 페이지를 떠나도 안내선이 남지 않고, 돌아오면 같은 위치에 나타난다", async () => {
+    const view = mount({ ...idle(), printFrames: undefined });
+    expect(view.layersAt(TRIM_X)).toEqual([]);
+    view.render({ printFrames: FRAMES });
+    view.render({ printFrames: undefined });
+    await vi.dynamicImportSettled();
+    expect(view.layersAt(TRIM_X)).toEqual([]);
+    view.render({ printFrames: FRAMES, isExporting: true });
+    expect(view.layersAt(TRIM_X)).toEqual([]);
+    view.render({ printFrames: FRAMES });
+    await vi.waitFor(() => expect(view.layersAt(TRIM_X)).toHaveLength(1));
+    expect(view.isCaptured(TRIM_X)).toBe(false);
+  });
+  it("맨 위의 안내선 바로 아래에 한 겹으로 얹고, 무대를 떠 낸 그림에는 넣지 않는다", async () => {
     const view = mount({ ...idle(), printFrames: FRAMES, userGuides: [{ id: "guide", type: "v", pos: GUIDE_X }] });
+    await vi.waitFor(() => expect(view.layersAt(TRIM_X)).toHaveLength(1));
     const [frame, ...others] = view.layersAt(TRIM_X);
     expect(others).toEqual([]);
     expect(view.layersAt(GUIDE_X)).toEqual([frame! + 1]);
     expect(view.isCaptured(TRIM_X)).toBe(false);
   });
 
-  it("재단 안내선이 없는 페이지로 옮기거나 내보내는 동안에는 걷고, 돌아오면 다시 얹는다", () => {
+  it("재단 안내선이 없는 페이지로 옮기거나 내보내는 동안에는 걷고, 돌아오면 다시 얹는다", async () => {
     const view = mount({ ...idle(), printFrames: FRAMES });
+    await vi.waitFor(() => expect(view.layersAt(TRIM_X)).toHaveLength(1));
     const shown = view.layersAt(TRIM_X);
     expect(shown).toHaveLength(1);
     for (const change of [{ printFrames: undefined }, { isExporting: true }]) {
@@ -95,7 +110,7 @@ describe("편집 화면의 재단 안내선", () => {
     }
   });
 
-  it("길게 눌러 색을 뽑을 때 안내선은 읽지 않고, 끌고 있는 그림과 아직 원고에 확정하지 않은 획은 읽는다", () => {
+  it("길게 눌러 색을 뽑을 때 안내선은 읽지 않고, 끌고 있는 그림과 아직 원고에 확정하지 않은 획은 읽는다", async () => {
     const draftPreviewStore = new StudioDraftPreviewStore();
     draftPreviewStore.settle(stroke("settled"));
     draftPreviewStore.setActive(stroke("active"));
@@ -108,6 +123,7 @@ describe("편집 화면의 재단 안내선", () => {
       gpuLiveInkPinnedRef: { current: false }, livingInkOverlayVisibleRef: { current: false }, liveInkOverlayRendererRef: { current: inactive },
       liveRetainedMediaOverlayRenderer: inactive, liveDynamicBrushOverlayRenderer: inactive, liveStampOverlayRenderer: inactive, liveWetInkOverlayRenderer: inactive,
     });
+    await vi.waitFor(() => expect(view.layersAt(TRIM_X)).toHaveLength(1));
     const strokes = view.layersAt(STROKE_X);
     expect(strokes).toHaveLength(3);
     expect(view.layersReadByEyedropper()).toEqual([0, singleObjectDragLayerRef.current?.getZIndex(), ...strokes]);
