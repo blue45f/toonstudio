@@ -161,12 +161,19 @@ describe("색보정을 모르는 옛 편집기", () => {
     expect(await receive()).toEqual([page()]);
   });
 
-  it("색보정을 지웠다는 표시만 있는 기록과, 색보정이 든 저장본은 옛 편집기도 그대로 연다", async () => {
+  it("초기화 표시만 있는 기록도 옛 편집기와 교환하지 않되 색보정 저장본은 열린다", async () => {
     const document = sharedByOldEditor();
     publishStudioCrdtSceneGraphDiff(document, [page({ grade: GRADE })], [page()]);
     const api = service(new MemoryStudioCrdtRepository());
-    await api.applyUpdateBytes({ workId: WORK, updateId: crypto.randomUUID(), actorUserId: "editor", data: document.encodeStateAsUpdate(), readerCapabilities: OLD_READERS });
-    expect((await api.syncBytes(WORK, null, OLD_READERS)).requiredReaderCapabilities).toBeUndefined();
+    const update = document.encodeStateAsUpdate();
+    const write = (readerCapabilities: readonly string[]) => api.applyUpdateBytes({ workId: WORK, updateId: crypto.randomUUID(), actorUserId: "editor", data: update, readerCapabilities });
+    await expect(write(OLD_READERS)).rejects.toMatchObject(required);
+    await write(STUDIO_CRDT_READER_CAPABILITIES);
+    await expect(api.syncBytes(WORK, null, OLD_READERS)).rejects.toMatchObject(required);
+    expect(studioCrdtBg3dReaderMetadata(document)).toMatchObject(required);
+    const remote = sharedByOldEditor();
+    const application = { isActive: () => true, apply: () => remote.applyUpdate(update) };
+    expect(() => applyStudioCrdtBg3dReaderUpdate(remote, update, {}, WORK, true, application)).toThrow("최신 편집기");
     // 저장본의 색보정은 처음부터 모든 편집기가 읽고 그렸다.
     expect(() => assertStudioAuthoringReader({ pagesList: [page({ grade: GRADE })] }, OLD_READERS)).not.toThrow();
   });

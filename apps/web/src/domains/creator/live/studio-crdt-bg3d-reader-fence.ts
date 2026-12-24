@@ -128,6 +128,8 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
     || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
     || incomingItems.some((item) => item instanceof Y.Item && (
       /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath|grade)$/.test(item.parentSub ?? "")
+      || item.parentSub === "unset:grade" || item.parentSub === "fillRule"
+      || item.parentSub === null && item.content.getContent().includes("evenodd")
       || studioCrdtLetteringReader(item.parentSub) !== null
       || item.parentSub === null && item.content.getContent().some((value) => value !== null
         && typeof value === "object" && ("generatorVersion" in value || "vertices" in value))));

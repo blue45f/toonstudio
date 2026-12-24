@@ -20,7 +20,9 @@ const READERS = [
   "layer-composite-folder.v1",
   "studio-crdt-lettering-v1",
   "studio-crdt-text-box-v1",
+  "print-guide.v1",
   "studio-crdt-page-grade-v1",
+  "studio-crdt-stroke-fill-rule-v1",
 ];
 describe("원격 공동편집의 6패스 reader 광고", () => {
   it("이 기기의 origin 권위를 원격 서버 요청으로 보내지 않는다", () => {
@@ -34,7 +36,7 @@ describe("원격 공동편집의 6패스 reader 광고", () => {
     expect(createStudioCrdtBinaryUpdateRequest(studioCrdtRemoteReaderRequest({ protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
       workId: "work-1", updateId, clientSequence: 1, update: "AA==", readerCapabilities: [] }))).toMatchObject({ readerCapabilities: STUDIO_CRDT_READER_CAPABILITIES });
   });
-  it.each([CAP, "procedural-svg.v1", "studio-crdt-text-layout-v1", "layer-composite-folder.v1", "studio-crdt-lettering-v1", "studio-crdt-text-box-v1", "studio-crdt-page-grade-v1"])("%s 요구 계약은 binary ACK와 원격 업데이트에 남는다", (reader) => {
+  it.each([CAP, "procedural-svg.v1", "studio-crdt-text-layout-v1", "layer-composite-folder.v1", "studio-crdt-lettering-v1", "studio-crdt-text-box-v1", "print-guide.v1", "studio-crdt-page-grade-v1", "studio-crdt-stroke-fill-rule-v1"])("%s 요구 계약은 binary ACK와 원격 업데이트에 남는다", (reader) => {
     const common = { protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION, wireVersion: 1, workId: "work-1", updateId, serverSequence: "1", requiredReaderCapabilities: [reader] };
     expect(parseStudioCrdtBinaryUpdateAck({ ...common, duplicate: false }, { expectedWorkId: "work-1" })).toMatchObject({ requiredReaderCapabilities: [reader] });
     expect(parseStudioCrdtBinaryRemoteUpdate({ ...common, update: encodeStudioCrdtBinaryEnvelope("update", Uint8Array.of(0)) }, { expectedWorkId: "work-1" })).toMatchObject({ requiredReaderCapabilities: [reader] });
