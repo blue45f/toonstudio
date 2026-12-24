@@ -18,6 +18,8 @@ export interface LineArtSource {
   readonly theme?: SvgExportTheme;
   /** 고른 레이어. 그 안에 획이 있으면 그 획만 담는다. */
   readonly selectedIds: readonly string[];
+  /** 방금 그어 아직 `elements`에 없는 획을 원고에 먼저 넣는다. 부르고 나면 새 목록이 온다. */
+  readonly settleStrokes?: () => void;
 }
 
 export type LineArtCopyResult =

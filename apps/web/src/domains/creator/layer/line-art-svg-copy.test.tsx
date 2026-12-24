@@ -2,7 +2,11 @@
 
 /** «벡터 선화 SVG 복사»가 임시 직선이 아니라 페이지에 실제로 그린 획을 담는지 지킨다. */
 
+import { readFileSync } from "node:fs";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
@@ -70,6 +74,23 @@ describe("벡터 선화 SVG 복사", () => {
     expect(svg).toContain("120 40");
     expect(svg).toContain("260 300");
     expect(svg, "숨긴 획과 이미지, 종이는 넣지 않는다").not.toMatch(/#dead0|<image|<rect/u);
+  }, 60_000);
+
+  it("방금 그어 아직 목록에 없는 획까지 원고에 넣고 나서 담는다", async () => {
+    const JUST_DRAWN = stroke("just-drawn", "#77aa11", [10, 10, 40, 40]);
+    function Page() {
+      const [elements, setElements] = useState<readonly El[]>([HAIR]);
+      return <StudioLayerCompsPanel layers={[]} onApplyComp={vi.fn()} lineArt={{
+        elements, groups: GROUPS, width: 640, height: 900, theme: "classic", selectedIds: [], settleStrokes: () => { flushSync(() => { setElements([HAIR, JUST_DRAWN]); }); },
+      }} />;
+    }
+    const { container } = render(<Page />);
+    await waitFor(() => expect(container.querySelector("details")).toBeTruthy(), { timeout: 10_000 });
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(container.querySelector("details p[role='status']")?.textContent).toContain("(2개 획)"), { timeout: 10_000 });
+    expect(copied[0]).toContain("#77aa11");
+    const shell = readFileSync("apps/web/src/domains/creator/StudioInspectorAsideShell.tsx", "utf8");
+    expect(shell).toContain('settleStrokes: () => handleLayerNavigatorAction({ type: "settle-strokes" })');
   }, 60_000);
 
   it("고른 획이 있으면 그 획만 담는다", async () => {

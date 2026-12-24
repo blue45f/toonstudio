@@ -8,6 +8,7 @@
 import { useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { uid } from "../workspace/studio-id";
 
 import { copyLineArtSvg, lineArtToCopy } from "./line-art-svg-copy";
@@ -81,6 +82,9 @@ export function StudioLayerTemplateDrawer({
     }
   };
 
+  // 방금 그은 획을 원고에 넣으면 이 드로어도 새 목록으로 다시 그려진다. 그 목록으로 복사한다.
+  const latest = useStudioStableHandlers({ copyLineArt: () => { if (lineArt) void handleCopyLineArt(lineArt); } });
+
   return (
     <details className="rounded-lg border border-line/70 bg-card/55 px-2.5 py-1.5 text-xs [word-break:keep-all]">
       <summary
@@ -132,7 +136,10 @@ export function StudioLayerTemplateDrawer({
               title={hasLineArt
                 ? bt("고른 획이 있으면 그 획만, 없으면 이 페이지에 보이는 획을 모두 복사해요.", "Copies the selected strokes, or every visible stroke on this page when none is selected.")
                 : bt("이 페이지에 보이는 획이 없어요.", "There are no visible strokes on this page.")}
-              onClick={() => { void handleCopyLineArt(lineArt); }}
+              onClick={() => {
+                lineArt.settleStrokes?.();
+                latest.copyLineArt();
+              }}
               className={cn(
                 "flex min-h-11 w-full items-center justify-center rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45",
                 STUDIO_EASE,
