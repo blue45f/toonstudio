@@ -157,7 +157,7 @@ describe("끊긴 묶음에서 남은 것", () => {
   const [base, first, second]: readonly Layer[] = [{ color: RED, alpha: 1 }, { color: BLUE, alpha: 0.6 }, { color: GRAY, alpha: 0.5 }];
   const elements = [image("base", base!, 2, 5), erasing(3), clippedImage("first", first!, 4, 5), clippedImage("second", second!, 5, 5)];
 
-  it("기준의 모양을 한 번만 그려, 하나씩 자른 것과 같게 얹는다", () => {
+  it("불투명한 기준에서 기존의 개별 마스크 합성 결과를 지킨다", () => {
     const copies = vi.fn();
     const page = drawPage(elements, [], {
       renderElement: (element, index, options) => { if (options.asMask) copies(element.id); return renderRect(element, index, options); },
@@ -166,14 +166,32 @@ describe("끊긴 묶음에서 남은 것", () => {
     near(page.pixel(5, 2), onPage(base!, first!, second!));
     near(page.pixel(8, 2), PAGE);
     near(page.exportedPixel(5, 2, 2), onPage(base!, first!, second!));
-    // 지우개가 하나, 남은 둘이 함께 하나를 쓴다.
-    expect(copies.mock.calls).toEqual([["base"], ["base"]]);
+    // 지우개가 하나씩, 남은 두 요소도 각각 기준의 모양에 마스크된다.
+    expect(copies.mock.calls).toEqual([["base"], ["base"], ["base"]]);
   });
 
-  it("반투명한 기준에서도 남은 것끼리 먼저 덮은 뒤에 자른다", () => {
-    const [faint, top]: readonly Layer[] = [{ color: RED, alpha: 0.5 }, { color: GRAY, alpha: 1 }];
-    const page = drawPage([image("base", faint!, 2, 5), erasing(3), clippedImage("under", { color: BLUE, alpha: 1 }, 4, 5), clippedImage("top", top!, 4, 5)]);
-    near(page.pixel(5, 2), onPage(faint!, { ...top!, alpha: 0.5 }));
+  it.each([
+    { alpha: 0.8, legacy: [134, 129, 144] },
+    { alpha: 0.5, legacy: [137, 120, 138] },
+    { alpha: 0.2, legacy: [172, 140, 113] },
+  ] as const)("반투명 기준(alpha=$alpha)에서 기존 화면·출력 픽셀을 유지한다", ({ alpha, legacy }) => {
+    const page = drawPage([image("base", { color: RED, alpha }, 2, 5), erasing(3),
+      clippedImage("under", { color: BLUE, alpha: 1 }, 4, 5),
+      clippedImage("top", { color: GRAY, alpha: 1 }, 4, 5)]);
+    // 47c4ad27의 실제 Konva 렌더러에서 측정한 화면/2배 출력 RGBA. 새 마스크의 개별 합성을 보존한다.
+    near(page.pixel(5, 2), legacy);
+    near(page.exportedPixel(5, 2, 2), legacy);
+    near(page.pixel(8, 2), PAGE);
+  });
+
+  it("반투명 기준에서 곱하기 다음의 일반 레이어도 기존 합성을 유지한다", () => {
+    const page = drawPage([image("base", { color: RED, alpha: 0.5 }, 2, 5), erasing(3),
+      clippedImage("shade", { color: GRAY, alpha: 0.6, mode: "multiply" }, 4, 5),
+      clippedImage("under", { color: BLUE, alpha: 1 }, 4, 5),
+      clippedImage("top", { color: WHITE, alpha: 0.7 }, 4, 5)]);
+    near(page.pixel(5, 2), [162, 150, 183]);
+    near(page.exportedPixel(5, 2, 2), [162, 150, 183]);
+    near(page.pixel(8, 2), PAGE);
   });
 
   it("남은 폴더에서 지우는 획도 그 폴더의 그림만 지운다", () => {

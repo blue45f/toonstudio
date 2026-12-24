@@ -6,7 +6,7 @@
  */
 import { Fragment, type ReactNode } from "react";
 
-import { foldStudioClipRuns, type StudioClipRun, type StudioClipRunNode, type StudioClipRunRest } from "../layer/studio-clip-runs";
+import { foldStudioClipRuns, type StudioClipRun, type StudioClipRunNode } from "../layer/studio-clip-runs";
 import { studioLiveAdjustmentRenderRevision, studioRenderTreeComposite, type StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 import { ClipMaskGroup } from "../workspace/ClipMaskGroup";
 import { isStudioBlendPlaneMode } from "./studio-blend-planes";
@@ -48,7 +48,7 @@ function findEraseFolder(
   let found: StudioLiveAdjustmentRenderTree | "cached" | null = null;
   for (const node of foldStudioClipRuns(tree, isDrawn)) {
     const isCached = node.kind === "adjustment" || node.kind === "adjustment-el";
-    const parts = node.kind === "clip-run" ? [node.base, ...node.clipped] : node.kind === "clip-run-rest" ? node.clipped : [node];
+    const parts = node.kind === "clip-run" ? [node.base, ...node.clipped] : [node];
     for (const part of parts) {
       if (!("children" in part)) continue;
       const inside = part.kind === "folder" && part.folder.id === folderId ? part : findEraseFolder(part.children, folderId, isDrawn);
@@ -150,17 +150,9 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
     );
   };
 
-  /** 묶음이 끊긴 뒤에 남은 것을 한 장에 모아 기준의 모양으로 자른다. */
-  const renderRest = (rest: StudioClipRunRest, place: Place): ReactNode => (
-    <ClipMaskGroup key={rest.id} mask={maskOf(rest.clipBase, rest.id)}>
-      {rest.clipped.map((member) => renderBare(member, { ...place, neutral: true, sized: true }))}
-    </ClipMaskGroup>
-  );
-
   /** 클리핑 묶음으로 접고, 묶이지 않는 것만 하나씩 그린다. */
   const renderNodes = (nodes: readonly StudioLiveAdjustmentRenderTree[], place: Place): ReactNode[] =>
     foldStudioClipRuns(nodes, host.isDrawn).map((node) => {
-      if (node.kind === "clip-run-rest") return renderRest(node, place);
       if (node.kind === "clip-run") return layBlended(node.id, studioRenderTreeComposite(node.base), place, (at) => renderRun(node, at));
       return layBlended(node.id, studioRenderTreeComposite(node), place, (at) => renderNode(node, at));
     });
