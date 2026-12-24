@@ -120,7 +120,8 @@ describe("올가미로 고르기", () => {
     expect(canvas.marqueeStartRef.current).toBeNull();
     canvas.release({ x: 180, y: 180 }, { ...finger, finger: 1 });
     canvas.release({ x: 70, y: 30 }, finger);
-    expect(canvas.preview()).toBeNull();
+    // 두 손가락을 떼는 것은 누름이 아니다. 손가락 아래에 있는 요소를 고르지 않는다.
+    expect([canvas.preview(), canvas.selected()]).toEqual([null, []]);
   });
 
   it("오른쪽 단추는 지금처럼 누른 요소를 바로 고른다", () => {
