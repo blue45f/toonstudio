@@ -19,12 +19,12 @@ const SKEW_AXES = [
   {
     key: "skewX",
     name: "가로 기울임 (X)", nameEn: "Horizontal (X)",
-    tip: "윗변을 좌우로 밀어 기울여요. 양수면 오른쪽이에요.", tipEn: "Slides the bottom edge sideways. Positive goes right.",
+    tip: "아랫변을 좌우로 밀어 기울여요. 양수면 오른쪽이에요.", tipEn: "Slides the bottom edge sideways. Positive goes right.",
   },
   {
     key: "skewY",
     name: "세로 기울임 (Y)", nameEn: "Vertical (Y)",
-    tip: "왼변을 위아래로 밀어 기울여요. 양수면 아래쪽이에요.", tipEn: "Slides the right edge up or down. Positive goes down.",
+    tip: "오른쪽 변을 위아래로 밀어 기울여요. 양수면 아래쪽이에요.", tipEn: "Slides the right edge up or down. Positive goes down.",
   },
 ] as const;
 
