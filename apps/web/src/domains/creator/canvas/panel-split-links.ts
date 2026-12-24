@@ -1,5 +1,6 @@
 /** 컷을 둘로 나누면 두 컷이 나눈 컷의 모습과 순서를 이어받고, 그 컷에 연결된 요소를 나뉜 쪽 가운데 하나에 다시 연결한다. */
-import { elBounds } from "../workspace/element-geometry";
+import { isStudioLiveAdjustment } from "../live/live-adjustment";
+import { createStudioPanelResolver, elBounds } from "../workspace/element-geometry";
 
 import { frameAbsolutePolygon, type FrameShape } from "./panel-split";
 
@@ -32,12 +33,24 @@ function distanceToPanel(x: number, y: number, panel: FrameEl): number {
   return isInside ? 0 : distance;
 }
 
-/** 요소의 가운데가 들어 있는 쪽, 두 쪽 사이의 여백이면 가까운 쪽에 연결한다. */
+/**
+ * 요소의 가운데가 들어 있는 쪽, 두 쪽 사이의 여백이면 가까운 쪽에 연결한다.
+ *
+ * 연결해 두지 않은 그림은 놓인 자리로 담을 컷을 찾는다. 컷을 가득 채운 그림은 나누면 가운데가 여백에 놓이거나 반쪽보다 너무 커서 담을
+ * 컷을 잃고 여백까지 덮으므로, 그런 것만 가까운 쪽에 연결한다.
+ */
 export function relinkStudioSplitPanel(
   elements: readonly El[], panelId: string, first: FrameEl, second: FrameEl,
 ): El[] {
+  const was = createStudioPanelResolver(elements);
+  const is = createStudioPanelResolver([...elements.filter(({ id }) => id !== panelId), first, second]);
+  const losesPanel = (element: El): boolean => {
+    if (element.type === "frame" || element.noClip || element.type === "adjustment" || isStudioLiveAdjustment(element) || was(element)?.id !== panelId) return false;
+    const next = is(element)?.id;
+    return next !== first.id && next !== second.id;
+  };
   return elements.map((element) => {
-    if (element.frameClipId !== panelId) return element;
+    if (element.frameClipId !== panelId && !losesPanel(element)) return element;
     const { x, y, w, h } = elBounds(element);
     const isSecond = distanceToPanel(x + w / 2, y + h / 2, second) < distanceToPanel(x + w / 2, y + h / 2, first);
     return { ...element, frameClipId: (isSecond ? second : first).id };

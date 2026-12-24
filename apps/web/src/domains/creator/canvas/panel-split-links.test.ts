@@ -95,6 +95,21 @@ describe("컷을 나눈 뒤의 연결", () => {
   });
 });
 
+describe("컷에 담겨 있던 그림", () => {
+  it.each(WAYS)("$way 가운데가 간격에 놓인 그림도 가까운 쪽 컷에 담긴다", ({ split }) => {
+    const elements: El[] = [panel, at("centre", 100, 103, {}), at("top", 100, 30, {}), { ...at("open", 100, 100, {}), noClip: true }, at("outside", 100, 260, {})];
+    const next = split(elements), [, lower] = cutsOf(next);
+    // 자리로 담을 컷을 알 수 있는 그림과, 처음부터 컷에 담기지 않은 그림은 건드리지 않는다.
+    expect(linksOf(next)).toEqual({ centre: lower?.id, top: undefined, open: undefined, outside: undefined });
+  });
+
+  it.each(WAYS)("$way 컷을 가득 채운 그림도 컷 밖으로 드러나지 않는다", ({ split }) => {
+    const cover: DrawEl = { id: "cover", type: "draw", kind: "rect", points: [-40, -10, 240, 230], stroke: "#111111", strokeWidth: 0, fill: "#0000ff" };
+    const next = split([panel, cover]), [upper, lower] = cutsOf(next);
+    expect([upper?.id, lower?.id]).toContain(linksOf(next).cover);
+  });
+});
+
 describe("나뉜 컷의 모습", () => {
   it.each(WAYS)("$way 두 컷이 나눈 컷의 순서에 들어가 안의 그림을 가리지 않는다", ({ split }) => {
     const elements: El[] = [at("behind", 100, 30, {}), panel, at("top", 100, 30), at("loose", 100, 170, {})];

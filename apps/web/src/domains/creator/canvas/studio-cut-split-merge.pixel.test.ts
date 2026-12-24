@@ -46,3 +46,11 @@ describe("컷을 나눈 뒤의 화면", () => {
     expect([pixel(60, 60), pixel(60, 145), pixel(150, 60), pixel(100, 100)]).toEqual(["#0000ff", "#ff0000", "#ffffff", "#00ff00"]);
   });
 });
+
+describe("컷을 가득 채운 그림이 있을 때", () => {
+  it("나누어도 그림이 두 컷 사이의 간격을 덮지 않는다", () => {
+    const pixel = painted(splitCut([cut, box("cover", "#0000ff", [0, 0, 200, 200])]));
+    expect([pixel(100, 100), pixel(3, 100)]).toEqual(["#00ff00", "#00ff00"]);
+    expect([pixel(100, 50), pixel(100, 150)]).toContain("#0000ff");
+  });
+});
