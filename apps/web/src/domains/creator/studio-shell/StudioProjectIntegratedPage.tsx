@@ -67,7 +67,7 @@ const StudioSubmissionPackagePanel = lazyRetry(async () => {
   return { default: module.StudioSubmissionPackagePanel };
 }, "StudioSubmissionPackagePanel");
 
-// 화수 일괄 납품 패키지는 플랫폼 슬라이스·Rights BOM 증명서·ZIP 생성 코드를 포함하므로 출고 섹션에서만 지연 로드한다.
+// 납품 목록은 ZIP 작성 코드를 끌고 오므로 내보내기 화면에서만 불러온다.
 const StudioEpisodeDeliveryPackPanel = lazyRetry(async () => {
   const module = await import("../publishing/delivery-archive/StudioEpisodeDeliveryPackPanel");
   return { default: module.StudioEpisodeDeliveryPackPanel };
@@ -314,9 +314,9 @@ function EpisodeDeliveryPackFallback() {
     <div
       className="flex min-h-20 items-center rounded-xl border border-line bg-card/70 px-4 py-5 text-xs text-fg-3"
       role="status"
-      aria-label={bt("화수 납품 패키지 화면을 불러오는 중", "Loading the episode delivery pack panel")}
+      aria-label={bt("납품 목록 화면을 불러오는 중", "Loading the delivery list")}
     >
-      {bt("화수 일괄 납품 패키지를 준비하고 있어요.", "Preparing the episode delivery pack panel.")}
+      {bt("납품 목록을 불러오고 있어요.", "Loading the delivery list.")}
     </div>
   );
 }
