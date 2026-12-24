@@ -41,6 +41,8 @@ import {
   type StudioTraceVectorLayerConversion,
 } from "./image-trace-vector-layer";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 type StudioTraceableImage = Extract<El, { type: "image" }>;
 
 export interface StudioImageTraceBrowserResult extends StudioImageTraceResult {
@@ -170,7 +172,7 @@ export async function traceStudioRasterImageViaWorker(
   );
   const layers = job.layers;
   if (layers.length === 0) {
-    throw new Error("트레이싱할 영역을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.");
+    throw new Error(translateBilingualPair("studio.actionableCause", "트레이싱할 영역을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.", "Nothing to trace was found. Try again with a higher-contrast original."));
   }
 
   const { maskToPathIR } = await import("../studio-opencv-selection");
@@ -226,7 +228,7 @@ export async function traceStudioRasterImageViaWorker(
   }
 
   if (elements.length === 0) {
-    throw new Error("트레이싱할 만큼 뚜렷한 영역을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.");
+    throw new Error(translateBilingualPair("studio.actionableCause", "트레이싱할 만큼 뚜렷한 영역을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.", "No area was clear enough to trace. Try again with a higher-contrast original."));
   }
   const svg = buildStudioImageTraceSvg(svgLayers, {
     x: minX,

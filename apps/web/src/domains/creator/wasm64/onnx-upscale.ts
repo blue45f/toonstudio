@@ -28,6 +28,8 @@ import {
   loadStudioRealEsrganModelBytes,
 } from "../studio-onnx-runtime-assets";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 /**
  * Input caps: ×4 output must stay creatable as a canvas — at most
  * 8192px per axis and ~67MP total (desktop-class browsers). Webtoon cuts
@@ -88,7 +90,7 @@ function assertUpscaleDimensions(width: number, height: number): void {
     || width * height > STUDIO_ONNX_UPSCALE_MAX_INPUT_PIXELS
   ) {
     throw new RangeError(
-      "업스케일은 한 변 2048px, 전체 약 420만 화소까지의 이미지만 할 수 있어요. 이미지를 줄인 뒤 다시 시도해 주세요.",
+      translateBilingualPair("studio.actionableCause", "업스케일은 한 변 2048px, 전체 약 420만 화소까지의 이미지만 할 수 있어요. 이미지를 줄인 뒤 다시 시도해 주세요.", "Upscaling works on images up to 2048 px per side and about 4.2 million pixels. Make the image smaller and try again."),
     );
   }
 }

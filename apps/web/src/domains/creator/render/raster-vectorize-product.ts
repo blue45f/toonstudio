@@ -1,5 +1,7 @@
 import type { DrawEl, El } from "../studio-element-model";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 type StudioVectorizableImage = Extract<El, { type: "image" }>;
 
 const MAX_VECTORIZE_DIMENSION = 1024;
@@ -126,7 +128,7 @@ export async function vectorizeStudioRasterImage(
     };
   });
   if (elements.length === 0) {
-    throw new Error("벡터로 바꿀 뚜렷한 외곽선을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.");
+    throw new Error(translateBilingualPair("studio.actionableCause", "벡터로 바꿀 뚜렷한 외곽선을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.", "No clear outlines were found to turn into vectors. Try again with a higher-contrast original."));
   }
   return Object.freeze({
     elements: Object.freeze(elements),
