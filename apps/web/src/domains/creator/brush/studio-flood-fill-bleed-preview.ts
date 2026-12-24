@@ -10,6 +10,12 @@
 import { toleranceToPercent } from "../studio-colordrop-gesture";
 import type { StudioAdvancedFillSettings } from "../fill/advanced-fill-settings";
 
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+
+/** 문구를 화면 언어로 고르고 값을 끼운다. 넘기지 않으면 한국어로 적는다. */
+type Say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => string;
+const koreanOnly: Say = (ko, _en, values) => formatI18nTemplate(ko, values);
+
 export type FloodFillBleedRiskLevel = "safe" | "moderate" | "wide";
 
 export interface StudioFloodFillBleedPreviewMetrics {
@@ -28,6 +34,7 @@ export function computeStudioFloodFillBleedPreview(
     StudioAdvancedFillSettings,
     "tolerance" | "expansionPx" | "closeGapPx" | "antiAlias" | "leakGuard"
   >,
+  say: Say = koreanOnly,
 ): StudioFloodFillBleedPreviewMetrics {
   const baseRadiusSvg = 22;
   const tolerancePercent = toleranceToPercent(settings.tolerance);
@@ -52,11 +59,11 @@ export function computeStudioFloodFillBleedPreview(
 
   const expansionPhrase =
     expansionPx > 0
-      ? `선 안쪽 +${expansionPx}px 번짐`
+      ? say("선 안쪽 +{px}px 번짐", "Spreads +{px}px under the lines", { px: expansionPx })
       : expansionPx < 0
-        ? `경계 안쪽 ${expansionPx}px 축소`
-        : "경계 정밀 밀착";
-  const gapPhrase = gapSealed ? `틈 닫기 ${closeGapPx}px` : "틈 닫기 꺼짐";
+        ? say("경계 안쪽 {px}px 축소", "Stops {px}px inside the lines", { px: expansionPx })
+        : say("경계 정밀 밀착", "Meets the lines exactly", {});
+  const gapPhrase = gapSealed ? say("틈 닫기 {px}px", "Close gaps {px}px", { px: closeGapPx }) : say("틈 닫기 꺼짐", "Close gaps off", {});
 
   return {
     baseRadiusSvg,
@@ -66,6 +73,6 @@ export function computeStudioFloodFillBleedPreview(
     tolerancePercent,
     bleedDeltaPx: expansionPx,
     riskLevel,
-    summaryText: `${expansionPhrase} · ${gapPhrase} · 오차 ${tolerancePercent}%`,
+    summaryText: `${expansionPhrase} · ${gapPhrase} · ${say("오차 {percent}%", "Tolerance {percent}%", { percent: tolerancePercent })}`,
   };
 }
