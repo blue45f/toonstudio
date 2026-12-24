@@ -46,9 +46,9 @@ const OUTPUT_MODE_ITEMS: readonly {
   readonly tip: string;
   readonly tipEn: string;
 }[] = [
-  { id: "normal", label: "일반", labelEn: "Normal", tip: "선택 영역 안에 부드러운 디더링 래스터 그라데이션을 합성해요.", tipEn: "Blends a smooth, dithered gradient into the selected area." },
-  { id: "erase", label: "그라데이션 지우개", labelEn: "Gradient eraser", tip: "원본 RGB 색상은 유지하고 불투명도만 점진적으로 지워요.", tipEn: "Keeps the original colors and gradually erases only the opacity." },
-  { id: "manga-halftone", label: "만화 망점", labelEn: "Halftone", tip: "농도를 회전된 스크린톤 망점 크기로 변환해 찍어요.", tipEn: "Turns light and dark into angled screentone dots of different sizes." },
+  { id: "normal", label: "일반", labelEn: "Normal", tip: "부드럽게 이어지는 그라데이션을 미리 봐요.", tipEn: "Previews a smooth, dithered gradient." },
+  { id: "erase", label: "그라데이션 지우개", labelEn: "Gradient eraser", tip: "색은 두고 불투명도만 점점 낮추는 모양을 미리 봐요.", tipEn: "Previews fading only the opacity while the colors stay." },
+  { id: "manga-halftone", label: "만화 망점", labelEn: "Halftone", tip: "농도를 기울어진 스크린톤 망점 크기로 바꾼 모양을 미리 봐요.", tipEn: "Previews light and dark as angled screentone dots of different sizes." },
 ];
 
 const SHAPE_ITEMS: readonly {
@@ -201,18 +201,24 @@ export function StudioRasterFreeformGradientSection({
     <div className="space-y-2 border-t border-line/50 pt-2.5 [word-break:keep-all]">
       <details className="rounded-xl border border-line bg-card/55 p-2.5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          <span>{bt("래스터 · 만화 망점 · 등고선 채우기", "Raster · halftone · contour fill")}</span>
+          <span>{bt("만화 망점 · 등고선 모양 미리보기", "Halftone and contour preview")}</span>
           <span className="tabular-nums text-xs text-fg-3">
             {outputMode ? bt(outputMode.label, outputMode.labelEn) : null}
           </span>
         </summary>
 
         <div className="space-y-2.5 pt-2">
+          <p className="text-xs leading-relaxed text-fg-3">
+            {bt(
+              "모양만 미리 보는 칸이에요. 고른 도형이나 글자에는 적용되지 않아요.",
+              "This is only a preview. It doesn't change the selected shape or text.",
+            )}
+          </p>
           {/* 실시간 결정적 48×20 픽셀 엔진 미리보기 */}
           <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-line/70 bg-canvas/80 p-2">
             <div>
               <p className="mb-1 flex items-center justify-between text-xs text-fg-3">
-                <span>{bt("래스터 결과", "Raster result")}</span>
+                <span>{bt("그라데이션 미리보기", "Gradient preview")}</span>
                 <span className="tabular-nums">{preview.affectedRasterPixels}px</span>
               </p>
               <svg
