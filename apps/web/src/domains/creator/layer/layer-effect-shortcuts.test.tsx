@@ -40,7 +40,7 @@ function openLayersTab(selected: El) {
     visibleRightPanelOpen: true, setRightPanelOpen: vi.fn(), rightResize: { width: 320 }, inspectorContentMode: "selection", selectedSupportsImageInspectorTabs: true,
     inspectorLayout: { ...DEFAULT_STUDIO_INSPECTOR_LAYOUT, primary: "layers" }, inspectorInteractionPolicy: { global: allow, page: allow, selection: allow, reasons: [] },
     propsSheetRef: { current: null }, elements: [selected], groups: [], marqueeIds: [selected.id], selected, selectedId: selected.id, canvasH: 1000, currentPageId: "page",
-    withCanvasControlsGuard: () => () => {}, localHiddenElementIds: new Set<string>(), layerNavigatorItems: [], layerComps: [], patchEl, changeInspectorLayout,
+    withCanvasControlsGuard: () => () => {}, localHiddenElementIds: new Set<string>(), layerNavigatorItems: [], layerComps: [], studioComments: { threads: [] }, patchEl, changeInspectorLayout,
   } as unknown as StudioInspectorAsideModel;
   render(<StudioInspectorAsideShell model={model} tabA11y={createStudioInspectorTabA11y("shortcuts")}><p>도구</p></StudioInspectorAsideShell>);
   return { patchEl, changeInspectorLayout };
