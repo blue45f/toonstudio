@@ -7,6 +7,8 @@ import { getStudioOpenedDocument, markStudioOpeningShown, setStudioOpeningCompar
 
 import type { StudioCanvasViewportProps } from "../canvas/StudioCanvasViewportTypes";
 import type { PageState } from "../project/page-state";
+import type { El } from "../studio-element-model";
+import type { DocumentMaster } from "../workspace/master-page";
 
 /** `same`: 열었을 때와 같은 페이지, `added`: 원고를 연 뒤에 만든 페이지. */
 export type StudioOpeningStatus = "changed" | "same" | "added";
@@ -60,9 +62,10 @@ const isInside = (target: EventTarget | null, selector: string) => target instan
  * 원고를 열었을 때의 모습과 지금을 번갈아 본다. 원고는 그대로 두고 캔버스가 그리는 페이지만 바꾼다.
  * 고치거나 비교 막대와 캔버스 밖을 누르면 지금 모습으로 돌아온다. 보이지 않는 원고를 고치지 않게 하기 위해서다.
  */
-export function useStudioOpeningView({ pages, activePage, suspended, project }: {
+export function useStudioOpeningView({ pages, activePage, master, suspended, project }: {
   readonly pages: readonly PageState[];
   readonly activePage: PageState;
+  readonly master: DocumentMaster<El>;
   /** 내보내기와 저장처럼 캔버스를 찍는 동안에는 지금 원고를 그린다. */
   readonly suspended: boolean;
   /** 공동 작업 소재의 주소를 그릴 수 있는 주소로 바꾼다. */
@@ -71,7 +74,10 @@ export function useStudioOpeningView({ pages, activePage, suspended, project }: 
   const compare = useStudioOpeningCompare();
   const opened = compare === "off" ? null : getStudioOpenedDocument();
   const before = opened?.pages.find(({ id }) => id === activePage.id) ?? null;
-  const status: StudioOpeningStatus = before === null ? "added" : before === activePage ? "same" : "changed";
+  // 공통 요소 편집은 페이지의 되돌리기 기록을 바꾸지 않는다. 실제로 합성되는 공통 요소도 비교한다.
+  const sameMaster = activePage.hideMaster || master.elements === opened?.master.elements
+    || (master.elements.length === 0 && opened?.master.elements.length === 0);
+  const status: StudioOpeningStatus = before === null ? "added" : before === activePage && sameMaster ? "same" : "changed";
   const showing = compare === "opening" && !suspended;
   const canvas = useMemo(
     // 그때의 공통 요소를 미리 합쳐 두고, 지금의 공통 요소는 겹치지 않게 숨긴다.
@@ -84,12 +90,12 @@ export function useStudioOpeningView({ pages, activePage, suspended, project }: 
     return () => markStudioOpeningShown(false);
   }, [hasCanvas]);
 
-  const seenPages = useRef(pages);
+  const seenDocument = useRef({ pages, master });
   useEffect(() => {
-    const edited = seenPages.current !== pages;
-    seenPages.current = pages;
+    const edited = seenDocument.current.pages !== pages || seenDocument.current.master !== master;
+    seenDocument.current = { pages, master };
     if (edited && compare === "opening") setStudioOpeningCompare("now");
-  }, [pages, compare]);
+  }, [pages, master, compare]);
 
   useEffect(() => {
     if (compare !== "opening") return;

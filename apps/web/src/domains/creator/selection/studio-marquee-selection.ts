@@ -44,10 +44,19 @@ export function planStudioMarqueeSelection({ area, elements, groups, current, ad
   const before = additive ? currentSelectionIds(current) : [];
   if (area.path) {
     const picked = new Set([...before, ...selectIdsByLasso(elements, outlineOf, area.path, include)]);
-    // 보이는 것을 모두 둘러싼 그룹은 숨긴 요소까지 한 묶음으로 고른다.
+    // 보이는 것을 모두 둘러싼 그룹은 숨긴 요소까지 한 묶음으로 고른다. 잠긴 요소는 숨겨도 고르지 않는다.
+    const membersByGroup = new Map<string, El[]>();
+    for (const el of elements) {
+      if (el.groupId === undefined) continue;
+      const members = membersByGroup.get(el.groupId);
+      if (members) members.push(el);
+      else membersByGroup.set(el.groupId, [el]);
+    }
     for (const { id } of groups) {
-      const members = elements.filter((el) => el.groupId === id);
-      const whole = members.some((el) => picked.has(el.id)) && members.every((el) => picked.has(el.id) || isEffectivelyHidden(el, groups));
+      const members = membersByGroup.get(id);
+      if (!members) continue;
+      const whole = members.some((el) => picked.has(el.id))
+        && members.every((el) => !isEffectivelyLocked(el, groups) && (picked.has(el.id) || isEffectivelyHidden(el, groups)));
       if (whole) for (const member of members) picked.add(member.id);
     }
     return planPickedSelection(elements, groups, picked);

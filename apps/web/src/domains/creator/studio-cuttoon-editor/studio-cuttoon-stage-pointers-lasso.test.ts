@@ -109,6 +109,9 @@ describe("올가미로 고르기", () => {
     const locked = openSelectCanvas([box("a", 40, 40, within), box("b", 90, 40, { ...within, locked: true })], groups);
     locked.trace(whole);
     expect([locked.selected(), locked.insideGroup()]).toEqual([["a"], "folder"]);
+    const hiddenLocked = openSelectCanvas([box("a", 40, 40, within), box("b", 90, 40, { ...within, hidden: true, locked: true })], groups);
+    hiddenLocked.trace(whole);
+    expect([hiddenLocked.selected(), hiddenLocked.insideGroup()]).toEqual([["a"], "folder"]);
   });
 
   it("둘째 손가락이 더해지면 화면을 키우도록 올가미를 접는다", () => {

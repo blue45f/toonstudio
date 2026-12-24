@@ -128,7 +128,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
   } = s;
 
   const opening = useStudioOpeningView({
-    pages, activePage, suspended: isExporting || saving || timelapseCapturing || masterEditMode, project: s.composeWorkAssetPreviewPage,
+    pages, activePage, master, suspended: isExporting || saving || timelapseCapturing || masterEditMode, project: s.composeWorkAssetPreviewPage,
   });
   const bt = useBilingual("studio.characterQuickBar");
   const [charBarManual, setCharBarManual] = useState(false);

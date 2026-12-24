@@ -18,8 +18,8 @@ const first = page("p1", [stroke("a", 10)], { groups: [{ id: "g", name: "선화"
 const second = page("p2", [stroke("b", 20)]);
 const project = (value: PageState) => value;
 
-function Harness({ pages, active = 0, suspended = false }: { pages: readonly PageState[]; active?: number; suspended?: boolean }) {
-  const { compare, status, canvas } = useStudioOpeningView({ pages, activePage: pages[active]!, suspended, project });
+function Harness({ pages, active = 0, suspended = false, currentMaster = master }: { pages: readonly PageState[]; active?: number; suspended?: boolean; currentMaster?: typeof master }) {
+  const { compare, status, canvas } = useStudioOpeningView({ pages, activePage: pages[active]!, suspended, project, master: currentMaster });
   return (
     <>
       <div id="studio-canvas-workspace" tabIndex={-1} data-testid="canvas">
@@ -63,6 +63,32 @@ describe("열었을 때와 비교", () => {
     expect([drawn(), getStudioOpeningCompare(), document.activeElement?.id]).toEqual(["지금", "off", "studio-canvas-workspace"]);
   });
 
+  it("페이지 기록 없이 공통 요소만 바뀌어도 열었을 때와 지금을 오간다", () => {
+    const pages = [first, second];
+    const changedMaster = { elements: [stroke("new-logo", 450)] };
+    render(<Harness pages={pages} currentMaster={changedMaster} />);
+    act(toggleStudioOpeningCompare);
+    expect(message()).toBe("원고를 열었을 때의 모습이에요. 보기만 할 수 있어요.");
+    expect(drawn()).toBe("draw:logo draw:a");
+    expect(button("지금 모습 보기").getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(button("지금 모습 보기"));
+    expect([drawn(), isStudioOpeningShown()]).toEqual(["지금", false]);
+  });
+
+  it("비교 중 공통 요소만 바뀌어도 지금으로 돌아오고, 공통 요소를 숨긴 페이지는 같은 모습으로 본다", () => {
+    const hidden = { ...first, hideMaster: true };
+    const pages = [hidden, second];
+    rememberStudioOpenedDocument({ pages, master });
+    const changedMaster = { elements: [stroke("new-logo", 450)] };
+    const { rerender } = render(<Harness pages={pages} active={1} />);
+    act(toggleStudioOpeningCompare);
+    rerender(<Harness pages={pages} active={1} currentMaster={changedMaster} />);
+    expect([drawn(), getStudioOpeningCompare()]).toEqual(["지금", "now"]);
+    rerender(<Harness pages={pages} active={0} currentMaster={changedMaster} />);
+    act(() => setStudioOpeningCompare("opening"));
+    expect(message()).toBe("이 페이지는 열었을 때와 같아요.");
+  });
+
   it("두 모습의 글이 같은 폭을 차지해, 같은 자리를 다시 눌러도 단추가 옮겨 가지 않는다", () => {
     const { container } = render(<Harness pages={edited} />);
     act(toggleStudioOpeningCompare);
@@ -75,7 +101,7 @@ describe("열었을 때와 비교", () => {
   });
 
   it("고른 것과 미리보기를 빼고 누를 수 없는 캔버스를 만든다", () => {
-    const { result } = renderHook(() => useStudioOpeningView({ pages: edited, activePage: edited[0]!, suspended: false, project }));
+    const { result } = renderHook(() => useStudioOpeningView({ pages: edited, activePage: edited[0]!, suspended: false, project, master }));
     act(toggleStudioOpeningCompare);
     expect(result.current.canvas).toMatchObject({ bg: "#ffffff", canvasH: 1080, groups: [{ id: "g" }], masterRenderEls: [], selectedId: null, marqueeIds: [], canvasInteractionBlocked: true });
     // 지금의 공통 요소가 한 번 더 그려지지 않게 한다. 기억해 둔 페이지는 그대로다.
