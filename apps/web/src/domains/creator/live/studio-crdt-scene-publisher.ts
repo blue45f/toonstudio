@@ -448,6 +448,14 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
   // 보낼 값은 모두 여기서 만든다. 보낼 수 없는 값을 문서를 고치던 중에 만나면 편집의 일부만 상대에게 간다.
   const pageTransition = studioCrdtPageTransition(previousPages, nextPages);
   const scenes = studioCrdtSceneTransition(previousPages, nextPages);
+  // Reject incompatible existing IDs before any unrelated deletion or sidecar write.
+  // Yjs transactions do not roll mutations back when a publisher throws.
+  for (const { id, next, added } of scenes.touched) {
+    const current = document.getSceneElement(id, true);
+    if (current && !current.deleted && !added && current.payload.type !== next.payload.type) {
+      throw new StudioCrdtScenePublishError("element-type-change-not-allowed");
+    }
+  }
   const layerGroups = studioCrdtLayerGroupTransition(previousPages, nextPages, document.getLayerGroups({ includeDeleted: true }));
   const draws = studioCrdtDrawTransition(previousPages, nextPages);
   const managedElementIdsBefore = recordedElementIds(document);
