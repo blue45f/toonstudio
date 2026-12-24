@@ -705,6 +705,16 @@ describe("every stage raster read goes through a choke point", () => {
     }
   });
 
+  it("저장과 타임랩스는 보정 묶음의 화면용 캐시가 아니라 원본으로 떠낸다", () => {
+    for (const path of ["../studio-page-save-pipeline.ts", "../cuttoon-edit/studio-host-project-save-export-helpers.ts"]) {
+      const source = readFileSync(new URL(path, import.meta.url), "utf8");
+      const captured = source.split("\n").filter((line, index, lines) => /\bstage\.to(?:Canvas|DataURL)\(/u.test(line)
+        && lines.slice(Math.max(0, index - 5), index).some((above) => /captureReadyStageFor(?:Page|HistoryPage)\(/u.test(above)));
+      expect(captured, path).toHaveLength(1);
+      expect(captured[0], path).toContain("readStudioStageFromOriginals(stage,");
+    }
+  });
+
   it("keeps the export orchestration runtime on captureReadyStageForPage", () => {
     const runtimeSource = readFileSync(
       new URL("../render/studio-raster-export-orchestration-runtime.ts", import.meta.url),

@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 import type { StudioScopedPageSaveBindings } from "./team-collab/studio-scoped-page-save-pipeline";
 
+import { readStudioStageFromOriginals } from "./canvas/studio-stage-document-view";
 import { projectStudioFilterMaskElementsForServerSave, projectStudioFilterMaskPagesForServerSave } from "./filter/studio-filter-mask-surface-projection";
 import {
   StudioApiPayloadSafetyError,
@@ -485,7 +486,7 @@ export async function runStudioPageSavePipeline(
       setCurrentPageId(page.id);
       const stage = await captureReadyStageForPage(page);
       if (!saveScopeStillCurrent()) return;
-      const dataUrl = stage.toDataURL({ pixelRatio: 1 / effScale });
+      const dataUrl = readStudioStageFromOriginals(stage, 1, () => stage.toDataURL({ pixelRatio: 1 / effScale }));
       pageImages.push(dataUrl);
     }
 
