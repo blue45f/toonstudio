@@ -65,6 +65,11 @@ describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
     expect(moved(page(elements, { groups }))).toMatchObject({ linked: -80, "linked-ink": 0, "in-folder": -80, "cut-link-lost": -80 });
   });
 
+  it("다른 언어 화면에서 만든 컷 폴더도 제 컷의 폴더로 알아본다", () => {
+    const groups = [{ id: "folder", name: "Cut folder · 컷 2 · 심연 암전" }];
+    expect(moved(page([image("in-folder", 1_700, { groupId: "folder" })], { groups }))).toMatchObject({ "in-folder": -80 });
+  });
+
   it("이름을 바꾼 컷의 폴더와, 숨긴 컷에 든 그림도 제 컷을 따른다", () => {
     const groups = [{ id: "folder", name: "컷 폴더 · 옛 이름" }];
     const elements = [image("inside", 900, { groupId: "folder" }), stroke("ink", 1_000, { groupId: "folder" }), image("strayed", 1_700, { groupId: "folder" })];

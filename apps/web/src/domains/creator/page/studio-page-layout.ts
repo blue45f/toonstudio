@@ -5,6 +5,7 @@
  * 채우기와 번짐은 색이 한 컷에만 있어도 페이지만 한 그림으로 저장된다.
  */
 import { studioBrushSymmetryTransforms, transformStudioBrushSymmetryPoint } from "../brush/studio-brush-symmetry";
+import { readCutFolderOwners } from "../comic/studio-frame-folder-owner";
 import { hasFilterMask } from "../filter/studio-filter-mask";
 import { studioClipNodeElements, studioCompositePathOf, studioElementClipTree } from "../layer/studio-clip-base";
 import { isEffectivelyHidden } from "../layer/layers";
@@ -144,6 +145,7 @@ export function readStudioPageLayout(
   const boxes = new Map<El, StudioShownBox | null>();
   const isolated = new Set(groups.flatMap((group) => (studioCompositePathOf(group) ? [group.id] : [])));
   let clipItems: ReturnType<typeof studioElementClipTree>["items"] | null = null;
+  let folderOwners: ReadonlyMap<string, string> | null = null;
 
   const linkedCut = (element: El): CutEl | undefined => cuts.find(({ id }) => id === element.frameClipId);
 
@@ -173,6 +175,14 @@ export function readStudioPageLayout(
     const isPainted = element.type === "image" && element.noClip && !element.frameClipId && !isOneOfSeveral(element) && inkOf(element);
     const ink = isPainted ? paintedBox(element) : null;
     return ink ? cutAround(element, { x: ink.left, y: ink.top, w: ink.right - ink.left, h: ink.bottom - ink.top }) : cutOf(element);
+  }
+
+  /** 어느 컷에도 놓이지 않은 것이 든 컷 폴더의 컷. 간격으로 나온 말풍선도 제 컷과 떨어지지 않는다. */
+  function folderCut(element: El): CutEl | null {
+    if (isCut(element) || element.groupId === undefined) return null;
+    folderOwners ??= readCutFolderOwners({ cuts, elements, groups, cutOf: (held) => cutOf(held)?.id ?? null });
+    const owner = folderOwners.get(element.groupId);
+    return cuts.find(({ id }) => id === owner) ?? null;
   }
 
   function paintedBox(element: El): StudioShownBox | null {
@@ -231,7 +241,7 @@ export function readStudioPageLayout(
     const index = orderOf.get(element) ?? elements.length;
     clipItems ??= studioElementClipTree(elements, groups).items;
     const base = clipItems[index]?.base ?? null;
-    const cut = carrierOf(element);
+    const cut = carrierOf(element) ?? folderCut(element);
     return [
       base ? studioClipNodeElements(base, elements) : [],
       isStudioEraseStroke(element) ? erasedBy(element, index) : [],

@@ -273,6 +273,17 @@ describe("세로 여백 넣기", () => {
     expect(plan(page([]), "insertion", 1000, 500).records).toEqual({});
   });
 
+  it.each(["컷 폴더 · 골목", "Cut folder · 골목"])("컷 사이로 나온 말풍선은 «%s»의 컷과 떨어지지 않는다", (name) => {
+    const elements = [frame("alley", 100, 700, { name: "골목" }), frame("roof", 1000, 500), bubble("hangs", 850, { groupId: "f1" }), bubble("loose", 850)];
+    const groups = [{ id: "f1", name, collapsed: false, hidden: false, locked: false }];
+    const result = plan(page(elements, { groups }), "insertion", 870, 300);
+    expect(result.byId).toMatchObject({ alley: { y: 100 }, hangs: { y: 850 }, loose: { y: 1150 }, roof: { y: 1300 } });
+    expect(ids(result.crossing)).toEqual(["loose"]);
+    // 다른 컷 안에 놓인 것은 폴더보다 눈에 보이는 컷을 따른다.
+    const strayed = plan(page([...elements, image("strayed", 1200, 100, { groupId: "f1" })], { groups }), "insertion", 870, 300);
+    expect(strayed.byId.strayed).toMatchObject({ y: 1500 });
+  });
+
   it("재단선은 안을 지나면 그만큼 길어지고, 바뀐 자리는 공유 원고에 적을 수 있다", () => {
     const printFrames = [{ trim: { x: 40, y: 60, width: 640, height: 1500 }, bleed: 12, inner: { x: 80, y: 100, width: 560, height: 700 } }];
     const source = page([], { printFrames }), { records, canvasH } = plan(source, "insertion", 1000, 500);
