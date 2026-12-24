@@ -7,6 +7,7 @@ import type { ClipWork, ClipWorkPage } from "../../../../../../packages/studio-f
 import { buildClipWork, fixtureWorkNodes } from "../../../../../../tests/corpus/formats/chunked-sqlite-work-fixtures";
 import { clipBrushStyle, clipDocument, clipLayer, clipStroke, clipVectorList } from "./clip-convert-test-kit";
 import { importStudioClip, StudioClipImportError } from "./clip-interchange";
+import { CLIP_PRINT_FRAME_NOTICE } from "./clip-print-frame-convert";
 import { CLIP_RULER_NOTICE } from "./clip-ruler-convert";
 import { studioClipWorkFiles } from "./clip-work-files";
 import { clipWorkPageName, importStudioClipWork, type StudioClipWorkImportOptions } from "./clip-work-import";
@@ -184,6 +185,23 @@ describe("importStudioClipWork", () => {
     expect(pages.map(({ result }) => result.drawingAssist?.advanced.rulers.length ?? null)).toEqual([1, null, 1]);
     expect(lossPreview.constraints!.filter(({ message }) => message === CLIP_RULER_NOTICE)).toHaveLength(1);
     expect(notes(await importStudioClipWork([file("1.clip"), file("2.clip")], options()), "editability")).not.toContain(CLIP_RULER_NOTICE);
+  });
+
+  it("재단 안내선을 쪽의 폭에 맞춰 옮기고, 숨기는 곳을 한 번만 알린다", async () => {
+    const box = (x: number, width: number) => ({ x, y: 50, width, height: 400 });
+    const readClipDocument: NonNullable<StudioClipWorkImportOptions["readClipDocument"]> = async (bytes, readOptions) => {
+      const document = await readPage(bytes, readOptions);
+      const left = { trim: box(100, 800), bleed: 30, inner: null };
+      return { ...document, printFrames: document.canvas.width === 1000 ? [left] : document.canvas.width === 2000 ? [left, { ...left, trim: box(1100, 800) }] : null };
+    };
+    const readWork = async () => workOf([link("a.clip", 1), link("b.clip", 2, { isDoublePage: true, numbers: [{ kind: "body", number: 2 }, { kind: "body", number: 3 }] }), link("c.clip", 4)]);
+    const files = [WORK, file("a.clip", { width: 1000, height: 500 }), file("b.clip", { width: 2000, height: 500 }), file("c.clip")];
+    const { pages, lossPreview } = await importStudioClipWork(files, options({ readWork, readClipDocument, canvasWidth: 500 }));
+    const half = (x: number) => ({ trim: { x, y: 25, width: 400, height: 200 }, bleed: 15, inner: null });
+    // 펼침면은 두 배 폭으로 바꾸므로 한 쪽의 재단선이 다른 쪽과 같은 크기로 남는다.
+    expect(pages.map(({ result }) => result.printFrames)).toEqual([[half(50)], [half(50), half(550)], null]);
+    expect(lossPreview.constraints!.filter(({ message }) => message.includes("재단"))).toEqual([{ category: "editability", severity: "notice", message: CLIP_PRINT_FRAME_NOTICE }]);
+    expect(notes(await importStudioClipWork([file("1.clip"), file("2.clip")], options()), "editability")).not.toContain(CLIP_PRINT_FRAME_NOTICE);
   });
 
   it("맨 아래에 놓는 용지도 요소로 센다", async () => {

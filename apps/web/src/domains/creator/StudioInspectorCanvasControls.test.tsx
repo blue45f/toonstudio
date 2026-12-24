@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BG_PRESETS } from "./assets/studio-page-templates";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
 import { resetStudioGuideColorForTests } from "./canvas/studio-guide-color";
+import { readStudioPrintFramesVisible, setStudioPrintFramesVisible } from "./canvas/studio-print-frame-visibility";
 import { resetStudioInspectorSectionStateCache } from "./inspector/inspector-section-state";
 import {
   StudioInspectorCanvasControls,
@@ -53,6 +54,7 @@ beforeEach(() => {
   globalThis.localStorage.clear();
   resetStudioInspectorSectionStateCache();
   resetStudioGuideColorForTests();
+  setStudioPrintFramesVisible(true);
 });
 
 /**
@@ -357,6 +359,24 @@ describe("StudioInspectorCanvasControls", () => {
     expect(props.onDeleteUserGuide).toHaveBeenCalledWith("guide-v");
     fireEvent.click(screen.getByRole("button", { name: "모든 가이드 삭제" }));
     expect(props.onClearUserGuides).toHaveBeenCalledTimes(1);
+  });
+
+  it("재단 안내선을 지닌 페이지에만 보기 스위치를 두고, 문서 설정이 잠겨 있어도 끄고 켤 수 있다", () => {
+    const { rerender } = render(<StudioInspectorCanvasControls {...canvasProps()} />);
+    expect(screen.queryByRole("checkbox", { name: "재단선 보기" })).toBeNull();
+
+    rerender(<StudioInspectorCanvasControls {...canvasProps({ hasPrintFrames: true, controlsDisabled: true })} />);
+    const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "재단선 보기" });
+    expect([toggle.checked, toggle.disabled]).toEqual([true, false]);
+    expect(screen.getByText(/실선은 재단선, 긴 점선은 도련선, 짧은 점선은 기본 틀/u)).toBeTruthy();
+    fireEvent.click(toggle);
+    expect([toggle.checked, readStudioPrintFramesVisible()]).toEqual([false, false]);
+    expect(screen.queryByText(/실선은 재단선/u)).toBeNull();
+    // 다른 페이지에 다녀와도 고른 대로 남는다.
+    rerender(<StudioInspectorCanvasControls {...canvasProps()} />);
+    rerender(<StudioInspectorCanvasControls {...canvasProps({ hasPrintFrames: true })} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "재단선 보기" }));
+    expect(readStudioPrintFramesVisible()).toBe(true);
   });
 
   it("퍼센트 프리셋과 직접 입력을 방향별 캔버스 px 위치로 변환한다", () => {

@@ -782,6 +782,11 @@
       "import": "./src/studio-composite-folder.ts",
       "default": "./src/studio-composite-folder.ts"
     },
+    "./studio-print-frame": {
+      "types": "./src/studio-print-frame.ts",
+      "import": "./src/studio-print-frame.ts",
+      "default": "./src/studio-print-frame.ts"
+    },
     "./studio-authoring-reader": {
       "types": "./src/studio-authoring-reader.ts",
       "import": "./src/studio-authoring-reader.ts",

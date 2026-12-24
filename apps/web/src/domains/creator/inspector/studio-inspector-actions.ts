@@ -39,7 +39,7 @@ function action(
 
 const ALWAYS_AVAILABLE_ACTIONS: readonly StudioInspectorAction[] = [
   action("layers", "레이어", "레이어 순서, 그룹, 표시, 잠금을 관리해요.", ["layer", "folder", "그룹", "잠금", "표시", "참조"], { primary: "layers" }, "panel", "레이어"),
-  action("canvas", "캔버스 설정", "배경, 높이, 여백, 그리드, 가이드를 조절해요.", ["canvas", "배경색", "높이", "gutter", "그리드 격자 표시", "정렬 가이드 (스냅)", "웹툰 규격 가이드"], { primary: "document", document: "canvas" }, "panel", "페이지"),
+  action("canvas", "캔버스 설정", "배경, 높이, 여백, 그리드, 가이드를 조절해요.", ["canvas", "배경색", "높이", "gutter", "그리드 격자 표시", "정렬 가이드 (스냅)", "웹툰 규격 가이드", "재단선 보기"], { primary: "document", document: "canvas" }, "panel", "페이지"),
   action("grade", "페이지 색보정", "페이지 전체의 밝기, 대비, 채도, 무드를 조절해요.", ["grade", "color", "밝기", "대비", "채도", "무드", "비네트"], { primary: "document", document: "grade" }, "panel", "페이지 › 색상 보정"),
   action("navigator", "미니맵·탐색", "긴 웹툰 페이지에서 지금 위치를 보고 이동해요.", ["navigator", "minimap", "미니맵", "이동", "스크롤"], { primary: "document", document: "navigator" }, "panel", "페이지 › 긴 원고 미니맵"),
   action("publish", "작품 정보", "초안 저장과 게시에 함께 쓰는 제목, 설명, 태그를 입력해요.", ["publish", "게시", "작품", "제목", "설명", "태그", "업로드"], { primary: "publish" }, "panel", "게시 준비 › 작품 정보"),

@@ -155,6 +155,7 @@ export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<
     brushPictures: null,
     fillStyles: null,
     rulers: null,
+    printFrames: null,
     ...styles,
   };
 }

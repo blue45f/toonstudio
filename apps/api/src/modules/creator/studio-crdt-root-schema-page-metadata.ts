@@ -1,4 +1,5 @@
 import { isStudioCompositePath } from "@toonstudio/contracts/studio-composite-folder";
+import { isStudioPrintFrames } from "@toonstudio/contracts/studio-print-frame";
 import { isBoundedStudioCrdtId } from "./studio-crdt-identifiers";
 import {
   STUDIO_CRDT_LAYER_GROUP_ROOT_PREFIX,
@@ -28,6 +29,7 @@ export const STUDIO_CRDT_PAGE_KEYS = new Set([
   "guideColor",
   "guideLattice",
   "guideAxis",
+  "printFrames",
   "layerComps",
   "colorProof",
 ]);
@@ -465,6 +467,7 @@ const STUDIO_CRDT_PAGE_SETTING_VALIDATORS: ReadonlyMap<string, (value: unknown) 
   ["guideColor", (value: unknown) => typeof value === "string" && /^#[0-9a-f]{6}$/u.test(value)],
   ["guideLattice", isOneOf("isometric", "hex")],
   ["guideAxis", isOneOf("both", "horizontal", "vertical")],
+  ["printFrames", isStudioPrintFrames],
   ["layerComps", isValidStudioCrdtLayerComps],
   ["colorProof", isValidStudioCrdtColorProof],
 ]);

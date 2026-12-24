@@ -500,7 +500,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           bubbleShapeHandles={bubbleShapeHandles}
           bubbleShapeSelectedPointIndex={bubbleShapeSelectedPointIndex}
           canvasFlipH={canvasFlipH}
-          canvasH={canvasH} canvasW={activePage.canvasW}
+          canvasH={canvasH} canvasW={activePage.canvasW} hasPrintFrames={activePage.printFrames !== undefined}
           canvasRotation={canvasRotation}
           collaborationDocumentLocked={collaborationDocumentLocked}
           paperGrainKind={paperGrainKind}

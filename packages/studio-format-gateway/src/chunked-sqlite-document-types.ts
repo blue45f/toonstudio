@@ -14,6 +14,7 @@ import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 import type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
 import type { ClipPreviewColor, ClipRgb } from "./chunked-sqlite-layer-color";
 import type { ClipLayerMaterial } from "./chunked-sqlite-material";
+import type { ClipPrintFrame } from "./chunked-sqlite-print-frame";
 import type { ClipRuler } from "./chunked-sqlite-rulers";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
@@ -229,6 +230,8 @@ export interface ClipDocumentImportOptions {
   /** 참이면 레이어의 특수 자(원근·평행선·방사선 등)를 읽어 결과의 `rulers`에 싣는다(38차 개정, 3.27절). 기본은 false(null). */
   readonly specialRulers?: boolean;
   readonly rulerTraversalBudget?: import("./chunked-sqlite-rulers").ClipRulerTraversalBudget;
+  /** 참이면 캔버스의 재단 설정(재단선·도련·기본 틀)을 읽어 결과의 `printFrames`에 싣는다(39차 개정, 3.28절). 기본은 false(null). */
+  readonly printFrames?: boolean;
 }
 
 /** 레이어를 하나씩 넘겨받을 때 `maxWorkBytes`의 기본값(16 GiB). 호출자는 이보다 낮게만 정할 수 있다. */
@@ -733,4 +736,9 @@ export interface ClipDocumentImportResult {
   readonly timeline: ClipTimeline | null;
   /** 레이어의 특수 자(38차 개정). 가져오기의 `specialRulers`가 참일 때만 만들고 아니면 null이다. 자리는 캔버스 좌표다. */
   readonly rulers: readonly ClipRuler[] | null;
+  /**
+   * 캔버스의 재단 설정(39차 개정). 한 쪽이면 하나, 펼침면이면 왼쪽과 오른쪽 둘이다. 가져오기의 `printFrames`가 거짓이거나, 설정이 없거나, CSP에서
+   * 보이지 않게 했거나, 애니메이션 캔버스거나, 값이 손상됐으면(`clip-print-frame-invalid`) null이다.
+   */
+  readonly printFrames: readonly ClipPrintFrame[] | null;
 }

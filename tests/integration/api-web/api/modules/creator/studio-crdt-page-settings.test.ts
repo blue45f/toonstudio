@@ -48,6 +48,8 @@ const SAMPLES: readonly (readonly [key: string, value: Json])[] = [
   ["guideColor", "#12ab9f"],
   ["guideLattice", "isometric"], ["guideLattice", "hex"],
   ["guideAxis", "both"], ["guideAxis", "horizontal"], ["guideAxis", "vertical"],
+  ["printFrames", [{ trim: { x: 41.02, y: 59.25, width: 638.02, height: 902.35 }, bleed: 0, inner: null }]],
+  ["printFrames", [-14, 706].map((x) => ({ trim: { x, y: 93.85, width: 588.31, height: 832.04 }, bleed: 14.01, inner: { x: x + 42, y: 134.47, width: 504.27, height: 750.8 } }))],
   ["layerComps", [{ id: "가", name: "낮", createdAt: 1, layerStates: { 선: { layerId: "선", visible: true, opacity: 1 } } }]],
   ["colorProof", {
     version: 1, sourceSpace: "srgb", intent: "media-relative",

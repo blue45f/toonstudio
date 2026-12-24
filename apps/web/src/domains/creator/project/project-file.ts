@@ -1,6 +1,7 @@
 import { assertStudioAuthoringDocument } from "@toonstudio/contracts/studio-authoring-reader";
 import { assertStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import { STUDIO_CANVAS_MIN_WIDTH, STUDIO_CANVAS_MAX_WIDTH } from "@toonstudio/contracts/studio-authoring-geometry";
+import { isStudioPrintFrames } from "@toonstudio/contracts/studio-print-frame";
 import { assertStudioNormalLightingElement } from "../shading/studio-normal-lighting-document";
 import { STUDIO_PROJECT_MAX_PAGES } from "../page/studio-page-constants";
 import { assertStudioLegacyPigmentArchiveElement } from "@toonstudio/contracts/studio-legacy-pigment-archive";
@@ -216,6 +217,7 @@ function canonicalizeProjectBg3dScenes(project: StudioProjectFile): StudioProjec
     }
     const colorProof = page.colorProof === undefined ? undefined : parseStudioColorProofDocument(page.colorProof);
     if (colorProof === null) throw new Error("페이지 ICC 설정이 손상되었거나 지원하지 않는 버전이에요.");
+    if (page.printFrames !== undefined && !isStudioPrintFrames(page.printFrames)) throw new Error("페이지 재단선이 손상되었거나 허용 범위를 벗어났어요.");
     const layerComps = page.layerComps === undefined ? undefined : parseStudioLayerComps(page.layerComps);
     if (layerComps === null) throw new Error("페이지 레이어 보기 정보가 손상되었거나 허용 범위를 벗어났어요.");
     const shared3dStage = page.shared3dStage === undefined

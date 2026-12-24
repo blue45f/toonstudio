@@ -1,4 +1,5 @@
 import { isStudioCanvasWidth } from "@toonstudio/contracts/studio-authoring-geometry";
+import { isStudioPrintFrames, type StudioPrintFrame } from "@toonstudio/contracts/studio-print-frame";
 import { parseStudioColorProofDocument, type StudioColorProofDocument } from "../color/studio-color-proof-document";
 import { parseStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { PAPER_GRAIN_KINDS } from "../brush/studio-paper-texture";
@@ -30,7 +31,7 @@ import type { StudioShared3dStagePersistedState } from "../workspace/shared-3d-s
 
 const PAGE_PAYLOAD_KEYS = [
   "bg", "bgGrad", "canvasH", "canvasW", "name", "note", "hideMaster", "shotType", "cameraAngle",
-  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "guideAxis", "layerComps", "colorProof",
+  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "guideAxis", "printFrames", "layerComps", "colorProof",
 ] as const;
 
 export const STUDIO_CRDT_PAGE_PAYLOAD_VERSION = 1 as const;
@@ -70,6 +71,7 @@ export interface StudioCrdtCompatibleOrderedPage<
   guideColor?: string;
   guideLattice?: "isometric" | "hex";
   guideAxis?: "both" | "horizontal" | "vertical";
+  printFrames?: readonly StudioPrintFrame[];
   layerComps?: readonly StudioLayerComp[];
   colorProof?: StudioColorProofDocument;
   /** Synchronized through the dedicated per-stage CRDT sidecar, never the 8 KiB page envelope. */
@@ -141,6 +143,7 @@ function validateOptionalPageProperties(props: StudioCrdtJsonObject): void {
   if ("guideAxis" in props && props.guideAxis !== "both" && props.guideAxis !== "horizontal" && props.guideAxis !== "vertical") {
     throw new Error("페이지 격자 줄 방향이 올바르지 않아요.");
   }
+  if ("printFrames" in props && !isStudioPrintFrames(props.printFrames)) throw new Error("페이지 재단선이 올바르지 않아요.");
 }
 
 function validatePaperSurface(paperSurface: StudioCrdtJsonValue): void {

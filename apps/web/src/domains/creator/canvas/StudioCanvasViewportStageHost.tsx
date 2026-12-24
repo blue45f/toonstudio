@@ -312,7 +312,7 @@ export function StudioCanvasViewportStageHost({
     brushCursorRef: viewport.brushCursorRef,
     brushCursorStyle,
     stabilizer: viewport.stabilizer,
-    canvasH: viewport.canvasH, canvasW,
+    canvasH: viewport.canvasH, canvasW, printFrames: activePage.printFrames,
     bubbleShapeActiveHandleIndex: viewport.bubbleShapeActiveHandleIndex,
     bubbleShapeArmed: viewport.bubbleShapeArmed,
     bubbleShapeHandles: viewport.bubbleShapeHandles,

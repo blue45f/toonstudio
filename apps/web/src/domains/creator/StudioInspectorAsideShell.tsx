@@ -85,7 +85,7 @@ export function StudioInspectorAsideShell({
     activeImageRasterPolicy, activateCanvasTool, advancedFillActive, applyBgPreset, applyMagicResizePreset, applyPageGrade,
     applyPaperTintBackground, bg, bgGrad, canvasControlsDisabled, canvasFlipH, canvasH, canvasW = CANVAS_W, canvasRotation,
     changeInspectorLayout, commit, currentPageId, currentTemplate, description, disarmAllPixelTools, drawMode,
-    effScale, elements, ensureWebtoonGuidesLoaded, gridSize, groups, handleLayerNavigatorAction,
+    effScale, elements, ensureWebtoonGuidesLoaded, gridSize, groups, handleLayerNavigatorAction, hasPrintFrames,
     inspectorContentMode, inspectorDrawing, inspectorInteractionPolicy, inspectorLayout, inspectorTransientState,
     isMobile, layerNavigatorItems, localHiddenElementIds, magicResizeStrategy, marqueeIds, masterEditMode,
     mobileInspectorSnap, mobileSheet, onMinimapClick, onMinimapKeyDown, openFeatureTutorial, pageGrade,
@@ -405,7 +405,7 @@ export function StudioInspectorAsideShell({
           <StudioInspectorCanvasControls
             background={bg}
             backgroundGradient={bgGrad}
-            canvasHeight={canvasH} canvasWidth={canvasW}
+            canvasHeight={canvasH} canvasWidth={canvasW} hasPrintFrames={hasPrintFrames}
             controlsDisabled={canvasControlsDisabled}
             controlsDisabledReason={inspectorInteractionPolicy.page.reason}
             gridSize={gridSize}

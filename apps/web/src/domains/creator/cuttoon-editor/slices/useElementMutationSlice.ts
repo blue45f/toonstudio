@@ -557,7 +557,8 @@ export function useElementMutationSlice({
     const error = studioPageCanvasSizeError(to); if (error) { setError(error); return false; }
     if (to.width === canvasW && to.height === canvasH) return true;
     const nextElements = computeMagicResize(elements, from, to, magicResizeStrategy);
-    return commit(nextElements as El[], { canvasW: to.width, canvasH: to.height });
+    // 인쇄용 재단선은 다시 배치한 내용과 맞지 않으므로 지운다.
+    return commit(nextElements as El[], { canvasW: to.width, canvasH: to.height, printFrames: undefined });
   }
   // 캔버스 제스처를 가로채는 도구는 여기서 한 번에 해제한다. 새 도구는 이 경계를
   // 먼저 호출해야 하며, 미적용 advanced-fill preview는 의도적으로 보존한다.

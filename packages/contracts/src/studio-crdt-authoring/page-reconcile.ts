@@ -9,7 +9,7 @@ export interface StudioCrdtCompatibleLayerGroup {
 }
 export interface StudioCrdtCompatibleOrderedPage<T extends StudioCrdtCompatibleElement> {
   id: string; elements: T[]; groups?: StudioCrdtCompatibleLayerGroup[];
-  layerComps?: unknown; colorProof?: unknown; canvasW?: number;
+  layerComps?: unknown; colorProof?: unknown; printFrames?: unknown; canvasW?: number;
 }
 export interface StudioCrdtAuthoringRecord { id: string; pageId: string; layerId: string; deleted: boolean; orderIndex: number; payload: object }
 export interface StudioCrdtAuthoringSceneRecord extends StudioCrdtAuthoringRecord {
@@ -282,6 +282,7 @@ function reconcileStudioCrdtSceneGraphPages<
     // An absent synchronized preset field is authoritative too, including remote removal.
     if (!Object.hasOwn(record.payload.props, "layerComps")) delete materialized.layerComps;
     if (!Object.hasOwn(record.payload.props, "colorProof")) delete materialized.colorProof;
+    if (!Object.hasOwn(record.payload.props, "printFrames")) delete materialized.printFrames;
     if (!Object.hasOwn(record.payload.props, "canvasW")) delete materialized.canvasW;
     // Shared Stage state deliberately lives outside the bounded page envelope. A retained
     // inactive sidecar is authoritative too: it must remove a stale local connection instead of

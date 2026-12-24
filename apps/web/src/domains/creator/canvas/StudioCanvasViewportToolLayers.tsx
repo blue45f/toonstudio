@@ -13,6 +13,7 @@ import { StudioDraftPreviewLayers } from "../workspace/StudioDraftPreviewLayers"
 import { isStudioBrushCursorMode } from "./studio-canvas-cursor";
 import { StudioCanvasGuideOverlayLayers } from "./StudioCanvasGuideLayers";
 import { StudioCanvasInteractiveOverlays } from "./StudioCanvasInteractiveOverlays";
+import { StudioPrintFrameLayer } from "./StudioPrintFrameLayer";
 
 import type { RefObject } from "react";
 import type {
@@ -167,6 +168,7 @@ export interface StudioCanvasViewportToolLayersProps {
   stabilizer: StudioCanvasViewportProps["stabilizer"];
   canvasW?: number;
   canvasH: StudioCanvasViewportProps["canvasH"];
+  printFrames: StudioCanvasViewportProps["activePage"]["printFrames"];
 }
 
 export function StudioCanvasViewportToolLayers({
@@ -179,7 +181,7 @@ export function StudioCanvasViewportToolLayers({
   brushCursorRef,
   brushCursorStyle,
   stabilizer,
-  canvasH, canvasW = CANVAS_W,
+  canvasH, canvasW = CANVAS_W, printFrames,
   bubbleShapeActiveHandleIndex,
   bubbleShapeArmed,
   bubbleShapeHandles,
@@ -552,6 +554,7 @@ export function StudioCanvasViewportToolLayers({
               quickMaskTintColor={quickMaskTintColor}
               quickMaskTintOpacity={quickMaskTintOpacity}
             />
+            <StudioPrintFrameLayer frames={printFrames} effScale={effScale} isExporting={isExporting} />
             <StudioCanvasGuideOverlayLayers
               isExporting={isExporting}
               drawingMode={tool === "draw"}
