@@ -13,6 +13,7 @@ import { StudioColorTrigger, type StudioColorTriggerVariant } from "./color/Stud
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { activateStudioModalSheet } from "./workspace/useStudioModalSheet";
 import { cx } from "@/shared/lib/cx";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /** Legacy tab ids remain valid; the editor groups them under Select / Palettes / Harmony. */
 export type StudioColorPopoverTab = "quick" | "palettes" | "wheel" | "harmonies" | "cel-shade" | "sliders";
@@ -48,10 +49,13 @@ export type StudioColorPopoverProps = {
 
 export function StudioColorPopover({ value, onChange, recentColors, documentColors = [],
   onUseColor, onPreviewColor, onCommitColor, onCancelColor, onInteractionEnd, onRequestCanvasEyedropper,
-  label = "색상 선택", purpose = "generic", className, initialOpen = false, initialTab = "quick",
+  label: givenLabel, purpose = "generic", className, initialOpen = false, initialTab = "quick",
   triggerVariant = "swatch", triggerNone = false, triggerMixed = false, disabled = false,
   controlId, targetKey: explicitTarget, onRequestOpen, onBeforeOpen, onPinToWorkspace, historyStatus, onRetryHistory,
 }: StudioColorPopoverProps) {
+  const bt = useBilingual("studio.colorWindow");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const label = givenLabel ?? bt("색상 선택", "Pick a color");
   const [open, setOpen] = useState(initialOpen);
   const targetKey = useStudioColorTargetKey(purpose, controlId, explicitTarget ?? label);
   const manuscriptColorCheck = useStudioColorWorkspace()?.manuscriptColorCheck;
@@ -182,18 +186,18 @@ export function StudioColorPopover({ value, onChange, recentColors, documentColo
           data-studio-color-backdrop="true" className="fixed inset-0 z-[179] cursor-default bg-transparent"
           onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); finish(false); }}
           onClick={(event) => { event.preventDefault(); event.stopPropagation(); }} />
-        <div ref={popupRef} id={popupId} role="dialog" aria-modal={position.sheet} aria-label={`${label} 선택`}
+        <div ref={popupRef} id={popupId} role="dialog" aria-modal={position.sheet} aria-label={say("{label} 선택", "{label}", { label })}
           tabIndex={-1} data-studio-color-popover="true" data-layout={position.sheet ? "sheet" : "popover"}
           data-studio-shortcut-boundary="true"
           className="fixed z-[180] flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel text-fg shadow-xl"
           style={{ left: position.left, top: position.top, width: position.width, maxHeight: position.maxHeight, height: position.sheet ? position.maxHeight : undefined }}>
           <header className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-line px-3">
-            <h2 className="min-w-0 text-sm font-semibold">{label} 편집</h2>
+            <h2 className="min-w-0 text-sm font-semibold">{say("{label} 편집", "{label}", { label })}</h2>
             <div className="flex items-center gap-1">
-              {onPinToWorkspace && !position.sheet ? <button type="button" aria-label="색상 패널 고정"
+              {onPinToWorkspace && !position.sheet ? <button type="button" aria-label={bt("색상 패널 고정", "Pin the color panel")}
                 className="grid size-11 place-items-center rounded-lg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
                 onClick={() => { if (finish(false)) onPinToWorkspace(); }}><Pin size={17} aria-hidden /></button> : null}
-              <button type="button" data-studio-color-cancel="true" aria-label="색상 선택 취소"
+              <button type="button" data-studio-color-cancel="true" aria-label={bt("색상 선택 취소", "Cancel the color change")}
                 className="grid size-11 place-items-center rounded-lg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
                 onClick={dismiss}><X size={18} aria-hidden /></button>
             </div>
@@ -214,7 +218,7 @@ export function StudioColorPopover({ value, onChange, recentColors, documentColo
               className="mt-3 rounded-xl border border-line bg-card/60"
             >
               <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-                물감 섞임 미리보기
+                {bt("물감 섞임 미리보기", "Paint mixing preview")}
               </summary>
               <div className="px-2 pb-2">
                 <StudioSpectralBlendPreviewChip
@@ -228,9 +232,9 @@ export function StudioColorPopover({ value, onChange, recentColors, documentColo
           </div>
           <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-panel p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <button type="button" data-studio-color-cancel="true" onClick={dismiss}
-              className="min-h-11 rounded-lg border border-line px-4 text-sm focus-visible:ring-2 focus-visible:ring-accent">취소</button>
-            <button type="button" aria-label="색상 적용" aria-disabled={!session.valid || undefined} onClick={() => { finish(); }}
-              className="min-h-11 rounded-lg border border-accent bg-accent-soft px-5 text-sm font-semibold text-accent focus-visible:ring-2 focus-visible:ring-accent">적용</button>
+              className="min-h-11 rounded-lg border border-line px-4 text-sm focus-visible:ring-2 focus-visible:ring-accent">{bt("취소", "Cancel")}</button>
+            <button type="button" aria-label={bt("색상 적용", "Apply color")} aria-disabled={!session.valid || undefined} onClick={() => { finish(); }}
+              className="min-h-11 rounded-lg border border-accent bg-accent-soft px-5 text-sm font-semibold text-accent focus-visible:ring-2 focus-visible:ring-accent">{bt("적용", "Apply")}</button>
           </footer>
         </div>
       </div>, document.body) : null}
