@@ -34,12 +34,8 @@ import { canvasToBlob } from "../export/studio-export";
 import { isDefaultPageGrade, normalizePageGrade, pageGradeToCssFilter, type PageGrade } from "./page-grade";
 import { serializeClippedThumbNodes } from "../render/studio-thumbnail-clip";
 import type { StudioAutosavePayload } from "../studio-autosave";
-import {
-  buildThumbNodes,
-  type ThumbElement,
-  type ThumbNode,
-  type ThumbPageLike,
-} from "../studio-page-thumbs";
+import { buildThumbNodes, type ThumbNode, type ThumbPageLike } from "../studio-page-thumbs";
+import { savedThumbPage } from "./saved-thumb-page";
 import {
   createStudioOpfsNativeFileSystem,
   type StudioOpfsFileSystem,
@@ -457,67 +453,9 @@ export async function deleteStudioProjectThumbnail(projectId: string): Promise<v
   await deleteLegacyThumbnailRecord(projectId);
 }
 
-// ── 대표 페이지 선택 (로비 카드 미리보기의 정규화 규칙과 동일) ───────────────────────
-
-function recordOf(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
-function thumbElementsOf(value: unknown): ThumbElement[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((element): element is ThumbElement => {
-    const item = recordOf(element);
-    return item !== null
-      && typeof item.id === "string"
-      && item.id.trim().length > 0
-      && typeof item.type === "string"
-      && item.type.trim().length > 0;
-  });
-}
-
-function normalizeThumbnailPage(value: unknown, fallbackId: string): ThumbPageLike | null {
-  const page = recordOf(value);
-  if (!page) return null;
-  const elements = thumbElementsOf(page.elements);
-  if (elements.length === 0) return null;
-  const rawGradient = Array.isArray(page.bgGrad)
-    ? page.bgGrad.filter((color): color is string => typeof color === "string")
-    : [];
-  const canvasH = typeof page.canvasH === "number"
-    && Number.isFinite(page.canvasH)
-    && page.canvasH > 0
-    ? page.canvasH
-    : 1080;
-  return {
-    id: typeof page.id === "string" && page.id.trim() ? page.id : fallbackId,
-    elements,
-    bg: typeof page.bg === "string" && page.bg.trim() ? page.bg : "#ffffff",
-    bgGrad: rawGradient.length >= 2 ? rawGradient.slice(0, 2) : null,
-    canvasH, ...(page.canvasW === undefined ? {} : { canvasW: studioPageCanvasWidth(page) }),
-    grade: page.grade,
-  };
-}
-
-/**
- * 자동저장 페이로드에서 썸네일로 구울 대표 페이지를 고른다.
- * 지금 보고 있는 페이지(currentPageId)를 먼저, 없으면 순서대로 요소가 있는 첫 페이지.
- */
-export function selectStudioProjectThumbnailPage(
-  payload: StudioAutosavePayload,
-): ThumbPageLike | null {
-  const currentIndex = payload.currentPageId
-    ? payload.pagesList.findIndex((page) => page.id === payload.currentPageId)
-    : -1;
-  const pages = currentIndex >= 0
-    ? [payload.pagesList[currentIndex], ...payload.pagesList.filter((_, index) => index !== currentIndex)]
-    : payload.pagesList;
-  for (let index = 0; index < pages.length; index += 1) {
-    const page = normalizeThumbnailPage(pages[index], `thumbnail-page-${index + 1}`);
-    if (page) return page;
-  }
-  return null;
+/** 자동저장 페이로드에서 썸네일로 구울 대표 페이지를 고른다. 로비 카드의 미리보기와 같은 페이지를 같은 규칙으로 고른다. */
+export function selectStudioProjectThumbnailPage(payload: StudioAutosavePayload): ThumbPageLike | null {
+  return savedThumbPage(payload, "thumbnail-page");
 }
 
 /** 대표 페이지의 내용 지문 — 같으면 다시 굽지 않는다. */
@@ -529,6 +467,7 @@ export function studioProjectThumbnailFingerprint(page: ThumbPageLike): string {
     bgGrad: page.bgGrad,
     canvasH: page.canvasH, ...(page.canvasW === undefined ? {} : { canvasW: studioPageCanvasWidth(page) }),
     grade: isDefaultPageGrade(grade) ? null : grade,
+    groups: page.groups ?? [],
     elements: page.elements,
   })));
 }

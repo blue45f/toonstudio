@@ -126,6 +126,27 @@ describe("내용 지문", () => {
   });
 });
 
+describe("레이어 폴더", () => {
+  const stroke = (id: string, groupId: string, extra: object = {}) => ({ id, type: "draw", mode: "pen", points: [100, 100, 400, 100], stroke: `#${id.padEnd(6, "0")}`, strokeWidth: 20, groupId, ...extra });
+  const cover = (groups: readonly object[]) => selectStudioProjectThumbnailPage(makePayload([{
+    id: "page-1", canvasH: 1080, groups, elements: [stroke("aa", "color"), stroke("bb", "ink"), stroke("cc", "ink", { mode: "eraser" })],
+  }]))!;
+
+  it("숨긴 폴더의 그림은 표지에 나오지 않고, 폴더를 숨기면 다시 굽는다", () => {
+    const [shown, hidden] = [cover([{ id: "color", name: "채색" }, { id: "ink", name: "선화" }]), cover([{ id: "color", name: "채색", hidden: true }, { id: "ink", name: "선화" }])];
+    expect(buildStudioProjectThumbnailSvg(shown)).toContain('stroke="#aa0000"');
+    expect(buildStudioProjectThumbnailSvg(hidden)).not.toContain('stroke="#aa0000"');
+    expect(studioProjectThumbnailFingerprint(shown)).not.toBe(studioProjectThumbnailFingerprint(hidden));
+  });
+
+  it("망가진 폴더 정보는 없는 것으로 본다", () => {
+    for (const groups of [null, "folder", [null, 3, { name: "이름만" }]]) {
+      const page = selectStudioProjectThumbnailPage(makePayload([{ id: "page-1", canvasH: 1080, groups, elements: [stroke("aa", "color")] }]))!;
+      expect(buildStudioProjectThumbnailSvg(page)).toContain('stroke="#aa0000"');
+    }
+  });
+});
+
 describe("SVG 직렬화", () => {
   it("배경색과 텍스트를 담고 긴 페이지는 위쪽만 자른다", () => {
     const page = selectStudioProjectThumbnailPage(makePayload([
