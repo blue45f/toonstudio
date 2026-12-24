@@ -133,6 +133,26 @@ describe("StudioPagePicture", () => {
   });
 });
 
+describe("보이는 밑그림", () => {
+  const rough = (extra: object = {}) => ({ id: "rough", type: "draw", mode: "pen", points: [0, 0, 10, 10], layerRole: "rough", ...extra });
+  const noteOf = async (page: ThumbPageLike) => {
+    render(show(page, page.elements.length));
+    await move(page.id, true);
+    await until(() => drawn.some(({ source }) => source.page.id === page.id));
+    await finish(drawn.length - 1);
+    return screen.getByTestId(page.id).textContent;
+  };
+
+  it("게시할 때 빠질 수 있는 밑그림이 보이면 그렇다고 알린다", async () => {
+    expect(await noteOf(pageOf({ elements: [rough()] }))).toBe("보이는 밑그림도 함께 나와요. 게시할 때 뺄 수 있어요.");
+    expect(await noteOf(pageOf({ elements: [rough({ layerRole: undefined, groupId: "sketch" })], groups: [{ id: "sketch", name: "밑그림 (인쇄 제외)" }] }))).toContain("보이는 밑그림");
+  });
+
+  it("숨긴 밑그림은 나오지 않으므로 알리지 않는다", async () => {
+    expect(await noteOf(pageOf({ elements: [rough({ hidden: true }), { id: "line", type: "text", text: "대사", x: 0, y: 0, width: 100 }] }))).toBe("");
+  });
+});
+
 describe("독자에게 보일 모습을 살피는 두 미리보기", () => {
   // jsdom에는 스크롤이 없다. 열릴 때 지금 페이지로 옮기는 호출만 받아 준다.
   Element.prototype.scrollIntoView = vi.fn();

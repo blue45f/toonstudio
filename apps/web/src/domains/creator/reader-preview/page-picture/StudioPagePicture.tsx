@@ -1,11 +1,12 @@
 /**
  * 독자에게 보일 모습을 살피는 미리보기의 페이지 한 장.
  *
- * 가까이 오면 캔버스와 같은 그림을 그려 넣는다. 그동안에는 목록에서 쓰는 간단한 그림을 보여 주고, 지금 보이는 것이 실제 그림과
- * 다를 때만 그렇다고 적는다. 색보정은 캔버스처럼 그림 위에 얹는다.
+ * 가까이 오면 캔버스와 같은 그림을 그려 넣는다. 그동안에는 목록에서 쓰는 간단한 그림을 보여 주고, 지금 보이는 것이 독자가 볼 것과
+ * 다를 수 있을 때만 그렇다고 적는다. 색보정은 캔버스처럼 그림 위에 얹는다.
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type RefObject } from "react";
 
+import { visibleStudioDraftIds } from "../../export/studio-draft-export";
 import { normalizePageGrade, pageGradeToCssFilter, vignetteCss, type PageGrade } from "../../project/page-grade";
 import { StudioPageThumbnail } from "../../StudioPageThumbnails";
 
@@ -102,7 +103,10 @@ export function StudioPagePicture({ page, ownElementCount = page.elements.length
     ? bt("똑같이 그리지 못해 간단한 그림으로 보여 드려요. 글과 말풍선은 원고에서 확인하세요.", "This page couldn't be drawn exactly, so it's simplified. Check text and balloons on the canvas.")
     : picture.status === "waiting"
       ? isNear && (picture.url ? bt("바뀐 내용을 그리는 중이에요", "Drawing your changes") : bt("원고와 똑같이 그리는 중이에요", "Drawing it exactly like the canvas"))
-      : isMoving(page) && bt("움직이는 그림은 한 장면만 보여요", "Moving images show a single frame");
+      : isMoving(page)
+        ? bt("움직이는 그림은 한 장면만 보여요", "Moving images show a single frame")
+        : visibleStudioDraftIds(page as PageState).length > 0
+          && bt("보이는 밑그림도 함께 나와요. 게시할 때 뺄 수 있어요.", "Visible drafts show here too. You can leave them out when you publish.");
   return (
     <div ref={box} data-page-picture={picture.status} className={cn("relative overflow-hidden", className)}>
       {picture.url ? (
