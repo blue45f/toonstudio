@@ -1067,12 +1067,12 @@ apps/web/src/domains/creator/review/resolution
 apps/web/src/domains/creator/review/task-completion
 apps/web/src/domains/creator/scene-3d/StudioMannequinPoserHandPose.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioMannequinRotationControls.test.tsx
+apps/web/src/domains/creator/scene-3d/StudioWebtoonPoseGridLabels.test.tsx
 apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass
 apps/web/src/domains/creator/scene-3d/core-runtime/integration/scene3d-inplace-controller.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orchestration.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organization.test.ts
-apps/web/src/domains/creator/scene-3d/StudioWebtoonPoseGridLabels.test.tsx
 apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-text.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding.test.ts
