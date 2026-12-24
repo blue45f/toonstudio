@@ -70,9 +70,9 @@ export class StudioVrmPaintMaterialView {
   }
 
   snapshot(): readonly StudioVrmPaintMaterialViewSnapshot[] {
-    return Object.freeze(this.entries.map((entry, index) => Object.freeze({
+    return Object.freeze(this.entries.map((entry) => Object.freeze({
       id: entry.id,
-      label: entry.material.name || `재질 ${index + 1}`,
+      label: entry.material.name,
       visible: entry.visible,
       supportedChannels: Object.freeze(STUDIO_VRM_TEXTURE_PAINT_CHANNELS.filter((channel) =>
         studioVrmMaterialSupportsPaintChannel(entry.material, channel))),

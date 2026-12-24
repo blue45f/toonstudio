@@ -45,7 +45,7 @@ import {
   propDefById,
 } from "./studio-vrm-props";
 import { readStudioVrmAuthoredFingers } from "./studio-vrm-rendered-fingers";
-import { broadcastNoticeNow } from "./studio-vrm-broadcast-i18n";
+import { broadcastNotice } from "./studio-vrm-broadcast-i18n";
 import {
   amendStudioVrmFullStateHistory,
   appendStudioVrmFullStateHistory,
@@ -202,7 +202,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     setBroadcastCanvasDpr(STUDIO_VRM_BROADCAST_FRAMEBUFFER_MIN_DPR);
     if (!cameraRestored) {
       setBroadcastPreviewError(
-        broadcastNoticeNow("cameraNotRestored"),
+        broadcastNotice("cameraNotRestored"),
       );
     }
 
@@ -240,7 +240,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const viewportApi = viewportApiRef.current;
     const cameraSnapshot = viewportApi?.readCamera() ?? null;
     if (!viewportApi || !cameraSnapshot) {
-      setBroadcastPreviewError(broadcastNoticeNow("cameraNotReady"));
+      setBroadcastPreviewError(broadcastNotice("cameraNotReady"));
       return;
     }
     const framebufferPreflight = planStudioVrmBroadcastFramebuffer({
@@ -308,7 +308,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const host = broadcastViewportHostRef.current;
     if (!host || typeof ResizeObserver !== "function") {
       reportBroadcastPreviewRuntimeError(
-        broadcastNoticeNow("sizeNotObserved"),
+        broadcastNotice("sizeNotObserved"),
       );
       return;
     }

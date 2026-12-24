@@ -1,7 +1,7 @@
 /** 표면 채색을 지금 할 수 있는지, 못 하면 까닭이 무엇인지 알리는 문구의 ko/en 사전. */
 import { defineStudioVrmTexts } from "./studio-vrm-i18n";
 
-export const { useText: useStudioVrmSurfacePaintStatusText } = defineStudioVrmTexts("studio.vrmSurfacePaintStatus.", {
+export const { useText: useStudioVrmSurfacePaintStatusText, textNow: surfacePaintStatusNow } = defineStudioVrmTexts("studio.vrmSurfacePaintStatus.", {
   needsModel: "표면을 칠할 VRM 모델을 먼저 불러오세요.",
   broadcastOpen: "방송 미리보기를 종료한 뒤 표면을 칠할 수 있어요.",
   preparingScene: "새 장면의 표면 페인팅 런타임을 준비하는 중이에요.",
@@ -24,6 +24,10 @@ export const { useText: useStudioVrmSurfacePaintStatusText } = defineStudioVrmTe
   brushReady: "모델 표면을 드래그해 직접 그리세요. Ctrl/⌘+Z로 이 텍스처 획을 되돌릴 수 있어요.",
   fillReady: "표면을 한 번 눌러 ColorDrop으로 채우세요. Ctrl/⌘+Z로 이 채우기를 되돌릴 수 있어요.",
   pickSurface: "뷰포트에서 옷, 피부, 머리 표면을 누르면 해당 텍스처를 선택해요.",
+  brushFailed: "V12 UV 브러시를 완료하지 못했어요: {detail}",
+  brushCanceled: "V12 UV 브러시를 완료하지 못해 획을 취소했어요: {detail}",
+  strokeTooLong: "한 획의 입력 한도 {limit}개를 넘어 획 전체를 취소했어요.",
+  deviceLost: "그래픽 장치 연결이 끊겨 진행 중인 표면 획을 취소하고 마지막 성공 결과를 유지했어요. 다음 작업 전에 복구된 provider 또는 다른 도구를 명시적으로 선택하세요.",
 }, {
   needsModel: "Load a VRM model to paint first.",
   broadcastOpen: "You can paint the surface after closing the broadcast preview.",
@@ -47,4 +51,8 @@ export const { useText: useStudioVrmSurfacePaintStatusText } = defineStudioVrmTe
   brushReady: "Drag on the model to paint directly. Press Ctrl/⌘+Z to undo the stroke on this texture.",
   fillReady: "Tap the surface once to fill it with ColorDrop. Press Ctrl/⌘+Z to undo the fill.",
   pickSurface: "Tap the outfit, skin, or hair in the 3D view to select its texture.",
+  brushFailed: "The V12 UV brush could not finish: {detail}",
+  brushCanceled: "The V12 UV brush could not finish, so the stroke was canceled: {detail}",
+  strokeTooLong: "The whole stroke was canceled because it went over the limit of {limit} input points.",
+  deviceLost: "The graphics device was disconnected, so the surface stroke in progress was canceled and the last successful result was kept. Before you continue, choose the recovered provider or another tool.",
 });

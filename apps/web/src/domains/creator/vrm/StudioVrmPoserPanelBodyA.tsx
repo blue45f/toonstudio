@@ -531,7 +531,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   }
 
                   return (
-                    <p className="text-center py-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.vrmA.emptyNoCategoryExpressions", "이 카테고리에 해당하는 표정이 없어요.")}</p>
+                    <p className="text-center py-2 text-xs text-fg-3">{text("emptyCategory")}</p>
                   );
                 })()}
 

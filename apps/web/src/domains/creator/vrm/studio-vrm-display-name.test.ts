@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   hasBundledVrmDisplayName,
   resolveBundledVrmDisplayName,
+  resolveInstalledVrmDisplayName,
   resolveVrmLibraryEntryDisplayName,
 } from "./studio-vrm-display-name";
-import { SAMPLE_VRMS } from "./vrm-library";
+import { SAMPLE_VRM_ENTRIES, SAMPLE_VRM_ID, SAMPLE_VRMS } from "./vrm-library";
 
 describe("studio-vrm-display-name", () => {
   it("keeps every bundled character covered by a stable localized display label", () => {
@@ -54,5 +55,18 @@ describe("studio-vrm-display-name", () => {
   it("falls back to the canonical name for an unknown bundled id", () => {
     expect(resolveBundledVrmDisplayName("future-model", "Future Model", "ko"))
       .toBe("Future Model");
+  });
+
+  it("names the installed character like its library card and leaves any other name alone", () => {
+    const lumi = SAMPLE_VRM_ENTRIES.find(({ id }) => id === SAMPLE_VRM_ID)!;
+    const uploaded = { id: "user-character", name: "My OC 캐릭터", source: "sqlite-opfs" as const };
+    const entries = [lumi, uploaded];
+
+    expect(resolveInstalledVrmDisplayName(entries, lumi.id, lumi.name, "ko")).toBe(lumi.name);
+    expect(resolveInstalledVrmDisplayName(entries, lumi.id, lumi.name, "en")).toBe("Lumi");
+    expect(resolveInstalledVrmDisplayName(entries, uploaded.id, uploaded.name, "en")).toBe(uploaded.name);
+    // 창의 이름이 카드의 원래 이름과 다르면 사용자가 보던 이름을 그대로 둔다.
+    expect(resolveInstalledVrmDisplayName(entries, lumi.id, "저장한 장면의 이름", "en")).toBe("저장한 장면의 이름");
+    expect(resolveInstalledVrmDisplayName(entries, null, "", "en")).toBe("");
   });
 });

@@ -31,11 +31,11 @@ import type { VRM } from "@pixiv/three-vrm";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 
 /**
- * 집계자 예외 (A4 D4 R14): 범용 getErrorMessage 자체는 바꾸지 않고, 이 파일의
+ * 집계자 예외 (A4 D4 R14): 범용 getErrorMessage 자체는 바꾸지 않고, 모델
  * 라이브러리 오류 표시 지점에서만 code/detailCode 보유 시 리졸버로 해석한다.
  * 구조화 코드가 없는 원인은 기존 메시지 경로를 유지한다.
  */
-function libraryErrorMessage(caughtError: unknown, fallback: string): string {
+export function libraryErrorMessage(caughtError: unknown, fallback: string): string {
   return resolveStudioVrmLibraryErrorFromCause(caughtError) ?? getErrorMessage(caughtError, fallback);
 }
 

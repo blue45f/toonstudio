@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useBroadcastNotice } from "./studio-vrm-broadcast-i18n";
+import { broadcastNotice, useBroadcastNotice } from "./studio-vrm-broadcast-i18n";
 import { createStudioVrmBroadcastPreviewPlan } from "./studio-vrm-broadcast-preview";
 import { setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { DEFAULT_VRM_PHYSICS } from "./studio-vrm-physics";
@@ -67,5 +67,14 @@ describe("연출 탭의 영어 화면", () => {
     expect(container.innerHTML).not.toMatch(/[가-힣]/u);
     expect(screen.getByText("You can open the broadcast view once capturing or sharing finishes.")).toBeTruthy();
     expect(screen.getByText(/^Spring bones: 1\./u)).toBeTruthy();
+  });
+
+  it("알림은 한국어 정본으로 담아 두고 그릴 때 번역하므로, 떠 있는 동안 언어를 바꿔도 따라온다", () => {
+    const { result } = renderHook(() => useBroadcastNotice());
+    const stored = broadcastNotice("cameraNotReady");
+    expect(stored).toMatch(/[가-힣]/u);
+    expect(result.current(stored)).toBe("You can open the broadcast view once the current camera framing is available.");
+    setTestLanguage("ko");
+    expect(result.current(stored)).toBe(stored);
   });
 });

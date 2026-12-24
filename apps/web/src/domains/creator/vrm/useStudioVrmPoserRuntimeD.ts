@@ -20,7 +20,6 @@ import {
 } from "./studio-vrm-physics";
 import {
   createCharacterThumbnail,
-  getErrorMessage,
   roundThumbnailCaptureSize,
 } from "./studio-vrm-poser-helpers";
 import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
@@ -31,9 +30,7 @@ import {
 import {
   captureStudioVrmRgba,
 } from "./studio-vrm-raster-capture";
-import {
-  useStudioVrmModelLoading,
-} from "./use-studio-vrm-model-loading";
+import { libraryErrorMessage, useStudioVrmModelLoading } from "./use-studio-vrm-model-loading";
 import {
   hydrateVrmLibraryThumbnailWindow,
   memoryVrmLibraryEntry,
@@ -426,7 +423,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
         setLibraryEntries(entries);
         setLibraryNextCursor(null);
         setLibraryStatus("error");
-        setLibraryError(getErrorMessage(caughtError, poserNotice("libraryUnloaded")));
+        setLibraryError(libraryErrorMessage(caughtError, poserNotice("libraryUnloaded")));
         loadResolvedEntry(entries);
       }
     })();
@@ -487,7 +484,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
       setLibraryStatus("ready");
     } catch (caughtError: unknown) {
       setLibraryStatus("error");
-      setLibraryError(getErrorMessage(caughtError, poserNotice("libraryPageUnloaded")));
+      setLibraryError(libraryErrorMessage(caughtError, poserNotice("libraryPageUnloaded")));
     } finally {
       setIsLoadingLibraryPage(false);
     }
@@ -520,7 +517,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
     } catch (caughtError: unknown) {
       // Keep both the current catalog and cursor authoritative until a first-page read succeeds.
       setLibraryStatus("error");
-      setLibraryError(getErrorMessage(
+      setLibraryError(libraryErrorMessage(
         caughtError,
         poserNotice("libraryUnrefreshed"),
       ));
@@ -563,7 +560,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
       }).catch((caughtError: unknown) => {
         if (controller.signal.aborted || thumbnailWindowAbortRef.current !== controller) return;
         setLibraryStatus("error");
-        setLibraryError(getErrorMessage(caughtError, poserNotice("thumbnailsUnloaded")));
+        setLibraryError(libraryErrorMessage(caughtError, poserNotice("thumbnailsUnloaded")));
       });
     },
     [],
@@ -661,10 +658,10 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
           return;
         }
         saveVrmThumbnail(activeLibraryEntry.id, thumbnail).catch((caughtError: unknown) => {
-          setLibraryError(getErrorMessage(caughtError, poserNotice("thumbnailUnsaved")));
+          setLibraryError(libraryErrorMessage(caughtError, poserNotice("thumbnailUnsaved")));
         });
       } catch (caughtError) {
-        setLibraryError(getErrorMessage(caughtError, poserNotice("thumbnailFailed")));
+        setLibraryError(libraryErrorMessage(caughtError, poserNotice("thumbnailFailed")));
       } finally {
         finish();
       }
@@ -680,7 +677,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
     if (pendingGrip) {
       void pendingGrip.then(scheduleCapture, (error: unknown) => {
         if (!controller.signal.aborted && !(error instanceof Error && error.name === "AbortError")) {
-          setLibraryError(getErrorMessage(error, poserNotice("thumbnailFailed")));
+          setLibraryError(libraryErrorMessage(error, poserNotice("thumbnailFailed")));
         }
       });
     } else {

@@ -1,8 +1,8 @@
-/** 업로드한 모델 카드에 보이는 이용 조건의 ko/en 사전. 한국어 정본은 `STUDIO_VRM_LICENSE_TEXTS`다. */
+/** 업로드한 모델 카드와 포즈 공유에 보이는 이용 조건의 ko/en 사전. 한국어 정본은 `STUDIO_VRM_LICENSE_TEXTS`다. */
 import { defineStudioVrmTexts } from "./studio-vrm-i18n";
-import { STUDIO_VRM_LICENSE_TEXTS } from "./studio-vrm-license-product-gate";
+import { STUDIO_VRM_LICENSE_TEXTS, studioVrmLicenseTextId } from "./studio-vrm-license-product-gate";
 
-export const { useText: useStudioVrmLicenseText } = defineStudioVrmTexts("studio.vrmLicense.", STUDIO_VRM_LICENSE_TEXTS, {
+export const { useText: useStudioVrmLicenseText, textNow: licenseTextNow } = defineStudioVrmTexts("studio.vrmLicense.", STUDIO_VRM_LICENSE_TEXTS, {
   "commercial.allow": "Commercial use allowed",
   "commercial.disallow": "Commercial use prohibited",
   "commercial.personal-nonprofit": "Personal nonprofit use only",
@@ -32,4 +32,20 @@ export const { useText: useStudioVrmLicenseText } = defineStudioVrmTexts("studio
   storedDamaged: "The saved record of the VRM terms of use is damaged.",
   storedMismatch: "The format or content hash of the saved record of the VRM terms of use does not match.",
   storedInvalid: "The source of the saved VRM terms of use is not valid.",
+  "share.checkUnverified": "The sharing check could not start because the terms of use of this VRM could not be confirmed.",
+  "share.avatarScopeUnknown": "Sharing the pose was blocked because it is not clear who may use this VRM as an avatar.",
+  "share.creditTooLong": "The required author and license credit does not fit in the 160 characters of the sharing details.",
+  "share.useContextInvalid": "The record of the intended use for sharing the pose is damaged or in an unsupported format.",
+  "share.useContextMissing": "Sharing the pose was blocked because who you are and how the content will be used were not confirmed.",
+  "share.unverified": "Sharing the pose was blocked because the terms of use of this VRM could not be confirmed.",
+  "share.creditUnavailable": "The required author and license credit could not be made for sharing the pose.",
+  "share.creditMismatch": "The exact credit text of the current VRM does not match what you confirmed.",
+  "share.notAllowed": "The terms of this VRM on commercial publishing or exporting derivatives do not allow sharing the pose.",
+  "share.licenseUnsupported": "The license of this VRM cannot be shown accurately as one of the licenses of the pose market.",
 });
+
+/** 이용 조건을 살피는 모듈이 낸 한국어 정본을 지금 언어로 읽는다. 모르는 문장은 그대로 돌려준다. */
+export function studioVrmLicenseMessageNow(message: string): string {
+  const id = studioVrmLicenseTextId(message);
+  return id ? licenseTextNow(id) : message;
+}

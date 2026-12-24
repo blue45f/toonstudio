@@ -16,7 +16,10 @@ export function StudioVrmPaintMaterialControls({ runtime, snapshot, disabled }: 
       className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs"
       onChange={(event) => runtime.selectMaterial(event.currentTarget.value || null)}>
       <option value="">{text("materialFromSurface")}</option>
-      {materials.map((material) => <option key={material.id} value={material.id}>{material.visible ? material.label : text("materialHidden", { material: material.label })}</option>)}
+      {materials.map((material, index) => {
+        const label = material.label || text("materialNumber", { number: index + 1 });
+        return <option key={material.id} value={material.id}>{material.visible ? label : text("materialHidden", { material: label })}</option>;
+      })}
     </select>
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={!selected} aria-pressed={snapshot?.soloMaterialId != null}

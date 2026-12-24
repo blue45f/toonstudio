@@ -3,9 +3,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { StudioVrmCharacterLibraryPanel } from "./StudioVrmCharacterLibraryPanel";
+import { StudioVrmCutPaintApplyButton } from "./StudioVrmCutPaintApplyButton";
 import { StudioVrmPaintMaterialControls } from "./StudioVrmPaintMaterialControls";
 import { StudioVrmTextureExportButton } from "./StudioVrmTextureExportButton";
 import { StudioVrmTexturePaintPanel } from "./StudioVrmTexturePaintPanel";
+import type { StudioVrmCutPaintSession } from "./studio-vrm-cut-paint-session";
 import { hangulTexts, setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { STUDIO_VRM_TEXTURE_PAINT_CHANNELS } from "./studio-vrm-texture-paint-channel";
 import type { StudioVrmTexturePaintRuntime, StudioVrmTexturePaintRuntimeSnapshot } from "./studio-vrm-texture-paint-runtime";
@@ -82,4 +84,27 @@ it("영어 화면의 표면 칠하기는 도구 · 채널 · 되돌리기 확인
   expect(screen.getByRole("option", { name: "Coat (hidden)" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Export textures (ZIP)" })).toBeTruthy();
   expect(hangulTexts(view.container)).toEqual([]);
+});
+
+it("이름 없는 재질과 컷에 채색을 적용하는 단추 · 오류도 고른 언어로 보인다", async () => {
+  const materials = [{ id: "a", label: "Coat", visible: true }, { id: "b", label: "", visible: true }];
+  const snapshot = { materials, selectedMaterialId: "b", soloMaterialId: null } as unknown as StudioVrmTexturePaintRuntimeSnapshot;
+  const runtime = {
+    getContentRevision: () => 1,
+    exportPaintedTargets: () => ({ ok: false, error: { code: "readback-failed" } }),
+  } as unknown as StudioVrmTexturePaintRuntime;
+  const session = { resetStaging: noop, dependencies: undefined } as unknown as StudioVrmCutPaintSession;
+  const view = render(
+    <>
+      <StudioVrmPaintMaterialControls runtime={runtime} snapshot={snapshot} disabled={false} />
+      <StudioVrmCutPaintApplyButton session={session} runtime={runtime} disabled={false} onApply={async () => true} />
+    </>,
+  );
+  expect(screen.getByRole("option", { name: "Material 2" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Apply to a new cut version" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("The surface painting could not be exported as pixels to save.");
+  expect(hangulTexts(view.container)).toEqual([]);
+  setTestLanguage("ko");
+  expect(screen.getByRole("option", { name: "재질 2" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "새 컷 버전에 적용" })).toBeTruthy();
 });

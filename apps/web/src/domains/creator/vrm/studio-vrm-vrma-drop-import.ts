@@ -6,6 +6,16 @@ const GLB_CHUNK_JSON = 0x4e4f534a; // "JSON"
 const GLB_CHUNK_BIN = 0x004e4942; // "BIN\0"
 const GLTF_COMPONENT_FLOAT = 5126;
 
+/** 모션을 읽지 못한 까닭. 문구는 `studio-vrm-canvas-drop-i18n.ts`가 고른 언어로 붙인다. */
+export type StudioVrmaDropErrorId =
+  | "format"
+  | "header"
+  | "truncated"
+  | "noMetadata"
+  | "brokenMetadata"
+  | "noHumanoid"
+  | "noKeyframes";
+
 export type StudioVrmaDropParseResult =
   | {
       readonly ok: true;
@@ -14,7 +24,7 @@ export type StudioVrmaDropParseResult =
     }
   | {
       readonly ok: false;
-      readonly errorMessage: string;
+      readonly errorId: StudioVrmaDropErrorId;
     };
 
 interface GltfNodeLike {
@@ -133,28 +143,28 @@ function readFirstQuaternionFromAccessor(
 
 /**
  * 끌어 놓은 `.vrma`(glTF 2.0 `VRMC_vrm_animation`) 파일에서 첫 프레임 휴머노이드 포즈를 추출한다.
- * 손상되었거나 `VRMC_vrm_animation` 확장이 없으면 예외를 던지지 않고 명확한 한글 사유를 돌려준다.
+ * 손상되었거나 `VRMC_vrm_animation` 확장이 없으면 예외를 던지지 않고 까닭의 이름을 돌려준다.
  */
 export async function parseStudioVrmaFirstFramePose(file: File): Promise<StudioVrmaDropParseResult> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes.byteLength < 20) {
     return {
       ok: false,
-      errorMessage: "VRMA 모션 파일 형식이 올바르지 않아요. 정상적인 .vrma 파일인지 확인해 주세요.",
+      errorId: "format",
     };
   }
   const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (header.getUint32(0, true) !== GLB_MAGIC || header.getUint32(4, true) !== GLB_VERSION_2) {
     return {
       ok: false,
-      errorMessage: "VRMA 모션 파일 헤더를 읽지 못했어요. glTF 2.0 기반 .vrma 파일만 불러올 수 있어요.",
+      errorId: "header",
     };
   }
   const declaredLength = header.getUint32(8, true);
   if (declaredLength > bytes.byteLength) {
     return {
       ok: false,
-      errorMessage: "VRMA 모션 파일이 잘려 있거나 손상되었어요. 원본 파일을 다시 확인해 주세요.",
+      errorId: "truncated",
     };
   }
 
@@ -178,7 +188,7 @@ export async function parseStudioVrmaFirstFramePose(file: File): Promise<StudioV
   if (!jsonBytes) {
     return {
       ok: false,
-      errorMessage: "VRMA 모션 파일에서 메타데이터를 찾지 못했어요.",
+      errorId: "noMetadata",
     };
   }
 
@@ -188,7 +198,7 @@ export async function parseStudioVrmaFirstFramePose(file: File): Promise<StudioV
   } catch {
     return {
       ok: false,
-      errorMessage: "VRMA 모션 메타데이터(JSON)가 손상되어 불러오지 못했어요.",
+      errorId: "brokenMetadata",
     };
   }
 
@@ -196,7 +206,7 @@ export async function parseStudioVrmaFirstFramePose(file: File): Promise<StudioV
   if (!humanBones || typeof humanBones !== "object") {
     return {
       ok: false,
-      errorMessage: "이 .vrma 파일에는 휴머노이드 모션(VRMC_vrm_animation) 정보가 없어요.",
+      errorId: "noHumanoid",
     };
   }
 
@@ -234,7 +244,7 @@ export async function parseStudioVrmaFirstFramePose(file: File): Promise<StudioV
   if (boneCount === 0) {
     return {
       ok: false,
-      errorMessage: "VRMA 모션에서 적용할 수 있는 관절 회전 키프레임을 찾지 못했어요.",
+      errorId: "noKeyframes",
     };
   }
 

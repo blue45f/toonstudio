@@ -70,6 +70,16 @@ export const STUDIO_VRM_LICENSE_TEXTS = {
   storedDamaged: "저장된 VRM 이용 조건 receipt JSON이 손상됐어요.",
   storedMismatch: "저장된 VRM 이용 조건 receipt의 schema 또는 콘텐츠 해시가 일치하지 않아요.",
   storedInvalid: "저장된 VRM 이용 조건 source가 올바르지 않아요.",
+  "share.checkUnverified": "이 VRM의 이용 조건을 확인할 수 없어 공유 확인 단계를 시작할 수 없어요.",
+  "share.avatarScopeUnknown": "이 VRM의 아바타 사용자 범위를 확인할 수 없어 포즈 공유를 차단했어요.",
+  "share.creditTooLong": "필수 저작자·라이선스 크레딧을 160자 이내의 공유 정보로 만들 수 없어요.",
+  "share.useContextInvalid": "포즈 공유 이용 맥락 receipt가 손상되었거나 지원되지 않는 형식이에요.",
+  "share.useContextMissing": "사용자 정체성과 콘텐츠 이용 맥락 확인이 없어 포즈 공유를 차단했어요.",
+  "share.unverified": "이 VRM의 이용 조건을 확인할 수 없어 포즈 공유를 차단했어요.",
+  "share.creditUnavailable": "필수 저작자·라이선스 크레딧을 포즈 공유 정보로 만들 수 없어요.",
+  "share.creditMismatch": "현재 VRM의 정확한 크레딧 문구가 사용자 확인 receipt와 일치하지 않아요.",
+  "share.notAllowed": "이 VRM의 상업 게시 또는 파생물 내보내기 조건이 포즈 공유를 허용하지 않아요.",
+  "share.licenseUnsupported": "이 VRM의 라이선스를 현재 포즈 마켓의 사용권으로 정확히 표시할 수 없어요.",
 } as const;
 export type StudioVrmLicenseTextId = keyof typeof STUDIO_VRM_LICENSE_TEXTS;
 
@@ -471,7 +481,7 @@ export function prepareStudioVrmRenderedPoseMarketplaceAttestation(
     return deepFreeze({
       ok: false as const,
       code: "authority-unknown" as const,
-      message: "이 VRM의 이용 조건을 확인할 수 없어 공유 확인 단계를 시작할 수 없어요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.checkUnverified"],
     });
   }
   const actors = permittedActorBases(authority.receipt.avatarPermission);
@@ -479,7 +489,7 @@ export function prepareStudioVrmRenderedPoseMarketplaceAttestation(
     return deepFreeze({
       ok: false as const,
       code: "avatar-permission-unrepresentable" as const,
-      message: "이 VRM의 아바타 사용자 범위를 확인할 수 없어 포즈 공유를 차단했어요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.avatarScopeUnknown"],
     });
   }
   const attributionText = boundedAttribution(authority.receipt);
@@ -487,7 +497,7 @@ export function prepareStudioVrmRenderedPoseMarketplaceAttestation(
     return deepFreeze({
       ok: false as const,
       code: "credit-unrepresentable" as const,
-      message: "필수 저작자·라이선스 크레딧을 160자 이내의 공유 정보로 만들 수 없어요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.creditTooLong"],
     });
   }
   return deepFreeze({
@@ -540,7 +550,7 @@ export function planStudioVrmRenderedPoseMarketplaceShare(
     return deepFreeze({
       ok: false as const,
       code: "use-context-invalid" as const,
-      message: "포즈 공유 이용 맥락 receipt가 손상되었거나 지원되지 않는 형식이에요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.useContextInvalid"],
       reasons,
       policyReceipts,
     });
@@ -549,7 +559,7 @@ export function planStudioVrmRenderedPoseMarketplaceShare(
     return deepFreeze({
       ok: false as const,
       code: "use-context-missing" as const,
-      message: "사용자 정체성과 콘텐츠 이용 맥락 확인이 없어 포즈 공유를 차단했어요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.useContextMissing"],
       reasons,
       policyReceipts,
     });
@@ -558,7 +568,7 @@ export function planStudioVrmRenderedPoseMarketplaceShare(
     return deepFreeze({
       ok: false as const,
       code: "authority-unknown" as const,
-      message: "이 VRM의 이용 조건을 확인할 수 없어 포즈 공유를 차단했어요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.unverified"],
       reasons,
       policyReceipts,
     });
@@ -567,7 +577,7 @@ export function planStudioVrmRenderedPoseMarketplaceShare(
     return deepFreeze({
       ok: false as const,
       code: "credit-unrepresentable" as const,
-      message: "필수 저작자·라이선스 크레딧을 포즈 공유 정보로 만들 수 없어요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.creditUnavailable"],
       reasons,
       policyReceipts,
     });
@@ -576,7 +586,7 @@ export function planStudioVrmRenderedPoseMarketplaceShare(
     return deepFreeze({
       ok: false as const,
       code: "attribution-not-confirmed" as const,
-      message: "현재 VRM의 정확한 크레딧 문구가 사용자 확인 receipt와 일치하지 않아요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.creditMismatch"],
       reasons,
       policyReceipts,
     });
@@ -585,7 +595,7 @@ export function planStudioVrmRenderedPoseMarketplaceShare(
     return deepFreeze({
       ok: false as const,
       code: "policy-blocked" as const,
-      message: "이 VRM의 상업 게시 또는 파생물 내보내기 조건이 포즈 공유를 허용하지 않아요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.notAllowed"],
       reasons,
       policyReceipts,
     });
@@ -595,7 +605,7 @@ export function planStudioVrmRenderedPoseMarketplaceShare(
     return deepFreeze({
       ok: false as const,
       code: "license-unrepresentable" as const,
-      message: "이 VRM의 라이선스를 현재 포즈 마켓의 사용권으로 정확히 표시할 수 없어요.",
+      message: STUDIO_VRM_LICENSE_TEXTS["share.licenseUnsupported"],
       reasons,
       policyReceipts,
     });
@@ -613,6 +623,9 @@ const LICENSE_TEXT_IDS = new Map(
   Object.entries(STUDIO_VRM_LICENSE_TEXTS).map(([id, message]) => [message as string, id as StudioVrmLicenseTextId]),
 );
 
+/** 정본 문구의 id. 다른 모듈이 만든 문장이면 undefined다. */
+export const studioVrmLicenseTextId = (message: string): StudioVrmLicenseTextId | undefined => LICENSE_TEXT_IDS.get(message);
+
 /** `text`를 주지 않으면 한국어 정본을 낸다. 화면은 고른 언어의 문구를 읽는 함수를 넘긴다. */
 export function presentStudioVrmLicenseAuthority(
   authority: StudioVrmLicenseAuthority | null | undefined,
@@ -620,7 +633,7 @@ export function presentStudioVrmLicenseAuthority(
 ): StudioVrmLicensePresentation {
   const localPolicy = evaluateStudioVrmLicenseAuthority(authority, "local-preview");
   if (!authority || authority.status === "unknown") {
-    const reasonId = authority ? LICENSE_TEXT_IDS.get(authority.message) : "noReceipt";
+    const reasonId = authority ? studioVrmLicenseTextId(authority.message) : "noReceipt";
     return deepFreeze({
       tone: "warning" as const,
       badge: text("badge.unknown"),

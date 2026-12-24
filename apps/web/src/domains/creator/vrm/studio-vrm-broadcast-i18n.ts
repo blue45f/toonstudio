@@ -64,8 +64,10 @@ const blockerReason = (blocker: StudioVrmBroadcastBlocker): string => {
   return plan.ok ? "" : plan.reason;
 };
 
-const NOTICES_KO: Readonly<Record<string, string>> = {
-  ...Object.fromEntries((Object.keys(BLOCKERS_EN) as StudioVrmBroadcastBlocker[]).map((id) => [id, blockerReason(id)])),
+const NOTICES_KO = {
+  ...(Object.fromEntries(
+    (Object.keys(BLOCKERS_EN) as StudioVrmBroadcastBlocker[]).map((id) => [id, blockerReason(id)]),
+  ) as Record<StudioVrmBroadcastBlocker, string>),
   invalidBackground: "검증된 방송 배경색을 선택해 주세요.",
   invalidCssEdge: "방송 뷰포트의 실제 CSS 크기를 안전한 범위에서 확인할 수 없어요.",
   invalidDpr: "이 디스플레이의 픽셀 배율을 안전한 범위에서 확인할 수 없어요.",
@@ -81,7 +83,7 @@ const NOTICES_KO: Readonly<Record<string, string>> = {
   sizeNotObserved: "방송 뷰포트의 실제 크기를 안전하게 관찰할 수 없어요.",
 };
 
-export const { useText: useNoticeText, textNow: broadcastNoticeNow } = defineStudioVrmTexts("studio.vrmBroadcast.notices.", NOTICES_KO, {
+const { useText: useNoticeText } = defineStudioVrmTexts("studio.vrmBroadcast.notices.", NOTICES_KO, {
   ...BLOCKERS_EN,
   invalidBackground: "Choose one of the verified broadcast backgrounds.",
   invalidCssEdge: "The size of the broadcast view is outside the supported range.",
@@ -98,7 +100,11 @@ export const { useText: useNoticeText, textNow: broadcastNoticeNow } = defineStu
   sizeNotObserved: "Couldn’t read the actual size of the broadcast view.",
 });
 
-const noticeIds = new Map(Object.entries(NOTICES_KO).map(([id, message]) => [message, id]));
+type NoticeId = keyof typeof NOTICES_KO;
+const noticeIds = new Map(Object.entries(NOTICES_KO).map(([id, message]) => [message, id as NoticeId]));
+
+/** 상태에 담을 한국어 정본. 화면은 `useBroadcastNotice`로 고른 언어를 읽는다. */
+export const broadcastNotice = (id: NoticeId): string => NOTICES_KO[id];
 
 /** 상태에는 한국어 정본이 담기므로 그릴 때 id로 바꿔 읽는다. 이미 번역된 글이나 모르는 글은 그대로 보여 준다. */
 export function useBroadcastNotice(): (message: string) => string {

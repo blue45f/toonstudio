@@ -58,9 +58,7 @@ import {
 import {
   canonicalizeVrmContentHash,
 } from "./vrm-library";
-import {
-  resolveStudioVrmTexturePaintArtifactErrorFromCause,
-} from "../status-i18n/studio-producer-error-i18n-vrm-paint-artifact";
+import { surfacePaintErrorNow } from "./studio-vrm-surface-paint-error-i18n";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import type { StudioVrmPoserAfterNotice } from "./StudioVrmPoserHost";
@@ -350,7 +348,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserAfterNotice) {
         ) return;
         setTexturePaintPersistenceStatus("error");
         setTexturePaintPersistenceError(
-          resolveStudioVrmTexturePaintArtifactErrorFromCause(cause)
+          surfacePaintErrorNow(cause)
           ?? getErrorMessage(cause, poserNotice("paintOriginalUnrestored")),
         );
       });

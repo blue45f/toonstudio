@@ -74,9 +74,7 @@ import { canonicalizeVrmContentHash } from "./vrm-library";
 import type { StudioVrmPoserAfterPoseEdit } from "./StudioVrmPoserHost";
 import type { VrmLibraryEntry } from "./vrm-library";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
-import {
-  resolveStudioVrmTexturePaintArtifactErrorFromCause,
-} from "../status-i18n/studio-producer-error-i18n-vrm-paint-artifact";
+import { surfacePaintErrorNow } from "./studio-vrm-surface-paint-error-i18n";
 
 export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
   const {
@@ -767,7 +765,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
           inserted = fullDataUrl;
         } catch (caughtError: unknown) {
           if (ownsCapture()) {
-            setError(resolveStudioVrmTexturePaintArtifactErrorFromCause(caughtError)
+            setError(surfacePaintErrorNow(caughtError)
               ?? getErrorMessage(caughtError, frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureAddFailed", "3D 데생 인형 캡처를 추가하지 못했어요.")));
             setStatus(vrmRef.current ? "ready" : "error");
           }

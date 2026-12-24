@@ -327,7 +327,7 @@ export function StudioVrmAvatarForgeGenerateSection({
         presetId: state.presetId,
         state,
         allowDefaultPreset,
-        ...(exportMeta ? { exportMeta } : {}),
+        ...(exportMeta ? { exportMeta } : { characterName: styleName }),
         ...(thumbnail ? { thumbnail } : {}),
       });
       if (result.status !== "ok") {
@@ -335,7 +335,7 @@ export function StudioVrmAvatarForgeGenerateSection({
         setUnavailableMessage(result.message);
         return;
       }
-      const name = exportMeta?.name ?? avatarGenerateStyleName(names, result.recipe.presetId);
+      const name = exportMeta?.name ?? styleName;
       const fileName = studioVrmGenerateFileName(name);
       setUnavailableMessage(null);
       setGenerated({ result, name, fileName });

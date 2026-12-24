@@ -36,6 +36,7 @@ export const { useText: useFaceText } = defineStudioVrmTexts("studio.vrmFace.", 
   toggle: "{name} 켜기/끄기",
   strength: "{name} 표정 강도",
   resetMix: "표정 믹스 초기화",
+  emptyCategory: "이 카테고리에 해당하는 표정이 없어요.",
 }, {
   sections: "Character builder steps",
   eyeLandmarkEstimate: "Eye landmark estimate",
@@ -53,6 +54,7 @@ export const { useText: useFaceText } = defineStudioVrmTexts("studio.vrmFace.", 
   toggle: "{name} on/off",
   strength: "{name} expression strength",
   resetMix: "Reset expression mix",
+  emptyCategory: "No expressions belong to this category.",
 });
 
 const SECTIONS_EN: Readonly<Record<CharacterPanelSection, string>> = {

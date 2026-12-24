@@ -21,6 +21,8 @@ export const STUDIO_VRM_BASE_ROTATION_Y_KEY = "studioVrmBaseRotationY";
 export const STUDIO_VRM_HTML_FALLBACK_ERROR =
   "VRM 파일 대신 웹 페이지가 응답했어요. 배포에 해당 .vrm 파일이 포함되어 있는지 확인해 주세요.";
 
+export const STUDIO_VRM_DATA_MISSING_ERROR = "VRM 데이터를 찾지 못했어요.";
+
 /** 서버에 모델 파일이 없을 때. 화면은 `status`로 고른 언어의 안내를 만든다. */
 export class StudioVrmAssetMissingError extends Error {
   constructor(readonly status: number) {
@@ -336,7 +338,7 @@ async function loadResolvedVrm(
     VRMUtils.combineSkeletons?.(gltf.scene);
     const loadedVrm = gltf.userData.vrm as VRM | undefined;
     if (!loadedVrm) {
-      throw new Error("VRM 데이터를 찾지 못했어요.");
+      throw new Error(STUDIO_VRM_DATA_MISSING_ERROR);
     }
     stampStudioVrmAssetLicenseAuthority(
       loadedVrm,

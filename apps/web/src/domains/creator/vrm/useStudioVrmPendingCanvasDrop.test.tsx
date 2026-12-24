@@ -9,6 +9,7 @@ import {
   stageStudioCanvasPending3dDrop,
 } from "../canvas/studio-canvas-drop-import";
 
+import { setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { parseStudioVrmaFirstFramePose } from "./studio-vrm-vrma-drop-import";
 import {
   useStudioVrmPendingCanvasDrop,
@@ -58,6 +59,7 @@ function Harness(props: StudioVrmPendingCanvasDropOptions) {
 afterEach(() => {
   cleanup();
   clearStudioCanvasPending3dDrops();
+  setTestLanguage("ko");
 });
 
 describe("useStudioVrmPendingCanvasDrop & parseStudioVrmaFirstFramePose", () => {
@@ -214,5 +216,24 @@ describe("useStudioVrmPendingCanvasDrop & parseStudioVrmaFirstFramePose", () => 
       expect(setLibraryError2).toHaveBeenCalledWith("VRM 저장 실패");
     });
     expect(notify2).toHaveBeenCalledWith("VRM 저장 실패", "error");
+  });
+
+  it("영어 화면에서는 실패와 적용을 모두 영어로 알린다", async () => {
+    setTestLanguage("en");
+    const setLibraryError = vi.fn();
+    const notify = vi.fn();
+    const harness = (handleFileChange: StudioVrmPendingCanvasDropOptions["handleFileChange"]) => (
+      <Harness open blocked={false} handleFileChange={handleFileChange} onApplyVrmaPose={vi.fn()} setLibraryError={setLibraryError} notify={notify} />
+    );
+    stageStudioCanvasPending3dDrop("3d-motion-vrma", new File(["not-a-glb-file"], "corrupt.vrma", { type: "model/vrm" }));
+    render(harness(vi.fn().mockResolvedValue(undefined)));
+    await waitFor(() => expect(setLibraryError).toHaveBeenCalledOnce());
+    cleanup();
+    stageStudioCanvasPending3dDrop("3d-character-vrm", new File(["bad"], "broken.vrm", { type: "model/vrm" }));
+    render(harness(vi.fn().mockRejectedValue("거절")));
+    await waitFor(() => expect(setLibraryError).toHaveBeenCalledTimes(2));
+    const told = [...setLibraryError.mock.calls, ...notify.mock.calls].map(([message]) => String(message));
+    expect(told).toHaveLength(4);
+    expect(told.join("\n")).not.toMatch(/[가-힣]/u);
   });
 });

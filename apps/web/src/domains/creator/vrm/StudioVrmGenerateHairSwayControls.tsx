@@ -66,6 +66,7 @@ export function StudioVrmGenerateHairSwayControls({
   disabled = false,
   onChange,
 }: StudioVrmGenerateHairSwayControlsProps) {
+  "use no memo"; // 상태 문구가 언어를 스스로 읽어, 기억해 두면 언어를 바꿔도 예전 글이 남는다.
   const text = useAvatarGenerateText();
   const names = useAvatarGenerateNames();
   const groupLabel = (id: StudioVrmHairSwayGroupId) => names(`swayGroup.${id}`);

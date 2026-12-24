@@ -66,6 +66,7 @@ import {
 } from "@/platform/creator-client";
 import { useT } from "@/shared/lib/i18n";
 import { jointStatusText } from "./studio-vrm-joint-status-i18n";
+import { studioVrmLicenseMessageNow } from "./studio-vrm-license-i18n";
 import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import { wardrobeNameNow } from "./studio-vrm-wardrobe-names-i18n";
 
@@ -190,7 +191,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       shareLicenseAuthority,
     );
     if (!shareAttestation.ok) {
-      setError(shareAttestation.message);
+      setError(studioVrmLicenseMessageNow(shareAttestation.message));
       return;
     }
     if (!shareAttestation.permittedActorBases.includes("other")) {
@@ -227,7 +228,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       },
     );
     if (!sharePlan.ok) {
-      setError([sharePlan.message, ...sharePlan.reasons].join("\n"));
+      setError([sharePlan.message, ...sharePlan.reasons].map(studioVrmLicenseMessageNow).join("\n"));
       return;
     }
     if (!shareLicenseAuthorityIsCurrent()) {

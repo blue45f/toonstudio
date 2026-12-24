@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject 
 import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
+import { useStudioVrmBilingual } from "./studio-vrm-i18n";
 import { HAIR_CLIP_ANCHORS, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { studioVrmHairClipCopy } from "./studio-vrm-hair-clip-copy";
 import { getStudioVrmHairClip } from "./studio-vrm-hair-clips";
@@ -35,7 +36,6 @@ import {
   type Vec3,
 } from "./studio-vrm-props";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const SELECTABLE_PROP_COUNT = VRM_PROPS.filter(({ id }) => isStudioVrmPropSelectable(id)).length;
@@ -303,7 +303,7 @@ function AxisField({
   suffix,
   value,
 }: AxisFieldProps) {
-  const bt = useBilingual("StudioVrmPropAxis");
+  const bt = useStudioVrmBilingual("StudioVrmPropAxis");
   const rangeId = useId();
   const axisLabel = AXIS_LABELS[axis];
   const accessibleLabel = bt("{label} {axis}축", "{label} {axis} axis").replace("{label}", label).replace("{axis}", axisLabel);
@@ -364,7 +364,7 @@ function ScalarField({
   suffix,
   value,
 }: ScalarFieldProps) {
-  const bt = useBilingual("StudioVrmPropScalar");
+  const bt = useStudioVrmBilingual("StudioVrmPropScalar");
   const rangeId = useId();
   const valueText = formattedNumber(value, precision, suffix);
   return (
@@ -459,7 +459,7 @@ function SelectedEditor({
   const qualityNotice = useStudioVrmPropQualityNotice(item.propId);
   const editorTitleId = useId();
   const sectionBaseId = useId();
-  const bt = useBilingual("StudioVrmPropEditor");
+  const bt = useStudioVrmBilingual("StudioVrmPropEditor");
   const name = clip?.label ?? handPropLabel(item.propId, bt);
   const secondaryBoneSelectId = useId();
   const [transformSection, setTransformSection] = useState<TransformSection>("position");
@@ -957,7 +957,7 @@ export function StudioVrmPropPanel({
   onClear,
   onInspect,
 }: StudioVrmPropPanelProps) {
-  const bt = useBilingual("StudioVrmPropPanel");
+  const bt = useStudioVrmBilingual("StudioVrmPropPanel");
   const clipCopy = (id: string) => studioVrmHairClipCopy(id, bt);
   const labelOf = (id: string) => clipCopy(id)?.label ?? handPropLabel(id, bt);
   const free = availableHand(items, "rightHand");

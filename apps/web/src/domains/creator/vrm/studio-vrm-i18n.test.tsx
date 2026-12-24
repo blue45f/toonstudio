@@ -3,7 +3,7 @@
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { defineStudioVrmTexts, studioVrmTextPrefixes } from "./studio-vrm-i18n";
+import { defineStudioVrmTexts, studioVrmTextPrefixes, useStudioVrmBilingual } from "./studio-vrm-i18n";
 import { setTestLanguage } from "./studio-vrm-language.test-fixture";
 
 import { getI18nRuntimeTranslationSources, i18nDict, triggerTranslationBundleUpdate, useI18n } from "@/shared/lib/i18n";
@@ -64,5 +64,17 @@ describe("고급 편집의 문구 묶음", () => {
         expect(placeholders(i18nDict.en?.[key]), key).toEqual(placeholders(i18nDict.ko?.[key]));
       }
     }
+  });
+
+  it("두 말을 나란히 적는 구역도 같은 언어에서는 같은 함수를, 번역 묶음이 바뀌면 새 함수를 쓴다", () => {
+    const { result, rerender } = renderHook(() => useStudioVrmBilingual("StudioVrmSampleTest"));
+    const first = result.current;
+    expect(first("소품 놓기", "Place prop")).toBe("소품 놓기");
+    rerender();
+    expect(result.current).toBe(first);
+    act(() => triggerTranslationBundleUpdate());
+    expect(result.current).not.toBe(first);
+    setTestLanguage("en");
+    expect(result.current("소품 놓기", "Place prop")).toBe("Place prop");
   });
 });

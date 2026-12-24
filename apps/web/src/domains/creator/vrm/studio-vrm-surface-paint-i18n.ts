@@ -69,6 +69,11 @@ export const { useText: useSurfacePaintText } = defineStudioVrmTexts("studio.vrm
   exportZip: "텍스처 ZIP 내보내기",
   exportCancelLabel: "텍스처 내보내기 취소",
   exportCancel: "취소",
+  materialNumber: "재질 {number}",
+  cutApply: "새 컷 버전에 적용",
+  cutApplying: "채색 확인 중…",
+  cutChanged: "저장하는 동안 채색이 바뀌었어요. 획을 마친 뒤 다시 적용해 주세요.",
+  cutFailed: "채색을 준비하지 못했어요. 다시 시도해 주세요.",
 }, {
   title: "3D surface paint",
   intro: "Draw directly on the model’s surface, or use ColorDrop to fill a connected area. Use the eyedropper button or Alt+click to pick up the value of the selected channel. Changes show right away in inserted images and captures.",
@@ -137,4 +142,9 @@ export const { useText: useSurfacePaintText } = defineStudioVrmTexts("studio.vrm
   exportZip: "Export textures (ZIP)",
   exportCancelLabel: "Cancel texture export",
   exportCancel: "Cancel",
+  materialNumber: "Material {number}",
+  cutApply: "Apply to a new cut version",
+  cutApplying: "Checking the paint…",
+  cutChanged: "The paint changed while it was being saved. Finish the stroke, then apply it again.",
+  cutFailed: "The paint could not be prepared. Try again.",
 });

@@ -13,6 +13,7 @@ import {
   useI18n,
   useT,
 } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 type TextValues = Readonly<Record<string, string | number>>;
 
@@ -52,4 +53,12 @@ export function defineStudioVrmTexts<const Ko extends Readonly<Record<string, st
     useText: useStudioVrmTexts,
     textNow: (id: TextId, values: TextValues = {}) => translateNow(`${prefix}${id}`, values),
   };
+}
+
+/** `useBilingual`과 같지만 번역 묶음이 바뀔 때도 새 함수를 준다. 화면이 떠 있는 동안 도착한 번역이 닿는다. */
+export function useStudioVrmBilingual(scope: string) {
+  "use no memo";
+  const bt = useBilingual(scope);
+  const revision = useI18n((state) => state.translationBundleRevision);
+  return useMemo(() => Object.assign((ko: string, en: string) => bt(ko, en), { revision }), [bt, revision]);
 }
