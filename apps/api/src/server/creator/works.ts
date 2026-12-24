@@ -1,4 +1,4 @@
-import { assertStudioAuthoringReader } from "../../modules/creator/studio-authoring-reader";
+import { assertStudioAuthoringDocument } from "@toonstudio/contracts/studio-authoring-reader";
 import { validateCreatorStoryDoc } from "../creator-story-document-policy";
 import { readStudioLinkedPassAssetRows } from "../../modules/creator/studio-linked-pass-asset-admission";
 import { extractStudioBg3dLinkedPassRequirementsInTransaction } from "../../modules/creator/studio-bg3d-linked-pass-admission";
@@ -386,7 +386,8 @@ export async function createWork(userId: string, input: CreatorWorkInput): Promi
   const cover = String(input.cover ?? "");
   const pages = cleanPages(input.pages);
   const doc = validateCreatorStoryDoc(input.doc ?? {});
-  assertStudioAuthoringReader(doc, input.readerCapabilities ?? []);
+  // 앞선 편집기가 지울 내용이 아직 없는 새 작품이므로 편집기가 무엇을 읽을 수 있는지는 묻지 않고, 원고의 모양만 확인한다.
+  assertStudioAuthoringDocument(doc);
   const status = parseStatus(input.status);
 
   // A brand-new random work ID cannot already own immutable cloud rows. Linked-pass creation must
