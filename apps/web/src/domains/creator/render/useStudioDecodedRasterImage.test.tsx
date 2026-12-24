@@ -36,14 +36,27 @@ beforeEach(() => { FakeImage.made = []; vi.stubGlobal("Image", FakeImage); });
 afterEach(() => { cleanup(); clearStudioRasterPictureStore(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("새로 생긴 그림 노드의 첫 렌더", () => {
+  it("내용이 같다고 보증할 수 없는 URL은 다시 읽고, 이전 그림을 공유하지 않는다", () => {
+    for (const src of ["https://example.invalid/mutable.png", "/api/image.png", "blob:revoked"]) {
+      const first = mount(src);
+      const image = FakeImage.made.at(-1)!;
+      image.load();
+      first.unmount();
+      expect(image.removeAttribute).toHaveBeenCalledWith("src");
+      const second = mount(src);
+      expect(second.renders[0]).toBeUndefined();
+      expect(FakeImage.made.at(-1)).not.toBe(image);
+      second.unmount();
+    }
+  });
   for (const strict of [false, true]) {
     it(`조금 전에 푼 그림은 첫 렌더부터 있고 다시 읽지 않는다${strict ? " (StrictMode)" : ""}`, () => {
-      const first = mount("a.png", false, strict);
+      const first = mount("data:image/png;base64,a.png", false, strict);
       const image = FakeImage.made.at(-1)!;
       image.load();
       first.unmount();
       const made = FakeImage.made.length;
-      const second = mount("a.png", false, strict);
+      const second = mount("data:image/png;base64,a.png", false, strict);
       expect(second.renders.every((value) => value === image)).toBe(true);
       expect(second.result.current).toBe(image);
       expect(FakeImage.made).toHaveLength(made);
@@ -52,25 +65,25 @@ describe("새로 생긴 그림 노드의 첫 렌더", () => {
   }
 
   it("같은 원본을 쓰는 두 노드는 하나가 사라져도 그림을 잃지 않는다", () => {
-    const first = mount("a.png");
+    const first = mount("data:image/png;base64,a.png");
     FakeImage.made[0]!.load();
-    const second = mount("a.png");
+    const second = mount("data:image/png;base64,a.png");
     first.unmount();
-    second.rerender({ value: "a.png" });
+    second.rerender({ value: "data:image/png;base64,a.png" });
     expect(second.result.current).toBe(FakeImage.made[0]);
   });
 
   it("다 읽기 전에 사라진 노드의 그림도 다음 노드가 이어받는다", () => {
-    mount("a.png").unmount();
+    mount("data:image/png;base64,a.png").unmount();
     FakeImage.made[0]!.load();
-    expect(mount("a.png").renders[0]).toBe(FakeImage.made[0]);
+    expect(mount("data:image/png;base64,a.png").renders[0]).toBe(FakeImage.made[0]);
   });
 
   for (const from of ["사라진 노드", "같은 원본을 쓰는 다른 노드"]) {
     it(`첫 렌더와 effect 사이에 ${from}의 읽기가 끝나도 그림을 받는다`, () => {
       const seen = new Map<string, unknown>();
       const Picture = ({ id }: { id: string }) => {
-        seen.set(id, useStudioDecodedRasterImage("a.png", false)?.image);
+        seen.set(id, useStudioDecodedRasterImage("data:image/png;base64,a.png", false)?.image);
         return null;
       };
       // 새 노드의 layout effect 뒤, 읽기를 시작하는 effect 앞에서 먼저 시작한 읽기를 끝낸다.
@@ -92,36 +105,54 @@ describe("새로 생긴 그림 노드의 첫 렌더", () => {
   }
 
   it("원본이 바뀌면 옛 그림을 보이지 않고, 읽지 못한 원본은 보관하지 않는다", () => {
-    const hook = mount("a.png");
+    const hook = mount("data:image/png;base64,a.png");
     FakeImage.made[0]!.load();
     hook.renders.length = 0;
-    hook.rerender({ value: "b.png" });
+    hook.rerender({ value: "data:image/png;base64,b.png" });
     expect(hook.renders.every((value) => value === undefined)).toBe(true);
     act(() => FakeImage.made[1]!.onerror?.());
     hook.unmount();
-    expect(mount("b.png").renders[0]).toBeUndefined();
+    expect(mount("data:image/png;base64,b.png").renders[0]).toBeUndefined();
     expect(FakeImage.made).toHaveLength(3);
   });
 
   it("움직이는 GIF는 늘 새로 읽는다", () => {
-    const first = mount("a.gif", true);
+    const first = mount("data:image/png;base64,a.gif", true);
     FakeImage.made[0]!.load();
     first.unmount();
     expect(FakeImage.made[0]!.removeAttribute).toHaveBeenCalledWith("src");
-    expect(mount("a.gif", true).renders[0]).toBeUndefined();
+    expect(mount("data:image/png;base64,a.gif", true).renders[0]).toBeUndefined();
     expect(FakeImage.made).toHaveLength(2);
+  });
+
+  it("사라진 노드의 읽기를 무제한 유지하지 않는다", () => {
+    for (let index = 0; index < 32; index++) mount(`data:image/png;base64,pending-${index}.png`).unmount();
+    expect(FakeImage.made.filter(image => image.removeAttribute.mock.calls.length === 0).length).toBeLessThanOrEqual(8);
+    // 최근 작업은 GPU에서 Konva로 돌아올 때 이어받을 수 있다.
+    const latest = FakeImage.made.at(-1)!;
+    latest.load();
+    expect(mount("data:image/png;base64,pending-31.png").renders[0]).toBe(latest);
+  });
+
+  it("캔버스 화면을 떠나면 이미 사라진 노드의 진행 중 읽기도 취소한다", () => {
+    const host = renderHook(() => useStudioRasterPictureStoreLifetime());
+    mount("data:image/png;base64,pending.png").unmount();
+    const pending = FakeImage.made[0]!;
+    host.unmount();
+    expect(pending.removeAttribute).toHaveBeenCalledWith("src");
+    expect(pending.onload).toBeNull();
   });
 
   it("캔버스 화면을 떠나면 비우고, 늦게 끝난 읽기도 다시 담지 않는다", () => {
     const host = renderHook(() => useStudioRasterPictureStoreLifetime());
-    const first = mount("a.png");
+    const first = mount("data:image/png;base64,a.png");
     FakeImage.made[0]!.load();
     first.unmount();
-    mount("late.png").unmount();
+    mount("data:image/png;base64,late.png").unmount();
     host.unmount();
     FakeImage.made[1]!.load();
-    expect(mount("a.png").renders[0]).toBeUndefined();
-    expect(mount("late.png").renders[0]).toBeUndefined();
+    expect(mount("data:image/png;base64,a.png").renders[0]).toBeUndefined();
+    expect(mount("data:image/png;base64,late.png").renders[0]).toBeUndefined();
   });
 });
 
@@ -129,7 +160,7 @@ describe("새로 생긴 노드의 필터 결과", () => {
   const raw = document.createElement("canvas"), exact = document.createElement("canvas");
   const look = "밝기 0.2|640×400";
   const shown = (input: Partial<StudioFilteredPictureInput>) => renderHook(() => useStudioHeldFilteredPicture({
-    raw, filtered: undefined, filtering: false, sameLook: look, src: "a.png", ...input,
+    raw, filtered: undefined, filtering: false, sameLook: look, src: "data:image/png;base64,a.png", ...input,
   }));
 
   beforeEach(() => {
@@ -138,11 +169,11 @@ describe("새로 생긴 노드의 필터 결과", () => {
 
   it("앞 노드의 정확한 결과를 필터 도구를 불러오는 동안에도 보이고, 다른 원본이나 필터에는 쓰지 않는다", () => {
     shown({ filtered: exact, exact, filtering: true }).unmount();
-    const kept = readStudioFilteredPicture("a.png", look);
+    const kept = readStudioFilteredPicture("data:image/png;base64,a.png", look);
     expect(kept).toBeDefined();
     expect(shown({ preparing: true }).result.current).toBe(kept);
     expect(shown({ filtering: true }).result.current).toBe(kept);
-    expect(shown({ filtering: true, src: "b.png" }).result.current).toBe(raw);
+    expect(shown({ filtering: true, src: "data:image/png;base64,b.png" }).result.current).toBe(raw);
     expect(shown({ filtering: true, sameLook: "밝기 0.4|640×400" }).result.current).toBe(raw);
     expect(shown({}).result.current).toBe(raw);
   });

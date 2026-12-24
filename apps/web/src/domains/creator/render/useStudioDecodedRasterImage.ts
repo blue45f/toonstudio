@@ -3,9 +3,11 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import {
   clearStudioRasterPictureStore,
   forgetStudioDecodedPicture,
+  isStudioRasterPictureReusable,
   isStudioRasterSourceLeased,
   readStudioDecodedPicture,
   rememberStudioDecodedPicture,
+  retainStudioPendingPicture,
   studioRasterPictureStoreEpoch,
   touchStudioDecodedPicture,
 } from "./studio-raster-picture-store";
@@ -22,7 +24,7 @@ function keptState(src: string, reusable: boolean): LoadedImageState | undefined
 
 /** 원본을 풀어 돌려준다. 조금 전에 푼 그림이면 첫 렌더부터 있고, 움직이는 GIF와 임대 원본은 늘 새로 읽는다. */
 export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean): LoadedImageState | undefined {
-  const reusable = !isAnimatedGif && !isStudioRasterSourceLeased(src);
+  const reusable = !isAnimatedGif && isStudioRasterPictureReusable(src);
   const [loadedImage, setLoadedImage] = useState<LoadedImageState | undefined>(() => keptState(src, reusable));
 
   // 같은 노드의 원본만 바뀌었을 때도 갖고 있는 그림이면 화면에 그려지기 전에 넣는다.
@@ -96,18 +98,40 @@ export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean)
       im.onload = null;
       im.onerror = null;
       setLoadedImage((current) => current?.src === src ? undefined : current);
-      if (reusable && !settled) {
-        // GPU 표면이 먼저 페이지를 넘겨받아 노드가 사라져도, 읽던 그림은 마저 풀어 다음 노드에 넘긴다.
-        im.onload = () => { im.onload = null; keep(); };
-        return;
-      }
-      if (!kept) {
+      const cancelSource = () => {
         try {
           im.removeAttribute("src");
         } catch {
           // A non-DOM Image shim may not expose attributes; dropping handlers and state still fences it.
         }
+      };
+      if (reusable && !settled && epoch === studioRasterPictureStoreEpoch()) {
+        // GPU 표면이 먼저 페이지를 넘겨받으면 최근 읽기를 이어가되, 보관 한도와 화면 수명에 묶는다.
+        let continuing = true;
+        const finish = () => {
+          im.onload = null;
+          im.onerror = null;
+          continuing = false;
+          releasePending();
+        };
+        const releasePending = retainStudioPendingPicture(src, () => {
+          finish();
+          cancelSource();
+        });
+        im.onload = () => {
+          if (!continuing) return;
+          finish();
+          keep();
+          if (!kept) cancelSource();
+        };
+        im.onerror = () => {
+          if (!continuing) return;
+          finish();
+          cancelSource();
+        };
+        return;
       }
+      if (!kept) cancelSource();
       releaseResolvedSource?.();
     };
   }, [reusable, src]);

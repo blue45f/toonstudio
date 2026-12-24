@@ -31,7 +31,7 @@ const node = (overrides: Partial<ImageEl> = {}) => (
   <StudioKonvaImageNode
     autoFitFrames={null}
     draggable
-    el={{ height: 48, id: "image-1", rotation: 0, src: "a.png", type: "image", width: 64, x: 0, y: 0, ...overrides } as ImageEl}
+    el={{ height: 48, id: "image-1", rotation: 0, src: "data:image/png;base64,a", type: "image", width: 64, x: 0, y: 0, ...overrides } as ImageEl}
     innerRef={vi.fn()}
     onChange={vi.fn()}
     onSelect={vi.fn()}
