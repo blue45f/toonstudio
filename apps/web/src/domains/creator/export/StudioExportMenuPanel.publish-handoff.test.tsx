@@ -94,6 +94,7 @@ describe("StudioExportMenuPanel publish handoff", () => {
       <StudioExportMenuPanel
         {...baseProps}
         pageCount={1}
+        pageLabels={["표지"]}
         sourceWorkId="work-1"
         capturePagesForPreset={vi.fn(async () => [canvas()])}
         onNavigateToPublish={onNavigateToPublish}

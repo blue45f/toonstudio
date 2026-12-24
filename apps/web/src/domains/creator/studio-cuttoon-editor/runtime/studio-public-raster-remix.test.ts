@@ -34,7 +34,13 @@ for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) raster.set([255,0,0,
 const png = Uint8Array.from(Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raster)), chunk("IEND", new Uint8Array())]));
 const sourceId = "work-1";
 const source = `/api/creator/works/${sourceId}/media/pages/0/${sha256HexPortable(png)}`;
-const work = { id: sourceId, title: "원작", description: "", tags: [], status: "published", format: "upload", isOwner: false, pages: [source], doc: { publicDraftRasterOnly: true } } as WorkDetail;
+const work: WorkDetail = {
+  id: sourceId, title: "원작", description: "", cover: "", tags: [], titleId: null,
+  status: "published", format: "upload", isOwner: false, pages: [source],
+  author: { id: "owner", name: "작가", avatar: "" },
+  likes: 0, comments: 0, views: 0, liked: false, createdAt: "2026-01-01T00:00:00Z",
+  doc: { publicDraftRasterOnly: true },
+};
 afterEach(() => vi.unstubAllGlobals());
 
 describe("public raster remix hydration", () => {
