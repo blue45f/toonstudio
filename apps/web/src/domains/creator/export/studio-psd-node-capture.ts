@@ -1,9 +1,10 @@
 import { studioFrameClip, studioFrameClipBounds } from "@toonstudio/studio-project-model/frame-clip";
 
 import { planStudioStageDocumentViewBox } from "../canvas/studio-stage-document-view";
+import { studioShadowReach, type StudioShadowShape } from "../render/studio-shadow-reach";
 import { StudioPsdExportError } from "./studio-psd-export-error";
 
-import type { StudioExportStageLike, StudioSceneNodeLike } from "../canvas/studio-stage-handle-types";
+import type { StudioContainerLike, StudioExportStageLike, StudioSceneNodeLike } from "../canvas/studio-stage-handle-types";
 
 export const PSD_EXPORT_MAX_DECODED_BYTES = 128 * 1024 * 1024;
 
@@ -33,6 +34,16 @@ export function capturePsdElementNode(node: StudioSceneNodeLike, draw: () => HTM
     if (composite) node.globalCompositeOperation(composite);
     if (isApart) node.opacity(opacity);
   }
+}
+
+const shapesIn = (node: StudioSceneNodeLike): readonly StudioSceneNodeLike[] =>
+  "getChildren" in node ? (node as StudioContainerLike).getChildren().flatMap(shapesIn) : [node];
+const isShadowShape = (node: object): node is StudioShadowShape => "hasShadow" in node;
+
+/** 요소의 그림자가 칸 밖으로 나가는 거리(문서 단위). 그림자가 없으면 0이다. */
+export function psdShadowReach(node: StudioSceneNodeLike, stage: StudioExportStageLike): number {
+  const shapes: readonly object[] = shapesIn(node);
+  return studioShadowReach(shapes.filter(isShadowShape), stage);
 }
 
 /** Node.toCanvas paints its own surface; resizing/redrawing the whole Stage is unnecessary. */

@@ -52,6 +52,8 @@ describe("그림자가 있는 말풍선", () => {
     expect(shaded.region.x).toBeLessThanOrEqual(94);
     expect(shaded.region.x! + shaded.region.width!).toBeGreaterThanOrEqual(196);
     expect(shaded.region.y! + shaded.region.height!).toBeGreaterThanOrEqual(150);
+    // 둘레는 그림자가 닿는 만큼(어긋남 10, 번짐 12)만 둔다.
+    expect(shaded.region).toMatchObject({ x: 78, y: 78, width: 124, height: 84 });
     layer.destroyChildren();
     const plain = await place(undefined).save();
     expect(plain.region).toMatchObject({ x: 100, y: 100, width: 80, height: 40 });

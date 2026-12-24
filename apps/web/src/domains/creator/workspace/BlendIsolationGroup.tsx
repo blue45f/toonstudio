@@ -26,6 +26,7 @@ import { studioKonvaPanelClip } from "../canvas/studio-konva-panel-clip";
 
 import { beginStudioRasterCacheDiagnostics, type StudioRasterCacheDiagnosticReason } from "../render/studio-raster-cache-diagnostics";
 import { createStudioRasterCacheSettling } from "../render/studio-raster-cache-settling";
+import { studioShadowReach } from "../render/studio-shadow-reach";
 import {
   refreshStudioRasterPresentationCaches,
   registerStudioRasterCapturePreparation,
@@ -35,15 +36,9 @@ import {
 import type Konva from "konva";
 import type { ReactNode } from "react";
 
-/**
- * 그림자가 있으면 캐시할 칸. 그림자는 요소를 돌려도 화면의 같은 쪽에 지는데, Konva는 그 칸을 요소와 함께 돌려 재어 그림자가 잘린다.
- * 그림자를 뺀 칸을 가장 멀리 가는 그림자만큼 사방으로 넓힌다. 번짐은 흐림 값의 두 배까지 보인다.
- */
+/** 그림자가 있으면 캐시할 칸. 돌린 요소의 그림자까지 담는다. */
 function shadowedCacheBounds(node: Konva.Group): { x: number; y: number; width: number; height: number } | null {
-  const reach = Math.max(0, ...node.find<Konva.Shape>("Shape").filter((shape) => shape.hasShadow()).map((shape) => {
-    const { x, y } = shape.getAbsoluteScale(node);
-    return Math.max(Math.abs(shape.shadowOffsetX() * x), Math.abs(shape.shadowOffsetY() * y)) + 2 * shape.shadowBlur() * Math.min(Math.abs(x), Math.abs(y));
-  }));
+  const reach = studioShadowReach(node.find<Konva.Shape>("Shape"), node);
   if (reach === 0) return null;
   const body = node.getClientRect({ skipTransform: true, skipShadow: true }), x = Math.floor(body.x - reach), y = Math.floor(body.y - reach);
   return { x, y, width: Math.ceil(body.x + body.width + reach) - x, height: Math.ceil(body.y + body.height + reach) - y };

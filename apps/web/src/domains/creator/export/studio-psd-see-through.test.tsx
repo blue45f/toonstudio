@@ -94,6 +94,23 @@ async function compare([el, node]: readonly [El, ReactElement]) {
   return { painted, apart, opacity, unchanged: Buffer.from(before).equals(Buffer.from(screen())) };
 }
 
+/** 그림자는 요소를 돌려도 원고의 같은 쪽에 진다. */
+const cast = { shadowColor: "#102040", shadowBlur: 2, shadowOffsetX: 18, shadowOffsetY: 14, shadowOpacity: 1, opacity: 1 };
+const TURNED: Readonly<Record<string, readonly [El, ReactElement]>> = {
+  "거꾸로 돌린 그림": picture({ ...cast, x: 150, y: 120, rotation: 180 }),
+  "옆으로 돌린 그림": picture({ ...cast, x: 130, y: 50, rotation: 90 }),
+  "거꾸로 돌린 글자": text({ ...cast, x: 185, y: 130, rotation: 180 }),
+  "거꾸로 돌린 색을 나눈 글자": text({ ...cast, x: 185, y: 130, rotation: 180, rangeFormats: [{ start: 0, end: 1, textColor: "#2040c0" }] }),
+};
+
+describe("그림자가 있는 돌린 요소의 PSD 레이어", () => {
+  it.each(Object.entries(TURNED))("%s: 그림자가 잘리지 않는다", async (_name, mark) => {
+    const { painted, apart } = await compare(mark);
+    expect(painted).toBeGreaterThan(1_000);
+    expect(apart).toEqual([]);
+  });
+});
+
 describe("반투명한 요소의 PSD 레이어", () => {
   it.each(Object.entries(MARKS))("%s: 합치면 화면과 같은 색이다", async (_name, mark) => {
     const { painted, apart, unchanged } = await compare(mark);

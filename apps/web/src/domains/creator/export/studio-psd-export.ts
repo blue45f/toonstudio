@@ -9,10 +9,9 @@ import { convertStudioMaskPixelsToPsdLayerMask, decodeStudioMaskPixelsForPsd } f
 import { planStudioPsdEraseLayer } from "./studio-psd-erase-layer";
 import { captureStudioPsdMergedStrokes, isStudioPsdMultiplyStroke, planStudioPsdMergedRuns, unwrapStudioPsdMergedLayers } from "./studio-psd-merged-strokes";
 import {
-  assertPsdPixelBudget, capturePsdDrawNode, capturePsdElementNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, readPsdDrawPixels,
+  assertPsdPixelBudget, capturePsdDrawNode, capturePsdElementNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, psdShadowReach, readPsdDrawPixels,
 } from "./studio-psd-node-capture";
 import { groupPsdExportLayers, type StudioPsdFolder } from "./studio-psd-folder-structure";
-import { readStudioBubbleShadow } from "../lettering/studio-bubble-shadow";
 /**
  * Studio PSD Layer Export — 레이어별 PSD(.psd) 내보내기.
  *
@@ -768,16 +767,6 @@ function containingPanel(el: PsdExportEl, all: readonly PsdExportEl[]): PsdFrame
   return best;
 }
 
-/**
- * 말풍선의 그림자가 캡처 사각형 밖으로 나가는 만큼(문서 좌표 단위). 그 외 타입은 0.
- *
- * 노드의 칸은 그림자까지 재지만 말풍선과 함께 돌린 쪽으로 잰다. 그림자는 돌려도 같은 쪽으로 지므로 어느 쪽이든 담기게 넓힌다.
- */
-function shadowPaddingLogical(el: PsdExportEl): number {
-  const shadow = el.type === "bubble" ? readStudioBubbleShadow(el) : null;
-  return shadow && shadow.opacity > 0 ? shadow.blur + Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY)) : 0;
-}
-
 /** 자기 마스크까지만 포함한다. 아래 레이어 클리핑은 PSD clipping 속성으로 보존한다. */
 export function psdLayerCaptureNode(node: StudioSceneNodeLike, element: PsdExportEl): StudioSceneNodeLike {
   if (!element.maskSrc || element.maskEnabled === false) return node;
@@ -1257,8 +1246,10 @@ export async function exportPagePsd(
 
     const node = psdLayerCaptureNode(elementNode, el);
 
+    // 그림자가 있으면 그림자를 뺀 칸을 재고, 그림자가 닿는 만큼 넓혀 뜬다.
+    const padLogical = psdShadowReach(node, stage), bare = padLogical > 0 ? { skipShadow: true } : {};
     // 뷰(화면 줌 반영) 공간 사각형 — toCanvas() 캡처 좌표계와 동일해야 한다.
-    const rawAbs = node.getClientRect();
+    const rawAbs = node.getClientRect(bare);
     // Custom sceneFuncs can have zero geometry even when Konva adds a nonzero stroke/shadow
     // box around the origin. Those decorative bounds do not enclose their painted pixels.
     // Detect the unstyled geometry, then capture the same node over the document and trim RGBA.
@@ -1266,13 +1257,12 @@ export async function exportPagePsd(
     // 집중선은 상자 밖으로도 뻗으므로 상자만 뜨면 선이 잘린다.
     const documentCapture = el.type === "focusLines" || (drawGeometry !== null && (drawGeometry.width < 1 || drawGeometry.height < 1));
     // 문서(줌·팬 무관) 공간 사각형 — PSD left/top 좌표계.
-    const rawDoc = documentCapture ? { x: 0, y: 0, width: canvasW, height: canvasH } : node.getClientRect({ relativeTo: stage });
+    const rawDoc = documentCapture ? { x: 0, y: 0, width: canvasW, height: canvasH } : node.getClientRect({ relativeTo: stage, ...bare });
     if (!documentCapture && (rawAbs.width < 1 || rawAbs.height < 1)) {
       skipped.push(`${label}: 캡처 영역이 비어 있어 건너뜀`);
       continue;
     }
 
-    const padLogical = shadowPaddingLogical(el);
     const padView = padLogical * safeEffScale;
 
     const captureX = rawAbs.x - padView;
