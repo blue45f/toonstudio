@@ -70,7 +70,8 @@ describe("useStudioShadingLineArt", () => {
     expect(result.current.partCount).toBe(2);
     expect(result.current.walls).toMatchObject({ width: WIDTH, height: HEIGHT, strength: 0.5 });
     expect(compose.mock.calls[0]?.[0]).toMatchObject({ target: { id: "color" }, layer: { id: "line", src: LINE.src }, targetNatural: NATURAL, width: WIDTH, height: HEIGHT });
-    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    // 계산 커널(WASM)은 다른 모듈이 뒤에서 미리 읽을 수 있다. 그림을 읽으려고 부르지 않는지만 본다.
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => !String(url).startsWith("/wasm/"))).toEqual([]);
   });
 
   it("끄면 선 벽이 없고, 다른 레이어를 고르면 다시 읽으며 같은 키는 캐시에서 꺼낸다", async () => {
