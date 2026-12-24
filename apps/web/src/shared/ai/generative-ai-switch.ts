@@ -5,7 +5,8 @@
 // - 돈이 들거나 기록을 남기는 일은 기록하기 전에 `assertGenerativeAiOn()`을 부른다.
 //   요청은 `generative-ai-request-gate.ts`가 막지만, 기록까지 되돌려 주지는 않는다.
 // - 실패를 받은 쪽은 `isGenerativeAiOffError(error)`로 «꺼 두어서»인지 확인한다. 이때 요청은 나가지 않았다.
-// - 답을 기다리는 일은 `generativeAiOffSignal()`을 함께 들으면 끄는 순간 멈춘다.
+// - 답을 기다리거나 모델을 돌리는 일은 `generativeAiOffSignal(원래 신호)`를 넘기면 끄는 순간 멈춘다.
+// - AI 대신 규칙으로 답했으면 `generativeAiOffRuleNotice()`로 이유를 알린다.
 // - 메뉴와 목록의 입구는 `generative-ai-entrances.ts`의 `mayShowEntrance(명령 id 또는 주소)`로 거른다.
 // - 단추나 구역 하나는 `data-generative-ai-part` 속성을 붙이면 꺼져 있을 때 CSS(globals.css)가 감춘다.
 //
@@ -26,6 +27,15 @@ export function generativeAiOffMessage(): string {
     "generativeAiSwitch",
     "생성형 AI를 꺼 두었어요. 다시 쓰려면 AI 설정에서 켜 주세요.",
     "Generative AI is turned off. Turn it on in AI settings to use it again.",
+  );
+}
+
+/** AI 대신 정해진 규칙으로 답했을 때, 연결이 안 돼서가 아니라 꺼 두어서라고 알리는 말. */
+export function generativeAiOffRuleNotice(): string {
+  return translateBilingualPair(
+    "generativeAiSwitch",
+    "생성형 AI를 꺼 두어서 규칙으로 정리했어요.",
+    "Generative AI is turned off, so this was made with fixed rules.",
   );
 }
 
@@ -108,9 +118,20 @@ export function useGenerativeAiOn(): boolean {
   return useSyncExternalStore(subscribeGenerativeAi, isGenerativeAiOn, isGenerativeAiOn);
 }
 
-/** 끄는 순간 `GenerativeAiOffError`를 이유로 울린다. 다시 켜면 새 신호가 되므로 쓸 때마다 받아 간다. */
-export function generativeAiOffSignal(): AbortSignal {
-  return offController.signal;
+/**
+ * 끄는 순간 `GenerativeAiOffError`를 이유로 울린다. 다시 켜면 새 신호가 되므로 쓸 때마다 받아 간다.
+ * 부른 쪽의 신호를 주면 둘 중 먼저 울린 쪽의 이유로 울린다. `AbortSignal.any`가 없는 브라우저에서도 그렇다.
+ */
+export function generativeAiOffSignal(caller?: AbortSignal | null): AbortSignal {
+  const off = offController.signal;
+  if (!caller) return off;
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([caller, off]);
+  const controller = new AbortController();
+  for (const signal of [caller, off]) {
+    if (signal.aborted) controller.abort(signal.reason);
+    else signal.addEventListener("abort", () => { controller.abort(signal.reason); }, { once: true });
+  }
+  return controller.signal;
 }
 
 export function assertGenerativeAiOn(): void {

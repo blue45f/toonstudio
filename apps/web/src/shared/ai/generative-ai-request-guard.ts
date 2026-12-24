@@ -37,17 +37,6 @@ function refuse(request: GenerativeRequest): Promise<Response> {
   ));
 }
 
-/** 둘 중 먼저 울린 쪽의 이유로 울린다. `AbortSignal.any`가 없는 브라우저에서도 끄면 취소되게 한다. */
-function firstOf(caller: AbortSignal, off: AbortSignal): AbortSignal {
-  if (typeof AbortSignal.any === "function") return AbortSignal.any([caller, off]);
-  const controller = new AbortController();
-  for (const signal of [caller, off]) {
-    if (signal.aborted) controller.abort(signal.reason);
-    else signal.addEventListener("abort", () => { controller.abort(signal.reason); }, { once: true });
-  }
-  return controller.signal;
-}
-
 function sendUntilTurnedOff(send: Fetch, [input, init]: FetchArguments): Promise<Response> {
   const off = generativeAiOffSignal();
   const request = typeof input === "object" && "url" in input ? input : null;
@@ -56,7 +45,7 @@ function sendUntilTurnedOff(send: Fetch, [input, init]: FetchArguments): Promise
   const kept = request ? { referrer: request.referrer, referrerPolicy: request.referrerPolicy } : {};
   const sent: Promise<Response> = Reflect.apply(send, globalThis, [
     input,
-    { ...kept, ...init, signal: caller ? firstOf(caller, off) : off },
+    { ...kept, ...init, signal: generativeAiOffSignal(caller) },
   ]);
   return sent.catch((error: unknown) => {
     const turnedOff = off.aborted && (!caller?.aborted || isGenerativeAiOffError(caller.reason));

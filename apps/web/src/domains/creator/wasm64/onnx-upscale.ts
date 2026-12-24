@@ -7,6 +7,8 @@
  * the runtime and the 18MB model stay out of the Studio startup graph.
  * Failures propagate to the panel; the original image is never touched.
  */
+import { assertGenerativeAiOn, generativeAiOffSignal } from "@/shared/ai/generative-ai-switch";
+
 import {
   createStudioOnnxInferenceProvider,
   type StudioOnnxExecutionProvider,
@@ -190,7 +192,9 @@ export function createStudioOnnxUpscaleService(
       if (typeof src !== "string" || src.length === 0) {
         throw new TypeError("이미지 주소가 비어 있어요.");
       }
-      const { signal, onProgress } = upscaleOptions;
+      assertGenerativeAiOn();
+      const { onProgress } = upscaleOptions;
+      const signal = generativeAiOffSignal(upscaleOptions.signal);
       throwIfAborted(signal);
       const loaded = await imageLoader(src, signal);
       throwIfAborted(signal);
