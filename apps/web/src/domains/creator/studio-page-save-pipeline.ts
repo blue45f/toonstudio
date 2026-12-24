@@ -873,8 +873,8 @@ export async function runStudioPageSavePipeline(
   } catch (err) {
     if (saveScopeStillCurrent()) {
       let message = err instanceof Error ? err.message : frozenStatus6Text("studio.frozenStatus6.pageSave.saveFailed", "저장에 실패했어요.");
-      // 너무 큰 원고는 작품 정보를 채워도 저장되지 않으므로 다시 열지 않는다.
-      let canReopenMetadata = !(err instanceof StudioApiPayloadSafetyError);
+      // 너무 큰 원고나 밑그림을 나눌 수 없는 원고는 작품 정보를 채워도 저장되지 않으므로 다시 열지 않는다.
+      let canReopenMetadata = !(err instanceof StudioApiPayloadSafetyError || (err instanceof Error && err.name === "StudioPublicDraftProjectionError"));
       if (canReopenMetadata && sharedDocument && workId && saveAuthScopeKey) {
         try {
           const { getStudioSharedDocumentMeta } = await import("./workspace/shared-document-client");

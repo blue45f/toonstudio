@@ -1,4 +1,6 @@
 /** Public source visibility for the exact saved raster revision, separate from private authoring. */
+import { isStudioElementClipped, studioClipTree, type StudioClipNode } from "./studio-clip-run";
+import { isStudioCompositePath } from "./studio-composite-folder";
 import { hasStudioPublicDraftProjection } from "./studio-public-draft-reader";
 
 export { STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY, hasStudioPublicDraftProjection } from "./studio-public-draft-reader";
@@ -10,8 +12,20 @@ export interface StudioPublicDraftProjection {
   readonly rasterOnly?: true;
 }
 type Json = Record<string, unknown>;
+/** 밑그림만 뺄 수 없는 까닭. `clipped`는 밑그림으로 잘리거나 섞이는 레이어, `linked`는 다른 기록이 밑그림을 가리키는 경우다. */
+export type StudioPublicDraftIssue = "clipped" | "linked" | "invalid";
+export class StudioPublicDraftProjectionError extends Error {
+  constructor(readonly issue: StudioPublicDraftIssue, readonly elementId?: string, layerName?: unknown) {
+    super(issue === "clipped"
+      ? `${typeof layerName === "string" && layerName ? `«${layerName}» 레이어가` : "밑그림이 아닌 레이어가"} 밑그림에 클리핑되거나 섞여 있어 밑그림만 안전하게 분리할 수 없어요. 그 레이어도 밑그림으로 정하거나 클리핑을 푼 뒤 다시 저장해 주세요.`
+      : "밑그림 공개 범위가 원고와 일치하지 않거나 안전하게 분리할 수 없어요. 원본 편집기에서 다시 저장해 주세요.");
+    this.name = "StudioPublicDraftProjectionError";
+  }
+}
 const object = (value: unknown): value is Json => value !== null && typeof value === "object" && !Array.isArray(value);
-const fail = (): never => { throw new Error("밑그림 공개 범위가 원고와 일치하지 않거나 안전하게 분리할 수 없어요. 원본 편집기에서 다시 저장해 주세요."); };
+const fail = (issue: StudioPublicDraftIssue = "invalid", element?: Json): never => {
+  throw new StudioPublicDraftProjectionError(issue, isId(element?.id) ? element.id : undefined, element?.name);
+};
 const isId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 512;
 const hasOnly = (value: Json, keys: readonly string[]): boolean => Object.keys(value).every(key => keys.includes(key));
 const hasField = (value: unknown, key: string): boolean => object(value) && Object.hasOwn(value, key);
@@ -52,17 +66,59 @@ function container(value: unknown, master = false): { readonly raw: Json; readon
 function stripMap(value: unknown, ids: ReadonlySet<string>): unknown {
   return object(value) ? Object.fromEntries(Object.entries(value).filter(([key]) => !ids.has(key))) : value;
 }
+/**
+ * 밑그림을 지우면 잘리는 모양이나 합쳐지는 폴더가 달라지는 첫 레이어. 없으면 숨긴 그림과 지운 원고가 같은 모습이다.
+ *
+ * 레이어마다 자르는 기준과 자기를 담은 폴더를 적고, 지우기 전과 뒤를 견준다. 폴더는 안에 남는 첫 레이어로 가린다.
+ */
+function firstRecomposedElement(value: ReturnType<typeof container>, excluded: ReadonlySet<string>): Json | null {
+  const paths = new Map((Array.isArray(value.raw.groups) ? value.raw.groups : []).flatMap(group =>
+    object(group) && isStudioCompositePath(group.compositePath) ? [[group.id, group.compositePath] as const] : []));
+  if (paths.size === 0 && !value.elements.some(isStudioElementClipped)) return null;
+  const compose = (elements: readonly Json[]): ReadonlyMap<string, readonly (string | null | undefined)[]> => {
+    const { items } = studioClipTree(elements.map(element => ({
+      clipped: isStudioElementClipped(element),
+      groupId: typeof element.groupId === "string" ? element.groupId : null,
+      folders: paths.get(element.groupId),
+    })));
+    const names = new Map<StudioClipNode, string | undefined>();
+    // 없는 기준은 null, 밑그림뿐이라 사라지는 기준은 undefined다.
+    const name = (node: StudioClipNode | null): string | null | undefined => {
+      if (node === null) return null;
+      if (!names.has(node)) {
+        const [first, last] = node.kind === "item" ? [node.index, node.index] : [node.first, node.last];
+        let kept: string | undefined;
+        for (let index = first; index <= last && kept === undefined; index += 1) {
+          const id = String(elements[index]?.id);
+          if (!excluded.has(id)) kept = node.kind === "item" ? id : `${node.folder.id}/${id}`;
+        }
+        names.set(node, kept);
+      }
+      return names.get(node);
+    };
+    return new Map(items.map(node => {
+      const links = [name(node.base)];
+      for (let folder = node.parent; folder !== null; folder = folder.parent) links.push(name(folder), name(folder.base));
+      return [String(elements[node.index]?.id), links] as const;
+    }));
+  };
+  const kept = value.elements.filter(element => !excluded.has(String(element.id)));
+  const before = compose(value.elements), after = compose(kept);
+  return kept.find(element => {
+    const links = before.get(String(element.id)) ?? [], next = after.get(String(element.id)) ?? [];
+    return links.length !== next.length || links.some((link, index) => link === undefined || link !== next[index]);
+  }) ?? null;
+}
 /** Remove only known draft-owned secondary records. Unknown dependencies fail closed below. */
 function stripContainer(value: ReturnType<typeof container>, excluded: readonly string[]): Json {
   if (!excluded.length) return value.raw;
   const ids = new Set(excluded);
-  const groupByElement = new Map(value.elements.map(element => [String(element.id), element.groupId ?? null]));
   // Hiding a clipping base differs from deleting it. Do not repoint an implicit clip chain.
-  const affectedGroups = new Set(excluded.map(id => groupByElement.get(id)));
-  if (value.elements.some(element => element.clipBelow === true && affectedGroups.has(element.groupId ?? null))) return fail();
+  const changed = firstRecomposedElement(value, ids);
+  if (changed) return fail("clipped", changed);
   // Linked/preserved sources and composite group membership can carry private source references.
   for (const element of value.elements.filter(element => ids.has(String(element.id)))) {
-    if (["legacyPigmentArchive", "bg3dLtBundleReference", "workAsset", "linked3dRender"].some(key => hasField(element, key))) return fail();
+    if (["legacyPigmentArchive", "bg3dLtBundleReference", "workAsset", "linked3dRender"].some(key => hasField(element, key))) return fail("linked", element);
   }
   const next: Json = { ...value.raw, elements: value.elements.filter(element => !ids.has(String(element.id))) };
   for (const key of ["dialogueI18n", "dialogueReview"]) if (hasField(next, key)) next[key] = stripMap(next[key], ids);
@@ -77,13 +133,13 @@ function assertNoReferences(value: unknown, ids: ReadonlySet<string>): void {
   const pending = [value], visited = new WeakSet<object>();
   while (pending.length) {
     const entry = pending.pop();
-    if (typeof entry === "string") { if (ids.has(entry)) return fail(); continue; }
+    if (typeof entry === "string") { if (ids.has(entry)) return fail("linked", { id: entry }); continue; }
     if (!entry || typeof entry !== "object") continue;
     if (visited.has(entry)) continue;
     visited.add(entry);
     if (Array.isArray(entry)) { for (const item of entry) pending.push(item); }
     else for (const [key, child] of Object.entries(entry)) {
-      if (ids.has(key)) return fail();
+      if (ids.has(key)) return fail("linked", { id: key });
       pending.push(child);
     }
   }

@@ -1,23 +1,10 @@
-import { studioClipTree, type StudioClipNode, type StudioClipTree } from "@toonstudio/contracts/studio-clip-run";
+import { isStudioElementClipped, studioClipTree, type StudioClipFields, type StudioClipNode, type StudioClipTree } from "@toonstudio/contracts/studio-clip-run";
 import { isStudioCompositePath, type StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
 
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
 
-/** 클리핑을 적는 칸. */
-interface StudioClipFields {
-  readonly type?: string;
-  readonly clipBelow?: boolean;
-  readonly clipToBelow?: boolean;
-  readonly adjustmentLayer?: { readonly scope: string };
-}
-
-/** 요소가 아래 레이어의 모양으로 잘리는지. 그리는 쪽과 화면의 켜짐 표시가 같은 답을 쓴다. */
-export function isStudioElementClipped(element: StudioClipFields): boolean {
-  if (element.type === "adjustment") return element.clipToBelow === true;
-  if (element.type === "image" && element.clipBelow === undefined) return element.adjustmentLayer?.scope === "clip-previous";
-  return element.clipBelow === true;
-}
+export { isStudioElementClipped };
 
 /** 컷은 다른 레이어를 담는 틀이라 새로 클리핑하지 않는다. 이미 걸린 컷은 캔버스와 내보내기가 그대로 자르므로 풀 수는 있어야 한다. */
 export function canToggleStudioElementClip(element: StudioClipFields): boolean {

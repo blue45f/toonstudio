@@ -49,7 +49,7 @@ export async function captureStudioSavePublicationSnapshot(
     elements: projectStudioFilterMaskElementsForServerSave(snapshot.master.elements, isDurableFilterMaskSurface),
   };
   const serializedMaster = serializeDocumentMaster(serverSaveMaster);
-  const { readStudioPublicDraftProjection, buildStudioPublicDraftProjection, assertStudioPublicDraftProjection } =
+  const { readStudioPublicDraftProjection, buildStudioPublicDraftProjection, assertStudioPublicDraftProjection, StudioPublicDraftProjectionError } =
     await import("@toonstudio/contracts/studio-public-draft-projection");
   const previous = readStudioPublicDraftProjection(deps.sharedDocument?.document.doc ?? deps.loadedWork?.doc);
   const publicSave = status === "published" || deps.sharedDocument?.document.status === "published" || deps.loadedWork?.status === "published";
@@ -62,10 +62,15 @@ export async function captureStudioSavePublicationSnapshot(
     "The choice to include drafts could not be confirmed. Save again.",
   ));
   if (requiresExactCapture) assertStudioDraftExportScope(deps.draftScope);
-  const publicDraftProjection = requiresPolicy
-    ? buildStudioPublicDraftProjection({ pagesList: serverSavePages, master: serializedMaster },
-      deps.draftScope?.exclude ? "exclude" : "include", previous?.rasterOnly && deps.draftScope?.exclude ? { rasterOnly: true } : undefined)
-    : undefined;
+  let publicDraftProjection: ReturnType<typeof buildStudioPublicDraftProjection> | undefined;
+  try {
+    if (requiresPolicy) publicDraftProjection = buildStudioPublicDraftProjection({ pagesList: serverSavePages, master: serializedMaster },
+      deps.draftScope?.exclude ? "exclude" : "include", previous?.rasterOnly && deps.draftScope?.exclude ? { rasterOnly: true } : undefined);
+  } catch (error) {
+    if (!(error instanceof StudioPublicDraftProjectionError)) throw error;
+    const { studioDraftProjectionNotice } = await import("./studio-draft-projection-notice");
+    throw studioDraftProjectionNotice(error, snapshot.pages, snapshot.master.elements);
+  }
   const pageImages: string[] = [];
   for (const page of snapshot.pages) {
     if (!saveScopeStillCurrent()) return null;

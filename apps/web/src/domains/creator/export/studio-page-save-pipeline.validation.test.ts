@@ -422,6 +422,8 @@ describe("runStudioPageSavePipeline size limit", () => {
     expect(save.captureReadyStageForPage).not.toHaveBeenCalled();
     expect(server.create).not.toHaveBeenCalled();
     expect(save.setError).toHaveBeenCalledWith(expect.stringContaining("안전하게 분리"));
+    // 작품 정보를 채워도 저장되지 않으므로 그 창을 다시 열지 않는다.
+    expect(save.deps.openWorkMetadataStep).not.toHaveBeenCalled();
     expect(save.page.elements[0]).not.toHaveProperty("hidden");
   });
 
