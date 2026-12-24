@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { ADVANCED_WEBTOON_POSES } from "./studio-3d-advanced-poses-library";
+import { silhouetteRaisesHandToFace } from "./studio-webtoon-pose-silhouette.test-fixture";
 import { StudioReferenceOverlay } from "./StudioReferenceOverlay";
 
 const POSE_STORAGE_KEY = "toonstudio.reference-overlay.pose.v1";
@@ -159,6 +160,15 @@ describe("StudioReferenceOverlay", () => {
     expect(poseButton.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(shortName(second.name))).toBeTruthy();
     expect(window.localStorage.getItem(POSE_STORAGE_KEY)).toBe(second.id);
+  });
+
+  it("스냅샷은 적용되는 포즈대로 그린다", () => {
+    renderOverlay();
+    fireEvent.click(screen.getByRole("button", { name: "스마트폰 통화하며 걷기 (Phone Walk) 포즈 선택" }));
+    const snapshot = screen.getByRole("img", { name: "스마트폰 통화하며 걷기 (Phone Walk) 포즈 실루엣" });
+    expect(silhouetteRaisesHandToFace(snapshot)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "주머니 손 넣고 대기 (Hands in Pockets) 포즈 선택" }));
+    expect(silhouetteRaisesHandToFace(screen.getByRole("img", { name: /^주머니 손 넣고 대기/ }))).toBe(false);
   });
 
   it("저장된 포즈 선택을 복원한다", () => {

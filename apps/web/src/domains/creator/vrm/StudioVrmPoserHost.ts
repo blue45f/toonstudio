@@ -30,7 +30,7 @@ export interface StudioVrmPoserShaperSurface {
   readonly resolveActiveVrmForwardAxis?: () => VrmForwardAxisResolution;
   readonly normalizeActiveVrmForwardAxis?: () => NormalizeVrmSceneForwardResult | null;
   readonly handleExpressionPresetSelect?: (preset: unknown) => void;
-  readonly handleAvatarForgeChange?: (forge: unknown) => void;
+  readonly handleAvatarForgeChange?: (forge: unknown, options?: { readonly keepsHeight?: boolean }) => void;
   readonly equipWardrobeItem?: (slot: string, itemId: string | null) => void;
   readonly equipWardrobeSetById?: (setId: string) => void;
   readonly updateWardrobeEquip?: (slot: string, patch: unknown) => void;

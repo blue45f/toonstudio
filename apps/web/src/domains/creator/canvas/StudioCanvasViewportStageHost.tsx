@@ -7,6 +7,7 @@ import { Stage, Layer, Rect, Shape, Group } from "react-konva/lib/ReactKonvaCore
 
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
+import { studioCanvasPaperBackdrop } from "./studio-canvas-paper-backdrop";
 import { studioBackgroundGradientColorStops } from "../workspace/background-gradient-color-stops";
 import { vignetteCss } from "../project/page-grade";
 import { shouldRenderStudioDrawingPracticeGuide } from "../drawing/drawing-practice-runtime";
@@ -584,8 +585,7 @@ export function StudioCanvasViewportStageHost({
               (sourceHydrationPending || collaborationDocumentUnavailable) && "invisible absolute inset-0"
             )}
             style={{
-              // 줌 호스트는 항상 문서 박스를 유지한다 — 스크롤 범위, 드롭 좌표, 줌 앵커,
-              // WebGPU/라이브잉크 오버레이 좌표계가 전부 이 박스를 기준으로 한다.
+              // 줌 호스트 문서 박스는 스크롤·드롭·줌 앵커 및 GPU/라이브잉크 좌표계의 기준이다.
               height: stageViewLayout.hostHeight,
               isolation: "isolate",
               width: stageViewLayout.hostWidth,
@@ -596,8 +596,8 @@ export function StudioCanvasViewportStageHost({
             className="relative"
             style={{
               filter: [pageGradeCss, colorBlindFilterStyle(colorBlindPreview).filter].filter(Boolean).join(" ") || undefined,
-              // 클립된 Stage 는 흐름에서 빠지므로(absolute) 이 래퍼에 문서 박스를 명시로 박는다.
-              // 안 그러면 래퍼가 높이 0 으로 붕괴하고, inset-0 오버레이와 스크롤 범위가 함께 죽는다.
+              background: studioCanvasPaperBackdrop(bg, bgGrad, stageViewLayout),
+              // absolute Stage 뒤의 문서 박스는 inset-0 오버레이와 스크롤 범위를 유지한다.
               height: stageViewLayout.hostHeight,
               width: stageViewLayout.hostWidth,
             }}

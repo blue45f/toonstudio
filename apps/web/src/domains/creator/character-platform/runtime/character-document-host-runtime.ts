@@ -49,7 +49,7 @@ export function applyCharacterDocumentToHost(input: {
         const next = readCharacterBodyLayer(layer, forge);
         if (!same(characterBodyLayer(forge), characterBodyLayer(next))) {
           if (!h.handleAvatarForgeChange) throw new Error("체형을 복원할 수 있는 관절 리그가 없습니다.");
-          calls.push(() => h.handleAvatarForgeChange(next));
+          calls.push(() => h.handleAvatarForgeChange(next, { keepsHeight: true }));
         }
       } else if (layer.kind === "semantic-morph") {
         for (const [key, value] of Object.entries(layer.values)) controls[`morph.${key}`] = value;

@@ -206,7 +206,7 @@ describe.each(CHARACTERS)("%s 캐릭터의 팔다리", (_version, model) => {
     const studio = await openStudio({ withDocument: false, model });
     for (const [id, says] of [
       ["xp_sit_floor", "이미 바닥에 접지되어 있고"], ["xp_lying_down", "이미 바닥에 접지되어 있고"], ["xp_bow_deep", "이미 바닥에 접지되어 있고"],
-      ["run", "균형을 맞출 수 없어요"], ["xp_chair_sit", "균형을 맞출 수 없어요"],
+      ["xp_chair_sit", "이미 바닥에 접지되어 있고"], ["run", "균형을 맞출 수 없어요"], ["xp_kick", "균형을 맞출 수 없어요"],
     ] as const) {
       pose(studio, id);
       await studio.settle();

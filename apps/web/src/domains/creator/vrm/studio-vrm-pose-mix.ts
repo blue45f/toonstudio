@@ -2,6 +2,7 @@ import { Euler, Quaternion } from "three";
 
 import { studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
+import { studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import { applyPoseToVrm } from "./studio-vrm-poser-utils";
 import { restingStudioVrmAuthoredFinger } from "./studio-vrm-rendered-fingers";
 
@@ -17,7 +18,7 @@ export function isPoseMixPercent(percent: number): boolean {
   return Number.isInteger(percent) && percent >= 0 && percent <= 100;
 }
 
-function mixValue(from: number, to: number, factor: number): number {
+export function mixPoseValue(from: number, to: number, factor: number): number {
   return from + (to - from) * factor;
 }
 
@@ -26,9 +27,9 @@ export function mixPosePosition(from: Vec3, to: Vec3, percent: number): Vec3 {
   if (!percent) return from;
   const factor = percent / 100;
   return [
-    mixValue(from[0], to[0], factor),
-    mixValue(from[1], to[1], factor),
-    mixValue(from[2], to[2], factor),
+    mixPoseValue(from[0], to[0], factor),
+    mixPoseValue(from[1], to[1], factor),
+    mixPoseValue(from[2], to[2], factor),
   ];
 }
 
@@ -40,7 +41,7 @@ export function mixPoseExpression(
   if (!percent) return { ...from };
   const channels = new Set([...Object.keys(from), ...Object.keys(to)]);
   return Object.fromEntries([...channels].map(name => [
-    name, mixValue(from[name] ?? 0, to[name] ?? 0, percent / 100),
+    name, mixPoseValue(from[name] ?? 0, to[name] ?? 0, percent / 100),
   ]));
 }
 
@@ -65,6 +66,16 @@ function evaluatedRotations(rig: VRM, pose: Start, names: readonly StudioHumanoi
     rotations.set(name, node.quaternion.clone());
   }
   return rotations;
+}
+
+/**
+ * 두 자세의 높이가 아니라 몸과 바닥 사이를 섞은 높이. 다리는 펴지는 각도에 비례해 길어지지 않아서, 높이를 섞으면
+ * 앉거나 눕는 중간에 몸이 바닥에 묻힌다.
+ */
+function mixHeight(vrm: VRM, before: Start, plan: Plan, mixed: Omit<Plan, "yOffset">, factor: number): number {
+  const from = before.yOffset - studioVrmPoseHeightOnFloor(vrm, { ...before, fingerEdits: before.fingerOverrides });
+  const to = plan.yOffset - studioVrmPoseHeightOnFloor(vrm, plan);
+  return studioVrmPoseHeightOnFloor(vrm, mixed, { clearanceM: mixPoseValue(from, to, factor) });
 }
 
 /** 적용이 허용된 관절만 최단 경로로 섞는다. 고정점·잠금과 모델별 손가락 축 보정은 기존 적용 경로가 맡는다. */
@@ -94,14 +105,14 @@ export function mixStudioVrmPosePlan(vrm: VRM, before: Start, plan: Plan, percen
   }
   const { poseTranslations: a } = before;
   const { poseTranslations: b } = plan;
-  return {
+  const mixed = {
     ...plan, bones, fingerEdits,
-    yOffset: mixValue(before.yOffset, plan.yOffset, factor),
     poseTranslations: {
       version: 1,
       root: mixPosePosition(a.root, b.root, percent),
       hips: mixPosePosition(a.hips, b.hips, percent),
       spine: mixPosePosition(a.spine, b.spine, percent),
     },
-  };
+  } satisfies Plan;
+  return plan.movesRoot ? { ...mixed, yOffset: mixHeight(vrm, before, plan, mixed, factor) } : mixed;
 }

@@ -1,9 +1,9 @@
 /**
  * 통합 포즈 라이브러리 카드 — 데생 인형 포즈·웹툰 포즈 프리셋을 같은 모양의 카드로 그린다.
  *
- * 실루엣은 각 라이브러리의 실제 관절 각도에서 그린 측면 스틱 피규어다. 데생 인형 포즈는
- * 이 파일의 MannequinPoseSilhouette(관절 오일러 rad)를, 웹툰 프리셋은 웹툰 그리드의
- * StudioWebtoonPoseSilhouette(휴머노이드 오일러 deg)를 그대로 쓴다 — 같은 포즈가 두 화면에서
+ * 실루엣은 각 라이브러리의 실제 관절 각도에서 그린 스틱 피규어다. 데생 인형 포즈는
+ * 이 파일의 MannequinPoseSilhouette(측면)를, 웹툰 프리셋은 웹툰 그리드와 같은
+ * StudioWebtoonPoseSilhouette(정면)를 쓴다 — 같은 포즈가 두 화면에서
  * 다르게 그려지지 않도록 실루엣 정본은 하나씩만 둔다.
  *
  * 좌표 감각(studio-mannequin-poses.ts): 몸통 X+ = 앞으로 숙임, 팔다리 X− = 앞으로 스윙,
@@ -21,7 +21,7 @@ import {
   type StudioPoseLibraryEntry,
 } from "./studio-pose-library-search";
 import { StudioPoseDuoThumbnail } from "./StudioPoseDuoThumbnail";
-import { StudioWebtoonPoseSilhouette } from "./StudioWebtoonPosePresetGrid";
+import { StudioWebtoonPoseSilhouette } from "./StudioWebtoonPoseSilhouette";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -179,7 +179,7 @@ export function StudioPoseLibraryCard({
   const mergedHint = entry.mergedNames.length > 0 ? ` 웹툰판: ${entry.mergedNames.join(", ")}` : "";
   const silhouette = entry.kind === "mannequin"
     ? <MannequinPoseSilhouette label={entry.label} pose={entry.mannequinPreset.pose} />
-    : <StudioWebtoonPoseSilhouette preset={entry.webtoonPreset} />;
+    : <StudioWebtoonPoseSilhouette preset={entry.webtoonPreset} label={`${entry.label} 포즈 실루엣`} />;
   return (
     <div
       data-studio-pose-library-entry={entry.key}

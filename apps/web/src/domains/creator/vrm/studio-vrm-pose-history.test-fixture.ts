@@ -39,6 +39,13 @@ const SAME_POSE_DEGREES = 0.05;
 
 export type ShownPose = Readonly<Partial<Record<StudioHumanoidBoneName, Quaternion>>>;
 
+interface StudioView {
+  readonly h: StudioVrmPoserHost;
+  readonly documentReady: boolean;
+  /** 원고 없이 연 창에는 없다. */
+  readonly authoring: ReturnType<typeof useCharacterPlatformWorkbench>["authoring"] | null;
+}
+
 /** 화면의 Actor가 하는 일만 대신한다. 포즈 상태가 바뀌면 모델에 다시 입히고, 몸 방향이 바뀌면 모델을 돌린다. */
 function useActorStandIn(h: StudioVrmPoserHost) {
   const { vrm, customBones, customYOffset, poseTranslations, effectiveFingerEdits, bodyScale, bodyRotation } = h;
@@ -56,17 +63,17 @@ export async function openStudio({ withDocument, model = "sample.vrm" }: { withD
   const scene = new Scene();
   scene.add(vrm.scene);
   const callbacks = { open: true, onClose: vi.fn(), onInsert: vi.fn() };
-  function useWorkspace() {
+  function useWorkspace(): StudioView {
     const h = useStudioVrmPoserController(callbacks);
     useActorStandIn(h);
     const binding = useCharacterShaperBinding(h, { runtimeOnly: true });
     const workbench = useCharacterPlatformWorkbench(h, binding, { documentAuthority: true, legacyEditing: true });
-    return { h, documentReady: workbench.authoring.hydrated };
+    return { h, documentReady: workbench.authoring.hydrated, authoring: workbench.authoring };
   }
-  function useDialog() {
+  function useDialog(): StudioView {
     const h = useStudioVrmPoserController(callbacks);
     useActorStandIn(h);
-    return { h, documentReady: true };
+    return { h, documentReady: true, authoring: null };
   }
   const hook = renderHook(withDocument ? useWorkspace : useDialog);
   const h = () => hook.result.current.h;
@@ -114,7 +121,7 @@ export async function openStudio({ withDocument, model = "sample.vrm" }: { withD
   const redo = async () => { act(() => { h().doRedo(); }); await settle(); };
   /** 왼손이 고정한 자리에서 떨어진 거리(m). */
   const fromPin = () => leftHand().distanceTo(pin);
-  return { h, vrm, shown, history, settle, moveLeftHand, fromPin, undo, redo };
+  return { h, authoring: () => hook.result.current.authoring, vrm, shown, history, settle, moveLeftHand, fromPin, undo, redo };
 }
 export type Studio = Awaited<ReturnType<typeof openStudio>>;
 

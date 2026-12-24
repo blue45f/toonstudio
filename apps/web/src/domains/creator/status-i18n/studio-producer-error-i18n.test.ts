@@ -214,9 +214,12 @@ describe("D4 pilot — display-side resolution keeps ko copy identical", () => {
     expect(source).toContain('"studio.producerError.livePageBridge.legacyPigmentArchiveInvalid": "The archived pigment source provenance is invalid. Check the original archive again."');
     // exports에 SVG에 없는 합성 모드를 가장 비슷한 모드로 바꿨다는 안내 1키(blendModeApproximated)를 더했다 — 전체 누적 2,386키.
     // liveScene에 실시간으로 복구할 수 없는 항목은 지우지 않는다는 안내 1키(irreversibleDeletion)를 더했다 — 전체 누적 2,387키.
-    // SVG가 대사의 줄과 루비 자리를 그대로 옮기게 되어 «자동 줄바꿈 없음»·«루비 자리 근사» 안내 4키를 뺐다 — 전체 누적 2,383키.
+    // rasterEdit에 페이지 너비가 한도를 넘었다는 안내 1키(invalidDimensionsWidth)를 더했다 — 전체 누적 2,388키.
+    // SVG가 대사의 줄과 루비 자리를 그대로 옮기게 되어 «자동 줄바꿈 없음»·«루비 자리 근사» 안내 4키와 rasterEdit의 자동 줄바꿈 복구 안내 1키를 뺐다 — 전체 누적 2,383키.
     expect(new Set(accumulated.ko).size).toBe(2383);
     expect(accumulated.ko).toHaveLength(2383);
+    expect(accumulated.ko).toContain("studio.producerError.rasterEdit.invalidDimensionsWidth");
+    expect(accumulated.ko).not.toContain("studio.producerError.rasterEdit.fidelityActionWrap");
     expect(accumulated.en).toEqual(accumulated.ko);
   });
 });

@@ -40,6 +40,37 @@ describe("3D 작업면의 잠금 상태 가독성", () => {
   });
 });
 
+/** `a` 위에 `b`를 `alpha`만큼 덮은 색. */
+function over(a: string, b: string, alpha: number): string {
+  const channel = (hex: string, index: number) => Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
+  return `#${[0, 1, 2].map((index) => Math.round(channel(a, index) * (1 - alpha) + channel(b, index) * alpha).toString(16).padStart(2, "0")).join("")}`;
+}
+
+describe("고급 편집 포즈 탭의 빈 목록 안내", () => {
+  const LIGHT = ':root[data-theme="light"] [data-studio-3d-reference="tooncraft"]';
+  it.each([
+    ["저장한 포즈", "BodyA", "vrmA.customPosesEmpty"],
+    ["공유 포즈", "BodyB", "vrmB.sharedEmpty"],
+    ["포즈 검색", "BodyA", "vrmA.poseSearchEmpty"],
+  ])("%s 안내는 밝은 화면과 어두운 화면에서 모두 AA 대비를 유지한다", (_list, panel, key) => {
+    const source = readFileSync(new URL(`../../vrm/StudioVrmPoserPanel${panel}.tsx`, import.meta.url), "utf8");
+    const hint = source.slice(source.lastIndexOf("<p className=", source.indexOf(key)));
+    const alpha = (utility: string) => {
+      const found = new RegExp(`${utility}(?:/(\\d+))?[\\s"]`, "u").exec(hint.slice(0, hint.indexOf(">")));
+      if (!found) throw new Error(`${key}에 ${utility}가 없다`);
+      return Number(found[1] ?? 100) / 100;
+    };
+    for (const selector of ['[data-studio-3d-reference="tooncraft"]', LIGHT]) {
+      const palette = block(selector);
+      for (const surface of ["--color-canvas", "--color-panel", "--color-card", "--color-raised"]) {
+        const background = over(color(palette, surface), color(palette, "--color-card"), alpha("bg-card"));
+        const ink = over(background, color(palette, "--color-fg-3"), alpha("text-fg-3"));
+        expect(contrast(ink, background), `${selector} ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+});
+
 it("밝은 캐릭터 뷰포트의 상태 배지가 일반·강조 글자 모두 AA 대비를 유지한다", () => {
   const light = ':root[data-theme="light"] [data-studio-3d-reference="tooncraft"]';
   const pill = block(`${light}[data-character-shaper="true"] [data-character-hud-status="true"] [data-studio-hud-pill="true"]`);

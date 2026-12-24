@@ -47,7 +47,7 @@ export interface StudioVrmPoseBalanceReport {
   readonly groundedBones: readonly string[];
   /** 지면 아래로 파고든 본 이름들. */
   readonly penetratingBones: readonly string[];
-  /** 지지 다각형(지면 투영, 발바닥 풋프린트 확장 포함). 접점이 없으면 빈 배열. */
+  /** 지지 다각형(지면 투영, 발바닥 풋프린트 확장 포함). 의자에 앉은 자세는 앉은 자리도 넣는다. 접점이 없으면 빈 배열. */
   readonly supportPolygon: readonly CharacterPoint2[];
   /** 무게중심 월드 위치. 질량 세그먼트가 없으면 null. */
   readonly centerOfMass: CharacterVector3 | null;
@@ -124,6 +124,15 @@ const SUPPORT_SLOPE = 0.25;
  * 관절로 어림할 때는 `FOOTPRINT_RADIUS`가 이미 발보다 넓다.
  */
 const CENTER_OF_MASS_ERROR = 0.04;
+
+/** 의자에 얹히는 부위. 바닥에 닿아 있으면 바닥에 앉은 자세다. */
+const SEATED_PARTS = ["hips", "leftUpperLeg", "rightUpperLeg"] as const;
+/** 두 허벅지가 수평에서 이만큼(사인, 30°) 안으로 눕고 정강이가 이보다 가파르게 내려가면 앉은 다리로 본다. */
+const SEATED_LEG_SLOPE = 0.5;
+/** 발을 무릎보다 이만큼(사인, 34°) 넘게 뒤로 당기면 의자 없이 웅크린 다리로 본다. */
+const SEATED_FOOT_TUCK = 0.56;
+/** 겉면을 모를 때 관절 둘레로 넓히는 엉덩이 반경(m). */
+const SEAT_RADIUS = 0.1;
 
 /** 한쪽 발만 접지인데 다른 발이 이 높이 안에 있으면 "살짝 뜸" 경고(m). */
 const FLOATING_FOOT_MAX = 0.08;
@@ -203,6 +212,47 @@ function readGround(
   });
 }
 
+/** `from`에서 `to`로 내려가는 가파르기. 곧장 아래면 1, 수평이면 0, 위로 향하면 음수다. */
+function descent(from: CharacterVector3, to: CharacterVector3): number {
+  const length = distance(from, to);
+  return length > 0 ? (from[1] - to[1]) / length : 0;
+}
+
+/**
+ * 의자가 받치는 엉덩이 자리. 장면은 의자가 있는지 모르므로 다리 모양으로 가린다. 두 허벅지를 눕히고 정강이를 세운 채
+ * 무게를 발보다 엉덩이 쪽에 두고 엉덩이는 바닥에서 떠 있으면, 의자 없이는 뒤로 주저앉는 자세다.
+ * 웅크리면 무게를 발 위에 두려고 발을 엉덩이 쪽으로 당기고, 서 있으면 허벅지가 선다.
+ */
+function readSeat(
+  bones: Readonly<Partial<Record<string, CharacterVector3>>>,
+  surface: StudioVrmPoseBalanceOptions["surface"],
+  centerOfMass: CharacterVector3,
+  groundedBones: readonly string[],
+  feet: readonly CharacterPoint2[],
+): readonly CharacterPoint2[] {
+  if (feet.length === 0 || SEATED_PARTS.some((part) => groundedBones.includes(part))) return [];
+  const forward: [number, number] = [0, 0];
+  let restsOnFoot = false;
+  for (const side of ["left", "right"]) {
+    const [hip, knee, ankle] = [bones[`${side}UpperLeg`], bones[`${side}LowerLeg`], bones[`${side}Foot`]];
+    if (!finitePoint(hip) || !finitePoint(knee) || !finitePoint(ankle)) return [];
+    if (Math.abs(descent(hip, knee)) > SEATED_LEG_SLOPE) return [];
+    const thigh = [knee[0] - hip[0], knee[2] - hip[2]] as const;
+    const tuck = ((knee[0] - ankle[0]) * thigh[0] + (knee[2] - ankle[2]) * thigh[1]) / (Math.hypot(...thigh) * distance(knee, ankle));
+    // 다리를 꼬거나 한쪽 다리를 뻗어도 나머지 한쪽은 바닥을 딛는다.
+    if (descent(knee, ankle) > SEATED_LEG_SLOPE && tuck < SEATED_FOOT_TUCK) restsOnFoot = true;
+    forward[0] += thigh[0];
+    forward[1] += thigh[1];
+  }
+  const ahead = ([x, z]: CharacterPoint2) => x * forward[0] + z * forward[1];
+  if (!restsOnFoot || ahead([centerOfMass[0], centerOfMass[2]]) >= Math.min(...feet.map(ahead))) return [];
+  const buttocks = surface?.get("hips");
+  if (buttocks) return buttocks.map(({ x, z }) => [x, z]);
+  if (!finitePoint(bones.hips)) return [];
+  const [x, , z] = bones.hips;
+  return [[x - SEAT_RADIUS, z - SEAT_RADIUS], [x + SEAT_RADIUS, z - SEAT_RADIUS], [x + SEAT_RADIUS, z + SEAT_RADIUS], [x - SEAT_RADIUS, z + SEAT_RADIUS]];
+}
+
 const UNKNOWN_REPORT: StudioVrmPoseBalanceReport = Object.freeze({
   severity: "unknown",
   contacts: Object.freeze([]),
@@ -253,6 +303,8 @@ export function evaluateStudioVrmPoseBalance(
     groundedBones.push(bone);
     supportPoints.push(...support);
   }
+  const seat = readSeat(bones, options.surface, centerOfMass, groundedBones, supportPoints);
+  supportPoints.push(...seat);
 
   for (const [hand, targets] of Object.entries(SELF_CONTACT_TARGETS)) {
     const handPosition = bones[hand];
@@ -308,10 +360,10 @@ export function evaluateStudioVrmPoseBalance(
   }
   if (penetratingBones.length > 0 && severity === "stable") severity = "marginal";
 
-  // 한쪽만 접지인데 다른 발이 애매하게 떠 있으면 접지 누락일 가능성이 높다.
+  // 한쪽만 접지인데 다른 발이 애매하게 떠 있으면 접지 누락일 가능성이 높다. 의자에 앉으면 발에 무게가 없어 떠 있어도 된다.
   const leftGrounded = groundedBones.some((bone) => bone.startsWith("left") && bone.includes("Foot") || bone === "leftToes");
   const rightGrounded = groundedBones.some((bone) => bone.startsWith("right") && bone.includes("Foot") || bone === "rightToes");
-  if (leftGrounded !== rightGrounded) {
+  if (leftGrounded !== rightGrounded && seat.length === 0) {
     const floating = leftGrounded ? ["rightFoot", "rightToes"] : ["leftFoot", "leftToes"];
     const height = Math.min(...ground.filter(({ bone }) => floating.includes(bone)).map(({ position }) => position[1])) - groundY;
     if (height > contactTolerance && height <= FLOATING_FOOT_MAX) {
