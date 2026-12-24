@@ -773,7 +773,7 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/night-walk-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-mobile.glb
-      # 캐릭터 회귀가 읽는 실제 VRM. 뒤의 여덟은 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈가 다른 몸이다.
+      # 캐릭터 회귀가 읽는 실제 VRM. 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈 · 다리의 휨이 다른 몸과, 직접 만든 옷을 입은 몸이다.
       STUDIO_CHARACTER_PATHS: |-
         /apps/web/public/vrm/Sendagaya_Shibu.vrm
         /apps/web/public/vrm/Sendagaya_Shino.vrm
@@ -790,6 +790,14 @@ jobs:
         /apps/web/public/vrm/BluePixie.vrm
         /apps/web/public/vrm/Seed_san.vrm
         /apps/web/public/vrm/Avatar_Orion.vrm
+        /apps/web/public/vrm/Erika.vrm
+        /apps/web/public/vrm/Rose.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/academy-female-blazer.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/academy-male.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/rofan-duke.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/rofan-empress.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/romance-female.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/romance-male.vrm
     strategy:
       fail-fast: false
       matrix:
@@ -981,6 +989,7 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Jimmy.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Anna.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Cyberpal.vrm' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/AliciaSolid.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/romance-female.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/romance-male.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/academy-female.vrm' || '' }}
