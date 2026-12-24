@@ -72,6 +72,10 @@ export const layerNames = {
   lineArt: () => bt("선화", "Line art"),
   layer: (order: number) => say("레이어 {order}", "Layer {order}", { order }),
   extendedBlend: (mode: string, label: string) => say("확장 블렌드 {mode}", "Extended blend {mode}", { mode: studioBlendModeName(bt, mode, label) }),
+  /** 함께 지운 레이어를 휴지통에 적는 이름. */
+  trashed: (items: readonly { readonly label: string }[]) => items.length === 1
+    ? items[0]!.label
+    : say("{name} 외 {count}개", "{name} and {count} more", { name: items[0]?.label ?? bt("원고", "Manuscript"), count: Math.max(0, items.length - 1) }),
   /** 합친 결과의 이름. 한 장으로 굽지 못하면 줄이 줄지 않으므로 묶기만 했다고 적는다. */
   merged: (count: number, front: { readonly name?: string; readonly type?: string }, bakesToSingleLayer: boolean) => {
     const unnamed = UNNAMED_LAYERS[front.type ?? ""];

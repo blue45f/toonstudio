@@ -20,9 +20,8 @@ import {
   type StudioLayerSoloState,
 } from "./studio-layer-solo";
 import { studioLayerSourcesBakeToSingleLayer } from "./studio-layer-merge";
+import { layerNames } from "./studio-layer-notices";
 import type { StudioLayerNavigatorItem, StudioLayerSelectionMode } from "./studio-layer-navigator";
-
-import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export {
   STUDIO_LAYER_BLEND_MODE_OPTIONS,
@@ -205,13 +204,7 @@ export function recordRecentlyDeletedEntry(
 ): RecentlyDeletedLedger {
   if (input.items.length === 0 && input.kind === "layer") return ledger;
   deletedEntrySeq += 1;
-  const label =
-    input.label ??
-    (input.items.length === 1
-      ? input.items[0]!.label
-      : formatI18nTemplate(translateBilingualPair("studio.layerTrash", "{name} 외 {count}개", "{name} and {count} more"), {
-        name: input.items[0]?.label ?? translateBilingualPair("studio.layerTrash", "원고", "Manuscript"), count: Math.max(0, input.items.length - 1),
-      }));
+  const label = input.label ?? layerNames.trashed(input.items);
   const entry: RecentlyDeletedTrashEntry = {
     entryId: `trash-${deletedEntrySeq}-${input.pageKey}`,
     kind: input.kind,
