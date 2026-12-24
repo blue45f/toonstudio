@@ -8,6 +8,7 @@
 import { COLOR_WHEEL_LONG_PRESS_MS } from "../color/color-wheel";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import { beginStudioMarqueePress, noteStudioMarqueeDrawn } from "../canvas/studio-marquee-press";
+import { isStudioOpeningShown } from "../compare/studio-opening-compare";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { isStudioEyedropperHeld } from "../drawing/studio-held-eyedropper";
 import { createStudioPixelBrushContact } from "./studio-cuttoon-pixel-brush-contact";
@@ -115,6 +116,8 @@ export function bindStudioCuttoonStagePointersDown(
     // The first contact owns a bubble point drag. A palm/second finger cannot replace its owner.
     if (bubbleShapeDragRef.current) return;
     if (pixelBrushContact.interceptDown(stagePointerEvent)) return;
+    // 열었을 때의 모습을 보는 동안에는 보이지 않는 지금 원고를 고치지 않는다.
+    if (isStudioOpeningShown()) return;
     if (handleStudioPointCommentStageDown(e, stagePointerEvent)) return;
     if (canvasInteractionBlocked && !commentPinArmed) {
       if (h.scopedDrawAllowed?.() && !h.capturePendingCatalogInput?.(stagePointerEvent, e.target.getStage())) {

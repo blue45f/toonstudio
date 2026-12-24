@@ -235,8 +235,8 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     ],
     declarationRef:
       "studio-main-menu-item-routing.ts (STUDIO_MENU_ITEM_BUILDERS) + studio-main-menu-items-*.ts",
-    // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2 · 올가미로 요소 고르기 +1.
-    measuredCount: 203,
+    // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2 · 올가미로 요소 고르기 +1 · 열었을 때와 비교 +1.
+    measuredCount: 204,
   },
   "edit-menu": {
     label: "편집 메뉴 명령 테이블",
@@ -334,6 +334,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   "view/color-vision-tritanopia",
   "view/save-current-view",
   "view/restore-view",
+  "view/compare-opening",
   "view/production-insights",
   // 검수·미리보기 3종 — 툴벨트에서 승격(studio-project-review-actions.ts 주석).
   // view, Wave E (2) — studio-main-menu-items-authoring.ts
@@ -1078,6 +1079,12 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       aliases: [ours("보기 복원")],
       shortcut: "⇧Z",
       origins: [menu("view/restore-view", { shortcut: "⇧Z" })],
+    }),
+    defineCommand({
+      id: "view.compare-opening",
+      labels: [ko("열었을 때와 비교", "원고를 열었을 때의 모습과 지금을 캔버스에서 번갈아 봐요."), en("Compare with when opened", "Switch the canvas between how the work looked when you opened it and how it looks now.")],
+      aliases: [ps("Quick Compare")],
+      origins: [menu("view/compare-opening")],
     }),
     defineCommand({
       id: "view.perspective-guide",

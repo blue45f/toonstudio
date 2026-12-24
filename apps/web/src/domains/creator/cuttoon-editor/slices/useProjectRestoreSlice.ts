@@ -6,6 +6,7 @@ import { hydrateStudioAiImageReferenceDocument } from "../../ai/studio-ai-image-
 import { normalizeStudioAiProvenanceDocument } from "../../ai/studio-ai-provenance";
 import { recoverInterruptedStudioAiOperations } from "../../ai/studio-ai-provenance-recorder";
 import { useStudioCheckpoints } from "../../checkpoint/studio-checkpoints-controller";
+import { rememberStudioOpenedDocument } from "../../compare/studio-opening-compare";
 import { studioActiveStrokeRecoveryFingerprint } from "../../workspace/active-stroke-lifecycle";
 import type { StudioAutosavePayload } from "../../studio-autosave";
 import { studioAutosaveDocumentBusy } from "../../storage/autosave-opfs-error";
@@ -461,7 +462,10 @@ export function useProjectRestoreSlice({
     setPublishCompliance(publishPack.compliance);
     setPublishPackageSettings(publishPackageSettingsFromPack(projectData.publishPack));
     setPublishPackageCredits(publishPackageCreditsFromPack(projectData.publishPack));
-    setMaster(normalizeDocumentMaster(projectData.master) as DocumentMaster<El>);
+    const restoredMaster = normalizeDocumentMaster(projectData.master) as DocumentMaster<El>;
+    setMaster(restoredMaster);
+    // 통째로 바꾸는 것도 되돌리기 한 칸으로 남아서, 기록을 보고는 새로 연 것을 알 수 없다.
+    rememberStudioOpenedDocument({ pages: restoredPages, master: restoredMaster });
     hydrateStudioSidecarDocuments({
       characterBible: normalizeStudioCharacterBible(projectData.characterBible),
       writerRoom: normalizeWriterRoomDocument(projectData.writerRoom),

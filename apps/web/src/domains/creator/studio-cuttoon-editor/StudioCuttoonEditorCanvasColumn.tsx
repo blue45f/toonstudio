@@ -13,6 +13,7 @@ import { isStudioCanvasPickArmed } from "../canvas/studio-canvas-element-selecti
 import { StudioCanvasViewport } from "../canvas/StudioCanvasViewport";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { STUDIO_FIT_MAXIMUM_SCALE } from "../canvas/studio-page-view-controller";
+import { useStudioOpeningView } from "../compare/use-studio-opening-view";
 import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRulerBars } from "../studio-page-lazy-ui";
 import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../project/page-shell-runtime";
 import { StudioScrollViewportSubscriber } from "../workspace/StudioScrollViewportSubscriber";
@@ -27,6 +28,11 @@ import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSe
 const LazyStudioEdgeQuickSlidersAndHoldEyedropper = lazyRetry(
   () => import("../drawing/StudioEdgeQuickSlidersAndHoldEyedropper").then((mod) => ({ default: mod.StudioEdgeQuickSlidersAndHoldEyedropper })),
   "StudioEdgeQuickSlidersAndHoldEyedropper",
+);
+
+const LazyStudioOpeningCompareBar = lazyRetry(
+  () => import("../compare/StudioOpeningCompareBar").then((mod) => ({ default: mod.StudioOpeningCompareBar })),
+  "StudioOpeningCompareBar",
 );
 
 const LazyStudioCharacterQuickControls = lazyRetry(
@@ -121,6 +127,9 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     studioRasterHandoffBaseKey, studioRasterVisibleDocumentRect,
   } = s;
 
+  const opening = useStudioOpeningView({
+    pages, activePage, suspended: isExporting || saving || timelapseCapturing || masterEditMode, project: s.composeWorkAssetPreviewPage,
+  });
   const bt = useBilingual("studio.characterQuickBar");
   const [charBarManual, setCharBarManual] = useState(false);
   const [charDismissKey, setCharDismissKey] = useState<string | null>(null);
@@ -500,7 +509,9 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           setZoomLocked={setZoomLocked}
           zoomHostRef={zoomHostRef}
           stableHandlers={studioCanvasViewportHandlers}
+          {...opening.canvas}
         />
+        {opening.compare !== "off" && !isExporting ? <Suspense fallback={null}><LazyStudioOpeningCompareBar compare={opening.compare} status={opening.status} /></Suspense> : null}
 
         {drawingPracticeDocument && !isExporting ? (
           <StudioDrawingPracticeBar

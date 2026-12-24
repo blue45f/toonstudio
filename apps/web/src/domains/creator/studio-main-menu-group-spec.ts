@@ -142,6 +142,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
       ours("view/fullscreen", "전체화면."),
       ours("view/save-current-view", "현재 보기 저장."),
       ours("view/restore-view", "보기 복원."),
+      ours("view/compare-opening", "열었을 때와 비교 — 처음 모습과 지금을 번갈아 본다."),
       // 검수·미리보기 3종(타임라인·세로 스크롤·스토리보드)은 View 중복을 제거했다 —
       // 같은 핸들러의 단일 행이 Animation/Comic 그룹에 있다(메뉴당 한 문 원칙).
     ],

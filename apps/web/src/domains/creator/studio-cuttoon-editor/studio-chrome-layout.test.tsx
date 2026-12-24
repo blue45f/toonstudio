@@ -195,6 +195,12 @@ describe("Adaptive Chrome Layout & Canvas Area Budget (UX-02)", () => {
     setStudioObjectSelectShape("rect");
   });
 
+  it("비교 막대는 휴대폰 배치에서만 위로 올리고, 입력 안내가 있으면 그 아래에 둔다", () => {
+    const mobile = '[data-studio-editor="true"][data-studio-drawing-clarity-mobile="true"]';
+    expect(chromeCss).toContain(`${mobile} [data-studio-opening-compare] {\n  top: 0.75rem;\n  bottom: auto;\n}`);
+    expect(chromeCss).toContain(`${mobile} #studio-canvas-workspace:has([data-studio-canvas-input-notice]) > [data-studio-opening-compare] {\n  top: 7rem;\n}`);
+  });
+
   it("옵션 줄을 접어도 고른 그림의 작업만 캔버스 위에 띄우고, 띄운 줄은 캔버스를 밀지 않는다", () => {
     const row = '[data-studio-editor="true"][data-studio-chrome-compact="true"] .studio-drawing-clarity-context-row';
     const filled = ".studio-drawing-selection-slot:not(:empty)";

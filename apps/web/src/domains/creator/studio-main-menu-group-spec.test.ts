@@ -225,7 +225,8 @@ describe("§15.3 menu group spec", () => {
       // 창 ▸ 이 기기에서 할 수 있는 작업(window/device-guide)도 §15.3 행이 없는 폰·태블릿 기기 안내 문이라 extras(42 → 43).
       // 파일 ▸ 그리기 과정 타임랩스(file/timelapse)도 §15.3 행이 없어 extras(43 → 44).
       // 선택 ▸ 올가미로 요소 고르기(select/object-lasso)는 픽셀이 아니라 요소를 골라서 Lasso 행에 넣지 않는다. extras(44 → 45).
-      extras: 45,
+      // 보기 ▸ 열었을 때와 비교(view/compare-opening)도 §15.3 행이 없어 extras(45 → 46).
+      extras: 46,
     });
   });
 
