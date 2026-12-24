@@ -15,7 +15,6 @@ import { uid } from "../../workspace/studio-id";
 import { canStoreStudioLocalVrmCut } from "../../studio-cuttoon-editor/runtime/studio-local-vrm-cut-scope";
 import { type CanvasImagePlacement, createCanvasImageElement } from "../../studio-image-placement";
 import { clampIsometricCellSize } from "../../studio-isometric-grid";
-import { recordStudioLocalAssetUse } from "../../assets/asset-usage";
 import { createStudioLayerOperations } from "../../layer/studio-layer-operations";
 import { useSettledStudioLayerOperations } from "../../layer/useSettledStudioLayerOperations";
 import { isEffectivelyLocked } from "../../layer/layers";
@@ -377,7 +376,11 @@ export function useLayerAndSceneInsertionSlice({
   }
   function addEl(el: El): boolean {
     if (!commit([...elements, el])) return false;
-    if (el.type === "image") recordStudioLocalAssetUse(assetsRef.current, el.src);
+    if (el.type === "image") {
+      void import("../../assets/asset-usage").then(({ recordStudioLocalAssetUse }) => {
+        recordStudioLocalAssetUse(assetsRef.current, el.src);
+      });
+    }
     setSelectedId(el.id);
     setTool("select");
     return true;
