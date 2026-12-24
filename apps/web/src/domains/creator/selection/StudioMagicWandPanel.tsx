@@ -17,6 +17,7 @@ import { MAGIC_WAND_TOLERANCE_RANGE } from "../studio-magic-wand";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 
 import type { ReactElement } from "react";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioMagicWandPanelProps = {
   /** 마술봉이 무장(켜짐) 상태인지 — 켜지면 이미지 위 클릭이 자동 선택으로 처리된다. */
@@ -51,6 +52,8 @@ export function StudioMagicWandPanel({
   referenceLayerOnly,
   onToggleReferenceLayerOnly,
 }: StudioMagicWandPanelProps): ReactElement {
+  const bt = useBilingual("studio.magicWand");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [fallbackShrinkActive, setFallbackShrinkActive] = useState(false);
   const [fallbackCloseGapRadius, setFallbackCloseGapRadius] = useState(2);
   const [fallbackReferenceOnly, setFallbackReferenceOnly] = useState(false);
@@ -85,7 +88,7 @@ export function StudioMagicWandPanel({
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 tracking-wider">
           <Wand2 size={12} aria-hidden />
-          마술봉 자동 선택
+          {bt("마술봉 자동 선택", "Magic wand")}
         </p>
         {busy && <Loader2 size={13} className="animate-spin text-accent" aria-hidden />}
       </div>
@@ -94,28 +97,28 @@ export function StudioMagicWandPanel({
         <StudioToggleChip
           active={active}
           onClick={onToggleActive}
-          title="켠 뒤 이미지를 클릭하면 비슷한 색으로 이어진 영역이 자동으로 선택돼요."
+          title={bt("켠 뒤 이미지를 클릭하면 비슷한 색으로 이어진 영역이 자동으로 선택돼요.", "Turn it on, then click the image to select a connected area of a similar color.")}
         >
           <span className="inline-flex items-center gap-1">
             <Wand2 className="size-3" aria-hidden />
-            마술봉으로 선택
+            {bt("마술봉으로 선택", "Select with the wand")}
           </span>
         </StudioToggleChip>
 
         <StudioToggleChip
           active={effectiveShrinkActive}
           onClick={handleToggleShrink}
-          title="피사체 바깥을 느슨하게 둘러싸면 배경을 따라 안쪽으로 줄어들며 외곽선에 딱 맞게 선택해요."
+          title={bt("피사체 바깥을 느슨하게 둘러싸면 배경을 따라 안쪽으로 줄어들며 외곽선에 딱 맞게 선택해요.", "Draw loosely around a subject, and the selection shrinks in to fit its outline.")}
         >
           <span className="inline-flex items-center gap-1">
             <Minimize2 className="size-3" aria-hidden />
-            축소 선택
+            {bt("축소 선택", "Shrink to fit")}
           </span>
         </StudioToggleChip>
       </div>
 
       <StudioSliderRow
-        label="허용 오차"
+        label={bt("허용 오차", "Tolerance")}
         min={MAGIC_WAND_TOLERANCE_RANGE.min}
         max={MAGIC_WAND_TOLERANCE_RANGE.max}
         step={MAGIC_WAND_TOLERANCE_RANGE.step}
@@ -126,19 +129,19 @@ export function StudioMagicWandPanel({
 
       <details className="rounded-lg border border-line/70 bg-card/60 px-2.5 py-1.5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          <span>참조 레이어 · 선 틈 닫기</span>
+          <span>{bt("참조 레이어 · 선 틈 닫기", "Reference layer · close gaps")}</span>
           <span className="tabular-nums text-xs text-fg-3">{effectiveCloseGapRadius}px</span>
         </summary>
         <div className="space-y-2 pt-1.5 pb-1">
           <StudioToggleChip
             active={effectiveReferenceOnly}
             onClick={handleToggleReferenceOnly}
-            title="참조로 지정한 선화 레이어의 닫힌 경계만 기준으로 선택 영역을 계산해요."
+            title={bt("참조로 지정한 선화 레이어의 닫힌 경계만 기준으로 선택 영역을 계산해요.", "Finds the area using only the closed lines of your reference line art.")}
           >
-            참조 선화 레이어 기준
+            {bt("참조 선화 레이어 기준", "Use the reference line art")}
           </StudioToggleChip>
           <StudioSliderRow
-            label="선 틈 닫기"
+            label={bt("선 틈 닫기", "Close gaps")}
             min={0}
             max={16}
             step={1}
@@ -170,8 +173,8 @@ export function StudioMagicWandPanel({
             </svg>
             <p className="text-xs text-fg-3 [word-break:keep-all]">
               {effectiveCloseGapRadius > 0
-                ? `끊긴 선 사이 ${effectiveCloseGapRadius}px 틈까지 막아 선택이 밖으로 새지 않아요.`
-                : "틈 메우기 끔 — 열려 있는 선 바깥까지 함께 선택될 수 있어요."}
+                ? say("끊긴 선 사이 {gap}px 틈까지 막아 선택이 밖으로 새지 않아요.", "Closes gaps up to {gap}px, so the selection doesn't leak out.", { gap: effectiveCloseGapRadius })
+                : bt("틈 메우기 끔 — 열려 있는 선 바깥까지 함께 선택될 수 있어요.", "Gap closing is off, so the selection can spill past open lines.")}
             </p>
           </div>
         </div>
@@ -179,12 +182,12 @@ export function StudioMagicWandPanel({
 
       <p className="text-xs leading-relaxed text-fg-3" role="status">
         {busy
-          ? "선택 영역을 계산하는 중..."
+          ? bt("선택 영역을 계산하는 중...", "Finding the area...")
           : effectiveShrinkActive
-            ? "피사체 둘레를 느슨하게 감싸 그리면 선화 윤곽에서 멈추며 딱 맞게 선택돼요."
+            ? bt("피사체 둘레를 느슨하게 감싸 그리면 선화 윤곽에서 멈추며 딱 맞게 선택돼요.", "Draw loosely around the subject. The selection stops at the line art.")
             : active
-              ? "이미지 위 지점을 클릭하면 그 지점과 이어진 비슷한 색 영역이 선택돼요. 허용 오차가 클수록 더 넓게 선택돼요. 합치기와 빼기는 위 픽셀 선택 패널의 설정을 그대로 따라요."
-              : "켠 뒤 이미지 위를 클릭하면 클릭한 지점과 이어진 비슷한 색 영역이 자동으로 선택돼요."}
+              ? bt("이미지 위 지점을 클릭하면 그 지점과 이어진 비슷한 색 영역이 선택돼요. 허용 오차가 클수록 더 넓게 선택돼요. 합치기와 빼기는 위 픽셀 선택 패널의 설정을 그대로 따라요.", "Click the image to select a connected area of a similar color. A higher tolerance selects more. Add and Subtract follow the pixel selection panel above.")
+              : bt("켠 뒤 이미지 위를 클릭하면 클릭한 지점과 이어진 비슷한 색 영역이 자동으로 선택돼요.", "Turn it on, then click the image to select a connected area of a similar color.")}
       </p>
     </div>
   );

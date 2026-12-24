@@ -12,9 +12,10 @@ import { STUDIO_LAYER_BORDER_EFFECT_OPEN_EVENT } from "./layer/studio-layer-bord
 import { summarizeStudioRasterPreparationSources } from "./render/studio-raster-edit-preparation";
 import {
   resolveStudioRasterToolAvailability,
+  STUDIO_RASTER_TOOL_SPECS,
   type StudioRasterToolAvailabilityContext,
 } from "./render/studio-raster-tool-availability";
-import { localizeStudioInspectorRasterPolicy } from "./render/studio-raster-tool-reason-localization";
+import { localizeStudioInspectorRasterPolicy, localizeStudioRasterToolLabel } from "./render/studio-raster-tool-reason-localization";
 import { CANVAS_W } from "./studio-assets";
 import { BRUSH_PRESETS } from "./brush/brush";
 import { isCropRectNoop } from "./selection/crop";
@@ -47,7 +48,7 @@ import { useStudioRasterSourcePresentation } from "./render/use-studio-raster-so
 import type { El, ImageEl } from "./studio-element-model";
 
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioInspectorAsideModel = StudioInspectorAsideProps &
   StudioInspectorAsideHandlers & {
@@ -328,7 +329,7 @@ export function useStudioInspectorAsideModel(
       ? inspectorInteractionPolicy.selection.reason
       : undefined) ||
     (selected?.type !== "image" && localHiddenElementIds.size > 0
-      ? "‘나만 숨기기’ 레이어를 다시 표시한 뒤 페이지 합성 복사본을 만들 수 있어요."
+      ? bt("‘나만 숨기기’ 레이어를 다시 표시한 뒤 페이지 합성 복사본을 만들 수 있어요.", "Show the layers you hid only for yourself, then make a copy of the page.")
       : null);
   const selectedRasterAnimated =
     selected?.type === "image" &&
@@ -443,7 +444,8 @@ export function useStudioInspectorAsideModel(
       case "select-only-raster-layer": {
         if (editableRasterCandidates.length === 1) {
           selectLayersFromNavigator([editableRasterCandidates[0]!.id]);
-          announceDrawingShortcut(`${request.toolId} 대상 이미지 레이어를 선택했어요`);
+          const tool = localizeStudioRasterToolLabel(STUDIO_RASTER_TOOL_SPECS[request.toolId].label, t);
+          announceDrawingShortcut(formatI18nTemplate(bt("{tool} 대상 이미지 레이어를 선택했어요", "Selected the image layer for {tool}"), { tool }));
           return;
         }
         disarmAllPixelTools();
@@ -459,12 +461,12 @@ export function useStudioInspectorAsideModel(
       case "show-selected-layer":
         if (selected && localHiddenElementIds.has(selected.id)) {
           toggleLocalHidden(selected.id);
-          announceDrawingShortcut("나만 숨긴 선택 레이어를 다시 표시했어요");
+          announceDrawingShortcut(bt("나만 숨긴 선택 레이어를 다시 표시했어요", "The selected layer is visible to you again"));
           return;
         }
         if (selected && selected.hidden === true) {
           patchEl(selected.id, { hidden: false } as Partial<El>);
-          announceDrawingShortcut("선택 레이어를 표시했어요");
+          announceDrawingShortcut(bt("선택 레이어를 표시했어요", "The selected layer is visible again"));
           return;
         }
         disarmAllPixelTools();
@@ -473,7 +475,7 @@ export function useStudioInspectorAsideModel(
       case "unlock-selected-layer":
         if (selected && selected.locked === true) {
           patchEl(selected.id, { locked: false } as Partial<El>);
-          announceDrawingShortcut("선택 레이어 잠금을 해제했어요");
+          announceDrawingShortcut(bt("선택 레이어 잠금을 해제했어요", "Unlocked the selected layer"));
           return;
         }
         disarmAllPixelTools();
@@ -510,7 +512,7 @@ export function useStudioInspectorAsideModel(
         changeInspectorLayout({ ...inspectorLayout, primary: "properties", image: "transform" });
         return;
       case "retry-when-idle":
-        announceDrawingShortcut("현재 작업이 끝나면 같은 도구를 다시 눌러 주세요");
+        announceDrawingShortcut(bt("현재 작업이 끝나면 같은 도구를 다시 눌러 주세요", "Wait for this to finish, then press the tool again"));
         return;
     }
   };
