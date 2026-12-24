@@ -224,6 +224,7 @@ describe("Studio Konva lettering node boundary", () => {
       "./lettering/studio-text-box-style",
       "./lettering/studio-text-shape-flow",
       "./lettering/studio-text-path",
+      "./render/studio-view-shadow",
       "./workspace/gradient-engine",
       "./workspace/node-props",
       "./workspace/skew",

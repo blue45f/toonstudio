@@ -3,10 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioKonvaPixels } from "../__fixtures__/studio-konva-pixels.test-support";
 import { StudioKonvaImageNode } from "../StudioKonvaImageNode";
+import { StudioFramePanel } from "../StudioKonvaPrimitiveNodes";
+import { StudioKonvaTextNode } from "../StudioKonvaTextNodes";
+import { textWithShapeFlow } from "../lettering/studio-text-shape-flow";
 import { studioKonvaRuntime } from "./studio-konva-runtime";
 import { turnStudioShadowWithView } from "./studio-view-shadow";
 
-import type { ImageEl } from "../studio-element-model";
+import type { El, ImageEl } from "../studio-element-model";
 import type Konva from "konva";
 import type { ReactNode } from "react";
 
@@ -42,6 +45,9 @@ function page(node: ReactNode, view: View = "그대로") {
 }
 const RIGHT = "그림 그림자 그림자 종이 종이 종이";
 const views = Object.keys(VIEWS) as View[];
+/** 문서의 구석구석이 화면에서 어떻게 보이는지. */
+const spread = ({ seen }: ReturnType<typeof page>) => Array.from({ length: 225 }, (_, i) => seen(2 + 4 * (i % 15), 2 + 4 * Math.floor(i / 15)));
+const nothing = () => undefined;
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -101,11 +107,43 @@ describe("turnStudioShadowWithView", () => {
       id: "그림", type: "image", src: `data:image/png;base64,${picture.toBuffer("image/png").toString("base64")}`, x: 20, y: 20, width: 10, height: 10, rotation: 0,
       shadowColor: "#0000ff", shadowOffsetX: 14, shadowOffsetY: 6,
     };
-    const nothing = () => undefined;
     const { spots } = page(
       <StudioKonvaImageNode el={el} draggable={false} autoFitFrames={null} innerRef={nothing} onSelect={nothing} onChange={nothing} />, "좌우로 뒤집기",
     );
     await vi.waitFor(() => { expect(spots()).toBe(RIGHT); });
+  });
+
+  type TextEl = Extract<El, { type: "text" }>;
+  const text: TextEl = {
+    id: "글", type: "text", text: "■■", x: 8, y: 8, width: 40, fontSize: 16, fill: "#ff0000", rotation: 0,
+    shadowColor: "#0000ff", shadowOffsetX: 4, shadowOffsetY: 20, shadowOpacity: 1, shadowBlur: 0,
+  };
+  const shape: El = { id: "상자", type: "draw", kind: "rect", points: [4, 4, 44, 28], stroke: "#000000", strokeWidth: 1 };
+  it.each<[string, Partial<TextEl>]>([
+    ["한 줄", {}],
+    ["색을 나눈 글자", { rangeFormats: [{ start: 0, end: 1, textColor: "#ff2000" }] }],
+    ["세로쓰기", { vertical: true, text: "■" }],
+    ["도형 안에 흘린 글", { flowShapeId: shape.id }],
+    ["길을 따라가는 글자", { textPath: { shape: "arcUp", curve: 20 } }],
+  ])("글자의 그림자도 보기를 따라 돈다: %s", (_, extra) => {
+    const node = (
+      <StudioKonvaTextNode el={textWithShapeFlow({ ...text, ...extra }, [shape])} draggable={false} innerRef={nothing} onSelect={nothing} onEdit={nothing} onPatch={nothing}
+        dragBoundFunc={(place) => place} onInteractionBegin={() => true} onInteractionEnd={nothing} onCommitTransform={nothing} />
+    );
+    const upright = spread(page(node));
+    expect(upright).toContain("그림자");
+    expect(spread(page(node, "좌우로 뒤집기"))).toEqual(upright);
+  });
+
+  it.each([{}, { points: [0, 0, 30, 0, 30, 30, 0, 30] }])("컷 테두리의 그림자도 보기를 따라 돈다 %#", (extra) => {
+    const { layer } = page(
+      <StudioFramePanel el={{ id: "컷", type: "frame", x: 10, y: 10, width: 30, height: 30, ...extra }} theme="vivid" draggable={false}
+        innerRef={nothing} onSelect={nothing} onChange={nothing} />, "좌우로 뒤집기",
+    );
+    const border = layer.find((node: Konva.Node) => node.attrs.shadowColor !== undefined)[0] as Konva.Shape;
+    // Konva는 이 자리에 노드의 배율을 곱해 그린다.
+    const [offset, scale] = [border.shadowOffset(), border.getAbsoluteScale()];
+    expect([offset.x * scale.x, offset.y * scale.y]).toEqual([-1, 2]);
   });
 
   it("노드를 다시 받아도 한 번만 바꾼다", () => {
