@@ -6,14 +6,15 @@
 import { studioPlaneAreaOf } from "../canvas/studio-canvas-planes";
 import { isStudioRasterCapturing } from "./studio-raster-presentation-cache";
 import {
-  addStudioScreenPicture, isStudioScreenPictureCandidate, isStudioScreenPictureReady, noteStudioPictureNeed, readStudioPngSize, STUDIO_PICTURE_TOLERANCE,
-  type StudioPictureArea, type StudioPictureSheet, type StudioScreenPictureEntry,
+  addStudioScreenPicture, isStudioScreenPictureCandidate, isStudioScreenPictureReady, noteStudioPictureNeed, readStudioPngSize, STUDIO_PICTURE_SLACK,
+  studioScreenPictureSheets, type StudioPictureArea, type StudioPictureSheet, type StudioScreenPictureUser,
 } from "./studio-screen-picture-pool";
 
 import type { Canvas } from "konva/lib/Canvas";
 import type { Context } from "konva/lib/Context";
 import type { Node } from "konva/lib/Node";
 import type { Shape } from "konva/lib/Shape";
+import type { Image as KonvaImage } from "konva/lib/shapes/Image";
 
 export interface StudioScreenPicture {
   /** 그림을 맡기고, 보여도 되는지가 바뀔 때마다 `onChange`를 부른다. 돌려준 함수로 놓는다. */
@@ -21,9 +22,28 @@ export interface StudioScreenPicture {
   readonly isReady: () => boolean;
   /** 그림이 놓인 크기(문서 px)를 알린다. */
   readonly place: (width: number, height: number) => void;
-  /** Konva 그림 노드의 `sceneFunc`. */
   readonly draw: (context: Context, shape: Shape) => void;
 }
+
+/** 그림 노드에 매다는 화면용 그림. 노드가 `image`를 그릴 때만 쓴다. */
+export interface StudioScreenPictureOnNode {
+  readonly image: CanvasImageSource;
+  readonly draw: StudioScreenPicture["draw"];
+}
+const ON_NODE = "studioScreenPicture";
+
+/**
+ * 그림 노드의 `sceneFunc`. 무엇을 그릴지는 그릴 때 고르고, 노드가 사는 동안 이 함수 하나만 건다.
+ *
+ * React가 `sceneFunc`를 바꾸면, 긋고 있는 획을 보이려고 잠시 갈아 끼운 것(`studio-image-patch-painter`)이 지워져 획이 보이지 않는다.
+ */
+function drawImageNode(context: Context, shape: Shape): void {
+  const picture = shape.getAttr(ON_NODE) as StudioScreenPictureOnNode | undefined;
+  if (picture !== undefined && shape.getAttr("image") === picture.image) picture.draw(context, shape);
+  else (shape as KonvaImage)._sceneFunc(context);
+}
+/** 그림 노드에 펼치는 속성. */
+export const studioImageNodeProps = (picture: StudioScreenPictureOnNode | undefined) => ({ sceneFunc: drawImageNode, [ON_NODE]: picture });
 
 /** 배율 1에서 문서 1px에 두는 화소 수의 최대. 화소 비율이 3인 휴대폰도 페이지를 줄여서 보므로 충분하다. */
 const MAX_DENSITY = 2;
@@ -42,7 +62,7 @@ function surfaceOf({ canvas }: Context, shape: Shape): "screen" | "cache" | "out
 type Matrix = Pick<DOMMatrix, "a" | "b" | "c" | "d" | "e" | "f">;
 
 /** 캔버스에 들어오는 곳을 원본 화소로 잰다. 회전했으면 그것을 두르는 네모다. 보이지 않으면 null이다. */
-function visibleArea(canvas: Canvas, { a, b, c, d, e, f }: Matrix, scaleX: number, scaleY: number, entry: StudioScreenPictureEntry): StudioPictureArea | null {
+function visibleArea(canvas: Canvas, { a, b, c, d, e, f }: Matrix, scaleX: number, scaleY: number, original: StudioScreenPictureUser): StudioPictureArea | null {
   const { width, height } = studioPlaneAreaOf(canvas)?.area ?? canvas;
   const determinant = a * d - b * c;
   if (determinant === 0) return null;
@@ -52,7 +72,7 @@ function visibleArea(canvas: Canvas, { a, b, c, d, e, f }: Matrix, scaleX: numbe
   ]);
   const [xs, ys] = [corners.map(([x = 0]) => x), corners.map(([, y = 0]) => y)];
   const [left, top] = [Math.max(0, Math.floor(Math.min(...xs))), Math.max(0, Math.floor(Math.min(...ys)))];
-  const area = { x: left, y: top, width: Math.min(entry.width, Math.ceil(Math.max(...xs))) - left, height: Math.min(entry.height, Math.ceil(Math.max(...ys))) - top };
+  const area = { x: left, y: top, width: Math.min(original.width, Math.ceil(Math.max(...xs))) - left, height: Math.min(original.height, Math.ceil(Math.max(...ys))) - top };
   return area.width > 0 && area.height > 0 ? area : null;
 }
 
@@ -98,8 +118,8 @@ export function createStudioScreenPicture(src: string): StudioScreenPicture | nu
   if (size === null || !isStudioScreenPictureCandidate(size)) return null;
   let onChange: (() => void) | null = null;
   let drawn: Shape | null = null;
-  const entry: StudioScreenPictureEntry = {
-    src, ...size, wanted: 0, base: null, detail: null, need: null, request: null, made: null, making: null, isFailed: false, blob: null,
+  const user: StudioScreenPictureUser = {
+    src, ...size, wanted: 0, need: undefined,
     notify: () => {
       onChange?.();
       drawn?.getLayer()?.batchDraw();
@@ -109,17 +129,17 @@ export function createStudioScreenPicture(src: string): StudioScreenPicture | nu
   return {
     subscribe: (listener) => {
       onChange = listener;
-      const remove = addStudioScreenPicture(entry);
+      const remove = addStudioScreenPicture(user);
       return () => {
         onChange = null;
         drawn = null;
         remove();
       };
     },
-    isReady: () => isStudioScreenPictureReady(entry),
+    isReady: () => isStudioScreenPictureReady(user),
     place: (width, height) => {
       const density = Math.min(globalThis.devicePixelRatio || 1, MAX_DENSITY);
-      entry.wanted = width * height * density * density;
+      user.wanted = width * height * density * density;
     },
     draw: (context, shape) => {
       const [width, height] = [shape.width(), shape.height()];
@@ -127,25 +147,28 @@ export function createStudioScreenPicture(src: string): StudioScreenPicture | nu
         const original = shape.getAttr("image") as CanvasImageSource | undefined;
         if (original) context.drawImage(original, 0, 0, width, height);
       };
-      const { base, detail } = entry;
+      const { base, detail } = studioScreenPictureSheets(user);
       const surface = surfaceOf(context, shape);
       if (surface === "output" || base === null) { drawOriginal(); return; }
       if (surface === "screen") drawn = shape;
       const matrix = context._context.getTransform();
-      const [scaleX, scaleY] = [width / entry.width, height / entry.height];
+      const [scaleX, scaleY] = [width / size.width, height / size.height];
       const share = Math.max(Math.hypot(matrix.a, matrix.b) * scaleX, Math.hypot(matrix.c, matrix.d) * scaleY);
-      const isEnough = share * STUDIO_PICTURE_TOLERANCE <= base.share;
-      // 캐시는 한 번 만들어 오래 쓰고, 그림자는 그림 전체를 봐야 한다. 바탕으로 모자라면 원본을 그린다.
-      if (surface === "cache" || shape.hasShadow()) {
+      const isEnough = share <= base.share * STUDIO_PICTURE_SLACK;
+      // 캐시는 한 번 만들어 내보낼 때도 쓴다. 바탕으로 조금이라도 모자라면 원본을 담는다.
+      if (surface === "cache") {
+        noteStudioPictureNeed(user, null);
         if (isEnough) paint(context, base, scaleX, scaleY);
         else drawOriginal();
         return;
       }
-      const area = isEnough ? null : visibleArea(context.canvas, matrix, scaleX, scaleY, entry);
-      noteStudioPictureNeed(entry, area && { area, share });
+      // 그림자는 그림 전체를 봐야 하므로, 보이지 않는 곳까지 자세히 만들고 조각은 쓰지 않는다.
+      const isWhole = shape.hasShadow();
+      const area = isEnough ? null : isWhole ? { x: 0, y: 0, ...size } : visibleArea(context.canvas, matrix, scaleX, scaleY, user);
+      noteStudioPictureNeed(user, area && { area, share });
       if (area === null || detail === null) paint(context, base, scaleX, scaleY);
       else if (contains(detail.area, area)) paint(context, detail, scaleX, scaleY);
-      else if (matrix.b === 0 && matrix.c === 0) paintParts(context, base, detail, matrix, scaleX, scaleY);
+      else if (!isWhole && matrix.b === 0 && matrix.c === 0) paintParts(context, base, detail, matrix, scaleX, scaleY);
       else paint(context, base, scaleX, scaleY);
     },
   };

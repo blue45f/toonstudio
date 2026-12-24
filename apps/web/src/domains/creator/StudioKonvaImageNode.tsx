@@ -2007,7 +2007,7 @@ export function StudioKonvaImageNode({
         innerRef(n);
       }}
       image={imageSource}
-      sceneFunc={imageSource === decodedImg ? screenPicture.draw : undefined}
+      {...screenPicture.nodeProps}
       globalCompositeOperation={composite}
       x={el.x}
       y={el.y}

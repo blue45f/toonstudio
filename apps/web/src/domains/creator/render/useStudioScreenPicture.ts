@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { hasActiveImageFilters } from "./studio-konva-filter-fields";
-import { createStudioScreenPicture, type StudioScreenPicture } from "./studio-screen-picture";
+import { createStudioScreenPicture, studioImageNodeProps } from "./studio-screen-picture";
 
 import type { ImageEl } from "../studio-element-model";
 
@@ -19,7 +19,8 @@ const isPlain = (el: ImageEl): boolean =>
  */
 export function useStudioScreenPicture(image: HTMLImageElement | undefined, el: ImageEl): {
   readonly isReady: boolean;
-  readonly draw: StudioScreenPicture["draw"] | undefined;
+  /** 그림 노드에 펼치는 속성. */
+  readonly nodeProps: ReturnType<typeof studioImageNodeProps>;
 } {
   const isWhole = !isPlain(el);
   const picture = useMemo(() => (isWhole ? null : createStudioScreenPicture(el.src)), [el.src, isWhole]);
@@ -27,5 +28,6 @@ export function useStudioScreenPicture(image: HTMLImageElement | undefined, el: 
   const isPrepared = useSyncExternalStore(picture?.subscribe ?? listenToNothing, picture?.isReady ?? isAlwaysReady, isAlwaysReady);
   const [hasShown, setHasShown] = useState(false);
   if (image !== undefined && isPrepared && !hasShown) setHasShown(true);
-  return { isReady: isPrepared || hasShown, draw: picture?.draw };
+  const nodeProps = useMemo(() => studioImageNodeProps(picture && image ? { image, draw: picture.draw } : undefined), [picture, image]);
+  return { isReady: isPrepared || hasShown, nodeProps };
 }
