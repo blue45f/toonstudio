@@ -1,16 +1,33 @@
 import { isStudioCanvasWidth, isStudioFramePolygonPoints, parseStudioEditableFrameSource, STUDIO_AUTHORING_GEOMETRY_CAPABILITY } from "./studio-authoring-geometry";
 import { STUDIO_COMPOSITE_FOLDER_CAPABILITY } from "./studio-composite-folder";
 import { STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, studioCrdtLetteringReader } from "./studio-crdt-lettering";
+import { isStudioPrintFrames } from "./studio-print-frame";
 import { parseStudioProceduralSvgSource, parseStudioProceduralSvgRenderUri, STUDIO_PROCEDURAL_SVG_CAPABILITY } from "./studio-procedural-svg";
+
+export const STUDIO_PRINT_GUIDE_CAPABILITY = "print-guide.v1";
 
 /** 편집기가 알리고 서버가 확인하는 읽기 기능. 서버가 이 순서로 방송할 방을 고르므로 새 기능은 끝에 적는다. */
 export const STUDIO_AUTHORING_READER_CAPABILITIES = [
   STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_AUTHORING_GEOMETRY_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, STUDIO_COMPOSITE_FOLDER_CAPABILITY,
   STUDIO_CRDT_LETTERING_CAPABILITY,
+  STUDIO_PRINT_GUIDE_CAPABILITY,
 ] as const;
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function ellipseRulers(value: unknown): Record<string, unknown>[] {
+  if (!record(value) || !record(value.advanced) || !Array.isArray(value.advanced.rulers)) return [];
+  return value.advanced.rulers.filter((ruler): ruler is Record<string, unknown> =>
+    record(ruler) && ruler.type === "concentric" && ruler.ellipse !== undefined);
+}
+function hasPrintGuide(page: Record<string, unknown>): boolean {
+  return page.printFrames !== undefined || ellipseRulers(page.drawingAssist).length > 0;
+}
+function validEllipse(value: unknown): boolean {
+  return record(value) && Object.keys(value).length === 2 && Object.hasOwn(value, "ratio") && Object.hasOwn(value, "angleDeg")
+    && typeof value.ratio === "number" && value.ratio >= 0.01 && value.ratio < 1
+    && typeof value.angleDeg === "number" && value.angleDeg >= 0 && value.angleDeg < 180;
 }
 /** 최소 reader 판정이며 유효성 검증은 저장 admission이 담당한다. 손상된 새 필드도 구 reader로 보내지 않는다. */
 export function studioAuthoringDocumentReaders(value: unknown): string[] {
@@ -25,6 +42,7 @@ export function studioAuthoringDocumentReaders(value: unknown): string[] {
         || (current.type === "frame" && (Object.hasOwn(current, "editableFrame")
           || (Array.isArray(current.points) && current.points.length !== 8)))) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);
       if (Object.hasOwn(current, "compositePath")) required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
+      if (Array.isArray(current.elements) && hasPrintGuide(current)) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);
     }
     pending.push(...Object.values(current));
   }
@@ -46,6 +64,8 @@ export function studioAuthoringCrdtReaders(doc: AuthoringCrdtDocument, decodePen
     if (["base:canvasW", "prop:canvasW", "base:editableFrame", "prop:editableFrame"].includes(key ?? "")
       || ((key === "base:points" || key === "prop:points") && Array.isArray(value) && value.length !== 8)) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);
     if (key === "base:compositePath" || key === "prop:compositePath") required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
+    if (key === "base:printFrames" || key === "prop:printFrames" || key === "unset:printFrames"
+      || ((key === "base:drawingAssist" || key === "prop:drawingAssist") && ellipseRulers(value).length > 0)) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);
     if (key === null && record(value) && value.generatorVersion === 1
       && ["bubble", "merged-bubble", "character"].includes(String(value.kind))) required.add(STUDIO_PROCEDURAL_SVG_CAPABILITY);
   };
@@ -77,6 +97,10 @@ export function assertStudioAuthoringDocument(value: unknown): void {
     if (record(current)) {
       if (Array.isArray(current.elements) && Object.hasOwn(current, "canvasW") && !isStudioCanvasWidth(current.canvasW)) {
         throw new Error("대지 너비가 저장 범위를 벗어났어요.");
+      }
+      if (Array.isArray(current.elements)) {
+        if (current.printFrames !== undefined && !isStudioPrintFrames(current.printFrames)) throw new Error("페이지 재단선이 손상되었거나 허용 범위를 벗어났어요.");
+        if (ellipseRulers(current.drawingAssist).some((ruler) => !validEllipse(ruler.ellipse))) throw new Error("타원 자가 올바르지 않아요.");
       }
       if (current.type === "image") {
         const hasSource = Object.hasOwn(current, "proceduralSvg");

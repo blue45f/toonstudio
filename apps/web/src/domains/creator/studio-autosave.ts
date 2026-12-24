@@ -39,6 +39,7 @@ const SIX_PASS_AUTOSAVE_KIND = "studio-six-pass-lt-autosave";
 const SIX_PASS_BUNDLE_AUTOSAVE_KIND = "studio-six-pass-bundle-autosave";
 const LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND = "studio-legacy-pigment-archive-autosave";
 const AUTHORING_GEOMETRY_AUTOSAVE_KIND = "studio-authoring-geometry-autosave";
+const PRINT_GUIDE_AUTOSAVE_KIND = "studio-print-guide-autosave";
 
 export class StudioAutosaveUnsupportedVersionError extends Error {
   constructor(readonly version: number) {
@@ -73,9 +74,9 @@ function futureAutosaveVersionIn(root: unknown): number | null {
       const durableEnvelope = isDurableAutosaveEnvelope(record);
       const maximum = record.kind === "toonstudio-lifecycle-recovery-journal" || durableEnvelope ? 1
         : record.kind === SIX_PASS_AUTOSAVE_KIND ? 4 : record.kind === TAPER_SPACING_AUTOSAVE_KIND ? 3
-          : record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND ? 5 : record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND ? 6 : 7;
+          : record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND ? 5 : record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND ? 6 : record.kind === AUTHORING_GEOMETRY_AUTOSAVE_KIND ? 7 : 8;
       if (typeof record.version === "number" && Number.isSafeInteger(record.version) && record.version > maximum) return record.version;
-      if ((record.kind === SIX_PASS_AUTOSAVE_KIND || record.kind === TAPER_SPACING_AUTOSAVE_KIND || record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND || record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND || record.kind === AUTHORING_GEOMETRY_AUTOSAVE_KIND)
+      if ((record.kind === SIX_PASS_AUTOSAVE_KIND || record.kind === TAPER_SPACING_AUTOSAVE_KIND || record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND || record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND || record.kind === AUTHORING_GEOMETRY_AUTOSAVE_KIND || record.kind === PRINT_GUIDE_AUTOSAVE_KIND)
         && record.payload && typeof record.payload === "object" && "version" in record.payload
         && typeof record.payload.version === "number" && record.payload.version > maximum) return record.payload.version;
       if (record.payload && typeof record.payload === "object") pending.push(record.payload);
@@ -334,14 +335,14 @@ export function readStudioAutosaveDocument(value: unknown): StudioAutosavePayloa
   try {
     if (!value || typeof value !== "object") return null;
     let record = value as Record<string, unknown>;
-    if (record.kind === TAPER_SPACING_AUTOSAVE_KIND || record.kind === SIX_PASS_AUTOSAVE_KIND || record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND || record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND || record.kind === AUTHORING_GEOMETRY_AUTOSAVE_KIND) {
-      const requiredVersion = record.kind === AUTHORING_GEOMETRY_AUTOSAVE_KIND ? 7 : record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND ? 6 : record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND ? 5 : record.kind === SIX_PASS_AUTOSAVE_KIND ? 4 : 3;
+    if (record.kind === TAPER_SPACING_AUTOSAVE_KIND || record.kind === SIX_PASS_AUTOSAVE_KIND || record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND || record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND || record.kind === AUTHORING_GEOMETRY_AUTOSAVE_KIND || record.kind === PRINT_GUIDE_AUTOSAVE_KIND) {
+      const requiredVersion = record.kind === PRINT_GUIDE_AUTOSAVE_KIND ? 8 : record.kind === AUTHORING_GEOMETRY_AUTOSAVE_KIND ? 7 : record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND ? 6 : record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND ? 5 : record.kind === SIX_PASS_AUTOSAVE_KIND ? 4 : 3;
       const payload = record.payload;
       if (record.version !== requiredVersion || !payload || typeof payload !== "object" || Array.isArray(payload)) return null;
       record = payload as Record<string, unknown>;
       if (record.version !== requiredVersion) return null;
     }
-    if (typeof record.version === "number" && record.version > 7) return null;
+    if (typeof record.version === "number" && record.version > 8) return null;
     if (!Array.isArray(record.pagesList) || record.pagesList.length === 0) return null;
     assertStudioAuthoringDocument(record);
     assertLegacyPigmentArchiveArrays(record.pagesList, record.master);
@@ -481,7 +482,9 @@ export function serializeStudioAutosaveSegments(payload: StudioAutosavePayload):
   const safePayload = normalizedStudioAutosavePayload(payload);
   // Historical recovery readers ignore a top-level version, but require pagesList. Keep new
   // brush snapshots behind an envelope they cannot silently interpret as an old drawing.
-  return stringifyStudioJsonSegments(safePayload.version === 7
+  return stringifyStudioJsonSegments(safePayload.version === 8
+    ? { kind: PRINT_GUIDE_AUTOSAVE_KIND, version: 8, payload: safePayload }
+    : safePayload.version === 7
     ? { kind: AUTHORING_GEOMETRY_AUTOSAVE_KIND, version: 7, payload: safePayload }
     : safePayload.version === 6
     ? { kind: LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND, version: 6, payload: safePayload }

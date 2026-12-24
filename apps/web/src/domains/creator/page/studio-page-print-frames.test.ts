@@ -1,6 +1,8 @@
 /** 페이지가 지닌 재단 안내선: 복제와 좌우 반전, 비우기, 크기 바꾸기, 되돌리기, 저장과 다시 열기, 손상된 값. */
 import { describe, expect, it } from "vitest";
 
+import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
+import { createStudioAdvancedRulerOfType } from "../workspace/advanced-ruler-document";
 import { applyStudioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
@@ -83,10 +85,27 @@ describe("재단 안내선을 지닌 페이지", () => {
 
   it("프로젝트 파일과 자동 저장에 그대로 남는다", () => {
     const pagesList = [page(single)];
-    expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList }))).pagesList[0].printFrames).toEqual(single);
+    const file = JSON.parse(serializeStudioProjectFile({ version: 2, pagesList }));
+    expect(file.version).toBe(8);
+    expect(parseStudioProjectFile(file).pagesList[0].printFrames).toEqual(single);
+    const saved = serializeStudioAutosave({ version: 2, savedAt: "2026-12-23T00:00:00.000Z", pagesList });
+    expect(JSON.parse(saved)).toMatchObject({ kind: "studio-print-guide-autosave", version: 8 });
     expect(parseStudioAutosave(serializeStudioAutosave({ version: 2, savedAt: "2026-12-23T00:00:00.000Z", pagesList }))?.pagesList[0]).toMatchObject({ printFrames: single });
   });
 
+  it("타원 자만 포함해도 새 버전이며, 설정을 비워도 열린 새 버전을 내리지 않는다", () => {
+    const viewport = { canvasWidth: 720, canvasHeight: 1020 };
+    const ruler = createStudioAdvancedRulerOfType("concentric", { id: "ring", name: "타원", ...viewport });
+    if (ruler.type !== "concentric") throw new Error("expected concentric ruler");
+    const ellipse = { ratio: 0.5, angleDeg: 25 };
+    const assist = createDefaultStudioDrawingAssistDocument(viewport);
+    const pagesList = [{ ...page(), drawingAssist: { ...assist, advanced: { ...assist.advanced, rulers: [{ ...ruler, ellipse }] } } }];
+    const file = JSON.parse(serializeStudioProjectFile({ version: 2, pagesList }));
+    expect(file.version).toBe(8);
+    expect(parseStudioProjectFile(file).pagesList[0].drawingAssist?.advanced.rulers[0]).toMatchObject({ ellipse });
+    expect(JSON.parse(serializeStudioProjectFile({ version: 8, pagesList: [page()] })).version).toBe(8);
+    expect(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: [{ ...page(), printFrames: undefined }] })).version).toBe(2);
+  });
   it("재단 안내선이 손상된 프로젝트 파일은 열지 않고 까닭을 알린다", () => {
     const file = JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: [page(single)] })) as { pagesList: { printFrames: unknown }[] };
     for (const printFrames of [null, [], "A4", [{ trim: box(0, 100), bleed: -1, inner: null }], [{ trim: box(0, 200_000), bleed: 0, inner: null }]]) {
