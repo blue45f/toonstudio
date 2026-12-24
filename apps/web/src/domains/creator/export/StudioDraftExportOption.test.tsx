@@ -2,11 +2,11 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useStudioCaptureStage } from "../canvas/use-studio-capture-stage";
 import { StudioCuttoonEditorCanvasColumn } from "../studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn";
 import { exportWithStudioDraftChoice, getStudioDraftExportChoice, setStudioDraftExportChoice } from "./studio-draft-export";
 import { StudioDraftExportOption } from "./StudioDraftExportOption";
 import { StudioExportMenuPanel, type StudioExportMenuPanelProps } from "./StudioExportMenuPanel";
-import { useStudioDraftFreeStage } from "./use-studio-draft-export";
 
 import type { StudioCanvasViewportProps } from "../canvas/StudioCanvasViewportTypes";
 import type { StudioCuttoonEditorViewSession } from "../studio-cuttoon-editor/StudioCuttoonEditorViewSession";
@@ -110,17 +110,19 @@ describe("밑그림을 빼고 내보내는 동안의 캔버스", () => {
   const nothing: ReadonlySet<string> = new Set(["locally-hidden"]);
   const master: El[] = [stroke("shared-sketch", { layerRole: "rough" }), stroke("logo")];
 
-  it("보이는 밑그림을 «나만 숨기기»처럼 감추고, 끝나면 원래 값을 그대로 돌려준다", async () => {
+  it("보이는 밑그림을 더 감추고, 끝나면 원래 값을 그대로 돌려준다", async () => {
     setStudioDraftExportChoice("exclude");
-    const { result } = renderHook(() => useStudioDraftFreeStage(nothing, PAGES[0]!, master));
-    expect(result.current).toEqual({ hiddenIds: nothing, masterElements: master });
+    const { result } = renderHook(() => useStudioCaptureStage({ hiddenForMe: nothing, page: PAGES[0]!, masterElements: master, capturing: true, exporting: true }));
+    // 그림으로 뜨는 동안에는 나만 숨긴 것도 그린다.
+    const before = result.current;
+    expect(before).toEqual({ hiddenIds: new Set(), masterElements: master });
     let finish: () => void = () => {};
     let done: Promise<unknown> = Promise.resolve();
     act(() => { done = exportWithStudioDraftChoice(1, () => new Promise<void>((resolve) => { finish = resolve; })); });
-    expect([...result.current.hiddenIds]).toEqual(["locally-hidden", "sketch"]);
+    expect([...result.current.hiddenIds]).toEqual(["sketch"]);
     expect(result.current.masterElements.map(({ id }) => id)).toEqual(["logo"]);
     await act(async () => { finish(); await done; });
-    expect(result.current.hiddenIds).toBe(nothing);
+    expect(result.current.hiddenIds).toBe(before.hiddenIds);
     expect(result.current.masterElements).toBe(master);
   });
 
@@ -136,13 +138,14 @@ describe("밑그림을 빼고 내보내는 동안의 캔버스", () => {
     const Column = () => StudioCuttoonEditorCanvasColumn(session);
     render(<Column />);
     const hidden = () => [...(viewport.current as StudioCanvasViewportProps).localHiddenElementIds];
-    expect(hidden()).toEqual(["locally-hidden"]);
+    // 나만 숨긴 레이어는 원고에 있는 그대로 나간다.
+    expect(hidden()).toEqual([]);
     let finish: () => void = () => {};
     let done: Promise<unknown> = Promise.resolve();
     act(() => { done = exportWithStudioDraftChoice(1, () => new Promise<void>((resolve) => { finish = resolve; })); });
-    expect(hidden()).toEqual(["locally-hidden", "sketch"]);
+    expect(hidden()).toEqual(["sketch"]);
     expect((viewport.current as StudioCanvasViewportProps).masterRenderEls.map(({ id }) => id)).toEqual(["logo"]);
     await act(async () => { finish(); await done; });
-    expect(hidden()).toEqual(["locally-hidden"]);
+    expect(hidden()).toEqual([]);
   });
 });

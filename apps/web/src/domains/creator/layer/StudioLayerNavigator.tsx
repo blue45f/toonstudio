@@ -1797,7 +1797,7 @@ export function StudioLayerNavigator({
                 type="button"
                 onClick={() => onToggleLocalHidden(activeItem.id)}
                 className={compactControl}
-                title={bt("다른 협업자 화면에는 그대로 보이고, 내 화면에서만 숨겨요", "Hides it on your screen only; collaborators still see it")}
+                title={bt("내 화면에서만 숨겨요. 다른 협업자에게는 그대로 보이고, 내보내거나 저장한 그림에도 들어가요", "Hides it on your screen only. Collaborators still see it, and it stays in exported and saved pictures")}
               >
                 <Ghost size={13} /> {activeItemLocallyHidden ? bt("나만 숨기기 해제", "Show for me") : bt("나만 숨기기", "Hide for me")}
               </button>
@@ -1809,7 +1809,7 @@ export function StudioLayerNavigator({
                     compactControl,
                     effectiveSoloLayerId === activeItem.id && "border-accent/40 bg-accent-soft/50 text-accent"
                   )}
-                  title={bt("이 레이어만 내 화면에 남기고 나머지는 임시로 숨겨요 (협업 문서에는 반영되지 않아요)", "Shows only this layer on your screen for now (the shared document doesn't change)")}
+                  title={bt("이 레이어만 내 화면에 남기고 나머지는 임시로 숨겨요 (협업 문서에는 반영되지 않고, 내보내거나 저장하면 모두 들어가요)", "Shows only this layer on your screen for now (the shared document doesn't change, and every layer is exported and saved)")}
                   aria-pressed={effectiveSoloLayerId === activeItem.id}
                 >
                   <Crosshair size={13} />

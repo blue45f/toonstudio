@@ -12,13 +12,13 @@ import { isStudioBrushCursorMode } from "../canvas/studio-canvas-cursor";
 import { isStudioCanvasPickArmed } from "../canvas/studio-canvas-element-selection";
 import { StudioCanvasViewport } from "../canvas/StudioCanvasViewport";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { useStudioCaptureStage } from "../canvas/use-studio-capture-stage";
 import { STUDIO_FIT_MAXIMUM_SCALE } from "../canvas/studio-page-view-controller";
 import { useStudioOpeningView } from "../compare/use-studio-opening-view";
 import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRulerBars } from "../studio-page-lazy-ui";
 import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../project/page-shell-runtime";
 import { StudioScrollViewportSubscriber } from "../workspace/StudioScrollViewportSubscriber";
 import { StudioLessonMissionBarSlot } from "./StudioLessonMissionBarSlot";
-import { useStudioDraftFreeStage } from "../export/use-studio-draft-export";
 import { StudioPixelSelectionHud } from "../StudioPixelSelectionHud";
 import { SELECTION_EXPAND_DEFAULT, expandContractSelection, setSelectionFeather, toggleSelectionInvert, type PixelSelection } from "../studio-selection-tools";
 import { cn } from "@/shared/lib/utils";
@@ -133,10 +133,12 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     studioRasterHandoffBaseKey, studioRasterVisibleDocumentRect,
   } = s;
 
-  const opening = useStudioOpeningView({
-    pages, activePage, master, suspended: isExporting || saving || timelapseCapturing || masterEditMode, project: s.composeWorkAssetPreviewPage,
+  const capturing = isExporting || saving || timelapseCapturing;
+  const opening = useStudioOpeningView({ pages, activePage, master, suspended: capturing || masterEditMode, project: s.composeWorkAssetPreviewPage });
+  const captureStage = useStudioCaptureStage({
+    hiddenForMe: localHiddenElementIds, page: activePage, masterElements: studioFilterMaskMasterRenderElements,
+    capturing, exporting: isExporting && !timelapseCapturing,
   });
-  const exportStage = useStudioDraftFreeStage(localHiddenElementIds, activePage, studioFilterMaskMasterRenderElements, isExporting && !timelapseCapturing);
   const bt = useBilingual("studio.characterQuickBar");
   const [charBarManual, setCharBarManual] = useState(false);
   const [charDismissKey, setCharDismissKey] = useState<string | null>(null);
@@ -334,7 +336,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           quickMaskTintCanvas={quickMaskTintCanvas}
           quickMaskTintColor={quickMaskTintColor}
           quickMaskTintOpacity={quickMaskTintOpacity}
-          localHiddenElementIds={exportStage.hiddenIds}
+          localHiddenElementIds={captureStage.hiddenIds}
           liveDraftDirectRef={liveDraftDirectRef}
           draftPreviewDynamicLayerRef={draftPreviewDynamicLayerRef}
           draftPreviewNormalLayerRef={draftPreviewNormalLayerRef}
@@ -348,7 +350,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           master={master}
           masterEditMode={masterEditMode}
           masterPanelOpen={masterPanelOpen}
-          masterRenderEls={exportStage.masterElements}
+          masterRenderEls={captureStage.masterElements}
           mobileImmersive={mobileImmersive}
           mobileKeyboardInset={mobileKeyboardInset}
           navigate={navigate}

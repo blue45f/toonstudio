@@ -768,7 +768,7 @@ export function StudioCanvasViewportDocumentLayer({
                       .filter((pel) => !isEffectivelyHidden(pel, activePage.groups ?? [])))}
                   </Group>
                 ) : null;
-                // 숨긴 레이어/그룹 + "나만 숨기기"는 렌더·내보내기에서 제외
+                // 원고에서 숨긴 것과 이 화면에서만 숨긴 것은 그리지 않는다. 내보내는 동안에는 `useStudioCaptureStage`가 뒤의 것을 비운다.
                 const isShown = (el: El) => !isEffectivelyHidden(el, groups) && !localHiddenElementIds.has(el.id);
                 const isDrawnHere = (el: El) => isShown(el)
                   // A verified raster frame and these vector fallbacks switch in one React commit.

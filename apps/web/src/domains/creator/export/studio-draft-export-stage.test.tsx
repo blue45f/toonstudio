@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioCanvasViewportDocumentLayer } from "../canvas/StudioCanvasViewportDocumentLayer";
+import { useStudioCaptureStage } from "../canvas/use-studio-capture-stage";
 import { studioDocumentLayerProps } from "../__fixtures__/studio-document-layer-pixels.test-support";
 import { createStudioKonvaPixels } from "../__fixtures__/studio-konva-pixels.test-support";
 import { exportWithStudioDraftChoice, setStudioDraftExportChoice } from "./studio-draft-export";
-import { useStudioDraftFreeStage } from "./use-studio-draft-export";
 
 import type { DrawEl, El } from "../studio-element-model";
 
@@ -17,7 +17,7 @@ const elements: El[] = [line("sketch", 10, { layerRole: "rough" }), line("ink", 
 const master: El[] = [line("shared-sketch", 20, { layerRole: "rough" })];
 
 function Stage() {
-  const { hiddenIds, masterElements } = useStudioDraftFreeStage(NOTHING, { elements, groups: [] }, master);
+  const { hiddenIds, masterElements } = useStudioCaptureStage({ hiddenForMe: NOTHING, page: { elements, groups: [] }, masterElements: master, capturing: true, exporting: true });
   return <StudioCanvasViewportDocumentLayer {...studioDocumentLayerProps(SIZE, elements, { isExporting: true, localHiddenElementIds: hiddenIds, masterRenderEls: masterElements })} />;
 }
 
