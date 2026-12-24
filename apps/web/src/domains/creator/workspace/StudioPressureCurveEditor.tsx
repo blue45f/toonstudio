@@ -53,6 +53,7 @@ import {
   studioPressureCurveSliderMeta,
 } from "./pressure-curve-graph";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const CHART_W = 160;
@@ -62,32 +63,35 @@ export type StudioPressureAttributeId = "global" | "size" | "opacity" | "flow" |
 
 const ATTRIBUTE_TABS: readonly {
   readonly id: StudioPressureAttributeId;
-  readonly label: string;
+  readonly label: readonly [ko: string, en: string];
 }[] = [
-  { id: "global", label: "전역" },
-  { id: "size", label: "크기" },
-  { id: "opacity", label: "불투명도" },
-  { id: "flow", label: "유량" },
-  { id: "smudge", label: "번짐" },
+  { id: "global", label: ["전역", "All"] },
+  { id: "size", label: ["크기", "Size"] },
+  { id: "opacity", label: ["불투명도", "Opacity"] },
+  { id: "flow", label: ["유량", "Flow"] },
+  { id: "smudge", label: ["번짐", "Smudge"] },
 ] as const;
 
 const SPLINE_PRESET_BUTTONS: readonly {
   readonly id: SplinePresetId;
-  readonly label: string;
+  readonly label: readonly [ko: string, en: string];
 }[] = [
-  { id: "s-curve", label: "S-커브" },
-  { id: "inking", label: "웹툰 잉킹" },
+  { id: "s-curve", label: ["S-커브", "S curve"] },
+  { id: "inking", label: ["웹툰 잉킹", "Webtoon inking"] },
 ] as const;
 
 const BEZIER_OVERRIDE_BUTTONS: readonly {
   readonly id: PressureCurvePresetId;
-  readonly label: string;
+  readonly label: readonly [ko: string, en: string];
 }[] = [
-  { id: "linear", label: "선형" },
-  { id: "soft-ink", label: "부드러운 잉크" },
-  { id: "firm-gpen", label: "단단한 G펜" },
-  { id: "expressive-brush", label: "강약 붓" },
+  { id: "linear", label: ["선형", "Linear"] },
+  { id: "soft-ink", label: ["부드러운 잉크", "Soft ink"] },
+  { id: "firm-gpen", label: ["단단한 G펜", "Firm G-pen"] },
+  { id: "expressive-brush", label: ["강약 붓", "Expressive brush"] },
 ] as const;
+
+/** 브러시 필압 프리셋(brush.ts)의 영어 이름. */
+const BRUSH_PRESET_EN: Readonly<Record<BrushPressureCurvePresetId, string>> = { soft: "Sensitive", linear: "Default", firm: "Firm" };
 
 function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
@@ -155,6 +159,8 @@ export function StudioPressureCurveEditor({
   density,
   onAttributeCurvesChange,
 }: StudioPressureCurveEditorProps): ReactElement {
+  const bt = useBilingual("studio.pressureSettings");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const stylusProfile = useSyncExternalStore(
     subscribeStudioStylusPressureProfile,
     getStudioStylusPressureProfileSnapshot,
@@ -436,16 +442,16 @@ export function StudioPressureCurveEditor({
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-xs font-bold text-fg-2">필압 반응 곡선 (6점 단조 스플라인)</p>
+        <p className="text-xs font-bold text-fg-2">{bt("필압 반응 곡선 (6점 단조 스플라인)", "Pressure curve")}</p>
         <span className="tabular-nums text-xs font-semibold text-fg-3">
-          γ {slider.value.toFixed(2)} · 점 {interiorCount}/{STUDIO_PRESSURE_CURVE_MAX_INTERIOR_POINTS}
+          {say("γ {gamma} · 점 {count}/{max}", "γ {gamma} · points {count}/{max}", { gamma: slider.value.toFixed(2), count: interiorCount, max: STUDIO_PRESSURE_CURVE_MAX_INTERIOR_POINTS })}
         </span>
       </div>
 
       {/* 속성별 필압 탭 (전역 · 크기 · 불투명도 · 유량 · 번짐) */}
       <div
         role="tablist"
-        aria-label="필압 곡선 적용 속성"
+        aria-label={bt("필압 곡선 적용 속성", "What this curve changes")}
         className="mb-2 grid grid-cols-5 gap-1 rounded-lg border border-line/70 bg-panel p-1"
       >
         {ATTRIBUTE_TABS.map((tab) => {
@@ -469,14 +475,14 @@ export function StudioPressureCurveEditor({
                   : "text-fg-3 hover:bg-raised hover:text-fg",
               )}
             >
-              {tab.label}
+              {bt(tab.label[0], tab.label[1])}
             </button>
           );
         })}
       </div>
 
       <svg
-        aria-label="필압 곡선 직접 편집"
+        aria-label={bt("필압 곡선 직접 편집", "Edit the pressure curve")}
         width="100%"
         viewBox={`0 0 ${CHART_W} ${CHART_H}`}
         className="mb-2 block h-auto max-h-32 w-full touch-none rounded-lg border border-line/60 bg-canvas/70"
@@ -546,12 +552,12 @@ export function StudioPressureCurveEditor({
           stroke="transparent"
           role="slider"
           tabIndex={0}
-          aria-label="필압 곡선 제어점"
+          aria-label={bt("필압 곡선 제어점", "Pressure curve handle")}
           aria-orientation="vertical"
           aria-valuemin={Math.round(handleOutputMinimum * 100)}
           aria-valuemax={Math.round(handleOutputMaximum * 100)}
           aria-valuenow={Math.round(handle.y * 100)}
-          aria-valuetext={`중간 필압 출력 ${pressurePercent(handle.y)} · 감마 ${slider.value.toFixed(2)}`}
+          aria-valuetext={say("중간 필압 출력 {output} · 감마 {gamma}", "Middle pressure gives {output} · gamma {gamma}", { output: pressurePercent(handle.y), gamma: slider.value.toFixed(2) })}
           aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
           data-studio-pressure-curve-handle="true"
           className="cursor-ns-resize outline-none focus-visible:stroke-2 focus-visible:stroke-accent"
@@ -587,11 +593,11 @@ export function StudioPressureCurveEditor({
                 stroke="transparent"
                 role="slider"
                 tabIndex={0}
-                aria-label={`스플라인 제어점 ${pointIndex}`}
+                aria-label={say("스플라인 제어점 {index}", "Curve point {index}", { index: pointIndex })}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(point.output * 100)}
-                aria-valuetext={`입력 ${pressurePercent(point.input)}, 출력 ${pressurePercent(point.output)}`}
+                aria-valuetext={say("입력 {input}, 출력 {output}", "Input {input}, output {output}", { input: pressurePercent(point.input), output: pressurePercent(point.output) })}
                 data-studio-spline-point-index={pointIndex}
                 className="cursor-grab outline-none focus-visible:stroke-2 focus-visible:stroke-accent"
                 onFocus={() => setSelectedSplineIndex(pointIndex)}
@@ -617,7 +623,7 @@ export function StudioPressureCurveEditor({
       </svg>
 
       <p className="mb-2 text-xs leading-relaxed text-fg-3">
-        제어점을 위아래로 끌거나, 그래프를 더블클릭해 점을 최대 6개까지 추가할 수 있어요. Delete 키를 누르면 선택한 점이 지워져요.
+        {bt("제어점을 위아래로 끌거나, 그래프를 더블클릭해 점을 최대 6개까지 추가할 수 있어요. Delete 키를 누르면 선택한 점이 지워져요.", "Drag the handle up or down, or double-click the graph to add up to 6 points. Press Delete to remove the selected point.")}
       </p>
 
       {/* 멀티포인트 스플라인 제어 액션 바 */}
@@ -625,7 +631,7 @@ export function StudioPressureCurveEditor({
         <button
           type="button"
           data-testid="studio-pressure-add-point"
-          aria-label="스플라인 제어점 추가"
+          aria-label={bt("스플라인 제어점 추가", "Add point to the curve")}
           disabled={interiorCount >= STUDIO_PRESSURE_CURVE_MAX_INTERIOR_POINTS}
           onClick={handleAddInteriorPoint}
           className={cn(
@@ -634,12 +640,12 @@ export function StudioPressureCurveEditor({
           )}
         >
           <Plus size={13} aria-hidden />
-          점 추가
+          {bt("점 추가", "Add point")}
         </button>
         <button
           type="button"
           data-testid="studio-pressure-remove-point"
-          aria-label="선택한 스플라인 제어점 삭제"
+          aria-label={bt("선택한 스플라인 제어점 삭제", "Delete selected point")}
           disabled={selectedSplineIndex === null}
           onClick={handleRemoveSelectedPoint}
           className={cn(
@@ -648,12 +654,12 @@ export function StudioPressureCurveEditor({
           )}
         >
           <Trash2 size={13} aria-hidden />
-          점 삭제
+          {bt("점 삭제", "Delete")}
         </button>
         <button
           type="button"
           data-testid="studio-pressure-corner-point"
-          aria-label="선택한 점을 각지게"
+          aria-label={bt("선택한 점을 각지게", "Corner at the selected point")}
           aria-pressed={selectedSplineIndex !== null && activePoints[selectedSplineIndex]?.corner === true}
           disabled={selectedSplineIndex === null}
           onClick={handleToggleSelectedCorner}
@@ -662,12 +668,12 @@ export function StudioPressureCurveEditor({
             STUDIO_FOCUS_RING,
           )}
         >
-          각진 점
+          {bt("각진 점", "Corner")}
         </button>
         <button
           type="button"
           data-testid="studio-pressure-reset-curve"
-          aria-label="현재 속성 곡선 초기화"
+          aria-label={bt("현재 속성 곡선 초기화", "Reset this curve")}
           onClick={() => {
             commitAttributePoints(activeAttr, studioPressureCurvePreset("linear"));
             setSelectedSplineIndex(null);
@@ -680,20 +686,21 @@ export function StudioPressureCurveEditor({
           )}
         >
           <RotateCcw size={13} aria-hidden />
-          초기화
+          {bt("초기화", "Reset")}
         </button>
       </div>
 
       {/* 기존 3종 필압 프리셋 (soft / linear / firm) */}
-      <div className="mb-2 flex items-center gap-1" role="group" aria-label="필압 프리셋">
+      <div className="mb-2 flex items-center gap-1" role="group" aria-label={bt("필압 프리셋", "Pressure presets")}>
         {BRUSH_PRESSURE_CURVE_PRESETS.map((preset) => {
           const active = curveId === preset.id;
+          const name = bt(preset.label, BRUSH_PRESET_EN[preset.id]);
           return (
             <button
               key={preset.id}
               type="button"
-              title={preset.label}
-              aria-label={preset.label}
+              title={name}
+              aria-label={name}
               aria-pressed={active}
               onClick={() => {
                 onPressureCurveChange(
@@ -712,14 +719,14 @@ export function StudioPressureCurveEditor({
               )}
             >
               <StudioPressureCurveGlyph curve={preset.id} />
-              <span className="hidden sm:inline">{preset.label}</span>
+              <span className="hidden sm:inline">{name}</span>
             </button>
           );
         })}
       </div>
 
       {/* 단조 스플라인 & 베지어 웹툰 프리셋 */}
-      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="스플라인 및 웹툰 필압 프리셋">
+      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label={bt("스플라인 및 웹툰 필압 프리셋", "More pressure presets")}>
         {SPLINE_PRESET_BUTTONS.map((preset) => (
           <button
             key={preset.id}
@@ -731,7 +738,7 @@ export function StudioPressureCurveEditor({
               STUDIO_FOCUS_RING,
             )}
           >
-            {preset.label}
+            {bt(preset.label[0], preset.label[1])}
           </button>
         ))}
         {BEZIER_OVERRIDE_BUTTONS.map((preset) => {
@@ -751,14 +758,14 @@ export function StudioPressureCurveEditor({
                   : "border-line bg-card/60 text-fg-2 hover:border-accent/45 hover:bg-raised",
               )}
             >
-              {preset.label}
+              {bt(preset.label[0], preset.label[1])}
             </button>
           );
         })}
       </div>
 
       <label className="flex min-h-11 items-center gap-2 text-fg-3">
-        <span className="sr-only">필압 지수 연속 조절</span>
+        <span className="sr-only">{bt("필압 지수 연속 조절", "Fine-tune the pressure response")}</span>
         <input
           type="range"
           min={slider.min}
@@ -766,8 +773,8 @@ export function StudioPressureCurveEditor({
           step={slider.step}
           value={slider.value}
           onChange={(event) => onPressureCurveChange(Number(event.target.value))}
-          aria-valuetext={`감마 ${slider.value.toFixed(2)}`}
-          aria-label="필압 반응 강도"
+          aria-valuetext={say("감마 {gamma}", "Gamma {gamma}", { gamma: slider.value.toFixed(2) })}
+          aria-label={bt("필압 반응 강도", "Pressure response")}
           className={cn("min-h-11 w-full cursor-pointer accent-accent", STUDIO_FOCUS_RING)}
         />
       </label>

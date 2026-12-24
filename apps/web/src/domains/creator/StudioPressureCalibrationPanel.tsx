@@ -27,6 +27,7 @@ import {
   studioPressurePreviewDiameter,
 } from "./workspace/pressure-curve-graph";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const TEST_W = 320;
@@ -124,6 +125,8 @@ export function StudioPressureCalibrationPanel({
   density,
   onSplineFitApply,
 }: StudioPressureCalibrationPanelProps): ReactElement {
+  const bt = useBilingual("studio.pressureSettings");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const touch = density === "touch";
   const testPointerIdRef = useRef<number | null>(null);
   const [testPoints, setTestPoints] = useState<readonly StudioPressureTestPoint[]>([]);
@@ -331,26 +334,26 @@ export function StudioPressureCalibrationPanel({
           STUDIO_FOCUS_RING,
         )}
       >
-        <span>필압 테스트 · 스플라인 자동 보정 · ColorDrop</span>
+        <span>{bt("필압 테스트 · 스플라인 자동 보정 · ColorDrop", "Pressure test · auto adjust · ColorDrop")}</span>
         <span className="text-xs font-semibold text-fg-3 group-open:hidden">
-          열기
+          {bt("열기", "Open")}
         </span>
         <span className="hidden text-xs font-semibold text-fg-3 group-open:inline">
-          접기
+          {bt("접기", "Close")}
         </span>
       </summary>
 
       <div className="mt-2 border-t border-line/50 pt-2.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-fg-2">실시간 필압 테스트</span>
+          <span className="text-xs font-bold text-fg-2">{bt("실시간 필압 테스트", "Live pressure test")}</span>
           <span className="tabular-nums text-xs font-semibold text-fg-3">
-            입력 {pressurePercent(latestRaw)} → 출력 {pressurePercent(latestMapped)}
+            {say("입력 {input} → 출력 {output}", "Input {input} → output {output}", { input: pressurePercent(latestRaw), output: pressurePercent(latestMapped) })}
           </span>
         </div>
 
         <svg
           role="group"
-          aria-label="필압 시험선 입력 영역"
+          aria-label={bt("필압 시험선 입력 영역", "Area for test strokes")}
           viewBox={`0 0 ${TEST_W} ${TEST_H}`}
           data-studio-pressure-test-pad="true"
           className={cn(
@@ -378,7 +381,7 @@ export function StudioPressureCalibrationPanel({
               className="text-xs"
               aria-hidden="true"
             >
-              펜을 약하게→강하게 눌러 시험선을 그리세요
+              {bt("펜을 약하게→강하게 눌러 시험선을 그리세요", "Draw a test stroke, pressing light to hard")}
             </text>
           ) : null}
           <g className="text-accent" aria-hidden="true">
@@ -424,10 +427,10 @@ export function StudioPressureCalibrationPanel({
           </g>
         </svg>
 
-        <div className="mt-2 grid grid-cols-2 gap-2" aria-label="현재 필압 입출력">
+        <div className="mt-2 grid grid-cols-2 gap-2" aria-label={bt("현재 필압 입출력", "Current pressure in and out")}>
           <div>
             <div className="mb-1 flex justify-between text-xs tabular-nums text-fg-3">
-              <span>원시 입력</span>
+              <span>{bt("원시 입력", "From the pen")}</span>
               <span>{pressurePercent(latestRaw)}</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-raised">
@@ -439,7 +442,7 @@ export function StudioPressureCalibrationPanel({
           </div>
           <div>
             <div className="mb-1 flex justify-between text-xs tabular-nums text-fg-3">
-              <span>적용 출력</span>
+              <span>{bt("적용 출력", "After the curve")}</span>
               <span>{pressurePercent(latestMapped)}</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-raised">
@@ -454,8 +457,10 @@ export function StudioPressureCalibrationPanel({
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3" aria-live="polite">
             {stats
-              ? `샘플 ${stats.sampleCount}개 · 범위 ${pressurePercent(stats.minimum)}–${pressurePercent(stats.maximum)} · 중앙 ${pressurePercent(stats.median)} · P90 ${pressurePercent(stats.p90)}`
-              : "입력 샘플 없음 · 약한 압력부터 강한 압력까지 한 번에 그어 자동 보정하세요."}
+              ? say("샘플 {count}개 · 범위 {low}–{high} · 중앙 {middle} · P90 {p90}", "Samples: {count} · range {low}–{high} · middle {middle} · 90% under {p90}", {
+                count: stats.sampleCount, low: pressurePercent(stats.minimum), high: pressurePercent(stats.maximum), middle: pressurePercent(stats.median), p90: pressurePercent(stats.p90),
+              })
+              : bt("입력 샘플 없음 · 약한 압력부터 강한 압력까지 한 번에 그어 자동 보정하세요.", "No samples yet. Draw one stroke from light to hard to adjust automatically.")}
           </p>
           <div className="flex flex-wrap shrink-0 gap-1.5">
             <button
@@ -470,7 +475,7 @@ export function StudioPressureCalibrationPanel({
                 STUDIO_FOCUS_RING,
               )}
             >
-              지우기
+              {bt("지우기", "Clear")}
             </button>
             <button
               type="button"
@@ -484,14 +489,14 @@ export function StudioPressureCalibrationPanel({
                       "studio.panelStatus.r3c07.pressureCalibration.samplesRequired",
                       "서로 다른 압력의 유효 샘플이 8개 이상 필요해요",
                     )
-                  : `권장 감마 ${recommendation.toFixed(2)} 적용`
+                  : say("권장 감마 {gamma} 적용", "Use the suggested gamma {gamma}", { gamma: recommendation.toFixed(2) })
               }
               className={cn(
                 "min-h-11 rounded-lg border border-accent/45 bg-accent-soft px-2.5 text-xs font-bold text-accent transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-40",
                 STUDIO_FOCUS_RING,
               )}
             >
-              자동 보정
+              {bt("자동 보정", "Auto adjust")}
               {recommendation === null ? "" : ` γ${recommendation.toFixed(2)}`}
             </button>
             <button
@@ -504,7 +509,7 @@ export function StudioPressureCalibrationPanel({
                 STUDIO_FOCUS_RING,
               )}
             >
-              스플라인 자동 피팅
+              {bt("스플라인 자동 피팅", "Fit curve to my stroke")}
             </button>
           </div>
         </div>
@@ -512,8 +517,8 @@ export function StudioPressureCalibrationPanel({
         {fittedSplineProfile ? (
           <p className="mt-1.5 text-xs text-fg-2 tabular-nums" aria-live="polite">
             {splineAppliedNotice
-              ? `추천 5점 단조 스플라인 적용됨 · 데드존 ${pressurePercent(fittedSplineProfile.deadZone)} · 포화점 ${pressurePercent(fittedSplineProfile.saturation)}`
-              : `추천 스플라인 준비됨 · 데드존 ${pressurePercent(fittedSplineProfile.deadZone)} · 포화점 ${pressurePercent(fittedSplineProfile.saturation)}`}
+              ? say("추천 5점 단조 스플라인 적용됨 · 데드존 {low} · 포화점 {high}", "Fitted curve applied · ignores below {low} · full at {high}", { low: pressurePercent(fittedSplineProfile.deadZone), high: pressurePercent(fittedSplineProfile.saturation) })
+              : say("추천 스플라인 준비됨 · 데드존 {low} · 포화점 {high}", "Fitted curve ready · ignores below {low} · full at {high}", { low: pressurePercent(fittedSplineProfile.deadZone), high: pressurePercent(fittedSplineProfile.saturation) })}
           </p>
         ) : null}
 
@@ -523,20 +528,20 @@ export function StudioPressureCalibrationPanel({
           className="mt-3 space-y-2 border-t border-line/50 pt-2.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-fg-2">ColorDrop 채우기 임계값</span>
+            <span className="text-xs font-bold text-fg-2">{bt("ColorDrop 채우기 임계값", "ColorDrop fill")}</span>
             <span className="tabular-nums text-xs font-semibold text-accent">
-              {colorDropConfig.holdDelayMs}ms 홀드 · 허용 오차 {colorDropSession.thresholdPercent}%
+              {say("{delay}ms 홀드 · 허용 오차 {tolerance}%", "Hold {delay} ms · tolerance {tolerance}%", { delay: colorDropConfig.holdDelayMs, tolerance: colorDropSession.thresholdPercent })}
             </span>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="block text-xs text-fg-2">
               <span className="flex justify-between">
-                <span>홀드 대기 시간</span>
+                <span>{bt("홀드 대기 시간", "Hold time")}</span>
                 <span className="tabular-nums font-semibold text-fg">{colorDropConfig.holdDelayMs}ms</span>
               </span>
               <input
                 type="range"
-                aria-label="ColorDrop 홀드 대기 시간"
+                aria-label={bt("ColorDrop 홀드 대기 시간", "ColorDrop hold time")}
                 min={200}
                 max={800}
                 step={25}
@@ -549,14 +554,14 @@ export function StudioPressureCalibrationPanel({
             </label>
             <label className="block text-xs text-fg-2">
               <span className="flex justify-between">
-                <span>기본 허용 오차</span>
+                <span>{bt("기본 허용 오차", "Default tolerance")}</span>
                 <span className="tabular-nums font-semibold text-fg">
                   {colorDropConfig.thresholdPercent}%
                 </span>
               </span>
               <input
                 type="range"
-                aria-label="ColorDrop 허용 오차 임계값"
+                aria-label={bt("ColorDrop 허용 오차 임계값", "ColorDrop default tolerance")}
                 min={0}
                 max={100}
                 step={1}
@@ -570,7 +575,7 @@ export function StudioPressureCalibrationPanel({
           </div>
           <div
             role="group"
-            aria-label="ColorDrop 450ms 스크럽 테스트 바"
+            aria-label={bt("ColorDrop 450ms 스크럽 테스트 바", "ColorDrop test bar")}
             data-testid="studio-colordrop-scrub-pad"
             data-colordrop-phase={colorDropSession.phase}
             onPointerDown={onScrubPointerDown}
@@ -581,10 +586,10 @@ export function StudioPressureCalibrationPanel({
           >
             <span>
               {colorDropSession.phase === "scrubbing"
-                ? "좌우로 끌어 허용 오차 조절 중"
+                ? bt("좌우로 끌어 허용 오차 조절 중", "Drag left or right to change the tolerance")
                 : colorDropSession.phase === "holding"
-                  ? `${colorDropConfig.holdDelayMs}ms 유지 후 좌우로 끄세요`
-                  : `누른 채 ${colorDropConfig.holdDelayMs}ms 유지 후 좌우 스크럽 테스트`}
+                  ? say("{delay}ms 유지 후 좌우로 끄세요", "Hold for {delay} ms, then drag left or right", { delay: colorDropConfig.holdDelayMs })
+                  : say("누른 채 {delay}ms 유지 후 좌우 스크럽 테스트", "Test: hold for {delay} ms, then drag left or right", { delay: colorDropConfig.holdDelayMs })}
             </span>
             <span className="tabular-nums font-bold text-accent">
               {colorDropSession.thresholdPercent}%
