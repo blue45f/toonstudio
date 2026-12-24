@@ -87,6 +87,8 @@ export function applyStudioPageMove(input: {
   const error = studioPageCanvasSizeError(move.size);
   if (error) { input.reportError(error); return false; }
   const canvasW = move.size.width === studioPageCanvasWidth(page) ? {} : { canvasW: move.size.width };
+  // 크기도 자리도 그대로면 빈 단계를 만들지 않는다.
+  if (!("canvasW" in canvasW) && move.size.height === page.canvasH && move.elements.every((element, index) => element === page.elements[index])) return true;
   if (!input.commit(move.elements, { ...canvasW, canvasH: move.size.height, ...move.records })) return false;
   input.notePlaces(move.places);
   return true;

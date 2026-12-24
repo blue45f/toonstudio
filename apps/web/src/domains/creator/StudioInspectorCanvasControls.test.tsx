@@ -128,6 +128,23 @@ function canvasProps(
 }
 
 describe("StudioInspectorCanvasControls", () => {
+  it("페이지 자르기와 세로 여백에 지금 원고의 요소와 고른 것을 넘긴다", async () => {
+    const onApplyMove = vi.fn(() => ({ leftTeamPins: 0 }));
+    const cut = { id: "cut", type: "frame", x: 100, y: 300, width: 400, height: 500 } as const;
+    render(<StudioInspectorCanvasControls {...canvasProps({ canvasWidth: 720, canvasHeight: 2000, elements: [cut], selectedIds: ["cut"], onApplyMove })} />);
+    for (const name of ["페이지 자르기·늘리기", "세로 스크롤 여백 벌리기·좁히기"]) {
+      const section = (await screen.findByText(name, {}, { timeout: 20_000 })).closest("details")!;
+      section.open = true;
+      fireEvent(section, new Event("toggle"));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "선택에 맞춰 자르기 (400×500px)" }));
+    expect(onApplyMove).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "고른 것 바로 위로" }));
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "기준선 Y 좌표" }).value).toBe("300");
+    fireEvent.click(screen.getByRole("button", { name: "여백 추가 적용" }));
+    expect(onApplyMove).toHaveBeenCalledTimes(2);
+  }, 30_000);
+
   it("높이가 같은 플랫폼 규격도 현재 원고 너비를 구별해 표시한다", () => {
     const view = render(<StudioInspectorCanvasControls {...canvasProps({ canvasWidth: 690, canvasHeight: 8000 })} />);
     const indicator = () => screen.getByLabelText("높이 8000px");

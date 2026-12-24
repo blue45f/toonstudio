@@ -6,7 +6,7 @@ import type { El } from "../studio-element-model";
 
 /** 종류마다 한국어, 영어 하나일 때, 영어 여럿일 때. */
 const KINDS = {
-  frame: ["컷 {n}개", "{n} panel", "{n} panels"],
+  frame: ["컷 {n}개", "{n} cut", "{n} cuts"],
   image: ["그림 {n}개", "{n} image", "{n} images"],
   stroke: ["획 {n}개", "{n} stroke", "{n} strokes"],
   shape: ["도형 {n}개", "{n} shape", "{n} shapes"],

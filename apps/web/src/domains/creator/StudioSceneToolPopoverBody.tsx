@@ -162,6 +162,9 @@ export function StudioSceneToolPopoverBody({
                 onStrategyChange={setMagicResizeStrategy}
                 disabled={masterEditMode || toolBelt.activeSurfaceReviewLocked}
                 {...(toolBelt.stableHandlers.applyStudioArtboardSize ? { onApplySize: toolBelt.stableHandlers.applyStudioArtboardSize } : {})}
+                elements={toolBelt.activePage.elements}
+                groups={toolBelt.activePage.groups}
+                selectedIds={toolBelt.selected ? [toolBelt.selected.id] : undefined}
                 onSetHeight={(height) => {
                   if (masterEditMode) return;
                   setCanvasH(height);

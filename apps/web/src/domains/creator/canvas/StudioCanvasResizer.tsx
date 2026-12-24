@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { StudioChosenSizeNote } from "../export/StudioChosenSizeNote";
-import { StudioCanvasDimensionsForm } from "./StudioCanvasDimensionsForm";
+import { StudioCanvasDimensionsForm, type StudioCanvasDimensionsFormProps } from "./StudioCanvasDimensionsForm";
+import type { StudioPageCanvasSize, StudioPageMovePlanner } from "./studio-page-canvas-size";
 
 import {
   MAGIC_RESIZE_PRESETS,
@@ -43,7 +44,7 @@ import { cn } from "@/shared/lib/utils";
 
 export type StudioCanvasResizeMode = "height-only" | "reflow";
 
-export interface StudioCanvasResizerProps {
+export interface StudioCanvasResizerProps extends Pick<StudioCanvasDimensionsFormProps, "elements" | "groups" | "selectedIds"> {
   canvasW: number;
   canvasH: number;
   pageId?: string;
@@ -53,7 +54,7 @@ export interface StudioCanvasResizerProps {
   onSetHeight: (height: number) => void;
   /** Magic-resize reflow to preset aspect. */
   onMagicResizePreset: (preset: MagicResizePreset) => void;
-  onApplySize?: (size: { width: number; height: number }) => boolean;
+  onApplySize?: (size: StudioPageCanvasSize, plan?: StudioPageMovePlanner) => boolean;
   disabled?: boolean;
   className?: string;
 }
@@ -129,6 +130,9 @@ export function StudioCanvasResizer({
   onSetHeight,
   onMagicResizePreset,
   onApplySize,
+  elements,
+  groups,
+  selectedIds,
   disabled = false,
   className,
 }: StudioCanvasResizerProps): ReactElement {
@@ -181,7 +185,7 @@ export function StudioCanvasResizer({
         <Maximize2 size={14} className="shrink-0 text-fg-3" aria-hidden />
       </div>
 
-      <StudioCanvasDimensionsForm key={`${pageId ?? "page"}:${canvasW}:${canvasH}`} size={{ width: canvasW, height: canvasH }} disabled={disabled} {...(onApplySize ? { onApply: onApplySize } : {})} />
+      <StudioCanvasDimensionsForm key={pageId ?? "page"} size={{ width: canvasW, height: canvasH }} elements={elements} groups={groups} selectedIds={selectedIds} disabled={disabled} {...(onApplySize ? { onApply: onApplySize } : {})} />
 
       {/* Mode: height-only vs reflow */}
       <div className="grid grid-cols-2 gap-1" role="group" aria-label="리사이즈 방식">

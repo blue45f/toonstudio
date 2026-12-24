@@ -1,7 +1,7 @@
 // Latest-render forward slots: lets earlier slices call functions declared in later slices.
 // Each slot is reassigned during render by its declaring slice (same latest-ref pattern as the original host).
 import type { StudioSavedBrush } from "../../brush/studio-brush-library";
-import type { StudioPageCanvasSize } from "../../canvas/studio-page-canvas-size";
+import type { StudioPageCanvasSize, StudioPageMovePlanner } from "../../canvas/studio-page-canvas-size";
 import type { StudioPixelSelectionActivationKind as PixelSelectionActivationKind } from "../../cuttoon-edit/studio-host-pixel-selection-helpers";
 import type { StudioFilterDraft, StudioFilterKind } from "../../filter/studio-filter-menu";
 import type { StudioLiveStrokeUnavailableReason } from "../../live/studio-live-stroke-render-backend";
@@ -38,9 +38,10 @@ export interface EditorForwardSlots {
   addText: (at?: { x: number; y: number; } | undefined, editImmediately?: boolean) => void;
   alignSelected: (mode: StudioAlignMode) => void;
   announceDrawingShortcut: (message: string) => void;
+  applyPageMove: (plan: StudioPageMovePlanner) => { readonly leftTeamPins: number } | null;
   applyPixelSelectionAdjust: (plan: SelectionAdjustPlan) => Promise<void>;
   applySavedBrush: (saved: StudioSavedBrush) => void;
-  applyStudioArtboardSize: (size: StudioPageCanvasSize) => boolean;
+  applyStudioArtboardSize: (size: StudioPageCanvasSize, plan?: StudioPageMovePlanner) => boolean;
   applyStudioWorkspaceLaunchSurface: (workspaceId: string) => void;
   cancelAdvancedFillPreview: () => void;
   cancelCanvasGroupDrag: () => boolean;
@@ -133,6 +134,7 @@ export function createEditorForwardSlots(): EditorForwardSlots {
     addText: pendingSlot("addText"),
     alignSelected: pendingSlot("alignSelected"),
     announceDrawingShortcut: pendingSlot("announceDrawingShortcut"),
+    applyPageMove: pendingSlot("applyPageMove"),
     applyPixelSelectionAdjust: pendingSlot("applyPixelSelectionAdjust"),
     applySavedBrush: pendingSlot("applySavedBrush"),
     applyStudioArtboardSize: pendingSlot("applyStudioArtboardSize"),

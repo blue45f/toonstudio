@@ -219,7 +219,8 @@ export interface StudioToolBeltContentHandlers {
   saveSelectionAsClip: () => Promise<void>;
   saveSuggestedPaletteToLibrary: (suggestion: PaletteSuggestion) => void;
   setCanvasH: (newH: number | ((prev: number) => number)) => void;
-  applyStudioArtboardSize?: (size: { width: number; height: number }) => boolean;
+  /** `plan`을 주면 페이지의 내용도 함께 옮긴다. */
+  applyStudioArtboardSize?: (size: { width: number; height: number }, plan?: import("../canvas/studio-page-canvas-size").StudioPageMovePlanner) => boolean;
   settleTrackedTextAiOperation: (operationId: string, result: StudioAiObservableResult, textProvenance?: StudioTextAiProvenance, aborted?: boolean) => void;
   toggleAdvancedFill: () => void;
   toggleAssetFavorite: (id: StudioAssetFavoriteId) => void;

@@ -10,12 +10,12 @@
 import { STUDIO_CANVAS_MAX_HEIGHT, STUDIO_CANVAS_MIN_HEIGHT } from "@toonstudio/contracts/studio-authoring-geometry";
 
 import { studioPageCanvasSize, studioPageCanvasWidth, type StudioPageMove } from "../canvas/studio-page-canvas-size";
-import { isStudioEraseStroke } from "../layer/studio-layer-erase-scope";
 import { buildStudioEditableFrame } from "../lettering/studio-editable-frame-builder";
 import { FRAME_FOLDER_MIN_SIDE_PX } from "../studio-frame-folder";
-import { elBounds } from "../workspace/element-geometry";
 import { mapStudioTailPoints, translateStudioElementBody } from "../workspace/element-translate";
-import { isStudioAdjustmentLayer, readStudioPageLayout, type StudioImageInk } from "./studio-page-layout";
+import {
+  fitStudioElementToPage, followsStudioPageSize, isStudioAdjustmentLayer, readStudioPageLayout, STUDIO_PAGE_EDGE as EDGE, type StudioImageInk,
+} from "./studio-page-layout";
 import { createStudioPlacesMove, moveStudioPageRecords, type StudioPagePointMap, type StudioPageRecords } from "./studio-page-records";
 
 import type { PageState } from "../project/page-state";
@@ -60,8 +60,6 @@ export interface StudioVerticalSpacePlan {
 
 type Step = "stay" | "move" | "resize" | "fit";
 
-/** 기준선은 정수고 컷의 변은 소수다. 이만큼 어긋난 것과 얇은 테두리는 걸친 것으로 보지 않는다. */
-const EDGE = 2;
 /** 이보다 낮은 틈은 빈 구간으로 권하지 않는다. */
 const GAP_MIN = 8;
 
@@ -95,13 +93,6 @@ function resizeCut(cut: FrameEl & El, from: number, delta: number): El {
   return { ...resized, editableFrame: source, ...(built.ok ? { points: built.frame.points, editableFrame: built.source } : {}) };
 }
 
-/** 페이지를 덮은 도형과 보정을 페이지의 새 높이에 맞춘다. */
-function fitToPage(element: El, delta: number): El {
-  if (element.type !== "draw") return { ...element, height: (element as { height: number }).height + delta } as El;
-  const lowest = Math.max(...element.points.filter((_, index) => index % 2 === 1));
-  return { ...element, points: element.points.map((value, index) => (index % 2 === 1 && value === lowest ? value + delta : value)) };
-}
-
 export function planStudioVerticalSpace(
   page: StudioVerticalSpacePage,
   asked: StudioVerticalSpaceRequest,
@@ -114,26 +105,14 @@ export function planStudioVerticalSpace(
   const request = { operation: asked.operation, baseline, amount };
   const delta = inserting ? amount : -amount;
   const line = insertionLine(baseline, canvasH);
-  const layout = readStudioPageLayout(elements, groups, inkOf);
+  const { boxOf, covers, leaders } = readStudioPageLayout(elements, groups, inkOf);
   const pageWidth = studioPageCanvasWidth(page);
-
-  const boxOf = (element: El) => {
-    const shown = layout.shownBox(element);
-    if (shown) return shown;
-    const { x, y, w, h } = elBounds(element);
-    return { left: x, top: y, right: x + w, bottom: y + h };
-  };
-  const covers = (element: El, height: number): boolean => {
-    const { left, top, right, bottom } = boxOf(element);
-    return !isCut(element) && left <= EDGE && top <= EDGE && right >= pageWidth - EDGE && bottom >= height - EDGE;
-  };
-  const isFlatFill = (element: El): boolean => element.type === "draw" && element.kind === "rect" && !isStudioEraseStroke(element);
 
   /** 바탕이면 어떻게 할지, 아니면 null. */
   function backdropStep(element: El): Step | null {
-    if (isStudioAdjustmentLayer(element)) return covers(element, canvasH) && !element.maskSrc ? "fit" : "stay";
-    if (covers(element, canvasH)) return isFlatFill(element) ? "fit" : "stay";
-    return !inserting && covers(element, canvasH - amount) ? "stay" : null;
+    if (covers(element, pageWidth, canvasH)) return followsStudioPageSize(element) ? "fit" : "stay";
+    if (isStudioAdjustmentLayer(element)) return "stay";
+    return !inserting && covers(element, pageWidth, canvasH - amount) ? "stay" : null;
   }
 
   /** 이 요소를 건드리지 않고 기준선 아래로 뺄 수 있는 높이. */
@@ -173,7 +152,7 @@ export function planStudioVerticalSpace(
 
   /** 따라다니는 요소가 모두 같은 쪽이면 그쪽. 길이가 바뀌는 컷과 바탕은 어느 쪽도 아니다. */
   function ledStep(element: El): Step | null {
-    for (const group of layout.leaders(element)) {
+    for (const group of leaders(element)) {
       const sides = new Set(group.map(stepOf).filter((step) => step === "stay" || step === "move"));
       const [side] = sides;
       if (side && sides.size === 1) return side;
@@ -192,7 +171,7 @@ export function planStudioVerticalSpace(
   const place = (element: El): El => {
     const step = stepOf(element);
     const body = step === "move" ? translateStudioElementBody(element, 0, delta)
-      : step === "fit" ? fitToPage(element, delta)
+      : step === "fit" ? fitStudioElementToPage(element, 0, delta)
         : step === "resize" && isCut(element) ? resizeCut(element, inserting ? line : baseline + amount, delta) : element;
     return mapStudioTailPoints(body, map);
   };

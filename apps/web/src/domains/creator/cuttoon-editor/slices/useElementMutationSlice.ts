@@ -653,6 +653,7 @@ export function useElementMutationSlice({
   disarmAllPixelToolsRef.current = disarmAllPixelTools;
   forwardSlots.disarmAllPixelTools = disarmAllPixelTools;
   forwardSlots.patchEl = patchEl;
+  forwardSlots.applyPageMove = applyPageMove;
   return { patchPageReview, patchEl, applyMagicResizePreset, applyPageMove, disarmAllPixelTools } as const;
 }
 

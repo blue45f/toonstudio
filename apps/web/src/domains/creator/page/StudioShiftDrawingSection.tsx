@@ -74,8 +74,8 @@ function describePlan(plan: StudioVerticalSpacePlan, canvasHeight: number, group
       : bt("아래에 있는 것 {n}개가 {amount}px 올라오고, 페이지는 {height}px가 돼요.", "Items below that move up {amount}px: {n}. The page becomes {height}px tall."), { n: moved.length, amount, height })];
   if (stretched.length > 0) {
     lines.push(fill(inserting
-      ? bt("기준선에 걸친 컷 {n}개는 그만큼 길어져요.", "Panels on the line that get that much taller: {n}.")
-      : bt("구간을 지나는 컷 {n}개는 그만큼 짧아져요.", "Panels across the band that get that much shorter: {n}."), { n: stretched.length }));
+      ? bt("기준선에 걸친 컷 {n}개는 그만큼 길어져요.", "Cuts on the line that get that much taller: {n}.")
+      : bt("구간을 지나는 컷 {n}개는 그만큼 짧아져요.", "Cuts across the band that get that much shorter: {n}."), { n: stretched.length }));
   }
   if (crossing.length > 0) {
     lines.push(fill(bt(
@@ -179,7 +179,7 @@ export function StudioShiftDrawingSection({
             {bt("무엇이 어떻게 움직이나요?", "What moves, and how?")}
           </summary>
           <ul className="flex list-disc flex-col gap-1 pb-2 pl-5 text-xs leading-relaxed text-fg-2">
-            <li>{bt("컷은 안에 든 것을 모두 데리고 움직여요. 기준선에 걸친 컷만 길어지거나 짧아져요.", "Panels carry everything inside them. Only panels on the line get taller or shorter.")}</li>
+            <li>{bt("컷은 안에 든 것을 모두 데리고 움직여요. 기준선에 걸친 컷만 길어지거나 짧아져요.", "Cuts carry everything inside them. Only cuts on the line get taller or shorter.")}</li>
             <li>{bt("말풍선 꼬리를 고정한 점, 대칭 축, 자와 안내선, 이 원고의 댓글 핀은 놓인 높이를 따라 움직여요.", "Pinned bubble tails, symmetry axes, rulers, guides and this manuscript's comment pins follow the height they sit at.")}</li>
             <li>{bt("3D 장면에서 뽑은 톤과 선은 한 장처럼 함께 움직여요. 3D 카메라는 바뀌지 않아요.", "Tone and line layers taken from a 3D scene move as one image. The 3D camera doesn't change.")}</li>
             <li>{bt("팀 댓글 핀은 서버에 있어 옮기지 못해요. 넣거나 뺀 뒤에 핀을 끌어 맞춰 주세요.", "Team comment pins live on the server and can't be moved here. Drag them into place afterwards.")}</li>

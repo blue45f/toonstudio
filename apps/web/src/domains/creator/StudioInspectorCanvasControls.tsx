@@ -33,9 +33,9 @@ import { cn } from "@/shared/lib/utils";
 
 import "./localization/studio-panel-labels-i18n";
 
-const StudioShiftDrawingSection = lazyRetry(
-  () => import("./page/StudioShiftDrawingSection").then((m) => ({ default: m.StudioShiftDrawingSection })),
-  "StudioShiftDrawingSection",
+const StudioPageSpaceSections = lazyRetry(
+  () => import("./page/StudioPageSpaceSections").then((m) => ({ default: m.StudioPageSpaceSections })),
+  "StudioPageSpaceSections",
 );
 
 export interface StudioInspectorUserGuide {
@@ -567,7 +567,7 @@ export function StudioInspectorCanvasControls({
       </StudioInspectorSection>
 
       <Suspense fallback={null}>
-        <StudioShiftDrawingSection
+        <StudioPageSpaceSections
           canvasWidth={canvasWidth} canvasHeight={canvasHeight} hidden={hidden} disabled={controlsDisabled}
           elements={elements} groups={groups} selectedIds={selectedIds} onApplyMove={onApplyMove}
         />

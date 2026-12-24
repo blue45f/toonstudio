@@ -28,9 +28,16 @@ export interface StudioShownBox {
 /** 그림에서 색이 있는 칸. 그림의 너비와 높이를 1로 본 값이다. */
 export type StudioImageInk = StudioShownBox;
 
+/** 사람이 고른 정수와 컷 변의 소수 차이, 얇은 테두리는 이만큼까지 어긋난 것으로 보지 않는다. */
+export const STUDIO_PAGE_EDGE = 2;
+
 export interface StudioPageLayout {
   /** 눈에 보이는 칸. 자기 그림이 없는 보정 레이어와, 컷 밖에 있어 모두 잘린 요소는 null이다. */
   readonly shownBox: (element: El) => StudioShownBox | null;
+  /** 보이는 칸이 없으면 적힌 자리. */
+  readonly boxOf: (element: El) => StudioShownBox;
+  /** 이 크기의 페이지 전체를 덮는지. 컷은 덮어도 바탕이 아니다. */
+  readonly covers: (element: El, width: number, height: number) => boolean;
   /** 이 요소가 함께 움직여야 하는 요소들. 앞에 있는 묶음부터 본다. */
   readonly leaders: (element: El) => readonly (readonly El[])[];
 }
@@ -43,6 +50,23 @@ const isCut = (element: El): element is CutEl => element.type === "frame";
 const isOneOfSeveral = (image: ImageEl): boolean => image.bg3dLtBundleId !== undefined || image.autoColorLayerPair !== undefined;
 
 export const isStudioAdjustmentLayer = (element: El): boolean => element.type === "adjustment" || isStudioLiveAdjustment(element);
+
+/** 늘려도 모양이 같아, 페이지의 크기가 바뀌면 거기에 맞추는 것: 네모난 단색 도형과 가리개 없는 보정. */
+export function followsStudioPageSize(element: El): boolean {
+  if (isStudioAdjustmentLayer(element)) return !element.maskSrc;
+  return element.type === "draw" && element.kind === "rect" && !isStudioEraseStroke(element);
+}
+
+/** 페이지를 덮은 도형과 보정을, 페이지가 넓어지거나 좁아진 만큼 맞춘다. */
+export function fitStudioElementToPage(element: El, widthDelta: number, heightDelta: number): El {
+  if (widthDelta === 0 && heightDelta === 0) return element;
+  if (element.type !== "draw") {
+    const { width, height } = element as { width: number; height: number };
+    return { ...element, width: width + widthDelta, height: height + heightDelta } as El;
+  }
+  const far = [0, 1].map((axis) => Math.max(...element.points.filter((_, index) => index % 2 === axis)));
+  return { ...element, points: element.points.map((value, index) => (value === far[index % 2] ? value + (index % 2 === 0 ? widthDelta : heightDelta) : value)) };
+}
 
 function cornersOf({ left, top, right, bottom }: StudioShownBox): StudioPagePoint[] {
   return [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
@@ -194,5 +218,18 @@ export function readStudioPageLayout(
     ].filter((group) => group.length > 0);
   }
 
-  return { shownBox, leaders };
+  function boxOf(element: El): StudioShownBox {
+    const shown = shownBox(element);
+    if (shown) return shown;
+    const { x, y, w, h } = elBounds(element);
+    return { left: x, top: y, right: x + w, bottom: y + h };
+  }
+
+  function covers(element: El, width: number, height: number): boolean {
+    if (isCut(element)) return false;
+    const { left, top, right, bottom } = boxOf(element);
+    return left <= STUDIO_PAGE_EDGE && top <= STUDIO_PAGE_EDGE && right >= width - STUDIO_PAGE_EDGE && bottom >= height - STUDIO_PAGE_EDGE;
+  }
+
+  return { shownBox, boxOf, covers, leaders };
 }

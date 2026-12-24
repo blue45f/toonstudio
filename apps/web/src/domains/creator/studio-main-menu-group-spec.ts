@@ -163,7 +163,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
         "캔버스 크기·매직 리사이즈·가이드까지. 문서 DPI 와 작업 색공간 선택은 없다(내보내기에만 DPI 가 있다).",
         "canvas/canvas-settings",
       ),
-      gap("Crop/Trim", "레이어 자르기는 레이어 메뉴에 있고 캔버스 자르기는 없다."),
+      gap("Crop/Trim", "레이어 자르기는 레이어 메뉴에 있다. 페이지 자르기는 메뉴 없이 설정 패널 «페이지» 탭의 «페이지 자르기·늘리기»에 있다."),
       part(
         "웹툰 세로 캔버스",
         "현재 드로잉에서 네이버·카카오·WEBTOON Canvas·1080 고화질 비율을 단일 Undo 커밋으로 적용하고 플랫폼 폭 가이드를 직접 켠다.",

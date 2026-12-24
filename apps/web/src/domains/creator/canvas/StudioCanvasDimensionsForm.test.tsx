@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { StudioCanvasDimensionsForm } from "./StudioCanvasDimensionsForm";
+import type { PageState } from "../project/page-state";
+import type { El } from "../studio-element-model";
+import type { StudioPageCanvasSize, StudioPageMovePlanner } from "./studio-page-canvas-size";
 
 vi.mock("@/shared/lib/i18n", () => ({ useT: () => (_key: string, fallback: string) => fallback }));
 afterEach(cleanup);
@@ -22,7 +26,7 @@ describe("대지 실제 크기 입력", () => {
     fireEvent.change(width, { target: { value: "1920" } });
     fireEvent.change(height, { target: { value: "1080" } });
     fireEvent.click(apply);
-    expect(onApply).toHaveBeenCalledExactlyOnceWith({ width: 1920, height: 1080 });
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ width: 1920, height: 1080 }, expect.any(Function));
     expect(screen.getByRole("status").textContent).toContain("대지 크기를 적용했습니다.");
   });
 
@@ -70,5 +74,58 @@ describe("대지 실제 크기 입력", () => {
     rerender(<StudioCanvasDimensionsForm key="legacy" size={{ width: 720, height: 1280 }} disabled={false} onApply={() => true} />);
     expect(fields().width.value).toBe("720");
     expect(fields().height.value).toBe("1280");
+  });
+});
+
+describe("기준점과 선택에 맞춰 자르기", () => {
+  const elements = [
+    { id: "cut", type: "frame", x: 100, y: 300, width: 400, height: 500 },
+    { id: "ink", type: "image", src: "/ink.png", x: 600, y: 20, width: 100, height: 100, rotation: 0 },
+    { id: "dot", type: "frame", x: 0, y: 0, width: 50, height: 50 },
+  ] as El[];
+
+  /** 받은 계산을 지금 페이지에 대고 실제로 넣는 화면. */
+  function Page({ selectedIds = [], moved }: { selectedIds?: readonly string[]; moved: (elements: El[], size: StudioPageCanvasSize) => void }) {
+    const [page, setPage] = useState<PageState>({ id: "p1", elements, bg: "#fff", bgGrad: null, canvasW: 720, canvasH: 1000 });
+    const onApply = (_: StudioPageCanvasSize, plan: StudioPageMovePlanner) => {
+      const move = plan(page);
+      if (!move) return false;
+      moved(move.elements, move.size);
+      setPage({ ...page, elements: move.elements, canvasW: move.size.width, canvasH: move.size.height });
+      return true;
+    };
+    return <StudioCanvasDimensionsForm size={{ width: page.canvasW!, height: page.canvasH }} elements={page.elements} selectedIds={selectedIds} disabled={false} onApply={onApply} />;
+  }
+
+  it("아래쪽을 기준점으로 고르고 높이를 늘리면 내용이 내려가 위가 비고, 고르기 전에 그렇다고 알린다", () => {
+    const moved = vi.fn();
+    render(<Page moved={moved} />);
+    fireEvent.change(fields().height, { target: { value: "1400" } });
+    expect(screen.queryByText(/옮겨져요/u)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "아래 가운데" }));
+    expect(screen.getByText("페이지의 내용이 모두 아래로 400px 옮겨져요.")).toBeDefined();
+    fireEvent.click(fields().apply);
+    expect(moved).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ y: 700 }), expect.objectContaining({ y: 420 }), expect.objectContaining({ y: 400 })], { width: 720, height: 1400 });
+    // 적용한 뒤에도 안내가 남고, 칸은 새 크기를 보여 준다.
+    expect(screen.getByRole("status").textContent).toBe("페이지를 720×1400px로 맞췄어요. 되돌리기 한 번으로 돌아와요.");
+    expect(fields().height.value).toBe("1400");
+  });
+
+  it("고른 요소에 맞춰 자르고, 페이지 밖으로 나간 것은 지우지 않았다고 알린다", () => {
+    const moved = vi.fn();
+    render(<Page moved={moved} selectedIds={["cut"]} />);
+    expect(screen.getByText("그림 1개, 컷 1개가 페이지 밖으로 나가요. 지우지 않고 남겨 두니, 페이지를 다시 늘리면 보여요.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "선택에 맞춰 자르기 (400×500px)" }));
+    expect(moved.mock.calls[0]).toMatchObject([[{ id: "cut", x: 0, y: 0, width: 400 }, { id: "ink", x: 500, y: -280 }, { id: "dot", x: -100 }], { width: 400, height: 500 }]);
+    expect(screen.getByRole("status").textContent).toContain("페이지를 400×500px로 맞췄어요.");
+    expect(screen.getByRole("status").textContent).toContain("지우지 않고 남겨 두니");
+  });
+
+  it("고른 것이 없거나 페이지로 쓰기에 너무 작으면 까닭을 적고 단추를 끈다", () => {
+    const { rerender } = render(<Page moved={vi.fn()} />);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "선택에 맞춰 자르기" }).disabled).toBe(true);
+    rerender(<Page moved={vi.fn()} selectedIds={["dot"]} />);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "선택에 맞춰 자르기 (50×50px)" }).disabled).toBe(true);
+    expect(screen.getByText("고른 것이 페이지로 쓸 수 있는 크기를 벗어나 맞출 수 없어요.")).toBeDefined();
   });
 });
