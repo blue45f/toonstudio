@@ -786,7 +786,7 @@ test("공통 scripts checkout은 Linux Chemy 골든과 selector를 다섯 shard�
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test("다섯 shard는 기존 48개·foundation 63개·vibrant/Atelier 각 1개·hero VRM 9개·페이지 시각 14개·문서 19개 선언을 최초 checkout에서 정확히 보존한다", () => {
+test("다섯 shard는 foundation 64개·character 실물 VRM 23개·hero 모델 공유·vibrant/Atelier·페이지 시각·문서 입력을 최초 checkout에서 정확히 보존한다", () => {
   assertStaticCheckoutInputContract(job("static"), repoRoot, job("typecheck"));
   const atelier = "            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/atelier/' || '' }}\n";
   assert.equal(job("static").split(atelier).length, 2);
