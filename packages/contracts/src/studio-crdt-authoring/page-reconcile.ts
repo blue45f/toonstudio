@@ -1,6 +1,9 @@
 import { parseStudioBg3dSixPassBundleImageReference } from "../studio-bg3d-six-pass-reference";
 import { isSameStudioCompositePath, type StudioCompositeFolder } from "../studio-composite-folder";
 import { isStudioProceduralSvgReference } from "../studio-procedural-svg";
+
+import { STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES } from "./page-properties";
+
 /** 브라우저와 서버가 같은 순서·삭제·원본 자산 보존 규칙을 사용한다. 의미 검증은 각 admission 경계가 소유한다. */
 export interface StudioCrdtCompatibleElement { id: string; type: string }
 export interface StudioCrdtCompatibleLayerGroup {
@@ -9,7 +12,6 @@ export interface StudioCrdtCompatibleLayerGroup {
 }
 export interface StudioCrdtCompatibleOrderedPage<T extends StudioCrdtCompatibleElement> {
   id: string; elements: T[]; groups?: StudioCrdtCompatibleLayerGroup[];
-  layerComps?: unknown; colorProof?: unknown; printFrames?: unknown; canvasW?: number;
 }
 export interface StudioCrdtAuthoringRecord { id: string; pageId: string; layerId: string; deleted: boolean; orderIndex: number; payload: object }
 export interface StudioCrdtAuthoringSceneRecord extends StudioCrdtAuthoringRecord {
@@ -17,6 +19,8 @@ export interface StudioCrdtAuthoringSceneRecord extends StudioCrdtAuthoringRecor
 }
 export interface StudioCrdtAuthoringPageRecord {
   id: string; deleted: boolean; orderIndex: number; payload: { props: Record<string, unknown> };
+  /** 누군가 지웠다고 적힌 칸. `props`에 없기만 한 칸은 적힌 적이 없는 것이라 여기에 들지 않는다. */
+  unsetProps?: readonly string[];
   shared3dStageManaged?: boolean; shared3dStage?: unknown; bg3dLtBundles?: unknown; linked3dRender?: unknown;
 }
 export interface StudioCrdtAuthoringGroupRecord {
@@ -28,6 +32,8 @@ export interface StudioCrdtSceneGraphAuthority {
   strokeIds: ReadonlySet<string>; sceneElementIds: ReadonlySet<string>;
   pageIds: ReadonlySet<string>; layerGroupIds: ReadonlySet<string>;
 }
+
+const OPTIONAL_PAGE_PROPERTIES: ReadonlySet<string> = new Set(STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES);
 
 /** 픽셀 의미 검증·자산 hydration은 주입하고, 원고 병합 알고리즘은 한 구현으로 유지한다. */
 export function createStudioCrdtPageReconciler<
@@ -279,11 +285,8 @@ function reconcileStudioCrdtSceneGraphPages<
     if (record.bg3dLtBundles !== undefined) {
       Object.assign(materialized, { bg3dLtBundles: record.bg3dLtBundles, linked3dRender: record.linked3dRender });
     }
-    // An absent synchronized preset field is authoritative too, including remote removal.
-    if (!Object.hasOwn(record.payload.props, "layerComps")) delete materialized.layerComps;
-    if (!Object.hasOwn(record.payload.props, "colorProof")) delete materialized.colorProof;
-    if (!Object.hasOwn(record.payload.props, "printFrames")) delete materialized.printFrames;
-    if (!Object.hasOwn(record.payload.props, "canvasW")) delete materialized.canvasW;
+    // 누군가 지웠다고 적힌 칸만 지운다. 기록에 없기만 한 칸은 그 칸을 모르는 편집기가 등록했거나 서버가 받지 않던 것일 수 있어 원고의 값을 남긴다.
+    for (const key of record.unsetProps ?? []) if (OPTIONAL_PAGE_PROPERTIES.has(key)) Reflect.deleteProperty(materialized, key);
     // Shared Stage state deliberately lives outside the bounded page envelope. A retained
     // inactive sidecar is authoritative too: it must remove a stale local connection instead of
     // allowing the source snapshot's optional property to survive the spread above.

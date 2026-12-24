@@ -1,3 +1,4 @@
+import { STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES } from "@toonstudio/contracts/studio-crdt-authoring/page-properties";
 import * as Y from "yjs";
 
 import {
@@ -357,7 +358,7 @@ export function upsertPage(host: StudioCrdtDocumentHost,
       validateUnsetKeys(
         options.unsetProps ?? [],
         STUDIO_CRDT_PAGE_PROPERTY_KEYS,
-        ["bg", "bgGrad", "canvasH"]
+        STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES
       );
       unsetProps = [...new Set(options.unsetProps ?? [])];
       if (unsetProps.some((key) => seen.has(key) || key in payload.props)) {
@@ -412,7 +413,7 @@ export function patchPage(host: StudioCrdtDocumentHost, id: string, patch: Studi
     validateUnsetKeys(
       patch.unset ?? [],
       STUDIO_CRDT_PAGE_PROPERTY_KEYS,
-      ["bg", "bgGrad", "canvasH"]
+      STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES
     );
     const props = { ...current.props, ...set };
     for (const key of patch.unset ?? []) delete props[key];

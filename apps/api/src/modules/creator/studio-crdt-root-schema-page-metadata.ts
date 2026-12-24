@@ -1,4 +1,5 @@
 import { isStudioCompositePath } from "@toonstudio/contracts/studio-composite-folder";
+import { STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES, STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES } from "@toonstudio/contracts/studio-crdt-authoring/page-properties";
 import { isStudioPrintFrames } from "@toonstudio/contracts/studio-print-frame";
 import { isBoundedStudioCrdtId } from "./studio-crdt-identifiers";
 import {
@@ -13,26 +14,7 @@ import {
   isExactJsonObject,
 } from "./studio-crdt-root-schema-primitives";
 
-export const STUDIO_CRDT_PAGE_KEYS = new Set([
-  "bg",
-  "bgGrad",
-  "canvasH", "canvasW",
-  "name",
-  "note",
-  "hideMaster",
-  "shotType",
-  "cameraAngle",
-  "drawingAssist",
-  "drawingPractice",
-  "paperSurface",
-  "paperGrainVisible",
-  "guideColor",
-  "guideLattice",
-  "guideAxis",
-  "printFrames",
-  "layerComps",
-  "colorProof",
-]);
+export const STUDIO_CRDT_PAGE_KEYS: ReadonlySet<string> = new Set([...STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES, ...STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES]);
 
 const STUDIO_CRDT_LAYER_GROUP_VALIDATORS = new Map<string, (value: unknown) => boolean>([
   ["name", (value) => boundedExactText(value, 512)],
