@@ -27,6 +27,15 @@ export function sameStudioBg3dNavigationView(a: StudioBg3dCameraSettings, b: Stu
     && (a.projection !== "orthographic" || near(a.orthographicHeight ?? 10, b.orthographicHeight ?? 10));
 }
 
+/**
+ * 아무도 움직이지 않은 화면인지 본다. OrbitControls는 멈춰 있어도 프레임마다 좌표를 다시 계산해 끝자리가 바뀌고,
+ * 오래 두면 조금씩 쌓인다. 위치와 시선만 그 오차(10억분의 1m)를 허용하고, 렌즈처럼 다시 계산하지 않는 값은 그대로여야 한다.
+ */
+export function isStillStudioBg3dNavigationView(a: StudioBg3dCameraSettings, b: StudioBg3dCameraSettings): boolean {
+  return sameStudioBg3dNavigationView(a, b, 1e-9)
+    && sameStudioBg3dNavigationView(a, { ...b, position: a.position, target: a.target }, 0);
+}
+
 export function isFiniteStudioBg3dNavigationView(view: StudioBg3dCameraSettings): boolean {
   if (!hasNavigationVectors(view)) return false;
   return [...view.position, ...view.target, ...(view.up ?? []), ...(view.lensShift ?? []), view.zoom ?? 1, view.fovDegrees,
