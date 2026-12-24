@@ -21,6 +21,7 @@
  * 알 수 없는 patternId/무효 색/배율을 안전한 기본값으로 되돌린다(로드 게이트).
  */
 
+import { expectStudioLateArt } from "../render/studio-late-art";
 import { normalizeHexColor } from "./gradient-engine";
 import { isHexColor } from "./hex-color-check";
 import { patternEnglishText } from "./pattern-names";
@@ -572,12 +573,13 @@ export function loadPatternTileImage<TImage extends PatternImageLike>(
   src: string,
   createImage: PatternImageFactory<TImage>
 ): Promise<TImage> {
+  const arrived = expectStudioLateArt();
   return new Promise<TImage>((resolve, reject) => {
     const image = createImage();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error("패턴 타일 이미지를 로드하지 못했어요."));
     image.src = src;
-  });
+  }).finally(arrived);
 }
 
 /** 스펙을 바로 타일 이미지로 로드하는 편의 함수 — loadPatternTileImage(patternDataUrl(spec)). */

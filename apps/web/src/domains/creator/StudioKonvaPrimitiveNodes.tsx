@@ -15,6 +15,7 @@ import {
   STUDIO_FOCUS_LINE_DEFAULTS,
   STUDIO_SPEED_LINE_DEFAULTS,
 } from "./render/studio-radial-line-geometry";
+import { expectStudioLateArt } from "./render/studio-late-art";
 import { turnStudioShadowWithView } from "./render/studio-view-shadow";
 import { resizableNodeProps } from "./workspace/node-props";
 
@@ -127,21 +128,21 @@ export function StudioFramePanel({
       setImg(null);
       return;
     }
-    let alive = true;
+    const arrived = expectStudioLateArt(el.id);
     const im = new globalThis.Image();
-    im.onload = () => {
-      if (alive) setImg(im);
+    const show = (image: HTMLImageElement | null) => {
+      setImg(image);
+      arrived();
     };
-    im.onerror = () => {
-      if (alive) setImg(null);
-    };
+    im.onload = () => show(im);
+    im.onerror = () => show(null);
     im.src = el.bg;
     return () => {
-      alive = false;
       im.onload = null;
       im.onerror = null;
+      arrived();
     };
-  }, [el.bg]);
+  }, [el.id, el.bg]);
 
   let fStroke = el.stroke ?? "#16100c";
   let fStrokeW = el.strokeWidth ?? 3;

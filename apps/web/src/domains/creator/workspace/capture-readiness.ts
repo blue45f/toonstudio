@@ -21,6 +21,7 @@ import {
   type StudioRasterImagePresentationIdentity,
 } from "../render/studio-raster-image-presentation";
 import { studioExportedPage, assertStudioDraftExportScope, type StudioDraftExportPage, type StudioDraftExportScope } from "../export/studio-draft-export";
+import { waitForStudioLateArt } from "../render/studio-late-art";
 import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 
 import { waitForStudioCaptureImages, type StudioCaptureMissingImages } from "./capture-missing-images";
@@ -674,13 +675,15 @@ export async function waitForStudioCaptureReady<
       if (!stage) {
         throw new StudioCaptureReadinessError("stale-page", "캡처할 캔버스를 찾지 못했어요.");
       }
+      // 컷 배경과 무늬는 노드가 스스로 받는다. 끝내 오지 않으면 화면에 보이는 대로 배경 없이 캡처한다.
+      const lateArtWaited = await waitForStudioLateArt(new Set(drawnElements().filter(isRecord).map(({ id }) => String(id))), halfOfRemaining(), operationSignal);
       // 커밋된 젖은 종이 획이 굽힌 래스터로 다시 그려지도록 남은 시간의 절반 안에서 기다린다. 기다렸으면 다시 렌더된
       // 노드가 그려지게 두 프레임을 더 준다. 굽기가 늦으면 베이스 워시로 캡처한다(캡처 실패 사유가 아니다).
       diagnostics.mark("wet-paper-wait", observed);
       const wetPaperWaited = await waitForWetPaperBakes(operationSignal, halfOfRemaining());
       observed.wetPaperWaited = wetPaperWaited;
       diagnostics.mark("wet-paper-ready", observed);
-      if (wetPaperWaited) {
+      if (wetPaperWaited || lateArtWaited) {
         await nextFrame();
         observed.frameCount = (observed.frameCount ?? 0) + 1;
         await nextFrame();

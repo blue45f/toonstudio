@@ -202,6 +202,37 @@ describe("drawStudioPagePicture", () => {
     expect(snapshotStudioMountedRasterImagePresentations()).toEqual([mounted]);
   }, 30_000);
 
+  it("늦게 오는 컷 배경, 무늬 타일, 손그림 도형을 기다려 처음부터 다 그린다", async () => {
+    vi.stubGlobal("Image", function LateImage() {
+      const canvas = document.createElement("canvas");
+      [canvas.width, canvas.height] = [20, 20];
+      const context = canvas.getContext("2d")!;
+      let source = "";
+      return Object.defineProperties(canvas, {
+        naturalWidth: { value: 20 }, naturalHeight: { value: 20 }, complete: { value: false }, onload: { value: null, writable: true }, onerror: { value: null, writable: true },
+        src: {
+          get: () => source,
+          set(this: HTMLImageElement, next: string) {
+            source = next;
+            context.fillStyle = next.startsWith("data:image/svg") ? "#ff0000" : "#0000ff";
+            context.fillRect(0, 0, 20, 20);
+            setTimeout(() => this.onload?.(new Event("load")), 200);
+          },
+        },
+      });
+    });
+    const page = pageOf([
+      { id: "panel", type: "frame", x: 40, y: 40, width: 200, height: 200, bg: "data:image/png;base64,AA", strokeWidth: 0 } as Partial<El>,
+      box("tone", [300, 40, 200, 200], "#ffffff", { pattern: { patternId: "dots", fg: "#000000", bg: "#ffffff", scale: 1 } } as Partial<DrawEl>),
+      box("rough", [40, 400, 300, 200], "#ffffff", { stroke: "#000000", strokeWidth: 4, sketch: { enabled: true, roughness: 2.5 } } as unknown as Partial<DrawEl>),
+    ]);
+    const first = await draw(page);
+    expect([first.at(140, 140), first.at(400, 140)]).toEqual([[0, 0, 255], [255, 0, 0]]);
+    const pixels = (canvas: HTMLCanvasElement) => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+    const [before, after] = [pixels(first.canvas), pixels((await draw(page)).canvas)];
+    expect(before.reduce((sum, value, index) => sum + (Math.abs(value - after[index]!) > 1 ? 1 : 0), 0)).toBe(0);
+  });
+
   it("인쇄 크기의 그림이 많은 원고는 원본을 푸는 대신, 캔버스가 쓰는 줄인 그림이 준비되기를 기다려 그린다", async () => {
     const pngUrl = (width: number, height: number) => {
       const number = (value: number) => [value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
