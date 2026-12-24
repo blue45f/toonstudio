@@ -199,6 +199,17 @@ describe("자동저장이 적는 글과 바이트", () => {
     }
   }, 60_000);
 
+  it("공유 원고가 받는 가장 긴 획이 든 원고도 저장하고 그대로 읽는다", async () => {
+    const points = Array.from({ length: 200_000 }, (_, index) => index + 0.25);
+    const payload = saved(0, [{ id: "s", type: "draw", points }], { savedAt: SAVED_AT });
+    const store = createStudioAutosaveSqliteStore(memoryDatabase());
+    await store.write(KEY, payload);
+    const restored = await store.read(KEY);
+    expect(restored?.state === "snapshot" && JSON.stringify(restored.payload.pagesList) === JSON.stringify(payload.pagesList)).toBe(true);
+    const bytes = await encodeStudioAutosaveOpfsEnvelope(KEY, "snapshot", SAVED_AT, payload);
+    expect(await decodeStudioAutosaveOpfsEnvelope(KEY, bytes)).toMatchObject({ state: "snapshot" });
+  });
+
   it("지운 원고의 표시도 예전 글 그대로다", async () => {
     const bytes = await encodeStudioAutosaveOpfsEnvelope(KEY, "cleared", SAVED_AT, null);
     expect(new TextDecoder().decode(bytes)).toBe(JSON.stringify({
