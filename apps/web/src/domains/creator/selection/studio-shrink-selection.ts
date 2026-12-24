@@ -576,7 +576,7 @@ export function computeReferenceAutoSelectMask(
   }
 
   // 좁은 곳을 찍어 시작점까지 막히면, 시작점이 열릴 때까지 막는 폭을 줄인다.
-  let activeBarrier = obstacle;
+  let activeBarrier: Uint8Array = obstacle;
   for (let radius = closeGapRadius; radius > 0; radius -= 1) {
     const closedObstacle = closeObstacleGaps(obstacle, w, h, radius, true);
     if (closedObstacle[seedIdx] === 0) {

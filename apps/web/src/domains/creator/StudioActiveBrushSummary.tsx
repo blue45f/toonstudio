@@ -139,7 +139,7 @@ export function StudioActiveBrushSummary({
       ? catalogItem.name
       : brushName,
     bt,
-  );
+  ) ?? brushName;
   const metadataFailed =
     needsProMetadata
     && deferredMetadata?.brushId === brushId
