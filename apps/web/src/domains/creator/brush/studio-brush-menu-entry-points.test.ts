@@ -150,6 +150,14 @@ const FOCUS_TARGET_MOUNTS = {
     path: "../StudioInspectorCanvasControls.tsx",
     markers: ['sectionId="canvas.style"'],
   },
+  "canvas.page-crop": {
+    path: "../page/StudioPageSpaceSections.tsx",
+    markers: ['useStudioInspectorFocusDetails("canvas.page-crop")', "ref={ref}"],
+  },
+  "canvas.vertical-space": {
+    path: "../page/StudioShiftDrawingSection.tsx",
+    markers: ['useStudioInspectorFocusDetails("canvas.vertical-space")', "ref={ref}"],
+  },
 } satisfies Readonly<Record<
   StudioInspectorFocusTarget,
   { readonly path: string; readonly markers: readonly string[] }

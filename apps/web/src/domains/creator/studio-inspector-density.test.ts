@@ -71,7 +71,7 @@ const PANEL_SOURCE_FILES: Readonly<Record<StudioInspectorPanelId, readonly strin
     "StudioInspectorDrawingSection.tsx",
     "StudioInspectorRulersSection.tsx",
   ],
-  "document-canvas": ["StudioInspectorCanvasControls.tsx"],
+  "document-canvas": ["StudioInspectorCanvasControls.tsx", "page/StudioPageSpaceSections.tsx", "page/StudioShiftDrawingSection.tsx"],
 };
 
 describe("inspector density — 기본 노출 예산 5~9", () => {

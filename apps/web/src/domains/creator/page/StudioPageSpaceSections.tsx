@@ -5,6 +5,7 @@ import { Crop } from "lucide-react";
 import { useState } from "react";
 
 import { StudioCanvasDimensionsForm } from "../canvas/StudioCanvasDimensionsForm";
+import { useStudioInspectorFocusDetails } from "../inspector/inspector-focus-effect";
 import { StudioShiftDrawingSection, type StudioShiftDrawingSectionProps } from "./StudioShiftDrawingSection";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -14,8 +15,10 @@ function StudioPageCropSection({
 }: StudioShiftDrawingSectionProps) {
   const bt = useBilingual("studio.pageCrop");
   const [open, setOpen] = useState(false);
+  const ref = useStudioInspectorFocusDetails("canvas.page-crop");
   return (
     <details
+      ref={ref}
       data-studio-page-crop="true"
       onToggle={(event) => setOpen(event.currentTarget.open)}
       className="mt-2 rounded-xl border border-line bg-panel/90 p-2.5 text-xs text-fg [word-break:keep-all]"

@@ -104,7 +104,9 @@ export type StudioInspectorCanonicalKey =
   | "canvas-surface"
   | "canvas-resize"
   | "canvas-guide-lines"
-  | "canvas-style";
+  | "canvas-style"
+  | "canvas-page-crop"
+  | "canvas-vertical-space";
 
 export interface StudioInspectorControlGroup {
   id: string;
@@ -186,6 +188,8 @@ export const STUDIO_INSPECTOR_CANONICAL_LABELS: Readonly<
   "canvas-resize": "크기·여백",
   "canvas-guide-lines": "가이드선",
   "canvas-style": "만화/웹툰 연출 스타일",
+  "canvas-page-crop": "페이지 자르기·늘리기",
+  "canvas-vertical-space": "세로 스크롤 여백 벌리기·좁히기",
 });
 
 /** V5 §15 budget for the default tier, counted in leaves. */
@@ -656,6 +660,24 @@ const DOCUMENT_CANVAS: readonly StudioInspectorControlGroup[] = [
     leaves: 1,
     source: "StudioInspectorCanvasControls.tsx:432-452",
     rationale: "출판만화/소프트/비비드 연출 프리셋. 작품 단위로 한 번 고른다.",
+  },
+  {
+    id: "canvas.page-crop",
+    canonical: "canvas-page-crop",
+    label: label("canvas-page-crop"),
+    tier: "advanced",
+    leaves: 5,
+    source: "page/StudioPageSpaceSections.tsx:20-46",
+    rationale: "폭, 높이, 기준점, 적용, 선택에 맞춰 자르기. 페이지의 틀을 다시 잡을 때만 쓴다.",
+  },
+  {
+    id: "canvas.vertical-space",
+    canonical: "canvas-vertical-space",
+    label: label("canvas-vertical-space"),
+    tier: "advanced",
+    leaves: 12,
+    source: "page/StudioShiftDrawingSection.tsx:167-298",
+    rationale: "넣기·빼기 2 + 프리셋 4 + 기준선 + 높이 + 고른 것에 맞추기 2 + 빈 구간에 맞추기 + 적용. 컷 사이의 호흡을 고칠 때만 쓴다.",
   },
 ];
 

@@ -47,6 +47,8 @@ export const STUDIO_INSPECTOR_FOCUS_TARGETS = [
   "canvas.resize",
   "canvas.guide-lines",
   "canvas.style",
+  "canvas.page-crop",
+  "canvas.vertical-space",
 ] as const;
 
 export type StudioInspectorFocusTarget =

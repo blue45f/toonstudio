@@ -52,6 +52,8 @@ const NAMES_EN: Readonly<Record<StudioInspectorCanonicalKey, string>> = {
   "canvas-resize": "Size and margins",
   "canvas-guide-lines": "Guide lines",
   "canvas-style": "Comic/Webtoon style",
+  "canvas-page-crop": "Crop or extend the page",
+  "canvas-vertical-space": "Open or close vertical space",
 };
 
 const NAME_OF_SECTION = new Map(

@@ -6,6 +6,7 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, ScissorsLineDashed } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { useStudioInspectorFocusDetails } from "../inspector/inspector-focus-effect";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { describeStudioElementKinds } from "./studio-element-kind-copy";
 import { useStudioImageInk } from "./studio-image-ink";
@@ -122,6 +123,7 @@ export function StudioShiftDrawingSection({
   const [baseline, setBaseline] = useState(() => Math.min(Math.ceil(canvasHeight), Math.max(0, Math.round(initialAnchorY ?? canvasHeight / 2))));
   const [amount, setAmount] = useState(300);
   const [notice, setNotice] = useState<string | null>(null);
+  const ref = useStudioInspectorFocusDetails("canvas.vertical-space");
 
   const shown = open && !hidden;
   const page = useMemo<StudioVerticalSpacePage | null>(
@@ -163,6 +165,7 @@ export function StudioShiftDrawingSection({
 
   return (
     <details
+      ref={ref}
       data-studio-shift-drawing="true"
       onToggle={(event) => setOpen(event.currentTarget.open)}
       className={cn("mt-2 rounded-xl border border-line bg-panel/90 p-2.5 text-xs text-fg [word-break:keep-all]", className)}
