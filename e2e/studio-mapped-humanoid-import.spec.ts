@@ -293,7 +293,10 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         panel = await rigPanel(poser);
         await panel.scrollIntoViewIfNeeded();
         await page.screenshot({ path: info.outputPath(format + "-applied-controls-" + width + ".png"), timeout: 30_000 });
+        // 선택 상자의 화살표는 배경 그림이라 axe가 바탕색을 정하지 못한다. 글자 뒤에는 그림이 없으므로 화살표만 빼고 잰다.
+        const withoutArrows = await page.addStyleTag({ content: RIG_PANEL + " select { background-image: none !important; }" });
         const contrast = await new AxeBuilder({ page }).include(RIG_PANEL).withRules(["color-contrast"]).analyze();
+        await withoutArrows.evaluate(style => { if (style instanceof Element) style.remove(); });
         expect(contrast.violations).toEqual([]); expect(contrast.incomplete).toEqual([]);
         expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
         await activate(panel.locator("button").filter({ hasText: /^기본 인형으로 돌아가기$/u }));
