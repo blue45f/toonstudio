@@ -1,3 +1,5 @@
+import { STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES } from "@toonstudio/contracts/studio-crdt-authoring/page-properties";
+
 import { applyStudioBg3dBundlePublication } from "./studio-crdt-bg3d-bundle-preflight";
 import { planStudioCrdtOrderMoves } from "./studio-crdt-order-moves";
 import { asStudioCrdtDocumentHost } from "./studio-crdt-document-host";
@@ -566,9 +568,13 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
   }
   for (const { id, next: nextInput, previous: previousInput, added } of pageTransition.touched) {
     const current = document.getPage(id, true);
+    // 너무 커서 보내지 못하던 페이지에서 이번에 비운 칸. 기록에 적힌 적이 없으니, 비웠다고 적어야 남의 원고와 서버에서도 사라진다.
+    const unsent = previousInput || added ? undefined : previousById.get(id);
+    const emptied = unsent ? STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES.filter((key) => Reflect.get(unsent, key) !== undefined && !(key in nextInput.payload.props)) : [];
     if (!current) {
       if (!previousInput) {
         document.addPage(nextInput);
+        if (emptied.length > 0) document.patchPage(id, { unset: emptied });
         pageMutations += 1;
         continue;
       }
@@ -591,8 +597,9 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
     }
     if (added) continue;
     const diff = diffProperties((previousInput ?? current).payload.props, nextInput.payload.props);
-    if (diff.changed.length === 0 && diff.unset.length === 0) continue;
-    document.patchPage(id, { set: diff.set, unset: diff.unset });
+    const unset = [...new Set([...diff.unset, ...emptied])];
+    if (diff.changed.length === 0 && unset.length === 0) continue;
+    document.patchPage(id, { set: diff.set, unset });
     pageMutations += 1;
   }
 
