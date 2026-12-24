@@ -212,6 +212,16 @@ describe("닫힌 획을 말풍선으로", () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(180);
   });
 
+  it("어두운 색으로 채운 도형이면 대사를 흰 글자로 쓰고, 밝은 색이면 검은 글자로 쓴다", async () => {
+    const textOn = async (fill: string | undefined) => (await planStrokeBalloon(stroke(handDrawnLoop(9), { fill }), "balloon"))!.textFill;
+    for (const dark of ["#111111", "#000000", "#1a1a2e", "#1010c0", "#7a1f1f", "#111"]) expect(await textOn(dark), dark).toBe("#ffffff");
+    for (const light of [undefined, "#ffffff", "#fff6d6", "#fee500", "#f4a6b8", "#8fd3a8"]) expect(await textOn(light), light ?? "채우지 않음").toBe("#111111");
+    // 비쳐 보이는 채우기는 종이 위에 얹힌 밝기로 고른다. 읽을 수 없는 색이면 지금처럼 검은 글자다.
+    expect(await textOn("#11111122")).toBe("#111111");
+    expect(await textOn("#111111ee")).toBe("#ffffff");
+    expect(await textOn("transparent")).toBe("#111111");
+  });
+
   it("선 색과 눈에 보이던 굵기를 이어받고 획의 역할·불투명도는 물려받지 않는다", async () => {
     const path = handDrawnLoop(9);
     const source = {

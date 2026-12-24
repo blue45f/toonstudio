@@ -1,5 +1,7 @@
 /** 닫힌 획 하나로 그 선을 테두리로 쓰는 말풍선을 만든다. 닫혔는지는 `studio-closed-stroke.ts`가 본다. */
 import { studioInkPressureDiameter } from "../brush/studio-ink-pressure-model";
+import { computeWcagContrastRatio } from "../color/oklch-colorblind-softproof";
+import { formatRgbToHex, parseHexToRgb } from "../color/oklch-scene-temperature-palette";
 import { ringSignedArea, unionStudioPolygons, type StudioPathRing } from "../vector/studio-polygon-union";
 import { isPressureWidthBrush } from "../workspace/node-edit";
 
@@ -18,6 +20,14 @@ const TREMOR_SHARE = 0.05;
 const isFreehand = (stroke: DrawEl): boolean => stroke.kind === undefined || stroke.kind === "freehand";
 const areaOf = (ring: StudioPathRing): number => Math.abs(ringSignedArea(ring));
 const round = (value: number): number => Math.round(value * 100) / 100 + 0;
+
+/** 이 바탕에서 더 잘 읽히는 글자색. 비쳐 보이는 색은 흰 종이에 얹힌 밝기로 본다. */
+function readableTextOn(fill: string): string {
+  const [, solid = fill, alpha = "ff"] = /^(#[\da-f]{6})([\da-f]{2})$/iu.exec(fill.trim()) ?? [];
+  const [r, g, b] = parseHexToRgb(solid).map((channel) => 255 - (255 - channel) * (Number.parseInt(alpha, 16) / 255)) as [number, number, number];
+  const seen = formatRgbToHex([r, g, b]);
+  return computeWcagContrastRatio("#ffffff", seen) > computeWcagContrastRatio("#111111", seen) ? "#ffffff" : "#111111";
+}
 
 /** 필압으로 굵기가 달라지는 획은 가운데 굵기로 옮겨야 눈에 보이던 선과 비슷하다. */
 function visibleLineWidth(stroke: DrawEl): number {
@@ -49,6 +59,7 @@ export async function planStrokeBalloon(stroke: DrawEl, id: string): Promise<Stu
   const { outline } = readStrokeForBalloon(source);
   const ring = outline && await balloonRing(source, outline);
   if (!ring) return null;
+  const fill = source.fill ?? "#ffffff";
   return {
     id,
     type: "bubble",
@@ -56,8 +67,9 @@ export async function planStrokeBalloon(stroke: DrawEl, id: string): Promise<Stu
     text: "",
     ...frameBalloonOutline(ring, ring),
     rotation: 0,
-    fill: source.fill ?? "#ffffff",
-    textFill: "#111111",
+    fill,
+    // 도형을 채우면 펜 색이 바탕이 된다. 검은 바탕에 검은 글자를 쓰면 대사가 보이지 않는다.
+    textFill: readableTextOn(fill),
     stroke: source.stroke,
     strokeWidth: visibleLineWidth(source),
     tail: "none",
