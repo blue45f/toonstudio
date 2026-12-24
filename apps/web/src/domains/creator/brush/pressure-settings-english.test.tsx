@@ -119,7 +119,12 @@ describe("영어 화면의 필압 설정", () => {
     const health = () => container.querySelector("[data-studio-stylus-input-health]")?.textContent;
     expect(health()).toMatch(/^Input checkWaiting/u);
     stroke(container, pad);
-    expect(health()).toMatch(/^Input check(Excellent|Good|Check setup)/u);
+    expect(health()).toMatch(/^Input check(Excellent|Good)/u);
+    expect(hangulOnScreen(container)).toEqual([]);
+    const target = container.querySelector(pad)!;
+    fireEvent.pointerDown(target, { button: 0, pointerId: 5, pointerType: "pen", pressure: 0.2, clientX: 10, clientY: 40 });
+    fireEvent.pointerMove(target, { button: 0, pointerId: 5, pointerType: "pen", pressure: 0.4, clientX: 200, clientY: 40 });
+    expect(health()).toMatch(/^Input checkCheck setup/u);
     expect(hangulOnScreen(container)).toEqual([]);
   });
 });

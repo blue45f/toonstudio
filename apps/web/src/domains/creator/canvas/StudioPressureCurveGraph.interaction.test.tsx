@@ -126,6 +126,21 @@ describe("StudioPressureCurveGraph interaction", () => {
     expect(onPressureCurveChange).toHaveBeenCalled();
   });
 
+  it("시험선이 고르면 건강도를 좋게 보고, 건너뛰면 간격을 재어 점검을 권한다", () => {
+    const { view } = renderPressureCurve();
+    const pad = view.container.querySelector<SVGSVGElement>('[data-studio-stylus-pressure-test-pad="true"]')!;
+    pad.getBoundingClientRect = () => ({ bottom: 78, height: 78, left: 0, right: 320, top: 0, width: 320, x: 0, y: 0, toJSON: () => ({}) });
+    const health = () => view.container.querySelector('[data-studio-stylus-input-health="true"]')?.textContent ?? "";
+    const point = (clientX: number, pressure: number) => ({ button: 0, pointerId: 7, pointerType: "pen", pressure, clientX, clientY: 40 });
+    fireEvent.pointerDown(pad, point(10, 0.1));
+    for (let index = 1; index <= 10; index += 1) fireEvent.pointerMove(pad, point(10 + index * 8, 0.1 + index * 0.05));
+    expect(health()).toContain("최대 간격 8.0px");
+    expect(health()).toContain("중복/시간 역행 0/0");
+    fireEvent.pointerMove(pad, point(290, 0.7));
+    expect(health()).toContain("최대 간격 200.0px");
+    expect(health()).toContain("점검 권장");
+  });
+
   it("시험선 기반 스플라인 자동 피팅과 ColorDrop 450ms 임계값 스크럽이 동작한다", () => {
     const { onPressureCurveChange, view } = renderPressureCurve();
 

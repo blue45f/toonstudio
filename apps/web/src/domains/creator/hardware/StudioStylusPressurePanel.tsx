@@ -387,9 +387,11 @@ export function StudioStylusPressurePanel({
     if (points.length === 0) return;
 
     const processingTime = globalThis.performance?.now?.() ?? event.timeStamp;
+    // 갱신 함수는 나중에 돌 수 있다. 그때는 ref가 이미 새 점이라 앞 점을 여기서 붙잡아 둔다.
+    const lastPoint = replace ? null : latestTestPointRef.current;
     setInputHealth((current) => {
       const base = replace ? EMPTY_INPUT_HEALTH : current;
-      let previous = replace ? null : latestTestPointRef.current;
+      let previous = lastPoint;
       let duplicateCount = base.duplicateCount;
       let timeRegressionCount = base.timeRegressionCount;
       let maximumGapPx = base.maximumGapPx;
