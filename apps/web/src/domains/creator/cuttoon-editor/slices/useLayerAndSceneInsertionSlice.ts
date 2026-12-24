@@ -57,6 +57,7 @@ import type { RasterRetouchGestureSlice } from "./useRasterRetouchGestureSlice";
 import type { CanvasToolsAndExportSlice } from "./useCanvasToolsAndExportSlice";
 import type { CompanionLayerSelectionSlice } from "./useCompanionLayerSelectionSlice";
 import type { PageCommitAndSharingSlice } from "./usePageCommitAndSharingSlice";
+import { rememberStudioPickedElement } from "../../layer/studio-active-layer-target-store";
 import type { ElementMutationSlice } from "./useElementMutationSlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
 import type { LegacyStudioEditorAdapterProps } from "../../studio-legacy-editor-adapter";
@@ -388,6 +389,8 @@ export function useLayerAndSceneInsertionSlice({
     const validIds = [...new Set(ids)].filter((id) => elementById.has(id)).slice(0, 500);
     // 펜을 든 채 그리기 대상만 옮길 때는 펜을 내려놓지 않는다.
     if (options?.keepTool !== true) setTool("select");
+    // 이미 골라져 있던 그림을 다시 눌러도 작가가 고른 것으로 남겨, 채우기와 지우개가 그 그림을 쓰게 한다.
+    rememberStudioPickedElement(validIds.length === 1 ? validIds[0] ?? null : null);
     // 레이어 패널 선택은 명시적인 최상위 선택이다. 캔버스에서 다른 그룹 내부에 들어간
     // activeGroupId를 남기면 이후 클릭이 유령 그룹의 자식 선택 규칙을 계속 사용한다.
     applyGroupSelectionState({

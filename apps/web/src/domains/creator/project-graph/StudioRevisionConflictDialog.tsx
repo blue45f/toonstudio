@@ -2,7 +2,7 @@
 // 보여주고, 덮어쓰기 없이 어떻게 이어갈지 고른다. 복원 흐름에서는
 // 충돌 사본 저장이 해당 없어 actions 로 버튼을 줄인다.
 import { AlertTriangle, LoaderCircle, X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactElement } from "react";
+import { useEffect, useEffectEvent, useId, useRef, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -180,6 +180,7 @@ export function StudioRevisionConflictDialog({
   const descriptionId = `${id}-description`;
   const copy = COPY[locale];
 
+  const closeFromEffect = useEffectEvent(onClose);
   useEffect(() => {
     if (!open) return;
     const previouslyFocused = document.activeElement instanceof HTMLElement
@@ -189,7 +190,7 @@ export function StudioRevisionConflictDialog({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        closeFromEffect();
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -197,7 +198,7 @@ export function StudioRevisionConflictDialog({
       document.removeEventListener("keydown", onKeyDown);
       previouslyFocused?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open || typeof document === "undefined") return null;
 

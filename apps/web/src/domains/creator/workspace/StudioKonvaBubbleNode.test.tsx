@@ -16,8 +16,10 @@ import {
 } from "../lettering/studio-bubble-path";
 import {
   bubbleHorizontalPadding,
+  bubbleTextBoxHeight,
   bubbleVerticalPadding,
 } from "../lettering/studio-bubble-text-fit";
+import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
 import { StudioKonvaBubbleNode } from "./StudioKonvaBubbleNode";
 
 import type { El } from "../studio-element-model";
@@ -277,27 +279,61 @@ describe("StudioKonvaBubbleNode text and interaction", () => {
       />,
     );
 
-    const horizontalPadding = bubbleHorizontalPadding(20);
-    const verticalPadding = bubbleVerticalPadding(20);
+    // 글자를 담은 묶음이 안쪽 여백만큼 들어가고, 줄은 상자의 세로 가운데에 놓인다.
+    const words = konvaCapture.groups.at(-1);
+    const textHeight = bubbleTextBoxHeight(bubbleElement({}).height, 20);
+    expect(words).toMatchObject({ x: bubbleHorizontalPadding(20) });
+    expect(words!.y).toBeCloseTo(bubbleVerticalPadding(20).top + (textHeight - 20 * 1.25) / 2);
     const texts = konvaCapture.texts;
     expect(texts).toHaveLength(2);
-    expect(texts[0]).toMatchObject({
-      text: "AB漢字",
-      fontSize: 20,
-      x: horizontalPadding,
-      y: verticalPadding.top,
-      align: "left",
-    });
+    expect(texts[0]).toMatchObject({ text: "AB漢字", fontSize: 20, x: 0 });
+    expect(texts[0]!.y).toBeCloseTo(2.5);
     expect(texts[1]).toMatchObject({
       text: "かんじ",
       fontSize: 9,
       listening: false,
-      align: "center",
       wrap: "none",
     });
-    // classic theme letterSpacing is 0.3 — "AB" ≈ 11+0.3+11 = 22.3 at 20px font.
-    expect(texts[1]!.x).toBeCloseTo(horizontalPadding + 22.3);
-    expect(texts[1]!.y).toBeCloseTo(verticalPadding.top - 9 * 0.9);
+    // 폭을 주면 아래 글자보다 긴 루비가 잘린다. 가운데 자리를 셈해서 놓는다.
+    expect(texts[1]!.width).toBeUndefined();
+    // classic 테마의 자간은 0.3px이고, «漢字»의 폭에는 두 글자 사이의 자간만 든다.
+    const wide = (text: string, px: number) => BUBBLE_TEXT_MEASURER.measureWidth(text, px, "Pretendard, sans-serif", "bold");
+    expect(texts[1]!.x).toBeCloseTo(wide("AB", 20) + 0.6 + (wide("漢字", 20) + 0.3 - wide("かんじ", 9)) / 2);
+    expect(texts[1]!.y).toBeCloseTo(2.5 - 9 * 0.9);
+  });
+
+  it("둘째 줄 낱말의 루비와 구간 서식을 그 낱말에 그린다", () => {
+    render(
+      <StudioKonvaBubbleNode
+        {...commonProps()}
+        el={bubbleElement({
+          align: "left", fontSize: 20, width: 90, text: "가나다 라마바",
+          rubySpans: [{ start: 4, end: 7, ruby: "루비" }], rangeFormats: [{ start: 4, end: 5, textColor: "#e11d48" }],
+        })}
+      />,
+    );
+    const [first, tinted, rest, ruby] = konvaCapture.texts;
+    expect([first, tinted, rest, ruby].map((node) => node?.text)).toEqual(["가나다", "라", "마바", "루비"]);
+    expect(tinted).toMatchObject({ x: 0, fill: "#e11d48" });
+    // 둘째 줄 맨 앞 낱말의 가운데에 놓인다. 낱말의 폭은 마지막 글자 뒤의 자간(0.3px)을 뺀다.
+    const wide = (text: string, px: number) => BUBBLE_TEXT_MEASURER.measureWidth(text, px, "Pretendard, sans-serif", "bold");
+    expect(Number(ruby!.x) + wide("루비", 9) / 2).toBeCloseTo((Number(rest!.x) + wide("마바", 20) + 0.3) / 2);
+    expect(Number(ruby!.y)).toBeGreaterThan(Number(first!.y) + 10);
+  });
+
+  it("크기 고정 말풍선이 글자를 줄이면 구간의 크기도 함께 줄인다", () => {
+    render(
+      <StudioKonvaBubbleNode
+        {...commonProps()}
+        el={bubbleElement({
+          fontSize: 40, width: 120, height: 70, text: "가나다라마바사", autoShrinkText: true, autoShrinkMinFontSize: 8,
+          rangeFormats: [{ start: 0, end: 1, fontSize: 60 }],
+        })}
+      />,
+    );
+    const [big, rest] = konvaCapture.texts;
+    expect(Number(rest!.fontSize)).toBeLessThan(40);
+    expect(Number(big!.fontSize) / Number(rest!.fontSize)).toBeCloseTo(1.5);
   });
 
   it("mounts upright ruby overlays beside vertical bubble columns", () => {
@@ -450,6 +486,26 @@ describe("StudioKonvaBubbleNode text and interaction", () => {
       y: padding.top,
       x: bubbleHorizontalPadding(24),
     });
+  });
+
+  it("대사의 가로 비율을 줄이면 좁아진 글자로 말풍선 안을 채운다", () => {
+    const plain = bubbleElement({ width: 200, height: 100, fontSize: 20, text: "안녕하세요" });
+    const view = render(<StudioKonvaBubbleNode {...commonProps()} el={plain} />);
+    const before = konvaCapture.texts.at(-1)!;
+    const inset = bubbleHorizontalPadding(20);
+    expect(before.width).toBe(200 - inset * 2);
+    konvaCapture.groups.length = 0;
+    view.rerender(<StudioKonvaBubbleNode {...commonProps()} el={{ ...plain, textHorizontalRatio: 80, textVerticalRatio: 125 }} />);
+    const after = konvaCapture.texts.at(-1)!;
+    const words = konvaCapture.groups.at(-1)!;
+    expect(words).toMatchObject({ scaleX: 0.8, scaleY: 1.25 });
+    // 줄은 더 넓은 상자에서 나누지만, 비율을 곱하면 안쪽 여백에 꼭 맞는다.
+    expect(after.width).toBeCloseTo((200 - inset * 2) / 0.8);
+    const left = (words.x as number) + (after.x as number) * 0.8;
+    expect(left).toBeCloseTo(inset);
+    expect(left + (after.width as number) * 0.8).toBeCloseTo(200 - inset);
+    const top = (words.y as number) + (after.y as number) * 1.25;
+    expect(top).toBeCloseTo(bubbleVerticalPadding(20).top);
   });
 
   it("shows the selected tail handle and preserves clamping, mirroring, and drag reset", () => {

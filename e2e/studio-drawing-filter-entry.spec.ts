@@ -360,7 +360,15 @@ test("비트맵과 펜 획이 있는 원고는 중립 보정 전후와 색 필�
 
 
   const readPreviewPixels = async () => Buffer.from((await readPagePreview(page)).getRawImage().data);
-  const sourcePreview = await readPreviewPixels();
+  // 내보낸 직후에는 화면을 그리는 층이 바뀌며 같은 획이 잠깐 두 번 그려진다. 0.5초 넘게 그대로인 화면을 기준으로 삼는다.
+  let sourcePreview = await readPreviewPixels();
+  let unchangedReads = 0;
+  await expect.poll(async () => {
+    const next = await readPreviewPixels();
+    unchangedReads = next.equals(sourcePreview) ? unchangedReads + 1 : 0;
+    sourcePreview = next;
+    return unchangedReads;
+  }, { intervals: [250], timeout: 30_000 }).toBeGreaterThanOrEqual(3);
   const neutral = await openManuscriptFilter(page, "brightness-contrast");
   await expect(neutral.getByText(/합성 레이어로 만들고/u)).toBeVisible();
   await expect(neutral.getByRole("slider")).toHaveCount(2);

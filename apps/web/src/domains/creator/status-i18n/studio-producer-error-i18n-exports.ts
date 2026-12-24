@@ -15,8 +15,7 @@
  * - psdExport.buildFailed는 하위 쓰기 실패 문자열을 params.causeMessage로
  *   받는 부분 잔존이다. preflightBlocked는 차단 사유 배열을 합성하는 집계
  *   경계라, 원인 객체가 실은 blockingReasons를 여기서 문구로 조립한다.
- * - svgExport skip의 말풍선 변형(manualWrapOnly·rubyPositionApprox·
- *   rubyRangeMissing)은 설계상 본문과 같은 코드라 params.variant="bubble"로
+ * - svgExport skip의 말풍선 변형(rubyRangeMissing)은 설계상 본문과 같은 코드라 params.variant="bubble"로
  *   구분해 서로 다른 원문을 보존한다(brush archiveTooLarge variant 전례).
  * - svgExport 루비 2종(rubyVerticalWarning·rubyVerticalUnsupported)은 하위
  *   루비 계획의 {code, message}를 params로 받는 부분 잔존이다.
@@ -352,10 +351,6 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.svgExport.rubyVerticalUnsupported": "세로 루비 미지원({code}): {message}",
   "studio.producerError.svgExport.rubyCurvedTextUnsupported": "곡선 텍스트의 루비 주석은 SVG 경로 조판에서 아직 재현할 수 없어요.",
   "studio.producerError.svgExport.verticalLatinApprox": "세로쓰기 속 라틴/숫자 구간의 폭은 글꼴 실측 없이 근사해 열 나눔이 화면과 조금 다를 수 있어요.",
-  "studio.producerError.svgExport.manualWrapOnly": "자동 줄바꿈은 SVG에 없어 수동 줄바꿈(엔터)만 반영돼요.",
-  "studio.producerError.svgExport.manualWrapOnlyBubble": "말풍선 자동 줄바꿈은 SVG에 없어 수동 줄바꿈(엔터)만 반영돼요.",
-  "studio.producerError.svgExport.rubyPositionApprox": "가로 루비 위치는 SVG에서 글꼴 advance 근사로 배치돼요.",
-  "studio.producerError.svgExport.rubyPositionApproxBubble": "말풍선 가로 루비 위치는 SVG에서 글꼴 advance 근사로 배치돼요.",
   "studio.producerError.svgExport.rubyRangeMissing": "유효한 가로 루비 범위를 찾지 못해 루비 주석을 그리지 않았어요.",
   "studio.producerError.svgExport.rubyRangeMissingBubble": "유효한 말풍선 가로 루비 범위를 찾지 못해 루비 주석을 그리지 않았어요.",
   "studio.producerError.svgExport.verticalBubbleLatinApprox": "말풍선 세로쓰기 속 라틴/숫자 폭은 글꼴 실측 없이 근사해 열 나눔이 화면과 조금 다를 수 있어요.",
@@ -374,10 +369,6 @@ registerI18nLocaleEntries("en", {
   "studio.producerError.svgExport.rubyVerticalUnsupported": "Vertical ruby unsupported ({code}): {message}",
   "studio.producerError.svgExport.rubyCurvedTextUnsupported": "Ruby annotations on curved text cannot be reproduced in SVG path typesetting yet.",
   "studio.producerError.svgExport.verticalLatinApprox": "Widths of Latin/numeric runs in vertical text are approximated without font measurement, so column breaks may differ slightly from the screen.",
-  "studio.producerError.svgExport.manualWrapOnly": "SVG has no automatic wrapping, so only manual line breaks (Enter) are reflected.",
-  "studio.producerError.svgExport.manualWrapOnlyBubble": "SVG has no automatic bubble wrapping, so only manual line breaks (Enter) are reflected.",
-  "studio.producerError.svgExport.rubyPositionApprox": "Horizontal ruby positions are placed in SVG by font advance approximation.",
-  "studio.producerError.svgExport.rubyPositionApproxBubble": "Bubble horizontal ruby positions are placed in SVG by font advance approximation.",
   "studio.producerError.svgExport.rubyRangeMissing": "No valid horizontal ruby range was found, so the ruby annotation was not drawn.",
   "studio.producerError.svgExport.rubyRangeMissingBubble": "No valid bubble horizontal ruby range was found, so the ruby annotation was not drawn.",
   "studio.producerError.svgExport.verticalBubbleLatinApprox": "Widths of Latin/numeric runs in vertical bubble text are approximated without font measurement, so column breaks may differ slightly from the screen.",
@@ -397,10 +388,6 @@ const SVG_EXPORT_SKIP_KEYS: Readonly<Record<string, string>> = {
   rubyVerticalUnsupported: "studio.producerError.svgExport.rubyVerticalUnsupported",
   rubyCurvedTextUnsupported: "studio.producerError.svgExport.rubyCurvedTextUnsupported",
   verticalLatinApprox: "studio.producerError.svgExport.verticalLatinApprox",
-  manualWrapOnly: "studio.producerError.svgExport.manualWrapOnly",
-  "manualWrapOnly:bubble": "studio.producerError.svgExport.manualWrapOnlyBubble",
-  rubyPositionApprox: "studio.producerError.svgExport.rubyPositionApprox",
-  "rubyPositionApprox:bubble": "studio.producerError.svgExport.rubyPositionApproxBubble",
   rubyRangeMissing: "studio.producerError.svgExport.rubyRangeMissing",
   "rubyRangeMissing:bubble": "studio.producerError.svgExport.rubyRangeMissingBubble",
   verticalBubbleLatinApprox: "studio.producerError.svgExport.verticalBubbleLatinApprox",
@@ -416,10 +403,6 @@ const SVG_EXPORT_SKIP_KO: Readonly<Record<string, string>> = {
   "studio.producerError.svgExport.rubyVerticalUnsupported": "세로 루비 미지원({code}): {message}",
   "studio.producerError.svgExport.rubyCurvedTextUnsupported": "곡선 텍스트의 루비 주석은 SVG 경로 조판에서 아직 재현할 수 없어요.",
   "studio.producerError.svgExport.verticalLatinApprox": "세로쓰기 속 라틴/숫자 구간의 폭은 글꼴 실측 없이 근사해 열 나눔이 화면과 조금 다를 수 있어요.",
-  "studio.producerError.svgExport.manualWrapOnly": "자동 줄바꿈은 SVG에 없어 수동 줄바꿈(엔터)만 반영돼요.",
-  "studio.producerError.svgExport.manualWrapOnlyBubble": "말풍선 자동 줄바꿈은 SVG에 없어 수동 줄바꿈(엔터)만 반영돼요.",
-  "studio.producerError.svgExport.rubyPositionApprox": "가로 루비 위치는 SVG에서 글꼴 advance 근사로 배치돼요.",
-  "studio.producerError.svgExport.rubyPositionApproxBubble": "말풍선 가로 루비 위치는 SVG에서 글꼴 advance 근사로 배치돼요.",
   "studio.producerError.svgExport.rubyRangeMissing": "유효한 가로 루비 범위를 찾지 못해 루비 주석을 그리지 않았어요.",
   "studio.producerError.svgExport.rubyRangeMissingBubble": "유효한 말풍선 가로 루비 범위를 찾지 못해 루비 주석을 그리지 않았어요.",
   "studio.producerError.svgExport.verticalBubbleLatinApprox": "말풍선 세로쓰기 속 라틴/숫자 폭은 글꼴 실측 없이 근사해 열 나눔이 화면과 조금 다를 수 있어요.",

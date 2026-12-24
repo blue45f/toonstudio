@@ -39,6 +39,7 @@ function domLocator(resolve: () => HTMLElement[], timings: { operation: string; 
     )),
     waitFor: async (options: { timeout?: number }) => {
       if (options.timeout !== undefined) timings.push({ operation: "wait", timeout: options.timeout });
+      for (let i = 0; i < 20 && resolve().length === 0; i += 1) await new Promise((next) => setTimeout(next, 5));
       if (resolve().length === 0) throw new Error("표시할 대상이 없습니다");
     },
     getAttribute: async (name: string) => single().getAttribute(name),
@@ -128,7 +129,8 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
   const popover = document.getElementById("standard-menu");
   const toggle = editor.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger="true"]');
   if (!popover) throw new Error("표준 메뉴 fixture가 없습니다.");
-  const state = { opens: 0, keys: [] as string[], groups: [] as string[], items: [] as string[] };
+  const state = { opens: 0, keys: [] as string[], keysBeforeFirstFocus: 0, groups: [] as string[], items: [] as string[] };
+  let firstFocusPending = false;
   const itemIds: Readonly<Record<string, string>> = { file: "export-json", "canvas-layer": "filter-gallery", "view-help": "fit" };
   if (toggle) toggle.onclick = () => {
     popover.hidden = !popover.hidden;
@@ -136,6 +138,10 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
     if (popover.hidden) toggle.removeAttribute("aria-controls");
     else toggle.setAttribute("aria-controls", popover.id);
     state.opens += 1;
+    if (popover.hidden) return;
+    // 실제 팝오버처럼 열리고 조금 뒤에 첫 단추로 초점을 옮긴다.
+    firstFocusPending = true;
+    setTimeout(() => { popover.querySelector<HTMLElement>("button")?.focus(); firstFocusPending = false; }, 10);
   };
   for (const owner of [editor, popover]) {
     owner.querySelectorAll<HTMLElement>("[data-studio-main-menu-trigger]").forEach(trigger => {
@@ -173,6 +179,7 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
     if (!trigger?.matches("[data-studio-main-menu-trigger]") || trigger.getAttribute("aria-expanded") === "true"
       || event.isComposing || event.key !== "ArrowRight") return;
     state.keys.push(event.key);
+    if (firstFocusPending) state.keysBeforeFirstFocus += 1;
     event.preventDefault();
     event.stopPropagation();
     trigger.click();
@@ -273,6 +280,24 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     expect(state.projectOpens).toBe(0);
     expect(state.escapes).toBe(0);
     expect(state.selectedImage).toBe(true);
+  });
+
+  it("머리줄이 먼저 뜨고 메뉴 단추가 늦게 붙어도 기다렸다가 그 단추로 연다", async () => {
+    const { page, state } = standardMenuFixture("compact");
+    const trigger = document.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger="true"]');
+    if (!trigger) throw new Error("메뉴 단추 fixture가 없습니다.");
+    trigger.hidden = true;
+    setTimeout(() => { trigger.hidden = false; }, 20);
+    const menu = await openStudioMainMenu(page, "view");
+    expect(await menu.getAttribute("data-owner")).toBe("compact");
+    expect(state.projectOpens).toBe(0);
+  });
+
+  it("팝오버가 첫 단추로 초점을 옮긴 뒤에 방향키를 보낸다", async () => {
+    const { page, standard } = standardMenuFixture("compact");
+    await openStudioMainMenu(page, "view");
+    expect(standard.keys).toEqual(["ArrowRight"]);
+    expect(standard.keysBeforeFirstFocus).toBe(0);
   });
 
   it("현재 진입 버튼과 연결되지 않은 body 팝오버는 조작하지 않는다", async () => {

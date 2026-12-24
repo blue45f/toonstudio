@@ -5,10 +5,12 @@ import { runStudioAutoColorWorkflowWorker } from "./fill/studio-auto-color-workf
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./fill/advanced-fill-settings";
+import { fillText } from "./fill/advanced-fill-text";
 import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./selection/crop";
 import { uid } from "./workspace/studio-id";
 import { studioWorkspaceDocumentIdentity } from "./project/workspace-route";
 import { executeStudioInspectorArmedChange, executeStudioInspectorArmedToggle } from "./inspector/inspector-tool-transition";
+import { studioBrushInHand } from "./inspector/studio-brush-in-hand";
 import { LIQUIFY_RADIUS_RANGE, LIQUIFY_STRENGTH_RANGE } from "./filter/liquify-contract";
 import { updateStudioLiquifyStrokeDynamics, useStudioLiquifyStrokeDynamics } from "./liquify/studio-liquify-stroke-dynamics-store";
 import { studioLiquifyAdjustHandler, useStudioLiquifyAdjustPercent } from "./liquify/studio-liquify-adjust-store";
@@ -242,8 +244,8 @@ export function StudioInspectorSelectedImageTools({
                             patchEl(selected.id, { fillReference: !selected.fillReference } as Partial<El>);
                             setAdvancedFillStatus(
                               selected.fillReference
-                                ? "채우기 참조를 해제했어요."
-                                : "이 래스터를 채우기 참조 선화로 지정했어요.",
+                                ? fillText("채우기 참조를 해제했어요.", "No longer a fill reference.")
+                                : fillText("이 래스터를 채우기 참조 선화로 지정했어요.", "This image is now the reference line art for fills."),
                             );
                           }
                         }}
@@ -525,6 +527,7 @@ export function StudioInspectorSelectedImageTools({
                           active={smudgeActive}
                           radius={smudgeRadius}
                           strength={smudgeStrength}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleSmudgeTool}
                           onRadiusChange={setSmudgeRadius}
                           onStrengthChange={setSmudgeStrength}
@@ -538,6 +541,7 @@ export function StudioInspectorSelectedImageTools({
                           radiusPx={dodgeBurnRadius}
                           hardness={dodgeBurnHardness}
                           exposure={dodgeBurnExposure}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleDodgeBurnTool}
                           onModeChange={setDodgeBurnMode}
                           onRangeChange={setDodgeBurnRange}
@@ -555,6 +559,7 @@ export function StudioInspectorSelectedImageTools({
                           pickup={wetMixPickup}
                           hardness={wetMixHardness}
                           paintColor={color}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleWetMixTool}
                           onRadiusChange={setWetMixRadius}
                           onStrengthChange={setWetMixStrength}

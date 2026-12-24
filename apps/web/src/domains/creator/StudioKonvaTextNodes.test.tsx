@@ -21,6 +21,7 @@ import type { El } from "./studio-element-model";
 
 const konvaCapture = vi.hoisted(() => ({
   groups: [] as Record<string, unknown>[],
+  rects: [] as Record<string, unknown>[],
   textPaths: [] as Record<string, unknown>[],
   texts: [] as Record<string, unknown>[],
 }));
@@ -43,6 +44,7 @@ vi.mock("react-konva/lib/ReactKonvaCore", async () => {
   };
   return {
     Group: container(konvaCapture.groups),
+    Rect: primitive(konvaCapture.rects),
     Text: primitive(konvaCapture.texts),
     TextPath: primitive(konvaCapture.textPaths),
   };
@@ -79,6 +81,10 @@ function stickerElement(overrides: Partial<StickerElement> = {}): StickerElement
   };
 }
 
+const TEXT_FONT = "Pretendard, sans-serif";
+/** 시험을 돌리는 기기의 글꼴로 잰 폭. 화면도 같은 자로 잰다. */
+const drawnWidth = (text: string, fontSize: number) => BUBBLE_TEXT_MEASURER.measureWidth(text, fontSize, TEXT_FONT, "bold");
+
 function commonProps(overrides: Record<string, unknown> = {}) {
   return {
     dragBoundFunc: vi.fn((pos: { x: number; y: number }) => pos),
@@ -102,6 +108,7 @@ function latest<T>(values: readonly T[], label: string): T {
 
 beforeEach(() => {
   konvaCapture.groups.length = 0;
+  konvaCapture.rects.length = 0;
   konvaCapture.textPaths.length = 0;
   konvaCapture.texts.length = 0;
 });
@@ -157,6 +164,39 @@ describe("StudioKonvaTextNode", () => {
       curvedEvent,
       { minFontSize: 10 },
     );
+  });
+
+  it("배경 상자나 비율이 있는 글자는 바깥 묶음 하나로 고르고 옮긴다", () => {
+    const props = commonProps();
+    render(
+      <StudioKonvaTextNode
+        {...props}
+        el={textElement({
+          rotation: 15, opacity: 0.5, textBackgroundEnabled: true, textBackgroundColor: "#fff4b8", textBackgroundAlpha: 0.85, textHorizontalRatio: 80,
+        })}
+      />,
+    );
+    const [outer, words] = konvaCapture.groups as [Record<string, unknown>, Record<string, unknown>];
+    expect(outer).toMatchObject({ studioElementId: "text-1", x: 10, y: 20, width: 220, rotation: 15, opacity: 0.5, draggable: true });
+    expect(words).toMatchObject({ scaleX: 0.8, scaleY: 1, listening: false });
+    expect(latest(konvaCapture.rects, "box")).toMatchObject({ fill: "#fff4b8", opacity: 0.85, cornerRadius: 0 });
+    // 안쪽 글자는 제자리에 똑바로 놓이고, 요소를 찾는 이름표를 달지 않는다.
+    const text = latest(konvaCapture.texts, "words");
+    expect(text).toMatchObject({ text: "대사", x: 0, y: 0, rotation: 0, opacity: 1, width: 220 });
+    expect(text.studioElementId).toBeUndefined();
+    const event = { target: "outer" };
+    (outer as { onTransformEnd: (event: unknown) => void }).onTransformEnd(event);
+    expect(props.onCommitTransform).toHaveBeenCalledWith("text-1", 32, event, { minFontSize: 10, patchWidth: true });
+  });
+
+  it("스티키 노트는 카드와 함께, 보통 글자는 예전 그대로 한 노드로 그린다", () => {
+    const view = render(<StudioKonvaTextNode {...commonProps()} el={textElement({ stickyNoteFill: "#fef08a", stickyNotePresetId: "lemon" })} />);
+    expect(latest(konvaCapture.rects, "card")).toMatchObject({ fill: "#fef08a", opacity: 1, cornerRadius: 4 });
+    konvaCapture.groups.length = 0;
+    konvaCapture.rects.length = 0;
+    view.rerender(<StudioKonvaTextNode {...commonProps()} el={textElement({ textHorizontalRatio: 100 })} />);
+    expect([konvaCapture.groups.length, konvaCapture.rects.length]).toEqual([0, 0]);
+    expect(latest(konvaCapture.texts, "plain")).toMatchObject({ studioElementId: "text-1", x: 10, y: 20 });
   });
 
   it("sizes the curved path by the measured text, not by the element box (D6)", () => {
@@ -412,22 +452,17 @@ describe("StudioKonvaTextNode", () => {
 
     const texts = konvaCapture.texts;
     expect(texts).toHaveLength(2);
-    expect(texts[0]).toMatchObject({
-      text: "AB漢字CD",
-      fontSize: 20,
-      x: 0,
-      y: 0,
-      width: 220,
-    });
-    // "AB" ≈ 0.55em×2×20 = 22; ruby size 20×0.45 = 9.
+    expect(texts[0]).toMatchObject({ text: "AB漢字CD", fontSize: 20, x: 0, y: 0, wrap: "none" });
+    // 루비는 글자 크기의 0.45배로 «漢字» 위에 놓인다.
     expect(texts[1]).toMatchObject({
       text: "かんじ",
       fontSize: 9,
       listening: false,
-      align: "center",
       wrap: "none",
     });
-    expect(texts[1]!.x).toBeCloseTo(22);
+    // 폭을 주면 아래 글자보다 긴 루비가 잘린다. 가운데 자리를 셈해서 놓는다.
+    expect(texts[1]!.width).toBeUndefined();
+    expect(texts[1]!.x).toBeCloseTo(drawnWidth("AB", 20) + (drawnWidth("漢字", 20) - drawnWidth("かんじ", 9)) / 2);
     expect(texts[1]!.y).toBeCloseTo(-9 * 0.9);
 
     const transformEvent = { target: "ruby-group" };
@@ -540,11 +575,50 @@ describe("StudioKonvaTextNode range runs", () => {
         })}
       />,
     );
-    expect(konvaCapture.texts.map((node) => ({ text: node.text, x: node.x, y: node.y, fontSize: node.fontSize }))).toEqual([
-      { text: "가", x: 0, y: 0, fontSize: 32 },
-      { text: "나", x: 32, y: 16, fontSize: 16 },
-      { text: "다", x: 48, y: 0, fontSize: 32 },
-    ]);
+    const [first, small, last] = konvaCapture.texts;
+    expect([first, small, last].map((node) => [node?.text, node?.fontSize])).toEqual([["가", 32], ["나", 16], ["다", 32]]);
+    expect(first!.x).toBe(0);
+    expect(small!.x).toBeCloseTo(drawnWidth("가", 32));
+    expect(last!.x).toBeCloseTo(drawnWidth("가", 32) + drawnWidth("나", 16));
+    // 작은 글자를 크기가 다른 만큼 내려 같은 기준선에 앉힌다.
+    expect([first!.y, last!.y]).toEqual([0, 0]);
+    expect(small!.y).toBeCloseTo(16 * (0.5 + (BUBBLE_TEXT_MEASURER.baselineEm?.(TEXT_FONT, "bold") ?? 0.36)));
+  });
+
+  it("저절로 접힌 글에서도 둘째 줄의 글자에 서식과 루비를 주고, 외곽선과 그림자를 지킨다", () => {
+    render(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({
+          text: "가나 다라", width: 40, fontSize: 20, lineHeight: 1.5, letterSpacing: 0, align: "left",
+          stroke: "#ffffff", strokeWidth: 3, shadowColor: "#000000", shadowOpacity: 0.5,
+          rangeFormats: [{ start: 3, end: 4, textColor: "#e11d48" }],
+          rubySpans: [{ start: 3, end: 5, ruby: "루비" }],
+        })}
+      />,
+    );
+    const [first, tinted, rest, ruby] = konvaCapture.texts;
+    expect([first, tinted, rest, ruby].map((node) => node?.text)).toEqual(["가나", "다", "라", "루비"]);
+    expect(tinted).toMatchObject({ x: 0, fill: "#e11d48", stroke: "#ffffff", strokeWidth: 3, shadowEnabled: true });
+    expect(tinted!.y).toBeCloseTo(Number(first!.y) + 30);
+    expect(rest!.y).toBe(tinted!.y);
+    expect(Number(ruby!.y)).toBeGreaterThan(Number(first!.y));
+    expect(Number(ruby!.y)).toBeLessThan(Number(tinted!.y));
+  });
+
+  it("그라데이션 글에서 색을 따로 정한 글자만 그 색으로 그린다", () => {
+    render(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({
+          text: "가나", fillType: "gradient", gradientColorStart: "#ff0000", gradientColorEnd: "#0000ff",
+          rangeFormats: [{ start: 0, end: 1, textColor: "#123456" }],
+        })}
+      />,
+    );
+    expect(konvaCapture.texts[0]).toMatchObject({ text: "가", fill: "#123456" });
+    expect(konvaCapture.texts[0]).not.toHaveProperty("fillPriority");
+    expect(konvaCapture.texts[1]).toMatchObject({ text: "나", fill: undefined, fillPriority: "linear-gradient" });
   });
 });
 
@@ -580,9 +654,9 @@ describe("StudioKonvaTextNode glyph offsets", () => {
         })}
       />,
     );
-    expect(konvaCapture.texts.map((node) => ({ text: node.text, x: node.x, y: node.y }))).toEqual([
-      { text: "가", x: 4, y: -6 },
-      { text: "나", x: 20, y: 0 },
-    ]);
+    const [moved, still] = konvaCapture.texts;
+    expect(moved).toMatchObject({ text: "가", x: 4, y: -6 });
+    expect(still).toMatchObject({ text: "나", y: 0 });
+    expect(still!.x).toBeCloseTo(drawnWidth("가", 20));
   });
 });

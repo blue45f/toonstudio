@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -328,5 +328,38 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
       const hues = [...css.matchAll(/oklch\(\s*[\d.]+\s+[\d.]+\s+([\d.]+)/gu)].map((m) => Number(m[1]));
       expect(hues.some((h) => h >= 264 && h <= 325)).toBe(false);
     }
+  });
+
+  it("부모가 다시 그려져도 초점이 그대로 있고 Esc는 지금 넘겨받은 함수를 부른다", async () => {
+    const firstClose = vi.fn();
+    const nextClose = vi.fn();
+    const session = createPreviewSession();
+    const trigger = document.createElement("button");
+    document.body.append(trigger);
+    const view = (onClose: () => void) => (
+      <StudioCanvasPreviewAndRhythmOverlay
+        open
+        onClose={() => onClose()}
+        session={session}
+        returnFocus={() => trigger}
+      />
+    );
+    const { rerender } = render(view(firstClose));
+    const opened = screen.getByRole("button", { name: "미리보기 허브 닫기" });
+    await waitFor(() => expect(document.activeElement).toBe(opened));
+
+    const control = screen.getByTestId("studio-preview-zoom-fit");
+    control.focus();
+    expect(document.activeElement).toBe(control);
+    rerender(view(nextClose));
+    await act(async () => {
+      await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    });
+    expect(document.activeElement).toBe(control);
+
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(nextClose).toHaveBeenCalledTimes(1);
+    expect(firstClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
   });
 });

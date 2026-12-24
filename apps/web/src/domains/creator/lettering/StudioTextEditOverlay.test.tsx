@@ -193,6 +193,41 @@ describe("StudioTextEditOverlay live bubble sizing", () => {
   });
 });
 
+describe("배경 상자와 비율이 있는 글자의 캔버스 편집", () => {
+  const typing = { text: "대사", fontSize: 24, lineHeight: 1, letterSpacing: 0, width: 200, height: 24, x: 0, y: 0 };
+  function open(el: El, raw: unknown) {
+    render(
+      <StudioTextEditOverlay
+        elementId={el.id} elementById={new Map([[el.id, el]])} nodeRefsRef={{ current: { [el.id]: raw as Konva.Node } }}
+        effScale={1} stageOriginOffsetX={0} stageOriginOffsetY={0} onCommit={vi.fn()} onCancel={vi.fn()}
+      />,
+    );
+  }
+  const text = { id: "t", type: "text", text: "대사", x: 0, y: 0, width: 200, fontSize: 24, fill: "#111111", rotation: 0, textBackgroundEnabled: true } as El;
+
+  it("상자와 함께 묶인 글자를 찾아 그 자리에서 고친다", () => {
+    const node = fakeTextNode(typing);
+    open(text, { find: () => [node] });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "고친 대사" } });
+    expect(node.state.text).toBe("고친 대사");
+  });
+
+  it("행간이 없는 곡선 글자나 여러 조각으로 그린 글자를 만나도 편집기가 멈추지 않는다", () => {
+    const { lineHeight: _lineHeight, ...curved } = fakeTextNode(typing);
+    open(text, curved);
+    open(text, { find: () => [fakeTextNode(typing), fakeTextNode(typing)] });
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("장평을 줄인 말풍선에서는 줄도 더 넓은 상자에서 나눈다", () => {
+    const node = fakeTextNode({ ...typing, lineHeight: 1.25 });
+    const el = bubbleEl({ textHorizontalRatio: 80 });
+    open(el, { findOne: () => node });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "고친 대사" } });
+    expect(node.state.width * 0.8).toBeCloseTo(300 - 14 * 2);
+  });
+});
+
 describe("StudioTextEditFallbackModal IME guard", () => {
   function renderModal() {
     const onCancel = vi.fn();

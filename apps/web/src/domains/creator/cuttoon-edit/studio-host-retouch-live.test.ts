@@ -1,16 +1,29 @@
 /** 진짜 Konva 레이어와 진짜 엔진으로, 긋고 떼고 저장하고 취소하는 흐름을 화면 픽셀로 확인한다. */
 import Konva from "konva/napi-backend";
 import { Image as KonvaImage } from "konva/lib/shapes/Image";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_STUDIO_BRUSH_SNAPSHOT } from "../brush/studio-brush-library";
+import { materializeStudioBrushCatalogSelection } from "../brush/studio-brush-selection";
+import { studioBrushCatalogSelectionSnapshot } from "../brush/studio-brush-selection-snapshot";
 import { getStudioWetMixModelPreference, setStudioWetMixModelPreference } from "../brush/studio-wet-mix-model";
 import { createRetouchLiveEngine } from "../workspace/retouch-live-engine";
+import { RETOUCH_TIP_TOOLS, retouchTips, type KeptBrush } from "../workspace/retouch-tip-choice";
+import { placeRetouchTip } from "../workspace/retouch-tip-place";
 import { createStudioRetouchLive } from "./studio-host-retouch-live";
 
 import type { ImageEl } from "../studio-element-model";
 import type { RetouchLiveWorkerRequest, RetouchLiveWorkerResponse } from "../workspace/retouch-live-protocol";
 import type { RetouchLiveWorker } from "../workspace/retouch-live-surface";
 import type { RetouchStrokeSettings } from "../workspace/retouch-stroke-tools";
+
+// 저장소가 없는 브라우저다. 고른 모양은 이 탭에서만 쓴다.
+vi.mock("../workspace/local-database-runtime", () => ({ resetFailedStudioLocalDatabaseOwnership: async () => false, acquireStudioLocalDatabase: async () => { throw new Error("저장소를 열 수 없음"); } }));
+vi.mock("../workspace/retouch-tip-place", async (original) => {
+  const own = await original<typeof import("../workspace/retouch-tip-place")>();
+  return { ...own, placeRetouchTip: vi.fn(own.placeRetouchTip) };
+});
+beforeAll(async () => { await retouchTips.load(); });
 
 const W = 120, H = 80;
 const canvas = (width = W, height = H) => {
@@ -32,7 +45,11 @@ const settings: RetouchStrokeSettings = { tool: "wet-mix", radius: 9, hardness: 
 const line = (y: number) => Array.from({ length: 14 }, (_, index) => ({ x: 0.1 + index * 0.05, y }));
 
 const stages: InstanceType<typeof Konva.Stage>[] = [];
-afterEach(() => { for (const stage of stages.splice(0)) stage.destroy(); vi.useRealTimers(); });
+afterEach(() => {
+  for (const stage of stages.splice(0)) stage.destroy();
+  vi.useRealTimers();
+  for (const tool of RETOUCH_TIP_TOOLS) retouchTips.setShaped(tool, false);
+});
 
 function editor(patch: Partial<ImageEl> = {}) {
   const stage = new Konva.Stage({ width: 200, height: 140 });
@@ -181,7 +198,7 @@ describe("긋는 동안 문서에 보이는 리터치 획", () => {
     const drawing = h.live.finish(session)!;
     await h.flush();
     expect(await drawing.on("다른 사람이 고친 그림")).toEqual({ status: "failed" });
-    expect(drawing.tool.live(W, W)).toMatchObject({ kind: "wet-mix" });
+    expect(drawing.tool.live(h.element(), W, W)).toMatchObject({ kind: "wet-mix" });
   });
 
   it("취소하면 화면이 획 이전으로 돌아간다: 긋는 중에도, 뗀 뒤 저장하기 전에도", async () => {
@@ -225,6 +242,20 @@ describe("긋는 동안 문서에 보이는 리터치 획", () => {
     await h.flush();
     h.live.update(session);
     await h.flush();
+    expect(h.live.update(session)).toBe(true);
+  });
+
+  it("천천히 시작해 아직 바뀐 픽셀이 없어도, 계산이 답하고 있으면 지나간 자리를 따로 그리지 않게 한다", async () => {
+    vi.useFakeTimers();
+    const h = editor(), session = { points: [{ x: 0.4, y: 0.5 }] };
+    h.live.begin(session, h.element(), { tool: "smudge", radius: 30, strength: 60 });
+    await vi.advanceTimersByTimeAsync(400);
+    session.points.push({ x: 0.402, y: 0.5 });
+    expect(h.live.update(session)).toBe(false); // Worker가 아직 아무 답도 하지 않았다.
+    await h.flush();
+    await vi.advanceTimersByTimeAsync(400);
+    session.points.push({ x: 0.404, y: 0.5 });
+    expect(h.onShown).not.toHaveBeenCalled();
     expect(h.live.update(session)).toBe(true);
   });
 
@@ -300,5 +331,71 @@ describe("긋는 동안 문서에 보이는 리터치 획", () => {
     h.layer.draw();
     expect(h.screen()).toEqual(shown);
     expect("sceneFunc" in h.node.attrs).toBe(false);
+  });
+});
+
+describe("그리기 브러시의 모양으로 긋는 획", () => {
+  let comb: KeptBrush;
+  beforeAll(async () => {
+    const selection = (await materializeStudioBrushCatalogSelection("dry-rake"))!;
+    comb = { name: selection.catalogName, brush: studioBrushCatalogSelectionSnapshot(DEFAULT_STUDIO_BRUSH_SNAPSHOT, selection, {
+      brushId: selection.runtimeBrushId, strokeWidth: 20, brushOpacity: 1, color: "#16100c",
+    }) };
+  });
+  const smudge: RetouchStrokeSettings = { tool: "smudge", radius: 16, strength: 80 };
+
+  it("고른 모양의 붓끝을 Worker로 보내, 둥근 붓과 다른 그림이 보인다", async () => {
+    const draw = async () => {
+      const h = editor(), session = { points: line(0.4) };
+      h.live.begin(session, h.element(), smudge);
+      const result = h.live.finish(session)!.on("원본");
+      await h.flush();
+      await expect(result).resolves.toMatchObject({ status: "drawn" });
+      const begun = h.sent.find((message) => message.type === "begin")!;
+      return { screen: h.screen(), tip: begun.type === "begin" && begun.tool.kind === "smudge" ? begun.tool.options.tip : null };
+    };
+    const round = await draw();
+    retouchTips.take("smudge", comb);
+    const shaped = await draw();
+    expect(round.tip).toBeUndefined();
+    expect(shaped.tip).toMatchObject({ follows: true });
+    expect(shaped.screen).not.toEqual(round.screen);
+  });
+
+  it("붓을 들면 첫 획을 긋기 전에 고른 모양의 붓끝을 한 번 만들어 둔다", async () => {
+    const h = editor(), place = vi.mocked(placeRetouchTip);
+    h.live.prepare(h.element());
+    await h.flush();
+    place.mockClear();
+    h.live.prepare(h.element());
+    await h.flush();
+    expect(place).not.toHaveBeenCalled(); // 모두 둥근 붓이다.
+    retouchTips.take("smudge", comb);
+    place.mockClear();
+    h.live.prepare(h.element());
+    await h.flush();
+    expect(place).toHaveBeenCalledExactlyOnceWith(expect.anything(), retouchTips.get("smudge").kept!.brush, h.element(), W, H);
+    expect(h.sent.some((message) => message.type === "begin")).toBe(false);
+  });
+
+  it("기억해 둔 모양을 불러오는 동안 그은 획도, 둥근 붓으로 잘못 보이지 않고 다 불러온 뒤 그 모양으로 보인다", async () => {
+    let loaded!: () => void;
+    const loading = new Promise<void>((resolve) => { loaded = resolve; });
+    const load = vi.spyOn(retouchTips, "load").mockReturnValue(loading), storage = vi.spyOn(retouchTips, "storage").mockReturnValue("loading");
+    const h = editor(), session = { points: line(0.4) }, before = h.screen();
+    h.live.prepare(h.element());
+    h.live.begin(session, h.element(), smudge);
+    const result = h.live.finish(session)!.on("원본");
+    await h.flush();
+    expect(h.screen()).toEqual(before);
+    retouchTips.take("smudge", comb); // 기억해 둔 모양이 들어왔다.
+    storage.mockRestore();
+    loaded();
+    await h.flush();
+    await expect(result).resolves.toMatchObject({ status: "drawn" });
+    load.mockRestore();
+    const begun = h.sent.filter((message) => message.type === "begin");
+    expect(begun).toHaveLength(1);
+    expect(begun[0]).toMatchObject({ tool: { options: { tip: { follows: true } } } });
   });
 });

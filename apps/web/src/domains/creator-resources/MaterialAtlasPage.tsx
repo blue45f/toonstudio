@@ -379,7 +379,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         <span className="text-xs font-medium text-fg-3">{TRENDING.length + MATERIAL_STUDIES.length}</span>
       </summary>
       <div className="mt-4 space-y-6 border-t border-line/70 pt-4">
-        <MaterialTrendingCarousel assets={TRENDING} onSelect={(asset) => { saveRecentMaterialSearch(asset.title); changeParams({ q: asset.title, study: "" }); document.querySelector("#material-search")?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: "start" }); }} />
+        <MaterialTrendingCarousel assets={TRENDING} previews={previews} onSelect={(asset) => { saveRecentMaterialSearch(asset.title); changeParams({ q: asset.title, study: "" }); document.querySelector("#material-search")?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: "start" }); }} />
         <section aria-labelledby="material-studies-title" className="space-y-4">
           <h2 id="material-studies-title" className="break-keep text-xl font-bold">소재를 콘텐츠로 바꾸는 제작 가이드</h2>
           <p className="text-sm leading-7 text-fg-2">가이드를 선택하면 관련 소재만 모아 봐요. 아래 내용은 ToonStudio의 고정 연습 안내이며, 이미지 분석이나 AI 생성 결과가 아니에요.</p>

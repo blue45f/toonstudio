@@ -58,5 +58,5 @@ export function storyNativeCutSoundEffect(cut: PlotrCutCard, pageId: string, wid
   const fontSize = 32; const textWidth = width - 48;
   const lines = cut.sfxText.split("\n").reduce((total, line) => total + Math.max(1, Math.ceil([...line].length / Math.max(1, textWidth / fontSize))), 0);
   return { element: { id: `${pageId}-sfx`, type: "text", text: cut.sfxText, x: 24, y: top, width: textWidth,
-    fontSize, fontStyle: "bold", fill: "#171b25", rotation: 0, lineHeight: 1.4, wrapInBox: true, noClip: true, name: "효과음" }, bottom: top + lines * fontSize * 1.4 + 24 };
+    fontSize, fontStyle: "bold", fill: "#171b25", rotation: 0, lineHeight: 1.4, noClip: true, name: "효과음" }, bottom: top + lines * fontSize * 1.4 + 24 };
 }

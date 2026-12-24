@@ -212,19 +212,23 @@ describe("Studio Konva lettering node boundary", () => {
     const nodes = moduleShape("../StudioKonvaTextNodes.tsx");
 
     expect(nodes.valueImports).toEqual([
+      // 배경 상자는 그려진 글자의 크기를 재서 맞춘다.
+      "react",
       "react-konva/lib/ReactKonvaCore",
       "./lettering/studio-bubble-text-runtime",
-      // Shared horizontal + vertical-rl ruby overlay planners.
+      // Vertical-rl ruby planner. Horizontal ruby, ranges and moved letters share one measured line layout.
       "./lettering/studio-dialogue-ruby-layout",
+      "./lettering/studio-element-lines",
+      "./lettering/StudioKonvaLineLetters",
       "./lettering/studio-text-baseline-shift",
-      "./lettering/studio-glyph-offset",
-      "./lettering/studio-text-range-runs",
-      "./lettering/studio-text-box-wrap",
+      "./lettering/studio-text-box-style",
       "./lettering/studio-text-shape-flow",
       "./lettering/studio-text-path",
       "./workspace/gradient-engine",
       "./workspace/node-props",
       "./workspace/skew",
+      // 글꼴이 늦게 도착하면 폭을 다시 재게 한다.
+      "./workspace/studio-font-epoch",
     ]);
     expect(nodes.allImports).toContain("./studio-element-model");
     expect(nodes.allImports).toContain("konva");
@@ -294,10 +298,15 @@ describe("Studio Konva lettering node boundary", () => {
       "../lettering/studio-bubble-path",
       "../lettering/studio-bubble-text-fit",
       "../lettering/studio-bubble-text-runtime",
-      // Shared horizontal + vertical-rl ruby overlay planners.
+      // Vertical-rl ruby planner. Horizontal ruby and ranges share one measured line layout.
       "../lettering/studio-dialogue-ruby-layout",
+      "../lettering/studio-bubble-words",
+      "../lettering/StudioKonvaLineLetters",
+      "../canvas/studio-double-press",
+      "../lettering/studio-text-box-style",
       "./gradient-engine",
       "./node-props",
+      "./studio-font-epoch",
     ]);
     expect(bubbleNode.allImports).toContain("../studio-element-model");
     expect(bubbleNode.allImports).toContain("konva");
@@ -339,21 +348,24 @@ describe("Studio Konva lettering node boundary", () => {
     const bubbleNode = moduleShape("../workspace/StudioKonvaBubbleNode.tsx");
     const layout = moduleShape("../lettering/studio-dialogue-ruby-layout.ts");
 
-    // Layout planner is a pure export used by both paint sites (not reimplemented in nodes).
-    expect(layout.exportedDeclarations.has("planDialogueRubyOverlayPlacements")).toBe(true);
+    // Layout planners are pure exports used by both paint sites (not reimplemented in nodes).
     expect(layout.exportedDeclarations.has("planDialogueVerticalRubyOverlayPlacements")).toBe(true);
     expect(layout.exportedDeclarations.has("planDialogueRubyRuns")).toBe(true);
+    const lines = moduleShape("../lettering/studio-line-layout.ts");
+    expect(lines.exportedDeclarations.has("layoutStudioLines")).toBe(true);
+    expect(lines.source).toContain("planDialogueRubyRuns(");
 
     expect(nodes.valueImports).toContain("./lettering/studio-dialogue-ruby-layout");
     expect(nodes.source).toContain("readDialogueRubySpans(");
-    expect(nodes.source).toContain("planDialogueRubyOverlayPlacements(");
+    expect(nodes.source).toContain("studioTextLines(");
+    expect(nodes.source).toContain("<StudioKonvaLineLetters");
     expect(nodes.source).toContain("planDialogueVerticalRubyOverlayPlacements(");
     expect(nodes.source).toContain('name="studio-vertical-ruby"');
-    expect(nodes.source).toMatch(/rubyOverlays\.length\s*>\s*0/u);
 
     expect(bubbleNode.valueImports).toContain("../lettering/studio-dialogue-ruby-layout");
     expect(bubbleNode.source).toContain("readDialogueRubySpans(");
-    expect(bubbleNode.source).toContain("planDialogueRubyOverlayPlacements(");
+    expect(bubbleNode.source).toContain("layoutStudioBubbleWords(");
+    expect(bubbleNode.source).toContain("<StudioKonvaLineLetters");
     expect(bubbleNode.source).toContain("planDialogueVerticalRubyOverlayPlacements(");
     expect(bubbleNode.source).toContain('name="studio-vertical-ruby"');
     expect(bubbleNode.source).not.toMatch(
@@ -362,6 +374,7 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.source).not.toContain("planDialogueRubyRuns(");
     expect(nodes.source).not.toContain("planDialogueRubyRuns(");
     // Ruby overlays never capture pointer hits; the parent group owns selection/edit transforms.
+    expect(moduleShape("../lettering/StudioKonvaLineLetters.tsx").source).toMatch(/text=\{ruby\.text\}[\s\S]*?listening=\{false\}/u);
     expect(nodes.source).toMatch(/name="studio-vertical-ruby"[\s\S]*?listening=\{false\}/u);
     expect(bubbleNode.source).toMatch(/name="studio-vertical-ruby"[\s\S]*?listening=\{false\}/u);
   });

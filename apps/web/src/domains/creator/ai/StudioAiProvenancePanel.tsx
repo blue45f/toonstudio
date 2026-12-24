@@ -41,6 +41,7 @@ import {
   type StudioAiProvenanceDocument,
   type StudioAiPublishProvenanceProjection,
 } from "./studio-ai-provenance";
+import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
 
 export interface StudioAiProvenancePanelProps {
   open: boolean;
@@ -58,16 +59,6 @@ type TaskFilter = "all" | StudioAiOperationTask;
 type TransportFilter = "all" | StudioAiOperationTransport;
 
 const DISPLAY_BATCH_SIZE = 50;
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  "summary",
-  '[tabindex]:not([tabindex="-1"])',
-].join(",");
-
 const BUTTON_CLASS =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
 const ICON_BUTTON_CLASS =
@@ -125,12 +116,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ko-KR", {
   timeStyle: "short",
 });
 const numberFormatter = new Intl.NumberFormat("ko-KR");
-
-function focusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (element) => !element.hasAttribute("hidden") && element.offsetParent !== null
-  );
-}
 
 function formatDateTime(value: string): string {
   const time = Date.parse(value);
@@ -381,48 +366,7 @@ export function StudioAiProvenancePanel({
     setVisibleLimit(DISPLAY_BATCH_SIZE);
   }, [statusFilter, kindFilter, taskFilter, transportFilter, providerFilter, query]);
 
-  useEffect(() => {
-    if (!open || typeof globalThis.document === "undefined") return;
-    const body = globalThis.document.body;
-    const previousOverflow = body.style.overflow;
-    const previousFocus = globalThis.document.activeElement as HTMLElement | null;
-    body.style.overflow = "hidden";
-    const frame = globalThis.requestAnimationFrame(() => dialogRef.current?.focus());
-
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = focusableElements(dialogRef.current);
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialogRef.current.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      const activeElement = globalThis.document.activeElement;
-      if (!first || !last) return;
-      if (event.shiftKey && (activeElement === first || !dialogRef.current.contains(activeElement))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (activeElement === last || !dialogRef.current.contains(activeElement))) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      globalThis.cancelAnimationFrame(frame);
-      globalThis.removeEventListener("keydown", onKeyDown);
-      body.style.overflow = previousOverflow;
-      previousFocus?.focus?.();
-    };
-  }, [open, onClose]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   useEffect(() => {
     if (open) return;

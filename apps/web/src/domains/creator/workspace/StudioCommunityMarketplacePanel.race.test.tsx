@@ -1270,6 +1270,35 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     expect(screen.queryByText(current.name)).toBeNull();
   });
 
+  it("설치 단추가 켜지자마자 눌러도 확인에 실패하면 초점을 되돌린다", async () => {
+    const current = cloudBrushRecord();
+    const inspected = deferred<"available">();
+    mocks.listPublic.mockResolvedValue(page([current]));
+    mocks.inspectInstallState.mockReturnValue(inspected.promise);
+    mocks.projectPack.mockReturnValue(installableProjection(current));
+    mocks.getResource.mockRejectedValue(new NotFoundError());
+
+    render(<StudioCommunityMarketplacePanel initialOpen />);
+    const install = await screen.findByRole<HTMLButtonElement>("button", { name: "로컬 SQL 확인 중…" });
+    // 단추가 화면에서 켜진 바로 그때, 그 화면의 늦은 효과가 돌기 전에 누른다.
+    const pressed = new Promise<void>((resolve) => {
+      const enabled = new MutationObserver(() => {
+        if (install.disabled) return;
+        enabled.disconnect();
+        install.focus();
+        fireEvent.click(install);
+        install.blur();
+        resolve();
+      });
+      enabled.observe(install, { attributes: true, attributeFilter: ["disabled"] });
+    });
+    inspected.resolve("available");
+    await pressed;
+
+    expect((await screen.findByRole("alert")).textContent).toContain("로컬 설치를 중단했어요");
+    await waitFor(() => expect(document.activeElement).toBe(install));
+  });
+
   it.each([
     "관리자 숨김",
     "배급자 목록 내림",

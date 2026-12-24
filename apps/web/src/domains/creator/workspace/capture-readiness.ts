@@ -22,7 +22,10 @@ import {
 } from "../render/studio-raster-image-presentation";
 import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 
+import { loadStudioElementFonts } from "./studio-document-fonts";
+
 import type { StudioLinked3dPassCasAuthority } from "./linked-3d-pass-transaction";
+import type { StudioFontUser } from "./studio-font-uses";
 
 export const STUDIO_CAPTURE_READY_DEFAULT_TIMEOUT_MS = 8_000;
 export const STUDIO_CAPTURE_READY_MAX_ASSETS = 512;
@@ -108,7 +111,7 @@ export interface StudioCaptureReadinessOptions<
   signal?: AbortSignal;
   /** Test seam; the browser default waits for requestAnimationFrame. */
   nextFrame?: () => Promise<void>;
-  /** Test seam; the browser default waits for document.fonts.ready when available. */
+  /** Test seam; the browser default loads the fonts of this page and waits for document.fonts.ready. */
   waitForFonts?: () => Promise<void>;
   /** Test seam; the browser default decodes an HTMLImageElement without exposing its URL. */
   preloadImage?: (source: string, signal?: AbortSignal) => Promise<void>;
@@ -234,9 +237,16 @@ async function defaultWaitForWetPaperBakes(signal: AbortSignal, budgetMs: number
   return true;
 }
 
-async function defaultWaitForFonts(): Promise<void> {
+/** 이 페이지에 쓰인 글꼴을 부르고 기다린다. 받지 못하는 글꼴 때문에 내보내기가 실패하지 않게 정한 시간까지만 기다린다. */
+async function defaultWaitForFonts(elements: readonly unknown[], limitMs: number): Promise<void> {
   const fonts = typeof document === "undefined" ? undefined : document.fonts;
-  if (fonts) await fonts.ready;
+  if (!fonts) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    loadStudioElementFonts(elements.filter(isRecord) as unknown as readonly StudioFontUser[]).then(() => fonts.ready),
+    new Promise((resolve) => { timer = setTimeout(resolve, limitMs); }),
+  ]);
+  clearTimeout(timer);
 }
 
 function defaultPreloadImage(source: string, signal?: AbortSignal): Promise<void> {
@@ -489,7 +499,6 @@ export async function waitForStudioCaptureReady<
   }
   const timeoutMs = Math.max(250, Math.min(30_000, options.timeoutMs ?? STUDIO_CAPTURE_READY_DEFAULT_TIMEOUT_MS));
   const nextFrame = options.nextFrame ?? defaultNextFrame;
-  const waitForFonts = options.waitForFonts ?? defaultWaitForFonts;
   const preload = options.preloadImage ?? defaultPreloadImage;
   const projectedUrls = new Map<string, string>();
   const readWorkImage = (src: string) => {
@@ -562,6 +571,11 @@ export async function waitForStudioCaptureReady<
       const generation = options.getDocumentGeneration?.();
       const sources = document?.sources ?? uniqueAssetSources(options.assetSources ?? []);
       observed.assetCount = sources.length;
+      const drawnElements = () => {
+        const page = document?.page ?? options.sourcePage;
+        if (!page) return [];
+        return [...page.elements, ...(!page.hideMaster && isRecord(master) && Array.isArray(master.elements) ? master.elements : [])];
+      };
       const assertCurrent = () => {
         throwIfAborted(operationSignal);
         document?.assertCurrent();
@@ -572,9 +586,7 @@ export async function waitForStudioCaptureReady<
           || (options.getDocumentGeneration && options.getDocumentGeneration() !== generation)) {
           throw new StudioCaptureReadinessError("stale-page", "캡처 준비 중 마스터 또는 원고가 바뀌어 내보내기를 중단했어요.");
         }
-        const page = document?.page ?? options.sourcePage;
-        if (page && hasVisibleLegacyMixboxStrokes([...page.elements,
-          ...(!page.hideMaster && isRecord(master) && Array.isArray(master.elements) ? master.elements : [])], page.groups ?? [])) {
+        if (hasVisibleLegacyMixboxStrokes(drawnElements(), (document?.page ?? options.sourcePage)?.groups ?? [])) {
           throw new BrushStudioV6LegacyPigmentMigrationRequiredError();
         }
       };
@@ -590,7 +602,7 @@ export async function waitForStudioCaptureReady<
       observed.assetsReady = false;
       diagnostics.mark("fonts-assets-wait", observed);
       await Promise.all([
-        waitForFonts().then(() => {
+        (options.waitForFonts?.() ?? defaultWaitForFonts(drawnElements(), timeoutMs / 2)).then(() => {
           observed.fontsReady = true;
           if (!operationSignal.aborted) diagnostics.mark("fonts-ready", observed);
         }),

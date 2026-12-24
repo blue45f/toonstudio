@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
+import { assertStudioAuthoringReader, studioAuthoringCrdtRequiredReaders } from "./studio-authoring-reader";
 import { parseStudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
 import { loadStudioCrdtDocumentInTransaction, type DrizzleStudioCrdtTransaction, type StudioCrdtHydrationState } from "./studio-crdt.repository";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "./studio-legacy-pigment-archive-rest-gate";
@@ -111,5 +112,63 @@ describe("REST 저장에서 아직 JSON에 반영되지 않은 편집 원본 보
     vi.mocked(loadStudioCrdtDocumentInTransaction).mockResolvedValue(durable("legacy"));
     await expect(assertStudioLegacyPigmentArchiveRestDocumentInTransaction(transaction, "work-a", legacy, legacy, []))
       .resolves.toBeUndefined();
+  });
+});
+
+describe("JSON 원고의 글자 상자 reader 보호", () => {
+  const reader = "studio-crdt-text-box-v1";
+  it.each([
+    { type: "text", textBackgroundEnabled: true },
+    { type: "text", textBackgroundColor: "#ffffff" },
+    { type: "text", textBackgroundAlpha: 0 },
+    { type: "text", textBackgroundPaddingPx: 6 },
+    { type: "text", textHorizontalRatio: 150 },
+    { type: "bubble", textVerticalRatio: 50 },
+    { type: "text", dynamicText: true },
+    { type: "text", dynamicText: false },
+    { type: "bubble", dynamicText: true },
+    { type: "bubble", dynamicText: false },
+  ])("구형 reader는 CRDT가 없는 원고의 $type 새 속성을 읽지 못한다", (element) => {
+    const document = { ...legacy, pagesList: [{ ...legacy.pagesList[0], elements: [element] }] };
+    try {
+      assertStudioAuthoringReader(document, []);
+      expect.unreachable("구형 reader로 새 글자 속성이 전달됐습니다.");
+    } catch (error) {
+      expect(error).toMatchObject({ response: { code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: [reader] } });
+    }
+    expect(() => assertStudioAuthoringReader(document, [reader])).not.toThrow();
+  });
+  it("글자 상자 없는 기존 문서는 구 reader로 읽는다", () => {
+    expect(() => assertStudioAuthoringReader({ pagesList: [{ elements: [{ type: "text", text: "대사" }] }] }, [])).not.toThrow();
+  });
+});
+
+describe("글자 상자와 인쇄 안내선의 혼합 reader 보호", () => {
+  const text = "studio-crdt-text-box-v1";
+  const guide = "print-guide.v1";
+  const ellipse = { advanced: { rulers: [{ type: "concentric", ellipse: { ratio: 0.5, angleDeg: 25 } }] } };
+
+  it.each([{ printFrames }, { drawingAssist: ellipse }])("두 기능을 요구하는 JSON은 한 기능만 지원하는 reader에 전달하지 않는다", (feature) => {
+    const document = { pagesList: [{ ...feature, elements: [{ type: "text", text: "대사", dynamicText: false }] }] };
+    for (const capabilities of [[], [text], [guide]]) {
+      try {
+        assertStudioAuthoringReader(document, capabilities);
+        expect.unreachable("새 기능을 모두 지원하지 않는 reader에 원고를 전달했습니다.");
+      } catch (error) {
+        expect(error).toMatchObject({ response: { code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: [text, guide] } });
+      }
+    }
+    expect(() => assertStudioAuthoringReader(document, [text, guide])).not.toThrow();
+  });
+
+  it("공동 편집 CRDT에서는 두 기능을 모두 유지한다", () => {
+    const doc = new Y.Doc();
+    try {
+      doc.getMap("studio-page:p").set("prop:printFrames", printFrames);
+      doc.getMap("scene-element:t").set("prop:dynamicText", false);
+      expect(studioAuthoringCrdtRequiredReaders(doc)).toEqual([text, guide]);
+    } finally {
+      doc.destroy();
+    }
   });
 });

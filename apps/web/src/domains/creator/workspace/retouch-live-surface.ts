@@ -59,6 +59,8 @@ export interface RetouchLiveStroke {
   readonly update: (points: readonly StrokePoint[]) => void;
   readonly finish: (points: readonly StrokePoint[]) => Promise<RetouchLiveResult>;
   readonly cancel: () => void;
+  /** 이 획의 계산이 한 번이라도 답했으면 true. 바뀐 픽셀이 없는 답도 센다. */
+  readonly answered?: () => boolean;
 }
 
 export interface RetouchLiveStrokeInput {
@@ -96,6 +98,7 @@ interface StrokeState {
   sentAt: number;
   sentCount: number;
   pace: number | null;
+  answered: boolean;
   margin: number;
   phase: "waiting" | "drawing" | "closed";
   answersDue: number;
@@ -199,6 +202,7 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
     const stroke = strokes[0];
     if (!stroke || !image || stroke.id !== response.stroke) return; // 취소했거나 앞 그림의 획이다.
     stroke.answersDue -= 1;
+    stroke.answered = true;
     // 아무것도 칠하지 않은 답은 금방 온다. 그것으로 재면 밀린 점을 한꺼번에 보내게 된다.
     if (!response.done && response.rect) stroke.pace = (performance.now() - stroke.sentAt) / stroke.sentCount;
     if (response.rect && response.data) draw(stroke, image, response.rect, response.data);
@@ -230,8 +234,8 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
       let settle: StrokeState["settle"] = () => undefined;
       const result = new Promise<RetouchLiveResult>((resolve) => { settle = resolve; });
       const stroke: StrokeState = {
-        id: nextStrokeId, input, result, settle, points: [], sent: 0, lastSent: null, sentAt: 0, sentCount: 0, pace: null, margin: 0,
-        phase: "waiting", answersDue: 0, ending: false, canvas: null, touched: null,
+        id: nextStrokeId, input, result, settle, points: [], sent: 0, lastSent: null, sentAt: 0, sentCount: 0, pace: null,
+        answered: false, margin: 0, phase: "waiting", answersDue: 0, ending: false, canvas: null, touched: null,
       };
       nextStrokeId += 1;
       if (closed) settle({ status: "failed" });
@@ -253,6 +257,7 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
           if (stroke.touched && image) onPatch({ image: image.newest, rect: stroke.touched, margin: stroke.margin, undone: true });
           leave(stroke, { status: "unchanged" });
         },
+        answered: () => stroke.answered,
       };
     },
     warm: (mixModel) => { worker?.postMessage({ type: "warm", mixModel }, []); },

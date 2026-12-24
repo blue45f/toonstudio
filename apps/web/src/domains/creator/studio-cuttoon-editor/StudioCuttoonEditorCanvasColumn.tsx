@@ -9,6 +9,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioBrushHud } from "../brush/StudioBrushHud";
 import { isStudioBrushCursorMode } from "../canvas/studio-canvas-cursor";
+import { isStudioCanvasPickArmed } from "../canvas/studio-canvas-element-selection";
 import { StudioCanvasViewport } from "../canvas/StudioCanvasViewport";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { STUDIO_FIT_MAXIMUM_SCALE } from "../canvas/studio-page-view-controller";
@@ -40,12 +41,12 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     advancedFillBusy, advancedFillPreview, advancedRulers, aiNoticeOpen, animTimeline,
     appSettings, appSettingsInitialTab, appSettingsOpen, appSettingsPersistenceState,
     authorizedWorkAssetScopeId, autosaveRestoreBlockedReason, bgGrad, brush, brushCursorRef,
-    brushOpacity, bubbleShapeActiveHandleIndex, bubbleShapeArmed, bubbleShapeDraft,
+    brushOpacity, bubbleAnchorPickActive, bubbleShapeActiveHandleIndex, bubbleShapeArmed, bubbleShapeDraft,
     bubbleShapeHandles, cancelStudioPointCommentComposer, canvasFlipH, canvasGuides, canvasH,
     canvasInteractionBlocked, canvasOnlyMode, canvasRotation, changeStudioCommentThreadReplyDraft,
     changeStudioCommentThreadResolution, characterBible, closeStudioCommentThreadPopover,
     collaborationDocumentLocked, collaborationDocumentUnavailable, collaborationLockMessage,
-    joinedStudioLiveJam, color, colorBlindPreview, colorWheelOpen, commentPinArmed, cropArmed,
+    joinedStudioLiveJam, color, colorBlindPreview, colorRangePickActive, colorWheelOpen, commentPinArmed, cropArmed,
     cropRect, dialogueBatchOpen, dialogueTranslateOpen, dodgeBurnArmed, dodgeBurnRadius,
     draftPreviewDynamicLayerRef, draftPreviewNormalLayerRef, draftPreviewStore, drawMode,
     drawShape, drawingRef, drawingPracticeDocument, drawingPracticeSourceDataUrl,
@@ -213,6 +214,10 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           strokeGuideRef={strokeGuideRef}
           brushOpacity={brushOpacity}
           bubbleShapeArmed={bubbleShapeArmed}
+          canvasPickArmed={isStudioCanvasPickArmed(
+            { bubbleAnchor: bubbleAnchorPickActive, colorRange: colorRangePickActive },
+            selected?.type,
+          )}
           bubbleShapeDraft={bubbleShapeDraft}
           bubbleShapeHandles={bubbleShapeHandles}
           canvasFlipH={canvasFlipH}

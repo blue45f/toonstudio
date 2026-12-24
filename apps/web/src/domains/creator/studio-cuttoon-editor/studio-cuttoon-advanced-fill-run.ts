@@ -7,6 +7,7 @@ import { shouldClipToExistingAlpha } from "../selection/alpha-lock";
 import { collectOverlappingStudioFillReferenceLayers, composeStudioFillReferenceImageWithPageReferences } from "../fill/fill-reference";
 import type { StudioFillPageReference, StudioFillReferenceLayer  } from "../fill/fill-reference";
 import type { StudioAdvancedFillSettings } from "../fill/advanced-fill-settings";
+import { fillText } from "../fill/advanced-fill-text";
 import { isStudioFillLayer, studioFillBoundaryScope } from "../fill/studio-fill-layer";
 import { flipNormalizedPoint } from "../studio-magic-wand";
 import { canvasPointToNormalized } from "../studio-selection-tools";
@@ -63,15 +64,17 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
     if (!rasterTarget && !vectorTarget) return;
     // 가상 채색 레이어는 그리기 대상에 들어간다. 그 레이어가 잠겼거나 숨겨져 있으면 경계 계산부터 하지 않는다.
     if (vectorTarget && host.refuseBlockedFillTarget()) return;
+    // 계산하거나 적용을 기다리는 동안 다른 레이어를 골라도 지금 레이어에 칠한 것이다.
+    const fillLayerId: string | null = vectorTarget ? host.fillLayerId() : null;
     const targetFrame = vectorTarget?.frame ?? frame;
     const displayPoint = canvasPointToNormalized(pos.x, pos.y, targetFrame);
     if (displayPoint.x < 0 || displayPoint.x > 1 || displayPoint.y < 0 || displayPoint.y > 1) {
       setAdvancedFillStatus(
         vectorTarget
           ? vectorTarget.sourceElementCount > 0
-            ? "페이지 안쪽의 닫힌 선화 영역을 탭하세요."
-            : "페이지 안쪽을 탭하세요."
-          : "선택한 래스터 레이어 안쪽을 탭하세요.",
+            ? fillText("페이지 안쪽의 닫힌 선화 영역을 탭하세요.", "Tap a closed line-art area inside the page.")
+            : fillText("페이지 안쪽을 탭하세요.", "Tap inside the page.")
+          : fillText("선택한 래스터 레이어 안쪽을 탭하세요.", "Tap inside the selected image layer."),
       );
       return;
     }
@@ -87,7 +90,10 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
       advancedFillPreview?.targetId === targetId &&
       advancedFillPreview.originalSrc === originalSrc &&
       advancedFillPreview.historyIndex === historyIndex &&
-      (!vectorTarget || advancedFillPreview.virtualTarget?.sourceFingerprint === vectorTarget.sourceFingerprint)
+      (!vectorTarget || (
+        advancedFillPreview.virtualTarget?.sourceFingerprint === vectorTarget.sourceFingerprint &&
+        advancedFillPreview.layerId === fillLayerId
+      ))
         ? advancedFillPreview
         : null;
     const workingSrc = previousPreview?.resultSrc ?? originalSrc;
@@ -95,7 +101,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
     const controller = new AbortController();
     advancedFillAbortRef.current = controller;
     setAdvancedFillBusy(true);
-    setAdvancedFillStatus("경계와 누수 가능성을 분석하고 있어요…");
+    setAdvancedFillStatus(fillText("경계와 누수 가능성을 분석하고 있어요…", "Checking edges and gaps…"));
     try {
       // The browser raster engine is only needed after an explicit fill gesture. Start loading it
       // beside the busy-state paint/reference preparation instead of charging every Studio launch.
@@ -122,13 +128,13 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
         if (cachedReference?.fingerprint === vectorTarget.sourceFingerprint) {
           referenceSrc = cachedReference.dataUrl;
         } else {
-          setAdvancedFillStatus("벡터 선화를 채우기 경계로 변환하고 있어요…");
+          setAdvancedFillStatus(fillText("벡터 선화를 채우기 경계로 변환하고 있어요…", "Turning line art into fill edges…"));
           const renderedReference = await renderStudioAdvancedFillVectorReference(vectorInput, {
             rasterExecutionBackend: "offscreen-worker",
             signal: controller.signal,
           });
           if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-            throw new Error("벡터 선화가 변환 중 바뀌었어요. 캔버스를 다시 탭해 주세요.");
+            throw new Error(fillText("벡터 선화가 변환 중 바뀌었어요. 캔버스를 다시 탭해 주세요.", "The line art changed meanwhile. Tap the canvas again."));
           }
           advancedFillVirtualReferenceRef.current = {
             fingerprint: renderedReference.fingerprint,
@@ -149,13 +155,13 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
           if (cachedReference?.fingerprint === vectorPlan.target.sourceFingerprint) {
             vectorReferenceSrc = cachedReference.dataUrl;
           } else {
-            setAdvancedFillStatus("래스터와 벡터 선화를 하나의 채우기 경계로 합성하고 있어요…");
+            setAdvancedFillStatus(fillText("래스터와 벡터 선화를 하나의 채우기 경계로 합성하고 있어요…", "Combining images and line art into fill edges…"));
             const renderedReference = await renderStudioAdvancedFillVectorReference(vectorInput, {
               rasterExecutionBackend: "offscreen-worker",
               signal: controller.signal,
             });
             if (renderedReference.fingerprint !== vectorPlan.target.sourceFingerprint) {
-              throw new Error("벡터 선화가 변환 중 바뀌었어요. 캔버스를 다시 탭해 주세요.");
+              throw new Error(fillText("벡터 선화가 변환 중 바뀌었어요. 캔버스를 다시 탭해 주세요.", "The line art changed meanwhile. Tap the canvas again."));
             }
             advancedFillVirtualReferenceRef.current = {
               fingerprint: renderedReference.fingerprint,
@@ -198,7 +204,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
             // 선이 하나도 없는 페이지에 채우기가 깐 색이다. 샐 선이 없으니 배경 전체를 다시 칠하는 것도 막지 않는다.
             settings = { ...settings, leakGuard: false };
           } else {
-            const emptyReferenceNotice = "참조로 남은 레이어가 없어 대상 레이어만 경계로 사용했어요.";
+            const emptyReferenceNotice = fillText("참조로 남은 레이어가 없어 대상 레이어만 경계로 사용했어요.", "No reference layers were left, so only this layer's edges were used.");
             vectorReferenceExclusion = vectorReferenceExclusion === null
               ? emptyReferenceNotice
               : `${vectorReferenceExclusion} ${emptyReferenceNotice}`;
@@ -300,14 +306,14 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
         message: previewMessage,
         paintedPixelCount: previewSummary.paintedPixelCount,
         regionCount: previewSummary.regionCount,
-        ...(vectorTarget ? { virtualTarget: vectorTarget } : null),
+        ...(vectorTarget ? { virtualTarget: vectorTarget, layerId: fillLayerId } : null),
       });
       setAdvancedFillStatus(previewMessage);
       if (!advancedFillSettings.continuousFill && !advancedFillKeepArmed) setAdvancedFillActive(false);
       setError(null);
     } catch (err) {
       if (runId !== advancedFillRunIdRef.current || controller.signal.aborted) return;
-      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "고급 채우기에 실패했어요.");
+      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : fillText("고급 채우기에 실패했어요.", "Fill failed. Try again."));
       setAdvancedFillStatus(message);
       setError(message);
     } finally {
@@ -421,10 +427,12 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
     if (!rasterTarget && !vectorTarget) return;
     // 가상 채색 레이어는 그리기 대상에 들어간다. 그 레이어가 잠겼거나 숨겨져 있으면 경계 계산부터 하지 않는다.
     if (vectorTarget && host.refuseBlockedFillTarget()) return;
+    // 계산하거나 적용을 기다리는 동안 다른 레이어를 골라도 지금 레이어에 칠한 것이다.
+    const fillLayerId: string | null = vectorTarget ? host.fillLayerId() : null;
     const targetFrame = vectorTarget?.frame ?? frame;
     const displayPath = path.map((pos) => canvasPointToNormalized(pos.x, pos.y, targetFrame));
     if (displayPath.some((point) => point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1)) {
-      setAdvancedFillStatus("둘러싼 경로가 대상 영역을 벗어났어요. 안쪽을 둘러싸 주세요.");
+      setAdvancedFillStatus(fillText("둘러싼 경로가 대상 영역을 벗어났어요. 안쪽을 둘러싸 주세요.", "The loop left the fill area. Draw it inside."));
       return;
     }
     const mutationTicket = captureStudioMutationTicket();
@@ -438,7 +446,10 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
       advancedFillPreview?.targetId === targetId &&
       advancedFillPreview.originalSrc === originalSrc &&
       advancedFillPreview.historyIndex === historyIndex &&
-      (!vectorTarget || advancedFillPreview.virtualTarget?.sourceFingerprint === vectorTarget.sourceFingerprint)
+      (!vectorTarget || (
+        advancedFillPreview.virtualTarget?.sourceFingerprint === vectorTarget.sourceFingerprint &&
+        advancedFillPreview.layerId === fillLayerId
+      ))
         ? advancedFillPreview
         : null;
     const workingSrc = previousPreview?.resultSrc ?? originalSrc;
@@ -446,7 +457,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
     const controller = new AbortController();
     advancedFillAbortRef.current = controller;
     setAdvancedFillBusy(true);
-    setAdvancedFillStatus("둘러싼 영역의 경계와 누수 가능성을 분석하고 있어요…");
+    setAdvancedFillStatus(fillText("둘러싼 영역의 경계와 누수 가능성을 분석하고 있어요…", "Checking edges and gaps in the loop…"));
     try {
       const lassoBrowserModulePromise = import("../selection/lasso-fill-browser");
       const advancedFillBrowserModulePromise = import("../fill/advanced-fill-browser");
@@ -470,13 +481,13 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
         if (cachedReference?.fingerprint === vectorTarget.sourceFingerprint) {
           referenceSrc = cachedReference.dataUrl;
         } else {
-          setAdvancedFillStatus("벡터 선화를 채우기 경계로 변환하고 있어요…");
+          setAdvancedFillStatus(fillText("벡터 선화를 채우기 경계로 변환하고 있어요…", "Turning line art into fill edges…"));
           const renderedReference = await renderStudioAdvancedFillVectorReference(vectorInput, {
             rasterExecutionBackend: "offscreen-worker",
             signal: controller.signal,
           });
           if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-            throw new Error("벡터 선화가 변환 중 바뀌었어요. 다시 둘러싸 주세요.");
+            throw new Error(fillText("벡터 선화가 변환 중 바뀌었어요. 다시 둘러싸 주세요.", "The line art changed meanwhile. Draw the loop again."));
           }
           advancedFillVirtualReferenceRef.current = {
             fingerprint: renderedReference.fingerprint,
@@ -497,13 +508,13 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
           if (cachedReference?.fingerprint === vectorPlan.target.sourceFingerprint) {
             vectorReferenceSrc = cachedReference.dataUrl;
           } else {
-            setAdvancedFillStatus("래스터와 벡터 선화를 하나의 채우기 경계로 합성하고 있어요…");
+            setAdvancedFillStatus(fillText("래스터와 벡터 선화를 하나의 채우기 경계로 합성하고 있어요…", "Combining images and line art into fill edges…"));
             const renderedReference = await renderStudioAdvancedFillVectorReference(vectorInput, {
               rasterExecutionBackend: "offscreen-worker",
               signal: controller.signal,
             });
             if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-              throw new Error("벡터 선화가 변환 중 바뀌었어요. 다시 둘러싸 주세요.");
+              throw new Error(fillText("벡터 선화가 변환 중 바뀌었어요. 다시 둘러싸 주세요.", "The line art changed meanwhile. Draw the loop again."));
             }
             advancedFillVirtualReferenceRef.current = {
               fingerprint: renderedReference.fingerprint,
@@ -530,7 +541,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
         );
         if (pageReferences.length === 0 && scopedRasterReferences.length === 0) {
           referenceSrc = undefined;
-          const emptyReferenceNotice = "참조로 남은 레이어가 없어 대상 레이어만 경계로 사용했어요.";
+          const emptyReferenceNotice = fillText("참조로 남은 레이어가 없어 대상 레이어만 경계로 사용했어요.", "No reference layers were left, so only this layer's edges were used.");
           vectorReferenceExclusion = vectorReferenceExclusion === null
             ? emptyReferenceNotice
             : `${vectorReferenceExclusion} ${emptyReferenceNotice}`;
@@ -620,14 +631,14 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
         message: previewMessage,
         paintedPixelCount: previewSummary.paintedPixelCount,
         regionCount: previewSummary.regionCount,
-        ...(vectorTarget ? { virtualTarget: vectorTarget } : null),
+        ...(vectorTarget ? { virtualTarget: vectorTarget, layerId: fillLayerId } : null),
       });
       setAdvancedFillStatus(previewMessage);
       if (!advancedFillSettings.continuousFill) setAdvancedFillActive(false);
       setError(null);
     } catch (err) {
       if (runId !== advancedFillRunIdRef.current || controller.signal.aborted) return;
-      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "둘러싸기 채우기에 실패했어요.");
+      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : fillText("둘러싸기 채우기에 실패했어요.", "Fill failed. Draw the loop again."));
       setAdvancedFillStatus(message);
       setError(message);
     } finally {

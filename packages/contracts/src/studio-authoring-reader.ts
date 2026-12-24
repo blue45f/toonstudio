@@ -1,6 +1,6 @@
 import { isStudioCanvasWidth, isStudioFramePolygonPoints, parseStudioEditableFrameSource, STUDIO_AUTHORING_GEOMETRY_CAPABILITY } from "./studio-authoring-geometry";
 import { STUDIO_COMPOSITE_FOLDER_CAPABILITY } from "./studio-composite-folder";
-import { STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, studioCrdtLetteringReader } from "./studio-crdt-lettering";
+import { STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_LETTERING_KEYS, STUDIO_CRDT_TEXT_BOX_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, studioCrdtLetteringReader } from "./studio-crdt-lettering";
 import { isStudioPrintFrames } from "./studio-print-frame";
 import { parseStudioProceduralSvgSource, parseStudioProceduralSvgRenderUri, STUDIO_PROCEDURAL_SVG_CAPABILITY } from "./studio-procedural-svg";
 
@@ -9,7 +9,7 @@ export const STUDIO_PRINT_GUIDE_CAPABILITY = "print-guide.v1";
 /** 편집기가 알리고 서버가 확인하는 읽기 기능. 서버가 이 순서로 방송할 방을 고르므로 새 기능은 끝에 적는다. */
 export const STUDIO_AUTHORING_READER_CAPABILITIES = [
   STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_AUTHORING_GEOMETRY_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, STUDIO_COMPOSITE_FOLDER_CAPABILITY,
-  STUDIO_CRDT_LETTERING_CAPABILITY,
+  STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_TEXT_BOX_CAPABILITY,
   STUDIO_PRINT_GUIDE_CAPABILITY,
 ] as const;
 
@@ -42,6 +42,10 @@ export function studioAuthoringDocumentReaders(value: unknown): string[] {
         || (current.type === "frame" && (Object.hasOwn(current, "editableFrame")
           || (Array.isArray(current.points) && current.points.length !== 8)))) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);
       if (Object.hasOwn(current, "compositePath")) required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
+      // REST snapshots can precede CRDT hydration. Protect text-box fields before they enter a live document.
+      if ((current.type === "text" || current.type === "bubble") && STUDIO_CRDT_LETTERING_KEYS[current.type].some(
+        (key) => Object.hasOwn(current, key) && studioCrdtLetteringReader(`prop:${key}`) === STUDIO_CRDT_TEXT_BOX_CAPABILITY,
+      )) required.add(STUDIO_CRDT_TEXT_BOX_CAPABILITY);
       if (Array.isArray(current.elements) && hasPrintGuide(current)) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);
     }
     pending.push(...Object.values(current));

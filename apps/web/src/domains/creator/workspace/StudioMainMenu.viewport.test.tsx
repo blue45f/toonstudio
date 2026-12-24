@@ -111,18 +111,18 @@ describe("StudioMainMenu viewport integration", () => {
     const remove = vi.spyOn(viewport, "removeEventListener");
     const trigger = await mountMenu();
     const menu = await open(trigger);
-    let pending: FrameRequestCallback | null = null;
-    const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-      pending = callback;
-      return 123;
-    });
+    const frames: FrameRequestCallback[] = [];
+    const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
+    // 메뉴의 자리와 떠 있는 창의 한계는 저마다 화면을 듣는다. 이어진 이벤트가 프레임을 더 요청하지 않는지만 본다.
     await act(async () => {
       viewport.height = 160;
       viewport.dispatchEvent(new Event("resize"));
-      viewport.dispatchEvent(new Event("scroll"));
     });
-    expect(request).toHaveBeenCalledTimes(1);
-    await act(async () => { (pending as FrameRequestCallback | null)?.(0); });
+    const requested = request.mock.calls.length;
+    expect(requested).toBeGreaterThan(0);
+    await act(async () => { viewport.dispatchEvent(new Event("scroll")); });
+    expect(request).toHaveBeenCalledTimes(requested);
+    await act(async () => { for (const frame of frames) frame(0); });
     expect(Number.parseFloat(menu.style.top)).toBeGreaterThanOrEqual(52);
     expect(Number.parseFloat(menu.style.height)).toBeLessThanOrEqual(100);
     await act(async () => root?.unmount());

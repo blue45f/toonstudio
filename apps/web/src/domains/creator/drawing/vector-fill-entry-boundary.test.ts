@@ -66,7 +66,8 @@ function nestedFunction(name: string): string {
 describe("Studio vector line-art advanced fill entry boundary", () => {
   it("plans from the latest page snapshot and never mutates while arming", () => {
     const input = nestedFunction("currentAdvancedFillVectorInput");
-    const toggle = nestedFunction("toggleAdvancedFill");
+    const arm = nestedFunction("armAdvancedFillVectorTarget");
+    const toggle = `${nestedFunction("toggleAdvancedFill")}\n${arm}`;
 
     expect(input).toContain("pagesHistoryRef.current");
     expect(input).toContain("pagesHiRef.current");
@@ -76,9 +77,10 @@ describe("Studio vector line-art advanced fill entry boundary", () => {
     expect(toggle).toContain("resolveStudioAdvancedFillEntry({");
     expect(toggle).toContain("vectorInput: currentAdvancedFillVectorInput()");
     expect(toggle).toContain('entry.mode === "virtual-vector-fill"');
-    expect(toggle).toContain("setAdvancedFillVirtualTarget(entry.target)");
+    expect(toggle).toContain("armAdvancedFillVectorTarget(entry.target,");
+    expect(arm).toContain("setAdvancedFillVirtualTarget(target)");
     expect(toggle).toContain("advancedFillAutoArmTargetRef.current = {");
-    expect(toggle).toContain("virtualTarget: entry.target");
+    expect(arm).toContain("virtualTarget: target");
     expect(toggle).not.toContain("planStudioAdvancedFillVectorTarget(");
     expect(toggle).not.toContain("commit(");
     expect(toggle).not.toContain("patchEl(");
@@ -97,7 +99,11 @@ describe("Studio vector line-art advanced fill entry boundary", () => {
     expect(run).toContain("pagesHiRef.current !== historyIndex");
     expect(run).toContain("canApplyStudioMutation(mutationTicket)");
     expect(run).toContain("currentPlan.target.sourceFingerprint !== vectorTarget.sourceFingerprint");
-    expect(run).toContain("virtualTarget: vectorTarget");
+    expect(run).toContain("virtualTarget: vectorTarget, layerId: fillLayerId");
+    // 다른 레이어에 칠한 미리보기에는 이어 붙이지 않는다.
+    for (const name of ["runAdvancedFillAt", "runAdvancedFillLassoPath"]) {
+      expect(adapterFunction(name)).toContain("advancedFillPreview.layerId === fillLayerId");
+    }
   });
 
   it("includes the same visible vector reference when filling an existing raster target", () => {
@@ -149,9 +155,9 @@ describe("Studio vector line-art advanced fill entry boundary", () => {
     expect(apply.match(/\bcommit\(/gu)).toHaveLength(1);
     expect(apply).toContain("if (!commit(nextElements)) return");
     // 미리보기를 본 뒤 숨긴 레이어로 대상을 바꿔도, 보이지 않는 채색을 저장하지 않는다.
-    expect(apply).toMatch(/if \(refuseBlockedFillTarget\(\)\) return;[\s\S]*insertStudioFillIntoLayer\(/);
-    // 그리기 대상은 화면을 다시 그리지 않고도 바뀐다. 적용하는 순간의 레이어에 넣는다.
-    expect(apply).toMatch(/insertStudioFillIntoLayer\([^;]*findAdvancedFillLayer\(\)\?\.id,/u);
+    expect(apply).toMatch(/if \(refuseBlockedDrawingTarget\(fillLayers\(\), setError, preview\.layerId\)\) \{[^}]*return;\s*\}[\s\S]*insertStudioFillIntoLayer\(/);
+    // 그리기 대상은 화면을 다시 그리지 않고도 바뀐다. 칠한 레이어에 넣고, 그 레이어가 없을 때만 적용하는 순간의 레이어를 쓴다.
+    expect(apply).toMatch(/insertStudioFillIntoLayer\([^;]*resolveStudioFillLayerId\(preview\.layerId, fillLayers\(\), findAdvancedFillLayer\(\)\?\.id\),/u);
     expect(apply).toMatch(/isEffectivelyHidden\(current, activeGroupsRef\.current\)[\s\S]*patchEl\(preview.targetId/u);
     expect(cancel).not.toContain("commit(");
     expect(cancel).not.toContain("patchEl(");

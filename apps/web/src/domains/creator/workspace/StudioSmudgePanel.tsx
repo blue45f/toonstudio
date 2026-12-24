@@ -2,7 +2,7 @@
  * Studio Smudge Panel
  * 문지르기 브러시 컨트롤 — 켜면 메인 캔버스에서 선택된 이미지 위 드래그가 문지르기 스트로크로
  * 처리된다. 이 패널 자신은 드래그도 픽셀 블렌드도 하지 않는 순수 컨트롤(무장 토글 + 브러시
- * 크기·강도·가장자리 단단함 슬라이더 + 색 섞기 칩 + 펜 필압)이다 — 실제 스트로크 수집·비동기 블렌드 적용은 StudioPage 의
+ * 크기·강도·가장자리 단단함 슬라이더 + 색 섞기 칩 + 브러시 모양 + 펜 필압)이다 — 실제 스트로크 수집·비동기 블렌드 적용은 StudioPage 의
  * onStageDown/onStageMove/onStageUp/applySmudgeStroke 가 담당한다(크롭·마술봉과 동일하게
  * "패널은 상태만 보여주고 캔버스 제스처는 상위가 처리").
  *
@@ -33,8 +33,10 @@ import {
 import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
+import { retouchTips, type BrushInHand } from "./retouch-tip-choice";
 import { SMUDGE_RADIUS_RANGE, SMUDGE_STRENGTH_RANGE } from "./smudge";
 import { StudioRetouchPressureControls } from "./StudioRetouchPressureControls";
+import { StudioRetouchTipControls } from "./StudioRetouchTipControls";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
@@ -50,6 +52,8 @@ export type StudioSmudgePanelProps = {
   strength: number;
   /** 문서 잠금 등 상위 게이트 — 제공되면 패널 전체를 잠그고 복구 안내를 표시한다. */
   disabled?: boolean;
+  /** 그리기에서 고른 브러시. 넘기면 그 모양을 빌려 쓰는 "브러시 모양" 칸이 나온다. */
+  drawingBrush?: BrushInHand;
   onToggleActive: () => void;
   onRadiusChange: (value: number) => void;
   onStrengthChange: (value: number) => void;
@@ -64,6 +68,7 @@ export function StudioSmudgePanel({
   radius,
   strength,
   disabled = false,
+  drawingBrush,
   onToggleActive,
   onRadiusChange,
   onStrengthChange,
@@ -82,6 +87,9 @@ export function StudioSmudgePanel({
     getStudioSmudgeMixSettings,
     getStudioSmudgeMixSettings,
   );
+  // 빌려 온 브러시 모양은 제 가장자리로 그린다. 그동안 가장자리 단단함은 값을 지닌 채 쉰다.
+  const readTip = () => retouchTips.get("smudge");
+  const { shaped } = useSyncExternalStore(retouchTips.subscribe, readTip, readTip);
   // 색 섞기·가장자리 단단함 문구 한 줄. 키가 등록되지 않았으면 같은 키의 한국어 문구를 쓰고, values 는 문구의 {자리}를 채운다.
   const mixText = (key: keyof typeof MIX_KO, values?: Readonly<Record<string, string>>): string =>
     values ? t(key, values, MIX_KO[key]) : t(key, MIX_KO[key]);
@@ -160,10 +168,12 @@ export function StudioSmudgePanel({
         max={STUDIO_SMUDGE_HARDNESS_PERCENT_RANGE.max}
         step={STUDIO_SMUDGE_HARDNESS_PERCENT_RANGE.step}
         value={mixSettings.hardnessPercent}
-        disabled={disabled}
+        disabled={disabled || shaped}
         onChange={(value) => setStudioSmudgeMixSettings({ hardnessPercent: value })}
         readout={`${mixSettings.hardnessPercent}%`}
       />
+
+      {drawingBrush ? <StudioRetouchTipControls tool="smudge" drawingBrush={drawingBrush} hardness={mixSettings.hardnessPercent / 100} disabled={disabled} /> : null}
 
       <StudioRetouchPressureControls tool="smudge" disabled={disabled} />
 

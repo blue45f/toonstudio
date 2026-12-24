@@ -1,5 +1,6 @@
 import { assertStudioAuthoringDocument } from "@toonstudio/contracts/studio-authoring-reader";
 import { parseStudioProceduralSvgSource, studioProceduralSvgRenderUri } from "@toonstudio/contracts/studio-procedural-svg";
+import { followStudioTextEdit } from "../lettering/studio-text-edit-follow";
 import type { El, FrameEl } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 
@@ -14,12 +15,20 @@ function frameShapeIsAffine(before: FrameEl, after: FrameEl): boolean {
   });
 }
 
-/** 래스터 편집 결과로 바뀐 요소가 이전 SVG 원본으로 되돌아가지 않도록 정본 연결만 해제한다. */
+/**
+ * 기록하기 직전에 앞 상태와 견줘 어긋난 것을 바로잡는다.
+ * 래스터 편집 결과로 바뀐 요소는 이전 SVG 원본과의 연결을 끊고, 글이 바뀐 대사는 루비와 구간 서식을 제 글자로 옮긴다.
+ */
 export function normalizeStudioProceduralSourceTransition(previous: readonly El[], next: El[]): El[] {
   const byId = new Map(previous.map((element) => [element.id, element]));
   let changed = false;
   const normalized = next.map((element) => {
     const before = byId.get(element.id);
+    if ((element.type === "text" || element.type === "bubble") && (before?.type === "text" || before?.type === "bubble")) {
+      const followed = followStudioTextEdit(before, element);
+      if (followed !== element) changed = true;
+      return followed;
+    }
     if (element.type === "frame" && before?.type === "frame" && element.editableFrame && before.editableFrame
       && JSON.stringify(element.editableFrame) === JSON.stringify(before.editableFrame)
       && JSON.stringify(element.points) !== JSON.stringify(before.points) && !frameShapeIsAffine(before, element)) {

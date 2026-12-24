@@ -13,6 +13,9 @@ import {
   type DialogueElementLike,
   type DialoguePageLike,
 } from "./studio-dialogue-batch";
+import { followStudioTextEdit, joinStudioTextMarks, sliceStudioTextMarks, type StudioTextMarks } from "./studio-text-edit-follow";
+
+import type { BubbleEl, TextEl } from "../studio-element-model";
 
 export type DialogueSplitRequest = {
   pageId: string;
@@ -72,6 +75,17 @@ function transferPlacement(
   };
 }
 
+/** 패널에서 고치던 글로 바꾼 대사. 루비와 구간 서식도 제 글자를 따라간다. */
+function withDraftText(element: DialogueElementLike, text: string): StudioTextMarks {
+  const dialogue = element as unknown as TextEl | BubbleEl;
+  return followStudioTextEdit(dialogue, { ...dialogue, text });
+}
+
+/** 한 번이라도 붙인 적이 있는 것만 적는다. 없던 속성을 새로 만들지 않는다. */
+function marksOf(marks: StudioTextMarks, ...sources: readonly StudioTextMarks[]): StudioTextMarks {
+  return Object.fromEntries(Object.entries(marks).filter(([key, value]) => value !== undefined || sources.some((source) => Object.hasOwn(source, key))));
+}
+
 /** 커서 위치에서 대사 요소를 둘로 나누고 두 번째 요소를 바로 뒤에 삽입한다. */
 export function splitDialogueElement(
   pages: readonly DialoguePageLike[],
@@ -105,12 +119,14 @@ export function splitDialogueElement(
       return page;
     }
 
-    const first = { ...source, text: firstText };
+    const drafted = withDraftText(source, request.text);
+    const first = { ...source, text: firstText, ...marksOf(sliceStudioTextMarks(drafted, request.text, 0, offset), drafted) };
     const second = {
       ...source,
       ...splitPlacement(source),
       id: request.newElementId,
       text: secondText,
+      ...marksOf(sliceStudioTextMarks(drafted, request.text, offset, request.text.length), drafted),
     };
     const elements = [...page.elements];
     elements.splice(sourceIndex, 1, first, second);
@@ -152,11 +168,14 @@ export function mergeDialogueWithNext(
   const text = authoredCurrentText && following.text
     ? `${authoredCurrentText}\n${following.text}`
     : authoredCurrentText || following.text;
+  const ahead = text.slice(0, text.length - following.text.length);
+  const drafted = withDraftText(current, authoredCurrentText), appended = following as StudioTextMarks;
+  const marks = marksOf(joinStudioTextMarks(drafted, ahead, appended, following.text), drafted, appended);
   return pages.map((candidate) => {
     if (candidate.id !== pageId) return candidate;
     const elements = candidate.elements
       .filter((element) => element.id !== following.id)
-      .map((element) => (element.id === current.id ? { ...element, text } : element));
+      .map((element) => (element.id === current.id ? { ...element, text, ...marks } : element));
     return { ...candidate, elements };
   });
 }

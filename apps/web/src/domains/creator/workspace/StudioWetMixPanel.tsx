@@ -14,6 +14,7 @@
  *
  * 완전히 controlled — 내부 비즈니스 상태 없음(StudioSmudgePanel/StudioDodgeBurnPanel 과 동일
  * 관례). 문서가 잠기면 disabled 로 패널 전체를 잠근다.
+ * 브러시 모양과 펜 필압만은 붓마다 기억하는 설정이라 각 칸이 저장소를 직접 읽고 쓴다.
  *
  * "섞는 방식"(RGB 평균·분광 물감·잠재 안료·빨노파 색상환)은 mixModel/onMixModelChange 를 넘기면 그 값을 쓰고,
  * 생략하면 `brush/studio-wet-mix-model` 의 탭 단위 선택을 직접 읽고 쓴다(호스트가 획을 보낼 때 같은 값을 읽는다).
@@ -57,7 +58,9 @@ import { RebelleGravityCompassSvg } from "../brush/StudioRebelleVisualWidgets";
 import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
+import { retouchTips, type BrushInHand } from "./retouch-tip-choice";
 import { StudioRetouchPressureControls } from "./StudioRetouchPressureControls";
+import { StudioRetouchTipControls } from "./StudioRetouchTipControls";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
@@ -81,6 +84,8 @@ export type StudioWetMixPanelProps = {
   paintColor: string;
   /** 대상 없음/잠금 등 상위 게이트 — 모든 컨트롤을 비활성화한다. */
   disabled?: boolean;
+  /** 그리기에서 고른 브러시. 넘기면 그 모양을 빌려 쓰는 "브러시 모양" 칸이 나온다. */
+  drawingBrush?: BrushInHand;
   onToggleActive: () => void;
   onRadiusChange: (value: number) => void;
   onStrengthChange: (value: number) => void;
@@ -120,6 +125,7 @@ export function StudioWetMixPanel({
   hardness,
   paintColor,
   disabled = false,
+  drawingBrush,
   onToggleActive,
   onRadiusChange,
   onStrengthChange,
@@ -153,6 +159,9 @@ export function StudioWetMixPanel({
     getStudioRebelleEnvironment,
     getStudioRebelleEnvironment,
   );
+  // 빌려 온 브러시 모양은 제 가장자리로 그린다. 그동안 가장자리 단단함은 값을 지닌 채 쉰다.
+  const readTip = () => retouchTips.get("wet-mix");
+  const { shaped } = useSyncExternalStore(retouchTips.subscribe, readTip, readTip);
   const [tiltOpen, setTiltOpen] = useState(false);
 
   return (
@@ -251,13 +260,15 @@ export function StudioWetMixPanel({
         max={WET_MIX_HARDNESS_RANGE.max}
         step={WET_MIX_HARDNESS_RANGE.step}
         value={hardness}
-        disabled={disabled}
+        disabled={disabled || shaped}
         onChange={onHardnessChange}
         readout={`${Math.round(hardness * 100)}%`}
       />
       <p className="text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
         {text("studio.wetMix.blendHint")}
       </p>
+
+      {drawingBrush ? <StudioRetouchTipControls tool="wet-mix" drawingBrush={drawingBrush} hardness={hardness} disabled={disabled} /> : null}
 
       <StudioRetouchPressureControls tool="wet-mix" disabled={disabled} />
 

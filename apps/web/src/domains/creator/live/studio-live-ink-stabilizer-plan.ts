@@ -1,7 +1,7 @@
 import { applyStabilizer } from "@toonstudio/studio-brush-platform";
 
 import { selectStabilizerBackend } from "../../../../../../packages/studio-brush-platform/src/stabilizer-provider";
-import { studioStrokeRouteBrushFamilyKey } from "../brush/studio-stroke-route-tournament";
+import { studioStrokeRouteBrushFamilyKey } from "../brush/studio-stroke-route-identity";
 
 import type { StudioLiveInkBackendDecision } from "./studio-live-ink-backend";
 import type { StudioLiveInkRolloutDecision } from "./studio-live-ink-rollout";

@@ -2,6 +2,7 @@ import type { StudioLineNodeLike, StudioReadonlyRef, StudioRectNodeLike } from "
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { StudioAdvancedFillPreview } from "../fill/advanced-fill-preview";
 import type { StudioAdvancedFillSettings } from "../fill/advanced-fill-settings";
+import { fillText } from "../fill/advanced-fill-text";
 import type { ColorRangeSample } from "../studio-color-range";
 import type { ColorDropSession } from "../studio-colordrop-gesture";
 import { bindStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
@@ -400,7 +401,7 @@ export function runStudioCancelAdvancedFillColorDropPreview({
   advancedFillColorDropPreviewToleranceRef.current = null;
   if (hadPreviewWork) {
     setAdvancedFillPreview(null);
-    setAdvancedFillStatus("드래그가 취소되어 원래 허용 오차로 돌아갔어요.");
+    setAdvancedFillStatus(fillText("드래그가 취소되어 원래 허용 오차로 돌아갔어요.", "Drag canceled. The tolerance is back to where it was."));
   }
 }
 

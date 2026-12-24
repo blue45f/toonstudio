@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type BrowserContext, type Frame, type Locator, type Page, type Request as BrowserRequest, type TestInfo } from "@playwright/test";
 
 import { createMarketCartRecords, installMarketCartApi } from "./market-cart-api";
-import { assessOpaqueTextContrastEvidence, collectOpaqueTextContrastEvidence } from "./market-cart-contrast-proof";
+import { assessOpaqueTextContrastEvidence, assessSelectArrowContrastEvidence, collectOpaqueTextContrastEvidence } from "./market-cart-contrast-proof";
 
 interface TrackedRequest {
   readonly startedAt: number;
@@ -315,7 +315,9 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
     return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none"
       && image.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !image.closest("[hidden]");
   }).every((image) => image.complete));
-  const facts = await page.evaluate((scopes) => {
+  const facts = await page.evaluate(async (scopes) => {
+    // 처음 기다린 뒤에 그려진 글자가 다른 글꼴 조각을 새로 부를 수 있어, 읽기 직전에 한 번 더 기다린다.
+    await document.fonts.ready;
     const visible = (element: Element) => {
       const box = element.getBoundingClientRect();
       const style = getComputedStyle(element);
@@ -359,24 +361,31 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]);
   for (const selector of selectors) builder = builder.include(selector);
   const accessibility = await builder.analyze();
-  // 불투명 본문 뒤 SVG만 다른 경우의 대비를 별도 증명한다. 원본 axe 미판정은 그대로 보존한다.
-  const candidateNodes = accessibility.incomplete.filter((rule) => rule.id === "color-contrast")
-    .flatMap((rule) => rule.nodes).filter((node) => node.target.length === 1 && typeof node.target[0] === "string"
-      && node.all.length === 0 && node.none.length === 0 && node.any.length > 0
-      && node.any.every((check) => check.id === "color-contrast" && check.data?.messageKey === "elmPartiallyObscuring"));
-  const candidateSelectors = candidateNodes.flatMap((node) => typeof node.target[0] === "string" ? [node.target[0]] : []);
-  const contrastProofs: { evidence: Awaited<ReturnType<typeof collectOpaqueTextContrastEvidence>>[number];
-    assessment: ReturnType<typeof assessOpaqueTextContrastEvidence> }[] = [];
+  // 불투명 본문 뒤 SVG만 다르거나 선택 상자 여백에 화살표만 있는 경우를 따로 증명한다. 원본 axe 미판정은 그대로 보존한다.
+  const assessors = new Map<unknown, typeof assessOpaqueTextContrastEvidence | typeof assessSelectArrowContrastEvidence>([
+    ["elmPartiallyObscuring", assessOpaqueTextContrastEvidence], ["bgImage", assessSelectArrowContrastEvidence],
+  ]);
+  const candidates = accessibility.incomplete.filter((rule) => rule.id === "color-contrast").flatMap((rule) => rule.nodes).flatMap((node) => {
+    const [selector] = node.target; const messageKey: unknown = node.any[0]?.data?.messageKey;
+    const assess = assessors.get(messageKey);
+    return assess && node.target.length === 1 && typeof selector === "string" && node.all.length === 0 && node.none.length === 0
+      && node.any.every((check) => check.id === "color-contrast" && check.data?.messageKey === messageKey) ? [{ node, selector, messageKey, assess }] : [];
+  });
+  const contrastProofs: { messageKey: unknown; evidence: Awaited<ReturnType<typeof collectOpaqueTextContrastEvidence>>[number];
+    assessment: ReturnType<typeof assessOpaqueTextContrastEvidence> | ReturnType<typeof assessSelectArrowContrastEvidence> }[] = [];
   const contrastProofErrors: string[] = [];
   try {
-    const contrastEvidence = await page.evaluate(collectOpaqueTextContrastEvidence, [...new Set(candidateSelectors)]);
-    for (const evidence of contrastEvidence) contrastProofs.push({ evidence, assessment: assessOpaqueTextContrastEvidence(evidence) });
+    const contrastEvidence = await page.evaluate(collectOpaqueTextContrastEvidence, [...new Set(candidates.map((candidate) => candidate.selector))]);
+    for (const evidence of contrastEvidence) {
+      for (const [messageKey, assess] of new Map(candidates.filter((candidate) => candidate.selector === evidence.selector)
+        .map((candidate) => [candidate.messageKey, candidate.assess]))) contrastProofs.push({ messageKey, evidence, assessment: assess(evidence) });
+    }
   } catch (error) {
     // 증명 도구 오류도 원본 axe·화면을 남긴 후 실패시킨다.
     contrastProofErrors.push(error instanceof Error ? error.message : String(error));
   }
-  const resolvedNodes = new Set(candidateNodes.filter((node) => contrastProofs.some((proof) =>
-    proof.evidence.selector === node.target[0] && proof.assessment.passed)));
+  const resolvedNodes = new Set(candidates.filter((candidate) => contrastProofs.some((proof) => proof.messageKey === candidate.messageKey
+    && proof.evidence.selector === candidate.selector && proof.assessment.passed)).map((candidate) => candidate.node));
   const unresolved = accessibility.incomplete.map((rule) => ({ ...rule, nodes: rule.nodes.filter((node) => !resolvedNodes.has(node)) }))
     .filter((rule) => rule.nodes.length > 0);
   const screenshot = info.outputPath(label + ".png");
@@ -399,4 +408,20 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
   expect(contrastProofErrors, "독립 대비 증명 도구 오류").toEqual([]);
   expect(accessibility.violations).toEqual([]);
   expect(unresolved, "독립 대비 증명으로 해결하지 못한 axe 미판정").toEqual([]);
+}
+
+/** 증명이 실패할 수도 있는지 확인한다. 같은 상자의 글자만 가리면, 클릭을 통과시키는 장식이라도 거절해야 한다. */
+export async function expectCoveredSelectRefused(page: Page, selector: string): Promise<void> {
+  for (const pointerEvents of ["auto", "none"]) {
+    const cover = await page.locator(selector).evaluateHandle((select, events) => {
+      const box = select.getBoundingClientRect(); const node = document.createElement("i");
+      node.style.cssText = `position:fixed;z-index:9999;left:${box.left + 8}px;top:${box.top + 8}px;width:24px;height:${box.height - 16}px;`
+        + `background:black;pointer-events:${events}`;
+      return document.body.appendChild(node);
+    }, pointerEvents);
+    const [evidence] = await page.evaluate(collectOpaqueTextContrastEvidence, [selector]);
+    await cover.evaluate((node) => node.remove());
+    expect(evidence?.select?.above, `글자를 덮은 요소(pointer-events: ${pointerEvents})`).toEqual(["i"]);
+    expect(assessSelectArrowContrastEvidence(evidence).passed).toBe(false);
+  }
 }

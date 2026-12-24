@@ -41,7 +41,7 @@ function readStylePatch(value: unknown): Partial<TextEl> | null {
     const value = fields[key];
     if (typeof value === "string") patch[key] = value;
   }
-  for (const key of ["strokeWidth", "letterSpacing", "lineHeight", "baselineShift"] as const) {
+  for (const key of ["strokeWidth", "letterSpacing", "lineHeight", "baselineShift", "textHorizontalRatio", "textVerticalRatio"] as const) {
     const value = fields[key];
     if (typeof value === "number" && Number.isFinite(value)) patch[key] = value;
   }

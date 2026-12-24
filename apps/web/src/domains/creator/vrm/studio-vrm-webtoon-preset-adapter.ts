@@ -9,6 +9,8 @@ import { Vector3 } from "three";
 
 import { convertWebtoonPresetToMannequinPose, resolveWebtoonPresetGroundSpec } from "../scene-3d/studio-webtoon-pose-mannequin-adapter";
 import { restStudioVrmBodyOnFloor } from "./studio-vrm-body-on-floor";
+import { putStudioVrmHandsOnBody } from "./studio-vrm-hand-on-body";
+import { restStudioVrmHands } from "./studio-vrm-hand-rest";
 import { moveStudioVrmLimbEnd } from "./studio-vrm-limb-end";
 import { studioVrmPoseFromMannequin } from "./studio-vrm-mannequin-pose";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
@@ -16,6 +18,8 @@ import { applyPoserVisualState } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
 
+import type { StudioVrmHandOnBody } from "./studio-vrm-hand-on-body";
+import type { StudioVrmHandRest } from "./studio-vrm-hand-rest";
 import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { StudioVrmUserIkEffector } from "./studio-vrm-user-ik";
 import type { CharacterFullBodyPosePreset } from "../scene-3d/studio-3d-advanced-poses-library";
@@ -25,6 +29,22 @@ import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 const HEAD_UNIT_M = 0.23;
 /** 데생 인형의 어깨너비 절반을 팔(어깨~손목) 길이로 나눈 값. */
 const MANNEQUIN_HALF_SHOULDER_PER_ARM = 0.338;
+
+/** 손을 몸에 얹는 포즈. `at`은 적힌 각도로는 손이 몸을 뚫고 지나가 새로 놓을 자리이고, `rests`는 살갗에 꼭 맞출 손이다. */
+interface HandsOnBody {
+  readonly at?: readonly StudioVrmHandOnBody[];
+  readonly rests: readonly StudioVrmHandRest[];
+}
+
+const HANDS_ON_BODY: Readonly<Record<string, HandsOnBody>> = {
+  // 오른손은 가슴에 얹고, 왼손은 세운 무릎을 덮는다.
+  "dramatic-knight-oath": {
+    at: [{ hand: "leftHand", spot: "knee", wrist: [0.07, 0.9, -0.2] }],
+    rests: [{ hand: "rightHand", on: "chest" }, { hand: "leftHand", on: "knee" }],
+  },
+  // 숙인 머리를 두 손이 받친다.
+  "sitting-desk-slump": { rests: [{ hand: "rightHand", on: "head" }, { hand: "leftHand", on: "head" }] },
+};
 
 /** 뛰거나 떠 있는 포즈에서 몸의 가장 낮은 곳과 바닥 사이(m). 나머지 포즈는 0이다. */
 export function webtoonPresetClearanceM(preset: Pick<CharacterFullBodyPosePreset, "id">): number {
@@ -58,7 +78,7 @@ function placeHandsForShoulders(vrm: VRM, bones: PoseBoneMap, lockedBones: reado
   return placed;
 }
 
-/** 옮긴 포즈를 캐릭터의 몸에 맞춘다. 바닥에 대기로 적힌 발과 손은 함께 바닥에 붙인다. 잠근 관절은 그대로 둔다. */
+/** 옮긴 포즈를 캐릭터의 몸에 맞춘다. 바닥에 대기로 적힌 발과 손은 함께 바닥에 붙이고, 몸에 얹는 손은 살갗에 맞춘다. 잠근 관절은 그대로 둔다. */
 export function fitWebtoonPoseToStudioVrm(
   vrm: VRM,
   preset: Pick<CharacterFullBodyPosePreset, "id">,
@@ -67,11 +87,14 @@ export function fitWebtoonPoseToStudioVrm(
 ): PoseBoneMap {
   const bones = placeHandsForShoulders(vrm, pose.bones, lockedBones);
   const { support, contacts } = resolveWebtoonPresetGroundSpec(preset);
-  if (!contacts) return bones;
-  const ends = contacts.filter((region): region is StudioVrmUserIkEffector => Object.hasOwn(STUDIO_VRM_USER_IK_CHAINS, region));
-  return restStudioVrmBodyOnFloor(vrm, { ...pose, bones }, lockedBones, {
+  const ends = contacts?.filter((region): region is StudioVrmUserIkEffector => Object.hasOwn(STUDIO_VRM_USER_IK_CHAINS, region)) ?? [];
+  const grounded = contacts ? restStudioVrmBodyOnFloor(vrm, { ...pose, bones }, lockedBones, {
     // 두 무릎만 적힌 자세도 발등은 바닥에 닿는다.
     ends: ends.length > 0 ? ends : undefined,
     standing: support === "standing" || support === "seated",
-  });
+  }) : bones;
+  const onBody = Object.hasOwn(HANDS_ON_BODY, preset.id) ? HANDS_ON_BODY[preset.id] : undefined;
+  if (!onBody) return grounded;
+  const placed = onBody.at ? putStudioVrmHandsOnBody(vrm, { ...pose, bones: grounded }, onBody.at, lockedBones) : grounded;
+  return restStudioVrmHands(vrm, { ...pose, bones: placed }, onBody.rests, lockedBones);
 }

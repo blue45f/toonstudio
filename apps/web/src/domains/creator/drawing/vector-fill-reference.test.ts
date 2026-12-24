@@ -191,6 +191,19 @@ describe("planStudioAdvancedFillVectorTarget", () => {
     expect(second.target.id).toBe(first.target.id);
   });
 
+  it("같은 선화를 다시 칠하면 앞의 색 레이어와 다른 id를 쓴다", () => {
+    const first = planStudioAdvancedFillVectorTarget(input([draw("line")]));
+    if (!first.ok) throw new Error(first.code);
+    const color = {
+      id: first.target.id, type: "image", src: "data:image/png;base64,AA==",
+      x: 0, y: 0, width: 100, height: 100, rotation: 0,
+    } as unknown as Parameters<typeof input>[0][number];
+    const again = planStudioAdvancedFillVectorTarget(input([color, draw("line")]));
+    if (!again.ok) throw new Error(again.code);
+    expect(again.target.id).toBe(`${first.target.id}-2`);
+    expect(again.target.sourceFingerprint).toBe(first.target.sourceFingerprint);
+  });
+
   it("changes the source fingerprint when visible brush geometry changes", () => {
     const first = planStudioAdvancedFillVectorTarget(input([draw("line")]));
     const second = planStudioAdvancedFillVectorTarget(input([draw("line", { strokeWidth: 9 })]));

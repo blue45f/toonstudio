@@ -1,7 +1,7 @@
 {
   "name": "툰스튜디오 드로잉 · ToonStudio Draw",
   "short_name": "툰드로잉",
-  "description": "작품 보관함에서 원고를 열고 웹과 같은 도구로 그립니다.",
+  "description": "앱을 열면 바로 캔버스가 나옵니다. 도구는 웹과 같습니다.",
   "lang": "ko-KR",
   "categories": [
     "graphics_design",
@@ -55,7 +55,7 @@
     {
       "name": "드로잉 스튜디오",
       "short_name": "드로잉",
-      "description": "작품 보관함에서 원고 열기",
+      "description": "캔버스를 바로 열고 그리기",
       "url": "/studio?drawingShell=app&uiMode=focus&startTool=draw"
     },
     {

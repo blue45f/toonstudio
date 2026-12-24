@@ -1,6 +1,7 @@
 import { carryStudioFill } from "./studio-fill-layer";
 
-interface PageLike<Element> { readonly id: string; readonly elements: Element[] }
+type Layers = readonly { readonly id: string }[];
+interface PageLike<Element> { readonly id: string; readonly elements: Element[]; readonly groups?: Layers }
 
 interface StudioDocumentCommits<Element, Page extends PageLike<Element>, Patch, PageOptions> {
   readonly commit: (next: Element[], patch?: Patch, pageId?: string) => boolean;
@@ -12,7 +13,7 @@ interface StudioDocumentCommits<Element, Page extends PageLike<Element>, Patch, 
  * 채우기는 «적용»을 누르기 전까지 미리보기라서, 원고가 바뀌면 사라진다.
  * 다른 편집이 들어오면 채운 색을 먼저 원고에 넣고, 그 편집을 채운 원고 위에 얹는다. 되돌리기는 따로따로 된다.
  */
-export function settleStudioFillBeforeCommits<Element extends { readonly id: string }, Page extends PageLike<Element>, Patch, PageOptions>(
+export function settleStudioFillBeforeCommits<Element extends { readonly id: string; readonly groupId?: string }, Page extends PageLike<Element>, Patch extends { readonly groups?: Layers }, PageOptions>(
   commits: StudioDocumentCommits<Element, Page, Patch, PageOptions>,
   fill: {
     readonly pending: () => boolean;
@@ -28,12 +29,12 @@ export function settleStudioFillBeforeCommits<Element extends { readonly id: str
     const before = elements();
     fill.settle();
     const after = elements();
-    return (next: Element[]) => carryStudioFill(next, before, after);
+    return (next: Element[], layers?: Layers) => carryStudioFill(next, before, after, layers);
   };
   return {
     commit: (next, patch, pageId) => {
       const carry = settled();
-      return commits.commit(carry && (pageId ?? fill.pageId) === fill.pageId ? carry(next) : next, patch, pageId);
+      return commits.commit(carry && (pageId ?? fill.pageId) === fill.pageId ? carry(next, patch?.groups) : next, patch, pageId);
     },
     commitCoalesced: (next, key) => {
       const carry = settled();
@@ -41,7 +42,7 @@ export function settleStudioFillBeforeCommits<Element extends { readonly id: str
     },
     commitPages: (next, options) => {
       const carry = settled();
-      return commits.commitPages(carry ? next.map((page) => (page.id === fill.pageId ? { ...page, elements: carry(page.elements) } : page)) : next, options);
+      return commits.commitPages(carry ? next.map((edited) => (edited.id === fill.pageId ? { ...edited, elements: carry(edited.elements, edited.groups ?? []) } : edited)) : next, options);
     },
   };
 }

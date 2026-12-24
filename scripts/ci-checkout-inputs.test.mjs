@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { parse } from "yaml";
 import { assertTrackedDocumentInputs, fixtureGitEnvironment, sparsePatterns } from "./ci-checkout-test-helpers.mjs";
+import { executionTargetsByShard } from "./ci-core-regression-shards-impl.mjs";
+import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 import { assertCompleteCoverage, parseArguments, partitionFiles } from "./typecheck-shards.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -393,6 +395,44 @@ test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본�
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
+});
+
+test("회귀 묶음은 시험이 불러오는 캐릭터를 모두 내려받는다", async () => {
+  // 저장소를 다 받은 곳에서는 통과하고 CI에서만 파일이 없어 실패하는 시험을 미리 찾는다.
+  const workflow = suiteSource("ci");
+  const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
+  const vrm = "apps/web/public/vrm/";
+  const tracked = new Set(execFileSync("git", ["ls-files", "--", vrm], { cwd: root, encoding: "utf8" }).split("\n"));
+  const loader = "/studio-vrm-bundled-character.test-fixture.ts";
+  // 시험과 그 시험이 가져오는 도우미. 도우미가 정한 캐릭터도 시험이 읽는 입력이다.
+  const sources = async (file, seen = new Map()) => {
+    if (seen.has(file)) return seen;
+    seen.set(file, await fs.readFile(path.join(root, file), "utf8"));
+    for (const [, name] of seen.get(file).matchAll(/from "(\.[^"]+\.test-fixture)"/gu)) {
+      const next = [".ts", ".tsx"].map((extension) => path.join(path.dirname(file), name + extension))
+        .find((candidate) => existsSync(path.join(root, candidate)));
+      if (next) await sources(next, seen);
+    }
+    return seen;
+  };
+  const missing = new Set();
+  let readers = 0;
+  for (const [shard, targets] of Object.entries(executionTargetsByShard())) {
+    const received = new Set(sparsePatterns(block, { shard }));
+    for (const test of resolveRequiredTargets(targets, { cwd: root })) {
+      const read = await sources(test);
+      if (![...read.keys()].some((file) => file.endsWith(loader))) continue;
+      readers += 1;
+      for (const [file, source] of read) {
+        assert.doesNotMatch(source, /`[^`\n]*\$\{[^`\n]*\.vrm`/u, `${file}: 불러올 캐릭터의 파일 이름을 그대로 적어야 합니다.`);
+        for (const [, name] of source.matchAll(/"([\w/-]+\.vrm)"/gu)) {
+          if (tracked.has(vrm + name) && !received.has(`/${vrm}${name}`)) missing.add(`${shard}: ${name} (${file})`);
+        }
+      }
+    }
+  }
+  assert(readers > 10, "공용 도우미로 캐릭터를 불러오는 시험을 찾지 못했습니다.");
+  assert.deepEqual([...missing], [], "ci.yml의 최초 체크아웃 목록에 캐릭터를 더해야 합니다.");
 });
 
 test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 퇴역한 mcp-free-v1 의존이 없음을 확인한다", async () => {

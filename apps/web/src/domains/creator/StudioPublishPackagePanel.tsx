@@ -18,7 +18,6 @@ import {
   XCircle,
 } from "lucide-react";
 import {
-  useEffect,
   useId,
   useRef,
   useState,
@@ -57,6 +56,7 @@ import {
   STUDIO_REVIEW_PDF_PROFILES,
   type StudioReviewPdfProfileId,
 } from "./review/review-pdf-profile";
+import { useStudioDialogFocus } from "./workspace/useStudioDialogFocus";
 
 export interface StudioPublishPackagePanelProps {
   open: boolean;
@@ -162,19 +162,6 @@ const ICON_BUTTON_CLASS =
   "grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const VISIBLE_ISSUE_LIMIT = 200;
 const VISIBLE_ARTIFACT_LIMIT = 250;
-
-function focusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter(
-    (element) =>
-      !element.hasAttribute("hidden") &&
-      element.getAttribute("aria-hidden") !== "true" &&
-      element.offsetParent !== null
-  );
-}
 
 function formatBytes(value: number | undefined): string {
   if (value === undefined) return "용량 미확인";
@@ -423,47 +410,7 @@ export function StudioPublishPackagePanel({
   const selectedThumbnailSlots = new Set(settings.requestedThumbnailSlots);
   const activeTabIndex = TABS.indexOf(activeTab);
 
-  useEffect(() => {
-    if (!open || typeof globalThis.document === "undefined") return;
-    const body = globalThis.document.body;
-    const previousOverflow = body.style.overflow;
-    const previousFocus = globalThis.document.activeElement as HTMLElement | null;
-    body.style.overflow = "hidden";
-    const frame = globalThis.requestAnimationFrame(() => dialogRef.current?.focus());
-
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = focusableElements(dialogRef.current);
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialogRef.current.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (!first || !last) return;
-      if (event.shiftKey && globalThis.document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && globalThis.document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      globalThis.cancelAnimationFrame(frame);
-      globalThis.removeEventListener("keydown", onKeyDown);
-      body.style.overflow = previousOverflow;
-      previousFocus?.focus?.();
-    };
-  }, [open, onClose]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   if (!open || typeof globalThis.document === "undefined") return null;
 

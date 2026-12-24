@@ -9,6 +9,7 @@ import { BUBBLE_MERGE_MIN_COUNT, bubbleMergeUnavailableReason } from "../letteri
 import { applyDialogueFormatPatch, convertTextElementsToBubbles } from "../lettering/studio-dialogue-format";
 import { applyDialogueRubySpan, clearDialogueRubyRange } from "../lettering/studio-dialogue-ruby";
 import { mergeDialogueWithNext, splitDialogueElement, transferDialogueElement } from "../lettering/studio-dialogue-structure";
+import { studioTextNeedsEditDialog } from "../lettering/studio-text-edit-surface";
 import {
   resolveStudioBrushPresetOperation,
 } from "../brush/brush";
@@ -27,6 +28,7 @@ import {
 import { stepStudioViewZoom, toggleStudioCanvasWheelMode } from "../studio-view-controls";
 
 import { studioCanvasCursorClassName, studioCanvasViewportCursorClassName } from "./studio-canvas-cursor";
+import { isStudioCanvasToolArmed } from "./studio-canvas-element-selection";
 import { isStudioMarqueeRelease } from "./studio-marquee-press";
 import {
   recordStudioHotPathRender,
@@ -372,13 +374,10 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     setCurrentPageId(pageId);
     setSelectedId(elId);
   }
-  // 텍스트 인라인 편집 — canvasFlipH(좌우 반전 미리보기)나 세로쓰기 요소는 캔버스 실시간 오버레이가
-  // 안전하게 다룰 수 없어(StudioTextEditOverlay 상단 주석 참고) 예전 중앙 모달로 폴백한다.
+  // 화면을 뒤집거나 돌려 보는 중이거나 글자 하나로 그리지 않는 요소는 캔버스 위에서 고칠 수 없어 편집 창을 연다.
   const editingTarget = editing?.pendingText ?? (editing ? elementById.get(editing.id) : null);
-  const editingVertical = !!editingTarget &&
-    (editingTarget.type === "text" || editingTarget.type === "bubble") && !!editingTarget.vertical;
   const editingFallbackToModal = !!editingTarget && (
-    !!editing?.pendingText || canvasFlipH || canvasRotation !== 0 || editingVertical
+    !!editing?.pendingText || canvasFlipH || canvasRotation !== 0 || studioTextNeedsEditDialog(editingTarget)
   );
   // 핫패스 탈React 계약의 런타임 계측점 — StudioPage 와 같은 규약(의존성 없는 effect 이므로
   // 실제 렌더된 커밋만 센다). 하네스가 싱크를 심지 않으면 no-op 이다.
@@ -396,6 +395,9 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     || layerMaskPaintArmed
     || filterMaskPaintArmed
     || quickMaskArmed;
+  // 손잡이가 남아 있으면 작은 그림은 손잡이에 다 덮이고, 가장자리에서 시작한 자르기나 영역 선택이
+  // 크기 조절로 바뀐다. 그래서 도구를 든 동안에는 선택 손잡이를 내린다.
+  const canvasToolArmed = isStudioCanvasToolArmed(props);
   const canvasCursorInput = {
     tool,
     drawMode,
@@ -617,24 +619,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     if (
       canvasInteractionBlocked ||
       tool !== "select" ||
-      commentPinArmed ||
-      eyedropperActive ||
-      advancedFillArmed ||
-      pixelToolArmed ||
-      cropArmed ||
-      smudgeArmed ||
-      dodgeBurnArmed ||
-      wetMixArmed ||
-      liquifyArmed ||
-      panelSplitArmed ||
-      nodeEditArmed ||
-      healCloneArmed ||
-      layerMaskPaintArmed ||
-      filterMaskPaintArmed ||
-      quickMaskArmed ||
-      historyBrushArmed ||
-      bubbleShapeArmed ||
-      puppetWarpArmed
+      canvasToolArmed
     ) {
       return;
     }
@@ -660,24 +645,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
       isStudioMarqueeRelease(event) ||
       canvasInteractionBlocked ||
       tool !== "select" ||
-      commentPinArmed ||
-      eyedropperActive ||
-      advancedFillArmed ||
-      pixelToolArmed ||
-      cropArmed ||
-      smudgeArmed ||
-      dodgeBurnArmed ||
-      wetMixArmed ||
-      liquifyArmed ||
-      panelSplitArmed ||
-      nodeEditArmed ||
-      healCloneArmed ||
-      layerMaskPaintArmed ||
-      filterMaskPaintArmed ||
-      quickMaskArmed ||
-      historyBrushArmed ||
-      bubbleShapeArmed ||
-      puppetWarpArmed
+      canvasToolArmed
     ) {
       return;
     }
@@ -716,6 +684,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     cancelSingleObjectDragLayer,
     canvasCursorClassName,
     canvasSelectionEls,
+    canvasToolArmed,
     clearDialogueRuby,
     completeSelectionGroup,
     convertDialogueTextToBubble,
@@ -735,7 +704,6 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     narrowCanvasSelectionOnRelease,
     patchEl,
     patchElementAfterDragRestore,
-    precisionBrushArmed,
     selectionLockState,
     selectionMutationDisabledReason,
     selectionRotatable,

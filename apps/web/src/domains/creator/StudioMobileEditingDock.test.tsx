@@ -136,7 +136,8 @@ vi.mock("./workspace/chrome-tool-buttons", () => ({
     </button>
   ),
 }));
-vi.mock("./studio-page-lazy-ui", () => ({
+vi.mock("./studio-page-lazy-ui", async () => ({
+  StudioColorPopoverContent: (await import("./StudioColorPopover")).StudioColorPopover,
   StudioBrushLibraryPanel: () => null,
   StudioBrushStudio: () => null,
   StudioShapePickerGrid: () => null,
@@ -630,7 +631,7 @@ describe("StudioMobileEditingDock", () => {
     }
   });
 
-  it("keeps primary, secondary, swap and canvas sampling connected inside the color controls", () => {
+  it("keeps primary, secondary, swap and canvas sampling connected inside the color controls", async () => {
     const onPrimaryChange = vi.fn();
     const onSecondaryChange = vi.fn();
     const onRequestSample = vi.fn();
@@ -654,6 +655,45 @@ describe("StudioMobileEditingDock", () => {
     expect(onSecondaryChange).toHaveBeenCalledWith("#112233");
     fireEvent.click(within(controls).getByRole("button", { name: "캔버스 스포이드" }));
     expect(onRequestSample).toHaveBeenCalledWith(expect.any(Function));
+    // 색 창이 남아 있으면 첫 누름은 창을 닫는 데 쓰이고 색은 두 번째 누름에야 뽑힌다.
+    const color = screen.getByRole("button", { name: "브러시 색상" });
+    expect(color.getAttribute("aria-expanded")).toBe("false");
+    await waitFor(() => expect(document.activeElement).toBe(color));
+  });
+
+  it("색 창 위에 뜬 주 색 창에서 스포이드를 켜도 초점이 '브러시 색상' 단추로 돌아온다", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 844);
+    // jsdom은 잠긴(inert) 화면에도 초점을 준다. 브라우저처럼 막아야 초점이 문서로 떨어지는 순서가 드러난다.
+    const focus = HTMLElement.prototype.focus;
+    const focusSpy = vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement, options) {
+      if (!this.closest("[inert]")) focus.call(this, options);
+    });
+    try {
+      const onRequestSample = vi.fn();
+      render(
+        <StudioColorWorkspaceProvider value={{
+          ownerKey: "mobile-doc", selectionKey: "", primary: "#112233", secondary: "#abcdef",
+          elements: [], pinned: false, isMobile: true, onPrimaryChange: vi.fn(), onSecondaryChange: vi.fn(),
+          onPinnedChange: vi.fn(), onRevealDock: vi.fn(), onBeforePopupOpen: vi.fn(), onRequestSample,
+        }}>
+          <StudioMobileEditingDock {...createProps({ isMobile: true, color: "#112233" })} />
+        </StudioColorWorkspaceProvider>,
+      );
+      const color = screen.getByRole("button", { name: "브러시 색상" });
+      fireEvent.click(color);
+      fireEvent.click(screen.getByRole("button", { name: "주 색" }));
+      const pick = await screen.findByRole("button", { name: "캔버스에서 정밀 색 가져오기" });
+      pick.focus();
+      fireEvent.click(pick);
+      expect(onRequestSample).toHaveBeenCalledWith(expect.any(Function));
+      // 주 색 창은 닫히면서 자기를 연 단추로 초점을 돌리는데, 그 단추는 함께 닫힌 색 창 안에 있다.
+      await waitFor(() => expect(document.activeElement).toBe(color));
+      expect(color.getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      focusSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("updates the first-use gesture guide when the actual touch settings change", () => {

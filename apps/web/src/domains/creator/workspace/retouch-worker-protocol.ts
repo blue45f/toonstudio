@@ -1,5 +1,6 @@
 import { isStudioWetMixModel } from "../brush/studio-wet-mix-model";
 import { isRetouchDabWeight } from "./retouch-dab-path";
+import { isRetouchTip } from "./retouch-tip";
 
 import type {
   WetMixPixelPoint,
@@ -126,6 +127,7 @@ function assertDodgeBurnSettings(value: unknown): asserts value is DodgeBurnSett
   if (value.sponge !== "saturate" && value.sponge !== "desaturate") {
     throw new TypeError("스펀지 모드가 올바르지 않아요.");
   }
+  if (value.tip !== undefined && !isRetouchTip(value.tip)) throw new TypeError("닷지/번 브러시 모양이 올바르지 않아요.");
 }
 
 /**
@@ -161,6 +163,7 @@ function assertWetMixSettings(value: unknown): asserts value is WetMixSettings {
   if (value.mixModel !== undefined && !isStudioWetMixModel(value.mixModel)) {
     throw new TypeError("혼색 모델이 올바르지 않아요.");
   }
+  if (value.tip !== undefined && !isRetouchTip(value.tip)) throw new TypeError("혼색 브러시 모양이 올바르지 않아요.");
   if (!isRecord(value.paintColor)) throw new TypeError("혼색 안료 색상이 올바르지 않아요.");
   for (const channel of ["r", "g", "b"] as const) {
     assertFiniteNumber(value.paintColor[channel], `혼색 안료 ${channel}`);

@@ -9,6 +9,8 @@
 export const STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY = "studio-crdt-text-layout-v1";
 /** 구간 서식·글자 이동·외곽선 순서와 보조 꼬리의 부착 대상을 읽는 편집기가 알리는 기능 이름. */
 export const STUDIO_CRDT_LETTERING_CAPABILITY = "studio-crdt-lettering-v1";
+/** 글자 뒤의 색 상자와 글자의 가로·세로 비율을 읽는 편집기가 알리는 기능 이름. */
+export const STUDIO_CRDT_TEXT_BOX_CAPABILITY = "studio-crdt-text-box-v1";
 
 type Check = (value: unknown) => boolean;
 interface LetteringProperty {
@@ -57,10 +59,13 @@ const spansOf = (required: Fields, optional?: Fields): Check => {
 const FONT_STYLE = oneOf("normal", "bold", "italic", "bold italic");
 const layout = (accepts: Check): LetteringProperty => ({ accepts, reader: STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY });
 const lettering = (accepts: Check): LetteringProperty => ({ accepts, reader: STUDIO_CRDT_LETTERING_CAPABILITY });
+const textBox = (accepts: Check): LetteringProperty => ({ accepts, reader: STUDIO_CRDT_TEXT_BOX_CAPABILITY });
 const everyReader = (accepts: Check): LetteringProperty => ({ accepts, reader: null });
 
 const RANGE_FORMATS = lettering(spansOf({}, { fontSize: isSize, fontStyle: FONT_STYLE, textColor: isLabel }));
 const RUBY_SPANS = everyReader(spansOf({ ruby: isPlainText(MAX_RUBY_LENGTH) }));
+/** 글자와 말풍선에서 줄의 모양을 바꾸는 값. `dynamicText`는 줄 길이를 고르게 나눈다. */
+const LINE_FIT = { textHorizontalRatio: textBox(isSize), textVerticalRatio: textBox(isSize), dynamicText: textBox(isBoolean) };
 
 const PROPERTIES: Readonly<Record<"text" | "bubble", Readonly<Record<string, LetteringProperty>>>> = {
   text: {
@@ -76,12 +81,17 @@ const PROPERTIES: Readonly<Record<"text" | "bubble", Readonly<Record<string, Let
     flowShiftY: lettering(isNumber),
     paintOrder: lettering(oneOf("fill", "stroke")),
     glyphOffsets: lettering(listOf(isRecordOf({ dx: isNumber, dy: isNumber }))),
-    dynamicText: lettering(isBoolean),
     sfxPresetId: lettering(isPlainText(MAX_ID_LENGTH)),
+    textBackgroundEnabled: textBox(isBoolean),
+    textBackgroundColor: textBox(isLabel),
+    textBackgroundAlpha: textBox(isSize),
+    textBackgroundPaddingPx: textBox(isSize),
+    ...LINE_FIT,
     rangeFormats: RANGE_FORMATS,
     rubySpans: RUBY_SPANS,
   },
   bubble: {
+    ...LINE_FIT,
     extraTailAnchorIds: lettering(listOf(isPlainText(MAX_ID_LENGTH), MAX_TAIL_ANCHORS)),
     extraTailAnchorPoints: lettering(listOf(isRecordOf({ x: isNumber, y: isNumber }), MAX_TAIL_ANCHORS)),
     rangeFormats: RANGE_FORMATS,

@@ -197,8 +197,9 @@ const TEXT_ONLY = {
   letterSpacing: undefined, textPath: undefined, fillType: undefined, gradientColorStart: undefined, gradientColorEnd: undefined,
   gradientDirection: undefined, paintOrder: undefined, wrapInBox: undefined, flowInsideCircle: undefined, flowInsideTriangle: undefined,
   flowEllipseHeight: undefined, flowShapeId: undefined, flowShiftX: undefined, flowShiftY: undefined, baselineShift: undefined,
-  dominantBaseline: undefined, alignmentBaseline: undefined, glyphOffsets: undefined, dynamicText: undefined, sfxPresetId: undefined,
+  dominantBaseline: undefined, alignmentBaseline: undefined, glyphOffsets: undefined, sfxPresetId: undefined,
   stickyNotePresetId: undefined, stickyNoteFill: undefined, skewX: undefined, skewY: undefined,
+  textBackgroundEnabled: undefined, textBackgroundColor: undefined, textBackgroundAlpha: undefined, textBackgroundPaddingPx: undefined,
 } satisfies Record<Exclude<keyof TextEl, keyof BubbleEl>, undefined>;
 
 function textToBubble(

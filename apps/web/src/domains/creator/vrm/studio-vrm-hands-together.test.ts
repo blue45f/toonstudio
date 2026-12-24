@@ -98,12 +98,15 @@ describe.each([
   });
 });
 
+/** 발은 발바닥에 맞춰 따로 돌므로, 손을 맞추는 일이 건드린 관절이 있는지는 발을 빼고 본다. */
+const exceptFeet = (bones: PoseBoneMap): PoseBoneMap => ({ ...bones, leftFoot: undefined, rightFoot: undefined });
+
 it("프리셋을 만든 캐릭터에서는 적어 둔 자세 그대로다", async () => {
   vrm = await loadBundledCharacter("sample.vrm");
   for (const id of TOGETHER) for (const mirrored of [false, true]) {
     const bones = authored(id, mirrored);
     const { handsTogether } = findPoseById(id)!;
-    expect(fitStudioVrmPresetToBody(vrm, { handsTogether }, { bones }, { mirrored }), id).toBe(bones);
+    expect(exceptFeet(fitStudioVrmPresetToBody(vrm, { handsTogether }, { bones }, { mirrored })), id).toEqual(exceptFeet(bones));
   }
 });
 
@@ -139,7 +142,7 @@ describe("얼굴이 크거나 몸이 둥근 캐릭터", () => {
   it("머리 위에서 만나는 손이 머리에 가려질 캐릭터는 적어 둔 자세로 둔다", async () => {
     vrm = await loadBundledCharacter("Witch.vrm");
     const bones = authored("heart");
-    expect(fitStudioVrmPresetToBody(vrm, findPoseById("heart")!, { bones })).toBe(bones);
+    expect(exceptFeet(fitStudioVrmPresetToBody(vrm, findPoseById("heart")!, { bones }))).toEqual(exceptFeet(bones));
   });
 
   it("머리 위로 팔이 닿는 캐릭터는 하트에서도 손끝이 만난다", async () => {
@@ -155,7 +158,7 @@ it("한쪽 팔이라도 잠갔으면 모으지 않는다", async () => {
   vrm = await loadBundledCharacter("CoolRamen.vrm");
   for (const lockedBones of [["leftUpperArm"], ["rightHand"]]) {
     const bones = authored("pray");
-    expect(fitStudioVrmPresetToBody(vrm, findPoseById("pray")!, { bones }, { lockedBones })).toBe(bones);
+    expect(exceptFeet(fitStudioVrmPresetToBody(vrm, findPoseById("pray")!, { bones }, { lockedBones }))).toEqual(exceptFeet(bones));
   }
 });
 

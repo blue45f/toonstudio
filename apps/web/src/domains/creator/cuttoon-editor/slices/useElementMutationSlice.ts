@@ -27,6 +27,7 @@ import { studioBinaryStrokeSyncEnabled } from "../../live/studio-binary-stroke-s
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../../render/studio-raster-publication-feature";
 import type { DrawEl, El } from "../../studio-element-model";
 import { collectStudioCommittedInkAuthorityEvidence } from "../../cuttoon-edit/studio-host-live-ink-helpers";
+import { fillText } from "../../fill/advanced-fill-text";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
 import type { WorkspacePersistenceSlice } from "./useWorkspacePersistenceSlice";
@@ -599,7 +600,7 @@ export function useElementMutationSlice({
       advancedFillVirtualReferenceRef.current = null;
       setAdvancedFillStatus(null);
     } else {
-      setAdvancedFillStatus("다른 도구로 전환했어요. 채우기 미리보기는 아직 적용하거나 취소할 수 있어요.");
+      setAdvancedFillStatus(fillText("다른 도구로 전환했어요. 채우기 미리보기는 아직 적용하거나 취소할 수 있어요.", "Switched tools. You can still apply or cancel the fill preview."));
     }
     advancedFillAutoArmTargetRef.current = null;
     setCropRect(null); setPixelTool(null); setPixelForceCircle(false); clearPolyLassoDraft();

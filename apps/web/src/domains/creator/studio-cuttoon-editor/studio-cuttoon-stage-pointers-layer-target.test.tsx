@@ -178,6 +178,7 @@ describe("그리기 대상 레이어 · 실제 포인터 경로", () => {
         advancedFillRunIdRef: { current: 0 }, activeElementsRef: { current: [] }, advancedFillRasterLayers: [],
         captureStudioMutationTicket: vi.fn(), setAdvancedFillStatus: vi.fn(),
         setAdvancedFillBusy: (busy: boolean) => { setAdvancedFillBusy(busy); abortRef.current?.abort(); },
+        fillLayerId: () => getStudioActiveDrawingGroupId(),
         refuseBlockedFillTarget: () => refuseBlockedDrawingTarget(groups, (next) => { shown = typeof next === "function" ? next(shown) : next; }),
       };
       if (kind === "tap") await bindStudioAdvancedFillRun(host)({ x: 50, y: 50 }, frame);
@@ -191,6 +192,22 @@ describe("그리기 대상 레이어 · 실제 포인터 경로", () => {
       expect(await fill([{ ...line, locked: true }], kind)).toEqual({ started: false, shown: "잠긴 레이어예요. 자물쇠를 풀면 그릴 수 있어요." });
       expect(await fill([line], kind)).toEqual({ started: true, shown: null });
     }
+  });
+
+  it("칠한 뒤에 다른 레이어를 골라도, 넣을 때는 칠한 레이어가 잠겼는지 본다", () => {
+    setStudioActiveDrawingGroupId("paint");
+    const ask = (groups: readonly LayerGroup[], layerId?: string | null) => {
+      let shown: string | null = null;
+      const refused = refuseBlockedDrawingTarget(groups, (next) => { shown = typeof next === "function" ? next(shown) : next; }, layerId);
+      return { refused, shown };
+    };
+    const lockedLine = [{ ...line, locked: true }, paint];
+    expect(ask(lockedLine, "line")).toEqual({ refused: true, shown: "잠긴 레이어예요. 자물쇠를 풀면 그릴 수 있어요." });
+    expect(ask(lockedLine).refused).toBe(false);
+    expect(ask([line, { ...paint, locked: true }], "line").refused).toBe(false);
+    // 레이어 밖에 칠했거나 그 레이어가 지워졌으면 막지 않는다.
+    expect(ask([line, { ...paint, locked: true }], null).refused).toBe(false);
+    expect(ask([{ ...paint, locked: true }], "line").refused).toBe(false);
   });
 
   it("선택 도구로 빈 곳을 눌러 선택을 풀어도 그리기 대상은 그대로다", () => {

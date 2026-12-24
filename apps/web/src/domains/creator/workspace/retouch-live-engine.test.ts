@@ -8,6 +8,7 @@ import { smudgeStroke } from "./smudge";
 
 import type { RetouchDabPoint } from "./retouch-dab-path";
 import type { RetouchLiveFrame, RetouchLiveRequest, RetouchLiveTool } from "./retouch-live-protocol";
+import type { RetouchTip } from "./retouch-tip";
 
 const W = 160, H = 120;
 
@@ -19,6 +20,11 @@ function ground(): Uint8ClampedArray {
 
 const wetSettings: WetMixSettings = { radiusPx: 9, hardness: 0.5, strength: 0.7, wetness: 0.5, pickup: 0.4, paintColor: { r: 255, g: 211, b: 0 }, loadDepletion: 0.06 };
 const wetMix: RetouchLiveTool = { kind: "wet-mix", settings: wetSettings };
+/** 줄무늬 붓끝. 앞 도장에서 이 도장까지 쓸고 가므로 둥근 도장보다 길게 닿는다. */
+const tip: RetouchTip = {
+  cells: Uint8Array.from({ length: 128 * 128 }, (_, index) => (Math.hypot(index % 128 - 63.5, (index >> 7) - 63.5) < 62 && (index >> 7) % 20 < 10 ? 255 : 0)),
+  follows: true, rest: 0, angle: 0, wander: 0, layers: [],
+};
 const points = Array.from({ length: 24 }, (_, index) => ({ x: 20 + index * 4.5, y: 60 + 20 * Math.sin(index / 3) }));
 const samples = (list: readonly RetouchDabPoint[]) => Float64Array.from(list.flatMap(({ x, y, size = 1, strength = 1 }) => [x, y, size, strength]));
 
@@ -111,12 +117,16 @@ describe("긋는 동안 픽셀 획을 계산하는 엔진", () => {
     ["혼색", { kind: "wet-mix", settings: { ...wetSettings, blur: 0.6, bristleStreak: 0.5 } }],
     ["문지르기", { kind: "smudge", radiusPx: 14, strength: 0.8, options: {} }],
     ["닷지", { kind: "dodge-burn", settings: dodge() }],
+    ["브러시 모양으로 섞는", { kind: "wet-mix", settings: { ...wetSettings, blur: 0.6, tip } }],
+    ["브러시 모양으로 문지르는", { kind: "smudge", radiusPx: 14, strength: 0.8, options: { tip } }],
+    ["브러시 모양으로 밝히는", { kind: "dodge-burn", settings: { ...dodge(), tip } }],
   ])("%s 획을 긋다가 취소하면 그 획의 자국이 하나도 남지 않는다", (_name, tool) => {
     const s = open();
     draw(s, 1, wetMix, points, 4);
     s.send({ type: "begin", stroke: 2, tool, margin: 2 });
     const scribble = Array.from({ length: 60 }, (_, index) => ({ x: 80 + 70 * Math.sin(index / 5), y: 60 + 55 * Math.cos(index / 7) }));
     for (let index = 0; index < scribble.length; index += 3) s.send({ type: "points", stroke: 2, samples: samples(scribble.slice(index, index + 3)) });
+    expect(s.frames.some((frame) => frame.stroke === 2 && frame.rect !== null)).toBe(true);
     s.send({ type: "cancel", stroke: 2 });
     expect(s.frames.at(-1)).toEqual({ type: "frame", stroke: 2, rect: null, data: null, done: true });
 

@@ -91,4 +91,16 @@ describe("StudioDualColorWell unified editing", () => {
     view.rerender(well(true));
     expect(screen.getByRole("button", { name: "투명색으로 칠하기" }).getAttribute("aria-pressed")).toBe("false");
   });
+
+  it("tells its host when the color window starts the canvas eyedropper, so a sheet over the canvas can close", async () => {
+    const sample = vi.fn();
+    const started = vi.fn();
+    render(
+      <StudioDualColorWell primary="#334455" onPrimaryChange={vi.fn()} onRequestCanvasEyedropper={sample} onCanvasSampleStart={started} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^주 색/u }));
+    fireEvent.click(await screen.findByRole("button", { name: "캔버스에서 정밀 색 가져오기" }));
+    expect(sample).toHaveBeenCalledOnce();
+    expect(started).toHaveBeenCalledOnce();
+  });
 });

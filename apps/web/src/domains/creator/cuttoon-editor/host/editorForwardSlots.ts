@@ -74,6 +74,7 @@ export interface EditorForwardSlots {
   invertSelectionForEdit: () => void;
   livingInkSelectionAvailable: () => boolean;
   livingInkSelectionSnapshot: (config: StudioLivingInkExecutionConfig) => StudioLivingInkSelectionMask | null;
+  moveAdvancedFillToChosenLayer: () => void;
   moveLayer: (id: string, dir: "down" | "up") => void;
   openAutoActions: () => Promise<void>;
   openColorWheelAt: (clientX: number, clientY: number) => void;
@@ -168,6 +169,7 @@ export function createEditorForwardSlots(): EditorForwardSlots {
     invertSelectionForEdit: pendingSlot("invertSelectionForEdit"),
     livingInkSelectionAvailable: pendingSlot("livingInkSelectionAvailable"),
     livingInkSelectionSnapshot: pendingSlot("livingInkSelectionSnapshot"),
+    moveAdvancedFillToChosenLayer: pendingSlot("moveAdvancedFillToChosenLayer"),
     moveLayer: pendingSlot("moveLayer"),
     openAutoActions: pendingSlot("openAutoActions"),
     openColorWheelAt: pendingSlot("openColorWheelAt"),

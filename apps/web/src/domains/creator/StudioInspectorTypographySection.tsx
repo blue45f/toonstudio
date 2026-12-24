@@ -19,19 +19,14 @@
 import { Bold, Italic } from "lucide-react";
 import { Suspense, useEffect, useRef } from "react";
 
-import { toggleDynamicText } from "./lettering/studio-dynamic-text";
 import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
 import { studioTextBaselineShiftPx, type StudioTextDominantBaseline } from "./lettering/studio-text-baseline-shift";
-import {
-  STUDIO_TEXT_SCALE_RATIO_RANGE,
-  readStudioTextBoxStyleFromElement,
-  toStudioTextBoxStyleElementPatch,
-} from "./lettering/studio-text-box-style";
+import { readStudioTextBoxStyleFromElement, type StudioTextBoxStyle } from "./lettering/studio-text-box-style";
 import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
 import { getTextShapeFlowState, type TextFlowShapeOption } from "./lettering/studio-text-shape-flow";
-import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls";
 import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
-import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
+import { StudioGlyphRatioControls, StudioTextBackgroundControls } from "./lettering/StudioTextBoxControls";
+import { StudioTextPartControls } from "./lettering/StudioTextPartControls";
 import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./workspace/brand-kit";
 import {
@@ -93,6 +88,7 @@ export function StudioInspectorTypographySection({
   const text = selected.type === "text" ? selected : null;
   const shapeFlowLinked = text !== null && getTextShapeFlowState(text, flowShapes).linked;
   const textBoxStyle = readStudioTextBoxStyleFromElement(selected);
+  const patchTextBox = (patch: Partial<StudioTextBoxStyle>) => patchEl(selected.id, patch);
   const lastStrokeRef = useRef({
     color: text?.stroke || "#ffffff",
     width: text?.strokeWidth && text.strokeWidth > 0 ? text.strokeWidth : 3,
@@ -236,71 +232,8 @@ export function StudioInspectorTypographySection({
             </button>
           </div>
         </div>
-        <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
-            <span>글자 가로·세로 비율</span>
-            <span className="text-xs tabular-nums text-fg-3">
-              {textBoxStyle.textHorizontalRatio}% × {textBoxStyle.textVerticalRatio}%
-            </span>
-          </summary>
-          <p className="mt-1 text-xs text-fg-3">100%가 기본 글꼴 모양이에요. 좁은 칸엔 가로 너비만 살짝 줄여 맞춰 보세요.</p>
-          <div className="mt-2 space-y-2">
-            <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-              <span>가로 너비 비율 (자폭)</span>
-              <span className="flex items-center gap-2">
-                <input
-                  type="range"
-                  aria-label="가로 너비 비율"
-                  min={STUDIO_TEXT_SCALE_RATIO_RANGE.min}
-                  max={STUDIO_TEXT_SCALE_RATIO_RANGE.max}
-                  step={STUDIO_TEXT_SCALE_RATIO_RANGE.step}
-                  value={textBoxStyle.textHorizontalRatio}
-                  data-inspector-priority="advanced"
-                  data-inspector-control-id="typography.scale.horizontal"
-                  onChange={(e) =>
-                    patchEl(
-                      selected.id,
-                      toStudioTextBoxStyleElementPatch(selected.id, {
-                        textHorizontalRatio: Number(e.currentTarget.value),
-                      }),
-                    )
-                  }
-                  className={SLIDER_CLASS}
-                />
-                <span className="w-10 text-right tabular-nums text-fg-3">
-                  {textBoxStyle.textHorizontalRatio}%
-                </span>
-              </span>
-            </label>
-            <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-              <span>세로 높이 비율 (장평)</span>
-              <span className="flex items-center gap-2">
-                <input
-                  type="range"
-                  aria-label="세로 높이 비율"
-                  min={STUDIO_TEXT_SCALE_RATIO_RANGE.min}
-                  max={STUDIO_TEXT_SCALE_RATIO_RANGE.max}
-                  step={STUDIO_TEXT_SCALE_RATIO_RANGE.step}
-                  value={textBoxStyle.textVerticalRatio}
-                  data-inspector-priority="advanced"
-                  data-inspector-control-id="typography.scale.vertical"
-                  onChange={(e) =>
-                    patchEl(
-                      selected.id,
-                      toStudioTextBoxStyleElementPatch(selected.id, {
-                        textVerticalRatio: Number(e.currentTarget.value),
-                      }),
-                    )
-                  }
-                  className={SLIDER_CLASS}
-                />
-                <span className="w-10 text-right tabular-nums text-fg-3">
-                  {textBoxStyle.textVerticalRatio}%
-                </span>
-              </span>
-            </label>
-          </div>
-        </details>
+        <StudioGlyphRatioControls style={textBoxStyle} disabled={shapeFlowLinked} onChange={patchTextBox} />
+        <StudioTextPartControls key={selected.id} el={selected} onChange={(patch) => patchEl(selected.id, patch)} />
       </StudioInspectorSection>
 
       {text ? (
@@ -557,16 +490,6 @@ export function StudioInspectorTypographySection({
             text={text}
             onApply={(patch) => patchEl(text.id, patch as Partial<El>)}
           />
-          <StudioTextRangeFormatControls
-            key={`range:${text.id}`}
-            text={text}
-            onChange={(rangeFormats) => patchEl(text.id, { rangeFormats } as Partial<El>)}
-          />
-          <StudioGlyphOffsetControls
-            key={text.id}
-            text={text}
-            onChange={(glyphOffsets) => patchEl(text.id, { glyphOffsets } as Partial<El>)}
-          />
 
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>글자 기준</span>
@@ -631,16 +554,6 @@ export function StudioInspectorTypographySection({
               <span className="w-12 text-right tabular-nums text-fg-3">{studioTextBaselineShiftPx(text.baselineShift)}px</span>
             </span>
           </label>
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]" title="글상자·말풍선 크기를 바꿀 때 줄바꿈과 배치를 자동으로 맞춰줘요">
-            <span>자동 줄맞춤 (동적 글자)</span>
-            <input
-              type="checkbox"
-              checked={text.dynamicText === true}
-              aria-label="동적 글자"
-              data-testid="text-dynamic-toggle"
-              onChange={() => patchEl(text.id, toggleDynamicText(text) as Partial<El>)}
-            />
-          </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>원 안에 글자 흘리기</span>
             <input
@@ -684,99 +597,8 @@ export function StudioInspectorTypographySection({
             />
           </label>
           <StudioTextShapeFlowSelect text={text} flowShapes={flowShapes} patchEl={patchEl} />
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>상자 안에서 줄바꿈</span>
-            <input
-              type="checkbox"
-              checked={text.wrapInBox === true}
-              disabled={shapeFlowLinked}
-              aria-label="상자 안에서 줄바꿈"
-              data-testid="text-wrap-in-box"
-              onChange={(event) => patchEl(text.id, { wrapInBox: event.target.checked } as Partial<El>)}
-            />
-          </label>
 
-          <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
-              <span>글자 배경 상자</span>
-              <span className="text-xs tabular-nums text-fg-3">
-                {textBoxStyle.textBackgroundEnabled
-                  ? `${Math.round(textBoxStyle.textBackgroundAlpha * 100)}%`
-                  : "꺼짐"}
-              </span>
-            </summary>
-            <div className="mt-2 space-y-2">
-              <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-                <span>배경 상자 사용</span>
-                <input
-                  type="checkbox"
-                  checked={textBoxStyle.textBackgroundEnabled}
-                  aria-label="글자 배경 상자 사용"
-                  data-inspector-priority="advanced"
-                  data-inspector-control-id="typography.background.enabled"
-                  onChange={(e) =>
-                    patchEl(
-                      text.id,
-                      toStudioTextBoxStyleElementPatch(text.id, {
-                        textBackgroundEnabled: e.currentTarget.checked,
-                      }),
-                    )
-                  }
-                  className="size-4 cursor-pointer accent-accent"
-                />
-              </label>
-              {textBoxStyle.textBackgroundEnabled && (
-                <>
-                  <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-                    <span>배경 상자 색상</span>
-                    <input
-                      type="color"
-                      aria-label="글자 배경 상자 색상"
-                      value={textBoxStyle.textBackgroundColor}
-                      data-inspector-priority="advanced"
-                      data-inspector-control-id="typography.background.color"
-                      onChange={(e) =>
-                        patchEl(
-                          text.id,
-                          toStudioTextBoxStyleElementPatch(text.id, {
-                            textBackgroundColor: e.currentTarget.value,
-                          }),
-                        )
-                      }
-                      className="h-7 w-7 cursor-pointer rounded border border-line bg-transparent"
-                    />
-                  </label>
-                  <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-                    <span>배경 불투명도</span>
-                    <span className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        aria-label="글자 배경 불투명도"
-                        min={0.05}
-                        max={1}
-                        step={0.05}
-                        value={textBoxStyle.textBackgroundAlpha}
-                        data-inspector-priority="advanced"
-                        data-inspector-control-id="typography.background.alpha"
-                        onChange={(e) =>
-                          patchEl(
-                            text.id,
-                            toStudioTextBoxStyleElementPatch(text.id, {
-                              textBackgroundAlpha: Number(e.currentTarget.value),
-                            }),
-                          )
-                        }
-                        className={SLIDER_CLASS}
-                      />
-                      <span className="w-10 text-right tabular-nums text-fg-3">
-                        {Math.round(textBoxStyle.textBackgroundAlpha * 100)}%
-                      </span>
-                    </span>
-                  </label>
-                </>
-              )}
-            </div>
-          </details>
+          <StudioTextBackgroundControls style={textBoxStyle} disabled={shapeFlowLinked} onChange={patchTextBox} />
         </StudioInspectorSection>
       ) : null}
 

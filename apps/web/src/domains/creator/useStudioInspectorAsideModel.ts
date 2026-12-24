@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { useStudioInspectorImageToolRequests } from "./inspector/useStudioInspectorImageToolRequests";
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
@@ -6,6 +6,8 @@ import {
   STUDIO_SUB_TOOL_PALETTE_DEFAULT_CATEGORY_ID,
   studioSubToolPaletteCategoryIdForBrushId,
 } from "./brush/studio-sub-tool-palette-data";
+import { countStudioFillRasterChoices } from "./fill/advanced-fill-entry";
+import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./layer/studio-active-layer-target-store";
 import { STUDIO_LAYER_BORDER_EFFECT_OPEN_EVENT } from "./layer/studio-layer-border-effect-events";
 import { summarizeStudioRasterPreparationSources } from "./render/studio-raster-edit-preparation";
 import {
@@ -104,6 +106,7 @@ export function useStudioInspectorAsideModel(
     advancedFillActive,
     advancedFillBusy,
     advancedFillPreview,
+    advancedFillSettings,
     autoColorScribbleCanvasArmed,
     bg,
     bgGrad,
@@ -328,6 +331,14 @@ export function useStudioInspectorAsideModel(
   const selectedRasterAnimated =
     selected?.type === "image" &&
     (selected.isAnimatedGif || (selected.frames?.length ?? 0) > 1);
+  const editableRasterCandidates = elements.filter(
+    (element): element is ImageEl =>
+      element.type === "image" &&
+      !localHiddenElementIds.has(element.id) &&
+      !isEffectivelyHidden(element, groups) &&
+      !isEffectivelyLocked(element, groups),
+  );
+  const chosenLayerId = useSyncExternalStore(subscribeStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId);
   const rasterToolContext: StudioRasterToolAvailabilityContext = {
     documentMutationBlockedReason: rasterDocumentMutationBlockedReason,
     timelinePlaying,
@@ -344,6 +355,13 @@ export function useStudioInspectorAsideModel(
     selectedMutationRecovery: selectedWorkAssetDestructiveEditReason ? "copy" : "unlock",
     selectedAnimated: selectedRasterAnimated,
     visibleEditableRasterCount: rasterPreparationSummary?.visibleUnlockedRasterCount ?? 0,
+    // 채우기 버튼을 누를 때와 같은 기준이다. 레이어마다 색이 있어도 고른 레이어에서 바로 칠한다.
+    fillRasterChoiceCount: countStudioFillRasterChoices({
+      eligibleRasters: editableRasterCandidates,
+      rasterLayers: elements.filter((element) => element.type === "image"),
+      layerId: groups.some((group) => group.id === chosenLayerId) ? chosenLayerId : null,
+      existingRasterOnly: typeof advancedFillSettings.lassoFill === "string",
+    }),
     visibleVectorDrawCount: rasterPreparationSummary?.visibleVectorDrawCount ?? 0,
     exactRenderableVisibleCount: rasterPreparationSummary?.exactRenderableVisibleCount ?? 0,
     unsupportedVisibleCount: rasterPreparationSummary?.unsupportedVisibleCount ?? 0,
@@ -418,13 +436,6 @@ export function useStudioInspectorAsideModel(
         t,
       )
     : null;
-  const editableRasterCandidates = elements.filter(
-    (element): element is ImageEl =>
-      element.type === "image" &&
-      !localHiddenElementIds.has(element.id) &&
-      !isEffectivelyHidden(element, groups) &&
-      !isEffectivelyLocked(element, groups),
-  );
   const handleRasterRecovery = (request: StudioRasterRecoveryRequest): void => {
     switch (request.action.id) {
       case "select-only-raster-layer": {

@@ -270,7 +270,7 @@ describe("Studio Pixi scene provider", () => {
       STUDIO_PIXI_SCENE_CANVAS_MARKER,
     );
     expect(provider.canvas.dataset.studioSceneInputAuthority).toBe("inactive");
-    expect(provider.canvas.style.background).toBe("transparent");
+    expect(provider.canvas.style.backgroundColor).toBe("transparent");
     expect(provider.canvas.style.pointerEvents).toBe("none");
     expect(provider.canvas.style.width).toBe("720px");
     expect(provider.canvas.style.height).toBe("1280px");

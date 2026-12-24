@@ -247,7 +247,8 @@ export function createStudioImageStrokeDisplay<Settings, Tool, Input, Surface ex
     update(drag) {
       if (active?.drag !== drag) return false;
       active.stroke.update(drag.points);
-      return active.visible || performance.now() - active.startedAt < SOON_MS;
+      // 도장 하나만큼 움직이기 전에는 바뀌는 픽셀이 없다. 계산이 답하고 있으면 움직이는 대로 곧 보인다.
+      return active.visible || active.stroke.answered?.() === true || performance.now() - active.startedAt < SOON_MS;
     },
     finish(drag, points = drag.points) {
       if (active?.drag !== drag) return null;
