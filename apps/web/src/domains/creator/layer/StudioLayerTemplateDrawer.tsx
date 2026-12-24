@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 
+import { resolveSvgExportSkipLabel } from "../status-i18n/studio-producer-error-i18n-exports";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { uid } from "../workspace/studio-id";
@@ -60,7 +61,9 @@ export function StudioLayerTemplateDrawer({
   const [layerTemplates, setLayerTemplates] = useState<readonly StudioLayerTemplate[]>(() =>
     listAllLayerTemplates(),
   );
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [status, showStatus] = useState<{ readonly text: string; readonly warn: boolean } | null>(null);
+  /** 하지 못했거나 화면과 다르게 된 일은 `warn`으로 알려 경고 색으로 보여 준다. */
+  const setStatusMessage = (text: string, warn = false) => showStatus({ text, warn });
   const [copying, setCopying] = useState(false);
   const hasLineArt = lineArt !== undefined && lineArtToCopy(lineArt).strokes > 0;
 
@@ -72,18 +75,21 @@ export function StudioLayerTemplateDrawer({
     if (result.kind === "copied") {
       setStatusMessage([
         say("벡터 선화 SVG를 클립보드에 복사했어요 ({count}개 획)", "Copied the vector line art as SVG (strokes: {count})", { count: result.strokes }),
-        result.changed > 0 ? say("화면과 조금 다른 획 {count}개", "Look slightly different: {count}", { count: result.changed }) : "",
+        result.isUnclipped ? resolveSvgExportSkipLabel({ code: "clipMaskUnsupported" }) : "",
+        result.changed > 0 ? say("화면과 조금 다른 곳 {count}군데", "Look slightly different: {count}", { count: result.changed }) : "",
         result.dropped > 0 ? say("옮기지 못한 획 {count}개", "Left out: {count}", { count: result.dropped }) : "",
         result.drafts > 0 ? say("밑그림 {count}개는 뺐어요", "Drafts left out: {count}", { count: result.drafts }) : "",
-      ].filter(Boolean).join(" · "));
+      ].filter(Boolean).join(" · "), result.isUnclipped || result.dropped > 0);
     } else if (result.kind === "dismissed") {
       setStatusMessage(bt("복사하지 않았어요.", "Nothing was copied."));
     } else if (result.kind === "only-drafts") {
-      setStatusMessage(bt("밑그림을 빼면 담을 획이 없어서 복사하지 않았어요.", "Nothing was copied. Without the drafts, there are no strokes on this page."));
+      setStatusMessage(bt("밑그림을 빼면 담을 획이 없어서 복사하지 않았어요.", "Nothing was copied. Without the drafts, there are no strokes on this page."), true);
+    } else if (result.kind === "unwritable") {
+      setStatusMessage(bt("이 획들은 SVG로 옮길 수 없어서 복사하지 않았어요. PNG로 내보내 주세요.", "Nothing was copied, because these strokes can't be written as SVG. Export a PNG instead."), true);
     } else if (result.kind === "denied") {
-      setStatusMessage(bt("클립보드에 복사하지 못했어요. 브라우저에서 클립보드 사용을 허용한 뒤 다시 눌러 주세요.", "Nothing was copied. Allow clipboard access in your browser, then try again."));
+      setStatusMessage(bt("클립보드에 복사하지 못했어요. 브라우저에서 클립보드 사용을 허용한 뒤 다시 눌러 주세요.", "Nothing was copied. Allow clipboard access in your browser, then try again."), true);
     } else {
-      setStatusMessage(bt("선화를 SVG로 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.", "The SVG couldn't be made. Try again in a moment."));
+      setStatusMessage(bt("선화를 SVG로 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.", "The SVG couldn't be made. Try again in a moment."), true);
     }
   };
 
@@ -156,13 +162,13 @@ export function StudioLayerTemplateDrawer({
           ) : null}
         </div>
 
-        {statusMessage ? (
+        {status ? (
           <p
             role="status"
             aria-live="polite"
-            className="rounded-md border border-accent/35 bg-accent-soft/35 px-2.5 py-1.5 text-xs font-medium text-fg"
+            className={cn("rounded-md border px-2.5 py-1.5 text-xs font-medium", status.warn ? "border-warning/40 bg-warning/10 text-warning" : "border-accent/35 bg-accent-soft/35 text-fg")}
           >
-            {statusMessage}
+            {status.text}
           </p>
         ) : null}
 

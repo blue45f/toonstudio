@@ -18,16 +18,18 @@ import { lineArtToCopy } from "./line-art-svg-copy";
 import { StudioLayerCompsPanel } from "./StudioLayerCompsPanel";
 
 import type { El } from "../studio-element-model";
-import type { SvgExportPageInput } from "../export/studio-svg-export-types";
+import type { SvgExportPageInput, SvgExportResult } from "../export/studio-svg-export-types";
 
 const broken = vi.hoisted(() => ({ message: "" }));
+/** 정해 두면 직렬화기 대신 이 결과를 준다. */
+const exported = vi.hoisted((): { result: SvgExportResult | null } => ({ result: null }));
 
 // jsdom에는 Worker가 없다. 복사를 누르면 제품과 같은 직렬화기를 이 자리에서 돌린다.
 vi.mock("../export/studio-document-export-loaders", () => ({
   loadStudioSvgExportWorkerClientModule: async () => {
     if (broken.message) throw new Error(broken.message);
     const client = await vi.importActual<typeof import("../export/studio-svg-export-worker-client")>("../export/studio-svg-export-worker-client");
-    return { ...client, runStudioSvgExportWorker: (page: SvgExportPageInput) => client.runStudioSvgExportWorker(page, { executionBackend: "direct" }) };
+    return { ...client, runStudioSvgExportWorker: async (page: SvgExportPageInput) => exported.result ? { result: exported.result } : client.runStudioSvgExportWorker(page, { executionBackend: "direct" }) };
   },
 }));
 
@@ -57,7 +59,7 @@ async function openTemplates(elements: readonly El[], selectedIds: readonly stri
 }
 const copyButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "벡터 선화 SVG 복사" });
 
-beforeEach(() => { copied = []; broken.message = ""; showStudioIn("ko"); allowClipboard(); });
+beforeEach(() => { copied = []; broken.message = ""; exported.result = null; showStudioIn("ko"); allowClipboard(); });
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
@@ -182,10 +184,26 @@ describe("벡터 선화 SVG 복사", () => {
     expect(copied[0]).not.toContain("#123abc");
   }, 60_000);
 
-  it("SVG가 화면과 조금 달라지는 획이 있으면 그 수를 알려 준다", async () => {
-    const { status } = await openTemplates([HAIR, stroke("shade", "#445566", [130, 60, 200, 90], { clipBelow: true })]);
+  it("아래 레이어로 자른 획은 자르지 않은 채 담긴다고 경고한다", async () => {
+    const { container, status } = await openTemplates([HAIR, stroke("shade", "#445566", [130, 60, 200, 90], { clipBelow: true })]);
     fireEvent.click(copyButton());
-    await waitFor(() => expect(status()).toBe("벡터 선화 SVG를 클립보드에 복사했어요 (2개 획) · 화면과 조금 다른 획 1개"), { timeout: 10_000 });
+    await waitFor(() => expect(status()).toBe(
+      "벡터 선화 SVG를 클립보드에 복사했어요 (2개 획) · 아래 레이어로 자르기(클리핑 마스크)는 SVG에서 지원되지 않아 자르지 않고 표시돼요.",
+    ), { timeout: 10_000 });
+    expect(container.querySelector("details p[role='status']")?.className).toContain("warning");
+  }, 60_000);
+
+  it("옮기지 못한 획은 복사한 수에 넣지 않고, 하나도 옮기지 못하면 빈 SVG를 복사하지 않는다", async () => {
+    const answer = (dropped: readonly string[]) => { exported.result = { svg: "<svg/>", skipped: dropped.map((id) => ({ id, type: "draw", mode: "skipped", label: "" })), fontFamilies: [], caveats: [], elementCount: 1 }; };
+    answer(["eyes"]);
+    const { status } = await openTemplates(PAGE);
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(status()).toBe("벡터 선화 SVG를 클립보드에 복사했어요 (1개 획) · 옮기지 못한 획 1개"), { timeout: 10_000 });
+    answer(["eyes", "hair"]);
+    copied = [];
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(status()).toMatch(/^이 획들은 SVG로 옮길 수 없어서/u), { timeout: 10_000 });
+    expect(copied).toEqual([]);
   }, 60_000);
 
   it("담을 획이 없으면 누를 수 없고 까닭을 알려 준다", async () => {

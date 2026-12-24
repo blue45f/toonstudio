@@ -6,7 +6,7 @@ import { loadStudioSvgExportWorkerClientModule } from "../export/studio-document
 
 import { isEffectivelyHidden, LAYER_SELECTION_LIMIT, type LayerGroup } from "./layers";
 
-import type { SvgExportEl, SvgExportResult, SvgExportTheme, SvgFrameElLike } from "../export/studio-svg-export-types";
+import type { SvgExportEl, SvgExportResult, SvgExportSkipLabel, SvgExportTheme, SvgFrameElLike } from "../export/studio-svg-export-types";
 import type { DrawEl, El } from "../studio-element-model";
 
 import { copyText } from "@/shared/lib/copy-text";
@@ -27,11 +27,12 @@ export interface LineArtSource {
 
 export type LineArtCopyResult =
   | {
-      readonly kind: "copied"; readonly strokes: number; /** 화면과 조금 다른 획 */ readonly changed: number; /** 옮기지 못한 획 */ readonly dropped: number;
+      readonly kind: "copied"; /** SVG에 들어간 획 */ readonly strokes: number; /** 옮기지 못한 획 */ readonly dropped: number;
+      /** 화면과 조금 다른 곳 */ readonly changed: number; /** 아래 레이어로 자른 것이 잘리지 않은 채 담겼는지 */ readonly isUnclipped: boolean;
       /** 작가가 고른 대로 뺀 밑그림 */ readonly drafts: number;
     }
-  /** `dismissed`는 밑그림을 어떻게 할지 고르지 않고 닫은 것, `only-drafts`는 밑그림을 빼면 남는 획이 없는 것이다. */
-  | { readonly kind: "denied" | "failed" | "dismissed" | "only-drafts" };
+  /** `dismissed`는 밑그림을 어떻게 할지 고르지 않고 닫은 것, `only-drafts`는 밑그림을 빼면 남는 획이 없는 것, `unwritable`은 담을 획을 하나도 옮기지 못한 것이다. */
+  | { readonly kind: "denied" | "failed" | "dismissed" | "only-drafts" | "unwritable" };
 
 const panelsOf = (elements: readonly El[]) => elements.filter(({ type }) => type === "frame");
 
@@ -99,15 +100,26 @@ export async function copyLineArtSvg(source: LineArtSource): Promise<LineArtCopy
 async function copyParts(source: LineArtSource, drafts: number): Promise<LineArtCopyResult> {
   const { parts, strokes } = lineArtToCopy(source);
   if (strokes === 0) return { kind: "only-drafts" };
-  const exporting = exportLineArt(source, parts);
+  const drawn = new Set(parts.filter(({ mode }) => mode !== "eraser").map(({ id }) => id));
+  const outcome = exportLineArt(source, parts).then(({ svg, skipped }) => {
+    const dropped = new Set(skipped.filter(({ id, mode }) => mode === "skipped" && drawn.has(id)).map(({ id }) => id));
+    const kept = skipped.filter(({ id, mode }) => mode === "approximated" && !dropped.has(id));
+    const changed = new Set(kept.filter(({ label }) => !isClipNotice(label)).map(({ id }) => id));
+    return { svg, strokes: strokes - dropped.size, dropped: dropped.size, changed: changed.size, isUnclipped: kept.some(({ label }) => isClipNotice(label)) };
+  });
   try {
-    const copied = await copyWhenReady(exporting.then(({ svg }) => svg));
+    // 옮긴 획이 없으면 클립보드에 빈 그림을 쓰지 않는다.
+    const copied = await copyWhenReady(outcome.then((made) => {
+      if (made.strokes === 0) throw new Error("옮길 수 있는 획이 없어요.");
+      return made.svg;
+    }));
     if (!copied) return { kind: "denied" };
-    const { skipped } = await exporting;
-    const dropped = new Set(skipped.filter(({ mode }) => mode === "skipped").map(({ id }) => id));
-    const changed = new Set(skipped.filter(({ id, mode }) => mode === "approximated" && !dropped.has(id)).map(({ id }) => id));
-    return { kind: "copied", strokes, changed: changed.size, dropped: dropped.size, drafts };
+    const { svg: _svg, ...counts } = await outcome;
+    return { kind: "copied", ...counts, drafts };
   } catch {
-    return { kind: "failed" };
+    const made = await outcome.catch(() => null);
+    return { kind: made?.strokes === 0 ? "unwritable" : "failed" };
   }
 }
+
+const isClipNotice = (label: SvgExportSkipLabel) => typeof label !== "string" && label.code === "clipMaskUnsupported";
