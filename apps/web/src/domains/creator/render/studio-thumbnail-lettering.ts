@@ -1,8 +1,8 @@
 /**
  * 목록용 썸네일의 글과 말풍선.
  *
- * 줄은 캔버스와 같은 자로 재어 같은 곳에서 나누고, 말풍선의 윤곽은 캔버스와 같은 함수로 만든다. 이 크기에서 보이지 않는 루비, 구간
- * 서식, 그림자는 그리지 않는다. 목록은 원고의 테마를 받지 않으므로 말풍선은 기본 테마로 그린다. 글과 말풍선을 살피는 미리보기는
+ * 줄은 캔버스와 같은 자로 재어 같은 곳에서 나누고, 말풍선의 몸통은 캔버스와 같은 함수로 만든다. 이 크기에서 보이지 않는 루비와 구간
+ * 서식은 그리지 않는다. 목록은 원고의 테마를 받지 않으므로 말풍선은 기본 테마로 그린다. 글과 말풍선을 살피는 미리보기는
  * `reader-preview/page-picture`가 캔버스와 똑같이 그린다.
  */
 import { studioBubbleBody } from "../lettering/studio-bubble-body";
@@ -15,19 +15,22 @@ import { studioTextRaisedPx } from "../lettering/studio-text-baseline-shift";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { isFlatTextPath, normalizeTextPath } from "../lettering/studio-text-path";
 import { resolveStudioTextShapeFlow } from "../lettering/studio-text-shape-flow";
+import { legacyTextGradientToSpec } from "../workspace/gradient-engine";
 
+import { thumbFill, thumbShadow } from "./studio-thumbnail-paint";
 import { clampThumbStroke } from "./studio-thumbnail-stroke";
 import { joinTransforms, round2, svgLocalTransform, svgRotateAround, svgScaleFrom } from "./studio-thumbnail-transform";
 
 import type { StudioLineLayout } from "../lettering/studio-line-layout";
 import type { BubbleEl, TextEl } from "../studio-element-model";
 import type { ThumbElement, ThumbNode } from "../studio-page-thumbs";
+import type { StudioGradientSpec } from "../workspace/gradient-engine";
 
 const THEME = "soft";
 const DEFAULT_FONT = "Pretendard, sans-serif";
 
 type ThumbText = Extract<ThumbNode, { readonly kind: "text" }>;
-type Lettering = Pick<ThumbText, "key" | "fontSize" | "font" | "bold" | "fill" | "stroke" | "strokeWidth" | "opacity">;
+type Lettering = Pick<ThumbText, "key" | "fontSize" | "font" | "bold" | "fill" | "stroke" | "strokeWidth" | "opacity" | "shadow">;
 
 const ANCHORS = { left: "start", center: "middle", right: "end" } as const;
 /** 폭이 `width`인 상자에서 정렬한 글이 매달리는 자리. */
@@ -47,7 +50,7 @@ function inkedLines({ lines, top }: StudioLineLayout, fontSize: number, lineHeig
 }
 
 /** 세로쓰기의 열. 오른쪽 열부터 놓고, 글자는 위에서 아래로 쌓는다. `transform`은 글 묶음의 왼쪽 위로 옮기는 변환이다. */
-function columnNodes(layout: VerticalTextLayout, lettering: Lettering, transform: string, maxLines: number): ThumbText[] {
+function columnNodes(layout: VerticalTextLayout, lettering: Lettering, transform: string, maxLines: number, gradient?: StudioGradientSpec | null): ThumbText[] {
   const { fontSize } = lettering;
   return layout.columns.slice(0, maxLines).flatMap((column) => column.items.map((item, index): ThumbText => {
     const { boxWidth, lineHeight, scaleX } = verticalTextItemGeometry(item, fontSize);
@@ -60,6 +63,7 @@ function columnNodes(layout: VerticalTextLayout, lettering: Lettering, transform
       lineStep: round2(fontSize * lineHeight),
       anchor: isUpright ? "middle" : "start",
       transform: joinTransforms(transform, svgLocalTransform(item.x, item.y, item.rotation), scaleX === 1 ? null : `scale(${round2(scaleX)} 1)`),
+      ...thumbFill(gradient, { x: -item.x, y: -item.y, width: layout.width, height: layout.height }, lettering.fill),
     };
   }));
 }
@@ -75,10 +79,13 @@ export function thumbTextNodes(el: ThumbElement, maxLines: number): ThumbNode[] 
   const lettering: Lettering = {
     key: el.id, fontSize, font, opacity, strokeWidth,
     bold: (el.fontStyle ?? "bold").includes("bold"),
-    // 그라데이션 글자는 첫 색으로 쓴다. 여러 색을 정한 것이 옛 두 색보다 먼저다.
-    fill: el.fillType === "gradient" ? (authored.gradient?.stops[0]?.color ?? el.gradientColorStart ?? "#ff3b30") : (el.fill ?? "#111111"),
+    fill: el.fill ?? "#111111",
     stroke: strokeWidth > 0 ? (el.stroke ?? null) : null,
+    ...thumbShadow(el, 0),
   };
+  // 여러 색을 정한 것이 옛 두 색보다 먼저다.
+  const gradient = el.fillType === "gradient"
+    ? authored.gradient ?? legacyTextGradientToSpec(authored.gradientColorStart, authored.gradientColorEnd, authored.gradientDirection) : null;
   const style = readStudioTextBoxStyleFromElement(el);
   const { scaleX, scaleY } = computeTextScaleTransform(style);
   const scale = svgScaleFrom(x, y, scaleX, scaleY);
@@ -99,7 +106,7 @@ export function thumbTextNodes(el: ThumbElement, maxLines: number): ThumbNode[] 
     });
     // 상자는 글자 칸에 맞춘다. 첫 열과 끝 열의 바깥 여백은 뺀다.
     const inset = Math.max(0, (layout.width / Math.max(1, layout.columns.length) - fontSize) / 2);
-    return boxed({ inset, width: layout.width, height: layout.height }, columnNodes(layout, lettering, joinTransforms(turn, scale, svgLocalTransform(x, y, 0))!, maxLines));
+    return boxed({ inset, width: layout.width, height: layout.height }, columnNodes(layout, lettering, joinTransforms(turn, scale, svgLocalTransform(x, y, 0))!, maxLines, gradient));
   }
   const flow = resolveStudioTextShapeFlow(authored, !!readDialogueRubySpans(authored.rubySpans), studioTextWidth(authored, font, BUBBLE_TEXT_MEASURER));
   // 곡선 글자와 도형 안에 흘린 글은 더 접지 않는다.
@@ -107,20 +114,23 @@ export function thumbTextNodes(el: ThumbElement, maxLines: number): ThumbNode[] 
   const layout = studioTextLines({ ...authored, text: flow.text, width: wrapsAt, align: "left" }, font, BUBBLE_TEXT_MEASURER);
   const { baseline, ...lines } = inkedLines(layout, fontSize, authored.lineHeight ?? 1, maxLines);
   return boxed({ width, height: layout.height }, [{
-    kind: "text", ...lettering, ...lines,
+    kind: "text", ...lettering, ...lines, ...thumbFill(gradient, { x, y, width: Math.max(1, width), height: Math.max(fontSize * 1.3, layout.height) }, lettering.fill),
     x: round2(x + anchorX(flow.align, width)), y: round2(y + baseline), anchor: ANCHORS[flow.align],
     transform: joinTransforms(turn, scale),
   }]);
 }
 
-/** 말풍선의 몸통. 캔버스와 SVG 내보내기가 쓰는 도형을 옮기고, 이 크기에서 보이지 않는 그림자와 안쪽 장식은 뺀다. */
+/** 말풍선의 몸통. 캔버스와 SVG 내보내기가 쓰는 도형을 옮기고, 이 크기에서 보이지 않는 안쪽 장식은 뺀다. */
 function bubbleBodyNodes(el: BubbleEl, opacity: number, minStroke: number, transform: string): ThumbNode[] {
   const body = studioBubbleBody(el, THEME).filter((part) => part.fill !== "transparent" || part.opacity === undefined);
   return body.map((part, index): ThumbNode => {
+    const strokeWidth = clampThumbStroke(part.strokeWidth, minStroke);
     const paint = {
       key: part.shape === "ellipse" ? `${el.id}-dot-${index}` : el.id,
-      fill: part.gradient?.stops[0]?.color ?? part.fill, stroke: part.stroke, strokeWidth: clampThumbStroke(part.strokeWidth, minStroke),
-      transform, opacity: opacity * (part.opacity ?? 1),
+      ...thumbFill(part.gradient, { x: 0, y: 0, width: el.width, height: el.height }, part.fill), stroke: part.stroke, strokeWidth,
+      transform, opacity: opacity * (part.opacity ?? 1), ...(part.shadow ? { shadow: part.shadow } : {}),
+      // 두껍게 그린 만큼 간격도 넓혀야 점선으로 보인다.
+      ...(part.dash && part.strokeWidth > 0 ? { dash: part.dash.map((length) => round2(length * strokeWidth / part.strokeWidth)) } : {}),
     };
     const dashed = part.dash !== undefined;
     switch (part.shape) {

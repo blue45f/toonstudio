@@ -5,8 +5,9 @@
  * 경량 SVG 프리미티브 스펙(ThumbNode)으로 축약해 PPT 사이드바식 미리보기를 만든다.
  * 근사 프록시임을 전제로 한 트레이드오프:
  *  - 요소 수 상한(maxNodes) + 획과 채운 면의 점 솎기로 비용 상한을 보장한다.
- *  - 지우개 스트로크/픽셀 필터/마스크 등 래스터 전용 효과는 생략하거나 CSS로 근사한다.
+ *  - 픽셀 필터/레이어 마스크/클리핑 등 래스터 전용 효과는 생략하거나 CSS로 근사한다.
  *  - 글의 줄과 말풍선 윤곽, 도형과 채운 면은 캔버스와 같은 함수로 정한다(`render/studio-thumbnail-lettering`, `-drawing`).
+ *  - 지우개는 지나간 그림을 묶어 가린다(`render/studio-thumbnail-erasure`).
  *
  * 부수효과 없음. React/Konva 의존 없음. 글 폭만 화면의 캔버스로 잰다(없으면 추정치).
  * 실제 순서 변경은 studio-pages.reorderPages 가 담당하고, 여기는 슬롯 산술만 제공한다.
@@ -22,8 +23,10 @@ import {
 } from "./render/studio-radial-line-geometry";
 import { isEffectivelyHidden, type LayerGroup } from "./layer/layers";
 import { createThumbClips, type ThumbClip } from "./render/studio-thumbnail-clip";
-import { thumbDrawNodes } from "./render/studio-thumbnail-drawing";
+import { thumbDrawNodes, thumbEraserNodes } from "./render/studio-thumbnail-drawing";
+import { createThumbEraser, type ThumbTree } from "./render/studio-thumbnail-erasure";
 import { thumbBubbleNodes, thumbTextNodes } from "./render/studio-thumbnail-lettering";
+import { thumbShadow, type ThumbGradient, type ThumbShadow } from "./render/studio-thumbnail-paint";
 import { clampThumbStroke, downsamplePoints, flatPointsBounds, pointsToSvg } from "./render/studio-thumbnail-stroke";
 import { joinTransforms, round2, svgFlipTransform, svgLocalTransform, svgRotateAround } from "./render/studio-thumbnail-transform";
 
@@ -106,8 +109,18 @@ export interface ThumbPageLike {
 
 // ── 출력 — SVG 프리미티브 스펙(컴포넌트가 그대로 <svg> 자식으로 그린다) ─────────────────
 
-/** 컷 안에 든 그림이면 `clip`에 자를 모양이 있다. */
-export type ThumbNode = { clip?: ThumbClip } & (
+/** 어느 노드에나 붙는 것. */
+export interface ThumbNodeEffects {
+  /** 컷 안에 든 그림이면 자를 모양. */
+  clip?: ThumbClip;
+  /** 있으면 `fill` 대신 칠한다. `fill`에는 첫 색이 남아 있다. */
+  gradient?: ThumbGradient;
+  shadow?: ThumbShadow;
+  /** 점선의 간격. 없으면 `dashed`일 때 정해진 간격을 쓴다. */
+  dash?: readonly number[];
+}
+
+export type ThumbNode = ThumbNodeEffects & (
   | {
       kind: "rect";
       key: string;
@@ -215,6 +228,10 @@ export interface ThumbBuildOptions {
 
 export interface ThumbBuildResult {
   nodes: ThumbNode[];
+  /** 그리는 순서대로 놓은 노드. 지우개가 지나간 것은 한 장으로 묶여 있다. */
+  tree: ThumbTree;
+  /** `tree`가 쓰는 컷 모양. 컷마다 하나씩이다. */
+  clips: readonly ThumbClip[];
   /** 노드 상한 때문에 생략된(보이는) 요소 수 — "+N" 배지용. */
   skipped: number;
 }
@@ -364,6 +381,7 @@ function imageNodes(el: ThumbElement): ThumbNode[] {
       src: el.src,
       cover: false,
       filterCss: filters.length > 0 ? filters.join(" ") : null,
+      ...thumbShadow(el, 1),
       transform: joinTransforms(
         svgRotateAround(el.rotation ?? 0, x, y),
         svgFlipTransform(el.flipped === true, el.flippedY === true, x + w / 2, y + h / 2)
@@ -487,17 +505,28 @@ export function buildThumbNodes(page: ThumbPageLike, opts: ThumbBuildOptions = {
   const groups = page.groups ?? [];
   const nodes: ThumbNode[] = [];
   const clips = createThumbClips(page.elements);
+  const isErasing = (el: ThumbElement) => el.type === "draw" && el.mode === "eraser";
+  const eraser = page.elements.some((el) => isErasing(el) && !isEffectivelyHidden(el, groups)) ? createThumbEraser(page.elements, groups) : null;
   let skipped = 0;
   for (const el of page.elements) {
     if (isEffectivelyHidden(el, groups) || clips.isHidden(el)) continue;
+    const inPanel = (drawn: ThumbNode[]): ThumbNode[] => {
+      const clip = clips.clipOf(el);
+      return clip ? drawn.map((node) => ({ ...node, clip })) : drawn;
+    };
+    if (isErasing(el)) {
+      eraser?.erase(el, inPanel(thumbEraserNodes(el, ctx.minStroke)));
+      continue;
+    }
     if (nodes.length >= maxNodes) {
       skipped += 1;
       continue;
     }
-    const clip = clips.clipOf(el);
-    nodes.push(...thumbNodesForElement(el, ctx).map((node) => (clip ? { ...node, clip } : node)));
+    const drawn = inPanel(thumbNodesForElement(el, ctx));
+    nodes.push(...drawn);
+    eraser?.draw(el, drawn);
   }
-  return { nodes, skipped };
+  return { nodes, tree: eraser?.tree() ?? nodes, clips: clips.used(), skipped };
 }
 
 // 기존 순수 썸네일 API 호환. 실제 구현은 초기 Studio 그래프가 SVG 렌더러를 끌어오지 않도록

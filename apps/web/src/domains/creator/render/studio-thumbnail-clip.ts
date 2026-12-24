@@ -6,7 +6,7 @@ import { createStudioPanelResolver } from "../workspace/element-geometry";
 import { round2 } from "./studio-thumbnail-transform";
 
 import type { El, FrameEl } from "../studio-element-model";
-import type { ThumbElement, ThumbNode } from "../studio-page-thumbs";
+import type { ThumbElement } from "../studio-page-thumbs";
 
 export interface ThumbClip {
   readonly frameId: string;
@@ -40,18 +40,7 @@ export function createThumbClips(elements: readonly ThumbElement[]) {
       }
       return clips.get(panel.id);
     },
+    /** 지금까지 쓴 컷 모양. 컷마다 하나씩이다. */
+    used: (): readonly ThumbClip[] => [...clips.values()].filter((clip) => clip !== undefined),
   };
-}
-
-/** 노드들이 쓰는 컷 모양. 컷마다 하나씩이다. */
-export function thumbClipsOf(nodes: readonly ThumbNode[]): readonly ThumbClip[] {
-  return [...new Map(nodes.flatMap(({ clip }) => (clip ? [[clip.frameId, clip] as const] : []))).values()];
-}
-
-/** SVG 글로 적는 썸네일. 컷 모양을 먼저 적고, 컷 안의 노드를 그 모양으로 감싼다. */
-export function serializeClippedThumbNodes(nodes: readonly ThumbNode[], serialize: (node: ThumbNode) => string): string {
-  const clips = thumbClipsOf(nodes);
-  const ids = new Map(clips.map(({ frameId }, index) => [frameId, `thumb-clip-${index}`]));
-  const defs = clips.map(({ frameId, d }) => `<clipPath id="${ids.get(frameId)}"><path d="${d}"/></clipPath>`).join("");
-  return `${defs && `<defs>${defs}</defs>`}${nodes.map((node) => (node.clip ? `<g clip-path="url(#${ids.get(node.clip.frameId)})">${serialize(node)}</g>` : serialize(node))).join("")}`;
 }

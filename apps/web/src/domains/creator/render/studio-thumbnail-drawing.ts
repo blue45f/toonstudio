@@ -2,7 +2,7 @@
  * 목록용 썸네일의 획과 도형.
  *
  * 채운 면, 대칭 갈래, 도형의 꼭짓점과 화살촉은 캔버스와 같은 함수로 정한다. 굵기 변화, 붓 질감, 점선은 이 크기에서 보이지 않아 고른
- * 굵기의 선으로 그린다. 지우개는 SVG로 아래 그림을 지울 수 없어 그리지 않는다.
+ * 굵기의 선으로 그린다. 지우개는 지나간 자리만 만들고, 지우는 일은 `studio-thumbnail-erasure`가 맡는다.
  */
 import { studioBrushSymmetryTransforms, transformStudioBrushSymmetryPoint } from "../brush/studio-brush-symmetry";
 import {
@@ -15,6 +15,7 @@ import {
   starPathPoints,
 } from "../brush/studio-stroke-shapes";
 
+import { thumbFill } from "./studio-thumbnail-paint";
 import { clampThumbStroke, downsamplePoints, flatPointsBounds, liftedStrokePath, pointsToSvg, sketchOutline } from "./studio-thumbnail-stroke";
 import { round2 } from "./studio-thumbnail-transform";
 
@@ -49,16 +50,17 @@ function shapeNode(el: DrawEl, points: number[], look: Look): ThumbNode | null {
   const { x, y, w, h } = flatPointsBounds(points);
   const shape = normalizeShapeParams(el.shapeParams);
   const fill = el.fill ?? null;
-  // 캔버스는 네모, 원, 별에만 그라데이션을 건다.
-  const graded = el.gradient?.stops[0]?.color ?? fill;
+  // 캔버스는 네모, 원, 별에만 그라데이션을 건다. 별은 별이 든 정사각형에 맞춘다.
+  const side = Math.min(w, h);
+  const graded = el.kind === "star" ? thumbFill(el.gradient, { x: x + (w - side) / 2, y: y + (h - side) / 2, width: side, height: side }, fill) : thumbFill(el.gradient, { x, y, width: w, height: h }, fill);
   switch (el.kind) {
     case "rect": return {
-      kind: "rect", ...look, x, y, w: Math.max(0.1, w), h: Math.max(0.1, h), rx: effectiveCornerRadius(w, h, shape.cornerRadius), fill: graded, fillOpacity: 1, dashed: false,
+      kind: "rect", ...look, x, y, w: Math.max(0.1, w), h: Math.max(0.1, h), rx: effectiveCornerRadius(w, h, shape.cornerRadius), ...graded, fillOpacity: 1, dashed: false,
     };
     case "ellipse": return {
-      kind: "ellipse", ...look, cx: round2(x + w / 2), cy: round2(y + h / 2), rx: Math.max(0.1, w / 2), ry: Math.max(0.1, h / 2), fill: graded,
+      kind: "ellipse", ...look, cx: round2(x + w / 2), cy: round2(y + h / 2), rx: Math.max(0.1, w / 2), ry: Math.max(0.1, h / 2), ...graded,
     };
-    case "star": return { kind: "polygon", ...look, points: pathPointsToSvg(starPathPoints(x + w / 2, y + h / 2, Math.min(w, h) / 2, shape)), fill: graded };
+    case "star": return { kind: "polygon", ...look, points: pathPointsToSvg(starPathPoints(x + w / 2, y + h / 2, side / 2, shape)), ...graded };
     case "triangle":
     case "polygon": return {
       kind: "polygon", ...look, points: pathPointsToSvg(polygonPathPointsInBounds(x, y, w, h, el.kind === "triangle" ? 3 : shape.polygonSides)), fill,
@@ -67,8 +69,19 @@ function shapeNode(el: DrawEl, points: number[], look: Look): ThumbNode | null {
   }
 }
 
+/**
+ * 지우개가 지나간 자리를 검게 그린 노드. 목록은 얇은 선을 `minStroke`까지 두껍게 그리므로 지우개도 그만큼 넓혀야 지운 선이 남지 않는다.
+ * 그보다 얇은 지우개는 이 크기에서 보이지 않아 뺀다. 자유곡선 지우개는 캔버스처럼 속을 채우지 않는다.
+ */
+export function thumbEraserNodes(el: ThumbElement, minStroke: number): ThumbNode[] {
+  const isShape = el.kind !== undefined && el.kind !== "freehand" && Boolean(el.fill);
+  if (!isShape && (el.strokeWidth ?? 1) < minStroke) return [];
+  return thumbDrawNodes({
+    ...el, mode: "pen", stroke: "#000000", strokeWidth: (el.strokeWidth ?? 1) + minStroke, fill: isShape ? "#000000" : undefined, ...{ gradient: undefined },
+  }, 0);
+}
+
 export function thumbDrawNodes(el: ThumbElement, minStroke: number): ThumbNode[] {
-  if (el.mode === "eraser") return [];
   const authored = el as unknown as DrawEl;
   const points = Array.isArray(el.points) ? el.points : [];
   const kind = el.kind ?? "freehand";

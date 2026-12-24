@@ -15,6 +15,7 @@ import {
   type ThumbNode,
 } from "../studio-page-thumbs";
 import { createThumbClips } from "../render/studio-thumbnail-clip";
+import { castThumbShadow, thumbCanvasGradient } from "../render/studio-thumbnail-paint";
 import { applySvgTransform } from "../render/studio-thumbnail-transform";
 import { drawWatermarkOnSlice } from "./studio-export-presets";
 
@@ -81,6 +82,13 @@ function drawThumbNodeTo2dContext(
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, node.opacity));
   applySvgTransform(ctx, node.transform);
+  /** 그림자는 칠한 면에만 단다. 이어서 긋는 테두리의 그림자가 면 위에 겹치지 않게 칠한 뒤에 끈다. */
+  const paint = (fill: string, draw: () => void): void => {
+    if (node.shadow) castThumbShadow(ctx, node.shadow);
+    ctx.fillStyle = node.gradient ? thumbCanvasGradient(ctx, node.gradient) : fill;
+    draw();
+    ctx.shadowColor = "transparent";
+  };
 
   if (node.kind === "rect") {
     ctx.beginPath();
@@ -92,23 +100,19 @@ function drawThumbNodeTo2dContext(
     if (node.fill) {
       ctx.save();
       ctx.globalAlpha *= node.fillOpacity;
-      ctx.fillStyle = node.fill;
-      ctx.fill();
+      paint(node.fill, () => ctx.fill());
       ctx.restore();
     }
     if (node.stroke && node.strokeWidth > 0) {
       ctx.strokeStyle = node.stroke;
       ctx.lineWidth = node.strokeWidth;
-      if (node.dashed) ctx.setLineDash([node.strokeWidth * 2, node.strokeWidth * 2]);
+      if (node.dashed) ctx.setLineDash(node.dash ? [...node.dash] : [node.strokeWidth * 2, node.strokeWidth * 2]);
       ctx.stroke();
     }
   } else if (node.kind === "ellipse") {
     ctx.beginPath();
     ctx.ellipse(node.cx, node.cy, node.rx, node.ry, 0, 0, Math.PI * 2);
-    if (node.fill) {
-      ctx.fillStyle = node.fill;
-      ctx.fill();
-    }
+    if (node.fill) paint(node.fill, () => ctx.fill());
     if (node.stroke && node.strokeWidth > 0) {
       ctx.strokeStyle = node.stroke;
       ctx.lineWidth = node.strokeWidth;
@@ -126,10 +130,7 @@ function drawThumbNodeTo2dContext(
         ctx.lineTo(pairs[i]![0] ?? 0, pairs[i]![1] ?? 0);
       }
       if (node.kind === "polygon") ctx.closePath();
-      if (node.kind === "polygon" && node.fill) {
-        ctx.fillStyle = node.fill;
-        ctx.fill();
-      }
+      if (node.kind === "polygon" && node.fill) paint(node.fill, () => ctx.fill());
       if (node.stroke && node.strokeWidth > 0) {
         ctx.strokeStyle = node.stroke;
         ctx.lineWidth = node.strokeWidth;
@@ -141,14 +142,11 @@ function drawThumbNodeTo2dContext(
   } else if (node.kind === "path") {
     if (typeof Path2D === "function" && node.d) {
       const path = new Path2D(node.d);
-      if (node.fill) {
-        ctx.fillStyle = node.fill;
-        ctx.fill(path, node.fillRule ?? "nonzero");
-      }
+      if (node.fill) paint(node.fill, () => ctx.fill(path, node.fillRule ?? "nonzero"));
       if (node.stroke && node.strokeWidth > 0) {
         ctx.strokeStyle = node.stroke;
         ctx.lineWidth = node.strokeWidth;
-        if (node.dashed) ctx.setLineDash([node.strokeWidth * 2, node.strokeWidth * 2]);
+        if (node.dashed) ctx.setLineDash(node.dash ? [...node.dash] : [node.strokeWidth * 2, node.strokeWidth * 2]);
         ctx.stroke(path);
       }
     }
@@ -156,6 +154,7 @@ function drawThumbNodeTo2dContext(
     const img = imageCache.get(node.src);
     if (img && img.complete && img.naturalWidth > 0) {
       if (node.filterCss) ctx.filter = node.filterCss;
+      if (node.shadow) castThumbShadow(ctx, node.shadow);
       ctx.drawImage(img, node.x, node.y, node.w, node.h);
       ctx.filter = "none";
     }
@@ -172,8 +171,7 @@ function drawThumbNodeTo2dContext(
         ctx.lineJoin = "round";
         ctx.strokeText(line, node.x, y);
       }
-      ctx.fillStyle = node.fill;
-      ctx.fillText(line, node.x, y);
+      paint(node.fill, () => ctx.fillText(line, node.x, y));
     }
   }
   ctx.restore();

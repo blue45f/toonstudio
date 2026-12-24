@@ -27,14 +27,13 @@
  *   돌려준다. 저장은 썸네일과 무관하게 성공한 것으로 취급한다.
  */
 
-import { parseStudioWorkAssetSourceUri } from "@/shared/lib/studio-work-asset-contract";
 import { CANVAS_W } from "../studio-assets";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { canvasToBlob } from "../export/studio-export";
 import { isDefaultPageGrade, normalizePageGrade, pageGradeToCssFilter, type PageGrade } from "./page-grade";
-import { serializeClippedThumbNodes } from "../render/studio-thumbnail-clip";
+import { escapeXml, num, serializeThumbTree } from "../render/studio-thumbnail-svg-text";
 import type { StudioAutosavePayload } from "../studio-autosave";
-import { buildThumbNodes, type ThumbNode, type ThumbPageLike } from "../studio-page-thumbs";
+import { buildThumbNodes, type ThumbPageLike } from "../studio-page-thumbs";
 import { savedThumbPage } from "./saved-thumb-page";
 import {
   createStudioOpfsNativeFileSystem,
@@ -458,10 +457,14 @@ export function selectStudioProjectThumbnailPage(payload: StudioAutosavePayload)
   return savedThumbPage(payload, "thumbnail-page");
 }
 
+/** 표지를 그리는 방법의 회차. 같은 페이지의 표지가 달라지게 고쳤으면 올린다. 그래야 이미 구운 표지도 다음에 저장할 때 새로 굽는다. */
+const DRAWING = 2;
+
 /** 대표 페이지의 내용 지문 — 같으면 다시 굽지 않는다. */
 export function studioProjectThumbnailFingerprint(page: ThumbPageLike): string {
   const grade = normalizePageGrade(page.grade as Partial<PageGrade> | undefined);
   return sha256HexPortable(TEXT_ENCODER.encode(JSON.stringify({
+    drawing: DRAWING,
     id: page.id,
     bg: page.bg,
     bgGrad: page.bgGrad,
@@ -470,153 +473,6 @@ export function studioProjectThumbnailFingerprint(page: ThumbPageLike): string {
     groups: page.groups ?? [],
     elements: page.elements,
   })));
-}
-
-// ── SVG 직렬화 (StudioPageThumbnails의 노드 매핑과 같은 그림을 문자열로) ────────────
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/gu, "&amp;")
-    .replace(/</gu, "&lt;")
-    .replace(/>/gu, "&gt;")
-    .replace(/"/gu, "&quot;")
-    .replace(/'/gu, "&apos;");
-}
-
-function num(value: number): string {
-  return String(Math.round(value * 1_000) / 1_000);
-}
-
-function attrs(entries: readonly (readonly [name: string, value: string | number | null | undefined])[]): string {
-  let output = "";
-  for (const [name, value] of entries) {
-    if (value === null || value === undefined) continue;
-    output += ` ${name}="${escapeXml(String(value))}"`;
-  }
-  return output;
-}
-
-function transformAttr(node: ThumbNode): string | null {
-  return node.transform ?? null;
-}
-
-function serializeThumbNode(node: ThumbNode): string {
-  switch (node.kind) {
-    case "rect":
-      return `<rect${attrs([
-        ["x", num(node.x)], ["y", num(node.y)], ["width", num(node.w)], ["height", num(node.h)],
-        ["rx", node.rx ? num(node.rx) : null],
-        ["fill", node.fill ?? "none"],
-        ["fill-opacity", node.fillOpacity !== 1 ? num(node.fillOpacity) : null],
-        ["stroke", node.stroke],
-        ["stroke-width", node.stroke ? num(node.strokeWidth) : null],
-        ["stroke-dasharray", node.dashed ? "10 5" : null],
-        ["transform", transformAttr(node)],
-        ["opacity", num(node.opacity)],
-      ])}/>`;
-    case "ellipse":
-      return `<ellipse${attrs([
-        ["cx", num(node.cx)], ["cy", num(node.cy)], ["rx", num(node.rx)], ["ry", num(node.ry)],
-        ["fill", node.fill ?? "none"],
-        ["stroke", node.stroke],
-        ["stroke-width", node.stroke ? num(node.strokeWidth) : null],
-        ["transform", transformAttr(node)],
-        ["opacity", num(node.opacity)],
-      ])}/>`;
-    case "polygon":
-      return `<polygon${attrs([
-        ["points", node.points],
-        ["fill", node.fill ?? "none"],
-        ["stroke", node.stroke],
-        ["stroke-width", node.stroke ? num(node.strokeWidth) : null],
-        ["stroke-linejoin", "round"],
-        ["transform", transformAttr(node)],
-        ["opacity", num(node.opacity)],
-      ])}/>`;
-    case "polyline":
-      return `<polyline${attrs([
-        ["points", node.points],
-        ["fill", "none"],
-        ["stroke", node.stroke],
-        ["stroke-width", num(node.strokeWidth)],
-        ["stroke-linecap", "round"],
-        ["stroke-linejoin", "round"],
-        ["transform", transformAttr(node)],
-        ["opacity", num(node.opacity)],
-      ])}/>`;
-    case "path":
-      return `<path${attrs([
-        ["d", node.d],
-        ["fill", node.fill ?? "none"],
-        ["fill-rule", node.fillRule],
-        ["stroke", node.stroke],
-        ["stroke-width", node.stroke ? num(node.strokeWidth) : null],
-        ["stroke-dasharray", node.dashed ? "8 5" : null],
-        ["stroke-linejoin", "round"],
-        ["transform", transformAttr(node)],
-        ["opacity", num(node.opacity)],
-      ])}/>`;
-    case "image":
-      return serializeThumbImageNode(node);
-    case "text": {
-      const tspans = node.lines
-        .map((line, index) => `<tspan x="${num(node.x)}" dy="${index === 0 ? 0 : num(node.lineStep)}">${escapeXml(line)}</tspan>`)
-        .join("");
-      return `<text${attrs([
-        ["x", num(node.x)], ["y", num(node.y)],
-        ["text-anchor", node.anchor],
-        ["font-size", num(node.fontSize)],
-        ["font-family", node.font],
-        ["font-weight", node.bold ? 700 : 400],
-        ["fill", node.fill],
-        ["stroke", node.stroke],
-        ["stroke-width", node.stroke ? num(node.strokeWidth) : null],
-        ["style", node.stroke ? "paint-order:stroke" : null],
-        ["transform", transformAttr(node)],
-        ["opacity", num(node.opacity)],
-      ])}>${tspans}</text>`;
-    }
-  }
-}
-
-type ThumbImageNode = Extract<ThumbNode, { readonly kind: "image" }>;
-
-function serializeThumbImageNode(node: ThumbImageNode): string {
-  // SVG를 <img>로 그리는 컨텍스트에서는 외부 리소스를 읽을 수 없다. data: 이미지만
-  // 실제로 그리고, 작업 에셋 URI·원격 URL은 스트립 썸네일과 같은 자리표시자로 남긴다.
-  const embeddable = node.src.startsWith("data:") && !parseStudioWorkAssetSourceUri(node.src);
-  if (!embeddable) {
-    const mountain = `M ${num(node.x + node.w * 0.2)} ${num(node.y + node.h * 0.62)}`
-      + ` L ${num(node.x + node.w * 0.42)} ${num(node.y + node.h * 0.4)}`
-      + ` L ${num(node.x + node.w * 0.56)} ${num(node.y + node.h * 0.54)}`
-      + ` L ${num(node.x + node.w * 0.78)} ${num(node.y + node.h * 0.3)}`;
-    return `<g${attrs([
-      ["transform", transformAttr(node)],
-      ["opacity", num(node.opacity)],
-    ])}><rect${attrs([
-      ["x", num(node.x)], ["y", num(node.y)], ["width", num(node.w)], ["height", num(node.h)],
-      ["rx", 10],
-      ["fill", "rgb(99 102 241 / 0.08)"],
-      ["stroke", "rgb(99 102 241 / 0.55)"],
-      ["stroke-width", 3],
-      ["stroke-dasharray", "12 8"],
-    ])}/><path${attrs([
-      ["d", mountain],
-      ["fill", "none"],
-      ["stroke", "rgb(99 102 241 / 0.7)"],
-      ["stroke-width", num(Math.max(3, Math.min(node.w, node.h) * 0.025))],
-      ["stroke-linecap", "round"],
-      ["stroke-linejoin", "round"],
-    ])}/></g>`;
-  }
-  return `<image${attrs([
-    ["href", node.src],
-    ["x", num(node.x)], ["y", num(node.y)], ["width", num(node.w)], ["height", num(node.h)],
-    ["preserveAspectRatio", node.cover ? "xMidYMid slice" : "none"],
-    ["style", node.filterCss ? `filter:${node.filterCss}` : null],
-    ["transform", transformAttr(node)],
-    ["opacity", num(node.opacity)],
-  ])}/>`;
 }
 
 /** 출력 캔버스(가로 배너)에 들어갈 만큼만 위에서 잘라 본다 — 커버가 보여 주는 영역과 같다. */
@@ -630,7 +486,8 @@ export function studioProjectThumbnailCropHeight(canvasH: number, canvasW: numbe
  * 기본 래스터라이저는 이 문자열을 Image로 그려 캔버스에 굽는다.
  */
 export function buildStudioProjectThumbnailSvg(page: ThumbPageLike): string {
-  const { nodes } = buildThumbNodes(page); const canvasW = studioPageCanvasWidth(page);
+  const { tree, clips } = buildThumbNodes(page);
+  const canvasW = studioPageCanvasWidth(page);
   const canvasH = page.canvasH > 0 ? page.canvasH : 1080;
   const cropHeight = studioProjectThumbnailCropHeight(canvasH, canvasW);
   const grade = normalizePageGrade(page.grade as Partial<PageGrade> | undefined);
@@ -644,7 +501,7 @@ export function buildStudioProjectThumbnailSvg(page: ThumbPageLike): string {
       + `</linearGradient></defs>`
     : "";
   const background = `<rect x="0" y="0" width="${canvasW}" height="${num(canvasH)}" fill="${escapeXml(hasGradient ? `url(#${gradientId})` : page.bg)}"/>`;
-  const body = serializeClippedThumbNodes(nodes, serializeThumbNode);
+  const body = serializeThumbTree(tree, clips, { width: canvasW, height: canvasH });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasW}" height="${num(cropHeight)}"`
     + ` viewBox="0 0 ${canvasW} ${num(cropHeight)}"${gradeFilter ? ` style="filter:${escapeXml(gradeFilter)}"` : ""}>`
     + `${defs}${background}${body}</svg>`;
