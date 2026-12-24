@@ -16,11 +16,12 @@ import {
   type LineWidthSegmentTarget,
 } from "./studio-line-width-adjust";
 import {
-  STUDIO_ERASE_TO_INTERSECTION_LABEL,
-  STUDIO_ERASE_TO_INTERSECTION_TIP,
+  eraseToIntersectionLabel,
+  eraseToIntersectionTip,
 } from "../drawing/vector-erase-labels";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioLineWidthAdjustmentPanelProps {
   readonly currentWidth?: number;
@@ -35,18 +36,18 @@ export interface StudioLineWidthAdjustmentPanelProps {
   readonly className?: string;
 }
 
-const ACTION_TABS: readonly { id: LineWidthAction; label: string }[] = [
-  { id: "thicken", label: "굵게" },
-  { id: "narrow", label: "가늘게" },
-  { id: "scale", label: "배율 (×)" },
-  { id: "fix", label: "고정" },
+const ACTION_TABS: readonly { id: LineWidthAction; label: string; labelEn: string }[] = [
+  { id: "thicken", label: "굵게", labelEn: "Thicker" },
+  { id: "narrow", label: "가늘게", labelEn: "Thinner" },
+  { id: "scale", label: "배율 (×)", labelEn: "Scale (×)" },
+  { id: "fix", label: "고정", labelEn: "Fixed" },
 ];
 
-const SEGMENT_TABS: readonly { id: LineWidthSegmentTarget; label: string }[] = [
-  { id: "all", label: "전체" },
-  { id: "start", label: "앞부분" },
-  { id: "middle", label: "중간" },
-  { id: "end", label: "끝부분" },
+const SEGMENT_TABS: readonly { id: LineWidthSegmentTarget; label: string; labelEn: string }[] = [
+  { id: "all", label: "전체", labelEn: "All" },
+  { id: "start", label: "앞부분", labelEn: "Start" },
+  { id: "middle", label: "중간", labelEn: "Middle" },
+  { id: "end", label: "끝부분", labelEn: "End" },
 ];
 
 export function StudioLineWidthAdjustmentPanel({
@@ -61,10 +62,13 @@ export function StudioLineWidthAdjustmentPanel({
   disabled = false,
   className,
 }: StudioLineWidthAdjustmentPanelProps) {
+  const bt = useBilingual("studio.lineWidth");
   const [action, setAction] = useState<LineWidthAction>("thicken");
   const [value, setValue] = useState<number>(2);
   const [scalePressures, setScalePressures] = useState<boolean>(true);
   const [segment, setSegment] = useState<LineWidthSegmentTarget>("all");
+
+  const shownSegment = SEGMENT_TABS.find((tab) => tab.id === segment) ?? SEGMENT_TABS[0]!;
 
   const effectiveBaseWidth =
     hasSelectedVectorStroke && selectedVectorStrokeWidth !== null
@@ -104,10 +108,10 @@ export function StudioLineWidthAdjustmentPanel({
       <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-line/60">
         <div className="flex items-center gap-1.5 min-w-0">
           <Edit3 size={14} className="shrink-0 text-accent" aria-hidden />
-          <span className="truncate font-semibold">선 굵기 조절</span>
+          <span className="truncate font-semibold">{bt("선 굵기 조절", "Adjust line width")}</span>
           {hasSelectedVectorStroke ? (
             <span className="rounded-full bg-accent/12 px-1.5 py-0.5 text-xs font-medium text-accent">
-              벡터 비파괴
+              {bt("벡터 비파괴", "Keeps the vector")}
             </span>
           ) : null}
         </div>
@@ -121,10 +125,10 @@ export function StudioLineWidthAdjustmentPanel({
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line/70 bg-panel/70 px-2.5 py-1.5">
           <div className="min-w-0">
             <div className="text-xs font-medium text-fg">
-              {STUDIO_ERASE_TO_INTERSECTION_LABEL}
+              {eraseToIntersectionLabel(bt)}
             </div>
-            <div className="truncate text-xs text-fg-3" title={STUDIO_ERASE_TO_INTERSECTION_TIP}>
-              교차선 사이 삐져나온 벡터 선분만 깔끔히 절단
+            <div className="truncate text-xs text-fg-3" title={eraseToIntersectionTip(bt)}>
+              {bt("교차선 사이 삐져나온 벡터 선분만 깔끔히 절단", "Trims only the vector ends that stick out past a crossing")}
             </div>
           </div>
           <button
@@ -141,7 +145,7 @@ export function StudioLineWidthAdjustmentPanel({
             )}
           >
             <VectorIntersectionEraseIcon className="size-3.5 shrink-0" />
-            <span>{eraseToIntersectionActive ? "켜짐" : "켜기"}</span>
+            <span>{eraseToIntersectionActive ? bt("켜짐", "On") : bt("켜기", "Turn on")}</span>
           </button>
         </div>
       ) : null}
@@ -157,7 +161,7 @@ export function StudioLineWidthAdjustmentPanel({
             disabled={disabled}
             className="whitespace-nowrap rounded-full border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 transition-colors hover:border-accent/35 hover:text-fg disabled:opacity-50"
           >
-            {preset.label}
+            {preset.labelEn ? bt(preset.label, preset.labelEn) : preset.label}
           </button>
         ))}
       </div>
@@ -177,7 +181,7 @@ export function StudioLineWidthAdjustmentPanel({
                 : "text-fg-3 hover:bg-raised hover:text-fg",
             )}
           >
-            {tab.label}
+            {bt(tab.label, tab.labelEn)}
           </button>
         ))}
       </div>
@@ -185,12 +189,12 @@ export function StudioLineWidthAdjustmentPanel({
       {/* Segment Range Tabs (Whole line vs Start / Middle / End non-destructive taper) */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-xs text-fg-3">
-          <span>편집 구간 (선 모양 유지)</span>
-          <span>{segment === "all" ? "선 전체" : `${SEGMENT_TABS.find((t) => t.id === segment)?.label ?? ""} 부분만 조절`}</span>
+          <span>{bt("편집 구간 (선 모양 유지)", "Part to change (keeps the shape)")}</span>
+          <span>{segment === "all" ? bt("선 전체", "Whole line") : formatI18nTemplate(bt("{part} 부분만 조절", "{part} only"), { part: bt(shownSegment.label, shownSegment.labelEn) })}</span>
         </div>
         <div
           role="group"
-          aria-label="벡터 선폭 편집 구간"
+          aria-label={bt("벡터 선폭 편집 구간", "Part of the vector line to change")}
           className="grid grid-cols-4 gap-1 rounded-lg border border-line/60 bg-panel p-0.5"
         >
           {SEGMENT_TABS.map((tab) => (
@@ -207,7 +211,7 @@ export function StudioLineWidthAdjustmentPanel({
                   : "text-fg-3 hover:text-fg",
               )}
             >
-              {tab.label}
+              {bt(tab.label, tab.labelEn)}
             </button>
           ))}
         </div>
@@ -216,7 +220,7 @@ export function StudioLineWidthAdjustmentPanel({
       {/* Value Slider & Controls */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-xs text-fg-2">
-          <span>{action === "scale" ? "배율" : "변화 폭"}</span>
+          <span>{action === "scale" ? bt("배율", "Scale") : bt("변화 폭", "Amount")}</span>
           <span className="font-mono text-accent">
             {action === "scale" ? `${value}x` : `${value}px`}
           </span>
@@ -229,7 +233,7 @@ export function StudioLineWidthAdjustmentPanel({
           value={value}
           disabled={disabled}
           onChange={(e) => setValue(Number(e.target.value))}
-          aria-label="선폭 조절 값"
+          aria-label={bt("선폭 조절 값", "Line width amount")}
           className="w-full cursor-pointer accent-accent"
         />
       </div>
@@ -243,7 +247,7 @@ export function StudioLineWidthAdjustmentPanel({
           onChange={(e) => setScalePressures(e.target.checked)}
           className="size-3.5 cursor-pointer rounded border-line bg-panel text-accent focus:ring-accent"
         />
-        <span>필압 변화도 함께 조절</span>
+        <span>{bt("필압 변화도 함께 조절", "Scale the pressure too")}</span>
       </label>
 
       {/* Apply & Non-Destructive Restore Buttons */}
@@ -255,18 +259,18 @@ export function StudioLineWidthAdjustmentPanel({
           className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent py-1.5 text-xs font-medium text-on-accent shadow-sm transition-transform hover:bg-accent-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Check size={13} aria-hidden />
-          <span>선택한 선에 적용</span>
+          <span>{bt("선택한 선에 적용", "Apply to the selected line")}</span>
         </button>
         {hasSelectedVectorStroke && canRestoreOriginalWidth && onRestoreOriginalWidth ? (
           <button
             type="button"
             onClick={onRestoreOriginalWidth}
             disabled={disabled}
-            aria-label="선택한 벡터 선 원본 굵기 복원"
+            aria-label={bt("선택한 벡터 선 원본 굵기 복원", "Restore the selected line's original width")}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/40 hover:text-fg disabled:opacity-50"
           >
             <RotateCcw size={12} aria-hidden />
-            <span>원본 굵기</span>
+            <span>{bt("원본 굵기", "Original width")}</span>
           </button>
         ) : null}
       </div>

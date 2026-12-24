@@ -38,9 +38,11 @@ import {
   type SelectionFrame,
   type SelPoint,
 } from "../studio-selection-tools";
-import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "../drawing/vector-erase-labels";
+import { eraseToIntersectionLabel } from "../drawing/vector-erase-labels";
 import { loadStudioVectorErase, readyStudioVectorErase } from "../drawing/vector-erase-loader";
 import type { BubbleShapePointerCaptureTarget } from "../vector/studio-node-bubble-edit-controller";
+
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioBubbleShapeDragSession {
   captureTarget: BubbleShapePointerCaptureTarget | null;
@@ -485,6 +487,9 @@ export function runStudioBubbleShapePointerDown(input: {
   return true;
 }
 
+const eraseNotice = (ko: string, en: string, values: Readonly<Record<string, string | number>> = {}): string =>
+  formatI18nTemplate(translateBilingualPair("studio.vectorErase", ko, en), { ...values, name: eraseToIntersectionLabel() });
+
 export function runStudioVectorEraseToIntersectionAt(input: {
   readonly x: number;
   readonly y: number;
@@ -498,9 +503,9 @@ export function runStudioVectorEraseToIntersectionAt(input: {
   const planErase = readyStudioVectorErase();
   if (!planErase) {
     // 계산 코드가 오기 전에 누른 자리는 기억하지 않는다. 그사이 그림이 바뀌면 엉뚱한 선을 지울 수 있다.
-    input.announceDrawingShortcut(`${STUDIO_ERASE_TO_INTERSECTION_LABEL}를 준비하고 있어요. 잠시 뒤 다시 눌러 주세요.`);
+    input.announceDrawingShortcut(eraseNotice("{name}를 준비하고 있어요. 잠시 뒤 다시 눌러 주세요.", "Getting “{name}” ready. Tap again in a moment."));
     void loadStudioVectorErase().catch(() =>
-      input.setError(`${STUDIO_ERASE_TO_INTERSECTION_LABEL}를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.`));
+      input.setError(eraseNotice("{name}를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.", "Couldn't load “{name}”. Check your connection and tap again.")));
     return true;
   }
   const planned = planErase({
@@ -517,10 +522,10 @@ export function runStudioVectorEraseToIntersectionAt(input: {
   if (!input.commit(planned.nextElements)) return true;
   input.announceDrawingShortcut(
     planned.pieceCount === 0
-      ? `${STUDIO_ERASE_TO_INTERSECTION_LABEL} · 선 삭제`
+      ? eraseNotice("{name} · 선 삭제", "{name} · Line removed")
       : planned.pieceCount === 1
-        ? `${STUDIO_ERASE_TO_INTERSECTION_LABEL} · 구간 정리`
-        : `${STUDIO_ERASE_TO_INTERSECTION_LABEL} · ${planned.pieceCount}조각`,
+        ? eraseNotice("{name} · 구간 정리", "{name} · Part removed")
+        : eraseNotice("{name} · {count}조각", "{name} · Pieces left: {count}", { count: planned.pieceCount }),
   );
   return true;
 }

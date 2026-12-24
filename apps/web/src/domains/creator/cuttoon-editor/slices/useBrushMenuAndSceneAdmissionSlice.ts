@@ -36,7 +36,7 @@ import {
 } from "../../workspace/shared-3d-stage-document";
 import { suppressNextStudioToolHintFocus } from "../../inspector/tool-hint-focus-suppression";
 import { rememberStudioToolOperationSnapshot } from "../../workspace/tool-operation-memory";
-import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "../../drawing/vector-erase-labels";
+import { eraseToIntersectionLabel } from "../../drawing/vector-erase-labels";
 import { loadStudioVectorErase } from "../../drawing/vector-erase-loader";
 import {
   type Studio2dWorkspaceSurface, studioDocumentToolNavigation, studioWorkspaceDocumentIdentity
@@ -64,6 +64,7 @@ import type { FilterBrushStateSlice } from "./useFilterBrushStateSlice";
 import type { BrushSymmetrySlice } from "./useBrushSymmetrySlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
 import type { LegacyStudioEditorAdapterProps } from "../../studio-legacy-editor-adapter";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface BrushMenuAndSceneAdmissionSliceDeps {
   readonly props: LegacyStudioEditorAdapterProps;
@@ -406,8 +407,8 @@ export function useBrushMenuAndSceneAdmissionSlice({
     setEraseToIntersection(next);
     announceDrawingShortcut(
       next
-        ? `${STUDIO_ERASE_TO_INTERSECTION_LABEL} 켜짐`
-        : `${STUDIO_ERASE_TO_INTERSECTION_LABEL} 꺼짐`
+        ? `${eraseToIntersectionLabel()} ${translateBilingualPair("studio.vectorErase", "켜짐", "on")}`
+        : `${eraseToIntersectionLabel()} ${translateBilingualPair("studio.vectorErase", "꺼짐", "off")}`
     );
   }
   /** Auto-color canvas scribble: click/drag selected line art to drop color seeds. */

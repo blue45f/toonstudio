@@ -58,8 +58,8 @@ import {
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { studioToolHintFromLabel } from "../studio-tool-hints";
 import {
-  STUDIO_ERASE_TO_INTERSECTION_LABEL,
-  STUDIO_ERASE_TO_INTERSECTION_TIP,
+  eraseToIntersectionLabel,
+  eraseToIntersectionTip,
 } from "../drawing/vector-erase-labels";
 import { StudioDualColorWell } from "../workspace/StudioDualColorWell";
 import {
@@ -78,7 +78,7 @@ import type { StudioBrushSlot } from "./studio-brush-slots";
 import type { StudioStabilizerMode } from "./studio-stroke-stabilizer";
 import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
-import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa"; import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioDrawModeUi = "pen" | "pixel" | "eraser" | "shape";
 export type StudioSymmetryUi = "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
@@ -587,17 +587,17 @@ export function StudioDrawOptionsBar({
             <StudioToolHintTarget
               preferredSide="top"
               hint={studioToolHintFromLabel(
-                STUDIO_ERASE_TO_INTERSECTION_LABEL,
+                eraseToIntersectionLabel(),
                 eraseToIntersection
-                  ? `${STUDIO_ERASE_TO_INTERSECTION_TIP} 다시 누르면 일반 지우개로 돌아가요.`
-                  : STUDIO_ERASE_TO_INTERSECTION_TIP,
+                  ? `${eraseToIntersectionTip()} ${translateBilingualPair("studio.vectorErase", "다시 누르면 일반 지우개로 돌아가요.", "Press again to go back to the normal eraser.")}`
+                  : eraseToIntersectionTip(),
                 undefined,
                 "erase"
               )}
             >
               <button
                 type="button"
-                aria-label={STUDIO_ERASE_TO_INTERSECTION_LABEL}
+                aria-label={eraseToIntersectionLabel()}
                 aria-pressed={eraseToIntersection}
                 data-studio-erase-to-intersection="true"
                 onClick={onToggleEraseToIntersection}
