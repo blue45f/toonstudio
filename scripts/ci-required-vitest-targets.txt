@@ -1078,6 +1078,7 @@ apps/web/src/domains/creator/scene-3d/studio-mannequin-hand-tracking.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-photo-pose-apply.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-tracked-pose.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-webcam-tracking.test.ts
+apps/web/src/domains/creator/scene-3d/studio-webtoon-pose-figure.test.ts
 apps/web/src/domains/creator/selection/StudioInspectorMultiSelectionSection.stroke-width.test.tsx
 apps/web/src/domains/creator/selection/StudioSelectionWorkbenchPanel.interaction.test.tsx
 apps/web/src/domains/creator/selection/selection
@@ -1181,8 +1182,11 @@ apps/web/src/domains/creator/vrm/StudioHandPoseTrianglePad.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmActor.paint-contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmActor.webcam-fade.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.placement.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmMotionClipLabels.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmPoseBoneOverlay.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmWebcamDetectionStatus.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmWebcamGround.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.test.ts
@@ -1190,8 +1194,11 @@ apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-surface.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-document-round-trip.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-garment-sides.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hand-on-body.integration.test.tsx
@@ -1200,6 +1207,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-hand-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-joint-rotation-status-text.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-bend.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-drag.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-model-facing.integration.test.tsx
