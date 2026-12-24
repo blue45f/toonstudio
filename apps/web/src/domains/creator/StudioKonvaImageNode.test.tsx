@@ -20,6 +20,7 @@ import {
   snapshotStudioMountedRasterImagePresentations,
   STUDIO_RASTER_IMAGE_PRESENTATION_PROBE_VERSION,
 } from "./render/studio-raster-image-presentation";
+import { clearStudioRasterPictureStore } from "./render/studio-raster-picture-store";
 import { studioAdjustmentStackToFilterFields } from "./filter/adjustment-stack";
 import { waitForStudioCaptureReady } from "./workspace/capture-readiness";
 import { STUDIO_LIVING_INK_EXECUTION_ENGINE_VERSION } from "./studio-living-ink-execution-protocol";
@@ -438,6 +439,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  clearStudioRasterPictureStore();
   clearStudioRasterEditSurfaces();
   delete window.__studioRasterImagePresentationProbe;
   vi.unstubAllGlobals();
