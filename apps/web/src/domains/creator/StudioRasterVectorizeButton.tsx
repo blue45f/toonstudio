@@ -17,12 +17,6 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 
 type StudioVectorizableImage = Extract<El, { type: "image" }>;
 
-const PRESETS_EN: Readonly<Record<StudioImageTracePresetId, readonly [label: string, description: string]>> = {
-  lineart: ["Line art", "Turns dark lines into single-color filled shapes. Good for cleaning up sketches and line art."],
-  logo: ["Logo", "Splits the image into up to 4 colors of filled shapes. Good for logos and title art."],
-  poster: ["Poster", "Reduces the image to up to 8 colors of filled shapes."],
-};
-
 export function StudioRasterVectorizeButton({
   src,
   image,
@@ -147,12 +141,12 @@ export function StudioRasterVectorizeButton({
                   : "border-line bg-transparent text-fg-3 hover:text-fg",
               )}
             >
-              {bt(preset.label, PRESETS_EN[preset.id][0])}
+              {bt(preset.label, preset.labelEn)}
             </button>
           ))}
         </div>
         {activePreset ? (
-          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{bt(activePreset.description, PRESETS_EN[activePreset.id][1])}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{bt(activePreset.description, activePreset.descriptionEn)}</p>
         ) : null}
         <button type="button" disabled={busy || disabled} onClick={() => void runTrace()} className={buttonClass({ variant: "outline", size: "sm", className: "mt-1.5 w-full gap-2" })}>
           <Shapes size={14} aria-hidden="true" />

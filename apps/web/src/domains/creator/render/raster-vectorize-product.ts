@@ -1,6 +1,6 @@
 import type { DrawEl, El } from "../studio-element-model";
 
-import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 type StudioVectorizableImage = Extract<El, { type: "image" }>;
 
@@ -107,6 +107,7 @@ export async function vectorizeStudioRasterImage(
   const { maskToPathIR } = await import("../studio-opencv-selection");
   const artifact = await maskToPathIR(mask, width, height, Math.max(1, 1.5 * scale));
   const polylines = splitPathIntoPolylines(artifact.path.verbs);
+  const sourceName = image.name?.trim() || translateBilingualPair("studio.vectorLayerName", "이미지", "Image");
   const elements = polylines.map((polyline, index): DrawEl => {
     const points: number[] = [];
     for (let cursor = 0; cursor < polyline.length; cursor += 2) {
@@ -124,7 +125,7 @@ export async function vectorizeStudioRasterImage(
       fill: "transparent",
       opacity: image.opacity ?? 1,
       groupId: image.groupId,
-      name: `${image.name?.trim() || "이미지"} · 벡터 외곽선 ${index + 1}`,
+      name: formatI18nTemplate(translateBilingualPair("studio.vectorLayerName", "{name} · 벡터 외곽선 {number}", "{name} · outline {number}"), { name: sourceName, number: index + 1 }),
     };
   });
   if (elements.length === 0) {

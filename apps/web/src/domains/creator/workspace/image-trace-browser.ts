@@ -38,10 +38,11 @@ import {
 import type { StudioImageTraceWorkerRunRequest } from "./image-trace-worker-protocol";
 import {
   traceResultToVectorLayer,
+  vectorLayerName,
   type StudioTraceVectorLayerConversion,
 } from "./image-trace-vector-layer";
 
-import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 type StudioTraceableImage = Extract<El, { type: "image" }>;
 
@@ -175,6 +176,10 @@ export async function traceStudioRasterImageViaWorker(
     throw new Error(translateBilingualPair("studio.actionableCause", "트레이싱할 영역을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.", "Nothing to trace was found. Try again with a higher-contrast original."));
   }
 
+  // 새 레이어의 이름은 만들 때의 화면 언어로 짓고, 그 뒤로는 작가의 것이라 바꾸지 않는다.
+  const sourceName = image.name?.trim() || translateBilingualPair("studio.vectorLayerName", "이미지", "Image");
+  const style = translateBilingualPair("studio.vectorLayerName", preset.label, preset.labelEn);
+
   const { maskToPathIR } = await import("../studio-opencv-selection");
   const simplifyEps = Math.max(1, preset.simplifyFactor * scale);
   const strokeScale = Math.min(image.width / width, image.height / height);
@@ -215,7 +220,10 @@ export async function traceStudioRasterImageViaWorker(
         ...seed,
         id: `traced-${image.id}-${Date.now().toString(36)}-${layerIndex}-${pieceIndex}`,
         groupId: image.groupId,
-        name: `${image.name?.trim() || "이미지"} · 트레이싱 ${preset.label} ${layerIndex + 1}-${pieceIndex + 1}`,
+        name: formatI18nTemplate(
+          translateBilingualPair("studio.vectorLayerName", "{name} · 트레이싱 {style} {piece}", "{name} · traced {style} {piece}"),
+          { name: sourceName, style, piece: `${layerIndex + 1}-${pieceIndex + 1}` },
+        ),
       });
       pathDataParts.push(tracePieceToSvgPathData(piece));
       minX = Math.min(minX, piece.bounds.x);
@@ -301,7 +309,7 @@ export async function traceStudioImageSourceToVectorLayer(
   });
   const conversion = traceResultToVectorLayer(trace, {
     id: init.layerId ?? `traced-vector-${init.id}`,
-    name: init.layerName ?? (init.name ? `${init.name} · 벡터 레이어` : undefined),
+    name: init.layerName ?? (init.name ? vectorLayerName(init.name) : undefined),
   });
   return Object.freeze({ ...conversion, trace });
 }
