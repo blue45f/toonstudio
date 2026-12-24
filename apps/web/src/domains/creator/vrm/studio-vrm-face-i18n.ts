@@ -90,7 +90,7 @@ const CUSTOM_EXPRESSIONS_EN: Readonly<Record<StudioVrmCustomExpressionTemplateId
   jitome: "Half-lidded",
   smug: "Smug",
   pout: "Pout",
-  shock: "Shocked",
+  shock: "Shock",
   determined: "Determined",
   teary: "Teary",
   sleepy: "Sleepy",

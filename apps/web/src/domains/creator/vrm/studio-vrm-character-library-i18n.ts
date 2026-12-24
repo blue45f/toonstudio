@@ -46,7 +46,7 @@ export const { useText: useCharacterLibraryText } = defineStudioVrmTexts("studio
   shown: "Showing {visible} of {total}",
   chooseFile: "Choose VRM character files",
   upload: "Upload VRM",
-  policy: "This list shows only built-in characters that passed a close-up visual check. VRM files you upload and models used in existing documents always stay available. You can preview a model on this device even if its terms of use are missing or damaged, but archiving, exporting, and sharing the model file stay blocked until the terms are confirmed.",
+  policy: "Of the built-in characters, only those that passed a close-up visual check are listed. VRM files you upload and models used in existing documents always stay available. You can preview a model on this device even if its terms of use are missing or damaged, but archiving, exporting, and sharing the model file stay blocked until the terms are confirmed.",
   findFree: "Find free VRM models and outfits",
   findFreeIntro: "Download free models from the official and community sites below, then add the .vrm files to ToonStudio.",
   hubDescription: "Free 3D characters, tagged “Free”",
@@ -80,7 +80,7 @@ export const { useText: useCharacterLibraryText } = defineStudioVrmTexts("studio
 
 const BUNDLED_LICENSE_EN: Readonly<Record<string, string>> = {
   "alicia.label": "Niconi Solid License",
-  "alicia.summary": "Alicia Solid · © DWANGO Co., Ltd. — The Niconi Solid License applies. Include this license notice when you redistribute the model or make derivative works.",
+  "alicia.summary": "Alicia Solid · © DWANGO Co., Ltd. — The Niconi Solid License applies. Include this license notice whenever you redistribute the model or reuse it in other work.",
 };
 
 export const { useText: useBundledLicenseText } = defineStudioVrmTexts(

@@ -137,7 +137,7 @@ const PROPORTIONS_EN: Readonly<Record<StudioVrmProportionKey, NameEntry>> = {
 };
 
 const PROPORTION_PRESETS_EN: Readonly<Record<string, NameEntry>> = {
-  "realistic-8": ["8 heads · Realistic", "True-to-life proportions. The baseline for drama and adult stories"],
+  "realistic-8": ["8 heads · Realistic", "True-to-life proportions. The baseline for realistic drama and stories for mature readers"],
   "webtoon-7": ["7 heads · Webtoon", "Standard proportions for a vertical-scroll webtoon lead"],
   "shonen-6": ["6 heads · Shonen", "Sturdy proportions that make action easy to read"],
   "cartoon-5": ["5 heads · Cartoon", "Rounded proportions for comedy"],

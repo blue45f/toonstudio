@@ -308,8 +308,8 @@ registerI18nLocaleEntries("ko", {
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmRuntimeE.hashOrSizeExceeded": "Could not verify the uploaded VRM's content hash, or it exceeds the portable project asset size (96MB).",
-  "studio.frozenStatus6.vrmRuntimeE.rigUnverifiable": "The proportion rig cannot be verified safely. Reload the character, then add it again.",
-  "studio.frozenStatus6.vrmRuntimeE.jointsPending": "Add it again after the current proportion's joint, wardrobe, and prop calculations finish.",
+  "studio.frozenStatus6.vrmRuntimeE.rigUnverifiable": "The body rig cannot be verified safely. Reload the character, then add it again.",
+  "studio.frozenStatus6.vrmRuntimeE.jointsPending": "Add it again after the joints, outfit, and props are recalculated for this body shape.",
   "studio.frozenStatus6.vrmRuntimeE.memoryOnlyVrm": "The current character could not be saved and remains in this tab only. It will be lost on refresh. Free device storage and upload it again before adding it to the project.",
   "studio.frozenStatus6.vrmRuntimeE.surfaceStrokeBusy": "Add this pose after the V12 UV surface stroke is saved or canceled.",
   "studio.frozenStatus6.vrmRuntimeE.paintStrokeActive": "Add this pose after finishing the surface paint stroke.",
@@ -318,13 +318,13 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmRuntimeE.modelPreparing": "Add this pose after the saved surface painting's model preparation finishes.",
   "studio.frozenStatus6.vrmRuntimeE.sceneNotReady": "The VRM scene to capture is not ready yet.",
   "studio.frozenStatus6.vrmRuntimeE.clothPosePending": "Add it again after the cloth-physics skirt's latest pose calculation is ready.",
-  "studio.frozenStatus6.vrmRuntimeE.ikFixing": "Hand and foot anchors are being fitted to the current pose. Add it again after the correction completes.",
-  "studio.frozenStatus6.vrmRuntimeE.faceRigPending": "Add it again after the face shaping is safely reflected in the current rig.",
+  "studio.frozenStatus6.vrmRuntimeE.ikFixing": "The hand and foot pins are being fitted to the current pose. Add it again when they finish.",
+  "studio.frozenStatus6.vrmRuntimeE.faceRigPending": "Add it again after the face sculpting is safely applied to the current rig.",
   "studio.frozenStatus6.vrmRuntimeE.trackingActive": "Turn off live tracking and idle animation, then add the current pose.",
   "studio.frozenStatus6.vrmRuntimeE.captureBusy": "Another 3D capture is in progress. Add it again after it completes.",
   "studio.frozenStatus6.vrmRuntimeE.captureViewNotReady": "The 3D view and camera to add are not ready yet.",
   "studio.frozenStatus6.vrmRuntimeE.wardrobeChanged": "The wardrobe settings changed during capture, so the image was not added. Add it again with the current wardrobe.",
-  "studio.frozenStatus6.vrmRuntimeE.captureAddFailed": "Could not add the 3D drawing figure capture.",
+  "studio.frozenStatus6.vrmRuntimeE.captureAddFailed": "Could not add the 3D drawing mannequin capture.",
 });
 
 // ── vrm/studio-vrm-pin-status-text.ts
@@ -349,7 +349,7 @@ registerI18nLocaleEntries("ko", {
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmJointRotation.capturing": "The 3D view is being captured. Rotate the joint after it finishes.",
-  "studio.frozenStatus6.vrmJointRotation.webcam": "The webcam is moving the character. Stop tracking in the expression tab, then rotate the joint.",
+  "studio.frozenStatus6.vrmJointRotation.webcam": "The webcam is moving the character. Stop tracking in the Face tab, then rotate the joint.",
   "studio.frozenStatus6.vrmJointRotation.idle": "Idle motion is moving the character. Turn it off in the idle motion section, then rotate the joint.",
   "studio.frozenStatus6.vrmJointRotation.reconciling": "The pinned hands and feet are being fitted to this pose. Try rotating the joint again shortly.",
   "studio.frozenStatus6.vrmJointRotation.movingLimb": "A hand or foot handle is being moved. Release it, then rotate the joint.",

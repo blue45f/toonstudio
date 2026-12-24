@@ -171,7 +171,7 @@ export const { useText: useAvatarForgeText } = defineStudioVrmTexts("studio.vrmA
   estimated: "Estimated from proportions",
   metrics: "Skeleton {heads} · Height {height} m ({source})",
   visualHeads: "With the current face sculpt: {heads}",
-  presetActive: "{name} is applied. Move a slider to switch to manual control.",
+  presetActive: "“{name}” is applied. Move a slider to switch to manual control.",
   customActive: "Manual control. The same proportions apply relative to the model’s original height.",
   hairTab: "Procedural hair editing",
   hairSilhouette: "Hair silhouette",

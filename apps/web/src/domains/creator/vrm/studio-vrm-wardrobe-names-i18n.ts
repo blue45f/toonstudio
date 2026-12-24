@@ -104,7 +104,7 @@ const COSTUMES_EN: Readonly<Record<string, string>> = {
   ninja: "Shadow assassin",
   magical: "Magical girl / boy",
   wizard: "Fantasy wizard",
-  murim: "Young martial artist",
+  murim: "Young wuxia hero",
   ceo: "Modern tycoon / suit",
   sporty: "Sporty tracksuit",
   explorer: "Snowfield explorer",

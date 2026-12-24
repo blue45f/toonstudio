@@ -459,7 +459,7 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus4.vrmB.sharedEmpty": "No shared poses are registered on the server. Share the first pose!",
   "studio.frozenStatus4.vrmB.applyingPose": "Applying…",
   "studio.frozenStatus4.vrmB.busyLoadingMore": "Loading more items...",
-  "studio.frozenStatus4.vrmB.fitAutoAdjusted": "Auto clearance applied",
+  "studio.frozenStatus4.vrmB.fitAutoAdjusted": "Auto ease applied",
   "studio.frozenStatus4.vrmB.fitGood": "Good fit",
   "studio.frozenStatus4.vrmB.fitWarning": "Fit check needed",
   "studio.frozenStatus4.vrmB.fitWaiting": "Waiting for the body measurement",

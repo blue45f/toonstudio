@@ -189,7 +189,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.forge.stylesEmpty": "검색 조건과 일치하는 스타일이 없어요.",
 });
 registerI18nLocaleEntries("en", {
-  "studio.frozenStatus5.forge.rigPaused": "Avatar shaping is paused until the rig can be verified as safe. {reason}",
+  "studio.frozenStatus5.forge.rigPaused": "Avatar sculpting is paused until the rig can be verified as safe. {reason}",
   "studio.frozenStatus5.forge.rigUnsupported": "This model cannot use rig-safe body editing. {reason} Hair and face editing remain available.",
   "studio.frozenStatus5.forge.faceProfileFallback": "Load a model to inspect its native morphs and adaptive face mesh together.",
   "studio.frozenStatus5.forge.generating": "Generating…",

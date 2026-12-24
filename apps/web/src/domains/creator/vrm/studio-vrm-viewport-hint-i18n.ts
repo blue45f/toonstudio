@@ -26,7 +26,7 @@ const { useText } = defineStudioVrmTexts("studio.vrmViewportHint.", {
   undoTitle: "Undo a character edit",
   undo: "Takes back the last pose, expression, sculpt, or scene change by one step.",
   redoTitle: "Redo a character edit",
-  redo: "Applies the character edit you undid again.",
+  redo: "Reapplies the character edit you undid.",
   zoomInTitle: "Zoom in on the character",
   zoomIn: "Moves the camera closer so you can check the face, hands, and outfit details.",
   zoomOutTitle: "Zoom out from the character",

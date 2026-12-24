@@ -98,7 +98,7 @@ export const { useText: useWardrobeText } = defineStudioVrmTexts("studio.vrmWard
   mannequinHint: "Hides the character’s textures and glow so you can check only shading, silhouette, and joints. You can restore the original look at any time.",
   turnOn: "Turn on",
   legacyScale: "Scene scale from an earlier document",
-  legacyScaleHint: "This document keeps its earlier values: height {height}× · build {width}×. In new documents, body shape is edited with joint proportions alone, under Sculpt > Body shape.",
+  legacyScaleHint: "This document keeps its earlier values: height {height}× · build {width}×. In new documents, body shape is edited with joint proportions alone, under Sculpt > Body.",
   legacyScaleConvert: "Switch to new body shape editing",
   colors: "Outfit and body colors",
   colorsHint: "Change the color of each part of the character.",

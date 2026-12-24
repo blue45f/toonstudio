@@ -38,10 +38,10 @@ export const { useText: useAvatarReferenceText, textNow: avatarReferenceTextNow 
   intro: "Compares the whole image with the presets and suggests close starting points. Suggestions are not applied automatically.",
   privacy: "JPG, PNG, and WebP images are analyzed only in memory, in a dedicated worker. The original image and its pixels are not kept in the project, in browser storage, or on a server.",
   catalogueLoadingHint: "A small reference file is checked only while you use avatar sculpting.",
-  catalogueNetwork: "Couldn’t load the suggestion references. Check your network connection and try again.",
-  catalogueAborted: "Loading the suggestion references was interrupted. Try again.",
-  catalogueUnverified: "Couldn’t verify the suggestion reference file safely. Try again.",
-  consent: "I agree to MediaPipe analysis and understand that the metadata below may be processed.",
+  catalogueNetwork: "Couldn’t load the recommendation criteria. Check your network connection and try again.",
+  catalogueAborted: "Loading the recommendation criteria was interrupted. Try again.",
+  catalogueUnverified: "Couldn’t verify the recommendation criteria file safely. Try again.",
+  consent: "I have read and agree to the MediaPipe analysis and to the possible processing of the metadata below.",
   consentDetail: "Image pixels are processed in an in-memory worker on this device and are not uploaded. The Google MediaPipe API may process usage and performance metadata, such as the app identifier, general traits of the processed media, inference and session counts, and the host environment. You can still choose presets yourself without agreeing.",
   terms: "MediaPipe API terms",
   pickLabel: "Choose a reference image for the avatar style",
@@ -65,7 +65,7 @@ export const { useText: useAvatarReferenceText, textNow: avatarReferenceTextNow 
 
 const ERRORS_EN: Readonly<Record<StudioVrmAvatarReferenceErrorCode, string>> = {
   aborted: "Reference image analysis was canceled.",
-  "catalogue-unavailable": "The verified references for avatar preset suggestions are not ready yet.",
+  "catalogue-unavailable": "The verified recommendation criteria for avatar presets are not ready yet.",
   "decode-failed": "Couldn’t read the image. Choose an undamaged JPG, PNG, or WebP.",
   disposed: "This reference image analyzer has closed and can’t be used again.",
   "file-invalid": "JPG, PNG, and WebP images must be 16 MB or smaller and within the safe pixel range.",

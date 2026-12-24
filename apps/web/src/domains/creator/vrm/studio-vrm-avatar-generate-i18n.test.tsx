@@ -93,7 +93,7 @@ describe("새 VRM 캐릭터 구역의 언어", () => {
       `내추럴 숏 · ${describeStudioVrmUsageConditions(createStudioVrmGenerateExportMetaDraft({ avatarName: "" }))}`,
     );
     setTestLanguage("en");
-    expect(container.textContent).toContain("Use: Author only · Personal non-profit only · Credit required · Redistribution not allowed");
+    expect(container.textContent).toContain("Use: Author only · Personal non-profit use only · Credit required · Redistribution not allowed");
     setTestLanguage("ko");
     expect(screen.getByText(/아직 고른 스타일이 없어/u).textContent).toBe(
       "아직 고른 스타일이 없어 기본 스타일 내추럴 숏로 생성돼요. 위에서 다른 스타일을 고르거나 슬라이더를 조절하면 그 설정이 그대로 쓰여요.",

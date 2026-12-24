@@ -77,9 +77,9 @@ const PERMISSIONS_EN: Readonly<Record<StudioVrmUsageConditions["avatarPermission
   everyone: "Everyone",
 };
 const COMMERCIAL_EN: Readonly<Record<StudioVrmUsageConditions["commercialUsage"], string>> = {
-  personalNonProfit: "Personal non-profit only",
-  personalProfit: "Up to personal for-profit",
-  corporation: "Up to corporations and organizations",
+  personalNonProfit: "Personal non-profit use only",
+  personalProfit: "Personal for-profit use allowed",
+  corporation: "Commercial use by corporations and organizations allowed",
 };
 const MODIFICATIONS_EN: Readonly<Record<StudioVrmUsageConditions["modification"], string>> = {
   prohibited: "Modification prohibited",
@@ -88,8 +88,8 @@ const MODIFICATIONS_EN: Readonly<Record<StudioVrmUsageConditions["modification"]
 };
 const FLAGS_EN: Readonly<Record<UsageFlag, string>> = {
   allowRedistribution: "Allow redistribution of the original",
-  allowExcessivelyViolentUsage: "Allow excessively violent expression",
-  allowExcessivelySexualUsage: "Allow excessively sexual expression",
+  allowExcessivelyViolentUsage: "Allow use in excessively violent content",
+  allowExcessivelySexualUsage: "Allow use in excessively sexual content",
   allowPoliticalOrReligiousUsage: "Allow political or religious purposes",
   allowAntisocialOrHateUsage: "Allow antisocial or hateful purposes",
 };
@@ -115,7 +115,7 @@ const EXPRESSIONS_EN: Readonly<Record<StudioVrmEditableExpressionPreset, string>
 const TEMPLATES_EN: Readonly<Record<StudioVrmCustomExpressionTemplateId, WithHint>> = {
   mine: ["My expression", "Build it yourself from neutral"],
   wink: ["Wink", "Left eye closed with a smile"],
-  jitome: ["Deadpan", "Unimpressed, half-closed eyes"],
+  jitome: ["Half-lidded", "Unimpressed, half-closed eyes"],
   smug: ["Smug", "Narrowed eyes and a smirk"],
   pout: ["Pout", "Pursed lips and a frown"],
   shock: ["Shock", "Wide eyes and an open mouth"],
@@ -156,7 +156,7 @@ const SWAY_PARAMS_EN: Readonly<Record<StudioVrmHairSwayParamKey | "bones", WithH
   gravity: ["droop", "Higher values hang lower"],
   drag: ["air resistance", "Higher values settle faster"],
   hitRadius: ["collision radius", "Higher values keep more distance from the head and body"],
-  bones: ["bone count", "Joints that bend. More bend softly, fewer move straighter. Droop at rest stays similar."],
+  bones: ["bone count", "Number of joints that bend. More joints bend more softly, and fewer stay straighter. Droop at rest stays similar."],
 };
 const SKIRT_PARAMS_EN: Readonly<Record<StudioVrmSkirtParamKey, WithHint>> = {
   length: ["Skirt length", "0% ends just below the hips, 100% at mid-thigh."],

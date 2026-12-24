@@ -494,7 +494,7 @@ describe("포즈 소재 구역의 언어", () => {
       expect(hangulTexts(container)).toEqual([]);
       rerender(<StudioVrmPoseMaterialPanel {...props} disabled={false} lockedBoneCount={0} />);
       fireEvent.change(screen.getByLabelText("Pose material name"), { target: { value: "Guard" } });
-      fireEvent.click(screen.getByRole("button", { name: "Save current pose as material" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save current pose as a pose material" }));
       expect(screen.getByText("Saved “Guard”. Bones: 1.")).toBeTruthy();
       expect(screen.getByText("Area: full body · Bones: 1")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Delete pose material “Guard”" })).toBeTruthy();

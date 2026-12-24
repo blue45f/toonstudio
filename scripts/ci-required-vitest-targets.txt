@@ -1232,6 +1232,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-limb-drag.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-model-facing.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clip-poses.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clips.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-notice-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-photo-pose-apply.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pinned-pose.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-png-worker-client.test.ts

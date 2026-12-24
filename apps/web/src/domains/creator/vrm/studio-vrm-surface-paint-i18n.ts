@@ -124,7 +124,7 @@ export const { useText: useSurfacePaintText } = defineStudioVrmTexts("studio.vrm
   "channel.baseColor": "Color",
   "channel.roughness": "Roughness",
   "channel.metalness": "Metalness",
-  "channel.emissive": "Emission",
+  "channel.emissive": "Glow",
   "channel.opacity": "Opacity",
   material: "Material to edit",
   materialLabel: "Surface paint material",
