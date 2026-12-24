@@ -56,12 +56,8 @@ describe("영어 화면의 필압 설정", () => {
     expect(hangulOnScreen(container)).toEqual([]);
   });
 
-  it("필압 곡선의 탭과 프리셋, 점을 바꾸는 동안 한글이 남지 않는다", () => {
+  it("필압 곡선의 프리셋과 점을 바꾸는 동안 한글이 남지 않는다", () => {
     const container = show();
-    for (const name of ["Size", "Opacity", "Flow", "Smudge", "All"]) {
-      fireEvent.click(screen.getByRole("tab", { name }));
-      expect(hangulOnScreen(container), name).toEqual([]);
-    }
     for (const name of ["Sensitive", "Firm", "S curve", "Webtoon inking", "Soft ink", "Expressive brush", "Add point to the curve", "Corner at the selected point", "Delete selected point", "Reset this curve"]) {
       click(name);
       expect(hangulOnScreen(container), name).toEqual([]);

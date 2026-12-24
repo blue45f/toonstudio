@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { getStudioStylusPressureProfileSnapshot, resetStudioStylusPressureProfile } from "../brush/studio-stylus-pressure-profile-store";
 import { StudioPressureCurveGraph } from "../workspace/StudioPressureCurveGraph";
 
 function renderPressureCurve(onPressureCurveChange = vi.fn<(value: number) => void>()) {
@@ -31,7 +32,10 @@ function stubCurveGeometry(svg: SVGSVGElement): void {
     }) as DOMRect;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetStudioStylusPressureProfile();
+});
 
 describe("StudioPressureCurveGraph interaction", () => {
   it("maps keyboard directions to visible curve output rather than inverted gamma numbers", () => {
@@ -93,13 +97,20 @@ describe("StudioPressureCurveGraph interaction", () => {
     expect(onPressureCurveChange).not.toHaveBeenCalled();
   });
 
-  it("6점 단조 스플라인 제어점 추가·삭제·속성 탭 전환 및 베지어 프리셋을 지원한다", () => {
-    const { onPressureCurveChange } = renderPressureCurve();
+  it("고친 곡선은 모두 다음 획의 필압에 쓰이고, 아무 데도 쓰이지 않던 속성별 탭은 없다", () => {
+    renderPressureCurve();
+    expect(screen.queryAllByRole("tab")).toEqual([]);
+    const points = () => getStudioStylusPressureProfileSnapshot().points.map(({ input, output }) => [input, output]);
+    let before = points();
+    for (const name of ["웹툰 잉킹", "S-커브", "강약 붓", "스플라인 제어점 추가", "필압 곡선 초기화"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(points(), name).not.toEqual(before);
+      before = points();
+    }
+  });
 
-    // 속성 탭 전환 (전역 → 크기 → 불투명도 → 유량 → 번짐)
-    const sizeTab = screen.getByRole("tab", { name: "크기" });
-    fireEvent.click(sizeTab);
-    expect(sizeTab.getAttribute("aria-selected")).toBe("true");
+  it("6점 단조 스플라인 제어점 추가·삭제와 베지어 프리셋을 지원한다", () => {
+    const { onPressureCurveChange } = renderPressureCurve();
 
     // 제어점 추가 (최대 6개까지)
     const addBtn = screen.getByTestId("studio-pressure-add-point");
@@ -116,8 +127,7 @@ describe("StudioPressureCurveGraph interaction", () => {
     fireEvent.click(screen.getByTestId("studio-pressure-remove-point"));
     expect(addBtn.hasAttribute("disabled")).toBe(false);
 
-    // 전역 탭으로 돌아와 베지어 프리셋(단단한 G펜) 적용 시 스칼라 감마도 연동된다
-    fireEvent.click(screen.getByRole("tab", { name: "전역" }));
+    // 베지어 프리셋(단단한 G펜) 적용 시 스칼라 감마도 연동된다
     fireEvent.click(screen.getByRole("button", { name: "단단한 G펜" }));
     expect(onPressureCurveChange).toHaveBeenCalled();
   });

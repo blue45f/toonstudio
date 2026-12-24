@@ -59,19 +59,6 @@ import { cn } from "@/shared/lib/utils";
 const CHART_W = 160;
 const CHART_H = 88;
 
-export type StudioPressureAttributeId = "global" | "size" | "opacity" | "flow" | "smudge";
-
-const ATTRIBUTE_TABS: readonly {
-  readonly id: StudioPressureAttributeId;
-  readonly label: readonly [ko: string, en: string];
-}[] = [
-  { id: "global", label: ["전역", "All"] },
-  { id: "size", label: ["크기", "Size"] },
-  { id: "opacity", label: ["불투명도", "Opacity"] },
-  { id: "flow", label: ["유량", "Flow"] },
-  { id: "smudge", label: ["번짐", "Smudge"] },
-] as const;
-
 const SPLINE_PRESET_BUTTONS: readonly {
   readonly id: SplinePresetId;
   readonly label: readonly [ko: string, en: string];
@@ -147,17 +134,12 @@ export interface StudioPressureCurveEditorProps {
   readonly pressureCurve: number;
   readonly onPressureCurveChange: (value: number) => void;
   readonly density: "compact" | "touch";
-  readonly onAttributeCurvesChange?: (
-    attribute: StudioPressureAttributeId,
-    points: readonly SplineControlPoint[],
-  ) => void;
 }
 
 export function StudioPressureCurveEditor({
   pressureCurve,
   onPressureCurveChange,
   density,
-  onAttributeCurvesChange,
 }: StudioPressureCurveEditorProps): ReactElement {
   const bt = useBilingual("studio.pressureSettings");
   const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
@@ -166,10 +148,6 @@ export function StudioPressureCurveEditor({
     getStudioStylusPressureProfileSnapshot,
     () => DEFAULT_STUDIO_STYLUS_PRESSURE_PROFILE,
   );
-  const [activeAttr, setActiveAttr] = useState<StudioPressureAttributeId>("global");
-  const [attributeCurves, setAttributeCurves] = useState<
-    Partial<Record<StudioPressureAttributeId, readonly SplineControlPoint[]>>
-  >({});
   const [selectedSplineIndex, setSelectedSplineIndex] = useState<number | null>(null);
   const [bezierOverrideId, setBezierOverrideId] = useState<PressureCurvePresetId | null>(null);
 
@@ -185,12 +163,10 @@ export function StudioPressureCurveEditor({
   const splinePointerIdRef = useRef<number | null>(null);
   const splineDragIndexRef = useRef<number | null>(null);
 
-  const activePoints = useMemo<readonly SplineControlPoint[]>(() => {
-    if (activeAttr === "global") {
-      return normalizeStudioPressureCurvePoints(stylusProfile.points);
-    }
-    return attributeCurves[activeAttr] ?? studioPressureCurvePreset("linear");
-  }, [activeAttr, attributeCurves, stylusProfile.points]);
+  const activePoints = useMemo<readonly SplineControlPoint[]>(
+    () => normalizeStudioPressureCurvePoints(stylusProfile.points),
+    [stylusProfile.points],
+  );
 
   const interiorCount = Math.max(0, activePoints.length - 2);
   const useSplineRender = interiorCount > 0;
@@ -203,22 +179,14 @@ export function StudioPressureCurveEditor({
     [bezierOverrideId],
   );
 
-  const commitAttributePoints = (
-    attribute: StudioPressureAttributeId,
-    nextPoints: readonly SplineControlPoint[],
-  ): void => {
-    const normalized = normalizeStudioPressureCurvePoints(nextPoints);
-    if (attribute === "global") {
-      setStudioStylusPressureProfile(
-        studioPressureCurveToProfile(normalized, {
-          deadZone: stylusProfile.deadZone,
-          saturation: stylusProfile.saturation,
-        }),
-      );
-    } else {
-      setAttributeCurves((prev) => ({ ...prev, [attribute]: normalized }));
-    }
-    onAttributeCurvesChange?.(attribute, normalized);
+  /** 고친 점을 이 기기의 필압에 바로 쓴다. 획에는 필압이 한 줄만 남으므로 곡선도 하나다. */
+  const commitPoints = (nextPoints: readonly SplineControlPoint[]): void => {
+    setStudioStylusPressureProfile(
+      studioPressureCurveToProfile(normalizeStudioPressureCurvePoints(nextPoints), {
+        deadZone: stylusProfile.deadZone,
+        saturation: stylusProfile.saturation,
+      }),
+    );
   };
 
   const setCurveFromPointer = (event: ReactPointerEvent<SVGCircleElement>): void => {
@@ -290,7 +258,7 @@ export function StudioPressureCurveEditor({
     const output = 1 - clamp((event.clientY - rect.top) / rect.height, 0, 1);
     const result = addStudioPressureCurvePoint(activePoints, input, output);
     if (!result.applied) return;
-    commitAttributePoints(activeAttr, result.points);
+    commitPoints(result.points);
     const closest = result.points.reduce(
       (best, pt, idx) =>
         Math.abs(pt.input - input) < Math.abs(result.points[best]!.input - input) ? idx : best,
@@ -317,7 +285,7 @@ export function StudioPressureCurveEditor({
     }
     const result = addStudioPressureCurvePoint(activePoints, bestInput, bestOutput);
     if (!result.applied) return;
-    commitAttributePoints(activeAttr, result.points);
+    commitPoints(result.points);
     const inserted = result.points.findIndex((pt) => Math.abs(pt.input - bestInput) < 0.002);
     setSelectedSplineIndex(inserted > 0 && inserted < result.points.length - 1 ? inserted : 1);
   };
@@ -325,14 +293,14 @@ export function StudioPressureCurveEditor({
   const handleToggleSelectedCorner = (): void => {
     if (selectedSplineIndex === null) return;
     const result = toggleStudioPressureCurveCorner(activePoints, selectedSplineIndex);
-    if (result.applied) commitAttributePoints(activeAttr, result.points);
+    if (result.applied) commitPoints(result.points);
   };
 
   const handleRemoveSelectedPoint = (): void => {
     if (selectedSplineIndex === null) return;
     const result = removeStudioPressureCurvePoint(activePoints, selectedSplineIndex);
     if (!result.applied) return;
-    commitAttributePoints(activeAttr, result.points);
+    commitPoints(result.points);
     setSelectedSplineIndex(null);
   };
 
@@ -347,7 +315,7 @@ export function StudioPressureCurveEditor({
     const input = clamp((clientX - rect.left) / rect.width, 0, 1);
     const output = 1 - clamp((clientY - rect.top) / rect.height, 0, 1);
     const moved = moveStudioPressureCurvePoint(activePoints, pointIndex, input, output);
-    if (moved.applied) commitAttributePoints(activeAttr, moved.points);
+    if (moved.applied) commitPoints(moved.points);
   };
 
   const onSplinePointPointerDown = (
@@ -399,7 +367,7 @@ export function StudioPressureCurveEditor({
       event.preventDefault();
       const removed = removeStudioPressureCurvePoint(activePoints, pointIndex);
       if (removed.applied) {
-        commitAttributePoints(activeAttr, removed.points);
+        commitPoints(removed.points);
         setSelectedSplineIndex(null);
       }
       return;
@@ -415,28 +383,24 @@ export function StudioPressureCurveEditor({
     event.preventDefault();
     setSelectedSplineIndex(pointIndex);
     const moved = moveStudioPressureCurvePoint(activePoints, pointIndex, nextInput, nextOutput);
-    if (moved.applied) commitAttributePoints(activeAttr, moved.points);
+    if (moved.applied) commitPoints(moved.points);
   };
 
   const applySplinePreset = (presetId: SplinePresetId): void => {
     const points = studioPressureCurvePreset(presetId);
-    commitAttributePoints(activeAttr, points);
+    commitPoints(points);
     setSelectedSplineIndex(null);
     const mid = studioStylusPressureProfileMap(0.5, studioPressureCurveToProfile(points));
-    if (activeAttr === "global") {
-      onPressureCurveChange(studioPressureCurveExponentForPoint(0.5, mid));
-    }
+    onPressureCurveChange(studioPressureCurveExponentForPoint(0.5, mid));
   };
 
   const applyBezierPreset = (presetId: PressureCurvePresetId): void => {
     setBezierOverrideId(presetId === "linear" ? null : presetId);
     const points = splinePointsFromBezierPreset(presetId);
-    commitAttributePoints(activeAttr, points);
+    commitPoints(points);
     setSelectedSplineIndex(null);
-    if (activeAttr === "global") {
-      const mid = evaluatePressureCurve(0.5, PRESSURE_CURVE_PRESETS[presetId]);
-      onPressureCurveChange(studioPressureCurveExponentForPoint(0.5, mid));
-    }
+    const mid = evaluatePressureCurve(0.5, PRESSURE_CURVE_PRESETS[presetId]);
+    onPressureCurveChange(studioPressureCurveExponentForPoint(0.5, mid));
   };
 
   return (
@@ -448,46 +412,12 @@ export function StudioPressureCurveEditor({
         </span>
       </div>
 
-      {/* 속성별 필압 탭 (전역 · 크기 · 불투명도 · 유량 · 번짐) */}
-      <div
-        role="tablist"
-        aria-label={bt("필압 곡선 적용 속성", "What this curve changes")}
-        className="mb-2 grid grid-cols-5 gap-1 rounded-lg border border-line/70 bg-panel p-1"
-      >
-        {ATTRIBUTE_TABS.map((tab) => {
-          const active = activeAttr === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-pressure-attribute-tab={tab.id}
-              onClick={() => {
-                setActiveAttr(tab.id);
-                setSelectedSplineIndex(null);
-              }}
-              className={cn(
-                "min-h-11 rounded-md px-1 text-xs font-semibold transition-colors",
-                STUDIO_FOCUS_RING,
-                active
-                  ? "bg-accent-soft text-accent"
-                  : "text-fg-3 hover:bg-raised hover:text-fg",
-              )}
-            >
-              {bt(tab.label[0], tab.label[1])}
-            </button>
-          );
-        })}
-      </div>
-
       <svg
         aria-label={bt("필압 곡선 직접 편집", "Edit the pressure curve")}
         width="100%"
         viewBox={`0 0 ${CHART_W} ${CHART_H}`}
         className="mb-2 block h-auto max-h-32 w-full touch-none rounded-lg border border-line/60 bg-canvas/70"
         data-studio-pressure-curve-chart="true"
-        data-studio-pressure-attribute={activeAttr}
         onDoubleClick={handleSvgDoubleClick}
       >
         <path
@@ -673,12 +603,12 @@ export function StudioPressureCurveEditor({
         <button
           type="button"
           data-testid="studio-pressure-reset-curve"
-          aria-label={bt("현재 속성 곡선 초기화", "Reset this curve")}
+          aria-label={bt("필압 곡선 초기화", "Reset this curve")}
           onClick={() => {
-            commitAttributePoints(activeAttr, studioPressureCurvePreset("linear"));
+            commitPoints(studioPressureCurvePreset("linear"));
             setSelectedSplineIndex(null);
             setBezierOverrideId(null);
-            if (activeAttr === "global") onPressureCurveChange(1);
+            onPressureCurveChange(1);
           }}
           className={cn(
             "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised",
@@ -707,7 +637,7 @@ export function StudioPressureCurveEditor({
                   pressureCurveValueForPreset(preset.id as BrushPressureCurvePresetId),
                 );
                 if (preset.id === "soft" || preset.id === "linear" || preset.id === "firm") {
-                  commitAttributePoints(activeAttr, studioPressureCurvePreset(preset.id));
+                  commitPoints(studioPressureCurvePreset(preset.id));
                 }
               }}
               className={cn(
