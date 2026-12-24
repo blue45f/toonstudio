@@ -13,6 +13,8 @@ interface Decode {
 interface FakeBitmap { readonly width: number; readonly height: number; readonly close: () => void; isClosed: boolean }
 
 const decodes: Decode[] = [];
+/** 푼 그림 모두. */
+const bitmaps: FakeBitmap[] = [];
 let pool: Pool;
 
 /** 푸는 일을 하나씩 손으로 끝내는 `createImageBitmap`. */
@@ -24,6 +26,7 @@ function fakeCreateImageBitmap(_blob: Blob, x: number, y: number, width: number,
       area: [x, y, width, height], size,
       finish: async () => {
         const bitmap: FakeBitmap = { width: size[0], height: size[1], isClosed: false, close: () => { bitmap.isClosed = true; } };
+        bitmaps.push(bitmap);
         await settled(() => { resolve(bitmap); });
         return bitmap;
       },
@@ -51,6 +54,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
   decodes.length = 0;
+  bitmaps.length = 0;
   vi.stubGlobal("createImageBitmap", vi.fn(fakeCreateImageBitmap));
   pool = await import("./studio-screen-picture-pool");
 });
@@ -192,6 +196,19 @@ describe("바탕", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("만드는 사이에 한도 아래로 내려가면 남은 것은 풀지 않는다", async () => {
+    const items = Array.from({ length: 5 }, () => picture(4000, 4000, 480_000));
+    const removes = items.map((item) => pool.addStudioScreenPicture(item));
+    await flushMicrotasks();
+    expect(decodes).toHaveLength(3);
+    removes.slice(0, 4).forEach((remove) => remove());
+    vi.advanceTimersByTime(2000);
+    for (const decode of [...decodes]) await decode.finish();
+    expect(decodes).toHaveLength(3);
+    expect(bitmaps.every(({ isClosed }) => isClosed)).toBe(true);
+    expect(pool.isStudioScreenPictureReady(items[4]!)).toBe(true);
+  });
+
   it("하나씩 놓은 그림의 바탕도 합이 한도의 절반을 크게 넘으면 줄여 만든다", async () => {
     const items = Array.from({ length: 32 }, () => picture(4096, 4096, 4_194_304));
     for (const item of items) await ready(item);
@@ -200,6 +217,8 @@ describe("바탕", () => {
     const total = items.reduce((sum, item) => sum + pixelsOf(baseOf(item)), 0);
     expect(total).toBeLessThanOrEqual(67_108_864 * 1.25 ** 2);
     expect(items.every((item) => baseOf(item) !== null && !closed(baseOf(item)))).toBe(true);
+    // 줄여 만든 것으로 바꾼 뒤에는 앞의 것을 닫는다.
+    expect(bitmaps.filter(({ isClosed }) => !isClosed)).toHaveLength(32);
     const begun = decodes.length;
     await flushMicrotasks();
     expect(decodes).toHaveLength(begun);
@@ -294,21 +313,23 @@ describe("놓은 그림을 잠시 쥐기", () => {
   });
 
   it("확대해서 만든 자세한 그림도 이어서 쓴다", async () => {
-    const item = large();
-    const [remove] = await ready(item);
+    const [item, other] = [large(), large()];
+    const [remove] = await ready(item, other);
     const need = { area: { x: 0, y: 0, width: 1000, height: 1000 }, share: 0.5 };
     pool.noteStudioPictureNeed(item, need);
     vi.advanceTimersByTime(150);
-    const bitmap = await decodes[1]!.finish();
+    const bitmap = await decodes[2]!.finish();
     remove!();
     const again = copyOf(item);
     pool.addStudioScreenPicture(again);
-    // 다시 그리기 전에 화면을 살펴도 놓지 않는다.
-    vi.advanceTimersByTime(1000);
+    // 새 노드가 그리기 전에 다른 그림 때문에 화면을 살펴도 놓지 않는다.
+    pool.noteStudioPictureNeed(other, need);
+    vi.advanceTimersByTime(150);
+    expect(decodes).toHaveLength(4);
     pool.noteStudioPictureNeed(again, need);
     vi.advanceTimersByTime(1000);
     expect(detailOf(again)?.bitmap).toBe(bitmap);
-    expect(decodes).toHaveLength(2);
+    expect(decodes).toHaveLength(4);
   });
 
   it("푸는 동안 놓았다가 다시 놓아도 하나만 푼다", async () => {
@@ -373,8 +394,9 @@ describe("놓은 그림을 잠시 쥐기", () => {
     vi.stubGlobal("navigator", { deviceMemory: 4 });
     const old = Array.from({ length: 8 }, () => picture(4096, 4096, 4_194_304));
     const removes = await ready(...old);
-    const sheets = old.map(baseOf);
-    removes.forEach((remove) => remove());
+    // 만든 차례가 아니라 떠난 차례로 놓는다.
+    const sheets = old.map(baseOf).reverse();
+    [...removes].reverse().forEach((remove) => remove());
     // 모두 3,355만 화소를 쥐고 있고 자리는 6,710만이다. 새 그림 셋의 바탕은 그 옆에 들어간다.
     const next = Array.from({ length: 3 }, () => picture(4096, 4096, 4_194_304));
     await ready(...next);
@@ -426,6 +448,32 @@ describe("자세한 그림", () => {
     expect(decodes).toHaveLength(1);
     vi.advanceTimersByTime(1);
     expect(decodes).toHaveLength(2);
+  });
+
+  it("한참 뒤에 다시 움직여도 멎기를 기다린다", async () => {
+    const item = large();
+    await ready(item);
+    pool.noteStudioPictureNeed(item, { area: { x: 0, y: 0, width: 500, height: 500 }, share: 0.4 });
+    vi.advanceTimersByTime(150);
+    await decodes[1]!.finish();
+    vi.advanceTimersByTime(5000);
+    pool.noteStudioPictureNeed(item, { area: { x: 4000, y: 0, width: 500, height: 500 }, share: 0.4 });
+    vi.advanceTimersByTime(149);
+    expect(decodes).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(decodes).toHaveLength(3);
+  });
+
+  it("바탕을 아직 만드는 그림이 있어도 다른 그림을 자세히 만든다", async () => {
+    const [first, second] = [large(), large()];
+    await ready(first);
+    pool.addStudioScreenPicture(second);
+    await flushMicrotasks();
+    pool.noteStudioPictureNeed(first, { area: { x: 0, y: 0, width: 500, height: 500 }, share: 0.4 });
+    vi.advanceTimersByTime(150);
+    expect(decodes.map(({ size }) => size)).toEqual([[800, 600], [800, 600], [250, 250]]);
+    await decodes[2]!.finish();
+    expect(detailOf(first)).not.toBeNull();
   });
 
   it("덮고 있고 충분히 자세하면 다시 만들지 않는다", async () => {

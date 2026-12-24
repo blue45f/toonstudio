@@ -69,6 +69,20 @@ describe("executeLayerCompsBatchExport", () => {
     expect(currentGroups[0]?.hidden).toBe(false);
   });
 
+  it("보기를 켜고 화면이 그려진 뒤에 떠내며, 되돌린 것이 그려질 때까지 기다린다", async () => {
+    const steps: string[] = [];
+    const comps: StudioLayerComp[] = ["하나", "둘"].map((name) => ({ id: name, name, createdAt: 1, layerStates: {} }));
+    await executeLayerCompsBatchExport({
+      jobs: planLayerCompsBatchExport(comps, "ep01", "png"), comps, elements: [], groups: [],
+      applySnapshotWithoutHistory: () => { steps.push("바꾸기"); },
+      waitForPaint: async () => { steps.push("그리기"); },
+      captureStageDataUrl: () => { steps.push("떠내기"); return "data:image/png;base64,AAAA"; },
+      triggerDownload: () => { steps.push("받기"); },
+    });
+    const each = ["바꾸기", "그리기", "떠내기", "받기"];
+    expect(steps).toEqual([...each, ...each, "바꾸기", "그리기"]);
+  });
+
   it("내보내는 동안에는 큰 그림이 화면용 그림을 기다리지 않는다", async () => {
     vi.stubGlobal("createImageBitmap", vi.fn(() => new Promise(() => undefined)));
     const picture: StudioScreenPictureUser = { src: "data:image/png;base64,AAAA", width: 8000, height: 6000, wanted: 1, need: undefined, notify: () => undefined };
@@ -129,10 +143,13 @@ describe("captureStudioLayerCompImage", () => {
     const shown = stage();
     const identity = { elementId: "그림", src: "data:image/png;base64,AAAA" };
     const unregister = registerStudioMountedRasterImagePresentation(identity);
+    const redraw = vi.spyOn(shown, "batchDraw");
     const done = vi.fn();
     const capture = captureStudioLayerCompImage(shown, geometry).then(done);
     await vi.advanceTimersByTimeAsync(5000);
     expect(done).not.toHaveBeenCalled();
+    // 그린 것을 알리도록 무대를 다시 그리게 한다.
+    expect(redraw).toHaveBeenCalled();
     acknowledgeStudioRasterImagePresentationDraw(identity);
     await capture;
     expect(done).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^data:image\/png;base64,/));
