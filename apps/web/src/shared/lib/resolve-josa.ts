@@ -24,6 +24,12 @@ const DIGIT_NAMES = "영일이삼사오육칠팔구";
 /** 글자 이름의 끝소리를 A부터 차례로 적었다(에이, 비, 씨 … 제트). */
 const LETTER_NAME_ENDS = "이비씨디이프지치이이이엘엠엔오피큐알스티유이유스이트";
 
+/** 모음이 있어도 낱말로 읽지 않고 글자 이름으로 읽는 약어. 제품 문구와 이름표에 나오는 것만 적는다. */
+const SPELLED_OUT = new Set([
+  "GIF", "JPEG", "APNG", "URL", "API", "USB", "AI", "ID", "IP", "AR", "OCR", "ABR", "EXR",
+  "ASE", "ACT", "ICC", "IK", "HUD", "LOD", "OST", "VOD", "OK",
+]);
+
 const NO_FINAL = 0;
 const FINAL_RIEUL = 8;
 
@@ -63,7 +69,9 @@ function latinFinalConsonant(spoken: string): number | null {
   // 숫자 뒤의 길이 단위는 «엠»이 아니라 «미터»로 읽는다.
   if (/^[ckmn]?m$/u.test(word) && /\d\s?$/u.test(spoken.slice(0, start))) return NO_FINAL;
   const last = word.slice(-1).toUpperCase();
-  if (word === word.toUpperCase() || "LMN".includes(last)) return finalConsonant(LETTER_NAME_ENDS[last.charCodeAt(0) - 65]);
+  // LINE·COLOR처럼 대문자로 적은 이름도 낱말이다. 모음이 없어야(PNG) 글자로 읽는 약어로 본다.
+  const isSpelled = word === word.toUpperCase() && (word.length === 1 || !/[AEIOU]/u.test(word) || SPELLED_OUT.has(word));
+  if (isSpelled || "LMN".includes(last)) return finalConsonant(LETTER_NAME_ENDS[last.charCodeAt(0) - 65]);
   // Scene과 Rose, Jack과 Mark처럼 끝 글자가 같아도 받침이 갈린다.
   return "BCDEGKPT".includes(last) ? null : NO_FINAL;
 }

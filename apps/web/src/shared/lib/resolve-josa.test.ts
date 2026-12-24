@@ -75,6 +75,24 @@ describe("두 벌로 적힌 조사를 하나로 고르기", () => {
     expect(allFive("URL")).toEqual(["URL은", "URL이", "URL을", "URL과", "URL로"]);
   });
 
+  it.each([
+    ["COLOR", "COLOR를"], ["POSTER", "POSTER를"], ["SHADOW", "SHADOW를"], ["MAIN", "MAIN을"], ["FINAL", "FINAL을"],
+    ["LINE", "LINE을(를)"], ["CUT", "CUT을(를)"], ["TONE", "TONE을(를)"], ["TITLE", "TITLE을(를)"], ["FINAL CUT", "FINAL CUT을(를)"],
+  ])("대문자로 적은 낱말은 약어가 아니라 소문자 낱말처럼 읽는다: %s", (word, expected) => {
+    expect(resolveJosa(`${word}을(를)`)).toBe(expected);
+    expect(resolveJosa(`${word.toLowerCase()}을(를)`)).toBe(expected.replace(word, word.toLowerCase()));
+  });
+
+  it("모음이 있어도 글자로 읽는 약어는 글자 이름을 따른다", () => {
+    for (const word of ["OCR", "AR", "ABR", "EXR"]) {
+      expect(resolveJosa(`${word}은(는)`), word).toBe(`${word}은`);
+      expect(resolveJosa(`${word}(으)로`), word).toBe(`${word}로`);
+    }
+    for (const word of ["GIF", "JPEG", "API", "USB", "AI", "ID", "IP", "APNG", "ASE", "ACT", "ICC", "IK", "HUD", "LOD", "OST", "VOD", "OK"]) {
+      expect(resolveJosa(`${word}은(는)`), word).toBe(`${word}는`);
+    }
+  });
+
   it("소문자가 섞인 낱말은 l·m·n으로 끝날 때만 받침이 있고, 소리가 갈리는 끝 글자는 두 벌을 그대로 둔다", () => {
     const outcome = [..."abcdefghijklmnopqrstuvwxyz"].map((letter) => {
       const resolved = resolveJosa(`Sa${letter}을(를)`);
