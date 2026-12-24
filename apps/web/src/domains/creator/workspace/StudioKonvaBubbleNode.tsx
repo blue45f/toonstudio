@@ -222,9 +222,11 @@ export function StudioKonvaBubbleNode({
       },
       onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
         const node: Konva.Node = e.target;
-        // 이미 더 작은 말풍선은 돌리기만 해도 커지지 않게 지금 크기를 아래 한도로 쓴다.
-        const w = Math.max(Math.min(60, el.width), el.width * node.scaleX());
-        const h = Math.max(Math.min(50, el.height), el.height * node.scaleY());
+        // 직접 만든 윤곽은 상자와 같은 비율로 바뀐다. 상자의 한 변만 한도에 걸리면 그림이 늘어나므로 손잡이의 한도만 따른다.
+        // 그 밖에 이미 더 작은 말풍선은 돌리기만 해도 커지지 않게 지금 크기를 아래 한도로 쓴다.
+        const [minWidth, minHeight] = showCustomShape ? [1, 1] : [60, 50];
+        const w = Math.max(Math.min(minWidth, el.width), el.width * node.scaleX());
+        const h = Math.max(Math.min(minHeight, el.height), el.height * node.scaleY());
         node.scaleX(1);
         node.scaleY(1);
         onChange({

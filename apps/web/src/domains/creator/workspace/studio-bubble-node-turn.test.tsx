@@ -33,15 +33,16 @@ describe("작은 말풍선의 변형 손잡이", () => {
     expect(turned).toEqual({ ...SMALL, rotation: 30 });
   });
 
-  it("키우면 그 비율대로 커지고, 이미 작은 말풍선은 더 줄지 않는다", () => {
-    const grown = release(SMALL, (node) => node.scale({ x: 2, y: 2 }));
-    expect([grown.width, grown.height]).toEqual([158.9, 80.7]);
-    expect(grown.customShapePoints).toEqual(SMALL.customShapePoints!.map((value) => value * 2));
-    const shrunk = release(SMALL, (node) => node.scale({ x: 0.5, y: 0.5 }));
-    expect([shrunk.width, shrunk.height]).toEqual([60, 40.35]);
+  // 대사 상자는 그림보다 훨씬 납작하다. 상자의 한 변만 한도에 걸리면 놓는 순간 그림이 한쪽으로 늘어난다.
+  it.each([2, 0.75, 0.5, 0.3])("직접 그린 말풍선은 손잡이를 놓아도 끌던 비율 그대로다: %s배", (scale) => {
+    for (const bubble of [SMALL, { ...SMALL, width: 169.11, height: 66.28, customShapePoints: [-15, -40, 85, -16, 184, -40, 180, 30, 85, 118, -11, 30] }]) {
+      const released = release(bubble, (node) => node.scale({ x: scale, y: scale }));
+      expect([released.width, released.height]).toEqual([bubble.width * scale, bubble.height * scale]);
+      released.customShapePoints!.forEach((value, index) => expect(value).toBeCloseTo(bubble.customShapePoints![index]! * scale, 1));
+    }
   });
 
-  it("보통 크기의 말풍선은 지금처럼 60×50까지만 줄어든다", () => {
+  it("보통 말풍선은 지금처럼 60×50까지만 줄어든다", () => {
     const shrunk = release({ ...SMALL, width: 180, height: 120, customShapePoints: undefined }, (node) => node.scale({ x: 0.1, y: 0.1 }));
     expect([shrunk.width, shrunk.height]).toEqual([60, 50]);
   });
