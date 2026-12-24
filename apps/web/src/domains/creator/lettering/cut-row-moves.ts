@@ -41,6 +41,9 @@ export interface CutRowElement {
   readonly src?: string;
   readonly flipped?: boolean;
   readonly flippedY?: boolean;
+  readonly blendMode?: string;
+  readonly layerRole?: string;
+  readonly fillReference?: boolean;
 }
 
 /** 그림에서 색이 있는 자리. 그림의 너비와 높이를 1로 본 값이다. */
@@ -159,6 +162,12 @@ function placeInk(box: StudioElementBoundsRect, { flipped, flippedY }: CutRowEle
   return { x: box.x + left * box.w, y: box.y + top * box.h, w: (ink.right - ink.left) * box.w, h: (ink.bottom - ink.top) * box.h };
 }
 
+const DRAWN_ROLES: ReadonlySet<string> = new Set(["storyboard", "rough", "lineart"]);
+
+/** 빈 곳 없이 칠해진 그림이 바탕인지. 곱하기로 얹은 원고 스캔이나 선화·밑그림은 흰 종이까지 칠해져 있어도 컷에 맞춰 그린 그림이다. */
+const isGround = ({ blendMode = "normal", layerRole = "", fillReference }: CutRowElement): boolean =>
+  ["normal", "source-over"].includes(blendMode) && !DRAWN_ROLES.has(layerRole) && !fillReference;
+
 /** 컷 폴더마다 그 컷. 컷과 폴더를 잇는 값은 없어 이름으로 찾고, 컷의 이름을 바꿨으면 폴더에 든 것이 가장 많이 놓인 컷으로 본다. */
 function readCutFolders(
   cuts: readonly CutRowElement[], elements: readonly CutRowElement[], groups: readonly LayerGroup[], cutOf: (element: CutRowElement) => string | null,
@@ -219,7 +228,7 @@ export function planCutRowMoves({ elements, groups, canvasW = Infinity, canvasH 
     if (under.length < 2 || element.src === undefined) return isBackdrop(box) ? { place: STAYS } : { loose: box };
     const sheet = { id: element.id, src: element.src }, ink = inkOf?.(sheet);
     if (!ink) return { place: { rows: under, ...(ink === undefined ? { unread: sheet } : {}) } };
-    if (ink.right <= ink.left || (ink.filled && isBackdrop(box))) return { place: STAYS };
+    if (ink.right <= ink.left || (ink.filled && isBackdrop(box) && isGround(element))) return { place: STAYS };
     const painted = placeInk(box, element, ink), crossed = rowsUnder(painted), cut = cutAt(painted);
     // 긴 컷의 1.4배 안에 드는 색도 아래의 짧은 컷까지 칠했을 수 있다. 화면이 자르는 컷보다 닿은 컷을 먼저 본다.
     if (crossed.length > 1) return { place: { rows: crossed } };

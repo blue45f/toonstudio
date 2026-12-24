@@ -156,6 +156,17 @@ describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
     }
   });
 
+  it("흰 종이까지 칠해진 원고 스캔은 바탕으로 보지 않고 컷을 제자리에 둔다", () => {
+    const filled = { inkOf: () => ({ left: 0, top: 0, right: 1, bottom: 1, filled: true }) };
+    for (const mark of [{ blendMode: "multiply" }, { layerRole: "lineart" }, { layerRole: "rough" }, { fillReference: true }]) {
+      const source = page([sheet("scan", mark), bubble("say", 900)]);
+      expect(moved(source, filled)).toEqual({ "cut-1": 0, "cut-2": 0, "cut-3": 0, scan: 0, say: 0 });
+      expect(press(source, filled).result).toMatchObject({ heldPageCount: 1, gutterAdjustedCount: 0 });
+    }
+    // 보통으로 겹친 배경 그림은 컷이 움직여도 어긋나지 않는다.
+    for (const blendMode of [undefined, "normal", "source-over"]) expect(moved(page([sheet("sky", { blendMode, layerRole: "color" })]), filled)).toMatchObject({ "cut-2": -80, sky: 0 });
+  });
+
   it("페이지만 한 색 그림이 내려가도 컷이 페이지 안에 있으면 페이지를 늘리지 않는다", () => {
     const two = [cut("c1", "컷 1 · 방", 120), cut("c2", "컷 2 · 방", 700)];
     const options = { inkOf: () => ({ left: 0.1, top: 720 / H, right: 0.8, bottom: 1_180 / H, filled: false }) };
