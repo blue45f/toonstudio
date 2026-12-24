@@ -112,19 +112,21 @@ function rasterizePolygon(
 /**
  * 전경 장애물 마스크(`obstacle > 0`)에 체비쇼프 반경 `r` 모폴로지 클로징(팽창 → 침식)을 적용해
  * 최대 `2 * r` 폭의 끊어진 선화 틈을 봉합한다. 패딩된 격자에서 수행해 캔버스 가장자리 왜곡을 막는다.
+ * `edgeIsWall`이면 그림 가장자리도 선으로 보아, 가장자리 바로 앞에서 끊긴 선의 틈도 막는다.
  */
 function closeObstacleGaps(
   obstacle: Uint8Array,
   width: number,
   height: number,
   radius: number,
+  edgeIsWall = false,
 ): Uint8Array {
   const r = Math.max(0, Math.min(16, Math.floor(radius)));
   if (r === 0) return obstacle.slice();
 
   const pw = width + 2 * r;
   const ph = height + 2 * r;
-  const buf = new Uint8Array(pw * ph);
+  const buf = new Uint8Array(pw * ph).fill(edgeIsWall ? 255 : 0);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       buf[(y + r) * pw + (x + r)] = obstacle[y * width + x]!;
@@ -185,6 +187,39 @@ function closeObstacleGaps(
     }
   }
   return out;
+}
+
+/**
+ * 틈을 막느라 함께 막힌 구석을 되살린다. 고른 영역에만 닿은 구석은 채우고, 바깥과도 이어진 틈은 막아 둔다.
+ */
+function restoreClosedCorners(mask: Uint8Array, barrier: Uint8Array, obstacle: Uint8Array, width: number, height: number): void {
+  const seen = new Uint8Array(mask.length);
+  const queue = new Int32Array(mask.length);
+  for (let start = 0; start < mask.length; start++) {
+    if (seen[start] || barrier[start] === 0 || obstacle[start]! > 0) continue;
+    let tail = 0;
+    let touchesMask = false;
+    let touchesOutside = false;
+    const visit = (index: number) => {
+      if (barrier[index] === 0) {
+        if (mask[index]! > 0) touchesMask = true;
+        else touchesOutside = true;
+      } else if (obstacle[index] === 0 && !seen[index]) {
+        seen[index] = 1;
+        queue[tail++] = index;
+      }
+    };
+    visit(start);
+    for (let head = 0; head < tail; head++) {
+      const index = queue[head]!;
+      const x = index % width;
+      if (x > 0) visit(index - 1);
+      if (x < width - 1) visit(index + 1);
+      if (index >= width) visit(index - width);
+      if (index < width * (height - 1)) visit(index + width);
+    }
+    if (touchesMask && !touchesOutside) for (let at = 0; at < tail; at++) mask[queue[at]!] = 255;
+  }
 }
 
 function countInteriorHoles(mask: Uint8Array, width: number, height: number): number {
@@ -502,10 +537,11 @@ export function computeReferenceAutoSelectMask(
     const dr = Math.abs(referenceImage.data[off]! - sr);
     const dg = Math.abs(referenceImage.data[off + 1]! - sg);
     const db = Math.abs(referenceImage.data[off + 2]! - sb);
+    // 마술봉의 이어진 색 찾기(scanFloodRegionMask)와 같은 거리로 재서, 틈 닫기를 켜도 허용 오차의 뜻이 같다.
     const diffPrimary = sa <= 16 && referenceImage.data[off + 3]! <= 16
       ? 0
-      : Math.max(dr, dg, db, da);
-    if (diffPrimary > tol) {
+      : dr * dr + dg * dg + db * db + da * da;
+    if (diffPrimary > tol * tol * 3) {
       obstacle[i] = 255;
       continue;
     }
@@ -521,9 +557,15 @@ export function computeReferenceAutoSelectMask(
     return { mask: new Uint8Array(total), width: w, height: h, selectedPixelCount: 0, interiorHoleCount: 0 };
   }
 
-  const closedObstacle = closeObstacleGaps(obstacle, w, h, closeGapRadius);
-  // 갭 클로징으로 시드 자체가 막혔다면 원본 장애물 기준으로 폴백
-  const activeBarrier = closedObstacle[seedIdx]! > 0 ? obstacle : closedObstacle;
+  // 좁은 곳을 찍어 시작점까지 막히면, 시작점이 열릴 때까지 막는 폭을 줄인다.
+  let activeBarrier = obstacle;
+  for (let radius = closeGapRadius; radius > 0; radius -= 1) {
+    const closedObstacle = closeObstacleGaps(obstacle, w, h, radius, true);
+    if (closedObstacle[seedIdx] === 0) {
+      activeBarrier = closedObstacle;
+      break;
+    }
+  }
 
   const mask = new Uint8Array(total);
   const queue = new Int32Array(total);
@@ -549,6 +591,8 @@ export function computeReferenceAutoSelectMask(
       }
     }
   }
+
+  if (activeBarrier !== obstacle) restoreClosedCorners(mask, activeBarrier, obstacle, w, h);
 
   // expandPx 확장 시 원본 장애물(선화 안티에일리어싱 가장자리)로만 제한적으로 넓히고 내부 구멍은 유지
   let finalMask: Uint8Array = mask;

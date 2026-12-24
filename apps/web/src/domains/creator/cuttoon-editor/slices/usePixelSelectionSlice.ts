@@ -39,6 +39,7 @@ import type {
   StudioDialogueImportApplyResult, StudioDialogueImportMatchMode, StudioDialogueInterchangeDocument
 } from "../../lettering/studio-dialogue-interchange";
 import type { El, ImageEl } from "../../studio-element-model";
+import { mergeStudioPendingStrokeElements } from "../../workspace/pending-stroke-durability";
 import type { StudioEmeresLibraryItem } from "../../workspace/emeres-library";
 import type { PageState } from "../../project/page-state";
 import type { SceneTemplate } from "../../workspace/scene-templates";
@@ -579,6 +580,16 @@ export function usePixelSelectionSlice({
       canApplyStudioMutation, activePixelSelectionElementId, commitPixelSelectionState,
       setPixelBusy, setError,
       pointNotFoundMessage: t("studio.hostStatus.selectionPointNotFound", "이 지점에서 선택할 영역을 찾지 못했어요."),
+      drawReference: async (wandTarget, size) => {
+        const { drawMagicWandReference } = await import("../../selection/magic-wand-reference");
+        // 방금 그은 선은 아직 목록에 없을 수 있어 함께 넣는다.
+        const pending = pendingStrokeCommitsRef.current;
+        const lines = pending?.pageId === currentPageIdRef.current ? pending.strokes : [];
+        return drawMagicWandReference({
+          target: wandTarget, size, groups, elements: mergeStudioPendingStrokeElements<El>(activeElementsRef.current, lines),
+          page: { id: currentPageIdRef.current, width: canvasW, height: canvasH, theme: webtoonTheme },
+        });
+      },
     });
   }
 

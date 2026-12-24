@@ -94,7 +94,7 @@ describe("영어 화면의 이미지 도구 준비와 영역 선택", () => {
     const image = { id: "picture", type: "image", src: SOURCE, x: 0, y: 0, width: 80, height: 60, rotation: 0 } as never;
     const { container } = render(<>
       <StudioMagicWandPanel active busy tolerance={24} onToggleActive={vi.fn()} onToleranceChange={vi.fn()} />
-      <StudioMagicWandPanel active={false} tolerance={24} onToggleActive={vi.fn()} onToleranceChange={vi.fn()} closeGapRadius={0} />
+      <StudioMagicWandPanel active={false} tolerance={24} onToggleActive={vi.fn()} onToleranceChange={vi.fn()} hasReference={false} />
       <StudioSelectionFrameScale onScaleAlong={vi.fn()} />
       <StudioBgRemoveButton src={SOURCE} onResult={vi.fn()} onOpenLayerLift={vi.fn()} />
       <StudioRasterVectorizeButton src={SOURCE} image={image} onInsert={vi.fn()} onInsertVectorLayer={vi.fn()} />

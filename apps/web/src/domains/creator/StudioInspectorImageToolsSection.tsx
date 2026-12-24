@@ -496,9 +496,8 @@ export function StudioInspectorSelectedImageTools({
                           }}
                         />
                         <StudioMagicWandPanel
-                          active={pixelTool === "wand"}
-                          tolerance={wandTolerance}
-                          busy={pixelBusy}
+                          active={pixelTool === "wand"} tolerance={wandTolerance} busy={pixelBusy}
+                          hasReference={advancedFillReferenceLayerCount > 0 || elements.some(({ type }) => type === "draw")}
                           onToggleActive={() => {
                             activatePixelSelectionToolFromInspector("wand");
                           }}
