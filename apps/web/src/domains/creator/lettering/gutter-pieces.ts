@@ -84,10 +84,10 @@ function rowsOfPiece(piece: readonly GutterItem[], rows: readonly GutterRow[], s
     const near = new Set(strokes.filter(({ points }) => art.some((box) => passesNear(points, box, distance))).map(({ row }) => row));
     return rows.flatMap((_, row) => (overlaps[row] || near.has(row) ? [row] : []));
   };
-  const crossed = reached(0);
-  if (crossed.length > 0) return crossed;
   const touched = reached(TOUCH);
-  if (touched.length === 1) return touched;
+  if (touched.length > 0) return touched;
+  const near = reached(NEAR);
+  if (near.length === 1) return near;
   const top = Math.min(...piece.map(({ box }) => box.y)), bottom = Math.max(...piece.map(({ box }) => box.y + box.h));
   return [nearestRow(rows, (top + bottom) / 2)];
 }

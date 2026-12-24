@@ -254,12 +254,13 @@ describe("여백에 여러 조각으로 그린 것", () => {
     const falling = [line("torso", 300, 400, 610), line("legs", 300, 590, 660), line("shoes", 310, 655, 712)];
     expect(shiftsOf(narrow(falling), ["torso", "legs", "shoes"])).toEqual([0, 0, 0]);
     // 머리와 목 사이가 조금 떠 있어도 같다. 머리의 가운데는 컷 1에 더 가깝다.
-    expect(shiftsOf(narrow([line("head", 300, 624, 706), line("neck", 310, 714, 770)]), ["head", "neck"])).toEqual([120, 120]);
+    for (const chin of [706, 696]) expect(shiftsOf(narrow([line("head", 300, 624, chin), line("neck", 310, 714, 770)]), ["head", "neck"]), String(chin)).toEqual([120, 120]);
   });
 
   it("두 컷의 그림에 모두 닿은 그림이 있으면 컷을 옮기지 않고 그렇다고 알린다", () => {
     const rope = [line("hand-1", 300, 500, 615), line("rope-1", 310, 605, 670), line("rope-2", 320, 662, 735), line("hand-2", 330, 725, 900)];
-    for (const source of [narrow(rope), narrow([line("slash", 300, 560, 790)])]) {
+    // 마지막 것은 컷 2에 살짝 걸쳤지만 컷 1에서 이어 그린 획 바로 옆에 있다.
+    for (const source of [narrow(rope), narrow([line("slash", 300, 560, 790)]), narrow([line("arm", 300, 560, 628), line("hand", 352, 636, 726)])]) {
       expect(Object.values(moved(source)).every((distance) => distance === 0)).toBe(true);
       expect(press(source).result).toMatchObject({ heldPageCount: 1, gutterAdjustedCount: 0 });
     }
