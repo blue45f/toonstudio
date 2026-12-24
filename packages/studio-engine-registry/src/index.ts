@@ -7,6 +7,9 @@ export * from "./registry";
 export * from "./planner";
 export * from "./planner-cost-shadow";
 export * from "./manifest";
+// 발급 장부 자체는 꾸러미 밖으로 내보내지 않는다. 확인된 발급을 풀어 보는 이름만 드러낸다.
+export { ProviderActivationError, resolveVerifiedProviderActivationDescriptor } from "./provider-activation-ledger";
+export type { VerifiedProviderActivation } from "./provider-activation-ledger";
 export * from "./filter-providers";
 export * from "./effect-compiler";
 export * from "./benchmark-registry";

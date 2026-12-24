@@ -4,6 +4,7 @@ import {
   type SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState
 } from "react";
 import { projectStudioBrushR8GrainRenderElements } from "../../brush/studio-brush-r8-grain-hydrator";
+import { useStudioLayerCompCaptureView } from "../../layer/studio-layer-comp-capture-view";
 import { STUDIO_GUIDE_COLOR_DEFAULT, setStudioGuideColor } from "../../canvas/studio-guide-color";
 import {
   STUDIO_RECT_GRID_AXIS_EVENT, type StudioRectGridAxis, setStudioRectGridAxis, studioRectGridAxisForDocument
@@ -141,6 +142,9 @@ export function useArtboardMacroSlice({ props, editorNavigationCrdtSlice, forwar
   }
   // 마스터 편집 모드에서는 편집 대상(선택·레이어 패널·속성·commit)이 문서 마스터 요소로 바뀐다(studio-master-page 규약).
   const elements = masterEditMode ? master.elements : activePage.elements;
+  const layerCompCapture = useStudioLayerCompCaptureView(activePage);
+  const renderPage = !masterEditMode && layerCompCapture ? layerCompCapture.page : activePage;
+  const renderElements = masterEditMode ? master.elements : renderPage.elements;
   useLayoutEffect(() => {
     runStudioBrushR8GrainHydratorEffect({
       studioBrushR8GrainHydrator, authorizedWorkAssetScopeId, pages, pagesHistory,
@@ -151,10 +155,10 @@ export function useArtboardMacroSlice({ props, editorNavigationCrdtSlice, forwar
   // ordinary strokes while rotating only R8 draw references after verified hydration completes.
   const studioBrushR8GrainRenderElements = useMemo(
     () => projectStudioBrushR8GrainRenderElements(
-      elements,
+      renderElements,
       studioBrushR8GrainHydrationRevision
     ),
-    [elements, studioBrushR8GrainHydrationRevision]
+    [renderElements, studioBrushR8GrainHydrationRevision]
   );
   const studioBrushR8GrainMasterRenderElements = useMemo(
     () => projectStudioBrushR8GrainRenderElements(
@@ -180,15 +184,15 @@ export function useArtboardMacroSlice({ props, editorNavigationCrdtSlice, forwar
   // actually bail out instead of repainting the full Konva stage.
   const studioWorkAssetRenderProjection = useMemo(
     () => projectStudioWorkAssetPageForRender<El>({
-      pageId: activePage.id,
-      elements: activePage.elements, groups: activePage.groups,
+      pageId: renderPage.id,
+      elements: renderPage.elements, groups: renderPage.groups,
       references: studioWorkAssetReferences,
       hydrationRevision: studioWorkAssetHydrationRevision,
       resolveState: (reference) => studioWorkAssetHydrator.get(reference),
     }),
     [
-      activePage.elements, activePage.groups,
-      activePage.id,
+      renderPage.elements, renderPage.groups,
+      renderPage.id,
       studioWorkAssetHydrationRevision,
       studioWorkAssetHydrator,
       studioWorkAssetReferences,

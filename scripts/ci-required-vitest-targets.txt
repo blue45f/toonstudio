@@ -155,6 +155,7 @@ apps/api/src/platform/adapters/private-object-storage/community-attachments/comm
 apps/api/src/platform/federated-data-plane/federated-data-plane-routing.test.ts
 apps/api/src/platform/federated-data-plane/federated-data-plane.module.test.ts
 apps/api/src/runtime/runtime-boundary.test.ts
+apps/api/src/server/creator/work-creation-document.test.ts
 apps/api/src/session-middleware.test.ts
 apps/brush-lab/src/boundary.test.ts
 apps/desktop/src/window-opacity.test.ts
@@ -1105,11 +1106,18 @@ apps/web/src/domains/creator/status-i18n/status-dictionary-core-split-contract.t
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-core-loading.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-status-i18n.test.ts
 apps/web/src/domains/creator/storage/autosave-explicit-delete.test.ts
+apps/web/src/domains/creator/storage/autosave-interrupted-save.test.ts
+apps/web/src/domains/creator/storage/autosave-opfs-envelope.test.ts
 apps/web/src/domains/creator/storage/autosave-opfs-product-boundary.test.ts
 apps/web/src/domains/creator/storage/autosave-opfs-session.test.ts
 apps/web/src/domains/creator/storage/autosave-snapshot-fence.test.ts
+apps/web/src/domains/creator/storage/autosave-sqlite-recovery-copy.test.ts
 apps/web/src/domains/creator/storage/autosave-sqlite-store.test.ts
+apps/web/src/domains/creator/storage/autosave-written-bytes.test.ts
+apps/web/src/domains/creator/storage/opfs-recovery-journal-read-back.test.ts
 apps/web/src/domains/creator/storage/studio-asset-cas-runtime.test.ts
+apps/web/src/domains/creator/storage/studio-json-segments.test.ts
+apps/web/src/domains/creator/storage/studio-key-value-outline.test.ts
 apps/web/src/domains/creator/storage/studio-local-conditional-writes.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
@@ -1375,6 +1383,7 @@ apps/web/src/domains/creator/workspace/lazy-panel-stack-boundary.test.ts
 apps/web/src/domains/creator/workspace/left-tool-rail-boundary.test.ts
 apps/web/src/domains/creator/workspace/linked-3d-cloud-save-entry-boundary.test.ts
 apps/web/src/domains/creator/workspace/linked-3d-pass-cloud-sync.test.ts
+apps/web/src/domains/creator/workspace/local-database-interrupted-write.test.ts
 apps/web/src/domains/creator/workspace/local-database-ownership.test.ts
 apps/web/src/domains/creator/workspace/local-database-runtime.test.ts
 apps/web/src/domains/creator/workspace/local-database-worker-client.test.ts

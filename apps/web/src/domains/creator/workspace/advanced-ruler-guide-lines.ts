@@ -1,6 +1,11 @@
-/** 평행선·방사선·동심원 자의 안내선을 만든다. 자에 붙이는 계산은 `advanced-ruler-guide-snap.ts`에 있다. */
+/**
+ * 평행선·방사선·동심원 자의 안내선을 만든다. 획은 페이지 어디에서나 자에 붙으므로 안내선도 페이지 끝까지 있고, 페이지 밖은 긋지 않는다. 자에
+ * 붙이는 계산은 `advanced-ruler-guide-snap.ts`에 있다.
+ */
 
-import { guideRaysTowardCanvas, type StudioGuideCanvas } from "../ruler/studio-guide-rays";
+import { concentricRadiusRange, ellipseArcsInCanvas, type StudioConcentricShape, type StudioGuideArc } from "../ruler/studio-guide-arcs";
+import { canvasCrossing, isDrawableCanvas, leastGuideGap, spacedGuides, type StudioGuideCanvas } from "../ruler/studio-guide-canvas";
+import { guideRayFrom, guideRaysTowardCanvas, type StudioGuideRay } from "../ruler/studio-guide-rays";
 import {
   canonicalizeStudioConcentricRuler,
   canonicalizeStudioParallelRuler,
@@ -8,121 +13,59 @@ import {
   clamp,
   directionFromAngleDeg,
   finiteNumber,
-  STUDIO_GUIDE_RULER_MAX_COORDINATE,
 } from "./advanced-ruler-guide-snap";
 
-export interface StudioGuideSegment {
-  readonly x1: number;
-  readonly y1: number;
-  readonly x2: number;
-  readonly y2: number;
-}
-/** Half-length of a rendered guide line/ray; the stage canvas clips any overshoot. */
-export const STUDIO_GUIDE_RULER_DEFAULT_EXTENT = 1_600;
-export const STUDIO_PARALLEL_MAX_GUIDE_LINES_PER_SIDE = 16;
-export const STUDIO_CONCENTRIC_MAX_GUIDE_CIRCLES = 12;
 export const STUDIO_RADIAL_GUIDE_RAY_COUNT = 12;
+/** 이웃한 안내 타원의 짧은 축 쪽 간격은 가이드 간격의 이 비율보다 좁아지지 않는다. */
+const MIN_ACROSS_SPACING_SHARE = 0.25;
 
-export interface StudioParallelGuideOptions {
-  readonly halfLength?: number;
-  readonly maxLinesPerSide?: number;
+export interface StudioGuideOptions {
+  readonly canvas: StudioGuideCanvas;
+}
+
+/** 자의 원점에 가장 가까운 선이 처음 온다. 아주 긴 페이지에서는 가이드 간격의 몇 배로 띄운다. */
+export function createStudioParallelGuideSegments(rulerValue: unknown, { canvas }: StudioGuideOptions): readonly StudioGuideRay[] {
+  if (!isDrawableCanvas(canvas)) return [];
+  const { angleDeg, originX, originY, guideSpacing } = canonicalizeStudioParallelRuler(rulerValue);
+  const direction = directionFromAngleDeg(angleDeg);
+  /** 원점을 지나는 선에서 수직으로 잰 거리. */
+  const offsets = [0, canvas.width].flatMap((x) => [0, canvas.height].map((y) => (y - originY) * direction.x - (x - originX) * direction.y));
+  const [low, high] = [Math.min(...offsets), Math.max(...offsets)];
+  const lines = spacedGuides(low, high, guideSpacing, leastGuideGap(canvas));
+  return (lines.length > 0 ? lines : [(low + high) / 2]).flatMap((offset) => {
+    const [x, y] = [originX - direction.y * offset, originY + direction.x * offset];
+    const [enter, leave] = canvasCrossing(x, y, direction.x, direction.y, canvas);
+    return enter < leave
+      ? [{ x1: x + direction.x * enter, y1: y + direction.y * enter, x2: x + direction.x * leave, y2: y + direction.y * leave }]
+      : [];
+  });
 }
 
 /**
- * Deterministic display-only guide lines around the authored origin. The center line is first so
- * renderers can emphasize it; siblings alternate outward at `guideSpacing` multiples.
+ * 중심에 가까운 원이나 타원부터, 하나마다 페이지에 드는 부분들을 돌려준다. 아주 긴 페이지에서는 가이드 간격의 몇 배로 띄운다.
+ *
+ * 가이드 간격은 긴 축 쪽에서 잰다. 아주 납작한 타원은 짧은 축 쪽 간격이 너무 좁아지므로 전체를 키운다.
  */
-export function createStudioParallelGuideSegments(
-  rulerValue: unknown,
-  options: StudioParallelGuideOptions = {}
-): readonly StudioGuideSegment[] {
-  const ruler = canonicalizeStudioParallelRuler(rulerValue);
-  const halfLength = finiteNumber(options.halfLength) && options.halfLength > 0
-    ? Math.min(options.halfLength, STUDIO_GUIDE_RULER_MAX_COORDINATE)
-    : STUDIO_GUIDE_RULER_DEFAULT_EXTENT;
-  const maxPerSide = finiteNumber(options.maxLinesPerSide)
-    ? clamp(Math.round(options.maxLinesPerSide), 0, STUDIO_PARALLEL_MAX_GUIDE_LINES_PER_SIDE)
-    : STUDIO_PARALLEL_MAX_GUIDE_LINES_PER_SIDE;
-  const direction = directionFromAngleDeg(ruler.angleDeg);
-  const normal = { x: -direction.y, y: direction.x };
-  const perSide = Math.min(maxPerSide, Math.floor(halfLength / ruler.guideSpacing));
-  const segments: StudioGuideSegment[] = [];
-  const push = (offset: number): void => {
-    const centerX = ruler.originX + normal.x * offset;
-    const centerY = ruler.originY + normal.y * offset;
-    segments.push(Object.freeze({
-      x1: centerX - direction.x * halfLength,
-      y1: centerY - direction.y * halfLength,
-      x2: centerX + direction.x * halfLength,
-      y2: centerY + direction.y * halfLength,
-    }));
-  };
-  push(0);
-  for (let index = 1; index <= perSide; index += 1) {
-    push(-index * ruler.guideSpacing);
-    push(index * ruler.guideSpacing);
-  }
-  return Object.freeze(segments);
+export function createStudioConcentricGuideRings(rulerValue: unknown, { canvas }: StudioGuideOptions): readonly (readonly StudioGuideArc[])[] {
+  if (!isDrawableCanvas(canvas)) return [];
+  const { centerX, centerY, guideSpacing, ellipse } = canonicalizeStudioConcentricRuler(rulerValue);
+  const shape: StudioConcentricShape = { ratio: 1, angleDeg: 0, ...ellipse, center: { x: centerX, y: centerY } };
+  const spacing = guideSpacing * Math.max(1, MIN_ACROSS_SPACING_SHARE / shape.ratio);
+  const [least, most] = concentricRadiusRange(shape, canvas);
+  const radii = spacedGuides(least, most, spacing, leastGuideGap(canvas) / shape.ratio).filter((radius) => radius > 0);
+  return (radii.length > 0 ? radii : [(least + most) / 2]).map((radius) => ellipseArcsInCanvas(shape, radius, canvas));
 }
 
-export interface StudioConcentricGuideOptions {
-  readonly maxRadius?: number;
-  readonly maxCircles?: number;
-}
-
-/** Deterministic display-only circle radii: ascending `guideSpacing` multiples, bounded. */
-export function createStudioConcentricGuideRadii(
-  rulerValue: unknown,
-  options: StudioConcentricGuideOptions = {}
-): readonly number[] {
-  const ruler = canonicalizeStudioConcentricRuler(rulerValue);
-  const maxRadius = finiteNumber(options.maxRadius) && options.maxRadius > 0
-    ? Math.min(options.maxRadius, STUDIO_GUIDE_RULER_MAX_COORDINATE)
-    : STUDIO_GUIDE_RULER_DEFAULT_EXTENT;
-  const maxCircles = finiteNumber(options.maxCircles)
-    ? clamp(Math.round(options.maxCircles), 0, STUDIO_CONCENTRIC_MAX_GUIDE_CIRCLES)
-    : STUDIO_CONCENTRIC_MAX_GUIDE_CIRCLES;
-  const radii: number[] = [];
-  for (let index = 1; index <= maxCircles; index += 1) {
-    const radius = index * ruler.guideSpacing;
-    if (radius > maxRadius) break;
-    radii.push(radius);
-  }
-  return Object.freeze(radii);
-}
-
-export interface StudioRadialGuideOptions {
-  readonly length?: number;
+export interface StudioRadialGuideOptions extends StudioGuideOptions {
   readonly rayCount?: number;
-  /** 있으면, 중심이 캔버스 밖에 있을 때 캔버스를 지나는 선만 긋는다. */
-  readonly canvas?: StudioGuideCanvas;
 }
 
-/** Deterministic display-only rays from the authored center, evenly spaced over a full turn. */
-export function createStudioRadialGuideSegments(
-  rulerValue: unknown,
-  options: StudioRadialGuideOptions = {}
-): readonly StudioGuideSegment[] {
-  const ruler = canonicalizeStudioRadialRuler(rulerValue);
-  const length = finiteNumber(options.length) && options.length > 0
-    ? Math.min(options.length, STUDIO_GUIDE_RULER_MAX_COORDINATE)
-    : STUDIO_GUIDE_RULER_DEFAULT_EXTENT;
-  const rayCount = finiteNumber(options.rayCount)
-    ? clamp(Math.round(options.rayCount), 1, 64)
-    : STUDIO_RADIAL_GUIDE_RAY_COUNT;
-  const outside = options.canvas === undefined
-    ? null
-    : guideRaysTowardCanvas(ruler.centerX, ruler.centerY, options.canvas, (Math.PI * 2) / rayCount);
-  if (outside !== null) return outside;
-  const segments: StudioGuideSegment[] = [];
-  for (let index = 0; index < rayCount; index += 1) {
-    const angle = (index / rayCount) * Math.PI * 2;
-    segments.push(Object.freeze({
-      x1: ruler.centerX,
-      y1: ruler.centerY,
-      x2: ruler.centerX + Math.cos(angle) * length,
-      y2: ruler.centerY + Math.sin(angle) * length,
-    }));
-  }
-  return Object.freeze(segments);
+/** 중심이 캔버스 안에 있으면 한 바퀴를 고르게 나누고, 밖에 있으면 캔버스를 지나는 선만 긋는다. */
+export function createStudioRadialGuideSegments(rulerValue: unknown, { canvas, rayCount }: StudioRadialGuideOptions): readonly StudioGuideRay[] {
+  if (!isDrawableCanvas(canvas)) return [];
+  const { centerX, centerY } = canonicalizeStudioRadialRuler(rulerValue);
+  const count = finiteNumber(rayCount) ? clamp(Math.round(rayCount), 1, 64) : STUDIO_RADIAL_GUIDE_RAY_COUNT;
+  const step = (Math.PI * 2) / count;
+  return guideRaysTowardCanvas(centerX, centerY, canvas, step)
+    ?? Array.from({ length: count }, (_value, index) => guideRayFrom(centerX, centerY, index * step, canvas));
 }

@@ -152,6 +152,38 @@ describe("creator client revision conflicts", () => {
     );
   });
 
+  it.each([
+    { version: 7, pagesList: [{ id: "legacy", elements: [] }] },
+    {},
+  ])("일반 원고 첫 저장은 이전 strict DTO와 호환되는 본문을 유지한다 (%j)", async doc => {
+    const input = { title: "일반 원고", description: "", tags: [], format: "cuttoon" as const, cover: "", pages: [], status: "draft", doc };
+    apiPost.mockResolvedValueOnce({ id: "ordinary-created" });
+    await createWork(input);
+    expect(apiPost).toHaveBeenCalledWith("/creator/works", input);
+    expect(apiPost.mock.calls[0]?.[1]).not.toHaveProperty("readerCapabilities");
+  });
+
+  it.each([
+    { version: 7, pagesList: [{ id: "legacy", canvasW: 720, elements: [] }] },
+    { version: 8, pagesList: [] },
+    { version: 7, pagesList: [{ elements: [{ type: "draw", psdGroupId: "g" }] }] },
+  ])("편집기 호환성이 필요한 첫 원고는 signal과 reader 기능을 함께 선언한다 (%j)", async doc => {
+    const input = { title: "편집 원고", description: "", tags: [], format: "cuttoon" as const, cover: "", pages: [], status: "draft", doc };
+    const signal = new AbortController().signal;
+    apiPost.mockResolvedValueOnce({ id: "protected-created" });
+    await createWork(input, signal);
+    expect(apiPost).toHaveBeenCalledWith("/creator/works", { ...input, readerCapabilities: STUDIO_READER_CAPABILITIES }, {signal});
+  });
+
+  it("V8 원고 첫 저장은 signal 없이도 reader 기능을 선언한다", async () => {
+    const input = { title: "새 원고", description: "", tags: [], format: "cuttoon" as const, cover: "", pages: [], status: "draft", doc: { version: 8, pagesList: [{ printFrames: [{ trim: { x: 20, y: 20, width: 680, height: 980 }, bleed: 10, inner: null }], elements: [{ type: "text", dynamicText: false }] }] } };
+    apiPost.mockResolvedValueOnce({ id: "v8-created" });
+    await createWork(input);
+    expect(apiPost).toHaveBeenCalledWith("/creator/works", { ...input, readerCapabilities: STUDIO_READER_CAPABILITIES });
+    expect(STUDIO_READER_CAPABILITIES).toContain("print-guide.v1");
+    expect(STUDIO_READER_CAPABILITIES).toContain("studio-crdt-text-box-v1");
+  });
+
   it("공유 에셋 업로드에도 AbortSignal을 전달해 멈춘 요청을 취소할 수 있다", async () => {
     const controller = new AbortController();
     const input = {
@@ -515,7 +547,7 @@ describe("creator client revision response contracts", () => {
     });
     expect(apiGet).toHaveBeenCalledWith(
       "/creator/works/work%2F1/revisions/7/comparison",
-      { signal: controller.signal }
+      { signal: controller.signal, headers: STUDIO_READER_CAPABILITY_HEADERS }
     );
   });
 

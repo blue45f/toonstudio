@@ -24,10 +24,10 @@ import {
   stepImpastoBinghamLeveling,
 } from "./natural-media/impasto-oil-window";
 import {
-  createStudioBrushNaturalMediaWasm64FromBytes,
   getStudioBrushNaturalMediaWasm64,
   registerStudioBrushNaturalMediaWasm64,
 } from "./wasm64-natural-media-accelerator";
+import { createStudioBrushNaturalMediaWasm64FromBytes } from "./wasm64-natural-media-loader";
 
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 const MEM64_PATH = path.join(

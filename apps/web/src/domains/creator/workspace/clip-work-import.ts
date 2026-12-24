@@ -24,6 +24,7 @@ import {
   type StudioClipImportResult,
 } from "./clip-interchange";
 import { CLIP_WORK_RULER_MAX_TRAVERSALS } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-rulers";
+import { CLIP_PRINT_FRAME_NOTICE } from "./clip-print-frame-convert";
 import { CLIP_RULER_NOTICE } from "./clip-ruler-convert";
 import { createClipSqliteOpener } from "./clip-sqlite-reader";
 import { CLIP_PAGE_EXTENSION, CLIP_WORK_EXTENSION, hasClipExtension } from "./clip-work-files";
@@ -235,6 +236,7 @@ function createWorkLossPreview(
     if (notice !== null) constraints.push({ category: "editability", severity: "notice", message: notice });
   }
   if (pages.some(({ result }) => result.drawingAssist !== null)) constraints.push({ category: "editability", severity: "notice", message: CLIP_RULER_NOTICE });
+  if (pages.some(({ result }) => result.printFrames !== null)) constraints.push({ category: "editability", severity: "notice", message: CLIP_PRINT_FRAME_NOTICE });
   constraints.push({ category: "editability", severity: "notice", message: CLIP_SOURCE_NOTICE });
 
   const largest = pages.reduce((most, page) => (page.result.sourceWidth * page.result.sourceHeight > most.result.sourceWidth * most.result.sourceHeight ? page : most)).result;

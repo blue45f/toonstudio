@@ -3,7 +3,6 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import { CANVAS_W } from "../studio-assets";
 import { studioLifecycleAutosaveSidecarKey } from "../studio-autosave";
 import { acknowledgeStudioDurableSaveIntent, boundStudioSaveIntentOperation, studioDurableSaveIntentRepository } from "../workspace/durable-save-intent";
-import { assertStudioApiJsonPayloadSize } from "../workspace/api-payload-safety";
 import { invalidateStudioOwnerDetailAfterSharedSave } from "../workspace/editor-scope";
 import { getStudioSharedDocument, updateStudioScopedSharedDocument } from "../workspace/shared-document-client";
 import { projectStudioScopedSaveDocument, studioScopedSaveHasExcludedChanges, studioScopedSaveMutationId } from "./studio-scoped-save-document";
@@ -76,6 +75,9 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
     deps.sharedDocumentSaveAbortRef.current?.abort(); controller = new AbortController(); deps.sharedDocumentSaveAbortRef.current = controller;
     deps.documentSaveInFlightRef.current = true; deps.setSaving(true); deps.setError(null);
     if (!pending) {
+      const { assertStudioApiJsonPayloadSize, assertStudioSavePicturesFit } = await import("../workspace/save-size-limit"); if (!current()) return;
+      // 이 저장은 원고의 요소만 바꾼다. 요소의 그림만으로도 한도를 넘으면 서버의 확인을 기다리지 않고 멈춘다.
+      assertStudioSavePicturesFit(bindings.getSnapshot().pagesList.map(({ elements }) => elements));
       const intent = await boundStudioSaveIntentOperation(studioDurableSaveIntentRepository.load(scope));
       const barrier = deps.studioCrdtAuthoritativeSaveBarrierRef.current;
       if (!barrier) throw new Error("공동 편집의 서버 승인 경계가 준비되지 않았어요. 초안을 보존하고 연결을 확인하세요.");

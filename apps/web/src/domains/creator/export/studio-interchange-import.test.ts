@@ -9,6 +9,7 @@ import type { PageState } from "../project/page-state";
 import type { PsdImportResult } from "../studio-psd-import";
 import type { StudioPsdImportOptions } from "./psd-import-progress";
 import type { StudioClipWorkImportOptions, StudioClipWorkImportResult } from "../workspace/clip-work-import";
+import { summarizeStudioInterchangeLoss, type StudioInterchangeLossConstraint } from "../workspace/interchange-loss-preview";
 import type { ChangeEvent } from "react";
 
 const { importPsd, importClip, importClipWork } = vi.hoisted(() => ({ importPsd: vi.fn(), importClip: vi.fn(), importClipWork: vi.fn() }));
@@ -48,7 +49,7 @@ beforeEach(() => { importPsd.mockReset().mockResolvedValue(result); });
 
 describe("여러 쪽짜리 CLIP 작품", () => {
   const lossPreview = { format: "clip", source: { pageCount: 3 }, result: { pageCount: 2 } } as const;
-  const clipPage = (name: string) => ({ name, pageWidth: null, result: { canvasHeight: 500, paper: null, drawingAssist: null, elements: [], groups: [] } });
+  const clipPage = (name: string) => ({ name, pageWidth: null, result: { canvasHeight: 500, paper: null, drawingAssist: null, printFrames: null, elements: [], groups: [] } });
   const work = (count = 2): StudioClipWorkImportResult => ({ fileName: "책.cmc", nextFileName: null, lossPreview, pages: Array.from({ length: count }, (_value, index) => clipPage(`${index + 1}쪽`)) }) as unknown as StudioClipWorkImportResult;
   const event = (...names: readonly string[]) => ({ target: { files: names.map((name) => new File(["x"], name)), value: "x" } }) as unknown as ChangeEvent<HTMLInputElement>;
   const texts = (input: StudioInterchangeImportOrchestrationInput): readonly (string | undefined)[] => vi.mocked(input.setInterchangeImportStatus).mock.calls.map(([status]) => status?.text);
@@ -154,6 +155,45 @@ describe("여러 쪽짜리 CLIP 작품", () => {
     await createLazyStudioInterchangeImportOrchestration(untouched).handleImportInterchangeArchive(event());
     expect(untouched.setInterchangeImportBusy).not.toHaveBeenCalled();
     expect(untouched.setInterchangeImportStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([["한 장", "그림.clip"], ["여러 장", "책.cmc"]])("서버 저장 한도를 넘는 CLIP 원고: %s", (_kind, fileName) => {
+  const picture = (megabytes: number) => ({ id: "picture", type: "image", src: `data:image/png;base64,${"A".repeat(megabytes * 1024 * 1024)}` });
+
+  /** 그림이 `opened`MB인 원고에 `imported`MB를 가져왔을 때 적용하기 전에 보이는 것. */
+  async function inspect(opened: number, imported: number, constraints: readonly StudioInterchangeLossConstraint[] = []) {
+    const lossPreview = { format: "clip", source: {}, result: {}, constraints } as const;
+    const converted = { skipped: [], codecNotices: [], summary: { layers: 1 }, elements: [picture(imported)], lossPreview };
+    importClip.mockResolvedValue(converted);
+    importClipWork.mockResolvedValue({ fileName, nextFileName: null, lossPreview, pages: [{ result: converted }] });
+    const { input } = setup();
+    const master = { elements: [picture(opened)] } as unknown as StudioInterchangeImportOrchestrationInput["master"];
+    await createStudioInterchangeImportOrchestration({ ...input, master })
+      .handleImportInterchangeArchive({ target: { files: [new File(["x"], fileName)], value: "x" } } as unknown as ChangeEvent<HTMLInputElement>);
+    const pending = vi.mocked(input.setPendingInterchangeImport).mock.calls[0]?.[0];
+    if (typeof pending !== "object" || pending === null) throw new Error("미리보기가 열리지 않았어요.");
+    const { canConfirm, description } = summarizeStudioInterchangeLoss(pending.preview);
+    return { canConfirm, description, tone: vi.mocked(input.setInterchangeImportStatus).mock.calls.at(-1)?.[0]?.tone };
+  }
+
+  it("가져온 그림만으로 넘으면 적용하기 전에 머리글에서 크기와 길을 알린다", async () => {
+    const shown = await inspect(0, 16);
+    expect(shown).toMatchObject({ canConfirm: true, tone: "warn" });
+    expect(shown.description).toMatch(/16\.1MB 이상이라 서버 저장 한도 15MB.*이 기기 자동 저장은 그대로.*아카이브 백업/u);
+  });
+
+  it("이미 열린 원고와 합쳐서 넘어도 알리고, 넘지 않으면 말하지 않는다", async () => {
+    expect((await inspect(8, 8)).description).toContain("서버 저장 한도 15MB");
+    const small = await inspect(6, 8);
+    expect(small.description).not.toContain("서버 저장 한도");
+    expect(small.tone).toBe("good");
+  });
+
+  it("가져올 수 없는 파일에는 막은 까닭만 보인다", async () => {
+    const blocked = await inspect(0, 16, [{ category: "editability", gate: "blocking", message: "이 기기의 포함 한도를 넘어요." }]);
+    expect(blocked.canConfirm).toBe(false);
+    expect(blocked.description).not.toContain("서버 저장 한도");
   });
 });
 

@@ -5,7 +5,7 @@ import { Circle } from "konva/lib/shapes/Circle";
 import { Image as KonvaImage } from "konva/lib/shapes/Image";
 import { Rect } from "konva/lib/shapes/Rect";
 import { Shape } from "konva/lib/Shape";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { openStudioImagePatchPainter, studioImagePatchMargin, type StudioImagePatch } from "./studio-image-patch-painter";
 
@@ -236,5 +236,20 @@ describe("그림에서 바뀐 네모만 문서 레이어에 다시 그리기", (
     live.layer.draw();
     expect(live.read()).toEqual(whole.read());
     expect("sceneFunc" in live.node.attrs).toBe(false);
+  });
+
+  it("보여 줄 획이 없는 동안에는 노드가 그리던 대로 그리고, 돌려주면 그 함수도 되돌린다", () => {
+    const live = scene({}, canvasOf(pixels(1)));
+    const own = vi.fn();
+    live.node.sceneFunc(own);
+    const painter = openStudioImagePatchPainter(live.node, plain);
+    live.layer.draw();
+    expect(own).toHaveBeenCalledExactlyOnceWith(live.layer.getContext(), live.node);
+    painter.paint(change(pixels(1), 30, 20, 20, 14).patch);
+    own.mockClear();
+    live.layer.draw();
+    expect(own).not.toHaveBeenCalled();
+    painter.release();
+    expect(live.node.attrs.sceneFunc).toBe(own);
   });
 });

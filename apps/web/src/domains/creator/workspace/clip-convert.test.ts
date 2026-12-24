@@ -86,6 +86,18 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.summary).toMatchObject({ layers: 2, converted: 2, skipped: 0, raster: 2 });
   });
 
+  it("참조 레이어의 그림에 채우기 참조를 켠다", async () => {
+    const picture = { extent: { x: 0, y: 0, width: 4, height: 4 }, pixels: new Uint8Array(4 * 4 * 4).fill(255), storedBlocks: 1 };
+    const { elements } = await convert(clipDocument([
+      clipLayer({ index: 0, kind: "folder", fillReference: true }),
+      clipLayer({ index: 1, kind: "raster", name: "안", parentIndex: 0, ...picture }),
+      clipLayer({ index: 2, kind: "raster", name: "표시", fillReference: true, ...picture }),
+      clipLayer({ index: 3, kind: "raster", name: "보통", ...picture }),
+    ]));
+    // 참조가 아닌 그림에는 칸을 만들지 않는다.
+    expect(elements.map((element) => [element.name, "fillReference" in element ? element.fillReference : "없음"])).toEqual([["보통", "없음"], ["표시", true], ["안", true]]);
+  });
+
   it("캔버스 너비에 맞춰 위치와 크기를 줄인다", async () => {
     const pixels = new Uint8Array(20 * 10 * 4).fill(255);
     const document = clipDocument([

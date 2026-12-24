@@ -5,7 +5,7 @@ import {
   evaluateLicenseGate,
   providerDescriptorSchema,
 } from "./descriptor";
-import { resolveVerifiedProviderActivationDescriptor } from "./manifest";
+import { resolveVerifiedProviderActivationDescriptor } from "./provider-activation-ledger";
 
 import type {
   Capability,
@@ -14,7 +14,7 @@ import type {
   ProviderDescriptor,
   ProviderKind,
 } from "./descriptor";
-import type { VerifiedProviderActivation } from "./manifest";
+import type { VerifiedProviderActivation } from "./provider-activation-ledger";
 
 /**
  * EngineCapabilityRegistry (V12 provider-governance boundary).

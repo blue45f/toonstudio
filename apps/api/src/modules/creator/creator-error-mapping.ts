@@ -8,6 +8,9 @@ import {
   type HttpException,
 } from "@nestjs/common";
 
+import { StudioRevisionCrdtRestoreConflict } from "./studio-revision-crdt-restore-fence";
+import { isStudioRolePipelineBoundaryError } from "./studio-role-pipeline-full-write";
+import { CreatorWorkRevisionConflictError, CreatorWorkRevisionNotFoundError } from "../../server/creator-work-revisions";
 import { StudioLinked3dPassAssetFenceError } from "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 import {
   CREATOR_DRAFT_COLLABORATION_STATUS_LOCKED_CODE,
@@ -158,4 +161,20 @@ export function mapCreatorCollaborationError(error: unknown): HttpException | nu
     );
   }
   return null;
+}
+
+
+/** 복원 경계의 실패를 기존 revision 응답 계약으로 보낸다. */
+export function mapCreatorWorkRevisionRestoreError(error: unknown): HttpException {
+  if (error instanceof StudioRevisionCrdtRestoreConflict) return error;
+  if (error instanceof CreatorWorkRevisionConflictError) {
+    return new ConflictException({
+      code: "creator_work_revision_conflict",
+      message: "다른 저장이 먼저 반영됐어요. 작품을 다시 불러온 뒤 복원을 다시 시도해 주세요.",
+      currentRevision: error.currentRevision,
+    });
+  }
+  if (error instanceof CreatorWorkRevisionNotFoundError) return new NotFoundException("작품 revision을 찾을 수 없어요.");
+  if (error instanceof StudioLinked3dPassAssetFenceError) return creatorLinked3dPassAssetFenceConflict(error);
+  return isStudioRolePipelineBoundaryError(error) ? error : new BadRequestException("작품 revision을 복원할 수 없어요.");
 }

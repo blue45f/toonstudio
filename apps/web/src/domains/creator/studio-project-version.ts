@@ -1,6 +1,6 @@
 import type { STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 /** 저장된 편집 기능에 필요한 최소 reader. 렌더러를 로드하지 않는다. */
-export type StudioProjectFileVersion = 2 | 3 | 4 | 5 | 6 | 7;
+export type StudioProjectFileVersion = 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 // 작은 버전 계약은 런타임 의존성 없이 유지하고 공유 계약의 키 추가·삭제는 타입 검사로 감지한다.
 const PRESERVED_DRAW_METADATA_KEYS = Object.keys({
@@ -61,7 +61,7 @@ function requiresPreservedDrawMetadataReader(elements: unknown): boolean {
 export function minimumStudioLegacyProjectFileVersion(
   pages: readonly unknown[],
   master: unknown,
-): Exclude<StudioProjectFileVersion, 7> {
+): Exclude<StudioProjectFileVersion, 7 | 8> {
   if (pages.some((page) => isRecord(page) && requiresPreservedDrawMetadataReader(page.elements))
     || (isRecord(master) && requiresPreservedDrawMetadataReader(master.elements))) return 6;
   if (hasStudioSixPassBundleProjectContent(pages, master)) return 5;

@@ -38,7 +38,7 @@ import { createClipCoverage, isClipLayerShown, type ClipFrameShape } from "./cli
 import { CLIP_EDGE_NOTE, clipEdgeReach, clipShownEdge, dimClipEdgeUnder, isClipMaskedBeforeEffects, type ClipBakedEffect } from "./clip-edge-convert";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { clipFillArt, clipFillPainter } from "./clip-fill-layer-convert";
-import { clipEnclosingFolders, createClipGroups, isClipFolder, splitClipGroupRuns } from "./clip-folder-groups";
+import { clipEnclosingFolders, createClipGroups, isClipFillReference, isClipFolder, splitClipGroupRuns } from "./clip-folder-groups";
 import { clipFrameArt, clipFramePanel, clipFrameRing } from "./clip-frame-convert";
 import { clipCoverMaskSrc, clipLayerImage, type ClipImageContext, type ClipLayerImage, type StudioClipRgbaEncoder } from "./clip-image-convert";
 import { bundleClipInk, CLIP_BUNDLE_POINTS } from "./clip-ink-bundle";
@@ -135,10 +135,7 @@ interface ClipLayerParts {
   readonly make: (meta: ClipElementMeta) => Promise<readonly El[]>;
 }
 
-/**
- * `.clip` 문서를 Studio 요소·그룹으로 변환한다. 레이어 배열 순서(깊이 우선,
- * 같은 폴더 안에서는 위쪽이 먼저)를 뒤집어 Studio 요소 순서(뒤쪽이 먼저)로 만든다.
- */
+/** `.clip` 문서를 Studio 요소·그룹으로 변환한다. 레이어 배열 순서(깊이 우선, 같은 폴더 안에서는 위쪽이 먼저)를 뒤집어 Studio 요소 순서(뒤쪽이 먼저)로 만든다. */
 export async function convertClipDocumentToStudioElements(
   source: ClipDocumentImportResult,
   options: StudioClipConvertOptions,
@@ -262,6 +259,8 @@ export async function convertClipDocumentToStudioElements(
   });
 
   const push = (layer: ClipLayer, added: readonly El[]): void => {
+    // 그림이 된 획도 채우기가 살필 선이다. 선으로 남은 획은 Studio가 늘 살핀다.
+    if (isClipFillReference(document.layers, layer)) for (const element of added) if (element.type === "image") element.fillReference = true;
     elements.push(...added);
     for (const element of added) owners.set(element, layer);
     summary.converted += added.length;

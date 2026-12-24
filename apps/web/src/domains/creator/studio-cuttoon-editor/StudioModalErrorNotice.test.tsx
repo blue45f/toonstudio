@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useRef, useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { StudioModalErrorNotice } from "./StudioModalErrorNotice";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useI18n } from "@/shared/lib/i18n";
+import { studioSaveSizeNotice } from "../workspace/save-size-limit";
+import { StudioEditorErrorFeedback, StudioModalErrorNotice } from "./StudioModalErrorNotice";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
 
 function Example({ open, mounted = true }: { open: boolean; mounted?: boolean }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -36,5 +38,33 @@ describe("StudioModalErrorNotice", () => {
     rerender(<Example open={false} />);
     expect(within(screen.getByTestId("background")).getByRole("alert")).toBeTruthy();
     expect(document.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  });
+});
+
+describe("StudioEditorErrorFeedback", () => {
+  function feedback(error: string) {
+    const calls: string[] = [];
+    const session = {
+      error, setError: vi.fn(), modalMobileSheet: null, projectArchiveBusy: false, projectArchiveStatus: null,
+      setExportMenuOpen: (open: boolean) => { calls.push(`export:${open}`); },
+      setMobileSheet: (sheet: string | null) => { calls.push(`sheet:${sheet}`); },
+      studioMenubarContentHandlers: { handleExportProjectArchive: async () => { calls.push("archive"); } },
+    } as unknown as Parameters<typeof StudioEditorErrorFeedback>[0]["session"];
+    render(<StudioEditorErrorFeedback session={session} />);
+    return calls;
+  }
+
+  it.each([["ko", "아카이브 백업", "내보내기 열기"], ["en", "Archive backup", "Open Export"]] as const)("opens the ways that work when the manuscript is too big to save online (%s)", async (language, archive, open) => {
+    useI18n.getState().setLang(language);
+    const calls = feedback(studioSaveSizeNotice(20 * 1024 * 1024) ?? "");
+    fireEvent.click(await screen.findByRole("button", { name: archive }));
+    fireEvent.click(screen.getByRole("button", { name: open }));
+    expect(calls).toEqual(["archive", "sheet:null", "export:true"]);
+  });
+
+  it("offers nothing extra for other errors", async () => {
+    feedback("서버 초안 저장에 실패했어요.");
+    await Promise.resolve();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 });

@@ -93,6 +93,8 @@ export const STUDIO_CANVAS_DROP_MAX_FILE_BYTES: Readonly<
 };
 
 export const STUDIO_CANVAS_DROP_MAX_INTERCHANGE_BYTES = 128 * 1024 * 1024;
+/** 인쇄용 CLIP 원고는 한 쪽이 수백 MB인 일이 흔하다. 파일을 골라 가져올 때와 같은 한도를 쓴다. */
+export const STUDIO_CANVAS_DROP_MAX_CLIP_BYTES = 1024 * 1024 * 1024;
 export const STUDIO_CANVAS_DROP_MAX_BRUSH_PACK_BYTES = 64 * 1024 * 1024;
 export const STUDIO_CANVAS_DROP_MAX_MULTI_FILES = 12;
 export const STUDIO_CANVAS_DROP_MAX_IMAGE_BATCH_BYTES = 48 * 1024 * 1024;
@@ -119,7 +121,8 @@ const INTERCHANGE_CLIP_NAME = /\.(?:clip|cmc)$/iu;
 const COPY_SCOPE = "StudioCanvasDropImport";
 
 function formatMegabytes(bytes: number): string {
-  return `${Math.round(bytes / (1024 * 1024))}MB`;
+  const megabytes = Math.round(bytes / (1024 * 1024));
+  return megabytes % 1024 === 0 ? `${megabytes / 1024}GB` : `${megabytes}MB`;
 }
 
 function extractFileExtension(name: string): string | null {
@@ -268,7 +271,12 @@ function resolveExtensionInfo(extension: string | null): {
   if (CHARACTER_VRM_EXTENSIONS.has(extension)) return { category: "3d-character-vrm", importTarget: "3d-character-vrm", maxBytes: STUDIO_CANVAS_DROP_MAX_FILE_BYTES["3d-character-vrm"] };
   if (MOTION_VRMA_EXTENSIONS.has(extension)) return { category: "3d-motion-vrma", importTarget: "3d-motion-vrma", maxBytes: STUDIO_CANVAS_DROP_MAX_FILE_BYTES["3d-motion-vrma"] };
   if (IMAGE_EXTENSIONS.has(extension)) return { category: "image", importTarget: null, maxBytes: STUDIO_CANVAS_DROP_MAX_FILE_BYTES.image };
-  if (INTERCHANGE_EXTENSIONS.has(extension)) return { category: "unsupported", importTarget: "interchange", maxBytes: STUDIO_CANVAS_DROP_MAX_INTERCHANGE_BYTES };
+  if (INTERCHANGE_EXTENSIONS.has(extension)) {
+    return {
+      category: "unsupported", importTarget: "interchange",
+      maxBytes: INTERCHANGE_CLIP_NAME.test(`.${extension}`) ? STUDIO_CANVAS_DROP_MAX_CLIP_BYTES : STUDIO_CANVAS_DROP_MAX_INTERCHANGE_BYTES,
+    };
+  }
   if (BRUSH_PACK_EXTENSIONS.has(extension)) return { category: "unsupported", importTarget: "brush-pack", maxBytes: STUDIO_CANVAS_DROP_MAX_BRUSH_PACK_BYTES };
   return { category: "unsupported", importTarget: null, maxBytes: null };
 }

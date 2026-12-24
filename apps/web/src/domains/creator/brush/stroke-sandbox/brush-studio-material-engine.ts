@@ -63,7 +63,7 @@ export function normalizeBrushStudioV6MaterialConfig(raw: unknown): BrushStudioV
 
 function usesEnhancedMaterialAdapters(program: BrushStudioV6MaterialProgram): boolean { return program.version !== 1; }
 
-function contactMode(program: BrushStudioV6MaterialProgram): "bristle" | "particle" | "grain" | "relief" | "wet" | "ink" {
+export function contactMode(program: BrushStudioV6MaterialProgram): "bristle" | "particle" | "grain" | "relief" | "wet" | "ink" {
   const physics = program.slots.physics;
   if (physics.includes("physics-bristle")) return "bristle";
   if (program.slots.deposition === "deposit-particles" || program.slots.carrier === "carrier-webgpu-particles") return "particle";

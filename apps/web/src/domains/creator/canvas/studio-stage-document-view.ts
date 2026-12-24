@@ -87,6 +87,17 @@ export function planStudioStageDocumentViewBox(
 }
 
 /**
+ * 이미 문서 보기로 놓인 무대를 떠낸다. 보정 묶음의 화면용 캐시에는 큰 그림이 줄어 담겨 있어, 떠내는 동안만 원본으로 다시 만든다.
+ *
+ * `density`는 문서 1px에 담을 출력 픽셀 수다. 다시 만들지 못할 만큼 큰 페이지는 화면에 보이는 그대로 떠낸다. 저장을 막는 것보다 낫다.
+ */
+export function readStudioStageFromOriginals<Result>(stage: object, density: number, read: () => Result): Result {
+  let restoreCaches: (() => void) | undefined;
+  try { restoreCaches = prepareStudioRasterCapture(stage, Math.max(1, density)); } catch { /* 화면의 캐시로 떠낸다. */ }
+  try { return read(); } finally { restoreCaches?.(); }
+}
+
+/**
  * Synchronously restore the Stage to the full-document view, run `read`, then put the artist's
  * exact layout back — including when `read` throws. The restore is `finally`-guarded so a failed
  * export can never leave the canvas rotated back to zero under the artist's cursor.

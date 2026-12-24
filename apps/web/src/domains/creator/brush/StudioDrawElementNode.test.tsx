@@ -5,7 +5,7 @@ import { Group, Layer, Shape, Stage } from "react-konva/lib/ReactKonvaCore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { drawStudioInk, installStudioInkCanvas, readStudioInk } from "../__fixtures__/studio-ink-canvas.test-support";
-import { StudioPanelClipGroup } from "../canvas/StudioPanelClipGroup";
+import { StudioPaintBoundsGroup } from "../canvas/StudioPaintBoundsGroup";
 import { studioDrawGroupComposite, studioElementComposite } from "../live/live-adjustment";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 import { ClipMaskGroup } from "../workspace/ClipMaskGroup";
@@ -131,18 +131,18 @@ describe("StudioDrawElementNode", () => {
   });
 
   it("아래 그림에 가둔 지우기는 그 그림과 겹친 자리만 지운다", () => {
-    // 문서 레이어와 같은 순서로 쌓는다: 자른 결과를 겹치는 그룹 > [기준 그림, 획을 한 장으로 모으는 그룹 > 획].
+    // 문서 레이어와 같은 순서로 쌓는다: 자른 결과를 겹치는 그룹 > [기준 그림, 합성 모드를 뗀 획].
     render(
       <Stage width={SIZE} height={SIZE}>
         <Layer>
           <Shape listening={false} sceneFunc={(context) => context.fillRect(0, 0, SIZE, SIZE)} />
-          <ClipMaskGroup cacheKey="clip" composite={studioElementComposite(ERASE) as "destination-out"}>
-            <Shape width={20} height={SIZE} listening={false} sceneFunc={(context) => context.fillRect(0, 0, 20, SIZE)} />
-            <StudioPanelClipGroup isolated composite="source-in" cacheKey="stroke" clip={null}>
-              <Group globalCompositeOperation={studioDrawGroupComposite(ERASE, "source-in")}>
+          <ClipMaskGroup composite={studioElementComposite(ERASE) as "destination-out"}
+            mask={<Shape width={20} height={SIZE} listening={false} sceneFunc={(context) => context.fillRect(0, 0, 20, SIZE)} />}>
+            <StudioPaintBoundsGroup element={ERASE}>
+              <Group globalCompositeOperation={studioDrawGroupComposite(ERASE, "source-over")}>
                 <StudioDrawElementNode el={ERASE} />
               </Group>
-            </StudioPanelClipGroup>
+            </StudioPaintBoundsGroup>
           </ClipMaskGroup>
         </Layer>
       </Stage>,

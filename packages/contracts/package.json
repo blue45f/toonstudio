@@ -447,6 +447,11 @@
       "import": "./src/studio-crdt-authoring/page-reconcile.ts",
       "default": "./src/studio-crdt-authoring/page-reconcile.ts"
     },
+    "./studio-crdt-authoring/page-properties": {
+      "types": "./src/studio-crdt-authoring/page-properties.ts",
+      "import": "./src/studio-crdt-authoring/page-properties.ts",
+      "default": "./src/studio-crdt-authoring/page-properties.ts"
+    },
     "./studio-crdt-authoring/element-projection": {
       "types": "./src/studio-crdt-authoring/element-projection.ts",
       "import": "./src/studio-crdt-authoring/element-projection.ts",
@@ -781,6 +786,11 @@
       "types": "./src/studio-composite-folder.ts",
       "import": "./src/studio-composite-folder.ts",
       "default": "./src/studio-composite-folder.ts"
+    },
+    "./studio-print-frame": {
+      "types": "./src/studio-print-frame.ts",
+      "import": "./src/studio-print-frame.ts",
+      "default": "./src/studio-print-frame.ts"
     },
     "./studio-authoring-reader": {
       "types": "./src/studio-authoring-reader.ts",

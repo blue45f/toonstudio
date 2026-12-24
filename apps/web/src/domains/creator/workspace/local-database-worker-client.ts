@@ -507,6 +507,8 @@ function createClientPair(
     kvList: (namespace, options) => session.call("kvList", namespace, options),
     kvCompareAndSet: (namespace, key, expected, next) =>
       session.call("kvCompareAndSet", namespace, key, expected, next),
+    kvCompareAndCopy: (namespace, sourceKey, targetKey, expected) =>
+      session.call("kvCompareAndCopy", namespace, sourceKey, targetKey, expected),
     kvSet: (namespace, key, value) => session.call("kvSet", namespace, key, value),
     kvDelete: (namespace, key) => session.call("kvDelete", namespace, key),
     putTournamentWinner: (winner) => session.call("putTournamentWinner", winner),

@@ -95,7 +95,7 @@ function markDetail(args: unknown, cache: boolean): JsonRecord | undefined {
   }
   if (cache) {
     const kind = own(detail, "kind"), reason = own(detail, "reason");
-    if (kind === "clip" || kind === "blend") output.kind = kind;
+    if (kind === "blend") output.kind = kind;
     if (reason === "initial" || reason === "timer" || reason === "raster") output.reason = reason;
     const rectangle: JsonRecord = {};
     for (const key of ["x", "y", "width", "height"]) {

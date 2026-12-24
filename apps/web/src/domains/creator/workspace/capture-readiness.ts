@@ -20,7 +20,9 @@ import {
   waitForStudioRasterImagePresentations,
   type StudioRasterImagePresentationIdentity,
 } from "../render/studio-raster-image-presentation";
+import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 
+import { waitForStudioCaptureImages, type StudioCaptureMissingImages } from "./capture-missing-images";
 import { loadStudioElementFonts } from "./studio-document-fonts";
 
 import type { StudioLinked3dPassCasAuthority } from "./linked-3d-pass-transaction";
@@ -50,6 +52,7 @@ export class StudioCaptureReadinessError extends Error {
 
 export interface StudioCaptureStageLike {
   batchDraw(): unknown;
+  draw?(): unknown;
   findOne?(selector: string): unknown;
 }
 
@@ -80,6 +83,12 @@ export interface StudioDocumentInkReadiness {
   readonly flushPendingStrokes: () => unknown;
 }
 
+interface CapturePageProjection<TPage> {
+  readonly original: TPage;
+  readonly projected: TPage;
+  readonly isCurrent: () => boolean;
+  readonly isRendered: () => boolean;
+}
 export interface StudioCaptureDocumentReadiness<TPage extends StudioCaptureDocumentPage> extends StudioDocumentInkReadiness {
   readonly pagesHistoryRef: { readonly current: readonly (readonly TPage[])[] };
   readonly pagesHiRef: { readonly current: number };
@@ -87,6 +96,7 @@ export interface StudioCaptureDocumentReadiness<TPage extends StudioCaptureDocum
     readonly current: { readonly pageId: string; readonly historyIndex: number; readonly page: TPage };
   };
   readonly master: unknown;
+  readonly layerCompProjection?: CapturePageProjection<TPage>;
   /** Metadata consumers receive the same immutable page whose Stage passed the capture fence. */
   readonly onReady?: (page: TPage) => void;
 }
@@ -108,7 +118,12 @@ export interface StudioCaptureReadinessOptions<
   document?: StudioCaptureDocumentReadiness<TPage>;
   timeoutMs?: number;
   signal?: AbortSignal;
-  /** Test seam; the browser default waits for requestAnimationFrame. */
+  /**
+   * 주면 그림이 빠져도 나머지로 준비를 마치고, 빠진 그림을 여기에 적는다. 없으면 하나만 빠져도 떠내기를 막는다.
+   * 어느 단계도 시간을 다 쓰지 않게, 그림은 남은 시간의 절반까지만 기다린다.
+   */
+  missingImages?: StudioCaptureMissingImages | undefined;
+  /** The browser default waits for requestAnimationFrame, which never fires while the tab is hidden. */
   nextFrame?: () => Promise<void>;
   /** Test seam; the browser default loads the fonts of this page and waits for document.fonts.ready. */
   waitForFonts?: () => Promise<void>;
@@ -128,6 +143,9 @@ export interface StudioCaptureReadinessOptions<
    */
   waitForWetPaperBakes?: (signal: AbortSignal, budgetMs: number) => Promise<boolean>;
 }
+
+/** 준비를 어떻게 기다릴지. 떠내는 쪽마다 다르다. */
+export type StudioCaptureWaitOptions = Pick<StudioCaptureReadinessOptions, "timeoutMs" | "nextFrame" | "missingImages"> & { readonly layerCompProjection?: CapturePageProjection<import("../project/page-state").PageState> };
 
 /** Shared by raster capture and JSON's generation/cache selection; returns a later recheck. */
 export function flushStudioDocumentInkForExport(document: StudioDocumentInkReadiness): () => void {
@@ -157,14 +175,18 @@ function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
   const assertInkSettled = flushStudioDocumentInkForExport(document);
   const history = document.pagesHistoryRef.current;
   const historyIndex = document.pagesHiRef.current;
-  const page = history[historyIndex]?.find((candidate) => candidate.id === pageId);
-  if (!page) throw new StudioCaptureReadinessError("stale-page", "캡처할 페이지가 현재 원고에 없어요.");
+  const original = history[historyIndex]?.find((candidate) => candidate.id === pageId);
+  const projection = document.layerCompProjection;
+  if (!original || (projection && (projection.original !== original || !projection.isCurrent()))) {
+    throw new StudioCaptureReadinessError("stale-page", "캡처할 페이지가 현재 원고에 없어요.");
+  }
+  const page = projection?.projected ?? original;
   return {
     page,
     sources: collectStudioCaptureAssetSources(page, master),
     assertCurrent() {
       assertInkSettled();
-      if (document.pagesHistoryRef.current !== history || document.pagesHiRef.current !== historyIndex) {
+      if (document.pagesHistoryRef.current !== history || document.pagesHiRef.current !== historyIndex || (projection && !projection.isCurrent())) {
         throw new StudioCaptureReadinessError("stale-page", "캡처 준비 중 원고가 바뀌어 내보내기를 중단했어요.");
       }
     },
@@ -172,7 +194,7 @@ function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
       const rendered = document.captureCommitRef.current;
       const commitPageMatches = rendered.pageId === page.id;
       const historyIndexMatches = commitPageMatches ? rendered.historyIndex === historyIndex : undefined;
-      const pageObjectMatches = historyIndexMatches ? rendered.page === page : undefined;
+      const pageObjectMatches = historyIndexMatches ? rendered.page === original && (!projection || projection.isRendered()) : undefined;
       observeCommit?.({ commitChecked: true, commitPageMatches, historyIndexMatches, pageObjectMatches });
       return commitPageMatches && historyIndexMatches === true && pageObjectMatches === true;
     },
@@ -183,7 +205,7 @@ function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
       return {
         commitPageMatches: rendered.pageId === page.id,
         historyIndexMatches: rendered.historyIndex === historyIndex,
-        pageObjectMatches: rendered.page === page,
+        pageObjectMatches: rendered.page === original && (!projection || projection.isRendered()),
         exporting: typeof exporting === "boolean" ? exporting : undefined,
         masterEditMode: typeof masterEditMode === "boolean" ? masterEditMode : undefined,
       };
@@ -526,12 +548,15 @@ export async function waitForStudioCaptureReady<
     ?? waitForStudioRasterImagePresentations;
   const waitForWetPaperBakes = options.waitForWetPaperBakes ?? defaultWaitForWetPaperBakes;
   const startedAt = captureNow();
+  const halfOfRemaining = () => Math.floor((timeoutMs - (captureNow() - startedAt)) / 2);
+  const { missingImages } = options;
   const diagnostics = beginStudioCaptureDiagnostics("readiness");
   let diagnosticSnapshot: (() => StudioCaptureDiagnosticFields) | undefined;
   const observed: { -readonly [K in keyof StudioCaptureDiagnosticFields]?: StudioCaptureDiagnosticFields[K] } = {
     timeoutMs, frameCount: 0, commitChecked: false,
   };
   diagnostics.mark("started", observed);
+  const releaseScreenPictures = holdStudioScreenPictures();
   const observeCommit = (fields: StudioCaptureDiagnosticFields) => {
     const changed = Object.entries(fields).some(([key, value]) => Reflect.get(observed, key) !== value);
     Object.assign(observed, fields);
@@ -604,13 +629,18 @@ export async function waitForStudioCaptureReady<
           observed.fontsReady = true;
           if (!operationSignal.aborted) diagnostics.mark("fonts-ready", observed);
         }),
-        preloadAssets(
-          sources,
-          preloadImage,
-          resolveLinked3dPassRasterSource,
-          options.linked3dPassAuthority,
-          operationSignal,
-        ).then(() => {
+        (missingImages
+          ? waitForStudioCaptureImages(sources.map((source) => ({
+              key: source,
+              wait: (signal) => preloadAssetSource(source, preloadImage, resolveLinked3dPassRasterSource, options.linked3dPassAuthority, signal),
+            })), missingImages, halfOfRemaining(), operationSignal)
+          : preloadAssets(
+              sources,
+              preloadImage,
+              resolveLinked3dPassRasterSource,
+              options.linked3dPassAuthority,
+              operationSignal,
+            )).then(() => {
           observed.assetsReady = true;
           if (!operationSignal.aborted) diagnostics.mark("assets-ready", observed);
         }),
@@ -637,7 +667,7 @@ export async function waitForStudioCaptureReady<
       // 커밋된 젖은 종이 획이 굽힌 래스터로 다시 그려지도록 남은 시간의 절반 안에서 기다린다. 기다렸으면 다시 렌더된
       // 노드가 그려지게 두 프레임을 더 준다. 굽기가 늦으면 베이스 워시로 캡처한다(캡처 실패 사유가 아니다).
       diagnostics.mark("wet-paper-wait", observed);
-      const wetPaperWaited = await waitForWetPaperBakes(operationSignal, Math.floor((timeoutMs - (captureNow() - startedAt)) / 2));
+      const wetPaperWaited = await waitForWetPaperBakes(operationSignal, halfOfRemaining());
       observed.wetPaperWaited = wetPaperWaited;
       diagnostics.mark("wet-paper-ready", observed);
       if (wetPaperWaited) {
@@ -651,11 +681,23 @@ export async function waitForStudioCaptureReady<
         ?? snapshotStudioMountedRasterImagePresentations();
       observed.rasterCount = rasterPresentationIdentities.length;
       diagnostics.mark("raster-wait", observed);
-      await waitForRasterPresentations(
-        rasterPresentationIdentities,
-        () => stage.batchDraw(),
-        operationSignal,
-      );
+      if (missingImages) {
+        // 부르지 못한 그림은 이미 적었다. 나머지는 요소마다 적는다. 보정 레이어들은 주소를 함께 쓴다.
+        const waited = rasterPresentationIdentities.filter(({ src }) => missingImages.get(src) !== true);
+        // `batchDraw`는 다음 화면을 기다리므로, 탭을 가려 두면 다 온 그림도 그리지 않는다.
+        const draw = () => { if (stage.draw) stage.draw(); else stage.batchDraw(); };
+        const drawn = waitForStudioCaptureImages(waited.map((identity) => ({
+          key: identity.elementId, wait: (signal) => waitForRasterPresentations([identity], () => undefined, signal),
+        })), missingImages, halfOfRemaining(), operationSignal, draw);
+        draw();
+        await drawn;
+      } else {
+        await waitForRasterPresentations(
+          rasterPresentationIdentities,
+          () => stage.batchDraw(),
+          operationSignal,
+        );
+      }
       diagnostics.mark("raster-ready", observed);
       await nextFrame();
       observed.frameCount = (observed.frameCount ?? 0) + 1;
@@ -685,6 +727,8 @@ export async function waitForStudioCaptureReady<
     }
     diagnostics.mark("failed", observed);
     throw error;
+  } finally {
+    releaseScreenPictures();
   }
 }
 

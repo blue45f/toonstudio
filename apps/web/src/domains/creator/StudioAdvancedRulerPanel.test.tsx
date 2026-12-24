@@ -8,9 +8,11 @@ import {
   type StudioAdvancedRulerPanelProps,
 } from "./StudioAdvancedRulerPanel";
 
-import type {
-  StudioAdvancedRuler,
-  StudioAdvancedRulerDocument,
+import {
+  normalizeStudioAdvancedRulerDocument,
+  type StudioAdvancedRuler,
+  type StudioAdvancedRulerDocument,
+  type StudioAuthoredConcentricRuler,
 } from "./workspace/advanced-ruler-document";
 
 afterEach(cleanup);
@@ -57,7 +59,7 @@ const parallelRuler: StudioAdvancedRuler = {
   guideSpacing: 96,
 };
 
-const concentricRuler: StudioAdvancedRuler = {
+const concentricRuler: StudioAuthoredConcentricRuler = {
   id: "concentric-a",
   type: "concentric",
   name: "파문",
@@ -136,7 +138,8 @@ describe("StudioAdvancedRulerPanel", () => {
     rerender(<StudioAdvancedRulerPanel {...props({
       document: documentWithSelected(concentricRuler),
     })} />);
-    expect(screen.getAllByRole("slider")).toHaveLength(1);
+    expect(screen.getAllByRole("slider")).toHaveLength(2);
+    expect(screen.getByText("100%")).toBeTruthy();
     expect(screen.getByText("120px")).toBeTruthy();
     expect(screen.getByLabelText("중심점 X")).toBeTruthy();
     expect(screen.queryByLabelText("기준점 X")).toBeNull();
@@ -187,6 +190,38 @@ describe("StudioAdvancedRulerPanel", () => {
     fireEvent.change(centerY, { target: { value: "48" } });
     fireEvent.blur(centerY);
     expect(onPatch).toHaveBeenLastCalledWith("radial-a", { centerX: 400, centerY: 48 });
+  });
+
+  it("원의 비율을 낮추면 타원이 되고, 타원에는 각도가 더 있다", () => {
+    const onPatch = vi.fn();
+    const slide = (label: RegExp, value: string) => {
+      const slider = screen.getByLabelText(label);
+      fireEvent.change(slider, { target: { value } });
+      fireEvent.pointerUp(slider);
+    };
+    const { rerender } = render(<StudioAdvancedRulerPanel {...props({ document: documentWithSelected(concentricRuler), onPatch })} />);
+    expect(screen.queryByLabelText(/타원 각도/)).toBeNull();
+    slide(/타원 비율/, "40");
+    expect(onPatch).toHaveBeenLastCalledWith("concentric-a", { ellipse: { ratio: 0.4, angleDeg: 0 } });
+
+    rerender(<StudioAdvancedRulerPanel {...props({ document: documentWithSelected({ ...concentricRuler, ellipse: { ratio: 0.3977, angleDeg: 30 } }), onPatch })} />);
+    expect(screen.getByText("40%")).toBeTruthy();
+    expect(screen.getByText("30°")).toBeTruthy();
+    expect(screen.getByText(/중심과 모양이 같은 타원/)).toBeTruthy();
+    slide(/타원 각도/, "90");
+    expect(onPatch).toHaveBeenLastCalledWith("concentric-a", { ellipse: { ratio: 0.3977, angleDeg: 90 } });
+    slide(/타원 비율/, "25");
+    expect(onPatch).toHaveBeenLastCalledWith("concentric-a", { ellipse: { ratio: 0.25, angleDeg: 30 } });
+  });
+
+  it("비율을 100%로 되돌리면 저장되는 자는 다시 원이다", () => {
+    const onPatch = vi.fn();
+    render(<StudioAdvancedRulerPanel {...props({ document: documentWithSelected({ ...concentricRuler, ellipse: { ratio: 0.5, angleDeg: 30 } }), onPatch })} />);
+    const slider = screen.getByLabelText(/타원 비율/);
+    fireEvent.change(slider, { target: { value: "100" } });
+    fireEvent.pointerUp(slider);
+    const patched = { ...concentricRuler, ...onPatch.mock.lastCall?.[1] };
+    expect(normalizeStudioAdvancedRulerDocument({ rulers: [patched] }).rulers).toStrictEqual([concentricRuler]);
   });
 
   it("selects, hides, deactivates and removes a ruler", () => {

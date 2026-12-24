@@ -1,5 +1,6 @@
 import { Text as KText } from "react-konva/lib/ReactKonvaCore";
 
+import { turnStudioShadowWithView } from "../render/studio-view-shadow";
 import { konvaGradientProps } from "../workspace/gradient-engine";
 
 import type { StudioGradientSpec } from "../workspace/gradient-engine";
@@ -25,6 +26,7 @@ export function StudioKonvaLineLetters({ layout, fontFamily, letterSpacing, fill
       {layout.lines.flatMap(({ pieces }) => pieces).map((piece) => (
         <KText
           key={piece.start}
+          ref={finish?.shadowEnabled ? turnStudioShadowWithView : undefined}
           text={piece.text}
           x={piece.x}
           y={piece.y}

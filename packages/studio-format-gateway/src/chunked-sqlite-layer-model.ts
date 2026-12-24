@@ -144,6 +144,7 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("LayerClip"),
   numeric("LayerLock"),
   numeric("LayerFolder"),
+  numeric("ReferLayer"),
   numeric("LayerFirstChildIndex"),
   numeric("LayerNextIndex"),
   numeric("LayerOffsetX"),
@@ -332,6 +333,7 @@ export interface ClipLayerRow {
   readonly clip: number;
   readonly lock: number;
   readonly folder: number;
+  readonly refer: number;
   readonly firstChild: number;
   readonly next: number;
   readonly offsetX: number;
@@ -506,6 +508,7 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
     clip: integer("LayerClip") ?? 0,
     lock: integer("LayerLock") ?? 0,
     folder,
+    refer: integer("ReferLayer") ?? 0,
     firstChild: integer("LayerFirstChildIndex") ?? 0,
     next: integer("LayerNextIndex") ?? 0,
     offsetX: integer("LayerOffsetX") ?? 0,

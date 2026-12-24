@@ -1,6 +1,7 @@
 // 작품 리비전 이력 — 목록/조회/비교/복원(낙관적 동시성 포함).
 import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { assertStudioBg3dRestDocumentInTransaction } from "./studio-bg3d-bundle-rest-gate";
+import { assertStudioRevisionCrdtRestoreAligned } from "./studio-revision-crdt-restore-fence";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "./studio-legacy-pigment-archive-rest-gate";
 
 import { withDatabaseCapability } from "../../platform/http/service-availability";
@@ -191,6 +192,7 @@ export async function restoreWorkRevision(
       pages: snapshot.pages,
       doc: snapshot.doc,
     }, readerCapabilities);
+    await assertStudioRevisionCrdtRestoreAligned(tx, workId, snapshot.doc);
 
     const [row] = await tx
       .update(creatorWorks)

@@ -35,7 +35,7 @@ export interface StudioDrawingAssistHandlerDeps {
   canvasH: number;
   /** 페이지 문서에 커밋(저장/undo/협업 반영). 게이트에 걸리면 false. */
   commitStudioDrawingAssistDocument: (update: StudioDrawingAssistDocumentUpdate) => boolean;
-  /** 커밋 없이 미리보기 상태만 갱신(드래그 중 사용). */
+  /** 커밋 없이 미리보기 상태만 갱신(드래그 중 사용). `update`는 앞선 미리보기가 아니라 저장된 문서를 받는다. */
   previewStudioDrawingAssistDocument: (update: StudioDrawingAssistDocumentUpdate) => void;
   /** 미리보기 상태 해제. */
   clearDrawingAssistPreview: () => void;
@@ -91,21 +91,16 @@ export function createStudioDrawingAssistHandlers({
 
   function addVanishingPointHandler() {
     commitStudioDrawingAssistDocument((current) => {
-      const pos = defaultVanishingPointPosition(current.perspective.points, canvasW, canvasH);
+      const { points, lockHorizon } = current.perspective;
       const eyeLevelY = current.perspective.eyeLevelY
-        ?? (current.perspective.lockHorizon ? defaultPerspectiveEyeLevelY(canvasH) : null);
-      const y = current.perspective.lockHorizon && eyeLevelY !== null ? eyeLevelY : pos.y;
+        ?? (lockHorizon ? defaultPerspectiveEyeLevelY(canvasH) : null);
+      const position = defaultVanishingPointPosition(points, canvasW, canvasH, lockHorizon ? eyeLevelY : null);
       return {
         ...current,
         perspective: {
           ...current.perspective,
-          eyeLevelY: current.perspective.lockHorizon
-            ? (eyeLevelY ?? defaultPerspectiveEyeLevelY(canvasH))
-            : current.perspective.eyeLevelY,
-          points: addVanishingPoint(
-            current.perspective.points,
-            { id: uid(), x: pos.x, y }
-          ),
+          eyeLevelY,
+          points: addVanishingPoint(points, { id: uid(), ...position }),
         },
       };
     });
@@ -173,7 +168,12 @@ export function createStudioDrawingAssistHandlers({
     commitStudioDrawingAssistDocument((current) => movedPerspectiveEyeLevel(current, nextY));
   }
   function previewPerspectiveEyeLevelY(nextY: number) {
-    previewStudioDrawingAssistDocument((current) => movedPerspectiveEyeLevel(current, nextY));
+    // 정하지 않은 눈높이는 입력 칸에 기본 높이로 보인다. 그 값으로 물리면 정하지 않은 채로 둔다.
+    previewStudioDrawingAssistDocument((current) => (
+      current.perspective.eyeLevelY === null && nextY === defaultPerspectiveEyeLevelY(canvasH)
+        ? current
+        : movedPerspectiveEyeLevel(current, nextY)
+    ));
   }
   function setPerspectiveLockHorizon(next: boolean) {
     commitStudioDrawingAssistDocument((current) => {

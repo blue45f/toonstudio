@@ -126,6 +126,30 @@ describe("readClipRulers", () => {
       expect((await perspective({ PerspectiveType: 1, ...handle }, [vanish(1, 0, 100, 0)])).eyeLevelAngle).toBe(0);
     });
 
+    it("무한히 먼 소실점이 있으면 눈높이는 그 각도이고, 적힌 자리는 보지 않는다", async () => {
+      const far = (id: number, next: number, ParallelAngle: number, x = 0, y = 0): FixtureRulerRow => vanish(id, next, x, y, { Flag: 0x11, ParallelAngle });
+      const eyeLevel = async (row: FixtureRulerRow, points: readonly FixtureRulerRow[]): Promise<number> => (await perspective(row, points)).eyeLevelAngle;
+      for (const PerspectiveType of [2, 3]) {
+        expect(await eyeLevel({ PerspectiveType }, [vanish(1, 2, 500, 400), far(2, 0, 0)])).toBe(0);
+        expect(await eyeLevel({ PerspectiveType }, [vanish(1, 2, 500, 400), far(2, 0, 12.5, 700, 900)])).toBe(12.5);
+        expect(await eyeLevel({ PerspectiveType }, [far(1, 2, 12.5, 700, 900), vanish(2, 0, 500, 400)])).toBe(12.5);
+      }
+      // 손잡이를 쓰는 투시도 같다.
+      const handle = { EyeLevelHandleX: 100, EyeLevelHandleY: 300 };
+      expect(await eyeLevel({ PerspectiveType: 1, ...handle }, [far(1, 0, 30)])).toBe(30);
+      expect(await eyeLevel({ PerspectiveType: 2, ...handle }, [far(1, 0, 30)])).toBe(30);
+      // 0에서 360 사이로 적는다.
+      expect(await eyeLevel({ PerspectiveType: 2 }, [vanish(1, 2, 500, 400), far(2, 0, -90)])).toBe(270);
+      expect(await eyeLevel({ PerspectiveType: 2 }, [vanish(1, 2, 500, 400), far(2, 0, 725)])).toBe(5);
+    });
+
+    it("눈높이의 선이 하나로 정해지지 않으면 수평이다", async () => {
+      const far = (id: number, next: number, ParallelAngle: number): FixtureRulerRow => vanish(id, next, id * 100, id * id * 100, { Flag: 0x11, ParallelAngle });
+      expect((await perspective({ PerspectiveType: 2 }, [far(1, 2, 30), far(2, 0, 150)])).eyeLevelAngle).toBe(0);
+      expect((await perspective({ PerspectiveType: 3 }, [far(1, 2, 90), far(2, 3, 0), vanish(3, 0, 500, 400)])).eyeLevelAngle).toBe(0);
+      expect((await perspective({ PerspectiveType: 2 }, [vanish(1, 2, 500, 400), vanish(2, 0, 500, 400)])).eyeLevelAngle).toBe(0);
+    });
+
     it("비트마다 뜻이 다르다", async () => {
       const flags = async (Flag: number): Promise<readonly boolean[]> => {
         const { snaps, isEyeLevelFixed, snapsAlongEyeLevel, snapsAcrossEyeLevel } = await perspective({ PerspectiveType: 1, Flag }, [vanish(1, 0, 0, 0)]);

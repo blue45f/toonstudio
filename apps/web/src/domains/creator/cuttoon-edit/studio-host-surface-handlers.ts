@@ -2,6 +2,7 @@ import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 import { insertStudioMannequinResult } from "./studio-mannequin-result-insertion";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
+import type { LayerCompBatchExportHost, LayerCompBatchExportJob } from "../layer/studio-layer-comp-batch-export";
 import type { StudioCanvasViewportHandlers } from "../canvas/StudioCanvasViewport";
 import { createStudioLayerCompHandlers } from "../layer/createStudioLayerCompHandlers";
 import {
@@ -54,7 +55,7 @@ export function buildStudioLayerCompHandlers<Ticket>({
   captureStudioMutationTicket, canApplyStudioMutation, studioCrdtDocumentRef,
   studioLiveRoomRef, studioCrdtSceneRuntimeRef, beginLiveResourceEditAsync,
   studioLiveMutationGenerationRef, studioLiveHeldResourcesRef, endLiveResourceEdit,
-  setPagesHistoryState, getStageDataUrl, announceDrawingShortcut,
+  batchExport,
 }: {
   readonly pendingStrokeCommitsRef: MutableRefObject<unknown>;
   readonly flushPendingStrokeCommitsRef: MutableRefObject<() => boolean>;
@@ -78,9 +79,8 @@ export function buildStudioLayerCompHandlers<Ticket>({
   readonly studioLiveMutationGenerationRef: MutableRefObject<StudioLayerCompLeaseInput["generation"]>;
   readonly studioLiveHeldResourcesRef: MutableRefObject<StudioLayerCompLeaseInput["resources"]>;
   readonly endLiveResourceEdit: Parameters<typeof captureStudioLayerCompLeaseRelease>[1];
-  readonly setPagesHistoryState?: Dispatch<SetStateAction<PageState[][]>>;
-  readonly getStageDataUrl?: () => string | null;
-  readonly announceDrawingShortcut?: (message: string) => void;
+  /** 저장한 보기를 한꺼번에 내보낼 때 쓰는 편집기의 나머지 기능. */
+  readonly batchExport?: Omit<LayerCompBatchExportHost, "editorMountedRef" | "currentPageIdRef" | "pagesHistoryRef" | "pagesHiRef" | "documentSaveInFlightRef">;
 }) {
   const baseHandlers = createStudioLayerCompHandlers<Ticket>({
     prepare: () => !pendingStrokeCommitsRef.current || flushPendingStrokeCommitsRef.current(),
@@ -111,33 +111,12 @@ export function buildStudioLayerCompHandlers<Ticket>({
   });
   return {
     ...baseHandlers,
-    onBatchExportLayerComps: async (jobs: readonly { readonly compId: string; readonly fileName: string; readonly compName: string }[]) => {
-      if (!jobs.length || !setPagesHistoryState || !getStageDataUrl || !prepareBatchSafe()) return;
-      const hi = pagesHiRef.current;
-      const snapshot = pagesHistoryRef.current[hi] ?? pages;
-      const activeId = currentPageIdRef.current;
-      const page = snapshot.find((candidate) => candidate.id === activeId);
-      if (!page || !(page.layerComps?.length)) return;
-      const { executeLayerCompsBatchExport } = await import("../layer/studio-layer-comp-batch-export");
-      const updatePageVisibility = (nextElements: El[], nextGroups: LayerGroup[]) => {
-        setPagesHistoryState((prev) => prev.map((entry, idx) => (idx === hi
-          ? entry.map((candidate) => (candidate.id === activeId ? { ...candidate, elements: nextElements, groups: nextGroups } : candidate))
-          : entry)));
-      };
-      const result = await executeLayerCompsBatchExport({
-        jobs,
-        comps: page.layerComps,
-        elements: page.elements,
-        groups: page.groups ?? [],
-        applySnapshotWithoutHistory: updatePageVisibility,
-        captureStageDataUrl: () => getStageDataUrl(),
-      });
-      announceDrawingShortcut?.(`레이어 보기 ${result.exportedCount}개를 내보냈어요.`);
+    onBatchExportLayerComps: async (jobs: readonly LayerCompBatchExportJob[]) => {
+      if (!batchExport || !editorMountedRef.current || (pendingStrokeCommitsRef.current && !flushPendingStrokeCommitsRef.current())) return;
+      const { exportStudioLayerComps } = await import("../layer/studio-layer-comp-batch-export");
+      await exportStudioLayerComps(jobs, { ...batchExport, editorMountedRef, currentPageIdRef, pagesHistoryRef, pagesHiRef, documentSaveInFlightRef });
     },
   };
-  function prepareBatchSafe(): boolean {
-    return editorMountedRef.current && (!pendingStrokeCommitsRef.current || flushPendingStrokeCommitsRef.current());
-  }
 }
 
 type InspectorInlineKeys =

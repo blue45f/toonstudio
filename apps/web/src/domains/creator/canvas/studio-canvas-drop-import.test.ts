@@ -31,6 +31,7 @@ import {
   type StudioCanvasDropImportContext,
   type StudioCanvasDropImportHandlers,
 } from "./studio-canvas-drop-import";
+import { STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION } from "../workspace/interchange-capability-clip";
 import { studioDroppedFolders } from "./studio-canvas-drop-feedback";
 
 const file = (name: string, extra: { size?: number; type?: string } = {}) => ({ name, ...extra });
@@ -406,6 +407,18 @@ describe("runStudioCanvasDropImport", () => {
 });
 
 describe("여러 쪽짜리 CLIP 작품", () => {
+  it("파일을 골라 가져올 때와 같은 크기까지 받는다", () => {
+    const { maxFileBytes } = STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION.sizeBudget;
+    for (const name of ["page1.clip", "PAGE1.CLIP", "책.cmc"]) {
+      expect(classifyStudioCanvasDropFile(file(name, { size: maxFileBytes }))).toMatchObject({ importTarget: "interchange", valid: true });
+      expect(classifyStudioCanvasDropFile(file(name, { size: (maxFileBytes ?? 0) + 1 })))
+        .toMatchObject({ valid: false, rejectionReason: "file-too-large", errorMessage: expect.stringContaining("최대 1GB") });
+    }
+    // 다른 작업 문서의 한도는 그대로다.
+    expect(classifyStudioCanvasDropFile(file("page1.ora", { size: 128 * 1024 * 1024 + 1 })))
+      .toMatchObject({ valid: false, errorMessage: expect.stringContaining("최대 128MB") });
+  });
+
   it("작품 파일과 페이지 파일을 수를 세지 않고 함께 넘긴다", () => {
     const pages = Array.from({ length: 30 }, (_value, index) => file(`page${index + 1}.clip`));
     const plan = planStudioCanvasMultiFileDrop([file("cover.png"), ...pages, file("책.cmc")]);

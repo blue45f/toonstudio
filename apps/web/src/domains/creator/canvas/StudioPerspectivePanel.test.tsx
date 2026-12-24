@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioPerspectivePanel, type StudioPerspectivePanelProps } from "../drawing/StudioPerspectivePanel";
+import { moveVanishingPoint, type VanishingPoint } from "../studio-perspective-guide";
 
 function baseProps(
   overrides: Partial<StudioPerspectivePanelProps> = {}
@@ -17,6 +19,43 @@ function baseProps(
     onMovePoint: vi.fn(),
     ...overrides,
   };
+}
+
+/** 저장된 소실점에 미리보기를 겹쳐 패널에 돌려주는 화면. 편집기처럼 미리보기도 `points`로 온다. */
+function EditorScreen({ initial = { id: "vp-1", x: 100, y: 200 }, onPreview, onCommit, disabled = false }: {
+  readonly initial?: VanishingPoint;
+  readonly onPreview?: (id: string, x: number, y: number) => void;
+  readonly onCommit: (id: string, x: number, y: number) => void;
+  readonly disabled?: boolean;
+}) {
+  const [saved, setSaved] = useState<VanishingPoint[]>([initial]);
+  const [preview, setPreview] = useState<VanishingPoint[] | null>(null);
+  const points = preview ?? saved;
+  return (
+    <StudioPerspectivePanel
+      {...baseProps({
+        points,
+        disabled,
+        onPreviewPoint: (id, x, y) => {
+          onPreview?.(id, x, y);
+          setPreview(moveVanishingPoint(saved, id, x, y));
+        },
+        onCommitPoint: (id, x, y) => {
+          onCommit(id, x, y);
+          setSaved(moveVanishingPoint(points, id, x, y));
+          setPreview(null);
+        },
+        onMovePoint: undefined,
+      })}
+    />
+  );
+}
+const field = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
+const fieldNames = () => screen.getAllByRole("textbox").map((input) => input.getAttribute("aria-label"));
+/** 칸에 들어가 한 글자씩 적는다. */
+function typeInto(input: HTMLInputElement, text: string): void {
+  act(() => input.focus());
+  for (let length = 1; length <= text.length; length += 1) fireEvent.change(input, { target: { value: text.slice(0, length) } });
 }
 
 afterEach(cleanup);
@@ -75,6 +114,85 @@ describe("StudioPerspectivePanel", () => {
     expect(onPreviewPoint).toHaveBeenLastCalledWith("세로", -8_999_600, 600);
     fireEvent.keyDown(angle, { key: "Enter" });
     expect(onCommitPoint).toHaveBeenCalledExactlyOnceWith("세로", -8_999_600, 600);
+  });
+
+  it("100만 px가 넘는 자리도 끝까지 적고, 저장한 뒤 칸을 벗어나면 방향으로 보인다", () => {
+    const onCommit = vi.fn();
+    render(<EditorScreen onCommit={onCommit} />);
+    const x = field("소실점 1 X");
+    typeInto(x, "1500000");
+    expect(document.activeElement).toBe(x);
+    expect(x.value).toBe("1500000");
+    fireEvent.keyDown(x, { key: "Enter" });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("vp-1", 1_500_000, 200);
+    // 저장해도 칸을 벗어나기 전에는 그대로라, 잘못 적은 자리를 바로 고칠 수 있다.
+    expect(document.activeElement).toBe(x);
+    act(() => x.blur());
+    expect(fieldNames()).toEqual(["소실점 1 각도"]);
+    expect(field("소실점 1 각도").value).toBe("179.98");
+    expect(onCommit).toHaveBeenCalledOnce();
+  });
+
+  it("X를 100만 px 넘게 적고 넘어가도 Y를 이어서 적는다", () => {
+    const onCommit = vi.fn();
+    render(<EditorScreen onCommit={onCommit} />);
+    const [x, y] = [field("소실점 1 X"), field("소실점 1 Y")];
+    typeInto(x, "-2000000");
+    // 브라우저에서는 X가 초점을 잃고 Y가 얻기 전에 화면을 다시 그린다.
+    fireEvent.blur(x, { relatedTarget: y });
+    typeInto(y, "3000000");
+    expect(document.activeElement).toBe(y);
+    const remove = screen.getByRole("button", { name: "소실점 1 삭제" });
+    act(() => remove.focus());
+    expect(onCommit.mock.calls).toEqual([["vp-1", -2_000_000, 200], ["vp-1", -2_000_000, 3_000_000]]);
+    expect(fieldNames()).toEqual(["소실점 1 각도"]);
+    expect(document.activeElement).toBe(remove);
+  });
+
+  it("100만 px를 넘겨 적다가 물리거나 줄이면 자리 칸으로 남는다", () => {
+    const onCommit = vi.fn();
+    render(<EditorScreen onCommit={onCommit} />);
+    const x = field("소실점 1 X");
+    typeInto(x, "1500000");
+    fireEvent.keyDown(x, { key: "Escape" });
+    act(() => x.blur());
+    expect([fieldNames(), x.value]).toEqual([["소실점 1 X", "소실점 1 Y"], "100"]);
+    expect(onCommit).not.toHaveBeenCalled();
+    typeInto(x, "1500000");
+    fireEvent.keyDown(x, { key: "Enter" });
+    fireEvent.change(x, { target: { value: "150000" } });
+    act(() => x.blur());
+    expect([fieldNames(), x.value]).toEqual([["소실점 1 X", "소실점 1 Y"], "150000"]);
+    expect(onCommit).toHaveBeenLastCalledWith("vp-1", 150_000, 200);
+  });
+
+  it("각도를 적다가 물리면 반올림한 각도로 다시 놓지 않고 저장된 자리로 돌아온다", () => {
+    const onPreview = vi.fn();
+    const onCommit = vi.fn();
+    render(<EditorScreen initial={{ id: "vp-1", x: 1_500_000, y: 200 }} onPreview={onPreview} onCommit={onCommit} />);
+    const angle = field("소실점 1 각도");
+    typeInto(angle, "45");
+    fireEvent.keyDown(angle, { key: "Escape" });
+    expect(onPreview).toHaveBeenLastCalledWith("vp-1", 1_500_000, 200);
+    expect(angle.value).toBe("179.98");
+    // 저장한 뒤에 물리면 저장한 방향으로 돌아온다.
+    typeInto(angle, "45");
+    fireEvent.keyDown(angle, { key: "Enter" });
+    fireEvent.change(angle, { target: { value: "9" } });
+    fireEvent.keyDown(angle, { key: "Escape" });
+    expect(onCommit).toHaveBeenCalledOnce();
+    expect(onPreview.mock.lastCall).toEqual(onCommit.mock.lastCall);
+  });
+
+  it("칸에 있는 동안 편집이 잠겼다 풀려도 저장된 자리대로 보인다", () => {
+    const { rerender } = render(<EditorScreen onCommit={vi.fn()} />);
+    const x = field("소실점 1 X");
+    typeInto(x, "1500000");
+    fireEvent.keyDown(x, { key: "Enter" });
+    // 칸이 잠기면 브라우저는 blur 없이 초점을 걷는다.
+    rerender(<EditorScreen onCommit={vi.fn()} disabled />);
+    rerender(<EditorScreen onCommit={vi.fn()} />);
+    expect(fieldNames()).toEqual(["소실점 1 각도"]);
   });
 
   it("previews valid coordinate text but commits it only once on Enter", () => {

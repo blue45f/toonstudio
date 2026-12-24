@@ -229,7 +229,7 @@ export interface StudioBrushDynamicsSettings {
    *
    * This is geometry-only: canonical pressure still reaches zero so opacity, flow, grain and
    * colour deposition retain the full stylus range. Omitted legacy snapshots keep their exact
-   * historical replay; newly authored strokes persist the stricter artist/family/pack floor.
+   * historical replay; new strokes persist the artist floor or, if larger, the brush's own (else family) floor.
    */
   minimumDiameterRatio?: number;
   /** Dab spacing as a tip-width ratio. Set null to use spacing.base as legacy absolute px. */

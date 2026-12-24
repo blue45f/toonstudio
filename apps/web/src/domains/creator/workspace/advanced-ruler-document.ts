@@ -2,6 +2,7 @@ import {
   canonicalizeStudioConcentricRuler,
   canonicalizeStudioParallelRuler,
   canonicalizeStudioRadialRuler,
+  type StudioConcentricEllipse,
 } from "./advanced-ruler-guide-snap";
 import {
   canonicalizeStudioCurveRuler,
@@ -45,6 +46,8 @@ const PARALLEL_KEYS = [
 const CONCENTRIC_KEYS = [
   "id", "type", "name", "enabled", "visible", "scope", "centerX", "centerY", "guideSpacing",
 ] as const;
+const CONCENTRIC_ELLIPSE_KEYS = [...CONCENTRIC_KEYS, "ellipse"] as const;
+const ELLIPSE_KEYS = ["ratio", "angleDeg"] as const;
 const RADIAL_KEYS = [
   "id", "type", "name", "enabled", "visible", "scope", "centerX", "centerY",
 ] as const;
@@ -105,6 +108,8 @@ export interface StudioAuthoredConcentricRuler extends StudioAdvancedRulerBase {
   centerY: number;
   /** Display-only guide density: spacing between neighboring guide circles. */
   guideSpacing: number;
+  /** 타원일 때만 있다. 원은 늘 이 열쇠 없이 적는다. */
+  ellipse?: StudioConcentricEllipse;
 }
 
 export interface StudioAuthoredRadialRuler extends StudioAdvancedRulerBase {
@@ -352,12 +357,19 @@ function canonicalParallel(value: unknown, strict: boolean): StudioAuthoredParal
   };
 }
 
+/** `value`가 고칠 것 없이 그대로 `ellipse`인지. */
+function isCanonicalEllipse(value: unknown, ellipse: StudioConcentricEllipse | undefined): boolean {
+  const source = strictDataRecord(value, ELLIPSE_KEYS);
+  return source !== null && ellipse !== undefined &&
+    source.ratio === ellipse.ratio && source.angleDeg === ellipse.angleDeg;
+}
+
 function canonicalConcentric(
   value: unknown,
   strict: boolean
 ): StudioAuthoredConcentricRuler | null {
   const source = strict
-    ? strictDataRecord(value, CONCENTRIC_KEYS)
+    ? strictDataRecord(value, CONCENTRIC_KEYS) ?? strictDataRecord(value, CONCENTRIC_ELLIPSE_KEYS)
     : ownDataRecord(value);
   if (!source || source.type !== "concentric" || !validId(source.id)) return null;
   const scope = strict ? strictScope(source.scope) : canonicalScope(source.scope);
@@ -370,7 +382,8 @@ function canonicalConcentric(
       typeof source.visible !== "boolean" ||
       source.centerX !== ruler.centerX ||
       source.centerY !== ruler.centerY ||
-      source.guideSpacing !== ruler.guideSpacing
+      source.guideSpacing !== ruler.guideSpacing ||
+      ("ellipse" in source && !isCanonicalEllipse(source.ellipse, ruler.ellipse))
     )
   ) return null;
   return {
@@ -383,6 +396,7 @@ function canonicalConcentric(
     centerX: ruler.centerX,
     centerY: ruler.centerY,
     guideSpacing: ruler.guideSpacing,
+    ...(ruler.ellipse ? { ellipse: { ...ruler.ellipse } } : {}),
   };
 }
 
@@ -594,7 +608,7 @@ function duplicateStudioAdvancedRulerShape(
   };
 }
 
-/** 고른 자를 조금 비켜 하나 더 두고, 그 복제본을 선택·스냅 대상으로 삼는다. */
+/** 고른 자를 조금 비켜 하나 더 두고, 그 복제본을 선택·스냅 대상으로 삼는다. 획이 붙는 자이므로 숨은 자의 복제본도 보이게 한다. */
 export function duplicateStudioAdvancedRuler(
   document: StudioAdvancedRulerDocument,
   sourceId: string,
@@ -606,7 +620,7 @@ export function duplicateStudioAdvancedRuler(
   if (!source) return document;
   return {
     ...document,
-    rulers: [...document.rulers, duplicateStudioAdvancedRulerShape(source, nextId)],
+    rulers: [...document.rulers, { ...duplicateStudioAdvancedRulerShape(source, nextId), visible: true }],
     selectedRulerId: nextId,
     activeSnapRulerId: nextId,
   };
@@ -665,6 +679,7 @@ export function copyStudioAdvancedRulerAsJson(
       centerX: ruler.centerX,
       centerY: ruler.centerY,
       guideSpacing: ruler.guideSpacing,
+      ...(ruler.ellipse ? { ellipse: { ratio: ruler.ellipse.ratio, angleDeg: ruler.ellipse.angleDeg } } : {}),
     };
   }
   return {

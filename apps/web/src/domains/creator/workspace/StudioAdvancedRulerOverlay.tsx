@@ -1,10 +1,11 @@
 import { Circle, Group, Line } from "react-konva/lib/ReactKonvaCore";
 
 import {
-  createStudioConcentricGuideRadii,
+  createStudioConcentricGuideRings,
   createStudioParallelGuideSegments,
   createStudioRadialGuideSegments,
 } from "./advanced-ruler-guide-lines";
+import { StudioConcentricEllipseHandles } from "../ruler/StudioConcentricEllipseHandles";
 import { curveArcThroughPoint, sampleThreePointArc } from "../ruler/studio-curve-arc-snap";
 import { sampleStudioCurveParallelOffset } from "./curve-ruler";
 import {
@@ -12,11 +13,12 @@ import {
   sampleStudioFisheyeGuideCurve,
 } from "./fisheye-ruler";
 
-import type { StudioGuideCanvas } from "../ruler/studio-guide-rays";
+import type { StudioGuideCanvas } from "../ruler/studio-guide-canvas";
 import type {
   StudioAdvancedRuler,
   StudioAdvancedRulerDocument,
 } from "./advanced-ruler-document";
+import type Konva from "konva";
 import type { ReactElement } from "react";
 
 /** Screen-space distance from the parallel origin to its rotation handle. */
@@ -39,6 +41,11 @@ export interface StudioAdvancedRulerOverlayProps {
   onCancelPreview: () => void;
 }
 
+/** 손잡이를 누른 접촉이 획까지 시작하지 않게 한다. 안내선은 누름을 받지 않으므로 여기 오는 것은 손잡이뿐이다. */
+function keepPressFromDrawing(event: Konva.KonvaEventObject<PointerEvent>): void {
+  event.cancelBubble = true;
+}
+
 function flatPoints(points: readonly { x: number; y: number }[]): number[] {
   return points.flatMap(({ x, y }) => [x, y]);
 }
@@ -54,7 +61,7 @@ export function StudioAdvancedRulerOverlay({
 }: StudioAdvancedRulerOverlayProps): ReactElement {
   const scale = Math.max(0.001, effScale);
   return (
-    <>
+    <Group onPointerDown={disabled ? undefined : keepPressFromDrawing}>
       {document.rulers.filter((ruler) => ruler.visible).map((ruler) => {
         const selected = ruler.id === document.selectedRulerId;
         const active = ruler.id === document.activeSnapRulerId;
@@ -114,7 +121,7 @@ export function StudioAdvancedRulerOverlay({
         }
 
         if (ruler.type === "parallel") {
-          const [centerSegment, ...faintSegments] = createStudioParallelGuideSegments(ruler);
+          const [centerSegment, ...faintSegments] = createStudioParallelGuideSegments(ruler, { canvas });
           const angleRadians = (ruler.angleDeg * Math.PI) / 180;
           const handleDistance = PARALLEL_ANGLE_HANDLE_DISTANCE / scale;
           const angleHandleX = ruler.originX + Math.cos(angleRadians) * handleDistance;
@@ -200,27 +207,27 @@ export function StudioAdvancedRulerOverlay({
         }
 
         if (ruler.type === "concentric" || ruler.type === "radial") {
-          const guideRadii = ruler.type === "concentric"
-            ? createStudioConcentricGuideRadii(ruler)
+          const rings = ruler.type === "concentric"
+            ? createStudioConcentricGuideRings(ruler, { canvas })
             : [];
           const raySegments = ruler.type === "radial"
             ? createStudioRadialGuideSegments(ruler, { canvas })
             : [];
+          const ellipse = ruler.type === "concentric" ? ruler.ellipse : undefined;
           return (
             <Group key={ruler.id}>
-              {guideRadii.map((radius, index) => (
-                <Circle
-                  key={`concentric-${index}`}
-                  x={ruler.centerX}
-                  y={ruler.centerY}
-                  radius={radius}
+              {rings.flatMap((arcs, index) => arcs.map((arc, part) => (
+                <Line
+                  key={`concentric-${index}-${part}`}
+                  points={arc.points}
+                  closed={arc.closed}
                   stroke={stroke}
                   strokeWidth={(index === 0 && active ? 2 : 0.8) / scale}
                   opacity={index === 0 ? 1 : 0.55}
                   dash={active ? undefined : [6 / scale, 4 / scale]}
                   listening={false}
                 />
-              ))}
+              )))}
               {raySegments.map((segment, index) => (
                 <Line
                   key={`radial-${index}`}
@@ -252,6 +259,18 @@ export function StudioAdvancedRulerOverlay({
                     centerY: event.target.y(),
                   })}
                   onPointerCancel={onCancelPreview}
+                />
+              ) : null}
+              {selected && ellipse ? (
+                <StudioConcentricEllipseHandles
+                  center={{ x: ruler.centerX, y: ruler.centerY }}
+                  ellipse={ellipse}
+                  scale={scale}
+                  stroke={stroke}
+                  disabled={disabled}
+                  onPreview={(next) => onPreviewRuler(ruler.id, { ellipse: next })}
+                  onCommit={(next) => onCommitRuler(ruler.id, { ellipse: next })}
+                  onCancel={onCancelPreview}
                 />
               ) : null}
             </Group>
@@ -346,6 +365,6 @@ export function StudioAdvancedRulerOverlay({
           </Group>
         );
       })}
-    </>
+    </Group>
   );
 }

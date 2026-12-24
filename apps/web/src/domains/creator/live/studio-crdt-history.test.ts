@@ -280,6 +280,33 @@ describe("reconcileStudioCrdtHistory", () => {
     expect(result.history[1]?.[0]?.name).toBe("B-frontier");
   });
 
+  it("남이 같은 페이지의 다른 칸을 고쳐도, 내가 고치거나 지운 칸은 앞의 판에 그대로 있어 되돌릴 수 있다", () => {
+    const before = { ...scenePage("page-a", [], "이름"), note: "메모", canvasW: 900 };
+    const { note: _note, ...cleared } = { ...before, bg: "#222222" };
+    const remote = pageRecord("page-a", "남이 고친 이름", 0);
+    const { canvasW: _canvasW, ...props } = { ...cleared, name: "남이 고친 이름" };
+    const { id: _id, elements: _elements, ...settings } = props;
+    // 남은 이름을 고치고 너비를 지웠다. 메모를 지우고 배경을 바꾼 것은 나다.
+    const record: StudioCrdtPageRecord = { ...remote, payload: { ...remote.payload, props: settings }, unsetProps: ["note", "canvasW"] };
+    const change = { strokeIds: new Set<string>(), sceneElementIds: new Set<string>(), pageIds: new Set(["page-a"]), layerGroupIds: new Set<string>() };
+    const history: ScenePage[][] = [[], [before], [cleared], [{ ...cleared, bg: "#333333" }]];
+    const { history: next } = reconcileStudioCrdtSceneGraphHistory(history, 2, { strokes: [], sceneElements: [], pages: [record], layerGroups: [] }, change);
+    const expected = { id: "page-a", elements: [], bgGrad: before.bgGrad, canvasH: before.canvasH, name: "남이 고친 이름" };
+    expect(next[2]).toEqual([{ ...expected, bg: "#222222" }]);
+    expect(next[1]).toEqual([{ ...expected, bg: before.bg, note: "메모" }]);
+    // 다시 하기에 남은 판도 내가 고친 것을 지닌다. 페이지가 없던 판에는 온전한 페이지가 생긴다.
+    expect(next[3]).toEqual([{ ...expected, bg: "#333333" }]);
+    expect(next[0]).toEqual([{ ...expected, bg: "#222222" }]);
+  });
+
+  it("처음 이어질 때는 공유 문서의 페이지를 모든 판에 그대로 옮긴다", () => {
+    const local = { ...scenePage("page-a", [], "내 이름"), bg: "#111111" };
+    const record = pageRecord("page-a", "공유한 이름", 0);
+    // 앞의 판은 높이도 다르다. 지금 판의 높이가 공유 문서와 같아도 옮긴다.
+    const { history } = reconcileStudioCrdtSceneGraphHistory([[{ ...local, canvasH: 500 }], [{ ...local, bg: "#222222" }]], 1, { strokes: [], sceneElements: [], pages: [record], layerGroups: [] }, null);
+    for (const pages of history) expect(pages[0]).toMatchObject(record.payload.props);
+  });
+
   it("bounds Undo/Redo history depth during remote CRDT reconciliation while preserving currentIndex", () => {
     const history = Array.from({ length: 240 }, (_, index) => [{ id: `snap-${index}` }]);
     const currentIndex = 225;

@@ -126,7 +126,7 @@ CC0 MyPaint 브러시 라이브러리(2026-10-29, 현재 구현)는 다음 문�
 6. [`features/brush-texture-pen-depth.md`](features/brush-texture-pen-depth.md) — 필압·기울기·속도가 도장마다 종이 질감의 깊이를 바꾸는 계산, 저장 호환, 화면·PNG·SVG·GPU 계획 경로, 측정값과 한계(현재 구현)
 7. [`features/brush-texture-images.md`](features/brush-texture-images.md) — 내장 종이·무늬 열 장, 직접 고른 그림, 가져온 Photoshop·Procreate 브러시의 무늬를 사방으로 이어지는 타일로 브러시와 획에 저장하는 방식, 그림을 작게 적는 형식, 저장 크기, 진하기 규칙, 화면·PNG·SVG 경로, 측정값과 한계(현재 구현)
 8. [`features/brush-paper-tooth.md`](features/brush-paper-tooth.md) — 종이를 읽는 브러시의 종이 모델 세 가지, 긴 획의 끝까지 결을 넣는 방법, 예전 획을 지키는 규칙, 측정값과 한계(현재 구현)
-9. [`features/brush-imported-tips.md`](features/brush-imported-tips.md) — 가져온 브러시의 촉: 둥근 붓의 경도, 256칸까지 담는 촉 그림, 두 촉, 화면과 같은 크기로 나가는 벡터 SVG, 측정값과 한계(현재 구현)
+9. [`features/brush-imported-tips.md`](features/brush-imported-tips.md) — 가져온 브러시의 촉과 제어: 둥근 붓의 경도, 256칸까지 담는 촉 그림, 두 촉, 화면과 같은 크기로 나가는 벡터 SVG, Photoshop 패널의 각도·뒤집기·지터·분산·최소 지름·포즈를 읽는 법, 측정값과 한계(현재 구현)
 10. [`features/retouch-brush-live-display.md`](features/retouch-brush-live-display.md) — 문지르기·닷지/번·혼색·리퀴파이가 긋는 동안 보이는 방법, 뗀 획을 모두 저장하는 차례, 펜 필압, 손가락·펜·손바닥 규칙, 측정값과 한계(현재 구현)
 11. [`features/smudge-color-drag.md`](features/smudge-color-drag.md) — 문지르기가 지나온 자리의 색을 끌어오는 계산, 가는 선이 빗살처럼 복사되지 않게 한 방법, 물감 방식, 측정값과 한계(현재 구현)
 12. [`features/retouch-brush-shape.md`](features/retouch-brush-shape.md) — 문지르기·닷지/번·혼색이 그리기 브러시의 붓끝과 종이 결을 빌려 쓰는 방법, 붓끝을 만들고 쓸고 가는 계산, 기억하는 법, 측정값과 한계(현재 구현)

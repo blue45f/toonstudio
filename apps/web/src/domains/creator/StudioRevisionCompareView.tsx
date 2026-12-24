@@ -113,6 +113,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   opacity: "불투명도",
   panelGutter: "컷 간격",
   points: "선 좌표",
+  printFrames: "재단선",
   publishPack: "게시 패키지",
   releaseSchedule: "연재 일정",
   rotation: "회전",

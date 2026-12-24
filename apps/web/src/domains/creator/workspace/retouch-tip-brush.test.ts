@@ -11,14 +11,14 @@ import {
   getCachedDabTipEntry, isStudioStampOssTexturedTipKind, resetStudioStampDabTipCanvasCacheForTests, STUDIO_STAMP_TIP_PHASE_COUNT,
 } from "../brush/studio-brush-dry-tooth-cache";
 import { normalizeStudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics";
+import { updateStudioBrushDynamicsScatterCount } from "../brush/studio-brush-dynamics-editor";
 import { createBrush, DEFAULT_STUDIO_BRUSH_SNAPSHOT, normalizeStoredBrush, type StudioBrushSnapshot } from "../brush/studio-brush-library";
 import { materializeStudioBrushCatalogSelection } from "../brush/studio-brush-selection";
 import { studioBrushCatalogSelectionSnapshot } from "../brush/studio-brush-selection-snapshot";
 import { rasterizeStudioBrushSoftFalloffMaskRgba } from "../brush/studio-brush-soft-falloff-stamp";
 import { resolveStudioStampBrushKind, resolveStudioStampBrushStyle, stampStrokeDot } from "../brush/studio-brush-stamp-engine";
 import {
-  buildStudioBrushTipAlphaMap, encodeStudioBrushTipAlphaMapBase64, sampleStudioBrushTipAlphaMap, STUDIO_BRUSH_TIP_SHAPE_IDS,
-  type StudioBrushTipAlphaMap, type StudioBrushTipShapeId,
+  buildStudioBrushTipAlphaMap, encodeStudioBrushTipAlphaMapBase64, sampleStudioBrushTipAlphaMap, type StudioBrushTipAlphaMap,
 } from "../brush/studio-brush-tip-stamp";
 import { planStudioDrawPointerStart } from "../brush/studio-draw-pointer-start-plan";
 import { STUDIO_DRY_MEDIA_CORE_IDS } from "../brush/studio-dry-media-kernel-tip";
@@ -27,7 +27,7 @@ import { STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3 } from "../brush/studio-p
 import { RETOUCH_TIP_SIDE as SIDE } from "./retouch-tip";
 import { retouchTipOfBrush, type BrushRetouchTip } from "./retouch-tip-brush";
 import { retouchLookalikeOf } from "./retouch-tip-lookalike";
-import { studioWebDrawingKitOwnsStrokeGeometry } from "./web-drawing-stroke-bridge";
+import { STUDIO_WEB_DRAWING_KIT_OWNED_BRUSH_IDS, studioWebDrawingKitOwnsStrokeGeometry } from "./web-drawing-stroke-bridge";
 
 import type { StudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics";
 import type { DrawEl } from "../studio-element-model";
@@ -79,16 +79,29 @@ function fitOf(cells: Uint8Array) {
 /** 가운데가 (0, 0)이고 브러시의 반지름이 1인 자리의 진하기. */
 type Drawn = (x: number, y: number) => number;
 
-/** 그린 것을 붓끝과 같은 방법으로 원에 맞춘 칸들. 가장 진한 칸의 2%가 넘는 가장 먼 칸이 원에 닿을 때까지 크기를 맞춘다. */
-function fitted(at: Drawn): Float64Array {
-  const spot = (index: number) => [(index % SIDE - MIDDLE) / RADIUS, (Math.floor(index / SIDE) - MIDDLE) / RADIUS] as const;
+/** 칸마다 원의 가운데에서 잰 자리와 거리. */
+const SPOTS = Array.from({ length: SIDE * SIDE }, (_, index) => {
+  const x = (index % SIDE - MIDDLE) / RADIUS, y = (Math.floor(index / SIDE) - MIDDLE) / RADIUS;
+  return { x, y, away: Math.hypot(x, y) };
+});
+
+/** 원의 반지름을 reach 로 잡고 그린 칸들. 가장 진한 칸이 1이다. */
+function sized(at: Drawn, reach: number, spots = SPOTS): Float64Array {
+  const cells = Float64Array.from(spots, ({ x, y }) => at(x * reach, y * reach)), darkest = Math.max(...cells);
+  return cells.map((value) => value / darkest);
+}
+
+/** 붓끝과 같은 방법으로 고른 원의 반지름. 가장 진한 칸의 2%가 넘는 가장 먼 칸이 원에 닿을 때까지 맞춘다. */
+function fit(at: Drawn): number {
   let reach = 1.6;
-  for (let pass = 0; ; pass += 1) {
-    const cells = Float64Array.from({ length: SIDE * SIDE }, (_, index) => at(spot(index)[0] * reach, spot(index)[1] * reach));
-    const darkest = Math.max(...cells);
-    if (pass === 3) return cells.map((value) => value / darkest);
-    reach *= cells.reduce((far, value, index) => (value > darkest * 0.02 ? Math.max(far, Math.hypot(...spot(index))) : far), 0);
+  for (let pass = 0; pass < 3; pass += 1) {
+    reach *= sized(at, reach).reduce((far, value, index) => (value > 0.02 ? Math.max(far, SPOTS[index]!.away) : far), 0);
   }
+  return reach;
+}
+
+function fitted(at: Drawn): Float64Array {
+  return sized(at, fit(at));
 }
 
 /** 칸마다의 차이를 남는 양에 견준 값. */
@@ -103,6 +116,12 @@ function apart(one: ArrayLike<number>, other: ArrayLike<number>): number {
 
 function differenceOf(cells: Uint8Array, at: Drawn): number {
   return apart(Array.from(cells, (value) => value / 255), fitted(at));
+}
+
+/** 결까지 견준 차이. 고운 결은 반 칸만 어긋나도 달라 보이므로, 크기를 조금씩 바꿔 가장 가까운 것과 견준다. 다섯 칸에 하나씩 본다. */
+function grainDifferenceOf(cells: Uint8Array, at: Drawn): number {
+  const few = SPOTS.filter((_, index) => index % 5 === 0), own = few.map((_, index) => cells[index * 5]! / 255), reach = fit(at);
+  return Math.min(...Array.from({ length: 18 }, (_, step) => apart(own, sized(at, reach * (0.95 + step * 0.004), few))));
 }
 
 /** 여덟 칸씩 뭉갠 잉크가 놓인 자리의 차이. 엔진은 도장마다 칸의 진하기를 조금씩 흔들어서, 칸마다 견주면 결이 고운 촉이 달라 보인다. */
@@ -232,12 +251,14 @@ function falloffAt({ exponent, tone }: NonNullable<Marks[number]["falloff"]>, aw
 const masks = new Map<string, NonNullable<ReturnType<typeof rasterizeStudioBrushSoftFalloffMaskRgba>>>();
 
 /** 그리기 엔진의 자국 하나가 문서의 한 자리에 남기는 몫. 촉의 그림이나 부드러운 원, 또렷한 타원으로 찍는다. */
-function markAt(mark: Marks[number], x: number, y: number): number {
-  const dx = x - mark.x, dy = y - mark.y, across = Math.cos(mark.angleRadians), down = Math.sin(mark.angleRadians);
-  const u = (dx * across + dy * down) / mark.radiusX, v = (dy * across - dx * down) / mark.radiusY, away = Math.hypot(u, v);
-  if (mark.texture) return readAt(mark.texture.alphaMap, u, v);
-  if (away >= 1) return 0;
-  return mark.falloff ? falloffAt(mark.falloff, away) : 1;
+function markReader({ x: left, y: top, radiusX, radiusY, angleRadians, alpha, texture, falloff }: Marks[number]): Drawn {
+  const across = Math.cos(angleRadians), down = Math.sin(angleRadians);
+  return (x, y) => {
+    const u = ((x - left) * across + (y - top) * down) / radiusX, v = ((y - top) * across - (x - left) * down) / radiusY;
+    if (texture) return alpha * readAt(texture.alphaMap, u, v);
+    const away = Math.sqrt(u * u + v * v);
+    return away >= 1 ? 0 : alpha * (falloff ? falloffAt(falloff, away) : 1);
+  };
 }
 
 function planOf(element: DrawEl) {
@@ -247,19 +268,30 @@ function planOf(element: DrawEl) {
   return { ...stroke.plan, dabs: first ? ("segments" in first ? first.segments.flat() : first) : [] };
 }
 
+/** 도장마다 흔들리는 몫을 뺀 브러시. */
+function steady(brush: StudioBrushSnapshot): StudioBrushSnapshot {
+  const still = <Property extends object>(property: Property) => ({ ...property, jitter: null });
+  const { angle, roundness, opacity, flow } = brush.brushDynamics;
+  return { ...brush, brushDynamics: { ...brush.brushDynamics, angle: still(angle), roundness: still(roundness), opacity: still(opacity), flow: still(flow) } };
+}
+
 /**
  * 끝까지 눌러 톡 찍었을 때 그리기 엔진이 남기는 자국들. 펜은 (0, 0)에 있다. 종이와 결, 스플래터가 획의 첫 도장에만 덧붙이는 자국은 뺀다.
- * 도장마다 흔들리거나 획의 끝에서 달라지는 값은 적힌 값으로 되돌리고, 키트가 정하는 도장들은 그대로 둔다.
+ *
+ * 마른 재료는 도장마다 가닥이 달라서 네 번을 겹친다. 키트에는 여덟 표본 동안 쉬는 펜을 준다. 점을 새로 뿌리는 붓은 표본마다 다른 자리에 찍고,
+ * 나머지는 같은 도장을 되풀이하므로 한 번만 센다. 흘러내리는 붓은 쉬는 동안 방울이 떨어져서, 방울 없는 첫 표본만 준다.
  */
 function tapOf(brush: StudioBrushSnapshot): Marks {
-  const { element } = strokeStart(brush), { dabs, dynamics, materialIdentity, renderBudget, markBudget } = planOf(element);
-  const [penX, penY] = element.points as [number, number], { angle, roundness, opacity, flow, grain, seed } = brush.brushDynamics;
-  const laid = studioWebDrawingKitOwnsStrokeGeometry(brush.brushId)
-    ? dabs.map((dab) => ({ ...dab, x: dabs.length > 1 ? dab.x - penX : 0, y: dabs.length > 1 ? dab.y - penY : 0 }))
-    : dabs.slice(0, 1).map((dab) => ({
-      ...dab, index: materialIdentity.dryMediaPresetId ? 0 : 1, x: 0, y: 0,
-      angle: angle.base, roundness: roundness.base, opacity: opacity.base, flow: flow.base,
-    }));
+  const kit = studioWebDrawingKitOwnsStrokeGeometry(brush.brushId), { element } = strokeStart(steady(brush)), [penX, penY] = element.points as [number, number];
+  const rest = Array.from({ length: kit && brush.brushId !== "web-gravity-drip" ? 8 : 1 });
+  const { dabs, dynamics, materialIdentity, renderBudget, markBudget } = planOf({
+    ...element, points: rest.flatMap(() => [penX, penY]), pressures: rest.map(() => 1),
+  });
+  const placed = dabs.map(({ x, y, size, angle }) => [x, y, size, angle].join()), fresh = dabs.filter((_, at) => placed.indexOf(placed[at]!) === at);
+  const laid = kit
+    ? fresh.map((dab) => ({ ...dab, x: fresh.length > 1 ? dab.x - penX : 0, y: fresh.length > 1 ? dab.y - penY : 0 }))
+    : (materialIdentity.dryMediaPresetId ? [0, 1, 2, 3] : [1]).map((index) => ({ ...dabs[0]!, index, x: 0, y: 0 }));
+  const { grain, seed } = brush.brushDynamics;
   const { coveragePlan } = planStudioDynamicBrushCoverageAndLegacyMarks({
     dabVariations: [laid], dynamics: { ...dynamics, grain: { ...grain, amount: Math.min(1e-9, grain.amount) } }, materialIdentity,
     dynamicSeed: seed, stroke: "#000000", stampGrid: renderBudget.stampGrid, markBudget,
@@ -271,10 +303,8 @@ function tapOf(brush: StudioBrushSnapshot): Marks {
 /** 톡 찍은 자국들이 겹친 모습. 붓끝을 돌려 두는 각도를 되돌려, 붓끝의 칸과 같은 쪽을 보게 읽는다. 가장 먼 자리가 1이다. */
 function drawnBy(marks: Marks, angle: number): Drawn {
   const far = Math.max(...marks.map(({ x, y, radiusX, radiusY }) => Math.hypot(x, y) + Math.hypot(radiusX, radiusY)));
-  const cosine = Math.cos(angle) * far, sine = Math.sin(angle) * far;
-  return (x, y) => 1 - marks.reduce(
-    (clear, mark) => clear * (1 - mark.alpha * markAt(mark, x * cosine - y * sine, x * sine + y * cosine)), 1,
-  );
+  const cosine = Math.cos(angle) * far, sine = Math.sin(angle) * far, readers = marks.map(markReader);
+  return (x, y) => 1 - readers.reduce((clear, read) => clear * (1 - read(x * cosine - y * sine, x * sine + y * cosine)), 1);
 }
 
 describe("고를 수 있는 모든 내장 브러시", () => {
@@ -317,8 +347,8 @@ describe("고를 수 있는 모든 내장 브러시", () => {
       // 리본은 적힌 촉을 버리고 획의 윤곽을 채운다. 납작한 펜촉의 리본만 촉의 윤곽을 그대로 끈다.
       const ribbon = marks?.[0]?.ribbon, stamps = marks ?? strokeStart(brush).element.stampPipeline;
       const own = stamps && (!ribbon || ribbon.kind === "flat-nib-ribbon-polygon");
-      // 지그재그 붓은 도장 하나를 좌우로 흔들며 가서, 한 자리에는 그 모양이 없다.
-      return tip?.lookalike !== !(own && brush.brushId !== "web-zigzag-edge");
+      // 키트의 이 붓들은 가는 동안에만 도장을 흔들거나 돌리고, 가는 점만 성기게 찍는다. 한 자리에는 획의 모양이 없다.
+      return tip?.lookalike !== !(own && !["web-zigzag-edge", "web-spiro-orbit", "web-radial-burst"].includes(brush.brushId));
     });
     expect(wrong.map(({ id }) => id)).toEqual([]);
   });
@@ -346,25 +376,48 @@ describe("고를 수 있는 모든 내장 브러시", () => {
     });
     expect(borrowed.length).toBeGreaterThan(150);
     const wrong = borrowed.filter(({ brush, tip }) => {
-      const { degrees = 0, follows = false } = retouchLookalikeOf(brush), { tip: recorded, ...rest } = brush.brushDynamics;
+      const { tip: recorded, ...rest } = brush.brushDynamics;
       const other = retouchTipOfBrush({ ...brush, brushDynamics: { ...rest, tip: { ...recorded, softness: 1 - recorded.softness } } });
-      return !tip || !other || Buffer.compare(tip.cells, other.cells) !== 0 || tip.follows !== follows
-        || Math.abs(tip.angle - (degrees * Math.PI) / 180) > 1e-9;
+      return !tip || !other || Buffer.compare(tip.cells, other.cells) !== 0;
     });
+    expect(wrong.map(({ id }) => id)).toEqual([]);
+  });
+
+  it("모양을 빌리던 브러시의 촉에 작가가 그림을 넣으면 그 그림을 쓰고, 비슷한 모양이라고 하지 않는다", () => {
+    const wrong = made.filter(({ brush, tip, marks }) => {
+      if (!tip?.lookalike) return false;
+      const pictured = tipOf(withTip(brush, { ...brush.brushDynamics.tip, alphaMapBase64: STAR_PICTURE, alphaMapSize: 64 }));
+      const isBorrowed = Buffer.compare(pictured.cells, tip.cells) === 0;
+      // 늘 리본으로 그리는 붓은 목록에서부터 촉 그림을 들고 있어도 찍지 않는다. 어떤 그림을 넣어도 빌린 모양 그대로다.
+      return pictured.lookalike !== isBorrowed || (isBorrowed && !marks?.[0]?.ribbon);
+    });
+    expect(wrong.map(({ id }) => id)).toEqual([]);
+  });
+
+  it("비슷한 모양은 표가 고른 기본 모양을 적힌 배율로 누르거나 늘인 것이고, 적힌 대로 돈다", () => {
+    const shapes = new Map<string, Float64Array>(), borrowed = made.filter(({ tip }) => tip?.lookalike);
+    const wrong = borrowed.filter(({ brush, tip }) => {
+      const { tip: basic, roundness = 1, degrees = 0, follows = false, wanderDegrees = 0 } = retouchLookalikeOf(brush), name = JSON.stringify([basic, roundness]);
+      const map = buildStudioBrushTipAlphaMap(basic);
+      // 길게 늘인 모양은 네모의 모서리까지의 원으로 잘린다.
+      const shape = shapes.get(name) ?? fitted((x, y) => (Math.hypot(x, y) < Math.SQRT2 ? readAt(map, x, y / roundness) : 0));
+      shapes.set(name, shape);
+      return !tip || tip.follows !== follows || Math.abs(tip.angle - (degrees * Math.PI) / 180) > 1e-9
+        || Math.abs(tip.wander - (wanderDegrees * Math.PI) / 180) > 1e-9 || apart(Array.from(tip.cells, (value) => value / 255), shape) > 0.1;
+    });
+    expect(borrowed.length).toBeGreaterThan(200);
     expect(wrong.map(({ id }) => id)).toEqual([]);
   });
 
   it("제 촉을 찍는 브러시의 붓끝은 엔진이 톡 찍은 자국과 같은 모양이다", () => {
     const measured = made.flatMap(({ id, brush, tip, marks }) => {
-      // 납작한 펜촉의 리본은 자국을 다각형으로만 남긴다. 바느질 붓은 톡 찍으면 아무것도 남기지 않는다. 재료의 결과 방사 붓의 잔 도장은 칸보다
-      // 잘아서 아래에서 따로 본다.
-      if (!tip || tip.lookalike || !marks || marks[0]!.ribbon || brush.brushDynamics.dryMediaKernelProgram) return [];
-      if (id === "web-dash-stitch" || id === "web-radial-burst") return [];
+      // 납작한 펜촉의 리본은 자국을 다각형으로만 남긴다. 바느질 붓은 톡 찍으면 아무것도 남기지 않는다. 재료의 결은 아래에서 따로 본다.
+      if (!tip || tip.lookalike || !marks || marks[0]!.ribbon || brush.brushDynamics.dryMediaKernelProgram || id === "web-dash-stitch") return [];
       return [{ id, difference: smearedDifferenceOf(tip.cells, drawnBy(tapOf(brush), tip.angle)) }];
     });
     expect(measured.length).toBeGreaterThan(230);
     expect(measured.filter(({ difference }) => difference > 0.15)).toEqual([]);
-  });
+  }, 60_000);
 
   it("곧게 그은 획에서 엔진이 도장을 돌리는 쪽을 붓끝도 본다", async () => {
     const strays: string[] = [], spread: string[] = [], still: string[] = [];
@@ -391,8 +444,8 @@ describe("고를 수 있는 모든 내장 브러시", () => {
     }
     expect(compared).toBeGreaterThan(200);
     expect(strays).toEqual([]);
-    // 가위표와 방사 붓은 여러 쪽을 보는 도장들을 한 자리에 찍는다.
-    expect(spread).toEqual(["web-cross-hatch-pen", "web-radial-burst"]);
+    // 가위표는 두 쪽을 보는 도장을 한 자리에 찍는다.
+    expect(spread).toEqual(["web-cross-hatch-pen"]);
     // 떼 지어 도는 점과 구름은 도장이 아니라 도장들의 자리가 돈다.
     expect(still).toEqual(["web-multi-agent", "web-soft-cloud"]);
   });
@@ -431,11 +484,36 @@ describe("제 촉이 있는 브러시", () => {
     ["가는 가닥 다섯 줄로 갈라지는 마른 붓", "directional-flat", 0.1], ["가닥마다 세 겹을 찍는 갈퀴", "dry-rake", 0.1],
     ["부드러운 가장자리를 옅게 찍는 에어브러시", "airbrush", 0.2], ["획을 가로질러 눕는 키트의 붓", "web-calligraphy-ribbon", 0.06],
     ["엇갈린 도장 두 개로 가위표를 그리는 키트의 붓", "web-cross-hatch-pen", 0.06],
-    ["사방으로 뻗는 도장들의 키트의 붓", "web-radial-burst", 0.4], ["나란한 털 다섯 가닥의 키트의 붓", "web-fur-strand", 0.06],
+    ["나란한 털 다섯 가닥의 키트의 붓", "web-fur-strand", 0.06], ["점을 흩뿌리는 키트의 붓", "web-scatter-stamp", 0.06],
     ["옅은 빛무리에 심을 겹치는 키트의 붓", "web-neon-tube", 0.2],
   ])("%s(%s)의 붓끝은 그리기 엔진이 톡 찍은 자국 그대로다", async (_name, id, most) => {
     const brush = await picked(id), { cells, angle } = tipOf(brush);
     expect(differenceOf(cells, drawnBy(tapOf(brush), angle))).toBeLessThan(most);
+  });
+});
+
+/** 질감 그림을 입힌 설정. */
+const WOVEN: StudioBrushDynamicsSettings = {
+  grain: { amount: 0.8, scale: 6, space: "canvas-fixed", tile: { kind: "builtin", id: "pattern:canvas-weave" } },
+};
+const STAR = { shape: "star", softness: 0.2 } as const;
+const STAR_PICTURE = encodeStudioBrushTipAlphaMapBase64(
+  Uint8Array.from(buildStudioBrushTipAlphaMap({ ...STAR, alphaMapSize: 64 }).alphas, (value) => Math.round(value * 255)),
+);
+
+describe("작가가 설정을 고친 브러시", () => {
+  it.each<[string, string, StudioBrushDynamicsSettings, number]>([
+    ["누를수록 납작해지는 에어브러시", "airbrush", { roundness: { base: 1, mappings: [{ source: "pressure", from: 1, to: 0.25 }] } }, 0.1],
+    // 질감 그림을 입으면 엔진이 부드러운 촉을 적힌 대로 찍는다.
+    ["질감 그림을 입힌 에어브러시", "airbrush", WOVEN, 0.1],
+    // 둥근 촉은 덧찍을 때도 적힌 무르기를 쓰지 않고 또렷한 타원으로 찍는다.
+    ["무르다고 적힌 둥근 촉을 덧찍는 도장", "airbrush", {
+      grain: { amount: 0 }, tipLayers: [{ tip: { shape: "round", softness: 0.9 }, scale: 0.8, offsetX: 0.9 }],
+    }, 0.1],
+    ["좌우로 뒤집은 잎", "leaf-cluster", { tipFlipX: 1 }, 0.06], ["위아래로 뒤집은 잎", "leaf-cluster", { tipFlipY: 1 }, 0.06],
+  ])("%s(%s)의 붓끝도 그리기 엔진이 톡 찍은 자국 그대로다", async (_name, id, extra, most) => {
+    const brush = await picked(id), edited = withTip(brush, brush.brushDynamics.tip, extra), { cells, angle } = tipOf(edited);
+    expect(differenceOf(cells, drawnBy(tapOf(edited), angle))).toBeLessThan(most);
   });
 });
 
@@ -445,18 +523,16 @@ describe.each(STUDIO_DRY_MEDIA_CORE_IDS)("가는 가닥 다섯 줄로 그리는 
     const { cells, follows, angle } = tipOf(edited), marks = tapOf(edited), most = Math.max(...marks.map(({ alpha }) => alpha));
     expect({ follows, angle }).toEqual({ follows: true, angle: 0 });
     // 엔진은 가닥마다 종이에 긁힌 자리를 셈해 통째로 옅게 하기도 한다. 그 우연은 붓끝에 넣지 않는다.
-    expect(smearedDifferenceOf(cells, drawnBy(marks.map((mark) => ({ ...mark, alpha: most })), angle))).toBeLessThan(0.25);
+    expect(grainDifferenceOf(cells, drawnBy(marks.map((mark) => ({ ...mark, alpha: most })), angle))).toBeLessThan(0.07);
   });
 
   it("작가가 촉의 모양을 바꾸거나 촉에 그림을 넣으면 그 촉을 쓴다", async () => {
-    const brush = await picked(id), star = { shape: "star", softness: 0.2 } as const, edited = withTip(brush, star), { cells, angle } = tipOf(edited);
+    const brush = await picked(id), edited = withTip(brush, STAR), { cells, angle } = tipOf(edited);
     // 이때부터는 엔진도 이 재료의 결 대신 바꾼 촉을 가닥마다 찍는다.
     expect(differenceOf(cells, drawnBy(tapOf(edited), angle))).toBeLessThan(0.1);
     // 적힌 모양은 그대로 두고 그림만 넣으면 엔진은 아직 제 결로 그리지만, 작가가 고른 것은 그림이다.
-    const { alphas, size } = buildStudioBrushTipAlphaMap({ ...star, alphaMapSize: 64 });
-    const picture = encodeStudioBrushTipAlphaMapBase64(Uint8Array.from(alphas, (value) => Math.round(value * 255)));
-    const drawn = withTip(brush, { ...brush.brushDynamics.tip, alphaMapBase64: picture, alphaMapSize: size });
-    expect(drawn.brushDynamics.tip.alphaMapBase64).toBe(picture);
+    const drawn = withTip(brush, { ...brush.brushDynamics.tip, alphaMapBase64: STAR_PICTURE, alphaMapSize: 64 });
+    expect(drawn.brushDynamics.tip.alphaMapBase64).toBe(STAR_PICTURE);
     expect(apart(tipOf(drawn).cells, cells)).toBeLessThan(0.1);
   });
 
@@ -470,16 +546,20 @@ describe.each(STUDIO_DRY_MEDIA_CORE_IDS)("가는 가닥 다섯 줄로 그리는 
     expect(onPaper.map(({ alpha, texture }) => [alpha, texture])).toEqual(drawn.map(({ alpha, texture }) => [alpha, texture]));
     expect(tipOf(old)).toMatchObject({ lookalike: true, onPaper: false });
 
+    // 촉에 그림을 넣어도 엔진은 리본으로 그리지만, 붓끝은 작가가 고른 그 그림이다. 비슷한 모양이라고 하지 않는다.
+    const pictured = withTip(old, { ...before.tip, alphaMapBase64: STAR_PICTURE, alphaMapSize: 64 });
+    expect(studioCommittedMarks({ ...stroke, brushDynamics: pictured.brushDynamics })[0]!.ribbon).toBeDefined();
+    expect(tipOf(pictured)).toMatchObject({ lookalike: false, onPaper: false });
+    expect(tipOf(pictured).cells).not.toEqual(tipOf(old).cells);
+
     // 질감 그림을 고르면 엔진이 다시 촉을 찍는다.
-    const tile = { kind: "builtin", id: "pattern:canvas-weave" } as const;
-    const woven = withTip(old, before.tip, { grain: { amount: 0.8, scale: 6, space: "canvas-fixed", tile } });
+    const woven = withTip(old, before.tip, WOVEN);
     expect(studioCommittedMarks({ ...stroke, brushDynamics: woven.brushDynamics })[0]!.ribbon).toBeUndefined();
     expect(tipOf(woven)).toMatchObject({ lookalike: false, onPaper: false });
   });
 
   it("질감 그림을 고르면 엔진이 종이를 보지 않으므로 붓끝도 종이를 타지 않는다", async () => {
-    const brush = await picked(id), stroke = await straightStroke(id), tile = { kind: "builtin", id: "pattern:canvas-weave" } as const;
-    const woven = withTip(brush, brush.brushDynamics.tip, { grain: { amount: 0.8, scale: 6, space: "canvas-fixed", tile } });
+    const brush = await picked(id), stroke = await straightStroke(id), woven = withTip(brush, brush.brushDynamics.tip, WOVEN);
     const inks = [undefined, STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3].map((paperModel) => (
       studioCommittedMarks({ ...stroke, brushDynamics: woven.brushDynamics, paperModel })
         .map(({ alpha, texture }) => [alpha, texture!.alphaMap.alphas.reduce((sum, value) => sum + value, 0)])
@@ -489,53 +569,19 @@ describe.each(STUDIO_DRY_MEDIA_CORE_IDS)("가는 가닥 다섯 줄로 그리는 
   });
 });
 
-describe("붓끝 그림 없이 그리는 브러시가 빌리는 모양", () => {
-  /** 두께가 flatness 배로 눌린 빈틈없는 원. */
-  const oval = (flatness: number): Drawn => (x, y) => Number(Math.hypot(x, y / flatness) <= 1);
-
-  it.each<[string, string, number, number]>([
-    ["펜", "pen", 1, 0], ["둥근 재질 브러시", "v6:clean-ink", 1, 0], ["납작한 붓", "brush", 0.28, -30],
-    ["납작한 형광펜", "chisel-highlighter", 0.28, -30], ["납작한 재질 브러시", "v6:alcohol-bloom", 0.28, 45],
-    ["이탤릭 촉", "parallel-pen", 0.16, 0],
-  ])("%s(%s)은 빈틈없는 원이거나 비스듬히 납작한 원이다", async (_name, id, flatness, degrees) => {
-    const tip = tipOf(await picked(id));
-    expect(tip).toMatchObject({ lookalike: true, follows: false });
-    expect(tip.angle).toBeCloseTo((degrees * Math.PI) / 180, 6);
-    expect(differenceOf(tip.cells, oval(flatness))).toBeLessThan(0.12);
-  });
-
+describe("붓끝을 그대로 가져올 수 없는 브러시가 빌리는 모양", () => {
   it("캘리그래피 펜은 작가가 맞춘 촉의 각도와 납작한 정도를 따른다", async () => {
     const tip = tipOf({ ...await picked("calligraphy"), tipAngle: 20, tipRoundness: 0.5 });
     expect(tip).toMatchObject({ lookalike: true, follows: false });
     expect(tip.angle).toBeCloseTo((20 * Math.PI) / 180, 6);
-    expect(differenceOf(tip.cells, oval(0.5))).toBeLessThan(0.12);
+    expect(differenceOf(tip.cells, (x, y) => Number(Math.hypot(x, y / 0.5) <= 1))).toBeLessThan(0.12);
   });
 
-  it.each<[string, StudioBrushTipShapeId]>([
-    ["pencil", "grain"], ["v6:eroding-charcoal", "grain"], ["watercolor--granular", "sponge"], ["glow", "soft"], ["oil", "bristle"],
-    ["screentone", "halftone"], ["glitter", "spatter"], ["v6:kaleido-swarm", "spatter"],
-  ])("%s 의 붓끝은 기본 모양 가운데 %s 를 가장 닮았다", async (id, wanted) => {
-    const { cells } = tipOf(await picked(id));
-    // 톤의 점은 무를수록 흐려지므로, 또렷한 것과 조금 무른 것 가운데 가까운 쪽을 본다.
-    const basics = STUDIO_BRUSH_TIP_SHAPE_IDS.flatMap((shape) => [0, 0.2].map((softness) => {
-      const map = buildStudioBrushTipAlphaMap({ shape, softness });
-      return { shape, difference: differenceOf(cells, (x, y) => readAt(map, x, y)) };
-    }));
-    expect(basics.sort((one, other) => one.difference - other.difference)[0]!.shape).toBe(wanted);
-  });
-
-  it("유화 붓의 모는 획이 가는 쪽으로 눕는다", async () => {
-    const { cells, follows, angle } = tipOf(await picked("oil"));
-    // 그림에서는 모가 세로로 서 있고, 획을 따르며 90도를 더 돈다.
-    expect({ follows, angle }).toEqual({ follows: true, angle: Math.PI / 2 });
-    const steps = (stride: number) => {
-      let total = 0;
-      for (let row = 40; row < 88; row += 1) for (let column = 40; column < 88; column += 1) {
-        total += Math.abs(cells[row * SIDE + column]! - cells[row * SIDE + column + stride]!);
-      }
-      return total;
-    };
-    expect(steps(1)).toBeGreaterThan(steps(SIDE) * 1.5);
+  it.each(["web-zigzag-edge", "web-spiro-orbit", "web-radial-burst"])("가는 동안에만 모양이 생기는 키트의 붓(%s)은 어느 쪽으로도 같은 둥근 모양을 빌린다", async (id) => {
+    const { cells, lookalike, wander } = tipOf(await picked(id));
+    expect({ lookalike, wander }).toEqual({ lookalike: true, wander: 0 });
+    expect(apart(cells.map((_, at) => cells[(at % SIDE) * SIDE + Math.floor(at / SIDE)]!), cells)).toBeLessThan(0.02);
+    expect(cells.reduce((sum, value) => sum + value, 0) / 255 / (Math.PI * RADIUS ** 2)).toBeGreaterThan(0.4);
   });
 });
 
@@ -546,6 +592,12 @@ function sampleOf(side: number, isInked: (column: number, row: number) => boolea
 
 /** 왼쪽 위에서 아래로 내려와 오른쪽으로 꺾인 그림(ㄴ). 뒤집히거나 돌면 바로 드러난다. */
 const CORNER = sampleOf(64, (column, row) => Math.min(column, row) >= 10 && Math.max(column, row) < 54 && (column < 22 || row >= 42));
+
+/** 왼쪽 위, 왼쪽 아래, 오른쪽 아래, 오른쪽 위, 가운데의 진하기. ㄴ 자는 앞의 셋이 차 있고 뒤의 둘이 비어 있다. */
+function cornersOf({ cells }: BrushRetouchTip): number[] {
+  const at = (x: number, y: number) => cells[Math.round(MIDDLE + y * RADIUS) * SIDE + Math.round(MIDDLE + x * RADIUS)]!;
+  return [at(-0.55, -0.55), at(-0.55, 0.55), at(0.55, 0.55), at(0.55, -0.55), at(0, 0)];
+}
 
 /** '내 브러시'로 저장한 뒤 저장소에서 다시 읽은 브러시. */
 function stored(name: string, brush: StudioBrushSnapshot): StudioBrushSnapshot {
@@ -580,10 +632,15 @@ describe("가져온 브러시와 저장한 브러시", () => {
     const brush = imported(CORNER, extra), tip = tipOf(brush);
     expect(brush.brushId).toBe(engine);
     expect(tip).toMatchObject({ lookalike: false, angle: 0, wander: 0, ...turning });
-    // ㄴ 자는 왼쪽 위와 왼쪽 아래, 오른쪽 아래가 차 있고 오른쪽 위와 가운데가 비어 있다.
-    const at = (x: number, y: number) => tip.cells[Math.round(MIDDLE + y * RADIUS) * SIDE + Math.round(MIDDLE + x * RADIUS)]!;
-    expect([at(-0.55, -0.55), at(-0.55, 0.55), at(0.55, 0.55), at(0.55, -0.55), at(0, 0)]).toEqual([255, 255, 255, 0, 0]);
+    expect(cornersOf(tip)).toEqual([255, 255, 255, 0, 0]);
   });
+
+  it.each([[{ flipX: 1 }, [0, 255, 255, 255, 0]], [{ flipY: 1 }, [255, 255, 0, 255, 0]], [{ flipX: 1, flipY: 1 }, [255, 0, 255, 255, 0]]])(
+    "촉을 늘 뒤집어 찍는 브러시(%o)는 붓끝도 뒤집혀 있다", (flips, corners) => {
+      const brush = imported(CORNER), brushDynamics = updateStudioBrushDynamicsScatterCount(brush.brushDynamics, flips);
+      expect(cornersOf(tipOf({ ...brush, brushDynamics }))).toEqual(corners);
+    },
+  );
 
   it("한 칸 걸러 줄을 그은 256칸 그림도 굵은 얼룩으로 뭉치지 않는다", () => {
     const { cells } = tipOf(imported(sampleOf(256, (column) => column % 2 === 0)));
@@ -635,6 +692,17 @@ describe("붓끝이 도는 방식", () => {
     ["키트가 도장들을 펜 둘레에 흩뿌리는", "web-soft-cloud", { follows: false, angle: 0, wander: Math.PI }],
   ])("%s 브러시(%s)", async (_name, id, turning) => {
     expect(tipOf(await picked(id))).toMatchObject(turning);
+  });
+
+  it("그림 촉을 넣은 키트의 붓은 키트가 그림을 아무렇게나 돌려 놓을 때만 도장마다 돈다", async () => {
+    const wrong: string[] = [];
+    for (const id of STUDIO_WEB_DRAWING_KIT_OWNED_BRUSH_IDS) {
+      const brush = await picked(id), pictured = withTip(brush, { ...brush.brushDynamics.tip, alphaMapBase64: STAR_PICTURE, alphaMapSize: 64 });
+      const { dabs } = planOf(await studioCatalogStroke(id, { points: studioStraightPoints(40, 40, 90, 3), strokeWidth: brush.strokeWidth, pressure: 1 }));
+      const [across, down] = [Math.cos, Math.sin].map((part) => dabs.reduce((sum, { angle }) => sum + part((angle * Math.PI) / 180), 0) / dabs.length);
+      if ((Math.hypot(across!, down!) < 0.5) !== (tipOf(pictured).wander > 0)) wrong.push(id);
+    }
+    expect(wrong).toEqual([]);
   });
 });
 

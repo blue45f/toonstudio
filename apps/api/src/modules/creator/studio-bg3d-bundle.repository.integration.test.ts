@@ -231,6 +231,35 @@ localIntegration("6패스 PostgreSQL 봉인·권한·quota", () => {
     expect(current.rows[0]?.revision).toBe(2); expect(current.rows[0]?.doc).toEqual(document);
   });
 
+  it("REST read fence protects raw V8 and durable-only print guides while keeping V7 and ACL intact", async () => {
+    const f = await work();
+    const { assertStudioBg3dBundleAuthorizedReader } = await import("./studio-bg3d-bundle.repository");
+    const { DrizzleStudioCrdtRepository } = await import("./studio-crdt.repository");
+    const frame = [{ trim: { x: 40, y: 40, width: 640, height: 640 }, bleed: 10, inner: { x: 70, y: 70, width: 580, height: 580 } }];
+    const legacy = { version: 7, pagesList: [{ id: "p", elements: [] }] };
+    const upgraded = { version: 8, pagesList: [{ id: "p", elements: [], printFrames: frame }] };
+    const writeRaw = (document: unknown) => pool.query('UPDATE creator_work SET doc=$2::jsonb WHERE id=$1', [f.workId, JSON.stringify(document)]);
+    await writeRaw(legacy);
+    await expect(assertStudioBg3dBundleAuthorizedReader(f.owner, f.workId, [])).resolves.toEqual([]);
+    await writeRaw(upgraded);
+    await expect(assertStudioBg3dBundleAuthorizedReader(f.owner, f.workId, [])).rejects.toMatchObject({status: 409, response: {requiredReaderCapabilities: ["print-guide.v1"]}});
+    await expect(assertStudioBg3dBundleAuthorizedReader(f.owner, f.workId, ["print-guide.v1"])).resolves.toEqual(["print-guide.v1"]);
+    await expect(assertStudioBg3dBundleAuthorizedReader(f.outsider, f.workId, ["print-guide.v1"])).rejects.toMatchObject({status: 403});
+    await writeRaw(legacy);
+    const doc = new Y.Doc();
+    try {
+      doc.getMap("studio-pages").set("p", true);
+      const page = doc.getMap("studio-page:p");
+      for (const [key, value] of Object.entries({ id: "p", payloadVersion: 1, deleted: false, "prop:bg": "#fff", "prop:bgGrad": null, "prop:canvasH": 720, "prop:printFrames": frame })) page.set(key, value);
+      const { hasValidStudioCrdtRootSchema } = await import("./studio-crdt-root-schema");
+      expect(hasValidStudioCrdtRootSchema(doc)).toBe(true);
+      await new DrizzleStudioCrdtRepository().appendUpdate({workId: f.workId, updateId: randomUUID(), actorUserId: f.owner,
+        payload: Y.encodeStateAsUpdate(doc), createdAt: new Date()}, async () => {});
+    } finally { doc.destroy(); }
+    await expect(assertStudioBg3dBundleAuthorizedReader(f.owner, f.workId, [])).rejects.toMatchObject({status: 409, response: {requiredReaderCapabilities: ["print-guide.v1"]}});
+    await expect(assertStudioBg3dBundleAuthorizedReader(f.owner, f.workId, ["print-guide.v1"])).resolves.toEqual(["print-guide.v1"]);
+  });
+
   it("첫 native Yjs commit 뒤 비어 있는 REST baseline으로도 게시 원본을 지울 수 없다", async () => {
     const f = await work(); await sealed(f);
     const { DrizzleStudioCrdtRepository } = await import("./studio-crdt.repository");

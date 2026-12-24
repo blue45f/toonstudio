@@ -45,7 +45,7 @@ import { studioKonvaDrawTransformIsBusy } from "./live-transform-gesture-konva";
 import { studioLiveTransformPreviewBlockedForElement } from "./live-transform-preview-eligibility";
 import {
   studioLiveTransformPreviewEligible,
-  studioLiveTransformPreviewHasCachedDuplicate,
+  studioLiveTransformPreviewHasUnmovedDuplicate,
 } from "../studio-live-transform-preview-konva";
 import { createStudioLiveTransformPreviewSession } from "./live-transform-preview-session";
 import {
@@ -235,7 +235,7 @@ export function beginStudioKonvaGroupDrawTransformGesture(
           studioDrawShapeIsBoundsDerived(draw.kind),
         )
         || !studioLiveTransformPreviewEligible(node)
-        || studioLiveTransformPreviewHasCachedDuplicate(options.stage, element.id, node)
+        || studioLiveTransformPreviewHasUnmovedDuplicate(options.stage, element.id, node)
         || !compilation.admitted
         || studioDrawHasEffectivePerSampleOrientation(draw)
       ) {

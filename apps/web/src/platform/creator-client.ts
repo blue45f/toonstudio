@@ -1,4 +1,4 @@
-import { creatorWorkReadOptions } from "./creator-work-read-options"; import { STUDIO_READER_CAPABILITY_HEADERS, withStudioReaderCapabilities } from "./studio-reader-capabilities";
+import { creatorWorkReadOptions } from "./creator-work-read-options"; import { STUDIO_READER_CAPABILITY_HEADERS, withStudioReaderCapabilities, withRequiredStudioCreateReaderCapabilities } from "./studio-reader-capabilities";
 // 창작 게시판(/api/creator) 전용 타입 + ky 헬퍼.
 // 인증은 공유 클라이언트의 HttpOnly 세션 쿠키만 사용하므로 호출부는
 // x-user-id나 브라우저 저장 토큰을 별도로 전달하지 않는다.
@@ -501,8 +501,8 @@ export async function getWork(
 export async function createWork(input: CreateWorkInput, signal?: AbortSignal): Promise<WorkSummary> {
   return callOrThrow(
     () => signal
-      ? api.post<WorkSummary>(`${BASE}/works`, input, { signal })
-      : api.post<WorkSummary>(`${BASE}/works`, input),
+      ? api.post<WorkSummary>(`${BASE}/works`, withRequiredStudioCreateReaderCapabilities(input), { signal })
+      : api.post<WorkSummary>(`${BASE}/works`, withRequiredStudioCreateReaderCapabilities(input)),
     "창작물을 등록하지 못했어요."
   );
 }
@@ -555,7 +555,7 @@ export async function getWorkRevisionComparison(
   const data = await callOrThrow(
     () => api.get<unknown>(
       `${BASE}/works/${encodeURIComponent(id)}/revisions/${revision}/comparison`,
-      { signal }
+      { signal, headers: STUDIO_READER_CAPABILITY_HEADERS }
     ),
     "작품 버전 비교 정보를 불러오지 못했어요."
   );

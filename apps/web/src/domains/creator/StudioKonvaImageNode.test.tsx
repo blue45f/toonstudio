@@ -4,7 +4,6 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BlendIsolationGroup } from "./workspace/BlendIsolationGroup";
-import { ClipMaskGroup } from "./workspace/ClipMaskGroup";
 import {
   STUDIO_HOKUSAI_LIVE_DOCUMENT_RECEIPT_VERSION,
 } from "./render/studio-hokusai-live-brush-document-receipt";
@@ -21,6 +20,7 @@ import {
   snapshotStudioMountedRasterImagePresentations,
   STUDIO_RASTER_IMAGE_PRESENTATION_PROBE_VERSION,
 } from "./render/studio-raster-image-presentation";
+import { clearStudioRasterPictureStore } from "./render/studio-raster-picture-store";
 import { studioAdjustmentStackToFilterFields } from "./filter/adjustment-stack";
 import { waitForStudioCaptureReady } from "./workspace/capture-readiness";
 import { STUDIO_LIVING_INK_EXECUTION_ENGINE_VERSION } from "./studio-living-ink-execution-protocol";
@@ -439,6 +439,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  clearStudioRasterPictureStore();
   clearStudioRasterEditSurfaces();
   delete window.__studioRasterImagePresentationProbe;
   vi.unstubAllGlobals();
@@ -447,6 +448,17 @@ afterEach(() => {
 });
 
 describe("StudioKonvaImageNode image lifecycle", () => {
+  it("합성 모드를 그림 노드에 직접 걸고, 없으면 그대로 덮는다", async () => {
+    const node = (composite?: GlobalCompositeOperation) => (
+      <StudioKonvaImageNode autoFitFrames={null} draggable el={imageEl()} composite={composite} innerRef={vi.fn()} onChange={vi.fn()} onSelect={vi.fn()} />
+    );
+    const view = render(node("multiply"));
+    await resolveLatestImage();
+    expect(konvaCapture.currentProps).toMatchObject({ globalCompositeOperation: "multiply" });
+    view.rerender(node());
+    expect(konvaCapture.currentProps?.globalCompositeOperation).toBeUndefined();
+  });
+
   it("retains the exact surface only until its canonical PNG source is ready", async () => {
     const element = imageEl({ src: "data:image/png;base64,cached-retouch" });
     const cached = document.createElement("canvas");
@@ -1325,14 +1337,11 @@ describe("StudioKonvaImageNode product capture readiness", () => {
     expect(window.__studioRasterImagePresentationProbe).toBeUndefined();
   });
 
-  it.each([
-    ["multiply", BlendIsolationGroup],
-    ["alpha-mask", ClipMaskGroup],
-  ] as const)("refreshes a %s cache when its Worker finishes after all delayed recaches", async (_name, CacheGroup) => {
+  it("refreshes a blend cache when its Worker finishes after all delayed recaches", async () => {
     vi.useFakeTimers();
-    render(<CacheGroup cacheKey="unchanged-image" composite="multiply">
+    render(<BlendIsolationGroup cacheKey="unchanged-image" composite="multiply">
       {renderNode(filtered(1))}
-    </CacheGroup>);
+    </BlendIsolationGroup>);
     const source = await resolveLatestImage();
     await act(async () => { await vi.advanceTimersByTimeAsync(1_300); });
     expect(runs).toHaveLength(1);
@@ -1381,12 +1390,12 @@ describe("StudioKonvaImageNode product capture readiness", () => {
     expect(requestKey()).not.toBe(first);
   });
 
-  it("클리핑 마스크 사본도 늦게 도착한 그림으로 상위 캐시를 다시 만든다", async () => {
+  it("출력에 알리지 않는 사본도 늦게 도착한 그림으로 상위 캐시를 다시 만든다", async () => {
     vi.useFakeTimers();
-    render(<ClipMaskGroup cacheKey="unchanged-mask">
+    render(<BlendIsolationGroup cacheKey="unchanged-copy" composite="multiply">
       <StudioKonvaImageNode autoFitFrames={null} draggable={false} el={imageEl()}
         rasterPresentationEligible={false} innerRef={vi.fn()} onChange={vi.fn()} onSelect={vi.fn()} />
-    </ClipMaskGroup>);
+    </BlendIsolationGroup>);
     // 묶음이 스스로 다시 캐시하는 시간(1.2초)이 다 지난 뒤에야 그림이 도착한다.
     await act(async () => { await vi.advanceTimersByTimeAsync(1_300); });
     const parent = konvaCapture.parent!;

@@ -191,7 +191,8 @@ export function openStudioImagePatchPainter(node: Konva.Image, source: StudioIma
 
   const drawShown = (context: Context) => {
     if (settling && attrs.image !== settling.shown) { settling = null; image = null; }
-    if (!image) { node._sceneFunc(context); return; }
+    // 문서의 그림은 문서가 그리던 대로 그린다. 큰 그림은 화면용으로 줄인 것을 쓴다.
+    if (!image) { (ownSceneFunc ?? node._sceneFunc).call(node, context, node); return; }
     context.save();
     context.translate(source.flipX ? node.width() : 0, source.flipY ? node.height() : 0);
     context.scale(source.flipX ? -1 : 1, source.flipY ? -1 : 1);

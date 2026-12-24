@@ -12,10 +12,12 @@ import {
 import {
   computeStylusHoverCursorProjection,
   evaluateEdgeQuickSlider,
+  findCanvasesWithoutArtwork,
   TouchHoldEyedropperController,
   type StylusHoverCursorProjection,
 } from "./studio-hover-eyedropper-and-assist";
 import { StudioTouchGestureGuard, type TouchPointerType } from "./studio-touch-gesture-guard";
+import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 import { resolveStudioTouchTapAction } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 
 import type { StudioTouchTapPreferences } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
@@ -86,7 +88,9 @@ function rgbToHex(r: number, g: number, b: number): string {
 
 function sampleCanvasColorAt(host: HTMLElement | null, clientX: number, clientY: number): string | null {
   if (!host) return null;
-  const canvases = Array.from(host.querySelectorAll("canvas"));
+  const stage = studioKonvaRuntime.stages.find((candidate) => host.contains(candidate.container()));
+  const withoutArtwork = findCanvasesWithoutArtwork(stage?.getLayers() ?? []);
+  const canvases = Array.from(host.querySelectorAll("canvas")).filter((canvas) => !withoutArtwork.has(canvas));
   for (let i = canvases.length - 1; i >= 0; i -= 1) {
     const canvas = canvases[i]!;
     const rect = canvas.getBoundingClientRect();

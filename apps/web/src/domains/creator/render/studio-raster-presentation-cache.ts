@@ -59,6 +59,13 @@ function rasterCacheDepth(node: StudioNodeLike): number {
   return depth;
 }
 
+let activeCaptures = 0;
+
+/** 출력용으로 그리는 중인지. 이때는 화면용으로 줄여 둔 그림을 쓰지 않는다. */
+export function isStudioRasterCapturing(): boolean {
+  return activeCaptures > 0;
+}
+
 const isInside = (node: StudioNodeLike, container: StudioNodeLike): boolean => {
   for (let at: StudioNodeLike | null = node; at; at = at.getParent()) if (at === container) return true;
   return false;
@@ -69,11 +76,19 @@ const isInside = (node: StudioNodeLike, container: StudioNodeLike): boolean => {
  * `container`만 떼어 뜰 때는 그 안의 것만 다시 만든다.
  */
 export function prepareStudioRasterCapture(stage: object, pixelRatio: number, container?: StudioNodeLike): () => void {
+  let isActive = true;
+  const finish = () => {
+    if (isActive) activeCaptures -= 1;
+    isActive = false;
+  };
   const entries = rasterCapturePreparations.get(stage);
-  if (!entries?.size) return () => undefined;
-  if (!Number.isFinite(pixelRatio) || pixelRatio <= 0) throw new Error("출력 배율이 올바르지 않아요.");
+  if (entries?.size && (!Number.isFinite(pixelRatio) || pixelRatio <= 0)) throw new Error("출력 배율이 올바르지 않아요.");
+  activeCaptures += 1;
+  if (!entries?.size) return finish;
   const restores: Array<() => void> = [];
   const restore = () => {
+    // 화면용 캐시를 다시 만들기 전에 끝낸다. 그래야 캐시가 줄인 그림으로 돌아온다.
+    finish();
     let failure: unknown;
     for (const reset of restores) {
       try { reset(); } catch (error) { failure ??= error; }

@@ -86,7 +86,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
           {t("studio.vrmJoint.fine.sync")}
         </button>
       </div>
-      
+
       <div className="mb-3 grid gap-2 rounded-lg border border-line/60 bg-panel/35 p-2.5">
         <label className="flex cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
           <span>
@@ -291,7 +291,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                     </button>
                   </span>
                 </div>
-                
+
                 <div className="grid grid-cols-[auto_1fr_2rem] items-center gap-x-2 gap-y-1.5 text-xs text-fg-3">
                   <span>{t("studio.vrmJoint.fine.bend")}</span>
                   <input
@@ -338,7 +338,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
           });
         })()}
       </div>
-      
+
       <div className="mt-4 border-t border-line/60 pt-3">
         <label className="block">
           <span className="flex items-center justify-between text-xs font-semibold text-fg-2">

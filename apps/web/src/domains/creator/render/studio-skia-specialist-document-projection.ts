@@ -7,7 +7,7 @@ import {
   planStudioSkiaSpecialistRaster,
   type StudioSkiaSpecialistRasterLease,
 } from "./studio-skia-specialist-raster";
-import { requiresStudioSkiaSpecialistRaster } from "./studio-skia-specialist-raster-contract";
+import { isShownStudioSkiaSpecialistRaster } from "./studio-skia-specialist-raster-contract";
 
 export interface StudioSkiaPreparedImageProjection {
   readonly key: string;
@@ -43,7 +43,7 @@ export async function prepareStudioSkiaSpecialistDocumentProjection(
 ): Promise<StudioSkiaSpecialistDocumentProjection> {
   const cache = options.cache ?? createStudioSkiaSpecialistRasterCache();
   const ownsCache = options.cache === undefined;
-  const candidates = elements.filter(requiresStudioSkiaSpecialistRaster);
+  const candidates = elements.filter(isShownStudioSkiaSpecialistRaster);
   const acquired: Array<{
     readonly elementId: string;
     readonly lease: StudioSkiaSpecialistRasterLease;
