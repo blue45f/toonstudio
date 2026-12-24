@@ -227,6 +227,7 @@ export interface StudioInspectorAsideHandlers {
   setTagsText: (next: Parameters<import("react").Dispatch<import("react").SetStateAction<string>>>[0]) => void;
   setTitle: (next: Parameters<import("react").Dispatch<import("react").SetStateAction<string>>>[0]) => void;
   setWebtoonTheme: (next: Parameters<import("react").Dispatch<import("react").SetStateAction<"classic" | "soft" | "vivid">>>[0]) => void;
+  splitCut: (request: import("./canvas/studio-cut-split").StudioCutSplitRequest) => Promise<boolean>;
   splitFrameSelected: (orientation: "horizontal" | "vertical") => void;
   stopTimeline: () => void;
   startEditText: (id: string) => void;

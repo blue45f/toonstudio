@@ -195,7 +195,7 @@ export function usePanelHandlersSlice({
     addBuiltinRasterAsset
   } = layerAndSceneInsertionSlice;
   const {
-    insertStockImage, splitFrameSelected, mergeSelectedCuts, addFocusLines, addSpeedLines, yieldQuickStart, removeSelected,
+    insertStockImage, splitCut, splitFrameSelected, mergeSelectedCuts, addFocusLines, addSpeedLines, yieldQuickStart, removeSelected,
     studioAuthoringCommands, duplicateSelected, commitShotTag, alignSelected, flipSelected,
     rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, reorder, undo, redo
   } = authoringHistorySlice;
@@ -283,7 +283,7 @@ export function usePanelHandlersSlice({
       rememberEffectRecent, removeSelected, removeAdvancedRuler, removeBubbleShapePointFromInspector, removeVanishingPointHandler, reorder,
       resetIsometricOrigin, resetPageGrade, selectLayersFromNavigator, selectAdvancedRuler, setActiveAdvancedRuler, setBg, setBgGrad, setCanvasH,
       setPaperGrainKind, setPaperGrainVisible, applyPaperTintBackground, setDescription, setIsometricAngleDegClamped, setIsometricCellSizeClamped,
-      previewIsometricAngleDegClamped, previewIsometricCellSizeClamped, setPanelGutter, setTagsText, setTitle, setWebtoonTheme, splitFrameSelected,
+      previewIsometricAngleDegClamped, previewIsometricCellSizeClamped, setPanelGutter, setTagsText, setTitle, setWebtoonTheme, splitCut, splitFrameSelected,
       startEditText, toggleAdvancedFill, toggleLiquifyTool, toggleSmudgeTool, toggleDodgeBurnTool, toggleWetMixTool, toggleBubbleAnchorPick,
       toggleEffectFavorite, toggleFilterMaskEnabled, toggleIsometricGridActive, toggleLayerMaskEnabled, toggleLocalHidden, toggleLayerSolo,
       updateAdvancedFillSettings,

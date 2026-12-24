@@ -15,7 +15,7 @@ import { studioBg3dSixPassCopyUnavailableReason } from "../studio-cuttoon-editor
 import { createStudioPanelResolver, elBounds, elementPointOnPage } from "../workspace/element-geometry";
 import { replaceStudioElementRecords, type StudioElementRecords } from "../workspace/page-element-records";
 import { copyStudioSmartShapeSnapshot } from "../workspace/smart-shape-copy";
-import { frameAbsolutePolygon, type FrameShape } from "./panel-split";
+import { frameAbsolutePolygon } from "./panel-split";
 import { clipStudioElementTo, findsCutByPlace, unclipStudioElement } from "./studio-keep-clips";
 
 import type { PageState } from "../project/page-state";
@@ -27,10 +27,12 @@ type Half = 0 | 1;
 
 type CutEl = Extract<El, { type: "frame" }>;
 
+/** 나눈 컷 한쪽의 자리와 모양. */
+export type StudioCutShape = Pick<FrameEl, "x" | "y" | "width" | "height" | "points">;
+
 /** 나뉜 한쪽. 모서리를 다시 고치는 원본은 전체 모양을 적은 것이라 남기면 고칠 때 다시 하나로 커진다. */
-export function studioSplitPanelHalf(panel: CutEl, shape: FrameShape, id: string): CutEl {
-  const { points, ...box } = shape;
-  const half: CutEl = { ...panel, ...box, id };
+export function studioSplitPanelHalf(panel: CutEl, { x, y, width, height, points }: StudioCutShape, id: string): CutEl {
+  const half: CutEl = { ...panel, x, y, width, height, id };
   delete half.editableFrame;
   delete half.points;
   return points ? { ...half, points } : half;

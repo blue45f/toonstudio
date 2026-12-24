@@ -144,6 +144,7 @@ export function StudioInspectorSelectionSection({
     setPanelSplitRatio,
     setSharedDocumentNotice,
     setTool,
+    splitCut,
     splitFrameSelected,
     studioFilterPreparationBusy,
     t,
@@ -630,6 +631,7 @@ export function StudioInspectorSelectionSection({
                       onPatch={(patch) => patchEl(selected.id, patch)}
                       onPanelSplitRatioChange={setPanelSplitRatio}
                       onSplitFrame={splitFrameSelected}
+                      onCommitKnifeSplit={({ targetFrameId, frames }) => splitCut({ cutId: targetFrameId, way: { kind: "shapes", shapes: frames } })}
                       onTogglePanelSplit={() => {
                         setPanelSplitHint(null);
                         executeStudioInspectorArmedToggle(panelSplitActive, {

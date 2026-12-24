@@ -4,8 +4,8 @@ import { isEffectivelyLocked } from "../layer/layers";
 import { copyStudioLayerColors } from "../layer/studio-layer-view-color";
 import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
 import { uid } from "../workspace/studio-id";
-import { PANEL_SPLIT_MIN_SIDE_PX, planPanelSplit, type FrameShape } from "./panel-split";
-import { replaceStudioSplitPanel, studioSplitPanelHalf } from "./panel-split-links";
+import { PANEL_SPLIT_MIN_SIDE_PX, planPanelSplit } from "./panel-split";
+import { replaceStudioSplitPanel, studioSplitPanelHalf, type StudioCutShape } from "./panel-split-links";
 import { inStudioReadingOrder } from "./studio-cut-reading-order";
 import { studioPageCanvasSize, type StudioPageMove, type StudioPageMovePlanner } from "./studio-page-canvas-size";
 
@@ -17,7 +17,7 @@ import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 export type StudioCutSplitWay =
   | { readonly kind: "ratio"; readonly orientation: "horizontal" | "vertical"; readonly percent: number; readonly gutter: number }
   /** 그은 선으로 이미 나눈 두 모양. */
-  | { readonly kind: "shapes"; readonly shapes: readonly [FrameShape, FrameShape] };
+  | { readonly kind: "shapes"; readonly shapes: readonly [StudioCutShape, StudioCutShape] };
 
 export interface StudioCutSplitRequest {
   readonly cutId: string;
@@ -33,14 +33,14 @@ export interface StudioCutSplit {
 }
 
 /** 비율대로 나눈 두 모양. 간격을 빼면 한쪽이 너무 작아질 때는 null이다. */
-function shapesByRatio(frame: FrameEl, { orientation, percent, gutter }: Extract<StudioCutSplitWay, { kind: "ratio" }>): readonly [FrameShape, FrameShape] | null {
+function shapesByRatio(frame: FrameEl, { orientation, percent, gutter }: Extract<StudioCutSplitWay, { kind: "ratio" }>): readonly [StudioCutShape, StudioCutShape] | null {
   const { x, y, width, height } = frame;
   const stacked = orientation === "horizontal";
   const first = Math.round((((stacked ? height : width) - gutter) * percent) / 100);
   const second = (stacked ? height : width) - gutter - first;
   if (Math.min(first, second, stacked ? width : height) < PANEL_SPLIT_MIN_SIDE_PX) return null;
   if (!frame.points || frame.points.length < 6) {
-    const box = { x, y, width, height, points: undefined };
+    const box = { x, y, width, height };
     return stacked
       ? [{ ...box, height: first }, { ...box, y: y + first + gutter, height: second }]
       : [{ ...box, width: first }, { ...box, x: x + first + gutter, width: second }];

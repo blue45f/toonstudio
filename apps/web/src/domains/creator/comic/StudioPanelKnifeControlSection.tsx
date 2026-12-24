@@ -3,7 +3,7 @@
  *
  * 선택된 컷 프레임의 실제 다각형 윤곽 위에서 직선/사선 드래그 미리보기,
  * 15° 각도 맞춤, 거터 폭(24~96px) 조절, 요소 바인딩 재할당 요약을 제공하고
- * 분할 확정 시 상위 콜백(`onCommitKnifeSplit` / `onReplaceSplitFrames`)으로 반영한다.
+ * 분할 확정 시 상위 콜백(`onCommitKnifeSplit` / `onReplaceSplitFrames`)으로 반영한다. 나누는 일은 잠금 따위로 거절될 수 있어, 결과를 보고 알린다.
  */
 import { useRef, useState } from "react";
 
@@ -41,7 +41,8 @@ export interface StudioPanelKnifeControlSectionProps {
   readonly elements?: readonly El[];
   readonly groups?: readonly LayerGroup[];
   readonly onReplaceSplitFrames?: (frames: readonly [FrameEl, FrameEl]) => void;
-  readonly onCommitKnifeSplit?: (result: PanelKnifeCommitResult) => void;
+  /** 나누지 못했으면 false를 준다. */
+  readonly onCommitKnifeSplit?: (result: PanelKnifeCommitResult) => void | Promise<boolean>;
 }
 
 const INTERACTIVE_BUTTON_BASE =
@@ -218,6 +219,16 @@ export function StudioPanelKnifeControlSection({
     }
   };
 
+  const commit = async (result: PanelKnifeCommitResult, done: string): Promise<void> => {
+    onReplaceSplitFrames?.(result.frames);
+    if ((await onCommitKnifeSplit?.(result)) === false) {
+      setFeedback(bt("컷을 나누지 못했어요. 화면 위의 안내를 확인해 주세요.", "The cut wasn't split. Check the message at the top of the screen."));
+      return;
+    }
+    setDragSession(null);
+    setFeedback(done);
+  };
+
   const handleApplySplit = (): void => {
     if (!canApply) return;
     if (activeDragSession) {
@@ -230,10 +241,7 @@ export function StudioPanelKnifeControlSection({
         setFeedback(panelKnifeStatus(outcome.session.preview, bt));
         return;
       }
-      onCommitKnifeSplit?.(outcome.result);
-      onReplaceSplitFrames?.(outcome.result.frames);
-      setDragSession(null);
-      setFeedback(bt("사선 나이프로 컷을 2개로 나누었어요.", "Split the cut in two."));
+      void commit(outcome.result, bt("사선 나이프로 컷을 2개로 나누었어요.", "Split the cut in two."));
       return;
     }
 
@@ -241,9 +249,7 @@ export function StudioPanelKnifeControlSection({
       setFeedback(panelKnifeStatus(anglePlan.preview, bt));
       return;
     }
-    onCommitKnifeSplit?.(anglePlan.result);
-    onReplaceSplitFrames?.(anglePlan.result.frames);
-    setFeedback(say("기울기 {angle}로 컷을 나누었어요.", "Split the cut in two at {angle}.", { angle: formatAngleLabel(angleDeg, bt) }));
+    void commit(anglePlan.result, say("기울기 {angle}로 컷을 나누었어요.", "Split the cut in two at {angle}.", { angle: formatAngleLabel(angleDeg, bt) }));
   };
 
   const handleReset = (): void => {

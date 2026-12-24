@@ -18,6 +18,7 @@ import { studioServerAiProviderLabel } from "./workspace/server-ai-client";
 import { SCENARIO_BEAT_TYPES, scenarioBeatName } from "./studio-story-beats";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 
+import type { StudioComicEffectV2DrawerProps } from "./comic/StudioComicEffectDrawer";
 import type { StudioWebtoonCutAlignMode } from "./canvas/studio-frame-cut-production";
 import type { El, FocusLinesEl, FrameEl, SpeedLinesEl } from "./studio-element-model";
 import type { ScenarioBeatType } from "./studio-story-beats";
@@ -48,7 +49,8 @@ export interface StudioInspectorFocusSpeedFrameControlsProps {
   onQuickAlignCut?: (mode: StudioWebtoonCutAlignMode) => void;
   canUndoCutAction?: boolean;
   onUndoCutAction?: () => void;
-  onReplaceSplitFrames?: (frames: readonly [FrameEl, FrameEl]) => void;
+  /** 사선 나이프로 나눈다. 나누지 못했으면 false를 준다. */
+  onCommitKnifeSplit?: StudioComicEffectV2DrawerProps["onCommitKnifeSplit"];
 }
 
 export function StudioInspectorFocusSpeedFrameControls({
@@ -68,7 +70,7 @@ export function StudioInspectorFocusSpeedFrameControls({
   onQuickAlignCut,
   canUndoCutAction = false,
   onUndoCutAction,
-  onReplaceSplitFrames,
+  onCommitKnifeSplit,
 }: StudioInspectorFocusSpeedFrameControlsProps) {
   const t = useT();
   const bt = useBilingual("StudioInspectorFocusSpeedFrameControls");
@@ -692,7 +694,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 panelGutter={panelGutter}
                 panelSplitRatio={panelSplitRatio}
                 onPatch={onPatch}
-                onReplaceSplitFrames={onReplaceSplitFrames}
+                onCommitKnifeSplit={onCommitKnifeSplit}
               />
             </Suspense>
           </div>

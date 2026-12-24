@@ -4,7 +4,7 @@
 import { Suspense, lazy, useState } from "react";
 
 import { studioEffectLinePresetName, studioFlashPresetName } from "./cut-effect-names";
-import { generateRoughFrameOutline, splitFramePolygonWithDualGutters } from "./studio-frame-polygon-author";
+import { generateRoughFrameOutline } from "./studio-frame-polygon-author";
 import {
   effectLinePresetToElementPatch,
   type StudioFocusPresetId,
@@ -130,10 +130,10 @@ export interface StudioComicEffectV2DrawerProps {
   readonly panelGutter: number;
   readonly panelSplitRatio: number;
   readonly onPatch: (patch: Partial<El>) => void;
-  readonly onReplaceSplitFrames?: (frames: readonly [FrameEl, FrameEl]) => void;
   readonly elements?: readonly El[];
   readonly groups?: readonly LayerGroup[];
-  readonly onCommitKnifeSplit?: (result: PanelKnifeCommitResult) => void;
+  /** 나누지 못했으면 false를 준다. */
+  readonly onCommitKnifeSplit?: (result: PanelKnifeCommitResult) => void | Promise<boolean>;
 }
 
 export function StudioComicEffectV2Drawer({
@@ -141,7 +141,6 @@ export function StudioComicEffectV2Drawer({
   panelGutter,
   panelSplitRatio,
   onPatch,
-  onReplaceSplitFrames,
   elements,
   groups,
   onCommitKnifeSplit,
@@ -236,7 +235,6 @@ export function StudioComicEffectV2Drawer({
                 panelSplitRatio={panelSplitRatio}
                 elements={elements}
                 groups={groups}
-                onReplaceSplitFrames={onReplaceSplitFrames}
                 onCommitKnifeSplit={onCommitKnifeSplit}
               />
             </Suspense>
@@ -246,7 +244,7 @@ export function StudioComicEffectV2Drawer({
 
       <details className="rounded-lg border border-line/70 bg-card/45 p-2 [word-break:keep-all]">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2">
-          <span>{bt("거친 손그림 테두리·독립 여백", "Rough border · separate gutters")}</span>
+          <span>{bt("거친 손그림 테두리", "Rough hand-drawn border")}</span>
         </summary>
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           <button
@@ -261,28 +259,10 @@ export function StudioComicEffectV2Drawer({
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (onReplaceSplitFrames) {
-                const midY = selected.y + selected.height * (panelSplitRatio / 100);
-                const pair = splitFramePolygonWithDualGutters(
-                  selected,
-                  {
-                    start: { x: selected.x - 20, y: midY },
-                    end: { x: selected.x + selected.width + 20, y: midY },
-                  },
-                  {
-                    horizontalGapPx: Math.max(24, panelGutter),
-                    verticalGapPx: Math.max(8, Math.round(panelGutter * 0.5)),
-                  },
-                );
-                if (pair) onReplaceSplitFrames(pair);
-              } else {
-                onPatch({ points: undefined } as Partial<El>);
-              }
-            }}
+            onClick={() => onPatch({ points: undefined } as Partial<El>)}
             className={`${DRAWER_BUTTON_CLASS} font-semibold`}
           >
-            {onReplaceSplitFrames ? bt("독립 여백 2분할", "Split in two with gutters") : bt("직사각형 테두리 복원", "Back to a rectangle")}
+            {bt("직사각형 테두리 복원", "Back to a rectangle")}
           </button>
         </div>
       </details>

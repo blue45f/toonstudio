@@ -67,7 +67,7 @@ afterEach(() => {
 describe("영어 화면의 컷·효과선 설정", () => {
   it.each([
     ["집중선", FOCUS, {}], ["가로 속도선", SPEED, {}], ["세로 속도선", { ...SPEED, direction: "vertical" as const }, {}],
-    ["컷", FRAME, { onUndoCutAction: vi.fn(), onQuickAlignCut: vi.fn(), onChangeCutOutsideDrawRestriction: vi.fn(), containedChildCount: 3, onReplaceSplitFrames: vi.fn() }],
+    ["컷", FRAME, { onUndoCutAction: vi.fn(), onQuickAlignCut: vi.fn(), onChangeCutOutsideDrawRestriction: vi.fn(), containedChildCount: 3, onCommitKnifeSplit: vi.fn() }],
     ["이야기 메모가 있는 컷", STORY, { panelSplitActive: true }],
   ] as const)("%s의 설정과 접힌 칸에 한글이 남지 않는다", async (_name, selected, props) => {
     const { container } = show(selected, props);
