@@ -10,12 +10,12 @@ import {
   executePromotedBrushTilePass,
   getLastLabKernelPromotionReport,
   getPromotedProductionBrushBackend,
+  mixPigmentsKm38,
   packPromotedBrushDabs,
   registerPromotedProductionBrushBackend,
   verifyLabKernelPromotionGate,
   type PromotedWasm64BrushBackend,
 } from "./lab-to-service-promotion";
-import { mixPigmentsKm38 } from "./pigment/spectral-38band-km";
 
 const EXTENDED_MEMORY64_WASM_PATH = resolve(
   __dirname,
