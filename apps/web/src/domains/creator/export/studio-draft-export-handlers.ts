@@ -1,6 +1,6 @@
 /** 작가가 누르는 내보내기마다 «밑그림을 뺄지»를 붙인다. 색 확인·AI 입력·검토·애니매틱처럼 화면을 그대로 찍는 일은 붙이지 않은 것을 쓴다. */
 import { isStudioDraftElement } from "../layer/studio-draft-layers";
-import { countVisibleStudioDrafts, exportWithStudioDraftChoice } from "./studio-draft-export";
+import { countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED } from "./studio-draft-export";
 
 import type { PageState } from "../project/page-state";
 import type { StudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
@@ -10,6 +10,8 @@ import type { PsdExportResult } from "./studio-psd-export";
 import type { SvgExportResult } from "./studio-svg-export";
 import type { StudioVectorPdfExportResult } from "./studio-vector-pdf-product";
 import type { StudioWillV1PageExportResult } from "./studio-will-v1-export-bridge";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioArtistExports extends StudioRasterExportOrchestration {
   readonly exportCurrentPageToSvg: () => Promise<SvgExportResult>;
@@ -24,8 +26,16 @@ export function askingAboutStudioDrafts(
   exports: StudioArtistExports,
   { pages, activePage, masterElements }: { readonly pages: readonly PageState[]; readonly activePage: PageState; readonly masterElements: readonly El[] },
 ): StudioArtistExports {
+  /** 결과를 기다리는 화면이 있는 내보내기. 창을 닫았으면 그 화면이 «취소했다»고 알리도록 취소 오류를 준다. */
   const asking = <Args extends unknown[], Result>(run: (...args: Args) => Promise<Result>, countDrafts: (args: Args) => number) =>
-    (...args: Args): Promise<Result> => exportWithStudioDraftChoice(countDrafts(args), () => run(...args));
+    async (...args: Args): Promise<Result> => {
+      const result = await exportWithStudioDraftChoice(countDrafts(args), () => run(...args));
+      if (result === STUDIO_DRAFT_EXPORT_DISMISSED) throw new DOMException(translateBilingualPair("studio.draftExport", "내보내기를 취소했어요.", "Export cancelled."), "AbortError");
+      return result;
+    };
+  /** 메뉴와 단추가 부르고 잊는 내보내기. 창을 닫았으면 그대로 끝난다. */
+  const askingFirst = <Args extends unknown[]>(run: (...args: Args) => Promise<void>, countDrafts: (args: Args) => number) =>
+    async (...args: Args): Promise<void> => { await exportWithStudioDraftChoice(countDrafts(args), () => run(...args)); };
   /** 화면을 찍는 형식에는 전체 페이지 공통 요소도 나간다. */
   const drawn = (list: readonly PageState[]) =>
     countVisibleStudioDrafts(list.some((page) => !page.hideMaster) ? [{ elements: masterElements }, ...list] : list);
@@ -37,9 +47,9 @@ export function askingAboutStudioDrafts(
   /** 이미지 레이어 묶음에는 숨긴 레이어도 담긴다. */
   const images = () => activePage.elements.filter((element) => element.type === "image" && isStudioDraftElement(element, activePage.groups ?? [])).length;
   return {
-    handleDownload: asking(exports.handleDownload, current),
-    handleCopyToClipboard: asking(exports.handleCopyToClipboard, current),
-    handleDownloadAll: asking(exports.handleDownloadAll, everyPage),
+    handleDownload: askingFirst(exports.handleDownload, current),
+    handleCopyToClipboard: askingFirst(exports.handleCopyToClipboard, current),
+    handleDownloadAll: askingFirst(exports.handleDownloadAll, everyPage),
     handleExportPresetSlices: asking(exports.handleExportPresetSlices, ([indices]) => drawnAt(indices)),
     handleCapturePagesForPreset: asking(exports.handleCapturePagesForPreset, ([scope]) => (scope === "all" ? everyPage() : current())),
     handleCapturePagesForIndices: asking(exports.handleCapturePagesForIndices, ([indices]) => drawnAt(indices)),
@@ -50,6 +60,6 @@ export function askingAboutStudioDrafts(
     exportCurrentPageToPsd: asking(exports.exportCurrentPageToPsd, written),
     exportCurrentPageToInkMl: asking(exports.exportCurrentPageToInkMl, strokes),
     exportCurrentPageToWillV1: asking(exports.exportCurrentPageToWillV1, strokes),
-    executePublishPackageExport: asking(exports.executePublishPackageExport, everyPage),
+    executePublishPackageExport: askingFirst(exports.executePublishPackageExport, everyPage),
   };
 }

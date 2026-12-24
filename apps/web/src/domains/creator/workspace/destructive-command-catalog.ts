@@ -460,7 +460,7 @@ export function studioExportSplitChoiceRequest(input: {
   readonly maxCanvasDimLabel: string;
   readonly partCount: number;
   readonly fittingScale: number;
-}): StudioDestructiveActionRequest {
+}): StudioDestructiveActionRequest & { readonly dismissLabel: string } {
   return {
     id: "studio.export.split-choice",
     title: "한 장으로 합치면 캔버스 한계를 넘어요",
@@ -475,6 +475,7 @@ export function studioExportSplitChoiceRequest(input: {
     reversibility: "document-untouched",
     confirmLabel: `${input.partCount}개 파일로 나눠 저장`,
     cancelLabel: `${input.fittingScale}×로 낮춰 한 파일`,
+    dismissLabel: "저장하지 않기",
   };
 }
 

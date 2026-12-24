@@ -7,7 +7,7 @@ import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixbo
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { assertStudioRasterCaptureBudget, studioRasterCaptureBudget } from "./studio-raster-capture-budget";
 import { beginStudioCaptureDiagnostics, type StudioCaptureDiagnostics } from "./studio-capture-diagnostics";
-import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { chooseStudioAction, confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import {
   studioExportSplitChoiceRequest,
   studioExportSplitRequiredRequest,
@@ -429,9 +429,8 @@ export function createStudioRasterExportOrchestration({
       const fittingScale = maxFittingScale(pageHeights, spacing, scale);
       const plannedParts = splitPagesForExport(pageHeights, spacing, scale).length;
       if (fittingScale !== null) {
-        // 취소가 "저장 안 함"이 아니라 "배율을 낮춰 한 파일로 저장"이다. 두 결과를 버튼
-        // 라벨로 드러내야 사용자가 무엇을 고르는지 안다(네이티브 confirm 은 못 하던 일).
-        split = await confirmStudioDestructiveAction(
+        // 두 단추가 모두 저장이다. 창을 닫으면 어느 쪽도 고르지 않은 것이므로 저장하지 않는다.
+        const choice = await chooseStudioAction(
           studioExportSplitChoiceRequest({
             scale,
             maxCanvasDimLabel: formatNumber(MAX_CANVAS_DIM),
@@ -439,6 +438,8 @@ export function createStudioRasterExportOrchestration({
             fittingScale,
           })
         );
+        if (choice === null) return;
+        split = choice === "confirm";
         if (!split) scale = fittingScale;
       } else {
         if (

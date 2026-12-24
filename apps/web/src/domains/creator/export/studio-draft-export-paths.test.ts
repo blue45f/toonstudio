@@ -136,6 +136,21 @@ describe("형식마다 밑그림이 나가는지", () => {
     expect(await layersSentBy(run)).toEqual(withoutDrafts);
   });
 
+  it.each(PATHS)("%s: 고르지 않고 창을 닫으면 아무 레이어도 넘어가지 않는다", async (_name, run) => {
+    setStudioDestructiveConfirmPresenter(() => "dismissed");
+    expect(await layersSentBy(run)).toEqual([]);
+    expect(getStudioDraftExportChoice()).toBe("ask");
+  });
+
+  it("창을 닫은 것은 결과를 기다리는 화면에는 취소로 알리고, 메뉴에서 부른 것은 조용히 끝난다", async () => {
+    setStudioDestructiveConfirmPresenter(() => "dismissed");
+    const exports = openEditor().exports();
+    await expect(exports.exportCurrentPageToSvg()).rejects.toMatchObject({ name: "AbortError", message: "내보내기를 취소했어요." });
+    await expect(exports.handleCapturePagesForPreset("all")).rejects.toMatchObject({ name: "AbortError" });
+    await expect(exports.handleDownload()).resolves.toBeUndefined();
+    await expect(exports.executePublishPackageExport()).resolves.toBeUndefined();
+  });
+
   it.each(PATHS)("%s: 아직 고르지 않았으면 한 번 묻고 답대로 내보낸다", async (_name, run, _withDrafts, withoutDrafts) => {
     const ask = vi.fn(() => true);
     setStudioDestructiveConfirmPresenter(ask);

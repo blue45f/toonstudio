@@ -76,6 +76,11 @@ export interface StudioDestructiveActionRequest {
    */
   readonly confirmLabel?: string;
   readonly cancelLabel?: string;
+  /**
+   * 두 단추가 모두 일을 하는 물음에서 "아무것도 안 함" 단추의 문구. 적으면 셋째 단추가 생기고, Esc와 바깥
+   * 누르기도 이쪽이 된다. 적지 않으면 창을 닫으려던 사용자가 취소 단추의 일을 시키게 된다.
+   */
+  readonly dismissLabel?: string;
 }
 
 export const STUDIO_DESTRUCTIVE_UNDO_HINT =
@@ -153,14 +158,17 @@ export function summarizeStudioDestructiveLosses(
 /* Presenter seam                                                      */
 /* ------------------------------------------------------------------ */
 
+/** `"dismissed"` 는 고르지 않고 창을 닫은 것이다. 승인만 묻는 곳에서는 거절과 같다. */
+export type StudioDestructiveAnswer = boolean | "dismissed";
+
 /**
  * 승인 표면. 온캔버스 다이얼로그는 사용자의 응답을 동기적으로 돌려줄 수 없으므로
- * `Promise<boolean>` 을 허용한다. 동기 presenter(테스트)도 그대로 쓴다.
+ * `Promise` 를 허용한다. 동기 presenter(테스트)도 그대로 쓴다.
  */
 export type StudioDestructiveConfirmPresenter = (
   request: StudioDestructiveActionRequest,
   preview: string,
-) => boolean | Promise<boolean>;
+) => StudioDestructiveAnswer | Promise<StudioDestructiveAnswer>;
 
 let presenter: StudioDestructiveConfirmPresenter | null = null;
 
@@ -174,30 +182,29 @@ export function setStudioDestructiveConfirmPresenter(
   presenter = next;
 }
 
-function defaultPresenter(): boolean {
+function defaultPresenter(): StudioDestructiveAnswer {
   // 승인 표면이 없으면 파괴를 진행하지 않는다(fail-closed). 브라우저 confirm 으로
   // 강등하면 구조화 preview·포커스 복귀·테스트 가능한 결과 계약을 잃는다.
-  return false;
+  return "dismissed";
 }
 
 /**
- * 승인 여부를 묻는 단일 통로. presenter 가 던지면 **거절**로 처리한다 — 승인 표면이
+ * 묻는 단일 통로. presenter 가 던지면 **고르지 않은 것**으로 처리한다 — 승인 표면이
  * 깨졌을 때 파괴가 통과하는 쪽이 더 나쁜 실패다.
  */
-async function askForApproval(
+async function askArtist(
   request: StudioDestructiveActionRequest,
-): Promise<boolean> {
+): Promise<StudioDestructiveAnswer> {
   const preview = formatStudioDestructivePreview(request);
   try {
-    const answer = await (presenter ?? (() => defaultPresenter()))(
-      request,
-      preview,
-    );
-    return answer === true;
+    return await (presenter ?? (() => defaultPresenter()))(request, preview);
   } catch {
-    return false;
+    return "dismissed";
   }
 }
+
+const askForApproval = async (request: StudioDestructiveActionRequest): Promise<boolean> =>
+  (await askArtist(request)) === true;
 
 /* ------------------------------------------------------------------ */
 /* Undo ledger                                                         */
@@ -354,6 +361,18 @@ export function confirmStudioDestructiveAction(
   request: StudioDestructiveActionRequest,
 ): Promise<boolean> {
   return askForApproval(request);
+}
+
+/**
+ * 두 단추가 모두 일을 하는 물음. 고르지 않고 창을 닫았거나 물을 화면이 없으면 `null` 이고,
+ * 호출부는 아무 일도 하지 않는다.
+ */
+export async function chooseStudioAction(
+  request: StudioDestructiveActionRequest & { readonly dismissLabel: string },
+): Promise<"confirm" | "cancel" | null> {
+  const answer = await askArtist(request);
+  if (answer === true) return "confirm";
+  return answer === false ? "cancel" : null;
 }
 
 export function recordStudioDestructiveOutcome(input: {

@@ -24,6 +24,7 @@ import {
 import {
   setStudioDestructiveConfirmPresenter,
   type StudioDestructiveActionRequest,
+  type StudioDestructiveAnswer,
 } from "./destructive-action-preview";
 
 const StudioDestructiveConfirmDialog = lazy(() =>
@@ -35,7 +36,7 @@ const StudioDestructiveConfirmDialog = lazy(() =>
 interface PendingApproval {
   readonly key: number;
   readonly request: StudioDestructiveActionRequest;
-  readonly settle: (approved: boolean) => void;
+  readonly settle: (answer: StudioDestructiveAnswer) => void;
 }
 
 /**
@@ -45,12 +46,12 @@ interface PendingApproval {
  */
 let presenterOwner: symbol | null = null;
 
-function onceOnly(resolve: (approved: boolean) => void): (approved: boolean) => void {
+function onceOnly(resolve: PendingApproval["settle"]): PendingApproval["settle"] {
   let settled = false;
-  return (approved) => {
+  return (answer) => {
     if (settled) return;
     settled = true;
-    resolve(approved);
+    resolve(answer);
   };
 }
 
@@ -67,7 +68,7 @@ export function StudioDestructiveConfirmHost(): ReactElement | null {
     presenterOwner = token;
     setStudioDestructiveConfirmPresenter(
       (request) =>
-        new Promise<boolean>((resolve) => {
+        new Promise<StudioDestructiveAnswer>((resolve) => {
           nextKeyRef.current += 1;
           const key = nextKeyRef.current;
           setQueue((current) => [
@@ -83,15 +84,15 @@ export function StudioDestructiveConfirmHost(): ReactElement | null {
       }
       // 이 호스트로 들어온 대기 요청은 소유권과 무관하게 닫는다 — 미해결 프라미스가
       // 남으면 호출부가 조용히 멈춘다.
-      for (const pending of queueRef.current) pending.settle(false);
+      for (const pending of queueRef.current) pending.settle("dismissed");
       setQueue([]);
     };
   }, []);
 
-  const answer = useCallback((key: number, approved: boolean) => {
+  const answer = useCallback((key: number, chosen: StudioDestructiveAnswer) => {
     setQueue((current) => {
       const pending = current.find((entry) => entry.key === key);
-      pending?.settle(approved);
+      pending?.settle(chosen);
       return current.filter((entry) => entry.key !== key);
     });
   }, []);
@@ -107,6 +108,7 @@ export function StudioDestructiveConfirmHost(): ReactElement | null {
         queuedCount={queue.length - 1}
         onConfirm={() => answer(active.key, true)}
         onCancel={() => answer(active.key, false)}
+        onDismiss={() => answer(active.key, "dismissed")}
       />
     </Suspense>
   );

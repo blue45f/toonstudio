@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { setStudioDestructiveConfirmPresenter, type StudioDestructiveActionRequest } from "../workspace/destructive-action-preview";
+import { setStudioDestructiveConfirmPresenter, type StudioDestructiveActionRequest, type StudioDestructiveAnswer } from "../workspace/destructive-action-preview";
 import {
   countVisibleStudioDrafts,
   exportWithStudioDraftChoice,
@@ -9,6 +9,7 @@ import {
   hideStudioDrafts,
   isExcludingStudioDrafts,
   setStudioDraftExportChoice,
+  STUDIO_DRAFT_EXPORT_DISMISSED,
   studioExportedPage,
 } from "./studio-draft-export";
 
@@ -26,7 +27,7 @@ const page = {
 };
 
 /** 물음에 답하고, 무엇을 물었는지 돌려준다. */
-function answer(value: boolean) {
+function answer(value: StudioDestructiveAnswer) {
   const asked: StudioDestructiveActionRequest[] = [];
   setStudioDestructiveConfirmPresenter((request) => { asked.push(request); return value; });
   return asked;
@@ -73,12 +74,22 @@ describe("내보내기 전에 묻기", () => {
     expect(studioExportedPage(page)).toBe(page);
   });
 
-  it("함께로 답하거나 창을 닫으면 지금까지와 같은 결과가 나간다", async () => {
+  it("함께로 답하면 지금까지와 같은 결과가 나간다", async () => {
     const asked = answer(false);
     await expect(exportWithStudioDraftChoice(1, async () => studioExportedPage(page))).resolves.toBe(page);
     await expect(exportWithStudioDraftChoice(1, async () => studioExportedPage(page))).resolves.toBe(page);
     expect(asked).toHaveLength(1);
     expect(getStudioDraftExportChoice()).toBe("include");
+  });
+
+  it("고르지 않고 창을 닫으면 아무것도 내보내지 않고, 다음에 다시 묻는다", async () => {
+    const asked = answer("dismissed");
+    const run = vi.fn(async () => studioExportedPage(page));
+    await expect(exportWithStudioDraftChoice(1, run)).resolves.toBe(STUDIO_DRAFT_EXPORT_DISMISSED);
+    await expect(exportWithStudioDraftChoice(1, run, "publish")).resolves.toBe(STUDIO_DRAFT_EXPORT_DISMISSED);
+    expect(run).not.toHaveBeenCalled();
+    expect(getStudioDraftExportChoice()).toBe("ask");
+    expect(asked.map(({ dismissLabel }) => dismissLabel)).toEqual(["내보내지 않기", "게시하지 않기"]);
   });
 
   it("게시할 때는 앞서 고른 것과 상관없이 매번 묻고, 그 답으로 내보내기의 선택을 바꾸지 않는다", async () => {

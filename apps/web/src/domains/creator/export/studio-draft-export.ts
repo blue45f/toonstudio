@@ -6,7 +6,7 @@
  */
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import { isStudioDraftElement, type StudioDraftCandidate } from "../layer/studio-draft-layers";
-import { confirmStudioDestructiveAction, type StudioDestructiveActionRequest } from "../workspace/destructive-action-preview";
+import { chooseStudioAction, type StudioDestructiveActionRequest } from "../workspace/destructive-action-preview";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -56,7 +56,7 @@ export const studioExportedPage = <Page extends StudioDraftExportPage>(page: Pag
 
 type StudioDraftExportPurpose = "export" | "publish";
 
-function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): StudioDestructiveActionRequest {
+function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): StudioDestructiveActionRequest & { readonly dismissLabel: string } {
   const text = (ko: string, en: string) => translateBilingualPair("studio.draftExport", ko, en);
   const publishing = purpose === "publish";
   return {
@@ -75,8 +75,12 @@ function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): S
     reversibility: "document-untouched",
     confirmLabel: publishing ? text("밑그림 빼고 게시하기", "Publish without drafts") : text("밑그림 빼고 내보내기", "Export without drafts"),
     cancelLabel: publishing ? text("밑그림과 함께 게시하기", "Publish with drafts") : text("밑그림과 함께 내보내기", "Export with drafts"),
+    dismissLabel: publishing ? text("게시하지 않기", "Don't publish") : text("내보내지 않기", "Don't export"),
   };
 }
+
+/** 고르지 않고 창을 닫았다는 답. 아무것도 내보내지 않았고 다음에 다시 묻는다. */
+export const STUDIO_DRAFT_EXPORT_DISMISSED: unique symbol = Symbol("studio-draft-export-dismissed");
 
 /**
  * 나갈 밑그림이 있으면 작가가 고른 대로 내보낸다. 아직 고르지 않았으면 먼저 묻는다.
@@ -84,11 +88,13 @@ function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): S
  */
 export async function exportWithStudioDraftChoice<Result>(
   draftCount: number, run: () => Promise<Result>, purpose: StudioDraftExportPurpose = "export",
-): Promise<Result> {
+): Promise<Result | typeof STUDIO_DRAFT_EXPORT_DISMISSED> {
   if (draftCount === 0) return run();
   let excludes = choice === "exclude";
   if (purpose === "publish" || choice === "ask") {
-    excludes = await confirmStudioDestructiveAction(draftExportRequest(draftCount, purpose));
+    const answer = await chooseStudioAction(draftExportRequest(draftCount, purpose));
+    if (answer === null) return STUDIO_DRAFT_EXPORT_DISMISSED;
+    excludes = answer === "confirm";
     if (purpose === "export") setStudioDraftExportChoice(excludes ? "exclude" : "include");
   }
   if (!excludes) return run();

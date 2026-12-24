@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
+import { setStudioDestructiveConfirmPresenter } from "../workspace/destructive-action-preview";
 
 import type { PageState } from "../project/page-state";
 import type Konva from "konva";
@@ -173,6 +174,31 @@ describe("raster export renderer migration", () => {
       expect(drawImage).toHaveBeenCalledTimes(2);
       expect(download).toHaveBeenCalledOnce();
     } finally { ctx.mockRestore(); blob.mockRestore(); download.mockRestore(); }
+  });
+
+  it.each([
+    ["고르지 않고 창을 닫으면 저장하지 않는다", "dismissed" as const, 0],
+    ["배율을 낮춰 한 파일을 고르면 저장한다", false, 1],
+  ])("한 장으로 합칠 수 없을 때 %s", async (_name, answer, files) => {
+    const { stage } = stageHarness();
+    const pages = [{ ...exportPage(), canvasH: 8_000 }, { ...exportPage(), id: "second", canvasH: 8_000 }];
+    const input = orchestrationInput(stage, vi.fn(async ({ page }: { page: PageState }) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 10; canvas.height = Math.round(page.canvasH / 100);
+      return { status: "captured" as const, canvas, ownedDocumentIds: [] as string[] };
+    }));
+    const exported = await import("../export/studio-export");
+    const ctx = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => ({ fillRect: vi.fn(), drawImage: vi.fn() }) as unknown as GPUCanvasContext);
+    const blob = vi.spyOn(exported, "canvasToBlob").mockImplementation(async () => new Blob(["ok"], { type: "image/png" }));
+    const download = vi.spyOn(exported, "downloadBlob").mockImplementation(() => undefined);
+    const asked = vi.fn(() => answer);
+    setStudioDestructiveConfirmPresenter(asked);
+    try {
+      await createStudioRasterExportOrchestration({ ...input, pages, exportScale: 2 }).handleDownloadAll(24);
+      expect(asked).toHaveBeenCalledOnce();
+      expect(download).toHaveBeenCalledTimes(files);
+      expect(input.captureSkiaDocumentForExport).toHaveBeenCalledTimes(files * pages.length);
+    } finally { setStudioDestructiveConfirmPresenter(null); ctx.mockRestore(); blob.mockRestore(); download.mockRestore(); }
   });
 
   it("strip export rejects combined backing allocations before acquiring its first page", async () => {
