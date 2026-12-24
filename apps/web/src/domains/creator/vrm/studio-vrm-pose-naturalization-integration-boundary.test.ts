@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
 
 const poserSource = readStudioVrmPoserImplementationSource();
-const panelSource = readFileSync(new URL("./StudioVrmPoserPanelBodyB.tsx", import.meta.url), "utf8");
+const panelSource = readFileSync(new URL("./StudioVrmJointFineTuneSection.tsx", import.meta.url), "utf8");
 
 function handlerBody(source: string, signature: string): string {
   const start = source.indexOf(signature);
@@ -38,8 +38,8 @@ describe("studio VRM pose naturalization integration boundary", () => {
 
   it("exposes an explicit disabled-while-live action in the pose panel", () => {
     expect(panelSource).toContain("onClick={handleNaturalizePose}");
-    expect(panelSource).toContain("포즈 자연스럽게");
+    expect(panelSource).toContain('t("studio.vrmJoint.fine.naturalize")');
     expect(panelSource).toContain("webcamActive || idleAnimation || isCapturing");
-    expect(panelSource).toContain("현재 보이는 자세를 유지하면서");
+    expect(panelSource).toContain('title={t("studio.vrmJoint.fine.naturalizeHint")}');
   });
 });

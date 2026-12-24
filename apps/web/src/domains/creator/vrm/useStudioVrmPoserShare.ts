@@ -66,6 +66,7 @@ import {
   publishAsset,
 } from "@/platform/creator-client";
 import { useT } from "@/shared/lib/i18n";
+import { jointStatusText } from "./studio-vrm-joint-status-i18n";
 
 export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
   const {
@@ -144,7 +145,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       return;
     }
     if (webcamActive || idleAnimation) {
-      setJointHandleStatus("실시간 추적·대기 애니메이션을 끈 뒤 현재 포즈를 공유해 주세요.");
+      setJointHandleStatus(jointStatusText("shareBusy"));
       return;
     }
 
@@ -297,7 +298,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       return;
     }
     if (webcamActiveRef.current || idleAnimationRef.current) {
-      setJointHandleStatus("확인하는 동안 실시간 포즈가 바뀌었어요. 추적·대기 애니메이션을 끄고 다시 공유해 주세요.");
+      setJointHandleStatus(jointStatusText("shareChanged"));
       return;
     }
     if (!acquireVrmCaptureOperation("share")) {

@@ -1,5 +1,7 @@
+"use no memo";
+
 /**
- * Shaper식 웹툰 포즈 프리셋 탐색 그리드.
+ * 웹툰 포즈 프리셋 탐색 그리드.
  *
  * - 카테고리(액션/일상/드라마틱/감정) × 성별 × 인원수 필터 + 검색어.
  * - 검색어는 통합 포즈 라이브러리와 같은 기준(studio-pose-library-search)으로 맞춘다.
@@ -11,6 +13,9 @@
  * VRM 포저가 이 그리드를 그대로 쓰고, 데생 인형 포저는 통합 포즈 라이브러리
  * (StudioMannequinPoserPoseSection)가 실루엣·공유 부품만 가져다 쓴다. 적용 방식(마네킹/VRM)은
  * 호출자가 `onApplyPreset`으로 주입하므로 이 컴포넌트는 렌더링에만 집중한다.
+ *
+ * 맨 위 지시문은 React Compiler가 번역 결과를 `t`에만 묶어 기억하지 못하게 한다. 켜 두면 늦게 도착한 기계 번역이
+ * 화면에 닿지 않는다.
  */
 
 import { Download, MousePointerClick, Pin, Search, Compass, Upload, X } from "lucide-react";
@@ -47,6 +52,12 @@ import {
   serializeWebtoonPoseSharePayload,
 } from "./studio-webtoon-pose-share";
 import {
+  studioWebtoonPoseCategoryKey,
+  studioWebtoonPoseFigureKey,
+  studioWebtoonPoseGenderKey,
+  studioWebtoonPoseNameKey,
+} from "./studio-webtoon-pose-grid-i18n";
+import {
   readWebtoonPosePresetFavorites,
   readWebtoonPosePresetRecent,
   recordWebtoonPosePresetRecent,
@@ -73,17 +84,22 @@ type CategoryFilter = CharacterPoseCategory | "all";
 type GenderFilter = WebtoonPoseGender | "all";
 type FiguresFilter = WebtoonPoseFigureCount | "all";
 
-const CATEGORY_LABELS: Readonly<Record<CharacterPoseCategory, string>> = Object.freeze(
-  Object.fromEntries(WEBTOON_POSE_CATEGORY_META.map((meta) => [meta.id, meta.label])),
-) as Readonly<Record<CharacterPoseCategory, string>>;
-
 /** 프리셋별 검색 색인 — 통합 라이브러리와 같은 기준을 쓰도록 한 번만 만든다. */
 const SEARCH_INDEX_BY_ID = new Map(
   ADVANCED_WEBTOON_POSES.map((preset) => [preset.id, buildStudioWebtoonPoseSearchIndex(preset)] as const),
 );
 
-function figureLabel(figures: WebtoonPoseFigureCount): string {
-  return figures === 2 ? "2인" : "1인";
+type Translate = ReturnType<typeof useT>;
+
+/** 화면에 보이는 짧은 이름. */
+function shownName(t: Translate, preset: CharacterFullBodyPosePreset): string {
+  return t(studioWebtoonPoseNameKey(preset.id), displayName(preset.name));
+}
+
+/** 읽어 주는 이름. 한국어 화면에서는 영어까지 적힌 원래 이름을 그대로 읽는다. */
+function spokenName(t: Translate, preset: CharacterFullBodyPosePreset): string {
+  const name = shownName(t, preset);
+  return name === displayName(preset.name) ? preset.name : name;
 }
 
 function PresetCard({
@@ -99,7 +115,9 @@ function PresetCard({
   onApply: (presetId: string) => void;
   onTogglePin: (presetId: string) => void;
 }): ReactElement {
-  const shortName = displayName(preset.name);
+  const t = useT();
+  const name = shownName(t, preset);
+  const fullName = spokenName(t, preset);
   return (
     <div
       className={cn(
@@ -113,24 +131,24 @@ function PresetCard({
         type="button"
         disabled={disabled}
         onClick={() => onApply(preset.id)}
-        title={`${preset.name}. 클릭하면 바로 적용돼요.`}
-        aria-label={`${preset.name} 포즈 적용`}
+        title={t("studio.webtoonPoseGrid.applyHint", { name: fullName })}
+        aria-label={t("studio.webtoonPoseGrid.apply", { name: fullName })}
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
       >
-        <StudioWebtoonPoseSilhouette preset={preset} label={`${shortName} 포즈 실루엣`} />
-        <span className="mt-1 block truncate text-xs font-bold text-fg" title={preset.name}>
-          {shortName}
+        <StudioWebtoonPoseSilhouette preset={preset} label={t("studio.webtoonPoseGrid.silhouette", { name })} />
+        <span className="mt-1 line-clamp-2 text-xs font-bold text-fg" title={fullName}>
+          {name}
         </span>
         <span className="block text-xs text-fg-3">
-          {CATEGORY_LABELS[preset.category]} · {figureLabel(preset.figures)}
+          {t(studioWebtoonPoseCategoryKey(preset.category))} · {t(studioWebtoonPoseFigureKey(preset.figures))}
         </span>
       </button>
       <button
         type="button"
         onClick={() => onTogglePin(preset.id)}
         aria-pressed={pinned}
-        aria-label={pinned ? `${shortName} 즐겨찾기 해제` : `${shortName} 즐겨찾기 고정`}
-        title={pinned ? "즐겨찾기 해제" : "즐겨찾기에 고정"}
+        aria-label={t(pinned ? "studio.webtoonPoseGrid.unpin" : "studio.webtoonPoseGrid.pin", { name })}
+        title={t(pinned ? "studio.webtoonPoseGrid.unpinHint" : "studio.webtoonPoseGrid.pinHint")}
         className={cn(
           // 터치에서는 44px 누름 영역을 준다(카드 모서리에 겹쳐도 실루엣 클릭과 겹치지 않는다).
           "absolute right-1 top-1 grid size-7 place-items-center rounded-md transition-colors pointer-coarse:size-11",
@@ -155,15 +173,16 @@ export function StudioWebtoonPoseFavoritesShare({
   favorites,
   onFavoritesChange,
   onMessage,
-  ariaPrefix = "즐겨찾기 프리셋",
+  scope = "scopeFavorites",
 }: {
   readonly favorites: readonly string[];
   readonly onFavoritesChange: (next: string[]) => void;
   readonly onMessage: (message: string) => void;
-  /** 버튼 이름 앞말. 데생 인형 포저처럼 출처가 섞인 곳에서는 "웹툰 즐겨찾기"로 좁힌다. */
-  readonly ariaPrefix?: string;
+  /** 단추가 읽어 주는 묶음 이름. 데생 인형 포저처럼 출처가 섞인 곳에서는 "웹툰 즐겨찾기"로 좁힌다. */
+  readonly scope?: "scopeFavorites" | "scopeWebtoon";
 }): ReactElement {
   const t = useT();
+  const scopeName = t(`studio.webtoonPoseGrid.${scope}`);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const handleExportShare = () => {
@@ -181,8 +200,8 @@ export function StudioWebtoonPoseFavoritesShare({
       URL.revokeObjectURL(url);
       onMessage(
         favorites.length > 0
-          ? `즐겨찾기 ${favorites.length}개를 JSON으로 내보냈어요.`
-          : "전체 프리셋 목록을 JSON으로 내보냈어요.",
+          ? t("studio.webtoonPoseGrid.exportedFavorites", { count: favorites.length })
+          : t("studio.webtoonPoseGrid.exportedAll"),
       );
     } catch {
       onMessage(t("studio.scene3dStatus.posePresetGrid.exportFailed", "내보내기에 실패했어요. 다시 시도해 주세요."));
@@ -197,7 +216,7 @@ export function StudioWebtoonPoseFavoritesShare({
     reader.onload = (loadEvent) => {
       const payload = parseWebtoonPoseSharePayload(loadEvent.target?.result);
       if (!payload) {
-        onMessage("가져올 수 없는 파일이에요. 웹툰 포즈 공유 JSON인지 확인해 주세요.");
+        onMessage(t("studio.webtoonPoseGrid.importUnreadable"));
         return;
       }
       const merged = [...payload.favoriteIds];
@@ -205,7 +224,9 @@ export function StudioWebtoonPoseFavoritesShare({
         if (!merged.includes(id)) merged.push(id);
       }
       if (writeWebtoonPosePresetFavorites(merged)) onFavoritesChange(merged);
-      onMessage(`공유 프리셋 ${payload.presetIds.length}개 중 즐겨찾기 ${payload.favoriteIds.length}개를 가져왔어요.`);
+      onMessage(t("studio.webtoonPoseGrid.imported", {
+        presets: payload.presetIds.length, favorites: payload.favoriteIds.length,
+      }));
     };
     reader.onerror = () => {
       onMessage(t("studio.scene3dStatus.posePresetGrid.fileReadFailed", "파일을 읽지 못했어요. 다시 시도해 주세요."));
@@ -219,26 +240,26 @@ export function StudioWebtoonPoseFavoritesShare({
         type="button"
         onClick={handleExportShare}
         className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-xs" })}
-        title={`${ariaPrefix}: 팀과 나눌 JSON 파일로 내보내기`}
-        aria-label={`${ariaPrefix} 내보내기`}
+        title={t("studio.webtoonPoseGrid.exportHint", { scope: scopeName })}
+        aria-label={t("studio.webtoonPoseGrid.exportLabel", { scope: scopeName })}
       >
-        <Download size={13} aria-hidden /> 내보내기
+        <Download size={13} aria-hidden /> {t("studio.webtoonPoseGrid.export")}
       </button>
       <button
         type="button"
         onClick={() => importInputRef.current?.click()}
         className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-xs" })}
-        title="팀원과 공유받은 포즈 프리셋 JSON 가져오기"
-        aria-label={`${ariaPrefix} 가져오기`}
+        title={t("studio.webtoonPoseGrid.importHint")}
+        aria-label={t("studio.webtoonPoseGrid.importLabel", { scope: scopeName })}
       >
-        <Upload size={13} aria-hidden /> 가져오기
+        <Upload size={13} aria-hidden /> {t("studio.webtoonPoseGrid.import")}
       </button>
       <input
         ref={importInputRef}
         type="file"
         accept="application/json,.json"
         className="hidden"
-        aria-label="포즈 프리셋 공유 JSON 파일 가져오기"
+        aria-label={t("studio.webtoonPoseGrid.importFile")}
         onChange={handleImportShareFile}
       />
     </div>
@@ -260,16 +281,14 @@ export function StudioWebtoonPosePresetGrid({
 
   const isDefaultFilter = category === "all" && gender === "all" && figures === "all" && query.trim() === "";
 
-  const filtered = useMemo(() => {
-    const filter: WebtoonPosePresetFilter = { category, gender, figures };
-    // 검색어는 통합 포즈 라이브러리와 같은 기준(한 글자 낱말 정확 일치·동의어)으로 거른다.
-    return filterWebtoonPosePresets(filter).filter((preset) =>
-      matchesStudioPoseSearch(
-        SEARCH_INDEX_BY_ID.get(preset.id) ?? buildStudioWebtoonPoseSearchIndex(preset),
-        query,
-      ),
-    );
-  }, [category, gender, figures, query]);
+  const filter: WebtoonPosePresetFilter = { category, gender, figures };
+  // 검색어는 통합 포즈 라이브러리와 같은 기준(한 글자 낱말 정확 일치·동의어)으로 거르고, 화면에 보이는 이름으로도 찾는다.
+  const filtered = filterWebtoonPosePresets(filter).filter((preset) =>
+    matchesStudioPoseSearch(
+      SEARCH_INDEX_BY_ID.get(preset.id) ?? buildStudioWebtoonPoseSearchIndex(preset),
+      query,
+    ) || shownName(t, preset).toLowerCase().includes(query.trim().toLowerCase()),
+  );
 
   const favoritePresets = useMemo(
     () =>
@@ -301,7 +320,7 @@ export function StudioWebtoonPosePresetGrid({
   return (
     <div className="space-y-3">
       <StudioSectionHeader
-        title="웹툰 포즈 프리셋"
+        title={t("studio.webtoonPoseGrid.title")}
         action={
           <StudioWebtoonPoseFavoritesShare
             favorites={favorites}
@@ -322,14 +341,14 @@ export function StudioWebtoonPosePresetGrid({
           영문 병기는 두지 않는다 — 언어 전환은 앱 번역 계층의 일이다. */}
       <p className="flex items-start gap-1.5 text-xs leading-relaxed text-fg-3">
         <MousePointerClick size={13} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-        <span>포즈 카드를 클릭하면 3D 캐릭터에 바로 적용돼요.</span>
+        <span>{t("studio.webtoonPoseGrid.intro")}</span>
       </p>
 
       {/* 필터: 카테고리 × 성별 × 인원수 */}
       <div className="space-y-1.5">
-        <div className="flex flex-wrap gap-1" role="group" aria-label="포즈 카테고리">
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t("studio.webtoonPoseGrid.category")}>
           <StudioToggleChip active={category === "all"} onClick={() => setCategory("all")}>
-            전체
+            {t(studioWebtoonPoseCategoryKey("all"))}
           </StudioToggleChip>
           {WEBTOON_POSE_CATEGORY_META.map((meta) => (
             <StudioToggleChip
@@ -337,31 +356,31 @@ export function StudioWebtoonPosePresetGrid({
               active={category === meta.id}
               onClick={() => setCategory(meta.id)}
             >
-              {meta.label}
+              {t(studioWebtoonPoseCategoryKey(meta.id))}
             </StudioToggleChip>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="성별 필터">
-          <span className="mr-1 text-xs font-semibold text-fg-3">성별</span>
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("studio.webtoonPoseGrid.genderFilter")}>
+          <span className="mr-1 text-xs font-semibold text-fg-3">{t("studio.webtoonPoseGrid.gender")}</span>
           {WEBTOON_POSE_GENDER_META.map((meta) => (
             <StudioToggleChip
               key={meta.id}
               active={gender === meta.id}
               onClick={() => setGender(meta.id)}
             >
-              {meta.label}
+              {t(studioWebtoonPoseGenderKey(meta.id))}
             </StudioToggleChip>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="인원수 필터">
-          <span className="mr-1 text-xs font-semibold text-fg-3">인원</span>
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("studio.webtoonPoseGrid.figureFilter")}>
+          <span className="mr-1 text-xs font-semibold text-fg-3">{t("studio.webtoonPoseGrid.figure")}</span>
           {WEBTOON_POSE_FIGURE_META.map((meta) => (
             <StudioToggleChip
               key={String(meta.id)}
               active={figures === meta.id}
               onClick={() => setFigures(meta.id)}
             >
-              {meta.label}
+              {t(studioWebtoonPoseFigureKey(meta.id))}
             </StudioToggleChip>
           ))}
         </div>
@@ -371,15 +390,15 @@ export function StudioWebtoonPosePresetGrid({
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value.slice(0, 200))}
-            placeholder="포즈 검색 (예: 검, 포옹, 카페)"
-            aria-label="포즈 프리셋 검색"
+            placeholder={t("studio.webtoonPoseGrid.searchPlaceholder")}
+            aria-label={t("studio.webtoonPoseGrid.search")}
             className="w-full rounded-lg border border-line bg-card py-1 pl-7 pr-7 text-xs placeholder:text-fg-3 outline-none transition-colors focus:border-accent pointer-coarse:min-h-11 pointer-coarse:pr-11"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
-              aria-label="검색어 지우기"
+              aria-label={t("studio.webtoonPoseGrid.clearSearch")}
               className="absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-fg pointer-coarse:size-10"
             >
               <X size={12} aria-hidden />
@@ -390,8 +409,8 @@ export function StudioWebtoonPosePresetGrid({
 
       {/* 최근 사용 */}
       {isDefaultFilter && recentPresets.length > 0 ? (
-        <section aria-label="최근 사용한 포즈">
-          <h4 className="mb-1.5 text-xs font-bold text-fg-2">최근 사용</h4>
+        <section aria-label={t("studio.webtoonPoseGrid.recentRegion")}>
+          <h4 className="mb-1.5 text-xs font-bold text-fg-2">{t("studio.webtoonPoseGrid.recent")}</h4>
           <div className="flex flex-wrap gap-1">
             {recentPresets.map((preset) => (
               <button
@@ -399,10 +418,10 @@ export function StudioWebtoonPosePresetGrid({
                 type="button"
                 disabled={applyDisabled}
                 onClick={() => handleApply(preset.id)}
-                title={`${preset.name}. 클릭하면 바로 적용돼요.`}
+                title={t("studio.webtoonPoseGrid.applyHint", { name: spokenName(t, preset) })}
                 className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60 disabled:opacity-50 pointer-coarse:min-h-11"
               >
-                <span className="truncate">{displayName(preset.name)}</span>
+                <span className="truncate">{shownName(t, preset)}</span>
               </button>
             ))}
           </div>
@@ -411,9 +430,9 @@ export function StudioWebtoonPosePresetGrid({
 
       {/* 즐겨찾기 */}
       {isDefaultFilter && favoritePresets.length > 0 ? (
-        <section aria-label="즐겨찾기 포즈">
+        <section aria-label={t("studio.webtoonPoseGrid.favoritesRegion")}>
           <h4 className="mb-1.5 flex items-center gap-1 text-xs font-bold text-fg-2">
-            <Pin size={11} aria-hidden className="text-accent" /> 즐겨찾기
+            <Pin size={11} aria-hidden className="text-accent" /> {t("studio.webtoonPoseGrid.favorites")}
           </h4>
           <div className="grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-3">
             {favoritePresets.map((preset) => (
@@ -431,18 +450,18 @@ export function StudioWebtoonPosePresetGrid({
       ) : null}
 
       {/* 전체 그리드 */}
-      <section aria-label="포즈 프리셋 목록">
+      <section aria-label={t("studio.webtoonPoseGrid.listRegion")}>
         <h4 className="mb-1.5 flex items-center gap-1 text-xs font-bold text-fg-2">
           <Compass size={11} aria-hidden className="text-accent" />
-          전체 프리셋
-          <span className="font-semibold text-fg-3">({filtered.length}개)</span>
+          {t("studio.webtoonPoseGrid.all")}
+          <span className="font-semibold text-fg-3">{t("studio.webtoonPoseGrid.allCount", { count: filtered.length })}</span>
         </h4>
         {filtered.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line/60 bg-card/30 px-3 py-5 text-center text-xs text-fg-3">
             {t("studio.scene3dStatus.posePresetGrid.noMatchingPoses", "조건에 맞는 포즈가 없어요. 필터나 검색어를 바꿔 보세요.")}
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-3" role="group" aria-label="포즈 프리셋">
+          <div className="grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-3" role="group" aria-label={t("studio.webtoonPoseGrid.list")}>
             {filtered.map((preset) => (
               <PresetCard
                 key={preset.id}
