@@ -4,18 +4,22 @@
  * 한 번에 한 장만 그린다. 가까이 있는 페이지 가운데 화면 가운데에 가장 가까운 것부터 그리고, 그림이 달라지지 않은 페이지는
  * 다시 그리지 않는다. 미리보기를 닫았다 바로 다시 열거나 다른 미리보기로 옮겨도 그려 둔 그림을 쓴다.
  */
+import type { StudioCaptureMissingImages } from "../../workspace/capture-missing-images";
+import type { DrawnStudioPagePicture } from "./draw-studio-page-picture";
 import type { StudioPagePictureSource } from "./StudioPagePictureStage";
 
 export type StudioPagePictureStatus =
   /** 아직 그리지 않았거나 그리는 중. `url`이 있으면 바뀌기 전의 그림이다. */
   | "waiting"
   | "ready"
-  /** 그리지 못했다. 이미지를 받지 못했거나 캔버스가 다루지 못하는 재료가 있다. */
+  /** 그리지 못했다. 제때 끝나지 않았거나 캔버스가 다루지 못하는 재료가 있다. */
   | "failed";
 
 export interface StudioPagePicture {
   readonly status: StudioPagePictureStatus;
   readonly url: string | null;
+  /** 받지 못해 빼고 그린 그림의 수. */
+  readonly missingImages: number;
 }
 
 export interface StudioPagePictureSlot {
@@ -31,9 +35,9 @@ interface Shelved extends StudioPagePicture {
   readonly outdated: StudioPagePicture;
 }
 
-type Draw = (source: StudioPagePictureSource, signal: AbortSignal) => Promise<Blob>;
+type Draw = (source: StudioPagePictureSource, signal: AbortSignal, missing: StudioCaptureMissingImages) => Promise<DrawnStudioPagePicture>;
 
-const NOT_DRAWN: StudioPagePicture = { status: "waiting", url: null };
+const NOT_DRAWN: StudioPagePicture = { status: "waiting", url: null, missingImages: 0 };
 /** 그려 둔 그림이 이보다 커지면 보이지 않는 페이지의 것부터 버린다. */
 const KEPT_BYTES = 96 * 1024 * 1024;
 /** 미리보기를 모두 닫은 뒤 이만큼 지나면 비운다. */
@@ -78,18 +82,23 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
   const shelved = new Map<string, Shelved>();
   const slots = new Set<StudioPagePictureSlot>();
   const listeners = new Set<() => void>();
+  /** 이번에 연 동안 오지 않은 그림. 페이지마다 다시 기다리지 않는다. */
+  const missing: StudioCaptureMissingImages = new Map();
   let working: { readonly source: StudioPagePictureSource; readonly stop: AbortController } | null = null;
   let emptying: ReturnType<typeof setTimeout> | undefined;
 
   const announce = () => { for (const listener of listeners) listener(); };
   const isShown = (pageId: string) => [...slots].some(({ source }) => source.page.id === pageId);
-  const put = (source: StudioPagePictureSource, status: "ready" | "failed", picture: Blob | null) => {
+  const put = (source: StudioPagePictureSource, drawn: DrawnStudioPagePicture | null) => {
     const pageId = source.page.id;
     const before = shelved.get(pageId);
-    const url = picture && URL.createObjectURL(picture);
+    const url = drawn && URL.createObjectURL(drawn.picture);
     if (before?.url) URL.revokeObjectURL(before.url);
     shelved.delete(pageId);
-    shelved.set(pageId, { source, status, url, bytes: picture?.size ?? 0, outdated: { status: "waiting", url } });
+    shelved.set(pageId, {
+      source, status: drawn ? "ready" : "failed", url, missingImages: drawn?.missingImages ?? 0,
+      bytes: drawn?.picture.size ?? 0, outdated: { status: "waiting", url, missingImages: 0 },
+    });
   };
   const drop = (pageId: string) => {
     const picture = shelved.get(pageId);
@@ -119,16 +128,21 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
     const { source } = next.slot;
     const stop = new AbortController();
     working = { source, stop };
+    // 고친 원고는 오지 않던 그림도 다시 기다린다. 그림을 바꿨거나 연결이 돌아왔을 수 있다.
+    if (shelved.has(source.page.id)) missing.clear();
     try {
       await turn();
       stop.signal.throwIfAborted();
-      const picture = await draw(source, stop.signal);
+      // 그리다 말면 기다리던 그림까지 오지 않은 것으로 적힌다. 끝까지 그렸을 때만 기록을 남긴다.
+      const found: StudioCaptureMissingImages = new Map(missing);
+      const drawn = await draw(source, stop.signal, found);
       stop.signal.throwIfAborted();
-      put(source, "ready", picture);
+      for (const [key, isMissing] of found) missing.set(key, isMissing);
+      put(source, drawn);
       trim();
     } catch {
       // 닫거나 멀어지거나 원고가 바뀌어 그만둔 것은 실패가 아니다. 아직 필요하면 다시 그린다.
-      if (!stop.signal.aborted) put(source, "failed", null);
+      if (!stop.signal.aborted) put(source, null);
     } finally {
       working = null;
       announce();
@@ -149,16 +163,17 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
       void work();
       return () => {
         slots.delete(slot);
-        // 화면이 다시 그려지면 자리를 거두고 곧바로 다시 놓는다. 그리던 그림이 아직 필요한지는 그 뒤에 본다.
+        // 화면이 다시 그려지면 자리를 거두고 곧바로 다시 놓는다. 그리던 그림이 아직 필요한지, 정말 닫았는지는 그 뒤에 본다.
         queueMicrotask(() => {
           const current = working;
           if (current && ![...slots].some(({ source }) => source.page.id === current.source.page.id && isSameStudioPagePicture(current.source, source))) current.stop.abort();
+          if (slots.size > 0) return;
+          clearTimeout(emptying);
+          // 그리지 못했거나 그림이 빠진 페이지는 다시 열 때 한 번 더 그려 본다.
+          for (const [id, { status, missingImages }] of shelved) if (status === "failed" || missingImages > 0) drop(id);
+          missing.clear();
+          emptying = setTimeout(() => { for (const id of [...shelved.keys()]) drop(id); }, KEPT_MS);
         });
-        if (slots.size > 0) return;
-        clearTimeout(emptying);
-        // 실패한 페이지는 다시 열 때 한 번 더 그려 본다.
-        for (const [id, picture] of shelved) if (picture.status === "failed") drop(id);
-        emptying = setTimeout(() => { for (const id of [...shelved.keys()]) drop(id); }, KEPT_MS);
       };
     },
     read(source: StudioPagePictureSource): StudioPagePicture {
@@ -177,5 +192,5 @@ export type StudioPagePictureShelf = ReturnType<typeof createStudioPagePictureSh
 
 /** 그리는 코드는 캔버스의 문서 층을 데려온다. 첫 장을 그릴 때 불러온다. */
 export const studioPagePictureShelf: StudioPagePictureShelf = createStudioPagePictureShelf(
-  async (source, signal) => (await import("./draw-studio-page-picture")).drawStudioPagePicture(source, signal),
+  async (source, signal, missing) => (await import("./draw-studio-page-picture")).drawStudioPagePicture(source, signal, missing),
 );

@@ -14,6 +14,7 @@ import { StudioPagePictureStage } from "./StudioPagePictureStage";
 
 import type { PageState } from "../../project/page-state";
 import type { BubbleEl, DrawEl, El } from "../../studio-element-model";
+import type { StudioCaptureMissingImages } from "../../workspace/capture-missing-images";
 import type Konva from "konva";
 
 const pageOf = (elements: readonly Partial<El>[], extra: Partial<PageState> = {}): PageState =>
@@ -201,6 +202,28 @@ describe("drawStudioPagePicture", () => {
     expect((await drawing).at(250, 200)).toEqual([0, 0, 255]);
     expect(snapshotStudioMountedRasterImagePresentations()).toEqual([mounted]);
   }, 30_000);
+
+  it("받지 못한 그림이 있어도 나머지는 그리고, 이 페이지에서 빠진 수를 센다", async () => {
+    vi.stubGlobal("Image", function BrokenImage() {
+      const image = document.createElement("img");
+      return Object.defineProperty(image, "src", { set: () => { setTimeout(() => image.onerror?.(new Event("error"))); } });
+    });
+    const photo = (id: string, extra: object = {}) => ({ id, type: "image", src: `data:image/png;base64,${id}`, x: 0, y: 0, width: 100, height: 100, rotation: 0, ...extra }) as Partial<El>;
+    const page = pageOf([
+      photo("AA"), photo("BB", { hidden: true }), box("kept", [200, 200, 200, 200], "#0000ff"),
+      { id: "panel", type: "frame", x: 40, y: 500, width: 200, height: 200, bg: "data:image/png;base64,CC", bgColor: "#ffeeaa", strokeWidth: 0 } as Partial<El>,
+    ]);
+    const missing: StudioCaptureMissingImages = new Map([["다른 페이지의 그림", true]]);
+    const result = await drawStudioPagePicture({ page, masterElements: [photo("DD") as El], theme: "soft" }, live(), missing);
+    // 보이는 사진, 컷의 배경, 공통 요소의 그림이다. 숨긴 그림과 다른 페이지의 그림은 세지 않는다.
+    expect(result.missingImages).toBe(3);
+    expect(result.picture.size).toBeGreaterThan(0);
+    const at = (x: number, y: number) => [...drawn!.getContext("2d")!.getImageData(x, y, 1, 1).data].slice(0, 3);
+    const scale = studioPagePictureScale(page);
+    expect([at(300 * scale, 300 * scale), at(140 * scale, 600 * scale)]).toEqual([[0, 0, 255], [255, 238, 170]]);
+    const whole = await drawStudioPagePicture({ page: { ...page, hideMaster: true, elements: page.elements.slice(1, 3) }, masterElements: [photo("DD") as El], theme: "soft" }, live());
+    expect(whole.missingImages).toBe(0);
+  });
 
   it("늦게 오는 컷 배경, 무늬 타일, 손그림 도형을 기다려 처음부터 다 그린다", async () => {
     vi.stubGlobal("Image", function LateImage() {

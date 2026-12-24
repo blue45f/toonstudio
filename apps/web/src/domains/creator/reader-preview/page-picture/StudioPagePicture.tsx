@@ -16,7 +16,7 @@ import type { PageState } from "../../project/page-state";
 import type { ThumbPageLike } from "../../studio-page-thumbs";
 import type { StudioPagePictureSource } from "./StudioPagePictureStage";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /** 스크롤할 때 그림이 이미 있도록 한 화면 앞까지 미리 그린다. */
@@ -103,10 +103,15 @@ export function StudioPagePicture({ page, ownElementCount = page.elements.length
     ? bt("똑같이 그리지 못해 간단한 그림으로 보여 드려요. 글과 말풍선은 원고에서 확인하세요.", "This page couldn't be drawn exactly, so it's simplified. Check text and balloons on the canvas.")
     : picture.status === "waiting"
       ? isNear && (picture.url ? bt("바뀐 내용을 그리는 중이에요", "Drawing your changes") : bt("원고와 똑같이 그리는 중이에요", "Drawing it exactly like the canvas"))
-      : isMoving(page)
-        ? bt("움직이는 그림은 한 장면만 보여요", "Moving images show a single frame")
-        : visibleStudioDraftIds(page as PageState).length > 0
-          && bt("보이는 밑그림도 함께 나와요. 게시할 때 뺄 수 있어요.", "Visible drafts show here too. You can leave them out when you publish.");
+      : picture.missingImages > 0
+        ? formatI18nTemplate(bt(
+            "그림 {count}개를 받지 못해 빼고 그렸어요. 다시 열면 한 번 더 받아 볼게요.",
+            "Images that couldn't be loaded and were left out: {count}. Reopen the preview to try again.",
+          ), { count: picture.missingImages })
+        : isMoving(page)
+          ? bt("움직이는 그림은 한 장면만 보여요", "Moving images show a single frame")
+          : visibleStudioDraftIds(page as PageState).length > 0
+            && bt("보이는 밑그림도 함께 나와요. 게시할 때 뺄 수 있어요.", "Visible drafts show here too. You can leave them out when you publish.");
   return (
     <div ref={box} data-page-picture={picture.status} className={cn("relative overflow-hidden", className)}>
       {picture.url ? (

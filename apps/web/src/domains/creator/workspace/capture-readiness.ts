@@ -605,10 +605,11 @@ export async function waitForStudioCaptureReady<
       const generation = options.getDocumentGeneration?.();
       const sources = document?.sources ?? uniqueAssetSources(options.assetSources ?? []);
       observed.assetCount = sources.length;
-      const drawnElements = () => {
+      const drawnDocuments = (): readonly unknown[] => {
         const page = document?.page ?? options.sourcePage;
-        return page ? [...elementsOf(exported(page)), ...(page.hideMaster ? [] : elementsOf(exported(master)))] : [];
+        return page ? [exported(page), ...(page.hideMaster ? [] : [exported(master)])] : [];
       };
+      const drawnElements = () => drawnDocuments().flatMap(elementsOf);
       const assertCurrent = () => {
         throwIfAborted(operationSignal);
         assertStudioDraftExportScope(options.draftScope);
@@ -641,7 +642,7 @@ export async function waitForStudioCaptureReady<
           if (!operationSignal.aborted) diagnostics.mark("fonts-ready", observed);
         }),
         (missingImages
-          ? waitForStudioCaptureImages(sources.map((source) => ({
+          ? waitForStudioCaptureImages(uniqueAssetSources([...sources, ...panelBackgroundsOf(drawnDocuments())]).map((source) => ({
               key: source,
               wait: (signal) => preloadAssetSource(source, preloadImage, resolveLinked3dPassRasterSource, options.linked3dPassAuthority, signal),
             })), missingImages, halfOfRemaining(), operationSignal)
@@ -749,27 +750,35 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+function visibleElementsOf(documents: readonly unknown[]): Record<string, unknown>[] {
+  return documents.flatMap((document) => {
+    if (!isRecord(document)) return [];
+    const hiddenGroups = new Set(Array.isArray(document.groups)
+      ? document.groups.filter(isRecord).filter((group) => group.hidden === true).map((group) => group.id) : []);
+    return elementsOf(document).filter(isRecord)
+      .filter(({ hidden, groupId }) => hidden !== true && !(typeof groupId === "string" && hiddenGroups.has(groupId)));
+  });
+}
+
 /** Collects only render-time raster dependencies; it never serializes or returns unrelated data. */
 export function collectStudioCaptureAssetSources(
   ...documents: readonly unknown[]
 ): string[] {
   const sources: string[] = [];
-  for (const document of documents) {
-    if (!isRecord(document) || !Array.isArray(document.elements)) continue;
-    const hiddenGroups = new Set(Array.isArray(document.groups)
-      ? document.groups.filter(isRecord).filter((group) => group.hidden === true).map((group) => group.id) : []);
-    for (const value of document.elements) {
-      if (!isRecord(value) || value.hidden === true || (typeof value.groupId === "string" && hiddenGroups.has(value.groupId))) continue;
-      for (const key of ["src", "maskSrc"] as const) {
-        const source = value[key];
-        if (typeof source !== "string" || !source.trim()) continue;
-        const ref = parseStudioWorkAssetSourceUri(source);
-        if (ref && (key !== "src" || value.type !== "image" || ref.elementType !== "image" || value.id !== ref.assetId)) {
-          throw new StudioCaptureReadinessError("asset-load", "작품 이미지와 원고 레이어가 일치하지 않아요.");
-        }
-        sources.push(source);
+  for (const value of visibleElementsOf(documents)) {
+    for (const key of ["src", "maskSrc"] as const) {
+      const source = value[key];
+      if (typeof source !== "string" || !source.trim()) continue;
+      const ref = parseStudioWorkAssetSourceUri(source);
+      if (ref && (key !== "src" || value.type !== "image" || ref.elementType !== "image" || value.id !== ref.assetId)) {
+        throw new StudioCaptureReadinessError("asset-load", "작품 이미지와 원고 레이어가 일치하지 않아요.");
       }
+      sources.push(source);
     }
   }
   return uniqueAssetSources(sources);
 }
+
+/** 컷에 깐 배경 그림의 주소. 컷 노드가 따로 받는다. */
+const panelBackgroundsOf = (documents: readonly unknown[]): string[] =>
+  visibleElementsOf(documents).flatMap(({ type, bg }) => (type === "frame" && typeof bg === "string" ? [bg] : []));

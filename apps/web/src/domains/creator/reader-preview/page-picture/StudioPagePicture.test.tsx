@@ -9,10 +9,10 @@ import { StudioPagePicture } from "./StudioPagePicture";
 import type { ThumbPageLike } from "../../studio-page-thumbs";
 import type { StudioPagePictureSource } from "./StudioPagePictureStage";
 
-const { drawn } = vi.hoisted(() => ({ drawn: [] as { source: StudioPagePictureSource; done: () => void; fail: () => void }[] }));
+const { drawn } = vi.hoisted(() => ({ drawn: [] as { source: StudioPagePictureSource; done: (missingImages?: number) => void; fail: () => void }[] }));
 vi.mock("./draw-studio-page-picture", () => ({
   drawStudioPagePicture: (source: StudioPagePictureSource) => new Promise((resolve, reject) => {
-    drawn.push({ source, done: () => resolve(new Blob(["png"])), fail: () => reject(new Error("asset-load")) });
+    drawn.push({ source, done: (missingImages = 0) => resolve({ picture: new Blob(["png"]), missingImages }), fail: () => reject(new Error("asset-load")) });
   }),
 }));
 
@@ -32,8 +32,8 @@ const move = (testId: string, isNear: boolean) => act(async () => {
   for (const { target, tell } of observers) if (screen.getByTestId(testId).contains(target)) tell(isNear);
 });
 const until = async (ready: () => boolean) => { await vi.waitFor(() => { expect(ready()).toBe(true); }); };
-const finish = (index: number, how: "done" | "fail" = "done") => act(async () => {
-  drawn[index]![how]();
+const finish = (index: number, how: "done" | "fail" = "done", missingImages = 0) => act(async () => {
+  drawn[index]![how](missingImages);
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
 
@@ -113,6 +113,17 @@ describe("StudioPagePicture", () => {
     const box = screen.getByTestId(page.id);
     expect(box.querySelector("svg")).not.toBeNull();
     expect(box.textContent).toContain("똑같이 그리지 못해 간단한 그림으로 보여 드려요");
+  });
+
+  it("그림 몇 개만 빠졌으면 나머지는 똑같이 보여 주고 빠진 수를 알린다", async () => {
+    const page = pageOf();
+    render(show(page));
+    await move(page.id, true);
+    await until(() => drawn.length === 1);
+    await finish(0, "done", 2);
+    const box = screen.getByTestId(page.id);
+    expect(box.querySelector("img")?.getAttribute("src")).toBe("blob:picture");
+    expect(box.textContent).toBe("그림 2개를 받지 못해 빼고 그렸어요. 다시 열면 한 번 더 받아 볼게요.");
   });
 
   it("색보정은 다시 그리지 않고 그림 위에 얹고, 움직이는 그림은 한 장면만 보인다고 알린다", async () => {

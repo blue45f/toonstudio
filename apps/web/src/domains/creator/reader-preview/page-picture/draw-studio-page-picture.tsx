@@ -1,5 +1,5 @@
 /**
- * 페이지 한 장을 캔버스와 같은 노드로 그려 PNG로 돌려준다.
+ * 페이지 한 장을 캔버스와 같은 노드로 그려 PNG로 돌려준다. 받지 못한 그림은 빼고 그리고, 몇 개를 뺐는지 알린다.
  *
  * 내보내기도 같은 노드를 찍지만, 편집 중인 캔버스의 페이지를 하나씩 바꿔 가며 찍는다. 여기서는 문서 밖의 무대에 따로 그리므로
  * 고른 요소, 현재 페이지, 되돌리기가 그대로다. 두 무대가 함께 쓰는 수묵 번짐은 그리는 동안 떼어 두고, 그림은 무대의 이름으로 가린다.
@@ -19,6 +19,7 @@ import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import { readStudioStageInDocumentView } from "../../canvas/studio-stage-document-view";
 import { studioRasterCaptureBudget } from "../../render/studio-raster-capture-budget";
 import { snapshotStudioMountedRasterImagePresentations } from "../../render/studio-raster-image-presentation";
+import { elementsMissingStudioImages, type StudioCaptureMissingImages } from "../../workspace/capture-missing-images";
 import { collectStudioCaptureAssetSources, waitForStudioCaptureReady } from "../../workspace/capture-readiness";
 
 import { StudioPagePictureStage, type StudioPagePicturePaper, type StudioPagePictureSource } from "./StudioPagePictureStage";
@@ -34,7 +35,7 @@ const WIDEST_FRAME = 480;
 const [LEAST_DENSITY, MOST_DENSITY] = [1.5, 2];
 /** 아주 긴 페이지 한 장이 메모리를 다 쓰지 않게 하는 한도. 넘으면 배율을 낮춘다. */
 const PICTURE_MAX_PIXELS = 12 * 1024 * 1024;
-const DRAW_TIMEOUT_MS = 20_000;
+const DRAW_TIMEOUT_MS = 30_000;
 const PAPER_TIMEOUT_MS = 3_000;
 let stages = 0;
 
@@ -85,7 +86,16 @@ function readStage(stage: Konva.Stage, page: PageState, scale: number): HTMLCanv
   return picture;
 }
 
-export async function drawStudioPagePicture(source: StudioPagePictureSource, signal: AbortSignal): Promise<Blob> {
+export interface DrawnStudioPagePicture {
+  readonly picture: Blob;
+  /** 받지 못해 빼고 그린 그림의 수. */
+  readonly missingImages: number;
+}
+
+/** `missing`은 오지 않은 그림의 기록이다. 여러 장을 그릴 때 같은 기록을 건네면 오지 않는 그림을 한 번만 기다린다. */
+export async function drawStudioPagePicture(
+  source: StudioPagePictureSource, signal: AbortSignal, missing: StudioCaptureMissingImages = new Map(),
+): Promise<DrawnStudioPagePicture> {
   const { page } = source;
   const scale = studioPagePictureScale(page);
   const paper = await pagePaper(page, signal);
@@ -112,6 +122,7 @@ export async function drawStudioPagePicture(source: StudioPagePictureSource, sig
       timeoutMs: DRAW_TIMEOUT_MS,
       signal,
       usesScreenPictures: true,
+      missingImages: missing,
       get rasterPresentationIdentities() { return snapshotStudioMountedRasterImagePresentations(surface); },
     })]);
     picture = readStage(stage, page, scale);
@@ -119,7 +130,9 @@ export async function drawStudioPagePicture(source: StudioPagePictureSource, sig
     root.unmount();
     putBackWash();
   }
+  const missingImages = elementsMissingStudioImages(master.elements, [], missing).length
+    + elementsMissingStudioImages(page.elements, page.groups ?? [], missing).length;
   return new Promise((resolve, reject) => {
-    picture.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("page-picture-encode-failed"))), "image/png");
+    picture.toBlob((blob) => (blob ? resolve({ picture: blob, missingImages }) : reject(new Error("page-picture-encode-failed"))), "image/png");
   });
 }

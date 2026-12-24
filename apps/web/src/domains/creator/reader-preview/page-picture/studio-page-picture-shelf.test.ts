@@ -4,6 +4,7 @@ import { createStudioPagePictureShelf, isSameStudioPagePicture, type StudioPageP
 
 import type { PageState } from "../../project/page-state";
 import type { El } from "../../studio-element-model";
+import type { StudioCaptureMissingImages } from "../../workspace/capture-missing-images";
 import type { StudioPagePictureSource } from "./StudioPagePictureStage";
 
 const words = (id: string, text = id): El => ({ id, type: "text", text, x: 0, y: 0, width: 100, fontSize: 20, fill: "#000000", rotation: 0 }) as El;
@@ -13,10 +14,16 @@ const slot = (source: StudioPagePictureSource, distance = 0): StudioPagePictureS
 
 /** 그리기를 하나씩 손으로 끝낸다. */
 function bench() {
-  const jobs: { readonly id: string; readonly signal: AbortSignal; readonly done: (bytes?: number) => void; readonly fail: () => void }[] = [];
-  const shelf = createStudioPagePictureShelf((source, signal) => new Promise((resolve, reject) => {
+  const jobs: {
+    readonly id: string; readonly signal: AbortSignal; readonly missing: StudioCaptureMissingImages;
+    readonly done: (bytes?: number, missingImages?: number) => void; readonly fail: () => void;
+  }[] = [];
+  const shelf = createStudioPagePictureShelf((source, signal, missing) => new Promise((resolve, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason));
-    jobs.push({ id: source.page.id, signal, done: (bytes = 1) => resolve({ size: bytes } as Blob), fail: () => reject(new Error("asset-load")) });
+    jobs.push({
+      id: source.page.id, signal, missing,
+      done: (bytes = 1, missingImages = 0) => resolve({ picture: { size: bytes } as Blob, missingImages }), fail: () => reject(new Error("asset-load")),
+    });
   }), async () => undefined);
   const settle = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolve(); };
   return { shelf, jobs, settle, ids: () => jobs.map(({ id }) => id) };
@@ -118,10 +125,77 @@ describe("페이지 그림 보관대", () => {
     expect(ids()).toEqual(["a", "b"]);
     jobs[1]!.done();
     await settle();
+    // 화면이 다시 그려지면 자리를 거두고 곧바로 다시 놓는다. 닫은 것이 아니므로 또 그리지 않는다.
+    for (const release of releases.splice(0)) release();
+    releases.push(shelf.want(slot({ ...a })), shelf.want(slot({ ...b }, 1)));
+    await settle();
+    expect(ids()).toEqual(["a", "b"]);
     for (const release of releases) release();
+    await settle();
     shelf.want(slot(a));
     await settle();
     expect(ids()).toEqual(["a", "b", "a"]);
+  });
+
+  it("그리다 만 페이지가 기다리던 그림은 빠진 것으로 넘기지 않는다", async () => {
+    const { shelf, jobs, settle } = bench();
+    const before = sourceOf("a");
+    const leave = shelf.want(slot(before, 0));
+    shelf.want(slot(sourceOf("b"), 1));
+    await settle();
+    leave();
+    shelf.want(slot({ ...before, page: { ...before.page, bg: "#000000" } }, 0));
+    await Promise.resolve();
+    // 그만두라고 한 뒤에 오지 않은 그림을 적는다.
+    jobs[0]!.missing.set("사진", true);
+    await settle();
+    expect(jobs[0]!.signal.aborted).toBe(true);
+    expect([...jobs[1]!.missing]).toEqual([]);
+  });
+
+  it("그림이 빠진 페이지는 빠진 수를 알리고, 닫았다 열면 다시 그린다", async () => {
+    const { shelf, jobs, settle, ids } = bench();
+    const [a, b] = [sourceOf("a"), sourceOf("b")];
+    const releases = [shelf.want(slot(a, 0)), shelf.want(slot(b, 1))];
+    await settle();
+    jobs[0]!.done(1, 2);
+    await settle();
+    jobs[1]!.done();
+    await settle();
+    expect([shelf.read(a), shelf.read(b)]).toMatchObject([{ status: "ready", missingImages: 2 }, { status: "ready", missingImages: 0 }]);
+    for (const release of releases) release();
+    await settle();
+    shelf.want(slot(a, 0));
+    shelf.want(slot(b, 1));
+    await settle();
+    expect(ids()).toEqual(["a", "b", "a"]);
+  });
+
+  it("오지 않는 그림은 페이지마다 기다리지 않는다. 원고를 고치거나 닫았다 열면 처음부터 다시 받아 본다", async () => {
+    const { shelf, jobs, settle } = bench();
+    const [a, b, c] = [sourceOf("a"), sourceOf("b"), sourceOf("c")];
+    const release = shelf.want(slot(a, 0));
+    shelf.want(slot(b, 1));
+    await settle();
+    jobs[0]!.missing.set("로고", true);
+    jobs[0]!.done(1, 1);
+    await settle();
+    expect([...jobs[1]!.missing]).toEqual([["로고", true]]);
+    jobs[1]!.done(1, 1);
+    await settle();
+
+    release();
+    const leave = shelf.want(slot({ ...a, page: { ...a.page, bg: "#000000" } }));
+    await settle();
+    expect([...jobs[2]!.missing]).toEqual([]);
+    // 이번에는 왔다. 이어서 그리는 페이지도 그 그림을 기다린다.
+    jobs[2]!.missing.set("로고", false);
+    jobs[2]!.done();
+    await settle();
+    shelf.want(slot(c));
+    await settle();
+    expect([...jobs[3]!.missing]).toEqual([["로고", false]]);
+    leave();
   });
 
   it("모두 닫으면 그리던 것을 그만두고, 한동안 다시 열지 않으면 그림을 비운다", async () => {
