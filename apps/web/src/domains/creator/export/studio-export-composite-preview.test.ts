@@ -53,7 +53,7 @@ describe("내보내기 창의 미리보기", () => {
   });
 });
 
-describe("내보내기 창의 미리보기에서 글", () => {
+describe("내보내기 창의 미리보기에서 글과 컷", () => {
   /** 원고 100×100을 그대로 그려, 네모 안에서 가장 어두운 자리의 테두리를 잰다. */
   const drawn = (elements: readonly Record<string, unknown>[]) => {
     const canvas = document.createElement("canvas");
@@ -80,5 +80,11 @@ describe("내보내기 창의 미리보기에서 글", () => {
     expect((narrow.right - 10) / (flat.right - 10)).toBeCloseTo(0.5, 1);
     const turned = drawn([{ ...words, x: 60, rotation: 90 }]);
     expect(turned.bottom - turned.top).toBeGreaterThan(turned.right - turned.left);
+  });
+
+  it("컷 안의 그림을 컷 모양대로 자른다", () => {
+    const panel = { id: "f", type: "frame", x: 20, y: 20, width: 40, height: 40, strokeWidth: 0 };
+    const ink = { id: "d", type: "draw", kind: "rect", points: [25, 30, 75, 50], fill: "#000000", stroke: "#000000", strokeWidth: 0 };
+    expect(drawn([panel, ink])).toEqual({ left: 25, top: 30, right: 59, bottom: 49 });
   });
 });

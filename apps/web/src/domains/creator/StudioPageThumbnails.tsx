@@ -24,6 +24,7 @@ import {
   type ThumbNode,
   type ThumbPageLike,
 } from "./studio-page-thumbs";
+import { thumbClipsOf } from "./render/studio-thumbnail-clip";
 import { studioThumbnailNativeBlends, type StudioThumbnailNativeBlend } from "./render/studio-thumbnail-native-blend";
 import { useStudioThumbnailPixelScale } from "./render/use-studio-thumbnail-pixel-scale";
 import { useStudioRasterSourcePresentation } from "./render/use-studio-raster-source-presentation";
@@ -180,6 +181,7 @@ function renderThumbNode(node: ThumbNode, pixelScale: number | null, nativeBlend
           key={node.key}
           d={node.d}
           fill={node.fill ?? "none"}
+          fillRule={node.fillRule}
           stroke={node.stroke ?? undefined}
           strokeWidth={node.stroke ? node.strokeWidth : undefined}
           strokeDasharray={node.dashed ? "8 5" : undefined}
@@ -265,6 +267,16 @@ export function StudioPageThumbnail({
   const hasGradient = Array.isArray(page.bgGrad) && page.bgGrad.length >= 2;
   // useId 는 특수문자(«») id 를 만들 수 있어 url(#…) 참조가 불안정 — 페이지 uuid 기반 id 사용.
   const gradientId = `studio-page-thumb-grad-${page.id}`;
+  const clips = thumbClipsOf(nodes);
+  // 공통 요소를 합친 페이지와 합치지 않은 페이지가 함께 보여도 엇갈리지 않게, 순서 대신 컷의 id로 짓는다.
+  const clipIds = new Map(clips.map(({ frameId }) => [frameId, `studio-page-thumb-clip-${page.id}-${frameId.replace(/[^\w-]/gu, "_")}`]));
+  const drawNode = (node: ThumbNode): ReactElement => {
+    const nativeBlend = nativeBlends.get(node.key);
+    const drawn = renderThumbNode(node, pixelScale, nativeBlend);
+    // 묶음으로 감싸면 그 안에서만 섞인다. 페이지와 섞을 그림은 자르지 않고 그대로 둔다.
+    if (!node.clip || nativeBlend) return drawn;
+    return <g key={node.key} clipPath={`url(#${clipIds.get(node.clip.frameId)})`}>{drawn}</g>;
+  };
 
   return (
     <div
@@ -279,18 +291,21 @@ export function StudioPageThumbnail({
         focusable="false"
         style={nativeBlends.size > 0 || (hasGrade && gradeFilter) ? { filter: hasGrade && gradeFilter ? gradeFilter : undefined, isolation: nativeBlends.size > 0 ? "isolate" : undefined } : undefined}
       >
-        {hasGradient ? (
+        {hasGradient || clips.length > 0 ? (
           <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={page.bgGrad?.[0]} />
-              <stop offset="1" stopColor={page.bgGrad?.[1]} />
-            </linearGradient>
+            {hasGradient ? (
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={page.bgGrad?.[0]} />
+                <stop offset="1" stopColor={page.bgGrad?.[1]} />
+              </linearGradient>
+            ) : null}
+            {clips.map(({ frameId, d }) => <clipPath key={frameId} id={clipIds.get(frameId)}><path d={d} /></clipPath>)}
           </defs>
         ) : null}
         <rect x={0} y={0} width={studioPageCanvasWidth(page)} height={canvasH} fill={hasGradient ? `url(#${gradientId})` : page.bg} />
         {nodes.map((node) => node.kind === "image" && (!nearViewport || (localImagesOnly && !/^(?:data:image\/|blob:|studio-opfs-cas:|procedural-svg:)/u.test(node.src)))
           ? null
-          : renderThumbNode(node, pixelScale, nativeBlends.get(node.key)))}
+          : drawNode(node))}
       </svg>
       {hasGrade && grade.vignette > 0 ? (
         <div

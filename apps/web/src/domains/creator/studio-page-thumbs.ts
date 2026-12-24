@@ -4,9 +4,9 @@
  * 캔버스(KonvaLike) 렌더 파이프라인을 페이지마다 통째로 돌리는 대신, 각 요소를
  * 경량 SVG 프리미티브 스펙(ThumbNode)으로 축약해 PPT 사이드바식 미리보기를 만든다.
  * 근사 프록시임을 전제로 한 트레이드오프:
- *  - 요소 수 상한(maxNodes) + 프리핸드 포인트 다운샘플로 비용 상한을 보장한다.
- *  - 지우개 스트로크/픽셀 필터/패널 클리핑 등 래스터 전용 효과는 생략하거나 CSS로 근사한다.
- *  - 글의 줄과 말풍선 윤곽은 캔버스와 같은 함수로 정한다(`render/studio-thumbnail-lettering`).
+ *  - 요소 수 상한(maxNodes) + 획과 채운 면의 점 솎기로 비용 상한을 보장한다.
+ *  - 지우개 스트로크/픽셀 필터/마스크 등 래스터 전용 효과는 생략하거나 CSS로 근사한다.
+ *  - 글의 줄과 말풍선 윤곽, 도형과 채운 면은 캔버스와 같은 함수로 정한다(`render/studio-thumbnail-lettering`, `-drawing`).
  *
  * 부수효과 없음. React/Konva 의존 없음. 글 폭만 화면의 캔버스로 잰다(없으면 추정치).
  * 실제 순서 변경은 studio-pages.reorderPages 가 담당하고, 여기는 슬롯 산술만 제공한다.
@@ -21,11 +21,13 @@ import {
   type StudioLineSegment,
 } from "./render/studio-radial-line-geometry";
 import { isEffectivelyHidden, type LayerGroup } from "./layer/layers";
+import { createThumbClips, type ThumbClip } from "./render/studio-thumbnail-clip";
+import { thumbDrawNodes } from "./render/studio-thumbnail-drawing";
 import { thumbBubbleNodes, thumbTextNodes } from "./render/studio-thumbnail-lettering";
-import { clampThumbStroke, downsamplePoints, liftedStrokePath } from "./render/studio-thumbnail-stroke";
+import { clampThumbStroke, downsamplePoints, flatPointsBounds, pointsToSvg } from "./render/studio-thumbnail-stroke";
 import { joinTransforms, round2, svgFlipTransform, svgLocalTransform, svgRotateAround } from "./render/studio-thumbnail-transform";
 
-export { clampThumbStroke, downsamplePoints, joinTransforms, svgFlipTransform, svgLocalTransform, svgRotateAround };
+export { clampThumbStroke, downsamplePoints, flatPointsBounds, joinTransforms, pointsToSvg, svgFlipTransform, svgLocalTransform, svgRotateAround };
 
 // ── 입력 — 느슨한 구조 타입(StudioPage 의 El/PageState 가 그대로 대입 가능) ────────────
 
@@ -35,6 +37,8 @@ export interface ThumbElement {
   hidden?: boolean;
   locked?: boolean;
   groupId?: string;
+  noClip?: boolean;
+  frameClipId?: string;
   opacity?: number;
   rotation?: number;
   x?: number;
@@ -102,7 +106,8 @@ export interface ThumbPageLike {
 
 // ── 출력 — SVG 프리미티브 스펙(컴포넌트가 그대로 <svg> 자식으로 그린다) ─────────────────
 
-export type ThumbNode =
+/** 컷 안에 든 그림이면 `clip`에 자를 모양이 있다. */
+export type ThumbNode = { clip?: ThumbClip } & (
   | {
       kind: "rect";
       key: string;
@@ -156,6 +161,8 @@ export type ThumbNode =
       key: string;
       d: string;
       fill: string | null;
+      /** 겹친 면을 비우는 채움이면 "evenodd". */
+      fillRule?: "evenodd";
       stroke: string | null;
       strokeWidth: number;
       dashed: boolean;
@@ -191,7 +198,7 @@ export type ThumbNode =
       strokeWidth: number;
       transform: string | null;
       opacity: number;
-    };
+    });
 
 export interface ThumbBuildOptions {
   /** 페이지당 렌더할 SVG 노드 상한(초과 요소는 생략하고 개수만 보고). */
@@ -220,62 +227,6 @@ export function clampThumbTextLines(text: string, maxLines: number, maxChars: nu
     .split("\n")
     .slice(0, Math.max(1, maxLines))
     .map((line) => (line.length > maxChars ? `${line.slice(0, Math.max(0, maxChars - 1))}…` : line));
-}
-
-/** [x,y,...] → SVG points 속성 문자열("x,y x,y"). */
-export function pointsToSvg(points: number[]): string {
-  const parts: string[] = [];
-  for (let i = 0; i + 1 < points.length; i += 2) {
-    parts.push(`${round2(points[i] ?? 0)},${round2(points[i + 1] ?? 0)}`);
-  }
-  return parts.join(" ");
-}
-
-/** [x,y,...] 플랫 배열의 바운딩 박스. */
-export function flatPointsBounds(points: number[]): { x: number; y: number; w: number; h: number } {
-  if (points.length < 2) return { x: 0, y: 0, w: 0, h: 0 };
-  let minX = points[0] ?? 0;
-  let minY = points[1] ?? 0;
-  let maxX = minX;
-  let maxY = minY;
-  for (let i = 2; i + 1 < points.length; i += 2) {
-    const x = points[i] ?? 0;
-    const y = points[i + 1] ?? 0;
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-  }
-  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-}
-
-/** Konva Star 와 동일하게 위쪽(-90°)에서 시작하는 별 폴리곤 points. sx/sy 로 비율 스케일. */
-export function starPolygonPoints(
-  cx: number,
-  cy: number,
-  numPoints: number,
-  innerRadius: number,
-  outerRadius: number,
-  sx = 1,
-  sy = 1
-): string {
-  const parts: string[] = [];
-  for (let i = 0; i < numPoints * 2; i++) {
-    const r = i % 2 === 0 ? outerRadius : innerRadius;
-    const angle = -Math.PI / 2 + (Math.PI * i) / numPoints;
-    parts.push(`${round2(cx + Math.cos(angle) * r * sx)},${round2(cy + Math.sin(angle) * r * sy)}`);
-  }
-  return parts.join(" ");
-}
-
-/** Konva RegularPolygon 과 동일하게 위쪽(-90°) 꼭짓점에서 시작하는 정다각형 points. */
-export function regularPolygonPoints(cx: number, cy: number, sides: number, radius: number): string {
-  const parts: string[] = [];
-  for (let i = 0; i < sides; i++) {
-    const angle = -Math.PI / 2 + (2 * Math.PI * i) / sides;
-    parts.push(`${round2(cx + Math.cos(angle) * radius)},${round2(cy + Math.sin(angle) * radius)}`);
-  }
-  return parts.join(" ");
 }
 
 /**
@@ -449,82 +400,6 @@ function stickerNodes(el: ThumbElement, ctx: ThumbBuildContext): ThumbNode[] {
   ];
 }
 
-function drawNodes(el: ThumbElement, ctx: ThumbBuildContext): ThumbNode[] {
-  if (el.mode === "eraser") return []; // SVG 프록시로 destination-out(지우개) 재현 불가 — 생략
-  const pts = Array.isArray(el.points) ? el.points : [];
-  const opacity = el.opacity ?? 1;
-  const stroke = el.stroke ?? "#111111";
-  const strokeWidth = clampThumbStroke(el.strokeWidth ?? 1, ctx.minStroke);
-  const kind = el.kind ?? "freehand";
-  const fill = el.fill ?? null;
-
-  if (pts.length < 4) {
-    if (kind !== "freehand" || pts.length !== 2 || strokeWidth <= 0) return [];
-    const [cx = NaN, cy = NaN] = pts;
-    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return [];
-    const radius = strokeWidth / 2;
-    return [{
-      kind: "ellipse", key: el.id, cx, cy, rx: radius, ry: radius,
-      fill: stroke, stroke: null, strokeWidth: 0, transform: null, opacity,
-    }];
-  }
-
-  if (kind === "rect" || kind === "ellipse" || kind === "star" || kind === "triangle" || kind === "polygon") {
-    const b = flatPointsBounds(pts);
-    const minDim = Math.min(b.w, b.h);
-    if (kind === "rect") {
-      return [
-        {
-          kind: "rect",
-          key: el.id,
-          x: b.x,
-          y: b.y,
-          w: Math.max(0.1, b.w),
-          h: Math.max(0.1, b.h),
-          rx: 3,
-          fill,
-          fillOpacity: 1,
-          stroke,
-          strokeWidth,
-          dashed: false,
-          transform: null,
-          opacity,
-        },
-      ];
-    }
-    if (kind === "ellipse") {
-      return [
-        {
-          kind: "ellipse",
-          key: el.id,
-          cx: round2(b.x + b.w / 2),
-          cy: round2(b.y + b.h / 2),
-          rx: Math.max(0.1, b.w / 2),
-          ry: Math.max(0.1, b.h / 2),
-          fill,
-          stroke,
-          strokeWidth,
-          transform: null,
-          opacity,
-        },
-      ];
-    }
-    const cx = b.x + b.w / 2;
-    const cy = b.y + b.h / 2;
-    const points =
-      kind === "star"
-        ? starPolygonPoints(cx, cy, 5, Math.max(0.1, minDim / 4), Math.max(0.1, minDim / 2))
-        : regularPolygonPoints(cx, cy, kind === "triangle" ? 3 : 6, Math.max(0.1, minDim / 2));
-    return [{ kind: "polygon", key: el.id, points, fill, stroke, strokeWidth, transform: null, opacity }];
-  }
-
-  const line = { key: el.id, stroke, strokeWidth, transform: null, opacity };
-  const lifted = el.outlineStroke?.engine === "croquis-capsule-outline" ? liftedStrokePath(pts, el.pressures) : null;
-  if (lifted !== null) return [{ ...line, kind: "path", d: lifted, fill: null, dashed: false }];
-  // freehand · line · arrow — 다운샘플한 폴리라인(화살촉 등 디테일은 생략).
-  return [{ ...line, kind: "polyline", points: pointsToSvg(downsamplePoints(pts, 24)) }];
-}
-
 /** 세그먼트 목록 → 썸네일 path d 문자열(소수 2자리 반올림). */
 function lineSegmentsToThumbPath(segments: readonly StudioLineSegment[]): string {
   return segments
@@ -587,7 +462,7 @@ function thumbNodesForElement(el: ThumbElement, ctx: ThumbBuildContext): ThumbNo
     case "bubble":
       return thumbBubbleNodes(el, ctx.minStroke, ctx.maxTextLines);
     case "draw":
-      return drawNodes(el, ctx);
+      return thumbDrawNodes(el, ctx.minStroke);
     case "focusLines":
       return focusLinesNodes(el, ctx);
     case "speedLines":
@@ -611,14 +486,16 @@ export function buildThumbNodes(page: ThumbPageLike, opts: ThumbBuildOptions = {
   };
   const groups = page.groups ?? [];
   const nodes: ThumbNode[] = [];
+  const clips = createThumbClips(page.elements);
   let skipped = 0;
   for (const el of page.elements) {
-    if (isEffectivelyHidden(el, groups)) continue;
+    if (isEffectivelyHidden(el, groups) || clips.isHidden(el)) continue;
     if (nodes.length >= maxNodes) {
       skipped += 1;
       continue;
     }
-    nodes.push(...thumbNodesForElement(el, ctx));
+    const clip = clips.clipOf(el);
+    nodes.push(...thumbNodesForElement(el, ctx).map((node) => (clip ? { ...node, clip } : node)));
   }
   return { nodes, skipped };
 }

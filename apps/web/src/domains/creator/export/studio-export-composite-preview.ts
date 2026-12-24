@@ -14,6 +14,7 @@ import {
   type ThumbElement,
   type ThumbNode,
 } from "../studio-page-thumbs";
+import { createThumbClips } from "../render/studio-thumbnail-clip";
 import { applySvgTransform } from "../render/studio-thumbnail-transform";
 import { drawWatermarkOnSlice } from "./studio-export-presets";
 
@@ -142,7 +143,7 @@ function drawThumbNodeTo2dContext(
       const path = new Path2D(node.d);
       if (node.fill) {
         ctx.fillStyle = node.fill;
-        ctx.fill(path);
+        ctx.fill(path, node.fillRule ?? "nonzero");
       }
       if (node.stroke && node.strokeWidth > 0) {
         ctx.strokeStyle = node.stroke;
@@ -284,8 +285,16 @@ export function renderStudioExportCompositePreviewToCanvas(
   contentCtx.save();
   contentCtx.scale(outW / docW, outH / docH);
 
-  const drawElement = (el: ThumbElement, onto: CanvasRenderingContext2D): void => {
-    if (isEffectivelyHidden(el, groups)) return;
+  const clips = createThumbClips(page.elements);
+  const drawElement = (el: ThumbElement, sheet: CanvasRenderingContext2D): void => {
+    if (isEffectivelyHidden(el, groups) || clips.isHidden(el)) return;
+    const clip = clips.clipOf(el);
+    sheet.save();
+    if (clip && typeof Path2D === "function") sheet.clip(new Path2D(clip.d));
+    drawInPanel(el, sheet);
+    sheet.restore();
+  };
+  const drawInPanel = (el: ThumbElement, onto: CanvasRenderingContext2D): void => {
     if (el.type === "draw" && el.mode === "eraser" && contentCanvas) {
       const pts = Array.isArray(el.points) ? el.points : [];
       if (pts.length >= 4) {

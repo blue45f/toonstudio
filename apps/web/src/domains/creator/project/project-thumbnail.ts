@@ -31,12 +31,8 @@ import { parseStudioWorkAssetSourceUri } from "@/shared/lib/studio-work-asset-co
 import { CANVAS_W } from "../studio-assets";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { canvasToBlob } from "../export/studio-export";
-import {
-  isDefaultPageGrade,
-  normalizePageGrade,
-  pageGradeToCssFilter,
-  type PageGrade,
-} from "./page-grade";
+import { isDefaultPageGrade, normalizePageGrade, pageGradeToCssFilter, type PageGrade } from "./page-grade";
+import { serializeClippedThumbNodes } from "../render/studio-thumbnail-clip";
 import type { StudioAutosavePayload } from "../studio-autosave";
 import {
   buildThumbNodes,
@@ -613,6 +609,7 @@ function serializeThumbNode(node: ThumbNode): string {
       return `<path${attrs([
         ["d", node.d],
         ["fill", node.fill ?? "none"],
+        ["fill-rule", node.fillRule],
         ["stroke", node.stroke],
         ["stroke-width", node.stroke ? num(node.strokeWidth) : null],
         ["stroke-dasharray", node.dashed ? "8 5" : null],
@@ -708,7 +705,7 @@ export function buildStudioProjectThumbnailSvg(page: ThumbPageLike): string {
       + `</linearGradient></defs>`
     : "";
   const background = `<rect x="0" y="0" width="${canvasW}" height="${num(canvasH)}" fill="${escapeXml(hasGradient ? `url(#${gradientId})` : page.bg)}"/>`;
-  const body = nodes.map(serializeThumbNode).join("");
+  const body = serializeClippedThumbNodes(nodes, serializeThumbNode);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasW}" height="${num(cropHeight)}"`
     + ` viewBox="0 0 ${canvasW} ${num(cropHeight)}"${gradeFilter ? ` style="filter:${escapeXml(gradeFilter)}"` : ""}>`
     + `${defs}${background}${body}</svg>`;

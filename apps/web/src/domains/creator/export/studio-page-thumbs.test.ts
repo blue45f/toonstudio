@@ -13,9 +13,7 @@ import {
   isNoopDropSlot,
   joinTransforms,
   pointsToSvg,
-  regularPolygonPoints,
   seededRandom,
-  starPolygonPoints,
   svgFlipTransform,
   svgLocalTransform,
   svgRotateAround,
@@ -150,14 +148,16 @@ describe("studio-page-thumbs — SVG 기하 유틸", () => {
     expect(flatPointsBounds([])).toEqual({ x: 0, y: 0, w: 0, h: 0 });
   });
 
-  it("starPolygonPoints / regularPolygonPoints: 꼭짓점 수와 시작각(위쪽)", () => {
-    const star = starPolygonPoints(0, 0, 5, 10, 20);
-    expect(star.split(" ")).toHaveLength(10); // 별 5각 = 외/내 10점
-    expect(star.split(" ")[0]).toBe("0,-20"); // 위쪽(-90°)에서 시작
-
-    const tri = regularPolygonPoints(0, 0, 3, 10);
-    expect(tri.split(" ")).toHaveLength(3);
-    expect(tri.split(" ")[0]).toBe("0,-10");
+  it("별과 삼각형: 꼭짓점 수와 시작각(위쪽)", () => {
+    const corners = (kind: string) => {
+      const [node] = buildThumbNodes(pageWith([{ id: "s", type: "draw", kind, points: [-20, -20, 20, 20], stroke: "#000000", strokeWidth: 2 }])).nodes;
+      if (node?.kind !== "polygon") throw new Error("polygon 노드가 아님");
+      return node.points.split(" ");
+    };
+    expect(corners("star")).toHaveLength(10); // 별 5각 = 외/내 10점
+    expect(corners("star")[0]).toBe("0,-20"); // 위쪽(-90°)에서 시작
+    expect(corners("triangle")).toHaveLength(3);
+    expect(corners("triangle")[0]).toBe("0,-20");
   });
 
   it("svg 변환 문자열: 로컬 변환·회전·반전·합성", () => {
