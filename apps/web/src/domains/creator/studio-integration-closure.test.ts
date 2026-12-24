@@ -97,15 +97,8 @@ describe("ToonStudio integration closure", () => {
     expect(switcher).toContain("draftId: resolution.draftId");
 
     for (const workspace of [
-      "comic",
-      "design",
-      "slides",
       "storyboard",
       "whiteboard",
-      '"3d"',
-      "animation",
-      "motion",
-      "audio",
       "localization",
       "review",
     ]) {
@@ -135,23 +128,15 @@ describe("ToonStudio integration closure", () => {
     expect(shell).toContain("<StudioProjectReadinessPanel");
 
     for (const implementation of [
-      "aggregateStudioAnalytics",
-      "planStudioAutomationRecipe",
       "analyzeStudioProductionPipeline",
       "analyzeStudioStoryContinuity",
       "planStudioStoryboard",
-      "buildStudioMotionSchedule",
-      "planStudioVoiceRegeneration",
-      "planStudioWebtoon3dRender",
-      "analyzeStudioWebtoonQuality",
     ]) {
       expect(suite).toContain(implementation);
     }
     expect(suite).toContain("<StudioProjectDesignTemplatePanel");
     const template = source("apps/web/src/domains/creator/studio-shell/StudioProjectDesignTemplatePanel.tsx");
-    for (const implementation of ["auditStudioPresentation", "planStudioTemplateApplication"]) {
-      expect(template).toContain(implementation);
-    }
+    expect(template).toContain("planStudioTemplateApplication");
   });
 
   it("mounts recovered import and AI handoffs in the real canvas host", () => {

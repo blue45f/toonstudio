@@ -51,10 +51,7 @@ NODE
 
 run_core() {
   typecheck_group foundation \
-    apps/web/src/domains/creator/project/analytics.ts \
     apps/web/src/domains/creator/storage/archive-manifest.ts \
-    apps/web/src/domains/creator/project/automation-recipe.ts \
-    apps/web/src/domains/creator/workspace/presentation-layout.ts \
     apps/web/src/domains/creator/workspace/production-pipeline.ts
 
   typecheck_group assets \
@@ -95,8 +92,6 @@ run_core() {
     apps/web/src/domains/creator/project/template-system.ts
 
   typecheck_group media \
-    apps/web/src/domains/creator/timeline/voice-motion.ts \
-    apps/web/src/domains/creator/scene-3d/webtoon-3d-render.ts \
     apps/web/src/domains/creator/workspace/webtoon-quality.ts
 
   typecheck_group suite \
@@ -109,18 +104,15 @@ run_core() {
     --cache --cache-strategy content \
     --cache-location ".cache/ci/toonstudio/${track}/eslint/.eslintcache" \
     apps/web/src/domains/creator/ai/studio-ai-project-handoff.ts \
-    apps/web/src/domains/creator/project/analytics.ts \
     apps/web/src/domains/creator/storage/archive-manifest.ts \
     apps/web/src/domains/creator/assets/asset-passport.ts \
     apps/web/src/domains/creator/assets/asset-provider.ts \
-    apps/web/src/domains/creator/project/automation-recipe.ts \
     apps/web/src/domains/creator/export/export-preflight.ts \
     apps/web/src/domains/creator/lettering/font-audit.ts \
     apps/web/src/domains/creator/localization/localization-project-store.ts \
     apps/web/src/domains/creator/localization/localization-workflow.ts \
     apps/web/src/domains/creator/assets/marketplace-submission.ts \
     apps/web/src/domains/creator/project/plugin-registry.ts \
-    apps/web/src/domains/creator/workspace/presentation-layout.ts \
     apps/web/src/domains/creator/workspace/production-pipeline.ts \
     apps/web/src/domains/creator/project/project-diagnostic-source-store.ts \
     apps/web/src/domains/creator/project/project-diagnostics.ts \
@@ -142,8 +134,6 @@ run_core() {
     apps/web/src/domains/creator/planning/story-bible.ts \
     apps/web/src/domains/creator/planning/storyboard-planner.ts \
     apps/web/src/domains/creator/project/template-system.ts \
-    apps/web/src/domains/creator/timeline/voice-motion.ts \
-    apps/web/src/domains/creator/scene-3d/webtoon-3d-render.ts \
     apps/web/src/domains/creator/workspace/webtoon-quality.ts
 
   pnpm exec vitest run \
@@ -152,7 +142,6 @@ run_core() {
     apps/web/src/domains/creator/storage/archive-manifest.test.ts \
     apps/web/src/domains/creator/assets/asset-passport.test.ts \
     apps/web/src/domains/creator/assets/asset-provider.test.ts \
-    apps/web/src/domains/creator/project/automation-recipe.test.ts \
     apps/web/src/domains/creator/export/export-preflight.test.ts \
     apps/web/src/domains/creator/lettering/font-audit.test.ts \
     apps/web/src/domains/creator/localization/localization-project-store.test.ts \

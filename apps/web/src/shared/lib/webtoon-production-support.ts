@@ -178,7 +178,7 @@ export const WEBTOON_PRODUCTION_STAGE_SUPPORT: readonly WebtoonProductionStageSu
     inputKo: "공개 결과·오류 제보·독자 반응·편집 피드백·제작 지표",
     handoffKo: "즉시 수정·다음 회차 개선·장기 참고를 구분한 회고를 다음 제작 주기에 반영해요.",
     reworkRiskKo: "모든 반응을 즉시 스토리에 반영하면 비축분과 장기 플롯이 흔들려요.",
-    conveniencesKo: ["성과와 공개 후 데이터를 프로젝트에서 확인", "오류 수정과 일반 의견을 검토 흐름에서 분리", "개선 항목을 다음 회차 계획으로 연결"],
+    conveniencesKo: ["공개한 뒤의 조회와 반응을 성과 화면에서 확인", "오류 수정과 일반 의견을 검토 흐름에서 분리", "개선 항목을 다음 회차 계획으로 연결"],
     readinessChecksKo: ["즉시 수정할 오류를 따로 분류했다", "다음 회차에 반영할 개선만 선택했다", "장기 플롯 변경은 별도 편집 검토로 남겼다"],
     actions: [projectAction("analytics", "export", "analytics", "공개 후 성과", "Analytics"), projectAction("feedback-comments", "review", "comments", "피드백 분류", "Feedback review"), projectAction("next-episode", "story", "episodes", "다음 회차 계획", "Next episode")],
   },

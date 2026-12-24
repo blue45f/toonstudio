@@ -413,12 +413,8 @@ function SharedReview({ projectId, locale }: Pick<ProjectWorkflowProps, "project
 
 /** 기능 모음이 그 화면의 할 일 자체인 곳. 나머지에서는 접힌 도구 안에 둔다. */
 const SUITE_FIRST_VIEWS: Partial<Readonly<Record<StudioProjectSection, readonly string[]>>> = {
-  overview: ["activity"],
   story: ["overview", "script", "relations"],
-  production: ["board", "pipeline", "calendar", "workload", "renders"],
-  assets: ["project", "installed"],
-  export: ["analytics"],
-  settings: ["automation", "defaults"],
+  production: ["board", "pipeline", "calendar", "workload"],
 };
 
 function LazyPanel({ locale, children }: { readonly locale: "ko" | "en"; readonly children: ReactNode }) {
@@ -439,6 +435,8 @@ function viewPanel({ projectId, section, view, locale }: ProjectWorkflowProps): 
     );
   }
   if (section === "export") {
+    // 성과는 실제 수치를 모으는 화면이 따로 있다. 본문을 비우면 셸이 그리로 가는 칸을 놓는다.
+    if (view === "analytics") return null;
     return (
       <>
         {view === "packages" ? (
@@ -451,7 +449,8 @@ function viewPanel({ projectId, section, view, locale }: ProjectWorkflowProps): 
       </>
     );
   }
-  if (key === "production/documents") return <StudioProjectDocumentsPanel key={projectId} projectId={projectId} locale={locale} />;
+  if (key === "production/documents" || key === "overview/activity") return <StudioProjectDocumentsPanel key={projectId} projectId={projectId} locale={locale} />;
+  if (key === "production/renders") return <StudioProductionToolchainPanel key={projectId} projectId={projectId} view="renders" />;
   if (key === "overview/intelligence") return <LazyPanel locale={locale}><StudioCreatorIntelligencePanel projectId={projectId} locale={locale} /></LazyPanel>;
   if (key === "story/localization") return <LazyPanel locale={locale}><StudioLocalizationPanel projectId={projectId} locale={locale} /></LazyPanel>;
   if (key === "assets/series") return <StudioSeriesKitPanel projectId={projectId} locale={locale} />;
@@ -610,7 +609,7 @@ function SectionWorkflow({
             )}
           </summary>
           <div className="space-y-4 border-t border-line p-3 sm:p-4">
-            <StudioProductionToolchainPanel projectId={projectId} view={view} />
+            {view === "pipeline" ? <StudioProductionToolchainPanel projectId={projectId} view="pipeline" /> : null}
             <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
               <StudioKaistoryProductionWorkbench projectId={projectId} />
             </Suspense>

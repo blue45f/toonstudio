@@ -92,13 +92,7 @@ const domainFiles = [
   "apps/web/src/domains/creator/planning/story-bible.ts",
   "apps/web/src/domains/creator/planning/storyboard-planner.ts",
   "apps/web/src/domains/creator/workspace/production-pipeline.ts",
-  "apps/web/src/domains/creator/workspace/webtoon-quality.ts",
-  "apps/web/src/domains/creator/scene-3d/webtoon-3d-render.ts",
-  "apps/web/src/domains/creator/timeline/voice-motion.ts",
   "apps/web/src/domains/creator/project/template-system.ts",
-  "apps/web/src/domains/creator/workspace/presentation-layout.ts",
-  "apps/web/src/domains/creator/project/analytics.ts",
-  "apps/web/src/domains/creator/project/automation-recipe.ts",
   "apps/web/src/domains/creator/planning/series-kit.ts",
   "apps/web/src/domains/creator/localization/localization-workflow.ts",
   "apps/web/src/domains/creator/review/review-workflow.ts",
@@ -142,18 +136,13 @@ requireText("apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPa
 
 requireText("apps/web/src/domains/creator/studio-shell/StudioProjectFeatureSuitePanel.tsx", [
   /planStudioStoryboard/u,
+  /analyzeStudioStoryContinuity/u,
   /analyzeStudioProductionPipeline/u,
-  /analyzeStudioWebtoonQuality/u,
-  /planStudioWebtoon3dRender/u,
-  /planStudioVoiceRegeneration/u,
   /StudioProjectDesignTemplatePanel/u,
-  /aggregateStudioAnalytics/u,
-  /planStudioAutomationRecipe/u,
 ]);
 
 requireText("apps/web/src/domains/creator/studio-shell/StudioProjectDesignTemplatePanel.tsx", [
   /planStudioTemplateApplication/u,
-  /auditStudioPresentation/u,
 ]);
 
 requireText("apps/web/src/domains/creator/project/project-view-destinations.ts", [

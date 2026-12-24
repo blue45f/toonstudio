@@ -18,7 +18,6 @@ import {
   Presentation,
   Settings,
   Users,
-  Wand2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -190,14 +189,13 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
     eyebrow: "PROJECT SETTINGS",
     title: { ko: "작품과 팀의 기본 규칙을 관리하세요.", en: "Manage project and team defaults." },
     description: {
-      ko: "이름·템플릿·제작 단계·권한·자동 버전과 기본 출력 목적을 설정해요.",
-      en: "Configure name, templates, production stages, permissions, automatic versions and export defaults.",
+      ko: "공개 등급과 팀 권한, 보관과 삭제를 정해요.",
+      en: "Set the audience rating and team permissions, or archive and delete the project.",
     },
     icon: Settings,
     actions: [
       action(Settings, "프로젝트 정보", "Project information", "작품명·설명·대표 이미지와 기본 규격을 관리해요.", "Manage title, description, cover image and default specifications.", (id) => projectViewHref(id, "settings", "general")),
       action(Users, "팀·권한", "Team & permissions", "역할과 편집·검토·게시 권한을 관리해요.", "Manage roles and edit, review and publish permissions.", (id) => queryHref("/studio/share", { scope: `work:${id}` })),
-      action(Wand2, "자동화", "Automation", "자동 버전·작업 단계·출력 규칙을 설정해요.", "Configure automatic versions, workflow stages and export rules.", (id) => projectViewHref(id, "settings", "automation")),
       action(MoreHorizontal, "보관·삭제", "Archive & delete", "복구 가능한 상태로 보관하거나 휴지통으로 이동해요.", "Archive safely or move the project to trash with recovery available.", (id) => projectViewHref(id, "settings", "archive")),
     ],
   },

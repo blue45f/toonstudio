@@ -73,7 +73,7 @@ const PRESETS: readonly {
 /** 떠 있는 요소 정의(`studio-shell-floating-layout.ts`)는 한국어만 갖고 있어 영어 이름·설명을 여기서 짝 짓는다. */
 const VISIBILITY_COPY_EN: Readonly<Record<StudioShellFloatingVisibilityId, { label: string; description: string; safety?: string }>> = {
   "workspace-switcher": { label: "Workspace · webtoon/drawing", description: "Top bar that switches the current document workspace" },
-  "document-tools": { label: "Document tools", description: "Opens per-document helpers such as manuscript tools and design checks" },
+  "document-tools": { label: "Document tools", description: "Opens per-document helpers such as storyboard planning, translation and review" },
   "draft-save-status": { label: "Save status · draft save center", description: "Device checkpoints, server autosave and revision state", safety: "Shows automatically when saving fails or recovery needs attention." },
   "drawing-options": { label: "Drawing options", description: "Bottom bar for brush, eraser, shape, size and opacity" },
   "drawing-input": { label: "Pen input center", description: "Opens pen and touch diagnostics and per-task tuning" },
