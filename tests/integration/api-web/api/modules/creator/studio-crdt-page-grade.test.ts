@@ -2,17 +2,26 @@ import { materializeStudioAuthoringFromCrdt } from "@toonstudio/contracts/studio
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
+import { assertStudioAuthoringReader } from "../../../../../../apps/api/src/modules/creator/studio-authoring-reader";
 import { hasValidStudioCrdtRootSchema } from "../../../../../../apps/api/src/modules/creator/studio-crdt-root-schema";
+import { applyStudioCrdtBg3dReaderUpdate, studioCrdtBg3dReaderMetadata } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-bg3d-reader-fence";
 import { StudioCrdtDocument } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { asStudioCrdtDocumentHost } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document-host";
 import { reconcileStudioCrdtSceneGraphPages } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-bridge";
+import { STUDIO_CRDT_READER_CAPABILITIES } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-reader-capability";
 import { publishStudioCrdtSceneGraphDiff } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-scene-publisher";
 import { createStudioCrdtTransitionPublisher } from "../../../../../../apps/web/src/domains/creator/studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher";
+
+import { MemoryStudioCrdtRepository, service, services } from "./studio-crdt.service.test-support";
 
 import type { StudioCrdtSceneGraphRuntime } from "../../../../../../apps/web/src/domains/creator/live/StudioLiveCollaborationProvider";
 import type { PageState } from "../../../../../../apps/web/src/domains/creator/project/page-state";
 import type { El } from "../../../../../../apps/web/src/domains/creator/studio-element-model";
 
+const WORK = "work-page-grade";
+const READER = "studio-crdt-page-grade-v1";
+const OLD_READERS = STUDIO_CRDT_READER_CAPABILITIES.filter((reader) => reader !== READER);
+const required = { requiredReaderCapabilities: [READER] };
 const GRADE = { brightness: 1.2, contrast: 0.8, saturation: 1.5, hue: -30, sepia: 0.2, grayscale: 0, vignette: 0.4 };
 const page = (extra: Partial<PageState> = {}): PageState => ({ id: "page-1", elements: [], bg: "#ffffff", bgGrad: null, canvasH: 1080, ...extra });
 
@@ -47,8 +56,9 @@ function savedAgain(document: StudioCrdtDocument, saved: readonly PageState[]): 
   return materializeStudioAuthoringFromCrdt({ baseline: { version: 2, pagesList: saved }, doc });
 }
 
-afterEach(() => {
+afterEach(async () => {
   for (const document of documents.splice(0)) document.destroy();
+  await Promise.all(services.splice(0).map((instance) => instance.onModuleDestroy()));
 });
 
 describe("함께 편집하는 페이지의 색보정", () => {
@@ -101,5 +111,55 @@ describe("함께 편집하는 페이지의 색보정", () => {
       expect(written).toContain("prop:bg");
       expect(written.filter((key) => key.endsWith(":grade"))).toEqual([]);
     }
+    expect(studioCrdtBg3dReaderMetadata(document)).toEqual({});
+  });
+});
+
+describe("색보정을 모르는 옛 편집기", () => {
+  it("모르는 칸이 하나라도 있으면 그 페이지를 통째로 읽지 못한다", () => {
+    const document = sharedByOldEditor();
+    expect(document.getPages().map(({ id }) => id)).toEqual(["page-1"]);
+    // 지금 편집기가 모르는 칸으로 대신 확인한다. 옛 편집기에는 색보정이 그런 칸이다.
+    asStudioCrdtDocumentHost(document).doc.getMap("studio-page:page-1").set("prop:later", GRADE);
+    expect(document.getPages()).toEqual([]);
+  });
+
+  it("공유 기록에 색보정이 적힌 뒤에는 읽을 줄 아는 편집기와만 주고받고, 지운 뒤에도 그 조건을 지킨다", async () => {
+    const local = sharedByOldEditor(), remote = new StudioCrdtDocument();
+    documents.push(remote);
+    const api = service(new MemoryStudioCrdtRepository());
+    const write = (readerCapabilities?: readonly string[]) =>
+      api.applyUpdateBytes({ workId: WORK, updateId: crypto.randomUUID(), actorUserId: "editor", data: local.encodeStateAsUpdate(), readerCapabilities });
+    const receive = async () => {
+      const sync = await api.syncBytes(WORK, remote.encodeStateVector(), STUDIO_CRDT_READER_CAPABILITIES);
+      const application = { isActive: () => true, apply: () => remote.applyUpdate(sync.update) };
+      if (sync.requiredReaderCapabilities) expect(() => applyStudioCrdtBg3dReaderUpdate(remote, sync.update, {}, WORK, true, application)).toThrow("최신 편집기");
+      await applyStudioCrdtBg3dReaderUpdate(remote, sync.update, sync, WORK, true, application);
+      return opened(remote, []);
+    };
+    await write(OLD_READERS);
+    expect((await api.syncBytes(WORK, null, OLD_READERS)).requiredReaderCapabilities).toBeUndefined();
+
+    publishStudioCrdtSceneGraphDiff(local, [page()], [page({ grade: GRADE })]);
+    expect(studioCrdtBg3dReaderMetadata(local)).toMatchObject(required);
+    await expect(write(OLD_READERS)).rejects.toMatchObject(required);
+    await write(STUDIO_CRDT_READER_CAPABILITIES);
+    await expect(api.syncBytes(WORK, null, OLD_READERS)).rejects.toMatchObject(required);
+    expect(await receive()).toEqual([page({ grade: GRADE })]);
+
+    publishStudioCrdtSceneGraphDiff(local, [page({ grade: GRADE })], [page()]);
+    await write(STUDIO_CRDT_READER_CAPABILITIES);
+    await expect(api.syncBytes(WORK, null, OLD_READERS)).rejects.toMatchObject(required);
+    expect(await receive()).toEqual([page()]);
+  });
+
+  it("색보정을 지웠다는 표시만 있는 기록과, 색보정이 든 저장본은 옛 편집기도 그대로 연다", async () => {
+    const document = sharedByOldEditor();
+    publishStudioCrdtSceneGraphDiff(document, [page({ grade: GRADE })], [page()]);
+    const api = service(new MemoryStudioCrdtRepository());
+    await api.applyUpdateBytes({ workId: WORK, updateId: crypto.randomUUID(), actorUserId: "editor", data: document.encodeStateAsUpdate(), readerCapabilities: OLD_READERS });
+    expect((await api.syncBytes(WORK, null, OLD_READERS)).requiredReaderCapabilities).toBeUndefined();
+    // 저장본의 색보정은 처음부터 모든 편집기가 읽고 그렸다.
+    expect(() => assertStudioAuthoringReader({ pagesList: [page({ grade: GRADE })] }, OLD_READERS)).not.toThrow();
   });
 });

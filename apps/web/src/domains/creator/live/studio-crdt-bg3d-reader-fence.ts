@@ -127,7 +127,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
   const candidateAuthoring = authoringReaders(host.doc).length > 0 || host.doc.store.pendingStructs !== null
     || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
     || incomingItems.some((item) => item instanceof Y.Item && (
-      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath)$/.test(item.parentSub ?? "")
+      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath|grade)$/.test(item.parentSub ?? "")
       || studioCrdtLetteringReader(item.parentSub) !== null
       || item.parentSub === null && item.content.getContent().some((value) => value !== null
         && typeof value === "object" && ("generatorVersion" in value || "vertices" in value))));

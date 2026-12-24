@@ -5,12 +5,14 @@ import { isStudioPrintFrames } from "./studio-print-frame";
 import { parseStudioProceduralSvgSource, parseStudioProceduralSvgRenderUri, STUDIO_PROCEDURAL_SVG_CAPABILITY } from "./studio-procedural-svg";
 
 export const STUDIO_PRINT_GUIDE_CAPABILITY = "print-guide.v1";
+/** 공유 기록에 적힌 페이지 색보정을 읽는 편집기가 알리는 기능 이름. */
+export const STUDIO_CRDT_PAGE_GRADE_CAPABILITY = "studio-crdt-page-grade-v1";
 
 /** 편집기가 알리고 서버가 확인하는 읽기 기능. 서버가 이 순서로 방송할 방을 고르므로 새 기능은 끝에 적는다. */
 export const STUDIO_AUTHORING_READER_CAPABILITIES = [
   STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_AUTHORING_GEOMETRY_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, STUDIO_COMPOSITE_FOLDER_CAPABILITY,
   STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_TEXT_BOX_CAPABILITY,
-  STUDIO_PRINT_GUIDE_CAPABILITY,
+  STUDIO_PRINT_GUIDE_CAPABILITY, STUDIO_CRDT_PAGE_GRADE_CAPABILITY,
 ] as const;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -70,6 +72,8 @@ export function studioAuthoringCrdtReaders(doc: AuthoringCrdtDocument, decodePen
     if (key === "base:compositePath" || key === "prop:compositePath") required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
     if (key === "base:printFrames" || key === "prop:printFrames" || key === "unset:printFrames"
       || ((key === "base:drawingAssist" || key === "prop:drawingAssist") && ellipseRulers(value).length > 0)) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);
+    // 옛 편집기는 공유 기록에 모르는 칸이 있으면 그 페이지를 통째로 읽지 못한다. 저장본의 색보정은 원래 읽으므로 저장본에는 요구하지 않는다.
+    if (key === "base:grade" || key === "prop:grade") required.add(STUDIO_CRDT_PAGE_GRADE_CAPABILITY);
     if (key === null && record(value) && value.generatorVersion === 1
       && ["bubble", "merged-bubble", "character"].includes(String(value.kind))) required.add(STUDIO_PROCEDURAL_SVG_CAPABILITY);
   };
