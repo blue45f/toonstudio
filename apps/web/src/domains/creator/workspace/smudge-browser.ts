@@ -9,6 +9,7 @@ import {
   loadStudioRetouchSourceImage,
   studioRetouchSourceDimensions,
 } from "./retouch-browser";
+import { cropRetouchTip, type RetouchTip } from "./retouch-tip";
 import { smudgeReadMargin } from "./smudge-path";
 import { runStudioSmudgeWorker } from "./smudge-worker-client";
 
@@ -32,6 +33,7 @@ export { getStudioSmudgeStrokeMixOptions } from "../brush/studio-smudge-mix-sett
  *   원본(비반전) 방향으로 되돌린 뒤 자연 해상도로 스케일해 smudgeStroke 에 넘긴다.
  * @param opts.hardness/mixModel 가장자리 단단함(0..1)·색 섞기 방식 — Worker 요청에 그대로 실어 smudgeStroke
  *   옵션까지 보낸다. 둘 다 생략하면 이전과 같은 요청이다.
+ * @param opts.tip 그림의 원래 크기를 받아 그리기 브러시의 붓끝을 만든다. 생략하면 둥근 붓이다.
  *
  * 스탬프 블렌드 루프(smudgeStroke)는 대형 이미지·긴 스트로크에서 무거운 동기 작업이라
  * Worker로 옮긴다. 선택한 Worker를 사용할 수 없으면 요청을 실패로 닫고 main-thread로 재실행하지 않는다.
@@ -47,6 +49,7 @@ export async function smudgeStrokeImage(
     signal?: AbortSignal;
     hardness?: number;
     mixModel?: SmudgeMixModel;
+    tip?: (width: number, height: number) => RetouchTip;
   },
 ): Promise<string> {
   if (strokePoints.length < 2 || strength <= 0) return src;
@@ -84,6 +87,7 @@ export async function smudgeStrokeImage(
     strength,
     hardness: opts?.hardness,
     mixModel: opts?.mixModel,
+    ...(opts?.tip ? { tip: cropRetouchTip(opts.tip(w, h), region.x, region.y) } : {}),
   }, { executionMode: "worker", signal: opts?.signal });
 
   // ImageData 생성자는 ArrayBuffer 백업 뷰만 받는다 — postMessage 전송은 항상 진짜

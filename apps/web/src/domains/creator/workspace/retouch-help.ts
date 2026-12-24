@@ -56,7 +56,7 @@ export const STUDIO_RETOUCH_TOOL_HELP: Readonly<
       COMMON_TARGET_STEP,
       {
         title: "색 밀기 켜기",
-        body: "색 밀어 섞기를 켠 뒤 크기와 밀기 강도를 맞춰요.",
+        body: "색 밀어 섞기를 켠 뒤 크기와 밀기 강도를 맞춰요. ‘브러시 모양’에서 그리기 브러시의 붓끝으로 바꿀 수 있어요.",
       },
       {
         title: "드래그하고 확인",
@@ -75,7 +75,7 @@ export const STUDIO_RETOUCH_TOOL_HELP: Readonly<
       COMMON_TARGET_STEP,
       {
         title: "칠할 색과 섞임 맞추기",
-        body: "현재 색을 고른 뒤 칠하는 양, 바닥색 섞기, 색 줍기를 조절해요.",
+        body: "현재 색을 고른 뒤 칠하는 양, 바닥색 섞기, 색 줍기를 조절해요. ‘브러시 모양’에서 그리기 브러시의 붓끝으로 바꿀 수 있어요.",
       },
       {
         title: "섞어 칠하고 확인",
@@ -94,7 +94,7 @@ export const STUDIO_RETOUCH_TOOL_HELP: Readonly<
       COMMON_TARGET_STEP,
       {
         title: "원하는 결과 고르기",
-        body: "밝게(닷지), 어둡게(번), 채도(스펀지) 중 하나를 고르고 효과 강도는 낮게 시작하세요.",
+        body: "밝게(닷지), 어둡게(번), 채도(스펀지) 중 하나를 고르고 효과 강도는 낮게 시작하세요. ‘브러시 모양’에서 그리기 브러시의 붓끝으로 바꿀 수 있어요.",
       },
       {
         title: "약하게 겹쳐 칠하기",
