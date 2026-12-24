@@ -111,6 +111,21 @@ function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): S
   };
 }
 
+async function leaveStudioDraftsOut<Result>(run: () => Promise<Result>): Promise<Result> {
+  excluding += 1;
+  announce();
+  try {
+    return await run();
+  } finally {
+    excluding -= 1;
+    announce();
+  }
+}
+
+/** 묻지 않고 이미 고른 대로 한다. 물음보다 위에 뜨는 창에서 쓰며, 그 창이 밑그림이 나가는지 알린다. */
+export const exportAsStudioDraftChoice = <Result>(run: () => Promise<Result>): Promise<Result> =>
+  (choice === "exclude" ? leaveStudioDraftsOut(run) : run());
+
 /** 고르지 않고 창을 닫았다는 답. 아무것도 내보내지 않았고 다음에 다시 묻는다. */
 export const STUDIO_DRAFT_EXPORT_DISMISSED: unique symbol = Symbol("studio-draft-export-dismissed");
 
@@ -130,13 +145,5 @@ export async function exportWithStudioDraftChoice<Result>(
     excludes = answer === "confirm";
     if (!readersSeeIt) setStudioDraftExportChoice(excludes ? "exclude" : "include");
   }
-  if (!excludes) return run();
-  excluding += 1;
-  announce();
-  try {
-    return await run();
-  } finally {
-    excluding -= 1;
-    announce();
-  }
+  return excludes ? leaveStudioDraftsOut(run) : run();
 }

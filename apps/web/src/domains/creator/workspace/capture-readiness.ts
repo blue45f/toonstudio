@@ -20,6 +20,7 @@ import {
   waitForStudioRasterImagePresentations,
   type StudioRasterImagePresentationIdentity,
 } from "../render/studio-raster-image-presentation";
+import { studioExportedPage, type StudioDraftExportPage } from "../export/studio-draft-export";
 import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 
 import { waitForStudioCaptureImages, type StudioCaptureMissingImages } from "./capture-missing-images";
@@ -166,6 +167,11 @@ export function flushStudioDocumentInkForExport(document: StudioDocumentInkReadi
   return assertSettled;
 }
 
+/** 내보낼 것만 본다. 밑그림을 빼는 동안에는 빠질 밑그림이 고장 나 있어도 기다리거나 막지 않는다. */
+const exported = (document: unknown): unknown =>
+  (isRecord(document) && Array.isArray(document.elements) ? studioExportedPage(document as unknown as StudioDraftExportPage) : document);
+const elementsOf = (document: unknown): readonly unknown[] => (isRecord(document) && Array.isArray(document.elements) ? document.elements : []);
+
 function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
   pageId: string,
   document: StudioCaptureDocumentReadiness<TPage>,
@@ -183,7 +189,7 @@ function prepareDocumentCapture<TPage extends StudioCaptureDocumentPage>(
   const page = projection?.projected ?? original;
   return {
     page,
-    sources: collectStudioCaptureAssetSources(page, master),
+    sources: collectStudioCaptureAssetSources(exported(page), exported(master)),
     assertCurrent() {
       assertInkSettled();
       if (document.pagesHistoryRef.current !== history || document.pagesHiRef.current !== historyIndex || (projection && !projection.isCurrent())) {
@@ -596,8 +602,7 @@ export async function waitForStudioCaptureReady<
       observed.assetCount = sources.length;
       const drawnElements = () => {
         const page = document?.page ?? options.sourcePage;
-        if (!page) return [];
-        return [...page.elements, ...(!page.hideMaster && isRecord(master) && Array.isArray(master.elements) ? master.elements : [])];
+        return page ? [...elementsOf(exported(page)), ...(page.hideMaster ? [] : elementsOf(exported(master)))] : [];
       };
       const assertCurrent = () => {
         throwIfAborted(operationSignal);

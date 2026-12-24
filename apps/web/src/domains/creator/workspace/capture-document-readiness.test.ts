@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { exportWithStudioDraftChoice, setStudioDraftExportChoice } from "../export/studio-draft-export";
 import { downloadBlob } from "../export/studio-export";
 import { createStudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
 import { waitForStudioCaptureReady } from "./capture-readiness";
@@ -17,7 +18,7 @@ vi.mock("../export/studio-export", async (importOriginal) => ({
 }));
 
 beforeEach(() => { vi.clearAllMocks(); });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); setStudioDraftExportChoice("ask"); });
 
 function editor() {
   const originalPage = { id: "page-1", canvasH: 1080, elements: [] as { id: string; src?: string }[] };
@@ -86,6 +87,26 @@ describe("document capture includes accepted deferred ink", () => {
     ]);
     expect(state.originalPage.elements).toEqual([]);
     expect(onReady).toHaveBeenCalledExactlyOnceWith(state.document.pagesHistoryRef.current[1]![0]);
+  });
+
+  it("밑그림을 빼고 내보내는 동안에는 빠질 밑그림의 그림과 옛 안료 획이 내보내기를 막지 않는다", async () => {
+    const state = editor();
+    const oldPigment = { brushEnginePrograms: { material: { version: 1, slots: { pigment: "pigment-mixbox" } } } };
+    const page = { ...state.originalPage, elements: [
+      { id: "ink", type: "image", src: "blob:ink" }, { id: "broken-trace", type: "image", src: "blob:broken", layerRole: "rough" },
+      { id: "old-sketch", type: "draw", kind: "freehand", layerRole: "rough", ...oldPigment },
+    ] };
+    state.document.pendingStrokeCommitsRef.current = null;
+    state.document.pagesHistoryRef.current = [[page]] as never;
+    state.document.master = { elements: [{ id: "shared-sketch", src: "blob:shared-sketch", layerRole: "storyboard" }] as never };
+    state.preloadImage.mockImplementation(async (src) => { if (src !== "blob:ink") throw new Error(`${src} 없음`); return undefined; });
+
+    setStudioDraftExportChoice("exclude");
+    await expect(waitForStudioCaptureReady(state.options)).rejects.toThrow();
+    state.preloadImage.mockClear();
+    const stage = await exportWithStudioDraftChoice(1, () => waitForStudioCaptureReady(state.options));
+    expect(stage).toBe(state.targetStage);
+    expect(state.preloadImage.mock.calls.map(([source]) => source)).toEqual(["blob:ink"]);
   });
 
   it.each(["drawing", "transport"] as const)("does not flush or capture while %s owns the active gesture", async (owner) => {

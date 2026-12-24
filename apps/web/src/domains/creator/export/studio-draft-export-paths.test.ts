@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuickActionsAndExportSlice, type QuickActionsAndExportSliceDeps } from "../cuttoon-editor/slices/useQuickActionsAndExportSlice";
 import { isEffectivelyHidden } from "../layer/layers";
 import { setStudioDestructiveConfirmPresenter } from "../workspace/destructive-action-preview";
-import { getStudioDraftExportChoice, setStudioDraftExportChoice } from "./studio-draft-export";
+import { exportAsStudioDraftChoice, getStudioDraftExportChoice, setStudioDraftExportChoice } from "./studio-draft-export";
 
 import type { PageState } from "../project/page-state";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
@@ -67,10 +67,10 @@ function slice(known: Record<string, unknown> = {}): unknown {
 function openEditor() {
   const stage = { width: () => 720, height: () => 100, findOne: () => null, batchDraw: () => {} };
   const captureReadyStageForPage = async (target: PageState, onReady?: (ready: PageState) => void) => { onReady?.(target); return stage; };
-  const deps = (autosaveKey: string) => ({
+  const deps = (autosaveKey: string, pages: readonly PageState[]) => ({
     editorNavigationCrdtSlice: slice({
       autosaveKey,
-      pages: [first, second], activePage: first, currentPageId: "first", master, masterEditMode: false, location: { pathname: "/", search: "" },
+      pages, activePage: first, currentPageId: "first", master, masterEditMode: false, location: { pathname: "/", search: "" },
       t: (_key: string, fallback: string) => fallback, appSettings: { shortcuts: {} }, collaborationAccessRef: { current: { accessGeneration: 0 } },
       writerRoom: { stages: { "episode-outline": { title: "" } } },
     }),
@@ -87,8 +87,13 @@ function openEditor() {
     canvasInsertionSlice: slice(), layerMaskSlice: slice(), stagePointerBindingSlice: slice(), documentAndLayerToolsSlice: slice({ captureReadyStageForPage }),
     rasterFilterDialogSlice: slice(), mainMenuSlice: slice({ studioMainMenuActions: {}, studioMainMenuSurfaceActions: {} }), forwardSlots: slice(),
   }) as unknown as QuickActionsAndExportSliceDeps;
-  const { result, rerender } = renderHook(({ work }) => useQuickActionsAndExportSlice(deps(work)), { initialProps: { work: "first" } });
-  return { exports: (): StudioArtistExports => result.current.artistExports, openWork: (work: string) => rerender({ work }) };
+  const { result, rerender } = renderHook(({ work, pages }) => useQuickActionsAndExportSlice(deps(work, pages)), { initialProps: { work: "first", pages: [first, second] } });
+  return {
+    exports: (): StudioArtistExports => result.current.artistExports,
+    openWork: (work: string) => rerender({ work, pages: [first, second] }),
+    /** 같은 작품 화면에서 페이지가 바뀌었다. */
+    showPages: (pages: PageState[]) => rerender({ work: "first", pages }),
+  };
 }
 
 /** 내보낸 뒤 형식을 만드는 코드가 받은 레이어. 시험 환경에는 그림 인코더가 없으므로 그 뒤의 실패는 보지 않는다. */
@@ -177,6 +182,28 @@ describe("형식마다 밑그림이 나가는지", () => {
     expect(getStudioDraftExportChoice()).toBe("exclude");
     editor.openWork("second");
     expect(getStudioDraftExportChoice()).toBe("ask");
+  });
+
+  it("작품이 그대로여도 프로젝트 파일을 열어 페이지가 모두 바뀌면 다시 묻고, 고치거나 지우기만 하면 묻지 않는다", () => {
+    const editor = openEditor();
+    setStudioDraftExportChoice("exclude");
+    editor.showPages([{ ...first, elements: [] }]);
+    editor.showPages([{ ...first, elements: [] }, { ...second, id: "added" }]);
+    editor.showPages([{ ...second, id: "added" }]);
+    expect(getStudioDraftExportChoice()).toBe("exclude");
+    editor.showPages([{ ...first, id: "another-file" }]);
+    expect(getStudioDraftExportChoice()).toBe("ask");
+  });
+
+  it("물음보다 위에 뜨는 색상 확인 창은 묻지 않고 이미 고른 대로 찍는다", async () => {
+    const ask = vi.fn(() => true);
+    setStudioDestructiveConfirmPresenter(ask);
+    const proof = () => layersSentBy((exports) => exportAsStudioDraftChoice(() => exports.handleCapturePagesForPreset("current")));
+    setStudioDraftExportChoice("include");
+    expect(await proof()).toEqual(everything);
+    setStudioDraftExportChoice("exclude");
+    expect(await proof()).toEqual(inked);
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it("골라서 저장하는 이미지 원본은 밑그림이어도 그대로 저장한다", async () => {

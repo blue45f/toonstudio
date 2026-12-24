@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCuttoonEditorCanvasColumn } from "../studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn";
-import { exportWithStudioDraftChoice, setStudioDraftExportChoice } from "./studio-draft-export";
+import { exportWithStudioDraftChoice, getStudioDraftExportChoice, setStudioDraftExportChoice } from "./studio-draft-export";
+import { StudioDraftExportOption } from "./StudioDraftExportOption";
 import { StudioExportMenuPanel, type StudioExportMenuPanelProps } from "./StudioExportMenuPanel";
 import { useStudioDraftFreeStage } from "./use-studio-draft-export";
 
@@ -45,7 +46,7 @@ describe("내보내기 창에서 밑그림 고르기", () => {
     openWindow();
     const group = screen.getByRole("group", { name: "보이는 밑그림 2개" });
     expect(group.textContent).toContain("내보내기 전에 한 번 물어봐요");
-    expect(group.textContent).toContain("백업 파일, 그리기 과정 타임랩스, 애니매틱에는 밑그림이 늘 담겨요");
+    expect(group.textContent).toContain("백업 파일, 그리기 과정 타임랩스, 애니매틱, 검토용 그림에는 밑그림이 늘 담겨요");
     for (const name of ["밑그림 빼기", "함께 내보내기"]) expect(screen.getByRole("button", { name }).getAttribute("aria-pressed")).toBe("false");
   });
 
@@ -86,6 +87,15 @@ describe("내보내기 창에서 밑그림 고르기", () => {
     expect(await files[0]!.text()).not.toContain("문이 닫힌다");
   });
 
+  it("페이지에 보이는 밑그림이 없어도 앞서 고른 답이 남아 있으면 바꿀 수 있다", () => {
+    const view = render(<StudioDraftExportOption pages={[{ elements: [] }]} disabled={false} />);
+    expect(view.container.textContent).toBe("");
+    act(() => setStudioDraftExportChoice("exclude"));
+    expect(screen.getByRole("button", { name: "밑그림 빼기" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "함께 내보내기" }));
+    expect(getStudioDraftExportChoice()).toBe("include");
+  });
+
   it("영어 화면에는 한글이 없다", () => {
     useI18n.setState({ lang: "en" });
     openWindow();
@@ -105,7 +115,7 @@ describe("밑그림을 빼고 내보내는 동안의 캔버스", () => {
     const { result } = renderHook(() => useStudioDraftFreeStage(nothing, PAGES[0]!, master));
     expect(result.current).toEqual({ hiddenIds: nothing, masterElements: master });
     let finish: () => void = () => {};
-    let done: Promise<void> = Promise.resolve();
+    let done: Promise<unknown> = Promise.resolve();
     act(() => { done = exportWithStudioDraftChoice(1, () => new Promise<void>((resolve) => { finish = resolve; })); });
     expect([...result.current.hiddenIds]).toEqual(["locally-hidden", "sketch"]);
     expect(result.current.masterElements.map(({ id }) => id)).toEqual(["logo"]);
@@ -128,7 +138,7 @@ describe("밑그림을 빼고 내보내는 동안의 캔버스", () => {
     const hidden = () => [...(viewport.current as StudioCanvasViewportProps).localHiddenElementIds];
     expect(hidden()).toEqual(["locally-hidden"]);
     let finish: () => void = () => {};
-    let done: Promise<void> = Promise.resolve();
+    let done: Promise<unknown> = Promise.resolve();
     act(() => { done = exportWithStudioDraftChoice(1, () => new Promise<void>((resolve) => { finish = resolve; })); });
     expect(hidden()).toEqual(["locally-hidden", "sketch"]);
     expect((viewport.current as StudioCanvasViewportProps).masterRenderEls.map(({ id }) => id)).toEqual(["logo"]);

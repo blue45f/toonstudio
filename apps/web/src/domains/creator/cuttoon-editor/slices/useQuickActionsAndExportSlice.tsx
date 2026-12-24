@@ -3,7 +3,7 @@
 import { preloadStudioAssetToolPopoverBody } from "../../workspace/tool-belt-lazy-ui";
 import { hostErrorText } from "../../status-i18n/studio-host-reason-i18n";
 import { Command } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo } from "react";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioReviewCaptureHost } from "../../review/capture/useStudioReviewCaptureHost";
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
@@ -28,8 +28,9 @@ import { openStudioToolsCompanionForMenu } from "../../workspace/tools-companion
 import { stepStudioViewZoom } from "../../studio-view-controls";
 import type { StudioWillV1PageExportResult } from "../../export/studio-will-v1-export-bridge";
 import { useStudioRasterExportOrchestration } from "../../render/useStudioRasterExportOrchestration";
-import { setStudioDraftExportChoice, studioExportedPage } from "../../export/studio-draft-export";
+import { studioExportedPage } from "../../export/studio-draft-export";
 import { askingAboutStudioDrafts } from "../../export/studio-draft-export-handlers";
+import { useStudioDraftChoicePerManuscript } from "../../export/use-studio-draft-export";
 import type { SvgExportResult } from "../../export/studio-svg-export";
 import type { DrawEl } from "../../studio-element-model";
 import type { StudioInkMlExportResult } from "../../workspace/inkml-interchange";
@@ -615,8 +616,7 @@ export function useQuickActionsAndExportSlice({
       select: selectCommentEditorTarget,
     },
   });
-  // 다른 원고를 열면 다시 묻는다. 앞 원고에서 고른 대로 조용히 빼거나 넣지 않는다.
-  useEffect(() => () => setStudioDraftExportChoice("ask"), [autosaveKey]);
+  useStudioDraftChoicePerManuscript(autosaveKey, pages);
   useLayoutEffect(() => openStudioColoredPage(activePage.id), [activePage.id]);
   const artistExports = askingAboutStudioDrafts({
     ...rasterExportOrchestration, handleCopyToClipboard, executePublishPackageExport, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
