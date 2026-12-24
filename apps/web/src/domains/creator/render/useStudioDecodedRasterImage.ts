@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useState } from "react";
 
 import {
   clearStudioRasterPictureStore,
-  forgetStudioDecodedPicture,
   isStudioRasterPictureReusable,
   isStudioRasterSourceLeased,
   readStudioDecodedPicture,
@@ -22,7 +21,7 @@ function keptState(src: string, reusable: boolean): LoadedImageState | undefined
   return image ? { image, src } : undefined;
 }
 
-/** 원본을 풀어 돌려준다. 조금 전에 푼 그림이면 첫 렌더부터 있고, 움직이는 GIF와 임대 원본은 늘 새로 읽는다. */
+/** 원본을 풀어 돌려준다. 조금 전에 푼 그림이면 첫 렌더부터 있고, 움직이는 GIF와 OPFS 원본은 늘 새로 읽는다. */
 export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean): LoadedImageState | undefined {
   const reusable = !isAnimatedGif && isStudioRasterPictureReusable(src);
   const [loadedImage, setLoadedImage] = useState<LoadedImageState | undefined>(() => keptState(src, reusable));
@@ -59,15 +58,12 @@ export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean)
     im.onerror = () => {
       settled = true;
       if (!active) return;
-      if (reusable) forgetStudioDecodedPicture(src);
-      // 현재 src의 재로딩까지 실패했다면 이전 성공 이미지를 남기지 않는다. 다른 src가 이미
-      // 성공한 뒤 도착한 오래된 error는 그 상태를 지우지 않는다.
+      // 다시 읽기에 실패하면 앞 그림을 남기지 않는다. 다른 src의 늦은 error는 지금 그림을 지우지 않는다.
       setLoadedImage((current) => current?.src === src ? undefined : current);
     };
-    // Canonical linked-3D pass bytes stay in OPFS/CAS. Acquire the shared, verified presentation
-    // lease only for decode/presentation; ordinary sources retain their synchronous assignment
-    // path. The lease owns both the bounded CAS read and the ref-counted Blob URL lifetime.
-    if (isStudioRasterSourceLeased(src)) {
+    // OPFS와 벡터 원본은 검증된 임대로만 읽는다. 읽기 한도와 Blob URL의 수명은 임대가 맡는다.
+    const leased = isStudioRasterSourceLeased(src);
+    if (leased) {
       void import("./studio-raster-source-lease")
         .then(({ acquireStudioRasterSourceLease }) =>
           acquireStudioRasterSourceLease(src, {
@@ -90,7 +86,7 @@ export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean)
           if (active) im.onerror?.(new Event("error"));
         });
     } else {
-      // Cached data/blob URLs can complete in the assignment tick, so handlers are attached first.
+      // 대입과 함께 끝날 수 있어 처리기를 먼저 붙였다.
       im.src = src;
     }
     return () => {
@@ -102,22 +98,24 @@ export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean)
         try {
           im.removeAttribute("src");
         } catch {
-          // A non-DOM Image shim may not expose attributes; dropping handlers and state still fences it.
+          // DOM이 아닌 Image에는 속성이 없을 수 있다.
         }
       };
-      if (reusable && !settled && epoch === studioRasterPictureStoreEpoch()) {
+      if (reusable && !leased && !settled && epoch === studioRasterPictureStoreEpoch()) {
         // GPU 표면이 먼저 페이지를 넘겨받으면 최근 읽기를 이어가되, 보관 한도와 화면 수명에 묶는다.
         let continuing = true;
+        let releasePending: () => void = () => {};
         const finish = () => {
           im.onload = null;
           im.onerror = null;
           continuing = false;
           releasePending();
         };
-        const releasePending = retainStudioPendingPicture(src, () => {
+        releasePending = retainStudioPendingPicture(src, () => {
           finish();
           cancelSource();
         });
+        if (!continuing) return; // 새 읽기 자체가 공유 예산을 넘으면 등록 중 취소될 수 있다.
         im.onload = () => {
           if (!continuing) return;
           finish();
