@@ -25,10 +25,9 @@ import { studioTextBaselineShiftPx, type StudioTextDominantBaseline } from "./le
 import { readStudioTextBoxStyleFromElement, type StudioTextBoxStyle } from "./lettering/studio-text-box-style";
 import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
 import { getTextShapeFlowState, type TextFlowShapeOption } from "./lettering/studio-text-shape-flow";
-import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls";
 import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
 import { StudioGlyphRatioControls, StudioTextBackgroundControls } from "./lettering/StudioTextBoxControls";
-import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
+import { StudioTextPartControls } from "./lettering/StudioTextPartControls";
 import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./workspace/brand-kit";
 import {
@@ -235,6 +234,7 @@ export function StudioInspectorTypographySection({
           </div>
         </div>
         <StudioGlyphRatioControls style={textBoxStyle} disabled={shapeFlowLinked} onChange={patchTextBox} />
+        <StudioTextPartControls key={selected.id} el={selected} onChange={(patch) => patchEl(selected.id, patch)} />
       </StudioInspectorSection>
 
       {text ? (
@@ -490,16 +490,6 @@ export function StudioInspectorTypographySection({
           <StudioTextStylePresetControls
             text={text}
             onApply={(patch) => patchEl(text.id, patch as Partial<El>)}
-          />
-          <StudioTextRangeFormatControls
-            key={`range:${text.id}`}
-            text={text}
-            onChange={(rangeFormats) => patchEl(text.id, { rangeFormats } as Partial<El>)}
-          />
-          <StudioGlyphOffsetControls
-            key={text.id}
-            text={text}
-            onChange={(glyphOffsets) => patchEl(text.id, { glyphOffsets } as Partial<El>)}
           />
 
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
