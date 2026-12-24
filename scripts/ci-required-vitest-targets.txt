@@ -389,6 +389,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-bundle-release.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-bundle-theme-packs.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-application.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-framing.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-camera-history-transition.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-input.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-shot-scope.test.ts
@@ -407,6 +408,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-distance-style-contract.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom-input.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-draft-session.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-metric-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.ai-use.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.delete.test.ts
@@ -436,6 +438,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-lens-composition.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lens-shift-pipeline.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-local-light-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-local-lights.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-location-change.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lt-distance-style.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lt-insert-worker-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lt-line-quality.test.ts
@@ -551,6 +554,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes.test.ts
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.test.tsx
+apps/web/src/domains/creator/bg3d/useStudioBg3dLocationChange.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dMaterialEditor.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dModelSurfaceMaterials.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dObjectClipboard.test.tsx
