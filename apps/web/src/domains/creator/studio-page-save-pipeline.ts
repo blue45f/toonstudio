@@ -1,3 +1,4 @@
+import type { StudioDraftExportScope } from "./export/studio-draft-export";
 import { flushSync } from "react-dom";
 import type { StudioScopedPageSaveBindings } from "./team-collab/studio-scoped-page-save-pipeline";
 
@@ -47,8 +48,7 @@ import type { StudioExportStageLike } from "./canvas/studio-stage-handle-types";
 import type { Location, NavigateFunction } from "react-router-dom";
 import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 
-// 저장 DTO 빌더는 첫 화면에 필요 없는 사용자 의도 런타임이라 studio-save-payload 를 정적으로
-// 참조하지 않는다 — 타입은 lazy 로더의 모듈 시그니처에서만 유도해 청크 경계를 그대로 지킨다.
+// 저장 DTO 빌더는 첫 화면에 필요 없는 런타임이므로 lazy 로더의 시그니처로만 타입을 유도해 청크 경계를 지킨다.
 type StudioSavePayloadRuntimeModule = Awaited<ReturnType<typeof loadStudioSavePayloadRuntime>>;
 type StudioSaveDocumentInput = Parameters<
   StudioSavePayloadRuntimeModule["buildStudioSavePayload"]
@@ -152,9 +152,10 @@ export interface StudioPageSavePipelineDeps {
   readonly openWorkMetadataStep: (status: "published" | "draft") => void;
   readonly clearPendingSaveIntent: () => void;
   /** 저장하면 독자에게 바로 보일 때만 있다. 보이는 밑그림을 뺄지 묻고, 답한 대로 `save`를 부른다. 창을 닫으면 부르지 않는다. */
-  readonly askAboutDrafts?: (pages: readonly PageState[], save: () => Promise<void>) => Promise<void>;
+  readonly askAboutDrafts?: (pages: readonly PageState[], save: (scope: StudioDraftExportScope) => Promise<void>) => Promise<void>;
+  readonly draftScope?: StudioDraftExportScope;
   // ── 캡처 파이프라인
-  readonly captureReadyStageForPage: (page: PageState) => Promise<StudioExportStageLike>;
+  readonly captureReadyStageForPage: (page: PageState, scope?: StudioDraftExportScope) => Promise<StudioExportStageLike>;
   readonly preserveStudioViewBeforeCapture: () => void;
   readonly hideStrokeGuide: () => void;
   readonly setIsExporting: (busy: boolean) => void;
@@ -364,7 +365,7 @@ export async function runStudioPageSavePipeline(
   }
   // 다른 확인을 모두 지난 뒤에 묻는다. 묻는 사이 원고가 바뀔 수 있으므로 답을 들으면 처음부터 다시 확인한다.
   const { askAboutDrafts, ...answered } = deps;
-  if (askAboutDrafts) return askAboutDrafts(savePages, () => runStudioPageSavePipeline(status, answered));
+  if (askAboutDrafts) return askAboutDrafts(savePages, (draftScope) => runStudioPageSavePipeline(status, { ...answered, draftScope }));
   sharedDocumentSaveAbortRef.current?.abort();
   const saveController = new AbortController();
   sharedDocumentSaveAbortRef.current = saveController;
@@ -481,7 +482,7 @@ export async function runStudioPageSavePipeline(
     for (const page of savePages) {
       if (!saveScopeStillCurrent()) return;
       setCurrentPageId(page.id);
-      const stage = await captureReadyStageForPage(page);
+      const stage = await captureReadyStageForPage(page, deps.draftScope);
       if (!saveScopeStillCurrent()) return;
       const dataUrl = readStudioStageFromOriginals(stage, 1, () => stage.toDataURL({ pixelRatio: 1 / effScale }));
       pageImages.push(dataUrl);

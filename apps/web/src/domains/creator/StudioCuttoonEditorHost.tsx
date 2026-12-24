@@ -377,7 +377,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     <StudioFilterDialogIntentContext value={preloadStudioFilterDialog}>
       <StudioColorProofProvider page={activePage} color={color} disabled={activePageMutationLocked || masterEditMode}
         getCurrentPage={() => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === currentPageIdRef.current)}
-        capture={() => exportAsStudioDraftChoice(() => rasterExportOrchestration.handleCapturePagesForPreset("current"))}
+        capture={() => exportAsStudioDraftChoice((scope) => rasterExportOrchestration.handleCapturePagesForPreset("current", scope))}
         commitProfile={(source, colorProof) => {
           const latest = pagesHistoryRef.current[pagesHiRef.current] ?? pages;
           if (activePageMutationLocked || masterEditMode || currentPageIdRef.current !== source.id || latest.find(page => page.id === source.id) !== source || !markStudioDocumentChanged()) return false;

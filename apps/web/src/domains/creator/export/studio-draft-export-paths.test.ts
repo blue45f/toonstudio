@@ -12,7 +12,7 @@ import type { DrawEl, El, ImageEl } from "../studio-element-model";
 import type { StudioArtistExports } from "./studio-draft-export-handlers";
 
 // 여기서 보는 것은 «각 형식을 만드는 코드에 어떤 레이어가 넘어가는지»다. 화면을 찍는 엔진과 압축은 각자의 시험이 따로 있다.
-const sent = vi.hoisted(() => ({ elements: [] as { id: string }[][] }));
+const sent = vi.hoisted(() => ({ elements: [] as { id: string }[][], pause: null as (() => Promise<void>) | null }));
 const record = (elements: readonly El[], groups: PageState["groups"] = []) => { sent.elements.push(elements.filter((element) => !isEffectivelyHidden(element, groups))); };
 
 vi.mock("../review/capture/useStudioReviewCaptureHost", () => ({ useStudioReviewCaptureHost: () => ({ open: vi.fn() }) }));
@@ -24,6 +24,7 @@ vi.mock("../cuttoon-edit/studio-host-comment-workflow-and-recovery-helpers", asy
 vi.mock("../render/studio-skia-document-export", () => ({
   captureStudioSkiaDocumentForExport: async ({ page, masterElements }: { page: PageState; masterElements: readonly El[] }) => {
     record([...masterElements, ...page.elements], page.groups);
+    await sent.pause?.();
     const canvas = document.createElement("canvas");
     canvas.width = 720; canvas.height = page.canvasH;
     return { status: "captured", canvas, ownedDocumentIds: [] };
@@ -90,6 +91,7 @@ function openEditor() {
   const { result, rerender } = renderHook(({ work, pages }) => useQuickActionsAndExportSlice(deps(work, pages)), { initialProps: { work: "first", pages: [first, second] } });
   return {
     exports: (): StudioArtistExports => result.current.artistExports,
+    raw: () => result.current.rasterExportOrchestration,
     openWork: (work: string) => rerender({ work, pages: [first, second] }),
     /** 같은 작품 화면에서 페이지가 바뀌었다. */
     showPages: (pages: PageState[]) => rerender({ work: "first", pages }),
@@ -129,6 +131,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  sent.pause = null;
   setStudioDestructiveConfirmPresenter(null);
   setStudioDraftExportChoice("ask");
 });
@@ -198,12 +201,44 @@ describe("형식마다 밑그림이 나가는지", () => {
   it("물음보다 위에 뜨는 색상 확인 창은 묻지 않고 이미 고른 대로 찍는다", async () => {
     const ask = vi.fn(() => true);
     setStudioDestructiveConfirmPresenter(ask);
-    const proof = () => layersSentBy((exports) => exportAsStudioDraftChoice(() => exports.handleCapturePagesForPreset("current")));
+    const proof = async () => {
+      sent.elements = [];
+      const raw = openEditor().raw();
+      await exportAsStudioDraftChoice((scope) => raw.handleCapturePagesForPreset("current", scope));
+      return [...new Set(sent.elements.flat().map(({ id }) => id))];
+    };
     setStudioDraftExportChoice("include");
     expect(await proof()).toEqual(everything);
     setStudioDraftExportChoice("exclude");
     expect(await proof()).toEqual(inked);
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("밑그림 제외 캡처 중 다른 편집기의 포함 게시와 묻지 않는 AI 캡처를 섞지 않는다", async () => {
+    setStudioDraftExportChoice("exclude");
+    let release!: () => void;
+    let started!: () => void;
+    const entered = new Promise<void>((resolve) => { started = resolve; });
+    sent.pause = () => new Promise<void>((resolve) => { release = resolve; started(); });
+    sent.elements = [];
+    const editor = openEditor();
+    const another = openEditor();
+    const excluding = editor.exports().handleCapturePagesForPreset("current");
+    await entered;
+    try {
+      setStudioDraftExportChoice("include");
+      setStudioDestructiveConfirmPresenter(() => false);
+      await expect(another.exports().handleCapturePagesForPreset("current", "publish")).rejects.toMatchObject({ name: "AbortError" });
+      await expect(another.raw().handleCapturePagesForPreset("current")).rejects.toMatchObject({ name: "AbortError" });
+      expect(sent.elements.flat().map(({ id }) => id)).toEqual(inked);
+    } finally {
+      sent.pause = null;
+      release();
+      await excluding;
+    }
+    sent.elements = [];
+    await another.exports().handleCapturePagesForPreset("current", "publish");
+    expect(sent.elements.flat().map(({ id }) => id)).toEqual(everything);
   });
 
   it("골라서 저장하는 이미지 원본은 밑그림이어도 그대로 저장한다", async () => {

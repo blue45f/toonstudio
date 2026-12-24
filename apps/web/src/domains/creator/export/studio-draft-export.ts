@@ -19,8 +19,10 @@ export interface StudioDraftExportPage {
 }
 
 let choice: StudioDraftExportChoice = "ask";
-/** 밑그림을 빼고 내보내는 중인 작업 수. */
-let excluding = 0;
+let manuscriptEpoch = 0;
+/** 같은 캔버스를 다른 내보내기와 동시에 바꾸지 않도록 한 작업이 소유한다. */
+export interface StudioDraftExportScope { readonly exclude: boolean }
+let activeScope: StudioDraftExportScope | null = null;
 const listeners = new Set<() => void>();
 const announce = (): void => { for (const listener of listeners) listener(); };
 
@@ -29,12 +31,36 @@ export function subscribeStudioDraftExport(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 export const getStudioDraftExportChoice = (): StudioDraftExportChoice => choice;
-export const isExcludingStudioDrafts = (): boolean => excluding > 0;
+export const isExcludingStudioDrafts = (): boolean => activeScope?.exclude === true;
+export const isStudioDraftExportInProgress = (): boolean => activeScope !== null;
+const busyError = () => new DOMException(translateBilingualPair("studio.draftExport", "다른 내보내기가 끝난 뒤 다시 시도해 주세요.", "Try again after the other export finishes."), "AbortError");
+
+/** 캡처는 자신이 시작한 작업의 토큰만 사용할 수 있다. */
+export function assertStudioDraftExportScope(scope?: StudioDraftExportScope): void {
+  if (activeScope !== (scope ?? null)) throw busyError();
+}
+
+/** 직접 호출하는 캡처(AI·검토 등)도 같은 캔버스의 사용권을 갖고, 이미 가진 작업은 그 권한으로 이어 간다. */
+export async function withStudioDraftExportScope<Result>(
+  scope: StudioDraftExportScope | undefined, run: (owned: StudioDraftExportScope) => Promise<Result>,
+): Promise<Result> {
+  assertStudioDraftExportScope(scope);
+  if (scope) return run(scope);
+  const owned = { exclude: false };
+  activeScope = owned;
+  try { return await run(owned); } finally { activeScope = null; announce(); }
+}
 
 export function setStudioDraftExportChoice(next: StudioDraftExportChoice): void {
   if (choice === next) return;
   choice = next;
   announce();
+}
+
+/** 작품/원고가 바뀌면 이전 물음의 답은 새 원고에 쓰지 않는다. */
+export function resetStudioDraftExportChoice(): void {
+  manuscriptEpoch += 1;
+  setStudioDraftExportChoice("ask");
 }
 
 /** 보이는 밑그림. 레이어 템플릿을 펼치고 아직 그리지 않은 자리는 보이는 것이 없으므로 세지 않는다. */
@@ -104,27 +130,23 @@ function draftExportRequest(count: number, purpose: StudioDraftExportPurpose): S
   };
   return {
     id: `studio.drafts.${purpose}`,
-    title: text("보이는 밑그림이 {count}개 있어요", "Drafts are visible ({count})").replace("{count}", String(count)),
+    title: (purpose === "text"
+      ? text("글이 든 밑그림이 {count}개 있어요", "Drafts with text ({count})")
+      : text("보이는 밑그림이 {count}개 있어요", "Drafts are visible ({count})")).replace("{count}", String(count)),
     losses: [],
     reversibility: "document-untouched",
     ...words[purpose](),
   };
 }
 
-async function leaveStudioDraftsOut<Result>(run: () => Promise<Result>): Promise<Result> {
-  excluding += 1;
-  announce();
-  try {
-    return await run();
-  } finally {
-    excluding -= 1;
+/** 묻지 않고 이미 고른 대로 한다. 직접 호출하는 캡처도 별도 소유권과 겹치지 않는다. */
+export const exportAsStudioDraftChoice = <Result>(run: (scope: StudioDraftExportScope) => Promise<Result>): Promise<Result> =>
+  withStudioDraftExportScope(undefined, async (scope) => {
+    const owned = scope as { exclude: boolean };
+    owned.exclude = choice === "exclude";
     announce();
-  }
-}
-
-/** 묻지 않고 이미 고른 대로 한다. 물음보다 위에 뜨는 창에서 쓰며, 그 창이 밑그림이 나가는지 알린다. */
-export const exportAsStudioDraftChoice = <Result>(run: () => Promise<Result>): Promise<Result> =>
-  (choice === "exclude" ? leaveStudioDraftsOut(run) : run());
+    return run(scope);
+  });
 
 /** 고르지 않고 창을 닫았다는 답. 아무것도 내보내지 않았고 다음에 다시 묻는다. */
 export const STUDIO_DRAFT_EXPORT_DISMISSED: unique symbol = Symbol("studio-draft-export-dismissed");
@@ -134,16 +156,21 @@ export const STUDIO_DRAFT_EXPORT_DISMISSED: unique symbol = Symbol("studio-draft
  * 독자에게 바로 보이는 게시와 공개된 작품의 저장은 내보낼 때 고른 것을 따르지 않고 매번 묻는다.
  */
 export async function exportWithStudioDraftChoice<Result>(
-  draftCount: number, run: () => Promise<Result>, purpose: StudioDraftExportPurpose = "export",
+  draftCount: number, run: (scope: StudioDraftExportScope) => Promise<Result>, purpose: StudioDraftExportPurpose = "export",
 ): Promise<Result | typeof STUDIO_DRAFT_EXPORT_DISMISSED> {
-  if (draftCount === 0) return run();
-  const readersSeeIt = purpose === "publish" || purpose === "live";
-  let excludes = choice === "exclude";
-  if (readersSeeIt || choice === "ask") {
-    const answer = await chooseStudioAction(draftExportRequest(draftCount, purpose));
-    if (answer === null) return STUDIO_DRAFT_EXPORT_DISMISSED;
-    excludes = answer === "confirm";
-    if (!readersSeeIt) setStudioDraftExportChoice(excludes ? "exclude" : "include");
-  }
-  return excludes ? leaveStudioDraftsOut(run) : run();
+  if (activeScope) throw busyError();
+  const epoch = manuscriptEpoch;
+  return withStudioDraftExportScope(undefined, async (scope) => {
+    const readersSeeIt = purpose === "publish" || purpose === "live";
+    let excludes = choice === "exclude";
+    if (draftCount > 0 && (readersSeeIt || choice === "ask")) {
+      const answer = await chooseStudioAction(draftExportRequest(draftCount, purpose));
+      if (answer === null || epoch !== manuscriptEpoch) return STUDIO_DRAFT_EXPORT_DISMISSED;
+      excludes = answer === "confirm";
+      if (!readersSeeIt) setStudioDraftExportChoice(excludes ? "exclude" : "include");
+    }
+    (scope as { exclude: boolean }).exclude = draftCount > 0 && excludes;
+    announce();
+    return run(scope);
+  });
 }

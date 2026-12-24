@@ -31,7 +31,7 @@ describe("대사 파일의 밑그림", () => {
     answer(true);
     const pages = await askStudioDialoguePages(PAGES, [0, 1]);
     expect(asked).toHaveLength(1);
-    expect(asked[0]!.title).toBe("보이는 밑그림이 1개 있어요");
+    expect(asked[0]!.title).toBe("글이 든 밑그림이 2개 있어요");
     expect(asked[0]!.intro).toContain("밑그림에 적은 글이 파일에 들어가지 않아요");
     expect(getStudioDraftExportChoice()).toBe("exclude");
     expect(written(pages!)).toContain("다녀올게");
@@ -56,6 +56,16 @@ describe("대사 파일의 밑그림", () => {
     answer(true);
     expect(await askStudioDialoguePages(PAGES, [1])).toBe(PAGES);
     expect(asked).toHaveLength(0);
+  });
+
+  it("보이지 않는 밑그림의 글도 실제 대사 파일에 들어가므로 묻고 제외 답을 지킨다", async () => {
+    const hidden = [page("hidden", [text("said", "공개 대사"), text("note", "비밀 메모", { layerRole: "rough", hidden: true })])];
+    answer(true);
+    const pages = await askStudioDialoguePages(hidden, [0]);
+    expect(asked).toHaveLength(1);
+    expect(written(pages!)).not.toContain("비밀 메모");
+    setStudioDraftExportChoice("exclude");
+    expect(written((await askStudioDialoguePages(hidden, [0]))!)).not.toContain("비밀 메모");
   });
 
   it("고른 것이 바뀌면 보여 주고 세는 글도 따라 바뀐다", () => {

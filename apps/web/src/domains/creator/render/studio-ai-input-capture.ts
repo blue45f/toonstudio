@@ -56,7 +56,7 @@ interface Dependencies {
 export type StudioAiInputCaptureHost = Pick<StudioRasterExportOrchestrationInput,
   "activePage" | "currentPageId" | "masterElements" | "getMasterElements" | "getDocumentGeneration"
   | "masterEditMode" | "ensureSharedDocumentAvailableForExport" | "preserveStudioViewBeforeCapture" | "setIsExporting"> & {
-  readonly captureReadyStageForPage: (page: PageState, onReady?: (page: PageState) => void) => Promise<StudioExportStageLike>;
+  readonly captureReadyStageForPage: StudioRasterExportOrchestrationInput["captureReadyStageForPage"];
 };
 
 /**

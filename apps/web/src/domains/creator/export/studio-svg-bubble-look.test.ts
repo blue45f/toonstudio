@@ -24,6 +24,17 @@ describe("SVG로 내보낸 말풍선의 모양", () => {
     expect(svg).toContain('stop-color="#ffcc00"');
   });
 
+  it("직접 만든 윤곽도 속성 패널의 그라데이션과 점선을 유지한다", () => {
+    const svg = svgOf({
+      customShapePoints: [0, 0, 200, 0, 180, 120, 0, 120],
+      gradient: { type: "linear", angleDeg: 90, stops: [{ offset: 0, color: "#ffffff" }, { offset: 1, color: "#ffcc00" }] },
+      strokeStyle: { dash: "dash", lineCap: "round", arrowStart: "none", arrowEnd: "none" },
+      strokeWidth: 4,
+    });
+    expect(svg).toMatch(/<path [^>]*fill="url\(#\w+\)"[^>]*stroke-dasharray="12 8"/u);
+    expect(svg).toContain('stop-color="#ffcc00"');
+  });
+
   it("고른 점선으로 테두리를 그리고, 점선을 쓰지 않는 모양은 그대로 둔다", () => {
     const strokeStyle = { dash: "dash", lineCap: "round", arrowStart: "none", arrowEnd: "none" } as const;
     const dashed = /stroke-dasharray="([^"]+)"/u;

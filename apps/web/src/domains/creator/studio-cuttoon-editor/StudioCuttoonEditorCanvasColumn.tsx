@@ -136,7 +136,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
   const opening = useStudioOpeningView({
     pages, activePage, master, suspended: isExporting || saving || timelapseCapturing || masterEditMode, project: s.composeWorkAssetPreviewPage,
   });
-  const exportStage = useStudioDraftFreeStage(localHiddenElementIds, activePage, studioFilterMaskMasterRenderElements);
+  const exportStage = useStudioDraftFreeStage(localHiddenElementIds, activePage, studioFilterMaskMasterRenderElements, isExporting && !timelapseCapturing);
   const bt = useBilingual("studio.characterQuickBar");
   const [charBarManual, setCharBarManual] = useState(false);
   const [charDismissKey, setCharDismissKey] = useState<string | null>(null);

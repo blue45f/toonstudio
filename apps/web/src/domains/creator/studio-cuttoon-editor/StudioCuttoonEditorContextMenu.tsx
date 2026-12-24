@@ -33,7 +33,7 @@ function layersUnderMenu({ visible, at }: StudioCanvasMenuState, s: StudioCuttoo
   const elements = new Map(s.elements.map((element) => [element.id, element]));
   return studioLayersAtPoint({
     elements: s.elements, groups: s.groups, point: stage.getAbsoluteTransform().copy().invert().point(at), scale: s.effScale,
-    activeGroupId: s.activeGroupId, hiddenIds: s.localHiddenElementIds, isTransparent, measurer: BUBBLE_TEXT_MEASURER,
+    activeGroupId: s.activeGroupId, hiddenIds: s.localHiddenElementIds, isTransparent, measurer: BUBBLE_TEXT_MEASURER, theme: s.webtoonTheme,
   }).map(({ elementId, groupId, locked }) => ({
     elementId, locked,
     name: s.groups.find(({ id }) => id === groupId)?.name ?? items.get(elementId)?.label ?? elementId,

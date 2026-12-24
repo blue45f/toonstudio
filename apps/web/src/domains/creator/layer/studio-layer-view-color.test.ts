@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canColorStudioLayer, colorStudioLayerRows, getStudioColoredLayers, isStudioLayerColored, openStudioColoredPage, withStudioLayerColor } from "./studio-layer-view-color";
+import { canColorStudioLayer, colorStudioLayerRows, getStudioColoredLayers, isStudioLayerColored, openStudioColoredPage, registerStudioLayerColorPainter, showStudioLayersInOwnColor, withStudioLayerColor } from "./studio-layer-view-color";
 
 import type { El } from "../studio-element-model";
 
@@ -40,6 +40,29 @@ describe("화면에서만 파랗게 볼 레이어", () => {
     expect(seen(getStudioColoredLayers())).toEqual(["a", "b"]);
     openStudioColoredPage("second");
     expect(seen(getStudioColoredLayers())).toEqual(["ink"]);
+  });
+
+  it("다른 원고의 같은 페이지/레이어 ID에는 보기 색을 이어 주지 않는다", () => {
+    openStudioColoredPage("same-page", "first-work");
+    colorStudioLayerRows(["a", "b"], true, LAYERS);
+    openStudioColoredPage("same-page", "second-work");
+    expect(seen(getStudioColoredLayers())).toEqual([]);
+  });
+
+  it("색 뽑기 준비가 실패해도 다른 페인터와 중첩 횟수를 원래대로 복구한다", () => {
+    let color = false;
+    const remove = registerStudioLayerColorPainter((own) => { color = own; });
+    const removeFail = registerStudioLayerColorPainter((own) => { if (own) throw new Error("cache error"); });
+    try {
+      expect(showStudioLayersInOwnColor).toThrow("cache error");
+      expect(color).toBe(false);
+      removeFail();
+      const restore = showStudioLayersInOwnColor();
+      expect(color).toBe(true);
+      restore();
+      restore();
+      expect(color).toBe(false);
+    } finally { remove(); removeFail(); }
   });
 
   it("보정, 지우개 획, 컷에는 색을 입혀 볼 그림이 없다", () => {

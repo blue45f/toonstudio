@@ -19,6 +19,7 @@ const NONE: StudioColoredLayers = new Set();
 let colored = NONE;
 /** 지금 연 페이지와, 다른 페이지에 적어 둔 것. 예전 원고에는 페이지마다 같은 ID의 폴더가 있어 섞이지 않게 따로 적는다. */
 let openPage = "";
+let openManuscript = "";
 const otherPages = new Map<string, StudioColoredLayers>();
 const listeners = new Set<() => void>();
 
@@ -34,7 +35,14 @@ export function setStudioColoredLayers(next: StudioColoredLayers): void {
 }
 
 /** 페이지를 옮기면 그 페이지에서 파랗게 보던 것만 보인다. */
-export function openStudioColoredPage(pageId: string): void {
+export function openStudioColoredPage(pageId: string, manuscript = ""): void {
+  if (manuscript !== openManuscript) {
+    otherPages.clear();
+    openManuscript = manuscript;
+    openPage = pageId;
+    setStudioColoredLayers(NONE);
+    return;
+  }
   if (pageId === openPage) return;
   otherPages.set(openPage, colored);
   openPage = pageId;
@@ -43,16 +51,37 @@ export function openStudioColoredPage(pageId: string): void {
 
 type OwnColorPainter = (ownColor: boolean) => void;
 const painters = new Set<OwnColorPainter>();
+let ownColorReaders = 0;
 /** 색을 입혀 그리는 쪽이 맡겨 두는 함수. 부르면 원고의 색으로, 또는 다시 색을 입혀 바로 그린다. */
 export function registerStudioLayerColorPainter(paint: OwnColorPainter): () => void {
   painters.add(paint);
+  try { if (ownColorReaders > 0) paint(true); }
+  catch (error) { painters.delete(paint); throw error; }
   return () => { painters.delete(paint); };
 }
 /** 화면에서 색을 뽑는 동안 원고의 색으로 보여 준다. 돌려받은 함수를 부르면 다시 색을 입힌다. */
 export function showStudioLayersInOwnColor(): () => void {
-  const shown = [...painters];
-  for (const paint of shown) paint(true);
-  return () => { for (const paint of shown) if (painters.has(paint)) paint(false); };
+  const paintAll = (ownColor: boolean) => {
+    let failure: unknown;
+    for (const paint of painters) {
+      try { paint(ownColor); } catch (error) { failure ??= error; }
+    }
+    if (failure) throw failure;
+  };
+  if (ownColorReaders++ === 0) {
+    try { paintAll(true); }
+    catch (error) {
+      ownColorReaders -= 1;
+      try { paintAll(false); } catch { /* Preserve the original read failure. */ }
+      throw error;
+    }
+  }
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    if (--ownColorReaders === 0) paintAll(false);
+  };
 }
 
 export const isStudioLayerColored = (layers: StudioColoredLayers, { id, groupId }: LayerRef): boolean =>

@@ -234,6 +234,7 @@ apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts
 apps/web/src/domains/creator/ai/__tests__/story-workspace-close.test.ts
 apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts
 apps/web/src/domains/creator/ai/__tests__/useStoryWorkspace.test.tsx
+apps/web/src/domains/creator/ai/ai-colorize-english.test.tsx
 apps/web/src/domains/creator/ai/canon/bundled-canon-avatars.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client.test.ts
 apps/web/src/domains/creator/ai/studio-ai-codec-lazy-boundary.test.ts
@@ -657,11 +658,13 @@ apps/web/src/domains/creator/brush/wet-paper/studio-wet-live.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
+apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioRecoveryNotice.test.tsx
 apps/web/src/domains/creator/canvas/studio-canvas-notice-placement.test.ts
 apps/web/src/domains/creator/canvas/studio-stage-document-raster-contract.test.ts
 apps/web/src/domains/creator/canvas/use-studio-canvas-auto-scale.test.tsx
+apps/web/src/domains/creator/canvas/use-studio-layer-color-view.test.tsx
 apps/web/src/domains/creator/catalog/StudioBundleAssetLibraryPanel.save.test.tsx
 apps/web/src/domains/creator/catalog/StudioIllustrationScenePreview.test.tsx
 apps/web/src/domains/creator/catalog/studio-bundle-backgrounds.test.ts
@@ -736,6 +739,7 @@ apps/web/src/domains/creator/charm/useStudioCharmPopover.test.tsx
 apps/web/src/domains/creator/collab-signoff/collab-signoff-hub.test.tsx
 apps/web/src/domains/creator/color/StudioColorHarmoniesPanel.test.tsx
 apps/web/src/domains/creator/color/StudioColorPopoverAdvanced.test.tsx
+apps/web/src/domains/creator/color/StudioColorProofDialog.drafts.test.tsx
 apps/web/src/domains/creator/color/color-range-worker-client.test.ts
 apps/web/src/domains/creator/color/palette-brand-clip-sqlite-authority-contract.test.ts
 apps/web/src/domains/creator/color/studio-color-proof.test.ts
@@ -888,17 +892,27 @@ apps/web/src/domains/creator/illustration/use-illustration-shading-preview.test.
 apps/web/src/domains/creator/illustration/use-illustration-tool-runner.recovery.test.tsx
 apps/web/src/domains/creator/illustration/use-illustration-tool-runner.test.tsx
 apps/web/src/domains/creator/illustration/use-illustration-tool-runner.trained.test.tsx
+apps/web/src/domains/creator/inspector/image-tool-setup-english.test.tsx
 apps/web/src/domains/creator/inspector/inspector-focus-speed-frame-boundary.test.ts
 apps/web/src/domains/creator/inspector/inspector-multi-selection-boundary.test.ts
 apps/web/src/domains/creator/inspector/menubar-content-boundary.test.ts
 apps/web/src/domains/creator/layer
 apps/web/src/domains/creator/layer/studio-layer-lift-mediapipe-inference.test.ts
+apps/web/src/domains/creator/lettering/StudioBalloonPenAndTailsDrawer.test.tsx
+apps/web/src/domains/creator/lettering/StudioBubbleAutoShrinkPanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.structure.test.tsx
 apps/web/src/domains/creator/lettering/StudioDictationMicButton.test.tsx
 apps/web/src/domains/creator/lettering/StudioSfxPicker.test.tsx
+apps/web/src/domains/creator/lettering/StudioStrokeToBalloonCard.test.tsx
 apps/web/src/domains/creator/lettering/StudioTranslationCharacterCardSection.test.tsx
+apps/web/src/domains/creator/lettering/slant-gutter-carries-artwork.test.ts
+apps/web/src/domains/creator/lettering/slant-gutter-tool.test.tsx
+apps/web/src/domains/creator/lettering/studio-balloon-outline-tools.test.ts
+apps/web/src/domains/creator/lettering/studio-bubble-body.test.ts
+apps/web/src/domains/creator/lettering/studio-bubble-outline-scale.test.ts
 apps/web/src/domains/creator/lettering/studio-dialogue-translate-qa-snapshot.test.ts
 apps/web/src/domains/creator/lettering/studio-localization-qa-character.test.ts
+apps/web/src/domains/creator/lettering/studio-stroke-balloon.test.ts
 apps/web/src/domains/creator/lettering/studio-translation-card-context.test.ts
 apps/web/src/domains/creator/lettering/studio-translation-character-card.test.ts
 apps/web/src/domains/creator/lettering/studio-translation-register.test.ts
@@ -1022,6 +1036,7 @@ apps/web/src/domains/creator/project/project-library-store.test.ts
 apps/web/src/domains/creator/project/workspace-route.test.ts
 apps/web/src/domains/creator/publishing/StudioPublishingHandoffPersistence.test.tsx
 apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.test.tsx
+apps/web/src/domains/creator/publishing/quick-publish/CreatorCommunityPublicationReleases.test.tsx
 apps/web/src/domains/creator/publishing/submission-archive/StudioSubmissionPackagePanel.test.tsx
 apps/web/src/domains/creator/publishing/submission-archive/submission-image-probe.test.ts
 apps/web/src/domains/creator/publishing/submission-archive/submission-package-abort.test.ts
@@ -1086,6 +1101,7 @@ apps/web/src/domains/creator/selection/StudioInspectorMultiSelectionSection.stro
 apps/web/src/domains/creator/selection/StudioSelectionWorkbenchPanel.interaction.test.tsx
 apps/web/src/domains/creator/selection/selection
 apps/web/src/domains/creator/selection/selection-border.test.ts
+apps/web/src/domains/creator/selection/studio-layers-at-point.test.ts
 apps/web/src/domains/creator/selection/studio-saved-selections-project.test.ts
 apps/web/src/domains/creator/selection/studio-selection-exact-mask.test.ts
 apps/web/src/domains/creator/selection/studio-selection-source-browser.test.ts
@@ -1131,6 +1147,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/charact
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-command-journal-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUnloadGuard.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-align-selected.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-append.test.ts
@@ -1288,6 +1305,7 @@ apps/web/src/domains/creator/workspace/StudioNaturalTransformer.test.tsx
 apps/web/src/domains/creator/workspace/StudioReliabilityStatusRail.rejected-stroke.test.tsx
 apps/web/src/domains/creator/workspace/StudioSampleManuscriptCard.test.tsx
 apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel.test.tsx
+apps/web/src/domains/creator/workspace/StudioSkewPanel.test.tsx
 apps/web/src/domains/creator/workspace/StudioStampDrawShape.test.tsx
 apps/web/src/domains/creator/workspace/StudioTiledDocWebGpuSurface.test.tsx
 apps/web/src/domains/creator/workspace/StudioTonePanel.test.tsx
@@ -1393,6 +1411,7 @@ apps/web/src/domains/creator/workspace/manifold-mesh-provider.test.ts
 apps/web/src/domains/creator/workspace/mediapipe-vision-assets.test.ts
 apps/web/src/domains/creator/workspace/mediapipe-vision-init-arbiter.test.ts
 apps/web/src/domains/creator/workspace/menu-session-model-boundary.test.ts
+apps/web/src/domains/creator/workspace/mirrored-page-balloons.test.ts
 apps/web/src/domains/creator/workspace/mode-handoff.test.ts
 apps/web/src/domains/creator/workspace/multi-light-surface-provider-boundary.test.ts
 apps/web/src/domains/creator/workspace/multi-light-surface-worker-boundary.test.ts
@@ -1471,6 +1490,7 @@ apps/web/src/domains/creator/workspace/studio-2d-content-discovery.test.ts
 apps/web/src/domains/creator/workspace/studio-2d-lazy-boundary.test.ts
 apps/web/src/domains/creator/workspace/studio-2d-review-content.test.ts
 apps/web/src/domains/creator/workspace/studio-2d-source-size.test.ts
+apps/web/src/domains/creator/workspace/studio-bubble-node-turn.test.tsx
 apps/web/src/domains/creator/workspace/studio-workspace-inbox-projection.test.ts
 apps/web/src/domains/creator/workspace/studio-workspace-model.test.ts
 apps/web/src/domains/creator/workspace/studio-workspace-project-search.test.ts

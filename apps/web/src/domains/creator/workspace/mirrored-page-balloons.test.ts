@@ -25,13 +25,15 @@ function mirroredPage(...elements: El[]): El[] {
 /** 화면에 그려지는 말풍선의 점(페이지 좌표). 생각 말풍선은 꼬리 방울도 넣는다. */
 function drawn(bubble: Balloon): [number, number][] {
   const outline = bubbleSilhouetteLocalPolygon(bubble, "classic");
-  const points = Array.from({ length: outline.length / 2 }, (_, index): [number, number] => [bubble.x + outline[index * 2]!, bubble.y + outline[index * 2 + 1]!]);
+  const angle = bubble.rotation * Math.PI / 180;
+  const project = (x: number, y: number): [number, number] => [bubble.x + x * Math.cos(angle) - y * Math.sin(angle), bubble.y + x * Math.sin(angle) + y * Math.cos(angle)];
+  const points = Array.from({ length: outline.length / 2 }, (_, index) => project(outline[index * 2]!, outline[index * 2 + 1]!));
   if (bubble.variant !== "thought" || bubble.tail === "none") return points;
   const dots = thoughtTailDots({
     width: bubble.width, height: bubble.height, direction: bubble.tailDirection ?? "bottom", mirror: bubble.tail === "right" ? "right" : "left",
     ratio: bubble.tailXRatio, length: bubble.tailHeight,
   });
-  return [...points, ...dots.map(({ x, y }): [number, number] => [bubble.x + x, bubble.y + y])];
+  return [...points, ...dots.map(({ x, y }) => project(x, y))];
 }
 
 /** `points`의 점마다 `others`의 가장 가까운 점까지 잰 거리 가운데 가장 먼 것. */
@@ -83,6 +85,13 @@ describe("페이지 반전 복사의 말풍선", () => {
     ) as [Balloon, Balloon];
     expect([off.tail, off.tailXRatio]).toEqual(["none", 0.8]);
     expect([on.tail, on.tailXRatio]).toEqual(["right", 0.2]);
+  });
+
+  it("돌려 둔 직접 만든 윤곽은 페이지 좌표에서 정확히 반전된다", () => {
+    const source = balloon({ rotation: 38, customShapePoints: [0, 0, 240, 0, 230, 100, 80, 140, 55, 195, 35, 140, 0, 120], tail: "none" });
+    const [copy] = mirroredPage(source) as [Balloon];
+    expect(copy.rotation).toBe(-38);
+    expectMirrored(source, copy, ([x, y]) => [PAGE_WIDTH - x, y]);
   });
 
   it("정해 둔 자리를 향한 꼬리는 뒤집은 자리를 향한다", () => {

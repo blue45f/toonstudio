@@ -1,3 +1,4 @@
+import { isStudioDraftExportInProgress, withStudioDraftExportScope, type StudioDraftExportScope } from "../export/studio-draft-export";
 /**
  * 저장한 레이어 보기를 한꺼번에 내보낸다.
  *
@@ -123,6 +124,13 @@ let isRunning = false;
 export async function exportStudioLayerComps(
   jobs: readonly LayerCompBatchExportJob[], host: LayerCompBatchExportHost, download = downloadPicture,
 ): Promise<void> {
+  if (isStudioDraftExportInProgress()) { host.announce("지금 하는 저장이나 내보내기가 끝난 뒤에 다시 눌러 주세요."); return; }
+  return withStudioDraftExportScope(undefined, (draftScope) => runStudioLayerCompExport(jobs, host, download, draftScope));
+}
+
+async function runStudioLayerCompExport(
+  jobs: readonly LayerCompBatchExportJob[], host: LayerCompBatchExportHost, download: typeof downloadPicture, draftScope: StudioDraftExportScope,
+): Promise<void> {
   const pageId = host.currentPageIdRef.current;
   const page = host.pagesHistoryRef.current[host.pagesHiRef.current]?.find(({ id }) => id === pageId);
   const comps = new Map((page?.layerComps ?? []).map((comp) => [comp.id, comp]));
@@ -147,7 +155,7 @@ export async function exportStudioLayerComps(
       let shown = captureView.page;
       try {
         const stage = await host.captureReadyStageForPage(shown, (ready) => { shown = ready; }, {
-          timeoutMs: Math.max(250, limit - Date.now()), nextFrame, missingImages,
+          timeoutMs: Math.max(250, limit - Date.now()), nextFrame, missingImages, draftScope,
           layerCompProjection: {
             original, projected: shown,
             isCurrent: () => getStudioLayerCompCaptureView() === captureView,

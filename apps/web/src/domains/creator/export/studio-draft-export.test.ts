@@ -7,6 +7,7 @@ import {
   countVisibleStudioDrafts,
   exportWithStudioDraftChoice,
   getStudioDraftExportChoice,
+  resetStudioDraftExportChoice,
   hideStudioDrafts,
   isExcludingStudioDrafts,
   setStudioDraftExportChoice,
@@ -119,11 +120,44 @@ describe("내보내기 전에 묻기", () => {
     setStudioDraftExportChoice("exclude");
     let finish: () => void = () => {};
     const long = exportWithStudioDraftChoice(1, () => new Promise<void>((resolve) => { finish = resolve; }));
-    await expect(exportWithStudioDraftChoice(1, async () => { throw new Error("실패"); })).rejects.toThrow("실패");
+    await expect(exportWithStudioDraftChoice(1, async () => { throw new Error("실패"); })).rejects.toMatchObject({ name: "AbortError" });
     expect(isExcludingStudioDrafts()).toBe(true);
     finish();
     await long;
     expect(isExcludingStudioDrafts()).toBe(false);
+    await expect(exportWithStudioDraftChoice(1, async () => { throw new Error("실패"); })).rejects.toThrow("실패");
+    expect(isExcludingStudioDrafts()).toBe(false);
+  });
+
+  it("다른 내보내기의 포함 답이 제외 작업의 답을 빌리지 않는다", async () => {
+    setStudioDraftExportChoice("exclude");
+    let finish!: () => void;
+    const long = exportWithStudioDraftChoice(1, async () => {
+      await new Promise<void>((resolve) => { finish = resolve; });
+      return studioExportedPage(page);
+    });
+    setStudioDraftExportChoice("include");
+    answer(false);
+    const also = vi.fn(async () => studioExportedPage(page));
+    try {
+      await expect(exportWithStudioDraftChoice(1, also, "publish")).rejects.toMatchObject({ name: "AbortError", message: expect.stringContaining("다른 내보내기") });
+      expect(also).not.toHaveBeenCalled();
+    } finally {
+      finish();
+      await long;
+    }
+  });
+
+  it("이전 원고에서 열린 물음에 늦게 답해도 새 원고를 내보내거나 선택을 바꾸지 않는다", async () => {
+    let answer!: (value: StudioDestructiveAnswer) => void;
+    setStudioDestructiveConfirmPresenter(() => new Promise<StudioDestructiveAnswer>((resolve) => { answer = resolve; }));
+    const run = vi.fn(async () => studioExportedPage(page));
+    const pending = exportWithStudioDraftChoice(1, run);
+    resetStudioDraftExportChoice();
+    answer(true);
+    await expect(pending).resolves.toBe(STUDIO_DRAFT_EXPORT_DISMISSED);
+    expect(run).not.toHaveBeenCalled();
+    expect(getStudioDraftExportChoice()).toBe("ask");
   });
 
   it("영어 화면에서 묻는 말에는 한글이 없다", async () => {

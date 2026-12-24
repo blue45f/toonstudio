@@ -12,7 +12,7 @@ import { uid } from "../../workspace/studio-id";
 import { resolveStudioToolbarGroup } from "../../studio-menu-session-model";
 import { loadStudioCaptureReadinessRuntime } from "../../studio-page-lazy-ui";
 import { pageDisplayName } from "../../studio-page-meta";
-import { countDrawnStudioDrafts, exportWithStudioDraftChoice } from "../../export/studio-draft-export";
+import { countDrawnStudioDrafts, exportWithStudioDraftChoice, assertStudioDraftExportScope, withStudioDraftExportScope, type StudioDraftExportScope } from "../../export/studio-draft-export";
 import { runStudioPageSavePipeline } from "../../studio-page-save-pipeline";
 import {
   type SelectionFrame, type SelectionToolKind, beginPolyLassoSession, beginSelectionDrag,
@@ -195,7 +195,9 @@ export function useDocumentAndLayerToolsSlice({
     if (!editing?.pendingText) endLiveResourceEdit();
   }
 
-  async function captureReadyStageForPage(page: PageState, onReady?: (page: PageState) => void, wait?: StudioCaptureWaitOptions): Promise<Konva.Stage> { const captureGeneration = studioRevisionProjectGenerationRef.current;
+  async function captureReadyStageForPage(page: PageState, onReady?: (page: PageState) => void, wait?: StudioCaptureWaitOptions): Promise<Konva.Stage> {
+    assertStudioDraftExportScope(wait?.draftScope);
+    const captureGeneration = studioRevisionProjectGenerationRef.current;
     if (!ensureSharedDocumentAvailableForExport()) {
       throw new Error(hostErrorText("studio.hostError.sharedDocRequiredCapture", "공동 문서를 불러온 뒤 캡처할 수 있어요."));
     }
@@ -264,6 +266,8 @@ export function useDocumentAndLayerToolsSlice({
   // 이관됐고, 이 선언은 호출 시점 렌더 바인딩을 deps 로 흘리는 얇은 지점만 유지한다
   // (함수 선언 hoisting 으로 상단 handleSaveRef 배선이 그대로 동작한다).
   async function handleSave(status: "published" | "draft", options?: { preserveEditor?: boolean }) {
+    // 다른 출력이 화면만 바꾸는 동안 저장을 시작하지 않는다.
+    try { assertStudioDraftExportScope(); } catch (error) { setError(error instanceof Error ? error.message : String(error)); return; }
     // 화면에 보이는 색이 빠진 채 저장되지 않게, 적용하지 않은 채우기를 먼저 넣는다.
     flushSync(() => settleAdvancedFillRef.current(false));
     const localProjectContext = localStudioProjectForSave();
@@ -286,10 +290,13 @@ export function useDocumentAndLayerToolsSlice({
       return;
     }
     // 이미 공개된 작품을 공동 편집자가 저장하면 그 그림이 독자에게 바로 보인다.
-    const readersSee = status === "published" ? "publish" : sharedDocument?.document.status === "published" && sharedDocument.role !== "owner" ? "live" : null;
-    await runStudioPageSavePipeline(status, {
-      ...(readersSee ? { askAboutDrafts: async (saved: readonly PageState[], save: () => Promise<void>) => {
-        await exportWithStudioDraftChoice(countDrawnStudioDrafts(saved, master.elements), save, readersSee);
+    const readersSee = status === "published" ? "publish"
+      : sharedDocument?.document.status === "published" || loadedWork?.status === "published" ? "live" : null;
+    const run = (draftScope?: StudioDraftExportScope) => runStudioPageSavePipeline(status, {
+      draftScope,
+      ...(readersSee ? { askAboutDrafts: async (saved: readonly PageState[], save: (scope: StudioDraftExportScope) => Promise<void>) => {
+        try { await exportWithStudioDraftChoice(countDrawnStudioDrafts(saved, master.elements), save, readersSee); }
+        catch (error) { if (error instanceof DOMException && error.name === "AbortError") setError(error.message); else throw error; }
       } } : {}),
       studioAuthUserId, workId, remixId, sourceProjectId: studioRoute.projectId, sourceDocumentId: studioRoute.documentId, loggedIn, autosaveKey,
       linkedTitleId, linkedSeriesId, linkedChallengeId, location,
@@ -309,7 +316,7 @@ export function useDocumentAndLayerToolsSlice({
       publishPackageCredits, publishComplianceResult, collectPublishPreflightProvenance,
       buildPublishPreflightInput, setPageReviewOpen, setPublishPreflightOpen,
       openWorkMetadataStep, clearPendingSaveIntent: () => setPendingSaveIntent(null),
-      captureReadyStageForPage, preserveStudioViewBeforeCapture, hideStrokeGuide,
+      captureReadyStageForPage: (page, scope) => captureReadyStageForPage(page, undefined, { draftScope: scope }), preserveStudioViewBeforeCapture, hideStrokeGuide,
       setIsExporting, setSelectedId, effScale, title, description, tagsText,
       characterBible, writerRoom, aiProvenance, scenarioImageReferenceDocument,
       studioComments, releaseSchedule, publicationAnalytics, referenceBoard,
@@ -319,6 +326,8 @@ export function useDocumentAndLayerToolsSlice({
       studioRevisionProjectGenerationRef, studioLifecycleDurablePendingFingerprintRef,
       setSaving, setError,
     });
+    if (readersSee) await run();
+    else await withStudioDraftExportScope(undefined, run);
   }
 
   function continuePendingSaveIntent() {

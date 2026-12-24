@@ -20,7 +20,7 @@ import {
   waitForStudioRasterImagePresentations,
   type StudioRasterImagePresentationIdentity,
 } from "../render/studio-raster-image-presentation";
-import { studioExportedPage, type StudioDraftExportPage } from "../export/studio-draft-export";
+import { studioExportedPage, assertStudioDraftExportScope, type StudioDraftExportPage, type StudioDraftExportScope } from "../export/studio-draft-export";
 import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 
 import { waitForStudioCaptureImages, type StudioCaptureMissingImages } from "./capture-missing-images";
@@ -107,6 +107,7 @@ export interface StudioCaptureReadinessOptions<
   TPage extends StudioCaptureDocumentPage = StudioCaptureDocumentPage,
 > {
   pageId: string;
+  readonly draftScope?: StudioDraftExportScope;
   getRenderedPageId: () => string | null;
   getStage: () => TStage | null;
   assetSources?: readonly string[];
@@ -146,7 +147,7 @@ export interface StudioCaptureReadinessOptions<
 }
 
 /** 준비를 어떻게 기다릴지. 떠내는 쪽마다 다르다. */
-export type StudioCaptureWaitOptions = Pick<StudioCaptureReadinessOptions, "timeoutMs" | "nextFrame" | "missingImages"> & { readonly layerCompProjection?: CapturePageProjection<import("../project/page-state").PageState> };
+export type StudioCaptureWaitOptions = Pick<StudioCaptureReadinessOptions, "timeoutMs" | "nextFrame" | "missingImages" | "draftScope"> & { readonly layerCompProjection?: CapturePageProjection<import("../project/page-state").PageState> };
 
 /** Shared by raster capture and JSON's generation/cache selection; returns a later recheck. */
 export function flushStudioDocumentInkForExport(document: StudioDocumentInkReadiness): () => void {
@@ -590,6 +591,7 @@ export async function waitForStudioCaptureReady<
   try {
     return await withTimeout(async (operationSignal) => {
       throwIfAborted(operationSignal);
+      assertStudioDraftExportScope(options.draftScope);
       if (options.expectedDocumentGeneration !== undefined && options.getDocumentGeneration?.() !== options.expectedDocumentGeneration) {
         throw new StudioCaptureReadinessError("stale-page", "캡처를 시작하기 전에 원고가 바뀌어 내보내기를 중단했어요.");
       }
@@ -606,6 +608,7 @@ export async function waitForStudioCaptureReady<
       };
       const assertCurrent = () => {
         throwIfAborted(operationSignal);
+        assertStudioDraftExportScope(options.draftScope);
         document?.assertCurrent();
         for (const [src, url] of projectedUrls) {
           if (readWorkImage(src) !== url) throw new StudioCaptureReadinessError("asset-load", "작품 이미지 접근 상태가 바뀌었어요. 원고를 다시 열어 주세요.");

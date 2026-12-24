@@ -30,14 +30,14 @@ function slice(known: Record<string, unknown> = {}): unknown {
   });
 }
 
-function handleSave(pages: readonly object[], master: readonly object[] = [], sharedDocument: object | null = null) {
+function handleSave(pages: readonly object[], master: readonly object[] = [], sharedDocument: object | null = null, loadedWork: object | null = null) {
   const deps = new Proxy({
     props: { studioRoute: { projectId: null, documentId: null }, remixId: null },
     editorNavigationCrdtSlice: slice({
       pages, activePage: pages[0], activePageIndex: 0, master: { elements: master }, workId: "work", sharedDocument, settleAdvancedFillRef: { current: vi.fn() },
       t: (_key: string, fallback: string) => fallback,
     }),
-    artboardMacroSlice: slice({ elements: [], groups: [] }),
+    artboardMacroSlice: slice({ elements: [], groups: [], loadedWork }),
     workspacePanelsSlice: slice({ menu: null, pendingSaveIntent: null }),
     fillSelectionStateSlice: slice({ pixelSel: null }),
     companionLayerSelectionSlice: slice({ selected: null }),
@@ -71,7 +71,7 @@ describe("게시할 때의 밑그림", () => {
     expect(saves).toEqual([]);
   });
 
-  it("공개된 작품을 공동 편집자가 저장하면 독자에게 바로 보이므로 묻고, 소유자의 초안 저장에서는 묻지 않는다", async () => {
+  it("공개된 작품은 소유자와 공동 편집자 모두 저장 전에 묻는다", async () => {
     answerWith(true);
     const live = (role: string, status = "published") => ({ role, document: { status } });
     await handleSave([draftPage], [], live("editor"))("draft");
@@ -79,8 +79,9 @@ describe("게시할 때의 밑그림", () => {
     expect(asked[0]!.intro).toContain("저장하면 독자에게 바로 보여요");
     await handleSave([draftPage], [], live("editor", "draft"))("draft");
     await handleSave([draftPage], [], live("owner"))("draft");
-    expect(asked).toHaveLength(1);
-    expect(saves).toEqual([{ status: "draft", withoutDrafts: true }, { status: "draft", withoutDrafts: false }, { status: "draft", withoutDrafts: false }]);
+    await handleSave([draftPage], [], null, { status: "published" })("draft");
+    expect(asked).toHaveLength(3);
+    expect(saves).toEqual([{ status: "draft", withoutDrafts: true }, { status: "draft", withoutDrafts: false }, { status: "draft", withoutDrafts: true }, { status: "draft", withoutDrafts: true }]);
   });
 
   it("전체 페이지 공통 요소의 밑그림은 그것을 쓰는 페이지가 있을 때만 센다", async () => {

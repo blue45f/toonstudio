@@ -58,6 +58,19 @@ describe("누른 자리에 겹친 레이어", () => {
     expect(ids([hair], 100, 58, { scale: 0.25 })).toEqual(["hair"]);
   });
 
+  it("말풍선의 빈 윤곽 모서리는 제외하고 상자 밖의 실제 꼬리도 고른다", () => {
+    const triangle = balloon("triangle", { customShapePoints: [0, 0, 120, 0, 0, 80], tail: "none" });
+    expect(ids([triangle], 150, 110)).toEqual([]);
+    expect(ids([triangle], 50, 50)).toEqual(["triangle"]);
+    const speech = balloon("speech", { tail: "left", tailDirection: "bottom", tailXRatio: 0.5, tailHeight: 40 });
+    expect(ids([speech], 100, 136)).toEqual(["speech"]);
+  });
+
+  it("합성 폴더 전체가 투명하면 들어가 있는 그림도 고르지 않는다", () => {
+    const groups: LayerGroup[] = [{ id: "off", name: "투명 폴더", compositePath: [{ id: "outer", opacity: 0 }, { id: "inner", opacity: 1 }] }];
+    expect(ids([picture("art", [0, 0, 100, 100], { groupId: "off" })], 40, 40, { groups })).toEqual([]);
+  });
+
   it("한 레이어에 그은 획은 한 줄로 묶고, 들어가 있는 그룹에서는 하나씩 보인다. 잠긴 것은 잠겼다고 적는다", () => {
     const groups: LayerGroup[] = [{ id: "sketch", name: "스케치" }, { id: "off", name: "끈 폴더", hidden: true }, { id: "fixed", name: "고정", locked: true }];
     const strokes = [line("a", [0, 9, 99, 9], { groupId: "sketch" }), line("b", [0, 10, 99, 10], { groupId: "sketch" }), line("c", [0, 9, 99, 9], { groupId: "off" }), line("d", [0, 9, 99, 9], { groupId: "fixed" })];

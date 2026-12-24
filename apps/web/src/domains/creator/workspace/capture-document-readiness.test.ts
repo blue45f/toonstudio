@@ -104,7 +104,7 @@ describe("document capture includes accepted deferred ink", () => {
     setStudioDraftExportChoice("exclude");
     await expect(waitForStudioCaptureReady(state.options)).rejects.toThrow();
     state.preloadImage.mockClear();
-    const stage = await exportWithStudioDraftChoice(1, () => waitForStudioCaptureReady(state.options));
+    const stage = await exportWithStudioDraftChoice(1, (draftScope) => waitForStudioCaptureReady({ ...state.options, draftScope }));
     expect(stage).toBe(state.targetStage);
     expect(state.preloadImage.mock.calls.map(([source]) => source)).toEqual(["blob:ink"]);
   });
@@ -279,9 +279,9 @@ function rasterExport(state: ReturnType<typeof editor>, format: ExportFormat = "
     ensureSharedDocumentAvailableForExport: () => true,
     ensureWatermarkLoaded: async () => ({ enabled: false, text: "", opacity: 0, position: "br", size: 1 }),
     drawWatermarkOnCanvas: () => undefined,
-    captureReadyStageForPage: async (_page, onReady) => {
+    captureReadyStageForPage: async (_page, onReady, wait) => {
       const ready = await waitForStudioCaptureReady({
-        ...state.options, signal,
+        ...state.options, draftScope: wait?.draftScope, signal,
         document: { ...state.document, onReady: (snapshot) => onReady?.(snapshot as unknown as PageState) },
       });
       return ready as unknown as Konva.Stage;

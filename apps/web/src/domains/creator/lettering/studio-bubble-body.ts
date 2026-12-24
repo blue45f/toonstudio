@@ -73,20 +73,20 @@ export function studioBubbleBody(el: StudioBubbleBodySource, theme: BubbleShapeT
     return shadow && shadow.opacity > 0 ? { shadow } : {};
   };
   const line = { fill, stroke, strokeWidth, ...shade() };
+  const dash = el.strokeStyle ? strokeDashArray(normalizeStrokeStyle(el.strokeStyle).dash, strokeWidth) : variant === "whisper" ? [8, 5] : undefined;
+  const paint: StudioBubblePaint = { ...line, ...(gradient ? { gradient } : {}), ...(dash ? { dash } : {}) };
 
   const custom = normalizeCustomShapePoints(el.customShapePoints);
   if (hasCustomBubbleShape(custom)) {
     return [outlineStyle
-      ? { ...line, shape: "path", data: styledBubblePolygonPathData(custom, outlineStyle, id, strokeWidth) }
-      : { ...line, shape: "polygon", points: custom }];
+      ? { ...paint, shape: "path", data: styledBubblePolygonPathData(custom, outlineStyle, id, strokeWidth) }
+      : { ...paint, shape: "polygon", points: custom }];
   }
 
   const { radius, tailSpec, extraTails } = computeBubbleShapeGeometry({
     width, height, theme, tail: el.tail ?? "left", tailDirection: el.tailDirection ?? "bottom", tailXRatio: el.tailXRatio ?? 0.35, tailHeight: el.tailHeight ?? 30,
     tailBase: el.tailBase, tailBend: el.tailBend, extraTails: normalizeExtraTails(el.extraTails),
   });
-  const dash = el.strokeStyle ? strokeDashArray(normalizeStrokeStyle(el.strokeStyle).dash, strokeWidth) : variant === "whisper" ? [8, 5] : undefined;
-  const paint: StudioBubblePaint = { ...line, ...(gradient ? { gradient } : {}), ...(dash ? { dash } : {}) };
   const undashed: StudioBubblePaint = { ...paint, dash: undefined };
   const star = ({ points, outer, innerRatio }: { readonly points: number; readonly outer: number; readonly innerRatio: number }): string =>
     burstStarPathData(width, height, normalizeBurstStarPoints(el.starPoints, points), outer * Math.min(0.95, Math.max(0.1, el.starAmplitude ?? innerRatio)), outer);
@@ -141,7 +141,15 @@ export function studioBubblePartBox(part: StudioBubblePart): { readonly x: numbe
   if (part.shape === "rect") return part;
   if (part.shape === "ellipse") return { x: part.x - part.radiusX, y: part.y - part.radiusY, width: part.radiusX * 2, height: part.radiusY * 2 };
   const points = part.shape === "polygon" ? part.points : sampleBubblePathDataToPolygon(part.data);
-  const xs = points.filter((_, index) => index % 2 === 0), ys = points.filter((_, index) => index % 2 === 1);
-  const x = Math.min(...xs), y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  // Imported contours can contain many points. Keep bounds constant-space and
+  // avoid calling Math.min/Math.max with unbounded argument lists.
+  let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity;
+  for (let index = 0; index + 1 < points.length; index += 2) {
+    const px = points[index]!, py = points[index + 1]!;
+    x = Math.min(x, px);
+    y = Math.min(y, py);
+    right = Math.max(right, px);
+    bottom = Math.max(bottom, py);
+  }
+  return { x, y, width: right - x, height: bottom - y };
 }

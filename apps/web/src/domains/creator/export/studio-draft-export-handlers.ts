@@ -1,6 +1,6 @@
 /** 작가가 누르는 내보내기마다 «밑그림을 뺄지»를 붙인다. 색 확인·AI 입력·검토·애니매틱처럼 화면을 그대로 찍는 일은 붙이지 않은 것을 쓴다. */
 import { isStudioDraftElement, STUDIO_EMPTY_LAYER_SRC } from "../layer/studio-draft-layers";
-import { countDrawnStudioDrafts, countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED } from "./studio-draft-export";
+import { countDrawnStudioDrafts, countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED, type StudioDraftExportScope } from "./studio-draft-export";
 
 import type { PageState } from "../project/page-state";
 import type { StudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
@@ -25,21 +25,33 @@ export interface StudioArtistExports extends Omit<StudioRasterExportOrchestratio
   readonly executePublishPackageExport: () => Promise<void>;
 }
 
+type StudioScopedArtistExports = {
+  readonly exportCurrentPageToSvg: (scope?: StudioDraftExportScope) => Promise<SvgExportResult>;
+  readonly exportCurrentPageToVectorPdf: (scope?: StudioDraftExportScope) => Promise<StudioVectorPdfExportResult>;
+  readonly exportCurrentPageToInkMl: (scope?: StudioDraftExportScope) => Promise<StudioInkMlExportResult>;
+  readonly exportCurrentPageToWillV1: (scope?: StudioDraftExportScope) => Promise<StudioWillV1PageExportResult>;
+  readonly exportCurrentPageToPsd: (scope?: StudioDraftExportScope) => Promise<PsdExportResult>;
+  readonly executePublishPackageExport: (scope?: StudioDraftExportScope) => Promise<void>;
+};
+
 export function askingAboutStudioDrafts(
-  exports: StudioArtistExports,
-  { pages, activePage, masterElements }: { readonly pages: readonly PageState[]; readonly activePage: PageState; readonly masterElements: readonly El[] },
+  exports: StudioRasterExportOrchestration & Pick<StudioScopedArtistExports, "exportCurrentPageToSvg" | "exportCurrentPageToVectorPdf" | "exportCurrentPageToInkMl" | "exportCurrentPageToWillV1" | "exportCurrentPageToPsd" | "executePublishPackageExport">,
+  { pages, activePage, masterElements, onError }: { readonly pages: readonly PageState[]; readonly activePage: PageState; readonly masterElements: readonly El[]; readonly onError?: (error: string) => void },
 ): StudioArtistExports {
   /** 결과를 기다리는 화면이 있는 내보내기. 창을 닫았으면 그 화면이 «취소했다»고 알리도록 취소 오류를 준다. */
-  const ask = async <Result>(drafts: number, run: () => Promise<Result>, purpose?: "publish"): Promise<Result> => {
+  const ask = async <Result>(drafts: number, run: (scope: StudioDraftExportScope) => Promise<Result>, purpose?: "publish"): Promise<Result> => {
     const result = await exportWithStudioDraftChoice(drafts, run, purpose);
     if (result === STUDIO_DRAFT_EXPORT_DISMISSED) throw new DOMException(translateBilingualPair("studio.draftExport", "내보내기를 취소했어요.", "Export cancelled."), "AbortError");
     return result;
   };
-  const asking = <Args extends unknown[], Result>(run: (...args: Args) => Promise<Result>, countDrafts: (args: Args) => number) =>
-    (...args: Args): Promise<Result> => ask(countDrafts(args), () => run(...args));
   /** 메뉴와 단추가 부르고 잊는 내보내기. 창을 닫았으면 그대로 끝난다. */
-  const askingFirst = <Args extends unknown[]>(run: (...args: Args) => Promise<void>, countDrafts: (args: Args) => number) =>
-    async (...args: Args): Promise<void> => { await exportWithStudioDraftChoice(countDrafts(args), () => run(...args)); };
+  const askingFirst = async (drafts: number, run: (scope: StudioDraftExportScope) => Promise<void>): Promise<void> => {
+    try { await exportWithStudioDraftChoice(drafts, run); }
+    catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError" && onError) onError(error.message);
+      else throw error;
+    }
+  };
   const drawn = (list: readonly PageState[]) => countDrawnStudioDrafts(list, masterElements);
   const drawnAt = (indices: readonly number[] | null) => drawn(indices === null ? [activePage] : indices.flatMap((index) => pages[index] ?? []));
   const current = () => drawn([activePage]);
@@ -50,19 +62,19 @@ export function askingAboutStudioDrafts(
   const images = () => activePage.elements.filter((element) =>
     element.type === "image" && element.src !== STUDIO_EMPTY_LAYER_SRC && isStudioDraftElement(element, activePage.groups ?? [])).length;
   return {
-    handleDownload: askingFirst(exports.handleDownload, current),
-    handleCopyToClipboard: askingFirst(exports.handleCopyToClipboard, current),
-    handleDownloadAll: askingFirst(exports.handleDownloadAll, everyPage),
-    handleExportPresetSlices: asking(exports.handleExportPresetSlices, ([indices]) => drawnAt(indices)),
-    handleCapturePagesForPreset: (scope, purpose) => ask(scope === "all" ? everyPage() : current(), () => exports.handleCapturePagesForPreset(scope), purpose),
-    handleCapturePagesForIndices: (indices, purpose) => ask(drawnAt(indices), () => exports.handleCapturePagesForIndices(indices), purpose),
-    exportCurrentPageToRasterInterchange: asking(exports.exportCurrentPageToRasterInterchange, current),
-    exportCurrentPageImageAssets: asking(exports.exportCurrentPageImageAssets, ([{ kind }]) => (kind === "layers" ? images() : 0)),
-    exportCurrentPageToVectorPdf: asking(exports.exportCurrentPageToVectorPdf, current),
-    exportCurrentPageToSvg: asking(exports.exportCurrentPageToSvg, written),
-    exportCurrentPageToPsd: asking(exports.exportCurrentPageToPsd, written),
-    exportCurrentPageToInkMl: asking(exports.exportCurrentPageToInkMl, strokes),
-    exportCurrentPageToWillV1: asking(exports.exportCurrentPageToWillV1, strokes),
-    executePublishPackageExport: askingFirst(exports.executePublishPackageExport, everyPage),
+    handleDownload: () => askingFirst(current(), exports.handleDownload),
+    handleCopyToClipboard: () => askingFirst(current(), exports.handleCopyToClipboard),
+    handleDownloadAll: (spacing) => askingFirst(everyPage(), (scope) => exports.handleDownloadAll(spacing, scope)),
+    handleExportPresetSlices: (indices, options) => ask(drawnAt(indices), (scope) => exports.handleExportPresetSlices(indices, options, scope)),
+    handleCapturePagesForPreset: (scope, purpose) => ask(scope === "all" ? everyPage() : current(), (owned) => exports.handleCapturePagesForPreset(scope, owned), purpose),
+    handleCapturePagesForIndices: (indices, purpose) => ask(drawnAt(indices), (owned) => exports.handleCapturePagesForIndices(indices, owned), purpose),
+    exportCurrentPageToRasterInterchange: (format) => ask(current(), (scope) => exports.exportCurrentPageToRasterInterchange(format, scope)),
+    exportCurrentPageImageAssets: (options) => ask(options.kind === "layers" ? images() : 0, (scope) => exports.exportCurrentPageImageAssets(options, scope)),
+    exportCurrentPageToVectorPdf: () => ask(current(), exports.exportCurrentPageToVectorPdf),
+    exportCurrentPageToSvg: () => ask(written(), exports.exportCurrentPageToSvg),
+    exportCurrentPageToPsd: () => ask(written(), exports.exportCurrentPageToPsd),
+    exportCurrentPageToInkMl: () => ask(strokes(), exports.exportCurrentPageToInkMl),
+    exportCurrentPageToWillV1: () => ask(strokes(), exports.exportCurrentPageToWillV1),
+    executePublishPackageExport: () => askingFirst(everyPage(), exports.executePublishPackageExport),
   };
 }

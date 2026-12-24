@@ -252,6 +252,11 @@ export function duplicateMirroredPage<P extends PageLike>(
     }
 
     if (el.type === "bubble") {
+      // Konva rotates around the local top-left. Reflecting its local outline requires
+      // the mirrored top-right to become the new origin, not the unrotated box edge.
+      const angle = (Number.isFinite(rot) ? rot : 0) * Math.PI / 180;
+      newEl.x = canvasW - x - w * Math.cos(angle);
+      if (typeof el.y === "number") newEl.y = el.y + w * Math.sin(angle);
       Object.assign(newEl, bubbleTailsOnMirroredPage(el as unknown as BubbleEl, canvasW));
       // 직접 만든 윤곽의 점은 말풍선 상자 안의 좌표다.
       if (Array.isArray(el.customShapePoints)) {

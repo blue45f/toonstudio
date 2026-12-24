@@ -1,6 +1,8 @@
 /** 한 자리에 겹쳐 보이는 레이어를 위에서부터 모은다. 말풍선 뒤의 그림이나 그림자 아래의 선화를 숨기지 않고 고를 때 쓴다. */
 import { studioStrokeCoversPoint } from "../canvas/studio-skia-document-hit-index";
 import { groupOfItem, isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
+import { studioBubbleBody, type StudioBubblePart } from "../lettering/studio-bubble-body";
+import { sampleBubblePathDataToPolygon, type BubbleShapeTheme } from "../lettering/studio-bubble-custom-shape";
 import { createStudioPanelResolver } from "../workspace/element-geometry";
 
 import { studioElementOutline } from "./studio-element-outline";
@@ -41,13 +43,37 @@ const isInsidePanel = ({ x, y, width, height, points }: Extract<El, { type: "fra
 const hasOwnPicture = (element: El): boolean =>
   !(element.type === "adjustment" || (element.type === "draw" && element.mode === "eraser") || (element.type === "image" && element.adjustmentLayer !== undefined));
 
-function covers(element: El, point: Point, scale: number, measurer: StudioLineMeasurer): boolean {
+function bubblePartCovers(part: StudioBubblePart, point: Point): boolean {
+  if (part.shape === "ellipse") {
+    return part.radiusX > 0 && part.radiusY > 0
+      && ((point.x - part.x) / part.radiusX) ** 2 + ((point.y - part.y) / part.radiusY) ** 2 <= 1;
+  }
+  if (part.shape === "rect") {
+    const x = point.x - part.x, y = point.y - part.y;
+    if (x < 0 || y < 0 || x > part.width || y > part.height) return false;
+    const radius = Math.max(0, Math.min(part.radius, part.width / 2, part.height / 2));
+    const cornerX = Math.max(radius - x, x - (part.width - radius), 0);
+    const cornerY = Math.max(radius - y, y - (part.height - radius), 0);
+    return cornerX ** 2 + cornerY ** 2 <= radius ** 2;
+  }
+  return isInside(part.shape === "polygon" ? part.points : sampleBubblePathDataToPolygon(part.data), point);
+}
+
+function bubbleCovers(element: Extract<El, { type: "bubble" }>, point: Point, theme: BubbleShapeTheme): boolean {
+  const angle = -((Number.isFinite(element.rotation) ? element.rotation : 0) * Math.PI / 180);
+  const dx = point.x - element.x, dy = point.y - element.y;
+  const local = { x: dx * Math.cos(angle) - dy * Math.sin(angle), y: dx * Math.sin(angle) + dy * Math.cos(angle) };
+  return studioBubbleBody(element, theme).some((part) => bubblePartCovers(part, local));
+}
+
+function covers(element: El, point: Point, scale: number, measurer: StudioLineMeasurer, theme: BubbleShapeTheme): boolean {
   if (element.type === "draw") return studioStrokeCoversPoint(element, point, STROKE_REACH_PX / Math.max(Math.abs(scale), 0.001));
   if (element.type === "frame") return isInsidePanel(element, point);
+  if (element.type === "bubble") return bubbleCovers(element, point, theme);
   return isInside(studioElementOutline(element, measurer).points, point);
 }
 
-export function studioLayersAtPoint({ elements, groups, point, scale, activeGroupId, hiddenIds, isTransparent, measurer }: {
+export function studioLayersAtPoint({ elements, groups, point, scale, activeGroupId, hiddenIds, isTransparent, measurer, theme = "classic" }: {
   readonly elements: readonly El[];
   readonly groups: LayerGroup[];
   /** 원고 좌표. */
@@ -60,6 +86,7 @@ export function studioLayersAtPoint({ elements, groups, point, scale, activeGrou
   /** 그림의 투명한 곳을 눌렀는지. */
   readonly isTransparent: (element: El) => boolean;
   readonly measurer: StudioLineMeasurer;
+  readonly theme?: BubbleShapeTheme;
 }): readonly StudioLayerAtPoint[] {
   const panelOf = createStudioPanelResolver(elements);
   const found: StudioLayerAtPoint[] = [];
@@ -67,8 +94,8 @@ export function studioLayersAtPoint({ elements, groups, point, scale, activeGrou
   for (const element of elements.toReversed()) {
     const group = groupOfItem(element, groups);
     if (group && listedGroups.has(group.id)) continue;
-    if (!hasOwnPicture(element) || element.opacity === 0 || hiddenIds.has(element.id) || isEffectivelyHidden(element, groups)) continue;
-    if (!covers(element, point, scale, measurer)) continue;
+    if (!hasOwnPicture(element) || element.opacity === 0 || group?.compositePath?.some(({ opacity }) => opacity === 0) || hiddenIds.has(element.id) || isEffectivelyHidden(element, groups)) continue;
+    if (!covers(element, point, scale, measurer, theme)) continue;
     // 컷에 잘려 보이지 않는 곳에는 없는 것이다.
     const panel = element.noClip ? null : panelOf(element);
     if ((panel && !isInsidePanel(panel, point)) || (element.type === "image" && isTransparent(element))) continue;

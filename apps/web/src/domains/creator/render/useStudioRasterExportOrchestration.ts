@@ -4,6 +4,7 @@ import { raceWithCallerSignal } from "@/shared/lib/race-with-caller-signal";
 
 import { installStudioAiCanvasCapture, type StudioAiCanvasCaptureProvider } from "../ai/assist/assist-canvas-ai-capture";
 
+import { withStudioDraftExportScope } from "../export/studio-draft-export";
 import { createStudioImageExportViewScopeTracker, type StudioImageExportViewScope, type StudioImageExportViewScopeTracker } from "../export/studio-image-export-view-scope";
 
 import { installStudioCanvasCapture } from "../ai/assist/assist-canvas-capture-registry";
@@ -59,13 +60,14 @@ export function createStudioAiCanvasCaptureIntent(
     }
     if (request.signal.aborted) throw new DOMException("Capture cancelled", "AbortError");
     if (active) throw new Error(STUDIO_RASTER_EXPORT_BUSY);
-    const operation = runStudioRasterExportExclusive(lock, async () => {
+    const operation = runStudioRasterExportExclusive(lock, async () => withStudioDraftExportScope(undefined, async (draftScope) => {
       const input = getInput();
       const current = () => getInput().activePage === input.activePage
         && getInput().currentPageId === input.currentPageId && !getInput().masterEditMode;
       const runtime = await loadCapture();
-      return runtime.captureStudioAiInput(input, request, current);
-    });
+      return runtime.captureStudioAiInput({ ...input, captureReadyStageForPage: (page, onReady) =>
+        input.captureReadyStageForPage(page, onReady, { draftScope }) }, request, current);
+    }));
     const owner = { signal: request.signal, finished: operation.then(() => undefined, () => undefined) };
     active = owner;
     try {
@@ -99,52 +101,52 @@ export function createStudioRasterExportIntentController(
   };
 
   return {
-    exportCurrentPageImageAssets: (options) =>
-      runExclusive(async (ownsOperation) => {
+    exportCurrentPageImageAssets: (options, draftScope) =>
+      runExclusive(async (ownsOperation) => withStudioDraftExportScope(draftScope, async (owned) => {
         const scope = viewScopeTracker.capture(ownsOperation);
         scope.assertCurrent();
-        return (await load(scope)).exportCurrentPageImageAssets(options);
-      }),
-    handleExportPresetSlices: (indices, options) =>
-      runExclusive(async () => (await load()).handleExportPresetSlices(indices, options)),
-    handleDownload: async () => {
+        return (await load(scope)).exportCurrentPageImageAssets(options, owned);
+      })),
+    handleExportPresetSlices: (indices, options, draftScope) =>
+      runExclusive(async () => withStudioDraftExportScope(draftScope, async (owned) => (await load()).handleExportPresetSlices(indices, options, owned))),
+    handleDownload: async (draftScope) => {
       try {
-        await runExclusive(async () => (await load()).handleDownload());
+        await runExclusive(async () => withStudioDraftExportScope(draftScope, async (owned) => (await load()).handleDownload(owned)));
       } catch (error) {
         input.setError(
           error instanceof Error ? error.message : "이미지 내보내기 도구를 불러오지 못했어요.",
         );
       }
     },
-    exportCurrentPageToRasterInterchange: (format) =>
+    exportCurrentPageToRasterInterchange: (format, draftScope) =>
       runExclusive(async () =>
-        (await load()).exportCurrentPageToRasterInterchange(format)
+        withStudioDraftExportScope(draftScope, async (owned) => (await load()).exportCurrentPageToRasterInterchange(format, owned))
       ),
-    handleCopyToClipboard: async () => {
+    handleCopyToClipboard: async (draftScope) => {
       try {
-        await runExclusive(async () => (await load()).handleCopyToClipboard());
+        await runExclusive(async () => withStudioDraftExportScope(draftScope, async (owned) => (await load()).handleCopyToClipboard(owned)));
       } catch (error) {
         input.setError(
           error instanceof Error ? error.message : "클립보드 내보내기 도구를 불러오지 못했어요.",
         );
       }
     },
-    handleDownloadAll: async (spacing) => {
+    handleDownloadAll: async (spacing, draftScope) => {
       try {
-        await runExclusive(async () => (await load()).handleDownloadAll(spacing));
+        await runExclusive(async () => withStudioDraftExportScope(draftScope, async (owned) => (await load()).handleDownloadAll(spacing, owned)));
       } catch (error) {
         input.setError(
           error instanceof Error ? error.message : "일괄 내보내기 도구를 불러오지 못했어요.",
         );
       }
     },
-    handleCapturePagesForPreset: (scope) =>
+    handleCapturePagesForPreset: (scope, draftScope) =>
       runExclusive(async () =>
-        (await load()).handleCapturePagesForPreset(scope)
+        withStudioDraftExportScope(draftScope, async (owned) => (await load()).handleCapturePagesForPreset(scope, owned))
       ),
-    handleCapturePagesForIndices: (indices) =>
+    handleCapturePagesForIndices: (indices, draftScope) =>
       runExclusive(async () =>
-        (await load()).handleCapturePagesForIndices(indices)
+        withStudioDraftExportScope(draftScope, async (owned) => (await load()).handleCapturePagesForIndices(indices, owned))
       ),
   };
 }

@@ -5,7 +5,7 @@ import {
   getStudioDraftExportChoice,
   hideStudioDrafts,
   isExcludingStudioDrafts,
-  setStudioDraftExportChoice,
+  resetStudioDraftExportChoice,
   subscribeStudioDraftExport,
   visibleStudioDraftIds,
   type StudioDraftExportChoice,
@@ -23,9 +23,9 @@ export function useStudioDraftChoicePerManuscript(workKey: string, pages: readon
   useEffect(() => {
     const before = new Set(lastPages.current.map(({ id }) => id));
     lastPages.current = pages;
-    if (!pages.some(({ id }) => before.has(id))) setStudioDraftExportChoice("ask");
+    if (!pages.some(({ id }) => before.has(id))) resetStudioDraftExportChoice();
   }, [pages]);
-  useEffect(() => () => setStudioDraftExportChoice("ask"), [workKey]);
+  useEffect(() => () => resetStudioDraftExportChoice(), [workKey]);
 }
 
 /** 내보내기 창이 보여 주고 세는 페이지. 빼기로 골랐으면 밑그림이 없는 모습이다. */
@@ -39,13 +39,13 @@ export function useStudioExportedPages<Page extends object>(pages: readonly Page
 
 /** 밑그림을 빼고 내보내는 동안 캔버스가 그릴 것. 숨길 밑그림은 «나만 숨기기»와 같은 길로 감춘다. */
 export function useStudioDraftFreeStage(
-  hiddenIds: ReadonlySet<string>, page: StudioDraftExportPage, masterElements: El[],
+  hiddenIds: ReadonlySet<string>, page: StudioDraftExportPage, masterElements: El[], capturing = true,
 ): { readonly hiddenIds: ReadonlySet<string>; readonly masterElements: El[] } {
   const excluding = useSyncExternalStore(subscribeStudioDraftExport, isExcludingStudioDrafts, isExcludingStudioDrafts);
-  return useMemo(() => (excluding
+  return useMemo(() => (excluding && capturing
     ? {
         hiddenIds: new Set([...hiddenIds, ...visibleStudioDraftIds(page)]),
         masterElements: masterElements.filter((element) => !isStudioDraftElement(element, [])),
       }
-    : { hiddenIds, masterElements }), [excluding, hiddenIds, masterElements, page]);
+    : { hiddenIds, masterElements }), [excluding, capturing, hiddenIds, masterElements, page]);
 }

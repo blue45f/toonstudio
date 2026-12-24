@@ -1,9 +1,16 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { drawStudioPage } from "../__fixtures__/studio-document-layer-pixels.test-support";
+import { Group } from "react-konva/lib/ReactKonvaCore";
+import { drawStudioPage, studioDocumentLayerProps } from "../__fixtures__/studio-document-layer-pixels.test-support";
 import { createStudioKonvaPixels, type StudioPixel } from "../__fixtures__/studio-konva-pixels.test-support";
 import { useLayerCompSlice } from "../cuttoon-editor/slices/useLayerCompSlice";
 import { setStudioColoredLayers } from "../layer/studio-layer-view-color";
+import { StudioCanvasViewportDocumentLayer } from "./StudioCanvasViewportDocumentLayer";
+import { studioKonvaRuntime } from "../render/studio-konva-runtime";
+import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
+import { getStudioLayerCompCaptureView, markStudioLayerCompCaptureViewRendered } from "../layer/studio-layer-comp-capture-view";
+import { waitForStudioCaptureReady, type StudioCaptureWaitOptions } from "../workspace/capture-readiness";
+import type { PageState } from "../project/page-state";
 import { readStudioStageInDocumentView } from "./studio-stage-document-view";
 
 import type { DrawEl, El } from "../studio-element-model";
@@ -97,27 +104,62 @@ describe("캔버스에서 레이어를 파랗게 보기", () => {
   it("저장한 레이어 보기를 한꺼번에 내보낼 때도 원고의 색이 나간다", async () => {
     setStudioColoredLayers(new Set(["sketch"]));
     const elements = [sketch, ink];
-    const pixels = drawStudioPage(SIZE, elements);
+    const pixels = createStudioKonvaPixels(SIZE.width, SIZE.height);
+    const paper = new studioKonvaRuntime.Layer();
+    paper.add(new studioKonvaRuntime.Rect({ name: "bg", ...SIZE, fill: "#fff" }));
+    pixels.stage.add(paper);
+    paper.moveToBottom();
+    pixels.render(<Group name={STUDIO_KONVA_DOCUMENT_SHADOW_NAME}><StudioCanvasViewportDocumentLayer {...studioDocumentLayerProps(SIZE, elements)} /></Group>);
     const sent: StudioPixel[] = [];
+    const originalToDataURL = pixels.stage.toDataURL.bind(pixels.stage);
     Object.assign(pixels.stage, {
-      toDataURL: () => { sent.push(pixels.exportedPixel(30, 10, 1)); return "data:,"; },
+      toDataURL: (config: Parameters<typeof originalToDataURL>[0]) => {
+        sent.push(pixels.exportedPixel(30, 10, 1));
+        return originalToDataURL(config);
+      },
     });
-    const page = { id: "page", elements, groups: [], layerComps: [{ id: "comp", name: "선화만", createdAt: 0, layerStates: {} }] };
+    const page: PageState = { id: "page", elements, groups: [], canvasW: SIZE.width, canvasH: SIZE.height, bg: "#fff", bgGrad: null,
+      layerComps: [{ id: "comp", name: "선화만", createdAt: 0, layerStates: {} }] };
     const ref = <Value,>(current: Value) => ({ current });
+    const pagesHistoryRef = ref([[page]]), pagesHiRef = ref(0);
+    const master = { elements: [] };
+    const captureCommitRef = ref({ pageId: page.id, page, historyIndex: 0, master, exporting: false, timelapse: false, masterEditMode: false });
+    const click = vi.fn();
+    const announce = vi.fn();
+    vi.stubGlobal("document", { createElement: () => ({ click, remove() {} }), body: { appendChild() {} } });
+    vi.stubGlobal("requestAnimationFrame", (draw: () => void) => setTimeout(draw, 1));
     const deps = {
       editorNavigationCrdtSlice: {
-        pagesHistoryRef: ref([[page]]), pagesHiRef: ref(0), pages: [page], currentPageIdRef: ref("page"), editorMountedRef: ref(true), pendingStrokeCommitsRef: ref(null), setPagesHistoryState: () => {},
+        pagesHistoryRef, pagesHiRef, pages: [page], currentPageIdRef: ref("page"), editorMountedRef: ref(true), pendingStrokeCommitsRef: ref(null),
+        documentSaveInFlightRef: ref(false), setPagesHistoryState: vi.fn(),
       },
-      artboardMacroSlice: {}, filterBrushStateSlice: {}, documentDropSlice: { stageRef: ref(pixels.stage) }, pageCommitAndSharingSlice: {},
-      canvasToolsAndExportSlice: { stageDocumentGeometryRef: ref({ documentWidth: SIZE.width, documentHeight: SIZE.height, effectiveScale: 1 }) },
+      artboardMacroSlice: {}, filterBrushStateSlice: { announceDrawingShortcut: announce }, pageCommitAndSharingSlice: {},
+      canvasInsertionSlice: { preserveStudioViewBeforeCapture: vi.fn() },
+      canvasToolsAndExportSlice: { captureCommitRef, setIsExporting: (exporting: boolean) => { captureCommitRef.current = { ...captureCommitRef.current, exporting }; } },
+      documentAndLayerToolsSlice: { captureReadyStageForPage: async (target: PageState, onReady: (ready: PageState) => void, wait: StudioCaptureWaitOptions) => {
+        const view = getStudioLayerCompCaptureView()!;
+        expect(view.original).toBe(page);
+        markStudioLayerCompCaptureViewRendered(view);
+        return waitForStudioCaptureReady({ ...wait, pageId: target.id, getStage: () => pixels.stage, getRenderedPageId: () => page.id,
+          waitForFonts: async () => {}, nextFrame: async () => {}, document: {
+            drawingRef: ref(null), drawingPointerTransportRef: ref(null), pendingStrokeCommitsRef: ref(null), flushPendingStrokes: () => {},
+            pagesHistoryRef, pagesHiRef, captureCommitRef, master, onReady, layerCompProjection: wait.layerCompProjection,
+          } });
+      } },
     } as unknown as Parameters<typeof useLayerCompSlice>[0];
     let handlers: ReturnType<typeof useLayerCompSlice>["studioLayerCompHandlers"] | undefined;
     const Host = () => { handlers = useLayerCompSlice(deps).studioLayerCompHandlers; return null; };
-    createStudioKonvaPixels(1, 1).render(<Host />);
-    await handlers!.onBatchExportLayerComps([{ compId: "comp", fileName: "comp.png", compName: "선화만" }]);
-    expect(sent).toHaveLength(1);
-    near(sent[0]!, INK);
-    near(pixels.pixel(30, 10), BLUE_INK);
+    try {
+      createStudioKonvaPixels(1, 1).render(<Host />);
+      await handlers!.onBatchExportLayerComps([{ compId: "comp", fileName: "comp.png", compName: "선화만" }]);
+      expect(sent, JSON.stringify(announce.mock.calls)).toHaveLength(1);
+      expect(click).toHaveBeenCalledOnce();
+      near(sent[0]!, INK);
+      near(pixels.pixel(30, 10), BLUE_INK);
+      expect(pagesHistoryRef.current[0]![0]).toBe(page);
+      expect(deps.editorNavigationCrdtSlice.setPagesHistoryState).not.toHaveBeenCalled();
+      expect(getStudioLayerCompCaptureView()).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it("지우개 획은 파랗게 보기로 한 폴더에 있어도 지우기만 한다", () => {

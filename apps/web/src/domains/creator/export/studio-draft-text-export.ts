@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { isStudioDraftElement } from "../layer/studio-draft-layers";
 import { collectDialogueItems, type DialoguePageLike } from "../lettering/studio-dialogue-batch";
 import {
-  countVisibleStudioDrafts, exportWithStudioDraftChoice, getStudioDraftExportChoice, isExcludingStudioDrafts, STUDIO_DRAFT_EXPORT_DISMISSED,
+  exportWithStudioDraftChoice, getStudioDraftExportChoice, STUDIO_DRAFT_EXPORT_DISMISSED,
 } from "./studio-draft-export";
 import { useStudioDraftExportChoice } from "./use-studio-draft-export";
 
@@ -38,7 +38,8 @@ export async function askStudioDialoguePages<Page extends DialoguePageLike>(
     return [{ groups: page.groups, elements: page.elements.filter(({ id }) => texts.has(id)) }];
   });
   const chosen = await exportWithStudioDraftChoice(
-    countVisibleStudioDrafts(written), async () => (isExcludingStudioDrafts() ? pages.map(withoutDrafts) : pages), "text",
+    written.reduce((count, page) => count + page.elements.filter((element) => isStudioDraftElement(element, page.groups ?? [])).length, 0),
+    async (scope) => (scope.exclude ? pages.map(withoutDrafts) : pages), "text",
   );
   return chosen === STUDIO_DRAFT_EXPORT_DISMISSED ? null : chosen;
 }

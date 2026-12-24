@@ -66,6 +66,20 @@ describe("레이어를 화면에서만 한 색으로 보이기", () => {
     near(pixels.pixel(2, 2), tinted);
   });
 
+  it("색 뽑기와 캡처가 겹치면 마지막 원래 색 보기가 끝나기 전에는 파란색을 돌리지 않는다", () => {
+    const pixels = createStudioKonvaPixels(8, 4);
+    const tinted = [...MAIN.map((channel) => channel + (255 - channel) * (17 / 255)), 255];
+    pixels.render(<StudioLayerColorGroup color={BLUE} composite="source-over"><Rect width={4} height={4} fill="#111111" /></StudioLayerColorGroup>);
+    const first = showStudioLayersInOwnColor();
+    const second = showStudioLayersInOwnColor();
+    first();
+    near(pixels.pixel(2, 2), [17, 17, 17, 255]);
+    near(captured(pixels, 2, 2), [17, 17, 17, 255]);
+    near(pixels.pixel(2, 2), [17, 17, 17, 255]);
+    second();
+    near(pixels.pixel(2, 2), tinted);
+  });
+
   it("원고를 그림으로 뜨는 동안에는 원래 색이 나가고, 끝나면 화면의 색이 돌아온다", () => {
     const pixels = createStudioKonvaPixels(8, 4);
     pixels.render(<StudioLayerColorGroup color={BLUE} composite="source-over"><Rect width={4} height={4} fill="#111111" /></StudioLayerColorGroup>);

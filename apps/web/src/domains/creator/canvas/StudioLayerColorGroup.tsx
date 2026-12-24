@@ -37,20 +37,37 @@ export function StudioLayerColorGroup({ color, composite, children }: {
 }) {
   const group = useRef<Konva.Group>(null);
   const reading = useRef(false);
+  const captureReaders = useRef(0);
+  const pickerReading = useRef(false);
   useLayoutEffect(() => {
     const node = group.current;
     if (!node) return;
     const setReading = (next: boolean) => {
+      if (reading.current === next) return;
       reading.current = next;
       // 이 레이어를 품고 그려 둔 그림(보정·클리핑)에는 색을 입힌 모습이 들어 있다. 다시 그리지 못한 그림은 지워지거나 스스로 뜨기를 막는다.
-      refreshStudioRasterPresentationCaches(node);
+      if (!refreshStudioRasterPresentationCaches(node)) {
+        reading.current = !next;
+        refreshStudioRasterPresentationCaches(node);
+        throw new Error("레이어 원래 색의 정확한 캐시를 준비하지 못했어요.");
+      }
     };
     const forgetCapture = registerStudioRasterCapturePreparation(node, () => {
-      setReading(true);
-      return () => setReading(false);
+      captureReaders.current += 1;
+      try { setReading(true); } catch (error) { captureReaders.current -= 1; throw error; }
+      let active = true;
+      return () => {
+        if (!active) return;
+        active = false;
+        captureReaders.current -= 1;
+        setReading(captureReaders.current > 0 || pickerReading.current);
+      };
     });
     const forgetPainter = registerStudioLayerColorPainter((ownColor) => {
-      setReading(ownColor);
+      const previous = pickerReading.current;
+      pickerReading.current = ownColor;
+      try { setReading(ownColor || captureReaders.current > 0); }
+      catch (error) { pickerReading.current = previous; throw error; }
       node.getLayer()?.draw();
     });
     return () => { forgetCapture(); forgetPainter(); };

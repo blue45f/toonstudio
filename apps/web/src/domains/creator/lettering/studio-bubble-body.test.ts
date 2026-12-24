@@ -37,6 +37,12 @@ describe("말풍선의 그림자", () => {
     expect(shadows({ ...picked, shadowBlur: -3 })).toEqual([{ ...SHADOW, blur: 0 }]);
   });
 
+  it("가져온 점이 많은 커스텀 윤곽의 그림자 칸도 함수 인자 한도를 넘지 않는다", () => {
+    const points = Array.from({ length: 400_000 }, (_, index) => index % 2 === 0 ? (index / 2) % 201 : 20 + Math.floor(index / 2) % 121);
+    const [part] = studioBubbleBody(say({ ...picked, customShapePoints: points }), "classic");
+    expect(studioBubblePartBox(part!)).toEqual({ x: 0, y: 20, width: 200, height: 120 });
+  });
+
   it("도형마다 놓인 칸을 잰다", () => {
     const [bubble] = studioBubbleBody(say(), "classic"), [dot] = studioBubbleBody(say({ variant: "thought" }), "classic");
     expect(studioBubblePartBox(bubble!)).toEqual({ x: 0, y: 0, width: 200, height: 150 });
