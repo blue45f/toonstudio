@@ -106,6 +106,13 @@ function tailFrame(direction: BubbleTailDirection, width: number, height: number
 export const balloonHasTail = (bubble: BubbleEl): boolean => (bubble.tail ?? "left") !== "none"
   || (hasCustomBubbleShape(bubble.customShapePoints) && bubble.tailXRatio !== undefined);
 
+/** 직접 만든 윤곽이 상자의 아래보다 위로 더 나와 있는지. */
+function protrudesUpward({ customShapePoints: points, height }: BubbleEl): boolean {
+  if (!hasCustomBubbleShape(points)) return false;
+  const heights = points!.filter((_, index) => index % 2 === 1);
+  return -Math.min(...heights) > Math.max(MIN_TAIL_DEPTH, Math.max(...heights) - height);
+}
+
 /** 화면에 보이는 꼬리의 자리. 꼬리를 그리지 않는 종류는 저장된 값의 자리다. */
 function tailPlacement(bubble: BubbleEl, theme: BubbleShapeTheme): TailPlacement {
   const mirror = bubble.tail === "right" ? "right" : "left";
@@ -114,8 +121,11 @@ function tailPlacement(bubble: BubbleEl, theme: BubbleShapeTheme): TailPlacement
     tailXRatio: bubble.tailXRatio, tailHeight: bubble.tailHeight, tailBase: bubble.tailBase,
   });
   const spec = tailSpec!;
-  if (bubble.variant === "scared" && spec.direction !== "bottom") {
-    return { ...spec, ratio: spec.direction === "top" ? spec.ratio : 0.35, direction: "bottom" };
+  if (bubble.variant === "scared") {
+    // 기본 모양은 저장된 방향과 상관없이 꼬리를 아래에 그린다. 위아래로 뒤집은 윤곽에서는 그 꼬리가 위에 있다.
+    const direction = protrudesUpward(bubble) ? "top" : "bottom";
+    const isLevel = spec.direction === "top" || spec.direction === "bottom";
+    return { ...spec, ratio: isLevel ? spec.ratio : 0.35, direction };
   }
   if (bubble.variant === "thought") {
     const horizontal = spec.direction === "bottom" || spec.direction === "top";
@@ -277,14 +287,19 @@ function cutToOwnBody(ring: readonly Point[], tip: Point, { center, base }: Tail
   const rotated = [...ring.slice(start), ...ring.slice(0, start)];
   const isBody = rotated.map((point) => distanceToRing(point, own) < SAME_LINE);
   const [leave, enter] = [isBody.indexOf(true), isBody.lastIndexOf(true)];
-  if (leave < 0 || isBody.slice(leave, enter + 1).includes(false)) return null;
+  if (leave < 0) return null;
+  const inward = own.reduce((sum, [, v]) => sum + v, 0) / own.length;
+  // 꼬리 옆에 가시가 있으면 꼬리의 밑동이 가시 너머 골에서 다시 드러난다. 그 밖의 점은 작가가 다듬은 것이다.
+  const bared = rotated.slice(leave, enter + 1).filter((_, index) => !isBody[leave + index]);
+  if (!bared.every(([u, v]) => v > inward && Math.abs(u - center) < base * 0.75)) return null;
   const roots = [rotated[enter]!, rotated[leave]!] as const;
   const [left, right] = roots.map(([u]) => u).sort((a, b) => a - b) as [number, number];
   // 비탈에서는 두 뿌리의 높이가 달라 잰 폭이 심을 때의 폭과 다르다. 한쪽이라도 제자리면 옮긴 적이 없는 꼬리다.
-  const isMoved = Math.abs(left - center + base / 2) > SAME_LINE && Math.abs(right - center - base / 2) > SAME_LINE;
+  const isMoved = ![...roots, ...bared].some(([u]) => Math.abs(Math.abs(u - center) - base / 2) < SAME_LINE);
   const middle = isMoved ? (left + right) / 2 : center;
+  const isCovered = ([u, v]: Point) => v > inward && Math.abs(u - middle) < Math.max(base, right - left);
   // 직접 그린 윤곽도 점 몇 개는 우연히 기본 모양 위에 있다. 꼬리에 가린 자리 말고는 기본 모양의 점이 모두 있어야 그 모양이다.
-  if (!own.every((point) => isNear(point, ring) || Math.abs(point[0] - middle) < Math.max(base, right - left))) return null;
+  if (!own.every((point) => isCovered(point) || isNear(point, ring))) return null;
   const from = crossings(own, middle)[0];
   if (from === undefined) return null;
   const half = (isMoved ? right - left : base) / 2;
@@ -420,7 +435,9 @@ function uprootTail(bubble: BubbleEl, theme: BubbleShapeTheme, ring: readonly Po
   if (!found || !hasCustomBubbleShape(bubble.customShapePoints)) return found;
   const own = visibleOutline({ ...bubble, customShapePoints: undefined, tail: "none" }, theme).map(frame.toFrame);
   const stance = tailStance(bubble, placement, frame, ring);
-  return recallTail(ring, found.tip, stance, own) ?? cutToOwnBody(ring, found.tip, stance, own) ?? found;
+  return recallTail(ring, found.tip, stance, own) ?? cutToOwnBody(ring, found.tip, stance, own)
+    // 좌우로 뒤집은 윤곽에서는 꼬리가 반대쪽으로 먼저 휜다.
+    ?? recallTail(ring, found.tip, { ...stance, side: -stance.side }, own) ?? found;
 }
 
 function curvedOutline(bubble: BubbleEl, theme: BubbleShapeTheme): readonly Point[][] | BalloonOutlineFailure {
