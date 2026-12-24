@@ -149,6 +149,55 @@ describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
   });
 });
 
+describe("여백에 여러 조각으로 그린 것", () => {
+  /** 두 컷 사이가 100px이다. 권하는 여백은 220px이라 컷 2는 120px 내려간다. */
+  const narrow = (elements: El[], extra: Partial<PageState> = {}): PageState =>
+    ({ ...page([], extra), elements: [cut("c1", "컷 1 · 방", 120), cut("c2", "컷 2 · 방", 720), ...elements] });
+  const line = (id: string, x: number, top: number, bottom: number, extra: Extra = {}): El => stroke(id, top, { points: [x, top, x + 30, (top + bottom) / 2, x + 50, bottom], ...extra });
+  const shiftsOf = (source: PageState, ids: readonly string[]): number[] => { const all = moved(source); return ids.map((id) => all[id]!); };
+
+  it("획 여러 개로 쓴 효과음은 한 그림으로 옮긴다", () => {
+    const letters = [line("a", 200, 630, 660), line("b", 240, 640, 672), line("c", 290, 652, 690), line("d", 330, 668, 702), line("e", 370, 680, 712)];
+    const loose = shiftsOf(narrow(letters), ["a", "b", "c", "d", "e", "c2"]);
+    expect(new Set(loose.slice(0, 5)).size).toBe(1);
+    expect(loose[5]).toBe(120);
+    // 한 폴더에 묶어도, 큰 글자 사이가 조금 벌어져도 같다.
+    const grouped = narrow(letters.map((el) => ({ ...el, groupId: "sfx" }) as El), { groups: [{ id: "sfx", name: "효과음" }] });
+    expect(new Set(shiftsOf(grouped, ["a", "b", "c", "d", "e"])).size).toBe(1);
+    const wide = [line("쿵", 100, 626, 700, { points: [100, 626, 180, 700] }), line("쾅", 215, 640, 716, { points: [215, 640, 295, 716] }), line("!", 330, 624, 690, { points: [330, 624, 390, 690] })];
+    expect(new Set(shiftsOf(narrow(wide), ["쿵", "쾅", "!"])).size).toBe(1);
+  });
+
+  it("글 상자와 따로 놓은 글을 떼어 놓지 않는다", () => {
+    const box = stroke("box", 640, { kind: "rect", points: [160, 640, 560, 710], fill: "#ffffff" });
+    const words = { id: "words", type: "text", text: "그날 밤,\n아무도 오지 않았다", x: 180, y: 648, width: 360, fontSize: 22, fill: "#111111", rotation: 0 } as El;
+    const [boxShift, wordShift] = shiftsOf(narrow([box, words]), ["box", "words"]);
+    expect(boxShift).toBe(wordShift);
+  });
+
+  it("컷에서 튀어나온 인물은 컷 안의 몸을 따라간다", () => {
+    const figure = [line("hair", 300, 624, 650), line("head", 300, 632, 710), line("neck", 310, 700, 770), line("body", 290, 760, 1_100)];
+    expect(shiftsOf(narrow(figure), ["hair", "head", "neck", "body"])).toEqual([120, 120, 120, 120]);
+    const falling = [line("torso", 300, 400, 610), line("legs", 300, 590, 660), line("shoes", 310, 655, 712)];
+    expect(shiftsOf(narrow(falling), ["torso", "legs", "shoes"])).toEqual([0, 0, 0]);
+    // 머리와 목 사이가 조금 떠 있어도 같다. 머리의 가운데는 컷 1에 더 가깝다.
+    expect(shiftsOf(narrow([line("head", 300, 624, 706), line("neck", 310, 714, 770)]), ["head", "neck"])).toEqual([120, 120]);
+  });
+
+  it("두 컷의 그림에 모두 닿은 그림이 있으면 컷을 옮기지 않고 그렇다고 알린다", () => {
+    const rope = [line("hand-1", 300, 500, 615), line("rope-1", 310, 605, 670), line("rope-2", 320, 662, 735), line("hand-2", 330, 725, 900)];
+    for (const source of [narrow(rope), narrow([line("slash", 300, 560, 790)])]) {
+      expect(Object.values(moved(source)).every((distance) => distance === 0)).toBe(true);
+      expect(press(source).result).toMatchObject({ heldPageCount: 1, gutterAdjustedCount: 0 });
+    }
+  });
+
+  it("서로 떨어진 것은 저마다 가까운 컷을 따라간다", () => {
+    const source = narrow([line("under-1", 100, 624, 640), line("over-2", 500, 690, 716), line("low", 610, 655, 716), bubble("answer", 625, { x: 200, width: 120, height: 24 }), bubble("next", 688, { x: 340, width: 120, height: 24 })]);
+    expect(moved(source)).toMatchObject({ c2: 120, "under-1": 0, "over-2": 120, low: 120, answer: 0, next: 120 });
+  });
+});
+
 describe("컷을 옮기면 그림이 어긋나거나 가려질 때", () => {
   const ink = (top: number, bottom: number) => ({ left: 0.1, top: top / H, right: 0.8, bottom: bottom / H, filled: false });
 

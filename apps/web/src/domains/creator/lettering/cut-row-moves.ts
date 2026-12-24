@@ -2,7 +2,8 @@
  * 컷 사이 여백을 바꿀 때 무엇이 어느 컷을 따라가는지 정한다.
  *
  * 컷만 옮기면 그 안의 선화와 색이 제자리에 남는다. 나란히 놓인 컷은 한 줄로 보고, 요소마다 따라갈 줄을 정해 통째로 옮긴다. 클리핑한 아래 그림,
- * 이어 둔 컷, 컷 폴더, 화면이 속을 자르는 컷, 가까운 줄 순서로 본다. 숨기거나 잠근 것도 그 컷의 그림이라 함께 간다.
+ * 이어 둔 컷, 컷 폴더, 화면이 속을 자르는 컷 순서로 보고, 어느 컷에도 들지 않은 것은 덩어리로 묶어 정한다(`gutter-pieces.ts`). 숨기거나 잠근 것도
+ * 그 컷의 그림이라 함께 간다.
  */
 import { studioClipTree } from "@toonstudio/contracts/studio-clip-run";
 
@@ -12,6 +13,7 @@ import { formatFrameFolderGroupName } from "../studio-frame-folder";
 import { panelContainingBounds, type StudioElementBoundsRect } from "../workspace/element-geometry";
 import { mapStudioTailPoints, translateStudioElementBody, type StudioPagePoint } from "../workspace/element-translate";
 
+import { nearestRow, placeGutterPieces, type CutStroke, type GutterItem } from "./gutter-pieces";
 import { resolveElementSpeakerMouthPoint } from "./studio-bubble-viewport-tail-snap";
 
 import type { FrameEl } from "../studio-element-model";
@@ -98,9 +100,14 @@ interface Place {
 
 /** 얇은 테두리와 소수 차이는 이만큼까지 걸친 것으로 보지 않는다. */
 const EDGE = 2;
+/** 컷 안에 앉는 것이 아니라 그 자체가 말인 것. */
+const WORDS: ReadonlySet<string> = new Set(["bubble", "text"]);
 /** 여백에 놓인 대사와 다음 컷 사이에 남기는 틈. */
 const BREATH = 24;
 const STAYS: Place = { rows: [] };
+
+/** 요소 하나만 보고 안 것. 여백의 것은 곁의 것과 함께 봐야 하고, 클리핑한 것은 아래 그림의 자리를 따른다. */
+type Spot = { readonly place: Place } | { readonly loose: StudioElementBoundsRect } | { readonly led: number };
 
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
@@ -200,56 +207,65 @@ export function planCutRowMoves({ elements, groups, canvasH = Infinity, cuts, ga
     clipped: isStudioElementClipped(element), groupId: element.groupId ?? null, folders: element.groupId === undefined ? undefined : paths.get(element.groupId),
   }))).items;
 
-  const rowNear = (y: number): number => {
-    const distances = rows.map(({ top, bottom }) => Math.max(top - y, y - bottom, 0));
-    return distances.indexOf(Math.min(...distances));
-  };
-  const rowAt = (box: StudioElementBoundsRect): number => rowOfCut.get(cutAt(box) ?? "") ?? rowNear(box.y + box.h / 2);
+  const rowAt = (box: StudioElementBoundsRect): number => rowOfCut.get(cutAt(box) ?? "") ?? nearestRow(rows, box.y + box.h / 2);
   const rowsUnder = (box: StudioElementBoundsRect): number[] => rows.flatMap((row, index) => (row.cuts.some((cut) => crosses(box, cut)) ? [index] : []));
   const isPageHigh = ({ y, h }: StudioElementBoundsRect): boolean => y <= EDGE && y + h >= canvasH - EDGE;
 
   /** 어느 컷에도 들지 않은 그림. 채우기와 번짐은 한 컷에만 칠해도 페이지만 한 그림으로 저장되므로 색이 있는 자리를 본다. */
-  function placeSheet(element: CutRowElement, box: StudioElementBoundsRect): Place {
+  function sheetSpot(element: CutRowElement, box: StudioElementBoundsRect): Spot {
     const under = rowsUnder(box);
-    if (under.length < 2 || element.src === undefined) return isPageHigh(box) ? STAYS : { rows: [rowNear(box.y + box.h / 2)], outside: box };
+    if (under.length < 2 || element.src === undefined) return isPageHigh(box) ? { place: STAYS } : { loose: box };
     const sheet = { id: element.id, src: element.src }, ink = inkOf?.(sheet);
-    if (!ink) return { rows: under, ...(ink === undefined ? { unread: sheet } : {}) };
-    if (ink.right <= ink.left || (ink.filled && isPageHigh(box))) return STAYS;
-    const painted = placeInk(box, element, ink), crossed = rowsUnder(painted);
+    if (!ink) return { place: { rows: under, ...(ink === undefined ? { unread: sheet } : {}) } };
+    if (ink.right <= ink.left || (ink.filled && isPageHigh(box))) return { place: STAYS };
+    const painted = placeInk(box, element, ink), crossed = rowsUnder(painted), cut = cutAt(painted);
     // 긴 컷의 1.4배 안에 드는 색도 아래의 짧은 컷까지 칠했을 수 있다. 화면이 자르는 컷보다 닿은 컷을 먼저 본다.
-    return crossed.length > 1 ? { rows: crossed } : { rows: [rowAt(painted)], outside: painted };
+    if (crossed.length > 1) return { place: { rows: crossed } };
+    return cut === null ? { loose: painted } : { place: { rows: [rowOfCut.get(cut)!], outside: painted } };
   }
 
-  const places = new Map<string, Place>();
-  function placeOf(index: number): Place {
-    const element = elements[index]!, known = places.get(element.id);
-    if (known) return known;
-    const place = findPlace(element, index);
-    places.set(element.id, place);
-    return place;
+  const spots = new Map<number, Spot>();
+  function spotOf(index: number): Spot {
+    const spot = spots.get(index) ?? findSpot(elements[index]!, index);
+    spots.set(index, spot);
+    return spot;
   }
-  function findPlace(element: CutRowElement, index: number): Place {
-    if (element.type === "frame") return { rows: [rowOfCut.get(element.id)].filter(isNumber) };
-    if (skipped.has(element.id)) return STAYS;
+  function findSpot(element: CutRowElement, index: number): Spot {
+    if (element.type === "frame") return { place: { rows: [rowOfCut.get(element.id)].filter(isNumber) } };
+    if (skipped.has(element.id)) return { place: STAYS };
     const base = clipItems[index]?.base;
     if (base) {
       const [first, last] = base.kind === "item" ? [base.index, base.index] : [base.first, base.last];
       for (let at = first; at <= last; at += 1) {
-        const { rows: led } = placeOf(at);
-        if (led.length > 0) return { rows: led };
+        const under = spotOf(at);
+        if (!("place" in under) || under.place.rows.length > 0) return { led: at };
       }
     }
     const owner = linkedCut(element) ?? folders.get(element.groupId ?? "") ?? null, box = boxOf(element);
-    if (owner !== null) return { rows: [rowOfCut.get(owner)!] };
-    if (!box) return STAYS;
+    if (owner !== null) return { place: { rows: [rowOfCut.get(owner)!] } };
+    if (!box) return { place: STAYS };
     // 컷에 잘리지 않고 페이지를 덮는 것은 큰 컷 가운데에 놓였어도 그 컷의 것이 아니다.
     const cut = element.noClip && isPageHigh(box) ? null : cutAt(box);
-    if (cut !== null) return { rows: [rowOfCut.get(cut)!], ...(element.noClip ? { outside: box } : {}) };
-    if (element.type === "adjustment" || element.adjustmentLayer) return STAYS;
-    if (element.type === "image") return placeSheet(element, box);
-    return isPageHigh(box) ? STAYS : { rows: [rowNear(box.y + box.h / 2)], outside: box };
+    if (cut !== null) return { place: { rows: [rowOfCut.get(cut)!], ...(element.noClip ? { outside: box } : {}) } };
+    if (element.type === "adjustment" || element.adjustmentLayer) return { place: STAYS };
+    if (element.type === "image") return sheetSpot(element, box);
+    return isPageHigh(box) ? { place: STAYS } : { loose: box };
   }
-  const placed = elements.map((_, index) => placeOf(index));
+  const loose: GutterItem[] = [], strokes: CutStroke[] = [];
+  elements.forEach(({ id, type, points }, index) => {
+    const spot = spotOf(index);
+    if ("loose" in spot) loose.push({ id, box: spot.loose, isArt: !WORDS.has(type) });
+    else if ("place" in spot && type === "draw" && points && spot.place.rows.length === 1) strokes.push({ row: spot.place.rows[0]!, points });
+  });
+  const looseRows = placeGutterPieces(loose, rows, strokes);
+  const placeAt = (index: number): Place => {
+    const spot = spotOf(index);
+    if ("place" in spot) return spot.place;
+    if ("led" in spot) return { rows: placeAt(spot.led).rows };
+    const led = looseRows.get(elements[index]!.id) ?? [];
+    return { rows: led, ...(led.length === 1 ? { outside: spot.loose } : {}) };
+  };
+  const placed = elements.map((_, index) => placeAt(index));
 
   const gaps = rows.map((row, index) => {
     const asked = row.cuts.map(gapAfter), next = rows[index + 1];
@@ -265,7 +281,8 @@ export function planCutRowMoves({ elements, groups, canvasH = Infinity, cuts, ga
   const torn = placed.filter(({ rows: led }) => led.some((row) => planned[row] !== planned[led[0]!]));
   const shifts = torn.length > 0 ? rows.map(() => 0) : planned;
 
-  const shiftOf = (id: string): number => shifts[places.get(id)?.rows[0] ?? -1] ?? 0;
+  const rowOf = new Map(elements.map(({ id }, index) => [id, placed[index]!.rows[0] ?? -1] as const));
+  const shiftOf = (id: string): number => shifts[rowOf.get(id) ?? -1] ?? 0;
   const follow = ({ x, y }: StudioPagePoint): StudioPagePoint => ({ x, y: y + shifts[rowAt({ x, y, w: 0, h: 0 })]! });
   return {
     hasMoved: shifts.some((shift) => shift !== 0),
