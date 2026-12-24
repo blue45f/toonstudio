@@ -140,10 +140,6 @@ const StudioAdvancedRulerOverlay = lazyRetry(
   () => import("./workspace/StudioAdvancedRulerOverlay").then((mod) => ({ default: mod.StudioAdvancedRulerOverlay })),
   "StudioAdvancedRulerOverlay"
 );
-export const StudioPrintFrameLayer = lazyRetry(
-  () => import("./canvas/StudioPrintFrameLayer").then((mod) => ({ default: mod.StudioPrintFrameLayer })),
-  "StudioPrintFrameLayer"
-);
 export const StudioCanvasRulerBars = lazyRetry(
   () => import("./canvas/StudioCanvasRulerBars").then((mod) => ({ default: mod.StudioCanvasRulerBars })),
   "StudioCanvasRulerBars"

@@ -2,6 +2,8 @@ import { isStudioPrintFrames } from "@toonstudio/contracts/studio-print-frame";
 import { Suspense } from "react";
 import { Layer, Rect, Circle as KCircle, Line, Shape } from "react-konva/lib/ReactKonvaCore";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
 import {
   studioBrushAliasEffectiveDiameter,
 } from "../brush/studio-brush-alias-profile";
@@ -10,7 +12,6 @@ import { StudioBrushCursor } from "../brush/StudioBrushCursor";
 import { StudioLiveTransformLayer } from "../live/StudioLiveTransformLayer";
 import { StudioLiveTransformDraftNode } from "../live/StudioLiveTransformDraftNode";
 import { CANVAS_W } from "../studio-assets";
-import { StudioPrintFrameLayer } from "../studio-page-lazy-ui";
 import { StudioDraftPreviewLayers } from "../workspace/StudioDraftPreviewLayers";
 
 import { isStudioBrushCursorMode } from "./studio-canvas-cursor";
@@ -29,6 +30,11 @@ import type {
 import type Konva from "konva";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
+
+const StudioPrintFrameLayer = lazyRetry(
+  () => import("./StudioPrintFrameLayer").then((mod) => ({ default: mod.StudioPrintFrameLayer })),
+  "StudioPrintFrameLayer"
+);
 
 export interface StudioCanvasViewportToolLayersProps {
   activeSurfaceReviewLocked: StudioCanvasViewportProps["activeSurfaceReviewLocked"];
