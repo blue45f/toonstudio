@@ -437,7 +437,7 @@ function studioServiceWorkerPlugin(): Plugin {
       const offlineUrls = collectBuiltStudioOfflineDrawingUrls(manifest, outDir);
       const offlineBytes = offlineUrls.reduce((total, url) => total + (sizeOf(url) ?? 0), 0);
       if (offlineUrls.length > 1024 || offlineBytes > 32 * 1024 * 1024) {
-        throw new Error("Offline drawing pack exceeds budget");
+        throw new Error(`Offline drawing pack exceeds budget: ${offlineUrls.length}/1024 resources, ${offlineBytes}/${32 * 1024 * 1024} bytes`);
       }
       const swManifest: StudioServiceWorkerManifest = {
         buildId: studioServiceWorkerBuildId(plan, (value) =>

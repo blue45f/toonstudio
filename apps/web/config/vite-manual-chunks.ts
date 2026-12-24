@@ -38,6 +38,24 @@ const STUDIO_TINY_EDITOR_LEAVES: readonly string[] = [
   "studio-low-latency-canvas.ts",
 ];
 
+// 실제 정적 진입점 소유 집합이 같은 셸 모듈만 묶는다. 서로 다른 lazy 화면을
+// 가져오지 않으면서 오프라인 팩과 온라인 셸의 요청 수도 함께 줄인다.
+const APP_NAVIGATION_SHELL_MODULES = [
+  "/apps/web/src/shared/components/scene/SceneAction.tsx",
+  "/apps/web/src/shared/components/icons/SpectrumNavIcon.tsx",
+  "/apps/web/src/domains/auth/components/auth-menu-trigger.tsx",
+  "/packages/contracts/src/avatar.ts",
+  "/apps/web/src/shared/components/spatial-campus/campus-context.ts",
+  "/apps/web/src/shared/components/page-intro/page-intro-utils.ts",
+  "/apps/web/src/shared/components/workspace/page-role-journey-shell-lite.ts",
+  "/apps/web/src/shared/components/site-header-mobile-tabs.ts",
+  "/apps/web/src/shared/components/site-series-path.ts",
+  "/apps/web/src/domains/creator/production-workflow/studio-production-scope.ts",
+  "/apps/web/src/shared/components/toonstudio-mark.tsx",
+  "/apps/web/src/shared/components/workspace/workspace-navigation-model.ts",
+  "/apps/web/src/shared/components/workspace/workspace-task-route.ts",
+] as const;
+
 export function createStudioManualChunks(predicates: {
   isInitialIconModule: StudioChunkPredicate;
   isStudioCoreIconModule: StudioChunkPredicate;
@@ -45,6 +63,9 @@ export function createStudioManualChunks(predicates: {
 }) {
   const { isInitialIconModule, isStudioCoreIconModule } = predicates;
   return (id: string): string | undefined => {
+    if (APP_NAVIGATION_SHELL_MODULES.some((path) => id.endsWith(path))) {
+      return "app-navigation-shell";
+    }
     if (id.endsWith("/src/domains/creator/assets/marketplace-cc0-catalog.generated.ts")) {
       // The curated Marketplace catalogue is a dependency-free ~300 KiB data leaf. Keep it
       // isolated so routes that never resolve built-in CC0 records do not share its payload.
