@@ -438,7 +438,7 @@ describe("CreatorController collaboration collection endpoints", () => {
 
   it("공유 작품 목록과 원본 문서 읽기·저장을 인증 사용자 범위로 전달한다", async () => {
     const works = { items: [{ workId: "work-1" }], nextCursor: "next_cursor" };
-    const document = { workId: "work-1", revision: 7 };
+    const document = { workId: "work-1", revision: 7, document: { doc: { pagesList: [] } } };
     const meta = { workId: "work-1", revision: 7, capabilities: { view: true, edit: true } };
     const saved = { workId: "work-1", revision: 8 };
     const patch = {
@@ -520,4 +520,19 @@ describe("CreatorController collaboration collection endpoints", () => {
       });
     }
   });
+});
+
+it("raw response reader gate protects V8 even after the guarded work lookup; ordinary V7 remains readable", async () => {
+  const legacy = { pagesList: [{ id: "page-1", elements: [] }] };
+  const upgraded = { pagesList: [{ id: "page-1", elements: [], printFrames: {} }] };
+  const headers = JSON.stringify(["print-guide.v1"]);
+  const controller = createController();
+  creatorService.getSharedWorkDocument.mockResolvedValue({ document: { doc: upgraded } });
+  await expect(controller.getSharedWorkDocument({ id: "work-1" }, "editor")).rejects.toMatchObject({status: 409});
+  await expect(controller.getSharedWorkDocument({ id: "work-1" }, "editor", headers)).resolves.toMatchObject({ document: { doc: upgraded } });
+  creatorService.getSharedWorkDocument.mockResolvedValue({ document: { doc: legacy } });
+  await expect(controller.getSharedWorkDocument({ id: "work-1" }, "editor")).resolves.toMatchObject({ document: { doc: legacy } });
+  creatorService.getWorkRevisionComparison.mockResolvedValue({ snapshot: { doc: upgraded } });
+  await expect(controller.getWorkRevisionComparison({ id: "work-1", revision: 1 }, "owner")).rejects.toMatchObject({status: 409});
+  await expect(controller.getWorkRevisionComparison({ id: "work-1", revision: 1 }, "owner", headers)).resolves.toMatchObject({ snapshot: { doc: upgraded } });
 });

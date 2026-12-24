@@ -168,7 +168,7 @@ const CreatorWorkMutableFieldsSchema = z.object({
 });
 
 export const CreateCreatorWorkSchema = CreatorWorkMutableFieldsSchema.partial()
-  .extend({ title: CreatorWorkMutableFieldsSchema.shape.title })
+  .extend({ title: CreatorWorkMutableFieldsSchema.shape.title, readerCapabilities: z.array(z.string().min(1).max(96)).max(32).optional() })
   .strict();
 
 const updateFields = CreatorWorkMutableFieldsSchema.omit({ remixFromId: true }).partial();
