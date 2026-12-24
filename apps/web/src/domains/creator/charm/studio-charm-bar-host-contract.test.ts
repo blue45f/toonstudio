@@ -54,6 +54,7 @@ const REVIEWED_CALLEES: Readonly<Record<string, readonly string[]>> = {
   addSticker: ["setMenu", "spawnCenter", "addEl", "uid", "triggerStudioUiMicroFoleyIfLoaded"],
   addBubble: ["setMenu", "studioBubbleSpawnSize", "spawnCenter", "uid", "addEl", "setPendingLetteringEdit"],
   addBuiltinRasterAsset: [
+    "acrossStudioStrokes",
     "captureStudioMutationTicket",
     "nextAssetInsertionPlacement",
     "setBuiltinRasterBusyId",
@@ -74,7 +75,7 @@ const REVIEWED_CALLEES: Readonly<Record<string, readonly string[]>> = {
     "setMenu",
     "t",
   ],
-  addSfxPreset: ["setMenu", "captureStudioMutationTicket", "spawnCenter", "canApplyStudioMutation", "addEl", "uid", "createSfxTextConfig"],
+  addSfxPreset: ["setMenu", "acrossStudioStrokes", "captureStudioMutationTicket", "spawnCenter", "canApplyStudioMutation", "addEl", "uid", "createSfxTextConfig"],
   openStudioObjectInsert: [
     "resolveStudioObjectInsertOpenSeed",
     "setBg3dSeedTemplateId",

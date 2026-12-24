@@ -157,7 +157,7 @@ describe("Studio marketplace deep link", () => {
     );
     const end = studioPageSource.indexOf("// 마운트 직후가 아니라", start);
     const handler = studioPageSource.slice(start, end);
-    const captureIndex = handler.indexOf("const mutationTicket = captureStudioMutationTicket();");
+    const captureIndex = handler.indexOf("const mutationTicket = acrossStudioStrokes(captureStudioMutationTicket());");
     const executeIndex = handler.indexOf("await executeStudioMarketplaceDeepLinkOperation(");
     const guardIndex = handler.indexOf("const isInsertCurrent = () => isCurrentOperation() && isStudioPasteScopeCurrent({", executeIndex);
     const insertIndex = handler.indexOf("insertStudioAssetWithBundleCredit(asset, addRenderedImage)", guardIndex);

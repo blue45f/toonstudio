@@ -264,8 +264,9 @@ describe("pending stroke lifecycle source contract", () => {
     expect(batchCommit).toContain("if (!committed) return false");
     expect(batchCommit).toContain("document.finalizeStroke(stroke.id)");
     expect(pageCommit).toContain("pendingBatch && !flushPendingStrokeCommitsRef.current()");
-    expect(pageCommit).toContain("options.pendingStrokePolicy !== \"drop\"");
-    expect(pageCommit).toContain("projectStudioPendingStrokes(nextPages");
+    // 획을 돌려놓는 자리는 studio-waiting-stroke-order 가 정한다. 비우는 편집만 그 페이지의 획을 두고 간다.
+    expect(pageCommit).toContain("if (pendingBatch) waitingStrokes.note(pendingBatch)");
+    expect(pageCommit).toContain("waitingStrokes.carryPages(nextPages, options.pendingStrokePolicy === \"drop\" ? pages : undefined)");
     expect(pageCommit).toContain("const currentHistory = pagesHistoryRef.current");
     expect(pageCommit).toContain("drawingRef.current || requireStudioDrawingPointerTransport(drawingPointerTransportRef).getSession()");
   });

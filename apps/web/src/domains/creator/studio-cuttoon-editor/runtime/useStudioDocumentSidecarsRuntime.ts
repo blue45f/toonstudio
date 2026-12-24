@@ -63,9 +63,10 @@ export function useStudioDocumentSidecarsRuntime({
   const [master, setMasterState] = useState<DocumentMaster<El>>(
     () => createEmptyDocumentMaster<El>(),
   );
+  const masterRef = useRef(master);
   const setMaster = useStudioDocumentMutationSetter(master, setMasterState, {
     markStudioDocumentChanged, onAcceptedMutation,
-  });
+  }, masterRef);
 
   const {
     animaticWorkspace,
@@ -166,6 +167,7 @@ export function useStudioDocumentSidecarsRuntime({
     hydrateStudioSidecarDocuments,
     hydrateStudioSidecarSource,
     master,
+    masterRef,
     masterEditMode,
     masterEditModeRef,
     masterPanelOpen,

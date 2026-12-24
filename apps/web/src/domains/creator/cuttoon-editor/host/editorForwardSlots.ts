@@ -32,7 +32,7 @@ export interface EditorForwardSlots {
   activatePixelSelectionToolFromInspector: (kind: PixelSelectionActivationKind, intent?: "gap-repair" | undefined) => void;
   activatePrimaryCanvasTool: (nextTool: "draw" | "select", nextDrawMode?: DrawMode | undefined, selectionWillReplaceToolSnapshot?: boolean, source?: "command" | "launch") => { changed: boolean; cancelledActiveStroke: boolean; next: StudioPrimaryCanvasTool; };
   addBubble: (variant: BubbleVariant, at?: { x: number; y: number; } | undefined, editImmediately?: boolean) => void;
-  addEl: (el: El) => boolean;
+  addEl: (el: El, below?: readonly El[]) => boolean;
   addRenderedImage: (src: string, width: number, height: number, aiProvenance?: StudioPublishAiProvenance | undefined, isAnimatedGif?: boolean, elementPatch?: (Partial<ImageEl> & { name?: string | undefined; }) | undefined, insertionPlacement?: CanvasImagePlacement | undefined) => boolean;
   addSticker: (emoji: string, at?: { x: number; y: number; } | undefined) => void;
   addText: (at?: { x: number; y: number; } | undefined, editImmediately?: boolean) => void;
