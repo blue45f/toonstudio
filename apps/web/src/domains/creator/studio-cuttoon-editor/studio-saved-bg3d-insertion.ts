@@ -1,10 +1,13 @@
+import { acrossStudioStrokes } from "../workspace/editor-scope";
 import { insertStudioAssetWithBundleCredit, studioBundleSourceCreditProperties } from "../catalog/studio-bundle-source-credit";
 import { isStudioPasteScopeCurrent } from "../studio-edit-controls";
+import { onlyStudioStrokesAdded } from "./studio-waiting-stroke-order";
 
 import type { StudioBg3dSceneDocument } from "../contracts/studio-bg3d-scene-document";
 import type { StudioAsset } from "../assets/asset-library";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El, ImageEl } from "../studio-element-model";
+import type { PageState } from "../project/page-state";
 import type { CanvasImagePlacement } from "../studio-image-placement";
 
 export type InsertSavedBg3dMaterial = (asset: StudioAsset, options?: {
@@ -18,7 +21,8 @@ interface Scope {
   readonly master: boolean;
   readonly reviewLocked: boolean;
   readonly elements: readonly El[];
-  readonly revision: unknown;
+  /** 지금 보이는 원고 전체. */
+  readonly revision: readonly PageState[] | undefined;
   readonly selectedId: string | null;
   readonly marqueeIds: readonly string[];
   readonly groupId: string | null;
@@ -49,13 +53,14 @@ export function bindStudioSavedBg3dInsertion(context: Context, readScene = readS
     if (requested.kind !== "bg3d") return false;
     const intent = ++context.intent.current;
     const target = context.readScope();
-    const ticket = context.captureMutationTicket();
+    const ticket = acrossStudioStrokes(context.captureMutationTicket());
     const findCurrentAsset = () => context.readAssets().find((asset) => asset.id === requested.id
       && asset.kind === "bg3d" && asset.contentHash === requested.contentHash && asset.dataUrl === requested.dataUrl);
     const stillCurrent = () => {
       const current = context.readScope();
       return intent === context.intent.current && context.elements === target.elements
-        && current.menu === target.menu && current.elements === target.elements && current.revision === target.revision
+        && current.menu === target.menu && ((current.elements === target.elements && current.revision === target.revision)
+          || (!target.master && onlyStudioStrokesAdded(target.revision, current.revision, target.pageId)))
         && current.selectedId === target.selectedId && current.marqueeIds === target.marqueeIds && current.groupId === target.groupId
         && current.ownsLocalDraft === target.ownsLocalDraft
         && isStudioPasteScopeCurrent({ mutationAllowed: context.canApplyMutation(ticket), reviewLocked: current.reviewLocked,

@@ -17,7 +17,6 @@ import { StudioCuttoonEditorCanvasColumn } from "./StudioCuttoonEditorCanvasColu
 import { StudioInspectorFirstDisplay } from "./StudioInspectorFirstDisplay";
 import { StudioCuttoonEditorPanels } from "./StudioCuttoonEditorPanels";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n";
-import { StudioCuttoonEditorSessionDialogs } from "./StudioCuttoonEditorSessionDialogs";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { useStudioCompactInspectorOpen } from "../inspector/studio-inspector-route-open";
@@ -31,6 +30,7 @@ const StudioCuttoonEditorInspectorColumn = lazyRetry(() => import("./StudioCutto
 const LazyStudioDrawingClarityPaneHeading = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityPaneHeading })), "StudioDrawingClarityPaneHeading");
 const LazyStudioDrawingClarityRail = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityRail })), "StudioDrawingClarityRail");
 const LazyStudioEditorNotices = lazyRetry(() => import("./StudioUndoNotice"), "StudioEditorNotices");
+const LazyStudioCuttoonEditorSessionDialogs = lazyRetry(() => import("./StudioCuttoonEditorSessionDialogs").then((module) => ({ default: module.StudioCuttoonEditorSessionDialogs })), "StudioCuttoonEditorSessionDialogs");
 const LazyStudioBrushWorkbenchDock = lazy(() => import("../brush/StudioBrushWorkbenchDock").then((module) => ({ default: module.StudioBrushWorkbenchDock })));
 
 const RAIL_SKELETON_CELLS = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -467,7 +467,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
         </div>
         <Suspense fallback={null}><LazyStudioEditorNotices /></Suspense>
         <StudioCuttoonEditorPanels {...s} />
-        <StudioCuttoonEditorSessionDialogs {...s} />
+        <Suspense fallback={null}><LazyStudioCuttoonEditorSessionDialogs {...s} /></Suspense>
         <StudioWorkspaceArrangementToolbar disabled={compact || isMobile || canvasOnlyMode || mobileImmersive || presentationPanelsHidden} />
       </div>
   );

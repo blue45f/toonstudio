@@ -166,7 +166,7 @@ export function useAuthoringHistorySlice({
   } = pageCommitAndSharingSlice;
   const { patchEl } = elementMutationSlice;
   const {
-    addEl, deleteLayerElements, completeSelectedGroupId, reorderSelectedElements, addRenderedImage
+    addEl, deleteLayerElements, completeSelectedGroupId, reorderSelectedElements
   } = layerAndSceneInsertionSlice;
   function discardDrawingPointerSession(...args: Parameters<EditorForwardSlots["discardDrawingPointerSession"]>): ReturnType<EditorForwardSlots["discardDrawingPointerSession"]> {
     return forwardSlots.discardDrawingPointerSession(...args);
@@ -303,7 +303,7 @@ export function useAuthoringHistorySlice({
     activePage, pages, masterEditMode, activeSurfaceReviewLocked, activeSurfaceReviewLockedRef, collaborationDocumentLocked,
     collaborationLockMessage, elements, selectedId, marqueeIds, groups, animTimeline, canvasW, canvasH, editing, timelapseCapturing, studioAuthUserId,
     workId, currentPageIdRef, masterEditModeRef, captureStudioMutationTicket, canApplyStudioMutation, deleteLayerElements, commit, commitPages,
-    nextAssetInsertionPlacement, addRenderedImage, setMarqueeIds, setSelectedId, setTool, announceDrawingShortcut, setError,
+    nextAssetInsertionPlacement, readCurrentElements: () => (masterEditModeRef.current ? undefined : (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(({ id }) => id === currentPageIdRef.current)?.elements) ?? activeElementsRef.current, setMarqueeIds, setSelectedId, setTool, announceDrawingShortcut, setError,
   });
   const {
     nudgeSelected, alignSelected, flipSelected, rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, reorder,

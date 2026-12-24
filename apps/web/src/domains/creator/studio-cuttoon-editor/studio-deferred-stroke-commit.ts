@@ -1,6 +1,7 @@
 import { planStudioDeferredStrokeHistoryPrefixes } from "./studio-deferred-stroke-history-prefix";
 import { normalizeStudioProceduralSourceTransition, normalizeStudioProceduralDocumentTransition, studioAuthoringDocumentError } from "./studio-procedural-source-transition";
 import { registerStudioPendingStrokeCommitFlusher } from "./studio-pending-stroke-commit-flusher";
+import { createStudioWaitingStrokeOrder } from "./studio-waiting-stroke-order";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { noteStudioSliderHistoryHead, planStudioSliderHistoryEdit } from "../history/studio-slider-edit-key";
@@ -30,7 +31,6 @@ import {
 import {
   appendStudioPagesHistorySnapshot,
   mergeStudioPendingStrokeElements,
-  projectStudioPendingStrokes,
   stripStudioPendingStrokeEchoes,
   type StudioPagesHistoryAppendResult,
 } from "../workspace/pending-stroke-durability";
@@ -1002,13 +1002,8 @@ export function createStudioDeferredStrokeCommitEngine(
       Math.min(pagesHiRef.current, Math.max(0, currentHistory.length - 1))
     );
     const currentPages = currentHistory[currentHistoryIndex] ?? pages;
-    let rebasedNextPages = nextPages;
-    if (pendingBatch && options.pendingStrokePolicy !== "drop") {
-      rebasedNextPages = projectStudioPendingStrokes(nextPages, {
-        pageId: pendingBatch.pageId,
-        strokes: pendingBatch.strokes,
-      }).pagesList as PageState[];
-    }
+    if (pendingBatch) waitingStrokes.note(pendingBatch);
+    let rebasedNextPages = waitingStrokes.carryPages(nextPages, options.pendingStrokePolicy === "drop" ? pages : undefined);
     rebasedNextPages = normalizeStudioProceduralDocumentTransition(currentPages, rebasedNextPages);
     const workAssetReason = studioAuthoringDocumentError({ pagesList: rebasedNextPages }) ?? studioWorkAssetDocumentSourceTransitionReason(
       currentPages,
@@ -1057,9 +1052,13 @@ export function createStudioDeferredStrokeCommitEngine(
     setPagesHi(appended.historyIndex);
     return true;
   }
+  const waitingStrokes = createStudioWaitingStrokeOrder({
+    pendingStrokeCommitsRef, flushPendingStrokeCommitsRef, drawingRef, currentPageIdRef, activePageId: activePage.id, masterEditMode,
+    documentSaveInFlightRef, collaborationAccessRef, pageEditLocked, pagesHistoryRef, renderedPages: pages, readPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
+  });
   registerStudioPendingStrokeCommitFlusher(pagesHistoryRef, () => {
     if (!editorMountedRef.current || drawingRef.current || !pendingStrokeCommitsRef.current) return;
     flushPendingStrokeCommitsRef.current();
   });
-  return { commit, commitCoalesced, commitPages, expandDeferredStrokeCommitHistory, releaseCommittedInkSurfaceCounts, scheduleCommittedInkRetainedRetry, scheduleCommittedInkSurfaceHandoffRetry };
+  return { ...waitingStrokes.inOrder({ commit, commitCoalesced, commitPages, expandDeferredStrokeCommitHistory }), releaseCommittedInkSurfaceCounts, scheduleCommittedInkRetainedRetry, scheduleCommittedInkSurfaceHandoffRetry };
 }

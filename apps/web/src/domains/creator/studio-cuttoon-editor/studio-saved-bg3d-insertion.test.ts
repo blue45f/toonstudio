@@ -7,6 +7,7 @@ import { bindStudioSavedBg3dInsertion } from "./studio-saved-bg3d-insertion";
 
 import type { StudioAsset } from "../assets/asset-library";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import type { PageState } from "../project/page-state";
 import type { El } from "../studio-element-model";
 import type { CanvasImagePlacement } from "../studio-image-placement";
 
@@ -20,7 +21,7 @@ const placement: CanvasImagePlacement = { bounds: { x: 20, y: 24, width: 170, he
 
 function fixture() {
   const elements: El[] = [];
-  const scope = { pageId: "cut-a", menu: {}, master: false, reviewLocked: false, elements, revision: {},
+  const scope = { pageId: "cut-a", menu: {}, master: false, reviewLocked: false, elements, revision: [] as PageState[],
     selectedId: "layer-a" as string | null, marqueeIds: [] as string[], groupId: null, ownsLocalDraft: true };
   const assets = [asset];
   const addImage = vi.fn(() => true);
@@ -55,6 +56,21 @@ describe("inserting a saved 3D material", () => {
       expect(f.closeMenu).not.toHaveBeenCalled();
     },
   );
+
+  it("still inserts when only a waiting stroke reached the page during the read", async () => {
+    const f = fixture();
+    const page = { id: "cut-a", elements: [], bg: "#fff", bgGrad: null, canvasH: 1080 };
+    f.scope.revision = [page];
+    const read = Promise.withResolvers<typeof scene>();
+    f.readScene.mockReturnValueOnce(read.promise);
+    const pending = f.insert(asset, { placement });
+    const stroke = { id: "one", type: "draw", mode: "pen", points: [0, 0, 5, 5], stroke: "#000", strokeWidth: 2 } as const;
+    f.scope.elements = [stroke as unknown as El];
+    f.scope.revision = [{ ...page, elements: f.scope.elements }];
+    read.resolve(scene);
+    expect(await pending).toBe(true);
+    expect(f.addImage).toHaveBeenCalledOnce();
+  });
 
   it("passes the same typed scene with the foreground insertion and exact placement", async () => {
     const f = fixture();
