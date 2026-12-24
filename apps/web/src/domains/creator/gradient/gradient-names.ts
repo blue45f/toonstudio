@@ -1,5 +1,6 @@
-/** 그라데이션 프리셋과 종류의 영어 짝. 한국어는 그라데이션 편집 표에서 온다. */
+/** 그라데이션·그라디언트 맵 프리셋과 종류의 영어 짝. 한국어는 각 편집 표에서 온다. */
 import type { GRADIENT_TYPES, GradientEnginePreset } from "../workspace/gradient-editing";
+import type { GradientMapPreset } from "../workspace/gradient-map";
 
 type Bilingual = (ko: string, en: string) => string;
 type GradientTypeOption = (typeof GRADIENT_TYPES)[number];
@@ -19,11 +20,28 @@ const PRESETS_EN: Readonly<Record<string, { readonly label: string; readonly tip
   "ink-wash": { label: "Ink wash", tip: "Ink on paper, spreading and darkening from the center." },
 };
 
+const MAP_PRESETS_EN: Readonly<Record<string, { readonly label: string; readonly tip: string }>> = {
+  mono: { label: "Black and white", tip: "A plain black-and-white conversion that maps brightness from black to white." },
+  sepia: { label: "Sepia", tip: "Classic sepia: deep brown darks and warm cream lights." },
+  "teal-orange": { label: "Teal and orange", tip: "Blockbuster look: teal shadows, muted midtones, and orange highlights." },
+  cyberpunk: { label: "Cyberpunk", tip: "Neon cyberpunk colors from purple to cyan to pink." },
+  sunset: { label: "Sunset", tip: "Dusk burning from black through magenta and orange to yellow." },
+  gold: { label: "Gold", tip: "Golden duotone: deep brown darks and shining gold lights." },
+  "ice-blue": { label: "Ice blue", tip: "Cool icy colors from navy through sky blue to white." },
+  "duotone-pink": { label: "Duotone pink", tip: "Pink duotone: deep magenta darks and soft pink lights." },
+};
+
 const TYPES_EN: Readonly<Record<GradientTypeOption["id"], string>> = { linear: "Linear", radial: "Radial" };
 
 /** 화면 언어로 보여 줄 그라데이션 프리셋의 이름과 설명. */
 export function gradientPresetCopy(bt: Bilingual, { id, label, tip }: GradientEnginePreset): { readonly label: string; readonly tip: string } {
   const english = PRESETS_EN[id];
+  return english === undefined ? { label, tip } : { label: bt(label, english.label), tip: bt(tip, english.tip) };
+}
+
+/** 화면 언어로 보여 줄 그라디언트 맵 프리셋의 이름과 설명. */
+export function gradientMapPresetCopy(bt: Bilingual, { id, label, tip }: GradientMapPreset): { readonly label: string; readonly tip: string } {
+  const english = MAP_PRESETS_EN[id];
   return english === undefined ? { label, tip } : { label: bt(label, english.label), tip: bt(tip, english.tip) };
 }
 

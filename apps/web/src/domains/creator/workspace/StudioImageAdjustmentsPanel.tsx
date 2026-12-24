@@ -29,6 +29,7 @@ import type { StudioColorMatchAuthority } from "../image-adjustments/StudioColor
 import type { ReactNode } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function createLookEffectId(lookId: string): StudioEffectId {
   return createStudioEffectId("look", lookId);
@@ -172,6 +173,7 @@ export function StudioImageAdjustmentsPanel({
   // 모드 패널·생성 큐 등의 "자동 명암 열기" 대기 요청이 있으면 섹션을 펼친다(요청은 섹션 패널이 꺼낸다).
   const shadingRequested = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null);
   const t = useT();
+  const bt = useBilingual("studio.imageAdjustments");
   const sectionLoading = t("studio.imageAdjustments.sectionLoading");
   const sectionTitle = {
     lookPreset: t("studio.imageAdjustments.section.lookPreset"),
@@ -202,8 +204,8 @@ export function StudioImageAdjustmentsPanel({
     light: t("studio.imageAdjustments.section.light"),
     detail: t("studio.imageAdjustments.section.detail"),
     sketch: t("studio.imageAdjustments.section.sketch"),
-    colorMatch: "색감 맞추기",
-    shadingAssist: "자동 명암",
+    colorMatch: bt("색감 맞추기", "Match colors"),
+    shadingAssist: bt("자동 명암", "Auto shading"),
   };
   if (selected.adjustmentLayer) return <>
     <StudioLiveAdjustmentControls selected={selected} onPatch={onPatch} />
@@ -375,7 +377,7 @@ export function StudioImageAdjustmentsPanel({
 
       </StudioNormalMapTransferProvider>
 
-      <AdjustmentSection title="선화 정리 · 먼지 제거 · 분위기 색감" loadingLabel={sectionLoading}>
+      <AdjustmentSection title={bt("선화 정리 · 먼지 제거 · 분위기 색감", "Clean line art · remove dust · mood colors")} loadingLabel={sectionLoading}>
         <StudioLineCleanupAndDustSection
           key={JSON.stringify([selected.id, selected.flipped, selected.flippedY])}
           imageSrc={readableImageSrc ?? selected.src}
@@ -395,7 +397,7 @@ export function StudioImageAdjustmentsPanel({
         />
       </AdjustmentSection>
 
-      <AdjustmentSection title="포토샵 프로 랩 열기" loadingLabel={sectionLoading}>
+      <AdjustmentSection title={bt("포토샵 프로 랩 열기", "Open pro photo lab")} loadingLabel={sectionLoading}>
         <PhotoshopProStudioWorkbench selected={selected} onPatch={onPatch} />
       </AdjustmentSection>
 
