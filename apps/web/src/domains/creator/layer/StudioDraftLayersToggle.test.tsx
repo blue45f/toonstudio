@@ -52,11 +52,16 @@ function openPanel(elements: readonly El[], { groups = [] as LayerGroup[], pageI
     commits: () => history.length - 1,
     blue: () => history.at(-1)!.flatMap((element) => (isStudioLayerColored(getStudioColoredLayers(), element) ? [element.id] : [])),
     hidden: () => history.at(-1)!.flatMap(({ id, hidden }) => (hidden ? [id] : [])),
-    /** 레이어 줄의 눈 단추나 실행 취소처럼 이 단추 밖에서 원고가 바뀐 일. */
+    /** 레이어 줄의 눈 단추처럼 이 단추 밖에서 원고가 바뀐 일. */
     edit: (change: (elements: readonly El[]) => readonly El[]) => {
       const next = [...change(history.at(-1)!)];
       history.push(next);
       act(() => show(next));
+    },
+    /** 실행 취소와 다시 실행처럼 기록 속의 원고로 옮겨 간 일. 옮겨 간 원고가 지금 원고가 된다. */
+    travel: (step: number) => {
+      history.push(history[step]!);
+      act(() => show(history[step]!));
     },
   };
 }
@@ -153,6 +158,44 @@ describe("밑그림 한 번에 숨기기", () => {
     fireEvent.click(button("밑그림 2개 숨기기"));
     panel.edit((elements) => [...setHidden(["off"], false)(elements), stroke("new", { layerRole: "rough" })]);
     fireEvent.click(button("밑그림 2개 다시 보이기"));
+    expect(panel.hidden()).toEqual([]);
+  });
+
+  it("숨기기를 취소했다가 다시 실행해도 손으로 꺼 둔 것은 꺼진 채로 둔다", () => {
+    const panel = openPanel(DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    panel.travel(0);
+    panel.travel(1);
+    fireEvent.click(button("꺼 둔 밑그림 2개 보이기"));
+    expect(panel.hidden()).toEqual(["off"]);
+  });
+
+  it("다시 보이기를 취소해도 손으로 꺼 둔 것을 잊지 않는다. 숨긴 동안 손으로 끈 것도 그렇다", () => {
+    const panel = openPanel(DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    panel.edit(setHidden(["conti"], false));
+    panel.edit(setHidden(["conti"], true));
+    fireEvent.click(button("밑그림 1개 다시 보이기"));
+    panel.travel(3);
+    fireEvent.click(button("꺼 둔 밑그림 1개 보이기"));
+    expect(panel.hidden()).toEqual(["conti", "off"]);
+  });
+
+  it("손으로 끈 일까지 취소했다가 모두 다시 실행해도 꺼 둔 것을 기억한다", () => {
+    const panel = openPanel(DRAFTS.map((element) => ({ ...element, hidden: undefined }) as El));
+    panel.edit(setHidden(["off"], true));
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    for (const step of [1, 0, 1, 2]) panel.travel(step);
+    fireEvent.click(button("꺼 둔 밑그림 2개 보이기"));
+    expect(panel.hidden()).toEqual(["off"]);
+  });
+
+  it("손으로 꺼 둔 것만 남았으면 그것을 보인다", () => {
+    const panel = openPanel(DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    fireEvent.click(button("밑그림 2개 다시 보이기"));
+    panel.edit((elements) => elements.filter(({ id }) => id !== "rough" && id !== "conti"));
+    fireEvent.click(button("꺼 둔 밑그림 1개 보이기"));
     expect(panel.hidden()).toEqual([]);
   });
 

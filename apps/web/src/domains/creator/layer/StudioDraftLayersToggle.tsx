@@ -24,12 +24,15 @@ import type { StudioLayerNavigatorItem } from "./studio-layer-navigator";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-/** 다시 켜진 밑그림은 숨긴 기록에서 지운다. 남겨 두면 나중에 손으로 끈 것까지 되돌리기가 켠다. */
+/**
+ * 기록에서 `true`는 이 단추가 숨긴 것, `false`는 손으로 꺼 둔 것이다. 숨긴 것이 다시 켜졌으면 지운다.
+ * 남겨 두면 나중에 손으로 끈 것까지 되돌리기가 켠다. 손으로 꺼 둔 기록은 켜져 보여도 남긴다. 실행 취소로 잠깐 켜졌다 돌아오기도 한다.
+ */
 function forgetShownDrafts(hidden: DraftLayerViewState, drafts: readonly DraftVisibilityLayerLike[]): DraftLayerViewState {
   if (!hidden.snapshot) return hidden;
   const shown = new Set(drafts.flatMap(({ id, visible }) => (visible ? [id] : [])));
   const before = Object.entries(hidden.snapshot.visibilityById);
-  const kept = before.filter(([id]) => !shown.has(id));
+  const kept = before.filter(([id, wasVisible]) => !(wasVisible && shown.has(id)));
   if (kept.length === before.length) return hidden;
   return { batchHidden: true, snapshot: { ...hidden.snapshot, visibilityById: Object.fromEntries(kept) } };
 }
@@ -71,10 +74,18 @@ export function StudioDraftLayersToggle({ items, groups, pageId, disabled, onAct
   const hidden = forgetShownDrafts(remembered, drafts);
   if (hidden !== remembered) setRemembered(hidden);
 
-  const plan = (action: DraftAction, now?: number) => {
-    const rows = action === "shown" ? drafts.filter(({ visible }) => !visible) : drafts;
+  const plan = (action: DraftAction, now?: number): { readonly ids: readonly string[]; readonly viewState: DraftLayerViewState } => {
+    const off = drafts.filter(({ visible }) => !visible);
+    // 손으로 꺼 둔 것은 꺼진 채로 둔다. 그것뿐이면 단추가 할 일이 없어지므로 그때만 보인다.
+    const others = off.filter(({ id }) => hidden.snapshot?.visibilityById[id] !== false);
+    const rows = action === "hidden" ? drafts : action === "shown" && others.length > 0 ? others : off;
     const { layers, viewState } = toggleDraftLayerVisibility(rows, action === "restored" ? hidden : EMPTY_DRAFT_LAYER_VIEW_STATE, now);
-    return { ids: layers.flatMap(({ id, visible }, index) => (visible === rows[index]!.visible ? [] : [id])), viewState };
+    const ids = layers.flatMap(({ id, visible }, index) => (visible === rows[index]!.visible ? [] : [id]));
+    if (action === "hidden") return { ids, viewState };
+    // 보이게 한 뒤에도 꺼져 있는 것은 손으로 끈 것이다. 이 일을 취소해도 잊지 않게 적어 둔다.
+    const stillOff = off.filter(({ id }) => !ids.includes(id)).map(({ id }) => [id, false] as const);
+    return { ids, viewState: stillOff.length === 0 ? EMPTY_DRAFT_LAYER_VIEW_STATE
+      : { batchHidden: true, snapshot: { capturedAt: hidden.snapshot?.capturedAt ?? 0, visibilityById: Object.fromEntries(stillOff) } } };
   };
   const latest = useStudioStableHandlers({
     press: (action: DraftAction) => {
