@@ -16,7 +16,7 @@ export interface StudioElementOutline {
   readonly points: readonly number[];
 }
 
-function boxOutline(x: number, y: number, width: number, height: number, rotation: number): StudioElementOutline {
+function boxOutline(x: number, y: number, width: number, height: number, rotation = 0): StudioElementOutline {
   const angle = (Number.isFinite(rotation) ? rotation : 0) * Math.PI / 180;
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   // 캔버스는 왼쪽 위 모서리를 축으로 돌린다.
@@ -39,7 +39,7 @@ export function studioElementOutline(el: El, measurer: StudioLineMeasurer): Stud
   if (el.type === "sticker") {
     return boxOutline(x, y, Math.max(w, measurer.measureWidth(el.text, el.fontSize, "Arial", "normal")), h, el.rotation);
   }
-  return boxOutline(x, y, w, h, el.rotation);
+  return boxOutline(x, y, w, h, "rotation" in el ? el.rotation : undefined);
 }
 
 export function studioOutlineBounds({ points }: StudioElementOutline): Rect {

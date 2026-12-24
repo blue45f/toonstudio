@@ -169,6 +169,8 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
 
     const surfaceActions = buildStudioMainMenuSurfaceActions({
       activatePixelSelectionToolFromInspector: vi.fn(),
+      tool: "select",
+      selectTool: vi.fn(),
       setRightPanelOpenWithOverride: vi.fn(),
       workspacePersistenceRef: { current: { state: defaultWorkspace } },
       persistStudioWorkspaceState,

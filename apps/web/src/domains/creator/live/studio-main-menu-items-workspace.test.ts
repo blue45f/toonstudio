@@ -59,6 +59,7 @@ const BASE_STATE: StudioMainMenuBuilderState = {
   activeToolCommandId: "tool.pen",
   pixelSelectionTool: null,
   quickMaskActive: false,
+  objectLassoActive: false,
   animationTimelineOpen: false,
   onionSkinEnabled: false,
   documentCommentsOpen: false,

@@ -584,6 +584,7 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
         deriveStudioMainMenuSurfaceState({
           pixelSelectionTool: "rect",
           quickMaskActive: false,
+          objectLassoActive: false,
           animationTimelineOpen: true,
           onionSkinEnabled: false,
           documentCommentsOpen: false,
