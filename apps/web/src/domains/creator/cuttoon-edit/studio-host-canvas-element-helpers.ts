@@ -22,8 +22,6 @@ import {
 import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "../lettering/studio-bubble-glyph-ratio";
 import { hasStudioBubbleMarks, studioBubbleMarks } from "../lettering/studio-element-lines";
 import { followStudioTextEdit } from "../lettering/studio-text-edit-follow";
-import { PANEL_SPLIT_MIN_SIDE_PX, planPanelSplit, type FrameShape } from "../canvas/panel-split";
-import { replaceStudioSplitPanel, studioSplitPanelHalf } from "../canvas/panel-split-links";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { CANVAS_W } from "../studio-assets";
@@ -36,7 +34,6 @@ import type { LayerGroup } from "../layer/layers";
 import type { StudioMacroCommand } from "../studio-macro-recorder";
 import type { StudioInsertedRow } from "./studio-host-content-insert-helpers";
 import type { PageState } from "../project/page-state";
-import type { StudioElementRecords } from "../workspace/page-element-records";
 import {
   layoutScenarioPanels,
   scenarioGenerationPreferences,
@@ -133,66 +130,6 @@ export function computeStudioBubbleOutlinePointRemoval(
   }
   if (removed.outcome === "minimum-points") return { kind: "minimum-points" };
   return { kind: "unchanged" };
-}
-
-/** 비율대로 나눈 두 모양. 간격을 빼면 한쪽이 너무 작아질 때는 null이다. */
-function splitFrameShapesByRatio(
-  frame: FrameEl, orientation: "horizontal" | "vertical", ratio: number, gutter: number,
-): readonly [FrameShape, FrameShape] | null {
-  const { x, y, width, height } = frame;
-  const stacked = orientation === "horizontal";
-  const first = Math.round(((stacked ? height : width) - gutter) * ratio);
-  const second = (stacked ? height : width) - gutter - first;
-  if (Math.min(first, second, stacked ? width : height) < PANEL_SPLIT_MIN_SIDE_PX) return null;
-  if (!frame.points || frame.points.length < 6) {
-    const box = { x, y, width, height, points: undefined };
-    return stacked
-      ? [{ ...box, height: first }, { ...box, y: y + first + gutter, height: second }]
-      : [{ ...box, width: first }, { ...box, x: x + first + gutter, width: second }];
-  }
-  // 기운 컷은 선을 그어 나눌 때와 같은 계산으로 기운 변을 지킨다.
-  const at = first + gutter / 2;
-  const line = stacked
-    ? { a: { x: x - 1, y: y + at }, b: { x: x + width + 1, y: y + at } }
-    : { a: { x: x + at, y: y - 1 }, b: { x: x + at, y: y + height + 1 } };
-  const plan = planPanelSplit({ frame, line, gutterPx: gutter });
-  if (!plan) return null;
-  const { shapeA, shapeB } = plan;
-  return (stacked ? shapeA.y <= shapeB.y : shapeA.x <= shapeB.x) ? [shapeA, shapeB] : [shapeB, shapeA];
-}
-
-export function planStudioSplitFrameSelected(input: {
-  readonly frame: Extract<El, { type: "frame" }>;
-  readonly orientation: "horizontal" | "vertical";
-  readonly panelSplitRatio: number;
-  readonly panelGutter: number;
-  readonly elements: readonly El[];
-  readonly groups: readonly LayerGroup[];
-  /** 요소마다 적어 둔 움직임과 저장한 레이어 보기. */
-  readonly records?: StudioElementRecords;
-  readonly allocateId: () => string;
-}): {
-  readonly elements: El[];
-  readonly groups: LayerGroup[];
-  /** 달라진 기록만 든다. */
-  readonly records: StudioElementRecords;
-  readonly selectedId: string;
-} | null {
-  const f = input.frame;
-  const shapes = splitFrameShapesByRatio(f, input.orientation, input.panelSplitRatio / 100, input.panelGutter);
-  if (!shapes) return null;
-  const f1 = studioSplitPanelHalf(f, shapes[0], f.id);
-  const f2 = studioSplitPanelHalf(f, shapes[1], input.allocateId());
-  const splitLabel = f.name?.trim() ? f.name : unnamedFrameLabel();
-  const folder1 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
-  const folder2 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
-  return {
-    ...replaceStudioSplitPanel({
-      page: { ...input.records, elements: [...input.elements], groups: [...input.groups] }, first: f1, second: f2, makeId: input.allocateId,
-    }),
-    groups: [...input.groups, ...(folder1 ? [folder1] : []), ...(folder2 ? [folder2] : [])],
-    selectedId: f1.id,
-  };
 }
 
 export function planStudioDiagonalSplitFrames(input: {

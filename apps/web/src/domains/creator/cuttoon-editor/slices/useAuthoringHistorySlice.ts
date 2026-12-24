@@ -20,11 +20,10 @@ import { studioLiveRetainedMediaOverlaySupportsElement } from "../../live/studio
 import {
   preloadStudioCaptureReadinessRuntime, preloadStudioSavePayloadRuntime
 } from "../../studio-page-lazy-ui";
+import type { StudioCutSplitRequest } from "../../canvas/studio-cut-split";
 import type { StudioMenu } from "../../workspace/editor-tool-model";
 import type { StudioStockPhoto } from "../../workspace/stock-image-client";
-import {
-  createStudioFocusLinesElement, createStudioSpeedLinesElement, planStudioSplitFrameSelected
-} from "../../cuttoon-edit/studio-host-canvas-element-helpers";
+import { createStudioFocusLinesElement, createStudioSpeedLinesElement } from "../../cuttoon-edit/studio-host-canvas-element-helpers";
 import { runStudioMergeSelectedBubbles } from "../../cuttoon-edit/studio-host-element-layout-helpers";
 import {
   buildStudioCompanionReviewProjectionInput, runStudioOpenWorkMetadataStep
@@ -162,7 +161,7 @@ export function useAuthoringHistorySlice({
   const { companionReviewProjectionInputRef, companionProjectionRevisionRef, selected } = companionLayerSelectionSlice;
   const { showQuickStart } = sourceHydrationSlice;
   const {
-    updateActivePage, publishStudioCrdtHistoryTransition, commit, commitPages, commitCoalesced
+    publishStudioCrdtHistoryTransition, commit, commitPages, commitCoalesced
   } = pageCommitAndSharingSlice;
   const { patchEl, applyPageMove } = elementMutationSlice;
   const {
@@ -191,17 +190,26 @@ export function useAuthoringHistorySlice({
     });
     addEl({ ...base, stockImageCredit: photo.credit });
   }
-  function splitFrameSelected(orientation: "horizontal" | "vertical") {
-    if (!selected || selected.type !== "frame") return;
-    const planned = planStudioSplitFrameSelected({
-      frame: selected, orientation, panelSplitRatio, panelGutter, elements, groups, records: activePage, allocateId: uid,
-    });
-    if (!planned) {
-      setError(translateBilingualPair("studio.cutTool", "간격을 빼면 한쪽 컷이 너무 작아져요. 비율이나 간격을 바꿔 보세요.", "With this gap, one side would be too small. Change the ratio or the gap."));
-      return;
+  /** 컷을 둘로 나눈다. 단추와 캔버스에 그은 선, 설정 패널의 나이프가 함께 쓴다. 계산은 처음 나눌 때 불러온다. */
+  async function splitCut(request: StudioCutSplitRequest): Promise<boolean> {
+    const ticket = captureStudioMutationTicket();
+    const command = await import("../../canvas/studio-cut-split").catch(() => null);
+    if (!command) {
+      setError(translateBilingualPair("studio.cutTool", "컷 나누기를 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.", "Couldn't load the split tool. Check your connection and try again."));
+      return false;
     }
-    updateActivePage({ elements: planned.elements, groups: planned.groups, ...planned.records });
-    setSelectedId(planned.selectedId);
+    return command.runStudioCutSplit(request, {
+      isCurrent: () => canApplyStudioMutation(ticket), select: setSelectedId, reportError: setError,
+      // 모든 페이지에 함께 나오는 요소를 고치는 동안에는 페이지가 아니라 그 목록에 넣는다.
+      applyPageMove: !masterEditMode ? applyPageMove : (plan) => {
+        const move = plan({ ...activePage, elements, groups: [] });
+        return move && commit(move.elements) ? move : null;
+      },
+    });
+  }
+  function splitFrameSelected(orientation: "horizontal" | "vertical") {
+    if (selected?.type !== "frame") return;
+    void splitCut({ cutId: selected.id, way: { kind: "ratio", orientation, percent: panelSplitRatio, gutter: panelGutter } });
   }
   function addFocusLines() {
     addEl(createStudioFocusLinesElement(uid()));
@@ -651,7 +659,7 @@ export function useAuthoringHistorySlice({
   forwardSlots.reorder = reorder;
   forwardSlots.yieldQuickStart = yieldQuickStart;
   return {
-    insertStockImage, splitFrameSelected, addFocusLines, addSpeedLines, yieldQuickStart, dismissQuickStart,
+    insertStockImage, splitCut, splitFrameSelected, addFocusLines, addSpeedLines, yieldQuickStart, dismissQuickStart,
     openQuickComicWizard, dismissMobileHint, showMobileHint, openQuickStartMenu, openWorkMetadataStep,
     captureDeferredComipoAction, canApplyDeferredComipoAction, startFromExample, applyQuickComicInput,
     applySceneSnapshot, removeSelected, studioAuthoringCommands, mergeSelectedBubbles, mergeSelectedCuts, copySelectedElements,

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { planStudioCutSplit } from "../canvas/studio-cut-split";
 import { createEmptyStudioCommentsDocument, type StudioCommentThread } from "../review/comments";
 import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
@@ -18,7 +19,6 @@ import {
   extractStudioMacroCommandsFromPatch,
   planStudioAnimFrameCaptureElements,
   planStudioDiagonalSplitFrames,
-  planStudioSplitFrameSelected,
 } from "./studio-host-canvas-element-helpers";
 import {
   applyLocalStudioCommentMutationPlan,
@@ -396,19 +396,17 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
       let seq = 0;
       const allocateId = () => `id-${++seq}`;
       const frame = makeFrame("orig", { width: 700, height: 400 });
-      const split = planStudioSplitFrameSelected({
-        frame,
-        orientation: "horizontal",
-        panelSplitRatio: 50,
-        panelGutter: 20,
-        elements: [frame],
-        groups: [],
+      const split = planStudioCutSplit(
+        { id: "page", elements: [frame], bg: "#ffffff", bgGrad: null, canvasH: 1000 },
+        { cutId: "orig", way: { kind: "ratio", orientation: "horizontal", percent: 50, gutter: 20 } },
         allocateId,
-      })!;
-      expect(split.elements).toHaveLength(2);
-      expect((split.elements[0] as FrameEl).height).toBe(190);
-      expect((split.elements[1] as FrameEl).y).toBe(24 + 190 + 20);
-      expect(split.selectedId).toBe(split.elements[0]?.id);
+      );
+      if (typeof split === "string") throw new Error(split);
+      expect(split.move.elements).toHaveLength(2);
+      expect((split.move.elements[0] as FrameEl).height).toBe(190);
+      expect((split.move.elements[1] as FrameEl).y).toBe(24 + 190 + 20);
+      // 앞 컷이 번호를 이어받으므로 고른 컷이 그대로 골라져 있다.
+      expect(split.move.elements[0]?.id).toBe("orig");
 
       const diagonal = planStudioDiagonalSplitFrames({
         elements: [frame],

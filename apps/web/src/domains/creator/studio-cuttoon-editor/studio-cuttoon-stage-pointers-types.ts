@@ -311,6 +311,7 @@ export type StudioCuttoonStagePointersHost = {
   setNodeSmoothStrength: any;
   setPagesHistoryState: any;
   setPanelSplitHint: any;
+  splitCut: (request: import("../canvas/studio-cut-split").StudioCutSplitRequest) => Promise<boolean>;
   setPanelSplitPreview: any;
   setPixelSel: any;
   setPolyLassoHover: any;

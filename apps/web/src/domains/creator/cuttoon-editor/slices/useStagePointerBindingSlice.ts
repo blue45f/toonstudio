@@ -221,7 +221,7 @@ export function useStagePointerBindingSlice({
   } = pageCommitAndSharingSlice;
   const { patchEl, disarmAllPixelTools } = elementMutationSlice;
   const { finishPolyLassoSession, getClientPointFromKonvaEvent, openColorWheelAt } = layerAndSceneInsertionSlice;
-  const { duplicateSelected } = authoringHistorySlice;
+  const { duplicateSelected, splitCut } = authoringHistorySlice;
   const {
     runMagicWandSelect, runQuickSelectionStroke, scheduleQuickSelectionStrokeScan, finishQuickSelectionStroke,
     runColorRangeSample
@@ -597,6 +597,7 @@ export function useStagePointerBindingSlice({
     smudgeRadius,
     snapEnabled,
     snapshotQuickShapeTracking,
+    splitCut,
     stabilizer,
     stabilizerMode,
     stagePointerFrameMapperCacheRef,

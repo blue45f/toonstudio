@@ -126,7 +126,12 @@ export interface StudioPanelSplit {
 }
 
 /** 나눈 컷이 있던 순서에 두 컷을 넣고, 담겨 있던 그림을 걸친 컷에 나누어 담는다. 맨 앞에 넣으면 새 컷의 바탕이 안의 그림을 가린다. */
-export function replaceStudioSplitPanel({ page, first, second, makeId }: StudioPanelSplit): { readonly elements: El[]; readonly records: StudioElementRecords } {
+export function replaceStudioSplitPanel({ page, first, second, makeId }: StudioPanelSplit): {
+  readonly elements: El[];
+  readonly records: StudioElementRecords;
+  /** 한 장 더 만든 그림. 원래 번호마다 사본의 번호다. */
+  readonly copies: ReadonlyMap<string, string>;
+} {
   const { elements } = page, halves = [first, second] as const, panelId = first.id;
   const was = createStudioPanelResolver(elements);
   const is = createStudioPanelResolver(elements.flatMap((element) => (element.id === panelId ? [first, second] : [element])));
@@ -213,5 +218,6 @@ export function replaceStudioSplitPanel({ page, first, second, makeId }: StudioP
   return {
     elements: next.map((element) => renewed.get(element.id) ?? element),
     records: replaceStudioElementRecords(page, [[panelId, second.id], ...copyIds], new Set(), makeId),
+    copies: copyIds,
   };
 }

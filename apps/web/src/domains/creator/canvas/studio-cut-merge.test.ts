@@ -1,7 +1,6 @@
 import { isStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { planStudioSplitFrameSelected } from "../cuttoon-edit/studio-host-canvas-element-helpers";
 import { createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
@@ -12,6 +11,7 @@ import { loadPolygonClipping } from "../vector/studio-polygon-union";
 import { commitStudioSmartShapeEdit, restoreStudioSmartShapeOriginal } from "../workspace/smart-shape-edit";
 import { applyStudioPageMove } from "./studio-page-canvas-size";
 import { planStudioCutMerge, type StudioCutMerge, type StudioCutMergeResult } from "./studio-cut-merge";
+import { planStudioCutSplit } from "./studio-cut-split";
 
 import type { LayerGroup } from "../layer/layers";
 import type { PageState } from "../project/page-state";
@@ -71,15 +71,14 @@ describe("컷 둘을 하나로 합치기", () => {
       picture("cover", 0, 0, 720, 530, { opacity: 0.5, frameClipId: "whole" }), picture("shade", 0, 0, 720, 530, { clipBelow: true, frameClipId: "whole" }),
     ];
     const groups = [folder("own", "컷 폴더 · 골목")];
-    let count = 0;
-    const split = planStudioSplitFrameSelected({
-      frame: whole, orientation: "horizontal", panelSplitRatio: 40, panelGutter: 30, elements: [picture("paper", 0, 0, 720, 1000), whole, ...contents], groups, allocateId: () => `new-${++count}`,
-    })!;
-    expect(split.elements).toHaveLength(1 + 2 + contents.length + 2);
-    const halves = split.elements.filter(({ type }) => type === "frame").map(({ id }) => id);
-    const { move, cutId } = merged(page(split.elements, split.groups), halves);
-    expect(move.elements.map((element) => (element.id === cutId ? { ...element, id: "whole" } : "frameClipId" in element ? { ...element, frameClipId: "whole" } : element)))
-      .toEqual([picture("paper", 0, 0, 720, 1000), whole, ...contents]);
+    const source = page([picture("paper", 0, 0, 720, 1000), whole, ...contents], groups);
+    const split = planStudioCutSplit(source, { cutId: "whole", way: { kind: "ratio", orientation: "horizontal", percent: 40, gutter: 30 } });
+    if (typeof split === "string") throw new Error(split);
+    const { elements, records } = split.move;
+    expect(elements).toHaveLength(1 + 2 + contents.length + 2);
+    const { move, cutId } = merged(page(elements, records.groups), elements.filter(({ type }) => type === "frame").map(({ id }) => id));
+    expect(cutId).toBe("whole");
+    expect(move.elements.map((element) => ("frameClipId" in element ? { ...element, frameClipId: "whole" } : element))).toEqual([picture("paper", 0, 0, 720, 1000), whole, ...contents]);
     expect(move.records.groups).toHaveLength(1);
   });
 
@@ -122,20 +121,19 @@ describe("컷 둘을 하나로 합치기", () => {
 
     it("자동 채색한 그림은 나눌 때 두 벌이 저마다 이어지고, 합치면 처음의 한 벌로 돌아온다", () => {
       const family = createAutoColorPairFixture({ x: 60, y: 60, width: 560, height: 400, rotation: 0 }), frame = cut("whole", 40, 40, 600, 440);
-      let count = 0;
-      const split = planStudioSplitFrameSelected({ frame, orientation: "horizontal", panelSplitRatio: 50, panelGutter: 20, elements: [frame, ...family], groups: [], allocateId: () => `new-${++count}` })!;
-      const images = split.elements.filter((element) => element.type === "image");
+      const split = planStudioCutSplit(page([frame, ...family]), { cutId: "whole", way: { kind: "ratio", orientation: "horizontal", percent: 50, gutter: 20 } });
+      if (typeof split === "string") throw new Error(split);
+      const { elements } = split.move, images = elements.filter((element) => element.type === "image");
       expect(images).toHaveLength(family.length * 2);
       // 저장할 때 채색 결과의 연결이 제 번호를 가리키는지 검사한다.
       const paired = images.filter(({ autoColorLayerPair }) => autoColorLayerPair !== undefined);
       expect(paired).toHaveLength(4);
       expect(paired.every(isStudioAutoColorLayerPairElement)).toBe(true);
-      const halves = split.elements.filter(({ type }) => type === "frame").map(({ id }) => id);
-      const { move, notes } = merged(page(split.elements), halves);
+      const halves = elements.filter(({ type }) => type === "frame").map(({ id }) => id), { move, notes } = merged(page(elements), halves);
       expect(move.elements.slice(1).map(({ frameClipId: _link, ...element }) => element)).toEqual(family);
       expect(notes.joinedTwins).toBe(family.length);
       // 색 레이어를 고쳤으면 원본과 선도 짝을 잃지 않게 두 벌을 모두 남긴다.
-      const edited = split.elements.map((element): El => (element === paired.at(-1) ? { ...element, opacity: 0.4 } : element));
+      const edited = elements.map((element): El => (element === paired.at(-1) ? { ...element, opacity: 0.4 } : element));
       expect(merged(page(edited), halves).move.elements).toHaveLength(1 + family.length * 2);
     });
 

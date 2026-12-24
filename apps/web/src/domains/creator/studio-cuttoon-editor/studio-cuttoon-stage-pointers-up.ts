@@ -19,13 +19,10 @@ import {
 import { colorDropGestureView, endColorDropSession } from "../studio-colordrop-gesture";
 import { endStudioLassoFillDrag } from "../selection/lasso-fill-gesture";
 import { finishStudioAutoColorCanvasStroke } from "../fill/studio-auto-color-canvas-stroke";
-import { uid } from "../workspace/studio-id";
 import { isEffectivelyLocked } from "../layer/layers";
 import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
 import { isStudioLiquifyPointerOwner } from "../filter/liquify-pointer";
 import { planPanelSplit } from "../canvas/panel-split";
-import { replaceStudioSplitPanel, studioSplitPanelHalf } from "../canvas/panel-split-links";
-import { inStudioReadingOrder } from "../canvas/studio-cut-reading-order";
 import { isStudioStrokePointerEvent } from "../canvas/studio-pointer-input";
 import { isMeaningfulMarquee } from "../selection/selection";
 import { planStudioMarqueeSelection } from "../selection/studio-marquee-selection";
@@ -98,9 +95,8 @@ export function bindStudioCuttoonStagePointersUp(
     setBubbleShapeSelectedPointIndex,
     setPanelSplitHint,
     setPanelSplitPreview,
-    setSelectedId,
+    splitCut,
     stopQuickShapeTracking,
-    activePage,
     activeSurfaceReviewLocked,
     advancedFillArmed,
     clearMarqueePreview,
@@ -247,13 +243,8 @@ export function bindStudioCuttoonStagePointersUp(
       ) {
         const plan = planPanelSplit({ frame, line, gutterPx: panelGutter });
         if (plan) {
-          const [first, second] = inStudioReadingOrder([plan.shapeA, plan.shapeB]);
-          const split = replaceStudioSplitPanel({
-            page: { ...activePage, elements, groups }, first: studioSplitPanelHalf(frame, first, frame.id), second: studioSplitPanelHalf(frame, second, uid()), makeId: uid,
-          });
-          commit(split.elements, split.records);
-          setSelectedId(frame.id);
-          triggerStudioUiMicroFoleyIfLoaded("panel-cut");
+          void splitCut({ cutId: frame.id, way: { kind: "shapes", shapes: [plan.shapeA, plan.shapeB] } })
+            .then((isSplit) => { if (isSplit) triggerStudioUiMicroFoleyIfLoaded("panel-cut"); });
         } else {
           setPanelSplitHint(
             panelSplitPreview

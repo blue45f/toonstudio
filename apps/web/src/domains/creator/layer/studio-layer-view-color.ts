@@ -111,6 +111,12 @@ export function withStudioLayerColor(current: StudioColoredLayers, ids: readonly
   return next;
 }
 
+/** 그림이 두 장이 되면 사본도 같은 색으로 보인다. `copies`는 원래 번호마다 사본의 번호다. */
+export function copyStudioLayerColors(copies: ReadonlyMap<string, string>): void {
+  const added = [...copies].flatMap(([id, copy]) => (colored.has(id) ? [copy] : []));
+  if (added.length > 0) setStudioColoredLayers(new Set([...colored, ...added]));
+}
+
 /** 레이어 목록의 줄에서 파랗게 보기를 켜거나 끈다. */
 export function colorStudioLayerRows(ids: readonly string[], on: boolean, rows: readonly (LayerRef & { readonly canShowColor?: boolean })[]): void {
   setStudioColoredLayers(withStudioLayerColor(colored, ids, on, rows.filter(({ canShowColor }) => canShowColor !== false)));

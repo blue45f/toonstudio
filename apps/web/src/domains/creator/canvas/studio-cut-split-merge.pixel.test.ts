@@ -3,12 +3,10 @@ import { createRequire } from "node:module";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { planStudioSplitFrameSelected } from "../cuttoon-edit/studio-host-canvas-element-helpers";
 import { exportPageToSvg } from "../export/studio-svg-export";
 import { loadPolygonClipping } from "../vector/studio-polygon-union";
 import { planPanelSplit, type PanelSplitLine } from "./panel-split";
-import { replaceStudioSplitPanel, studioSplitPanelHalf } from "./panel-split-links";
-import { inStudioReadingOrder } from "./studio-cut-reading-order";
+import { planStudioCutSplit, type StudioCutSplitWay } from "./studio-cut-split";
 import { planStudioCutMerge } from "./studio-cut-merge";
 
 import type { El } from "../studio-element-model";
@@ -46,22 +44,20 @@ function painted(elements: readonly El[]) {
   return (x: number, y: number) => `#${[...pixels.subarray((y * SIZE + x) * 4, (y * SIZE + x) * 4 + 3)].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
+function splitWith(elements: readonly El[], way: StudioCutSplitWay): El[] {
+  const split = planStudioCutSplit({ id: "A", elements: [...elements], bg: "#00ff00", bgGrad: null, canvasH: SIZE }, { cutId: "cut", way });
+  if (typeof split === "string") throw new Error(split);
+  return split.move.elements;
+}
+
 function splitCut(elements: readonly El[]): El[] {
-  let count = 0;
-  const planned = planStudioSplitFrameSelected({
-    frame: cut, orientation: "horizontal", panelSplitRatio: 50, panelGutter: 20, elements, groups: [], allocateId: () => `half-${++count}`,
-  });
-  return planned?.elements ?? [];
+  return splitWith(elements, { kind: "ratio", orientation: "horizontal", percent: 50, gutter: 20 });
 }
 
 function splitAcross(elements: readonly El[], line: PanelSplitLine): El[] {
   const plan = planPanelSplit({ frame: cut, line, gutterPx: 20 });
   if (!plan) throw new Error("나누지 못한 줄");
-  let count = 0;
-  const [first, second] = inStudioReadingOrder([plan.shapeA, plan.shapeB]);
-  return replaceStudioSplitPanel({
-    page: { elements: [...elements] }, makeId: () => `copy-${++count}`, first: studioSplitPanelHalf(cut, first, "cut"), second: studioSplitPanelHalf(cut, second, "half-1"),
-  }).elements;
+  return splitWith(elements, { kind: "shapes", shapes: [plan.shapeA, plan.shapeB] });
 }
 
 function mergeCuts(elements: readonly El[]): El[] {

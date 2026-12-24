@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { studioDrawReach } from "../brush/studio-draw-paint-bounds";
-import { planStudioSplitFrameSelected } from "../cuttoon-edit/studio-host-canvas-element-helpers";
 import { bindStudioCuttoonStagePointersUp } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-up";
 import { containingPanel } from "../workspace/element-geometry";
 import { commitStudioSmartShapeEdit, restoreStudioSmartShapeOriginal } from "../workspace/smart-shape-edit";
 
 import { replaceStudioSplitPanel } from "./panel-split-links";
+import { planStudioCutSplit, type StudioCutSplitRequest } from "./studio-cut-split";
 
 import type { PageState } from "../project/page-state";
 import type { StudioCuttoonStagePointersApi } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-api";
@@ -34,17 +34,26 @@ const cutsOf = (elements: readonly El[]) => elements.filter((element): element i
 
 type Records = Pick<PageState, "animTimeline" | "layerComps">;
 
+/** 청한 대로 나눈 결과. 나누지 못하면 null이다. */
+function planSplit(elements: El[], records: Records, request: StudioCutSplitRequest): { readonly elements: El[]; readonly records: Records } | null {
+  let count = 0;
+  const plan = planStudioCutSplit({ id: "A", bg: "#ffffff", bgGrad: null, canvasH: 400, elements, groups: [], ...records }, request, () => `half-${++count}`);
+  if (typeof plan === "string") return null;
+  const { groups: _folders, ...changed } = plan.move.records;
+  return { elements: plan.move.elements, records: changed };
+}
+
 /** 캔버스에 가로줄을 그어 `panel`을 나눈 결과. `back`이면 오른쪽에서 왼쪽으로 긋는다. */
 function planAcrossCanvas(elements: El[], records: Records = {}, y = 100, back = false): { readonly elements: El[]; readonly records: Records } {
   const [from, to] = back ? [210, -10] : [-10, 210];
-  const commit = vi.fn((_next: El[], _patch?: Records) => true);
+  const splitCut = vi.fn(async (_request: StudioCutSplitRequest) => true);
   const values: Record<string, unknown> = {
-    activePage: { id: "A", bg: "#ffffff", canvasH: 400, elements, ...records }, elements, elementById: new Map(elements.map((element) => [element.id, element])), groups: [], panelGutter: 20, commit,
+    elements, elementById: new Map(elements.map((element) => [element.id, element])), groups: [], panelGutter: 20, splitCut,
     panelSplitDragRef: { current: { targetFrameId: "panel", start: { x: from, y } } },
     panelSplitLastLineRef: { current: { a: { x: from, y }, b: { x: to, y } } },
     drawingPointerTransportRef: { current: { getSession: () => null, consumeHandledNativeEnd: () => false } },
     liquifyHandledNativeEndEventsRef: { current: new WeakSet() }, pixelSelectionHandledNativeEndEventsRef: { current: new WeakSet() },
-    stopQuickShapeTracking: vi.fn(), flushPanelSplitPreview: vi.fn(), setSelectedId: vi.fn(), setPanelSplitPreview: vi.fn(),
+    stopQuickShapeTracking: vi.fn(), flushPanelSplitPreview: vi.fn(), setPanelSplitPreview: vi.fn(),
   };
   const host = new Proxy(values, {
     get(target, property: string) {
@@ -55,19 +64,14 @@ function planAcrossCanvas(elements: El[], records: Records = {}, y = 100, back =
   const api = {} as StudioCuttoonStagePointersApi;
   bindStudioCuttoonStagePointersUp(host, api);
   api.onStageUp({ evt: { pointerId: 1, pointerType: "mouse" }, target: { getStage: () => null } } as unknown as Parameters<typeof api.onStageUp>[0]);
-  const [next = [], patch = {}] = commit.mock.calls[0] ?? [];
-  return { elements: next, records: patch };
+  const [request] = splitCut.mock.calls[0]!;
+  return planSplit(elements, records, request)!;
 }
 const splitAcrossCanvas = (elements: El[], y?: number): El[] => planAcrossCanvas(elements, {}, y).elements;
 
 /** 비율로 `panel`을 나눈 결과. */
-function planByRatio(elements: El[], records: Pick<PageState, "animTimeline" | "layerComps"> = {}, orientation: "horizontal" | "vertical" = "horizontal", gutter = 20) {
-  let count = 0;
-  const [cut] = elements.filter((element): element is Cut => element.id === "panel");
-  return planStudioSplitFrameSelected({
-    frame: cut!, orientation, panelSplitRatio: 50, panelGutter: gutter, elements, groups: [], records, allocateId: () => `half-${++count}`,
-  });
-}
+const planByRatio = (elements: El[], records: Records = {}, orientation: "horizontal" | "vertical" = "horizontal", gutter = 20, percent = 50) =>
+  planSplit(elements, records, { cutId: "panel", way: { kind: "ratio", orientation, percent, gutter } });
 const splitByRatio = (elements: El[], orientation?: "horizontal" | "vertical", gutter?: number): El[] | null => planByRatio(elements, {}, orientation, gutter)?.elements ?? null;
 
 const WAYS = [
@@ -80,11 +84,7 @@ describe("컷을 나눈 뒤의 연결", () => {
     { orientation: "horizontal" as const, elements: [at("first", 100, 30), at("second", 100, 170), at("gap", 100, 66)], links: { first: "panel", second: "half-1", gap: "half-1" } },
     { orientation: "vertical" as const, elements: [at("first", 30, 100), at("second", 170, 100), at("gap", 57, 100)], links: { first: "panel", second: "half-1", gap: "panel" } },
   ])("비율로 나누면($orientation) 가운데가 든 쪽, 여백이면 가까운 쪽에 연결한다", ({ orientation, elements, links }) => {
-    let count = 0;
-    const split = planStudioSplitFrameSelected({
-      frame: panel, orientation, panelSplitRatio: 30, panelGutter: 20, elements: [panel, ...elements, at("free", 100, 30, {}), at("other", 100, 30, { frameClipId: "other-panel" })],
-      groups: [], allocateId: () => `half-${++count}`,
-    });
+    const split = planByRatio([panel, ...elements, at("free", 100, 30, {}), at("other", 100, 30, { frameClipId: "other-panel" })], {}, orientation, 20, 30);
     expect(linksOf(split?.elements ?? [])).toEqual({ ...links, free: undefined, other: "other-panel" });
   });
 
@@ -142,8 +142,7 @@ describe("컷에 담겨 있던 그림", () => {
   it.each(["horizontal", "vertical"] as const)("비율 슬라이더를 어디에 두고 나눠도(%s) 컷에 꼭 맞춘 그림이 두 컷에 모두 보인다", (orientation) => {
     const frame: Cut = { ...panel, x: 24, y: 24, width: 672, height: 480 }, art = picture("art", 24, 24, 672, 480);
     for (let ratio = 20; ratio <= 80; ratio += 1) {
-      let count = 0;
-      const split = planStudioSplitFrameSelected({ frame, orientation, panelSplitRatio: ratio, panelGutter: 24, elements: [frame, art], groups: [], allocateId: () => `half-${++count}` });
+      const split = planByRatio([frame, art], {}, orientation, 24, ratio);
       expect(seenIn(split?.elements ?? []).toSorted(), `${ratio}%`).toEqual(["art@1", "art@2"]);
     }
   });
