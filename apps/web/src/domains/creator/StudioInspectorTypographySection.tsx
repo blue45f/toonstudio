@@ -19,7 +19,6 @@
 import { Bold, Italic } from "lucide-react";
 import { Suspense, useEffect, useRef } from "react";
 
-import { toggleDynamicText } from "./lettering/studio-dynamic-text";
 import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
 import { studioTextBaselineShiftPx, type StudioTextDominantBaseline } from "./lettering/studio-text-baseline-shift";
 import { readStudioTextBoxStyleFromElement, type StudioTextBoxStyle } from "./lettering/studio-text-box-style";
@@ -554,16 +553,6 @@ export function StudioInspectorTypographySection({
               />
               <span className="w-12 text-right tabular-nums text-fg-3">{studioTextBaselineShiftPx(text.baselineShift)}px</span>
             </span>
-          </label>
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]" title="글상자·말풍선 크기를 바꿀 때 줄바꿈과 배치를 자동으로 맞춰줘요">
-            <span>자동 줄맞춤 (동적 글자)</span>
-            <input
-              type="checkbox"
-              checked={text.dynamicText === true}
-              aria-label="동적 글자"
-              data-testid="text-dynamic-toggle"
-              onChange={() => patchEl(text.id, toggleDynamicText(text) as Partial<El>)}
-            />
           </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>원 안에 글자 흘리기</span>

@@ -141,3 +141,35 @@ describe("루비", () => {
     expect(ruby[0]).toMatchObject({ x: lines[0]!.x + 16, width: 16 });
   });
 });
+
+describe("줄 길이 고르게", () => {
+  const even = (text: string, width: number, extra: Partial<StudioLineLayoutInput> = {}) => lineTexts(layout({ text, width, balance: true, ...extra }));
+
+  it("마지막 줄에 한 어절만 남지 않게, 줄 수를 늘리지 않고 고르게 나눈다", () => {
+    const text = "오늘은 그냥 집에 가서 푹 쉬는 게 좋겠다";
+    expect(lineTexts(layout({ text, width: 170 }))).toEqual(["오늘은 그냥 집에 가서", "푹 쉬는 게 좋겠다"]);
+    expect(lineTexts(layout({ text, width: 240 }))).toEqual(["오늘은 그냥 집에 가서 푹 쉬는", "게 좋겠다"]);
+    expect(even(text, 240)).toEqual(["오늘은 그냥 집에 가서", "푹 쉬는 게 좋겠다"]);
+  });
+
+  it("작가가 나눈 줄은 그대로 두고 문단마다 따로 나눈다", () => {
+    expect(even("그래\n오늘은 그냥 집에 가서 푹 쉬는 게 좋겠다", 240)).toEqual(["그래", "오늘은 그냥 집에 가서", "푹 쉬는 게 좋겠다"]);
+  });
+
+  it("한 줄에 들어가는 글과 상자보다 긴 낱말이 있는 글은 바꾸지 않는다", () => {
+    expect(even("맑은 날", 200)).toEqual(["맑은 날"]);
+    const long = "가나다라마바사아 자";
+    expect(even(long, 60)).toEqual(lineTexts(layout({ text: long, width: 60 })));
+  });
+
+  it("고르게 하려고 낱말을 글자로 자르지 않는다", () => {
+    expect(even("가나다라마바사 아 자", 120)).toEqual(["가나다라마바사", "아 자"]);
+  });
+
+  it("구간에서 커진 글자의 폭까지 세어 나눈다", () => {
+    const text = "정말 고마워 진짜로 고마워";
+    const lines = even(text, 230, { ranges: [{ start: 0, end: 2, fontSize: 40 }] });
+    expect(lines).toHaveLength(lineTexts(layout({ text, width: 230, ranges: [{ start: 0, end: 2, fontSize: 40 }] })).length);
+    expect(lines.join(" ")).toBe(text);
+  });
+});

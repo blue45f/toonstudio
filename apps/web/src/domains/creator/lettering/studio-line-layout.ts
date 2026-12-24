@@ -27,6 +27,8 @@ export interface StudioLineLayoutInput {
   readonly rubySpans?: readonly StudioRubySpanInput[];
   /** 크기가 다른 글자를 맞추는 자리. 보통은 기준선이다. */
   readonly sizeAnchor?: "baseline" | "middle" | "top";
+  /** 저절로 접히는 줄을 비슷한 길이로 나눈다. */
+  readonly balance?: boolean;
 }
 
 /** 같은 모양으로 이어지는 글자들. `y`는 이 조각을 줄 간격 1로 그릴 때의 위쪽이다. */
@@ -165,18 +167,55 @@ function breakParagraph(paragraph: readonly Letter[], width: number, measure: (l
   return lines;
 }
 
-function breakLines(letters: readonly Letter[], width: number, measure: (letters: readonly Letter[]) => number): (readonly Letter[])[] {
+/** 낱말을 자르지 않고 놓을 수 있는 가장 좁은 폭. */
+function widestWord(paragraph: readonly Letter[], measure: (letters: readonly Letter[]) => number): number {
+  let widest = 0;
+  let start = 0;
+  for (let end = 1; end <= paragraph.length; end += 1) {
+    if (end < paragraph.length && !breaksBetween(paragraph[end - 1]!.text, paragraph[end]!.text)) continue;
+    widest = Math.max(widest, measure(trimEnd(paragraph.slice(start, end))));
+    start = end;
+  }
+  return widest;
+}
+
+/**
+ * 앞에서부터 채우면 마지막 줄에 한 어절만 남기 쉽다. 줄 수가 늘지 않는 가장 좁은 폭으로 다시 접어 줄 길이를 고르게 한다.
+ * 상자보다 긴 낱말이 있으면 그 낱말을 글자로 자른 자리가 달라지므로 그대로 둔다.
+ */
+function breakEvenly(paragraph: readonly Letter[], width: number, measure: (letters: readonly Letter[]) => number): (readonly Letter[])[] {
+  const filled = breakParagraph(paragraph, width, measure);
+  let narrow = widestWord(paragraph, measure);
+  if (filled.length < 2 || narrow > width) return filled;
+  const fits = (candidate: number) => {
+    const lines = breakParagraph(paragraph, candidate, measure);
+    return lines.length === filled.length ? lines : null;
+  };
+  let best = fits(narrow);
+  if (best) return best;
+  best = filled;
+  let wide = Math.max(...filled.map(measure));
+  while (wide - narrow > 1) {
+    const middle = (narrow + wide) / 2, lines = fits(middle);
+    if (lines) [wide, best] = [middle, lines];
+    else narrow = middle;
+  }
+  return best;
+}
+
+function breakLines(letters: readonly Letter[], width: number, balance: boolean, measure: (letters: readonly Letter[]) => number): (readonly Letter[])[] {
+  const split = balance ? breakEvenly : breakParagraph;
   const lines: (readonly Letter[])[] = [];
   let paragraph: Letter[] = [];
   for (const letter of letters) {
     if (/^\r?\n$/u.test(letter.text)) {
-      lines.push(...breakParagraph(paragraph, width, measure));
+      lines.push(...split(paragraph, width, measure));
       paragraph = [];
     } else {
       paragraph.push(letter);
     }
   }
-  return [...lines, ...breakParagraph(paragraph, width, measure)];
+  return [...lines, ...split(paragraph, width, measure)];
 }
 
 /** 줄이 바뀌는 낱말의 루비를 줄마다 아래 글자 폭만큼 나눈다. */
@@ -204,7 +243,7 @@ export function layoutStudioLines(input: StudioLineLayoutInput, measurer: Studio
     sum + measurer.measureWidth(textOf(group), group[0]!.fontSize, input.fontFamily, group[0]!.fontStyle) + input.letterSpacing * group.length
   ), 0);
   const drop = measurer.baselineEm?.(input.fontFamily, input.fontStyle) ?? BASELINE_EM;
-  const broken = breakLines(readLetters(input), input.width, measure).map((letters) => {
+  const broken = breakLines(readLetters(input), input.width, input.balance ?? false, measure).map((letters) => {
     const width = measure(letters);
     const tallest = letters.reduce((size, letter) => Math.max(size, letter.fontSize), input.fontSize);
     return { letters, width, tallest, x: input.align === "center" ? (input.width - width) / 2 : input.align === "right" ? input.width - width : 0 };

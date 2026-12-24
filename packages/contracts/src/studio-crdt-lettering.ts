@@ -64,7 +64,8 @@ const everyReader = (accepts: Check): LetteringProperty => ({ accepts, reader: n
 
 const RANGE_FORMATS = lettering(spansOf({}, { fontSize: isSize, fontStyle: FONT_STYLE, textColor: isLabel }));
 const RUBY_SPANS = everyReader(spansOf({ ruby: isPlainText(MAX_RUBY_LENGTH) }));
-const GLYPH_RATIOS = { textHorizontalRatio: textBox(isSize), textVerticalRatio: textBox(isSize) };
+/** 글자와 말풍선에서 줄의 모양을 바꾸는 값. `dynamicText`는 줄 길이를 고르게 나눈다. */
+const LINE_FIT = { textHorizontalRatio: textBox(isSize), textVerticalRatio: textBox(isSize), dynamicText: textBox(isBoolean) };
 
 const PROPERTIES: Readonly<Record<"text" | "bubble", Readonly<Record<string, LetteringProperty>>>> = {
   text: {
@@ -80,18 +81,17 @@ const PROPERTIES: Readonly<Record<"text" | "bubble", Readonly<Record<string, Let
     flowShiftY: lettering(isNumber),
     paintOrder: lettering(oneOf("fill", "stroke")),
     glyphOffsets: lettering(listOf(isRecordOf({ dx: isNumber, dy: isNumber }))),
-    dynamicText: lettering(isBoolean),
     sfxPresetId: lettering(isPlainText(MAX_ID_LENGTH)),
     textBackgroundEnabled: textBox(isBoolean),
     textBackgroundColor: textBox(isLabel),
     textBackgroundAlpha: textBox(isSize),
     textBackgroundPaddingPx: textBox(isSize),
-    ...GLYPH_RATIOS,
+    ...LINE_FIT,
     rangeFormats: RANGE_FORMATS,
     rubySpans: RUBY_SPANS,
   },
   bubble: {
-    ...GLYPH_RATIOS,
+    ...LINE_FIT,
     extraTailAnchorIds: lettering(listOf(isPlainText(MAX_ID_LENGTH), MAX_TAIL_ANCHORS)),
     extraTailAnchorPoints: lettering(listOf(isRecordOf({ x: isNumber, y: isNumber }), MAX_TAIL_ANCHORS)),
     rangeFormats: RANGE_FORMATS,

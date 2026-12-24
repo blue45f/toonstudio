@@ -73,6 +73,7 @@ export type BubbleFitElementLike = DialogueElementLike & {
   autoShrinkMinFontSize?: number;
   rangeFormats?: readonly StudioDialogueRangeFormat[];
   rubySpans?: readonly StudioDialogueRubySpan[];
+  dynamicText?: boolean;
 };
 
 /** 페이지 최소 형태 — DialoguePageLike와 구조 호환(호출부는 pages를 그대로 넘긴다). */

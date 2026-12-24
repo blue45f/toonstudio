@@ -102,6 +102,7 @@ export interface SvgTextElLike extends SvgElMeta, SkewFields {
   alignmentBaseline?: "alphabetic" | "central" | "hanging";
   rangeFormats?: readonly import("../studio-element-model").StudioDialogueRangeFormat[];
   glyphOffsets?: readonly { readonly dx: number; readonly dy: number }[];
+  dynamicText?: boolean;
   textPath?: TextPathConfig;
   rubySpans?: readonly StudioRubySpanInput[];
   textBackgroundEnabled?: boolean;
@@ -128,6 +129,7 @@ export interface SvgBubbleElLike extends SvgElMeta {
   tail?: "left" | "right" | "none";
   tailDirection?: "bottom" | "top" | "left" | "right";
   extraTails?: BubbleTailSpec[];
+  dynamicText?: boolean;
   font?: string;
   fontSize?: number;
   lineHeight?: number;

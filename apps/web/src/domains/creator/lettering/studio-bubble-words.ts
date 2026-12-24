@@ -20,7 +20,7 @@ import { verticalBlockAlign } from "../studio-vertical-text";
 import type { BubbleEl } from "../studio-element-model";
 
 type WordedBubble = Pick<BubbleEl, "text" | "width" | "height" | "font" | "fontSize" | "fontStyle" | "lineHeight" | "vertical" | "align"
-  | "autoShrinkText" | "autoShrinkMinFontSize" | "rangeFormats" | "rubySpans" | "textHorizontalRatio" | "textVerticalRatio">;
+  | "autoShrinkText" | "autoShrinkMinFontSize" | "rangeFormats" | "rubySpans" | "dynamicText" | "textHorizontalRatio" | "textVerticalRatio">;
 
 /**
  * 말풍선 안에 대사를 놓는 값. 캔버스와 벡터 파일이 함께 써서 글자 크기와 자리가 같다.

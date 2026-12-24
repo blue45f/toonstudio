@@ -12,6 +12,7 @@ import {
 import { hasCustomBubbleShape } from "./lettering/studio-bubble-custom-shape";
 import { normalizeExtraTails } from "./lettering/studio-bubble-path";
 import { listTextFlowShapes } from "./lettering/studio-text-shape-flow";
+import { StudioBalancedLinesSwitch } from "./lettering/StudioBalancedLinesSwitch";
 import { localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
 import { StudioSelectionBrushControl } from "./brush/StudioSelectionBrushControl";
 import { collectStudioDocumentColors } from "./project/document-colors";
@@ -480,6 +481,7 @@ export function StudioInspectorSelectionSection({
                       className="size-4 accent-accent"
                     />
                   </label>
+                  <StudioBalancedLinesSwitch el={selected} onChange={(patch) => patchEl(selected.id, patch)} />
                   {selected.type === "text" && (
                     <>
                       <label className="flex items-center justify-between gap-2 text-sm text-fg-2" title="글자와 글자 사이의 가로 간격을 넓히거나 좁혀요">

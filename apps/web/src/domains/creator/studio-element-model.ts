@@ -330,7 +330,7 @@ export interface TextEl {
   alignmentBaseline?: "alphabetic" | "central" | "hanging";
   /** 줄바꿈 없는 가로쓰기에서 글자마다 제자리를 벗어나는 거리. 전부 0이면 생략한다. */
   glyphOffsets?: readonly { readonly dx: number; readonly dy: number }[];
-  /** 동적 글자. 켜고 꺼도 글꼴·크기·색은 지워지지 않는다. */
+  /** 줄 길이 고르게. 저절로 접히는 줄을 비슷한 길이로 나눈다. */
   dynamicText?: boolean;
   /** Lossless dialogue ruby annotations. Rendering/exporters must report unsupported spans. */
   rubySpans?: readonly StudioDialogueRubySpan[];
@@ -380,6 +380,8 @@ export interface BubbleEl {
   rubySpans?: readonly StudioDialogueRubySpan[];
   /** Optional range-local typography retained independently of the base text style. */
   rangeFormats?: readonly StudioDialogueRangeFormat[];
+  /** 줄 길이 고르게. 저절로 접히는 줄을 비슷한 길이로 나눈다. */
+  dynamicText?: boolean;
   align?: "left" | "center" | "right";
   fontStyle?: "normal" | "bold" | "italic" | "bold italic";
   tailXRatio?: number;

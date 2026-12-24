@@ -5,6 +5,7 @@ import { isValidStudioCrdtLettering, STUDIO_CRDT_LETTERING_KEYS, studioCrdtLette
 const LAYOUT = "studio-crdt-text-layout-v1", LETTERING = "studio-crdt-lettering-v1", BOX = "studio-crdt-text-box-v1";
 /** 글자와 말풍선이 함께 쓰는 가로·세로 비율. */
 const RATIO = { reader: BOX, valid: [50, 100, 87.5], invalid: ["100", -1, null, Number.NaN] };
+const BALANCE = { reader: BOX, valid: [true, false], invalid: ["true", 0] };
 const spans = (count: number, extra: object) => Array.from({ length: count }, (_unused, index) => ({ start: index * 2, end: index * 2 + 1, ...extra }));
 
 /** 속성마다 이 값을 읽는 데 필요한 기능과, 받을 값과 거절할 값. */
@@ -26,16 +27,15 @@ const PROPERTIES: Readonly<Record<string, Readonly<Record<string, { reader: stri
       valid: [[], [{ dx: 0, dy: -80 }, { dx: 80, dy: 0 }], Array.from({ length: 1_000 }, () => ({ dx: 1, dy: 2 }))],
       invalid: [{ dx: 1, dy: 1 }, [{ dx: 1 }], [{ dx: 1, dy: "1" }], [{ dx: 1, dy: 1, dz: 1 }], [null], [[1, 2]], [{ dx: Number.NaN, dy: 0 }]],
     },
-    dynamicText: { reader: LETTERING, valid: [true, false], invalid: ["true", 0] },
     sfxPresetId: { reader: LETTERING, valid: ["sfx-kwang", "가".repeat(160)], invalid: ["", "가".repeat(161), "sfx\u0007", null] },
     textBackgroundEnabled: { reader: BOX, valid: [true, false], invalid: ["true", 1, null] },
     textBackgroundColor: { reader: BOX, valid: ["#fff4b8", "rgba(0,0,0,0.5)"], invalid: [0, null, "a".repeat(513)] },
     textBackgroundAlpha: { reader: BOX, valid: [0, 0.85, 1], invalid: ["1", -0.1, null] },
     textBackgroundPaddingPx: { reader: BOX, valid: [0, 6, 48.5], invalid: ["6", -1, null] },
-    textHorizontalRatio: RATIO, textVerticalRatio: RATIO,
+    textHorizontalRatio: RATIO, textVerticalRatio: RATIO, dynamicText: BALANCE,
   },
   bubble: {
-    textHorizontalRatio: RATIO, textVerticalRatio: RATIO,
+    textHorizontalRatio: RATIO, textVerticalRatio: RATIO, dynamicText: BALANCE,
     extraTailAnchorIds: { reader: LETTERING, valid: [[], ["speaker-1", "a".repeat(160)], Array(16).fill("a")], invalid: ["speaker-1", [""], ["a".repeat(161)], ["a\u0007"], [3], Array(17).fill("a")] },
     extraTailAnchorPoints: { reader: LETTERING, valid: [[], [{ x: -3.5, y: 10 }], Array(16).fill({ x: 0, y: 0 })], invalid: [{ x: 0, y: 0 }, [{ x: 0 }], [{ x: 0, y: "0" }], [{ x: 0, y: 0, z: 0 }], Array(17).fill({ x: 0, y: 0 })] },
     starPoints: { reader: null, valid: [6, 40, 12.5], invalid: ["12", Number.NaN, 10_000_001] },

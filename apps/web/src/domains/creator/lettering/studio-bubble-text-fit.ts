@@ -418,7 +418,7 @@ function markedLines(
   return !hasStudioBubbleMarks(input) ? null : studioBubbleLines({
     text: input.text, width, fontSize, fontFamily: input.fontFamily, fontStyle: resolveBubbleFontStyle(input.fontStyle),
     lineHeight: input.lineHeight, letterSpacing: input.letterSpacing ?? 0, align: "center",
-    ranges: input.ranges, rubySpans: input.rubySpans, markedFontSize: input.markedFontSize,
+    ranges: input.ranges, rubySpans: input.rubySpans, markedFontSize: input.markedFontSize, balance: input.balance,
   }, measurer);
 }
 

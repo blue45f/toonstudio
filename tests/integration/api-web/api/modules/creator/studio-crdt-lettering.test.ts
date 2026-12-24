@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { materializeStudioAuthoringFromCrdt } from "@toonstudio/contracts/studio-crdt-authoring";
-import { STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_LETTERING_KEYS } from "@toonstudio/contracts/studio-crdt-lettering";
+import { STUDIO_CRDT_LETTERING_CAPABILITY, STUDIO_CRDT_LETTERING_KEYS, STUDIO_CRDT_TEXT_BOX_CAPABILITY } from "@toonstudio/contracts/studio-crdt-lettering";
 import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
@@ -21,7 +21,6 @@ import type { PageState } from "../../../../../../apps/web/src/domains/creator/p
 import type { BubbleEl, El, TextEl } from "../../../../../../apps/web/src/domains/creator/studio-element-model";
 
 const WORK = "work-lettering";
-const OLD_READERS = STUDIO_CRDT_READER_CAPABILITIES.filter((reader) => reader !== STUDIO_CRDT_LETTERING_CAPABILITY);
 const TEXT: TextEl = { id: "line", type: "text", text: "가나다라", x: 10, y: 20, width: 200, fontSize: 24, fill: "#111111", rotation: 0 };
 const BUBBLE: BubbleEl = { id: "line", type: "bubble", variant: "shout", text: "가나다라", x: 10, y: 20, width: 200, height: 90, fill: "#ffffff", textFill: "#111111", rotation: 0 };
 const RANGES = [{ start: 0, end: 1, fontSize: 36, fontStyle: "bold", textColor: "#ff0000" }, { start: 2, end: 3, fontStyle: "normal" }] as const;
@@ -31,10 +30,16 @@ const RUBY = [{ start: 0, end: 2, ruby: "가나" }];
 const NEW_TO_READERS = [
   ["글자의 외곽선 순서", TEXT, { paintOrder: "fill" }], ["글자의 구간 서식", TEXT, { rangeFormats: RANGES }],
   ["글자의 글자 이동", TEXT, { glyphOffsets: [{ dx: 0, dy: -12 }, { dx: 3, dy: 0 }, { dx: 0, dy: 0 }, { dx: 0, dy: 0 }] }],
-  ["켠 동적 글자", TEXT, { dynamicText: true }], ["끈 동적 글자", TEXT, { dynamicText: false }], ["글자의 효과음 프리셋", TEXT, { sfxPresetId: "sfx-kwang" }],
+  ["글자의 효과음 프리셋", TEXT, { sfxPresetId: "sfx-kwang" }],
   ["도형 안 글자의 자리", TEXT, { flowShiftX: 12.5, flowShiftY: -4 }], ["말풍선의 구간 서식", BUBBLE, { rangeFormats: RANGES }],
   ["말풍선 보조 꼬리의 대상", BUBBLE, { extraTailAnchorIds: ["hero", "rival"] }],
   ["말풍선 보조 꼬리의 좌표", BUBBLE, { extraTailAnchorPoints: [{ x: -3.5, y: 410 }] }],
+] satisfies readonly [string, TextEl | BubbleEl, Partial<TextEl> | Partial<BubbleEl>][];
+/** 글자 상자까지 그릴 줄 아는 편집기만 읽는 속성. */
+const NEW_TO_BOX_READERS = [
+  ["글자의 배경 상자", TEXT, { textBackgroundEnabled: true, textBackgroundColor: "#fff4b8", textBackgroundAlpha: 0.8, textBackgroundPaddingPx: 12 }],
+  ["글자의 장평", TEXT, { textHorizontalRatio: 80 }], ["말풍선의 장평", BUBBLE, { textHorizontalRatio: 80, textVerticalRatio: 110 }],
+  ["글자의 줄 길이 고르게", TEXT, { dynamicText: true }], ["껐다고 적힌 줄 길이 고르게", TEXT, { dynamicText: false }], ["말풍선의 줄 길이 고르게", BUBBLE, { dynamicText: true }],
 ] satisfies readonly [string, TextEl | BubbleEl, Partial<TextEl> | Partial<BubbleEl>][];
 /** 배포된 편집기가 이미 읽는 속성. */
 const KNOWN_TO_READERS = [
@@ -76,9 +81,13 @@ function openRoom() {
 afterEach(async () => { await Promise.all(services.splice(0).map((instance) => instance.onModuleDestroy())); });
 
 describe("글자와 말풍선 서식의 서버 왕복", () => {
-  it.each(NEW_TO_READERS)("%s: 읽을 수 있는 편집기와만 주고받고, 지운 뒤에도 그 조건을 지킨다", async (_name, plain, style) => {
+  it.each([
+    ...NEW_TO_READERS.map((row) => [...row, STUDIO_CRDT_LETTERING_CAPABILITY] as const),
+    ...NEW_TO_BOX_READERS.map((row) => [...row, STUDIO_CRDT_TEXT_BOX_CAPABILITY] as const),
+  ])("%s: 읽을 수 있는 편집기와만 주고받고, 지운 뒤에도 그 조건을 지킨다", async (_name, plain, style, capability) => {
     const room = openRoom(), styled = { ...plain, ...style } as El;
-    const required = { requiredReaderCapabilities: [STUDIO_CRDT_LETTERING_CAPABILITY] };
+    const required = { requiredReaderCapabilities: [capability] };
+    const oldReaders = STUDIO_CRDT_READER_CAPABILITIES.filter((reader) => reader !== capability);
     try {
       room.publish([], pagesOf(plain));
       await room.write();
@@ -86,16 +95,16 @@ describe("글자와 말풍선 서식의 서버 왕복", () => {
 
       room.publish(pagesOf(plain), pagesOf(styled));
       expect(studioCrdtBg3dReaderMetadata(room.local)).toMatchObject(required);
-      await expect(room.write(OLD_READERS)).rejects.toMatchObject(required);
+      await expect(room.write(oldReaders)).rejects.toMatchObject(required);
       await room.write(STUDIO_CRDT_READER_CAPABILITIES);
-      await expect(room.api.syncBytes(WORK, null, OLD_READERS)).rejects.toMatchObject(required);
+      await expect(room.api.syncBytes(WORK, null, oldReaders)).rejects.toMatchObject(required);
       const changed = await room.receive(STUDIO_CRDT_READER_CAPABILITIES);
       expect(changed.received[0]).toEqual(styled);
       expect(changed.saved).toEqual(savedWith(styled));
 
       room.publish(pagesOf(styled), pagesOf(plain));
       await room.write(STUDIO_CRDT_READER_CAPABILITIES);
-      await expect(room.api.syncBytes(WORK, null, OLD_READERS)).rejects.toMatchObject(required);
+      await expect(room.api.syncBytes(WORK, null, oldReaders)).rejects.toMatchObject(required);
       const cleared = await room.receive(STUDIO_CRDT_READER_CAPABILITIES);
       expect(cleared.received[0]).toEqual(plain);
       expect(cleared.saved).toEqual(savedWith(plain));
@@ -120,7 +129,7 @@ describe("글자와 말풍선 서식의 서버 왕복", () => {
   });
 
   it("서식이 있는 글자를 저장해 둔 원고도 다른 쪽을 편집할 수 있다", async () => {
-    for (const [name, plain, style] of [...NEW_TO_READERS, ...KNOWN_TO_READERS]) {
+    for (const [name, plain, style] of [...NEW_TO_READERS, ...NEW_TO_BOX_READERS, ...KNOWN_TO_READERS]) {
       const room = openRoom(), styled = { ...plain, ...style } as El;
       try {
         // 저장본에서 열어 아직 실시간 문서에 없는 글자다. 두 번째 쪽만 고친다.
