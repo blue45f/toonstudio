@@ -1069,6 +1069,7 @@ apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.scope.t
 apps/web/src/domains/creator/production-workflow/creator-role-production-bridge.test.ts
 apps/web/src/domains/creator/production-workflow/studio-production-scope.test.ts
 apps/web/src/domains/creator/project-graph/studio-project-graph-client.test.ts
+apps/web/src/domains/creator/project/archive/studio-project-archive-inline-budget.test.ts
 apps/web/src/domains/creator/project/document-workspace.test.ts
 apps/web/src/domains/creator/project/page-autosave-runtime.test.ts
 apps/web/src/domains/creator/project/page-lazy-ui-recovery.test.ts
