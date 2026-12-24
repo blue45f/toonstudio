@@ -6,22 +6,12 @@
  * 근사 프록시임을 전제로 한 트레이드오프:
  *  - 요소 수 상한(maxNodes) + 프리핸드 포인트 다운샘플로 비용 상한을 보장한다.
  *  - 지우개 스트로크/픽셀 필터/패널 클리핑 등 래스터 전용 효과는 생략하거나 CSS로 근사한다.
- *  - 말풍선 외형은 실제 캔버스와 동일한 studio-bubble-path 를 재사용해 근사도를 높인다.
+ *  - 글의 줄과 말풍선 윤곽은 캔버스와 같은 함수로 정한다(`render/studio-thumbnail-lettering`).
  *
- * 전부 순수 · 결정적 · 부수효과 없음. React/DOM/Konva 의존 없음.
+ * 부수효과 없음. React/Konva 의존 없음. 글 폭만 화면의 캔버스로 잰다(없으면 추정치).
  * 실제 순서 변경은 studio-pages.reorderPages 가 담당하고, 여기는 슬롯 산술만 제공한다.
  */
 
-import {
-  bubblePathData,
-  burstStarPathData,
-  doubleBubblePathData,
-  heartBubblePathData,
-  scaredBubblePathData,
-  thoughtBubbleBodyPath,
-  type BubbleTailDirection,
-  type BubbleTailSpec,
-} from "./lettering/studio-bubble-path";
 import {
   planStudioFocusLineSegments,
   planStudioSpeedLineSegments,
@@ -31,9 +21,11 @@ import {
   type StudioLineSegment,
 } from "./render/studio-radial-line-geometry";
 import { isEffectivelyHidden, type LayerGroup } from "./layer/layers";
+import { thumbBubbleNodes, thumbTextNodes } from "./render/studio-thumbnail-lettering";
 import { clampThumbStroke, downsamplePoints, liftedStrokePath } from "./render/studio-thumbnail-stroke";
+import { joinTransforms, round2, svgFlipTransform, svgLocalTransform, svgRotateAround } from "./render/studio-thumbnail-transform";
 
-export { clampThumbStroke, downsamplePoints };
+export { clampThumbStroke, downsamplePoints, joinTransforms, svgFlipTransform, svgLocalTransform, svgRotateAround };
 
 // ── 입력 — 느슨한 구조 타입(StudioPage 의 El/PageState 가 그대로 대입 가능) ────────────
 
@@ -208,8 +200,10 @@ export interface ThumbBuildOptions {
   minStroke?: number;
   /** 텍스트 요소당 최대 표시 줄 수. */
   maxTextLines?: number;
-  /** 한 줄 최대 글자 수(초과 시 말줄임). */
+  /** 저절로 접히지 않는 한 줄(스티커)의 최대 글자 수(초과 시 말줄임). */
   maxLineChars?: number;
+  /** 글꼴이 도착한 회차. 값은 쓰지 않는다. 바뀌면 줄을 다시 나눠야 한다는 표시다. */
+  fontEpoch?: number;
 }
 
 export interface ThumbBuildResult {
@@ -217,8 +211,6 @@ export interface ThumbBuildResult {
   /** 노드 상한 때문에 생략된(보이는) 요소 수 — "+N" 배지용. */
   skipped: number;
 }
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 // ── SVG 기하 유틸(순수) ─────────────────────────────────────────────────────────────
 
@@ -284,31 +276,6 @@ export function regularPolygonPoints(cx: number, cy: number, sides: number, radi
     parts.push(`${round2(cx + Math.cos(angle) * radius)},${round2(cy + Math.sin(angle) * radius)}`);
   }
   return parts.join(" ");
-}
-
-/** Konva Group(x,y,rotation) 의미와 동일 — 로컬 좌표계를 (x,y)로 옮기고 원점 기준 회전. */
-export function svgLocalTransform(x: number, y: number, rotationDeg: number): string {
-  const t = `translate(${round2(x)} ${round2(y)})`;
-  return rotationDeg ? `${t} rotate(${round2(rotationDeg)})` : t;
-}
-
-/** (cx,cy) 기준 회전. 0/비유한이면 null(속성 생략). */
-export function svgRotateAround(rotationDeg: number, cx: number, cy: number): string | null {
-  if (!rotationDeg || !Number.isFinite(rotationDeg)) return null;
-  return `rotate(${round2(rotationDeg)} ${round2(cx)} ${round2(cy)})`;
-}
-
-/** 박스 중심(cx,cy) 기준 좌우/상하 반전. 반전 없으면 null. */
-export function svgFlipTransform(flipX: boolean, flipY: boolean, cx: number, cy: number): string | null {
-  if (!flipX && !flipY) return null;
-  const scale = `scale(${flipX ? -1 : 1} ${flipY ? -1 : 1})`;
-  return `translate(${round2(cx)} ${round2(cy)}) ${scale} translate(${round2(-cx)} ${round2(-cy)})`;
-}
-
-/** null 을 걸러 transform 문자열을 합친다(모두 null 이면 null). */
-export function joinTransforms(...parts: Array<string | null>): string | null {
-  const list = parts.filter((p): p is string => Boolean(p));
-  return list.length > 0 ? list.join(" ") : null;
 }
 
 /**
@@ -455,40 +422,6 @@ function imageNodes(el: ThumbElement): ThumbNode[] {
   ];
 }
 
-function textNodes(el: ThumbElement, ctx: ThumbBuildContext): ThumbNode[] {
-  const lines = clampThumbTextLines(el.text ?? "", ctx.maxTextLines, ctx.maxLineChars);
-  if (lines.every((line) => line.trim() === "")) return [];
-  const x = el.x ?? 0;
-  const y = el.y ?? 0;
-  const w = el.width ?? 0;
-  const fs = el.fontSize ?? 24;
-  const align = el.align ?? "left";
-  const anchor: "start" | "middle" | "end" = align === "center" ? "middle" : align === "right" ? "end" : "start";
-  const anchorX = anchor === "middle" ? x + w / 2 : anchor === "end" ? x + w : x;
-  // 그라디언트 텍스트는 시작색 단색 근사(캔버스 TextPath 폴백과 동일한 규칙).
-  const fill = el.fillType === "gradient" ? (el.gradientColorStart ?? "#ff3b30") : (el.fill ?? "#111111");
-  const strokeWidth = el.stroke ? Math.max(0, el.strokeWidth ?? 0) : 0;
-  return [
-    {
-      kind: "text",
-      key: el.id,
-      x: round2(anchorX),
-      y: round2(y + fs * 0.85),
-      lines,
-      lineStep: round2(fs * (el.lineHeight ?? 1)),
-      fontSize: fs,
-      font: el.font ?? "Pretendard, sans-serif",
-      bold: (el.fontStyle ?? "bold").includes("bold"),
-      anchor,
-      fill,
-      stroke: strokeWidth > 0 ? (el.stroke ?? null) : null,
-      strokeWidth,
-      transform: svgRotateAround(el.rotation ?? 0, x, y),
-      opacity: el.opacity ?? 1,
-    },
-  ];
-}
-
 function stickerNodes(el: ThumbElement, ctx: ThumbBuildContext): ThumbNode[] {
   const lines = clampThumbTextLines(el.text ?? "", 1, ctx.maxLineChars);
   if (lines.every((line) => line.trim() === "")) return [];
@@ -514,164 +447,6 @@ function stickerNodes(el: ThumbElement, ctx: ThumbBuildContext): ThumbNode[] {
       opacity: el.opacity ?? 1,
     },
   ];
-}
-
-/** 말풍선 꼬리 스펙 — StudioPage 캔버스(soft 테마 기본)의 정규화 규칙을 그대로 따른다. */
-export function bubbleTailSpecOf(el: ThumbElement, w: number, h: number): BubbleTailSpec | null {
-  const tailSide = el.tail ?? "left";
-  if (tailSide === "none") return null;
-  const raw = el.tailDirection;
-  const direction: BubbleTailDirection = raw === "top" || raw === "left" || raw === "right" ? raw : "bottom";
-  const tailIsVertical = direction === "bottom" || direction === "top";
-  const ratioBase = el.tailXRatio ?? 0.35;
-  const minDim = Math.min(w, h);
-  const themeLen = (el.tailHeight ?? 30) - 10; // soft 테마 보정(-10)
-  const length = Math.max(minDim * 0.12, Math.min(Math.max(8, themeLen), minDim * 0.3));
-  const automaticBase = Math.max(minDim * 0.1, (tailIsVertical ? w : h) * 0.08 * 1.8);
-  const base = Math.max(4, Math.min(el.tailBase ?? automaticBase, minDim * 0.62));
-  return {
-    direction,
-    ratio: tailSide === "right" && tailIsVertical ? 1 - ratioBase : ratioBase,
-    length,
-    base,
-    side: "center",
-    bend: Math.max(-1, Math.min(el.tailBend ?? 0, 1)),
-  };
-}
-
-function bubbleNodes(el: ThumbElement, ctx: ThumbBuildContext): ThumbNode[] {
-  const x = el.x ?? 0;
-  const y = el.y ?? 0;
-  const w = el.width ?? 0;
-  const h = el.height ?? 0;
-  const opacity = el.opacity ?? 1;
-  const local = svgLocalTransform(x, y, el.rotation ?? 0);
-  const avg = (w + h) / 2;
-  const stroke = el.stroke ?? "#2d2d2d";
-  const strokeWidth = clampThumbStroke(el.strokeWidth ?? (avg < 300 ? 1.5 : avg < 500 ? 1.8 : 2), ctx.minStroke);
-  const fill = el.fill ?? "#ffffff";
-  const variant = el.variant ?? "speech";
-  const nodes: ThumbNode[] = [];
-
-  if (variant === "shout" || variant === "angry") {
-    const outer = variant === "shout" ? 68 : 64;
-    const inner = variant === "shout" ? 36 : 28;
-    nodes.push({
-      kind: "path",
-      key: el.id,
-      d: burstStarPathData(w, h, variant === "shout" ? 20 : 22, inner, outer),
-      fill,
-      stroke: variant === "angry" ? "#dc2626" : stroke,
-      strokeWidth,
-      dashed: false,
-      transform: local,
-      opacity,
-    });
-  } else if (variant === "thought") {
-    nodes.push({
-      kind: "path",
-      key: el.id,
-      d: thoughtBubbleBodyPath(w, h),
-      fill,
-      stroke,
-      strokeWidth,
-      dashed: false,
-      transform: local,
-      opacity,
-    });
-  } else if (variant === "double") {
-    nodes.push({
-      kind: "path",
-      key: el.id,
-      d: doubleBubblePathData(w, h, bubbleTailSpecOf(el, w, h)),
-      fill,
-      stroke,
-      strokeWidth,
-      dashed: false,
-      transform: local,
-      opacity,
-    });
-  } else if (variant === "scared") {
-    nodes.push({
-      kind: "path",
-      key: el.id,
-      d: scaredBubblePathData(w, h, bubbleTailSpecOf(el, w, h)),
-      fill,
-      stroke: "#7c3aed",
-      strokeWidth: clampThumbStroke(2, ctx.minStroke),
-      dashed: false,
-      transform: local,
-      opacity,
-    });
-  } else if (variant === "heart") {
-    nodes.push({
-      kind: "path",
-      key: el.id,
-      d: heartBubblePathData(w, h),
-      fill,
-      stroke,
-      strokeWidth,
-      dashed: false,
-      transform: local,
-      opacity,
-    });
-  } else if (variant === "system") {
-    nodes.push({
-      kind: "rect",
-      key: el.id,
-      x: 0,
-      y: 0,
-      w,
-      h,
-      rx: 4,
-      fill: "#0a0f24",
-      fillOpacity: 0.88,
-      stroke: "#0ea5e9",
-      strokeWidth: clampThumbStroke(2.5, ctx.minStroke),
-      dashed: false,
-      transform: local,
-      opacity,
-    });
-  } else {
-    // speech · whisper · box · phone 등 — 캔버스와 동일한 단일 path(꼬리 포함).
-    nodes.push({
-      kind: "path",
-      key: el.id,
-      d: bubblePathData(w, h, variant === "phone" ? 8 : variant === "box" ? 4 : 24, bubbleTailSpecOf(el, w, h)),
-      fill,
-      stroke,
-      strokeWidth,
-      dashed: variant === "whisper",
-      transform: local,
-      opacity,
-    });
-  }
-
-  // 대사 텍스트 — 세로 중앙 정렬 근사(캔버스 verticalAlign="middle").
-  const lines = clampThumbTextLines(el.text ?? "", 3, 16);
-  if (!lines.every((line) => line.trim() === "")) {
-    const fs = el.fontSize ?? 24;
-    const step = fs * (el.lineHeight ?? 1.3);
-    const total = step * (lines.length - 1) + fs;
-    nodes.push({
-      kind: "text",
-      key: `${el.id}-text`,
-      x: round2(w / 2),
-      y: round2((h - total) / 2 + fs * 0.85),
-      lines,
-      lineStep: round2(step),
-      fontSize: fs,
-      font: el.font ?? "Pretendard, sans-serif",
-      bold: (el.fontStyle ?? "bold").includes("bold"),
-      anchor: "middle",
-      fill: el.textFill ?? "#1f2937",
-      stroke: null,
-      strokeWidth: 0,
-      transform: local,
-      opacity,
-    });
-  }
-  return nodes;
 }
 
 function drawNodes(el: ThumbElement, ctx: ThumbBuildContext): ThumbNode[] {
@@ -806,11 +581,11 @@ function thumbNodesForElement(el: ThumbElement, ctx: ThumbBuildContext): ThumbNo
     case "image":
       return imageNodes(el);
     case "text":
-      return textNodes(el, ctx);
+      return thumbTextNodes(el, ctx.maxTextLines);
     case "sticker":
       return stickerNodes(el, ctx);
     case "bubble":
-      return bubbleNodes(el, ctx);
+      return thumbBubbleNodes(el, ctx.minStroke, ctx.maxTextLines);
     case "draw":
       return drawNodes(el, ctx);
     case "focusLines":
@@ -831,7 +606,7 @@ export function buildThumbNodes(page: ThumbPageLike, opts: ThumbBuildOptions = {
   const maxNodes = opts.maxNodes ?? 90;
   const ctx: ThumbBuildContext = {
     minStroke: opts.minStroke ?? 5,
-    maxTextLines: opts.maxTextLines ?? 4,
+    maxTextLines: opts.maxTextLines ?? 12,
     maxLineChars: opts.maxLineChars ?? 24,
   };
   const groups = page.groups ?? [];

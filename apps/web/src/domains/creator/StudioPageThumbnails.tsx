@@ -27,6 +27,7 @@ import {
 import { studioThumbnailNativeBlends, type StudioThumbnailNativeBlend } from "./render/studio-thumbnail-native-blend";
 import { useStudioThumbnailPixelScale } from "./render/use-studio-thumbnail-pixel-scale";
 import { useStudioRasterSourcePresentation } from "./render/use-studio-raster-source-presentation";
+import { useStudioFontEpoch } from "./workspace/studio-font-epoch";
 
 import { parseStudioWorkAssetSourceUri } from "@/shared/lib/studio-work-asset-contract";
 import { cn } from "@/shared/lib/utils";
@@ -254,7 +255,7 @@ export function StudioPageThumbnail({
   className?: string;
 }): ReactElement {
   const { nearViewport, rootRef } = useStudioThumbnailPresentationWindow();
-  const { nodes, skipped } = buildThumbNodes(page);
+  const { nodes, skipped } = buildThumbNodes(page, { fontEpoch: useStudioFontEpoch(nearViewport) });
   const nativeBlends = studioThumbnailNativeBlends(page.elements);
   const grade = normalizePageGrade(page.grade as Partial<PageGrade> | undefined);
   const gradeFilter = pageGradeToCssFilter(grade);

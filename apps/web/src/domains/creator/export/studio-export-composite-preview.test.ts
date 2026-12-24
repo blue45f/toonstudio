@@ -52,3 +52,33 @@ describe("내보내기 창의 미리보기", () => {
     expect(Math.abs(blue - 128)).toBeLessThanOrEqual(2);
   });
 });
+
+describe("내보내기 창의 미리보기에서 글", () => {
+  /** 원고 100×100을 그대로 그려, 네모 안에서 가장 어두운 자리의 테두리를 잰다. */
+  const drawn = (elements: readonly Record<string, unknown>[]) => {
+    const canvas = document.createElement("canvas");
+    renderStudioExportCompositePreviewToCanvas(canvas, {
+      page: { id: "page", bg: "#ffffff", canvasH: SIZE, elements: elements as unknown as ThumbElement[] }, canvasWidth: SIZE, canvasHeight: SIZE,
+      exportFormat: "png", exportTransparent: false, watermark: DEFAULT_WATERMARK, maxPreviewEdge: SIZE,
+    });
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, SIZE, SIZE);
+    let [left, top, right, bottom] = [SIZE, SIZE, -1, -1];
+    for (let y = 0; y < SIZE; y += 1) for (let x = 0; x < SIZE; x += 1) {
+      if (data[(y * SIZE + x) * 4]! > 128) continue;
+      [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+    }
+    return { left, top, right, bottom };
+  };
+  const words = { id: "t", type: "text", text: "글글글글", x: 10, y: 10, width: 400, fontSize: 16, fill: "#000000" };
+
+  it("세로쓰기는 열로 세우고, 장평을 준 글자는 좁히고, 돌린 글자는 돌려 그린다", () => {
+    const flat = drawn([words]);
+    expect(flat.right - flat.left).toBeGreaterThan(flat.bottom - flat.top);
+    const upright = drawn([{ ...words, vertical: true, width: 80 }]);
+    expect(upright.bottom - upright.top).toBeGreaterThan(upright.right - upright.left);
+    const narrow = drawn([{ ...words, textHorizontalRatio: 50 }]);
+    expect((narrow.right - 10) / (flat.right - 10)).toBeCloseTo(0.5, 1);
+    const turned = drawn([{ ...words, x: 60, rotation: 90 }]);
+    expect(turned.bottom - turned.top).toBeGreaterThan(turned.right - turned.left);
+  });
+});

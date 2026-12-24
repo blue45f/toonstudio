@@ -14,6 +14,7 @@ import {
   type ThumbElement,
   type ThumbNode,
 } from "../studio-page-thumbs";
+import { applySvgTransform } from "../render/studio-thumbnail-transform";
 import { drawWatermarkOnSlice } from "./studio-export-presets";
 
 import type { WatermarkSettings } from "../publishing/watermark";
@@ -71,33 +72,6 @@ export function summarizeStudioExportLayerVisibility(
   };
 }
 
-function applySvgTransformTo2dContext(
-  ctx: CanvasRenderingContext2D,
-  transform: string | null,
-): void {
-  if (!transform) return;
-  const translateMatch = /translate\(\s*([+-]?\d*\.?\d+)[,\s]+([+-]?\d*\.?\d+)\s*\)/u.exec(transform);
-  if (translateMatch) {
-    ctx.translate(Number(translateMatch[1]) || 0, Number(translateMatch[2]) || 0);
-  }
-  const rotateAroundMatch = /rotate\(\s*([+-]?\d*\.?\d+)[,\s]+([+-]?\d*\.?\d+)[,\s]+([+-]?\d*\.?\d+)\s*\)/u.exec(
-    transform,
-  );
-  if (rotateAroundMatch) {
-    const deg = Number(rotateAroundMatch[1]) || 0;
-    const cx = Number(rotateAroundMatch[2]) || 0;
-    const cy = Number(rotateAroundMatch[3]) || 0;
-    ctx.translate(cx, cy);
-    ctx.rotate((deg * Math.PI) / 180);
-    ctx.translate(-cx, -cy);
-    return;
-  }
-  const rotateMatch = /rotate\(\s*([+-]?\d*\.?\d+)\s*\)/u.exec(transform);
-  if (rotateMatch) {
-    ctx.rotate(((Number(rotateMatch[1]) || 0) * Math.PI) / 180);
-  }
-}
-
 function drawThumbNodeTo2dContext(
   ctx: CanvasRenderingContext2D,
   node: ThumbNode,
@@ -105,7 +79,7 @@ function drawThumbNodeTo2dContext(
 ): void {
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, node.opacity));
-  applySvgTransformTo2dContext(ctx, node.transform);
+  applySvgTransform(ctx, node.transform);
 
   if (node.kind === "rect") {
     ctx.beginPath();
@@ -343,7 +317,7 @@ export function renderStudioExportCompositePreviewToCanvas(
         elements: [normalizedEl],
         groups,
       },
-      { maxNodes: 4, minStroke: 1, maxTextLines: 6, maxLineChars: 48 },
+      { minStroke: 1, maxTextLines: 60, maxLineChars: 48 },
     );
     for (const node of built.nodes) {
       drawThumbNodeTo2dContext(onto, node, imageCache);
