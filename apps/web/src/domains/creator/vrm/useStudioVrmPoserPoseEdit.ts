@@ -70,7 +70,7 @@ import {
   straightenStudioVrmUpperBody,
   type StudioVrmPoseMirrorScope,
 } from "./studio-vrm-pose-editing";
-import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
+import { keepStudioVrmPoseClearance, movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import {
   studioVrmaCutClearanceM,
   studioVrmaCutPoseId,
@@ -567,14 +567,15 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
           ))
         : undefined,
     });
-    const after = serializeFullVrmState({
+    const after = keepStudioVrmPoseClearance(vrm, before, serializeFullVrmState({
       ...before,
       bones: plan.bones,
       fingerOverrides: plan.fingerEdits,
       poseTranslations: mirroredTranslations,
       ikConstraints: mirroredConstraints,
-    });
+    }));
     commitStudioVrmPoseCommand(h, before, after);
+    setCustomYOffset(after.yOffset);
     setPoseTranslations(mirroredTranslations);
     setIkConstraints(mirroredConstraints);
     if (plan.skippedLocked.length > 0) {
@@ -646,12 +647,13 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       lockedBones: lockedPoseBones,
       isBoneAvailable: isPoseBoneAvailable,
     });
-    const after = serializeFullVrmState({
+    const after = keepStudioVrmPoseClearance(vrm, before, serializeFullVrmState({
       ...before,
       bones: plan.bones,
       fingerOverrides: plan.fingerEdits,
-    });
+    }));
     commitStudioVrmPoseCommand(h, before, after);
+    setCustomYOffset(after.yOffset);
     if (plan.skippedLocked.length > 0) {
       setJointHandleStatus(
         `잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 상체를 곧게 펴 적용했어요.`,
@@ -710,15 +712,15 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         return Boolean(humanoid?.getNormalizedBoneNode(bone));
       },
     });
-    const after = serializeFullVrmState({
+    const after = keepStudioVrmPoseClearance(currentVrm, before, serializeFullVrmState({
       ...before,
       poseId: "manual-pose",
       bones: plan.bones,
       fingerOverrides: plan.fingerEdits,
       yOffset: baked.yOffset,
-    });
+    }));
     commitStudioVrmPoseCommand(h, before, after);
-    setCustomYOffset(baked.yOffset);
+    setCustomYOffset(after.yOffset);
 
     const lockedSummary = plan.skippedLocked.length > 0
       ? ` 잠긴 관절 ${plan.skippedLocked.length}개는 그대로 유지했어요.`

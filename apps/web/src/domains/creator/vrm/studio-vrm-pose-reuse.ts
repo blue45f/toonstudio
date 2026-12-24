@@ -41,6 +41,8 @@ export function planStudioVrmPoseReuse(pose: CustomPose, scope: StudioPoseScope,
   const moveSpine = scope === "full" && !input.lockedBones?.includes("spine");
   return {
     ...plan,
+    /** 저장한 높이까지 가져오는지. 한 부위만 입히거나 골반을 잠그면 몸은 제자리에 있다. */
+    movesRoot: moveRoot,
     yOffset: moveRoot ? pose.yOffset : input.currentYOffset,
     poseTranslations: cloneStudioVrmPoseTranslations({
       version: 1,

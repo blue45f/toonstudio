@@ -5,15 +5,17 @@ import { validateCharacterDocumentV3 } from "../document/character-document-docu
 import {
   captureCharacterPoseRuntimeV3, characterPoseEulerBones, isCharacterPoseBodyBone,
 } from "../pose-document/character-pose-runtime-adapter";
+import { lowestCharacterPoseHeight, placeCharacterPoseAtHeight } from "../runtime/character-pose-floor";
 import { assertCharacterPoseConstraintAdmission } from "../runtime/character-pose-constraint-admission";
 import { createCharacterPoseEvaluationVrm } from "../runtime/character-pose-preset-document";
 import { isStudioPoseScope } from "../../vrm/humanoid-bones";
-import { isPoseMixPercent, mixPoseExpression, mixPosePosition } from "../../vrm/studio-vrm-pose-mix";
+import { isPoseMixPercent, mixPoseExpression, mixPosePosition, mixPoseValue } from "../../vrm/studio-vrm-pose-mix";
 import { planStudioVrmPoseReuse } from "../../vrm/studio-vrm-pose-reuse";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS, normalizeStudioVrmPoseTranslations } from "../../vrm/studio-vrm-pose-translations";
 import { applyPoserVisualState } from "../../vrm/studio-vrm-poser-utils";
 
 import type { CharacterAuthoringAuthorityHookResult } from "../ui/use-character-authoring-authority";
+import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
 import type { StudioPoseScope } from "../../vrm/humanoid-bones";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CustomPose } from "../../vrm/StudioVrmPoserTypes";
@@ -88,12 +90,12 @@ export function applyCharacterSavedPose(
     const skipped = plan.skippedLocked.length + plan.skippedMissing.length + plan.skippedInvalid.length;
     const bones = { ...previous.bones };
     const handPose = { ...document.recipe.handPose };
-    const position = scope === "full"
-      ? mixPosePosition(previous.root.position, captured.root.position, percent) : previous.root.position;
-    let changed = previous.root.position.some((value, index) => value !== position[index]);
+    const savedBones = { ...previous.bones };
+    let changed = false;
     for (const name of applied) {
       const rotation = captured.bones[name];
       if (!rotation) return { ok: false, reason: "unavailable" };
+      savedBones[name] = rotation;
       const before = previous.bones[name];
       const from = before ? new Quaternion(...before) : new Quaternion();
       const to = new Quaternion(...rotation);
@@ -101,6 +103,15 @@ export function applyCharacterSavedPose(
       changed = true;
       bones[name] = percent === 100 ? rotation : from.slerp(to, percent / 100).toArray();
       if (plan.appliedFingerBones.includes(name)) delete handPose[name.startsWith("left") ? "left" : "right"];
+    }
+    const at = (position: CharacterPoseDocumentV3["root"]["position"]) => ({ ...previous.root, position });
+    let root = scope === "full" ? at(mixPosePosition(previous.root.position, captured.root.position, percent)) : previous.root;
+    changed ||= previous.root.position.some((value, index) => value !== root.position[index]);
+    if (changed && plan.movesRoot && percent < 100) {
+      // 두 자세의 높이가 아니라 몸과 바닥 사이를 섞는다. 앉거나 눕는 중간에 다리가 바닥에 묻히지 않는다.
+      const from = lowestCharacterPoseHeight(source, previous);
+      const to = lowestCharacterPoseHeight(source, { ...previous, bones: savedBones, root: at(captured.root.position) });
+      ({ root } = placeCharacterPoseAtHeight(source, { ...previous, bones, root }, mixPoseValue(from, to, percent / 100)));
     }
     const weights = document.expression.weights;
     const mixed = useExpression ? mixPoseExpression(weights, saved.expressionWeights, percent) : weights;
@@ -114,7 +125,7 @@ export function applyCharacterSavedPose(
     const pose = changed ? {
       ...previous, bones, generationId, solveReceipt: null,
       ...(body ? { source: captured.source, poseId: captured.poseId } : {}),
-      root: scope === "full" ? { ...previous.root, position } : previous.root,
+      root,
     } : previous;
     assertCharacterPoseConstraintAdmission(source, previous, pose);
     const target = validateCharacterDocumentV3({

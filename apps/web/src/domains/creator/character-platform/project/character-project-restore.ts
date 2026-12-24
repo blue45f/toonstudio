@@ -401,7 +401,7 @@ export async function restoreCharacterProject(
       assertTarget();
       await settle("체형 적용 준비", (live) => { assertTarget(live); return idle(live); });
       assertTarget();
-      read().h.handleAvatarForgeChange(expected);
+      read().h.handleAvatarForgeChange(expected, { keepsHeight: true });
       ok = await settle("체형 적용", (live) => {
         assertTarget(live);
         return idle(live) && !live.hostRuntime.pending
