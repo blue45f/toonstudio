@@ -113,7 +113,7 @@ export function useProjectRestoreSlice({
     studioProjectDocumentSessionRef, checkpointKey, loggedIn, currentStudioDocumentScopeRef,
     ownerDetailAbortRef, serverRevisionAbortRef, sharedDocumentRestoreAbortRef, markStudioDocumentChanged,
     lockStudioMutationsNow, setSharedDocumentScope, setDocumentReloadRequired, authorizedWorkAssetScopeId,
-    studioCrdtDocumentReady, studioProjectDocumentSessionScopeKey, pages, pagesHiRef, pagesHistoryRef,
+    studioCrdtDocumentReady, publishStudioCrdtSceneTransitionRef, studioProjectDocumentSessionScopeKey, pages, pagesHiRef, pagesHistoryRef,
     setPagesHi, setPagesHistory, resetStudioHistoryJournal, recordStudioHistoryJournalPages,
     resetStudioHistoryRetention, noteStudioHistoryRetention, pagesHistoryCommandJournalRef,
     recordStudioHistoryTransition, currentPageId, setCurrentPageId, hydrateStudioSidecarDocuments,
@@ -420,6 +420,8 @@ export function useProjectRestoreSlice({
       setError(workAssetReason);
       return false;
     }
+    // 공유 원고에도 같은 교체를 보낸다. 보내지 않으면 다음 편집이 공유 원고의 앞선 내용을 되살려 복원한 것이 사라진다.
+    if (!publishStudioCrdtSceneTransitionRef.current(currentPages, restoredPages)) return false;
     // 정본 JSON을 가져오면 교체가 끝난 뒤 해당 파일의 메타데이터를 다시 연결한다.
     cancelPendingMobileSheet();
     studioProjectDocumentSessionRef.current = null;
