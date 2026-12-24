@@ -134,7 +134,7 @@ const CONSUMERS = [
   "scene-3d/StudioMagicPoserPanel.tsx",
   "vrm/StudioVrmPoserPanelBodyA.tsx",
   "vrm/StudioVrmPoserPanelBodyD.tsx",
-  // 포즈 패널에서 분리한 물리 설정 칸(흔들림 뼈가 없다는 안내 키 1개가 함께 옮겨 감).
+  // 물리 설정 칸으로 noSpringBones와 loadModelFirst 안내 키를 함께 옮겼다.
   "vrm/StudioVrmPhysicsSettingsSection.tsx",
 ] as const;
 

@@ -30,6 +30,8 @@ const LABELS: Readonly<Record<StudioMannequinJointId, readonly [string, string]>
   rightUpperLeg: ["오른쪽 허벅지", "Right thigh"], rightLowerLeg: ["오른쪽 종아리", "Right lower leg"], rightFoot: ["오른발", "Right foot"],
 };
 const BUTTON = "min-h-11 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
+// 선택 상자의 글자 칸을 테마의 14px 둥근 모서리 안쪽에 둔다. 전역 화살표 여백은 유지한다.
+const SELECT_PADDING = { paddingInlineStart: "1rem" };
 
 /** 직접 선택한 파일만 읽고, 검증된 후보의 명시적 적용 전에는 현재 인물을 바꾸지 않는다. */
 export default function StudioMannequinImportedRigPanel(props: StudioMannequinImportedRigPanelProps) {
@@ -101,7 +103,7 @@ export default function StudioMannequinImportedRigPanel(props: StudioMannequinIm
     <h3 className="text-sm font-semibold text-fg">{text("GLB · FBX 사람형 모델", "GLB · FBX humanoid")}</h3>
     <p id={id + "-help"} className="text-xs text-fg-2">{text("실제 SkinnedMesh와 필수 17개 관절이 있는 모델을 지원해요. 연결 텍스처와 함께 선택하면 검증 후 GLB로 보관합니다. JSON에는 원본 파일 대신 이 기기의 저장 자산을 가리키는 공개 정보와 매핑을 저장해요.", "Supports models with a real SkinnedMesh and 17 required joints. Select local textures with the model; verified assets are stored as GLB. Pose JSON stores the public asset reference and mapping, not the original file.")}</p>
     <label className="block text-sm text-fg" htmlFor={id + "-actor"}>{text("적용할 인물", "Figure")}</label>
-    <select id={id + "-actor"} className={BUTTON + " w-full"} value={actor} disabled={busy || props.disabled} onChange={event => { cancel(); setActor(event.target.value === "partner" ? "partner" : "lead"); setError(null); setStatus(null); }}>
+    <select id={id + "-actor"} className={BUTTON + " w-full"} style={SELECT_PADDING} value={actor} disabled={busy || props.disabled} onChange={event => { cancel(); setActor(event.target.value === "partner" ? "partner" : "lead"); setError(null); setStatus(null); }}>
       <option value="lead">{text("주인공", "Lead")}</option><option value="partner" disabled={!api?.hasFigure("partner")}>{text("상대 인물", "Partner")}</option>
     </select>
     <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
@@ -119,7 +121,7 @@ export default function StudioMannequinImportedRigPanel(props: StudioMannequinIm
       <legend className="text-sm font-semibold text-fg">{text("실제 뼈 연결 확인", "Confirm bone mapping")} · {candidate.model.name}</legend>
       <p className="text-xs text-fg-2">{text("이름으로 제안한 연결을 확인하세요. 적용하면 선택한 인물의 현재 포즈를 중립 자세로 바꿉니다. 상대 모델을 바꾸면 이전 상대 포즈 기록을 초기화합니다.", "Review the suggestions from bone names. Applying replaces this figure's current pose with a neutral pose. Changing the partner model resets its previous pose history.")}</p>
       {STUDIO_MANNEQUIN_JOINT_IDS.map(joint => <label key={joint} className="block text-xs text-fg" htmlFor={id + "-" + joint}>{LABELS[joint][ko ? 0 : 1]}
-        <select id={id + "-" + joint} className={BUTTON + " mt-1 w-full"} value={mapping[joint] ?? ""} onChange={event => setMapping(previous => { const next = { ...previous }; if (event.target.value) next[joint] = event.target.value; else delete next[joint]; return next; })}>
+        <select id={id + "-" + joint} className={BUTTON + " mt-1 w-full"} style={SELECT_PADDING} value={mapping[joint] ?? ""} onChange={event => setMapping(previous => { const next = { ...previous }; if (event.target.value) next[joint] = event.target.value; else delete next[joint]; return next; })}>
           <option value="">{text("연결 안 함", "Unmapped")}</option>{candidate.choices.map(choice => <option key={choice.path} value={choice.path}>{choice.name} · {choice.path}</option>)}
         </select>
       </label>)}

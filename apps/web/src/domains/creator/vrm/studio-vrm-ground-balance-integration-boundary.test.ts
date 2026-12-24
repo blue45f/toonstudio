@@ -5,7 +5,7 @@ import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-imple
 
 const poserSource = readStudioVrmPoserImplementationSource();
 const panelSource = readFileSync(
-  new URL("./StudioVrmPoserPanelBodyB.tsx", import.meta.url),
+  new URL("./StudioVrmJointFineTuneSection.tsx", import.meta.url),
   "utf8",
 );
 
@@ -41,8 +41,8 @@ describe("studio VRM ground balance integration boundary", () => {
 
   it("exposes a live-motion-safe action in the pose panel", () => {
     expect(panelSource).toContain("onClick={handleGroundAndBalancePose}");
-    expect(panelSource).toContain("발 접지·균형 맞춤");
-    expect(panelSource).toContain("양발 바닥 높이를 맞추고");
+    expect(panelSource).toContain('t("studio.vrmJoint.fine.balance")');
+    expect(panelSource).toContain('title={t("studio.vrmJoint.fine.balanceHint")}');
     expect(panelSource).toContain("webcamActive || idleAnimation || isCapturing");
   });
 });
