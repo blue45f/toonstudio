@@ -93,13 +93,13 @@ export function StudioCanvasDimensionsForm({
   };
   const apply = (target: StudioPageCrop) => {
     if (blocked || !onApply) return;
-    const rejected = bt("대지 크기를 적용하지 못했습니다. 문서의 편집 가능 상태를 확인해 주세요.", "The page size wasn't applied. Check whether the document can be edited.");
+    const rejected = bt("대지 크기를 바꾸지 못했어요. 지금 편집할 수 있는 원고인지 확인해 주세요.", "The page size wasn't changed. Check whether this manuscript can be edited now.");
     try {
       const stays = target.x === 0 && target.y === 0;
       const left = leavingLines(target);
       const applied = onApply({ width: target.width, height: target.height }, (latest) => planStudioPageCrop(latest, target));
       setMessage(!applied ? rejected : [
-        stays ? bt("대지 크기를 적용했습니다. 원고의 요소 좌표는 유지됩니다.", "The page size was applied. Everything stays where it was.")
+        stays ? bt("대지 크기를 바꿨어요. 원고에 놓인 것은 그 자리에 그대로 있어요.", "The page size was changed. Everything stays where it was.")
           : fill(bt("페이지를 {width}×{height}px로 맞췄어요. 되돌리기 한 번으로 돌아와요.", "The page is now {width}×{height}px. One undo brings it back."), { width: target.width, height: target.height }),
         ...left,
       ].join(" "));

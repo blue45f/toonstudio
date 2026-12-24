@@ -27,7 +27,7 @@ describe("대지 실제 크기 입력", () => {
     fireEvent.change(height, { target: { value: "1080" } });
     fireEvent.click(apply);
     expect(onApply).toHaveBeenCalledExactlyOnceWith({ width: 1920, height: 1080 }, expect.any(Function));
-    expect(screen.getByRole("status").textContent).toContain("대지 크기를 적용했습니다.");
+    expect(screen.getByRole("status").textContent).toBe("대지 크기를 바꿨어요. 원고에 놓인 것은 그 자리에 그대로 있어요.");
   });
 
   it.each(["99", "4001", "720.5", ""])("폭 %s 는 원입력 그대로 표시하고 적용을 차단한다", (value) => {
@@ -55,8 +55,8 @@ describe("대지 실제 크기 입력", () => {
     const onApply = vi.fn(() => { if (mode === "throw") throw new Error("rejected"); return false; });
     render(<StudioCanvasDimensionsForm size={{ width: 1920, height: 1080 }} disabled={false} onApply={onApply} />);
     fireEvent.click(fields().apply);
-    expect(screen.getByRole("status").textContent).toContain("적용하지 못했습니다");
-    expect(screen.queryByText(/대지 크기를 적용했습니다/)).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("대지 크기를 바꾸지 못했어요. 지금 편집할 수 있는 원고인지 확인해 주세요.");
+    expect(screen.queryByText(/대지 크기를 바꿨어요/)).toBeNull();
   });
 
   it("높이가 소수인 페이지를 열어도 오류로 시작하지 않고, 올려 적은 높이에서 바로 고칠 수 있다", () => {
