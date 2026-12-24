@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { findJosaMarks } from "@/shared/lib/resolve-josa";
+import { findJosaMarks } from "@/shared/lib/josa-mark-diagnostics";
 
 import {
   CREDIT_CASCADE_SERVICES,

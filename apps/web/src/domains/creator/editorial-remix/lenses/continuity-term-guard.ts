@@ -9,7 +9,8 @@
  * 순수 TypeScript 도메인 모듈 (React/DOM/네트워크/스토리지 무의존).
  */
 
-import { findJosaMarks, resolveJosa } from "@/shared/lib/resolve-josa";
+import { findJosaMarks } from "@/shared/lib/josa-mark-diagnostics";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface TermNormalizationRule {
   readonly wrongVariant: string;

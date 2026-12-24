@@ -60,6 +60,7 @@ for (const file of sourceFiles) graph.set(file, importsFor(file));
 
 const roots = [
   "apps/web/src/app/routes/groups/creator.routes.tsx",
+  "apps/web/src/app/routes/groups/integrations.routes.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioAssetHubPage.tsx",
   "apps/web/src/domains/creator/StudioCuttoonEditor.tsx",
@@ -87,6 +88,16 @@ const required = [
   "apps/web/src/domains/creator/planning/storyboard-planner.ts",
   "apps/web/src/domains/creator/workspace/production-pipeline.ts",
   "apps/web/src/domains/creator/project/template-system.ts",
+  // 샘플 계획이 아니라 실제 화면에서 사용하는 소유 모듈을 보호한다.
+  "apps/web/src/domains/creator/reader-preview/reader-preview-analysis.ts",
+  "apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-transaction.ts",
+  "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.ts",
+  "apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx-builder.ts",
+  "apps/web/src/domains/creator/analytics/CreatorAnalyticsPage.tsx",
+  "apps/web/src/domains/integrations/AutomationHubPage.tsx",
+  "apps/web/src/domains/creator/project/project-archive.ts",
+  "apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.ts",
+  "apps/web/src/domains/creator/export/studio-publish-package-export.ts",
   "apps/web/src/domains/creator/planning/series-kit.ts",
   "apps/web/src/domains/creator/localization/localization-workflow.ts",
   "apps/web/src/domains/creator/review/review-workflow.ts",

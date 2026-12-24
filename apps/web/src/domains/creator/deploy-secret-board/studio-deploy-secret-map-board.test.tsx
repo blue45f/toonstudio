@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { findJosaMarks } from "@/shared/lib/resolve-josa";
+import { findJosaMarks } from "@/shared/lib/josa-mark-diagnostics";
 
 import {
   DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT,

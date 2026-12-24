@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findJosaMarks } from "@/shared/lib/resolve-josa";
+import { findJosaMarks } from "@/shared/lib/josa-mark-diagnostics";
 
 import { STUDIO_INTERCHANGE_CAPABILITIES } from "../studio-interchange-capabilities";
 import {

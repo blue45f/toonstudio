@@ -24,6 +24,16 @@ const BLOCKED: readonly (readonly [string, string])[] = [
 /** 표를 기다리면 안 되는 요청. 표를 끝내 받지 못해도 저장과 로그인은 되어야 한다. */
 const NEVER_HELD: readonly (readonly [string, string, string])[] = [
   ["원고 저장", "PUT", "/api/studio/projects/p1/document"],
+  ["정산 생성", "POST", "/api/admin/marketplace/settlements/generate"],
+  ["일반 재시도", "POST", "/api/admin/imports/job/retry"],
+  ...GENERATIVE_API_ROUTES.open.map((route) => {
+    const [method = "", path = ""] = route.replace(/:\w+/gu, "item-1").split(" ");
+    return ["AI 아래의 기록·취소·검사", method, `/api${path}`] as const;
+  }),
+  ["AI 주소와 비슷한 일반 관리", "POST", "/api/admin/studio-ai/retry"],
+  ["AI 주소 접두사와 비슷한 일반 저장", "POST", "/api/studio-ai-settings"],
+  ["외부 AI 주소와 비슷한 일반 저장", "POST", "/api/creator/assets/generate-report"],
+  ["접수한 fal 작업 취소", "PUT", "https://queue.fal.run/fal-ai/flux-lora/requests/r1/cancel"],
   ["작품 저장", "POST", "/api/creator/works/w1/episodes"],
   ["원고 조각 업로드", "PUT", "/api/creator/uploads/u1/chunks/3"],
   ["로그인", "POST", "/api/auth/login"],

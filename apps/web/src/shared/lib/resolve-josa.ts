@@ -89,7 +89,7 @@ function lastFinalConsonant(before: string): number | null {
 }
 
 /** 두 벌 조사를 차례로 고른다. 읽는 소리를 모르면 `choice`가 null이고 표기를 그대로 둔다. */
-function replaceJosaMarks(
+export function replaceJosaMarks(
   text: string,
   precedingText: string,
   onMark?: (head: string, mark: string, choice: string | null) => void,
@@ -129,20 +129,4 @@ export function formatJosaTemplate(template: string, placeholderPattern: RegExp,
     cursor = match.index + match[0].length;
   }
   return result + replaceJosaMarks(template.slice(cursor), result);
-}
-
-/** 글에 있는 두 벌 조사와 바로 앞말. `choice`가 null이면 `resolveJosa`를 거쳐도 두 벌로 남는다. */
-export interface JosaMark {
-  readonly word: string;
-  readonly mark: string;
-  readonly choice: string | null;
-}
-
-/** 작가의 글을 내보내기 전에 두 벌 조사가 남았는지 살필 때 쓴다. */
-export function findJosaMarks(text: string): JosaMark[] {
-  const marks: JosaMark[] = [];
-  replaceJosaMarks(text, "", (head, mark, choice) => {
-    marks.push({ word: head.trimEnd().split(/\s/u).at(-1) ?? "", mark, choice });
-  });
-  return marks;
 }

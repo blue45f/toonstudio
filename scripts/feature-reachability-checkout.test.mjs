@@ -43,7 +43,7 @@ test("제한된 소스만 있어도 전체 작업공간과 동일한 기능 도�
     const focused = spawnSync(process.execPath, [script], { cwd: fixture, encoding: "utf8" });
     assert.equal(full.status, 0, full.stderr);
     assert.equal(focused.status, 0, focused.stderr);
-    assert.match(full.stdout, /feature reachability passed \(44 required modules,/u);
+    assert.match(full.stdout, /feature reachability passed \(53 required modules,/u);
     assert.equal(focused.stdout, full.stdout);
   } finally {
     rmSync(fixture, { recursive: true, force: true });

@@ -24,6 +24,8 @@ import type { El } from "../../studio-element-model";
 import type Konva from "konva";
 
 export interface StudioPagePictureSource {
+  /** 원고·로그인 경계. 그림 보관대에서는 다른 경계의 그림을 다시 쓰지 않는다. */
+  readonly authority?: string;
   /** 공통 요소를 합치지 않은 페이지. */
   readonly page: PageState;
   /** 페이지 아래에 까는 공통 요소. */

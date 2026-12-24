@@ -7,15 +7,17 @@
 // 서버의 AI 접두사 아래에 쓰기 길을 더하면 아래 표에도 적는다. 적지 않은 길은 꺼졌을 때 막히고,
 // `tests/generative-ai-request-coverage.test.ts`가 실패한다.
 
+import { compileGenerativeRoutes, GENERATIVE_API_OPEN_ROUTES, GENERATIVE_API_OUTSIDE_ROUTES, GENERATIVE_READ_METHODS,
+  isOpenGenerativeApiRoute, isUnderGenerativeApiPrefix } from "./generative-ai-api-routes";
+
+export { GENERATIVE_API_PREFIXES } from "./generative-ai-api-routes";
+
 export type GenerativeRequestKind = "answer" | "submission";
 export interface GenerativeRequest {
   readonly kind: GenerativeRequestKind;
   /** 우리 서버로 가는 요청인지. 거절하는 모양이 다르다. */
   readonly api: boolean;
 }
-
-/** 이 아래의 쓰기 길은 표에 «open»으로 적힌 것만 꺼져 있을 때 지나간다. */
-export const GENERATIVE_API_PREFIXES = ["/studio-ai", "/studio/ai", "/studio-music", "/creator-intelligence"] as const;
 
 /** 우리 서버의 쓰기 길. 주소의 `:이름`은 한 칸을 뜻한다. */
 export const GENERATIVE_API_ROUTES: Readonly<Record<GenerativeRequestKind | "open", readonly string[]>> = {
@@ -39,10 +41,7 @@ export const GENERATIVE_API_ROUTES: Readonly<Record<GenerativeRequestKind | "ope
     "POST /creator-intelligence/translate",
     "POST /creator-intelligence/custom-voices/:id/convert",
     "POST /creator-intelligence/custom-voices/:id/synthesize",
-    "POST /creator/assets/generate",
-    "POST /creator/marketplace/resources/recommendations",
-    "POST /customer-support/ai-chat",
-    "POST /support/conversations/:id/retry",
+    ...GENERATIVE_API_OUTSIDE_ROUTES,
   ],
   submission: [
     "POST /studio-ai/layered-stage/region-generate",
@@ -62,38 +61,7 @@ export const GENERATIVE_API_ROUTES: Readonly<Record<GenerativeRequestKind | "ope
     // 목소리 등록은 화면이 끊겨도 서버가 끝까지 등록하고 값을 매긴다.
     "POST /creator-intelligence/custom-voices",
   ],
-  open: [
-    // 원고와 작업 기록 저장
-    "POST /studio-ai/comic-director/sessions",
-    "PATCH /studio-ai/comic-director/sessions/:id",
-    "POST /studio-ai/comic-director/sessions/:id/visual-bible",
-    "POST /studio-ai/comic-director/sessions/:id/jobs",
-    "PATCH /studio-ai/comic-director/sessions/:id/jobs/:jobId",
-    "POST /studio-ai/comic-director/sessions/:id/artifacts",
-    "POST /studio-ai/comic-director/sessions/:id/approval",
-    "PUT /studio-ai/scenario-node/projects/:id",
-    "POST /studio-ai/scenario-node/parse",
-    // 이미 접수한 작업의 확인, 내려받기, 취소
-    "POST /studio-ai/motion/artifacts/:id",
-    "POST /studio-ai/3d/jobs/:id/advance",
-    "POST /studio-ai/3d/jobs/:id/cancel",
-    "POST /studio-ai/media/jobs/:id/cancel",
-    "POST /studio-ai/inference/jobs/:id/cancel",
-    "POST /creator-intelligence/custom-voices/:id/refresh",
-    // 만들지 않고 계산하거나 검사만 하는 길
-    "POST /studio-ai/3d/smart-broker/plan-route",
-    "POST /studio-ai/3d/smart-broker/plan-cross-mcp",
-    "POST /studio-ai/3d/rights-bom/attest",
-    "POST /studio-ai/3d/rights-bom/verify",
-    "POST /studio-ai/credit-cascade/plan",
-    "POST /studio-ai/credit-cascade/cross-pipeline-plan",
-    "POST /studio-ai/credit-cascade/burn-rate-plan",
-    "POST /studio/ai/lora-eligibility",
-    "POST /studio/ai/monthly-credits/activity-reward",
-    "POST /studio/ai/monthly-credits/check-gpu-budget",
-    "POST /creator-intelligence/preflight/safe-search",
-    "POST /creator-intelligence/glb/preflight",
-  ],
+  open: GENERATIVE_API_OPEN_ROUTES,
 };
 
 /** 사용자의 키로 곧장 부르는 AI 회사. 읽기가 아닌 요청은 아래 예외만 빼고 모두 생성이다. */
@@ -118,21 +86,15 @@ const OTHER_SERVER_PATHS: Readonly<Record<GenerativeRequestKind, RegExp>> = {
 };
 
 const KINDS = ["answer", "submission"] as const;
-const READ_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "DELETE", "OPTIONS"]);
-
-const compile = (routes: readonly string[]): RegExp =>
-  new RegExp(`^(?:${routes.map((route) => route.replace(/:\w+/gu, "[^/]+")).join("|")})$`, "u");
 const API_ROUTES = {
-  answer: compile(GENERATIVE_API_ROUTES.answer),
-  submission: compile(GENERATIVE_API_ROUTES.submission),
-  open: compile(GENERATIVE_API_ROUTES.open),
+  answer: compileGenerativeRoutes(GENERATIVE_API_ROUTES.answer),
+  submission: compileGenerativeRoutes(GENERATIVE_API_ROUTES.submission),
 };
 
 function apiRequest(method: string, path: string): GenerativeRequest | null {
   const route = `${method} ${path}`;
   for (const kind of KINDS) if (API_ROUTES[kind].test(route)) return { kind, api: true };
-  const underPrefix = GENERATIVE_API_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-  if (!underPrefix || path.endsWith("/cancel") || API_ROUTES.open.test(route)) return null;
+  if (!isUnderGenerativeApiPrefix(path) || isOpenGenerativeApiRoute(method, path)) return null;
   return { kind: "submission", api: true };
 }
 
@@ -147,7 +109,7 @@ function readsOnly(path: string): boolean {
 /** 생성형 AI 요청이면 종류를, 아니면 null을 돌려준다. `own`은 우리 화면이나 우리 서버로 가는지다. */
 export function generativeRequest({ method, url, own }: { readonly method: string; readonly url: URL; readonly own: boolean }): GenerativeRequest | null {
   const verb = method.toUpperCase();
-  if (READ_METHODS.has(verb) || !/^https?:$/u.test(url.protocol)) return null;
+  if (GENERATIVE_READ_METHODS.has(verb) || !/^https?:$/u.test(url.protocol)) return null;
   const path = url.pathname.replace(/\/+$/u, "");
   if (path.startsWith("/api/")) {
     const request = apiRequest(verb, path.slice("/api".length));

@@ -9,7 +9,7 @@ import type { DrawnStudioPagePicture } from "./draw-studio-page-picture";
 import type { StudioPagePictureSource } from "./StudioPagePictureStage";
 
 export type StudioPagePictureStatus =
-  /** 아직 그리지 않았거나 그리는 중. `url`이 있으면 바뀌기 전의 그림이다. */
+  /** 아직 그리지 않았거나 그리는 중. 이전 원고의 그림은 돌려주지 않는다. */
   | "waiting"
   | "ready"
   /** 그리지 못했다. 제때 끝나지 않았거나 캔버스가 다루지 못하는 재료가 있다. */
@@ -31,8 +31,6 @@ export interface StudioPagePictureSlot {
 interface Shelved extends StudioPagePicture {
   readonly source: StudioPagePictureSource;
   readonly bytes: number;
-  /** 원고가 바뀐 뒤 새 그림이 나올 때까지 보여 줄 것. */
-  readonly outdated: StudioPagePicture;
 }
 
 type Draw = (source: StudioPagePictureSource, signal: AbortSignal, missing: StudioCaptureMissingImages) => Promise<DrawnStudioPagePicture>;
@@ -61,11 +59,11 @@ function isSameElement(before: unknown, after: unknown): boolean {
 }
 
 /** 내보내기 창의 그림은 독자 미리보기의 것과 따로 둔다. 함께 두면 서로 지우고 끝없이 다시 그린다. */
-const placeOf = ({ page, use }: StudioPagePictureSource): string => (use ? `${use}:${page.id}` : page.id);
+const placeOf = ({ authority, page, use }: StudioPagePictureSource): string => JSON.stringify([authority, use, page.id]);
 
 export function isSameStudioPagePicture(before: StudioPagePictureSource, after: StudioPagePictureSource): boolean {
   if (before === after) return true;
-  return before.theme === after.theme && before.isTransparent === after.isTransparent && before.frameWidth === after.frameWidth
+  return before.authority === after.authority && before.theme === after.theme && before.isTransparent === after.isTransparent && before.frameWidth === after.frameWidth
     && DRAWN_PAGE_KEYS.every((key) => before.page[key] === after.page[key])
     && isSameList(before.page.bgGrad, after.page.bgGrad, Object.is)
     && isSameList(before.masterElements, after.masterElements, isSameElement)
@@ -87,6 +85,7 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
   const listeners = new Set<() => void>();
   /** 이번에 연 동안 오지 않은 그림. 페이지마다 다시 기다리지 않는다. */
   const missing: StudioCaptureMissingImages = new Map();
+  let missingAuthority: string | undefined;
   let working: { readonly source: StudioPagePictureSource; readonly stop: AbortController } | null = null;
   let emptying: ReturnType<typeof setTimeout> | undefined;
 
@@ -100,7 +99,7 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
     shelved.delete(place);
     shelved.set(place, {
       source, status: drawn ? "ready" : "failed", url, missingImages: drawn?.missingImages ?? 0,
-      bytes: drawn?.picture.size ?? 0, outdated: { status: "waiting", url, missingImages: 0 },
+      bytes: drawn?.picture.size ?? 0,
     });
   };
   const drop = (place: string) => {
@@ -108,14 +107,17 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
     if (picture?.url) URL.revokeObjectURL(picture.url);
     shelved.delete(place);
   };
-  const trim = () => {
+  const trim = (): boolean => {
+    let changed = false;
     let bytes = [...shelved.values()].reduce((sum, picture) => sum + picture.bytes, 0);
     for (const [place, picture] of shelved) {
-      if (bytes <= KEPT_BYTES) return;
+      if (bytes <= KEPT_BYTES) return changed;
       if (isShown(place)) continue;
       bytes -= picture.bytes;
       drop(place);
+      changed = true;
     }
+    return changed;
   };
 
   const isDue = ({ source }: StudioPagePictureSlot) => {
@@ -132,7 +134,8 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
     const stop = new AbortController();
     working = { source, stop };
     // 고친 원고는 오지 않던 그림도 다시 기다린다. 그림을 바꿨거나 연결이 돌아왔을 수 있다.
-    if (shelved.has(placeOf(source))) missing.clear();
+    if (missingAuthority !== source.authority || shelved.has(placeOf(source))) missing.clear();
+    missingAuthority = source.authority;
     try {
       await turn();
       stop.signal.throwIfAborted();
@@ -171,6 +174,7 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
         queueMicrotask(() => {
           const current = working;
           if (current && ![...slots].some(({ source }) => placeOf(source) === placeOf(current.source) && isSameStudioPagePicture(current.source, source))) current.stop.abort();
+          if (trim()) announce();
           if (slots.size > 0) return;
           clearTimeout(emptying);
           // 그리지 못했거나 그림이 빠진 페이지는 다시 열 때 한 번 더 그려 본다.
@@ -183,7 +187,7 @@ export function createStudioPagePictureShelf(draw: Draw, turn: () => Promise<voi
     read(source: StudioPagePictureSource): StudioPagePicture {
       const picture = shelved.get(placeOf(source));
       if (!picture) return NOT_DRAWN;
-      return isSameStudioPagePicture(picture.source, source) ? picture : picture.outdated;
+      return isSameStudioPagePicture(picture.source, source) ? picture : NOT_DRAWN;
     },
     subscribe(listener: () => void): () => void {
       listeners.add(listener);

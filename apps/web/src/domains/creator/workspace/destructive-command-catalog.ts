@@ -503,7 +503,7 @@ export function studioDeleteSeriesRequest(
     title: words("시리즈 '{title}' 삭제", "Delete the series “{title}”", { title: seriesTitle }),
     losses: [
       {
-        label: words("시리즈 '{title}'과(와) 회차 묶음 정보", "The series “{title}” and its episode list", { title: seriesTitle }),
+        label: words("시리즈 '{title}' 및 회차 묶음 정보", "The series “{title}” and its episode list", { title: seriesTitle }),
         note: words("회차 작품 자체는 시리즈에서 분리될 뿐 삭제되지 않아요", "Episodes leave the series but aren't deleted"),
       },
     ],

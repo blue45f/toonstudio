@@ -53,17 +53,17 @@ function describeBackground(page: StudioExportPreviewPageLike, effectiveTranspar
 /** 폭이 이만큼인 자리에 맞춰 그린다. 긴 원고는 좁은 자리에 놓고 굴려 본다. */
 const [FRAME_WIDTH, TALL_FRAME_WIDTH] = [320, 160];
 
-/** 그려 둔 그림을 푼다. 새 그림이 풀릴 때까지는 앞의 그림을 준다. */
+/** 그려 둔 그림을 푼다. 현재 그림의 디코딩이 끝났을 때만 준다. */
 function useDecodedPicture(url: string | null): HTMLImageElement | null {
-  const [decoded, setDecoded] = useState<HTMLImageElement | null>(null);
+  const [decoded, setDecoded] = useState<{ url: string; image: HTMLImageElement } | null>(null);
   useEffect(() => {
     if (!url) return;
     const image = new globalThis.Image();
-    image.onload = () => setDecoded(image);
+    image.onload = () => setDecoded({ url, image });
     image.src = url;
     return () => { image.onload = null; };
   }, [url]);
-  return url ? decoded : null;
+  return decoded?.url === url ? decoded.image : null;
 }
 
 /**

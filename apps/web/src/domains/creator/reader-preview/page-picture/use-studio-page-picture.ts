@@ -1,4 +1,8 @@
-import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
+import { useContext, useEffect, useId, useMemo, useState, useSyncExternalStore, type RefObject } from "react";
+
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { StudioDocumentLayoutContext } from "../../studio-router/studio-document-layout-context";
+import { StudioDocumentRuntimeContext } from "../../studio-router/studio-document-runtime-context";
 
 import { studioPagePictureShelf, type StudioPagePicture } from "./studio-page-picture-shelf";
 
@@ -49,11 +53,19 @@ export function useStudioPagePicture(box: RefObject<HTMLElement | null>, source:
   readonly isDrawing: boolean;
 } {
   const isWanted = useIsNear(box) && !isPaused;
-  const read = () => studioPagePictureShelf.read(source);
+  const layout = useContext(StudioDocumentLayoutContext);
+  const runtime = useContext(StudioDocumentRuntimeContext);
+  const userId = useSession().data?.user.id ?? null;
+  const localId = useId();
+  const authority = layout
+    ? JSON.stringify(["document", userId, layout.documentKey, runtime?.instanceId ?? null])
+    : JSON.stringify(["instance", userId, localId]);
+  const scopedSource = useMemo(() => ({ ...source, authority }), [source, authority]);
+  const read = () => studioPagePictureShelf.read(scopedSource);
   const picture = useSyncExternalStore(studioPagePictureShelf.subscribe, read, read);
   useEffect(() => {
     if (!isWanted) return;
-    return studioPagePictureShelf.want({ source, distance: () => distanceFromMiddle(box.current) });
-  }, [box, isWanted, source]);
+    return studioPagePictureShelf.want({ source: scopedSource, distance: () => distanceFromMiddle(box.current) });
+  }, [box, isWanted, scopedSource]);
   return { picture, isDrawing: isWanted && picture.status === "waiting" };
 }

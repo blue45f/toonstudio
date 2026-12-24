@@ -66,9 +66,11 @@ const WHITE = [255, 255, 255];
 describe("drawStudioPagePicture", () => {
   it("말풍선과 글 상자의 저절로 접힌 줄을 캔버스처럼 나눈다", async () => {
     const long = "이 대사는 길어서 저절로 여러 줄로 접혀요";
+    // 글꼴 fallback의 실제 폭에 따라 같은 짧은 문장이 두 줄일 수 있다. 글 상자는 어느 환경에서도 여러 줄을 강제할 길이로 둔다.
+    const longText = `${long} ${long}`;
     const picture = await draw(pageOf([
       { id: "bubble", type: "bubble", variant: "speech", text: long, x: 100, y: 60, width: 320, height: 220, fill: "#ffffff", textFill: "#000000", rotation: 0, fontSize: 30 } as Partial<El>,
-      { id: "text", type: "text", text: long, x: 100, y: 400, width: 220, fontSize: 30, lineHeight: 1.6, fill: "#000000", rotation: 0, fontStyle: "normal" } as Partial<El>,
+      { id: "text", type: "text", text: longText, x: 100, y: 400, width: 220, fontSize: 30, lineHeight: 1.6, fill: "#000000", rotation: 0, fontStyle: "normal" } as Partial<El>,
     ]));
     expect(picture.lines(140, 80, 240, 180)).toBeGreaterThanOrEqual(2);
     expect(picture.lines(100, 400, 400, 400)).toBeGreaterThanOrEqual(3);

@@ -79,7 +79,7 @@ describe("페이지 그림 보관대", () => {
     expect(shelf.read(copied)).toBe(shelf.read(first));
 
     const edited = { ...first, page: { ...first.page, elements: [words("a-text", "고친 대사")] } };
-    expect(shelf.read(edited)).toMatchObject({ status: "waiting", url: "blob:1" });
+    expect(shelf.read(edited)).toMatchObject({ status: "waiting", url: null });
     expect(shelf.read(edited)).toBe(shelf.read(edited));
     shelf.want(slot(edited));
     await settle();
@@ -88,6 +88,27 @@ describe("페이지 그림 보관대", () => {
     await settle();
     expect(shelf.read(edited)).toMatchObject({ status: "ready", url: "blob:2" });
     expect(revoked).toEqual(["blob:1"]);
+  });
+
+  it("같은 페이지 id와 원고 값이어도 다른 작품·로그인 범위에는 이미 그린 비공개 그림을 돌려주지 않는다", async () => {
+    const { shelf, jobs, settle } = bench();
+    const first = { ...sourceOf("shared-page-id"), authority: "author-A/work-A" };
+    const leave = shelf.want(slot(first));
+    await settle();
+    jobs[0]!.done();
+    await settle();
+    expect(shelf.read(first).url).toBe("blob:1");
+
+    leave();
+    // Same ids and even the same opaque work-asset reference may resolve differently under another authority.
+    const second = { ...first, authority: "author-B/work-B" };
+    expect(shelf.read(second)).toMatchObject({ status: "waiting", url: null });
+    shelf.want(slot(second));
+    await settle();
+    expect(jobs).toHaveLength(2);
+    jobs[1]!.done();
+    await settle();
+    expect(shelf.read(second).url).toBe("blob:2");
   });
 
   it("내보내기 창의 그림은 독자 미리보기의 것과 따로 둔다. 같은 페이지를 함께 띄워도 서로 지우지 않는다", async () => {
@@ -105,7 +126,7 @@ describe("페이지 그림 보관대", () => {
     expect([shelf.read(reader), shelf.read(exported)]).toMatchObject([{ status: "ready", url: "blob:1" }, { status: "ready", url: "blob:2" }]);
     // 배경을 넣기로 바꾸면 내보낼 그림만 다시 그린다.
     const opaque = { ...exported, isTransparent: false };
-    expect(shelf.read(opaque)).toMatchObject({ status: "waiting", url: "blob:2" });
+    expect(shelf.read(opaque)).toMatchObject({ status: "waiting", url: null });
     release();
     shelf.want(slot(opaque));
     await settle();
@@ -238,6 +259,26 @@ describe("페이지 그림 보관대", () => {
     vi.advanceTimersByTime(3 * 60_000);
     expect(shelf.read(a)).toMatchObject({ status: "waiting", url: null });
     expect(revoked).toEqual(["blob:1"]);
+  });
+
+  it("이미 그린 큰 페이지가 화면 밖으로 나가면 새 그리기 없이도 보관 한도를 회복한다", async () => {
+    const { shelf, jobs, settle } = bench();
+    const a = sourceOf("a"), b = sourceOf("b");
+    const leave = shelf.want(slot(a));
+    shelf.want(slot(b));
+    const half = 50 * 1024 * 1024;
+    await settle();
+    jobs[0]!.done(half);
+    await settle();
+    jobs[1]!.done(half);
+    await settle();
+    expect(shelf.read(a).url).toBe("blob:1");
+    leave();
+    await settle();
+    expect(shelf.read(a).url).toBeNull();
+    expect(shelf.read(b).url).toBe("blob:2");
+    expect(revoked).toContain("blob:1");
+    expect(jobs).toHaveLength(2);
   });
 
   it("그림이 너무 많이 쌓이면 보이지 않는 페이지의 것부터 버린다", async () => {

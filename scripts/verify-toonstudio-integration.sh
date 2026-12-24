@@ -51,7 +51,8 @@ NODE
 
 run_core() {
   typecheck_group foundation \
-    apps/web/src/domains/creator/workspace/production-pipeline.ts
+    apps/web/src/domains/creator/workspace/production-pipeline.ts \
+    apps/web/src/domains/creator/reader-preview/reader-preview-analysis.ts
 
   typecheck_group assets \
     apps/web/src/domains/creator/assets/asset-passport.ts \
@@ -64,7 +65,9 @@ run_core() {
   typecheck_group localization \
     apps/web/src/domains/creator/export/export-preflight.ts \
     apps/web/src/domains/creator/localization/localization-project-store.ts \
-    apps/web/src/domains/creator/localization/localization-workflow.ts
+    apps/web/src/domains/creator/localization/localization-workflow.ts \
+    apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.ts \
+    apps/web/src/domains/creator/export/studio-publish-package-export.ts
 
   typecheck_group diagnostics \
     apps/web/src/domains/creator/project/project-diagnostic-source-store.ts \
@@ -77,7 +80,8 @@ run_core() {
     apps/web/src/domains/creator/project/project-readiness.ts \
     apps/web/src/domains/creator/project/project-view-destinations.ts \
     apps/web/src/domains/creator/studio-project-views.ts \
-    apps/web/src/domains/creator/project/project-workspace-store.ts
+    apps/web/src/domains/creator/project/project-workspace-store.ts \
+    apps/web/src/domains/creator/project/project-archive.ts
 
   typecheck_group story \
     apps/web/src/domains/creator/review/review-history-store.ts \
@@ -89,7 +93,10 @@ run_core() {
     apps/web/src/domains/creator/project/template-system.ts
 
   typecheck_group media \
-    apps/web/src/domains/creator/workspace/webtoon-quality.ts
+    apps/web/src/domains/creator/workspace/webtoon-quality.ts \
+    apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-transaction.ts \
+    apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.ts \
+    apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx-builder.ts
 
   typecheck_group suite \
     apps/web/src/domains/creator/project/project-feature-suite-store.ts
@@ -128,7 +135,14 @@ run_core() {
     apps/web/src/domains/creator/planning/story-bible.ts \
     apps/web/src/domains/creator/planning/storyboard-planner.ts \
     apps/web/src/domains/creator/project/template-system.ts \
-    apps/web/src/domains/creator/workspace/webtoon-quality.ts
+    apps/web/src/domains/creator/workspace/webtoon-quality.ts \
+    apps/web/src/domains/creator/reader-preview/reader-preview-analysis.ts \
+    apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-transaction.ts \
+    apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.ts \
+    apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx-builder.ts \
+    apps/web/src/domains/creator/project/project-archive.ts \
+    apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.ts \
+    apps/web/src/domains/creator/export/studio-publish-package-export.ts
 
   pnpm exec vitest run \
     apps/web/src/domains/creator/studio-ai-job.test.ts \
@@ -153,6 +167,12 @@ run_core() {
     apps/web/src/domains/creator/planning/series-kit.test.ts \
     apps/web/src/domains/creator/planning/series-kit-store.test.ts \
     apps/web/src/domains/creator/project/template-system.test.ts \
+    apps/web/src/domains/integrations/AutomationHubPage.tools.test.tsx \
+    apps/web/src/domains/integrations/AutomationHubPage.owner-scope.test.tsx \
+    apps/web/src/domains/creator/vrm/studio-project-archive.test.ts \
+    apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts \
+    apps/web/src/domains/creator/export/studio-publish-package.test.ts \
+    apps/web/src/domains/creator/export/studio-publish-package-renderer.test.ts \
     --pool=forks --maxWorkers=2
 }
 
@@ -175,7 +195,9 @@ run_ui() {
 
   typecheck_group features \
     apps/web/src/domains/creator/studio-shell/StudioProjectFeatureSuitePanel.tsx \
-    apps/web/src/domains/creator/studio-shell/useStudioProjectFeatureSuite.ts
+    apps/web/src/domains/creator/studio-shell/useStudioProjectFeatureSuite.ts \
+    apps/web/src/domains/creator/analytics/CreatorAnalyticsPage.tsx \
+    apps/web/src/domains/integrations/AutomationHubPage.tsx
 
   typecheck_group shell \
     apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.tsx \
@@ -201,7 +223,9 @@ run_ui() {
     apps/web/src/domains/creator/studio-shell/StudioReviewPanel.tsx \
     apps/web/src/domains/creator/studio-shell/StudioSeriesKitPanel.tsx \
     apps/web/src/domains/creator/studio-shell/useStudioProjectFeatureSuite.ts \
-    apps/web/src/domains/creator/studio-shell/useStudioProjectWorkspace.ts
+    apps/web/src/domains/creator/studio-shell/useStudioProjectWorkspace.ts \
+    apps/web/src/domains/creator/analytics/CreatorAnalyticsPage.tsx \
+    apps/web/src/domains/integrations/AutomationHubPage.tsx
 
   pnpm exec vitest run \
     apps/web/src/app/routes/groups/app-routes.test.tsx \

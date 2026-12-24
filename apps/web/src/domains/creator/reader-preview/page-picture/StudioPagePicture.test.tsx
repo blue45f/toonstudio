@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../../studio-router/studio-document-layout-context";
 import { StudioScrollPreviewPanel } from "../../StudioScrollPreviewPanel";
 import { ReaderPreviewPanel } from "../ReaderPreviewPanel";
 import { StudioPagePicture } from "./StudioPagePicture";
@@ -74,6 +75,28 @@ describe("StudioPagePicture", () => {
     expect(drawn.map(({ source }) => source.page.id)).toEqual([near.id]);
   });
 
+  it("같은 페이지를 다른 로그인·원고 경계에서 열면 비공개 이전 그림을 표시하지 않는다", async () => {
+    const page = pageOf();
+    const context = (documentKey: string): StudioDocumentLayoutRuntime => ({
+      documentKey, projectId: null, documentId: null, draftId: null, documentWorkspace: null,
+      draftSessionEpoch: 0, instantWorkId: "instant", liveRoomParam: null, liveInviteRoleParam: null,
+      remixId: null, workId: "same-work",
+    });
+    const scoped = (key: string) => <StudioDocumentLayoutContext value={context(key)}>{show(page)}</StudioDocumentLayoutContext>;
+    const { rerender } = render(scoped("author-A/work"));
+    await move(page.id, true);
+    await until(() => drawn.length === 1);
+    await finish(0);
+    const box = screen.getByTestId(page.id);
+    expect(box.querySelector("img")).not.toBeNull();
+    rerender(scoped("author-B/work"));
+    expect(box.querySelector("img")).toBeNull();
+    await until(() => drawn.length === 2);
+    expect(drawn[0]!.source.authority).not.toEqual(drawn[1]!.source.authority);
+    await finish(1);
+    expect(box.querySelector("img")).not.toBeNull();
+  });
+
   it("공통 요소는 캔버스처럼 페이지와 따로 넘긴다", async () => {
     const page = pageOf();
     render(show(page));
@@ -84,7 +107,7 @@ describe("StudioPagePicture", () => {
     await finish(0);
   });
 
-  it("고친 페이지는 새 그림이 나올 때까지 앞의 그림을 두고 알리며, 그대로인 페이지는 다시 그리지 않는다", async () => {
+  it("고친 페이지는 새 그림이 나올 때까지 이전 원고를 보여주지 않으며, 그대로인 페이지는 다시 그리지 않는다", async () => {
     const page = pageOf();
     const { rerender } = render(show(page));
     await move(page.id, true);
@@ -98,8 +121,8 @@ describe("StudioPagePicture", () => {
 
     rerender(show({ ...page, elements: [page.elements[0]!, { ...page.elements[1]!, text: "고친 대사" }] }));
     await until(() => drawn.length === 2);
-    expect(box.querySelector("img")).not.toBeNull();
-    expect(box.textContent).toContain("바뀐 내용을 그리는 중이에요");
+    expect(box.querySelector("img")).toBeNull();
+    expect(box.textContent).toContain("원고와 똑같이 그리는 중이에요");
     await finish(1);
     expect(box.textContent).toBe("");
   });

@@ -2,7 +2,7 @@
  * Quality Gates, Safety Guardrails, Register-Drift Audit & Mode C Ecosystem Chaining Engine (REQ-071 ~ REQ-100).
  */
 
-import { findJosaMarks } from "@/shared/lib/resolve-josa";
+import { findJosaMarks } from "@/shared/lib/josa-mark-diagnostics";
 import type { KoreanSpeechRegister, TargetChannelId } from "../contracts";
 import {
   expandLensToChannelDraft,

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { findJosaMarks, resolveJosa } from "./resolve-josa";
+import { findJosaMarks } from "./josa-mark-diagnostics";
+import { resolveJosa } from "./resolve-josa";
 
 /** 앞말 하나를 네 조사와 (으)로에 붙여 본다: 은는·이가·을를·과와·(으)로 순서. */
 function allFive(word: string): string[] {

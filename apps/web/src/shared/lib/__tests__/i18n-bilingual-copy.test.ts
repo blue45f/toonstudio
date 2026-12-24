@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  formatI18nTemplate,
-  translateAuthoredSourceText,
-  translateBilingualText,
-  translateParallelBilingualCopy,
-} from "../i18n-bilingual-copy";
+import { formatI18nTemplate, translateAuthoredSourceText, translateBilingualText } from "../i18n-bilingual-copy";
+import { translateLocaleBranchForLocale, translateParallelBilingualCopy } from "../i18n-bilingual-tree";
 
 describe("legacy bilingual copy bridge", () => {
+  it("keeps exact locale branches and existing Korean/English fallback in the route tree helper", () => {
+    const branches = { ko: { title: "원고" }, en: { title: "Manuscript" }, ja: { title: "原稿" } };
+    expect(translateLocaleBranchForLocale("ja-JP", "tree", branches)).toEqual(branches.ja);
+    expect(translateLocaleBranchForLocale("ko", "tree", branches)).toEqual(branches.ko);
+    expect(translateLocaleBranchForLocale("en", "tree", branches)).toEqual(branches.en);
+    expect(translateLocaleBranchForLocale("en", "tree", undefined)).toBeUndefined();
+  });
+
   it("preserves locale-invariant tokens without invoking the translator", () => {
     const t = vi.fn((key: string) => key);
     expect(translateBilingualText(t, "test", { ko: "3D", en: "3D" })).toBe("3D");

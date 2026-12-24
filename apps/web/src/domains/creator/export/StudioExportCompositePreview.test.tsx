@@ -107,7 +107,7 @@ describe("내보내기 창의 «내보낼 모습»", () => {
     expect(drawn[1]!.source.isTransparent).toBe(false);
   });
 
-  it("밑그림을 빼기로 고르면 공통 요소의 밑그림까지 숨기고 다시 그린다. 그동안에는 앞의 그림을 둔다", async () => {
+  it("밑그림을 빼기로 고르면 공통 요소의 밑그림까지 숨기고 다시 그린다. 그동안에는 밑그림이 담긴 앞의 그림을 보여주지 않는다", async () => {
     await open();
     await until(1);
     await finish(0);
@@ -115,8 +115,10 @@ describe("내보내기 창의 «내보낼 모습»", () => {
     await until(2);
     const hidden = (elements: readonly El[]) => elements.filter((element) => element.hidden).map(({ id }) => id);
     expect([hidden(drawn[1]!.source.masterElements), hidden(drawn[1]!.source.page.elements)]).toEqual([["logo-sketch"], ["sketch"]]);
-    expect(color()).toEqual([0, 0, 255, 255]);
-    expect(words()).toContain("바뀐 내용을 그리는 중이에요.");
+    expect(picture().querySelector("canvas")).toBeNull();
+    expect(words()).toContain("내보낼 모습을 그리는 중이에요.");
+    await finish(1);
+    expect(picture().querySelector("canvas")).not.toBeNull();
   });
 
   it("색보정과 서명만 바꾸면 다시 그리지 않고 그 위에 입힌다", async () => {

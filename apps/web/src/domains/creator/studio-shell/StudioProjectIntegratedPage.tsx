@@ -136,7 +136,7 @@ function ProjectWorkflowIntegrityDisclosure({
         snapshot: {
           version: 2,
           savedAt: now,
-          title: projectId || "Studio Project",
+          title: "Workflow self-check sample",
           description: "",
           tagsText: "",
           linkedTitleId: null,
@@ -157,8 +157,8 @@ function ProjectWorkflowIntegrityDisclosure({
           panelGutter: 24,
           publishPack: {} as never,
         },
-        archiveId: `archive:${projectId || "local"}`,
-        workScope: `work:${projectId || "local"}`,
+        archiveId: "archive:workflow-self-check-sample",
+        workScope: "work:workflow-self-check-sample",
         createdAt: now,
         sourceCoordinates: coordinates,
       });
@@ -185,19 +185,19 @@ function ProjectWorkflowIntegrityDisclosure({
     } finally {
       setRunning(false);
     }
-  }, [projectId]);
+  }, []);
 
   return (
     <details className="rounded-2xl border border-line bg-card/85">
       <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
-        {bt("원고 이상 확인", "Manuscript integrity")}
+        {bt("작업 흐름 자체 점검 · 예시", "Workflow self-check · sample")}
       </summary>
       <div className="space-y-3 border-t border-line p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs leading-5 text-fg-3 [word-break:keep-all]">
             {bt(
-              "로컬 아카이브 스냅샷과 프로젝트 그래프 계약을 즉시 검증해 검토·출고 전 차단 요소를 확인해요.",
-              "Validate archive integrity and project graph contracts before review and export.",
+              "빈 예시 아카이브로 검사 기능 자체를 점검해요. 현재 원고, 실제 리비전, 검토·출고 가능 여부는 검사하지 않아요.",
+              "Checks the validation engine using an empty sample archive. It does not inspect this manuscript, actual revisions or readiness for review or export.",
             )}
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -230,7 +230,7 @@ function ProjectWorkflowIntegrityDisclosure({
               }
               className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
-              {bt("무결성·단계 CSV", "Integrity & Stage CSV")}
+              {bt("예시 점검·단계 CSV", "Sample check & stage CSV")}
             </button>
             <button
               type="button"
@@ -239,8 +239,8 @@ function ProjectWorkflowIntegrityDisclosure({
               className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel px-4 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
             >
               {running
-                ? bt("무결성 점검 중…", "Checking integrity…")
-                : bt("무결성 · 그래프 점검 실행", "Run integrity & graph check")}
+                ? bt("예시 점검 중…", "Checking the sample…")
+                : bt("예시 검사 기능 실행", "Run sample validation check")}
             </button>
           </div>
         </div>
@@ -252,23 +252,23 @@ function ProjectWorkflowIntegrityDisclosure({
         {summary ? (
           <dl className="grid gap-2 rounded-xl border border-line bg-panel/60 p-3 text-xs sm:grid-cols-4">
             <div>
-              <dt className="text-fg-3">{bt("기본 아티팩트", "Primary artifact")}</dt>
+              <dt className="text-fg-3">{bt("예시 아티팩트", "Sample artifact")}</dt>
               <dd className="mt-0.5 truncate font-semibold text-fg">{summary.artifactId}</dd>
             </div>
             <div>
-              <dt className="text-fg-3">{bt("리비전 수", "Revisions")}</dt>
+              <dt className="text-fg-3">{bt("예시 리비전 수", "Sample revisions")}</dt>
               <dd className="mt-0.5 font-semibold tabular-nums text-fg">{summary.revisionCount}</dd>
             </div>
             <div>
-              <dt className="text-fg-3">{bt("감지 항목 / 차단", "Issues / Blockers")}</dt>
+              <dt className="text-fg-3">{bt("예시 감지 항목 / 차단", "Sample issues / blockers")}</dt>
               <dd className="mt-0.5 font-semibold tabular-nums text-fg">
                 {summary.issueCount} / {summary.blockerCount}
               </dd>
             </div>
             <div>
-              <dt className="text-fg-3">{bt("검토 요청 가능", "Review ready")}</dt>
+              <dt className="text-fg-3">{bt("예시 검토 요청 판정", "Sample review decision")}</dt>
               <dd className="mt-0.5 font-semibold text-fg">
-                {summary.canRequestReview ? bt("가능", "Ready") : bt("점검 필요", "Blocked")}
+                {summary.canRequestReview ? bt("예시 통과", "Sample passed") : bt("예시 차단", "Sample blocked")}
               </dd>
             </div>
           </dl>

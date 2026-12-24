@@ -25,8 +25,8 @@ export function GenerativeAiSwitchCard() {
           <h2 id={titleId} className="m-0 text-lg font-bold">{t("생성형 AI 쓰기", "Use generative AI")}</h2>
           <p id={descriptionId} className="m-0 mt-1 max-w-2xl text-sm leading-6 text-fg-2">
             {t(
-              "끄면 AI가 글을 쓰거나 그림·영상·3D·음성·음악을 만드는 요청을 보내지 않아요. 기기 안에서 만드는 AI도 돌리지 않아요. 이 브라우저에만 적용돼요. 다른 기기나 앱에서는 따로 꺼 주세요.",
-              "When this is off, no requests are sent for AI to write text or make images, video, 3D, voice or music, and AI that makes them on this device does not run. This applies to this browser only. Turn it off separately on other devices and in the app.",
+              "끄면 이 브라우저의 ToonStudio 생성 기능이 새 AI 요청을 보내지 않아요. 기기 안에서 생성 모델도 실행하지 않아요. 이 브라우저에만 적용돼요. 서버 계정 전체나 다른 앱·기기의 AI 사용을 차단하는 설정은 아니에요.",
+              "Turning this off stops new generation requests and local generation models in ToonStudio in this browser. It does not block AI use across your server account, other apps or devices.",
             )}
           </p>
         </div>
