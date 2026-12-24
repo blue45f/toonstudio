@@ -23,6 +23,7 @@ import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import type { StudioToolHintConsumerPreviewFields } from "../inspector/tool-hint-preview-kind";
 import type { LucideIcon } from "lucide-react";
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./chrome-ui";
 import { StudioKbdBadge } from "./chrome-tool-buttons";
@@ -46,12 +47,13 @@ export function StudioEdgeRailButton({
   className?: string;
   title?: string;
 }): ReactElement {
+  const expand = formatI18nTemplate(useBilingual("studio.edgeRail")("{label} 펼치기", "Expand {label}"), { label });
   return (
     <button
       type="button"
       onClick={onClick}
-      title={title ?? `${label} 펼치기`}
-      aria-label={`${label} 펼치기`}
+      title={title ?? expand}
+      aria-label={expand}
       data-studio-edge-rail={side}
       className={cn(
         "group hidden w-10 min-w-10 shrink-0 flex-col items-center gap-2.5 border-line bg-panel py-4 text-fg-3",

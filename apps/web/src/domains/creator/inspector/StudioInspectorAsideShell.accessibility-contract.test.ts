@@ -22,8 +22,8 @@ const walkthroughSource = readFileSync(
 
 describe("StudioInspectorAsideShell mobile accessibility contract", () => {
   it("uses one accurate work-panel name across the dialog and drag handle", () => {
-    expect(asideSource).toContain('aria-label="작업 패널"');
-    expect(asideSource).toContain('label="작업 패널"');
+    expect(asideSource).toContain('aria-label={bt("작업 패널", "Work panel")}');
+    expect(asideSource).toContain('                label={bt("작업 패널", "Work panel")}');
     expect(asideSource).not.toContain('aria-label={isMobile ? "속성" : undefined}');
   });
 
@@ -60,12 +60,12 @@ describe("StudioInspectorAsideShell mobile accessibility contract", () => {
  */
 describe("작업 패널 접기/펼치기 짝은 한 이름을 쓰고, 검증기 셀렉터도 그 이름을 본다", () => {
   it("접기 버튼과 엣지 레일·스플리터가 모두 '작업 패널'이다", () => {
-    expect(asideSource).toContain('aria-label="작업 패널 접기"');
-    expect(asideSource).toContain('title="작업 패널 접기"');
+    expect(asideSource).toContain('aria-label={bt("작업 패널 접기", "Collapse the work panel")}');
+    expect(asideSource).toContain('title={bt("작업 패널 접기", "Collapse the work panel")}');
     // 엣지 레일의 접근 이름은 `${label} 펼치기` 로 만들어진다(StudioEdgeRailButton).
-    expect(inspectorColumnSource).toContain('label="작업 패널"');
-    expect(inspectorColumnSource).toContain('title="작업 패널 펼치기"');
-    expect(inspectorColumnSource).toContain('label="작업 패널 너비 조절"');
+    expect(inspectorColumnSource).toContain('label={bt("작업 패널", "Work panel")}');
+    expect(inspectorColumnSource).toContain('title={bt("작업 패널 펼치기", "Expand the work panel")}');
+    expect(inspectorColumnSource).toContain('label={bt("작업 패널 너비 조절", "Work panel width")}');
     expect(inspectorColumnSource).not.toContain('label="속성"');
     expect(inspectorColumnSource).not.toContain('title="속성 패널 펼치기"');
     expect(inspectorColumnSource).not.toContain('label="속성 패널 너비 조절"');
@@ -81,7 +81,7 @@ describe("작업 패널 접기/펼치기 짝은 한 이름을 쓰고, 검증기 
     expect(panelChromeTitles.length).toBeGreaterThan(0);
     const shippedChrome = `${asideSource}\n${inspectorColumnSource}`;
     for (const title of panelChromeTitles) {
-      expect(shippedChrome, title).toContain(`title="${title}"`);
+      expect(shippedChrome, title).toContain(`title={bt("${title}", `);
     }
   });
 });

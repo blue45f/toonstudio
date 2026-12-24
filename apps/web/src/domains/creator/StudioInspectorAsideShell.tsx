@@ -64,6 +64,7 @@ import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { ReactNode } from "react";
 
 import { useIsMobile } from "@/shared/hooks/use-media-query";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
@@ -81,6 +82,7 @@ export function StudioInspectorAsideShell({
   children: ReactNode;
   tabA11y: StudioInspectorTabA11y;
 }) {
+  const bt = useBilingual("studio.workPanel");
   // 도킹 방향에 따라 캔버스와 맞닿는 쪽 테두리만 남긴다(왼쪽 도킹이면 오른쪽 테두리).
   const inspectorDockSide = useStudioInspectorDockSide();
   const {
@@ -162,7 +164,7 @@ export function StudioInspectorAsideShell({
     <StudioDetachablePanelSlot
       detached={desktopDetached && visibleRightPanelOpen}
       surfaceId="inspector"
-      label="작업 패널"
+      label={bt("작업 패널", "Work panel")}
       defaultLayout={DEFAULT_STUDIO_INSPECTOR_FLOATING_LAYOUT}
       minWidth={400}
       minHeight={520}
@@ -183,7 +185,7 @@ export function StudioInspectorAsideShell({
           data-studio-mobile-sheet={isMobile && mobileSheet === "props" ? "true" : undefined}
           data-studio-sheet-snap={isMobile ? mobileInspectorSnap : undefined}
           data-popup-kind={isMobile && mobileSheet === "props" ? "sheet" : undefined}
-          aria-label="작업 패널"
+          aria-label={bt("작업 패널", "Work panel")}
           tabIndex={-1}
           inert={isMobile && mobileSheet !== "props" ? true : undefined}
           className={cn(
@@ -242,25 +244,25 @@ export function StudioInspectorAsideShell({
                     data-inspector-control-id="shell.detach"
                     onClick={() => setInspectorDetached(!detached)}
                     aria-label={detached
-                      ? "작업 패널을 오른쪽 패널에 붙이기"
-                      : "작업 패널을 창으로 분리"}
+                      ? bt("작업 패널을 오른쪽 패널에 붙이기", "Dock the work panel on the right")
+                      : bt("작업 패널을 창으로 분리", "Open the work panel in its own window")}
                     aria-pressed={desktopDetached}
                     className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    title={detached ? "오른쪽 패널에 붙이기" : "자유 배치 창으로 분리"}
+                    title={detached ? bt("오른쪽 패널에 붙이기", "Dock on the right") : bt("자유 배치 창으로 분리", "Open in its own window")}
                   >
                     {detached ? <PanelRight size={14} aria-hidden /> : <Move size={14} aria-hidden />}
-                    {detached ? "붙이기" : "분리"}
+                    {detached ? bt("붙이기", "Dock") : bt("분리", "Undock")}
                   </button>
                   <button
                     type="button"
                     data-inspector-priority="chrome"
                     data-inspector-control-id="shell.collapse"
                     onClick={() => setRightPanelOpen(false)}
-                    aria-label="작업 패널 접기"
+                    aria-label={bt("작업 패널 접기", "Collapse the work panel")}
                     className="inline-flex min-h-11 min-w-11 items-center gap-0.5 rounded-lg px-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    title="작업 패널 접기"
+                    title={bt("작업 패널 접기", "Collapse the work panel")}
                   >
-                    접기 <ChevronRight size={14} aria-hidden />
+                    {bt("접기", "Collapse")} <ChevronRight size={14} aria-hidden />
                   </button>
                 </div>
               )
@@ -362,7 +364,7 @@ export function StudioInspectorAsideShell({
               <StudioMobileSheetHandle
                 active={mobileSheet === "props"}
                 kind="props"
-                label="작업 패널"
+                label={bt("작업 패널", "Work panel")}
                 onDismiss={() => setMobileSheet(null)}
                 onSnapChange={setMobileInspectorSnap}
                 sheetRef={propsSheetRef}
@@ -512,7 +514,7 @@ export function StudioInspectorAsideShell({
             // 선택되지 않은 탭이 패널을 하나 더 가리키게 된다.
             role={layersSplitWithProperties ? "region" : "tabpanel"}
             aria-labelledby={layersSplitWithProperties ? undefined : tabA11y.primary.layers.tabId}
-            aria-label={layersSplitWithProperties ? "레이어" : undefined}
+            aria-label={layersSplitWithProperties ? bt("레이어", "Layers") : undefined}
             data-studio-inspector-layers-split={layersSplitWithProperties ? "true" : undefined}
             hidden={!layersPaneMounted}
             className={cn(
@@ -584,12 +586,12 @@ export function StudioInspectorAsideShell({
                       data-inspector-control-id="layers.effects-disclosure"
                       className="sticky top-0 z-[5] flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg bg-panel px-2.5 py-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
-                      <span>레이어 효과 · 톤</span>
+                      <span>{bt("레이어 효과 · 톤", "Layer effects · tone")}</span>
                       <span
                         data-studio-collapsed-badge="layer-effects"
                         className="rounded-[6px] border border-line bg-raised px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2"
                       >
-                        {formatInspectorCollapsedActiveBadge(activeLayerEffectCount)}
+                        {formatInspectorCollapsedActiveBadge(activeLayerEffectCount, { unitLabel: bt("활성", "Active"), emptyLabel: bt("꺼짐", "Off") })}
                       </span>
                     </summary>
                     <div className="flex flex-col gap-2 p-2 pt-1">
@@ -631,12 +633,12 @@ export function StudioInspectorAsideShell({
                     data-inspector-control-id="layers.comps-disclosure"
                     className="sticky top-0 z-[5] flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg bg-panel px-2.5 py-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    <span>레이어 콤프 · 템플릿</span>
+                    <span>{bt("레이어 콤프 · 템플릿", "Layer views · templates")}</span>
                     <span
                       data-studio-collapsed-badge="layer-comps"
                       className="rounded-[6px] border border-line bg-raised px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2"
                     >
-                      {formatInspectorCollapsedActiveBadge(layerCompCount, { unitLabel: "저장", emptyLabel: "0개" })}
+                      {formatInspectorCollapsedActiveBadge(layerCompCount, { unitLabel: bt("저장", "Saved"), emptyLabel: bt("0개", "0") })}
                     </span>
                   </summary>
                   <div className="p-2 pt-1">
@@ -680,12 +682,12 @@ export function StudioInspectorAsideShell({
             }
             className="rounded-xl border border-line bg-panel/40 p-3"
           >
-            <p className="sticky top-0 z-[5] mb-2 border-b border-line/60 bg-panel py-1 text-xs font-semibold text-fg-2">미니맵 / 네비게이터</p>
+            <p className="sticky top-0 z-[5] mb-2 border-b border-line/60 bg-panel py-1 text-xs font-semibold text-fg-2">{bt("미니맵 / 네비게이터", "Minimap / navigator")}</p>
             <div className="flex justify-center bg-canvas/30 rounded-xl p-2 border border-line/50">
               <div
                 role="button"
                 tabIndex={0}
-                aria-label="미니맵: 클릭하거나 끌어서 캔버스 이동, 방향키로 스크롤"
+                aria-label={bt("미니맵: 클릭하거나 끌어서 캔버스 이동, 방향키로 스크롤", "Minimap: click or drag to move the canvas, arrow keys to scroll")}
                 onClick={onMinimapClick}
                 // Figma/Procreate식 드래그 스크럽: 포인터를 잡은 채 끌면 뷰포트가 연속으로 따라온다.
                 onPointerDown={(e) => {

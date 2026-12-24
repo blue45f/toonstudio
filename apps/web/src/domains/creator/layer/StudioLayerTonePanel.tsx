@@ -21,6 +21,7 @@ import {
   type HalftonePattern,
 } from "../studio-halftone";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
@@ -31,33 +32,33 @@ const CHIP_CLASS =
 
 const PATTERN_OPTIONS: ReadonlyArray<{
   id: HalftonePattern;
-  label: string;
-  tip: string;
+  label: readonly [ko: string, en: string];
+  tip: readonly [ko: string, en: string];
 }> = [
-  { id: "circle", label: "원형 (Circle)", tip: "표준 만화 원형 도트 망점" },
-  { id: "line", label: "선형 (Line)", tip: "만화/신문 단방향 하프톤 라인" },
-  { id: "diamond", label: "마름모 (Diamond)", tip: "다이아몬드 능형 망점" },
-  { id: "cross", label: "격자 (Cross)", tip: "십자 크로스 해치 망점" },
-  { id: "star", label: "별모양 (Star)", tip: "네모 별 모양의 아스트로이드 망점" },
+  { id: "circle", label: ["원형 (Circle)", "Circle"], tip: ["표준 만화 원형 도트 망점", "Standard round manga dots"] },
+  { id: "line", label: ["선형 (Line)", "Line"], tip: ["만화/신문 단방향 하프톤 라인", "Lines in one direction, as in manga and newspapers"] },
+  { id: "diamond", label: ["마름모 (Diamond)", "Diamond"], tip: ["다이아몬드 능형 망점", "Diamond-shaped dots"] },
+  { id: "cross", label: ["격자 (Cross)", "Cross"], tip: ["십자 크로스 해치 망점", "Crosshatched dots"] },
+  { id: "star", label: ["별모양 (Star)", "Star"], tip: ["네모 별 모양의 아스트로이드 망점", "Four-pointed star dots"] },
 ];
 
 const MODE_OPTIONS: ReadonlyArray<{
   id: Halftone["mode"];
-  label: string;
+  label: readonly [ko: string, en: string];
 }> = [
-  { id: "mono", label: "모노크롬 (흑백)" },
-  { id: "cmyk", label: "컬러 (CMYK)" },
+  { id: "mono", label: ["모노크롬 (흑백)", "Black and white"] },
+  { id: "cmyk", label: ["컬러 (CMYK)", "Color (CMYK)"] },
 ];
 
 const FREQUENCY_PRESETS: ReadonlyArray<{
-  label: string;
+  label: readonly [ko: string, en: string];
   dotSize: number;
-  tip: string;
+  tip: readonly [ko: string, en: string];
 }> = [
-  { label: "85L (초미세)", dotSize: 2, tip: "고해상도 초미세 톤" },
-  { label: "60L (만화 표준)", dotSize: 4, tip: "소년/순정 만화 인쇄 표준 톤" },
-  { label: "42L (중간)", dotSize: 7, tip: "중간 입자 만화 스크린톤" },
-  { label: "28L (굵은 도트)", dotSize: 10, tip: "레트로 팝아트 굵은 망점" },
+  { label: ["85L (초미세)", "85L (very fine)"], dotSize: 2, tip: ["고해상도 초미세 톤", "Very fine tone for high resolution"] },
+  { label: ["60L (만화 표준)", "60L (manga standard)"], dotSize: 4, tip: ["소년/순정 만화 인쇄 표준 톤", "Standard tone for printed manga"] },
+  { label: ["42L (중간)", "42L (medium)"], dotSize: 7, tip: ["중간 입자 만화 스크린톤", "Medium manga screentone"] },
+  { label: ["28L (굵은 도트)", "28L (large dots)"], dotSize: 10, tip: ["레트로 팝아트 굵은 망점", "Large retro pop-art dots"] },
 ];
 
 export function StudioLayerTonePanel({
@@ -69,6 +70,7 @@ export function StudioLayerTonePanel({
   readonly disabled?: boolean;
   readonly onChange: (next: Halftone) => void;
 }) {
+  const bt = useBilingual("studio.layerTone");
   const current = normalizeHalftone(value);
   const isEnabled = !isIdentityHalftone(current);
   const patternRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -153,7 +155,7 @@ export function StudioLayerTonePanel({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Grid size={14} className="text-accent shrink-0" aria-hidden />
-          <span className="font-semibold text-fg truncate">스크린톤 (Tone)</span>
+          <span className="font-semibold text-fg truncate">{bt("스크린톤 (Tone)", "Screentone")}</span>
         </div>
 
         <button
@@ -169,7 +171,7 @@ export function StudioLayerTonePanel({
             disabled && "cursor-not-allowed opacity-50",
           )}
         >
-          {isEnabled ? "톤 On" : "톤 Off"}
+          {isEnabled ? bt("톤 On", "Tone on") : bt("톤 Off", "Tone off")}
         </button>
       </div>
 
@@ -182,18 +184,18 @@ export function StudioLayerTonePanel({
               const active = current.dotSize === preset.dotSize;
               return (
                 <button
-                  key={preset.label}
+                  key={preset.dotSize}
                   type="button"
                   onClick={() => patch({ dotSize: preset.dotSize })}
                   disabled={disabled}
-                  title={preset.tip}
+                  title={bt(preset.tip[0], preset.tip[1])}
                   aria-pressed={active}
                   className={cn(
                     CHIP_CLASS,
                     active && "border-accent bg-accent/15 text-fg font-medium",
                   )}
                 >
-                  {preset.label}
+                  {bt(preset.label[0], preset.label[1])}
                 </button>
               );
             })}
@@ -201,15 +203,15 @@ export function StudioLayerTonePanel({
 
           {/* Dot Pattern Shape */}
           <div className="space-y-1">
-            <p className="text-xs text-fg-3">망점 모양</p>
+            <p className="text-xs text-fg-3">{bt("망점 모양", "Dot shape")}</p>
             <div
               className="grid grid-cols-5 gap-1"
               role="radiogroup"
-              aria-label="망점 형태"
+              aria-label={bt("망점 형태", "Dot shape")}
             >
               {PATTERN_OPTIONS.map((opt, index) => {
                 const active = (current.pattern ?? "circle") === opt.id;
-                const shortName = opt.label.split(" ")[0] ?? opt.label;
+                const shortName = bt(opt.label[0].split(" ")[0] ?? opt.label[0], opt.label[1]);
                 return (
                   <button
                     key={opt.id}
@@ -224,7 +226,7 @@ export function StudioLayerTonePanel({
                     onClick={() => patch({ pattern: opt.id })}
                     onKeyDown={(e) => handlePatternKeyDown(index, e)}
                     disabled={disabled}
-                    title={opt.tip}
+                    title={bt(opt.tip[0], opt.tip[1])}
                     className={cn(
                       "flex flex-col items-center gap-0.5 rounded border px-1 py-1 text-xs text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                       active
@@ -243,7 +245,7 @@ export function StudioLayerTonePanel({
           {/* Line Frequency (dotSize) Slider */}
           <div className={LABEL_ROW}>
             <label htmlFor="tone-dot-size" className="text-xs">
-              망점 간격 · 크기
+              {bt("망점 간격 · 크기", "Dot spacing · size")}
             </label>
             <div className="flex items-center gap-1.5">
               <input
@@ -256,7 +258,7 @@ export function StudioLayerTonePanel({
                 disabled={disabled}
                 onChange={(e) => patch({ dotSize: Number(e.target.value) })}
                 className={RANGE_CLASS}
-                aria-label="망점 크기 조절"
+                aria-label={bt("망점 크기 조절", "Dot size")}
               />
               <span className={READOUT_CLASS}>{current.dotSize}px</span>
             </div>
@@ -266,7 +268,7 @@ export function StudioLayerTonePanel({
           <div className="space-y-0.5">
             <div className={LABEL_ROW}>
               <label htmlFor="tone-angle" className="text-xs">
-                배치 각도
+                {bt("배치 각도", "Angle")}
               </label>
               <div className="flex items-center gap-1.5">
                 <input
@@ -279,20 +281,20 @@ export function StudioLayerTonePanel({
                   disabled={disabled}
                   onChange={(e) => patch({ angle: Number(e.target.value) })}
                   className={RANGE_CLASS}
-                  aria-label="망점 각도 조절"
+                  aria-label={bt("망점 각도 조절", "Dot angle")}
                 />
                 <span className={READOUT_CLASS}>{current.angle}°</span>
               </div>
             </div>
             <p className="text-[11px] leading-snug text-fg-3">
-              45°는 화면 줄무늬(모아레) 겹침 현상을 줄여주는 표준 인쇄 각도예요.
+              {bt("45°는 화면 줄무늬(모아레) 겹침 현상을 줄여주는 표준 인쇄 각도예요.", "45° is the standard print angle. It reduces moiré stripes.")}
             </p>
           </div>
 
           {/* Density / Strength Slider */}
           <div className={LABEL_ROW}>
             <label htmlFor="tone-strength" className="text-xs">
-              망점 진하기(농도)
+              {bt("망점 진하기(농도)", "Dot density")}
             </label>
             <div className="flex items-center gap-1.5">
               <input
@@ -305,7 +307,7 @@ export function StudioLayerTonePanel({
                 disabled={disabled}
                 onChange={(e) => patch({ strength: Number(e.target.value) })}
                 className={RANGE_CLASS}
-                aria-label="망점 농도 조절"
+                aria-label={bt("망점 농도 조절", "Dot density")}
               />
               <span className={READOUT_CLASS}>{current.strength}%</span>
             </div>
@@ -313,12 +315,12 @@ export function StudioLayerTonePanel({
 
           {/* Mode Switch (Mono / CMYK) & Invert Toggle */}
           <div className="flex items-center justify-between pt-1 text-xs">
-            <span className="text-fg-3">표현 방식</span>
+            <span className="text-fg-3">{bt("표현 방식", "Color mode")}</span>
             <div className="flex items-center gap-1">
               <div
                 className="flex items-center gap-1"
                 role="radiogroup"
-                aria-label="톤 표현 방식"
+                aria-label={bt("톤 표현 방식", "Tone color mode")}
               >
                 {MODE_OPTIONS.map((modeOpt, index) => {
                   const active = current.mode === modeOpt.id;
@@ -342,7 +344,7 @@ export function StudioLayerTonePanel({
                           : "bg-card text-fg-3 border-line hover:bg-raised",
                       )}
                     >
-                      {modeOpt.label}
+                      {bt(modeOpt.label[0], modeOpt.label[1])}
                     </button>
                   );
                 })}
@@ -350,11 +352,11 @@ export function StudioLayerTonePanel({
 
               <button
                 type="button"
-                aria-label="망점 반전"
+                aria-label={bt("망점 반전", "Invert dots")}
                 aria-pressed={current.invert === true}
                 disabled={disabled}
                 onClick={() => patch({ invert: current.invert === true ? undefined : true })}
-                title="어두운 배경 위에 밝은 점이 찍히도록 반전해요"
+                title={bt("어두운 배경 위에 밝은 점이 찍히도록 반전해요", "Inverts the tone so light dots show on a dark background")}
                 className={cn(
                   "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                   current.invert === true
@@ -363,7 +365,7 @@ export function StudioLayerTonePanel({
                 )}
               >
                 <HalftonePatternTileIcon kind="invert" className="size-3.5 shrink-0" />
-                <span>반전</span>
+                <span>{bt("반전", "Invert")}</span>
               </button>
             </div>
           </div>

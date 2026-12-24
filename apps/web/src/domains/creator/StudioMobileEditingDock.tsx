@@ -876,7 +876,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioMobileSheetHandle
                 active
                 kind="brushes"
-                label="내 브러시 관리"
+                label={bt("내 브러시 관리", "My brushes")}
                 onDismiss={dismissBrushManager}
                 onSnapChange={setBrushManagerSheetSnap}
                 sheetRef={brushManagerSheetRef}
@@ -949,7 +949,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioMobileSheetHandle
                 active={mobileSheet === "draw"}
                 kind="draw"
-                label="브러시 설정"
+                label={bt("브러시 설정", "Brush settings")}
                 onDismiss={dismissDrawSettings}
                 onSnapChange={setDrawSheetSnap}
                 sheetRef={drawSheetRef}

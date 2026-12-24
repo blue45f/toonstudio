@@ -33,17 +33,20 @@ import {
   type RecentlyDeletedTrashEntry,
 } from "./studio-layer-quick-maintenance";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
+import { studioBlendModeName } from "./studio-blend-mode-names";
 
-function describeRemovedEffect(effect: StudioLayerEffect): string {
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+function describeEffect(effect: StudioLayerEffect, bt: (ko: string, en: string) => string): string {
   switch (effect.kind) {
     case "glow":
-      return `발광 (${effect.type === "outer" ? "외곽" : "내부"})`;
+      return effect.type === "outer" ? bt("발광 (외곽)", "Glow (outer)") : bt("발광 (내부)", "Glow (inner)");
     case "drop-shadow":
-      return "드롭 섀도 (그림자)";
+      return bt("드롭 섀도", "Drop shadow");
     case "relief":
-      return "부조 (엠보스)";
+      return bt("부조 (엠보스)", "Emboss");
     case "border":
-      return `테두리 (${effect.thickness}px)`;
+      return formatI18nTemplate(bt("테두리 ({size}px)", "Outline ({size}px)"), { size: effect.thickness });
   }
 }
 
@@ -66,6 +69,8 @@ export function StudioLayerEffectsStackPanel({
   deletedTrashEntries = [],
   onRestoreTrashEntry,
 }: StudioLayerEffectsStackPanelProps) {
+  const bt = useBilingual("studio.layerEffects");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [expandedEffectId, setExpandedEffectId] = useState<string | null>(null);
   const [removedEffectsTrash, setRemovedEffectsTrash] = useState<readonly StudioLayerEffect[]>([]);
 
@@ -108,39 +113,39 @@ export function StudioLayerEffectsStackPanel({
       className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line/60 pb-2">
-        <span className="font-semibold text-fg-2">레이어 효과 스택 (비파괴)</span>
+        <span className="font-semibold text-fg-2">{bt("레이어 효과 스택 (비파괴)", "Layer effects (original kept)")}</span>
         <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             onClick={() => handleAddEffect("glow")}
-            aria-label="발광 효과 추가"
+            aria-label={bt("발광 효과 추가", "Add glow")}
             className="min-h-11 rounded-lg bg-raised px-2.5 text-xs font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
           >
-            + 발광
+            {bt("+ 발광", "+ Glow")}
           </button>
           <button
             type="button"
             onClick={() => handleAddEffect("drop-shadow")}
-            aria-label="그림자 효과 추가"
+            aria-label={bt("그림자 효과 추가", "Add shadow")}
             className="min-h-11 rounded-lg bg-raised px-2.5 text-xs font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
           >
-            + 그림자
+            {bt("+ 그림자", "+ Shadow")}
           </button>
           <button
             type="button"
             onClick={() => handleAddEffect("relief")}
-            aria-label="부조 효과 추가"
+            aria-label={bt("부조 효과 추가", "Add emboss")}
             className="min-h-11 rounded-lg bg-raised px-2.5 text-xs font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
           >
-            + 부조
+            {bt("+ 부조", "+ Emboss")}
           </button>
           <button
             type="button"
             onClick={() => handleAddEffect("border")}
-            aria-label="테두리 효과 추가"
+            aria-label={bt("테두리 효과 추가", "Add outline")}
             className="min-h-11 rounded-lg bg-raised px-2.5 text-xs font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
           >
-            + 테두리
+            {bt("+ 테두리", "+ Outline")}
           </button>
         </div>
       </div>
@@ -164,7 +169,7 @@ export function StudioLayerEffectsStackPanel({
                     <button
                       type="button"
                       onClick={() => handleToggle(effect.id)}
-                      aria-label={effect.enabled ? "효과 끄기" : "효과 켜기"}
+                      aria-label={effect.enabled ? bt("효과 끄기", "Turn effect off") : bt("효과 켜기", "Turn effect on")}
                       className="grid min-h-11 min-w-11 place-items-center rounded text-fg-3 hover:text-fg"
                     >
                       {effect.enabled ? (
@@ -178,10 +183,7 @@ export function StudioLayerEffectsStackPanel({
                       onClick={() => setExpandedEffectId(isExpanded ? null : effect.id)}
                       className="min-h-11 px-1 text-left font-medium text-fg-2 hover:underline"
                     >
-                      {effect.kind === "glow" && `발광 (${effect.type === "outer" ? "외곽" : "내부"})`}
-                      {effect.kind === "drop-shadow" && "드롭 섀도"}
-                      {effect.kind === "relief" && "부조 (엠보스)"}
-                      {effect.kind === "border" && `테두리 (${effect.thickness}px)`}
+                      {describeEffect(effect, bt)}
                     </button>
                   </div>
 
@@ -190,7 +192,7 @@ export function StudioLayerEffectsStackPanel({
                       type="button"
                       disabled={index === 0}
                       onClick={() => handleMove(index, index - 1)}
-                      aria-label="위로 이동"
+                      aria-label={bt("위로 이동", "Move up")}
                       className="grid min-h-11 min-w-11 place-items-center rounded text-fg-3 hover:bg-raised disabled:opacity-30"
                     >
                       <ChevronUp className="size-3.5" />
@@ -199,7 +201,7 @@ export function StudioLayerEffectsStackPanel({
                       type="button"
                       disabled={index === stack.effects.length - 1}
                       onClick={() => handleMove(index, index + 1)}
-                      aria-label="아래로 이동"
+                      aria-label={bt("아래로 이동", "Move down")}
                       className="grid min-h-11 min-w-11 place-items-center rounded text-fg-3 hover:bg-raised disabled:opacity-30"
                     >
                       <ChevronDown className="size-3.5" />
@@ -207,7 +209,7 @@ export function StudioLayerEffectsStackPanel({
                     <button
                       type="button"
                       onClick={() => handleRemove(effect.id)}
-                      aria-label="효과 삭제"
+                      aria-label={bt("효과 삭제", "Delete effect")}
                       className="grid min-h-11 min-w-11 place-items-center rounded text-fg-3 hover:bg-raised hover:text-danger"
                     >
                       <Trash2 className="size-3.5" />
@@ -220,7 +222,7 @@ export function StudioLayerEffectsStackPanel({
                     {effect.kind === "glow" && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span>형태</span>
+                          <span>{bt("형태", "Type")}</span>
                           <select
                             value={effect.type}
                             onChange={(e) =>
@@ -230,12 +232,12 @@ export function StudioLayerEffectsStackPanel({
                             }
                             className="rounded border border-line bg-card px-1 text-xs"
                           >
-                            <option value="outer">외곽 발광</option>
-                            <option value="inner">내부 발광</option>
+                            <option value="outer">{bt("외곽 발광", "Outer glow")}</option>
+                            <option value="inner">{bt("내부 발광", "Inner glow")}</option>
                           </select>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span>번짐 (Blur)</span>
+                          <span>{bt("번짐 (Blur)", "Blur")}</span>
                           <input
                             type="range"
                             min={1}
@@ -254,7 +256,7 @@ export function StudioLayerEffectsStackPanel({
                     {effect.kind === "drop-shadow" && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span>거리 / 각도</span>
+                          <span>{bt("거리 / 각도", "Distance / angle")}</span>
                           <div className="flex items-center gap-1">
                             <input
                               type="number"
@@ -272,7 +274,7 @@ export function StudioLayerEffectsStackPanel({
                           </div>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span>흐림 (Blur)</span>
+                          <span>{bt("흐림 (Blur)", "Blur")}</span>
                           <input
                             type="range"
                             min={0}
@@ -288,7 +290,7 @@ export function StudioLayerEffectsStackPanel({
                           <span className="w-8 text-right font-mono">{effect.blur}px</span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span>불투명도</span>
+                          <span>{bt("불투명도", "Opacity")}</span>
                           <input
                             type="range"
                             min={0}
@@ -311,7 +313,7 @@ export function StudioLayerEffectsStackPanel({
                     {effect.kind === "relief" && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span>고도각 (Elevation)</span>
+                          <span>{bt("고도각 (Elevation)", "Elevation")}</span>
                           <input
                             type="range"
                             min={0}
@@ -327,7 +329,7 @@ export function StudioLayerEffectsStackPanel({
                           <span className="w-8 text-right font-mono">{effect.elevationDeg}°</span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span>깊이 (Depth)</span>
+                          <span>{bt("깊이 (Depth)", "Depth")}</span>
                           <input
                             type="range"
                             min={1}
@@ -346,7 +348,7 @@ export function StudioLayerEffectsStackPanel({
                     {effect.kind === "border" && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span>테두리 굵기</span>
+                          <span>{bt("테두리 굵기", "Outline thickness")}</span>
                           <input
                             type="range"
                             min={1}
@@ -362,7 +364,7 @@ export function StudioLayerEffectsStackPanel({
                           <span className="w-8 text-right font-mono">{effect.thickness}px</span>
                         </div>
                         <label className="flex cursor-pointer items-center justify-between gap-2 pt-1">
-                          <span>반투명 가장자리까지 자연스럽게 반영</span>
+                          <span>{bt("반투명 가장자리까지 자연스럽게 반영", "Follow half-transparent edges")}</span>
                           <input
                             type="checkbox"
                             checked={effect.respectTransparency}
@@ -389,9 +391,9 @@ export function StudioLayerEffectsStackPanel({
         className="rounded-lg border border-line/70 bg-panel/60 px-2 py-1 [word-break:keep-all]"
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 hover:text-fg">
-          <span>블렌드 실시간 호버 · 복구 휴지통</span>
+          <span>{bt("블렌드 실시간 호버 · 복구 휴지통", "Blend mode preview · trash")}</span>
           <span className="tabular-nums text-fg-3">
-            {studioLayerBlendModeLabel(blendMode)} · 복구 {removedEffectsTrash.length + deletedTrashEntries.length}
+            {say("{mode} · 복구 {count}", "{mode} · in trash: {count}", { mode: studioBlendModeName(bt, blendMode, studioLayerBlendModeLabel(blendMode)), count: removedEffectsTrash.length + deletedTrashEntries.length })}
           </span>
         </summary>
         <div className="mt-1.5 space-y-2 border-t border-line/50 pt-2">
@@ -412,7 +414,7 @@ export function StudioLayerEffectsStackPanel({
                   onClick={() => onCommitBlendMode?.(opt.id)}
                   className={`min-h-11 rounded border px-2 text-left text-xs ${blendMode === opt.id ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"}`}
                 >
-                  {opt.label}
+                  {studioBlendModeName(bt, opt.id, opt.label)}
                 </button>
               ))}
             </div>
@@ -421,14 +423,14 @@ export function StudioLayerEffectsStackPanel({
             <div className="space-y-1">
               {removedEffectsTrash.map((fx) => (
                 <div key={fx.id} className="flex items-center justify-between gap-2 rounded border border-line/60 bg-card px-2 py-1">
-                  <span className="truncate text-xs text-fg-2">삭제된 효과: {describeRemovedEffect(fx)}</span>
+                  <span className="truncate text-xs text-fg-2">{say("삭제된 효과: {name}", "Deleted effect: {name}", { name: fx.kind === "drop-shadow" ? bt("드롭 섀도 (그림자)", "Drop shadow") : describeEffect(fx, bt) })}</span>
                   <button
                     type="button"
                     onClick={() => handleRestoreEffect(fx.id)}
                     className="inline-flex min-h-11 items-center gap-1 rounded border border-accent/45 bg-accent-soft px-2.5 text-xs font-semibold text-accent"
                   >
                     <RotateCcw className="size-3" aria-hidden="true" />
-                    효과 복구
+                    {bt("효과 복구", "Restore effect")}
                   </button>
                 </div>
               ))}
@@ -442,14 +444,14 @@ export function StudioLayerEffectsStackPanel({
                       className="inline-flex min-h-11 items-center gap-1 rounded border border-accent/45 bg-accent-soft px-2.5 text-xs font-semibold text-accent"
                     >
                       <RotateCcw className="size-3" aria-hidden="true" />
-                      원고 복구
+                      {bt("원고 복구", "Restore layer")}
                     </button>
                   ) : null}
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-fg-3">최근 삭제한 효과나 원고 레이어가 여기에 보관돼요.</p>
+            <p className="text-xs text-fg-3">{bt("최근 삭제한 효과나 원고 레이어가 여기에 보관돼요.", "Recently deleted effects and layers are kept here.")}</p>
           )}
         </div>
       </details>

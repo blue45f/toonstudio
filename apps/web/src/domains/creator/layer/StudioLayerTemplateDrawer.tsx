@@ -16,6 +16,7 @@ import {
   saveLayerTemplateToStorage,
   serializeVectorsToClipboardSvg,
 } from "./studio-layer-template";
+import { layerTemplateInLanguage } from "./studio-layer-template-names";
 
 import type { StudioLayerCompGroupLike, StudioLayerLikeItem } from "./studio-layer-comps";
 import type {
@@ -25,6 +26,7 @@ import type {
 } from "./studio-layer-template";
 import type { ReactElement } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioLayerTemplateDrawerProps {
@@ -50,6 +52,8 @@ export function StudioLayerTemplateDrawer({
   vectorStrokes,
   onApplyLayerTemplate,
 }: StudioLayerTemplateDrawerProps): ReactElement {
+  const bt = useBilingual("studio.layerTemplate");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [layerTemplates, setLayerTemplates] = useState<readonly StudioLayerTemplate[]>(() =>
     listAllLayerTemplates(),
   );
@@ -67,18 +71,18 @@ export function StudioLayerTemplateDrawer({
             opacity: layer.opacity ?? 1,
           }));
     const svgMarkup = serializeVectorsToClipboardSvg(strokesToExport, {
-      title: `레이어 벡터 구조 (${strokesToExport.length}개)`,
+      title: say("레이어 벡터 구조 ({count}개)", "Layer vectors ({count})", { count: strokesToExport.length }),
     });
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(svgMarkup);
-        setStatusMessage(`벡터 선화 SVG를 클립보드에 복사했어요 (${strokesToExport.length}개 획)`);
+        setStatusMessage(say("벡터 선화 SVG를 클립보드에 복사했어요 ({count}개 획)", "Copied the vector line art as SVG (strokes: {count})", { count: strokesToExport.length }));
         return;
       }
     } catch {
       // 클립보드 권한 차단 환경에서는 상태 안내로 폴백한다.
     }
-    setStatusMessage(`벡터 선화 SVG 마크업을 생성했어요 (${svgMarkup.length}자)`);
+    setStatusMessage(say("벡터 선화 SVG 마크업을 생성했어요 ({count}자)", "Made the vector line art SVG ({count} characters)", { count: svgMarkup.length }));
   };
 
   return (
@@ -90,8 +94,8 @@ export function StudioLayerTemplateDrawer({
           STUDIO_FOCUS_RING,
         )}
       >
-        <span>레이어 구조 템플릿</span>
-        <span className="tabular-nums text-xs text-fg-3">{layerTemplates.length}종</span>
+        <span>{bt("레이어 구조 템플릿", "Layer templates")}</span>
+        <span className="tabular-nums text-xs text-fg-3">{say("{count}종", "{count}", { count: layerTemplates.length })}</span>
       </summary>
       <div className="space-y-2 border-t border-line/50 pt-2">
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -100,7 +104,7 @@ export function StudioLayerTemplateDrawer({
             disabled={layers.length === 0}
             onClick={() => {
               const captured = captureLayerStructureAsTemplate({
-                name: `내 구조 (${layers.length}층)`,
+                name: say("내 구조 ({count}층)", "My layers ({count})", { count: layers.length }),
                 groups: (groups ?? []).map((g) => ({
                   id: g.id,
                   name: readGroupName(g),
@@ -115,7 +119,7 @@ export function StudioLayerTemplateDrawer({
               });
               saveLayerTemplateToStorage(captured);
               setLayerTemplates(listAllLayerTemplates());
-              setStatusMessage(`‘${captured.name}’ 템플릿을 등록했어요.`);
+              setStatusMessage(say("‘{name}’ 템플릿을 등록했어요.", "Saved the template “{name}”.", { name: captured.name }));
             }}
             className={cn(
               "flex min-h-11 w-full items-center justify-center rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45",
@@ -123,7 +127,7 @@ export function StudioLayerTemplateDrawer({
               STUDIO_FOCUS_RING,
             )}
           >
-            현재 레이어 구조를 템플릿으로 등록
+            {bt("현재 레이어 구조를 템플릿으로 등록", "Save the current layers as a template")}
           </button>
           <button
             type="button"
@@ -137,7 +141,7 @@ export function StudioLayerTemplateDrawer({
               STUDIO_FOCUS_RING,
             )}
           >
-            벡터 선화 SVG 복사
+            {bt("벡터 선화 SVG 복사", "Copy vector line art as SVG")}
           </button>
         </div>
 
@@ -152,7 +156,7 @@ export function StudioLayerTemplateDrawer({
         ) : null}
 
         <div className="max-h-44 space-y-1.5 overflow-y-auto overscroll-contain">
-          {layerTemplates.map((tpl) => (
+          {layerTemplates.map((template) => layerTemplateInLanguage(bt, template)).map((tpl) => (
             <div
               key={tpl.id}
               className="flex items-center justify-between gap-2 rounded-md border border-line/50 bg-canvas/60 px-2.5 py-1"
@@ -168,8 +172,8 @@ export function StudioLayerTemplateDrawer({
                   onApplyLayerTemplate?.(inst, tpl);
                   setStatusMessage(
                     onApplyLayerTemplate
-                      ? `‘${tpl.name}’ 구조를 페이지에 적용했어요 (${inst.layers.length}개 레이어).`
-                      : `‘${tpl.name}’ 구조를 준비했어요 (${inst.layers.length}개 레이어).`,
+                      ? say("‘{name}’ 구조를 페이지에 적용했어요 ({count}개 레이어).", "Added “{name}” to the page (layers: {count}).", { name: tpl.name, count: inst.layers.length })
+                      : say("‘{name}’ 구조를 준비했어요 ({count}개 레이어).", "“{name}” is ready (layers: {count}).", { name: tpl.name, count: inst.layers.length }),
                   );
                 }}
                 className={cn(
@@ -178,7 +182,7 @@ export function StudioLayerTemplateDrawer({
                   STUDIO_FOCUS_RING,
                 )}
               >
-                적용 ({tpl.layers.length})
+                {say("적용 ({count})", "Apply ({count})", { count: tpl.layers.length })}
               </button>
             </div>
           ))}
