@@ -124,6 +124,9 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "sunset-books",
   ];
   const stageInputs = [
+    // 실제 장소 교체 시험은 해안 신호소와 온실 GLB를 읽고 SHA-256과 원고 배치·카메라를 검증한다.
+    `${asset}3d/environments/coast-v1/coastal_signal_station.glb`,
+    `${asset}3d/environments/glasshouse-v1/botanical_glasshouse.glb`,
     ...heroInputs,
     ...["Erika", "Robert", "Sendagaya_Shibu", "Rose", "Avatar_Orion"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
     // 재킷 파생판은 원본의 썸네일을 공유한다.
@@ -138,7 +141,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 138);
+  assert.equal(stageSet.size, 140);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -285,6 +288,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
     "apps/web/public/assets/virtual-studio/studio-art-v11/unrelated-large.webp",
+    "apps/web/public/assets/3d/environments/coast-v1/unrelated.glb",
+    "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.glb",
     "apps/web/public/assets/3d/environments/bundle-v1/unrelated-large.glb"];
   const unrelatedDocuments = ["docs/third-party/unrelated.md", "docs/adr/9999-unrelated.md", "docs/unrelated/large.bin"];
   try {
