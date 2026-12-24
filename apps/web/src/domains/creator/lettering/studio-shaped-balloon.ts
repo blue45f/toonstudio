@@ -85,21 +85,38 @@ const curve = (from: Point, bend: Point, to: Point): Point[] => [1, 2, 3, 4, 5].
 const circle = (x: number, y: number, radius: number): StudioPathRing =>
   Array.from({ length: 16 }, (_, index): Point => [x + radius * Math.cos((index / 8) * Math.PI), y + radius * Math.sin((index / 8) * Math.PI)]);
 
+/**
+ * 꼬리와 겹칠 가시와 방사선을 통째로 치운 윤곽. 그대로 두면 꼬리 옆에 토막이 남는다. `root`는 꼬리가 나는 가로 자리, `base`는 그 폭이다.
+ * 가시 사이의 골은 남긴다. 골까지 빼면 남은 점을 잇는 곧은 선이 본체를 가로질러 대사 자리를 자른다.
+ */
+function withoutSpikes(ring: StudioPathRing, root: number, base: number): StudioPathRing {
+  const { left, top, width, height } = boundsOf(ring);
+  const wrap = (index: number) => (index + ring.length) % ring.length;
+  const reach = ring.map(([x, y]) => Math.hypot((x - left) / width - 0.5, (y - top) / height - 0.5));
+  const valleys = reach.flatMap((own, index) => (own <= reach[wrap(index - 1)]! && own <= reach[wrap(index + 1)]! ? [index] : []));
+  const mouth = Math.max(top + height / 2, lowestAt(valleys.map((index) => ring[index]!), root));
+  return valleys.flatMap((valley, order) => {
+    const next = valleys[(order + 1) % valleys.length]!;
+    const spike = Array.from({ length: wrap(next - valley) }, (_, step) => wrap(valley + step));
+    const tip = spike.reduce((highest, index) => (reach[index]! > reach[highest]! ? index : highest));
+    const [[x, y], [ax, ay], [bx, by]] = [ring[tip]!, ring[wrap(tip - 1)]!, ring[wrap(tip + 1)]!];
+    const crossesTail = y > mouth && Math.abs(x - root) < base * 0.9;
+    const growsBesideTail = Math.hypot((ax + bx) / 2 - root, (ay + by) / 2 - mouth) < base * 0.7;
+    // 끝점만 빼면 남은 밑동이 넓은 쐐기로 벌어진다.
+    return (crossesTail || growsBesideTail ? [valley] : spike).map((index) => ring[index]!);
+  });
+}
+
 interface DrawnTail { readonly rings: StudioPathRing[]; readonly root: number; readonly base: number; readonly length: number }
 
-/**
- * 본체의 왼쪽 아래에서 화자에게 내려가는 꼬리. 밑동을 본체 가운데까지 넣어 가시 사이의 골에서도 떨어지지 않는다.
- * 본체에 가시나 방사선이 있으면 꼬리 자리의 것을 치운다. 그대로 두면 꼬리 옆에 토막이 남는다.
- */
+/** 본체의 왼쪽 아래에서 화자에게 내려가는 꼬리. 밑동을 본체 가운데까지 넣어 가시 사이의 골에서도 떨어지지 않는다. */
 function drawTail(kind: BalloonTailKind, whole: StudioPathRing, isSpiky: boolean): DrawnTail & { readonly outline: StudioPathRing } {
   const { left, top, bottom, width, height } = boundsOf(whole);
   const root = left + width * 0.36;
   const base = clamp(Math.min(width, height) * (kind === "bolt" ? 0.2 : 0.17), 14, 34);
-  const outline = isSpiky ? whole.filter(([x, y]) => y < (top + bottom) / 2 || Math.abs(x - root) > base * 0.9) : whole;
-  // 옆의 가시보다 아래에서 끝나야 꼬리로 보인다.
-  const nearby = outline.flatMap(([x, y]) => (Math.abs(x - root) < base * 1.6 ? [y] : []));
+  const middle = (top + bottom) / 2;
+  const outline = isSpiky ? withoutSpikes(whole, root, base) : whole;
   const edge = lowestAt(outline, root);
-  const from = Math.max(edge, ...nearby);
   const length = clamp(height * 0.26, 26, 46);
   if (kind === "puffs") {
     const first = clamp(height * 0.085, 9, 14);
@@ -113,9 +130,9 @@ function drawTail(kind: BalloonTailKind, whole: StudioPathRing, isSpiky: boolean
     }
     return { outline, rings, root, base: first * 1.6, length: y + before - edge };
   }
-  const middle = (top + bottom) / 2;
   const [start, end] = [root - base / 2, root + base / 2];
-  const tip: Point = [root - width * 0.07, from + length];
+  // 가장 긴 가시보다도 아래에서 끝나야 꼬리로 보인다.
+  const tip: Point = [root - width * 0.07, Math.max(edge + length, bottom + length * 0.6)];
   const reach = tip[1] - edge;
   // 번개가 꺾이는 자리도 밑동보다 크게 넓어지지 않아야 꼬리 서랍이 꼬리를 뿌리까지 찾는다.
   const sides: Point[] = kind === "bolt"
@@ -141,7 +158,9 @@ export async function shapeBalloon(
   const drawn = tail && drawTail(tail, outline, tail === "bolt" || outline !== body);
   const joined = await joinBalloonRings(drawn ? [drawn.outline, ...drawn.rings] : [outline]);
   if (!joined) return null;
-  const { x, width, height, customShapePoints } = frameBalloonOutline(thinned(joined, MAX_POINTS), body, resolveBubbleFontSize(style.fontSize));
+  // 가시를 치우고 꼬리를 낸 자리에는 글이 들어갈 수 없다.
+  const room = drawn && outline === body ? drawn.outline : body;
+  const { x, width, height, customShapePoints } = frameBalloonOutline(thinned(joined, MAX_POINTS), room, resolveBubbleFontSize(style.fontSize));
   return {
     fill: "#ffffff", textFill: "#111111", ...style, width, height, customShapePoints,
     // 둘레가 정해져 있으므로 대사가 길면 상자를 키우지 않고 글자를 줄인다.

@@ -254,7 +254,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(toolBelt.source).not.toContain('"use no memo"');
   });
 
-  it("preserves all 86 stable handlers including manuscript source insertion", () => {
+  it("preserves all 87 stable handlers including manuscript source insertion", () => {
     const page = moduleShape("../StudioCuttoonEditorHost.tsx");
     const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const handlerNames = propertyNames(
@@ -279,10 +279,11 @@ describe("Studio ToolBelt content module boundary", () => {
     // 83 = 81 + 실제 컷 프레임 삽입과 페이지 대지 크기 적용 핸들러.
     // 85 = 84 + 저장한 스토리 및 3D 이미지 삽입.
     // 86 = 85 + 컷 창에서 고른 컷을 나누는 splitFrameSelected.
+    // 87 = 86 + 감정 말풍선 패널에서 다듬은 모양을 그대로 넣는 addShapedBubble.
     // 개수는 변경을 알아차리게 하는 래칫이고, 계약 본체는 선언된 핸들러와 호스트가 배선한 핸들러가
     // 정확히 같다는 아래 동등 단언이다.
-    expect(handlerNames).toHaveLength(86);
-    expect(wiredHandlerNames).toHaveLength(86);
+    expect(handlerNames).toHaveLength(87);
+    expect(wiredHandlerNames).toHaveLength(87);
     expect(wiredHandlerNames).toEqual(handlerNames);
     expect(handlerNames).toContain("openInspectorRoute");
     expect(handlerNames).toContain("onSavedLocalAsset");
