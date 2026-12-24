@@ -5,7 +5,8 @@ export const DRAWING_ROOTS = [
   "StudioRouter", "StudioMobileEditingDock", "StudioBrushStudio", "StudioInspectorAside", "StudioToolHintBubble", "StudioColorVisionHintPreview",
   "StudioDraftSaveCenter", "StudioDurableSaveIntentPanel", "studio-legacy-editor-adapter", "pages-history-durable-runtime",
   "StudioPageThumbnails", "lowlatency-predictor", "studio-procedural-foley-audio",
-  "StudioDrawingClarityExport", "StudioExportMenuPanel", "StudioPromoHandoffSection", "StudioEnhancedExportMenuPanel",
+  "StudioDrawingClarityExport", "StudioExportMenuPanel", "StudioImageLayerExportSection", "StudioPromoHandoffSection", "StudioEnhancedExportMenuPanel",
+  "RuntimeRecoveryPanel", "worker-engine-client",
   "studio-export", "capture-readiness", "project-file", "release-schedule",
   "publication-analytics", "project-thumbnail", "watermark-preferences-sqlite",
   "studio-skia-document-font-source", "studio-skia-document-export", "studio-unified-preflight-contract",
@@ -39,11 +40,13 @@ export function collectStudioOfflineDrawingUrls(manifest: StudioViteManifest, em
     throw new Error(`Offline drawing root missing or ambiguous: ${name}`);
   });
   const urls = new Set([...roots, ...skiaDrawingEntries(manifest)].flatMap((key) => collectStudioManifestClosure(manifest, key)));
-  // 저장 워커와 WASM은 정적 import 대신 별도 빌드 산출물로 나온다.
+  // 저장·페인트 워커와 WASM은 정적 import 대신 별도 빌드 산출물로 나온다.
+  // 추론·코덱 워커 등 온라인 선택 기능은 여기서 포함하지 않는다.
   for (const file of emittedFiles) {
-    if (/^(?:local-database\.worker-[\w-]+\.js|sqlite3(?:-opfs-async-proxy|-worker1)?-[\w-]+\.(?:js|wasm))$/u.test(file)) urls.add(`/assets/${file}`);
+    if (/^(?:local-database\.worker-[\w-]+\.js|paint\.worker-[\w-]+\.js|sqlite3(?:-opfs-async-proxy|-worker1)?-[\w-]+\.(?:js|wasm))$/u.test(file)) urls.add(`/assets/${file}`);
   }
   if (![...urls].some((url) => /local-database\.worker-/u.test(url))
     || ![...urls].some((url) => /sqlite3-[\w-]+\.wasm$/u.test(url))) throw new Error("Offline storage worker/WASM missing");
+  if (![...urls].some((url) => /paint\.worker-[\w-]+\.js$/u.test(url))) throw new Error("Offline paint worker missing");
   return [...urls].sort((left, right) => left.localeCompare(right));
 }

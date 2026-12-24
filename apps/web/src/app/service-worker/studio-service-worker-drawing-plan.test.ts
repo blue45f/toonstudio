@@ -18,7 +18,7 @@ const manifest: StudioViteManifest = {
   shared: { file: "assets/shared-hash.js", css: ["assets/shared-hash.css"], dynamicImports: ["heavy"] },
   heavy: { file: "assets/unrelated-heavy.js" },
 };
-const files = ["local-database.worker-hash.js", "sqlite3-hash.wasm", "sqlite3-opfs-async-proxy-hash.js", "unrelated-heavy.wasm"];
+const files = ["local-database.worker-hash.js", "sqlite3-hash.wasm", "sqlite3-opfs-async-proxy-hash.js", "paint.worker-hash.js", "codec.worker-hash.js", "inference.worker-hash.js", "unrelated-heavy.wasm"];
 describe("explicit offline drawing pack", () => {
   it("includes the complete static drawing and storage closure without unrelated lazy tools", () => {
     const urls = collectStudioOfflineDrawingUrls(manifest, files);
@@ -36,6 +36,12 @@ describe("explicit offline drawing pack", () => {
     expect(urls).not.toContain("/assets/unrelated-engine.js");
     expect(urls).toContain("/assets/local-database.worker-hash.js");
     expect(urls).toContain("/assets/sqlite3-hash.wasm");
+    expect(urls).toEqual(expect.arrayContaining([
+      "/assets/StudioImageLayerExportSection-hash.js", "/assets/RuntimeRecoveryPanel-hash.js",
+      "/assets/worker-engine-client-hash.js", "/assets/paint.worker-hash.js",
+    ]));
+    expect(urls).not.toContain("/assets/codec.worker-hash.js");
+    expect(urls).not.toContain("/assets/inference.worker-hash.js");
     expect(urls.some((url) => url.includes("unrelated-heavy"))).toBe(false);
     expect(new Set(urls).size).toBe(urls.length);
   });
@@ -97,5 +103,6 @@ describe("explicit offline drawing pack", () => {
   });
   it("requires the native storage worker and WASM", () => {
     expect(() => collectStudioOfflineDrawingUrls(manifest, [])).toThrow(/storage worker/u);
+    expect(() => collectStudioOfflineDrawingUrls(manifest, files.filter((file) => !file.startsWith("paint.worker-")))).toThrow(/paint worker/u);
   });
 });
