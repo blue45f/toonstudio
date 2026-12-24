@@ -132,7 +132,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
             <div className="min-w-0">
               <p className="eyebrow text-fg-2">{frame.text("eyebrow")}</p>
               <h2 id={dialogTitleId} className="mt-1 truncate text-lg font-bold tracking-tight text-fg sm:text-xl">{frame.text(h.cutPaintSession ? "paintTitle" : "title")}</h2>
-              <p id={dialogDescriptionId} className="mt-1 line-clamp-1 text-xs text-fg-3">
+              <p id={dialogDescriptionId} className="mt-1 line-clamp-2 text-xs text-fg-3 sm:line-clamp-1">
                 {h.cutPaintSession ? h.cutPaintSession.entry.name : shownModelName
                   ? frame.text(transparentBackground ? "addsTransparent" : "addsWithBackground", { model: shownModelName })
                   : frame.text("noModel")}
