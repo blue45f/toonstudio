@@ -9,6 +9,7 @@ import {
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 
 import { downloadBlob } from "./export/studio-export";
+import { StudioDialogueImportReview } from "./lettering/StudioDialogueImportReview";
 import { StudioStoryEditorLauncherBar } from "./lettering/StudioStoryEditorLauncherBar";
 import {
   adjacentEditableDialogueItem,
@@ -22,6 +23,7 @@ import {
   type DialogueReplaceScope,
 } from "./lettering/studio-dialogue-batch";
 import { filterDialogueItems } from "./lettering/studio-dialogue-batch-search";
+import { reviewDialogueImport, type PendingDialogueImport } from "./lettering/studio-dialogue-import-review";
 import {
   serializeStudioDialogueInterchange,
   StudioDialogueInterchangeError,
@@ -54,7 +56,7 @@ import type { StudioStoryBible } from "./planning/story-bible";
 
 import { cx } from "@/shared/lib/cx"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
-import { resolveStudioDialogueFdxLossDetail, resolveStudioDialogueInterchangeError, resolveStudioDialogueInterchangeWarning } from "./status-i18n/studio-producer-error-i18n-dialogue";
+import { resolveStudioDialogueInterchangeError, resolveStudioDialogueInterchangeWarning } from "./status-i18n/studio-producer-error-i18n-dialogue";
 
 export type StudioDialogueBatchPanelProps = {
   /** 전체 페이지(요소·그룹 포함) — StudioPage 의 pages 를 그대로 받는다. */
@@ -152,8 +154,8 @@ const INTERCHANGE_FORMATS: readonly {
   id: StudioDialogueInterchangeFormat;
   label: string;
 }[] = [
-  { id: "csv", label: "CSV 번역표" },
-  { id: "tsv", label: "TSV 번역표" },
+  { id: "csv", label: "CSV 대사표" },
+  { id: "tsv", label: "TSV 대사표" },
   { id: "json", label: "JSON 무손실" },
   { id: "fountain", label: "Fountain 대본" },
   { id: "fdx", label: "Final Draft FDX" },
@@ -162,11 +164,6 @@ const INTERCHANGE_FORMATS: readonly {
   { id: "markdown", label: "Markdown" },
   { id: "txt", label: "TXT" },
 ] as const;
-
-interface PendingFdxInterchangeImport {
-  readonly fileName: string;
-  readonly parsed: StudioDialogueInterchangeResult;
-}
 
 function dialogueFormatFromFileName(fileName: string): StudioDialogueInterchangeFormat | null {
   const extension = fileName.toLocaleLowerCase("en-US").split(".").pop();
@@ -268,8 +265,7 @@ export function StudioDialogueBatchPanel({
     text: string;
   } | null>(null);
   const [interchangeBusy, setInterchangeBusy] = useState(false);
-  const [pendingFdxImport, setPendingFdxImport] =
-    useState<PendingFdxInterchangeImport | null>(null);
+  const [pendingImport, setPendingImport] = useState<PendingDialogueImport | null>(null);
   /** Ephemeral action feedback for format / convert (not interchange). */
   const [formatStatus, setFormatStatus] = useState<{
     tone: "good" | "warn";
@@ -315,7 +311,6 @@ export function StudioDialogueBatchPanel({
   const initialFocusDoneRef = useRef(false);
   const readAloudHeadingId = useId();
   const interchangePanelId = useId();
-  const fdxPreviewHeadingId = useId();
 
   // 캔버스에서 대사를 선택한 뒤 열면 바로 편집하고, 그 외에는 기존 찾아바꾸기 진입점을 유지한다.
   useEffect(() => {
@@ -684,14 +679,18 @@ export function StudioDialogueBatchPanel({
       return;
     }
     setInterchangeBusy(true);
-    setPendingFdxImport(null);
+    setPendingImport(null);
     setInterchangeStatus(null);
     try {
       const parsed = await parseStudioDialogueInterchangeFile(format, file);
       if (format === "fdx") {
         if (!parsed.lossPreview) throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewFailed", "FDX 손실 미리보기를 만들지 못해 적용을 중단했어요."));
-        setPendingFdxImport({ fileName: file.name, parsed });
+        setPendingImport({ fileName: file.name, parsed });
         setInterchangeStatus({ tone: "warn", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewNotice", "FDX는 장면·액션 구조를 페이지와 컷으로 바꿔요. 아래 손실 미리보기를 확인한 뒤 적용해 주세요.") });
+      } else if (reviewDialogueImport(pages, parsed.document, interchangeMatchMode).rewrites.length > 0) {
+        // 파일의 글이 말풍선에 있던 글을 대신한다. 원래 말이 사라지므로 먼저 묻는다.
+        setPendingImport({ fileName: file.name, parsed });
+        setInterchangeStatus({ tone: "warn", text: frozenStatus2Text("studio.frozenStatus2.dialogue.importReviewNotice", "아직 원고를 바꾸지 않았어요. 바뀌는 글을 확인해 주세요.") });
       } else {
         await applyParsedInterchange(parsed);
       }
@@ -702,24 +701,24 @@ export function StudioDialogueBatchPanel({
     }
   };
 
-  const confirmPendingFdxImport = async () => {
-    if (!pendingFdxImport || interchangeBusy) return;
+  const confirmPendingImport = async () => {
+    if (!pendingImport || interchangeBusy) return;
     setInterchangeBusy(true);
     setInterchangeStatus(null);
     try {
-      await applyParsedInterchange(pendingFdxImport.parsed);
-      setPendingFdxImport(null);
+      await applyParsedInterchange(pendingImport.parsed);
+      setPendingImport(null);
     } catch (error) {
-      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.fdxApplyFailed", "FDX 대사를 반영하지 못했어요.") });
+      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : pendingImport.parsed.lossPreview ? frozenStatus2Text("studio.frozenStatus2.dialogue.fdxApplyFailed", "FDX 대사를 반영하지 못했어요.") : frozenStatus2Text("studio.frozenStatus2.dialogue.importFailed", "대사 파일을 가져오지 못했어요.") });
     } finally {
       setInterchangeBusy(false);
     }
   };
 
-  const cancelPendingFdxImport = () => {
+  const cancelPendingImport = () => {
     if (interchangeBusy) return;
-    setPendingFdxImport(null);
-    setInterchangeStatus({ tone: "good", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxCancelled", "FDX 가져오기를 취소했어요. 문서는 변경되지 않았어요.") });
+    setInterchangeStatus({ tone: "good", text: pendingImport?.parsed.lossPreview ? frozenStatus2Text("studio.frozenStatus2.dialogue.fdxCancelled", "FDX 가져오기를 취소했어요. 문서는 변경되지 않았어요.") : frozenStatus2Text("studio.frozenStatus2.dialogue.importCancelled", "가져오기를 취소했어요. 원고는 그대로예요.") });
+    setPendingImport(null);
   };
 
   const canPause = playback.status === "playing" || playback.status === "paused";
@@ -837,127 +836,18 @@ export function StudioDialogueBatchPanel({
             </div>
             <p className="text-xs leading-relaxed">
               ID가 있는 JSON/CSV가 가장 정확해요. FDX는 적용 전에 구조가 얼마나 빠지는지 확인하고,
-              SRT와 VTT는 캔버스 좌표가 없어서 순서대로 연결해요.
+              SRT와 VTT는 캔버스 좌표가 없어서 순서대로 연결해요. 가져온 글은 말풍선에 있던 글을
+              대신하므로, 바뀌는 글이 있으면 먼저 보여 드려요.
             </p>
-            {pendingFdxImport?.parsed.lossPreview ? (
-              <section
-                aria-labelledby={fdxPreviewHeadingId}
-                className="space-y-2 rounded-xl border border-warn/40 bg-warn/10 p-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3
-                      id={fdxPreviewHeadingId}
-                      className="text-xs font-bold text-fg"
-                    >
-                      FDX 손실 미리보기
-                    </h3>
-                    <p
-                      className="mt-0.5 truncate text-xs text-fg-3"
-                      title={pendingFdxImport.fileName}
-                    >
-                      {pendingFdxImport.fileName}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-warn/45 bg-panel/70 px-2 py-0.5 text-xs font-semibold text-fg-2">
-                    적용 전 확인
-                  </span>
-                </div>
-
-                <dl className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
-                  {[
-                    ["원본 문단", pendingFdxImport.parsed.lossPreview.sourceParagraphs],
-                    ["가져올 대사", pendingFdxImport.parsed.lossPreview.emittedCues],
-                    ["문맥만 사용", pendingFdxImport.parsed.lossPreview.contextOnlyElements],
-                    ["제외", pendingFdxImport.parsed.lossPreview.droppedElements],
-                  ].map(([label, value]) => (
-                    <div
-                      key={String(label)}
-                      className="rounded-lg border border-line/70 bg-panel/65 px-2 py-1.5"
-                    >
-                      <dt>{label}</dt>
-                      <dd className="mt-0.5 font-bold tabular-nums text-fg">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-
-                {pendingFdxImport.parsed.lossPreview.items.some(
-                  (item) => item.disposition !== "mapped"
-                ) ? (
-                  <div className="max-h-36 space-y-1 overflow-y-auto overscroll-contain rounded-lg border border-line/70 bg-panel/55 p-1.5">
-                    {pendingFdxImport.parsed.lossPreview.items
-                      .filter((item) => item.disposition !== "mapped")
-                      .slice(0, 12)
-                      .map((item) => (
-                        <div
-                          key={`${item.sourceIndex}:${item.sourceType}`}
-                          className="rounded-md px-1.5 py-1 text-xs leading-relaxed text-fg-3"
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={cx(
-                                "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-semibold",
-                                item.disposition === "dropped"
-                                  ? "border-bad/35 bg-bad/10 text-bad"
-                                  : "border-warn/35 bg-warn/10 text-fg-2"
-                              )}
-                            >
-                              {item.disposition === "dropped" ? "제외" : "문맥"}
-                            </span>
-                            <strong className="min-w-0 truncate text-fg-2">
-                              {item.sourceType} · {item.preview}
-                            </strong>
-                          </div>
-                          <p className="mt-0.5 pl-1">{resolveStudioDialogueFdxLossDetail(item.detail)}</p>
-                        </div>
-                      ))}
-                    {pendingFdxImport.parsed.lossPreview.items.filter(
-                      (item) => item.disposition !== "mapped"
-                    ).length > 12 ? (
-                      <p className="px-1.5 py-1 text-xs">
-                        나머지{" "}
-                        {pendingFdxImport.parsed.lossPreview.items.filter(
-                          (item) => item.disposition !== "mapped"
-                        ).length - 12}
-                        개 항목은 요약 수치에 들어 있어요.
-                      </p>
-                    ) : null}
-                  </div>
-                ) : (
-                  <p className="rounded-lg border border-good/35 bg-good/10 px-2 py-1.5 text-xs text-good">
-                    {frozenStatus2Text("studio.frozenStatus2.dialogue.noExcludedParagraphs", "지원 범위 밖에서 제외되는 문단이 없어요.")}
-                  </p>
-                )}
-
-                {pendingFdxImport.parsed.lossPreview.truncated ? (
-                  <p className="text-xs leading-relaxed text-warn">
-                    파일이 너무 커서 상세 목록은 안전 한도에 맞춰 줄였어요. 위 합계에는 전체
-                    분석 결과가 반영돼 있어요.
-                  </p>
-                ) : null}
-
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={cancelPendingFdxImport}
-                    disabled={interchangeBusy}
-                    className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    취소
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void confirmPendingFdxImport()}
-                    disabled={interchangeBusy}
-                    className="min-h-11 rounded-lg bg-accent px-2 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
-                  >
-                    {interchangeBusy ? "적용 중" : "확인하고 적용"}
-                  </button>
-                </div>
-                <p className="text-xs leading-relaxed">
-                  적용하면 문서 기록 하나로 반영되고, 실행 취소 한 번으로 되돌릴 수 있어요.
-                </p>
-              </section>
+            {pendingImport ? (
+              <StudioDialogueImportReview
+                pages={pages}
+                pending={pendingImport}
+                mode={interchangeMatchMode}
+                busy={interchangeBusy}
+                onCancel={cancelPendingImport}
+                onConfirm={() => void confirmPendingImport()}
+              />
             ) : null}
             {interchangeStatus && (
               <p
