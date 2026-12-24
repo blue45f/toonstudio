@@ -1,11 +1,12 @@
 /**
  * Shared ZIP/PNG-compatible CRC-32 core.
  *
- * 여덟 바이트를 한 번에 접는다(slicing-by-8). 표의 k 번째 묶음은 바이트 하나를 넣고 0 을 k 개 더 넣은 레지스터 값이라서,
- * 여덟 자리의 값을 따로 찾아 더하면 한 바이트씩 여덟 번 접은 것과 같다. 원고 저장은 메인 스레드에서 수 MB 를 접는다.
+ * 열여섯 바이트를 한 번에 접는다(slicing-by-16). 표의 k 번째 묶음은 바이트 하나를 넣고 0 을 k 개 더 넣은 레지스터 값이라서,
+ * 열여섯 자리의 값을 따로 찾아 더하면 한 바이트씩 열여섯 번 접은 것과 같다. 그림이 많은 원고는 저장할 때마다 메인 스레드에서
+ * 수백 MB 를 접는다.
  */
 const STUDIO_CRC32_TABLE = (() => {
-  const table = new Int32Array(8 * 256);
+  const table = new Int32Array(16 * 256);
   for (let index = 0; index < 256; index += 1) {
     let value = index;
     for (let bit = 0; bit < 8; bit += 1) {
@@ -42,13 +43,19 @@ export function updateStudioCrc32(
   let crc = state | 0;
   const stop = Math.min(end, bytes.byteLength);
   let index = Math.max(0, start);
-  for (; index + 8 <= stop; index += 8) {
-    const head = crc ^ view.getInt32(index, true);
-    const tail = view.getInt32(index + 4, true);
-    crc = table[0x700 | (head & 0xff)]! ^ table[0x600 | ((head >>> 8) & 0xff)]!
-      ^ table[0x500 | ((head >>> 16) & 0xff)]! ^ table[0x400 | (head >>> 24)]!
-      ^ table[0x300 | (tail & 0xff)]! ^ table[0x200 | ((tail >>> 8) & 0xff)]!
-      ^ table[0x100 | ((tail >>> 16) & 0xff)]! ^ table[tail >>> 24]!;
+  for (; index + 16 <= stop; index += 16) {
+    const a = crc ^ view.getInt32(index, true);
+    const b = view.getInt32(index + 4, true);
+    const c = view.getInt32(index + 8, true);
+    const d = view.getInt32(index + 12, true);
+    crc = table[0xf00 | (a & 0xff)] ^ table[0xe00 | ((a >>> 8) & 0xff)]
+      ^ table[0xd00 | ((a >>> 16) & 0xff)] ^ table[0xc00 | (a >>> 24)]
+      ^ table[0xb00 | (b & 0xff)] ^ table[0xa00 | ((b >>> 8) & 0xff)]
+      ^ table[0x900 | ((b >>> 16) & 0xff)] ^ table[0x800 | (b >>> 24)]
+      ^ table[0x700 | (c & 0xff)] ^ table[0x600 | ((c >>> 8) & 0xff)]
+      ^ table[0x500 | ((c >>> 16) & 0xff)] ^ table[0x400 | (c >>> 24)]
+      ^ table[0x300 | (d & 0xff)] ^ table[0x200 | ((d >>> 8) & 0xff)]
+      ^ table[0x100 | ((d >>> 16) & 0xff)] ^ table[d >>> 24];
   }
   for (; index < stop; index += 1) {
     crc = (crc >>> 8) ^ table[(crc ^ bytes[index]!) & 0xff]!;

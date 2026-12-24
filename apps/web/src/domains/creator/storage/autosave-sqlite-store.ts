@@ -1,10 +1,19 @@
 import {
-  readStudioAutosave, assertStudioAutosaveReaderSupported, StudioAutosaveUnsupportedVersionError,
-  serializeStudioAutosave,
+  assertStudioAutosaveReaderSupported, StudioAutosaveUnsupportedVersionError,
+  parseStudioAutosaveEnvelope,
+  readStudioAutosaveDocument,
+  serializeStudioAutosaveSegments,
   studioAutosaveHasContent,
   type StudioAutosavePayload,
 } from "../studio-autosave";
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
+import {
+  joinStudioJsonSegments,
+  nestStudioJsonSegments,
+  parseStudioJsonSegments,
+  studioJsonSegmentsEqual,
+  type StudioJsonSegments,
+} from "./studio-json-segments";
 
 import type { StudioLocalDatabase } from "../workspace/local-database";
 
@@ -21,6 +30,13 @@ type StudioAutosaveSqliteEnvelope = Readonly<{
   state: "snapshot" | "cleared";
   savedAt: string;
   payload: string | null;
+}>;
+
+/** 기록한 저장본. 그림은 원고와 같은 문자열을 가리키므로 들고 있어도 그림만큼의 자리를 더 쓰지 않는다. */
+type StudioAutosaveSqliteSnapshot = Readonly<{
+  key: string;
+  savedAt: string;
+  payload: StudioJsonSegments;
 }>;
 
 type StudioAutosaveSqliteRecoveryMarker = Readonly<{
@@ -66,32 +82,53 @@ function validSavedAt(value: unknown): value is string {
   );
 }
 
-function encodeEnvelope(
-  state: "snapshot" | "cleared",
-  savedAt: string,
-  payload: StudioAutosavePayload | null,
-): string {
+function assertSavedAt(savedAt: string): void {
   if (!validSavedAt(savedAt)) {
     throw new Error("SQLite 자동저장 시각이 올바르지 않아요.");
   }
-  const envelope: StudioAutosaveSqliteEnvelope = Object.freeze({
-    kind: STUDIO_AUTOSAVE_SQLITE_ENVELOPE_KIND,
-    version: STUDIO_AUTOSAVE_SQLITE_ENVELOPE_VERSION,
-    state,
-    savedAt,
-    payload: payload === null ? null : serializeStudioAutosave(payload),
-  });
-  return JSON.stringify(envelope);
 }
 
-function decodeEnvelope(raw: string, key: string): StudioAutosaveSqliteReadResult {
-  assertStudioAutosaveReaderSupported(raw);
-  let value: unknown;
+function encodeSnapshot({ savedAt, payload }: StudioAutosaveSqliteSnapshot): StudioJsonSegments {
+  return nestStudioJsonSegments({
+    kind: STUDIO_AUTOSAVE_SQLITE_ENVELOPE_KIND,
+    version: STUDIO_AUTOSAVE_SQLITE_ENVELOPE_VERSION,
+    state: "snapshot",
+    savedAt,
+  } satisfies Omit<StudioAutosaveSqliteEnvelope, "payload">, "payload", payload);
+}
+
+function encodeTombstone(savedAt: string): string {
+  assertSavedAt(savedAt);
+  return JSON.stringify({
+    kind: STUDIO_AUTOSAVE_SQLITE_ENVELOPE_KIND,
+    version: STUDIO_AUTOSAVE_SQLITE_ENVELOPE_VERSION,
+    state: "cleared",
+    savedAt,
+    payload: null,
+  } satisfies StudioAutosaveSqliteEnvelope);
+}
+
+/** 봉투에서 꺼낸 원고가 되살릴 수 있는 것인지 확인하고 현재 형식으로 낸다. */
+function restoreSnapshot(document: unknown, savedAt: string): StudioAutosavePayload {
+  const normalized = readStudioAutosaveDocument(document);
+  if (!normalized || !studioAutosaveHasContent(normalized)) {
+    throw new Error("SQLite 자동저장 snapshot에 복구할 Studio 내용이 없어요.");
+  }
+  if (normalized.savedAt !== savedAt) {
+    throw new Error("SQLite 자동저장 envelope와 payload 시각이 서로 맞지 않아요.");
+  }
+  return normalized;
+}
+
+function decodeEnvelope(raw: string): Exclude<StudioAutosaveSqliteReadResult, null> {
+  let parsed: ReturnType<typeof parseStudioAutosaveEnvelope>;
   try {
-    value = JSON.parse(raw) as unknown;
+    parsed = parseStudioAutosaveEnvelope(raw);
   } catch (cause) {
+    if (cause instanceof StudioAutosaveUnsupportedVersionError) throw cause;
     throw new Error("SQLite 자동저장 envelope JSON이 손상됐어요.", { cause });
   }
+  const { value } = parsed;
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("SQLite 자동저장 envelope 형식이 올바르지 않아요.");
   }
@@ -113,20 +150,10 @@ function decodeEnvelope(raw: string, key: string): StudioAutosaveSqliteReadResul
   if (typeof envelope.payload !== "string") {
     throw new Error("SQLite 자동저장 snapshot payload가 없어요.");
   }
-  const normalized = readStudioAutosave(
-    { getItem: (candidate) => (candidate === key ? envelope.payload! : null) },
-    key,
-  )?.payload ?? null;
-  if (!normalized || !studioAutosaveHasContent(normalized)) {
-    throw new Error("SQLite 자동저장 snapshot에 복구할 Studio 내용이 없어요.");
-  }
-  if (normalized.savedAt !== envelope.savedAt) {
-    throw new Error("SQLite 자동저장 envelope와 payload 시각이 서로 맞지 않아요.");
-  }
   return Object.freeze({
     state: "snapshot",
     savedAt: envelope.savedAt,
-    payload: normalized,
+    payload: restoreSnapshot(parsed.document, envelope.savedAt),
   });
 }
 
@@ -144,33 +171,55 @@ async function readLastKnownGood(
     STUDIO_AUTOSAVE_SQLITE_NAMESPACE,
     studioAutosaveSqliteLastKnownGoodKey(key),
   );
-  if (raw === null) return null;
-  const decoded = decodeEnvelope(raw, key);
-  return decoded === null ? null : markRecovered(decoded);
+  return raw === null ? null : markRecovered(decodeEnvelope(raw));
+}
+
+/**
+ * 되살릴 수 있는 저장본인지 읽을 때와 같은 판정으로 본다. 더 최신 앱이 쓴 저장본이면 던진다.
+ * 이 저장소가 쓴 저장본은 조각으로 넘겨받아 그림 글자를 다시 해석하지 않는다.
+ */
+function isRestorable(stored: string | StudioAutosaveSqliteSnapshot): boolean {
+  try {
+    if (typeof stored === "string") decodeEnvelope(stored);
+    else restoreSnapshot(parseStudioJsonSegments(stored.payload), stored.savedAt);
+    return true;
+  } catch (cause) {
+    if (cause instanceof StudioAutosaveUnsupportedVersionError) throw cause;
+    return false;
+  }
 }
 
 async function archiveCurrentEnvelope(
   database: Pick<StudioLocalDatabase, "kvGet" | "kvSet">,
   key: string,
   isCurrent: () => boolean,
+  lineage: {
+    readonly committed: StudioAutosaveSqliteSnapshot | null;
+    /** 복구본을 이 저장소가 확인했거나 직접 쓴 원고. */
+    readonly checkedRecoveryKeys: Set<string>;
+  },
 ): Promise<void> {
   const raw = await database.kvGet(STUDIO_AUTOSAVE_SQLITE_NAMESPACE, key);
   if (!isCurrent()) return;
-  assertStudioAutosaveReaderSupported(raw);
-  assertStudioAutosaveReaderSupported(await database.kvGet(STUDIO_AUTOSAVE_SQLITE_NAMESPACE, studioAutosaveSqliteLastKnownGoodKey(key)));
-  if (raw === null || !isCurrent()) return;
+  // 마지막으로 확정한 글과 한 글자도 다르지 않으면 그 뒤로 다른 기록이 없었다. 이때는 그림까지 다시 해석하지 않는다.
+  const own = raw !== null && lineage.committed?.key === key
+    && studioJsonSegmentsEqual(encodeSnapshot(lineage.committed), raw) ? lineage.committed : null;
+  // Only rotate a fully validated authority row. A corrupt primary must never overwrite the
+  // last-known-good generation that may still be the user's only recoverable draft.
+  const restorable = raw !== null && isRestorable(own ?? raw);
+  if (!own || !lineage.checkedRecoveryKeys.has(key)) {
+    assertStudioAutosaveReaderSupported(await database.kvGet(STUDIO_AUTOSAVE_SQLITE_NAMESPACE, studioAutosaveSqliteLastKnownGoodKey(key)));
+    lineage.checkedRecoveryKeys.add(key);
+  }
+  if (raw === null || !restorable || !isCurrent()) return;
 
   try {
-    // Only rotate a fully validated authority row. A corrupt primary must never overwrite the
-    // last-known-good generation that may still be the user's only recoverable draft.
-    if (decodeEnvelope(raw, key) === null) return;
     await database.kvSet(
       STUDIO_AUTOSAVE_SQLITE_NAMESPACE,
       studioAutosaveSqliteLastKnownGoodKey(key),
       raw,
     );
-  } catch (cause) {
-    if (cause instanceof StudioAutosaveUnsupportedVersionError) throw cause;
+  } catch {
     // The newest primary write is more important than rotating an optional recovery generation.
     // The outer write still reports its own failure through the existing save reliability path.
   }
@@ -189,6 +238,9 @@ export function createStudioAutosaveSqliteStore(
   };
   const mutations = new Map<string, MutationGroup>();
   const unsupportedKeys = new Map<string, StudioAutosaveUnsupportedVersionError>();
+  const checkedRecoveryKeys = new Set<string>();
+  /** 마지막으로 확정한 저장본 하나. 다음 저장이 복구본으로 옮길 때 내용을 다시 해석하지 않으려고 둔다. */
+  let committed: StudioAutosaveSqliteSnapshot | null = null;
 
   function mutate(
     key: string,
@@ -269,7 +321,7 @@ export function createStudioAutosaveSqliteStore(
       const raw = await database.kvGet(STUDIO_AUTOSAVE_SQLITE_NAMESPACE, key);
       try {
         if (raw === null) return await readLastKnownGood(database, key);
-        return decodeEnvelope(raw, key);
+        return decodeEnvelope(raw);
       } catch (primaryCause) {
         if (primaryCause instanceof StudioAutosaveUnsupportedVersionError) { unsupportedKeys.set(key, primaryCause); throw primaryCause; }
         try {
@@ -295,7 +347,11 @@ export function createStudioAutosaveSqliteStore(
       if (!studioAutosaveHasContent(payload)) {
         throw new Error("내용이 없는 Studio 자동저장은 SQLite snapshot으로 기록하지 않아요.");
       }
-      const envelope = encodeEnvelope("snapshot", payload.savedAt, payload);
+      assertSavedAt(payload.savedAt);
+      const snapshot: StudioAutosaveSqliteSnapshot = Object.freeze({
+        key, savedAt: payload.savedAt, payload: serializeStudioAutosaveSegments(payload),
+      });
+      const envelope = joinStudioJsonSegments(encodeSnapshot(snapshot));
       // beforeunload can suspend the recovery-read response before this document submits its
       // newest snapshot. Emergency writes submit the primary without that round trip, retaining
       // the existing recovery generation until a normal write rotates it. Success still requires
@@ -303,16 +359,18 @@ export function createStudioAutosaveSqliteStore(
       return mutate(key, async (isCurrent, commitPrimary) => {
         if (unsupportedKeys.has(key)) throw unsupportedKeys.get(key);
         if (options?.mode !== "emergency") {
-          try { await archiveCurrentEnvelope(database, key, isCurrent); }
+          try { await archiveCurrentEnvelope(database, key, isCurrent, { committed, checkedRecoveryKeys }); }
           catch (cause) { if (cause instanceof StudioAutosaveUnsupportedVersionError) unsupportedKeys.set(key, cause); throw cause; }
         }
         if (!isCurrent()) return;
         await commitPrimary(envelope);
+        if (isCurrent()) committed = snapshot;
       });
     },
 
     async clear(key: string, savedAt = new Date().toISOString()) {
-      const tombstone = encodeEnvelope("cleared", savedAt, null);
+      const tombstone = encodeTombstone(savedAt);
+      committed = null;
       // Commit the recovery tombstone first. If it cannot be made durable, the operation fails
       // while the primary snapshot remains intact; acknowledging success would allow that older
       // recovery generation to resurrect after a later primary-row failure.

@@ -17,7 +17,7 @@ describe("CRC-32", () => {
 
   it("길이와 시작 자리가 어떻든 zlib 과 같은 값을 낸다", () => {
     const whole = bytes(4_200);
-    for (const start of [0, 1, 3, 7, 8, 13]) for (const length of [0, 1, 7, 8, 9, 15, 16, 17, 63, 64, 65, 1_000, 4_096]) {
+    for (const start of [0, 1, 3, 7, 8, 13]) for (const length of [0, 1, 7, 8, 9, 15, 16, 17, 31, 32, 33, 47, 63, 64, 65, 1_000, 4_096]) {
       // 다른 배열의 가운데를 가리키는 보기에서도 같아야 한다.
       const part = whole.subarray(start, start + length);
       expect(calculateStudioCrc32(part), `${start}+${length}`).toBe(crc32(part));

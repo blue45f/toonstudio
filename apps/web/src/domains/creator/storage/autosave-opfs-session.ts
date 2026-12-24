@@ -1,7 +1,6 @@
 import {
-  parseStudioAutosave, assertStudioAutosaveReaderSupported, StudioAutosaveUnsupportedVersionError,
+  assertStudioAutosaveReaderSupported, StudioAutosaveUnsupportedVersionError,
   readStudioAutosave,
-  serializeStudioAutosave,
   studioAutosaveHasContent,
   studioLifecycleAutosaveSidecarKey,
   type StudioAutosavePayload,
@@ -25,7 +24,7 @@ import {
   type StudioOpfsRecoveryScan,
   type StudioOpfsRecoveryWriterLease,
 } from "./opfs-recovery-journal";
-import { sha256HexInBackground, sha256HexPortable } from "../studio-sha256";
+import { sha256HexInBackground } from "../studio-sha256";
 import { StudioAutosaveOperationQueue } from "../live/studio-autosave-operation-queue";
 
 import type {
@@ -33,35 +32,22 @@ import type {
   StudioAutosaveSqliteReadResult,
 } from "./autosave-sqlite-store";
 import {
+  autosaveKeyDigest, decodeStudioAutosaveOpfsEnvelope, encodeStudioAutosaveOpfsEnvelope, MAX_AUTOSAVE_BYTES,
+} from "./autosave-opfs-envelope";
+import {
   studioAutosaveDocumentBusy,
   StudioAutosaveDocumentBusyError,
   StudioAutosaveDurabilityError,
   StudioAutosaveOpfsError,
 } from "./autosave-opfs-error";
 
-export const STUDIO_AUTOSAVE_OPFS_ENVELOPE_KIND =
-  "toonspectrum:studio-autosave-opfs-checkpoint" as const;
-export const STUDIO_AUTOSAVE_OPFS_ENVELOPE_VERSION = 1 as const;
 export const STUDIO_AUTOSAVE_OPFS_ENGINE_VERSION = "studio-autosave-v2" as const;
 
 const AUTOSAVE_PAGE_ID = "document";
 const AUTOSAVE_ROOT_NAME = "toonstudio-studio-autosave-v3";
-const MAX_AUTOSAVE_BYTES = 256 * 1024 * 1024;
 const MAX_AUTOSAVE_JOURNAL_BYTES = 1024 * 1024 * 1024;
 const WRITER_RENEW_WINDOW_MS = 5_000;
-const SHA_256_HEX = /^[a-f0-9]{64}$/u;
-const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder("utf-8", { fatal: true });
-
-type StudioAutosaveOpfsEnvelope = Readonly<{
-  kind: typeof STUDIO_AUTOSAVE_OPFS_ENVELOPE_KIND;
-  version: typeof STUDIO_AUTOSAVE_OPFS_ENVELOPE_VERSION;
-  state: "snapshot" | "cleared";
-  savedAt: string;
-  autosaveKeyDigest: string;
-  payloadDigest: string | null;
-  payload: string | null;
-}>;
 
 export type StudioAutosaveOpfsReadResult =
   | Readonly<{
@@ -190,122 +176,6 @@ interface StudioAutosaveBrowserScope {
   };
 }
 
-function isPlainExactRecord(
-  value: unknown,
-  keys: readonly string[],
-): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) return false;
-  const descriptors = Object.getOwnPropertyDescriptors(value);
-  const ownKeys = Reflect.ownKeys(descriptors);
-  return (
-    ownKeys.length === keys.length
-    && ownKeys.every((key) => typeof key === "string")
-    && keys.every((key) => {
-      const descriptor = descriptors[key];
-      return descriptor !== undefined
-        && descriptor.enumerable
-        && "value" in descriptor
-        && descriptor.get === undefined
-        && descriptor.set === undefined;
-    })
-  );
-}
-
-function validSavedAt(value: unknown): value is string {
-  return (
-    typeof value === "string"
-    && value.length >= 20
-    && value.length <= 64
-    && Number.isFinite(Date.parse(value))
-  );
-}
-
-function autosaveKeyDigest(autosaveKey: string): string {
-  return sha256HexPortable(TEXT_ENCODER.encode(autosaveKey));
-}
-
-async function encodeStudioAutosaveOpfsEnvelope(
-  autosaveKey: string,
-  state: "snapshot" | "cleared",
-  savedAt: string,
-  payload: StudioAutosavePayload | null,
-): Promise<Uint8Array<ArrayBuffer>> {
-  if (!validSavedAt(savedAt)) {
-    throw new StudioAutosaveOpfsError("invalidTimestamp");
-  }
-  const serialized = payload === null ? null : serializeStudioAutosave(payload);
-  const payloadDigest = serialized === null
-    ? null
-    : await sha256HexInBackground(TEXT_ENCODER.encode(serialized));
-  return TEXT_ENCODER.encode(JSON.stringify({
-    kind: STUDIO_AUTOSAVE_OPFS_ENVELOPE_KIND,
-    version: STUDIO_AUTOSAVE_OPFS_ENVELOPE_VERSION,
-    state,
-    savedAt,
-    autosaveKeyDigest: autosaveKeyDigest(autosaveKey),
-    payloadDigest,
-    payload: serialized,
-  } satisfies StudioAutosaveOpfsEnvelope));
-}
-
-function decodeStudioAutosaveOpfsEnvelope(
-  autosaveKey: string,
-  bytes: Uint8Array,
-): StudioAutosaveOpfsEnvelope {
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_AUTOSAVE_BYTES) {
-    throw new StudioAutosaveOpfsError("checkpointTooLarge");
-  }
-  assertStudioAutosaveReaderSupported(TEXT_DECODER.decode(bytes));
-  let value: unknown;
-  try {
-    value = JSON.parse(TEXT_DECODER.decode(bytes));
-  } catch {
-    throw new StudioAutosaveOpfsError("checkpointNotJson");
-  }
-  if (!isPlainExactRecord(value, [
-    "kind",
-    "version",
-    "state",
-    "savedAt",
-    "autosaveKeyDigest",
-    "payloadDigest",
-    "payload",
-  ])) {
-    throw new StudioAutosaveOpfsError("checkpointSchema");
-  }
-  if (
-    value.kind !== STUDIO_AUTOSAVE_OPFS_ENVELOPE_KIND
-    || value.version !== STUDIO_AUTOSAVE_OPFS_ENVELOPE_VERSION
-    || (value.state !== "snapshot" && value.state !== "cleared")
-    || !validSavedAt(value.savedAt)
-    || typeof value.autosaveKeyDigest !== "string"
-    || !SHA_256_HEX.test(value.autosaveKeyDigest)
-    || value.autosaveKeyDigest !== autosaveKeyDigest(autosaveKey)
-  ) {
-    throw new StudioAutosaveOpfsError("checkpointIdentity");
-  }
-  if (value.state === "cleared") {
-    if (value.payload !== null || value.payloadDigest !== null) {
-      throw new StudioAutosaveOpfsError("deletedCheckpointPayload");
-    }
-  } else {
-    if (
-      typeof value.payload !== "string"
-      || typeof value.payloadDigest !== "string"
-      || !SHA_256_HEX.test(value.payloadDigest)
-      || sha256HexPortable(TEXT_ENCODER.encode(value.payload)) !== value.payloadDigest
-    ) {
-      throw new StudioAutosaveOpfsError("payloadIntegrity");
-    }
-    if (!parseStudioAutosave(value.payload)) {
-      throw new StudioAutosaveOpfsError("payloadNotDocument");
-    }
-  }
-  return Object.freeze(value as unknown as StudioAutosaveOpfsEnvelope);
-}
-
 async function collectEntryBytes(
   journal: StudioAutosaveOpfsJournalPort,
   entry: StudioOpfsRecoveryEntry,
@@ -346,6 +216,15 @@ function journalIdentity(autosaveKey: string): StudioOpfsRecoveryJournalIdentity
   });
 }
 
+/** 저널에서 찾은 두 항목이 같은 기록인지. 설명자 CRC 에는 본문 조각마다의 CRC 가 들어 있다. */
+function isSameEntry(left: StudioOpfsRecoveryEntry, right: StudioOpfsRecoveryEntry | null): boolean {
+  return right !== null
+    && left.id === right.id
+    && left.sequence === right.sequence
+    && left.descriptorPath === right.descriptorPath
+    && left.descriptorCrc32 === right.descriptorCrc32;
+}
+
 function latestDocumentEntry(scan: StudioOpfsRecoveryScan): StudioOpfsRecoveryEntry | null {
   let latest: StudioOpfsRecoveryEntry | null = null;
   for (const entry of scan.entries) {
@@ -362,6 +241,8 @@ export class StudioAutosaveOpfsSession {
   readonly #now: () => number;
   readonly #documentLease: StudioAutosaveOpfsSessionOptions["documentLease"];
   #writer: StudioOpfsRecoveryWriterLease | null = null;
+  /** 이 세션이 쓰거나 읽어서 지원하는 판임을 이미 아는 체크포인트. */
+  #supported: StudioOpfsRecoveryEntry | null = null;
   readonly #queue = new StudioAutosaveOperationQueue();
   #disposed = false;
 
@@ -404,32 +285,21 @@ export class StudioAutosaveOpfsSession {
     const scan = await this.#journal.scan({ signal });
     const entry = latestDocumentEntry(scan);
     if (!entry) return null;
-    const envelope = decodeStudioAutosaveOpfsEnvelope(
+    const { state, savedAt, document } = await decodeStudioAutosaveOpfsEnvelope(
       this.#autosaveKey,
       await collectEntryBytes(this.#journal, entry, signal),
     );
-    if (envelope.state === "cleared") {
-      return Object.freeze({
-        state: "cleared",
-        savedAt: envelope.savedAt,
-        sequence: entry.sequence,
-        revision: entry.revision,
-      });
+    this.#supported = entry;
+    if (state === "cleared") {
+      return Object.freeze({ state, savedAt, sequence: entry.sequence, revision: entry.revision });
     }
-    const normalized = readStudioAutosave(
-      {
-        getItem: (candidate) =>
-          candidate === this.#autosaveKey ? envelope.payload : null,
-      },
-      this.#autosaveKey,
-    )?.payload ?? null;
-    if (!normalized || !studioAutosaveHasContent(normalized)) {
+    if (!document || !studioAutosaveHasContent(document)) {
       throw new StudioAutosaveOpfsError("checkpointEmpty");
     }
     return Object.freeze({
       state: "snapshot",
-      savedAt: envelope.savedAt,
-      payload: normalized,
+      savedAt,
+      payload: document,
       sequence: entry.sequence,
       revision: entry.revision,
     });
@@ -448,7 +318,10 @@ export class StudioAutosaveOpfsSession {
     return this.#enqueue(async () => {
       const scan = await this.#journal.scan({ signal });
       const current = latestDocumentEntry(scan);
-      if (current) assertStudioAutosaveReaderSupported(TEXT_DECODER.decode(await collectEntryBytes(this.#journal, current, signal)));
+      // 이 세션이 쓰거나 읽은 항목은 판을 이미 안다. 다른 기록이 끼어들었을 때만 본문을 다시 읽어 확인한다.
+      if (current && !isSameEntry(current, this.#supported)) {
+        assertStudioAutosaveReaderSupported(TEXT_DECODER.decode(await collectEntryBytes(this.#journal, current, signal)));
+      }
       const revision = (current?.revision ?? 0) + 1;
       if (!Number.isSafeInteger(revision) || revision < 1) {
         throw new StudioAutosaveOpfsError("revisionLimit");
@@ -475,6 +348,7 @@ export class StudioAutosaveOpfsSession {
           createdAt: timestamp(savedAt),
           compactThroughSequence: scan.lastSequence,
         }, { signal });
+        this.#supported = entry;
         await this.#journal.evictObsolete(writer, { signal });
         return Object.freeze({
           authority: "opfs-journal",

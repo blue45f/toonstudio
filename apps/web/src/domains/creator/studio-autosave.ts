@@ -30,6 +30,7 @@ import {
   type StudioReferenceBoardDocument,
 } from "./studio-reference-board";
 import { migrateStudioShared3dStageCollectionDocument } from "./contracts/studio-shared-3d-stage-collection-normalize";
+import { joinStudioJsonSegments, stringifyStudioJsonSegments, type StudioJsonSegments } from "./storage/studio-json-segments";
 
 export const LEGACY_STUDIO_AUTOSAVE_KEY = "toonstudio-studio-autosave";
 const STUDIO_AUTOSAVE_PREFIX = "toonstudio-studio-autosave:v12";
@@ -50,7 +51,17 @@ export class StudioAutosaveUnsupportedVersionError extends Error {
 function futureAutosaveVersion(raw: string | null): number | null {
   if (!raw) return null;
   try {
-    const pending: unknown[] = [JSON.parse(raw)];
+    return futureAutosaveVersionIn(JSON.parse(raw));
+  } catch { return null; }
+}
+
+function isDurableAutosaveEnvelope(record: Record<string, unknown>): boolean {
+  return record.kind === "toonspectrum:studio-autosave-sqlite" || record.kind === "toonspectrum:studio-autosave-opfs-checkpoint";
+}
+
+function futureAutosaveVersionIn(root: unknown): number | null {
+  try {
+    const pending: unknown[] = [root];
     while (pending.length > 0) {
       const value = pending.pop();
       if (!value || typeof value !== "object" || Array.isArray(value)) continue;
@@ -59,7 +70,7 @@ function futureAutosaveVersion(raw: string | null): number | null {
         && ((Object.hasOwn(page, "bg3dLtBundles") && !hasStudioBg3dSixPassBundleStateEnvelope(Reflect.get(page, "bg3dLtBundles")))
           || (Array.isArray(Reflect.get(page, "elements")) && (Reflect.get(page, "elements") as unknown[]).some(hasStudioBg3dSixPassImageMarker)
             && !hasStudioSixPassBundleProjectContent([page], null))))) return 5;
-      const durableEnvelope = record.kind === "toonspectrum:studio-autosave-sqlite" || record.kind === "toonspectrum:studio-autosave-opfs-checkpoint";
+      const durableEnvelope = isDurableAutosaveEnvelope(record);
       const maximum = record.kind === "toonstudio-lifecycle-recovery-journal" || durableEnvelope ? 1
         : record.kind === SIX_PASS_AUTOSAVE_KIND ? 4 : record.kind === TAPER_SPACING_AUTOSAVE_KIND ? 3
           : record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND ? 5 : record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND ? 6 : 7;
@@ -78,6 +89,22 @@ function futureAutosaveVersion(raw: string | null): number | null {
 export function assertStudioAutosaveReaderSupported(raw: string | null): void {
   const version = futureAutosaveVersion(raw);
   if (version !== null) throw new StudioAutosaveUnsupportedVersionError(version);
+}
+
+/**
+ * 저장소 봉투와 그 안에 글로 담긴 원고를 한 번씩만 해석한다. 더 최신 앱이 쓴 것이면 `assertStudioAutosaveReaderSupported` 처럼
+ * 거절하고, 봉투가 JSON 이 아니면 해석 오류를 그대로 던진다. 원고를 읽을 수 없으면 `document` 는 null 이다.
+ */
+export function parseStudioAutosaveEnvelope(raw: string): { readonly value: unknown; readonly document: unknown } {
+  const value: unknown = JSON.parse(raw);
+  const record = typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  let document: unknown = null;
+  if (record && isDurableAutosaveEnvelope(record) && typeof record.payload === "string") {
+    try { document = JSON.parse(record.payload); } catch { /* 손상 판정은 각 저장소의 봉투 검사가 담당한다. */ }
+  }
+  const version = futureAutosaveVersionIn(typeof document === "object" && document !== null ? { ...record, payload: document } : value);
+  if (version !== null) throw new StudioAutosaveUnsupportedVersionError(version);
+  return { value, document };
 }
 
 export interface StudioAutosaveStorage {
@@ -296,7 +323,15 @@ export function studioAutosaveKey(input: {
 export function parseStudioAutosave(raw: string | null): StudioAutosavePayload | null {
   if (!raw) return null;
   try {
-    const value: unknown = JSON.parse(raw);
+    return readStudioAutosaveDocument(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+/** 이미 JSON 으로 읽은 복구 문서를 현재 형식으로 맞춘다. 되살릴 수 없는 문서면 null 이다. */
+export function readStudioAutosaveDocument(value: unknown): StudioAutosavePayload | null {
+  try {
     if (!value || typeof value !== "object") return null;
     let record = value as Record<string, unknown>;
     if (record.kind === TAPER_SPACING_AUTOSAVE_KIND || record.kind === SIX_PASS_AUTOSAVE_KIND || record.kind === SIX_PASS_BUNDLE_AUTOSAVE_KIND || record.kind === LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND || record.kind === AUTHORING_GEOMETRY_AUTOSAVE_KIND) {
@@ -438,10 +473,15 @@ function normalizedStudioAutosavePayload(payload: StudioAutosavePayload) {
 }
 
 export function serializeStudioAutosave(payload: StudioAutosavePayload): string {
+  return joinStudioJsonSegments(serializeStudioAutosaveSegments(payload));
+}
+
+/** 저장소가 바이트나 봉투로 바로 옮겨 담도록 조각으로 낸다. 이은 글은 `serializeStudioAutosave` 와 같다. */
+export function serializeStudioAutosaveSegments(payload: StudioAutosavePayload): StudioJsonSegments {
   const safePayload = normalizedStudioAutosavePayload(payload);
   // Historical recovery readers ignore a top-level version, but require pagesList. Keep new
   // brush snapshots behind an envelope they cannot silently interpret as an old drawing.
-  return JSON.stringify(safePayload.version === 7
+  return stringifyStudioJsonSegments(safePayload.version === 7
     ? { kind: AUTHORING_GEOMETRY_AUTOSAVE_KIND, version: 7, payload: safePayload }
     : safePayload.version === 6
     ? { kind: LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND, version: 6, payload: safePayload }
