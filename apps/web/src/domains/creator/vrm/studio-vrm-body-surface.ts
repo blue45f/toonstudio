@@ -289,38 +289,60 @@ export function lowestStudioVrmBodyPointsInPose(vrm: VRM, posed: VRM): ReadonlyM
   return lowest;
 }
 
+type VisitTriangle = (a: Vector3, b: Vector3, c: Vector3) => void;
+
 /**
- * `posed`의 자세에서 `parts`의 살갗을 이루는 삼각형을 하나씩 돌려 본다. 꼭짓점은 장면 좌표이고, `space`를 주면 그 좌표로 옮긴다.
- * 이웃 삼각형이 꼭짓점을 함께 쓰므로 받은 점을 고치지 않는다.
+ * `parts`의 살갗을 이루는 삼각형을 자세마다 하나씩 돌려 보는 함수. 어느 정점이 그 부위인지는 만들 때 한 번만 고른다.
+ * 꼭짓점은 장면 좌표이고, `space`를 주면 그 좌표로 옮긴다. 이웃 삼각형이 꼭짓점을 함께 쓰므로 받은 점을 고치지 않는다.
  */
-export function visitStudioVrmTrianglesInPose(
+export function createStudioVrmTriangles(
   vrm: VRM,
-  posed: VRM,
   parts: ReadonlySet<VRMHumanBoneName>,
-  visit: (a: Vector3, b: Vector3, c: Vector3) => void,
-  space?: Matrix4,
-): void {
-  const place = createPosedVertices(vrm, posed);
+): (posed: VRM, visit: VisitTriangle, space?: Matrix4) => void {
   const { resolve } = createPartResolver(vrm);
-  for (const [mesh, { index, attributes: { position, skinIndex, skinWeight } }] of surfaceOf(vrm).drawn) {
-    if (!(mesh instanceof SkinnedMesh) || !position || !skinIndex || !skinWeight) continue;
+  const skins = surfaceOf(vrm).drawn.flatMap(([mesh, { index, attributes: { position, skinIndex, skinWeight } }]) => {
+    if (!(mesh instanceof SkinnedMesh) || !position || !skinIndex || !skinWeight) return [];
     const isWanted = mesh.skeleton.bones.map((bone) => {
       const part = resolve(bone);
       return part !== null && parts.has(part);
     });
-    const corners: (Vector3 | undefined)[] = [];
+    const vertices: number[] = [];
+    const orders = new Int32Array(position.count).fill(-1);
     visitStudioBg3dDrawnVertices(mesh, (vertex) => {
-      if (!isWanted[skinIndex.getComponent(vertex, heaviestSlot(skinWeight, vertex))]) return;
-      const corner = corners[vertex] = place(mesh, vertex, new Vector3());
-      if (space) corner.applyMatrix4(space);
+      if (isWanted[skinIndex.getComponent(vertex, heaviestSlot(skinWeight, vertex))]) orders[vertex] = vertices.push(vertex) - 1;
     });
-    for (let offset = 0; offset + 2 < (index?.count ?? position.count); offset += 3) {
-      const a = corners[index ? index.getX(offset) : offset];
-      const b = corners[index ? index.getX(offset + 1) : offset + 1];
-      const c = corners[index ? index.getX(offset + 2) : offset + 2];
-      if (a && b && c) visit(a, b, c);
+    const triangles: number[] = [];
+    if (vertices.length > 0) for (let offset = 0; offset + 2 < (index?.count ?? position.count); offset += 3) {
+      const a = orders[index ? index.getX(offset) : offset]!;
+      const b = orders[index ? index.getX(offset + 1) : offset + 1]!;
+      const c = orders[index ? index.getX(offset + 2) : offset + 2]!;
+      if (a >= 0 && b >= 0 && c >= 0) triangles.push(a, b, c);
     }
-  }
+    return [{ mesh, vertices, triangles }];
+  });
+  return (posed, visit, space) => {
+    const place = createPosedVertices(vrm, posed);
+    for (const { mesh, vertices, triangles } of skins) {
+      const corners = vertices.map((vertex) => {
+        const corner = place(mesh, vertex, new Vector3());
+        return space ? corner.applyMatrix4(space) : corner;
+      });
+      for (let offset = 0; offset < triangles.length; offset += 3) {
+        visit(corners[triangles[offset]!]!, corners[triangles[offset + 1]!]!, corners[triangles[offset + 2]!]!);
+      }
+    }
+  };
+}
+
+/** `posed`의 자세에서 `parts`의 살갗을 이루는 삼각형을 하나씩 돌려 본다. */
+export function visitStudioVrmTrianglesInPose(
+  vrm: VRM,
+  posed: VRM,
+  parts: ReadonlySet<VRMHumanBoneName>,
+  visit: VisitTriangle,
+  space?: Matrix4,
+): void {
+  createStudioVrmTriangles(vrm, parts)(posed, visit, space);
 }
 
 /** 앞(+Z)에서 볼 때 (x, y) 자리에 놓인 삼각형 면의 z. 그 자리가 삼각형 밖이면 null이다. */

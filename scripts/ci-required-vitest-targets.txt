@@ -1196,6 +1196,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hand-on-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-hand-on-body.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-hand-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts

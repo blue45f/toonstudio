@@ -53,6 +53,7 @@ import { studioVrmThumbFromReference, studioVrmThumbToReference } from "./studio
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import type { StudioVrmHandOnBody } from "./studio-vrm-hand-on-body";
+import type { StudioVrmHandRest } from "./studio-vrm-hand-rest";
 import type { StudioVrmHandsTogether } from "./studio-vrm-hands-together";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
@@ -81,6 +82,8 @@ export type PosePreset = {
   handsTogether?: StudioVrmHandsTogether;
   /** 손을 얼굴 · 가슴 · 팔에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
   handsOnBody?: readonly StudioVrmHandOnBody[];
+  /** 손을 몸에 얹는 자세. 고를 때 적힌 자리에서 손이 살갗을 뚫거나 뜨지 않게만 옮긴다. */
+  handsRest?: readonly StudioVrmHandRest[];
   bones: PoseBoneMap;
 };
 
@@ -417,6 +420,7 @@ export const POSE_PRESETS: PosePreset[] = [
       rightLowerArm: aim(-0.87, 0.13, 0.47),
       rightHand: rotate([d(-15), d(4), d(60)]),
     }),
+    handsRest: [{ hand: "leftHand", on: "arm" }, { hand: "rightHand", on: "arm" }],
   },
   {
     id: "shock",
@@ -659,6 +663,7 @@ export const POSE_PRESETS: PosePreset[] = [
       rightLowerArm: aim(-0.93, 0.22, 0.28),
       rightHand: rotate([d(9), d(14), d(38)]),
     }),
+    handsRest: [{ hand: "rightHand", on: "arm" }, { hand: "leftHand", on: "arm" }],
   },
   {
     id: "run2",

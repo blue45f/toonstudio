@@ -6,9 +6,9 @@ import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
 /**
  * 손을 대는 몸의 자리. 눈썹 끝과 귀는 대는 손과 같은 쪽, 가슴은 앞가슴에서 반대쪽으로 조금 치우친 곳이다. 위팔과 팔꿈치는 반대쪽
- * 팔의 앞면으로, 위팔은 한가운데이고 팔꿈치는 바로 위다.
+ * 팔의 앞면으로, 위팔은 한가운데이고 팔꿈치는 바로 위다. 무릎은 대는 손과 같은 쪽이다.
  */
-export type StudioVrmBodySpot = "chin" | "mouth" | "brow" | "ear" | "chest" | "upperArm" | "elbow";
+export type StudioVrmBodySpot = "chin" | "mouth" | "brow" | "ear" | "chest" | "upperArm" | "elbow" | "knee";
 
 type Triangle = readonly [Vector3, Vector3, Vector3];
 
@@ -44,11 +44,29 @@ function findChin(triangles: readonly Triangle[], middle: number): { readonly ch
   return chin && { chin, top };
 }
 
+const jointAt = (posed: VRM, bone: VRMHumanBoneName) => posed.humanoid.getNormalizedBoneNode(bone)!.getWorldPosition(new Vector3());
+
+/** 위팔에 수직이면서 가장 앞을 보는 쪽. */
+function frontOfArm(posed: VRM, arm: "left" | "right"): Vector3 {
+  const down = jointAt(posed, `${arm}LowerArm`).sub(jointAt(posed, `${arm}UpperArm`)).normalize();
+  return new Vector3(0, 0, 1).addScaledVector(down, -down.z).normalize();
+}
+
+/** 접은 무릎이 튀어나온 쪽. 허벅지와 정강이가 무릎에서 만나며 벌린 각의 바깥쪽 한가운데다. */
+function outOfKnee(posed: VRM, leg: "left" | "right"): Vector3 {
+  const [hip, knee, ankle] = [jointAt(posed, `${leg}UpperLeg`), jointAt(posed, `${leg}LowerLeg`), jointAt(posed, `${leg}Foot`)];
+  return knee.clone().sub(hip).normalize().add(knee.sub(ankle).normalize()).normalize();
+}
+
+/** 앞(+Z)을 보던 얼굴이 지금 보는 쪽으로 돌아간 회전. */
+const turnOfFace = (posed: VRM) => (
+  posed.humanoid.getNormalizedBoneNode("head")!.getWorldQuaternion(new Quaternion()).multiply(posed.scene.getWorldQuaternion(new Quaternion()).invert())
+);
+
 function findFaceSpot(vrm: VRM, posed: VRM, spot: "chin" | "mouth" | "brow" | "ear", side: 1 | -1): Vector3 | null {
   const head = posed.humanoid.getNormalizedBoneNode("head")!;
   // 고개를 어떻게 돌렸든 얼굴이 앞(+Z)을 보는 좌표로 옮겨 찾는다.
-  const turn = head.getWorldQuaternion(new Quaternion()).multiply(posed.scene.getWorldQuaternion(new Quaternion()).invert());
-  const toWorld = new Matrix4().makeRotationFromQuaternion(turn).setPosition(head.getWorldPosition(new Vector3()));
+  const toWorld = new Matrix4().makeRotationFromQuaternion(turnOfFace(posed)).setPosition(head.getWorldPosition(new Vector3()));
   const toFace = toWorld.clone().invert();
   const triangles: Triangle[] = [];
   visitStudioVrmTrianglesInPose(vrm, posed, HEAD, (a, b, c) => { triangles.push([a, b, c]); }, toFace);
@@ -83,11 +101,18 @@ function findFaceSpot(vrm: VRM, posed: VRM, spot: "chin" | "mouth" | "brow" | "e
 function findChestSpot(vrm: VRM, posed: VRM, side: 1 | -1): Vector3 | null {
   const at = (bone: VRMHumanBoneName) => posed.humanoid.getNormalizedBoneNode(bone)?.getWorldPosition(new Vector3());
   const [left, right] = [at("leftUpperArm")!, at("rightUpperArm")!];
-  const low = (at("upperChest") ?? at("chest") ?? at("spine")!).y;
+  const low = at("upperChest") ?? at("chest") ?? at("spine")!;
   const triangles: Triangle[] = [];
   visitStudioVrmTrianglesInPose(vrm, posed, STUDIO_VRM_TORSO, (a, b, c) => { triangles.push([a, b, c]); });
   const shoulders = (left.y + right.y) / 2;
-  return frontmost(triangles, (left.x + right.x) / 2 - side * Math.abs(left.x - right.x) * 0.1, low + (shoulders - low) * 0.45);
+  const x = (left.x + right.x) / 2 - side * Math.abs(left.x - right.x) * 0.1;
+  const hips = at("hips")!.y;
+  // 머리가 가슴 앞을 덮은 캐릭터는 그 높이에 앞가슴이 없고 등만 있다. 가슴 뼈보다 앞에 살갗이 나올 때까지 내려간다.
+  for (let y = low.y + (shoulders - low.y) * 0.45; y > hips; y -= (shoulders - hips) * 0.05) {
+    const skin = frontmost(triangles, x, y);
+    if (skin && skin.z > low.z) return skin;
+  }
+  return null;
 }
 
 /**
@@ -95,15 +120,22 @@ function findChestSpot(vrm: VRM, posed: VRM, side: 1 | -1): Vector3 | null {
  * 캐릭터가 있어 함께 본다.
  */
 function findArmSpot(vrm: VRM, posed: VRM, arm: "left" | "right", along: number): Vector3 | null {
-  const at = (bone: VRMHumanBoneName) => posed.humanoid.getNormalizedBoneNode(bone)!.getWorldPosition(new Vector3());
-  const [shoulder, elbow] = [at(`${arm}UpperArm`), at(`${arm}LowerArm`)];
-  const down = elbow.clone().sub(shoulder).normalize();
+  const [shoulder, elbow] = [jointAt(posed, `${arm}UpperArm`), jointAt(posed, `${arm}LowerArm`)];
   // 팔을 세로로 세우고 그 팔의 앞면이 앞(+Z)을 보는 좌표로 옮겨 찾는다.
-  const front = new Vector3(0, 0, 1).addScaledVector(down, -down.z).normalize();
+  const front = frontOfArm(posed, arm);
+  const down = elbow.clone().sub(shoulder).normalize();
   const toWorld = new Matrix4().makeBasis(down.clone().cross(front), down, front).setPosition(shoulder.lerp(elbow, along));
   const parts = new Set<VRMHumanBoneName>([`${arm}Shoulder`, `${arm}UpperArm`, `${arm}LowerArm`]);
   const triangles: Triangle[] = [];
   visitStudioVrmTrianglesInPose(vrm, posed, parts, (a, b, c) => { triangles.push([a, b, c]); }, toWorld.clone().invert());
+  return frontmost(triangles, 0, 0)?.applyMatrix4(toWorld) ?? null;
+}
+
+function findKneeSpot(vrm: VRM, posed: VRM, leg: "left" | "right"): Vector3 | null {
+  const toWorld = new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), outOfKnee(posed, leg)))
+    .setPosition(jointAt(posed, `${leg}LowerLeg`));
+  const triangles: Triangle[] = [];
+  visitStudioVrmTrianglesInPose(vrm, posed, new Set<VRMHumanBoneName>([`${leg}UpperLeg`, `${leg}LowerLeg`]), (a, b, c) => { triangles.push([a, b, c]); }, toWorld.clone().invert());
   return frontmost(triangles, 0, 0)?.applyMatrix4(toWorld) ?? null;
 }
 
@@ -116,6 +148,19 @@ export function findStudioVrmBodySpotInPose(
 ): Vector3 | null {
   const side = hand === "leftHand" ? 1 : -1;
   if (spot === "chest") return findChestSpot(vrm, posed, side);
+  if (spot === "knee") return findKneeSpot(vrm, posed, side === 1 ? "left" : "right");
   if (spot === "upperArm" || spot === "elbow") return findArmSpot(vrm, posed, side === 1 ? "right" : "left", spot === "elbow" ? 0.9 : 0.5);
   return findFaceSpot(vrm, posed, spot, side);
+}
+
+/** 손을 얹거나 기대는 몸. 팔은 손의 반대쪽, 무릎은 같은 쪽이다. */
+export type StudioVrmHandSupport = "arm" | "chest" | "knee" | "head";
+
+/** 그 몸의 앞면이 바라보는 쪽(장면 좌표). 얹은 손은 이쪽에 있다. */
+export function studioVrmHandSupportFront(posed: VRM, support: StudioVrmHandSupport, hand: "leftHand" | "rightHand"): Vector3 {
+  const [side, other] = hand === "leftHand" ? ["left", "right"] as const : ["right", "left"] as const;
+  if (support === "knee") return outOfKnee(posed, side);
+  if (support === "arm") return frontOfArm(posed, other);
+  const front = new Vector3(0, 0, 1);
+  return support === "chest" ? front : front.applyQuaternion(turnOfFace(posed));
 }

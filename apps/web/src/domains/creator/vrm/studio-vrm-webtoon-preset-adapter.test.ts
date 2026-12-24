@@ -119,6 +119,8 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
 
   it("어깨너비가 달라도 두 손의 좌우 자리는 데생 인형과 같다", () => {
     const different = ADVANCED_WEBTOON_POSES.flatMap(({ id }) => {
+      // 엎드린 머리를 받치는 두 손은 어깨너비가 아니라 머리 크기를 따라 벌어진다.
+      if (id === "sitting-desk-slump") return [];
       const frames = computeStudioMannequinJointFrames(MANNEQUIN, convertWebtoonPresetToMannequinPose(preset(id)));
       wear(id);
       const [wanted, shown] = [handsAside((joint) => new Vector3(...frames.get(joint)!.position)), handsAside(at)];
