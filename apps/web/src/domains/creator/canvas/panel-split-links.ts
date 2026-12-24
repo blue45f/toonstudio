@@ -9,6 +9,7 @@ import { studioDrawReach } from "../brush/studio-draw-paint-bounds";
 import { remapStudioAutoColorLayerPairCopies } from "../contracts/studio-auto-color-layer-pair-copy";
 import { remapStudioBg3dLtCopiedBundles } from "../contracts/studio-bg3d-lt-copy-remap";
 import { studioElementClipTree } from "../layer/studio-clip-base";
+import { studioBubbleBody, studioBubblePartBox } from "../lettering/studio-bubble-body";
 import { readStudioPageLayout, type StudioShownBox } from "../page/studio-page-layout";
 import { studioBg3dSixPassCopyUnavailableReason } from "../studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard";
 import { createStudioPanelResolver, elBounds, elementPointOnPage } from "../workspace/element-geometry";
@@ -17,7 +18,6 @@ import { copyStudioSmartShapeSnapshot } from "../workspace/smart-shape-copy";
 import { frameAbsolutePolygon, type FrameShape } from "./panel-split";
 import { clipStudioElementTo, findsCutByPlace, unclipStudioElement } from "./studio-keep-clips";
 
-import type { BubbleTailDirection } from "../lettering/studio-bubble-path";
 import type { PageState } from "../project/page-state";
 import type { DrawEl, El, FrameEl } from "../studio-element-model";
 
@@ -103,16 +103,18 @@ function touchesPanel(element: Exclude<El, { type: "adjustment" }>, panel: Frame
 type WordsEl = Extract<El, { type: "bubble" | "text" | "sticker" }>;
 const isWords = (element: El): element is WordsEl => element.type === "bubble" || element.type === "text" || element.type === "sticker";
 
-/** 말풍선의 꼬리와 뾰족한 테두리까지 넣은 칸. 작게 잡으면 새 컷 선에 잘리므로 가장 길 때로 잡는다. */
-function withTails(words: WordsEl, body: StudioShownBox): StudioShownBox {
-  if (words.type !== "bubble") return body;
-  const { width, height, rotation, variant, tail, tailDirection = "bottom", tailHeight = 30, extraTails = [] } = words, short = Math.min(width, height);
-  const length = tail === "none" ? 0 : variant === "thought" ? Math.max(24, tailHeight * 2) : Math.max(short * 0.12, Math.min(Math.max(8, tailHeight), short * 0.3));
-  const edge = variant === "shout" || variant === "angry" ? Math.max(width, height) * 0.2 : 2;
-  // 돌린 말풍선의 꼬리는 어느 쪽으로도 나올 수 있다.
-  const out = (side: BubbleTailDirection): number =>
-    Math.max(edge, ...[{ direction: tailDirection, length }, ...extraTails].flatMap((spec) => (rotation || spec.direction === side ? [spec.length] : [])));
-  return { left: body.left - out("left"), top: body.top - out("top"), right: body.right + out("right"), bottom: body.bottom + out("bottom") };
+/** 말풍선이 그려지는 칸의 네 모서리. 꼬리와 뾰족한 테두리, 직접 그린 윤곽까지 든다. 글자와 스티커는 재어 둔 칸 그대로다. */
+function drawnCorners(words: WordsEl, body: StudioShownBox): readonly Spot[] {
+  if (words.type !== "bubble") return cornersOf(body);
+  const boxes = studioBubbleBody(words, "classic").map((part) => {
+    const { x, y, width, height } = studioBubblePartBox(part), edge = part.strokeWidth / 2;
+    return { left: x - edge, top: y - edge, right: x + width + edge, bottom: y + height + edge };
+  });
+  const box = {
+    left: Math.min(...boxes.map(({ left }) => left)), top: Math.min(...boxes.map(({ top }) => top)),
+    right: Math.max(...boxes.map(({ right }) => right)), bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+  };
+  return cornersOf(box).map(([left, top]) => { const { x, y } = elementPointOnPage(words, left, top); return [x, y]; });
 }
 
 export interface StudioPanelSplit {
@@ -159,7 +161,7 @@ export function replaceStudioSplitPanel({ page, panelId, first, second, makeId }
   const homeOf = (words: WordsEl): Half | null => {
     const body = paintedBox(words);
     if (!panel || !body) return nearest(words);
-    const seen = sharedOutline(cornersOf(withTails(words, body)), panel);
+    const seen = sharedOutline(drawnCorners(words, body), panel);
     const home = halves.findIndex((half) => seen.every(([x, y]) => distanceToPanel(x, y, half) <= 1));
     if (home === 0 || home === 1) return home;
     return cornersOf(body).every(([x, y]) => distanceToPanel(x, y, panel) <= 1) ? null : nearest(words);

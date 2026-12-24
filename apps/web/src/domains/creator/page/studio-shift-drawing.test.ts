@@ -336,6 +336,12 @@ describe("세로 여백 빼기", () => {
     expect(remove(elements, 1102, 98)).toMatchObject({ ok: true, canvasH: H - 98 });
   });
 
+  it("직접 그린 말풍선은 대사 칸 밖으로 뻗은 윤곽까지 막는다", () => {
+    const drawn = bubble("drawn", 850, { customShapePoints: [0, 0, 120, 0, 120, 80, 60, 240, 0, 80] } as Partial<El>);
+    expect(ids(remove([drawn], 960, 100).blockers)).toEqual(["drawn"]);
+    expect(ids(insert([drawn], 960, 300).crossing)).toEqual(["drawn"]);
+  });
+
   it("컷에 잘려 보이지 않는 부분은 막지 않고, 자르지 않는 그림은 넘친 만큼 막는다", () => {
     const spilled = image("spilled", 300, 900);
     expect(remove([top, bottom, spilled], 850, 400)).toMatchObject({ ok: true });

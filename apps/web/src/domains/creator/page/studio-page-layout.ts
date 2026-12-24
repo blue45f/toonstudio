@@ -13,7 +13,7 @@ import { BUBBLE_TEXT_MEASURER, verticalBlockAlign, verticalTextLayout } from "..
 import { studioTextLines } from "../lettering/studio-element-lines";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { isStudioLiveAdjustment } from "../live/live-adjustment";
-import { elBounds, elementPointOnPage, panelContainingBounds } from "../workspace/element-geometry";
+import { elBounds, elementPointOnPage, panelContainingBounds, visibleElBounds } from "../workspace/element-geometry";
 
 import type { LayerGroup } from "../layer/layers";
 import type { El, FrameEl, ImageEl, TextEl } from "../studio-element-model";
@@ -33,7 +33,7 @@ export type StudioImageInk = StudioShownBox;
 export const STUDIO_PAGE_EDGE = 2;
 
 export interface StudioPageLayout {
-  /** 컷에 잘리기 전에 그려지는 칸. 말풍선은 몸통만 든다. */
+  /** 컷에 잘리기 전에 그려지는 칸. 말풍선은 꼬리를 뺀 몸통이고, 직접 그린 말풍선은 그린 윤곽이다. */
   readonly paintedBox: (element: El) => StudioShownBox | null;
   /** 눈에 보이는 칸. 자기 그림이 없는 보정 레이어와, 컷 밖에 있어 모두 잘린 요소는 null이다. */
   readonly shownBox: (element: El) => StudioShownBox | null;
@@ -121,8 +121,12 @@ function localBox(element: Exclude<El, { type: "draw" | "adjustment" }>, ink: St
     const widths = element.text.split("\n").map((line) => BUBBLE_TEXT_MEASURER.measureWidth(line, element.fontSize, "Arial", "normal"));
     return { left: 0, top: 0, right: Math.max(element.fontSize, ...widths), bottom: element.fontSize * widths.length };
   }
+  if (element.type !== "image" || !ink) {
+    // 직접 그린 말풍선의 윤곽은 대사 칸 밖으로도 뻗는다.
+    const { x, y, w, h } = visibleElBounds(element), left = x - element.x, top = y - element.y;
+    return { left, top, right: left + w, bottom: top + h };
+  }
   const { width, height } = element;
-  if (element.type !== "image" || !ink) return { left: 0, top: 0, right: width, bottom: height };
   const [left, right] = element.flipped ? [1 - ink.right, 1 - ink.left] : [ink.left, ink.right];
   const [top, bottom] = element.flippedY ? [1 - ink.bottom, 1 - ink.top] : [ink.top, ink.bottom];
   return { left: left * width, top: top * height, right: right * width, bottom: bottom * height };

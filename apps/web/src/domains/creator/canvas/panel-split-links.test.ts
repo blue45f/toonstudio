@@ -167,9 +167,16 @@ describe("컷에 담겨 있던 그림", () => {
       const lines = { id: "lines", name: "lines", type: "text", text: "하나\n둘\n셋", x: 20, y: 40, width: 100, fontSize: 24, fill: "#111", rotation: 0 } as El;
       const next = splitByRatio([
         panel, say("tail", 35, 45), say("no-tail", 35, 45, { tail: "none" }), say("up", 115, 45), say("up-tail", 115, 45, { tailDirection: "top" }), say("second-tail", 35, 45, { tail: "none", extraTails: [{ direction: "bottom", ratio: 0.5, length: 40, base: 12, side: "center" }] }),
-        say("spikes", 20, 65, { variant: "shout", tail: "none" }), lines,
+        say("dots", 20, 45, { variant: "thought" }), say("spikes", 20, 65, { variant: "shout", tail: "none" }), lines,
       ]) ?? [];
-      expect(seenIn(next)).toEqual(["tail@0", "no-tail@1", "up@2", "up-tail@0", "second-tail@0", "spikes@0", "lines@0"]);
+      // 뾰족한 말풍선의 끝은 말풍선 칸을 넘지 않으므로 그 컷에 담긴다.
+      expect(seenIn(next)).toEqual(["tail@0", "no-tail@1", "up@2", "up-tail@0", "second-tail@0", "dots@0", "spikes@1", "lines@0"]);
+    });
+
+    it("직접 그린 말풍선은 그린 윤곽으로 본다. 새 컷 선을 넘으면 자르지 않고, 넘지 않으면 꺼진 꼬리나 큰 꼬리 값과 상관없이 컷에 담는다", () => {
+      const outline = [0, 0, 80, 0, 80, 45], reaching = [...outline, 40, 70, 0, 45], within = [...outline, 0, 45];
+      const next = splitByRatio([panel, say("reaching", 35, 45, { tail: "none", customShapePoints: reaching }), say("within", 35, 45, { tailHeight: 90, customShapePoints: within })]) ?? [];
+      expect(seenIn(next)).toEqual(["reaching@0", "within@1"]);
     });
   });
 

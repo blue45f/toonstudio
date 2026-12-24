@@ -50,6 +50,9 @@ describe("페이지를 어느 쪽으로든 늘리거나 자르기", () => {
     expect(studioSelectionCrop(page(), ["cut", "say"])).toEqual({ x: 100, y: 100, width: 520, height: 700 });
     // 왼쪽 위를 축으로 90도 돌린 100×200 그림은 왼쪽으로 200, 아래로 100을 차지한다.
     expect(studioSelectionCrop(page({ elements: [image("turned", 500, 100, { rotation: 90 } as Partial<El>)] }), ["turned"])).toEqual({ x: 300, y: 100, width: 200, height: 100 });
+    // 직접 그린 말풍선은 대사 칸 밖으로도 그려진다.
+    const drawn = { ...elements.find(({ id }) => id === "say")!, id: "drawn", customShapePoints: [-20, 10, 120, 0, 130, 80, 40, 150] } as El;
+    expect(studioSelectionCrop(page({ elements: [drawn] }), ["drawn"])).toEqual({ x: 480, y: 100, width: 150, height: 150 });
     expect(studioSelectionCrop(page(), [])).toBeNull();
   });
 
