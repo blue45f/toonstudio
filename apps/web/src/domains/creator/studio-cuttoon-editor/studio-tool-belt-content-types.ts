@@ -135,6 +135,8 @@ export interface StudioToolBeltContentHandlers {
     at?: { x: number; y: number; },
     editImmediately?: boolean
   ) => void;
+  /** 모양을 이미 다듬은 말풍선을 넣고 대사를 바로 쓰게 한다. 넣지 못했으면 false다. */
+  addShapedBubble: (balloon: import("../lettering/studio-shaped-balloon").StudioShapedBalloon) => boolean;
   addBuiltinRasterAsset: (asset: StudioRasterAsset) => Promise<boolean | void>;
   addCatalogElement: (item: import("../lettering/studio-smart-editor-insertion").StudioSmartEditorAsset) => boolean;
   addEditableFrame?: (source: import("@toonstudio/contracts/studio-authoring-geometry").StudioEditableFrameSource, buildFrame: import("../lettering/studio-authoring-insertion").StudioEditableFrameBuilder) => boolean;

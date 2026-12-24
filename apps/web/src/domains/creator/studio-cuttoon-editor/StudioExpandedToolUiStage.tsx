@@ -234,7 +234,11 @@ export function StudioExpandedToolUiStage({
       });
     case "parametric-emotion-bubble-panel":
       return renderModuleComponent<StudioParametricEmotionBubblePanelProps>(loadedModule, primaryExportName, {
-        onInsertBubble: (variant) => onActivity(`감정 말풍선(${variant})을 삽입했어요.`),
+        onInsertBalloon: liveCanvas?.addShapedBubble && ((balloon) => {
+          if (!liveCanvas.addShapedBubble?.(balloon)) return;
+          onActivity(bt("말풍선을 원고에 넣었어요.", "Added the balloon to your page."));
+          onCloseDrawer?.();
+        }),
       });
     case "head-mixer-3d-panel":
       return renderModuleComponent<Studio3dHeadMixerPanelProps>(loadedModule, primaryExportName, {

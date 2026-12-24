@@ -11,6 +11,8 @@ import { useStudioPageViewControls } from "../../canvas/studio-page-view-control
 import { routeStudioCompanionHistory } from "../../team-collab/studio-scoped-history";
 import type { BubbleVariant } from "../../studio-assets";
 import { studioBubbleSpawnSize } from "../../lettering/studio-bubble-spawn-size";
+import type { StudioShapedBalloon } from "../../lettering/studio-shaped-balloon";
+import { visibleElBounds } from "../../workspace/element-geometry";
 import { svgToDataUrl } from "../../contracts/character-model";
 import {
   useStudioEditorHardwareCommandBridge
@@ -542,6 +544,17 @@ export function useCanvasInsertionSlice({
       setPendingLetteringEdit({ elementId: element.id, pageId: activePage.id });
     }
   }
+  function addShapedBubble(balloon: StudioShapedBalloon): boolean {
+    const shaped: El = { ...balloon, id: uid(), type: "bubble", x: 0, y: 0, rotation: 0 };
+    // 윤곽은 대사 상자보다 넓고 한쪽으로 치우치기도 한다. 보이는 테두리의 한가운데를 놓을 자리에 맞춘다.
+    const { x, y, w: width, h: height } = visibleElBounds(shaped);
+    const [cx, cy] = spawnCenter({ width, height, margin: 8 });
+    if (!addEl({ ...shaped, x: cx - x - width / 2, y: cy - y - height / 2 })) return false;
+    lastLetteringInsertRef.current = { kind: "bubble", variant: balloon.variant };
+    setMenu(null);
+    setPendingLetteringEdit({ elementId: shaped.id, pageId: activePage.id });
+    return true;
+  }
   function addSticker(emoji: string, at?: { x: number; y: number }) {
     setMenu(null);
     const [cx, cy] = spawnCenter({ width: 80, height: 80, margin: 8 }, at);
@@ -643,7 +656,7 @@ export function useCanvasInsertionSlice({
     toggleHorizontalCanvasView, togglePerspectiveGuideView, zoomToSelection, resetView, fitCanvasToViewport,
     jumpToHistoryIndex, beginSharedGutterDrag, previewSharedGutterDrag, commitSharedGutterDrag,
     beginVerticalGapDrag, previewVerticalGapDrag, commitVerticalGapDrag, showAllLocallyHiddenLayers,
-    studioInsertState, spawnCenter, addText, addBubble, addSticker, addSfxPreset, addBgScene, imageAiSurface,
+    studioInsertState, spawnCenter, addText, addBubble, addShapedBubble, addSticker, addSfxPreset, addBgScene, imageAiSurface,
     imageAiSurfaceAccess
   } as const;
 }

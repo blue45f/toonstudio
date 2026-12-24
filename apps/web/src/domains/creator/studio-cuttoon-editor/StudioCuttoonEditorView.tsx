@@ -98,6 +98,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
     setCurrentPageId,
   } = s;
   const { commitPages } = s.studioCanvasViewportHandlers;
+  const { addShapedBubble } = s.studioToolBeltContentHandlers;
   const projectId = effectiveWorkId ?? workId ?? (documentLayout
     ? `draft-session:${JSON.stringify([documentLayout.documentKey, documentLayout.instantWorkId])}`
     : "active-studio-workspace");
@@ -112,7 +113,8 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
     setCurrentPageId: (pageId: string) => {
       setCurrentPageId(pageId);
     },
-  }), [projectId, documentTitleKo, pages, pagesHistoryRef, pagesHiRef, currentPageId, commitPages, setCurrentPageId]);
+    addShapedBubble,
+  }), [projectId, documentTitleKo, pages, pagesHistoryRef, pagesHiRef, currentPageId, commitPages, setCurrentPageId, addShapedBubble]);
   return (
     <StudioDocumentGuideContext.Provider value={documentGuide}>
       <StudioLiveCanvasBridgeContext.Provider value={liveCanvasBridge}>

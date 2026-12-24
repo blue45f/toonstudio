@@ -3,9 +3,9 @@ import { studioInkPressureDiameter } from "../brush/studio-ink-pressure-model";
 import { ringSignedArea, unionStudioPolygons, type StudioPathRing } from "../vector/studio-polygon-union";
 import { isPressureWidthBrush } from "../workspace/node-edit";
 
-import { authorBalloonFromFreehandStroke, computeBalloonInteriorTextBox, type BalloonPoint2D } from "./studio-balloon-pen-and-tails";
-import { bubbleHorizontalPadding, bubbleVerticalPadding, resolveBubbleFontSize } from "./studio-bubble-text-fit";
+import { authorBalloonFromFreehandStroke, type BalloonPoint2D } from "./studio-balloon-pen-and-tails";
 import { readStrokeForBalloon } from "./studio-closed-stroke";
+import { frameBalloonOutline } from "./studio-shaped-balloon";
 
 import type { DrawEl, El } from "../studio-element-model";
 import type { StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
@@ -49,21 +49,12 @@ export async function planStrokeBalloon(stroke: DrawEl, id: string): Promise<Stu
   const { outline } = readStrokeForBalloon(source);
   const ring = outline && await balloonRing(source, outline);
   if (!ring) return null;
-  // 말풍선 상자는 글자가 놓일 자리에 맞추고 윤곽은 그 상자를 기준으로 적는다. 치우친 모양에서도 대사가 안쪽에 놓인다.
-  const room = computeBalloonInteriorTextBox(ring.map(([x, y]) => ({ x, y })), 4);
-  const fontSize = resolveBubbleFontSize();
-  const side = bubbleHorizontalPadding(fontSize);
-  const { top, bottom } = bubbleVerticalPadding(fontSize);
-  const [x, y] = [round(room.x - side), round(room.y - top)];
   return {
     id,
     type: "bubble",
     variant: "speech",
     text: "",
-    x,
-    y,
-    width: round(room.width + side * 2),
-    height: round(room.height + top + bottom),
+    ...frameBalloonOutline(ring, ring),
     rotation: 0,
     fill: source.fill ?? "#ffffff",
     textFill: "#111111",
@@ -72,7 +63,6 @@ export async function planStrokeBalloon(stroke: DrawEl, id: string): Promise<Stu
     tail: "none",
     // 둘레가 정해져 있으므로 대사가 길면 상자를 키우지 않고 글자를 줄인다.
     autoShrinkText: true,
-    customShapePoints: ring.flatMap(([px, py]) => [round(px - x), round(py - y)]),
     // 역할(밑그림 등)·불투명도·합성 모드는 선에 걸었던 것이라 대사를 담는 말풍선에는 옮기지 않는다.
     ...(source.name === undefined ? {} : { name: source.name }),
     ...(source.hidden === undefined ? {} : { hidden: source.hidden }),

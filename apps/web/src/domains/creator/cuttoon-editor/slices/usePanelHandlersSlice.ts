@@ -200,7 +200,7 @@ export function usePanelHandlersSlice({
   } = authoringHistorySlice;
   const {
     zoomToSelection, fitCanvasToWidth, resetView, setActualPixelView, spawnCenter, addText, addBubble,
-    addSticker, addSfxPreset, addBgScene
+    addShapedBubble, addSticker, addSfxPreset, addBgScene
   } = canvasInsertionSlice;
   const {
     onCancelAiBackground, onGenerateAiBackground, applyAiAssistPresetPrompt, onColorizeSelected,
@@ -336,7 +336,7 @@ export function usePanelHandlersSlice({
 
   const studioToolBeltContentHandlers = useStudioStableHandlers<StudioToolBeltContentHandlers>({
     activatePrimaryCanvasTool, openFrameAnimationForSelected,
-    addBgScene, addBubble, addBuiltinRasterAsset, addCatalogElement, addEditableFrame,
+    addBgScene, addBubble, addShapedBubble, addBuiltinRasterAsset, addCatalogElement, addEditableFrame,
     openStudioObjectInsert, addDiagonalSplit, addDialogueBubbles, addDialogueSuggestionToScript,
     addEmeresLibraryItem, addEmeresTemplate, addFocusLines, addFrame, addFxOverlay,
     addRenderedImage, insertSavedBg3dMaterial, addSceneTemplate,
