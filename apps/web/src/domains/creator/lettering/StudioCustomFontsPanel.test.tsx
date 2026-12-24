@@ -115,6 +115,7 @@ function fakeRepository(
   return {
     authority: "sqlite-opfs",
     page: vi.fn(async () => fontPage([])),
+    find: vi.fn(async () => null),
     materialize: vi.fn(async () => ({
       fonts: [],
       truncated: false,

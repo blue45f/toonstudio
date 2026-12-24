@@ -1,7 +1,9 @@
 import { pretendardFaceSource } from "@/shared/lib/pretendard-family";
 
 import { blobToDataUrl } from "../drawing/vector-fill-reference-io";
-import { BUBBLE_FONT_FAMILY_DEFAULT, BUBBLE_FONT_STYLE_DEFAULT } from "../lettering/studio-bubble-text-fit";
+import { studioCustomFontMime } from "../studio-custom-fonts";
+import { getProductStudioCustomFontRepository } from "../workspace/custom-font-sqlite-opfs-repository";
+import { studioFontUses } from "../workspace/studio-font-uses";
 import { escapeXml } from "./studio-svg-export-geometry";
 
 import type { SvgExportEl } from "./studio-svg-export-types";
@@ -9,24 +11,6 @@ import type { SvgExportEl } from "./studio-svg-export-types";
 /** 웹 글꼴 목록을 받아 볼 수 있는 곳. 그 밖의 다른 출처 스타일시트는 건드리지 않는다. */
 const FONT_LIST_ORIGIN = "https://fonts.googleapis.com";
 const FONT_FILE_ORIGIN = "https://fonts.gstatic.com";
-
-/** 글꼴 모양(굵기와 기울기까지)마다 그 모양으로 적은 글자. */
-export function studioSvgFontUses(elements: readonly SvgExportEl[]): Map<string, string> {
-  const uses = new Map<string, Set<string>>();
-  const add = (family: string, fontStyle: string, text: string) => {
-    const font = `${fontStyle.includes("italic") ? "italic " : ""}${fontStyle.includes("bold") ? 700 : 400} 16px ${family}`;
-    const letters = uses.get(font) ?? new Set<string>();
-    for (const letter of text) letters.add(letter);
-    if (letters.size > 0) uses.set(font, letters);
-  };
-  for (const el of elements) {
-    if (el.type !== "text" && el.type !== "bubble") continue;
-    const family = el.font || BUBBLE_FONT_FAMILY_DEFAULT;
-    add(family, el.fontStyle ?? BUBBLE_FONT_STYLE_DEFAULT, el.text + (el.rubySpans ?? []).map(({ ruby }) => ruby).join(""));
-    for (const { start, end, fontStyle } of el.rangeFormats ?? []) if (fontStyle) add(family, fontStyle, el.text.slice(start, end));
-  }
-  return new Map([...uses].map(([font, letters]) => [font, [...letters].join("")]));
-}
 
 type Face = Pick<FontFace, "family" | "style" | "weight" | "unicodeRange">;
 
@@ -69,6 +53,17 @@ function fileOf(src: string, base: string): string | null {
   return file.protocol === "data:" || file.origin === location.origin || file.origin === FONT_FILE_ORIGIN ? file.href : null;
 }
 
+async function fetchedFont(file: string, signal?: AbortSignal): Promise<Blob | null> {
+  const response = await fetch(file, { signal, credentials: "omit" }).catch(() => null);
+  return response?.ok ? response.blob() : null;
+}
+
+/** 작가가 업로드한 글꼴. 보관함에 없으면 기기에 설치된 글꼴이고, 그것은 그림에서도 보인다. */
+async function uploadedFont(family: string, signal?: AbortSignal): Promise<Blob | null> {
+  const font = await getProductStudioCustomFontRepository().find(family, signal).catch(() => null);
+  return font && new Blob([Uint8Array.from(font.verifiedBytes)], { type: studioCustomFontMime(font.format) });
+}
+
 /**
  * 그림이 된 SVG는 화면이 받아 둔 글꼴을 쓰지 못해, 합성본의 대사가 기기의 기본 글꼴로 바뀐다. 대사에 쓰인 글꼴 파일을
  * 담은 `<style>`을 돌려준다. 어느 조각이 필요한지는 브라우저가 고른 대로 따르고, 기기에 설치된 글꼴은 그림에서도 보이므로
@@ -76,7 +71,7 @@ function fileOf(src: string, base: string): string | null {
  */
 export async function collectStudioSvgFontFaces(elements: readonly SvgExportEl[], signal?: AbortSignal): Promise<string> {
   signal?.throwIfAborted();
-  const uses = studioSvgFontUses(elements);
+  const uses = studioFontUses(elements);
   if (uses.size === 0 || typeof document === "undefined" || !document.fonts?.load) return "";
   const faces = new Map<string, FontFace>();
   await Promise.all([...uses].map(async ([font, letters]) => {
@@ -86,11 +81,10 @@ export async function collectStudioSvgFontFaces(elements: readonly SvgExportEl[]
   const rules = await Promise.all([...faces].map(async ([key, face]) => {
     const own = pretendardFaceSource(face);
     const file = own ? fileOf(own, document.baseURI) : (await (listed ??= listedFiles(signal))).get(key);
-    const response = file ? await fetch(file, { signal, credentials: "omit" }).catch(() => null) : null;
-    if (!response?.ok) return "";
-    const data = await blobToDataUrl(await response.blob(), signal);
+    const font = file ? await fetchedFont(file, signal) : await uploadedFont(bareName(face.family), signal);
+    if (!font) return "";
     return `@font-face{font-family:"${escapeXml(bareName(face.family))}";font-style:${face.style || "normal"};font-weight:${face.weight || "400"};`
-      + `unicode-range:${face.unicodeRange || "U+0-10FFFF"};src:url("${data}")}`;
+      + `unicode-range:${face.unicodeRange || "U+0-10FFFF"};src:url("${await blobToDataUrl(font, signal)}")}`;
   }));
   signal?.throwIfAborted();
   const css = rules.join("");

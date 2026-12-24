@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { collectStudioSvgFontFaces, studioSvgFontUses } from "./studio-svg-font-faces";
+import { collectStudioSvgFontFaces } from "./studio-svg-font-faces";
 
 import type { SvgExportEl } from "./studio-svg-export-types";
+
+const library = vi.hoisted(() => ({ find: vi.fn() }));
+vi.mock("../workspace/custom-font-sqlite-opfs-repository", () => ({ getProductStudioCustomFontRepository: () => library }));
 
 const TEXT: SvgExportEl = { id: "t", type: "text", text: "가나", x: 0, y: 0, width: 100, fontSize: 20, fill: "#111111", rotation: 0 };
 const WHOLE = "U+0-10FFFF";
@@ -19,25 +22,11 @@ function documentWith(css: string, faces: readonly { family: string; weight?: st
   return load;
 }
 
+beforeEach(() => { library.find.mockReset().mockResolvedValue(null); });
 afterEach(() => {
   document.head.replaceChildren();
   Reflect.deleteProperty(document, "fonts");
   vi.unstubAllGlobals();
-});
-
-describe("대사에 쓰인 글꼴 모으기", () => {
-  it("글꼴·굵기·기울기마다 그 모양으로 적은 글자를 한 번씩 모은다", () => {
-    const uses = studioSvgFontUses([
-      { ...TEXT, text: "가나가", rubySpans: [{ start: 0, end: 1, ruby: "か" }], rangeFormats: [{ start: 1, end: 2, fontStyle: "bold italic" }] },
-      { ...TEXT, id: "u", font: "'Jua', sans-serif", fontStyle: "normal", text: "다" },
-      { id: "img", type: "image", src: "", x: 0, y: 0, width: 1, height: 1, rotation: 0 },
-    ]);
-    expect([...uses]).toEqual([
-      ["700 16px Pretendard, sans-serif", "가나か"],
-      ["italic 700 16px Pretendard, sans-serif", "나"],
-      ["400 16px 'Jua', sans-serif", "다"],
-    ]);
-  });
 });
 
 describe("글꼴 파일을 SVG에 담기", () => {
@@ -52,6 +41,15 @@ describe("글꼴 파일을 SVG에 담기", () => {
     const css = await collectStudioSvgFontFaces([TEXT]);
     expect(fetched).toEqual(["/fonts/a.woff2"]);
     expect(css).toMatch(/^<style>@font-face\{font-family:"Pretendard";font-style:normal;font-weight:45 920;unicode-range:U\+AC00-AC7F;src:url\("data:[^"]+;base64,[^"]+"\)\}<\/style>$/u);
+  });
+
+  it("작가가 업로드한 글꼴은 보관함의 파일을 담는다", async () => {
+    documentWith("", [{ family: '"내 글씨"', weight: "normal", unicodeRange: WHOLE }]);
+    library.find.mockResolvedValue({ family: "내 글씨", format: "ttf", verifiedBytes: Uint8Array.of(1, 2, 3) });
+    const css = await collectStudioSvgFontFaces([{ ...TEXT, font: "'내 글씨', sans-serif" }]);
+    expect(library.find).toHaveBeenCalledWith("내 글씨", undefined);
+    expect(css).toContain('@font-face{font-family:"내 글씨";');
+    expect(css).toContain('url("data:font/ttf;base64,AQID")');
   });
 
   it("받지 못한 글꼴은 빼고, 글꼴을 다룰 수 없는 곳에서는 아무것도 담지 않는다", async () => {
