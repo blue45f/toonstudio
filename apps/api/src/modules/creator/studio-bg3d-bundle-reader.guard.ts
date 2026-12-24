@@ -27,7 +27,9 @@ export class StudioBg3dBundleReaderGuard implements CanActivate {
 @Injectable()
 export class StudioBg3dBundleOwnerReaderGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<{ params?: { id?: string }; headers?: Record<string, unknown> }>();
+    const request = context.switchToHttp().getRequest<{ params?: { id?: string }; headers?: Record<string, unknown>; query?: Record<string, unknown> }>();
+    // The controller deliberately projects public preview without the owner identity.
+    if (request.query?.publicPreview === "1" || request.query?.publicPreview === "true") return true;
     const actor = request.headers?.["x-user-id"], workId = request.params?.id;
     if (typeof actor !== "string" || !actor || typeof workId !== "string" || !workId) return true;
     const [owned] = await db.select({ id: creatorWorks.id }).from(creatorWorks).where(and(eq(creatorWorks.id, workId), eq(creatorWorks.userId, actor))).limit(1);

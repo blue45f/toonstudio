@@ -555,7 +555,7 @@ export async function getWorkRevisionComparison(
   const data = await callOrThrow(
     () => api.get<unknown>(
       `${BASE}/works/${encodeURIComponent(id)}/revisions/${revision}/comparison`,
-      { signal }
+      { signal, headers: STUDIO_READER_CAPABILITY_HEADERS }
     ),
     "작품 버전 비교 정보를 불러오지 못했어요."
   );

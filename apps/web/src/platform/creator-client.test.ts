@@ -524,7 +524,7 @@ describe("creator client revision response contracts", () => {
     });
     expect(apiGet).toHaveBeenCalledWith(
       "/creator/works/work%2F1/revisions/7/comparison",
-      { signal: controller.signal }
+      { signal: controller.signal, headers: STUDIO_READER_CAPABILITY_HEADERS }
     );
   });
 
