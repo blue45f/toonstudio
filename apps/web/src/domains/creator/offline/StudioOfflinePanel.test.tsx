@@ -219,6 +219,7 @@ describe("간단한 그리기 원고 메뉴의 오프라인 준비", () => {
     const title=screen.getByRole("button",{name:/오프라인 원고/u});
     fireEvent.click(title);
     const menu=surface==="desktop"?screen.getByRole("group",{name:"문서"}):screen.getByRole("dialog",{name:"원고 정보"});
+    await waitFor(()=>expect(menu.contains(document.activeElement)).toBe(true));
     const details=menu.querySelector<HTMLDetailsElement>('[data-studio-document-offline-details="true"]');
     expect(details).not.toBeNull();
     expect(details?.open).toBe(false);
@@ -227,11 +228,15 @@ describe("간단한 그리기 원고 메뉴의 오프라인 준비", () => {
     expect(details?.open).toBe(true);
     const prepare=await within(details!).findByRole<HTMLButtonElement>("button",{name:"오프라인 준비 다시 확인"});
     await waitFor(()=>expect(prepare.disabled).toBe(false));
+    prepare.focus();
+    expect(document.activeElement).toBe(prepare);
     fireEvent.click(prepare);
+    expect(document.activeElement).toBe(details?.querySelector("summary"));
     await within(details!).findByText("오프라인 전환 준비가 완료됐어요. 편집 도구 5개를 이 기기에서 확인했어요.");
     expect(runtime.prepare).toHaveBeenCalledOnce();
     expect(session.studioMenubarContentHandlers.handleSave).not.toHaveBeenCalled();
-    fireEvent.keyDown(prepare,{key:"Escape"});
+    expect(document.activeElement).toBe(details?.querySelector("summary"));
+    fireEvent.keyDown(document.activeElement!,{key:"Escape"});
     await waitFor(()=>expect(menu.isConnected).toBe(false));
     expect(getActiveEditorStatusSlot()?.element).toBe(baseline.element);
     expect(document.activeElement).toBe(title);
