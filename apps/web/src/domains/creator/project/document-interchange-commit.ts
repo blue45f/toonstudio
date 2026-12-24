@@ -65,6 +65,8 @@ export interface StudioDocumentInterchangeInspectionOptions {
   readonly canvasWidth: number;
   readonly createId: () => string;
   readonly maxEmbeddedBytes: number;
+  /** 지금 열려 있는 원고의 페이지와 공통 요소. 가져온 것과 한 본문으로 저장된다. */
+  readonly openDocument: unknown;
   readonly currentPageCount: number;
   readonly canAddPage: boolean;
   readonly openRasterLimits: Partial<StudioOpenRasterLimits>;
@@ -78,6 +80,16 @@ export interface StudioDocumentInterchangeInspection {
     tone: "good" | "warn";
     text: string;
   }>;
+}
+
+/** 가져온 뒤의 원고가 서버 저장 한도를 넘으면, 작업을 시작하기 전에 알 수 있게 손실 미리보기에 적는다. */
+async function withSaveSizeNotice(preview: StudioInterchangeLossPreviewInput, document: unknown): Promise<StudioInterchangeLossPreviewInput> {
+  const constraints = preview.constraints ?? [];
+  // 가져올 수도 없는 파일이면 막은 까닭만 보이면 된다.
+  if (constraints.some(({ gate }) => gate === "blocking")) return preview;
+  const { studioEmbeddedDataBytes, studioSaveSizeNotice } = await import("../workspace/save-size-limit");
+  const message = studioSaveSizeNotice(studioEmbeddedDataBytes(document));
+  return message === null ? preview : { ...preview, constraints: [...constraints, { category: "editability", severity: "warning", message, isHeadline: true }] };
 }
 
 /** Loads exactly one archive codec after file selection; neither codec joins Studio startup. */
@@ -118,11 +130,13 @@ export async function inspectStudioDocumentInterchangeArchive(
       createId: options.createId,
       maxEmbeddedBytes: options.maxEmbeddedBytes,
     });
+    const preview = await withSaveSizeNotice(result.lossPreview, [options.openDocument, result.elements]);
+    const isTooLargeToSave = preview.constraints?.some(({ isHeadline }) => isHeadline === true) === true;
     return {
-      pending: { kind: "clip", fileName: file.name, result, preview: result.lossPreview },
+      pending: { kind: "clip", fileName: file.name, result, preview },
       choice: options.canAddPage ? "new-page" : "current-page",
       status: {
-        tone: result.skipped.length > 0 || result.codecNotices.some(({ isUnsupported }) => isUnsupported) ? "warn" : "good",
+        tone: isTooLargeToSave || result.skipped.length > 0 || result.codecNotices.some(({ isUnsupported }) => isUnsupported) ? "warn" : "good",
         text: `CLIP 레이어 ${result.summary.layers}개를 검증했어요. 적용 전 손실과 배치 방식을 확인해 주세요.`,
       },
     };
@@ -153,7 +167,7 @@ export async function inspectStudioDocumentInterchangeArchive(
 
 export interface StudioClipWorkInspectionOptions extends Pick<
   StudioDocumentInterchangeInspectionOptions,
-  "signal" | "canvasWidth" | "createId" | "maxEmbeddedBytes"
+  "signal" | "canvasWidth" | "createId" | "maxEmbeddedBytes" | "openDocument"
 > {
   /** 더 넣을 수 있는 페이지 수. */
   readonly maxPages: number;
@@ -167,11 +181,12 @@ export async function inspectStudioClipWork(
 ): Promise<StudioDocumentInterchangeInspection> {
   const { importStudioClipWork } = await import("../workspace/clip-work-import");
   const result = await importStudioClipWork(files, options);
+  const preview = await withSaveSizeNotice(result.lossPreview, [options.openDocument, result.pages.map((page) => page.result.elements)]);
   return {
-    pending: { kind: "clip-work", fileName: result.fileName, result, preview: result.lossPreview },
+    pending: { kind: "clip-work", fileName: result.fileName, result, preview },
     choice: "new-page",
     status: {
-      tone: result.lossPreview.constraints?.some(({ severity }) => severity === "warning") ? "warn" : "good",
+      tone: preview.constraints?.some(({ severity }) => severity === "warning") ? "warn" : "good",
       text: `CLIP 원고 ${result.pages.length.toLocaleString("ko-KR")}페이지를 검증했어요. 적용 전 손실을 확인해 주세요.`,
     },
   };

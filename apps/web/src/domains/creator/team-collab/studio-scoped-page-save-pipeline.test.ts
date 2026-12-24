@@ -163,6 +163,21 @@ describe("제한 저장의 실제 ACK와 초안 보존", () => {
     expect(mocks.patch).not.toHaveBeenCalled(); expect(mocks.acknowledge).not.toHaveBeenCalled();
     expect(f.deps.clearAutosaveDurableAuthority).not.toHaveBeenCalled(); expectDraftPreserved(); expect(f.timeline.at(-1)).toBe("release");
   });
+  it("요소의 그림만으로도 한도를 넘으면 서버의 승인과 저장본을 기다리지 않고 멈춘다", async () => {
+    const f = fixture(), snapshot = f.deps.scopedWrite.getSnapshot(), src = `data:image/png;base64,${"A".repeat(16 * 1024 * 1024)}`;
+    const picture = { id: "picture", type: "image", src, x: 0, y: 0, width: 10, height: 10, rotation: 0 } as const;
+    // 공통 요소는 이 저장에 실리지 않으므로 아무리 커도 막지 않는다.
+    f.deps.scopedWrite.getSnapshot = () => ({ ...snapshot, master: { elements: [picture] } });
+    await f.run(); expect(mocks.patch).toHaveBeenCalledOnce();
+    const large = fixture();
+    large.deps.scopedWrite.getSnapshot = () => ({ ...snapshot, pagesList: snapshot.pagesList.map((page, index) => index === 0 ? { ...page, elements: [picture] } : page) });
+    localStorage.setItem("scoped-save-test", "local-draft"); localStorage.setItem(sidecarKey, "local-sidecar"); mocks.read.mockClear();
+    await large.run();
+    expect(large.timeline).toEqual(["refresh", "hold", "release"]); expect(large.barrier).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled(); expect(mocks.patch).toHaveBeenCalledOnce(); expect(mocks.pending.size).toBe(0);
+    expect(large.deps.setError).toHaveBeenLastCalledWith(expect.stringContaining("16.1MB 이상이라 서버 저장 한도 15MB")); expectDraftPreserved();
+    expect(large.deps.documentSaveInFlightRef.current).toBe(false); expect(large.deps.setSaving).toHaveBeenLastCalledWith(false);
+  });
   it("요청 중 문서 세대가 바뀌면 이전 후보를 전송하지 않는다", async () => {
     const f = fixture(); mocks.read.mockImplementationOnce(async () => { f.ticket.documentGeneration++; return f.deps.sharedDocument; }); await f.run();
     expect(mocks.patch).not.toHaveBeenCalled(); expect(mocks.acknowledge).not.toHaveBeenCalled(); expect(f.deps.clearAutosaveDurableAuthority).not.toHaveBeenCalled();
