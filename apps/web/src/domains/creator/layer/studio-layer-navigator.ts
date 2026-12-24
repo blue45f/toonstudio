@@ -99,6 +99,8 @@ export interface StudioLayerNavigatorItem {
   color?: StudioLayerColor;
   /** 따라 그리려고 깐 포즈 틀. 역할을 정하지 않아도 밑그림으로 센다. */
   emeresSourceId?: string;
+  /** 색을 입혀 볼 그림이 없는 레이어(보정, 지우개 획, 컷)면 false다. */
+  canShowColor?: boolean;
 }
 
 export interface StudioLayerNavigatorResult {

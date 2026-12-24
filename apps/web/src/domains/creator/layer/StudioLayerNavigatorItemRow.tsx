@@ -20,7 +20,6 @@ import {
 } from "./studio-layer-row-trio-gestures";
 
 import {
-  BLUE_LINE_ROUGH_LAYER_COLOR_PRESET,
   describeStudioLayerExpressionColorSummary,
   evaluateLayerExpressionColor,
   isIdentityStudioLayerExpressionColorSettings,
@@ -82,7 +81,7 @@ export interface LayerNavigatorRowHandlers {
     event: ReactMouseEvent<HTMLButtonElement>,
     itemId: string
   ) => void;
-  /** CSP 레이어 속성(`layerpropuselayercolor`) 주색·파란선 표시 빠른 토글. */
+  /** 화면에서만 파란 선으로 보기. 주지 않으면 단추도 없다. */
   onToggleItemLayerColorTint?: (itemId: string, enabled: boolean) => void;
   /** T9 레이어 트리오(클리핑 마스크 · 알파 잠금 · 참조 레이어) 빠른 토글. */
   onToggleItemClipBelow?: (itemId: string, clipBelow: boolean) => void;
@@ -190,18 +189,7 @@ export const StudioLayerNavigatorItemRow = memo(
     const touchGestureRef = useRef<LayerRowTouchGestureSession | null>(null);
     const Icon = STUDIO_LAYER_NAVIGATOR_KIND_ICONS[kind];
     const peerBlocked = liveOwnership?.blocksLocalEdit === true;
-    const [localLayerColorEnabled, setLocalLayerColorEnabled] = useState<boolean | null>(null);
-    const propExpressionColor = expressionColor ?? item.expressionColor;
-    const rawExpressionColor =
-      localLayerColorEnabled === null
-        ? propExpressionColor
-        : {
-            ...propExpressionColor,
-            layerColorTint: {
-              ...(propExpressionColor?.layerColorTint ?? BLUE_LINE_ROUGH_LAYER_COLOR_PRESET),
-              enabled: localLayerColorEnabled,
-            },
-          };
+    const rawExpressionColor = expressionColor ?? item.expressionColor;
     const normalizedExpression: StudioLayerExpressionColorSettings | null =
       rawExpressionColor && !isIdentityStudioLayerExpressionColorSettings(rawExpressionColor)
         ? normalizeStudioLayerExpressionColorSettings(rawExpressionColor)
@@ -333,8 +321,9 @@ export const StudioLayerNavigatorItemRow = memo(
       stableHandlers.onToggleItemReference
     );
     const showTrioControls = hasTrioHandlers && (current || selected);
-    const showColorTintToggle =
-      current || selected || normalizedExpression?.layerColorTint.enabled === true || !hasTrioHandlers;
+    // 눌러도 캔버스가 달라지지 않는 레이어에는 내지 않는다.
+    const showColorTintToggle = stableHandlers.onToggleItemLayerColorTint !== undefined && item.canShowColor !== false
+      && (current || selected || normalizedExpression?.layerColorTint.enabled === true || !hasTrioHandlers);
     const showAuxBar = showTrioControls || showColorTintToggle || gestureFeedback !== null;
     const trioEntries = showTrioControls
       ? ([
@@ -734,9 +723,9 @@ export const StudioLayerNavigatorItemRow = memo(
                 </span>
               ) : null}
               {showColorTintToggle ? (
-                <button type="button" tabIndex={-1} data-studio-layer-color-tint-toggle="true" disabled={readOnly || effectivelyLocked || peerBlocked}
-                  aria-pressed={normalizedExpression?.layerColorTint.enabled === true} aria-label={normalizedExpression?.layerColorTint.enabled ? named("{name} 레이어 컬러 끄기", "Turn off layer color for {name}") : named("{name} 레이어 컬러 켜기", "Turn on layer color for {name}")} title={bt("밑그림 파란선처럼 레이어 색으로 보기", "Show this layer in one color, like a blue-line sketch")}
-                  onClick={(event) => { event.stopPropagation(); const nextEnabled = !(normalizedExpression?.layerColorTint.enabled === true); setLocalLayerColorEnabled(nextEnabled); stableHandlers.onToggleItemLayerColorTint?.(item.id, nextEnabled); }}
+                <button type="button" tabIndex={-1} data-studio-layer-color-tint-toggle="true"
+                  aria-pressed={normalizedExpression?.layerColorTint.enabled === true} aria-label={normalizedExpression?.layerColorTint.enabled ? named("{name} 레이어 컬러 끄기", "Turn off layer color for {name}") : named("{name} 레이어 컬러 켜기", "Turn on layer color for {name}")} title={bt("화면에서만 파란 선으로 보여요. 원고와 내보내는 그림의 색은 그대로예요.", "Shows this layer as blue lines on screen only. Your page and exports keep their own colors.")}
+                  onClick={(event) => { event.stopPropagation(); stableHandlers.onToggleItemLayerColorTint?.(item.id, normalizedExpression?.layerColorTint.enabled !== true); }}
                   onDoubleClick={(event) => event.stopPropagation()}
                   className={cn(TRIO_BUTTON_BASE_CLASS, normalizedExpression?.layerColorTint.enabled ? TRIO_BUTTON_ACTIVE_CLASSES.colorTint : TRIO_BUTTON_INACTIVE_CLASS, STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
                 >

@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+
+import { canColorStudioLayer, isStudioLayerColored, withStudioLayerColor } from "./studio-layer-view-color";
+
+import type { El } from "../studio-element-model";
+
+const LAYERS = [{ id: "a", groupId: "sketch" }, { id: "b", groupId: "sketch" }, { id: "ink", groupId: "line" }, { id: "ink-2", groupId: "line" }, { id: "loose" }];
+const none: ReadonlySet<string> = new Set();
+const seen = (colored: ReadonlySet<string>, extra: readonly { id: string; groupId?: string }[] = []) =>
+  [...LAYERS, ...extra].filter((layer) => isStudioLayerColored(colored, layer)).map(({ id }) => id);
+
+describe("화면에서만 파랗게 볼 레이어", () => {
+  it("고른 것만 파랗게 보고, 다시 고르면 원래 색으로 돌아온다", () => {
+    const on = withStudioLayerColor(none, ["ink", "loose"], true, LAYERS);
+    expect(seen(on)).toEqual(["ink", "loose"]);
+    expect(seen(withStudioLayerColor(on, ["ink"], false, LAYERS))).toEqual(["loose"]);
+    expect(seen(none)).toEqual([]);
+  });
+
+  it("폴더에 든 것을 모두 고르면 그 폴더에 이어 그은 획도 파랗게 보인다. 일부만 고르면 고른 것만이다", () => {
+    const stroke = { id: "c", groupId: "sketch" };
+    expect(seen(withStudioLayerColor(none, ["a", "b"], true, LAYERS), [stroke])).toEqual(["a", "b", "c"]);
+    expect(seen(withStudioLayerColor(none, ["a"], true, LAYERS), [stroke])).toEqual(["a"]);
+  });
+
+  it("폴더째 파랗게 보던 것 가운데 하나를 끄면 나머지는 파란 채로 남는다", () => {
+    const folder = withStudioLayerColor(none, ["a", "b"], true, LAYERS);
+    const one = withStudioLayerColor(folder, ["a"], false, LAYERS);
+    expect(seen(one)).toEqual(["b"]);
+    expect(seen(withStudioLayerColor(one, ["b"], false, LAYERS))).toEqual([]);
+  });
+
+  it("보정, 지우개 획, 컷에는 색을 입혀 볼 그림이 없다", () => {
+    const can = (element: object) => canColorStudioLayer({ id: "x", ...element } as El);
+    expect([can({ type: "draw", mode: "pen" }), can({ type: "image" }), can({ type: "text" }), can({ type: "bubble" }), can({ type: "speedLines" })]).toEqual([true, true, true, true, true]);
+    expect([can({ type: "draw", mode: "eraser" }), can({ type: "image", adjustmentLayer: {} }), can({ type: "adjustment" }), can({ type: "frame" })]).toEqual([false, false, false, false]);
+  });
+});

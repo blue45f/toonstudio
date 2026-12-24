@@ -682,7 +682,7 @@ describe("every stage raster read goes through a choke point", () => {
     const lines = scannedSource.split("\n");
     const reads: { line: number; text: string }[] = [];
     for (const [index, text] of lines.entries()) {
-      if (/\bstage\.(toCanvas|toDataURL|toBlob|toImage)\(/u.test(text) && !text.trimStart().startsWith("//")) {
+      if (/\bstage(?:Ref\.current)?\??\.(toCanvas|toDataURL|toBlob|toImage)\(/u.test(text) && !text.trimStart().startsWith("//")) {
         reads.push({ line: index + 1, text: text.trim() });
       }
     }

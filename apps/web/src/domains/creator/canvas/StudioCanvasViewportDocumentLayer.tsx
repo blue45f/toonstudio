@@ -38,12 +38,9 @@ import { useStudioObjectSelectShape } from "../selection/studio-object-select-sh
 
 import { studioCanonicalDryMediaOwnsDocumentElement } from "./studio-canonical-dry-media-authority";
 import { canSelectStudioCanvasElement, isStudioCanvasToolArmed } from "./studio-canvas-element-selection";
+import { useStudioLayerColorView } from "./use-studio-layer-color-view";
 
-import type {
-  StudioCanvasViewportDocumentLayerProps,
-  StudioCanvasViewportHandlers,
-  StudioCanvasViewportProps,
-} from "./StudioCanvasViewportTypes";
+import type { StudioCanvasViewportDocumentLayerProps, StudioCanvasViewportHandlers, StudioCanvasViewportProps } from "./StudioCanvasViewportTypes";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { StudioLiveGesturePreviewRenderPlan } from "../live/studio-live-gesture-preview-projection";
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
@@ -126,6 +123,7 @@ export function StudioCanvasViewportDocumentLayer({
   webtoonTheme,
   wetMixArmed,
 }: StudioCanvasViewportDocumentLayerProps) {
+                const layerColor = useStudioLayerColorView(isExporting || timelapseCapturing);
                 // 지우개를 든 동안에는 지울 레이어를 미리 따로 합성한다.
                 const groups = eraseScope?.groups ?? pageGroups;
                 const lassoing = useStudioObjectSelectShape() === "lasso";
@@ -783,7 +781,7 @@ export function StudioCanvasViewportDocumentLayer({
                   // an automatic renderer fallback.
                   && !studioCanonicalDryMediaOwnsDocumentElement(el.id, canonicalDryMediaHiddenElementId);
                 const contextRevision = [
-                  timelinePlayhead, timelinePreviewFrame,
+                  timelinePlayhead, timelinePreviewFrame, layerColor?.revision,
                   ...Array.from(studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.entries()).flatMap(([id, sequence]) => [id, sequence]),
                   ...groups.map(studioLiveAdjustmentObjectRevision),
                   ...masterRenderEls.map(studioLiveAdjustmentObjectRevision),
@@ -792,7 +790,7 @@ export function StudioCanvasViewportDocumentLayer({
                   groups, underlayId: masterUnderlay ? "studio-master-underlay" : undefined,
                 });
                 const mainEls = renderStudioDocumentTree(renderTree, {
-                  renderElement: renderWithOwnMask, isDrawn: isDrawnHere, contextRevision, underlay: masterUnderlay, pointsDraft: nodeEditDraft,
+                  renderElement: renderWithOwnMask, layerColor, isDrawn: isDrawnHere, contextRevision, underlay: masterUnderlay, pointsDraft: nodeEditDraft,
                   page, pixelRatio, eraseDraft: { node: eraseDraft, folderId: eraseScope?.folderId },
                 });
                 return (

@@ -24,8 +24,8 @@ export function askingAboutStudioDrafts(
   exports: StudioArtistExports,
   { pages, activePage, masterElements }: { readonly pages: readonly PageState[]; readonly activePage: PageState; readonly masterElements: readonly El[] },
 ): StudioArtistExports {
-  const asking = <Args extends unknown[], Result>(run: (...args: Args) => Promise<Result>, countDrafts: (...args: NoInfer<Args>) => number) =>
-    (...args: Args): Promise<Result> => exportWithStudioDraftChoice(countDrafts(...args), () => run(...args));
+  const asking = <Args extends unknown[], Result>(run: (...args: Args) => Promise<Result>, countDrafts: (args: Args) => number) =>
+    (...args: Args): Promise<Result> => exportWithStudioDraftChoice(countDrafts(args), () => run(...args));
   /** 화면을 찍는 형식에는 전체 페이지 공통 요소도 나간다. */
   const drawn = (list: readonly PageState[]) =>
     countVisibleStudioDrafts(list.some((page) => !page.hideMaster) ? [{ elements: masterElements }, ...list] : list);
@@ -40,11 +40,11 @@ export function askingAboutStudioDrafts(
     handleDownload: asking(exports.handleDownload, current),
     handleCopyToClipboard: asking(exports.handleCopyToClipboard, current),
     handleDownloadAll: asking(exports.handleDownloadAll, everyPage),
-    handleExportPresetSlices: asking(exports.handleExportPresetSlices, (indices) => drawnAt(indices)),
-    handleCapturePagesForPreset: asking(exports.handleCapturePagesForPreset, (scope) => (scope === "all" ? everyPage() : current())),
-    handleCapturePagesForIndices: asking(exports.handleCapturePagesForIndices, drawnAt),
+    handleExportPresetSlices: asking(exports.handleExportPresetSlices, ([indices]) => drawnAt(indices)),
+    handleCapturePagesForPreset: asking(exports.handleCapturePagesForPreset, ([scope]) => (scope === "all" ? everyPage() : current())),
+    handleCapturePagesForIndices: asking(exports.handleCapturePagesForIndices, ([indices]) => drawnAt(indices)),
     exportCurrentPageToRasterInterchange: asking(exports.exportCurrentPageToRasterInterchange, current),
-    exportCurrentPageImageAssets: asking(exports.exportCurrentPageImageAssets, ({ kind }) => (kind === "layers" ? images() : 0)),
+    exportCurrentPageImageAssets: asking(exports.exportCurrentPageImageAssets, ([{ kind }]) => (kind === "layers" ? images() : 0)),
     exportCurrentPageToVectorPdf: asking(exports.exportCurrentPageToVectorPdf, current),
     exportCurrentPageToSvg: asking(exports.exportCurrentPageToSvg, written),
     exportCurrentPageToPsd: asking(exports.exportCurrentPageToPsd, written),

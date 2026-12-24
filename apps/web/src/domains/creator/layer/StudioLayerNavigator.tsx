@@ -10,11 +10,7 @@ import {
 } from "../live/studio-live-layer-ownership";
 import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
-import {
-  findStudioLayerTypeahead,
-  selectStudioLayerKeyboardRange,
-  type StudioLayerTypeaheadState,
-} from "./studio-layer-keyboard-navigation";
+import { findStudioLayerTypeahead, selectStudioLayerKeyboardRange, type StudioLayerTypeaheadState } from "./studio-layer-keyboard-navigation";
 import { studioLayerColorName, studioLayerFlagName, studioLayerKindName, studioLayerRoleName } from "./studio-layer-names";
 import { DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS, buildStudioLayerNavigatorNodes, countActiveStudioLayerFilters, countStudioLayerSelectionOutsideResults, filterStudioLayerNavigatorItems, reduceStudioLayerSelection, summarizeStudioLayerNavigator, type StudioLayerNavigatorFilters, type StudioLayerNavigatorItem, type StudioLayerNavigatorResult, type StudioLayerSelectionMode } from "./studio-layer-navigator";
 import { STUDIO_LAYER_COLORS, STUDIO_LAYER_ROLES, type StudioLayerColor, type StudioLayerRole } from "./studio-layer-role-color";
@@ -56,6 +52,8 @@ import { useCreatedStudioLayerReveal } from "./use-created-studio-layer-reveal";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
 import { focusTopStudioLayerRow, keepStudioLayerRowFocus } from "./studio-layer-row-focus";
+import { STUDIO_LAYER_VIEW_COLOR_SETTINGS } from "./studio-layer-expression-color";
+import { colorStudioLayerRows, getStudioColoredLayers, isStudioLayerColored, subscribeStudioColoredLayers } from "./studio-layer-view-color";
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
@@ -314,6 +312,7 @@ export function StudioLayerNavigator({
   const batchSelectedItems = displayItems.filter((item) => batchSelectedIdSet.has(item.id));
   const availableGroupById = new Map(availableGroups.map((group) => [group.id, group]));
   const storeActiveGroupId = useSyncExternalStore(subscribeStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId, () => null);
+  const coloredLayers = useSyncExternalStore(subscribeStudioColoredLayers, getStudioColoredLayers, getStudioColoredLayers);
   const rawActiveGroupId = activeGroupId !== undefined ? activeGroupId : storeActiveGroupId;
   const effectiveActiveGroupId = rawActiveGroupId && availableGroupById.has(rawActiveGroupId) ? rawActiveGroupId : null;
   const batchShowIds = batchSelectedItems.filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.hidden !== true).map((item) => item.id);
@@ -1122,6 +1121,7 @@ export function StudioLayerNavigator({
     onToggleItemClipBelow: (itemId, value) => { onAction({ type: "set-item-flag", id: itemId, flag: "clipBelow", value }); },
     onToggleItemAlphaLock: (itemId, value) => { onAction({ type: "set-item-flag", id: itemId, flag: "alphaLocked", value }); },
     onToggleItemReference: (itemId, value) => { onAction({ type: "set-item-flag", id: itemId, flag: "fillReference", value }); },
+    onToggleItemLayerColorTint: (itemId, on) => colorStudioLayerRows(selectedIdSet.has(itemId) ? selectedIds : [itemId], on, items),
     onToggleItemMultiSelect: (itemId) => { applyItemSelection(itemId, "toggle"); },
     onPinchMergeItem: (itemId) => {
       if (selectedIds.length >= 2 && selectedIdSet.has(itemId)) onAction({ type: "merge-selected", ids: selectedIds });
@@ -1194,6 +1194,7 @@ export function StudioLayerNavigator({
         actionOpen={actionTarget?.kind === "item" && actionTarget.id === item.id}
         actionPopoverId={actionPopoverId}
         stableHandlers={rowHandlers}
+        expressionColor={isStudioLayerColored(coloredLayers, item) && item.canShowColor !== false ? STUDIO_LAYER_VIEW_COLOR_SETTINGS : undefined}
         liveOwnership={liveOwnership}
         dragEnabled={!editing && !filterActive && !readOnly && rowDragGate.allowed !== false}
         dropSide={rowDropSide}

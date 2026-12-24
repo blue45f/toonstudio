@@ -11,6 +11,8 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
+import { STUDIO_LAYER_VIEW_COLOR } from "./studio-layer-view-color";
+
 import type { StudioImageDataLike } from "../filter/filters";
 
 export const STUDIO_LAYER_EXPRESSION_MODES = [
@@ -118,9 +120,12 @@ export const DEFAULT_STUDIO_LAYER_EXPRESSION_COLOR_SETTINGS: StudioLayerExpressi
 export const BLUE_LINE_ROUGH_LAYER_COLOR_PRESET: StudioLayerColorTintSettings =
   Object.freeze({
     enabled: true,
-    mainColor: "#2563eb",
+    mainColor: STUDIO_LAYER_VIEW_COLOR,
     subColor: "#ffffff",
   });
+
+/** 캔버스에서만 파랗게 보는 레이어의 줄에 적는 값. */
+export const STUDIO_LAYER_VIEW_COLOR_SETTINGS = { layerColorTint: BLUE_LINE_ROUGH_LAYER_COLOR_PRESET };
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;

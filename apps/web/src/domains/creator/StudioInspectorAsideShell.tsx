@@ -11,6 +11,7 @@ import { StudioLayerCompsPanel } from "./layer/StudioLayerCompsPanel";
 import { EMPTY_LAYER_EFFECTS_STACK } from "./layer/studio-layer-effects-stack";
 import { layerNotices } from "./layer/studio-layer-notices";
 import { buildPageElementsFromInstantiatedTemplate } from "./layer/studio-layer-template";
+import { colorStudioLayerRows } from "./layer/studio-layer-view-color";
 import { StudioLayerTonePanel } from "./layer/StudioLayerTonePanel";
 import { StudioReferenceCanvasCard } from "./workspace/StudioReferenceCanvasCard";
 import { CANVAS_W } from "./studio-assets";
@@ -52,12 +53,7 @@ import {
 import { StudioMinimapViewportBox } from "./canvas/StudioMinimapViewportBox";
 import { StudioMobileSheetHandle } from "./hardware/StudioMobileSheetHandle";
 
-import {
-  collectLayerBlendModeMap,
-  resolveRestorableDeletedLayerElements,
-  snapshotDeletedLayerElements,
-  type RecentlyDeletedTrashEntry,
-} from "./layer/studio-layer-quick-maintenance";
+import { collectLayerBlendModeMap, resolveRestorableDeletedLayerElements, snapshotDeletedLayerElements, type RecentlyDeletedTrashEntry } from "./layer/studio-layer-quick-maintenance";
 import type { StudioLayerNavigatorAction } from "./layer/StudioLayerNavigator";
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
@@ -662,6 +658,8 @@ export function StudioInspectorAsideShell({
                         setSharedDocumentNotice(null);
                         const nextEls = buildPageElementsFromInstantiatedTemplate(inst, { width: canvasW, height: canvasH });
                         commit([...elements, ...nextEls], { groups: [...groups, ...inst.groups] });
+                        // «파란선 러프»처럼 파란선으로 정한 레이어는 화면에서 파랗게 보인다.
+                        colorStudioLayerRows(inst.layers.filter(({ expressionColor }) => expressionColor?.layerColorTint.enabled).map(({ id }) => id), true, nextEls);
                         model.announceDrawingShortcut(`${tpl.name} (${inst.layers.length})`);
                       }}
                     />

@@ -12,6 +12,7 @@ import {
 } from "../../layer/studio-layer-lift-session-lazy";
 import type { StudioLayerNavigatorItem } from "../../layer/studio-layer-navigator";
 import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "../../layer/studio-layer-role-color";
+import { canColorStudioLayer } from "../../layer/studio-layer-view-color";
 import { isEffectivelyLocked } from "../../layer/layers";
 import { isStudioElementClipped } from "../../layer/studio-clip-base";
 import { studioLinked3dPassDestructiveEditReason } from "../../workspace/linked-3d-raster-edit-policy";
@@ -623,6 +624,7 @@ export function useCompanionLayerSelectionSlice({
         role: normalizeStudioLayerRole(element.layerRole),
         color: normalizeStudioLayerColor(element.layerColor),
         emeresSourceId: element.emeresSourceId,
+        canShowColor: canColorStudioLayer(element),
       };
       cache.set(element, { zIndex, masterEditMode, animTimeline, lang, item });
       return item;

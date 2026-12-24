@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { planStudioLayerItemsPatch } from "../cuttoon-edit/studio-host-element-layout-helpers";
 import { StudioLayerNavigator, type StudioLayerNavigatorAction } from "./StudioLayerNavigator";
+import { canColorStudioLayer, getStudioColoredLayers, isStudioLayerColored, setStudioColoredLayers } from "./studio-layer-view-color";
 
 import type { DrawEl, El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
@@ -21,11 +22,11 @@ const DRAFTS: readonly El[] = [
 
 const rows = (elements: readonly El[]): StudioLayerNavigatorItem[] => elements.map((element, zIndex) => ({
   id: element.id, type: element.type, label: element.id, zIndex, groupId: element.groupId, hidden: element.hidden,
-  role: element.layerRole, emeresSourceId: element.emeresSourceId,
+  role: element.layerRole, emeresSourceId: element.emeresSourceId, canShowColor: canColorStudioLayer(element),
 }));
 
 /** 편집기와 같은 함수로 원고를 고치고, 커밋마다 되돌릴 기록을 하나씩 남긴다. */
-function openPanel(elements: readonly El[], { groups = [] as LayerGroup[], pageId = "page" as string | null, readOnly = false } = {}) {
+function openPanel(elements: readonly El[], { groups = [] as LayerGroup[], pageId = "page" as string | null, readOnly = false, selectedIds = [] as string[] } = {}) {
   const history: El[][] = [[...elements]];
   let show: (next: readonly El[]) => void = () => {};
   function Panel() {
@@ -37,7 +38,7 @@ function openPanel(elements: readonly El[], { groups = [] as LayerGroup[], pageI
       if (next) { history.push(next); setCurrent(next); }
     };
     return (
-      <StudioLayerNavigator items={rows(current)} groups={groups} selectedIds={[]} pageKey="page" livePageId={pageId} readOnly={readOnly}
+      <StudioLayerNavigator items={rows(current)} groups={groups} selectedIds={selectedIds} pageKey="page" livePageId={pageId} readOnly={readOnly}
         localHiddenIds={new Set()} onToggleLocalHidden={vi.fn()} onSelectionChange={vi.fn()} onAction={apply} />
     );
   }
@@ -45,6 +46,7 @@ function openPanel(elements: readonly El[], { groups = [] as LayerGroup[], pageI
   return {
     ...view,
     commits: () => history.length - 1,
+    blue: () => history.at(-1)!.flatMap((element) => (isStudioLayerColored(getStudioColoredLayers(), element) ? [element.id] : [])),
     hidden: () => history.at(-1)!.flatMap(({ id, hidden }) => (hidden ? [id] : [])),
     /** 레이어 줄의 눈 단추나 실행 취소처럼 이 단추 밖에서 원고가 바뀐 일. */
     edit: (change: (elements: readonly El[]) => readonly El[]) => {
@@ -63,6 +65,7 @@ const draftButton = () => screen.queryByRole("button", { name: /밑그림 \d+개
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();
+  setStudioColoredLayers(new Set());
   useI18n.setState({ lang: "ko" });
 });
 
@@ -120,6 +123,47 @@ describe("밑그림 한 번에 숨기기", () => {
     const panel = openPanel(setHidden(["rough", "conti"], true)(DRAFTS));
     fireEvent.click(button("꺼 둔 밑그림 3개 보이기"));
     expect(panel.hidden()).toEqual([]);
+  });
+});
+
+describe("밑그림 파랗게 보기", () => {
+  const groups: LayerGroup[] = [{ id: "draft", name: "스케치" }];
+  const sketch = DRAFTS.map((element) => (element.layerRole ? { ...element, groupId: "draft" } : element));
+
+  it("밑그림만 화면에서 파랗게 보이게 하고 원고에는 아무것도 남기지 않는다", () => {
+    const panel = openPanel(sketch, { groups });
+    const toggle = button("파랗게 보기");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(panel.blue()).toEqual(["rough", "conti", "off"]);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    // 같은 레이어에 이어 그은 획도 파랗게 보인다.
+    panel.edit((elements) => [...elements, stroke("new", { groupId: "draft", layerRole: "rough" })]);
+    expect(panel.blue()).toEqual(["rough", "conti", "off", "new"]);
+    fireEvent.click(toggle);
+    expect(panel.blue()).toEqual([]);
+    expect(panel.commits()).toBe(1);
+  });
+
+  it("읽기 전용 화면에서도 켤 수 있다", () => {
+    const panel = openPanel(sketch, { groups, readOnly: true });
+    fireEvent.click(button("파랗게 보기"));
+    expect(panel.blue()).toEqual(["rough", "conti", "off"]);
+  });
+
+  it("레이어 줄의 단추는 함께 고른 레이어를 모두 바꾸고, 보는 색이 바뀌지 않는 지우개 획에는 없다", () => {
+    const panel = openPanel([...sketch, stroke("erase", { mode: "eraser" })], { groups, selectedIds: ["ink", "rough", "erase"] });
+    expect(screen.queryByRole("button", { name: "erase 레이어 컬러 켜기" })).toBeNull();
+    fireEvent.click(button("ink 레이어 컬러 켜기"));
+    expect(panel.blue()).toEqual(["rough", "ink"]);
+    fireEvent.click(button("rough 레이어 컬러 끄기"));
+    expect(panel.blue()).toEqual([]);
+  });
+
+  it("영어 화면의 단추에는 한글이 없다", () => {
+    useI18n.setState({ lang: "en" });
+    openPanel(sketch, { groups });
+    expect(button("Show in blue").outerHTML).not.toMatch(/[가-힣]/u);
   });
 });
 
