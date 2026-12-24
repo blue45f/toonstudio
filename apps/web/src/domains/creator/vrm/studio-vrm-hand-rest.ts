@@ -17,12 +17,16 @@ export interface StudioVrmHandRest {
 }
 
 type Parts = readonly VRMHumanBoneName[];
-/** 살갗을 이루는 면. 모든 꼭짓점이 가운데 점에서 `reach`(m) 안에 있다. */
+/**
+ * 살갗을 이루는 면. 모든 꼭짓점이 가운데 점에서 `reach`(m) 안에 있다. 팔(`isArm`)에서는 손을 어느 쪽으로든 뺀다. 팔짱은 한 손을
+ * 반대쪽 팔 뒤로 끼우기도 하므로, 앞으로만 빼면 두 팔이 서로를 타고 넘어 올라간다. 나머지 몸에서는 앞면으로만 뺀다.
+ */
 interface Face {
   readonly triangle: Triangle;
   readonly middle: Vector3;
   readonly reach: number;
   readonly normal: Vector3;
+  readonly isArm: boolean;
 }
 
 /** 살갗에서 이만큼(m) 안에 묻히거나 떠 있으면 얹은 것으로 본다. */
@@ -51,17 +55,18 @@ function createSkin(vrm: VRM, rig: VRM) {
     let measure = measures.get(key);
     if (!measure) {
       const visit = createStudioVrmTriangles(vrm, new Set(parts));
+      const isArm = parts.some((part) => part.endsWith("Arm"));
       const read = () => {
         const faces: Face[] = [];
         visit(rig, (a, b, c) => {
           const triangle = new Triangle(a, b, c);
           const middle = triangle.getMidpoint(new Vector3());
           const reach = Math.max(a.distanceTo(middle), b.distanceTo(middle), c.distanceTo(middle));
-          faces.push({ triangle, middle, reach, normal: triangle.getNormal(new Vector3()) });
+          faces.push({ triangle, middle, reach, normal: triangle.getNormal(new Vector3()), isArm });
         });
         return faces;
       };
-      const still = parts.some((part) => part.endsWith("Arm")) ? null : read();
+      const still = isArm ? null : read();
       measures.set(key, measure = still ? () => still : read);
     }
     return measure();
@@ -81,15 +86,15 @@ function wayToNearest(point: Vector3, faces: readonly Face[], within: number): V
   return nearest;
 }
 
-/** 묻힌 점에서 `outward` 쪽으로 나오는 가장 짧은 길. `enough`(m)보다 짧게 나올 수 있으면 더 찾지 않고 null을 돌려준다. */
+/** 묻힌 점에서 겉으로 나오는 가장 짧은 길. `outward`는 몸의 앞쪽이다. `enough`(m)보다 짧게 나올 수 있으면 더 찾지 않고 null을 돌려준다. */
 function wayOut(point: Vector3, faces: readonly Face[], outward: Vector3, within: number, enough: number): Vector3 | null {
   const found = new Vector3();
   let nearest: Vector3 | null = null;
   let distance = within;
-  for (const { triangle, middle, reach, normal } of faces) {
+  for (const { triangle, middle, reach, normal, isArm } of faces) {
     if (middle.distanceToSquared(point) >= (distance + reach) ** 2) continue;
     const length = triangle.closestPointToPoint(point, found).sub(point).length();
-    if (length >= distance || found.dot(normal) <= 0 || found.dot(outward) <= 0) continue;
+    if (length >= distance || found.dot(normal) <= 0 || (!isArm && found.dot(outward) <= 0)) continue;
     if (length <= enough) return null;
     [nearest, distance] = [found.clone(), length];
   }

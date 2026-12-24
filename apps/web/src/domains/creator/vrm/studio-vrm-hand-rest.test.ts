@@ -12,8 +12,8 @@ import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixtur
 import { restStudioVrmHands } from "./studio-vrm-hand-rest";
 import { mirrorStudioVrmPoseBones } from "./studio-vrm-pose-editing";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
-import { findPoseById } from "./studio-vrm-poser-helpers";
-import { applyPoserVisualState, type PoseBoneMap } from "./studio-vrm-poser-utils";
+import { extractStudioVrmFingerRotations, findPoseById } from "./studio-vrm-poser-helpers";
+import { applyPoserVisualState, type FingerRotationMap, type PoseBoneMap } from "./studio-vrm-poser-utils";
 import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { drawnSkin, handSunkInto, skinOwner } from "./studio-vrm-skin-distance.test-fixture";
 import { convertWebtoonPresetToVrmPoseBones, fitWebtoonPoseToStudioVrm } from "./studio-vrm-webtoon-preset-adapter";
@@ -31,8 +31,8 @@ let vrm: VRM;
 afterEach(() => { VRMUtils.deepDispose(vrm.scene); });
 
 const at = (bone: VRMHumanBoneName) => vrm.humanoid.getNormalizedBoneNode(bone)!.getWorldPosition(new Vector3());
-const show = (bones: PoseBoneMap) => {
-  applyPoserVisualState(vrm, { bones });
+const show = (bones: PoseBoneMap, fingerEdits?: FingerRotationMap) => {
+  applyPoserVisualState(vrm, { bones, fingerEdits });
   vrm.scene.updateMatrixWorld(true);
   return bones;
 };
@@ -42,12 +42,13 @@ const authored = (id: string, mirrored = false): PoseBoneMap => {
   const { bones } = findPoseById(id)!;
   return retargetStudioVrmPresetPose(vrm, mirrored ? mirrorStudioVrmPoseBones(bones, "all") : bones);
 };
+/** 앱이 입히는 길로 자세를 고른다. 프리셋은 손가락 모양을 따로 뽑아 함께 입힌다. */
 const wear = (id: string, { mirrored = false, lockedBones = [] }: { mirrored?: boolean; lockedBones?: readonly string[] } = {}) => {
   const bones = authored(id, mirrored);
   const webtoon = getWebtoonPosePresetById(id);
-  return show(webtoon
-    ? fitWebtoonPoseToStudioVrm(vrm, webtoon, { bones }, lockedBones)
-    : fitStudioVrmPresetToBody(vrm, findPoseById(id)!, { bones }, { lockedBones, mirrored }));
+  if (webtoon) return show(fitWebtoonPoseToStudioVrm(vrm, webtoon, { bones }, lockedBones));
+  const fingerEdits = extractStudioVrmFingerRotations(bones, id);
+  return show(fitStudioVrmPresetToBody(vrm, findPoseById(id)!, { bones, fingerEdits }, { lockedBones, mirrored }), fingerEdits);
 };
 
 // 옷이 헐렁한 · 소매가 부푼 · 교복 · 어깨가 넓은 캐릭터를 두 VRM 규격에서 고루 본다.
@@ -95,13 +96,15 @@ it("이미 살갗에 놓인 손은 옮기지 않는다", async () => {
   expect(restStudioVrmHands(vrm, { bones: worn }, [{ hand: "rightHand", on: "chest" }, { hand: "leftHand", on: "knee" }])).toBe(worn);
 });
 
-it("팔짱을 맞추어도 두 팔이 가슴에서 멀리 떨어지지 않는다", async () => {
-  vrm = await loadBundledCharacter("toonstudio-hero-v1/rofan-duke.vrm");
+it.each([
+  "sample.vrm", "AliciaSolid.vrm", "toonstudio-hero-v1/rofan-duke.vrm",
+])("%s: 팔짱을 맞추어도 두 팔이 서로를 타고 떠오르지 않는다", async (file) => {
+  vrm = await loadBundledCharacter(file);
   for (const id of ["arrogant", "crossArms"]) {
     show(authored(id));
     const before = HANDS.map(at);
     wear(id);
-    HANDS.forEach((hand, index) => expect(at(hand).distanceTo(before[index]!), `${id} ${hand}`).toBeLessThan(0.06));
+    HANDS.forEach((hand, index) => expect(at(hand).distanceTo(before[index]!), `${id} ${hand}`).toBeLessThan(0.075));
   }
 });
 
