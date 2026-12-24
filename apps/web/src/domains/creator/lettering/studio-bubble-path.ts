@@ -30,109 +30,10 @@ const N = (n: number): string => (Math.round(n * 100) / 100).toString();
 
 /**
  * 둥근 사각형(+선택적 꼬리) 단일 path. r은 (w,h)/2로 자동 클램프.
- * 꼬리는 해당 변의 직선 구간(둥근 모서리 안쪽)에서만 솟아나며, 끝점은 side로 기운다.
+ * 꼬리는 `ratio` 자리에서 솟고, 끝점은 side로 기운다.
  */
 export function bubblePathData(w: number, h: number, radius: number, tail?: BubbleTailSpec | null): string {
-  const r = clamp(radius, 0, Math.min(w, h) / 2);
-  // 꼬리가 없으면 단순 둥근 사각형.
-  if (!tail || tail.length <= 0 || tail.base <= 0) {
-    return roundedRect(w, h, r);
-  }
-  const dir = tail.direction;
-  // 꼬리 끝 기울기(화자 방향). 0.45로 키워 더 자연스러운 lean(현재 호출은 side:center라 시각변화 없음, 선반영).
-  const sideShift = tail.side === "left" ? -tail.base * 0.45 : tail.side === "right" ? tail.base * 0.45 : 0;
-  const bend = clamp(tail.bend ?? 0, -1, 1) * Math.min(Math.max(tail.base, tail.length) * 0.42, tail.base * 1.4);
-  // 꼬리 밑동이 둥근 모서리 직선구간 안에 들도록 안전 마진(곡률 충돌 방지).
-  const safe = r * 0.8;
-  // 테이퍼: 밑동→끝 변을 직선 대신 이차베지어로 본체 쪽 0.55 지점으로 당겨 코미포/클립스튜디오식 부드러운 수렴.
-  const TAPER = 0.55;
-
-  if (dir === "bottom" || dir === "top") {
-    const center = clamp(w * tail.ratio, r + tail.base / 2 + safe, w - r - tail.base / 2 - safe);
-    const b1 = center - tail.base / 2;
-    const b2 = center + tail.base / 2;
-    const tip = clamp(center + sideShift, r + safe, w - r - safe);
-    if (dir === "bottom") {
-      const ty = h + tail.length;
-      const cy = h + (ty - h) * TAPER;
-      return [
-        `M ${N(r)} 0`,
-        `H ${N(w - r)}`,
-        `A ${N(r)} ${N(r)} 0 0 1 ${N(w)} ${N(r)}`,
-        `V ${N(h - r)}`,
-        `A ${N(r)} ${N(r)} 0 0 1 ${N(w - r)} ${N(h)}`,
-        `H ${N(b2)}`,
-        `Q ${N((b2 + tip) / 2 + bend)} ${N(cy)} ${N(tip)} ${N(ty)}`,
-        `Q ${N((tip + b1) / 2 + bend)} ${N(cy)} ${N(b1)} ${N(h)}`,
-        `H ${N(r)}`,
-        `A ${N(r)} ${N(r)} 0 0 1 0 ${N(h - r)}`,
-        `V ${N(r)}`,
-        `A ${N(r)} ${N(r)} 0 0 1 ${N(r)} 0`,
-        "Z",
-      ].join(" ");
-    }
-    // top
-    const ty = -tail.length;
-    const cy = ty * TAPER; // 본체변(0)→tip 사이 0.55 지점
-    return [
-      `M ${N(r)} 0`,
-      `H ${N(b1)}`,
-      `Q ${N((b1 + tip) / 2 + bend)} ${N(cy)} ${N(tip)} ${N(ty)}`,
-      `Q ${N((tip + b2) / 2 + bend)} ${N(cy)} ${N(b2)} 0`,
-      `H ${N(w - r)}`,
-      `A ${N(r)} ${N(r)} 0 0 1 ${N(w)} ${N(r)}`,
-      `V ${N(h - r)}`,
-      `A ${N(r)} ${N(r)} 0 0 1 ${N(w - r)} ${N(h)}`,
-      `H ${N(r)}`,
-      `A ${N(r)} ${N(r)} 0 0 1 0 ${N(h - r)}`,
-      `V ${N(r)}`,
-      `A ${N(r)} ${N(r)} 0 0 1 ${N(r)} 0`,
-      "Z",
-    ].join(" ");
-  }
-
-  // left / right
-  const center = clamp(h * tail.ratio, r + tail.base / 2 + safe, h - r - tail.base / 2 - safe);
-  const b1 = center - tail.base / 2;
-  const b2 = center + tail.base / 2;
-  const tip = clamp(center + sideShift, r + safe, h - r - safe);
-  if (dir === "left") {
-    const tx = -tail.length;
-    const cx = tx * TAPER;
-    return [
-      `M ${N(r)} 0`,
-      `H ${N(w - r)}`,
-      `A ${N(r)} ${N(r)} 0 0 1 ${N(w)} ${N(r)}`,
-      `V ${N(h - r)}`,
-      `A ${N(r)} ${N(r)} 0 0 1 ${N(w - r)} ${N(h)}`,
-      `H ${N(r)}`,
-      `A ${N(r)} ${N(r)} 0 0 1 0 ${N(h - r)}`,
-      `V ${N(b2)}`,
-      `Q ${N(cx)} ${N((b2 + tip) / 2 + bend)} ${N(tx)} ${N(tip)}`,
-      `Q ${N(cx)} ${N((tip + b1) / 2 + bend)} 0 ${N(b1)}`,
-      `V ${N(r)}`,
-      `A ${N(r)} ${N(r)} 0 0 1 ${N(r)} 0`,
-      "Z",
-    ].join(" ");
-  }
-  // right
-  const tx = w + tail.length;
-  const cx = w + (tx - w) * TAPER;
-  return [
-    `M ${N(r)} 0`,
-    `H ${N(w - r)}`,
-    `A ${N(r)} ${N(r)} 0 0 1 ${N(w)} ${N(r)}`,
-    `V ${N(b1)}`,
-    `Q ${N(cx)} ${N((b1 + tip) / 2 + bend)} ${N(tx)} ${N(tip)}`,
-    `Q ${N(cx)} ${N((tip + b2) / 2 + bend)} ${N(w)} ${N(b2)}`,
-    `V ${N(h - r)}`,
-    `A ${N(r)} ${N(r)} 0 0 1 ${N(w - r)} ${N(h)}`,
-    `H ${N(r)}`,
-    `A ${N(r)} ${N(r)} 0 0 1 0 ${N(h - r)}`,
-    `V ${N(r)}`,
-    `A ${N(r)} ${N(r)} 0 0 1 ${N(r)} 0`,
-    "Z",
-  ].join(" ");
+  return bubblePathDataMulti(w, h, radius, tail ? [tail] : []);
 }
 
 /**
@@ -272,50 +173,75 @@ export function doubleBubblePathData(w: number, h: number, tail?: BubbleTailSpec
   return parts.join(" ");
 }
 
-/* ── 다중 꼬리(최대 3) — 두 화자 동시 대사/합창 말풍선 ─────────────────────
- * 단일 꼬리 bubblePathData는 하위호환을 위해 그대로 두고(출력 바이트 동일 보장),
- * 다중 꼬리는 둘레를 한 바퀴 걷는 일반화 워커로 만든다. 각 변에서 꼬리들을
- * 진행 방향 순서로 정렬해 홈(notch)을 이어 붙인다. 겹치면 진행 방향으로 밀어낸다.
+/* ── 꼬리(최대 3) — 둘 이상이면 두 화자 동시 대사/합창 말풍선 ──────────────
+ * 둘레를 한 바퀴 걷는다. 각 변에서 꼬리들을 진행 방향 순서로 정렬해 홈(notch)을 이어 붙이고, 겹치면 밀어낸다.
  */
 
 export const BUBBLE_MAX_TAILS = 3;
 
+/** 인접 홈 사이 최소 간격(px). */
+const NOTCH_GAP = 4;
+/** 이웃한 두 변의 꼬리가 한 모서리에서 엇갈리지 않게, 밑동은 둥근 모서리의 절반을 넘지 않는다. */
+const CORNER_REACH = 0.3;
+
 interface NotchPlan {
-  b1: number; // 밑동 시작(진행 방향 기준 앞쪽)
+  b1: number; // 밑동 시작(변 방향 좌표가 작은 쪽)
   b2: number; // 밑동 끝
   tip: number; // 끝점의 변 방향 좌표
   len: number; // 바깥으로 뻗는 길이
   bend: number; // 변 진행축 기준 곡률 제어점 오프셋
 }
 
+/** 모서리에서 떼어 둔 여백까지 지키면 `half` 너비가 변 위에서 움직일 자리가 없는지. */
+const isCramped = (span: number, r: number, half: number): boolean => span < (r + half + r * 0.8) * 2;
+
+/**
+ * 변 위의 자리를 놓을 수 있는 구간 안으로 당긴다. 자리가 넉넉하면 둥근 모서리에서 떼어 놓고, 모자라면 모서리까지 쓴다.
+ * 모자란데도 여백을 지키면 두 한계가 엇갈려, 어디에 두라고 해도 늘 한쪽 끝에 붙는다.
+ */
+function seat(at: number, span: number, r: number, half: number): number {
+  const margin = r + half + r * 0.8;
+  const low = isCramped(span, r, half) ? Math.min(span / 2, Math.max(r * CORNER_REACH + half, span - margin)) : margin;
+  return clamp(at, low, span - low);
+}
+
 /** 한 변 위 꼬리들을 진행 좌표로 정렬·클램프하고 겹침을 밀어내 홈 계획을 만든다. */
-function planNotches(tails: BubbleTailSpec[], span: number, r: number): NotchPlan[] {
-  const safe = r * 0.8;
-  const GAP = 4; // 인접 홈 사이 최소 간격(px)
+function planNotches(tails: readonly BubbleTailSpec[], span: number, r: number): NotchPlan[] {
+  const cramped = tails.some(({ base }) => isCramped(span, r, base / 2));
   const plans = tails
-    .filter((t) => t.length > 0 && t.base > 0)
     .map((t) => {
       const half = t.base / 2;
-      const center = clamp(span * t.ratio, r + half + safe, span - r - half - safe);
+      const center = seat(span * t.ratio, span, r, half);
       const sideShift = t.side === "left" ? -t.base * 0.45 : t.side === "right" ? t.base * 0.45 : 0;
       return {
+        ratio: t.ratio,
         center,
         half,
         len: t.length,
-        tip: clamp(center + sideShift, r + safe, span - r - safe),
+        tip: seat(center + sideShift, span, r, 0),
         bend: clamp(t.bend ?? 0, -1, 1) * Math.min(Math.max(t.base, t.length) * 0.42, t.base * 1.4),
       };
     })
-    .sort((a, b) => a.center - b.center);
+    // 자리가 모자라면 너비마다 당겨지는 만큼이 달라 차례가 뒤집힌다. 정한 자리의 차례대로 놓는다.
+    .sort((a, b) => (cramped ? a.ratio - b.ratio : a.center - b.center));
+
+  // 자리가 모자란 변에서 끝으로 몰린 꼬리는 앞의 것을 당겨 자리를 만든다. 뒤로만 밀면 마지막 꼬리가 사라진다.
+  for (let index = plans.length - 2; cramped && index >= 0; index -= 1) {
+    const [plan, next] = [plans[index]!, plans[index + 1]!];
+    const over = plan.center + plan.half + NOTCH_GAP + next.half - next.center;
+    const pulled = clamp(over, 0, Math.max(0, plan.center - plan.half - r * CORNER_REACH));
+    plan.center -= pulled;
+    plan.tip -= pulled;
+  }
 
   // 겹침 해소 — 앞에서부터 진행 방향으로 밀어내고, 범위를 벗어나면 그 홈은 버린다.
+  const end = cramped ? span - r * CORNER_REACH : span - r * 0.8 - 0.5;
   const out: NotchPlan[] = [];
   let cursor = 0;
   for (const p of plans) {
-    const minB1 = Math.max(p.center - p.half, cursor + (out.length > 0 ? GAP : 0));
-    const b1 = minB1;
+    const b1 = Math.max(p.center - p.half, cursor + (out.length > 0 ? NOTCH_GAP : 0));
     const b2 = b1 + p.half * 2;
-    if (b2 > span - r * 0.8 - 0.5) continue; // 변 밖으로 밀려나면 스킵(안전)
+    if (b2 > end + CLOSE) continue; // 변 밖으로 밀려나면 스킵(안전)
     const drift = b1 + p.half - p.center;
     out.push({
       b1,
@@ -329,52 +255,75 @@ function planNotches(tails: BubbleTailSpec[], span: number, r: number): NotchPla
   return out;
 }
 
+/** 이만큼 가까우면 같은 자리다. 좌표를 소수 둘째 자리로 적는다. */
+const CLOSE = 0.01;
+
 /**
- * 다중 꼬리 말풍선 단일 path. tails가 0개면 roundedRect, 1개여도 동작(단일 꼬리와
- * 시각적으로 동일 규약: 테이퍼 0.55 이차베지어). 최대 BUBBLE_MAX_TAILS개.
+ * 둥근 사각형의 둘레를 시계 방향으로 돌며 꼬리를 끼운다.
+ * 밑동이 둥근 모서리에 걸리면 호를 거기서 끊는다. 곧은 변에 붙은 셈 치고 그리면 꼬리가 몸통에서 떨어지고 밑동에 선이 남는다.
  */
+function outlineWithTails(w: number, h: number, r: number, tailsOn: (side: BubbleTailDirection, span: number) => readonly NotchPlan[]): string {
+  // 테이퍼: 밑동→끝 변을 직선 대신 이차베지어로 본체 쪽 0.55 지점으로 당겨 코미포/클립스튜디오식 부드러운 수렴.
+  const TAPER = 0.55;
+  /** 변의 선에서 윤곽이 안으로 들어간 깊이. 둥근 모서리에서만 0보다 크다. */
+  const inset = (along: number, span: number): number => {
+    const into = Math.max(r - along, along - (span - r));
+    return into > 0 ? r - Math.sqrt(Math.max(0, r * r - into * into)) : 0;
+  };
+  const arc = (point: string): string => `A ${N(r)} ${N(r)} 0 0 1 ${point}`;
+  // `at`은 변을 따라 `along`, 바깥으로 `out`만큼 나간 점이다. 아랫변과 왼변은 좌표가 줄어드는 쪽으로 걷는다.
+  const sides: readonly { readonly side: BubbleTailDirection; readonly span: number; readonly forward: boolean; readonly line: string; readonly at: (along: number, out: number) => string }[] = [
+    { side: "top", span: w, forward: true, line: "H", at: (along, out) => `${N(along)} ${N(-out)}` },
+    { side: "right", span: h, forward: true, line: "V", at: (along, out) => `${N(w + out)} ${N(along)}` },
+    { side: "bottom", span: w, forward: false, line: "H", at: (along, out) => `${N(along)} ${N(h + out)}` },
+    { side: "left", span: h, forward: false, line: "V", at: (along, out) => `${N(-out)} ${N(along)}` },
+  ];
+
+  // 윗변의 꼬리가 첫 모서리에 걸리면 거기서 걷기 시작해 그 자리로 돌아온다.
+  const start = Math.min(r, tailsOn("top", w)[0]?.b1 ?? r);
+  const origin = `${N(start)} ${N(inset(start, w))}`;
+  const parts: string[] = [`M ${origin}`];
+  for (const { side, span, forward, line, at } of sides) {
+    const walked = (along: number): number => (forward ? along : span - along);
+    const [turned, turns] = forward ? [r, span - r] : [span - r, r];
+    /** 앞 모서리를 아직 도는 중인지, 다음 모서리로 들어섰는지. */
+    let turning = side !== "top", leaving = false;
+    const walkTo = (along: number): void => {
+      const onOutline = at(along, -inset(along, span));
+      if (turning && walked(along) < r - CLOSE) {
+        parts.push(arc(onOutline));
+        return;
+      }
+      if (turning) parts.push(arc(at(turned, 0)));
+      turning = false;
+      if (walked(along) <= span - r + CLOSE) {
+        parts.push(`${line} ${N(along)}`);
+        return;
+      }
+      if (!leaving) parts.push(`${line} ${N(turns)}`);
+      leaving = true;
+      parts.push(arc(onOutline));
+    };
+    const tails = tailsOn(side, span);
+    for (const { b1, b2, tip, len, bend } of forward ? tails : [...tails].reverse()) {
+      const [from, to] = forward ? [b1, b2] : [b2, b1];
+      if (parts.length > 1 || from > start) walkTo(from);
+      parts.push(`Q ${at((from + tip) / 2 + bend, len * TAPER)} ${at(tip, len)}`, `Q ${at((tip + to) / 2 + bend, len * TAPER)} ${at(to, -inset(to, span))}`);
+      turning = walked(to) < r - CLOSE;
+      leaving = walked(to) > span - r + CLOSE;
+    }
+    if (turning) parts.push(arc(at(turned, 0)));
+    if (!leaving) parts.push(`${line} ${N(turns)}`);
+  }
+  parts.push(arc(origin), "Z");
+  return parts.join(" ");
+}
+
+/** 꼬리를 최대 BUBBLE_MAX_TAILS개까지 단 말풍선의 단일 path. 꼬리가 없으면 둥근 사각형이다. */
 export function bubblePathDataMulti(w: number, h: number, radius: number, tails: readonly BubbleTailSpec[]): string {
   const r = clamp(radius, 0, Math.min(w, h) / 2);
-  const valid = tails.filter((t) => t && t.length > 0 && t.base > 0).slice(0, BUBBLE_MAX_TAILS);
-  if (valid.length === 0) return roundedRect(w, h, r);
-  const TAPER = 0.55;
-
-  const byDir = (d: BubbleTailDirection) => valid.filter((t) => t.direction === d);
-  const top = planNotches(byDir("top"), w, r);
-  const right = planNotches(byDir("right"), h, r);
-  const bottom = planNotches(byDir("bottom"), w, r);
-  const left = planNotches(byDir("left"), h, r);
-
-  const parts: string[] = [`M ${N(r)} 0`];
-  // 윗변: x 증가 방향. 홈은 b1→tip→b2 순.
-  for (const nt of top) {
-    const ty = -nt.len;
-    const cy = ty * TAPER;
-    parts.push(`H ${N(nt.b1)}`, `Q ${N((nt.b1 + nt.tip) / 2 + nt.bend)} ${N(cy)} ${N(nt.tip)} ${N(ty)}`, `Q ${N((nt.tip + nt.b2) / 2 + nt.bend)} ${N(cy)} ${N(nt.b2)} 0`);
-  }
-  parts.push(`H ${N(w - r)}`, `A ${N(r)} ${N(r)} 0 0 1 ${N(w)} ${N(r)}`);
-  // 오른변: y 증가 방향.
-  for (const nt of right) {
-    const tx = w + nt.len;
-    const cx = w + nt.len * TAPER;
-    parts.push(`V ${N(nt.b1)}`, `Q ${N(cx)} ${N((nt.b1 + nt.tip) / 2 + nt.bend)} ${N(tx)} ${N(nt.tip)}`, `Q ${N(cx)} ${N((nt.tip + nt.b2) / 2 + nt.bend)} ${N(w)} ${N(nt.b2)}`);
-  }
-  parts.push(`V ${N(h - r)}`, `A ${N(r)} ${N(r)} 0 0 1 ${N(w - r)} ${N(h)}`);
-  // 아랫변: x 감소 방향 — 정렬은 증가 기준이므로 역순 순회, 홈은 b2→tip→b1.
-  for (const nt of [...bottom].reverse()) {
-    const ty = h + nt.len;
-    const cy = h + nt.len * TAPER;
-    parts.push(`H ${N(nt.b2)}`, `Q ${N((nt.b2 + nt.tip) / 2 + nt.bend)} ${N(cy)} ${N(nt.tip)} ${N(ty)}`, `Q ${N((nt.tip + nt.b1) / 2 + nt.bend)} ${N(cy)} ${N(nt.b1)} ${N(h)}`);
-  }
-  parts.push(`H ${N(r)}`, `A ${N(r)} ${N(r)} 0 0 1 0 ${N(h - r)}`);
-  // 왼변: y 감소 방향 — 역순 순회, 홈은 b2→tip→b1.
-  for (const nt of [...left].reverse()) {
-    const tx = -nt.len;
-    const cx = tx * TAPER;
-    parts.push(`V ${N(nt.b2)}`, `Q ${N(cx)} ${N((nt.b2 + nt.tip) / 2 + nt.bend)} ${N(tx)} ${N(nt.tip)}`, `Q ${N(cx)} ${N((nt.tip + nt.b1) / 2 + nt.bend)} 0 ${N(nt.b1)}`);
-  }
-  parts.push(`V ${N(r)}`, `A ${N(r)} ${N(r)} 0 0 1 ${N(r)} 0`, "Z");
-  return parts.join(" ");
+  const shown = tails.filter((tail) => tail && tail.length > 0 && tail.base > 0).slice(0, BUBBLE_MAX_TAILS);
+  return outlineWithTails(w, h, r, (side, span) => planNotches(shown.filter(({ direction }) => direction === side), span, r));
 }
 
 /** 저장 문서의 추가 꼬리 배열을 안전하게 정규화한다(주 꼬리 외 최대 2개). */
@@ -398,21 +347,6 @@ export function normalizeExtraTails(raw: unknown): BubbleTailSpec[] {
     if (out.length >= BUBBLE_MAX_TAILS - 1) break;
   }
   return out;
-}
-
-function roundedRect(w: number, h: number, r: number): string {
-  return [
-    `M ${N(r)} 0`,
-    `H ${N(w - r)}`,
-    `A ${N(r)} ${N(r)} 0 0 1 ${N(w)} ${N(r)}`,
-    `V ${N(h - r)}`,
-    `A ${N(r)} ${N(r)} 0 0 1 ${N(w - r)} ${N(h)}`,
-    `H ${N(r)}`,
-    `A ${N(r)} ${N(r)} 0 0 1 0 ${N(h - r)}`,
-    `V ${N(r)}`,
-    `A ${N(r)} ${N(r)} 0 0 1 ${N(r)} 0`,
-    "Z",
-  ].join(" ");
 }
 
 /**
