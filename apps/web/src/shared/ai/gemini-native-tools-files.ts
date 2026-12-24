@@ -5,6 +5,7 @@
 import { isPrivateOrLocalAiHostname } from "./ai-host-policy";
 import { getFreeAiRuntimeBudgetSnapshot, MANAGED_FREE_MAX_OUTPUT_TOKENS, recordFreeAiRuntimeResponse } from "./free-ai-runtime-budget";
 import { buildGeminiNativeEndpoint, GEMINI_NATIVE_API_HOST, isGeminiNativeBaseUrl, redactGeminiSecret, type GeminiResponseSchema } from "./gemini-native-client";
+import { generativeAiOffMessage, isGenerativeAiOffError } from "./generative-ai-switch";
 import { readBoundedResponseBytes } from "./user-ai-bounded-read";
 import { getUserAiSnapshot } from "./user-ai-store";
 import { userAiConnectionApiKeys, type UserAiConfiguration, type UserAiConnection, type UserAiCostPolicy } from "./user-ai-types";
@@ -21,7 +22,7 @@ export type GeminiAllowedFileMimeType = (typeof GEMINI_FILES_ALLOWED_MIME_TYPES)
 export type GeminiToolsModelId = (typeof GEMINI_TOOLS_ALLOWED_MODELS)[number];
 export type GeminiResearchEraGenre = "joseon-historical" | "modern-seoul-professions" | "fantasy-architecture" | "legal-medical-accuracy";
 export type GeminiToolsAccessReason = "ready-free-tier" | "ready-user-funded" | "no-key" | "budget-blocked" | "paid-consent-required" | "unverified-policy" | "invalid-connection";
-export type GeminiToolsExecutionStatus = "completed" | "no-key" | "invalid-connection" | "invalid-input" | "budget-blocked" | "paid-consent-required" | "unverified-policy" | "origin-blocked" | "quota-blocked" | "http-error" | "network-error";
+export type GeminiToolsExecutionStatus = "completed" | "turned-off" | "no-key" | "invalid-connection" | "invalid-input" | "budget-blocked" | "paid-consent-required" | "unverified-policy" | "origin-blocked" | "quota-blocked" | "http-error" | "network-error";
 
 export interface GeminiToolsRuntimeOptions { readonly connection?: UserAiConnection; readonly configuration?: UserAiConfiguration; readonly allowUserFundedByok?: boolean; readonly fetchImpl?: typeof fetch; readonly signal?: AbortSignal; readonly now?: number; }
 export interface SanitizedUrlEntry { readonly input: string; readonly reasonKo: string; }
@@ -250,6 +251,7 @@ export async function runGeminiGroundedFactCheck(options: GeminiToolsRuntimeOpti
     }
     return Object.freeze({ ok: true, status: "completed", model, answerTextKo, webSearchQueries: Object.freeze(webSearchQueries), citations: Object.freeze(citations), sanitizedUrls, costNoticeKo: GEMINI_SEARCH_GROUNDING_COST_NOTICE_KO, errorKo: null });
   } catch (caught) {
+    if (isGenerativeAiOffError(caught)) return fail("turned-off", model, generativeAiOffMessage());
     return fail("network-error", model, `검색 그라운딩 처리 중 오류가 발생했어요: ${redactGeminiSecret(caught instanceof Error ? caught.message : "네트워크 오류", apiKey)}`);
   }
 }
@@ -296,6 +298,7 @@ export async function uploadGeminiTempFile(options: GeminiToolsRuntimeOptions & 
     if (!GEMINI_FILE_NAME_PATTERN.test(name) || !assertGeminiUploadOrigin(uri)) return fail("http-error", "업로드 응답의 원격 파일 식별자 또는 URI가 안전 형식이 아니에요.");
     return Object.freeze({ ok: true, status: "completed", file: Object.freeze({ name, uri, mimeType, sizeBytes: bytes.byteLength }), errorKo: null });
   } catch (caught) {
+    if (isGenerativeAiOffError(caught)) return fail("turned-off", generativeAiOffMessage());
     return fail("network-error", `임시 업로드 중 오류: ${redactGeminiSecret(caught instanceof Error ? caught.message : "네트워크 오류", apiKey)}`);
   }
 }
@@ -365,7 +368,8 @@ export async function auditManuscriptFileWithGemini(options: GeminiToolsRuntimeO
       outcome = report ? { ok: true, status: "completed", model, report, errorKo: null } : { ok: false, status: "http-error", model, report: null, errorKo: "검수 JSON 형식을 해석하지 못했어요." };
     }
   } catch (caught) {
-    outcome = { ok: false, status: "network-error", model, report: null, errorKo: `원고 검수 중 오류: ${redactGeminiSecret(caught instanceof Error ? caught.message : "네트워크 오류", apiKey)}` };
+    outcome = isGenerativeAiOffError(caught) ? { ok: false, status: "turned-off", model, report: null, errorKo: generativeAiOffMessage() }
+      : { ok: false, status: "network-error", model, report: null, errorKo: `원고 검수 중 오류: ${redactGeminiSecret(caught instanceof Error ? caught.message : "네트워크 오류", apiKey)}` };
   } finally {
     if (options.autoDeleteRemoteFile !== false) remoteFileDeleted = (await deleteGeminiTempFile({ fileName: uploadedFile.name, apiKey, fetchImpl: options.fetchImpl })).deleted;
   }

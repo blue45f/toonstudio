@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 
 import { getAuthSession, getLastUnauthorizedDropHadSession } from "../domains/auth/public/session/auth-session-state";
 import { registerUnauthorizedSessionProbe } from "../platform/api-error";
+import { installGenerativeAiRequestGate } from "../shared/ai/generative-ai-request-gate";
 import { installStaticCatalog } from "../shared/catalog/catalog-static";
 import { getExperimentalFeatureSettingsSnapshot } from "../shared/lib/experimental-feature-settings";
 import {
@@ -67,6 +68,7 @@ function loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery(): void {
 
 // 프리렌더(Speculation Rules) 활성화 시점까지 앱 부팅을 지연한다.
 function bootApplication(): void {
+  installGenerativeAiRequestGate();
   installStaticCatalog();
   loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery();
   initializePwaInstallCapture();

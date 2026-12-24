@@ -14,6 +14,7 @@
  * - 진행 중 요청은 보관함 잠금·설정 변경 때 일괄 취소되도록 스토어에 등록하고 시간 제한을 둔다.
  * - 응답은 상한까지만 읽는다. 자동 재시도는 하지 않는다(SDK `maxRetries: 0`은 클라이언트 생성부에서).
  */
+import { assertGenerativeAiOn, generativeAiOffSignal } from "../generative-ai-switch";
 import { readBoundedResponseBytes } from "../user-ai-bounded-read";
 import { getUserAiSnapshot, registerUserAiRequest } from "../user-ai-store";
 
@@ -99,6 +100,7 @@ export function createAssistGuardedFetch(options: AssistGuardedFetchOptions) {
     const method = (init.method ?? (typeof Request !== "undefined" && input instanceof Request ? input.method : "GET")).toUpperCase();
     const disallowed = disallowedRequestReason(url, method);
     if (disallowed) throw new AssistGuardError(disallowed);
+    if (method === "POST") assertGenerativeAiOn();
     if (getUserAiSnapshot().revision !== options.revision) {
       throw new AssistGuardError(REVISION_CHANGED);
     }
@@ -123,6 +125,8 @@ export function createAssistGuardedFetch(options: AssistGuardedFetchOptions) {
     const signal = AbortSignal.any([
       controller.signal,
       AbortSignal.timeout(timeoutMs),
+      // 끄는 순간 끊긴 요청도 이미 처리됐을 수 있으니 아래에서 사용량으로 센다.
+      ...(method === "POST" ? [generativeAiOffSignal()] : []),
       ...(init.signal ? [init.signal] : []),
       ...(options.signal ? [options.signal] : []),
     ]);

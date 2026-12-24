@@ -3,11 +3,13 @@
 // 쓰는 법
 // - 화면 안: `const on = useGenerativeAiOn()`. 화면 밖: `isGenerativeAiOn()`.
 // - 돈이 들거나 기록을 남기는 일은 기록하기 전에 `assertGenerativeAiOn()`을 부른다.
-//   요청은 `generative-ai-request-guard.ts`가 막지만, 기록까지 되돌려 주지는 않는다.
+//   요청은 `generative-ai-request-gate.ts`가 막지만, 기록까지 되돌려 주지는 않는다.
 // - 실패를 받은 쪽은 `isGenerativeAiOffError(error)`로 «꺼 두어서»인지 확인한다. 이때 요청은 나가지 않았다.
 // - 답을 기다리는 일은 `generativeAiOffSignal()`을 함께 들으면 끄는 순간 멈춘다.
 // - 메뉴와 목록의 입구는 `generative-ai-entrances.ts`의 `mayShowEntrance(명령 id 또는 주소)`로 거른다.
 // - 단추나 구역 하나는 `data-generative-ai-part` 속성을 붙이면 꺼져 있을 때 CSS(globals.css)가 감춘다.
+//
+// 이 파일은 첫 묶음에 없다. 머리말처럼 처음부터 있는 화면은 이 파일을 부르지 말고 위의 속성을 붙인다.
 //
 // 앱 설정이나 AI 키 저장소에 넣지 않는다. 그쪽에는 초기화와 가져오기가 있어 꺼 둔 AI가 말없이 켜질 수 있다.
 
@@ -15,7 +17,8 @@ import { useSyncExternalStore } from "react";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
-export const GENERATIVE_AI_STORAGE_KEY = "toonstudio.generative-ai.v1";
+import { GENERATIVE_AI_STORAGE_KEY, readStoredGenerativeAi } from "./generative-ai-stored-choice";
+
 export const GENERATIVE_AI_OFF_CODE = "GENERATIVE_AI_OFF";
 
 export function generativeAiOffMessage(): string {
@@ -46,16 +49,6 @@ export function isGenerativeAiOffError(error: unknown): boolean {
   return false;
 }
 
-/** 저장한 적이 없거나 저장소를 읽을 수 없으면 null이다. 망가진 값은 안전한 쪽인 꺼짐으로 본다. */
-function readStored(): boolean | null {
-  try {
-    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(GENERATIVE_AI_STORAGE_KEY);
-    return raw === null ? null : raw === "on";
-  } catch {
-    return null;
-  }
-}
-
 function store(next: boolean): boolean {
   const value = next ? "on" : "off";
   try {
@@ -77,7 +70,7 @@ function forgetStored(): boolean {
 }
 
 const listeners = new Set<() => void>();
-let on = readStored() ?? true;
+let on = readStoredGenerativeAi() ?? true;
 let offController = new AbortController();
 
 function markDocument(): void {
@@ -106,12 +99,6 @@ export function setGenerativeAiOn(next: boolean): boolean {
   return saved;
 }
 
-/** 저장된 값을 다시 읽는다. 다른 탭이 저장소를 비운 것은 켜라는 뜻이 아니므로 지금 상태를 지킨다. */
-export function syncGenerativeAiFromStorage(): void {
-  const stored = readStored();
-  if (stored !== null) apply(stored);
-}
-
 export function subscribeGenerativeAi(listener: () => void): () => void {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
@@ -130,15 +117,13 @@ export function assertGenerativeAiOn(): void {
   if (!on) throw new GenerativeAiOffError();
 }
 
-if (!on) {
-  markDocument();
-  offController.abort(new GenerativeAiOffError());
-}
+markDocument();
+if (!on) offController.abort(new GenerativeAiOffError());
 
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("storage", (event) => {
     if (event.key === GENERATIVE_AI_STORAGE_KEY && event.newValue !== null) apply(event.newValue === "on");
   });
-  // 뒤로 가기로 되살아난 화면은 멈춰 있던 동안 다른 탭에서 끈 것을 듣지 못했다.
-  window.addEventListener("pageshow", (event) => { if (event.persisted) syncGenerativeAiFromStorage(); });
+  // 뒤로 가기로 되살아난 화면은 멈춰 있던 동안 다른 탭에서 끈 것을 듣지 못했다. 저장소를 비운 것은 켜라는 뜻이 아니다.
+  window.addEventListener("pageshow", (event) => { if (event.persisted) apply(readStoredGenerativeAi() ?? on); });
 }
