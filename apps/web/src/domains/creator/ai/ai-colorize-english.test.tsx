@@ -2,6 +2,8 @@
 
 /** 영어 화면의 AI·기기 채색, 확대, 애니풍 변환에 한국어가 남지 않고, 고른 힌트가 영어 지시로 들어가는지 지킨다. */
 
+import { readFileSync } from "node:fs";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +20,7 @@ import { StudioColorizeLayerGuaranteeStrip, StudioGenerationSafetyNoticePanel } 
 import { StudioOnnxAnimeStylePanel } from "./StudioOnnxAnimeStylePanel";
 import { StudioOnnxColorizePanel } from "./StudioOnnxColorizePanel";
 import { addColorizeCandidate, createColorizeCandidateSession } from "./studio-ai-colorize-candidates";
+import { initialColorizePrompt } from "./studio-ai-assist-ux";
 import { STUDIO_AI_CONNECTION_STATUS_META, type StudioAiConnectionStatusKind } from "./studio-ai-connection-status";
 import { createContextNote, mergeContextNote } from "./studio-ai-context-note";
 import { composeColorizeContextPrompt } from "./studio-ai-context-prompt";
@@ -32,8 +35,8 @@ vi.mock("../wasm64/onnx-anime-style", () => ({ convertToAnimeStyleOnDevice: () =
 const SOURCE = "data:image/png;base64,bGluZQ==";
 const NOTE = mergeContextNote(createContextNote("work", 0), { characterRules: ["red hair"], palette: ["pastel"], backgroundRules: ["simple"], prohibitions: ["no hats"] }, 1);
 
-function ColorizeDesk({ wiring = {}, configured = false }: { wiring?: Partial<StudioAiColorizeWiring>; configured?: boolean }) {
-  const [prompt, setPrompt] = useState("");
+function ColorizeDesk({ wiring = {}, configured = false, initialPrompt = "" }: { wiring?: Partial<StudioAiColorizeWiring>; configured?: boolean; initialPrompt?: string }) {
+  const [prompt, setPrompt] = useState(initialPrompt);
   return <>
     <output data-testid="prompt">{prompt}</output>
     <StudioAiColorizePanel configured={configured} prompt={prompt} onPromptChange={setPrompt} busy={false} error={null} onColorize={vi.fn()} />
@@ -64,6 +67,16 @@ describe("영어 화면의 AI 채색", () => {
     press("Night");
     expect(prompt()).toBe("pastel webtoon cel coloring, soft shadows, clean highlights, keep the line art, blonde hair, night palette, dark background with soft accent colors");
     expect(hangulOnScreen(container)).toEqual([]);
+  });
+
+  it("처음 적혀 있는 지시도 화면 언어라서 힌트를 고르면 한 언어로 이어진다", () => {
+    const { container } = render(<ColorizeDesk initialPrompt={initialColorizePrompt()} />);
+    press("Black");
+    expect(prompt()).toBe("pastel webtoon cel coloring, soft shadows and highlights, black hair");
+    expect(hangulOnScreen(container)).toEqual([]);
+    showStudioIn("ko");
+    expect(initialColorizePrompt()).toBe("파스텔톤 웹툰 셀 채색, 부드러운 그림자와 하이라이트");
+    expect(readFileSync("apps/web/src/domains/creator/cuttoon-editor/slices/useAssetGenerationSlice.ts", "utf8")).toContain("useState(initialColorizePrompt)");
   });
 
   it("작품 규칙은 영어 제목으로 붙고, 실행할 때 같은 규칙이 한 번 더 붙지 않는다", () => {
