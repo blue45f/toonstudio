@@ -127,7 +127,7 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(previewSource).toContain("solveStudioVrmFullBodyIk(currentVrm");
     expect(previewSource).toContain("baseTranslations: transaction.baseline.translations");
     expect(previewSource).toContain('(["leftFoot", "rightFoot"] as const).flatMap');
-    expect(previewSource).toContain("양발 고정에 참여하는 다리에 잠긴 관절이 있어요");
+    expect(previewSource).toContain('jointStatusText("ikPlantLocked")');
     expect(previewSource).toContain("applyStudioVrmRotationPose(currentVrm");
     const convergenceGuard = previewSource.indexOf("if (!canCommitStudioVrmIkResult(result))");
     const latestPreview = previewSource.indexOf("transaction.latest = guardedResult");
@@ -144,7 +144,7 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(previewSource).not.toContain("setCustomBones(");
     expect(commitSource).toContain("if (result && !canCommitStudioVrmIkResult(result))");
     expect(commitSource).toContain("restoreBaseline: true");
-    expect(commitSource).toContain("status: STUDIO_VRM_IK_NOT_CONVERGED_STATUS");
+    expect(commitSource).toContain('status: jointStatusText("ikNotConverged")');
     expect(commitSource).toContain("setCustomBones(nextBones)");
     expect(commitSource).toContain("setPoseTranslations(cloneStudioVrmPoseTranslations(nextTranslations))");
     expect(commitSource).toContain("constraints.length");
@@ -156,8 +156,8 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(source).toContain("enabledStudioVrmIkPolesSceneLocal(ikConstraints)");
     expect(source).toContain("onPolePreview={previewJointHandlePole}");
     expect(source).toContain("onPoleCommit={handleJointHandlePoleCommit}");
-    expect(source).toContain('aria-label="IK 핸들 이동 방식"');
-    expect(source).toContain('aria-label="관절·IK 축 제한"');
+    expect(source).toContain('aria-label={t("studio.vrmJoint.control.dragModeLabel")}');
+    expect(source).toContain('aria-label={t("studio.vrmJoint.control.axisLockLabel")}');
     expect(source).toContain("min-h-11 min-w-11");
   });
 
