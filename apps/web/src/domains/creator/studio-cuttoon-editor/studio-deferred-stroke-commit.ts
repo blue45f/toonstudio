@@ -173,7 +173,7 @@ export interface StudioDeferredStrokeCommitEngineContext extends Pick<
     input: StudioHistoryJournalTransitionInput
   ) => void;
   readonly registerLiveStrokeGpuRequest: (strokeId: string, requestId: string) => boolean;
-  readonly setMaster: (next: SetStateAction<DocumentMaster<El>>) => void;
+  readonly setMaster: (next: SetStateAction<DocumentMaster<El>>) => boolean | void;
   readonly setPagesHi: (next: SetStateAction<number>) => void;
   readonly setPagesHistory: (next: SetStateAction<PageState[][]>) => void;
   readonly setSharedDocumentNotice: (notice: string | null) => void;
@@ -397,7 +397,7 @@ export function createStudioDeferredStrokeCommitEngine(
         setError(frozenStatus6Text("studio.frozenStatus6.deferred.masterLocatorForbidden", "문서 마스터에는 연결형 3D pass locator나 correction을 둘 수 없어요."));
         return false;
       }
-      setMaster((m) => withMasterElements(m, resolved)); // extraPatch는 마스터엔 개념 없음 — 무시
+      if (setMaster((m) => withMasterElements(m, resolved)) === false) return false; // extraPatch는 마스터엔 개념 없음 — 무시
       return true;
     }
     if (pageEditLocked) {

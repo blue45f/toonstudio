@@ -93,17 +93,6 @@ export function studioClipboardImageFiles(
   return [...itemFiles, ...fileFallbacks];
 }
 
-/** 누른 뒤 페이지에 생긴 것이 붙여 넣은 그림과 획뿐인지 본다. 빈 페이지는 새로 연 원고와 가릴 수 없어 아니라고 한다. */
-function isSameStudioPageBesidesPastes(
-  before: readonly El[],
-  now: readonly El[],
-  pastedIds: ReadonlySet<string>,
-): boolean {
-  const known = new Set(before.map(({ id }) => id));
-  const rest = now.filter(({ id, type }) => known.has(id) || (type !== "draw" && !pastedIds.has(id)));
-  return now.length > 0 && rest.length === before.length && rest.every(({ id }, index) => id === before[index]!.id);
-}
-
 type LoadedStudioClipboardImage = Awaited<ReturnType<typeof loadStudioCanvasImageFile>>;
 
 async function loadStudioClipboardImages(
@@ -222,7 +211,7 @@ export function useStudioPageClipboard({
     if (next !== pages) commitPages(next);
   }
 
-  const pastedImageIdsRef = useRef(new Set<string>());
+  const pendingImagePastesRef = useRef(new Map<StudioEditorMutationTicket, { pageId: string; master: boolean }>());
   const pasteSeqRef = useRef<{ key: string; count: number }>({ key: "", count: 0 });
   const studioClipboardPayloadRef = useRef<StudioClipboardPayload | null>(null);
   const studioClipboardScopeKey = studioClipboardFallbackStorageKey({
@@ -427,7 +416,7 @@ export function useStudioPageClipboard({
   }
 
   /** 붙인 순간의 페이지와 자리에 그림을 넣는다. 그림을 푸는 사이 원고가 바뀌므로 넣을 때 원고를 다시 읽는다. */
-  async function insertClipboardImages(files: readonly File[]): Promise<boolean> {
+  async function insertClipboardImages(files: readonly File[], mutationTicket = acrossStudioStrokes(captureStudioMutationTicket())): Promise<boolean> {
     if (files.length === 0) return false;
     if (activeSurfaceReviewLockedRef.current) {
       setError(
@@ -439,94 +428,100 @@ export function useStudioPageClipboard({
     }
     const clipboardImages = files.slice(0, STUDIO_INSERT_BATCH_MAX_ITEMS);
     const omittedCount = files.length - clipboardImages.length;
-    const mutationTicket = acrossStudioStrokes(captureStudioMutationTicket());
     const targetPageId = activePage.id;
     const targetMasterEditMode = masterEditMode;
-    const elementsAtPaste = readCurrentElements();
     const placements = clipboardImages.map(() => nextAssetInsertionPlacement());
-    const decoded = await loadStudioClipboardImages(clipboardImages);
-    // 먼저 붙인 그림이 들어가며 원고 세대가 오른 것뿐이면 이어서 넣는다. 계정·원고·권한은 누른 때의 값으로 본다.
-    const authority = isSameStudioPageBesidesPastes(elementsAtPaste, readCurrentElements(), pastedImageIdsRef.current)
-      ? { ...mutationTicket, documentGeneration: captureStudioMutationTicket().documentGeneration }
-      : mutationTicket;
-    if (
-      !isStudioPasteScopeCurrent({
-        mutationAllowed: canApplyStudioMutation(authority),
-        reviewLocked: activeSurfaceReviewLockedRef.current,
-        targetPageId,
-        currentPageId: currentPageIdRef.current,
-        targetMasterEditMode,
-        currentMasterEditMode: masterEditModeRef.current,
-      })
-    ) {
-      announceDrawingShortcut("페이지나 원고 상태가 바뀌어 이미지 붙여 넣기를 취소했어요");
-      return false;
-    }
-
-    const failures: string[] = [];
-    const prepared = decoded.flatMap((result, index) => {
-      const file = clipboardImages[index]!;
-      if (result.status === "rejected") {
-        const message = result.reason instanceof Error ? result.reason.message : "이미지 준비 실패";
-        failures.push(`${file.name || "클립보드 이미지"}: ${message}`);
-        return [];
+    pendingImagePastesRef.current.set(mutationTicket, { pageId: targetPageId, master: targetMasterEditMode });
+    try {
+      const decoded = await loadStudioClipboardImages(clipboardImages);
+      if (
+        !isStudioPasteScopeCurrent({
+          mutationAllowed: canApplyStudioMutation(mutationTicket),
+          reviewLocked: activeSurfaceReviewLockedRef.current,
+          targetPageId,
+          currentPageId: currentPageIdRef.current,
+          targetMasterEditMode,
+          currentMasterEditMode: masterEditModeRef.current,
+        })
+      ) {
+        announceDrawingShortcut("페이지나 원고 상태가 바뀌어 이미지 붙여 넣기를 취소했어요");
+        return false;
       }
-      return [{ file, placement: placements[index]!, image: result.value, index }];
-    });
-    const omittedMessage = omittedCount > 0
-      ? `최대 ${STUDIO_INSERT_BATCH_MAX_ITEMS}개 제한으로 ${omittedCount}개 제외`
-      : null;
-    if (prepared.length === 0) {
-      setError(
-        [failures[0] ?? "붙여 넣을 수 있는 이미지를 찾지 못했어요.", omittedMessage].filter(Boolean).join(" · "),
-      );
-      return false;
-    }
 
-    const inserted = prepared.map(({ file, image, index, placement }) => ({
-      ...createCanvasImageElement({
-        id: uid(),
-        src: image.src,
-        canvasWidth: canvasW,
-        canvasHeight: canvasH,
-        sourceWidth: image.width,
-        sourceHeight: image.height,
-        placement,
-      }),
-      ...(image.isAnimatedGif ? { isAnimatedGif: true } : {}),
-      name: file.name.trim() || (prepared.length > 1 ? `클립보드 이미지 ${index + 1}` : "클립보드 이미지"),
-      ...(image.frames && image.frames.length > 1
-        ? {
-            frames: image.frames,
-            frameFps: image.frameFps,
-            frameLoop: image.frameLoop,
-            activeFrameId: image.frames[0]!.id,
-          }
-        : {}),
-    } as ImageEl));
-    for (const { id } of inserted) pastedImageIdsRef.current.add(id);
-    setError(null);
-    const committed = commit([...readCurrentElements(), ...inserted]);
-    if (committed) {
-      if (inserted.length > 1) setMarqueeIds(inserted.map((element) => element.id));
-      setSelectedId(inserted.length === 1 ? inserted[0]!.id : null);
-      setTool("select");
-      announceDrawingShortcut(
-        inserted.length === 1
-          ? "클립보드 이미지 붙여넣기"
-          : `클립보드 이미지 ${inserted.length}개 붙여넣기`,
-      );
-    }
-    const issues = [
-      ...(failures.length > 0 ? [`${failures.length}개 실패 · ${failures[0]}`] : []),
-      ...(omittedMessage ? [omittedMessage] : []),
-    ];
-    if (issues.length > 0) {
-      setError(`${committed ? inserted.length : 0}개 삽입 · ${issues.join(" · ")}`);
-    } else if (!committed) {
-      setError("이미지를 캔버스에 넣지 못했어요.");
-    }
-    return committed;
+      const failures: string[] = [];
+      const prepared = decoded.flatMap((result, index) => {
+        const file = clipboardImages[index]!;
+        if (result.status === "rejected") {
+          const message = result.reason instanceof Error ? result.reason.message : "이미지 준비 실패";
+          failures.push(`${file.name || "클립보드 이미지"}: ${message}`);
+          return [];
+        }
+        return [{ file, placement: placements[index]!, image: result.value, index }];
+      });
+      const omittedMessage = omittedCount > 0
+        ? `최대 ${STUDIO_INSERT_BATCH_MAX_ITEMS}개 제한으로 ${omittedCount}개 제외`
+        : null;
+      if (prepared.length === 0) {
+        setError(
+          [failures[0] ?? "붙여 넣을 수 있는 이미지를 찾지 못했어요.", omittedMessage].filter(Boolean).join(" · "),
+        );
+        return false;
+      }
+
+      const inserted = prepared.map(({ file, image, index, placement }) => ({
+        ...createCanvasImageElement({
+          id: uid(),
+          src: image.src,
+          canvasWidth: canvasW,
+          canvasHeight: canvasH,
+          sourceWidth: image.width,
+          sourceHeight: image.height,
+          placement,
+        }),
+        ...(image.isAnimatedGif ? { isAnimatedGif: true } : {}),
+        name: file.name.trim() || (prepared.length > 1 ? `클립보드 이미지 ${index + 1}` : "클립보드 이미지"),
+        ...(image.frames && image.frames.length > 1
+          ? {
+              frames: image.frames,
+              frameFps: image.frameFps,
+              frameLoop: image.frameLoop,
+              activeFrameId: image.frames[0]!.id,
+            }
+          : {}),
+      } as ImageEl));
+      // Only an admitted mutation from this paste can advance another pending paste's ticket.
+      // The generation cannot be inferred from unchanged element IDs (metadata/restore also changes it).
+      const companions = [...pendingImagePastesRef.current].filter(([ticket, target]) =>
+        target.pageId === targetPageId && target.master === targetMasterEditMode && canApplyStudioMutation(ticket));
+      setError(null);
+      const committed = commit([...readCurrentElements(), ...inserted]);
+      if (committed) {
+        const received = new Set(readCurrentElements().map(({ id }) => id));
+        if (inserted.every(({ id }) => received.has(id))) {
+          const latest = captureStudioMutationTicket();
+          for (const [ticket] of companions) ticket.documentGeneration = latest.documentGeneration;
+        }
+
+        if (inserted.length > 1) setMarqueeIds(inserted.map((element) => element.id));
+        setSelectedId(inserted.length === 1 ? inserted[0]!.id : null);
+        setTool("select");
+        announceDrawingShortcut(
+          inserted.length === 1
+            ? "클립보드 이미지 붙여넣기"
+            : `클립보드 이미지 ${inserted.length}개 붙여넣기`,
+        );
+      }
+      const issues = [
+        ...(failures.length > 0 ? [`${failures.length}개 실패 · ${failures[0]}`] : []),
+        ...(omittedMessage ? [omittedMessage] : []),
+      ];
+      if (issues.length > 0) {
+        setError(`${committed ? inserted.length : 0}개 삽입 · ${issues.join(" · ")}`);
+      } else if (!committed) {
+        setError("이미지를 캔버스에 넣지 못했어요.");
+      }
+      return committed;
+    } finally { pendingImagePastesRef.current.delete(mutationTicket); }
   }
 
   async function pasteStudioElementsFromClipboard(placement: "cascade" | "in-place"): Promise<boolean> {
@@ -588,7 +583,7 @@ export function useStudioPageClipboard({
     }
 
     if (systemPayload) return applyStudioClipboardPayload(systemPayload, placement);
-    if (systemImage) return insertClipboardImages([systemImage]);
+    if (systemImage) return insertClipboardImages([systemImage], mutationTicket);
     if (systemInspected && unsupportedSystemContent) {
       announceDrawingShortcut("외부 이미지·텍스트는 ⌘V 또는 이미지 파일 붙여넣기를 사용하세요");
       return false;
@@ -668,9 +663,11 @@ export function useStudioPageClipboard({
         return;
       }
       if (!clipboardText.trim()) {
-        void readOsClipboardImageFile().then((result) => {
-          if (result.ok) void insertClipboardImages([result.file]);
-        });
+        const ticket = acrossStudioStrokes(captureStudioMutationTicket());
+        pendingImagePastesRef.current.set(ticket, { pageId: activePage.id, master: masterEditMode });
+        void readOsClipboardImageFile().then(async (result) => {
+          if (result.ok) await insertClipboardImages([result.file], ticket);
+        }).finally(() => pendingImagePastesRef.current.delete(ticket));
       }
     };
   });

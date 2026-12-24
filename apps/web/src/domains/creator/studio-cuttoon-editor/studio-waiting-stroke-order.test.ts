@@ -271,6 +271,13 @@ describe("그림을 읽는 사이에 획이 원고에 들어가는 경우", () =
     expect(id).toBeUndefined();
   });
 
+  it("획 추가와 동시에 레이어 잠금이나 이름을 바꾸면 오래된 비동기 작업을 허용하지 않는다", () => {
+    const host = editor([pageOf("A", [picture("base", { groupId: "L" })], { groups: [{ id: "L", name: "before" }] })]);
+    const ticket = acrossStudioStrokes(host.ticket());
+    host.engine().commit([...host.state.elements, ink("one")], { groups: [{ id: "L", name: "after", locked: true }] });
+    expect(host.allows(ticket)).toBe(false);
+  });
+
   it("옛 렌더의 목록으로 넣는 소재도 그사이 들어간 획을 지우지 않는다", () => {
     const host = editor();
     const stale = host.state.elements;

@@ -95,7 +95,7 @@ export function useAuthoringHistorySlice({
     pagesHistoryRef, pagesHiRef, setPagesHi, pagesHistory, pagesHi, setPagesHistoryState, historyJournalRef,
     commitStudioHistoryJournal, setHasPendingOverlayCommit, setHasUndonePendingOverlay, studioHistoryCanUndo,
     studioHistoryCanRedo, recordStudioHistoryUndoRedo, comipoActionBusyRef, currentPageIdRef,
-    masterEditModeRef, masterEditMode, restoreStudioSidecarDocument, studioTeamUnreadCommentIds,
+    masterEditModeRef, masterEditMode, masterRef, restoreStudioSidecarDocument, studioTeamUnreadCommentIds,
     activePageIndex, activePage, activeSurfaceReviewLocked, collaborationLockMessage, pendingStrokeCommitsRef,
     drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef
   } = editorNavigationCrdtSlice;
@@ -303,7 +303,7 @@ export function useAuthoringHistorySlice({
     activePage, pages, masterEditMode, activeSurfaceReviewLocked, activeSurfaceReviewLockedRef, collaborationDocumentLocked,
     collaborationLockMessage, elements, selectedId, marqueeIds, groups, animTimeline, canvasW, canvasH, editing, timelapseCapturing, studioAuthUserId,
     workId, currentPageIdRef, masterEditModeRef, captureStudioMutationTicket, canApplyStudioMutation, deleteLayerElements, commit, commitPages,
-    nextAssetInsertionPlacement, readCurrentElements: () => (masterEditModeRef.current ? undefined : (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(({ id }) => id === currentPageIdRef.current)?.elements) ?? activeElementsRef.current, setMarqueeIds, setSelectedId, setTool, announceDrawingShortcut, setError,
+    nextAssetInsertionPlacement, readCurrentElements: () => (masterEditModeRef.current ? masterRef.current.elements : (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(({ id }) => id === currentPageIdRef.current)?.elements) ?? activeElementsRef.current, setMarqueeIds, setSelectedId, setTool, announceDrawingShortcut, setError,
   });
   const {
     nudgeSelected, alignSelected, flipSelected, rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, reorder,

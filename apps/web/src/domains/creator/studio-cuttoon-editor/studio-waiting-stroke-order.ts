@@ -55,8 +55,12 @@ export function onlyStudioStrokesAdded(before: readonly PageState[] | undefined,
   return before.length === after.length && before.every((page, index) => {
     const next = after[index]!;
     if (page === next) return true;
-    return page.id === pageId && addedStudioStrokes(page.elements, next.elements) !== null
-      && [...new Set([...Object.keys(page), ...Object.keys(next)])].every((key) => key === "elements" || key === "groups"
+    const strokes = page.id === pageId ? addedStudioStrokes(page.elements, next.elements) : null;
+    if (!strokes) return false;
+    const expectedGroups = studioErasedLayerPatch(page.groups, page.elements, strokes)?.groups ?? page.groups;
+    // The sole authorized group change is the deterministic first-erase folder, never arbitrary lock/name/visibility edits.
+    if (expectedGroups !== next.groups && JSON.stringify(expectedGroups) !== JSON.stringify(next.groups)) return false;
+    return [...new Set([...Object.keys(page), ...Object.keys(next)])].every((key) => key === "elements" || key === "groups"
         || page[key as keyof PageState] === next[key as keyof PageState]);
   });
 }

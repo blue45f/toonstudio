@@ -123,7 +123,8 @@ export function isStudioEditorMutationContinuationAllowed(
     (ticket.documentGeneration === current.documentGeneration ||
       (ticket.acrossStrokes === true &&
         current.strokesOnly?.to === current.documentGeneration &&
-        ticket.documentGeneration >= current.strokesOnly.from))
+        ticket.documentGeneration >= current.strokesOnly.from &&
+        ticket.documentGeneration <= current.strokesOnly.to))
   );
 }
 

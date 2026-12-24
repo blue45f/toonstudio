@@ -40,7 +40,8 @@ function renderClipboard(
   // 원고는 커밋하면 바로 바뀌고, 화면이 쥔 elements는 다시 그리기 전까지 그대로다.
   let document = elements;
   let documentGeneration = 0;
-  const edit = (nextElements: El[]) => { document = nextElements; documentGeneration += 1; };
+  let strokesOnlyFrom: number | null = null;
+  const edit = (nextElements: El[], strokesOnly = false) => { strokesOnlyFrom = strokesOnly ? strokesOnlyFrom ?? documentGeneration : null; document = nextElements; documentGeneration += 1; };
   const commit = vi.fn((nextElements: El[]) => { edit(nextElements); return true; });
   const setError = vi.fn();
   const setSelectedId = vi.fn();
@@ -73,7 +74,7 @@ function renderClipboard(
     currentPageIdRef,
     masterEditModeRef,
     captureStudioMutationTicket: () => ({ documentGeneration }) as never,
-    canApplyStudioMutation: (ticket) => ticket.documentGeneration === documentGeneration,
+    canApplyStudioMutation: (ticket) => ticket.documentGeneration === documentGeneration || (ticket.acrossStrokes === true && strokesOnlyFrom !== null && ticket.documentGeneration >= strokesOnlyFrom),
     deleteLayerElements: () => true,
     commit,
     commitPages: () => true,
@@ -158,7 +159,7 @@ describe("바깥 그림 붙여넣기", () => {
     const hook = renderClipboard();
     paste(chromiumClipboard());
     paste(chromiumClipboard());
-    hook.edit([source, { ...source, id: "stroke", type: "draw" } as never]);
+    hook.edit([source, { ...source, id: "stroke", type: "draw" } as never], true);
     await finishDecoding(2);
     const [first, second] = hook.commit.mock.calls.map(([next]) => next);
     expect([first, second].map((next) => images(next!).length)).toEqual([1, 2]);
@@ -174,6 +175,33 @@ describe("바깥 그림 붙여넣기", () => {
     expect(hook.commit).not.toHaveBeenCalled();
   });
 
+  it("같은 요소 id를 유지한 다른 문서 세대에는 붙이지 않는다", async () => {
+    const paste = captureWindowPaste();
+    const hook = renderClipboard();
+    paste(chromiumClipboard());
+    hook.edit([{ ...source, x: 500 } as El]);
+    await finishDecoding(1);
+    expect(hook.commit).not.toHaveBeenCalled();
+  });
+
+  it("같은 요소 참조를 가진 페이지 메타데이터 변경에도 오래된 붙여넣기를 취소한다", async () => {
+    const paste = captureWindowPaste();
+    const hook = renderClipboard();
+    paste(chromiumClipboard());
+    hook.edit([source]);
+    await finishDecoding(1);
+    expect(hook.commit).not.toHaveBeenCalled();
+  });
+
+  it("빈 페이지에 연달아 붙인 두 그림을 잃지 않는다", async () => {
+    const paste = captureWindowPaste();
+    const hook = renderClipboard([]);
+    paste(chromiumClipboard());
+    paste(chromiumClipboard());
+    await finishDecoding(2);
+    expect(hook.commit.mock.calls.map(([next]) => images(next).length)).toEqual([1, 2]);
+  });
+
   it("이름과 크기가 같은 다른 그림 두 장은 둘 다 살린다", () => {
     expect(studioClipboardImageFiles(chromiumClipboard(2) as never)).toHaveLength(2);
     const onlyInItems = clipboardPng(1, "aaa");
@@ -181,6 +209,35 @@ describe("바깥 그림 붙여넣기", () => {
       items: [{ kind: "file", type: "image/png", getAsFile: () => onlyInItems }],
       files: [clipboardPng(2, "aaa"), clipboardPng(3, "bbb")],
     } as never)).toHaveLength(2);
+  });
+
+  it("OS 클립보드를 읽는 동안 원고가 바뀌면 원래 붙여넣기를 취소한다", async () => {
+    const read = Promise.withResolvers<unknown[]>();
+    vi.stubGlobal("navigator", { clipboard: { read: () => read.promise } });
+    const paste = captureWindowPaste();
+    const hook = renderClipboard();
+    paste({ items: [], files: [], getData: () => "" });
+    hook.edit([source]);
+    read.resolve([{ types: ["image/png"], getType: async () => new Blob(["png"], { type: "image/png" }) }]);
+    await finishDecoding(1);
+    expect(hook.commit).not.toHaveBeenCalled();
+  });
+
+  it("OS 읽기가 서로 다른 시간에 끝나도 같은 페이지의 연속 붙여넣기를 지킨다", async () => {
+    const reads = [Promise.withResolvers<unknown[]>(), Promise.withResolvers<unknown[]>()];
+    let readCount = 0;
+    vi.stubGlobal("navigator", { clipboard: { read: () => reads[readCount++]!.promise } });
+    const paste = captureWindowPaste();
+    const hook = renderClipboard();
+    const blank = { items: [], files: [], getData: () => "" };
+    paste(blank);
+    paste(blank);
+    const items = [{ types: ["image/png"], getType: async () => new Blob(["png"], { type: "image/png" }) }];
+    reads[0]!.resolve(items);
+    await finishDecoding(1);
+    reads[1]!.resolve(items);
+    await finishDecoding(2);
+    expect(hook.commit.mock.calls.map(([next]) => images(next).length)).toEqual([1, 2]);
   });
 
   it("메뉴의 붙여넣기도 클립보드를 한 번 읽어 한 장을 넣는다", async () => {
