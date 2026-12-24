@@ -36,6 +36,7 @@ import {
   type Vec3,
 } from "./studio-vrm-props";
 
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import { cn } from "@/shared/lib/utils";
 
 const SELECTABLE_PROP_COUNT = VRM_PROPS.filter(({ id }) => isStudioVrmPropSelectable(id)).length;
@@ -486,7 +487,7 @@ function SelectedEditor({
     const nextRig = createSmartRig(definition);
     if (!nextRig) return;
     onUpdate(item.uid, { rig: nextRig });
-    onStatus(clip?.action("{clip}을 스마트 소켓에 연결했어요.", "Attached {clip} to the smart socket.") ?? bt("{name}을 스마트 소켓에 연결했어요.", "Attached {name} to the smart socket.").replace("{name}", name));
+    onStatus(clip?.action("{clip}을(를) 스마트 소켓에 연결했어요.", "Attached {clip} to the smart socket.") ?? formatJosaTemplate(bt("{name}을(를) 스마트 소켓에 연결했어요.", "Attached {name} to the smart socket."), /\{(name)\}/gu, () => name));
   }
 
   function updateBone(bone: PropAttachBone): void {

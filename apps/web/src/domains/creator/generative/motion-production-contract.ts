@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export const motionOperationIds = [
   "text-to-video", "image-to-video", "video-template", "transition", "reference-to-video",
@@ -180,7 +181,7 @@ export function buildMotionPayload(id: MotionOperation, fields: Readonly<Record<
   for (const field of motionOperation(id).fields) {
     const value = fields[field.name]?.trim() ?? "";
     if (!value) {
-      if (field.required) throw new Error(field.ko + "을(를) 입력해 주세요.");
+      if (field.required) throw new Error(resolveJosa`${field.ko}을(를) 입력해 주세요.`);
       if (id === "video-template" && field.name === "prompt") result.prompt = "";
       continue;
     }

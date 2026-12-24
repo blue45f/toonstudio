@@ -34,7 +34,7 @@ describe("Hokusai inspector task routing", () => {
     expect(inspectorSource).toContain("onRequestSelectStroke={() => {");
     expect(inspectorSource).toContain('setTool("select")');
     expect(inspectorSource).toContain(
-      'announceDrawingShortcut("캔버스에서 변환할 자유곡선 선화를 선택하세요")',
+      'announceDrawingShortcut(bt("캔버스에서 변환할 자유곡선 선화를 선택하세요", "Pick a freehand line on the canvas to convert"))',
     );
     expect(mountSource).toContain("onRequestSelectStroke={onRequestSelectStroke}");
   });

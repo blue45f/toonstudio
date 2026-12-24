@@ -6,6 +6,8 @@
  * case records the same dimensions.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const STUDIO_AI_QUALITY_DIMENSIONS = [
   "characterIdentity",
   "styleConsistency",
@@ -186,13 +188,13 @@ export function evaluateStudioAiQualityRun(
   if (overallScore < thresholds.minimumOverall) {
     blocker(
       "overall",
-      `종합 점수 ${overallScore}가 기준 ${thresholds.minimumOverall}보다 낮아요.`
+      resolveJosa`종합 점수 ${overallScore}이(가) 기준 ${thresholds.minimumOverall}보다 낮아요.`
     );
   }
   if (worstCaseScore < thresholds.minimumWorstCase) {
     blocker(
       "worst-case",
-      `최저 케이스 점수 ${worstCaseScore}가 기준 ${thresholds.minimumWorstCase}보다 낮아요.`
+      resolveJosa`최저 케이스 점수 ${worstCaseScore}이(가) 기준 ${thresholds.minimumWorstCase}보다 낮아요.`
     );
   }
   if (completionRate < thresholds.minimumCompletionRate) {
@@ -225,7 +227,7 @@ export function evaluateStudioAiQualityRun(
     if (dimensionScores[dimension] < minimum) {
       blocker(
         `dimension:${dimension}`,
-        `${dimension} 점수 ${dimensionScores[dimension]}가 기준 ${minimum}보다 낮아요.`
+        resolveJosa`${dimension} 점수 ${dimensionScores[dimension]}이(가) 기준 ${minimum}보다 낮아요.`
       );
     }
   }

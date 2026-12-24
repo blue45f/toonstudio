@@ -228,7 +228,7 @@ function unavailablePersistenceError(
   if (cause instanceof StudioToolOperationMemoryPersistenceError) return cause;
   return new StudioToolOperationMemoryPersistenceError(
     "unavailable",
-    `도구 작업 메모리 SQLite ${operation}를 완료하지 못했습니다: ${
+    `도구 작업 메모리 SQLite ${operation} 작업을 완료하지 못했습니다: ${
       cause instanceof Error ? cause.message : String(cause)
     }`,
     { cause },

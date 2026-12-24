@@ -10,7 +10,38 @@ import { preloadStudioBackground3D } from "../workspace/background-3d-loader";
 import { parseStudio3dTool } from "../workspace/background-3d-metadata";
 import { reopenStudioVrmCut } from "./studio-reopen-vrm-cut";
 import { isEffectivelyLocked } from "../layer/layers";
+import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
+import { studioLayersAtPoint } from "../selection/studio-layers-at-point";
+import type { StudioCanvasMenuState } from "../canvas/studio-canvas-menu-state";
+import type { StudioLayerHere } from "../canvas/StudioLayersHere";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+
+/** 누른 자리에 겹쳐 보이는 레이어. 이름은 레이어 목록에 적힌 것과 같다. */
+function layersUnderMenu({ visible, at }: StudioCanvasMenuState, s: StudioCuttoonEditorViewSession): readonly StudioLayerHere[] {
+  if (!visible || !at) return [];
+  const stage = s.stageRef.current;
+  if (!stage) return [];
+  /** 그림에서 누른 자리 한 점만 떠서 본다. 뜰 수 없는 그림은 있는 것으로 본다. */
+  const isTransparent = ({ id }: { readonly id: string }): boolean => {
+    try {
+      const dot = s.nodeRefsRef.current[id]?.toCanvas({ x: at.x, y: at.y, width: 1, height: 1, pixelRatio: 1 }).getContext("2d")?.getImageData(0, 0, 1, 1);
+      return dot?.data[3] === 0;
+    } catch {
+      return false;
+    }
+  };
+  const items = new Map(s.layerNavigatorItems.map((item) => [item.id, item]));
+  const elements = new Map(s.elements.map((element) => [element.id, element]));
+  return studioLayersAtPoint({
+    elements: s.elements, groups: s.groups, point: stage.getAbsoluteTransform().copy().invert().point(at), scale: s.effScale,
+    activeGroupId: s.activeGroupId, hiddenIds: s.localHiddenElementIds, isTransparent, measurer: BUBBLE_TEXT_MEASURER, theme: s.webtoonTheme,
+  }).map(({ elementId, groupId, locked }) => ({
+    elementId, locked,
+    name: s.groups.find(({ id }) => id === groupId)?.name ?? items.get(elementId)?.label ?? elementId,
+    kind: groupId === undefined ? elements.get(elementId)!.type : "group",
+    selected: s.selectedId === elementId || s.marqueeIds.includes(elementId),
+  }));
+}
 
 export function StudioCuttoonEditorContextMenu(s: StudioCuttoonEditorViewSession & {
   readonly onRefreshLinkedCuts?: (documentId: string) => void;
@@ -52,6 +83,11 @@ export function StudioCuttoonEditorContextMenu(s: StudioCuttoonEditorViewSession
             ? isEffectivelyLocked(contextMenuEl, groups)
             : false
         }
+        layersHere={layersUnderMenu(contextMenu, s)}
+        onPickLayer={(elementId) => {
+          s.setTool("select");
+          s.studioCanvasViewportHandlers.selectElementFromCanvas(elementId);
+        }}
         onEditVrm={
           contextMenuEl?.type === "image" &&
           (contextMenuEl.vrmScene || parseStudio3dTool(contextMenuEl.src) === "vrm-poser")
@@ -107,7 +143,7 @@ export function StudioCuttoonEditorContextMenu(s: StudioCuttoonEditorViewSession
         onRedo={typeof s.redo === "function" ? () => s.redo() : undefined}
         onFlipHorizontal={() => s.studioOptionsBarsHandlers.toggleCanvasFlip()}
         onZoomReset={s.zoomLocked || s.viewTransformSuppressed ? undefined : () => s.studioToolBeltContentHandlers.setActualPixelView()}
-        onClose={() => setContextMenu((prev: { visible: boolean; x: number; y: number; elId: string | null }) => ({ ...prev, visible: false }))}
+        onClose={() => setContextMenu((prev) => ({ ...prev, visible: false }))}
       />
   );
 }

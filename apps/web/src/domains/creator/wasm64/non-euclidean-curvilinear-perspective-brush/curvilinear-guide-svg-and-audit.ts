@@ -22,6 +22,8 @@ import type {
   RefractedBrushStrokeResult,
 } from "./refractive-geodesic-brush-and-prop-solver";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type CurvilinearSvgTheme = "light" | "dark";
 
 export interface CurvilinearSvgScene {
@@ -399,12 +401,7 @@ export function summarizeCurvilinearSessionKo(
     : "";
 
   const summaryParagraphKo =
-    `현재 캔버스는 ${modeLabelKo}(시야각 ${fovDegrees}°)로 설정되어 있으며 ` +
-    `화면 안에 ${activeVps.length}개 소실점(${vpSummary})이 잡혀 있어요. ` +
-    `야코비안 단축 배율은 ${foreshorteningRange.min}~${foreshorteningRange.max}배(최대 이방성 ${roundedAniso}배), ` +
-    `측지선 최대 굴절 편차는 ${roundedBend}px이에요. ` +
-    `3D 프롭 ${props.length}개(곡면 선분 ${propCurveCount}개)와 굴절 브러시 ${strokes.length}획(스탬프 ${stampCount}개, 평균 스냅 오차 ${meanSnapResidualPx}px)을 반영했어요. ` +
-    `${modeNoteKo}${wgslNoteKo}`;
+    resolveJosa`현재 캔버스는 ${modeLabelKo}(시야각 ${fovDegrees}°)(으)로 설정되어 있으며 화면 안에 ${activeVps.length}개 소실점(${vpSummary})이 잡혀 있어요. 야코비안 단축 배율은 ${foreshorteningRange.min}~${foreshorteningRange.max}배(최대 이방성 ${roundedAniso}배), 측지선 최대 굴절 편차는 ${roundedBend}px이에요. 3D 프롭 ${props.length}개(곡면 선분 ${propCurveCount}개)와 굴절 브러시 ${strokes.length}획(스탬프 ${stampCount}개, 평균 스냅 오차 ${meanSnapResidualPx}px)을 반영했어요. ${modeNoteKo}${wgslNoteKo}`;
 
   const bulletLinesKo: readonly string[] = [
     `투영 방식: ${modeLabelKo} · 시야각 ${fovDegrees}°`,

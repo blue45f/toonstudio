@@ -267,6 +267,42 @@ describe("ProductionOperationsControlWorkspace", () => {
     expect(Date.parse(value.expiresAt)).toBeGreaterThan(Date.parse("2026-10-06T00:00:00.000Z"));
   });
 
+  it("외부 검수자가 남긴 응답을 글과 함께 보이고, 회수한 링크의 응답도 남긴다", () => {
+    const demo = createProductionDemoProject();
+    const hostile = '<img src=x onerror="alert(1)"> https://evil.example/login';
+    const access: ExternalReviewAccess = {
+      id: "external-review-1", projectId: demo.projectId, scope: { kind: "project", id: demo.projectId, ancestors: [] },
+      label: "편집부 최종 검수", tokenDigest: "digest", submissionIds: ["submission-1"], permissions: ["view", "comment"],
+      watermark: true, expiresAt: "2099-01-01T00:00:00.000Z", status: "active", createdByAssignmentId: "assignment-producer",
+      createdAt: "2026-09-29T00:00:00.000Z", lastAccessedAt: null,
+      responses: [
+        { id: "response-1", reviewerName: "김편집", decision: "request-changes", note: "[pin: img2 70%, 40%] 말풍선 간격을 넓혀 주세요", createdAt: "2026-09-30T00:00:00.000Z" },
+        { id: "response-2", reviewerName: "모르는 사람", decision: "comment", note: hostile, createdAt: "2026-10-01T00:00:00.000Z" },
+      ],
+    };
+    const revoked: ExternalReviewAccess = { ...access, id: "external-review-2", label: "지난달 검수", status: "revoked",
+      responses: [{ id: "response-3", reviewerName: "이피디", decision: "approve", note: "좋아요", createdAt: "2026-09-01T00:00:00.000Z" }] };
+    render(
+      <ProductionOperationsControlWorkspace
+        aggregate={{ ...demo, externalReviewAccesses: [revoked, access] }}
+        execute={vi.fn(async () => undefined)}
+        canEdit
+        canManage
+      />,
+    );
+
+    const view = within(openView("외부 검수"));
+    expect(view.getByText("말풍선 간격을 넓혀 주세요")).toBeTruthy();
+    expect(view.getByText("이미지 2 · 가로 70% · 세로 40%")).toBeTruthy();
+    expect(view.getByText(hostile).children).toHaveLength(0);
+    expect(view.queryByRole("link")).toBeNull();
+    // 회수한 링크는 설정을 바꿀 수 없지만 받은 응답은 읽을 수 있다.
+    expect(view.getByText("좋아요")).toBeTruthy();
+    const closed = view.getByText("지난달 검수").closest("div.rounded-xl");
+    if (!(closed instanceof HTMLElement)) throw new Error("회수한 검수 카드 누락");
+    expect((within(closed).getByRole("button", { name: "접근 즉시 회수" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("revokes an active external review link", async () => {
     const execute = vi.fn(async (_command: ProductionClientCommand, _message: string) => undefined);
     const demo = createProductionDemoProject();

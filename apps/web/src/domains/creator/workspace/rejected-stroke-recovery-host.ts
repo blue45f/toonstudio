@@ -6,8 +6,8 @@
  * without the 30k-line component.
  */
 
-import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import { registerI18nEnglishSourceEntries, registerI18nLocaleEntries, translateNow } from "@/shared/lib/i18n";
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { getLang, registerI18nEnglishSourceEntries, registerI18nLocaleEntries, translateNow } from "@/shared/lib/i18n";
 import { useLayoutEffect, useRef } from "react";
 
 import { uid } from "./studio-id";
@@ -19,6 +19,7 @@ import {
   hydrateStudioRejectedStrokeRecords,
   setStudioRejectedStrokeStorageError,
   setStudioRejectedStrokeRestorer,
+  studioStrokeEngineLabel,
   type StudioRejectedStrokeRecord,
   type StudioRejectedStrokeRestorer,
   type StudioRejectedStrokeSalvagePlan,
@@ -59,10 +60,12 @@ export function studioRejectedLiveSurfaceMessage(
       ? translateNow("studio.strokeRecovery.budgetSalvaged", "이 획이 라이브 미리보기의 처리 한도에 도달해 미리보기를 중단했어요. 보관된 획은 상태 레일의 '획 복구'에서 복구할 수 있어요. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.")
       : translateNow("studio.strokeRecovery.budgetCancelled", "이 획이 라이브 미리보기의 처리 한도에 도달해 현재 획을 취소했어요. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.");
   }
-  return salvaged
-    ? `${providerLabel} 엔진을 더 이상 사용할 수 없어 현재 획의 미리보기를 중단했어요. `
-      + `완성된 획은 상태 레일의 '획 복구'로 되살릴 수 있어요. ${detail}`
-    : `${providerLabel} 엔진을 더 이상 사용할 수 없어 현재 획을 취소했어요. ${detail}`;
+  const message = salvaged
+    ? translateBilingualPair("studio.strokeRecovery", "{engine} 엔진을 더 이상 사용할 수 없어 현재 획의 미리보기를 중단했어요. 완성된 획은 상태 레일의 '획 복구'로 되살릴 수 있어요. {detail}", "{engine} isn't available anymore, so this stroke's preview stopped. Bring the finished stroke back with Restore stroke. {detail}")
+    : translateBilingualPair("studio.strokeRecovery", "{engine} 엔진을 더 이상 사용할 수 없어 현재 획을 취소했어요. {detail}", "{engine} isn't available anymore, so this stroke was canceled. {detail}");
+  // 렌더러가 한국어로만 적은 설명은 다른 언어의 화면에 붙이지 않는다.
+  const shown = getLang().startsWith("ko") || !/[가-힣]/u.test(detail) ? detail : "";
+  return formatI18nTemplate(message, { engine: studioStrokeEngineLabel(providerLabel), detail: shown }).trimEnd();
 }
 
 /**
@@ -82,13 +85,13 @@ export function restoreStudioRejectedStrokeIntoDocument(
   }>,
 ): ReturnType<StudioRejectedStrokeRestorer> {
   if (record.scopeKey !== context?.scopeKey) {
-    return { status: "refused", recordId: record.id, reason: "다른 프로젝트에서 그린 획이에요. 원래 문서에서 복구하세요." };
+    return { status: "refused", recordId: record.id, reason: translateBilingualPair("studio.strokeRecovery", "다른 프로젝트에서 그린 획이에요. 원래 문서에서 복구하세요.", "This stroke is from another project. Restore it there.") };
   }
   if (record.pageId !== activePageId) {
     return {
       status: "refused",
       recordId: record.id,
-      reason: "다른 페이지에서 그린 획이에요. 그 페이지로 이동한 뒤 복구하세요.",
+      reason: translateBilingualPair("studio.strokeRecovery", "다른 페이지에서 그린 획이에요. 그 페이지로 이동한 뒤 복구하세요.", "This stroke is from another page. Go to that page and restore it there."),
     };
   }
   const restoredId = record.restoredStrokeId ?? nextId();
@@ -101,7 +104,7 @@ export function restoreStudioRejectedStrokeIntoDocument(
     return {
       status: "refused",
       recordId: record.id,
-      reason: "이전 페이지의 획이 아직 저장 대기 중이에요. 동기화가 끝난 뒤 다시 복구하세요.",
+      reason: translateBilingualPair("studio.strokeRecovery", "이전 페이지의 획이 아직 저장 대기 중이에요. 동기화가 끝난 뒤 다시 복구하세요.", "Strokes from the last page are still saving. Try again when that finishes."),
     };
   }
   return { status: "restored", recordId: record.id, restoredStrokeId: restored.id };

@@ -1,6 +1,7 @@
 import { Fragment, Suspense, type ReactNode, type RefObject } from "react";
 import { Group, Rect, Text } from "react-konva/lib/ReactKonvaCore";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { CANVAS_W } from "../studio-assets";
@@ -152,17 +153,17 @@ export function renderStudioCanvasSelectionDecorations({
           const label =
             completeSelectionGroup?.name?.trim() ||
             (completeSelectionGroup
-              ? "그룹"
+              ? translateBilingualPair("studio.selectionBadge", "그룹", "Group")
               : singleDrawFreeScale
-                ? "선화 레이어"
-                : "다중 선택");
+                ? translateBilingualPair("studio.selectionBadge", "선화 레이어", "Line art layer")
+                : translateBilingualPair("studio.selectionBadge", "다중 선택", "Multiple selection"));
           const lockStateLabel =
             selectionLockState === "locked"
-              ? "잠금"
+              ? translateBilingualPair("studio.selectionBadge", "잠금", "Locked")
               : selectionLockState === "mixed"
-                ? "일부 잠금"
+                ? translateBilingualPair("studio.selectionBadge", "일부 잠금", "Partly locked")
                 : null;
-          const badgeText = `${label} · ${canvasSelectionEls.length}개${
+          const badgeText = `${label} · ${formatI18nTemplate(translateBilingualPair("studio.selectionBadge", "{count}개", "{count}"), { count: canvasSelectionEls.length })}${
             lockStateLabel ? ` · ${lockStateLabel}` : ""
           }`;
           const badgeWidth = Math.min(

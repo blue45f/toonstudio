@@ -1,4 +1,4 @@
-import { scanMagicWandRegionFromImageData } from "../studio-magic-wand";
+import { scanMagicWandRequest } from "./magic-wand-scan";
 import {
   STUDIO_MAGIC_WAND_WORKER_PROTOCOL_VERSION,
   type StudioMagicWandWorkerFailureMessage,
@@ -36,8 +36,7 @@ workerScope.onmessage = (event) => {
   }
 
   try {
-    const { data, w, h, startX, startY, tolerance } = message.request;
-    const region = scanMagicWandRegionFromImageData(data, w, h, startX, startY, tolerance);
+    const region = scanMagicWandRequest(message.request);
     const response: StudioMagicWandWorkerSuccessMessage = {
       type: "studio-magic-wand/success",
       version: STUDIO_MAGIC_WAND_WORKER_PROTOCOL_VERSION,

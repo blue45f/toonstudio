@@ -3,6 +3,8 @@
  * Pure data + localStorage helpers. No network / no React.
  */
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export type StudioAiAssistToolId =
   | "background"
   | "character"
@@ -125,6 +127,10 @@ export const STUDIO_AI_CHARACTER_PRESETS: readonly StudioAiPromptPreset[] = Obje
     prompt: "같은 캐릭터의 놀란 표정 클로즈업, 배경은 단순하게, 감정 전달이 잘 보이는 웹툰 컷",
   },
 ]);
+
+/** AI 채색 입력칸에 처음 적혀 있는 지시. 고른 힌트가 이 뒤에 붙으므로 화면 언어로 적는다. */
+export const initialColorizePrompt = (): string =>
+  translateBilingualPair("studio.aiColorize", "파스텔톤 웹툰 셀 채색, 부드러운 그림자와 하이라이트", "pastel webtoon cel coloring, soft shadows and highlights");
 
 export const STUDIO_AI_COLORIZE_PRESETS: readonly StudioAiPromptPreset[] = Object.freeze([
   {

@@ -32,6 +32,8 @@ export const STUDIO_INSPECTOR_FOCUS_TARGETS = [
   "element.cut-frame",
   "element.typography-appearance",
   "element.typography-advanced",
+  "image.layer-style",
+  "image.smart-filters",
   "selection.geometry",
   "palette.sub-tools",
   "palette.tool-properties",
@@ -45,6 +47,8 @@ export const STUDIO_INSPECTOR_FOCUS_TARGETS = [
   "canvas.resize",
   "canvas.guide-lines",
   "canvas.style",
+  "canvas.page-crop",
+  "canvas.vertical-space",
 ] as const;
 
 export type StudioInspectorFocusTarget =

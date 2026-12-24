@@ -30,7 +30,7 @@ registerI18nLocaleEntries("ko", {
   "studio.panelStatus.communityPublication.unpublishFailed": "게시 취소를 처리하지 못했어요.",
   "studio.panelStatus.fileCenter.actionCommandNotFound": "{label}의 기존 프로젝트 명령을 찾지 못했어요.",
   "studio.panelStatus.fileCenter.actionTargetNotFound": "{label} 실행 위치를 찾지 못했어요.",
-  "studio.panelStatus.fileCenter.actionUnavailableInState": "{label}은 현재 문서 상태에서 사용할 수 없어요.",
+  "studio.panelStatus.fileCenter.actionUnavailableInState": "{label}은(는) 현재 문서 상태에서 사용할 수 없어요.",
   "studio.panelStatus.fileCenter.checkFailed": "확인 실패",
   "studio.panelStatus.fileCenter.checking": "확인 중",
   "studio.panelStatus.fileCenter.dateTimeUnavailable": "시각 확인 불가",

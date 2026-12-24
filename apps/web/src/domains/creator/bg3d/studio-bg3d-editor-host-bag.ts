@@ -32,7 +32,7 @@ import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import type { resolveStudioBg3dFocusSelection } from "./studio-bg3d-camera-selection";
 import type { StudioBg3dCaptureAdapter } from "./studio-bg3d-capture-adapter";
 import type { StudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture-background";
-import type { createStudioBg3dDocumentCaptureAspectPreset, resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
+import type { listStudioBg3dCaptureAspectPresets, resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
 import type { CustomModelMorphUpdateInput, CustomModelPoseUpdateInput } from "./studio-bg3d-custom-model-updaters";
 import type { StudioBg3dDestructiveMutationGuard } from "./studio-bg3d-destructive-mutation-guard";
@@ -107,6 +107,7 @@ import type { StudioBg3dShotBatchRecoveryDegradedReason } from "./studio-bg3d-sh
 import type { StudioBg3dShotBatchRecoverySession, StudioBg3dShotBatchRecoveryStore } from "./studio-bg3d-shot-batch-recovery-types";
 import type { StudioStageImportSession } from "./studio-bg3d-stage-import";
 import type { resolveStudioBg3dSunLightState, StudioBg3dSunRigConfig } from "./studio-bg3d-sun-rig";
+import type { StudioBg3dTargetCut } from "./studio-bg3d-target-cut";
 import type { StudioBg3dTemplateInstance } from "./studio-bg3d-template-instance";
 import type { Bg3dTemplateLibraryEntry } from "./studio-bg3d-template-library-loader";
 import type { StudioBg3dTemplateWorldBounds } from "./studio-bg3d-template-organizer-plans";
@@ -364,6 +365,8 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   captureRef: MutableRefObject<CaptureState>; modalDialogRef: RefObject<HTMLDivElement | null>; modalRootRef: RefObject<HTMLElement | null>;
   viewportApiRef: MutableRefObject<BgViewportApi | null>; pendingInitialCameraRef: MutableRefObject<StudioBg3dCameraSettings | null>;
   readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;
+  /** 저장된 장면 없이 새로 열 때의 장면과, 그 비율을 정한 컷. */
+  openingScene?: StudioBg3dSceneDocument | undefined; targetCut?: StudioBg3dTargetCut | undefined;
   hasUnappliedUpdate?: () => boolean;
   cameraLensGestureBeforeViewRef: MutableRefObject<StudioBg3dCameraSettings | null>;
   cameraLensGestureLatestViewRef: MutableRefObject<StudioBg3dCameraSettings | null>;
@@ -491,8 +494,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   ltExportAspectRatio: number | null;
   ltCaptureSafeFrame: ReturnType<typeof resolveStudioBg3dCaptureFrame>;
   ltCaptureSizePreview: ReturnType<typeof resolveStudioBg3dLtCaptureSize>;
-  ltDocumentAspectPreset: ReturnType<typeof createStudioBg3dDocumentCaptureAspectPreset>;
-  ltCaptureAspectPresets: readonly NonNullable<ReturnType<typeof createStudioBg3dDocumentCaptureAspectPreset>>[];
+  ltCaptureAspectPresets: ReturnType<typeof listStudioBg3dCaptureAspectPresets>;
   ltCaptureAspectPresetId: string; ltCaptureAspectLabel: string;
   placementActive: boolean; immersiveSceneActive: boolean; immersiveTransitionActive: boolean;
   effectiveIsQuadView: boolean; mainViewTrackRef: RefObject<HTMLDivElement | null>;

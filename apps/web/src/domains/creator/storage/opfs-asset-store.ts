@@ -49,6 +49,8 @@ import {
   type StudioOpfsContentHash,
 } from "../studio-upload-image-safety";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 // ── 모델 ────────────────────────────────────────────────────────────────
 
 export {
@@ -308,12 +310,13 @@ function quotaMessage(
 ): string | null {
   if (level === "ok" || level === "unknown") return null;
   const percent = Math.round((usage / quota) * 100);
-  const head =
-    `저장 공간을 ${formatStudioOpfsBytes(quota)} 중 ${formatStudioOpfsBytes(usage)}`
-    + `(${percent}%) 쓰고 있어요. 남은 공간은 ${formatStudioOpfsBytes(available)}예요.`;
+  const say = (ko: string, en: string) => translateBilingualPair("studio.storageQuota", ko, en);
+  const head = formatI18nTemplate(say("저장 공간을 {quota} 중 {usage}({percent}%) 쓰고 있어요. 남은 공간은 {available}예요.", "Using {usage} of {quota} storage ({percent}%), with {available} left."), {
+    quota: formatStudioOpfsBytes(quota), usage: formatStudioOpfsBytes(usage), percent, available: formatStudioOpfsBytes(available),
+  });
   return level === "critical"
-    ? `${head} 새 글꼴·이미지를 더 담기 어려워요. 쓰지 않는 자산을 정리해주세요.`
-    : `${head} 곧 가득 찰 수 있으니 쓰지 않는 자산을 정리해두면 좋아요.`;
+    ? `${head} ${say("새 글꼴·이미지를 더 담기 어려워요. 쓰지 않는 자산을 정리해주세요.", "There is little room for new fonts or images. Delete assets you don't use.")}`
+    : `${head} ${say("곧 가득 찰 수 있으니 쓰지 않는 자산을 정리해두면 좋아요.", "It may fill up soon, so consider deleting assets you don't use.")}`;
 }
 
 /**

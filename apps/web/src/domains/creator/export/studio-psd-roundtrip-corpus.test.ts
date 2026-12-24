@@ -355,8 +355,8 @@ function toExportElement(element: PsdImportedElement): PsdExportEl {
   };
 }
 
-/** 마스크가 적용된 렌더 결과 — Konva가 마스크 래퍼 안에서 그리는 최종 픽셀과 같다. */
-function renderedCanvasFor(element: PsdImportedElement): PsdPixelCanvas {
+/** 마스크와 노드의 불투명도가 적용된 렌더 결과 — Konva가 그리는 최종 픽셀과 같다. */
+function renderedCanvasFor(element: PsdImportedElement, opacity: number): PsdPixelCanvas {
   const source = decodePngDataUrl(element.src);
   const canvas = new PsdPixelCanvas(source.width, source.height);
   canvas.pixels.set(source.data);
@@ -366,17 +366,23 @@ function renderedCanvasFor(element: PsdImportedElement): PsdPixelCanvas {
       canvas.pixels[i + 3] = Math.round((canvas.pixels[i + 3]! * mask.data[i + 3]!) / 255);
     }
   }
+  for (let i = 3; i < canvas.pixels.length; i += 4) canvas.pixels[i] = Math.round(canvas.pixels[i]! * opacity);
   return canvas;
 }
 
 function fakeStageFor(elements: readonly PsdImportedElement[]): FakeStageBundle {
   const nodes = elements.map((element) => {
     const rect = { x: element.x, y: element.y, width: element.width, height: element.height };
-    const rendered = renderedCanvasFor(element);
-    let composite = "source-over";
+    let composite = "source-over", opacity = element.opacity ?? 1;
+    const toCanvas = () => renderedCanvasFor(element, opacity) as unknown as HTMLCanvasElement;
     const base = {
       getAttr: (name: string) => (name === "studioElementId" ? element.id : undefined),
+      getClassName: () => "Image",
       getClientRect: () => rect,
+      opacity: (value?: number) => {
+        if (value !== undefined) opacity = value;
+        return opacity;
+      },
       globalCompositeOperation: (value?: string) => {
         if (value !== undefined) composite = value;
         return composite;
@@ -384,14 +390,16 @@ function fakeStageFor(elements: readonly PsdImportedElement[]): FakeStageBundle 
     };
     if (element.maskSrc && element.maskEnabled !== false) {
       const wrapper = {
+        ...base,
         getAttr: (name: string) => (name === "studioLayerMaskOwnerId" ? element.id : undefined),
-        getClientRect: () => rect,
+        getClassName: () => "Group",
+        opacity: () => 1,
         getParent: () => null,
-        toCanvas: () => rendered as unknown as HTMLCanvasElement,
+        toCanvas,
       };
-      return { ...base, getParent: () => wrapper, toCanvas: () => rendered as unknown as HTMLCanvasElement };
+      return { ...base, getParent: () => wrapper, toCanvas };
     }
-    return { ...base, getParent: () => null, toCanvas: () => rendered as unknown as HTMLCanvasElement };
+    return { ...base, getParent: () => null, toCanvas };
   });
   const stage = {
     findOne: (predicate: (node: (typeof nodes)[number]) => boolean) => nodes.find(predicate),
@@ -503,6 +511,9 @@ describe("D. Studio 텍스트 → PSD descriptor → 다시 가져오기", () =>
     canvas.pixels.set(solidPixels(220, 45, [18, 52, 86, 255]).data);
     const node = {
       getAttr: (name: string) => (name === "studioElementId" ? element.id : undefined),
+      getClassName: () => "Text",
+      globalCompositeOperation: () => "source-over",
+      opacity: () => 1,
       getClientRect: () => rect,
       getParent: () => null,
       toCanvas: () => canvas as unknown as HTMLCanvasElement,

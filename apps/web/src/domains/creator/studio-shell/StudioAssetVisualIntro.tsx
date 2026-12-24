@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 
 import Link from "@/shared/navigation/router-link";
 import { useT } from "@/shared/lib/i18n";
-import { translateParallelBilingualCopy } from "@/shared/lib/i18n-bilingual-copy";
+import { translateParallelBilingualCopy } from "@/shared/lib/i18n-bilingual-tree";
 
 const COPY = {
   ko: {

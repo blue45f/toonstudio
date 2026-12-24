@@ -288,9 +288,12 @@ export const LEGACY_PATH_MIGRATION_ENTRIES: readonly LegacyPathMigrationEntry[] 
   { id: "MIG-CREATOR-08", rootId: "creator-domain", legacyPath: "apps/web/src/domains/creator/drawing/*{procreate,magma}*", entryKind: "file-cluster", measuredFileCount: 16, targetBrandId: "loom-sync", canonicalTargetPath: "apps/web/src/domains/creator/{ink-raster-atelier,loom-sync}/", phaseId: "phase-1-guard-and-facade", disposition: "migrate-via-facade", strategyKo: "브러시 프리셋은 InkRaster, 협업 브러시 동기화는 LoomSync 파사드로 분리 승격", strategyEn: "Promote brush presets into InkRaster and collaborative stroke sync into LoomSync" },
 ] as const;
 
+// 차단 예시는 규칙 표의 외부 명칭으로 만든다. 경로로 적어 두면 저장소 폴더를 한꺼번에 개명할 때 예시까지 바뀌어 «통과»가 된다.
+const BLOCKED_EXAMPLE_NAME = EXTERNAL_NAME_DETECTION_RULES.find((rule) => rule.targetBrandId === "atelier-solid")?.tokens[0] ?? "";
+
 export const BRAND_AUDIT_SAMPLE_PROBES: readonly BrandAuditSampleProbe[] = [
   { id: "probe-clean", labelKo: "고유 정본 통과 예시", labelEn: "Clean Proprietary Example", query: "apps/web/src/domains/creator/atelier-solid-cad/StudioAtelierSolidSketchPanel.tsx", context: "auto", expectedVerdict: "clean" },
-  { id: "probe-blocked", labelKo: "외부 명칭 차단 예시", labelEn: "Blocked Legacy Example", query: "apps/web/src/domains/creator/parametric-cad-glb/StudioParametricCadPanel.tsx", context: "auto", expectedVerdict: "blocked-external-brand" },
+  { id: "probe-blocked", labelKo: "외부 명칭 차단 예시", labelEn: "Blocked Legacy Example", query: `apps/web/src/domains/creator/${BLOCKED_EXAMPLE_NAME}-parametric-cad/StudioParametricCadPanel.tsx`, context: "auto", expectedVerdict: "blocked-external-brand" },
   { id: "probe-compare", labelKo: "/compare/studio 예외", labelEn: "/compare/studio Exemption", query: "/compare/studio?highlight=procreate", context: "auto", expectedVerdict: "allowed-external-reference" },
   { id: "probe-cargo", labelKo: "Cargo.toml 의존성 예외", labelEn: "Cargo.toml Dependency Exemption", query: "crates/studio-engine-vello/Cargo.toml", context: "auto", expectedVerdict: "allowed-external-reference" },
 ] as const;

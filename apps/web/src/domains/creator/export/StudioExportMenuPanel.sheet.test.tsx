@@ -4,9 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { matchPredictableActionEntry } from "@/shared/components/predictable-action-previews";
 import { useI18n } from "@/shared/lib/i18n-core";
+import { composeThumbPage } from "../workspace/master-page";
 import { resetStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { resetStudioPdfPrintSpecDraft } from "./studio-export-print-spec";
+import { StudioExportedStageContext, type StudioExportedStage } from "./studio-exported-look";
 import { StudioExportMenuPanel, type StudioExportMenuPanelProps } from "./StudioExportMenuPanel";
+
+import type { El } from "../studio-element-model";
 
 const blankPage = { id: "p1", elements: [], bg: "#ffffff" };
 const drawnPage = { id: "p1", bg: "#ffffff", elements: [{ id: "stroke-1", type: "path", x: 0, y: 0, width: 10, height: 10 }] };
@@ -80,6 +84,14 @@ describe("폰 내보내기 시트: 누르면 바로 내려받기", () => {
     fireEvent.click(download);
     expect(props.onDownloadCurrentPage).toHaveBeenCalledOnce();
     expect(screen.getAllByText("빈 페이지예요")).toHaveLength(1);
+  });
+
+  it("그린 것이 없어도 전체 페이지 공통 요소가 나가면 비었다고 하지 않는다", () => {
+    const logo = { id: "logo", type: "text", text: "로고", x: 0, y: 0, width: 100, fill: "#111111", fontSize: 20, rotation: 0 } as El;
+    const stage: StudioExportedStage = { compose: (page) => composeThumbPage({ elements: [logo] }, page), theme: "soft" };
+    render(<StudioExportedStageContext.Provider value={stage}><StudioExportMenuPanel {...panelProps({ dialoguePages: [blankPage] })} /></StudioExportedStageContext.Provider>);
+    expect(screen.queryByText("빈 페이지예요")).toBeNull();
+    expect(screen.getByTestId("studio-export-visibility-badges").textContent).toContain("요소 1개");
   });
 
   it("내보낼 모습은 큰 그림으로 시작해 한 줄로 접을 수 있고, 색 코드 대신 '흰 배경'을 쓴다", () => {

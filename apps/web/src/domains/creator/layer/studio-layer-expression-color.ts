@@ -11,6 +11,8 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
+import { STUDIO_LAYER_VIEW_COLOR } from "./studio-layer-view-color";
+
 import type { StudioImageDataLike } from "../filter/filters";
 
 export const STUDIO_LAYER_EXPRESSION_MODES = [
@@ -45,6 +47,13 @@ export const STUDIO_LAYER_EXPRESSION_MODE_BADGES: Readonly<
   color: "컬러",
   gray: "그레이",
   monochrome: "모노",
+});
+
+/** 표현색 이름과 딱지의 영어 짝. 짧아서 같은 말을 쓴다. */
+export const STUDIO_LAYER_EXPRESSION_MODE_EN: Readonly<Record<StudioLayerExpressionMode, string>> = Object.freeze({
+  color: "Color",
+  gray: "Gray",
+  monochrome: "Mono",
 });
 
 export interface StudioLayerColorTintSettings {
@@ -111,9 +120,12 @@ export const DEFAULT_STUDIO_LAYER_EXPRESSION_COLOR_SETTINGS: StudioLayerExpressi
 export const BLUE_LINE_ROUGH_LAYER_COLOR_PRESET: StudioLayerColorTintSettings =
   Object.freeze({
     enabled: true,
-    mainColor: "#2563eb",
+    mainColor: STUDIO_LAYER_VIEW_COLOR,
     subColor: "#ffffff",
   });
+
+/** 캔버스에서만 파랗게 보는 레이어의 줄에 적는 값. */
+export const STUDIO_LAYER_VIEW_COLOR_SETTINGS = { layerColorTint: BLUE_LINE_ROUGH_LAYER_COLOR_PRESET };
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
@@ -236,27 +248,29 @@ export function isIdentityStudioLayerExpressionColorSettings(
 }
 
 /**
- * 레이어 행 스크린리더 메타데이터 및 툴팁용 한국어 상태 요약을 생성한다.
+ * 레이어 행 스크린리더 메타데이터 및 툴팁용 상태 요약을 생성한다. `bt`를 넘기면 화면 언어로 만든다.
  * 기본(항등) 상태면 `null`을 반환해 일반 레이어 행 접근성 이름을 오염시키지 않는다.
  */
 export function describeStudioLayerExpressionColorSummary(
   raw?: Parameters<typeof normalizeStudioLayerExpressionColorSettings>[0],
+  bt: (ko: string, en: string) => string = (ko) => ko,
 ): string | null {
   if (!raw) return null;
   const normalized = normalizeStudioLayerExpressionColorSettings(raw);
   const parts: string[] = [];
   if (normalized.expressionMode !== "color") {
-    parts.push(`표현색 ${STUDIO_LAYER_EXPRESSION_MODE_LABELS[normalized.expressionMode]}`);
+    const mode = normalized.expressionMode;
+    parts.push(`${bt("표현색", "expression color")} ${bt(STUDIO_LAYER_EXPRESSION_MODE_LABELS[mode], STUDIO_LAYER_EXPRESSION_MODE_EN[mode])}`);
   }
   if (normalized.layerColorTint.enabled) {
-    parts.push(`레이어 컬러 ${normalized.layerColorTint.mainColor}`);
+    parts.push(`${bt("레이어 컬러", "layer color")} ${normalized.layerColorTint.mainColor}`);
   }
   if (
     normalized.watercolorEdge.enabled &&
     normalized.watercolorEdge.opacity > 0 &&
     normalized.watercolorEdge.darkness > 0
   ) {
-    parts.push("수채 경계");
+    parts.push(bt("수채 경계", "watercolor edge"));
   }
   return parts.length > 0 ? parts.join(", ") : null;
 }

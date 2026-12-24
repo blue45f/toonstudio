@@ -14,6 +14,7 @@ import {
   MANAGED_FREE_MAX_RESPONSE_BYTES,
   recordFreeAiRuntimeResponse,
 } from "./free-ai-runtime-budget";
+import { generativeAiOffMessage, isGenerativeAiOffError } from "./generative-ai-switch";
 import { readBoundedResponseBytes } from "./user-ai-bounded-read";
 import { userAiConnectionApiKeys, type UserAiConnection, type UserAiCostPolicy } from "./user-ai-types";
 
@@ -62,7 +63,7 @@ export interface GeminiNativeCallOptions {
 }
 
 export type GeminiNativeCallStatus =
-  | "completed" | "no-key" | "invalid-connection" | "paid-blocked"
+  | "completed" | "turned-off" | "no-key" | "invalid-connection" | "paid-blocked"
   | "budget-blocked" | "quota-blocked" | "http-error" | "network-error";
 
 export interface GeminiNativeCallResult<TJson = unknown> {
@@ -212,6 +213,7 @@ export async function callGeminiNativeGenerateContent<TJson = unknown>(
     }
     return { ok: true, status: "completed", httpStatus: response.status, endpoint, model, maxOutputTokens, costPolicy, paidOverageBlocked, text, parsedJson, errorKo: null };
   } catch (error) {
+    if (isGenerativeAiOffError(error)) return failResult("turned-off", endpoint, model, maxOutputTokens, costPolicy, paidOverageBlocked, generativeAiOffMessage());
     const rawMsg = error instanceof Error ? error.message : "네트워크 오류";
     return failResult("network-error", endpoint, model, maxOutputTokens, costPolicy, paidOverageBlocked, `Gemini 요청 중 연결에 실패했어요: ${redactGeminiSecret(rawMsg, apiKey)}`);
   }

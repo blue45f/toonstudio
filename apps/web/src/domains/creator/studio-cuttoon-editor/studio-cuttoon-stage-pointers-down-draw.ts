@@ -30,6 +30,7 @@ import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-po
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { isEffectivelyLocked } from "../layer/layers";
 import { refuseBlockedDrawingTarget, resolveStudioDrawingTarget } from "../layer/studio-active-layer-target-store";
+import { inheritedDraftRole } from "../layer/studio-draft-layers";
 import { resolveActiveStudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import {
   setStudioStrokeFocusActivity,
@@ -40,6 +41,9 @@ import { uid } from "../workspace/studio-id";
 import { studioInkGestureTimeOrigin } from "../studio-legacy-editor-runtime-helpers";
 import { createStudioLinked3dCorrectionProvenance } from "../workspace/linked-3d-render-document";
 import { studioElementIdOf } from "../canvas/studio-canvas-shared-runtime";
+import { startStudioLasso } from "../selection/studio-object-lasso";
+import { getStudioObjectSelectShape, pressStartsStudioLasso } from "../selection/studio-object-select-shape";
+import { currentSelectionIds } from "../workspace/group-selection";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { planStudioStageDownStrokeInterruption } from "./studio-cuttoon-stroke-interruption-guard";
@@ -51,6 +55,7 @@ import {
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 import type { StudioLiveStrokeFoleyBridgeRuntime } from "./studio-live-stroke-foley-bridge";
+import type { StudioMarqueeStart } from "../selection/studio-marquee-selection";
 
 export function bindStudioCuttoonStagePointersDownDraw(
   h: StudioCuttoonStagePointersHost,
@@ -65,10 +70,10 @@ export function bindStudioCuttoonStagePointersDownDraw(
     drawingInkTimeOriginRef, drawingInputSettingsRef, drawingLastAuthoritativePointerRef,
     drawingPointerTransportRef, drawingPracticeTargetGroupId, drawingRef, effScale, elementById,
     endLiveResourceEdit, flushPendingStrokeCommitsRef, flushScrollViewportCommitRef, groups, isRealtimeTeamSession, isSpacePressed,
-    isometricAngleDeg, isometricAxisRayRef, isometricGridActive, marqueeStartRef, masterEditMode,
+    isometricAngleDeg, isometricAxisRayRef, isometricGridActive, marqueeIdsRef, marqueeStartRef, masterEditMode,
     perspectiveGuideSnapRef, perspectiveRayRef, perspectiveRulerActive, postCorrection,
     preserveCorners, pressureCurve, pressureMinSize, quickShapeActive, scheduleLiveDrawPressure,
-    selected, setActiveGroupId, setError, setMarqueeIds, setSelectedId, settleZoomGestureRef,
+    selected, selectedIdRef, setActiveGroupId, setError, setMarqueeIds, setSelectedId, settleZoomGestureRef,
     shapeFill, stabilizer, stabilizerMode, stageRef, stampTuning, startFixedRateStrokePump,
     startQuickShapeTracking, stopQuickShapeTracking, strokeWidth, studioCrdtDocumentRef,
     symmetryCenterX, symmetryCenterY, symmetryRadialCount, symmetryType, tiltEnabled, tipAngle,
@@ -89,6 +94,12 @@ export function bindStudioCuttoonStagePointersDownDraw(
     const id = studioElementIdOf(e.target);
     const element = id === null ? undefined : elementById.get(id);
     return element !== undefined && isEffectivelyLocked(element, groups);
+  }
+
+  /** 올가미로 고르는 중에 고르지 않은 요소를 눌렀는지. 끌면 그 요소를 옮기지 않고 올가미를 그린다. */
+  function pressesForLasso(e: StudioKonvaEventLike<MouseEvent | TouchEvent>): boolean {
+    const id = tool === "select" ? studioElementIdOf(e.target) : null;
+    return id !== null && pressStartsStudioLasso(e.evt as PointerEvent, id, currentSelectionIds({ selectedId: selectedIdRef.current, marqueeIds: marqueeIdsRef.current }));
   }
 
   function tryStageDownDraw(
@@ -287,7 +298,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
       const { causalInitialSample, causalInputPlan, pressure, stylus } = drawStartPlan;
       let next = drawStartPlan.element;
       next = routeStudioDrawingPracticeStroke(next, drawingPracticeTargetGroupId);
-      if (drawingTarget && !next.groupId) next = { ...next, groupId: drawingTarget.id };
+      if (drawingTarget && !next.groupId) next = { ...next, groupId: drawingTarget.id, ...inheritedDraftRole(drawingTarget.id, activePage.elements) };
       const linked3dCorrection =
         !isRealtimeTeamSession && strokeDrawMode === "pen"
           ? createStudioLinked3dCorrectionProvenance(activePage.linked3dRender, selected?.id)
@@ -437,16 +448,20 @@ export function bindStudioCuttoonStagePointersDownDraw(
       return;
     }
     const isBackground = e.target === e.target.getStage() || e.target.name() === "bg";
-    if (isBackground) {
+    // Shift를 누르고 끌면 고른 것에 더한다.
+    const additive = tool === "select" && (e.evt as PointerEvent).shiftKey === true;
+    if (isBackground && !additive) {
       if (selected) setSelectedId(null);
       setMarqueeIds([]);
       if (activeGroupIdRef) activeGroupIdRef.current = null;
       setActiveGroupId?.(null);
     }
-    if (!isSpacePressed && (isBackground || pressesLockedElement(e))) {
+    if (!isSpacePressed && (isBackground || pressesLockedElement(e) || pressesForLasso(e))) {
       const pos = e.target.getStage()?.getRelativePointerPosition();
       if (pos) {
-        marqueeStartRef.current = { x: pos.x, y: pos.y };
+        const lasso = tool === "select" && getStudioObjectSelectShape() === "lasso";
+        const start: StudioMarqueeStart = { x: pos.x, y: pos.y, additive, path: lasso ? startStudioLasso(pos.x, pos.y) : undefined };
+        marqueeStartRef.current = start;
         clearMarqueePreview();
       }
     }

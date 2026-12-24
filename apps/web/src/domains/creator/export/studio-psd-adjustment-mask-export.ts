@@ -16,12 +16,11 @@
  *    이미 픽셀에 구워졌고(밀도는 값으로, 페더는 블러로, 영역 밖은 기본값으로 채움)
  *    문서 어디에도 따로 남지 않는다. 그래서 내보내기는 밀도·페더 파라미터를
  *    다시 쓰지 않는다 — 쓰면 이미 반영된 효과가 이중으로 적용된다.
- *  - 좌표계: Studio 합성(StudioAdjustmentElGroup)이 마스크를 페이지 전체
- *    버퍼에 투영해 적용하므로, 문서에서 마스크의 기준 틀은 페이지 전체다.
- *    내보내기도 페이지 전체 틀(left=0, top=0, 출력 픽셀 크기)로 기록한다 —
- *    가져오기 때 조정 레이어 bounds가 0이거나 비어 캔버스 크기로 대체된
- *    일반 케이스와 정확히 일치하고, 그 밖의 경우에도 Studio가 실제로 적용하는
- *    틀과 같은 의미다.
+ *  - 좌표계: 화면(StudioAdjustmentElGroup)은 마스크를 요소가 놓인 칸에 그리고
+ *    칸 밖에는 보정을 걸지 않는다. 내보내기도 같은 칸에 그린 뒤 페이지 전체
+ *    틀(left=0, top=0, 출력 픽셀 크기)로 기록한다. 가져온 보정은 칸이 페이지
+ *    전체라 마스크도 페이지 전체를 덮고, 페이지를 위로 늘리거나 자르면 칸이
+ *    그림과 함께 옮겨진다.
  *  - 비활성 마스크(`maskEnabled === false`)는 지우지 않고 `disabled: true`로
  *    기록한다 — Photoshop의 "마스크 비활성"과 같은 상태로 편집 가능성이 남는다.
  *
@@ -29,6 +28,8 @@
  * 테스트로 고정하고, 디코드·재투영(`decodeStudioMaskPixelsForPsd`)만 브라우저
  * Image/Canvas를 쓴다.
  */
+import { drawStudioAdjustmentMask, type StudioAdjustmentMaskPlace } from "../layer/studio-adjustment-mask-draw";
+
 import type { LayerMaskData, PixelData } from "ag-psd";
 
 /** 내보내기 마스크 픽셀 상한 — PSD 내보내기의 캔버스 픽셀 예산과 같은 값. */
@@ -102,7 +103,7 @@ export function convertStudioMaskPixelsToPsdLayerMask(
 }
 
 /**
- * `maskSrc`(PNG data URL)를 출력 픽셀 크기(width×height)로 재투영해 픽셀을 읽는다.
+ * `maskSrc`(PNG data URL)를 요소가 놓인 칸에 그려 출력 픽셀 크기(width×height)로 읽는다.
  * 마스크 원본에서 바로 다시 그리므로(미리보기 확대가 아니라 원본 재투영) 가져올 때
  * 보존된 해상도가 그대로 쓰이고, 출력 배율이 원본보다 크면 그만큼만 보간된다.
  * 디코드·캔버스 실패는 throw 한다 — 마스크 없는 조정 레이어는 화면과 다른
@@ -110,6 +111,7 @@ export function convertStudioMaskPixelsToPsdLayerMask(
  */
 export async function decodeStudioMaskPixelsForPsd(
   maskSrc: string,
+  place: StudioAdjustmentMaskPlace,
   width: number,
   height: number,
 ): Promise<StudioMaskPixelDataLike> {
@@ -128,7 +130,7 @@ export async function decodeStudioMaskPixelsForPsd(
   try {
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("조정 레이어 마스크 캔버스를 만들지 못했어요.");
-    context.drawImage(image, 0, 0, width, height);
+    drawStudioAdjustmentMask(context, image, place, { width, height });
     return context.getImageData(0, 0, width, height);
   } finally {
     canvas.width = 0;

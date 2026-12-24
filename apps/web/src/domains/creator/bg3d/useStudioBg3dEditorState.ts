@@ -16,7 +16,7 @@ import { readStudioBg3dSceneMeasurements } from "./studio-bg3d-scene-measurement
 import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG, type Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
 
-export function useStudioBg3dEditorState(props: StudioBackground3DProps) {
+export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openingScene, targetCut }: Pick<StudioBg3dEditorHostBag, "openingScene" | "targetCut">) {
   const hostRef = R.useRef<StudioBg3dEditorHostBag | null>(null);
   if (hostRef.current == null) hostRef.current = {} as StudioBg3dEditorHostBag;
   const h = hostRef.current;
@@ -55,7 +55,7 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps) {
     liveSceneRef: physicsRuntimeSourceRef,
     replaceCanonicalDocumentState,
   } = useStudioBg3dCanonicalDocumentState({
-    initialDocument: canonicalSceneDocument(initialScene) ?? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+    initialDocument: canonicalSceneDocument(initialScene) ?? openingScene ?? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   });
   const { sharedSceneSession, frozenCut } = useStudioBg3dCutVrmSession(sceneBaseDocument, liveSharedSceneSession, cutDocumentKey, cutTeamDocument, cutWorkId, cutWorkResources);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -789,7 +789,7 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps) {
     onClose,
     onInsert,
     onUseAsAiMethodReference,
-    documentCanvasSize, sixPassLtUnavailableReason, wallCutawayConfig, setWallCutawayConfig, sectionCapSummary, setSectionCapSummary,
+    documentCanvasSize, targetCut, openingScene, sixPassLtUnavailableReason, wallCutawayConfig, setWallCutawayConfig, sectionCapSummary, setSectionCapSummary,
   });
   return h;
 }

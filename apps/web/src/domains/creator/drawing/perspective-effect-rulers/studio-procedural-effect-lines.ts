@@ -362,7 +362,9 @@ export const PROCEDURAL_EFFECT_LINE_PRESETS: readonly ProceduralEffectLinePreset
   {
     id: "climax-focus-ellipse",
     label: "클라이맥스 타원 집중선",
+    labelEn: "Climax focus lines",
     description: "불균일 뭉침 간격과 안쪽 날카로운 테이퍼를 적용한 임팩트 집중선",
+    descriptionEn: "Impact focus lines in uneven bunches, with sharp inner tips",
     config: {
       kind: "concentration",
       seed: 20261122,
@@ -386,7 +388,9 @@ export const PROCEDURAL_EFFECT_LINE_PRESETS: readonly ProceduralEffectLinePreset
   {
     id: "dash-diagonal-speed",
     label: "사선 파선 스피드선",
+    labelEn: "Dashed speed lines",
     description: "임의 각도·가변 굵기·파선 분할로 질주감을 강조하는 액션 스피드선",
+    descriptionEn: "Action speed lines at any angle, with changing width and gaps",
     config: {
       kind: "speed",
       seed: 20261123,
@@ -411,7 +415,9 @@ export const PROCEDURAL_EFFECT_LINE_PRESETS: readonly ProceduralEffectLinePreset
   {
     id: "bezier-sword-flow",
     label: "베지어 궤적 유선",
+    labelEn: "Curved flow lines",
     description: "검격·회피 동선을 따라 휘어지며 양끝이 뾰족하게 빠지는 베지어 유선",
+    descriptionEn: "Flow lines that bend along a slash or a dodge, pointed at both ends",
     config: {
       kind: "flow",
       seed: 20261124,
@@ -436,7 +442,9 @@ export const PROCEDURAL_EFFECT_LINE_PRESETS: readonly ProceduralEffectLinePreset
   {
     id: "impact-star-burst",
     label: "컷 클리핑 폭발 충격파",
+    labelEn: "Burst shockwave",
     description: "별형 충격파와 파열 방사선을 컷 프레임 경계에 맞춰 절단한 폭발선",
+    descriptionEn: "Star-shaped shockwave and burst rays, trimmed to the cut frame",
     config: {
       kind: "burst",
       seed: 20261125,

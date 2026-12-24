@@ -65,6 +65,37 @@ test("장시간 명령 기록의 중복 판정과 기록 탐색·복구 회귀�
   }
 });
 
+test("생성형 AI 거부·공개 원고와 실제 제작 경로를 필수 회귀에서 검증한다", () => {
+  const files = Object.fromEntries(SHARD_NAMES.map((name) => [
+    name, resolveRequiredTargets(expandGlobTargets(executionTargetsByShard()[name])),
+  ]));
+  for (const [target, shard] of [
+    ["tests/generative-ai-request-coverage.test.ts", "product"],
+    ["packages/contracts/src/studio-public-draft-projection.test.ts", "product"],
+    ["apps/web/src/shared/ai/generative-ai-request-gate.test.ts", "studio-foundation"],
+    ["apps/web/src/shared/ai/generative-ai-request-guard.test.ts", "studio-foundation"],
+    ["apps/web/src/shared/ai/generative-ai-off-refusals.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/canvas/use-studio-capture-stage.test.tsx", "studio-editing"],
+    ["apps/web/src/domains/creator/export/studio-draft-projection-notice.test.ts", "studio-editing"],
+    ["apps/web/src/domains/creator/canvas/studio-cut-split-merge.pixel.test.ts", "studio-editing"],
+    ["apps/web/src/domains/creator/reader-preview/reader-preview-analysis.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-transaction.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx", "studio-foundation"],
+    ["apps/web/src/domains/creator/analytics/CreatorAnalyticsPage.export.test.tsx", "studio-foundation"],
+    ["apps/web/src/domains/integrations/AutomationHubPage.tools.test.tsx", "studio-foundation"],
+    ["apps/web/src/domains/integrations/AutomationHubPage.owner-scope.test.tsx", "studio-foundation"],
+    ["apps/web/src/domains/creator/vrm/studio-project-archive.test.ts", "studio-character"],
+    ["apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/export/studio-publish-package.test.ts", "studio-editing"],
+    ["apps/web/src/domains/creator/export/studio-publish-package-renderer.test.ts", "studio-editing"],
+  ]) {
+    assert.equal(shardForTarget(target), shard, target);
+    assert.deepEqual(SHARD_NAMES.filter((name) => files[name].includes(target)), [shard], target);
+    assert.ok(!SERIAL_TEST_FILES.includes(target), target);
+  }
+});
+
 test("semantic sharding keeps expensive domains isolated", () => {
   const fixtures = new Map([
     ["apps/api/src/runtime/runtime-boundary.test.ts", "product"],

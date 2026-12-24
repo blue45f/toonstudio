@@ -73,6 +73,7 @@ export function StudioBubbleToolPopoverBody({
   const {
     addBubble,
     addCatalogElement,
+    addShapedBubble,
     addDialogueBubbles,
     openFeatureTutorial,
   } = toolBelt.stableHandlers;
@@ -451,7 +452,7 @@ export function StudioBubbleToolPopoverBody({
         {localizeText(t, "로 취소할 수 있어요.", "studio.bubble.placementHelp.cancelHint")}
       </p>
 
-      <StudioParametricEmotionBubblePanel onInsertBubble={insertBubble} />
+      <StudioParametricEmotionBubblePanel onInsertBalloon={addShapedBubble} />
 
       <StudioSmartBubbleCharacterPanel
         onInsertBubble={insertBubble}

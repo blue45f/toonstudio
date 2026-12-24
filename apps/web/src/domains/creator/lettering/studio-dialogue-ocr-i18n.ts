@@ -223,7 +223,7 @@ registerI18nLocaleEntries("en", {
   "studio.dialogueOcr.result.dropped": "Earlier drafts with no matching text: {count}. Their translation and review weren't carried over. Check the new drafts.",
   "studio.dialogueOcr.error.notImage": "Select an image layer.",
   "studio.dialogueOcr.error.rotated": "Rotated images can't be read yet. Set the rotation to 0° and try again.",
-  "studio.dialogueOcr.error.skewed": "Skewed images can't be read yet. Set the skew to 0° and try again.",
+  "studio.dialogueOcr.error.skewed": "Slanted images can't be read yet. Set the slant to 0° and try again.",
   "studio.dialogueOcr.error.animated": "Moving images such as cel animation or GIFs can't be read yet. Select a still image.",
   "studio.dialogueOcr.error.adjustment": "Adjustment layers have no image to read. Select an image layer.",
   "studio.dialogueOcr.error.masked": "Images with an active layer mask can't be read or erased yet. Turn the mask off or delete it, then try again.",

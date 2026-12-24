@@ -128,9 +128,17 @@ function sanitizeEvent(value: unknown): MaterialUseEvent | null {
   return Object.freeze({ materialId, kind, usedAt });
 }
 
+/** 이 시간 안에 잇달아 온 같은 소재는 한 번 쓴 것으로 본다. */
+const SAME_USE_WINDOW_MS = 1_000;
+
+function isSameUse(last: MaterialUseEvent | undefined, event: MaterialUseEvent): boolean {
+  return last !== undefined && last.materialId === event.materialId && last.kind === event.kind
+    && Math.abs(event.usedAt - last.usedAt) < SAME_USE_WINDOW_MS;
+}
+
 /**
  * 손상·미지 데이터를 canonical 원장으로 정규화한다. 잘못된 이벤트는 건별로
- * 버리고(원장 전체를 버리지 않는다), 연속 중복은 마지막 시각으로 접고,
+ * 버리고(원장 전체를 버리지 않는다), 잇달아 온 중복은 마지막 시각으로 접고,
  * 상한을 넘으면 가장 최근 이벤트만 남긴다.
  */
 export function sanitizeMaterialUsageLedger(value: unknown): MaterialUsageLedger {
@@ -139,8 +147,7 @@ export function sanitizeMaterialUsageLedger(value: unknown): MaterialUsageLedger
   for (const candidate of value.events) {
     const event = sanitizeEvent(candidate);
     if (!event) continue;
-    const last = deduped[deduped.length - 1];
-    if (last && last.materialId === event.materialId && last.kind === event.kind) {
+    if (isSameUse(deduped.at(-1), event)) {
       deduped[deduped.length - 1] = event;
     } else {
       deduped.push(event);
@@ -170,9 +177,10 @@ export function serializeMaterialUsageLedger(ledger: MaterialUsageLedger): strin
 }
 
 /**
- * 사용 이벤트 1건을 기록한다 (순수·불변). 같은 소재·종류의 연속 기록은
+ * 사용 이벤트 1건을 기록한다 (순수·불변). 1초 안에 잇달아 온 같은 소재·종류는
  * 횟수를 부풀리지 않고 마지막 시각만 갱신한다 — 팔레트 스크롤 같은
- * 노이즈성 반복 호출이 빈도를 왜곡하지 않게 하기 위함이다.
+ * 노이즈성 반복 호출이 빈도를 왜곡하지 않게 하기 위함이다. 시간을 두고 다시 쓴 것은
+ * 다른 소재를 쓰지 않았어도 따로 센다.
  * 유효하지 않은 입력이면 원본 참조를 그대로 돌려준다.
  */
 export function recordMaterialUse(
@@ -185,8 +193,7 @@ export function recordMaterialUse(
   if (!sanitizedId || !MATERIAL_KIND_SET.has(kind)) return ledger;
   if (typeof usedAt !== "number" || !Number.isFinite(usedAt) || usedAt < 0) return ledger;
   const event: MaterialUseEvent = Object.freeze({ materialId: sanitizedId, kind, usedAt });
-  const last = ledger.events[ledger.events.length - 1];
-  const events = last && last.materialId === sanitizedId && last.kind === kind
+  const events = isSameUse(ledger.events.at(-1), event)
     ? [...ledger.events.slice(0, -1), event]
     : [...ledger.events, event];
   const trimmed = events.length > MATERIAL_USAGE_MAX_EVENTS

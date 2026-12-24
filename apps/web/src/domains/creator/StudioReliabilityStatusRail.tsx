@@ -30,7 +30,7 @@ import { HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n-core";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioSurfaceErrorBoundary } from "./workspace/StudioSurfaceErrorBoundary";
@@ -51,6 +51,8 @@ import {
   STUDIO_REJECTED_STROKE_RECOVERY_LIMIT,
   retryStudioRejectedStrokePersistence,
   retryStudioRejectedStrokeStorage,
+  studioStrokeEngineLabel,
+  studioStrokeRejectionReason,
 } from "./workspace/rejected-stroke-recovery";
 import {
   describeStudioSafeModeReason,
@@ -83,9 +85,9 @@ const RELIABILITY_DETAIL_ID = "studio-reliability-detail";
 
 /** 상태 점이 요약하는 세 채널의 표시 이름. 패널의 행 순서도 이 순서다. */
 const RELIABILITY_CHANNEL_LABELS = [
-  ["save", "저장"],
-  ["gpu", "GPU"],
-  ["storage", "저장소"],
+  ["save", "저장", "Saving"],
+  ["gpu", "GPU", "GPU"],
+  ["storage", "저장소", "Storage"],
 ] as const;
 
 function levelClassName(level: StudioReliabilityLevel): string {
@@ -128,16 +130,16 @@ function toneChipClassName(tone: StudioReliabilityTone): string {
   }
 }
 
-function toneSummary(tone: StudioReliabilityTone): string {
+function toneSummary(tone: StudioReliabilityTone, bt: (ko: string, en: string) => string): string {
   switch (tone) {
     case "failed":
       return r3c07StatusText("studio.panelStatus.r3c07.reliabilityRail.unhandledFailure", "처리하지 못한 실패 있음");
     case "degraded":
-      return "품질을 낮춰 계속 작업 중";
+      return bt("품질을 낮춰 계속 작업 중", "Working at lower quality");
     case "ok":
       return r3c07StatusText("studio.panelStatus.r3c07.reliabilityRail.recovered", "실패에서 회복됨");
     case "quiet":
-      return "이상 없음";
+      return bt("이상 없음", "All good");
   }
 }
 
@@ -197,8 +199,8 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
     });
   }, [detailOpen]);
   const drawingStabilitySummary = detailOpen
-    ? formatStudioDrawingStabilitySummary(getStudioDrawingStabilityTelemetrySnapshot())
-    : "보호 가동 중";
+    ? formatStudioDrawingStabilitySummary(getStudioDrawingStabilityTelemetrySnapshot(), bt)
+    : bt("보호 가동 중", "Protection on");
   useEffect(() => {
     const root = rootRef.current;
     if (!drawing || !root) return;
@@ -234,8 +236,8 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
   const quietLauncher = drawing && (tone === "quiet" || tone === "ok");
   const pipelineTitle = drawing
     ? bt("로컬 원고 · 기기 캐시 · 복구 스냅샷", "Local draft · Device cache · Recovery snapshot")
-    : "로컬 원고 · OPFS 캐시 · 복구 스냅샷";
-  const cacheStageLabel = drawing ? bt("기기 캐시", "Device cache") : "OPFS 캐시";
+    : bt("로컬 원고 · OPFS 캐시 · 복구 스냅샷", "Local draft · OPFS cache · Recovery snapshot");
+  const cacheStageLabel = drawing ? bt("기기 캐시", "Device cache") : bt("OPFS 캐시", "OPFS cache");
 
   const detail = (
           <div
@@ -246,7 +248,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
             <div className="mb-2 flex items-center gap-2 rounded-lg border border-line/70 bg-card/85 p-2">
               <img
                 src="/brand/workflow-20260928/recovery-640.webp"
-                alt={drawing ? bt("저장 및 복구 준비 상태", "Save and recovery readiness") : "오프라인 저장 및 복구 흐름"}
+                alt={drawing ? bt("저장 및 복구 준비 상태", "Save and recovery readiness") : bt("오프라인 저장 및 복구 흐름", "How saving and recovery work offline")}
                 loading="lazy"
                 decoding="async"
                 className="size-9 shrink-0 rounded-md border border-line/70 object-cover"
@@ -272,7 +274,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
                   <line x1={138} y1={16} x2={152} y2={16} stroke="var(--color-line-strong)" strokeWidth={1.2} strokeDasharray="2 2" />
                   <rect x={4} y={5} width={58} height={22} rx={4} fill="var(--color-accent)" fillOpacity={0.14} stroke="var(--color-accent)" strokeWidth={1} />
                   <text x={33} y={19} textAnchor="middle" fill="var(--color-fg)" fontSize={8}>
-                    로컬 원고
+                    {bt("로컬 원고", "Local draft")}
                   </text>
                   <rect x={76} y={5} width={62} height={22} rx={4} fill={status.storage ? "var(--color-warn)" : "var(--color-good)"} fillOpacity={0.14} stroke={status.storage ? "var(--color-warn)" : "var(--color-good)"} strokeWidth={1} />
                   <text x={107} y={19} textAnchor="middle" fill="var(--color-fg)" fontSize={8}>
@@ -280,37 +282,37 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
                   </text>
                   <rect x={152} y={5} width={60} height={22} rx={4} fill="var(--color-cool)" fillOpacity={0.14} stroke="var(--color-cool)" strokeWidth={1} />
                   <text x={182} y={19} textAnchor="middle" fill="var(--color-fg)" fontSize={8}>
-                    복구 스냅샷
+                    {bt("복구 스냅샷", "Snapshot")}
                   </text>
                 </svg>
               </div>
             </div>
             <p className="mb-1.5 flex items-center gap-1.5 font-bold text-fg-2">
               <HardDrive className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <span>{drawing ? bt("기기와 작업 상태", "Device and work status") : "저장·GPU·저장소 상태"}</span>
+              <span>{drawing ? bt("기기와 작업 상태", "Device and work status") : bt("저장·GPU·저장소 상태", "Saving, GPU, and storage")}</span>
             </p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-              {RELIABILITY_CHANNEL_LABELS.map(([channel, label]) => (
+              {RELIABILITY_CHANNEL_LABELS.map(([channel, ko, en]) => (
                 <div key={channel} className="contents">
-                  <dt className="font-semibold text-fg-3">{drawing && channel === "gpu" ? bt("화면 표시", "Display") : drawing && channel === "storage" ? bt("저장 공간", "Storage space") : label}</dt>
+                  <dt className="font-semibold text-fg-3">{drawing && channel === "gpu" ? bt("화면 표시", "Display") : drawing && channel === "storage" ? bt("저장 공간", "Storage space") : bt(ko, en)}</dt>
                   <dd
                     data-studio-reliability-detail-channel={channel}
                     className={`min-w-0 font-medium ${status[channel] ? "text-warning" : "text-fg-2"}`}
                   >
-                    {status[channel]?.title ?? "이상 없음"}
+                    {status[channel]?.title ?? bt("이상 없음", "All good")}
                   </dd>
                 </div>
               ))}
-              <dt className="font-semibold text-fg-3">안전 모드</dt>
+              <dt className="font-semibold text-fg-3">{bt("안전 모드", "Safe mode")}</dt>
               <dd
                 data-studio-reliability-detail-channel="safe-mode"
                 className={`min-w-0 font-medium ${safeMode.active ? "text-warning" : "text-fg-2"}`}
               >
                 {safeMode.active
-                  ? safeMode.reasons.map(describeStudioSafeModeReason).join(" · ")
-                  : "꺼짐"}
+                  ? safeMode.reasons.map((reason) => describeStudioSafeModeReason(reason, bt)).join(" · ")
+                  : bt("꺼짐", "Off")}
               </dd>
-              <dt className="font-semibold text-fg-3">드로잉 보호</dt>
+              <dt className="font-semibold text-fg-3">{bt("드로잉 보호", "Drawing protection")}</dt>
               <dd
                 data-studio-reliability-detail-channel="drawing-stability"
                 className="min-w-0 font-medium tabular-nums text-fg-2"
@@ -346,12 +348,12 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
           <span className="flex min-w-0 flex-1 items-start gap-1.5 leading-relaxed">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <strong className="font-bold">안전 모드</strong>
+              <strong className="font-bold">{bt("안전 모드", "Safe mode")}</strong>
               <span className="ml-1.5 font-medium">
-                그림과 문서는 그대로예요. 화질과 속도만 낮췄어요.
+                {bt("그림과 문서는 그대로예요. 화질과 속도만 낮췄어요.", "Your artwork is unchanged. Only quality and speed are lower.")}
               </span>
               <span className="mt-1 block text-xs font-medium opacity-85">
-                {safeMode.reasons.map(describeStudioSafeModeReason).join(" · ")}
+                {safeMode.reasons.map((reason) => describeStudioSafeModeReason(reason, bt)).join(" · ")}
               </span>
             </span>
           </span>
@@ -361,7 +363,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
             onClick={exitStudioSafeModeManually}
             className="ml-auto min-h-11 shrink-0 rounded-lg bg-accent/20 px-3 py-2 font-bold text-accent hover:bg-accent/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            안전 모드 해제
+            {bt("안전 모드 해제", "Turn off safe mode")}
           </button>
         </div>
       ) : null}
@@ -422,7 +424,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
           data-studio-reliability-chip
           aria-expanded={detailOpen}
           aria-controls={RELIABILITY_DETAIL_ID}
-          aria-label={`저장·GPU·저장소 상태 · ${toneSummary(tone)}`}
+          aria-label={formatI18nTemplate(bt("저장·GPU·저장소 상태 · {state}", "Saving, GPU, and storage · {state}"), { state: toneSummary(tone, bt) })}
           onClick={(event) => { if (drawing) returnTrigger.current = event.currentTarget; setDetailOpen((open) => !open); }}
           onKeyDown={(event) => {
             if (event.key === "Escape" && detailOpen) {
@@ -495,7 +497,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
           ) : null}
           {rejectedStrokes.length > STUDIO_REJECTED_STROKE_RECOVERY_LIMIT ? (
             <p role="status" className="pointer-events-auto w-full rounded-lg bg-card/95 px-2.5 py-1.5 text-xs text-fg-2">
-              복구할 획 {rejectedStrokes.length}개가 보관돼 있어요. 최근 {STUDIO_REJECTED_STROKE_RECOVERY_LIMIT}개를 먼저 보여 주고, 처리하면 다음 획이 나타나요.
+              {formatI18nTemplate(bt("복구할 획 {count}개가 보관돼 있어요. 최근 {shown}개를 먼저 보여 주고, 처리하면 다음 획이 나타나요.", "{count} strokes are kept for you. The latest {shown} come first, and more appear as you deal with them."), { count: rejectedStrokes.length, shown: STUDIO_REJECTED_STROKE_RECOVERY_LIMIT })}
             </p>
           ) : null}
           {rejectedStrokes.slice(0, STUDIO_REJECTED_STROKE_RECOVERY_LIMIT).map((record) => (
@@ -508,14 +510,13 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
               className="pointer-events-auto flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/40 bg-panel/95 px-2.5 py-1.5 text-xs text-fg-2 shadow-sm"
             >
               <span className="min-w-0 flex-1 font-medium leading-relaxed">
-                {record.provider} 엔진이 획을 확정하지 못해 미리보기를 멈췄어요. 그린 획은 남아 있어요
-                ({record.reason}).
-                {record.durability === "pending" ? " 기기에 복구 원본을 저장하고 있어요." : null}
-                {record.durability === "saved" ? " 기기에 복구 원본을 저장했어요." : null}
+                {formatI18nTemplate(bt("{engine} 엔진이 획을 확정하지 못해 미리보기를 멈췄어요. 그린 획은 남아 있어요 ({reason}).", "{engine} couldn't finish the stroke, so its preview stopped. Your stroke is kept ({reason})."), { engine: studioStrokeEngineLabel(record.provider), reason: studioStrokeRejectionReason(record.reason) })}
+                {record.durability === "pending" ? bt(" 기기에 복구 원본을 저장하고 있어요.", " Keeping a copy on this device.") : null}
+                {record.durability === "saved" ? bt(" 기기에 복구 원본을 저장했어요.", " A copy is kept on this device.") : null}
                 {record.storageError ? ` ${record.storageError}` : null}
               </span>
               {record.durability === "failed" ? (
-                <button type="button" onClick={() => retryStudioRejectedStrokePersistence(record.id)} className="min-h-11 rounded-lg px-3 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">복구 원본 저장 재시도</button>
+                <button type="button" onClick={() => retryStudioRejectedStrokePersistence(record.id)} className="min-h-11 rounded-lg px-3 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("복구 원본 저장 재시도", "Try keeping the copy again")}</button>
               ) : null}
               <button
                 type="button"
@@ -524,7 +525,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
                   const outcome = restoreStudioRejectedStroke(record.id);
                   setRejectedStrokeNotice(
                     outcome.status === "restored"
-                      ? "획을 문서에 복구했어요."
+                      ? bt("획을 문서에 복구했어요.", "Restored the stroke.")
                       : outcome.status === "refused"
                         ? outcome.reason
                         : r3c07StatusText("studio.panelStatus.r3c07.reliabilityRail.recoveryUnavailable", "지금은 복구할 수 없어요. 편집기가 준비된 뒤 다시 시도하세요."),
@@ -532,7 +533,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
                 }}
                 className="ml-auto min-h-11 shrink-0 rounded-lg bg-accent/20 px-3 py-2 font-bold text-accent hover:bg-accent/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                획 복구
+                {bt("획 복구", "Restore stroke")}
               </button>
               <button
                 type="button"
@@ -543,7 +544,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
                 }}
                 className="min-h-11 shrink-0 rounded-lg bg-line px-3 py-2 font-medium text-fg-3 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                버리기
+                {bt("버리기", "Discard")}
               </button>
             </div>
           ))}

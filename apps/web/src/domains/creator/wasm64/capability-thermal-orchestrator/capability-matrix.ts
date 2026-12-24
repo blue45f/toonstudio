@@ -37,9 +37,9 @@ import {
 } from "../security-coldboot-redline";
 
 export const SUPER_GAP_TOTAL_CAPABILITIES = 35 as const;
-export const WASM64_CORE_EXPECTED_EXPORTS = 16 as const;
-export const WASM64_EXTENDED_EXPECTED_EXPORTS = 121 as const;
-export const WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS = 120 as const;
+export const WASM64_CORE_EXPECTED_EXPORTS = 17 as const;
+export const WASM64_EXTENDED_EXPECTED_EXPORTS = 122 as const;
+export const WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS = 121 as const;
 
 export type SuperGapPillarId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
 
@@ -218,7 +218,7 @@ function toStrictBuffer(input: Uint8Array | ArrayBuffer): ArrayBuffer {
 }
 
 /**
- * 62-Export WASM64 확장 스위트 및 16-Export 코어 핫패스 브리지 가용성을 실측한다.
+ * 62-Export WASM64 확장 스위트 및 17-Export 코어 핫패스 브리지 가용성을 실측한다.
  * 바이너리 바이트가 주입되면 실제 `WebAssembly.Module.exports`를 전수 계수하고,
  * 미주입 환경에서도 JS 폴백 동치 런타임과 CPU 티어 프로브를 안전하게 검증한다.
  */

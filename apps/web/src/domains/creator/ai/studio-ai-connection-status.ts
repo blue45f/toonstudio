@@ -30,8 +30,10 @@ export type StudioAiConnectionStatusKind =
 export interface StudioAiConnectionStatusMeta {
   readonly kind: StudioAiConnectionStatusKind;
   readonly labelKo: string;
+  readonly labelEn: string;
   /** 실행되지 않는 경우 그 사유, 동작하는 경우 실행 위치를 한 줄로. */
   readonly detailKo: string;
+  readonly detailEn: string;
 }
 
 export const STUDIO_AI_CONNECTION_STATUS_META: Readonly<
@@ -40,27 +42,37 @@ export const STUDIO_AI_CONNECTION_STATUS_META: Readonly<
   "provider-ready": Object.freeze({
     kind: "provider-ready",
     labelKo: "실행 가능 · AI 연결됨",
+    labelEn: "Ready · AI connected",
     detailKo: "연결된 AI 제공자로 지금 실행돼요.",
+    detailEn: "Runs now on the AI service you connected.",
   }),
   "provider-unconfigured": Object.freeze({
     kind: "provider-unconfigured",
     labelKo: "연결 필요 · 아직 실행 안 됨",
+    labelEn: "Not connected yet",
     detailKo: "통합 AI 설정에서 키·모델(또는 로그인/런타임)을 연결하면 실행돼요. 지금 눌러도 생성되지 않아요.",
+    detailEn: "Add a key and a model in AI settings (or sign in) to run this. Pressing it now makes nothing.",
   }),
   local: Object.freeze({
     kind: "local",
     labelKo: "로컬 실행 · 바로 동작",
+    labelEn: "Runs on this device",
     detailKo: "외부 AI를 부르지 않고 이 기기·브라우저 안에서 실행돼요.",
+    detailEn: "Runs in this browser without calling an outside AI.",
   }),
   "not-connected": Object.freeze({
     kind: "not-connected",
     labelKo: "연결 전 · 외부 AI 미연결",
+    labelEn: "Outside AI not connected",
     detailKo: "외부 AI 제공자가 아직 연결되지 않았어요. 아래 로컬 폴백만 동작해요.",
+    detailEn: "No outside AI service is connected yet. Only the on-device option below works.",
   }),
   "editor-only": Object.freeze({
     kind: "editor-only",
     labelKo: "편집 전용 · 생성 실행 없음",
+    labelEn: "Editing only",
     detailKo: "자료를 편집·조회하는 표면이에요. 여기서 AI 생성이 실행되지는 않아요.",
+    detailEn: "You can view and edit here. Nothing is made with AI.",
   }),
 });
 
@@ -115,7 +127,7 @@ export const STUDIO_AI_PANEL_CONNECTION_REGISTRY: readonly StudioAiPanelConnecti
     E("colorize", "AI 자동 채색", "StudioAiColorizePanel", "provider",
       "호스트 StudioCuttoonEditorHost.executeAiColorize → studio-ai-client.colorizeLineArt (사용자 이미지 API, BYOK). configured=false면 입력·버튼 비활성 + AiRecoveryNotice(not_configured)"),
     E("onnx-colorize", "기기 채색 (Tag2Pix)", "StudioOnnxColorizePanel", "local",
-      "studio-onnx-colorize.colorizeLineArtOnDeviceWithLayers: onnxruntime-web 기기 추론. 실행 버튼에서 동적 import"),
+      "studio-onnx-colorize.colorizeLineArtOnDeviceWithLayers: onnxruntime-web 기기 추론. 실행 버튼에서 동적 import. 가중치는 이용 조건 때문에 앱에 없어, 직접 준비한 가중치를 등록했을 때만 화면에 보임"),
     E("auto-color-hints", "자동 채색 힌트", "StudioAutoColorHintsPanel", "local",
       "studio-auto-color-hints.planStudioAutoColorHints + advanced-fill 적용 브리지: 로컬 영역 계획/채우기. '계획 전용' 칩 병행 표기"),
     E("colorize-mask", "힌트 채색 마스크 (Colorize Mask)", "StudioColorizeMaskPanel", "local",

@@ -10,19 +10,21 @@ import {
   rgbToHex,
 } from "../studio-color-harmony-engine";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 type ColorMode = "hsl" | "cmyk";
 
 const CHANNELS = {
   hsl: [
-    { name: "색상 H", max: 360 },
-    { name: "채도 S", max: 100 },
-    { name: "밝기 L", max: 100 },
+    { name: ["색상 H", "Hue H"], max: 360 },
+    { name: ["채도 S", "Saturation S"], max: 100 },
+    { name: ["밝기 L", "Lightness L"], max: 100 },
   ],
   cmyk: [
-    { name: "시안 C", max: 100 },
-    { name: "마젠타 M", max: 100 },
-    { name: "노랑 Y", max: 100 },
-    { name: "검정 K", max: 100 },
+    { name: ["시안 C", "Cyan C"], max: 100 },
+    { name: ["마젠타 M", "Magenta M"], max: 100 },
+    { name: ["노랑 Y", "Yellow Y"], max: 100 },
+    { name: ["검정 K", "Black K"], max: 100 },
   ],
 } as const;
 
@@ -48,6 +50,7 @@ export function StudioHslCmykSliders({ mode, value, onChange }: {
   readonly value: string;
   readonly onChange: (hex: string) => void;
 }) {
+  const bt = useBilingual("studio.colorSliders");
   const rgb = hexToRgb(value);
   const normalized = rgbToHex(rgb.r, rgb.g, rgb.b);
   const [draft, setDraft] = useState(() => ({
@@ -71,21 +74,21 @@ export function StudioHslCmykSliders({ mode, value, onChange }: {
   return (
     <div className="space-y-2.5">
       {mode === "hsl" && (
-        <p className="text-xs text-fg-3 [word-break:keep-all]">HSL: L 50%에서 가장 선명하고, 100%면 항상 흰색이에요.</p>
+        <p className="text-xs text-fg-3 [word-break:keep-all]">{bt("HSL: L 50%에서 가장 선명하고, 100%면 항상 흰색이에요.", "HSL: colors are most vivid at 50% L, and 100% is always white.")}</p>
       )}
       {mode === "cmyk" && (
-        <p className="text-xs text-fg-3 [word-break:keep-all]">장치 CMYK 근삿값이에요. 고른 색은 RGB로 저장되고, 인쇄용 ICC 프로필은 적용되지 않아요.</p>
+        <p className="text-xs text-fg-3 [word-break:keep-all]">{bt("장치 CMYK 근삿값이에요. 고른 색은 RGB로 저장되고, 인쇄용 ICC 프로필은 적용되지 않아요.", "These CMYK values are estimates. The color is saved as RGB, with no print ICC profile.")}</p>
       )}
-      {CHANNELS[mode].map(({ name, max }, index) => {
-        const label = `${mode.toUpperCase()} ${name}`;
+      {CHANNELS[mode].map(({ name: [ko, en], max }, index) => {
+        const label = `${mode.toUpperCase()} ${bt(ko, en)}`;
         const gradient = Array.from({ length: 13 }, (_, stop) => {
           const channels = [...current.channels];
           channels[index] = max * stop / 12;
           return channelsToHex(mode, channels);
         }).join(", ");
         return (
-          <div key={name} className="flex min-w-0 items-center gap-2">
-            <span className="w-5 shrink-0 text-center font-mono text-xs text-fg-2">{name.at(-1)}</span>
+          <div key={ko} className="flex min-w-0 items-center gap-2">
+            <span className="w-5 shrink-0 text-center font-mono text-xs text-fg-2">{ko.at(-1)}</span>
             <input
               type="range" min={0} max={max} step={0.1}
               value={current.channels[index]} aria-label={label}
@@ -94,7 +97,7 @@ export function StudioHslCmykSliders({ mode, value, onChange }: {
               style={{ backgroundImage: `linear-gradient(to right, ${gradient})`, backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat" }}
             />
             <StudioColorChannelInput min={0} max={max} step={0.1}
-              value={current.channels[index]!} label={`${label} 수치 입력`}
+              value={current.channels[index]!} label={formatI18nTemplate(bt("{channel} 수치 입력", "{channel} value"), { channel: label })}
               onChange={(next) => changeChannel(index, next)} />
           </div>
         );

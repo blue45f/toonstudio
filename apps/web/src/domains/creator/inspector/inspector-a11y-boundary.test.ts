@@ -95,17 +95,17 @@ describe("Studio inspector accessibility boundary", () => {
     expect(inspectorSource).toContain('t("studio.canvas.guideLabel")');
     expect(inspectorSource).toContain('t("studio.canvas.guidesPosition")');
     expect(inspectorSource).toContain("#${index + 1}");
-    expect(selectionStrokeSource).toContain('label="선 색상"');
-    expect(shapeSource).toContain('label="채우기 색상"');
+    expect(selectionStrokeSource).toContain('label={bt("선 색상"');
+    expect(shapeSource).toContain('label={bt("채우기 색상"');
     expect(colorFieldSource).toContain("label={label}");
     expect(lazyColorPopoverSource).toContain("label={label}");
     expect(colorTriggerSource).toContain("aria-label={label}");
-    expect(inspectorSource).toContain('aria-label="말풍선 배경 투명"');
-    expect(inspectorSource).toContain('aria-label="말풍선 테두리 직접 설정"');
-    expect(inspectorSource).toContain('aria-label="말풍선 그림자 사용"');
-    expect(inspectorSource).toContain('aria-label="글자 외곽선 사용"');
-    expect(inspectorSource).toContain('aria-label="글자 그림자 사용"');
-    expect(inspectorSource).toContain('aria-label="패널 테두리 직접 설정"');
+    expect(inspectorSource).toContain('aria-label={bt("말풍선 배경 투명"');
+    expect(inspectorSource).toContain('aria-label={bt("말풍선 테두리 직접 설정"');
+    expect(inspectorSource).toContain('aria-label={bt("말풍선 그림자 사용"');
+    expect(inspectorSource).toContain('aria-label={bt("글자 외곽선 사용"');
+    expect(inspectorSource).toContain('aria-label={bt("글자 그림자 사용"');
+    expect(inspectorSource).toContain('aria-label={bt("패널 테두리 직접 설정"');
   });
 
   it("exposes exclusive text alignment and text fill choices as pressed-state buttons", () => {

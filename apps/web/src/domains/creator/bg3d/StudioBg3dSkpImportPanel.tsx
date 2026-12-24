@@ -90,7 +90,7 @@ function UnitQuestionCard({
         모델 크기를 확인해 주세요
       </h4>
       <p id={descriptionId} className="mt-1 break-words leading-relaxed text-fg-2 [overflow-wrap:anywhere]">
-        ‘{question.sourceName}’이(가) 지금 {formatStudioBg3dSkpDimensions(question.report.size?.meters ?? [0, 0, 0])}{" "}
+        ‘{question.sourceName}’ 모델이 지금 {formatStudioBg3dSkpDimensions(question.report.size?.meters ?? [0, 0, 0])}{" "}
         ({describeStudioBg3dSkpSizeLevel(assessment.level)})로 읽혔어요. SketchUp은 모델을 인치로 저장하므로
         모델을 만들 때 쓴 단위를 고르면 실제 크기로 다시 맞춰요. 고른 단위는 변환 보고서에 기록돼요.
       </p>

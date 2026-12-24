@@ -435,6 +435,12 @@
     overflow: visible !important;
   }
 
+  /* «생성형 AI 쓰기»를 끄면 이 속성을 붙인 단추와 구역을 감춘다(shared/ai/generative-ai-switch.ts).
+     !important끼리는 앞 레이어가 이기므로 여기 두어야 `!flex` 같은 유틸리티에도 지지 않는다. */
+  html[data-generative-ai="off"] [data-generative-ai-part] {
+    display: none !important;
+  }
+
   ::selection {
     background-color: oklch(0.72 0.185 42 / 0.3);
     color: var(--color-fg);

@@ -5,6 +5,7 @@ import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { GeneratedVideoProviderHttpError, type GeneratedVideoProviderInput } from "./generated-video-provider";
 import { createGeneratedVideoProviderManager } from "./generated-video-provider-manager";
 import { createGeneratedVideoProviderRepository } from "./generated-video-provider-store";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 const client = vi.hoisted(() => ({ submit: vi.fn(), poll: vi.fn(), cancel: vi.fn(), download: vi.fn() }));
 vi.mock("./generated-video-provider", async (importOriginal) => ({ ...await importOriginal<typeof import("./generated-video-provider")>(), submitGeneratedVideoProvider: client.submit, pollGeneratedVideoProvider: client.poll, cancelGeneratedVideoProvider: client.cancel, downloadGeneratedVideoProvider: client.download }));
@@ -24,7 +25,7 @@ function harness() {
 }
 async function onlyJob(h: ReturnType<typeof harness>) { const [job] = await h.repository.list(scope); if (!job) throw new Error("fixture 누락"); return job; }
 beforeEach(() => { client.submit.mockReset().mockResolvedValue("request-one"); client.poll.mockReset().mockResolvedValue("queued"); client.cancel.mockReset().mockResolvedValue("cancel-requested"); client.download.mockReset().mockResolvedValue(video()); });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); setGenerativeAiOn(true); });
 
 describe("영상 공급자 접수·취소·실제 원본의 경합", () => {
   it("접수 전 원장 저장 실패는 POST를 하지 않는다", async () => {
@@ -142,5 +143,37 @@ describe("영상 공급자 접수·취소·실제 원본의 경합", () => {
     const loaded = deferred<Blob>(); vi.spyOn(h.repository, "loadArtifact").mockReturnValueOnce(loaded.promise); let current = true;
     const manager = createGeneratedVideoProviderManager({ ...h.options, isCurrent: () => current }); const pending = manager.original(queued.id);
     await vi.waitFor(() => expect(h.repository.loadArtifact).toHaveBeenCalledOnce()); current = false; loaded.resolve(video()); expect(await pending).toBeNull();
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 영상 하나", () => {
+  it("기록도 원본도 남기지 않고 접수하지 않으며, 다시 켜면 시작한다", async () => {
+    const h = harness(); setGenerativeAiOn(false); await h.manager.start(input);
+    expect(client.submit).not.toHaveBeenCalled(); expect(await h.repository.list(scope)).toEqual([]); expect(await h.cas.list()).toEqual([]);
+    expect(h.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true); await h.manager.start(input); expect((await onlyJob(h)).state).toBe("queued");
+  });
+
+  it("기록한 뒤 보내기 직전에 끄거나 보내는 길에서 막히면 «미확정»으로 남기지 않는다", async () => {
+    const h = harness(); const upsert = h.repository.upsert;
+    const spy = vi.spyOn(h.repository, "upsert").mockImplementation(async (selectedScope, job) => {
+      await upsert(selectedScope, job); if (job.state === "submission-unknown") setGenerativeAiOn(false);
+    });
+    await h.manager.start(input); expect(client.submit).not.toHaveBeenCalled();
+    expect((await onlyJob(h)).state).toBe("failed"); expect(h.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    spy.mockRestore(); setGenerativeAiOn(true);
+    const blocked = harness(); client.submit.mockImplementationOnce(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    await blocked.manager.start(input); expect((await onlyJob(blocked)).state).toBe("failed");
+    expect(blocked.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true); await blocked.manager.start(input);
+    expect((await blocked.repository.list(scope)).map((job) => job.state).sort()).toEqual(["failed", "queued"]);
+  });
+
+  it("이미 접수한 영상은 꺼도 받아 오고 취소할 수 있다", async () => {
+    const h = harness(); await h.manager.start(input); const accepted = await onlyJob(h); setGenerativeAiOn(false);
+    await h.manager.cancel(accepted.id); expect(client.cancel).toHaveBeenCalledOnce();
+    client.poll.mockResolvedValueOnce("completed"); await h.manager.refresh(accepted.id);
+    expect((await onlyJob(h)).state).toBe("completed"); expect(await h.manager.original(accepted.id)).not.toBeNull();
+    expect(h.manager.getSnapshot().error).toBe("");
   });
 });

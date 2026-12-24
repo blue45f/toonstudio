@@ -18,6 +18,8 @@ import {
   loadCandidateManifest,
 } from "@toonstudio/studio-engine-registry";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 /** `package.json` 의 `postbuild` 가 쓰는 경로와 같아야 한다. */
 export const STUDIO_GENERATED_NOTICE_PATH = "legal/THIRD_PARTY_NOTICES.generated.md";
 
@@ -89,7 +91,7 @@ export async function loadStudioGeneratedNotice(
   const url = studioGeneratedNoticeUrl(options.baseUrl ?? "/");
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
-    return { status: "absent", url, reason: "이 환경에는 fetch 가 없어요." };
+    return { status: "absent", url, reason: translateBilingualPair("studio.helpCenter", "이 환경에는 fetch 가 없어요.", "This browser can't download files here.") };
   }
   try {
     const response = await fetchImpl(url, {
@@ -101,7 +103,7 @@ export async function loadStudioGeneratedNotice(
       return {
         status: "absent",
         url,
-        reason: `HTTP ${response.status}: 이 빌드에는 생성 고지가 들어 있지 않아요. \`pnpm build\` 의 postbuild 단계에서 만들어져요.`,
+        reason: `HTTP ${response.status}: ${translateBilingualPair("studio.helpCenter", "이 빌드에는 생성 고지가 들어 있지 않아요. `pnpm build` 의 postbuild 단계에서 만들어져요.", "This build has no notices file. It is made in the last step of the build.")}`,
       };
     }
     const text = await response.text();
@@ -109,7 +111,7 @@ export async function loadStudioGeneratedNotice(
       return {
         status: "absent",
         url,
-        reason: "생성 고지 파일을 읽었지만 내용이 비었거나 너무 커요.",
+        reason: translateBilingualPair("studio.helpCenter", "생성 고지 파일을 읽었지만 내용이 비었거나 너무 커요.", "The notices file is empty or too large."),
       };
     }
     return {
@@ -123,7 +125,7 @@ export async function loadStudioGeneratedNotice(
       status: "absent",
       url,
       reason:
-        "생성 고지를 불러오지 못했어요. 개발 서버에는 빌드 산출물이 없어 정상이에요.",
+        translateBilingualPair("studio.helpCenter", "생성 고지를 불러오지 못했어요. 개발 서버에는 빌드 산출물이 없어 정상이에요.", "Couldn't load the notices. That is normal on a development server."),
     };
   }
 }

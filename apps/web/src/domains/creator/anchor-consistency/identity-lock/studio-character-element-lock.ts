@@ -8,6 +8,7 @@
  *   표정 퍼포먼스 전이 매핑은 원본 영상을 저장하지 않는 로컬 전용 파라미터 변환으로 수행한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   ANCHOR_ANGLE_IDS,
   ANCHOR_MIRROR_PAIRS,
@@ -393,7 +394,7 @@ export function resolveCharacterMentionBinding(
   };
 
   const chiralityGuardsKo = matched.asymmetricMarks.map(
-    (mark) => `${mark.label}은(는) 반드시 ${sideLabelKo(mark.bodySide)} 위치 유지(좌우 반전 금지)`,
+    (mark) => resolveJosa`${mark.label}은(는) 반드시 ${sideLabelKo(mark.bodySide)} 위치 유지(좌우 반전 금지)`,
   );
   const lockedAlbedoTokens = matched.albedoLocks.map(
     (s) => `${s.slot}:oklch(${s.l} ${s.c} ${s.h})`,
@@ -453,7 +454,7 @@ export function evaluateIdentityDriftScore(
       const observed = candidate.observedMarkSides[mark.id];
       if (!observed) continue;
       if (observed === "missing") {
-        chiralityViolations.push(`비대칭 표식 '${mark.label}'이(가) 누락되었습니다.`);
+        chiralityViolations.push(resolveJosa`비대칭 표식 '${mark.label}'이(가) 누락되었습니다.`);
       } else if (observed !== mark.bodySide) {
         chiralityViolations.push(
           `비대칭 표식 '${mark.label}'의 좌우가 반전되었습니다(기준: ${mark.bodySide}, 관측: ${observed}).`,

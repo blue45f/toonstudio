@@ -58,7 +58,7 @@ describe("StudioPaletteLibraryPanel Advanced Features", () => {
     const dupBtn = await screen.findByRole("button", { name: "액션 스릴러 팔레트 복제" });
     fireEvent.click(dupBtn);
 
-    expect(await screen.findByText(/“액션 스릴러 \(사본\)”을\(를\) 복제했어요/)).toBeDefined();
+    expect(await screen.findByText(/“액션 스릴러 \(사본\)”를 복제했어요/)).toBeDefined();
     expect(inMemoryItems.some((p) => p.name === "액션 스릴러 (사본)")).toBe(true);
   });
 
@@ -109,7 +109,7 @@ describe("StudioPaletteLibraryPanel Advanced Features", () => {
     const copyBtn = screen.getByRole("button", { name: "웹툰 인물 피부톤 내 팔레트로 저장" });
     fireEvent.click(copyBtn);
 
-    expect(await screen.findByText(/웹툰 프리셋 “웹툰 인물 피부톤”을\(를\) 저장했어요/)).toBeDefined();
+    expect(await screen.findByText(/웹툰 프리셋 “웹툰 인물 피부톤”을 저장했어요/)).toBeDefined();
     expect(inMemoryItems.some((p) => p.name === "웹툰 인물 피부톤")).toBe(true);
   });
 });

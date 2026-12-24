@@ -52,6 +52,8 @@ describe("검색 결과는 찾던 조작이 있는 자리를 연다", () => {
     ["칸 나누기", "element.cut-frame"], ["컷 여백", "element.cut-frame"],
     ["비율 잠금", "element.constraints"], ["글자 외곽선", "element.typography-appearance"], ["곡선 텍스트", "element.typography-advanced"],
     ["말풍선 꼬리", "element.bubble"],
+    ["레이어 스타일", "image.layer-style"], ["드롭 섀도", "image.layer-style"], ["발광", "image.layer-style"], ["Drop Shadow", "image.layer-style"],
+    ["스마트 필터", "image.smart-filters"], ["부조", "image.smart-filters"],
   ])("«%s»", (query, section) => {
     expect(find(query).map(sectionOf)).toContain(section);
   });
@@ -72,6 +74,12 @@ describe("검색 결과는 찾던 조작이 있는 자리를 연다", () => {
     ["이력 복구", "file.checkpoints"], ["버전 복구", "file.checkpoints"],
   ])("명령으로 여는 기능은 그 명령이 답한다: «%s»", (query, commandId) => {
     expect(find(query).map(({ id }) => id)).toContain(commandId);
+  });
+
+  it("레이어 탭의 효과 칸은 거기 있는 테두리와 톤만 답한다", () => {
+    const answers = (query: string) => find(query).some(({ location }) => location === "설정 › 레이어 › 레이어 효과 · 톤");
+    expect(["경계 효과", "망점", "Border Effect"].filter((query) => !answers(query))).toEqual([]);
+    expect(["그림자", "발광", "부조", "Drop Shadow"].filter(answers)).toEqual([]);
   });
 
   it("어떤 상태에서도 열 수 없는 결과는 없다", () => {
@@ -108,6 +116,8 @@ describe("요소를 골라야 나오는 구역", () => {
     ["element.bubble", "bubble", "말풍선을 먼저 선택하세요"],
     ["element.blend-extended", "image", "이미지를 먼저 선택하세요"],
     ["element.typography-advanced", "text", "글자를 먼저 선택하세요"],
+    ["image.layer-style", "image", "이미지를 먼저 선택하세요"],
+    ["image.smart-filters", "image", "이미지를 먼저 선택하세요"],
   ])("%s는 %s를 골랐을 때만 열리고, 아니면 무엇을 고를지 알려 준다", (section, type, hint) => {
     expect(guidance(section, type)).toBeNull();
     expect(guidance(section, null)?.footerHint).toBe(hint);

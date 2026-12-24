@@ -605,6 +605,7 @@ export function useCommentAndPixelTargetSlice({
     rasterLayers: elements.filter((element) => element.type === "image"),
     layerId: findStudioChosenDrawingLayer(groups)?.id ?? null,
     existingRasterOnly: typeof advancedFillSettings.lassoFill === "string",
+    page: { width: canvasW, height: canvasH },
   });
   const selectedAdvancedFillRasterReason = selected?.type === "image"
     ? advancedFillTargetUnsupportedReason(selected)

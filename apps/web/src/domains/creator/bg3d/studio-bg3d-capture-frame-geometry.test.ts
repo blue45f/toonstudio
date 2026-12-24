@@ -6,6 +6,7 @@ import {
   STUDIO_BG3D_CAPTURE_ASPECT_PRESETS,
   STUDIO_BG3D_CAPTURE_VIEW_OFFSET_UNIT,
   createStudioBg3dDocumentCaptureAspectPreset,
+  listStudioBg3dCaptureAspectPresets,
   matchStudioBg3dCaptureAspectPreset,
   normalizeStudioBg3dCaptureAspectRatio,
   resolveStudioBg3dCaptureFrame,
@@ -446,6 +447,20 @@ describe("capture aspect presets", () => {
     expect(matchStudioBg3dCaptureAspectPreset(0.8, withDocument)).toBe("4-5");
     // 고정 프리셋에 없는 캔버스 비율(2:3)은 그대로 문서 항목으로 남는다.
     expect(createStudioBg3dDocumentCaptureAspectPreset(1_200, 1_800)).toMatchObject({ id: "document" });
+  });
+
+  it("컷을 고르고 열면 그 컷의 비율을 자동 다음에 두고, 같은 비율을 되풀이하지 않는다", () => {
+    const ids = (input: Parameters<typeof listStudioBg3dCaptureAspectPresets>[0]) => listStudioBg3dCaptureAspectPresets(input).map(({ id }) => id).slice(0, 3);
+    const canvas = { width: 720, height: 2_600 };
+    expect(ids({ canvas })).toEqual(["viewport", "document", "21-9"]);
+    expect(ids({ canvas, cut: { width: 600, height: 400 } })).toEqual(["viewport", "cut", "document"]);
+    expect(ids({ cut: { width: 600, height: 400 } })).toEqual(["viewport", "cut", "21-9"]);
+    // 정사각 컷은 «정사각 1:1», 페이지를 꽉 채운 컷은 컷 하나로만 보인다.
+    expect(ids({ canvas, cut: { width: 500, height: 500 } })).toEqual(["viewport", "document", "21-9"]);
+    expect(ids({ canvas, cut: canvas })).toEqual(["viewport", "cut", "21-9"]);
+    const presets = listStudioBg3dCaptureAspectPresets({ canvas, cut: { width: 600.4, height: 400 } });
+    expect(presets[1]).toMatchObject({ label: "고른 컷 비율 (600×400)", ratio: 600.4 / 400 });
+    expect(matchStudioBg3dCaptureAspectPreset(600.4 / 400, presets)).toBe("cut");
   });
 
   it("matches a stored ratio back to its preset id", () => {

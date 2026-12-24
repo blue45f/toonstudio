@@ -274,7 +274,9 @@ describe("destructive action transaction", () => {
     ["지운 것이 있으면 무엇을 몇 개 지웠는지", studioApplyPanelLayoutRequest({ layoutName: "2단 기본", elementCount: 3 }), "현재 페이지의 요소 3개를 정리했어요."],
     ["빈 페이지에서 지운 것이 없으면 한 일을", studioApplyPanelLayoutRequest({ layoutName: "2단 기본", elementCount: 0 }), "컷 템플릿 “2단 기본” 적용을 마쳤어요."],
     ["따옴표로 끝나는 이름도 조사를 골라", studioDeleteCheckpointRequest({ checkpointName: "1화" }), "복구 지점 '1화'를 영구히 지웠어요."],
-    ["한글이 아니면 두 조사를 함께 적어", studioDeleteCheckpointRequest({ checkpointName: "Draft" }), "복구 지점 'Draft'을(를) 영구히 지웠어요."],
+    ["숫자로 끝나는 이름도 조사를 골라", studioDeleteCheckpointRequest({ checkpointName: "시안 2" }), "복구 지점 '시안 2'를 영구히 지웠어요."],
+    ["이모지로 끝나는 이름도 조사를 골라", studioDeleteCheckpointRequest({ checkpointName: "완성본 🎬" }), "복구 지점 '완성본 🎬'을 영구히 지웠어요."],
+    ["읽는 소리를 모르면 두 조사를 함께 적어", studioDeleteCheckpointRequest({ checkpointName: "Draft" }), "복구 지점 'Draft'을(를) 영구히 지웠어요."],
   ])("결과 알림은 %s 알린다", (_when, request, summary) => {
     recordStudioDestructiveOutcome({ request, outcome: "committed" });
     expect(getStudioDestructiveActionRecord()?.summary).toBe(summary);

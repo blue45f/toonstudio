@@ -27,6 +27,7 @@ export function StudioUnifiedAssetWorkspaceResults({
   onPreview,
   onFavorite,
   onUse,
+  onDropped,
   onReset,
   onOpenAi,
 }: {
@@ -40,6 +41,8 @@ export function StudioUnifiedAssetWorkspaceResults({
   readonly onPreview: (item: StudioUnifiedAssetItem) => void;
   readonly onFavorite: (id: string) => void;
   readonly onUse: (item: StudioUnifiedAssetItem) => void;
+  /** 끌어 놓은 곳이 소재를 받았다. */
+  readonly onDropped: (id: string) => void;
   readonly onReset: () => void;
   readonly onOpenAi: () => void;
 }) {
@@ -152,6 +155,7 @@ export function StudioUnifiedAssetWorkspaceResults({
                 type="button"
                 data-studio-insert-drag-handle="true"
                 draggable={draggable}
+                onDragEnd={(event) => { if (event.dataTransfer.dropEffect !== "none") onDropped(item.id); }}
                 onClick={() => onPreview(item)}
                 aria-label={`${item.title} ${bi(
                   "캔버스로 끌어 놓기",

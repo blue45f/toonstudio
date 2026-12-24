@@ -36,6 +36,28 @@ function createProps(
   };
 }
 
+describe("여기 겹친 레이어", () => {
+  const layersHere = [
+    { elementId: "said", name: "말풍선 1", kind: "bubble" as const, locked: false, selected: true },
+    { elementId: "ink", name: "선화", kind: "group" as const, locked: true, selected: false },
+  ];
+
+  it("겹친 레이어를 위에서부터 보여 주고, 누르면 그 레이어를 고른 다음 메뉴를 닫는다", () => {
+    const order: string[] = [];
+    render(<StudioCanvasContextMenu {...createProps({ layersHere, onPickLayer: (id) => order.push(id), onClose: () => order.push("닫음") })} />);
+    const rows = screen.getAllByRole("menuitemradio");
+    expect(rows.map((row) => [row.textContent, row.getAttribute("aria-checked")])).toEqual([["말풍선 1", "true"], ["선화", "false"]]);
+    expect(rows[1]!.querySelector("[aria-label='잠김']")).not.toBeNull();
+    fireEvent.click(rows[1]!);
+    expect(order).toEqual(["ink", "닫음"]);
+  });
+
+  it("하나뿐이면 나오지 않는다", () => {
+    render(<StudioCanvasContextMenu {...createProps({ layersHere: layersHere.slice(0, 1), onPickLayer: vi.fn() })} />);
+    expect(screen.queryByRole("group", { name: "여기 겹친 레이어" })).toBeNull();
+  });
+});
+
 describe("StudioCanvasContextMenu", () => {
   it("키보드로 메뉴를 이동하고 닫으면 원래 캔버스로 포커스가 돌아간다", () => {
     const canvas = document.createElement("button");

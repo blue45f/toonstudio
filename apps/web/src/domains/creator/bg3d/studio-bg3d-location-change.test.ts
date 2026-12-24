@@ -227,6 +227,15 @@ async function linkedScene(previous = from, destination = to, startingPose?: "sp
   return { ...test, actor, vrm, authority, remove, cameraView, placement };
 }
 
+/** 화면을 그릴 때마다 궤도 카메라가 멈춘 좌표를 다시 계산해 끝자리만 바뀐다. */
+function driftingView(view: StudioBg3dCameraSettings) {
+  let frame = 0;
+  return () => {
+    const [x, y, z] = view.position;
+    return { ...view, position: [x, y, z * (1 + Number.EPSILON * frame++)] as const };
+  };
+}
+
 async function incomingActor(pose: "spawn" | "xp_wave_greeting" = "spawn") {
   const glasshouse = await loadRoom("botanical_glasshouse.glb");
   const test = await linkedScene(from, glasshouse, pose);
@@ -406,6 +415,17 @@ describe("빈 공간에 있는 원고 인물에게 첫 장소 맞춤", () => {
     expect(source.current.document.camera).toEqual(view);
     expect(viewport.applyView).not.toHaveBeenCalled();
     expect(host.setSelectedIds).not.toHaveBeenCalled();
+  });
+
+  it("받는 동안 멈춘 카메라의 끝자리만 바뀌면 첫 장소와 전신 구도를 그대로 놓는다", async () => {
+    const { host, source, viewport, glasshouse } = await incomingActor("xp_wave_greeting");
+    const read = driftingView(source.current.document.camera);
+    viewport.readView.mockImplementation(read);
+    viewport.readFramingState.mockImplementation(() => ({ view: read(), viewportAspect: 375 / 812 }));
+    expect(await offerStudioBg3dInitialLocation(host)?.place(glasshouse.record.id, new AbortController().signal)).toBe(true);
+    expect(source.current.customModels).toMatchObject([{ modelId: glasshouse.record.id }]);
+    expect(read().position).not.toEqual(viewport.readView.mock.results[0]?.value.position);
+    expect(viewport.applyView).toHaveBeenCalledExactlyOnceWith(source.current.document.camera);
   });
 
   it("일반 소품·잠긴 인물·기존 노드·참고용 원고·남은 첨부는 자동 맞춤을 제안하지 않는다", async () => {
@@ -616,7 +636,15 @@ describe("원고 인물의 위치에 장소 맞춤", () => {
     expect(test.bindings.size).toBe(1);
   });
 
-  it.each(["원고", "배치", "렌즈", "실제 골격", "권한"])("최종 승인 직전 %s 변경 시 첨부와 이력에 쓰지 않는다", async reason => {
+  it("멈춘 카메라의 끝자리만 바뀌면 장소를 바꾸고 누를 때의 구도를 남긴다", async () => {
+    const test = await linkedScene();
+    test.viewport.readView.mockImplementation(driftingView(test.cameraView));
+    expect(await test.change()).toBe(true);
+    expect(test.source.current.document.camera).toEqual(test.cameraView);
+    expect(test.viewport.applyView).not.toHaveBeenCalled();
+  });
+
+  it.each(["원고", "배치", "렌즈", "시점", "실제 골격", "권한"])("최종 승인 직전 %s 변경 시 첨부와 이력에 쓰지 않는다", async reason => {
     const test = await linkedScene();
     const { host, vrm, cameraView, authority } = test;
     const fit = layout.fitLocationToLinkedActor;
@@ -626,6 +654,7 @@ describe("원고 인물의 위치에 장소 맞춤", () => {
       if (reason === "원고") host.cutDocumentKey = "different";
       if (reason === "배치") host.sharedCharacters = [{ ...host.sharedCharacters[0], placementHash: test.actor.sourceHash }];
       if (reason === "렌즈") test.viewport.readView.mockReturnValue({ ...cameraView, fovDegrees: cameraView.fovDegrees + 1e-12 });
+      if (reason === "시점") test.viewport.readView.mockReturnValue({ ...cameraView, position: [1.2 + 1e-7, 1.82, 1.45] });
       if (reason === "실제 골격") vrm.scene.position.x += 0.1;
       if (reason === "권한") authority.revision += 1;
       return result;

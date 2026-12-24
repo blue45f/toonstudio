@@ -1,7 +1,9 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Loader2, Scaling, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { causeText } from "./workspace/cause-text";
 import type { NanopixelScaleFactor } from "./export/studio-nanopixel-fractal-upscaler";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 type UpscaleEngineMode = "onnx" | "nanopixel";
 
@@ -14,6 +16,8 @@ export function StudioOnnxUpscalePanel({
   src: string;
   onResult: (dataUrl: string) => void;
 }) {
+  const bt = useBilingual("studio.upscale");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [engineMode, setEngineMode] = useState<UpscaleEngineMode>("onnx");
   const [nanopixelScale, setNanopixelScale] = useState<NanopixelScaleFactor>(2);
   const [paperRelief, setPaperRelief] = useState(0.35);
@@ -67,10 +71,8 @@ export function StudioOnnxUpscalePanel({
       if (abortRef.current !== controller) return;
       setError(
         controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")
-          ? "업스케일을 취소했어요."
-          : cause instanceof Error
-            ? cause.message
-            : r3c07StatusText("studio.panelStatus.r3c07.onnxUpscale.upscaleFailed", "업스케일에 실패했어요."),
+          ? bt("업스케일을 취소했어요.", "Upscaling canceled.")
+          : causeText(cause, r3c07StatusText("studio.panelStatus.r3c07.onnxUpscale.upscaleFailed", "업스케일에 실패했어요.")),
       );
     } finally {
       if (abortRef.current === controller) {
@@ -89,9 +91,9 @@ export function StudioOnnxUpscalePanel({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-sm font-medium text-fg">
           <Scaling size={14} className="text-accent" aria-hidden />
-          AI 업스케일 (기기)
+          {bt("AI 업스케일 (기기)", "AI upscale (on this device)")}
         </div>
-        <div className="inline-flex rounded-lg border border-line bg-card p-0.5 text-xs" role="group" aria-label="업스케일 엔진 선택">
+        <div className="inline-flex rounded-lg border border-line bg-card p-0.5 text-xs" role="group" aria-label={bt("업스케일 엔진 선택", "Upscaling method")}>
           <button
             type="button"
             disabled={busy}
@@ -108,7 +110,7 @@ export function StudioOnnxUpscalePanel({
             onClick={() => setEngineMode("nanopixel")}
             className={`min-h-8 rounded-md px-2 font-semibold transition-colors ${engineMode === "nanopixel" ? "bg-accent text-on-accent" : "text-fg-2 hover:text-fg"}`}
           >
-            나노픽셀
+            {bt("나노픽셀", "Nanopixel")}
           </button>
         </div>
       </div>
@@ -130,7 +132,7 @@ export function StudioOnnxUpscalePanel({
             ))}
           </div>
           <label className="flex items-center justify-between gap-2 text-fg-2">
-            <span>종이 질감 보존 ({Math.round(paperRelief * 100)}%)</span>
+            <span>{say("종이 질감 보존 ({percent}%)", "Keep the paper texture ({percent}%)", { percent: Math.round(paperRelief * 100) })}</span>
             <input
               type="range"
               min={0}
@@ -149,15 +151,14 @@ export function StudioOnnxUpscalePanel({
         <div className="overflow-hidden rounded-lg border border-line bg-card">
           <img
             src={previewSrc}
-            alt="업스케일 결과 미리보기"
+            alt={bt("업스케일 결과 미리보기", "Preview of the upscaled image")}
             className="max-h-32 w-full object-contain"
           />
         </div>
       )}
       {resultSize && (
         <p className="text-xs text-fg-3">
-          {resultSize.width.toLocaleString("ko-KR")}×
-          {resultSize.height.toLocaleString("ko-KR")}px로 확대했어요.
+          {say("{width}×{height}px로 확대했어요.", "Enlarged to {width}×{height}px.", { width: resultSize.width.toLocaleString("ko-KR"), height: resultSize.height.toLocaleString("ko-KR") })}
         </p>
       )}
 
@@ -173,11 +174,11 @@ export function StudioOnnxUpscalePanel({
             : <Scaling size={14} aria-hidden />}
           {busy
             ? progress
-              ? `확대하는 중… (${progress.done}/${progress.total} 타일)`
-              : "확대하는 중…"
+              ? say("확대하는 중… ({done}/{total} 타일)", "Enlarging… (tile {done} of {total})", { done: progress.done, total: progress.total })
+              : bt("확대하는 중…", "Enlarging…")
             : engineMode === "nanopixel"
-              ? `나노픽셀 ${nanopixelScale}× 즉시 확대`
-              : "4배로 확대"}
+              ? say("나노픽셀 {scale}× 즉시 확대", "Enlarge {scale}× with Nanopixel", { scale: nanopixelScale })
+              : bt("4배로 확대", "Enlarge 4×")}
         </button>
         {busy && (
           <button
@@ -186,7 +187,7 @@ export function StudioOnnxUpscalePanel({
             className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg-2 transition-colors hover:text-fg"
           >
             <X size={14} aria-hidden />
-            취소
+            {bt("취소", "Cancel")}
           </button>
         )}
       </div>
@@ -198,15 +199,10 @@ export function StudioOnnxUpscalePanel({
       ) : (
         <p className="text-xs leading-relaxed text-fg-3">
           {engineMode === "nanopixel"
-            ? "Rebelle 8 방식 해석적 종이 하이트맵과 경계 방향 보간으로 모델 다운로드(0MB) 없이 2×~4× 인쇄용 고해상도로 즉시 확대해요."
+            ? bt("Rebelle 8 방식 해석적 종이 하이트맵과 경계 방향 보간으로 모델 다운로드(0MB) 없이 2×~4× 인쇄용 고해상도로 즉시 확대해요.", "Enlarges 2× to 4× for print right away, with nothing to download. It keeps edges clean by following their direction and the paper's texture.")
             : (
               <>
-                일러스트 전용 확대 모델(Real-ESRGAN anime)로 선과 색면을 살리며
-                키워요. 모두 브라우저에서 무료로 실행해요. 큰 이미지는 타일로 나눠
-                처리하는데, 기기에 따라 타일 하나에 수 초에서 2분까지 걸릴 수
-                있어요(<abbr title="WebGPU: 브라우저에서 그래픽카드(GPU)를 직접 쓰는 웹 표준 기술이에요. 지원 기기에서는 업스케일이 훨씬 빨라져요.">WebGPU</abbr>를 지원하는 기기에서는 훨씬 빨라요). 처음 한 번은
-                모델(약 18MB)을 내려받아요. 한 변 2048px·약 420만 화소까지
-                지원해요.
+                {bt("일러스트 전용 확대 모델(Real-ESRGAN anime)로 선과 색면을 살리며 키워요. 모두 브라우저에서 무료로 실행해요. 큰 이미지는 타일로 나눠 처리하는데, 기기에 따라 타일 하나에 수 초에서 2분까지 걸릴 수 있어요(", "Enlarges with a model made for illustrations (Real-ESRGAN anime), so lines and flat colors stay clean. It runs in your browser for free. Large images are done in tiles, and each tile can take from a few seconds to 2 minutes (devices with ")}<abbr title={bt("WebGPU: 브라우저에서 그래픽카드(GPU)를 직접 쓰는 웹 표준 기술이에요. 지원 기기에서는 업스케일이 훨씬 빨라져요.", "WebGPU lets the browser use your graphics card directly. Upscaling is much faster on devices that support it.")}>WebGPU</abbr>{bt("를 지원하는 기기에서는 훨씬 빨라요). 처음 한 번은 모델(약 18MB)을 내려받아요. 한 변 2048px·약 420만 화소까지 지원해요.", " are much faster). The first time, it downloads a model (about 18 MB). Images can be up to 2048px on a side, about 4.2 megapixels.")}
               </>
             )}
         </p>

@@ -467,7 +467,7 @@ export function studioExportSplitChoiceRequest(input: {
   readonly maxCanvasDimLabel: string;
   readonly partCount: number;
   readonly fittingScale: number;
-}): StudioDestructiveActionRequest {
+}): StudioDestructiveActionRequest & { readonly dismissLabel: string } {
   return {
     id: "studio.export.split-choice",
     title: text("split.title"),
@@ -481,6 +481,7 @@ export function studioExportSplitChoiceRequest(input: {
     reversibility: "document-untouched",
     confirmLabel: text("split.confirm", { count: input.partCount }),
     cancelLabel: text("split.cancel", { scale: input.fittingScale }),
+    dismissLabel: text("split.dismiss"),
   };
 }
 

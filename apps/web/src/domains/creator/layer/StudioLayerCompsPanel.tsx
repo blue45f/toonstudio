@@ -27,6 +27,7 @@ import {
   type StudioLayerCompGroupLike,
   type StudioLayerLikeItem,
 } from "./studio-layer-comps";
+import type { LineArtSource } from "./line-art-svg-copy";
 import type { InstantiatedLayerTemplateResult, StudioLayerTemplate } from "./studio-layer-template";
 
 import {
@@ -38,6 +39,7 @@ import {
 } from "../studio-panel-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
@@ -61,6 +63,8 @@ export interface StudioLayerCompsPanelProps<T extends StudioLayerLikeItem = Stud
     plan: ReturnType<typeof planLayerCompsBatchExport>,
   ) => void;
   readonly onApplyLayerTemplate?: (instantiated: InstantiatedLayerTemplateResult, template: StudioLayerTemplate) => void;
+  /** 선화를 SVG로 복사할 때 쓰는 페이지. */
+  readonly lineArt?: LineArtSource;
   readonly className?: string;
   readonly disabled?: boolean;
 }
@@ -75,9 +79,12 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   onCaptureComp,
   onBatchExportPlan,
   onApplyLayerTemplate,
+  lineArt,
   className,
   disabled = false,
 }: StudioLayerCompsPanelProps<T>) {
+  const bt = useBilingual("studio.layerViews");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [internalComps, setInternalComps] = useState<readonly StudioLayerComp[]>([]);
   const effectiveComps = comps ?? internalComps;
 
@@ -138,7 +145,7 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   const handleCreateComp = () => {
     if (disabled || effectiveComps.length >= STUDIO_LAYER_COMPS_MAX_COUNT) return;
     const trimmed = newCompName.trim();
-    const defaultName = `보기 ${effectiveComps.length + 1}`;
+    const defaultName = say("보기 {order}", "View {order}", { order: effectiveComps.length + 1 });
     const nameToUse = trimmed || defaultName;
     runAction(
       () => onCaptureComp
@@ -186,7 +193,7 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
     if (!editingCompId) return;
     const trimmed = editNameText.trim();
     if (!trimmed) {
-      setActionError("보기 이름을 입력해 주세요. 비워 두면 원래 이름을 유지해요.");
+      setActionError(bt("보기 이름을 입력해 주세요. 비워 두면 원래 이름을 유지해요.", "Enter a name for the view. If you leave it empty, the old name stays."));
       return;
     }
     runAction(
@@ -210,7 +217,7 @@ return (
     <fieldset
       disabled={disabled || busy}
       aria-busy={busy}
-      aria-label="레이어 보기"
+      aria-label={bt("레이어 보기", "Layer views")}
       className={cn(
         "flex min-w-0 shrink-0 flex-col gap-3 rounded-xl border border-line bg-card p-3 text-xs text-fg shadow-sm",
         className,
@@ -221,13 +228,13 @@ return (
         title={
           <span className="flex items-center gap-1.5">
             <Bookmark size={15} className="text-accent" aria-hidden />
-            <span>레이어 보기</span>
+            <span>{bt("레이어 보기", "Layer views")}</span>
           </span>
         }
         description={
           <>
-            레이어 표시 여부, 불투명도, 합성 상태를 저장해 두고 필요한 버전을 한 번에 다시 불러와요.
-            {onBatchExportPlan ? " 저장한 보기는 한꺼번에 내보낼 수도 있어요." : null}
+            {bt("레이어 표시 여부, 불투명도, 합성 상태를 저장해 두고 필요한 버전을 한 번에 다시 불러와요.", "Save which layers show, their opacity, and their blending, then bring that version back in one step.")}
+            {onBatchExportPlan ? bt(" 저장한 보기는 한꺼번에 내보낼 수도 있어요.", " You can also export all saved views at once.") : null}
           </>
         }
         action={
@@ -248,12 +255,12 @@ return (
             })}
             title={
               effectiveComps.length >= STUDIO_LAYER_COMPS_MAX_COUNT
-                ? "페이지마다 레이어 보기를 64개까지 저장할 수 있어요"
-                : "현재 레이어 상태를 보기로 저장"
+                ? bt("페이지마다 레이어 보기를 64개까지 저장할 수 있어요", "Each page can keep up to 64 layer views")
+                : bt("현재 레이어 상태를 보기로 저장", "Save the current layers as a view")
             }
           >
             <Plus size={13} aria-hidden />
-            <span>현재 보기 저장</span>
+            <span>{bt("현재 보기 저장", "Save current view")}</span>
           </button>
         }
       />
@@ -270,8 +277,8 @@ return (
       {pendingCompAction ? (
         <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs leading-relaxed text-fg">
           {pendingCompAction.kind === "update"
-            ? "기존 저장 상태를 현재 레이어 상태로 덮어써요. 확정 버튼을 한 번 더 눌러 주세요."
-            : "저장한 보기를 삭제해요. 확정 버튼을 한 번 더 눌러 주세요."}
+            ? bt("기존 저장 상태를 현재 레이어 상태로 덮어써요. 확정 버튼을 한 번 더 눌러 주세요.", "This replaces the saved view with the current layers. Press the confirm button again.")
+            : bt("저장한 보기를 삭제해요. 확정 버튼을 한 번 더 눌러 주세요.", "This deletes the saved view. Press the confirm button again.")}
         </p>
       ) : null}
 
@@ -279,7 +286,7 @@ return (
         <div className="flex items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft/25 p-2">
           <input
             type="text"
-            aria-label="저장할 보기 이름"
+            aria-label={bt("저장할 보기 이름", "Name for the view")}
             data-studio-escape-scope="true"
             maxLength={160}
             value={newCompName}
@@ -298,7 +305,7 @@ return (
                 setIsCreating(false);
               }
             }}
-            placeholder="이름 (예: 대사 없는 클린본)"
+            placeholder={bt("이름 (예: 대사 없는 클린본)", "Name (for example, No dialogue)")}
             className={cn(
               "min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-base text-fg placeholder:text-fg-3 sm:text-xs",
               STUDIO_FOCUS_RING,
@@ -313,7 +320,7 @@ return (
               className: cn("min-h-11 px-2.5 text-xs", STUDIO_FOCUS_RING),
             })}
           >
-            보기 저장
+            {bt("보기 저장", "Save view")}
           </button>
         </div>
       ) : null}
@@ -323,7 +330,7 @@ return (
           <StudioEmptyState
             icon={<Layers size={20} aria-hidden />}
             title={subStatusText("studio.subStatus.comps.emptyTitle", "저장한 레이어 보기가 없어요")}
-            description="선화만 보기, 대사 없는 버전, 조명별 버전처럼 자주 확인하는 상태를 저장해 보세요."
+            description={bt("선화만 보기, 대사 없는 버전, 조명별 버전처럼 자주 확인하는 상태를 저장해 보세요.", "Save the states you check often, such as line art only, no dialogue, or each lighting.")}
             className="border border-dashed border-line/80 bg-panel/35 py-4"
           />
         ) : (
@@ -350,7 +357,7 @@ return (
                   <div className="mr-1 flex min-w-0 flex-1 items-center gap-1.5">
                     <input
                       type="text"
-                      aria-label={`${comp.name} 보기 이름 바꾸기`}
+                      aria-label={say("{name} 보기 이름 바꾸기", "Rename view {name}", { name: comp.name })}
                       data-studio-escape-scope="true"
                       maxLength={160}
                       value={editNameText}
@@ -377,8 +384,8 @@ return (
                     <button
                       type="button"
                       onClick={handleSaveRename}
-                      aria-label="보기 이름 저장"
-                      title="보기 이름 저장"
+                      aria-label={bt("보기 이름 저장", "Save view name")}
+                      title={bt("보기 이름 저장", "Save view name")}
                       className={cn(
                         "grid min-h-11 min-w-11 place-items-center rounded-md text-accent hover:bg-accent-soft",
                         STUDIO_EASE,
@@ -397,18 +404,18 @@ return (
                       STUDIO_FOCUS_RING,
                     )}
                     onClick={() => handleApplyComp(comp)}
-                    title="이 보기 불러오기"
-                    aria-label={`${comp.name} 보이는 레이어 ${visibleCount} / ${totalCount}개`}
+                    title={bt("이 보기 불러오기", "Load this view")}
+                    aria-label={say("{name} 보이는 레이어 {visible} / {total}개", "{name}, visible layers {visible} of {total}", { name: comp.name, visible: visibleCount, total: totalCount })}
                     aria-current={isActive ? "true" : undefined}
                   >
                     <Eye size={14} className={isActive ? "text-accent" : "text-fg-3"} aria-hidden />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate text-[12px] font-semibold text-fg">{comp.name}</span>
-                        {isActive ? <StudioContextPill tone="accent">사용 중</StudioContextPill> : null}
+                        {isActive ? <StudioContextPill tone="accent">{bt("사용 중", "In use")}</StudioContextPill> : null}
                       </span>
                       <span className="mt-0.5 text-xs text-fg-3">
-                        보이는 레이어 {visibleCount} / {totalCount}개
+                        {say("보이는 레이어 {visible} / {total}개", "Visible layers: {visible} / {total}", { visible: visibleCount, total: totalCount })}
                       </span>
                     </span>
                   </button>
@@ -418,8 +425,8 @@ return (
                   <button
                     type="button"
                     onClick={() => handleUpdateComp(comp.id)}
-                    aria-label={pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? `${comp.name} 보기 덮어쓰기 확정` : `${comp.name} 보기 현재 레이어 상태로 덮어쓰기`}
-                    title={pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? "덮어쓰기 확정" : "현재 레이어 상태로 덮어쓰기"}
+                    aria-label={pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? say("{name} 보기 덮어쓰기 확정", "Confirm replacing view {name}", { name: comp.name }) : say("{name} 보기 현재 레이어 상태로 덮어쓰기", "Replace view {name} with the current layers", { name: comp.name })}
+                    title={pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? bt("덮어쓰기 확정", "Confirm replace") : bt("현재 레이어 상태로 덮어쓰기", "Replace with the current layers")}
                     className={cn(
                       pendingCompAction?.id === comp.id && pendingCompAction.kind === "update"
                         ? "min-h-11 rounded-md border border-warning/50 bg-warning/10 px-2 text-xs font-semibold text-warning"
@@ -428,7 +435,7 @@ return (
                       STUDIO_FOCUS_RING,
                     )}
                   >
-                    {pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? "덮어쓰기 확정" : <FolderSync size={13} aria-hidden />}
+                    {pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? bt("덮어쓰기 확정", "Confirm replace") : <FolderSync size={13} aria-hidden />}
                   </button>
 
                   <button
@@ -438,8 +445,8 @@ return (
                       setEditingCompId(comp.id);
                       setEditNameText(comp.name);
                     }}
-                    aria-label="보기 이름 바꾸기"
-                    title="보기 이름 바꾸기"
+                    aria-label={bt("보기 이름 바꾸기", "Rename view")}
+                    title={bt("보기 이름 바꾸기", "Rename view")}
                     className={cn(
                       "grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-fg",
                       STUDIO_EASE,
@@ -452,8 +459,8 @@ return (
                   <button
                     type="button"
                     onClick={() => handleDeleteComp(comp.id)}
-                    aria-label={pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? `${comp.name} 보기 삭제 확정` : `${comp.name} 저장한 보기 삭제`}
-                    title={pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? "삭제 확정" : "저장한 보기 삭제"}
+                    aria-label={pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? say("{name} 보기 삭제 확정", "Confirm deleting view {name}", { name: comp.name }) : say("{name} 저장한 보기 삭제", "Delete saved view {name}", { name: comp.name })}
+                    title={pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? bt("삭제 확정", "Confirm delete") : bt("저장한 보기 삭제", "Delete saved view")}
                     className={cn(
                       pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete"
                         ? "ml-1 min-h-11 rounded-md border border-danger/50 bg-danger/10 px-2 text-xs font-semibold text-danger"
@@ -462,7 +469,7 @@ return (
                       STUDIO_FOCUS_RING,
                     )}
                   >
-                    {pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? "삭제 확정" : <Trash2 size={12} aria-hidden />}
+                    {pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? bt("삭제 확정", "Confirm delete") : <Trash2 size={12} aria-hidden />}
                   </button>
                 </div>
               </div>
@@ -473,7 +480,7 @@ return (
 
       {effectiveComps.length > 0 && onBatchExportPlan ? (
         <div className="flex items-center justify-between border-t border-line/60 pt-2">
-          <span className="text-xs text-fg-3">저장한 보기 {effectiveComps.length}개</span>
+          <span className="text-xs text-fg-3">{say("저장한 보기 {count}개", "Saved views: {count}", { count: effectiveComps.length })}</span>
           <button
             type="button"
             onClick={handleBatchExport}
@@ -488,7 +495,7 @@ return (
             })}
           >
             <Download size={12} aria-hidden />
-            <span>모두 내보내기</span>
+            <span>{bt("모두 내보내기", "Export all")}</span>
           </button>
         </div>
       ) : null}
@@ -498,6 +505,7 @@ return (
           layers={layers}
           groups={groups}
           onApplyLayerTemplate={onApplyLayerTemplate}
+          lineArt={lineArt}
         />
       </Suspense>
     </fieldset>

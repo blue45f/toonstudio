@@ -12,7 +12,7 @@ interface StudioDocumentAccess { readonly documentGeneration: number; readonly s
 
 interface StudioDocumentCommits<PageOptions, Batch> {
   readonly commit: (next: El[], patch?: Patch, pageId?: string) => boolean;
-  readonly commitCoalesced: (next: El[], key: string) => void;
+  readonly commitCoalesced: (next: El[], key: string, patch?: Partial<Pick<PageState, "canvasH">>) => void;
   readonly commitPages: (next: PageState[], options?: PageOptions) => boolean;
   readonly expandDeferredStrokeCommitHistory: (batch: Batch) => void;
 }
@@ -161,9 +161,9 @@ export function createStudioWaitingStrokeOrder(ports: StudioWaitingStrokePorts) 
           if (onlyStudioStrokesAdded(before, ports.readPages(), target)) keepAcrossStrokes(access);
           return true;
         },
-        commitCoalesced: (next, key) => {
+        commitCoalesced: (next, key, patch) => {
           settle();
-          commits.commitCoalesced(ports.masterEditMode ? next : carry(next, ports.currentPageIdRef.current || ports.activePageId).elements, key);
+          commits.commitCoalesced(ports.masterEditMode ? next : carry(next, ports.currentPageIdRef.current || ports.activePageId).elements, key, patch);
         },
         commitPages: commits.commitPages,
         // 한 번에 넣은 획을 획마다 한 단계로 펼칠 때도 세대가 오르지만 원고의 내용은 그대로다.

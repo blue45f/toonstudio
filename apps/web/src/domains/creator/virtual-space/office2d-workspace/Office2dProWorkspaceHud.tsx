@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   AVATAR_COMBINATION_COUNT,
   lookFromCombinationIndex,
@@ -269,7 +270,7 @@ export function Office2dProWorkspaceHud({
     };
     setState((prev) => ({
       ...prev,
-      lastWorkActionNoticeKo: `${teammate.displayNameKo}(${teammate.episodeLabel} ${OFFICE2D_PIPELINE_STAGE_LABELS[teammate.pipelineStage].ko})의 ${labelMap[action]}를 열었어요.`,
+      lastWorkActionNoticeKo: resolveJosa`${teammate.displayNameKo}(${teammate.episodeLabel} ${OFFICE2D_PIPELINE_STAGE_LABELS[teammate.pipelineStage].ko})의 ${labelMap[action]}을(를) 열었어요.`,
     }));
     onWorkAction?.({ action, teammate });
   };
@@ -577,7 +578,7 @@ export function Office2dProWorkspaceHud({
         onToggleSelfSpeaking={() => setMeetingSession((prev) => toggleSelfSpeaking(prev))}
         onSelectSpotlightCut={(cutLabel) => {
           setMeetingSession((prev) => setMeetingSpotlightCut(prev, cutLabel));
-          setState((prev) => ({ ...prev, lastWorkActionNoticeKo: `스포트라이트 대상을 '${cutLabel}'(으)로 선택했어요.` }));
+          setState((prev) => ({ ...prev, lastWorkActionNoticeKo: resolveJosa`스포트라이트 대상을 '${cutLabel}'(으)로 선택했어요.` }));
         }}
         onToggleSpotlightShare={() => {
           const nextSharing = !meetingSession.spotlightSharing;
@@ -601,7 +602,7 @@ export function Office2dProWorkspaceHud({
         onAddCutNote={({ messageKo, targetRoute }) => setCutNotes((prev) => appendAsyncCutFeedbackNote(prev, { cutLabel: nearbyDesk?.teammate.cutLabel ?? state.deadlineTimer.episodeTargetLabel, messageKo, targetRoute }))}
         onToggleCutNote={(id) => setCutNotes((prev) => toggleAsyncCutFeedbackResolved(prev, id))}
         onOpenRoute={(route, cutLabel) => {
-          setState((prev) => ({ ...prev, lastWorkActionNoticeKo: `${cutLabel}을(를) ${route} 작업실로 연결했어요.` }));
+          setState((prev) => ({ ...prev, lastWorkActionNoticeKo: resolveJosa`${cutLabel}을(를) ${route} 작업실로 연결했어요.` }));
           onOpenStudioRoute?.(route, cutLabel);
         }}
       />

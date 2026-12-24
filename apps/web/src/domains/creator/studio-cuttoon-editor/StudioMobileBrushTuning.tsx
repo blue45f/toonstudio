@@ -5,6 +5,7 @@ import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "../brush/st
 import { StudioStrokeSwatchPreview } from "../brush/StudioStrokeSwatchPreview";
 
 import type { DrawMode } from "../workspace/editor-tool-model";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const OPACITY_MIN = STUDIO_BRUSH_OPACITY_RANGE.min * 100;
 const OPACITY_MAX = STUDIO_BRUSH_OPACITY_RANGE.max * 100;
@@ -45,6 +46,7 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
   readonly onStrokeWidth: (next: number) => void;
   readonly onOpacity: (next: number) => void;
 }): ReactElement {
+  const bt = useBilingual("studio.brushTuning");
   const [ghostY, setGhostY] = useState<number | null>(null);
   const erase = drawMode === "eraser";
   const percent = Math.round(brushOpacity * 100);
@@ -60,11 +62,11 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
       <StudioStrokeSwatchPreview color={color} width={drawMode === "pixel" ? 1 : strokeWidth} opacity={shownOpacity} viewScale={viewScale} erase={erase} />
       {drawMode !== "pixel" ? (
         <TuningRow
-          label={erase ? "지우개 굵기" : "굵기"}
+          label={erase ? bt("지우개 굵기", "Eraser size") : bt("굵기", "Size")}
           low={dot("size-1")}
           high={dot("size-4")}
           number={<>
-            <label className="sr-only" htmlFor="mobile-brush-width">브러시 굵기 숫자</label>
+            <label className="sr-only" htmlFor="mobile-brush-width">{bt("브러시 굵기 숫자", "Brush size number")}</label>
             <input
               id="mobile-brush-width"
               type="number"
@@ -91,18 +93,18 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
             onPointerCancel={endSizeDrag}
             onBlur={endSizeDrag}
             className="h-11 w-full min-w-0 accent-accent"
-            aria-label="브러시 굵기 슬라이더"
+            aria-label={bt("브러시 굵기 슬라이더", "Brush size slider")}
             aria-valuetext={`${strokeWidth}px`}
           />
         </TuningRow>
       ) : null}
       {opacityAvailable ? (
         <TuningRow
-          label={erase ? "지우기 강도" : "불투명도"}
+          label={erase ? bt("지우기 강도", "Eraser strength") : bt("불투명도", "Opacity")}
           low={dot("size-3.5 opacity-25")}
           high={dot("size-3.5")}
           number={<>
-            <label className="sr-only" htmlFor="mobile-brush-opacity">{erase ? "지우기 강도 숫자" : "브러시 불투명도 숫자"}</label>
+            <label className="sr-only" htmlFor="mobile-brush-opacity">{erase ? bt("지우기 강도 숫자", "Eraser strength number") : bt("브러시 불투명도 숫자", "Brush opacity number")}</label>
             <input
               id="mobile-brush-opacity"
               type="number"
@@ -124,7 +126,7 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
             value={percent}
             onChange={(event) => onOpacity(Number(event.target.value) / 100)}
             className="h-11 w-full min-w-0 accent-accent"
-            aria-label={erase ? "지우기 강도 슬라이더" : "브러시 불투명도 슬라이더"}
+            aria-label={erase ? bt("지우기 강도 슬라이더", "Eraser strength slider") : bt("브러시 불투명도 슬라이더", "Brush opacity slider")}
             aria-valuetext={`${percent}%`}
           />
         </TuningRow>

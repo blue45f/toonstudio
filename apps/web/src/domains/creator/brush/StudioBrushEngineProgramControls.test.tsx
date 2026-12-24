@@ -188,7 +188,7 @@ describe("StudioBrushEngineProgramControls", () => {
         onChange={onChange}
       />,
     );
-    expect(screen.getByText("유화 붓와 같은 조합")).toBeTruthy();
+    expect(screen.getByText("유화 붓과 같은 조합")).toBeTruthy();
     expect(screen.queryByText(/같은 기본 프리셋은 없어요/u)).toBeNull();
     openOilFineTuning();
     expect(screen.getAllByText("변경됨")).toHaveLength(1);
@@ -224,11 +224,11 @@ describe("StudioBrushEngineProgramControls", () => {
   });
 
   it("names fully enabled general-purpose paints by their own preset", () => {
-    for (const [brushId, name] of [["oil", "유화 붓"], ["acrylic", "아크릴 물감"]] as const) {
+    for (const [brushId, name] of [["oil", "유화 붓과"], ["acrylic", "아크릴 물감과"]] as const) {
       render(
         <StudioBrushEngineProgramControls brushId={brushId} programSet={null} onChange={vi.fn()} />,
       );
-      expect(screen.getByText(`${name}와 같은 조합`), brushId).toBeTruthy();
+      expect(screen.getByText(`${name} 같은 조합`), brushId).toBeTruthy();
       expect(screen.queryByText("커스텀 조합"), brushId).toBeNull();
       cleanup();
     }

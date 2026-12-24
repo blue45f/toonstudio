@@ -18,7 +18,7 @@ export const SAMPLE_ARRAY_KEYS = [
 ] as const;
 
 export const OPTIONAL_STRING_PAYLOAD_KEYS = [
-  "fill", "brush", "blendMode", "brushCatalogId", "brushCatalogName",
+  "fill", "fillRule", "brush", "blendMode", "brushCatalogId", "brushCatalogName",
 ] as const;
 
 export const STROKE_PAYLOAD_KEYS = [

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { relativeDate } from "@/shared/lib/utils";
 
 import type { CreatorCommunityReleaseSummary } from "@/shared/lib/creator-community-publication-contract";
@@ -20,6 +21,7 @@ import {
   publishWorkRelease,
   unpublishWork,
 } from "@/platform/creator-self-publishing-client";
+import { countDrawnStudioDrafts, type StudioDraftExportPage } from "../../export/studio-draft-export";
 
 const RELEASE_STATE_LABEL = {
   review: "승인 검토",
@@ -121,6 +123,14 @@ function ReleasePublishActions({
   return null;
 }
 
+/** 저장한 그림에 보이는 밑그림 수. 초안 저장은 밑그림을 빼지 않고 찍는다. 게시한 작품은 게시하면서 뺄지 물었다. */
+function countDraftsInSavedPictures({ status, doc }: WorkDetail): number {
+  const { pagesList, master } = doc as { pagesList?: unknown; master?: { elements?: StudioDraftExportPage["elements"] } };
+  if (status !== "draft" || !Array.isArray(pagesList)) return 0;
+  const pages = (pagesList as readonly Partial<StudioDraftExportPage>[]).filter((page): page is StudioDraftExportPage => Array.isArray(page?.elements));
+  return countDrawnStudioDrafts(pages, Array.isArray(master?.elements) ? master.elements : []);
+}
+
 export function CreatorCommunityPublicationReleases({
   work,
   onUpdated,
@@ -131,6 +141,8 @@ export function CreatorCommunityPublicationReleases({
   onLatestReleaseId?: (releaseId: string | undefined) => void;
 }) {
   const t = useT();
+  const bt = useBilingual("studio.workReleases");
+  const savedDrafts = countDraftsInSavedPictures(work);
   const [releases, setReleases] = useState<CreatorCommunityReleaseSummary[]>([]);
   const [creatingRelease, setCreatingRelease] = useState(false);
   const [busyReleaseId, setBusyReleaseId] = useState<string | null>(null);
@@ -300,6 +312,14 @@ export function CreatorCommunityPublicationReleases({
             : "현재 저장본 릴리스"}
         </button>
       </div>
+      {savedDrafts > 0 ? (
+        <p role="note" className="mt-3 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {formatI18nTemplate(bt(
+            "저장한 그림에 밑그림이 {count}개 보여요. 이대로 릴리스를 만들어 공개하면 독자에게도 보여요. 빼려면 편집기의 레이어 목록에서 «밑그림 숨기기»를 누르고 다시 저장한 뒤 만들어 주세요.",
+            "Drafts are visible in the saved pictures ({count}). Readers will see them if you publish a release made from this save. To leave them out, press “Hide drafts” in the editor's layer list, save again, then make the release.",
+          ), { count: savedDrafts })}
+        </p>
+      ) : null}
       {loading ? (
         <div className="skeleton mt-3 h-16 rounded-lg" aria-hidden />
       ) : releases.length > 0 ? (

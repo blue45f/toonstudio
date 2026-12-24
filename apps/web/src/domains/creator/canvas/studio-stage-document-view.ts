@@ -27,7 +27,7 @@
  * not.
  */
 
-import { prepareStudioRasterCapture } from "../render/studio-raster-presentation-cache";
+import { prepareStudioRasterCapture, type StudioRasterCapturePurpose } from "../render/studio-raster-presentation-cache";
 
 import { planStudioCanvasStageLayout, type StudioCanvasStageLayout } from "../studio-view-controls";
 
@@ -43,6 +43,8 @@ export interface StudioStageDocumentGeometry {
   readonly capturePixelRatio?: number;
   /** 출력 픽셀 좌표의 부분 캡처. 문서 변환은 유지하고 임시 표면만 이 영역으로 제한한다. */
   readonly captureRegion?: Readonly<{ x: number; y: number; width: number; height: number }>;
+  /** 화면에 놓고 보기만 할 그림이면 `preview`. 없으면 출력용으로 원본 그림을 쓴다. */
+  readonly purpose?: StudioRasterCapturePurpose;
 }
 
 /**
@@ -125,7 +127,7 @@ export function readStudioStageInDocumentView<Result>(
     stage.position({ x: documentView.x - (region?.x ?? 0), y: documentView.y - (region?.y ?? 0) });
     stage.rotation(documentView.rotation);
     stage.scale({ x: documentView.scaleX, y: documentView.scaleY });
-    restoreCaches = prepareStudioRasterCapture(stage, Math.max(1, geometry.capturePixelRatio ?? geometry.effectiveScale));
+    restoreCaches = prepareStudioRasterCapture(stage, Math.max(1, geometry.capturePixelRatio ?? geometry.effectiveScale), undefined, geometry.purpose);
     stage.draw();
     return read();
   } finally {

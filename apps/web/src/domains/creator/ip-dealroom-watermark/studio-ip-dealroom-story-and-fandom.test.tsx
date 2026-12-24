@@ -377,8 +377,11 @@ describe("studio-ip-dealroom-story-and-fandom: B2B IP 딜룸 VDR · 서사/세�
       <StudioIpDealroomStoryFandomPanel sessionSigningKey={TEST_SIGNING_SALT} authenticatedSession={TEST_OWNER_SESSION} />,
     );
     const html = container.innerHTML;
-    expect(html).toContain("#FAF8F3");
-    expect(html).toContain("#1F4435");
+    // 고정 밝은 색을 걷어내고 테마 토큰으로 칠한다(#3744). 어두운 테마에서도 읽히게 원시 색 클래스를 두지 않는다.
+    expect(html).toContain("bg-canvas");
+    expect(html).toContain("bg-accent");
+    expect(html).toContain("text-on-accent");
+    expect(html).not.toMatch(/-\[#[\da-f]{3,8}\]/iu);
     expect(html).toContain("motion-safe:enabled:active:scale-[0.98]");
     expect(html).toContain("forced-colors:aria-selected:bg-[Highlight]");
 

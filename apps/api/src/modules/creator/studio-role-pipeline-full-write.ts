@@ -1,5 +1,8 @@
+import { assertStudioPublicDraftSaveBoundary } from "./studio-public-draft-save-boundary";
 import { ForbiddenException, HttpException } from "@nestjs/common";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { creatorWorks } from "../../platform/database";
+import { preserveCreatorReleaseAuthority } from "./creator-release-authority";
 import { assertStudioBg3dRestDocumentInTransaction } from "./studio-bg3d-bundle-rest-gate";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "./studio-legacy-pigment-archive-rest-gate";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
@@ -17,17 +20,29 @@ export async function withStudioRolePipelineFullDocumentUpdate<T extends { reado
   input: { readonly actorUserId: string; readonly workId: string; readonly baseRevision: number;
     readonly patch: CreatorSharedDocumentPatch; readonly updatedAt: Date; readonly readerCapabilities?: readonly string[];
     readonly scoped?: { readonly mutationId: string; readonly writeContext: StudioScopedWriteContext; readonly crdtServerSequence: bigint } },
-  update: () => Promise<readonly T[]>,
+  update: (patch: CreatorSharedDocumentPatch) => Promise<readonly T[]>,
 ): Promise<T | null> {
   if (!("rollback" in executor)) throw new Error("원고 저장에는 같은 transaction의 권한 검사가 필요해요.");
-  const { actorUserId, workId, baseRevision, patch, updatedAt, scoped } = input;
+  const { actorUserId, workId, baseRevision, updatedAt, scoped } = input;
+  const patch = { ...input.patch };
+  if (Object.hasOwn(patch, "doc") || Object.hasOwn(patch, "status") || Object.hasOwn(patch, "pages")) {
+    const [current] = await executor.select({ doc: creatorWorks.doc, pages: creatorWorks.pages, status: creatorWorks.status, ownerId: creatorWorks.userId })
+      .from(creatorWorks).where(eq(creatorWorks.id, workId)).limit(1);
+    if (!current) return null;
+    // Do not add an owner-only status field to an editor's doc-only update.
+    await preserveCreatorReleaseAuthority(executor, workId, patch, current, false, actorUserId === current.ownerId);
+    assertStudioPublicDraftSaveBoundary({ workId, previousDoc: current.doc, candidateDoc: Object.hasOwn(patch, "doc") ? patch.doc : current.doc,
+      pages: Object.hasOwn(patch, "pages") ? patch.pages : current.pages, pagesProvided: Object.hasOwn(patch, "pages"),
+      documentProvided: Object.hasOwn(patch, "doc"), status: patch.status ?? current.status, previousStatus: current.status,
+      owner: actorUserId === current.ownerId, readerCapabilities: input.readerCapabilities ?? [] });
+  }
   if (Object.hasOwn(patch, "doc")) await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(executor, workId, patch.doc, undefined, input.readerCapabilities ?? []);
   await assertStudioBg3dRestDocumentInTransaction(executor, workId, patch.doc, input.readerCapabilities ?? []);
   const mapped = Object.hasOwn(patch, "doc") ? await admitStudioRolePipelineFullDocument(executor, actorUserId, workId, patch.doc, scoped?.writeContext) : null;
-  const saved = (await update())[0];
+  const saved = (await update(patch))[0];
   if (saved && mapped && scoped) await recordStudioScopedReceipt(studioScopedDrizzle(executor), mapped.authorization,
     "rest", scoped.mutationId, studioScopedRequestHash({ baseRevision, crdtServerSequence: scoped.crdtServerSequence.toString(),
-      patch, writeContext: scoped.writeContext }), mapped.admission.targetIds,
+      patch: input.patch, writeContext: scoped.writeContext }), mapped.admission.targetIds,
     { workId, revision: saved.revision, updatedAt: updatedAt.toISOString() });
   return saved ?? null;
 }
@@ -38,7 +53,7 @@ export function isStudioRolePipelineBoundaryError(error: unknown): error is Http
   const response = error.getResponse();
   return response !== null && typeof response === "object" && "code" in response
     && typeof response.code === "string" && (response.code.startsWith("studio_scoped_") || response.code.startsWith("studio_bg3d_")
-      || response.code.startsWith("studio_legacy_pigment_archive_"));
+      || response.code.startsWith("studio_legacy_pigment_archive_") || response.code.startsWith("studio_public_draft_") || response.code.startsWith("studio_authoring_reader_"));
 }
 
 /** 호출자는 원고 advisory/work 잠금을 먼저 보유한다. 전체 편집의 실제 매핑 구역만 재검사한다. */

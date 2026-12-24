@@ -28,7 +28,8 @@ describe("exact market model import", () => {
     fireEvent.click(screen.getByRole("button", { name: "선택한 마켓 모델 가져오기" }));
     await waitFor(() => expect(onImport).toHaveBeenCalledWith([file], expect.objectContaining({ status: "public-domain", commercialUse: true, licenseName: "CC0 1.0" }), expect.any(AbortSignal)));
     expect(createStudioCc0ModelFile).toHaveBeenCalledWith(expect.objectContaining({ id: modelId }), expect.any(AbortSignal));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("장면에 배치했어요"));
+    // 모델 이름은 영문으로 끝난다. 두 벌 조사 없이 «모델을»로 잇는다.
+    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/ · Large Iron Gate 모델을 장면에 배치했어요\.$/u));
   });
   it.each(["scope", "unmount", "cancel"])("does not import a late file after %s", async (action) => {
     const pending = deferred<File>();

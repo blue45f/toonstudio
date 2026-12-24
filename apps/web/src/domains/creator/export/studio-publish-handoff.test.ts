@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_PUBLISH_HANDOFF_TTL_MS,
   StudioPublishHandoffError,
+  assertStudioPublishHandoffDraftSelection,
   createStudioPublishHandoffRepository,
   studioPublishHandoffHref,
 } from "../publishing/publish-handoff";
@@ -133,6 +134,16 @@ function page(name = "page.png", width = 8, height = 6) {
 }
 
 describe("studio publish handoff repository", () => {
+  it("requires an explicit selection bound to the destination work without guessing legacy choices", () => {
+    expect(() => assertStudioPublishHandoffDraftSelection({ sourceWorkId: "work-1", draftChoice: "include" }, "work-1")).not.toThrow();
+    expect(() => assertStudioPublishHandoffDraftSelection({ sourceWorkId: "work-1", draftChoice: "exclude" }, "work-1")).not.toThrow();
+    expect(() => assertStudioPublishHandoffDraftSelection({ sourceWorkId: "work-1" }, "work-1")).toThrow(/편집기에서 초안 포함 여부를 선택/u);
+    expect(() => assertStudioPublishHandoffDraftSelection({ sourceWorkId: "work-1", draftChoice: "include" }, "work-2")).toThrow();
+    expect(() => assertStudioPublishHandoffDraftSelection({ sourceWorkId: "work-1", draftChoice: "exclude" }, null)).toThrow();
+    expect(() => assertStudioPublishHandoffDraftSelection({ sourceWorkId: null, draftChoice: false }, null)).toThrow();
+    expect(() => assertStudioPublishHandoffDraftSelection({ sourceWorkId: null }, null)).not.toThrow();
+  });
+
   it("SQLite manifest와 CAS 원고를 왕복하고 삭제할 때 owner 참조를 해제한다", async () => {
     const database = memoryDatabase();
     const assets = memoryAssets();
@@ -147,6 +158,7 @@ describe("studio publish handoff repository", () => {
     const saved = await repository.save({
       title: "성운의 왕관",
       sourceWorkId: "work-1",
+      draftChoice: "exclude",
       pages: [page("cover.png"), page("page-2.png", 4, 9)],
     });
     expect(saved.pages).toHaveLength(2);
@@ -157,12 +169,17 @@ describe("studio publish handoff repository", () => {
       id: "handoff-roundtrip",
       title: "성운의 왕관",
       sourceWorkId: "work-1",
+      draftChoice: "exclude",
     });
     expect(loaded?.pages.map((item) => [item.name, item.width, item.height])).toEqual([
       ["cover.png", 8, 6],
       ["page-2.png", 4, 9],
     ]);
 
+    const namespace = "studio-publish-handoff-v1";
+    const stored = await database.kvGet(namespace, saved.id);
+    await database.kvSet(namespace, saved.id, JSON.stringify({ ...JSON.parse(stored!), draftChoice: "unknown" }));
+    await expect(repository.load(saved.id)).rejects.toThrow(StudioPublishHandoffError);
     await repository.remove(saved.id);
     await expect(repository.load(saved.id)).resolves.toBeNull();
     expect(assets.ownerSnapshot("studio-publish-handoff-v1:handoff-roundtrip")).toEqual([]);

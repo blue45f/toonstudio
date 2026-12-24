@@ -29,7 +29,7 @@ describe("Inspector text and balloon primary action", () => {
   });
 
   it("uses dialogue-first copy for balloons and keeps one execution owner", () => {
-    expect(body).toContain('selected.type === "bubble" ? "대사 편집" : "글자 편집"');
+    expect(body).toContain('selected?.type === "bubble" ? bt("대사 편집", "Edit dialogue") : bt("글자 편집", "Edit text")');
     expect(body.match(/startEditText\(selected\.id\)/gu)).toHaveLength(1);
     expect(selection).not.toContain("startEditText");
   });

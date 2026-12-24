@@ -2,14 +2,15 @@
  * 작가 공지 스토어 — 공지 초안/게시 상태의 로컬 정본(IndexedDB).
  *
  * 게스트-퍼스트 정책(뉴스레터와 동일):
- * - 공지 열람은 로그인 없이 된다. 독자 표면은 게시된 공지만 본다.
+ * - 정본이 이 브라우저라서 독자는 작가의 공지를 볼 수 없다. 작품·작가 페이지의 공지 칸은
+ *   보는 사람 자신의 저장소를 읽으므로, `published`는 «내 화면에 보임»이라는 뜻이다.
  * - 작성·수정·삭제·게시는 소유권이 필요해 로그인 계정(actorId)이 없으면
  *   상태를 바꾸지 않고 실패를 반환한다.
  * - 남의 공지는 수정·삭제·게시할 수 없다(미귀속 레거시만 귀속 전 허용).
  *
  * 알림 센터 연동 경계: 공지 게시 시 구독자 알림을 만드는 경로는 서버 동기화
  * 알림(engagement)뿐이라 로컬에서는 만들 수 없다. 서버 공지 계약이 생기면
- * 게시 지점에서 팬아웃을 연결한다 — 지금은 공지 자체가 독자 표면에 닿는 것까지가 범위다.
+ * 게시 지점에서 팬아웃을 연결한다.
  */
 
 import { useSyncExternalStore } from "react";
@@ -94,7 +95,7 @@ export const useAuthorNoticeStore = create<AuthorNoticeState>()(
       ...initialState,
 
       createNotice: (authorName, input, actorId) => {
-        // 공지는 독자에게 공개되는 글이라 익명 작성은 허용하지 않는다.
+        // 작가 이름으로 쓰는 글이라 익명 작성은 허용하지 않는다.
         if (!actorId) return null;
         const timestamp = nowIso();
         const notice: AuthorNotice = {

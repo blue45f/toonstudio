@@ -46,6 +46,8 @@ const PREFIX = "studio.frozenStatus2.";
 const CONSUMERS = [
   "StudioWorkspaceInterchangeDialog.tsx",
   "StudioDialogueBatchPanel.tsx",
+  // 대사 파일을 넣기 전에 묻는 칸을 패널에서 떼어 냈다(FDX 문구 키 1개가 함께 옮겨 감).
+  "lettering/StudioDialogueImportReview.tsx",
   "scene-3d/StudioMannequinPoserPanel.tsx",
   // 포즈 화면의 머리 줄과 저장 알림을 패널에서 떼어 냈다(저장 상태 문구 키 3개가 함께 옮겨 감).
   "scene-3d/StudioPoserPageHeader.tsx",
@@ -70,6 +72,7 @@ const CONSUMERS = [
 const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "StudioWorkspaceInterchangeDialog.tsx": 1240,
   "StudioDialogueBatchPanel.tsx": 1737,
+  "lettering/StudioDialogueImportReview.tsx": 223,
   "scene-3d/StudioMannequinPoserPanel.tsx": 2226,
   "scene-3d/StudioPoserPageHeader.tsx": 117,
   "scene-3d/StudioMannequinCameraSection.tsx": 262,
@@ -98,6 +101,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
 const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "StudioWorkspaceInterchangeDialog.tsx": 0,
   "StudioDialogueBatchPanel.tsx": 0,
+  "lettering/StudioDialogueImportReview.tsx": 0,
   "scene-3d/StudioMannequinPoserPanel.tsx": 0,
   "scene-3d/StudioPoserPageHeader.tsx": 0,
   "scene-3d/StudioMannequinCameraSection.tsx": 0,

@@ -229,7 +229,7 @@ export function compareKitCapabilities(derived: SlotCapabilityMap, declared: Rea
       continue;
     }
     if (rule.status !== given.status) {
-      differences.push({ slot, reasonKo: `${SLOT_LABELS_KO[slot]}(${slot}): 선언 상태 ${given.status}이(가) 규칙 판정 ${rule.status}과 다릅니다.` });
+      differences.push({ slot, reasonKo: `${SLOT_LABELS_KO[slot]}(${slot}): 선언 상태(${given.status})가 규칙 판정(${rule.status})과 다릅니다.` });
       continue;
     }
     const ruleIds = sortedKeys(rule.unavailablePresets);

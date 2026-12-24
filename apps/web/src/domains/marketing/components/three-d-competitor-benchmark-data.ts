@@ -298,8 +298,8 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       en: "ABLER's scene-tab multi-pass PSD export and Snaptoon's live noon/dusk/rain/fog presets remove tedious post-processing.",
     },
     currentStatus: {
-      ko: "현재 구현: OpenSKP `.skp` 로컬 변환, 6패스 툰/선화/음영 씬 일괄 렌더, 3D↔2D 광원·색온도 동기화.",
-      en: "Current: Local OpenSKP `.skp` conversion, batch 6-pass toon/line/shadow export and 3D-to-2D light/Kelvin sync.",
+      ko: "현재 구현: OpenSKP `.skp` 로컬 변환, 6패스 툰/선화/음영 씬 일괄 렌더, 시간대·분위기 3D 조명 프리셋.",
+      en: "Current: Local OpenSKP `.skp` conversion, batch 6-pass toon/line/shadow export and time-of-day 3D light presets.",
     },
     targetUpgrade: {
       ko: "고도화 목표: 건축 엣지 각도별 크리즈 가중치 자동 정제와 웹툰 장르별(로판·현대·무협) 1클릭 대기·날씨 번들 확장.",
@@ -309,7 +309,7 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-converter.ts",
       "apps/web/src/domains/creator/bg3d/StudioBg3dProductionMultiPassExporterPanel.tsx",
       "apps/web/src/domains/creator/scene-3d/studio-3d-webtoon-multipass-exporter.ts",
-      "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
+      "apps/web/src/domains/creator/bg3d/studio-bg3d-hdri-lighting-presets.ts",
     ],
   },
   {

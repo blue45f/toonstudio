@@ -7,7 +7,7 @@
  *     stylize/light/sketch/clarity)는 검증된 상수 범위의 raw preset object로 둔다.
  *     무거운 필터 모듈은 실제 고급 보정 패널/필터 적용 시점에만 로드한다.
  * 룩은 "절대값(absolute)" 적용이라 가산이 아니다 — looksResetPatch()로 모든 필드를 비운 뒤 patch를 얹는다.
- * 필터 클립보드(복사/붙여넣기)도 LOOK_FILTER_KEYS / extractFilterFields로 공유한다.
+ * 필터 클립보드(복사/붙여넣기)와 전체 초기화는 룩이 건드리지 않는 필터까지 extractFilterFields / allFiltersResetPatch로 다룬다.
  * Konva/DOM 의존 없음 — StudioPage와 단위 테스트가 함께 쓴다. 전부 순수·결정적(랜덤 없음).
  */
 
@@ -327,12 +327,11 @@ export const STUDIO_LOOKS: StudioLook[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// 필터 필드 키 집합 — 룩 "절대 적용"으로 모든 필터 필드를 비우거나 복사/붙여넣기에 쓴다.
-// ImageFilterFields의 모든 키를 빠짐없이 나열한다(컴파일러가 누락/오타를 잡도록 타입 고정).
+// 필터 필드 키 집합 — 룩 "절대 적용"으로 비우는 칸과, 복사/붙여넣기/전체 초기화가 함께 다루는 칸.
 // ---------------------------------------------------------------------------
 
-/** 룩이 건드릴 수 있는 모든 필터 필드 키 — ImageFilterFields의 전체 키. */
-export const LOOK_FILTER_KEYS: (keyof ImageFilterFields)[] = [
+/** 룩이 건드릴 수 있는 필터 필드 키. */
+export const LOOK_FILTER_KEYS = [
   "blur",
   "brightness",
   "contrast",
@@ -392,10 +391,39 @@ export const LOOK_FILTER_KEYS: (keyof ImageFilterFields)[] = [
   "dustScratches",
   "differenceOfGaussians",
   "colorToAlpha",
+] as const satisfies readonly (keyof ImageFilterFields)[];
+
+/**
+ * 룩의 목록에 없는 칸. true면 복사와 전체 초기화가 함께 다룬다. 필터 메뉴와 스마트 필터로 쌓은 효과라서,
+ * 룩을 고르는 것만으로 지우지는 않는다. 새 칸을 여기나 위 목록에 적지 않으면 형식 검사가 실패한다.
+ */
+const FILTERS_OUTSIDE_LOOKS: Readonly<
+  Record<Exclude<keyof ImageFilterFields, (typeof LOOK_FILTER_KEYS)[number]>, boolean>
+> = {
+  noiseSeed: true,
+  glitchFx: true,
+  vignetteFx: true,
+  filterUnionWave: true,
+  filterGallery: true,
+  exposureAdjustment: true,
+  unsharpMask: true,
+  morphology: true,
+  pixelOffset: true,
+  convolution: true,
+  clouds: true,
+  smartFilters: true,
+  // 레이어 테두리는 필터가 아니고, smartFilterOperations는 그릴 때만 만드는 값이다.
+  borderEffect: false,
+  smartFilterOperations: false,
+};
+
+const ALL_FILTER_KEYS: readonly (keyof ImageFilterFields)[] = [
+  ...LOOK_FILTER_KEYS,
+  ...(Object.keys(FILTERS_OUTSIDE_LOOKS) as (keyof typeof FILTERS_OUTSIDE_LOOKS)[]).filter((key) => FILTERS_OUTSIDE_LOOKS[key]),
 ];
 
 /**
- * 모든 필터 필드를 undefined로 비운 패치를 반환한다 — 룩 적용/전체 리셋이 깨끗한 상태에서
+ * 룩이 다루는 필터 필드를 undefined로 비운 패치를 반환한다 — 룩 적용이 깨끗한 상태에서
  * 시작하도록(룩은 가산이 아닌 절대값). 모든 LOOK_FILTER_KEYS 키가 undefined로 채워진다.
  */
 export function looksResetPatch(): Partial<ImageFilterFields> {
@@ -406,6 +434,13 @@ export function looksResetPatch(): Partial<ImageFilterFields> {
   return patch;
 }
 
+/** 필터 메뉴와 스마트 필터까지 모두 비우는 패치. 전체 초기화와 붙여넣기가 쓴다. */
+export function allFiltersResetPatch(): Partial<ImageFilterFields> {
+  const patch: Partial<ImageFilterFields> = {};
+  for (const key of ALL_FILTER_KEYS) patch[key] = undefined;
+  return patch;
+}
+
 /**
  * 요소에서 필터 필드만 골라낸다("필터 복사"용) — 값이 설정된 키만 담은
  * Partial<ImageFilterFields>를 반환한다(undefined 키는 건너뜀). 순수(입력 불변).
@@ -413,11 +448,11 @@ export function looksResetPatch(): Partial<ImageFilterFields> {
 export function extractFilterFields(el: Partial<ImageFilterFields>): Partial<ImageFilterFields> {
   const out: Partial<ImageFilterFields> = {};
   if (!el || typeof el !== "object") return out;
-  for (const key of LOOK_FILTER_KEYS) {
+  for (const key of ALL_FILTER_KEYS) {
     const value = el[key];
     if (value === undefined) continue;
     // 키별 값 타입이 서로 달라(불리언/숫자/문자열/객체) 좁히기 어려우므로
-    // 단일 인덱스 대입으로 한 번에 옮긴다(키는 LOOK_FILTER_KEYS로 한정).
+    // 단일 인덱스 대입으로 한 번에 옮긴다(키는 ALL_FILTER_KEYS로 한정).
     (out as Record<keyof ImageFilterFields, unknown>)[key] = value;
   }
   return out;

@@ -1,5 +1,7 @@
 import { assertChromaticInput, requireFiniteMoodboard, requireOpaqueMoodboardColors } from "./moodboard-input-contract";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /**
  * Wave 45B — 탈-바이올렛 8대 에디토리얼 무드보드 · 5안료 스펙트럼 팔레트 엔진.
  *
@@ -624,7 +626,7 @@ export function autoRepairPaletteContrast(input?: ChromaticBalanceAuditInput, op
     const pickLight = computeWcagContrastRatio(lightCand, working.accent) >= computeWcagContrastRatio(darkCand, working.accent);
     workingOnAccent = searchContrastLightness(pickLight ? lightCand : darkCand, working.accent, targetWcag, APCA_BODY_MIN_LC, pickLight);
     const afterWcag = computeWcagContrastRatio(workingOnAccent, working.accent);
-    fixes.push({ slotId: "on-accent", action: "align-on-accent", beforeLabel, afterLabel: `${formatOklch(workingOnAccent)} (${afterWcag.toFixed(2)}:1)`, noteKo: `강조 활자를 ${pickLight ? "고명도 백토" : "저명도 흑단"}으로 정렬해 ${afterWcag.toFixed(2)}:1을 확보했어요.`, noteEn: `Aligned On-Accent text to ${afterWcag.toFixed(2)}:1.` });
+    fixes.push({ slotId: "on-accent", action: "align-on-accent", beforeLabel, afterLabel: `${formatOklch(workingOnAccent)} (${afterWcag.toFixed(2)}:1)`, noteKo: resolveJosa`강조 활자를 ${pickLight ? "고명도 백토" : "저명도 흑단"}(으)로 정렬해 ${afterWcag.toFixed(2)}:1을 확보했어요.`, noteEn: `Aligned On-Accent text to ${afterWcag.toFixed(2)}:1.` });
   }
 
   if (rebalanceRatio && beforeAudit.ratio.totalDeviationPct > 0) {

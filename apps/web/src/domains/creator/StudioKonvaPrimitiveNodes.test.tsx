@@ -4,6 +4,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { lowerStudioElementsToRenderScene } from "./render/studio-document-scene-lower";
+import { waitForStudioLateArt } from "./render/studio-late-art";
 import { STUDIO_FOCUS_LINE_DEFAULTS } from "./render/studio-radial-line-geometry";
 import {
   StudioFocusLinesNode,
@@ -215,6 +216,25 @@ describe("StudioFramePanel", () => {
     expect(first.onload).toBeNull();
     expect(first.onerror).toBeNull();
     expect(latest(imageHarness.instances, "replacement loader").src).toBe("second.png");
+  });
+
+  it("배경 그림을 받는 동안만 뜨는 쪽을 기다리게 한다. 받지 못했거나 컷이 사라지면 놓는다", async () => {
+    const isAwaited = () => waitForStudioLateArt(new Set(["frame-1"]), 0, new AbortController().signal);
+    const panel = (bg?: string) => <StudioFramePanel {...commonNodeProps()} el={frame({ bg })} theme="classic" />;
+    const view = render(panel("first.png"));
+    expect(await isAwaited()).toBe(true);
+    await act(async () => latest(imageHarness.instances, "image loader").onload?.(new Event("load")));
+    expect(await isAwaited()).toBe(false);
+
+    view.rerender(panel("broken.png"));
+    expect(await isAwaited()).toBe(true);
+    await act(async () => latest(imageHarness.instances, "image loader").onerror?.(new Event("error")));
+    expect(await isAwaited()).toBe(false);
+
+    view.rerender(panel("late.png"));
+    expect(await isAwaited()).toBe(true);
+    view.unmount();
+    expect(await isAwaited()).toBe(false);
   });
 
   it("clips polygon frames and bakes scaled dimensions and points while always releasing interaction", () => {

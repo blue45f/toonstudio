@@ -5,6 +5,7 @@ import { createCreativeJobStore } from "./creative-job-store";
 import { creativeJobStorageFixture } from "./test-fixtures/creative-job-storage";
 import type { CreativeArtifact, CreativeRequest } from "./creative-provider-schema";
 import { cancelCreativeTool, creativeRequestFingerprint, type downloadCreativeTool, type pollCreativeTool, type submitCreativeTool } from "./creative-provider";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ translateBilingualPair: (_scope: string, ko: string) => ko }));
 
@@ -52,7 +53,7 @@ function secondManager(h: Awaited<ReturnType<typeof harness>>) {
   return { store, manager: createCreativeJobManager({ ownerId: h.ownerId, projectId: h.projectId, key: h.key,
     store, submit: h.submit, poll: h.poll, cancelProvider: h.cancelProvider, download: h.download }) };
 }
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); setGenerativeAiOn(true); });
 
 describe("창작 작업 접수와 복구", () => {
   it("가져오기는 미확정 상태를 보존하며 생성·조회·취소 요청을 자동으로 보내지 않는다", async () => {
@@ -417,6 +418,62 @@ describe("창작 작업 접수와 복구", () => {
     expect(h.manager.getSnapshot().jobs).toEqual([]);
     await expect(h.manager.getArtifacts(jobId)).rejects.toThrow();
     expect(h.submit).toHaveBeenCalledTimes(1);
+    h.manager.dispose(); await h.store.close();
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 창작 작업", () => {
+  it("새 생성은 기록도 접수도 하지 않고, 다시 켜면 같은 입력으로 시작한다", async () => {
+    const h = await harness(); await h.manager.initialize(); setGenerativeAiOn(false);
+    expect(await h.manager.start(input())).toBeNull();
+    expect(h.submit).not.toHaveBeenCalled(); expect(await h.store.list(h.scope())).toEqual([]);
+    expect(h.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    setGenerativeAiOn(true);
+    expect(await h.manager.start(input())).not.toBeNull();
+    expect(h.submit).toHaveBeenCalledOnce(); expect(h.manager.getSnapshot().jobs[0]?.state).toBe("queued");
+    h.manager.dispose(); await h.store.close();
+  });
+
+  it("기록한 뒤 보내기 직전에 끄면 «미확정»이 아니라 보내지 않은 작업으로 닫아 다시 시작할 수 있다", async () => {
+    const h = await harness(); await h.manager.initialize();
+    const original = h.store.update.bind(h.store);
+    const spy = vi.spyOn(h.store, "update").mockImplementation(async (scope, id, patch, guard) => {
+      const saved = await original(scope, id, patch, guard);
+      if (patch.state === "submission-unknown") setGenerativeAiOn(false);
+      return saved;
+    });
+    expect(await h.manager.start(input())).toBeNull();
+    expect(h.submit).not.toHaveBeenCalled();
+    const [closed] = await h.store.list(h.scope());
+    expect(closed).toMatchObject({ state: "failed", error: generativeAiOffMessage() });
+    expect(h.manager.getSnapshot().error).toBe(generativeAiOffMessage());
+    spy.mockRestore(); setGenerativeAiOn(true);
+    expect(await h.manager.start(input())).not.toBeNull(); expect(h.submit).toHaveBeenCalledOnce();
+    h.manager.dispose(); await h.store.close();
+  });
+
+  it("보내는 길에서 막힌 요청도 접수되지 않은 것으로 닫는다", async () => {
+    const h = await harness(); await h.manager.initialize();
+    h.submit.mockImplementationOnce(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    expect(await h.manager.start(input())).toBeNull();
+    expect((await h.store.list(h.scope()))[0]).toMatchObject({ state: "failed", error: generativeAiOffMessage() });
+    h.manager.dispose(); await h.store.close();
+  });
+
+  it("이미 접수한 작업은 꺼도 조회하고 내려받고 취소할 수 있다", async () => {
+    const h = await harness(); await h.manager.initialize(); await h.manager.start(input()); const jobId = firstId(h);
+    setGenerativeAiOn(false);
+    await h.manager.cancel(jobId); expect(h.cancelProvider).toHaveBeenCalledOnce();
+    h.poll.mockResolvedValue("completed"); await h.manager.refresh(jobId);
+    expect(h.manager.getSnapshot().jobs[0]?.state).toBe("completed"); expect(await h.manager.getArtifacts(jobId)).toHaveLength(1);
+    h.manager.dispose(); await h.store.close();
+  });
+
+  it("그림을 읽기만 하는 배경 지우기는 꺼도 접수한다", async () => {
+    const h = await harness(); await h.manager.initialize(); setGenerativeAiOn(false);
+    const source = { id: "source", name: "cut.png", kind: "image" as const, role: "source" as const, dataUrl: "data:image/png;base64," + png };
+    expect(await h.manager.start({ operation: "image-remove-background", prompt: "", references: [source], costConfirmed: true })).not.toBeNull();
+    expect(h.submit).toHaveBeenCalledOnce();
     h.manager.dispose(); await h.store.close();
   });
 });

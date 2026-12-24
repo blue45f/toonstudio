@@ -9,7 +9,7 @@ import {
   isSafePositiveTimestampMs,
   normalizeNonEmptyText,
   type Sha256Digest,
-} from "../organization-asset-vault/org-ledger-crypto";
+} from "./org-ledger-crypto";
 import {
   compareCodeUnits,
   isForbiddenObjectKey,

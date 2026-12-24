@@ -1,5 +1,3 @@
-import { ChevronDown } from "lucide-react";
-import { useState } from "react";
 import type { SortKey } from "@/shared/lib/search";
 import type { SerialStatus } from "@/shared/lib/types";
 import type { TitleFilterState } from "@/shared/lib/title-filters";
@@ -55,50 +53,18 @@ const COMBO_LABELS: Readonly<
   },
 };
 
-const TEMPO_PRESETS: readonly {
+/** 연재 상태와 정렬을 한 번에 고른다. 이름은 실제로 거는 조건 그대로 적는다. */
+const QUICK_SORTS: readonly {
   readonly id: string;
   readonly label: readonly [string, string];
   readonly status: SerialStatus[];
   readonly sortKey: SortKey;
 }[] = [
-  {
-    id: "naver-weekly-long",
-    label: ["긴 호흡 주간 연재작", "Full-length weekly series"],
-    status: ["ongoing"],
-    sortKey: "popular",
-  },
-  {
-    id: "tapas-bite-sized",
-    label: ["가볍게 읽는 짧은 회차", "Short, quick episodes"],
-    status: ["ongoing"],
-    sortKey: "newest",
-  },
-  {
-    id: "lezhin-binge-complete",
-    label: ["몰아보기 좋은 완결작", "Completed series to binge"],
-    status: ["completed"],
-    sortKey: "rating",
-  },
-  {
-    id: "munpia-novelpia-watcha",
-    label: ["원작 소설 기반 · 높은 평점", "Novel adaptations · top rated"],
-    status: ["ongoing"],
-    sortKey: "rating",
-  },
-  {
-    id: "bilibili-kuaikan-comicdays",
-    label: ["독자 반응이 활발한 인기작", "Popular with active readers"],
-    status: ["ongoing"],
-    sortKey: "popular",
-  },
+  { id: "ongoing-popular", label: ["연재 중 인기순", "Ongoing, most popular"], status: ["ongoing"], sortKey: "popular" },
+  { id: "ongoing-newest", label: ["연재 중 최신순", "Ongoing, newest"], status: ["ongoing"], sortKey: "newest" },
+  { id: "ongoing-rating", label: ["연재 중 평점순", "Ongoing, top rated"], status: ["ongoing"], sortKey: "rating" },
+  { id: "completed-rating", label: ["완결 평점순", "Completed, top rated"], status: ["completed"], sortKey: "rating" },
 ];
-
-const READER_VIEW_MODES = [
-  { id: "vertical", label: ["세로 스크롤", "Vertical scroll"] },
-  { id: "koma-swipe", label: ["한 컷씩 넘기기", "Single-panel swipe"] },
-  { id: "spread-rtl", label: ["두 쪽 펼쳐보기", "Two-page spread"] },
-  { id: "alt-text-a11y", label: ["대사 텍스트 안내", "Dialogue text guide"] },
-] as const;
 
 function mapSortKey(sortValue: ExploreDirectoryMode["sortValue"]): SortKey {
   if (sortValue === "latest") return "newest";
@@ -119,8 +85,6 @@ export function ExploreReaDirectoryBar({
   onChangeSort,
 }: ExploreReaDirectoryBarProps) {
   const bt = useBilingual("ExplorePage");
-  const [readerViewMode, setReaderViewMode] = useState<"vertical" | "koma-swipe" | "spread-rtl" | "alt-text-a11y">("vertical");
-  const [danmakuHeatmapOn, setDanmakuHeatmapOn] = useState<boolean>(true);
 
   const isModeActive = (mode: ExploreDirectoryMode): boolean => {
     const mapped = mapStatusFilter(mode.statusValue);
@@ -133,7 +97,7 @@ export function ExploreReaDirectoryBar({
 
   return (
     <section
-      aria-label={bt("빠른 조건 및 열람 화면 설정", "Quick filters and reader display options")}
+      aria-label={bt("빠른 조건", "Quick filters")}
       data-testid="explore-rea-directory-bar"
       className="rounded-2xl border border-line bg-card p-4"
     >
@@ -212,18 +176,18 @@ export function ExploreReaDirectoryBar({
 
       <div
         role="group"
-        aria-label={bt("읽기 호흡별 빠른 선택", "Reading pace presets")}
-        data-testid="explore-rea-reading-tempo-bar"
+        aria-label={bt("상태와 정렬 한 번에 고르기", "Status and sort together")}
+        data-testid="explore-quick-sort-bar"
         className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-3 text-xs"
       >
         <span className="mr-1 font-semibold text-fg-2">
-          {bt("읽기 호흡", "Reading pace")}
+          {bt("바로 정렬", "Quick sort")}
         </span>
-        {TEMPO_PRESETS.map((preset) => (
+        {QUICK_SORTS.map((preset) => (
           <button
             key={preset.id}
             type="button"
-            data-testid={`explore-tempo-preset-${preset.id}`}
+            data-testid={`explore-quick-sort-${preset.id}`}
             onClick={() => {
               runSameDocumentViewTransition(() => {
                 onApplyFilters({ ...filters, status: preset.status });
@@ -236,56 +200,6 @@ export function ExploreReaDirectoryBar({
           </button>
         ))}
       </div>
-
-      <details className="group mt-3 border-t border-line/70 pt-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-xs font-medium text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
-          <span>{bt("열람 화면 보기 설정", "Reader display options")}</span>
-          <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-        </summary>
-        <div
-          role="group"
-          aria-label={bt("열람 화면 보기 설정", "Reader display options")}
-          data-testid="explore-rea-reader-simulator-bar"
-          className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs"
-        >
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-semibold text-fg-2">{bt("화면 방식", "Layout")}</span>
-            {READER_VIEW_MODES.map((rm) => (
-              <button
-                key={rm.id}
-                type="button"
-                aria-pressed={readerViewMode === rm.id}
-                data-testid={`explore-reader-mode-${rm.id}`}
-                onClick={() => setReaderViewMode(rm.id)}
-                className={cn(
-                  "inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 font-medium transition-colors duration-150 motion-reduce:transition-none",
-                  readerViewMode === rm.id
-                    ? "border-accent bg-accent-soft text-accent font-semibold"
-                    : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-                )}
-              >
-                {bt(rm.label[0], rm.label[1])}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            aria-pressed={danmakuHeatmapOn}
-            data-testid="explore-danmaku-heatmap-toggle"
-            onClick={() => setDanmakuHeatmapOn((v) => !v)}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-              danmakuHeatmapOn
-                ? "border-accent/55 bg-accent-soft text-accent font-semibold"
-                : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-            )}
-          >
-            {danmakuHeatmapOn
-              ? bt("독자 반응 표시 켜짐", "Reader reactions on")
-              : bt("독자 반응 표시 꺼짐", "Reader reactions off")}
-          </button>
-        </div>
-      </details>
     </section>
   );
 }

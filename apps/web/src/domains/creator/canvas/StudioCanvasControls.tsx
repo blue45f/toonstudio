@@ -1,7 +1,7 @@
 import { Lock, Minus, Plus } from "lucide-react";
 import { memo } from "react";
 
-import { STUDIO_VIEW_ACTION_HINTS } from "../workspace/view-action-hints";
+import { viewActionHint } from "../workspace/view-action-hints";
 import { stepStudioViewZoom } from "../studio-view-controls";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 
@@ -10,6 +10,7 @@ import { localizeText } from "./studio-canvas-viewport-primitives";
 import type { StudioAppSettings } from "../studio-app-settings";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioCanvasControlsProps {
@@ -47,6 +48,7 @@ export const StudioCanvasControls = memo(function StudioCanvasControls({
   zoomInAtLimit,
 }: StudioCanvasControlsProps) {
   const t = useT();
+  const bt = useBilingual("studio.viewAction");
 
   return (
     <div
@@ -73,7 +75,7 @@ export const StudioCanvasControls = memo(function StudioCanvasControls({
         </button>
       ) : null}
       <StudioToolHintTarget
-        hint={STUDIO_VIEW_ACTION_HINTS.zoomOut}
+        hint={viewActionHint("zoomOut", bt)}
         unavailableReason={zoomOutUnavailableReason}
         preferredSide="top"
       >
@@ -95,7 +97,7 @@ export const StudioCanvasControls = memo(function StudioCanvasControls({
         </button>
       </StudioToolHintTarget>
       <StudioToolHintTarget
-        hint={STUDIO_VIEW_ACTION_HINTS.actualSize}
+        hint={viewActionHint("actualSize", bt)}
         unavailableReason={viewBusyReason ?? zoomLockedReason}
         preferredSide="top"
       >
@@ -116,7 +118,7 @@ export const StudioCanvasControls = memo(function StudioCanvasControls({
         </button>
       </StudioToolHintTarget>
       <StudioToolHintTarget
-        hint={STUDIO_VIEW_ACTION_HINTS.zoomIn}
+        hint={viewActionHint("zoomIn", bt)}
         unavailableReason={zoomInUnavailableReason}
         preferredSide="top"
       >

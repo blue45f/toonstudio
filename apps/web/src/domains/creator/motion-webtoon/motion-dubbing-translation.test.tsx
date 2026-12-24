@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { copyText } from "@/shared/lib/copy-text";
 import { MotionInteractiveDirectorPanel } from "./MotionInteractiveDirectorPanel";
 import { buildMultilingualDubbingPack } from "./motion-interactive-director";
@@ -47,7 +48,7 @@ function service() {
   vi.stubGlobal("Translator", { create });
   return { session, create };
 }
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); setGenerativeAiOn(true); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe("브라우저 더빙 대사 번역", () => {
   it("승인 전에는 실행하지 않고 화자·시간·톤을 유지하며 VTT·SRT·TTS·JSON에 같은 번역을 적용한다", async () => {
@@ -157,5 +158,29 @@ describe("브라우저 더빙 대사 번역", () => {
     for (const bad of [lines.slice(1), [...lines, ...lines], [...lines].reverse(), lines.map((line) => ({ ...line, sourceText: "다른 원문" }))]) {
       expect(() => buildMultilingualDubbingPack(expanded, { translations: { en: bad } })).toThrow();
     }
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 더빙 대사 번역", () => {
+  it("언어팩을 열지 않고, 브라우저 지원을 확인하라고 하지 않고 꺼 두었다고 말한다", async () => {
+    const { create } = service(); setGenerativeAiOn(false);
+    openEnglish(); const original = screen.getByTestId("dubbing-cue-text-one").textContent;
+    translate();
+    expect((await screen.findByRole("alert")).textContent).toBe(generativeAiOffMessage());
+    expect(create).not.toHaveBeenCalled(); expect(screen.getByTestId("dubbing-cue-text-one").textContent).toBe(original);
+    setGenerativeAiOn(true); translate();
+    await screen.findByText("Open the door."); expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("번역하는 중에 끄면 멈추고 기존 대본을 지킨다", async () => {
+    const { create, session } = service();
+    session.translate.mockImplementation(() => new Promise((_resolve, reject) => {
+      const signal = create.mock.calls[0]?.[0].signal; signal?.addEventListener("abort", () => { reject(signal.reason); });
+    }));
+    openEnglish(); const original = screen.getByTestId("dubbing-cue-text-one").textContent;
+    translate(); await waitFor(() => expect(session.translate).toHaveBeenCalledOnce());
+    act(() => { setGenerativeAiOn(false); });
+    expect((await screen.findByRole("alert")).textContent).toBe(generativeAiOffMessage());
+    expect(session.destroy).toHaveBeenCalledOnce(); expect(screen.getByTestId("dubbing-cue-text-one").textContent).toBe(original);
   });
 });

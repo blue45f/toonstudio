@@ -9,6 +9,8 @@
 
 import type { TimeOfDayId, WeatherMoodPresetId } from "./atmosphere-vfx-engine";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type AvatarSlotKey = "hair" | "expression" | "top" | "bottom" | "genreOutfitPreset" | "studioPet";
 export type GenreOutfitPresetId = "daily-atelier" | "fantasy-mage" | "cyber-ink" | "campus-romance" | "noir-detective" | "hanbok-modern";
 export type StudioPetId = "calico-cat" | "corgi-pup" | "ink-owl" | "shiba-nap";
@@ -415,7 +417,7 @@ export function checkFurniturePlacementCollision(
       collidingInstanceIds: [],
       effectiveWidthCells: span.widthCells,
       effectiveHeightCells: span.heightCells,
-      messageKo: `${spec.nameKo}(${span.widthCells}×${span.heightCells})가 방 격자 경계를 벗어나요.`,
+      messageKo: resolveJosa`${spec.nameKo}(${span.widthCells}×${span.heightCells})이(가) 방 격자 경계를 벗어나요.`,
     };
   }
 

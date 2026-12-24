@@ -2,8 +2,11 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Layers3, Loader2, Scissors, ShieldCheck } from "lucide-react";
 import { useId, useState } from "react";
 
+import { causeText } from "./workspace/cause-text";
+
 import { Segmented } from "@/shared/components/ui/segmented";
 import { cn } from "@/shared/lib/utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 type BgRemoveSubject = "person" | "general";
 
@@ -23,6 +26,7 @@ export function StudioBgRemoveButton({
   onOpenLayerLift,
   layerLiftDisabledReason = null,
 }: StudioBgRemoveButtonProps) {
+  const bt = useBilingual("studio.backgroundRemove");
   const id = useId();
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
@@ -50,7 +54,7 @@ export function StudioBgRemoveButton({
           // Graceful degradation: if the general route cannot run on this
           // device (no WebGPU/WASM, model load failure), fall back to the
           // person route instead of leaving the action dead — and say so.
-          setFallbackNote("일반 피사체 분리를 실행하지 못해 인물 분리로 대신 처리했어요.");
+          setFallbackNote(bt("일반 피사체 분리를 실행하지 못해 인물 분리로 대신 처리했어요.", "The model for other subjects couldn't run here, so the people model was used instead."));
         }
       }
       // Foreground segmentation is an explicit secondary action. Keep its validation,
@@ -60,7 +64,7 @@ export function StudioBgRemoveButton({
       onResult(result);
     } catch (e) {
       setFallbackNote(null);
-      setError(e instanceof Error ? e.message : r3c07StatusText("studio.panelStatus.r3c07.bgRemove.removeFailed", "배경 제거에 실패했어요."));
+      setError(causeText(e, r3c07StatusText("studio.panelStatus.r3c07.bgRemove.removeFailed", "배경 제거에 실패했어요.")));
     } finally {
       setBusy(false);
     }
@@ -77,15 +81,15 @@ export function StudioBgRemoveButton({
         </span>
         <div className="min-w-0 flex-1">
           <h3 id={titleId} className="text-xs font-bold text-fg">
-            로컬 레이어 추출
+            {bt("로컬 레이어 추출", "Extract layers on this device")}
           </h3>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            픽셀을 업로드하지 않고 인물이나 캐릭터를 배경과 분리해요.
+            {bt("픽셀을 업로드하지 않고 인물이나 캐릭터를 배경과 분리해요.", "Separates a person or character from the background without uploading anything.")}
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-good/30 bg-good/10 px-2 py-1 text-xs font-bold text-good">
           <ShieldCheck size={11} aria-hidden />
-          기기 처리
+          {bt("기기 처리", "On device")}
         </span>
       </div>
       <div className="flex flex-col gap-2 p-3">
@@ -103,7 +107,7 @@ export function StudioBgRemoveButton({
           )}
         >
           <Layers3 size={15} aria-hidden />
-          컷 레이어 복원
+          {bt("컷 레이어 복원", "Split into layers")}
           <span className="rounded-full bg-on-accent/15 px-1.5 py-0.5 text-xs">
             Beta
           </span>
@@ -119,18 +123,18 @@ export function StudioBgRemoveButton({
           )}
         >
           {layerLiftDisabledReason
-            ?? "원본 백업, 분리한 배경, 분리한 전경을 한 그룹으로 묶고, 실행 취소 한 번으로 되돌릴 수 있어요."}
+            ?? bt("원본 백업, 분리한 배경, 분리한 전경을 한 그룹으로 묶고, 실행 취소 한 번으로 되돌릴 수 있어요.", "Groups a backup of the original, the background, and the foreground. One undo brings everything back.")}
         </p>
         <div className="h-px bg-line" aria-hidden />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-fg-2">
-            빠른 배경 제거 대상
+            {bt("빠른 배경 제거 대상", "What to keep")}
           </span>
           <Segmented
             size="sm"
             items={[
-              { value: "person", label: "인물 사진" },
-              { value: "general", label: "일반 피사체" },
+              { value: "person", label: bt("인물 사진", "Person") },
+              { value: "general", label: bt("일반 피사체", "Other subject") },
             ]}
             value={subject}
             onChange={setSubject}
@@ -145,17 +149,17 @@ export function StudioBgRemoveButton({
           {busy
             ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden />
             : <Scissors size={14} aria-hidden />}
-          {busy ? "배경 제거 중…" : "빠른 배경 제거"}
+          {busy ? bt("배경 제거 중…", "Removing the background…") : bt("빠른 배경 제거", "Quick background removal")}
         </button>
         {error ? (
           <p role="alert" className="text-xs text-bad">{error}</p>
         ) : (
           <p className="text-xs leading-relaxed text-fg-3">
             {busy
-              ? "처음 한 번만 로컬 모델을 준비해요. 원본 이미지는 서버로 보내지 않아요."
+              ? bt("처음 한 번만 로컬 모델을 준비해요. 원본 이미지는 서버로 보내지 않아요.", "The first time, a model is set up on this device. Your image isn't sent to a server.")
               : subject === "general"
-                ? "사물, 소품, 일러스트처럼 인물이 아닌 피사체를 일반 분리 모델로 기기에서 처리해요. 선택한 레이어 자체가 투명 PNG로 바뀌어요."
-                : "선택한 레이어 자체를 투명 PNG로 바꾸는 빠른 작업이에요. 원본을 남겨야 하면 위 기능을 쓰세요."}
+                ? bt("사물, 소품, 일러스트처럼 인물이 아닌 피사체를 일반 분리 모델로 기기에서 처리해요. 선택한 레이어 자체가 투명 PNG로 바뀌어요.", "Cuts out objects, props, and illustrations on this device. The selected layer itself becomes a transparent PNG.")
+                : bt("선택한 레이어 자체를 투명 PNG로 바꾸는 빠른 작업이에요. 원본을 남겨야 하면 위 기능을 쓰세요.", "Quickly turns the selected layer itself into a transparent PNG. To keep the original, use the option above.")}
           </p>
         )}
         {fallbackNote ? (

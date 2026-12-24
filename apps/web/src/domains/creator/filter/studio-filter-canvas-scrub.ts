@@ -9,7 +9,10 @@
  * 모션 블러 방향도 화면 기준이다.
  */
 import { isStudioFilterPackDraft, type StudioFilterDraft } from "./studio-filter-menu";
+import { studioFilterParamName } from "./studio-filter-names";
 import { STUDIO_FILTER_PACK_DEFS, type StudioFilterPackParam } from "./studio-filter-pack";
+
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 누른 뒤 이만큼(CSS px) 넘게 움직여야 끌기다. 그보다 적게 움직이고 떼면 클릭(대화상자 닫기)이다. */
 export const STUDIO_FILTER_CANVAS_SCRUB_THRESHOLD_PX = 6;
@@ -88,10 +91,15 @@ export function studioFilterCanvasScrubDraft(
 }
 
 /** 끄는 동안 캔버스 위에 보일 현재 값(예: "반지름 12px", "거리 20px · 각도 45°"). */
-export function studioFilterCanvasScrubReadout(draft: StudioFilterDraft): string | null {
-  if (draft.kind === "gaussian-blur") return `반지름 ${draft.radius}px`;
-  if (draft.kind === "motion-blur") return `거리 ${draft.distance}px · 각도 ${draft.angle}°`;
+export function studioFilterCanvasScrubReadout(
+  draft: StudioFilterDraft,
+  bt: (ko: string, en: string) => string = (ko) => ko,
+): string | null {
+  if (draft.kind === "gaussian-blur") return formatI18nTemplate(bt("반지름 {radius}px", "Radius {radius}px"), { radius: draft.radius });
+  if (draft.kind === "motion-blur") {
+    return formatI18nTemplate(bt("거리 {distance}px · 각도 {angle}°", "Distance {distance}px · Angle {angle}°"), { distance: draft.distance, angle: draft.angle });
+  }
   const slider = packPrimarySlider(draft);
   if (!slider || !isStudioFilterPackDraft(draft)) return null;
-  return `${slider.label} ${String(draft.values[slider.key] ?? slider.min)}${slider.suffix ?? ""}`;
+  return `${studioFilterParamName(bt, slider.label)} ${String(draft.values[slider.key] ?? slider.min)}${slider.suffix ?? ""}`;
 }

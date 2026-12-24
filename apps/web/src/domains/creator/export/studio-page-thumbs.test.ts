@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { doubleBubblePathData } from "../lettering/studio-bubble-path";
+import { bubblePathData, doubleBubblePathData } from "../lettering/studio-bubble-path";
 import {
   buildThumbNodes,
-  bubbleTailSpecOf,
   clampThumbStroke,
   clampThumbTextLines,
   computeDropSlot,
@@ -14,9 +13,7 @@ import {
   isNoopDropSlot,
   joinTransforms,
   pointsToSvg,
-  regularPolygonPoints,
   seededRandom,
-  starPolygonPoints,
   svgFlipTransform,
   svgLocalTransform,
   svgRotateAround,
@@ -151,14 +148,16 @@ describe("studio-page-thumbs — SVG 기하 유틸", () => {
     expect(flatPointsBounds([])).toEqual({ x: 0, y: 0, w: 0, h: 0 });
   });
 
-  it("starPolygonPoints / regularPolygonPoints: 꼭짓점 수와 시작각(위쪽)", () => {
-    const star = starPolygonPoints(0, 0, 5, 10, 20);
-    expect(star.split(" ")).toHaveLength(10); // 별 5각 = 외/내 10점
-    expect(star.split(" ")[0]).toBe("0,-20"); // 위쪽(-90°)에서 시작
-
-    const tri = regularPolygonPoints(0, 0, 3, 10);
-    expect(tri.split(" ")).toHaveLength(3);
-    expect(tri.split(" ")[0]).toBe("0,-10");
+  it("별과 삼각형: 꼭짓점 수와 시작각(위쪽)", () => {
+    const corners = (kind: string) => {
+      const [node] = buildThumbNodes(pageWith([{ id: "s", type: "draw", kind, points: [-20, -20, 20, 20], stroke: "#000000", strokeWidth: 2 }])).nodes;
+      if (node?.kind !== "polygon") throw new Error("polygon 노드가 아님");
+      return node.points.split(" ");
+    };
+    expect(corners("star")).toHaveLength(10); // 별 5각 = 외/내 10점
+    expect(corners("star")[0]).toBe("0,-20"); // 위쪽(-90°)에서 시작
+    expect(corners("triangle")).toHaveLength(3);
+    expect(corners("triangle")[0]).toBe("0,-20");
   });
 
   it("svg 변환 문자열: 로컬 변환·회전·반전·합성", () => {
@@ -311,7 +310,16 @@ describe("studio-page-thumbs — buildThumbNodes(요소 프록시)", () => {
     expect(label.fill).toBe("#222222");
   });
 
-  it("bubble(shout): 별 폭발 path 근사, tail=none 은 꼬리 스펙 없음", () => {
+  /** 꼬리만 달리한 말풍선에서 썸네일이 그린 몸통의 윤곽. */
+  const balloonPath = (tail: Partial<ThumbElement>, width: number, height: number): string => {
+    const [node] = buildThumbNodes(pageWith([{ id: "tail", type: "bubble", variant: "speech", width, height, ...tail }])).nodes;
+    if (node?.kind !== "path") throw new Error("path 노드가 아님");
+    return node.d;
+  };
+  /** 기본 꼬리: 아래로, 왼쪽에서 35%, 옆으로 휘지 않는다. */
+  const TAIL = { direction: "bottom", ratio: 0.35, length: 20, side: "center", bend: 0 } as const;
+
+  it("bubble(shout): 별 폭발 path 근사, tail=none 은 꼬리 없이 몸통만", () => {
     const { nodes } = buildThumbNodes(
       pageWith([{ id: "b2", type: "bubble", variant: "shout", text: "", x: 0, y: 0, width: 136, height: 136 }])
     );
@@ -320,40 +328,20 @@ describe("studio-page-thumbs — buildThumbNodes(요소 프록시)", () => {
     if (nodes[0].kind !== "path") throw new Error("path 노드가 아님");
     expect(nodes[0].d.startsWith("M ")).toBe(true);
     expect(nodes[0].d.trim().endsWith("Z")).toBe(true);
-    expect(bubbleTailSpecOf({ id: "b3", type: "bubble", tail: "none" }, 100, 100)).toBeNull();
+    expect(balloonPath({ tail: "none" }, 100, 100)).toBe(bubblePathData(100, 100, 24, null));
   });
 
-  it("bubbleTailSpecOf: 오른쪽 화자는 수직 꼬리 ratio 를 대칭 반전", () => {
-    const spec = bubbleTailSpecOf(
-      { id: "b4", type: "bubble", tail: "right", tailDirection: "bottom", tailXRatio: 0.2 },
-      200,
-      100
-    );
-    expect(spec).not.toBeNull();
-    expect(spec?.ratio).toBeCloseTo(0.8);
-    expect(spec?.direction).toBe("bottom");
+  it("말풍선 꼬리: 오른쪽 화자는 수직 꼬리 ratio 를 대칭 반전", () => {
+    expect(balloonPath({ tail: "right", tailDirection: "bottom", tailXRatio: 0.2 }, 200, 100))
+      .toBe(bubblePathData(200, 100, 24, { ...TAIL, ratio: 0.8, base: 28.8 }));
     // 잘못된 방향 문자열은 bottom 폴백
-    expect(bubbleTailSpecOf({ id: "b5", type: "bubble", tailDirection: "diagonal" }, 100, 100)?.direction).toBe(
-      "bottom"
-    );
+    expect(balloonPath({ tailDirection: "diagonal" }, 100, 100)).toBe(balloonPath({ tailDirection: "bottom" }, 100, 100));
   });
 
-  it("bubbleTailSpecOf: 편집한 밑동 너비와 곡률을 썸네일에도 동일하게 반영한다", () => {
-    const spec = bubbleTailSpecOf(
-      { id: "b6", type: "bubble", tailBase: 38, tailBend: 0.55 },
-      200,
-      120
-    );
-    expect(spec?.base).toBe(38);
-    expect(spec?.bend).toBe(0.55);
-
-    const clamped = bubbleTailSpecOf(
-      { id: "b7", type: "bubble", tailBase: 999, tailBend: -9 },
-      200,
-      120
-    );
-    expect(clamped?.base).toBeCloseTo(74.4);
-    expect(clamped?.bend).toBe(-1);
+  it("말풍선 꼬리: 편집한 밑동 너비와 곡률을 썸네일에도 동일하게 반영한다", () => {
+    expect(balloonPath({ tailBase: 38, tailBend: 0.55 }, 200, 120)).toBe(bubblePathData(200, 120, 24, { ...TAIL, base: 38, bend: 0.55 }));
+    // 지나친 값은 밑동은 짧은 변의 62%, 곡률은 -1에서 멈춘다.
+    expect(balloonPath({ tailBase: 999, tailBend: -9 }, 200, 120)).toBe(bubblePathData(200, 120, 24, { ...TAIL, base: 74.4, bend: -1 }));
   });
 
   it("bubble(double): 캔버스와 같은 이중 로브 path를 썸네일에 사용한다", () => {
@@ -372,7 +360,7 @@ describe("studio-page-thumbs — buildThumbNodes(요소 프록시)", () => {
     const { nodes } = buildThumbNodes(pageWith([el]));
     const body = nodes[0];
     if (body.kind !== "path") throw new Error("double 말풍선 path 노드가 아님");
-    expect(body.d).toBe(doubleBubblePathData(260, 170, bubbleTailSpecOf(el, 260, 170)));
+    expect(body.d).toBe(doubleBubblePathData(260, 170, { ...TAIL, length: 20.4, base: 36, bend: 0.25 }));
   });
 
   it("draw: 지우개는 생략, 프리핸드는 다운샘플 폴리라인, 도형은 프리미티브", () => {

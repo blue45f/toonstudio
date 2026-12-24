@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 import {
   buildFalLoraGenerationInput,
@@ -294,5 +296,31 @@ describe("학습 모델 생성(큐 폴링)", () => {
     if (!result.ok) {
       expect(result.error).toContain("계속 처리될 수 있어요");
     }
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 fal 학습·생성", () => {
+  afterEach(() => { setGenerativeAiOn(true); });
+
+  it("올리기·학습·생성을 하나도 보내지 않고 네트워크 오류가 아니라 꺼 두었다고 답한다", async () => {
+    setGenerativeAiOn(false);
+    const { fetchImpl, calls } = recordingFetch(() => jsonResponse(200, { request_id: "req-1" }));
+    const outcomes = [
+      await uploadStudioLoraFile({ fetchImpl }, "key", { name: "a.zip", contentType: "application/zip", body: new Blob(["a"]) }),
+      await submitStudioLoraTraining({ fetchImpl }, "key", { imagesDataUrl: "https://v3b.fal.media/files/a.zip", triggerWord: "HERO", isStyle: false }),
+      await generateStudioLoraImage({ fetchImpl }, "key", { prompt: "장면", loraFileUrl: "https://v3b.fal.media/files/model.safetensors" }),
+    ];
+    expect(calls).toEqual([]);
+    for (const outcome of outcomes) expect(outcome).toEqual({ ok: false, code: "turned_off", error: generativeAiOffMessage() });
+  });
+
+  it("올릴 주소를 받은 사이에 끄면 학습 이미지 묶음을 저장소로 보내지 않는다", async () => {
+    const { fetchImpl, calls } = recordingFetch(() => {
+      setGenerativeAiOn(false);
+      return jsonResponse(200, { file_url: "https://v3b.fal.media/files/a.zip", upload_url: "https://v3b.fal.media/upload/a" });
+    });
+    const outcome = await uploadStudioLoraFile({ fetchImpl }, "key", { name: "a.zip", contentType: "application/zip", body: new Blob(["a"]) });
+    expect(outcome).toMatchObject({ ok: false, code: "turned_off" });
+    expect(calls.map((call) => call.init?.method)).toEqual(["POST"]);
   });
 });

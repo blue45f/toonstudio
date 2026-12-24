@@ -251,7 +251,7 @@ FAQ의 21개 표기와 현재 API가 다르다. 2026-12-09 공개 MCP `list_comi
 | 이미지 인코딩·다운로드 | `apps/web/src/domains/creator/export/studio-export.ts` | `current/source` |
 | PDF 바이트 생성·렌더링·다운로드 | `apps/web/src/domains/creator/export/studio-pdf-export.ts` | `current/source` |
 | 인쇄·단행본 PDF | `apps/web/src/domains/creator/export/studio-pdf-print-export.ts`, `studio-book-pdf-export.ts` | `current/source` |
-| ZIP 전달 묶음 | `apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts` | `current/source` |
+| 납품 목록(소재 목록·나눌 계획, 그림은 없음) | `apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts` | `current/source` |
 | MCP STDIO 서버 | `tools/toonstudio-mcp/server.mjs` | `current/source` |
 | MCP 원고 보조 | `tools/toonstudio-mcp/creative-assist.mjs` | `current/source` |
 | MCP 기획 조회·프롬프트 준비 | `tools/toonstudio-mcp/tools-story.mjs` | 이번 변경 `current/source`, AI 실행은 하지 않음 |

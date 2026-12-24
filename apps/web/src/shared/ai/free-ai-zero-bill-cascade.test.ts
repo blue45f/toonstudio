@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildLocalZeroCostAssistResult,
@@ -12,6 +12,7 @@ import {
   maskCreatorInputBeforeAiSend,
   runFreeAiZeroBillAssist,
 } from "./free-ai-zero-bill-cascade";
+import { GenerativeAiOffError, setGenerativeAiOn } from "./generative-ai-switch";
 
 describe("free-ai-zero-bill-cascade (웹 무과금 14모드 캐스케이드)", () => {
   it("경쟁 앱 벤치마킹 기반 14종 웹툰 AI 보조 모드와 초보자 예시를 모두 정의한다", () => {
@@ -402,5 +403,30 @@ describe("free-ai-zero-bill-cascade (웹 무과금 14모드 캐스케이드)", (
     expect(result.costGuaranteedZeroUsd).toBe(0);
     expect(result.headlineKo).toBe("강렬한 정적 후 충격");
     expect(result.bulletsKo[0]).toContain("콰앙—!");
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 도우미", () => {
+  const RULE_NOTICE = "생성형 AI를 꺼 두어서 규칙으로 정리했어요.";
+  afterEach(() => { setGenerativeAiOn(true); });
+
+  it.each(["옥상에서 만난 두 사람", "옥"])("서버로 보내지 않고 규칙으로 정리하며, 연결이 끊겼다거나 AI를 써 보라고 하지 않는다 (%s)", async (inputText) => {
+    const fetchImpl = vi.fn<typeof fetch>(); setGenerativeAiOn(false);
+    const result = await runFreeAiZeroBillAssist({ mode: "idea-remix", inputText }, { fetchImpl });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ ok: true, providerTier: "local-fallback", fallbackNoticeKo: RULE_NOTICE });
+    expect(result.bulletsKo.length).toBeGreaterThan(0);
+  });
+
+  it("답을 기다리는 중에 끄면 규칙으로 정리하고 꺼 두었다고 말한다", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); });
+    expect((await runFreeAiZeroBillAssist({ mode: "idea-remix", inputText: "옥상에서 만난 두 사람" }, { fetchImpl })).fallbackNoticeKo).toBe(RULE_NOTICE);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it("꺼 두어도 인증정보가 든 원고는 결과에 옮겨 적지 않는다", async () => {
+    setGenerativeAiOn(false);
+    const result = await runFreeAiZeroBillAssist({ mode: "idea-remix", inputText: `옥상 장면 ${["sk", "proj", "a1b2c3d4e5f6g7h8i9j0k1l2"].join("-")}` });
+    expect(result.piiRedactedCount).toBe(1); expect(JSON.stringify(result)).not.toContain("a1b2c3d4");
   });
 });

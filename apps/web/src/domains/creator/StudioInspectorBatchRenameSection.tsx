@@ -13,6 +13,7 @@ import type { El } from "./studio-element-model";
 import type { LayerGroup } from "./layer/layers";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const inputClass =
@@ -34,6 +35,8 @@ export function StudioInspectorBatchRenameSection({
   commit,
   announce,
 }: StudioInspectorBatchRenameSectionProps) {
+  const bt = useBilingual("studio.batchRename");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const panelId = useId();
   const statusId = useId();
   const [open, setOpen] = useState(false);
@@ -64,9 +67,10 @@ export function StudioInspectorBatchRenameSection({
           step,
           digits,
         },
-        { isLocked: (element) => isEffectivelyLocked(element, groups) },
+        { isLocked: (element) => isEffectivelyLocked(element, groups), bt },
       ),
     [
+      bt,
       caseSensitive,
       digits,
       elements,
@@ -94,7 +98,7 @@ export function StudioInspectorBatchRenameSection({
       setStatus(r3c07StatusText("studio.panelStatus.r3c07.inspectorBatchRename.renameUnavailable", "현재 문서 상태에서는 이름을 변경할 수 없어요."));
       return;
     }
-    setStatus(`${plan.announcement} 완료`);
+    setStatus(say("{result} 완료", "Done. {result}", { result: plan.announcement }));
     announce(plan.announcement);
   }
 
@@ -120,9 +124,9 @@ export function StudioInspectorBatchRenameSection({
         <span className="flex min-w-0 items-center gap-2">
           <Tag size={14} className="shrink-0 text-accent" aria-hidden />
           <span className="min-w-0">
-            <span className="block text-xs font-bold text-fg">일괄 이름 변경</span>
+            <span className="block text-xs font-bold text-fg">{bt("일괄 이름 변경", "Rename together")}</span>
             <span className="block truncate text-xs font-medium text-fg-3">
-              미리보기 후 {selectedIds.length}개를 한 번에 적용
+              {say("미리보기 후 {count}개를 한 번에 적용", "Preview, then rename all {count}", { count: selectedIds.length })}
             </span>
           </span>
         </span>
@@ -136,7 +140,7 @@ export function StudioInspectorBatchRenameSection({
       <div id={panelId} hidden={!open}>
         {open ? (
           <div className="space-y-2 border-t border-line/60 p-2.5">
-            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="이름 변경 방식">
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={bt("이름 변경 방식", "How to rename")}>
               <button
                 type="button"
                 aria-pressed={mode === "template"}
@@ -152,7 +156,7 @@ export function StudioInspectorBatchRenameSection({
                   className: "min-h-11 gap-1.5 pointer-coarse:min-h-11 lg:min-h-9",
                 })}
               >
-                <ListOrdered size={14} aria-hidden /> 형식·번호
+                <ListOrdered size={14} aria-hidden /> {bt("형식·번호", "Format · number")}
               </button>
               <button
                 type="button"
@@ -169,14 +173,14 @@ export function StudioInspectorBatchRenameSection({
                   className: "min-h-11 gap-1.5 pointer-coarse:min-h-11 lg:min-h-9",
                 })}
               >
-                <Replace size={14} aria-hidden /> 찾기·바꾸기
+                <Replace size={14} aria-hidden /> {bt("찾기·바꾸기", "Find · replace")}
               </button>
             </div>
 
             {mode === "template" ? (
               <>
                 <label className="grid gap-1 text-xs font-bold text-fg-3">
-                  이름 형식
+                  {bt("이름 형식", "Name format")}
                   <input
                     type="text"
                     value={template}
@@ -192,10 +196,10 @@ export function StudioInspectorBatchRenameSection({
                   />
                 </label>
                 <p className="text-xs leading-relaxed text-fg-3">
-                  <code>{"{n}"}</code> 번호 · <code>{"{type}"}</code> 요소 유형 · <code>{"{name}"}</code> 현재 이름
+                  <code>{"{n}"}</code> {bt("번호", "number")} · <code>{"{type}"}</code> {bt("요소 유형", "item type")} · <code>{"{name}"}</code> {bt("현재 이름", "current name")}
                 </p>
                 <label className="grid gap-1 text-xs font-bold text-fg-3">
-                  번호 순서
+                  {bt("번호 순서", "Number order")}
                   <select
                     value={order}
                     onChange={(event) => {
@@ -206,15 +210,15 @@ export function StudioInspectorBatchRenameSection({
                     data-inspector-priority="advanced"
                     className={inputClass}
                   >
-                    <option value="layer-top">레이어 위에서 아래</option>
-                    <option value="layer-bottom">레이어 아래에서 위</option>
-                    <option value="canvas-top">캔버스 위에서 아래</option>
-                    <option value="canvas-left">캔버스 왼쪽에서 오른쪽</option>
+                    <option value="layer-top">{bt("레이어 위에서 아래", "Layers, top to bottom")}</option>
+                    <option value="layer-bottom">{bt("레이어 아래에서 위", "Layers, bottom to top")}</option>
+                    <option value="canvas-top">{bt("캔버스 위에서 아래", "Canvas, top to bottom")}</option>
+                    <option value="canvas-left">{bt("캔버스 왼쪽에서 오른쪽", "Canvas, left to right")}</option>
                   </select>
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                   <label className="grid gap-1 text-xs font-bold text-fg-3">
-                    시작
+                    {bt("시작", "Start")}
                     <input
                       type="number"
                       inputMode="numeric"
@@ -229,7 +233,7 @@ export function StudioInspectorBatchRenameSection({
                     />
                   </label>
                   <label className="grid gap-1 text-xs font-bold text-fg-3">
-                    증가
+                    {bt("증가", "Step")}
                     <input
                       type="number"
                       inputMode="numeric"
@@ -244,7 +248,7 @@ export function StudioInspectorBatchRenameSection({
                     />
                   </label>
                   <label className="grid gap-1 text-xs font-bold text-fg-3">
-                    자릿수
+                    {bt("자릿수", "Digits")}
                     <input
                       type="number"
                       inputMode="numeric"
@@ -265,7 +269,7 @@ export function StudioInspectorBatchRenameSection({
             ) : (
               <>
                 <label className="grid gap-1 text-xs font-bold text-fg-3">
-                  찾을 문자열
+                  {bt("찾을 문자열", "Find")}
                   <input
                     type="text"
                     value={search}
@@ -280,7 +284,7 @@ export function StudioInspectorBatchRenameSection({
                   />
                 </label>
                 <label className="grid gap-1 text-xs font-bold text-fg-3">
-                  바꿀 문자열
+                  {bt("바꿀 문자열", "Replace with")}
                   <input
                     type="text"
                     value={replacement}
@@ -306,16 +310,16 @@ export function StudioInspectorBatchRenameSection({
                     data-inspector-priority="advanced"
                     className="size-4 accent-accent"
                   />
-                  대소문자 구분
+                  {bt("대소문자 구분", "Match case")}
                 </label>
               </>
             )}
 
-            <div className="rounded-lg border border-line/70 bg-card/70 p-2" aria-label="이름 변경 미리보기">
+            <div className="rounded-lg border border-line/70 bg-card/70 p-2" aria-label={bt("이름 변경 미리보기", "Rename preview")}>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-fg">미리보기</p>
+                <p className="text-xs font-bold text-fg">{bt("미리보기", "Preview")}</p>
                 <span className="text-xs font-semibold tabular-nums text-fg-3">
-                  {plan.previews.length}개
+                  {say("{count}개", "{count}", { count: plan.previews.length })}
                 </span>
               </div>
               {preview.length > 0 ? (
@@ -324,27 +328,27 @@ export function StudioInspectorBatchRenameSection({
                     <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 text-xs">
                       <span className="truncate text-fg-3" title={item.currentName}>{item.currentName}</span>
                       <span aria-hidden className="text-fg-3">→</span>
-                      <span className="truncate font-semibold text-fg" title={item.nextName}>{item.nextName || "(빈 이름)"}</span>
+                      <span className="truncate font-semibold text-fg" title={item.nextName}>{item.nextName || bt("(빈 이름)", "(empty name)")}</span>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p className="text-xs leading-relaxed text-fg-3">입력하면 바뀔 이름을 먼저 보여 줘요.</p>
+                <p className="text-xs leading-relaxed text-fg-3">{bt("입력하면 바뀔 이름을 먼저 보여 줘요.", "Type something to see the new names first.")}</p>
               )}
               {remainingPreviewCount > 0 ? (
-                <p className="mt-1 text-xs font-medium text-fg-3">외 {remainingPreviewCount}개</p>
+                <p className="mt-1 text-xs font-medium text-fg-3">{say("외 {count}개", "and {count} more", { count: remainingPreviewCount })}</p>
               ) : null}
             </div>
 
             {plan.kind === "changed" && plan.duplicateNames.length > 0 ? (
               <p className="flex items-start gap-1.5 rounded-lg bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
-                같은 이름이 {plan.duplicateNames.length}개 생겨요. 이름이 겹쳐도 되지만 구분하기 어려울 수 있어요.
+                {say("같은 이름이 {count}개 생겨요. 이름이 겹쳐도 되지만 구분하기 어려울 수 있어요.", "Some names will repeat ({count}). That is allowed, but the layers may be hard to tell apart.", { count: plan.duplicateNames.length })}
               </p>
             ) : null}
 
             <p id={statusId} aria-live="polite" className="min-h-4 text-xs leading-relaxed text-fg-3">
-              {status ?? planReason ?? "미리보기를 확인한 뒤 한 번에 적용해요."}
+              {status ?? planReason ?? bt("미리보기를 확인한 뒤 한 번에 적용해요.", "Check the preview, then rename them all at once.")}
             </p>
 
             <button
@@ -360,7 +364,7 @@ export function StudioInspectorBatchRenameSection({
                 className: "min-h-11 w-full justify-center pointer-coarse:min-h-11",
               })}
             >
-              {selectedIds.length}개 이름 적용
+              {say("{count}개 이름 적용", "Rename {count}", { count: selectedIds.length })}
             </button>
           </div>
         ) : null}

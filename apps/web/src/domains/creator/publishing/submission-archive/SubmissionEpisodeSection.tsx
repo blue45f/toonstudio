@@ -88,7 +88,7 @@ function PageRow({ page, index, count, targetWidthPx, issues, locale, onMove, on
             variant="quiet"
             disabled={index === 0}
             data-page-move={`${page.id}:up`}
-            aria-label={formatI18nTemplate(bt("{name}을(를) 위로 옮기기", "Move {name} up"), { name: page.name })}
+            aria-label={formatI18nTemplate(bt("{name} 파일을 위로 옮기기", "Move {name} up"), { name: page.name })}
             onClick={() => onMove(-1)}
           >
             <ArrowUp aria-hidden="true" className="size-4" />
@@ -99,7 +99,7 @@ function PageRow({ page, index, count, targetWidthPx, issues, locale, onMove, on
             variant="quiet"
             disabled={index === count - 1}
             data-page-move={`${page.id}:down`}
-            aria-label={formatI18nTemplate(bt("{name}을(를) 아래로 옮기기", "Move {name} down"), { name: page.name })}
+            aria-label={formatI18nTemplate(bt("{name} 파일을 아래로 옮기기", "Move {name} down"), { name: page.name })}
             onClick={() => onMove(1)}
           >
             <ArrowDown aria-hidden="true" className="size-4" />
@@ -108,7 +108,7 @@ function PageRow({ page, index, count, targetWidthPx, issues, locale, onMove, on
             type="button"
             size="icon"
             variant="quiet"
-            aria-label={formatI18nTemplate(bt("{name}을(를) 목록에서 빼기", "Remove {name} from the list"), { name: page.name })}
+            aria-label={formatI18nTemplate(bt("{name} 파일을 목록에서 빼기", "Remove {name} from the list"), { name: page.name })}
             onClick={onRemove}
           >
             <Trash2 aria-hidden="true" className="size-4" />

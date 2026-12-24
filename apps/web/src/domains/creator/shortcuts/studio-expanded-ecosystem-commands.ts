@@ -173,9 +173,9 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   cmd("eco.comic.vector-surgery", "webtoon-lettering", "벡터 선 수술 7종 도구", "vector-surgery-engine", [
     al("CSP", ["correct line", "pinch vector", "vector eraser intersection", "선 수정", "교차점까지 지우기"], "선 집기·단순화·선폭 수정·연결·교차점 지우개를 포인터로 직접 조작"),
   ], "벡터 레이어를 선택하면 선 수술 도구를 사용할 수 있어요."),
-  cmd("eco.comic.parametric-emotion-bubble", "webtoon-lettering", "8파라미터 감정 말풍선 생성기", "parametric-emotion-bubble-panel", [
-    al("Tooning Plus", ["emotion bubble", "감정 말풍선", "말풍선 합치기"], "6기본형 × 9감정 × 8슬라이더로 말풍선 생성 및 불리언 결합"),
-    al("CSP", ["balloon tail", "말풍선 꼬리", "대사 풍선"], "한국어 금칙 줄바꿈과 자동 꼬리 앵커 결합"),
+  cmd("eco.comic.parametric-emotion-bubble", "webtoon-lettering", "감정 말풍선 만들기", "parametric-emotion-bubble-panel", [
+    al("Tooning Plus", ["emotion bubble", "감정 말풍선"], "모양과 감정을 고르고 다듬은 말풍선을 보이는 그대로 넣기"),
+    al("CSP", ["balloon tail", "말풍선 꼬리", "대사 풍선"], "본체와 한 줄로 이어진 꼬리가 달린 말풍선"),
   ]),
   cmd("eco.comic.story-find-replace", "webtoon-lettering", "회차 대사 일괄 찾기·바꾸기", "story-find-replace-panel", [
     al("CSP", ["story editor", "스토리 에디터", "대사 일괄 편집"], "에피소드 전체 컷의 말풍선 대사를 한 화면에서 검색·일괄 교정"),

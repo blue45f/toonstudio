@@ -2,18 +2,20 @@ import { Layers3, X } from "lucide-react";
 
 import { StudioLayerFilterPresetShelf } from "./StudioLayerFilterPresetShelf";
 import {
-  STUDIO_LAYER_COLOR_LABELS,
   STUDIO_LAYER_FLAGS,
-  STUDIO_LAYER_FLAG_LABELS,
-  STUDIO_LAYER_KIND_LABELS,
   STUDIO_LAYER_KINDS,
-  STUDIO_LAYER_ROLE_LABELS,
   STUDIO_LAYER_SMART_VIEWS,
-  STUDIO_LAYER_SMART_VIEW_DESCRIPTIONS,
-  STUDIO_LAYER_SMART_VIEW_LABELS,
   type StudioLayerFlag,
   type StudioLayerNavigatorFilters,
 } from "./studio-layer-navigator";
+import {
+  studioLayerColorName,
+  studioLayerFlagName,
+  studioLayerKindName,
+  studioLayerRoleName,
+  studioLayerSmartViewDescription,
+  studioLayerSmartViewName,
+} from "./studio-layer-names";
 import { STUDIO_LAYER_COLORS, STUDIO_LAYER_ROLES } from "./studio-layer-role-color";
 import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
@@ -23,6 +25,7 @@ import {
 
 import type { ChangeEvent, RefObject } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const compactControl = cn(
@@ -58,7 +61,13 @@ export function StudioLayerNavigatorFilterPanel({
   filterActive,
   stats,
 }: StudioLayerNavigatorFilterPanelProps) {
+  const bt = useBilingual("studio.layerFilter");
   const activeSmartView = filters.smart ?? "all";
+
+  const [notBefore, notAfter] = bt(
+    "공백은 AND, 쉼표는 같은 필드 안의 OR, 앞의 {minus}는 제외예요. 따옴표로 공백이 있는 이름을 묶을 수 있어요.",
+    "A space means AND, a comma means OR within one field, and a leading {minus} means NOT. Put names with spaces in quotes.",
+  ).split("{minus}");
 
   function toggleFilterFlag(flag: StudioLayerFlag) {
     setFilters((current) => ({
@@ -74,7 +83,7 @@ export function StudioLayerNavigatorFilterPanel({
       id={id}
       ref={panelRef}
       role="dialog"
-      aria-label="레이어 필터"
+      aria-label={bt("레이어 필터", "Layer filters")}
       aria-modal="false"
       tabIndex={-1}
       hidden={!open}
@@ -85,8 +94,8 @@ export function StudioLayerNavigatorFilterPanel({
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-fg">레이어 필터</p>
-          <p className="text-xs text-fg-3">구조 필터와 검색 조건을 조합해 대형 원고를 빠르게 좁혀요.</p>
+          <p className="text-xs font-bold text-fg">{bt("레이어 필터", "Layer filters")}</p>
+          <p className="text-xs text-fg-3">{bt("구조 필터와 검색 조건을 조합해 대형 원고를 빠르게 좁혀요.", "Combine filters with search to narrow down a large page quickly.")}</p>
         </div>
         <button
           type="button"
@@ -99,14 +108,14 @@ export function StudioLayerNavigatorFilterPanel({
             coarseTarget,
             focusRing
           )}
-          aria-label="레이어 필터 닫기"
+          aria-label={bt("레이어 필터 닫기", "Close layer filters")}
         >
           <X size={14} />
         </button>
       </div>
 
       <fieldset className="mt-3">
-        <legend className="mb-1 text-xs font-bold text-fg-2">스마트 보기</legend>
+        <legend className="mb-1 text-xs font-bold text-fg-2">{bt("스마트 보기", "Smart views")}</legend>
         <div className="grid grid-cols-2 gap-1">
           {STUDIO_LAYER_SMART_VIEWS.map((view) => (
             <button
@@ -130,9 +139,9 @@ export function StudioLayerNavigatorFilterPanel({
                 "justify-start text-left",
                 activeSmartView === view && "border-accent bg-accent-soft text-accent"
               )}
-              title={STUDIO_LAYER_SMART_VIEW_DESCRIPTIONS[view]}
+              title={studioLayerSmartViewDescription(bt, view)}
             >
-              {STUDIO_LAYER_SMART_VIEW_LABELS[view]}
+              {studioLayerSmartViewName(bt, view)}
             </button>
           ))}
         </div>
@@ -141,12 +150,12 @@ export function StudioLayerNavigatorFilterPanel({
           aria-live="polite"
           className="mt-1.5 rounded-md bg-raised/70 px-2 py-1.5 text-xs leading-relaxed text-fg-3"
         >
-          {STUDIO_LAYER_SMART_VIEW_DESCRIPTIONS[activeSmartView]}
+          {studioLayerSmartViewDescription(bt, activeSmartView)}
         </p>
       </fieldset>
 
       <fieldset className="mt-3">
-        <legend className="mb-1 text-xs font-bold text-fg-2">종류</legend>
+        <legend className="mb-1 text-xs font-bold text-fg-2">{bt("종류", "Type")}</legend>
         <div className="grid grid-cols-3 gap-1">
           {STUDIO_LAYER_KINDS.map((kind) => {
             const Icon = kind === "all" ? Layers3 : KIND_ICONS[kind];
@@ -162,7 +171,7 @@ export function StudioLayerNavigatorFilterPanel({
                   filters.kind === kind && "border-accent bg-accent-soft text-accent"
                 )}
               >
-                <Icon size={12} /> {STUDIO_LAYER_KIND_LABELS[kind]}
+                <Icon size={12} /> {studioLayerKindName(bt, kind)}
               </button>
             );
           })}
@@ -171,7 +180,7 @@ export function StudioLayerNavigatorFilterPanel({
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="text-xs font-bold text-fg-2">
-          표시 상태
+          {bt("표시 상태", "Visibility")}
           <select
             value={filters.visibility}
             onChange={(event: ChangeEvent<HTMLSelectElement>) =>
@@ -185,13 +194,13 @@ export function StudioLayerNavigatorFilterPanel({
               focusRing
             )}
           >
-            <option value="all">전체</option>
-            <option value="visible">표시만</option>
-            <option value="hidden">숨김만</option>
+            <option value="all">{bt("전체", "All")}</option>
+            <option value="visible">{bt("표시만", "Shown only")}</option>
+            <option value="hidden">{bt("숨김만", "Hidden only")}</option>
           </select>
         </label>
         <label className="text-xs font-bold text-fg-2">
-          잠금 상태
+          {bt("잠금 상태", "Lock")}
           <select
             value={filters.lock}
             onChange={(event: ChangeEvent<HTMLSelectElement>) =>
@@ -205,13 +214,13 @@ export function StudioLayerNavigatorFilterPanel({
               focusRing
             )}
           >
-            <option value="all">전체</option>
-            <option value="locked">잠김만</option>
-            <option value="unlocked">잠금 해제만</option>
+            <option value="all">{bt("전체", "All")}</option>
+            <option value="locked">{bt("잠김만", "Locked only")}</option>
+            <option value="unlocked">{bt("잠금 해제만", "Unlocked only")}</option>
           </select>
         </label>
         <label className="text-xs font-bold text-fg-2">
-          작업 역할
+          {bt("작업 역할", "Role")}
           <select
             value={filters.role}
             onChange={(event: ChangeEvent<HTMLSelectElement>) =>
@@ -225,17 +234,17 @@ export function StudioLayerNavigatorFilterPanel({
               focusRing
             )}
           >
-            <option value="all">전체 역할</option>
-            <option value="unassigned">역할 없음</option>
+            <option value="all">{bt("전체 역할", "All roles")}</option>
+            <option value="unassigned">{bt("역할 없음", "No role")}</option>
             {STUDIO_LAYER_ROLES.map((role) => (
               <option key={role} value={role}>
-                {STUDIO_LAYER_ROLE_LABELS[role]}
+                {studioLayerRoleName(bt, role)}
               </option>
             ))}
           </select>
         </label>
         <label className="text-xs font-bold text-fg-2">
-          색 라벨
+          {bt("색 라벨", "Color label")}
           <select
             value={filters.color}
             onChange={(event: ChangeEvent<HTMLSelectElement>) =>
@@ -249,11 +258,11 @@ export function StudioLayerNavigatorFilterPanel({
               focusRing
             )}
           >
-            <option value="all">전체 색</option>
-            <option value="none">색 없음</option>
+            <option value="all">{bt("전체 색", "All colors")}</option>
+            <option value="none">{bt("색 없음", "No color")}</option>
             {STUDIO_LAYER_COLORS.map((color) => (
               <option key={color} value={color}>
-                {STUDIO_LAYER_COLOR_LABELS[color]}
+                {studioLayerColorName(bt, color)}
               </option>
             ))}
           </select>
@@ -261,7 +270,7 @@ export function StudioLayerNavigatorFilterPanel({
       </div>
 
       <fieldset className="mt-3">
-        <legend className="mb-1 text-xs font-bold text-fg-2">전문 상태</legend>
+        <legend className="mb-1 text-xs font-bold text-fg-2">{bt("전문 상태", "Properties")}</legend>
         <div className="grid grid-cols-2 gap-1">
           {STUDIO_LAYER_FLAGS.map((flag) => (
             <label
@@ -277,7 +286,7 @@ export function StudioLayerNavigatorFilterPanel({
                 onChange={() => toggleFilterFlag(flag)}
                 className="size-4 accent-accent"
               />
-              {STUDIO_LAYER_FLAG_LABELS[flag]}
+              {studioLayerFlagName(bt, flag)}
             </label>
           ))}
         </div>
@@ -285,15 +294,15 @@ export function StudioLayerNavigatorFilterPanel({
 
       <details className="mt-3 rounded-lg border border-line bg-card/60 px-2.5 py-2">
         <summary className={cn("cursor-pointer text-xs font-bold text-fg-2", focusRing)}>
-          고급 검색 문법
+          {bt("고급 검색 문법", "Advanced search")}
         </summary>
         <div className="mt-2 space-y-1.5 text-xs leading-relaxed text-fg-3">
-          <p>공백은 AND, 쉼표는 같은 필드 안의 OR, 앞의 <code className="text-fg-2">-</code>는 제외예요. 따옴표로 공백이 있는 이름을 묶을 수 있어요.</p>
+          <p>{notBefore}<code className="text-fg-2">-</code>{notAfter}</p>
           <code className="block rounded bg-panel px-2 py-1 text-fg-2">kind:draw role:lineart -is:hidden</code>
-          <code className="block rounded bg-panel px-2 py-1 text-fg-2">group:&quot;주인공 선화&quot; opacity:&lt;50%</code>
+          <code className="block rounded bg-panel px-2 py-1 text-fg-2">group:&quot;{bt("주인공 선화", "Hero lines")}&quot; opacity:&lt;50%</code>
           <code className="block rounded bg-panel px-2 py-1 text-fg-2">is:mask-disabled</code>
           <code className="block rounded bg-panel px-2 py-1 text-fg-2">kind:image,bubble view:attention</code>
-          <p>필드: <span className="text-fg-2">kind, role, color, group, name, text, id, is/has, opacity, view</span></p>
+          <p>{bt("필드:", "Fields:")} <span className="text-fg-2">kind, role, color, group, name, text, id, is/has, opacity, view</span></p>
         </div>
       </details>
 
@@ -301,10 +310,10 @@ export function StudioLayerNavigatorFilterPanel({
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2">
         <span className="text-xs text-fg-3">
-          참조 {stats.referenced} · 마스크 {stats.masked} · AI {stats.ai}
+          {formatI18nTemplate(bt("참조 {referenced} · 마스크 {masked} · AI {ai}", "Reference {referenced} · Mask {masked} · AI {ai}"), stats)}
         </span>
         <button type="button" onClick={onReset} className={compactControl}>
-          필터 초기화
+          {bt("필터 초기화", "Reset filters")}
         </button>
       </div>
     </div>

@@ -154,4 +154,20 @@ describe("studio raster image presentation probe", () => {
     releaseSecond();
     expect(snapshotStudioMountedRasterImagePresentations()).toEqual([]);
   });
+
+  it("같은 요소라도 무대마다 따로 적고, 그린 무대의 것만 끝낸다", async () => {
+    const image = { elementId: "photo", src: "data:image/png;base64,photo", requestKey: "1:28" };
+    const aside = { ...image, surface: "aside" };
+    const release = [image, aside].map(registerStudioMountedRasterImagePresentation);
+    expect([snapshotStudioMountedRasterImagePresentations(), snapshotStudioMountedRasterImagePresentations("aside")]).toEqual([[image], [aside]]);
+    let isDrawn = false;
+    const pending = waitForStudioRasterImagePresentations([image], () => undefined).then(() => { isDrawn = true; });
+    acknowledgeStudioRasterImagePresentationDraw(aside);
+    await Promise.resolve();
+    expect(isDrawn).toBe(false);
+    acknowledgeStudioRasterImagePresentationDraw(image);
+    await pending;
+    for (const done of release) done();
+    expect(snapshotStudioMountedRasterImagePresentations("aside")).toEqual([]);
+  });
 });

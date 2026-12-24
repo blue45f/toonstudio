@@ -3,6 +3,12 @@
  * Pure strings for StudioStatusBar; no React.
  */
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
+/** 상태 줄이 그려질 때의 화면 언어로 고른다. 브러시 이름처럼 받은 글은 바꾸지 않는다. */
+const say = (ko: string, en: string, values: Readonly<Record<string, string | number>> = {}): string =>
+  formatI18nTemplate(translateBilingualPair("studio.drawHud", ko, en), values);
+
 export type StudioDrawHudTool =
   | { mode: "pen"; brushName: string; widthPx: number; opacity01: number }
   | { mode: "pixel" }
@@ -16,16 +22,16 @@ export function studioDrawHudToolLabel(tool: StudioDrawHudTool): string {
     case "pen":
       return `${tool.brushName} · ${Math.round(tool.widthPx)}px · ${Math.round(tool.opacity01 * 100)}%`;
     case "pixel":
-      return "픽셀 펜 · 1px · HARD · RAW";
+      return say("픽셀 펜 · 1px · HARD · RAW", "Pixel pen · 1px · HARD · RAW");
     case "eraser":
       if (tool.brushName && tool.opacity01 !== undefined) {
         return `${tool.brushName} · ${Math.round(tool.widthPx)}px · ${Math.round(tool.opacity01 * 100)}%`;
       }
-      return `지우개 ${Math.round(tool.widthPx)}px`;
+      return say("지우개 {width}px", "Eraser {width}px", { width: Math.round(tool.widthPx) });
     case "shape":
-      return `도형 · ${tool.shapeLabel}`;
+      return say("도형 · {shape}", "Shape · {shape}", { shape: tool.shapeLabel });
     case "select":
-      return tool.selectionLabel ? `선택 · ${tool.selectionLabel}` : "선택";
+      return tool.selectionLabel ? say("선택 · {name}", "Select · {name}", { name: tool.selectionLabel }) : say("선택", "Select");
     case "other":
       return tool.label;
   }
@@ -45,17 +51,17 @@ export function studioSymmetryHudLabel(type: StudioSymmetryHud): string | null {
     case "none":
       return null;
     case "vertical":
-      return "대칭 세로";
+      return say("대칭 세로", "Vertical symmetry");
     case "horizontal":
-      return "대칭 가로";
+      return say("대칭 가로", "Horizontal symmetry");
     case "radial":
-      return "대칭 방사";
+      return say("대칭 방사", "Radial symmetry");
     case "kaleidoscope":
-      return "대칭 만화경";
+      return say("대칭 만화경", "Kaleidoscope");
     case "silk":
-      return "대칭 실크";
+      return say("대칭 실크", "Silk symmetry");
     case "interval":
-      return "간격 복사";
+      return say("간격 복사", "Repeat");
   }
 }
 
@@ -63,18 +69,18 @@ export function studioStabilizerHudLabel(
   strength: number,
   mode: "standard" | "adaptive" | "precision" | "weighted" = "adaptive"
 ): string {
-  const modeKo =
+  const modeName =
     mode === "standard"
-      ? "표준"
+      ? say("표준", "Steady")
       : mode === "precision"
-        ? "정밀"
+        ? say("정밀", "Precise")
         : mode === "weighted"
-          ? "무게 추"
-          : "적응";
+          ? say("무게 추", "Weighted")
+          : say("적응", "Adapts to speed");
   // 내부 0..10 값은 0.1 단위로 조절된다. 정수 반올림은 기본 3.4를 시각적으로 3이라고
   // 잘못 읽게 만들어, 실제 입력 지연과 HUD 설명이 서로 다른 설정처럼 보였다.
   const displayedStrength = Math.round(strength * 10) / 10;
-  return `보정 ${displayedStrength} · ${modeKo}`;
+  return say("보정 {strength} · {mode}", "Line correction {strength} · {mode}", { strength: displayedStrength, mode: modeName });
 }
 
 /** Clamp displayed pressure 0–1 for HUD meter width. */
@@ -84,17 +90,19 @@ export function studioPressureHudRatio(pressure: number | null | undefined): num
   return Math.min(1, Math.max(0, pressure));
 }
 
+const SHAPES: Readonly<Record<string, readonly [ko: string, en: string]>> = {
+  line: ["선", "Line"],
+  rect: ["사각형", "Rectangle"],
+  ellipse: ["타원", "Ellipse"],
+  star: ["별", "Star"],
+  arrow: ["화살표", "Arrow"],
+  triangle: ["삼각형", "Triangle"],
+  polygon: ["다각형", "Polygon"],
+};
+
 export function studioShapeKindLabel(kind: string): string {
-  const map: Record<string, string> = {
-    line: "선",
-    rect: "사각형",
-    ellipse: "타원",
-    star: "별",
-    arrow: "화살표",
-    triangle: "삼각형",
-    polygon: "다각형",
-  };
-  return map[kind] ?? kind;
+  const shape = SHAPES[kind];
+  return shape ? say(shape[0], shape[1]) : kind;
 }
 
 /** Canonical shape kinds for pickers — pure data (keeps heavy glyphs out of StudioPage static graph). */
@@ -111,18 +119,20 @@ export const STUDIO_DRAW_SHAPE_PICKER_KINDS = [
 export function studioPressureCurveHudLabel(
   curve: "soft" | "linear" | "firm" | number
 ): string {
-  if (curve === "soft" || curve === 0.6 || curve === 0.5) return "필압 민감";
-  if (curve === "firm" || curve === 1.6 || curve === 1.5) return "필압 단단";
+  const soft = say("필압 민감", "Light touch");
+  const firm = say("필압 단단", "Firm touch");
+  if (curve === "soft" || curve === 0.6 || curve === 0.5) return soft;
+  if (curve === "firm" || curve === 1.6 || curve === 1.5) return firm;
   if (typeof curve === "number") {
-    if (curve < 0.85) return "필압 민감";
-    if (curve > 1.25) return "필압 단단";
+    if (curve < 0.85) return soft;
+    if (curve > 1.25) return firm;
   }
-  return "필압 기본";
+  return say("필압 기본", "Normal pressure");
 }
 
 /** Short status chip when shape fill is enabled. */
 export function studioShapeFillHudLabel(filled: boolean, kind: string): string | null {
   if (!filled) return null;
   if (kind === "line" || kind === "arrow") return null;
-  return "채우기";
+  return say("채우기", "Fill");
 }

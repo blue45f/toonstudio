@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { renderExpandedExportPanel } from "./StudioExportMenuPanel.test-helpers";
 import { StudioExportMenuPanel } from "./StudioExportMenuPanel";
@@ -30,6 +30,8 @@ function setup(erasers: number, accepted: boolean, defer = false) {
   return { blob, confirmation, create, click, exportCurrentPageToPsd, finish: () => pending.resolve(receipt) };
 }
 
+// 단추를 누르면 PSD 모듈을 처음 불러온다. 느린 기계에서는 그것만으로 기본 대기 1초를 넘기므로 먼저 읽어 둔다.
+beforeAll(async () => { await import("./studio-psd-export"); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("layered PSD eraser appearance warning", () => {

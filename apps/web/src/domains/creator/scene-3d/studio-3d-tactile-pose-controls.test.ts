@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration } from "@/shared/ai/user-ai-types";
 import { buildStudioMannequinSpec, clampStudioMannequinFingerPose, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
@@ -185,5 +186,12 @@ describe("studio-3d-tactile-pose-controls", () => {
     expect(fetchOk).toHaveBeenCalledTimes(1);
     expect(officialRec.source).toBe("gemini-free-tier");
     expect(officialRec.summaryKo).toBe("공식 호스트 추천 적용");
+
+    // 생성형 AI를 꺼 두면 키가 있어도 부르지 않고 정해진 규칙으로 추천한다.
+    setGenerativeAiOn(false);
+    try {
+      expect((await requestFreeGeminiSceneStaging("카페에서 대화하는 장면", fetchOk as unknown as typeof fetch)).source).toBe("local-heuristic");
+      expect(fetchOk).toHaveBeenCalledTimes(1);
+    } finally { setGenerativeAiOn(true); }
   });
 });

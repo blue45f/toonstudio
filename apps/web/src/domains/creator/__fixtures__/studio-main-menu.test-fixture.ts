@@ -31,7 +31,7 @@ export const STUDIO_MENU_BASE_STATE: StudioMainMenuBuilderState = {
   hasLocallyHiddenLayers: false, quickAccessPaletteOpen: false, quickAccessPaletteLoading: false,
   leftPanelOpen: true, rightPanelOpen: true, canvasWideMode: false, presentationPanelsHidden: false,
   lastFilterDraft: null, clippingMaskActive: false, clippingMaskDisabled: false, imageLayerSelected: true,
-  activeToolCommandId: "tool.pen", pixelSelectionTool: null, quickMaskActive: false, animationTimelineOpen: false,
+  activeToolCommandId: "tool.pen", pixelSelectionTool: null, quickMaskActive: false, objectLassoActive: false, animationTimelineOpen: false,
   onionSkinEnabled: false, documentCommentsOpen: false, canvasGridVisible: false, webtoonGuidesVisible: false,
   vectorEraseToIntersection: false, masterEditMode: false, pixelArtEnabled: false,
 };

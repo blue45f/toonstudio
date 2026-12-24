@@ -32,6 +32,8 @@ export interface StudioDestructiveConfirmDialogProps {
   readonly request: StudioDestructiveActionRequest;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
+  /** 고르지 않고 닫았다. `dismissLabel` 이 있는 물음에서만 취소와 다르다. */
+  readonly onDismiss: () => void;
   /** 뒤에 대기 중인 승인 요청 수 — 0이면 표시하지 않는다. */
   readonly queuedCount?: number;
 }
@@ -78,6 +80,7 @@ export function StudioDestructiveConfirmDialog({
   request,
   onConfirm,
   onCancel,
+  onDismiss,
   queuedCount = 0,
 }: StudioDestructiveConfirmDialogProps): ReactElement | null {
   "use no memo"; // 개수와 되돌림 안내가 언어를 스스로 읽는다.
@@ -95,11 +98,13 @@ export function StudioDestructiveConfirmDialog({
   const showLosses = request.losses.length > 0 || !request.intro;
   const confirmLabel = request.confirmLabel?.trim() || text(tone.defaultConfirmLabel);
   const cancelLabel = request.cancelLabel?.trim() || text("cancel");
+  const dismissLabel = request.dismissLabel?.trim();
+  const close = dismissLabel ? onDismiss : onCancel;
 
   useStudioModalSheet({
     activeKey: `destructive-confirm:${request.id}`,
     dialogRef,
-    onDismiss: onCancel,
+    onDismiss: close,
     resolveInitialFocus: (dialog) =>
       dialog.querySelector<HTMLElement>("[data-autofocus='true']"),
     rootRef: portalRootRef,
@@ -119,7 +124,7 @@ export function StudioDestructiveConfirmDialog({
         tabIndex={-1}
         aria-hidden="true"
         data-studio-modal-backdrop="true"
-        onClick={onCancel}
+        onClick={close}
         className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.82)]"
       />
       <section
@@ -246,9 +251,24 @@ export function StudioDestructiveConfirmDialog({
         </div>
 
         <footer className="grid shrink-0 grid-cols-1 gap-2 border-t border-line bg-panel/95 px-4 py-3 min-[360px]:grid-cols-2">
+          {dismissLabel ? (
+            <button
+              type="button"
+              data-autofocus="true"
+              data-studio-destructive-dismiss
+              onClick={onDismiss}
+              className={cn(
+                "order-last min-h-11 rounded-xl px-3 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg min-[360px]:col-span-2",
+                STUDIO_EASE,
+                STUDIO_FOCUS_RING,
+              )}
+            >
+              {dismissLabel}
+            </button>
+          ) : null}
           <button
             type="button"
-            data-autofocus="true"
+            data-autofocus={dismissLabel ? undefined : "true"}
             data-studio-destructive-cancel
             onClick={onCancel}
             className={cn(

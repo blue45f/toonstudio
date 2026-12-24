@@ -21,7 +21,7 @@
 
 ### 1.3 웹툰 작가와 스튜디오 온보딩 홍보용
 > 프로그램 설치도, 기기 인증 옮기기도, 베타 기간 구독료도 없습니다. 링크를 열면 **3초 안에 작업실**이 열리고, 인터넷이 끊겨도 작업은 내 브라우저의 OPFS에 안전하게 저장됩니다.
-> 쓰던 **PSD, ABR 브러시, Blender GLB(최대 1 GiB), ACON3D `.skp`(최대 256 MiB)**를 그대로 불러와 컷을 완성할 수 있습니다. 말풍선 자동 조판과 **네이버, 카카오, 레진, 글로벌 규격 안전 슬라이스, 저작권(Rights BOM) 자동 검사**를 한 번에 통과하고, 같은 작품에서 10~60초 홍보 쇼츠(Remotion 키트)까지 바로 뽑을 수 있습니다.
+> 쓰던 **PSD, ABR 브러시, Blender GLB(최대 1 GiB), ACON3D `.skp`(최대 256 MiB)**를 그대로 불러와 컷을 완성할 수 있습니다. 말풍선 자동 조판과 **네이버, 카카오, 레진, 글로벌 가운데 고른 곳의 규격 분할, 소재 사용권 표 확인**을 거치고, 같은 작품에서 10~60초 홍보 쇼츠(Remotion 키트)까지 바로 뽑을 수 있습니다.
 
 ### 1.4 플랫폼, 교육기관, 하드웨어 파트너 제휴 제안용
 > ToonStudio는 **웹툰 제작사, 아카데미, 플랫폼, 주변기기 제조사**와 바로 연결할 수 있는 개방형 웹 제작 OS입니다.
@@ -36,7 +36,7 @@
 | 영역 | 실측 지표 (`2026-11-23`) | 상태 구분 | 검증 근거와 주의 사항 |
 | --- | --- | --- | --- |
 | **베타 운영 인프라 고정비** | **월 ₩0** (도메인 `toonstudio.cloud` 연 갱신비만 별도) | `current` | 서울 onpod(`toonstudio-api` + `toonstudio-db` PG 17, 39 GB `dev` 상한 고정) + Cloudflare Static/R2(`7,258`객체 · `3.56 GB` · `$0.00`)/DO/D1 하이브리드 (`2026-10-23` 컷오버 완료, [인프라 지도](../operations/infrastructure-map.md)) |
-| **로컬 연산·저장 단위경제** | AI 보조(로컬/BYOK), WebGPU 분광, Hokusai WASM, WebAudio SFX 7종, OPFS SQLite, 포터블 Remotion ZIP 모두 **서버 GPU/렌더팜 비용 ₩0** | `current` | 사용자 브라우저에서 연산과 1차 저장을 끝냄 ([차세대 기술 백서](../tech/toonstudio-nextgen-engineering-whitepaper.md)) |
+| **로컬 연산·저장 단위경제** | AI 보조(로컬/BYOK), WebGPU 분광, Hokusai WASM, WebAudio 효과음·앰비언스, OPFS SQLite, 포터블 Remotion ZIP 모두 **서버 GPU/렌더팜 비용 ₩0** | `current` | 사용자 브라우저에서 연산과 1차 저장을 끝냄 ([차세대 기술 백서](../tech/toonstudio-nextgen-engineering-whitepaper.md)) |
 | **맞춤형 주얼 아틀리에 컬러 스프라이트** | **투명 WebP 개별 소재 44종 + 스프라이트 시트 6종 = 50파일** | `current` | `apps/web/public/assets/studio/vibrant-sprites/` (도구 16, 엠블럼 12, 브러시 8, 디바이스 6, 기술 2, 커밋 `270501e2c7` · `1190c4dda9`) |
 | **엄격 린트 경고 (`creator` 75파일)** | **0 errors / 0 warnings** (`shadcn/no-raw-colors` **0건**) | `current` | Wave 6에서 `creator/` 루트 45파일과 하위 30파일의 시맨틱 OKLCH 정규화를 마침. 수정하거나 스테이징한 파일 전체에 `eslint --max-warnings=0`을 강제 |
 | **타입 안전 (`// @ts-nocheck`)** | 저장소 전체 **0개** (다시 추가하지 못하게 막는 래칫) | `current` | `node scripts/check-source-file-size.mjs` 실측 (`2026-11-23` 소스 14,672개 검사) |
@@ -55,10 +55,10 @@
 | **1** | **클린룸 7밴드 분광 WebGPU 안료** | 비상업 `mixbox` 0바이트. 420–670nm 7밴드 `vec4` SIMD 감산 혼색, 글레이징, 임파스토를 상업적으로 안전한 기본 프로필로 제공 | [`studio-webgpu-km7-spectral-core.ts`](../../apps/web/src/domains/creator/render/studio-webgpu-km7-spectral-core.ts) |
 | **2** | **로컬 1 GiB 3D + Wasm64 메모리 거버너** | 서버의 12 MiB 보안 한도와 따로, 브라우저 로컬에서 GLB/VRM 최대 1 GiB와 `.skp` 최대 256 MiB를 직접 가져오고 3D→2D 조명을 동기화 | [`studio-wasm64-memory-governor.ts`](../../apps/web/src/domains/creator/studio-wasm64-memory-governor.ts), [`studio-3d-upload-limit-policy.ts`](../../apps/web/src/domains/creator/import-safety/studio-3d-upload-limit-policy.ts) |
 | **3** | **타원 말풍선 Knuth-Plass 2D DP 식자** | 말풍선 곡률에 맞춰 한국어 `keep-all` 어절과 조사를 지키는 최적 줄나눔, 일본·글로벌용 세로쓰기와 PAVA `O(m)` 루비 비겹침 | [`studio-knuth-plass-balloon-typeset.ts`](../../apps/web/src/domains/creator/lettering/optical-tategaki-typeset/studio-knuth-plass-balloon-typeset.ts), [`studio-tategaki-ruby-layout.ts`](../../apps/web/src/domains/creator/lettering/optical-tategaki-typeset/studio-tategaki-ruby-layout.ts) |
-| **4** | **Fail-Closed Rights BOM & 4대 플랫폼 안전 슬라이스** | 폰트, 브러시, 3D, 효과, 오디오가 비상업(NC)이거나 만료됐거나 출처가 없으면 출고를 자동으로 막음. 네이버(690px), 카카오(720px), 레진(800px), 글로벌 규격으로 말풍선을 피해 자른 ZIP | [`rights-bom-validator.ts`](../../apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts), [`safe-slice-planner.ts`](../../apps/web/src/domains/creator/publishing/delivery-archive/safe-slice-planner.ts) |
+| **4** | **연재처 규격 분할 & 소재 사용권 표** | 네이버(690px), 카카오페이지(720px), 레진(1,440px), WEBTOON(800px) 가운데 고른 한 곳의 규격으로, 말풍선과 컷을 피해 자를 자리를 제안하고 그림 파일로 저장. 원고에 놓은 그림의 출처와 사용권을 표로 모아 모르는 것을 표시(내보내기를 막지는 않음) | [`studio-export-presets.ts`](../../apps/web/src/domains/creator/export/studio-export-presets.ts), [`studio-smart-slice-boundaries.ts`](../../apps/web/src/domains/creator/export/studio-smart-slice-boundaries.ts), [`asset-rights-projection.ts`](../../apps/web/src/domains/creator/assets/asset-rights-projection.ts) |
 | **5** | **캔버스 직결 웹툰 분업 OS** | 역할별 레이어 RBAC, 컷 분할 리스와 자동 병합, 5주 다회차 스케줄러, AD 레드라인 QA, 비가시 포렌식 워터마크, 로열티 정산을 드로잉 앱 안에 통합 | [`StudioDivisionOsHub.tsx`](../../apps/web/src/domains/creator/production-hub/role-division/StudioDivisionOsHub.tsx) |
 | **6** | **로컬-퍼스트 OPFS SQLite & 멱등 동기화** | 오프라인 중에는 OPFS SQLite에 권위 저장하고 WAL 스크러버와 중복 제거 Vacuum을 돌림. 다시 연결되면 인과 정렬, 패치 압축을 거치고 삭제 후 수정 충돌은 명시적으로 돌려줌 | [`studio-offline-sync-queue-merger.ts`](../../apps/web/src/domains/creator/live/studio-offline-sync-queue-merger.ts), [`StudioOpfsSelfHealPanel.tsx`](../../apps/web/src/domains/creator/storage/StudioOpfsSelfHealPanel.tsx) |
-| **7** | **결정론적 Remotion 숏폼 & ₩0 WebAudio SFX** | 편집기 미리보기와 로컬 Remotion CLI가 같은 `drawPromoFrame()` 소스를 공유. 한국어 의성어 7종을 절차적으로 합성한 WebAudio SFX 스템으로 서버 렌더비 ₩0 | [`promo-remotion.ts`](../../apps/web/src/domains/creator/promo/promo-remotion.ts), [`shorts-webaudio-sfx-scheduler.ts`](../../apps/web/src/domains/creator/creator-promo-kit/shorts-webaudio-sfx-scheduler.ts) |
+| **7** | **결정론적 Remotion 숏폼** | 편집기 미리보기와 로컬 Remotion CLI가 같은 `drawPromoFrame()` 소스를 공유해 서버 렌더비 ₩0 | [`promo-remotion.ts`](../../apps/web/src/domains/creator/promo/promo-remotion.ts) |
 | **8** | **Chrome WebHID 직결 & 차세대 웹 플랫폼 27종** | 드라이버 매퍼 없이 TourBox, Wacom EKR, Xencelabs USB/BT HID에 바로 연결. `document.prerendering` 잠금 가드를 둔 Speculation Rules, Compute Pressure, EyeDropper, Document PiP 통합 | [`studio-webhid-left-hand-device.ts`](../../apps/web/src/domains/creator/drawing/studio-webhid-left-hand-device.ts), [`nextgen-web-capabilities.ts`](../../apps/web/src/shared/lib/web-platform-capabilities.ts) |
 
 ---

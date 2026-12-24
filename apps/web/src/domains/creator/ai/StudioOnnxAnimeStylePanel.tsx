@@ -1,6 +1,3 @@
-import {
-  translateCurrentStaticSourceText,
-} from "@/shared/lib/i18n-bilingual-copy";
 // 애니풍 변환 패널 — 사진·스케치·기존 컷을 애니메이션 화풍으로 바꾸는 자리.
 // 두 경로가 모두 실제 변환이다(필터 흉내 없음):
 // ① 기기 변환 — AnimeGANv2(MIT) ONNX를 브라우저에서 직접 추론. 키도
@@ -17,6 +14,8 @@ import { Cloud, Loader2, Palette, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { causeText } from "../workspace/cause-text";
+import { hasOwnModelWeights } from "../wasm64/own-model-weights";
 import type { StudioAnimeganStyleKind } from "../wasm64/onnx-animegan";
 import {
   WEBTOON_STYLE_PURPOSES,
@@ -25,20 +24,23 @@ import {
 
 import { cn } from "@/shared/lib/utils";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-const T = (ko: string) => translateCurrentStaticSourceText(
-  "domains.creator.ai.StudioOnnxAnimeStylePanel",
-  "ko",
-  ko,
-);
-
+/** 풍경 화풍의 모델은 앱에 없어서, 직접 준비한 가중치가 있을 때만 고를 수 있다. */
 const STYLE_OPTIONS: readonly {
   readonly kind: StudioAnimeganStyleKind;
-  readonly label: string;
+  readonly label: readonly [ko: string, en: string];
 }[] = [
-  { kind: "paprika", label: "풍경·컷 전반" },
-  { kind: "face-paint", label: "인물 중심" },
+  { kind: "paprika", label: ["풍경·컷 전반", "Scenery and panels"] },
+  { kind: "face-paint", label: ["인물 중심", "People"] },
 ];
+
+const PURPOSES_EN: Readonly<Record<WebtoonStylePurposeId, string>> = {
+  episode: "Episode panels",
+  "sd-sticker": "Chibi stickers",
+  figure: "Collectible figure",
+  sketch: "Storyboard sketch",
+};
 
 type BusyRoute = "device" | "cloud" | null;
 
@@ -52,8 +54,8 @@ export function StudioOnnxAnimeStylePanel({
   cloudConfigured: boolean;
   onResult: (dataUrl: string) => void;
 }) {
-  // 기본 번들에 가중치가 남은 인물 화풍을 기본으로 고른다. paprika 기본 가중치는 권리 문제로 번들에서 빠져, 직접 준비한
-  // 가중치(BYO)를 등록하지 않으면 기기 변환이 실패한다(studio-onnx-runtime-assets).
+  const bt = useBilingual("studio.animeStyle");
+  const styles = STYLE_OPTIONS.filter((option) => option.kind !== "paprika" || hasOwnModelWeights("animegan2-paprika"));
   const [kind, setKind] = useState<StudioAnimeganStyleKind>("face-paint");
   const [purpose, setPurpose] = useState<WebtoonStylePurposeId>("episode");
   const [busy, setBusy] = useState<BusyRoute>(null);
@@ -89,13 +91,9 @@ export function StudioOnnxAnimeStylePanel({
     } catch (cause) {
       if (abortRef.current !== controller) return;
       if (cause instanceof Error && cause.name === "AbortError") {
-        setError(T("변환을 취소했어요."));
+        setError(bt("변환을 취소했어요.", "Conversion canceled."));
       } else {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : T("기기 변환에 실패했어요."),
-        );
+        setError(causeText(cause, bt("기기 변환에 실패했어요.", "Couldn't convert it on this device. Try a smaller image, and check your connection, since the model is downloaded the first time.")));
       }
     } finally {
       if (abortRef.current === controller) {
@@ -122,7 +120,7 @@ export function StudioOnnxAnimeStylePanel({
       });
       if (abortRef.current !== controller) return;
       if (controller.signal.aborted) {
-        setError(T("변환을 취소했어요."));
+        setError(bt("변환을 취소했어요.", "Conversion canceled."));
         return;
       }
       if (result.ok) {
@@ -134,13 +132,9 @@ export function StudioOnnxAnimeStylePanel({
     } catch (cause) {
       if (abortRef.current !== controller) return;
       if (cause instanceof Error && cause.name === "AbortError") {
-        setError(T("변환을 취소했어요."));
+        setError(bt("변환을 취소했어요.", "Conversion canceled."));
       } else {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : T("AI 변환에 실패했어요."),
-        );
+        setError(causeText(cause, bt("AI 변환에 실패했어요.", "The AI conversion failed. Try again in a moment.")));
       }
     } finally {
       if (abortRef.current === controller) {
@@ -157,27 +151,28 @@ export function StudioOnnxAnimeStylePanel({
     >
       <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <Palette size={14} className="text-accent" aria-hidden />
-        {T("애니풍 변환")} <StudioAiConnectionBadge kind="local" detail="기기 변환은 로컬 ONNX로 실행돼요. 클라우드 변환 버튼은 개인 키가 있을 때만 활성화돼요." /></div>
+        {bt("애니풍 변환", "Anime style")} <StudioAiConnectionBadge kind="local" detail={bt("기기 변환은 로컬 ONNX로 실행돼요. 클라우드 변환 버튼은 개인 키가 있을 때만 활성화돼요.", "Converting on this device needs no key. The AI button works only when you've added your own key.")} /></div>
 
       <p className="text-xs leading-relaxed text-fg-2">
-        {T("사진, 스케치, 컷을 애니메이션 화풍으로 바꿔요. 기기에서 바로 변환하면 원본이 밖으로 나가지 않아요.")}
+        {bt("사진, 스케치, 컷을 애니메이션 화풍으로 바꿔요. 기기에서 바로 변환하면 원본이 밖으로 나가지 않아요.", "Turns photos, sketches, and panels into an anime style. When you convert on this device, your image never leaves it.")}
+        {styles.length > 1 ? null : <>{" "}{bt("기기 변환은 인물에 맞는 화풍이에요. 풍경이나 컷 전체는 아래 AI 변환으로 해주세요.", "The style on this device is made for people. For scenery and whole panels, use the AI conversion below.")}</>}
       </p>
 
       {previewSrc && (
         <div className="overflow-hidden rounded-lg border border-line bg-card">
           <img
             src={previewSrc}
-            alt={T("애니풍 변환 결과 미리보기")}
+            alt={bt("애니풍 변환 결과 미리보기", "Preview of the anime style")}
             className="max-h-32 w-full object-contain"
           />
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="w-14 shrink-0 text-xs font-semibold text-fg-3">
-          {T("기기 스타일")}
+      {styles.length > 1 ? <div className="flex flex-wrap items-center gap-1">
+        <span className="min-w-14 shrink-0 text-xs font-semibold text-fg-3">
+          {bt("기기 스타일", "Style")}
         </span>
-        {STYLE_OPTIONS.map((option) => (
+        {styles.map((option) => (
           <button
             key={option.kind}
             type="button"
@@ -193,14 +188,14 @@ export function StudioOnnxAnimeStylePanel({
               "disabled:opacity-50",
             )}
           >
-            {T(option.label)}
+            {bt(option.label[0], option.label[1])}
           </button>
         ))}
-      </div>
+      </div> : null}
 
       <div className="flex flex-wrap items-center gap-1">
-        <span className="w-14 shrink-0 text-xs font-semibold text-fg-3">
-          {T("용도")}
+        <span className="min-w-14 shrink-0 text-xs font-semibold text-fg-3">
+          {bt("용도", "Use")}
         </span>
         {Object.values(WEBTOON_STYLE_PURPOSES).map((option) => (
           <button
@@ -218,7 +213,7 @@ export function StudioOnnxAnimeStylePanel({
               "disabled:opacity-50",
             )}
           >
-            {T(option.name)}
+            {bt(option.name, PURPOSES_EN[option.id])}
           </button>
         ))}
       </div>
@@ -237,7 +232,7 @@ export function StudioOnnxAnimeStylePanel({
           {busy === "device"
             ? <Loader2 size={14} className="animate-spin" aria-hidden />
             : <Palette size={14} aria-hidden />}
-          {busy === "device" ? T("변환하는 중…") : T("기기에서 애니풍으로 변환")}
+          {busy === "device" ? bt("변환하는 중…", "Converting…") : bt("기기에서 애니풍으로 변환", "Convert on this device")}
         </button>
         {busy === "device" && (
           <button
@@ -250,14 +245,14 @@ export function StudioOnnxAnimeStylePanel({
             )}
           >
             <X size={14} aria-hidden />
-            {T("취소")}
+            {bt("취소", "Cancel")}
           </button>
         )}
       </div>
 
       {purpose !== "episode" && (
         <p className="text-xs leading-relaxed text-fg-3">
-          {T("기기 변환은 본편용만 돼요. SD, 피규어, 스케치 용도는 아래 AI 변환으로 해주세요.")}
+          {bt("기기 변환은 본편용만 돼요. SD, 피규어, 스케치 용도는 아래 AI 변환으로 해주세요.", "On this device, only episode panels work. For chibi stickers, figures, and sketches, use the AI conversion below.")}
         </p>
       )}
 
@@ -278,7 +273,7 @@ export function StudioOnnxAnimeStylePanel({
           {busy === "cloud"
             ? <Loader2 size={14} className="animate-spin" aria-hidden />
             : <Cloud size={14} aria-hidden />}
-          {busy === "cloud" ? T("AI로 변환하는 중…") : T("AI로 고화질 변환")}
+          {busy === "cloud" ? bt("AI로 변환하는 중…", "Converting with AI…") : bt("AI로 고화질 변환", "Convert in high quality with AI")}
         </button>
         {busy === "cloud" && (
           <button
@@ -292,13 +287,13 @@ export function StudioOnnxAnimeStylePanel({
             )}
           >
             <X size={14} aria-hidden />
-            {T("취소")}
+            {bt("취소", "Cancel")}
           </button>
         )}
       </div>
       {!cloudConfigured && (
         <p className="text-xs leading-relaxed text-fg-3">
-          {T("AI 고화질 변환은 API 키를 등록하면 쓸 수 있어요. 키가 없어도 위 기기 변환은 그대로 돼요.")}
+          {bt("AI 고화질 변환은 API 키를 등록하면 쓸 수 있어요. 키가 없어도 위 기기 변환은 그대로 돼요.", "Add an API key to use the AI conversion. Converting on this device works without one.")}
         </p>
       )}
 
@@ -308,7 +303,7 @@ export function StudioOnnxAnimeStylePanel({
         </p>
       ) : (
         <p className="text-xs leading-relaxed text-fg-3">
-          {T("기기 변환은 512px로 줄여 변환한 뒤 원래 크기로 되돌려서 세밀한 선은 조금 뭉개질 수 있어요. 처음 한 번은 스타일 모델(약 8.7MB)을 내려받고, 기기에 따라 수십 초쯤 걸릴 수 있어요.")}
+          {bt("기기 변환은 512px로 줄여 변환한 뒤 원래 크기로 되돌려서 세밀한 선은 조금 뭉개질 수 있어요. 처음 한 번은 스타일 모델(약 8.7MB)을 내려받고, 기기에 따라 수십 초쯤 걸릴 수 있어요.", "It converts at 512px and scales back up, so fine lines can get a little soft. The first time, it downloads a style model (about 8.7 MB). It can take up to a minute.")}
         </p>
       )}
     </div>

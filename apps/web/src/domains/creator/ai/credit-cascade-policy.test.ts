@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { findJosaMarks } from "@/shared/lib/josa-mark-diagnostics";
+
 import {
   CREDIT_CASCADE_SERVICES,
   CREDIT_CASCADE_STORAGE_KEY,
@@ -66,6 +68,24 @@ describe("credit-cascade-policy — 3단계 실행 계획 및 추가 과금 차�
     expect(plan.activeModelId).toBe(CREDIT_CASCADE_SERVICES["google-gemini"].bestQualityModel);
     expect(plan.safetyCutoffPercent).toBe(90);
     expect(plan.nextFallbackLabelKo).toContain("Anthropic Claude");
+  });
+
+  it("다음 순서가 영문 이름이어도 안내에 두 벌 조사가 남지 않는다", () => {
+    const order: readonly CreditCascadeServiceId[] = ["google-gemini", "anthropic-claude"];
+    const state = createCreditCascadeState({ webGpu: detectBrowserWebGpuSupport(null), tier2Order: order });
+    const withOwnKey = createCreditCascadeState({
+      webGpu: detectBrowserWebGpuSupport(null), tier2Order: ["anthropic-claude", "google-gemini"],
+      tier1UserByok: {
+        configured: true, providerId: "openai", providerLabelKo: "OpenAI", modelId: "gpt", keyFingerprint: "sk-••••1",
+        endpointUrl: "https://api.openai.com/v1", isLocalEndpoint: false,
+      },
+    });
+    const advanced = advanceCascadeOnExhaustion(state, "google-gemini", "quota_exhausted", "2026-12-24T00:00:00.000Z");
+    const copies = [resolveThreeTierExecutionPlan(state).sublineKo, resolveThreeTierExecutionPlan(withOwnKey).sublineKo, advanced.transition.summaryKo];
+    for (const copy of copies) {
+      expect(copy).toMatch(/Claude.* 쪽으로/u);
+      expect(findJosaMarks(copy), copy).toEqual([]);
+    }
   });
 
   it("안전 차단선(90%)에 도달한 서비스는 exhausted 플래그가 없어도 추가 과금 방지를 위해 건너뛴다", () => {

@@ -4,7 +4,7 @@
  * 화면이 아닌 캔버스에는 늘 원본을 그린다. 내보내기, 섬네일, 색 뽑기의 결과는 줄여 둔 그림이 있든 없든 같다.
  */
 import { studioPlaneAreaOf } from "../canvas/studio-canvas-planes";
-import { isStudioRasterCapturing } from "./studio-raster-presentation-cache";
+import { isStudioRasterCapturing, isStudioRasterPreviewing } from "./studio-raster-presentation-cache";
 import {
   addStudioScreenPicture, isStudioScreenPictureCandidate, isStudioScreenPictureReady, noteStudioPictureNeed, readStudioPngSize, resizeStudioScreenPicture,
   STUDIO_PICTURE_DENSITY, STUDIO_PICTURE_SLACK, studioScreenPictureSheets, type StudioPictureArea, type StudioPictureSheet, type StudioScreenPictureUser,
@@ -47,12 +47,15 @@ export const studioImageNodeProps = (picture: StudioScreenPictureOnNode | undefi
 
 /** 화면의 화소 비율로 보는 최대. 비율이 3인 휴대폰도 페이지를 줄여서 보므로 충분하다. */
 const MAX_SCREEN_RATIO = 2;
+/** 미리보기에서 바탕이 모자라도 참는 배수. 뜬 그림은 놓일 자리보다 촘촘해서 이만큼은 눈에 띄지 않는다. */
+const PREVIEW_SLACK = 1.4;
 
 /**
  * 사람이 보는 캔버스인지. 묶음을 합치는 장은 레이어의 캔버스에 매달려 있고, 묶음의 캐시는 만드는 동안 표시가 붙는다. 둘 다 아니면 출력용이다.
  */
-function surfaceOf({ canvas }: Context, shape: Shape): "screen" | "cache" | "output" {
+function surfaceOf({ canvas }: Context, shape: Shape): "screen" | "cache" | "preview" | "output" {
   if (isStudioRasterCapturing()) return "output";
+  if (isStudioRasterPreviewing()) return "preview";
   for (let node: Node | null = shape; node; node = node.getParent()) if (node._isUnderCache) return "cache";
   let sheet: Canvas | undefined = shape.getLayer()?.getCanvas();
   while (sheet && sheet !== canvas) sheet = Reflect.get(sheet, "_isolationCanvas") as Canvas | undefined;
@@ -155,10 +158,10 @@ export function createStudioScreenPicture(src: string): StudioScreenPicture | nu
       const [scaleX, scaleY] = [width / size.width, height / size.height];
       /** 놓인 자리를 꼭 채우는 비율. */
       const least = Math.max(Math.hypot(matrix.a, matrix.b) * scaleX, Math.hypot(matrix.c, matrix.d) * scaleY);
-      // 캐시는 만든 뒤에 오래 쓴다. 바탕으로 조금이라도 모자라면 원본을 담는다.
-      if (surface === "cache") {
+      // 캐시는 만든 뒤에 오래 쓰고, 미리보기는 한 번 떠서 그대로 둔다. 바탕으로 모자라면 원본을 담는다.
+      if (surface === "cache" || surface === "preview") {
         noteStudioPictureNeed(user, null);
-        if (least <= base.share) paint(context, base, scaleX, scaleY);
+        if (least <= base.share * (surface === "preview" ? PREVIEW_SLACK : 1)) paint(context, base, scaleX, scaleY);
         else drawOriginal();
         return;
       }

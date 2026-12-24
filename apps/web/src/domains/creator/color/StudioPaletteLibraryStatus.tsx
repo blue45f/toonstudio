@@ -1,4 +1,5 @@
 import { frozenStatusText } from "../studio-library-export-status-i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function StudioPaletteLibraryPlaceholder({ loading }: { readonly loading: boolean }) {
   return (
@@ -15,12 +16,11 @@ export function StudioPaletteLibraryPlaceholder({ loading }: { readonly loading:
 }
 
 export function StudioPaletteLibrarySearchEmpty({ onReset }: { readonly onReset: () => void }) {
+  const bt = useBilingual("studio.paletteLibrary");
   return (
     <p className="px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
-      검색 결과가 없어요.{" "}
-      <button type="button" onClick={onReset} className="font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11">
-        검색 초기화
-      </button>
+      {bt("검색 결과가 없어요.", "No palettes found.")}{" "}
+      <button type="button" onClick={onReset} className="font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11">{bt("검색 초기화", "Clear the search")}</button>
     </p>
   );
 }

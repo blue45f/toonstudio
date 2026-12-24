@@ -43,6 +43,7 @@ export const STUDIO_CRDT_STROKE_JSON_KEYS = [
 ] as const;
 export const STUDIO_CRDT_STROKE_OPTIONAL_STRING_LIMITS = {
   fill: 512,
+  fillRule: 512,
   brush: 512,
   blendMode: 512,
   brushCatalogId: 160,

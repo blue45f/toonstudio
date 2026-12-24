@@ -4,7 +4,7 @@ import {
 } from "../brush/studio-drawing-assist-document";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { uid } from "../workspace/studio-id";
-import { createCanvasImageElement } from "../studio-image-placement";
+import { placeStudioBg3dImage, type StudioBg3dInsertion } from "./studio-bg3d-cut-placement";
 import { isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import {
   ensureStudioLinked3dRenderShot,
@@ -100,6 +100,7 @@ export function planStudioBg3dMergedComposite(input: {
   readonly allocatedBundleId: string;
   readonly allocatedGroupId: string;
   readonly magicMaskMessage: string;
+  readonly insertion?: StudioBg3dInsertion | undefined;
 }): StudioBg3dLtApplyFailure | StudioBg3dLtLayerPlanFailure | StudioBg3dMergedCompositePlanSuccess {
   const {
     result,
@@ -115,14 +116,7 @@ export function planStudioBg3dMergedComposite(input: {
   } = input;
   if (result.magicFilterMask) return { ok: false, message: magicMaskMessage };
 
-  const mergedImage = createCanvasImageElement({
-    id: newElementId,
-    src: result.compositePngDataUrl,
-    canvasWidth,
-    canvasHeight,
-    sourceWidth: result.width,
-    sourceHeight: result.height,
-  });
+  const mergedImage = placeStudioBg3dImage({ id: newElementId, src: result.compositePngDataUrl, canvasWidth, canvasHeight }, result, input.insertion, elements);
   // A realtime room still stores one raster, but it must remain a complete LT bundle rather than
   // carrying only bg3dLtBundleId. Reusing the ordinary bundle planner also makes a transition from
   // separated LT atomic: every stale sibling disappears, the canonical scene moves to exactly one
@@ -144,6 +138,7 @@ export function planStudioBg3dMergedComposite(input: {
       groupId: allocatedGroupId,
       elementIds: { "main-line": newElementId },
     },
+    insertAt: input.insertion?.at,
     newElementTemplate: {
       ...mergedImage,
       name: "3D LT 배경 · 병합",
@@ -196,6 +191,7 @@ export function planStudioBg3dRealtimeMergedApply(input: {
   readonly allocatedBundleId: string;
   readonly allocatedGroupId: string;
   readonly dccSource: StudioShared3dStageDccSource | null;
+  readonly insertion?: StudioBg3dInsertion | undefined;
 }): StudioBg3dLtApplyFailure | StudioBg3dLtLayerPlanFailure | StudioBg3dLtSharedVisibilityApplyFailure | StudioBg3dRealtimeMergedApplyPlanSuccess {
   const merged = planStudioBg3dMergedComposite({
     result: input.result,
@@ -207,6 +203,7 @@ export function planStudioBg3dRealtimeMergedApply(input: {
     newElementId: input.newElementId,
     allocatedBundleId: input.allocatedBundleId,
     allocatedGroupId: input.allocatedGroupId,
+    insertion: input.insertion,
     magicMaskMessage: "매직 레이어 마스크는 분리된 컬러·톤 레이어가 있어야 만들 수 있어요. 실시간 공동 편집에서는 매직 레이어를 끄고 다시 추가해 주세요.",
   });
   if (!merged.ok) return merged;

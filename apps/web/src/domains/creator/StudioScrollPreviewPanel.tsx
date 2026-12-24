@@ -3,8 +3,8 @@
  *
  * StudioStoryboardGridPanel과 같은 전체화면 오버레이 뼈대(role="dialog"/aria-modal, Esc·스크림
  * 클릭으로 닫힘)를 재사용하되, 격자가 아니라 좁은 고정 폭 컬럼에 전체 페이지를 세로로 이어 붙여
- * "실제 독자가 읽는 화면비"를 시뮬레이션한다. 페이지 렌더는 StudioPageThumbnail(SVG 프록시)을
- * 그대로 재사용한다 — 새 렌더 스위치문을 다시 만들지 않는다.
+ * "실제 독자가 읽는 화면비"를 시뮬레이션한다. 글이 읽히는지를 보는 화면이라 페이지는 어림하지 않고
+ * StudioPagePicture 가 캔버스와 같은 노드로 그린다 — 새 렌더 스위치문을 다시 만들지 않는다.
  *
  * "웹툰 연합 스크롤" 다운로드(handleDownloadAll, 파일 내보내기)·스토리보드 그리드(격자 비교)와는
  * 목적이 다르다 — 이 패널은 다운로드 없이 에디터 안에서 즉시 "가독성/컷 간 호흡"을 확인하는
@@ -15,7 +15,7 @@
  *
  * 각 페이지 <section> 에 style={{aspectRatio}} 를 직접 주는 이유: canvasH 는 페이지마다 달라
  * Tailwind 의 정적 클래스 스캔으로는 표현할 수 없는 값이라(런타임 임의값), 인라인 style 로 줘야
- * 안전하다. StudioPageThumbnail 자신에는 h-full/w-full(고정 클래스, Tailwind 가 정상 생성)만
+ * 안전하다. StudioPagePicture 자신에는 h-full/w-full(고정 클래스, Tailwind 가 정상 생성)만
  * 넘겨 그 section 의 aspect-ratio 로 확정된 박스를 레터박스 없이 정확히 채우게 한다.
  */
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
@@ -40,7 +40,7 @@ import {
   type StudioScrollRhythmInsightSeverity,
 } from "./studio-scroll-rhythm";
 import { StudioMobileScrollCutRhythmSection } from "./reader-preview/StudioMobileScrollCutRhythmSection";
-import { StudioPageThumbnail } from "./StudioPageThumbnails";
+import { StudioPagePicture, type StudioPagePictureProps } from "./reader-preview/page-picture/StudioPagePicture";
 
 import type { ThumbPageLike } from "./studio-page-thumbs";
 
@@ -68,6 +68,10 @@ export interface StudioScrollPreviewPanelProps {
   /** composeThumbPage(master, p)가 이미 적용된 상태로 호출측(StudioPage)이 전달 — 이 패널은
    *  DocumentMaster 타입을 몰라도 된다(StudioStoryboardGridPanel과 동일 계약). */
   pages: ScrollPreviewPage[];
+  /** 공통 요소를 합치기 전의 `pages`. 페이지 그림이 공통 요소를 캔버스처럼 아래에 따로 깔 때 쓴다. */
+  sourcePages?: readonly Pick<ScrollPreviewPage, "elements">[];
+  /** 말풍선과 컷의 기본 모양. */
+  theme?: StudioPagePictureProps["theme"];
   /** 현재 편집 중인 페이지 — 열릴 때 그 페이지 위치로 자동 스크롤한다. */
   currentPageId: string;
   /** 페이지 클릭 시 그 페이지로 점프 + 패널 닫기. 생략하면 클릭 핸들러 자체가 붙지 않는다
@@ -236,6 +240,8 @@ export function StudioScrollPreviewPanel({
   open,
   onClose,
   pages,
+  sourcePages,
+  theme,
   currentPageId,
   onSelectPage,
   onOpenFeedbackPin,
@@ -551,7 +557,7 @@ export function StudioScrollPreviewPanel({
                         className="w-full overflow-hidden rounded-lg shadow-sm"
                         style={{ aspectRatio: `${studioPageCanvasWidth(page)} / ${canvasH}` }}
                       >
-                        <StudioPageThumbnail page={page} className="h-full w-full rounded-none border-0" />
+                        <StudioPagePicture page={page} ownElementCount={sourcePages?.[index]?.elements.length} theme={theme} className="h-full w-full" />
                       </section>
                       <span
                         aria-hidden

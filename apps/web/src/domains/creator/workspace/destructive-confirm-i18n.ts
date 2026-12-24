@@ -24,6 +24,7 @@ export const { useText: useDestructiveConfirmText, textNow: destructiveConfirmTe
   refused: "{title} 작업을 적용하지 못했어요. 문서가 잠겼거나 저장 중일 수 있어요.",
   failed: "{title} 중에 오류가 났어요.",
   failedBecause: "{title} 중에 오류가 났어요: {reason}",
+  unknownError: "알 수 없는 오류",
   undo: "실행 취소",
   close: "닫기",
 }, {
@@ -49,6 +50,7 @@ export const { useText: useDestructiveConfirmText, textNow: destructiveConfirmTe
   refused: "“{title}” was not applied. The document may be locked or still saving.",
   failed: "“{title}” stopped because of an error.",
   failedBecause: "“{title}” stopped because of an error: {reason}",
+  unknownError: "Unknown error",
   undo: "Undo",
   close: "Close",
 });

@@ -12,6 +12,7 @@ import { uid } from "../../workspace/studio-id";
 import { resolveStudioToolbarGroup } from "../../studio-menu-session-model";
 import { loadStudioCaptureReadinessRuntime } from "../../studio-page-lazy-ui";
 import { pageDisplayName } from "../../studio-page-meta";
+import { countStudioPublicationDrafts, exportWithStudioDraftChoice, assertStudioDraftExportScope, withStudioDraftProjectionChoice, type StudioDraftExportScope } from "../../export/studio-draft-export";
 import { runStudioPageSavePipeline } from "../../studio-page-save-pipeline";
 import {
   type SelectionFrame, type SelectionToolKind, beginPolyLassoSession, beginSelectionDrag,
@@ -194,7 +195,9 @@ export function useDocumentAndLayerToolsSlice({
     if (!editing?.pendingText) endLiveResourceEdit();
   }
 
-  async function captureReadyStageForPage(page: PageState, onReady?: (page: PageState) => void, wait?: StudioCaptureWaitOptions): Promise<Konva.Stage> { const captureGeneration = studioRevisionProjectGenerationRef.current;
+  async function captureReadyStageForPage(page: PageState, onReady?: (page: PageState) => void, wait?: StudioCaptureWaitOptions): Promise<Konva.Stage> {
+    assertStudioDraftExportScope(wait?.draftScope);
+    const captureGeneration = studioRevisionProjectGenerationRef.current;
     if (!ensureSharedDocumentAvailableForExport()) {
       throw new Error(hostErrorText("studio.hostError.sharedDocRequiredCapture", "공동 문서를 불러온 뒤 캡처할 수 있어요."));
     }
@@ -263,6 +266,8 @@ export function useDocumentAndLayerToolsSlice({
   // 이관됐고, 이 선언은 호출 시점 렌더 바인딩을 deps 로 흘리는 얇은 지점만 유지한다
   // (함수 선언 hoisting 으로 상단 handleSaveRef 배선이 그대로 동작한다).
   async function handleSave(status: "published" | "draft", options?: { preserveEditor?: boolean }) {
+    // 다른 출력이 화면만 바꾸는 동안 저장을 시작하지 않는다.
+    try { assertStudioDraftExportScope(); } catch (error) { setError(error instanceof Error ? error.message : String(error)); return; }
     // 화면에 보이는 색이 빠진 채 저장되지 않게, 적용하지 않은 채우기를 먼저 넣는다.
     flushSync(() => settleAdvancedFillRef.current(false));
     const localProjectContext = localStudioProjectForSave();
@@ -284,7 +289,27 @@ export function useDocumentAndLayerToolsSlice({
       openLocalStudioFormalSave();
       return;
     }
-    await runStudioPageSavePipeline(status, {
+    // 공개된 작품의 그림과 독자용 원본 정책은 같은 저장 스냅샷/선택으로 만든다.
+    let previousProjection: import("@toonstudio/contracts/studio-public-draft-projection").StudioPublicDraftProjection | null;
+    try {
+      const { readStudioPublicDraftProjection } = await import("@toonstudio/contracts/studio-public-draft-projection");
+      if (!editorMountedRef.current || currentStudioDocumentScopeRef.current.authScopeKey !== studioAuthUserId
+        || currentStudioDocumentScopeRef.current.workId !== workId) return;
+      assertStudioDraftExportScope();
+      previousProjection = readStudioPublicDraftProjection(sharedDocument?.document.doc ?? loadedWork?.doc);
+    } catch (error) { setError(error instanceof Error ? error.message : String(error)); return; }
+    const readersSee = status === "published" ? "publish"
+      : sharedDocument?.document.status === "published" || loadedWork?.status === "published" ? "live" : null;
+    const run = (draftScope?: StudioDraftExportScope) => runStudioPageSavePipeline(status, {
+      draftScope,
+      ...(readersSee ? { askAboutDrafts: async (saved: readonly PageState[], save: (scope: StudioDraftExportScope) => Promise<void>) => {
+        try {
+          const count = countStudioPublicationDrafts(saved, master.elements);
+          if (count === 0) await withStudioDraftProjectionChoice(previousProjection?.choice ?? "include", save);
+          else await exportWithStudioDraftChoice(count, save, readersSee, sharedDocument && sharedDocument.role !== "owner" ? previousProjection?.choice : undefined);
+        }
+        catch (error) { if (error instanceof DOMException && error.name === "AbortError") setError(error.message); else throw error; }
+      } } : {}),
       studioAuthUserId, workId, remixId, sourceProjectId: studioRoute.projectId, sourceDocumentId: studioRoute.documentId, loggedIn, autosaveKey,
       linkedTitleId, linkedSeriesId, linkedChallengeId, location,
       navigate: studioReviewCaptureSaveNavigation(navigate, workId, options?.preserveEditor),
@@ -296,14 +321,15 @@ export function useDocumentAndLayerToolsSlice({
       studioCrdtAuthoritativeSaveBarrierRef, studioCrdtSceneRuntimeRef,
       studioCrdtDocumentRef, sharedDocumentSaveAbortRef, ownerDetailAbortRef,
       setSharedDocumentNotice, setFxPanelOpen,
-      pages, pagesHistoryRef, pagesHiRef, master, currentPageId, setCurrentPageId,
+      pages, pagesHistoryRef, pagesHiRef, master, getCurrentMaster: () => captureCommitRef.current.master, currentPageId, setCurrentPageId,
       masterEditMode, setMasterEditMode, pendingStrokeCommitsRef,
       flushPendingStrokeCommitsRef, publishProfile, publishAiUsage,
       publishAiDisclosure, publishCompliance, effectivePublishPackageSettings,
       publishPackageCredits, publishComplianceResult, collectPublishPreflightProvenance,
       buildPublishPreflightInput, setPageReviewOpen, setPublishPreflightOpen,
       openWorkMetadataStep, clearPendingSaveIntent: () => setPendingSaveIntent(null),
-      captureReadyStageForPage, preserveStudioViewBeforeCapture, hideStrokeGuide,
+      captureReadyStageForPage: (page, scope, onReady) => captureReadyStageForPage(page,
+        (readyPage) => onReady?.(readyPage, captureCommitRef.current.master), { draftScope: scope }), preserveStudioViewBeforeCapture, hideStrokeGuide,
       setIsExporting, setSelectedId, effScale, title, description, tagsText,
       characterBible, writerRoom, aiProvenance, scenarioImageReferenceDocument,
       studioComments, releaseSchedule, publicationAnalytics, referenceBoard,
@@ -313,6 +339,13 @@ export function useDocumentAndLayerToolsSlice({
       studioRevisionProjectGenerationRef, studioLifecycleDurablePendingFingerprintRef,
       setSaving, setError,
     });
+    try {
+      if (readersSee) await run();
+      else await withStudioDraftProjectionChoice(previousProjection?.choice ?? "include", run);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") setError(error.message);
+      else throw error;
+    }
   }
 
   function continuePendingSaveIntent() {

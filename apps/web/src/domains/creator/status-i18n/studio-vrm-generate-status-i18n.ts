@@ -40,7 +40,7 @@ registerI18nLocaleEntries("ko", {
   "studio.vrmGenerateStatus.customExpressionNameEmpty": "이름에는 글자나 숫자가 하나 이상 있어야 해요.",
   "studio.vrmGenerateStatus.customExpressionNameTooLong": "이름은 {max}자까지 쓸 수 있어요.",
   "studio.vrmGenerateStatus.customExpressionNameInvalid": "이름에는 글자·숫자·공백과 _ - . 만 쓸 수 있어요.",
-  "studio.vrmGenerateStatus.customExpressionNameReserved": "{name}은(는) VRM 기본 표정 이름이라 쓸 수 없어요.",
+  "studio.vrmGenerateStatus.customExpressionNameReserved": "{name} 이름은 VRM 기본 표정이라 쓸 수 없어요.",
   "studio.vrmGenerateStatus.customExpressionNameDuplicate": "다른 커스텀 표정이 이미 {name} 이름을 쓰고 있어요.",
 });
 

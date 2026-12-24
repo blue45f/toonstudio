@@ -53,7 +53,6 @@ describe("StudioTemplateHandoffHost", () => {
         design: {
           template: expect.objectContaining({ id: "template:webtoon-four-panel" }),
           values: expect.any(Object),
-          slides: expect.any(Array),
         },
       });
 

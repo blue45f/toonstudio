@@ -5,7 +5,7 @@ import {
   type SVGProps,
 } from "react";
 
-import { STUDIO_PALETTES } from "../color/color-palettes";
+import { STUDIO_PALETTES } from "../color/color-palettes"; import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import { StudioColorVisionHintPreview } from "./StudioColorVisionHintPreview";
 import {
@@ -600,7 +600,7 @@ function ColorPalettePreview({
               fontWeight="800"
               textAnchor="middle"
             >
-              {primaryColor ? "주" : "보조"}
+              {primaryColor ? translateBilingualPair("studio.toolHintPicture", "주", "Main") : translateBilingualPair("studio.toolHintPicture", "보조", "2nd")}
             </text>
           </>
         )}
@@ -629,7 +629,7 @@ function ColorPalettePreview({
     <g data-preview-operation={operation}>
       {paletteFamily ? (
         <>
-          {["인물", "배경", "무드"].map((label, index) => (
+          {[translateBilingualPair("studio.toolHintPicture", "인물", "People"), translateBilingualPair("studio.toolHintPicture", "배경", "Scenery"), translateBilingualPair("studio.toolHintPicture", "무드", "Mood")].map((label, index) => (
             <g key={label} transform={`translate(${45 + index * 48} 22)`}>
               <rect
                 width="42"
@@ -1101,7 +1101,7 @@ function TextPreview({ animate, clipId }: { animate: boolean; clipId: string }):
           fontSize="29"
           fontWeight="750"
         >
-          웹툰
+          {translateBilingualPair("studio.toolHintPicture", "웹툰", "Toon")}
         </text>
         <path d="M52 69h78" stroke={COLOR.accent} strokeLinecap="round" strokeWidth="2" />
       </g>

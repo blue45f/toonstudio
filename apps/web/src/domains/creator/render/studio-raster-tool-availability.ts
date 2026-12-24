@@ -8,6 +8,8 @@
  * resolve the same entry/apply gates and render a consistent reason + recovery action.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const STUDIO_RASTER_TOOL_IDS = [
   "paint-bucket",
   "filter",
@@ -374,7 +376,7 @@ function resolveEntryGate(
     return blocked(
       visibleRasterCount > 1
         ? `${tool.label}에 사용할 이미지 레이어를 선택하세요.`
-        : `${tool.label}은 이미지 레이어가 필요해요. 이미지를 추가하거나 가져오세요.`,
+        : resolveJosa`${tool.label}은(는) 이미지 레이어가 필요해요. 이미지를 추가하거나 가져오세요.`,
       visibleRasterCount > 1
         ? action("select-raster-layer", "이미지 레이어 선택", "read-only")
         : action("add-or-import-content", "이미지 추가", "document-setting"),

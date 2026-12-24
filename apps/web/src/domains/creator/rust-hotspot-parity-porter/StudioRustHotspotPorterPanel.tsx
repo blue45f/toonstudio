@@ -15,6 +15,7 @@ import {
 import { useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   PORTER_PIPELINE_STAGES, TOP_5PCT_HOTSPOT_TARGETS,
@@ -233,7 +234,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
     copyRequest.current += 1;
     const target = getHotspotTarget(hotspotId);
     setSelectedId(hotspotId);
-    setStatusMessage(pick(`핫스팟 대상을 '${target.shortLabelKo}'로 바꿨어요.`, `Switched active hotspot to '${target.shortLabelEn}'.`));
+    setStatusMessage(pick(resolveJosa`핫스팟 대상을 '${target.shortLabelKo}'(으)로 바꿨어요.`, `Switched active hotspot to '${target.shortLabelEn}'.`));
   };
 
   const handleStageAction = (stageId: PorterPipelineStage): void => {

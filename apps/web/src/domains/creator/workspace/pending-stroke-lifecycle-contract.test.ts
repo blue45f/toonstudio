@@ -70,13 +70,17 @@ describe("pending stroke lifecycle source contract", () => {
 
     expect(flushIndex).toBeGreaterThanOrEqual(0);
     expect(lockIndex).toBeGreaterThan(flushIndex);
-    expect(handleSave).toContain("const savePages = saveHistory[saveHistoryIndex] ?? pages");
-    expect(handleSave).toMatch(
-      /const serverSavePages = projectStudioFilterMaskPagesForServerSave\(\s+savePages,/u
-    );
-    expect(handleSave).toContain("for (const page of savePages)");
+    const snapshotIndex = handleSave.indexOf("prepareStudioSaveSnapshot(deps)");
+    expect(snapshotIndex).toBeGreaterThan(flushIndex);
+    expect(lockIndex).toBeGreaterThan(snapshotIndex);
+    expect(handleSave).toContain("await captureStudioSavePublicationSnapshot(snapshot, deps, status,");
     expect(handleSave).toContain("pagesList: serverSavePages");
-    expect(handleSave).not.toContain("for (const page of pages)");
+    const capture = readFileSync(new URL("../export/studio-save-publication-boundary.ts", import.meta.url), "utf8");
+    expect(capture).toContain("pages: history[historyIndex] ?? deps.pages");
+    expect(capture).toContain("const serverSavePages = projectStudioFilterMaskPagesForServerSave(snapshot.pages,");
+    expect(capture).toContain("for (const page of snapshot.pages)");
+    expect(capture).toContain("await deps.captureReadyStageForPage(page, deps.draftScope,");
+    expect(capture).not.toContain("for (const page of deps.pages)");
   });
 
   it("같은 task의 연속 commit은 render closure 대신 ref history를 전진시킨다", () => {

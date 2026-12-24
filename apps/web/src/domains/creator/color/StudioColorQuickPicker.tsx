@@ -13,6 +13,8 @@ import {
   type HsvColor,
 } from "../studio-color-harmony-engine";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioColorQuickPickerProps {
   readonly value: string;
   readonly onPreview: (hex: string) => void;
@@ -142,6 +144,7 @@ export function StudioColorQuickPicker({
     publish({ ...hsv, s: saturation, v: brightness }, true);
   };
 
+  const bt = useBilingual("studio.colorPicker");
   const pureHue = `hsl(${hsv.h} 100% 50%)`;
 
   return (
@@ -150,11 +153,11 @@ export function StudioColorQuickPicker({
         ref={svRef}
         type="button"
         role="slider"
-        aria-label="채도와 명도"
+        aria-label={bt("채도와 명도", "Saturation and brightness")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(hsv.v)}
-        aria-valuetext={`채도 ${Math.round(hsv.s)}%, 명도 ${Math.round(hsv.v)}%`}
+        aria-valuetext={formatI18nTemplate(bt("채도 {s}%, 명도 {v}%", "Saturation {s}%, brightness {v}%"), { s: Math.round(hsv.s), v: Math.round(hsv.v) })}
         onPointerDown={(event) => {
           if (event.button !== 0 || svDragRef.current || hueDragRef.current) return;
           svDragRef.current = { pointerId: event.pointerId, hsv: { ...hsvRef.current }, hex: latestHexRef.current };
@@ -190,7 +193,7 @@ export function StudioColorQuickPicker({
 
       <div className="space-y-1">
         <div className="flex items-center justify-between text-xs font-medium text-fg-3">
-          <span>색조</span>
+          <span>{bt("색조", "Hue")}</span>
           <span className="font-mono tabular-nums">H {Math.round(hsv.h)}° · S {Math.round(hsv.s)} · V {Math.round(hsv.v)}</span>
         </div>
         <input
@@ -199,7 +202,7 @@ export function StudioColorQuickPicker({
           max={359}
           step={1}
           value={Math.round(hsv.h)}
-          aria-label="빠른 색조"
+          aria-label={bt("빠른 색조", "Hue")}
           onPointerDown={(event) => {
             if (event.button !== 0 || svDragRef.current || hueDragRef.current) return;
             hueDragRef.current = { pointerId: event.pointerId, hsv: { ...hsvRef.current }, hex: latestHexRef.current };

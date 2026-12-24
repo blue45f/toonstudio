@@ -206,7 +206,7 @@ export function transitionStudioProductionJob(
 ): StudioProductionJob {
   const job = studioProductionJobSchema.parse(jobInput);
   if (!allowedTransitions[job.status].includes(status)) {
-    throw new Error(`작업 상태를 ${job.status}에서 ${status}(으)로 바꿀 수 없어요.`);
+    throw new Error(`작업 상태를 ${job.status}에서 ${status} 상태로 바꿀 수 없어요.`);
   }
   const terminal = status === "completed" || status === "failed" || status === "cancelled";
   return studioProductionJobSchema.parse({

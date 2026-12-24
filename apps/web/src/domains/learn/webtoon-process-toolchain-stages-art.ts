@@ -503,10 +503,10 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
         kind: "external",
       },
       {
-        name: { ko: "기기에서 채색", en: "On-Device Colorize" },
+        name: { ko: "자동 채색 힌트", en: "Auto Color Hints" },
         role: {
-          ko: "서버 없이 이 기기에서 바로 자동 채색하는 ONNX 기능 (에디터 안, 오프라인 가능)",
-          en: "ONNX auto-coloring that runs on this device, even offline (inside the editor)",
+          ko: "선 안쪽에 찍어 둔 색으로 그 영역을 채우는 기능 (에디터 안, 서버 없이 이 기기에서)",
+          en: "Fills the areas you dab with color, inside the lines (inside the editor, on this device)",
         },
         kind: "builtin",
       },

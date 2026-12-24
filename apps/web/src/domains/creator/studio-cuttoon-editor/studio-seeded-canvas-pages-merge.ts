@@ -2,6 +2,10 @@
  * 스토리 에디터·5-Lens 콘티 시드(`DialoguePageLike[]`)를 실제 열린 Konva 2D `PageState[]`로
  * 비파괴 병합·변환하는 순수 어댑터(실행취소 히스토리 `commitPages`와 100% 호환).
  */
+import { hasCustomBubbleShape } from "../lettering/studio-bubble-custom-shape";
+import { shrinksTextInOwnOutline, withScaledBubbleOutline } from "../lettering/studio-bubble-outline-scale";
+import { translateStudioElementBody } from "../workspace/element-translate";
+
 import type { DialogueElementLike, DialoguePageLike } from "../lettering/studio-dialogue-batch";
 import type { BubbleVariant } from "../studio-assets";
 import type {
@@ -252,10 +256,37 @@ function toKonvaElement(
   return null;
 }
 
+/** 도구가 옮긴 만큼만 옮긴다. 그림과 획의 나머지는 대사 도구가 다루지 않는 값이라 그대로 둔다. */
+function followMove<E extends El>(existing: E, updated: DialogueElementLike): E {
+  if (existing.type !== "draw") {
+    const { x = existing.x, y = existing.y } = updated;
+    return x === existing.x && y === existing.y ? existing : { ...existing, x, y };
+  }
+  const [fromX = 0, fromY = 0] = existing.points, [toX, toY] = updated.points ?? [];
+  if (toX === undefined || toY === undefined || updated.points?.length !== existing.points.length) return existing;
+  return translateStudioElementBody(existing, toX - fromX, toY - fromY);
+}
+
+const BOX_KEYS = ["x", "y", "width", "height"];
+const TAIL_KEYS = ["tail", "tailDirection", "tailXRatio", "tailHeight", "extraTails", "tailAnchorId", "tailAnchorPoint", "extraTailAnchorIds", "extraTailAnchorPoints"];
+
+/**
+ * 도구가 정한 상자와 꼬리를 직접 만든 테두리에 맞게 고친다. 옮긴 것은 따라가고, 글에 맞춰 키운 것은 테두리와 함께 커질 수 있을 때만 따른다.
+ * 테두리에는 꼬리까지 그려져 있다. 꼬리 값을 덮어쓰면 보이는 것은 그대로인데, 다음에 꼬리를 바꿀 때 그린 선이 잘린다.
+ */
+function insideOwnOutline(existing: BubbleEl, patch: Partial<BubbleEl>): Partial<BubbleEl> {
+  if (!hasCustomBubbleShape(existing.customShapePoints)) return patch;
+  const without = (...keys: readonly string[]): Partial<BubbleEl> => Object.fromEntries(Object.entries(patch).filter(([key]) => !keys.includes(key)));
+  const { width = existing.width, height = existing.height } = patch;
+  // 도구는 크기를 정수로 다듬는다. 1px이 안 되는 차이는 키운 것이 아니다.
+  if (Math.abs(width - existing.width) < 1 && Math.abs(height - existing.height) < 1) return without("width", "height", ...TAIL_KEYS);
+  if (shrinksTextInOwnOutline(existing)) return without(...BOX_KEYS, ...TAIL_KEYS);
+  return withScaledBubbleOutline(existing, without(...TAIL_KEYS)) as Partial<BubbleEl>;
+}
+
 function patchExistingElement(existing: El, updated: DialogueElementLike): El {
   if (existing.type === "bubble" && updated.type === "bubble") {
-    return {
-      ...existing,
+    return { ...existing, ...insideOwnOutline(existing, {
       ...(updated.variant !== undefined ? { variant: normalizeBubbleVariant(updated.variant) } : {}),
       ...(updated.text !== undefined ? { text: updated.text } : {}),
       ...(updated.x !== undefined ? { x: updated.x } : {}),
@@ -278,7 +309,7 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
       ...(updated.extraTailAnchorPoints !== undefined
         ? { extraTailAnchorPoints: updated.extraTailAnchorPoints.map((pt) => ({ ...pt })) }
         : {}),
-    };
+    }) };
   }
   if (existing.type === "text" && updated.type === "text") {
     return {
@@ -314,7 +345,8 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
   }
   if (existing.type === "draw" && updated.type === "draw" && updated.kind === "rect") {
     return {
-      ...existing,
+      ...followMove(existing, updated),
+      ...(updated.name !== undefined ? { name: updated.name } : {}),
       ...(updated.fill !== undefined ? { fill: updated.fill } : {}),
       ...(updated.gradient !== undefined ? { gradient: updated.gradient } : {}),
       ...(updated.opacity !== undefined ? { opacity: updated.opacity } : {}),
@@ -350,7 +382,7 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
       ...(updated.opacity !== undefined ? { opacity: updated.opacity } : {}),
     };
   }
-  return existing;
+  return existing.type === updated.type ? followMove(existing, updated) : existing;
 }
 
 function measureContentBottomY(elements: readonly El[]): number {
@@ -443,11 +475,14 @@ export function mergeSeededDialoguePagesIntoLiveCanvasPages(
       }
       for (const rem of newKineticByFrameId.values()) orderedElements.push(...rem);
       orderedElements.push(...appendedTail);
-      const bottomY = measureContentBottomY(orderedElements);
+      // 고치기 전부터 페이지 끝에 닿던 그림은 페이지만 한 색이나 바탕이라 세지 않는다. 그런 그림이 넘친 만큼은 도구가 정한 높이에 들어 있다.
+      const sheets = new Set(page.elements.filter((el) => el.type === "image" && measureContentBottomY([el]) >= page.canvasH - 2).map(({ id }) => id));
+      const bottomY = measureContentBottomY(orderedElements.filter(({ id }) => !sheets.has(id)));
       return {
         ...page,
         elements: orderedElements,
-        canvasH: Math.max(page.canvasH, match.canvasH ?? 0, bottomY + 120),
+        // 페이지 안에 다 들어 있으면 늘리지 않는다. 늘리면 페이지를 덮던 바탕 아래에 빈 띠가 생긴다.
+        canvasH: Math.max(page.canvasH, match.canvasH ?? 0, bottomY > page.canvasH ? bottomY + 120 : 0),
       };
     });
 

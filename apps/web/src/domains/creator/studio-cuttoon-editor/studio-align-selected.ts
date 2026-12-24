@@ -1,6 +1,6 @@
 // 선택 정렬/분배 — StudioPage 에서 추출. 팩토리가 아니라 순수 함수로, 호출 시점의
 // 렌더 값·헬퍼를 deps 로 주입해 추출 전과 동일한 클로저 의미를 유지한다.
-import { containingPanel, elBounds } from "../workspace/element-geometry";
+import { containingPanel, elBounds, visibleElBounds } from "../workspace/element-geometry";
 import { planAtomicSelectionTranslation } from "../workspace/group-selection";
 import { isEffectivelyLocked } from "../layer/layers";
 import { computeAlignDeltas, computeEqualGapDeltas, unionBounds } from "../selection/selection";
@@ -60,9 +60,11 @@ export function alignStudioSelection(mode: StudioAlignMode, deps: StudioAlignSel
       setError("그룹 내부 분배는 더블클릭으로 그룹에 들어간 뒤 자식들을 선택해 사용하세요.");
       return;
     }
-    const box = unionBounds(selectedEls.map((element) => elBounds(element)));
-    const centerX = box.x + box.w / 2;
-    const centerY = box.y + box.h / 2;
+    const box = unionBounds(selectedEls.map((element) => visibleElBounds(element)));
+    // 맞출 컷은 하나를 고를 때처럼 요소의 상자로 정한다.
+    const core = unionBounds(selectedEls.map((element) => elBounds(element)));
+    const centerX = core.x + core.w / 2;
+    const centerY = core.y + core.h / 2;
     const frame = elements.find(
       (element): element is FrameEl =>
         element.type === "frame" &&
@@ -121,7 +123,7 @@ export function alignStudioSelection(mode: StudioAlignMode, deps: StudioAlignSel
       return;
     }
 
-    const boundsList = selectedEls.map((el) => ({ el, b: elBounds(el) }));
+    const boundsList = selectedEls.map((el) => ({ el, b: visibleElBounds(el) }));
     const bounds = boundsList.map(({ b }) => b);
     // 인스펙터의 "등간격"은 중심점이 아니라 실제 객체 경계 사이의 시각적 간격을 뜻한다.
     // 크기가 다른 요소에서도 동일한 여백을 만들고 양 끝 객체는 고정한다.
@@ -147,7 +149,7 @@ export function alignStudioSelection(mode: StudioAlignMode, deps: StudioAlignSel
 
   if (!selected || isEffectivelyLocked(selected, groups)) return;
   if (mode === "distributeH" || mode === "distributeV") return;
-  const b = elBounds(selected);
+  const b = visibleElBounds(selected);
   const frame = containingPanel(selected, elements);
   const ox = frame ? frame.x : 0;
   const ow = frame ? frame.width : canvasW;
@@ -165,6 +167,6 @@ export function alignStudioSelection(mode: StudioAlignMode, deps: StudioAlignSel
   if (selected.type === "draw") {
     patchEl(selected.id, { points: selected.points.map((v, i) => v + (i % 2 === 0 ? dx : dy)) } as Partial<El>);
   } else {
-    patchEl(selected.id, { x: b.x + dx, y: b.y + dy } as Partial<El>);
+    patchEl(selected.id, { x: selected.x + dx, y: selected.y + dy } as Partial<El>);
   }
 }
