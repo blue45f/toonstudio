@@ -12,7 +12,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 
 import { StudioSplitWipeOverlay } from "../studio-cuttoon-editor/StudioSplitWipeOverlay";
 
@@ -190,26 +190,18 @@ export function StudioFilterCompareAndQuickBar({
   const [instantCacheMessage, setInstantCacheMessage] = useState<string | null>(null);
   const [proActionBusy, setProActionBusy] = useState(false);
 
-  const handleApplyInstantFilterCachePreview = () => {
-    const sample = new Uint8ClampedArray(16 * 16 * 4);
-    for (let i = 0; i < sample.length; i += 4) {
-      sample[i] = 178;
-      sample[i + 1] = 132;
-      sample[i + 2] = 96;
-      sample[i + 3] = 255;
-    }
-    applyInstantImageFiltersCached({
-      layerKey: `quick-${activeKind}`,
-      width: 16,
-      height: 16,
-      rgba: sample,
-      values: instantFilters,
-    });
+  // 이 창의 이미지는 열려 있는 동안 바뀌지 않는다. 창마다 다른 이름을 써서 다른 그림의 결과가 나오지 않게 한다.
+  const quickPreviewId = useId();
+  const handlePreviewQuickValues = async () => {
+    const { buffer: base } = await loadStudioFilterSourceOrSwatchRgba(imageSrc, 160, 108);
+    const { width, height } = base;
+    const data = applyInstantImageFiltersCached({ layerKey: `quick-${quickPreviewId}`, width, height, rgba: base.data, values: instantFilters });
+    paintRgbaSafe(brushPreviewCanvasRef.current, { width, height, data });
     const chosen = INSTANT_IMAGE_FILTER_SPECS.filter(({ key }) => instantFilters[key] !== DEFAULT_INSTANT_IMAGE_FILTERS[key])
       .map(({ key, labelKo, labelEn, unit }) => `${bt(labelKo, labelEn)} ${instantFilters[key]}${unit}`).join(" · ");
     setInstantCacheMessage(chosen === ""
       ? bt("바꾼 값이 없어요.", "No values changed.")
-      : say("고른 값: {values}. 그림은 바뀌지 않아요.", "Your values: {values}. Your art doesn't change.", { values: chosen }));
+      : say("고른 값: {values}. 작은 미리보기에만 보이고 그림은 바뀌지 않아요.", "Your values: {values}. They show only in the small preview. Your art doesn't change.", { values: chosen }));
   };
 
   const beforeCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -685,7 +677,7 @@ export function StudioFilterCompareAndQuickBar({
             aria-label={bt("부분 조정과 빛·질감 효과의 작은 미리보기", "Small preview of the brush and effects")}
             className={cn(
               "h-28 w-full rounded-lg border border-line bg-canvas object-contain",
-              !brushStatus && opticalLayers.length === 0 && "hidden",
+              !brushStatus && !instantCacheMessage && opticalLayers.length === 0 && "hidden",
             )}
           />
 
@@ -733,10 +725,10 @@ export function StudioFilterCompareAndQuickBar({
                 </button>
                 <button
                   type="button"
-                  onClick={handleApplyInstantFilterCachePreview}
+                  onClick={() => void handlePreviewQuickValues()}
                   className="min-h-11 rounded border border-accent/55 bg-accent-soft px-2.5 text-xs font-semibold text-accent"
                 >
-                  {bt("값 확인", "Check values")}
+                  {bt("미리보기로 확인", "Preview values")}
                 </button>
               </div>
             </div>

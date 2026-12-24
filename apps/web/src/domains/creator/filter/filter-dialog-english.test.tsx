@@ -192,13 +192,13 @@ describe("영어 화면의 필터 비교와 미리보기 도구", () => {
     await said(/All effects are off\./u);
   });
 
-  it("빠른 보정 값은 그림에 적용되지 않는다고 영어로 알린다", () => {
+  it("빠른 보정 값은 그림에 적용되지 않는다고 영어로 알린다", async () => {
     const container = open("gaussian-blur");
-    click("Check values");
-    expect(container.textContent).toContain("No values changed.");
+    click("Preview values");
+    await screen.findByText("No values changed.");
     fireEvent.change(screen.getByRole("slider", { name: "Contrast" }), { target: { value: "30" } });
-    click("Check values");
-    expect(container.textContent).toContain("Your values: Contrast 30%. Your art doesn't change.");
+    click("Preview values");
+    await screen.findByText("Your values: Contrast 30%. They show only in the small preview. Your art doesn't change.");
     expect(hangulOnScreen(container)).toEqual([]);
   });
 });
