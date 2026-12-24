@@ -140,10 +140,6 @@ export const StudioCanvasRulerBars = lazyRetry(
   () => import("./canvas/StudioCanvasRulerBars").then((mod) => ({ default: mod.StudioCanvasRulerBars })),
   "StudioCanvasRulerBars"
 );
-export const StudioPrintFrameLayer = lazyRetry(
-  () => import("./canvas/StudioPrintFrameLayer").then((mod) => ({ default: mod.StudioPrintFrameLayer })),
-  "StudioPrintFrameLayer"
-);
 const StudioLayerMaskOverlay = lazyRetry(
   () => import("./layer/StudioLayerMaskOverlay").then((mod) => ({ default: mod.StudioLayerMaskOverlay })),
   "StudioLayerMaskOverlay"
