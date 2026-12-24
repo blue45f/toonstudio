@@ -309,7 +309,7 @@ export interface TextEl {
   gradientDirection?: "vertical" | "horizontal";
   gradient?: StudioGradientSpec; // 멀티스톱 그라데이션(엔진) — 있으면 위 2색 레거시 필드보다 우선.
   textPath?: TextPathConfig; // 곡선 텍스트(아치/물결/원) — 미설정/none이면 직선.
-  /** 가로쓰기에서 상자 너비 안에 줄을 나눈다. 세로쓰기·루비는 기존 조판을 유지한다. */
+  /** 예전 원고에만 있다. 글은 언제나 상자 너비에서 접히므로 그리기는 이 값을 읽지 않는다. */
   wrapInBox?: boolean;
   /** 가로쓰기 글자를 너비와 같은 지름의 원 안에 흘린다. */
   flowInsideCircle?: boolean;

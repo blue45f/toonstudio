@@ -15,7 +15,6 @@ import { studioTextLines, studioTextNeedsLines } from "./lettering/studio-elemen
 import { StudioKonvaLineLetters } from "./lettering/StudioKonvaLineLetters";
 import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, hasStudioTextBoxStyle, readStudioTextBoxStyleFromElement } from "./lettering/studio-text-box-style";
-import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
 import { layoutTextInShape, readShapeFlowOutline, resolveStudioTextShapeFlow } from "./lettering/studio-text-shape-flow";
 import {
   buildTextPathData,
@@ -328,9 +327,7 @@ function StudioKonvaWordsNode({
       </KGroup>
     );
   }
-  const text = shapeFlow.inShape
-    ? shapeFlow.text
-    : el.wrapInBox ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacing) : el.text;
+  const text = shapeFlow.inShape ? shapeFlow.text : el.text;
 
   return (
     <KText

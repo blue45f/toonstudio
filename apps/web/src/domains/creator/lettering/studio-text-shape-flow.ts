@@ -131,7 +131,6 @@ export function reconcileTextElementsAfterVectorSurgery(
     return {
       ...el,
       flowShapeId: undefined,
-      wrapInBox: false,
       x: Math.round((baked.originX + (el.flowShiftX ?? 0)) * 100) / 100,
       y: Math.round((baked.originY + (el.flowShiftY ?? 0)) * 100) / 100,
       flowShiftX: undefined,

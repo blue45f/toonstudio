@@ -18,7 +18,7 @@ describe("빠른 문서 그리기에 맡겨도 되는 글자", () => {
 
   it.each<[string, Partial<TextEl>]>([
     ["저절로 접히는 글", { text: "비가 내리는 골목에서 우산도 없이 서 있던 사람" }], ["자간 때문에 접히는 글", { text: "새벽 네 시", letterSpacing: 30 }],
-    ["상자 안 줄바꿈", { wrapInBox: true }], ["원 안에 흘린 글", { flowInsideCircle: true }], ["삼각형 안에 흘린 글", { flowInsideTriangle: true }],
+    ["원 안에 흘린 글", { flowInsideCircle: true }], ["삼각형 안에 흘린 글", { flowInsideTriangle: true }],
     ["도형에 연결한 글", { flowShapeId: "cloud" }], ["글자를 옮긴 글", { glyphOffsets: [{ dx: 0, dy: -8 }] }], ["기준선을 올린 글", { baselineShift: 12 }],
     ["배경 상자가 있는 글", { textBackgroundEnabled: true }], ["장평을 줄인 글", { textHorizontalRatio: 80 }],
   ])("%s은 캔버스가 그린다", (_name, patch) => {

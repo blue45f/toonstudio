@@ -608,17 +608,6 @@ export function StudioInspectorTypographySection({
             />
           </label>
           <StudioTextShapeFlowSelect text={text} flowShapes={flowShapes} patchEl={patchEl} />
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>상자 안에서 줄바꿈</span>
-            <input
-              type="checkbox"
-              checked={text.wrapInBox === true}
-              disabled={shapeFlowLinked}
-              aria-label="상자 안에서 줄바꿈"
-              data-testid="text-wrap-in-box"
-              onChange={(event) => patchEl(text.id, { wrapInBox: event.target.checked } as Partial<El>)}
-            />
-          </label>
 
           <StudioTextBackgroundControls style={textBoxStyle} disabled={shapeFlowLinked} onChange={patchTextBox} />
         </StudioInspectorSection>

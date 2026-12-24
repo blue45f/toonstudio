@@ -136,7 +136,7 @@ describe("원본을 보관한 기존 2D 원고 인계", () => {
     }
     expect(page.elements.filter((element) => element.type === "draw" && element.kind === "rect")).toHaveLength(effect === "flash" ? 1 : 0);
     const sfx = page.elements.find((element) => element.name === "효과음");
-    expect(sfx).toMatchObject({ type: "text", text: "쾅!\n두근두근", fontStyle: "bold", wrapInBox: true, noClip: true });
+    expect(sfx).toMatchObject({ type: "text", text: "쾅!\n두근두근", fontStyle: "bold", noClip: true });
     if (sfx?.type !== "text") throw new Error("효과음 텍스트가 없어요.");
     expect(sfx.hidden).not.toBe(true); expect(page.canvasH).toBeGreaterThan(sfx.y + sfx.fontSize * 1.4 * 2);
     expect(page.elements.filter((element) => element.type === "bubble").every((element) => element.hidden)).toBe(true);

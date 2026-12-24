@@ -10,7 +10,7 @@ const FONT_SWAP_ROOM = 1.25;
 const answers = new WeakMap<TextEl, boolean>();
 
 function drawsAlike(el: TextEl): boolean {
-  if (el.wrapInBox || el.flowInsideCircle || el.flowInsideTriangle || el.flowShapeId) return false;
+  if (el.flowInsideCircle || el.flowInsideTriangle || el.flowShapeId) return false;
   if (hasStudioTextBoxStyle(el) || studioTextRaisedPx(el) !== 0) return false;
   if (el.glyphOffsets?.some(({ dx, dy }) => dx !== 0 || dy !== 0)) return false;
   return el.text.split("\n").every((line) => {
