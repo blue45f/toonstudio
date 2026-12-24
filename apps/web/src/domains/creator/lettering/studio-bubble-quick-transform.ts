@@ -4,10 +4,7 @@
  * 인스펙터의 1-click 말풍선 변형을 위한 순수 코어. 요소의 중심을 유지한 크기 변형과
  * 꼬리/커스텀 외곽선 반전을 하나의 patch로 계산한다. DOM·Konva·저장소·서버 의존성이 없다.
  */
-import { normalizeCustomShapePoints } from "./studio-bubble-custom-shape";
-import {
-  mirroredExtraTails, mirroredTailBend, mirroredTailEdge, mirroredTailRatio, mirroredTailSide, tailSlidesWhenMirrored, type BubbleMirrorAxis,
-} from "./studio-bubble-mirror";
+import { mirroredBalloonLooks, tailFollowsAnchor } from "./studio-bubble-mirror";
 import { scaledBubbleOutline } from "./studio-bubble-outline-scale";
 
 import type { BubbleEl } from "../studio-element-model";
@@ -97,40 +94,6 @@ function resizeAroundVisualCenter(
   };
 }
 
-function flipPatch(
-  source: BubbleQuickTransformSource,
-  axis: BubbleMirrorAxis
-): BubbleQuickTransformPatch {
-  const patch: BubbleQuickTransformPatch = {};
-  const direction = source.tailDirection ?? "bottom";
-  const points = normalizeCustomShapePoints(source.customShapePoints);
-
-  // 꼬리를 꺼 둔 말풍선도 직접 만든 윤곽에 붙인 꼬리의 자리를 적어 둔다.
-  if (source.tail !== "none" || (points && source.tailXRatio !== undefined)) {
-    patch.tailDirection = mirroredTailEdge(direction, axis);
-    if (tailSlidesWhenMirrored(direction, axis)) {
-      // 생각 말풍선의 방울은 `tail`을 보고 흐르는 쪽을 정한다. 위아래 변에서는 자리까지 `tail`이 정하므로 자리를 또 뒤집으면 제자리로 온다.
-      const dots = source.variant === "thought" && source.tail !== "none";
-      const placed = source.tailXRatio !== undefined || source.tailHeight !== undefined;
-      if (dots) patch.tail = mirroredTailSide(source.tail);
-      if (!dots || (axis === "vertical" && placed)) patch.tailXRatio = mirroredTailRatio(source.tailXRatio);
-      if (source.tailBend !== undefined && Number.isFinite(source.tailBend)) patch.tailBend = mirroredTailBend(source.tailBend);
-    }
-  }
-
-  const extraTails = mirroredExtraTails(source.extraTails, axis);
-  if (extraTails.length) patch.extraTails = extraTails;
-
-  if (points) {
-    patch.customShapePoints = points.map((value, index) => {
-      if (axis === "horizontal" && index % 2 === 0) return roundGeometry(source.width - value);
-      if (axis === "vertical" && index % 2 === 1) return roundGeometry(source.height - value);
-      return value;
-    });
-  }
-  return patch;
-}
-
 /** 말풍선 하나에 1-click 변형을 계산한다. patch가 비어 있으면 호출자는 히스토리를 만들지 않는다. */
 export function applyBubbleQuickTransform(
   source: BubbleQuickTransformSource,
@@ -139,11 +102,8 @@ export function applyBubbleQuickTransform(
   if (!isFiniteGeometry(source)) return { action, changed: false, outcome: "invalid-geometry", patch: {} };
 
   if (action === "flip-horizontal" || action === "flip-vertical") {
-    // 직접 만든 윤곽의 꼬리는 붙여 둔 대상을 따라가지 않으므로 뒤집은 그대로 남는다.
-    if ((source.tailAnchorId || source.tailAnchorPoint) && !normalizeCustomShapePoints(source.customShapePoints)) {
-      return { action, changed: false, outcome: "anchored-tail", patch: {} };
-    }
-    const patch = flipPatch(source, action === "flip-horizontal" ? "horizontal" : "vertical");
+    if (tailFollowsAnchor(source)) return { action, changed: false, outcome: "anchored-tail", patch: {} };
+    const patch = mirroredBalloonLooks(source, action === "flip-horizontal" ? "horizontal" : "vertical");
     const changed = Object.keys(patch).length > 0;
     return { action, changed, outcome: changed ? "applied" : "unchanged", patch };
   }

@@ -1,4 +1,5 @@
-/** 뒤집은 말풍선의 꼬리 값. 말풍선 하나 뒤집기와 페이지 반전 복사가 함께 쓴다. */
+/** 뒤집은 말풍선의 꼬리와 윤곽. 말풍선 하나 뒤집기, 고른 것 뒤집기, 페이지 반전 복사가 함께 쓴다. */
+import { normalizeCustomShapePoints } from "./studio-bubble-custom-shape";
 import { normalizeExtraTails, type BubbleTailDirection, type BubbleTailSpec } from "./studio-bubble-path";
 
 import type { BubbleEl } from "../studio-element-model";
@@ -26,6 +27,40 @@ export function mirroredExtraTails(tails: unknown, axis: BubbleMirrorAxis): Bubb
   return normalizeExtraTails(tails).map((tail) => (tailSlidesWhenMirrored(tail.direction, axis)
     ? { ...tail, ratio: mirroredTailRatio(tail.ratio), side: OTHER_SIDE[tail.side], bend: mirroredTailBend(tail.bend ?? 0) }
     : { ...tail, direction: mirroredTailEdge(tail.direction, axis) }));
+}
+
+/** 꼬리가 붙여 둔 대상을 따라가는지. 그 꼬리는 뒤집어도 대상을 다시 향한다. 직접 만든 윤곽의 꼬리는 따라가지 않는다. */
+export const tailFollowsAnchor = (bubble: Pick<BubbleEl, "tailAnchorId" | "tailAnchorPoint" | "customShapePoints">): boolean =>
+  Boolean(bubble.tailAnchorId || bubble.tailAnchorPoint) && !normalizeCustomShapePoints(bubble.customShapePoints);
+
+/** 말풍선을 상자의 가운데에서 뒤집을 때 달라지는 꼬리와 윤곽. */
+export function mirroredBalloonLooks(
+  source: Pick<BubbleEl, "variant" | "width" | "height" | "tail" | "tailDirection" | "tailXRatio" | "tailHeight" | "tailBend" | "extraTails" | "customShapePoints">,
+  axis: BubbleMirrorAxis,
+): Pick<Partial<BubbleEl>, "tail" | "tailDirection" | "tailXRatio" | "tailBend" | "extraTails" | "customShapePoints"> {
+  const patch: ReturnType<typeof mirroredBalloonLooks> = {};
+  const direction = source.tailDirection ?? "bottom";
+  const points = normalizeCustomShapePoints(source.customShapePoints);
+
+  // 꼬리를 꺼 둔 말풍선도 직접 만든 윤곽에 붙인 꼬리의 자리를 적어 둔다.
+  if (source.tail !== "none" || (points && source.tailXRatio !== undefined)) {
+    patch.tailDirection = mirroredTailEdge(direction, axis);
+    if (tailSlidesWhenMirrored(direction, axis)) {
+      // 생각 말풍선의 방울은 `tail`을 보고 흐르는 쪽을 정한다. 위아래 변에서는 자리까지 `tail`이 정하므로 자리를 또 뒤집으면 제자리로 온다.
+      const dots = source.variant === "thought" && source.tail !== "none";
+      const placed = source.tailXRatio !== undefined || source.tailHeight !== undefined;
+      if (dots) patch.tail = mirroredTailSide(source.tail);
+      if (!dots || (axis === "vertical" && placed)) patch.tailXRatio = mirroredTailRatio(source.tailXRatio);
+      if (source.tailBend !== undefined && Number.isFinite(source.tailBend)) patch.tailBend = mirroredTailBend(source.tailBend);
+    }
+  }
+  const extraTails = mirroredExtraTails(source.extraTails, axis);
+  if (extraTails.length) patch.extraTails = extraTails;
+  if (points) {
+    const [odd, size] = axis === "horizontal" ? [0, source.width] : [1, source.height];
+    patch.customShapePoints = points.map((value, index) => (index % 2 === odd ? tidy(size - value) : value));
+  }
+  return patch;
 }
 
 type TailedBubble = Pick<BubbleEl, "tail" | "tailDirection" | "tailXRatio" | "tailBend" | "extraTails" | "tailAnchorPoint" | "extraTailAnchorPoints">;
