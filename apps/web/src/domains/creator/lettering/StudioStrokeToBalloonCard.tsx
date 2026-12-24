@@ -2,6 +2,7 @@
 import { MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
+import { isStudioDraftElement } from "../layer/studio-draft-layers";
 import { uid } from "../workspace/studio-id";
 import { readStrokeForBalloon } from "./studio-closed-stroke";
 import { strokeBalloonPlace, type StrokeLeftover, type StudioStrokeBalloon } from "./studio-stroke-balloon-swap";
@@ -9,7 +10,7 @@ import { strokeBalloonPlace, type StrokeLeftover, type StudioStrokeBalloon } fro
 import type { LayerGroup } from "../layer/layers";
 import type { DrawEl, El } from "../studio-element-model";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioStrokeToBalloonCardProps {
   readonly stroke: DrawEl;
@@ -24,6 +25,17 @@ export interface StudioStrokeToBalloonCardProps {
 }
 
 const NONE: readonly never[] = [];
+
+/** 선에 걸어 둔 모습 가운데 말풍선에 옮기지 않는 것. */
+function looksLeftOnStroke({ strokeStyle, sketch, opacity = 1, blendMode = "source-over", layerRole }: DrawEl, bt: ReturnType<typeof useBilingual>): readonly string[] {
+  return [
+    ...((strokeStyle?.dash ?? "solid") === "solid" ? [] : [bt("점선", "dashes")]),
+    ...(sketch?.enabled ? [bt("손그림 스케치", "hand-drawn look")] : []),
+    ...(opacity < 1 ? [bt("불투명도", "opacity")] : []),
+    ...(blendMode === "source-over" || blendMode === "normal" ? [] : [bt("합성 모드", "blend mode")]),
+    ...(isStudioDraftElement({ layerRole }, []) ? [bt("밑그림 표시", "draft mark")] : []),
+  ];
+}
 
 export function StudioStrokeToBalloonCard({ stroke, elements = NONE, groups = NONE, leftovers = NONE, disabled, disabledReason, onReplace }: StudioStrokeToBalloonCardProps): ReactElement | null {
   const bt = useBilingual("studio.strokeToBalloon");
@@ -63,6 +75,7 @@ export function StudioStrokeToBalloonCard({ stroke, elements = NONE, groups = NO
     );
   }
 
+  const lostLooks = looksLeftOnStroke(stroke, bt).join(bt("·", ", "));
   const convert = async () => {
     setBusy(true);
     setRefusal(null);
@@ -110,6 +123,7 @@ export function StudioStrokeToBalloonCard({ stroke, elements = NONE, groups = NO
         {stroke.gradient || stroke.pattern
           ? ` ${bt("그라데이션과 패턴 채우기는 말풍선에 나타나지 않아요.", "Gradient and pattern fills don't show in the balloon.")}`
           : null}
+        {lostLooks ? ` ${formatI18nTemplate(bt("이 선의 {looks}은(는) 말풍선에 남지 않아요.", "These don't carry over to the balloon: {looks}."), { looks: lostLooks })}` : null}
         {isErased
           ? ` ${bt(
               "이 선 위로 지우개가 지나가서 그 자리의 대사도 지워져 보여요. 바꾼 뒤 «맨 앞으로»를 누르면 모두 보여요.",

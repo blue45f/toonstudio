@@ -108,6 +108,18 @@ describe("닫힌 획의 «말풍선으로 바꾸기»", () => {
     expect(screen.queryByText(/지워져 보여요/u)).toBeNull();
   });
 
+  it("선에 걸어 둔 모습 가운데 말풍선에 남지 않는 것을 이름으로 알린다", () => {
+    const lost = (extra: object) => { openCard(stroke(extra as Partial<DrawEl>)); const text = screen.getByText(/이 선이 말풍선 테두리가 되고/u).textContent!; cleanup(); return /이 선의 (.+?) 말풍선에 남지 않아요/u.exec(text)?.[1] ?? null; };
+    const ellipse = { kind: "ellipse", points: [100, 100, 380, 300] };
+    expect(lost({})).toBeNull();
+    // 실선, 불투명, 보통 합성, 선화 역할은 말풍선에서도 그대로 보인다.
+    expect(lost({ ...ellipse, strokeStyle: { dash: "solid" }, sketch: { enabled: false }, opacity: 1, blendMode: "source-over", layerRole: "ink" })).toBeNull();
+    expect(lost({ ...ellipse, strokeStyle: { dash: "dash" } })).toBe("점선은");
+    expect(lost({ opacity: 0.5 })).toBe("불투명도는");
+    expect(lost({ blendMode: "multiply", layerRole: "rough" })).toBe("합성 모드·밑그림 표시는");
+    expect(lost({ ...ellipse, strokeStyle: { dash: "dash" }, sketch: { enabled: true }, opacity: 0.4, blendMode: "multiply" })).toBe("점선·손그림 스케치·불투명도·합성 모드는");
+  });
+
   it("말풍선으로 옮기지 못하는 댓글 핀과 레이어 보기가 있으면 누르기 전에 알린다", () => {
     openCard(stroke());
     expect(screen.queryByText(/댓글|레이어 보기/u)).toBeNull();
@@ -122,7 +134,7 @@ describe("닫힌 획의 «말풍선으로 바꾸기»", () => {
   it("영어 화면에는 한글이 남지 않는다", () => {
     useI18n.setState({ lang: "en" });
     const eraser = stroke({ id: "eraser", mode: "eraser", groupId: "other" });
-    for (const extra of [{}, { gradient: {} }, { points: loop(0.7) }, { points: loop(1.02, 0.12) }, { symmetry: { type: "vertical", centerX: 0, centerY: 0 } }]) {
+    for (const extra of [{}, { gradient: {}, strokeStyle: { dash: "dot" }, sketch: { enabled: true }, opacity: 0.5, blendMode: "multiply", layerRole: "rough" }, { points: loop(0.7) }, { points: loop(1.02, 0.12) }, { symmetry: { type: "vertical", centerX: 0, centerY: 0 } }]) {
       const source = stroke(extra as Partial<DrawEl>);
       const { container } = openCard(source, { elements: [source, eraser], leftovers: ["comment", "views"] });
       expect(container.textContent!.length).toBeGreaterThan(20);
