@@ -24,8 +24,11 @@ function ellipseRulers(value: unknown): Record<string, unknown>[] {
   return value.advanced.rulers.filter((ruler): ruler is Record<string, unknown> =>
     record(ruler) && ruler.type === "concentric" && ruler.ellipse !== undefined);
 }
+export function studioDrawingAssistRequiresPrintGuide(value: unknown): boolean {
+  return ellipseRulers(value).length > 0;
+}
 function hasPrintGuide(page: Record<string, unknown>): boolean {
-  return page.printFrames !== undefined || ellipseRulers(page.drawingAssist).length > 0;
+  return page.printFrames !== undefined || studioDrawingAssistRequiresPrintGuide(page.drawingAssist);
 }
 function validEllipse(value: unknown): boolean {
   return record(value) && Object.keys(value).length === 2 && Object.hasOwn(value, "ratio") && Object.hasOwn(value, "angleDeg")
@@ -74,7 +77,8 @@ export function studioAuthoringCrdtReaders(doc: AuthoringCrdtDocument, decodePen
       || ((key === "base:points" || key === "prop:points") && Array.isArray(value) && value.length !== 8)) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);
     if (key === "base:compositePath" || key === "prop:compositePath") required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
     if (key === "base:printFrames" || key === "prop:printFrames" || key === "unset:printFrames"
-      || ((key === "base:drawingAssist" || key === "prop:drawingAssist") && ellipseRulers(value).length > 0)) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);
+      || ((key === "base:drawingAssist" || key === "prop:drawingAssist" || key === null) && studioDrawingAssistRequiresPrintGuide(value))
+      || (key === null && isStudioPrintFrames(value))) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);
     // 옛 편집기는 공유 기록에 모르는 칸이 있으면 그 페이지를 통째로 읽지 못한다. 저장본의 색보정은 원래 읽으므로 저장본에는 요구하지 않는다.
     if (key === "base:grade" || key === "prop:grade" || key === "unset:grade") required.add(STUDIO_CRDT_PAGE_GRADE_CAPABILITY);
     // 인과가 풀리지 않은 증분은 부모 key를 생략할 수 있다. 실제 획 검사에서 다시 판정한다.

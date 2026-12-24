@@ -1,4 +1,5 @@
-import { STUDIO_AUTHORING_READER_CAPABILITIES, studioAuthoringCrdtReaders } from "@toonstudio/contracts/studio-authoring-reader";
+import { STUDIO_AUTHORING_READER_CAPABILITIES, studioAuthoringCrdtReaders, studioDrawingAssistRequiresPrintGuide } from "@toonstudio/contracts/studio-authoring-reader";
+import { isStudioPrintFrames } from "@toonstudio/contracts/studio-print-frame";
 import { studioCrdtLetteringReader } from "@toonstudio/contracts/studio-crdt-lettering";
 import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import { hasStudioPreservedDrawReaderCrdt as hasPreservedReader, STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY, STUDIO_PRESERVED_DRAW_METADATA_STROKE_VERSION } from "@toonstudio/contracts/studio-legacy-pigment-archive";
@@ -127,9 +128,11 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
   const candidateAuthoring = authoringReaders(host.doc).length > 0 || host.doc.store.pendingStructs !== null
     || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
     || incomingItems.some((item) => item instanceof Y.Item && (
-      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath|grade)$/.test(item.parentSub ?? "")
-      || item.parentSub === "unset:grade" || item.parentSub === "fillRule"
-      || item.parentSub === null && item.content.getContent().includes("evenodd")
+      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath|grade|printFrames)$/.test(item.parentSub ?? "")
+      || item.parentSub === "unset:grade" || item.parentSub === "unset:printFrames" || item.parentSub === "fillRule"
+      || (item.parentSub === "base:drawingAssist" || item.parentSub === "prop:drawingAssist" || item.parentSub === null)
+        && item.content.getContent().some(studioDrawingAssistRequiresPrintGuide)
+      || item.parentSub === null && item.content.getContent().some(value => value === "evenodd" || isStudioPrintFrames(value))
       || studioCrdtLetteringReader(item.parentSub) !== null
       || item.parentSub === null && item.content.getContent().some((value) => value !== null
         && typeof value === "object" && ("generatorVersion" in value || "vertices" in value))));
