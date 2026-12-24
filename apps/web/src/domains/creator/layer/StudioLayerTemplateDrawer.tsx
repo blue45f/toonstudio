@@ -1,5 +1,5 @@
 /**
- * 레이어 구조 템플릿 등록·불러오기 및 벡터 SVG 클립보드 직렬화 드로어 (`StudioLayerCompsPanel` 내부 마운트).
+ * 레이어 구조 템플릿을 등록하고 불러오며, 페이지에 그린 획을 SVG로 복사하는 드로어 (`StudioLayerCompsPanel` 내부 마운트).
  *
  * Clean-room implementation based on Ghidra/REA behavioral specification:
  * - evidence_id: ev_af42bc7907f5e98eacfcb3b02c9c7f14cbf6c06dd0234d34033ff0059556946b
@@ -9,20 +9,20 @@ import { useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { copyLineArtSvg, lineArtToCopy } from "./line-art-svg-copy";
 import {
   captureLayerStructureAsTemplate,
   instantiateLayerTemplate,
   listAllLayerTemplates,
   saveLayerTemplateToStorage,
-  serializeVectorsToClipboardSvg,
 } from "./studio-layer-template";
 import { layerTemplateInLanguage } from "./studio-layer-template-names";
 
+import type { LineArtSource } from "./line-art-svg-copy";
 import type { StudioLayerCompGroupLike, StudioLayerLikeItem } from "./studio-layer-comps";
 import type {
   InstantiatedLayerTemplateResult,
   StudioLayerTemplate,
-  VectorClipboardStrokeInput,
 } from "./studio-layer-template";
 import type { ReactElement } from "react";
 
@@ -32,7 +32,8 @@ import { cn } from "@/shared/lib/utils";
 export interface StudioLayerTemplateDrawerProps {
   readonly layers: readonly StudioLayerLikeItem[];
   readonly groups?: readonly StudioLayerCompGroupLike[];
-  readonly vectorStrokes?: readonly VectorClipboardStrokeInput[];
+  /** 복사할 획이 있는 페이지. 없으면 복사 단추를 보이지 않는다. */
+  readonly lineArt?: LineArtSource;
   readonly onApplyLayerTemplate?: (
     instantiated: InstantiatedLayerTemplateResult,
     template: StudioLayerTemplate,
@@ -49,7 +50,7 @@ function readGroupName(group: StudioLayerCompGroupLike): string {
 export function StudioLayerTemplateDrawer({
   layers,
   groups,
-  vectorStrokes,
+  lineArt,
   onApplyLayerTemplate,
 }: StudioLayerTemplateDrawerProps): ReactElement {
   const bt = useBilingual("studio.layerTemplate");
@@ -58,31 +59,25 @@ export function StudioLayerTemplateDrawer({
     listAllLayerTemplates(),
   );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [copying, setCopying] = useState(false);
+  const hasLineArt = lineArt !== undefined && lineArtToCopy(lineArt).strokes > 0;
 
-  const handleCopyVectorSvg = async () => {
-    const strokesToExport: readonly VectorClipboardStrokeInput[] =
-      vectorStrokes && vectorStrokes.length > 0
-        ? vectorStrokes
-        : layers.map((layer, index) => ({
-            id: layer.id,
-            points: [24, 24 + index * 18, 296, 24 + index * 18],
-            stroke: "#111827",
-            strokeWidth: 2,
-            opacity: layer.opacity ?? 1,
-          }));
-    const svgMarkup = serializeVectorsToClipboardSvg(strokesToExport, {
-      title: say("레이어 벡터 구조 ({count}개)", "Layer vectors ({count})", { count: strokesToExport.length }),
-    });
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(svgMarkup);
-        setStatusMessage(say("벡터 선화 SVG를 클립보드에 복사했어요 ({count}개 획)", "Copied the vector line art as SVG (strokes: {count})", { count: strokesToExport.length }));
-        return;
-      }
-    } catch {
-      // 클립보드 권한 차단 환경에서는 상태 안내로 폴백한다.
+  const handleCopyLineArt = async (source: LineArtSource) => {
+    setCopying(true);
+    setStatusMessage(bt("선화를 SVG로 만들고 있어요…", "Making the SVG…"));
+    const result = await copyLineArtSvg(source);
+    setCopying(false);
+    if (result.kind === "copied") {
+      setStatusMessage([
+        say("벡터 선화 SVG를 클립보드에 복사했어요 ({count}개 획)", "Copied the vector line art as SVG (strokes: {count})", { count: result.strokes }),
+        result.changed > 0 ? say("화면과 조금 다른 획 {count}개", "Look slightly different: {count}", { count: result.changed }) : "",
+        result.dropped > 0 ? say("옮기지 못한 획 {count}개", "Left out: {count}", { count: result.dropped }) : "",
+      ].filter(Boolean).join(" · "));
+    } else if (result.kind === "denied") {
+      setStatusMessage(bt("클립보드에 복사하지 못했어요. 브라우저에서 클립보드 사용을 허용한 뒤 다시 눌러 주세요.", "Nothing was copied. Allow clipboard access in your browser, then try again."));
+    } else {
+      setStatusMessage(bt("선화를 SVG로 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.", "The SVG couldn't be made. Try again in a moment."));
     }
-    setStatusMessage(say("벡터 선화 SVG 마크업을 생성했어요 ({count}자)", "Made the vector line art SVG ({count} characters)", { count: svgMarkup.length }));
   };
 
   return (
@@ -129,20 +124,23 @@ export function StudioLayerTemplateDrawer({
           >
             {bt("현재 레이어 구조를 템플릿으로 등록", "Save the current layers as a template")}
           </button>
-          <button
-            type="button"
-            disabled={layers.length === 0 && (!vectorStrokes || vectorStrokes.length === 0)}
-            onClick={() => {
-              void handleCopyVectorSvg();
-            }}
-            className={cn(
-              "flex min-h-11 w-full items-center justify-center rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45",
-              STUDIO_EASE,
-              STUDIO_FOCUS_RING,
-            )}
-          >
-            {bt("벡터 선화 SVG 복사", "Copy vector line art as SVG")}
-          </button>
+          {lineArt ? (
+            <button
+              type="button"
+              disabled={!hasLineArt || copying}
+              title={hasLineArt
+                ? bt("고른 획이 있으면 그 획만, 없으면 이 페이지에 보이는 획을 모두 복사해요.", "Copies the selected strokes, or every visible stroke on this page when none is selected.")
+                : bt("이 페이지에 보이는 획이 없어요.", "There are no visible strokes on this page.")}
+              onClick={() => { void handleCopyLineArt(lineArt); }}
+              className={cn(
+                "flex min-h-11 w-full items-center justify-center rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45",
+                STUDIO_EASE,
+                STUDIO_FOCUS_RING,
+              )}
+            >
+              {bt("벡터 선화 SVG 복사", "Copy vector line art as SVG")}
+            </button>
+          ) : null}
         </div>
 
         {statusMessage ? (

@@ -27,6 +27,7 @@ import {
   type StudioLayerCompGroupLike,
   type StudioLayerLikeItem,
 } from "./studio-layer-comps";
+import type { LineArtSource } from "./line-art-svg-copy";
 import type { InstantiatedLayerTemplateResult, StudioLayerTemplate } from "./studio-layer-template";
 
 import {
@@ -62,6 +63,8 @@ export interface StudioLayerCompsPanelProps<T extends StudioLayerLikeItem = Stud
     plan: ReturnType<typeof planLayerCompsBatchExport>,
   ) => void;
   readonly onApplyLayerTemplate?: (instantiated: InstantiatedLayerTemplateResult, template: StudioLayerTemplate) => void;
+  /** 선화를 SVG로 복사할 때 쓰는 페이지. */
+  readonly lineArt?: LineArtSource;
   readonly className?: string;
   readonly disabled?: boolean;
 }
@@ -76,6 +79,7 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   onCaptureComp,
   onBatchExportPlan,
   onApplyLayerTemplate,
+  lineArt,
   className,
   disabled = false,
 }: StudioLayerCompsPanelProps<T>) {
@@ -501,6 +505,7 @@ return (
           layers={layers}
           groups={groups}
           onApplyLayerTemplate={onApplyLayerTemplate}
+          lineArt={lineArt}
         />
       </Suspense>
     </fieldset>

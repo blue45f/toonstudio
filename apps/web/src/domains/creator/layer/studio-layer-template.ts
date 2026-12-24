@@ -118,25 +118,6 @@ export interface InstantiatedLayerTemplateResult {
   readonly groupIdMap: ReadonlyMap<string, string>;
 }
 
-export interface VectorClipboardStrokeInput {
-  readonly id?: string;
-  readonly points: readonly number[];
-  readonly stroke?: string;
-  readonly strokeWidth?: number;
-  readonly opacity?: number;
-  readonly fill?: string;
-  readonly closed?: boolean;
-  readonly lineCap?: "round" | "butt" | "square";
-  readonly lineJoin?: "round" | "miter" | "bevel";
-}
-
-export interface VectorClipboardSvgOptions {
-  readonly width?: number;
-  readonly height?: number;
-  readonly paddingPx?: number;
-  readonly title?: string;
-}
-
 const VALID_ENTRY_KINDS: readonly StudioLayerTemplateEntryKind[] = [
   "raster", "vector", "text", "bubble", "frame", "effect",
 ];
@@ -606,75 +587,4 @@ export function buildPageElementsFromInstantiatedTemplate(
     if (layer.type === "focusLines") return { id: layer.id, type: "focusLines", x: 0, y: 0, width: w, height: h, lineCount: 36, innerRadius: 120, outerRadius: Math.round(w * 0.6), stroke: "#111827", strokeWidth: 2, noise: 0.25, rotation: 0, ...meta };
     return { id: layer.id, type: "image", src: TRANSPARENT_1PX_PNG, x: 0, y: 0, width: w, height: h, rotation: 0, ...(layer.fillReference ? { fillReference: true } : {}), ...meta };
   });
-}
-
-function escapeXmlAttr(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function roundCoord(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-/** 선택된 벡터 획들을 클립보드 복사용 독립형 SVG 1.1 마크업으로 직렬화한다 (`editactioncopyvectorassvg`). */
-export function serializeVectorsToClipboardSvg(
-  strokes: readonly VectorClipboardStrokeInput[],
-  options: VectorClipboardSvgOptions = {},
-): string {
-  const padding = typeof options.paddingPx === "number" && Number.isFinite(options.paddingPx) ? Math.max(0, options.paddingPx) : 8;
-  const validStrokes: Array<{ readonly stroke: VectorClipboardStrokeInput; readonly coords: readonly number[] }> = [];
-  let minX = Number.POSITIVE_INFINITY, minY = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY, maxY = Number.NEGATIVE_INFINITY;
-
-  for (const item of strokes) {
-    if (!Array.isArray(item.points) || item.points.length < 2) continue;
-    const pairCount = Math.floor(item.points.length / 2);
-    const coords: number[] = [];
-    let valid = true;
-    for (let i = 0; i < pairCount * 2; i += 2) {
-      const x = item.points[i]!, y = item.points[i + 1]!;
-      if (!Number.isFinite(x) || !Number.isFinite(y)) { valid = false; break; }
-      coords.push(roundCoord(x), roundCoord(y));
-    }
-    if (!valid || coords.length < 2) continue;
-    const halfWidth = Math.max(0.5, (item.strokeWidth ?? 2) * 0.5);
-    for (let i = 0; i < coords.length; i += 2) {
-      const x = coords[i]!, y = coords[i + 1]!;
-      if (x - halfWidth < minX) minX = x - halfWidth;
-      if (y - halfWidth < minY) minY = y - halfWidth;
-      if (x + halfWidth > maxX) maxX = x + halfWidth;
-      if (y + halfWidth > maxY) maxY = y + halfWidth;
-    }
-    validStrokes.push({ stroke: item, coords });
-  }
-
-  const explicitW = typeof options.width === "number" && Number.isFinite(options.width) && options.width > 0 ? roundCoord(options.width) : null;
-  const explicitH = typeof options.height === "number" && Number.isFinite(options.height) && options.height > 0 ? roundCoord(options.height) : null;
-  const vbX = explicitW !== null ? 0 : validStrokes.length > 0 ? roundCoord(minX - padding) : 0;
-  const vbY = explicitH !== null ? 0 : validStrokes.length > 0 ? roundCoord(minY - padding) : 0;
-  const vbW = explicitW ?? (validStrokes.length > 0 ? Math.max(1, roundCoord(maxX - minX + padding * 2)) : 100);
-  const vbH = explicitH ?? (validStrokes.length > 0 ? Math.max(1, roundCoord(maxY - minY + padding * 2)) : 100);
-
-  const elementsXml: string[] = [];
-  if (options.title && options.title.trim()) elementsXml.push(`  <title>${escapeXmlAttr(options.title.trim())}</title>`);
-
-  for (const { stroke, coords } of validStrokes) {
-    const color = escapeXmlAttr(stroke.stroke?.trim() || "#000000");
-    const fill = escapeXmlAttr(stroke.fill?.trim() || "none");
-    const strokeWidth = typeof stroke.strokeWidth === "number" && Number.isFinite(stroke.strokeWidth) ? Math.max(0.1, roundCoord(stroke.strokeWidth)) : 2;
-    const opacity = clampUnitOpacity(stroke.opacity ?? 1);
-    const idAttr = stroke.id ? ` id="${escapeXmlAttr(stroke.id)}"` : "";
-    const opacityAttr = opacity < 1 ? ` opacity="${opacity}"` : "";
-
-    if (coords.length === 2) {
-      elementsXml.push(`  <circle${idAttr} cx="${coords[0]}" cy="${coords[1]}" r="${roundCoord(strokeWidth / 2)}" fill="${color}"${opacityAttr} />`);
-      continue;
-    }
-    const commands: string[] = [`M ${coords[0]} ${coords[1]}`];
-    for (let i = 2; i < coords.length; i += 2) commands.push(`L ${coords[i]} ${coords[i + 1]}`);
-    if (stroke.closed) commands.push("Z");
-    elementsXml.push(`  <path${idAttr} d="${commands.join(" ")}" fill="${fill}" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="${stroke.lineCap ?? "round"}" stroke-linejoin="${stroke.lineJoin ?? "round"}"${opacityAttr} />`);
-  }
-
-  return [`<svg xmlns="http://www.w3.org/2000/svg" width="${vbW}" height="${vbH}" viewBox="${vbX} ${vbY} ${vbW} ${vbH}">`, ...elementsXml, `</svg>`].join("\n");
 }

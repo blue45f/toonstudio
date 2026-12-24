@@ -19,6 +19,7 @@ import { StudioLayerCompsPanel } from "./StudioLayerCompsPanel";
 import { StudioLayerEffectsStackPanel } from "./StudioLayerEffectsStackPanel";
 
 import type { ReactNode } from "react";
+import type { SvgExportPageInput } from "../export/studio-svg-export-types";
 import type { StudioLayerNavigatorAction } from "./StudioLayerNavigator";
 import type { StudioLayerEffectsStack } from "./studio-layer-effects-stack";
 import type { StudioLayerComp } from "./studio-layer-comps";
@@ -39,6 +40,13 @@ vi.mock("../color/StudioPinnedColorPanelSlot", () => ({ StudioPinnedColorPanelSl
 vi.mock("../workspace/StudioReferenceCanvasCard", () => ({ StudioReferenceCanvasCard: () => null }));
 vi.mock("../workspace/StudioEditTargetSummary", () => ({ StudioEditTargetSummary: () => null }));
 vi.mock("../canvas/StudioMinimapViewportBox", () => ({ StudioMinimapViewportBox: () => null }));
+// jsdom에는 Worker가 없다. 복사를 누르면 제품과 같은 SVG 직렬화기를 이 자리에서 돌린다.
+vi.mock("../export/studio-document-export-loaders", () => ({
+  loadStudioSvgExportWorkerClientModule: async () => {
+    const client = await vi.importActual<typeof import("../export/studio-svg-export-worker-client")>("../export/studio-svg-export-worker-client");
+    return { ...client, runStudioSvgExportWorker: (page: SvgExportPageInput) => client.runStudioSvgExportWorker(page, { executionBackend: "direct" }) };
+  },
+}));
 vi.mock("../studio-page-lazy-ui", async () => ({ StudioLayerNavigator: (await import("./StudioLayerNavigator")).StudioLayerNavigator }));
 
 const EFFECTS = (["glow", "drop-shadow", "relief", "border"] as const).map((kind) => createDefaultLayerEffect(kind));
@@ -115,6 +123,20 @@ describe("영어 화면의 레이어 탭", () => {
     expect(hangulOnScreen(document.body)).toEqual([]);
   }, 30_000);
 
+  it("선화를 SVG로 복사하면 이 페이지에 그린 획이 클립보드에 담긴다", async () => {
+    const writeText = vi.fn(async (_svg: string) => {});
+    vi.stubGlobal("navigator", { ...window.navigator, clipboard: { writeText } });
+    try {
+      render(<Shell selected={PICTURE} overrides={{ canvasW: 720 }} />);
+      await settled();
+      fireEvent.click(await screen.findByRole("button", { name: "Copy vector line art as SVG" }, { timeout: 10_000 }));
+      await waitFor(() => expect(screen.getByText("Copied the vector line art as SVG (strokes: 1)")).toBeTruthy(), { timeout: 40_000 });
+      expect(writeText.mock.calls[0]?.[0]).toMatch(/^<svg [^>]*width="720" height="1000"[\s\S]*#111111/u);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }, 60_000);
+
   it("휴지통에서 되살리면 캔버스 위 안내도 영어다", async () => {
     const announce = vi.fn();
     render(<Shell selected={PICTURE} announce={announce} />);
@@ -174,7 +196,7 @@ describe("영어 화면의 레이어 보기와 템플릿", () => {
 
   it("기본 템플릿을 펼치면 페이지에 생기는 폴더와 레이어 이름도 영어다", async () => {
     const apply = vi.fn();
-    const { container } = render(<StudioLayerCompsPanel layers={layers} onApplyComp={vi.fn()} onApplyLayerTemplate={apply} />);
+    const { container } = render(<StudioLayerCompsPanel layers={layers} onApplyComp={vi.fn()} onApplyLayerTemplate={apply} lineArt={{ elements: [LINE], groups: [], width: 100, height: 100, selectedIds: [] }} />);
     await waitFor(() => expect(screen.getByText("Layer templates")).toBeTruthy(), { timeout: 10_000 });
     const buttons = screen.getAllByRole("button", { name: /^Apply \(\d+\)$/u });
     expect(buttons).toHaveLength(listAllLayerTemplates().length);
@@ -187,7 +209,7 @@ describe("영어 화면의 레이어 보기와 템플릿", () => {
     const status = () => container.querySelector("details p[role='status']")?.textContent;
     expect(status()).toBe("Saved the template “My layers (1)”.");
     fireEvent.click(screen.getByRole("button", { name: "Copy vector line art as SVG" }));
-    await waitFor(() => expect(status()).toMatch(/^(Copied|Made) the vector line art/u));
+    await waitFor(() => expect(status()).toMatch(/^(Copied the vector line art|Nothing was copied)/u), { timeout: 40_000 });
     expect(hangulOnScreen(container)).toEqual([]);
   }, 30_000);
 });
