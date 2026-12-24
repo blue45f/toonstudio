@@ -116,7 +116,7 @@ describe("나뉜 컷의 모습", () => {
     const slanted: Cut = { ...panel, points: [40, 0, 200, 0, 160, 200, 0, 200] };
     const [upper, lower] = cutsOf(split([slanted]));
     expect([upper?.points?.length, lower?.points?.length]).toEqual([8, 8]);
-    expect([upper?.x, upper?.width, lower?.x, lower?.width]).toEqual([20, 180, 0, 180]);
+    expect([upper?.x, upper?.width, lower?.x, lower?.width]).toEqual([22, 178, 0, 178]);
     expect([upper?.height, lower?.height]).toEqual([90, 90]);
   });
 

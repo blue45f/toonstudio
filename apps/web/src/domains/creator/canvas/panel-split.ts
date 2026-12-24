@@ -196,31 +196,24 @@ export function previewPanelSplit(input: {
   const lineLen = Math.hypot(d.x, d.y);
   if (lineLen < 1) return null; // 퇴화(클릭만, 드래그 없음)
 
-  // perp(p) > 0 방향이 n̂ — 따로 "바깥쪽" 방향을 도출할 필요 없이 이 관계를 그대로 이용한다.
-  const nHat = { x: -d.y / lineLen, y: d.x / lineLen };
   const perp = (p: Point) => (d.x * (p.y - a.y) - d.y * (p.x - a.x)) / lineLen;
 
   const verts = toPoints(poly);
-  const sideA = clipHalfPlane(verts, perp, 1);
-  const sideB = clipHalfPlane(verts, perp, -1);
+  const crossing = clipHalfPlane(verts, perp, 1);
+  const onCut = crossing.filter((v) => v.onCut);
+  if (onCut.length !== 2 || crossing.length < 3 || clipHalfPlane(verts, perp, -1).length < 3) return null;
 
-  const onCutA = sideA.filter((v) => v.onCut);
-  if (onCutA.length !== 2 || sideA.length < 3 || sideB.length < 3) return null;
+  const cutSegment: [number, number, number, number] = [onCut[0].x, onCut[0].y, onCut[1].x, onCut[1].y];
 
-  const cutSegment: [number, number, number, number] = [onCutA[0].x, onCutA[0].y, onCutA[1].x, onCutA[1].y];
-
+  // 간격의 양쪽 가장자리를 따라 자른다. 자른 뒤 끝점을 밀면 옆변이 휘고, 모서리 가까이에서는 원래 컷 밖으로 나간다.
   const half = clampPanelSplitGutter(input.gutterPx) / 2;
-  const shiftedA = sideA.map((v) =>
-    v.onCut ? { x: v.x + half * nHat.x, y: v.y + half * nHat.y } : { x: v.x, y: v.y }
-  );
-  const shiftedB = sideB.map((v) =>
-    v.onCut ? { x: v.x - half * nHat.x, y: v.y - half * nHat.y } : { x: v.x, y: v.y }
-  );
-
-  const polyA = flattenPoints(shiftedA);
-  const polyB = flattenPoints(shiftedB);
+  const sideA = clipHalfPlane(verts, (p) => perp(p) - half, 1);
+  const sideB = clipHalfPlane(verts, (p) => perp(p) + half, -1);
+  const polyA = flattenPoints(sideA);
+  const polyB = flattenPoints(sideB);
 
   const valid =
+    [sideA, sideB].every((side) => side.filter((v) => v.onCut).length === 2) &&
     polygonAreaAbs(polyA) >= PANEL_SPLIT_MIN_AREA_PX2 &&
     polygonAreaAbs(polyB) >= PANEL_SPLIT_MIN_AREA_PX2 &&
     aabbMeetsMinSide(polyA) &&
