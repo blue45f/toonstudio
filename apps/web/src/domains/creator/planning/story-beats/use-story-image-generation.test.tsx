@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { createPlotrDocumentFromTemplate } from "./story-beat-device-store";
 import { useStoryImageGeneration } from "./use-story-image-generation";
 import type { StoryImageGenerator, StoryImageRequest } from "./story-image-generation";
@@ -35,7 +36,7 @@ function deferred<T>() {
   let resolve: (value: T) => void = () => { throw new Error("not initialized"); };
   const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve };
 }
-afterEach(cleanup);
+afterEach(() => { cleanup(); act(() => { setGenerativeAiOn(true); }); });
 
 describe("컷 생성의 완료·취소·편집 보존", () => {
   it("24개의 빈 컷을 생성하고 다음 배치는 남은 컷만 이어 처리한다", async () => {
@@ -358,5 +359,26 @@ describe("이미지 생성 결과의 비동기 원본 보관·반영", () => {
       if (change === "project") expect(hook.result.current.status.jobs).toEqual([]);
       else expect(hook.result.current.status.jobs[0]?.state).toBe("cancelled");
     }
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 컷 생성", () => {
+  it("꺼져 있으면 하나도 요청하지 않고 이유를 말한다", async () => {
+    const hook = harness(fixture()); act(() => { setGenerativeAiOn(false); }); await act(() => hook.result.current.generateAll());
+    expect(hook.generate).not.toHaveBeenCalled(); expect(hook.result.current.busy).toBe(false);
+    expect(hook.result.current.status).toMatchObject({ phase: "cancelled", message: expect.stringContaining("생성형 AI를 꺼 두어서") });
+    act(() => { setGenerativeAiOn(true); }); await act(() => hook.result.current.generateAll()); expect(hook.result.current.doc.cuts.every((cut) => cut.generatedImage)).toBe(true);
+  });
+  it("도중에 끄면 끝난 이미지는 남기고 늦게 온 결과와 남은 컷은 계정이 바뀌었다고 하지 않고 멈춘다", async () => {
+    const late = deferred<StoryCutImage>(); let pending: StoryImageRequest | undefined;
+    const generate = vi.fn(async (request: StoryImageRequest) => { if (request.targetId === "c1") { pending = request; return late.promise; } return output(request); });
+    const hook = harness(fixture(6), { configurationKey: () => "config", generate }); let running = Promise.resolve();
+    act(() => { running = hook.result.current.generateEmptyCuts(["c0", "c1"]); });
+    await waitFor(() => { expect(pending).toBeDefined(); expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeDefined(); });
+    act(() => { setGenerativeAiOn(false); }); const request = pending; if (!request) throw new Error("missing request");
+    await act(async () => { late.resolve(output(request)); await running; });
+    expect(hook.result.current.doc.cuts.map((cut) => Boolean(cut.generatedImage))).toEqual([true, false, false, false, false, false]);
+    expect(hook.result.current.status.jobs.map((item) => item.state)).toEqual(["completed", "cancelled"]);
+    expect(hook.result.current.status.message).toContain("이미 만든 이미지는 그대로");
   });
 });

@@ -10,6 +10,8 @@
  *   근거 기반 보조 문구를 보강하며, 미지원 시 100% 결정론적 로컬 RAG로 폴백한다.
  */
 
+import { assertGenerativeAiOn, isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 export type CreatorWorkflowStage =
   | "storyboard" | "lineart" | "flatting" | "lighting" | "lettering" | "publish";
 export type CopilotLocale = "ko" | "en";
@@ -254,6 +256,7 @@ export function createChromeBuiltinAiAdapter(hostObject?: unknown): LocalOnDevic
   return {
     providerName: "chrome-builtin-ai",
     async isAvailable(): Promise<boolean> {
+      if (!isGenerativeAiOn()) return false;
       const factory = resolveFactory();
       if (!factory || typeof factory.create !== "function") return false;
       if (typeof factory.capabilities === "function") {
@@ -263,6 +266,7 @@ export function createChromeBuiltinAiAdapter(hostObject?: unknown): LocalOnDevic
       return true;
     },
     async generateGroundedNote(prompt: string): Promise<string> {
+      assertGenerativeAiOn();
       const factory = resolveFactory();
       if (!factory || typeof factory.create !== "function") {
         throw new Error("Chrome Built-in AI languageModel을 사용할 수 없습니다.");

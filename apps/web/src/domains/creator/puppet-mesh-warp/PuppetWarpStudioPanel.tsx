@@ -7,6 +7,7 @@ import { Lock, Move, Plus, RotateCcw, Compass, Trash2, Unlock } from "lucide-rea
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { PuppetPosePresetGlyph } from "../components/StudioVisualControlGlyphs";
 import {
@@ -188,7 +189,7 @@ export function PuppetWarpStudioPanel({
     setNextCustomIndex((count) => count + 1);
     setSelectedPinId(newId);
     setAddPinMode(false);
-    commitPins([...pins, created], pick(`${newLabel} (${rx}, ${ry})을 추가했어요.`, `Added ${newLabel} at (${rx}, ${ry}).`), null);
+    commitPins([...pins, created], pick(resolveJosa`${newLabel} (${rx}, ${ry})을(를) 추가했어요.`, `Added ${newLabel} at (${rx}, ${ry}).`), null);
   };
 
   const handleQuickAddPin = () => {

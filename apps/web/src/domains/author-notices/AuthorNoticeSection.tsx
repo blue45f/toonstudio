@@ -1,5 +1,8 @@
 /**
- * 작가 공지 독자 섹션 — 작품 페이지·작가 페이지에 게시된 공지를 보여준다.
+ * 작품 페이지·작가 페이지의 공지 칸 — 이 브라우저에 «보이기»로 둔 공지만 나온다.
+ *
+ * 공지를 서버에 두지 않으므로 여기 보이는 글은 이 브라우저에서 쓴 것뿐이다. 작가가 자기
+ * 화면을 보고 독자에게도 보인다고 믿지 않게 그 사실을 함께 적는다.
  *
  * 공지가 없으면 아무것도 그리지 않는다(null). 카탈로그 작품 대부분은 외부
  * 플랫폼 크롤링 메타데이터라 공지가 없는 게 정상 상태이고, 빈 섹션을
@@ -62,6 +65,9 @@ export function AuthorNoticeSection({ authorName, workTitle, className }: Author
         {t("작가 공지", "Author notices")}
         <span className="numeral text-fg-3">{published.length}</span>
       </h2>
+      <p className="mt-1 text-xs text-fg-3">
+        {t("이 브라우저에만 보이는 공지예요.", "Only visible in this browser.")}
+      </p>
       <ul className="mt-3 flex flex-col gap-2">
         {published.map((notice) => (
           <li key={notice.id}>

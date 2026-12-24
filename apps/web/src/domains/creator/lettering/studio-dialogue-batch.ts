@@ -88,6 +88,9 @@ export type DialogueElementLike = {
   tailAnchorPoint?: { x: number; y: number };
   extraTailAnchorIds?: readonly string[];
   extraTailAnchorPoints?: readonly { x: number; y: number }[];
+  /** 직접 만든 테두리. 도구는 상자만 바꾸므로, 이 값이 있으면 상자와 테두리가 어긋나지 않게 다룬다. */
+  customShapePoints?: number[];
+  autoShrinkText?: boolean;
   groupId?: string;
   hidden?: boolean;
   locked?: boolean;
@@ -96,6 +99,8 @@ export type DialogueElementLike = {
 /** StudioPage PageState 의 최소 형태(요소 + 레이어 그룹). */
 export type DialoguePageLike = {
   id: string;
+  /** 페이지 너비. 없으면 기본 너비다. */
+  canvasW?: number;
   elements: readonly DialogueElementLike[];
   groups?: LayerGroup[];
 };

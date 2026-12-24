@@ -159,7 +159,7 @@ describe("래스터 내보내기의 이전 혼색 확인", () => {
     const page: PageState = { id: "page", elements, bg: "#fff", bgGrad: null, canvasH: 100, ...(source === "hidden-master" ? { hideMaster: true } : {}) };
     const capture = vi.fn(async () => { throw new Error("캡처되면 안 됩니다."); });
     const runtime = createStudioRasterExportOrchestration({ activePage: page, pages: [page], masterElements: source !== "page" ? [legacyPigmentStroke()] : [], currentPageId: page.id,
-      masterEditMode: false, exportTransparent: false, exportFormat: "png", exportScale: 1, effectiveScale: 1, pageGrade: DEFAULT_PAGE_GRADE, title: "test",
+      masterEditMode: false, exportTransparent: false, exportFormat: "png", exportScale: 1, effectiveScale: 1, pageGrade: DEFAULT_PAGE_GRADE, webtoonTheme: "soft", title: "test",
       ensureSharedDocumentAvailableForExport: () => true, ensureWatermarkLoaded: async () => ({ enabled: false, text: "", opacity: 0.2, position: "br", size: 1 }),
       drawWatermarkOnCanvas: vi.fn(), captureReadyStageForPage: capture, preserveStudioViewBeforeCapture: vi.fn(), setExportMenuOpen: vi.fn(), setSelectedId: vi.fn(), setMasterEditMode: vi.fn(), setIsExporting: vi.fn(), setError: vi.fn(), setCurrentPageId: vi.fn() });
     if (source === "hidden-master") {

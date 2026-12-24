@@ -40,7 +40,7 @@ import type { DrawEl, El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
@@ -71,6 +71,7 @@ export function StudioInspectorDrawingSection({
 }) {
   const t = useT();
   const bt = useBilingual("studio.brushEssentials");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const { proDrawPrefs, toggleProDrawFavorite } = useStudioProDrawPrefs();
   const [eyedropperPanelOpen, setEyedropperPanelOpen] = useState(false);
   const [vectorLinePanelOpen, setVectorLinePanelOpen] = useState(false);
@@ -314,7 +315,7 @@ export function StudioInspectorDrawingSection({
                         });
                         setSavedBrushes(result.nextBrushes);
                         applySavedBrush(result.cloned);
-                        announceDrawingShortcut(`"${result.cloned.name}" 사용자 프리셋으로 복제됨`);
+                        announceDrawingShortcut(say("\"{name}\" 사용자 프리셋으로 복제됨", "Copied as your preset “{name}”", { name: result.cloned.name }));
                       },
                     );
                   }}
@@ -358,7 +359,7 @@ export function StudioInspectorDrawingSection({
               {drawMode === "shape" && (
                 <div className="space-y-1.5">
                   <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-                    도형 종류
+                    {bt("도형 종류", "Shapes")}
                   </p>
                   <Suspense fallback={<div className="h-20 rounded-xl bg-raised/40" aria-hidden />}>
                     <StudioShapePickerGrid
@@ -372,8 +373,8 @@ export function StudioInspectorDrawingSection({
                     type="button"
                     aria-pressed={shapeFill}
                     disabled={drawShape === "line" || drawShape === "arrow"}
-                    title="채우기"
-                    aria-label="도형 채우기"
+                    title={bt("채우기", "Fill")}
+                    aria-label={bt("도형 채우기", "Fill the shape")}
                     onClick={() => setShapeFill((v) => !v)}
                     className={cn(
                       "grid size-11 place-items-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:size-9",
@@ -410,7 +411,7 @@ export function StudioInspectorDrawingSection({
                     }}
                   />
                   <details onToggle={(e) => setEyedropperPanelOpen(e.currentTarget.open)} className="border-t border-line/50">
-                    <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2 hover:text-fg">스포이드 샘플링 설정</summary>
+                    <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2 hover:text-fg">{bt("스포이드 샘플링 설정", "Eyedropper settings")}</summary>
                     {eyedropperPanelOpen ? (
                       <div className="pb-2 pt-1">
                         <Suspense fallback={null}>
@@ -455,9 +456,9 @@ export function StudioInspectorDrawingSection({
                       {stampTuning
                         ? (
                           [
-                            { key: "flow", label: "흐름" },
-                            { key: "hardness", label: "경도" },
-                            { key: "minSize", label: "최소 굵기" },
+                            { key: "flow", label: bt("흐름", "Flow") },
+                            { key: "hardness", label: bt("경도", "Hardness") },
+                            { key: "minSize", label: bt("최소 굵기", "Minimum size") },
                           ] as const
                         ).map((item) => (
                           <label
@@ -518,9 +519,9 @@ export function StudioInspectorDrawingSection({
                         if (next) {
                           activateCanvasTool("draw", "pen");
                           setEyedropperActive(false);
-                          announceDrawingShortcut("스마트 도형 켜짐 · 그려서 손을 떼면 다듬어요");
+                          announceDrawingShortcut(bt("스마트 도형 켜짐 · 그려서 손을 떼면 다듬어요", "Smart shapes on · let go to tidy the shape"));
                         } else {
-                          announceDrawingShortcut("스마트 도형 꺼짐");
+                          announceDrawingShortcut(bt("스마트 도형 꺼짐", "Smart shapes off"));
                         }
                         setQuickShapeActive(next);
                       }}
@@ -597,7 +598,7 @@ export function StudioInspectorDrawingSection({
                         />
                       </Suspense>
                       <details onToggle={(e) => setVectorLinePanelOpen(e.currentTarget.open)} className="border-t border-line/50">
-                        <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2 hover:text-fg">벡터 선폭 직접 다듬기</summary>
+                        <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2 hover:text-fg">{bt("벡터 선폭 직접 다듬기", "Adjust vector line width by hand")}</summary>
                         {vectorLinePanelOpen ? (
                           <div className="pb-2 pt-1">
                             <Suspense fallback={null}>
@@ -659,7 +660,7 @@ export function StudioInspectorDrawingSection({
                   onRequestSelectStroke={() => {
                     disarmAllPixelTools();
                     setTool("select");
-                    announceDrawingShortcut("캔버스에서 변환할 자유곡선 선화를 선택하세요");
+                    announceDrawingShortcut(bt("캔버스에서 변환할 자유곡선 선화를 선택하세요", "Pick a freehand line on the canvas to convert"));
                   }}
                   onReplace={replaceDrawWithHokusaiNaturalMedia}
                 />
@@ -670,7 +671,7 @@ export function StudioInspectorDrawingSection({
                   onPrepare={prepareNativeBrushDocumentConversion}
                 />
                 {drawMode !== "shape" && drawMode !== "pixel" ? (
-                  <StudioProceduralArtisticBrushInspectorSection key={`${currentPageId}:${masterEditMode ? "master" : "page"}`} currentColor={color} canvasWidth={canvasW} canvasHeight={canvasH} pageId={currentPageId} masterEditMode={masterEditMode} disabled={collaborationDocumentLocked || activeSurfaceReviewLocked} disabledReason={collaborationDocumentLocked ? "협업 문서 잠금을 해제한 뒤 절차적 질감을 만들 수 있어요." : activeSurfaceReviewLocked ? "표면 리뷰를 마친 뒤 절차적 질감을 만들 수 있어요." : null} onInsert={addProceduralArtisticBrushRaster} />
+                  <StudioProceduralArtisticBrushInspectorSection key={`${currentPageId}:${masterEditMode ? "master" : "page"}`} currentColor={color} canvasWidth={canvasW} canvasHeight={canvasH} pageId={currentPageId} masterEditMode={masterEditMode} disabled={collaborationDocumentLocked || activeSurfaceReviewLocked} disabledReason={collaborationDocumentLocked ? bt("협업 문서 잠금을 해제한 뒤 절차적 질감을 만들 수 있어요.", "Unlock the shared document to make a generated texture.") : activeSurfaceReviewLocked ? bt("표면 리뷰를 마친 뒤 절차적 질감을 만들 수 있어요.", "Finish the review first to make a generated texture.") : null} onInsert={addProceduralArtisticBrushRaster} />
                 ) : null}
                 </StudioInspectorSection>
                 {/* 대칭 그리기 자 (Symmetry Ruler) — RAW 픽셀 입력에는 적용하지 않는다. */}

@@ -1,3 +1,4 @@
+import { acrossStudioStrokes } from "../workspace/editor-scope";
 import type { ChangeEvent, Dispatch, MutableRefObject, SetStateAction } from "react";
 import { flushSync } from "react-dom";
 import type { StudioExportStageLike, StudioReadonlyRef } from "../canvas/studio-stage-handle-types";
@@ -40,7 +41,7 @@ import type { PageState } from "../project/page-state";
 import { readStudioProjectDocuments } from "../project/project-document-reader";
 import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import type { StudioProjectSnapshot } from "../studio-project-snapshot";
-import { elBounds } from "../workspace/element-geometry";
+import { visibleElBounds } from "../workspace/element-geometry";
 
 type BilingualFn = (ko: string, en: string) => string;
 
@@ -373,7 +374,7 @@ export async function runStudioSaveElementAsEmeresLibraryItem<
   }
   const stage = stageRef.current;
   if (!stage) return;
-  const bounds = elBounds(el);
+  const bounds = visibleElBounds(el);
   setSelectedId(null);
   await new Promise((r) => setTimeout(r, 60));
   const src = readStageInDocumentView(stage, () => readStudioAuthoritativeStageFrame({
@@ -432,7 +433,7 @@ export async function runStudioPickImageFile({
   const file = event.target.files?.[0];
   event.target.value = "";
   if (!file) return;
-  const mutationTicket = captureStudioMutationTicket();
+  const mutationTicket = acrossStudioStrokes(captureStudioMutationTicket());
   const insertionPlacement = nextAssetInsertionPlacement();
   try {
     const { src, width, height, isAnimatedGif, frames, frameFps, frameLoop } = await loadImageFile(file);

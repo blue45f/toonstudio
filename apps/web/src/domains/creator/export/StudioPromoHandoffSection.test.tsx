@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderExpandedExportPanel } from "./StudioExportMenuPanel.test-helpers";
@@ -8,6 +8,8 @@ import { PROMO_DOCUMENT_CUTS_MAX } from "../promo/promo-handoff-contract";
 import { parsePromoDocumentCutBundle } from "../promo/promo-document-cuts";
 import { parsePromoTranslationBundle } from "../promo/promo-translation-drafts";
 import { DEFAULT_WATERMARK } from "../publishing/watermark";
+import { setStudioDestructiveConfirmPresenter } from "../workspace/destructive-action-preview";
+import { setStudioDraftExportChoice } from "./studio-draft-export";
 import { resetStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { StudioEnhancedExportMenuPanel } from "./StudioEnhancedExportMenuPanel";
 import { StudioPromoHandoffSection, type StudioPromoHandoffSectionProps } from "./StudioPromoHandoffSection";
@@ -141,6 +143,53 @@ describe("홍보 쇼츠로 보내기 섹션", () => {
     rerender(<StudioPromoHandoffSection {...sectionProps({ context: contextOf({ canExport: false }) })} />);
     expect(cutsButton().hasAttribute("disabled")).toBe(true);
     fireEvent.click(cutsButton());
+    expect(hoisted.download).not.toHaveBeenCalled();
+  });
+});
+
+describe("밑그림에 적은 글", () => {
+  const withNote = (): DialogueReviewPageLike[] => {
+    const [first, ...rest] = documentPages();
+    return [{
+      ...first!,
+      elements: [...first!.elements, { ...bubble("note", "여기서 문이 닫힌다", 60, 200), layerRole: "storyboard" } as DialogueElementLike],
+      dialogueI18n: { ...first!.dialogueI18n, note: { source: "여기서 문이 닫힌다", en: "The door shuts here." } },
+    }, ...rest];
+  };
+  const saved = async () => (await hoisted.download.mock.calls.at(-1)?.[0].text()) ?? "";
+  afterEach(() => {
+    setStudioDestructiveConfirmPresenter(null);
+    act(() => setStudioDraftExportChoice("ask"));
+  });
+
+  it("캡처하면서 밑그림을 빼기로 고르면 컷 묶음의 자막 후보에서도 빠진다", async () => {
+    const capturePages = vi.fn(async () => {
+      act(() => setStudioDraftExportChoice("exclude"));
+      return { pages: [canvasOf(), canvasOf()], indices: [0, 1], rangeLabel: "페이지 1–2" };
+    });
+    render(<StudioPromoHandoffSection {...sectionProps({ pages: withNote(), context: contextOf({ capturePages }) })} />);
+    expect(screen.getByText(/컷 3개 · 말풍선 4개/u)).toBeTruthy();
+    fireEvent.click(cutsButton());
+    await waitFor(() => expect(hoisted.download).toHaveBeenCalledTimes(1));
+    expect(await saved()).toContain("어서 와");
+    expect(await saved()).not.toContain("문이 닫힌다");
+    expect(screen.getByText(/컷 3개 · 말풍선 3개/u)).toBeTruthy();
+  });
+
+  it("번역 초안도 같은 창으로 묻고, 빼면 번역할 글에 넣지 않는다", async () => {
+    setStudioDestructiveConfirmPresenter(() => true);
+    render(<StudioPromoHandoffSection {...sectionProps({ pages: withNote() })} />);
+    fireEvent.click(translationsButton());
+    await waitFor(() => expect(hoisted.download).toHaveBeenCalledTimes(1));
+    expect(await saved()).toContain("Welcome.");
+    expect(await saved()).not.toMatch(/The door shuts|문이 닫힌다/u);
+  });
+
+  it("고르지 않고 창을 닫으면 번역 초안을 만들지 않고 단추를 다시 쓸 수 있다", async () => {
+    setStudioDestructiveConfirmPresenter(() => "dismissed");
+    render(<StudioPromoHandoffSection {...sectionProps({ pages: withNote() })} />);
+    fireEvent.click(translationsButton());
+    await waitFor(() => expect(translationsButton().hasAttribute("disabled")).toBe(false));
     expect(hoisted.download).not.toHaveBeenCalled();
   });
 });

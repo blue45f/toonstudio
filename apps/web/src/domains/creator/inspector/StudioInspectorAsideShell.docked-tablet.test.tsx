@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioInspectorTabA11y } from "./inspector-tab-a11y";
+import { createEmptyStudioCommentsDocument } from "../review/comments";
 import { StudioInspectorAsideShell } from "../StudioInspectorAsideShell";
 import { DEFAULT_STUDIO_INSPECTOR_LAYOUT } from "../studio-inspector-layout";
 import { saveStudioDetachablePanelState } from "../workspace/detachable-panels";
@@ -48,7 +49,7 @@ function renderShell({ asSheet, mobileSheet = null }: { asSheet: boolean; mobile
     visibleRightPanelOpen: true, setRightPanelOpen: () => {}, rightResize: { width: 320 } as StudioInspectorAsideModel["rightResize"],
     inspectorLayout: { ...DEFAULT_STUDIO_INSPECTOR_LAYOUT, primary: "properties" },
     inspectorInteractionPolicy: { global: allow, page: allow, selection: allow, reasons: [] },
-    propsSheetRef: { current: null }, elements: [], groups: [], marqueeIds: [], canvasH: 1000,
+    propsSheetRef: { current: null }, elements: [], groups: [], marqueeIds: [], canvasH: 1000, studioComments: createEmptyStudioCommentsDocument(),
     withCanvasControlsGuard: () => () => {},
   };
   render(

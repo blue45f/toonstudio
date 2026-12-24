@@ -13,6 +13,7 @@ import {
 import { useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   DEFAULT_ONESHOT_LAYERS, MAX_ONESHOT_DIALOGUE_LENGTH, NEUTRAL_ROUGH_ONLY_LAYERS, ONESHOT_EMOTION_SPECS,
@@ -331,7 +332,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
     setPresetId("custom");
     notifyPlanChange({ dialogue, emotion: nextEmotion, strokePreset, layers, presetId: "custom" });
     const spec = ONESHOT_EMOTION_SPECS.find((e) => e.id === nextEmotion);
-    if (spec) setStatusMessage(pick(`감정 연출을 '${spec.nameKo}'(${spec.paletteNameKo})로 전환했어요.`, `Switched emotion lighting to '${spec.nameEn}'.`));
+    if (spec) setStatusMessage(pick(resolveJosa`감정 연출을 '${spec.nameKo}'(${spec.paletteNameKo})(으)로 전환했어요.`, `Switched emotion lighting to '${spec.nameEn}'.`));
   };
 
   const handleStrokeChange = (nextStroke: RoughStrokePresetId): void => {
@@ -339,7 +340,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
     setPresetId("custom");
     notifyPlanChange({ dialogue, emotion, strokePreset: nextStroke, layers, presetId: "custom" });
     const spec = ROUGH_STROKE_PRESETS.find((s) => s.id === nextStroke);
-    if (spec) setStatusMessage(pick(`3획 구도 러프를 '${spec.nameKo}'로 적용했어요.`, `Applied 3-stroke rough preset '${spec.nameEn}'.`));
+    if (spec) setStatusMessage(pick(resolveJosa`3획 구도 러프를 '${spec.nameKo}'(으)로 적용했어요.`, `Applied 3-stroke rough preset '${spec.nameEn}'.`));
   };
 
   const handleToggleLayer = (layerId: OneshotLayerId): void => {

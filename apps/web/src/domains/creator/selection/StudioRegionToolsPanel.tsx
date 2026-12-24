@@ -16,6 +16,8 @@ import {
   type RegionMask,
 } from "./studio-region-tools";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioRegionToolsPanelProps {
   readonly hasSelection: boolean;
   readonly busy?: boolean;
@@ -42,6 +44,8 @@ const buttonClass =
   "min-h-11 rounded-lg border border-line bg-panel px-3 text-sm text-fg disabled:opacity-45";
 
 export function StudioRegionToolsPanel(props: StudioRegionToolsPanelProps) {
+  const bt = useBilingual("studio.regionTools");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [strength, setStrength] = useState(0.6);
   const [approved, setApproved] = useState(false);
   const plan = useMemo(
@@ -60,20 +64,20 @@ export function StudioRegionToolsPanel(props: StudioRegionToolsPanelProps) {
     readonly hint: string;
     readonly onClick?: () => void;
   }[] = [
-    { label: "새 레이어로 복사", hint: "원본 유지", onClick: props.onCopyToNewLayer },
-    { label: "새 레이어로 잘라내기", hint: "원본에서 지움", onClick: props.onCutToNewLayer },
-    { label: "개체 분리", hint: "원본에 배경 남음", onClick: props.onSeparateObject },
-    { label: "배경만 남기기", hint: "배경만 복사", onClick: props.onKeepBackgroundOnly },
-    { label: "배경 제거", hint: "기기에서 분리", onClick: props.onRemoveBackground },
+    { label: bt("새 레이어로 복사", "Copy to new layer"), hint: bt("원본 유지", "Keeps the original"), onClick: props.onCopyToNewLayer },
+    { label: bt("새 레이어로 잘라내기", "Cut to new layer"), hint: bt("원본에서 지움", "Removed from the original"), onClick: props.onCutToNewLayer },
+    { label: bt("개체 분리", "Separate object"), hint: bt("원본에 배경 남음", "Background stays"), onClick: props.onSeparateObject },
+    { label: bt("배경만 남기기", "Background only"), hint: bt("배경만 복사", "Copies the background"), onClick: props.onKeepBackgroundOnly },
+    { label: bt("배경 제거", "Remove background"), hint: bt("기기에서 분리", "On this device"), onClick: props.onRemoveBackground },
   ];
   const visibleActions = actions.filter((action) => action.onClick);
 
   return (
-    <section aria-label="영역 도구" className="space-y-3">
-      <h3 className="text-sm font-semibold">영역 분리</h3>
+    <section aria-label={bt("영역 도구", "Area tools")} className="space-y-3">
+      <h3 className="text-sm font-semibold">{bt("영역 분리", "Separate an area")}</h3>
       {!props.hasSelection ? (
         <p className="text-xs text-fg-2">
-          사각·올가미·브러시로 영역을 먼저 선택해 주세요.
+          {bt("사각·올가미·브러시로 영역을 먼저 선택해 주세요.", "First select an area with the rectangle, lasso, or brush.")}
         </p>
       ) : null}
       {visibleActions.length > 0 ? (
@@ -98,8 +102,8 @@ export function StudioRegionToolsPanel(props: StudioRegionToolsPanelProps) {
               disabled={props.busy}
               onClick={props.onArmLiquify}
             >
-              리퀴파이
-              <span className="block text-xs text-fg-2">픽셀 밀기</span>
+              {bt("리퀴파이", "Liquify")}
+              <span className="block text-xs text-fg-2">{bt("픽셀 밀기", "Push pixels")}</span>
             </button>
           ) : null}
         </div>
@@ -107,12 +111,14 @@ export function StudioRegionToolsPanel(props: StudioRegionToolsPanelProps) {
 
       {props.onApproveDoodleStyle ? (
         <div className="space-y-2 rounded-lg border border-line p-3">
-          <h4 className="text-sm font-semibold">낙서에 화풍 입히기</h4>
+          <h4 className="text-sm font-semibold">{bt("낙서에 화풍 입히기", "Give a doodle a style")}</h4>
           <p className="text-xs text-fg-2">
-            {plan?.summaryKo ?? "적용할 영역을 먼저 선택해 주세요."}
+            {plan && plan.regionPixels > 0
+              ? bt(plan.summaryKo, "Styling a doodle runs on our server. Nothing starts until you approve it.")
+              : bt("적용할 영역을 먼저 선택해 주세요.", "First select the area to style.")}
           </p>
           <label className="block space-y-1 text-sm">
-            <span>화풍 강도 {Math.round(strength * 100)}%</span>
+            <span>{bt("화풍 강도", "Style strength")} {Math.round(strength * 100)}%</span>
             <input
               type="range"
               min={0}
@@ -129,13 +135,13 @@ export function StudioRegionToolsPanel(props: StudioRegionToolsPanelProps) {
           {plan ? (
             <p className="text-xs text-fg-2" role="status">
               {plan.estimatedCredits === null
-                ? "단가가 정해지지 않아 견적 총액은 아직 보여주지 않아요."
-                : `견적 ${plan.estimatedCredits}크레딧 · 실패하면 자동 환불돼요.`}
+                ? bt("단가가 정해지지 않아 견적 총액은 아직 보여주지 않아요.", "There's no price yet, so no total is shown.")
+                : say("견적 {credits}크레딧 · 실패하면 자동 환불돼요.", "Estimate: {credits} credits · refunded automatically if it fails.", { credits: plan.estimatedCredits })}
             </p>
           ) : null}
           {approved ? (
             <p className="text-xs text-fg-2" role="status">
-              승인했어요. 서버 처리는 호출자가 이어서 진행해요.
+              {bt("승인했어요. 서버 처리는 호출자가 이어서 진행해요.", "Approved. Our server takes it from here.")}
             </p>
           ) : (
             <button
@@ -148,7 +154,7 @@ export function StudioRegionToolsPanel(props: StudioRegionToolsPanelProps) {
                 props.onApproveDoodleStyle?.(plan);
               }}
             >
-              견적 확인하고 승인
+              {bt("견적 확인하고 승인", "Review and approve")}
             </button>
           )}
         </div>

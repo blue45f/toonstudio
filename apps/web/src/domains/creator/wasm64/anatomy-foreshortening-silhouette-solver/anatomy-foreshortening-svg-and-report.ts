@@ -470,7 +470,7 @@ export function summarizeAnatomyForeshorteningKo(
 
   const silhouetteSentence =
     audit.isSilhouetteClean
-      ? `팔 파묻힘과 접선 충돌 없이 단색 실루엣 가독성 ${clarityText}를 확보했다.`
+      ? `팔 파묻힘과 접선 충돌 없이 단색 실루엣 가독성 ${clarityText}을 확보했다.`
       : `몸통 파묻힘 ${audit.tuckedLimbCount}건, 사지 접선 충돌 ${audit.tangentClashCount}건이 잡혀 실루엣 가독성이 ${clarityText}에 머문다.`;
 
   const summaryParagraphKo = `${pose.profile.labelKo}(${fmt(pose.standingHeadRatio)}등신 실측, ${projection.lensCategoryKo}) 컷 검수 결과다. ${perspectiveSentence} ${balanceSentence} ${silhouetteSentence}`;

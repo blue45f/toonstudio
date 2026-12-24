@@ -46,10 +46,10 @@ function createCanvas2DSpy() {
   return { ctx, calls, rotateAngles, drawnTexts };
 }
 
-describe("studio-vello-phase2-balloon-text-adapter", () => {
+describe("studio-vello-balloon-text-adapter", () => {
   it("keeps zero Konva imports, type-only Vello engine import, and <= 360 lines", () => {
     const src = readFileSync(
-      path.resolve(__dirname, "studio-vello-phase2-balloon-text-adapter.ts"),
+      path.resolve(__dirname, "studio-vello-balloon-text-adapter.ts"),
       "utf8",
     );
     expect(src).not.toMatch(/from\s+["'](?:konva|react-konva)/u);

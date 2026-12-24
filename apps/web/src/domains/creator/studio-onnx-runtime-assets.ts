@@ -48,6 +48,7 @@ import {
 import {
   STUDIO_U2NETP_MODEL_BYTE_LENGTH,
 } from "./wasm64/onnx-u2netp";
+import { ownModelWeights } from "./wasm64/own-model-weights";
 import { sha256HexPortable } from "./studio-sha256";
 
 let runtimePromise: Promise<StudioOnnxRuntime> | null = null;
@@ -90,28 +91,8 @@ export const STUDIO_TAG2PIX_BUNDLED_WEIGHTS_DISABLED_REASON =
 export const STUDIO_ANIMEGAN_PAPRIKA_BUNDLED_WEIGHTS_DISABLED_REASON =
   "AnimeGANv2 Paprika 기본 가중치는 원본 비상업 라이선스 충돌로 인해 상용 번들에서 제외되었어요. 인물용 Face Paint 스타일·BYOK 클라우드 변환 또는 직접 준비한 로컬 가중치(BYO)를 사용해 주세요.";
 
-const byoLocalModelBytes = new Map<"tag2pix" | "animegan2-paprika", Uint8Array>();
-
-/** 비상업 기본 번들에서 제외된 모델에 사용자가 직접 준비한 로컬 ONNX 가중치(BYO)를 등록하거나 해제한다. */
-export function registerStudioByoOnnxModelBytes(
-  modelId: "tag2pix" | "animegan2-paprika",
-  bytes: Uint8Array | null,
-): void {
-  if (bytes === null) {
-    byoLocalModelBytes.delete(modelId);
-    if (modelId === "tag2pix") tag2pixModelBytesPromise = null;
-    if (modelId === "animegan2-paprika") animeganModelBytesPromises.delete("paprika");
-    return;
-  }
-  byoLocalModelBytes.set(modelId, bytes);
-  if (modelId === "tag2pix") tag2pixModelBytesPromise = null;
-  if (modelId === "animegan2-paprika") animeganModelBytesPromises.delete("paprika");
-}
-
-let tag2pixModelBytesPromise: Promise<Uint8Array> | null = null;
-
-async function loadTag2pixModelBytesUncached(): Promise<Uint8Array> {
-  const byoBytes = byoLocalModelBytes.get("tag2pix");
+export async function loadStudioTag2pixModelBytes(): Promise<Uint8Array> {
+  const byoBytes = ownModelWeights("tag2pix");
   if (!byoBytes) {
     throw new Error(STUDIO_TAG2PIX_BUNDLED_WEIGHTS_DISABLED_REASON);
   }
@@ -119,16 +100,6 @@ async function loadTag2pixModelBytesUncached(): Promise<Uint8Array> {
     throw new Error("기기 채색 모델 파일 크기가 등록 정보와 달라요.");
   }
   return byoBytes;
-}
-
-export function loadStudioTag2pixModelBytes(): Promise<Uint8Array> {
-  tag2pixModelBytesPromise ??= loadTag2pixModelBytesUncached().catch(
-    (cause: unknown) => {
-      tag2pixModelBytesPromise = null;
-      throw cause;
-    },
-  );
-  return tag2pixModelBytesPromise;
 }
 
 let realesrganModelBytesPromise: Promise<Uint8Array> | null = null;
@@ -194,7 +165,7 @@ async function loadAnimeganModelBytesUncached(
   kind: StudioAnimeganStyleKind,
 ): Promise<Uint8Array> {
   if (kind === "paprika") {
-    const byoBytes = byoLocalModelBytes.get("animegan2-paprika");
+    const byoBytes = ownModelWeights("animegan2-paprika");
     if (!byoBytes) {
       throw new Error(STUDIO_ANIMEGAN_PAPRIKA_BUNDLED_WEIGHTS_DISABLED_REASON);
     }
@@ -220,6 +191,8 @@ async function loadAnimeganModelBytesUncached(
 export function loadStudioAnimeganModelBytes(
   kind: StudioAnimeganStyleKind,
 ): Promise<Uint8Array> {
+  // 직접 준비한 가중치는 이미 메모리에 있고 바뀔 수 있어 기억해 두지 않는다.
+  if (kind === "paprika") return loadAnimeganModelBytesUncached(kind);
   let promise = animeganModelBytesPromises.get(kind);
   if (!promise) {
     promise = loadAnimeganModelBytesUncached(kind).catch((cause: unknown) => {

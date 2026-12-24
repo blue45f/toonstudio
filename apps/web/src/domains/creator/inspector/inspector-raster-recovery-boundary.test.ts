@@ -30,7 +30,7 @@ describe("Studio inspector raster recovery boundary", () => {
     expect(asideSource).toContain(
       "selectedSupportsImageInspectorTabs || unselectedImageToolsVisible",
     );
-    expect(asideSource).toContain('aria-label="전문 픽셀 도구"');
+    expect(asideSource).toContain('aria-label={bt("전문 픽셀 도구", "Pixel tools")}');
     expect(asideSource).toContain("resolveStudioRasterToolAvailability");
     expect(asideSource).toContain("<StudioInspectorFilterLauncher");
     expect(asideSource).toContain("<StudioRasterToolRecoveryPanel");

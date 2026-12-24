@@ -1,3 +1,5 @@
+import { layerNames } from "./studio-layer-notices";
+
 import type { LayerGroup } from "./layers";
 
 /** 패널과 퀵 다이얼이 같은 이름 규칙으로 새 그리기 대상을 만든다. */
@@ -11,6 +13,6 @@ export function resolveNextArtistLayerName(groups: readonly LayerGroup[], prefer
     return `${trimmed} ${suffix}`;
   }
   let index = groups.length + 1;
-  while (existingNames.has(`레이어 ${index}`)) index += 1;
-  return `레이어 ${index}`;
+  while (existingNames.has(layerNames.layer(index))) index += 1;
+  return layerNames.layer(index);
 }

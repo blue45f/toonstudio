@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   analyzeWebtoonCutDirection,
@@ -414,7 +415,7 @@ export function StudioWebnnPigmentDirectorPanel({
               role="img"
               data-testid="km-pigment-canvas"
               aria-label={pick(
-                `${presetA.nameKo}와 ${presetB.nameKo}의 Kubelka-Munk 물리 혼색 대 단순 RGB 비교 캔버스`,
+                resolveJosa`${presetA.nameKo}과(와) ${presetB.nameKo}의 Kubelka-Munk 물리 혼색 대 단순 RGB 비교 캔버스`,
                 `Kubelka-Munk vs naive RGB mixing preview for ${presetA.nameEn} and ${presetB.nameEn}`,
               )}
               className="h-36 w-full rounded-md border border-line bg-canvas object-cover"

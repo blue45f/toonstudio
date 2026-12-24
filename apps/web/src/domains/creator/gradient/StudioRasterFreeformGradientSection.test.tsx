@@ -48,6 +48,18 @@ describe("StudioRasterFreeformGradientSection", () => {
     expect(screen.getByText("45°")).toBeTruthy();
   });
 
+  it("원고에 넣는 칸이 아니라 모양을 미리 보는 칸이라고 적는다", () => {
+    // 이 값을 받아 도형이나 글자에 칠하는 곳이 없다. 전에는 «선택 영역 안에 합성해요»라고 적었다.
+    const { container } = render(<StudioRasterFreeformGradientSection />);
+    container.querySelector("details")!.open = true;
+
+    expect(container.querySelector("summary")?.textContent).toContain("미리보기");
+    expect(screen.getByText("모양만 미리 보는 칸이에요. 고른 도형이나 글자에는 적용되지 않아요.")).toBeTruthy();
+    for (const name of ["일반", "그라데이션 지우개", "만화 망점"]) {
+      expect(screen.getByRole("button", { name }).getAttribute("title")).toContain("미리 봐요");
+    }
+  });
+
   it("자유형 그라데이션 보간법과 등고선 채우기 전이 곡선 변경을 정확히 전달한다", () => {
     const onChange = vi.fn();
     const { container } = render(

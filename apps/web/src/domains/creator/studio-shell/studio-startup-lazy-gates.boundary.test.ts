@@ -203,3 +203,11 @@ describe("그리기 연습 막대는 연습할 때만 불러온다", () => {
     expect(dynamicImportSpecifiers(column)).toContain("../StudioDrawingPracticeBar");
   });
 });
+
+describe("필터와 레이어 떼기 대화상자 묶음은 편집기가 뜬 뒤 불러온다", () => {
+  it("작업 화면은 대화상자 묶음을 정적으로 import하지 않는다", () => {
+    const workspace = parse("studio-cuttoon-editor/StudioCuttoonEditorWorkspace.tsx");
+    expect(staticValueSpecifiers(workspace)).not.toContain("./StudioCuttoonEditorSessionDialogs");
+    expect(dynamicImportSpecifiers(workspace)).toContain("./StudioCuttoonEditorSessionDialogs");
+  });
+});

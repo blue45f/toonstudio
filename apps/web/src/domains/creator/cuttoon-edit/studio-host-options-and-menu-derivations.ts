@@ -203,6 +203,7 @@ export function resolveStudioMenuPixelSelectionTool(
 export function deriveStudioMainMenuSurfaceState(input: {
   readonly pixelSelectionTool: StudioPixelSelectionToolId | null;
   readonly quickMaskActive: boolean;
+  readonly objectLassoActive: boolean;
   readonly animationTimelineOpen: boolean;
   readonly onionSkinEnabled: boolean;
   readonly documentCommentsOpen: boolean;
@@ -217,6 +218,7 @@ export function deriveStudioMainMenuSurfaceState(input: {
   return {
     pixelSelectionTool: input.pixelSelectionTool,
     quickMaskActive: input.quickMaskActive,
+    objectLassoActive: input.objectLassoActive,
     animationTimelineOpen: input.animationTimelineOpen,
     onionSkinEnabled: input.onionSkinEnabled,
     documentCommentsOpen: input.documentCommentsOpen,

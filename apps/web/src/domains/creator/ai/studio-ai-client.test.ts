@@ -341,9 +341,10 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
 
       const resultPromise = generateBackgroundImage(CONFIGURED, "prompt", { signal: controller.signal });
       const [, init] = mockFetch.mock.calls[0] as unknown as [string, RequestInit];
-      expect(init.signal).toBe(controller.signal);
+      expect(init.signal?.aborted).toBe(false);
 
       controller.abort();
+      expect(init.signal?.aborted).toBe(true);
       await expect(resultPromise).resolves.toEqual({
         ok: false,
         code: "network_error",
@@ -624,10 +625,11 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
         signal: controller.signal,
       });
       const [, init] = mockFetch.mock.calls[0] as unknown as [string, RequestInit];
-      expect(init.signal).toBe(controller.signal);
+      expect(init.signal?.aborted).toBe(false);
       expect(init.body).toBeInstanceOf(FormData);
 
       controller.abort();
+      expect(init.signal?.aborted).toBe(true);
       await expect(resultPromise).resolves.toEqual({
         ok: false,
         code: "network_error",
@@ -1135,8 +1137,9 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
         string,
         RequestInit,
       ];
-      expect(init.signal).toBe(controller.signal);
+      expect(init.signal?.aborted).toBe(false);
       controller.abort();
+      expect(init.signal?.aborted).toBe(true);
       await expect(resultPromise).resolves.toEqual({
         ok: false,
         code: "network_error",
@@ -1411,9 +1414,10 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
       const resultPromise = generateScenarioScenes(CONFIGURED, "스토리", { signal: controller.signal });
       await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
       const [, init] = mockFetch.mock.calls[0] as unknown as [string, RequestInit];
-      expect(init.signal).toBe(controller.signal);
+      expect(init.signal?.aborted).toBe(false);
 
       controller.abort();
+      expect(init.signal?.aborted).toBe(true);
       await expect(resultPromise).resolves.toEqual({
         ok: false,
         code: "network_error",

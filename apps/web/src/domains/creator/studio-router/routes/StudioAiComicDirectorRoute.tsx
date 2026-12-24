@@ -55,6 +55,7 @@ import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../.
 import { creatorSub2StatusText } from "../../status-i18n/studio-sub-extended-status-i18n";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 interface StudioAiComicDirectorRouteProps {
   readonly resolution: StudioCompositionRouteResolution;
@@ -358,7 +359,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
       if (!mounted.current || !studioComicAuthScopeIsCurrent(authScope)) return;
       if (result.ok) {
         setSyncState(draft.receiveBible(issued, result.data.session)); setDraftView(draft.snapshot());
-        setMessage(`작품 바이블 버전 #${result.data.bible.revision}을 저장했어요. 원고 변경은 기기에 보존했어요.`);
+        setMessage(resolveJosa`작품 바이블 버전 #${result.data.bible.revision}을(를) 저장했어요. 원고 변경은 기기에 보존했어요.`);
       } else { setSyncState(result.code === "conflict" ? "conflict" : "error"); setMessage(result.message); }
     } finally { if (mounted.current) { pending.current = false; setNetworkBusy(false); } }
   };

@@ -4,6 +4,7 @@
  * 캐릭터별 TF-IDF 고유 어휘 벡터 기반 대사 말투 변별력(Voice Distinctiveness) 감사 및
  * 대사 원문 100% 보존 + 자동 보관본(Snapshot) 기반 지문 상투어 다양화 엔진.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   createSceneSnapshot,
   type SceneSnapshotRecord,
@@ -204,7 +205,7 @@ export function analyzeScriveningsStylometryAndEchoes(
           characterA: nameA,
           characterB: nameB,
           lexicalCosineSimilarity: round2(sim),
-          messageKo: `'${nameA}'과(와) '${nameB}'의 대사 어휘 분포가 ${Math.round(sim * 100)}% 유사해요. 고유 입버릇이나 어미를 차별화해 보세요.`,
+          messageKo: resolveJosa`'${nameA}'과(와) '${nameB}'의 대사 어휘 분포가 ${Math.round(sim * 100)}% 유사해요. 고유 입버릇이나 어미를 차별화해 보세요.`,
         });
       }
     }

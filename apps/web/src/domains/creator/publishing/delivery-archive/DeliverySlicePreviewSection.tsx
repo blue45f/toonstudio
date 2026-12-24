@@ -1,12 +1,10 @@
-/**
- * 말풍선·얼굴 보호 구간 설정 및 자동 슬라이스 미리보기 테이블 섹션.
- */
+/** 자르면 안 되는 자리를 적고, 그 자리를 피해 나눌 계획을 미리 보는 표. */
 
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { EpisodeSlicePlan } from "./safe-slice-planner";
 
@@ -64,16 +62,15 @@ export function DeliverySlicePreviewSection({
     <details className="mt-4 rounded-2xl border border-line bg-panel/35 p-4">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <span>
-          {bt(
-            `말풍선·얼굴 안전 절단 보호 구간 (${protectedZones.length}곳) 및 분할 미리보기`,
-            `Protected zones (${protectedZones.length}) & slice preview`,
-          )}
+          {formatI18nTemplate(bt("자르면 안 되는 자리 {count}곳과 나눌 계획", "{count} areas to keep whole, and the slice plan"), {
+            count: protectedZones.length,
+          })}
         </span>
         <span className="text-xs font-semibold text-fg-3">
-          {bt(
-            `${totalSliceCount}조각 · 안전 보정 ${totalAdjustedCutCount}곳`,
-            `${totalSliceCount} slices · ${totalAdjustedCutCount} adjusted`,
-          )}
+          {formatI18nTemplate(bt("{slices}조각 · 옮긴 자리 {moved}곳", "{slices} slices · {moved} moved"), {
+            slices: totalSliceCount,
+            moved: totalAdjustedCutCount,
+          })}
         </span>
       </summary>
 
@@ -127,7 +124,7 @@ export function DeliverySlicePreviewSection({
                 <th className="py-2 pr-3 font-semibold">{bt("파일명", "File name")}</th>
                 <th className="py-2 pr-3 font-semibold">{bt("규격", "Dimensions")}</th>
                 <th className="py-2 pr-3 font-semibold">{bt("구간(Y)", "Y Range")}</th>
-                <th className="py-2 pr-3 font-semibold">{bt("예상 용량", "Est. size")}</th>
+                <th className="py-2 pr-3 font-semibold">{bt("어림 용량", "Rough size")}</th>
                 <th className="py-2 font-semibold">{bt("절단 판정", "Cut status")}</th>
               </tr>
             </thead>

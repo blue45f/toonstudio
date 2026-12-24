@@ -53,6 +53,12 @@ describe("공정별 도구 데이터 무결성", () => {
     }
   });
 
+  it("모델을 앱에 넣을 수 없는 기기 채색을 내장 기능으로 소개하지 않는다", () => {
+    const names = ALL_TOOLS.filter((tool) => tool.kind === "builtin").flatMap((tool) => [tool.name.ko, tool.name.en]);
+    expect(names).toContain("자동 채색 힌트");
+    expect(names.filter((name) => /기기에서 채색|On-Device Colorize/u.test(name))).toEqual([]);
+  });
+
   it("과금 형태는 허용된 값만 쓰고, 링크는 내장 기능에만 달린다", () => {
     for (const tool of ALL_TOOLS) {
       if (tool.pricing !== undefined) {

@@ -46,6 +46,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import type { Bg3dTemplateLibraryErrorCode } from "../bg3d/bg3d-template-library";
 import type { StudioAnimaticError } from "../timeline/animatic-timeline";
 import type {
@@ -63,8 +64,8 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(values, token) ? String(values[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(values, token) ? values[token] : undefined,
   );
 }
 
@@ -223,7 +224,7 @@ const TM_CREATE_ERROR_KEYS: Readonly<Record<StudioTranslationMemoryCreateError["
   createGlossaryConflict: "studio.producerError.tm.createGlossaryConflict",
 };
 
-/** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백. 필드 템플릿은 이관 전 병기 형태(이(가)/은(는))를 유지하고, 조사 선택은 resolveStudioTranslationMemoryCreateError가 수행한다. */
+/** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백. 필드 템플릿은 이관 전 병기 형태(이(가)/은(는))를 유지하고, 조사 선택은 resolveJosa가 해석 시점에 한다. */
 const TM_CREATE_ERROR_KO: Readonly<Record<StudioTranslationMemoryCreateError["code"], string>> = {
   createFieldEmpty: "{field}이(가) 비어 있어요.",
   createFieldTooLong: "{field}은(는) {max}자 이하여야 해요.",
@@ -231,37 +232,14 @@ const TM_CREATE_ERROR_KO: Readonly<Record<StudioTranslationMemoryCreateError["co
   createGlossaryConflict: "용어집 충돌이 있는 번역은 충돌을 해소한 뒤 승인할 수 있어요.",
 };
 
-/**
- * 조사 선택 규칙 (R10 명문화): ko 템플릿은 이(가)·은(는) 병기 마커를 유지하고,
- * 해석 시점에 해석된 ko 라벨의 마지막 한글 음절 받침 유무로 하나로 선택한다
- * (받침 있음 → 이/은, 받침 없음 → 가/는). 받침은 한글 음절 U+AC00–U+D7A3의
- * 종성 인덱스((코드 − 0xAC00) % 28)가 0이 아닌지로 판정한다. en 템플릿은
- * 조사 마커가 없어 이 규칙이 적용되지 않는다. 라벨이 한글 음절로 끝나지
- * 않으면 받침 없음으로 간주한다(병기 마커가 없는 템플릿에서는 무영향).
- */
-function hasKoreanFinalConsonant(label: string): boolean {
-  const last = [...label.trim()].at(-1);
-  if (!last) return false;
-  const code = last.codePointAt(0) ?? 0;
-  if (code < 0xac00 || code > 0xd7a3) return false;
-  return (code - 0xac00) % 28 !== 0;
-}
-
-function applyKoreanParticles(text: string, label: string): string {
-  const batchim = hasKoreanFinalConsonant(label);
-  return text
-    .replaceAll("이(가)", batchim ? "이" : "가")
-    .replaceAll("은(는)", batchim ? "은" : "는");
-}
-
 function isTranslationMemoryFieldCode(value: string | undefined): value is StudioTranslationMemoryFieldCode {
   return value !== undefined && Object.hasOwn(TM_CREATE_FIELD_LABEL_KEYS, value);
 }
 
 /**
  * 표시 지점 전용 해석 (tm 생성): 패널의 saveDraft 실패 notice가 부른다.
- * 필드 코드(params.field)는 라벨 키로 먼저 해석해 {field}에 넣고, ko 병기
- * 조사는 위 규칙으로 선택한다. 알 수 없는 필드 코드는 원문 값을 그대로 쓴다.
+ * 필드 코드(params.field)는 라벨 키로 먼저 해석해 {field}에 넣는다. ko 병기
+ * 조사는 resolveJosa가 고른다. 알 수 없는 필드 코드는 원문 값을 그대로 쓴다.
  */
 export function resolveStudioTranslationMemoryCreateError(
   error: StudioTranslationMemoryCreateError,
@@ -271,8 +249,7 @@ export function resolveStudioTranslationMemoryCreateError(
     ? resolveProducerError(TM_CREATE_FIELD_LABEL_KEYS[fieldParam], TM_CREATE_FIELD_LABEL_KO[fieldParam])
     : (fieldParam ?? "");
   const params: Record<string, string> = { ...error.params, field: label };
-  const resolved = resolveProducerError(TM_CREATE_ERROR_KEYS[error.code], TM_CREATE_ERROR_KO[error.code], params);
-  return applyKoreanParticles(resolved, label);
+  return resolveProducerError(TM_CREATE_ERROR_KEYS[error.code], TM_CREATE_ERROR_KO[error.code], params);
 }
 
 registerI18nLocaleEntries("ko", {

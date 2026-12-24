@@ -92,13 +92,17 @@ const domainFiles = [
   "apps/web/src/domains/creator/planning/story-bible.ts",
   "apps/web/src/domains/creator/planning/storyboard-planner.ts",
   "apps/web/src/domains/creator/workspace/production-pipeline.ts",
-  "apps/web/src/domains/creator/workspace/webtoon-quality.ts",
-  "apps/web/src/domains/creator/scene-3d/webtoon-3d-render.ts",
-  "apps/web/src/domains/creator/timeline/voice-motion.ts",
   "apps/web/src/domains/creator/project/template-system.ts",
-  "apps/web/src/domains/creator/workspace/presentation-layout.ts",
-  "apps/web/src/domains/creator/project/analytics.ts",
-  "apps/web/src/domains/creator/project/automation-recipe.ts",
+  // 실제 동작 경로를 검사해 샘플 결과를 기능으로 계산하지 않는다.
+  "apps/web/src/domains/creator/reader-preview/reader-preview-analysis.ts",
+  "apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-transaction.ts",
+  "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.ts",
+  "apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx-builder.ts",
+  "apps/web/src/domains/creator/analytics/CreatorAnalyticsPage.tsx",
+  "apps/web/src/domains/integrations/AutomationHubPage.tsx",
+  "apps/web/src/domains/creator/project/project-archive.ts",
+  "apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.ts",
+  "apps/web/src/domains/creator/export/studio-publish-package-export.ts",
   "apps/web/src/domains/creator/planning/series-kit.ts",
   "apps/web/src/domains/creator/localization/localization-workflow.ts",
   "apps/web/src/domains/creator/review/review-workflow.ts",
@@ -109,9 +113,6 @@ const domainFiles = [
   "apps/web/src/domains/creator/lettering/font-audit.ts",
   "apps/web/src/domains/creator/assets/marketplace-submission.ts",
   "apps/web/src/domains/creator/project/plugin-registry.ts",
-  "apps/web/src/domains/creator/storage/archive-manifest.ts",
-  "apps/web/src/domains/creator/publishing/publishing-connector.ts",
-  "apps/web/src/domains/creator/publishing/publishing-package.ts",
   "apps/web/src/domains/creator/project/project-feature-suite-store.ts",
 ];
 for (const path of domainFiles) requireFile(path);
@@ -142,18 +143,13 @@ requireText("apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPa
 
 requireText("apps/web/src/domains/creator/studio-shell/StudioProjectFeatureSuitePanel.tsx", [
   /planStudioStoryboard/u,
+  /analyzeStudioStoryContinuity/u,
   /analyzeStudioProductionPipeline/u,
-  /analyzeStudioWebtoonQuality/u,
-  /planStudioWebtoon3dRender/u,
-  /planStudioVoiceRegeneration/u,
   /StudioProjectDesignTemplatePanel/u,
-  /aggregateStudioAnalytics/u,
-  /planStudioAutomationRecipe/u,
 ]);
 
 requireText("apps/web/src/domains/creator/studio-shell/StudioProjectDesignTemplatePanel.tsx", [
   /planStudioTemplateApplication/u,
-  /auditStudioPresentation/u,
 ]);
 
 requireText("apps/web/src/domains/creator/project/project-view-destinations.ts", [
@@ -193,6 +189,17 @@ const testFiles = [
   "apps/web/src/domains/creator/studio-shell/StudioReviewPanel.test.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioAssetHubPage.test.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioProjectAssistantPanel.test.tsx",
+  "apps/web/src/domains/creator/reader-preview/reader-preview-analysis.test.ts",
+  "apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-transaction.test.ts",
+  "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.test.ts",
+  "apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx",
+  "apps/web/src/domains/creator/analytics/CreatorAnalyticsPage.export.test.tsx",
+  "apps/web/src/domains/integrations/AutomationHubPage.tools.test.tsx",
+  "apps/web/src/domains/integrations/AutomationHubPage.owner-scope.test.tsx",
+  "apps/web/src/domains/creator/vrm/studio-project-archive.test.ts",
+  "apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts",
+  "apps/web/src/domains/creator/export/studio-publish-package.test.ts",
+  "apps/web/src/domains/creator/export/studio-publish-package-renderer.test.ts",
 ];
 for (const path of testFiles) requireFile(path);
 

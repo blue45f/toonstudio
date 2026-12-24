@@ -8,6 +8,8 @@
  * StudioProductionWorkflow가 이 전이 함수들 위에 렌더링한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type ProductionStage = "outline" | "sketch" | "color" | "review" | "ready";
 
 export const PRODUCTION_STAGES: ReadonlyArray<{ id: ProductionStage; label: string }> = [
@@ -237,7 +239,7 @@ export function handoffProductionEpisode(
   const episode = episodeOf(state, input.episodeId);
   if (!episode) return { ok: false, error: "회차를 찾을 수 없어요." };
   if (!HANDOFF_ALLOWED[episode.assigneeRole].includes(input.toRole)) {
-    return { ok: false, error: `${PRODUCTION_ROLE_LABELS[episode.assigneeRole]}에서 ${PRODUCTION_ROLE_LABELS[input.toRole]}(으)로는 인계할 수 없어요.` };
+    return { ok: false, error: resolveJosa`${PRODUCTION_ROLE_LABELS[episode.assigneeRole]}에서 ${PRODUCTION_ROLE_LABELS[input.toRole]}(으)로는 인계할 수 없어요.` };
   }
   const next: ProductionWorkflowState = {
     ...state,

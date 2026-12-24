@@ -6,6 +6,7 @@
  */
 
 import type { ChallengeSummary } from "@/platform/creator-client";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { buildStudioHref } from "../../creator-studio-links";
 
@@ -165,9 +166,9 @@ interface MoodScriptPool {
 const MOOD_POOLS: Readonly<Record<SparkMoodId, MoodScriptPool>> = {
   flutter: {
     setupKo: [
-      (subject, tag) => `${tag}으로 ‘${subject}’ 한가운데 멈춰 선 두 사람의 거리감을 따뜻하게 잡아요.`,
+      (subject, tag) => resolveJosa`${tag}(으)로 ‘${subject}’ 한가운데 멈춰 선 두 사람의 거리감을 따뜻하게 잡아요.`,
       (subject, tag) => `${tag} 구도로 ‘${subject}’ 속 작은 소품 하나에 빛이 떨어지는 순간부터 열어요.`,
-      (subject, tag) => `${tag}으로 ‘${subject}’의 바람결에 흔들리는 머리카락과 망설이는 손끝을 담아요.`,
+      (subject, tag) => resolveJosa`${tag}(으)로 ‘${subject}’의 바람결에 흔들리는 머리카락과 망설이는 손끝을 담아요.`,
     ],
     setupEn: [
       (subject, tag) => `Open in ${tag} framing the quiet distance between two figures inside "${subject}".`,
@@ -207,9 +208,9 @@ const MOOD_POOLS: Readonly<Record<SparkMoodId, MoodScriptPool>> = {
   },
   tension: {
     setupKo: [
-      (subject, tag) => `${tag}으로 ‘${subject}’의 익숙한 공간에 어울리지 않는 그림자 하나를 먼저 심어요.`,
+      (subject, tag) => resolveJosa`${tag}(으)로 ‘${subject}’의 익숙한 공간에 어울리지 않는 그림자 하나를 먼저 심어요.`,
       (subject, tag) => `${tag} 구도로 ‘${subject}’ 속 멈춰 선 시계나 굳은 손가락에 시선을 고정해요.`,
-      (subject, tag) => `${tag}으로 ‘${subject}’의 고요한 배경을 넓게 깔아 두고 불길한 틈을 하나 남겨요.`,
+      (subject, tag) => resolveJosa`${tag}(으)로 ‘${subject}’의 고요한 배경을 넓게 깔아 두고 불길한 틈을 하나 남겨요.`,
     ],
     setupEn: [
       (subject, tag) => `Use ${tag} to plant one out-of-place shadow inside the familiar scene of "${subject}".`,
@@ -249,9 +250,9 @@ const MOOD_POOLS: Readonly<Record<SparkMoodId, MoodScriptPool>> = {
   },
   humor: {
     setupKo: [
-      (subject, tag) => `${tag}으로 ‘${subject}’을 지나치게 비장하고 진지한 명장면처럼 과장해 열어요.`,
+      (subject, tag) => resolveJosa`${tag}(으)로 ‘${subject}’을(를) 지나치게 비장하고 진지한 명장면처럼 과장해 열어요.`,
       (subject, tag) => `${tag} 구도로 ‘${subject}’ 앞에서 완벽한 계획을 자신하는 주인공의 표정을 잡아요.`,
-      (subject, tag) => `${tag}으로 ‘${subject}’ 속 평화로운 분위기와 대비되는 엉뚱한 준비물을 슬쩍 보여 줘요.`,
+      (subject, tag) => resolveJosa`${tag}(으)로 ‘${subject}’ 속 평화로운 분위기와 대비되는 엉뚱한 준비물을 슬쩍 보여 줘요.`,
     ],
     setupEn: [
       (subject, tag) => `Open "${subject}" in ${tag} like an overly dramatic epic film scene.`,
@@ -260,7 +261,7 @@ const MOOD_POOLS: Readonly<Record<SparkMoodId, MoodScriptPool>> = {
     ],
     turnKo: [
       (subject) => `진지한 내레이션이 끝나기도 전에 ‘${subject}’ 한복판에서 1초 만에 계획이 어긋나요.`,
-      (_subject, title) => `멋진 대사를 날린 직후, ‘${title}’과 전혀 상관없는 사소한 사고가 컷을 점령해요.`,
+      (_subject, title) => resolveJosa`멋진 대사를 날린 직후, ‘${title}’과(와) 전혀 상관없는 사소한 사고가 컷을 점령해요.`,
       (subject) => `주변 인물의 무표정한 한마디가 ‘${subject}’의 장엄한 분위기를 와르르 깨뜨려요.`,
     ],
     turnEn: [
@@ -291,9 +292,9 @@ const MOOD_POOLS: Readonly<Record<SparkMoodId, MoodScriptPool>> = {
   },
   afterglow: {
     setupKo: [
-      (subject, tag) => `${tag}으로 ‘${subject}’이 지나간 뒤 남은 온기와 조용한 풍경을 천천히 펼쳐요.`,
+      (subject, tag) => resolveJosa`${tag}(으)로 ‘${subject}’이(가) 지나간 뒤 남은 온기와 조용한 풍경을 천천히 펼쳐요.`,
       (subject, tag) => `${tag} 구도로 ‘${subject}’ 속 누군가 남기고 간 흔적 하나를 담담하게 비춰요.`,
-      (subject, tag) => `${tag}으로 ‘${subject}’의 계절감과 빛의 각도를 크게 열어 호흡을 낮춰요.`,
+      (subject, tag) => resolveJosa`${tag}(으)로 ‘${subject}’의 계절감과 빛의 각도를 크게 열어 호흡을 낮춰요.`,
     ],
     setupEn: [
       (subject, tag) => `Unfold the quiet warmth left behind in "${subject}" with unhurried ${tag} framing.`,

@@ -18,6 +18,7 @@ import {
   type StudioCanvasRulerAxis,
   type StudioCanvasRulerRect,
 } from "./studio-canvas-ruler";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioCanvasRulerBarsProps {
   visible: boolean;
@@ -106,6 +107,7 @@ export function StudioCanvasRulerBars({
   canvasHeight,
   onAddGuide,
 }: StudioCanvasRulerBarsProps) {
+  const bt = useBilingual("studio.rulerBars");
   const topCanvasRef = useRef<HTMLCanvasElement>(null);
   const leftCanvasRef = useRef<HTMLCanvasElement>(null);
   const dragSessionRef = useRef<RulerGuideDragSession | null>(null);
@@ -293,9 +295,9 @@ export function StudioCanvasRulerBars({
   }
 
   const topInstruction =
-    "세로 가이드선을 만들려면 상단 눈금자에서 캔버스 안으로 아래 방향으로 드래그하세요.";
+    bt("세로 가이드선을 만들려면 상단 눈금자에서 캔버스 안으로 아래 방향으로 드래그하세요.", "Drag down from the top ruler into the canvas to add a vertical guide.");
   const leftInstruction =
-    "가로 가이드선을 만들려면 왼쪽 눈금자에서 캔버스 안으로 오른쪽 방향으로 드래그하세요.";
+    bt("가로 가이드선을 만들려면 왼쪽 눈금자에서 캔버스 안으로 오른쪽 방향으로 드래그하세요.", "Drag right from the left ruler into the canvas to add a horizontal guide.");
 
   return (
     <div

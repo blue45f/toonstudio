@@ -5,6 +5,8 @@ import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
 import type { El, ImageEl } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export type StudioEditableFrameBuilder = typeof import("./studio-editable-frame-builder").buildStudioEditableFrame;
 
 export function withStudioProceduralSvgSource(element: ImageEl, asset: StudioSmartEditorAsset): Extract<El, { type: "image" }> {
@@ -29,7 +31,7 @@ export function insertStudioEditableFrame(input: {
   if (input.disabled) return false;
   const built = buildFrame({ id: input.allocateId(), source: input.source });
   if (!built.ok) { input.setError(built.reason); return false; }
-  const frame = { ...built.frame, editableFrame: built.source, name: "다각형 컷",
+  const frame = { ...built.frame, editableFrame: built.source, name: translateBilingualPair("studio.frameFolder", "다각형 컷", "Polygon cut"),
     x: Math.max(0, input.center.x - built.frame.width / 2), y: Math.max(0, input.center.y - built.frame.height / 2) };
   const folder = createFrameFolderGroupForNewFrame({ frameLabel: frame.id, groupId: input.allocateId() });
   if (!folder || !input.commit([...input.elements, frame], { groups: [...input.groups, folder] })) return false;

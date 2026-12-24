@@ -1,3 +1,5 @@
+import { assertGenerativeAiOn, generativeAiOffSignal } from "@/shared/ai/generative-ai-switch";
+
 import type { BrowserBuiltInAiGlobal } from "../free-ai-edge-optimizer/browser-ondevice-ai-probe";
 import type { DubbingLocale } from "./motion-interactive-catalog";
 
@@ -20,9 +22,11 @@ export function checkedDubbingLine(value: unknown): string {
 
 /** 사용자 동작 안에서 언어팩을 열고 한국어 원문만 순차 번역한다. 부분 결과는 반환하지 않는다. */
 export async function translateDubbingCues(
-  cues: readonly Pick<TranslatedLine, "cueId" | "sourceText">[], targetLanguage: DubbingTarget, signal: AbortSignal,
+  cues: readonly Pick<TranslatedLine, "cueId" | "sourceText">[], targetLanguage: DubbingTarget, caller: AbortSignal,
 ): Promise<readonly TranslatedLine[]> {
-  signal.throwIfAborted();
+  caller.throwIfAborted();
+  assertGenerativeAiOn();
+  const signal = generativeAiOffSignal(caller);
   const { Translator } = globalThis as BrowserBuiltInAiGlobal;
   if (typeof Translator?.create !== "function" || cues.length === 0) {
     throw new Error("기기 번역을 시작할 수 없어요.");

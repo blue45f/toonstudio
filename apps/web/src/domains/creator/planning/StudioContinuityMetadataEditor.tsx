@@ -6,6 +6,7 @@ import {
   type StudioStoryBeat,
 } from "../project/continuity";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioContinuityMetadataValue = Omit<StudioStoryBeat, "sceneId">;
@@ -277,6 +278,7 @@ export function StudioContinuityMetadataEditor({
   disabled = false,
   compact = false,
 }: StudioContinuityMetadataEditorProps) {
+  const bt = useBilingual("studio.continuityNotes");
   const id = useId();
   const rows = compact ? 2 : 3;
   const update = (patch: Partial<StudioContinuityMetadataValue>) => {
@@ -321,146 +323,146 @@ export function StudioContinuityMetadataEditor({
       aria-disabled={disabled || undefined}
     >
       <fieldset disabled={disabled}>
-        <legend className="px-1 text-xs font-bold text-fg">장면 설정</legend>
+        <legend className="px-1 text-xs font-bold text-fg">{bt("장면 설정", "Scene details")}</legend>
         <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-fg-2">
-          이 장면에서 분명히 드러난 사실만 적어 주세요. 이름과 상태는 공백을 정리하고 중복을 없앤 뒤 저장해요.
+          {bt("이 장면에서 분명히 드러난 사실만 적어 주세요. 이름과 상태는 공백을 정리하고 중복을 없앤 뒤 저장해요.", "Write only what this scene clearly shows. Extra spaces and duplicates are removed when it's saved.")}
         </p>
 
         <div className={cn("mt-3 grid grid-cols-1 sm:grid-cols-2", compact ? "gap-2.5" : "gap-3")}>
           <div className="sm:col-span-2">
-            <FieldLabel htmlFor={charactersId}>등장 캐릭터</FieldLabel>
+            <FieldLabel htmlFor={charactersId}>{bt("등장 캐릭터", "Characters")}</FieldLabel>
             <DraftTextarea
               id={charactersId}
               describedBy={charactersHelpId}
               value={formatCharacterNames(value.characterNames)}
               onValueChange={(next) => update({ characterNames: parseCharacterNames(next) })}
               canonicalize={canonicalizeCharacterDraft}
-              placeholder={"민아, 도윤\n또는 한 줄에 한 명"}
+              placeholder={bt("민아, 도윤\n또는 한 줄에 한 명", "Mina, Doyun\nor one name per line")}
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={charactersHelpId}>쉼표나 줄바꿈으로 나눠 주세요. 같은 이름은 한 번만 저장해요.</FieldHelp>
+            <FieldHelp id={charactersHelpId}>{bt("쉼표나 줄바꿈으로 나눠 주세요. 같은 이름은 한 번만 저장해요.", "Separate names with commas or new lines. Each name is saved once.")}</FieldHelp>
           </div>
 
           <div>
-            <FieldLabel htmlFor={locationId}>장소</FieldLabel>
+            <FieldLabel htmlFor={locationId}>{bt("장소", "Place")}</FieldLabel>
             <DraftInput
               id={locationId}
               describedBy={locationHelpId}
               value={normalizeScalar(value.location) ?? ""}
               onValueChange={(next) => update({ location: normalizeScalar(next) })}
-              placeholder="학교 옥상"
+              placeholder={bt("학교 옥상", "School rooftop")}
               disabled={disabled}
             />
-            <FieldHelp id={locationHelpId}>바로 앞 장면과 정확히 맞춰 볼 장소 이름이에요.</FieldHelp>
+            <FieldHelp id={locationHelpId}>{bt("바로 앞 장면과 정확히 맞춰 볼 장소 이름이에요.", "This name is checked against the place in the scene before.")}</FieldHelp>
           </div>
 
           <div>
-            <FieldLabel htmlFor={timeId}>시간</FieldLabel>
+            <FieldLabel htmlFor={timeId}>{bt("시간", "Time")}</FieldLabel>
             <DraftInput
               id={timeId}
               describedBy={timeHelpId}
               value={normalizeScalar(value.time) ?? ""}
               onValueChange={(next) => update({ time: normalizeScalar(next) })}
-              placeholder="방과 후"
+              placeholder={bt("방과 후", "After school")}
               disabled={disabled}
             />
-            <FieldHelp id={timeHelpId}>예: 같은 날 아침, 사흘 뒤 밤.</FieldHelp>
+            <FieldHelp id={timeHelpId}>{bt("예: 같은 날 아침, 사흘 뒤 밤.", "For example: the same morning, three nights later.")}</FieldHelp>
           </div>
 
           <div>
-            <FieldLabel htmlFor={costumesId}>캐릭터별 의상</FieldLabel>
+            <FieldLabel htmlFor={costumesId}>{bt("캐릭터별 의상", "Outfits")}</FieldLabel>
             <DraftTextarea
               id={costumesId}
               describedBy={costumesHelpId}
               value={formatNamedValues(value.costumes)}
               onValueChange={(next) => update({ costumes: parseNamedValues(next) })}
               canonicalize={canonicalizeNamedDraft}
-              placeholder={"민아 = 교복\n도윤 = 체육복"}
+              placeholder={bt("민아 = 교복\n도윤 = 체육복", "Mina = school uniform\nDoyun = gym clothes")}
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={costumesHelpId}>한 줄에 ‘이름 = 상태’ 형식으로 적어요.</FieldHelp>
+            <FieldHelp id={costumesHelpId}>{bt("한 줄에 ‘이름 = 상태’ 형식으로 적어요.", "One per line, written as ‘name = state’.")}</FieldHelp>
           </div>
 
           <div>
-            <FieldLabel htmlFor={propsId}>소품별 상태</FieldLabel>
+            <FieldLabel htmlFor={propsId}>{bt("소품별 상태", "Props")}</FieldLabel>
             <DraftTextarea
               id={propsId}
               describedBy={propsHelpId}
               value={formatNamedValues(value.props)}
               onValueChange={(next) => update({ props: parseNamedValues(next) })}
               canonicalize={canonicalizeNamedDraft}
-              placeholder={"우산 = 민아가 들고 있음\n편지 = 가방 안"}
+              placeholder={bt("우산 = 민아가 들고 있음\n편지 = 가방 안", "Umbrella = Mina is holding it\nLetter = in the bag")}
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={propsHelpId}>누가 가졌는지, 어디 있는지, 망가졌는지처럼 이어져야 할 상태를 적어요.</FieldHelp>
+            <FieldHelp id={propsHelpId}>{bt("누가 가졌는지, 어디 있는지, 망가졌는지처럼 이어져야 할 상태를 적어요.", "Write what must carry over, such as who has it, where it is, or whether it's broken.")}</FieldHelp>
           </div>
         </div>
       </fieldset>
 
       <fieldset disabled={disabled} className={cn("border-t border-line", compact ? "mt-3 pt-3" : "mt-4 pt-4")}>
-        <legend className="px-1 text-xs font-bold text-fg">전환 설명</legend>
+        <legend className="px-1 text-xs font-bold text-fg">{bt("전환 설명", "Reasons for changes")}</legend>
         <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-fg-2">
-          바로 앞 장면과 값이 일부러 달라졌다면 이유를 남겨 주세요. 이유를 적은 변화는 연속성 경고에서 빠져요.
+          {bt("바로 앞 장면과 값이 일부러 달라졌다면 이유를 남겨 주세요. 이유를 적은 변화는 연속성 경고에서 빠져요.", "If something changed from the scene before on purpose, say why. A change with a reason doesn't raise a continuity warning.")}
         </p>
 
         <div className={cn("mt-3 grid grid-cols-1 sm:grid-cols-2", compact ? "gap-2.5" : "gap-3")}>
           <div>
-            <FieldLabel htmlFor={locationTransitionId}>장소 전환 이유</FieldLabel>
+            <FieldLabel htmlFor={locationTransitionId}>{bt("장소 전환 이유", "Why the place changed")}</FieldLabel>
             <DraftInput
               id={locationTransitionId}
               describedBy={locationTransitionHelpId}
               value={normalizeScalar(value.transitionExplanations?.location) ?? ""}
               onValueChange={(next) => updateTransition({ location: normalizeScalar(next) })}
-              placeholder="계단을 올라 옥상으로 이동"
+              placeholder={bt("계단을 올라 옥상으로 이동", "They climb the stairs to the rooftop")}
               disabled={disabled}
             />
-            <FieldHelp id={locationTransitionHelpId}>장소가 바뀌지 않았다면 비워 두세요.</FieldHelp>
+            <FieldHelp id={locationTransitionHelpId}>{bt("장소가 바뀌지 않았다면 비워 두세요.", "Leave this empty if the place didn't change.")}</FieldHelp>
           </div>
 
           <div>
-            <FieldLabel htmlFor={timeTransitionId}>시간 전환 이유</FieldLabel>
+            <FieldLabel htmlFor={timeTransitionId}>{bt("시간 전환 이유", "Why the time changed")}</FieldLabel>
             <DraftInput
               id={timeTransitionId}
               describedBy={timeTransitionHelpId}
               value={normalizeScalar(value.transitionExplanations?.time) ?? ""}
               onValueChange={(next) => updateTransition({ time: normalizeScalar(next) })}
-              placeholder="다음 날 아침으로 전환"
+              placeholder={bt("다음 날 아침으로 전환", "Cut to the next morning")}
               disabled={disabled}
             />
-            <FieldHelp id={timeTransitionHelpId}>시간이 바뀌지 않았다면 비워 두세요.</FieldHelp>
+            <FieldHelp id={timeTransitionHelpId}>{bt("시간이 바뀌지 않았다면 비워 두세요.", "Leave this empty if the time didn't change.")}</FieldHelp>
           </div>
 
           <div>
-            <FieldLabel htmlFor={costumeTransitionId}>의상 변경 이유</FieldLabel>
+            <FieldLabel htmlFor={costumeTransitionId}>{bt("의상 변경 이유", "Why outfits changed")}</FieldLabel>
             <DraftTextarea
               id={costumeTransitionId}
               describedBy={costumeTransitionHelpId}
               value={formatNamedValues(value.transitionExplanations?.costumes)}
               onValueChange={(next) => updateTransition({ costumes: parseNamedValues(next) })}
               canonicalize={canonicalizeNamedDraft}
-              placeholder={"민아 = 체육 수업을 위해 갈아입음\n도윤 = 비에 젖어 교체"}
+              placeholder={bt("민아 = 체육 수업을 위해 갈아입음\n도윤 = 비에 젖어 교체", "Mina = changed for gym class\nDoyun = got wet in the rain")}
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={costumeTransitionHelpId}>한 줄에 ‘이름 = 바뀐 이유’ 형식으로 적어요.</FieldHelp>
+            <FieldHelp id={costumeTransitionHelpId}>{bt("한 줄에 ‘이름 = 바뀐 이유’ 형식으로 적어요.", "One per line, written as ‘name = reason’.")}</FieldHelp>
           </div>
 
           <div>
-            <FieldLabel htmlFor={propTransitionId}>소품 변경 이유</FieldLabel>
+            <FieldLabel htmlFor={propTransitionId}>{bt("소품 변경 이유", "Why props changed")}</FieldLabel>
             <DraftTextarea
               id={propTransitionId}
               describedBy={propTransitionHelpId}
               value={formatNamedValues(value.transitionExplanations?.props)}
               onValueChange={(next) => updateTransition({ props: parseNamedValues(next) })}
               canonicalize={canonicalizeNamedDraft}
-              placeholder={"우산 = 도윤에게 건넴\n편지 = 가방에서 꺼냄"}
+              placeholder={bt("우산 = 도윤에게 건넴\n편지 = 가방에서 꺼냄", "Umbrella = handed to Doyun\nLetter = taken out of the bag")}
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={propTransitionHelpId}>한 줄에 ‘이름 = 바뀐 이유’ 형식으로 적어요.</FieldHelp>
+            <FieldHelp id={propTransitionHelpId}>{bt("한 줄에 ‘이름 = 바뀐 이유’ 형식으로 적어요.", "One per line, written as ‘name = reason’.")}</FieldHelp>
           </div>
         </div>
       </fieldset>

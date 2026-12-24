@@ -61,6 +61,7 @@ export function useSettledStudioLayerOperations(
     ...operations,
     handleLayerNavigatorAction: (action) => {
       const strokes = keepsStrokesWaiting(action) ? null : settle();
+      if (action.type === "settle-strokes") return;
       if (!strokes) return operations.handleLayerNavigatorAction(action);
       return latest.handleLayerNavigatorAction("ids" in action && action.type !== "set-items-opacity"
         ? { ...action, ids: withPendingStudioLayerStrokes(action.ids, elements, strokes) }

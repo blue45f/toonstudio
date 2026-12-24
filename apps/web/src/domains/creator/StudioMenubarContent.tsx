@@ -915,8 +915,8 @@ export interface StudioMenubarContentHandlers extends StudioProjectReviewActionH
   exportCurrentPageToWillV1: () => Promise<StudioWillV1PageExportResult>;
   exportCurrentPageToSvg: () => Promise<SvgExportResult>;
   exportCurrentPageToVectorPdf?: () => Promise<StudioVectorPdfExportResult>;
-  handleCapturePagesForPreset: (scope: "current" | "all") => Promise<HTMLCanvasElement[]>;
-  handleCapturePagesForIndices: (indices: number[]) => Promise<HTMLCanvasElement[]>;
+  handleCapturePagesForPreset: import("./export/studio-draft-export-handlers").StudioArtistExports["handleCapturePagesForPreset"];
+  handleCapturePagesForIndices: import("./export/studio-draft-export-handlers").StudioArtistExports["handleCapturePagesForIndices"];
   handleExportPresetSlices?: import("./render/studio-raster-export-orchestration-runtime").StudioRasterExportOrchestration["handleExportPresetSlices"];
   handleCopyToClipboard: () => Promise<void>;
   handleDownload: () => Promise<void>;

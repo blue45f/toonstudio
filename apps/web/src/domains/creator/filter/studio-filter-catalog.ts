@@ -1,8 +1,8 @@
 /** Searchable metadata shared by the smart-filter catalog and Motion Coach hints. */
 import { matchesStudioToolSearch, studioToolSearchTerms } from "../studio-tool-search";
 
+import { studioFilterEnglishWords } from "./studio-filter-names";
 import { STUDIO_FILTER_ALL_LABELS } from "./studio-filter-pack-registry";
-
 import {
   STUDIO_FILTER_GROUP_ORDER,
   studioFilterGroupLabel,
@@ -950,7 +950,7 @@ export function searchStudioFilterCatalog(
     if (terms.length === 0) return true;
     return matchesStudioToolSearch(terms, [
       entry.engine,
-      entry.title,
+      entry.title, studioFilterEnglishWords(entry.engine),
       entry.description,
       studioFilterGroupLabel(entry.group),
       ...entry.keywords,
@@ -968,7 +968,7 @@ export function searchStudioFilterDialogCatalog(
     return matchesStudioToolSearch(terms, [
       entry.kind,
       entry.engine,
-      entry.title,
+      entry.title, studioFilterEnglishWords(entry.kind),
       entry.description,
       studioFilterGroupLabel(entry.group),
       ...entry.keywords,

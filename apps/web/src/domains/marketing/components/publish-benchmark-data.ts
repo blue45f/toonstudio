@@ -116,8 +116,8 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   ],
   defaultPresetId: "publish-core-four",
   selfPositionIntro: {
-    ko: "마감 직전 말풍선 절단 사고와 상업 라이선스 분쟁 위험을 자동 사전 검수로 줄이기 위해 Delivery Pack과 Rights BOM 게이트를 구현했습니다.",
-    en: "Built Delivery Pack and fail-closed Rights BOM validation to prevent last-minute slice breaks and unverified asset disputes.",
+    ko: "마감 직전에 말풍선이 잘리거나 소재 사용권을 놓치지 않도록, 자를 자리 제안과 소재 사용권 표를 편집기 안에 두었습니다.",
+    en: "Suggested cut positions and an asset license table live inside the editor, so balloons do not get cut and licenses are not missed right before a deadline.",
   },
   selfPositionPoints: [
     {
@@ -125,17 +125,17 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       maturity: "current",
       title: { ko: "안전 슬라이스 플래너 · 플랫폼 규격 검증 · 썸네일 생성", en: "Safe Slice Planner, Platform Spec Validator & Thumbnails" },
       detail: {
-        ko: "여백과 말풍선을 고려한 안전 분할 계획기, 주요 플랫폼 규격 검증기, 썸네일 생성과 납품 번들러가 구현돼 있습니다.",
-        en: "Ships safe-gutter slice planning, multi-platform spec validation, thumbnail framing and delivery pack bundling.",
+        ko: "말풍선과 컷을 피해 자를 자리를 제안하고, 고른 연재처 한 곳의 규격으로 나눠 저장하며, 규격 확인과 썸네일 만들기를 함께 합니다.",
+        en: "Suggests cuts that avoid balloons and panels, saves slices for one chosen platform, and covers spec checks and thumbnails.",
       },
     },
     {
       id: "publish-current-bom",
       maturity: "current",
-      title: { ko: "출고 전 Fail-Closed Rights BOM · AI 사용 메타 영수증", en: "Fail-Closed Rights BOM & AI Usage Disclosure Receipts" },
+      title: { ko: "소재 사용권 표 · AI 사용 표시", en: "Asset License Table & AI Usage Disclosure" },
       detail: {
-        ko: "원고에 포함된 3D·브러시·폰트·AI 보조 이력을 자동 집계해 상업 이용 불가 항목이 있으면 출고 전에 차단합니다.",
-        en: "Aggregates 3D, brush, font and AI assist receipts and blocks export if commercial rights are incomplete.",
+        ko: "원고에 놓은 그림·3D 소재의 출처와 사용권, AI로 만든 그림을 표로 모아 확인하지 못한 것을 알립니다. 글꼴과 브러시는 작가가 적으며, 내보내기를 막지는 않습니다.",
+        en: "Collects the source and license of placed images, 3D assets and AI-made pictures, and flags what is unknown. Fonts and brushes are listed by the creator, and export is not blocked.",
       },
     },
     {
@@ -163,39 +163,38 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       sourceService: "Croppy / Slicer · CSP Webtoon Export",
       title: { ko: "말풍선·컷 경계를 보호하는 안전 슬라이스 플래너", en: "Gutter-Aware Safe Slice Planning & Auto-Slicer" },
       takeaway: {
-        ko: "고정 픽셀 등분할 대신 컷 여백과 말풍선 경계를 계산해 잘림 없는 분할선을 자동 산출합니다.",
-        en: "Computes safe horizontal cut lines avoiding dialogue balloons rather than slicing at rigid pixel intervals.",
+        ko: "고정 픽셀 등분할 대신 원고의 말풍선과 컷 자리를 읽어 피할 수 있는 자를 자리를 제안하고, 손으로 옮길 수 있게 했습니다.",
+        en: "Reads balloon and panel positions from the pages to suggest cuts that avoid them, and lets you move each cut by hand.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/publishing/delivery-archive/safe-slice-planner.ts",
+        "apps/web/src/domains/creator/export/studio-smart-slice-boundaries.ts",
         "apps/web/src/domains/creator/publishing/quick-publish/auto-slicer.ts",
       ],
     },
     {
       id: "insight-platform-specs",
       sourceService: "Naver / Kakao / Webtoon Canvas",
-      title: { ko: "업로드 전 다채널 규격 검증기와 납품 번들러", en: "Pre-Upload Multi-Platform Spec Validator & Bundler" },
+      title: { ko: "업로드 전 연재처 규격 확인", en: "Pre-Upload Platform Spec Checks" },
       takeaway: {
-        ko: "플랫폼 콘솔 업로드 시점의 반려를 막기 위해 가로폭·용량·파일명 규격을 편집기 안에서 사전 검증하고 일괄 묶습니다.",
-        en: "Validates dimensions, file weight and channel rules inside the editor before packaging deliverables.",
+        ko: "올린 뒤 반려되지 않도록 가로폭·높이·용량을 편집기 안에서 미리 견주고, 고른 연재처 한 곳에 맞춰 그림을 저장합니다.",
+        en: "Compares width, height and file size inside the editor before upload, then saves images for the one platform you choose.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/publishing/delivery-archive/platform-delivery-specs.ts",
+        "apps/web/src/domains/creator/export/studio-export-presets.ts",
         "apps/web/src/domains/creator/publishing/quick-publish/spec-validator.ts",
-        "apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts",
         "apps/web/src/domains/creator/publishing/quick-publish/PublishScheduleCalendar.tsx",
       ],
     },
     {
       id: "insight-rights-bom",
       sourceService: "C2PA Content Credentials · Notion QA",
-      title: { ko: "수기 엑셀 대장을 대체하는 자동 Rights BOM 출고 게이트", en: "Automated Fail-Closed Rights BOM Export Gate" },
+      title: { ko: "수기 엑셀 대장 대신 원고에서 모으는 소재 사용권 표", en: "An Asset License Table Collected from the Pages" },
       takeaway: {
-        ko: "사람이 놓치기 쉬운 소재·폰트·AI 사용 기록을 프로젝트에서 자동 수집해 출고 단계에서 누락을 차단합니다.",
-        en: "Replaces manual spreadsheets by automatically auditing asset licenses and AI metadata prior to export.",
+        ko: "페이지에 놓은 그림·3D 소재와 AI로 만든 그림을 원고에서 모아 표로 보여 주고, 확인하지 못한 것을 알립니다. 글꼴과 브러시는 직접 적습니다.",
+        en: "Collects placed images, 3D assets and AI-made pictures from the pages into a table and flags unknowns. Fonts and brushes are written in by hand.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
+        "apps/web/src/domains/creator/assets/asset-rights-projection.ts",
         "apps/web/src/domains/creator/publishing/quick-publish/studio-publish-package-ai-usage-meta.ts",
       ],
     },

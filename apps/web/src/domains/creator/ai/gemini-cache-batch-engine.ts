@@ -1,4 +1,5 @@
 import { getFreeAiRuntimeBudgetSnapshot, recordFreeAiRuntimeResponse } from "@/shared/ai/free-ai-runtime-budget";
+import { generativeAiOffMessage, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { getUserAiSnapshot } from "@/shared/ai/user-ai-store";
 import { userAiConnectionApiKeys, type UserAiConfiguration, type UserAiConnection, type UserAiCostPolicy } from "@/shared/ai/user-ai-types";
 
@@ -96,7 +97,7 @@ export interface GeminiKeyAccessResolution { readonly allowed: boolean; readonly
 export interface GeminiSingleCheckResult {
   readonly ok: boolean;
   readonly executionMode: "dry-run" | "live";
-  readonly status: "dry-run" | "completed" | "no-key" | "budget-blocked" | "paid-consent-required" | "unverified-policy" | "quota-blocked" | "http-error" | "network-error";
+  readonly status: "dry-run" | "completed" | "turned-off" | "no-key" | "budget-blocked" | "paid-consent-required" | "unverified-policy" | "quota-blocked" | "http-error" | "network-error";
   readonly model: GeminiBatchModelId;
   readonly episodeKey: string;
   readonly dryRunPayload: GeminiSingleDryRunPayload;
@@ -400,6 +401,7 @@ export async function runSingleEpisodeGeminiCheck(options: {
       noticeKo: `${dryRunPayload.model} 단일 회차(${dryRunPayload.episodeKey}) 시험 실행을 마쳤어요.`, usageMetadata: payload.usageMetadata ?? null,
     });
   } catch (caught) {
+    if (isGenerativeAiOffError(caught)) return makeCheckResult(dryRunPayload, { ok: false, executionMode: "dry-run", status: "turned-off", outputText: null, noticeKo: generativeAiOffMessage(), usageMetadata: null });
     const safeMsg = redactGeminiSecrets(caught instanceof Error ? caught.message : String(caught), [apiKey]).slice(0, 160);
     return makeCheckResult(dryRunPayload, { ok: false, executionMode: "live", status: "network-error", outputText: null, noticeKo: `네트워크 오류로 시험 실행을 중단했어요: ${safeMsg}`, usageMetadata: null });
   }

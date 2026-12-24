@@ -20,7 +20,7 @@ function input(readKey: () => string): IntentInput {
   return {
     activePage: page, pages: [page], currentPageId: page.id, selectedId: "selected",
     masterEditMode: false, exportTransparent: true, exportFormat: "png", exportScale: 1,
-    effectiveScale: 1, pageGrade: normalizePageGrade(undefined), title: "원고", getImageExportScopeKey: readKey,
+    effectiveScale: 1, pageGrade: normalizePageGrade(undefined), webtoonTheme: "soft", title: "원고", getImageExportScopeKey: readKey,
     ensureSharedDocumentAvailableForExport: () => true,
     ensureWatermarkLoaded: async () => { throw new Error("이 검증에서는 워터마크를 읽지 않아요."); },
     captureReadyStageForPage: async () => { throw new Error("이 검증에서는 캔버스를 준비하지 않아요."); },

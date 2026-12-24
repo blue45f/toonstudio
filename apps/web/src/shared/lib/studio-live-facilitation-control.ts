@@ -1,3 +1,5 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const STUDIO_LIVE_FACILITATION_TIMER_MAX_MS = 5_999_000;
 export const STUDIO_LIVE_FACILITATION_TIMER_MIN_MS = 1_000;
 export const STUDIO_LIVE_FACILITATION_REACTION_VISIBLE_MS = 5_000;
@@ -113,7 +115,7 @@ function hasControlCharacter(value: string): boolean {
 function canonicalText(value: string, maximumLength: number, label: string): string {
   const normalized = value.normalize("NFKC").replace(/\s+/gu, " ").trim();
   if (!normalized || normalized.length > maximumLength || hasControlCharacter(normalized)) {
-    throw new Error(`${label}이(가) 올바르지 않아요.`);
+    throw new Error(resolveJosa`${label}이(가) 올바르지 않아요.`);
   }
   return normalized;
 }

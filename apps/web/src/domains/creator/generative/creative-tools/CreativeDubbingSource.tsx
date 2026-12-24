@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import { generativeAiOffMessage, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { getUserAiSnapshot, userAiAutomaticExternalConnectionsForCapability, useUserAi } from "@/shared/ai/user-ai-store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -171,8 +172,8 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
     controller.current = owner;
     const active = () => !owner.signal.aborted && controller.current === owner && current();
     setConsent(null); setError(""); setMessage(""); setStep(action); notify.current?.(true);
-    void task(owner.signal, active).catch(() => {
-      if (active()) setError(errors[action]);
+    void task(owner.signal, active).catch((cause: unknown) => {
+      if (active()) setError(isGenerativeAiOffError(cause) ? generativeAiOffMessage() : errors[action]);
     }).finally(() => {
       if (controller.current !== owner) return;
       if (owner.signal.aborted) setMessage(bt("기기에서 중단했어요. 이미 접수된 Fal 작업은 계속 처리될 수 있어요.", "Stopped locally. Submitted Fal jobs may still run."));

@@ -204,7 +204,7 @@ registerI18nLocaleEntries("en", {
   "studio.freeImageLayerEdit.error.linked3d": "Make an editable copy of the linked 3D source, then edit the copy.",
   "studio.freeImageLayerEdit.error.clipped": "An image clipped to the layer below can't keep its original. Turn off the backup or release the clipping.",
   "studio.freeImageLayerEdit.error.masked": "Images with a layer mask, filter mask or colorize hints can't be expanded. Apply or delete them, then try again.",
-  "studio.freeImageLayerEdit.error.skewed": "Skewed images can't be expanded. Set the skew to 0.",
+  "studio.freeImageLayerEdit.error.skewed": "Slanted images can't be expanded. Set the slant to 0.",
   "studio.freeImageLayerEdit.error.unreadable": "Couldn't read the image pixels. It may come from another site, so upload the image file again.",
   "studio.freeImageLayerEdit.error.tooLarge": "The image is too large ({pixels} pixels). Only images up to {limit} pixels can be edited. Crop it or split it with panel detection first.",
   "studio.freeImageLayerEdit.route.opened": "Opened AI erase, fill and expand for the selected image layer.",

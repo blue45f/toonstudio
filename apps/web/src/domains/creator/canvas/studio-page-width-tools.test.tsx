@@ -126,7 +126,7 @@ describe(`폭 ${WIDTH}px 페이지의 복사와 붙여넣기`, () => {
       collaborationDocumentLocked: false, collaborationLockMessage: () => "", elements: [element], selectedId: element.id, marqueeIds: [], groups: [],
       animTimeline: createEmptyAnimationTimelineDoc(), canvasW: WIDTH, canvasH: HEIGHT, editing: null, timelapseCapturing: false, studioAuthUserId: null, workId: null,
       currentPageIdRef: { current: page.id }, masterEditModeRef: { current: false }, captureStudioMutationTicket: () => ({}) as never, canApplyStudioMutation: () => true,
-      deleteLayerElements: () => true, commit, commitPages: () => true, nextAssetInsertionPlacement: () => ({}) as never, addRenderedImage: () => true,
+      deleteLayerElements: () => true, commit, commitPages: () => true, nextAssetInsertionPlacement: () => ({}) as never, readCurrentElements: () => [element],
       setMarqueeIds: vi.fn(), setSelectedId: vi.fn(), setTool: vi.fn(), announceDrawingShortcut: vi.fn(), setError: vi.fn(),
     }));
     act(() => { result.current.duplicateSelected({ placement: "in-place" } as never); });

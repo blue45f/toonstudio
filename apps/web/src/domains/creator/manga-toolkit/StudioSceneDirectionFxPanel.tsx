@@ -215,8 +215,8 @@ export function StudioSceneDirectionFxPanel({
     setCopiedCli(true);
   };
 
-  const handleApply = () => {
-    onApplyFxLayer?.(artifact);
+  const handleApply = (apply: NonNullable<typeof onApplyFxLayer>) => {
+    apply(artifact);
     setAppliedNotice(`${artifact.layerMetadata.layerName} 레이어를 컷에 적용했어요.`);
   };
 
@@ -414,14 +414,16 @@ export function StudioSceneDirectionFxPanel({
             )}
             {copiedCli ? "CLI 복사됨" : "MCP/CLI 복사"}
           </button>
-          <button
-            type="button"
-            onClick={handleApply}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 sm:min-h-9 sm:w-auto"
-          >
-            <Layers className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            컷 레이어로 적용
-          </button>
+          {onApplyFxLayer ? (
+            <button
+              type="button"
+              onClick={() => handleApply(onApplyFxLayer)}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 sm:min-h-9 sm:w-auto"
+            >
+              <Layers className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+              컷 레이어로 적용
+            </button>
+          ) : null}
         </div>
       </div>
     </section>

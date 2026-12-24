@@ -292,11 +292,9 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.dynamicImports).toEqual([]);
     expect(bubbleNode.valueImports).toEqual([
       "react-konva/lib/ReactKonvaCore",
-      "../brush/studio-stroke-shapes",
+      // 몸통의 모양, 점선, 손그림 외곽선은 SVG 내보내기와 함께 읽는 모듈이 정한다.
+      "../lettering/studio-bubble-body",
       "../lettering/studio-bubble-custom-shape",
-      // 의도적 변경(2026-07-24): 말풍선 손그림 외곽선(rough/wobbly) 스타일 엔진 도입.
-      "../lettering/studio-bubble-outline-style",
-      "../lettering/studio-bubble-path",
       "../lettering/studio-bubble-text-fit",
       "../lettering/studio-bubble-text-runtime",
       // Vertical-rl ruby planner. Horizontal ruby and ranges share one measured line layout.
@@ -304,6 +302,8 @@ describe("Studio Konva lettering node boundary", () => {
       "../lettering/studio-bubble-words",
       "../lettering/StudioKonvaLineLetters",
       "../canvas/studio-double-press",
+      // 보기를 뒤집거나 돌려도 그림자가 문서의 같은 쪽에 지게 한다. 글과 그림도 함께 쓴다.
+      "../render/studio-view-shadow",
       "../lettering/studio-text-box-style",
       "./gradient-engine",
       "./node-props",
@@ -326,8 +326,10 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.source).toContain("onInteractionEnd");
     expect(bubbleNode.source).toContain("const bTailLen =");
     expect(bubbleNode.source).toContain("const tailHandle = selected && showTail && !exporting && !showCustomShape");
-    expect(bubbleNode.source).toContain("const w = Math.max(60, el.width * node.scaleX());");
-    expect(bubbleNode.source).toContain("const h = Math.max(50, el.height * node.scaleY());");
+    // 직접 만든 윤곽은 끌던 비율 그대로 저장한다. 기본 모양만 60×50 아래로 줄지 않는다.
+    expect(bubbleNode.source).toContain("const [minWidth, minHeight] = showCustomShape ? [1, 1] : [60, 50];");
+    expect(bubbleNode.source).toContain("const w = Math.max(Math.min(minWidth, el.width), el.width * node.scaleX());");
+    expect(bubbleNode.source).toContain("const h = Math.max(Math.min(minHeight, el.height), el.height * node.scaleY());");
   });
 
   it("keeps the transform commit and unconditional live-lock release in the parent", () => {

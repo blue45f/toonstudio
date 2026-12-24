@@ -1,6 +1,6 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { usesStudioBg3dSurfaceMaterialEditing } from "../contracts/studio-bg3d-material-dependencies";
-import { copyStudioBg3dNavigationView, isFiniteStudioBg3dNavigationView, sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
+import { copyStudioBg3dNavigationView, isFiniteStudioBg3dNavigationView, isStillStudioBg3dNavigationView, sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import {
   canSelectStudioBg3dBundledAsset, getStudioBg3dBundledAssetKind, STUDIO_BG3D_ENVIRONMENT_ASSETS,
@@ -241,7 +241,7 @@ function locationOperation(h: Host, source: LocationTarget, realign = false): St
       const view = copyStudioBg3dNavigationView(currentView ?? h.pendingInitialCameraRef.current ?? live.document.camera);
       const sameView = () => {
         const observed = viewport?.readView();
-        if (linked) return !!observed && sameStudioBg3dNavigationView(view, observed, 0);
+        if (linked) return !!observed && isStillStudioBg3dNavigationView(view, observed);
         return sameStudioBg3dNavigationView(view, observed ?? h.pendingInitialCameraRef.current ?? live.document.camera);
       };
       const backend = h.materialBackend, renderer = h.modelRenderer;

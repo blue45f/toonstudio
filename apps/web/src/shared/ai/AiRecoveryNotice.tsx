@@ -11,6 +11,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { aiSharedStatusText } from "./ai-status-i18n";
 import { inferAiRecoveryCode, type AiRecoveryCode } from "./ai-recovery-code";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const META: Record<AiRecoveryCode, {
   title: string;
@@ -85,6 +86,7 @@ export function AiRecoveryNotice({
   readonly compact?: boolean;
   readonly className?: string;
 }) {
+  const bt = useBilingual("shared.aiRecovery");
   const recoveryCode = inferAiRecoveryCode(message, code);
   const meta = META[recoveryCode];
   const Icon = meta.icon;
@@ -129,7 +131,7 @@ export function AiRecoveryNotice({
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <CircleUserRound size={13} aria-hidden />
-                  로그인하고 계속
+                  {bt("로그인하고 계속", "Sign in and continue")}
                 </button>
               ) : null}
               {showSettings ? (
@@ -140,7 +142,7 @@ export function AiRecoveryNotice({
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <Settings2 size={13} aria-hidden />
-                  {recoveryCode === "login_required" ? "개인 무료 키 연결" : "AI 설정 열기"}
+                  {recoveryCode === "login_required" ? bt("개인 무료 키 연결", "Add your own free key") : bt("AI 설정 열기", "Open AI settings")}
                 </a>
               ) : null}
               {showRetry ? (

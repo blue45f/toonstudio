@@ -300,8 +300,8 @@ export const DECISION_SCENARIOS: readonly DecisionScenario[] = [
     ),
     recommendedTools: ["csp", "toonstudio"],
     reason: bi(
-      "주력 작화는 Clip Studio Paint의 성숙한 필압·ASSETS 생태계를 유지하고, 3D 조명 동기화·타원 식자 점검·Rights BOM 납품·어시스턴트 협업 검수만 ToonStudio로 보완하는 혼합 구성이 현실적이에요.",
-      "Keep CSP for muscle-memory inking & ASSETS, while pairing ToonStudio for 3D light sync, Rights BOM preflight, safe slicing or web-based assistant review.",
+      "주력 작화는 Clip Studio Paint의 성숙한 필압·ASSETS 생태계를 유지하고, 3D 배경 조명·타원 식자 점검·Rights BOM 납품·어시스턴트 협업 검수만 ToonStudio로 보완하는 혼합 구성이 현실적이에요.",
+      "Keep CSP for muscle-memory inking & ASSETS, while pairing ToonStudio for 3D set lighting, Rights BOM preflight, safe slicing or web-based assistant review.",
     ),
     coexistenceTip: bi(
       "PSD 레이어와 PNG 컷을 그대로 왕복할 수 있어 도구 전면 교체 없이 필요한 공정만 선택 도입할 수 있어요.",
@@ -348,8 +348,8 @@ export const DECISION_SCENARIOS: readonly DecisionScenario[] = [
     ),
     recommendedTools: ["blender", "acon3d", "toonstudio"],
     reason: bi(
-      "오리지널 3D 모델링·스컬프팅은 Blender(무료), 시간 절약용 한국형 기성 배경은 ACON3D가 최강이에요. 확보한 GLB/.skp 자산을 ToonStudio에 로컬(최대 1 GiB / SKP 256 MiB)로 불러 컷 카메라와 2D 조명을 맞추면 왕복이 크게 줄어들어요.",
-      "Model bespoke sets in Blender (free) or buy Korean sets on ACON3D, then load those GLB/.skp files locally in ToonStudio (up to 1 GiB / 256 MiB) for cut framing & 2D light sync.",
+      "오리지널 3D 모델링·스컬프팅은 Blender(무료), 시간 절약용 한국형 기성 배경은 ACON3D가 최강이에요. 확보한 GLB/.skp 자산을 ToonStudio에 로컬(최대 1 GiB / SKP 256 MiB)로 불러 컷 카메라와 3D 조명을 맞추면 왕복이 크게 줄어들어요.",
+      "Model bespoke sets in Blender (free) or buy Korean sets on ACON3D, then load those GLB/.skp files locally in ToonStudio (up to 1 GiB / 256 MiB) for cut framing & scene lighting.",
     ),
     coexistenceTip: bi(
       "ACON3D 등 외부 구매 자산의 좌석·상업 조건은 ToonStudio Rights BOM에 영수증으로 남겨 출고 사고를 막아요.",

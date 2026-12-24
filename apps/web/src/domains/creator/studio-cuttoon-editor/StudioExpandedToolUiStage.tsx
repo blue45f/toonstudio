@@ -185,11 +185,14 @@ export function StudioExpandedToolUiStage({
     onActivity(`${item.label} 항목을 4구역 드래그 브리지로 전송했어요.`);
   };
 
+  /** 화면을 다시 그리기 전에 확정된 편집까지 든 원고. */
+  const readCanvasPages = (): readonly PageState[] => liveCanvas?.readPages?.() ?? liveCanvas?.pages ?? [];
+
   const commitSeededPagesToCanvas = (
     incomingPages: StudioStoryEditorFindReplaceProps["pages"],
     summaryKo: string,
   ): boolean => {
-    const baseCanvasPages = liveCanvas?.pages ?? [];
+    const baseCanvasPages = readCanvasPages();
     const targetPageId = liveCanvas?.currentPageId ?? baseCanvasPages[0]?.id ?? "page-1";
     const mergedPages = mergeSeededDialoguePagesIntoLiveCanvasPages(
       baseCanvasPages,
@@ -234,7 +237,11 @@ export function StudioExpandedToolUiStage({
       });
     case "parametric-emotion-bubble-panel":
       return renderModuleComponent<StudioParametricEmotionBubblePanelProps>(loadedModule, primaryExportName, {
-        onInsertBubble: (variant) => onActivity(`감정 말풍선(${variant})을 삽입했어요.`),
+        onInsertBalloon: liveCanvas?.addShapedBubble && ((balloon) => {
+          if (!liveCanvas.addShapedBubble?.(balloon)) return;
+          onActivity(bt("말풍선을 원고에 넣었어요.", "Added the balloon to your page."));
+          onCloseDrawer?.();
+        }),
       });
     case "head-mixer-3d-panel":
       return renderModuleComponent<Studio3dHeadMixerPanelProps>(loadedModule, primaryExportName, {
@@ -403,9 +410,14 @@ export function StudioExpandedToolUiStage({
         pages: activeDialoguePages,
         currentPageId: activePageId,
         projectId: resolvedProjectId,
+        readLatestPages: () => {
+          liveCanvas?.settlePendingFill?.();
+          const latest = readCanvasPages();
+          return latest.length > 0 ? latest : activeDialoguePages;
+        },
         captureExactUndo: () => {
-          const snapshot = activeDialoguePages;
-          const canvasSnapshot = liveCanvas?.pages;
+          const canvasSnapshot = liveCanvas ? readCanvasPages() : undefined;
+          const snapshot = canvasSnapshot?.length ? canvasSnapshot : activeDialoguePages;
           return () => {
             const summaryKo = "직전 작업을 되돌렸어요.";
             if (canvasSnapshot && liveCanvas) {

@@ -8,6 +8,7 @@ import {
 } from "./studio-korean-bubble-boolean-typesetting";
 
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioBubblePrimaryTailPatch {
   tail?: "left" | "right" | "none";
@@ -124,6 +125,8 @@ export function StudioBubbleTailControls({
   onApplyBooleanOutlinePath,
 }: StudioBubbleTailControlsProps) {
   const t = useT();
+  const bt = useBilingual("studio.balloonTail");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const safeBubbleW = Math.max(80, Math.round(bubbleWidth && Number.isFinite(bubbleWidth) ? bubbleWidth : 220));
   const safeBubbleH = Math.max(56, Math.round(bubbleHeight && Number.isFinite(bubbleHeight) ? bubbleHeight : 120));
   const [unionPreview, setUnionPreview] = useState<{
@@ -466,9 +469,9 @@ export function StudioBubbleTailControls({
           <div className="space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-bold text-fg">단일 외곽선 합집합 미리보기</p>
+                <p className="text-xs font-bold text-fg">{bt("단일 외곽선 합집합 미리보기", "Balloon and tail in one outline")}</p>
                 <p className="text-xs text-fg-3">
-                  본체({safeBubbleW}×{safeBubbleH}px)와 꼬리 이음새 선을 실시간 합집합으로 합쳐요
+                  {say("본체({width}×{height}px)와 꼬리 이음새 선을 실시간 합집합으로 합쳐요", "Shows the {width}×{height}px body and the tail joined without a seam", { width: safeBubbleW, height: safeBubbleH })}
                 </p>
               </div>
               <button
@@ -479,7 +482,7 @@ export function StudioBubbleTailControls({
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/45 bg-accent-soft px-3 text-xs font-semibold text-accent transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-accent hover:text-on-accent active:scale-[0.97] disabled:opacity-45 motion-reduce:transition-none motion-reduce:transform-none"
               >
                 <Spline size={13} aria-hidden="true" />
-                {unionPreview?.applied ? "단일 외곽선 정렬됨" : "단일 외곽선 정렬 적용"}
+                {unionPreview?.applied ? bt("단일 외곽선 정렬됨", "Outline joined") : bt("단일 외곽선 정렬 적용", "Join outline")}
               </button>
             </div>
             {unionPreview ? (
@@ -487,7 +490,7 @@ export function StudioBubbleTailControls({
                 <svg
                   data-studio-bubble-boolean-svg="true"
                   viewBox={unionPreview.viewBox}
-                  aria-label="말풍선 본체와 꼬리 단일 외곽선 합집합 미리보기"
+                  aria-label={bt("말풍선 본체와 꼬리 단일 외곽선 합집합 미리보기", "Preview of the balloon body and tail in one outline")}
                   className="h-16 w-28 shrink-0"
                 >
                   <path
@@ -498,8 +501,8 @@ export function StudioBubbleTailControls({
                   />
                 </svg>
                 <p role="status" className="text-xs leading-relaxed text-fg-2">
-                  외곽선 {unionPreview.polygonCount}개로 깔끔하게 결합됨
-                  {unionPreview.applied ? " · 선택 말풍선 꼬리 비율을 안전 범위로 맞췄어요." : ""}
+                  {say("외곽선 {count}개로 깔끔하게 결합됨", "Joined cleanly · outlines: {count}", { count: unionPreview.polygonCount })}
+                  {unionPreview.applied ? ` · ${bt("선택 말풍선 꼬리 비율을 안전 범위로 맞췄어요.", "The tail was moved into a safe range.")}` : ""}
                 </p>
               </div>
             ) : null}

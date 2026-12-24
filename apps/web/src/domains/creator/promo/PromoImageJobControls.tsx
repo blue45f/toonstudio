@@ -1,6 +1,7 @@
 import "../localization/creator-media-i18n";
 import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
+import { generativeAiOffMessage, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { getUnifiedAiAuxSnapshot, useUnifiedAiAuxSettings } from "@/shared/ai/unified-ai-settings";
 import { useT } from "@/shared/lib/i18n";
 import { personalInferenceScope } from "../ai/personal-inference-client";
@@ -21,6 +22,7 @@ type Manager = ReturnType<typeof createPromoImageJobManager>;
 const subscribe = (notify: () => void) => { listeners.add(notify); return () => { listeners.delete(notify); }; };
 const BUTTON = "min-h-11 min-w-11 max-w-full whitespace-normal rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60";
 const PREFIX = "creatorMedia.promoJob.";
+const OFF = "turned-off";
 
 export function PromoImageJobControls(props: Props) {
   const auth = useSyncExternalStore(subscribe, getAuthSessionRevision, getAuthSessionRevision);
@@ -65,7 +67,7 @@ function SessionControls({ project, disabled, onApply, scope, auth, revision }: 
     setBusy(true); setStatus(""); setAlert(""); setRemoval("");
     try { const message = await action(manager, current); if (current()) setStatus(message); }
     catch (cause) {
-      if (current()) { setPreview(null); setAlert(cause instanceof PromoJobError ? cause.code : "failed"); }
+      if (current()) { setPreview(null); setAlert(isGenerativeAiOffError(cause) ? OFF : cause instanceof PromoJobError ? cause.code : "failed"); }
     } finally {
       if (operation.current === controller) { operation.current = null; setBusy(false); setConsentFor(null); }
     }
@@ -175,7 +177,7 @@ function SessionControls({ project, disabled, onApply, scope, auth, revision }: 
       </div> : null}
     </> : null}
     {busy ? <button type="button" className={BUTTON} data-action="stop" onClick={stop}>{t("creatorMedia.promoJob.stop")}</button> : null}
-    {alert ? <p role="alert" className="text-sm leading-6">{t(PREFIX + alert)}</p> : null}
+    {alert ? <p role="alert" className="text-sm leading-6">{alert === OFF ? generativeAiOffMessage() : t(PREFIX + alert)}</p> : null}
     {busy || status ? <p role="status" className="text-sm leading-6 text-fg-2">{t(PREFIX + (busy ? "working" : status))}</p> : null}
   </section>;
 }

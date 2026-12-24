@@ -6,6 +6,8 @@
  * 평소 드로잉 중 React 렌더링 비용은 0이다.
  */
 
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioDrawingStabilityTelemetrySnapshot {
   readonly tailSpikesSuppressed: number;
   readonly pressureSpikesSuppressed: number;
@@ -88,20 +90,22 @@ export function subscribeStudioDrawingStabilityTelemetry(
 
 export function formatStudioDrawingStabilitySummary(
   snapshot: StudioDrawingStabilityTelemetrySnapshot,
+  bt: (ko: string, en: string) => string = (ko) => ko,
 ): string {
   const parts: string[] = [];
+  const add = (ko: string, en: string, count: number) => parts.push(formatI18nTemplate(bt(ko, en), { count }));
   const spikeTotal = snapshot.tailSpikesSuppressed + snapshot.pressureSpikesSuppressed;
-  if (spikeTotal > 0) parts.push(`꼬리 보정 ${spikeTotal}건`);
+  if (spikeTotal > 0) add("꼬리 보정 {count}건", "Stray tails fixed: {count}", spikeTotal);
   if (snapshot.interruptedStrokesSalvaged > 0) {
-    parts.push(`단절 복구 ${snapshot.interruptedStrokesSalvaged}건`);
+    add("단절 복구 {count}건", "Broken strokes saved: {count}", snapshot.interruptedStrokesSalvaged);
   }
   if (snapshot.palmTouchesIsolated > 0) {
-    parts.push(`팜 차단 ${snapshot.palmTouchesIsolated}건`);
+    add("팜 차단 {count}건", "Palm touches blocked: {count}", snapshot.palmTouchesIsolated);
   }
   if (snapshot.coalescedSamplesDecimated > 0) {
-    parts.push(`고주사율 병합 ${snapshot.coalescedSamplesDecimated}점`);
+    add("고주사율 병합 {count}점", "Extra points merged: {count}", snapshot.coalescedSamplesDecimated);
   }
-  return parts.length > 0 ? parts.join(" · ") : "보호 가동 중";
+  return parts.length > 0 ? parts.join(" · ") : bt("보호 가동 중", "Protection on");
 }
 
 export function resetStudioDrawingStabilityTelemetryForTests(): void {

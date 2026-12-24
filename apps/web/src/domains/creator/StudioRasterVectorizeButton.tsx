@@ -5,6 +5,7 @@ import { useState } from "react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
+import { causeText } from "./workspace/cause-text";
 import type { DrawEl, El } from "./studio-element-model";
 import {
   STUDIO_IMAGE_TRACE_PRESETS,
@@ -12,6 +13,7 @@ import {
 } from "./studio-image-trace";
 import { vectorizeStudioRasterImage } from "./render/raster-vectorize-product";
 import type { VectorLayer } from "./vector-layer/vector-layer-model";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 type StudioVectorizableImage = Extract<El, { type: "image" }>;
 
@@ -33,6 +35,8 @@ export function StudioRasterVectorizeButton({
    */
   readonly onInsertVectorLayer?: (layer: VectorLayer) => boolean;
 }) {
+  const bt = useBilingual("studio.vectorize");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [tracePreset, setTracePreset] = useState<StudioImageTracePresetId>("logo");
@@ -45,9 +49,9 @@ export function StudioRasterVectorizeButton({
     try {
       const result = await vectorizeStudioRasterImage(src, image);
       if (!onInsert(result.elements)) throw new Error(panelStatusText("studio.panelStatus.rasterVectorize.insertLayerFailed", "벡터 레이어를 현재 문서에 추가하지 못했어요."));
-      setStatus(`벡터 외곽선 ${result.elements.length}개를 새 레이어로 추가했어요.`);
+      setStatus(say("벡터 외곽선 {count}개를 새 레이어로 추가했어요.", "Added vector outlines as new layers: {count}", { count: result.elements.length }));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : panelStatusText("studio.panelStatus.rasterVectorize.convertFailed", "이미지를 벡터로 변환하지 못했어요."));
+      setStatus(causeText(error, panelStatusText("studio.panelStatus.rasterVectorize.convertFailed", "이미지를 벡터로 변환하지 못했어요.")));
     } finally {
       setBusy(false);
     }
@@ -66,10 +70,10 @@ export function StudioRasterVectorizeButton({
       if (!onInsert(result.elements)) throw new Error(panelStatusText("studio.panelStatus.rasterVectorize.insertTraceFailed", "트레이싱 결과를 현재 문서에 추가하지 못했어요."));
       setTracedSvg(result.svg);
       setStatus(
-        `트레이싱을 마쳤어요. 색상 ${result.layerCount}개, 채움 조각 ${result.pieceCount}개를 새 레이어로 추가했어요.`,
+        say("트레이싱을 마쳤어요. 색상 {colors}개, 채움 조각 {pieces}개를 새 레이어로 추가했어요.", "Traced the image into new layers. Colors: {colors}, filled pieces: {pieces}.", { colors: result.layerCount, pieces: result.pieceCount }),
       );
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : panelStatusText("studio.panelStatus.rasterVectorize.traceFailed", "이미지를 트레이싱하지 못했어요."));
+      setStatus(causeText(error, panelStatusText("studio.panelStatus.rasterVectorize.traceFailed", "이미지를 트레이싱하지 못했어요.")));
     } finally {
       setBusy(false);
     }
@@ -93,10 +97,10 @@ export function StudioRasterVectorizeButton({
       if (!onInsertVectorLayer(conversion.layer)) throw new Error(panelStatusText("studio.panelStatus.rasterVectorize.insertLayerFailed", "벡터 레이어를 현재 문서에 추가하지 못했어요."));
       setTracedSvg(result.svg);
       setStatus(
-        `벡터 레이어로 바꿨어요. 편집할 수 있는 윤곽 ${conversion.convertedCount}개를 벡터 레이어로 추가했어요.`,
+        say("벡터 레이어로 바꿨어요. 편집할 수 있는 윤곽 {count}개를 벡터 레이어로 추가했어요.", "Added a vector layer. Outlines you can edit: {count}", { count: conversion.convertedCount }),
       );
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : panelStatusText("studio.panelStatus.rasterVectorize.convertLayerFailed", "이미지를 벡터 레이어로 변환하지 못했어요."));
+      setStatus(causeText(error, panelStatusText("studio.panelStatus.rasterVectorize.convertLayerFailed", "이미지를 벡터 레이어로 변환하지 못했어요.")));
     } finally {
       setBusy(false);
     }
@@ -106,9 +110,9 @@ export function StudioRasterVectorizeButton({
     if (!tracedSvg) return;
     try {
       await navigator.clipboard.writeText(tracedSvg);
-      setStatus("트레이싱 SVG를 클립보드에 복사했어요.");
+      setStatus(bt("트레이싱 SVG를 클립보드에 복사했어요.", "Copied the traced SVG."));
     } catch {
-      setStatus("클립보드 복사가 막혀 있어요. 브라우저 권한을 확인해 주세요.");
+      setStatus(bt("클립보드 복사가 막혀 있어요. 브라우저 권한을 확인해 주세요.", "Copying is blocked. Check your browser's clipboard permission."));
     }
   };
 
@@ -118,11 +122,11 @@ export function StudioRasterVectorizeButton({
     <div className="rounded-lg border border-line bg-card/50 p-2">
       <button type="button" disabled={busy || disabled} onClick={() => void runVectorize()} className={buttonClass({ variant: "outline", size: "sm", className: "w-full gap-2" })}>
         <ScanLine size={14} aria-hidden="true" />
-        {busy ? panelStatusText("studio.panelStatus.rasterVectorize.vectorizing", "벡터화 중…") : "이미지를 벡터 외곽선으로 변환"}
+        {busy ? panelStatusText("studio.panelStatus.rasterVectorize.vectorizing", "벡터화 중…") : bt("이미지를 벡터 외곽선으로 변환", "Turn into vector outlines")}
       </button>
 
       <div className="mt-2 border-t border-line/60 pt-2">
-        <div className="flex gap-1" role="group" aria-label="트레이싱 프리셋">
+        <div className="flex gap-1" role="group" aria-label={bt("트레이싱 프리셋", "Tracing preset")}>
           {STUDIO_IMAGE_TRACE_PRESETS.map((preset) => (
             <button
               key={preset.id}
@@ -137,27 +141,27 @@ export function StudioRasterVectorizeButton({
                   : "border-line bg-transparent text-fg-3 hover:text-fg",
               )}
             >
-              {preset.label}
+              {bt(preset.label, preset.labelEn)}
             </button>
           ))}
         </div>
         {activePreset ? (
-          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{activePreset.description}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{bt(activePreset.description, activePreset.descriptionEn)}</p>
         ) : null}
         <button type="button" disabled={busy || disabled} onClick={() => void runTrace()} className={buttonClass({ variant: "outline", size: "sm", className: "mt-1.5 w-full gap-2" })}>
           <Shapes size={14} aria-hidden="true" />
-          {busy ? panelStatusText("studio.panelStatus.rasterVectorize.tracing", "트레이싱 중…") : "이미지를 채움 벡터로 트레이싱"}
+          {busy ? panelStatusText("studio.panelStatus.rasterVectorize.tracing", "트레이싱 중…") : bt("이미지를 채움 벡터로 트레이싱", "Trace into filled shapes")}
         </button>
         {onInsertVectorLayer ? (
           <button type="button" disabled={busy || disabled} onClick={() => void runTraceToVectorLayer()} className={buttonClass({ variant: "outline", size: "sm", className: "mt-1.5 w-full gap-2" })}>
             <PenTool size={14} aria-hidden="true" />
-            {busy ? panelStatusText("studio.panelStatus.rasterVectorize.converting", "변환 중…") : "벡터 레이어로 변환해 편집"}
+            {busy ? panelStatusText("studio.panelStatus.rasterVectorize.converting", "변환 중…") : bt("벡터 레이어로 변환해 편집", "Convert to an editable vector layer")}
           </button>
         ) : null}
         {tracedSvg ? (
           <button type="button" disabled={busy || disabled} onClick={() => void copySvg()} className={buttonClass({ variant: "ghost", size: "sm", className: "mt-1 w-full gap-2" })}>
             <Copy size={12} aria-hidden="true" />
-            트레이싱 SVG 복사
+            {bt("트레이싱 SVG 복사", "Copy the traced SVG")}
           </button>
         ) : null}
       </div>

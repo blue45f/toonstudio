@@ -14,19 +14,35 @@ import {
   type SelectionLuminanceField,
 } from "./studio-selection-tools";
 
+/** 훑는 크기와 대상 그림의 원래 크기. */
+export interface MagicWandTraceSize {
+  readonly width: number;
+  readonly height: number;
+  readonly naturalWidth: number;
+  readonly naturalHeight: number;
+}
+
 /**
  * 이미지 src + 클릭 지점(표시 좌표 0..1, 요소가 flip 되어 있으면 표시된 그대로) → MagicWandRegion
  * (표시 좌표계로 되돌려진 채로 반환 — 그대로 addSelectionSubpath/PixelSelection 에 넣으면 된다).
  * @param opts.flipX/flipY 대상 이미지 요소의 좌우/상하 반전(ImageEl.flipped/flippedY) — 원본
  *   픽셀은 항상 비반전 상태로 저장되므로, 샘플 지점은 원본 좌표로 뒤집어 스캔하고 결과 폴리곤은
  *   다시 표시 좌표로 뒤집는다(buildSelectionMaskPlan 의 flipX/flipY 처리와 동일한 규약).
+ * @param opts.closeGapPx 끊어진 선 사이로 새지 않게 막을 틈의 폭(원본 픽셀).
+ * @param opts.drawBoundary 대상 그림 대신 훑을 경계(참조 선화)를 훑는 크기로 그려 돌려준다.
  */
 export async function magicWandScanFromImage(
   src: string,
   xRatio: number,
   yRatio: number,
   tolerance = MAGIC_WAND_TOLERANCE_DEFAULT,
-  opts?: { maxTraceDim?: number; flipX?: boolean; flipY?: boolean },
+  opts?: {
+    maxTraceDim?: number;
+    flipX?: boolean;
+    flipY?: boolean;
+    closeGapPx?: number;
+    drawBoundary?: (size: MagicWandTraceSize) => Promise<Uint8ClampedArray>;
+  },
 ): Promise<MagicWandRegion> {
   const img = await loadFloodFillSourceImage(src);
   const naturalW = img.naturalWidth || img.width;
@@ -38,14 +54,20 @@ export async function magicWandScanFromImage(
   const traceW = Math.max(1, Math.round(naturalW * scale));
   const traceH = Math.max(1, Math.round(naturalH * scale));
 
-  const canvas = document.createElement("canvas");
-  canvas.width = traceW;
-  canvas.height = traceH;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("캔버스를 만들 수 없어요.");
-  ctx.imageSmoothingEnabled = false; // 다운스케일 시 색 경계가 번지지 않도록(허용 오차 매칭 안정화).
-  ctx.drawImage(img, 0, 0, traceW, traceH);
-  const { data } = ctx.getImageData(0, 0, traceW, traceH);
+  const readTarget = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = traceW;
+    canvas.height = traceH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("캔버스를 만들 수 없어요.");
+    ctx.imageSmoothingEnabled = false; // 다운스케일 시 색 경계가 번지지 않도록(허용 오차 매칭 안정화).
+    ctx.drawImage(img, 0, 0, traceW, traceH);
+    return ctx.getImageData(0, 0, traceW, traceH).data;
+  };
+  const data = opts?.drawBoundary
+    ? await opts.drawBoundary({ width: traceW, height: traceH, naturalWidth: naturalW, naturalHeight: naturalH })
+    : readTarget();
+  const closeGapPx = opts?.closeGapPx ?? 0;
 
   const flipX = opts?.flipX ?? false;
   const flipY = opts?.flipY ?? false;
@@ -64,6 +86,8 @@ export async function magicWandScanFromImage(
       startX,
       startY,
       tolerance,
+      // 반경 r은 폭 2r까지 막는다. 줄여서 훑어도 약속한 폭은 막도록 올림한다.
+      ...(closeGapPx > 0 ? { closeGapRadius: Math.max(1, Math.ceil((closeGapPx * scale) / 2)) } : null),
     },
     { executionMode: "worker" },
   );

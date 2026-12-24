@@ -442,6 +442,7 @@ describe("내보내기 중 취소·작업공간 복귀 시 미완성 산출물 �
       exportFormat: "png",
       exportTransparent: false,
       pageGrade: DEFAULT_PAGE_GRADE,
+      webtoonTheme: "soft",
       title: "런타임복원검증",
       ensureSharedDocumentAvailableForExport: () => true,
       ensureWatermarkLoaded: async () => DEFAULT_WATERMARK,

@@ -1,3 +1,4 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   parseCharacterDocumentV3,
   serializeCharacterDocumentV3,
@@ -99,7 +100,7 @@ export class CharacterDocumentV3Repository {
         if (document.revision < current.revision && options.allowRevisionRegression !== true) {
           throw new CharacterDocumentV3RepositoryError(
             "revision-regression",
-            `캐릭터 문서 revision을 ${current.revision}에서 ${document.revision}(으)로 되돌릴 수 없어요.`,
+            resolveJosa`캐릭터 문서 revision을 ${current.revision}에서 ${document.revision}(으)로 되돌릴 수 없어요.`,
           );
         }
       } else if (typeof options.expectedStoredRevision === "number") {

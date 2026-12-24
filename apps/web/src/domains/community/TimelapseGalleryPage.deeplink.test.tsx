@@ -71,8 +71,8 @@ function UrlProbe() {
 
 afterEach(cleanup);
 
-describe("TimelapseGalleryPage ?q= 딥링크 동기화·누적 필치 통계·갤러리 링크 복사", () => {
-  it("?q=성채 진입 시 검색어를 복원하고 누적 스트로크·시간 배지와 44px(min-h-11) 링크 복사를 제공한다", async () => {
+describe("TimelapseGalleryPage ?q= 딥링크 동기화·누적 편집 단계·갤러리 링크 복사", () => {
+  it("?q=성채 진입 시 검색어를 복원하고 누적 편집 단계·시간 배지와 44px(min-h-11) 링크 복사를 제공한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
@@ -87,7 +87,7 @@ describe("TimelapseGalleryPage ?q= 딥링크 동기화·누적 필치 통계·�
     expect(screen.queryByTestId("timelapse-clip-tl-2")).toBeNull();
 
     const stats = screen.getByTestId("timelapse-aggregate-stats");
-    expect(stats.textContent).toContain("600획");
+    expect(stats.textContent).toContain("600단계");
     expect(stats.textContent).toContain("15초");
 
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
@@ -98,6 +98,6 @@ describe("TimelapseGalleryPage ?q= 딥링크 동기화·누적 필치 통계·�
     expect(String(writeText.mock.calls[0]?.[0])).toContain("sort=popular");
 
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
-    expect(screen.getByTestId("timelapse-aggregate-stats").textContent).toContain("900획");
+    expect(screen.getByTestId("timelapse-aggregate-stats").textContent).toContain("900단계");
   });
 });

@@ -137,6 +137,18 @@ describe("retained redo across document sidecar edits", () => {
     expect(editor.discardPixels).not.toHaveBeenCalled();
   });
 
+  it("acknowledges the actual accepted master elements before React renders and rejects denied commits", () => {
+    const editor = fixture();
+    act(() => {
+      const sidecars = editor.result.current;
+      expect(sidecars.setMaster(master => ({ ...master, elements: [stroke] }))).toBe(true);
+      expect(sidecars.masterRef.current.elements).toEqual([stroke]);
+      editor.markStudioDocumentChanged.mockReturnValue(false);
+      expect(sidecars.setMaster(master => ({ ...master, elements: [] }))).toBe(false);
+      expect(sidecars.masterRef.current.elements).toEqual([stroke]);
+    });
+  });
+
   it.each(["commit", "coalesced"] as const)("branches through the actual master %s engine path", kind => {
     const editor = fixture();
     const page = { id: "page", elements: [], bg: "#fff", bgGrad: null, canvasH: 1080 };
@@ -147,6 +159,11 @@ describe("retained redo across document sidecar edits", () => {
       bg3dDccSourceRef: { current: null }, setSharedDocumentNotice: vi.fn(), setError: vi.fn(), setMaster: editor.result.current.setMaster,
     } as unknown as StudioDeferredStrokeCommitEngineContext);
     act(() => {
+      editor.markStudioDocumentChanged.mockReturnValue(false);
+      if (kind === "commit") expect(engine.commit([stroke])).toBe(false);
+      else engine.commitCoalesced([stroke], "master");
+      expect(editor.result.current.masterRef.current.elements).toHaveLength(0);
+      editor.markStudioDocumentChanged.mockReturnValue(true);
       if (kind === "commit") expect(engine.commit([stroke])).toBe(true);
       else engine.commitCoalesced([stroke], "master");
     });

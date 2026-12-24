@@ -15,6 +15,8 @@
 import { EXTERNAL_BRIDGE_SPECS } from "./visual-pin-bridge-catalog";
 import { MAX_REVIEW_PINS, assertBridgeOptions, assertReviewFinite, assertReviewPins, assertReviewText, assertReviewTimestamp, assertVisualReviewState, nextReviewHistoryId } from "./visual-pin-input-contract";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export { EXTERNAL_BRIDGE_SPECS } from "./visual-pin-bridge-catalog";
 
 export const REVIEW_STAMP_IDS = [
@@ -494,14 +496,14 @@ export function evaluateStageGateReadiness(state: VisualPinReviewState): StageGa
   if (gateStatus === "blocked") {
     const targetKo = nextStage ? `${nextStage.shortLabelKo} 공정 승계` : "최종 납품 확정";
     const targetEn = nextStage ? `handoff to ${nextStage.shortLabelEn}` : "final delivery lock";
-    autoGuidanceKo = `미해결 핀 ${unresolvedBlockingPins.length}건(${refKo})이 남아 있어요. 핀을 완료하면 ${targetKo}가 자동으로 열려요.`;
+    autoGuidanceKo = resolveJosa`미해결 핀 ${unresolvedBlockingPins.length}건(${refKo})이 남아 있어요. 핀을 완료하면 ${targetKo}이(가) 자동으로 열려요.`;
     autoGuidanceEn = `${unresolvedBlockingPins.length} open pin(s) (${refEn}) remain. Resolve them to unlock ${targetEn}.`;
     oneLineSummaryKo = normalizeSingleLineComment(`[바통 대기] ${titleTag} · ${currentStage.shortLabelKo}→${nextStage?.shortLabelKo ?? "최종"} 미해결 ${unresolvedBlockingPins.length}건 (${refKo})`, "[바통 대기]", 180);
     oneLineSummaryEn = normalizeSingleLineComment(`[Baton Hold] ${titleTag} · ${currentStage.shortLabelEn}->${nextStage?.shortLabelEn ?? "Final"} ${unresolvedBlockingPins.length} open (${refEn})`, "[Baton Hold]", 180);
     actionPromptKo = `미해결 핀 ${unresolvedBlockingPins.length}건 먼저 완료`;
     actionPromptEn = `Resolve ${unresolvedBlockingPins.length} open pin(s) first`;
   } else if (gateStatus === "ready" && nextStage) {
-    autoGuidanceKo = `미해결 핀이 없어요. '${currentStage.shortLabelKo}' 검수가 끝나 바로 '${nextStage.shortLabelKo}(${nextStage.ownerRoleKo})'로 바통을 넘길 수 있어요.`;
+    autoGuidanceKo = resolveJosa`미해결 핀이 없어요. '${currentStage.shortLabelKo}' 검수가 끝나 바로 '${nextStage.shortLabelKo}(${nextStage.ownerRoleKo})'(으)로 바통을 넘길 수 있어요.`;
     autoGuidanceEn = `0 open pins — '${currentStage.shortLabelEn}' is clear to hand off to '${nextStage.shortLabelEn} (${nextStage.ownerRoleEn})'.`;
     oneLineSummaryKo = normalizeSingleLineComment(`[바통 준비] ${titleTag} · ${currentStage.shortLabelKo} 완료(미해결 0건) → ${nextStage.shortLabelKo}(${nextStage.ownerRoleKo}) 즉시 승계 가능`, "[바통 준비]", 180);
     oneLineSummaryEn = normalizeSingleLineComment(`[Baton Ready] ${titleTag} · ${currentStage.shortLabelEn} clear (0 open) -> ${nextStage.shortLabelEn} (${nextStage.ownerRoleEn}) ready`, "[Baton Ready]", 180);

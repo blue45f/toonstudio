@@ -39,10 +39,6 @@ import {
   STUDIO_AUTO_COLOR_STROKE_MIN_DISTANCE_DOC_DEFAULT,
 } from "../fill/auto-color-hints-canvas-seed";
 import { normalizeCalligraphyStylusInput, strokeSampleDistanceForScale } from "../brush/brush";
-import {
-  hasStudioCanonicalVNextQualityShadowRuntime,
-  submitStudioCanonicalVNextQualityShadowFinalParity,
-} from "../brush/canonical-quality-shadow";
 import { studioElementIdOf } from "../canvas/studio-canvas-shared-runtime";
 import { shouldAppendStudioCausalInkSample } from "../workspace/causal-ink";
 import { shouldOwnStudioCoalescedBatchDraft } from "../workspace/coalesced-batch-mutation";
@@ -330,7 +326,7 @@ export function bindStudioCuttoonStagePointersSnap(
       const node = nodeRefsRef.current[el.id];
       if (node && mainLayerRef.current) {
         try {
-          const rect = node.getClientRect({ relativeTo: mainLayerRef.current });
+          const rect = node.getClientRect({ relativeTo: mainLayerRef.current, skipShadow: true });
           if (Number.isFinite(rect.width) && Number.isFinite(rect.height)) {
             targets.push({
               id: el.id,

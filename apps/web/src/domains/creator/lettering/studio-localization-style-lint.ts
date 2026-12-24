@@ -102,7 +102,6 @@ import type {
   StudioMqmSeverity,
   StudioMqmSubtypeId,
 } from "./studio-localization-mqm";
-
 // ── §1. MQM 좌표계 ────────────────────────────────────────────────────────────
 
 /** 룰셋 버전 — 규칙을 추가/변경/삭제할 때마다 올린다(project-health 린터와 같은 관례). */
@@ -539,7 +538,7 @@ function ruleAllcapsDialogue(text: string): readonly Omit<RawFinding, "ruleId">[
       end: start + match[0].length,
       line: null,
       excerpt: match[0],
-      message: `영문 대사는 대문자로 써요. "${match[0]}"가 소문자예요.`,
+      message: `영문 대사는 대문자로 써요. "${match[0]}" 부분이 소문자예요.`,
       suggestion: match[0].toUpperCase(),
     });
   }
@@ -653,7 +652,7 @@ function ruleBannedSourceLocaleMark(
       end: start + match[0].length,
       line: null,
       excerpt: match[0],
-      message: `영문 대사에 원문 표기 "${match[0]}"가 남아 있어요.`,
+      message: `영문 대사에 원문 표기("${match[0]}")가 남아 있어요.`,
       suggestion: null,
     });
   }
@@ -699,7 +698,7 @@ function ruleBannedDialogueMark(
       end: start + hit.length,
       line: null,
       excerpt: hit,
-      message: `영문 대사에 "${hit}"는 쓰지 않아요.`,
+      message: `영문 대사에 "${hit}" 표기는 쓰지 않아요.`,
       suggestion: null,
     });
   }
@@ -804,7 +803,7 @@ function ruleSfxRootForm(text: string): readonly Omit<RawFinding, "ruleId">[] {
         end: token.end,
         line: null,
         excerpt: token.text,
-        message: `효과음은 동사 원형으로 써요. "${token.text}"는 ${label} 형태예요.`,
+        message: `효과음은 동사 원형으로 써요. "${token.text}" 표기는 ${label} 형태예요.`,
         suggestion: stem,
       });
       break;

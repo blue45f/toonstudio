@@ -344,7 +344,7 @@ describe("Studio VRM visual pose bone boundary", () => {
       attributionText: ccByCredit,
     }));
     expect(ccByPreview).toContain("CC BY 4.0 조건을 검토했습니다");
-    expect(ccByPreview).toContain(`필수 크레딧 “${ccByCredit}”을 변경하지 않고`);
+    expect(ccByPreview).toContain(`필수 크레딧 “${ccByCredit}”를 변경하지 않고`);
     expect(ccByPreview).toContain("개조된 VRM 렌더 포즈");
 
     const cc0Preview = formatStudioDestructivePreview(

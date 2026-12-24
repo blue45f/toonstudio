@@ -211,7 +211,7 @@ export function StudioDialogueReviewSection({
                   setEditDrafts((prev) => {
                     const next = new Map(prev);
                     for (const [rowId, audit] of koMtpeAudit.byRowId.entries()) {
-                      if (audit.hasMtpeImprovement) next.set(rowId, audit.suggestedKoText);
+                      if (audit.hasMtpeImprovement) next.set(draftKey(rowId), audit.suggestedKoText);
                     }
                     return next;
                   });

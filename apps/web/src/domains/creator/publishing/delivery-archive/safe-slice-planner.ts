@@ -50,7 +50,6 @@ export interface EpisodeSliceInput {
 export interface PlannedDeliverySlice {
   readonly index: number;
   readonly fileName: string;
-  readonly zipPath: string;
   readonly mimeType: "image/jpeg" | "image/png";
   readonly widthPx: number;
   readonly heightPx: number;
@@ -228,7 +227,6 @@ export interface PlanEpisodeSlicesOptions {
   readonly platformId: DeliveryPlatformId;
   readonly format?: DeliveryImageFormat;
   readonly minSliceHeightPx?: number;
-  readonly directoryPrefix?: string;
 }
 
 /**
@@ -330,7 +328,6 @@ export function planEpisodeSlices(
     spec.minSafeMarginPx,
   );
 
-  const rawDir = (options.directoryPrefix ?? `slices/${options.platformId}/${episodeCode}`).replace(/^\/+|\/+$/gu, "");
   const slices: PlannedDeliverySlice[] = [];
   let cursorY = 0;
   let adjustedCutCount = 0;
@@ -385,7 +382,6 @@ export function planEpisodeSlices(
 
     const heightPx = nextY - cursorY;
     const fileName = formatEpisodeSliceFileName(safeEpisodeNum, sliceIndex, format);
-    const zipPath = rawDir ? `${rawDir}/${fileName}` : fileName;
     const measuredByte = episode.actualSliceBytes?.[sliceIndex - 1];
     const hasMeasured =
       measuredByte !== undefined && Number.isFinite(measuredByte) && measuredByte >= 0;
@@ -398,11 +394,16 @@ export function planEpisodeSlices(
       diagnostics.push(
         Object.freeze({
           code: "SLICE_BYTE_LIMIT_EXCEEDED",
-          severity: "blocker",
+          // 재어 본 용량만 막는 근거가 된다. 어림한 용량은 알리기만 한다.
+          severity: hasMeasured ? "blocker" : "warning",
           episodeNumber: safeEpisodeNum,
           sliceIndex,
-          messageKo: `${fileName} 예상 용량(${formatMb(estimatedBytes)})이 ${spec.labelKo} 조각당 상한(${formatMb(spec.maxSliceBytes)})을 초과해요. JPG 압축 품질을 낮추거나 포맷을 JPG로 전환하세요.`,
-          messageEn: `${fileName} (${formatMb(estimatedBytes)}) exceeds the ${spec.labelEn} per-slice limit (${formatMb(spec.maxSliceBytes)}).`,
+          messageKo: hasMeasured
+            ? `${fileName} 용량(${formatMb(estimatedBytes)})이 ${spec.labelKo} 한 장 한도(${formatMb(spec.maxSliceBytes)})를 넘어요. JPG 압축 품질을 낮추거나 형식을 JPG로 바꾸세요.`
+            : `${fileName} 용량을 어림하면 ${formatMb(estimatedBytes)}라서 ${spec.labelKo} 한 장 한도(${formatMb(spec.maxSliceBytes)})를 넘을 수 있어요. 그림을 저장한 뒤 실제 용량을 확인하세요.`,
+          messageEn: hasMeasured
+            ? `${fileName} (${formatMb(estimatedBytes)}) exceeds the ${spec.labelEn} per-slice limit (${formatMb(spec.maxSliceBytes)}).`
+            : `${fileName} is roughly ${formatMb(estimatedBytes)} and may exceed the ${spec.labelEn} per-slice limit (${formatMb(spec.maxSliceBytes)}). Check the real size after saving the images.`,
         }),
       );
     }
@@ -417,7 +418,6 @@ export function planEpisodeSlices(
       Object.freeze({
         index: sliceIndex,
         fileName,
-        zipPath,
         mimeType,
         widthPx: spec.targetWidthPx,
         heightPx,
@@ -465,21 +465,25 @@ export function planEpisodeSlices(
   }
 
   const estimatedTotalBytes = slices.reduce((sum, slice) => sum + slice.estimatedBytes, 0);
+  const allMeasured = slices.length > 0 && slices.every((slice) => slice.byteSource === "measured");
   const exceedsEpisodeBytes = estimatedTotalBytes > spec.maxEpisodeBytes;
   if (exceedsEpisodeBytes) {
     diagnostics.push(
       Object.freeze({
         code: "EPISODE_BYTE_LIMIT_EXCEEDED",
-        severity: "blocker",
+        severity: allMeasured ? "blocker" : "warning",
         episodeNumber: safeEpisodeNum,
-        messageKo: `${episodeCode} 화수 총 용량(${formatMb(estimatedTotalBytes)})이 ${spec.labelKo} 상한(${formatMb(spec.maxEpisodeBytes)})을 초과해요.`,
-        messageEn: `${episodeCode} total size (${formatMb(estimatedTotalBytes)}) exceeds ${spec.labelEn} episode cap (${formatMb(spec.maxEpisodeBytes)}).`,
+        messageKo: allMeasured
+          ? `${episodeCode} 전체 용량(${formatMb(estimatedTotalBytes)})이 ${spec.labelKo} 회차 한도(${formatMb(spec.maxEpisodeBytes)})를 넘어요.`
+          : `${episodeCode} 전체 용량을 어림하면 ${formatMb(estimatedTotalBytes)}라서 ${spec.labelKo} 회차 한도(${formatMb(spec.maxEpisodeBytes)})를 넘을 수 있어요. 그림을 저장한 뒤 실제 용량을 확인하세요.`,
+        messageEn: allMeasured
+          ? `${episodeCode} total size (${formatMb(estimatedTotalBytes)}) exceeds ${spec.labelEn} episode cap (${formatMb(spec.maxEpisodeBytes)}).`
+          : `${episodeCode} is roughly ${formatMb(estimatedTotalBytes)} in total and may exceed the ${spec.labelEn} episode cap (${formatMb(spec.maxEpisodeBytes)}). Check the real size after saving the images.`,
       }),
     );
   }
 
   const withinByteBudget = !exceedsEpisodeBytes && slices.every((slice) => !slice.exceedsSliceByteLimit);
-  const allMeasured = slices.length > 0 && slices.every((slice) => slice.byteSource === "measured");
   const hasBlockers = diagnostics.some((item) => item.severity === "blocker");
 
   return Object.freeze({

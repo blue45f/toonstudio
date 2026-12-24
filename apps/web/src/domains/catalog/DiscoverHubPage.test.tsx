@@ -409,19 +409,22 @@ describe("DiscoverHubPage", () => {
       status: ["completed"],
     });
     expect(onChangeSort).toHaveBeenCalledWith("rating");
-    const readingTempoBar = screen.getByTestId("explore-rea-reading-tempo-bar");
-    fireEvent.click(within(readingTempoBar).getByRole("button", {
-      name: "가볍게 읽는 짧은 회차",
-    }));
+    // 길이나 원작을 거르지 않으므로 이름도 실제로 거는 상태와 정렬만 적는다.
+    const quickSorts = within(screen.getByTestId("explore-quick-sort-bar"));
+    expect(quickSorts.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "연재 중 인기순", "연재 중 최신순", "연재 중 평점순", "완결 평점순",
+    ]);
+    fireEvent.click(quickSorts.getByRole("button", { name: "연재 중 최신순" }));
     expect(onApplyFilters).toHaveBeenLastCalledWith({
       ...EMPTY_TITLE_FILTERS,
       status: ["ongoing"],
     });
     expect(onChangeSort).toHaveBeenLastCalledWith("newest");
-    const readerOptions = screen.getByTestId("explore-rea-reader-simulator-bar");
-    expect(readerOptions.closest("details")?.open).toBe(false);
-    expect(within(readerOptions.closest("details") as HTMLElement).getByText("열람 화면 보기 설정")).toBeTruthy();
-    expect(screen.getByTestId("explore-rea-directory-bar").textContent).not.toMatch(/빌리빌리|콰이칸|메챠코믹|DIRECTORY/u);
+    const directoryBar = screen.getByTestId("explore-rea-directory-bar");
+    expect(directoryBar.textContent).not.toMatch(/빌리빌리|콰이칸|메챠코믹|DIRECTORY/u);
+    // 고른 표시만 바뀌고 읽는 화면에는 닿지 않던 «열람 화면 보기 설정»은 두지 않는다.
+    expect(directoryBar.textContent).not.toMatch(/열람 화면|독자 반응 표시/u);
+    expect(within(directoryBar).queryByRole("button", { name: /두 쪽 펼쳐보기|한 컷씩 넘기기/u, hidden: true })).toBeNull();
   });
 
   it("열람 기록이 없을 때 표지 줄이 인기작으로 시작하고 추천 선반은 점진적으로 펼친다", async () => {

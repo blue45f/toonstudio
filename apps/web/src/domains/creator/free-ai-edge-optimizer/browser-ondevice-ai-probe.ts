@@ -3,6 +3,8 @@
  * 타임아웃 안전 기능 탐지 및 세션 생명주기(자동 `destroy()`) 관리 어댑터.
  */
 
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 export const DEFAULT_PROBE_TIMEOUT_MS = 1_500;
 export const DEFAULT_ONDEVICE_INVOKE_TIMEOUT_MS = 8_000;
 
@@ -194,6 +196,7 @@ export async function invokeOnDevicePrompt(options: {
   readonly systemPrompt?: string;
   readonly invokeTimeoutMs: number;
 }): Promise<OnDeviceInvokeResult> {
+  if (!isGenerativeAiOn()) return { ok: false, reason: "generative_ai_off" };
   const { api, surface } = resolvePromptApi(options.globalObject);
   if (!api) return { ok: false, reason: "prompt_api_missing" };
   let session: BrowserLanguageModelSession | undefined;
@@ -225,6 +228,7 @@ export async function invokeOnDeviceTranslator(options: {
   readonly targetLanguage: string;
   readonly invokeTimeoutMs: number;
 }): Promise<OnDeviceInvokeResult> {
+  if (!isGenerativeAiOn()) return { ok: false, reason: "generative_ai_off" };
   const { api, surface } = resolveTranslatorApi(options.globalObject);
   if (!api) return { ok: false, reason: "translator_missing" };
   let instance: BrowserTranslatorInstance | undefined;

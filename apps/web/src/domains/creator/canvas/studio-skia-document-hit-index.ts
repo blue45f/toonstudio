@@ -149,6 +149,10 @@ function exactHit(
     : boxHit(geometry.element, geometry.bounds, point, tolerance);
 }
 
+/** 획이 이 점을 지나거나, 채운 도형의 안쪽에 이 점이 있는지. 화면에서 눌러 고를 때와 같은 판정이다. */
+export const studioStrokeCoversPoint = (element: Extract<El, { type: "draw" }>, point: StudioSkiaDocumentHitPoint, tolerance: number): boolean =>
+  drawHit(element, point, tolerance);
+
 export function createStudioSkiaDocumentHitIndex() {
   const spatial = createStudioEngineSceneSpatialIndex();
   const geometries = new Map<string, IndexedGeometry>();

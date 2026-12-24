@@ -11,6 +11,7 @@ import { useApp } from "@/shared/lib/store";
 import { formatExportPreflightReview } from "./export-preflight-review-scope";
 import { summarizeFreeAiEditorialReview } from "./free-ai-editorial-review";
 import { summarizeFreeAiProductionDirections } from "./free-ai-production-directions";
+import { generativeAiOffRuleNotice, isGenerativeAiOffError, isGenerativeAiOn } from "./generative-ai-switch";
 import {
   MANAGED_FREE_DAILY_REQUEST_LIMIT,
   MANAGED_FREE_DAILY_RESERVED_TOKEN_LIMIT,
@@ -676,6 +677,9 @@ export async function runFreeAiZeroBillAssist(
   if ([masked.inputText, masked.projectTitle, masked.genreOrTone].some(containsSensitiveAiText)) {
     throw new Error("원고와 작품 정보에서 개인정보와 인증정보를 지운 뒤 다시 시도해 주세요.");
   }
+  if (!isGenerativeAiOn()) {
+    return buildLocalZeroCostAssistResult(masked.inputText.length < 2 ? { ...input, inputText: "장면 초안" } : input, generativeAiOffRuleNotice());
+  }
   if (masked.inputText.length < 2) {
     return buildLocalZeroCostAssistResult(
       { ...input, inputText: "장면 초안" },
@@ -775,10 +779,12 @@ export async function runFreeAiZeroBillAssist(
           ? "서버의 로컬 코치가 제안을 만들었어요."
           : null,
     };
-  } catch {
+  } catch (error) {
     return buildLocalZeroCostAssistResult(
       input,
-      "네트워크 연결이 없어 유료 전환 없이 로컬 무과금 코치(₩0)로 즉시 처리했어요.",
+      isGenerativeAiOffError(error)
+        ? generativeAiOffRuleNotice()
+        : "네트워크 연결이 없어 유료 전환 없이 로컬 무과금 코치(₩0)로 즉시 처리했어요.",
     );
   }
 }

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { findJosaMarks } from "@/shared/lib/josa-mark-diagnostics";
+
+import { STUDIO_INTERCHANGE_CAPABILITIES } from "../studio-interchange-capabilities";
 import {
   addStudioRecentLocalFile,
   inspectStudioFileCandidate,
@@ -40,6 +43,15 @@ describe("studio file control center model", () => {
     expect(report.actionId).toBe("project-json-import");
     expect(report.risks.join(" ")).toContain("원본 자산");
     expect(report.recommendations.join(" ")).toContain(".toonproject.zip");
+  });
+
+  it("형식 이름이 영문이어도 안내에 두 벌 조사가 남지 않는다", () => {
+    for (const capability of STUDIO_INTERCHANGE_CAPABILITIES) {
+      for (const extension of capability.extensions) {
+        const { summary } = inspectStudioFileCandidate({ name: `sample${extension}`, size: 10 });
+        expect(findJosaMarks(summary), summary).toEqual([]);
+      }
+    }
   });
 
   it("routes audited layered and interchange formats without inventing support", () => {

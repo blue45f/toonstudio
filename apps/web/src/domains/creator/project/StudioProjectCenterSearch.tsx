@@ -15,7 +15,7 @@ import { StudioProjectCenterDisabledGuidance } from "../planning/StudioProjectCe
 import { StudioSurfaceState } from "../workspace/StudioSurfaceState";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const StudioFileControlCenter = lazy(async () => {
   const module = await import("../StudioFileControlCenter");
@@ -610,7 +610,7 @@ export function StudioProjectCenterSearch(): ReactElement {
   const invokeAction = useCallback((action: IndexedProjectAction) => {
     if (isActionDisabled(action.target)) {
       const reason = compactText(action.target.getAttribute("title"));
-      setAnnouncement(reason || frozenStatus5Text("studio.frozenStatus5.search.actionUnavailable", { label: action.label }, "{label}은 현재 프로젝트 상태에서 사용할 수 없어요."));
+      setAnnouncement(reason || frozenStatus5Text("studio.frozenStatus5.search.actionUnavailable", { label: action.label }, "{label}은(는) 현재 프로젝트 상태에서 사용할 수 없어요."));
       return;
     }
     if (!imeGuard.claimExecution({ closesSurface: false })) return;
@@ -640,7 +640,7 @@ export function StudioProjectCenterSearch(): ReactElement {
     setAnnouncement(
       removing
         ? `‘${action.label}’ 즐겨찾기를 해제했어요.`
-        : `‘${action.label}’을(를) 즐겨찾기에 추가했어요.`,
+        : resolveJosa`‘${action.label}’을(를) 즐겨찾기에 추가했어요.`,
     );
   }, []);
 

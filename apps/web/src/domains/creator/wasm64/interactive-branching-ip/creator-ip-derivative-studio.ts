@@ -39,6 +39,8 @@ import {
 } from "./ip-derivative-turntable-and-trailer";
 import { canonicalJsonStringify, sha256HexFromBytes, sha256HexFromText } from "./sha256-digest";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export {
   buildAlphaCroppedSpriteManifest,
   buildAudioToonTrailerCueSheet,
@@ -273,7 +275,7 @@ export function packageCreatorIpDerivatives(
         code: "COMMERCIAL_MERCH_LICENSE_BLOCKER",
         severity: "error",
         assetId: asset.assetId,
-        messageKo: `에셋 '${asset.assetName}'(${asset.licenseSpdx})는 상업 굿즈 제작이 금지되어 있습니다.`,
+        messageKo: resolveJosa`에셋 '${asset.assetName}'(${asset.licenseSpdx})은(는) 상업 굿즈 제작이 금지되어 있습니다.`,
       });
     }
     if ((asset.category === "bgm" || asset.category === "sfx") && (ncBlocked || !asset.audioBroadcastAllowed)) {
@@ -282,7 +284,7 @@ export function packageCreatorIpDerivatives(
         code: "AUDIO_TRAILER_LICENSE_BLOCKER",
         severity: "error",
         assetId: asset.assetId,
-        messageKo: `오디오 에셋 '${asset.assetName}'(${asset.licenseSpdx})는 오디오툰 트레일러 배포 권한이 없습니다.`,
+        messageKo: resolveJosa`오디오 에셋 '${asset.assetName}'(${asset.licenseSpdx})은(는) 오디오툰 트레일러 배포 권한이 없습니다.`,
       });
     }
     if (asset.category === "background-3d" && (ncBlocked || !asset.model3dDerivativeAllowed)) {
@@ -291,7 +293,7 @@ export function packageCreatorIpDerivatives(
         code: "TURNTABLE_3D_LICENSE_BLOCKER",
         severity: "error",
         assetId: asset.assetId,
-        messageKo: `3D 에셋 '${asset.assetName}'(${asset.licenseSpdx})는 3D 턴테이블 파생 배포가 허용되지 않습니다.`,
+        messageKo: resolveJosa`3D 에셋 '${asset.assetName}'(${asset.licenseSpdx})은(는) 3D 턴테이블 파생 배포가 허용되지 않습니다.`,
       });
     }
     if (asset.attributionRequired) {

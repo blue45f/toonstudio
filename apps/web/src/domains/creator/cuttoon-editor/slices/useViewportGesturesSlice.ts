@@ -241,6 +241,7 @@ export function useViewportGesturesSlice({
    */
   const studioOnCanvasSurfaceHandlers = useStudioStableHandlers(buildStudioOnCanvasSurfaceHandlers({
     setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction,
+    discardStroke: () => { if (forwardSlots.hasActiveDrawingPointerSession()) discardDrawingPointerSession(); },
     reorder: (d) => reorder(d), alignSelected: (m) => alignSelected(m), wrapRef, zoomHostRef, canvasW, canvasH, currentCanvasSelectionIds,
     elementById, canvasFlipH, canvasRotation,
   }));

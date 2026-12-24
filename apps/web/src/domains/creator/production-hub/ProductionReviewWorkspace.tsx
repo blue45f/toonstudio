@@ -421,7 +421,7 @@ function ProductionReviewWorkspaceForProject({
           return;
         }
         const label = stepLabel(step.stage);
-        await execute(step.command, formatI18nTemplate(bt("{v0}을 저장했어요.", "{v0} saved."), { v0: label }));
+        await execute(step.command, formatI18nTemplate(bt("{v0}을(를) 저장했어요.", "{v0} saved."), { v0: label }));
         completed.push(label);
       }
       if (decisionMeta) {

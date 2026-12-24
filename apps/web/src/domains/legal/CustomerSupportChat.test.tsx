@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupportConversationDetail } from "@toonstudio/contracts/customer-support";
 
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import { CustomerSupportChat } from "./CustomerSupportChat";
 
 const service = vi.hoisted(() => ({
@@ -47,6 +49,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setGenerativeAiOn(true);
   vi.useRealTimers();
 });
 
@@ -222,5 +225,39 @@ describe("비공개 고객센터", () => {
     view.unmount();
     await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
     expect(service.getSupportConversation).toHaveBeenCalledTimes(calls);
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 고객센터", () => {
+  const aiFailed = { ...answeredDetail, messages: [userMessage], aiError: { code: "SUPPORT_AI_UNAVAILABLE", message: "not displayed" } };
+
+  it("새 문의는 AI가 설정돼 있어도 운영자 문의로 시작한다", async () => {
+    setGenerativeAiOn(false);
+    service.createSupportConversation.mockResolvedValue({ conversation: { ...conversation, status: "waiting" }, messages: [] });
+    renderChat(); await startConversation();
+    expect(service.createSupportConversation).toHaveBeenCalledExactlyOnceWith(conversation.subject, "human", expect.any(AbortSignal));
+    fireEvent.change(screen.getByLabelText("문의 내용"), { target: { value: userMessage.content } });
+    fireEvent.click(screen.getByRole("button", { name: "메시지 보내기" }));
+    await screen.findByText(answer.content);
+    expect(service.sendSupportMessage).toHaveBeenCalledOnce();
+  });
+
+  it("AI가 맡은 상담에는 글을 보내지 않고 쓴 글을 지키며 운영자 연결을 알려 준다", async () => {
+    service.listMySupportConversations.mockResolvedValue({ items: [conversation], total: 1 });
+    service.getSupportConversation.mockResolvedValue(aiFailed);
+    renderChat(); fireEvent.click(await screen.findByRole("button", { name: /저장 복구 문의 · AI 상담 중/u }));
+    fireEvent.change(await screen.findByLabelText("문의 내용"), { target: { value: "다시 물어요" } });
+    act(() => { setGenerativeAiOn(false); });
+    fireEvent.click(screen.getByRole("button", { name: "메시지 보내기" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("‘이 대화로 운영자 연결’을 누르면");
+    expect((screen.getByLabelText("문의 내용") as HTMLTextAreaElement).value).toBe("다시 물어요");
+    fireEvent.click(screen.getByRole("button", { name: "AI 답변 다시 요청" }));
+    expect(service.sendSupportMessage).not.toHaveBeenCalled(); expect(service.actOnSupportConversation).not.toHaveBeenCalled();
+
+    service.actOnSupportConversation.mockResolvedValue({ ...aiFailed, conversation: { ...conversation, status: "waiting" } });
+    fireEvent.click(screen.getByRole("button", { name: "이 대화로 운영자 연결" }));
+    await screen.findByText(/운영자에게 문의가 접수됐어요/u); expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "메시지 보내기" }));
+    await screen.findByText(answer.content); expect(service.sendSupportMessage).toHaveBeenCalledOnce();
   });
 });

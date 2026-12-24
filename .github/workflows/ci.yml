@@ -1695,6 +1695,7 @@ jobs:
           apps/api/src/modules/creator/studio-role-pipeline-migration.integration.test.ts
           apps/api/src/modules/creator/studio-work-asset.repository.integration.test.ts
           apps/api/src/modules/creator/studio-bg3d-bundle.repository.integration.test.ts
+          apps/api/src/modules/creator/community-publication-race.integration.test.ts
       # 그룹 첨부는 0163·0164와 제한된 API 역할이 필요하므로 review DB를 재사용하지 않는다.
       - name: Verify classroom and attachment permissions in a fresh local database
         env:

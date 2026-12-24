@@ -11,6 +11,8 @@
  * Failures propagate to the panel, which keeps the cloud route and the
  * original image untouched.
  */
+import { assertGenerativeAiOn, generativeAiOffSignal } from "@/shared/ai/generative-ai-switch";
+
 import {
   STUDIO_BG_REMOVE_MAX_DECODED_AXIS,
   STUDIO_BG_REMOVE_MAX_DECODED_PIXELS,
@@ -206,7 +208,8 @@ export function createStudioOnnxColorizeService(
     if (typeof src !== "string" || src.length === 0) {
       throw new TypeError("이미지 주소가 비어 있어요.");
     }
-    const { signal } = colorizeOptions;
+    assertGenerativeAiOn();
+    const signal = generativeAiOffSignal(colorizeOptions.signal);
     throwIfAborted(signal);
     const tags = buildStudioTag2pixTagVector(colorizeOptions.tags);
     const loaded = await imageLoader(src, signal);

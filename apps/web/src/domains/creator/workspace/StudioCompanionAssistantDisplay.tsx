@@ -346,7 +346,7 @@ export function StudioCompanionAssistantDisplay({
   const insertFeedbackMessage = insertFeedback === null
     ? ""
     : insertFeedback.kind === "inserted"
-      ? frozenStatus5Text("studio.frozenStatus5.assistant.inserted", { text: insertFeedback.text }, "“{text}”을 캔버스에 삽입했어요")
+      ? frozenStatus5Text("studio.frozenStatus5.assistant.inserted", { text: insertFeedback.text }, "“{text}”을(를) 캔버스에 삽입했어요")
       : frozenStatus5Text("studio.frozenStatus5.assistant.insertFailed", { text: insertFeedback.text }, "“{text}” 삽입에 실패했어요");
 
   const colorAssistant = useMemo(() => new WebtoonColorHarmonyAssistant(), []);

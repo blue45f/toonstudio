@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
+import { LAYER_SELECTION_LIMIT } from "./layers";
+
 const pageUrl = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
 const inspectorUrl = new URL("../StudioInspectorAsideShell.tsx", import.meta.url);
 const pageSource = readStudioCuttoonEditorHostSource();
@@ -68,6 +70,8 @@ describe("Studio canvas and layer navigator selection boundary", () => {
     expect(validIdsDeclaration?.initializer?.getText(pageFile)).toMatch(
       /new Set\(ids\).*filter\(\(id\) => elementById\.has\(id\)\).*slice\(0, 500\)/u,
     );
+    // SVG 복사는 이 수만큼 골라져 있으면 레이어를 통째로 고른 것으로 보므로 두 수가 같아야 한다.
+    expect(LAYER_SELECTION_LIMIT).toBe(500);
 
     const selectToolCall = calls.find(
       (call) =>

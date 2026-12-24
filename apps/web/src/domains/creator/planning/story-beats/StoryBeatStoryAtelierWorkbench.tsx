@@ -16,6 +16,7 @@ import {
 import { Suspense, lazy, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { EpisodePlanWithSynopsis } from "../studio-episode-synopsis";
 import {
   buildEpisodePlanPatchFromPlotr,
@@ -386,7 +387,7 @@ export function PlotrStoryAtelierWorkbench({
   const handleAttachManuscript = (text: string, fileName: string, guard: () => boolean) => {
     const nextInputMode: PlotrInputMode = /\[컷\s*\d+\]/u.test(text) ? "script" : "webnovel-story";
     return replacement.replace((prev) => ({ ...prev, rawScript: text, inputMode: nextInputMode }), guard).then((applied) => {
-      if (applied) setNoticeKo(`이전 원고를 보관하고 '${fileName}'을 대본 편집기에 불러왔어요.`);
+      if (applied) setNoticeKo(`이전 원고를 보관하고 '${fileName}' 파일을 대본 편집기에 불러왔어요.`);
       return applied;
     });
   };
@@ -404,7 +405,7 @@ export function PlotrStoryAtelierWorkbench({
           referenceImageDataUrl: payload.dataUrl,
         }),
       }),
-      `참조 이미지 '${payload.name}'를 대표 OKLCH 색과 함께 일관성 소재로 등록했어요.`,
+      resolveJosa`참조 이미지 '${payload.name}'을(를) 대표 OKLCH 색과 함께 일관성 소재로 등록했어요.`,
       guard,
     );
   };

@@ -10,6 +10,7 @@ import {
 import type { TemplateSpec } from "../../assets/studio-page-templates";
 import type { StudioPendingStrokeDurabilityReason } from "../../studio-autosave";
 import { recordStudioHotPathRender } from "../../canvas/studio-canvas-shared-runtime";
+import type { StudioCanvasMenuState } from "../../canvas/studio-canvas-menu-state";
 import type { StudioClip } from "../../workspace/clips";
 import { type GroupSelectionState, expandSelectionIdsToGroupUnits } from "../../workspace/group-selection";
 import type { StudioGroupUniformResizeBounds } from "../../studio-group-uniform-resize";
@@ -38,6 +39,7 @@ import type { StudioLayerLiftReviewOptions } from "../../layer/StudioLayerLiftDi
 import type { Tool } from "../../workspace/editor-tool-model";
 import type { DrawEl, El } from "../../studio-element-model";
 import type { PageState } from "../../project/page-state";
+import type { StudioMarqueeStart } from "../../selection/studio-marquee-selection";
 import { createStudioDrawingWorkbenchRestoreActions } from "../../drawing/drawing-workbench-restore";
 import type Konva from "konva";
 import { useStudioInitialRecoverySessionRevision } from "../../save-first/autosave-discovery";
@@ -224,12 +226,7 @@ export function useWorkspacePersistenceSlice({
   });
   const [panelSplitRatio, setPanelSplitRatio] = useState(50);
   // 우클릭 컨텍스트 메뉴 상태
-  const [contextMenu, setContextMenu] = useState<{
-    visible: boolean;
-    x: number;
-    y: number;
-    elId: string | null;
-  }>({ visible: false, x: 0, y: 0, elId: null });
+  const [contextMenu, setContextMenu] = useState<StudioCanvasMenuState>({ visible: false, x: 0, y: 0, elId: null });
   // 미니맵 스크롤 정보 상태. 여기 있는 값은 **정착된** 뷰포트다 — 팬/스크롤 프레임마다
   // 갱신되는 살아 있는 좌표는 아래 scrollViewportStore 가 들고 있고, 프레임 정확도가 필요한
   // 구독자(룰러 바·미니맵 뷰포트 박스)만 그 스토어를 본다. 줌 제스처가 틱마다 setZoom 을
@@ -359,7 +356,7 @@ export function useWorkspacePersistenceSlice({
   // 페이지가 다시 렌더되지 않는다. 상태는 활성 여부(시작/종료 2회)만 승격한다.
   const [marqueeActive, setMarqueeActive] = useState(false);
   const marqueeRectNodeRef = useRef<Konva.Rect>(null);
-  const marqueeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const marqueeStartRef = useRef<StudioMarqueeStart | null>(null);
   // 다중선택 그룹 이동 — 끄는 노드의 시작·직전 위치로 나머지 선택 노드에 이동량을 함께 적용.
   const groupDragRef = useRef<{
     id: string;

@@ -226,8 +226,8 @@ export const LETTERING_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
     isSelfPosition: true,
     roleBadge: { ko: "한글 불리언 말풍선·금칙·다국어 리플로", en: "Boolean Balloons, Kinsoku & L10n Reflow" },
     summary: {
-      ko: "감정형 파라미터 말풍선, 한글 불리언 합치기·금칙처리(Kinsoku)·루비, 엔벨로프 SFX 왜곡, 다국어 리플로·오버플로 게이트와 대비 점검을 통합합니다.",
-      en: "Unifies parametric emotion balloons, boolean bubble merging, CJK Kinsoku/ruby, envelope SFX warp, multilingual reflow gates and contrast checks.",
+      ko: "감정형 파라미터 말풍선, 한글 불리언 합치기·금칙처리(Kinsoku)·루비, 곡선을 따라 흐르는 효과음 글자, 다국어 리플로·오버플로 게이트와 대비 점검을 통합합니다.",
+      en: "Unifies parametric emotion balloons, boolean bubble merging, CJK Kinsoku/ruby, SFX text on a curve, multilingual reflow gates and contrast checks.",
     },
     strengths: {
       ko: "말풍선 대사 일괄 편집, 한·영·일 번역 오버플로 자동 탐지, 모바일 대비 가독성 점검과 폰트 권리 메타 연동을 한 캔버스에서 처리합니다.",
@@ -245,7 +245,7 @@ export const LETTERING_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
     platform: { ko: "웹 브라우저 · PWA · 데스크톱 셸", en: "Web browser · PWA · Desktop shell" },
     officialUrl: "https://www.toonstudio.cloud",
     scores: {
-      "balloon-vector": 5, "korean-cjk-typeset": 4, "sfx-distortion": 4, "story-batch-editor": 5,
+      "balloon-vector": 5, "korean-cjk-typeset": 4, "sfx-distortion": 3, "story-batch-editor": 5,
       "multilingual-reflow": 5, "font-license-safety": 5, "mobile-legibility": 5, "non-destructive-flow": 5,
     },
   },

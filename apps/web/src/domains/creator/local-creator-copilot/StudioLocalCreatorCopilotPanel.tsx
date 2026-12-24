@@ -21,6 +21,7 @@ import {
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   LOCAL_COPILOT_PRIVACY_CONTRACT,
@@ -179,7 +180,7 @@ export function StudioLocalCreatorCopilotPanel({
     onApplyBrush?.(rec);
     setStatusMessage(
       pick(
-        `다음 공정 브러시 '${rec.recommendedBrush.labelKo}'로 전환했어요.`,
+        resolveJosa`다음 공정 브러시 '${rec.recommendedBrush.labelKo}'(으)로 전환했어요.`,
         `Switched active brush to '${rec.recommendedBrush.labelEn}'.`,
       ),
     );
@@ -537,7 +538,7 @@ export function StudioLocalCreatorCopilotPanel({
           >
             <Brush className="h-3.5 w-3.5" aria-hidden="true" />
             {insights.nextBrush
-              ? pick(`'${insights.nextBrush.recommendedBrush.labelKo}'로 전환`, `Switch to ${insights.nextBrush.recommendedBrush.labelEn}`)
+              ? pick(resolveJosa`'${insights.nextBrush.recommendedBrush.labelKo}'(으)로 전환`, `Switch to ${insights.nextBrush.recommendedBrush.labelEn}`)
               : pick("추천 브러시 대기 중", "Waiting for Brush Habit")}
           </button>
         </article>

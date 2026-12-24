@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n";
 
@@ -105,16 +107,16 @@ describe("studio.hostReason/hostFillGuide/hostLivingInk/hostError 사전 (3라�
     }
   });
 
-  it("Living Ink 동사 분리 키의 ko 조립 결과가 이관 전 템플릿과 글자 단위로 같다", () => {
+  it("Living Ink 동사 분리 키의 ko 조립 결과가 이관 전 템플릿과 같고, 조사는 앞말에 맞는다", () => {
     const fix = DICTS.ko["studio.hostLivingInk.actionFix"];
     const clear = DICTS.ko["studio.hostLivingInk.actionClear"];
     const locked = DICTS.ko["studio.hostLivingInk.lockedSaveFailed"] ?? "";
     const failed = DICTS.ko["studio.hostLivingInk.actionFailed"] ?? "";
     const announce = DICTS.ko["studio.hostLivingInk.announce"] ?? "";
-    expect(locked.replace("{action}", fix ?? "")).toBe("문서가 잠겨 Living Ink 정착를 저장하지 못했어요.");
-    expect(locked.replace("{action}", clear ?? "")).toBe("문서가 잠겨 Living Ink 지우기를 저장하지 못했어요.");
-    expect(failed.replace("{action}", fix ?? "")).toBe("수채 번짐 정착를 완료하지 못했어요.");
-    expect(failed.replace("{action}", clear ?? "")).toBe("수채 번짐 지우기를 완료하지 못했어요.");
+    expect(resolveJosa(locked.replace("{action}", fix ?? ""))).toBe("문서가 잠겨 Living Ink 정착을 저장하지 못했어요.");
+    expect(resolveJosa(locked.replace("{action}", clear ?? ""))).toBe("문서가 잠겨 Living Ink 지우기를 저장하지 못했어요.");
+    expect(resolveJosa(failed.replace("{action}", fix ?? ""))).toBe("수채 번짐 정착을 완료하지 못했어요.");
+    expect(resolveJosa(failed.replace("{action}", clear ?? ""))).toBe("수채 번짐 지우기를 완료하지 못했어요.");
     expect(
       announce
         .replace("{scope}", DICTS.ko["studio.hostLivingInk.scopeAll"] ?? "")

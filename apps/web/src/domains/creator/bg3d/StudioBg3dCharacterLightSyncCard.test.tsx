@@ -8,12 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n-core";
 
-import {
-  STUDIO_BG3D_2D_LIGHT_SYNC_EVENT,
-  STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS,
-  clearLatestStudioBg3d2dCharacterLightSync,
-  type StudioBg3d2dCharacterLightSyncPayload,
-} from "./studio-bg3d-2d-character-light-sync";
+import { STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS } from "./studio-bg3d-2d-character-light-sync";
 import { studioBg3dLightAnglesToDirection } from "./studio-bg3d-light-direction";
 import { StudioBg3dCharacterLightSyncCard } from "./StudioBg3dCharacterLightSyncCard";
 import { StudioBg3dLightingStudio } from "./StudioBg3dLightingStudio";
@@ -44,12 +39,11 @@ const CUSTOM_LIGHTING: StudioBg3dLightingSettings = {
 
 afterEach(() => {
   cleanup();
-  clearLatestStudioBg3d2dCharacterLightSync();
   useI18n.getState().setLang("ko");
 });
 
 describe("StudioBg3dCharacterLightSyncCard 및 StudioBg3dLightingStudio 연결", () => {
-  it("BG3D 조명 스튜디오 패널 내부에 2D 캐릭터 광원 동기화 카드와 5종 웹툰 현장 프리셋 칩이 마운트된다", () => {
+  it("BG3D 조명 스튜디오 패널 안에 캐릭터 채색 참고 카드와 5종 웹툰 현장 프리셋 칩이 보인다", () => {
     render(
       <StudioBg3dLightingStudio
         lighting={CUSTOM_LIGHTING}
@@ -61,7 +55,7 @@ describe("StudioBg3dCharacterLightSyncCard 및 StudioBg3dLightingStudio 연결",
 
     const card = screen.getByTestId("bg3d-2d-character-light-sync-card");
     expect(card).toBeTruthy();
-    expect(within(card).getByText("현재 3D 씬 직결")).toBeTruthy();
+    expect(within(card).getByText("지금 3D 장면의 빛")).toBeTruthy();
     expect(within(card).getByTestId("bg3d-2d-light-sync-gradient-bar")).toBeTruthy();
 
     for (const preset of STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS) {
@@ -71,10 +65,6 @@ describe("StudioBg3dCharacterLightSyncCard 및 StudioBg3dLightingStudio 연결",
       expect(chip.className).toContain("min-h-11");
       expect(chip.className).toContain("min-w-11");
     }
-
-    const applyButton = screen.getByTestId("bg3d-2d-character-light-sync-apply-btn");
-    expect(applyButton.className).toContain("min-h-11");
-    expect(applyButton.className).toContain("min-w-11");
   });
 
   it("웹툰 현장 프리셋 칩 클릭 시 3D 조명·노출을 즉시 갱신하고 선택 상태를 표시한다", () => {
@@ -118,48 +108,31 @@ describe("StudioBg3dCharacterLightSyncCard 및 StudioBg3dLightingStudio 연결",
     expect(screen.getByTestId("bg3d-2d-light-sync-rim-readout").textContent).toContain("가산(add)");
   });
 
-  it("1클릭 동기화 버튼 클릭 시 2D 캐릭터 패치 콜백과 커스텀 이벤트를 발행하고 완료 상태를 표시한다", () => {
-    const onSync2dCharacterLight = vi.fn();
-    const dispatched: StudioBg3d2dCharacterLightSyncPayload[] = [];
-    const listener = (event: Event) => {
-      dispatched.push((event as CustomEvent<StudioBg3d2dCharacterLightSyncPayload>).detail);
-    };
-    window.addEventListener(STUDIO_BG3D_2D_LIGHT_SYNC_EVENT, listener);
+  it("그림에 넣지 않는 값이라 «적용»이라고 하지 않고, 이 브라우저에 아무것도 적지 않는다", () => {
+    // 전에는 «2D 캐릭터 광원 동기화»를 누르면 «적용됨»이라고 했지만 그 값을 받는 화면이 없었다.
+    const sunset = STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS.find((p) => p.id === "sunset")!;
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    render(
+      <StudioBg3dCharacterLightSyncCard
+        lighting={sunset.bg3dLighting}
+        exposure={sunset.exposure}
+        onUpdateLighting={vi.fn()}
+        onUpdateExposure={vi.fn()}
+      />,
+    );
 
-    try {
-      const sunset = STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS.find((p) => p.id === "sunset")!;
-      render(
-        <StudioBg3dLightingStudio
-          lighting={sunset.bg3dLighting}
-          exposure={sunset.exposure}
-          onUpdateLighting={vi.fn()}
-          onUpdateExposure={vi.fn()}
-          onSync2dCharacterLight={onSync2dCharacterLight}
-        />,
-      );
-
-      fireEvent.click(screen.getByTestId("bg3d-2d-character-light-sync-apply-btn"));
-
-      expect(onSync2dCharacterLight).toHaveBeenCalledOnce();
-      const payload = onSync2dCharacterLight.mock.calls[0]?.[0] as StudioBg3d2dCharacterLightSyncPayload;
-      expect(payload.presetId).toBe("sunset");
-      expect(payload.result.normalizedInput.colorTemperatureK).toBe(3_200);
-      expect(payload.result.gradientMap.studioGradientMap.stops).toHaveLength(3);
-      expect(payload.result.rimLight.blendMode).toBe("add");
-      expect(dispatched).toHaveLength(1);
-      expect(dispatched[0]?.presetId).toBe("sunset");
-
-      const status = screen.getByTestId("bg3d-2d-character-light-sync-status");
-      expect(status.textContent).toContain("적용됨");
-      expect(status.textContent).toContain("석양 3200K");
-    } finally {
-      window.removeEventListener(STUDIO_BG3D_2D_LIGHT_SYNC_EVENT, listener);
-    }
+    const card = screen.getByTestId("bg3d-2d-character-light-sync-card");
+    const buttons = within(card).getAllByRole("button");
+    expect(buttons).toHaveLength(STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS.length);
+    for (const button of buttons) fireEvent.click(button);
+    expect(card.textContent).not.toMatch(/적용됨|동기화/u);
+    expect(card.textContent).toContain("그림에는 저절로 칠해지지 않아요");
+    expect(write).not.toHaveBeenCalled();
+    write.mockRestore();
   });
 
-  it("disabled 상태에서 모든 프리셋 칩과 동기화 버튼이 비활성화되고 ko/en 문구 전환이 동작한다", () => {
+  it("disabled 상태에서 모든 프리셋 칩이 비활성화되고 ko/en 문구 전환이 동작한다", () => {
     const onUpdateLighting = vi.fn();
-    const onSync2dCharacterLight = vi.fn();
     const view = render(
       <StudioBg3dCharacterLightSyncCard
         lighting={CUSTOM_LIGHTING}
@@ -167,7 +140,6 @@ describe("StudioBg3dCharacterLightSyncCard 및 StudioBg3dLightingStudio 연결",
         disabled
         onUpdateLighting={onUpdateLighting}
         onUpdateExposure={vi.fn()}
-        onSync2dCharacterLight={onSync2dCharacterLight}
       />,
     );
 
@@ -178,14 +150,7 @@ describe("StudioBg3dCharacterLightSyncCard 및 StudioBg3dLightingStudio 연결",
       expect(chip.disabled).toBe(true);
       fireEvent.click(chip);
     }
-    const applyBtn = screen.getByTestId(
-      "bg3d-2d-character-light-sync-apply-btn",
-    ) as HTMLButtonElement;
-    expect(applyBtn.disabled).toBe(true);
-    fireEvent.click(applyBtn);
-
     expect(onUpdateLighting).not.toHaveBeenCalled();
-    expect(onSync2dCharacterLight).not.toHaveBeenCalled();
 
     act(() => {
       useI18n.getState().setLang("en");
@@ -196,11 +161,10 @@ describe("StudioBg3dCharacterLightSyncCard 및 StudioBg3dLightingStudio 연결",
         exposure={1}
         onUpdateLighting={onUpdateLighting}
         onUpdateExposure={vi.fn()}
-        onSync2dCharacterLight={onSync2dCharacterLight}
       />,
     );
-    expect(screen.getByText("2D character light sync")).toBeTruthy();
-    expect(screen.getByText("Sync 2D character lighting")).toBeTruthy();
+    expect(screen.getByText("Shading reference for characters")).toBeTruthy();
+    expect(screen.getByTestId("bg3d-2d-character-light-sync-card").textContent).not.toMatch(/[가-힣]/u);
   });
 
   it("안티슬롭·Calm Atelier 크롬 계약을 준수한다(원시 색상·sub-12px·장식 Sparkles·금지 모션 0건)", () => {

@@ -1,6 +1,7 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { findStudioStageDocument, readStudioStageDocumentOnly } from "../canvas/studio-stage-document-only";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
+import { takeStudioPictureAsSeen } from "../canvas/studio-capture-view";
 import { hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 import { isEffectivelyHidden } from "../layer/layers";
 import { normalizePageGrade } from "../project/page-grade";
@@ -56,7 +57,7 @@ interface Dependencies {
 export type StudioAiInputCaptureHost = Pick<StudioRasterExportOrchestrationInput,
   "activePage" | "currentPageId" | "masterElements" | "getMasterElements" | "getDocumentGeneration"
   | "masterEditMode" | "ensureSharedDocumentAvailableForExport" | "preserveStudioViewBeforeCapture" | "setIsExporting"> & {
-  readonly captureReadyStageForPage: (page: PageState, onReady?: (page: PageState) => void) => Promise<StudioExportStageLike>;
+  readonly captureReadyStageForPage: StudioRasterExportOrchestrationInput["captureReadyStageForPage"];
 };
 
 /**
@@ -82,8 +83,12 @@ function captureStageDocument(
  * 정본 잉크와 자산이 준비되기를 기다린 뒤 문서를 떠낸다. 선택 해제, 다운로드, 체커보드, 뷰포트 복사는 없다.
  *
  * GPU가 그리지 못하는 원고는 이미지 내보내기처럼 무대에 그려 둔 문서를 쓴다. 이미지 하나만 보낼 때는 무대에서 그 이미지만 떼어 낼 수 없으므로 거절한다.
+ * 내보내기와 달리 나만 숨긴 것은 보내지 않으므로, 무대도 보이는 대로 둔 채 뜬다.
  */
-export async function captureStudioAiInput(
+export const captureStudioAiInput = (...input: Parameters<typeof captureVisibleDocument>): Promise<StudioAiCanvasCapture> =>
+  takeStudioPictureAsSeen(() => captureVisibleDocument(...input));
+
+async function captureVisibleDocument(
   input: StudioAiInputCaptureHost,
   request: StudioAiCanvasCaptureRequest,
   ownerIsCurrent: () => boolean,

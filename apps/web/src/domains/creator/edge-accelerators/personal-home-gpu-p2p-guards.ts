@@ -2,6 +2,7 @@
  * 개인 홈 CPU+GPU P2P 원격 렌더 팜용 3단계 무마찰 페어링 · AV1→VP9→H.264 하드웨어 프리뷰 협상 ·
  * 양측 ICE 후보 TURN 0원 차단 · 미공개 원고 경계 불변식 · Cloudflare KV 쓰기 금지 allowlist 가드.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   CLOUDFLARE_KV_EVENTUAL_CONSISTENCY_SECONDS,
   CLOUDFLARE_KV_FREE_DAILY_WRITE_LIMIT,
@@ -159,7 +160,7 @@ export function planEffortlessHomePairing(input: EffortlessPairingInput): Effort
           ? (lanDirect
             ? `계정 서명 인증서가 확인된 같은 Wi-Fi(LAN)의 '${matched.displayName}'에 버튼 1번으로 1~3ms 직결합니다.`
             : `계정 서명 인증서가 확인된 '${matched.displayName}'에 버튼 1번으로 무료 STUN 직결 P2P를 시작합니다.`)
-          : `동일 계정 '${matched.displayName}'을(를) 찾았으나 기기 인증서가 미등록 상태입니다. 시그널링 위조 방지를 위해 최초 1회 6자리 SAS 화면 확인 후 연결하세요.`,
+          : resolveJosa`동일 계정 '${matched.displayName}'을(를) 찾았으나 기기 인증서가 미등록 상태입니다. 시그널링 위조 방지를 위해 최초 1회 6자리 SAS 화면 확인 후 연결하세요.`,
       };
     }
   }
@@ -477,7 +478,7 @@ export function guardStorageTargetAgainstCloudflareKv(input: {
       targetStore: rawStore,
       dataCategory: input.dataCategory,
       recommendedStores,
-      reason: `${rawStore}은(는) 승인된 3대 안전 저장소 allowlist에 포함되어 있습니다.`,
+      reason: `${rawStore} 저장소는 승인된 3대 안전 저장소 allowlist에 포함되어 있습니다.`,
     };
   }
 

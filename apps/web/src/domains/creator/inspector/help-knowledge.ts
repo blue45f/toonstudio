@@ -163,7 +163,7 @@ export const STUDIO_HELP_ARTICLES: readonly StudioHelpArticle[] = Object.freeze(
       text("먼저 레이어 패널에서 바꿀 대상을 확인한 뒤 선택 영역을 만드세요.", "Confirm the target layer first, then create the selection."),
       text("변형하기 전에 레이어를 복제하거나 버전을 저장해 원본을 남겨 두세요.", "Duplicate the layer or save a version before transforming."),
       text("모서리 핸들로 크기를 조절하고, 확정하기 전에 확대해 선명도와 잘림을 확인하세요.", "Resize with corner handles and zoom in before committing to inspect sharpness and clipping."),
-      text("작업이 끝나면 선택을 해제(⌘/Ctrl+D)해 다음 입력이 선택 범위에 갇히지 않게 하세요.", "Deselect (⌘/Ctrl+D) so later edits are not trapped inside the selection."),
+      text("작업이 끝나면 선택을 해제(⌘/Ctrl+D)해 다음 채우기와 보정이 선택 범위에 갇히지 않게 하세요.", "Deselect (⌘/Ctrl+D) so later fills and adjustments are not trapped inside the selection."),
     ],
   },
   {

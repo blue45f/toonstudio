@@ -17,6 +17,8 @@
  * - 스펙 검증이 없어 안전 여백이 판형보다 크면 음수 폭 박스가 조용히 나오던 문제를 막았다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const MM_TO_PT = 72 / 25.4;
 
 export type BookPageSide = "left" | "right" | "single";
@@ -296,7 +298,7 @@ export function checkBookPageElements(
         elementId: element.id,
         label,
         code: "outside-trim",
-        message: `「${label}」이 재단 영역 밖에 있어 인쇄되지 않아요.`,
+        message: resolveJosa`「${label}」이(가) 재단 영역 밖에 있어 인쇄되지 않아요.`,
         overflowMm: round1(
           Math.max(-right, -bottom, x - spec.trimWidthMm, y - spec.trimHeightMm, 0)
         ),
@@ -317,8 +319,7 @@ export function checkBookPageElements(
           label,
           code: "bleed-gap",
           message:
-            `「${label}」이 재단선에 닿지만 도련(${bleed}mm) 끝까지 닿지 않아 ` +
-            `재단 오차만큼 흰 테두리가 생길 수 있어요.`,
+            resolveJosa`「${label}」이(가) 재단선에 닿지만 도련(${bleed}mm) 끝까지 닿지 않아 재단 오차만큼 흰 테두리가 생길 수 있어요.`,
           overflowMm: round1(worstGap),
         });
       }
@@ -337,8 +338,7 @@ export function checkBookPageElements(
         label,
         code: "outside-safe",
         message:
-          `「${label}」이 안전 영역을 ${round1(overflow)}mm 벗어났어요. ` +
-          `재단·제본 과정에서 잘리거나 읽기 어려워질 수 있어요.`,
+          resolveJosa`「${label}」이(가) 안전 영역을 ${round1(overflow)}mm 벗어났어요. 재단·제본 과정에서 잘리거나 읽기 어려워질 수 있어요.`,
         overflowMm: round1(overflow),
       });
     }

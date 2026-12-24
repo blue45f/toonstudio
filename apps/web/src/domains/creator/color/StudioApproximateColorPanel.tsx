@@ -14,6 +14,7 @@ import {
 } from "./studio-approximate-color";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioApproximateColorPanelProps {
   readonly activeColor: string;
@@ -21,12 +22,14 @@ export interface StudioApproximateColorPanelProps {
   readonly className?: string;
 }
 
-const MODES: readonly { readonly id: ApproximateColorMode; readonly label: string; readonly hint: string }[] = [
-  { id: "sat-val", label: "채도·명도 (S×V)", hint: "가로로 선명함(채도), 세로로 밝기(명도)가 변해요" },
-  { id: "hue-val", label: "색조·명도 (H×V)", hint: "가로로 인접 색조, 세로로 밝기가 변해요" },
-  { id: "hue-sat", label: "색조·채도 (H×S)", hint: "가로로 색조, 세로로 선명함(채도)이 변해요" },
-  { id: "temp-val", label: "색온도·명도 (T×V)", hint: "오른쪽은 따뜻한 빛, 왼쪽은 차가운 그늘 색감을 만들어요" },
-  { id: "val-only", label: "명도 (V)", hint: "기준 색의 밝고 어두운 명암 단계만 나열해요" },
+type Words = readonly [ko: string, en: string];
+
+const MODES: readonly { readonly id: ApproximateColorMode; readonly label: Words; readonly hint: Words }[] = [
+  { id: "sat-val", label: ["채도·명도 (S×V)", "Saturation and lightness (S×V)"], hint: ["가로로 선명함(채도), 세로로 밝기(명도)가 변해요", "Saturation changes across, lightness changes down"] },
+  { id: "hue-val", label: ["색조·명도 (H×V)", "Hue and lightness (H×V)"], hint: ["가로로 인접 색조, 세로로 밝기가 변해요", "Nearby hues across, lightness down"] },
+  { id: "hue-sat", label: ["색조·채도 (H×S)", "Hue and saturation (H×S)"], hint: ["가로로 색조, 세로로 선명함(채도)이 변해요", "Hue across, saturation down"] },
+  { id: "temp-val", label: ["색온도·명도 (T×V)", "Warmth and lightness (T×V)"], hint: ["오른쪽은 따뜻한 빛, 왼쪽은 차가운 그늘 색감을 만들어요", "Warm light on the right, cool shade on the left"] },
+  { id: "val-only", label: ["명도 (V)", "Lightness (V)"], hint: ["기준 색의 밝고 어두운 명암 단계만 나열해요", "Only lighter and darker steps of the color"] },
 ];
 
 const DELTAS: readonly number[] = [3, 5, 8, 12];
@@ -36,7 +39,10 @@ export function StudioApproximateColorPanel({
   onSelectColor,
   className,
 }: StudioApproximateColorPanelProps) {
+  const bt = useBilingual("studio.similarColors");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [mode, setMode] = useState<ApproximateColorMode>("sat-val");
+  const hint = MODES.find((m) => m.id === mode)?.hint;
   const [steps, setSteps] = useState<5 | 7>(5);
   const [deltaPercent, setDeltaPercent] = useState<number>(6);
   const [hoveredHex, setHoveredHex] = useState<string | null>(null);
@@ -123,7 +129,7 @@ export function StudioApproximateColorPanel({
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-line/60">
         <div className="flex items-center gap-1.5 min-w-0">
           <SlidersHorizontal size={14} className="text-good shrink-0" aria-hidden />
-          <span className="font-semibold truncate text-fg">근사색 (Approximate Color)</span>
+          <span className="font-semibold truncate text-fg">{bt("근사색 (Approximate Color)", "Similar colors")}</span>
         </div>
 
         {/* Steps Selector */}
@@ -145,8 +151,8 @@ export function StudioApproximateColorPanel({
                     ? "bg-good text-on-good border-good font-semibold"
                     : "bg-card text-fg-2 border-line hover:text-fg hover:bg-raised",
                 )}
-                title={`${s}x${s} 그리드`}
-                aria-label={`${s}x${s} 그리드`}
+                title={say("{columns}x{rows} 그리드", "{columns}×{rows} grid", { columns: s, rows: s })}
+                aria-label={say("{columns}x{rows} 그리드", "{columns}×{rows} grid", { columns: s, rows: s })}
               >
                 {s}x{s}
               </button>
@@ -163,7 +169,7 @@ export function StudioApproximateColorPanel({
               key={m.id}
               type="button"
               aria-pressed={mode === m.id}
-              title={m.hint}
+              title={bt(m.hint[0], m.hint[1])}
               onClick={() => setMode(m.id)}
               className={cn(
                 "px-2 py-0.5 rounded-full text-xs whitespace-nowrap transition-colors border",
@@ -172,14 +178,14 @@ export function StudioApproximateColorPanel({
                   : "bg-card hover:bg-raised border-line text-fg-2 hover:text-fg",
               )}
             >
-              {m.label}
+              {bt(m.label[0], m.label[1])}
             </button>
           ))}
         </div>
 
         {/* Delta Step Selector */}
-        <div className="flex items-center gap-0.5 shrink-0" title="타일 한 칸당 색상 변화 간격">
-          <span className="text-xs text-fg-3 mr-0.5">간격 ±</span>
+        <div className="flex items-center gap-0.5 shrink-0" title={bt("타일 한 칸당 색상 변화 간격", "How much each square changes")}>
+          <span className="text-xs text-fg-3 mr-0.5">{bt("간격 ±", "Step ±")}</span>
           {DELTAS.map((d) => (
             <button
               key={d}
@@ -199,13 +205,13 @@ export function StudioApproximateColorPanel({
         </div>
       </div>
       <p className="mb-2 text-xs text-fg-3 [word-break:keep-all]">
-        {MODES.find((m) => m.id === mode)?.hint}
+        {hint ? bt(hint[0], hint[1]) : null}
       </p>
 
       {/* NxN Approximate Color Grid with Roving Tabindex Spatial Navigation */}
       <div
         data-studio-approximate-grid="true"
-        aria-label="근사색 2D 그리드 (방향키로 이동)"
+        aria-label={bt("근사색 2D 그리드 (방향키로 이동)", "Grid of similar colors (move with the arrow keys)")}
         className="grid gap-0.5 p-1 rounded-lg bg-card border border-line/70"
         style={{
           gridTemplateColumns: `repeat(${steps}, minmax(0, 1fr))`,
@@ -241,8 +247,8 @@ export function StudioApproximateColorPanel({
                 onKeyDown={(e) => handleCellKeyDown(e, rowIndex, colIndex)}
                 onPointerEnter={() => setHoveredHex(cellHex)}
                 onPointerLeave={() => setHoveredHex(null)}
-                aria-label={`${cellHex} 색상 선택`}
-                title={`${cellHex}${isCenter ? " (현재 기준색)" : ""}`}
+                aria-label={say("{color} 색상 선택", "Use {color}", { color: cellHex })}
+                title={`${cellHex}${isCenter ? bt(" (현재 기준색)", " (the current color)") : ""}`}
                 className={cn(
                   "aspect-square rounded-sm transition-transform hover:scale-110 relative [forced-color-adjust:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-good focus-visible:z-20",
                   isCenter
@@ -264,7 +270,7 @@ export function StudioApproximateColorPanel({
       <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-xs text-fg-2 font-mono">
         <div className="flex items-center gap-1">
           <Compass size={11} className="text-good shrink-0" aria-hidden />
-          <span>선택 색상: {hoveredHex ?? activeColor}</span>
+          <span>{say("선택 색상: {color}", "Color: {color}", { color: hoveredHex ?? activeColor })}</span>
         </div>
         <span
           className="size-3 rounded border border-line [forced-color-adjust:none]"

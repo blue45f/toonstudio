@@ -40,11 +40,7 @@ import {
   loadStudioDetachablePanelState,
   saveStudioDetachablePanelState,
 } from "../workspace/detachable-panels";
-import {
-  STUDIO_MOBILE_PAGES_SHEET_ID,
-  studioMobileSheetSizeStyle,
-  type StudioMobileSheetSnap,
-} from "../hardware/mobile-sheet-snap";
+import { STUDIO_MOBILE_PAGES_SHEET_ID, studioMobileSheetSizeStyle, type StudioMobileSheetSnap } from "../hardware/mobile-sheet-snap";
 import {
   filterStudioPageNavigationEntries,
   resolveStudioPageNavigationTarget,
@@ -68,6 +64,7 @@ import { shotTagBadgeText, shotTagBadgeTitle } from "../canvas/panel-shot-tags";
 import { STUDIO_WORKSPACE_LEFT_PANEL_WIDTH } from "../studio-workspaces";
 import { StudioDetachablePanelSlot } from "../workspace/StudioDetachablePanelSlot";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { El } from "../studio-element-model";
 import type { DocumentMaster } from "../workspace/master-page";
 import type { StudioPageDnd } from "./page-dnd";
@@ -458,6 +455,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
   const safeMobileKeyboardInset = Number.isFinite(mobileKeyboardInset)
     ? Math.max(0, Math.round(mobileKeyboardInset))
     : 0;
+  const bt = useBilingual("studio.edgeRail");
   const [detached, setDetached] = useState(() =>
     loadStudioDetachablePanelState("page-list")
   );
@@ -475,10 +473,10 @@ export const StudioPageListPane = memo(function StudioPageListPane({
       {!visibleLeftPanelOpen && !presentationPanelsHidden && (
         <StudioEdgeRailButton
           side="left"
-          label="페이지"
+          label={bt("페이지", "Pages")}
           icon={LayoutTemplate}
           onClick={() => setLeftPanelOpen(true)}
-          title="페이지 목록 펼치기"
+          title={bt("페이지 목록 펼치기", "Expand the page list")}
         />
       )}
       <StudioDetachablePanelSlot
@@ -547,7 +545,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 <LazyStudioMobileSheetHandle
                   active={mobileSheet === "pages"}
                   kind="pages"
-                  label="페이지 시트"
+                  label={bt("페이지 시트", "Pages")}
                   onDismiss={() => setMobileSheet(null)}
                   onSnapChange={setMobileSnap}
                   sheetRef={pagesSheetRef}

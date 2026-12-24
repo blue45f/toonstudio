@@ -109,6 +109,31 @@ describe("화면용 그림 그리기", () => {
     expect(pixels.pixel(30, 20)).toEqual(BASE);
   });
 
+  it("화면에 놓을 그림을 뜰 때는 바탕이 넉넉하면 바탕을, 모자라면 원본을 그린다", async () => {
+    crowd();
+    const screen = start();
+    await turns();
+    const pixels = createStudioKonvaPixels(WIDTH, HEIGHT);
+    pixels.render(node(screen));
+    const at = (scale: number) => {
+      pixels.stage.scale({ x: scale, y: scale });
+      return pixels.pixel(30, 20);
+    };
+    const finish = prepareStudioRasterCapture(pixels.stage, 1, undefined, "preview");
+    // 바탕은 화면의 화소마다 가로세로 두 화소를 둔다. 뜬 그림에 놓일 화소가 그 1.4배를 넘을 때만 원본을 푼다.
+    expect([at(1), at(2.7), at(2.9)]).toEqual([BASE, BASE, ORIGINAL]);
+    // 뜨고 나면 버릴 무대라 자세한 그림을 청하지 않는다.
+    vi.advanceTimersByTime(1000);
+    await turns();
+    expect(details).toEqual([]);
+    // 같은 때에 파일로 내보내면 원본이 먼저다.
+    const finishOutput = prepareStudioRasterCapture(pixels.stage, 1);
+    expect(at(1)).toEqual(ORIGINAL);
+    finishOutput();
+    expect(at(1)).toEqual(BASE);
+    finish();
+  });
+
   it("화면의 화소마다 가로세로 두 화소를 두고, 화소가 더 촘촘한 화면도 비율 2로 본다", async () => {
     crowd();
     start();

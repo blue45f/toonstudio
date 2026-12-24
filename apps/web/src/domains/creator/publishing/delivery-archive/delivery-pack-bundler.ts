@@ -1,14 +1,12 @@
 /**
- * 화수 일괄 납품 패키지 번들러 (Rights BOM 증명서 Markdown + delivery-manifest.json + ZIP).
+ * 납품 목록 만들기: 작가가 적은 소재 목록(Markdown)과 원고를 나눌 계획(JSON), 둘을 묶은 ZIP.
  *
- * PRODUCT.md 규칙을 fail-closed로 강제한다:
- * - 상업 이용 불가(`non-commercial` / `restricted` / `unknown`), 출처 표기 누락,
- *   라이선스 만료 소재가 1건이라도 있으면 증명서·매니페스트·ZIP을 생성하지 않고 차단한다.
- * - 모든 검사를 통과한 경우에만 `RIGHTS-BOM-CERTIFICATE.md`, `delivery-manifest.json`,
- *   표준 파일 목록(`EP01_001.jpg` 등)과 결정적 ZIP 바이너리를 일괄 생성한다.
+ * - 그림은 담지 않는다. 장수와 용량은 적은 크기로 셈한 계획이고, 목록에도 그렇게 적는다.
+ * - 소재는 작가가 적은 것만 본다. 상업 이용이 안 되거나, 확인되지 않았거나, 출처를 적지 않은
+ *   소재가 하나라도 있으면 목록을 만들지 않는다.
  */
 
-import { zipSync, type Zippable } from "fflate";
+import { zipSync } from "fflate";
 
 import {
   getDeliveryPlatformSpec,
@@ -28,8 +26,8 @@ import {
   type EpisodeSliceInput,
 } from "./safe-slice-planner";
 
-export const EPISODE_DELIVERY_MANIFEST_SCHEMA_VERSION = 1 as const;
-export const RIGHTS_BOM_CERTIFICATE_PATH = "RIGHTS-BOM-CERTIFICATE.md" as const;
+export const EPISODE_DELIVERY_MANIFEST_SCHEMA_VERSION = 2 as const;
+export const MATERIAL_LIST_PATH = "material-list.md" as const;
 export const DELIVERY_MANIFEST_PATH = "delivery-manifest.json" as const;
 
 export interface BuildEpisodeDeliveryPackInput {
@@ -43,14 +41,12 @@ export interface BuildEpisodeDeliveryPackInput {
   readonly generatedAt?: string;
 }
 
+/** ZIP에 실제로 담기는 파일. 그림은 담지 않으므로 여기에 적지 않는다. */
 export interface DeliveryPackFileEntry {
   readonly zipPath: string;
   readonly fileName: string;
-  readonly role: "certificate" | "manifest" | "slice";
+  readonly role: "material-list" | "manifest";
   readonly mimeType: string;
-  readonly estimatedBytes: number;
-  readonly episodeNumber?: number;
-  readonly sliceIndex?: number;
 }
 
 export interface EpisodeDeliveryManifest {
@@ -58,8 +54,9 @@ export interface EpisodeDeliveryManifest {
   readonly generatedAt: string;
   readonly projectId: string;
   readonly seriesTitle: string;
-  readonly authorName: string;
+  readonly authorName: string | null;
   readonly digest: string;
+  readonly imagesIncluded: false;
   readonly platform: {
     readonly id: DeliveryPlatformId;
     readonly labelKo: string;
@@ -70,16 +67,18 @@ export interface EpisodeDeliveryManifest {
     readonly maxEpisodeBytes: number;
     readonly format: DeliveryImageFormat;
     readonly colorSpace: "srgb";
+    readonly officiallyConfirmed: boolean;
   };
-  readonly rightsCertification: {
-    readonly clearedForDelivery: true;
-    readonly evaluatedAt: string;
-    readonly totalAssetCount: number;
+  readonly materials: {
+    /** 작가가 적은 소재만 담는다. 원고에 놓인 소재를 찾아 대조하지 않는다. */
+    readonly listedBy: "author";
+    readonly checkedAt: string;
+    readonly totalCount: number;
     readonly attributionRequiredCount: number;
-    readonly warningCount: number;
-    readonly certificatePath: typeof RIGHTS_BOM_CERTIFICATE_PATH;
+    readonly expiringSoonCount: number;
+    readonly listPath: typeof MATERIAL_LIST_PATH;
     readonly attributionLines: readonly string[];
-    readonly assets: readonly {
+    readonly items: readonly {
       readonly id: string;
       readonly name: string;
       readonly category: DeliveryRightsBomAsset["category"];
@@ -113,7 +112,6 @@ export interface EpisodeDeliveryManifest {
     readonly slices: readonly {
       readonly index: number;
       readonly fileName: string;
-      readonly zipPath: string;
       readonly widthPx: number;
       readonly heightPx: number;
       readonly yStartPx: number;
@@ -126,14 +124,20 @@ export interface EpisodeDeliveryManifest {
   readonly files: readonly DeliveryPackFileEntry[];
 }
 
+/** 목록을 만들지 못한 까닭 한 줄. */
+export interface DeliveryPackBlockReason {
+  readonly ko: string;
+  readonly en: string;
+}
+
 export interface EpisodeDeliveryPackBlockedResult {
   readonly ok: false;
   readonly blocked: true;
-  readonly blockReasons: readonly string[];
+  readonly blockReasons: readonly DeliveryPackBlockReason[];
   readonly rightsReport: DeliveryRightsBomAuditReport;
   readonly batchPlan: BatchEpisodeDeliveryPlan;
   readonly digest: null;
-  readonly certificateMarkdown: null;
+  readonly materialListMarkdown: null;
   readonly manifest: null;
   readonly manifestJson: null;
   readonly files: readonly [];
@@ -146,7 +150,7 @@ export interface EpisodeDeliveryPackClearedResult {
   readonly rightsReport: DeliveryRightsBomAuditReport;
   readonly batchPlan: BatchEpisodeDeliveryPlan;
   readonly digest: string;
-  readonly certificateMarkdown: string;
+  readonly materialListMarkdown: string;
   readonly manifest: EpisodeDeliveryManifest;
   readonly manifestJson: string;
   readonly files: readonly DeliveryPackFileEntry[];
@@ -157,9 +161,22 @@ export type EpisodeDeliveryPackResult =
   | EpisodeDeliveryPackClearedResult;
 
 const ZIP_FIXED_MTIME = new Date(Date.UTC(2026, 0, 1));
-const STORE_ONLY_EXTENSION = /\.(?:jpe?g|png|webp|gif|zip)$/iu;
-const MAX_ZIP_TOTAL_BYTES = 500 * 1024 * 1024;
 const textEncoder = new TextEncoder();
+
+const DELIVERY_LIST_FILES: readonly DeliveryPackFileEntry[] = Object.freeze([
+  Object.freeze({
+    zipPath: MATERIAL_LIST_PATH,
+    fileName: MATERIAL_LIST_PATH,
+    role: "material-list",
+    mimeType: "text/markdown;charset=utf-8",
+  } as const),
+  Object.freeze({
+    zipPath: DELIVERY_MANIFEST_PATH,
+    fileName: DELIVERY_MANIFEST_PATH,
+    role: "manifest",
+    mimeType: "application/json;charset=utf-8",
+  } as const),
+]);
 
 function fnv1aHex(input: string, seed: number): string {
   let hash = seed >>> 0;
@@ -170,6 +187,7 @@ function fnv1aHex(input: string, seed: number): string {
   return hash.toString(16).padStart(8, "0");
 }
 
+/** 같은 목록인지 견주는 확인값. 서명이 아니다. */
 function computeDeterministicDigest(payload: string): string {
   const partA = fnv1aHex(payload, 0x811c9dc5);
   const partB = fnv1aHex(`${payload.length}:${payload}`, 0x9e3779b1);
@@ -195,10 +213,10 @@ function formatLicenseStatusKo(status: DeliveryRightsBomAsset["licenseStatus"]):
   }
 }
 
-function buildRightsBomCertificateMarkdown(params: {
+function buildMaterialListMarkdown(params: {
   readonly projectId: string;
   readonly seriesTitle: string;
-  readonly authorName: string;
+  readonly authorName: string | null;
   readonly generatedAt: string;
   readonly digest: string;
   readonly rightsReport: DeliveryRightsBomAuditReport;
@@ -209,36 +227,30 @@ function buildRightsBomCertificateMarkdown(params: {
   const spec = batchPlan.platformSpec;
   const episodeCodes = batchPlan.episodes.map((ep) => ep.episodeCode).join(", ");
   const lines: string[] = [
-    "# 상업 납품 Rights BOM 증명서 (RIGHTS-BOM-CERTIFICATE)",
+    "# 납품 소재 목록",
     "",
-    `- **검증 판정**: 상업 납품 적합 (CLEARED · 차단 사유 0건)`,
+    "작가가 적은 소재만 정리했어요. 원고에 놓인 소재를 찾아 대조하지 않았고, 권리를 보장하는 문서도 아니에요. 그림 파일은 들어 있지 않아요.",
+    "",
     `- **작품명**: ${escapeMarkdownCell(seriesTitle)}`,
-    `- **작가 / 제작사**: ${escapeMarkdownCell(authorName)}`,
+    `- **작가 / 제작사**: ${authorName ? escapeMarkdownCell(authorName) : "적지 않음"}`,
     `- **프로젝트 ID**: \`${escapeMarkdownCell(projectId)}\``,
-    `- **대상 플랫폼**: ${spec.labelKo} (${spec.labelEn}) — 가로 ${spec.targetWidthPx}px · 조각당 최대 ${spec.maxSliceHeightPx}px · ${batchPlan.format.toUpperCase()}`,
-    `- **납품 회차**: ${episodeCodes} (총 ${batchPlan.episodeCount}화 · ${batchPlan.totalSliceCount}조각)`,
-    `- **발급 시각(UTC)**: ${generatedAt}`,
-    `- **증명서 다이제스트**: \`${digest}\``,
+    `- **올릴 곳**: ${spec.labelKo} (${spec.labelEn}), 가로 ${spec.targetWidthPx}px · 한 장 세로 최대 ${spec.maxSliceHeightPx}px · ${batchPlan.format.toUpperCase()}`,
+    `- **규격 값**: ${spec.officiallyConfirmed ? "공식 안내에서 확인한 값" : "연재처가 공개한 안내를 찾지 못해 앱이 적어 둔 값"}`,
+    `- **회차**: ${episodeCodes} (${batchPlan.episodeCount}화 · ${batchPlan.totalSliceCount}조각으로 나눌 계획)`,
+    `- **만든 시각(UTC)**: ${generatedAt}`,
+    `- **내용 확인값**: \`${digest}\` (서명이 아니에요)`,
     "",
-    "## 1. Rights BOM 검증 요약",
-    "",
-    "| 항목 | 수량 | 상태 |",
-    "| --- | ---: | --- |",
-    `| 총 점검 소재 | ${rightsReport.totalAssetCount} | 완료 |`,
-    `| 상업 이용 적합 소재 | ${rightsReport.clearedAssetCount} | 통과 |`,
-    `| 상업 불가 / 제한 / 출처 누락 | ${rightsReport.blockedAssetCount} | 0건 (통과) |`,
-    `| 출처 표기 의무 소재 | ${rightsReport.attributionRequiredCount} | 전원 표기 완료 |`,
-    `| 만료 임박 주의(30일 이내) | ${rightsReport.warningCount} | ${rightsReport.warningCount === 0 ? "없음" : "사전 확인 권장"} |`,
-    "",
-    "## 2. 사용 소재 권리 명세표",
+    "## 1. 적은 소재",
     "",
   ];
 
   if (assets.length === 0) {
-    lines.push("등록된 외부 제3자 소재가 없어요(100% 자체 창작 원고 기준).", "");
+    lines.push("적은 소재가 없어요. 소재를 쓰지 않았다는 뜻은 아니에요.", "");
   } else {
     lines.push(
-      "| ID | 구분 | 소재명 | 라이선스 코드 | 상업 상태 | 권리자 / 제작사 | 출처 표기 | 증빙 / 만료일 |",
+      `소재 ${rightsReport.totalAssetCount}개 · 출처를 적어야 하는 소재 ${rightsReport.attributionRequiredCount}개 · 30일 안에 사용권이 끝나는 소재 ${rightsReport.warningCount}개`,
+      "",
+      "| ID | 구분 | 소재명 | 사용권 | 사용 조건 | 권리자 / 제작사 | 출처 표기 | 증빙 / 만료일 |",
       "| --- | --- | --- | --- | --- | --- | --- | --- |",
     );
     for (const asset of assets) {
@@ -249,15 +261,15 @@ function buildRightsBomCertificateMarkdown(params: {
       if (asset.expiresAt?.trim()) proofParts.push(`만료 ${asset.expiresAt.slice(0, 10)}`);
       const proofText = proofParts.length > 0 ? proofParts.join(" · ") : "—";
       lines.push(
-        `| \`${escapeMarkdownCell(asset.id)}\` | ${catLabel} | ${escapeMarkdownCell(asset.name)} | \`${escapeMarkdownCell(asset.licenseCode)}\` | ${formatLicenseStatusKo(asset.licenseStatus)} | ${escapeMarkdownCell(asset.creatorOrVendor || "미기재")} | ${escapeMarkdownCell(attribution)} | ${escapeMarkdownCell(proofText)} |`,
+        `| \`${escapeMarkdownCell(asset.id)}\` | ${catLabel} | ${escapeMarkdownCell(asset.name)} | \`${escapeMarkdownCell(asset.licenseCode)}\` | ${formatLicenseStatusKo(asset.licenseStatus)} | ${escapeMarkdownCell(asset.creatorOrVendor || "적지 않음")} | ${escapeMarkdownCell(attribution)} | ${escapeMarkdownCell(proofText)} |`,
       );
     }
     lines.push("");
   }
 
-  lines.push("## 3. 플랫폼 게시용 필수 출처(크레딧) 표기", "");
+  lines.push("## 2. 함께 적어야 하는 출처", "");
   if (rightsReport.attributionLines.length === 0) {
-    lines.push("- 출처 표기가 필수인 소재가 없어요.", "");
+    lines.push("- 적은 소재 가운데 출처를 적어야 하는 것이 없어요.", "");
   } else {
     for (const credit of rightsReport.attributionLines) {
       lines.push(`- ${credit}`);
@@ -265,13 +277,14 @@ function buildRightsBomCertificateMarkdown(params: {
     lines.push("");
   }
 
-  lines.push("## 4. 회차별 분할 파일 요약", "");
-  lines.push("| 회차 | 원본 크기 | 납품 크기 | 조각 수 | 안전 절단 보정 | 예상 용량 |");
+  lines.push("## 3. 회차별로 나눌 계획", "");
+  lines.push("적어 둔 원고 크기로 셈했어요. 용량은 가로와 세로로 어림한 값이에요.", "");
+  lines.push("| 회차 | 원고 크기 | 폭을 맞춘 크기 | 조각 수 | 옮긴 자리 | 어림 용량 |");
   lines.push("| --- | --- | --- | ---: | ---: | ---: |");
   for (const episode of batchPlan.episodes) {
     const mb = (episode.estimatedTotalBytes / (1024 * 1024)).toFixed(2);
     lines.push(
-      `| ${episode.episodeCode} (${escapeMarkdownCell(episode.episodeTitle)}) | ${episode.sourceWidthPx}×${episode.sourceHeightPx}px | ${episode.targetWidthPx}×${episode.scaledHeightPx}px | ${episode.sliceCount} | ${episode.adjustedCutCount}곳 | ${mb}MB |`,
+      `| ${episode.episodeCode} (${escapeMarkdownCell(episode.episodeTitle)}) | ${episode.sourceWidthPx}×${episode.sourceHeightPx}px | ${episode.targetWidthPx}×${episode.scaledHeightPx}px | ${episode.sliceCount} | ${episode.adjustedCutCount}곳 | 약 ${mb}MB |`,
     );
   }
 
@@ -279,34 +292,28 @@ function buildRightsBomCertificateMarkdown(params: {
     "",
     "---",
     "",
-    "> 안내: 본 증명서는 ToonStudio Rights BOM 스냅샷을 기준으로 자동 검증한 납품 첨부 문서예요. 실제 상업 계약의 최종 법적 효력은 각 소재의 원본 라이선스 문서 및 구매 증빙에 따라요.",
+    "> 계약하기 전에 소재마다 원본 사용권과 구매 기록을 확인하세요.",
     "",
   );
 
   return lines.join("\n");
 }
 
-function assertSafeZipPath(path: string): void {
-  if (!/^[A-Za-z0-9_./-]+$/u.test(path) || path.startsWith("/") || path.split("/").includes("..")) {
-    throw new Error(`안전하지 않은 ZIP 파일 경로예요: ${path}`);
-  }
-}
-
 /**
- * Rights BOM 상업 라이선스 검증과 플랫폼 자동 슬라이스를 결합해 일괄 납품 패키지를 구성한다.
- * 차단 사유가 1건이라도 있으면 fail-closed로 증명서·매니페스트 생성을 거부한다.
+ * 적은 소재를 살펴보고 원고를 나눌 계획을 세워 납품 목록을 만든다.
+ * 고칠 것이 하나라도 있으면 목록 대신 까닭을 돌려준다.
  */
 export function buildEpisodeDeliveryPack(
   input: BuildEpisodeDeliveryPackInput,
 ): EpisodeDeliveryPackResult {
   const generatedAt = input.generatedAt ?? new Date().toISOString();
   if (!Number.isFinite(Date.parse(generatedAt))) {
-    throw new Error("납품 패키지 생성 시각(generatedAt)이 올바른 ISO 날짜 형식이 아니에요.");
+    throw new Error("납품 목록을 만든 시각(generatedAt)이 올바른 ISO 날짜 형식이 아니에요.");
   }
 
   const projectId = input.projectId.trim();
   const seriesTitle = input.seriesTitle.trim() || "제목 없는 웹툰";
-  const authorName = input.authorName.trim() || "ToonStudio 창작자";
+  const authorName = input.authorName.trim() || null;
   const format = resolveDeliveryFormat(input.platformId, input.format);
   const spec = getDeliveryPlatformSpec(input.platformId);
 
@@ -318,20 +325,18 @@ export function buildEpisodeDeliveryPack(
     format,
   });
 
-  const blockReasons: string[] = [];
+  const blockReasons: DeliveryPackBlockReason[] = [];
   if (!projectId) {
-    blockReasons.push("프로젝트 ID가 비어 있어 납품 패키지를 생성할 수 없어요.");
+    blockReasons.push({ ko: "작품을 찾지 못했어요. 작품 목록에서 다시 열어 주세요.", en: "The project could not be found. Open it again from your projects." });
   }
   if (input.episodes.length === 0) {
-    blockReasons.push("납품할 화수가 1화 이상 필요해요.");
+    blockReasons.push({ ko: "적을 회차가 없어요.", en: "There are no episodes to list." });
   }
   for (const blocker of rightsReport.blockers) {
-    blockReasons.push(`[Rights BOM] ${blocker.messageKo}`);
+    blockReasons.push({ ko: blocker.messageKo, en: blocker.messageEn });
   }
   for (const diag of batchPlan.diagnostics) {
-    if (diag.severity === "blocker") {
-      blockReasons.push(`[규격] ${diag.messageKo}`);
-    }
+    if (diag.severity === "blocker") blockReasons.push({ ko: diag.messageKo, en: diag.messageEn });
   }
 
   if (blockReasons.length > 0 || !rightsReport.clearedForDelivery || !batchPlan.valid) {
@@ -342,14 +347,14 @@ export function buildEpisodeDeliveryPack(
       rightsReport,
       batchPlan,
       digest: null,
-      certificateMarkdown: null,
+      materialListMarkdown: null,
       manifest: null,
       manifestJson: null,
       files: Object.freeze([] as const),
     });
   }
 
-  const digestSeed = JSON.stringify({
+  const digest = computeDeterministicDigest(JSON.stringify({
     projectId,
     seriesTitle,
     platformId: input.platformId,
@@ -360,10 +365,9 @@ export function buildEpisodeDeliveryPack(
       ep.episodeCode,
       ep.slices.map((s) => [s.fileName, s.widthPx, s.heightPx, s.yStartPx, s.yEndPx]),
     ]),
-  });
-  const digest = computeDeterministicDigest(digestSeed);
+  }));
 
-  const certificateMarkdown = buildRightsBomCertificateMarkdown({
+  const materialListMarkdown = buildMaterialListMarkdown({
     projectId,
     seriesTitle,
     authorName,
@@ -374,32 +378,14 @@ export function buildEpisodeDeliveryPack(
     batchPlan,
   });
 
-  const sliceFiles: DeliveryPackFileEntry[] = [];
-  for (const episode of batchPlan.episodes) {
-    for (const slice of episode.slices) {
-      sliceFiles.push(
-        Object.freeze({
-          zipPath: slice.zipPath,
-          fileName: slice.fileName,
-          role: "slice",
-          mimeType: slice.mimeType,
-          estimatedBytes: slice.estimatedBytes,
-          episodeNumber: episode.episodeNumber,
-          sliceIndex: slice.index,
-        }),
-      );
-    }
-  }
-
-  const certificateBytes = textEncoder.encode(certificateMarkdown).byteLength;
-
-  const baseManifestPayload = {
+  const manifest: EpisodeDeliveryManifest = Object.freeze({
     schemaVersion: EPISODE_DELIVERY_MANIFEST_SCHEMA_VERSION,
     generatedAt,
     projectId,
     seriesTitle,
     authorName,
     digest,
+    imagesIncluded: false,
     platform: Object.freeze({
       id: spec.id,
       labelKo: spec.labelKo,
@@ -410,16 +396,17 @@ export function buildEpisodeDeliveryPack(
       maxEpisodeBytes: spec.maxEpisodeBytes,
       format,
       colorSpace: spec.colorSpace,
+      officiallyConfirmed: spec.officiallyConfirmed,
     }),
-    rightsCertification: Object.freeze({
-      clearedForDelivery: true as const,
-      evaluatedAt: rightsReport.evaluatedAt,
-      totalAssetCount: rightsReport.totalAssetCount,
+    materials: Object.freeze({
+      listedBy: "author",
+      checkedAt: rightsReport.evaluatedAt,
+      totalCount: rightsReport.totalAssetCount,
       attributionRequiredCount: rightsReport.attributionRequiredCount,
-      warningCount: rightsReport.warningCount,
-      certificatePath: RIGHTS_BOM_CERTIFICATE_PATH,
+      expiringSoonCount: rightsReport.warningCount,
+      listPath: MATERIAL_LIST_PATH,
       attributionLines: rightsReport.attributionLines,
-      assets: Object.freeze(
+      items: Object.freeze(
         input.rightsBomAssets.map((asset) =>
           Object.freeze({
             id: asset.id,
@@ -461,7 +448,6 @@ export function buildEpisodeDeliveryPack(
               Object.freeze({
                 index: slice.index,
                 fileName: slice.fileName,
-                zipPath: slice.zipPath,
                 widthPx: slice.widthPx,
                 heightPx: slice.heightPx,
                 yStartPx: slice.yStartPx,
@@ -475,48 +461,8 @@ export function buildEpisodeDeliveryPack(
         }),
       ),
     ),
-  };
-
-  const certificateFile: DeliveryPackFileEntry = Object.freeze({
-    zipPath: RIGHTS_BOM_CERTIFICATE_PATH,
-    fileName: RIGHTS_BOM_CERTIFICATE_PATH,
-    role: "certificate",
-    mimeType: "text/markdown;charset=utf-8",
-    estimatedBytes: certificateBytes,
+    files: DELIVERY_LIST_FILES,
   });
-
-  const preliminaryFiles: DeliveryPackFileEntry[] = [
-    certificateFile,
-    Object.freeze({
-      zipPath: DELIVERY_MANIFEST_PATH,
-      fileName: DELIVERY_MANIFEST_PATH,
-      role: "manifest",
-      mimeType: "application/json;charset=utf-8",
-      estimatedBytes: 0,
-    }),
-    ...sliceFiles,
-  ];
-
-  const roughJson = `${JSON.stringify({ ...baseManifestPayload, files: preliminaryFiles }, null, 2)}\n`;
-  const manifestBytes = textEncoder.encode(roughJson).byteLength;
-
-  const finalFiles: readonly DeliveryPackFileEntry[] = Object.freeze([
-    certificateFile,
-    Object.freeze({
-      zipPath: DELIVERY_MANIFEST_PATH,
-      fileName: DELIVERY_MANIFEST_PATH,
-      role: "manifest",
-      mimeType: "application/json;charset=utf-8",
-      estimatedBytes: manifestBytes,
-    }),
-    ...sliceFiles,
-  ]);
-
-  const manifest: EpisodeDeliveryManifest = Object.freeze({
-    ...baseManifestPayload,
-    files: finalFiles,
-  });
-  const manifestJson = `${JSON.stringify(manifest, null, 2)}\n`;
 
   return Object.freeze({
     ok: true,
@@ -525,59 +471,21 @@ export function buildEpisodeDeliveryPack(
     rightsReport,
     batchPlan,
     digest,
-    certificateMarkdown,
+    materialListMarkdown,
     manifest,
-    manifestJson,
-    files: finalFiles,
+    manifestJson: `${JSON.stringify(manifest, null, 2)}\n`,
+    files: DELIVERY_LIST_FILES,
   });
 }
 
-/**
- * 통과한 납품 패키지 결과를 결정적 ZIP 아카이브(`Uint8Array`)로 묶는다.
- * Rights BOM 또는 규격 검사를 통과하지 못한 결과는 즉시 예외로 차단한다.
- *
- * `sliceBlobs`에 렌더링된 슬라이스 바이너리(`zipPath -> Uint8Array`)를 전달하면 함께 포함하며,
- * 이미지 바이너리가 없는 사전 번들 모드에서는 증명서·매니페스트만 정직하게 수록한다(더미 이미지 생성 금지).
- */
-export function createEpisodeDeliveryPackZip(
-  pack: EpisodeDeliveryPackResult,
-  sliceBlobs?: Readonly<Record<string, Uint8Array>>,
-): Uint8Array {
+/** 소재 목록과 나눌 계획 두 파일을 ZIP으로 묶는다. 같은 입력이면 늘 같은 ZIP이 나온다. */
+export function createEpisodeDeliveryPackZip(pack: EpisodeDeliveryPackResult): Uint8Array {
   if (!pack.ok) {
-    throw new Error(
-      `Rights BOM 또는 규격 검증에서 차단된 납품 패키지는 ZIP으로 내보낼 수 없어요: ${pack.blockReasons[0] ?? "차단됨"}`,
-    );
+    throw new Error(`납품 목록을 만들 수 없어요: ${pack.blockReasons[0]?.ko ?? "고칠 것이 남아 있어요."}`);
   }
-
-  const zippable: Zippable = {};
-  let totalBytes = 0;
-
-  const addFile = (zipPath: string, data: Uint8Array): void => {
-    assertSafeZipPath(zipPath);
-    totalBytes += data.byteLength;
-    if (totalBytes > MAX_ZIP_TOTAL_BYTES) {
-      throw new Error("납품 ZIP 총 용량이 브라우저 안전 상한(500MB)을 초과했어요.");
-    }
-    zippable[zipPath] = [
-      data,
-      { level: STORE_ONLY_EXTENSION.test(zipPath) ? 0 : 6, mtime: ZIP_FIXED_MTIME },
-    ];
-  };
-
-  addFile(RIGHTS_BOM_CERTIFICATE_PATH, textEncoder.encode(pack.certificateMarkdown));
-  addFile(DELIVERY_MANIFEST_PATH, textEncoder.encode(pack.manifestJson));
-
-  if (sliceBlobs) {
-    const allowedSlicePaths = new Set(
-      pack.files.filter((entry) => entry.role === "slice").map((entry) => entry.zipPath),
-    );
-    for (const [zipPath, bytes] of Object.entries(sliceBlobs)) {
-      if (!allowedSlicePaths.has(zipPath)) {
-        throw new Error(`매니페스트에 선언되지 않은 슬라이스 경로예요: ${zipPath}`);
-      }
-      addFile(zipPath, bytes);
-    }
-  }
-
-  return zipSync(zippable);
+  const options = { level: 6, mtime: ZIP_FIXED_MTIME } as const;
+  return zipSync({
+    [MATERIAL_LIST_PATH]: [textEncoder.encode(pack.materialListMarkdown), options],
+    [DELIVERY_MANIFEST_PATH]: [textEncoder.encode(pack.manifestJson), options],
+  });
 }

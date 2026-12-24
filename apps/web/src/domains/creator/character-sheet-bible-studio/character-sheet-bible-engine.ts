@@ -453,7 +453,7 @@ export function auditCharacterSheetCompleteness(sheet: CharacterSheetBible): Cha
     const slot = sheet.outfits.find((item) => item.id === slotId);
     total += 3;
     if (!slot) {
-      addIssue("outfitContinuity", "critical", `missing-outfit-slot-${slotId}`, `outfits.${slotId}`, `의상 연속성 슬롯 '${slotId}'이(가) 누락됐어요.`, `Outfit continuity slot '${slotId}' is missing.`);
+      addIssue("outfitContinuity", "critical", `missing-outfit-slot-${slotId}`, `outfits.${slotId}`, `의상 연속성 '${slotId}' 슬롯이 누락됐어요.`, `Outfit continuity slot '${slotId}' is missing.`);
       continue;
     }
     if (hasText(slot.silhouetteSummary, 4)) { outfitRaw += 2; completed += 1; } else {

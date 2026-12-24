@@ -243,8 +243,8 @@ describe("PostgreSQL integration test runner", () => {
     ).toBe("true");
   });
 
-  it("등록된 PostgreSQL 통합 스위트 48개를 한 번씩 직렬 실행한다", () => {
-    expect(POSTGRES_INTEGRATION_SUITES).toHaveLength(48);
+  it("등록된 PostgreSQL 통합 스위트 49개를 한 번씩 직렬 실행한다", () => {
+    expect(POSTGRES_INTEGRATION_SUITES).toHaveLength(49);
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/education/education-conversation.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/community/community-attachment.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/community/community-member-visibility.integration.test.ts");
@@ -265,6 +265,7 @@ describe("PostgreSQL integration test runner", () => {
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin/ai-operations/ai-operations.repository.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/business-plan/business-plan.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin/admin-cloud-workboard.integration.test.ts");
+    expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/creator/community-publication-race.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/creator/studio-bg3d-bundle.repository.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/creator/studio-role-pipeline-migration.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-project-graph/studio-review-capture-source-revision.integration.test.ts");
@@ -272,7 +273,7 @@ describe("PostgreSQL integration test runner", () => {
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/customer-support/customer-support.repository.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("scripts/production-release-compatibility.integration.test.mjs");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/production-collaboration/production-auth-http.integration.test.ts");
-    expect(new Set(POSTGRES_INTEGRATION_SUITES)).toHaveProperty("size", 48);
+    expect(new Set(POSTGRES_INTEGRATION_SUITES)).toHaveProperty("size", 49);
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin/admin-schema.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-project-graph/studio-project-graph-conflict.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-project-graph/studio-project-graph-review-race.integration.test.ts");

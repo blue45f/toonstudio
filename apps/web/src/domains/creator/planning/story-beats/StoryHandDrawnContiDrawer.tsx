@@ -235,7 +235,7 @@ export function StoryHandDrawnContiDrawer({
       const script = await readWrittenText(file);
       if (script.length > MAX_COMPANION_SCRIPT_CHARS) throw new Error(SCRIPT_LIMIT_MESSAGE);
       setCompanionScript(script);
-      setStatusMessage(`동반 대본 '${file.name}'을 불러왔어요.`);
+      setStatusMessage(`동반 대본 '${file.name}' 파일을 불러왔어요.`);
     } catch (error) {
       setStatusMessage(error instanceof Error && error.message === SCRIPT_LIMIT_MESSAGE ? SCRIPT_LIMIT_MESSAGE : "대본 텍스트 파일을 읽지 못했어요.");
     } finally {

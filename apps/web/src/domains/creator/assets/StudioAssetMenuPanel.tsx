@@ -37,6 +37,8 @@ import {
   favoriteOnly as filterFavoriteOnly,
   isStudioAssetFavorite,
 } from "./asset-favorites";
+import { sortStudioLocalAssets, sortStudioSharedAssets, studioLocalAssetSortOrder, studioSharedAssetSortOrder, type StudioAssetSortOrder } from "./asset-sort";
+import { useStudioAssetUsage } from "./asset-usage";
 import { StudioLocalAssetInsertButton } from "../asset-menu/StudioLocalAssetInsertButton";
 import { writeStudioAssetDragPayload } from "../workspace/insert-drag-writer";
 import {
@@ -73,7 +75,7 @@ import "../localization/studio-panel-labels-i18n";
 export type { StudioAssetMenuPanelProps } from "../catalog/studio-asset-menu-panel-props";
 
 export type StudioAssetTab = "mine" | "community";
-export type StudioAssetSortOrder = "newest" | "recent" | "frequency" | "popular" | "name" | "size";
+export type { StudioAssetSortOrder } from "./asset-sort";
 export type StudioAssetShareOptions = Pick<
   PublishAssetInput,
   "description" | "tags" | "license" | "attributionText" | "containsAi" | "rightsConfirmed"
@@ -166,48 +168,6 @@ function StudioAssetMarketplaceLoading() {
       </div>
     </div>
   );
-}
-
-function sortLocalAssets(assets: StudioAsset[], query: string, sortOrder: StudioAssetSortOrder): StudioAsset[] {
-  let list = assets;
-  const normalizedQuery = query.trim().toLowerCase();
-  if (normalizedQuery) {
-    list = list.filter((asset) => asset.name.toLowerCase().includes(normalizedQuery));
-  }
-  const sorted = list.slice();
-  if (sortOrder === "newest" || sortOrder === "recent") {
-    sorted.sort((a, b) => b.createdAt - a.createdAt);
-  } else if (sortOrder === "popular" || sortOrder === "frequency") {
-    sorted.sort((a, b) => b.createdAt - a.createdAt);
-  } else if (sortOrder === "name") {
-    sorted.sort((a, b) => a.name.localeCompare(b.name, "ko", { sensitivity: "base" }));
-  } else {
-    sorted.sort((a, b) => b.width * b.height - a.width * a.height);
-  }
-  return sorted;
-}
-
-function sortSharedAssets(
-  assets: SharedAssetCatalogItem[],
-  query: string,
-  sortOrder: StudioAssetSortOrder
-): SharedAssetCatalogItem[] {
-  let list = assets;
-  const normalizedQuery = query.trim().toLowerCase();
-  if (normalizedQuery) {
-    list = list.filter((asset) => asset.name.toLowerCase().includes(normalizedQuery));
-  }
-  const sorted = list.slice();
-  if (sortOrder === "newest" || sortOrder === "recent") {
-    sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  } else if (sortOrder === "popular" || sortOrder === "frequency") {
-    sorted.sort((a, b) => b.downloads - a.downloads);
-  } else if (sortOrder === "name") {
-    sorted.sort((a, b) => a.name.localeCompare(b.name, "ko", { sensitivity: "base" }));
-  } else {
-    sorted.sort((a, b) => b.width * b.height - a.width * a.height);
-  }
-  return sorted;
 }
 
 function dragLocalAssetData(event: DragEvent<HTMLElement>, asset: Pick<StudioAsset, "dataUrl" | "width" | "height">) {
@@ -316,15 +276,16 @@ export function StudioAssetMenuPanel({
 }: StudioAssetMenuPanelProps) {
   const t = useT();
   const [aiCreatorOpen, setAiCreatorOpen] = useState(false);
+  const usage = useStudioAssetUsage();
   const localFavoriteId = (asset: StudioAsset) => createStudioAssetFavoriteId("local", asset.id);
   const sharedFavoriteId = (asset: SharedAssetCatalogItem) => createStudioAssetFavoriteId("community", asset.id);
   const sortedAssets = favoriteFirst(
-    sortLocalAssets(assets, assetSearchQuery, assetSortOrder),
+    sortStudioLocalAssets(assets, assetSearchQuery, assetSortOrder, usage),
     favoriteState,
     localFavoriteId
   );
   const sortedShared = favoriteFirst(
-    sortSharedAssets(shared, assetSearchQuery, assetSortOrder),
+    sortStudioSharedAssets(shared, assetSearchQuery, assetSortOrder),
     favoriteState,
     sharedFavoriteId
   );
@@ -579,7 +540,7 @@ export function StudioAssetMenuPanel({
           )}
         </div>
         <select
-          value={assetSortOrder}
+          value={assetTab === "mine" ? studioLocalAssetSortOrder(assetSortOrder) : studioSharedAssetSortOrder(assetSortOrder)}
           onChange={(event) => setAssetSortOrder(event.target.value as StudioAssetSortOrder)}
           aria-label={localizeText(t, "소재 정렬", "studio.assetMenu.sort.aria")}
           className={cx(
@@ -588,9 +549,9 @@ export function StudioAssetMenuPanel({
           )}
         >
           <option value="newest">{localizeText(t, "최신순", "studio.assetMenu.sort.newest")}</option>
-          <option value="recent">{localizeText(t, "최근 사용순", "studio.assetMenu.sort.recent")}</option>
-          <option value="frequency">{localizeText(t, "사용 빈도순", "studio.assetMenu.sort.frequency")}</option>
-          <option value="popular">{localizeText(t, "인기순", "studio.assetMenu.sort.popular")}</option>
+          {assetTab === "mine" && <option value="recent">{localizeText(t, "최근 사용순", "studio.assetMenu.sort.recent")}</option>}
+          {assetTab === "mine" && <option value="frequency">{localizeText(t, "사용 빈도순", "studio.assetMenu.sort.frequency")}</option>}
+          {assetTab === "community" && <option value="popular">{localizeText(t, "인기순", "studio.assetMenu.sort.popular")}</option>}
           <option value="name">{localizeText(t, "이름순", "studio.assetMenu.sort.name")}</option>
           <option value="size">{localizeText(t, "크기순", "studio.assetMenu.sort.size")}</option>
         </select>

@@ -19,6 +19,12 @@ export async function readOsClipboardImageFile(
     const name = error instanceof DOMException ? error.name : "";
     return { ok: false, reason: name === "NotFoundError" || name === "DataError" ? "empty" : "denied" };
   }
+  const file = await osClipboardImageFileFromItems(items);
+  return file ? { ok: true, file } : { ok: false, reason: "empty" };
+}
+
+/** 이미 읽은 클립보드에서 첫 그림을 꺼낸다. 다시 읽으면 권한을 또 묻는 브라우저가 있다. */
+export async function osClipboardImageFileFromItems(items: ClipboardItems): Promise<File | null> {
   for (const item of items) {
     const type = OS_CLIPBOARD_IMAGE_TYPES.find((candidate) => item.types.includes(candidate));
     if (!type) continue;
@@ -26,10 +32,10 @@ export async function readOsClipboardImageFile(
       const blob = await item.getType(type);
       if (blob.size <= 0) continue;
       const extension = type.slice("image/".length);
-      return { ok: true, file: new File([blob], `clipboard.${extension}`, { type }) };
+      return new File([blob], `clipboard.${extension}`, { type });
     } catch {
       // 다음 항목을 본다.
     }
   }
-  return { ok: false, reason: "empty" };
+  return null;
 }

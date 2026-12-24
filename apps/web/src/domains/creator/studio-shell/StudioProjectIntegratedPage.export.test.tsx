@@ -23,9 +23,6 @@ vi.mock("./StudioReviewPanel", () => ({
 vi.mock("./StudioProjectFeatureSuitePanel", () => ({
   StudioProjectFeatureSuitePanel: () => null,
 }));
-vi.mock("./StudioFeatureOperationsPanel", () => ({
-  StudioFeatureOperationsPanel: () => null,
-}));
 vi.mock("./StudioProjectAssistantPanel", () => ({
   StudioProjectAssistantPanel: () => null,
 }));
@@ -80,7 +77,7 @@ describe("StudioProjectIntegratedPage CSV & Safe Link", () => {
     });
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("프로젝트ID,단계섹션,세부화면,진단실행여부");
-    expect(csv).toContain("proj-1,overview,dashboard,checked,art-1,2,0,0,ready");
+    expect(csv).toContain("proj-1,overview,dashboard,checked,sample-only-not-current-manuscript,art-1,2,0,0,sample-ready");
   });
 
   it("무결성 진단 섹션에서 44px 이상의 섹션 링크 복사 및 무결성·단계 CSV 버튼을 제공한다", () => {
@@ -97,6 +94,7 @@ describe("StudioProjectIntegratedPage CSV & Safe Link", () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByText(/현재 원고, 실제 리비전|does not inspect this manuscript/u)).toBeTruthy();
     const exportBtn = screen.getByTestId("project-integrated-export-csv");
     const copyBtn = screen.getByTestId("project-integrated-copy-link");
     expect(exportBtn.className).toContain("min-h-11");

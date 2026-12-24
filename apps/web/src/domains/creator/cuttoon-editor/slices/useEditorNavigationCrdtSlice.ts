@@ -325,7 +325,7 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
     workId,
   });
   const {
-    commitStudioHistoryJournal, historyJournalRef, recordStudioHistoryJournalPages, resetStudioHistoryJournal,
+    commitStudioHistoryJournal, followPlacesRef, historyJournalRef, recordStudioHistoryJournalPages, resetStudioHistoryJournal,
     studioHistorySidecarRedoAvailable, studioHistorySidecarUndoAvailable,
   } = useStudioUnifiedHistoryJournal();
   const {
@@ -398,7 +398,7 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
   }, []);
   const {
     aiProvenance, animaticWorkspace, animaticPersistenceBusy, animaticPersistenceError, hydrateAnimaticWorkspace,
-    commitAnimaticWorkspace, characterBible, hydrateStudioSidecarDocuments, hydrateStudioSidecarSource, master, masterEditMode,
+    commitAnimaticWorkspace, characterBible, hydrateStudioSidecarDocuments, hydrateStudioSidecarSource, master, masterRef, masterEditMode,
     masterEditModeRef, masterPanelOpen, masterRenderEls, masterRenderElsRef, publicationAnalytics, referenceBoard,
     referenceBoardCommittedSnapshotRef, referenceBoardLatestRequestedRef, releaseSchedule, restoreStudioSidecarDocument,
     setAiProvenance, setAiProvenanceOperationState, setAiProvenanceState, setCharacterBible, setMaster, setMasterEditMode,
@@ -651,14 +651,14 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
     requestStudioDraftCollaborationShare, effectiveWorkId, requiresStudioLiveServer, studioLiveJam,
     setStatusNotice, offlineSceneNotice, scopedDraftSaveState, statusNotice, pages, pagesHistory, pagesHi,
     pagesHistoryRef, pagesHiRef, setPagesHistoryState, setPagesHiState, setPagesHi, setPagesHistory,
-    commitStudioHistoryJournal, recordStudioHistoryJournalPages, historyJournalRef,
+    commitStudioHistoryJournal, followPlacesRef, recordStudioHistoryJournalPages, historyJournalRef,
     studioHistorySidecarUndoAvailable, studioHistorySidecarRedoAvailable, resetStudioHistoryJournal,
     resetStudioHistoryRetention, noteStudioHistoryRetention, studioHistoryRetention, rejectedStrokeRecords,
     setHasPendingOverlayCommit, hasPendingOverlayCommit, setHasUndonePendingOverlay, hasUndonePendingOverlay,
     studioHistoryCanUndo, studioHistoryCanRedo, pagesHistoryCommandJournalRef, recordStudioHistoryTransition,
     recordStudioHistoryUndoRedo, rebaseStudioHistoryJournal, pagesHistoryDurabilityStatus,
     retryStudioHistoryDurability, comipoActionBusyRef, currentPageId, currentPageIdRef, setCurrentPageId,
-    masterEditMode, master, masterRenderEls, writerRoom, characterBible, setMasterEditMode, setMasterPanelOpen,
+    masterEditMode, master, masterRef, masterRenderEls, writerRoom, characterBible, setMasterEditMode, setMasterPanelOpen,
     masterEditModeRef, aiProvenance, releaseSchedule, publicationAnalytics, referenceBoard,
     referenceBoardCommittedSnapshotRef, hydrateStudioSidecarSource, setMasterState, setAiProvenanceState,
     setReleaseScheduleState, setPublicationAnalyticsState, referenceBoardLatestRequestedRef,

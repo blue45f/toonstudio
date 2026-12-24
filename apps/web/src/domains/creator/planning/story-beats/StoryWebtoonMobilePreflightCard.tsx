@@ -1,9 +1,14 @@
 /**
- * 375px 모바일 웹툰 출고 프리플라이트 · 스마트 여백 분할 ·
- * SDF 말풍선 세로 원고 PNG & 3레이어 회차 PSD(8BPS) · B5 출판만화 조판 · 플랫폼별 마스터 ZIP 출고 카드.
+ * 이야기 카드로 그린 콘티를 휴대폰 폭으로 점검하고, 작은 미리보기로 저장하는 카드.
+ *
+ * 여기서 나오는 그림은 편집기의 원고가 아니다. 폭이 250px 안팎이고 말풍선 글자는 막대로
+ * 그린다. 그래서 «원고», «출고»라고 하지 않고 콘티라고 적는다.
  */
 import { Archive, BookOpen, CheckCircle2, ChevronDown, Download, Globe, Image, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
+
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { PlotrDocumentState } from "./story-beat-types";
 import { StoryCompliancePreflightBadge } from "./StoryCompliancePreflightBadge";
 import { buildEpisodeDigitalComicCbz } from "./story-cbz-and-provenance-watermark";
@@ -68,6 +73,7 @@ export function StoryWebtoonMobilePreflightCard({
   disabled = false,
   onUpdateDocument,
 }: StoryWebtoonMobilePreflightCardProps) {
+  const bt = useBilingual("StoryWebtoonMobilePreflightCard");
   const report = useMemo(() => auditWebtoonMobilePreflight(storyDoc), [storyDoc]);
   const [stripPreview, setStripPreview] = useState<CompositedVerticalWebtoonEpisode | null>(null);
   const [readingDir, setReadingDir] = useState<MangaReadingDirection>("ltr");
@@ -96,27 +102,27 @@ export function StoryWebtoonMobilePreflightCard({
     if (disabled) return;
     const composed = compositeVerticalWebtoonEpisodeStrip(storyDoc, { scaleFactor: 0.35 });
     setStripPreview(composed);
-    setLocalStatusKo(
-      `세로 통합 원고(${composed.widthPx}×${composed.heightPx}px)와 여백 안전 슬라이스 PNG ${composed.slices.length}장을 합성했어요.`,
-    );
+    setLocalStatusKo(formatI18nTemplate(
+      bt("콘티를 세로로 잇고 {slices}장으로 나눴어요({width}×{height}px).", "Joined the storyboard vertically and split it into {slices} images ({width}×{height}px)."),
+      { slices: composed.slices.length, width: composed.widthPx, height: composed.heightPx },
+    ));
   };
 
   const handleComposePrintMangaPages = () => {
     if (disabled) return;
     const pages = compositePrintMangaPagesPng(storyDoc, { readingDirection: readingDir, cutsPerPage: 4 });
     setMangaPages(pages);
-    setLocalStatusKo(
-      `B5 출판만화 페이지 ${pages.length}쪽(${readingDir === "ltr" ? "좌→우 한국 만화" : "우→좌 일본 단행본"} 읽기 순서)을 조판했어요.`,
-    );
+    setLocalStatusKo(formatI18nTemplate(bt("콘티를 B5 {pages}쪽에 배치했어요.", "Placed the storyboard on {pages} B5 pages."), { pages: pages.length }));
   };
 
   const handleComposePlatformThumbnails = () => {
     if (disabled) return;
     const pack = compositeEpisodePlatformThumbnails(storyDoc);
     setThumbPack(pack);
-    setLocalStatusKo(
-      `하이라이트 #${pack.heroCutNumber} 컷(${pack.heroSceneTitle}) 초점 크롭으로 플랫폼 대표 썸네일 3종(1:1·16:10·3:4)을 합성했어요.`,
-    );
+    setLocalStatusKo(formatI18nTemplate(
+      bt("{cut}번 컷으로 썸네일 구도 3가지(1:1·16:10·3:4)를 만들었어요.", "Made 3 thumbnail layouts (1:1, 16:10, 3:4) from panel {cut}."),
+      { cut: pack.heroCutNumber },
+    ));
   };
 
   const handleExportVerticalPsd = async () => {
@@ -125,9 +131,9 @@ export function StoryWebtoonMobilePreflightCard({
     try {
       const psdBytes = await exportVerticalWebtoonEpisodePsdBytes(storyDoc, { scaleFactor: 0.35 });
       triggerStoryPsdDownload(`${safeBaseName}-vertical-episode.psd`, psdBytes);
-      setLocalStatusKo("배경여백·컷원화·말풍선 3개 레이어가 분리된 회차 세로 원고(.psd)를 내려받았어요.");
+      setLocalStatusKo(bt("여백, 컷, 말풍선을 레이어 3장으로 나눈 콘티 PSD를 저장했어요.", "Saved a storyboard PSD with 3 layers: gutters, panels and balloons."));
     } catch (err) {
-      setLocalStatusKo(err instanceof Error ? err.message : "세로 원고 PSD 생성에 실패했어요.");
+      setLocalStatusKo(err instanceof Error ? err.message : bt("콘티 PSD를 만들지 못했어요.", "Could not create the storyboard PSD."));
     } finally {
       setPsdBusy(false);
     }
@@ -139,21 +145,27 @@ export function StoryWebtoonMobilePreflightCard({
       platformId,
       previewScaleFactor: 0.3,
     });
-    triggerStoryZipDownload(`${safeBaseName}-${platformId}-master.zip`, built.zipBytes);
-    setLocalStatusKo(
-      `${built.platform.labelKo} 마스터 ZIP(파일 ${built.entries.length}개 · 슬라이스 ${built.sliceCount}장 · FCPXML/OTIO/립싱크 포함)을 패키징했어요.${
-        built.omittedSoundPaths.length > 0 ? ` 2분이 넘는 회차라 소리 분석 파일 ${built.omittedSoundPaths.length}개는 뺐어요.` : ""
-      }`,
-    );
+    triggerStoryZipDownload(`${safeBaseName}-${platformId}-storyboard.zip`, built.zipBytes);
+    const omitted = built.omittedSoundPaths.length;
+    setLocalStatusKo([
+      formatI18nTemplate(
+        bt("콘티 묶음 ZIP(파일 {files}개 · 나눈 그림 {slices}장)을 저장했어요. 연재처에 올릴 원고는 아니에요.", "Saved the storyboard ZIP ({files} files, {slices} split images). It is not the finished episode."),
+        { files: built.entries.length, slices: built.sliceCount },
+      ),
+      omitted > 0
+        ? formatI18nTemplate(bt("2분이 넘는 회차라 소리 분석 파일 {count}개는 뺐어요.", "Left out {count} sound analysis files because the episode is longer than 2 minutes."), { count: omitted })
+        : "",
+    ].filter(Boolean).join(" "));
   };
 
   const handleExportDigitalComicCbz = () => {
     if (disabled) return;
     const cbz = buildEpisodeDigitalComicCbz(storyDoc, { readingDirection: readingDir, cutsPerPage: 4 });
     triggerStoryZipDownload(`${safeBaseName}-${readingDir}.cbz`, cbz.cbzBytes);
-    setLocalStatusKo(
-      `비가시 저작권 워터마크(서명 ${cbz.watermarkSignatureHex} · ${cbz.coverPsnrDb}dB)와 ComicInfo.xml이 포함된 전자책(.cbz · ${cbz.pageCount}쪽)을 내려받았어요.`,
-    );
+    setLocalStatusKo(formatI18nTemplate(
+      bt("콘티를 전자책 파일(.cbz · {pages}쪽)로 저장했어요.", "Saved the storyboard as an e-book file (.cbz, {pages} pages)."),
+      { pages: cbz.pageCount },
+    ));
   };
 
   const handleExportSliceManifest = () => {
@@ -188,7 +200,7 @@ export function StoryWebtoonMobilePreflightCard({
       tsv,
       "text/tab-separated-values;charset=utf-8",
     );
-    setLocalStatusKo("한·영·일 식자 줄바꿈 예산과 의성어·의태어 대역이 담긴 글로벌 번역표(.tsv)를 내려받았어요.");
+    setLocalStatusKo(bt("대사별 글자 수 한도와 효과음 번역 후보를 적은 표(.tsv)를 저장했어요. 대사 번역 칸은 비어 있어요.", "Saved a table (.tsv) with length limits per line and sound effect suggestions. The dialogue translation columns are empty."));
   };
 
   const totalHeight = Math.max(1, report.totalStripHeightPx);
@@ -203,7 +215,7 @@ export function StoryWebtoonMobilePreflightCard({
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
             <Smartphone className="size-4 text-accent" aria-hidden="true" />
-            <span>모바일 프리플라이트 · 출고 패키징</span>
+            <span>{bt("콘티 점검 · 미리보기 저장", "Storyboard check and preview files")}</span>
           </h3>
           <span
             data-testid="story-preflight-contrast-badge"
@@ -216,7 +228,7 @@ export function StoryWebtoonMobilePreflightCard({
             className="inline-flex items-center gap-1 rounded-md border border-line bg-card px-2 py-0.5 font-semibold text-fg"
           >
             <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
-            <span>{report.rightsBomClean ? "Rights BOM 상업 출고 클린" : `권리 확인 ${report.rightsBomIssues.length}건`}</span>
+            <span>{report.rightsBomClean ? bt("비상업 표기 없음", "No non-commercial labels") : formatI18nTemplate(bt("비상업 표기 {count}건", "{count} non-commercial labels"), { count: report.rightsBomIssues.length })}</span>
           </span>
         </div>
 
@@ -224,6 +236,10 @@ export function StoryWebtoonMobilePreflightCard({
           열람 {report.estimatedReadTimeSec}초 · {report.totalStripHeightPx.toLocaleString()}px
         </span>
       </header>
+
+      <p className="leading-relaxed text-fg-2">
+        {bt("이야기 카드로 그린 작은 콘티예요. 말풍선 글자는 막대로 나와요. 연재처에 올릴 원고는 편집기에서 내보내세요.", "These are small storyboards drawn from your story cards, with bars in place of the lettering. Export the finished episode from the editor.")}
+      </p>
 
       <StoryCompliancePreflightBadge document={storyDoc} disabled={disabled} onUpdateDocument={onUpdateDocument} />
 
@@ -251,17 +267,17 @@ export function StoryWebtoonMobilePreflightCard({
         <div data-testid="story-vertical-strip-preview" className="space-y-2 rounded-xl border border-line bg-card p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-fg tabular-nums">
-              세로 통합 원고 ({stripPreview.widthPx}×{stripPreview.heightPx}px · {stripPreview.slices.length}장)
+              {formatI18nTemplate(bt("콘티 세로 미리보기 ({width}×{height}px · {slices}장)", "Vertical storyboard preview ({width}×{height}px, {slices} images)"), { width: stripPreview.widthPx, height: stripPreview.heightPx, slices: stripPreview.slices.length })}
             </span>
             <button type="button" onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-strip-full.png`, stripPreview.compositePngDataUrl)} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Download className="size-3.5 text-accent" aria-hidden="true" />
-              <span>통합 세로 PNG 저장</span>
+              <span>{bt("미리보기 PNG 저장", "Save preview PNG")}</span>
             </button>
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             {stripPreview.slices.map((sl) => (
               <figure key={sl.sliceIndex} className="space-y-1 rounded-lg border border-line bg-panel p-2">
-                <img src={sl.dataUrl} alt={`세로 원고 분할 ${sl.sliceIndex}번 미리보기`} className="max-h-44 w-full rounded border border-line object-contain" />
+                <img src={sl.dataUrl} alt={formatI18nTemplate(bt("콘티 분할 {index}번 미리보기", "Storyboard part {index} preview"), { index: sl.sliceIndex })} className="max-h-44 w-full rounded border border-line object-contain" />
                 <figcaption className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
                   <span>#{sl.sliceIndex} ({sl.widthPx}×{sl.heightPx})</span>
                   <button type="button" onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-slice-${sl.sliceIndex}.png`, sl.dataUrl)} className="min-h-11 px-2 font-semibold text-accent hover:underline">
@@ -277,7 +293,7 @@ export function StoryWebtoonMobilePreflightCard({
       {thumbPack ? (
         <div data-testid="story-platform-thumbnails-preview" className="space-y-2 rounded-xl border border-line bg-card p-2.5">
           <span className="block font-semibold text-fg tabular-nums">
-            대표 썸네일 3종 (#{thumbPack.heroCutNumber} {thumbPack.heroSceneTitle})
+            {bt("썸네일 구도 미리보기", "Thumbnail layouts")} (#{thumbPack.heroCutNumber} {thumbPack.heroSceneTitle})
           </span>
           <div className="grid gap-2 sm:grid-cols-3">
             {thumbPack.thumbnails.map((th) => (
@@ -298,12 +314,12 @@ export function StoryWebtoonMobilePreflightCard({
       {mangaPages && mangaPages.length > 0 ? (
         <div data-testid="story-print-manga-preview" className="space-y-2 rounded-xl border border-line bg-card p-2.5">
           <span className="block font-semibold text-fg tabular-nums">
-            B5 출판만화 조판 ({mangaPages.length}쪽 · {mangaPages[0]!.readingDirection === "ltr" ? "좌→우" : "우→좌"})
+            {bt("콘티 B5 배치 미리보기", "Storyboard on B5 pages")} ({mangaPages.length}쪽 · {mangaPages[0]!.readingDirection === "ltr" ? "좌→우" : "우→좌"})
           </span>
           <div className="grid gap-2 sm:grid-cols-2">
             {mangaPages.map((pg) => (
               <figure key={pg.pageNumber} className="space-y-1 rounded-lg border border-line bg-panel p-2">
-                <img src={pg.dataUrl} alt={`출판만화 ${pg.pageNumber}쪽 미리보기`} className="max-h-52 w-full rounded border border-line object-contain" />
+                <img src={pg.dataUrl} alt={formatI18nTemplate(bt("콘티 B5 {page}쪽 미리보기", "Storyboard B5 page {page} preview"), { page: pg.pageNumber })} className="max-h-52 w-full rounded border border-line object-contain" />
                 <figcaption className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
                   <span>{pg.pageNumber}쪽 ({pg.cutIds.length}칸 · {pg.widthPx}×{pg.heightPx})</span>
                   <button type="button" onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-b5-p${pg.pageNumber}.png`, pg.dataUrl)} className="min-h-11 px-2 font-semibold text-accent hover:underline">
@@ -326,10 +342,10 @@ export function StoryWebtoonMobilePreflightCard({
           ) : null}
           <button type="button" data-testid="story-compose-vertical-strip-btn" disabled={disabled} onClick={handleComposeVerticalStrip} className={`${BTN} border-accent/50 bg-accent-soft text-accent`}>
             <Smartphone className="size-3.5" aria-hidden="true" />
-            <span>세로 원고 · 분할 PNG</span>
+            <span>{bt("콘티 세로 미리보기", "Vertical storyboard preview")}</span>
           </button>
           <select
-            aria-label="웹툰 플랫폼 출고 규격"
+            aria-label={bt("미리보기를 나눌 비율", "Split ratio for the preview")}
             data-testid="story-submission-platform-select"
             disabled={disabled}
             value={platformId}
@@ -342,28 +358,28 @@ export function StoryWebtoonMobilePreflightCard({
           </select>
           <button type="button" data-testid="story-export-submission-master-zip-btn" disabled={disabled} onClick={handleExportSubmissionMasterZip} className={`${BTN} border-accent bg-accent text-on-accent`}>
             <Archive className="size-3.5" aria-hidden="true" />
-            <span>플랫폼 마스터 ZIP 출고</span>
+            <span>{bt("콘티 묶음 ZIP 저장", "Save storyboard ZIP")}</span>
           </button>
         </div>
 
         <details className="rounded-lg border border-line bg-card">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-3 text-xs font-semibold text-fg-2 hover:text-fg">
             <Layers className="size-3.5 text-accent" aria-hidden="true" />
-            <span>출판 · 번역 · 레이어 포맷 9종</span>
+            <span>{bt("콘티를 다른 형식으로 저장 9종", "Save the storyboard in 9 other formats")}</span>
             <ChevronDown className="size-3.5" aria-hidden="true" />
           </summary>
           <div className="flex flex-wrap items-center gap-1.5 border-t border-line p-2">
             <button type="button" data-testid="story-compose-thumbnails-btn" disabled={disabled} onClick={handleComposePlatformThumbnails} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Image className="size-3.5 text-accent" aria-hidden="true" />
-              <span>대표 썸네일 3종</span>
+              <span>{bt("썸네일 구도 3종", "3 thumbnail layouts")}</span>
             </button>
             <button type="button" data-testid="story-export-vertical-strip-psd-btn" disabled={disabled || psdBusy} onClick={() => { void handleExportVerticalPsd(); }} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Layers className="size-3.5 text-accent" aria-hidden="true" />
-              <span>{psdBusy ? "PSD 직렬화 중…" : "3레이어 세로 PSD"}</span>
+              <span>{psdBusy ? bt("PSD 만드는 중…", "Creating PSD…") : bt("콘티 PSD(레이어 3장)", "Storyboard PSD (3 layers)")}</span>
             </button>
-            <button type="button" data-testid="story-export-openraster-ora-btn" disabled={disabled} onClick={() => { const ora = buildEpisodeOpenRasterOraBytes(storyDoc, { scaleFactor: 0.35 }); triggerStoryOraDownload(`${safeBaseName}-layered.ora`, ora); setLocalStatusKo("Krita · GIMP 표준 4레이어 분리 OpenRaster(.ora) 원고를 내려받았어요."); }} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <button type="button" data-testid="story-export-openraster-ora-btn" disabled={disabled} onClick={() => { const ora = buildEpisodeOpenRasterOraBytes(storyDoc, { scaleFactor: 0.35 }); triggerStoryOraDownload(`${safeBaseName}-layered.ora`, ora); setLocalStatusKo(bt("콘티를 레이어 4장으로 나눈 OpenRaster(.ora) 파일을 저장했어요.", "Saved the storyboard as an OpenRaster (.ora) file with 4 layers.")); }} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Layers className="size-3.5 text-accent" aria-hidden="true" />
-              <span>오픈래스터(.ora)</span>
+              <span>{bt("콘티 오픈래스터(.ora)", "Storyboard OpenRaster (.ora)")}</span>
             </button>
             <select
               aria-label="출판만화 읽기 방향"
@@ -378,15 +394,15 @@ export function StoryWebtoonMobilePreflightCard({
             </select>
             <button type="button" data-testid="story-compose-print-manga-btn" disabled={disabled} onClick={handleComposePrintMangaPages} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <BookOpen className="size-3.5" aria-hidden="true" />
-              <span>B5 출판 페이지 조판</span>
+              <span>{bt("콘티 B5 배치", "Storyboard on B5 pages")}</span>
             </button>
             <button type="button" data-testid="story-export-cbz-archive-btn" disabled={disabled} onClick={handleExportDigitalComicCbz} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <BookOpen className="size-3.5 text-accent" aria-hidden="true" />
-              <span>디지털 만화(.cbz)</span>
+              <span>{bt("콘티 전자책(.cbz)", "Storyboard e-book (.cbz)")}</span>
             </button>
             <button type="button" data-testid="story-export-localization-tsv-btn" disabled={disabled} onClick={handleExportLocalizationTsv} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Globe className="size-3.5 text-accent" aria-hidden="true" />
-              <span>글로벌 번역표(.tsv)</span>
+              <span>{bt("번역 준비표(.tsv)", "Translation prep table (.tsv)")}</span>
             </button>
             <button
               type="button"
@@ -409,12 +425,12 @@ export function StoryWebtoonMobilePreflightCard({
               onClick={() => {
                 const json = buildStandaloneDocumentProvenanceJson(storyDoc);
                 triggerStoryTextDownload(`${safeBaseName}-sha256-provenance.json`, json);
-                setLocalStatusKo("FIPS 180-4 SHA-256 루트 해시가 서명된 콘텐츠 출처 증명 매니페스트(.json)를 내려받았어요.");
+                setLocalStatusKo(bt("대본과 컷 내용을 나중에 대조할 수 있는 SHA-256 값을 저장했어요. 누가 만들었는지 증명하지는 않아요.", "Saved SHA-256 values you can compare with the script and panels later. They do not prove who made them."));
               }}
               className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
             >
               <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
-              <span>SHA-256 출처 증명(.json)</span>
+              <span>{bt("SHA-256 대조값(.json)", "SHA-256 values (.json)")}</span>
             </button>
             <button type="button" data-testid="story-preflight-export-manifest-btn" disabled={disabled} onClick={handleExportSliceManifest} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Download className="size-3.5 text-accent" aria-hidden="true" />

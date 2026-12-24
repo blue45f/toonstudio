@@ -29,6 +29,7 @@ import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { downscaleDataUrl, downscaleImageFile } from "../../canvas/studio-canvas-image-io";
 import {
@@ -200,7 +201,7 @@ export function StudioPhotoCharacterWizard({
           </p>
           <p className="max-w-sm text-xs leading-relaxed text-fg-3">
             {bt(
-              `"${savedSheet.name}"이(가) 캐릭터 목록에 들어갔어요. AI 코믹 디렉터에서 이 캐릭터를 골라 컷 프롬프트에 반영하면, 매 컷 같은 얼굴로 그려져요.`,
+              resolveJosa`"${savedSheet.name}"이(가) 캐릭터 목록에 들어갔어요. AI 코믹 디렉터에서 이 캐릭터를 골라 컷 프롬프트에 반영하면, 매 컷 같은 얼굴로 그려져요.`,
               `"${savedSheet.name}" is now in your character list. Pick it in the AI comic director to inject it into panel prompts so every panel draws the same face.`,
             )}
           </p>

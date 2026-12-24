@@ -51,7 +51,7 @@ describe("StudioPage user-action orchestration boundary", () => {
       "async function handleExportProjectArchive(",
     );
     expect(studioPageSource).toContain(
-      "return rasterExportOrchestration.handleCopyToClipboard();",
+      "return rasterExportOrchestration.handleCopyToClipboard(scope);",
     );
     expect(studioPageSource).toContain(
       "return projectArchiveOrchestration.handleImportProject(event);",

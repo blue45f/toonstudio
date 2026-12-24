@@ -428,6 +428,9 @@ describe("5. 아키텍처 대시보드 UI 인터랙션 · 순수 시맨틱 SVG �
     expect(screen.getByTestId("expansion-coverage-svg").getAttribute("data-address-bits")).toBe("32");
     expect(screen.getByTestId("risk-card-ios-safari-memory64").textContent).toContain("critical");
 
+    fireEvent.click(screen.getByTestId("platform-btn-galaxy-android"));
+    expect(screen.getByTestId("expansion-panel-status").textContent).toContain("대상 플랫폼을 Galaxy Android 쪽으로 전환해");
+
     fireEvent.click(screen.getByTestId("platform-btn-all-platform-safe"));
     expect(screen.getByTestId("expansion-coverage-svg").getAttribute("data-platform-id")).toBe("all-platform-safe");
   });

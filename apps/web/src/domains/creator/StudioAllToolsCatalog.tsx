@@ -13,9 +13,10 @@ import {
 import { useAllToolsCrossSurfaceMatches } from "./planning/studio-command-search-unavailability";
 import { STUDIO_CHROME_RAIL_TOOL_GROUPS } from "./workspace/chrome-ia-map";
 import type { StudioRailToolButtonProps } from "./workspace/chrome-tool-rail";
+import { railToolHint, railToolText } from "./workspace/rail-tool-text";
 import { matchesStudioRailToolQuery } from "./inspector/rail-tool-search";
-import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n, useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const QUICK_TOOL_ALIASES = [
   { query: "손떨림 보정", ko: "손떨림 보정", en: "Stabilizer" },
@@ -37,7 +38,7 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
   onPin: (id: StudioRailToolId, pinned: boolean) => void;
   onUsed: () => void;
 }) {
-  const t = useT(), bt = useBilingual("StudioAllToolsCatalog");
+  const t = useT(), bt = useBilingual("StudioAllToolsCatalog"), lang = useI18n((state) => state.lang);
   const [groupId, setGroupId] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const searching = query.trim().length > 0;
@@ -51,7 +52,7 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
 
   return <div className="space-y-2 max-md:pe-2 pointer-coarse:pe-2" data-studio-all-tools-direct="true">
     <label className="relative block"><Search size={16} aria-hidden className="absolute left-3 top-3.5 text-fg-2" />
-      <input type="search" aria-label="전체 도구 검색" value={query}
+      <input type="search" aria-label={bt("전체 도구 검색", "Search all tools")} value={query}
         placeholder={bt("이름 · 손떨림 보정 · 틈 닫기 · 원근 자 · 단축키", "Name · stabilizer · close gap · perspective · shortcut")} onChange={(event) => onQuery(event.currentTarget.value.slice(0, 80))}
         className="min-h-11 w-full rounded-lg border border-line bg-card pl-9 pr-3 text-sm text-fg focus-visible:outline-accent" />
     </label>
@@ -97,17 +98,18 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
         {ids.map((id) => {
           const definition = definitions[id];
           if (!definition) return null;
-          const label = studioRailToolLabel(id, t);
+          const label = railToolText(studioRailToolLabel(id, t), lang, t);
+          const unavailable = railToolText(definition.unavailableReason ?? "선택 항목과 편집 권한을 확인하세요.", lang, t);
           const isPinned = pinned.includes(id);
           const builtIn = fixed.includes(id);
           const shortcut = STUDIO_RAIL_TOOL_CATALOG.find((item) => item.id === id)?.defaultShortcut;
           const hint = definition.description
-            ? (definition.hintPreview
+            ? railToolHint(definition.hintPreview
               ? studioToolHintFromLabel(label, definition.description, shortcut, definition.hintPreview, definition.hintPreviewVariant as never)
-              : studioToolHintFromLabel(label, definition.description, shortcut))
+              : studioToolHintFromLabel(label, definition.description, shortcut), lang, t)
             : null;
           const toolBtn = (
-            <button type="button" aria-label={`${label} 사용`} aria-disabled={definition.disabled || undefined}
+            <button type="button" aria-label={formatI18nTemplate(bt("{tool} 사용", "Use {tool}"), { tool: label })} aria-disabled={definition.disabled || undefined}
               data-studio-catalog-tool-id={id} data-studio-hidden-tool-id={!isPinned ? id : undefined}
               aria-describedby={definition.disabled ? `${rootId}-${id}-reason` : undefined}
               onClick={(event) => { if (definition.disabled) return; definition.onClick?.(event); onUsed(); }}
@@ -115,7 +117,7 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
               className="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-2.5 text-left text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent">
               <StudioToolArtwork tool={studioRailArtwork[id]} className="studio-catalog-row-art mt-0.5" />
               <span className="min-w-0 flex-1"><span className="block">{label}</span>
-                {definition.disabled ? <span id={`${rootId}-${id}-reason`} className="mt-1 block text-xs leading-relaxed text-fg-2">{definition.unavailableReason ?? "선택 항목과 편집 권한을 확인하세요."}</span> : null}
+                {definition.disabled ? <span id={`${rootId}-${id}-reason`} className="mt-1 block text-xs leading-relaxed text-fg-2">{unavailable}</span> : null}
               </span>
               {shortcut ? <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-2">{shortcut}</kbd> : null}
             </button>
@@ -126,7 +128,7 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
                 <StudioToolHintTarget
                   hint={hint}
                   disabled={definition.disabled}
-                  unavailableReason={definition.unavailableReason}
+                  unavailableReason={definition.unavailableReason && unavailable}
                   preferredSide="right"
                   className="flex min-w-0 flex-1"
                 >

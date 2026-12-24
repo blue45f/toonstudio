@@ -159,7 +159,7 @@ export function auditStudioMannequinPose(
     for (const region of ground.contacts ?? []) {
       const height = regionHeight(region);
       if (height > tolerance) {
-        issues.push({ kind: "contact-missing", detail: `${region} 이(가) 바닥에서 ${(height * 100).toFixed(1)}cm` });
+        issues.push({ kind: "contact-missing", detail: `${region} 부위가 바닥에서 ${(height * 100).toFixed(1)}cm` });
       }
     }
   }

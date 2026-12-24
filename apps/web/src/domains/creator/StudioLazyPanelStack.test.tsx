@@ -208,7 +208,7 @@ describe("StudioLazyPanelStack", () => {
       setScrollPreviewOpen,
     });
     const stack = (epoch: number, open: boolean) => withRetainedBg3dHost(
-      <StudioLazyPanelStack {...props} scrollPreview={{ open, documentEpoch: epoch }} />,
+      <StudioLazyPanelStack {...props} scrollPreview={{ open, documentEpoch: epoch, theme: "soft" }} />,
     );
     const panel = () => {
       const latest = scrollPreviewProps.mock.lastCall?.[0];

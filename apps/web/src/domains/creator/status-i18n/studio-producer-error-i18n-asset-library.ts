@@ -17,6 +17,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 import type {
   StudioAssetLibraryFieldLabelCode,
@@ -31,17 +32,17 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(values, token) ? String(values[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(values, token) ? values[token] : undefined,
   );
 }
 
 registerI18nLocaleEntries("ko", {
   "studio.producerError.assetLibrary.quotaExceeded": "SQLite/OPFS 소재 {operation} 중 저장 공간이 부족해요.",
-  "studio.producerError.assetLibrary.operationFailed": "SQLite/OPFS 소재 {operation}를 완료하지 못했어요: {detail}",
-  "studio.producerError.assetLibrary.fieldMustBeString": "{label}은 문자열이어야 해요.",
+  "studio.producerError.assetLibrary.operationFailed": "SQLite/OPFS 소재 {operation}을(를) 완료하지 못했어요: {detail}",
+  "studio.producerError.assetLibrary.fieldMustBeString": "{label}은(는) 문자열이어야 해요.",
   "studio.producerError.assetLibrary.fieldLengthOrChars": "{label}의 길이 또는 문자가 허용 범위를 벗어났어요.",
-  "studio.producerError.assetLibrary.fieldMustBeStringOrNull": "{label}은 문자열 또는 null이어야 해요.",
+  "studio.producerError.assetLibrary.fieldMustBeStringOrNull": "{label}은(는) 문자열 또는 null이어야 해요.",
   "studio.producerError.assetLibrary.fieldLength": "{label}의 길이가 허용 범위를 벗어났어요.",
   "studio.producerError.assetLibrary.rightsInvalid": "소재 권리 메타데이터가 올바르지 않아요.",
   "studio.producerError.assetLibrary.rightsUnknownField": "소재 권리 메타데이터에 알 수 없는 필드가 있어요.",
@@ -235,10 +236,10 @@ const ASSET_LIBRARY_ERROR_KEYS: Readonly<Record<StudioAssetLibraryRepositoryErro
 /** subcode별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const ASSET_LIBRARY_ERROR_KO: Readonly<Record<StudioAssetLibraryRepositoryErrorSubcode, string>> = {
   quotaExceeded: "SQLite/OPFS 소재 {operation} 중 저장 공간이 부족해요.",
-  operationFailed: "SQLite/OPFS 소재 {operation}를 완료하지 못했어요: {detail}",
-  fieldMustBeString: "{label}은 문자열이어야 해요.",
+  operationFailed: "SQLite/OPFS 소재 {operation}을(를) 완료하지 못했어요: {detail}",
+  fieldMustBeString: "{label}은(는) 문자열이어야 해요.",
   fieldLengthOrChars: "{label}의 길이 또는 문자가 허용 범위를 벗어났어요.",
-  fieldMustBeStringOrNull: "{label}은 문자열 또는 null이어야 해요.",
+  fieldMustBeStringOrNull: "{label}은(는) 문자열 또는 null이어야 해요.",
   fieldLength: "{label}의 길이가 허용 범위를 벗어났어요.",
   rightsInvalid: "소재 권리 메타데이터가 올바르지 않아요.",
   rightsUnknownField: "소재 권리 메타데이터에 알 수 없는 필드가 있어요.",

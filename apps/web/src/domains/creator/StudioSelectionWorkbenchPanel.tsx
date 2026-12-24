@@ -1,6 +1,7 @@
 import { EXACT_SELECTION_MAX_AXIS, EXACT_SELECTION_MAX_PIXELS } from "./selection/studio-selection-exact-mask";
 import { StudioSelectionBorderDrawControls } from "./selection/StudioSelectionBorderDrawControls";
 import { StudioSelectionInnerFlashControls } from "./selection/StudioSelectionInnerFlashControls";
+import { StudioShrinkSelectionDetails } from "./selection/StudioShrinkSelectionDetails";
 import {
   FolderOpen,
   Layers,
@@ -39,7 +40,6 @@ import {
   readStudioSelectionSourceSize,
   selectOpaqueFromImageSource,
   selectSubjectFromImageSource,
-  studioSelectionSourceErrorMessage,
 } from "./selection/selection-source-browser";
 import {
   EMPTY_STUDIO_SAVED_SELECTION_LIBRARY,
@@ -52,11 +52,12 @@ import {
   type StudioSelectionStorage,
 } from "./workspace/saved-selections";
 import {
-  SELECTION_OPERATION_MODES,
   isSelectionUsable,
   type PixelSelection,
   type SelectionOperationMode,
 } from "./studio-selection-tools";
+import { selectionModeCopy } from "./selection/selection-tool-copy";
+import { causeText } from "./workspace/cause-text";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -64,12 +65,14 @@ import "./studio-panel-status-i18n";
 import "./status-i18n/studio-panel-status-i18n-r4cat5";
 
 import type { StudioSelectionBorderDrawHandler } from "./selection/useStudioSelectionBorderDraw";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioSelectionWorkbenchCommitIntent =
   | "select-opaque"
   | "select-subject"
   | "smooth"
   | "border"
+  | "shrink"
   | "restore-saved";
 
 export interface StudioSelectionWorkbenchPanelProps {
@@ -95,7 +98,7 @@ export interface StudioSelectionWorkbenchPanelProps {
   readonly drawColor?: string;
 }
 
-type SourceJob = "opaque" | "subject" | "border" | "border-draw" | "inner-flash" | "smooth" | null;
+type SourceJob = "opaque" | "subject" | "border" | "border-draw" | "inner-flash" | "shrink" | "smooth" | null;
 
 function browserStorage(explicit: StudioSelectionStorage | null | undefined): StudioSelectionStorage | null {
   if (explicit !== undefined) return explicit;
@@ -120,15 +123,17 @@ function makeSavedSelectionId(): string {
   return `selection-${Date.now().toString(36)}-${savedSelectionFallbackSequence.toString(36)}`;
 }
 
-function operationLabel(operation: SelectionOperationMode): string {
-  return SELECTION_OPERATION_MODES.find((candidate) => candidate.id === operation)?.label ?? "새 선택";
-}
+type Bilingual = (ko: string, en: string) => string;
 
-function selectionDescription(selection: PixelSelection): string {
-  if (selection.invert && selection.subpaths.length === 0) return "전체 이미지";
-  const count = selection.subpaths.length;
-  const feather = Math.round(selection.featherPx);
-  return `${count}개 영역 · 페더 ${feather}px${selection.invert ? " · 반전" : ""}`;
+const PLACEMENT_EN: Readonly<Record<StudioSelectionBorderPlacement, string>> = { inside: "Inside", center: "Center", outside: "Outside" };
+const SMOOTH_EN: Readonly<Record<PixelSelectionSmoothPresetId, string>> = { light: "Light", balanced: "Medium", strong: "Strong" };
+
+function selectionDescription(bt: Bilingual, selection: PixelSelection): string {
+  if (selection.invert && selection.subpaths.length === 0) return bt("전체 이미지", "The whole image");
+  const areas = formatI18nTemplate(bt("{count}개 영역 · 페더 {feather}px", "Areas: {count} · feather {feather}px"), {
+    count: selection.subpaths.length, feather: Math.round(selection.featherPx),
+  });
+  return selection.invert ? `${areas}${bt(" · 반전", " · inverted")}` : areas;
 }
 
 export function StudioSelectionWorkbenchPanel({
@@ -149,6 +154,8 @@ export function StudioSelectionWorkbenchPanel({
   onDrawBorder,
   drawColor,
 }: StudioSelectionWorkbenchPanelProps) {
+  const bt = useBilingual("studio.selectionWorkbench");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const t = useT();
   const nameInputId = useId();
   const thresholdInputId = useId();
@@ -160,12 +167,16 @@ export function StudioSelectionWorkbenchPanel({
     readStudioSavedSelectionLibrary(resolvedStorage, scopeKey)
   ));
   const library = onSaveSelections ? savedSelections ?? EMPTY_STUDIO_SAVED_SELECTION_LIBRARY : deviceLibrary;
-  const [name, setName] = useState("선택 1");
+  const [name, setName] = useState(() => bt("선택 1", "Selection 1"));
   const [subjectThreshold, setSubjectThreshold] = useState(
     STUDIO_SELECTION_SUBJECT_THRESHOLD_DEFAULT,
   );
   const [sourceJob, setSourceJob] = useState<SourceJob>(null);
-  const [status, setStatus] = useState("");
+  const [status, showStatus] = useState<{ readonly text: string; readonly warn: boolean }>({ text: "", warn: false });
+  /** 하지 못한 일은 `warn`으로 알려 경고 색으로 보여 준다. */
+  const setStatus = (text: string, warn = false) => showStatus({ text, warn });
+  const placementName = (id: StudioSelectionBorderPlacement) => bt(STUDIO_SELECTION_BORDER_PLACEMENTS.find((item) => item.id === id)?.label ?? id, PLACEMENT_EN[id]);
+  const failed = (error: unknown) => setStatus(causeText(error, bt("선택 영역을 만들지 못했어요.", "The selection couldn't be made. Try again, or make the image smaller.")), true);
   const abortRef = useRef<AbortController | null>(null);
   const smoothGenerationRef = useRef(0);
 
@@ -203,7 +214,7 @@ export function StudioSelectionWorkbenchPanel({
   const selectionReady = isSelectionUsable(selection);
   const sourceDisabled = busy || sourceJob !== null || !imageSource;
   const smoothDisabled = busy || sourceJob !== null || !canSmoothPixelSelection(selection);
-  const selectedOperationLabel = operationLabel(operation);
+  const selectedOperationLabel = selectionModeCopy(bt, operation).name;
   const borderGeometryValid = [displayWidth, displayHeight].every((value) => Number.isFinite(value) && value > 0 && value <= EXACT_SELECTION_MAX_AXIS)
     && Math.ceil(displayWidth) * Math.ceil(displayHeight) <= EXACT_SELECTION_MAX_PIXELS;
   const borderRaster = borderGeometryValid
@@ -239,10 +250,10 @@ export function StudioSelectionWorkbenchPanel({
       if (controller.signal.aborted || abortRef.current !== controller) return;
       onCommitSelection(result.selection, "border");
       setStatus(result.selection
-        ? `${STUDIO_SELECTION_BORDER_PLACEMENTS.find((item) => item.id === borderPlacement)?.label} 테두리 ${effectiveBorderWidth}px를 선택했어요. 선택 실행 취소로 되돌릴 수 있어요.`
-        : t("studio.panelStatus.selectionWorkbench.borderEmpty", "이미지 안에 남는 테두리 영역이 없어요. 선택 실행 취소로 복원할 수 있어요."));
+        ? say("{placement} 테두리 {width}px를 선택했어요. 선택 실행 취소로 되돌릴 수 있어요.", "Selected a border: {placement}, {width}px. Undo selection brings back the old one.", { placement: placementName(borderPlacement), width: effectiveBorderWidth })
+        : t("studio.panelStatus.selectionWorkbench.borderEmpty", "이미지 안에 남는 테두리 영역이 없어요. 선택 실행 취소로 복원할 수 있어요."), !result.selection);
     } catch (error) {
-      if (!controller.signal.aborted) setStatus(studioSelectionSourceErrorMessage(error));
+      if (!controller.signal.aborted) failed(error);
     } finally {
       session.dispose();
       if (abortRef.current === controller) {
@@ -276,7 +287,7 @@ export function StudioSelectionWorkbenchPanel({
         });
         if (controller.signal.aborted || abortRef.current !== controller) return;
         onCommitSelection(next, "select-opaque");
-        setStatus(next ? `레이어 불투명도를 ‘${selectedOperationLabel}’ 방식으로 적용했어요.` : "선택 영역이 비었어요.");
+        setStatus(next ? say("레이어 불투명도를 ‘{mode}’ 방식으로 적용했어요.", "Applied the layer's opacity as “{mode}”.", { mode: selectedOperationLabel }) : bt("선택 영역이 비었어요.", "Nothing is selected."), !next);
       } else {
         const result = await selectSubjectFromImageSource({
           src: imageSource,
@@ -300,12 +311,13 @@ export function StudioSelectionWorkbenchPanel({
               { delegate: result.receipt.activeDelegate, transparency },
               "AI 피사체 선택 완료 · {delegate} · {transparency} · 이미지 업로드 없음",
             )
-            : "피사체 선택 결과가 비었어요.",
+            : bt("피사체 선택 결과가 비었어요.", "No subject was found."),
+          !result.selection || !result.sourceTransparencyApplied,
         );
       }
     } catch (error) {
       if ((error as { name?: string } | null)?.name !== "AbortError") {
-        setStatus(studioSelectionSourceErrorMessage(error));
+        failed(error);
       }
     } finally {
       if (abortRef.current === controller) {
@@ -328,10 +340,10 @@ export function StudioSelectionWorkbenchPanel({
       if (smoothGenerationRef.current !== generation) return;
       const next = smoothPixelSelection(selection, preset);
       onCommitSelection(next, "smooth");
-      setStatus(`선택 경계를 ‘${preset.label}’ 강도로 다듬었어요.`);
+      setStatus(say("선택 경계를 ‘{strength}’ 강도로 다듬었어요.", "Smoothed the edge: {strength}.", { strength: bt(preset.label, SMOOTH_EN[preset.id]) }));
     } catch {
       if (smoothGenerationRef.current === generation) {
-        setStatus(t("studio.panelStatus.selectionWorkbench.refinementLoadFailed", "선택 경계 정제기를 불러오지 못했어요. 다시 시도해 주세요."));
+        setStatus(t("studio.panelStatus.selectionWorkbench.refinementLoadFailed", "선택 경계 정제기를 불러오지 못했어요. 다시 시도해 주세요."), true);
       }
     } finally {
       if (smoothGenerationRef.current === generation) setSourceJob(null);
@@ -345,12 +357,12 @@ export function StudioSelectionWorkbenchPanel({
         setStatus(successMessage);
         return true;
       } catch {
-        setStatus(t("studio.panelStatus.selectionWorkbench.saveToWorkFailed", "작품에 선택을 저장하지 못했어요. 기존 저장 선택을 유지했어요."));
+        setStatus(t("studio.panelStatus.selectionWorkbench.saveToWorkFailed", "작품에 선택을 저장하지 못했어요. 기존 저장 선택을 유지했어요."), true);
         return false;
       }
     }
     if (!writeStudioSavedSelectionLibrary(resolvedStorage, scopeKey, next)) {
-      setStatus(t("studio.panelStatus.selectionWorkbench.saveStorageUnavailable", "브라우저 저장소를 사용할 수 없어 선택을 저장하지 못했어요."));
+      setStatus(t("studio.panelStatus.selectionWorkbench.saveStorageUnavailable", "브라우저 저장소를 사용할 수 없어 선택을 저장하지 못했어요."), true);
       return false;
     }
     setLibrary(next);
@@ -371,15 +383,11 @@ export function StudioSelectionWorkbenchPanel({
       if (!saved) {
         throw new Error(t("studio.panelStatus.selectionWorkbench.saveListAddFailed", "새 선택을 저장 목록에 추가하지 못했어요."));
       }
-      if (persistLibrary(next, `“${saved.name}” 선택을 이 기기에 저장했어요.`)) {
-        setName(`선택 ${next.items.length + 1}`);
+      if (persistLibrary(next, say("“{name}” 선택을 이 기기에 저장했어요.", "Saved “{name}” on this device.", { name: saved.name }))) {
+        setName(say("선택 {number}", "Selection {number}", { number: next.items.length + 1 }));
       }
     } catch (error) {
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : t("studio.panelStatus.selectionWorkbench.saveFailed", "선택을 저장하지 못했어요."),
-      );
+      setStatus(causeText(error, t("studio.panelStatus.selectionWorkbench.saveFailed", "선택을 저장하지 못했어요.")), true);
     }
   };
 
@@ -393,10 +401,10 @@ export function StudioSelectionWorkbenchPanel({
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-semibold text-fg">
             <Wand2 className="size-3.5" aria-hidden="true" />
-            선택 작업대
+            {bt("선택 작업대", "Selection workbench")}
           </h4>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            레이어 픽셀과 로컬 AI로 영역을 만들고, 경계를 다듬은 뒤 이름을 붙여 다시 불러와요.
+            {bt("레이어 픽셀과 로컬 AI로 영역을 만들고, 경계를 다듬은 뒤 이름을 붙여 다시 불러와요.", "Make a selection from the layer's pixels or on-device AI, smooth its edge, and save it by name.")}
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
@@ -406,8 +414,8 @@ export function StudioSelectionWorkbenchPanel({
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-fg-2">선택 소스</span>
-          <span className="text-xs text-fg-3">불투명도는 원본 픽셀 · 원본 비파괴</span>
+          <span className="text-xs font-semibold text-fg-2">{bt("선택 소스", "Select from")}</span>
+          <span className="text-xs text-fg-3">{bt("불투명도는 원본 픽셀 · 원본 비파괴", "Reads the original pixels · keeps them")}</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -418,12 +426,12 @@ export function StudioSelectionWorkbenchPanel({
             )}
             disabled={sourceDisabled}
             onClick={() => void runSourceSelection("opaque")}
-            aria-label="레이어 불투명도로 픽셀 선택"
+            aria-label={bt("레이어 불투명도로 픽셀 선택", "Select pixels by the layer's opacity")}
           >
             {sourceJob === "opaque"
               ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
               : <Layers className="size-3.5" aria-hidden="true" />}
-            불투명도
+            {bt("불투명도", "Opacity")}
           </button>
           <button
             type="button"
@@ -433,16 +441,16 @@ export function StudioSelectionWorkbenchPanel({
             )}
             disabled={sourceDisabled}
             onClick={() => void runSourceSelection("subject")}
-            aria-label="로컬 AI로 주요 피사체 선택"
+            aria-label={bt("로컬 AI로 주요 피사체 선택", "Select the main subject with on-device AI")}
           >
             {sourceJob === "subject"
               ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
               : <Compass className="size-3.5" aria-hidden="true" />}
-            AI 피사체
+            {bt("AI 피사체", "AI subject")}
           </button>
         </div>
         <label htmlFor={thresholdInputId} className="grid grid-cols-[1fr_auto] items-center gap-x-2 text-xs text-fg-3">
-          <span>피사체 경계 기준</span>
+          <span>{bt("피사체 경계 기준", "Subject edge threshold")}</span>
           <output htmlFor={thresholdInputId} className="tabular-nums text-fg-2">
             {Math.round(subjectThreshold * 100)}%
           </output>
@@ -460,33 +468,44 @@ export function StudioSelectionWorkbenchPanel({
         </label>
         {!imageSource ? (
           <p className="text-xs leading-relaxed text-warning">
-            검증된 이미지 픽셀을 준비한 뒤에 선택 소스를 쓸 수 있어요.
+            {bt("검증된 이미지 픽셀을 준비한 뒤에 선택 소스를 쓸 수 있어요.", "You can use these once the image has loaded.")}
           </p>
         ) : null}
       </div>
 
+      <StudioShrinkSelectionDetails
+        selection={selectionReady ? selection : null}
+        imageSource={imageSource}
+        flipX={flipX}
+        flipY={flipY}
+        disabled={busy || sourceJob !== null}
+        onShrink={(next) => onCommitSelection(next, "shrink")}
+        onRunningChange={(shrinking) => setSourceJob(shrinking ? "shrink" : null)}
+        onStatus={setStatus}
+      />
+
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5" data-studio-selection-border="true">
-        <span className="text-xs font-semibold text-fg-2">테두리 선택</span>
+        <span className="text-xs font-semibold text-fg-2">{bt("테두리 선택", "Select the border")}</span>
         <p className="text-xs leading-relaxed text-fg-3">
-          선택의 안쪽을 비우고 윤곽만 남겨요. 구멍과 떨어진 영역의 경계에도 적용돼요.
+          {bt("선택의 안쪽을 비우고 윤곽만 남겨요. 구멍과 떨어진 영역의 경계에도 적용돼요.", "Empties the inside and keeps only the outline, including holes and separate areas.")}
         </p>
-        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="선택 테두리 위치">
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={bt("선택 테두리 위치", "Border position")}>
           {STUDIO_SELECTION_BORDER_PLACEMENTS.map((placement) => (
             <button
               key={placement.id}
               type="button"
               className="min-h-8 rounded-md border border-line bg-card px-1.5 text-xs font-medium text-fg-2 aria-pressed:border-accent/60 aria-pressed:bg-accent/10 disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
-              aria-label={`선택 테두리 ${placement.label}`}
+              aria-label={say("선택 테두리 {placement}", "Border: {placement}", { placement: placementName(placement.id) })}
               aria-pressed={borderPlacement === placement.id}
               disabled={busy || sourceJob !== null}
               onClick={() => setBorderPlacement(placement.id)}
             >
-              {placement.label}
+              {placementName(placement.id)}
             </button>
           ))}
         </div>
         <label htmlFor={borderWidthInputId} className="flex items-center justify-between gap-2 text-xs text-fg-3">
-          <span>테두리 두께 (px)</span>
+          <span>{bt("테두리 두께 (px)", "Border width (px)")}</span>
           <input
             id={borderWidthInputId}
             type="number"
@@ -507,19 +526,19 @@ export function StudioSelectionWorkbenchPanel({
           className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
           disabled={borderDisabled}
           onClick={() => void runBorderSelection()}
-          aria-label="선택 영역을 테두리로 바꾸기"
+          aria-label={bt("선택 영역을 테두리로 바꾸기", "Turn the selection into a border")}
         >
           {sourceJob === "border"
             ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             : <SquareDashed className="size-3.5" aria-hidden="true" />}
-          테두리 선택 적용
+          {bt("테두리 선택 적용", "Select the border")}
         </button>
         <p className="text-xs leading-relaxed text-fg-3">
           {!borderGeometryValid
-            ? "이미지의 너비와 높이를 정한 뒤 테두리를 선택할 수 있어요."
+            ? bt("이미지의 너비와 높이를 정한 뒤 테두리를 선택할 수 있어요.", "Set the image's width and height first.")
             : borderRaster.minimumWidthPx > STUDIO_SELECTION_BORDER_MAX_WIDTH_PX
               ? t("studio.panelStatus.selectionWorkbench.borderTooLarge", "이미지가 너무 커서 테두리를 계산할 수 없어요. 표시 크기를 줄여 주세요.")
-              : "원본 픽셀 경계로 계산 · 최소 1px · 현재 페더 유지"}
+              : bt("원본 픽셀 경계로 계산 · 최소 1px · 현재 페더 유지", "Follows the original pixels · at least 1px · keeps the feather")}
         </p>
         {onDrawBorder && drawColor ? (
           <StudioSelectionBorderDrawControls
@@ -550,8 +569,8 @@ export function StudioSelectionWorkbenchPanel({
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-fg-2">경계 스무딩</span>
-          <span className="text-xs text-fg-3">면적·중심 보존</span>
+          <span className="text-xs font-semibold text-fg-2">{bt("경계 스무딩", "Smooth the edge")}</span>
+          <span className="text-xs text-fg-3">{bt("면적·중심 보존", "Keeps size and center")}</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {PIXEL_SELECTION_SMOOTH_PRESETS.map((preset) => (
@@ -561,34 +580,34 @@ export function StudioSelectionWorkbenchPanel({
               className="min-h-8 rounded-md border border-line bg-card px-1.5 text-xs font-medium text-fg-2 transition hover:border-accent/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
               disabled={smoothDisabled}
               onClick={() => { void applySmoothPreset(preset.id); }}
-              aria-label={`선택 경계 ${preset.label} 스무딩`}
+              aria-label={say("선택 경계 {strength} 스무딩", "Smooth the edge: {strength}", { strength: bt(preset.label, SMOOTH_EN[preset.id]) })}
             >
-              {preset.label}
+              {bt(preset.label, SMOOTH_EN[preset.id])}
             </button>
           ))}
         </div>
         {!canSmoothPixelSelection(selection) ? (
           <p className="text-xs leading-relaxed text-fg-3">
-            자유형 선택 경계나 점이 충분한 선택 경계에서 쓸 수 있어요.
+            {bt("자유형 선택 경계나 점이 충분한 선택 경계에서 쓸 수 있어요.", "Works on freehand selections and edges with enough points.")}
           </p>
         ) : null}
       </div>
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-fg-2">저장된 선택</span>
-          <span className="text-xs text-fg-3">이 이미지 · {onSaveSelections ? "이 작품" : "이 기기"} · {library.items.length}개</span>
+          <span className="text-xs font-semibold text-fg-2">{bt("저장된 선택", "Saved selections")}</span>
+          <span className="text-xs text-fg-3">{say("이 이미지 · {place} · {count}개", "This image · {place} · {count}", { place: onSaveSelections ? bt("이 작품", "in the project") : bt("이 기기", "on this device"), count: library.items.length })}</span>
         </div>
         {onSaveSelections && savedSelections === undefined && deviceLibrary.items.length > 0 ? (
           <button type="button" className="min-h-9 rounded-md border border-line px-2 text-xs pointer-coarse:min-h-11"
             disabled={busy || sourceJob !== null}
-            onClick={() => persistLibrary(deviceLibrary, "이 기기에 저장한 선택을 작품으로 가져왔어요.")}
+            onClick={() => persistLibrary(deviceLibrary, bt("이 기기에 저장한 선택을 작품으로 가져왔어요.", "Moved the selections saved on this device into the project."))}
           >
-            이 기기 선택 {deviceLibrary.items.length}개 작품에 가져오기
+            {say("이 기기 선택 {count}개 작품에 가져오기", "Move {count} from this device to the project", { count: deviceLibrary.items.length })}
           </button>
         ) : null}
         <div className="flex gap-1.5">
-          <label htmlFor={nameInputId} className="sr-only">저장할 선택 이름</label>
+          <label htmlFor={nameInputId} className="sr-only">{bt("저장할 선택 이름", "Name of the selection to save")}</label>
           <input
             id={nameInputId}
             className="min-w-0 flex-1 rounded-md border border-line bg-bg px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
@@ -602,21 +621,21 @@ export function StudioSelectionWorkbenchPanel({
                 saveCurrentSelection();
               }
             }}
-            placeholder="선택 이름"
+            placeholder={bt("선택 이름", "Selection name")}
           />
           <button
             type="button"
             className="inline-flex min-h-8 items-center gap-1 rounded-md border border-accent/35 bg-accent/10 px-2 text-xs font-semibold text-fg transition hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
             disabled={busy || !selectionReady || name.trim().length === 0}
             onClick={saveCurrentSelection}
-            aria-label="현재 픽셀 선택 저장"
+            aria-label={bt("현재 픽셀 선택 저장", "Save the current selection")}
           >
             <Save className="size-3.5" aria-hidden="true" />
-            저장
+            {bt("저장", "Save")}
           </button>
         </div>
         {library.items.length > 0 ? (
-          <ul className="max-h-40 space-y-1 overflow-y-auto pr-0.5" aria-label="저장된 픽셀 선택 목록">
+          <ul className="max-h-40 space-y-1 overflow-y-auto pr-0.5" aria-label={bt("저장된 픽셀 선택 목록", "Saved selections")}>
             {library.items.map((item) => (
               <li key={item.id} className="flex items-center gap-1.5 rounded-md border border-line/70 bg-card/60 p-1.5">
                 <button
@@ -625,7 +644,7 @@ export function StudioSelectionWorkbenchPanel({
                   disabled={busy || sourceJob !== null}
                   onClick={() => {
                     onCommitSelection(item.selection, "restore-saved");
-                    setStatus(`“${item.name}” 선택을 불러왔어요.`);
+                    setStatus(say("“{name}” 선택을 불러왔어요.", "Loaded “{name}”.", { name: item.name }));
                   }}
                   aria-label={t(
                     "studio.panelStatus.selectionWorkbench.restoreSelectionAria",
@@ -638,7 +657,7 @@ export function StudioSelectionWorkbenchPanel({
                     <span className="truncate">{item.name}</span>
                   </span>
                   <span className="mt-0.5 block truncate pl-5 text-xs text-fg-3">
-                    {selectionDescription(item.selection)}
+                    {selectionDescription(bt, item.selection)}
                   </span>
                 </button>
                 <button
@@ -647,9 +666,9 @@ export function StudioSelectionWorkbenchPanel({
                   disabled={busy || sourceJob !== null}
                   onClick={() => {
                     const next = removeStudioSavedSelection(library, item.id);
-                    persistLibrary(next, `“${item.name}” 저장 선택을 삭제했어요.`);
+                    persistLibrary(next, say("“{name}” 저장 선택을 삭제했어요.", "Deleted the saved selection “{name}”.", { name: item.name }));
                   }}
-                  aria-label={`${item.name} 저장 선택 삭제`}
+                  aria-label={say("{name} 저장 선택 삭제", "Delete the saved selection {name}", { name: item.name })}
                 >
                   <Trash2 className="size-3.5" aria-hidden="true" />
                 </button>
@@ -666,12 +685,12 @@ export function StudioSelectionWorkbenchPanel({
       <p
         className={cn(
           "min-h-4 text-xs leading-relaxed",
-          status.includes("못") || status.includes("없") ? "text-warning" : "text-fg-3",
+          status.warn ? "text-warning" : "text-fg-3",
         )}
         role="status"
         aria-live="polite"
       >
-        {status}
+        {status.text}
       </p>
     </section>
   );

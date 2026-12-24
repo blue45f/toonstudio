@@ -15,7 +15,7 @@ describe("약어·기술 용어 풀네임 설명", () => {
   });
 
   it("WebGPU 언급에 <abbr>로 풀네임·한글 설명을 단다", () => {
-    expect(onnxSource).toContain('<abbr title="WebGPU: 브라우저에서 그래픽카드(GPU)를 직접 쓰는 웹 표준 기술');
+    expect(onnxSource).toContain('<abbr title={bt("WebGPU: 브라우저에서 그래픽카드(GPU)를 직접 쓰는 웹 표준 기술');
     expect(onnxSource).toContain(">WebGPU</abbr>");
   });
 

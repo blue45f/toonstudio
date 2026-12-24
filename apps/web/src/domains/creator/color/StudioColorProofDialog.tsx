@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { translateNow, useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "../studio-brush-canvas-status-i18n";
 import { createPortal } from "react-dom";
+import { countVisibleStudioDrafts } from "../export/studio-draft-export";
 import { downloadBlob } from "../export/studio-export";
+import { useStudioDraftExportChoice } from "../export/use-studio-draft-export";
 import { studioPageToCrdtPage } from "../live/studio-crdt-page-payload";
 import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { importStudioColorProofProfile, loadStudioColorProofProfile, transformStudioColorProofPixels, type StudioRgbIccTransform } from "./studio-rgb-icc-transform";
@@ -30,6 +33,9 @@ function PixelPreview({ pixels, width, height }: { pixels: Uint8ClampedArray; wi
 
 export default function StudioColorProofDialog({ host, onClose }: { host: StudioColorProofHost; onClose: () => void }) {
   const t = useT();
+  const bt = useBilingual("studio.draftExport");
+  const drafts = countVisibleStudioDrafts([host.page]);
+  const leavesDraftsOut = useStudioDraftExportChoice() === "exclude";
   const [authorized, setAuthorized] = useState(false);
   const [transform, setTransform] = useState<StudioRgbIccTransform | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -139,6 +145,13 @@ export default function StudioColorProofDialog({ host, onClose }: { host: Studio
       {stale ? <p role="status" className="mt-2 text-sm">원고가 변경됐어요. 소프트 프루프를 새로 만들어 주세요.</p> : null}
       {error ? <p role="alert" className="mt-2 text-sm text-bad">{error}</p> : null}
       {busy ? <p role="status" className="mt-2 text-sm">색상 계산 중…</p> : null}
+      {drafts > 0 ? (
+        <p className="mt-2 text-sm text-fg-2 [word-break:keep-all]">
+          {formatI18nTemplate(leavesDraftsOut
+            ? bt("보이는 밑그림 {count}개는 고른 대로 빼고 보여 주고, 파일에도 담지 않아요.", "Visible drafts ({count}) are left out here and in the file, as you chose.")
+            : bt("보이는 밑그림 {count}개도 파일에 담겨요. 내보내기 창에서 «밑그림 빼기»를 고르면 빠져요.", "Visible drafts ({count}) go into the file too. Choose “Leave out” in the export window to drop them."), { count: drafts })}
+        </p>
+      ) : null}
       <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" className={CONTROL} disabled={busy || !preview || stale} onClick={() => void operation(async signal => {
         if (!preview || hostRef.current.getCurrentPage() !== preview.source) throw new Error("최신 페이지를 다시 확인해 주세요.");
         const blob = await encodeStudioColorProofPng({ rgba: preview.target, width: preview.width, height: preview.height, profileBytes: preview.transform.bytes, signal });

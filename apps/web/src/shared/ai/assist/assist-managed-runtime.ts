@@ -16,7 +16,8 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 import { api, isAppApiError, isHttpError } from "@/platform/api";
 
-import { UserAiTransportError } from "../user-ai-transport-error";
+import { isGenerativeAiOffError } from "../generative-ai-switch";
+import { UserAiTransportError, userAiTurnedOffError } from "../user-ai-transport-error";
 
 import { describeSchemaIssues, extractJsonCandidates } from "./assist-json";
 import { managedAssistModelLabel } from "./assist-route";
@@ -183,6 +184,7 @@ const AMBIGUOUS_MESSAGE = "이 AI 작업은 공급자 처리 여부를 확인 �
 /** 서버 오류를 기존 보조 기능 오류 모델로 바꾼다. 코드에 따라 화면이 로그인·설정 안내를 고른다. */
 export function mapManagedAssistError(error: unknown, signal?: AbortSignal): Error {
   if (error instanceof UserAiTransportError) return error;
+  if (isGenerativeAiOffError(error)) return userAiTurnedOffError();
   if (signal?.aborted || (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"))) {
     return new Error(CANCELLED_MESSAGE, { cause: error });
   }
@@ -358,7 +360,7 @@ export async function runManagedAssistParse<Schema extends z.ZodType>(
       ],
     });
   } catch (error) {
-    if (options.signal?.aborted || (error instanceof UserAiTransportError && error.code === "outcome-unknown")) throw error;
+    if (options.signal?.aborted || (error instanceof UserAiTransportError && (error.code === "outcome-unknown" || error.code === "turned-off"))) throw error;
     // 복구 요청이 막혀도(한도·서버 형식 검사) 사용자에게는 처음 답의 형식 문제를 알린다.
     throw new UserAiTransportError("http-error", FORMAT_ERROR_MESSAGE, 200);
   }

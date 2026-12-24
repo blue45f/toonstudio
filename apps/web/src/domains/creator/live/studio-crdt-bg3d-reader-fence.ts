@@ -128,11 +128,11 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
   const candidateAuthoring = authoringReaders(host.doc).length > 0 || host.doc.store.pendingStructs !== null
     || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
     || incomingItems.some((item) => item instanceof Y.Item && (
-      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath|printFrames)$/.test(item.parentSub ?? "")
-      || item.parentSub === "unset:printFrames"
+      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath|grade|printFrames)$/.test(item.parentSub ?? "")
+      || item.parentSub === "unset:grade" || item.parentSub === "unset:printFrames" || item.parentSub === "fillRule"
       || (item.parentSub === "base:drawingAssist" || item.parentSub === "prop:drawingAssist" || item.parentSub === null)
         && item.content.getContent().some(studioDrawingAssistRequiresPrintGuide)
-      || item.parentSub === null && item.content.getContent().some(isStudioPrintFrames)
+      || item.parentSub === null && item.content.getContent().some(value => value === "evenodd" || isStudioPrintFrames(value))
       || studioCrdtLetteringReader(item.parentSub) !== null
       || item.parentSub === null && item.content.getContent().some((value) => value !== null
         && typeof value === "object" && ("generatorVersion" in value || "vertices" in value))));

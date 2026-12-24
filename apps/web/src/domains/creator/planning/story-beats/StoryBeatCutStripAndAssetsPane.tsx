@@ -69,6 +69,8 @@ import { StoryContiPerspectivesReviewCard } from "./StorySceneVisualPromptCard";
 import { StoryCutCardItem } from "./StoryCutCardItem";
 import { StoryEpisodeShotVarietyToolbar } from "./StoryEpisodeShotVarietyToolbar";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface PlotrCutStripAndAssetsPaneProps {
   readonly document: PlotrDocumentState;
   readonly expertMode: boolean;
@@ -206,7 +208,7 @@ function ProjectCutStripAndAssetsPane({
   const handleChangeCutFraming = (cutId: string, framing: PlotrCameraFramingId) => {
     onUpdateDocument(
       (prev) => ({ ...prev, cuts: applyCutFramingPreset(prev.cuts, cutId, framing) }),
-      `카메라 구도를 '${PLOTR_CAMERA_FRAMING_PRESETS[framing].labelKo}'으로 바로 전환했어요.`,
+      resolveJosa`카메라 구도를 '${PLOTR_CAMERA_FRAMING_PRESETS[framing].labelKo}'(으)로 바로 전환했어요.`,
     );
   };
 

@@ -14,8 +14,9 @@
  * 사용자가 대화상자에서 "이번 한 번만"을 직접 고른 요청(`budgetOverride`)만 이 판정을 건너뛴다. 기존 OpenAI 호환 호출자(채팅·멘토 등)는
  * 이 선택지를 받을 화면이 없어 한도 설정에서 올리거나 지워야 한다.
  */
+import { isGenerativeAiOn } from "../generative-ai-switch";
 import { getUserAiSnapshot } from "../user-ai-store";
-import { UserAiTransportError } from "../user-ai-transport-error";
+import { UserAiTransportError, userAiTurnedOffError } from "../user-ai-transport-error";
 
 import {
   assistMessageText,
@@ -92,6 +93,7 @@ async function runAccounted<T>(
   options: AssistCallOptions,
   call: (runtimeOptions: AssistRuntimeOptions) => Promise<T>,
 ): Promise<T> {
+  if (!isGenerativeAiOn()) throw userAiTurnedOffError();
   const capUsd = options.capUsd ?? null;
   if (!options.budgetOverride) assertAssistBudgetAllows(capUsd);
   const ticket = beginAssistRequest(capUsd);

@@ -12,6 +12,7 @@ import {
 import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 
 export function StudioInspectorUnselectedImageTools({
@@ -21,6 +22,7 @@ export function StudioInspectorUnselectedImageTools({
   model: StudioInspectorAsideModel;
   tabA11y: StudioInspectorTabA11y;
 }) {
+  const bt = useBilingual("studio.imageTools");
   const t = useT();
   const {
     activatePixelSelectionToolFromInspector,
@@ -72,7 +74,7 @@ export function StudioInspectorUnselectedImageTools({
             <div
               id={tabA11y.imagePanels.unselected}
               role="tabpanel"
-              aria-label="전문 픽셀 도구"
+              aria-label={bt("전문 픽셀 도구", "Pixel tools")}
               aria-labelledby={tabA11y.imageTabs[inspectorLayout.image]}
               className="space-y-3 rounded-xl border border-line bg-panel/40 p-3"
             >
@@ -83,10 +85,10 @@ export function StudioInspectorUnselectedImageTools({
                     tabIndex={-1}
                     className="rounded-sm text-xs font-bold text-fg focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-accent"
                   >
-                    이미지 편집 대상 준비
+                    {bt("이미지 편집 대상 준비", "Get an image ready to edit")}
                   </p>
                   <p className="mt-0.5 text-xs leading-snug text-fg-3">
-                    이미지 레이어를 선택하거나 페이지 합성본을 만든 뒤 도구를 실행하세요.
+                    {bt("이미지 레이어를 선택하거나 페이지 합성본을 만든 뒤 도구를 실행하세요.", "Select an image layer or make a copy of the page, then use a tool.")}
                   </p>
                 </div>
                 <button
@@ -94,7 +96,7 @@ export function StudioInspectorUnselectedImageTools({
                   onClick={() => setUnselectedImageToolsVisible(false)}
                   className="min-h-9 shrink-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
                 >
-                  시작 안내
+                  {bt("시작 안내", "Getting started")}
                 </button>
               </div>
               {shouldMountImageInspectorTab("quick") ? (

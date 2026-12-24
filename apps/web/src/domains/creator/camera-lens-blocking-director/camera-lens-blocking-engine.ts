@@ -23,6 +23,8 @@ import type {
   Vec3,
 } from "./types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const FULL_FRAME_SENSOR_WIDTH_MM = 36;
 export const FULL_FRAME_SENSOR_HEIGHT_MM = 24;
 export const CINEMA_FOCAL_LENGTHS: readonly CinemaFocalLengthMm[] = [24, 35, 50, 85, 135];
@@ -332,7 +334,7 @@ export function analyzeCameraBlocking(input: {
     ) {
       axisCrossedFromCutNumber = prevCut?.cutNumber ?? 1;
       const suggestedMirrorPosition = mirrorCameraAcrossAxis(lineOfAction, cut.cameraPosition);
-      const msg = `컷 ${cut.cutNumber}(${cut.labelKo})가 180° 액션 라인을 넘어 반대 반평면(${axisSide})으로 이탈했어요.`;
+      const msg = resolveJosa`컷 ${cut.cutNumber}(${cut.labelKo})이(가) 180° 액션 라인을 넘어 반대 반평면(${axisSide})으로 이탈했어요.`;
       warningsKo.push(msg);
       violations.push({
         id: `axis-${cut.id}`,

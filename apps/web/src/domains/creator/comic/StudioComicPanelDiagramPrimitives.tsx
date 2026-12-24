@@ -12,6 +12,8 @@ import {
 import type { StudioWebtoonCutAlignMode } from "../canvas/studio-frame-cut-production";
 import type { FocusLinesEl, FrameEl, SpeedLinesEl } from "../studio-element-model";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioComicEffectPreviewDiagramProps {
   readonly selected: FocusLinesEl | SpeedLinesEl | FrameEl;
   readonly panelGutter: number;
@@ -43,6 +45,8 @@ export function StudioComicEffectPreviewDiagram({
   panelGutter,
   panelSplitRatio,
 }: StudioComicEffectPreviewDiagramProps) {
+  const bt = useBilingual("studio.comicPreview");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   if (selected.type === "focusLines") {
     const lineCount = selected.lineCount ?? 80;
     const innerPx = selected.innerRadius ?? 100;
@@ -57,16 +61,16 @@ export function StudioComicEffectPreviewDiagram({
         <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-fg-2">
           <span className="inline-flex items-center gap-1.5 font-semibold text-fg [word-break:keep-all]">
             <Zap className="size-3.5 text-accent" aria-hidden="true" />
-            <span>방사형 집중선 밀도</span>
+            <span>{bt("방사형 집중선 밀도", "Focus line density")}</span>
           </span>
           <span className="tabular-nums text-[11px] text-fg-2">
-            {lineCount}선 · 반경 {innerPx}px
+            {say("{count}선 · 반경 {radius}px", "{count} lines · radius {radius}px", { count: lineCount, radius: innerPx })}
           </span>
         </div>
         <svg
           viewBox="0 0 200 64"
           role="img"
-          aria-label={`집중선 ${lineCount}개, 내부 반경 ${innerPx}픽셀 미리보기`}
+          aria-label={say("집중선 {count}개, 내부 반경 {radius}픽셀 미리보기", "Preview of {count} focus lines, inner radius {radius} pixels", { count: lineCount, radius: innerPx })}
           className="h-14 w-full rounded border border-line/60 bg-panel"
         >
           {rays.map((ray) => (
@@ -91,16 +95,18 @@ export function StudioComicEffectPreviewDiagram({
         <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-fg-2">
           <span className="inline-flex items-center gap-1.5 font-semibold text-fg [word-break:keep-all]">
             <Wind className="size-3.5 text-cool" aria-hidden="true" />
-            <span>{direction === "vertical" ? "세로 낙하 속도선" : "가로 질주 속도선"}</span>
+            <span>{direction === "vertical" ? bt("세로 낙하 속도선", "Vertical speed lines") : bt("가로 질주 속도선", "Horizontal speed lines")}</span>
           </span>
           <span className="tabular-nums text-[11px] text-fg-2">
-            {lineCount}선 · 두께 {(selected.strokeWidth ?? 2.5).toFixed(1)}
+            {say("{count}선 · 두께 {width}", "{count} lines · width {width}", { count: lineCount, width: (selected.strokeWidth ?? 2.5).toFixed(1) })}
           </span>
         </div>
         <svg
           viewBox="0 0 200 64"
           role="img"
-          aria-label={`${direction === "vertical" ? "세로" : "가로"} 방향 속도선 ${lineCount}개 미리보기`}
+          aria-label={direction === "vertical"
+            ? say("세로 방향 속도선 {count}개 미리보기", "Preview of {count} vertical speed lines", { count: lineCount })
+            : say("가로 방향 속도선 {count}개 미리보기", "Preview of {count} horizontal speed lines", { count: lineCount })}
           className="h-14 w-full rounded border border-line/60 bg-panel"
         >
           {indices.map((i) => {
@@ -136,17 +142,17 @@ export function StudioComicEffectPreviewDiagram({
       <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-fg-2">
         <span className="inline-flex items-center gap-1.5 font-semibold text-fg [word-break:keep-all]">
           <Frame className="size-3.5 text-accent" aria-hidden="true" />
-          <span>컷 분할·여백 비율</span>
+          <span>{bt("컷 분할·여백 비율", "Cut split · gutter")}</span>
         </span>
         <span className="inline-flex items-center gap-1 tabular-nums text-[11px] text-fg-2">
           <Scissors className="size-3 text-cool" aria-hidden="true" />
-          <span>여백 {panelGutter}px · {ratio}:{100 - ratio}</span>
+          <span>{bt("여백", "Gutter")} {panelGutter}px · {ratio}:{100 - ratio}</span>
         </span>
       </div>
       <svg
         viewBox="0 0 200 64"
         role="img"
-        aria-label={`세로 및 가로 컷 분할 비율 ${ratio} 대 ${100 - ratio}, 여백 ${panelGutter}픽셀 미리보기`}
+        aria-label={say("세로 및 가로 컷 분할 비율 {first} 대 {second}, 여백 {gutter}픽셀 미리보기", "Preview of a {first} to {second} cut split, both ways, with a {gutter} pixel gutter", { first: ratio, second: 100 - ratio, gutter: panelGutter })}
         className="h-14 w-full rounded border border-line/60 bg-panel"
       >
         <rect x={8} y={8} width={leftW} height={48} rx={3} fill="var(--color-accent)" fillOpacity={0.18} stroke="var(--color-accent)" strokeWidth={1.2} />

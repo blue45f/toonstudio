@@ -42,8 +42,9 @@ export function storyNativeCutEffects(cut: PlotrCutCard, pageId: string, width: 
     if (points) elements.push({ id: `${pageId}-effect-${index}`, type: "draw", kind: "line", mode: "pen", points: [...points],
       stroke: "#141822", strokeWidth: Math.max(1, width / 320), opacity: 0.45, noClip: true, name: "컷 효과선", groupId: `${pageId}-effects` });
   }
+  // 저장 규칙은 굵기 0인 획을 받지 않는다. 보이지 않는 선이라 굵기는 모양에 영향이 없다.
   if (cut.effectLine === "flash") elements.push({ id: `${pageId}-flash`, type: "draw", kind: "rect", mode: "pen", points: [0, 0, width, height],
-    fill: "#fff7be", stroke: "transparent", strokeWidth: 0, opacity: 0.25, noClip: true, name: "플래시 빛", groupId: `${pageId}-effects` });
+    fill: "#fff7be", stroke: "transparent", strokeWidth: 1, opacity: 0.25, noClip: true, name: "플래시 빛", groupId: `${pageId}-effects` });
   if (cut.panelBorderEnabled) {
     const border = Math.max(1, Math.min(16, cut.panelBorderWidthPx));
     elements.push({ id: `${pageId}-frame`, type: "frame", x: border / 2, y: border / 2, width: Math.max(1, width - border), height: Math.max(1, height - border),

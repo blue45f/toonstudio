@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 const ENGLISH_COPY: Readonly<Record<string, string>> = {
   "가상 스튜디오 2.5D 리빙 엔진 워크벤치": "Virtual studio 2.5D living engine workbench",
@@ -112,20 +113,20 @@ interface CopyPattern {
 const COPY_PATTERNS: readonly CopyPattern[] = [
   { pattern: /^현재 상태: (.+)$/u, keys: ["label"], ko: "현재 상태: {label}", en: "Current state: {label}" },
   { pattern: /^(.+) 방향으로 15프레임 관성 이동 및 2차 스프링 시뮬레이션을 실행했어요\.$/u, keys: ["label"], ko: "{label} 방향으로 15프레임 관성 이동 및 2차 스프링 시뮬레이션을 실행했어요.", en: "Simulated 15 frames of inertial movement and spring motion toward {label}." },
-  { pattern: /^시선 추적 목표를 '(.+)'로 전환했어요\.$/u, keys: ["label"], ko: "시선 추적 목표를 '{label}'로 전환했어요.", en: "Gaze target changed to '{label}'." },
+  { pattern: /^시선 추적 목표를 '(.+)'(?:으로|로) 전환했어요\.$/u, keys: ["label"], ko: "시선 추적 목표를 '{label}'(으)로 전환했어요.", en: "Gaze target changed to '{label}'." },
   { pattern: /^(.+) 바라보는 중$/u, keys: ["label"], ko: "{label} 바라보는 중", en: "Looking at {label}" },
   { pattern: /^(.+) 파티클 버스트를 방출했어요\.$/u, keys: ["label"], ko: "{label} 파티클 버스트를 방출했어요.", en: "Emitted a {label} particle burst." },
-  { pattern: /^테마 스튜디오 '(.+)'로 전환하고 권장 광원·날씨를 맞췄어요\.$/u, keys: ["label"], ko: "테마 스튜디오 '{label}'로 전환하고 권장 광원·날씨를 맞췄어요.", en: "Switched to '{label}' with its suggested lighting and weather." },
+  { pattern: /^테마 스튜디오 '(.+)'(?:으로|로) 전환하고 권장 광원·날씨를 맞췄어요\.$/u, keys: ["label"], ko: "테마 스튜디오 '{label}'(으)로 전환하고 권장 광원·날씨를 맞췄어요.", en: "Switched to '{label}' with its suggested lighting and weather." },
   { pattern: /^(.+) 선택됨 · (.+)$/u, keys: ["label", "message"], ko: "{label} 선택됨 · {message}", en: "Selected {label} · {message}" },
-  { pattern: /^(.+)\((\d+)×(\d+)\)가 방 격자 경계를 벗어나요\.$/u, keys: ["label", "width", "height"], ko: "{label}({width}×{height})가 방 격자 경계를 벗어나요.", en: "{label} ({width}×{height}) extends beyond the room grid." },
+  { pattern: /^(.+)\((\d+)×(\d+)\)[이가] 방 격자 경계를 벗어나요\.$/u, keys: ["label", "width", "height"], ko: "{label}({width}×{height})이(가) 방 격자 경계를 벗어나요.", en: "{label} ({width}×{height}) extends beyond the room grid." },
   { pattern: /^기존 배치 가구\((\d+)개\)와 겹쳐 배치할 수 없어요\.$/u, keys: ["count"], ko: "기존 배치 가구({count}개)와 겹쳐 배치할 수 없어요.", en: "Cannot place furniture: it overlaps {count} existing items." },
   { pattern: /^(.+) \((\d+), (\d+)\) 배치 가능$/u, keys: ["label", "col", "row"], ko: "{label} ({col}, {row}) 배치 가능", en: "{label} can be placed at ({col}, {row})" },
   { pattern: /^로컬 뽀모도로를 (\d+)초 진행했어요\.$/u, keys: ["seconds"], ko: "로컬 뽀모도로를 {seconds}초 진행했어요.", en: "Advanced the local Pomodoro timer by {seconds} seconds." },
   { pattern: /^(.+)\((\d+)K\) 광원 프로파일을 적용했어요\.$/u, keys: ["label", "temperature"], ko: "{label}({temperature}K) 광원 프로파일을 적용했어요.", en: "Applied the {label} ({temperature}K) lighting profile." },
-  { pattern: /^날씨·감정 파티클 프리셋을 '(.+)'로 변경했어요\.$/u, keys: ["label"], ko: "날씨·감정 파티클 프리셋을 '{label}'로 변경했어요.", en: "Weather and mood particles changed to '{label}'." },
+  { pattern: /^날씨·감정 파티클 프리셋을 '(.+)'(?:으로|로) 변경했어요\.$/u, keys: ["label"], ko: "날씨·감정 파티클 프리셋을 '{label}'(으)로 변경했어요.", en: "Weather and mood particles changed to '{label}'." },
   { pattern: /^(.+) 쿨다운 진행 중 \(([\d.]+)초 남음\)$/u, keys: ["label", "seconds"], ko: "{label} 쿨다운 진행 중 ({seconds}초 남음)", en: "{label} cooldown ({seconds} seconds remaining)" },
   { pattern: /^(.+) \((.+)\) 이모트를 발동했어요\.$/u, keys: ["label", "clock"], ko: "{label} ({clock}) 이모트를 발동했어요.", en: "Triggered {label} ({clock})." },
-  { pattern: /^로컬 뽀모도로 프리셋을 '(.+)'로 변경했어요\.$/u, keys: ["label"], ko: "로컬 뽀모도로 프리셋을 '{label}'로 변경했어요.", en: "Local Pomodoro preset changed to '{label}'." },
+  { pattern: /^로컬 뽀모도로 프리셋을 '(.+)'(?:으로|로) 변경했어요\.$/u, keys: ["label"], ko: "로컬 뽀모도로 프리셋을 '{label}'(으)로 변경했어요.", en: "Local Pomodoro preset changed to '{label}'." },
   { pattern: /^합성 작품 '(.+)'의 (.+) 구성을 예시로 선택했어요\. 실제 작품은 읽지 않아요\.$/u, keys: ["work", "character"], ko: "합성 작품 '{work}'의 {character} 구성을 예시로 선택했어요. 실제 작품은 읽지 않아요.", en: "Selected {character} from the synthetic work '{work}' as an example. No actual artwork is read." },
   { pattern: /^예시 선택: (.+) \((.+) · (.+)\)$/u, keys: ["character", "work", "prop"], ko: "예시 선택: {character} ({work} · {prop})", en: "Selected example: {character} ({work} · {prop})" },
   { pattern: /^(\d+)회차 스프린트 완료! 팀 긴 휴식\((\d+)분\)으로 전환해요\.$/u, keys: ["count", "minutes"], ko: "{count}회차 스프린트 완료! 팀 긴 휴식({minutes}분)으로 전환해요.", en: "Sprint {count} complete! Switching to a {minutes}-minute team long break." },
@@ -159,7 +160,7 @@ export function useLivingPanelCopy(): (source: string) => string {
       entry.keys.forEach((key, index) => {
         parameters[key] = match[index + 1] ?? "";
       });
-      return bt(entry.ko, entry.en).replace(/\{(\w+)\}/gu, (_placeholder, key: string) => copy(parameters[key] ?? ""));
+      return formatJosaTemplate(bt(entry.ko, entry.en), /\{(\w+)\}/gu, (key) => copy(parameters[key] ?? ""));
     }
     return source;
   }, [bt]);

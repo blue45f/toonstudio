@@ -1,5 +1,6 @@
 /** 레이어를 다른 레이어에 떨어뜨려 클리핑한다. 떨어질 자리의 판정은 `studio-layer-drag.ts`가 한다. */
 
+import { isStudioElementClipped, studioClipPatch } from "./studio-clip-base";
 import {
   groupItems,
   removeItemsFromGroups,
@@ -9,7 +10,7 @@ import {
 } from "./layers";
 
 /**
- * 드래그한 레이어들을 대상 레이어 바로 위(FRONT 쪽)로 옮기고 `clipBelow: true`로 연결한다.
+ * 드래그한 레이어들을 대상 레이어 바로 위(FRONT 쪽)로 옮기고 클리핑으로 연결한다.
  * 그룹 경계를 보존하며, 변경 사항이 없으면 입력 배열 참조를 그대로 반환한다.
  */
 export function applyStudioLayerClipDrop<
@@ -49,9 +50,9 @@ export function applyStudioLayerClipDrop<
   const clipIdSet = new Set(requestedIds);
   let flagChanged = false;
   const clipped = next.map((item) => {
-    if (!clipIdSet.has(item.id) || item.clipBelow === true) return item;
+    if (!clipIdSet.has(item.id) || isStudioElementClipped(item)) return item;
     flagChanged = true;
-    return { ...item, clipBelow: true };
+    return { ...item, ...studioClipPatch(item, true) };
   });
 
   const orderChanged =

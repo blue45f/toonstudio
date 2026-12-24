@@ -3,6 +3,7 @@
  * 극적 무음 컷 완전 격리(<= 0.001 / -60dB, >= 40ms 안티클릭 페이드) 및 큐시트 입력 검증기.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   CAMELOT_MUSICAL_KEY_LABELS,
   DEFAULT_DRAMATIC_SILENCE_FLOOR_LINEAR,
@@ -88,7 +89,7 @@ export function validateBgmCueSheet(
       issues.push({
         code: "duplicate-cue-id",
         cueId: idLabel,
-        messageKo: `큐 ID "${idLabel}"이(가) 중복 선언됐어요.`,
+        messageKo: resolveJosa`큐 ID "${idLabel}"이(가) 중복 선언됐어요.`,
       });
     } else {
       seenIds[idLabel] = true;

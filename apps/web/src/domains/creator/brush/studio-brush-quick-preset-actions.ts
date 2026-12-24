@@ -26,6 +26,8 @@ import {
 } from "./studio-brush-library-sqlite-repository";
 import { materializeStudioBrushCatalogSelection } from "./studio-brush-selection";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface CloneCurrentStudioBrushPresetInput {
   readonly baseName: string;
   readonly currentSnapshot: StudioBrushSnapshot;
@@ -43,7 +45,7 @@ export async function cloneCurrentStudioBrushPreset(
   input: CloneCurrentStudioBrushPresetInput,
 ): Promise<CloneCurrentStudioBrushPresetResult> {
   const nextName = duplicateBrushName(
-    input.baseName.trim() || "내 브러시",
+    input.baseName.trim() || translateBilingualPair("studio.brushRestore", "내 브러시", "My brush"),
     input.existingBrushes.map((candidate) => candidate.name),
   );
   const now = input.nowMs ?? Date.now();
@@ -99,14 +101,14 @@ export async function restoreCurrentStudioBrushDefaults(
   if (!profile) {
     return {
       status: "unavailable",
-      summary: "이 브러시의 원본 프로필을 찾지 못했어요.",
+      summary: translateBilingualPair("studio.brushRestore", "이 브러시의 원본 프로필을 찾지 못했어요.", "Couldn't find this brush's original settings."),
     };
   }
   const transaction = planStudioBrushDefaultRestore(currentSnapshot, profile);
   if (transaction.changes.length === 0) {
     return {
       status: "unchanged",
-      summary: "이미 원본 기본값과 같아요.",
+      summary: translateBilingualPair("studio.brushRestore", "이미 원본 기본값과 같아요.", "It already matches the original."),
     };
   }
   onRestoreDefaults(transaction, "redo");

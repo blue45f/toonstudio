@@ -27,6 +27,8 @@ import {
 } from "./pace-review-advisor";
 import type { SurfaceGlanceCard } from "./surface-meeting-brief-bridge";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface EpisodeStageHandoffBriefReport {
   readonly lang: "ko" | "en";
   readonly targetStage: EpisodeStageId;
@@ -413,7 +415,7 @@ export function buildVersionShareBriefAndVoice(params: {
     missingWatermark || liveEditGranted
       ? en
         ? `Verify ${liveEditGranted ? "edit scope" : "watermark absence"} before modifying or forwarding "${safeSnapName}".`
-        : `"${safeSnapName}" 작업 전 ${liveEditGranted ? "편집 반영 범위" : "워터마크 미적용 유의사항"}를 회신 메모에 먼저 확약하세요.`
+        : resolveJosa`"${safeSnapName}" 작업 전 ${liveEditGranted ? "편집 반영 범위" : "워터마크 미적용 유의사항"}을(를) 회신 메모에 먼저 확약하세요.`
       : en
         ? `Open "${safeWork}" in Studio (${permLabel}) and send a concise confirmation note.`
         : `스튜디오에서 "${safeWork}"(${permLabel}) 본문을 확인하고 윤문 회신 메모로 결과를 전달하세요.`;
