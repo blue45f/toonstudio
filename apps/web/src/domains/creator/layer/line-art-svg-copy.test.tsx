@@ -113,6 +113,14 @@ describe("벡터 선화 SVG 복사", () => {
     expect(lineArtToCopy({ ...page, selectedIds: layer.slice(0, LAYER_SELECTION_LIMIT + 3).map(({ id }) => id) }).strokes).toBe(LAYER_SELECTION_LIMIT + 3);
   });
 
+  it("«나만 숨기기»나 레이어 하나만 보기로 화면에 없는 획은 담지 않고, 모두 없으면 누를 수 없다", async () => {
+    const page = { elements: PAGE, groups: GROUPS, selectedIds: [], localHiddenIds: new Set(["hair"]) };
+    expect(lineArtToCopy(page)).toMatchObject({ strokes: 1, parts: [EYES] });
+    expect(lineArtToCopy({ ...page, selectedIds: ["hair"] }).parts).toEqual([EYES]);
+    expect(lineArtToCopy({ ...page, localHiddenIds: new Set(["hair", "eyes"]) }).strokes).toBe(0);
+    expect(readFileSync("apps/web/src/domains/creator/StudioInspectorAsideShell.tsx", "utf8")).toContain("localHiddenIds: localHiddenElementIds");
+  });
+
   it("컷 밖으로 나간 획은 화면처럼 컷에서 잘린다", async () => {
     const panel = { id: "panel", type: "frame", x: 100, y: 20, width: 200, height: 200, stroke: "#000000", strokeWidth: 3 } as unknown as El;
     const { status } = await openTemplates([panel, HAIR]);

@@ -18,6 +18,8 @@ export interface LineArtSource {
   readonly theme?: SvgExportTheme;
   /** 고른 레이어. 그 안에 획이 있으면 그 획만 담는다. */
   readonly selectedIds: readonly string[];
+  /** «나만 숨기기»와 레이어 하나만 보기로 이 화면에서만 숨긴 것. */
+  readonly localHiddenIds?: ReadonlySet<string>;
   /** 방금 그어 아직 `elements`에 없는 획을 원고에 먼저 넣는다. 부르고 나면 새 목록이 온다. */
   readonly settleStrokes?: () => void;
 }
@@ -38,12 +40,12 @@ function pickedIds(elements: readonly El[], selectedIds: readonly string[]): Rea
 }
 
 /** 담을 획을 레이어 순서대로 고른다. 지우개는 제 아래 획의 모양이라 함께 담고 개수에는 넣지 않는다. */
-export function lineArtToCopy({ elements, groups, selectedIds }: Pick<LineArtSource, "elements" | "groups" | "selectedIds">): {
+export function lineArtToCopy({ elements, groups, selectedIds, localHiddenIds }: Pick<LineArtSource, "elements" | "groups" | "selectedIds" | "localHiddenIds">): {
   readonly parts: readonly DrawEl[]; readonly strokes: number;
 } {
   const panels = panelsOf(elements);
   const visible = elements.filter((el): el is DrawEl =>
-    el.type === "draw" && !isEffectivelyHidden(el, groups) && !isStudioFrameClipHidden(el, panels));
+    el.type === "draw" && !isEffectivelyHidden(el, groups) && !localHiddenIds?.has(el.id) && !isStudioFrameClipHidden(el, panels));
   const drawn = visible.filter(({ mode }) => mode !== "eraser");
   const chosen = pickedIds(elements, selectedIds);
   const picked = drawn.filter(({ id }) => chosen.has(id));

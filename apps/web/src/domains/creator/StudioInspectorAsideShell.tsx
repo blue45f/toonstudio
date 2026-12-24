@@ -618,7 +618,7 @@ export function StudioInspectorAsideShell({
                         groupId: element.groupId,
                       }))}
                       onApplyComp={model.onApplyLayerComp}
-                      lineArt={{ elements, groups, width: canvasW, height: canvasH, theme: webtoonTheme, selectedIds: marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : [], settleStrokes: () => handleLayerNavigatorAction({ type: "settle-strokes" }) }}
+                      lineArt={{ elements, groups, width: canvasW, height: canvasH, theme: webtoonTheme, selectedIds: marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : [], localHiddenIds: localHiddenElementIds, settleStrokes: () => handleLayerNavigatorAction({ type: "settle-strokes" }) }}
                       onBatchExportPlan={(plan) => void model.onBatchExportLayerComps?.(plan)}
                       onApplyLayerTemplate={(inst, tpl) => {
                         setSharedDocumentNotice(null);
