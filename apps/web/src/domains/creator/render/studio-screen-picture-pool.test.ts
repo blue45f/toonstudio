@@ -131,6 +131,36 @@ describe("바탕", () => {
     expect(first.notify).toHaveBeenCalled();
   });
 
+  it("풀이를 껐다 켠 사이에 끝난 지난 바탕은 새 청을 완료하지 않는다", async () => {
+    const retained = picture(5000, 4000, 480_000);
+    const firstTrigger = picture(4000, 4000, 480_000);
+    pool.addStudioScreenPicture(retained);
+    const removeTrigger = pool.addStudioScreenPicture(firstTrigger);
+    await flushMicrotasks();
+    expect(decodes).toHaveLength(2);
+    // 두 디코딩이 모두 진행 중인 상태에서 임시 보존 시간이 끝나면 풀을 끈다.
+    removeTrigger();
+    vi.advanceTimersByTime(2000);
+    expect(pool.isStudioScreenPictureReady(retained)).toBe(true);
+    // 더 큰 화면에서 다시 켠다. 첫 청의 결과는 이 화면의 새 청과 다르다.
+    retained.wanted = 2_000_000;
+    pool.addStudioScreenPicture(picture(4200, 4000, 480_000));
+    await flushMicrotasks();
+    expect(decodes).toHaveLength(3);
+    expect(decodes[2]!.area).toEqual(decodes[0]!.area);
+    expect(decodes[2]!.size).not.toEqual(decodes[0]!.size);
+    const obsolete = await decodes[0]!.finish();
+    expect(obsolete.isClosed).toBe(true);
+    expect(baseOf(retained)).toBeNull();
+    expect(pool.isStudioScreenPictureReady(retained)).toBe(false);
+    const current = await decodes[2]!.finish();
+    expect(current.isClosed).toBe(false);
+    expect(baseOf(retained)?.bitmap).toBe(current);
+    expect(pool.isStudioScreenPictureReady(retained)).toBe(true);
+    expect((await decodes[1]!.finish()).isClosed).toBe(true);
+    for (let index = 3; index < decodes.length; index += 1) await decodes[index]!.finish();
+  });
+
   it("바탕은 원본보다 크게 만들지 않고, 한 장은 400만 화소까지 만든다", async () => {
     await ready(picture(6000, 6000, 1e9), picture(600, 500, 1e9));
     expect(decodes.map(({ size }) => size)).toEqual([[2048, 2048], [600, 500]]);

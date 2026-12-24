@@ -102,7 +102,7 @@ describe("재단 안내선을 지닌 페이지", () => {
     const pagesList = [{ ...page(), drawingAssist: { ...assist, advanced: { ...assist.advanced, rulers: [{ ...ruler, ellipse }] } } }];
     const file = JSON.parse(serializeStudioProjectFile({ version: 2, pagesList }));
     expect(file.version).toBe(8);
-    expect(parseStudioProjectFile(file).pagesList[0].drawingAssist?.advanced.rulers[0]).toMatchObject({ ellipse });
+    expect(parseStudioProjectFile(file).pagesList[0].drawingAssist).toMatchObject({ advanced: { rulers: [{ ellipse }] } });
     expect(JSON.parse(serializeStudioProjectFile({ version: 8, pagesList: [page()] })).version).toBe(8);
     expect(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: [{ ...page(), printFrames: undefined }] })).version).toBe(2);
   });

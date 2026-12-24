@@ -63,7 +63,7 @@ interface Picture extends Pick<StudioScreenPictureUser, "src" | "width" | "heigh
   /** 만들기를 마친 청. */
   made: DetailRequest | null;
   /** 지금 푸는 것. 바탕이면 `"base"`이다. */
-  making: DetailRequest | "base" | null;
+  making: { readonly work: DetailRequest | "base" } | null;
   /** 바탕을 만들지 못했으면 원본을 그린다. */
   isFailed: boolean;
   blob: Blob | null;
@@ -221,7 +221,7 @@ function nextWork(): { readonly picture: Picture; readonly work: DetailRequest |
     if (picture.base === null || (isOver && picture.base.share > plan(picture).share * REMAKE)) return { picture, work: "base" };
   }
   for (const picture of [...shown].reverse()) {
-    if (picture.request !== null && picture.request !== picture.made && picture.request !== picture.making) return { picture, work: picture.request };
+    if (picture.request !== null && picture.request !== picture.made && picture.request !== picture.making?.work) return { picture, work: picture.request };
   }
   return null;
 }
@@ -238,10 +238,11 @@ function freeKept(limit: number): void {
 }
 
 async function make(picture: Picture, work: DetailRequest | "base"): Promise<void> {
-  picture.making = work;
+  const job = { work };
+  picture.making = job;
   let sheet: StudioPictureSheet | null = null;
   try { sheet = await decode(picture, work === "base" ? planBases()(picture) : work); } catch { /* 아래에서 원본이나 바탕을 그대로 쓴다. */ }
-  const isCurrent = picture.making === work;
+  const isCurrent = picture.making === job;
   if (isCurrent) picture.making = null;
   // 푸는 동안 그림을 놓았거나, 화면이 바뀌어 다른 곳을 청했다.
   if (!isCurrent || !isActive || pictures.get(picture.src) !== picture || (work !== "base" && picture.request !== work)) { sheet?.bitmap.close(); return; }
