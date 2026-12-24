@@ -622,6 +622,7 @@ export function useCompanionLayerSelectionSlice({
           (element.isAnimatedGif === true || (element.frames?.length ?? 0) > 1 || hasTrack(animTimeline, element.id)),
         role: normalizeStudioLayerRole(element.layerRole),
         color: normalizeStudioLayerColor(element.layerColor),
+        emeresSourceId: element.emeresSourceId,
       };
       cache.set(element, { zIndex, masterEditMode, animTimeline, lang, item });
       return item;

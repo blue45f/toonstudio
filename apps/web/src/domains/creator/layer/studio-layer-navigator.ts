@@ -97,6 +97,8 @@ export interface StudioLayerNavigatorItem {
   animated?: boolean;
   role?: StudioLayerRole;
   color?: StudioLayerColor;
+  /** 따라 그리려고 깐 포즈 틀. 역할을 정하지 않아도 밑그림으로 센다. */
+  emeresSourceId?: string;
 }
 
 export interface StudioLayerNavigatorResult {

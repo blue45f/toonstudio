@@ -12,6 +12,7 @@ import {
   type StudioEyedropperPoint,
 } from "../color/eyedropper-capture";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { isStudioDraftElement } from "../layer/studio-draft-layers";
 import { composeMasterRenderElements } from "../workspace/master-page";
 import { normalizePageGrade } from "../project/page-grade";
 import type { PageState } from "../project/page-state";
@@ -39,7 +40,7 @@ function layerCandidate(element: El, scope: StudioCanvasEyedropperScope): Studio
     locked: isEffectivelyLocked(element, groups),
     textual: element.type === "text" || element.type === "bubble" || element.layerRole === "lettering",
     background: element.type === "frame",
-    draft: element.layerRole === "rough" || element.layerRole === "storyboard" || Boolean(element.emeresSourceId),
+    draft: isStudioDraftElement(element, groups),
     reference: element.layerRole === "reference",
     // Alpha from the canonical renderer decides the hit. Approximate boxes can drop rotated ink,
     // shadows, text and frame-clipped artwork that really owns the pointer pixel.

@@ -41,6 +41,7 @@ import {
   type StudioLayerDragPayload,
   type StudioLayerDropIntent,
 } from "./studio-layer-drag";
+import { StudioDraftLayersToggle } from "./StudioDraftLayersToggle";
 import { StudioLayerGroupCompositeControls } from "./StudioLayerGroupCompositeControls";
 import { StudioLayerNavigatorBatchBar } from "./StudioLayerNavigatorBatchBar";
 import { StudioLayerNavigatorFilterPanel } from "./StudioLayerNavigatorFilterPanel";
@@ -208,10 +209,7 @@ const compactControl = cn(
   focusRing
 );
 
-const actionSelectClass = cn(
-  "mt-1 min-h-11 w-full rounded-md border border-line bg-card px-2 text-xs text-fg",
-  focusRing
-);
+const actionSelectClass = cn("mt-1 min-h-11 w-full rounded-md border border-line bg-card px-2 text-xs text-fg", focusRing);
 
 export function StudioLayerNavigator({
   items,
@@ -1278,6 +1276,7 @@ export function StudioLayerNavigator({
           onCreateLayer={(name) => { expectCreatedLayer(name); onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true }); }}
           onLeaveLayer={availableGroups.some((group) => group.id === effectiveActiveGroupId && !group.locked) ? () => onAction({ type: "activate-group", groupId: null }) : undefined}
         />
+        {livePageId ? <StudioDraftLayersToggle key={livePageId} items={items} groups={groups} pageId={livePageId} disabled={readOnly} onAction={onAction} /> : null}
 
         {selectionOwnership.bannerLabel ? (
           <p

@@ -10,6 +10,7 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
+import { STUDIO_PRINT_EXCLUDED_FOLDER_NAME } from "./studio-draft-layers";
 import { normalizeStudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
 import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "./studio-layer-role-color";
 
@@ -242,7 +243,7 @@ export const BUILTIN_STUDIO_LAYER_TEMPLATES: readonly StudioLayerTemplate[] = Ob
     description: "인쇄용 1비트 모노크롬 먹선, 먹베타, 스크린톤, 파란선 밑그림을 나눈 출판 원고 구성이에요.",
     builtin: true,
     groups: [
-      { slotId: "g-manga-draft", name: "밑그림 (인쇄 제외)" },
+      { slotId: "g-manga-draft", name: STUDIO_PRINT_EXCLUDED_FOLDER_NAME },
       { slotId: "g-manga-tone", name: "스크린톤·먹베타" },
       { slotId: "g-manga-ink", name: "펜터치 원화" },
       { slotId: "g-manga-text", name: "식자·말풍선" },

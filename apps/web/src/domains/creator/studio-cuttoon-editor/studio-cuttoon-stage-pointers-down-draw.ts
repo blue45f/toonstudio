@@ -30,6 +30,7 @@ import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-po
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { isEffectivelyLocked } from "../layer/layers";
 import { refuseBlockedDrawingTarget, resolveStudioDrawingTarget } from "../layer/studio-active-layer-target-store";
+import { inheritedDraftRole } from "../layer/studio-draft-layers";
 import { resolveActiveStudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import {
   setStudioStrokeFocusActivity,
@@ -297,7 +298,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
       const { causalInitialSample, causalInputPlan, pressure, stylus } = drawStartPlan;
       let next = drawStartPlan.element;
       next = routeStudioDrawingPracticeStroke(next, drawingPracticeTargetGroupId);
-      if (drawingTarget && !next.groupId) next = { ...next, groupId: drawingTarget.id };
+      if (drawingTarget && !next.groupId) next = { ...next, groupId: drawingTarget.id, ...inheritedDraftRole(drawingTarget.id, activePage.elements) };
       const linked3dCorrection =
         !isRealtimeTeamSession && strokeDrawMode === "pen"
           ? createStudioLinked3dCorrectionProvenance(activePage.linked3dRender, selected?.id)

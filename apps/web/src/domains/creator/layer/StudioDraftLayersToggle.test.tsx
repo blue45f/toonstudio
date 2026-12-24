@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { planStudioLayerItemsPatch } from "../cuttoon-edit/studio-host-element-layout-helpers";
+import { StudioLayerNavigator, type StudioLayerNavigatorAction } from "./StudioLayerNavigator";
+
+import type { DrawEl, El } from "../studio-element-model";
+import type { LayerGroup } from "./layers";
+import type { StudioLayerNavigatorItem } from "./studio-layer-navigator";
+
+import { useI18n } from "@/shared/lib/i18n";
+
+const stroke = (id: string, extra: Partial<DrawEl> = {}): DrawEl => ({
+  id, type: "draw", kind: "freehand", mode: "pen", points: [0, 0, 40, 40], stroke: "#111111", strokeWidth: 3, ...extra,
+});
+const DRAFTS: readonly El[] = [
+  stroke("rough", { layerRole: "rough" }), stroke("conti", { layerRole: "storyboard" }), stroke("off", { layerRole: "rough", hidden: true }), stroke("ink"),
+];
+
+const rows = (elements: readonly El[]): StudioLayerNavigatorItem[] => elements.map((element, zIndex) => ({
+  id: element.id, type: element.type, label: element.id, zIndex, groupId: element.groupId, hidden: element.hidden,
+  role: element.layerRole, emeresSourceId: element.emeresSourceId,
+}));
+
+/** 편집기와 같은 함수로 원고를 고치고, 커밋마다 되돌릴 기록을 하나씩 남긴다. */
+function openPanel(elements: readonly El[], { groups = [] as LayerGroup[], pageId = "page" as string | null, readOnly = false } = {}) {
+  const history: El[][] = [[...elements]];
+  let show: (next: readonly El[]) => void = () => {};
+  function Panel() {
+    const [current, setCurrent] = useState<readonly El[]>(() => history.at(-1)!);
+    show = setCurrent;
+    const apply = (action: StudioLayerNavigatorAction) => {
+      if (action.type !== "set-items-hidden") return;
+      const next = planStudioLayerItemsPatch(current, action.ids, () => ({ hidden: action.hidden }));
+      if (next) { history.push(next); setCurrent(next); }
+    };
+    return (
+      <StudioLayerNavigator items={rows(current)} groups={groups} selectedIds={[]} pageKey="page" livePageId={pageId} readOnly={readOnly}
+        localHiddenIds={new Set()} onToggleLocalHidden={vi.fn()} onSelectionChange={vi.fn()} onAction={apply} />
+    );
+  }
+  const view = render(<Panel />);
+  return {
+    ...view,
+    commits: () => history.length - 1,
+    hidden: () => history.at(-1)!.flatMap(({ id, hidden }) => (hidden ? [id] : [])),
+    /** 레이어 줄의 눈 단추나 실행 취소처럼 이 단추 밖에서 원고가 바뀐 일. */
+    edit: (change: (elements: readonly El[]) => readonly El[]) => {
+      const next = [...change(history.at(-1)!)];
+      history.push(next);
+      act(() => show(next));
+    },
+  };
+}
+
+const setHidden = (ids: readonly string[], hidden: boolean) => (elements: readonly El[]) =>
+  elements.map((element) => (ids.includes(element.id) ? { ...element, hidden } : element));
+const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const draftButton = () => screen.queryByRole("button", { name: /밑그림 \d+개/u });
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: "ko" });
+});
+
+describe("밑그림 한 번에 숨기기", () => {
+  it("보이는 밑그림을 커밋 한 번으로 숨기고, 다시 누르면 손으로 꺼 둔 것만 꺼진 채로 남는다", () => {
+    const panel = openPanel(DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    expect(panel.commits()).toBe(1);
+    expect(panel.hidden()).toEqual(["rough", "conti", "off"]);
+    fireEvent.click(button("밑그림 2개 다시 보이기"));
+    expect(panel.commits()).toBe(2);
+    expect(panel.hidden()).toEqual(["off"]);
+    expect(button("밑그림 2개 숨기기")).toBeTruthy();
+  });
+
+  it("패널을 닫았다 열어도 무엇을 숨겼는지 기억하고, 페이지마다 따로 기억한다", () => {
+    const panel = openPanel(DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    const hiddenPage = [...DRAFTS].map((element) => (element.layerRole ? { ...element, hidden: true } : element));
+    panel.unmount();
+    const reopened = openPanel(hiddenPage);
+    fireEvent.click(button("밑그림 2개 다시 보이기"));
+    expect(reopened.hidden()).toEqual(["off"]);
+    reopened.unmount();
+    openPanel(hiddenPage, { pageId: "other" });
+    expect(button("꺼 둔 밑그림 3개 보이기")).toBeTruthy();
+  });
+
+  it("실행 취소로 돌아오면 다시 숨길 수 있다", () => {
+    const panel = openPanel(DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    panel.edit(() => DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    expect(panel.hidden()).toEqual(["rough", "conti", "off"]);
+  });
+
+  it("숨긴 뒤 손으로 켰다가 다시 끈 레이어는 되돌리기로 켜지 않는다", () => {
+    const panel = openPanel(DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    panel.edit(setHidden(["conti"], false));
+    panel.edit(setHidden(["conti"], true));
+    fireEvent.click(button("밑그림 1개 다시 보이기"));
+    expect(panel.hidden()).toEqual(["conti", "off"]);
+  });
+
+  it("숨긴 동안 손으로 켠 밑그림과 새로 그은 밑그림은 되돌리기가 끄지 않는다", () => {
+    const panel = openPanel(DRAFTS);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    panel.edit((elements) => [...setHidden(["off"], false)(elements), stroke("new", { layerRole: "rough" })]);
+    fireEvent.click(button("밑그림 2개 다시 보이기"));
+    expect(panel.hidden()).toEqual([]);
+  });
+
+  it("모두 손으로 꺼 두었으면 되돌리기라고 하지 않고 꺼 둔 것을 보인다", () => {
+    const panel = openPanel(setHidden(["rough", "conti"], true)(DRAFTS));
+    fireEvent.click(button("꺼 둔 밑그림 3개 보이기"));
+    expect(panel.hidden()).toEqual([]);
+  });
+});
+
+describe("무엇을 밑그림으로 세는지", () => {
+  it("따라 그리려고 깐 포즈 틀과 «밑그림 (인쇄 제외)» 폴더에 든 것도 센다. 역할을 정한 것은 역할을 따른다", () => {
+    const groups: LayerGroup[] = [{ id: "draft", name: "밑그림 (인쇄 제외)" }, { id: "ink", name: "펜터치 원화" }];
+    const panel = openPanel([
+      stroke("pose", { emeresSourceId: "pose-1" }), stroke("sketch", { groupId: "draft" }), stroke("kept", { groupId: "draft", layerRole: "lineart" }), stroke("line", { groupId: "ink" }),
+    ], { groups });
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    expect(panel.hidden()).toEqual(["pose", "sketch"]);
+  });
+
+  it("꺼 둔 폴더에 든 밑그림은 세지 않는다. 폴더를 켜야 보인다", () => {
+    openPanel([stroke("sketch", { groupId: "draft", layerRole: "rough" })], { groups: [{ id: "draft", name: "스케치", hidden: true }] });
+    expect(draftButton()).toBeNull();
+  });
+
+  it("밑그림이 없거나 되돌리기 기록이 없는 마스터 편집이면 단추가 없다", () => {
+    openPanel([stroke("ink")]);
+    expect(draftButton()).toBeNull();
+    cleanup();
+    openPanel(DRAFTS, { pageId: null });
+    expect(draftButton()).toBeNull();
+  });
+
+  it("읽기 전용이면 누를 수 없다", () => {
+    openPanel(DRAFTS, { readOnly: true });
+    expect(button("밑그림 2개 숨기기").disabled).toBe(true);
+  });
+
+  it("영어 화면의 단추에는 한글이 없다", () => {
+    useI18n.setState({ lang: "en" });
+    openPanel(DRAFTS);
+    for (const name of ["Hide drafts (2)", "Show drafts again (2)", "Hide drafts (2)"]) {
+      expect(button(name).outerHTML).not.toMatch(/[가-힣]/u);
+      fireEvent.click(button(name));
+    }
+    cleanup();
+    localStorage.clear();
+    openPanel(setHidden(["rough", "conti"], true)(DRAFTS));
+    expect(button("Show hidden drafts (3)").outerHTML).not.toMatch(/[가-힣]/u);
+  });
+});

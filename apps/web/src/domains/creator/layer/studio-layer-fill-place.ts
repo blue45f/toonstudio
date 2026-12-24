@@ -1,4 +1,5 @@
 import { mergeStudioPendingStrokeElements } from "../workspace/pending-stroke-durability";
+import { inheritedDraftRole } from "./studio-draft-layers";
 
 import type { El } from "../studio-element-model";
 
@@ -27,7 +28,7 @@ export function insertStudioFillIntoLayer(
 ): El[] {
   const place = (index: number, element: El) => [...elements.slice(0, index), element, ...elements.slice(index)];
   if (!layerId) return place(lineArtIndex, fill);
-  const filled = { ...fill, groupId: layerId };
+  const filled = { ...fill, groupId: layerId, ...inheritedDraftRole(layerId, elements) };
   const members = elements.flatMap((element, index) => (element.groupId === layerId ? [index] : []));
   if (members.length === 0) return mergeStudioPendingStrokeElements(elements, [filled]) as El[];
   const under = members.filter((index) => index < lineArtIndex).at(-1);
