@@ -166,8 +166,9 @@ describe("PSD custom draw node capture", () => {
     }], 32, 48, 1, { includeBackground: false });
     expect(capture).toHaveBeenCalledWith({ x: 4, y: 6, width: 8, height: 10, pixelRatio: 1 });
     const psd = readPsd(await result.blob.arrayBuffer(), { skipLayerImageData: true, skipCompositeImageData: true });
+    // 획은 붓이 이미 옅게 그려 두므로 레이어에는 불투명도를 다시 적지 않는다.
     expect(psd.children?.[0]).toMatchObject({
-      left: 4, top: 6, opacity: 0.4, blendMode: "multiply", clipping: true,
+      left: 4, top: 6, opacity: 1, blendMode: "multiply", clipping: true,
     });
   });
 

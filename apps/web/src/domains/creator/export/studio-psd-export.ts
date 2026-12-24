@@ -9,7 +9,7 @@ import { convertStudioMaskPixelsToPsdLayerMask, decodeStudioMaskPixelsForPsd } f
 import { planStudioPsdEraseLayer } from "./studio-psd-erase-layer";
 import { captureStudioPsdMergedStrokes, isStudioPsdMultiplyStroke, planStudioPsdMergedRuns, unwrapStudioPsdMergedLayers } from "./studio-psd-merged-strokes";
 import {
-  assertPsdPixelBudget, capturePsdDrawNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, readPsdDrawPixels,
+  assertPsdPixelBudget, capturePsdDrawNode, capturePsdElementNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, readPsdDrawPixels,
 } from "./studio-psd-node-capture";
 import { groupPsdExportLayers, type StudioPsdFolder } from "./studio-psd-folder-structure";
 import { readStudioBubbleShadow } from "../lettering/studio-bubble-shadow";
@@ -78,7 +78,7 @@ import type {
   PsdInterchangeLossManifest,
   PsdInterchangeProfile,
 } from "../studio-psd-import";
-import type { StudioExportStageLike, StudioSceneNodeLike, StudioToCanvasConfig } from "../canvas/studio-stage-handle-types";
+import type { StudioExportStageLike, StudioSceneNodeLike } from "../canvas/studio-stage-handle-types";
 
 
 import { StudioPsdExportError, type PsdExportBlockingReason } from "./studio-psd-export-error";
@@ -789,17 +789,6 @@ export function psdLayerCaptureNode(node: StudioSceneNodeLike, element: PsdExpor
   throw new StudioPsdExportError("maskCaptureBoundsMissing", { label: element.name ?? element.id });
 }
 
-function capturePsdLayerCanvas(node: StudioSceneNodeLike, options?: StudioToCanvasConfig): HTMLCanvasElement {
-  const previous = node.globalCompositeOperation?.();
-  try {
-    // 레이어 자체를 투명 표면에 캡처할 때는 외부 블렌드를 제거한다. PSD descriptor가 적용한다.
-    if (previous) node.globalCompositeOperation("source-over");
-    return node.toCanvas(options);
-  } finally {
-    if (previous) node.globalCompositeOperation(previous);
-  }
-}
-
 /** 배경(단색 또는 세로 2색 그라데이션) 래스터 레이어 — studio-svg-export 의 배경 rect와 동일 규칙. */
 function makeBackgroundLayer(width: number, height: number, background: { color: string; gradient?: string[] | null }): Layer {
   const canvas = document.createElement("canvas");
@@ -1267,7 +1256,6 @@ export async function exportPagePsd(
     }
 
     const node = psdLayerCaptureNode(elementNode, el);
-    const maskBaked = node !== elementNode;
 
     // 뷰(화면 줌 반영) 공간 사각형 — toCanvas() 캡처 좌표계와 동일해야 한다.
     const rawAbs = node.getClientRect();
@@ -1296,10 +1284,11 @@ export async function exportPagePsd(
     assertPsdPixelBudget(capturedPixelBytes + nextPixels * 4);
 
     let canvas: HTMLCanvasElement;
+    // 픽셀에 굽지 않아 레이어에 적을 불투명도. 획과 마스크를 건 그림은 이미 옅게 그려져 있다.
+    let opacity = 1;
     try {
-      canvas = documentCapture
-        ? capturePsdDrawNode(node, stage, canvasW, canvasH, scale)
-        : capturePsdLayerCanvas(node, { x: captureX, y: captureY, width: captureW, height: captureH, pixelRatio });
+      if (documentCapture) canvas = capturePsdDrawNode(node, stage, canvasW, canvasH, scale);
+      else ({ canvas, opacity } = capturePsdElementNode(node, { x: captureX, y: captureY, width: captureW, height: captureH, pixelRatio }));
     } catch {
       skipped.push(`${label}: 래스터화 실패로 건너뜀`);
       continue;
@@ -1352,8 +1341,7 @@ export async function exportPagePsd(
       left,
       top,
       ...(drawPixels ? { imageData: drawPixels } : { canvas }),
-      // Custom draw sceneFuncs have already baked stroke opacity into their pixel alpha.
-      opacity: documentCapture || maskBaked ? 1 : clampOpacity(el.opacity),
+      opacity,
       blendMode: isStudioPsdMultiplyStroke(el) ? "multiply" : mapBlendMode(el.blendMode),
       clipping: !!el.clipBelow,
     };

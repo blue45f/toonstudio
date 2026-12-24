@@ -3,7 +3,7 @@ import { studioFrameClip, studioFrameClipBounds } from "@toonstudio/studio-proje
 import { planStudioStageDocumentViewBox } from "../canvas/studio-stage-document-view";
 import { StudioPsdExportError } from "./studio-psd-export-error";
 
-import type { StudioExportStageLike, StudioSceneNodeLike } from "../canvas/studio-stage-handle-types";
+import type { StudioExportStageLike, StudioSceneNodeLike, StudioToCanvasConfig } from "../canvas/studio-stage-handle-types";
 
 export const PSD_EXPORT_MAX_DECODED_BYTES = 128 * 1024 * 1024;
 
@@ -12,6 +12,27 @@ export function findPsdElementNode(stage: StudioExportStageLike, elementId: stri
     const id = node.getAttr("studioElementId");
     return typeof id === "string" && id === elementId;
   });
+}
+
+/**
+ * 노드의 불투명도를 떼어 PSD 레이어에 적어도 화면과 같은지. 도형 하나와 한 장으로 합치는 묶음은 다 그린 뒤 한 번만 옅어진다.
+ *
+ * 품은 도형을 하나씩 옅게 하는 묶음이나 그림자가 있는 도형은 겹친 자리가 비쳐 보여서, 레이어의 불투명도로는 같은 모습이 나오지 않는다.
+ */
+const fadesOnce = (node: StudioSceneNodeLike): boolean =>
+  node.getClassName() === "Group" ? node.getAttr("isolated") === true : node.getAttr("shadowEnabled") === false || !node.getAttr("shadowColor");
+
+/** 요소의 픽셀과, 거기에 굽지 않은 불투명도. 합성 모드와 함께 PSD 레이어가 건다. 픽셀에도 구우면 두 번 옅어진다. */
+export function capturePsdElementNode(node: StudioSceneNodeLike, options: StudioToCanvasConfig): { readonly canvas: HTMLCanvasElement; readonly opacity: number } {
+  const composite = node.globalCompositeOperation(), opacity = node.opacity(), isApart = opacity !== 1 && fadesOnce(node);
+  try {
+    if (composite) node.globalCompositeOperation("source-over");
+    if (isApart) node.opacity(1);
+    return { canvas: node.toCanvas(options), opacity: isApart ? opacity : 1 };
+  } finally {
+    if (composite) node.globalCompositeOperation(composite);
+    if (isApart) node.opacity(opacity);
+  }
 }
 
 /** Node.toCanvas paints its own surface; resizing/redrawing the whole Stage is unnecessary. */
