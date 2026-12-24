@@ -1,5 +1,6 @@
 import { IMAGE_ADJUSTMENT_RANGES } from "../filter/filters";
 import { isEffectivelyLocked, type LayerGroup } from "../layer/layers";
+import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { allFiltersResetPatch } from "../workspace/looks";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
@@ -57,6 +58,11 @@ export function patchStudioMultiImages(
     return { ...element, ...patch };
   });
   return changed ? next : null;
+}
+
+/** 복사할 필터가 있는지. 조절했다가 모두 되돌린 그림에는 없고, 꺼 둔 스마트 필터는 있는 것으로 본다. */
+export function hasCopyableFilters(filters: Partial<ImageFilterFields>): boolean {
+  return hasActiveImageFilters(filters) || (filters.smartFilters?.entries.length ?? 0) > 0;
 }
 
 /** 그림 하나에 붙여 넣을 때처럼, 있던 필터를 비우고 복사한 필터만 남긴다. */
