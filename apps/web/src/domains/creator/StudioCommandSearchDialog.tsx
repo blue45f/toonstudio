@@ -742,7 +742,7 @@ export function StudioCommandSearchDialog({
                               <span className="flex shrink-0 items-center gap-1.5">
                                 {shortcut ? (
                                   <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs text-fg-3">
-                                    {shortcut}
+                                    {say(shortcut)}
                                   </kbd>
                                 ) : null}
                                 <span className="rounded-full border border-line px-1.5 py-px text-xs text-fg-3">

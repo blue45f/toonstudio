@@ -1,25 +1,5 @@
-import {
-  BookOpen,
-  Bug,
-  ChevronRight,
-  Command,
-  ExternalLink,
-  HelpCircle,
-  Home,
-  LifeBuoy,
-  Search,
-  Scale,
-  Stethoscope,
-  Wrench,
-  X,
-} from "lucide-react";
-import {
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { BookOpen, Bug, ChevronRight, Command, ExternalLink, HelpCircle, Home, LifeBuoy, Search, Scale, Stethoscope, Wrench, X } from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { buildStudioToolHelp } from "../studio-current-tool-help";
 import { StudioCommandWhereHelp } from "./StudioCommandWhereHelp";
@@ -33,10 +13,14 @@ import {
   type StudioHelpRecipe,
   type StudioHelpRecipeDestination,
 } from "../inspector/help-content";
+import { helpRecipeCopy } from "../inspector/help-recipe-english";
+import { studioCommandDescription, studioSearchCopy } from "../planning/studio-command-search-copy";
 import {
   requestStudioCommandSearch,
   type StudioHelpCenterSection,
 } from "../studio-help-center-channel";
+
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -113,6 +97,7 @@ function HomePanel({
   onOpenManual,
   onOpenRecipe,
 }: HomePanelProps) {
+  const bt = useBilingual("studio.contextHelp");
   const toolHelp = useMemo(
     () => (toolCommandId ? buildStudioToolHelp(toolCommandId) : null),
     [toolCommandId],
@@ -125,14 +110,13 @@ function HomePanel({
         <div className="relative max-w-2xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
             <HelpCircle className="size-3.5" aria-hidden="true" />
-            작업 흐름을 끊지 않는 도움말
+            {bt("작업 흐름을 끊지 않는 도움말", "Help that keeps you in your flow")}
           </span>
           <h2 className="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-            지금 막힌 지점에서 바로 해결하세요
+            {bt("지금 막힌 지점에서 바로 해결하세요", "Fix what is stopping you right now")}
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-fg-2">
-            현재 도구의 30초 가이드부터 증상별 점검 순서, 시스템 진단, 복구까지 여기서 바로 열 수 있어요.
-            기능 이름을 안다면 F1 명령 검색이 가장 빨라요.
+            {bt("현재 도구의 30초 가이드부터 증상별 점검 순서, 시스템 진단, 복구까지 여기서 바로 열 수 있어요. 기능 이름을 안다면 F1 명령 검색이 가장 빨라요.", "Open a 30-second guide to the current tool, checks by symptom, system diagnostics, and recovery from here. If you know a feature's name, F1 search is fastest.")}
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <button
@@ -141,7 +125,7 @@ function HomePanel({
               className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent shadow-sm transition hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
             >
               <Search className="size-4" aria-hidden="true" />
-              기능·설정 찾기
+              {bt("기능·설정 찾기", "Find features and settings")}
               <kbd className="ml-1 rounded border border-on-accent/25 bg-on-accent/10 px-1.5 py-0.5 text-xs font-medium">F1</kbd>
             </button>
             <button
@@ -150,7 +134,7 @@ function HomePanel({
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-canvas/70 px-4 text-sm font-semibold text-fg transition hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Wrench className="size-4" aria-hidden="true" />
-              증상으로 해결하기
+              {bt("증상으로 해결하기", "Fix by symptom")}
             </button>
           </div>
         </div>
@@ -165,7 +149,7 @@ function HomePanel({
           />
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim/55 via-scrim/5 to-on-scrim/[0.05]" />
           <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1.5">
-            {["30초 가이드", "문제 진단", "작업 복구"].map((label) => (
+            {[bt("30초 가이드", "30-second guide"), bt("문제 진단", "Diagnostics"), bt("작업 복구", "Recovery")].map((label) => (
               <span key={label} className="rounded-full border border-on-scrim/20 bg-scrim/75 px-2.5 py-1 text-xs font-semibold text-on-scrim">{label}</span>
             ))}
           </div>
@@ -176,12 +160,12 @@ function HomePanel({
         <section aria-labelledby="current-tool-help-heading" className="rounded-2xl border border-line bg-card p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-accent">지금 선택한 도구</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-accent">{bt("지금 선택한 도구", "The tool you selected")}</p>
               <h3 id="current-tool-help-heading" className="mt-1 truncate text-lg font-bold text-fg">
-                {guide?.title ?? toolHelp.label}
+                {guide?.title ?? bt(toolHelp.label, toolHelp.labelEn ?? toolHelp.label)}
               </h3>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
-                {guide?.summary ?? toolHelp.description}
+                {guide?.summary ?? studioCommandDescription(bt, toolHelp)}
               </p>
             </div>
             <button
@@ -189,16 +173,16 @@ function HomePanel({
               onClick={() => onViewChange("tool")}
               className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-4 text-sm font-semibold text-accent transition hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              30초 가이드
+              {bt("30초 가이드", "Open the guide")}
               <ChevronRight className="size-4" aria-hidden="true" />
             </button>
           </div>
         </section>
       ) : (
         <section className="rounded-2xl border border-dashed border-line bg-raised/30 p-5">
-          <p className="text-sm font-semibold text-fg">현재 도구 정보가 아직 연결되지 않았어요.</p>
+          <p className="text-sm font-semibold text-fg">{bt("현재 도구 정보가 아직 연결되지 않았어요.", "No tool is selected.")}</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            기능·설정 찾기에서 명령 이름을 검색하거나 증상별 해결 레시피를 사용하세요.
+            {bt("기능·설정 찾기에서 명령 이름을 검색하거나 증상별 해결 레시피를 사용하세요.", "Search for a command by name, or use the fixes by symptom.")}
           </p>
         </section>
       )}
@@ -206,10 +190,10 @@ function HomePanel({
       <section aria-labelledby="help-paths-heading">
         <div className="mb-3 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-fg-2">빠른 경로</p>
-            <h3 id="help-paths-heading" className="mt-1 text-lg font-bold text-fg">목적에 맞는 도움말 열기</h3>
+            <p className="text-xs font-semibold uppercase tracking-wide text-fg-2">{bt("빠른 경로", "Quick paths")}</p>
+            <h3 id="help-paths-heading" className="mt-1 text-lg font-bold text-fg">{bt("목적에 맞는 도움말 열기", "Open the help you need")}</h3>
           </div>
-          <p className="hidden text-xs text-fg-2 sm:block">검색, 학습, 진단, 복구</p>
+          <p className="hidden text-xs text-fg-2 sm:block">{bt("검색, 학습, 진단, 복구", "Search, learn, diagnose, recover")}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <QuickAction
@@ -217,8 +201,8 @@ function HomePanel({
             visual="/brand/theme-scenes/ink-studio.svg"
             visualPosition="center 46%"
             eyebrow="Learn"
-            title="현재 도구 익히기"
-            description="지금 쓰는 도구의 완성 모습, 3단계 사용법, 자주 생기는 문제를 봐요."
+            title={bt("현재 도구 익히기", "Learn the current tool")}
+            description={bt("지금 쓰는 도구의 완성 모습, 3단계 사용법, 자주 생기는 문제를 봐요.", "See what it does, how to use it in three steps, and common problems.")}
             onClick={() => onViewChange("tool")}
           />
           <QuickAction
@@ -226,8 +210,8 @@ function HomePanel({
             visual="/brand/theme-scenes/graphite-studio.svg"
             visualPosition="center 45%"
             eyebrow="Solve"
-            title="문제 해결 레시피"
-            description="증상으로 검색하고 점검 순서를 따라 원인을 좁혀요."
+            title={bt("문제 해결 레시피", "Fixes by symptom")}
+            description={bt("증상으로 검색하고 점검 순서를 따라 원인을 좁혀요.", "Search for what you see and follow the checks to find the cause.")}
             onClick={() => onViewChange("troubleshooting")}
           />
           <QuickAction
@@ -235,8 +219,8 @@ function HomePanel({
             visual="/brand/theme-scenes/contrast-studio.svg"
             visualPosition="center 47%"
             eyebrow="Find"
-            title="기능·설정 검색"
-            description="메뉴 위치를 몰라도 기능 이름이나 다른 이름으로 명령을 찾아요."
+            title={bt("기능·설정 검색", "Search features and settings")}
+            description={bt("메뉴 위치를 몰라도 기능 이름이나 다른 이름으로 명령을 찾아요.", "Find a command by its name or another name, even if you don't know the menu.")}
             onClick={onOpenCommandSearch}
           />
           <QuickAction
@@ -244,8 +228,8 @@ function HomePanel({
             visual="/brand/theme-scenes/midnight-studio.svg"
             visualPosition="center 43%"
             eyebrow="Inspect"
-            title="시스템 진단"
-            description="입력 이벤트, 렌더러, GPU, 브라우저 상태를 한 번에 확인해요."
+            title={bt("시스템 진단", "System diagnostics")}
+            description={bt("입력 이벤트, 렌더러, GPU, 브라우저 상태를 한 번에 확인해요.", "Check pen input, renderer, GPU, and browser in one place.")}
             onClick={() => onOpenSection("diagnostics")}
           />
           <QuickAction
@@ -253,8 +237,8 @@ function HomePanel({
             visual="/brand/theme-scenes/paper-studio.svg"
             visualPosition="center 48%"
             eyebrow="Recover"
-            title="작업 복구"
-            description="저장본과 자동 복구 후보를 확인하고 안전하게 이전 상태로 돌아가요."
+            title={bt("작업 복구", "Recovery")}
+            description={bt("저장본과 자동 복구 후보를 확인하고 안전하게 이전 상태로 돌아가요.", "See saved versions and autosaves, and go back safely.")}
             onClick={() => onOpenSection("recovery")}
           />
           <QuickAction
@@ -262,8 +246,8 @@ function HomePanel({
             visual="/brand/theme-scenes/aurora-studio.svg"
             visualPosition="center 44%"
             eyebrow="Reference"
-            title="사용자 설명서"
-            description="개념과 전체 작업 흐름을 자세히 읽고 싶을 때 설명서를 따로 열어요."
+            title={bt("사용자 설명서", "User manual")}
+            description={bt("개념과 전체 작업 흐름을 자세히 읽고 싶을 때 설명서를 따로 열어요.", "Opens the manual when you want to read about the whole workflow.")}
             onClick={onOpenManual}
           />
         </div>
@@ -272,19 +256,19 @@ function HomePanel({
       <section aria-labelledby="popular-fixes-heading">
         <div className="mb-3 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-fg-2">자주 막히는 지점</p>
-            <h3 id="popular-fixes-heading" className="mt-1 text-lg font-bold text-fg">먼저 확인할 문제</h3>
+            <p className="text-xs font-semibold uppercase tracking-wide text-fg-2">{bt("자주 막히는 지점", "Where people get stuck")}</p>
+            <h3 id="popular-fixes-heading" className="mt-1 text-lg font-bold text-fg">{bt("먼저 확인할 문제", "Check these first")}</h3>
           </div>
           <button
             type="button"
             onClick={() => onViewChange("troubleshooting")}
             className="text-xs font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            전체 보기
+            {bt("전체 보기", "Show all")}
           </button>
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
-          {STUDIO_HELP_RECIPES.slice(0, 4).map((recipe) => (
+          {STUDIO_HELP_RECIPES.slice(0, 4).map((recipe) => helpRecipeCopy(bt, recipe)).map((recipe) => (
             <button
               key={recipe.id}
               type="button"
@@ -320,6 +304,7 @@ function ToolPanel({
   onOpenCommandSearch,
   onOpenDiagnostics,
 }: ToolPanelProps) {
+  const bt = useBilingual("studio.contextHelp");
   const help = useMemo(
     () => (toolCommandId ? buildStudioToolHelp(toolCommandId) : null),
     [toolCommandId],
@@ -333,13 +318,13 @@ function ToolPanel({
           <HelpCircle className="mx-auto size-10 text-fg-2" aria-hidden="true" />
           <h2 className="mt-4 text-xl font-bold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.toolUnknown", "현재 도구를 확인할 수 없어요")}</h2>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-fg-2">
-            캔버스로 돌아가 도구를 선택한 뒤 다시 열거나, 기능·설정 검색에서 알고 있는 이름을 검색하세요.
+            {bt("캔버스로 돌아가 도구를 선택한 뒤 다시 열거나, 기능·설정 검색에서 알고 있는 이름을 검색하세요.", "Go back to the canvas, choose a tool, and open this again, or search for a name you know.")}
           </p>
           <button type="button" onClick={onOpenCommandSearch}
             className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Search className="size-4" aria-hidden="true" />
-            기능·설정 찾기
+            {bt("기능·설정 찾기", "Find features and settings")}
           </button>
         </div>
       </div>
@@ -350,15 +335,15 @@ function ToolPanel({
     <div className="mx-auto w-full max-w-4xl space-y-6 px-5 py-6 sm:px-8 sm:py-8">
       <header className="rounded-3xl border border-accent/20 bg-gradient-to-br from-accent/10 via-card to-card p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-fg-2">
-          <span className="rounded-full bg-accent/10 px-2.5 py-1 text-accent">{guide?.eyebrow ?? (help.commandId.startsWith("tool.") ? "현재 도구" : "명령")}</span>
-          {help.shortcut ? <kbd className="rounded-md border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg">{help.shortcut}</kbd> : null}
+          <span className="rounded-full bg-accent/10 px-2.5 py-1 text-accent">{guide?.eyebrow ?? (help.commandId.startsWith("tool.") ? bt("현재 도구", "Current tool") : bt("명령", "Command"))}</span>
+          {help.shortcut ? <kbd className="rounded-md border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg">{studioSearchCopy(bt, help.shortcut)}</kbd> : null}
         </div>
         <h2 className="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-          {guide?.title ?? help.label}
+          {guide?.title ?? bt(help.label, help.labelEn ?? help.label)}
         </h2>
-        {help.labelEn ? <p className="mt-1 text-sm font-medium text-fg-2">{help.labelEn}</p> : null}
+        {help.labelEn && help.labelEn !== bt(help.label, help.labelEn) ? <p className="mt-1 text-sm font-medium text-fg-2">{help.labelEn}</p> : null}
         <p className="mt-4 max-w-2xl text-sm leading-6 text-fg-2">
-          {guide?.summary ?? help.description}
+          {guide?.summary ?? studioCommandDescription(bt, help)}
         </p>
         {guide ? (
           <div className="mt-5 rounded-2xl border border-accent/20 bg-accent/8 p-4">
@@ -456,7 +441,7 @@ function ToolPanel({
           className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-canvas px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Search className="size-3.5" aria-hidden="true" />
-          관련 기능 찾기
+          {bt("관련 기능 찾기", "Find related features")}
         </button>
         <button
           type="button"
@@ -464,7 +449,7 @@ function ToolPanel({
           className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-canvas px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Stethoscope className="size-3.5" aria-hidden="true" />
-          입력·렌더링 진단
+          {bt("입력·렌더링 진단", "Check input and rendering")}
         </button>
       </div>
     </div>
@@ -538,41 +523,43 @@ function TroubleshootingPanel({
   onQueryChange,
   onRunDestination,
 }: TroubleshootingPanelProps) {
-  const recipes = useMemo(() => filterStudioHelpRecipes(query), [query]);
+  const bt = useBilingual("studio.contextHelp");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const recipes = useMemo(() => filterStudioHelpRecipes(query).map((recipe) => helpRecipeCopy(bt, recipe)), [bt, query]);
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-6 sm:px-8 sm:py-8">
       <header>
         <p className="text-xs font-semibold uppercase tracking-wide text-accent">Troubleshooting</p>
-        <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg">증상부터 찾는 문제 해결</h2>
+        <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg">{bt("증상부터 찾는 문제 해결", "Fix it by symptom")}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
-          기능 이름을 몰라도 괜찮아요. 보이는 증상을 검색하고 위에서부터 차례로 확인하면 원인을 빠르게 좁힐 수 있어요.
+          {bt("기능 이름을 몰라도 괜찮아요. 보이는 증상을 검색하고 위에서부터 차례로 확인하면 원인을 빠르게 좁힐 수 있어요.", "You don't need the feature's name. Search for what you see and go through the checks from the top to find the cause.")}
         </p>
       </header>
 
       <label className="mt-6 block">
-        <span className="sr-only">문제 해결 검색</span>
+        <span className="sr-only">{bt("문제 해결 검색", "Search fixes")}</span>
         <span className="relative block">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-2" aria-hidden="true" />
           <input
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
             type="search"
-            placeholder="예: 선이 안 보여요, 채우기가 새요, 저장 복구"
+            placeholder={bt("예: 선이 안 보여요, 채우기가 새요, 저장 복구", "Try “line doesn't show”, “fill leaks”, or “recover”")}
             className="h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-4 text-sm text-fg outline-none placeholder:text-fg-2 focus:border-accent focus:ring-2 focus:ring-accent/20"
           />
         </span>
       </label>
 
       <div className="mt-3 flex items-center justify-between text-xs text-fg-2">
-        <span>{recipes.length}개의 해결 경로</span>
+        <span>{say("{count}개의 해결 경로", "Fixes: {count}", { count: recipes.length })}</span>
         {query ? (
           <button
             type="button"
             onClick={() => onQueryChange("")}
             className="font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            검색 초기화
+            {bt("검색 초기화", "Clear search")}
           </button>
         ) : null}
       </div>
@@ -592,7 +579,7 @@ function TroubleshootingPanel({
         <div className="mt-8 rounded-2xl border border-dashed border-line bg-raised/30 p-8 text-center">
           <Search className="mx-auto size-8 text-fg-2" aria-hidden="true" />
           <p className="mt-3 text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.noRecipes", "일치하는 해결 레시피가 없어요")}</p>
-          <p className="mt-1 text-xs leading-5 text-fg-2">더 짧은 증상으로 검색하거나 F1 기능·설정 검색을 사용하세요.</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{bt("더 짧은 증상으로 검색하거나 F1 기능·설정 검색을 사용하세요.", "Try fewer words, or use F1 search.")}</p>
         </div>
       )}
     </div>
@@ -605,6 +592,7 @@ export function StudioContextHelpDialog({
   onClose,
   onOpenSection,
 }: StudioContextHelpDialogProps) {
+  const bt = useBilingual("studio.contextHelp");
   const [view, setView] = useState<StudioContextHelpView>(() => (toolCommandId ? "tool" : "home"));
   const [recipeQuery, setRecipeQuery] = useState("");
   const [initialRecipeId, setInitialRecipeId] = useState<string | null>(null);
@@ -695,7 +683,7 @@ export function StudioContextHelpDialog({
   const openRecipe = (recipeId: string) => {
     const recipe = getStudioHelpRecipe(recipeId);
     setInitialRecipeId(recipeId);
-    setRecipeQuery(recipe?.title ?? "");
+    setRecipeQuery(recipe ? helpRecipeCopy(bt, recipe).title : "");
     setView("troubleshooting");
   };
 
@@ -716,19 +704,19 @@ export function StudioContextHelpDialog({
   };
 
   const internalNav = [
-    { id: "home" as const, label: "도움말 홈", icon: <Home className="size-4" aria-hidden="true" /> },
-    { id: "tool" as const, label: "현재 도구", icon: <BookOpen className="size-4" aria-hidden="true" /> },
-    { id: "troubleshooting" as const, label: "문제 해결", icon: <Wrench className="size-4" aria-hidden="true" /> },
+    { id: "home" as const, label: bt("도움말 홈", "Help home"), icon: <Home className="size-4" aria-hidden="true" /> },
+    { id: "tool" as const, label: bt("현재 도구", "Current tool"), icon: <BookOpen className="size-4" aria-hidden="true" /> },
+    { id: "troubleshooting" as const, label: bt("문제 해결", "Troubleshoot"), icon: <Wrench className="size-4" aria-hidden="true" /> },
   ];
   const sectionNav = [
-    { id: "terminology" as const, label: "용어 사전", icon: <BookOpen className="size-4" aria-hidden="true" /> },
-    { id: "diagnostics" as const, label: "시스템 진단", icon: <Stethoscope className="size-4" aria-hidden="true" /> },
-    { id: "recovery" as const, label: "작업 복구", icon: <LifeBuoy className="size-4" aria-hidden="true" /> },
-    { id: "license" as const, label: "라이선스", icon: <Scale className="size-4" aria-hidden="true" /> },
-    { id: "bug-report" as const, label: "버그 보고", icon: <Bug className="size-4" aria-hidden="true" /> },
+    { id: "terminology" as const, label: bt("용어 사전", "Terminology"), icon: <BookOpen className="size-4" aria-hidden="true" /> },
+    { id: "diagnostics" as const, label: bt("시스템 진단", "Diagnostics"), icon: <Stethoscope className="size-4" aria-hidden="true" /> },
+    { id: "recovery" as const, label: bt("작업 복구", "Recovery"), icon: <LifeBuoy className="size-4" aria-hidden="true" /> },
+    { id: "license" as const, label: bt("라이선스", "Licenses"), icon: <Scale className="size-4" aria-hidden="true" /> },
+    { id: "bug-report" as const, label: bt("버그 보고", "Bug report"), icon: <Bug className="size-4" aria-hidden="true" /> },
   ];
 
-  const title = view === "home" ? "도움말 홈" : view === "tool" ? "현재 도구 도움말" : "문제 해결";
+  const title = view === "home" ? bt("도움말 홈", "Help home") : view === "tool" ? bt("현재 도구 도움말", "Current tool help") : bt("문제 해결", "Troubleshoot");
 
   return createPortal(
     <div
@@ -761,14 +749,14 @@ export function StudioContextHelpDialog({
               className="hidden h-9 items-center gap-2 rounded-lg border border-line bg-raised/50 px-3 text-xs font-semibold text-fg transition hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:inline-flex"
             >
               <Search className="size-3.5" aria-hidden="true" />
-              기능 찾기
+              {bt("기능 찾기", "Find features")}
               <kbd className="rounded border border-line bg-canvas px-1.5 py-0.5 text-xs text-fg-2">F1</kbd>
             </button>
             <button
               ref={closeButtonRef}
               type="button"
               onClick={onClose}
-              aria-label="도움말 닫기"
+              aria-label={bt("도움말 닫기", "Close help")}
               className="inline-flex size-9 items-center justify-center rounded-lg text-fg-2 transition hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="size-5" aria-hidden="true" />
@@ -777,7 +765,7 @@ export function StudioContextHelpDialog({
         </header>
 
         <div className="flex min-h-0 flex-1">
-          <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-raised/20 p-3 md:flex" aria-label="도움말 탐색">
+          <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-raised/20 p-3 md:flex" aria-label={bt("도움말 탐색", "Browse help")}>
             <nav className="space-y-1">
               {internalNav.map((item) => (
                 <button
@@ -793,7 +781,7 @@ export function StudioContextHelpDialog({
               ))}
             </nav>
             <div className="my-3 border-t border-line" />
-            <nav className="space-y-1" aria-label="지원 도구">
+            <nav className="space-y-1" aria-label={bt("지원 도구", "Support tools")}>
               {sectionNav.map((item) => (
                 <button
                   key={item.id}
@@ -813,12 +801,12 @@ export function StudioContextHelpDialog({
               className="mt-auto flex items-center gap-2 rounded-xl border border-line bg-canvas p-3 text-left text-xs font-semibold text-fg transition hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <ExternalLink className="size-4 text-fg-2" aria-hidden="true" />
-              사용자 설명서
+              {bt("사용자 설명서", "User manual")}
             </button>
           </aside>
 
           <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-line bg-canvas p-2 md:hidden" aria-label="도움말 탐색">
+            <div className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-line bg-canvas p-2 md:hidden" aria-label={bt("도움말 탐색", "Browse help")}>
               {internalNav.map((item) => (
                 <button
                   key={item.id}

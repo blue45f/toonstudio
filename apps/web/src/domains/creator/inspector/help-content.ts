@@ -1,3 +1,5 @@
+import { helpRecipeEnglishText } from "./help-recipe-english";
+
 import type { StudioHelpCenterSection } from "../studio-help-center-channel";
 
 export type StudioContextHelpView = "home" | "tool" | "troubleshooting";
@@ -520,7 +522,7 @@ export function filterStudioHelpRecipes(query: string): readonly StudioHelpRecip
       [
         recipe.title,
         recipe.summary,
-        ...recipe.keywords,
+        ...recipe.keywords, helpRecipeEnglishText(recipe.id),
         ...recipe.checks.flatMap((check) => [check.title, check.body]),
       ].join(" "),
     );
