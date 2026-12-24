@@ -342,7 +342,7 @@ export function StudioCanvasViewportToolLayers({
                 다이렉트 모드(펜/마커/지우개)는 임페러티브 sceneFunc 이 ref 에서 직접 그리므로
                 포인터 프레임에 React 렌더가 없고, 그 외 브러시는 기존 선언적 경로를 유지한다. */}
             {tool === "draw" && (
-              <Layer ref={liveDraftLayerRef as RefObject<Konva.Layer | null>} listening={false}>
+              <Layer ref={liveDraftLayerRef as RefObject<Konva.Layer | null>} name="studio-live-draft" listening={false}>
                 <Shape
                   sceneFunc={(context) => {
                     const el = liveDraftVisualRef.current;

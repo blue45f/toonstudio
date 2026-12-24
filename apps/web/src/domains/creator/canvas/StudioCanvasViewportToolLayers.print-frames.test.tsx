@@ -1,27 +1,36 @@
 /**
- * 편집 화면이 쓰는 도구 레이어를 실제로 띄워, 지금 페이지의 재단 안내선이 그림 위에 얹히고 떠 낸 그림에서는 빠지는지 본다.
+ * 편집 화면이 쓰는 도구 레이어를 실제로 띄워, 지금 페이지의 재단 안내선이 그림 위에 얹히고 떠 낸 그림과 뽑은 색에서는 빠지는지 본다.
  *
  * jsdom은 캔버스를 그리지 못하므로 Node에서 Konva의 Skia 캔버스에 그려 화소를 읽는다.
  */
 import { readFileSync } from "node:fs";
 
 import "konva/napi-backend";
-import { KonvaRenderer } from "react-konva/lib/ReactKonvaCore";
+import { Group, KonvaRenderer, Layer } from "react-konva/lib/ReactKonvaCore";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { findCanvasesWithoutArtwork } from "../drawing/studio-hover-eyedropper-and-assist";
 import { createStudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 import { StudioDraftPreviewStore } from "../workspace/draft-preview-store";
+import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { StudioCanvasViewportToolLayers, type StudioCanvasViewportToolLayersProps } from "./StudioCanvasViewportToolLayers";
+
+import type { DrawEl } from "../studio-element-model";
 
 // 끌기 레이어는 판에 DOM 속성을 적는데 Node의 판에는 속성이 없다. 이 시험이 보는 것과 상관없어 뺀다.
 vi.mock("../live/live-transform-surface", async (original) => ({ ...(await original<object>()), attachStudioLiveTransformSurface: () => undefined }));
+// 획 미리보기 레이어도 판에 합성 방식을 적어 둔다.
+const createCanvas = studioKonvaRuntime.Util.createCanvasElement;
+studioKonvaRuntime.Util.createCanvasElement = () => Object.assign(createCanvas(), { dataset: {} });
 
 const SIZE = 100;
 const TRIM_X = 20;
 const FRAMES = [{ trim: { x: TRIM_X, y: 20, width: 60, height: 60 }, bleed: 10, inner: null }];
 /** 도련선보다 바깥이라 재단 안내선이 지나지 않는 자리. */
 const GUIDE_X = 5;
+const STROKE_X = 96;
+const stroke = (id: string): DrawEl => ({ id, type: "draw", kind: "freehand", mode: "pen", points: [STROKE_X, 10, STROKE_X, 50, STROKE_X, 90], stroke: "#ff0000", strokeWidth: 4 });
 
 /** 선택 도구를 들고 아무것도 고르지 않은 화면. 그때 읽지 않는 값은 적지 않는다. */
 const idle = (): Partial<StudioCanvasViewportToolLayersProps> => ({
@@ -42,7 +51,10 @@ function mount(props: Partial<StudioCanvasViewportToolLayersProps>) {
   const fail = (error: unknown) => { throw error; };
   const root = KonvaRenderer.createContainer(stage, 1, null, false, null, "", fail, fail, fail, () => undefined, null);
   const render = (change: Partial<StudioCanvasViewportToolLayersProps> = {}) => {
-    KonvaRenderer.updateContainerSync(<StudioCanvasViewportToolLayers {...({ ...props, ...change } as StudioCanvasViewportToolLayersProps)} />, root, null, null);
+    KonvaRenderer.updateContainerSync(<>
+      <Layer><Group name={STUDIO_KONVA_DOCUMENT_SHADOW_NAME} /></Layer>
+      <StudioCanvasViewportToolLayers {...({ ...props, ...change } as StudioCanvasViewportToolLayersProps)} />
+    </>, root, null, null);
     KonvaRenderer.flushSyncWork();
   };
   const isPainted = (canvas: HTMLCanvasElement, x: number): boolean => canvas.getContext("2d")?.getImageData(x, 0, 1, SIZE).data.some((value, index) => index % 4 === 3 && value > 0) ?? false;
@@ -54,6 +66,11 @@ function mount(props: Partial<StudioCanvasViewportToolLayersProps>) {
       return stage.getLayers().flatMap((layer, index) => { layer.draw(); return isPainted(layer.getNativeCanvasElement(), x) ? [index] : []; });
     },
     isCaptured: (x: number): boolean => isPainted(stage.toCanvas({ pixelRatio: 1 }), x),
+    /** 길게 눌러 색을 뽑을 때 읽는 레이어의 차례. */
+    layersReadByEyedropper(): readonly number[] {
+      const skipped = findCanvasesWithoutArtwork(stage.getLayers());
+      return stage.getLayers().flatMap((layer, index) => skipped.has(layer.getNativeCanvasElement()) ? [] : [index]);
+    },
   };
 }
 
@@ -76,6 +93,25 @@ describe("편집 화면의 재단 안내선", () => {
       view.render();
       expect(view.layersAt(TRIM_X)).toEqual(shown);
     }
+  });
+
+  it("길게 눌러 색을 뽑을 때 안내선은 읽지 않고, 끌고 있는 그림과 아직 원고에 확정하지 않은 획은 읽는다", () => {
+    const draftPreviewStore = new StudioDraftPreviewStore();
+    draftPreviewStore.settle(stroke("settled"));
+    draftPreviewStore.setActive(stroke("active"));
+    const singleObjectDragLayerRef: { current: InstanceType<typeof studioKonvaRuntime.Layer> | null } = { current: null };
+    const inactive = { isActive: false } as never;
+    const view = mount({
+      ...idle(), tool: "draw", canvasInteractionBlocked: true, printFrames: FRAMES, userGuides: [{ id: "guide", type: "v", pos: GUIDE_X }],
+      draftPreviewStore, singleObjectDragLayerRef,
+      liveDraftLayerRef: { current: null }, liveDraftVisualRef: { current: stroke("live") }, liveDraftDirectRef: { current: true },
+      gpuLiveInkPinnedRef: { current: false }, livingInkOverlayVisibleRef: { current: false }, liveInkOverlayRendererRef: { current: inactive },
+      liveRetainedMediaOverlayRenderer: inactive, liveDynamicBrushOverlayRenderer: inactive, liveStampOverlayRenderer: inactive, liveWetInkOverlayRenderer: inactive,
+    });
+    const strokes = view.layersAt(STROKE_X);
+    expect(strokes).toHaveLength(3);
+    expect(view.layersReadByEyedropper()).toEqual([0, singleObjectDragLayerRef.current?.getZIndex(), ...strokes]);
+    for (const x of [TRIM_X, GUIDE_X]) expect(view.layersReadByEyedropper()).not.toContain(view.layersAt(x)[0]);
   });
 
   it("편집기는 지금 페이지의 재단 안내선을 무대와 설정 패널에 넘긴다", () => {
