@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   StudioLtConvertDialog,
@@ -10,20 +10,13 @@ import {
 
 import type { StudioLtConvertResult } from "./studio-lt-convert";
 
-// node/jsdom 환경에 ImageData가 없으면 최소 스텁을 제공한다.
-if (typeof globalThis.ImageData === "undefined") {
-  class TestImageData {
-    readonly data: Uint8ClampedArray;
-    readonly width: number;
-    readonly height: number;
-    constructor(data: Uint8ClampedArray, width: number, height: number) {
-      this.data = data;
-      this.width = width;
-      this.height = height;
-    }
-  }
-  globalThis.ImageData = TestImageData as unknown as typeof ImageData;
-}
+// jsdom의 실제 캔버스가 받는 ImageData 생성자를 사용한다. 구조만 같은 가짜 객체는 네이티브 putImageData에서 거절된다.
+beforeAll(() => {
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) throw new Error("LT 미리보기 테스트에는 실제 2D 캔버스가 필요합니다.");
+  vi.stubGlobal("ImageData", context.createImageData(1, 1).constructor);
+});
+afterAll(() => vi.unstubAllGlobals());
 
 function makeSource(status: StudioLtConvertDialogSource["status"]): StudioLtConvertDialogSource {
   if (status !== "ready") {
@@ -73,6 +66,10 @@ describe("StudioLtConvertDialog", () => {
   it("제목·슬라이더 3종·미리보기 토글·적용/취소 버튼을 렌더링한다", () => {
     renderDialog();
     expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "원본" }));
+    const preview = screen.getByRole("dialog").querySelector("canvas");
+    expect(preview?.width).toBe(4);
+    expect(Array.from(preview!.getContext("2d")!.getImageData(0, 0, 1, 1).data)).toEqual([200, 200, 200, 255]);
     expect(screen.getByText("LT 변환")).toBeTruthy();
     expect(screen.getByLabelText("톤 농도")).toBeTruthy();
     expect(screen.getByLabelText("선 굵기")).toBeTruthy();
