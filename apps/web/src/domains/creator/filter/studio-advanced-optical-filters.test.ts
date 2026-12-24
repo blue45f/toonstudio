@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -30,6 +30,9 @@ import {
 } from "./studio-filter-comparison-view";
 import { createStudioFilterPreviewSwatchRgba } from "./studio-filter-split-preview";
 import { StudioFilterDialog } from "./StudioFilterDialog";
+
+// 버튼을 누를 때마다 엔진 모듈을 처음 불러온다. 바쁜 기계에서는 그 시간만으로 기본 대기 1초를 넘긴다.
+configure({ asyncUtilTimeout: 10_000 });
 
 function countRgbDiffs(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
   let diff = 0;
