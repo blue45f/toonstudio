@@ -66,6 +66,10 @@ const marketCloudLibraryPage = readFileSync(
   new URL("../../domains/market/pages/MarketCloudLibraryPage.tsx", import.meta.url),
   "utf8",
 );
+const marketCloudLibraryStatusViews = readFileSync(
+  new URL("../../domains/market/components/MarketCloudLibraryStatusViews.tsx", import.meta.url),
+  "utf8",
+);
 const marketAtelier = readFileSync(
   new URL("../../domains/market/components/market-atelier.css", import.meta.url),
   "utf8",
@@ -362,8 +366,10 @@ describe("카탈로그·마켓 표지 그리드 계약 (L3)", () => {
   });
 
   it("마켓 소장 목록 스켈레톤도 표준 열 규칙을 쓴다", () => {
-    expect(occurrences(marketCloudLibraryPage, COVER_GRID)).toBe(1);
-    expect(marketCloudLibraryPage).not.toContain("xl:grid-cols-4");
+    // 스켈레톤은 상태 화면 묶음에 있고(#4050) 소장 목록이 그것을 그린다.
+    expect(marketCloudLibraryPage).toContain("<LibrarySkeleton />");
+    expect(occurrences(marketCloudLibraryStatusViews, COVER_GRID)).toBe(1);
+    for (const source of [marketCloudLibraryPage, marketCloudLibraryStatusViews]) expect(source).not.toContain("xl:grid-cols-4");
   });
 
   it("마켓 결과 그리드 CSS가 표준 열·전환·gap과 같은 수치다 (grid 레이아웃만)", () => {
