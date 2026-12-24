@@ -19,6 +19,7 @@ import type {
   CreatorMarketplaceResourceLicense,
   CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioMarketplaceImageAsset } from "../assets/marketplace-assets";
 import type { StudioCommunityShareCandidateKind } from "../workspace/community-marketplace";
 import type { StudioCommunityMarketplaceView } from "../workspace/community-marketplace-view";
@@ -83,10 +84,10 @@ export function interpolateText(
   values?: Record<string, string | number>,
 ): string {
   if (!values) return message;
-  return Object.entries(values).reduce(
+  return resolveJosa(Object.entries(values).reduce(
     (memo, [key, value]) => memo.replaceAll(`{${key}}`, String(value)),
     message,
-  );
+  ));
 }
 
 export function tText(

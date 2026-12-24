@@ -134,7 +134,7 @@ function assertRgbaShape(
   label: string,
 ): void {
   if (!(rgba instanceof Uint8ClampedArray) || rgba.length !== width * height * 4) {
-    throw new TypeError(aiErrorText("studio.aiError.onnx.layerSizeMismatch", { label, width, height }, "{label} 레이어의 크기가 {width}×{height}와 맞지 않아요."));
+    throw new TypeError(aiErrorText("studio.aiError.onnx.layerSizeMismatch", { label, width, height }, "{label} 레이어의 크기가 {width}×{height}과(와) 맞지 않아요."));
   }
 }
 

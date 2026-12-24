@@ -13,6 +13,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type {
   PsdAlternativeCode,
   PsdBlockingReason,
@@ -32,9 +33,9 @@ type PsdParams = Readonly<Record<string, string>> | undefined;
 function resolvePsdError(key: string, fallback: string, params?: PsdParams): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  );
+  ));
 }
 
 const ERROR_KEYS: Record<StudioPsdImportErrorCode, string> = {
@@ -184,7 +185,7 @@ const SKIP_KEYS: Record<PsdImportSkipEntry["code"], string> = {
 };
 
 const SKIP_KO: Record<PsdImportSkipEntry["code"], string> = {
-  groupComposite: "{path}: {features}은 개별 편집 레이어에서 완전히 재현되지 않아요. 원본 외관은 PSD 합성본으로 확인해 주세요.",
+  groupComposite: "{path}: {features}은(는) 개별 편집 레이어에서 완전히 재현되지 않아요. 원본 외관은 PSD 합성본으로 확인해 주세요.",
   maskVectorApprox: "{name}: 벡터 마스크를 편집 가능한 단일 래스터 마스크로 근사했어요.",
   maskDualComposite: "{name}: 픽셀·벡터 이중 마스크를 편집 가능한 단일 래스터 마스크로 합성했어요.",
   maskVectorPathExcluded: "{name}: 벡터 마스크 경로는 별도로 편집할 수 없어 래스터 마스크에 포함되지 않았어요.",
@@ -298,7 +299,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.psd.decision.decisionEncodedMasksDropped": "인코딩된 PNG 상주 상한을 넘어 마스크 {count}개를 적용하지 않았어요.",
   "studio.producerError.psd.decision.decisionBlendModeDropped": "Canvas에 대응하지 않는 블렌드 모드 {count}개를 일반 합성으로 바꿔요.",
   "studio.producerError.psd.decision.adjustmentCaveat": " 근사 변환은 픽셀 결과가 원본과 다를 수 있고, 파라미터만 보존한 항목은 픽셀에 적용되지 않아요.",
-  "studio.producerError.psd.skip.groupComposite": "{path}: {features}은 개별 편집 레이어에서 완전히 재현되지 않아요. 원본 외관은 PSD 합성본으로 확인해 주세요.",
+  "studio.producerError.psd.skip.groupComposite": "{path}: {features}은(는) 개별 편집 레이어에서 완전히 재현되지 않아요. 원본 외관은 PSD 합성본으로 확인해 주세요.",
   "studio.producerError.psd.skip.maskVectorApprox": "{name}: 벡터 마스크를 편집 가능한 단일 래스터 마스크로 근사했어요.",
   "studio.producerError.psd.skip.maskDualComposite": "{name}: 픽셀·벡터 이중 마스크를 편집 가능한 단일 래스터 마스크로 합성했어요.",
   "studio.producerError.psd.skip.maskVectorPathExcluded": "{name}: 벡터 마스크 경로는 별도로 편집할 수 없어 래스터 마스크에 포함되지 않았어요.",

@@ -15,6 +15,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type {
   StudioOpenRasterError,
   StudioOpenRasterErrorVariant,
@@ -28,9 +29,9 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  );
+  ));
 }
 
 registerI18nLocaleEntries("ko", {
@@ -42,14 +43,14 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.ora.pngIhdrIncomplete": "OpenRaster PNG의 IHDR가 완전하지 않아요.",
   "studio.producerError.ora.pngFirstChunkNotIhdr": "OpenRaster PNG의 첫 chunk가 13바이트 IHDR가 아니에요.",
   "studio.producerError.ora.pngDimensionsZero": "OpenRaster PNG IHDR의 너비와 높이는 1 이상이어야 해요.",
-  "studio.producerError.ora.pngDimensionLimit": "OpenRaster PNG '{path}'의 IHDR 크기 {width}×{height}가 축 한도 {max}px를 넘었어요.",
+  "studio.producerError.ora.pngDimensionLimit": "OpenRaster PNG '{path}'의 IHDR 크기 {width}×{height}이(가) 축 한도 {max}px를 넘었어요.",
   "studio.producerError.ora.pngPixelLimit": "OpenRaster PNG '{path}'의 IHDR 픽셀 수가 이미지당 디코딩 한도 {max}px를 넘었어요.",
   "studio.producerError.ora.pngIhdrFormatInvalid": "OpenRaster PNG IHDR의 색상 또는 압축 형식이 올바르지 않아요.",
   "studio.producerError.ora.imageBudgetExceeded": "OpenRaster '{path}'에서 {label} 누적 한도 {max}바이트를 넘었어요.",
   "studio.producerError.ora.canvasDimensionOutOfRange": "OpenRaster 캔버스 크기가 안전 범위를 벗어났어요.",
   "studio.producerError.ora.layerOffsetOutOfRange": "OpenRaster 레이어 오프셋이 안전 범위를 벗어났어요.",
   "studio.producerError.ora.layerOpacityOutOfRange": "OpenRaster 레이어 불투명도는 0부터 1 사이여야 해요.",
-  "studio.producerError.ora.xmlTextOutOfRange": "{label}이 비어 있거나 안전 범위를 벗어났어요.",
+  "studio.producerError.ora.xmlTextOutOfRange": "{label}이(가) 비어 있거나 안전 범위를 벗어났어요.",
   "studio.producerError.ora.pngSizeLimit": "OpenRaster PNG 크기가 안전 한도를 벗어났어요.",
   "studio.producerError.ora.pngSizeChanged": "OpenRaster PNG를 읽는 동안 바이트 크기가 변경됐어요.",
   "studio.producerError.ora.layerCountOutOfRange": "OpenRaster 레이어 수가 안전 범위를 벗어났어요.",
@@ -317,14 +318,14 @@ const ORA_ERROR_KO: Readonly<Record<StudioOpenRasterErrorVariant, string>> = {
   "pngIhdrIncomplete": "OpenRaster PNG의 IHDR가 완전하지 않아요.",
   "pngFirstChunkNotIhdr": "OpenRaster PNG의 첫 chunk가 13바이트 IHDR가 아니에요.",
   "pngDimensionsZero": "OpenRaster PNG IHDR의 너비와 높이는 1 이상이어야 해요.",
-  "pngDimensionLimit": "OpenRaster PNG '{path}'의 IHDR 크기 {width}×{height}가 축 한도 {max}px를 넘었어요.",
+  "pngDimensionLimit": "OpenRaster PNG '{path}'의 IHDR 크기 {width}×{height}이(가) 축 한도 {max}px를 넘었어요.",
   "pngPixelLimit": "OpenRaster PNG '{path}'의 IHDR 픽셀 수가 이미지당 디코딩 한도 {max}px를 넘었어요.",
   "pngIhdrFormatInvalid": "OpenRaster PNG IHDR의 색상 또는 압축 형식이 올바르지 않아요.",
   "imageBudgetExceeded": "OpenRaster '{path}'에서 {label} 누적 한도 {max}바이트를 넘었어요.",
   "canvasDimensionOutOfRange": "OpenRaster 캔버스 크기가 안전 범위를 벗어났어요.",
   "layerOffsetOutOfRange": "OpenRaster 레이어 오프셋이 안전 범위를 벗어났어요.",
   "layerOpacityOutOfRange": "OpenRaster 레이어 불투명도는 0부터 1 사이여야 해요.",
-  "xmlTextOutOfRange": "{label}이 비어 있거나 안전 범위를 벗어났어요.",
+  "xmlTextOutOfRange": "{label}이(가) 비어 있거나 안전 범위를 벗어났어요.",
   "pngSizeLimit": "OpenRaster PNG 크기가 안전 한도를 벗어났어요.",
   "pngSizeChanged": "OpenRaster PNG를 읽는 동안 바이트 크기가 변경됐어요.",
   "layerCountOutOfRange": "OpenRaster 레이어 수가 안전 범위를 벗어났어요.",

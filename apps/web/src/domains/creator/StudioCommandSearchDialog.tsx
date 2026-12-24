@@ -644,8 +644,8 @@ export function StudioCommandSearchDialog({
             <div className="px-2 py-6 text-center text-xs text-fg-3">
               <p>
                 {scopeKinds
-                  ? panelStatusText("studio.panelStatus.commandSearch.scopeEmpty", {"scopeLabel": say(SCOPE_LABELS[scope]), "query": query}, "{scopeLabel} 범위에서 “{query}” 와 맞는 항목이 없어요.")
-                  : panelStatusText("studio.panelStatus.commandSearch.searchEmpty", {"query": query}, "“{query}” 와 맞는 기능을 찾지 못했어요.")}
+                  ? panelStatusText("studio.panelStatus.commandSearch.scopeEmpty", {"scopeLabel": say(SCOPE_LABELS[scope]), "query": query}, "{scopeLabel} 범위에서 “{query}” 과(와) 맞는 항목이 없어요.")
+                  : panelStatusText("studio.panelStatus.commandSearch.searchEmpty", {"query": query}, "“{query}” 과(와) 맞는 기능을 찾지 못했어요.")}
               </p>
               {fallbackOutcome && fallbackOutcome.totalMatched > 0 ? (
                 <button

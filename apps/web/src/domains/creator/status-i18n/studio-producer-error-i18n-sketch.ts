@@ -17,6 +17,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type {
   StudioSketchFeatureSummary,
   StudioSketchRecommendationReason,
@@ -31,9 +32,9 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  );
+  ));
 }
 
 registerI18nLocaleEntries("ko", {
@@ -48,7 +49,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.sketch.guidance.tooSmall.tip2": "패드 가운데에 크게, 한 획으로 이어 그어 보세요.",
   "studio.producerError.sketch.guidance.noMatch.tip1": "시작점과 끝점을 이어 닫힌 모양으로 그어 보세요.",
   "studio.producerError.sketch.guidance.noMatch.tip2": "획을 나눠 그렸다면 한 획으로 이어 그어 보세요.",
-  "studio.producerError.sketch.guidance.noMatch.tipTextSearch": "모양 이름 “{label}”로 텍스트 검색도 해 보세요.",
+  "studio.producerError.sketch.guidance.noMatch.tipTextSearch": "모양 이름 “{label}”(으)로 텍스트 검색도 해 보세요.",
   "studio.producerError.sketch.guidance.noMatch.tipTextSearchPlain": "모양 이름으로 텍스트 검색도 해 보세요.",
   "studio.producerError.sketch.reason.matchedShape": "그린 {label} 모양과 닮았어요",
   "studio.producerError.sketch.reason.aspect": "가로·세로 비율이 비슷해요",
@@ -236,7 +237,7 @@ export function resolveStudioSketchGuidance(guidance: StudioSketchGuidance): {
       const textTip = label
         ? resolveProducerError(
             "studio.producerError.sketch.guidance.noMatch.tipTextSearch",
-            "모양 이름 “{label}”로 텍스트 검색도 해 보세요.",
+            "모양 이름 “{label}”(으)로 텍스트 검색도 해 보세요.",
             { label },
           )
         : resolveProducerError(

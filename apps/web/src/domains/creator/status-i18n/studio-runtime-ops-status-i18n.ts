@@ -23,6 +23,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 
 // ── studio-pdf-conformance-profile.ts
@@ -485,7 +486,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.liveRoom.authorityConnectionChanged": "공유 자리 서버 연결이 변경됐어요.",
   "studio.frozenStatus6.liveRoom.lockRequestInvalid": "편집 잠금 요청이 올바르지 않아요.",
   "studio.frozenStatus6.liveRoom.connectionNotReady": "공동작업 연결이 준비되지 않았어요.",
-  "studio.frozenStatus6.liveRoom.lockConflictOwner": "{owner}가 이 영역을 편집 중이에요.",
+  "studio.frozenStatus6.liveRoom.lockConflictOwner": "{owner}이(가) 이 영역을 편집 중이에요.",
   "studio.frozenStatus6.liveRoom.localLockSendFailed": "로컬 편집 잠금 요청을 보내지 못했어요.",
   "studio.frozenStatus6.liveRoom.lockTaken": "다른 편집 세션이 이 영역의 잠금을 먼저 획득했어요.",
   "studio.frozenStatus6.liveRoom.lockUnsupported": "현재 팀 연결은 서버 확인형 편집 잠금을 지원하지 않아요.",
@@ -708,7 +709,7 @@ export function frozenStatus6Text(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(params, token) ? String(params[token]) : placeholder,
-  );
+  ));
 }

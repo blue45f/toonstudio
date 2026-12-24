@@ -610,7 +610,7 @@ export function StudioProjectCenterSearch(): ReactElement {
   const invokeAction = useCallback((action: IndexedProjectAction) => {
     if (isActionDisabled(action.target)) {
       const reason = compactText(action.target.getAttribute("title"));
-      setAnnouncement(reason || frozenStatus5Text("studio.frozenStatus5.search.actionUnavailable", { label: action.label }, "{label}은 현재 프로젝트 상태에서 사용할 수 없어요."));
+      setAnnouncement(reason || frozenStatus5Text("studio.frozenStatus5.search.actionUnavailable", { label: action.label }, "{label}은(는) 현재 프로젝트 상태에서 사용할 수 없어요."));
       return;
     }
     if (!imeGuard.claimExecution({ closesSurface: false })) return;

@@ -20,6 +20,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type {
   StudioProjectArchiveDiagnostic,
   StudioProjectArchiveError,
@@ -32,9 +33,9 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  );
+  ));
 }
 
 registerI18nLocaleEntries("ko", {
@@ -87,7 +88,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.projectArchive.attachment-size-limit.sizeDiffersFromManifest": "attachment 크기가 manifest와 달라요.",
   "studio.producerError.projectArchive.canonical-json-required.invalidValue": "canonical JSON 값이 올바르지 않아요.",
   "studio.producerError.projectArchive.canonical-json-required.projectJsonNotCanonical": "project.json이 canonical JSON 형식이 아니에요.",
-  "studio.producerError.projectArchive.canonical-json-required.notCanonical": "{label}이 canonical JSON 형식이 아니에요.",
+  "studio.producerError.projectArchive.canonical-json-required.notCanonical": "{label}이(가) canonical JSON 형식이 아니에요.",
   "studio.producerError.projectArchive.crc-mismatch.zipEntryCrcFailed": "ZIP 항목의 CRC-32 무결성 검사가 실패했어요.",
   "studio.producerError.projectArchive.document-reference-conflict.bg3dHashDeclarationConflict": "같은 3D 모델 해시에 서로 다른 크기, MIME 또는 이용 권리가 선언됐어요.",
   "studio.producerError.projectArchive.document-reference-conflict.pointerUsageConflict": "하나의 프로젝트 위치에 서로 다른 attachment 용도가 선언됐어요.",
@@ -476,7 +477,7 @@ const PROJECT_ARCHIVE_ERROR_KO: Readonly<Record<string, string>> = {
   "ATTACHMENT_SIZE_LIMIT:sizeDiffersFromManifest": "attachment 크기가 manifest와 달라요.",
   "CANONICAL_JSON_REQUIRED:invalidValue": "canonical JSON 값이 올바르지 않아요.",
   "CANONICAL_JSON_REQUIRED:projectJsonNotCanonical": "project.json이 canonical JSON 형식이 아니에요.",
-  "CANONICAL_JSON_REQUIRED:notCanonical": "{label}이 canonical JSON 형식이 아니에요.",
+  "CANONICAL_JSON_REQUIRED:notCanonical": "{label}이(가) canonical JSON 형식이 아니에요.",
   "CRC_MISMATCH:zipEntryCrcFailed": "ZIP 항목의 CRC-32 무결성 검사가 실패했어요.",
   "DOCUMENT_REFERENCE_CONFLICT:bg3dHashDeclarationConflict": "같은 3D 모델 해시에 서로 다른 크기, MIME 또는 이용 권리가 선언됐어요.",
   "DOCUMENT_REFERENCE_CONFLICT:pointerUsageConflict": "하나의 프로젝트 위치에 서로 다른 attachment 용도가 선언됐어요.",

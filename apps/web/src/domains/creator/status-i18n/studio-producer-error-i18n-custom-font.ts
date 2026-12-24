@@ -17,6 +17,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioCustomFontRepositoryErrorDetail } from "../workspace/custom-font-sqlite-opfs-repository";
 
 function resolveProducerError(
@@ -26,9 +27,9 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  );
+  ));
 }
 
 registerI18nLocaleEntries("ko", {
@@ -78,7 +79,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.customFont.invalidMaterializationBudget": "사용자 글꼴 compatibility materialization 영수증 예산이 허용 범위를 벗어났어요.",
   "studio.producerError.customFont.integrityFailed": "사용자 글꼴 {operation} 중 OPFS 무결성 검증에 실패했어요.",
   "studio.producerError.customFont.quotaExceeded": "사용자 글꼴 {operation} 중 기기 저장 공간이 부족해요.",
-  "studio.producerError.customFont.operationFailed": "사용자 글꼴 SQLite/OPFS {operation}를 완료하지 못했어요: {detail}",
+  "studio.producerError.customFont.operationFailed": "사용자 글꼴 SQLite/OPFS {operation}을(를) 완료하지 못했어요: {detail}",
 });
 
 registerI18nLocaleEntries("en", {
@@ -229,7 +230,7 @@ const CUSTOM_FONT_ERROR_KO: Readonly<Record<StudioCustomFontRepositoryErrorDetai
   invalidMaterializationBudget: "사용자 글꼴 compatibility materialization 영수증 예산이 허용 범위를 벗어났어요.",
   integrityFailed: "사용자 글꼴 {operation} 중 OPFS 무결성 검증에 실패했어요.",
   quotaExceeded: "사용자 글꼴 {operation} 중 기기 저장 공간이 부족해요.",
-  operationFailed: "사용자 글꼴 SQLite/OPFS {operation}를 완료하지 못했어요: {detail}",
+  operationFailed: "사용자 글꼴 SQLite/OPFS {operation}을(를) 완료하지 못했어요: {detail}",
 };
 
 function isCustomFontErrorDetail(value: unknown): value is StudioCustomFontRepositoryErrorDetail {

@@ -329,7 +329,7 @@ export function useOptionsBarsSlice({
       });
       if (!transaction.ok) throw new Error(transaction.message);
       if (!commit([...transaction.transaction.nextElements], undefined, activePage.id)) {
-        throw new Error(t("studio.hostLivingInk.lockedSaveFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "문서가 잠겨 Living Ink {action}를 저장하지 못했어요."));
+        throw new Error(t("studio.hostLivingInk.lockedSaveFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "문서가 잠겨 Living Ink {action}을(를) 저장하지 못했어요."));
       }
       transactionCommitted = true;
       if (livingInkClearRequest) {
@@ -383,7 +383,7 @@ export function useOptionsBarsSlice({
       setError(
         cause instanceof Error
           ? cause.message
-          : t("studio.hostLivingInk.actionFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "수채 번짐 {action}를 완료하지 못했어요."),
+          : t("studio.hostLivingInk.actionFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "수채 번짐 {action}을(를) 완료하지 못했어요."),
       );
     } finally {
       // A committed action remains input-exclusive until StudioKonvaImageNode proves that the
@@ -442,7 +442,7 @@ export function useOptionsBarsSlice({
         }),
         {
           successMessage: `슬롯 ${index + 1}에 저장`,
-          failureMessage: t("studio.hostStatus.slotSaveFailed", { slot: index + 1 }, "슬롯 {slot}을 SQLite에 저장하지 못했어요."),
+          failureMessage: t("studio.hostStatus.slotSaveFailed", { slot: index + 1 }, "슬롯 {slot}을(를) SQLite에 저장하지 못했어요."),
         },
       );
     },

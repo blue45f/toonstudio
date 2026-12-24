@@ -32,6 +32,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 registerI18nLocaleEntries("ko", {
   "studio.aiError.threed.providerKeyRequired": "이 작업에 사용한 3D 공급자의 개인 키를 통합 AI 설정에서 연결해 주세요.",
@@ -332,9 +333,9 @@ export function aiErrorText(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(params, token) ? String(params[token]) : placeholder,
-  );
+  ));
 }
 
 /**
@@ -352,7 +353,7 @@ export function resolveAiErrorText(
   if (!stored.startsWith("studio.aiError.")) return stored;
   const text = resolveTranslationForDisplay(getLang(), stored, FALLBACK_CHAIN, stored);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(params, token) ? String(params[token]) : placeholder,
-  );
+  ));
 }

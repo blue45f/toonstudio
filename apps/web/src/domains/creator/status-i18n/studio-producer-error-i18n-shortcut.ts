@@ -15,6 +15,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type {
   StudioShortcutAnnouncement,
   StudioShortcutNoticeCode,
@@ -27,9 +28,9 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  );
+  ));
 }
 
 registerI18nLocaleEntries("ko", {
@@ -57,7 +58,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.shortcut.opacityUnlocked": "불투명 잠금 해제",
   "studio.producerError.shortcut.brushSize": "브러시 크기 {size}px",
   "studio.producerError.shortcut.brushOpacity": "브러시 불투명도 {percent}%",
-  "studio.producerError.shortcut.slotEmpty": "슬롯 {slot} 비어 있음 · Shift+{slot}로 저장",
+  "studio.producerError.shortcut.slotEmpty": "슬롯 {slot} 비어 있음 · Shift+{slot}(으)로 저장",
   "studio.producerError.shortcut.slotSelected": "슬롯 {slot}",
   "studio.producerError.shortcut.quickHud": "퀵 HUD",
   "studio.producerError.shortcut.toolsShown": "도구 표시",
@@ -187,7 +188,7 @@ const SHORTCUT_NOTICE_KO: Readonly<Record<StudioShortcutNoticeCode, string>> = {
   opacityUnlocked: "불투명 잠금 해제",
   brushSize: "브러시 크기 {size}px",
   brushOpacity: "브러시 불투명도 {percent}%",
-  slotEmpty: "슬롯 {slot} 비어 있음 · Shift+{slot}로 저장",
+  slotEmpty: "슬롯 {slot} 비어 있음 · Shift+{slot}(으)로 저장",
   slotSelected: "슬롯 {slot}",
   quickHud: "퀵 HUD",
   toolsShown: "도구 표시",

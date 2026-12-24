@@ -16,6 +16,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioPromisePayoffError } from "../workspace/promise-payoff-ledger-error";
 import type {
   StudioPromisePayoffRecapCandidate,
@@ -30,9 +31,9 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  );
+  ));
 }
 
 registerI18nLocaleEntries("ko", {
@@ -47,7 +48,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.promise.warning.MISSING_SEED": "“{label}”의 첫 약속 회차·컷이 연결되지 않았어요.",
   "studio.producerError.promise.warning.MISSING_FORESHADOW": "“{label}”의 중간 단서가 아직 연결되지 않았어요.",
   "studio.producerError.promise.warning.MISSING_PAYOFF": "“{label}”의 회수 회차·컷이 연결되지 않았어요.",
-  "studio.producerError.promise.warning.MISSING_INTENTIONAL_REASON": "“{label}”을 의도적으로 미회수한 이유를 기록하세요.",
+  "studio.producerError.promise.warning.MISSING_INTENTIONAL_REASON": "“{label}”을(를) 의도적으로 미회수한 이유를 기록하세요.",
   "studio.producerError.promise.warning.UNSCHEDULED_PAYOFF": "“{label}”의 회수 예정 회차가 없어요.",
   "studio.producerError.promise.warning.DUE_SOON": "“{label}”의 회수 마감이 {dueEpisode}화로 가까워졌어요.",
   "studio.producerError.promise.warning.DUE_NOW": "“{label}”의 회수 마감이 현재 {currentEpisode}화예요.",
@@ -122,7 +123,7 @@ const PROMISE_WARNING_KO: Readonly<Record<StudioPromisePayoffWarningCode, string
   MISSING_SEED: "“{label}”의 첫 약속 회차·컷이 연결되지 않았어요.",
   MISSING_FORESHADOW: "“{label}”의 중간 단서가 아직 연결되지 않았어요.",
   MISSING_PAYOFF: "“{label}”의 회수 회차·컷이 연결되지 않았어요.",
-  MISSING_INTENTIONAL_REASON: "“{label}”을 의도적으로 미회수한 이유를 기록하세요.",
+  MISSING_INTENTIONAL_REASON: "“{label}”을(를) 의도적으로 미회수한 이유를 기록하세요.",
   UNSCHEDULED_PAYOFF: "“{label}”의 회수 예정 회차가 없어요.",
   DUE_SOON: "“{label}”의 회수 마감이 {dueEpisode}화로 가까워졌어요.",
   DUE_NOW: "“{label}”의 회수 마감이 현재 {currentEpisode}화예요.",

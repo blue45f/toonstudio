@@ -1309,7 +1309,7 @@ export function StudioPublishingCommandCenter({
           return;
         }
         if (handoffId) clearHandoffQueryParam();
-        setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.pub.draftSaved", { revision: nextMeta.revision }, "초안을 버전 #{revision}로 안전하게 저장했어요."));
+        setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.pub.draftSaved", { revision: nextMeta.revision }, "초안을 버전 #{revision}(으)로 안전하게 저장했어요."));
       } else {
         navigate(resultHref, { replace: true });
       }

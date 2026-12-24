@@ -58,6 +58,8 @@ function latinFinalConsonant(spoken: string): number | null {
   while (start > 0 && /[A-Za-z]/u.test(spoken[start - 1])) start -= 1;
   const word = spoken.slice(start);
   if (word === "px") return FINAL_RIEUL;
+  // #1a2b3c 같은 색 값은 글자마다 이름으로 읽는다. a~f의 이름에는 받침이 없다.
+  if (/#[\da-f]{3,8}$/iu.test(spoken)) return NO_FINAL;
   // 숫자 뒤의 길이 단위는 «엠»이 아니라 «미터»로 읽는다.
   if (/^[ckmn]?m$/u.test(word) && /\d\s?$/u.test(spoken.slice(0, start))) return NO_FINAL;
   const last = word.slice(-1).toUpperCase();

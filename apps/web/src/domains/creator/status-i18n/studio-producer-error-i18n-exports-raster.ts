@@ -76,10 +76,10 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.pdfVector.noPages": "PDF로 내보낼 페이지가 없어요.",
   "studio.producerError.pdfVector.invalidPageSize": "페이지 {page}의 크기가 올바르지 않아요.",
   "studio.producerError.pdfVector.duplicateFontName": "PDF 글꼴 이름이 겹쳐요({font}).",
-  "studio.producerError.pdfVector.fontEmbedCffUnsupported": "PDF 글꼴 '{baseFont}'을 임베드할 수 없어요: CFF 윤곽선은 CIDFontType0/FontFile3 writer가 필요하며 현재 TrueType FontFile2 경로로는 안전하게 출력할 수 없어요.",
-  "studio.producerError.pdfVector.fontEmbedDenied": "PDF 글꼴 '{baseFont}'을 임베드할 수 없어요: {causeMessage}",
+  "studio.producerError.pdfVector.fontEmbedCffUnsupported": "PDF 글꼴 '{baseFont}'을(를) 임베드할 수 없어요: CFF 윤곽선은 CIDFontType0/FontFile3 writer가 필요하며 현재 TrueType FontFile2 경로로는 안전하게 출력할 수 없어요.",
+  "studio.producerError.pdfVector.fontEmbedDenied": "PDF 글꼴 '{baseFont}'을(를) 임베드할 수 없어요: {causeMessage}",
   "studio.producerError.pdfVector.fontsMustEmbed": "PDF/A·PDF/X 후보의 표시 텍스트는 모든 글꼴 프로그램을 임베드해야 해요.",
-  "studio.producerError.pdfVector.imageNotJpeg": "이미지 {name}이 JPEG 형식이 아니에요.",
+  "studio.producerError.pdfVector.imageNotJpeg": "이미지 {name}이(가) JPEG 형식이 아니에요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -163,10 +163,10 @@ const PDF_VECTOR_ERROR_KO: Readonly<Record<StudioPdfVectorErrorCode, string>> = 
   noPages: "PDF로 내보낼 페이지가 없어요.",
   invalidPageSize: "페이지 {page}의 크기가 올바르지 않아요.",
   duplicateFontName: "PDF 글꼴 이름이 겹쳐요({font}).",
-  fontEmbedCffUnsupported: "PDF 글꼴 '{baseFont}'을 임베드할 수 없어요: CFF 윤곽선은 CIDFontType0/FontFile3 writer가 필요하며 현재 TrueType FontFile2 경로로는 안전하게 출력할 수 없어요.",
-  fontEmbedDenied: "PDF 글꼴 '{baseFont}'을 임베드할 수 없어요: {causeMessage}",
+  fontEmbedCffUnsupported: "PDF 글꼴 '{baseFont}'을(를) 임베드할 수 없어요: CFF 윤곽선은 CIDFontType0/FontFile3 writer가 필요하며 현재 TrueType FontFile2 경로로는 안전하게 출력할 수 없어요.",
+  fontEmbedDenied: "PDF 글꼴 '{baseFont}'을(를) 임베드할 수 없어요: {causeMessage}",
   fontsMustEmbed: "PDF/A·PDF/X 후보의 표시 텍스트는 모든 글꼴 프로그램을 임베드해야 해요.",
-  imageNotJpeg: "이미지 {name}이 JPEG 형식이 아니에요.",
+  imageNotJpeg: "이미지 {name}이(가) JPEG 형식이 아니에요.",
 };
 
 const PDF_VECTOR_DATE_LABEL_KEYS: Readonly<Record<string, string>> = {

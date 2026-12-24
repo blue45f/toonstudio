@@ -22,6 +22,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import type { StudioOpfsRecoveryJournalErrorSubcode } from "../storage/opfs-recovery-journal-error";
 
@@ -32,18 +33,18 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+  return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
     Object.hasOwn(values, token) ? String(values[token]) : placeholder,
-  );
+  ));
 }
 
 registerI18nLocaleEntries("ko", {
   "studio.producerError.opfsRecovery.aborted": "OPFS 복구 저널 작업을 취소했어요.",
-  "studio.producerError.opfsRecovery.invalidArgumentStorageId": "{label}은 소문자 영숫자로 시작하는 1~96자의 안전한 저장소 ID여야 해요.",
-  "studio.producerError.opfsRecovery.invalidArgumentEntryId": "{label}은 영숫자로 시작하는 1~160자의 안전한 ID여야 해요.",
+  "studio.producerError.opfsRecovery.invalidArgumentStorageId": "{label}은(는) 소문자 영숫자로 시작하는 1~96자의 안전한 저장소 ID여야 해요.",
+  "studio.producerError.opfsRecovery.invalidArgumentEntryId": "{label}은(는) 영숫자로 시작하는 1~160자의 안전한 ID여야 해요.",
   "studio.producerError.opfsRecovery.invalidArgumentDocumentVersion": "documentVersion은 1 이상의 안전한 정수여야 해요.",
   "studio.producerError.opfsRecovery.invalidArgumentEngineVersion": "engineVersion은 영숫자로 시작하는 1~96자의 버전 문자열이어야 해요.",
-  "studio.producerError.opfsRecovery.invalidArgumentRange": "{label}은 {min}~{max} 범위여야 해요.",
+  "studio.producerError.opfsRecovery.invalidArgumentRange": "{label}은(는) {min}~{max} 범위여야 해요.",
   "studio.producerError.opfsRecovery.journalLimitExceededMetadata": "복구 저널 메타데이터가 허용 크기를 초과했어요.",
   "studio.producerError.opfsRecovery.frameTruncated": "복구 저널 frame이 중간에서 끊겼어요.",
   "studio.producerError.opfsRecovery.frameMagicInvalid": "복구 저널 frame magic이 올바르지 않아요.",
@@ -301,11 +302,11 @@ const OPFS_RECOVERY_ERROR_KEYS: Readonly<Record<StudioOpfsRecoveryJournalErrorSu
 /** subcode별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const OPFS_RECOVERY_ERROR_KO: Readonly<Record<StudioOpfsRecoveryJournalErrorSubcode, string>> = {
   aborted: "OPFS 복구 저널 작업을 취소했어요.",
-  invalidArgumentStorageId: "{label}은 소문자 영숫자로 시작하는 1~96자의 안전한 저장소 ID여야 해요.",
-  invalidArgumentEntryId: "{label}은 영숫자로 시작하는 1~160자의 안전한 ID여야 해요.",
+  invalidArgumentStorageId: "{label}은(는) 소문자 영숫자로 시작하는 1~96자의 안전한 저장소 ID여야 해요.",
+  invalidArgumentEntryId: "{label}은(는) 영숫자로 시작하는 1~160자의 안전한 ID여야 해요.",
   invalidArgumentDocumentVersion: "documentVersion은 1 이상의 안전한 정수여야 해요.",
   invalidArgumentEngineVersion: "engineVersion은 영숫자로 시작하는 1~96자의 버전 문자열이어야 해요.",
-  invalidArgumentRange: "{label}은 {min}~{max} 범위여야 해요.",
+  invalidArgumentRange: "{label}은(는) {min}~{max} 범위여야 해요.",
   journalLimitExceededMetadata: "복구 저널 메타데이터가 허용 크기를 초과했어요.",
   frameTruncated: "복구 저널 frame이 중간에서 끊겼어요.",
   frameMagicInvalid: "복구 저널 frame magic이 올바르지 않아요.",

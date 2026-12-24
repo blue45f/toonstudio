@@ -20,22 +20,50 @@ const RESOLVING_CALLS: ReadonlySet<string> = new Set([
 ]);
 
 const SHARED_FILLER = "shared/lib/i18n-bilingual-copy.ts";
+/** `t("키", { name }, "{name}을(를) …")`을 채우는 곳. */
+const CORE_TRANSLATOR = "shared/lib/i18n-core.ts";
+/** 작업 화면 오류 문구 표. 저마다 같은 파일의 resolveProducerError가 채운다. */
+const PRODUCER_ERROR_TABLES = [
+  "asset-library", "auto-actions", "bible", "custom-font", "exports-raster", "interchange-ora", "opfs-recovery",
+  "palette", "project-archive", "promise", "psd-import", "publish", "shortcut", "sketch",
+  "storyworld",
+].map((name) => `domains/creator/status-i18n/studio-producer-error-i18n-${name}.ts`);
+/** 표와 채우는 함수가 한 파일에 있는 것. */
+const SELF_FILLED = [
+  ...PRODUCER_ERROR_TABLES,
+  "domains/creator/planning/studio-story-seed.ts",
+  "domains/creator/status-i18n/studio-collaboration-publish-status-i18n.ts",
+  "domains/creator/status-i18n/studio-host-reason-i18n.ts",
+  "domains/creator/status-i18n/studio-producer-error-i18n.ts",
+  "domains/creator/status-i18n/studio-runtime-ops-status-i18n.ts",
+  "domains/creator/status-i18n/studio-viewport-chrome-status-i18n.ts",
+  "domains/creator/studio-authoring-tools-status-i18n.ts",
+  "domains/creator/virtual-space/ambient-avatar-room/living-panel-copy.ts",
+];
 /** «{name}을(를)»로 적어 둔 문구 표 → 이름을 채우면서 resolveJosa를 부르는 파일. */
 const COPY_TABLES: Readonly<Record<string, string>> = {
-  "domains/creator/ai/reference-palette/studio-reference-palette-i18n.ts": "shared/lib/i18n-core.ts",
-  "domains/creator/planning/studio-story-seed.ts": "domains/creator/planning/studio-story-seed.ts",
+  ...Object.fromEntries(SELF_FILLED.map((file) => [file, file])),
+  "domains/creator/StudioCommandSearchDialog.tsx": "domains/creator/status-i18n/studio-panel-primary-status-i18n-core.ts",
+  "domains/creator/StudioCommunityMarketplacePanel.tsx": "domains/creator/community-marketplace/marketplace-constants.ts",
+  "domains/creator/StudioFileControlCenter.tsx": CORE_TRANSLATOR,
+  "domains/creator/ai/reference-palette/studio-reference-palette-i18n.ts": CORE_TRANSLATOR,
+  "domains/creator/ai/studio-ai-error-i18n-t4t5.ts": "domains/creator/ai/studio-ai-error-i18n.ts",
+  "domains/creator/ai/studio-onnx-colorize-layers.ts": "domains/creator/ai/studio-ai-error-i18n.ts",
+  "domains/creator/assistant/webtoon-tension-copy.ts": SHARED_FILLER,
+  "domains/creator/bg3d/StudioBg3dSkpSourceInfoPanel.tsx": CORE_TRANSLATOR,
+  "domains/creator/bg3d/studio-bg3d-panels-i18n.ts": CORE_TRANSLATOR,
+  "domains/creator/cuttoon-editor/slices/useOptionsBarsSlice.ts": CORE_TRANSLATOR,
   "domains/creator/production-hub/quality-gaps/font-license-ledger-model.ts": SHARED_FILLER,
   "domains/creator/production-hub/quality-gaps/soft-lock-presence-model.ts": SHARED_FILLER,
+  "domains/creator/production-hub/quality-gaps/work-style-sheet-model.ts": SHARED_FILLER,
   "domains/creator/production-hub/role-division/cut-slice-partition-stitch.ts": SHARED_FILLER,
-  "domains/creator/status-i18n/studio-collaboration-publish-status-i18n.ts": "domains/creator/status-i18n/studio-collaboration-publish-status-i18n.ts",
-  "domains/creator/status-i18n/studio-producer-error-i18n-bible.ts": "domains/creator/status-i18n/studio-producer-error-i18n-bible.ts",
-  "domains/creator/status-i18n/studio-producer-error-i18n-exports-raster.ts": "domains/creator/status-i18n/studio-producer-error-i18n-exports-raster.ts",
-  "domains/creator/status-i18n/studio-producer-error-i18n-publish.ts": "domains/creator/status-i18n/studio-producer-error-i18n-publish.ts",
-  "domains/creator/status-i18n/studio-producer-error-i18n-storyworld.ts": "domains/creator/status-i18n/studio-producer-error-i18n-storyworld.ts",
-  "domains/creator/status-i18n/studio-producer-error-i18n.ts": "domains/creator/status-i18n/studio-producer-error-i18n.ts",
-  "domains/creator/status-i18n/studio-viewport-chrome-status-i18n.ts": "domains/creator/status-i18n/studio-viewport-chrome-status-i18n.ts",
-  "domains/creator/studio-authoring-tools-status-i18n.ts": "domains/creator/studio-authoring-tools-status-i18n.ts",
+  "domains/creator/publishing/quick-publish/publish-schedule-i18n.ts": CORE_TRANSLATOR,
+  "domains/creator/selection/studio-selection-border-draw-i18n.ts": CORE_TRANSLATOR,
+  "domains/creator/studio-host-status-i18n.ts": CORE_TRANSLATOR,
   "domains/creator/studio-media-poser-status-i18n.ts": "domains/creator/status-i18n/studio-media-poser-status-i18n-core.ts",
+  "domains/creator/studio-panel-primary-status-i18n.ts": "domains/creator/status-i18n/studio-panel-primary-status-i18n-core.ts",
+  "domains/creator/studio-panel-status-i18n.ts": CORE_TRANSLATOR,
+  "domains/creator/vrm/StudioVrmPropPanel.tsx": "domains/creator/vrm/studio-vrm-hair-clip-copy.ts",
 };
 
 /** 일부러 두 벌을 남긴 곳. 까닭과 함께 적고, 적힌 개수보다 늘지 못한다. */
@@ -92,7 +120,7 @@ function unresolvedJosa(file: string, source: string): Finding[] {
           file,
           line: tree.getLineAndCharacterOfPosition(at).line + 1,
           copy: source.slice(Math.max(start, at - 24), at + match[0].length + 12).replace(/\s+/gu, " "),
-          placeholder: ts.isStringLiteralLike(node) && /\}[\s"'”’»]*$/u.test(source.slice(start, at).replaceAll("\\", "")),
+          placeholder: ts.isStringLiteralLike(node) && /\}[\s"'”’»)]*$/u.test(source.slice(start, at).replaceAll("\\", "")),
         });
       }
     }

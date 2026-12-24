@@ -42,6 +42,7 @@ import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioAsset } from "./assets/asset-library";
 import { createStudioMarketplaceImageRecord } from "./assets/marketplace-assets";
 import type { StudioMarketplaceRuntimeCompatibilityContext } from "./assets/marketplace-runtime-compatibility";
@@ -367,8 +368,8 @@ function CommunityRecordCard({
     ),
     createAssetRecord: createStudioMarketplaceImageRecord,
     onStatus,
-    formatSuccessMessage: (asset) => tText(t, `${marketplaceImageAssetName(asset)}을 현재 캔버스 위치에 넣었어요.`, "studio.community.useAsset.success", { resourceName: marketplaceImageAssetName(asset) }),
-    formatRejectedMessage: (asset) => tText(t, `${marketplaceImageAssetName(asset)}을 넣지 못했어요. 캔버스 잠금과 저장 상태를 확인해 주세요.`, "studio.community.useAsset.failed", { resourceName: marketplaceImageAssetName(asset) }),
+    formatSuccessMessage: (asset) => tText(t, resolveJosa(`${marketplaceImageAssetName(asset)}을(를) 현재 캔버스 위치에 넣었어요.`), "studio.community.useAsset.success", { resourceName: marketplaceImageAssetName(asset) }),
+    formatRejectedMessage: (asset) => tText(t, resolveJosa(`${marketplaceImageAssetName(asset)}을(를) 넣지 못했어요. 캔버스 잠금과 저장 상태를 확인해 주세요.`), "studio.community.useAsset.failed", { resourceName: marketplaceImageAssetName(asset) }),
     formatErrorMessage: (caught) => errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.assetInsertFailed", { name: record.name }, "{name} 소재 삽입을 완료하지 못했어요.")),
   });
 
@@ -537,7 +538,7 @@ export function ShareResourceForm({
       });
       const published = await publishCreatorMarketplaceResource(manifest);
       if (!canApplySubmissionResult()) return;
-      const successMessage = tText(t, '"{resourceName}"을 마켓에 게시했어요.', "studio.community.share.publishSuccess", { resourceName: published.name });
+      const successMessage = tText(t, '"{resourceName}"을(를) 마켓에 게시했어요.', "studio.community.share.publishSuccess", { resourceName: published.name });
       setStatus({ message: successMessage, error: false });
       onPublished(published, successMessage);
     } catch (caught) {

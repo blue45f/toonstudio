@@ -252,7 +252,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus4.batch.placementFailed": "{name}: 배치 위치를 만들지 못했어요.",
   "studio.frozenStatus4.batch.canvasRejected": "캔버스가 이미지 삽입을 거절했어요.",
   "studio.frozenStatus4.batch.insertPartial": "{succeeded}개 삽입, {failed}개 실패 · {first}",
-  "studio.frozenStatus4.batch.inserted": "{count}개 이미지를 {label}로 삽입했어요.",
+  "studio.frozenStatus4.batch.inserted": "{count}개 이미지를 {label}(으)로 삽입했어요.",
   "studio.frozenStatus4.batch.selectFirst": "먼저 캔버스에서 배치할 요소나 영역을 선택하세요.",
   "studio.frozenStatus4.batch.summaryReady": "준비 목록 · {count}개 준비 완료",
   "studio.frozenStatus4.batch.summaryPreparing": " · {count}개 검사 중",

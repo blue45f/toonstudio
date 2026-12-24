@@ -251,7 +251,7 @@ function SkpSourceInfoScope({ disabled = false, selection, onReadSource, onApply
       setCameraState({ loading: false, error: !result.ok, message: result.ok
         ? isPerspective
           ? t("studio.bg3d.skpSource.perspectiveCameraApplied", { name: result.pageName }, "원근 카메라 ‘{name}’의 구도를 세로 화각 추정으로 적용했어요.")
-          : t("studio.bg3d.skpSource.cameraApplied", { name: result.pageName }, "파서가 읽은 평행 카메라 ‘{name}’를 적용했어요. 다른 Page 상태는 적용하지 않았어요.")
+          : t("studio.bg3d.skpSource.cameraApplied", { name: result.pageName }, "파서가 읽은 평행 카메라 ‘{name}’을(를) 적용했어요. 다른 Page 상태는 적용하지 않았어요.")
         : translateCurrentStaticSourceText("domains.creator.bg3d.skpSource.cameraFailure", "ko", result.messageKo) });
     } catch {
       if (mounted.current && request === requestSequence.current) setCameraState({ loading: false, error: true, message: t("studio.bg3d.skpSource.cameraError", "원본 카메라를 적용하지 못했어요. 다시 시도하세요.") });
