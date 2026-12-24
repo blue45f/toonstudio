@@ -14,6 +14,7 @@ import { BUBBLE_AUTO_SHRINK_MIN_FONT_RANGE } from "./studio-bubble-text-fit";
 
 import type { ReactElement } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioBubbleAutoShrinkPanelProps = {
@@ -37,12 +38,14 @@ export function StudioBubbleAutoShrinkPanel({
   onToggleEnabled,
   onMinFontSizeChange,
 }: StudioBubbleAutoShrinkPanelProps): ReactElement {
+  const bt = useBilingual("studio.balloonFit");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   return (
     <div className="mt-2.5 border-t border-line/40 pt-2.5 space-y-2.5">
-      <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">텍스트 크기 고정</p>
+      <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("텍스트 크기 고정", "Fit text to the balloon")}</p>
 
       <label className={PANEL_LABEL_ROW}>
-        크기 고정(넘치면 글자 축소)
+        {bt("크기 고정(넘치면 글자 축소)", "Fixed size (shrinks text to fit)")}
         <input
           type="checkbox"
           checked={enabled}
@@ -54,7 +57,7 @@ export function StudioBubbleAutoShrinkPanel({
       {enabled && (
         <>
           <StudioSliderRow
-            label="최소 글자 크기"
+            label={bt("최소 글자 크기", "Smallest text size")}
             min={BUBBLE_AUTO_SHRINK_MIN_FONT_RANGE.min}
             max={BUBBLE_AUTO_SHRINK_MIN_FONT_RANGE.max}
             step={BUBBLE_AUTO_SHRINK_MIN_FONT_RANGE.step}
@@ -68,10 +71,10 @@ export function StudioBubbleAutoShrinkPanel({
             role="status"
           >
             {overflow
-              ? `⚠️ 최소 크기(${minFontSize}px)에서도 텍스트가 넘쳐요 — 말풍선을 키우거나 대사를 줄여보세요.`
+              ? say("⚠️ 최소 크기({size}px)에서도 텍스트가 넘쳐요 — 말풍선을 키우거나 대사를 줄여보세요.", "⚠️ The text doesn't fit even at the smallest size ({size}px). Make the balloon bigger or shorten the line.", { size: minFontSize })
               : effectiveFontSize != null
-                ? `지금 ${effectiveFontSize}px로 자동 축소되어 표시 중이에요.`
-                : "말풍선 크기는 고정되고, 텍스트가 넘치면 글자 크기가 자동으로 줄어요."}
+                ? say("지금 {size}px로 자동 축소되어 표시 중이에요.", "Now shown at {size}px so it fits.", { size: effectiveFontSize })
+                : bt("말풍선 크기는 고정되고, 텍스트가 넘치면 글자 크기가 자동으로 줄어요.", "The balloon keeps its size, and the text gets smaller when it doesn't fit.")}
           </p>
         </>
       )}

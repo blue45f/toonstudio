@@ -29,6 +29,7 @@ import type {
 } from "./studio-raster-gradient";
 import type { ReactElement } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type { StudioRasterFreeformGradientUiState };
@@ -41,39 +42,44 @@ export interface StudioRasterFreeformGradientSectionProps {
 const OUTPUT_MODE_ITEMS: readonly {
   readonly id: RasterGradientOutputMode;
   readonly label: string;
+  readonly labelEn: string;
   readonly tip: string;
+  readonly tipEn: string;
 }[] = [
-  { id: "normal", label: "일반", tip: "선택 영역 안에 부드러운 디더링 래스터 그라데이션을 합성해요." },
-  { id: "erase", label: "그라데이션 지우개", tip: "원본 RGB 색상은 유지하고 불투명도만 점진적으로 지워요." },
-  { id: "manga-halftone", label: "만화 망점", tip: "농도를 회전된 스크린톤 망점 크기로 변환해 찍어요." },
+  { id: "normal", label: "일반", labelEn: "Normal", tip: "선택 영역 안에 부드러운 디더링 래스터 그라데이션을 합성해요.", tipEn: "Blends a smooth, dithered gradient into the selected area." },
+  { id: "erase", label: "그라데이션 지우개", labelEn: "Gradient eraser", tip: "원본 RGB 색상은 유지하고 불투명도만 점진적으로 지워요.", tipEn: "Keeps the original colors and gradually erases only the opacity." },
+  { id: "manga-halftone", label: "만화 망점", labelEn: "Halftone", tip: "농도를 회전된 스크린톤 망점 크기로 변환해 찍어요.", tipEn: "Turns light and dark into angled screentone dots of different sizes." },
 ];
 
 const SHAPE_ITEMS: readonly {
   readonly id: RasterGradientShape;
   readonly label: string;
+  readonly labelEn: string;
 }[] = [
-  { id: "linear", label: "선형" },
-  { id: "radial", label: "방사" },
-  { id: "elliptical", label: "타원" },
+  { id: "linear", label: "선형", labelEn: "Linear" },
+  { id: "radial", label: "방사", labelEn: "Radial" },
+  { id: "elliptical", label: "타원", labelEn: "Ellipse" },
 ];
 
 const REPEAT_ITEMS: readonly {
   readonly id: RasterGradientRepeatMode;
   readonly label: string;
+  readonly labelEn: string;
 }[] = [
-  { id: "clamp", label: "고정" },
-  { id: "repeat", label: "반복" },
-  { id: "reflect", label: "대칭 반복" },
+  { id: "clamp", label: "고정", labelEn: "Hold" },
+  { id: "repeat", label: "반복", labelEn: "Repeat" },
+  { id: "reflect", label: "대칭 반복", labelEn: "Mirror" },
 ];
 
 const CONTOUR_CURVE_ITEMS: readonly {
   readonly id: StudioRasterFreeformGradientUiState["contourCurve"];
   readonly label: string;
+  readonly labelEn: string;
 }[] = [
-  { id: "linear", label: "선형" },
-  { id: "smoothstep", label: "부드러운 곡선" },
-  { id: "ease-in", label: "완만한 시작" },
-  { id: "ease-out", label: "완만한 끝" },
+  { id: "linear", label: "선형", labelEn: "Linear" },
+  { id: "smoothstep", label: "부드러운 곡선", labelEn: "Smooth" },
+  { id: "ease-in", label: "완만한 시작", labelEn: "Ease in" },
+  { id: "ease-out", label: "완만한 끝", labelEn: "Ease out" },
 ];
 
 const HIT_BUTTON_CLASS =
@@ -173,6 +179,8 @@ export function StudioRasterFreeformGradientSection({
   value,
   onChange,
 }: StudioRasterFreeformGradientSectionProps): ReactElement {
+  const bt = useBilingual("studio.rasterGradient");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [internalState, setInternalState] = useState<StudioRasterFreeformGradientUiState>(
     DEFAULT_STUDIO_RASTER_FREEFORM_UI_STATE,
   );
@@ -186,15 +194,16 @@ export function StudioRasterFreeformGradientSection({
     onChange?.(next);
   };
 
+  const outputMode = OUTPUT_MODE_ITEMS.find((item) => item.id === current.outputMode);
   const preview = useMemo(() => buildDeterministicPreview(current), [current]);
 
   return (
     <div className="space-y-2 border-t border-line/50 pt-2.5 [word-break:keep-all]">
       <details className="rounded-xl border border-line bg-card/55 p-2.5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          <span>래스터 · 만화 망점 · 등고선 채우기</span>
+          <span>{bt("래스터 · 만화 망점 · 등고선 채우기", "Raster · halftone · contour fill")}</span>
           <span className="tabular-nums text-xs text-fg-3">
-            {OUTPUT_MODE_ITEMS.find((item) => item.id === current.outputMode)?.label}
+            {outputMode ? bt(outputMode.label, outputMode.labelEn) : null}
           </span>
         </summary>
 
@@ -203,13 +212,13 @@ export function StudioRasterFreeformGradientSection({
           <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-line/70 bg-canvas/80 p-2">
             <div>
               <p className="mb-1 flex items-center justify-between text-xs text-fg-3">
-                <span>래스터 결과</span>
+                <span>{bt("래스터 결과", "Raster result")}</span>
                 <span className="tabular-nums">{preview.affectedRasterPixels}px</span>
               </p>
               <svg
                 viewBox="0 0 48 20"
                 role="img"
-                aria-label="래스터 그라데이션 픽셀 미리보기"
+                aria-label={bt("래스터 그라데이션 픽셀 미리보기", "Raster gradient preview")}
                 className="h-7 w-full rounded border border-line/60"
               >
                 {preview.rasterCells.map((cell, i) => (
@@ -219,7 +228,7 @@ export function StudioRasterFreeformGradientSection({
             </div>
             <div>
               <p className="mb-1 flex items-center justify-between text-xs text-fg-3">
-                <span>자유형·등고선</span>
+                <span>{bt("자유형·등고선", "Freeform · contour")}</span>
                 <span className="tabular-nums">
                   {Math.round(evaluateContourTransferCurve(0.5, current.contourCurve) * 100)}%
                 </span>
@@ -227,7 +236,7 @@ export function StudioRasterFreeformGradientSection({
               <svg
                 viewBox="0 0 48 20"
                 role="img"
-                aria-label="자유형 및 등고선 채우기 픽셀 미리보기"
+                aria-label={bt("자유형 및 등고선 채우기 픽셀 미리보기", "Freeform and contour fill preview")}
                 className="h-7 w-full rounded border border-line/60"
               >
                 {preview.contourCells.map((cell, i) => (
@@ -238,15 +247,15 @@ export function StudioRasterFreeformGradientSection({
           </div>
 
           <div className="space-y-1">
-            <p className="text-xs font-semibold text-fg-3">래스터 출력 방식</p>
-            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="래스터 그라데이션 출력 방식">
+            <p className="text-xs font-semibold text-fg-3">{bt("래스터 출력 방식", "Raster output")}</p>
+            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={bt("래스터 그라데이션 출력 방식", "Raster gradient output")}>
               {OUTPUT_MODE_ITEMS.map((mode) => {
                 const active = current.outputMode === mode.id;
                 return (
                   <button
                     key={mode.id}
                     type="button"
-                    title={mode.tip}
+                    title={bt(mode.tip, mode.tipEn)}
                     aria-pressed={active}
                     onClick={() => update({ outputMode: mode.id })}
                     className={cn(
@@ -256,7 +265,7 @@ export function StudioRasterFreeformGradientSection({
                         : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    {mode.label}
+                    {bt(mode.label, mode.labelEn)}
                   </button>
                 );
               })}
@@ -264,59 +273,59 @@ export function StudioRasterFreeformGradientSection({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
-            <span>전개 형태</span>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="전개 형태">
+            <span>{bt("전개 형태", "Shape")}</span>
+            <div className="flex flex-wrap gap-1" role="group" aria-label={bt("전개 형태", "Shape")}>
               {SHAPE_ITEMS.map((shape) => (
                 <StudioToggleChip
                   key={shape.id}
                   active={current.shape === shape.id}
                   onClick={() => update({ shape: shape.id })}
                 >
-                  {shape.label}
+                  {bt(shape.label, shape.labelEn)}
                 </StudioToggleChip>
               ))}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
-            <span>끝단 반복</span>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="끝단 반복">
+            <span>{bt("끝단 반복", "Past the ends")}</span>
+            <div className="flex flex-wrap gap-1" role="group" aria-label={bt("끝단 반복", "Past the ends")}>
               {REPEAT_ITEMS.map((rep) => (
                 <StudioToggleChip
                   key={rep.id}
                   active={current.repeatMode === rep.id}
                   onClick={() => update({ repeatMode: rep.id })}
                 >
-                  {rep.label}
+                  {bt(rep.label, rep.labelEn)}
                 </StudioToggleChip>
               ))}
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
-            <span>계단 현상 완화 (미세 분산)</span>
+            <span>{bt("계단 현상 완화 (미세 분산)", "Hide color banding (dither)")}</span>
             <StudioToggleChip
               active={current.dither}
               onClick={() => update({ dither: !current.dither })}
-              title="8비트 밴딩 현상을 줄이기 위해 4×4 Bayer 순서 디더링을 적용해요."
+              title={bt("8비트 밴딩 현상을 줄이기 위해 4×4 Bayer 순서 디더링을 적용해요.", "Applies 4×4 Bayer dithering to reduce banding between colors.")}
             >
-              {current.dither ? "미세 분산 켜짐" : "미세 분산 꺼짐"}
+              {current.dither ? bt("미세 분산 켜짐", "Dither on") : bt("미세 분산 꺼짐", "Dither off")}
             </StudioToggleChip>
           </div>
 
           {current.outputMode === "manga-halftone" && (
             <div className="space-y-2 rounded-lg border border-line/70 bg-card/80 p-2">
               <StudioSliderRow
-                label="망점 선수"
+                label={bt("망점 선수", "Lines per inch")}
                 min={20}
                 max={100}
                 step={5}
                 value={current.halftoneLpi}
                 onChange={(halftoneLpi) => update({ halftoneLpi })}
-                readout={`${current.halftoneLpi}선`}
+                readout={say("{count}선", "{count}", { count: current.halftoneLpi })}
               />
               <StudioSliderRow
-                label="망점 각도"
+                label={bt("망점 각도", "Dot angle")}
                 min={0}
                 max={90}
                 step={15}
@@ -329,16 +338,16 @@ export function StudioRasterFreeformGradientSection({
 
           <details className="rounded-lg border border-line/70 bg-card/70 px-2.5 py-1.5">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-              <span>자유형 그라데이션 · 등고선 채우기</span>
+              <span>{bt("자유형 그라데이션 · 등고선 채우기", "Freeform gradient · contour fill")}</span>
               <span className="tabular-nums text-xs text-fg-3">
-                {current.freeformMethod === "harmonic" ? "조화 보간" : "역거리 가중"}
+                {current.freeformMethod === "harmonic" ? bt("조화 보간", "Harmonic") : bt("역거리 가중", "By distance")}
               </span>
             </summary>
 
             <div className="space-y-2 pt-1.5 pb-1">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-fg-3">자유형 그라데이션 보간법</p>
-                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="자유형 그라데이션 보간법">
+                <p className="text-xs font-semibold text-fg-3">{bt("자유형 그라데이션 보간법", "How freeform colors blend")}</p>
+                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={bt("자유형 그라데이션 보간법", "How freeform colors blend")}>
                   <button
                     type="button"
                     aria-pressed={current.freeformMethod === "shepard"}
@@ -350,7 +359,7 @@ export function StudioRasterFreeformGradientSection({
                         : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    역거리 가중
+                    {bt("역거리 가중", "By distance")}
                   </button>
                   <button
                     type="button"
@@ -363,14 +372,14 @@ export function StudioRasterFreeformGradientSection({
                         : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    조화 보간
+                    {bt("조화 보간", "Harmonic")}
                   </button>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-fg-3">등고선 채우기 전이 곡선</p>
-                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="등고선 채우기 전이 곡선">
+                <p className="text-xs font-semibold text-fg-3">{bt("등고선 채우기 전이 곡선", "Contour fill curve")}</p>
+                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={bt("등고선 채우기 전이 곡선", "Contour fill curve")}>
                   {CONTOUR_CURVE_ITEMS.map((curve) => {
                     const active = current.contourCurve === curve.id;
                     return (
@@ -386,7 +395,7 @@ export function StudioRasterFreeformGradientSection({
                             : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                         )}
                       >
-                        {curve.label}
+                        {bt(curve.label, curve.labelEn)}
                       </button>
                     );
                   })}

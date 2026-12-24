@@ -220,6 +220,24 @@ export function applyBubbleQuickTransform(
   return { action, changed: true, outcome: "applied", patch };
 }
 
+/** 못 하는 까닭과 그 영어 짝. */
+const UNAVAILABLE = {
+  anchored: ["꼬리 자동 부착 상태예요. 좌우·상하 반전은 해제 후 사용할 수 있어요.", "The tail is attached to a target. Detach it to flip the balloon."],
+  geometry: ["현재 말풍선 형상을 먼저 복구하세요.", "Repair this balloon's shape first."],
+  symmetrical: ["반전할 비대칭 외곽선이나 꼬리가 없어요.", "The outline and tail are symmetrical, so there's nothing to flip."],
+  narrowest: [`더 좁힐 수 없어요. 최소 너비는 ${BUBBLE_QUICK_TRANSFORM_MIN_WIDTH}px이에요.`, `It can't get narrower. The smallest width is ${BUBBLE_QUICK_TRANSFORM_MIN_WIDTH}px.`],
+  shortest: [`더 줄일 수 없어요. 최소 높이는 ${BUBBLE_QUICK_TRANSFORM_MIN_HEIGHT}px이에요.`, `It can't get shorter. The smallest height is ${BUBBLE_QUICK_TRANSFORM_MIN_HEIGHT}px.`],
+  largest: [`더 키울 수 없어요. 최대 크기는 ${BUBBLE_QUICK_TRANSFORM_MAX_SIZE}px이에요.`, `It can't get bigger. The largest size is ${BUBBLE_QUICK_TRANSFORM_MAX_SIZE}px.`],
+} satisfies Record<string, readonly [ko: string, en: string]>;
+
+export const BUBBLE_ANCHORED_TAIL_REASON = UNAVAILABLE.anchored[0];
+
+/** 까닭을 화면 언어로 바꾼다. 여기서 만들지 않은 까닭은 받은 그대로 보여 준다. */
+export function bubbleQuickTransformReasonCopy(bt: (ko: string, en: string) => string, reason: string): string {
+  const english = Object.values(UNAVAILABLE).find(([ko]) => ko === reason)?.[1];
+  return english === undefined ? reason : bt(reason, english);
+}
+
 /** UI가 무반응 버튼을 노출하지 않도록 action별 적용 불가 사유를 제공한다. */
 export function bubbleQuickTransformUnavailableReason(
   source: BubbleQuickTransformSource,
@@ -227,15 +245,13 @@ export function bubbleQuickTransformUnavailableReason(
 ): string | null {
   const result = applyBubbleQuickTransform(source, action);
   if (result.changed) return null;
-  if (result.outcome === "anchored-tail") {
-    return "꼬리 자동 부착 상태예요. 좌우·상하 반전은 해제 후 사용할 수 있어요.";
-  }
-  if (result.outcome === "invalid-geometry") return "현재 말풍선 형상을 먼저 복구하세요.";
-  if (result.outcome === "unchanged") return "반전할 비대칭 외곽선이나 꼬리가 없어요.";
+  if (result.outcome === "anchored-tail") return UNAVAILABLE.anchored[0];
+  if (result.outcome === "invalid-geometry") return UNAVAILABLE.geometry[0];
+  if (result.outcome === "unchanged") return UNAVAILABLE.symmetrical[0];
   if (result.outcome === "size-limit") {
-    if (action === "narrow") return `더 좁힐 수 없어요. 최소 너비는 ${BUBBLE_QUICK_TRANSFORM_MIN_WIDTH}px이에요.`;
-    if (action === "shorten") return `더 줄일 수 없어요. 최소 높이는 ${BUBBLE_QUICK_TRANSFORM_MIN_HEIGHT}px이에요.`;
-    return `더 키울 수 없어요. 최대 크기는 ${BUBBLE_QUICK_TRANSFORM_MAX_SIZE}px이에요.`;
+    if (action === "narrow") return UNAVAILABLE.narrowest[0];
+    if (action === "shorten") return UNAVAILABLE.shortest[0];
+    return UNAVAILABLE.largest[0];
   }
   return null;
 }

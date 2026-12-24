@@ -29,18 +29,24 @@ import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel"
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
-// 글자 모양·이미지 도구·도형 채우기는 제 화면이 따로 있고, 말풍선과 컷 조절은 제 시험이 따로 있다.
+// 글자 모양·이미지 도구·도형 채우기는 제 화면이 따로 있고, 말풍선의 모양 고치기는 제 시험이 따로 있다.
 vi.mock("../StudioInspectorTypographySection", () => ({ StudioInspectorTypographySection: () => null }));
 vi.mock("../StudioInspectorImageToolsSection", () => ({ StudioInspectorSelectedImageTools: () => null }));
 vi.mock("../StudioInspectorShapeSection", () => ({
   StudioInspectorShapeSection: () => null, StudioInspectorTextFillSection: () => null,
 }));
-vi.mock("../StudioInspectorBubbleAppearanceControls", () => ({ StudioInspectorBubbleAppearanceControls: () => null }));
 vi.mock("./StudioInspectorBubbleShapeControls", () => ({ StudioInspectorBubbleShapeControls: () => null }));
-vi.mock("../StudioInspectorFocusSpeedFrameControls", () => ({ StudioInspectorFocusSpeedFrameControls: () => null }));
+// 만화 효과 서랍은 늦게 불러온다. 그 서랍의 시험이 따로 본다.
+vi.mock("../comic/StudioComicEffectDrawer", () => ({ StudioComicEffectV2Drawer: () => null }));
 vi.mock("../studio-page-lazy-ui", async () => ({
-  StudioBubbleTailControls: () => null, StudioBubbleAnchorPanel: () => null,
+  StudioBubbleAnchorPanel: (await import("../lettering/StudioBubbleAnchorPanel")).StudioBubbleAnchorPanel,
+  StudioBubbleAutoShrinkPanel: (await import("../lettering/StudioBubbleAutoShrinkPanel")).StudioBubbleAutoShrinkPanel,
+  StudioBubbleStylePresetPanel: (await import("../lettering/StudioBubbleStylePresetPanel")).StudioBubbleStylePresetPanel,
+  StudioBubbleTailControls: (await import("../lettering/StudioBubbleTailControls")).StudioBubbleTailControls,
+  StudioContinuityMetadataEditor: () => null,
   StudioExtendedBlendPanel: (await import("../workspace/StudioExtendedBlendPanel")).StudioExtendedBlendPanel,
+  StudioGradientEnginePanel: (await import("../StudioGradientEnginePanel")).StudioGradientEnginePanel,
+  StudioPanelSplitPanel: (await import("../canvas/StudioPanelSplitTool")).StudioPanelSplitPanel,
 }));
 
 const { asideModel } = vi.hoisted(() => ({ asideModel: { current: null as unknown } }));

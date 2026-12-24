@@ -4,6 +4,8 @@ import { StudioColorField } from "./color/StudioColorField";
 
 import type { BubbleEl } from "./studio-element-model";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 type BubbleShadowPatch = Partial<
   Pick<
     BubbleEl,
@@ -38,6 +40,7 @@ export function StudioInspectorBubbleShadowControls({
   onRequestColorSample,
   onRememberColor,
 }: StudioInspectorBubbleShadowControlsProps) {
+  const bt = useBilingual("studio.balloonShadow");
   const lastShadowRef = useRef({
     color: selected.shadowColor || "#000000",
     blur: selected.shadowBlur ?? 6,
@@ -66,15 +69,15 @@ export function StudioInspectorBubbleShadowControls({
   return (
     <div className="mt-2.5 space-y-2.5 border-t border-line/40 pt-2.5">
       <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-        말풍선 그림자 (Shadow)
+        {bt("말풍선 그림자 (Shadow)", "Balloon shadow")}
       </p>
 
       <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-        그림자 사용
+        {bt("그림자 사용", "Use shadow")}
         <input
           type="checkbox"
           checked={selected.shadowColor !== undefined}
-          aria-label="말풍선 그림자 사용"
+          aria-label={bt("말풍선 그림자 사용", "Use shadow on the balloon")}
           onChange={(event) => {
             const enabled = event.currentTarget.checked;
             if (!enabled && selected.shadowColor !== undefined) {
@@ -101,7 +104,7 @@ export function StudioInspectorBubbleShadowControls({
       {selected.shadowColor !== undefined ? (
         <>
           <StudioColorField
-            label="그림자 색상"
+            label={bt("그림자 색상", "Shadow color")}
             value={selected.shadowColor ?? null}
             fallbackColor="#000000"
             purpose="shadow"
@@ -124,7 +127,7 @@ export function StudioInspectorBubbleShadowControls({
           />
 
           <ShadowRange
-            label="흐림 정도 (Blur)"
+            label={bt("흐림 정도 (Blur)", "Blur")}
             min={0}
             max={24}
             step={1}
@@ -133,7 +136,7 @@ export function StudioInspectorBubbleShadowControls({
             onChange={(value) => onPatch({ shadowBlur: value })}
           />
           <ShadowRange
-            label="가로 오프셋 (X)"
+            label={bt("가로 오프셋 (X)", "Offset X")}
             min={-15}
             max={15}
             step={1}
@@ -142,7 +145,7 @@ export function StudioInspectorBubbleShadowControls({
             onChange={(value) => onPatch({ shadowOffsetX: value })}
           />
           <ShadowRange
-            label="세로 오프셋 (Y)"
+            label={bt("세로 오프셋 (Y)", "Offset Y")}
             min={-15}
             max={15}
             step={1}
@@ -151,7 +154,7 @@ export function StudioInspectorBubbleShadowControls({
             onChange={(value) => onPatch({ shadowOffsetY: value })}
           />
           <ShadowRange
-            label="불투명도"
+            label={bt("불투명도", "Opacity")}
             min={0.05}
             max={1}
             step={0.05}

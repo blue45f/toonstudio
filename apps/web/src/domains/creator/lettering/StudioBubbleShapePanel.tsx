@@ -28,8 +28,10 @@ import {
 
 import { lazy, Suspense, type ReactElement } from "react";
 
+import { BUBBLE_ANCHORED_TAIL_REASON, bubbleQuickTransformReasonCopy } from "./studio-bubble-quick-transform";
 import { StudioToggleChip } from "../studio-panel-ui";
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "../studio-brush-canvas-status-i18n";
 
@@ -78,16 +80,16 @@ export type StudioBubbleShapePanelProps = {
 
 const QUICK_TRANSFORMS: ReadonlyArray<{
   action: BubbleQuickTransformAction;
-  label: string;
-  title: string;
+  label: readonly [ko: string, en: string];
+  title: readonly [ko: string, en: string];
   icon: typeof StretchHorizontal;
 }> = [
-  { action: "widen", label: "가로 넓히기", title: "말풍선 가로 넓히기 (12%)", icon: StretchHorizontal },
-  { action: "narrow", label: "가로 좁히기", title: "말풍선 가로 좁히기 (12%)", icon: FoldHorizontal },
-  { action: "heighten", label: "세로 높이기", title: "말풍선 세로 높이기 (12%)", icon: StretchVertical },
-  { action: "shorten", label: "세로 낮추기", title: "말풍선 세로 낮추기 (12%)", icon: FoldVertical },
-  { action: "flip-horizontal", label: "좌우 반전", title: "말풍선 외곽선과 꼬리를 좌우 반전", icon: FlipHorizontal2 },
-  { action: "flip-vertical", label: "상하 반전", title: "말풍선 외곽선과 꼬리를 상하 반전", icon: FlipVertical2 },
+  { action: "widen", label: ["가로 넓히기", "Wider"], title: ["말풍선 가로 넓히기 (12%)", "Make the balloon wider (12%)"], icon: StretchHorizontal },
+  { action: "narrow", label: ["가로 좁히기", "Narrower"], title: ["말풍선 가로 좁히기 (12%)", "Make the balloon narrower (12%)"], icon: FoldHorizontal },
+  { action: "heighten", label: ["세로 높이기", "Taller"], title: ["말풍선 세로 높이기 (12%)", "Make the balloon taller (12%)"], icon: StretchVertical },
+  { action: "shorten", label: ["세로 낮추기", "Shorter"], title: ["말풍선 세로 낮추기 (12%)", "Make the balloon shorter (12%)"], icon: FoldVertical },
+  { action: "flip-horizontal", label: ["좌우 반전", "Flip left/right"], title: ["말풍선 외곽선과 꼬리를 좌우 반전", "Flip left/right, both outline and tail"], icon: FlipHorizontal2 },
+  { action: "flip-vertical", label: ["상하 반전", "Flip up/down"], title: ["말풍선 외곽선과 꼬리를 상하 반전", "Flip up/down, both outline and tail"], icon: FlipVertical2 },
 ];
 
 export function StudioBubbleShapePanel({
@@ -110,27 +112,32 @@ export function StudioBubbleShapePanel({
   onApplyMultiJointTail,
 }: StudioBubbleShapePanelProps): ReactElement {
   const t = useT();
+  const bt = useBilingual("studio.balloonShape");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const anchoredReason = bubbleQuickTransformReasonCopy(bt, BUBBLE_ANCHORED_TAIL_REASON);
   const quickTransformStatusMessages = Array.from(
     new Set([
       ...Object.values(quickTransformUnavailableReasons).filter(
         (reason): reason is string => typeof reason === "string" && reason.length > 0
-      ),
+      ).map((reason) => bubbleQuickTransformReasonCopy(bt, reason)),
       ...(quickTransformFlipDisabled
-        ? ["꼬리 자동 부착 상태예요. 좌우·상하 반전은 해제 후 사용할 수 있어요."]
+        ? [anchoredReason]
         : []),
     ])
   );
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
-      <section aria-label="말풍선 빠른 변형" className="space-y-1.5">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">빠른 변형</p>
+      <section aria-label={bt("말풍선 빠른 변형", "Quick balloon changes")} className="space-y-1.5">
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("빠른 변형", "Quick changes")}</p>
         <div className="grid grid-cols-2 gap-1.5">
-          {QUICK_TRANSFORMS.map(({ action, icon: Icon, label, title }) => {
+          {QUICK_TRANSFORMS.map(({ action, icon: Icon, label: [label, labelEn], title: [titleKo, titleEn] }) => {
+            const title = bt(titleKo, titleEn);
             const flipAction = action === "flip-horizontal" || action === "flip-vertical";
+            const givenReason = quickTransformUnavailableReasons[action];
             const unavailableReason =
-              quickTransformUnavailableReasons[action] ??
+              (givenReason ? bubbleQuickTransformReasonCopy(bt, givenReason) : givenReason) ??
               (quickTransformFlipDisabled && flipAction
-                ? "꼬리 자동 부착 상태예요. 좌우·상하 반전은 해제 후 사용할 수 있어요."
+                ? anchoredReason
                 : null);
             const disabled = quickTransformDisabled || unavailableReason !== null;
             const accessibleTitle = unavailableReason ? `${title} — ${unavailableReason}` : title;
@@ -145,7 +152,7 @@ export function StudioBubbleShapePanel({
               title={accessibleTitle}
             >
               <Icon className="size-4 shrink-0 text-accent" aria-hidden />
-              <span>{label}</span>
+              <span>{bt(label, labelEn)}</span>
             </button>
             );
           })}
@@ -160,16 +167,16 @@ export function StudioBubbleShapePanel({
       {canCustomize && (
         <>
           <div className="flex items-center justify-between gap-2 border-t border-line/50 pt-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">커스텀 모양</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("커스텀 모양", "Custom shape")}</p>
         {hasCustomShape && (
           <button
             type="button"
             onClick={onRevert}
-            title="기본 모양(테마·꼬리 설정 기반)으로 되돌려요."
+            title={bt("기본 모양(테마·꼬리 설정 기반)으로 되돌려요.", "Goes back to the default shape, based on your theme and tail settings.")}
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
           >
             <Undo2 className="size-3" aria-hidden />
-            되돌리기
+            {bt("되돌리기", "Reset")}
           </button>
         )}
       </div>
@@ -177,9 +184,10 @@ export function StudioBubbleShapePanel({
       {!hasCustomShape ? (
         <>
           <p className="text-xs leading-relaxed text-fg-3">
-            말풍선 외곽선을 촘촘한 점 배열로 바꿔 자유롭게 모양을 조각할 수 있어요. 전환하면 현재
-            테두리 둥글기·꼬리 위치를 그대로 반영한 윤곽에서 시작하며, 별·하트 등 특수 모양은 조각의
-            출발점이 되지 않고 둥근사각형(+꼬리) 윤곽으로 대체돼요.
+            {bt(
+              "말풍선 외곽선을 촘촘한 점 배열로 바꿔 자유롭게 모양을 조각할 수 있어요. 전환하면 현재 테두리 둥글기·꼬리 위치를 그대로 반영한 윤곽에서 시작하며, 별·하트 등 특수 모양은 조각의 출발점이 되지 않고 둥근사각형(+꼬리) 윤곽으로 대체돼요.",
+              "Turns the outline into many small points you can shape freely. It starts from the current corner roundness and tail position. Special shapes like stars and hearts start over as a rounded rectangle with a tail.",
+            )}
           </p>
           <button
             type="button"
@@ -187,19 +195,19 @@ export function StudioBubbleShapePanel({
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-accent hover:text-on-accent"
           >
             <Shapes className="size-3.5" aria-hidden />
-            커스텀 모양으로 전환
+            {bt("커스텀 모양으로 전환", "Switch to custom shape")}
           </button>
         </>
       ) : (
         <>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm text-fg-2">점 편집</span>
+            <span className="text-sm text-fg-2">{bt("점 편집", "Edit points")}</span>
             <StudioToggleChip
               active={active}
               onClick={onToggleEdit}
-              title={active ? "점 편집을 꺼요." : "점 편집을 켜고 폴리곤 위의 점을 조절해요."}
+              title={active ? bt("점 편집을 꺼요.", "Turns off point editing.") : bt("점 편집을 켜고 폴리곤 위의 점을 조절해요.", "Turns on point editing so you can move the points on the outline.")}
             >
-              {active ? "편집 중" : "편집 시작"}
+              {active ? bt("편집 중", "Editing") : bt("편집 시작", "Start editing")}
             </StudioToggleChip>
           </div>
 
@@ -210,27 +218,27 @@ export function StudioBubbleShapePanel({
                   type="button"
                   aria-label={
                     selectedPointIndex === null
-                      ? "가장 긴 외곽선 선분에 점 추가"
-                      : `선택한 ${selectedPointIndex + 1}번 점 다음 선분에 점 추가`
+                      ? bt("가장 긴 외곽선 선분에 점 추가", "Add point on the longest edge")
+                      : say("선택한 {number}번 점 다음 선분에 점 추가", "Add point after selected point {number}", { number: selectedPointIndex + 1 })
                   }
                   className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:bg-accent/12 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
                   disabled={pointActionsDisabled || pointCount < 3}
                   onClick={onAddPoint}
                   title={
                     selectedPointIndex === null
-                      ? "가장 긴 선분의 중점에 새 점을 추가해요."
-                      : "선택한 점과 다음 점 사이의 중점에 새 점을 추가해요."
+                      ? bt("가장 긴 선분의 중점에 새 점을 추가해요.", "Adds a point in the middle of the longest edge.")
+                      : bt("선택한 점과 다음 점 사이의 중점에 새 점을 추가해요.", "Adds a point halfway between the selected point and the next one.")
                   }
                 >
                   <CirclePlus className="size-4" aria-hidden />
-                  점 추가
+                  {bt("점 추가", "Add point")}
                 </button>
                 <button
                   type="button"
                   aria-label={
                     selectedPointIndex === null
-                      ? "삭제할 외곽선 점을 먼저 선택"
-                      : `선택한 ${selectedPointIndex + 1}번 외곽선 점 삭제`
+                      ? bt("삭제할 외곽선 점을 먼저 선택", "Delete point: select one first")
+                      : say("선택한 {number}번 외곽선 점 삭제", "Delete point {number}", { number: selectedPointIndex + 1 })
                   }
                   className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-bad/45 hover:bg-bad/10 hover:text-bad disabled:cursor-not-allowed disabled:opacity-40"
                   disabled={pointActionsDisabled || selectedPointIndex === null || pointCount <= 3}
@@ -239,31 +247,30 @@ export function StudioBubbleShapePanel({
                     pointCount <= 3
                       ? t("studio.brushCanvasStatus.lettering.bubbleShapeMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요해요.")
                       : selectedPointIndex === null
-                        ? "캔버스에서 삭제할 점을 먼저 선택하세요."
-                        : `선택한 ${selectedPointIndex + 1}번 점을 삭제해요.`
+                        ? bt("캔버스에서 삭제할 점을 먼저 선택하세요.", "First select the point to delete on the canvas.")
+                        : say("선택한 {number}번 점을 삭제해요.", "Deletes selected point {number}.", { number: selectedPointIndex + 1 })
                   }
                 >
                   <CircleMinus className="size-4" aria-hidden />
-                  선택 점 삭제
+                  {bt("선택 점 삭제", "Delete point")}
                 </button>
               </div>
               <p role="status" className="text-xs leading-relaxed text-fg-3">
                 {selectedPointIndex === null
-                  ? `선택된 점 없음 · 점 추가는 가장 긴 선분의 중점을 사용해요. 현재 ${pointCount}개`
-                  : `${selectedPointIndex + 1}번 점 선택됨 · 점 추가는 다음 선분의 중점을 사용해요. 현재 ${pointCount}개`}
+                  ? say("선택된 점 없음 · 점 추가는 가장 긴 선분의 중점을 사용해요. 현재 {count}개", "No point selected · Add point uses the middle of the longest edge. Points: {count}", { count: pointCount })
+                  : say("{number}번 점 선택됨 · 점 추가는 다음 선분의 중점을 사용해요. 현재 {count}개", "Point {number} selected · Add point uses the middle of the next edge. Points: {count}", { number: selectedPointIndex + 1, count: pointCount })}
               </p>
               {pointCount < 3 ? (
-                <p className="text-xs text-fg-3">편집할 점이 부족해요.</p>
+                <p className="text-xs text-fg-3">{bt("편집할 점이 부족해요.", "There aren't enough points to edit.")}</p>
               ) : (
                 <p className="text-xs leading-relaxed text-fg-3">
-                  점을 끌어 외곽선을 바꿔요. 키보드에서는 Shift+외곽선 클릭으로 추가하고,
-                  Alt+점 클릭 또는 점 선택 후 Delete로 삭제할 수 있어요.
+                  {bt("점을 끌어 외곽선을 바꿔요. 키보드에서는 Shift+외곽선 클릭으로 추가하고, Alt+점 클릭 또는 점 선택 후 Delete로 삭제할 수 있어요.", "Drag points to change the outline. Shift+click the outline to add one. To remove one, Alt+click it, or select it and press Delete.")}
                 </p>
               )}
             </>
           ) : (
             <p className="text-xs leading-relaxed text-fg-3">
-              편집을 시작하면 폴리곤 위에 조절 핸들 {pointCount}개가 나타나요.
+              {say("편집을 시작하면 폴리곤 위에 조절 핸들 {count}개가 나타나요.", "Start editing to see {count} handles on the outline.", { count: pointCount })}
             </p>
           )}
         </>
