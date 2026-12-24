@@ -3,35 +3,43 @@
 import { buildStudioLayerCompHandlers } from "../../cuttoon-edit/studio-host-surface-handlers";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
+import type { WorkspacePersistenceSlice } from "./useWorkspacePersistenceSlice";
 import type { FilterBrushStateSlice } from "./useFilterBrushStateSlice";
-import type { DocumentDropSlice } from "./useDocumentDropSlice";
 import type { CanvasToolsAndExportSlice } from "./useCanvasToolsAndExportSlice";
 import type { PageCommitAndSharingSlice } from "./usePageCommitAndSharingSlice";
+import type { CanvasInsertionSlice } from "./useCanvasInsertionSlice";
+import type { DocumentAndLayerToolsSlice } from "./useDocumentAndLayerToolsSlice";
 
 export interface LayerCompSliceDeps {
   readonly editorNavigationCrdtSlice: EditorNavigationCrdtSlice;
   readonly artboardMacroSlice: ArtboardMacroSlice;
+  readonly workspacePersistenceSlice: WorkspacePersistenceSlice;
   readonly filterBrushStateSlice: FilterBrushStateSlice;
-  readonly documentDropSlice: DocumentDropSlice;
   readonly canvasToolsAndExportSlice: CanvasToolsAndExportSlice;
   readonly pageCommitAndSharingSlice: PageCommitAndSharingSlice;
+  readonly canvasInsertionSlice: CanvasInsertionSlice;
+  readonly documentAndLayerToolsSlice: DocumentAndLayerToolsSlice;
 }
 
 export function useLayerCompSlice({
-  editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, documentDropSlice, canvasToolsAndExportSlice, pageCommitAndSharingSlice
+  editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, canvasToolsAndExportSlice, pageCommitAndSharingSlice,
+  canvasInsertionSlice, documentAndLayerToolsSlice
 }: LayerCompSliceDeps) {
   const {
     setError, studioLiveRoomRef, studioLiveMutationGenerationRef, studioLiveHeldResourcesRef,
     studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, editorMountedRef, documentSaveInFlightRef,
     collaborationAccessRef, captureStudioMutationTicket, canApplyStudioMutation, pagesHistoryRef, pagesHiRef,
     pages, setPagesHistoryState, currentPageIdRef, masterEditModeRef, beginLiveResourceEditAsync,
-    endLiveResourceEdit, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef
+    endLiveResourceEdit, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef,
+    studioRevisionProjectGenerationRef
   } = editorNavigationCrdtSlice;
   const { activeSurfaceReviewLockedRef } = artboardMacroSlice;
+  const { studioLifecycleDurableGenerationRef } = workspacePersistenceSlice;
   const { announceDrawingShortcut } = filterBrushStateSlice;
-  const { stageRef } = documentDropSlice;
-  const { stageDocumentGeometryRef } = canvasToolsAndExportSlice;
+  const { setIsExporting, captureCommitRef } = canvasToolsAndExportSlice;
   const { commit } = pageCommitAndSharingSlice;
+  const { preserveStudioViewBeforeCapture } = canvasInsertionSlice;
+  const { captureReadyStageForPage } = documentAndLayerToolsSlice;
 
   const studioLayerCompHandlers = buildStudioLayerCompHandlers({
     pendingStrokeCommitsRef, flushPendingStrokeCommitsRef, pagesHistoryRef, pagesHiRef, pages,
@@ -39,8 +47,11 @@ export function useLayerCompSlice({
     collaborationAccessRef, activeSurfaceReviewLockedRef, commit, setError,
     captureStudioMutationTicket, canApplyStudioMutation, studioCrdtDocumentRef, studioLiveRoomRef,
     studioCrdtSceneRuntimeRef, beginLiveResourceEditAsync, studioLiveMutationGenerationRef,
-    studioLiveHeldResourcesRef, endLiveResourceEdit, setPagesHistoryState,
-    getExportStage: () => stageRef.current && { stage: stageRef.current, geometry: stageDocumentGeometryRef.current }, announceDrawingShortcut,
+    studioLiveHeldResourcesRef, endLiveResourceEdit,
+    batchExport: {
+      setPagesHistoryState, setIsExporting, captureCommitRef, captureReadyStageForPage, preserveStudioViewBeforeCapture, announce: announceDrawingShortcut,
+      studioRevisionProjectGenerationRef, studioLifecycleDurableGenerationRef,
+    },
   });
   return { studioLayerCompHandlers } as const;
 }
