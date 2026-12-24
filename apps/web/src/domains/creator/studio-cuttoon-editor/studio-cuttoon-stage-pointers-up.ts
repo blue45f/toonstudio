@@ -42,6 +42,8 @@ import { triggerStudioUiMicroFoleyIfLoaded } from "./studio-foley-tool-gesture";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export function bindStudioCuttoonStagePointersUp(
   h: StudioCuttoonStagePointersHost,
   api: StudioCuttoonStagePointersApi,
@@ -251,8 +253,8 @@ export function bindStudioCuttoonStagePointersUp(
         } else {
           setPanelSplitHint(
             panelSplitPreview
-              ? "여백을 적용하면 한쪽 칸이 너무 작아져요. 여백을 줄이거나 더 넓게 갈라보세요."
-              : "선이 패널을 가로지르지 않았어요. 패널 양쪽 변을 관통하도록 다시 그어보세요.",
+              ? translateBilingualPair("studio.panelSplit", "여백을 적용하면 한쪽 칸이 너무 작아져요. 여백을 줄이거나 더 넓게 갈라보세요.", "With this gutter, one side gets too small. Lower the gutter or split it more evenly.")
+              : translateBilingualPair("studio.panelSplit", "선이 패널을 가로지르지 않았어요. 패널 양쪽 변을 관통하도록 다시 그어보세요.", "The line didn't cross the cut. Draw it again so it goes through both sides."),
           );
         }
       }

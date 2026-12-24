@@ -105,7 +105,7 @@ describe("Studio inspector accessibility boundary", () => {
     expect(inspectorSource).toContain('aria-label="말풍선 그림자 사용"');
     expect(inspectorSource).toContain('aria-label="글자 외곽선 사용"');
     expect(inspectorSource).toContain('aria-label="글자 그림자 사용"');
-    expect(inspectorSource).toContain('aria-label="패널 테두리 직접 설정"');
+    expect(inspectorSource).toContain('aria-label={bt("패널 테두리 직접 설정"');
   });
 
   it("exposes exclusive text alignment and text fill choices as pressed-state buttons", () => {

@@ -25,11 +25,13 @@ import {
   type PanelKnifePoint,
   type PanelKnifePointerSession,
 } from "./studio-panel-knife-pointer";
+import { panelKnifeStatus } from "./studio-panel-knife-status";
 
 import type { El, FrameEl } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioPanelKnifeControlSectionProps {
@@ -45,8 +47,8 @@ export interface StudioPanelKnifeControlSectionProps {
 const INTERACTIVE_BUTTON_BASE =
   "min-h-11 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none motion-reduce:transform-none enabled:active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
-function formatAngleLabel(deg: number): string {
-  if (deg === 0) return "수평 0°";
+function formatAngleLabel(deg: number, bt: (ko: string, en: string) => string): string {
+  if (deg === 0) return bt("수평 0°", "Level 0°");
   return deg > 0 ? `+${deg}°` : `${deg}°`;
 }
 
@@ -59,6 +61,8 @@ export function StudioPanelKnifeControlSection({
   onReplaceSplitFrames,
   onCommitKnifeSplit,
 }: StudioPanelKnifeControlSectionProps): ReactElement {
+  const bt = useBilingual("studio.panelKnife");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [customGutterPx, setCustomGutterPx] = useState<number | null>(null);
   const [angleDeg, setAngleDeg] = useState(15);
   const [snap15Deg, setSnap15Deg] = useState(false);
@@ -168,22 +172,22 @@ export function StudioPanelKnifeControlSection({
     setDragSession({ ...updated, phase: "committed" });
     setFeedback(
       updated.preview.valid
-        ? "칼선 미리보기가 준비됐어요. 아래 버튼으로 컷을 나누세요."
-        : updated.preview.statusMessage,
+        ? bt("칼선 미리보기가 준비됐어요. 아래 버튼으로 컷을 나누세요.", "The cut line is ready. Split the cut with the button below.")
+        : panelKnifeStatus(updated.preview, bt),
     );
   };
 
   const handlePointerCancel = (): void => {
     if (!activeDragSession) return;
     setDragSession(cancelPanelKnifePointerSession(activeDragSession));
-    setFeedback("드래그 칼선을 취소했어요.");
+    setFeedback(bt("드래그 칼선을 취소했어요.", "Canceled the line you were dragging."));
   };
 
   const handlePadKeyDown = (event: KeyboardEvent<SVGSVGElement>): void => {
     if (event.key === "Escape" && activeDragSession) {
       event.preventDefault();
       setDragSession(null);
-      setFeedback("직접 그은 칼선을 초기화했어요.");
+      setFeedback(bt("직접 그은 칼선을 초기화했어요.", "Cleared the line you drew."));
       return;
     }
     if (event.key === "ArrowLeft") {
@@ -223,30 +227,30 @@ export function StudioPanelKnifeControlSection({
         groups,
       });
       if (!outcome.ok) {
-        setFeedback(outcome.message);
+        setFeedback(panelKnifeStatus(outcome.session.preview, bt));
         return;
       }
       onCommitKnifeSplit?.(outcome.result);
       onReplaceSplitFrames?.(outcome.result.frames);
       setDragSession(null);
-      setFeedback("사선 나이프로 컷을 2개로 나누었어요.");
+      setFeedback(bt("사선 나이프로 컷을 2개로 나누었어요.", "Split the cut in two."));
       return;
     }
 
     if (!anglePlan.ok) {
-      setFeedback(anglePlan.message);
+      setFeedback(panelKnifeStatus(anglePlan.preview, bt));
       return;
     }
     onCommitKnifeSplit?.(anglePlan.result);
     onReplaceSplitFrames?.(anglePlan.result.frames);
-    setFeedback(`기울기 ${formatAngleLabel(angleDeg)}로 컷을 나누었어요.`);
+    setFeedback(say("기울기 {angle}로 컷을 나누었어요.", "Split the cut in two at {angle}.", { angle: formatAngleLabel(angleDeg, bt) }));
   };
 
   const handleReset = (): void => {
     setDragSession(null);
     setCustomGutterPx(null);
     setAngleDeg(15);
-    setFeedback("기본 사선 설정으로 되돌렸어요.");
+    setFeedback(bt("기본 사선 설정으로 되돌렸어요.", "Back to the default diagonal."));
   };
 
   const bladeLine = activePreview.cutSegment ?? [activePreview.start, activePreview.end];
@@ -255,14 +259,14 @@ export function StudioPanelKnifeControlSection({
 
   return (
     <section
-      aria-label="사선·다각형 컷 분할 나이프"
+      aria-label={bt("사선·다각형 컷 분할 나이프", "Diagonal cut knife")}
       className="space-y-3 rounded-xl border border-line/80 bg-card/60 p-2.5 [word-break:keep-all]"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="text-xs font-bold text-fg [text-wrap:balance]">사선·다각형 컷 나이프</h4>
+          <h4 className="text-xs font-bold text-fg [text-wrap:balance]">{bt("사선·다각형 컷 나이프", "Diagonal cut knife")}</h4>
           <p className="mt-0.5 text-xs text-fg-3">
-            미리보기 영역을 가로질러 드래그하거나 각도를 고르세요
+            {bt("미리보기 영역을 가로질러 드래그하거나 각도를 고르세요", "Drag across the preview or pick an angle")}
           </p>
         </div>
         <button
@@ -277,7 +281,7 @@ export function StudioPanelKnifeControlSection({
               : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
           )}
         >
-          15° 맞춤
+          {bt("15° 맞춤", "Snap to 15°")}
         </button>
       </div>
 
@@ -287,7 +291,7 @@ export function StudioPanelKnifeControlSection({
           viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
           role="application"
           tabIndex={0}
-          aria-label="사선 컷 분할 미리보기 영역"
+          aria-label={bt("사선 컷 분할 미리보기 영역", "Diagonal split preview")}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -354,19 +358,19 @@ export function StudioPanelKnifeControlSection({
               : "border-warn/45 bg-warn/10 text-warn",
           )}
         >
-          <span className="min-w-0 truncate">{feedback ?? activePreview.statusMessage}</span>
-          <span className="shrink-0 font-semibold text-fg-2">여백 {gutterPx}px</span>
+          <span className="min-w-0 truncate">{feedback ?? panelKnifeStatus(activePreview, bt)}</span>
+          <span className="shrink-0 font-semibold text-fg-2">{bt("여백", "Gutter")} {gutterPx}px</span>
         </div>
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs text-fg-2">
-          <span>빠른 사선 각도</span>
+          <span>{bt("빠른 사선 각도", "Quick angles")}</span>
           <span className="tabular-nums text-fg-3">
-            {activeDragSession ? `드래그 ${Math.round(activePreview.angleDeg)}°` : formatAngleLabel(angleDeg)}
+            {activeDragSession ? `${bt("드래그", "Dragged")} ${Math.round(activePreview.angleDeg)}°` : formatAngleLabel(angleDeg, bt)}
           </span>
         </div>
-        <div className="grid grid-cols-5 gap-1" role="group" aria-label="사선 각도 빠른 선택">
+        <div className="grid grid-cols-5 gap-1" role="group" aria-label={bt("사선 각도 빠른 선택", "Quick angles")}>
           {PANEL_KNIFE_ANGLE_PRESETS_DEG.map((presetDeg) => {
             const isActive = !activeDragSession && angleDeg === presetDeg;
             return (
@@ -396,12 +400,12 @@ export function StudioPanelKnifeControlSection({
 
       <label className="block space-y-1">
         <span className="flex items-center justify-between text-xs text-fg-2">
-          <span>컷 여백 폭</span>
+          <span>{bt("컷 여백 폭", "Gutter width")}</span>
           <span className="tabular-nums text-fg-3">{gutterPx}px</span>
         </span>
         <input
           type="range"
-          aria-label="나이프 컷 여백 폭"
+          aria-label={bt("나이프 컷 여백 폭", "Gutter width for the cut knife")}
           min={PANEL_KNIFE_MIN_GUTTER_PX}
           max={PANEL_KNIFE_MAX_GUTTER_PX}
           step={2}
@@ -411,7 +415,7 @@ export function StudioPanelKnifeControlSection({
         />
       </label>
 
-      <div className="grid grid-cols-5 gap-1" role="group" aria-label="나이프 여백 프리셋">
+      <div className="grid grid-cols-5 gap-1" role="group" aria-label={bt("나이프 여백 프리셋", "Cut knife gutter presets")}>
         {PANEL_KNIFE_GUTTER_PRESETS_PX.map((presetPx) => {
           const isActive = gutterPx === presetPx;
           return (
@@ -444,7 +448,7 @@ export function StudioPanelKnifeControlSection({
             "border-accent bg-accent text-on-accent hover:bg-accent/90",
           )}
         >
-          이 선으로 컷 나누기
+          {bt("이 선으로 컷 나누기", "Split cut along this line")}
         </button>
         <button
           type="button"
@@ -454,7 +458,7 @@ export function StudioPanelKnifeControlSection({
             "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
           )}
         >
-          초기화
+          {bt("초기화", "Reset")}
         </button>
       </div>
     </section>

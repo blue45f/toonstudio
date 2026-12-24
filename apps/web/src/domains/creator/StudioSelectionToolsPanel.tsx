@@ -9,6 +9,7 @@ import {
   Pipette, RotateCcw, RotateCw, Scissors, Redo2, Square, Undo2, Compass, X,
 } from "lucide-react";
 import { useState } from "react";
+import { selectionHintCopy, selectionModeCopy, selectionToolCopy } from "./selection/selection-tool-copy";
 import { StudioShrinkSelectionDetails } from "./selection/StudioShrinkSelectionDetails";
 import { StudioRegionToolsPanel } from "./selection/StudioRegionToolsPanel";
 import { COLOR_RANGE_FUZZINESS_RANGE, type ColorRangeSample } from "./studio-color-range";
@@ -31,6 +32,7 @@ import type { StudioToolHintSpec } from "./studio-tool-hints";
 import type { ReactElement } from "react";
 
 import { buttonClass as baseButtonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 function buttonClass(options: Parameters<typeof baseButtonClass>[0] = {}): string {
@@ -417,6 +419,8 @@ export function StudioSelectionToolsPanel({
   onQuickSelectToleranceChange,
   onToggleQuickSelect,
 }: StudioSelectionToolsPanelProps): ReactElement {
+  const bt = useBilingual("studio.pixelSelection");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [brightness, setBrightness] = useState(0);
   const [hue, setHue] = useState(0);
   const [expandAmount, setExpandAmount] = useState(SELECTION_EXPAND_DEFAULT);
@@ -445,8 +449,7 @@ export function StudioSelectionToolsPanel({
   const colorRangePickDisabled = busy && !colorRangePickArmed;
   const colorRangePreviewDisabled =
     !colorRangePreviewEnabled && (busy || colorRangeSamples.length === 0);
-  const combineLabel =
-    SELECTION_OPERATION_MODES.find((mode) => mode.id === combineMode)?.label ?? combineMode;
+  const combineLabel = selectionModeCopy(bt, combineMode).name;
 
   const applyThenReset = (plan: SelectionAdjustPlan, reset: () => void) => {
     onApplyAdjust(plan);
@@ -455,16 +458,16 @@ export function StudioSelectionToolsPanel({
 
   return (
     <section
-      aria-label="픽셀 선택"
+      aria-label={bt("픽셀 선택", "Pixel selection")}
       aria-busy={busy}
       className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5"
       data-studio-pixel-selection="true"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">픽셀 선택</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">{bt("픽셀 선택", "Pixel selection")}</p>
         <div className="flex items-center gap-1">
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.selectAll}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.selectAll)}
             disabled={busy}
             unavailableReason={busyUnavailableReason}
             preferredSide="left"
@@ -474,13 +477,13 @@ export function StudioSelectionToolsPanel({
               onClick={onSelectAll}
               disabled={busy}
               className={buttonClass({ size: "sm", variant: "quiet" })}
-              aria-label="전체 픽셀 선택"
+              aria-label={bt("전체 픽셀 선택", "Select all pixels")}
             >
-              전체
+              {bt("전체", "All")}
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.clear}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.clear)}
             disabled={Boolean(clearUnavailableReason)}
             unavailableReason={clearUnavailableReason}
             preferredSide="left"
@@ -490,18 +493,19 @@ export function StudioSelectionToolsPanel({
               onClick={onClearSelection}
               disabled={!selection || busy}
               className={buttonClass({ size: "sm", variant: "quiet" })}
-              aria-label="선택 해제"
+              aria-label={bt("선택 해제", "Clear selection")}
             >
               <RotateCcw className="size-3.5" aria-hidden />
-              해제
+              {bt("해제", "Clear")}
             </button>
           </StudioToolHintTarget>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="선택 도구">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("선택 도구", "Selection tools")}>
         {tools.map((tool) => {
           const Icon = TOOL_ICONS[tool.id];
+          const { name, tip } = selectionToolCopy(bt, tool.id);
           const active = activeTool === tool.id;
           const toolDisabled = busy && !active;
           const toolUnavailableReason = toolDisabled ? busyUnavailableReason : undefined;
@@ -510,12 +514,12 @@ export function StudioSelectionToolsPanel({
               key={tool.id}
               hint={{
                 id: `pixel-selection-${tool.id}`,
-                title: tool.label,
-                description: tool.tip,
+                title: name,
+                description: tip,
                 preview: TOOL_PREVIEWS[tool.id],
                 tip:
                   tool.id === "poly-lasso"
-                    ? "Enter 또는 더블클릭으로 닫고, Esc로 그리던 경로를 취소할 수 있어요."
+                    ? bt("Enter 또는 더블클릭으로 닫고, Esc로 그리던 경로를 취소할 수 있어요.", "Press Enter or double-click to close it, or Esc to cancel the path.")
                     : undefined,
               }}
               disabled={toolDisabled}
@@ -527,11 +531,11 @@ export function StudioSelectionToolsPanel({
                   active={active}
                   disabled={toolDisabled}
                   onClick={() => onPickTool(active ? null : tool.id)}
-                  aria-label={active ? `${tool.label} 종료` : tool.label}
+                  aria-label={active ? say("{name} 종료", "Stop {name}", { name }) : name}
                 >
                   <span className="inline-flex items-center gap-1">
                     <Icon className="size-3" aria-hidden />
-                    {active ? `${tool.label} 종료` : tool.label}
+                    {active ? say("{name} 종료", "Stop {name}", { name }) : name}
                   </span>
                 </StudioToggleChip>
               </span>
@@ -542,7 +546,7 @@ export function StudioSelectionToolsPanel({
 
       {activeTool === "brush" && onBrushRadiusChange ? (
         <StudioSliderRow
-          label="반경"
+          label={bt("반경", "Radius")}
           min={SELECTION_BRUSH_RADIUS_RANGE.min}
           max={SELECTION_BRUSH_RADIUS_RANGE.max}
           step={SELECTION_BRUSH_RADIUS_RANGE.step}
@@ -558,11 +562,11 @@ export function StudioSelectionToolsPanel({
           <StudioToolHintTarget
             hint={{
               id: "pixel-selection-quick-select",
-              title: "빠른 선택 브러시",
+              title: bt("빠른 선택 브러시", "Quick select brush"),
               description:
-                "사진이나 그림 위를 문지르면 색 경계를 따라 선택이 자라요. 마술봉이 한 번 클릭하는 방식이라면, 이건 붓으로 칠하는 만큼 넓어지는 선택이에요.",
+                bt("사진이나 그림 위를 문지르면 색 경계를 따라 선택이 자라요. 마술봉이 한 번 클릭하는 방식이라면, 이건 붓으로 칠하는 만큼 넓어지는 선택이에요.", "Rub over a photo or drawing and the selection grows to the color edges. The magic wand takes one click; this one grows as far as you paint."),
               preview: "selection-brush",
-              tip: "허용 오차가 클수록 더 넓게 자라요. 합치기, 빼기, 교집합은 위 결합 모드를 그대로 따라요.",
+              tip: bt("허용 오차가 클수록 더 넓게 자라요. 합치기, 빼기, 교집합은 위 결합 모드를 그대로 따라요.", "A higher tolerance grows it farther. It adds, subtracts, or intersects as set under Next selection."),
             }}
             disabled={busy && !quickSelectActive}
             unavailableReason={busy && !quickSelectActive ? busyUnavailableReason : undefined}
@@ -573,11 +577,11 @@ export function StudioSelectionToolsPanel({
                 active={quickSelectActive}
                 disabled={busy && !quickSelectActive}
                 onClick={onToggleQuickSelect}
-                aria-label={quickSelectActive ? "빠른 선택 브러시 종료" : "빠른 선택 브러시"}
+                aria-label={quickSelectActive ? bt("빠른 선택 브러시 종료", "Stop quick select brush") : bt("빠른 선택 브러시", "Quick select brush")}
               >
                 <span className="inline-flex items-center gap-1">
                   <Paintbrush className="size-3" aria-hidden />
-                  {quickSelectActive ? "빠른 선택 종료" : "빠른 선택"}
+                  {quickSelectActive ? bt("빠른 선택 종료", "Stop quick select") : bt("빠른 선택", "Quick select")}
                 </span>
               </StudioToggleChip>
             </span>
@@ -585,7 +589,7 @@ export function StudioSelectionToolsPanel({
           {quickSelectActive ? (
             <>
               <StudioSliderRow
-                label="허용 오차"
+                label={bt("허용 오차", "Tolerance")}
                 min={QUICK_SELECTION_TOLERANCE_RANGE.min}
                 max={QUICK_SELECTION_TOLERANCE_RANGE.max}
                 step={QUICK_SELECTION_TOLERANCE_RANGE.step}
@@ -596,7 +600,7 @@ export function StudioSelectionToolsPanel({
               />
               {onBrushRadiusChange ? (
                 <StudioSliderRow
-                  label="반경"
+                  label={bt("반경", "Radius")}
                   min={SELECTION_BRUSH_RADIUS_RANGE.min}
                   max={SELECTION_BRUSH_RADIUS_RANGE.max}
                   step={SELECTION_BRUSH_RADIUS_RANGE.step}
@@ -607,7 +611,7 @@ export function StudioSelectionToolsPanel({
                 />
               ) : null}
               <p className="text-xs leading-relaxed text-fg-3" role="status">
-                이미지 위를 문지르면 경계를 따라 선택이 자라요. 손을 떼면 확정돼요.
+                {bt("이미지 위를 문지르면 경계를 따라 선택이 자라요. 손을 떼면 확정돼요.", "Rub over the image and the selection grows to the edges. Let go to keep it.")}
               </p>
             </>
           ) : null}
@@ -617,43 +621,43 @@ export function StudioSelectionToolsPanel({
       {(activeTool === "lasso" || activeTool === "poly-lasso") && onToggleMagnetic ? (
         <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
           <span>
-            자석 올가미
-            <span className="ml-1 text-fg-3">경계에 달라붙기</span>
+            {bt("자석 올가미", "Magnetic lasso")}
+            <span className="ml-1 text-fg-3">{bt("경계에 달라붙기", "Sticks to edges")}</span>
           </span>
           <StudioToggleChip
             active={magneticLasso}
             disabled={busy}
             onClick={onToggleMagnetic}
-            aria-label="자석 올가미"
+            aria-label={bt("자석 올가미", "Magnetic lasso")}
           >
-            {magneticLasso ? "켜짐" : "꺼짐"}
+            {magneticLasso ? bt("켜짐", "On") : bt("꺼짐", "Off")}
           </StudioToggleChip>
         </div>
       ) : null}
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-fg-2">다음 선택</span>
+          <span className="text-xs font-medium text-fg-2">{bt("다음 선택", "Next selection")}</span>
           <span className="text-xs text-fg-3">
-            Shift 추가 · Alt 빼기
+            {bt("Shift 추가 · Alt 빼기", "Shift adds · Alt subtracts")}
           </span>
         </div>
         <div
           className="grid grid-cols-2 gap-1 rounded-lg border border-line/45 bg-bg/35 p-1"
           role="group"
-          aria-label="다음 선택 작업"
+          aria-label={bt("다음 선택 작업", "How the next selection combines")}
         >
-          {SELECTION_OPERATION_MODES.map((mode) => (
+          {SELECTION_OPERATION_MODES.map((mode) => ({ ...mode, ...selectionModeCopy(bt, mode.id) })).map((mode) => (
             <StudioToolHintTarget
               key={mode.id}
               hint={{
                 id: `pixel-selection-combine-${mode.id}`,
-                title: mode.label,
+                title: mode.name,
                 description: mode.tip,
                 preview: COMBINE_PREVIEWS[mode.id],
                 shortcut: mode.shortcut,
                 tip: mode.id === "replace"
-                  ? "보통은 새 선택을 사용하고, 그리는 동안 Shift/Alt로 일시 변경할 수 있어요."
+                  ? bt("보통은 새 선택을 사용하고, 그리는 동안 Shift/Alt로 일시 변경할 수 있어요.", "Usually keep this on New, and hold Shift or Alt while drawing to change it for a moment.")
                   : mode.tip,
               }}
               disabled={busy}
@@ -665,10 +669,10 @@ export function StudioSelectionToolsPanel({
                   active={combineMode === mode.id}
                   disabled={busy}
                   onClick={() => onCombineModeChange(mode.id)}
-                  aria-label={mode.label}
+                  aria-label={mode.name}
                 >
                   <span className="inline-flex min-w-0 items-center gap-1">
-                    <span className="truncate">{mode.label}</span>
+                    <span className="truncate">{mode.name}</span>
                     {mode.shortcut ? (
                       <span className="rounded bg-bg/70 px-1 font-mono text-xs text-fg-3">
                         {mode.shortcut}
@@ -683,7 +687,7 @@ export function StudioSelectionToolsPanel({
       </div>
 
       <StudioSliderRow
-        label={<span className="inline-flex items-center gap-1"><SelectionFeatherEdgeIcon /><span>페더</span></span>}
+        label={<span className="inline-flex items-center gap-1"><SelectionFeatherEdgeIcon /><span>{bt("페더", "Feather")}</span></span>}
         min={SELECTION_FEATHER_RANGE.min}
         max={SELECTION_FEATHER_RANGE.max}
         step={SELECTION_FEATHER_RANGE.step}
@@ -692,11 +696,11 @@ export function StudioSelectionToolsPanel({
         disabled={busy}
         readout={`${selection?.featherPx ?? 0}px`}
       />
-      <p className="text-xs text-fg-3 [word-break:keep-all]">값이 클수록 선택 테두리가 부드럽게 번져 경계가 자연스러워져요.</p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">{bt("값이 클수록 선택 테두리가 부드럽게 번져 경계가 자연스러워져요.", "Higher values soften the edge of the selection so it blends in.")}</p>
 
       <div className="flex flex-wrap items-center gap-1.5">
         <StudioToolHintTarget
-          hint={SELECTION_ACTION_HINTS.invert}
+          hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.invert)}
           disabled={busy}
           unavailableReason={busyUnavailableReason}
           preferredSide="left"
@@ -706,14 +710,14 @@ export function StudioSelectionToolsPanel({
               active={!!selection?.invert}
               disabled={busy}
               onClick={onToggleInvert}
-              aria-label="선택 반전"
+              aria-label={bt("선택 반전", "Invert selection")}
             >
-              반전
+              {bt("반전", "Invert")}
             </StudioToggleChip>
           </span>
         </StudioToolHintTarget>
         <StudioToolHintTarget
-          hint={SELECTION_ACTION_HINTS.removeLastSubpath}
+          hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.removeLastSubpath)}
           disabled={Boolean(lastSubpathUnavailableReason)}
           unavailableReason={lastSubpathUnavailableReason}
           preferredSide="left"
@@ -723,10 +727,10 @@ export function StudioSelectionToolsPanel({
             onClick={onUndoSubpath}
             disabled={!selection || subpathCount === 0 || busy}
             className={buttonClass({ size: "sm", variant: "quiet" })}
-            aria-label="마지막 선택 영역 제거"
+            aria-label={bt("마지막 선택 영역 제거", "Remove last area from the selection")}
           >
             <Undo2 className="size-3.5" aria-hidden />
-            마지막 영역 제거
+            {bt("마지막 영역 제거", "Remove last area")}
           </button>
         </StudioToolHintTarget>
       </div>
@@ -734,11 +738,11 @@ export function StudioSelectionToolsPanel({
       <div
         className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line/40 bg-bg/35 p-1.5"
         role="group"
-        aria-label="픽셀 선택 기록"
+        aria-label={bt("픽셀 선택 기록", "Pixel selection history")}
       >
-        <span className="mr-auto text-xs font-medium text-fg-3">선택 기록</span>
+        <span className="mr-auto text-xs font-medium text-fg-3">{bt("선택 기록", "Selection history")}</span>
         <StudioToolHintTarget
-          hint={SELECTION_ACTION_HINTS.undo}
+          hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.undo)}
           disabled={Boolean(undoUnavailableReason)}
           unavailableReason={undoUnavailableReason}
           preferredSide="left"
@@ -748,14 +752,14 @@ export function StudioSelectionToolsPanel({
             onClick={onUndoSelection}
             disabled={!canUndoSelection || busy}
             className={buttonClass({ size: "sm", variant: "quiet" })}
-            aria-label="선택 작업 실행 취소"
+            aria-label={bt("선택 작업 실행 취소", "Undo selection change")}
           >
             <Undo2 className="size-3.5" aria-hidden />
-            실행 취소
+            {bt("실행 취소", "Undo")}
           </button>
         </StudioToolHintTarget>
         <StudioToolHintTarget
-          hint={SELECTION_ACTION_HINTS.redo}
+          hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.redo)}
           disabled={Boolean(redoUnavailableReason)}
           unavailableReason={redoUnavailableReason}
           preferredSide="left"
@@ -765,10 +769,10 @@ export function StudioSelectionToolsPanel({
             onClick={onRedoSelection}
             disabled={!canRedoSelection || busy}
             className={buttonClass({ size: "sm", variant: "quiet" })}
-            aria-label="선택 작업 다시 실행"
+            aria-label={bt("선택 작업 다시 실행", "Redo selection change")}
           >
             <Redo2 className="size-3.5" aria-hidden />
-            다시 실행
+            {bt("다시 실행", "Redo")}
           </button>
         </StudioToolHintTarget>
       </div>
@@ -780,10 +784,10 @@ export function StudioSelectionToolsPanel({
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
               <Pipette className="size-3" aria-hidden />
-              색상 범위
+              {bt("색상 범위", "Color range")}
             </p>
             <StudioToolHintTarget
-              hint={COLOR_RANGE_HINTS.clearSamples}
+              hint={selectionHintCopy(bt, COLOR_RANGE_HINTS.clearSamples)}
               disabled={Boolean(busyUnavailableReason ?? colorRangeNoSamplesReason)}
               unavailableReason={busyUnavailableReason ?? (colorRangeSamples.length === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.noSamplesToClear", "지울 색 샘플이 없어요.") : undefined)}
               preferredSide="left"
@@ -793,16 +797,16 @@ export function StudioSelectionToolsPanel({
                 onClick={() => onColorRangeClearSamples?.()}
                 disabled={busy || colorRangeSamples.length === 0}
                 className={buttonClass({ size: "sm", variant: "quiet" })}
-                aria-label="색상 샘플 모두 지우기"
+                aria-label={bt("색상 샘플 모두 지우기", "Clear all color samples")}
               >
                 <Eraser className="size-3.5" aria-hidden />
-                지우기
+                {bt("지우기", "Clear")}
               </button>
             </StudioToolHintTarget>
           </div>
 
           {colorRangeSamples.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="추출한 색상 샘플">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("추출한 색상 샘플", "Picked color samples")}>
               {colorRangeSamples.map((sample, index) => {
                 const hex = colorRangeSampleHex(sample);
                 return (
@@ -810,8 +814,8 @@ export function StudioSelectionToolsPanel({
                     key={`${index}-${hex}`}
                     hint={{
                       id: `pixel-selection-color-range-sample-${index}`,
-                      title: `색상 샘플 ${hex}`,
-                      description: "클릭하면 이 샘플만 범위에서 빼요. 다른 샘플과 선택 영역은 그대로예요.",
+                      title: `${bt("색상 샘플", "Color sample")} ${hex}`,
+                      description: bt("클릭하면 이 샘플만 범위에서 빼요. 다른 샘플과 선택 영역은 그대로예요.", "Click to take only this sample out of the range. The other samples and the selection stay as they are."),
                     }}
                     disabled={busy}
                     unavailableReason={busyUnavailableReason}
@@ -822,7 +826,7 @@ export function StudioSelectionToolsPanel({
                       onClick={() => onColorRangeRemoveSample?.(index)}
                       disabled={busy}
                       className={cn(buttonClass({ size: "sm", variant: "quiet" }), "gap-1")}
-                      aria-label={`색상 샘플 ${index + 1} (${hex}) 제거`}
+                      aria-label={say("색상 샘플 {order} ({hex}) 제거", "Remove color sample {order} ({hex})", { order: index + 1, hex })}
                     >
                       <span
                         className="size-3 rounded-full border border-line/60"
@@ -844,7 +848,7 @@ export function StudioSelectionToolsPanel({
 
           <div className="flex flex-wrap items-center gap-1.5">
             <StudioToolHintTarget
-              hint={COLOR_RANGE_HINTS.pick}
+              hint={selectionHintCopy(bt, COLOR_RANGE_HINTS.pick)}
               disabled={colorRangePickDisabled}
               unavailableReason={colorRangePickDisabled ? busyUnavailableReason : undefined}
               preferredSide="left"
@@ -854,19 +858,17 @@ export function StudioSelectionToolsPanel({
                   active={colorRangePickArmed}
                   disabled={colorRangePickDisabled}
                   onClick={() => onColorRangeTogglePick?.()}
-                  aria-label={
-                    colorRangePickArmed ? "캔버스 색 추출 종료" : "캔버스에서 색 추출"
-                  }
+                  aria-label={colorRangePickArmed ? bt("캔버스 색 추출 종료", "Stop picking colors from the canvas") : bt("캔버스에서 색 추출", "Pick colors from the canvas")}
                 >
                   <span className="inline-flex items-center gap-1">
                     <Pipette className="size-3" aria-hidden />
-                    {colorRangePickArmed ? "색 추출 종료" : "캔버스에서 색 추출"}
+                    {colorRangePickArmed ? bt("색 추출 종료", "Stop picking colors") : bt("캔버스에서 색 추출", "Pick colors from the canvas")}
                   </span>
                 </StudioToggleChip>
               </span>
             </StudioToolHintTarget>
             <StudioToolHintTarget
-              hint={COLOR_RANGE_HINTS.preview}
+              hint={selectionHintCopy(bt, COLOR_RANGE_HINTS.preview)}
               disabled={colorRangePreviewDisabled}
               unavailableReason={
                 colorRangePreviewDisabled
@@ -880,15 +882,11 @@ export function StudioSelectionToolsPanel({
                   active={colorRangePreviewEnabled}
                   disabled={colorRangePreviewDisabled}
                   onClick={() => onColorRangeTogglePreview?.()}
-                  aria-label={
-                    colorRangePreviewEnabled
-                      ? "색상 범위 미리보기 종료"
-                      : "색상 범위 미리보기"
-                  }
+                  aria-label={colorRangePreviewEnabled ? bt("색상 범위 미리보기 종료", "Stop preview of the color range") : bt("색상 범위 미리보기", "Preview of the color range")}
                 >
                   <span className="inline-flex items-center gap-1">
                     <Eye className="size-3" aria-hidden />
-                    {colorRangePreviewEnabled ? "미리보기 종료" : "미리보기"}
+                    {colorRangePreviewEnabled ? bt("미리보기 종료", "Stop preview") : bt("미리보기", "Preview")}
                   </span>
                 </StudioToggleChip>
               </span>
@@ -896,7 +894,7 @@ export function StudioSelectionToolsPanel({
           </div>
 
           <StudioSliderRow
-            label="허용량"
+            label={bt("허용량", "Tolerance")}
             min={COLOR_RANGE_FUZZINESS_RANGE.min}
             max={COLOR_RANGE_FUZZINESS_RANGE.max}
             step={COLOR_RANGE_FUZZINESS_RANGE.step}
@@ -910,11 +908,11 @@ export function StudioSelectionToolsPanel({
           <StudioToolHintTarget
             hint={{
               id: "pixel-selection-color-range-apply",
-              title: "색상 범위로 선택",
+              title: bt("색상 범위로 선택", "Select color range"),
               description:
-                "이미지 전체에서 샘플 색과 비슷한 픽셀을 이어져 있든 아니든 모두 찾아, 현재 결합 모드로 선택 영역에 적용해요.",
+                bt("이미지 전체에서 샘플 색과 비슷한 픽셀을 이어져 있든 아니든 모두 찾아, 현재 결합 모드로 선택 영역에 적용해요.", "Finds every pixel in the image close to the sample colors, connected or not, and applies them to the selection in the current mode."),
               preview: COMBINE_PREVIEWS[combineMode],
-              tip: "허용량이 클수록 더 넓은 색이 잡혀요. 합치기, 빼기, 교집합은 위 결합 모드를 그대로 따라요.",
+              tip: bt("허용량이 클수록 더 넓은 색이 잡혀요. 합치기, 빼기, 교집합은 위 결합 모드를 그대로 따라요.", "A higher tolerance catches more colors. It adds, subtracts, or intersects as set under Next selection."),
             }}
             disabled={Boolean(colorRangeApplyUnavailableReason)}
             unavailableReason={colorRangeApplyUnavailableReason}
@@ -926,23 +924,23 @@ export function StudioSelectionToolsPanel({
               onClick={() => onColorRangeApply?.()}
               disabled={busy || colorRangeSamples.length === 0}
               className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")}
-              aria-label="색상 범위로 선택"
+              aria-label={bt("색상 범위로 선택", "Select color range")}
             >
               <Compass className="size-3.5" aria-hidden />
-              {busy ? "적용 중..." : `색상 범위로 선택 (${combineLabel})`}
+              {busy ? bt("적용 중...", "Applying...") : `${bt("색상 범위로 선택", "Select color range")} (${combineLabel})`}
             </button>
           </StudioToolHintTarget>
 
           <p className="text-xs leading-relaxed text-fg-3" role="status">
             {busy
               ? colorRangePickArmed
-                ? "색상 범위를 계산하고 있어요. 색 추출 도구는 지금 끝낼 수 있어요."
-                : "색상 범위를 계산하고 있어요. 끝날 때까지 설정 변경은 잠시 기다려 주세요."
+                ? bt("색상 범위를 계산하고 있어요. 색 추출 도구는 지금 끝낼 수 있어요.", "Working out the color range. You can stop picking colors now.")
+                : bt("색상 범위를 계산하고 있어요. 끝날 때까지 설정 변경은 잠시 기다려 주세요.", "Working out the color range. Please wait until it finishes to change the settings.")
               : colorRangePickArmed
-                ? "이미지 위를 클릭하면 그 지점의 색이 샘플로 추가돼요."
+                ? bt("이미지 위를 클릭하면 그 지점의 색이 샘플로 추가돼요.", "Click the image to add the color there as a sample.")
                 : colorRangeSamples.length > 0
-                  ? `샘플 ${colorRangeSamples.length}개 · 허용량 ${colorRangeFuzziness} · 마술봉과 달리 떨어져 있는 같은 색도 한 번에 선택돼요.`
-                  : "색을 추출한 뒤 적용하면 이미지 전체에서 비슷한 색이 모두 선택돼요."}
+                  ? say("샘플 {count}개 · 허용량 {tolerance} · 마술봉과 달리 떨어져 있는 같은 색도 한 번에 선택돼요.", "Samples {count} · tolerance {tolerance} · unlike the magic wand, it also selects matching colors that aren't connected.", { count: colorRangeSamples.length, tolerance: colorRangeFuzziness })
+                  : bt("색을 추출한 뒤 적용하면 이미지 전체에서 비슷한 색이 모두 선택돼요.", "Pick colors, then apply, to select every similar color in the image.")}
           </p>
         </div>
       ) : null}
@@ -950,7 +948,7 @@ export function StudioSelectionToolsPanel({
       {/* 확장 / 축소 */}
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line/40 pt-2">
         <StudioSliderRow
-          label="확장량"
+          label={bt("확장량", "Amount")}
           min={SELECTION_EXPAND_RANGE.min}
           max={SELECTION_EXPAND_RANGE.max}
           step={SELECTION_EXPAND_RANGE.step}
@@ -960,7 +958,7 @@ export function StudioSelectionToolsPanel({
           readout={`${Math.round(expandAmount * 1000) / 10}‰`}
         />
         <StudioToolHintTarget
-          hint={SELECTION_ACTION_HINTS.expand}
+          hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.expand)}
           disabled={Boolean(boundaryUnavailableReason)}
           unavailableReason={boundaryUnavailableReason}
           preferredSide="left"
@@ -970,14 +968,14 @@ export function StudioSelectionToolsPanel({
             disabled={Boolean(boundaryUnavailableReason)}
             className={buttonClass({ size: "sm", variant: "outline" })}
             onClick={() => onExpand(expandAmount)}
-            aria-label="선택 경계 확장"
+            aria-label={bt("선택 경계 확장", "Expand selection")}
           >
             <Maximize2 className="size-3.5" aria-hidden />
-            확장
+            {bt("확장", "Expand")}
           </button>
         </StudioToolHintTarget>
         <StudioToolHintTarget
-          hint={SELECTION_ACTION_HINTS.contract}
+          hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.contract)}
           disabled={Boolean(boundaryUnavailableReason)}
           unavailableReason={boundaryUnavailableReason}
           preferredSide="left"
@@ -987,10 +985,10 @@ export function StudioSelectionToolsPanel({
             disabled={Boolean(boundaryUnavailableReason)}
             className={buttonClass({ size: "sm", variant: "outline" })}
             onClick={() => onContract(expandAmount)}
-            aria-label="선택 경계 축소"
+            aria-label={bt("선택 경계 축소", "Contract selection")}
           >
             <Minimize2 className="size-3.5" aria-hidden />
-            축소
+            {bt("축소", "Contract")}
           </button>
         </StudioToolHintTarget>
       </div>
@@ -998,7 +996,7 @@ export function StudioSelectionToolsPanel({
       {/* 선택 마퀴 회전 / 뒤집기 — 픽셀 내용은 그대로, 경계만 변형(Transform Selection). */}
       <div className="space-y-1.5 border-t border-line/40 pt-2">
         <StudioSliderRow
-          label="회전"
+          label={bt("회전", "Rotation")}
           min={SELECTION_ROTATE_RANGE.min}
           max={SELECTION_ROTATE_RANGE.max}
           step={SELECTION_ROTATE_RANGE.step}
@@ -1009,11 +1007,11 @@ export function StudioSelectionToolsPanel({
         />
         <div className="flex flex-wrap items-center gap-1.5">
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.marqueeRotateCustom}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.marqueeRotateCustom)}
             disabled={Boolean(boundaryUnavailableReason) || rotateAmount === 0}
             unavailableReason={
               boundaryUnavailableReason
-              ?? (rotateAmount === 0 ? "회전 각도를 0°가 아닌 값으로 설정하세요." : undefined)
+              ?? (rotateAmount === 0 ? bt("회전 각도를 0°가 아닌 값으로 설정하세요.", "Set the rotation to something other than 0°.") : undefined)
             }
             preferredSide="left"
           >
@@ -1022,14 +1020,14 @@ export function StudioSelectionToolsPanel({
               disabled={Boolean(boundaryUnavailableReason) || rotateAmount === 0}
               className={buttonClass({ size: "sm", variant: "outline" })}
               onClick={() => onRotate(rotateAmount)}
-              aria-label="선택 경계 회전 적용"
+              aria-label={bt("선택 경계 회전 적용", "Apply rotation to the outline")}
             >
               <RotateCw className="size-3.5" aria-hidden />
-              적용
+              {bt("적용", "Apply")}
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.marqueeRotateClockwise90}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.marqueeRotateClockwise90)}
             disabled={Boolean(boundaryUnavailableReason)}
             unavailableReason={boundaryUnavailableReason}
             preferredSide="left"
@@ -1039,14 +1037,14 @@ export function StudioSelectionToolsPanel({
               disabled={Boolean(boundaryUnavailableReason)}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onRotate(90)}
-              aria-label="선택 경계 시계 방향 90도 회전"
+              aria-label={bt("선택 경계 시계 방향 90도 회전", "Outline 90° clockwise")}
             >
               <RotateCw className="size-3.5" aria-hidden />
               90°
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.marqueeRotateCounterclockwise90}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.marqueeRotateCounterclockwise90)}
             disabled={Boolean(boundaryUnavailableReason)}
             unavailableReason={boundaryUnavailableReason}
             preferredSide="left"
@@ -1056,14 +1054,14 @@ export function StudioSelectionToolsPanel({
               disabled={Boolean(boundaryUnavailableReason)}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onRotate(-90)}
-              aria-label="선택 경계 반시계 방향 90도 회전"
+              aria-label={bt("선택 경계 반시계 방향 90도 회전", "Outline 90° counterclockwise")}
             >
               <RotateCcw className="size-3.5" aria-hidden />
               -90°
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.marqueeRotate180}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.marqueeRotate180)}
             disabled={Boolean(boundaryUnavailableReason)}
             unavailableReason={boundaryUnavailableReason}
             preferredSide="left"
@@ -1073,13 +1071,13 @@ export function StudioSelectionToolsPanel({
               disabled={Boolean(boundaryUnavailableReason)}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onRotate(180)}
-              aria-label="선택 경계 180도 회전"
+              aria-label={bt("선택 경계 180도 회전", "Rotate outline 180°")}
             >
               180°
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.marqueeFlipX}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.marqueeFlipX)}
             disabled={Boolean(boundaryUnavailableReason)}
             unavailableReason={boundaryUnavailableReason}
             preferredSide="left"
@@ -1089,14 +1087,14 @@ export function StudioSelectionToolsPanel({
               disabled={Boolean(boundaryUnavailableReason)}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onFlip("x")}
-              aria-label="선택 경계 좌우 반전"
+              aria-label={bt("선택 경계 좌우 반전", "Flip outline left/right")}
             >
               <FlipHorizontal2 className="size-3.5" aria-hidden />
-              좌우
+              {bt("좌우", "Left/right")}
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.marqueeFlipY}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.marqueeFlipY)}
             disabled={Boolean(boundaryUnavailableReason)}
             unavailableReason={boundaryUnavailableReason}
             preferredSide="left"
@@ -1106,32 +1104,32 @@ export function StudioSelectionToolsPanel({
               disabled={Boolean(boundaryUnavailableReason)}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onFlip("y")}
-              aria-label="선택 경계 상하 반전"
+              aria-label={bt("선택 경계 상하 반전", "Flip outline up/down")}
             >
               <FlipVertical2 className="size-3.5" aria-hidden />
-              상하
+              {bt("상하", "Up/down")}
             </button>
           </StudioToolHintTarget>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 text-xs text-fg-3">
             <Move className="size-3" aria-hidden />
-            마퀴 이동
+            {bt("마퀴 이동", "Move outline")}
           </span>
           {(
             [
-              { dx: -MARQUEE_NUDGE, dy: 0, label: "왼쪽", variant: "translate-left", Icon: ArrowLeft },
-              { dx: MARQUEE_NUDGE, dy: 0, label: "오른쪽", variant: "translate-right", Icon: ArrowRight },
-              { dx: 0, dy: -MARQUEE_NUDGE, label: "위", variant: "translate-up", Icon: ArrowUp },
-              { dx: 0, dy: MARQUEE_NUDGE, label: "아래", variant: "translate-down", Icon: ArrowDown },
+              { dx: -MARQUEE_NUDGE, dy: 0, label: bt("왼쪽", "left"), variant: "translate-left", Icon: ArrowLeft },
+              { dx: MARQUEE_NUDGE, dy: 0, label: bt("오른쪽", "right"), variant: "translate-right", Icon: ArrowRight },
+              { dx: 0, dy: -MARQUEE_NUDGE, label: bt("위", "up"), variant: "translate-up", Icon: ArrowUp },
+              { dx: 0, dy: MARQUEE_NUDGE, label: bt("아래", "down"), variant: "translate-down", Icon: ArrowDown },
             ] as const
           ).map(({ dx, dy, label, variant, Icon }) => (
             <StudioToolHintTarget
-              key={label}
+              key={variant}
               hint={{
                 id: `pixel-selection-marquee-${variant}`,
-                title: `선택 경계 ${label} 이동`,
-                description: `선택 경계만 ${label} 방향으로 한 칸 옮겨요. 선택 안의 픽셀은 제자리에 있어요.`,
+                title: say("선택 경계 {direction} 이동", "Move outline {direction}", { direction: label }),
+                description: say("선택 경계만 {direction} 방향으로 한 칸 옮겨요. 선택 안의 픽셀은 제자리에 있어요.", "Moves only the selection outline one step {direction}. The pixels stay in place.", { direction: label }),
                 preview: "selection-marquee-transform",
                 previewVariant: variant,
               }}
@@ -1144,14 +1142,14 @@ export function StudioSelectionToolsPanel({
                 disabled={Boolean(boundaryUnavailableReason)}
                 className={buttonClass({ size: "sm", variant: "quiet" })}
                 onClick={() => onTranslate(dx, dy)}
-                aria-label={`선택 경계 ${label} 이동`}
+                aria-label={say("선택 경계 {direction} 이동", "Move outline {direction}", { direction: label })}
               >
                 <Icon className="size-3.5" aria-hidden />
               </button>
             </StudioToolHintTarget>
           ))}
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.marqueeScaleUp}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.marqueeScaleUp)}
             disabled={Boolean(boundaryUnavailableReason)}
             unavailableReason={boundaryUnavailableReason}
             preferredSide="left"
@@ -1161,13 +1159,13 @@ export function StudioSelectionToolsPanel({
               disabled={Boolean(boundaryUnavailableReason)}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onScale(1.1)}
-              aria-label="선택 경계 1.1배 확대"
+              aria-label={bt("선택 경계 1.1배 확대", "Enlarge outline 1.1×")}
             >
-              확대
+              {bt("확대", "Enlarge")}
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.marqueeScaleDown}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.marqueeScaleDown)}
             disabled={Boolean(boundaryUnavailableReason)}
             unavailableReason={boundaryUnavailableReason}
             preferredSide="left"
@@ -1177,9 +1175,9 @@ export function StudioSelectionToolsPanel({
               disabled={Boolean(boundaryUnavailableReason)}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onScale(0.9)}
-              aria-label="선택 경계 0.9배 축소"
+              aria-label={bt("선택 경계 0.9배 축소", "Shrink outline 0.9×")}
             >
-              축소
+              {bt("축소", "Shrink")}
             </button>
           </StudioToolHintTarget>
         </div>
@@ -1188,10 +1186,10 @@ export function StudioSelectionToolsPanel({
       {/* 내용 변형(Transform) — 선택 안 픽셀 내용 변형(굽기). 마퀴 회전/이동과 구분. */}
       <div className="space-y-1.5 border-t border-line/40 pt-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-          내용 변형 (Transform)
+          {bt("내용 변형 (Transform)", "Transform pixels")}
         </p>
         <StudioSliderRow
-          label="내용 스케일"
+          label={bt("내용 스케일", "Pixel scale")}
           min={0.25}
           max={2}
           step={0.05}
@@ -1201,7 +1199,7 @@ export function StudioSelectionToolsPanel({
           readout={`×${contentScale.toFixed(2)}`}
         />
         <StudioSliderRow
-          label="내용 회전"
+          label={bt("내용 회전", "Pixel rotation")}
           min={SELECTION_ROTATE_RANGE.min}
           max={SELECTION_ROTATE_RANGE.max}
           step={SELECTION_ROTATE_RANGE.step}
@@ -1212,7 +1210,7 @@ export function StudioSelectionToolsPanel({
         />
         <div className="flex flex-wrap items-center gap-1.5">
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.contentApply}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.contentApply)}
             disabled={Boolean(contentApplyUnavailableReason)}
             unavailableReason={contentApplyUnavailableReason}
             preferredSide="left"
@@ -1227,13 +1225,13 @@ export function StudioSelectionToolsPanel({
                   rotateDeg: contentRotate === 0 ? undefined : contentRotate,
                 })
               }
-              aria-label="픽셀 내용 변형 적용"
+              aria-label={bt("픽셀 내용 변형 적용", "Apply transform to pixels")}
             >
-              {busy ? "적용 중..." : "내용 적용"}
+              {busy ? bt("적용 중...", "Applying...") : bt("내용 적용", "Apply transform")}
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.contentRotate90}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.contentRotate90)}
             disabled={Boolean(selectionUnavailableReason)}
             unavailableReason={selectionUnavailableReason}
             preferredSide="left"
@@ -1243,14 +1241,14 @@ export function StudioSelectionToolsPanel({
               disabled={!usable || busy}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onContentTransform({ rotateDeg: 90 })}
-              aria-label="픽셀 내용 시계 방향 90도 회전"
+              aria-label={bt("픽셀 내용 시계 방향 90도 회전", "Pixels 90° clockwise")}
             >
               <RotateCw className="size-3.5" aria-hidden />
-              내용 90°
+              {bt("내용 90°", "Pixels 90°")}
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.contentFlipX}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.contentFlipX)}
             disabled={Boolean(selectionUnavailableReason)}
             unavailableReason={selectionUnavailableReason}
             preferredSide="left"
@@ -1260,14 +1258,14 @@ export function StudioSelectionToolsPanel({
               disabled={!usable || busy}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onContentTransform({ flipX: true })}
-              aria-label="픽셀 내용 좌우 반전"
+              aria-label={bt("픽셀 내용 좌우 반전", "Flip pixels left/right")}
             >
               <FlipHorizontal2 className="size-3.5" aria-hidden />
-              내용 좌우
+              {bt("내용 좌우", "Pixels left/right")}
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.contentFlipY}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.contentFlipY)}
             disabled={Boolean(selectionUnavailableReason)}
             unavailableReason={selectionUnavailableReason}
             preferredSide="left"
@@ -1277,43 +1275,42 @@ export function StudioSelectionToolsPanel({
               disabled={!usable || busy}
               className={buttonClass({ size: "sm", variant: "quiet" })}
               onClick={() => onContentTransform({ flipY: true })}
-              aria-label="픽셀 내용 상하 반전"
+              aria-label={bt("픽셀 내용 상하 반전", "Flip pixels up/down")}
             >
               <FlipVertical2 className="size-3.5" aria-hidden />
-              내용 상하
+              {bt("내용 상하", "Pixels up/down")}
             </button>
           </StudioToolHintTarget>
         </div>
         <p className="text-xs leading-relaxed text-fg-3">
-          마퀴만 바꾸려면 위 회전·이동을, 그림 자체를 옮기려면 내용 변형을 쓰세요. ⌘⇧I 반전 ·
-          픽셀 선택 중에는 ⌘D로 해제할 수도 있어요.
+          {bt("마퀴만 바꾸려면 위 회전·이동을, 그림 자체를 옮기려면 내용 변형을 쓰세요. ⌘⇧I 반전 · 픽셀 선택 중에는 ⌘D로 해제할 수도 있어요.", "To change only the outline, rotate or move it above. To move the picture itself, use Transform pixels. ⌘⇧I inverts · ⌘D clears the pixel selection.")}
         </p>
       </div>
 
       <p className="text-xs leading-relaxed text-fg-3" role="status">
         {busy
           ? activeTool
-            ? "픽셀 작업을 적용하는 중이에요. 새 작업은 잠겼지만 지금 선택 도구는 끝낼 수 있어요."
-            : "픽셀 작업을 적용하는 중이에요. 완료될 때까지 다른 선택 작업은 잠시 기다려 주세요."
+            ? bt("픽셀 작업을 적용하는 중이에요. 새 작업은 잠겼지만 지금 선택 도구는 끝낼 수 있어요.", "Applying a pixel edit. New edits are locked, but you can still stop the current selection tool.")
+            : bt("픽셀 작업을 적용하는 중이에요. 완료될 때까지 다른 선택 작업은 잠시 기다려 주세요.", "Applying a pixel edit. Please wait until it finishes to change the selection.")
           : usable
-            ? `영역 ${subpathCount}개 · 페더 ${selection!.featherPx}px${selection!.invert ? " · 반전" : ""}`
+            ? `${say("영역 {count}개 · 페더 {feather}px", "Areas {count} · feather {feather}px", { count: subpathCount, feather: selection!.featherPx })}${selection!.invert ? ` · ${bt("반전", "inverted")}` : ""}`
             : activeTool === "poly-lasso"
               ? polyLassoPointCount > 0
-                ? `꼭짓점 ${polyLassoPointCount}개 · 더블클릭 또는 Enter로 닫기 · Esc 취소`
-                : "이미지 위를 클릭해 꼭짓점을 찍으세요. 더블클릭하거나 Enter를 누르면 닫혀요."
+                ? say("꼭짓점 {count}개 · 더블클릭 또는 Enter로 닫기 · Esc 취소", "Corners {count} · double-click or press Enter to close · Esc cancels", { count: polyLassoPointCount })
+                : bt("이미지 위를 클릭해 꼭짓점을 찍으세요. 더블클릭하거나 Enter를 누르면 닫혀요.", "Click the image to place corners. Double-click or press Enter to close.")
               : activeTool === "brush"
-                ? "이미지 위를 붓으로 칠하면 칠한 자리가 선택돼요."
+                ? bt("이미지 위를 붓으로 칠하면 칠한 자리가 선택돼요.", "Paint over the image, and what you paint is selected.")
                 : activeTool === "lasso"
-                  ? "이미지 위에서 드래그해 자유 올가미로 감싸세요. 손을 떼면 자동으로 닫혀요."
+                  ? bt("이미지 위에서 드래그해 자유 올가미로 감싸세요. 손을 떼면 자동으로 닫혀요.", "Drag around an area of the image. The lasso closes when you let go.")
                   : activeTool
-                    ? "이미지 위에서 드래그해 영역을 그리세요. 점선 선택 경계로 영역이 보여요."
-                    : "도구를 켜고 이미지 위에서 드래그하면 픽셀을 선택할 수 있어요. 다각형 올가미는 클릭해서 찍어요."}
+                    ? bt("이미지 위에서 드래그해 영역을 그리세요. 점선 선택 경계로 영역이 보여요.", "Drag on the image to draw an area. A dashed outline shows it.")
+                    : bt("도구를 켜고 이미지 위에서 드래그하면 픽셀을 선택할 수 있어요. 다각형 올가미는 클릭해서 찍어요.", "Turn on a tool and drag on the image to select pixels. The polygon lasso works by clicking.")}
       </p>
 
       <div className="space-y-1.5 border-t border-line/40 pt-2">
         <div className="flex items-center gap-1.5">
           <StudioSliderRow
-            label="밝기"
+            label={bt("밝기", "Brightness")}
             min={SELECTION_BRIGHTNESS_RANGE.min}
             max={SELECTION_BRIGHTNESS_RANGE.max}
             step={SELECTION_BRIGHTNESS_RANGE.step}
@@ -1323,7 +1320,7 @@ export function StudioSelectionToolsPanel({
             readout={String(brightness)}
           />
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.brightness}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.brightness)}
             disabled={Boolean(brightnessUnavailableReason)}
             unavailableReason={brightnessUnavailableReason}
             preferredSide="left"
@@ -1338,15 +1335,15 @@ export function StudioSelectionToolsPanel({
               }
               disabled={!canAdjust || brightness === 0}
               className={buttonClass({ size: "sm", variant: "outline" })}
-              aria-label="선택 영역 밝기 적용"
+              aria-label={bt("선택 영역 밝기 적용", "Apply brightness to the selection")}
             >
-              적용
+              {bt("적용", "Apply")}
             </button>
           </StudioToolHintTarget>
         </div>
         <div className="flex items-center gap-1.5">
           <StudioSliderRow
-            label="색조"
+            label={bt("색조", "Hue")}
             min={SELECTION_HUE_RANGE.min}
             max={SELECTION_HUE_RANGE.max}
             step={SELECTION_HUE_RANGE.step}
@@ -1356,7 +1353,7 @@ export function StudioSelectionToolsPanel({
             readout={`${hue}°`}
           />
           <StudioToolHintTarget
-            hint={SELECTION_ACTION_HINTS.hue}
+            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.hue)}
             disabled={Boolean(hueUnavailableReason)}
             unavailableReason={hueUnavailableReason}
             preferredSide="left"
@@ -1368,14 +1365,14 @@ export function StudioSelectionToolsPanel({
               }
               disabled={!canAdjust || hue === 0}
               className={buttonClass({ size: "sm", variant: "outline" })}
-              aria-label="선택 영역 색조 적용"
+              aria-label={bt("선택 영역 색조 적용", "Apply hue to the selection")}
             >
-              적용
+              {bt("적용", "Apply")}
             </button>
           </StudioToolHintTarget>
         </div>
         <StudioToolHintTarget
-          hint={SELECTION_ACTION_HINTS.deleteContent}
+          hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.deleteContent)}
           disabled={Boolean(selectionUnavailableReason)}
           unavailableReason={selectionUnavailableReason}
           preferredSide="left"
@@ -1389,14 +1386,14 @@ export function StudioSelectionToolsPanel({
               buttonClass({ size: "sm", variant: "quiet" }),
               "w-full gap-1 text-bad"
             )}
-            aria-label="선택 영역 삭제"
+            aria-label={bt("선택 영역 삭제", "Delete selected area")}
           >
             <Eraser className="size-3.5" aria-hidden />
-            {busy ? "적용 중..." : "선택 영역 삭제"}
+            {busy ? bt("적용 중...", "Applying...") : bt("선택 영역 삭제", "Delete selected area")}
           </button>
         </StudioToolHintTarget>
         <StudioToolHintTarget
-          hint={SELECTION_ACTION_HINTS.contentAwareFill}
+          hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.contentAwareFill)}
           disabled={Boolean(selectionUnavailableReason)}
           unavailableReason={selectionUnavailableReason}
           preferredSide="left"
@@ -1407,16 +1404,16 @@ export function StudioSelectionToolsPanel({
             onClick={onContentAwareFill}
             disabled={!canAdjust}
             className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")}
-            aria-label="콘텐츠 인식으로 채우기"
+            aria-label={bt("콘텐츠 인식으로 채우기", "Content-aware fill")}
           >
             <Compass className="size-3.5" aria-hidden />
-            {busy ? "채우는 중..." : "콘텐츠 인식으로 채우기"}
+            {busy ? bt("채우는 중...", "Filling...") : bt("콘텐츠 인식으로 채우기", "Content-aware fill")}
           </button>
         </StudioToolHintTarget>
         {onCopyToNewLayer && onCutToNewLayer ? (
           <div className="flex w-full gap-1">
             <StudioToolHintTarget
-              hint={SELECTION_ACTION_HINTS.copyToNewLayer}
+              hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.copyToNewLayer)}
               disabled={Boolean(selectionUnavailableReason)}
               unavailableReason={selectionUnavailableReason}
               preferredSide="left"
@@ -1427,21 +1424,21 @@ export function StudioSelectionToolsPanel({
                 onClick={onCopyToNewLayer}
                 disabled={!canAdjust}
                 className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")}
-                aria-label="선택 영역을 새 레이어로 복사"
+                aria-label={bt("선택 영역을 새 레이어로 복사", "Copy to new layer, selected pixels only")}
               >
                 <Copy className="size-3.5" aria-hidden />
-                새 레이어로 복사
+                {bt("새 레이어로 복사", "Copy to new layer")}
               </button>
             </StudioToolHintTarget>
             <StudioToolHintTarget
-              hint={SELECTION_ACTION_HINTS.cutToNewLayer}
+              hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.cutToNewLayer)}
               disabled={Boolean(selectionUnavailableReason)}
               unavailableReason={selectionUnavailableReason}
               preferredSide="left"
               className="flex-1"
             >
-              <button type="button" onClick={onCutToNewLayer} disabled={!canAdjust} className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")} aria-label="선택 영역을 새 레이어로 오려내기">
-                <Scissors className="size-3.5" aria-hidden />새 레이어로 오려내기
+              <button type="button" onClick={onCutToNewLayer} disabled={!canAdjust} className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")} aria-label={bt("선택 영역을 새 레이어로 오려내기", "Cut to new layer, selected pixels only")}>
+                <Scissors className="size-3.5" aria-hidden />{bt("새 레이어로 오려내기", "Cut to new layer")}
               </button>
             </StudioToolHintTarget>
           </div>

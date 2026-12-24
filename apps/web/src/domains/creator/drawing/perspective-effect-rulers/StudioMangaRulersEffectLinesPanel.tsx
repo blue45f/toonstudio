@@ -20,6 +20,8 @@ import { StudioSliderRow, studioSegmentChipClass } from "../../studio-panel-ui";
 import type { El, FocusLinesEl, FrameEl, SpeedLinesEl } from "../../studio-element-model";
 import type { ReactElement } from "react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export type MangaRulersProTab = "effect-lines" | "rulers-snap";
 
 export interface StudioMangaRulersEffectLinesPanelProps {
@@ -35,18 +37,18 @@ const PREVIEW_W = 360;
 const PREVIEW_H = 240;
 const DEFAULT_CLIP_FRAME: RectCutFrame = { kind: "rect", x: 12, y: 12, width: PREVIEW_W - 24, height: PREVIEW_H - 24 };
 
-const EFFECT_KIND_OPTIONS: readonly { readonly id: ProceduralEffectLineKind; readonly label: string }[] = [
-  { id: "concentration", label: "집중선" },
-  { id: "speed", label: "스피드선" },
-  { id: "flow", label: "유선" },
-  { id: "burst", label: "폭발선" },
+const EFFECT_KIND_OPTIONS: readonly { readonly id: ProceduralEffectLineKind; readonly label: string; readonly labelEn: string }[] = [
+  { id: "concentration", label: "집중선", labelEn: "Focus" },
+  { id: "speed", label: "스피드선", labelEn: "Speed" },
+  { id: "flow", label: "유선", labelEn: "Flow" },
+  { id: "burst", label: "폭발선", labelEn: "Burst" },
 ];
 
-const TAPER_MODE_OPTIONS: readonly { readonly id: EffectTaperMode; readonly label: string }[] = [
-  { id: "inward", label: "안쪽 뾰족" },
-  { id: "both", label: "양끝 뾰족" },
-  { id: "outward", label: "바깥 뾰족" },
-  { id: "none", label: "균일 굵기" },
+const TAPER_MODE_OPTIONS: readonly { readonly id: EffectTaperMode; readonly label: string; readonly labelEn: string }[] = [
+  { id: "inward", label: "안쪽 뾰족", labelEn: "Inward" },
+  { id: "both", label: "양끝 뾰족", labelEn: "Both ends" },
+  { id: "outward", label: "바깥 뾰족", labelEn: "Outward" },
+  { id: "none", label: "균일 굵기", labelEn: "Even" },
 ];
 
 function buildEffectConfig(state: {
@@ -156,6 +158,10 @@ export function StudioMangaRulersEffectLinesPanel({
   selectedElement = null,
   onApplyElementPatch,
 }: StudioMangaRulersEffectLinesPanelProps): ReactElement {
+  const bt = useBilingual("studio.effectLineMaker");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const countOf = (value: number) => say("{count}개", "{count}", { count: value });
+  const onOff = (on: boolean) => (on ? bt("켜짐", "on") : bt("꺼짐", "off"));
   const [activeTab, setActiveTab] = useState<MangaRulersProTab>(defaultTab);
   const [effectKind, setEffectKind] = useState<ProceduralEffectLineKind>(
     selectedElement?.type === "speedLines" ? "speed" : "concentration",
@@ -232,7 +238,7 @@ export function StudioMangaRulersEffectLinesPanel({
 
   return (
     <div data-studio-rulers-effect-pro="true" className="space-y-2.5 pt-2 text-xs text-fg [word-break:keep-all]">
-      <div role="tablist" aria-label="효과선 및 투시 대칭 스냅 모드" className="grid grid-cols-2 gap-1">
+      <div role="tablist" aria-label={bt("효과선 및 투시 대칭 스냅 모드", "Effect lines or ruler snapping")} className="grid grid-cols-2 gap-1">
         <button
           type="button"
           role="tab"
@@ -241,7 +247,7 @@ export function StudioMangaRulersEffectLinesPanel({
           onClick={() => setActiveTab("effect-lines")}
         >
           <Wand2 size={12} aria-hidden />
-          절차적 효과선
+          {bt("절차적 효과선", "Effect lines")}
         </button>
         <button
           type="button"
@@ -251,13 +257,13 @@ export function StudioMangaRulersEffectLinesPanel({
           onClick={() => setActiveTab("rulers-snap")}
         >
           <Magnet size={12} aria-hidden />
-          투시·대칭·분할 스냅
+          {bt("투시·대칭·분할 스냅", "Ruler snapping")}
         </button>
       </div>
 
       {activeTab === "effect-lines" ? (
         <div className="space-y-2">
-          <div className="grid grid-cols-4 gap-1" role="group" aria-label="효과선 종류">
+          <div className="grid grid-cols-4 gap-1" role="group" aria-label={bt("효과선 종류", "Kind of effect line")}>
             {EFFECT_KIND_OPTIONS.map((option) => (
               <button
                 key={option.id}
@@ -270,40 +276,40 @@ export function StudioMangaRulersEffectLinesPanel({
                 }}
                 className={`${studioSegmentChipClass(effectKind === option.id)} min-h-9 justify-center px-1 text-xs pointer-coarse:min-h-11`}
               >
-                {option.label}
+                {bt(option.label, option.labelEn)}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-1" aria-label="절차적 효과선 프리셋">
+          <div className="grid grid-cols-2 gap-1" aria-label={bt("절차적 효과선 프리셋", "Effect line presets")}>
             {PROCEDURAL_EFFECT_LINE_PRESETS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 disabled={disabled}
-                title={preset.description}
+                title={bt(preset.description, preset.descriptionEn)}
                 aria-pressed={activePresetId === preset.id}
                 onClick={() => applyPreset(preset.id)}
                 className={`${studioSegmentChipClass(activePresetId === preset.id)} min-h-9 truncate px-2 text-xs pointer-coarse:min-h-11`}
               >
-                {preset.label}
+                {bt(preset.label, preset.labelEn)}
               </button>
             ))}
           </div>
 
           <div className="space-y-1.5 rounded-md border border-line/60 bg-card/50 p-2">
             <StudioSliderRow
-              label={effectKind === "burst" ? "스파이크 수" : "효과선 밀도"}
+              label={effectKind === "burst" ? bt("스파이크 수", "Spikes") : bt("효과선 밀도", "Density")}
               min={effectKind === "burst" ? 6 : 8}
               max={effectKind === "burst" ? 48 : 120}
               step={1}
               value={effectKind === "burst" ? spikeCount : lineCount}
               disabled={disabled}
               onChange={(next) => (effectKind === "burst" ? setSpikeCount(next) : setLineCount(next))}
-              formatReadout={(val) => `${Math.round(val)}개`}
+              formatReadout={(val) => countOf(Math.round(val))}
             />
             <StudioSliderRow
-              label="선 굵기"
+              label={bt("선 굵기", "Line width")}
               min={0.6}
               max={8}
               step={0.2}
@@ -314,7 +320,7 @@ export function StudioMangaRulersEffectLinesPanel({
             />
             {effectKind !== "burst" ? (
               <StudioSliderRow
-                label="불균일 간격"
+                label={bt("불균일 간격", "Uneven spacing")}
                 min={0}
                 max={1}
                 step={0.05}
@@ -326,7 +332,7 @@ export function StudioMangaRulersEffectLinesPanel({
             ) : null}
             {effectKind === "speed" ? (
               <StudioSliderRow
-                label="진행 각도"
+                label={bt("진행 각도", "Angle")}
                 min={-180}
                 max={180}
                 step={1}
@@ -338,7 +344,7 @@ export function StudioMangaRulersEffectLinesPanel({
             ) : null}
             {effectKind === "flow" ? (
               <StudioSliderRow
-                label="곡선 휨"
+                label={bt("곡선 휨", "Bend")}
                 min={-100}
                 max={100}
                 step={2}
@@ -351,7 +357,7 @@ export function StudioMangaRulersEffectLinesPanel({
           </div>
 
           {effectKind !== "burst" ? (
-            <div className="grid grid-cols-4 gap-1" role="group" aria-label="테이퍼 방식">
+            <div className="grid grid-cols-4 gap-1" role="group" aria-label={bt("테이퍼 방식", "Taper")}>
               {TAPER_MODE_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
@@ -361,7 +367,7 @@ export function StudioMangaRulersEffectLinesPanel({
                   onClick={() => setTaperMode(opt.id)}
                   className={`${studioSegmentChipClass(taperMode === opt.id)} min-h-8 justify-center px-1 text-xs pointer-coarse:min-h-11`}
                 >
-                  {opt.label}
+                  {bt(opt.label, opt.labelEn)}
                 </button>
               ))}
             </div>
@@ -375,7 +381,7 @@ export function StudioMangaRulersEffectLinesPanel({
               onClick={() => setClipToCut((prev) => !prev)}
               className={`${studioSegmentChipClass(clipToCut)} min-h-9 px-2 text-xs pointer-coarse:min-h-11`}
             >
-              컷 프레임 클리핑 {clipToCut ? "켜짐" : "꺼짐"}
+              {bt("컷 프레임 클리핑", "Clip to cut:")} {onOff(clipToCut)}
             </button>
             {(effectKind === "speed" || effectKind === "flow") ? (
               <button
@@ -385,7 +391,7 @@ export function StudioMangaRulersEffectLinesPanel({
                 onClick={() => setDashEnabled((prev) => !prev)}
                 className={`${studioSegmentChipClass(dashEnabled)} min-h-9 px-2 text-xs pointer-coarse:min-h-11`}
               >
-                파선 {dashEnabled ? "켜짐" : "꺼짐"}
+                {bt("파선", "Dashed:")} {onOff(dashEnabled)}
               </button>
             ) : null}
             <button
@@ -395,14 +401,14 @@ export function StudioMangaRulersEffectLinesPanel({
               className="inline-flex min-h-9 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color] duration-150 hover:bg-raised disabled:opacity-45 motion-reduce:transition-none pointer-coarse:min-h-11"
             >
               <RefreshCw size={11} aria-hidden />
-              시드 #{seed}
+              {bt("시드", "Seed")} #{seed}
             </button>
           </div>
 
           <svg
             viewBox={`0 0 ${PREVIEW_W} ${PREVIEW_H}`}
             role="img"
-            aria-label="절차적 효과선 벡터 미리보기"
+            aria-label={bt("절차적 효과선 벡터 미리보기", "Effect line preview")}
             className="w-full rounded-md border border-line bg-canvas text-fg"
           >
             {clipToCut ? (
@@ -422,9 +428,9 @@ export function StudioMangaRulersEffectLinesPanel({
 
           <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-fg-3">
             <span>
-              스트립 {effectResult.stats.stripCount}개 · 정점 {effectResult.stats.vertexCount}개
+              {bt("스트립", "Strips")} {countOf(effectResult.stats.stripCount)} · {bt("정점", "points")} {countOf(effectResult.stats.vertexCount)}
             </span>
-            <span>클리핑 {effectResult.stats.clippedStripCount}개</span>
+            <span>{bt("클리핑", "Clipped")} {countOf(effectResult.stats.clippedStripCount)}</span>
           </div>
 
           {canPatchSelected ? (
@@ -435,7 +441,7 @@ export function StudioMangaRulersEffectLinesPanel({
               className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border border-accent/50 bg-accent/12 px-2.5 text-xs font-semibold text-accent transition-[background-color,border-color] duration-150 hover:bg-accent/20 disabled:opacity-45 motion-reduce:transition-none pointer-coarse:min-h-11"
             >
               <Compass size={13} aria-hidden />
-              선택 효과선에 설정 반영
+              {bt("선택 효과선에 설정 반영", "Apply to the selected lines")}
             </button>
           ) : null}
         </div>
