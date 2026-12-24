@@ -84,6 +84,12 @@ describe("immutable review share manager", () => {
     expect((screen.getByRole("button", { name: "고정 공유 링크 만들기" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("offers no handoff link that opens nowhere", async () => {
+    // «컷 단위 어시스턴트 전달»은 받는 주소가 없는 링크를 만들고, 컷과 레이어를 이름으로 지어냈다.
+    await openManager();
+    expect(screen.queryByRole("button", { name: /어시스턴트 전달/u })).toBeNull();
+  });
+
   it("reuses stable request identities after an uncertain failure and explains that replayed private tokens are not shown twice", async () => {
     mocks.create.mockRejectedValueOnce(new Error("uncertain")).mockImplementationOnce(async (_workId: string, input: PinnedShareCreate) => ({ share: ownerView(input), token: null, replayed: true }));
     await openManager();
