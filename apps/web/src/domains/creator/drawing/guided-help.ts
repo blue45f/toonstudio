@@ -8,10 +8,8 @@
  * product; execution stays with the command registry and StudioPage handlers.
  */
 
-import {
-  normalizeStudioSearchText,
-  tokenizeStudioSearchQuery,
-} from "../workspace/search-text";
+import { normalizeStudioSearchText, tokenizeStudioSearchQuery } from "../workspace/search-text";
+import { guidedHelpEnglishText } from "./guided-help-english";
 
 import type { StudioHelpCenterSection } from "../studio-help-center-channel";
 
@@ -736,7 +734,7 @@ function articleSearchFields(article: StudioGuidedHelpArticle): readonly string[
     article.summary,
     article.outcome,
     article.commandId ?? "",
-    ...article.aliases,
+    ...article.aliases, ...guidedHelpEnglishText(article.id),
     ...article.steps.flatMap((step) => [step.title, step.body]),
     ...(article.checks ?? []),
     ...(article.tips ?? []),
@@ -749,7 +747,8 @@ function scoreStudioGuidedHelpArticle(
   normalizedQuery: string,
   tokens: readonly string[],
 ): StudioGuidedHelpSearchResult | null {
-  const normalizedTitle = normalizeStudioSearchText(article.title);
+  const normalizedTitle = [article.title, guidedHelpEnglishText(article.id)[0] ?? ""].map(normalizeStudioSearchText)
+    .find((title) => title.includes(normalizedQuery)) ?? normalizeStudioSearchText(article.title);
   const normalizedAliases = article.aliases.map(normalizeStudioSearchText);
   const normalizedFields = articleSearchFields(article).map(normalizeStudioSearchText);
 
