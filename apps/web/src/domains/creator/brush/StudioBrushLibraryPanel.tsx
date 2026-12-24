@@ -667,7 +667,7 @@ export function StudioBrushLibraryPanel({
     if (format === "abr") {
       setImporting(true);
       try {
-        const { importStudioAbrFile } = await import("../studio-abr-import-client");
+        const { importStudioAbrFile, studioAbrApproximationNote } = await import("../studio-abr-import-client");
         const result = await importStudioAbrFile(file, {
           executionBackend: "worker",
         });
@@ -675,14 +675,14 @@ export function StudioBrushLibraryPanel({
         const product = await productRepository();
         const saved = await product.repository.putMany(imported);
         await refreshFromRepository(product);
-        const details = [`ABR에서 브러시 ${saved.savedCount}개를 가져왔어요.`];
+        const details = [frozenStatusText("studio.frozenStatus.brush.abrImported", { count: saved.savedCount }, "ABR에서 브러시 {count}개를 가져왔어요.")];
         if (product.authority === "memory-session") {
-          details.push("현재 비영속 세션에만 추가했으며 브라우저를 닫으면 사라져요.");
+          details.push(frozenStatusText("studio.frozenStatus.brush.abrSessionOnly", "현재 비영속 세션에만 추가했으며 브라우저를 닫으면 사라져요."));
         }
         const skipped = result.skippedBrushCount + saved.skippedDuplicateCount;
-        if (skipped > 0) details.push(`${skipped}개는 펜촉 누락 또는 중복 ID라 건너뛰었어요.`);
+        if (skipped > 0) details.push(frozenStatusText("studio.frozenStatus.brush.abrSkipped", { count: skipped }, "{count}개는 펜촉 누락 또는 중복 ID라 건너뛰었어요."));
         if (result.approximatedBrushCount > 0) {
-          details.push(`${result.approximatedBrushCount}개의 Photoshop 전용 효과는 가장 가까운 Studio 다이내믹스로 변환했어요.`);
+          details.push(studioAbrApproximationNote(result));
         }
         setDoneMsg(details.join(" "));
       } catch (caught) {

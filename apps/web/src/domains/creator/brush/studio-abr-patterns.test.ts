@@ -97,7 +97,7 @@ describe("포토샵 브러시 파일의 무늬", () => {
     // 무늬가 없으면 전처럼 절차적 노이즈로 그리고, 바꿔 그렸다고 알린다.
     expect(missing!.grain).not.toHaveProperty("tile");
     expect(missing!.grain.amount).toBe(1);
-    expect(missing!.approximatedFeatures).toEqual(["텍스처 무늬 그림"]);
+    expect(missing!.approximatedFeatures).toEqual(["texturePattern"]);
   });
 
   it("무늬의 길이가 구획보다 길게 적혀 있어도 구획 안에서 읽는다", async () => {
@@ -139,7 +139,7 @@ describe("포토샵 브러시 파일의 무늬", () => {
     view.setUint32(vmal + 16, 65_536); view.setUint32(vmal + 20, 65_536);
     const result = await parseStudioAbrBuffer(bytes.buffer.slice(0) as ArrayBuffer);
     expect(result.brushes[0]!.snapshot.brushDynamics.grain.tile).toBeUndefined();
-    expect(result.brushes[0]!.approximatedFeatures).toContain("텍스처 무늬 그림");
+    expect(result.brushes[0]!.approximatedFeatures).toContain("texturePattern");
     expect(result.brushes[1]!.snapshot.brushDynamics.grain.tile).toMatchObject({ width: 48, height: 32 });
   });
 
