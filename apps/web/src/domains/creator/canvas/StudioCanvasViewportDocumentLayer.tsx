@@ -34,6 +34,7 @@ import { StudioKonvaImageNode } from "../StudioKonvaImageNode";
 import { StudioFocusLinesNode, StudioFramePanel, StudioSpeedLinesNode, StudioWorkAssetPlaceholderNode } from "../StudioKonvaPrimitiveNodes";
 import { StudioKonvaStickerNode, StudioKonvaTextNode } from "../StudioKonvaTextNodes";
 import { textWithShapeFlow } from "../lettering/studio-text-shape-flow";
+import { useStudioObjectSelectShape } from "../selection/studio-object-select-shape";
 
 import { studioCanonicalDryMediaOwnsDocumentElement } from "./studio-canonical-dry-media-authority";
 import { canSelectStudioCanvasElement, isStudioCanvasToolArmed } from "./studio-canvas-element-selection";
@@ -127,6 +128,7 @@ export function StudioCanvasViewportDocumentLayer({
 }: StudioCanvasViewportDocumentLayerProps) {
                 // 지우개를 든 동안에는 지울 레이어를 미리 따로 합성한다.
                 const groups = eraseScope?.groups ?? pageGroups;
+                const lassoing = useStudioObjectSelectShape() === "lasso";
                 const toolState = {
                   commentPinArmed, eyedropperActive, canvasPickArmed, advancedFillArmed,
                   autoColorScribbleCanvasArmed, pixelToolArmed, cropArmed, panelSplitArmed,
@@ -135,9 +137,7 @@ export function StudioCanvasViewportDocumentLayer({
                   historyBrushArmed, bubbleShapeArmed, puppetWarpArmed,
                 };
                 const canvasToolArmed = isStudioCanvasToolArmed(toolState);
-                const selectionEnabled = canSelectStudioCanvasElement({
-                  tool, activeSurfaceReviewLocked, canvasInteractionBlocked, ...toolState,
-                });
+                const selectionEnabled = canSelectStudioCanvasElement({ tool, activeSurfaceReviewLocked, canvasInteractionBlocked, ...toolState });
                 // Paint-time elements may hold ephemeral Blob URLs. Authored elements, history,
                 // autosave, revisions, and the CRDT publisher keep stable work-asset URIs.
                 const canvasRenderElements: El[] = resolveStudioCanvasRenderElements(
@@ -231,11 +231,11 @@ export function StudioCanvasViewportDocumentLayer({
                   groupMovementBlockedIds.has(el.groupId);
                 const selectedUnitMovementBlocked =
                   isGroupDragMember && selectionLockState !== "unlocked";
-                // 캔버스를 누르거나 끌어 쓰는 도구를 든 동안엔 요소 드래그를 잠근다 — 캔버스 드래그가 도구 조작으로 간다.
+                // 캔버스를 누르거나 끌어 쓰는 도구를 든 동안엔 요소 드래그를 잠근다 — 캔버스 드래그가 도구 조작으로 간다. 올가미로 고를 때는 이미 고른 요소만 끈다.
                 const draggable =
                   !isNonInteractiveRender &&
                   !activeSurfaceReviewLocked &&
-                  tool === "select" &&
+                  tool === "select" && (!lassoing || el.id === selectedId || isGroupDragMember) &&
                   !locked &&
                   !topLevelGroupMovementBlocked &&
                   !selectedUnitMovementBlocked &&

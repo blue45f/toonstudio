@@ -1,3 +1,4 @@
+import { showStudioMarqueeArea } from "../canvas/studio-marquee-preview";
 import type { StudioLineNodeLike, StudioReadonlyRef, StudioRectNodeLike } from "../canvas/studio-stage-handle-types";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { StudioAdvancedFillPreview } from "../fill/advanced-fill-preview";
@@ -491,11 +492,7 @@ export function runStudioClearMarqueePreview({
     marqueeRafRef.current = null;
   }
   setMarqueeActive(false);
-  const node = marqueeRectNodeRef.current;
-  if (node && node.visible()) {
-    node.visible(false);
-    node.getLayer()?.batchDraw();
-  }
+  showStudioMarqueeArea(marqueeRectNodeRef.current, null);
 }
 
 export function runStudioClearPaintRetouchStrokePreview({

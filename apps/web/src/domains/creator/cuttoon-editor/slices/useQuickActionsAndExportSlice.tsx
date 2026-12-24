@@ -19,6 +19,7 @@ import { withStudioMenuShortcuts } from "../../shortcuts/studio-command-shortcut
 import { buildStudioMainMenuGroups } from "../../studio-main-menu-groups";
 import { studioBrushLabHref } from "../../studio-main-menu-items-brush";
 import { bindStudioMainMenuSurfaceActions } from "../../studio-main-menu-surface-bindings";
+import { useStudioObjectSelectShape } from "../../selection/studio-object-select-shape";
 import { EMPTY_LAYER_GROUPS } from "../../project/page-editor-ui-contracts";
 import { preloadStudioReferencePanel } from "../../studio-page-lazy-ui";
 import type { StudioProjectSnapshot } from "../../studio-project-snapshot";
@@ -194,14 +195,15 @@ export function useQuickActionsAndExportSlice({
     colorRangePickActive, pixelTool, pixelForceCircle
   );
   const menuCommandBarVisible = workspacePersistence.state.liveLayout.commandBar?.visible !== false;
+  const objectLassoActive = useStudioObjectSelectShape() === "lasso" && menuActiveToolCommandId === "tool.select";
   const studioMainMenuSurfaceState = useMemo<StudioMainMenuSurfaceState>(
     () => deriveStudioMainMenuSurfaceState({
-      pixelSelectionTool: menuPixelSelectionTool, quickMaskActive, animationTimelineOpen: timelineOpen,
+      pixelSelectionTool: menuPixelSelectionTool, quickMaskActive, objectLassoActive, animationTimelineOpen: timelineOpen,
       onionSkinEnabled: onionSkin.enabled, documentCommentsOpen: commentsOpen, canvasGridVisible: showGrid,
       webtoonGuidesVisible: showWebtoonGuides, vectorEraseToIntersection: eraseToIntersection,
       commandBarVisible: menuCommandBarVisible, masterEditMode, pixelArtEnabled: pixelArtMode.enabled, uiDensityMode,
     }),
-    [uiDensityMode, commentsOpen, eraseToIntersection, masterEditMode, menuCommandBarVisible, menuPixelSelectionTool, onionSkin.enabled, pixelArtMode.enabled, quickMaskActive, showGrid, showWebtoonGuides, timelineOpen],
+    [uiDensityMode, commentsOpen, eraseToIntersection, masterEditMode, menuCommandBarVisible, menuPixelSelectionTool, objectLassoActive, onionSkin.enabled, pixelArtMode.enabled, quickMaskActive, showGrid, showWebtoonGuides, timelineOpen],
   );
   const studioMainMenuGroups = useMemo(
     () =>

@@ -298,6 +298,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
       <StudioCanvasStatusRail
         activeGroupName={activeCanvasGroupName}
         mobileImmersive={mobileImmersive}
+        objectSelecting={tool === "select"}
         hasAutosave={hasAutosave}
         autosaveDocumentLeadership={autosaveDocumentLeadership}
         autosaveLiveJam={autosaveLiveJam}

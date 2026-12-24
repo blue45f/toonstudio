@@ -38,6 +38,7 @@ import type { StudioLayerLiftReviewOptions } from "../../layer/StudioLayerLiftDi
 import type { Tool } from "../../workspace/editor-tool-model";
 import type { DrawEl, El } from "../../studio-element-model";
 import type { PageState } from "../../project/page-state";
+import type { StudioMarqueeStart } from "../../selection/studio-marquee-selection";
 import { createStudioDrawingWorkbenchRestoreActions } from "../../drawing/drawing-workbench-restore";
 import type Konva from "konva";
 import { useStudioInitialRecoverySessionRevision } from "../../save-first/autosave-discovery";
@@ -359,7 +360,7 @@ export function useWorkspacePersistenceSlice({
   // 페이지가 다시 렌더되지 않는다. 상태는 활성 여부(시작/종료 2회)만 승격한다.
   const [marqueeActive, setMarqueeActive] = useState(false);
   const marqueeRectNodeRef = useRef<Konva.Rect>(null);
-  const marqueeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const marqueeStartRef = useRef<StudioMarqueeStart | null>(null);
   // 다중선택 그룹 이동 — 끄는 노드의 시작·직전 위치로 나머지 선택 노드에 이동량을 함께 적용.
   const groupDragRef = useRef<{
     id: string;

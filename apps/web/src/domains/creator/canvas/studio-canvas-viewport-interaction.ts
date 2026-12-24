@@ -20,6 +20,7 @@ import { studioGroupUniformResizeMemberCanRotate } from "../studio-group-uniform
 import { uid } from "../workspace/studio-id";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { unionBounds } from "../selection/selection";
+import { pressStartsStudioLasso, useStudioObjectSelectShape } from "../selection/studio-object-select-shape";
 import {
   beginStudioSingleObjectDragLayer,
   restoreStudioSingleObjectDragLayer,
@@ -415,6 +416,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     puppetWarpArmed,
     perspectiveRulerActive,
     precisionBrushArmed,
+    objectLasso: useStudioObjectSelectShape() === "lasso",
   } as const;
   const viewportCursorClassName = studioCanvasViewportCursorClassName(canvasCursorInput);
   const canvasCursorClassName = studioCanvasCursorClassName(canvasCursorInput);
@@ -657,6 +659,11 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     if (mouse?.ctrlKey === true) return;
     const elementId = studioElementIdOf(event.target);
     if (!elementId) return;
+    // 올가미로 고르는 중에 미뤄 둔 고르기. 손가락은 요소가 tap으로 스스로 고른다.
+    if (event.type === "click" && pressStartsStudioLasso({ shiftKey: mouse?.shiftKey }, elementId, canvasSelectionIds)) {
+      selectElementFromCanvas(elementId, event);
+      return;
+    }
     const narrowed = planGroupClickSelectionRelease({
       items: elements,
       groups,

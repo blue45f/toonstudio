@@ -165,6 +165,7 @@ function createUiActions(): StudioMainMenuUiActions {
     requestBrushPackImport: vi.fn(),
     openNaturalMediaBrushes: vi.fn(),
     activatePixelSelectionTool: vi.fn(),
+    toggleObjectLasso: vi.fn(),
     enterQuickMask: vi.fn(),
     commitQuickMask: vi.fn(),
     openFrameAnimation: vi.fn(),

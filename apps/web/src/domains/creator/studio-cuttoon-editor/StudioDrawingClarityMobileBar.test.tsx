@@ -402,14 +402,14 @@ describe("웹 모바일 기본 상단", () => {
     expect(changed).toHaveBeenCalledTimes(2);
     expect(within(openMore().row).getByRole("button", { name: "전체 화면 끄기" }).getAttribute("aria-pressed")).toBe("true");
   });
-  it("더보기 맨 위 줄은 미리보기·공유·전체 화면·왼손 배치와 기존 엄지 메뉴 하나이고, 엄지 메뉴는 자기 동작을 실행한 뒤 시트를 닫는다", async () => {
+  it("더보기 맨 위 줄은 미리보기·공유·전체 화면·올가미·왼손 배치와 기존 엄지 메뉴 하나이고, 엄지 메뉴는 자기 동작을 실행한 뒤 시트를 닫는다", async () => {
     const open = vi.fn();
     const label = "엄지 메뉴 · 오른쪽";
     show({ ...session(), mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false} onClick={open}>{label}</button> });
     const { row } = openMore();
     // 왼손 배치는 떠 있던 엄지 도크의 손잡이 바꾸기를 옮긴 것이다(더보기 → 왼손 배치, 두 번).
     expect(within(row).getAllByRole("button").map((node) => node.textContent))
-      .toEqual(["미리보기", "공유", "전체 화면 끄기", "왼손 배치", label]);
+      .toEqual(["미리보기", "공유", "전체 화면 끄기", "올가미로 고르기", "왼손 배치", label]);
     expect(within(row).getByRole("button", { name: "왼손 배치" }).getAttribute("aria-pressed")).toBe("false");
     // 모든 명령 검색은 맨 위 줄이 아니라 시트 맨 끝 한 줄로, 검색어 없이도 보인다.
     const searchAll = screen.getByRole("button", { name: "모든 명령에서 찾기" });

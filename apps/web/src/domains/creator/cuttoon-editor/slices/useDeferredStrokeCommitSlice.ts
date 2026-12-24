@@ -16,6 +16,7 @@ import {
 import { useStudioUnloadGuard } from "../../studio-cuttoon-editor/runtime/useStudioUnloadGuard";
 import { useStudioEditorUpdateSafety } from "../../workspace/use-studio-editor-update-safety";
 import { hasUnpersistedStudioPendingStrokeCheckpoints } from "../../workspace/rejected-stroke-recovery";
+import type { StudioMarqueeArea } from "../../selection/studio-marquee-selection";
 import type { DrawEl } from "../../studio-element-model";
 import {
   runStudioQueueDeferredStrokePostprocess, runStudioScheduleMarqueeRect
@@ -369,7 +370,7 @@ export function useDeferredStrokeCommitSlice({
       (ids) => liveRetainedMediaOverlayRendererRef.current.discardHiddenSettledStrokes(ids),
     )) startTransition(() => setHasUndonePendingOverlay(false));
   }
-  const scheduleMarqueeRect = (next: { x: number; y: number; w: number; h: number } | null) =>
+  const scheduleMarqueeRect = (next: StudioMarqueeArea | null) =>
     runStudioScheduleMarqueeRect({
       next, pendingRef: pendingMarqueeRectRef, rafRef: marqueeRafRef, rectNodeRef: marqueeRectNodeRef, setMarqueeActive,
     });

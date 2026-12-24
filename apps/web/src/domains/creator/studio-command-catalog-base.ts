@@ -235,8 +235,8 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     ],
     declarationRef:
       "studio-main-menu-item-routing.ts (STUDIO_MENU_ITEM_BUILDERS) + studio-main-menu-items-*.ts",
-    // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2.
-    measuredCount: 202,
+    // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2 · 올가미로 요소 고르기 +1.
+    measuredCount: 203,
   },
   "edit-menu": {
     label: "편집 메뉴 명령 테이블",
@@ -364,8 +364,8 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   // CSP 경계 효과(fuchi) 진입점 — 187 → 188 (2026-08-20).
   "layer/border-effect",
   "layer/reset-local-visibility",
-  // select (10) — the seven §15.3 tool rows (studio-main-menu-items-selection.ts)
-  // come first, then the three commands lifted out of edit.
+  // select (11) — the seven §15.3 tool rows (studio-main-menu-items-selection.ts)
+  // come first, then 올가미로 요소 고르기 and the three commands lifted out of edit.
   "select/marquee-rect",
   "select/marquee-ellipse",
   "select/lasso",
@@ -373,6 +373,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   "select/magic-wand",
   "select/color-range",
   "select/quick-mask",
+  "select/object-lasso",
   "select/select-all",
   "select/deselect",
   "select/invert-selection",
@@ -799,6 +800,12 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
 
     /* -------------------------------------------------------------- select */
+    defineCommand({
+      id: "select.object-lasso",
+      labels: [ko("올가미로 요소 고르기"), en("Lasso select elements")],
+      origins: [menu("select/object-lasso")],
+      note: "선택 도구가 끌 때 그리는 모양을 사각형과 올가미 사이에서 바꾼다. 픽셀을 고르는 `tool.lasso`와 다르다.",
+    }),
     defineCommand({
       id: "select.all",
       labels: [ko("모두 선택"), en("Select all")],

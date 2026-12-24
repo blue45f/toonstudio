@@ -19,18 +19,16 @@ import {
 import { colorDropGestureView, endColorDropSession } from "../studio-colordrop-gesture";
 import { endStudioLassoFillDrag } from "../selection/lasso-fill-gesture";
 import { finishStudioAutoColorCanvasStroke } from "../fill/studio-auto-color-canvas-stroke";
-import { elBounds } from "../workspace/element-geometry";
-import {
-  expandSelectionIdsToGroupUnits,
-  selectionShapeForIds,
-} from "../workspace/group-selection";
 import { uid } from "../workspace/studio-id";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { isEffectivelyLocked } from "../layer/layers";
+import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
 import { isStudioLiquifyPointerOwner } from "../filter/liquify-pointer";
 import { planPanelSplit } from "../canvas/panel-split";
 import { relinkStudioSplitPanel } from "../canvas/panel-split-links";
 import { isStudioStrokePointerEvent } from "../canvas/studio-pointer-input";
-import { selectIdsByMarquee } from "../selection/selection";
+import { isMeaningfulMarquee } from "../selection/selection";
+import { planStudioMarqueeSelection } from "../selection/studio-marquee-selection";
+import type { StudioMarqueeArea, StudioMarqueeStart } from "../selection/studio-marquee-selection";
 import type { El } from "../studio-element-model";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { recordStudioDrawingStabilityCounts } from "./studio-cuttoon-drawing-stability-telemetry";
@@ -76,6 +74,7 @@ export function bindStudioCuttoonStagePointersUp(
     getClientPointFromKonvaEvent,
     liquifyDragRef,
     liquifyHandledNativeEndEventsRef,
+    marqueeIdsRef,
     marqueeStartRef,
     nodeEditDragRef,
     panelGutter,
@@ -91,6 +90,7 @@ export function bindStudioCuttoonStagePointersUp(
     pixelSelectionHandledNativeEndEventsRef,
     releaseBubbleShapePointerCapture,
     runAdvancedFillAt,
+    selectedIdRef,
     setBubbleShapeDraft,
     setBubbleShapeSelectedPointIndex,
     setPanelSplitHint,
@@ -317,27 +317,15 @@ export function bindStudioCuttoonStagePointersUp(
     if (pixelBrushContact.interceptUp(pointerEvent)) return;
     if (handleStudioStagePointerRetouchAndMaskUp(h)) return;
     if (marqueeStartRef.current) {
-      const rect = pendingMarqueeRectRef.current;
+      const area: StudioMarqueeArea | null = pendingMarqueeRectRef.current;
+      const { additive }: StudioMarqueeStart = marqueeStartRef.current;
       marqueeStartRef.current = null;
       clearMarqueePreview();
-      if (rect && rect.w > 3 && rect.h > 3) {
-        const hitIds = selectIdsByMarquee<El>(
-          elements,
-          (el) => elBounds(el),
-          rect,
-          // 잠긴 요소는 함께 옮기거나 바꿀 수 없다. 눌러서 고를 수는 있다.
-          { include: (el) => !isEffectivelyHidden(el, groups) && !isEffectivelyLocked(el, groups) },
-        );
-        const ids = expandSelectionIdsToGroupUnits(
-          elements,
-          groups,
-          hitIds,
-          activeGroupIdRef.current,
-        );
-        applyGroupSelectionState({
-          ...selectionShapeForIds(ids),
-          activeGroupId: activeGroupIdRef.current,
-        });
+      if (area && isMeaningfulMarquee(area)) {
+        applyGroupSelectionState(planStudioMarqueeSelection({
+          area, elements, groups, additive, measurer: BUBBLE_TEXT_MEASURER,
+          current: { selectedId: selectedIdRef.current, marqueeIds: marqueeIdsRef.current, activeGroupId: activeGroupIdRef.current },
+        }));
       }
       return;
     }

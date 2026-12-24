@@ -9,6 +9,7 @@ import { observeStudioCanvasNoticePlacement } from "./studio-canvas-notice-place
 import { useStudioRejectedStrokeStorageError } from "../workspace/use-studio-reliability-status";
 import { StudioReliabilityStatusRail, StudioStrokeRecoveryReadNotice } from "../StudioReliabilityStatusRail";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
+import { StudioObjectLassoToggle } from "../selection/StudioObjectLassoToggle";
 import { cn } from "@/shared/lib/utils";
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -249,6 +250,8 @@ function SelectionLayoutAction({
 
 export interface StudioCanvasStatusRailProps {
   mobileImmersive: boolean;
+  /** 선택 도구를 쓰는 중인지. */
+  objectSelecting?: boolean;
   hasAutosave: boolean;
   autosaveRestoreBlockedReason:
     | "legacy-unversioned"
@@ -313,6 +316,7 @@ function SelectionCommandPosition({ count, children }: { count: number; children
 
 export function StudioCanvasStatusRail({
   mobileImmersive,
+  objectSelecting = false,
   hasAutosave,
   autosaveRestoreBlockedReason,
   selectionCount,
@@ -352,7 +356,8 @@ export function StudioCanvasStatusRail({
   const hasAdvancedFillPreview = advancedFillPreviewMessage !== null;
   const normalizedActiveGroupName = activeGroupName?.trim() || null;
   const isMobile = useIsMobile();
-  const optionRowHoldsCommands = studioSelectionCommandsInOptionRow(useStudioDrawingClarity());
+  const clarity = useStudioDrawingClarity();
+  const optionRowHoldsCommands = studioSelectionCommandsInOptionRow(clarity);
   // 폰의 선택 명령은 플로팅 도구가 맡는다. 데스크톱은 고정된 도구줄을 사용해
   // 드래그 도중 선택이 바뀌어도 캔버스의 입력 좌표가 밀리지 않게 한다.
   // 태블릿은 폭으로는 모바일이지만 상단 옵션 줄이 있어 그 줄에 보인다(엄지 막대는 닫힌 레이어 칸 안이라 보이지 않는다).
@@ -506,8 +511,9 @@ export function StudioCanvasStatusRail({
       <SelectionCommandPosition count={selectionCount}>
       <div
         data-studio-selection-command-lane="true"
-        className="mb-2 h-[2.6875rem] shrink-0"
+        className="mb-2 flex h-[2.6875rem] shrink-0 gap-1.5 *:last:min-w-0 *:last:flex-1"
       >
+      {objectSelecting && !clarity?.active ? <StudioObjectLassoToggle /> : null}
       {selectionCount > 0 ? (
         <div className="flex h-full min-w-0 items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft/30 px-2.5 py-1.5 text-xs shadow-sm">
           <span className="flex shrink-0 items-center gap-1.5 font-semibold text-accent">

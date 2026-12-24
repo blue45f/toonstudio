@@ -100,7 +100,7 @@ export function useStagePointerBindingSlice({
   const {
     canvasInteractionUnitIds, panelGutter, flushScrollViewportCommitRef, initialRecoveryAdmission,
     persistPendingStrokeEmergencyAutosaveRef, tool, setSelectedId, setMarqueeIds, activeGroupId,
-    setActiveGroupId, activeGroupIdRef, marqueeStartRef, groupDragRef, pendingCommittedGroupDrawResetRef,
+    setActiveGroupId, activeGroupIdRef, marqueeIdsRef, marqueeStartRef, selectedIdRef, groupDragRef, pendingCommittedGroupDrawResetRef,
     groupResizeRef, applyGroupSelectionState, requestCanvasSelectionResizeCancel
   } = workspacePersistenceSlice;
   const {
@@ -475,6 +475,7 @@ export function useStagePointerBindingSlice({
     livingInkWaterNoopStrokeIdsRef,
     mainLayerRef,
     markStudioDocumentChanged,
+    marqueeIdsRef,
     marqueeStartRef,
     master,
     masterEditMode,
@@ -711,6 +712,7 @@ export function useStagePointerBindingSlice({
     salvageRejectedStroke,
     sealCausalPostCorrectionState,
     selected,
+    selectedIdRef,
     settleGpuLiveStroke,
     smudgeArmed,
     studioAuthUserId,

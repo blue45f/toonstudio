@@ -12,7 +12,8 @@ import {
 } from "../layer/studio-layer-comp-synchronization";
 import { planStudioHokusaiNaturalMediaReplacement } from "../render/studio-hokusai-natural-media-replacement";
 import { pressureCurveValueForPreset } from "../brush/brush";
-import type { DrawMode } from "../workspace/editor-tool-model";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
+import { toggleStudioObjectLasso } from "../selection/studio-object-select-shape";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import { STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED } from "../brush/living-ink-brush-admission";
@@ -409,7 +410,7 @@ export function buildStudioCanvasViewportRestHandlers<AppSettings>({
 }
 
 export function buildStudioMainMenuSurfaceActions({
-  activatePixelSelectionToolFromInspector, setRightPanelOpenWithOverride,
+  activatePixelSelectionToolFromInspector, tool, selectTool, setRightPanelOpenWithOverride,
   workspacePersistenceRef, persistStudioWorkspaceState, enterQuickMask, commitQuickMask,
   setTimelineOpen, openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen,
   setCommentsOpen, setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen, setTimelapseOpen,
@@ -424,6 +425,8 @@ export function buildStudioMainMenuSurfaceActions({
   openCharacterShaperFromMenu, openBackground3dFromMenu,
 }: {
   readonly activatePixelSelectionToolFromInspector: StudioMainMenuSurfaceHandlerBundle["activatePixelSelectionToolFromInspector"];
+  readonly tool: Tool;
+  readonly selectTool: () => void;
   readonly setRightPanelOpenWithOverride: (open: boolean) => void;
   readonly workspacePersistenceRef: MutableRefObject<{ readonly state: StudioWorkspaceState }>;
   readonly persistStudioWorkspaceState: (next: StudioWorkspaceState) => void;
@@ -469,6 +472,7 @@ export function buildStudioMainMenuSurfaceActions({
 }): StudioMainMenuSurfaceHandlerBundle {
   return {
     activatePixelSelectionToolFromInspector,
+    toggleObjectLasso: () => toggleStudioObjectLasso(tool === "select", selectTool),
     openLayerPanelForBorderEffect: () => setRightPanelOpenWithOverride(true),
     toggleStudioCommandBar: () => {
       const state = workspacePersistenceRef.current.state;

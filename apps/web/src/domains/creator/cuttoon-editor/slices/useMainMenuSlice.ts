@@ -562,7 +562,7 @@ export function useMainMenuSlice({
   // this page already opens somewhere else.
   const studioMainMenuSurfaceActions =
     useStudioStableHandlers<StudioMainMenuSurfaceHandlerBundle>(buildStudioMainMenuSurfaceActions({
-      activatePixelSelectionToolFromInspector, setRightPanelOpenWithOverride, workspacePersistenceRef,
+      activatePixelSelectionToolFromInspector, tool, selectTool: () => activatePrimaryCanvasTool("select"), setRightPanelOpenWithOverride, workspacePersistenceRef,
       persistStudioWorkspaceState, enterQuickMask, commitQuickMask, setTimelineOpen,
       openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen, setCommentsOpen,
       setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen: (v) => setCheckpointPanelOpen(v), setWriterRoomOpen,

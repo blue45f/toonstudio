@@ -260,6 +260,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
       ),
     ],
     extras: [
+      ours("select/object-lasso", "올가미로 요소 고르기 — 픽셀이 아니라 선·글자·그림을 둘러싸서 고른다."),
       ours("select/select-all", "모두 선택 — §15.3 행에 명시가 없으나 Select 가 정본 위치다."),
       ours("select/deselect", "선택 해제."),
       ours("select/invert-selection", "선택 반전."),

@@ -205,6 +205,7 @@ export type StudioCuttoonStagePointersHost = {
   livingInkWaterNoopStrokeIdsRef: any;
   mainLayerRef: any;
   markStudioDocumentChanged: any;
+  marqueeIdsRef: any;
   marqueeStartRef: any;
   master: any;
   masterEditMode: any;
@@ -440,6 +441,7 @@ export type StudioCuttoonStagePointersHost = {
   salvageRejectedStroke: any;
   sealCausalPostCorrectionState: any;
   selected: any;
+  selectedIdRef: any;
   settleGpuLiveStroke: any;
   smudgeArmed: any;
   studioAuthUserId: any;
