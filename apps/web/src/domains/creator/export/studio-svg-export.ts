@@ -14,6 +14,7 @@
  *  - 이미지: <image> 태그(data URL 은 그대로 임베드), 프레임은 <clipPath> 클립.
  *  - 회전/기울이기: Konva 변환 순서(translate→rotate→skew)와 동일한 transform 문자열.
  *  - 집중선/속도선: StudioPage 와 동일한 seededRandom(id) 시드 난수로 같은 선 배치를 재현.
+ *  - 합성 모드: CSS mix-blend-mode. 화면처럼 종이와 섞이지 않게, 섞이는 것이 있으면 원고를 종이와 떼어 놓은 그룹에 담는다.
  *
  * 정직성 규약: 완벽 재현이 불가한 것은 그리지 않거나 근사하고, 전부 skipped 목록으로
  * 집계해 반환한다(콜러가 사용자에게 고지). 예: 픽셀 필터/보정(제외 아님, 원본 이미지로
@@ -48,6 +49,7 @@ import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWi
 import { resolveStudioTextShapeFlow } from "../lettering/studio-text-shape-flow";
 import { legacyTextGradientToSpec } from "../workspace/gradient-engine";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
+import { isStudioEraseFolder } from "../layer/studio-layer-erase-scope";
 import {
   layoutVerticalText,
   verticalBlockAlign,
@@ -58,9 +60,10 @@ import { resolveSvgExportResultMessage } from "../status-i18n/studio-producer-er
 
 import { addSkip, gradientDef, shadowFilterDef } from "./studio-svg-export-defs";
 import { serializeDraw, serializeEraserMaskDraw } from "./studio-svg-export-draw";
-import { StudioSvgSurface, studioSvgCompositeFolder, studioSvgElementTree } from "./studio-svg-export-surface";
+import { StudioSvgPage, StudioSvgStencils, StudioSvgSurface, studioSvgCompositeFolder, studioSvgElementTree } from "./studio-svg-export-surface";
 import {
-  containingPanel, serializeFocusLines, serializeFrame, serializeFramePaperBackdrop, serializeImage, serializeSpeedLines, serializeSticker, studioSvgBlend,
+  containingPanel, serializeFocusLines, serializeFrame, serializeFramePaperBackdrop, serializeImage, serializeSpeedLines, serializeSticker,
+  studioSvgApproximatedBlend, studioSvgBlend,
 } from "./studio-svg-export-elements";
 import {
   att,
@@ -494,7 +497,6 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
   const groups: LayerGroup[] = [...(input.groups ?? [])];
   const clipPanels = (input.clipPanels ?? input.elements).filter((el) => el.type === "frame");
   const backgroundBody: string[] = [];
-  const page = new StudioSvgSurface();
 
   // 배경 — 캔버스 bg 레이어와 동일(그라데이션은 세로 2색).
   if (!input.transparentBg) {
@@ -517,6 +519,8 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     }
   }
 
+  const stencils = new StudioSvgStencils(ctx, input);
+  const page = new StudioSvgPage(stencils, backgroundBody.join(""));
   let elementCount = 0;
   const drawElement = (el: SvgExportEl, surface: StudioSvgSurface): void => {
     if (isEffectivelyHidden(el, groups) || isStudioFrameClipHidden(el, clipPanels)) return; // 숨긴 레이어·그룹과 숨긴 컷의 속은 캔버스처럼 제외
@@ -539,24 +543,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
         eraserMarkup = `<g clip-path="url(#${clipId})">${eraserMarkup}</g>`;
       }
 
-      // The coverage serializer may contain arbitrary authored colours or texture images. This
-      // filter forces RGB to black while retaining alpha byte-for-byte. Black painted over the
-      // mask's opaque white base produces luminance (1 - sourceAlpha), exactly the Porter-Duff
-      // destination-out factor used by the Canvas renderer.
-      const blackAlphaFilterId = nextId(ctx, "sef");
-      ctx.defs.push(
-        `<filter id="${blackAlphaFilterId}" filterUnits="userSpaceOnUse" x="0" y="0" width="${fmt(input.width)}" height="${fmt(input.height)}" color-interpolation-filters="sRGB">`
-          + `<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/>`
-          + `</filter>`
-      );
-      const maskId = nextId(ctx, "sem");
-      ctx.defs.push(
-        `<mask id="${maskId}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="${fmt(input.width)}" height="${fmt(input.height)}" style="mask-type:luminance">`
-          + `<rect x="0" y="0" width="${fmt(input.width)}" height="${fmt(input.height)}" fill="#ffffff"/>`
-          + `<g filter="url(#${blackAlphaFilterId})">${eraserMarkup}</g>`
-          + `</mask>`
-      );
-      surface.erase(maskId);
+      surface.erase(eraserMarkup);
       return;
     }
 
@@ -598,16 +585,14 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     // 패널 클리핑 + 혼합 모드 — 캔버스 wrapClip 과 동일 조건.
     const panel = el.type !== "frame" && !el.noClip ? containingPanel(el, clipPanels) : null;
     const blend = studioSvgBlend(el.blendMode);
-    const blendStyle = blend.css ? ` style="mix-blend-mode:${blend.css}"` : "";
     if (blend.notice) addSkip(ctx, el, "approximated", blend.notice);
+    let attrs = stencils.blendAttrs(blend);
     if (panel) {
       const clipId = nextId(ctx, "sc");
       ctx.defs.push(studioSvgPanelClip(clipId, panel));
-      markup = `<g clip-path="url(#${clipId})"${blendStyle}>${markup}</g>`;
-    } else if (blendStyle) {
-      markup = `<g${blendStyle}>${markup}</g>`;
+      attrs = ` clip-path="url(#${clipId})"${attrs}`;
     }
-    surface.draw(markup);
+    surface.draw({ markup: attrs ? `<g${attrs}>${markup}</g>` : markup, blend, owner: el });
   };
   const drawNodes = (nodes: readonly StudioClipNode[], surface: StudioSvgSurface): void => {
     for (const node of nodes) {
@@ -616,17 +601,22 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
         if (el) drawElement(el, surface);
         continue;
       }
-      const sheet = new StudioSvgSurface();
+      const sheet = new StudioSvgSurface(stencils);
       drawNodes(node.children, sheet);
-      if (!sheet.hasContent) continue;
-      const lowest = input.elements.slice(node.first, node.last + 1).find((el) => !isEffectivelyHidden(el, groups));
-      const { notice } = studioSvgBlend(node.folder.blendMode);
-      if (lowest && node.folder.clipBelow) addSkip(ctx, lowest, "approximated", { code: "clipMaskUnsupported" });
-      if (lowest && notice) addSkip(ctx, lowest, "approximated", notice);
-      surface.draw(studioSvgCompositeFolder(node.folder, sheet.toMarkup()));
+      const inside = input.elements.slice(node.first, node.last + 1).filter((el) => !isEffectivelyHidden(el, groups));
+      const [lowest] = inside;
+      if (!sheet.hasContent || !lowest) continue;
+      const blend = studioSvgBlend(node.folder.blendMode);
+      // 지우개가 만든 반전 폴더에서는 반전끼리 겹친 곳이 비어 두 번 뒤집힌 것과 같다. SVG에는 겹친 곳을 비우는 합성이 없다.
+      const overlaps = blend.whitens && isStudioEraseFolder(node.folder) && inside.filter((el) => el.blendMode === "invert").length > 1;
+      const notice = overlaps ? studioSvgApproximatedBlend("invert") : blend.notice;
+      if (node.folder.clipBelow) addSkip(ctx, lowest, "approximated", { code: "clipMaskUnsupported" });
+      if (notice) addSkip(ctx, lowest, "approximated", notice);
+      surface.draw({ markup: studioSvgCompositeFolder(node.folder, sheet.toMarkup(), stencils), blend, owner: lowest });
     }
   };
   drawNodes(studioSvgElementTree(input.elements, groups), page);
+  if (page.inexactFlip) addSkip(ctx, page.inexactFlip, "approximated", studioSvgApproximatedBlend("invert"));
 
   const caveats: string[] = [];
   if (ctx.fonts.size > 0) {
@@ -637,7 +627,6 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(input.width)}" height="${fmt(input.height)}" viewBox="0 0 ${fmt(input.width)} ${fmt(input.height)}">` +
     defsMarkup +
-    backgroundBody.join("") +
     page.toMarkup() +
     `</svg>`;
 

@@ -1,7 +1,17 @@
-import { studioClipTree, type StudioClipNode } from "@toonstudio/contracts/studio-clip-run";
+import { studioClipTree, type StudioClipItemNode, type StudioClipNode } from "@toonstudio/contracts/studio-clip-run";
 
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
+import {
+  cutStudioSheet,
+  fillStudioPaper,
+  invertStudioPaper,
+  layStudioBlendedSheet,
+  mixStudioClipRun,
+  studioScreenBlendMode,
+  type StudioPagePaper,
+} from "../layer/studio-blend-sheet";
 import { studioCompositePathOf } from "../layer/studio-clip-base";
+import { isStudioEraseFolder } from "../layer/studio-layer-erase-scope";
 import {
   drawVignette,
   isDefaultPageGrade,
@@ -11,6 +21,7 @@ import {
 } from "../project/page-grade";
 import {
   buildThumbNodes,
+  flatPointsBounds,
   type ThumbElement,
   type ThumbNode,
 } from "../studio-page-thumbs";
@@ -19,9 +30,17 @@ import { drawWatermarkOnSlice } from "./studio-export-presets";
 import type { WatermarkSettings } from "../publishing/watermark";
 import type { ExportFormat } from "./studio-export";
 
+const NORMAL = "source-over";
+const INVERT = "invert";
+
+export interface StudioExportPreviewElement extends ThumbElement {
+  readonly blendMode?: string;
+  readonly clipBelow?: boolean;
+}
+
 export interface StudioExportPreviewPageLike {
   readonly id: string;
-  readonly elements: readonly ThumbElement[];
+  readonly elements: readonly StudioExportPreviewElement[];
   readonly bg?: string;
   readonly bgGrad?: string[] | null;
   readonly canvasH?: number;
@@ -204,6 +223,24 @@ function drawThumbNodeTo2dContext(
   ctx.restore();
 }
 
+const isEraser = ({ type, mode }: ThumbElement): boolean => type === "draw" && mode === "eraser";
+
+/** 요소가 칠할 수 있는 네모(그림의 화소). 획은 수백 개일 수 있어 점의 둘레만 잡고, 나머지는 그림 전체로 본다. */
+function paintedArea(
+  { type, points, strokeWidth = 1 }: ThumbElement, width: number, height: number, scale: { readonly x: number; readonly y: number },
+): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  if (type !== "draw" || !points || points.length < 2) return { x: 0, y: 0, width, height };
+  const { x, y, w, h } = flatPointsBounds(points);
+  const margin = Math.max(1, strokeWidth);
+  const [left, top] = [Math.max(0, Math.floor((x - margin) * scale.x)), Math.max(0, Math.floor((y - margin) * scale.y))];
+  return {
+    x: left,
+    y: top,
+    width: Math.min(width, Math.ceil((x + w + margin) * scale.x)) - left,
+    height: Math.min(height, Math.ceil((y + h + margin) * scale.y)) - top,
+  };
+}
+
 export interface RenderStudioExportCompositePreviewOptions {
   readonly page: StudioExportPreviewPageLike;
   readonly canvasWidth: number;
@@ -258,27 +295,23 @@ export function renderStudioExportCompositePreviewToCanvas(
   const targetCtx = (needsGradeBuffer ? targetCanvas.getContext("2d") : ctx) ?? ctx;
   if (needsGradeBuffer) targetCtx.clearRect(0, 0, outW, outH);
 
-  if (!summary.effectiveTransparent) {
-    if (page.bgGrad && page.bgGrad.length >= 2 && typeof targetCtx.createLinearGradient === "function") {
-      const grad = targetCtx.createLinearGradient(0, 0, 0, outH);
-      const last = page.bgGrad.length - 1;
-      page.bgGrad.forEach((stop, index) => {
-        grad.addColorStop(index / last, stop);
-      });
-      targetCtx.fillStyle = grad;
-    } else {
-      targetCtx.fillStyle = page.bg || "#ffffff";
-    }
-    targetCtx.fillRect(0, 0, outW, outH);
-  }
+  const paper: StudioPagePaper = { width: outW, height: outH, bg: page.bg || "#ffffff", bgGrad: page.bgGrad };
+  if (!summary.effectiveTransparent) fillStudioPaper(targetCtx, paper);
 
   const groups = page.groups ?? [];
-  const hasEraser = page.elements.some(
-    (el: ThumbElement) => !isEffectivelyHidden(el, groups) && el.type === "draw" && el.mode === "eraser",
+  const folders = new Map(groups.map((group) => [group.id, studioCompositePathOf(group)]));
+  const visible = page.elements.filter((el) => !isEffectivelyHidden(el, groups));
+  const hasEraser = visible.some(isEraser);
+  /** 보이는 요소와 그 요소를 담은 폴더에 걸린, 보통이 아닌 모드. */
+  const modes = new Set(
+    visible
+      .flatMap(({ blendMode, groupId = "" }) => [blendMode, ...(folders.get(groupId) ?? []).map((folder) => folder.blendMode)])
+      .filter((mode) => mode !== undefined && mode !== NORMAL),
   );
+  const scale = { x: outW / docW, y: outH / docH };
   if (!summary.effectiveTransparent && hasEraser) {
     targetCtx.save();
-    targetCtx.scale(outW / docW, outH / docH);
+    targetCtx.scale(scale.x, scale.y);
     for (const el of page.elements) {
       if (isEffectivelyHidden(el, groups) || el.type !== "frame" || (el.opacity ?? 1) < 0.999) {
         continue;
@@ -300,19 +333,22 @@ export function renderStudioExportCompositePreviewToCanvas(
     }
     targetCtx.restore();
   }
-  const contentCanvas =
-    hasEraser && typeof document !== "undefined" ? document.createElement("canvas") : null;
-  if (contentCanvas) {
-    contentCanvas.width = outW;
-    contentCanvas.height = outH;
-  }
-  const contentCtx = (contentCanvas ? contentCanvas.getContext("2d") : null) ?? targetCtx;
-  contentCtx.save();
-  contentCtx.scale(outW / docW, outH / docH);
+  /** 그림과 크기가 같은 빈 장. 섞을 때 화소를 읽으므로 보여 줄 캔버스처럼 CPU에 둔다. */
+  const createSheet = (): CanvasRenderingContext2D | null => {
+    if (typeof document === "undefined") return null;
+    const sheet = document.createElement("canvas");
+    sheet.width = outW;
+    sheet.height = outH;
+    return sheet.getContext("2d", { willReadFrequently: true });
+  };
+  // 화면의 종이는 다른 캔버스다. 지우개가 종이를 지우거나 모드가 종이와 섞이지 않도록, 그럴 때는 그림을 따로 그려 종이에 얹는다.
+  const contentSheet = hasEraser || modes.size > 0 ? createSheet() : null;
+  const contentCtx = contentSheet ?? targetCtx;
+  const paperSheet = modes.has(INVERT) ? createSheet() : null;
+  const invertedPaper = paperSheet && invertStudioPaper(paperSheet, paper);
 
   const drawElement = (el: ThumbElement, onto: CanvasRenderingContext2D): void => {
-    if (isEffectivelyHidden(el, groups)) return;
-    if (el.type === "draw" && el.mode === "eraser" && contentCanvas) {
+    if (isEraser(el) && contentSheet) {
       const pts = Array.isArray(el.points) ? el.points : [];
       if (pts.length >= 4) {
         onto.save();
@@ -349,41 +385,96 @@ export function renderStudioExportCompositePreviewToCanvas(
       drawThumbNodeTo2dContext(onto, node, imageCache);
     }
   };
-  /** 합성 폴더는 빈 장에 먼저 합친 뒤 한 장으로 얹는다. 폴더 안에서 지운 것은 폴더 밖의 그림에 닿지 않는다. */
-  const drawNodes = (nodes: readonly StudioClipNode[], onto: CanvasRenderingContext2D): void => {
-    for (const node of nodes) {
-      if (node.kind === "item") {
-        drawElement(page.elements[node.index]!, onto);
+  /** `draw`가 페이지 좌표로 그리게 한다. */
+  const onPage = (onto: CanvasRenderingContext2D, draw: () => void): void => {
+    onto.save();
+    onto.scale(scale.x, scale.y);
+    draw();
+    onto.restore();
+  };
+  /** 모드가 걸린 요소를 그려 얹는 장. 획이 많을 수 있어, 새로 만들지 않고 요소의 크기에 맞춰 다시 쓴다. 크기를 정하면 그림과 변환이 비워진다. */
+  let elementSheet: CanvasRenderingContext2D | null = null;
+  const layElement = (el: ThumbElement, onto: CanvasRenderingContext2D, mode: string, underPaper: HTMLCanvasElement | null): void => {
+    const sheet = (elementSheet ??= createSheet());
+    if (!sheet) {
+      drawElement(el, onto);
+      return;
+    }
+    const { x, y, width, height } = paintedArea(el, outW, outH, scale);
+    // 종이 밖에만 있는 획이다.
+    if (!(width > 0 && height > 0)) return;
+    sheet.canvas.width = width;
+    sheet.canvas.height = height;
+    sheet.translate(-x, -y);
+    onPage(sheet, () => drawElement(el, sheet));
+    layStudioBlendedSheet(onto, sheet, { mode, invertedPaper: underPaper, x, y });
+  };
+  const elementOf = ({ index }: StudioClipItemNode): StudioExportPreviewElement => page.elements[index]!;
+  const isShown = (node: StudioClipNode): boolean =>
+    (node.kind === "item" ? !isEffectivelyHidden(elementOf(node), groups) : node.children.some(isShown));
+  const isErasing = (node: StudioClipNode): boolean => node.kind === "item" && isEraser(elementOf(node));
+  /** 노드를 얹을 모드. `isSheet`는 폴더나 클리핑 묶음처럼 한 장으로 합쳐 얹는지다. */
+  const modeOf = (node: StudioClipNode, isSheet = node.kind === "folder"): string =>
+    studioScreenBlendMode((node.kind === "item" ? elementOf(node) : node.folder).blendMode, isSheet) ?? NORMAL;
+
+  /** 요소나 폴더 하나를 `mode`로 얹는다. 폴더는 빈 장에 먼저 합치므로, 안에서 지운 것은 폴더 밖의 그림에 닿지 않고 종이도 비치지 않는다. */
+  const layNode = (node: StudioClipNode, onto: CanvasRenderingContext2D, mode: string, underPaper: HTMLCanvasElement | null): void => {
+    if (node.kind === "item") {
+      const el = elementOf(node);
+      if (mode === NORMAL || isEraser(el)) drawElement(el, onto);
+      else layElement(el, onto, mode, underPaper);
+      return;
+    }
+    const { folder, children } = node;
+    const sheet = createSheet();
+    if (!sheet) {
+      drawNodes(children, onto, underPaper);
+      return;
+    }
+    onPage(sheet, () => drawNodes(children, sheet, null, isStudioEraseFolder(folder) && folder.blendMode === INVERT));
+    layStudioBlendedSheet(onto, sheet, { mode, opacity: folder.opacity, invertedPaper: underPaper });
+  };
+  /**
+   * 기준에 잇달아 클리핑된 것은 기준과 한 장으로 섞어 기준의 모드로 얹는다. 화면이 묶음을 나누는 규칙(`foldStudioClipRuns`)과 같다.
+   *
+   * `flips`는 반전 레이어를 지우개로 지워 생긴 폴더의 안이다. 겹친 획이 두 번 뒤집혀 본래 색으로 남도록 모양을 서로 지운다.
+   */
+  const drawNodes = (nodes: readonly StudioClipNode[], onto: CanvasRenderingContext2D, underPaper: HTMLCanvasElement | null, flips = false): void => {
+    const shown = nodes.filter(isShown);
+    for (let index = 0; index < shown.length; index += 1) {
+      const node = shown[index]!;
+      const clipped: StudioClipNode[] = [];
+      // 지우개 획은 제 그림이 없어 묶음에 들지도, 기준이 되지도 않는다.
+      for (let next = shown[index + 1]; next?.base === node && !isErasing(node) && !isErasing(next); next = shown[index + 1]) {
+        clipped.push(next);
+        index += 1;
+      }
+      // 기준과 이어지지 못한 것은 저만의 장에서 자른다. 지우개 획도 화면처럼 제 장만 지우므로, 클리핑하면 아래를 지우지 못한다.
+      const cutter = node.base && isShown(node.base) ? node.base : null;
+      const isSheet = clipped.length > 0 || cutter !== null;
+      const own = isSheet ? modeOf(node, true) : modeOf(node);
+      const mode = flips && own === INVERT ? "xor" : own;
+      const sheet = isSheet ? createSheet() : null;
+      if (!sheet) {
+        for (const each of [node, ...clipped]) layNode(each, onto, each === node ? mode : modeOf(each), underPaper);
         continue;
       }
-      const sheet = typeof document === "undefined" ? null : document.createElement("canvas");
-      const sheetCtx = sheet?.getContext("2d");
-      if (!sheet || !sheetCtx) {
-        drawNodes(node.children, onto);
-        continue;
-      }
-      sheet.width = outW;
-      sheet.height = outH;
-      sheetCtx.scale(outW / docW, outH / docH);
-      drawNodes(node.children, sheetCtx);
-      onto.save();
-      onto.setTransform(1, 0, 0, 1, 0, 0);
-      onto.globalAlpha = node.folder.opacity ?? 1;
-      // 캔버스에 없는 혼합 모드는 무시되고 보통으로 얹힌다.
-      onto.globalCompositeOperation = (node.folder.blendMode ?? "source-over") as GlobalCompositeOperation;
-      onto.drawImage(sheet, 0, 0);
-      onto.restore();
+      onPage(sheet, () => {
+        layNode(node, sheet, NORMAL, null);
+        const shape = cutter && createSheet();
+        if (shape) {
+          onPage(shape, () => layNode(cutter, shape, NORMAL, null));
+          cutStudioSheet(sheet, shape);
+        }
+        if (clipped.length > 0) mixStudioClipRun(sheet, () => clipped.forEach((each) => layNode(each, sheet, modeOf(each), null)));
+      });
+      layStudioBlendedSheet(onto, sheet, { mode, invertedPaper: underPaper });
     }
   };
-  const folders = new Map(groups.map((group) => [group.id, studioCompositePathOf(group)]));
-  drawNodes(studioClipTree(page.elements.map(({ groupId }) => ({
-    clipped: false, groupId: groupId ?? null, folders: groupId === undefined ? undefined : folders.get(groupId),
-  }))).roots, contentCtx);
-  contentCtx.restore();
-
-  if (contentCanvas && contentCtx !== targetCtx) {
-    targetCtx.drawImage(contentCanvas, 0, 0);
-  }
+  onPage(contentCtx, () => drawNodes(studioClipTree(page.elements.map(({ clipBelow = false, groupId }) => ({
+    clipped: clipBelow, groupId: groupId ?? null, folders: groupId === undefined ? undefined : folders.get(groupId),
+  }))).roots, contentCtx, invertedPaper));
+  if (contentSheet) targetCtx.drawImage(contentSheet.canvas, 0, 0);
 
   if (needsGradeBuffer && targetCanvas !== canvas) {
     const cssFilter = pageGradeToCssFilter(grade);

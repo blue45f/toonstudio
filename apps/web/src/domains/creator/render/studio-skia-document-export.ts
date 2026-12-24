@@ -218,13 +218,14 @@ export async function captureStudioSkiaDocumentForExport(
     }
 
     const items = [...plan.items];
-    // 지우개는 원고의 획만 걷어내고, 폴더의 혼합 모드는 종이에 닿지 않는다. 분리된 종이 레이어를 그리는 뷰포트와 같은 순서로 합성한다.
-    const compositePaperAfterErasing = !transparent && (elements.some(element => element.type === "draw" && element.mode === "eraser")
-      || plan.items.some(({ folder }) => folder !== undefined && folder.blendMode !== "source-over"));
+    // 지우개는 원고의 획만 걷어내고, 그림과 폴더의 혼합 모드는 종이에 닿지 않는다. 분리된 종이 레이어를 그리는 뷰포트와 같은 순서로 합성한다.
+    const hasEraser = elements.some(element => element.type === "draw" && element.mode === "eraser");
+    const compositePaperLast = !transparent
+      && (hasEraser || plan.items.some(({ folder, image }) => ((folder ?? image)?.blendMode ?? "source-over") !== "source-over"));
     if (!transparent) {
       const background = backgroundItem(page, new Set(plan.ownedDocumentIds), documentWidth);
       if ("status" in background) return background;
-      if (!compositePaperAfterErasing) items.unshift(background);
+      if (!compositePaperLast) items.unshift(background);
     }
     const revision = Object.freeze({
       pageId: page.id,
@@ -259,7 +260,7 @@ export async function captureStudioSkiaDocumentForExport(
       return { status: "unavailable", reason: "document-export-snapshot-unavailable" };
     }
     const canvas = await (dependencies.decodePng ?? decodePng)(bytes, width, height);
-    if (compositePaperAfterErasing) {
+    if (compositePaperLast) {
       const context = canvas.getContext("2d");
       if (!context) return { status: "unavailable", reason: "document-export-paper-composite-unavailable" };
       context.save();
@@ -269,7 +270,8 @@ export async function captureStudioSkiaDocumentForExport(
         if (rect.x || rect.y) context.translate(-rect.x * scale, -rect.y * scale);
         for (let index = elements.length - 1; index >= 0; index -= 1) {
           const el = elements[index];
-          if (!el || el.type !== "frame" || isEffectivelyHidden(el, groups) || (el.opacity ?? 1) < 0.999) continue;
+          // 컷의 색지는 지운 자리에 비치려고 까는 것이라, 뷰포트에도 지우개가 있을 때만 있다.
+          if (!hasEraser || !el || el.type !== "frame" || isEffectivelyHidden(el, groups) || (el.opacity ?? 1) < 0.999) continue;
           context.fillStyle = el.bgColor ?? "#ffffff";
           if (el.points && el.points.length >= 6) {
             context.beginPath();

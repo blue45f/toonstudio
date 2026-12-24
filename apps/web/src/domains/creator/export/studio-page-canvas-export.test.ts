@@ -122,6 +122,17 @@ describe("페이지 실제 크기와 편집 원본의 출력 투영", () => {
     expect(harness.pdf).toHaveBeenCalledWith(expect.objectContaining({ canvas, logicalWidth: 1920, logicalHeight: 1080 }));
   });
 
+  it("VectorPDF에 페이지의 그룹을 함께 넘겨, 섞이는 폴더에 든 획을 제 색으로 덧그리지 않게 한다", async () => {
+    const canvas = document.createElement("canvas");
+    const stroke: DrawEl & El = { id: "stroke", type: "draw", kind: "freehand", mode: "pen", points: [0, 0, 40, 40], stroke: "#336699", strokeWidth: 4, groupId: "shade" };
+    const groups = [{ id: "shade", name: "그림자", compositePath: [{ id: "folder", blendMode: "multiply" }] }];
+    await runStudioExportCurrentPageToVectorPdf({
+      ensureSharedDocumentAvailableForExport: () => true, sharedDocRequiredError: "권한 변경",
+      handleCapturePagesForPreset: async () => [canvas], activePage: { ...wide, elements: [stroke], groups }, title: "대지", captureCreateFailedMessage: "캡처 실패",
+    });
+    expect(harness.pdf).toHaveBeenCalledWith(expect.objectContaining({ drawElements: [stroke], groups }));
+  });
+
   it("레이어 PNG용 투영도 페이지 폭을 유지하고 정본 이미지를 수정하지 않는다", () => {
     const projected = studioImageLayerExportPage(wide, image, PORTABLE);
     expect(projected.canvasW).toBe(1920);

@@ -321,6 +321,19 @@ it.each([
   expect(plan.items).toEqual([]);
 });
 
+it.each([
+  { type: "text", text: "텍스트", x: 0, y: 0, width: 120, fontSize: 20, fill: "#000000", rotation: 0 },
+  { type: "frame", x: 0, y: 0, width: 120, height: 80, rotation: 0 },
+])("섞이거나 아래에 클리핑한 $type은 화면의 캔버스에 맡긴다. GPU 항목에는 그것을 적을 자리가 없다", (patch) => {
+  const project = (extra: object) => createStudioSkiaDocumentProjector().project([{ id: "one", ...patch, ...extra } as El]);
+  for (const extra of [{ blendMode: "multiply" }, { blendMode: "linear-burn" }, { blendMode: "destination-out" }, { clipBelow: true }]) {
+    expect(project(extra), JSON.stringify(extra)).toMatchObject({ supported: false, items: [] });
+  }
+  for (const extra of [{}, { blendMode: "source-over" }, { blendMode: "normal" }, { clipBelow: false }]) {
+    expect(project(extra).supported, JSON.stringify(extra)).toBe(true);
+  }
+});
+
 it("projects an exact prepared specialist raster without moving its transform frame", () => {
   const image = {
     id: "filtered-image",
