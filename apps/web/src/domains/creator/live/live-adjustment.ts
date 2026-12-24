@@ -1,6 +1,7 @@
 import { StudioLiveAdjustmentMetadataSchema } from "../contracts/studio-live-adjustment-contract";
 import { createEmptyStudioAdjustmentStack } from "../filter/adjustment-stack";
 import { studioElementClipTree } from "../layer/studio-clip-base";
+import { isStudioCrdtBg3dImageReferenceForElement } from "./studio-crdt-bg3d-image-reference";
 
 import type { LayerGroup } from "../layer/layers";
 import type { El, ImageEl } from "../studio-element-model";
@@ -36,8 +37,21 @@ export type StudioLiveAdjustmentRenderTree =
   | { kind: "adjustment-el"; id: string; index: number; element: Extract<El, { type: "adjustment" }>; composite: string; isolatedSource: boolean; children: StudioLiveAdjustmentRenderTree[] };
 
 /** 요소가 아래 그림에 겹쳐지는 합성 모드. 지우개는 아래를 지운다. */
-export function studioElementComposite(element: El): string {
-  return element.type === "draw" && element.mode === "eraser" ? "destination-out" : element.blendMode ?? "source-over";
+export function studioElementComposite(element: El, completedSheet = false): string {
+  if (element.type === "draw" && element.mode === "eraser") return "destination-out";
+  if (element.type === "image" && element.blendMode === "destination-out" && !completedSheet) {
+    // Native six-pass images intentionally support Canvas Porter-Duff modes. The project/CRDT
+    // admission verifies their manifest, and the render edge requires the matching reference
+    // and canonical artifact locator, not an arbitrary imported role marker or ordinary URL.
+    const native = typeof element.groupId === "string" && element.groupId.length > 0 && (element.bg3dLtRole !== "main-line" || /^studio-opfs-cas:sha256:[a-f0-9]{64}$/u.test(element.src))
+      && isStudioCrdtBg3dImageReferenceForElement(element.id, {
+        elementType: element.type, src: element.src, blendMode: element.blendMode,
+        bg3dLtBundleReference: element.bg3dLtBundleReference, bg3dLtBundleId: element.bg3dLtBundleId,
+        bg3dLtRole: element.bg3dLtRole, bg3dLtRenderMode: element.bg3dLtRenderMode,
+      });
+    if (!native) return "source-over";
+  }
+  return element.blendMode ?? "source-over";
 }
 
 /**
@@ -51,11 +65,11 @@ export function studioDrawGroupComposite(element: El, outerComposite: string | u
 }
 
 /** 노드를 바탕에 겹치는 합성 모드. */
-export function studioRenderTreeComposite(node: StudioLiveAdjustmentRenderTree | undefined): string {
+export function studioRenderTreeComposite(node: StudioLiveAdjustmentRenderTree | undefined, completedSheet = false): string {
   if (!node || node.kind === "group" || node.kind === "underlay") return "source-over";
   if (node.kind === "folder") return node.folder.blendMode ?? "source-over";
   if (node.kind === "adjustment" || node.kind === "adjustment-el") return node.composite;
-  return studioElementComposite(node.element);
+  return studioElementComposite(node.element, completedSheet);
 }
 
 /** 보정 요소가 바로 아래에 놓인 것 하나에만 걸리는지. 보정 요소가 아니면 null이다. */
