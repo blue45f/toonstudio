@@ -305,7 +305,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
                 className={`min-w-0 font-medium ${safeMode.active ? "text-warning" : "text-fg-2"}`}
               >
                 {safeMode.active
-                  ? safeMode.reasons.map(describeStudioSafeModeReason).join(" · ")
+                  ? safeMode.reasons.map((reason) => describeStudioSafeModeReason(reason)).join(" · ")
                   : "꺼짐"}
               </dd>
               <dt className="font-semibold text-fg-3">드로잉 보호</dt>
@@ -349,7 +349,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
                 그림과 문서는 그대로예요. 화질과 속도만 낮췄어요.
               </span>
               <span className="mt-1 block text-xs font-medium opacity-85">
-                {safeMode.reasons.map(describeStudioSafeModeReason).join(" · ")}
+                {safeMode.reasons.map((reason) => describeStudioSafeModeReason(reason)).join(" · ")}
               </span>
             </span>
           </span>
