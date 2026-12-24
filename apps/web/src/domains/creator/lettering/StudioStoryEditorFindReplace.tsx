@@ -88,6 +88,8 @@ export interface StudioStoryEditorFindReplaceProps {
     summary: { readonly replacedCount: number; readonly plan?: DialogueReplacePlan },
   ) => void;
   readonly captureExactUndo?: () => () => boolean;
+  /** 지금 원고. 적용을 기다리는 채우기를 먼저 넣은 뒤에 읽는다. 없으면 `pages`를 쓴다. */
+  readonly readLatestPages?: () => readonly DialoguePageLike[];
   readonly onNavigateMatch?: (pageId: string, elementId: string) => void;
   readonly onSeedFromScript?: (result: SeededScriptCanvasResult) => void;
   readonly onCanvasReverseSync?: (result: CanvasReverseSyncDispatchResult) => void;
@@ -108,6 +110,7 @@ export function StudioStoryEditorFindReplace({
   onApplyPages,
   onNavigateMatch,
   captureExactUndo,
+  readLatestPages,
   onSeedFromScript,
   onCanvasReverseSync,
 }: StudioStoryEditorFindReplaceProps): ReactElement {
@@ -332,7 +335,7 @@ export function StudioStoryEditorFindReplace({
   }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
   const handleAutoStyleSlantGutter = useSlantGutterTool({
-    pages, scope, currentPageId, disabled, onStatus: setStatusMessage,
+    readPages: readLatestPages ?? (() => pages), scope, currentPageId, disabled, onStatus: setStatusMessage,
     onApply: (nextPages, replacedCount) => {
       captureUndo();
       onApplyPages(nextPages, { replacedCount });

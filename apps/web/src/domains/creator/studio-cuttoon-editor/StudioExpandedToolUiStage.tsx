@@ -185,11 +185,14 @@ export function StudioExpandedToolUiStage({
     onActivity(`${item.label} 항목을 4구역 드래그 브리지로 전송했어요.`);
   };
 
+  /** 화면을 다시 그리기 전에 확정된 편집까지 든 원고. */
+  const readCanvasPages = (): readonly PageState[] => liveCanvas?.readPages?.() ?? liveCanvas?.pages ?? [];
+
   const commitSeededPagesToCanvas = (
     incomingPages: StudioStoryEditorFindReplaceProps["pages"],
     summaryKo: string,
   ): boolean => {
-    const baseCanvasPages = liveCanvas?.pages ?? [];
+    const baseCanvasPages = readCanvasPages();
     const targetPageId = liveCanvas?.currentPageId ?? baseCanvasPages[0]?.id ?? "page-1";
     const mergedPages = mergeSeededDialoguePagesIntoLiveCanvasPages(
       baseCanvasPages,
@@ -407,9 +410,14 @@ export function StudioExpandedToolUiStage({
         pages: activeDialoguePages,
         currentPageId: activePageId,
         projectId: resolvedProjectId,
+        readLatestPages: () => {
+          liveCanvas?.settlePendingFill?.();
+          const latest = readCanvasPages();
+          return latest.length > 0 ? latest : activeDialoguePages;
+        },
         captureExactUndo: () => {
-          const snapshot = activeDialoguePages;
-          const canvasSnapshot = liveCanvas?.pages;
+          const canvasSnapshot = liveCanvas ? readCanvasPages() : undefined;
+          const snapshot = canvasSnapshot?.length ? canvasSnapshot : activeDialoguePages;
           return () => {
             const summaryKo = "직전 작업을 되돌렸어요.";
             if (canvasSnapshot && liveCanvas) {

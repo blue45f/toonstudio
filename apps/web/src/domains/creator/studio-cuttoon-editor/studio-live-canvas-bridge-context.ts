@@ -14,6 +14,8 @@ export interface StudioLiveCanvasBridgeValue {
   readonly pages: readonly PageState[];
   /** 렌더 사이에 확정된 편집까지 포함하는 정본 페이지 읽기. */
   readonly readPages?: () => readonly PageState[];
+  /** «적용»을 기다리는 채우기를 원고에 넣는다. 원고를 읽고 계획하기 전에 부르지 않으면 채운 색만 옛 자리에 남는다. */
+  readonly settlePendingFill?: () => void;
   readonly currentPageId: string;
   readonly commitPages: (
     nextPages: PageState[],
