@@ -7,10 +7,10 @@
  */
 import { studioClipTree } from "@toonstudio/contracts/studio-clip-run";
 
+import { isFrameFolderGroupName, possibleFrameFolderGroupNames } from "../comic/studio-frame-folder-name";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import { isStudioElementClipped, studioCompositePathOf } from "../layer/studio-clip-base";
 import { shouldApplyLayerMask } from "../layer/studio-layer-mask";
-import { formatFrameFolderGroupName } from "../studio-frame-folder";
 import { panelContainingBounds, type StudioElementBoundsRect } from "../workspace/element-geometry";
 import { mapStudioTailPoints, translateStudioElementBody, type StudioPagePoint } from "../workspace/element-translate";
 
@@ -118,14 +118,14 @@ const DRAWN_ROLES: ReadonlySet<string> = new Set(["storyboard", "rough", "linear
 const isGround = ({ blendMode = "normal", layerRole = "", fillReference }: CutRowElement): boolean =>
   ["normal", "source-over"].includes(blendMode) && !DRAWN_ROLES.has(layerRole) && !fillReference;
 
-/** 컷 폴더마다 그 컷. 컷과 폴더를 잇는 값은 없어 이름으로 찾고, 컷의 이름을 바꿨으면 폴더에 든 것이 가장 많이 놓인 컷으로 본다. */
+/** 컷 폴더마다 그 컷. 컷과 폴더를 잇는 값은 없어 이름으로 찾는다. 이름은 지을 때의 화면 언어라 두 언어를 모두 받고, 컷의 이름을 바꿨으면 폴더에 든 것이 가장 많이 놓인 컷으로 본다. */
 function readCutFolders(
   cuts: readonly CutRowElement[], elements: readonly CutRowElement[], groups: readonly LayerGroup[], cutOf: (element: CutRowElement) => string | null,
 ): ReadonlyMap<string, string> {
-  const folders = groups.filter(({ name }) => name.startsWith(formatFrameFolderGroupName("")));
+  const folders = groups.filter(({ name }) => isFrameFolderGroupName(name));
   return new Map(folders.flatMap(({ id: folder, name }) => {
     const held = elements.filter(({ groupId, type }) => groupId === folder && type !== "frame").flatMap((element) => cutOf(element) ?? []);
-    const named = cuts.filter((cut) => [cut.id, cut.name ?? ""].some((label) => label.trim() !== "" && formatFrameFolderGroupName(label) === name)).map(({ id }) => id);
+    const named = cuts.filter((cut) => [cut.id, cut.name ?? ""].some((label) => label.trim() !== "" && possibleFrameFolderGroupNames(label).includes(name))).map(({ id }) => id);
     const counted = (named.length > 0 ? named : [...new Set(held)]).map((cut) => ({ cut, count: held.filter((id) => id === cut).length })).sort((a, b) => b.count - a.count);
     const [first, second] = counted;
     // 두 컷의 것이 똑같이 들어 있으면 누구의 폴더인지 알 수 없다.

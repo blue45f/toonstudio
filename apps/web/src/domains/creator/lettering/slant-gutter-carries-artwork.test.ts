@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "../studio-cuttoon-editor/studio-seeded-canvas-pages-merge";
 
@@ -39,6 +41,8 @@ function moved(source: PageState, options?: AutoApplyPanelSlantAndGutterOptions)
 }
 const byId = <T extends El>(source: PageState, id: string) => source.elements.find((el) => el.id === id) as T;
 
+afterEach(() => useI18n.setState({ lang: "ko" }));
+
 describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
   it("그 안의 그림, 획, 스티커를 같은 만큼 옮긴다", () => {
     const sticker = { id: "sticker", type: "sticker", text: "★", x: 400, y: 1_000, fontSize: 40, rotation: 0 } as El;
@@ -67,6 +71,17 @@ describe("사선 컷·여백 리듬이 컷을 옮길 때", () => {
     expect(moved(page(elements, { groups }))).toMatchObject({ inside: -80, ink: -80, strayed: -80 });
     const hidden = page([image("hidden-art", 1_000, { height: 600 })]);
     expect(moved({ ...hidden, elements: hidden.elements.map((el) => (el.id === "cut-2" ? { ...el, hidden: true } : el)) })).toMatchObject({ "cut-2": -80, "hidden-art": -80 });
+  });
+
+  it("컷 폴더의 이름을 지은 언어와 화면의 언어가 달라도 같은 결과가 나온다", () => {
+    // 여백에 튀어나온 머리카락은 폴더로만 컷 2의 것임을 안다. 놓인 자리는 컷 3에 더 가깝다.
+    const hair = stroke("hair", 1_480, { points: [100, 1_480, 200, 1_500, 300, 1_540], groupId: "folder" }), face = stroke("face", 1_000, { groupId: "folder" });
+    for (const lang of ["ko", "en"] as const) {
+      useI18n.setState({ lang });
+      for (const name of ["컷 폴더 · 컷 2 · 심연 암전", "Cut folder · 컷 2 · 심연 암전", "컷 폴더 · 옛 이름", "Cut folder · Old name"]) {
+        expect(moved(page([hair, face], { groups: [{ id: "folder", name }] })), `${lang} ${name}`).toMatchObject({ "cut-2": -80, "cut-3": 40, hair: -80, face: -80 });
+      }
+    }
   });
 
   it("아래 그림에 클리핑한 것은 그 그림을 따른다", () => {
