@@ -37,17 +37,27 @@ export function elBounds(el: El): StudioElementBounds {
 }
 
 /**
- * 화면에 그려지는 상자. 직접 만든 윤곽의 말풍선은 대사 상자 밖으로도 그려지므로 그 점까지 품는다.
+ * 화면에 그려지는 상자. 돌리거나 기울인 요소는 그려진 모서리를, 직접 만든 윤곽의 말풍선은 대사 상자 밖으로 나간 점까지 품는다.
  * 어느 컷에 담겼는지는 지금처럼 `elBounds`로 정한다.
  */
 export function visibleElBounds(el: El): StudioElementBounds {
   const box = elBounds(el);
-  if (el.type !== "bubble" || (el.customShapePoints?.length ?? 0) < 6) return box;
-  let [left, top, right, bottom] = [0, 0, box.w, box.h];
-  el.customShapePoints!.forEach((value, index) => {
-    if (index % 2 === 0) [left, right] = [Math.min(left, value), Math.max(right, value)];
-    else [top, bottom] = [Math.min(top, value), Math.max(bottom, value)];
-  });
+  if (el.type === "draw") return box;
+  const outline = el.type === "bubble" && (el.customShapePoints?.length ?? 0) >= 6 ? el.customShapePoints! : [];
+  const { skewX = 0, skewY = 0 }: { readonly skewX?: number; readonly skewY?: number } = el.type === "image" ? el : {};
+  const turn = "rotation" in el && Number.isFinite(el.rotation) ? (Number(el.rotation) * Math.PI) / 180 : 0;
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const [xs, ys] = [outline.filter((_, index) => index % 2 === 0), outline.filter((_, index) => index % 2 === 1)];
+  const coversBox = outline.length > 0 && Math.min(...xs) <= 0 && Math.max(...xs) >= box.w && Math.min(...ys) <= 0 && Math.max(...ys) >= box.h;
+  // 윤곽이 품은 대사 상자는 그려지지 않는다. 돌리면 그 모서리가 윤곽 밖으로 나와 보이는 끝보다 넓게 잰다.
+  const local = coversBox ? outline : [0, 0, box.w, 0, box.w, box.h, 0, box.h, ...outline];
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let index = 0; index + 1 < local.length; index += 2) {
+    // 캔버스는 왼쪽 위 모서리를 잡고 기울인 다음 돌린다.
+    const [slantX, slantY] = [local[index]! + local[index + 1]! * skewX, local[index + 1]! + local[index]! * skewY];
+    const [x, y] = [slantX * cos - slantY * sin, slantX * sin + slantY * cos];
+    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+  }
   return { x: box.x + left, y: box.y + top, w: right - left, h: bottom - top };
 }
 

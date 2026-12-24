@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runStudioSaveElementAsEmeresLibraryItem } from "../cuttoon-edit/studio-host-project-save-export-helpers";
+import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 import { alignStudioSelection, type StudioAlignMode } from "./studio-align-selected";
 
 import type { BubbleEl, DrawEl, El, FrameEl } from "../studio-element-model";
@@ -53,6 +54,42 @@ describe("직접 만든 윤곽의 말풍선 정렬", () => {
     const cut = (id: string, x: number, width: number) => ({ id, type: "frame", x, y: 100, width, height: 300, stroke: "#111111", strokeWidth: 2 }) as unknown as FrameEl;
     const [, , moved] = align("right", [cut("near", 140, 160), cut("far", 300, 300), balloon()]);
     expect(Math.max(...drawn(moved!).filter((_, index) => index % 2 === 0))).toBe(300);
+  });
+});
+
+describe("돌리거나 기울인 요소의 정렬", () => {
+  const image = (extra: object = {}): El => ({ id: "image", type: "image", src: "data:image/png;base64,AA==", x: 300, y: 240, width: 200, height: 160, rotation: 0, ...extra }) as unknown as El;
+  const sticker: El = { id: "sticker", type: "sticker", emoji: "★", x: 300, y: 240, fontSize: 90, rotation: 0 } as unknown as El;
+  // 대사 상자의 모서리는 둥근 윤곽 밖에 있지만 그려지지 않는다. 돌린 채 상자로 재면 보이는 끝보다 넓다.
+  const oval = Array.from({ length: 36 }, (_, index) => (index / 36) * Math.PI * 2).flatMap((angle) => [100 + 100 * Math.cos(angle), 80 + 80 * Math.sin(angle)]);
+  const cases: readonly (readonly [string, El])[] = [
+    ["직접 그린 말풍선", { ...balloon(), x: 300, y: 240 }], ["둥글게 그린 말풍선", { ...balloon(), x: 300, y: 240, width: 200, height: 160, customShapePoints: oval } as El], ["기본 말풍선", { ...balloon(), x: 300, y: 240, customShapePoints: undefined } as El], ["이미지", image()],
+    ["기울인 이미지", image({ skewX: 0.3, skewY: -0.2 })], ["스티커", sticker],
+  ];
+
+  /** 캔버스가 실제로 그리는 네 끝. 요소를 돌리고 기울이는 일은 Konva에 맡긴다. */
+  function edges(element: El): Record<"left" | "right" | "top" | "bottom", number> {
+    const { x, y, rotation, skewX = 0, skewY = 0 } = element as unknown as { x: number; y: number; rotation: number; skewX?: number; skewY?: number };
+    const turn = new studioKonvaRuntime.Group({ x, y, rotation, skewX, skewY }).getTransform();
+    const [w, h] = "width" in element && "height" in element ? [element.width, element.height] : [90, 90];
+    // 직접 그린 테두리가 대사 상자를 품으면 상자는 그려지지 않는다.
+    const local = (element.type === "bubble" && element.customShapePoints) || [0, 0, w, 0, w, h, 0, h];
+    const spots = Array.from({ length: local.length / 2 }, (_, index) => turn.point({ x: local[index * 2]!, y: local[index * 2 + 1]! }));
+    const [xs, ys] = [spots.map((spot) => spot.x), spots.map((spot) => spot.y)];
+    return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  }
+
+  it.each(cases)("%s도 보이는 끝이 원고의 끝과 가운데에 맞는다", (_name, source) => {
+    for (const rotation of [0, 15, 45, 90, -120]) {
+      const element = { ...source, rotation } as El;
+      const at = (mode: StudioAlignMode) => edges(align(mode, [element])[0]!);
+      expect(at("left").left, `${rotation}도 왼쪽`).toBeCloseTo(0, 3);
+      expect(at("right").right, `${rotation}도 오른쪽`).toBeCloseTo(WIDTH, 3);
+      expect(at("top").top, `${rotation}도 위`).toBeCloseTo(0, 3);
+      expect(at("bottom").bottom, `${rotation}도 아래`).toBeCloseTo(HEIGHT, 3);
+      const [across, down] = [at("hcenter"), at("vcenter")];
+      expect([(across.left + across.right) / 2, (down.top + down.bottom) / 2]).toEqual([expect.closeTo(WIDTH / 2, 3), expect.closeTo(HEIGHT / 2, 3)]);
+    }
   });
 });
 
