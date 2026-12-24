@@ -1,14 +1,9 @@
-import { STUDIO_AUTHORING_READER_CAPABILITIES } from "@toonstudio/contracts/studio-authoring-reader";
-import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
-import { STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY } from "@toonstudio/contracts/studio-legacy-pigment-archive";
+import { STUDIO_READER_CAPABILITIES as READERS } from "./studio-bg3d-reader-capability";
 import { studioLiveFailure } from "./studio-live-ack";
 import { STUDIO_LIVE_ADAPTER_DISCOVERY_TIMEOUT_MS } from "./studio-live-gateway-constants";
 import type { StudioLiveGatewayHost } from "./studio-live-gateway-host";
 import type { StudioLiveSocket } from "./studio-live.protocol";
 
-/** 서버가 확인하는 읽기 기능. 배포한 순서대로 적는다. */
-const READERS: readonly string[] = [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY,
-  STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY, ...STUDIO_AUTHORING_READER_CAPABILITIES];
 const readsRoom = (room: string, capability: string): string => `${room}:reads:${capability}`;
 const lacksRoom = (room: string, capability: string): string => `${room}:lacks:${capability}`;
 

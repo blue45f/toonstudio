@@ -45,6 +45,7 @@ import {
   type CreatorChallengeSummary,
 } from "../../modules/creator/challenges";
 import { requireCreatorCommunitySchema } from "../../modules/creator/community-schema";
+import { STUDIO_READER_CAPABILITIES } from "../../modules/creator/studio-bg3d-reader-capability";
 import {
   getSeries as rawGetSeries,
   listSeries as rawListSeries,
@@ -296,6 +297,8 @@ export async function cancelScheduledCreatorPublication(
     status: "draft",
     doc: writeCreatorPublicationDirective(existing.doc, nextDirective),
     baseRevision: existing.revision,
+    // 저장된 원고에서 공개 지시만 바꾸므로 잃을 내용이 없다.
+    readerCapabilities: STUDIO_READER_CAPABILITIES,
   });
   return { workId, source: "legacy", state: "unpublished" };
 }
@@ -729,6 +732,8 @@ export async function promoteDueCreatorPublications(
             publishedDirective,
           ),
           status: "published",
+          // 저장된 원고에서 공개 지시만 바꾸므로 잃을 내용이 없다.
+          readerCapabilities: STUDIO_READER_CAPABILITIES,
         });
         workIds.push(candidate.id);
         if (candidate.seriesId) await touchSeries(candidate.seriesId);

@@ -155,6 +155,7 @@ apps/api/src/platform/adapters/private-object-storage/community-attachments/comm
 apps/api/src/platform/federated-data-plane/federated-data-plane-routing.test.ts
 apps/api/src/platform/federated-data-plane/federated-data-plane.module.test.ts
 apps/api/src/runtime/runtime-boundary.test.ts
+apps/api/src/server/creator/publication-schedule.test.ts
 apps/api/src/server/creator/work-creation-document.test.ts
 apps/api/src/session-middleware.test.ts
 apps/brush-lab/src/boundary.test.ts

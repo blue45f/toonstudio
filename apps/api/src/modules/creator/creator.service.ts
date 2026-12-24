@@ -366,7 +366,7 @@ export class CreatorService {
           resolved.plan,
         );
         work = await updateWork(userId, staged.id, {
-          ...mediaPatch,
+          ...mediaPatch, readerCapabilities: body.readerCapabilities,
           baseRevision: staged.revision,
           ...(body.status !== undefined ? { status: body.status } : {}),
         });
