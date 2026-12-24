@@ -18,9 +18,9 @@ describe("Studio VRM poser accessibility boundary", () => {
     expect(poserSource).toContain('aria-label={t("studio.vrmPoseLibrary.search")}');
     expect(poserSource).toContain('aria-label="저장할 3D 캐릭터 상태 이름"');
     expect(poserSource).toContain('aria-label={`${action.label} 표정 강도`}');
-    expect(poserSource).toContain('aria-label={`${label} 앞뒤 회전`}');
-    expect(poserSource).toContain('aria-label={`${label} 뒤틀기 회전`}');
-    expect(poserSource).toContain('aria-label={`${label} 안팎 회전`}');
+    expect(poserSource).toContain('aria-label={t("studio.vrmJoint.fine.bendLabel", { joint })}');
+    expect(poserSource).toContain('aria-label={t("studio.vrmJoint.fine.twistLabel", { joint })}');
+    expect(poserSource).toContain('aria-label={t("studio.vrmJoint.fine.sideLabel", { joint })}');
     expect(poserSource).toContain('aria-label={`${entry.label} 의상 색상`}');
     expect(poserSource).toContain("aria-label={row.label}");
   });

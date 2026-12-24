@@ -26,9 +26,11 @@ export const STUDIO_VRM_POSER_IMPLEMENTATION_FILES = [
   "./StudioVrmPoserViewport.tsx",
   "./StudioVrmViewportPropAttachments.tsx",
   "./StudioVrmPoserPanelBodyA.tsx",
+  "./StudioVrmJointHandleCard.tsx",
   "./StudioVrmPoseLibrarySection.tsx",
   "./StudioVrmPoserPanelBodyB.tsx",
   "./StudioVrmWebtoonPoseSection.tsx",
+  "./StudioVrmJointFineTuneSection.tsx",
   "./StudioVrmPoserPanelBodyC.tsx",
   "./StudioVrmPoserPanelBodyD.tsx",
 ] as const;

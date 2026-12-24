@@ -26,9 +26,8 @@ import {
 } from "./studio-vrm-ik-constraints";
 import {
   CHARACTER_PANEL_SECTIONS,
-  STUDIO_VRM_IK_AXIS_LOCKS,
-  STUDIO_VRM_IK_DRAG_MODES,
 } from "./studio-vrm-poser-catalogs";
+import { useStudioVrmPoserFrameText } from "./studio-vrm-poser-frame-i18n";
 import {
   cx,
   getExpressionCategory,
@@ -55,6 +54,7 @@ import {
 import {
   StudioVrmPhotoPoseScanner,
 } from "./StudioVrmPhotoPoseScanner";
+import { StudioVrmJointHandleCard } from "./StudioVrmJointHandleCard";
 import { StudioVrmPoseLibrarySection } from "./StudioVrmPoseLibrarySection";
 import {
   StudioVrmPoseMaterialPanel,
@@ -82,6 +82,7 @@ import type {
 import { reducedMotion } from "@/shared/hooks/use-in-view";
 
 export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
+  const frame = useStudioVrmPoserFrameText();
   const {
     status,
     vrm,
@@ -123,16 +124,8 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
     setPoseBucket,
     recentPoseState,
     recentCharacterState,
-    jointHandlesVisible,
-    setJointHandlesVisible,
     selectedIkPole,
     setSelectedIkPole,
-    ikHandleDragMode,
-    setIkHandleDragMode,
-    ikHandleAxisLock,
-    setIkHandleAxisLock,
-    jointHandleInteracting,
-    jointHandleStatus,
     setJointHandleStatus,
     canUndo,
     canRedo,
@@ -553,7 +546,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                     <UserRound size={15} className="text-accent" aria-hidden />
-                    포즈
+                    {frame.text("poseTitle")}
                   </h3>
                   <div className="flex flex-wrap justify-end gap-1.5">
                     <button
@@ -561,11 +554,11 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       disabled={!vrm}
                       onClick={() => handleMirrorPose("all")}
                       className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
-                      title="현재 포즈를 좌우로 반전"
+                      title={frame.text("mirrorHint")}
                     >
-                      <FlipHorizontal2 size={11} aria-hidden /> 반전
+                      <FlipHorizontal2 size={11} aria-hidden /> {frame.text("mirror")}
                     </button>
-                    <StudioVrmPoseSave key={activeModelId} count={savedPoses.length} label="저장"
+                    <StudioVrmPoseSave key={activeModelId} count={savedPoses.length} label={frame.text("save")}
                       disabled={!vrm || vrmCreativeReadOnly || poseMaterialRuntimeDisabled || status !== "ready" || vrmCreativePersistenceStatus === "saving"}
                       onSave={handleSavePose} />
                   </div>
@@ -574,107 +567,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                 <StudioVrmPoseClipboard key={activeModelId} disabled={poseMaterialRuntimeDisabled || status !== "ready"}
                   onCopy={handleCopyPose} onPaste={handlePastePose} />
 
-                <div className="mb-3 rounded-xl border border-accent/25 bg-accent-soft/20 p-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-fg">직접 관절 조작 · 손발 IK</p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                        원형 관절은 끌어서 직접 회전하고, 손·발 마름모는 IK 위치, 주황색 P는 굽힘 방향을 조절해요. 우클릭·길게 누르기로 잠글 수 있어요.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      aria-pressed={jointHandlesVisible}
-                      disabled={!vrm}
-                      onClick={() => {
-                        setJointHandlesVisible((visible: boolean) => !visible);
-                        setJointHandleStatus("");
-                      }}
-                      className={cx(
-                        "min-h-11 min-w-11 shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors disabled:opacity-45",
-                        jointHandlesVisible
-                          ? "border-accent/60 bg-accent-soft text-accent"
-                          : "border-line bg-card text-fg-2 hover:bg-raised",
-                      )}
-                    >
-                      {jointHandlesVisible ? "핸들 켜짐" : "핸들 꺼짐"}
-                    </button>
-                  </div>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    <div>
-                      <p className="mb-1 text-xs font-bold text-fg-3">이동 방식</p>
-                      <div
-                        className="flex max-w-full gap-1 overflow-x-auto"
-                        role="group"
-                        aria-label="IK 핸들 이동 방식"
-                      >
-                        {STUDIO_VRM_IK_DRAG_MODES.map((mode) => (
-                          <button
-                            key={mode.id}
-                            type="button"
-                            aria-pressed={ikHandleDragMode === mode.id}
-                            disabled={!vrm || jointHandleInteracting}
-                            title={mode.description}
-                            onClick={() => {
-                              cancelJointIkTransaction();
-                              setIkHandleDragMode(mode.id);
-                              setJointHandleStatus(mode.id === "depth" ? frozenStatus4Text("studio.frozenStatus4.vrmA.ikDepthMode", "깊이 이동 · 위로 끌면 멀리, 아래로 끌면 가까이 이동해요.") : frozenStatus4Text("studio.frozenStatus4.vrmA.ikScreenMode", "화면 이동 · 현재 화면과 나란한 평면에서 움직여요."));
-                            }}
-                            className={cx(
-                              "min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-xs font-bold transition-colors disabled:opacity-45",
-                              ikHandleDragMode === mode.id
-                                ? "border-accent/60 bg-accent-soft text-accent"
-                                : "border-line bg-card text-fg-2 hover:bg-raised",
-                            )}
-                          >
-                            {mode.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="mb-1 text-xs font-bold text-fg-3">축 제한</p>
-                      <div
-                        className="flex max-w-full gap-1 overflow-x-auto"
-                        role="group"
-                        aria-label="관절·IK 축 제한"
-                      >
-                        {STUDIO_VRM_IK_AXIS_LOCKS.map((axis) => (
-                          <button
-                            key={axis.id}
-                            type="button"
-                            aria-pressed={ikHandleAxisLock === axis.id}
-                            disabled={!vrm || jointHandleInteracting}
-                            title={axis.description}
-                            onClick={() => {
-                              cancelJointIkTransaction();
-                              setIkHandleAxisLock(axis.id);
-                              setJointHandleStatus(frozenStatus4Text("studio.frozenStatus4.vrmA.axisModeStatus", { mode: axis.description }, "관절 회전은 로컬 축, 손·발 IK는 장면 축 기준의 {mode} 모드예요."));
-                            }}
-                            className={cx(
-                              "min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-xs font-bold transition-colors disabled:opacity-45",
-                              ikHandleAxisLock === axis.id
-                                ? "border-accent/60 bg-accent-soft text-accent"
-                                : "border-line bg-card text-fg-2 hover:bg-raised",
-                            )}
-                          >
-                            {axis.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  {webcamActive || idleAnimation ? (
-                    <p className="mt-1.5 text-xs text-warn" role="status">
-                      {frozenStatus4Text("studio.frozenStatus4.vrmA.trackingBlocksHandles", "실시간 추적 또는 대기 애니메이션을 끄면 관절 핸들을 편집할 수 있어요.")}
-                    </p>
-                  ) : null}
-                  {jointHandleStatus ? (
-                    <p className="mt-1.5 text-xs leading-relaxed text-fg-2" role="status" aria-live="polite">
-                      {jointHandleStatus}
-                    </p>
-                  ) : null}
-                </div>
+                <StudioVrmJointHandleCard h={h} />
 
                 <StudioVrmRigAssistPanel
                   disabled={!vrm || webcamActive || idleAnimation || isCapturing || persistentIkReconciling}
@@ -742,7 +635,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                     onChange={(e) => setPreserveExpression(e.target.checked)}
                     className="size-3.5 accent-accent cursor-pointer"
                   />
-                  <span className="font-medium">포즈 적용 시 캐릭터 표정 유지</span>
+                  <span className="font-medium">{frame.text("keepExpression")}</span>
                 </label>
 
                 <StudioVrmPhotoPoseScanner

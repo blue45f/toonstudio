@@ -1187,6 +1187,7 @@ apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.placement.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmJointLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmMotionClipLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmPoseBoneOverlay.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmPoseLibraryLabels.test.tsx
@@ -1227,6 +1228,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-history.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-solver-limbs.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-poser-frame-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-retarget.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts

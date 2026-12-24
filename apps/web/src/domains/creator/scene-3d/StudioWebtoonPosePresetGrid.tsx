@@ -136,7 +136,7 @@ function PresetCard({
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
       >
         <StudioWebtoonPoseSilhouette preset={preset} label={t("studio.webtoonPoseGrid.silhouette", { name })} />
-        <span className="mt-1 block truncate text-xs font-bold text-fg" title={fullName}>
+        <span className="mt-1 line-clamp-2 text-xs font-bold text-fg" title={fullName}>
           {name}
         </span>
         <span className="block text-xs text-fg-3">

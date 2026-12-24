@@ -15,32 +15,11 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import * as THREE from "three";
 import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 
-import {
-  POSER_FINGER_BONES,
-} from "../studio-pose-presets";
-
-import {
-  getStudioVrmJointLimit,
-} from "./studio-vrm-joint-limits";
-import {
-  BONE_CATEGORIES,
-  BONE_LABELS,
-  COSTUME_PRESETS,
-} from "./studio-vrm-poser-catalogs";
-import {
-  cx,
-  findPoseById,
-  resolveStudioVrmJointHandleBone,
-} from "./studio-vrm-poser-helpers";
-import {
-  applyVrmCustomColors,
-  getPoseBoneRotation,
-  ZERO_ROTATION,
-} from "./studio-vrm-poser-utils";
-import { restingStudioVrmAuthoredFinger } from "./studio-vrm-rendered-fingers";
+import { COSTUME_PRESETS } from "./studio-vrm-poser-catalogs";
+import { cx } from "./studio-vrm-poser-helpers";
+import { applyVrmCustomColors } from "./studio-vrm-poser-utils";
 import {
   WARDROBE_SLOTS,
   WARDROBE_SLOT_LABELS,
@@ -56,17 +35,15 @@ import {
   VrmColorControl,
 } from "./StudioVrmColorControl";
 import { DEFAULT_VRM_CUSTOM_COLORS } from "./StudioVrmPoserTypes";
+import { StudioVrmJointFineTuneSection } from "./StudioVrmJointFineTuneSection";
 import { StudioVrmWebtoonPoseSection } from "./StudioVrmWebtoonPoseSection";
-import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import {
   StudioVrmCostumePresetVisual,
   StudioVrmWardrobeItemVisual,
   StudioVrmWardrobeSetVisual,
 } from "./StudioVrmCatalogVisual";
 
-import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
-import type { CustomPose } from "./StudioVrmPoserTypes";
 import type { SharedAssetCatalogItem } from "@/platform/creator-client";
 import type {
   VRM,
@@ -80,31 +57,12 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
     vrm,
     activePoseId,
     setActivePoseId,
-    customBones,
-    setCustomBones,
-    customYOffset,
-    activeCategory,
-    setActiveCategory,
-    jointLimitsEnabled,
-    setJointLimitsEnabled,
-    lockedPoseBones,
-    showPoseBoneOverlay,
-    setShowPoseBoneOverlay,
-    selectedViewportPoseBone,
-    setSelectedViewportPoseBone,
-    viewportHandIkEnabled,
-    setViewportHandIkEnabled,
-    setIsViewportHandIkDragging,
     mannequinMode,
     setMannequinMode,
-    selectedJointHandle,
-    setSelectedJointHandle,
     isCapturing,
     isThumbnailCapturing,
     bodyScale,
     setBodyScale,
-    fingerEdits,
-    setFingerEdits,
     customColors,
     setCustomColors,
     isSharingPose,
@@ -115,7 +73,6 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
     sharedPoseNextOffset,
     sharedPoseHasMore,
     sharedPoseSelectionAssetId,
-    savedPoses,
     wardrobeState,
     wardrobeSurfaceReceipts,
     wardrobeAutoHide,
@@ -124,24 +81,13 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
     idleAnimation,
     webcamActive,
     vrmRef,
-    manualPoseDetailsRef,
     persistentIkReconciling,
     loadMoreSharedPoses,
     handleSelectSharedPose,
     handleDeleteSharedPose,
-    handleBakeCurrentPoseForManualEditing,
     hideOnTab,
     hideOnCharacterSection,
     handleSharePoseToServer,
-    handleResetActivePose,
-    handleMirrorPose,
-    handleStraightenUpperBody,
-    handleNaturalizePose,
-    handleGroundAndBalancePose,
-    jointHandleStatus,
-    togglePoseBoneLock,
-    handleBoneRotationChange,
-    handleYOffsetChange,
     equipWardrobeItem,
     updateWardrobeEquip,
     equipWardrobeSetById,
@@ -679,325 +625,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 </button>
               </section>
 
-              <details ref={manualPoseDetailsRef} hidden={hideOnTab("pose")} className="group rounded-xl border border-line bg-card/45 p-3">
-                <summary className="mb-2.5 flex cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden">
-                  <Sliders size={14} className="text-accent" aria-hidden />
-                  관절 미세 조정 (Manual Pose)
-                  <ChevronDown size={13} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-
-                <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-line/55 bg-panel/40 p-2">
-                  <p className="text-xs leading-relaxed text-fg-3">
-                    방향 기반 프리셋을 현재 보이는 회전값으로 변환하면 슬라이더와 관절 핸들이 정확히 이어져요.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={!vrm || webcamActive || idleAnimation || isCapturing}
-                    onClick={handleBakeCurrentPoseForManualEditing}
-                    className="shrink-0 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
-                  >
-                    현재 자세 동기화
-                  </button>
-                </div>
-                
-                <div className="mb-3 grid gap-2 rounded-lg border border-line/60 bg-panel/35 p-2.5">
-                  <label className="flex cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
-                    <span>
-                      관절 안전 범위
-                      <span className="ml-1 font-normal text-fg-3">과회전 방지 · 필요 시 해제</span>
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={jointLimitsEnabled}
-                      onChange={(event) => setJointLimitsEnabled(event.target.checked)}
-                      className="size-3.5 accent-accent"
-                    />
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
-                    <span>
-                      3D 관절 점 선택
-                      <span className="ml-1 font-normal text-fg-3">뷰포트에서 관절을 눌러 바로 찾기</span>
-                    </span>
-                    <input
-                      type="checkbox"
-                      disabled={!vrm || webcamActive}
-                      checked={showPoseBoneOverlay}
-                      onChange={(event) => {
-                        setShowPoseBoneOverlay(event.target.checked);
-                        if (!event.target.checked) {
-                          setViewportHandIkEnabled(false);
-                          setIsViewportHandIkDragging(false);
-                        }
-                      }}
-                      className="size-3.5 accent-accent"
-                    />
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
-                    <span>
-                      손목 IK 드래그
-                      <span className="ml-1 font-normal text-fg-3">초록 손목 점을 화면 평면에서 이동</span>
-                    </span>
-                    <input
-                      type="checkbox"
-                      disabled={!vrm || webcamActive}
-                      checked={viewportHandIkEnabled}
-                      onChange={(event) => {
-                        setViewportHandIkEnabled(event.target.checked);
-                        if (event.target.checked) setShowPoseBoneOverlay(true);
-                        else setIsViewportHandIkDragging(false);
-                      }}
-                      className="size-3.5 accent-accent"
-                    />
-                  </label>
-                  {showPoseBoneOverlay ? (
-                    <p className="text-xs leading-relaxed text-fg-3">
-                      파랑은 선택, 초록 손목은 IK 드래그, 주황은 잠금, 강조색은 현재 선택이에요. 관절 점은 최종 PNG에 포함되지 않아요.
-                    </p>
-                  ) : null}
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      disabled={!vrm || webcamActive || idleAnimation || isCapturing || persistentIkReconciling}
-                      onClick={handleNaturalizePose}
-                      title="현재 보이는 자세를 유지하면서 척추, 어깨, 손목의 과도한 꺾임만 완화해요."
-                      className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-accent/50 bg-accent-soft px-2 py-1.5 text-xs font-bold text-accent hover:bg-accent/15 disabled:opacity-45"
-                    >
-                      <Compass className="size-3.5" aria-hidden />
-                      포즈 자연스럽게
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!vrm || webcamActive || idleAnimation || isCapturing || persistentIkReconciling}
-                      onClick={handleGroundAndBalancePose}
-                      title="양발 바닥 높이를 맞추고 상체 무게중심을 두 발의 지지 영역 안쪽으로 보정해요."
-                      className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 py-1.5 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
-                    >
-                      <PersonStanding className="size-3.5" aria-hidden />
-                      발 접지·균형 맞춤
-                    </button>
-                    {/* 같은 말을 관절 핸들 카드가 소리로 읽지만 그 카드는 화면 밖이다. 누른 자리에서 눈으로도 보게 한다. */}
-                    {jointHandleStatus ? (
-                      <p className="col-span-2 px-1 text-xs leading-relaxed text-fg-2" aria-hidden="true">{jointHandleStatus}</p>
-                    ) : null}
-                    <button
-                      type="button"
-                      disabled={!vrm}
-                      onClick={() => handleMirrorPose("arms")}
-                      className="rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
-                    >
-                      팔만 반전
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!vrm}
-                      onClick={() => handleMirrorPose("legs")}
-                      className="rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
-                    >
-                      다리만 반전
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!vrm}
-                      onClick={handleStraightenUpperBody}
-                      className="col-span-2 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
-                    >
-                      상체·목 펴기
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mb-3 flex flex-wrap gap-1">
-                  {BONE_CATEGORIES.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      className={cx(
-                        "rounded-lg border px-2 py-1 text-xs font-bold transition-colors",
-                        activeCategory === cat.id
-                          ? "border-accent/60 bg-accent-soft text-accent"
-                          : "border-line bg-card text-fg-2 hover:bg-raised"
-                      )}
-                      onClick={() => setActiveCategory(cat.id)}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="space-y-3.5">
-                  {(() => {
-                    const cat = BONE_CATEGORIES.find((c) => c.id === activeCategory);
-                    if (!cat) return null;
-                    const modelFacesBack = vrmBonesFaceBack(vrm);
-                    return cat.bones.map((boneName) => {
-                      const label = BONE_LABELS[boneName] || boneName;
-                      const isFinger = POSER_FINGER_BONES.includes(boneName);
-                      const rot = isFinger
-                        ? fingerEdits[boneName] ?? (vrm ? restingStudioVrmAuthoredFinger(vrm, boneName) : ZERO_ROTATION)
-                        : getPoseBoneRotation(customBones[boneName]);
-                      const [xRad, yRad, zRad] = rot as [number, number, number];
-                      const xDeg = Math.round(THREE.MathUtils.radToDeg(xRad));
-                      const yDeg = Math.round(THREE.MathUtils.radToDeg(yRad));
-                      const zDeg = Math.round(THREE.MathUtils.radToDeg(zRad));
-                      const locked = lockedPoseBones.includes(boneName);
-                      const jointLimit = getStudioVrmJointLimit(boneName, { modelFacesBack });
-                      const axisBounds = jointLimitsEnabled
-                        ? [jointLimit.x, jointLimit.y, jointLimit.z].map((axis) => ({
-                            min: Math.ceil(THREE.MathUtils.radToDeg(axis.hardMin)),
-                            max: Math.floor(THREE.MathUtils.radToDeg(axis.hardMax)),
-                          }))
-                        : [0, 1, 2].map(() => ({ min: -180, max: 180 }));
-
-                      return (
-                        <div
-                          key={boneName}
-                          id={`vrm-manual-bone-${boneName}`}
-                          data-vrm-pose-bone={boneName}
-                          className={cx(
-                            "rounded-lg border bg-panel/40 p-2.5 transition-colors",
-                            selectedViewportPoseBone === boneName || selectedJointHandle === boneName
-                              ? "border-accent/70 ring-1 ring-accent/25"
-                              : "border-line/60",
-                          )}
-                        >
-                          <div className="mb-1.5 flex items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              className="text-left text-xs font-bold text-fg-2 hover:text-accent"
-                              onClick={() => setSelectedViewportPoseBone(boneName)}
-                            >
-                              {label}
-                            </button>
-                            <span className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                className="text-xs text-fg-3 hover:text-accent"
-                                disabled={!vrm}
-                                aria-pressed={locked}
-                                onClick={() => togglePoseBoneLock(boneName)}
-                              >
-                                {locked ? "잠금 해제" : "잠금"}
-                              </button>
-                              <button
-                                type="button"
-                                className="text-xs text-accent hover:underline animate-fade-in"
-                                disabled={!vrm || locked}
-                                onClick={() => {
-                                  if (isFinger) {
-                                    setFingerEdits((prev: FingerRotationMap) => {
-                                      const next = { ...prev };
-                                      delete next[boneName];
-                                      return next;
-                                    });
-                                  } else {
-                                    setCustomBones((prev: PoseBoneMap) => {
-                                      return { ...prev, [boneName]: { rotation: ZERO_ROTATION } };
-                                    });
-                                  }
-                                }}
-                              >
-                                초기화
-                              </button>
-                            </span>
-                          </div>
-                          
-                          <div className="flex items-center gap-2 text-xs text-fg-3">
-                            <span className="w-8 shrink-0">앞/뒤:</span>
-                            <input
-                              type="range"
-                              min={axisBounds[0].min}
-                              max={axisBounds[0].max}
-                              value={xDeg}
-                              disabled={!vrm || locked}
-                              aria-label={`${label} 앞뒤 회전`}
-                              className="h-2 flex-1 accent-accent"
-                              onFocus={() => {
-                                const handleBone = resolveStudioVrmJointHandleBone(boneName);
-                                if (handleBone) setSelectedJointHandle(handleBone);
-                              }}
-                              onChange={(e) => handleBoneRotationChange(boneName, 0, Number(e.target.value))}
-                            />
-                            <span className="w-8 text-right numeral">{xDeg}°</span>
-                          </div>
-
-                          <div className="mt-1.5 flex items-center gap-2 text-xs text-fg-3">
-                            <span className="w-8 shrink-0">뒤틀기:</span>
-                            <input
-                              type="range"
-                              min={axisBounds[1].min}
-                              max={axisBounds[1].max}
-                              value={yDeg}
-                              disabled={!vrm || locked}
-                              aria-label={`${label} 뒤틀기 회전`}
-                              className="h-2 flex-1 accent-accent"
-                              onFocus={() => {
-                                const handleBone = resolveStudioVrmJointHandleBone(boneName);
-                                if (handleBone) setSelectedJointHandle(handleBone);
-                              }}
-                              onChange={(e) => handleBoneRotationChange(boneName, 1, Number(e.target.value))}
-                            />
-                            <span className="w-8 text-right numeral">{yDeg}°</span>
-                          </div>
-
-                          <div className="mt-1.5 flex items-center gap-2 text-xs text-fg-3">
-                            <span className="w-8 shrink-0">안/밖:</span>
-                            <input
-                              type="range"
-                              min={axisBounds[2].min}
-                              max={axisBounds[2].max}
-                              value={zDeg}
-                              disabled={!vrm || locked}
-                              aria-label={`${label} 안팎 회전`}
-                              className="h-2 flex-1 accent-accent"
-                              onFocus={() => {
-                                const handleBone = resolveStudioVrmJointHandleBone(boneName);
-                                if (handleBone) setSelectedJointHandle(handleBone);
-                              }}
-                              onChange={(e) => handleBoneRotationChange(boneName, 2, Number(e.target.value))}
-                            />
-                            <span className="w-8 text-right numeral">{zDeg}°</span>
-                          </div>
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-                
-                <div className="mt-4 border-t border-line/60 pt-3">
-                  <label className="block">
-                    <span className="flex items-center justify-between text-xs font-semibold text-fg-2">
-                      <span>캐릭터 높이 조정 (Y-Offset)</span>
-                      <span className="numeral text-fg-3">{customYOffset.toFixed(2)}m</span>
-                    </span>
-                    <input
-                      type="range"
-                      min="-1.20"
-                      max="0.60"
-                      step="0.01"
-                      aria-label="캐릭터 높이 조정 (Y-Offset)"
-                      value={customYOffset}
-                      disabled={!vrm}
-                      className="mt-2 w-full accent-accent"
-                      onChange={(e) => handleYOffsetChange(Number(e.target.value))}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="mt-3 w-full rounded-lg border border-line bg-card py-1.5 text-xs text-fg hover:bg-raised disabled:opacity-45"
-                    disabled={
-                      !vrm ||
-                      (activePoseId.startsWith("custom-")
-                        ? !savedPoses.some((pose: CustomPose) => pose.id === activePoseId)
-                        : findPoseById(activePoseId) === null)
-                    }
-                    onClick={handleResetActivePose}
-                  >
-                    {activePoseId.startsWith("pose-material:")
-                      ? "범용 소재 목록에서 다시 적용"
-                      : "현재 프리셋 포즈로 재설정"}
-                  </button>
-                </div>
-              </details>
+              <StudioVrmJointFineTuneSection h={h} />
               </>
   );
 }

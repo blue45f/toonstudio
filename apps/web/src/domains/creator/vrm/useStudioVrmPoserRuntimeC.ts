@@ -26,6 +26,7 @@ import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import {
   cloneStudioVrmPoseTranslations,
 } from "./studio-vrm-pose-translations";
+import { jointStatusText } from "./studio-vrm-joint-status-i18n";
 import type {
   CharacterPanelSection,
   PanelTab,
@@ -374,7 +375,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
       if (heightBefore !== null) setCustomYOffset(customYOffset + (heightOnFloor() - heightBefore));
       setAvatarForgeState(nextState);
       setPersistentIkReconciling(false);
-      setJointHandleStatus("새 체형에 맞춰 관절, 의상, 소품 기준을 다시 계산했어요.");
+      setJointHandleStatus(jointStatusText("bodyRebuilt"));
       setError("");
       return;
     }
