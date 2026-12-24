@@ -195,3 +195,11 @@ describe("시작 경로 순수 코어는 퍼지 검색 엔진을 끌어오지 �
     expect(staticValueSpecifiers(registry)).not.toContain("./StudioDialogueBatchPanel");
   });
 });
+
+describe("그리기 연습 막대는 연습할 때만 불러온다", () => {
+  it("캔버스 화면은 막대를 정적으로 import하지 않는다", () => {
+    const column = parse("studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx");
+    expect(staticValueSpecifiers(column)).not.toContain("../StudioDrawingPracticeBar");
+    expect(dynamicImportSpecifiers(column)).toContain("../StudioDrawingPracticeBar");
+  });
+});

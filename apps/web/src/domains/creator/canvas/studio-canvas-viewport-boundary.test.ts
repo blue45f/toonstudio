@@ -108,6 +108,7 @@ const OPTIONAL_VIEWPORT_SURFACES = [
   "../layer/StudioLayerMaskOverlay",
   "../StudioMasterPagePanel",
   "../StudioPanelSplitTool",
+  "./StudioPrintFrameLayer",
   "../StudioPuppetWarpOverlay",
   "../StudioQuickMaskOverlay",
   "../StudioShortcutsHelp",
