@@ -125,8 +125,8 @@ export const LETTERING_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       maturity: "current",
       title: { ko: "한글 불리언 말풍선 · 금칙처리(Kinsoku) · 세로쓰기 · 루비", en: "Korean Boolean Balloons, Kinsoku, Vertical Text & Ruby" },
       detail: {
-        ko: "말풍선 합치기·꼬리 제어, 어절·금칙 줄바꿈, 세로쓰기, 루비 표기와 엔벨로프 SFX 왜곡 엔진이 스튜디오에 구현돼 있습니다.",
-        en: "Ships live boolean balloon merging, Kinsoku line-breaking, vertical layout, ruby annotations and envelope SFX warp.",
+        ko: "말풍선 합치기·꼬리 제어, 어절·금칙 줄바꿈, 세로쓰기, 루비 표기와 아치·물결·원을 따라 흐르는 효과음 글자가 스튜디오에 구현돼 있습니다.",
+        en: "Ships live boolean balloon merging, Kinsoku line-breaking, vertical layout, ruby annotations and SFX text along an arc, wave or circle.",
       },
     },
     {
@@ -187,13 +187,13 @@ export const LETTERING_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "insight-sfx-legibility",
       sourceService: "Adobe Photoshop · Procreate",
-      title: { ko: "엔벨로프 SFX 왜곡과 모바일 가독성 대비 진단", en: "Envelope SFX Distortion & Mobile Legibility Diagnostics" },
+      title: { ko: "곡선을 따라 흐르는 효과음과 모바일 가독성 대비 진단", en: "SFX Text on a Curve & Mobile Legibility Diagnostics" },
       takeaway: {
-        ko: "비파괴 엔벨로프 텍스트 왜곡으로 효과음을 편집하고, 배경 위 대사의 모바일 명도 대비를 자동 점검합니다.",
-        en: "Provides non-destructive envelope distortion for SFX alongside automated mobile contrast verification.",
+        ko: "효과음 글자를 아치·물결·원 모양으로 흘려 놓은 뒤에도 글자를 고칠 수 있고, 배경 위 대사의 모바일 명도 대비를 자동 점검합니다. 글자 모양 자체를 휘고 비트는 편집은 아직 없습니다.",
+        en: "SFX text stays editable while it follows an arc, wave or circle, and mobile contrast is checked automatically. Warping the letter shapes themselves is not available yet.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/lettering/studio-envelope-distort.ts",
+        "apps/web/src/domains/creator/lettering/studio-text-path.ts",
         "apps/web/src/domains/creator/lettering/studio-bubble-legibility-contrast.ts",
       ],
     },
