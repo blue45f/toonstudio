@@ -15,7 +15,6 @@ import type { DesignPlatformStyleShufflePack } from "../design-platform/design-p
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
-import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 
 const LazySeriesSceneAssetReusePanel = lazy(async () => {
@@ -73,7 +72,7 @@ function cloneKit(kit: StudioSeriesKit): StudioSeriesKit {
   };
 }
 
-/** Edit the one project-wide visual and output contract used by drawing, design and export. */
+/** 작품의 색, 글자, 말풍선, 출력 기준을 이 기기에 적어 두는 칸. 편집기는 이 값을 읽지 않는다. */
 export function StudioSeriesKitPanel({
   projectId,
   locale: _locale,
@@ -161,7 +160,7 @@ export function StudioSeriesKitPanel({
       });
       setSaved(next);
       setKit(cloneKit(next));
-      setMessage(bt(resolveJosa`버전 ${next.version}(으)로 저장했어요.`, `Saved as version ${next.version}.`));
+      setMessage(bt("저장했어요. 이 기기에만 남아요.", "Saved. It stays on this device only."));
       setStorageError(null);
     } catch {
       setStorageError(bt("Series Kit 저장에 실패했어요. 변경 내용은 화면에 남아 있어요.", "Series Kit could not be saved. Your edits remain on screen."));
@@ -213,23 +212,20 @@ export function StudioSeriesKitPanel({
             <Palette size={14} aria-hidden="true" /> SERIES KIT
           </p>
           <h2 id="series-kit-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
-            {bt("작품 전체의 스타일을 한곳에서", "One style system for the whole project")}
+            {bt("작품 스타일을 적어 두는 곳", "Write down this project's style")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("대사·내레이션·말풍선·표지·홍보물과 출력 기본값을 함께 관리해요. 저장할 때마다 새 버전이 만들어져 이전 원고가 갑자기 바뀌지 않아요.", "Manage dialogue, narration, balloons, covers, promotion and export defaults together. Every save creates a new version so existing documents do not change unexpectedly.")}
+            {bt("작품에서 쓰는 색, 글꼴, 말풍선, 출력 기준을 적어 두고 작업할 때 보고 맞춰요. 편집기에 저절로 적용되지는 않아요. 저장하면 앞서 적은 값은 남지 않아요.", "Keep the colors, fonts, balloons and export settings of this project here and check them while you work. They are not applied in the editor. Saving replaces what was here before.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex min-h-9 items-center rounded-full border border-line bg-panel px-3 text-xs font-bold text-fg-2">
-            {bt(`저장된 버전 ${saved.version}`, `Saved version ${saved.version}`)}
-          </span>
           <button type="button" onClick={restore} disabled={!changed} className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}>
             <RotateCcw size={14} aria-hidden="true" />
             {bt("되돌리기", "Restore")}
           </button>
           <button type="button" onClick={save} disabled={!changed || blocking.length > 0} className={buttonClass({ size: "sm", className: "gap-1.5" })}>
             <Save size={14} aria-hidden="true" />
-            {bt("새 버전 저장", "Save new version")}
+            {bt("저장", "Save")}
           </button>
         </div>
       </div>
@@ -358,7 +354,7 @@ export function StudioSeriesKitPanel({
           <CheckCircle2 size={16} aria-hidden="true" />
           {blocking.length > 0
             ? (bt(`저장 전 오류 ${blocking.length}개`, `${blocking.length} blocking issues`))
-            : (bt("사용할 수 있는 Series Kit이에요", "Series Kit is ready to use"))}
+            : (bt("저장할 수 있어요", "Ready to save"))}
         </h3>
         {issues.length > 0 ? (
           <ul className="mt-2 space-y-1 text-xs text-fg-2">

@@ -229,8 +229,8 @@ function destination(
   if (section === "assets") {
     if (view === "series") {
       return owned(
-        "작품 로고, 색상, 글꼴, 말풍선, 출력 규칙을 Series Kit으로 저장해 모든 결과물에 다시 써요.",
-        "Store logos, colors, fonts, balloon styles and export rules in a reusable Series Kit.",
+        "작품에서 쓰는 색상, 글꼴, 말풍선, 출력 기준을 Series Kit에 적어 두고 작업할 때 보고 맞춰요.",
+        "Write down this project's colors, fonts, balloon styles and export rules in a Series Kit and check them while you work.",
       );
     }
     if (view === "team") {

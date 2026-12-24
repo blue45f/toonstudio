@@ -80,7 +80,7 @@ function MissingProjectView({
       <SiteDisclosure title={bt("프로젝트 연결 안내", "How project connection works")}>
         <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">
           {seriesKit
-            ? bt("Series Kit는 작품별 색상·글꼴·말풍선·출력 규칙을 관리해요. 내 작업에서 프로젝트를 선택한 뒤 소재의 Series Kit를 열면 돼요.", "Series Kit manages project colors, typography, balloons and export defaults. Choose a project from My work, then open its Series Kit.")
+            ? bt("Series Kit는 작품별 색상·글꼴·말풍선·출력 기준을 적어 두는 곳이에요. 내 작업에서 프로젝트를 선택한 뒤 소재의 Series Kit를 열면 돼요.", "Series Kit is where you write down a project's colors, fonts, balloons and export settings. Choose a project from My work, then open its Series Kit.")
             : bt("사용 목적, 구매 내역, 팀 좌석, 글꼴, AI 출처와 확장 기능 권한은 프로젝트마다 달라져요. 내 작업에서 프로젝트를 선택하면 한 번에 확인할 수 있어요.", "Usage purpose, purchases, team seats, fonts, AI provenance and extension permissions differ per project. Choose a project from My work to review them together.")}
         </p>
       </SiteDisclosure>

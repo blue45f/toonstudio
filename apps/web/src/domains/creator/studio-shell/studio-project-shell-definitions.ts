@@ -148,7 +148,7 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
     actions: [
       action(Boxes, "사용 중인 소재", "Assets in use", "현재 프로젝트에 설치하거나 사용한 소재를 확인해요.", "Review installed and used assets for this project.", (id) => queryHref("/studio/assets", { project: id })),
       action(Brush, "브러시", "Brushes", "전체·내 브러시·팀 브러시를 하나의 라이브러리에서 찾아요.", "Find built-in, personal and team brushes in one library.", () => "/studio/assets/brushes"),
-      action(Palette, "작품 스타일", "Project style", "작품 로고·색상·글꼴·말풍선·출력 규칙을 재사용해요.", "Reuse logos, colors, fonts, balloons and export rules.", (id) => queryHref("/studio/assets", { project: id, view: "series-kit" })),
+      action(Palette, "작품 스타일", "Project style", "작품 색상·글꼴·말풍선·출력 기준을 적어 두고 확인해요.", "Write down and check colors, fonts, balloons and export rules.", (id) => queryHref("/studio/assets", { project: id, view: "series-kit" })),
       action(Compass, "새 소재 찾기", "Find assets", "호환성과 상업 이용 조건을 확인한 뒤 프로젝트에 설치해요.", "Check compatibility and commercial-use terms before installing.", (id) => queryHref("/market", { project: id })),
     ],
   },
