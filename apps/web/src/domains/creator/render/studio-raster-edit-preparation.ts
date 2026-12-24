@@ -11,6 +11,7 @@ import {
   exportPageToSvg,
 } from "../export/studio-svg-export";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { studioUtf8ByteLength } from "../storage/studio-json-segments";
 import { createStudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-reference-source-budget-receipt";
 import { STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION } from "../workspace/offscreen-raster-worker-protocol";
 
@@ -31,18 +32,17 @@ import { isStudioElementHiddenOnCanvas, isStudioPanelLinkBroken, studioRasterCli
 import { StudioRasterEditError, type StudioRasterEditReason } from "./studio-raster-edit-error";
 import { fidelityActionCode } from "./studio-raster-edit-fidelity-actions";
 import { partitionStudioRasterMigrationSources } from "./studio-raster-migration-sources";
+import { EDITABLE_RASTER_COPY_NAMESPACE, fingerprintEditableRasterCopySource, measureEditableRasterCopySource } from "./studio-raster-source-fingerprint";
 
 export { StudioRasterEditError } from "./studio-raster-edit-error";
 export type { StudioRasterEditErrorCode, StudioRasterEditReason, StudioRasterEditReasonCode } from "./studio-raster-edit-error";
 
-const EDITABLE_RASTER_COPY_NAMESPACE = "editable-raster-copy-v1";
 const PNG_BASE64_PREFIX = "data:image/png;base64,";
 const PNG_DATA_URL_PREFIX = "data:image/png;base64,iVBORw0KGgo";
 const EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES = 16 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_SVG_BYTES = 16 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_PNG_BYTES = 32 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_PIXELS = 16 * 1024 * 1024;
-const UTF8_ENCODER = new TextEncoder();
 
 function svgExportElements(elements: readonly El[]): readonly Exclude<El, { type: "adjustment" }>[] {
   return elements.filter(
@@ -323,10 +323,6 @@ function currentBudgetsAreNotStricter(
       >= boundedByteBudget(planned?.maxPngBytes, EDITABLE_RASTER_COPY_MAX_PNG_BYTES);
 }
 
-function utf8ByteLength(value: string): number {
-  return UTF8_ENCODER.encode(value).byteLength;
-}
-
 function pngDataUrlByteLength(value: string): number | null {
   if (!value.startsWith(PNG_DATA_URL_PREFIX)) return null;
   const payload = value.slice(PNG_BASE64_PREFIX.length);
@@ -335,73 +331,6 @@ function pngDataUrlByteLength(value: string): number | null {
   }
   const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
   return Math.floor(payload.length * 3 / 4) - padding;
-}
-
-/** Keep the lazy preparation seam independent from the Studio's eager vector runtime chunk. */
-function fingerprintEditableRasterCopy(value: string): string {
-  const bytes = UTF8_ENCODER.encode(value);
-  let first = 0x811c9dc5;
-  let second = 0x9e3779b9;
-  for (const byte of bytes) {
-    first = Math.imul(first ^ byte, 0x01000193) >>> 0;
-    second = Math.imul(second ^ byte, 0x85ebca6b) >>> 0;
-    second = (second ^ (second >>> 13)) >>> 0;
-  }
-  return `${EDITABLE_RASTER_COPY_NAMESPACE}:${first.toString(16).padStart(8, "0")}${second.toString(16).padStart(8, "0")}`;
-}
-
-/**
- * Builds a key-order-independent JSON payload for document ownership.
- *
- * The SVG serializer can gain an outline stroker after its lazy chunk loads. That improves the
- * rendered SVG without changing the authored document, so an SVG hash cannot be the durable
- * plan/current fingerprint. This payload deliberately contains only render-affecting source
- * state and remains identical before and after optional renderer modules initialize.
- */
-function canonicalFingerprintJson(value: unknown): string {
-  const ancestors = new Set<object>();
-  const normalize = (entry: unknown): unknown => {
-    if (entry === null || typeof entry !== "object") return entry;
-    if (ancestors.has(entry)) throw new TypeError("circular raster fingerprint source");
-    ancestors.add(entry);
-    try {
-      if (Array.isArray(entry)) return entry.map(normalize);
-      const record = entry as Record<string, unknown>;
-      return Object.fromEntries(
-        Object.keys(record)
-          .filter((key) => record[key] !== undefined)
-          .toSorted()
-          .map((key) => [key, normalize(record[key])]),
-      );
-    } finally {
-      ancestors.delete(entry);
-    }
-  };
-  const serialized = JSON.stringify(normalize(value));
-  if (serialized === undefined) throw new TypeError("empty raster fingerprint source");
-  return serialized;
-}
-
-function fingerprintEditableRasterCopySource(input: {
-  readonly width: number;
-  readonly height: number;
-  readonly sourceElements: readonly El[];
-  readonly clipPanels: StudioRasterClipPanels;
-  readonly theme?: SvgExportTheme;
-  readonly includeBackground: boolean;
-  readonly bg?: string;
-  readonly bgGrad?: readonly string[] | null;
-}): string {
-  return fingerprintEditableRasterCopy(canonicalFingerprintJson({
-    width: input.width,
-    height: input.height,
-    elements: input.sourceElements,
-    clipPanels: input.clipPanels,
-    theme: input.theme ?? null,
-    background: input.includeBackground
-      ? { color: input.bg ?? null, gradient: input.bgGrad ?? null }
-      : null,
-  }));
 }
 
 interface StudioRasterSourceSelection {
@@ -1077,7 +1006,15 @@ function preflightStudioEditableRasterCopy(
   let sourceFingerprint: string;
   try {
     ({ receipt: sourceBudgetReceipt, sourceByteLength } =
-      createStudioVectorReferenceSourceBudgetReceipt(sourceElements, maxSourceBytes));
+      createStudioVectorReferenceSourceBudgetReceipt(sourceElements, maxSourceBytes, measureEditableRasterCopySource));
+    // 한도를 넘는 원본은 복사하지 않으므로 지문도 내지 않는다.
+    if (sourceByteLength > maxSourceBytes) {
+      return {
+        ok: false,
+        code: "source-budget-exceeded",
+        reason: { code: "sourceBudgetExceeded.bytes" },
+      };
+    }
     sourceFingerprint = fingerprintEditableRasterCopySource({
       width: input.width,
       height: input.height,
@@ -1092,13 +1029,6 @@ function preflightStudioEditableRasterCopy(
       ok: false,
       code: "source-budget-exceeded",
       reason: { code: "sourceBudgetExceeded.pixels" },
-    };
-  }
-  if (sourceByteLength > maxSourceBytes) {
-    return {
-      ok: false,
-      code: "source-budget-exceeded",
-      reason: { code: "sourceBudgetExceeded.bytes" },
     };
   }
   return {
@@ -1171,7 +1101,7 @@ function finalizeStudioEditableRasterCopyPlan(
       ),
     };
   }
-  if (utf8ByteLength(exported.svg) > boundedByteBudget(
+  if (studioUtf8ByteLength(exported.svg) > boundedByteBudget(
     candidate.budgets?.maxSvgBytes,
     EDITABLE_RASTER_COPY_MAX_SVG_BYTES,
   )) {

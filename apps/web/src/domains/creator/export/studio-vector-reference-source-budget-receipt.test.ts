@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   createStudioVectorReferenceSourceBudgetReceipt,
@@ -60,6 +60,16 @@ describe("Studio vector source budget receipt", () => {
       elements,
       maxSourceBytes,
     )).toBeNull();
+  });
+
+  it("넘겨받은 방법으로 잰 크기를 그대로 적고, 재다가 난 오류는 숨기지 않는다", () => {
+    const elements = [{ id: "그림" }];
+    const measure = vi.fn(() => 77);
+    const created = createStudioVectorReferenceSourceBudgetReceipt(elements, 128, measure);
+    expect(measure).toHaveBeenCalledExactlyOnceWith(elements);
+    expect(created.sourceByteLength).toBe(77);
+    expect(readStudioVectorReferenceSourceBudgetReceipt(created.receipt, elements, 128)).toBe(77);
+    expect(() => createStudioVectorReferenceSourceBudgetReceipt(elements, 128, () => { throw new TypeError("순환"); })).toThrow(TypeError);
   });
 
   it("expires before an in-place mutation can cross a later microtask", async () => {
