@@ -59,6 +59,7 @@ export function StudioExportCompositePreview({
   const [expanded, setExpanded] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const [rasterState, setRasterState] = useState({ pending: 0, failed: 0, revision: 0 });
   const visibility = useMemo(
     () => summarizeStudioExportLayerVisibility(page, exportFormat, exportTransparent),
     [page, exportFormat, exportTransparent],
@@ -69,35 +70,84 @@ export function StudioExportCompositePreview({
   // 긴 원고는 폭 160px 자리에 또렷하게 보이도록 두 배로 그리되, 캔버스 한 변은 4096px를 넘기지 않는다.
   const previewEdge = expanded && tall ? Math.min(4096, Math.round(320 * heightRatio)) : undefined;
 
+  // Lease-backed images are keyed by their canonical locator, but Image receives only the verified
+  // presentation URL. Retain its lease while decoded pixels are visible. Cancel both late loads
+  // and callbacks when the source page changes; never reuse an old mutable URL across pages.
+  useEffect(() => {
+    const controller = new AbortController();
+    const imageCache = new Map<string, HTMLImageElement>();
+    imageCacheRef.current = imageCache;
+    const sources = [...new Set(page.elements.flatMap((el) =>
+      !isEffectivelyHidden(el, page.groups ?? []) && el.type === "image" && el.src ? [el.src] : []))];
+    const releases = new Set<() => void>();
+    const images = new Set<HTMLImageElement>();
+    let pending = sources.length;
+    let failed = 0;
+    const update = () => {
+      if (!controller.signal.aborted) setRasterState((current) => ({ pending, failed, revision: current.revision + 1 }));
+    };
+    const settle = (ok: boolean) => {
+      if (controller.signal.aborted) return;
+      pending -= 1;
+      if (!ok) failed += 1;
+      update();
+    };
+    update();
+    for (const source of sources) {
+      void (async () => {
+        let releaseSource: (() => void) | undefined;
+        let finishDecode: ((ok: boolean) => void) | undefined;
+        try {
+          const lease = /^(?:studio-opfs-cas:|bg3d-lt-artifact:|procedural-svg:)/iu.test(source.trimStart())
+            ? await import("../render/studio-raster-source-lease").then(({ acquireStudioRasterSourceLease }) =>
+              acquireStudioRasterSourceLease(source, { consumer: "export-composite-preview", signal: controller.signal }))
+            : null;
+          if (controller.signal.aborted) { lease?.release(); return; }
+          if (lease) { releaseSource = lease.release; releases.add(releaseSource); }
+          const image = new Image();
+          images.add(image);
+          finishDecode = (ok: boolean) => {
+            if (!finishDecode) return;
+            finishDecode = undefined;
+            image.onload = null;
+            image.onerror = null;
+            if (controller.signal.aborted) return;
+            if (ok) imageCache.set(source, image);
+            else {
+              image.removeAttribute("src");
+              images.delete(image);
+              if (lease) { releases.delete(lease.release); lease.release(); }
+            }
+            settle(ok);
+          };
+          image.onload = () => finishDecode?.(true);
+          image.onerror = () => finishDecode?.(false);
+          image.src = lease?.src ?? source;
+        } catch {
+          if (finishDecode) finishDecode(false);
+          else {
+            if (releaseSource) { releases.delete(releaseSource); releaseSource(); }
+            settle(false);
+          }
+        }
+      })();
+    }
+    return () => {
+      controller.abort();
+      for (const image of images) { image.onload = null; image.onerror = null; image.removeAttribute("src"); }
+      imageCache.clear();
+      for (const release of releases) release();
+    };
+  }, [page]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const draw = () => {
-      renderStudioExportCompositePreviewToCanvas(canvas, {
-        page,
-        canvasWidth,
-        canvasHeight,
-        exportFormat,
-        exportTransparent,
-        watermark,
-        maxPreviewEdge: previewEdge,
-        imageCache: imageCacheRef.current,
-      });
-    };
-
-    const groups = page.groups ?? [];
-    for (const el of page.elements) {
-      if (isEffectivelyHidden(el, groups) || el.type !== "image" || !el.src) continue;
-      if (!imageCacheRef.current.has(el.src) && typeof Image === "function") {
-        const img = new Image();
-        img.onload = draw;
-        img.src = el.src;
-        imageCacheRef.current.set(el.src, img);
-      }
-    }
-    draw();
-    // 펼침에 따라 캔버스가 다른 자리에 새로 붙으므로 다시 그린다.
-  }, [page, canvasWidth, canvasHeight, exportFormat, exportTransparent, watermark, expanded, previewEdge]);
+    renderStudioExportCompositePreviewToCanvas(canvas, {
+      page, canvasWidth, canvasHeight, exportFormat, exportTransparent, watermark,
+      maxPreviewEdge: previewEdge, imageCache: imageCacheRef.current,
+    });
+  }, [page, canvasWidth, canvasHeight, exportFormat, exportTransparent, watermark, expanded, previewEdge, rasterState.revision]);
 
   const background = describeBackground(page, visibility.effectiveTransparent);
   const empty = visibility.visibleElementCount === 0;
@@ -151,6 +201,13 @@ export function StudioExportCompositePreview({
         </span>
         <ChevronDown size={16} aria-hidden className={cx("shrink-0 text-fg-2", expanded && "rotate-180")} />
       </button>
+      {rasterState.pending > 0 || rasterState.failed > 0 ? (
+        <p role="status" data-testid="studio-export-preview-source-state" className="mx-2 mb-1 text-xs text-fg-2">
+          {rasterState.failed > 0
+            ? bi("일부 이미지를 불러오지 못해 이 미리보기는 정확하지 않아요. 원고 캔버스를 확인해 주세요.", "Some images could not be loaded. This preview is incomplete; check the document canvas.")
+            : bi("원본 이미지를 불러오는 중이에요.", "Loading source images.")}
+        </p>
+      ) : null}
       {expanded ? (
         <div id={detailId} className="border-t border-line/60 px-2.5 pb-2.5">
           <div

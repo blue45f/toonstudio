@@ -82,6 +82,18 @@ describe("studio layer merge bake", () => {
     expect(created).toBe(3);
   });
 
+  it.each([`bg3d-lt-artifact://sha256/${"c".repeat(64)}`, `studio-opfs-cas:sha256:${"d".repeat(64)}`])("refuses reserved native source %s before any decode", async (src) => {
+    let decoded = false;
+    let encoded = false;
+    const result = await bake({
+      sources: [sources[0]!, { ...sources[1]!, src, blendMode: "destination-out" }],
+      loadImage: async () => { decoded = true; return studioTestPicture(1, 1, () => [1, 2, 3, 255]); },
+      encodePng: async () => { encoded = true; return "merged"; },
+    });
+    expect(result.ok).toBe(false);
+    expect([decoded, encoded]).toEqual([false, false]);
+  });
+
   it("rejects an oversized union before any source decode or canvas allocation", async () => {
     let loaded = 0;
     let allocated = 0;

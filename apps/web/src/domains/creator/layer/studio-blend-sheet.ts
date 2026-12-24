@@ -4,6 +4,7 @@
  * 화면은 Konva 트리(`canvas/studio-document-tree.tsx`)가 그리지만, 레이어를 한 장으로 합치거나 내보낼 모습을 보여 줄 때는 2D 캔버스에 따로 그린다.
  * 같은 모드가 화면과 같은 색이 되도록 얹는 방법을 여기서만 정한다.
  */
+import { isStudioNativeEraseImageReference } from "../live/studio-crdt-bg3d-image-reference";
 import { blendExtended, isStudioExtendedBlendModeId } from "../studio-extended-blend";
 import { studioBackgroundGradientColorStops } from "../workspace/background-gradient-color-stops";
 
@@ -22,8 +23,8 @@ export interface StudioSheetBlend {
  * 적혀 있는 모드 대신 화면이 거는 모드. 마커는 병합할 때만 쓰고, 레이어 하나에 적힌 지우기(`destination-out`)는 지우개 획의 것이 아니면 쓰지 않아 둘 다 보통이
  * 된다. 다른 프로그램에서 가져온 그림에는 지우기가 적혀 있을 수 있다. `isSheet`는 폴더나 클리핑 묶음처럼 한 장으로 합친 것인지고, 그런 장은 지우기도 그대로 건다.
  */
-export function studioScreenBlendMode(mode: string | undefined, isSheet: boolean): string | undefined {
-  return mode === "marker" || (mode === "destination-out" && !isSheet) ? undefined : mode;
+export function studioScreenBlendMode(mode: string | undefined, isSheet: boolean, element?: unknown): string | undefined {
+  return mode === "marker" || (mode === "destination-out" && !isSheet && !isStudioNativeEraseImageReference(element)) ? undefined : mode;
 }
 
 /** 페이지의 종이. */

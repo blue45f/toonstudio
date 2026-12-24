@@ -415,7 +415,7 @@ export function renderStudioExportCompositePreviewToCanvas(
   const isErasing = (node: StudioClipNode): boolean => node.kind === "item" && isEraser(elementOf(node));
   /** 노드를 얹을 모드. `isSheet`는 폴더나 클리핑 묶음처럼 한 장으로 합쳐 얹는지다. */
   const modeOf = (node: StudioClipNode, isSheet = node.kind === "folder"): string =>
-    studioScreenBlendMode((node.kind === "item" ? elementOf(node) : node.folder).blendMode, isSheet) ?? NORMAL;
+    studioScreenBlendMode((node.kind === "item" ? elementOf(node) : node.folder).blendMode, isSheet, node.kind === "item" ? elementOf(node) : undefined) ?? NORMAL;
 
   /** 요소나 폴더 하나를 `mode`로 얹는다. 폴더는 빈 장에 먼저 합치므로, 안에서 지운 것은 폴더 밖의 그림에 닿지 않고 종이도 비치지 않는다. */
   const layNode = (node: StudioClipNode, onto: CanvasRenderingContext2D, mode: string, underPaper: HTMLCanvasElement | null): void => {
@@ -452,7 +452,7 @@ export function renderStudioExportCompositePreviewToCanvas(
       // 기준과 이어지지 못한 것은 저만의 장에서 자른다. 지우개 획도 화면처럼 제 장만 지우므로, 클리핑하면 아래를 지우지 못한다.
       const cutter = node.base && isShown(node.base) ? node.base : null;
       const isSheet = clipped.length > 0 || cutter !== null;
-      const own = isSheet ? modeOf(node, true) : modeOf(node);
+      const own = modeOf(node, clipped.length > 0 || node.kind === "folder");
       const mode = flips && own === INVERT ? "xor" : own;
       const sheet = isSheet ? createSheet() : null;
       if (!sheet) {

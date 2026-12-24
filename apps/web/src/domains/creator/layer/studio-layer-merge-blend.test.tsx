@@ -258,4 +258,25 @@ describe("backdrop-dependent merge safety", () => {
     expect(baked).toBeUndefined();
   });
 
+  it("refuses to turn a destination-out clip-run into an ordinary opaque image", async () => {
+    const elements = [layer("floor"), layer("soft", { blendMode: "destination-out" }), layer("veil", { clipBelow: true })];
+    const images = pictures();
+    const planned = planStudioLayerMergeSelected({ items: elements, selectedIds: ["soft-layer", "veil-layer"] });
+    if (!planned.ok) throw new Error(planned.reason);
+    const before = drawStudioTestPage(elements, images, { width: SIZE, height: SIZE });
+    let baked: HTMLCanvasElement | undefined;
+    const result = await bakeStudioMergeComposite({
+      plan: planned.plan, sources: createStudioLayerMergeSources(elements, planned.plan.removeIds, []), newId: "merged",
+      loadImage: async (src) => images.get(src)!, createCanvas: createStudioTestCanvas,
+      encodePng: async (canvas) => { baked = canvas; return "merged"; },
+    });
+    if (result.ok && result.mode === "raster" && baked) {
+      images.set("merged", baked);
+      const after = drawStudioTestPage(applyStudioLayerMergePlan(elements, planned.plan, result.composite as El), images, { width: SIZE, height: SIZE });
+      expect(largest(studioPixelDifferences(after, before))).toBeLessThanOrEqual(4);
+    }
+    expect(result.ok).toBe(false);
+    expect(baked).toBeUndefined();
+  });
+
 });

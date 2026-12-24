@@ -6,6 +6,7 @@ import {
 import { EXTENDED_BLEND_MODES, blendExtended, type StudioExtendedBlendModeId } from "../studio-extended-blend";
 import { layerOperationsContext } from "./__fixtures__/layer-operations-context";
 import { createLayerGroup } from "./layers";
+import { planStudioLayerMergeDown } from "./studio-layer-merge";
 import { createStudioLayerOperations, type StudioLayerOperationsContext } from "./studio-layer-operations";
 
 import type { StudioPixel } from "../__fixtures__/studio-konva-pixels.test-support";
@@ -196,4 +197,30 @@ describe("레이어 패널의 병합", () => {
     await merge(elements.map((element) => ({ ...element, groupId: "folder" })), { ...page({}), groups }, "merge-down");
     expect(corner()).toEqual([255, 255, 255, 255]);
   });
+  it.each(["tone", "main-line"] as const)("%s: refuses a valid bound six-pass merge before any mutation", async (role) => {
+    const source = role === "tone" ? `bg3d-lt-artifact://sha256/${"b".repeat(64)}` : `studio-opfs-cas:sha256:${"b".repeat(64)}`;
+    const reference = { kind: "bg3d-sixpass-bundle" as const, bundleId: "bundle", renderRevisionId: "revision", manifestHash: `sha256:${"a".repeat(64)}` as const, role, elementId: "native" };
+    const pair = [image("base"), image("native", { src: source, blendMode: "destination-out", groupId: "native-group", bg3dLtBundleReference: reference,
+      bg3dLtBundleId: reference.bundleId, bg3dLtRole: role, bg3dLtRenderMode: "separated" })];
+    const groups = [createLayerGroup("native-group", "native")];
+    const ctx = context({ groups }, pair);
+    await createStudioLayerOperations(ctx).commitLayerMergePlan(planStudioLayerMergeDown({ items: pair, groups, selectedId: "native" }));
+    expect(ctx.commit).not.toHaveBeenCalled();
+    expect(ctx.markStudioDocumentChanged).not.toHaveBeenCalled();
+    expect(ctx.beginLiveResourceEditAsync).not.toHaveBeenCalled();
+    expect(encoded).toHaveLength(0);
+    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining("정적 복사본"));
+    expect(pair[1]).toMatchObject({ src: source, blendMode: "destination-out", bg3dLtBundleReference: reference });
+  });
+
+  it("merges an ordinary imported destination-out image as live source-over and leaves input unchanged", async () => {
+    solid("base", [255, 0, 0, 255]);
+    solid("top", [0, 0, 255, 255]);
+    const pair = [image("base"), image("top", { blendMode: "destination-out" })];
+    const merged = await merge(pair, {}, "merge-down");
+    expect(corner()).toEqual([0, 0, 255, 255]);
+    expect(merged?.blendMode).toBeUndefined();
+    expect(pair[1]).toMatchObject({ src: "top", blendMode: "destination-out" });
+  });
+
 });

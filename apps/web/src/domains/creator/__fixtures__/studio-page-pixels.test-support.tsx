@@ -81,8 +81,7 @@ export function drawStudioTestPage(
           const { id, x, y, width: across, height: down, rotation, opacity = 1 } = image;
           const composite = compositeOverride ?? studioElementComposite(element);
           return <KonvaImage key={id} image={flippedPicture(pictures.get(image.src), image)} {...{ x, y, width: across, height: down, rotation, opacity }}
-            // 문서 레이어는 그림에 적힌 지우기를 쓰지 않는다. 지우기는 지우개 획의 것이다.
-            globalCompositeOperation={(composite === "destination-out" ? "source-over" : composite) as GlobalCompositeOperation} />;
+            globalCompositeOperation={composite as GlobalCompositeOperation} />;
         },
         isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1, page: { width, height },
       })}

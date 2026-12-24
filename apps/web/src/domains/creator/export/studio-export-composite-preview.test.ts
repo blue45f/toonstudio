@@ -248,4 +248,30 @@ describe("내보내기 창의 미리보기에 보이는 혼합 모드", () => {
       expect(largest(drawn, flipped(overPaper(onScreen([image("base")])), together))).toBeLessThanOrEqual(3);
     });
   });
+  it.each(["tone", "main-line", "ordinary"] as const)("%s: exact live tree and 2D export preview agree on destination-out", (role) => {
+    const source = role === "tone" ? `bg3d-lt-artifact://sha256/${"b".repeat(64)}`
+      : role === "main-line" ? `studio-opfs-cas:sha256:${"b".repeat(64)}` : "ordinary-native-lookalike";
+    const picturesForTest: StudioTestPictures = new Map([
+      ["safe-lower", studioTestPicture(SIDE, SIDE, () => [255, 0, 0, 255])],
+      [source, studioTestPicture(SIDE, SIDE, () => [0, 0, 255, 255])],
+    ]);
+    for (const [key, canvas] of picturesForTest) imageCache.set(key, Object.assign(canvas, { complete: true, naturalWidth: SIDE }) as unknown as HTMLImageElement);
+    const nativeRole = role === "ordinary" ? "tone" : role;
+    const reference = { kind: "bg3d-sixpass-bundle" as const, bundleId: "bundle", renderRevisionId: "revision", manifestHash: `sha256:${"a".repeat(64)}` as const, role: nativeRole, elementId: "native" };
+    const top = image("native", { src: source, x: 12, y: 12, width: 24, height: 24, blendMode: "destination-out", groupId: "ordinary-folder",
+      bg3dLtBundleReference: reference, bg3dLtBundleId: reference.bundleId, bg3dLtRole: nativeRole, bg3dLtRenderMode: "separated" });
+    const elements = [image("safe-lower"), top];
+    const groups = [{ id: "ordinary-folder", name: "ordinary pass-through folder" }];
+    const live = drawStudioTestPage(elements, picturesForTest, { width: SIDE, height: SIDE, groups });
+    const preview = previewOf(elements, { groups, transparent: true });
+    const at = (pixels: ArrayLike<number>, x: number, y: number) => Array.from({ length: 4 }, (_, index) => pixels[(y * SIDE + x) * 4 + index]);
+    expect(at(live, 4, 4)).toEqual([255, 0, 0, 255]);
+    expect(at(live, 20, 20)).toEqual(role === "ordinary" ? [0, 0, 255, 255] : [0, 0, 0, 0]);
+    expect(at(preview, 20, 20)).toEqual(at(live, 20, 20));
+    expectClose(preview, live);
+    expect(top.blendMode).toBe("destination-out");
+    expect(top).toMatchObject({ src: source });
+    for (const key of picturesForTest.keys()) imageCache.delete(key);
+  });
+
 });

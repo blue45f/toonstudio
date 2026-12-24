@@ -11,6 +11,7 @@ import {
 
 import { isStudioBlendModeId } from "@toonstudio/contracts/studio-blend-mode";
 import { fitsStudioRasterCapture, studioRasterCaptureBudget } from "../render/studio-raster-capture-budget";
+import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
 
 import type { StudioLayerBounds, StudioLayerMergePlan } from "./studio-layer-merge";
 
@@ -198,6 +199,8 @@ export async function bakeStudioMergeComposite(input: {
   hasExternalBackdrop?: boolean;
 }): Promise<StudioMergeBakeResult> {
   const { plan, sources, upperBlend, paper, createCanvas = defaultCreateCanvas } = input;
+  const reserved = sources.find((source) => studioLinked3dPassDestructiveEditReason(source) !== null);
+  if (reserved) return { ok: false, reason: studioLinked3dPassDestructiveEditReason(reserved)! };
   const mode = planStudioMergeBakeMode(sources);
   if (mode.mode === "group") return { ok: true, mode: "group", reason: mode.reason };
   const ordered = [...plan.sources]
@@ -215,6 +218,11 @@ export async function bakeStudioMergeComposite(input: {
   const runs = foldClipRuns(ordered);
   const modes = runs.map(({ base, clipped }) => modeOf(base, clipped.length > 0));
   const { laid, kept } = planStudioMergeModes(modes);
+  // Once baked, a completed clip-run loses its sheet identity. Its destination-out coverage
+  // would be rendered as an ordinary image under the import guard; never silently change it.
+  if (kept === "destination-out") {
+    return { ok: false, reason: "지우기 합성 묶음을 일반 이미지로 합치면 지워진 모양이 달라져요. 원래 레이어를 유지해 주세요." };
+  }
   const lowestMode = modes[0];
   // Multiple independent blends over an unmerged backdrop cannot be encoded into one retained
   // bottom blend. A single clipping run keeps its mode; an invert-only run keeps its XOR mask.
