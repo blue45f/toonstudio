@@ -43,12 +43,14 @@ import {
   type RetouchStrokeSession,
   type RetouchStrokeSessionOptions,
 } from "../workspace/retouch-stroke-session";
+import { openRetouchTip, type RetouchTip, type RetouchTipDab } from "../workspace/retouch-tip";
 import { mixStudioSpectralWgmSrgb8 } from "../workspace/spectral-wgm-mix";
 
 import {
   studioFluidPaintRgbToRyb,
   studioFluidPaintRybToRgb,
 } from "./studio-fluid-paint-reference";
+import { averageUnderWetMixTip, layWetMixTip, weightUnderWetMixTip } from "./studio-wet-mix-tip";
 import {
   applyVividWatercolorEdgeRgba,
   computePerBristleColorVariant,
@@ -113,6 +115,8 @@ export type WetMixSettings = {
   perBristleColorJitter?: number;
   /** 0..1 — 알파 임계값(Alpha Threshold). 기본 0(미적용). */
   alphaThreshold?: number;
+  /** 그리기 브러시에서 빌린 붓끝. 있으면 머금고 얹고 흐릴 때 둥근 감쇠와 hardness 대신 쓴다. */
+  tip?: RetouchTip;
 };
 
 // 표시 px 기준 범위 — DODGE_BURN_RADIUS_RANGE 와 동일 관례(자연 해상도 환산은 호출자 몫).
@@ -404,13 +408,14 @@ function boxBlurWetMixLine(
  */
 function blurWetMixFootprint(
   data: Uint8ClampedArray, w: number, h: number, center: WetMixPixelPoint, radiusPx: number, hardness: number,
-  amount: number, planes: Float32Array, line: Float32Array,
+  amount: number, planes: Float32Array, line: Float32Array, laid?: RetouchTipDab,
 ): void {
   const R = radiusPx, blurRadius = wetMixBlurRadius(R);
-  const minX = clampInt(Math.floor(center.x - R) - blurRadius, 0, w - 1);
-  const maxX = clampInt(Math.ceil(center.x + R) + blurRadius, 0, w - 1);
-  const minY = clampInt(Math.floor(center.y - R) - blurRadius, 0, h - 1);
-  const maxY = clampInt(Math.ceil(center.y + R) + blurRadius, 0, h - 1);
+  const foot = laid ?? {
+    minX: Math.floor(center.x - R), maxX: Math.ceil(center.x + R), minY: Math.floor(center.y - R), maxY: Math.ceil(center.y + R),
+  };
+  const minX = clampInt(foot.minX - blurRadius, 0, w - 1), maxX = clampInt(foot.maxX + blurRadius, 0, w - 1);
+  const minY = clampInt(foot.minY - blurRadius, 0, h - 1), maxY = clampInt(foot.maxY + blurRadius, 0, h - 1);
   const bw = maxX - minX + 1, bh = maxY - minY + 1;
   if (bw <= 0 || bh <= 0 || bw * bh * 4 > planes.length || Math.max(bw, bh) * 4 > line.length) return;
   for (let y = 0; y < bh; y += 1) {
@@ -427,8 +432,8 @@ function blurWetMixFootprint(
   for (let y = 0; y < bh; y += 1) {
     for (let x = 0; x < bw; x += 1) {
       const px = minX + x, py = minY + y, dx = px - center.x, dy = py - center.y;
-      if (dx * dx + dy * dy > R * R) continue;
-      const f = dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness) * amount;
+      if (!laid && dx * dx + dy * dy > R * R) continue;
+      const f = (laid ? weightUnderWetMixTip(laid, px, py) : dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness)) * amount;
       if (f <= 0) continue;
       const idx = (py * w + px) * 4, k = (y * bw + x) * 4, a = data[idx + 3]! / 255;
       const outA = a + (planes[k + 3]! - a) * f;
@@ -514,7 +519,8 @@ export function createWetMixStrokeSession(
   const wetnessJitter = clamp01(settings.wetnessJitter ?? 0);
   // 무작위는 획 첫 점(1/16 px)과 도장 순번으로 정한다 — 같은 획은 Worker·재시도에서도 같다. 첫 점을 받을 때 정한다.
   let jitterSeed = 0;
-  const blurSide = Math.ceil(2 * safeRadius) + 2 * wetMixBlurRadius(safeRadius) + 3;
+  // 붓끝은 앞 도장에서 이 도장까지 쓸고 가므로 도장 하나가 도장 사이만큼 길다.
+  const blurSide = Math.ceil((settings.tip ? 2 + WET_MIX_STEP_RATIO : 2) * safeRadius) + 2 * wetMixBlurRadius(safeRadius) + 3;
   const blurPlanes = blur > 0 ? new Float32Array(blurSide * blurSide * 4) : null;
   const blurLine = blur > 0 ? new Float32Array(blurSide * 4) : null;
 
@@ -522,6 +528,7 @@ export function createWetMixStrokeSession(
   const path = createRetouchDabPath(step, dabLimit);
   const dabs = path.dabs;
   const speeds = createWetMixDabSpeeds(dabs, safeRadius);
+  const tip = settings.tip ? openRetouchTip(settings.tip, dabs, { radius: safeRadius, gap: step, width: w, height: h }) : null;
 
   // 붓이 머금은 색(well) — 첫 유효 샘플로 초기화, 이후 도장마다 pickup 비율로 갱신.
   let wellR = 0;
@@ -545,7 +552,8 @@ export function createWetMixStrokeSession(
       speed,
       family: spectralMix ? "oil" : "wash",
     });
-    if (sampleWetMixDabAverageInto(data, w, h, p, dabRadius, hardness, sampleOut)) {
+    const laid = tip?.lay(dabIndex);
+    if (laid ? averageUnderWetMixTip(data, w, laid, sampleOut) : sampleWetMixDabAverageInto(data, w, h, p, dabRadius, hardness, sampleOut)) {
       const sR = sampleOut[0]!, sG = sampleOut[1]!, sB = sampleOut[2]!;
       if (!hasWell) {
         wellR = sR;
@@ -661,19 +669,16 @@ export function createWetMixStrokeSession(
         }).thresholdedAlpha
       : baseDabStrength;
     dabColor.r = depR; dabColor.g = depG; dabColor.b = depB;
-    applyWetMixDab(
-      data, w, h, p,
-      dabColor,
-      dabRadius,
-      hardness,
-      dabStrength,
-      bristleStreak > 0 || paperGrainDepth > 0
-        ? { tangentX, tangentY, bristleStreak, paperGrainDepth }
-        : undefined,
-    );
+    const texture = bristleStreak > 0 || paperGrainDepth > 0 ? { tangentX, tangentY, bristleStreak, paperGrainDepth } : undefined;
+    if (laid) {
+      const textureAt = texture ? planWetMixDabTexture(p, dabRadius, texture) : null;
+      layWetMixTip(data, w, laid, dabColor, clamp01(dabStrength) * laid.travel, textureAt);
+    } else applyWetMixDab(data, w, h, p, dabColor, dabRadius, hardness, dabStrength, texture);
     if (blurPlanes && blurLine) {
       const dabBlur = blur * (1 - blurJitter * wetMixDabUnit(jitterSeed, dabIndex, 0x68e3_1da4));
-      if (dabBlur > 0) blurWetMixFootprint(data, w, h, p, dabRadius, hardness, dabBlur * p.strength, blurPlanes, blurLine);
+      if (dabBlur > 0) {
+        blurWetMixFootprint(data, w, h, p, dabRadius, hardness, dabBlur * p.strength * (laid?.travel ?? 1), blurPlanes, blurLine, laid);
+      }
     }
     if (depletion > 0 && load > 0) {
       load = Math.max(0, load * (1 - depletion));
@@ -684,11 +689,17 @@ export function createWetMixStrokeSession(
   let stamped = 0;
   let ended = false;
   const stampReady = () => {
+    if (tip && stamped === 0) {
+      const start = tip.start(ended);
+      if (start === null) return null;
+      stamped = start;
+    }
     while (stamped < dabs.length) {
       // 강모 결은 다음 도장 쪽을 보고 눕는다.
       if (!ended && bristleStreak > 0 && stamped + 1 >= dabs.length) break;
       const speed = speeds.at(stamped, ended);
       if (speed === null) break;
+      if (tip && stamped > 0) area.touch(dabs[stamped - 1]!, radiusOf(stamped));
       area.touch(dabs[stamped]!, radiusOf(stamped));
       stampDab(stamped, speed);
       stamped += 1;
