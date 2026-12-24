@@ -286,7 +286,7 @@ export function useDocumentAndLayerToolsSlice({
       return;
     }
     const drafts = status === "published" ? countVisibleStudioDrafts([{ elements: master.elements }, ...pages]) : 0;
-    await exportWithStudioDraftChoice(drafts, () => runStudioPageSavePipeline(status, {
+    const save = async () => { await runStudioPageSavePipeline(status, {
       studioAuthUserId, workId, remixId, sourceProjectId: studioRoute.projectId, sourceDocumentId: studioRoute.documentId, loggedIn, autosaveKey,
       linkedTitleId, linkedSeriesId, linkedChallengeId, location,
       navigate: studioReviewCaptureSaveNavigation(navigate, workId, options?.preserveEditor),
@@ -314,7 +314,8 @@ export function useDocumentAndLayerToolsSlice({
       clearAutosaveDurableAuthority, studioLifecycleDurableGenerationRef,
       studioRevisionProjectGenerationRef, studioLifecycleDurablePendingFingerprintRef,
       setSaving, setError,
-    }), "publish");
+    }); };
+    await exportWithStudioDraftChoice(drafts, save, "publish");
   }
 
   function continuePendingSaveIntent() {

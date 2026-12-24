@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { studioExportedPage } from "./studio-draft-export";
 import type { PageState } from "../project/page-state";
 import type { El } from "../studio-element-model";
 
@@ -51,7 +52,7 @@ describe("product PSD capture lifetime and canonical metadata", () => {
         onReady(capturedPage); return "ready-stage";
       },
       EMPTY_LAYER_GROUPS: [], isEffectivelyHidden: (element: { readonly hidden?: boolean }) => element.hidden === true, isStudioFrameClipHidden,
-      studioPageCanvasWidth, effScale: 1, exportScale: 2,
+      studioPageCanvasWidth, studioExportedPage, effScale: 1, exportScale: 2,
     };
     const run = new Function(...Object.keys(context), `${executable}; return exportCurrentPageToPsd;`)(
       ...Object.values(context),
