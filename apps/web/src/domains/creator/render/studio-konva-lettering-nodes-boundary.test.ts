@@ -302,6 +302,8 @@ describe("Studio Konva lettering node boundary", () => {
       "../lettering/studio-bubble-words",
       "../lettering/StudioKonvaLineLetters",
       "../canvas/studio-double-press",
+      // 보기를 뒤집거나 돌려도 그림자가 문서의 같은 쪽에 지게 한다. 글과 그림도 함께 쓴다.
+      "../render/studio-view-shadow",
       "../lettering/studio-text-box-style",
       "./gradient-engine",
       "./node-props",

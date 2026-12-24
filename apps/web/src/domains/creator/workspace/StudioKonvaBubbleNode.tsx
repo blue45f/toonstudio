@@ -27,6 +27,7 @@ import {
 import { layoutStudioBubbleWords, resolveStudioBubbleWords } from "../lettering/studio-bubble-words";
 import { StudioKonvaLineLetters } from "../lettering/StudioKonvaLineLetters";
 import { studioDoublePressProps } from "../canvas/studio-double-press";
+import { turnStudioShadowWithView } from "../render/studio-view-shadow";
 import { computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { konvaGradientProps } from "./gradient-engine";
 import { withStudioNodeInteractionGuards } from "./node-props";
@@ -61,6 +62,7 @@ function StudioKonvaBubblePart({ part, width, height }: { readonly part: StudioB
     ...(part.dash ? { dash: [...part.dash] } : {}),
     ...(part.opacity === undefined ? {} : { opacity: part.opacity }),
     ...(part.shadow ? {
+      ref: turnStudioShadowWithView,
       shadowColor: part.shadow.color, shadowBlur: part.shadow.blur, shadowOpacity: part.shadow.opacity,
       shadowOffsetX: part.shadow.offsetX, shadowOffsetY: part.shadow.offsetY,
     } : {}),

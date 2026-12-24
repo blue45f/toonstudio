@@ -5,6 +5,7 @@ import { createStudioKonvaPixels } from "../__fixtures__/studio-konva-pixels.tes
 import { StudioKonvaImageNode } from "../StudioKonvaImageNode";
 import { StudioFramePanel } from "../StudioKonvaPrimitiveNodes";
 import { StudioKonvaTextNode } from "../StudioKonvaTextNodes";
+import { StudioKonvaBubbleNode } from "../workspace/StudioKonvaBubbleNode";
 import { textWithShapeFlow } from "../lettering/studio-text-shape-flow";
 import { studioKonvaRuntime } from "./studio-konva-runtime";
 import { turnStudioShadowWithView } from "./studio-view-shadow";
@@ -149,6 +150,23 @@ describe("turnStudioShadowWithView", () => {
     // 글은 24부터 40까지이고, 그림자는 거기서 20만큼 아래에 진다.
     expect(shaded.length).toBeGreaterThan(20);
     expect(Math.min(...shaded)).toBeGreaterThanOrEqual(40);
+  });
+
+  type BubbleEl = Extract<El, { type: "bubble" }>;
+  /** 줄여 봐도 가장자리가 읽는 점에 걸리지 않게, 테두리와 그림자의 끝을 점과 점 사이에 둔다. */
+  const balloon = (extra: Partial<BubbleEl>) => (
+    <StudioKonvaBubbleNode
+      el={{ id: "말", type: "bubble", variant: "box", text: "", x: 13, y: 13, width: 19, height: 15, fill: "#ff0000", textFill: "#ff0000", stroke: "#ff0000", strokeWidth: 1, tail: "none", rotation: 0,
+        shadowColor: "#0000ff", shadowOffsetX: 8, shadowOffsetY: 12, shadowOpacity: 1, shadowBlur: 0, ...extra } as BubbleEl}
+      theme="classic" selected={false} exporting={false} effectiveScale={1} draggable={false} innerRef={nothing} dragBoundFunc={(place) => place}
+      onSelect={nothing} onEdit={nothing} onChange={nothing} />
+  );
+  it.each(views)("%s: 말풍선의 그림자도 문서에서 정한 쪽에 진다", (view) => {
+    for (const extra of [{}, { x: 36, rotation: 90 }, { opacity: 0.95 }]) {
+      const upright = spread(page(balloon(extra)));
+      expect(upright.filter((color) => color === "그림자").length).toBeGreaterThan(5);
+      expect(spread(page(balloon(extra), view))).toEqual(upright);
+    }
   });
 
   it.each([{}, { points: [0, 0, 30, 0, 30, 30, 0, 30] }])("컷 테두리의 그림자도 보기를 따라 돈다 %#", (extra) => {
