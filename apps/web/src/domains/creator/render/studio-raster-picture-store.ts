@@ -7,10 +7,10 @@
 export const STUDIO_RASTER_PICTURE_STORE_MAX_ENTRIES = 48;
 /** 노드에서 떨어진 읽기만 센다. */
 export const STUDIO_RASTER_PENDING_STORE_MAX_ENTRIES = 8;
-/** GPU가 맡는 가장 긴 주소와 같다. 더 길면 Konva가 계속 그린다. 올린 PNG는 다시 저장되며 12 MB보다 커진다. */
-export const STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS = 48 * 1024 * 1024;
-/** 주소 글자의 합. 데이터 URL이면 64 MiB. */
-export const STUDIO_RASTER_PICTURE_STORE_MAX_CHARS = 64 * 1024 * 1024;
+/** 완료된 원본/필터 및 떨어진 읽기가 공유하는 32 Mi자 한도. 기존 두 16 Mi자 한도의 합을 늘리지 않는다. */
+export const STUDIO_RASTER_PICTURE_STORE_MAX_CHARS = 32 * 1024 * 1024;
+/** GPU가 맡는 긴 주소도 이 예산으로 묶는다. 더 길면 기존 Konva 경로를 유지한다. */
+export const STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS = STUDIO_RASTER_PICTURE_STORE_MAX_CHARS;
 /** 푼 그림의 한도, RGBA로 128 MiB. 모자라면 브라우저가 스스로 비운다. */
 export const STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS = 32 * 1024 * 1024;
 /** 필터 결과 사본의 한도, 48 MiB. 브라우저가 비우지 못해 따로 묶는다. */
@@ -46,16 +46,22 @@ function releasePendingPicture(cancel: () => void): void {
   pendingChars -= size;
 }
 
-/** 돌아올 가능성이 있는 최근 읽기만 유지한다. 오래된 읽기는 실제로 취소한다. */
-export function retainStudioPendingPicture(src: string, cancel: () => void): () => void {
-  pending.set(cancel, src.length);
-  pendingChars += src.length;
-  while (pending.size > STUDIO_RASTER_PENDING_STORE_MAX_ENTRIES || pendingChars > STUDIO_RASTER_PICTURE_STORE_MAX_CHARS) {
+function trimPendingPictures(): void {
+  while (pending.size > STUDIO_RASTER_PENDING_STORE_MAX_ENTRIES || chars + pendingChars > STUDIO_RASTER_PICTURE_STORE_MAX_CHARS) {
     const oldest = pending.keys().next().value;
     if (!oldest) break;
     releasePendingPicture(oldest);
     oldest();
   }
+}
+
+/** 돌아올 가능성이 있는 최근 읽기만 유지한다. 완료된 정확한 그림을 밀어내지 않는다. */
+export function retainStudioPendingPicture(src: string, cancel: () => void): () => void {
+  if (!isStudioRasterPictureReusable(src)) { cancel(); return () => {}; }
+  releasePendingPicture(cancel);
+  pending.set(cancel, src.length);
+  pendingChars += src.length;
+  trimPendingPictures();
   return () => { releasePendingPicture(cancel); };
 }
 
@@ -64,15 +70,9 @@ export function isStudioRasterSourceLeased(src: string): boolean {
   return src.startsWith("studio-opfs-cas:") || src.startsWith("bg3d-lt-artifact:") || src.startsWith("procedural-svg:");
 }
 
-/** 주소에 내용이 다 들어 있는 원본. */
-export function isStudioRasterSourceFixed(src: string): boolean {
-  return /^(?:data:image|procedural-svg:render)\//i.test(src);
-}
-
-/** OPFS 임대 원본은 GPU가 그리지 않아 보관하지 않는다. */
+/** 외부/Blob 주소는 현재 권한과 내용을 다시 검증한다. OPFS·절차적 벡터 원본은 활성 예산 임대를 유지해야 한다. */
 export function isStudioRasterPictureReusable(src: string): boolean {
-  return src !== "" && src.length <= STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS
-    && (isStudioRasterSourceFixed(src) || !isStudioRasterSourceLeased(src));
+  return /^data:image\//i.test(src) && src.length <= STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS;
 }
 
 function drop(entry: PictureEntry): void {
@@ -101,6 +101,7 @@ function put(entry: PictureEntry): boolean {
   entries.add(entry);
   totals[kind] += pixels;
   chars += look.length;
+  trimPendingPictures();
   // 노드가 아직 쓰고 있을 수 있어 참조만 놓는다. 방금 넣은 것은 맨 뒤라 남는다.
   for (const oldest of entries) {
     const tooMany = entries.size > STUDIO_RASTER_PICTURE_STORE_MAX_ENTRIES || chars > STUDIO_RASTER_PICTURE_STORE_MAX_CHARS;
@@ -113,8 +114,6 @@ function put(entry: PictureEntry): boolean {
 /** 다 풀린 그림만 받는다. 보관했으면 true이고, 그때는 부른 쪽이 그림의 src를 비우면 안 된다. */
 export function rememberStudioDecodedPicture(src: string, image: HTMLImageElement): boolean {
   if (!isStudioRasterPictureReusable(src) || image.complete !== true) return false;
-  // 내용이 바뀌었을 수 있으면 옛 필터 결과도 버린다.
-  if (!isStudioRasterSourceFixed(src)) forgetStudioDecodedPicture(src);
   return put({ src, look: "", picture: image, pixels: image.naturalWidth * image.naturalHeight, kind: "decoded" });
 }
 
@@ -171,7 +170,7 @@ export function studioRasterPictureStoreEpoch(): number {
 }
 
 export function snapshotStudioRasterPictureStore(): {
-  readonly entryCount: number; readonly pixels: number; readonly filteredPixels: number; readonly chars: number;
+  readonly entryCount: number; readonly pixels: number; readonly filteredPixels: number; readonly chars: number; readonly pendingChars: number;
 } {
-  return { entryCount: entries.size, pixels: totals.decoded, filteredPixels: totals.filtered, chars };
+  return { entryCount: entries.size, pixels: totals.decoded, filteredPixels: totals.filtered, chars, pendingChars };
 }
