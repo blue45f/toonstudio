@@ -23,8 +23,8 @@ const AI_ASSIST_TOOLS: readonly BenchmarkToolProfile[] = [
     pricing: t("로컬 결정적 보조 ₩0 · 외부 AI는 선택 BYOK", "KRW 0 local deterministic assist; optional BYOK for cloud AI"),
     platform: t("WebGPU / Worker 브라우저 (로컬 우선)", "WebGPU / Worker browser (local-first)"),
     benchmarkTakeaway: t(
-      "Watershed 밑색, PatchMatch, HLR 선화·광원 동기화·시선 검사·스마트 태깅·Rights BOM을 AI 학습 배제·₩0 로컬로 내재화",
-      "Internalized Watershed flatting, PatchMatch, HLR, light sync, eye-flow, smart autotag and Rights BOM at KRW 0 without AI training",
+      "Watershed 밑색, PatchMatch, HLR 선화·시선 검사·스마트 태깅·Rights BOM을 AI 학습 배제·₩0 로컬로 내재화",
+      "Internalized Watershed flatting, PatchMatch, HLR, eye-flow, smart autotag and Rights BOM at KRW 0 without AI training",
     ),
     honestStrength: t(
       "생성형 환각·저작권 분쟁·월간 AI 크레딧 과금 없이 웹툰 반복 공정 대부분을 결정적 알고리즘으로 자동화",
@@ -140,7 +140,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     {
       id: "scene-readability",
       label: t("광원, 시선, 태깅, 접근성", "Light, Gaze, Tag & A11y"),
-      description: t("3D↔2D 광원 동기화·시선 동선 검사·스마트 태깅·컷별 Alt-Text", "3D-to-2D light sync, eye-flow audit, smart autotag & cut alt-text"),
+      description: t("3D 빛 참고색·시선 동선 검사·스마트 태깅·컷별 Alt-Text", "3D light reference, eye-flow audit, smart autotag & cut alt-text"),
     },
     {
       id: "rights-sovereignty",
@@ -242,26 +242,26 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     {
       id: "deterministic-light-sync",
       subGroupId: "scene-readability",
-      title: t("3D ↔ 2D 광원·림라이트 색온도 자동 동기화", "Deterministic 3D-to-2D Light & Rimlight Sync"),
-      metricTag: t("캐릭터 변형 0 · 색온도 수학 동기화", "Zero face drift · Kelvin math sync"),
+      title: t("3D 장면의 빛에서 채색 참고색 셈하기", "Shading Reference Colors from 3D Light"),
+      metricTag: t("그림은 그대로 · 참고용", "Art untouched · reference only"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "생성형 Relighting AI(IC-Light 등)가 캐릭터 얼굴/화풍을 변형시키는 문제를 피해 3D 광원 벡터→2D 림라이트·색온도 패치로 내재화",
-        "Avoids generative relighting face drift by mapping 3D light vectors and Kelvin directly to 2D grading & rimlight",
+        "생성형 Relighting AI(IC-Light 등)가 캐릭터 얼굴/화풍을 바꾸는 문제를 피하려고, 그림은 두고 3D 장면의 빛으로 참고색만 셈함",
+        "Avoids generative relighting face drift by leaving the art alone and only working out reference colors from the 3D light",
       ),
       evidenceSummary: t(
-        "작가가 그린 2D 캐릭터 선과 얼굴을 1픽셀도 변형하지 않고 3D 배경 색온도(2400K~10000K)와 역광 림라이트만 정합합니다.",
-        "Matches 3D scene color temperature (2400K–10000K) and rimlight without altering a single drawn character line.",
+        "3D 장면의 빛 방향과 색온도(2400K~10000K)로 그림자색·중간색·밝은색과 그림자 방향을 셈해 보여 줍니다. 칠하는 일은 작가가 합니다.",
+        "Shows shadow, midtone and highlight colors and shadow direction worked out from the 3D light (2400K–10000K). The artist does the painting.",
       ),
       evidencePaths: [
         "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
       ],
       honestLimit: t(
-        "복잡한 실내 간접광(Global Illumination) 그림자 재계산은 ComfyUI IC-Light나 Blender 3D 재렌더링이 더 사실적입니다.",
-        "Complex multi-bounce indirect lighting synthesis is more photorealistic in IC-Light or full 3D rendering.",
+        "셈한 빛을 2D 캐릭터에 입히는 기능은 아직 없습니다. 실내 간접광(Global Illumination)까지 다시 계산하려면 ComfyUI IC-Light나 Blender 3D 재렌더링이 맞습니다.",
+        "Nothing is applied to the 2D character yet. For multi-bounce indirect light, use IC-Light or a full 3D render.",
       ),
       cells: {
-        toonstudio: c("full", "₩0 결정적 광원·림라이트 동기화(화풍 보존)", "KRW 0 deterministic light sync; preserves art"),
+        toonstudio: c("partial", "3D 빛의 참고색만 표시(그림은 그대로)", "Shows reference colors only; art untouched"),
         tooning: c("partial", "배경 분위기 필터 수준", "Basic scene mood presets"),
         photoshop: c("partial", "Harmonize Neural Filter(클라우드/사진용)", "Cloud Harmonize Neural Filter (photo focus)"),
         "krita-ai": c("plugin", "IC-Light 확산 워크플로(화풍 변동 가능)", "IC-Light diffusion workflow (may alter lines)"),
@@ -527,7 +527,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "Unmatched Generative Fill/Expand synthesis quality, IP indemnity program and global C2PA adoption.",
       ),
       toonstudioPosition: t(
-        "생성형 크레딧 구독 없이도 해결되는 반복 작업(Watershed 밑색, PatchMatch, HLR 선화·광원 동기화·시선 검사)을 ₩0 로컬 결정적 엔진으로 풀었습니다.",
+        "생성형 크레딧 구독 없이도 해결되는 반복 작업(Watershed 밑색, PatchMatch, HLR 선화·시선 검사)을 ₩0 로컬 결정적 엔진으로 풀었습니다.",
         "Solves everyday webtoon chores deterministically at KRW 0 locally so creators avoid generative credit bills and style drift.",
       ),
     },

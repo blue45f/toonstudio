@@ -61,7 +61,7 @@ export const PIPELINE_HEATMAP_ROWS: readonly PipelineMatrixRow[] = [
     isToonStudio: true,
     cells: {
       plan: pc("current", "스토리바이블·대사 일괄·단계별 인수인계 내장", "Story bible, batch dialogue & stage-by-stage handoffs built in"),
-      stage3d: pc("current", "OpenSKP·VRM 포즈·HLR 선화·광원 동기화", "OpenSKP, VRM poses, HLR lineart & light sync"),
+      stage3d: pc("current", "OpenSKP·VRM 포즈·HLR 선화·3D 조명 프리셋", "OpenSKP, VRM poses, HLR lineart & 3D light presets"),
       draw: pc("current", "KM7 7밴드 분광·502종 브러시(물리 수채 확장 중)", "KM7 7-band spectral & 502 brushes (fluid expanding)"),
       letter: pc("current", "세로 안전선·말풍선·다국어 번역 메모리", "Vertical safe guides, balloons & translation memory"),
       review: pc("current", "원고 좌표 직결 핀 검수·승인 전후 비교", "Canvas-coordinate review pins & approved cut diffs"),

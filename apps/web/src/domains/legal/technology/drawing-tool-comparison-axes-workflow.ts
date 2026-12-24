@@ -143,7 +143,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           "Hidden-line removal (HLR) and distance/angle variable-width stroke extraction from 3D sets directly to 2D vector lines",
         ),
         cells: {
-          toonstudio: cell("supported", "3D→벡터 HLR + 24종 3D 소품", "3D→Vector HLR + 24 props", "실루엣/은선 벡터 추출 + 24종 Meshy+glbforge 100/100 3D 소품·광원 동기화", "Silhouette/crease HLR vectors + 24 Meshy/glbforge 100/100 props & 2D sync"),
+          toonstudio: cell("supported", "3D→벡터 HLR + 24종 3D 소품", "3D→Vector HLR + 24 props", "실루엣/은선 벡터 추출 + 24종 Meshy+glbforge 100/100 3D 소품", "Silhouette/crease HLR vectors + 24 Meshy/glbforge 100/100 props"),
           csp: cell("supported", "EX LT 변환 표준", "EX LT conversion", "EX 판본 3D→래스터/벡터 선화+톤 추출 웹툰 현역 표준", "EX edition LT line + tone extraction is the webtoon standard"),
           krita: cell("unsupported", "3D 씬 미내장", "No 3D scene", "2D 전용(Blender Grease Pencil 외부 연동 필요)", "2D only; relies on Blender externally"),
           magma: cell("unsupported", "3D 씬 미내장", "No 3D scene", "3D 모델 선화 추출 미지원", "No 3D scene or HLR extraction"),
@@ -165,7 +165,6 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           repoPaths: [
             "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-3d-vector-lineart-hlr.ts",
             "apps/web/src/domains/creator/bg3d/studio-stage-mcp-prop-catalog.ts",
-            "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
           ],
         },
       },

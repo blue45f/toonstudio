@@ -20,8 +20,8 @@ const STUDIO_3D_TOOLS: readonly BenchmarkToolProfile[] = [
     role: t("웹툰 2D 캔버스 직결 브라우저 3D 배경, VRM, 선화/천 엔진", "Browser 3D stage, VRM, HLR lineart & cloth engine linked to 2D canvas"),
     pricing: t("베타 전 기능 ₩0 (무설치)", "KRW 0 beta (zero install)"),
     platform: t("WebGPU / WebGL2 / Wasm64 브라우저", "WebGPU / WebGL2 / Wasm64 browsers"),
-    benchmarkTakeaway: t("Wasm64 대용량 로드, SKP 변환, HLR 벡터 선화, 3D↔2D 광원 프리셋, PBD 천, 2D 파라메트릭 스케치 프리뷰·경량 스컬프, Rights BOM을 한곳에 통합", "Unifies Wasm64 intake, SKP conversion, HLR vector lineart, 3D-to-2D light presets, PBD cloth, 2D parametric sketch preview, lite sculpt and Rights BOM"),
-    honestStrength: t("3D 배치→선화 추출→광원 동기화→2D 컷 레이어 삽입까지 별도 앱 전환 없이 웹에서 일괄 처리", "Handles 3D staging, HLR vector extraction, light sync and 2D panel insertion in one browser workspace"),
+    benchmarkTakeaway: t("Wasm64 대용량 로드, SKP 변환, HLR 벡터 선화, 3D 조명 프리셋, PBD 천, 2D 파라메트릭 스케치 프리뷰·경량 스컬프, Rights BOM을 한곳에 통합", "Unifies Wasm64 intake, SKP conversion, HLR vector lineart, 3D light presets, PBD cloth, 2D parametric sketch preview, lite sculpt and Rights BOM"),
+    honestStrength: t("3D 배치→선화 추출→2D 컷 레이어 삽입까지 별도 앱 전환 없이 웹에서 일괄 처리", "Handles 3D staging, HLR vector extraction and 2D panel insertion in one browser workspace"),
   },
   {
     id: "blender",
@@ -121,7 +121,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
   shortLabel: t("3D, CAD, 조형", "3D & CAD"),
   title: t("3D 배경 · VRM · CAD · 조형 · 선화/천 정밀 벤치마크 (15종 × 10개 툴)", "3D Stage, VRM, CAD, Sculpt, HLR & Cloth Benchmark (15 Items × 10 Tools)"),
   subtitle: t(
-    "Wasm64 대용량 로드, SKP 변환, HLR 벡터 선화, 3D↔2D 광원 프리셋, PBD 천 물리, 2D 파라메트릭 스케치 프리뷰, 경량 스컬프, VRM/턴어라운드, Rights BOM까지 10개 툴과 1:1 대조했습니다.",
+    "Wasm64 대용량 로드, SKP 변환, HLR 벡터 선화, 3D 조명 프리셋, PBD 천 물리, 2D 파라메트릭 스케치 프리뷰, 경량 스컬프, VRM/턴어라운드, Rights BOM까지 10개 툴과 1:1 대조했습니다.",
     "Item-by-item comparison against Blender, SketchUp, ACON3D, CSP 3D, DesignDoll, Shapr3D, Nomad Sculpt, Spline and Tooning Plus.",
   ),
   scopeNote: t(
@@ -132,7 +132,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
   tools: STUDIO_3D_TOOLS,
   subGroups: [
     { id: "intake-camera", label: t("로드, 배경, 카메라", "Intake & Camera"), description: t("Wasm64 대용량 로드·SKP 변환·12종 웹툰 카메라·2D→3D/투시 동기화(목표 분리)", "Wasm64 large intake, SKP conversion, 12 camera angles & perspective sync") },
-    { id: "line-light-cloth", label: t("선화, 광원, 천 물리", "HLR, Light & Cloth"), description: t("3D→벡터 HLR 선화·3D↔2D 광원 프리셋·PBD 천 주름", "3D-to-vector HLR lineart, 3D-to-2D light presets & PBD cloth drape") },
+    { id: "line-light-cloth", label: t("선화, 광원, 천 물리", "HLR, Light & Cloth"), description: t("3D→벡터 HLR 선화·3D 조명 프리셋·PBD 천 주름", "3D-to-vector HLR lineart, 3D light presets & PBD cloth drape") },
     { id: "cad-sculpt-web3d", label: t("스케치 CAD, 조형, 웹 3D", "Sketch CAD, Sculpt & Web 3D"), description: t("2D 파라메트릭 스케치 프리뷰(GLB 출력 목표)·경량 스컬프·툰 웹 3D·배경 키트배시", "2D parametric sketch preview (GLB target), lite sculpt, toon web 3D & set kitbash") },
     { id: "character-rights", label: t("VRM·손 스탬프·권리", "VRM, Hands & Rights"), description: t("VRM 전신 IK·턴어라운드/24종 손 스탬프·Rights BOM·2D 캔버스 직결", "VRM full-body IK, turnaround/24 hand stamps, Rights BOM & 2D round-trip") },
   ],
@@ -217,18 +217,18 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
     {
       id: "light-sync-3d-2d",
       subGroupId: "line-light-cloth",
-      title: t("3D ↔ 2D 캐릭터 광원 · 림라이트 색온도 동기화", "3D-to-2D Character Light & Rimlight Sync"),
-      metricTag: t("2400K~10000K · 3단 맵 · 역광 림", "2400K–10000K · 3-stop map · rimlight"),
+      title: t("3D 장면의 빛에서 캐릭터 채색 참고색 셈하기", "Character Shading Reference from 3D Light"),
+      metricTag: t("2400K~10000K · 색 3단계 · 참고용", "2400K–10000K · 3 colors · reference only"),
       toonstudioMaturity: "current",
-      benchmarkOrigin: t("3D 배경과 2D 캐릭터의 빛·색감이 따로 노는 웹툰 고질병을 풀기 위해 3D 키 라이트→2D 그라디언트/림라이트 브리지를 독자 구현", "Solves mismatched 3D-set vs 2D-character lighting by bridging 3D sun azimuth/Kelvin straight to 2D rimlight & grading"),
-      evidenceSummary: t("3D 씬의 방위각, 고도각, 색온도(2400K~10000K)를 2D 3단계 그라디언트 맵·역광 림라이트·그림자 방향 패치로 자동 동기화합니다.", "Converts 3D light angles and Kelvin temperature into 2D gradient maps, rimlight vectors and shadow casts automatically."),
+      benchmarkOrigin: t("3D 배경과 2D 캐릭터의 빛·색감이 따로 노는 문제를 줄이려고, 3D 장면의 빛으로 그림자색·밝은색과 그림자 방향을 셈해 보여 줌", "Works out shadow and highlight colors from the 3D light so 2D characters can be shaded to match the set"),
+      evidenceSummary: t("3D 조명 패널이 방위각, 고도각, 색온도(2400K~10000K)로 그림자색·중간색·밝은색과 빛·그림자 방향을 셈해 보여 줍니다. 칠하는 일은 작가가 합니다.", "The 3D light panel shows shadow, midtone and highlight colors plus light directions worked out from the scene. The artist does the painting."),
       evidencePaths: [
         "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
         "apps/web/src/domains/creator/bg3d/StudioBg3dCharacterLightSyncCard.tsx",
       ],
-      honestLimit: t("2D 캐릭터에 3D 법선맵(Normal Map)을 수동으로 칠해 픽셀 단위 볼륨 라이팅을 거는 전문 합성(Blender Compositor)과는 역할이 다릅니다.", "Focuses on deterministic grading/rimlight matching rather than manual normal-map painting on 2D art."),
+      honestLimit: t("셈한 색과 방향을 2D 캐릭터에 넣어 주는 기능은 아직 없습니다. 픽셀 단위로 빛을 다시 입히려면 전문 합성(Blender Compositor)이 필요합니다.", "Nothing is applied to the 2D character yet. Per-pixel relighting still needs a compositor such as Blender."),
       cells: {
-        toonstudio: c("full", "3D 광원→2D 림라이트·색온도 1클릭 동기화", "1-click 3D sun to 2D rimlight & Kelvin sync"),
+        toonstudio: c("partial", "3D 빛의 참고색·방향 표시(2D에는 직접 칠함)", "Reference colors & directions; painted by hand"),
         blender: c("partial", "Compositor 수동 노드 구성 필요", "Requires manual Compositor node setup"),
         sketchup: c("none", "2D 캐릭터 캔버스 광원 연동 없음", "No 2D character canvas light sync"),
         acon3d: c("none", "배경 자체 조명 프리셋(2D 캔버스 미연동)", "Set lighting presets only; no 2D canvas sync"),
@@ -531,7 +531,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       competitorName: "Blender & SketchUp + ACON3D",
       area: t("풀스택 3D 제작 & 한국 웹툰 상업 `.skp` 생태계", "Full 3D DCC depth & Korean commercial `.skp` ecosystem"),
       competitorEdge: t("Blender는 패스트레이싱·Geometry Nodes·애니메이션의 절대 표준이며, SketchUp+ACON3D는 한국 웹툰 상업 `.skp` 배경 시장을 주도합니다.", "Blender leads full 3D DCC production, while SketchUp + ACON3D dominate Korean commercial `.skp` webtoon sets."),
-      toonstudioPosition: t("기존 Blender(`.glb`)와 ACON3D(`.skp` 256MiB 가드 내) 자산을 버리지 않고 브라우저로 들여와 HLR 선화·광원 동기화·2D 작화와 연결합니다.", "Connects existing Blender `.glb` and ACON3D `.skp` assets straight into browser HLR lineart, light sync and 2D drawing."),
+      toonstudioPosition: t("기존 Blender(`.glb`)와 ACON3D(`.skp` 256MiB 가드 내) 자산을 버리지 않고 브라우저로 들여와 HLR 선화·2D 작화와 연결합니다.", "Connects existing Blender `.glb` and ACON3D `.skp` assets straight into browser HLR lineart and 2D drawing."),
     },
     {
       competitorId: "shapr3d",
