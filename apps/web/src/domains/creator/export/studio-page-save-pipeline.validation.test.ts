@@ -7,6 +7,7 @@ import {
 import { STUDIO_WORK_TITLE_REQUIRED_ERROR } from "../project/work-metadata";
 import { STUDIO_API_MAX_JSON_BYTES, studioApiJsonByteLength } from "../workspace/api-payload-safety";
 import { studioEmbeddedDataBytes } from "../workspace/save-size-limit";
+import { withStudioDraftExportScope, type StudioDraftExportScope } from "./studio-draft-export";
 
 const server = vi.hoisted(() => ({ create: vi.fn(), sharedUpdate: vi.fn(), sharedMeta: vi.fn() }));
 vi.mock("@/platform/creator-client", () => ({ createWork: server.create, updateWork: vi.fn() }));
@@ -117,12 +118,12 @@ describe("runStudioPageSavePipeline metadata entry", () => {
 
     it("답을 들으면 그사이 바뀐 것까지 처음부터 다시 확인하고, 다시 묻지 않고 저장한다", async () => {
       const documentSaveInFlightRef = { current: false };
-      const askAboutDrafts = vi.fn(async (_pages: unknown, save: () => Promise<void>) => save());
+      const askAboutDrafts = vi.fn(async (_pages: unknown, save: (scope: StudioDraftExportScope) => Promise<void>) => withStudioDraftExportScope(undefined, save));
       const deps = ready({ documentSaveInFlightRef, askAboutDrafts });
       await runStudioPageSavePipeline("draft", deps);
       expect(askAboutDrafts).toHaveBeenCalledOnce();
       expect(deps.markStudioDocumentChanged).toHaveBeenCalledOnce();
-      const busy = ready({ documentSaveInFlightRef, askAboutDrafts: async (_pages, save) => { documentSaveInFlightRef.current = true; await save(); } });
+      const busy = ready({ documentSaveInFlightRef, askAboutDrafts: async (_pages, save) => { documentSaveInFlightRef.current = true; await withStudioDraftExportScope(undefined, save); } });
       await runStudioPageSavePipeline("draft", busy);
       expect(busy.markStudioDocumentChanged).not.toHaveBeenCalled();
     });
