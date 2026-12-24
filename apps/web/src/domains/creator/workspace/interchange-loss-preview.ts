@@ -70,6 +70,8 @@ export interface StudioInterchangeLossConstraint {
   readonly gate?: StudioInterchangeLossGate;
   /** Blocking constraints are always promoted to `critical`. */
   readonly severity?: "notice" | "warning";
+  /** 작업을 시작하기 전에 알아야 하는지. 그러면 세부 정보를 접어 두어도 머리글에 보인다. */
+  readonly isHeadline?: boolean;
 }
 
 export interface StudioInterchangeLossPreviewInput {
@@ -658,6 +660,7 @@ export function summarizeStudioInterchangeLoss(
     : status === "review"
       ? `${advisoryCount.toLocaleString("ko-KR")}개 항목이 변환되거나 확인이 더 필요해요.`
       : "페이지, 레이어, 픽셀, 편집성에서 잃는 부분이 없어요.";
+  const headlines = constraints.filter(({ isHeadline }) => isHeadline === true).map(({ message }) => message.trim());
 
   return Object.freeze({
     fileName: input.fileName?.trim() || "가져올 파일",
@@ -669,6 +672,6 @@ export function summarizeStudioInterchangeLoss(
     advisoryCount,
     blockingCount,
     headline,
-    description,
+    description: [description, ...headlines].join(" "),
   });
 }

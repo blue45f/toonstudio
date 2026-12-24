@@ -168,3 +168,34 @@ export function describeStudioOpfsRecoveryJournalError(
   if (error.diagnostics) parts.push(error.diagnostics);
   return parts.join(" ");
 }
+
+export function journalError(
+  code: StudioOpfsRecoveryJournalErrorCode,
+  subcode: StudioOpfsRecoveryJournalErrorSubcode,
+  params?: Readonly<Record<string, string>>,
+  options?: {
+    readonly path?: string;
+    readonly cause?: unknown;
+    readonly diagnostics?: string;
+  },
+): never {
+  const error = new StudioOpfsRecoveryJournalError(code, code, {
+    ...options,
+    subcode,
+    ...(params !== undefined ? { params } : {}),
+  });
+  // 진단이 붙은 오류는 삼켜지더라도(강등 폴백 경로) 개발자 콘솔에는 남는다 —
+  // 화면에서 뺀 내부 식별자가 어디에도 없어지지 않게 하는 반대편 절반.
+  if (error.diagnostics) {
+    console.warn(describeStudioOpfsRecoveryJournalError(error));
+  }
+  throw error;
+}
+
+function createAbortError(): StudioOpfsRecoveryJournalError {
+  return new StudioOpfsRecoveryJournalError("ABORTED", "ABORTED", { subcode: "aborted" });
+}
+
+export function throwIfAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw createAbortError();
+}

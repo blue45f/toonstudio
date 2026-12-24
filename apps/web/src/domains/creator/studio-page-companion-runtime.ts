@@ -185,8 +185,8 @@ export function useStudioCompanionRuntime(
         return create();
       },
       isNavigatorCaptureBlocked: () => paramsRef.current.isCaptureBlocked(),
-      captureNavigatorCanvas: (maximumLongestEdge) =>
-        paramsRef.current.captureNavigatorCanvas(maximumLongestEdge),
+      captureNavigatorCanvas: (maximumLongestEdge, signal) =>
+        paramsRef.current.captureNavigatorCanvas(maximumLongestEdge, signal),
       getReferenceProjection: (surfaceGeneration) => {
         const ready = companionReferenceCaptureRuntimeRef.current?.getProjection(surfaceGeneration);
         if (ready) return ready;

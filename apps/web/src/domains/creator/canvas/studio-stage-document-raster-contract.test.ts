@@ -666,15 +666,17 @@ describe("every stage raster read goes through a choke point", () => {
       new URL("../studio-page-save-pipeline.ts", import.meta.url),
       "utf8"
     );
-    // 호스트의 스포이드 읽기는 소유권을 확인하는 호환 캡처로 옮겼다.
-    // 총 8개(호스트 6 + 저장 1 + 스포이드 1)에 같은 좌표 복원 규칙을 계속 적용한다.
+    // 호스트의 스포이드 읽기는 소유권을 확인하는 호환 캡처로, 동반 창 내비게이터의 읽기는 따로 부르는 모듈로 옮겼다.
+    // 총 8개(호스트 5 + 저장 1 + 스포이드 1 + 내비게이터 1)에 같은 좌표 복원 규칙을 계속 적용한다.
     const eyedropperSource = readFileSync(
       new URL("../drawing/studio-canvas-eyedropper-compatibility.ts", import.meta.url), "utf8",
     );
+    const navigatorSource = readFileSync(new URL("../workspace/companion-navigator-canvas.ts", import.meta.url), "utf8");
     const scannedSources = [
-      { source: editorSource, expectedReads: 6 },
+      { source: editorSource, expectedReads: 5 },
       { source: savePipelineSource, expectedReads: 1 },
       { source: eyedropperSource, expectedReads: 1 },
+      { source: navigatorSource, expectedReads: 1 },
     ];
     for (const { source: scannedSource, expectedReads } of scannedSources) {
     const lines = scannedSource.split("\n");
@@ -702,6 +704,16 @@ describe("every stage raster read goes through a choke point", () => {
         `${read.line}: ${read.text} — stage raster read outside a document-view choke point`
       ).toBe(true);
     }
+    }
+  });
+
+  it("저장과 타임랩스는 보정 묶음의 화면용 캐시가 아니라 원본으로 떠낸다", () => {
+    for (const path of ["../studio-page-save-pipeline.ts", "../cuttoon-edit/studio-host-project-save-export-helpers.ts"]) {
+      const source = readFileSync(new URL(path, import.meta.url), "utf8");
+      const captured = source.split("\n").filter((line, index, lines) => /\bstage\.to(?:Canvas|DataURL)\(/u.test(line)
+        && lines.slice(Math.max(0, index - 5), index).some((above) => /captureReadyStageFor(?:Page|HistoryPage)\(/u.test(above)));
+      expect(captured, path).toHaveLength(1);
+      expect(captured[0], path).toContain("readStudioStageFromOriginals(stage,");
     }
   });
 

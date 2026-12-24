@@ -164,6 +164,7 @@ describe("Studio Konva primitive node boundary", () => {
       "react",
       "react-konva/lib/ReactKonvaCore",
       "./render/studio-radial-line-geometry",
+      "./render/studio-view-shadow",
       "./workspace/node-props",
       "./studio-element-model",
       "./project/work-asset-render-projection",

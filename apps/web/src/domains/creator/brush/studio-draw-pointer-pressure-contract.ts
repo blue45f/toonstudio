@@ -49,12 +49,10 @@ export function captureStudioDrawPointerPressureContract(
         ...normalizedBrushDynamics,
         // Replay receives only this snapshot, so capture toolbar geometry at pointer start.
         width: { ...normalizedBrushDynamics.width, base: input.strokeWidth },
-        minimumDiameterRatio: Math.max(
-          normalizedBrushDynamics.minimumDiameterRatio ?? 0,
-          snapshotStudioMaterialMinimumDiameterRatio(
-            input.pressureMinSize,
-            familyMinimum,
-          ),
+        // 브러시에 적힌 최소 굵기는 계열의 기본값을 대신한다. 작가가 정한 최소 굵기는 언제나 함께 지킨다.
+        minimumDiameterRatio: snapshotStudioMaterialMinimumDiameterRatio(
+          input.pressureMinSize,
+          normalizedBrushDynamics.minimumDiameterRatio ?? familyMinimum,
         ),
       })
     : undefined;

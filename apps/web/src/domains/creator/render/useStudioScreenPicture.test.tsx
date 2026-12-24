@@ -39,7 +39,7 @@ beforeEach(() => {
 // 다 푼 뒤에 끝내고 잠시 더 쥐던 그림도 놓는다. 푸는 중인 그림이 남으면 다음 시험의 차례가 밀린다.
 afterEach(async () => {
   await settle();
-  act(() => { vi.advanceTimersByTime(5000); });
+  act(() => { vi.advanceTimersByTime(25_000); });
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -59,7 +59,7 @@ describe("그림 노드의 화면용 그림", () => {
     const { result, rerender, unmount } = await mount(el);
     rerender({ loaded: image, el });
     expect(result.current.isReady).toBe(false);
-    expect(createImageBitmap).toHaveBeenCalledWith(expect.any(Blob), 0, 0, 8000, 6000, { resizeWidth: 800, resizeHeight: 600, resizeQuality: "medium" });
+    expect(createImageBitmap).toHaveBeenCalledWith(expect.any(Blob), 0, 0, 8000, 6000, { resizeWidth: 1600, resizeHeight: 1200, resizeQuality: "medium" });
     await settle();
     expect(result.current.isReady).toBe(true);
     expect(onNode(result.current)).toMatchObject({ image, draw: expect.any(Function) as unknown });
@@ -126,7 +126,7 @@ describe("그림 노드의 화면용 그림", () => {
     await settle();
     expect(result.current.isReady).toBe(true);
     unmount();
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(20_000);
     const bitmaps = await Promise.all(vi.mocked(createImageBitmap).mock.results.map(({ value }) => value as Promise<ImageBitmap>));
     for (const bitmap of bitmaps) expect(bitmap.close).toHaveBeenCalledOnce();
   });

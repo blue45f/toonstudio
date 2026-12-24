@@ -127,7 +127,7 @@ function hashLongStudioHistoryText(text: string): string {
 }
 
 interface StudioHistoryTextDigest {
-  readonly text: string;
+  text: string;
   readonly digest: string;
   owner: WeakRef<object>;
 }
@@ -144,6 +144,8 @@ class StudioHistoryTextDigests {
     const peers = this.#byLength.get(text.length) ?? [];
     const known = peers.find((candidate) => candidate.text === text);
     if (known) {
+      // 복원한 원고의 그림은 새로 읽은 글이다. 새 글을 붙잡아야 앞의 요소와 함께 옛 글이 풀려난다.
+      known.text = text;
       known.owner = new WeakRef(owner);
       return known.digest;
     }

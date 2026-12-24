@@ -17,7 +17,6 @@ import { useStudioOpeningView } from "../compare/use-studio-opening-view";
 import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRulerBars } from "../studio-page-lazy-ui";
 import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../project/page-shell-runtime";
 import { StudioScrollViewportSubscriber } from "../workspace/StudioScrollViewportSubscriber";
-import { StudioDrawingPracticeBar } from "../StudioDrawingPracticeBar";
 import { StudioLessonMissionBarSlot } from "./StudioLessonMissionBarSlot";
 import { StudioPixelSelectionHud } from "../StudioPixelSelectionHud";
 import { SELECTION_EXPAND_DEFAULT, expandContractSelection, setSelectionFeather, toggleSelectionInvert, type PixelSelection } from "../studio-selection-tools";
@@ -38,6 +37,12 @@ const LazyStudioOpeningCompareBar = lazyRetry(
 const LazyStudioCharacterQuickControls = lazyRetry(
   () => import("./character-image-edits/StudioCharacterQuickControls").then((mod) => ({ default: mod.StudioCharacterQuickControls })),
   "StudioCharacterQuickControls",
+);
+
+/** 그리기 연습을 할 때만 뜬다. */
+const LazyStudioDrawingPracticeBar = lazyRetry(
+  () => import("../StudioDrawingPracticeBar").then((mod) => ({ default: mod.StudioDrawingPracticeBar })),
+  "StudioDrawingPracticeBar",
 );
 
 export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSession) {
@@ -514,13 +519,13 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
         {opening.compare !== "off" && !isExporting ? <Suspense fallback={null}><LazyStudioOpeningCompareBar compare={opening.compare} status={opening.status} /></Suspense> : null}
 
         {drawingPracticeDocument && !isExporting ? (
-          <StudioDrawingPracticeBar
+          <Suspense fallback={null}><LazyStudioDrawingPracticeBar
             document={drawingPracticeDocument} sourceState={drawingPracticeSourceState} compareActive={drawingPracticeCompareActive}
             disabled={activeSurfaceReviewLocked || pageEditLocked || collaborationDocumentLocked || masterEditMode || saving}
             onPreviewView={previewDrawingPracticeView} onCommitView={commitDrawingPracticeView} onCancelPreview={cancelDrawingPracticePreview}
             onCompareChange={setDrawingPracticeCompareActive} onOpenReferencePanel={openDrawingPracticeReferencePanel}
             onFinish={finishDrawingPractice} onRetry={retryDrawingPractice} onResetPlacement={resetDrawingPracticePlacement} onRemove={removeDrawingPractice}
-          />
+          /></Suspense>
         ) : null}
 
         {!isExporting ? <StudioLessonMissionBarSlot /> : null}

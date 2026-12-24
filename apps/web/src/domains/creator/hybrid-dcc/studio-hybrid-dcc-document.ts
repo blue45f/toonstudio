@@ -40,6 +40,7 @@ import {
 } from "../studio-mesh-modifier-stack";
 import {
   createStudioOpfsRecoveryJournal,
+  type StudioOpfsRecoveryEntry,
   type StudioOpfsRecoveryJournal,
   type StudioOpfsRecoveryJournalAdapter,
   type StudioOpfsRecoveryWriterLease,
@@ -1266,21 +1267,11 @@ function decodeSnapshot(
   return JSON.parse(new TextDecoder().decode(bytes)) as StudioHybridDccRestorableSnapshot;
 }
 
-async function readEntryPayload(
-  adapter: StudioOpfsRecoveryJournalAdapter,
-  entry: {
-    readonly chunks: readonly { readonly path: string; readonly byteLength: number }[];
-  },
-): Promise<Uint8Array> {
+/** 저널이 조각의 크기와 CRC 를 확인하며 내어 준 본문. */
+async function readEntryPayload(journal: StudioOpfsRecoveryJournal, entry: StudioOpfsRecoveryEntry): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (const ref of entry.chunks) {
-    const part = await adapter.read(ref.path);
-    if (!part) throw new Error(`missing OPFS chunk ${ref.path}`);
-    chunks.push(part);
-    total += part.byteLength;
-  }
-  const out = new Uint8Array(total);
+  for await (const chunk of journal.readPayload(entry)) chunks.push(chunk);
+  const out = new Uint8Array(chunks.reduce((total, { byteLength }) => total + byteLength, 0));
   let offset = 0;
   for (const part of chunks) {
     out.set(part, offset);
@@ -1377,7 +1368,7 @@ export async function hybridDccRecoverFromOpfs(
     };
   }
   const latest = checkpoints[checkpoints.length - 1]!;
-  const payload = await readEntryPayload(ports.adapter, latest);
+  const payload = await readEntryPayload(ports.journal, latest);
   const snapshot = decodeSnapshot(payload);
   const state = restoreStudioHybridDccStateFromSnapshot(snapshot);
   const session: StudioHybridDccSession = {

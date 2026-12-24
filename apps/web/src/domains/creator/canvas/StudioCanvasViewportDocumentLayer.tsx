@@ -734,11 +734,24 @@ export function StudioCanvasViewportDocumentLayer({
                 };
                 const page = { width: studioPageCanvasWidth(activePage), height: activePage.canvasH };
                 const pixelRatio = Math.max(1, effScale * (globalThis.devicePixelRatio || 1));
+                // 자기 완결형 마스크(maskSrc)가 있으면 그 알파로 자른 ClipMaskGroup으로 한 번 더 감싼다.
+                // clipBelow와는 별개 축이고 교집합이어야 하므로, 클리핑보다 먼저 적용한다.
+                const renderWithOwnMask = (el: El, idx: number, opts: { asMask?: boolean; compositeOverride?: string } = {}) => {
+                  if (el.type !== "image" || !el.maskSrc || !shouldApplyLayerMask(el)) return renderEl(el, idx, opts);
+                  // The element's blend mode moves onto the group, where it applies exactly once to the already-masked result.
+                  return (
+                    <ClipMaskGroup key={`${el.id}-mask`} layerMaskOwnerId={opts.asMask ? undefined : el.id}
+                      composite={(opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation}
+                      mask={renderEl(studioLayerMaskElement(el, el.maskSrc), idx, { asMask: true })}>
+                      {renderEl(el, idx, { ...opts, compositeOverride: "source-over" })}
+                    </ClipMaskGroup>
+                  );
+                };
                 // 밑그림이나 고스트로만 비추는 요소. 하나씩 차례로 얹되 합성 모드는 문서와 같은 길로 그린다.
                 const renderBackdropEls = (els: readonly El[]) => renderStudioDocumentTree(
                   els.map((element, index) => ({ kind: "content", id: element.id, element, index })),
                   {
-                    renderElement: (el, idx, opts) => renderEl(el, idx, { ...opts, asMask: true }),
+                    renderElement: (el, idx, opts) => renderWithOwnMask(el, idx, { ...opts, asMask: true }),
                     isDrawn: () => true, contextRevision: "", underlay: null, pointsDraft: nodeEditDraft, page, pixelRatio,
                   },
                 );
@@ -759,19 +772,6 @@ export function StudioCanvasViewportDocumentLayer({
                 ) : null;
                 // 숨긴 레이어/그룹 + "나만 숨기기"는 렌더·내보내기에서 제외
                 const isShown = (el: El) => !isEffectivelyHidden(el, groups) && !localHiddenElementIds.has(el.id);
-                // 자기 완결형 마스크(maskSrc)가 있으면 그 알파로 자른 ClipMaskGroup으로 한 번 더 감싼다.
-                // clipBelow와는 별개 축이고 교집합이어야 하므로, 클리핑보다 먼저 적용한다.
-                const renderWithOwnMask = (el: El, idx: number, opts: { asMask?: boolean; compositeOverride?: string } = {}) => {
-                  if (el.type !== "image" || !el.maskSrc || !shouldApplyLayerMask(el)) return renderEl(el, idx, opts);
-                  // The element's blend mode moves onto the group, where it applies exactly once to the already-masked result.
-                  return (
-                    <ClipMaskGroup key={`${el.id}-mask`} layerMaskOwnerId={opts.asMask ? undefined : el.id}
-                      composite={(opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation}
-                      mask={renderEl(studioLayerMaskElement(el, el.maskSrc), idx, { asMask: true })}>
-                      {renderEl(el, idx, { ...opts, compositeOverride: "source-over" })}
-                    </ClipMaskGroup>
-                  );
-                };
                 const isDrawnHere = (el: El) => isShown(el)
                   // A verified raster frame and these vector fallbacks switch in one React commit.
                   // Any stale/gated/error frame yields an empty set, restoring Konva immediately.

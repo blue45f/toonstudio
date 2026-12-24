@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  STUDIO_DRY_MEDIA_ANISOTROPIC_GRAIN_LIMITS_V1,
   STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1,
-  STUDIO_DRY_MEDIA_PACKED_MARK_FLOAT_STRIDE_V1,
-  appendStudioDryMediaAnisotropicGrainV1,
-  beginStudioDryMediaAnisotropicGrainV1,
-  packStudioDryMediaAnisotropicMarksV1,
-  planStudioDryMediaAnisotropicGrainV1,
   resolveStudioDryMediaAnisotropicDabResponseV1,
   resolveStudioDryMediaAnisotropicPresetIdV1,
+} from "./studio-dry-media-anisotropic-grain";
+import {
+  STUDIO_DRY_MEDIA_ANISOTROPIC_GRAIN_LIMITS_V1,
+  appendStudioDryMediaAnisotropicGrainV1,
+  beginStudioDryMediaAnisotropicGrainV1,
+  planStudioDryMediaAnisotropicGrainV1,
   type StudioDryMediaAnisotropicOptionsV1,
   type StudioDryMediaAnisotropicSampleV1,
-} from "./studio-dry-media-anisotropic-grain";
+} from "./studio-dry-media-grain-stroke-plan";
+import {
+  STUDIO_DRY_MEDIA_PACKED_MARK_FLOAT_STRIDE_V1,
+  packStudioDryMediaAnisotropicMarksV1,
+} from "./studio-dry-media-grain-packing";
 
 const OPTIONS: StudioDryMediaAnisotropicOptionsV1 = {
   presetId: "charcoal",

@@ -14,6 +14,7 @@ import {
   STUDIO_FOCUS_LINE_DEFAULTS,
   STUDIO_SPEED_LINE_DEFAULTS,
 } from "./render/studio-radial-line-geometry";
+import { turnStudioShadowWithView } from "./render/studio-view-shadow";
 import { resizableNodeProps } from "./workspace/node-props";
 
 import type { FocusLinesEl, FrameEl, SpeedLinesEl } from "./studio-element-model";
@@ -240,6 +241,7 @@ export function StudioFramePanel({
       {fStrokeW > 0 &&
         (poly ? (
           <Line
+            ref={turnStudioShadowWithView}
             points={poly}
             closed
             stroke={fStroke}
@@ -252,6 +254,7 @@ export function StudioFramePanel({
           />
         ) : (
           <Rect
+            ref={turnStudioShadowWithView}
             x={borderInset}
             y={borderInset}
             width={Math.max(0, el.width - fStrokeW)}

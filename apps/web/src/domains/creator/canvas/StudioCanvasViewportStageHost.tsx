@@ -1,5 +1,6 @@
 import { useStudioLiveOilUnderlay } from "./use-studio-live-oil-underlay";
 import { useStudioLayerImageSmoothing } from "./use-studio-layer-image-smoothing";
+import { useStudioRasterPictureStoreLifetime } from "../render/useStudioDecodedRasterImage";
 import { createStudioSkiaCameraSource } from "../render/studio-skia-camera-source";
 import { waitForStudioSkiaPresentationFence } from "../render/studio-skia-presentation-fence";
 import { Profiler, Suspense, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
@@ -43,9 +44,7 @@ import { StudioCanvasViewportDomOverlays, type StudioCanvasViewportDomOverlaysPr
 import { StudioCanvasViewportToolLayers, type StudioCanvasViewportToolLayersProps } from "./StudioCanvasViewportToolLayers";
 
 import type { StudioCanvasViewportInteraction } from "./studio-canvas-viewport-interaction";
-import type {
-  StudioCanvasViewportLiveSurfaces,
-} from "./studio-canvas-viewport-live-surfaces";
+import type { StudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
 import type {
   StudioCanvasViewportProps,
 } from "./StudioCanvasViewportTypes";
@@ -201,8 +200,7 @@ export function StudioCanvasViewportStageHost({
       velloHubAuthority.status === "active"
       || velloHubAuthority.status === "unavailable"
     );
-  const frameGraphOwnsDocumentPixels =
-    settledFrameGraphOwnsDocumentPixels || liveTransformHandoffOwnsGpu;
+  const frameGraphOwnsDocumentPixels = settledFrameGraphOwnsDocumentPixels || liveTransformHandoffOwnsGpu;
 
   useStudioLiveOilUnderlay({
     renderer: viewport.liveRetainedMediaOverlayRenderer, layerRef: mainLayerRef,
@@ -213,6 +211,7 @@ export function StudioCanvasViewportStageHost({
     gpuEnabled: live.velloDocumentSurfaceEnabled, elements,
   });
 
+  useStudioRasterPictureStoreLifetime();
   useStudioLayerImageSmoothing(bgLayerRef, effScale, canvasH);
   useStudioLayerImageSmoothing(mainLayerRef, effScale, canvasH);
 

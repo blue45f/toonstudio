@@ -101,7 +101,7 @@ import type {
   StudioMqmErrorInput,
   StudioMqmSeverity,
   StudioMqmSubtypeId,
-} from "./studio-localization-mqm"; 
+} from "./studio-localization-mqm";
 // ── §1. MQM 좌표계 ────────────────────────────────────────────────────────────
 
 /** 룰셋 버전 — 규칙을 추가/변경/삭제할 때마다 올린다(project-health 린터와 같은 관례). */

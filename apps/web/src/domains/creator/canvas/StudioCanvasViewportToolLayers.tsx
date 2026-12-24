@@ -10,6 +10,7 @@ import { StudioBrushCursor } from "../brush/StudioBrushCursor";
 import { StudioLiveTransformLayer } from "../live/StudioLiveTransformLayer";
 import { StudioLiveTransformDraftNode } from "../live/StudioLiveTransformDraftNode";
 import { CANVAS_W } from "../studio-assets";
+import { StudioPrintFrameLayer } from "../studio-page-lazy-ui";
 import { StudioDraftPreviewLayers } from "../workspace/StudioDraftPreviewLayers";
 
 import { isStudioBrushCursorMode } from "./studio-canvas-cursor";

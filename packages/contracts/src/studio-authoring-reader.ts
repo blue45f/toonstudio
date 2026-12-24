@@ -35,6 +35,10 @@ function validEllipse(value: unknown): boolean {
     && typeof value.ratio === "number" && value.ratio >= 0.01 && value.ratio < 1
     && typeof value.angleDeg === "number" && value.angleDeg >= 0 && value.angleDeg < 180;
 }
+/** 이어서 살필 값. 획 하나의 좌표가 수십만 개일 수 있어 한꺼번에 인수로 펼치지 않는다. */
+function pushObjects(pending: unknown[], value: object): void {
+  for (const entry of Object.values(value)) if (typeof entry === "object" && entry !== null) pending.push(entry);
+}
 /** 최소 reader 판정이며 유효성 검증은 저장 admission이 담당한다. 손상된 새 필드도 구 reader로 보내지 않는다. */
 export function studioAuthoringDocumentReaders(value: unknown): string[] {
   const required = new Set<string>(), pending: unknown[] = [value], seen = new WeakSet<object>();
@@ -56,7 +60,7 @@ export function studioAuthoringDocumentReaders(value: unknown): string[] {
       // 구 편집기는 저장본을 그리지만 공유 획을 읽거나 보내는 중 evenodd가 사라진다.
       if (current.type === "draw" && current.fillRule === "evenodd") required.add(STUDIO_CRDT_STROKE_FILL_RULE_CAPABILITY);
     }
-    pending.push(...Object.values(current));
+    pushObjects(pending, current);
   }
   return STUDIO_AUTHORING_READER_CAPABILITIES.filter((capability) => required.has(capability));
 }
@@ -146,6 +150,6 @@ export function assertStudioAuthoringDocument(value: unknown): void {
       if (current.type === "frame" && Array.isArray(current.points) && current.points.length !== 8
         && !isStudioFramePolygonPoints(current.points)) throw new Error("다각형 컷의 좌표가 저장 범위를 벗어났어요.");
     }
-    pending.push(...Object.values(current));
+    pushObjects(pending, current);
   }
 }

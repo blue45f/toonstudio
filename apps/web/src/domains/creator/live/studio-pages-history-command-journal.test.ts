@@ -1,3 +1,5 @@
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -459,6 +461,29 @@ describe("긴 글이 든 요소의 요약", () => {
     } finally {
       encode.mockRestore();
     }
+  });
+
+  it("같은 그림이 새로 읽은 글로 들어오면 앞의 글을 놓는다", async () => {
+    setFlagsFromString("--expose-gc");
+    const collect = runInNewContext("gc") as () => void;
+    const heldMegabytes = async (): Promise<number> => {
+      for (let round = 0; round < 4; round += 1) {
+        await new Promise((resolve) => { setTimeout(resolve, 5); });
+        collect();
+      }
+      return process.memoryUsage().heapUsed / 1_048_576;
+    };
+    const journal = createStudioPagesHistoryCommandJournal();
+    const before = await heldMegabytes();
+    // 그림 여덟 장, 한 장에 4MB. 복구 지점을 되돌리면 같은 그림이 새 글로 들어온다.
+    let elements = Array.from({ length: 8 }, (_, index) => image(`picture-${index}`, `data:image/png;base64,${String(index).repeat(4 * 1_048_576)}`));
+    for (let restore = 0; restore < 3; restore += 1) {
+      journal.rebase({ pages: snapshot(elements), historyIndex: 0 });
+      elements = JSON.parse(JSON.stringify(elements)) as typeof elements;
+    }
+    journal.rebase({ pages: snapshot(elements), historyIndex: 0 });
+    expect(await heldMegabytes() - before).toBeLessThan(48);
+    expect(elements).toHaveLength(8);
   });
 
   it("글을 든 요소가 사라지면 그 글의 기록도 버린다", () => {

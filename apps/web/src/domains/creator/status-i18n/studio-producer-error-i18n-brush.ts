@@ -285,6 +285,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.brushPack.warnWetMixNotReflected": "번짐·습식 혼합은 아직 그리기에 반영되지 않아요.",
   "studio.producerError.brushPack.warnPressureDefaulted": "원본에 굵기 필압 정보가 없어 기본 굵기로 등록했어요.",
   "studio.producerError.brushPack.warnKppEngineFallback": "이 Krita 엔진은 아직 대응 브러시가 없어 기본 잉크 입자 브러시 설정으로 등록했어요.",
+  "studio.producerError.brushPack.warnPenSensorOnly": "펜의 기울기나 회전으로 바뀌는 굵기와 농도는 그것을 아는 펜에서만 바뀌어요.",
   "studio.producerError.brushPack.warnValuesAdjusted": "일부 값({fields})은 안전 범위로 보정했어요.",
 });
 
@@ -298,6 +299,7 @@ registerI18nLocaleEntries("en", {
   "studio.producerError.brushPack.warnWetMixNotReflected": "Smudging and wet mixing are not reflected in drawing yet.",
   "studio.producerError.brushPack.warnPressureDefaulted": "The original has no width pressure information, so the default width was registered.",
   "studio.producerError.brushPack.warnKppEngineFallback": "This Krita engine has no corresponding brush yet, so it was registered with the default ink particle brush settings.",
+  "studio.producerError.brushPack.warnPenSensorOnly": "Width and opacity that follow pen tilt or rotation change only with a pen that reports it.",
   "studio.producerError.brushPack.warnValuesAdjusted": "Some values ({fields}) were adjusted to the safe range.",
 });
 
@@ -311,6 +313,7 @@ const BRUSH_PACK_WARNING_KEYS: Readonly<Record<string, string>> = {
   "warn.wetMixNotReflected": "studio.producerError.brushPack.warnWetMixNotReflected",
   "warn.pressureDefaulted": "studio.producerError.brushPack.warnPressureDefaulted",
   "warn.kppEngineFallback": "studio.producerError.brushPack.warnKppEngineFallback",
+  "warn.penSensorOnly": "studio.producerError.brushPack.warnPenSensorOnly",
   "warn.valuesAdjusted": "studio.producerError.brushPack.warnValuesAdjusted",
 };
 
@@ -325,6 +328,7 @@ const BRUSH_PACK_WARNING_KO: Readonly<Record<string, string>> = {
   "studio.producerError.brushPack.warnWetMixNotReflected": "번짐·습식 혼합은 아직 그리기에 반영되지 않아요.",
   "studio.producerError.brushPack.warnPressureDefaulted": "원본에 굵기 필압 정보가 없어 기본 굵기로 등록했어요.",
   "studio.producerError.brushPack.warnKppEngineFallback": "이 Krita 엔진은 아직 대응 브러시가 없어 기본 잉크 입자 브러시 설정으로 등록했어요.",
+  "studio.producerError.brushPack.warnPenSensorOnly": "펜의 기울기나 회전으로 바뀌는 굵기와 농도는 그것을 아는 펜에서만 바뀌어요.",
   "studio.producerError.brushPack.warnValuesAdjusted": "일부 값({fields})은 안전 범위로 보정했어요.",
 };
 

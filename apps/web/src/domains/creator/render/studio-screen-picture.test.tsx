@@ -78,7 +78,7 @@ beforeEach(() => {
   details.length = 0;
   bases.length = 0;
   vi.stubGlobal("createImageBitmap", vi.fn(async (_blob: Blob, x: number, y: number, width: number, height: number, options: ImageBitmapOptions) => {
-    const isBase = width === NATURAL_WIDTH && height === NATURAL_HEIGHT && options.resizeWidth === WIDTH * Math.min(2, globalThis.devicePixelRatio || 1);
+    const isBase = width === NATURAL_WIDTH && height === NATURAL_HEIGHT && options.resizeWidth === WIDTH * 2 * Math.min(2, globalThis.devicePixelRatio || 1);
     if (isBase) bases.push([options.resizeWidth ?? 0, options.resizeHeight ?? 0]);
     else if (width !== 5000) details.push([x, y, width, height]);
     return picture(isBase ? BASE : DETAIL, options.resizeWidth ?? width, options.resizeHeight ?? height);
@@ -87,7 +87,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const stop of stops.splice(0)) stop();
   // 그리기를 기다리던 것을 끝내고, 잠시 더 쥐던 그림을 놓는다. 남겨 두면 다음 시험에서 그대로 쓴다.
-  vi.advanceTimersByTime(5000);
+  vi.advanceTimersByTime(25_000);
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -109,12 +109,19 @@ describe("화면용 그림 그리기", () => {
     expect(pixels.pixel(30, 20)).toEqual(BASE);
   });
 
-  it("화소가 촘촘한 화면에서도 바탕은 문서 1px에 두 화소까지만 만든다", async () => {
-    vi.stubGlobal("devicePixelRatio", 3);
+  it("화면의 화소마다 가로세로 두 화소를 두고, 화소가 더 촘촘한 화면도 비율 2로 본다", async () => {
     crowd();
     start();
     await turns();
     expect(bases).toEqual([[WIDTH * 2, HEIGHT * 2]]);
+  });
+
+  it("화소 비율이 3인 화면에서도 바탕은 문서 1px에 네 화소까지만 만든다", async () => {
+    vi.stubGlobal("devicePixelRatio", 3);
+    crowd();
+    start();
+    await turns();
+    expect(bases).toEqual([[WIDTH * 4, HEIGHT * 4]]);
   });
 
   it("그림이 준비되면 노드와 레이어에 알린다", async () => {
@@ -175,10 +182,12 @@ describe("화면용 그림 그리기", () => {
     const pixels = createStudioKonvaPixels(WIDTH, HEIGHT);
     pixels.render(<Group name="묶음"><Group isolated>{node(screen)}</Group></Group>);
     const group = pixels.layer.findOne(".묶음")!;
-    group.cache({ pixelRatio: 1 });
-    expect(pixels.pixel(30, 20)).toEqual(BASE);
-    // 배율 1로 만든 캐시는 같은 배율로 내보낼 때 다시 만들지 않는다. 놓인 크기가 바탕보다 조금만 커도 원본이어야 한다.
-    for (const [pixelRatio, width] of [[2, WIDTH], [1, WIDTH * 1.2]] as const) {
+    for (const pixelRatio of [1, 2]) {
+      group.clearCache();
+      group.cache({ pixelRatio });
+      expect(pixels.pixel(30, 20)).toEqual(BASE);
+    }
+    for (const [pixelRatio, width] of [[3, WIDTH], [2, WIDTH * 1.05]] as const) {
       group.clearCache();
       pixels.render(<Group name="묶음"><Group isolated>{node(screen, { width })}</Group></Group>);
       group.cache({ pixelRatio });
@@ -210,7 +219,7 @@ describe("화면용 그림 그리기", () => {
     await turns();
     const pixels = createStudioKonvaPixels(WIDTH, HEIGHT);
     pixels.render(node(screen));
-    await zoom(pixels, 1.02);
+    await zoom(pixels, 1.2);
     expect(details).toEqual([]);
     await zoom(pixels, 4, -60, -40);
     // 화면에는 원본의 (1500, 1000)부터 1500×1000이 보이고, 둘레까지 1.5배로 만든다.
@@ -221,15 +230,39 @@ describe("화면용 그림 그리기", () => {
     expect(details).toHaveLength(1);
   });
 
-  it("조금만 확대해도 멎으면 또렷하게 만든다", async () => {
+  it("넉넉하던 화소가 모자라게 확대하면 멎은 뒤에 또렷하게 만든다", async () => {
     crowd();
     const screen = start();
     await turns();
     const pixels = createStudioKonvaPixels(WIDTH, HEIGHT);
     pixels.render(node(screen));
-    await zoom(pixels, 1.1);
+    await zoom(pixels, 1.3);
     expect(details).toHaveLength(1);
     expect(colorsIn(pixels)).toEqual(new Set([DETAIL.join()]));
+  });
+
+  it("원본의 화소를 다 보인 뒤에는 더 확대해도 다시 만들지 않는다", async () => {
+    crowd();
+    const screen = start();
+    await turns();
+    const pixels = createStudioKonvaPixels(WIDTH, HEIGHT);
+    pixels.render(node(screen));
+    // 원본은 놓인 크기의 100배다. 50배에서 화면 1px에 원본 두 화소가 들어간다.
+    await zoom(pixels, 60, -WIDTH * 30, -HEIGHT * 30);
+    expect(details).toHaveLength(1);
+    await zoom(pixels, 100, -WIDTH * 50, -HEIGHT * 50);
+    expect(details).toHaveLength(1);
+    expect(colorsIn(pixels)).toEqual(new Set([DETAIL.join()]));
+  });
+
+  it("놓인 크기가 한참 커지면 바탕을 크게 다시 만든다", async () => {
+    crowd();
+    const screen = start();
+    await turns();
+    screen.place(WIDTH * 8, HEIGHT * 8);
+    vi.advanceTimersByTime(150);
+    await turns();
+    expect(details).toEqual([[0, 0, NATURAL_WIDTH, NATURAL_HEIGHT]]);
   });
 
   it("그림 노드가 다른 그림을 보이면 그것을 그린다", async () => {
@@ -367,9 +400,9 @@ describe("화면용 그림 그리기", () => {
     const pixels = createStudioKonvaPixels(WIDTH, HEIGHT);
     pixels.render(node(screen));
     pixels.stage.rotation(45);
-    await zoom(pixels, 1.01, 30, -20);
+    await zoom(pixels, 1.2, 30, -20);
     expect(details).toEqual([]);
-    await zoom(pixels, 1.1, 30, -20);
+    await zoom(pixels, 1.3, 30, -20);
     expect(details).toHaveLength(1);
   });
 

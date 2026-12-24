@@ -49,3 +49,8 @@ export function requiresStudioSkiaSpecialistRaster(
     || element.isAnimatedGif === true
     || (element.frames?.length ?? 0) > 1;
 }
+
+/** 지금 보이는 그림 가운데 따로 준비해야 하는 것. 큰 그림은 준비하는 데 화면이 멈추므로, 숨긴 그림은 보일 때 준비한다. */
+export function isShownStudioSkiaSpecialistRaster(element: El): element is StudioSkiaSpecialistRasterElement {
+  return !element.hidden && (element.opacity ?? 1) > 0 && requiresStudioSkiaSpecialistRaster(element);
+}

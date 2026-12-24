@@ -130,12 +130,12 @@ describe("studio Konva runtime ownership boundary", () => {
     ).toEqual([]);
     expect(imageNode.dynamicImports).toEqual([
       "./render/studio-konva-filters",
-      // Linked-pass OPFS/CAS locators are verified only when an image actually needs them.
-      "./render/studio-raster-source-lease",
       "./workspace/image-filter-worker-client",
       // M1 GPU 필터 경로 — Worker 앞에서 시도하는 지연 청크(폴백은 기존 Worker/Konva).
       "./render/studio-gpu-filter-apply",
     ]);
+    // 원본을 푸는 일은 전용 hook이 맡는다. 임대 원본은 필요한 그림이 있을 때만 읽는다.
+    expect(moduleEdges("./useStudioDecodedRasterImage.ts").dynamicImports).toEqual(["./studio-raster-source-lease"]);
     expect(imageNode.valueImports).toContain("./render/studio-konva-runtime");
   });
 

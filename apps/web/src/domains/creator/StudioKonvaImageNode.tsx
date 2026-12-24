@@ -41,8 +41,10 @@ import {
 import { useStudioAppliedFilterDraw } from "./filter/studio-applied-filter-context";
 import { announceStudioFilterSkipped, studioFilterTimeoutText } from "./filter/studio-filter-skipped-notice";
 import { refreshStudioRasterPresentationCaches } from "./render/studio-raster-presentation-cache";
+import { useStudioDecodedRasterImage } from "./render/useStudioDecodedRasterImage";
 import { useStudioHeldFilteredPicture } from "./render/useStudioHeldFilteredPicture";
 import { useStudioScreenPicture } from "./render/useStudioScreenPicture";
+import { turnStudioShadowWithView } from "./render/studio-view-shadow";
 import {
   evaluateStudioAnimatedImageFilterCapability,
   startStudioAnimatedImageFilterFrameLoop,
@@ -246,11 +248,7 @@ type ImageFilterBuild = ReturnType<StudioKonvaFiltersModule["buildImageFilters"]
 const EMPTY_IMAGE_FILTER_BUILD: ImageFilterBuild = { filters: [], attrs: {}, cachePad: 0 };
 const imageFilterBuildCache = new Map<string, ImageFilterBuild>();
 let studioKonvaFiltersPromise: Promise<StudioKonvaFiltersModule> | null = null;
-
-interface LoadedImageState {
-  image: HTMLImageElement;
-  src: string;
-}
+let studioKonvaFiltersLoaded: StudioKonvaFiltersModule | null = null;
 
 type StudioRasterDisplaySource = HTMLImageElement | HTMLCanvasElement;
 
@@ -386,6 +384,7 @@ function loadStudioKonvaFilters(): Promise<StudioKonvaFiltersModule> {
     studioKonvaFiltersPromise = import( "./render/studio-konva-filters")
       .then((mod) => {
         mod.registerStudioKonvaFilters(KonvaRuntime);
+        studioKonvaFiltersLoaded = mod;
         return mod;
       })
       .catch((error) => {
@@ -464,10 +463,16 @@ export function StudioKonvaImageNode({
   rasterPresentationEligible = true,
   composite,
 }: StudioKonvaImageNodeProps) {
-  const [loadedImage, setLoadedImage] = useState<LoadedImageState>();
-  const [displayImage, setDisplayImage] = useState<DisplayImageState>();
-  const [filterModule, setFilterModule] = useState<StudioKonvaFiltersModule | null>(null);
-  const [filterModuleSettled, setFilterModuleSettled] = useState(false);
+  const loadedImage = useStudioDecodedRasterImage(el.src, !!el.isAnimatedGif);
+  // 갖고 있던 그림으로 시작하는 노드는 뒤집은 그림도 첫 렌더에 준비해 빈 프레임을 만들지 않는다.
+  const [displayImage, setDisplayImage] = useState<DisplayImageState | undefined>(() => {
+    if (!loadedImage || el.isAnimatedGif || !(el.flipped || el.flippedY)) return undefined;
+    const source = getStudioRasterEditSurfaceSnapshot(el.src) ?? loadedImage.image;
+    const [flipped, flippedY] = [!!el.flipped, !!el.flippedY];
+    return { flipped, flippedY, image: createStudioRasterFlippedDisplaySource(source, flipped, flippedY), isAnimatedGif: false, loadedImage: source, src: el.src };
+  });
+  const [filterModule, setFilterModule] = useState<StudioKonvaFiltersModule | null>(() => studioKonvaFiltersLoaded);
+  const [filterModuleSettled, setFilterModuleSettled] = useState(filterModule !== null);
   const [filterWorkerClient, setFilterWorkerClient] = useState<StudioImageFilterWorkerClientModule | null>(null);
   const [filterWorkerClientSettled, setFilterWorkerClientSettled] = useState(false);
   const [gpuFilterLoad, setGpuFilterLoad] = useState<{
@@ -515,63 +520,6 @@ export function StudioKonvaImageNode({
   // 재실행되지 않도록(의존성은 filterCacheKey/width/height만) 최신 값만 읽어들이는 용도.
   const elRef = useRef(el);
   elRef.current = el;
-
-  useEffect(() => {
-    const src = el.src;
-    const im = new globalThis.Image();
-    let active = true;
-    let releaseResolvedSource: (() => void) | null = null;
-    im.onload = () => {
-      if (active) setLoadedImage({ image: im, src });
-    };
-    im.onerror = () => {
-      if (!active) return;
-      // 현재 src의 재로딩까지 실패했다면 이전 성공 이미지를 남기지 않는다. 다른 src가 이미
-      // 성공한 뒤 도착한 오래된 error는 그 상태를 지우지 않는다.
-      setLoadedImage((current) => current?.src === src ? undefined : current);
-    };
-    // Canonical linked-3D pass bytes stay in OPFS/CAS. Acquire the shared, verified presentation
-    // lease only for decode/presentation; ordinary sources retain their synchronous assignment
-    // path. The lease owns both the bounded CAS read and the ref-counted Blob URL lifetime.
-    if (src.startsWith("studio-opfs-cas:") || src.startsWith("bg3d-lt-artifact:") || src.startsWith("procedural-svg:")) {
-      void import("./render/studio-raster-source-lease")
-        .then(({ acquireStudioRasterSourceLease }) =>
-          acquireStudioRasterSourceLease(src, {
-            consumer: "studio-konva-image-node",
-          }))
-        .then((lease) => {
-          if (!active) {
-            lease.release();
-            return;
-          }
-          if (lease.kind !== "linked-3d-cas" && lease.kind !== "procedural-svg") {
-            lease.release();
-            im.onerror?.(new Event("error"));
-            return;
-          }
-          releaseResolvedSource = lease.release;
-          im.src = lease.src;
-        })
-        .catch(() => {
-          if (active) im.onerror?.(new Event("error"));
-        });
-    } else {
-      // Cached data/blob URLs can complete in the assignment tick, so handlers are attached first.
-      im.src = src;
-    }
-    return () => {
-      active = false;
-      im.onload = null;
-      im.onerror = null;
-      setLoadedImage((current) => current?.src === src ? undefined : current);
-      try {
-        im.removeAttribute("src");
-      } catch {
-        // A non-DOM Image shim may not expose attributes; dropping handlers and state still fences it.
-      }
-      releaseResolvedSource?.();
-    };
-  }, [el.src]);
 
   const rasterEditSurfaceSnapshot = useSyncExternalStore(
     subscribeStudioRasterEditSurfaces,
@@ -1882,7 +1830,9 @@ export function StudioKonvaImageNode({
   // valid for responsive drag presentation, but only the exact settled CPU canvas may close a
   // canonical raster presentation fence.
   const imageSource = useStudioHeldFilteredPicture({
-    raw: displayImg, filtered: visibleComputedCanvas, filtering: filterPipelineActive && (!!visibleComputedCanvas || workerRequiredFailureKey !== workerRequestKey),
+    raw: displayImg, filtered: visibleComputedCanvas, exact: currentWorkerFilteredCanvas, src: el.src,
+    preparing: hasFilters && !isAnimatedGif && (!filterModuleSettled || (filterMaskActivationBlocked && failedFilterMaskSrc !== filterMaskWantedSrc)),
+    filtering: filterPipelineActive && (!!visibleComputedCanvas || workerRequiredFailureKey !== workerRequestKey),
     sameLook: [el.id, maskedFilterKey, workerBaseWidth, workerBaseHeight, el.width, el.height, flipped, flippedY].join("|") });
   const rasterPresentationSource = !imageSource
     ? undefined
@@ -2002,10 +1952,7 @@ export function StudioKonvaImageNode({
       // results before rebuilding the padded Konva cache. It is runtime-only and never persisted.
       outlineWorkerRevision={cachePad > 0 ? filterCacheKey : undefined}
       outlineWorkerMaskRevision={cachePad > 0 ? activeFilterMask?.coverage : undefined}
-      ref={(n) => {
-        imageRef.current = n;
-        innerRef(n);
-      }}
+      ref={(n) => { imageRef.current = n; innerRef(n); turnStudioShadowWithView(n); }}
       image={imageSource}
       {...screenPicture.nodeProps}
       globalCompositeOperation={composite}

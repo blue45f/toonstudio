@@ -21,7 +21,7 @@ export function parseStudioColorProofDocument(value: unknown): StudioColorProofD
   if (typeof input.profile !== "object" || input.profile === null || Array.isArray(input.profile)) return null;
   const p = input.profile as Record<string, unknown>;
   if (Object.keys(p).sort().join(",") !== "base64,embeddingAuthorized,name,sha256"
-    || typeof p.name !== "string" || p.name.length < 1 || p.name.length > 128
+    || typeof p.name !== "string" || p.name.length < 1 || p.name.length > 128 || p.name.includes("\0")
     || typeof p.base64 !== "string" || p.base64.length < 176 || p.base64.length > 5464
     || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(p.base64)
     || typeof p.sha256 !== "string" || !/^[a-f0-9]{64}$/u.test(p.sha256)

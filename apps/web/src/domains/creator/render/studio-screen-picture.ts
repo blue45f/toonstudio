@@ -6,8 +6,8 @@
 import { studioPlaneAreaOf } from "../canvas/studio-canvas-planes";
 import { isStudioRasterCapturing } from "./studio-raster-presentation-cache";
 import {
-  addStudioScreenPicture, isStudioScreenPictureCandidate, isStudioScreenPictureReady, noteStudioPictureNeed, readStudioPngSize, STUDIO_PICTURE_SLACK,
-  studioScreenPictureSheets, type StudioPictureArea, type StudioPictureSheet, type StudioScreenPictureUser,
+  addStudioScreenPicture, isStudioScreenPictureCandidate, isStudioScreenPictureReady, noteStudioPictureNeed, readStudioPngSize, resizeStudioScreenPicture,
+  STUDIO_PICTURE_DENSITY, STUDIO_PICTURE_SLACK, studioScreenPictureSheets, type StudioPictureArea, type StudioPictureSheet, type StudioScreenPictureUser,
 } from "./studio-screen-picture-pool";
 
 import type { Canvas } from "konva/lib/Canvas";
@@ -45,8 +45,8 @@ function drawImageNode(context: Context, shape: Shape): void {
 /** 그림 노드에 펼치는 속성. */
 export const studioImageNodeProps = (picture: StudioScreenPictureOnNode | undefined) => ({ sceneFunc: drawImageNode, [ON_NODE]: picture });
 
-/** 배율 1에서 문서 1px에 두는 화소 수의 최대. 화소 비율이 3인 휴대폰도 페이지를 줄여서 보므로 충분하다. */
-const MAX_DENSITY = 2;
+/** 화면의 화소 비율로 보는 최대. 비율이 3인 휴대폰도 페이지를 줄여서 보므로 충분하다. */
+const MAX_SCREEN_RATIO = 2;
 
 /**
  * 사람이 보는 캔버스인지. 묶음을 합치는 장은 레이어의 캔버스에 매달려 있고, 묶음의 캐시는 만드는 동안 표시가 붙는다. 둘 다 아니면 출력용이다.
@@ -138,8 +138,8 @@ export function createStudioScreenPicture(src: string): StudioScreenPicture | nu
     },
     isReady: () => isStudioScreenPictureReady(user),
     place: (width, height) => {
-      const density = Math.min(globalThis.devicePixelRatio || 1, MAX_DENSITY);
-      user.wanted = width * height * density * density;
+      const density = Math.min(globalThis.devicePixelRatio || 1, MAX_SCREEN_RATIO) * STUDIO_PICTURE_DENSITY;
+      resizeStudioScreenPicture(user, width * height * density * density);
     },
     draw: (context, shape) => {
       const [width, height] = [shape.width(), shape.height()];
@@ -153,15 +153,17 @@ export function createStudioScreenPicture(src: string): StudioScreenPicture | nu
       if (surface === "screen") drawn = shape;
       const matrix = context._context.getTransform();
       const [scaleX, scaleY] = [width / size.width, height / size.height];
-      const share = Math.max(Math.hypot(matrix.a, matrix.b) * scaleX, Math.hypot(matrix.c, matrix.d) * scaleY);
-      const isEnough = share <= base.share * STUDIO_PICTURE_SLACK;
-      // 캐시는 한 번 만들어 내보낼 때도 쓴다. 바탕으로 조금이라도 모자라면 원본을 담는다.
+      /** 놓인 자리를 꼭 채우는 비율. */
+      const least = Math.max(Math.hypot(matrix.a, matrix.b) * scaleX, Math.hypot(matrix.c, matrix.d) * scaleY);
+      // 캐시는 만든 뒤에 오래 쓴다. 바탕으로 조금이라도 모자라면 원본을 담는다.
       if (surface === "cache") {
         noteStudioPictureNeed(user, null);
-        if (isEnough) paint(context, base, scaleX, scaleY);
+        if (least <= base.share) paint(context, base, scaleX, scaleY);
         else drawOriginal();
         return;
       }
+      const share = Math.min(1, least * STUDIO_PICTURE_DENSITY);
+      const isEnough = share <= base.share * STUDIO_PICTURE_SLACK;
       // 그림자는 그림 전체를 봐야 하므로, 보이지 않는 곳까지 자세히 만들고 조각은 쓰지 않는다.
       const isWhole = shape.hasShadow();
       const area = isEnough ? null : isWhole ? { x: 0, y: 0, ...size } : visibleArea(context.canvas, matrix, scaleX, scaleY, user);

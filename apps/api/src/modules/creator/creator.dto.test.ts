@@ -109,6 +109,15 @@ describe("creator work zod contracts", () => {
     expect(CreateCreatorWorkSchema.safeParse({ title: "1화", hidden: true, revision: 99 }).success).toBe(false);
   });
 
+  it("create는 새 원고에 필요한 reader만 선택적으로 받고 기존 strict 경계를 지킨다", () => {
+    const readerCapabilities = ["studio-crdt-text-box-v1", "print-guide.v1"];
+    expect(CreateCreatorWorkSchema.parse({ title: "1화", readerCapabilities }).readerCapabilities).toEqual(readerCapabilities);
+    for (const value of [null, "print-guide.v1", [""], ["x".repeat(97)], Array.from({ length: 33 }, () => "reader")]) {
+      expect(CreateCreatorWorkSchema.safeParse({ title: "1화", readerCapabilities: value }).success).toBe(false);
+    }
+    expect(CreateCreatorWorkSchema.safeParse({ title: "1화", readerCapabilities, admin: true }).success).toBe(false);
+  });
+
   it("update는 실제 변경 필드 하나 이상과 선택적 양의 baseRevision을 받는다", () => {
     expect(UpdateCreatorWorkSchema.safeParse({ doc: { pagesList: [] }, baseRevision: 7 }).success).toBe(true);
     expect(UpdateCreatorWorkSchema.safeParse({ title: "수정", baseRevision: 1 }).success).toBe(true);

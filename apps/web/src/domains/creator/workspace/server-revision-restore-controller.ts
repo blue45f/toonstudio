@@ -1,3 +1,4 @@
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { studioServerRestoreCheckpointName } from "../studio-checkpoints";
 import { readStudioCreatorWorkProject } from "../studio-creator-work-project";
 
@@ -253,7 +254,7 @@ export async function restoreStudioServerRevision({
       lockStudioMutationsNow();
       setDocumentReloadRequired(true);
       setServerRevisionError(
-        "서버 복원은 완료됐지만 로컬 편집 상태가 달라 자동 적용하지 않았어요. 페이지를 다시 불러와 주세요.",
+        "서버 복원은 완료됐지만 편집 중인 원고에 적용하지 못했어요. 페이지를 다시 불러와 주세요. 이전 내용이 그대로 보이면 공동 원고가 복원을 받지 못한 거예요.",
       );
       return false;
     }
@@ -282,7 +283,15 @@ export async function restoreStudioServerRevision({
         cause instanceof Error
         && cause.name === "WorkRevisionConflictError"
         && typeof (cause as { currentRevision?: unknown }).currentRevision === "number";
-      if (isRevisionConflict && !serverRestoreCommitted) {
+      const isCrdtRestoreConflict = cause instanceof Error
+        && Reflect.get(cause, "code") === "studio_revision_crdt_restore_conflict";
+      if (isCrdtRestoreConflict && !serverRestoreCommitted) {
+        setServerRevisionError(translateBilingualPair(
+          "studio.revisionRestore.crdtConflict",
+          "공동 편집 기록과 선택한 서버 버전이 일치하는지 확인할 수 없어 복원을 중단했어요. 서버 버전과 공동 편집 기록은 변경하지 않았어요.",
+          "Restore stopped because the shared editing history could not be matched to the selected version. The server revision and shared edits were not changed.",
+        ));
+      } else if (isRevisionConflict && !serverRestoreCommitted) {
         try {
           const { getStudioSharedDocument } = await import("./shared-document-client");
           const latestShared = await getStudioSharedDocument(

@@ -78,6 +78,7 @@ export type StudioBrushPackWarningCode =
   | "warn.wetMixNotReflected"
   | "warn.pressureDefaulted"
   | "warn.kppEngineFallback"
+  | "warn.penSensorOnly"
   | "warn.valuesAdjusted"
   | "warn.passthrough";
 

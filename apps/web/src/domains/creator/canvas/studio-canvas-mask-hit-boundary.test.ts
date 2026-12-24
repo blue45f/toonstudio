@@ -72,16 +72,16 @@ describe("Studio canvas mask hit isolation boundary", () => {
   it("marks every duplicate mask source non-interactive while leaving authored content interactive", () => {
     const composite = sourceBetween(
       documentLayerSource,
-      "const renderBackdropEls =",
+      "const renderWithOwnMask =",
       "return (\n                  <>",
     );
     // 문서 마스터의 밑그림, 마스터를 고칠 때 비추는 쪽 고스트, 이미지의 자기 마스크는 언제나 사본이다.
     const maskCloneCalls =
-      composite.match(/renderEl\((?:[^()]|\([^()]*\))*,\s*\{(?:\s*\.\.\.opts,)?\s*asMask:\s*true\s*\}\)/gu) ?? [];
+      composite.match(/render(?:El|WithOwnMask)\((?:[^()]|\([^()]*\))*,\s*\{(?:\s*\.\.\.opts,)?\s*asMask:\s*true\s*\}\)/gu) ?? [];
 
     expect(maskCloneCalls).toHaveLength(2);
     expect(composite).toContain(
-      "renderElement: (el, idx, opts) => renderEl(el, idx, { ...opts, asMask: true }),",
+      "renderElement: (el, idx, opts) => renderWithOwnMask(el, idx, { ...opts, asMask: true }),",
     );
     expect(composite).toMatch(/<Group listening=\{false\}>\s*\{renderBackdropEls\(masterRenderEls\)\}/u);
     expect(composite).toMatch(/<Group listening=\{false\} opacity=\{MASTER_EDIT_GHOST_OPACITY\}>\s*\{renderBackdropEls\(studioWorkAssetRenderProjection\.elements/u);

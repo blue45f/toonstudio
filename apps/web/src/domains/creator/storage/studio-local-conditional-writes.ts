@@ -2,6 +2,7 @@ import type {
   StudioKeyValueSqlCompareAndRestoreEntry,
   StudioLocalDatabase,
 } from "../workspace/local-database";
+import type { StudioKeyValueOutline } from "./studio-key-value-outline";
 
 /** 원문 비교와 쓰기를 하나의 SQLite 트랜잭션으로 확정하는 추가 능력. */
 export interface StudioAtomicKeyValueDatabase extends StudioLocalDatabase {
@@ -11,6 +12,23 @@ export interface StudioAtomicKeyValueDatabase extends StudioLocalDatabase {
     expected: string | null,
     next: string | null,
   ): Promise<boolean>;
+}
+
+/** 저장된 행이 적은 대로일 때만 그 행을 제자리에서 다른 키로 베끼는 추가 능력. 다르면 아무것도 바꾸지 않고 false 를 낸다. */
+export interface StudioCopyingKeyValueDatabase extends StudioLocalDatabase {
+  kvCompareAndCopy(
+    namespace: string,
+    sourceKey: string,
+    targetKey: string,
+    expected: StudioKeyValueOutline,
+  ): Promise<boolean>;
+}
+
+/** 이 능력이 없는 구현에서는 호출자가 행을 읽어 와 다시 적는다. */
+export function canCopyStudioKeyValues<T extends object>(
+  database: T,
+): database is T & Pick<StudioCopyingKeyValueDatabase, "kvCompareAndCopy"> {
+  return "kvCompareAndCopy" in database && typeof database.kvCompareAndCopy === "function";
 }
 
 export interface StudioKeyValueListOptions {

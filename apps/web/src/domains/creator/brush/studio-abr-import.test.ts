@@ -49,10 +49,10 @@ function sampledBrush(name: string, sampleId: string): Brush {
     toolOptions: {
       type: "brush",
       brushPreset: true,
-      flow: 0.7,
+      flow: 70,
       smooth: 20,
       mode: "normal",
-      opacity: 0.8,
+      opacity: 80,
       smoothing: true,
       smoothingValue: 40,
       smoothingRadiusMode: false,
@@ -137,7 +137,7 @@ describe("Studio ABR document conversion", () => {
       brushOpacity: 0.8,
       stabilizer: 4,
       postCorrection: 2,
-      tipAngle: 18,
+      tipAngle: -18,
       tipRoundness: 0.62,
     });
     expect(candidate.snapshot.brushDynamics.tip.alphaMapBase64).toBeTruthy();
@@ -148,7 +148,7 @@ describe("Studio ABR document conversion", () => {
     });
     expect(candidate.snapshot.brushDynamics.opacity.mappings[0]?.source).toBe("pressure");
     expect(candidate.snapshot.brushDynamics.flow.mappings[0]?.source).toBe("pressure");
-    expect(candidate.snapshot.brushDynamics.angle.mappings[0]?.source).toBe("tilt-magnitude");
+    expect(candidate.snapshot.brushDynamics.angle.mappings[0]?.source).toBe("tilt-azimuth");
   });
 
   it("keeps the hardness of computed brushes and skips missing sampled data", () => {
@@ -267,37 +267,47 @@ describe("Studio ABR document conversion", () => {
       }],
     });
     const candidate = result.brushes[0]!;
-    expect(candidate.approximatedFeatures).toEqual([]);
+    expect(candidate.approximatedFeatures).toEqual(["strokeColorControl"]);
     expect(candidate.snapshot.brushDynamics.dualBrush).toMatchObject({
       enabled: true,
       blendMode: "multiply",
       sizeRatio: 0.5,
     });
+    // The pose holds the pen at 65% pressure, so the depth no longer follows the pen.
     expect(candidate.snapshot.brushDynamics.grain).toMatchObject({
       space: "stroke-fixed",
-      amount: 0.78,
+      amount: expect.closeTo(0.507, 6),
       tile: { kind: "picture", width: 24, height: 16 },
       texture: {
         mode: "height",
-        depth: 0.78,
+        depth: expect.closeTo(0.507, 6),
         depthJitter: 0.25,
-        minimumDepth: 0.15,
+        minimumDepth: expect.closeTo(0.15 / 0.65, 6),
         invert: true,
-        depthControl: { source: "pressure" },
+        depthControl: null,
       },
     });
+    // "Apply Per Tip" is off: every colour change is drawn once per stroke, none per stamp.
     expect(candidate.snapshot.brushDynamics.colorDynamics).toMatchObject({
       foregroundBackgroundMix: 0.2,
-      foregroundBackgroundJitter: 0.4,
-      hueJitter: 45,
-      saturationJitter: 0.3,
-      valueJitter: 0.15,
+      foregroundBackgroundJitter: 0,
+      hueJitter: 0,
+      saturationJitter: 0,
+      valueJitter: 0,
+      strokeSecondaryJitter: 0.4,
     });
-    expect(candidate.snapshot.brushDynamics.cspBrushExtensions?.strokeColorAndScale.perStrokeColorJitter).toBe(true);
+    expect(candidate.snapshot.brushDynamics.cspBrushExtensions?.strokeColorAndScale).toMatchObject({
+      perStrokeColorJitter: true, strokeHueJitterDeg: 45, strokeSaturationJitter: 0.3, strokeValueJitter: 0.15,
+    });
     expect(candidate.snapshot.enginePrograms?.watercolor?.wetEdgeBloomProgramId).toBe("edge-bloom");
-    expect(candidate.snapshot.tipAngle).toBe(35);
-    expect(candidate.snapshot.brushDynamics.fallbackPressure).toBe(0.65);
-    expect(candidate.snapshot.brushDynamics.scatterRatio).toBeCloseTo(0.9, 5);
+    // Only the tilt is read by a control: the tip keeps its own 18 degrees and leans the way the pose does.
+    expect(candidate.snapshot.tipAngle).toBeCloseTo(-18 - Math.atan2(15, 20) * 180 / Math.PI, 6);
+    expect(candidate.snapshot.brushDynamics.angle.mappings).toEqual([]);
+    for (const [property, minimum] of [["width", 0.2], ["opacity", 0.25], ["flow", 0.15]] as const) {
+      const factor = expect.closeTo(minimum + (1 - minimum) * 0.65, 6);
+      expect(candidate.snapshot.brushDynamics[property].mappings).toEqual([expect.objectContaining({ mode: "multiply", from: factor, to: factor })]);
+    }
+    expect(candidate.snapshot.brushDynamics.scatterRatio).toBeCloseTo(0.225, 5);
     expect(candidate.program?.mixing.kind).toBe("wet");
     expect(candidate.descriptors).toMatchObject({
       hasDualBrush: true,
@@ -364,7 +374,7 @@ describe("Studio ABR document conversion", () => {
     });
     const [counted, countJitterOnly, oversized] = result.brushes.map((brush) => brush.snapshot.brushDynamics);
     expect(counted).toMatchObject({ stampsPerPosition: 5, stampsPerPositionJitter: 0.4 });
-    expect(counted?.scatterRatio).toBeCloseTo(0.6, 5);
+    expect(counted?.scatterRatio).toBeCloseTo(0.15, 5);
     // Count jitter now owns count variation; it no longer stands in for positional scatter.
     expect(countJitterOnly?.scatterRatio).toBeNull();
     expect(countJitterOnly).not.toHaveProperty("stampsPerPosition");

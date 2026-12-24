@@ -32,14 +32,13 @@ import { isStudioElementHiddenOnCanvas, isStudioPanelLinkBroken, studioRasterCli
 import { StudioRasterEditError, type StudioRasterEditReason } from "./studio-raster-edit-error";
 import { fidelityActionCode } from "./studio-raster-edit-fidelity-actions";
 import { partitionStudioRasterMigrationSources } from "./studio-raster-migration-sources";
-import { EDITABLE_RASTER_COPY_NAMESPACE, fingerprintEditableRasterCopySource, measureEditableRasterCopySource } from "./studio-raster-source-fingerprint";
+import { EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES, EDITABLE_RASTER_COPY_NAMESPACE, fingerprintEditableRasterCopySource, measureEditableRasterCopySource } from "./studio-raster-source-fingerprint";
 
 export { StudioRasterEditError } from "./studio-raster-edit-error";
 export type { StudioRasterEditErrorCode, StudioRasterEditReason, StudioRasterEditReasonCode } from "./studio-raster-edit-error";
 
 const PNG_BASE64_PREFIX = "data:image/png;base64,";
 const PNG_DATA_URL_PREFIX = "data:image/png;base64,iVBORw0KGgo";
-const EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES = 16 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_SVG_BYTES = 16 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_PNG_BYTES = 32 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_PIXELS = 16 * 1024 * 1024;

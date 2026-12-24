@@ -533,6 +533,9 @@ export function studioBrushSnapshotFromProgram(
     const normalizedCurve = peak > 0 ? mapping.curve.map((tap) => clamp(tap / peak, 0, 1)) : mapping.curve;
     flowMappings.push(buildMappingFromIr({ ...mapping, curve: normalizedCurve }, source));
   }
+  // 필압과 속도는 어느 장치에서나 정해지지만, 펜의 기울기와 회전은 모르는 장치가 많고 그때는 0으로 들어온다.
+  const needsPenSensor = ({ source }: NormalizedStudioBrushDynamicsMapping) => source !== "pressure" && source !== "speed";
+  if ([...widthMappings, ...flowMappings].some(needsPenSensor)) warnings.push(packWarning("warn.penSensorOnly"));
 
   // Tip resolution: embedded PNG / R8 pyramid → custom alphaMapBase64, else procedural
   const pyramid =
@@ -665,12 +668,22 @@ export function studioBrushSnapshotFromProgram(
     ? { mode: "add" as const, amount: clamp(program.tip.angleJitterDeg, 0, 180) }
     : null;
 
+  // 사이 값은 진행 방향이 한 바퀴를 도는 자리에서 촉이 튀므로, 고정·따라 돌기·반대로 돌기 가운데 가까운 쪽으로 둔다.
+  const rotation = procreate?.strokeRotation ?? 1, turn = Math.sign(rotation) * Math.round(Math.abs(rotation));
+  if (procreate && !procreate.azimuthFollow && turn !== rotation) unmapped.push(`shape.rotation(${Math.round(rotation * 100)}%)`);
+  const angleMappings: readonly NormalizedStudioBrushDynamicsMapping[] = procreate?.azimuthFollow
+    ? [{ source: "tilt-azimuth", mode: "add", from: 0, to: 360, amount: 1, curve: 1, invert: false }]
+    : turn === 0 ? [] : [{ source: "direction", mode: "add", from: 0, to: 360 * turn, amount: 1, curve: 1, invert: false }];
+
   const normalizedDynamics = normalizeStudioBrushDynamicsSettings({
     ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS,
     ...(route.brushId === "watercolor" || route.brushId === "ink-wash"
       ? { depositPipeline: "causal-v4" as const }
       : {}),
     seed: stableSeed(program.id),
+    // 파일의 최소 굵기는 pressureMinSize에 적는다. 붓 계열의 기본값이 그 값을 가리지 않게 한다. 펜의 기울기나 회전으로 굵기를 바꾸는 브러시는
+    // 그것을 모르는 장치에서 실처럼 가늘어지므로 계열의 기본값을 남긴다.
+    ...(widthMappings.some(needsPenSensor) ? {} : { minimumDiameterRatio: 0 }),
     spacingRatio: clamp(program.tip.spacingPct / 100, 0.01, 16),
     ...(procreate && procreate.scatterRatio > 0
       ? { scatterRatio: clamp(procreate.scatterRatio * 2, 0, 16) }
@@ -697,10 +710,8 @@ export function studioBrushSnapshotFromProgram(
     },
     angle: {
       ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.angle,
-      base: procreate?.angleDeg ?? 0,
-      mappings: procreate?.azimuthFollow
-        ? [{ source: "tilt-azimuth", mode: "add", from: 0, to: 360, amount: 1, curve: 1, invert: false }]
-        : DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.angle.mappings,
+      base: 0,
+      mappings: angleMappings,
       jitter: angleJitter,
     },
     roundness: {
@@ -738,7 +749,7 @@ export function studioBrushSnapshotFromProgram(
     brushOpacity: flow.opacity,
     pressureMinSize: size.pressureMinRatio,
     stabilizer: Math.round(clamp(program.stabilizer.strength, 0, 1) * STABILIZER_MAX),
-    tipAngle: procreate?.angleDeg ?? DEFAULT_STUDIO_BRUSH_SNAPSHOT.tipAngle,
+    tipAngle: procreate ? 0 : DEFAULT_STUDIO_BRUSH_SNAPSHOT.tipAngle,
     tipRoundness: procreate?.roundness ?? DEFAULT_STUDIO_BRUSH_SNAPSHOT.tipRoundness,
     // 촉 그림과 그레인 그림이 획 하나의 저장 한도를 함께 쓴다.
     brushDynamics: fitStudioBrushGrainTile(dynamics),

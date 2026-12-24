@@ -120,6 +120,22 @@ describe("StudioInterchangeLossPreviewDialog", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "취소" })));
   });
 
+  it("작업 전에 알아야 할 말은 세부 정보를 펴지 않아도 보이고, 나머지는 펴야 보인다", () => {
+    const preview: StudioInterchangeLossPreviewInput = {
+      ...READY_PREVIEW,
+      constraints: [
+        { category: "editability", severity: "warning", message: " 서버에 저장할 수 없는 크기예요. ", isHeadline: true },
+        { category: "editability", severity: "notice", message: "글꼴이 바뀌어요." },
+      ],
+    };
+    render(<StudioInterchangeLossPreviewDialog open preview={preview} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByRole("status").textContent).toMatch(/확인이 더 필요해요\. 서버에 저장할 수 없는 크기예요\.$/u);
+    expect(screen.queryByText(/글꼴이 바뀌어요/u)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "세부 정보 보기" }));
+    expect(screen.getByText(/글꼴이 바뀌어요/u)).toBeTruthy();
+    expect(screen.getAllByText(/서버에 저장할 수 없는 크기예요/u)).toHaveLength(2);
+  });
+
   it("requires and controls an optional destination choice, then confirms with the selected id", () => {
     const onConfirm = vi.fn();
 
