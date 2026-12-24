@@ -92,7 +92,7 @@ export function CharacterReferenceColors({
               binding.commitColor(key, activeSwatch);
               onApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.colorChanged", {
                 name, color: activeSwatch.toUpperCase(),
-              }, "{name} 색을 {color}로 바꿨어요."));
+              }, "{name} 색을 {color}(으)로 바꿨어요."));
             }}
             className={cn(
               "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-line bg-card px-2 font-semibold hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50",

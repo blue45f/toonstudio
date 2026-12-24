@@ -9,6 +9,8 @@ export interface StudioMagicWandWorkerRunRequest {
   readonly startX: number;
   readonly startY: number;
   readonly tolerance: number;
+  /** 끊어진 선의 틈을 막을 반경(훑는 픽셀). 없거나 0이면 막지 않는다. */
+  readonly closeGapRadius?: number;
 }
 
 export interface StudioMagicWandWorkerRunMessage {

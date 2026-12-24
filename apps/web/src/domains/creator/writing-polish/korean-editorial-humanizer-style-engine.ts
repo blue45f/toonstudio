@@ -7,6 +7,8 @@
 
 import type { WritingPolishDocument } from "./studio-writing-polish";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type KoreanNaturalnessGrade = "A" | "B" | "C" | "D";
 export type HumanizerSignalSeverity = "S1" | "S2";
 export type OrthographyConfidence = "definite" | "recommended";
@@ -492,7 +494,7 @@ export function inspectKoreanOrthography(doc: WritingPolishDocument): DocumentOr
         confidence: "definite",
         beforeSnippet: `${acronym}${badJosa}`,
         afterSnippet: `${acronym}${fixedJosa}`,
-        ruleBasisKo: `'${acronym}'의 한국어 발음 끝소리에 받침이 없으므로 조사 '${fixedJosa}'를 결합합니다.`,
+        ruleBasisKo: resolveJosa`'${acronym}'의 한국어 발음 끝소리에 받침이 없으므로 조사 '${fixedJosa}'을(를) 결합합니다.`,
       }),
     );
   }
@@ -509,7 +511,7 @@ export function inspectKoreanOrthography(doc: WritingPolishDocument): DocumentOr
         confidence: "definite",
         beforeSnippet: `${acronym}${badJosa}`,
         afterSnippet: `${acronym}${fixedJosa}`,
-        ruleBasisKo: `'${acronym}'의 한국어 발음 끝소리에 받침(ㅁ/ㄹ)이 있으므로 조사 '${fixedJosa}'를 결합합니다.`,
+        ruleBasisKo: resolveJosa`'${acronym}'의 한국어 발음 끝소리에 받침(ㅁ/ㄹ)이 있으므로 조사 '${fixedJosa}'을(를) 결합합니다.`,
       }),
     );
   }

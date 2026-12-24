@@ -26,6 +26,7 @@ import { studioKonvaPanelClip } from "../canvas/studio-konva-panel-clip";
 
 import { beginStudioRasterCacheDiagnostics, type StudioRasterCacheDiagnosticReason } from "../render/studio-raster-cache-diagnostics";
 import { createStudioRasterCacheSettling } from "../render/studio-raster-cache-settling";
+import { studioShadowReach } from "../render/studio-shadow-reach";
 import {
   refreshStudioRasterPresentationCaches,
   registerStudioRasterCapturePreparation,
@@ -34,6 +35,14 @@ import {
 
 import type Konva from "konva";
 import type { ReactNode } from "react";
+
+/** 그림자가 있으면 캐시할 칸. 돌린 요소의 그림자까지 담는다. */
+function shadowedCacheBounds(node: Konva.Group): { x: number; y: number; width: number; height: number } | null {
+  const reach = studioShadowReach(node.find<Konva.Shape>("Shape"), node);
+  if (reach === 0) return null;
+  const body = node.getClientRect({ skipTransform: true, skipShadow: true }), x = Math.floor(body.x - reach), y = Math.floor(body.y - reach);
+  return { x, y, width: Math.ceil(body.x + body.width + reach) - x, height: Math.ceil(body.y + body.height + reach) - y };
+}
 
 export function BlendIsolationGroup({
   cacheKey,
@@ -67,10 +76,11 @@ export function BlendIsolationGroup({
       // 크기가 생긴 뒤(지연 재캐시)에만 캐시한다. 캐시 실패 시에는 캐시 없이 그리는데,
       // 그러면 블렌드가 스탬프마다 적용되는 예전 동작으로 돌아간다 — 획이 사라지는 것보다는
       // 낫지만 정확하지 않으므로, 아래 지연 재시도가 늦게 도착한 이미지까지 따라잡는다.
-      const rect = node.getClientRect({ skipTransform: true });
+      const shadowed = shadowedCacheBounds(node), rect = shadowed ?? node.getClientRect({ skipTransform: true });
       if (rect.width > 0 && rect.height > 0) {
         try {
           if (currentClip) node.cache({ ...studioFrameClipCacheBounds(rect, currentClip), pixelRatio: cachePixelRatio });
+          else if (shadowed) node.cache({ ...shadowed, pixelRatio: cachePixelRatio });
           else node.cache({ pixelRatio: cachePixelRatio });
         } catch {
           failed = true;

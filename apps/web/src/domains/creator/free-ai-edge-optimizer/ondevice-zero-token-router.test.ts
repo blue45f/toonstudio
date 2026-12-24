@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 import {
   cosineSimilarity256,
@@ -312,5 +314,24 @@ describe("OnDeviceZeroTokenRouter (3-Tier ₩0 클라이언트 우선 라우팅 
     expect(telemetry.onDeviceFallbacks).toBe(3);
     expect(telemetry.serverFreePoolDailyCapacity).toBe(SERVER_FREE_9POOL_DAILY_CAPACITY);
     expect(telemetry.platformCostUsd).toBe(0);
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 라우터", () => {
+  afterEach(() => { setGenerativeAiOn(true); });
+
+  it("브라우저 내장 모델을 열지 않고, 그림 찾기는 그대로 한다", async () => {
+    const create = vi.fn();
+    const router = new OnDeviceZeroTokenRouter({
+      globalObject: { LanguageModel: { availability: async () => "available", create }, Translator: { availability: async () => "available", create } },
+      semanticIndex: buildSampleCatalog256d(),
+    });
+    setGenerativeAiOn(false);
+    for (const request of [{ task: "prompt" as const, prompt: "연출 제안" }, { task: "translate" as const, prompt: "잠깐만" }]) {
+      const result = await router.route(request);
+      expect(result.ok).toBe(false); expect(result.attempts).toContainEqual({ tier: "tier-0b-browser-ondevice", outcome: "failed-over", reason: "generative_ai_off" });
+    }
+    expect(create).not.toHaveBeenCalled();
+    expect((await router.route({ task: "semantic-search", prompt: "노을 지는 카페", queryVector: makeBasisVector256({ 10: 1 }) })).ok).toBe(true);
   });
 });

@@ -29,6 +29,8 @@ interface FakeNodeSpec {
   id: string;
   documentRect: Rect;
   viewRect?: Rect;
+  /** 노드에 걸린 불투명도. 화면에서는 요소의 값이다. */
+  opacity?: number;
   canvas?: HTMLCanvasElement;
   maskCanvas?: HTMLCanvasElement;
 }
@@ -60,11 +62,17 @@ function fakeStage(specs: readonly FakeNodeSpec[]): {
     toCanvasById.set(spec.id, toCanvas);
     return {
       getAttr: (name: string) => name === "studioElementId" ? spec.id : undefined,
+      getClassName: () => "Text",
+      globalCompositeOperation: () => "source-over",
+      opacity: () => spec.opacity ?? 1,
       getClientRect: (options?: { relativeTo?: unknown }) =>
         options?.relativeTo ? spec.documentRect : (spec.viewRect ?? spec.documentRect),
       toCanvas,
       ...(spec.maskCanvas ? { getParent: () => ({
         getAttr: (name: string) => name === "studioLayerMaskOwnerId" ? spec.id : undefined,
+        getClassName: () => "Group",
+        globalCompositeOperation: () => "source-over",
+        opacity: () => 1,
         getClientRect: () => spec.documentRect,
         getParent: () => null,
         toCanvas: () => spec.maskCanvas,
@@ -147,7 +155,7 @@ describe("PSD editable text one-way export", () => {
     });
     const { stage, toCanvasById } = fakeStage([
       { id: "base", documentRect: { x: 0, y: 0, width: 10, height: 10 } },
-      { id: "caption", documentRect: { x: 20, y: 30, width: 220, height: 48 } },
+      { id: "caption", documentRect: { x: 20, y: 30, width: 220, height: 48 }, opacity: 0.42 },
     ]);
 
     const result = await exportPagePsd(stage, [image, text], 720, 1_080, 1, {

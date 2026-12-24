@@ -16,6 +16,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import type { StudioAutoActionValidationError } from "../workspace/auto-actions-error";
 
 function resolveProducerError(
@@ -25,8 +26,8 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(values, token) ? String(values[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(values, token) ? values[token] : undefined,
   );
 }
 
@@ -51,7 +52,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.autoActions.duplicatePageId": "페이지 ID가 중복됐어요: {pageId}",
   "studio.producerError.autoActions.elementsPerPage": "페이지당 요소는 {max}개 이하여야 해요.",
   "studio.producerError.autoActions.sizeLimitElementCount": "문서의 전체 요소 수가 Auto Actions 상한을 넘었어요.",
-  "studio.producerError.autoActions.workLimit": "예상 작업량 {work}이 안전 상한 {max}을 넘었어요.",
+  "studio.producerError.autoActions.workLimit": "예상 작업량 {work}이(가) 안전 상한 {max}을(를) 넘었어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -124,7 +125,7 @@ const AUTO_ACTION_DETAIL_KO: Readonly<Record<string, string>> = {
   duplicatePageId: "페이지 ID가 중복됐어요: {pageId}",
   elementsPerPage: "페이지당 요소는 {max}개 이하여야 해요.",
   sizeLimitElementCount: "문서의 전체 요소 수가 Auto Actions 상한을 넘었어요.",
-  workLimit: "예상 작업량 {work}이 안전 상한 {max}을 넘었어요.",
+  workLimit: "예상 작업량 {work}이(가) 안전 상한 {max}을(를) 넘었어요.",
 };
 
 /** 표시 지점 전용 해석 (auto-actions 검증 오류). */

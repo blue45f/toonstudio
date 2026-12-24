@@ -9,6 +9,23 @@ export class StudioPageGradeBakeUnavailableError extends Error {
   }
 }
 
+/**
+ * 페이지에 색보정을 입혀 그린다. 저장하는 그림과 내보내기 창의 미리보기가 함께 쓴다.
+ *
+ * `region`은 페이지의 일부만 담은 그림일 때 그 자리다. 비네트는 늘 페이지 전체를 기준으로 어두워진다.
+ */
+export function drawStudioGradedPage(
+  context: CanvasRenderingContext2D, page: CanvasImageSource, grade: PageGrade, size: { readonly width: number; readonly height: number },
+  region?: Pick<StudioPresetRasterRegion, "x" | "y">,
+): void {
+  const cssFilter = pageGradeToCssFilter(grade);
+  if (cssFilter) context.filter = cssFilter;
+  context.drawImage(page, 0, 0);
+  context.filter = "none";
+  if (region) context.translate(-region.x, -region.y);
+  drawVignette(context, size.width, size.height, grade.vignette);
+}
+
 export function bakeStudioPageGradeIntoCanvas(
   source: HTMLCanvasElement,
   grade: PageGrade,
@@ -20,11 +37,6 @@ export function bakeStudioPageGradeIntoCanvas(
   output.height = source.height;
   const context = output.getContext("2d");
   if (!context) throw new StudioPageGradeBakeUnavailableError();
-  const cssFilter = pageGradeToCssFilter(grade);
-  if (cssFilter) context.filter = cssFilter;
-  context.drawImage(source, 0, 0);
-  context.filter = "none";
-  if (region) context.translate(-region.x, -region.y);
-  drawVignette(context, region?.pageWidth ?? output.width, region?.pageHeight ?? output.height, grade.vignette);
+  drawStudioGradedPage(context, source, grade, { width: region?.pageWidth ?? output.width, height: region?.pageHeight ?? output.height }, region);
   return output;
 }

@@ -10,6 +10,8 @@
  *   최소 카메라 팬·배율 보정치 `(dxPx, dyPx, scale)`를 도출한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const PANEL_FOCAL_POINT_KINDS = Object.freeze(["eyes", "action-impact", "balloon-anchor"] as const);
 export type PanelFocalPointKind = (typeof PANEL_FOCAL_POINT_KINDS)[number];
 
@@ -599,7 +601,7 @@ function solveCameraCropPanAdjustment(
           allBalloonsInsideSafeMargin: true,
           projectedNegativeSpaceRatio: candidateEval.negativeSpace.negativeSpaceRatio,
           projectedOverallScore: candidateEval.scoreBreakdown.overallScore,
-          summaryKo: `${node.labelKo}으로 시선 중심을 이동(가로 ${dxPx.toFixed(1)}px, 세로 ${dyPx.toFixed(1)}px, ${scaleText})하고 말풍선 안전 여백을 지킵니다.`,
+          summaryKo: resolveJosa`${node.labelKo}(으)로 시선 중심을 이동(가로 ${dxPx.toFixed(1)}px, 세로 ${dyPx.toFixed(1)}px, ${scaleText})하고 말풍선 안전 여백을 지킵니다.`,
         };
       }
     }

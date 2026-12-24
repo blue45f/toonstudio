@@ -12,7 +12,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 
 import { StudioSplitWipeOverlay } from "../studio-cuttoon-editor/StudioSplitWipeOverlay";
 
@@ -27,12 +27,12 @@ import {
   DEFAULT_INSTANT_IMAGE_FILTERS,
   INSTANT_IMAGE_FILTER_SPECS,
   applyInstantImageFiltersCached,
-  buildInstantCssFilterString,
   normalizeInstantImageFilterValues,
   type InstantImageFilterValues,
 } from "./studio-instant-image-filters";
 import { STUDIO_FILTER_EDIT_HISTORY_I18N_KO } from "./studio-filter-edit-history-i18n";
 import { STUDIO_FILTER_LABELS, type StudioFilterDraft, type StudioFilterKind } from "./studio-filter-menu";
+import { studioFilterTitle } from "./studio-filter-names";
 import {
   applyStudioFilterDraftToRgba,
   loadStudioFilterSourceOrSwatchRgba,
@@ -46,6 +46,7 @@ import type { StudioFilterDraftHistoryControls } from "./useStudioFilterDraftHis
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioFilterCompareAndQuickBarProps {
@@ -64,52 +65,54 @@ export interface StudioFilterCompareAndQuickBarProps {
   readonly onExtractedVectorPath?: (pathData: string) => void;
 }
 
+type TwoLanguages = readonly [ko: string, en: string];
+
 const QUICK_CORE_FILTERS: readonly {
   readonly kind: StudioFilterKind;
-  readonly label: string;
-  readonly hint: string;
+  readonly label: TwoLanguages;
+  readonly hint: TwoLanguages;
   readonly toneClass: string;
 }[] = [
   {
     kind: "lens-blur",
-    label: "렌즈 블러",
-    hint: "보케 · 심도",
+    label: ["렌즈 블러", "Lens blur"],
+    hint: ["보케 · 심도", "Bokeh · depth"],
     toneClass:
       "border-cool/45 bg-[color-mix(in_oklch,var(--color-cool)_16%,var(--color-card))] text-fg",
   },
   {
     kind: "difference-of-gaussians",
-    label: "이미지→선화 추출",
-    hint: "윤곽선 변환",
+    label: ["이미지→선화 추출", "Image to line art"],
+    hint: ["윤곽선 변환", "Outlines"],
     toneClass:
       "border-accent/45 bg-[color-mix(in_oklch,var(--color-accent)_16%,var(--color-card))] text-fg",
   },
   {
     kind: "line-cleanup",
-    label: "스케치 선화 정리",
-    hint: "먹선 보정",
+    label: ["스케치 선화 정리", "Line art cleanup"],
+    hint: ["먹선 보정", "Ink lines"],
     toneClass:
       "border-accent-2/45 bg-[color-mix(in_oklch,var(--color-accent-2)_16%,var(--color-card))] text-fg",
   },
 ];
 
-const OPTICAL_QUICK_KINDS: readonly { readonly kind: OpticalFilterKind; readonly shortLabel: string }[] = [
-  { kind: "relief-hq", shortLabel: "Relief HQ" },
-  { kind: "oil-paint-hq", shortLabel: "유화 질감" },
-  { kind: "directional-relight", shortLabel: "방향성 재조명" },
-  { kind: "bloom-halation-glow", shortLabel: "광채·할레이션" },
-  { kind: "crystallize", shortLabel: "결정화" },
-  { kind: "inflate", shortLabel: "팽창" },
-  { kind: "gradient-map", shortLabel: "그라디언트 맵" },
+const OPTICAL_QUICK_KINDS: readonly { readonly kind: OpticalFilterKind; readonly shortLabel: TwoLanguages }[] = [
+  { kind: "relief-hq", shortLabel: ["Relief HQ", "Relief HQ"] },
+  { kind: "oil-paint-hq", shortLabel: ["유화 질감", "Oil paint"] },
+  { kind: "directional-relight", shortLabel: ["방향성 재조명", "Relight"] },
+  { kind: "bloom-halation-glow", shortLabel: ["광채·할레이션", "Bloom"] },
+  { kind: "crystallize", shortLabel: ["결정화", "Crystallize"] },
+  { kind: "inflate", shortLabel: ["팽창", "Inflate"] },
+  { kind: "gradient-map", shortLabel: ["그라디언트 맵", "Gradient map"] },
 ];
 
-const ADJUSTMENT_BRUSH_QUICK_PRESETS: readonly { readonly id: AdjustmentBrushPresetId | "pencil-bloom" | "pencil-chromatic"; readonly label: string }[] = [
-  { id: "exposure-brighten", label: "부분 밝히기" },
-  { id: "contrast-punch", label: "명암 강조" },
-  { id: "vibrance-boost", label: "채도 강조" },
-  { id: "temperature-warm", label: "따뜻한 색온도" },
-  { id: "pencil-bloom", label: "광채 브러시" },
-  { id: "pencil-chromatic", label: "색수차 브러시" },
+const ADJUSTMENT_BRUSH_QUICK_PRESETS: readonly { readonly id: AdjustmentBrushPresetId | "pencil-bloom" | "pencil-chromatic"; readonly label: TwoLanguages }[] = [
+  { id: "exposure-brighten", label: ["부분 밝히기", "Brighten"] },
+  { id: "contrast-punch", label: ["명암 강조", "More contrast"] },
+  { id: "vibrance-boost", label: ["채도 강조", "More saturation"] },
+  { id: "temperature-warm", label: ["따뜻한 색온도", "Warmer"] },
+  { id: "pencil-bloom", label: ["광채 브러시", "Glow brush"] },
+  { id: "pencil-chromatic", label: ["색수차 브러시", "Color fringe brush"] },
 ];
 
 function paintRgbaSafe(canvas: HTMLCanvasElement | null, buf: StudioFilterRgbaBuffer): void {
@@ -166,6 +169,9 @@ export function StudioFilterCompareAndQuickBar({
   onSelectQuickFilter,
   onExtractedVectorPath,
 }: StudioFilterCompareAndQuickBarProps): ReactElement {
+  const bt = useBilingual("studio.filterDialog");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const name = ([ko, en]: TwoLanguages) => bt(ko, en);
   const [splitCompareOpen, setSplitCompareOpen] = useState(false);
   const [comparisonMode, setComparisonMode] = useState<FilterComparisonMode>("split-horizontal");
   const [splitRatio, setSplitRatio] = useState(0.5);
@@ -184,26 +190,18 @@ export function StudioFilterCompareAndQuickBar({
   const [instantCacheMessage, setInstantCacheMessage] = useState<string | null>(null);
   const [proActionBusy, setProActionBusy] = useState(false);
 
-  const instantCssFilter = buildInstantCssFilterString(instantFilters);
-
-  const handleApplyInstantFilterCachePreview = () => {
-    const sample = new Uint8ClampedArray(16 * 16 * 4);
-    for (let i = 0; i < sample.length; i += 4) {
-      sample[i] = 178;
-      sample[i + 1] = 132;
-      sample[i + 2] = 96;
-      sample[i + 3] = 255;
-    }
-    const result = applyInstantImageFiltersCached({
-      layerKey: `quick-${activeKind}`,
-      width: 16,
-      height: 16,
-      rgba: sample,
-      values: instantFilters,
-    });
-    setInstantCacheMessage(
-      `즉시 필터 적용 · 캐시 적재 완료 (${result.byteLength}B · ${instantCssFilter === "none" ? "원본" : instantCssFilter})`,
-    );
+  // 이 창의 이미지는 열려 있는 동안 바뀌지 않는다. 창마다 다른 이름을 써서 다른 그림의 결과가 나오지 않게 한다.
+  const quickPreviewId = useId();
+  const handlePreviewQuickValues = async () => {
+    const { buffer: base } = await loadStudioFilterSourceOrSwatchRgba(imageSrc, 160, 108);
+    const { width, height } = base;
+    const data = applyInstantImageFiltersCached({ layerKey: `quick-${quickPreviewId}`, width, height, rgba: base.data, values: instantFilters });
+    paintRgbaSafe(brushPreviewCanvasRef.current, { width, height, data });
+    const chosen = INSTANT_IMAGE_FILTER_SPECS.filter(({ key }) => instantFilters[key] !== DEFAULT_INSTANT_IMAGE_FILTERS[key])
+      .map(({ key, labelKo, labelEn, unit }) => `${bt(labelKo, labelEn)} ${instantFilters[key]}${unit}`).join(" · ");
+    setInstantCacheMessage(chosen === ""
+      ? bt("바꾼 값이 없어요.", "No values changed.")
+      : say("고른 값: {values}. 작은 미리보기에만 보이고 그림은 바뀌지 않아요.", "Your values: {values}. They show only in the small preview. Your art doesn't change.", { values: chosen }));
   };
 
   const beforeCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -211,7 +209,8 @@ export function StudioFilterCompareAndQuickBar({
   const comparisonCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const brushPreviewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const activeTitle = STUDIO_FILTER_LABELS[activeKind];
+  const activeTitle = studioFilterTitle(bt, activeKind, STUDIO_FILTER_LABELS[activeKind]);
+  const comparisonLayout = FILTER_COMPARISON_MODE_OPTIONS.find(({ id }) => id === comparisonMode);
   const t = useT();
   const undoLabel = t("studio.filterHistory.undo", STUDIO_FILTER_EDIT_HISTORY_I18N_KO["studio.filterHistory.undo"]);
   const redoLabel = t("studio.filterHistory.redo", STUDIO_FILTER_EDIT_HISTORY_I18N_KO["studio.filterHistory.redo"]);
@@ -290,7 +289,6 @@ export function StudioFilterCompareAndQuickBar({
             : pencilMod.applyProcreateChromaticAberrationFilter(base.data, { width: base.width, height: base.height, mode: "transverse", amount01: 0.8 });
         const composited = session.compositeWithFilteredBuffer(base.data, filtered);
         paintRgbaSafe(brushPreviewCanvasRef.current, { width: base.width, height: base.height, data: composited });
-        setBrushStatus(`공간 조정 브러시(${selectedBrushPreset === "pencil-bloom" ? "광채" : "색수차"}) 마스크 합성을 미리보기에 반영했어요.`);
       } else {
         const adjMod = await import("./studio-adjustment-brush-session");
         let session = adjMod.beginAdjustmentBrushStroke({
@@ -304,10 +302,11 @@ export function StudioFilterCompareAndQuickBar({
         session = adjMod.commitAdjustmentBrushStroke(session);
         const evaluated = adjMod.evaluateAdjustmentBrushPreview(base, session);
         paintRgbaSafe(brushPreviewCanvasRef.current, evaluated.imageData);
-        setBrushStatus(`${session.adjustmentElement.name} · 댑 ${session.dabCount}회 비파괴 부분 조정 적용 완료`);
       }
+      const brush = ADJUSTMENT_BRUSH_QUICK_PRESETS.find(({ id }) => id === selectedBrushPreset);
+      setBrushStatus(say("작은 미리보기에 칠해 봤어요: {name}. 그림은 바뀌지 않아요.", "Painted on the small preview: {name}. Your art doesn't change.", { name: brush ? name(brush.label) : "" }));
     } catch {
-      setBrushStatus("부분 조정 브러시 미리보기를 생성하지 못했어요. 이미지와 프리셋 상태를 확인해 주세요.");
+      setBrushStatus(bt("부분 조정 미리보기를 만들지 못했어요. 다시 시도해 주세요.", "Couldn't make the preview. Try again."));
     } finally {
       setProActionBusy(false);
     }
@@ -331,9 +330,9 @@ export function StudioFilterCompareAndQuickBar({
         : vectorizer.pointsToPolylinePathData(cleaned, { closed: true });
       setVectorPreview({ pathData, width: filtered.width, height: filtered.height });
       onExtractedVectorPath?.(pathData);
-      setOpticalStatus(`선화 벡터 패스 추출 완료 (${cleaned.length}점 · 길이 ${pathData.length}자)`);
+      setOpticalStatus(bt("작은 미리보기에 선화를 따 봤어요. 그림은 바뀌지 않아요.", "Traced the lines on the small preview. Your art doesn't change."));
     } catch {
-      setOpticalStatus("선화 벡터 패스를 추출하지 못했어요. 캔버스 이미지 상태를 확인해 주세요.");
+      setOpticalStatus(bt("선화를 따지 못했어요. 다시 시도해 주세요.", "Couldn't trace the lines. Try again."));
     } finally {
       setProActionBusy(false);
     }
@@ -354,11 +353,13 @@ export function StudioFilterCompareAndQuickBar({
       paintRgbaSafe(brushPreviewCanvasRef.current, evaluated.imageData);
       setOpticalStatus(
         evaluated.appliedLayerIds.length > 0
-          ? `광학 스택 ${evaluated.appliedLayerIds.length}단(${nextLayers.map((l) => l.labelKo).join(" → ")}) 미리보기 반영 완료`
-          : "광학 필터 스택이 비어 있어요.",
+          ? say("작은 미리보기에 켠 효과: {names}. 그림은 바뀌지 않아요.", "On the small preview: {names}. Your art doesn't change.", {
+              names: nextLayers.flatMap((layer) => OPTICAL_QUICK_KINDS.filter((item) => item.kind === layer.kind).map((item) => name(item.shortLabel))).join(" · "),
+            })
+          : bt("켠 효과가 없어요.", "All effects are off."),
       );
     } catch {
-      setOpticalStatus("광학 필터 스택 미리보기를 갱신하지 못했어요. 다시 시도해 주세요.");
+      setOpticalStatus(bt("효과를 미리보기에 보여 주지 못했어요. 다시 시도해 주세요.", "Couldn't show the effects. Try again."));
     } finally {
       setProActionBusy(false);
     }
@@ -368,7 +369,7 @@ export function StudioFilterCompareAndQuickBar({
     <div className="mt-4 space-y-3 border-t border-line/70 pt-3 break-keep">
       <div
         role="group"
-        aria-label="자주 쓰는 핵심 필터 빠른 전환"
+        aria-label={bt("자주 쓰는 핵심 필터 빠른 전환", "Common filters")}
         data-studio-filter-quick-shortcuts="true"
         className="flex flex-wrap items-center gap-1.5"
       >
@@ -396,8 +397,8 @@ export function StudioFilterCompareAndQuickBar({
               ) : (
                 <Compass size={14} className="shrink-0 text-accent-2" aria-hidden="true" />
               )}
-              <span>{item.label}</span>
-              <span className="text-xs font-normal text-fg-3">{item.hint}</span>
+              <span>{name(item.label)}</span>
+              <span className="text-xs font-normal text-fg-3">{name(item.hint)}</span>
             </button>
           );
         })}
@@ -416,7 +417,7 @@ export function StudioFilterCompareAndQuickBar({
             })}
           >
             <RotateCcw className="size-3.5" aria-hidden />
-            기본값
+            {bt("기본값", "Reset")}
           </button>
           {draftHistory ? (
             <>
@@ -454,7 +455,7 @@ export function StudioFilterCompareAndQuickBar({
             type="button"
             disabled={applying || !previewEnabled}
             aria-pressed={comparingOriginal}
-            title="누르고 있는 동안 원본을 보여줘요"
+            title={bt("누르고 있는 동안 원본을 보여줘요", "Hold to see the original")}
             onPointerDown={(event) => {
               if (event.button !== 0) return;
               event.preventDefault();
@@ -472,7 +473,7 @@ export function StudioFilterCompareAndQuickBar({
             })}
           >
             <Eye className="size-3.5" aria-hidden />
-            원본 비교
+            {bt("원본 비교", "Compare original")}
           </button>
 
           <button
@@ -489,7 +490,7 @@ export function StudioFilterCompareAndQuickBar({
             )}
           >
             <Columns2 size={14} aria-hidden="true" />
-            <span>분할 비교</span>
+            <span>{bt("분할 비교", "Split view")}</span>
           </button>
         </div>
 
@@ -500,7 +501,7 @@ export function StudioFilterCompareAndQuickBar({
             onChange={(event) => onPreviewEnabledChange(event.target.checked)}
             className="size-4 accent-accent"
           />
-          캔버스 미리보기
+          {bt("캔버스 미리보기", "Canvas preview")}
         </label>
       </div>
 
@@ -512,8 +513,8 @@ export function StudioFilterCompareAndQuickBar({
           className="space-y-2 rounded-2xl border border-accent/35 bg-card/70 p-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
-            <span className="font-semibold text-fg">실시간 픽셀 분할 비교 · {activeTitle}</span>
-            <div role="group" aria-label="분할 비교 방식" className="flex flex-wrap items-center gap-1">
+            <span className="font-semibold text-fg">{bt("원본과 비교", "Compare with original")} · {activeTitle}</span>
+            <div role="group" aria-label={bt("분할 비교 방식", "Compare layout")} className="flex flex-wrap items-center gap-1">
               {FILTER_COMPARISON_MODE_OPTIONS.map((modeOpt) => (
                 <button
                   key={modeOpt.id}
@@ -528,27 +529,27 @@ export function StudioFilterCompareAndQuickBar({
                       : "border-line bg-panel text-fg-2 hover:bg-raised",
                   )}
                 >
-                  {modeOpt.labelKo}
+                  {bt(modeOpt.labelKo, modeOpt.labelEn)}
                 </button>
               ))}
             </div>
             <span className="tabular-nums text-fg-3">
-              원본 {Math.round(splitRatio * 100)}% / 적용 후 {100 - Math.round(splitRatio * 100)}%
+              {say("원본 {before}% / 적용 후 {after}%", "Original {before}% / After {after}%", { before: Math.round(splitRatio * 100), after: 100 - Math.round(splitRatio * 100) })}
             </span>
           </div>
 
           <StudioSplitWipeOverlay
             ratio={splitRatio}
             onRatioChange={setSplitRatio}
-            leftLabel="원본"
-            rightLabel="적용 후"
-            ariaLabel={`${activeTitle} 원본과 적용 후 분할 비교 슬라이더`}
+            leftLabel={bt("원본", "Original")}
+            rightLabel={bt("적용 후", "After")}
+            ariaLabel={say("{name} 원본과 적용 후 분할 비교 슬라이더", "Compare slider for {name}, original and after", { name: activeTitle })}
             className={comparisonMode === "split-horizontal" ? "h-44 w-full" : "sr-only"}
             leftContent={
               <canvas
                 ref={beforeCanvasRef}
                 data-studio-filter-pixel-canvas="before"
-                aria-label="필터 적용 전 원본 픽셀 미리보기"
+                aria-label={bt("적용 전 원본 미리보기", "Original, before the filter")}
                 className="size-full bg-canvas object-contain"
               />
             }
@@ -556,7 +557,7 @@ export function StudioFilterCompareAndQuickBar({
               <canvas
                 ref={afterCanvasRef}
                 data-studio-filter-pixel-canvas="after"
-                aria-label={`${activeTitle} 실제 필터 커널 적용 후 픽셀 미리보기`}
+                aria-label={say("{name} 적용 후 미리보기", "After {name}", { name: activeTitle })}
                 className="size-full bg-canvas object-contain"
               />
             }
@@ -565,14 +566,14 @@ export function StudioFilterCompareAndQuickBar({
             <canvas
               ref={comparisonCanvasRef}
               data-studio-filter-comparison-composite={comparisonMode}
-              aria-label={`${activeTitle} ${comparisonMode === "split-vertical" ? "상하 분할" : "4분할 비교"} 미리보기`}
+              aria-label={say("{name} {mode} 미리보기", "{name} preview: {mode}", { name: activeTitle, mode: comparisonLayout ? bt(comparisonLayout.labelKo, comparisonLayout.labelEn) : "" })}
               className="h-44 w-full rounded-xl border border-line bg-canvas object-contain"
             />
           ) : (
             <canvas ref={comparisonCanvasRef} className="sr-only" aria-hidden="true" />
           )}
           <p className="text-xs text-fg-3">
-            가운데 핸들을 좌우로 끌거나 방향키로 움직여 실제 필터 픽셀 차이를 확인하세요 (더블클릭 시 50% 복원)
+            {bt("가운데 손잡이를 좌우로 끌거나 방향키로 옮겨 전후를 비교하세요. 두 번 누르면 가운데로 돌아와요.", "Drag the middle handle or use the arrow keys to compare. Double-click it to go back to the center.")}
           </p>
         </div>
       ) : null}
@@ -584,10 +585,10 @@ export function StudioFilterCompareAndQuickBar({
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 font-semibold text-fg hover:bg-raised/60">
           <span className="inline-flex items-center gap-1.5">
             <Layers size={14} aria-hidden="true" />
-            <span>부분 조정 브러시 · 선화 벡터 추출 · 광학 스택</span>
+            <span>{bt("부분 조정 브러시 · 선화 벡터 추출 · 빛·질감 효과", "Adjustment brush · trace lines · light and texture")}</span>
           </span>
           <span className="tabular-nums text-fg-3">
-            {opticalLayers.length > 0 ? `스택 ${opticalLayers.length}단` : "확장 도구"}
+            {opticalLayers.length > 0 ? say("효과 {count}개", "Effects: {count}", { count: opticalLayers.length }) : bt("미리보기 전용", "Preview only")}
           </span>
         </summary>
 
@@ -607,7 +608,7 @@ export function StudioFilterCompareAndQuickBar({
                     : "border-line bg-panel text-fg-2 hover:bg-raised",
                 )}
               >
-                {preset.label}
+                {name(preset.label)}
               </button>
             ))}
             <button
@@ -618,7 +619,7 @@ export function StudioFilterCompareAndQuickBar({
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/55 bg-accent-soft px-3 text-xs font-semibold text-accent hover:bg-accent-soft/80"
             >
               <Brush size={13} aria-hidden="true" />
-              <span>부분 브러시 칠하기</span>
+              <span>{bt("부분 브러시 칠하기", "Paint a sample stroke")}</span>
             </button>
             <button
               type="button"
@@ -628,7 +629,7 @@ export function StudioFilterCompareAndQuickBar({
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg hover:bg-raised"
             >
               <Spline size={13} aria-hidden="true" />
-              <span>선화 벡터 추출</span>
+              <span>{bt("선화 벡터 추출", "Trace lines")}</span>
             </button>
           </div>
 
@@ -650,7 +651,7 @@ export function StudioFilterCompareAndQuickBar({
                       : "border-line bg-panel text-fg-2 hover:bg-raised",
                   )}
                 >
-                  {item.shortLabel}
+                  {name(item.shortLabel)}
                 </button>
               );
             })}
@@ -659,13 +660,13 @@ export function StudioFilterCompareAndQuickBar({
                 type="button"
                 onClick={() => {
                   setOpticalLayers([]);
-                  setOpticalStatus("광학 스택을 비웠어요.");
+                  setOpticalStatus(bt("켠 효과를 모두 껐어요.", "All effects are off."));
                 }}
-                aria-label="광학 스택 초기화"
+                aria-label={bt("켠 효과 모두 끄기", "Turn off all effects")}
                 className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-3 hover:text-bad"
               >
                 <Trash2 size={13} aria-hidden="true" />
-                비우기
+                {bt("모두 끄기", "Turn off all")}
               </button>
             ) : null}
           </div>
@@ -673,10 +674,10 @@ export function StudioFilterCompareAndQuickBar({
           <canvas
             ref={brushPreviewCanvasRef}
             data-studio-filter-pro-preview-canvas="true"
-            aria-label="부분 조정 브러시 및 광학 스택 결과 미리보기"
+            aria-label={bt("부분 조정과 빛·질감 효과의 작은 미리보기", "Small preview of the brush and effects")}
             className={cn(
               "h-28 w-full rounded-lg border border-line bg-canvas object-contain",
-              !brushStatus && opticalLayers.length === 0 && "hidden",
+              !brushStatus && !instantCacheMessage && opticalLayers.length === 0 && "hidden",
             )}
           />
 
@@ -685,7 +686,7 @@ export function StudioFilterCompareAndQuickBar({
               <svg
                 viewBox={`0 0 ${vectorPreview.width} ${vectorPreview.height}`}
                 className="h-20 w-full rounded bg-canvas"
-                aria-label="추출된 선화 벡터 미리보기"
+                aria-label={bt("따낸 선화 미리보기", "Preview of the traced lines")}
               >
                 <path d={vectorPreview.pathData} fill="none" stroke="currentColor" strokeWidth="1.5" />
               </svg>
@@ -709,7 +710,7 @@ export function StudioFilterCompareAndQuickBar({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-fg [word-break:keep-all]">
-                즉시 5축 보정 (Blur · 밝기 · 대비 · 채도 · 색조)
+                {bt("빠른 보정 값 (흐림 · 밝기 · 대비 · 채도 · 색조)", "Quick values (blur · brightness · contrast · saturation · hue)")}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -720,14 +721,14 @@ export function StudioFilterCompareAndQuickBar({
                   }}
                   className="min-h-11 rounded border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:text-fg"
                 >
-                  5축 초기화
+                  {bt("모두 0으로", "Reset values")}
                 </button>
                 <button
                   type="button"
-                  onClick={handleApplyInstantFilterCachePreview}
+                  onClick={() => void handlePreviewQuickValues()}
                   className="min-h-11 rounded border border-accent/55 bg-accent-soft px-2.5 text-xs font-semibold text-accent"
                 >
-                  즉시 필터 캐시 반영
+                  {bt("미리보기로 확인", "Preview values")}
                 </button>
               </div>
             </div>
@@ -740,7 +741,7 @@ export function StudioFilterCompareAndQuickBar({
                       htmlFor={inputId}
                       className="flex items-center justify-between text-fg-2 [word-break:keep-all]"
                     >
-                      <span>{spec.labelKo}</span>
+                      <span>{bt(spec.labelKo, spec.labelEn)}</span>
                       <span className="font-mono tabular-nums text-fg">
                         {instantFilters[spec.key]}
                         {spec.unit}
@@ -753,7 +754,7 @@ export function StudioFilterCompareAndQuickBar({
                       max={spec.max}
                       step={spec.step}
                       value={instantFilters[spec.key]}
-                      aria-label={spec.labelKo}
+                      aria-label={bt(spec.labelKo, spec.labelEn)}
                       onChange={(e) => {
                         const nextVal = Number(e.target.value);
                         setInstantFilters((prev) =>

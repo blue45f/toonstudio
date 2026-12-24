@@ -213,6 +213,24 @@ describe("StudioKonvaBubbleNode variants", () => {
     }
   });
 
+  it("소심한 말풍선과 시스템 창은 테두리에서 번지는 빛을 그린다", () => {
+    render(<StudioKonvaBubbleNode {...commonProps()} el={bubbleElement({ variant: "scared" })} />);
+    expect(latest(konvaCapture.paths, "scared path")).toMatchObject({ stroke: "#2563eb", shadowColor: "#2563eb", shadowBlur: 6, shadowOpacity: 0.16 });
+    render(<StudioKonvaBubbleNode {...commonProps()} el={bubbleElement({ variant: "system" })} />);
+    expect(konvaCapture.rects.map(({ shadowColor }) => shadowColor)).toEqual(["#0ea5e9", undefined]);
+  });
+
+  it("고른 그림자를 그림자를 그릴 수 있는 도형에 준다", () => {
+    const shadow = { shadowColor: "#223344", shadowBlur: 8, shadowOffsetX: -4, shadowOffsetY: 5, shadowOpacity: 0.4 };
+    render(<StudioKonvaBubbleNode {...commonProps()} el={bubbleElement(shadow)} />);
+    expect(latest(konvaCapture.paths, "shadowed path")).toMatchObject(shadow);
+    // 묶음은 그림자를 그리지 못한다. 묶음에만 주던 때는 고른 그림자가 어디에도 나오지 않았다.
+    expect(Object.keys(konvaCapture.groups[0]!).filter((key) => key.startsWith("shadow"))).toEqual([]);
+    expect(Object.keys(latest(konvaCapture.texts, "text")).filter((key) => key.startsWith("shadow"))).toEqual([]);
+    render(<StudioKonvaBubbleNode {...commonProps()} el={bubbleElement()} />);
+    expect(Object.keys(latest(konvaCapture.paths, "plain path")).filter((key) => key.startsWith("shadow"))).toEqual([]);
+  });
+
   it("keeps extra tails in the multi-tail path and preserves gradient fill attrs", () => {
     const extraTails: BubbleTailSpec[] = [
       { base: 20, bend: 0.4, direction: "top", length: 18, ratio: 0.7, side: "center" },

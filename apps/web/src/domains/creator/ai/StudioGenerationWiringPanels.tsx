@@ -1,12 +1,13 @@
 import { Check, Fingerprint, Layers, Lock, ShieldCheck, TriangleAlert } from "lucide-react";
 
-import type { ColorizeLayerGuarantee } from "./colorize-layer-guarantee";
+import { COLORIZE_LAYER_LABELS_EN, type ColorizeLayerGuarantee } from "./colorize-layer-guarantee";
 import type {
   AdoptedCutReviewState,
   AdoptionApprovalRecord,
 } from "./generation-approval-wiring";
 import type { GenerationSafetyNotice } from "./generation-safety";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /** 컷 상태 배지. 검토 표면과 같은 라벨·색을 쓴다. */
@@ -91,6 +92,7 @@ export function StudioColorizeLayerGuaranteeStrip({
   readonly guarantee: ColorizeLayerGuarantee;
   readonly className?: string;
 }) {
+  const bt = useBilingual("studio.aiColorizeLayers");
   return (
     <div
       data-testid="studio-colorize-layer-guarantee"
@@ -100,14 +102,14 @@ export function StudioColorizeLayerGuaranteeStrip({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
           <Layers size={13} className="text-accent" aria-hidden="true" />
-          {guarantee.summaryKo}
+          {bt(guarantee.summaryKo, guarantee.summaryEn)}
         </span>
         <span className="font-display text-sm font-semibold tnum text-fg">
           {guarantee.separatedCount}
           <span className="text-fg-3">/{guarantee.totalCount}</span>
         </span>
       </div>
-      <ul aria-label="채색 층 상태" className="grid grid-cols-2 gap-1 min-[420px]:grid-cols-4">
+      <ul aria-label={bt("채색 층 상태", "Layers in the result")} className="grid grid-cols-2 gap-1 min-[420px]:grid-cols-4">
         {guarantee.rows.map((row) => (
           <li key={row.kind} className="space-y-1">
             <span
@@ -115,21 +117,21 @@ export function StudioColorizeLayerGuaranteeStrip({
               className={cn("block h-1.5 rounded-full", LAYER_BAR_CLASS[row.state])}
             />
             <span className="block text-xs font-semibold text-fg">
-              {row.labelKo}
+              {bt(row.labelKo, COLORIZE_LAYER_LABELS_EN[row.kind])}
               <span className="ml-1 font-normal text-fg-3">
                 {row.state === "separated"
-                  ? "분리"
+                  ? bt("분리", "separate")
                   : row.state === "merged"
-                    ? "합쳐짐"
-                    : "없음"}
+                    ? bt("합쳐짐", "merged")
+                    : bt("없음", "none")}
               </span>
             </span>
           </li>
         ))}
       </ul>
-      {guarantee.warningKo ? (
+      {guarantee.warningKo && guarantee.warningEn ? (
         <p className="text-xs leading-relaxed text-warn [word-break:keep-all]">
-          {guarantee.warningKo}
+          {bt(guarantee.warningKo, guarantee.warningEn)}
         </p>
       ) : null}
     </div>
@@ -150,6 +152,7 @@ export function StudioGenerationSafetyNoticePanel({
   readonly notice: GenerationSafetyNotice;
   readonly className?: string;
 }) {
+  const bt = useBilingual("studio.aiSafety");
   const blocked = notice.check?.verdict === "blocked";
   return (
     <div
@@ -158,7 +161,7 @@ export function StudioGenerationSafetyNoticePanel({
       className={cn("space-y-1.5", className)}
     >
       <ul
-        aria-label={`생성 안전·신뢰 안내 ${notice.phaseLabelKo}`}
+        aria-label={formatI18nTemplate(bt("생성 안전·신뢰 안내 {phase}", "Safety notes {phase}"), { phase: bt(notice.phaseLabelKo, notice.phaseLabelEn) })}
         className="grid grid-cols-1 gap-1.5 sm:grid-cols-3"
       >
         {notice.items.map((item) => (
@@ -179,9 +182,9 @@ export function StudioGenerationSafetyNoticePanel({
               <SafetyIcon id={item.id} />
             </span>
             <span className="min-w-0">
-              <span className="block font-semibold text-fg">{item.labelKo}</span>
+              <span className="block font-semibold text-fg">{bt(item.labelKo, item.labelEn)}</span>
               <span className="block leading-relaxed text-fg-2 [word-break:keep-all]">
-                {item.detailKo}
+                {bt(item.detailKo, item.detailEn)}
               </span>
             </span>
           </li>
@@ -190,7 +193,7 @@ export function StudioGenerationSafetyNoticePanel({
       {notice.check && notice.check.findings.length > 0 ? (
         <ul
           role={blocked ? "alert" : undefined}
-          aria-label="안전 점검 결과"
+          aria-label={bt("안전 점검 결과", "Prompt check results")}
           className="space-y-1"
         >
           {notice.check.findings.map((finding) => (
@@ -205,7 +208,7 @@ export function StudioGenerationSafetyNoticePanel({
             >
               <TriangleAlert size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>
-                {finding.reasonKo} {finding.alternativeKo}
+                {bt(finding.reasonKo, finding.reasonEn)} {bt(finding.alternativeKo, finding.alternativeEn)}
               </span>
             </li>
           ))}

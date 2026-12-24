@@ -1,9 +1,8 @@
 /**
- * 화수 일괄 납품 패키지 패널 (네이버·카카오·레진·글로벌 규격 자동 슬라이스 + Rights BOM 증명서).
+ * 납품 목록 패널. 원고를 몇 조각으로 나눌지 셈한 계획과 작가가 적은 소재 목록을 파일로 받는다.
  *
- * 프로젝트의 실제 웹툰 원고 문서와 워크스페이스 소재 상태를 바탕으로 플랫폼별 안전 절단선과
- * 파일명(`EP01_001.jpg`)을 계산하고, Rights BOM 상업 라이선스 검증을 통과한 경우에만
- * `RIGHTS-BOM-CERTIFICATE.md`, `delivery-manifest.json`, ZIP 패키지를 내려받을 수 있게 한다.
+ * 그림은 담지 않는다. 그림은 편집기의 내보내기가 저장한다. 크기는 문서를 만들 때 정한 값에서
+ * 시작하므로, 페이지를 늘린 원고는 작가가 이어 붙인 세로 길이를 직접 적어야 맞는다.
  */
 
 import {
@@ -15,12 +14,11 @@ import {
   FileText,
   Scissors,
   ShieldAlert,
-  ShieldCheck,
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { readStudioProjectLibrary } from "../../project/project-library-reader";
@@ -30,7 +28,7 @@ import {
   buildEpisodeDeliveryPack,
   createEpisodeDeliveryPackZip,
   DELIVERY_MANIFEST_PATH,
-  RIGHTS_BOM_CERTIFICATE_PATH,
+  MATERIAL_LIST_PATH,
 } from "./delivery-pack-bundler";
 import { DeliveryRightsBomSection } from "./DeliveryRightsBomSection";
 import {
@@ -46,7 +44,6 @@ import {
 } from "./platform-delivery-specs";
 import {
   mapWorkspaceDiagnosticAssetsToDeliveryBom,
-  type DeliveryBomLicenseStatus,
   type DeliveryRightsBomAsset,
 } from "./rights-bom-validator";
 import type { DeliveryProtectedZone, EpisodeSliceInput } from "./safe-slice-planner";
@@ -100,21 +97,6 @@ function formatMbLabel(bytes: number): string {
 function parsePositiveInt(raw: string, fallback: number): number {
   const parsed = Number.parseInt(raw, 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
-function defaultLicenseCodeForStatus(status: DeliveryBomLicenseStatus): string {
-  switch (status) {
-    case "commercial-allowed":
-      return "COMMERCIAL-CLEARED";
-    case "commercial-attribution":
-      return "CC-BY-4.0";
-    case "non-commercial":
-      return "CC-BY-NC-4.0";
-    case "restricted":
-      return "RESTRICTED";
-    case "unknown":
-      return "";
-  }
 }
 
 export function StudioEpisodeDeliveryPackPanel({
@@ -239,7 +221,7 @@ export function StudioEpisodeDeliveryPackPanel({
       buildEpisodeDeliveryPack({
         projectId,
         seriesTitle: seriesTitle.trim() || bt("내 웹툰", "Untitled Webtoon"),
-        authorName: authorName.trim() || bt("ToonStudio 창작자", "ToonStudio Creator"),
+        authorName,
         platformId,
         format,
         episodes: episodesInput,
@@ -261,22 +243,21 @@ export function StudioEpisodeDeliveryPackPanel({
   );
 
   const selectedSpec = DELIVERY_PLATFORM_SPECS[platformId];
+  const placeName = bt(selectedSpec.labelKo, selectedSpec.labelEn);
+  const planWarnings = packResult.batchPlan.diagnostics.filter((item) => item.severity === "warning");
   const deliverDownload = onDownloadFile ?? triggerBrowserDownload;
   const primaryEpisode = packResult.batchPlan.episodes[0] ?? null;
 
-  const handleDownloadCertificate = (): void => {
+  const handleDownloadMaterialList = (): void => {
     if (!packResult.ok) return;
     setDownloadError(null);
     deliverDownload({
-      fileName: RIGHTS_BOM_CERTIFICATE_PATH,
-      content: packResult.certificateMarkdown,
+      fileName: MATERIAL_LIST_PATH,
+      content: packResult.materialListMarkdown,
       mimeType: "text/markdown;charset=utf-8",
     });
     setDownloadStatus(
-      bt(
-        "Rights BOM 상업 납품 증명서(RIGHTS-BOM-CERTIFICATE.md)를 내려받았어요.",
-        "Downloaded RIGHTS-BOM-CERTIFICATE.md.",
-      ),
+      formatI18nTemplate(bt("소재 목록 {file}을(를) 받았어요.", "Downloaded the material list {file}."), { file: MATERIAL_LIST_PATH }),
     );
   };
 
@@ -289,10 +270,7 @@ export function StudioEpisodeDeliveryPackPanel({
       mimeType: "application/json;charset=utf-8",
     });
     setDownloadStatus(
-      bt(
-        "납품 매니페스트(delivery-manifest.json)를 내려받았어요.",
-        "Downloaded delivery-manifest.json.",
-      ),
+      formatI18nTemplate(bt("나눌 계획 {file}을(를) 받았어요.", "Downloaded the slice plan {file}."), { file: DELIVERY_MANIFEST_PATH }),
     );
   };
 
@@ -300,7 +278,7 @@ export function StudioEpisodeDeliveryPackPanel({
     if (!packResult.ok) return;
     try {
       const zipBytes = createEpisodeDeliveryPackZip(packResult);
-      const fileName = `${projectId}-${platformId}-delivery-pack.zip`;
+      const fileName = `${projectId}-${platformId}-delivery-list.zip`;
       deliverDownload({
         fileName,
         content: zipBytes,
@@ -308,16 +286,19 @@ export function StudioEpisodeDeliveryPackPanel({
       });
       setDownloadError(null);
       setDownloadStatus(
-        bt(
-          `${selectedSpec.labelKo} 납품 패키지 ZIP(${fileName})을 생성해 내려받았어요.`,
-          `Generated and downloaded ${fileName}.`,
+        formatI18nTemplate(
+          bt(
+            "{place}에 넘길 목록 {file}을(를) 받았어요. 그림은 들어 있지 않아요.",
+            "Downloaded {file}, the list for {place}. It contains no images.",
+          ),
+          { place: placeName, file: fileName },
         ),
       );
     } catch (cause) {
       setDownloadError(
         cause instanceof Error
           ? cause.message
-          : bt("납품 ZIP을 만들지 못했어요. 다시 시도해 주세요.", "Failed to generate delivery ZIP."),
+          : bt("납품 목록을 만들지 못했어요. 다시 시도해 주세요.", "Could not make the delivery list. Please try again."),
       );
     }
   };
@@ -332,18 +313,15 @@ export function StudioEpisodeDeliveryPackPanel({
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-accent">
             <Scissors size={14} aria-hidden="true" />
-            {bt("화수 일괄 납품 패키지 · RIGHTS BOM", "EPISODE DELIVERY PACK · RIGHTS BOM")}
+            {bt("납품 목록", "Delivery list")}
           </p>
           <h2 id={headingId} className="mt-1.5 text-xl font-extrabold tracking-tight text-fg">
-            {bt(
-              "플랫폼 규격 자동 슬라이스 및 상업 라이선스 증명서 번들",
-              "Platform Auto-Slicer & Commercial Rights BOM Bundler",
-            )}
+            {bt("원고와 함께 넘길 목록 만들기", "Make a list to send with your episode")}
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-2">
             {bt(
-              "네이버, 카카오, 레진, 글로벌 규격에 맞춰 말풍선과 얼굴을 피해 자를 위치를 계산해요. 상업 이용이 안 되거나 출처가 빠진 소재가 없을 때만 납품 증명서와 ZIP 매니페스트를 발급해요.",
-              "Calculates safe cut lines avoiding speech bubbles and faces for Naver, Kakao, Lezhin, and Global Webtoon, and issues the certificate and ZIP manifest only when Rights BOM clears.",
+              "원고를 몇 조각으로 나눌지, 어떤 소재를 썼는지 적은 파일 두 개를 받아요. 그림은 들어 있지 않아요. 그림 파일은 편집기의 «내보내기»에서 받아 주세요.",
+              "Get two files that say how the episode will be sliced and which materials you used. They contain no images. Save the images from Export in the editor.",
             )}
           </p>
         </div>
@@ -352,28 +330,25 @@ export function StudioEpisodeDeliveryPackPanel({
           data-testid="delivery-pack-gate-badge"
           className={cn(
             "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-bold",
-            packResult.ok
-              ? "border-good/35 bg-good/10 text-good"
-              : "border-bad/40 bg-bad/10 text-bad",
+            !packResult.ok
+              ? "border-bad/40 bg-bad/10 text-bad"
+              : combinedAssets.length > 0
+                ? "border-good/35 bg-good/10 text-good"
+                : "border-line bg-panel text-fg-2",
           )}
         >
-          {packResult.ok ? (
-            <ShieldCheck size={16} aria-hidden="true" />
-          ) : (
-            <ShieldAlert size={16} aria-hidden="true" />
-          )}
-          {packResult.ok
-            ? bt("상업 납품 통과 (CLEARED)", "Cleared for delivery")
-            : bt(
-                `납품 차단 (${packResult.blockReasons.length}건)`,
-                `Blocked (${packResult.blockReasons.length})`,
-              )}
+          {!packResult.ok ? <ShieldAlert size={16} aria-hidden="true" /> : null}
+          {!packResult.ok
+            ? formatI18nTemplate(bt("고칠 것 {count}건", "{count} to fix"), { count: packResult.blockReasons.length })
+            : combinedAssets.length > 0
+              ? formatI18nTemplate(bt("적은 소재 {count}개, 고칠 것 없음", "{count} materials listed, nothing to fix"), { count: combinedAssets.length })
+              : bt("적은 소재 없음", "No materials listed")}
         </span>
       </div>
 
       <div
         role="group"
-        aria-label={bt("납품 플랫폼 규격 선택", "Select delivery platform spec")}
+        aria-label={bt("올릴 곳 고르기", "Choose where it goes")}
         className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
       >
         {DELIVERY_PLATFORM_IDS.map((candidateId) => {
@@ -403,6 +378,18 @@ export function StudioEpisodeDeliveryPackPanel({
           );
         })}
       </div>
+
+      <p data-testid="delivery-pack-spec-source" className="mt-2 text-xs leading-5 text-fg-3">
+        {selectedSpec.officiallyConfirmed
+          ? bt(
+              "공식 안내에서 확인한 값이에요. 규격은 바뀔 수 있으니 올리기 전에 한 번 더 확인해 주세요.",
+              "These values come from the official guide. Specs can change, so check again before you upload.",
+            )
+          : bt(
+              "연재처가 공개한 안내를 찾지 못해 앱이 적어 둔 값이에요. 올리기 전에 연재처 안내를 확인해 주세요.",
+              "We found no public guide for this platform, so these are values the app wrote down. Check with the platform before you upload.",
+            )}
+      </p>
 
       <div className="mt-4 grid gap-3 rounded-2xl border border-line bg-panel/45 p-4 sm:grid-cols-2 xl:grid-cols-5">
         <label className="text-xs font-bold text-fg-2">
@@ -446,9 +433,9 @@ export function StudioEpisodeDeliveryPackPanel({
           />
         </label>
         <label className="text-xs font-bold text-fg-2">
-          {bt("출력 포맷", "Format")}
+          {bt("그림 형식", "Image format")}
           <select
-            aria-label={bt("납품 출력 포맷", "Delivery image format")}
+            aria-label={bt("그림 형식", "Image format")}
             value={format}
             onChange={(event) => setFormat(event.target.value as DeliveryImageFormat)}
             className={INPUT_CLASS}
@@ -460,6 +447,12 @@ export function StudioEpisodeDeliveryPackPanel({
             ))}
           </select>
         </label>
+        <p className="text-xs leading-5 text-fg-3 sm:col-span-2 xl:col-span-5">
+          {bt(
+            "크기는 문서를 만들 때 정한 값이에요. 페이지가 여러 장이면 모두 이어 붙인 세로 길이를 적어 주세요.",
+            "The size is what you chose when creating the document. If the episode has several pages, enter their combined height.",
+          )}
+        </p>
       </div>
 
       <DeliveryRightsBomSection
@@ -480,9 +473,11 @@ export function StudioEpisodeDeliveryPackPanel({
             [assetId]: {
               ...prev[assetId],
               licenseStatus: nextStatus,
-              licenseCode: defaultLicenseCodeForStatus(nextStatus),
             },
           }))
+        }
+        onUpdateLicenseCode={(assetId, licenseCode) =>
+          setAssetOverrides((prev) => ({ ...prev, [assetId]: { ...prev[assetId], licenseCode } }))
         }
         onUpdateAttribution={(assetId, attributionText) =>
           setAssetOverrides((prev) => ({
@@ -511,14 +506,11 @@ export function StudioEpisodeDeliveryPackPanel({
         >
           <p className="flex items-center gap-2 text-sm font-bold">
             <AlertTriangle size={16} aria-hidden="true" />
-            {bt(
-              "Rights BOM이나 플랫폼 규격 검증을 통과하지 못해 납품 내보내기를 막았어요. 아래 항목을 확인해 고친 뒤 다시 내보내세요.",
-              "Delivery export is blocked until Rights BOM and platform spec issues are resolved.",
-            )}
+            {bt("아래 항목을 고치면 목록을 받을 수 있어요.", "Fix these items to get the list.")}
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {packResult.blockReasons.map((reason) => (
-              <li key={reason}>{reason}</li>
+              <li key={reason.ko}>{bt(reason.ko, reason.en)}</li>
             ))}
           </ul>
         </div>
@@ -529,17 +521,27 @@ export function StudioEpisodeDeliveryPackPanel({
         >
           <p className="flex items-center gap-2 text-sm font-bold text-good">
             <CheckCircle2 size={16} aria-hidden="true" />
-            {bt(
-              `${selectedSpec.labelKo} 납품 패키지 준비 완료 · ${packResult.batchPlan.episodeCount}화 / ${packResult.batchPlan.totalSliceCount}조각 (${formatMbLabel(packResult.batchPlan.totalEstimatedBytes)})`,
-              `${selectedSpec.labelEn} delivery pack ready · ${packResult.batchPlan.episodeCount} ep / ${packResult.batchPlan.totalSliceCount} slices`,
+            {formatI18nTemplate(
+              bt("{place}에 넘길 목록: {episodes}화 / {slices}조각으로 나눌 계획", "List for {place}: {episodes} ep / {slices} slices planned"),
+              { place: placeName, episodes: packResult.batchPlan.episodeCount, slices: packResult.batchPlan.totalSliceCount },
             )}
           </p>
           <p className="mt-1 text-fg-3">
-            {bt(
-              `규격: ${selectedSpec.specNoteKo} · 증명서 다이제스트 ${packResult.digest}`,
-              `Spec: ${selectedSpec.specNoteEn} · Digest ${packResult.digest}`,
+            {formatI18nTemplate(
+              bt("그림 용량은 약 {size}로, 가로와 세로로 어림한 값이에요. {spec}", "Images would take about {size}, a rough guess from the dimensions. {spec}"),
+              {
+                size: formatMbLabel(packResult.batchPlan.totalEstimatedBytes),
+                spec: bt(selectedSpec.specNoteKo, selectedSpec.specNoteEn),
+              },
             )}
           </p>
+          {planWarnings.length > 0 ? (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-warn">
+              {planWarnings.map((item) => (
+                <li key={`${item.code}-${item.episodeNumber}-${item.sliceIndex ?? 0}`}>{bt(item.messageKo, item.messageEn)}</li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       )}
 
@@ -572,20 +574,20 @@ export function StudioEpisodeDeliveryPackPanel({
           })}
         >
           <FileArchive size={16} aria-hidden="true" />
-          {bt("납품 패키지 ZIP 받기", "Download delivery ZIP")}
+          {bt("납품 목록 받기", "Download the list")}
         </button>
         <button
           type="button"
           data-testid="delivery-pack-download-certificate"
           disabled={!packResult.ok}
-          onClick={handleDownloadCertificate}
+          onClick={handleDownloadMaterialList}
           className={buttonClass({
             variant: "outline",
             className: "min-h-11 gap-2 motion-reduce:transition-none",
           })}
         >
           <FileText size={16} aria-hidden="true" />
-          {bt("RIGHTS-BOM-CERTIFICATE.md 받기", "Download certificate (.md)")}
+          {bt("소재 목록만 받기 (.md)", "Materials only (.md)")}
         </button>
         <button
           type="button"
@@ -598,16 +600,16 @@ export function StudioEpisodeDeliveryPackPanel({
           })}
         >
           <FileJson2 size={16} aria-hidden="true" />
-          {bt("delivery-manifest.json 받기", "Download manifest (.json)")}
+          {bt("나눌 계획만 받기 (.json)", "Slice plan only (.json)")}
         </button>
         <label className="ml-auto flex min-h-11 items-center gap-2 text-xs font-semibold text-fg-3">
           <Download size={14} aria-hidden="true" />
           <span>{bt("작가 표기:", "Author:")}</span>
           <input
             type="text"
-            aria-label={bt("증명서 작가명", "Certificate author name")}
+            aria-label={bt("목록에 적을 작가 이름", "Author name on the list")}
             value={authorName}
-            placeholder={bt("ToonStudio 창작자", "ToonStudio Creator")}
+            placeholder={bt("비우면 «적지 않음»", "Left blank: not stated")}
             onChange={(event) => setAuthorName(event.target.value)}
             className="min-h-11 w-40 rounded-xl border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           />
@@ -618,17 +620,17 @@ export function StudioEpisodeDeliveryPackPanel({
         <details className="mt-4 rounded-2xl border border-line bg-panel/35 p-4">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span>
-              {bt("생성된 RIGHTS-BOM-CERTIFICATE.md 미리보기", "Preview RIGHTS-BOM-CERTIFICATE.md")}
+              {bt("소재 목록 미리 보기", "Preview the material list")}
             </span>
             <span className="text-fg-3">
-              {bt(`포함 파일 ${packResult.files.length}건`, `${packResult.files.length} files`)}
+              {formatI18nTemplate(bt("목록 파일 {count}개", "{count} list files"), { count: packResult.files.length })}
             </span>
           </summary>
           <pre
             data-testid="delivery-pack-certificate-preview"
             className="mt-3 max-h-64 overflow-auto rounded-xl border border-line bg-card p-3 font-mono text-xs leading-5 text-fg-2"
           >
-            {packResult.certificateMarkdown}
+            {packResult.materialListMarkdown}
           </pre>
         </details>
       ) : null}

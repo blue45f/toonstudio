@@ -8,8 +8,7 @@
  * ko 값은 이관 전 생산자 원문과 글자 단위 동일하고, en은 신규 번역이다.
  * {label}은 게시처·썸네일 프리셋 라벨(생산자 데이터) 또는 호출부 지정 문자열
  * (jsonReadFailed·newerVersion — 부분 잔존 병기)이라 원문 패스스루 params로 받는다.
- * ko 템플릿의 은(는) 병기는 TM 구간과 같은 규칙으로 해석 시점에 하나로 선택한다
- * (라벨 마지막 한글 음절 받침 유무 — 받침 있음 → 은, 없음 → 는).
+ * ko 템플릿의 은(는) 병기는 해석 시점에 resolveJosa가 라벨에 맞는 하나로 바꾼다.
  */
 
 import {
@@ -18,6 +17,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import type { StudioPublishPackageErrorCode } from "../publishing/publish-package-error";
 import type {
   StudioPublishPackageIssue,
@@ -31,22 +31,9 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(values, token) ? String(values[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(values, token) ? values[token] : undefined,
   );
-}
-
-/** ko 조사 선택 (TM 구간 규칙과 동일): 라벨 마지막 한글 음절의 받침 유무로 은/는을 고른다. */
-function hasKoreanFinalConsonant(label: string): boolean {
-  const last = [...label.trim()].at(-1);
-  if (!last) return false;
-  const code = last.codePointAt(0) ?? 0;
-  if (code < 0xac00 || code > 0xd7a3) return false;
-  return (code - 0xac00) % 28 !== 0;
-}
-
-function applyKoreanParticles(text: string, label: string): string {
-  return text.replaceAll("은(는)", hasKoreanFinalConsonant(label) ? "은" : "는");
 }
 
 registerI18nLocaleEntries("ko", {
@@ -269,8 +256,7 @@ export function resolveStudioPublishPackageIssue(
   const key = issue.code === "THUMBNAIL_CONTENT_REVIEW_REQUIRED" && issue.params?.variant === "formal"
     ? PUBLISH_CONTENT_REVIEW_FORMAL_KEY
     : PUBLISH_ISSUE_KEYS[issue.code];
-  const resolved = resolveProducerError(key, PUBLISH_ISSUE_KO[key] ?? key, issue.params);
-  return issue.params?.label ? applyKoreanParticles(resolved, issue.params.label) : resolved;
+  return resolveProducerError(key, PUBLISH_ISSUE_KO[key] ?? key, issue.params);
 }
 
 const PUBLISH_ERROR_KEYS: Readonly<Record<StudioPublishPackageErrorCode, string>> = {
@@ -289,8 +275,7 @@ const PUBLISH_ERROR_KO: Readonly<Record<StudioPublishPackageErrorCode, string>> 
 export function resolveStudioPublishPackageError(
   error: { readonly code: StudioPublishPackageErrorCode; readonly params?: Readonly<Record<string, string>> },
 ): string {
-  const resolved = resolveProducerError(PUBLISH_ERROR_KEYS[error.code], PUBLISH_ERROR_KO[error.code], error.params);
-  return error.params?.label ? applyKoreanParticles(resolved, error.params.label) : resolved;
+  return resolveProducerError(PUBLISH_ERROR_KEYS[error.code], PUBLISH_ERROR_KO[error.code], error.params);
 }
 
 /** 표시 지점 전용 해석 (publish throw, 원인 객체 덕 타이핑). 해당하지 않으면 null. */

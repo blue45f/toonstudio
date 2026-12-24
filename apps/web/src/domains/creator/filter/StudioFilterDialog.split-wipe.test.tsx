@@ -13,6 +13,7 @@ import {
 describe("StudioFilterDialog Split-Wipe & CSP Quick Filters (AC-003)", () => {
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
   it("renders draggable Split-Wipe real pixel canvases alongside binary compare and switches to Lens Blur / Line Extraction", () => {
@@ -70,6 +71,25 @@ describe("StudioFilterDialog Split-Wipe & CSP Quick Filters (AC-003)", () => {
     ) as HTMLButtonElement;
     fireEvent.click(lineExtractBtn);
     expect(lineExtractBtn.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("빠른 보정 값을 고른 이미지의 작은 미리보기로 보여 준다", async () => {
+    const painted: ImageData[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      createImageData: (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+      putImageData: (pixels: ImageData) => { painted.push(pixels); },
+    } as unknown as ReturnType<typeof HTMLCanvasElement.prototype.getContext>);
+    render(<StudioFilterDialog activeKey="filter:quick" kind="gaussian-blur" image={{}} rootRef={createRef<HTMLDivElement>()} onPreview={vi.fn()} onApply={vi.fn()} onClose={vi.fn()} />);
+    const preview = document.querySelector('[data-studio-filter-pro-preview-canvas="true"]')!;
+    expect(preview.className).toContain("hidden");
+    fireEvent.change(screen.getByRole("slider", { name: "대비 (Contrast)" }), { target: { value: "60" } });
+    fireEvent.click(screen.getByRole("button", { name: "미리보기로 확인" }));
+    await screen.findByText("고른 값: 대비 (Contrast) 60%. 작은 미리보기에만 보이고 그림은 바뀌지 않아요.");
+    expect(preview.className).not.toContain("hidden");
+    const shown = painted.at(-1)!;
+    const original = createStudioFilterPreviewSwatchRgba(shown.width, shown.height);
+    expect(shown.data.length).toBe(original.data.length);
+    expect(shown.data).not.toEqual(original.data);
   });
 
   it("executes real ToonStudio pixel filter kernels (Lens Blur & Line Extraction) on RGBA buffers without CSS approximation", async () => {

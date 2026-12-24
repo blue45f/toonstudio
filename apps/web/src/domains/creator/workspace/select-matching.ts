@@ -22,17 +22,20 @@ export interface StudioSelectMatchingOption {
   readonly count: number;
 }
 
-const ELEMENT_TYPE_LABELS: Record<El["type"], string> = {
-  image: "이미지",
-  text: "텍스트",
-  bubble: "말풍선",
-  sticker: "스티커",
-  draw: "선화",
-  frame: "프레임",
-  focusLines: "집중선",
-  speedLines: "스피드라인",
-  adjustment: "조정 레이어",
+/** 요소 종류의 이름. `[한국어, 영어]` 짝이고, 영어는 여럿을 부르는 말이다. */
+const ELEMENT_TYPE_LABELS: Record<El["type"], readonly [ko: string, en: string]> = {
+  image: ["이미지", "images"],
+  text: ["텍스트", "text"],
+  bubble: ["말풍선", "speech balloons"],
+  sticker: ["스티커", "stickers"],
+  draw: ["선화", "line art"],
+  frame: ["프레임", "cuts"],
+  focusLines: ["집중선", "focus lines"],
+  speedLines: ["스피드라인", "speed lines"],
+  adjustment: ["조정 레이어", "adjustment layers"],
 };
+
+type Bilingual = (ko: string, en: string) => string;
 
 function normalizeColor(value: string | undefined): string | null {
   const normalized = value?.trim().toLowerCase();
@@ -322,34 +325,36 @@ function createCriterionMatcher(
 function criterionLabel(
   source: El,
   criterion: StudioSelectMatchingCriterion,
+  bt: Bilingual,
 ): Pick<StudioSelectMatchingOption, "label" | "description"> {
   switch (criterion) {
     case "type":
       return {
-        label: "같은 유형",
-        description: `현재 페이지의 다른 ${ELEMENT_TYPE_LABELS[source.type]} 요소를 함께 선택해요.`,
+        label: bt("같은 유형", "Same type"),
+        description: bt("현재 페이지의 다른 {type} 요소를 함께 선택해요.", "Also selects the other {type} on this page.")
+          .replace("{type}", bt(...ELEMENT_TYPE_LABELS[source.type])),
       };
     case "paint":
       return {
         label:
           source.type === "draw"
-            ? "같은 브러시·선"
+            ? bt("같은 브러시·선", "Same brush and line")
             : source.type === "bubble"
-              ? "같은 말풍선 외형"
+              ? bt("같은 말풍선 외형", "Same balloon look")
               : source.type === "frame"
-                ? "같은 프레임 외형"
-                : "같은 외형",
-        description: "채우기, 선, 효과처럼 화면에 보이는 외형이 같은 요소를 선택해요.",
+                ? bt("같은 프레임 외형", "Same cut look")
+                : bt("같은 외형", "Same look"),
+        description: bt("채우기, 선, 효과처럼 화면에 보이는 외형이 같은 요소를 선택해요.", "Selects items that look the same: fill, line, and effects."),
       };
     case "typography":
       return {
-        label: "같은 글꼴·조판",
-        description: "글꼴, 크기, 행간, 방향, 정렬이 같은 레터링을 선택해요.",
+        label: bt("같은 글꼴·조판", "Same font and layout"),
+        description: bt("글꼴, 크기, 행간, 방향, 정렬이 같은 레터링을 선택해요.", "Selects lettering with the same font, size, line spacing, direction, and alignment."),
       };
     case "source":
       return {
-        label: source.type === "draw" ? "같은 브러시 원본" : "같은 원본",
-        description: "같은 소재나 브러시 카탈로그 원본에서 만들어진 요소를 선택해요.",
+        label: source.type === "draw" ? bt("같은 브러시 원본", "Same source brush") : bt("같은 원본", "Same source"),
+        description: bt("같은 소재나 브러시 카탈로그 원본에서 만들어진 요소를 선택해요.", "Selects items made from the same asset or catalog brush."),
       };
   }
 }
@@ -367,6 +372,7 @@ function availableCriteria(source: El): StudioSelectMatchingCriterion[] {
 export function resolveStudioSelectMatchingOptions(
   elements: readonly El[],
   sourceId: string,
+  bt: Bilingual = (ko) => ko,
 ): StudioSelectMatchingOption[] {
   const source = elements.find((element) => element.id === sourceId);
   if (!source) return [];
@@ -374,7 +380,7 @@ export function resolveStudioSelectMatchingOptions(
     const matches = createCriterionMatcher(source, criterion);
     const count = elements.filter(matches).length;
     if (count < 2) return [];
-    return [{ criterion, count, ...criterionLabel(source, criterion) }];
+    return [{ criterion, count, ...criterionLabel(source, criterion, bt) }];
   });
 }
 

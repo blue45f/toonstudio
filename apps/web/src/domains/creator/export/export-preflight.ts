@@ -397,7 +397,7 @@ export function runStudioExportPreflight(
     findings.push(finding(
       "color-space",
       "error",
-      `색 공간 ${document.colorSpace}은(는) 이 대상에 맞지 않아요.`,
+      `색 공간(${document.colorSpace})이 이 대상에 맞지 않아요.`,
       `The ${document.colorSpace} color space is not valid for this target.`,
       "미리보기 후 대상 색 공간으로 변환하세요.",
       "Preview and convert to a supported color space.",

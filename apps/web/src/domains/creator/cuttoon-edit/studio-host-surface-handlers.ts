@@ -9,13 +9,16 @@ import {
   captureStudioLayerCompLeaseRelease,
   captureStudioLayerCompSynchronization,
 } from "../layer/studio-layer-comp-synchronization";
+import { isInStudioLayerViews, layerViewsForBalloon, replaceStrokeWithBalloon } from "../lettering/studio-stroke-balloon-swap";
 import { planStudioHokusaiNaturalMediaReplacement } from "../render/studio-hokusai-natural-media-replacement";
 import { pressureCurveValueForPreset } from "../brush/brush";
-import type { DrawMode } from "../workspace/editor-tool-model";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
+import { toggleStudioObjectLasso } from "../selection/studio-object-select-shape";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import { STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED } from "../brush/living-ink-brush-admission";
 import type { PageState } from "../project/page-state";
+import type { StudioCommentThread } from "../review/comments";
 import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { elBounds } from "../workspace/element-geometry";
 import {
@@ -129,19 +132,25 @@ type InspectorInlineKeys =
 
 type InspectorComputedKeys =
   | "replaceDrawWithHokusaiNaturalMedia"
+  | "replaceStrokeWithBalloon"
+  | "strokeLeftovers"
   | "stopTimeline";
 
 export function buildStudioInspectorAsideRestHandlers({
-  activePageId, masterEditModeRef, collaborationDocumentLocked, activeSurfaceReviewLocked,
+  activePageId, layerComps, commentThreads, canPatchLayers, masterEditModeRef, collaborationDocumentLocked, activeSurfaceReviewLocked,
   elements, groups, commit, setSelectedId, announceDrawingShortcut, setTimelinePlaying, forwarded,
 }: {
   readonly activePageId: string;
+  readonly layerComps: PageState["layerComps"];
+  readonly commentThreads: readonly StudioCommentThread[];
+  /** 저장한 레이어 보기까지 바꿀 수 있는지. 맡은 범위에만 쓰는 참여자는 바꾸지 못한다. */
+  readonly canPatchLayers: boolean;
   readonly masterEditModeRef: MutableRefObject<boolean>;
   readonly collaborationDocumentLocked: boolean;
   readonly activeSurfaceReviewLocked: boolean;
   readonly elements: El[];
   readonly groups: LayerGroup[];
-  readonly commit: (next: El[]) => boolean;
+  readonly commit: (next: El[], extra?: Pick<PageState, "layerComps">) => boolean;
   readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
   readonly announceDrawingShortcut: (message: string) => void;
   readonly setTimelinePlaying: Dispatch<SetStateAction<boolean>>;
@@ -167,6 +176,23 @@ export function buildStudioInspectorAsideRestHandlers({
       announceDrawingShortcut("Hokusai 자연매체 변환 완료 · 원본 벡터는 숨김 보존");
       return true;
     },
+    replaceStrokeWithBalloon: (stroke, balloon) => {
+      // 마스터 편집은 실행 취소에 남지 않아 한 번에 되돌릴 수 없다.
+      if (masterEditModeRef.current || collaborationDocumentLocked || activeSurfaceReviewLocked) return false;
+      const next = replaceStrokeWithBalloon(elements, groups, stroke, balloon);
+      const views = canPatchLayers ? layerViewsForBalloon(layerComps, stroke, balloon) : null;
+      if (!next || !commit(next, views ? { layerComps: views } : undefined)) return false;
+      setSelectedId(balloon.id);
+      announceDrawingShortcut(translateBilingualPair(
+        "studio.strokeToBalloon", "말풍선으로 바꿨어요 · «대사 편집»을 눌러 대사를 넣어 주세요", "Changed to a balloon · Press Edit dialogue to add text",
+      ));
+      return true;
+    },
+    strokeLeftovers: ({ id }) => [
+      ...(commentThreads.some(({ resolved, anchor }) => !resolved && anchor.type === "element" && anchor.pageId === activePageId && anchor.elementId === id)
+        ? ["comment" as const] : []),
+      ...(!canPatchLayers && isInStudioLayerViews(layerComps, id) ? ["views" as const] : []),
+    ],
     stopTimeline: () => {
       setTimelinePlaying(false);
       announceDrawingShortcut("타임라인을 멈췄어요");
@@ -381,7 +407,7 @@ export function buildStudioCanvasViewportRestHandlers<AppSettings>({
 }
 
 export function buildStudioMainMenuSurfaceActions({
-  activatePixelSelectionToolFromInspector, setRightPanelOpenWithOverride,
+  activatePixelSelectionToolFromInspector, tool, selectTool, setRightPanelOpenWithOverride,
   workspacePersistenceRef, persistStudioWorkspaceState, enterQuickMask, commitQuickMask,
   setTimelineOpen, openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen,
   setCommentsOpen, setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen, setTimelapseOpen,
@@ -396,6 +422,8 @@ export function buildStudioMainMenuSurfaceActions({
   openCharacterShaperFromMenu, openBackground3dFromMenu,
 }: {
   readonly activatePixelSelectionToolFromInspector: StudioMainMenuSurfaceHandlerBundle["activatePixelSelectionToolFromInspector"];
+  readonly tool: Tool;
+  readonly selectTool: () => void;
   readonly setRightPanelOpenWithOverride: (open: boolean) => void;
   readonly workspacePersistenceRef: MutableRefObject<{ readonly state: StudioWorkspaceState }>;
   readonly persistStudioWorkspaceState: (next: StudioWorkspaceState) => void;
@@ -441,6 +469,7 @@ export function buildStudioMainMenuSurfaceActions({
 }): StudioMainMenuSurfaceHandlerBundle {
   return {
     activatePixelSelectionToolFromInspector,
+    toggleObjectLasso: () => toggleStudioObjectLasso(tool === "select", selectTool),
     openLayerPanelForBorderEffect: () => setRightPanelOpenWithOverride(true),
     toggleStudioCommandBar: () => {
       const state = workspacePersistenceRef.current.state;
@@ -513,7 +542,7 @@ export function buildStudioMainMenuSurfaceActions({
 }
 
 export function buildStudioOnCanvasSurfaceHandlers({
-  setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction,
+  setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction, discardStroke,
   reorder, alignSelected, wrapRef, zoomHostRef, canvasW, canvasH, currentCanvasSelectionIds,
   elementById, canvasFlipH, canvasRotation,
 }: {
@@ -522,6 +551,7 @@ export function buildStudioOnCanvasSurfaceHandlers({
   readonly openColorWheelAt: (clientX: number, clientY: number) => void;
   readonly drawMode: DrawMode;
   readonly executeQuickAction: (action: StudioQuickActionId) => void;
+  readonly discardStroke: () => void;
   readonly reorder: (direction: "front" | "back" | "forward" | "backward") => void;
   readonly alignSelected: (mode: StudioSelectionAlignMode) => void;
   readonly wrapRef: MutableRefObject<HTMLDivElement | null>;
@@ -539,6 +569,7 @@ export function buildStudioOnCanvasSurfaceHandlers({
     onOpenColorWheel: (clientX: number, clientY: number) => openColorWheelAt(clientX, clientY),
     onToggleEraser: () => executeQuickAction(drawMode === "eraser" ? "pen" : "eraser"),
     onQuickAction: (action: StudioQuickActionId) => executeQuickAction(action),
+    onDiscardStroke: () => discardStroke(),
     onReorder: (direction: "front" | "back" | "forward" | "backward") => reorder(direction),
     onAlign: (mode: StudioSelectionAlignMode) => alignSelected(mode),
     getCanvasRect: (): StudioSurfaceRect | null => {

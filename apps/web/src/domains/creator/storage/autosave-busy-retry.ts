@@ -6,6 +6,8 @@ import {
 
 import type { StudioReliabilitySignal } from "../studio-reliability-status-store";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export const STUDIO_AUTOSAVE_BUSY_RETRY_BASE_MS = 1_000;
 export const STUDIO_AUTOSAVE_BUSY_RETRY_MAX_MS = 8_000;
 export const STUDIO_AUTOSAVE_BUSY_RETRY_RESET_AFTER_MS = 30_000;
@@ -110,8 +112,8 @@ export function createStudioAutosaveBusyRetry(options: {
       ownedSignal = Object.freeze({
         channel: "save",
         level: "degraded",
-        title: "임시저장 잠금을 기다리고 있어요",
-        detail: `다른 저장 작업이 끝나면 ${Math.ceil(delay / 1_000)}초 후에 자동으로 다시 시도해요. 지금 편집한 내용은 그대로 있어요.`,
+        title: translateBilingualPair("studio.saveStatus", "임시저장 잠금을 기다리고 있어요", "Waiting for another save to finish"),
+        detail: formatI18nTemplate(translateBilingualPair("studio.saveStatus", "다른 저장 작업이 끝나면 {seconds}초 후에 자동으로 다시 시도해요. 지금 편집한 내용은 그대로 있어요.", "It will try again in {seconds}s. Your edits are safe."), { seconds: Math.ceil(delay / 1_000) }),
         at: now,
       });
       reportStudioReliabilitySignal(ownedSignal);

@@ -324,6 +324,7 @@ function createOrchestration(
     exportScale: EXPORT_SCALE,
     effectiveScale: EFFECTIVE_SCALE,
     pageGrade: DEFAULT_PAGE_GRADE,
+    webtoonTheme: "soft",
     title: "contract",
     ensureSharedDocumentAvailableForExport: () => true,
     ensureWatermarkLoaded: watermarkOptions.ensureWatermarkLoaded ?? (async () => ({
@@ -674,7 +675,8 @@ describe("every stage raster read goes through a choke point", () => {
     const navigatorSource = readFileSync(new URL("../workspace/companion-navigator-canvas.ts", import.meta.url), "utf8");
     const scannedSources = [
       { source: editorSource, expectedReads: 5 },
-      { source: savePipelineSource, expectedReads: 1 },
+      { source: savePipelineSource, expectedReads: 0 },
+      { source: readFileSync(new URL("../export/studio-save-publication-boundary.ts", import.meta.url), "utf8"), expectedReads: 1 },
       { source: eyedropperSource, expectedReads: 1 },
       { source: navigatorSource, expectedReads: 1 },
     ];
@@ -682,7 +684,7 @@ describe("every stage raster read goes through a choke point", () => {
     const lines = scannedSource.split("\n");
     const reads: { line: number; text: string }[] = [];
     for (const [index, text] of lines.entries()) {
-      if (/\bstage\.(toCanvas|toDataURL|toBlob|toImage)\(/u.test(text) && !text.trimStart().startsWith("//")) {
+      if (/\bstage(?:Ref\.current)?\??\.(toCanvas|toDataURL|toBlob|toImage)\(/u.test(text) && !text.trimStart().startsWith("//")) {
         reads.push({ line: index + 1, text: text.trim() });
       }
     }
@@ -708,10 +710,10 @@ describe("every stage raster read goes through a choke point", () => {
   });
 
   it("저장과 타임랩스는 보정 묶음의 화면용 캐시가 아니라 원본으로 떠낸다", () => {
-    for (const path of ["../studio-page-save-pipeline.ts", "../cuttoon-edit/studio-host-project-save-export-helpers.ts"]) {
+    for (const path of ["../export/studio-save-publication-boundary.ts", "../cuttoon-edit/studio-host-project-save-export-helpers.ts"]) {
       const source = readFileSync(new URL(path, import.meta.url), "utf8");
       const captured = source.split("\n").filter((line, index, lines) => /\bstage\.to(?:Canvas|DataURL)\(/u.test(line)
-        && lines.slice(Math.max(0, index - 5), index).some((above) => /captureReadyStageFor(?:Page|HistoryPage)\(/u.test(above)));
+        && lines.slice(Math.max(0, index - 12), index).some((above) => /captureReadyStageFor(?:Page|HistoryPage)\(/u.test(above)));
       expect(captured, path).toHaveLength(1);
       expect(captured[0], path).toContain("readStudioStageFromOriginals(stage,");
     }

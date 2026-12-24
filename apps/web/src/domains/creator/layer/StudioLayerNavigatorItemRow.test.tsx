@@ -544,15 +544,27 @@ describe("StudioLayerNavigatorItemRow", () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
-  it("부모 콜백이 생략되어도 내부 상태로 레이어 컬러 토글 및 평가된 RGB 프리뷰 배지를 그린다", () => {
+  it("눌러도 캔버스가 달라지지 않으면 레이어 컬러 단추를 내지 않는다", () => {
+    const toggle = () => screen.queryByRole("button", { name: /레이어 컬러/ });
+    const onToggleItemLayerColorTint = vi.fn();
     renderRow(rowProps());
-    const toggleOn = screen.getByRole("button", { name: "주인공 원화 레이어 컬러 켜기" });
-    fireEvent.click(toggleOn);
+    expect(toggle()).toBeNull();
+    cleanup();
+    renderRow(rowProps({ item: { ...rowProps().item, canShowColor: false }, stableHandlers: rowHandlers({ onToggleItemLayerColorTint }) }));
+    expect(toggle()).toBeNull();
+    cleanup();
+    renderRow(rowProps({ stableHandlers: rowHandlers({ onToggleItemLayerColorTint }) }));
+    fireEvent.click(toggle()!);
+    expect(onToggleItemLayerColorTint).toHaveBeenCalledExactlyOnceWith("line-art", true);
+    // 줄은 스스로 켜지지 않는다. 화면의 색을 정하는 곳에서 받은 값만 보여 준다.
+    expect(screen.getByRole("treeitem").querySelector('[data-studio-layer-color-tint-badge="true"]')).toBeNull();
+  });
 
-    const row = screen.getByRole("treeitem", { name: /레이어 컬러 #2563eb/ });
-    const badge = row.querySelector('[data-studio-layer-color-tint-badge="true"]');
-    expect(badge).not.toBeNull();
-    expect(badge?.getAttribute("data-studio-layer-expression-preview-rgb")).toMatch(/^rgb\(/);
+  it("화면에서만 바뀌는 색이라 잠긴 레이어와 읽기 전용 화면에서도 켤 수 있다", () => {
+    const onToggleItemLayerColorTint = vi.fn();
+    renderRow(rowProps({ readOnly: true, effectivelyLocked: true, stableHandlers: rowHandlers({ onToggleItemLayerColorTint }) }));
+    fireEvent.click(screen.getByRole("button", { name: /레이어 컬러 켜기/ }));
+    expect(onToggleItemLayerColorTint).toHaveBeenCalledTimes(1);
   });
 
   it("draws the insertion line inside the row so content-visibility paint containment cannot clip it", () => {

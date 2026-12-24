@@ -57,7 +57,7 @@ function repositoryError(error: unknown, operation: string): never {
   }
   throw new StudioBrandKitSqliteRepositoryError(
     "unavailable",
-    `브랜드 킷 SQLite ${operation}를 완료하지 못했습니다: ${
+    `브랜드 킷 SQLite ${operation} 작업을 완료하지 못했습니다: ${
       error instanceof Error ? error.message : String(error)
     }`,
     { cause: error },

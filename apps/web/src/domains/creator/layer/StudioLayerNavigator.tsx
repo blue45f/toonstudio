@@ -10,12 +10,9 @@ import {
 } from "../live/studio-live-layer-ownership";
 import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
-import {
-  findStudioLayerTypeahead,
-  selectStudioLayerKeyboardRange,
-  type StudioLayerTypeaheadState,
-} from "./studio-layer-keyboard-navigation";
-import { DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS, STUDIO_LAYER_COLOR_LABELS, STUDIO_LAYER_FLAG_LABELS, STUDIO_LAYER_KIND_LABELS, STUDIO_LAYER_ROLE_LABELS, buildStudioLayerNavigatorNodes, countActiveStudioLayerFilters, countStudioLayerSelectionOutsideResults, filterStudioLayerNavigatorItems, reduceStudioLayerSelection, summarizeStudioLayerNavigator, type StudioLayerNavigatorFilters, type StudioLayerNavigatorItem, type StudioLayerNavigatorResult, type StudioLayerSelectionMode } from "./studio-layer-navigator";
+import { findStudioLayerTypeahead, selectStudioLayerKeyboardRange, type StudioLayerTypeaheadState } from "./studio-layer-keyboard-navigation";
+import { studioLayerColorName, studioLayerFlagName, studioLayerKindName, studioLayerRoleName } from "./studio-layer-names";
+import { DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS, buildStudioLayerNavigatorNodes, countActiveStudioLayerFilters, countStudioLayerSelectionOutsideResults, filterStudioLayerNavigatorItems, reduceStudioLayerSelection, summarizeStudioLayerNavigator, type StudioLayerNavigatorFilters, type StudioLayerNavigatorItem, type StudioLayerNavigatorResult, type StudioLayerSelectionMode } from "./studio-layer-navigator";
 import { STUDIO_LAYER_COLORS, STUDIO_LAYER_ROLES, type StudioLayerColor, type StudioLayerRole } from "./studio-layer-role-color";
 import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
@@ -40,6 +37,7 @@ import {
   type StudioLayerDragPayload,
   type StudioLayerDropIntent,
 } from "./studio-layer-drag";
+import { StudioDraftLayersToggle } from "./StudioDraftLayersToggle";
 import { StudioLayerGroupCompositeControls } from "./StudioLayerGroupCompositeControls";
 import { StudioLayerNavigatorBatchBar } from "./StudioLayerNavigatorBatchBar";
 import { StudioLayerNavigatorFilterPanel } from "./StudioLayerNavigatorFilterPanel";
@@ -54,6 +52,8 @@ import { useCreatedStudioLayerReveal } from "./use-created-studio-layer-reveal";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
 import { focusTopStudioLayerRow, keepStudioLayerRowFocus } from "./studio-layer-row-focus";
+import { STUDIO_LAYER_VIEW_COLOR_SETTINGS } from "./studio-layer-expression-color";
+import { colorStudioLayerRows, getStudioColoredLayers, isStudioLayerColored, subscribeStudioColoredLayers } from "./studio-layer-view-color";
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
@@ -61,6 +61,7 @@ import { currentStudioShortcut } from "../shortcuts/studio-command-shortcut";
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "./layers";
 import type { StudioCompositeChange } from "./studio-composite-folders";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const EMPTY_LIVE_LAYER_OWNERSHIP_BY_ITEM_ID: ReadonlyMap<
@@ -97,6 +98,7 @@ export type StudioLayerNavigatorAction =
     }
   /** 그룹을 담은 폴더(null이면 새로 만든다)를 한 장으로 합쳐 얹는 방법을 바꾼다. change가 null이면 통과 폴더로 되돌린다. */
   | { type: "set-group-composite"; groupId: string; folderId: string | null; change: StudioCompositeChange | null }
+  | { type: "settle-strokes" } // 방금 그은 획을 원고에 먼저 넣기만 한다. 새 목록을 보고 할 일을 정하는 단추가 앞서 보낸다.
   | { type: "set-items-hidden"; ids: readonly string[]; hidden: boolean }
   | { type: "set-items-locked"; ids: readonly string[]; locked: boolean }
   /**
@@ -206,10 +208,7 @@ const compactControl = cn(
   focusRing
 );
 
-const actionSelectClass = cn(
-  "mt-1 min-h-11 w-full rounded-md border border-line bg-card px-2 text-xs text-fg",
-  focusRing
-);
+const actionSelectClass = cn("mt-1 min-h-11 w-full rounded-md border border-line bg-card px-2 text-xs text-fg", focusRing);
 
 export function StudioLayerNavigator({
   items,
@@ -229,6 +228,8 @@ export function StudioLayerNavigator({
   onSelectionChange,
   onAction,
 }: StudioLayerNavigatorProps) {
+  const bt = useBilingual("studio.layerNavigator");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const live = useStudioLivePresence();
   const liveOwnershipCacheRef = useRef<LiveOwnershipCache | null>(null);
   let liveOwnershipByItemId = EMPTY_LIVE_LAYER_OWNERSHIP_BY_ITEM_ID;
@@ -239,8 +240,8 @@ export function StudioLayerNavigator({
   } else {
     liveOwnershipCacheRef.current = null;
   }
-  const selectionOwnership = summarizeStudioLiveSelectionOwnership({ selectedIds, ownershipByItemId: liveOwnershipByItemId });
-  const selectionEditGate = studioLiveSelectionEditGate({ selectedIds, ownershipByItemId: liveOwnershipByItemId });
+  const selectionOwnership = summarizeStudioLiveSelectionOwnership({ selectedIds, ownershipByItemId: liveOwnershipByItemId }, bt);
+  const selectionEditGate = studioLiveSelectionEditGate({ selectedIds, ownershipByItemId: liveOwnershipByItemId }, bt);
   const liveSelectionBlocked = selectionEditGate.allowed === false;
   /** Document read-only or peer-held selection — blocks batch and item mutations. */
   const mutationDisabled = readOnly || liveSelectionBlocked;
@@ -312,6 +313,7 @@ export function StudioLayerNavigator({
   const batchSelectedItems = displayItems.filter((item) => batchSelectedIdSet.has(item.id));
   const availableGroupById = new Map(availableGroups.map((group) => [group.id, group]));
   const storeActiveGroupId = useSyncExternalStore(subscribeStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId, () => null);
+  const coloredLayers = useSyncExternalStore(subscribeStudioColoredLayers, getStudioColoredLayers, getStudioColoredLayers);
   const rawActiveGroupId = activeGroupId !== undefined ? activeGroupId : storeActiveGroupId;
   const effectiveActiveGroupId = rawActiveGroupId && availableGroupById.has(rawActiveGroupId) ? rawActiveGroupId : null;
   const batchShowIds = batchSelectedItems.filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.hidden !== true).map((item) => item.id);
@@ -331,6 +333,8 @@ export function StudioLayerNavigator({
           : liveSelectionBlocked
             ? (selectionEditGate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.otherEditingLayer", "다른 참가자가 편집 중인 레이어예요."))
             : undefined;
+  const selectLayerFirst = batchSelectedIds.length === 0 ? bt("먼저 레이어를 선택하세요.", "Select a layer first.") : undefined;
+  const unavailable = (reason: string | undefined) => (reason ? `, ${bt("사용 불가", "unavailable")}: ${reason}` : "");
   const commonSelectedRole = commonLayerFieldValue(batchSelectedItems.map((item) => item.role));
   const commonSelectedColor = commonLayerFieldValue(batchSelectedItems.map((item) => item.color));
 
@@ -354,10 +358,22 @@ export function StudioLayerNavigator({
   const handleCommitBlend = (mode: string) => { setPreviewedBlendMode(null); if (!onCommitBlendMode && batchSelectedIds.length > 0) setLocalBlendById((prev) => ({ ...prev, ...Object.fromEntries(batchSelectedIds.map((id) => [id, mode])) })); onCommitBlendMode?.(batchSelectedIds, mode); };
   const handleRestoreTrash = (entryId: string) => { const entry = effectiveTrashEntries.find((item) => item.entryId === entryId); if (!entry) return; if (!recentlyDeletedEntries) setTrashLedger((prev) => restoreRecentlyDeletedEntry(prev, entryId).nextLedger); if (onRestoreDeletedEntry) { onRestoreDeletedEntry(entry); return; } onAction({ type: "create-group", seedIds: [], name: entry.label, activateForDrawing: true }); };
   const handlePurgeTrash = (entryId: string) => { if (!recentlyDeletedEntries) setTrashLedger((prev) => purgeRecentlyDeletedEntry(prev, entryId)); onPurgeDeletedEntry?.(entryId); };
+  const groupOrderLocked = bt("검색·필터를 지우면 그룹 블록 순서를 바꿀 수 있어요", "Clear the search and filters to reorder groups");
+  const flattenHint = bt("표시 중인 레이어를 한 장으로 구워요", "Merges every visible layer into one");
+  const flattenPending = pendingMergeKey === "flatten-visible";
+  const flattenShortLabel = flattenVisibleFallbackNote ? bt("표시 묶기", "Group visible") : flattenPending ? bt("병합 확정", "Merge now") : bt("표시 병합", "Merge visible");
+  const flattenLabel = flattenVisibleFallbackNote
+    ? bt("표시 묶기, 병합 보류", "Group visible, not merged")
+    : flattenPending
+      ? say("표시 레이어 {count}개 병합 확정", "Merge now: {count} visible layers", { count: effectivelyVisibleItems.length })
+      : effectivelyVisibleItems.length < 2
+        ? bt("표시 레이어 병합, 표시 중인 레이어가 두 개 이상 필요해요", "Merge visible, needs two or more visible layers")
+        : say("표시 레이어 {count}개 병합", "Merge visible ({count})", { count: effectivelyVisibleItems.length });
+  const mergeWarning = bt("병합하면 원본 레이어를 따로 편집할 수 없어요. 확정 버튼을 한 번 더 눌러 주세요.", "After merging, the original layers can't be edited separately. Press the confirm button once more.");
   const requestMerge = (key: string, action: StudioLayerNavigatorAction, fallbackNote: string | null) => {
     if (!fallbackNote && pendingMergeKey !== key) {
       setPendingMergeKey(key);
-      setDragAnnouncement("병합하면 원본 레이어를 따로 편집할 수 없어요. 확정 버튼을 한 번 더 눌러 주세요.");
+      setDragAnnouncement(mergeWarning);
       return;
     }
     setPendingMergeKey(null);
@@ -626,7 +642,7 @@ export function StudioLayerNavigator({
     if (!renameTarget) return true;
     const value = renameTarget.value.trim();
     if (!value) {
-      setDragAnnouncement("이름을 입력해 주세요. 비워 두면 원래 이름을 유지해요.");
+      setDragAnnouncement(bt("이름을 입력해 주세요. 비워 두면 원래 이름을 유지해요.", "Type a name. If you leave it empty, the old name stays."));
       if (!fromBlur) return false;
       setRenameTarget(null);
       return true;
@@ -687,7 +703,7 @@ export function StudioLayerNavigator({
       setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderFilterFirst", "검색·필터를 지운 뒤 레이어 순서를 바꿀 수 있어요."));
       return;
     }
-    const reorderGate = studioLiveSelectionEditGate({ selectedIds: reorderIds, ownershipByItemId: liveOwnershipByItemId });
+    const reorderGate = studioLiveSelectionEditGate({ selectedIds: reorderIds, ownershipByItemId: liveOwnershipByItemId }, bt);
     if (readOnly || reorderGate.allowed === false || reorderIds.length === 0) {
       setDragAnnouncement(reorderGate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.reorderFallback", "현재 상태에서는 레이어 순서를 바꿀 수 없어요."));
       return;
@@ -696,7 +712,8 @@ export function StudioLayerNavigator({
     if (edgeMessage && animate) return void setDragAnnouncement(edgeMessage); // 메뉴(animate)는 멈추고, 키보드는 기존대로 보내되 사실만 낭독
     if (animate) reorderMotion.capture();
     onAction(mode === "item" ? { type: "move-item", id: reorderIds[0]!, direction: reorderDirection === "forward" ? "up" : "down" } : { type: "reorder-items", ids: [...reorderIds], direction: reorderDirection });
-    setDragAnnouncement(edgeMessage ?? frozenStatus3Text("studio.frozenStatus3.layer.reorderMoved", { count: reorderIds.length, direction: studioLayerOrderDirectionLabel(reorderDirection) }, "{count}개 레이어를 {direction} 이동했어요."));
+    const moved = { count: reorderIds.length, direction: studioLayerOrderDirectionLabel(reorderDirection) };
+    setDragAnnouncement(edgeMessage ?? (moved.count === 1 ? say("{count}개 레이어를 {direction} 이동했어요.", "Moved the layer {direction}.", moved) : frozenStatus3Text("studio.frozenStatus3.layer.reorderMoved", moved, "{count}개 레이어를 {direction} 이동했어요.")));
   }
 
   function handleTreeItemKeyDown(event: ReactKeyboardEvent<HTMLElement>, target: FocusTarget) {
@@ -743,14 +760,14 @@ export function StudioLayerNavigator({
       event.stopPropagation();
       if (event.repeat || target.kind !== "item") return;
       const item = target.entry.item;
-      const clipGate = studioLiveSelectionEditGate({ selectedIds: [item.id], ownershipByItemId: liveOwnershipByItemId });
-      if (readOnly || target.entry.effectivelyLocked || clipGate.allowed === false || item.type === "frame" || item.zIndex <= 0) {
-        setDragAnnouncement(clipGate.reason ?? (item.zIndex <= 0 ? "맨 아래 레이어에는 클리핑 마스크를 적용할 수 없어요." : "이 레이어의 클리핑 마스크를 바꿀 수 없어요."));
+      const clipGate = studioLiveSelectionEditGate({ selectedIds: [item.id], ownershipByItemId: liveOwnershipByItemId }, bt);
+      if (readOnly || target.entry.effectivelyLocked || clipGate.allowed === false || (!item.clipBelow && (item.type === "frame" || item.zIndex <= 0))) {
+        setDragAnnouncement(clipGate.reason ?? (item.zIndex <= 0 ? bt("맨 아래 레이어에는 클리핑 마스크를 적용할 수 없어요.", "The bottom layer can't have a clipping mask.") : bt("이 레이어의 클리핑 마스크를 바꿀 수 없어요.", "This layer's clipping mask can't be changed.")));
         return;
       }
       const nextClip = item.clipBelow !== true;
       onAction({ type: "set-item-flag", id: item.id, flag: "clipBelow", value: nextClip });
-      setDragAnnouncement(nextClip ? `${item.label} 아래 레이어에 맞춰 넣기를 켰어요.` : `${item.label} 아래 레이어에 맞춰 넣기를 해제했어요.`);
+      setDragAnnouncement(nextClip ? say("{name} 아래 레이어에 맞춰 넣기를 켰어요.", "Clipped {name} to the layer below.", { name: item.label }) : say("{name} 아래 레이어에 맞춰 넣기를 해제했어요.", "Stopped clipping {name}.", { name: item.label }));
       return;
     }
     const reorderDirection = studioLayerOrderShortcutDirection(event);
@@ -939,7 +956,7 @@ export function StudioLayerNavigator({
     const gate = studioLiveSelectionEditGate({
       selectedIds: ids,
       ownershipByItemId: liveOwnershipByItemId,
-    });
+    }, bt);
     if (gate.allowed === false) {
       event.preventDefault();
       setDragAnnouncement(gate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.otherEditingLayer", "다른 참가자가 편집 중인 레이어예요."));
@@ -951,7 +968,7 @@ export function StudioLayerNavigator({
       kind: "items",
       ids,
       sourceGroupId: studioLayerDragSourceGroup(displayItems, ids),
-      label: ids.length > 1 ? `선택 레이어 ${ids.length}개` : item.label,
+      label: ids.length > 1 ? say("선택 레이어 {count}개", "{count} selected layers", { count: ids.length }) : item.label,
     });
   }
 
@@ -968,7 +985,7 @@ export function StudioLayerNavigator({
     const gate = studioLiveSelectionEditGate({
       selectedIds: itemIds,
       ownershipByItemId: liveOwnershipByItemId,
-    });
+    }, bt);
     if (gate.allowed === false) {
       event.preventDefault();
       setDragAnnouncement(gate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.otherEditingGroup", "다른 참가자가 편집 중인 그룹이에요."));
@@ -980,7 +997,7 @@ export function StudioLayerNavigator({
       ids: [...itemIds],
       groupId,
       sourceGroupId: groupId,
-      label: `${groupName} 그룹 · ${itemIds.length}개`,
+      label: say("{name} 그룹 · {count}개", "group {name} ({count})", { name: groupName, count: itemIds.length }),
     });
     if (deferGroupSelection) dragSelectOnDrop(() => replaceWithGroupItems(itemIds));
   }
@@ -1049,8 +1066,8 @@ export function StudioLayerNavigator({
       setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.movedIntoGroup", { label: payload.label }, "{label}를 그룹 안으로 이동했어요."));
     } else if (intent.kind === "clip-to-target") {
       onAction({ type: "clip-items-to-target", ids: [...payload.ids], targetId: intent.targetId, targetGroupId: intent.targetGroupId });
-      const targetLabel = displayItemById.get(intent.targetId)?.label ?? "대상 레이어";
-      setDragAnnouncement(`${payload.label}을(를) ${targetLabel}에 클리핑 마스크로 연결했어요.`);
+      const targetLabel = displayItemById.get(intent.targetId)?.label ?? bt("대상 레이어", "the target layer");
+      setDragAnnouncement(say("{name}을(를) {target}에 클리핑 마스크로 연결했어요.", "Clipped {name} to {target}.", { name: payload.label, target: targetLabel }));
     } else if (intent.mode === "within-group" || intent.mode === "into-group") {
       onAction({
         type: "drop-items",
@@ -1069,7 +1086,7 @@ export function StudioLayerNavigator({
         side: intent.side,
         mode: intent.mode,
       });
-      setDragAnnouncement(intent.mode === "to-root" ? `${payload.label}를 그룹 밖으로 이동했어요.` : `${payload.label}의 레이어 순서를 변경했어요.`);
+      setDragAnnouncement(intent.mode === "to-root" ? say("{name}을(를) 그룹 밖으로 이동했어요.", "Moved {name} out of the group.", { name: payload.label }) : say("{name}의 레이어 순서를 변경했어요.", "Changed the layer order of {name}.", { name: payload.label }));
     }
     finishLayerDrag();
   }
@@ -1105,6 +1122,7 @@ export function StudioLayerNavigator({
     onToggleItemClipBelow: (itemId, value) => { onAction({ type: "set-item-flag", id: itemId, flag: "clipBelow", value }); },
     onToggleItemAlphaLock: (itemId, value) => { onAction({ type: "set-item-flag", id: itemId, flag: "alphaLocked", value }); },
     onToggleItemReference: (itemId, value) => { onAction({ type: "set-item-flag", id: itemId, flag: "fillReference", value }); },
+    onToggleItemLayerColorTint: (itemId, on) => colorStudioLayerRows(selectedIdSet.has(itemId) ? selectedIds : [itemId], on, items),
     onToggleItemMultiSelect: (itemId) => { applyItemSelection(itemId, "toggle"); },
     onPinchMergeItem: (itemId) => {
       if (selectedIds.length >= 2 && selectedIdSet.has(itemId)) onAction({ type: "merge-selected", ids: selectedIds });
@@ -1136,7 +1154,7 @@ export function StudioLayerNavigator({
           "min-h-11 min-w-0 flex-1 rounded-md border border-accent bg-card px-2.5 text-base font-semibold text-fg sm:text-xs",
           focusRing
         )}
-        aria-label={target.kind === "item" ? "레이어 이름 편집, 최대 160자" : "그룹 이름 편집, 최대 160자"}
+        aria-label={target.kind === "item" ? bt("레이어 이름 편집, 최대 160자", "Layer name, up to 160 characters") : bt("그룹 이름 편집, 최대 160자", "Group name, up to 160 characters")}
         data-studio-escape-scope="true"
       />
     );
@@ -1164,7 +1182,7 @@ export function StudioLayerNavigator({
         effectivelyHidden={entry.effectivelyHidden}
         locallyHidden={effectiveLocalHiddenIds.has(item.id)}
         effectivelyLocked={entry.effectivelyLocked}
-        statusLabel={itemStatusLabel(entry)}
+        statusLabel={itemStatusLabel(entry, bt)}
         selected={selectedIdSet.has(item.id)}
         current={selectionCount === 1 && selectedIdSet.has(item.id)}
         selectionCount={selectionCount}
@@ -1177,6 +1195,7 @@ export function StudioLayerNavigator({
         actionOpen={actionTarget?.kind === "item" && actionTarget.id === item.id}
         actionPopoverId={actionPopoverId}
         stableHandlers={rowHandlers}
+        expressionColor={isStudioLayerColored(coloredLayers, item) && item.canShowColor !== false ? STUDIO_LAYER_VIEW_COLOR_SETTINGS : undefined}
         liveOwnership={liveOwnership}
         dragEnabled={!editing && !filterActive && !readOnly && rowDragGate.allowed !== false}
         dropSide={rowDropSide}
@@ -1189,7 +1208,7 @@ export function StudioLayerNavigator({
   return (
     <section
       className="relative flex min-h-full flex-col rounded-xl border border-line bg-panel/50 shadow-[inset_0_1px_0_oklch(0.95_0.01_85/0.03)]"
-      aria-label="전문 레이어 내비게이터"
+      aria-label={bt("전문 레이어 내비게이터", "Layer navigator")}
       data-page-key={pageKey}
       data-studio-shortcut-boundary="true"
       data-studio-layer-dragging={draggingLabel ? "true" : "false"}
@@ -1218,38 +1237,38 @@ export function StudioLayerNavigator({
           <div className="min-w-0 flex-1" data-studio-layer-list-stats={filterActive || filterOpen || mobileMultiSelect || selectionCount > 1 ? "active" : "idle"}>
             <div className="flex items-baseline gap-x-1.5">
               <h3 className="shrink-0 whitespace-nowrap text-xs font-bold tracking-tight text-fg">
-                레이어 {stats.total.toLocaleString("ko-KR")}
+                {bt("레이어", "Layers")} {stats.total.toLocaleString("ko-KR")}
               </h3>
               <span id={resultStatusId} role="status" aria-live="polite" className="min-w-0 truncate rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
-                {selectionCount > 0 ? <><span className={filterActive ? undefined : "sr-only"}>결과 {results.length.toLocaleString("ko-KR")} · </span>선택 {selectionCount.toLocaleString("ko-KR")}</> : <>결과 {results.length.toLocaleString("ko-KR")}</>}
+                {selectionCount > 0 ? <><span className={filterActive ? undefined : "sr-only"}>{bt("결과", "Results")} {results.length.toLocaleString("ko-KR")} · </span>{bt("선택", "Selected")} {selectionCount.toLocaleString("ko-KR")}</> : <>{bt("결과", "Results")} {results.length.toLocaleString("ko-KR")}</>}
               </span>
             </div>
             <p className="truncate text-xs text-fg-3 lg:text-xs">
-              표시 {stats.visible.toLocaleString("ko-KR")} · 숨김 {stats.hidden.toLocaleString("ko-KR")} · 잠금 {stats.locked.toLocaleString("ko-KR")}
-              {outsideSelectionCount > 0 ? ` · 선택 ${outsideSelectionCount.toLocaleString("ko-KR")}개는 필터 밖` : ""}
+              {bt("표시", "Shown")} {stats.visible.toLocaleString("ko-KR")} · {bt("숨김", "Hidden")} {stats.hidden.toLocaleString("ko-KR")} · {bt("잠금", "Locked")} {stats.locked.toLocaleString("ko-KR")}
+              {outsideSelectionCount > 0 ? ` · ${say("선택 {count}개는 필터 밖", "{count} selected outside the filter", { count: outsideSelectionCount.toLocaleString("ko-KR") })}` : ""}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setMobileMultiSelect((current) => !current)}
             aria-pressed={mobileMultiSelect}
-            aria-label="다중 선택"
+            aria-label={bt("다중 선택", "Multi-select")}
             className={cn(compactControl, "min-w-11 shrink-0", mobileMultiSelect && "border-accent bg-accent-soft text-accent")}
-            title="터치에서도 여러 레이어를 선택할 수 있어요"
+            title={bt("터치에서도 여러 레이어를 선택할 수 있어요", "Select several layers, even by touch")}
           >
             <ListChecks size={13} aria-hidden />
-            <span className="hidden @xs:inline" aria-hidden>다중 선택</span>
+            <span className="hidden @xs:inline" aria-hidden>{bt("다중 선택", "Multi-select")}</span>
           </button>
           <button
             type="button"
             onClick={() => { onAction({ type: "create-group", seedIds: [...selectedIds] }); keepStudioLayerRowFocus(rowRefs.current); }}
             disabled={createGroupUnavailableReason !== undefined}
             className={cn(compactControl, "min-w-11 shrink-0")}
-            aria-label={`새 레이어 그룹${createGroupUnavailableReason ? `, 사용 불가: ${createGroupUnavailableReason}` : ""}`}
-            title={createGroupUnavailableReason ?? "선택 레이어로 새 그룹 만들기"}
+            aria-label={`${bt("새 레이어 그룹", "New layer group")}${unavailable(createGroupUnavailableReason)}`}
+            title={createGroupUnavailableReason ?? bt("선택 레이어로 새 그룹 만들기", "Make a new group from the selected layers")}
           >
             <FolderPlus size={13} aria-hidden />
-            <span className="hidden @xs:inline" aria-hidden>그룹</span>
+            <span className="hidden @xs:inline" aria-hidden>{bt("그룹", "Group")}</span>
           </button>
         </div>
 
@@ -1259,6 +1278,7 @@ export function StudioLayerNavigator({
           onCreateLayer={(name) => { expectCreatedLayer(name); onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true }); }}
           onLeaveLayer={availableGroups.some((group) => group.id === effectiveActiveGroupId && !group.locked) ? () => onAction({ type: "activate-group", groupId: null }) : undefined}
         />
+        {livePageId ? <StudioDraftLayersToggle key={livePageId} items={items} groups={groups} pageId={livePageId} disabled={readOnly} onAction={onAction} /> : null}
 
         {selectionOwnership.bannerLabel ? (
           <p
@@ -1306,9 +1326,9 @@ export function StudioLayerNavigator({
                 }
               }}
               maxLength={512}
-              aria-label="레이어 이름, 텍스트, 그룹 검색"
+              aria-label={bt("레이어 이름, 텍스트, 그룹 검색", "Search layer names, text, and groups")}
               aria-describedby={resultStatusId}
-              placeholder="이름, 대사, 종류, 그룹 검색"
+              placeholder={bt("이름, 대사, 종류, 그룹 검색", "Search name, text, type, group")}
               className={cn(
                 "min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-8 pr-11 text-base text-fg placeholder:text-fg-3 sm:text-xs",
                 focusRing
@@ -1323,7 +1343,7 @@ export function StudioLayerNavigator({
                   coarseTarget,
                   focusRing
                 )}
-                aria-label="레이어 검색어 지우기"
+                aria-label={bt("레이어 검색어 지우기", "Clear layer search")}
               >
                 <X size={13} />
               </button>
@@ -1345,7 +1365,7 @@ export function StudioLayerNavigator({
             )}
           >
             <SlidersHorizontal size={13} />
-            필터
+            {bt("필터", "Filter")}
             {activeFilterCount > 0 ? (
               <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs text-on-accent">
                 {activeFilterCount}
@@ -1360,30 +1380,30 @@ export function StudioLayerNavigator({
               {results.length}/{stats.total}
             </span>
             {query ? <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs text-fg-2">“{query}”</span> : null}
-            {filters.kind !== "all" ? <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">{STUDIO_LAYER_KIND_LABELS[filters.kind]}</span> : null}
+            {filters.kind !== "all" ? <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">{studioLayerKindName(bt, filters.kind)}</span> : null}
             {filters.visibility !== "all" ? (
               <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
-                {filters.visibility === "visible" ? "표시만" : "숨김만"}
+                {filters.visibility === "visible" ? bt("표시만", "Shown only") : bt("숨김만", "Hidden only")}
               </span>
             ) : null}
             {filters.lock !== "all" ? (
               <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
-                {filters.lock === "locked" ? "잠김만" : "잠금 해제만"}
+                {filters.lock === "locked" ? bt("잠김만", "Locked only") : bt("잠금 해제만", "Unlocked only")}
               </span>
             ) : null}
             {filters.role !== "all" ? (
               <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
-                {filters.role === "unassigned" ? "역할 없음" : STUDIO_LAYER_ROLE_LABELS[filters.role]}
+                {filters.role === "unassigned" ? bt("역할 없음", "No role") : studioLayerRoleName(bt, filters.role)}
               </span>
             ) : null}
             {filters.color !== "all" ? (
               <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
-                {filters.color === "none" ? "색 없음" : STUDIO_LAYER_COLOR_LABELS[filters.color]}
+                {filters.color === "none" ? bt("색 없음", "No color") : studioLayerColorName(bt, filters.color)}
               </span>
             ) : null}
             {filters.flags.map((flag) => (
               <span key={flag} className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
-                {STUDIO_LAYER_FLAG_LABELS[flag]}
+                {studioLayerFlagName(bt, flag)}
               </span>
             ))}
             <button
@@ -1395,7 +1415,7 @@ export function StudioLayerNavigator({
                 focusRing,
               )}
             >
-              모두 지우기
+              {bt("모두 지우기", "Clear all")}
             </button>
           </div>
         ) : null}
@@ -1414,7 +1434,7 @@ export function StudioLayerNavigator({
             <span className="inline-flex min-w-0 items-center gap-1.5 [word-break:keep-all]">
               <GripVertical size={12} aria-hidden />
               <span className="truncate">
-                {filterActive ? "작업 도움말 · 필터 중 순서 이동 잠김" : draggingLabel ? `작업 도움말 · ${draggingLabel} 이동 중` : "작업 도움말"}
+                {filterActive ? bt("작업 도움말 · 필터 중 순서 이동 잠김", "Tips · no reordering while filtering") : draggingLabel ? say("작업 도움말 · {name} 이동 중", "Tips · moving {name}", { name: draggingLabel }) : bt("작업 도움말", "Tips")}
               </span>
             </span>
             <kbd className="shrink-0 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs [@media(pointer:coarse)]:hidden">
@@ -1424,17 +1444,17 @@ export function StudioLayerNavigator({
           <div className="space-y-1 border-t border-line/50 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
             <p id={dragHelpId} className={cn(filterActive ? "text-warning" : draggingLabel ? "text-accent" : "text-fg-3")}>
               {filterActive
-                ? "검색·필터를 지우면 끌어서 순서를 바꿀 수 있어요"
+                ? bt("검색·필터를 지우면 끌어서 순서를 바꿀 수 있어요", "Clear the search and filters to reorder by dragging")
                 : draggingLabel
-                  ? `${draggingLabel} 이동 중 · 위·아래 선은 순서, 레이어 중앙은 아래 레이어에 맞춰 넣기`
+                  ? say("{name} 이동 중 · 위·아래 선은 순서, 레이어 중앙은 아래 레이어에 맞춰 넣기", "Moving {name} · drop on a line to reorder, or on a layer's middle to clip to it", { name: draggingLabel })
                   : <StudioLayerReorderIdleHint />}
             </p>
             <p data-studio-layer-keyboard-help="true">
-              Shift+↑↓ 범위 선택 · F2 이름 변경 · Shift+F10 메뉴 · 이름을 입력해 레이어로 이동
+              {bt("Shift+↑↓ 범위 선택 · F2 이름 변경 · Shift+F10 메뉴 · 이름을 입력해 레이어로 이동", "Shift+↑↓ select a range · F2 rename · Shift+F10 menu · type a name to jump to a layer")}
             </p>
           </div>
         </details>
-        <StudioLayerMaintenancePanel entries={effectiveTrashEntries} mutationDisabled={mutationDisabled} onRestore={handleRestoreTrash} onPurge={handlePurgeTrash} emptyCount={emptyLayerIds.length} soloActive={Boolean(effectiveSoloLayerId)} onCleanup={() => handleDeleteWithTrash(emptyLayerIds, `빈 레이어 ${emptyLayerIds.length}개`)} onExitSolo={() => { if (effectiveSoloLayerId) handleToggleSolo(effectiveSoloLayerId); }} />
+        <StudioLayerMaintenancePanel entries={effectiveTrashEntries} mutationDisabled={mutationDisabled} onRestore={handleRestoreTrash} onPurge={handlePurgeTrash} emptyCount={emptyLayerIds.length} soloActive={Boolean(effectiveSoloLayerId)} onCleanup={() => handleDeleteWithTrash(emptyLayerIds, say("빈 레이어 {count}개", "Empty layers ({count})", { count: emptyLayerIds.length }))} onExitSolo={() => { if (effectiveSoloLayerId) handleToggleSolo(effectiveSoloLayerId); }} />
         <p aria-live="polite" aria-atomic="true" className="sr-only">
           {dragAnnouncement}
         </p>
@@ -1499,11 +1519,8 @@ export function StudioLayerNavigator({
             className="sticky bottom-0 mt-1 rounded-lg border border-line bg-panel/95 p-2 shadow-lg"
           >
             <p className="text-xs leading-relaxed text-fg-3">
-              장시간 작업 보호 · {renderWindow.renderedRowCount.toLocaleString("ko-KR")}/
-              {renderWindow.availableRowCount.toLocaleString("ko-KR")}개 행 표시
-              {hiddenSelectedItemCount > 0
-                ? ` · 선택 ${hiddenSelectedItemCount}개는 아래 범위에 있어요`
-                : ""}
+              {say("장시간 작업 보호 · {shown}/{total}개 행 표시", "Showing {shown} of {total} rows to stay fast", { shown: renderWindow.renderedRowCount.toLocaleString("ko-KR"), total: renderWindow.availableRowCount.toLocaleString("ko-KR") })}
+              {hiddenSelectedItemCount > 0 ? ` · ${say("선택 {count}개는 아래 범위에 있어요", "{count} selected further down", { count: hiddenSelectedItemCount })}` : ""}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               {renderWindow.renderedRowCount < Math.min(
@@ -1520,18 +1537,18 @@ export function StudioLayerNavigator({
                   ))}
                   className={cn(compactControl, "flex-1")}
                 >
-                  다음 {Math.min(
+                  {say("다음 {count}개 행 표시", "Show {count} more rows", { count: Math.min(
                     STUDIO_LAYER_NAVIGATOR_RENDER_STEP,
                     hiddenRenderedRowCount,
                     STUDIO_LAYER_NAVIGATOR_MAX_RENDER_LIMIT - renderWindow.renderedRowCount,
-                  ).toLocaleString("ko-KR")}개 행 표시
+                  ).toLocaleString("ko-KR") })}
                 </button>
               ) : (
                 <span
                   data-studio-layer-render-cap="true"
                   className="text-xs font-semibold text-warning"
                 >
-                  안정성 상한 {STUDIO_LAYER_NAVIGATOR_MAX_RENDER_LIMIT.toLocaleString("ko-KR")}개 · 검색으로 전체 문서 탐색
+                  {say("안정성 상한 {count}개 · 검색으로 전체 문서 탐색", "Limit: {count} rows · search to reach the rest", { count: STUDIO_LAYER_NAVIGATOR_MAX_RENDER_LIMIT.toLocaleString("ko-KR") })}
                 </span>
               )}
               {renderLimit > STUDIO_LAYER_NAVIGATOR_INITIAL_RENDER_LIMIT ? (
@@ -1541,10 +1558,10 @@ export function StudioLayerNavigator({
                   onClick={() => setRenderLimit(STUDIO_LAYER_NAVIGATOR_INITIAL_RENDER_LIMIT)}
                   className={compactControl}
                 >
-                  기본 범위로 접기
+                  {bt("기본 범위로 접기", "Show fewer")}
                 </button>
               ) : null}
-              <span className="text-xs text-fg-3">검색·필터는 전체 문서에 적용돼요</span>
+              <span className="text-xs text-fg-3">{bt("검색·필터는 전체 문서에 적용돼요", "Search and filters cover the whole document")}</span>
             </div>
           </div>
         ) : null}
@@ -1571,7 +1588,7 @@ export function StudioLayerNavigator({
           actionTargetKind={actionTarget?.kind ?? null}
           onAction={onAction}
           onOpenActionMenu={openActionMenu}
-          emptyLayerCount={emptyLayerIds.length} onDeleteEmptyLayers={() => handleDeleteWithTrash(emptyLayerIds, `빈 레이어 ${emptyLayerIds.length}개`)}
+          emptyLayerCount={emptyLayerIds.length} onDeleteEmptyLayers={() => handleDeleteWithTrash(emptyLayerIds, say("빈 레이어 {count}개", "Empty layers ({count})", { count: emptyLayerIds.length }))}
           soloLayerId={effectiveSoloLayerId} onToggleLayerSolo={handleToggleSolo} activeBlendMode={activeBlendMode}
           onPreviewBlendMode={handlePreviewBlend} onCommitBlendMode={handleCommitBlend}
           recentlyDeletedEntries={effectiveTrashEntries} onRestoreDeletedEntry={handleRestoreTrash} onPurgeDeletedEntry={handlePurgeTrash}
@@ -1586,10 +1603,10 @@ export function StudioLayerNavigator({
           aria-modal="false"
           aria-label={
             actionTarget.kind === "batch"
-              ? "선택 레이어 일괄 작업"
+              ? bt("선택 레이어 일괄 작업", "Actions for selected layers")
               : activeItem
-                ? `${activeItem.label} 레이어 작업`
-                : `${activeGroup?.name ?? "그룹"} 그룹 작업`
+                ? say("{name} 레이어 작업", "Actions for {name}", { name: activeItem.label })
+                : say("{name} 그룹 작업", "Actions for group {name}", { name: activeGroup?.name ?? bt("그룹", "Group") })
           }
           tabIndex={-1}
           className="absolute inset-x-2 bottom-2 z-40 max-h-[min(28rem,68dvh)] overflow-y-auto rounded-xl border border-line bg-panel p-3 shadow-2xl"
@@ -1597,16 +1614,16 @@ export function StudioLayerNavigator({
           <div className="flex items-start justify-between gap-2 border-b border-line pb-2">
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-fg">
-                {actionTarget.kind === "batch" ? `선택 ${batchSelectedIds.length}개` : activeItem?.label ?? activeGroup?.name}
+                {actionTarget.kind === "batch" ? say("선택 {count}개", "{count} selected", { count: batchSelectedIds.length }) : activeItem?.label ?? activeGroup?.name}
               </p>
               <p className="text-xs text-fg-3 lg:text-xs">
                 {actionTarget.kind === "batch"
                   ? outsideSelectionCount > 0
-                    ? `현재 결과만 적용 · 필터 밖 ${outsideSelectionCount}개 제외`
-                    : "그룹, 역할, 색, 삭제"
+                    ? say("현재 결과만 적용 · 필터 밖 {count}개 제외", "Current results only · {count} outside the filter left out", { count: outsideSelectionCount })
+                    : bt("그룹, 역할, 색, 삭제", "Group, role, color, delete")
                   : activeItem
-                    ? "레이어 작업"
-                    : `그룹 작업 · ${activeGroupItemIds.length}개`}
+                    ? bt("레이어 작업", "Layer actions")
+                    : say("그룹 작업 · {count}개", "Group actions · layers: {count}", { count: activeGroupItemIds.length })}
               </p>
             </div>
             <button
@@ -1616,7 +1633,7 @@ export function StudioLayerNavigator({
                 actionTriggerRef.current?.focus();
               }}
               className={cn("grid min-h-11 min-w-11 place-items-center rounded text-fg-3 hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none", coarseTarget, focusRing)}
-              aria-label="레이어 작업 닫기"
+              aria-label={bt("레이어 작업 닫기", "Close layer actions")}
             >
               <X size={14} />
             </button>
@@ -1626,50 +1643,50 @@ export function StudioLayerNavigator({
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               {outsideSelectionCount > 0 ? (
                 <p className="col-span-2 rounded-md border border-warning/35 bg-warning-soft/20 px-2 py-2 text-xs leading-relaxed text-warning">
-                  화면에 보이는 선택 {batchSelectedIds.length}개에만 적용해요. 필터 밖 선택 {outsideSelectionCount}개는 변경하거나 삭제하지 않아요.
+                  {say("화면에 보이는 선택 {count}개에만 적용해요. 필터 밖 선택 {outside}개는 변경하거나 삭제하지 않아요.", "Applies only to the {count} selected layers you can see. The {outside} outside the filter won't be changed or deleted.", { count: batchSelectedIds.length, outside: outsideSelectionCount })}
                 </p>
               ) : null}
               <label className="col-span-2 text-xs font-semibold text-fg-3">
-                그룹
+                {bt("그룹", "Group")}
                 <select
                   value={commonSelectedGroup ?? ""}
                   disabled={mutationDisabled || groupingDisabled || filterActive || batchSelectedIds.length === 0}
                   onChange={(event) => setSelectedGroup(event.target.value, batchSelectedIds)}
-                  aria-label="선택 레이어 그룹"
+                  aria-label={bt("선택 레이어 그룹", "Group of selected layers")}
                   title={groupingDisabled ? frozenStatus3Text("studio.frozenStatus3.layer.groupUnsupportedBare", "현재 작업면은 레이어 그룹을 지원하지 않아요") : filterActive ? frozenStatus3Text("studio.frozenStatus3.layer.groupTitleFilterFirst", "검색·필터를 지운 뒤 그룹을 바꿀 수 있어요") : undefined}
                   className={actionSelectClass}
                 >
-                  {commonSelectedGroup === "__mixed__" ? <option value="__mixed__" disabled>여러 그룹</option> : null}
-                  <option value="">그룹 없음</option>
+                  {commonSelectedGroup === "__mixed__" ? <option value="__mixed__" disabled>{bt("여러 그룹", "Several groups")}</option> : null}
+                  <option value="">{bt("그룹 없음", "No group")}</option>
                   {availableGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
                 </select>
               </label>
               <label className="text-xs font-semibold text-fg-3">
-                작업 역할
+                {bt("작업 역할", "Role")}
                 <select
                   value={commonSelectedRole ?? ""}
                   disabled={mutationDisabled || batchSelectedIds.length === 0}
                   onChange={(event) => setSelectedRole(event.target.value, batchSelectedIds)}
-                  aria-label="선택 레이어 역할"
+                  aria-label={bt("선택 레이어 역할", "Role of selected layers")}
                   className={actionSelectClass}
                 >
-                  {commonSelectedRole === "__mixed__" ? <option value="__mixed__" disabled>여러 역할</option> : null}
-                  <option value="">역할 없음</option>
-                  {STUDIO_LAYER_ROLES.map((role) => <option key={role} value={role}>{STUDIO_LAYER_ROLE_LABELS[role]}</option>)}
+                  {commonSelectedRole === "__mixed__" ? <option value="__mixed__" disabled>{bt("여러 역할", "Several roles")}</option> : null}
+                  <option value="">{bt("역할 없음", "No role")}</option>
+                  {STUDIO_LAYER_ROLES.map((role) => <option key={role} value={role}>{studioLayerRoleName(bt, role)}</option>)}
                 </select>
               </label>
               <label className="text-xs font-semibold text-fg-3">
-                색 라벨
+                {bt("색 라벨", "Color label")}
                 <select
                   value={commonSelectedColor ?? ""}
                   disabled={mutationDisabled || batchSelectedIds.length === 0}
                   onChange={(event) => setSelectedColor(event.target.value, batchSelectedIds)}
-                  aria-label="선택 레이어 색 라벨"
+                  aria-label={bt("선택 레이어 색 라벨", "Color label of selected layers")}
                   className={actionSelectClass}
                 >
-                  {commonSelectedColor === "__mixed__" ? <option value="__mixed__" disabled>여러 색</option> : null}
-                  <option value="">색 없음</option>
-                  {STUDIO_LAYER_COLORS.map((color) => <option key={color} value={color}>{STUDIO_LAYER_COLOR_LABELS[color]}</option>)}
+                  {commonSelectedColor === "__mixed__" ? <option value="__mixed__" disabled>{bt("여러 색", "Several colors")}</option> : null}
+                  <option value="">{bt("색 없음", "No color")}</option>
+                  {STUDIO_LAYER_COLORS.map((color) => <option key={color} value={color}>{studioLayerColorName(bt, color)}</option>)}
                 </select>
               </label>
               <button
@@ -1680,43 +1697,32 @@ export function StudioLayerNavigator({
                 }
                 onClick={() => { onAction({ type: "create-group", seedIds: batchSelectedIds }); keepStudioLayerRowFocus(rowRefs.current); }}
                 className={compactControl}
-                aria-label={`새 그룹으로 묶기${
-                  createGroupUnavailableReason
-                    ? `, 사용 불가: ${createGroupUnavailableReason}`
-                    : batchSelectedIds.length === 0
-                      ? ", 사용 불가: 먼저 레이어를 선택하세요."
-                      : ""
-                }`}
-                title={
-                  createGroupUnavailableReason ??
-                  (batchSelectedIds.length === 0
-                    ? "먼저 레이어를 선택하세요."
-                    : "선택 레이어를 새 그룹으로 묶기")
-                }
+                aria-label={`${bt("새 그룹으로 묶기", "Put in a new group")}${unavailable(createGroupUnavailableReason ?? selectLayerFirst)}`}
+                title={createGroupUnavailableReason ?? selectLayerFirst ?? bt("선택 레이어를 새 그룹으로 묶기", "Put the selected layers in a new group")}
               >
-                <FolderPlus size={13} /> 새 그룹으로 묶기
+                <FolderPlus size={13} /> {bt("새 그룹으로 묶기", "Put in a new group")}
               </button>
               <button
                 type="button"
                 disabled={mutationDisabled || batchSelectedIds.length < 2}
                 onClick={() => requestMerge(`selected:${batchSelectedIds.join(",")}`, { type: "merge-selected", ids: batchSelectedIds }, batchMergeFallbackNote)}
                 className={pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
-                title={batchMergeFallbackNote ?? "선택한 레이어를 한 장으로 합쳐요. 원본은 따로 편집할 수 없어요."}
-                aria-label={batchMergeFallbackNote ? "선택 묶기, 병합 보류" : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? `선택 레이어 ${batchSelectedIds.length}개 병합 확정` : `선택 레이어 ${batchSelectedIds.length}개 병합`}
+                title={batchMergeFallbackNote ?? bt("선택한 레이어를 한 장으로 합쳐요. 원본은 따로 편집할 수 없어요.", "Merges the selected layers into one. The originals can't be edited separately afterwards.")}
+                aria-label={batchMergeFallbackNote ? bt("선택 묶기, 병합 보류", "Group selection, not merged") : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? say("선택 레이어 {count}개 병합 확정", "Merge now: {count} selected layers", { count: batchSelectedIds.length }) : say("선택 레이어 {count}개 병합", "Merge selection ({count})", { count: batchSelectedIds.length })}
                 aria-describedby={batchMergeFallbackNote ? mergeFallbackNoteId : undefined}
               >
-                <Layers3 size={13} /> {batchMergeFallbackNote ? "선택 묶기" : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? "병합 확정" : "선택 병합"}
+                <Layers3 size={13} /> {batchMergeFallbackNote ? bt("선택 묶기", "Group selection") : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? bt("병합 확정", "Merge now") : bt("선택 병합", "Merge selection")}
               </button>
               <button
                 type="button"
                 disabled={mutationDisabled || effectivelyVisibleItems.length < 2}
                 onClick={() => requestMerge("flatten-visible", { type: "flatten-visible" }, flattenVisibleFallbackNote)}
                 className={pendingMergeKey === "flatten-visible" ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
-                title={flattenVisibleFallbackNote ?? "표시 중인 레이어를 한 장으로 구워요"}
-                aria-label={flattenVisibleFallbackNote ? "표시 묶기, 병합 보류" : pendingMergeKey === "flatten-visible" ? `표시 레이어 ${effectivelyVisibleItems.length}개 병합 확정` : effectivelyVisibleItems.length < 2 ? "표시 레이어 병합, 표시 중인 레이어가 두 개 이상 필요해요" : `표시 레이어 ${effectivelyVisibleItems.length}개 병합`}
+                title={flattenVisibleFallbackNote ?? flattenHint}
+                aria-label={flattenLabel}
                 aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
               >
-                <Grid2X2 size={13} /> {flattenVisibleFallbackNote ? "표시 묶기" : pendingMergeKey === "flatten-visible" ? "병합 확정" : "표시 병합"}
+                <Grid2X2 size={13} /> {flattenShortLabel}
               </button>
               {batchMergeFallbackNote || flattenVisibleFallbackNote ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
@@ -1724,7 +1730,7 @@ export function StudioLayerNavigator({
                 </p>
               ) : pendingMergeKey ? (
                 <p role="status" className="col-span-2 rounded-md bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-fg">
-                  병합하면 원본 레이어를 따로 편집할 수 없어요. 확정 버튼을 한 번 더 눌러 주세요.
+                  {mergeWarning}
                 </p>
               ) : null}
               <button
@@ -1737,7 +1743,7 @@ export function StudioLayerNavigator({
                 }}
                 className={cn(compactControl, "text-bad")}
               >
-                <Trash2 size={13} /> 현재 결과 삭제
+                <Trash2 size={13} /> {bt("현재 결과 삭제", "Delete selected")}
               </button>
               <button
                 type="button"
@@ -1748,13 +1754,13 @@ export function StudioLayerNavigator({
                 }}
                 className={cn(compactControl, "col-span-2")}
               >
-                선택 전체 해제
+                {bt("선택 전체 해제", "Deselect all")}
               </button>
             </div>
           ) : activeItem ? (
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               <button type="button" disabled={mutationDisabled} onClick={() => beginRename("item", activeItem.id, activeItem.label)} className={compactControl}>
-                <TypeIcon size={13} /> 이름 변경
+                <TypeIcon size={13} /> {bt("이름 변경", "Rename")}
               </button>
               {activeItem.type === "frame" ? (
                 <button
@@ -1772,9 +1778,9 @@ export function StudioLayerNavigator({
                     })
                   }
                   className={compactControl}
-                  title="선택한 다른 레이어를 이 컷의 폴더로 묶고 패널 클립을 켜요 (공유 거터 편집은 후속)"
+                  title={bt("선택한 다른 레이어를 이 컷의 폴더로 묶고 패널 클립을 켜요 (공유 거터 편집은 후속)", "Puts the other selected layers in this cut's folder and clips them to the cut (shared gutters can't be edited yet)")}
                 >
-                  <FolderPlus size={13} /> 컷 폴더로 묶기
+                  <FolderPlus size={13} /> {bt("컷 폴더로 묶기", "Put in cut folder")}
                 </button>
               ) : null}
               <button
@@ -1782,18 +1788,18 @@ export function StudioLayerNavigator({
                 disabled={mutationDisabled || activeItemHiddenByGroup}
                 onClick={() => onAction({ type: "set-items-hidden", ids: [activeItem.id], hidden: !activeItem.hidden })}
                 className={compactControl}
-                title={activeItemHiddenByGroup ? "상위 그룹이 숨겨져 있어 그룹을 먼저 표시해야 해요" : undefined}
+                title={activeItemHiddenByGroup ? bt("상위 그룹이 숨겨져 있어 그룹을 먼저 표시해야 해요", "Its group is hidden. Show the group first.") : undefined}
               >
                 {activeItem.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
-                {activeItemHiddenByGroup ? "그룹에서 숨김" : activeItem.hidden ? "표시" : "숨김"}
+                {activeItemHiddenByGroup ? bt("그룹에서 숨김", "Hidden by group") : activeItem.hidden ? bt("표시", "Show") : bt("숨김", "Hide")}
               </button>
               <button
                 type="button"
                 onClick={() => onToggleLocalHidden(activeItem.id)}
                 className={compactControl}
-                title="다른 협업자 화면에는 그대로 보이고, 내 화면에서만 숨겨요"
+                title={bt("내 화면에서만 숨겨요. 다른 협업자에게는 그대로 보이고, 내보내거나 저장한 그림에도 들어가요", "Hides it on your screen only. Collaborators still see it, and it stays in exported and saved pictures")}
               >
-                <Ghost size={13} /> {activeItemLocallyHidden ? "나만 숨기기 해제" : "나만 숨기기"}
+                <Ghost size={13} /> {activeItemLocallyHidden ? bt("나만 숨기기 해제", "Show for me") : bt("나만 숨기기", "Hide for me")}
               </button>
               {onToggleLayerSolo ? (
                 <button
@@ -1803,11 +1809,11 @@ export function StudioLayerNavigator({
                     compactControl,
                     effectiveSoloLayerId === activeItem.id && "border-accent/40 bg-accent-soft/50 text-accent"
                   )}
-                  title="이 레이어만 내 화면에 남기고 나머지는 임시로 숨겨요 (협업 문서에는 반영되지 않아요)"
+                  title={bt("이 레이어만 내 화면에 남기고 나머지는 임시로 숨겨요 (협업 문서에는 반영되지 않고, 내보내거나 저장하면 모두 들어가요)", "Shows only this layer on your screen for now (the shared document doesn't change, and every layer is exported and saved)")}
                   aria-pressed={effectiveSoloLayerId === activeItem.id}
                 >
                   <Crosshair size={13} />
-                  {effectiveSoloLayerId === activeItem.id ? "이 레이어만 보기 해제" : "이 레이어만 보기"}
+                  {effectiveSoloLayerId === activeItem.id ? bt("이 레이어만 보기 해제", "Turn off solo") : bt("이 레이어만 보기", "Solo this layer")}
                 </button>
               ) : null}
               <button
@@ -1815,22 +1821,22 @@ export function StudioLayerNavigator({
                 disabled={mutationDisabled || activeItemLockedByGroup}
                 onClick={() => onAction({ type: "set-items-locked", ids: [activeItem.id], locked: !activeItem.locked })}
                 className={compactControl}
-                title={activeItemLockedByGroup ? "상위 그룹이 잠겨 있어 그룹 잠금을 먼저 해제해야 해요" : undefined}
+                title={activeItemLockedByGroup ? bt("상위 그룹이 잠겨 있어 그룹 잠금을 먼저 해제해야 해요", "Its group is locked. Unlock the group first.") : undefined}
               >
                 {activeItem.locked ? <LockOpen size={13} /> : <Lock size={13} />}
-                {activeItemLockedByGroup ? "그룹에서 잠김" : activeItem.locked ? "잠금 해제" : "잠금"}
+                {activeItemLockedByGroup ? bt("그룹에서 잠김", "Locked by group") : activeItem.locked ? bt("잠금 해제", "Unlock") : bt("잠금", "Lock")}
               </button>
               {activeItem.type === "image" ? (
                 <>
                   <button type="button" disabled={mutationDisabled || activeItemEffectivelyLocked} onClick={() => onAction({ type: "set-item-flag", id: activeItem.id, flag: "alphaLocked", value: !activeItem.alphaLocked })} className={compactControl}>
-                    <Grid2X2 size={13} /> {activeItem.alphaLocked ? "칠한 부분 보호 해제" : "칠한 부분 보호"}
+                    <Grid2X2 size={13} /> {activeItem.alphaLocked ? bt("칠한 부분 보호 해제", "Turn off alpha lock") : bt("칠한 부분 보호", "Alpha lock")}
                   </button>
                   <button type="button" disabled={mutationDisabled} onClick={() => onAction({ type: "set-item-flag", id: activeItem.id, flag: "fillReference", value: !activeItem.fillReference })} className={compactControl}>
-                    <ScanLine size={13} /> {activeItem.fillReference ? "참조 해제" : "채우기 참조"}
+                    <ScanLine size={13} /> {activeItem.fillReference ? bt("참조 해제", "Stop as reference") : bt("채우기 참조", "Fill reference")}
                   </button>
                   {activeItem.masked ? (
                     <button type="button" disabled={mutationDisabled || activeItemEffectivelyLocked} onClick={() => onAction({ type: "set-item-flag", id: activeItem.id, flag: "maskEnabled", value: activeItem.maskEnabled === false })} className={compactControl}>
-                      <Layers3 size={13} /> {activeItem.maskEnabled === false ? "마스크 켜기" : "마스크 끄기"}
+                      <Layers3 size={13} /> {activeItem.maskEnabled === false ? bt("마스크 켜기", "Turn mask on") : bt("마스크 끄기", "Turn mask off")}
                     </button>
                   ) : null}
                 </>
@@ -1839,19 +1845,19 @@ export function StudioLayerNavigator({
                 label={activeItem.label}
                 edges={selectedIdSet.has(activeItem.id) && selectionCount > 1 ? studioLayerReorderEdges(displayItems, selectedIds, "selection") : studioLayerReorderEdges(displayItems, [activeItem.id], "item")}
                 disabled={mutationDisabled || filterActive}
-                disabledReason={filterActive ? "검색·필터를 지우면 전체 레이어 순서를 바꿀 수 있어요" : undefined}
+                disabledReason={filterActive ? bt("검색·필터를 지우면 전체 레이어 순서를 바꿀 수 있어요", "Clear the search and filters to reorder layers") : undefined}
                 className={compactControl}
                 onMove={(direction) => selectedIdSet.has(activeItem.id) && selectionCount > 1 ? reorderLayerTargets(selectedIds, direction, true) : reorderLayerTargets([activeItem.id], direction, true, "item")}
               />
 
               {filterActive ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
-                  필터된 목록에서는 보이지 않는 레이어와 순서가 섞이지 않도록 재정렬을 잠가요.
+                  {bt("필터된 목록에서는 보이지 않는 레이어와 순서가 섞이지 않도록 재정렬을 잠가요.", "Reordering is off in a filtered list so hidden layers don't get mixed up.")}
                 </p>
               ) : null}
 
               <label className="col-span-2 text-xs font-semibold text-fg-3">
-                그룹
+                {bt("그룹", "Group")}
                 <select
                   value={availableGroups.some((group) => group.id === activeItem.groupId) ? activeItem.groupId : ""}
                   disabled={mutationDisabled || groupingDisabled || filterActive}
@@ -1859,32 +1865,32 @@ export function StudioLayerNavigator({
                   title={groupingDisabled ? frozenStatus3Text("studio.frozenStatus3.layer.groupUnsupportedBare", "현재 작업면은 레이어 그룹을 지원하지 않아요") : filterActive ? frozenStatus3Text("studio.frozenStatus3.layer.groupTitleFilterFirst", "검색·필터를 지운 뒤 그룹을 바꿀 수 있어요") : undefined}
                   className={actionSelectClass}
                 >
-                  <option value="">그룹 없음</option>
+                  <option value="">{bt("그룹 없음", "No group")}</option>
                   {availableGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
                 </select>
               </label>
               <label className="text-xs font-semibold text-fg-3">
-                <span className="inline-flex items-center gap-1"><Tags size={11} /> 작업 역할</span>
+                <span className="inline-flex items-center gap-1"><Tags size={11} /> {bt("작업 역할", "Role")}</span>
                 <select
                   value={activeItem.role ?? ""}
                   disabled={mutationDisabled}
                   onChange={(event) => setSelectedRole(event.target.value, [activeItem.id])}
                   className={actionSelectClass}
                 >
-                  <option value="">역할 없음</option>
-                  {STUDIO_LAYER_ROLES.map((role) => <option key={role} value={role}>{STUDIO_LAYER_ROLE_LABELS[role]}</option>)}
+                  <option value="">{bt("역할 없음", "No role")}</option>
+                  {STUDIO_LAYER_ROLES.map((role) => <option key={role} value={role}>{studioLayerRoleName(bt, role)}</option>)}
                 </select>
               </label>
               <label className="text-xs font-semibold text-fg-3">
-                <span className="inline-flex items-center gap-1"><Palette size={11} /> 색 라벨</span>
+                <span className="inline-flex items-center gap-1"><Palette size={11} /> {bt("색 라벨", "Color label")}</span>
                 <select
                   value={activeItem.color ?? ""}
                   disabled={mutationDisabled}
                   onChange={(event) => setSelectedColor(event.target.value, [activeItem.id])}
                   className={actionSelectClass}
                 >
-                  <option value="">색 없음</option>
-                  {STUDIO_LAYER_COLORS.map((color) => <option key={color} value={color}>{STUDIO_LAYER_COLOR_LABELS[color]}</option>)}
+                  <option value="">{bt("색 없음", "No color")}</option>
+                  {STUDIO_LAYER_COLORS.map((color) => <option key={color} value={color}>{studioLayerColorName(bt, color)}</option>)}
                 </select>
               </label>
               <button
@@ -1892,30 +1898,24 @@ export function StudioLayerNavigator({
                 disabled={mutationDisabled || displayItems.findIndex((item) => item.id === activeItem.id) >= displayItems.length - 1}
                 onClick={() => requestMerge(`merge-down:${activeItem.id}`, { type: "merge-down", id: activeItem.id }, activeItemMergeDownFallbackNote)}
                 className={pendingMergeKey === `merge-down:${activeItem.id}` ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
-                title={
-                  activeItemMergeDownFallbackNote
-                    ?? "아래 레이어와 한 장으로 구워요 (레이어 1장이 줄어요)"
-                }
-                aria-label={activeItemMergeDownFallbackNote ? "아래와 묶기, 병합 보류" : pendingMergeKey === `merge-down:${activeItem.id}` ? "아래 레이어와 병합 확정" : displayItems.findIndex((item) => item.id === activeItem.id) >= displayItems.length - 1 ? "아래로 병합, 맨 아래 레이어라 합칠 아래 레이어가 없어요" : "아래로 병합"}
+                title={activeItemMergeDownFallbackNote ?? bt("아래 레이어와 한 장으로 구워요 (레이어 1장이 줄어요)", "Merges with the layer below into one (one layer fewer)")}
+                aria-label={activeItemMergeDownFallbackNote ? bt("아래와 묶기, 병합 보류", "Group with below, not merged") : pendingMergeKey === `merge-down:${activeItem.id}` ? bt("아래 레이어와 병합 확정", "Merge now with the layer below") : displayItems.findIndex((item) => item.id === activeItem.id) >= displayItems.length - 1 ? bt("아래로 병합, 맨 아래 레이어라 합칠 아래 레이어가 없어요", "Merge down, but this is the bottom layer, so there's nothing below to merge with") : bt("아래로 병합", "Merge down")}
                 aria-describedby={activeItemMergeDownFallbackNote ? mergeDownFallbackNoteId : undefined}
               >
                 <Layers3 size={13} />
-                {activeItemMergeDownFallbackNote ? "아래와 묶기" : pendingMergeKey === `merge-down:${activeItem.id}` ? "병합 확정" : "아래로 병합"}
+                {activeItemMergeDownFallbackNote ? bt("아래와 묶기", "Group with below") : pendingMergeKey === `merge-down:${activeItem.id}` ? bt("병합 확정", "Merge now") : bt("아래로 병합", "Merge down")}
               </button>
               <button
                 type="button"
                 disabled={mutationDisabled || effectivelyVisibleItems.length < 2}
                 onClick={() => requestMerge("flatten-visible", { type: "flatten-visible" }, flattenVisibleFallbackNote)}
                 className={pendingMergeKey === "flatten-visible" ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
-                title={
-                  flattenVisibleFallbackNote
-                    ?? "표시 중인 레이어를 한 장으로 구워요"
-                }
-                aria-label={flattenVisibleFallbackNote ? "표시 묶기, 병합 보류" : pendingMergeKey === "flatten-visible" ? `표시 레이어 ${effectivelyVisibleItems.length}개 병합 확정` : effectivelyVisibleItems.length < 2 ? "표시 레이어 병합, 표시 중인 레이어가 두 개 이상 필요해요" : `표시 레이어 ${effectivelyVisibleItems.length}개 병합`}
+                title={flattenVisibleFallbackNote ?? flattenHint}
+                aria-label={flattenLabel}
                 aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
               >
                 <Grid2X2 size={13} />
-                {flattenVisibleFallbackNote ? "표시 묶기" : pendingMergeKey === "flatten-visible" ? "병합 확정" : "표시 병합"}
+                {flattenShortLabel}
               </button>
               {activeItemMergeDownFallbackNote || flattenVisibleFallbackNote ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
@@ -1923,7 +1923,7 @@ export function StudioLayerNavigator({
                 </p>
               ) : pendingMergeKey ? (
                 <p role="status" className="col-span-2 rounded-md bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-fg">
-                  병합하면 원본 레이어를 따로 편집할 수 없어요. 확정 버튼을 한 번 더 눌러 주세요.
+                  {mergeWarning}
                 </p>
               ) : null}
               <button
@@ -1932,35 +1932,35 @@ export function StudioLayerNavigator({
                 onClick={() => { handleDeleteWithTrash([activeItem.id]); keepStudioLayerRowFocus(rowRefs.current); }}
                 className={cn(compactControl, "col-span-2 text-bad")}
               >
-                <Trash2 size={13} /> 레이어 삭제
+                <Trash2 size={13} /> {bt("레이어 삭제", "Delete layer")}
               </button>
             </div>
           ) : activeGroup ? (
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               <button type="button" disabled={mutationDisabled} onClick={() => beginRename("group", activeGroup.id, activeGroup.name)} className={compactControl}>
-                <TypeIcon size={13} /> 이름 변경
+                <TypeIcon size={13} /> {bt("이름 변경", "Rename")}
               </button>
               <button
                 type="button"
                 onClick={() => selectGroupItems(activeGroupItemIds)}
                 aria-label={
                   activeGroupAllSelected
-                    ? `${activeGroup.name} 그룹 선택 해제`
-                    : `${activeGroup.name} 그룹 모두 선택`
+                    ? say("{name} 그룹 선택 해제", "Deselect group {name}", { name: activeGroup.name })
+                    : say("{name} 그룹 모두 선택", "Select all in group {name}", { name: activeGroup.name })
                 }
                 aria-pressed={activeGroupAllSelected}
                 className={compactControl}
               >
                 <ListChecks size={13} />
-                {activeGroupAllSelected ? "그룹 선택 해제" : "모두 선택"}
+                {activeGroupAllSelected ? bt("그룹 선택 해제", "Deselect group") : bt("모두 선택", "Select all")}
               </button>
               <button type="button" disabled={mutationDisabled} onClick={() => onAction({ type: "set-group-flag", groupId: activeGroup.id, flag: "hidden", value: !activeGroup.hidden })} className={compactControl}>
                 {activeGroup.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
-                {activeGroup.hidden ? "그룹 표시" : "그룹 숨김"}
+                {activeGroup.hidden ? bt("그룹 표시", "Show group") : bt("그룹 숨김", "Hide group")}
               </button>
               <button type="button" disabled={mutationDisabled} onClick={() => onAction({ type: "set-group-flag", groupId: activeGroup.id, flag: "locked", value: !activeGroup.locked })} className={compactControl}>
                 {activeGroup.locked ? <LockOpen size={13} /> : <Lock size={13} />}
-                {activeGroup.locked ? "잠금 해제" : "그룹 잠금"}
+                {activeGroup.locked ? bt("잠금 해제", "Unlock") : bt("그룹 잠금", "Lock group")}
               </button>
               <StudioLayerGroupCompositeControls key={activeGroup.id} group={activeGroup} groups={groups} disabled={mutationDisabled} controlClassName={compactControl} selectClassName={actionSelectClass} onChange={(folderId, change) => onAction({ type: "set-group-composite", groupId: activeGroup.id, folderId, change })} />
               <button
@@ -1968,22 +1968,22 @@ export function StudioLayerNavigator({
                 disabled={mutationDisabled || groupingDisabled || filterActive || activeGroupItemIds.length === 0}
                 onClick={() => onAction({ type: "move-group", groupId: activeGroup.id, direction: "up" })}
                 className={compactControl}
-                title={filterActive ? "검색·필터를 지우면 그룹 블록 순서를 바꿀 수 있어요" : "그룹 블록을 앞으로 이동"}
+                title={filterActive ? groupOrderLocked : bt("그룹 블록을 앞으로 이동", "Move the whole group forward")}
               >
-                <ArrowUp size={13} /> 그룹 앞으로
+                <ArrowUp size={13} /> {bt("그룹 앞으로", "Group forward")}
               </button>
               <button
                 type="button"
                 disabled={mutationDisabled || groupingDisabled || filterActive || activeGroupItemIds.length === 0}
                 onClick={() => onAction({ type: "move-group", groupId: activeGroup.id, direction: "down" })}
                 className={compactControl}
-                title={filterActive ? "검색·필터를 지우면 그룹 블록 순서를 바꿀 수 있어요" : "그룹 블록을 뒤로 이동"}
+                title={filterActive ? groupOrderLocked : bt("그룹 블록을 뒤로 이동", "Move the whole group backward")}
               >
-                <ArrowDown size={13} /> 그룹 뒤로
+                <ArrowDown size={13} /> {bt("그룹 뒤로", "Group backward")}
               </button>
               {filterActive ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
-                  필터된 목록에서는 그룹 밖 레이어와 순서가 섞이지 않도록 그룹 이동을 잠가요.
+                  {bt("필터된 목록에서는 그룹 밖 레이어와 순서가 섞이지 않도록 그룹 이동을 잠가요.", "Moving groups is off in a filtered list so the order doesn't get mixed up with layers outside them.")}
                 </p>
               ) : null}
               <button
@@ -1993,7 +1993,7 @@ export function StudioLayerNavigator({
                 className={cn(compactControl, "col-span-2")}
                 title={groupingDisabled ? frozenStatus3Text("studio.frozenStatus3.layer.groupUnsupportedBare", "현재 작업면은 레이어 그룹을 지원하지 않아요") : filterActive ? frozenStatus3Text("studio.frozenStatus3.layer.ungroupTitleFilterFirst", "검색·필터를 지운 뒤 그룹을 해제할 수 있어요") : undefined}
               >
-                <FolderMinus size={13} /> 그룹 해제 · 레이어 보존
+                <FolderMinus size={13} /> {bt("그룹 해제 · 레이어 보존", "Ungroup · keep layers")}
               </button>
             </div>
           ) : null}

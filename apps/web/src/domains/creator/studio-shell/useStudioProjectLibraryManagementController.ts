@@ -398,7 +398,7 @@ export function useStudioProjectLibraryManagementController() {
       setSaveTarget(null);
       setNotice({
         message: method === "file-picker"
-          ? formatI18nTemplate(String(bi("“{value0}”을 선택한 파일·동기화 폴더에 저장했어요.", "Saved “{value0}” to the selected file or synced folder.")), { value0: project.title })
+          ? formatI18nTemplate(String(bi("“{value0}”을(를) 선택한 파일·동기화 폴더에 저장했어요.", "Saved “{value0}” to the selected file or synced folder.")), { value0: project.title })
           : formatI18nTemplate(String(bi("“{value0}” 프로젝트 파일을 다운로드했어요.", "Downloaded the “{value0}” project file.")), { value0: project.title }),
         actionLabel: bi("저장한 파일 열기·복원", "Open or restore saved file"),
         actionHref: "/studio/import",

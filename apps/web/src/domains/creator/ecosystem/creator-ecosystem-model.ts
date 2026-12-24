@@ -1,3 +1,5 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 
 export const CREATOR_ECOSYSTEM_STORAGE_KEY = "toonspectrum:creator-ecosystem:v1";
 export const CREATOR_ECOSYSTEM_MAX_BYTES = 1_500_000;
@@ -239,7 +241,7 @@ export function detectContinuityIssues(facts: readonly ContinuityFact[]): Contin
     const key = `${fact.entity.trim().toLowerCase()}\u0000${fact.field.trim().toLowerCase()}`;
     const before = previous.get(key);
     if (before && before.value.trim().toLowerCase() !== fact.value.trim().toLowerCase() && !fact.transitionReason.trim()) {
-      issues.push({ key, previousId: before.id, currentId: fact.id, message: `${fact.entity}의 ${fact.field}이(가) ${before.episode}화 '${before.value}'에서 ${fact.episode}화 '${fact.value}'(으)로 바뀌었지만 전환 설명이 없어요.` });
+      issues.push({ key, previousId: before.id, currentId: fact.id, message: resolveJosa`${fact.entity}의 ${fact.field}이(가) ${before.episode}화 '${before.value}'에서 ${fact.episode}화 '${fact.value}'(으)로 바뀌었지만 전환 설명이 없어요.` });
     }
     previous.set(key, fact);
   }

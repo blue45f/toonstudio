@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import {
   buildEventMerkleTree,
   canonicalizeLedgerJson,
@@ -684,5 +687,19 @@ describe("ImmutableProvenanceLedger", () => {
     const kp = await generateLedgerKeyPair("ECDSA-P256");
     expect(kp.algorithm).toBe("ECDSA-P256");
     expect(canonicalizeLedgerJson({ b: 2, a: 1 })).toBe('{"a":1,"b":2}');
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 브라우저 내장 모델 어댑터", () => {
+  afterEach(() => { setGenerativeAiOn(true); });
+
+  it("쓸 수 없다고 답하고 모델을 열지 않는다", async () => {
+    const create = vi.fn();
+    const adapter = createChromeBuiltinAiAdapter({ ai: { languageModel: { capabilities: async () => ({ available: "readily" }), create } } });
+    expect(await adapter.isAvailable()).toBe(true);
+    setGenerativeAiOn(false);
+    expect(await adapter.isAvailable()).toBe(false);
+    await expect(adapter.generateGroundedNote("메모")).rejects.toMatchObject({ code: "GENERATIVE_AI_OFF" });
+    expect(create).not.toHaveBeenCalled();
   });
 });

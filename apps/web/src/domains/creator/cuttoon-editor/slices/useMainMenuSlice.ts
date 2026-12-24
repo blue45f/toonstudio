@@ -9,6 +9,7 @@ import { initialCropRect } from "../../selection/crop";
 import { resolveStudioEditAvailability } from "../../studio-edit-controls";
 import { uid } from "../../workspace/studio-id";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../../layer/layers";
+import { canToggleStudioElementClip, isStudioElementClipped } from "../../layer/studio-clip-base";
 import { studioWebtoonCanvasMagicResizePresetForId } from "../../studio-webtoon-canvas-presets";
 import type { StudioMainMenuSurfaceHandlerBundle } from "../../studio-main-menu-surface-bindings";
 import { expectStudioRasterImagePresentation } from "../../render/studio-raster-image-presentation";
@@ -535,9 +536,9 @@ export function useMainMenuSlice({
   const menuHasLocallyHiddenLayers = localHiddenElementIds.size > 0;
   // Layer ▸ Mask/Clipping + Filter ▸ Adjustment Layer gating. Booleans, not the
   // element, so the menubar memo below survives selection-object churn.
-  const menuClippingMaskActive = selected?.type !== "frame" && selected?.clipBelow === true;
+  const menuClippingMaskActive = Boolean(selected && isStudioElementClipped(selected));
   const menuClippingMaskDisabled =
-    !menuHasSingleElementSelection || !selected || selected.type === "frame";
+    !menuHasSingleElementSelection || !selected || !canToggleStudioElementClip(selected);
   const menuImageLayerSelected = selected?.type === "image";
   // §15.3 Help ▸ Current Tool Help. 캔버스 포인터를 실제로 쥔 도구를 카탈로그 명령
   // 하나로 환원한다 — 무장된 보조 도구가 기억된 기본 도구를 이긴다.
@@ -562,7 +563,7 @@ export function useMainMenuSlice({
   // this page already opens somewhere else.
   const studioMainMenuSurfaceActions =
     useStudioStableHandlers<StudioMainMenuSurfaceHandlerBundle>(buildStudioMainMenuSurfaceActions({
-      activatePixelSelectionToolFromInspector, setRightPanelOpenWithOverride, workspacePersistenceRef,
+      activatePixelSelectionToolFromInspector, tool, selectTool: () => activatePrimaryCanvasTool("select"), setRightPanelOpenWithOverride, workspacePersistenceRef,
       persistStudioWorkspaceState, enterQuickMask, commitQuickMask, setTimelineOpen,
       openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen, setCommentsOpen,
       setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen: (v) => setCheckpointPanelOpen(v), setWriterRoomOpen,

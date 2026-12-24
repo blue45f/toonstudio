@@ -8,6 +8,7 @@ import { applyStudioAnimaticSubtitleTiming, buildStudioAnimaticSubtitleFileFromT
 import { downloadBlob } from "../export/studio-export";
 
 import type { StudioAnimaticImages } from "./studio-animatic-renderer";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const CONTROL = "min-h-11 min-w-11 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 const FIELD = `${CONTROL} w-full`;
@@ -147,7 +148,7 @@ export function StudioAnimaticWorkspaceControls({ workspace, images, selectedSho
         </select>
       </div>
       {variant && comparison ? <div className="mt-2 space-y-2">
-        <p className="text-sm">{variant.name}과 비교 · 추가 {comparison.added}컷 · 삭제 {comparison.removed}컷 · 변경 {comparison.changed}컷{comparison.timingChanged ? " · 재생 시간·순서 변경" : ""}{comparison.audioChanged ? " · 오디오 변경" : ""}</p>
+        <p className="text-sm">{resolveJosa`${variant.name}과(와) 비교`} · 추가 {comparison.added}컷 · 삭제 {comparison.removed}컷 · 변경 {comparison.changed}컷{comparison.timingChanged ? " · 재생 시간·순서 변경" : ""}{comparison.audioChanged ? " · 오디오 변경" : ""}</p>
         <div className="grid grid-cols-2 gap-2">
           <figure className="min-w-0"><div className="h-56"><StudioAnimaticCanvas snapshot={variant.snapshot} images={images} timeMs={currentTime()} label="보관한 버전 그림" /></div><figcaption className="text-xs">{variant.name}</figcaption></figure>
           <figure className="min-w-0"><div className="h-56"><StudioAnimaticCanvas snapshot={workspace} images={images} timeMs={currentTime()} label="현재 버전 그림" /></div><figcaption className="text-xs">현재 작업</figcaption></figure>

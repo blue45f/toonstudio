@@ -1,5 +1,7 @@
 import type { LayerItemReorderDirection, LayerSelectionDropSide } from "./layers";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioLayerDragItemLike {
   id: string;
   groupId?: string;
@@ -277,16 +279,17 @@ export function studioLayerOrderShortcutDirection(
   return null;
 }
 
+/** 순서를 옮긴 뒤 낭독하는 방향. 낭독하는 순간의 언어로 푼다. */
 export function studioLayerOrderDirectionLabel(direction: LayerItemReorderDirection): string {
   switch (direction) {
     case "front":
-      return "맨 앞으로";
+      return translateBilingualPair("studio.layerOrder", "맨 앞으로", "to the front");
     case "back":
-      return "맨 뒤로";
+      return translateBilingualPair("studio.layerOrder", "맨 뒤로", "to the back");
     case "forward":
-      return "한 단계 앞으로";
+      return translateBilingualPair("studio.layerOrder", "한 단계 앞으로", "one step forward");
     case "backward":
-      return "한 단계 뒤로";
+      return translateBilingualPair("studio.layerOrder", "한 단계 뒤로", "one step backward");
   }
 }
 

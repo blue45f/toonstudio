@@ -142,13 +142,13 @@ describe("filter-library SQLite benchmark contract", () => {
     );
   });
 
-  it("wires the live dialog to SQL and visibly labels the uncapped authority", () => {
+  it("wires the live dialog to SQL and says the installed presets are kept on this device", () => {
     expect(dialogSource).toContain("acquireProductFilterLibraryRepository");
     expect(dialogSource).toContain("STUDIO_FILTER_LIBRARY_DIALOG_PAGE_SIZE = 128");
     expect(dialogSource).toContain("product.repository.query({");
     expect(dialogSource).toContain("더 불러오기 (");
     expect(dialogSource).not.toContain("readAllFilterPresetsFromRepository");
-    expect(dialogSource).toContain("무제한 · 로컬 SQL");
+    expect(dialogSource).toContain("이 기기에 저장됨");
     expect(dialogSource).not.toContain('from "./studio-creator-filter-preset-reader"');
     expect(dialogSource).not.toContain("STUDIO_CREATOR_FILTER_PRESET_LIBRARY_MAX");
   });

@@ -1,5 +1,7 @@
 import type { MutableRefObject } from "react";
+import { showStudioMarqueeArea } from "../canvas/studio-marquee-preview";
 import type { StudioReadonlyRef, StudioRectNodeLike } from "../canvas/studio-stage-handle-types";
+import type { StudioMarqueeArea } from "../selection/studio-marquee-selection";
 
 import {
   isDirectLiveDraftEl,
@@ -447,8 +449,8 @@ export function runStudioQueueDeferredStrokePostprocess(input: {
 }
 
 export function runStudioScheduleMarqueeRect(input: {
-  readonly next: { x: number; y: number; w: number; h: number } | null;
-  readonly pendingRef: MutableRefObject<{ x: number; y: number; w: number; h: number } | null>;
+  readonly next: StudioMarqueeArea | null;
+  readonly pendingRef: MutableRefObject<StudioMarqueeArea | null>;
   readonly rafRef: MutableRefObject<number | null>;
   readonly rectNodeRef: StudioReadonlyRef<StudioRectNodeLike | null>;
   readonly setMarqueeActive: (active: boolean) => void;
@@ -458,18 +460,7 @@ export function runStudioScheduleMarqueeRect(input: {
   if (input.rafRef.current !== null) return;
   input.rafRef.current = globalThis.requestAnimationFrame(() => {
     input.rafRef.current = null;
-    const rect = input.pendingRef.current;
-    const node = input.rectNodeRef.current;
-    if (!node) return;
-    if (!rect) {
-      if (node.visible()) {
-        node.visible(false);
-        node.getLayer()?.batchDraw();
-      }
-      return;
-    }
-    node.setAttrs({ x: rect.x, y: rect.y, width: rect.w, height: rect.h, visible: true });
-    node.getLayer()?.batchDraw();
+    showStudioMarqueeArea(input.rectNodeRef.current, input.pendingRef.current);
   });
 }
 

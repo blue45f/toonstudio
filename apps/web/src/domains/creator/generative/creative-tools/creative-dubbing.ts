@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertGenerativeAiOn, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 
 import { CREATIVE_INPUT_LIMITS, creativeReferenceBlob, readCreativeReference } from "./creative-input";
@@ -98,13 +99,20 @@ function requestBody(request: DubbingRequest) {
 /** POST 전에 원자적으로 예약한다. 전송 중 끊기면 공급자 확인 전까지 같은 슬롯에서 재접수를 막는다. */
 export async function submitDubbingJob(request: DubbingRequest, key: string, slot: DubbingSlot, deps: DubbingDependencies) {
   active(deps);
+  // 받아쓰기는 소리를 읽는 일이라 생성형 AI를 꺼도 접수한다.
+  const assertAllowed = () => { if (request.kind === "synthesize") assertGenerativeAiOn(); };
+  assertAllowed();
   if (!request.confirmed || !key.trim() || key.length > 8192 || /[\r\n]/u.test(key)) throw new Error("Consent and personal key required");
   const body = requestBody(request);
   const receipt: DubbingReceipt = { nonce: crypto.randomUUID(), kind: request.kind, startedAt: Date.now(), id: null };
   await commit(slot, null, receipt);
-  try { active(deps); }
+  try { active(deps); assertAllowed(); }
   catch (error) { await clearDubbingReceipt(slot, receipt); throw error; }
-  const response = await creativeQueueJson(QUEUE + MODELS[request.kind], key, deps, "POST", body);
+  const response = await creativeQueueJson(QUEUE + MODELS[request.kind], key, deps, "POST", body).catch(async (error: unknown) => {
+    // 꺼 두어서 막힌 요청은 나가지 않았으니 확인할 접수도 없다.
+    if (isGenerativeAiOffError(error)) await clearDubbingReceipt(slot, receipt);
+    throw error;
+  });
   const { request_id } = z.object({ request_id: requestId }).parse(response.value);
   return attachDubbingId(slot, receipt, request_id);
 }

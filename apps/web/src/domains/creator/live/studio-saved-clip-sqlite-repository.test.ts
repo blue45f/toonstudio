@@ -128,6 +128,18 @@ describe("saved clip SQLite repository", () => {
     await expect(repository.list()).resolves.toEqual([]);
   });
 
+  it("names the step that failed in plain Korean", async () => {
+    const database = await memoryDatabase();
+    const full = {
+      kvGet: database.kvGet.bind(database),
+      kvSet: async () => { throw new Error("disk full"); },
+    } as unknown as StudioLocalDatabase;
+    const repository = createStudioSavedClipSqliteRepository({ acquireDatabase: async () => full });
+    await expect(repository.save(clip("kept"))).rejects.toMatchObject({
+      message: "클립 SQLite 저장 작업을 완료하지 못했습니다: disk full",
+    });
+  });
+
   it("reports unavailable SQLite instead of using a hidden fallback", async () => {
     const repository = createStudioSavedClipSqliteRepository({
       acquireDatabase: async () => {

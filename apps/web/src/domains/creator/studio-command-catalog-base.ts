@@ -235,8 +235,8 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     ],
     declarationRef:
       "studio-main-menu-item-routing.ts (STUDIO_MENU_ITEM_BUILDERS) + studio-main-menu-items-*.ts",
-    // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2.
-    measuredCount: 202,
+    // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2 · 올가미로 요소 고르기 +1 · 열었을 때와 비교 +1.
+    measuredCount: 204,
   },
   "edit-menu": {
     label: "편집 메뉴 명령 테이블",
@@ -334,6 +334,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   "view/color-vision-tritanopia",
   "view/save-current-view",
   "view/restore-view",
+  "view/compare-opening",
   "view/production-insights",
   // 검수·미리보기 3종 — 툴벨트에서 승격(studio-project-review-actions.ts 주석).
   // view, Wave E (2) — studio-main-menu-items-authoring.ts
@@ -364,8 +365,8 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   // CSP 경계 효과(fuchi) 진입점 — 187 → 188 (2026-08-20).
   "layer/border-effect",
   "layer/reset-local-visibility",
-  // select (10) — the seven §15.3 tool rows (studio-main-menu-items-selection.ts)
-  // come first, then the three commands lifted out of edit.
+  // select (11) — the seven §15.3 tool rows (studio-main-menu-items-selection.ts)
+  // come first, then 올가미로 요소 고르기 and the three commands lifted out of edit.
   "select/marquee-rect",
   "select/marquee-ellipse",
   "select/lasso",
@@ -373,6 +374,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   "select/magic-wand",
   "select/color-range",
   "select/quick-mask",
+  "select/object-lasso",
   "select/select-all",
   "select/deselect",
   "select/invert-selection",
@@ -518,55 +520,6 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   "help/recovery",
   "help/licenses",
   "help/bug-report",
-]);
-
-/**
- * Help rows by `labelKey` suffix (the part after `studio.shortcuts.row.`), in
- * declaration order. `StudioShortcutsHelp.tsx` does not export `GROUPS`, so this
- * snapshot plus a drift guard stands in for a live import.
- */
-export const STUDIO_HELP_ROW_INVENTORY: readonly string[] = Object.freeze([
-  // drawing (11)
-  "drawing.pen",
-  "drawing.eraser",
-  "drawing.blendWet",
-  "drawing.dodgeBurn",
-  "drawing.brushSize",
-  "drawing.brushSizeStep",
-  "drawing.opacity",
-  "drawing.recentBrushSlots",
-  "drawing.saveBrushSlot",
-  "drawing.straighten",
-  "drawing.swapColors",
-  // edit (14)
-  "edit.text",
-  "edit.confirmBubble",
-  "edit.undo",
-  "edit.redo",
-  "edit.cutCopy",
-  "edit.paste",
-  "edit.selectAll",
-  "edit.deselect",
-  "edit.invert",
-  "edit.quickMask",
-  "edit.duplicate",
-  "edit.fill",
-  "edit.delete",
-  "edit.cancel",
-  // layers (4)
-  "layers.forward",
-  "layers.backward",
-  "layers.move1px",
-  "layers.move10px",
-  // view (8) — 화면 이동은 Space+드래그와 Shift+Wheel 두 도움말 행을 가진다. 화면 맞춤과 100%는 설정의 동작 이름을 쓴다.
-  "view.zoomIn",
-  "view.zoomOut",
-  "view.zoomAtPointer",
-  "view.pan",
-  "view.pan",
-  "view.toggleCanvas",
-  "view.flipCanvas",
-  "view.help",
 ]);
 
 /* ----------------------------------------------------------------- catalog */
@@ -799,6 +752,12 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
 
     /* -------------------------------------------------------------- select */
+    defineCommand({
+      id: "select.object-lasso",
+      labels: [ko("올가미로 요소 고르기"), en("Lasso select elements")],
+      origins: [menu("select/object-lasso")],
+      note: "선택 도구가 끌 때 그리는 모양을 사각형과 올가미 사이에서 바꾼다. 픽셀을 고르는 `tool.lasso`와 다르다.",
+    }),
     defineCommand({
       id: "select.all",
       labels: [ko("모두 선택"), en("Select all")],
@@ -1120,6 +1079,12 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       aliases: [ours("보기 복원")],
       shortcut: "⇧Z",
       origins: [menu("view/restore-view", { shortcut: "⇧Z" })],
+    }),
+    defineCommand({
+      id: "view.compare-opening",
+      labels: [ko("열었을 때와 비교", "원고를 열었을 때의 모습과 지금을 캔버스에서 번갈아 봐요."), en("Compare with when opened", "Switch the canvas between how the work looked when you opened it and how it looks now.")],
+      aliases: [ps("Quick Compare")],
+      origins: [menu("view/compare-opening")],
     }),
     defineCommand({
       id: "view.perspective-guide",

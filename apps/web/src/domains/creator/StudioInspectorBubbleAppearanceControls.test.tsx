@@ -318,4 +318,14 @@ describe("StudioInspectorBubbleAppearanceControls", () => {
       shadowOpacity: undefined,
     });
   });
+
+  it("껐던 그림자를 다시 켜면 끄기 전의 모습으로 돌아간다", () => {
+    const props = appearanceProps();
+    const picked = { shadowColor: "#111111", shadowBlur: 8, shadowOffsetX: 1, shadowOffsetY: 4, shadowOpacity: 0.25 };
+    const { rerender } = render(<StudioInspectorBubbleAppearanceControls {...props} />);
+    rerender(<StudioInspectorBubbleAppearanceControls {...props} selected={{ ...BUBBLE, ...picked }} />);
+    rerender(<StudioInspectorBubbleAppearanceControls {...props} />);
+    fireEvent.click(screen.getByLabelText("말풍선 그림자 사용"));
+    expect(props.onPatch).toHaveBeenLastCalledWith(picked);
+  });
 });

@@ -13,6 +13,7 @@ import {
 } from "./studio-circular-text";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioCircularTextPanelProps {
@@ -32,6 +33,7 @@ export function StudioCircularTextPanel({
   onOptionsChange,
   className,
 }: StudioCircularTextPanelProps) {
+  const bt = useBilingual("studio.circularText");
   const layout = useMemo<CircularTextResult>(() => {
     if (!text || !enabled) {
       return Object.freeze({ glyphs: Object.freeze([]), totalSpanDeg: 0 });
@@ -51,7 +53,7 @@ export function StudioCircularTextPanel({
       <div className="flex items-center justify-between border-b border-line/60 pb-2">
         <div className="flex items-center gap-1.5 font-semibold text-fg-2">
           <Compass size={15} className="text-accent" aria-hidden />
-          <span>원형 글자 배치</span>
+          <span>{bt("원형 글자 배치", "Text around a circle")}</span>
         </div>
         <button
           type="button"
@@ -71,12 +73,12 @@ export function StudioCircularTextPanel({
             ),
           })}
         >
-          {enabled ? "사용 중" : "사용 안 함"}
+          {enabled ? bt("사용 중", "On") : bt("사용 안 함", "Off")}
         </button>
       </div>
 
       <p className="text-xs leading-relaxed text-fg-3">
-        효과음이나 제목 글자를 원을 따라 배치하고 방향·간격을 바로 조절해요.
+        {bt("효과음이나 제목 글자를 원을 따라 배치하고 방향·간격을 바로 조절해요.", "Sets sound effects or titles around a circle, and lets you adjust the direction and spacing.")}
       </p>
 
       {enabled && (
@@ -134,7 +136,7 @@ export function StudioCircularTextPanel({
               })}
             </svg>
             <div className="absolute bottom-1 right-2 text-xs tabular-nums text-fg-3">
-              총 전개각: {Math.round(layout.totalSpanDeg)}°
+              {bt("총 전개각", "Total angle")}: {Math.round(layout.totalSpanDeg)}°
             </div>
           </div>
 
@@ -143,7 +145,7 @@ export function StudioCircularTextPanel({
             {/* Radius slider */}
             <div className="flex flex-col gap-1">
               <div className="flex justify-between text-xs">
-                <span className="text-fg-3">반경</span>
+                <span className="text-fg-3">{bt("반경", "Radius")}</span>
                 <span className="font-semibold tabular-nums text-fg-2">
                   {Math.round(options.radius)}px
                 </span>
@@ -154,7 +156,7 @@ export function StudioCircularTextPanel({
                 max={300}
                 step={2}
                 value={options.radius}
-                aria-label="원형 글자 반경"
+                aria-label={bt("원형 글자 반경", "Radius of the circle")}
                 onChange={(e) =>
                   onOptionsChange({
                     ...options,
@@ -170,7 +172,7 @@ export function StudioCircularTextPanel({
             {/* Start Angle slider */}
             <div className="flex flex-col gap-1">
               <div className="flex justify-between text-xs">
-                <span className="text-fg-3">시작 각도</span>
+                <span className="text-fg-3">{bt("시작 각도", "Start angle")}</span>
                 <span className="font-semibold tabular-nums text-fg-2">
                   {Math.round(options.startAngleDeg ?? -90)}°
                 </span>
@@ -181,7 +183,7 @@ export function StudioCircularTextPanel({
                 max={180}
                 step={5}
                 value={options.startAngleDeg ?? -90}
-                aria-label="원형 글자 시작 각도"
+                aria-label={bt("원형 글자 시작 각도", "Start angle on the circle")}
                 onChange={(e) =>
                   onOptionsChange({
                     ...options,
@@ -196,7 +198,7 @@ export function StudioCircularTextPanel({
 
             {/* Direction toggle */}
             <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-fg-3">진행 방향</span>
+              <span className="text-xs text-fg-3">{bt("진행 방향", "Direction")}</span>
               <div className="flex gap-1">
                 <button
                   type="button"
@@ -219,7 +221,7 @@ export function StudioCircularTextPanel({
                     ),
                   })}
                 >
-                  시계방향
+                  {bt("시계방향", "Clockwise")}
                 </button>
                 <button
                   type="button"
@@ -245,14 +247,14 @@ export function StudioCircularTextPanel({
                     ),
                   })}
                 >
-                  반시계방향
+                  {bt("반시계방향", "Counterclockwise")}
                 </button>
               </div>
             </div>
 
             {/* Orientation toggle */}
             <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-fg-3">글자 방향</span>
+              <span className="text-xs text-fg-3">{bt("글자 방향", "Letters face")}</span>
               <div className="flex gap-1">
                 <button
                   type="button"
@@ -275,7 +277,7 @@ export function StudioCircularTextPanel({
                     ),
                   })}
                 >
-                  바깥쪽
+                  {bt("바깥쪽", "Outward")}
                 </button>
                 <button
                   type="button"
@@ -296,7 +298,7 @@ export function StudioCircularTextPanel({
                     ),
                   })}
                 >
-                  안쪽
+                  {bt("안쪽", "Inward")}
                 </button>
               </div>
             </div>

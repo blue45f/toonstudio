@@ -10,7 +10,10 @@ vi.mock("./studio-crdt.repository", async (importOriginal) => ({
   loadStudioCrdtDocumentInTransaction: vi.fn(),
 }));
 
-const READERS = ["procedural-svg.v1", "authoring-geometry.v1", "print-guide.v1"];
+const READERS = ["procedural-svg.v1", "authoring-geometry.v1", "print-guide.v1", "studio-crdt-page-grade-v1"];
+const REQUIRED = {
+  canvas: "authoring-geometry.v1", frame: "authoring-geometry.v1", vector: "procedural-svg.v1", print: "print-guide.v1", grade: "studio-crdt-page-grade-v1",
+} as const;
 const legacy = { version: 2, pagesList: [{ id: "page-a", elements: [], bg: "#ffffff", bgGrad: null, canvasH: 1080 }] };
 // baseline을 명시 전달하므로 이 경로는 transaction의 SQL 메서드를 사용하지 않는다.
 const transaction = {} as DrizzleStudioCrdtTransaction;
@@ -23,7 +26,7 @@ const source = parseStudioProceduralSvgSource({ version: 1, generatorVersion: 1,
 if (!source) throw new Error("유효한 벡터 원본이 필요합니다.");
 
 const printFrames = [{ trim: { x: 20, y: 20, width: 680, height: 980 }, bleed: 10, inner: null }];
-type Feature = "canvas" | "vector" | "frame" | "print" | "legacy";
+type Feature = keyof typeof REQUIRED | "legacy";
 function durable(feature: Feature, deleted = false, suffix = false): StudioCrdtHydrationState {
   const doc = new Y.Doc();
   try {
@@ -36,6 +39,7 @@ function durable(feature: Feature, deleted = false, suffix = false): StudioCrdtH
     const baseline = Y.encodeStateAsUpdate(doc), vector = Y.encodeStateVector(doc);
     if (feature === "print") { page.set("prop:printFrames", printFrames); page.set("deleted", deleted); }
     if (feature === "canvas") { page.set("prop:canvasW", 1920); page.set("deleted", deleted); }
+    if (feature === "grade") { page.set("prop:grade", { brightness: 1.2, contrast: 1, saturation: 1, hue: 0, sepia: 0, grayscale: 0, vignette: 0 }); page.set("deleted", deleted); }
     if (feature === "vector" || feature === "frame") {
       const scene = doc.getMap<unknown>("scene-element:shape-a");
       doc.getMap<boolean>("scene-elements").set("shape-a", true);
@@ -61,16 +65,14 @@ afterEach(() => { vi.clearAllMocks(); });
 
 describe("REST 저장에서 아직 JSON에 반영되지 않은 편집 원본 보호", () => {
   it.each([
-    ["canvas", false, false], ["vector", false, false], ["frame", false, false],
-    ["canvas", true, false], ["vector", true, false], ["frame", true, false],
-    ["canvas", false, true], ["vector", false, true], ["frame", false, true],
-    ["print", false, false], ["print", true, false], ["print", false, true],
+    ["canvas", false, false], ["vector", false, false], ["frame", false, false], ["print", false, false], ["grade", false, false],
+    ["canvas", true, false], ["vector", true, false], ["frame", true, false], ["print", true, false], ["grade", true, false],
+    ["canvas", false, true], ["vector", false, true], ["frame", false, true], ["print", false, true], ["grade", false, true],
   ] as const)("CRDT %s deleted=%s suffix=%s만 새 형식이어도 구 reader를 거절한다", async (feature, deleted, suffix) => {
     const stored = durable(feature, deleted, suffix);
     vi.mocked(loadStudioCrdtDocumentInTransaction).mockResolvedValue(stored);
-    const required = feature === "vector" ? "procedural-svg.v1" : feature === "print" ? "print-guide.v1" : "authoring-geometry.v1";
     await expect(assertStudioLegacyPigmentArchiveRestDocumentInTransaction(transaction, "work-a", legacy, null, []))
-      .rejects.toMatchObject({ response: { code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: [required] } });
+      .rejects.toMatchObject({ response: { code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: [REQUIRED[feature]] } });
     await expect(assertStudioLegacyPigmentArchiveRestDocumentInTransaction(transaction, "work-a", legacy, null, READERS))
       .resolves.toBeUndefined();
     expect(loadStudioCrdtDocumentInTransaction).toHaveBeenCalledTimes(2);
@@ -104,7 +106,7 @@ describe("REST 저장에서 아직 JSON에 반영되지 않은 편집 원본 보
   ])("REST 원고에 새 인쇄 안내선이나 타원 자가 있으면 구 reader를 차단한다", async (feature) => {
     vi.mocked(loadStudioCrdtDocumentInTransaction).mockResolvedValue(durable("legacy"));
     const modern = { ...legacy, pagesList: [{ ...legacy.pagesList[0], ...feature }] };
-    await expect(assertStudioLegacyPigmentArchiveRestDocumentInTransaction(transaction, "work-a", modern, legacy, READERS.slice(0, -1)))
+    await expect(assertStudioLegacyPigmentArchiveRestDocumentInTransaction(transaction, "work-a", modern, legacy, READERS.filter((reader) => reader !== "print-guide.v1")))
       .rejects.toMatchObject({ response: { code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: ["print-guide.v1"] } });
     await expect(assertStudioLegacyPigmentArchiveRestDocumentInTransaction(transaction, "work-a", modern, legacy, READERS)).resolves.toBeUndefined();
   });

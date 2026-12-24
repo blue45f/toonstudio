@@ -13,6 +13,8 @@ export interface StudioRasterImagePresentationIdentity {
   readonly src: string;
   /** Product filter/source request identity; absent for legacy source-only verifier fences. */
   readonly requestKey?: string;
+  /** 그림이 올라가 있는 무대. 편집 캔버스면 없다. `studio-raster-surface.ts`를 참고한다. */
+  readonly surface?: string | undefined;
 }
 
 export interface StudioRasterImagePresentationExpectation
@@ -52,7 +54,7 @@ const studioMountedRasterImagePresentations = new Map<
 >();
 
 function presentationIdentityKey(identity: StudioRasterImagePresentationIdentity): string {
-  return JSON.stringify([identity.elementId, identity.src, identity.requestKey ?? null]);
+  return JSON.stringify([identity.elementId, identity.src, identity.requestKey ?? null, identity.surface ?? null]);
 }
 
 function releasePresentationWaiter(waiter: StudioRasterImagePresentationWaiter): void {
@@ -78,10 +80,14 @@ export function registerStudioMountedRasterImagePresentation(
   };
 }
 
-/** Snapshot taken after the target page commit; therefore hidden and non-canonical copies vanish. */
-export function snapshotStudioMountedRasterImagePresentations(): readonly StudioRasterImagePresentationIdentity[] {
+/**
+ * Snapshot taken after the target page commit; therefore hidden and non-canonical copies vanish.
+ * 이 무대의 그림만 준다. 이름을 주지 않으면 편집 캔버스다.
+ */
+export function snapshotStudioMountedRasterImagePresentations(surface?: string): readonly StudioRasterImagePresentationIdentity[] {
   return Object.freeze(
     [...studioMountedRasterImagePresentations.values()]
+      .filter(({ identity }) => identity.surface === surface)
       .map(({ identity }) => Object.freeze({ ...identity }))
       .toSorted((left, right) => presentationIdentityKey(left).localeCompare(presentationIdentityKey(right))),
   );
@@ -132,7 +138,7 @@ export function acknowledgeStudioRasterImagePresentationDraw(
   // 레이어를 그릴 때마다 불린다. 열쇠에는 수 MB 짜리 그림 문자열이 들어가므로 기다리는 쪽이 있을 때만 만든다.
   if (studioRasterImagePresentationWaiters.size === 0) return;
   const key = presentationIdentityKey(identity);
-  const sourceOnlyKey = presentationIdentityKey({ elementId: identity.elementId, src: identity.src });
+  const sourceOnlyKey = presentationIdentityKey({ elementId: identity.elementId, src: identity.src, surface: identity.surface });
   for (const waiter of [...studioRasterImagePresentationWaiters]) {
     const acknowledgedRequest = waiter.remaining.delete(key);
     // Older explicit source-only capture callers remain supported. A source-only draw can never

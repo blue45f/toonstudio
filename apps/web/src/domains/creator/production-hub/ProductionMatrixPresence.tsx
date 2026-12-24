@@ -122,7 +122,7 @@ export function ProductionMatrixPresence({ projectId = null }: ProductionMatrixP
                   <Link
                     to={locationHref}
                     className="inline-flex min-h-11 items-center inline-flex max-w-44 items-center gap-0.5 truncate text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label={formatI18nTemplate(bt("{v0}님이 있는 {v1}로 이동", "Go to {v1}, where {v0} is"), { v0: entry.displayName, v1: locationText })}
+                    aria-label={formatI18nTemplate(bt("{v0}님이 있는 {v1}(으)로 이동", "Go to {v1}, where {v0} is"), { v0: entry.displayName, v1: locationText })}
                   >
                     <MapPin className="size-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">{locationText}</span>

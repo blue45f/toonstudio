@@ -113,6 +113,13 @@ describe("source loader가 hydration으로 전달하는 identity 경계", () => 
     expect(sourceApi.getWork).toHaveBeenCalledExactlyOnceWith(f.targetId, f.signal);
     expect(sourceApi.getShared).not.toHaveBeenCalled();
   });
+  it("리믹스는 소유자 계정에서도 공개 버전만 읽는다", async () => {
+    const f = { ...options(), workId: null, remixId: "private-work", authScopeKey: "source-owner" };
+    sourceApi.getWork.mockResolvedValue(work);
+    await expect(loadStudioDocumentSource(f)).resolves.toMatchObject({ work, shared: null, detail: null });
+    expect(sourceApi.getWork).toHaveBeenCalledExactlyOnceWith(f.targetId, f.signal, { publicPreview: true });
+    expect(sourceApi.getShared).not.toHaveBeenCalled();
+  });
   it("확인 불가나 변경된 scope가 빈 원고 hydration으로 진행하지 않는다", async () => {
     synchronize.mockResolvedValue({ status: "indeterminate", session: null });
     await expect(loadStudioDocumentSource(options())).rejects.toThrow("원고를 다시 불러와 주세요.");

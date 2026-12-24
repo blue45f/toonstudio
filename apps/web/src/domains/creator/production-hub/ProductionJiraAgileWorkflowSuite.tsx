@@ -16,6 +16,7 @@ import {
   type JiraStatusCategory,
 } from "./production-jira-agile-workflow-model";
 import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { hubText } from "./production-hub-text";
 
 const INITIAL_CAPACITIES: readonly JiraAssigneeCapacityProfile[] = [
@@ -202,7 +203,7 @@ export function ProductionJiraAgileWorkflowSuite() {
     } else {
       setAutomationLogs((prev) =>
         [
-          `[상태 변경] ${issueKey} 상태가 '${getJiraStatusLabelKo(nextStatus)}'(으)로 업데이트됐어요.`,
+          resolveJosa`[상태 변경] ${issueKey} 상태가 '${getJiraStatusLabelKo(nextStatus)}'(으)로 업데이트됐어요.`,
           ...prev,
         ].slice(0, 8),
       );

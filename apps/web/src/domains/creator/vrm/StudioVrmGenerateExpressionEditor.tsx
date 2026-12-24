@@ -109,7 +109,7 @@ function customExpressionNameIssueText(issue: StudioVrmCustomExpressionNameIssue
       return vrmGenerateStatusText(
         "studio.vrmGenerateStatus.customExpressionNameReserved",
         { name },
-        "{name}은(는) VRM 기본 표정 이름이라 쓸 수 없어요.",
+        "{name} 이름은 VRM 기본 표정이라 쓸 수 없어요.",
       );
     case "duplicate":
       return vrmGenerateStatusText(

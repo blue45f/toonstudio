@@ -28,7 +28,7 @@ interface NormalizedColor {
 
 function finiteNumber(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new RangeError(`${label}은 유한한 수여야 해요.`);
+    throw new RangeError(`${label} 값은 유한한 수여야 해요.`);
   }
   return value;
 }
@@ -36,7 +36,7 @@ function finiteNumber(value: unknown, label: string): number {
 function boundedNumber(value: unknown, maximum: number, label: string): number {
   const checked = finiteNumber(value, label);
   if (checked < 0 || checked > maximum) {
-    throw new RangeError(`${label}은 0부터 ${maximum} 사이여야 해요.`);
+    throw new RangeError(`${label} 값은 0부터 ${maximum} 사이여야 해요.`);
   }
   return checked;
 }

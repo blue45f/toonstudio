@@ -9,6 +9,7 @@ import { buildShardVitestCommands } from "./lib/studio-foundation-runner.mjs";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const TARGETS_FILE = new URL("./ci-required-vitest-targets.txt", import.meta.url);
 const GLOB_PATTERN = /[*?[\]]/u;
+const CROSS_SOURCE_AI_CONTRACT = "tests/generative-ai-request-coverage.test.ts";
 const SAFE_TARGET = /^(?:apps|deploy|packages|scripts|tests\/integration|tests\/unit\/contracts)\/[A-Za-z0-9_./*?\[\]-]+$/u;
 
 export const SHARD_NAMES = Object.freeze([
@@ -96,6 +97,8 @@ function isDirectoryTarget(target) {
 export function shardForTarget(target) {
   if (
     target.startsWith("apps/api/")
+    // 생성형 요청 정책은 서버 라우트·브라우저 CSP·모델 목록을 같이 검증한다.
+    || target === CROSS_SOURCE_AI_CONTRACT
     || target.startsWith("apps/admin-web/")
     || target === "packages/contracts/src/admin-cloud-workboard.test.ts"
     || target === "packages/contracts/src/admin-nestjs-quality.test.ts"
@@ -232,7 +235,7 @@ export function assertShardManifest(targets = REQUIRED_VITEST_TARGETS) {
     throw new Error("CI regression target manifest must stay sorted");
   }
   for (const target of targets) {
-    if (!SAFE_TARGET.test(target) || target.includes("..")) {
+    if ((target !== CROSS_SOURCE_AI_CONTRACT && !SAFE_TARGET.test(target)) || target.includes("..")) {
       throw new Error(`Unsafe CI regression target: ${target}`);
     }
   }

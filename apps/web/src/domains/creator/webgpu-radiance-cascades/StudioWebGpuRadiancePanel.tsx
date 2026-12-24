@@ -23,6 +23,8 @@ import {
 
 import { useRadianceController } from "./use-radiance-controller";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioWebGpuRadiancePanelProps {
   readonly initialScenarioId?: RadianceScenarioId;
   readonly initialCascadeLevels?: number;
@@ -352,8 +354,8 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
           <div className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
             <SliderControl id={`${sliderPrefix}-cascades`} testId="slider-cascade-levels" label={pick("캐스케이드 깊이", "Cascade Depth")} valueText={`${cascadeLevels}`} min={MIN_CASCADE_LEVELS} max={MAX_CASCADE_LEVELS} step={1} value={cascadeLevels} onChange={handleChangeCascades} />
             <SliderControl id={`${sliderPrefix}-rays`} testId="slider-base-rays" label={pick("C0 기본 광선 밀도", "C0 Base Rays")} valueText={`${baseRayCount}r`} min={MIN_BASE_RAY_COUNT} max={MAX_BASE_RAY_COUNT} step={2} value={baseRayCount} onChange={(v) => { commitScene({ ...currentInput, baseRayCount: v }, `기본 광선 밀도를 ${v}광선으로 변경했어요.`, `Updated base ray count to ${v}.`); }} />
-            <SliderControl id={`${sliderPrefix}-penumbra`} testId="slider-penumbra-softness" label={pick("반그림자 부드러움", "Penumbra Softness")} valueText={penumbraSoftness.toFixed(2)} min={0.1} max={1.0} step={0.05} value={penumbraSoftness} onChange={(v) => { commitScene({ ...currentInput, penumbraSoftness: v }, `반그림자 부드러움을 ${v.toFixed(2)}로 조정했어요.`, `Set penumbra softness to ${v.toFixed(2)}.`); }} />
-            <SliderControl id={`${sliderPrefix}-rim`} testId="slider-rim-cut" label={pick("셀 림라이트 컷", "Cel Rim Cut")} valueText={rimCutThreshold.toFixed(2)} min={0.15} max={0.9} step={0.05} value={rimCutThreshold} onChange={(v) => { commitScene({ ...currentInput, rimCutThreshold: v }, `셀 림라이트 컷 임계값을 ${v.toFixed(2)}로 변경했어요.`, `Set cel rim cut threshold to ${v.toFixed(2)}.`); }} />
+            <SliderControl id={`${sliderPrefix}-penumbra`} testId="slider-penumbra-softness" label={pick("반그림자 부드러움", "Penumbra Softness")} valueText={penumbraSoftness.toFixed(2)} min={0.1} max={1.0} step={0.05} value={penumbraSoftness} onChange={(v) => { commitScene({ ...currentInput, penumbraSoftness: v }, resolveJosa`반그림자 부드러움을 ${v.toFixed(2)}(으)로 조정했어요.`, `Set penumbra softness to ${v.toFixed(2)}.`); }} />
+            <SliderControl id={`${sliderPrefix}-rim`} testId="slider-rim-cut" label={pick("셀 림라이트 컷", "Cel Rim Cut")} valueText={rimCutThreshold.toFixed(2)} min={0.15} max={0.9} step={0.05} value={rimCutThreshold} onChange={(v) => { commitScene({ ...currentInput, rimCutThreshold: v }, resolveJosa`셀 림라이트 컷 임계값을 ${v.toFixed(2)}(으)로 변경했어요.`, `Set cel rim cut threshold to ${v.toFixed(2)}.`); }} />
             <SliderControl id={`${sliderPrefix}-bounce`} testId="slider-bounce-gi" label={pick("바운스 GI 강도", "Bounce GI Strength")} valueText={`${Math.round(bounceGiStrength * 100)}%`} min={0} max={1.5} step={0.05} value={bounceGiStrength} onChange={(v) => { commitScene({ ...currentInput, bounceGiStrength: v }, `바운스 색 번짐 강도를 ${Math.round(v * 100)}%로 조정했어요.`, `Set bounce GI strength to ${Math.round(v * 100)}%.`); }} />
           </div>
         </div>
@@ -364,8 +366,8 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
             <span>{pick("주광원 위치 · 탈-바이올렛 OKLCH 색온도 프리셋", "Key Light Position & Non-Violet OKLCH Temperature")}</span>
           </div>
           <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-            <SliderControl id={`${sliderPrefix}-lx`} testId="slider-key-light-x" label={pick("주광원 X 좌표", "Key Light X")} valueText={keyLightX.toFixed(2)} min={0.06} max={0.94} step={0.02} value={keyLightX} onChange={(v) => { commitScene({ ...currentInput, keyLightX: v }, `주광원 X 좌표를 ${v.toFixed(2)}로 이동했어요.`, `Moved key light X to ${v.toFixed(2)}.`); }} />
-            <SliderControl id={`${sliderPrefix}-ly`} testId="slider-key-light-y" label={pick("주광원 Y 좌표", "Key Light Y")} valueText={keyLightY.toFixed(2)} min={0.06} max={0.94} step={0.02} value={keyLightY} onChange={(v) => { commitScene({ ...currentInput, keyLightY: v }, `주광원 Y 좌표를 ${v.toFixed(2)}로 이동했어요.`, `Moved key light Y to ${v.toFixed(2)}.`); }} />
+            <SliderControl id={`${sliderPrefix}-lx`} testId="slider-key-light-x" label={pick("주광원 X 좌표", "Key Light X")} valueText={keyLightX.toFixed(2)} min={0.06} max={0.94} step={0.02} value={keyLightX} onChange={(v) => { commitScene({ ...currentInput, keyLightX: v }, resolveJosa`주광원 X 좌표를 ${v.toFixed(2)}(으)로 이동했어요.`, `Moved key light X to ${v.toFixed(2)}.`); }} />
+            <SliderControl id={`${sliderPrefix}-ly`} testId="slider-key-light-y" label={pick("주광원 Y 좌표", "Key Light Y")} valueText={keyLightY.toFixed(2)} min={0.06} max={0.94} step={0.02} value={keyLightY} onChange={(v) => { commitScene({ ...currentInput, keyLightY: v }, resolveJosa`주광원 Y 좌표를 ${v.toFixed(2)}(으)로 이동했어요.`, `Moved key light Y to ${v.toFixed(2)}.`); }} />
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("광원 색온도 프리셋", "Light temperature presets")}>
             {LIGHT_TEMPERATURE_PRESETS.map((preset) => (

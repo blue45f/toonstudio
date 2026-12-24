@@ -1,4 +1,5 @@
 import { api } from "@/platform/api";
+import { isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 
 import {
   SUPPORT_AI_QUICK_PROMPTS,
@@ -327,7 +328,7 @@ export async function sendSupportAiChatMessage(input: {
   readonly signal?: AbortSignal;
 }): Promise<SupportAiChatReply> {
   const sanitized = maskSensitiveSupportInput(input.message.trim());
-  if (isBrowserOffline()) {
+  if (isBrowserOffline() || !isGenerativeAiOn()) {
     return generateLocalSupportReply({
       sessionId: input.sessionId,
       message: input.message,

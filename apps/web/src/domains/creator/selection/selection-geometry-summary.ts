@@ -17,9 +17,10 @@ const round = (value: number): string =>
 /** One-line readout for the folded grid. Multi-selections report count and shared position. */
 export function studioSelectionGeometrySummary(
   metrics: StudioFigmaSelectionLayoutMetrics,
+  bt: (ko: string, en: string) => string,
 ): string {
   const position = `X ${round(metrics.x)} · Y ${round(metrics.y)}`;
-  if (metrics.elementCount > 1) return `${metrics.elementCount}개 · ${position}`;
+  if (metrics.elementCount > 1) return `${bt("{count}개", "{count} items").replace("{count}", String(metrics.elementCount))} · ${position}`;
   const size = `${round(metrics.width)}×${round(metrics.height)}`;
   // A stroke's rotation is relative ("turn it this much more"), so there is no angle to report.
   const rotation = metrics.supportsRotation && !metrics.rotationIsRelative

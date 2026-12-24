@@ -2,6 +2,7 @@
  * Wave 134 — 공정 입력 정규화, fail-closed 검증 및 Kahn 위상 정렬·순환 의존성 검출기.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   DEFAULT_MAX_HEALTHY_HOURS_PER_DAY,
   DEFAULT_SPEED_MULTIPLIER,
@@ -124,7 +125,7 @@ export function normalizeTeamMembers(
         );
     if (speedInvalid || speedMultiplier !== raw.speedMultiplier) {
       warnings.push(
-        `팀원 ${memberId}의 속도 계수(${String(raw.speedMultiplier)})를 안전 범위 ${speedMultiplier}로 보정했어요.`,
+        resolveJosa`팀원 ${memberId}의 속도 계수(${String(raw.speedMultiplier)})를 안전 범위 ${speedMultiplier}(으)로 보정했어요.`,
       );
     }
 
@@ -223,7 +224,7 @@ export function normalizeAndValidateTasks(
         code: "INELIGIBLE_STAGE_ASSIGNMENT",
         taskId,
         memberId: assignedMemberId,
-        detailKo: `팀원 ${member.nameKo}(${assignedMemberId})은(는) ${raw.stage} 공정 자격이 없어요.`,
+        detailKo: resolveJosa`팀원 ${member.nameKo}(${assignedMemberId})은(는) ${raw.stage} 공정 자격이 없어요.`,
       });
     }
 

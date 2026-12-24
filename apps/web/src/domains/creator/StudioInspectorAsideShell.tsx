@@ -8,8 +8,10 @@ import { Suspense, useRef, useState } from "react";
 import { isStudioFillLayer } from "./fill/studio-fill-layer";
 import { StudioLayerBorderEffectPanel } from "./layer/StudioLayerBorderEffectPanel";
 import { StudioLayerCompsPanel } from "./layer/StudioLayerCompsPanel";
-import { EMPTY_LAYER_EFFECTS_STACK } from "./layer/studio-layer-effects-stack";
+import { StudioLayerEffectShortcuts } from "./layer/StudioLayerEffectShortcuts";
+import { layerNotices } from "./layer/studio-layer-notices";
 import { buildPageElementsFromInstantiatedTemplate } from "./layer/studio-layer-template";
+import { colorStudioLayerRows } from "./layer/studio-layer-view-color";
 import { StudioLayerTonePanel } from "./layer/StudioLayerTonePanel";
 import { StudioReferenceCanvasCard } from "./workspace/StudioReferenceCanvasCard";
 import { CANVAS_W } from "./studio-assets";
@@ -17,10 +19,9 @@ import { containingPanel, elBounds } from "./workspace/element-geometry";
 import { elementLabel } from "./workspace/element-label";
 import { openStudioHelpCenter } from "./studio-help-center-channel";
 import { uid } from "./workspace/studio-id";
-import { normalizeStudioInspectorLayout } from "./studio-inspector-layout";
+import { normalizeStudioInspectorLayout, type StudioInspectorRoute } from "./studio-inspector-layout";
 import { useStudioInspectorDockSide } from "./inspector/inspector-dock";
-import { requestStudioInspectorFocus } from "./studio-inspector-focus";
-import type { StudioLayerEffectsStack } from "./layer/studio-layer-effects-stack";
+import { requestStudioInspectorFocus, type StudioInspectorFocusTarget } from "./studio-inspector-focus";
 import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 import { executeStudioInspectorRouteTransition } from "./inspector/inspector-tool-transition";
 import { isEffectivelyHidden } from "./layer/layers";
@@ -51,25 +52,15 @@ import {
 import { StudioMinimapViewportBox } from "./canvas/StudioMinimapViewportBox";
 import { StudioMobileSheetHandle } from "./hardware/StudioMobileSheetHandle";
 
-import {
-  collectLayerBlendModeMap,
-  resolveRestorableDeletedLayerElements,
-  snapshotDeletedLayerElements,
-  type RecentlyDeletedTrashEntry,
-} from "./layer/studio-layer-quick-maintenance";
+import { collectLayerBlendModeMap, resolveRestorableDeletedLayerElements, snapshotDeletedLayerElements, type RecentlyDeletedTrashEntry } from "./layer/studio-layer-quick-maintenance";
 import type { StudioLayerNavigatorAction } from "./layer/StudioLayerNavigator";
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { ReactNode } from "react";
 
 import { useIsMobile } from "@/shared/hooks/use-media-query";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-
-const StudioLayerEffectsStackPanel = lazyRetry(
-  () => import("./layer/StudioLayerEffectsStackPanel").then((m) => ({ default: m.StudioLayerEffectsStackPanel })),
-  "StudioLayerEffectsStackPanel",
-);
 
 export function StudioInspectorAsideShell({
   model,
@@ -80,15 +71,16 @@ export function StudioInspectorAsideShell({
   children: ReactNode;
   tabA11y: StudioInspectorTabA11y;
 }) {
+  const bt = useBilingual("studio.workPanel");
   // 도킹 방향에 따라 캔버스와 맞닿는 쪽 테두리만 남긴다(왼쪽 도킹이면 오른쪽 테두리).
   const inspectorDockSide = useStudioInspectorDockSide();
   const {
-    activeImageRasterPolicy, activateCanvasTool, advancedFillActive, applyBgPreset, applyMagicResizePreset, applyPageGrade,
+    activeImageRasterPolicy, activateCanvasTool, advancedFillActive, applyBgPreset, applyMagicResizePreset, applyPageMove, applyPageGrade,
     applyPaperTintBackground, bg, bgGrad, canvasControlsDisabled, canvasFlipH, canvasH, canvasW = CANVAS_W, canvasRotation,
     changeInspectorLayout, commit, currentPageId, currentTemplate, description, disarmAllPixelTools, drawMode,
     effScale, elements, ensureWebtoonGuidesLoaded, gridSize, groups, handleLayerNavigatorAction, hasPrintFrames,
     inspectorContentMode, inspectorDrawing, inspectorInteractionPolicy, inspectorLayout, inspectorTransientState,
-    isMobile, layerNavigatorItems, localHiddenElementIds, magicResizeStrategy, marqueeIds, masterEditMode,
+    isMobile, layerNavigatorItems, localHiddenElementIds, magicResizeStrategy, marqueeIds, masterEditMode, studioComments,
     mobileInspectorSnap, mobileSheet, onMinimapClick, onMinimapKeyDown, openFeatureTutorial, pageGrade,
     pageGradeActive, pageGradePanelOpen, panelGutter, referenceBoardItemCount, referencePanelOpen,
     onOpenReferenceCanvas, onOpenReferenceWindow, paperGrainKind, paperGrainVisible, patchEl, patchPageGrade,
@@ -103,16 +95,29 @@ export function StudioInspectorAsideShell({
     pendingSaveIntent, onContinuePendingSave, onClearWorkMetadataError, toggleLayerSolo, toggleLocalHidden,
     userGuides, visibleRightPanelOpen, webtoonGuides, webtoonTheme, withCanvasControlsGuard,
   } = model;
-  const selectedEffectsStack = selected?.type === "image"
-    ? (selected as { readonly layerEffectsStack?: StudioLayerEffectsStack }).layerEffectsStack
-    : undefined;
   const activeLayerEffectCount = selected?.type === "image"
     ? countActiveImageLayerEffects({
       borderEnabled: Boolean(selected.borderEffect?.enabled),
       halftoneEnabled: Boolean(selected.halftone && !isIdentityHalftone(selected.halftone)),
-      effectsStack: selectedEffectsStack?.effects,
     })
     : 0;
+  /** 검색, 명령, 레이어 탭의 단추가 작업 패널의 한 구역을 연다. */
+  const navigateInspector = (route: StudioInspectorRoute, focusTarget?: StudioInspectorFocusTarget): void => {
+    setRightPanelOpen(true);
+    const drawingFocusTarget = focusTarget ? isDrawingSectionFocusTarget(focusTarget) : false;
+    if (drawingFocusTarget) activateCanvasTool("draw", "pen");
+    // Command Search and other deep links can request an image-tool route while a
+    // text/frame (or no) layer is selected. Preserve that explicit intent so the
+    // recovery surface mounts instead of advertising a route that appears to do nothing.
+    if (route.primary === "properties" && route.image !== undefined) {
+      if (inspectorDrawing) activateCanvasTool("select");
+      if (!selectedSupportsImageInspectorTabs) setUnselectedImageToolsVisible(true);
+    }
+    changeInspectorLayout(normalizeStudioInspectorLayout({ ...inspectorLayout, ...route }));
+    if (focusTarget && (drawingFocusTarget || focusTarget.startsWith("canvas.") || inspectorContentMode === "selection")) {
+      globalThis.requestAnimationFrame?.(() => requestStudioInspectorFocus(focusTarget));
+    }
+  };
   const layerCompCount = model.layerComps?.length ?? 0;
   const deletedCacheRef = useRef<Map<string, El>>(new Map());
   const layerBlendModeById = collectLayerBlendModeMap(elements);
@@ -124,7 +129,7 @@ export function StudioInspectorAsideShell({
     const restored = resolveRestorableDeletedLayerElements(deletedCacheRef.current, elements, entry);
     if (restored.length > 0 && commit([...elements, ...restored])) {
       restored.forEach((el) => deletedCacheRef.current.delete(el.id));
-      model.announceDrawingShortcut(`${restored.length}개 레이어를 휴지통에서 복구했어요`);
+      model.announceDrawingShortcut(layerNotices.restored(restored.length));
       return;
     }
     if (restored.length === 0) handleLayerNavigatorAction({ type: "create-group", seedIds: [], name: entry.label, activateForDrawing: true });
@@ -161,7 +166,7 @@ export function StudioInspectorAsideShell({
     <StudioDetachablePanelSlot
       detached={desktopDetached && visibleRightPanelOpen}
       surfaceId="inspector"
-      label="작업 패널"
+      label={bt("작업 패널", "Work panel")}
       defaultLayout={DEFAULT_STUDIO_INSPECTOR_FLOATING_LAYOUT}
       minWidth={400}
       minHeight={520}
@@ -182,7 +187,7 @@ export function StudioInspectorAsideShell({
           data-studio-mobile-sheet={isMobile && mobileSheet === "props" ? "true" : undefined}
           data-studio-sheet-snap={isMobile ? mobileInspectorSnap : undefined}
           data-popup-kind={isMobile && mobileSheet === "props" ? "sheet" : undefined}
-          aria-label="작업 패널"
+          aria-label={bt("작업 패널", "Work panel")}
           tabIndex={-1}
           inert={isMobile && mobileSheet !== "props" ? true : undefined}
           className={cn(
@@ -241,60 +246,30 @@ export function StudioInspectorAsideShell({
                     data-inspector-control-id="shell.detach"
                     onClick={() => setInspectorDetached(!detached)}
                     aria-label={detached
-                      ? "작업 패널을 오른쪽 패널에 붙이기"
-                      : "작업 패널을 창으로 분리"}
+                      ? bt("작업 패널을 오른쪽 패널에 붙이기", "Dock the work panel on the right")
+                      : bt("작업 패널을 창으로 분리", "Open the work panel in its own window")}
                     aria-pressed={desktopDetached}
                     className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    title={detached ? "오른쪽 패널에 붙이기" : "자유 배치 창으로 분리"}
+                    title={detached ? bt("오른쪽 패널에 붙이기", "Dock on the right") : bt("자유 배치 창으로 분리", "Open in its own window")}
                   >
                     {detached ? <PanelRight size={14} aria-hidden /> : <Move size={14} aria-hidden />}
-                    {detached ? "붙이기" : "분리"}
+                    {detached ? bt("붙이기", "Dock") : bt("분리", "Undock")}
                   </button>
                   <button
                     type="button"
                     data-inspector-priority="chrome"
                     data-inspector-control-id="shell.collapse"
                     onClick={() => setRightPanelOpen(false)}
-                    aria-label="작업 패널 접기"
+                    aria-label={bt("작업 패널 접기", "Collapse the work panel")}
                     className="inline-flex min-h-11 min-w-11 items-center gap-0.5 rounded-lg px-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    title="작업 패널 접기"
+                    title={bt("작업 패널 접기", "Collapse the work panel")}
                   >
-                    접기 <ChevronRight size={14} aria-hidden />
+                    {bt("접기", "Collapse")} <ChevronRight size={14} aria-hidden />
                   </button>
                 </div>
               )
             }
-            onNavigateInspector={(route, focusTarget) => {
-              setRightPanelOpen(true);
-              const drawingFocusTarget = focusTarget
-                ? isDrawingSectionFocusTarget(focusTarget)
-                : false;
-              if (drawingFocusTarget) activateCanvasTool("draw", "pen");
-              // Command Search and other deep links can request an image-tool route while a
-              // text/frame (or no) layer is selected. Preserve that explicit intent so the
-              // recovery surface mounts instead of advertising a route that appears to do nothing.
-              const imageRouteRequested =
-                route.primary === "properties" && route.image !== undefined;
-              if (imageRouteRequested) {
-                if (inspectorDrawing) activateCanvasTool("select");
-                if (!selectedSupportsImageInspectorTabs) {
-                  setUnselectedImageToolsVisible(true);
-                }
-              }
-              changeInspectorLayout(
-                normalizeStudioInspectorLayout({ ...inspectorLayout, ...route }),
-              );
-              const focusTargetAvailable = focusTarget && (
-                drawingFocusTarget
-                || focusTarget.startsWith("canvas.")
-                || inspectorContentMode === "selection"
-              );
-              if (focusTargetAvailable) {
-                globalThis.requestAnimationFrame?.(() => {
-                  requestStudioInspectorFocus(focusTarget);
-                });
-              }
-            }}
+            onNavigateInspector={navigateInspector}
             onOpenTutorial={(tutorialId) => openFeatureTutorial(tutorialId)}
             onExpandPalette={(paletteId) => {
               setRightPanelOpen(true);
@@ -361,7 +336,7 @@ export function StudioInspectorAsideShell({
               <StudioMobileSheetHandle
                 active={mobileSheet === "props"}
                 kind="props"
-                label="작업 패널"
+                label={bt("작업 패널", "Work panel")}
                 onDismiss={() => setMobileSheet(null)}
                 onSnapChange={setMobileInspectorSnap}
                 sheetRef={propsSheetRef}
@@ -443,6 +418,8 @@ export function StudioInspectorAsideShell({
             )}
             onApplyBackgroundPreset={withCanvasControlsGuard(applyBgPreset)}
             onApplyMagicResizePreset={withCanvasControlsGuard(applyMagicResizePreset)}
+            elements={elements} groups={groups} selectedIds={marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : []} pageId={currentPageId} comments={studioComments.threads}
+            onApplyMove={(plan) => (canvasControlsDisabled ? null : applyPageMove(plan))}
             onBackgroundChange={withCanvasControlsGuard(setBg)}
             onCanvasHeightDelta={withCanvasControlsGuard((delta: number) =>
               setCanvasH((height) => height + delta)
@@ -511,7 +488,7 @@ export function StudioInspectorAsideShell({
             // 선택되지 않은 탭이 패널을 하나 더 가리키게 된다.
             role={layersSplitWithProperties ? "region" : "tabpanel"}
             aria-labelledby={layersSplitWithProperties ? undefined : tabA11y.primary.layers.tabId}
-            aria-label={layersSplitWithProperties ? "레이어" : undefined}
+            aria-label={layersSplitWithProperties ? bt("레이어", "Layers") : undefined}
             data-studio-inspector-layers-split={layersSplitWithProperties ? "true" : undefined}
             hidden={!layersPaneMounted}
             className={cn(
@@ -571,7 +548,7 @@ export function StudioInspectorAsideShell({
                 </div>
                 {/* 목록 위에 두면 잠긴 레이어를 고를 때마다 누른 행이 아래로 밀린다. */}
                 {inspectorLayout.primary === "layers" ? <StudioInspectorDisabledReasons reasons={rightPanelDisabledReasons} /> : null}
-                {/* 비파괴 경계·톤·효과 스택 — 접힌 <details> 요약에 활성 카운트 배지 노출 */}
+                {/* 경계 효과와 톤 — 접힌 <details> 요약에 활성 카운트 배지 노출 */}
                 {selected?.type === "image" ? (
                   <details
                     data-studio-inspector-collapsible="layer-effects"
@@ -583,12 +560,12 @@ export function StudioInspectorAsideShell({
                       data-inspector-control-id="layers.effects-disclosure"
                       className="sticky top-0 z-[5] flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg bg-panel px-2.5 py-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
-                      <span>레이어 효과 · 톤</span>
+                      <span>{bt("레이어 효과 · 톤", "Layer effects · tone")}</span>
                       <span
                         data-studio-collapsed-badge="layer-effects"
                         className="rounded-[6px] border border-line bg-raised px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2"
                       >
-                        {formatInspectorCollapsedActiveBadge(activeLayerEffectCount)}
+                        {formatInspectorCollapsedActiveBadge(activeLayerEffectCount, { unitLabel: bt("활성", "Active"), emptyLabel: bt("꺼짐", "Off") })}
                       </span>
                     </summary>
                     <div className="flex flex-col gap-2 p-2 pt-1">
@@ -602,20 +579,7 @@ export function StudioInspectorAsideShell({
                         disabled={inspectorInteractionPolicy.global.disabled}
                         onChange={(next) => patchEl(selected.id, { halftone: next } as Partial<El>)}
                       />
-                      {!inspectorInteractionPolicy.global.disabled ? (
-                        <Suspense fallback={null}>
-                          <StudioLayerEffectsStackPanel
-                            stack={selectedEffectsStack ?? EMPTY_LAYER_EFFECTS_STACK}
-                            blendMode={selected.blendMode ?? "source-over"}
-                            onCommitBlendMode={(mode) =>
-                              patchEl(selected.id, { blendMode: mode } as Partial<El>)
-                            }
-                            onChange={(nextStack) =>
-                              patchEl(selected.id, { layerEffectsStack: nextStack } as Partial<El>)
-                            }
-                          />
-                        </Suspense>
-                      ) : null}
+                      <StudioLayerEffectShortcuts onOpen={(target) => navigateInspector({ primary: "properties", image: "quick" }, target)} />
                     </div>
                   </details>
                 ) : null}
@@ -630,12 +594,12 @@ export function StudioInspectorAsideShell({
                     data-inspector-control-id="layers.comps-disclosure"
                     className="sticky top-0 z-[5] flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg bg-panel px-2.5 py-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    <span>레이어 콤프 · 템플릿</span>
+                    <span>{bt("레이어 콤프 · 템플릿", "Layer views · templates")}</span>
                     <span
                       data-studio-collapsed-badge="layer-comps"
                       className="rounded-[6px] border border-line bg-raised px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2"
                     >
-                      {formatInspectorCollapsedActiveBadge(layerCompCount, { unitLabel: "저장", emptyLabel: "0개" })}
+                      {formatInspectorCollapsedActiveBadge(layerCompCount, { unitLabel: bt("저장", "Saved"), emptyLabel: bt("0개", "0") })}
                     </span>
                   </summary>
                   <div className="p-2 pt-1">
@@ -654,11 +618,14 @@ export function StudioInspectorAsideShell({
                         groupId: element.groupId,
                       }))}
                       onApplyComp={model.onApplyLayerComp}
+                      lineArt={{ elements, groups, width: canvasW, height: canvasH, theme: webtoonTheme, selectedIds: marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : [], localHiddenIds: localHiddenElementIds, settleStrokes: () => handleLayerNavigatorAction({ type: "settle-strokes" }) }}
                       onBatchExportPlan={(plan) => void model.onBatchExportLayerComps?.(plan)}
                       onApplyLayerTemplate={(inst, tpl) => {
                         setSharedDocumentNotice(null);
                         const nextEls = buildPageElementsFromInstantiatedTemplate(inst, { width: canvasW, height: canvasH });
                         commit([...elements, ...nextEls], { groups: [...groups, ...inst.groups] });
+                        // «파란선 러프»처럼 파란선으로 정한 레이어는 화면에서 파랗게 보인다.
+                        colorStudioLayerRows(inst.layers.filter(({ expressionColor }) => expressionColor?.layerColorTint.enabled).map(({ id }) => id), true, nextEls);
                         model.announceDrawingShortcut(`${tpl.name} (${inst.layers.length})`);
                       }}
                     />
@@ -679,12 +646,12 @@ export function StudioInspectorAsideShell({
             }
             className="rounded-xl border border-line bg-panel/40 p-3"
           >
-            <p className="sticky top-0 z-[5] mb-2 border-b border-line/60 bg-panel py-1 text-xs font-semibold text-fg-2">미니맵 / 네비게이터</p>
+            <p className="sticky top-0 z-[5] mb-2 border-b border-line/60 bg-panel py-1 text-xs font-semibold text-fg-2">{bt("미니맵 / 네비게이터", "Minimap / navigator")}</p>
             <div className="flex justify-center bg-canvas/30 rounded-xl p-2 border border-line/50">
               <div
                 role="button"
                 tabIndex={0}
-                aria-label="미니맵: 클릭하거나 끌어서 캔버스 이동, 방향키로 스크롤"
+                aria-label={bt("미니맵: 클릭하거나 끌어서 캔버스 이동, 방향키로 스크롤", "Minimap: click or drag to move the canvas, arrow keys to scroll")}
                 onClick={onMinimapClick}
                 // Figma/Procreate식 드래그 스크럽: 포인터를 잡은 채 끌면 뷰포트가 연속으로 따라온다.
                 onPointerDown={(e) => {

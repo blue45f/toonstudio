@@ -1,12 +1,10 @@
-/**
- * Rights BOM 상업 라이선스 점검 및 소재 관리 UI 섹션.
- */
+/** 납품 목록에 적을 소재와 사용 조건. 작가가 적은 것만 다루고, 원고에서 찾아오지 않는다. */
 
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -27,9 +25,9 @@ const LICENSE_STATUS_LABELS: Readonly<
 > = Object.freeze({
   "commercial-allowed": Object.freeze({ ko: "상업 허용", en: "Commercial allowed" }),
   "commercial-attribution": Object.freeze({ ko: "상업 + 출처 필수", en: "Commercial + attribution" }),
-  "non-commercial": Object.freeze({ ko: "비상업 전용 (차단)", en: "Non-commercial (blocked)" }),
-  restricted: Object.freeze({ ko: "제한 / 미승인 (차단)", en: "Restricted (blocked)" }),
-  unknown: Object.freeze({ ko: "미확인 (차단)", en: "Unknown (blocked)" }),
+  "non-commercial": Object.freeze({ ko: "비상업 전용 (넣을 수 없음)", en: "Non-commercial (not allowed)" }),
+  restricted: Object.freeze({ ko: "사용 제한 (넣을 수 없음)", en: "Restricted (not allowed)" }),
+  unknown: Object.freeze({ ko: "아직 모름", en: "Not checked yet" }),
 });
 
 export interface DeliveryRightsBomSectionProps {
@@ -39,6 +37,7 @@ export interface DeliveryRightsBomSectionProps {
   readonly onAddAsset: (asset: DeliveryRightsBomAsset) => void;
   readonly onRemoveAsset: (assetId: string) => void;
   readonly onUpdateLicenseStatus: (assetId: string, nextStatus: DeliveryBomLicenseStatus) => void;
+  readonly onUpdateLicenseCode: (assetId: string, licenseCode: string) => void;
   readonly onUpdateAttribution: (assetId: string, attributionText: string) => void;
 }
 
@@ -49,14 +48,15 @@ export function DeliveryRightsBomSection({
   onAddAsset,
   onRemoveAsset,
   onUpdateLicenseStatus,
+  onUpdateLicenseCode,
   onUpdateAttribution,
 }: DeliveryRightsBomSectionProps) {
   const bt = useBilingual("StudioEpisodeDeliveryPackPanel");
   const [newAssetName, setNewAssetName] = useState<string>("");
   const [newAssetCategory, setNewAssetCategory] = useState<DeliveryBomAssetCategory>("font");
-  const [newAssetStatus, setNewAssetStatus] = useState<DeliveryBomLicenseStatus>("commercial-allowed");
-  const [newAssetCode, setNewAssetCode] = useState<string>("OFL-1.1");
-  const [newAssetCreator, setNewAssetCreator] = useState<string>("");
+  // 사용 조건은 작가가 고르기 전까지 정해 두지 않는다. 적지 않은 사용권이 목록에 들어가면 안 된다.
+  const [newAssetStatus, setNewAssetStatus] = useState<DeliveryBomLicenseStatus>("unknown");
+  const [newAssetCode, setNewAssetCode] = useState<string>("");
   const [newAssetAttribution, setNewAssetAttribution] = useState<string>("");
   const [nextSeq, setNextSeq] = useState<number>(1);
 
@@ -69,13 +69,14 @@ export function DeliveryRightsBomSection({
       category: newAssetCategory,
       licenseStatus: newAssetStatus,
       licenseCode: newAssetCode.trim(),
-      creatorOrVendor: newAssetCreator.trim() || bt("직접 등록", "Self-declared"),
+      creatorOrVendor: "",
       requiresAttribution: newAssetStatus === "commercial-attribution",
       attributionText: newAssetAttribution.trim() || null,
     });
     setNextSeq((prev) => prev + 1);
     setNewAssetName("");
-    setNewAssetCreator("");
+    setNewAssetStatus("unknown");
+    setNewAssetCode("");
     setNewAssetAttribution("");
   };
 
@@ -84,23 +85,20 @@ export function DeliveryRightsBomSection({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-fg">
-            {bt(
-              "Rights BOM 상업 라이선스 검증 (폰트·브러시·3D 배경·효과)",
-              "Rights BOM Commercial License Gate",
-            )}
+            {bt("쓴 소재 적기", "Materials you used")}
           </h3>
           <p className="mt-0.5 text-xs text-fg-3">
             {bt(
-              "비상업 전용(non-commercial), 제한(restricted), 미확인(unknown) 소재나 출처 표기가 빠진 소재가 있으면 납품 내보내기를 바로 막아요.",
-              "Export is blocked fail-closed whenever non-commercial, restricted, unknown, or attribution-missing assets exist.",
+              "여기에 적은 소재만 살펴봐요. 상업 이용이 안 되거나, 사용권이나 출처를 적지 않은 소재가 있으면 목록을 받을 수 없어요. 원고에 놓은 그림의 사용권은 편집기의 «파일 → 소재 권리 감사»에서 모아 볼 수 있어요.",
+              "Only the materials listed here are checked. The list stays unavailable while any of them is not cleared for commercial use, or has no license or credit. To review the images placed in your pages, open File → Asset rights audit in the editor.",
             )}
           </p>
         </div>
         <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-fg-2">
-          {bt(
-            `총 ${rightsReport.totalAssetCount}건 · 통과 ${rightsReport.clearedAssetCount}건 · 차단 ${rightsReport.blockedAssetCount}건`,
-            `${rightsReport.totalAssetCount} assets · ${rightsReport.clearedAssetCount} cleared · ${rightsReport.blockedAssetCount} blocked`,
-          )}
+          {formatI18nTemplate(bt("적은 소재 {total}개 · 고칠 것 {blocked}개", "{total} listed · {blocked} to fix"), {
+            total: rightsReport.totalAssetCount,
+            blocked: rightsReport.blockedAssetCount,
+          })}
         </span>
       </div>
 
@@ -142,7 +140,7 @@ export function DeliveryRightsBomSection({
           aria-label={bt("라이선스 코드", "License code")}
           value={newAssetCode}
           onChange={(event) => setNewAssetCode(event.target.value)}
-          placeholder="OFL-1.1 / CC-BY-4.0"
+          placeholder={bt("예: OFL-1.1, 구매 영수증 번호", "e.g. OFL-1.1, receipt number")}
           className={INPUT_CLASS}
         />
         <input
@@ -156,6 +154,7 @@ export function DeliveryRightsBomSection({
         <button
           type="button"
           data-testid="delivery-bom-add-asset"
+          disabled={!newAssetName.trim()}
           onClick={handleAdd}
           className={buttonClass({
             variant: "outline",
@@ -168,7 +167,7 @@ export function DeliveryRightsBomSection({
       </div>
 
       {assets.length > 0 ? (
-        <ul className="mt-3 space-y-2" aria-label={bt("점검 대상 Rights BOM 목록", "Rights BOM asset list")}>
+        <ul className="mt-3 space-y-2" aria-label={bt("적은 소재 목록", "Listed materials")}>
           {assets.map((asset) => {
             const isCustom = customAssetIds.has(asset.id);
             const assetBlocker = rightsReport.blockers.find((item) => item.assetId === asset.id);
@@ -190,15 +189,14 @@ export function DeliveryRightsBomSection({
                       )}
                     </span>
                     <strong className="text-sm font-bold text-fg">{asset.name}</strong>
-                    <code className="text-xs text-fg-3">{asset.licenseCode || "—"}</code>
                   </div>
                   {assetBlocker ? (
-                    <p className="mt-1 text-xs font-semibold text-bad">{assetBlocker.messageKo}</p>
+                    <p className="mt-1 text-xs font-semibold text-bad">{bt(assetBlocker.messageKo, assetBlocker.messageEn)}</p>
                   ) : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <select
-                    aria-label={bt(`${asset.name} 라이선스 상태`, `${asset.name} license status`)}
+                    aria-label={formatI18nTemplate(bt("{name} 라이선스 상태", "{name} license status"), { name: asset.name })}
                     value={asset.licenseStatus}
                     onChange={(event) =>
                       onUpdateLicenseStatus(asset.id, event.target.value as DeliveryBomLicenseStatus)
@@ -211,10 +209,18 @@ export function DeliveryRightsBomSection({
                       </option>
                     ))}
                   </select>
+                  <input
+                    type="text"
+                    aria-label={formatI18nTemplate(bt("{name} 라이선스 코드", "{name} license code"), { name: asset.name })}
+                    value={asset.licenseCode}
+                    placeholder={bt("사용권 이름", "License name")}
+                    onChange={(event) => onUpdateLicenseCode(asset.id, event.target.value)}
+                    className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  />
                   {asset.requiresAttribution || asset.licenseStatus === "commercial-attribution" ? (
                     <input
                       type="text"
-                      aria-label={bt(`${asset.name} 출처 표기`, `${asset.name} attribution`)}
+                      aria-label={formatI18nTemplate(bt("{name} 출처 표기", "{name} attribution"), { name: asset.name })}
                       value={asset.attributionText ?? ""}
                       placeholder={bt("필수 출처 문구 입력", "Enter attribution")}
                       onChange={(event) => onUpdateAttribution(asset.id, event.target.value)}
@@ -224,7 +230,7 @@ export function DeliveryRightsBomSection({
                   {isCustom ? (
                     <button
                       type="button"
-                      aria-label={bt(`${asset.name} 제거`, `Remove ${asset.name}`)}
+                      aria-label={formatI18nTemplate(bt("{name} 제거", "Remove {name}"), { name: asset.name })}
                       onClick={() => onRemoveAsset(asset.id)}
                       className={buttonClass({
                         variant: "quiet",
@@ -243,8 +249,8 @@ export function DeliveryRightsBomSection({
       ) : (
         <p className="mt-3 text-xs text-fg-3">
           {bt(
-            "등록된 외부 제3자 소재가 없어요. 폰트·브러시·3D 배경·효과를 사용했다면 위에서 등록해 증명서에 반영하세요.",
-            "No external assets registered yet. Add fonts, brushes, 3D backgrounds, or effects above to include them in the certificate.",
+            "아직 적은 소재가 없어요. 폰트, 브러시, 3D 배경, 효과를 썼다면 위에 적어 주세요.",
+            "Nothing listed yet. Add any fonts, brushes, 3D backgrounds or effects you used above.",
           )}
         </p>
       )}

@@ -1,4 +1,5 @@
 import { AppApiError } from "@/platform/api-error";
+import { assertGenerativeAiOn, generativeAiOffMessage, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { bindStudioMediaOriginal } from "../media-provenance/studio-media-provenance";
@@ -38,7 +39,7 @@ export function createMotionProductionManager(options: {
   const assertCurrent = () => { if (!current()) throw new DOMException("Aborted", "AbortError"); };
   const now = () => new Date().toISOString();
   const readJobs = async () => { const jobs = await repository.list(options.scope); emit({ ready: true, jobs }); return jobs; };
-  const message = (cause: unknown) => cause instanceof Error && cause.name === "AbortError"
+  const message = (cause: unknown) => isGenerativeAiOffError(cause) ? generativeAiOffMessage() : cause instanceof Error && cause.name === "AbortError"
     ? "기다림을 중단했어요. 공급자의 생성 작업은 취소되지 않습니다."
     : "작업을 확인하지 못했어요. 접수된 요청은 다시 보내지 않습니다. 저장 기록과 공급자 작업 ID를 확인해 주세요.";
   const begin = () => { if (!current() || snapshot.busy) return false; emit({ busy: true, error: "" }); return true; };
@@ -64,6 +65,7 @@ export function createMotionProductionManager(options: {
       const submission: { prepared: MotionJob | null; received: MotionJob | null; sent: boolean; checkingWorkflow: boolean } = { prepared: null, received: null, sent: false, checkingWorkflow: false };
       try {
         input.signal?.throwIfAborted();
+        assertGenerativeAiOn();
         if (!input.costConfirmed) throw new Error("생성 비용 확인이 필요해요.");
         const definition = motionOperation(input.operation);
         if (definition.result === "data") throw new Error("입력 확인 작업은 생성 접수와 구분해 주세요.");
@@ -92,6 +94,7 @@ export function createMotionProductionManager(options: {
           assertCurrent();
           // 전송 직전까지만 중지한다. 이미 접수된 요청의 응답과 ID는 계속 저장한다.
           input.signal?.throwIfAborted();
+          assertGenerativeAiOn();
           submission.sent = true;
           const response = await (options.submit ?? submitMotionRequest)(job.operation, payload, options.apiKey, AbortSignal.timeout(60_000), true);
           if (response.kind === "data" || response.kind !== job.kind) throw new Error("생성 작업 접수 형식이 달라요.");
@@ -104,7 +107,7 @@ export function createMotionProductionManager(options: {
           await readJobs();
         });
       } catch (cause) {
-        const definitivelyRejected = !submission.sent || (cause instanceof AppApiError && cause.code !== "MOTION_SUBMISSION_UNKNOWN" && cause.status !== null && [400, 401, 403, 404, 413, 422, 429].includes(cause.status));
+        const definitivelyRejected = !submission.sent || isGenerativeAiOffError(cause) || (cause instanceof AppApiError && cause.code !== "MOTION_SUBMISSION_UNKNOWN" && cause.status !== null && [400, 401, 403, 404, 413, 422, 429].includes(cause.status));
         let persistenceFailed = false;
         if (submission.prepared && !submission.received && definitivelyRejected) {
           try { await repository.upsert(options.scope, { ...submission.prepared, state: "rejected", updatedAt: now() }); }
@@ -114,7 +117,7 @@ export function createMotionProductionManager(options: {
         const pending = submission.received;
         emit({ ...(persistenceFailed ? { ready: false } : {}), error: pending?.providerId
           ? "접수 ID " + pending.providerId + "를 받았지만 저장을 끝내지 못했어요. 현재 탭을 닫지 말고 작업 기록을 다시 읽어 주세요."
-          : submission.checkingWorkflow
+          : submission.checkingWorkflow && !isGenerativeAiOffError(cause)
             ? "흐름 연결을 확인하지 못해 생성 요청을 보내지 않았어요. 흐름을 저장하고 원본을 확인한 뒤 다시 준비해 주세요."
             : input.operation === "vibe-mv" && cause instanceof AppApiError && cause.status === 400 && cause.code === "MOTION_AUDIO_VERIFICATION_FAILED"
               ? MOTION_AUDIO_VERIFICATION_ERROR : message(cause) });

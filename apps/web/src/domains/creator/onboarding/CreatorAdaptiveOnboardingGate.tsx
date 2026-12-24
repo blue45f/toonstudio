@@ -53,7 +53,7 @@ import { useCreatorRoleWorkspace } from "@/shared/lib/use-creator-role-workspace
 import { CreatorOnboardingPreviewSettings } from "./CreatorOnboardingPreviewSettings";
 
 import { PictureTile } from "@/shared/components/scene/PictureTile";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("CreatorAdaptiveOnboardingGate", ko, en);
@@ -841,7 +841,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 {localized(locale, "전체 도구는 항상 ‘모든 도구’와 검색에서 접근할 수 있어요. 개인화는 기능을 숨기거나 권한을 변경하지 않아요.", "All tools remain available through All Tools and search. Personalization never removes capabilities or changes permissions.")}
               </p>
               <p className="mt-3 rounded-xl border border-accent/30 bg-accent-soft/40 px-3 py-2 text-xs font-bold leading-5 text-fg">
-                {localized(locale, `완료하면 바로 “${completionAction.labelKo}”(으)로 이동해요.`, `When you finish, you will go straight to “${completionAction.labelEn}”.`)}
+                {localized(locale, resolveJosa`완료하면 바로 “${completionAction.labelKo}”(으)로 이동해요.`, `When you finish, you will go straight to “${completionAction.labelEn}”.`)}
               </p>
               <AiNextStepCopilotBar
                 className="mt-3"

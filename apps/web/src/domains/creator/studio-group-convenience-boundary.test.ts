@@ -382,8 +382,8 @@ describe("Studio PPT-style group convenience boundary", () => {
     );
     expect(STUDIO_GROUP_SELECTION_OVERLAY_NAME).toBe("studio-group-selection-overlay");
     expect(selectionDecorationsSource).toContain('name="studio-group-selection-badge"');
-    expect(selectionDecorationsSource).toContain('? "잠금"');
-    expect(selectionDecorationsSource).toContain('? "일부 잠금"');
+    expect(selectionDecorationsSource).toContain('? translateBilingualPair("studio.selectionBadge", "잠금", "Locked")');
+    expect(selectionDecorationsSource).toContain('? translateBilingualPair("studio.selectionBadge", "일부 잠금", "Partly locked")');
     expect(selectionDecorationsSource).toContain(
       'stroke={constrained ? "#b45309" : "#c2410c"}',
     );
@@ -496,7 +496,8 @@ describe("Studio PPT-style group convenience boundary", () => {
     expect(actionSource).toContain('case "ungroup-selection"');
     expect(actionSource).toContain("ungroupSelectedElements()");
     expect(actionSource).toContain("seedIds.some((id) => elementById.get(id)?.groupId !== undefined)");
-    expect(actionSource).toContain("먼저 그룹을 해제한 뒤 새 그룹");
+    // 안내 글은 화면 언어로 보여 주려고 한곳에 모았다.
+    expect(actionSource).toContain("layerNotices.groupInSelection()");
     expect(actionSource).toContain("selectionShapeForIds(seedIds)");
   });
 

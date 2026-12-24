@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { aggregateStudioAnalytics } from "./analytics";
-import { planStudioAutomationRecipe } from "./automation-recipe";
-import { auditStudioPresentation } from "../workspace/presentation-layout";
 import { matchesStudioProjectStorageEvent } from "./project-storage-event";
 import { planStudioStoryboard } from "../planning/storyboard-planner";
+import { defaultStudioTemplateValues, studioTemplateById } from "./template-catalog";
 import { planStudioTemplateApplication } from "./template-system";
-import { buildStudioMotionSchedule, planStudioVoiceRegeneration } from "../timeline/voice-motion";
-import { planStudioWebtoon3dRender } from "../scene-3d/webtoon-3d-render";
-import { analyzeStudioWebtoonQuality } from "../workspace/webtoon-quality";
 import {
   createDefaultStudioProjectFeatureSuite,
   ensureStudioProjectFeatureSuite,
@@ -30,34 +25,42 @@ class MemoryStorage {
 }
 
 describe("Studio project feature suite store", () => {
-  it("creates one valid, executable state for all connected feature models", () => {
+  it("starts with an editable panel plan and no chosen template", () => {
     const state = createDefaultStudioProjectFeatureSuite(
       "project-alpha",
       "2026-09-11T03:00:00.000Z",
     );
 
     expect(planStudioStoryboard(state.storyBeats).shots).toHaveLength(3);
-    expect(analyzeStudioWebtoonQuality(state.quality).score).toBeGreaterThan(0);
-    expect(planStudioWebtoon3dRender(state.render3d.scene, state.render3d.request).status).toBe("ready");
-    expect(planStudioVoiceRegeneration({
-      profiles: state.voiceMotion.profiles,
-      lines: state.voiceMotion.lines,
-      existingSegments: state.voiceMotion.segments,
-      commercialUse: true,
-      now: "2026-09-11T03:00:00.000Z",
-    }).status).toBe("ready");
-    expect(buildStudioMotionSchedule(state.voiceMotion.cues).at(-1)?.endMs).toBeGreaterThan(0);
-    expect(planStudioTemplateApplication(state.design.template, state.design.values).status).toBe("ready");
-    expect(auditStudioPresentation(state.design.slides).status).toBe("ready");
-    expect(aggregateStudioAnalytics(state.analyticsEvents).episodes).toHaveLength(1);
+    expect(state.design).toEqual({ template: null, values: {} });
+  });
 
-    const automation = planStudioAutomationRecipe(
-      state.automation.recipe,
-      state.automation.recipe.steps.map((step) => step.commandId),
-      state.automation.context,
-    );
-    expect(automation.status).toBe("confirmation");
-    expect(automation.confirmationStepIds).toEqual(["step:publish"]);
+  it("작품 자료가 아닌 예시 말풍선·3D 방·독자 기록은 만들지도 이어 두지도 않는다", () => {
+    const storage = new MemoryStorage();
+    const key = studioProjectFeatureSuiteStorageKey("project-alpha");
+    const fields = ["design", "projectId", "schemaVersion", "storyBeats", "updatedAt"];
+    ensureStudioProjectFeatureSuite(storage, "project-alpha");
+    expect(Object.keys(JSON.parse(storage.getItem(key)!)).sort()).toEqual(fields);
+
+    // 예전 화면은 처음 열 때 예시를 기기에 저장해 두었다.
+    storage.setItem(key, JSON.stringify({
+      ...createDefaultStudioProjectFeatureSuite("project-alpha"),
+      quality: { cuts: [], balloons: [{ id: "balloon:1", text: "이제 정말 시작해야 해." }], viewport: {} },
+      analyticsEvents: [{ id: "analytics:revenue:1", type: "revenue", amountMinor: 350_000 }],
+    }));
+    updateStudioProjectFeatureSuite(storage, "project-alpha", (current) => current);
+    expect(Object.keys(JSON.parse(storage.getItem(key)!)).sort()).toEqual(fields);
+  });
+
+  it("keeps the template a creator chose", () => {
+    const storage = new MemoryStorage();
+    const template = studioTemplateById("webtoon-four-panel")!;
+    updateStudioProjectFeatureSuite(storage, "project-alpha", (current) => ({
+      ...current,
+      design: { template: template.definition, values: defaultStudioTemplateValues(template) },
+    }));
+    const saved = readStudioProjectFeatureSuite(storage, "project-alpha")!.design;
+    expect(planStudioTemplateApplication(saved.template!, saved.values).status).toBe("ready");
   });
 
   it("persists project-isolated updates through one storage authority", () => {

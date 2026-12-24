@@ -120,7 +120,7 @@ export function useCanvasViewportHandlersSlice({
   } = layerAndSceneInsertionSlice;
   const {
     yieldQuickStart, dismissQuickStart, openQuickComicWizard, openQuickStartMenu, startFromExample,
-    removeSelected, mergeSelectedBubbles, duplicateSelected, alignSelected, flipSelected
+    removeSelected, mergeSelectedBubbles, mergeSelectedCuts, duplicateSelected, alignSelected, flipSelected
   } = authoringHistorySlice;
   const {
     fitCanvasToViewport, fitCanvasToWidth, zoomToSelection, resetView, rotateCanvasView, setActualPixelView,
@@ -181,7 +181,7 @@ export function useCanvasViewportHandlersSlice({
       captureTimelineKeyframe, clearAdvancedFillTapGesture, clearAutosave, clearCanvasSelection, commitAppSettings, commitCoalesced, commitEditText,
       commitPages, commitDrawingPracticeView: drawingPractice.commitView, dismissQuickStart, yieldQuickStart, downloadAutosaveBackup,
       duplicateSelected, enterCanvasOnlyMode, executeGenerateTranslations, groupSelectedElements, ungroupSelectedElements,
-      toggleSelectedElementsLocked, reorderSelectedElements, mergeSelectedBubbles, handleTutorialTry, openBrushCatalogFromHelp, hideBrushCursor,
+      toggleSelectedElementsLocked, reorderSelectedElements, mergeSelectedBubbles, mergeSelectedCuts, handleTutorialTry, openBrushCatalogFromHelp, hideBrushCursor,
       hideFilterMaskCursor, hideHealCloneCursors, hideHistoryBrushCursor, hideLayerMaskCursor, hideSmudgeCursor, jumpToHistoryIndex,
       moveVanishingPointById, previewVanishingPointById, setPerspectiveEyeLevelY, previewPerspectiveEyeLevelY, previewIsometricOrigin,
       commitIsometricOrigin, previewAdvancedRuler, patchAdvancedRuler, cancelStudioDrawingAssistPreview, onStageDown, onStageDragEnd, onStageDragMove,

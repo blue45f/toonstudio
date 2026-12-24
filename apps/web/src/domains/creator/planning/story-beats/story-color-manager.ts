@@ -1,3 +1,4 @@
+import { assertGenerativeAiOn, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { STORY_COLOR_ERROR_KEYS } from "./story-color-errors";
 import { storyColorCopy, storyColorErrorText } from "./story-color-copy";
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
@@ -92,12 +93,16 @@ export function createStoryColorManager(scope: StoryColorScope, options: Options
   async function perform(initial: StoryColorJob, controller: AbortController, auth: number): Promise<void> {
     let job = initial; let token: symbol | undefined;
     try {
+      // 기기 채색과 이미 접수한 AI 작업은 꺼도 이어 간다. 아직 보내지 않은 AI 요청만 준비 상태로 남긴다.
+      const sending = job.snapshot.settings.mode === "ai" && !job.artifact && !job.result && !job.remoteJobId;
+      if (sending) assertGenerativeAiOn();
       active(controller, auth); beforeRun(job); job = await prepareStoredRequest(job, controller, auth); active(controller, auth); beforeRun(job); token = reserveStoryColorRecovery(job);
       if (job.result) { await persist(job, controller, auth, token); return; }
       if (job.snapshot.settings.mode === "ai" && !job.artifact) {
         if (!job.request || !scope.ownerId) throw new Error("보관된 AI 요청이나 계정이 없어요. 새로운 유료 요청은 보내지 않았어요.");
         const prepared = job.request;
         if (!job.remoteJobId) {
+          assertGenerativeAiOn();
           job = await persist({ ...job, phase: "uncertain", error: null, persisted: false }, controller, auth, token);
         }
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60_000)]);
@@ -136,7 +141,7 @@ export function createStoryColorManager(scope: StoryColorScope, options: Options
       job = await persist(job, controller, auth, token);
     } catch (cause) {
       if (!token) { if (boundary(controller, auth)) publish({ error: message(cause) }); return; }
-      const phase = job.result ? "complete" : job.artifact ? "failed" : job.snapshot.settings.mode === "ai" && job.request ? job.remoteJobId ? "paused" : "uncertain" : controller.signal.aborted ? "paused" : "failed";
+      const phase = job.result ? "complete" : job.artifact ? "failed" : !job.remoteJobId && isGenerativeAiOffError(cause) ? "prepared" : job.snapshot.settings.mode === "ai" && job.request ? job.remoteJobId ? "paused" : "uncertain" : controller.signal.aborted ? "paused" : "failed";
       job = { ...job, phase, error: message(cause), persisted: false };
       if (token && (job.artifact || job.result)) retainStoryColorRecovery(job, token);
       update(job);
@@ -167,6 +172,7 @@ export function createStoryColorManager(scope: StoryColorScope, options: Options
     },
     refreshStatus: () => run("status", async (controller, auth) => { const status = await api.status(AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)])); active(controller, auth); assertStoryColorAiStatus(status, 2); publish({ status }); }),
     start: (inputs: readonly StoryColorInput[], aiConsent: boolean) => run("prepare", async (controller, auth) => {
+      if (inputs.some(input => input.settings.mode === "ai")) assertGenerativeAiOn();
       if (!inputs.length || inputs.length > STORY_COLOR_LIMITS.maxSources) throw new Error("채색할 원본 1~24개를 선택해 주세요.");
       // await 전에 전체 입력을 복사한다. 뒤쪽 원고의 settings/marks 변경도 예약·요청을 바꾸지 못한다.
       let firstAiJobId: string | undefined;

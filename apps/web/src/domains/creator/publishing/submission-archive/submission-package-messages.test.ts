@@ -74,7 +74,7 @@ describe("점검 문구", () => {
 
   it("글자 수 초과 문구는 어느 칸인지 사람이 읽는 이름으로 말한다", () => {
     const plain: SubmissionIssue = { ...sample("text-too-long"), params: { field: "logline", max: 1_000, length: 1_200 } };
-    expect(describeSubmissionIssue(plain, "ko").title).toBe("로그라인이(가) 너무 길어요 (1200자 / 최대 1000자)");
+    expect(describeSubmissionIssue(plain, "ko").title).toBe("로그라인이 너무 길어요 (1200자 / 최대 1000자)");
     const character: SubmissionIssue = { ...sample("text-too-long"), params: { field: "character.personality", max: 1_500, length: 1_700, name: "한도깨" } };
     expect(describeSubmissionIssue(character, "ko").title).toContain("캐릭터 성격(한도깨)");
     expect(describeSubmissionIssue(character, "en").title).toContain("Character personality (한도깨)");

@@ -56,10 +56,10 @@ describe("Studio drawing palette mobile accessibility boundary", () => {
 
     expect(colorControls).toContain("aria-pressed={");
     expect(colorControls).toContain(
-      'aria-label={`${swatch} 색상 선택`}',
+      'aria-label={say("{color} 색상 선택", "Use {color}", { color: swatch })}',
     );
     expect(colorControls).toContain(
-      'aria-label="사용자 정의 색상 선택"',
+      'aria-label={bt("사용자 정의 색상 선택", "Pick a custom color")}',
     );
     expect(colorControls).toContain("aria-label={");
     expect(colorControls).toContain("eyedropperActive");

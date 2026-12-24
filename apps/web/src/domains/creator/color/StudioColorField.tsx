@@ -5,6 +5,7 @@ import { LazyStudioColorPopover } from "../workspace/StudioLazyColorPopover";
 
 import type { StudioColorPopoverPurpose } from "../studio-color-popover-hints";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 function isExplicitNone(value: string | null): boolean {
@@ -56,7 +57,7 @@ export function StudioColorField({
   recentColors,
   documentColors = [],
   allowNone = false,
-  noneLabel = "없음",
+  noneLabel,
   mixed = false,
   disabled = false,
   className,
@@ -69,6 +70,8 @@ export function StudioColorField({
   onLoadRecentColors,
   onRequestCanvasEyedropper,
 }: StudioColorFieldProps) {
+  const bt = useBilingual("studio.colorField");
+  const recentLabel = bt("{name} 최근 색상", "{name}: recent colors").replace("{name}", () => label);
   const effectiveColor =
     normalizeHexColor(value ?? "") ?? normalizeHexColor(fallbackColor) ?? "#16100c";
   const inlineRecent = uniqueColors(recentColors, value).slice(0, 4);
@@ -83,7 +86,7 @@ export function StudioColorField({
   return (
     <div
       role="group"
-      aria-label={`${label} 설정`}
+      aria-label={bt("{name} 설정", "{name} settings").replace("{name}", () => label)}
       data-studio-color-field="true"
       data-studio-color-field-none={hasNone || undefined}
       data-studio-color-field-mixed={mixed || undefined}
@@ -95,7 +98,7 @@ export function StudioColorField({
           {allowNone ? (
             <button
               type="button"
-              aria-label={noneLabel}
+              aria-label={noneLabel ?? bt("없음", "None")}
               aria-pressed={hasNone}
               disabled={disabled}
               data-inspector-control-id={controlId ? `${controlId}.none` : undefined}
@@ -138,13 +141,13 @@ export function StudioColorField({
       </div>
 
       {inlineRecent.length > 0 ? (
-        <div className="flex items-center justify-end gap-1" aria-label={`${label} 최근 색상`}>
-          <span className="mr-1 text-xs font-medium text-fg-3">최근</span>
+        <div className="flex items-center justify-end gap-1" aria-label={recentLabel}>
+          <span className="mr-1 text-xs font-medium text-fg-3">{bt("최근", "Recent")}</span>
           {inlineRecent.map((color, index) => (
             <button
               key={`${color}-${index}`}
               type="button"
-              aria-label={`${label} 최근 색상 ${color} 적용`}
+              aria-label={bt("{name} 최근 색상 {color} 적용", "{name}: use recent color {color}").replace("{color}", color).replace("{name}", () => label)}
               disabled={disabled}
               onClick={() => {
                 commitColor(color);

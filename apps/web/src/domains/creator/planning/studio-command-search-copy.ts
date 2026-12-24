@@ -101,6 +101,8 @@ const PLACE_COPY: Readonly<Record<string, string>> = {
   "설정 › 선택 항목 › 이미지 › 가리기": "Settings › Selection › Image › Mask",
   "설정 › 페이지": "Settings › Pages",
   "설정 › 페이지 › 크기·여백": "Settings › Pages › Size and margins",
+  "설정 › 페이지 › 페이지 자르기·늘리기": "Settings › Pages › Crop or extend the page",
+  "설정 › 페이지 › 세로 스크롤 여백 벌리기·좁히기": "Settings › Pages › Open or close vertical space",
   "설정 › 페이지 › 가이드선": "Settings › Pages › Guide lines",
   "설정 › 페이지 › 배경·종이 질감": "Settings › Pages › Background and paper texture",
   "설정 › 페이지 › 만화/웹툰 연출 스타일": "Settings › Pages › Comic/Webtoon style",
@@ -186,8 +188,65 @@ const SECTION_PLACE_COPY = STUDIO_SETTINGS_SECTIONS.map(({ section, labelEn }): 
   `${section.startsWith("tool.") ? "Drawing palettes › Tool properties" : "Settings › Selection"} › ${labelEn}`,
 ]);
 
+/** 글로 적힌 조작. 글자 키만 있는 단축키는 두 언어가 같아 표에 없다. */
+const KEYS_COPY: Readonly<Record<string, string>> = {
+  "방향키": "Arrow keys", "⇧방향키": "⇧ Arrow keys", "⌘+휠": "⌘+Wheel", "Space+드래그": "Space+Drag", "⇧+드래그": "⇧+Drag",
+};
+
+/** 명령 설명. 검색과 도움말이 카탈로그의 한국어 설명을 화면에 그릴 때 쓴다. */
+const DESCRIPTION_COPY: Readonly<Record<string, string>> = {
+  "지금 원고를 서버에 초안으로 저장해요.": "Saves your work to the server as a draft.",
+  "선택 영역 안의 내용을 지워요.": "Deletes what is inside the selection.",
+  "선택한 요소를 삭제해요.": "Deletes the selected elements.",
+  "포인터 근처에 6칸짜리 퀵 HUD를 열어요.": "Opens a small six-slot panel near the pointer.",
+  "메뉴바 아래에 늘 떠 있는 명령 바를 보이거나 숨겨요. 칸 구성은 명령 바 설정에서 바꿔요.": "Shows or hides the command bar under the menu. Change its slots in the command bar settings.",
+  "지금 도구와 선택한 항목의 속성 팔레트를 열어요.": "Opens the settings for the current tool and selection.",
+  "기본 화면 구성으로 돌아가요.": "Goes back to the default layout.",
+  "레일에 없는 도구까지 한 창에서 골라요.": "Pick any tool in one window, even ones not on the toolbar.",
+  "요소를 선택하고 옮겨요.": "Selects and moves elements.",
+  "기본 대사 말풍선을 지금 페이지에 추가해요.": "Adds a basic speech balloon to this page.",
+  "명령, 속성, 패널, 튜토리얼을 한 번에 찾아요.": "Finds commands, settings, panels, and tutorials in one place.",
+  "쓰던 프로그램의 기능 이름이 ToonStudio에서는 무엇인지 찾아봐요.": "Finds what a feature from another app is called in ToonStudio.",
+  "지금 쓰고 있는 도구의 단축키, 다른 이름, 관련 기능을 봐요.": "Shows the shortcut, other names, and related features of the current tool.",
+  "WebGPU, 저장소, 안전 모드 상태를 실제로 측정해 확인해요.": "Measures WebGPU, storage, and safe mode on this device.",
+  "임시저장, 체크포인트, 저장 상태와 지금 할 수 있는 조치를 봐요.": "Shows autosaves, checkpoints, save status, and what you can do now.",
+  "빌드할 때 만든 오픈소스 고지와 엔진 라이선스 점검 결과를 봐요.": "Shows open-source notices and the engine license check.",
+  "진단 측정값과 이번 세션의 오류를 개인정보 없이 묶어 복사하거나 저장해요.": "Packs diagnostics and this session's errors, without personal information, to copy or save.",
+  "템플릿이나 웹툰 마법사로 새 작업을 시작해요.": "Starts new work from a template or the webtoon wizard.",
+  "이름 붙인 복구 지점을 만들고, 이전 시점과 비교하거나 되돌려요.": "Makes named restore points to compare with or go back to.",
+  "출처, 라이선스, 경고를 한 표로 모아 내보내요.": "Exports sources, licenses, and warnings in one table.",
+  "액션 세트를 고치고 적용하거나, 매크로를 기록해요.": "Edits and runs action sets, or records a macro.",
+  "이메레스 밑그림을 반투명한 잠금 레이어로 깔아요.": "Places a base sketch as a see-through locked layer.",
+  "지금 문서 위에 네이버, 카카오, WEBTOON의 표준 폭과 안전 영역을 표시해요.": "Shows the standard widths and safe areas of Naver, Kakao, and WEBTOON on your document.",
+  "지금 원고를 1080 × 8000px 비율로 다시 배치해요.": "Refits your pages to 1080 × 8000 px.",
+  "지금 원고를 690 × 8000px 비율로 다시 배치해요.": "Refits your pages to 690 × 8000 px.",
+  "지금 원고를 720 × 8000px 비율로 다시 배치해요.": "Refits your pages to 720 × 8000 px.",
+  "지금 원고를 800 × 8000px 비율로 다시 배치해요.": "Refits your pages to 800 × 8000 px.",
+  "한 표에서 대사를 나누고 합치고 루비를 달아요.": "Splits and joins dialogue and adds ruby in one table.",
+  "번역 대사의 말풍선 넘침과 영문 레터링 문체를 검사해 MQM 품질 점수를 내요.": "Checks translated dialogue for overflow and lettering style, and gives a quality score.",
+  "회차 전체를 격자로 보고 샷과 카메라 태그를 붙여요.": "Shows the whole episode in a grid for shot and camera tags.",
+  "설정과 약속·회수 기록을 한곳에서 관리해요.": "Keeps story settings, setups, and payoffs in one place.",
+  "컷 길이와 카메라 이동을 미리 재생해 봐요.": "Plays cut lengths and camera moves as a preview.",
+  "플랫폼 규격 검사, 자동 슬라이서, 스크롤 페이싱, 텐션 맵, 효과음 사전, 컬러 조화, 포커스 타이머를 쓸 수 있어요.": "Platform checks, auto slicer, scroll pacing, tension map, sound effect dictionary, color harmony, and focus timer.",
+  "툰 필터 화풍 변환, 음영 어시스트, 고화질 프롬프트 증강, 콘티 디렉터, 감정 말풍선을 쓸 수 있어요.": "Art style filters, shading help, better prompts, storyboard director, and emotion balloons.",
+  "여러 레이어의 키프레임을 한 타임라인에서 다뤄요.": "Edits keyframes of several layers in one timeline.",
+  "선택한 이미지의 프레임을 편집하고 GIF, APNG, WebM으로 내보내요.": "Edits the frames of the selected image and exports GIF, APNG, or WebM.",
+  "멤버, 초대, 권한과 라이브 세션을 관리하는 창을 열어요.": "Opens members, invitations, permissions, and live sessions.",
+  "누를 때마다 끔, 약함, 표준, 강함 순서로 바뀌어요.": "Each press switches between off, light, standard, and strong.",
+  "그린 뒤 잠깐 멈추면 직선, 사각형, 타원으로 정리해요.": "Pause after drawing to tidy the stroke into a line, rectangle, or ellipse.",
+  "브러시를 바꿔도 지금 두께를 유지해요.": "Keeps the current width when you change brushes.",
+  "종이에 쓰는 소리를 차분함, 생생함, 무음 순서로 바꿔요.": "Switches the paper sound between calm, lively, and silent.",
+  "그릴 때 펜촉 반응 효과를 바꿔요.": "Changes the pen nib effect while you draw.",
+  "획에 종이·물감 같은 입체 질감을 더해요.": "Adds a raised paper or paint texture to strokes.",
+  "누를 때마다 끔, 좌우, 상하, 방사, 만화경, 실크 순서로 바뀌어요.": "Each press switches between off, left-right, top-bottom, radial, kaleidoscope, and silk.",
+  "캔버스 위에 자주 쓰는 동작 바퀴를 열어요. 그리는 중에는 Q로도 열려요.": "Opens a wheel of common actions on the canvas. While drawing, Q opens it too.",
+  "화면 아래에 두께·불투명도 조절 바를 열거나 닫아요.": "Opens or closes the width and opacity bar at the bottom.",
+  "선과 채우기에 쓸 주 색을 골라요.": "Picks the main color for lines and fills.",
+  "왼손잡이라면 도구 레일을 오른쪽으로 옮겨요.": "Moves the toolbar to the right for left-handed drawing.",
+};
+
 const COPY_EN: ReadonlyMap<string, string> = new Map([
-  ...[WINDOW_COPY, PLACE_COPY, GUIDANCE_COPY].flatMap((copy) => Object.entries(copy)),
+  ...[WINDOW_COPY, PLACE_COPY, GUIDANCE_COPY, DESCRIPTION_COPY, KEYS_COPY].flatMap((copy) => Object.entries(copy)),
   ...SECTION_PLACE_COPY,
   ...STUDIO_SELECTION_NEED_COPY,
 ]);
@@ -201,6 +260,15 @@ export function studioSearchEnglish(text: string): string {
 export function studioSearchCopy(bt: StudioSearchBilingual, text: string): string {
   const english = COPY_EN.get(text);
   return english === undefined ? text : bt(text, english);
+}
+
+/** 화면 언어로 보여 줄 명령 설명. 카탈로그에 영어 설명이 있으면 그것을 쓴다. */
+export function studioCommandDescription(
+  bt: StudioSearchBilingual,
+  { description, descriptionEn }: { readonly description: string | null; readonly descriptionEn: string | null },
+): string | null {
+  if (description === null) return null;
+  return descriptionEn === null ? studioSearchCopy(bt, description) : bt(description, descriptionEn);
 }
 
 /** 화면 언어로 보여 줄 결과 이름. */
@@ -219,6 +287,8 @@ export const STUDIO_SEARCH_INSPECTOR_NAMES_EN: Readonly<Record<string, string>> 
   navigator: "Long-page minimap",
   publish: "Work details",
   "canvas-resize": "Canvas size",
+  "page-crop": "Crop or extend the page",
+  "vertical-space": "Open or close vertical space",
   "canvas-guides": "Guides and snapping",
   "canvas-surface": "Background and paper texture",
   "canvas-style": "Comic/Webtoon style",

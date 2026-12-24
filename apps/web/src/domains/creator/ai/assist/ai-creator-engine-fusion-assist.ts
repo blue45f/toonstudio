@@ -12,6 +12,7 @@ import { resolveAssistRoute, type AssistRoute } from "@/shared/ai/assist/assist-
 import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { suggestCutPoses, type CutPoseCandidate, type CutPoseSuggestion } from "../../assistant/webtoon-cut-pose-suggestion";
 import { WebtoonScrollPacingSimulator, type PacingSimulationResult, type PanelVerticalSpan } from "../../assistant/webtoon-scroll-pacing-simulator";
@@ -694,7 +695,7 @@ export async function runAiLoreAndForeshadowIntegrityAssist(
       : `제안된 '${input.claimProposal.name}' 설정이 선점 게이트(${loreGateResult.verdict})를 통과했으므로 스토리 바이블 정본과 안전하게 병합할 수 있습니다.`,
     overdueForeshadowPayoffScriptKo:
       foreshadowDigest.overdue[0] !== undefined
-        ? `만기 경과 복선 '${foreshadowDigest.overdue[0].title}'을(를) 이번 회차(${input.currentEpisodeId}) 엔딩 컷의 시각 소품 클로즈업과 회상 대사로 즉시 회수하세요.`
+        ? resolveJosa`만기 경과 복선 '${foreshadowDigest.overdue[0].title}'을(를) 이번 회차(${input.currentEpisodeId}) 엔딩 컷의 시각 소품 클로즈업과 회상 대사로 즉시 회수하세요.`
         : "모든 활성 복선이 예정 회수 구간 내에서 안정적으로 관리되고 있습니다.",
     manuscriptFixProposals: [
       {

@@ -120,7 +120,7 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
   liveEntry("panel-knife-section", "사선·다각형 컷 분할 나이프", "panel", "ui-ready",
     "../comic/StudioPanelKnifeControlSection", "StudioPanelKnifeControlSection",
     () => import("../comic/StudioPanelKnifeControlSection")),
-  liveEntry("parametric-emotion-bubble-panel", "8파라미터 감정 말풍선 패널", "panel", "ui-ready",
+  liveEntry("parametric-emotion-bubble-panel", "감정 말풍선 만들기 패널", "panel", "ui-ready",
     "../lettering/StudioParametricEmotionBubblePanel", "StudioParametricEmotionBubblePanel",
     () => import("../lettering/StudioParametricEmotionBubblePanel")),
   liveEntry("camera-perspective-ruler-engine", "3D 카메라→원근 자 실시간 브리지", "engine", "engine-ready",

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { acknowledgeStudioRasterImagePresentationDraw, registerStudioMountedRasterImagePresentation } from "../render/studio-raster-image-presentation";
+import { elementsMissingStudioImages, type StudioCaptureMissingImages } from "./capture-missing-images";
 import { waitForStudioCaptureReady } from "./capture-readiness";
 
-import type { StudioCaptureMissingImages } from "./capture-missing-images";
+import type { El } from "../studio-element-model";
 
 const cleanups: (() => void)[] = [];
 beforeEach(() => { vi.useFakeTimers(); });
@@ -31,17 +32,19 @@ function mounted(elementId: string, src: string, isDrawn: boolean) {
 }
 
 /** 준비가 끝나기까지 걸린 시간(초)과 결과. 40초가 지나도 끝나지 않으면 "끝나지 않음"이다. */
-async function prepare(arrivals: Arrivals, missingImages?: StudioCaptureMissingImages, pictures: ReturnType<typeof mounted>[] = []) {
+async function prepare(
+  arrivals: Arrivals, missingImages?: StudioCaptureMissingImages, pictures: ReturnType<typeof mounted>[] = [], shown: { id: string; elements: object[] } = page,
+) {
   const asked: string[] = [];
   const draw = () => { for (const picture of pictures) if (picture.isDrawn) acknowledgeStudioRasterImagePresentationDraw(picture); };
   const stage = { batchDraw: vi.fn(draw), draw: vi.fn(draw) };
   let end = "끝나지 않음";
   void waitForStudioCaptureReady({
-    pageId: page.id, getRenderedPageId: () => page.id, getStage: () => stage, timeoutMs: 30_000, missingImages,
+    pageId: shown.id, getRenderedPageId: () => shown.id, getStage: () => stage, timeoutMs: 30_000, missingImages,
     nextFrame: async () => undefined, waitForFonts: async () => undefined,
     document: {
       drawingRef: { current: null }, drawingPointerTransportRef: { current: null }, pendingStrokeCommitsRef: { current: null }, flushPendingStrokes: () => undefined,
-      pagesHistoryRef: { current: [[page]] }, pagesHiRef: { current: 0 }, captureCommitRef: { current: { pageId: page.id, historyIndex: 0, page } }, master,
+      pagesHistoryRef: { current: [[shown]] }, pagesHiRef: { current: 0 }, captureCommitRef: { current: { pageId: shown.id, historyIndex: 0, page: shown } }, master,
     },
     preloadImage: (source, signal) => new Promise((resolve, reject) => {
       asked.push(source);
@@ -135,7 +138,32 @@ describe("그림이 빠져도 떠낼 준비를 마치기", () => {
     expect([...missing]).toEqual([["인물", true]]);
   });
 
+  it("컷에 깐 배경 그림도 기다리고, 받지 못하면 적는다", async () => {
+    const panels = { id: "컷이 있는 페이지", elements: [
+      { id: "컷", type: "frame", bg: "컷 배경" }, { id: "빈 컷", type: "frame", bg: "" }, { id: "숨긴 컷", type: "frame", bg: "숨긴 배경", hidden: true },
+    ] };
+    const missing: StudioCaptureMissingImages = new Map();
+    const { end, asked } = await prepare({ "컷 배경": "깨짐" }, missing, [], panels);
+    expect([end, asked, [...missing]]).toEqual(["준비됨", ["마스터 그림", "컷 배경"], [["컷 배경", true]]]);
+  });
+
   it("기록을 건네지 않으면 하나만 깨져도 떠내기를 막는다", async () => {
     expect((await prepare({ "배경 마스크": "깨짐" })).end).toBe("asset-load");
+  });
+});
+
+describe("그림이 빠진 요소 고르기", () => {
+  it("보이는 요소 가운데 제 그림이나 켠 마스크, 컷 배경이 오지 않은 것만 고른다", () => {
+    const image = (id: string, extra: object = {}) => ({ id, type: "image", src: `${id} 그림`, x: 0, y: 0, width: 10, height: 10, ...extra });
+    const elements = [
+      image("온 그림"), image("늦게 온 그림"), image("깨진 그림"), image("가린 그림", { maskSrc: "깨진 마스크" }), image("마스크를 끈 그림", { maskSrc: "깨진 마스크", maskEnabled: false }),
+      image("숨긴 그림", { hidden: true }), image("숨긴 폴더의 그림", { groupId: "폴더" }), image("그려지지 않은 그림"),
+      { id: "컷", type: "frame", x: 0, y: 0, width: 10, height: 10, bg: "깨진 배경" }, { id: "배경 없는 컷", type: "frame", x: 0, y: 0, width: 10, height: 10 },
+    ] as unknown as El[];
+    const missing: StudioCaptureMissingImages = new Map([
+      ["늦게 온 그림 그림", false], ["깨진 그림 그림", true], ["깨진 마스크", true], ["숨긴 그림 그림", true], ["숨긴 폴더의 그림 그림", true], ["그려지지 않은 그림", true], ["깨진 배경", true],
+    ]);
+    expect(elementsMissingStudioImages(elements, [{ id: "폴더", name: "폴더", hidden: true }], missing).map(({ id }) => id))
+      .toEqual(["깨진 그림", "가린 그림", "그려지지 않은 그림", "컷"]);
   });
 });

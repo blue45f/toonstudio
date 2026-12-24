@@ -42,13 +42,15 @@ export const NODE_EDIT_DEFAULT_PRESSURE = 0.5;
 /** 이 세로 드래그 거리(페이지 px, 호출부가 화면 느낌 유지를 위해 /effScale 해서 넘김)가 필압 0→1 전체 범위. */
 export const NODE_EDIT_WIDTH_DRAG_RANGE_PX = 140;
 
-export const NODE_EDIT_TOOLS: { id: NodeEditTool; label: string; tip: string }[] = [
-  { id: "move", label: "이동", tip: "핸들을 끌어 그 지점의 위치를 옮겨요." },
-  { id: "width", label: "굵기", tip: "핸들을 위아래로 끌어 그 지점의 필압(굵기)을 조절해요." },
+type Copy = readonly [ko: string, en: string];
+
+export const NODE_EDIT_TOOLS: { id: NodeEditTool; label: Copy; tip: Copy }[] = [
+  { id: "move", label: ["이동", "Move"], tip: ["핸들을 끌어 그 지점의 위치를 옮겨요.", "Drag a handle to move that point."] },
+  { id: "width", label: ["굵기", "Width"], tip: ["핸들을 위아래로 끌어 그 지점의 필압(굵기)을 조절해요.", "Drag a handle up or down to change the pressure (width) there."] },
   {
     id: "smooth",
-    label: "스무딩",
-    tip: "핸들을 위로 끌거나 강도 슬라이더를 올려 그 점 주변 구간을 부드럽게 다듬어요.",
+    label: ["스무딩", "Smooth"],
+    tip: ["핸들을 위로 끌거나 강도 슬라이더를 올려 그 점 주변 구간을 부드럽게 다듬어요.", "Drag a handle up, or raise the strength, to smooth the line around that point."],
   },
 ];
 

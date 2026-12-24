@@ -1,9 +1,13 @@
 import { STUDIO_AUTHORING_READER_CAPABILITIES } from "@toonstudio/contracts/studio-authoring-reader";
 import { z } from "zod";
 import { HttpException } from "@nestjs/common";
-import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
+import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import { STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY, hasStudioPreservedDrawReaderCrdt as hasPreservedReader  } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import * as Y from "yjs";
+
+/** 서버가 확인하는 읽기 기능. 배포한 순서대로 적는다. */
+export const STUDIO_READER_CAPABILITIES: readonly string[] = [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY,
+  STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY, ...STUDIO_AUTHORING_READER_CAPABILITIES];
 
 /** pendingStructs는 Yjs 내부 V2 update다. 일반 숫자 7은 버전으로 추정하지 않는다. */
 export function hasStudioPreservedDrawReaderCrdt(doc: Y.Doc): boolean {

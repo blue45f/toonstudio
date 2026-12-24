@@ -7,6 +7,7 @@
 import { AlertTriangle, BookMarked, CheckCircle2, Copy, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioStoryCharacter } from "../planning/story-bible";
 import { ContinuityCrossCutChecklistCard } from "./ContinuityCrossCutChecklistCard";
 import { ContinuityMiniReferenceCard } from "./ContinuityMiniReferenceCard";
@@ -171,7 +172,7 @@ export function StudioContinuityBiblePanel({
       }),
     );
     setStatusMessage(
-      `${activeProfile.characterName}의 핵심 소품 '${newPropLabel.trim()}'을(를) 등록했어요.`,
+      resolveJosa`${activeProfile.characterName}의 핵심 소품 '${newPropLabel.trim()}'을(를) 등록했어요.`,
     );
     setNewPropLabel("");
   };
@@ -188,7 +189,7 @@ export function StudioContinuityBiblePanel({
       }),
     );
     setStatusMessage(
-      `${activeProfile.characterName}의 ${syncedBible.currentEpisodeNumber}화 복장 '${newOutfitLabel.trim()}'을(를) 등록했어요.`,
+      resolveJosa`${activeProfile.characterName}의 ${syncedBible.currentEpisodeNumber}화 복장 '${newOutfitLabel.trim()}'을(를) 등록했어요.`,
     );
     setNewOutfitLabel("");
     setNewOutfitDetails("");
@@ -212,7 +213,7 @@ export function StudioContinuityBiblePanel({
     setActiveJumpCutId((prev) => (prev === target.cutId ? null : target.cutId));
     onJumpToCut?.(target);
     setStatusMessage(
-      `수정 대상 컷 #${target.cutNumber}(${target.sceneLabelKo})로 이동했어요.`,
+      resolveJosa`수정 대상 컷 #${target.cutNumber}(${target.sceneLabelKo})(으)로 이동했어요.`,
     );
   };
 

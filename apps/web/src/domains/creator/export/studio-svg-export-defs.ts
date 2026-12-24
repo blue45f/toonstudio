@@ -48,14 +48,28 @@ export function patternDefFill(ctx: ExportCtx, spec: StudioPatternSpec, origin: 
   return `url(#${id})`;
 }
 
-/** 그림자 필터 defs — canvas shadow* 를 feDropShadow 로 근사(σ ≈ blur/2). */
+/**
+ * 그림자 필터 defs — canvas shadow* 를 필터로 근사(σ ≈ blur/2).
+ *
+ * `box`는 그림자를 다는 도형이 놓인 칸이다. 주면 그림자가 다 들어갈 만큼만 넓힌다. 주지 않으면 도형의 크기에 비례해 넓히므로, 작은 도형의 큰 그림자는 잘린다.
+ *
+ * SVG는 따로 적지 않으면 선형 색 공간에서 섞어, 반투명한 곳의 그림자가 캔버스보다 옅다. 캔버스와 같은 sRGB로 섞는다.
+ * feDropShadow 하나로 적으면 합치기에 쓰는 resvg가 sRGB에서 그림자 색을 한 번 더 바꾸므로, 같은 뜻의 필터로 풀어 적는다.
+ */
 export function shadowFilterDef(
   ctx: ExportCtx,
-  shadow: { color: string; blur: number; offsetX: number; offsetY: number; opacity: number }
+  shadow: { color: string; blur: number; offsetX: number; offsetY: number; opacity: number },
+  box?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 ): string {
   const id = nextId(ctx, "sf");
+  const reach = shadow.blur * 1.5 + Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY));
+  const region = box
+    ? ` filterUnits="userSpaceOnUse" x="${fmt(box.x - reach)}" y="${fmt(box.y - reach)}" width="${fmt(box.width + reach * 2)}" height="${fmt(box.height + reach * 2)}"`
+    : ' x="-40%" y="-40%" width="180%" height="180%"';
+  const blur = shadow.blur > 0 ? `<feGaussianBlur in="SourceAlpha" stdDeviation="${fmt(shadow.blur / 2)}"/>` : "";
   ctx.defs.push(
-    `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="${fmt(shadow.offsetX)}" dy="${fmt(shadow.offsetY)}" stdDeviation="${fmt(shadow.blur / 2)}" flood-color="${escapeXml(shadow.color)}" flood-opacity="${fmt(shadow.opacity)}"/></filter>`
+    `<filter id="${id}"${region} color-interpolation-filters="sRGB">${blur}<feOffset${blur ? "" : ' in="SourceAlpha"'} dx="${fmt(shadow.offsetX)}" dy="${fmt(shadow.offsetY)}" result="cast"/>`
+    + `<feFlood flood-color="${escapeXml(shadow.color)}" flood-opacity="${fmt(shadow.opacity)}"/><feComposite in2="cast" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
   );
   return `url(#${id})`;
 }

@@ -69,6 +69,8 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
     const targetFrame = vectorTarget?.frame ?? frame;
     const displayPoint = canvasPointToNormalized(pos.x, pos.y, targetFrame);
     if (displayPoint.x < 0 || displayPoint.x > 1 || displayPoint.y < 0 || displayPoint.y > 1) {
+      // 채우기를 켜 둔 사이에 색 레이어가 컷과 함께 옮겨졌다. 페이지를 덮는 색 레이어로 바꾸고 다시 탭하게 한다.
+      if (rasterTarget && isStudioFillLayer(rasterTarget.id)) return host.moveAdvancedFillToChosenLayer();
       setAdvancedFillStatus(
         vectorTarget
           ? vectorTarget.sourceElementCount > 0

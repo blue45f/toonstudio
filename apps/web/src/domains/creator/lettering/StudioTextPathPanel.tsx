@@ -14,10 +14,12 @@ import {
   type TextPathConfig,
   type TextPathShape,
 } from "./studio-text-path";
+import { studioTextPathPresetCopy, studioTextPathShapeName } from "./studio-type-names";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "../studio-brush-canvas-status-i18n";
 
@@ -49,6 +51,7 @@ export function StudioTextPathPanel({
   onReset: () => void;
 }): React.ReactElement {
   const t = useT();
+  const bt = useBilingual("studio.textPath");
   // 직선(휨 없음)이면 리셋 비활성 + "직선" 프리셋 칩을 활성으로 표시.
   const flat = isFlatTextPath(value);
   // none 모양은 휘어짐 자체가 의미 없으므로 curve 슬라이더를 잠근다.
@@ -59,20 +62,20 @@ export function StudioTextPathPanel({
     <div className="space-y-2 [word-break:keep-all]">
       {/* 헤더 + 직선 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">곡선 텍스트 (Path)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("곡선 텍스트 (Path)", "Curved text")}</p>
         <button
           type="button"
           onClick={onReset}
           disabled={flat}
           className={cn(buttonClass({ size: "sm", variant: "quiet" }), "min-h-11 min-w-11")}
-          title="경로 효과를 제거하고 직선 텍스트로 되돌려요."
+          title={bt("경로 효과를 제거하고 직선 텍스트로 되돌려요.", "Removes the path effect and goes back to straight text.")}
           // 고급 조판 디스클로저 안에서만 보이므로 advanced. 비활성일 때도 title 이 이유를
           // 말하므로 밀도 감사의 disabled-without-reason 을 통과한다.
           data-inspector-control-id="typography.path.reset"
           data-inspector-priority="advanced"
         >
           <RotateCcw className="size-3.5" />
-          직선으로
+          {bt("직선으로", "Straighten")}
         </button>
       </div>
 
@@ -80,17 +83,18 @@ export function StudioTextPathPanel({
       <div className="flex flex-wrap gap-1.5">
         {TEXT_PATH_PRESETS.map((preset) => {
           const active = isFlatTextPath(preset.value) && flat;
+          const copy = studioTextPathPresetCopy(bt, preset);
           return (
             <button
               key={preset.id}
               type="button"
               onClick={() => onApplyPreset(preset.value)}
-              title={preset.tip}
+              title={copy.tip}
               data-inspector-control-id={`typography.path.preset.${preset.id}`}
               data-inspector-priority="advanced"
               className={cn(CHIP_CLASS, active && "border-accent bg-raised text-fg")}
             >
-              {preset.label}
+              {copy.label}
             </button>
           );
         })}
@@ -109,7 +113,7 @@ export function StudioTextPathPanel({
               data-inspector-priority="advanced"
               className={cn(SHAPE_BTN_CLASS, active && "border-accent bg-raised text-fg")}
             >
-              {s.label}
+              {studioTextPathShapeName(bt, s)}
             </button>
           );
         })}
@@ -117,7 +121,7 @@ export function StudioTextPathPanel({
 
       {/* 휘어짐 강도 — 0(평탄)..100(최대 휨). 직선(none)이면 잠근다. */}
       <label className={LABEL_ROW}>
-        휘어짐
+        {bt("휘어짐", "Bend")}
         <span className="flex items-center gap-1.5">
           <input
             type="range"

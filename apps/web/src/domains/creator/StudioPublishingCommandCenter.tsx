@@ -4,6 +4,7 @@ import {
   Globe2, ImagePlus, Link2, LockKeyhole, PenLine, Plus, RefreshCw, Save, Send,
   ShieldCheck, Star, Trash2,
 } from "lucide-react";
+import { StudioPublishingHandoffReceived } from "./publishing/StudioPublishingHandoffReceived";
 import { StudioPublishingPreflightPanel } from "./publishing/StudioPublishingPreflightPanel";
 import {
   StudioPublishBusyBar,
@@ -89,7 +90,6 @@ import {
 import type { PublishVerdictInput } from "./publishing/publish-verdict";
 import {
   StudioPublishingHandoffDismissButton,
-  StudioPublishingHandoffLocalBadge,
   StudioPublishingPersistenceDockStatus,
   StudioPublishingPersistenceSummaryStatus,
 } from "./publishing/StudioPublishingPersistenceStatus";
@@ -149,6 +149,7 @@ type SaveIntent = "draft" | "publish";
 type PublishHandoffContext = {
   id: string;
   pageCount: number;
+  draftChoice?: "include" | "exclude";
   sourceWorkId: string | null;
 };
 
@@ -635,9 +636,11 @@ export function StudioPublishingCommandCenter({
     setHandoffContext(null);
 
     void import("./publishing/publish-handoff")
-      .then(({ loadStudioPublishHandoffAsUploadPages: load }) =>
-        chapterActor === undefined ? load(handoffId) : load(handoffId, undefined, chapterActor),
-      )
+      .then(async ({ assertStudioPublishHandoffDraftSelection, loadStudioPublishHandoffAsUploadPages: load }) => {
+        const loaded = chapterActor === undefined ? await load(handoffId) : await load(handoffId, undefined, chapterActor);
+        if (loaded) assertStudioPublishHandoffDraftSelection(loaded, workId);
+        return loaded;
+      })
       .then((loaded) => {
         if (
           handoffGenerationRef.current !== generation ||
@@ -670,6 +673,7 @@ export function StudioPublishingCommandCenter({
         setHandoffContext({
           id: handoffId,
           pageCount: loaded.pages.length,
+          draftChoice: loaded.draftChoice,
           sourceWorkId: loaded.sourceWorkId,
         });
         setHandoffError(null);
@@ -918,7 +922,7 @@ export function StudioPublishingCommandCenter({
         setCoverFocalX(0.5);
         setCoverFocalY(0.5);
       }
-      if (handoffId && !handoffContext) clearHandoffQueryParam();
+      if (handoffId && handoffContext?.id !== handoffId) clearHandoffQueryParam();
       markChanged();
       if (!title.trim() && next[0]) {
         const base = next[0].name.replace(/\.[^.]+$/u, "").trim();
@@ -1009,7 +1013,7 @@ export function StudioPublishingCommandCenter({
   }
 
   async function handleSave(intent: SaveIntent) {
-    if (publishAbortRef.current || saving || recoveryBusy) return;
+    if (publishAbortRef.current || saving || recoveryBusy || (handoffId && handoffContext?.id !== handoffId)) return;
     const handoffGeneration = handoffGenerationRef.current;
     if (intent === "publish" && !publisherConfirmed) {
       setError(frozenStatus2Text("studio.frozenStatus2.pub.confirmAccountFirst", "현재 로그인 계정과 공개 범위를 확인한 뒤 게시 확인란을 선택해 주세요."));
@@ -1123,6 +1127,17 @@ export function StudioPublishingCommandCenter({
         studioHandoff: handoffContext !== null,
         sourceWorkId: handoffContext?.sourceWorkId,
       });
+      if (handoffContext?.draftChoice && (baseDoc.pagesList !== undefined || baseDoc.master !== undefined)) {
+        if (!Array.isArray(baseDoc.pagesList)) {
+          throw new Error("편집 원본의 페이지 정보를 확인할 수 없어요. 작품을 다시 열고 원고를 보내 주세요.");
+        }
+        const { buildStudioPublicDraftProjection } = await import("@toonstudio/contracts/studio-public-draft-projection");
+        communityDocument.publicDraftProjection = buildStudioPublicDraftProjection(
+          { pagesList: baseDoc.pagesList, master: baseDoc.master },
+          handoffContext.draftChoice,
+          handoffContext.draftChoice === "exclude" ? { rasterOnly: true } : undefined,
+        );
+      }
       integrityDocument = await writeStudioPublicationIntegrity({
         document: communityDocument,
         sourceKind: origin.sourceKind,
@@ -1309,7 +1324,7 @@ export function StudioPublishingCommandCenter({
           return;
         }
         if (handoffId) clearHandoffQueryParam();
-        setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.pub.draftSaved", { revision: nextMeta.revision }, "초안을 버전 #{revision}로 안전하게 저장했어요."));
+        setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.pub.draftSaved", { revision: nextMeta.revision }, "초안을 버전 #{revision}(으)로 안전하게 저장했어요."));
       } else {
         navigate(resultHref, { replace: true });
       }
@@ -1583,26 +1598,7 @@ export function StudioPublishingCommandCenter({
         </div>
       ) : null}
       {handoffContext && !handoffLoading ? (
-        <div
-          data-studio-publish-handoff-loaded="true"
-          className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-accent/35 bg-accent/8 px-3 py-3"
-          role="status"
-          aria-live="polite"
-        >
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
-            <Send size={16} aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <strong className="block text-sm text-fg">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceived", { count: handoffContext.pageCount }, "편집기 원고 {count}페이지를 받았어요")}</strong>
-            <span className="mt-0.5 block text-xs leading-relaxed text-fg-2">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceivedDetail", "제목과 페이지 순서를 유지했어요. 서버 저장이 완료되면 로컬 인계본을 자동 정리하며, 저장하지 않아도 24시간 뒤 만료돼요.")}</span>
-          </span>
-          <StudioPublishingHandoffLocalBadge loggedIn={loggedIn} />
-          {handoffContext.sourceWorkId ? (
-            <span className="max-w-full truncate rounded-full border border-line bg-card/70 px-2.5 py-1 font-mono text-xs text-fg-3">
-              {handoffContext.sourceWorkId}
-            </span>
-          ) : null}
-        </div>
+        <StudioPublishingHandoffReceived handoff={handoffContext} loggedIn={loggedIn} />
       ) : null}
 
       {error && (

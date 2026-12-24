@@ -60,6 +60,15 @@ describe("리빙 패널의 기존 i18n 연결", () => {
     expectEnglishPanel(container);
   });
 
+  it("받침이 있는 이름에는 «으로»를 붙이고, 그 문장도 영어로 옮긴다", () => {
+    const { container } = render(<StudioVirtualSpaceLivingPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "우측 자료함" }));
+    expect(screen.getByTestId("living-status-banner").textContent).toBe("시선 추적 목표를 '우측 자료함'으로 전환했어요.");
+    act(() => { useI18n.getState().setLang("en"); });
+    expect(screen.getByTestId("living-status-banner").textContent).toMatch(/^Gaze target changed to '/u);
+    expectEnglishPanel(container);
+  });
+
   it("날씨·광원·파티클·이모트와 쿨다운의 동적 안내를 영어로 표시한다", () => {
     useI18n.getState().setLang("en");
     const { container } = render(<StudioVirtualSpaceLivingPanel initialTab="atmosphere-wheel" />);

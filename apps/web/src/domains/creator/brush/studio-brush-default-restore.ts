@@ -17,6 +17,8 @@ import {
 import { studioCoreBrushCatalogSelection } from "./studio-brush-selection";
 import { defaultStampTuningForBrushId } from "./studio-brush-stamp-authoring-defaults";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { StudioBrushCatalogSelection } from "./studio-brush-selection";
 
 export const STUDIO_BRUSH_DEFAULT_RESTORE_FIELDS = [
@@ -75,23 +77,25 @@ export interface StudioBrushDefaultRestoreTransaction {
   readonly summary: string;
 }
 
-const FIELD_LABELS: Readonly<Record<StudioBrushDefaultRestoreField, string>> = Object.freeze({
-  strokeWidth: "굵기",
-  brushOpacity: "불투명도",
-  brushDynamics: "브러시 반응·질감",
-  stampTuning: "스탬프 도포",
-  enginePrograms: "엔진 조합",
-  stabilizer: "손떨림 보정",
-  stabilizerMode: "보정 방식",
-  postCorrection: "후보정",
-  preserveCorners: "각점 보존",
-  pressureCurve: "필압 곡선",
-  pressureMinSize: "최소 굵기",
-  useVelocityPressure: "속도 압력",
-  velocitySensitivity: "속도 민감도",
-  tiltEnabled: "기울기",
-  tipAngle: "촉 각도",
-  tipRoundness: "촉 원형도",
+const COPY = "studio.brushRestore";
+
+const FIELD_LABELS: Readonly<Record<StudioBrushDefaultRestoreField, readonly [ko: string, en: string]>> = Object.freeze({
+  strokeWidth: ["굵기", "Size"],
+  brushOpacity: ["불투명도", "Opacity"],
+  brushDynamics: ["브러시 반응·질감", "Response and texture"],
+  stampTuning: ["스탬프 도포", "Stamp"],
+  enginePrograms: ["엔진 조합", "Engine mix"],
+  stabilizer: ["손떨림 보정", "Smoothing"],
+  stabilizerMode: ["보정 방식", "Smoothing mode"],
+  postCorrection: ["후보정", "Finish correction"],
+  preserveCorners: ["각점 보존", "Keep corners"],
+  pressureCurve: ["필압 곡선", "Pressure curve"],
+  pressureMinSize: ["최소 굵기", "Minimum size"],
+  useVelocityPressure: ["속도 압력", "Speed as pressure"],
+  velocitySensitivity: ["속도 민감도", "Speed sensitivity"],
+  tiltEnabled: ["기울기", "Tilt"],
+  tipAngle: ["촉 각도", "Tip angle"],
+  tipRoundness: ["촉 원형도", "Tip roundness"],
 });
 
 function cloneStampTuning(
@@ -251,10 +255,12 @@ export function studioBrushDefaultRestoreValuesEqual(
 }
 
 function summarizeChanges(changes: readonly StudioBrushDefaultRestoreChange[]): string {
-  if (changes.length === 0) return "이미 이 브러시의 기본값이에요.";
+  if (changes.length === 0) return translateBilingualPair(COPY, "이미 이 브러시의 기본값이에요.", "This brush is already at its defaults.");
   const visible = changes.slice(0, 3).map(({ label }) => label).join(" · ");
   const remaining = changes.length - 3;
-  return remaining > 0 ? `${visible} 외 ${remaining}개` : visible;
+  return remaining > 0
+    ? formatI18nTemplate(translateBilingualPair(COPY, "{names} 외 {count}개", "{names} and {count} more"), { names: visible, count: remaining })
+    : visible;
 }
 
 export function planStudioBrushDefaultRestore(
@@ -268,7 +274,7 @@ export function planStudioBrushDefaultRestore(
   });
   const changes = STUDIO_BRUSH_DEFAULT_RESTORE_FIELDS
     .filter((field) => !fieldEqual(field, before, after))
-    .map((field) => Object.freeze({ field, label: FIELD_LABELS[field] }));
+    .map((field) => Object.freeze({ field, label: translateBilingualPair(COPY, ...FIELD_LABELS[field]) }));
   return Object.freeze({
     profile,
     before: Object.freeze(before),

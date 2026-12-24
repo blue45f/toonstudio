@@ -13,6 +13,7 @@ import {
   planGroupClickSelectionRelease,
   planGroupEnter,
   planGroupEscape,
+  planPickedSelection,
   resolveClickUnit,
   selectionShapeForIds,
   type GroupSelectionGroupLike,
@@ -311,6 +312,34 @@ describe("planGroupClickSelection — 다중 선택 멤버 누름(D4 회귀)", (
     });
     expect(moved.map((item) => item.points?.[0])).toEqual([281, 331, 381]);
     expect(moved.map((item) => item.points?.[1])).toEqual([160, 160, 160]);
+  });
+});
+
+describe("그룹의 일부만 고른 선택", () => {
+  const list = items(["a:g1", "b:g1", "c:g1", "d", "e:g2", "f:g2", "ghost:gone"]);
+  const gs = groups("g1", "g2");
+  const pick = (...ids: string[]) => planPickedSelection(list, gs, new Set(ids));
+
+  it("한 그룹의 일부이면 그 그룹에 들어간 것으로 보고, 전체이면 묶음으로 고른다", () => {
+    expect(pick("b", "a")).toEqual({ selectedId: null, marqueeIds: ["a", "b"], activeGroupId: "g1" });
+    expect(pick("c")).toEqual({ selectedId: "c", marqueeIds: [], activeGroupId: "g1" });
+    expect(pick("a", "b", "c")).toEqual({ selectedId: null, marqueeIds: ["a", "b", "c"], activeGroupId: null });
+  });
+
+  it("여러 그룹이나 그룹 밖의 요소가 섞이면 어느 그룹에도 들어가지 않는다", () => {
+    expect(pick("a", "e")).toEqual({ selectedId: null, marqueeIds: ["a", "e"], activeGroupId: null });
+    expect(pick("a", "d")).toEqual({ selectedId: null, marqueeIds: ["a", "d"], activeGroupId: null });
+    expect(pick("ghost")).toEqual({ selectedId: "ghost", marqueeIds: [], activeGroupId: null });
+    expect(pick("없는 요소")).toEqual(EMPTY_GROUP_SELECTION);
+  });
+
+  it("고른 것 가운데 하나를 누르면 그룹 전체로 넓히지 않고 고른 것을 지킨다. 끌지 않고 떼면 그룹 하나로 좁힌다", () => {
+    const current = multi(["a", "e"]);
+    expect(planGroupClickSelection({ items: list, groups: gs, clickedId: "a", current })).toEqual(current);
+    expect(planGroupClickSelectionRelease({ items: list, groups: gs, clickedId: "a", current })).toEqual(multi(["a", "b", "c"]));
+    // 고르지 않은 멤버를 누르면 지금처럼 그 그룹을 고른다.
+    expect(planGroupClickSelection({ items: list, groups: gs, clickedId: "b", current })).toEqual(multi(["a", "b", "c"]));
+    expect(planGroupClickSelectionRelease({ items: list, groups: gs, clickedId: "b", current })).toBeNull();
   });
 });
 

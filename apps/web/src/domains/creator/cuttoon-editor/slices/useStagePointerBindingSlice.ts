@@ -100,7 +100,7 @@ export function useStagePointerBindingSlice({
   const {
     canvasInteractionUnitIds, panelGutter, flushScrollViewportCommitRef, initialRecoveryAdmission,
     persistPendingStrokeEmergencyAutosaveRef, tool, setSelectedId, setMarqueeIds, activeGroupId,
-    setActiveGroupId, activeGroupIdRef, marqueeStartRef, groupDragRef, pendingCommittedGroupDrawResetRef,
+    setActiveGroupId, activeGroupIdRef, marqueeIdsRef, marqueeStartRef, selectedIdRef, groupDragRef, pendingCommittedGroupDrawResetRef,
     groupResizeRef, applyGroupSelectionState, requestCanvasSelectionResizeCancel
   } = workspacePersistenceSlice;
   const {
@@ -221,7 +221,7 @@ export function useStagePointerBindingSlice({
   } = pageCommitAndSharingSlice;
   const { patchEl, disarmAllPixelTools } = elementMutationSlice;
   const { finishPolyLassoSession, getClientPointFromKonvaEvent, openColorWheelAt } = layerAndSceneInsertionSlice;
-  const { duplicateSelected } = authoringHistorySlice;
+  const { duplicateSelected, splitCut } = authoringHistorySlice;
   const {
     runMagicWandSelect, runQuickSelectionStroke, scheduleQuickSelectionStrokeScan, finishQuickSelectionStroke,
     runColorRangeSample
@@ -475,6 +475,7 @@ export function useStagePointerBindingSlice({
     livingInkWaterNoopStrokeIdsRef,
     mainLayerRef,
     markStudioDocumentChanged,
+    marqueeIdsRef,
     marqueeStartRef,
     master,
     masterEditMode,
@@ -596,6 +597,7 @@ export function useStagePointerBindingSlice({
     smudgeRadius,
     snapEnabled,
     snapshotQuickShapeTracking,
+    splitCut,
     stabilizer,
     stabilizerMode,
     stagePointerFrameMapperCacheRef,
@@ -711,6 +713,7 @@ export function useStagePointerBindingSlice({
     salvageRejectedStroke,
     sealCausalPostCorrectionState,
     selected,
+    selectedIdRef,
     settleGpuLiveStroke,
     smudgeArmed,
     studioAuthUserId,

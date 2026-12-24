@@ -52,6 +52,25 @@ interface StudioPublishHandoffPageRecord extends StudioOpfsAssetRef {
   readonly name: string;
 }
 
+type HandoffDraftChoice = "include" | "exclude";
+
+function isHandoffDraftChoice(value: unknown): value is HandoffDraftChoice {
+  return value === "include" || value === "exclude";
+}
+
+export function assertStudioPublishHandoffDraftSelection(
+  record: { readonly sourceWorkId: string | null; readonly draftChoice?: unknown },
+  workId: string | null | undefined,
+): void {
+  if (record.sourceWorkId !== (workId ?? null) ||
+    (record.draftChoice !== undefined && !isHandoffDraftChoice(record.draftChoice)) ||
+    (workId && !isHandoffDraftChoice(record.draftChoice))) {
+    throw new StudioPublishHandoffError(
+      "이 작품의 초안 포함 여부를 확인할 수 없어요. 편집기에서 초안 포함 여부를 선택해 원고를 다시 보내 주세요.",
+    );
+  }
+}
+
 interface ChapterHandoff {
   readonly ownerId: string | null;
   readonly aiAssisted: boolean;
@@ -64,6 +83,7 @@ function validChapter(value: unknown): value is ChapterHandoff {
 
 export interface StudioPublishHandoffRecord {
   readonly chapter?: ChapterHandoff;
+  readonly draftChoice?: HandoffDraftChoice;
   readonly version: typeof VERSION;
   readonly id: string;
   readonly title: string;
@@ -100,6 +120,7 @@ interface StudioPublishHandoffIndex {
 export interface StudioPublishHandoffRepository {
   save(input: {
     readonly chapter?: ChapterHandoff;
+    readonly draftChoice?: HandoffDraftChoice;
     readonly title: string;
     readonly sourceWorkId?: string | null;
     readonly pages: readonly StudioPublishHandoffPageInput[];
@@ -213,6 +234,8 @@ function parseRecord(value: unknown): StudioPublishHandoffRecord | null {
   const title = normalizedTitle(value.title);
   const sourceWorkId = normalizedOptionalId(value.sourceWorkId);
   const chapter = value.chapter;
+  const draftChoice = value.draftChoice;
+  if (draftChoice !== undefined && !isHandoffDraftChoice(draftChoice)) return null;
   if (chapter !== undefined && !validChapter(chapter)) return null;
   if (id?.startsWith("chapter-") && !chapter?.ownerId) return null;
   if (
@@ -238,6 +261,7 @@ function parseRecord(value: unknown): StudioPublishHandoffRecord | null {
     title,
     sourceWorkId,
     ...(chapter ? { chapter } : {}),
+    ...(draftChoice ? { draftChoice } : {}),
     createdAt: value.createdAt,
     expiresAt: value.expiresAt,
     pages: Object.freeze(normalizedPages.map((page) => Object.freeze(page))),
@@ -410,6 +434,9 @@ export function createStudioPublishHandoffRepository(
         if (input.chapter !== undefined && !validChapter(input.chapter)) {
           throw new StudioPublishHandoffError("회차를 보낸 계정을 확인할 수 없어요.");
         }
+        if (input.draftChoice !== undefined && !isHandoffDraftChoice(input.draftChoice)) {
+          throw new StudioPublishHandoffError("초안 포함 여부가 올바르지 않아요.");
+        }
         const chapter = input.chapter && { ownerId: input.chapter.ownerId, aiAssisted: input.chapter.aiAssisted };
         const id = normalizedId((chapter?.ownerId ? "chapter-" : "") + createId());
         if (!id) throw new StudioPublishHandoffError("게시 화면으로 넘길 ID를 만들지 못했어요.");
@@ -437,6 +464,7 @@ export function createStudioPublishHandoffRepository(
             title,
             sourceWorkId: normalizedOptionalId(input.sourceWorkId),
             ...(chapter ? { chapter } : {}),
+            ...(input.draftChoice ? { draftChoice: input.draftChoice } : {}),
             createdAt: timestamp,
             expiresAt: timestamp + STUDIO_PUBLISH_HANDOFF_TTL_MS,
             pages: Object.freeze(refs.map((page) => Object.freeze(page))),
@@ -610,6 +638,7 @@ export async function prepareStudioPublishHandoffFromCanvases(input: {
   readonly title: string;
   readonly sourceWorkId?: string | null;
   readonly canvases: readonly HTMLCanvasElement[];
+  readonly draftChoice?: HandoffDraftChoice;
   readonly pageNames?: readonly string[];
   readonly repository?: StudioPublishHandoffRepository;
 }): Promise<StudioPublishHandoffRecord> {
@@ -632,6 +661,7 @@ export async function prepareStudioPublishHandoffFromCanvases(input: {
   return (input.repository ?? acquireStudioPublishHandoffRepository()).save({
     title: input.title,
     sourceWorkId: input.sourceWorkId,
+    ...(input.draftChoice ? { draftChoice: input.draftChoice } : {}),
     pages,
   });
 }
@@ -651,6 +681,7 @@ export async function loadStudioPublishHandoffAsUploadPages(
   recipient?: string | null,
 ): Promise<{
   readonly chapter?: ChapterHandoff;
+  readonly draftChoice?: HandoffDraftChoice;
   readonly title: string;
   readonly sourceWorkId: string | null;
   readonly pages: readonly {
@@ -674,6 +705,7 @@ export async function loadStudioPublishHandoffAsUploadPages(
   return Object.freeze({
     title: loaded.record.title,
     ...(loaded.record.chapter ? { chapter: loaded.record.chapter } : {}),
+    ...(loaded.record.draftChoice ? { draftChoice: loaded.record.draftChoice } : {}),
     sourceWorkId: loaded.record.sourceWorkId,
     pages: Object.freeze(pages),
   });

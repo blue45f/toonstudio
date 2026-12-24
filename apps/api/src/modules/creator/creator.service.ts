@@ -331,7 +331,11 @@ export class CreatorService {
       throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않아요.");
     }
 
-    const publiclyReadable = !work.isOwner || await this.publiclyReadableWork(work.id);
+    // The owner can read a newer authoring raster while visitors still read an immutable release.
+    // Only the exact target in the public projection may receive a shared/public cache policy.
+    const publicWork = work.isOwner ? await getWork(work.id).catch(() => null) : work;
+    const publicValue = target.kind === "cover" ? publicWork?.cover : publicWork?.pages[target.pageIndex];
+    const publiclyReadable = publicWork?.status === "published" && publicValue === value;
     return {
       ...media,
       cacheControl: publiclyReadable
@@ -366,7 +370,7 @@ export class CreatorService {
           resolved.plan,
         );
         work = await updateWork(userId, staged.id, {
-          ...mediaPatch,
+          ...mediaPatch, readerCapabilities: body.readerCapabilities,
           baseRevision: staged.revision,
           ...(body.status !== undefined ? { status: body.status } : {}),
         });

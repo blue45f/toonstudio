@@ -57,6 +57,7 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { Switch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const PRESETS: readonly {
   readonly id: StudioShellFloatingPresetId;
@@ -72,7 +73,7 @@ const PRESETS: readonly {
 /** 떠 있는 요소 정의(`studio-shell-floating-layout.ts`)는 한국어만 갖고 있어 영어 이름·설명을 여기서 짝 짓는다. */
 const VISIBILITY_COPY_EN: Readonly<Record<StudioShellFloatingVisibilityId, { label: string; description: string; safety?: string }>> = {
   "workspace-switcher": { label: "Workspace · webtoon/drawing", description: "Top bar that switches the current document workspace" },
-  "document-tools": { label: "Document tools", description: "Opens per-document helpers such as manuscript tools and design checks" },
+  "document-tools": { label: "Document tools", description: "Opens per-document helpers such as storyboard planning, translation and review" },
   "draft-save-status": { label: "Save status · draft save center", description: "Device checkpoints, server autosave and revision state", safety: "Shows automatically when saving fails or recovery needs attention." },
   "drawing-options": { label: "Drawing options", description: "Bottom bar for brush, eraser, shape, size and opacity" },
   "drawing-input": { label: "Pen input center", description: "Opens pen and touch diagnostics and per-task tuning" },
@@ -363,8 +364,8 @@ export function StudioShellFloatingLayoutManager() {
                             onCheckedChange={() => {
                               shell.toggleVisible(definition.visibilityId);
                               setNotice(checked
-                                ? bt(`${definition.label}을 숨겼어요.`, `Hid ${label}.`)
-                                : bt(`${definition.label}을 표시하도록 설정했어요.`, `${label} will show.`));
+                                ? bt(resolveJosa`${definition.label}을(를) 숨겼어요.`, `Hid ${label}.`)
+                                : bt(resolveJosa`${definition.label}을(를) 표시하도록 설정했어요.`, `${label} will show.`));
                             }}
                           />
                         </div>

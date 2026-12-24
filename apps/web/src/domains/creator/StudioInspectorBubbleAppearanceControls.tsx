@@ -4,8 +4,10 @@ import {
   BUBBLE_OUTLINE_STYLE_OPTIONS,
   normalizeBubbleOutlineStyle,
 } from "./lettering/studio-bubble-outline-style";
+import { studioBubbleOutlineCopy } from "./lettering/studio-bubble-style-names";
 import { BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT } from "./lettering/studio-bubble-text-fit";
 import { bubbleAutoShrinkPreview } from "./lettering/studio-bubble-text-runtime";
+import { studioBubbleVariantHint, studioBubbleVariantName } from "./lettering/studio-bubble-variant-names";
 import { StudioBubbleVariantGlyph } from "./lettering/StudioBubbleVariantGlyph";
 import { BUBBLE_VARIANTS } from "./studio-assets";
 import {
@@ -21,6 +23,7 @@ import type { BubbleEl } from "./studio-element-model";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type BubbleAppearancePatch = Partial<
   Pick<
@@ -71,6 +74,7 @@ export function StudioInspectorBubbleAppearanceControls({
   onRememberColor,
 }: StudioInspectorBubbleAppearanceControlsProps) {
   const t = useT();
+  const bt = useBilingual("studio.balloonLook");
   const previewLineHeight =
     selected.lineHeight ??
     (selected.vertical
@@ -101,19 +105,20 @@ export function StudioInspectorBubbleAppearanceControls({
         data-studio-bubble-variant-picker="true"
       >
         <p className="mb-0.5 text-xs font-semibold tracking-tight text-fg-2">
-          모양 바꾸기
+          {bt("모양 바꾸기", "Change shape")}
         </p>
         <p className="mb-2 text-xs leading-snug text-fg-3">
-          같은 대사이어도 말투만 바꿔 보면 분위기가 달라져요.
+          {bt("같은 대사이어도 말투만 바꿔 보면 분위기가 달라져요.", "The same line can feel different in another balloon.")}
         </p>
         <div className="grid grid-cols-3 gap-1 sm:grid-cols-4">
           {BUBBLE_VARIANTS.map((variant) => {
             const active = selected.variant === variant.id;
+            const name = studioBubbleVariantName(bt, variant.id);
             return (
               <button
                 key={variant.id}
                 type="button"
-                title={`${variant.label} — ${variant.hint}`}
+                title={`${name} — ${studioBubbleVariantHint(bt, variant.id)}`}
                 aria-pressed={active}
                 onClick={() => onPatch({ variant: variant.id })}
                 className={cn(
@@ -137,7 +142,7 @@ export function StudioInspectorBubbleAppearanceControls({
                   />
                 </span>
                 <span className="truncate text-center text-xs font-semibold text-fg">
-                  {variant.label}
+                  {name}
                 </span>
               </button>
             );
@@ -150,11 +155,11 @@ export function StudioInspectorBubbleAppearanceControls({
       </Suspense>
 
       <div className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2">
-        배경 투명
+        {bt("배경 투명", "Transparent background")}
         <input
           type="checkbox"
           checked={selected.fill === "transparent"}
-          aria-label="말풍선 배경 투명"
+          aria-label={bt("말풍선 배경 투명", "Transparent background for the balloon")}
           onChange={(event) =>
             onPatch({ fill: event.currentTarget.checked ? "transparent" : "#ffffff" })
           }
@@ -165,7 +170,7 @@ export function StudioInspectorBubbleAppearanceControls({
       {selected.fill !== "transparent" && (
         <div className="mt-2">
           <StudioColorField
-            label="말풍선 색상"
+            label={bt("말풍선 색상", "Balloon color")}
             value={selected.fill}
             purpose="bubble-fill"
             recentColors={recentColors}
@@ -191,13 +196,13 @@ export function StudioInspectorBubbleAppearanceControls({
       {selected.fill !== "transparent" && (
         <div className="mt-2.5 space-y-2 border-t border-line/40 pt-2.5">
           <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-            그라데이션 채우기
+            {bt("그라데이션 채우기", "Gradient fill")}
           </p>
           <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.gradientPanel", "그라데이션 패널을 여는 중...")} />}>
             <StudioGradientEnginePanel
               value={selected.gradient ?? null}
               onChange={(gradient) => onPatch({ gradient: gradient ?? undefined })}
-              title="말풍선 그라데이션"
+              title={bt("말풍선 그라데이션", "Balloon gradient")}
             />
           </Suspense>
         </div>
@@ -205,15 +210,15 @@ export function StudioInspectorBubbleAppearanceControls({
 
       <div className="mt-2.5 space-y-2.5 border-t border-line/40 pt-2.5">
         <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-          테두리 설정
+          {bt("테두리 설정", "Border")}
         </p>
 
         <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-          테두리 직접 설정
+          {bt("테두리 직접 설정", "Custom border")}
           <input
             type="checkbox"
             checked={Boolean(selected.stroke)}
-            aria-label="말풍선 테두리 직접 설정"
+            aria-label={bt("말풍선 테두리 직접 설정", "Custom border for the balloon")}
             onChange={(event) => {
               const enabled = event.currentTarget.checked;
               if (!enabled && selected.stroke) {
@@ -237,7 +242,7 @@ export function StudioInspectorBubbleAppearanceControls({
         {selected.stroke && (
           <>
             <StudioColorField
-              label="테두리 색상"
+              label={bt("테두리 색상", "Border color")}
               value={selected.stroke}
               purpose="bubble-stroke"
               recentColors={recentColors}
@@ -259,11 +264,11 @@ export function StudioInspectorBubbleAppearanceControls({
             />
 
             <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-              테두리 두께
+              {bt("테두리 두께", "Border width")}
               <span className="flex items-center gap-2">
                 <input
                   type="range"
-                  aria-label="테두리 두께"
+                  aria-label={bt("테두리 두께", "Border width")}
                   min={0.5}
                   max={12}
                   step={0.5}
@@ -283,11 +288,12 @@ export function StudioInspectorBubbleAppearanceControls({
 
         <div className="space-y-1.5 pt-0.5">
           <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-            외곽선 스타일
+            {bt("외곽선 스타일", "Outline style")}
           </p>
-          <div className="flex gap-1.5" role="group" aria-label="말풍선 외곽선 스타일">
+          <div className="flex gap-1.5" role="group" aria-label={bt("말풍선 외곽선 스타일", "Outline style of the balloon")}>
             {BUBBLE_OUTLINE_STYLE_OPTIONS.map((option) => {
               const current = normalizeBubbleOutlineStyle(selected.outlineStyle);
+              const copy = studioBubbleOutlineCopy(bt, option);
               const active =
                 option.id === "smooth" ? current === undefined : current === option.id;
               return (
@@ -295,7 +301,7 @@ export function StudioInspectorBubbleAppearanceControls({
                   key={option.id}
                   type="button"
                   aria-pressed={active}
-                  title={option.tip}
+                  title={copy.tip}
                   onClick={() =>
                     onPatch({
                       outlineStyle: option.id === "smooth" ? undefined : option.id,
@@ -308,18 +314,18 @@ export function StudioInspectorBubbleAppearanceControls({
                       : "border-line/55 bg-card/80 text-fg-2 hover:border-line-strong/50 hover:bg-raised"
                   )}
                 >
-                  {option.label}
+                  {copy.label}
                 </button>
               );
             })}
           </div>
           <p className="text-xs leading-snug text-fg-3">
-            손그림 스타일은 외곽선을 결정적으로 흔들어 손맛을 더해요(기본 매끈은 벡터 그대로).
+            {bt("손그림 스타일은 외곽선을 결정적으로 흔들어 손맛을 더해요(기본 매끈은 벡터 그대로).", "Rough pen and Hand-drawn add a steady, handmade wobble. Smooth keeps the clean vector outline.")}
           </p>
         </div>
       </div>
 
-      <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.textSizeLockPanel", "텍스트 크기 고정 패널을 여는 중...")} />}>
+      <Suspense fallback={<StudioPanelLoading label={bt("글자 맞추기를 여는 중...", "Opening text fit...")} />}>
         <StudioBubbleAutoShrinkPanel
           enabled={Boolean(selected.autoShrinkText)}
           minFontSize={

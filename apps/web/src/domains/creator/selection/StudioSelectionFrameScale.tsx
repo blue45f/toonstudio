@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function StudioSelectionFrameScale({
   disabled = false,
@@ -7,13 +8,14 @@ export function StudioSelectionFrameScale({
   disabled?: boolean;
   onScaleAlong: (scaleX: number, scaleY: number, angleDeg: number) => void;
 }) {
+  const bt = useBilingual("studio.selectionScale");
   const [angle, setAngle] = useState(0);
   return (
     <div className="flex flex-wrap items-center gap-1 [word-break:keep-all]" data-testid="selection-frame-scale">
       <label className="flex min-h-11 items-center gap-1 text-xs font-semibold text-fg">
-        상자 각도
+        {bt("상자 각도", "Box angle")}
         <input
-          aria-label="변형 상자 각도"
+          aria-label={bt("변형 상자 각도", "Angle of the scaling box")}
           type="number"
           min={-180}
           max={180}
@@ -29,7 +31,7 @@ export function StudioSelectionFrameScale({
         disabled={disabled}
         onClick={() => onScaleAlong(1.1, 1, angle)}
       >
-        상자 가로로 키우기
+        {bt("상자 가로로 키우기", "Scale wider")}
       </button>
       <button
         type="button"
@@ -37,7 +39,7 @@ export function StudioSelectionFrameScale({
         disabled={disabled}
         onClick={() => onScaleAlong(1, 1.1, angle)}
       >
-        상자 세로로 키우기
+        {bt("상자 세로로 키우기", "Scale taller")}
       </button>
     </div>
   );

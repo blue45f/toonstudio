@@ -4,6 +4,7 @@ import { isOpenRouterConnection, isOpenRouterMetadataRequest, openRouterConnecti
 import { aiSharedStatusText } from "./ai-status-i18n";
 import { userAiWireProtocol } from "./assist/assist-protocol";
 import { assertFreeAiConnection, freeAiConnectionSetupIssue } from "./free-ai-policy";
+import { isGenerativeAiOffError, isGenerativeAiOn } from "./generative-ai-switch";
 import {
   buildUserAiTextCompletionBody,
   normalizeOpenAiLegacyChatBody,
@@ -26,6 +27,7 @@ import {
 import {
   UserAiEmptyTruncatedError,
   UserAiTransportError,
+  userAiTurnedOffError,
   type UserAiTransportErrorCode,
 } from "./user-ai-transport-error";
 import {
@@ -71,9 +73,11 @@ export async function userAiFetch(
   body?: unknown,
   options: UserAiRequestOptions = {},
 ): Promise<Response> {
+  const method = options.method ?? (body === undefined ? "GET" : "POST");
+  // 무료 사용량을 예약하거나 전송 동의를 묻기 전에 멈춘다. 모델 목록처럼 읽기만 하는 확인은 꺼도 된다.
+  if (method !== "GET" && !isGenerativeAiOn()) throw userAiTurnedOffError();
   const connection = structuredClone(options.connection ?? requireUserAiConnection(capability));
   const validatedPath = validateUserAiPath(path);
-  const method = options.method ?? (body === undefined ? "GET" : "POST");
   if (isOpenRouterMetadataRequest(connection, validatedPath, method, body)) {
     const setupIssue = freeAiConnectionSetupIssue(connection, capability);
     if (setupIssue) throw new Error(setupIssue);
@@ -214,6 +218,7 @@ export async function userAiFetch(
     }
     return new Response(bytes, { status: response.status, headers: response.headers });
   } catch (error) {
+    if (isGenerativeAiOffError(error)) throw userAiTurnedOffError();
     if (signal.aborted) {
       throw new Error("AI 요청이 취소되거나 제한 시간을 초과했어요. 앱은 같은 요청을 자동 재전송하지 않아요.", { cause: error });
     }
@@ -280,6 +285,7 @@ export async function completeUserAiTextDetailed(
   signal?: AbortSignal,
   options: UserAiTextOptions = {},
 ): Promise<CompletedUserAiText> {
+  if (!isGenerativeAiOn()) throw userAiTurnedOffError();
   if (!user.trim() || user.length + system.length > 64_000) {
     throw new Error("프롬프트는 비어 있지 않은 64,000자 이하여야 해요.");
   }
@@ -338,6 +344,7 @@ export async function completeUserAiTextDetailed(
         truncated: result.choices?.[0]?.finish_reason === "length",
       };
     } catch (error) {
+      if (isGenerativeAiOffError(error)) throw error;
       // 표시한 OpenRouter 경로의 동의를 다음 키·다른 공급자·운영 서버로 넘기지 않는다.
       if (isOpenRouterConnection(connection.baseUrl)) {
         if (error instanceof UserAiTransportError && error.code === "privacy-blocked") throw error;
@@ -418,6 +425,7 @@ export async function userAiLegacyJson(
   signal?: AbortSignal,
   onImageSource?: UserAiImageSourceListener,
 ): Promise<unknown> {
+  if (!isGenerativeAiOn()) throw userAiTurnedOffError();
   const candidates = userAiAutomaticExternalConnectionsForCapability(capability);
   if (!candidates.length) {
     throw new UserAiTransportError(
@@ -470,6 +478,7 @@ export async function userAiLegacyForm(
   signal?: AbortSignal,
   onImageSource?: UserAiImageSourceListener,
 ): Promise<unknown> {
+  if (!isGenerativeAiOn()) throw userAiTurnedOffError();
   const candidates = userAiAutomaticExternalConnectionsForCapability("image");
   if (!candidates.length) {
     throw new UserAiTransportError(

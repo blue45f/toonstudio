@@ -3,7 +3,7 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import { studioDrawShapeIsBoundsDerived, studioDrawSymmetryIsMirrored } from "../brush/studio-draw-object-transform";
-import { elBounds } from "../workspace/element-geometry";
+import { elBounds, elementPointOnPage as onPage } from "../workspace/element-geometry";
 import { clampSkewDeg, skewDegToKonva } from "../workspace/skew";
 import { planStudioSelectionTransformCommit } from "./selection-transform-commit";
 import { rotateBoxOriginAboutCentre } from "./selection-transform-contract";
@@ -22,14 +22,6 @@ const cannotTurn = (): StudioSelectionTurnPlan => ({
   kind: "refused", why: "kind",
   reason: say("별·세모·다각형과 대칭으로 그린 선은 돌릴 수 없어요. 빼고 골라 주세요.", "Stars, triangles, polygons and mirrored strokes can't be turned. Leave them out of the selection."),
 });
-
-/** 놓은 요소 안의 점이 원고에서 놓이는 곳. 요소는 (x, y)를 축으로 돌고 기울어 있다. */
-function onPage(element: Exclude<El, { type: "draw" | "adjustment" }>, localX: number, localY: number): Point {
-  const { rotation = 0, skewX = 0, skewY = 0 } = element as { rotation?: number; skewX?: number; skewY?: number };
-  const x = localX + skewDegToKonva(skewX) * localY, y = localY + skewDegToKonva(skewY) * localX;
-  const radians = (rotation * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians);
-  return { x: element.x + x * cos - y * sin, y: element.y + x * sin + y * cos };
-}
 
 /** 고른 요소가 원고에서 차지하는 칸. 이미 돌아간 요소도 보이는 자리로 잰다. */
 function shownBox(targets: readonly El[]) {

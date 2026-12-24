@@ -20,11 +20,8 @@ import {
 import type { StudioCommandCatalogEntry, StudioCommandSource } from "./studio-command-catalog-base";
 import type { CommandId } from "@toonstudio/studio-command-registry";
 
-export {
-  COMMAND_CONFLICTS,
-  STUDIO_COMMAND_CATALOG_UNCOVERED,
-  STUDIO_HELP_ROW_INVENTORY,
-} from "./studio-command-catalog-base";
+export { COMMAND_CONFLICTS, STUDIO_COMMAND_CATALOG_UNCOVERED } from "./studio-command-catalog-base";
+export { STUDIO_HELP_ROW_INVENTORY } from "./workspace/command-help-rows";
 export type {
   StudioCommandCatalogEntry,
   StudioCommandConflict,
@@ -247,20 +244,21 @@ const ADD_CUT_COMMAND: StudioCommandCatalogEntry = {
   origins: [{ source: "menu", nativeId: ADD_CUT_MENU_ID, status: "wired" }],
 };
 
-/** 만화 ▸ 컷 나누기 · 컷 템플릿. 도구 줄의 «컷»과 같은 창을 연다. */
+/** 만화 ▸ 컷 나누기 · 컷 템플릿. 도구 줄의 «컷»과 같은 창을 연다. 합치기도 이 창에 있다. */
 const CUT_TOOLS_COMMAND: StudioCommandCatalogEntry = {
   id: "insert.cut-tools",
   category: "insert",
   labels: [
-    { locale: "ko", label: "컷 나누기 · 컷 템플릿…", description: "컷 창을 열어 사선 컷을 넣고, 고른 컷을 가로·세로로 나누고, 컷 템플릿을 골라요." },
-    { locale: "en", label: "Split cuts · cut layouts…", description: "Open the cut window to add a diagonal pair, split the selected cut, or pick a cut layout." },
+    { locale: "ko", label: "컷 나누기 · 컷 템플릿…", description: "컷 창을 열어 사선 컷을 넣고, 고른 컷을 가로·세로로 나누거나 두 컷을 합치고, 컷 템플릿을 골라요." },
+    { locale: "en", label: "Split cuts · cut layouts…", description: "Open the cut window to add a diagonal pair, split or merge the selected cuts, or pick a cut layout." },
   ],
   aliases: [
-    ...ours("ko", "컷 분할", "컷 틀", "컷 레이아웃", "컷 배치", "칸 분할", "패널 분할", "패널 레이아웃", "사선 컷", "대각선 컷", "4컷", "네 컷"),
-    ...ours("en", "Split panel", "Panel layout", "Panel template", "Diagonal panel"),
+    ...ours("ko", "컷 분할", "컷 틀", "컷 레이아웃", "컷 배치", "칸 분할", "패널 분할", "패널 레이아웃", "사선 컷", "대각선 컷", "4컷", "네 컷", "컷 합치기", "컷 병합", "칸 합치기", "패널 합치기", "프레임 합치기", "컷 이어 붙이기"),
+    ...ours("en", "Split panel", "Panel layout", "Panel template", "Diagonal panel", "Merge cuts", "Merge panels"),
     { vendor: "csp", locale: "ko", term: "컷선 분할" },
     { vendor: "csp", locale: "ko", term: "컷 폴더 분할" },
     { vendor: "csp", locale: "en", term: "Divide frame folder" },
+    { vendor: "csp", locale: "en", term: "Combine frames" },
   ],
   helpNodeId: "help/insert/cut-tools",
   origins: [{ source: "menu", nativeId: CUT_TOOLS_MENU_ID, status: "wired" }],

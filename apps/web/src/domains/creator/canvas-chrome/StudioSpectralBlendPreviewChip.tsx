@@ -14,6 +14,10 @@ import {
   CALM_ATELIER_SPECTRAL_TOKENS,
   computeSpectralBlendPreview,
 } from "./studio-spectral-blend-preview";
+import { paintMixSummary } from "../color/color-window-names";
+
+import { useI18n } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./studio-vibrant-chrome.css";
 
@@ -42,6 +46,9 @@ export function StudioSpectralBlendPreviewChip({
   onPickMixedColor,
   compact = false,
 }: StudioSpectralBlendPreviewChipProps) {
+  const bt = useBilingual("studio.paintMix");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const korean = useI18n((state) => state.lang).startsWith("ko");
   const id = useId();
   const [mixPct, setMixPct] = useState(() => Math.round(initialMixRatio * 100));
   const [wetPct, setWetPct] = useState(() => Math.round(initialWetness * 100));
@@ -65,7 +72,7 @@ export function StudioSpectralBlendPreviewChip({
 
   return (
     <section
-      aria-label="7밴드 분광 안료 혼색 프리뷰"
+      aria-label={bt("7밴드 분광 안료 혼색 프리뷰", "Paint mixing preview")}
       data-studio-spectral-blend-chip="true"
       data-spectral-hex={preview.spectralHex}
       data-srgb-hex={preview.srgbLinearHex}
@@ -75,17 +82,17 @@ export function StudioSpectralBlendPreviewChip({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 font-semibold text-fg">
             <Droplets size={14} aria-hidden="true" className="shrink-0 text-fg-2" />
-            <span className="truncate">물감 섞임 미리보기</span>
+            <span className="truncate">{bt("물감 섞임 미리보기", "Paint mixing preview")}</span>
           </div>
           <p className="mt-0.5 truncate text-xs text-fg-2" data-spectral-summary="true">
-            {preview.summaryKo}
+            {paintMixSummary(preview, korean)}
           </p>
         </div>
         <button
           type="button"
           aria-expanded={controlsOpen}
           aria-controls={`${id}-controls`}
-          aria-label={controlsOpen ? "습도와 광택 조절 접기" : "습도와 광택 조절 열기"}
+          aria-label={controlsOpen ? bt("습도와 광택 조절 접기", "Hide wetness and gloss") : bt("습도와 광택 조절 열기", "Show wetness and gloss")}
           onClick={() => setControlsOpen((open) => !open)}
           className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel px-2 text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
@@ -98,7 +105,7 @@ export function StudioSpectralBlendPreviewChip({
         <button
           type="button"
           data-spectral-pick-button="true"
-          aria-label={`7밴드 물리 혼색 ${preview.spectralHex.toUpperCase()} 적용`}
+          aria-label={say("7밴드 물리 혼색 {hex} 적용", "Paint mix: use {hex}", { hex: preview.spectralHex.toUpperCase() })}
           onClick={() => onPickMixedColor?.(preview.spectralHex)}
           disabled={!onPickMixedColor}
           className="group flex min-h-11 items-center gap-2 rounded-lg border border-line-strong bg-panel p-1.5 text-left transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
@@ -110,7 +117,7 @@ export function StudioSpectralBlendPreviewChip({
             style={{ background: wetPaperSurfaceBackground }}
           />
           <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold text-fg">물감 섞임</span>
+            <span className="block text-xs font-semibold text-fg">{bt("물감 섞임", "Paint mix")}</span>
             <output
               data-spectral-output="km7"
               className="block font-mono text-xs text-fg-2 tabular-nums"
@@ -122,7 +129,7 @@ export function StudioSpectralBlendPreviewChip({
 
         <div
           className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel/70 p-1.5"
-          aria-label={`일반 sRGB 혼색 비교 ${preview.srgbLinearHex.toUpperCase()}`}
+          aria-label={say("일반 sRGB 혼색 비교 {hex}", "Plain mix {hex}, for comparison", { hex: preview.srgbLinearHex.toUpperCase() })}
         >
           <span
             aria-hidden="true"
@@ -131,7 +138,7 @@ export function StudioSpectralBlendPreviewChip({
             style={{ backgroundColor: preview.srgbLinearHex }}
           />
           <div className="min-w-0 flex-1">
-            <span className="block text-xs font-medium text-fg-2">기본 섞임</span>
+            <span className="block text-xs font-medium text-fg-2">{bt("기본 섞임", "Plain mix")}</span>
             <output
               data-spectral-output="srgb"
               className="block font-mono text-xs text-fg-3 tabular-nums"
@@ -158,14 +165,14 @@ export function StudioSpectralBlendPreviewChip({
               style={{ backgroundColor: preview.canvasBaseHex }}
             />
             <span className="font-mono tabular-nums text-fg-3">
-              습도 {wetPct}% · 광택 {glossPct}%
+              {say("습도 {wet}% · 광택 {gloss}%", "Wet {wet}% · gloss {gloss}%", { wet: wetPct, gloss: glossPct })}
             </span>
           </div>
 
           <div
             className="flex h-4 items-end gap-0.5"
             role="img"
-            aria-label={`7밴드 분광 반사율 분포 (${preview.wavelengthsNm[0]}~${preview.wavelengthsNm[6]}nm)`}
+            aria-label={say("7밴드 분광 반사율 분포 ({from}~{to}nm)", "Light reflected by wavelength, {from} to {to} nm", { from: preview.wavelengthsNm[0], to: preview.wavelengthsNm[6] })}
           >
             {preview.spectralBands.map((reflectance, index) => {
               const wavelengthNm = preview.wavelengthsNm[index];
@@ -193,7 +200,7 @@ export function StudioSpectralBlendPreviewChip({
         >
           <label className="grid gap-1" htmlFor={`${id}-ratio`}>
             <span className="flex items-center justify-between">
-              <span>바탕 혼색 비율</span>
+              <span>{bt("바탕 혼색 비율", "Share of the base color")}</span>
               <span className="font-mono tabular-nums">{mixPct}%</span>
             </span>
             <input
@@ -202,14 +209,14 @@ export function StudioSpectralBlendPreviewChip({
               min={0}
               max={100}
               value={mixPct}
-              aria-label="바탕 혼색 비율"
+              aria-label={bt("바탕 혼색 비율", "Share of the base color")}
               onChange={(event) => setMixPct(Number(event.currentTarget.value))}
               className="min-h-11 w-full cursor-pointer accent-accent"
             />
           </label>
           <label className="grid gap-1" htmlFor={`${id}-wetness`}>
             <span className="flex items-center justify-between">
-              <span>붓 습도</span>
+              <span>{bt("붓 습도", "Brush wetness")}</span>
               <span className="font-mono tabular-nums">{wetPct}%</span>
             </span>
             <input
@@ -218,7 +225,7 @@ export function StudioSpectralBlendPreviewChip({
               min={0}
               max={100}
               value={wetPct}
-              aria-label="붓 습도"
+              aria-label={bt("붓 습도", "Brush wetness")}
               onChange={(event) => setWetPct(Number(event.currentTarget.value))}
               className="min-h-11 w-full cursor-pointer accent-accent"
             />
@@ -227,7 +234,7 @@ export function StudioSpectralBlendPreviewChip({
             <span className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1">
                 <Sun size={12} aria-hidden="true" />
-                종이 광택
+                {bt("종이 광택", "Paper gloss")}
               </span>
               <span className="font-mono tabular-nums">{glossPct}%</span>
             </span>
@@ -237,7 +244,7 @@ export function StudioSpectralBlendPreviewChip({
               min={0}
               max={100}
               value={glossPct}
-              aria-label="종이 광택"
+              aria-label={bt("종이 광택", "Paper gloss")}
               onChange={(event) => setGlossPct(Number(event.currentTarget.value))}
               className="min-h-11 w-full cursor-pointer accent-accent"
             />

@@ -155,6 +155,20 @@ describe("scaleToFitResize", () => {
     expect(out[0].y).toBe(50);
   });
 
+  it("직접 만든 윤곽의 말풍선은 윤곽도 상자와 함께 줄인다. 그리던 획이 말풍선이 되어도 크기가 같다", () => {
+    const outline = [-10, -8, 190, 0, 180, 130, 40, 170, 0, 120];
+    const onPage = (points: readonly number[], x: number, y: number) => points.map((value, index) => value + (index % 2 === 0 ? x : y));
+    const bubble: MagicResizeElementLike & { customShapePoints?: number[] | undefined; tailBase: number } = {
+      id: "b1", type: "bubble", x: 100, y: 40, width: 180, height: 120, tailBase: 24, customShapePoints: outline,
+    };
+    const [line] = scaleToFitResize([{ id: "line", type: "draw", points: onPage(outline, 100, 40) }], { width: 1080, height: 1080 }, { width: 540, height: 540 });
+    const [out] = scaleToFitResize([bubble], { width: 1080, height: 1080 }, { width: 540, height: 540 });
+    expect(out).toMatchObject({ x: 50, y: 20, width: 90, height: 60, tailBase: 12 });
+    expect(onPage(out!.customShapePoints!, 50, 20)).toEqual(line!.points);
+    const [plain] = scaleToFitResize([{ ...bubble, customShapePoints: undefined }], { width: 1080, height: 1080 }, { width: 540, height: 540 });
+    expect(plain).toMatchObject({ width: 90, tailBase: 24, customShapePoints: undefined });
+  });
+
   it("draw의 symmetry.centerX/centerY도 points와 같은 배율+오프셋으로 변환한다(type/radialCount는 보존)", () => {
     // scale=0.5, offsetX=180, offsetY=0 (위 draw 테스트와 동일한 from/to).
     const els = [
@@ -313,5 +327,20 @@ describe("computeMagicResize", () => {
     ];
     const out = computeMagicResize(many, from, to);
     expect(out.map((e) => e.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("마스크로 한 곳에만 건 보정", () => {
+  // 화면은 마스크를 보정의 칸에 그린다. 그림의 가운데가 페이지 비율대로 옮겨지므로, 칸도 비율대로 맞춰야 마스크가 그 그림을 따라간다.
+  const tone = (y: number, height: number) => ({ id: "tone", type: "adjustment", x: 0, y, width: 720, height, maskSrc: "/mask.png" });
+
+  it("재배치하면 칸이 새 페이지의 비율을 따른다", () => {
+    const [whole, lowered] = normalizedRepositionResize([tone(0, 1000), { ...tone(400, 1000), id: "low" }], { width: 720, height: 1000 }, { width: 720, height: 2000 });
+    expect(whole).toMatchObject({ x: 0, y: 0, width: 720, height: 2000 });
+    expect(lowered).toMatchObject({ y: 800, height: 2000 });
+  });
+
+  it("맞춤 축소하면 다른 요소처럼 같은 비율로 줄고 가운데로 옮겨진다", () => {
+    expect(scaleToFitResize([tone(0, 1000)], { width: 720, height: 1000 }, { width: 720, height: 500 })[0]).toMatchObject({ x: 180, y: 0, width: 360, height: 500 });
   });
 });

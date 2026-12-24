@@ -221,19 +221,21 @@ describe("Studio menubar ownership boundary", () => {
       "async function handleCapturePagesForIndices("
     );
     expect(rasterRuntime).toContain(
-      "return handleCapturePagesForIndices(pages.map((_, index) => index));"
+      "return handleCapturePagesForIndices(pages.map((_, index) => index), draftScope);"
     );
-    expect(rasterIntent).toContain("handleCapturePagesForIndices: (indices) =>");
+    expect(rasterIntent).toContain("handleCapturePagesForIndices: (indices, draftScope) =>");
     expect(rasterIntent).toContain(
-      "(await load()).handleCapturePagesForIndices(indices)"
+      "runtime.handleCapturePagesForIndices(indices, owned)"
     );
     expect(page).toContain(
       "const rasterExportOrchestration = useStudioRasterExportOrchestration({"
     );
     expect(page).toContain("} = rasterExportOrchestration;");
     expect(page).toContain("handleCapturePagesForIndices,");
-    expect(handlerContract).toContain(
-      "handleCapturePagesForIndices: (indices: number[]) => Promise<HTMLCanvasElement[]>"
+    // 게시용으로 뜰 때 밑그림을 뺐는지 알리는 자리가 있어, 메뉴는 내보내기 처리기의 타입을 그대로 받는다.
+    expect(handlerContract).toContain('StudioArtistExports["handleCapturePagesForIndices"]');
+    expect(moduleEdges("../export/studio-draft-export-handlers.ts").source).toContain(
+      "readonly handleCapturePagesForIndices: (indices: number[], "
     );
     expect(menubar).toContain("handleCapturePagesForIndices,");
     expect(menubar).toContain("capturePagesForIndices={handleCapturePagesForIndices}");

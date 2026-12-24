@@ -1,22 +1,15 @@
-// @vitest-environment jsdom
-
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { normalizeGradientMap } from "../workspace/gradient-map";
 import { buildGradientLut } from "../workspace/gradient-map-filter";
 import {
-  STUDIO_BG3D_2D_LIGHT_SYNC_EVENT,
   STUDIO_BG3D_2D_LIGHT_SYNC_MAX_KELVIN,
   STUDIO_BG3D_2D_LIGHT_SYNC_MIN_KELVIN,
   STUDIO_BG3D_2D_LIGHT_SYNC_PRESETS,
-  STUDIO_BG3D_2D_LIGHT_SYNC_STORAGE_KEY,
-  clearLatestStudioBg3d2dCharacterLightSync,
   computeStudioBg3d2dCharacterLightSync,
   deriveCharacterLightSyncFromBg3dLighting,
   deriveCharacterLightSyncFromSceneDocument,
-  dispatchStudioBg3d2dCharacterLightSync,
   estimateColorTemperatureKFromHex,
-  getLatestStudioBg3d2dCharacterLightSync,
   getStudioBg3d2dLightSyncPreset,
   kelvinToSrgbHex,
   normalizeAzimuthDeg,
@@ -24,14 +17,9 @@ import {
   oklchToLightSyncColor,
   resolveStudioBg3d2dLightSyncPreset,
   srgbHexToLightSyncColor,
-  type StudioBg3d2dCharacterLightSyncPayload,
 } from "./studio-bg3d-2d-character-light-sync";
 import { studioBg3dLightAnglesToDirection } from "./studio-bg3d-light-direction";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
-
-afterEach(() => {
-  clearLatestStudioBg3d2dCharacterLightSync();
-});
 
 describe("3D 배경 → 2D 캐릭터 광원·림라이트 색온도 변환 엔진", () => {
   it("색온도(2400K~10000K)와 sRGB·OKLCH 변환을 결정적으로 계산하고 범위를 안전하게 클램프한다", () => {
@@ -284,59 +272,5 @@ describe("3D 배경 → 2D 캐릭터 광원·림라이트 색온도 변환 엔�
     expect(synced.rimLight.vector2d.x).toBeLessThan(0);
     expect(synced.shadowCast.direction2d.x).toBeGreaterThan(0);
     expect(synced.characterLayerPatch.gradientMap.stops).toHaveLength(3);
-  });
-
-  it("1클릭 동기화 발행 시 브리지 이벤트·스토리지 영속화·예외 안전 폴백을 보장한다", () => {
-    const received: StudioBg3d2dCharacterLightSyncPayload[] = [];
-    const listener = (event: Event) => {
-      received.push((event as CustomEvent<StudioBg3d2dCharacterLightSyncPayload>).detail);
-    };
-    window.addEventListener(STUDIO_BG3D_2D_LIGHT_SYNC_EVENT, listener);
-
-    try {
-      const sunset = getStudioBg3d2dLightSyncPreset("sunset")!;
-      const receipt = dispatchStudioBg3d2dCharacterLightSync(sunset.preview, {
-        source: "preset",
-        presetId: "sunset",
-        syncedAt: "2026-11-22T03:30:00.000Z",
-      });
-
-      expect(receipt.dispatchedEvent).toBe(true);
-      expect(receipt.persistedToStorage).toBe(true);
-      expect(received).toHaveLength(1);
-      expect(received[0]?.presetId).toBe("sunset");
-      expect(received[0]?.labelKo).toBe("석양 3200K");
-      expect(window.localStorage.getItem(STUDIO_BG3D_2D_LIGHT_SYNC_STORAGE_KEY)).toContain(
-        "sunset",
-      );
-
-      // 메모리 캐시 비워도 localStorage에서 정상 복원된다.
-      clearLatestStudioBg3d2dCharacterLightSync(null);
-      const restored = getLatestStudioBg3d2dCharacterLightSync();
-      expect(restored?.presetId).toBe("sunset");
-      expect(restored?.result.normalizedInput.colorTemperatureK).toBe(3_200);
-
-      // 스토리지 쓰기 실패 시에도 예외 없이 메모리/이벤트 발행은 성공한다.
-      const failingStorage = {
-        getItem: vi.fn(() => {
-          throw new Error("quota");
-        }),
-        setItem: vi.fn(() => {
-          throw new Error("quota");
-        }),
-        removeItem: vi.fn(),
-        clear: vi.fn(),
-        key: vi.fn(() => null),
-        length: 0,
-      } satisfies Storage;
-
-      const fallbackReceipt = dispatchStudioBg3d2dCharacterLightSync(sunset.preview, {
-        storage: failingStorage,
-      });
-      expect(fallbackReceipt.persistedToStorage).toBe(false);
-      expect(fallbackReceipt.dispatchedEvent).toBe(true);
-    } finally {
-      window.removeEventListener(STUDIO_BG3D_2D_LIGHT_SYNC_EVENT, listener);
-    }
   });
 });

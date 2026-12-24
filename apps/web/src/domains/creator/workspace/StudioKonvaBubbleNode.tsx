@@ -8,30 +8,12 @@ import {
   Text as KText,
 } from "react-konva/lib/ReactKonvaCore";
 
-import { normalizeStrokeStyle, strokeDashArray } from "../brush/studio-stroke-shapes";
+import { studioBubbleBody, type StudioBubblePart } from "../lettering/studio-bubble-body";
 import {
   computeBubbleShapeGeometry,
   hasCustomBubbleShape,
   normalizeCustomShapePoints,
 } from "../lettering/studio-bubble-custom-shape";
-import {
-  normalizeBubbleOutlineStyle,
-  styledBubblePathData,
-  styledBubblePolygonPathData,
-} from "../lettering/studio-bubble-outline-style";
-import {
-  BURST_STAR_VARIANT_PARAMS,
-  bubblePathData,
-  bubblePathDataMulti,
-  burstStarPathData,
-  doubleBubblePathData,
-  heartBubblePathData,
-  normalizeBurstStarPoints,
-  normalizeExtraTails,
-  scaredBubblePathData,
-  thoughtBubbleBodyPath,
-  thoughtTailDots,
-} from "../lettering/studio-bubble-path";
 import { measureBubbleTextBlock, resolveBubbleFontFamily } from "../lettering/studio-bubble-text-fit";
 import {
   BUBBLE_TEXT_MEASURER,
@@ -45,6 +27,7 @@ import {
 import { layoutStudioBubbleWords, resolveStudioBubbleWords } from "../lettering/studio-bubble-words";
 import { StudioKonvaLineLetters } from "../lettering/StudioKonvaLineLetters";
 import { studioDoublePressProps } from "../canvas/studio-double-press";
+import { turnStudioShadowWithView } from "../render/studio-view-shadow";
 import { computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { konvaGradientProps } from "./gradient-engine";
 import { withStudioNodeInteractionGuards } from "./node-props";
@@ -70,6 +53,27 @@ export interface StudioKonvaBubbleNodeProps {
   onInteractionEnd?: () => void;
 }
 
+function StudioKonvaBubblePart({ part, width, height }: { readonly part: StudioBubblePart; readonly width: number; readonly height: number }) {
+  const paint = {
+    fill: part.fill,
+    ...konvaGradientProps(part.gradient, { x: 0, y: 0, width, height }),
+    stroke: part.stroke,
+    strokeWidth: part.strokeWidth,
+    ...(part.dash ? { dash: [...part.dash] } : {}),
+    ...(part.opacity === undefined ? {} : { opacity: part.opacity }),
+    ...(part.shadow ? {
+      ref: turnStudioShadowWithView,
+      shadowColor: part.shadow.color, shadowBlur: part.shadow.blur, shadowOpacity: part.shadow.opacity,
+      shadowOffsetX: part.shadow.offsetX, shadowOffsetY: part.shadow.offsetY,
+    } : {}),
+  };
+  if (part.shape === "rect") return <Rect {...paint} x={part.x} y={part.y} width={part.width} height={part.height} cornerRadius={part.radius} />;
+  if (part.shape === "ellipse") return <Ellipse {...paint} x={part.x} y={part.y} radiusX={part.radiusX} radiusY={part.radiusY} />;
+  return part.shape === "path"
+    ? <Path {...paint} data={part.data} lineJoin="round" lineCap="round" />
+    : <Line {...paint} points={part.points} closed lineJoin="round" lineCap="round" />;
+}
+
 export function StudioKonvaBubbleNode({
   el,
   theme,
@@ -86,58 +90,14 @@ export function StudioKonvaBubbleNode({
   onInteractionBegin,
   onInteractionEnd,
 }: StudioKonvaBubbleNodeProps) {
-  // 외곽선 두께: 사용자 지정 우선, 없으면 말풍선 평균크기 3단계(작을수록 가늘게).
-  const avgSize = (el.width + el.height) / 2;
-  let bStroke = el.stroke ?? "#1f1a16"; // 순흑 대신 따뜻한 잉크색
-  let bStrokeW = el.strokeWidth ?? (avgSize < 300 ? 2.5 : avgSize < 500 ? 3 : 3.5);
-  // 그림자: 사용자 지정 없으면 테마별 기본값(종이 위에 살짝 뜬 미세 그림자).
-  let bShadowColor = el.shadowColor !== undefined ? el.shadowColor : "rgba(0, 0, 0, 0.2)";
-  let bShadowBlur = el.shadowBlur !== undefined ? el.shadowBlur : 5;
-  let bShadowOpacity = el.shadowOpacity !== undefined ? el.shadowOpacity : 0.16;
-  let bShadowOffset = el.shadowOffsetX !== undefined && el.shadowOffsetY !== undefined
-    ? { x: el.shadowOffsetX, y: el.shadowOffsetY }
-    : { x: 1, y: 2 };
   const tXRatio = el.tailXRatio ?? 0.35;
   const tHeight = el.tailHeight ?? 30;
   const tailDir = el.tail ?? "left";
   const tailDirection = el.tailDirection ?? "bottom";
   const showTail = tailDir !== "none";
 
-  if (theme === "soft") {
-    bStroke = el.stroke ?? "#2d2d2d";
-    bStrokeW = el.strokeWidth ?? (avgSize < 300 ? 1.5 : avgSize < 500 ? 1.8 : 2);
-    if (el.shadowColor === undefined) {
-      bShadowColor = "rgba(0, 0, 0, 0.1)";
-      bShadowBlur = 5;
-      bShadowOpacity = 0.16;
-      bShadowOffset = { x: 1, y: 2 };
-    }
-  } else if (theme === "vivid") {
-    bStroke = el.stroke ?? "#444444";
-    bStrokeW = el.strokeWidth ?? (avgSize < 300 ? 1.2 : avgSize < 500 ? 1.5 : 1.8);
-    if (el.shadowColor === undefined) {
-      bShadowColor = "black";
-      bShadowBlur = 8;
-      bShadowOpacity = 0.16;
-      bShadowOffset = { x: 2, y: 3 };
-    }
-  }
-
-  // 점선 등 스트로크 스타일 — strokeStyle을 지정하면 그걸 우선 적용한다. whisper는
-  // strokeStyle 미지정 시 기존 하드코딩 dash([8,5])를 그대로 유지한다(하위호환).
-  // scared/system/angry는 스트로크 색(및 system은 두께)이 이미 하드코딩이라 점선도
-  // 적용하지 않는다(사용자가 지정 안 한 색 위에 점선만 얹히는 어색함 방지 — 기존 갭,
-  // 이 배치의 책임 밖).
-  const bDash = el.strokeStyle
-    ? strokeDashArray(normalizeStrokeStyle(el.strokeStyle).dash, bStrokeW)
-    : el.variant === "whisper"
-      ? [8, 5]
-      : undefined;
-
   // 실제 렌더와 커스텀 외곽선 전환이 같은 기하 소스를 사용해야 전환 순간 모양이 튀지 않는다.
-  // extraTails는 저장 문서의 불신 입력을 먼저 정규화한 뒤 geometry 계약으로 넘긴다.
-  const bMinDim = Math.min(el.width, el.height);
-  const bubbleGeometry = computeBubbleShapeGeometry({
+  const bTailLen = computeBubbleShapeGeometry({
     width: el.width,
     height: el.height,
     theme,
@@ -145,32 +105,13 @@ export function StudioKonvaBubbleNode({
     tailDirection,
     tailXRatio: tXRatio,
     tailHeight: tHeight,
-    tailBase: el.tailBase,
-    tailBend: el.tailBend,
-    extraTails: normalizeExtraTails(el.extraTails),
-  });
-  const bRadius = bubbleGeometry.radius;
-  const bubbleTailSpec = bubbleGeometry.tailSpec;
-  const bubbleExtraTails = bubbleGeometry.extraTails;
-  const bTailLen = bubbleTailSpec?.length ?? 0;
+  }).tailSpec?.length ?? 0;
   // 드래그 중이면 미확정 draft를(커밋 전 실시간 미리보기), 아니면 저장된 값을 정규화해 쓴다 —
-  // StudioDrawNode의 nodeEditDraft 병합과 동일한 관례. normalizeCustomShapePoints는 위
-  // normalizeExtraTails(el.extraTails)와 동일하게, 저장 문서에서 불러온 값을 매 렌더 방어적으로
-  // 정규화한다(짝수 길이·유한수 아니면 undefined로 폴백 — 커스텀 모양 미적용 취급).
+  // StudioDrawNode의 nodeEditDraft 병합과 동일한 관례. 저장 문서에서 불러온 값은 짝수 길이·유한수가
+  // 아니면 쓰지 않는다(커스텀 모양 미적용 취급).
   const liveCustomShapePoints = customShapeDraftPoints ?? normalizeCustomShapePoints(el.customShapePoints);
   const showCustomShape = hasCustomBubbleShape(liveCustomShapePoints);
-  // 손그림 외곽선(studio-bubble-outline-style) — 미설정이면 styled()는 입력 d를 그대로 돌려줘
-  // 기본 렌더 경로가 바이트 단위로 불변이다(하위호환).
-  const outlineStyle = normalizeBubbleOutlineStyle(el.outlineStyle);
-  const styled = (d: string) => styledBubblePathData(d, outlineStyle, el.id, bStrokeW);
-  const speechPathData = styled(
-    bubbleExtraTails.length > 0
-      ? bubblePathDataMulti(el.width, el.height, bRadius, [
-          ...(bubbleTailSpec ? [bubbleTailSpec] : []),
-          ...bubbleExtraTails,
-        ])
-      : bubblePathData(el.width, el.height, bRadius, bubbleTailSpec)
-  );
+  const body = studioBubbleBody({ ...el, customShapePoints: liveCustomShapePoints }, theme);
   // 글자 크기·행간·자간·여백은 커밋 측정·높이 맞춤·벡터 내보내기와 같은 곳에서 정한다.
   // 경로마다 기본값이 달랐을 때 대사가 잘려 나갔다.
   const typeset = resolveStudioBubbleWords(el, theme, BUBBLE_TEXT_MEASURER, useStudioCanvasFontFamily(resolveBubbleFontFamily(el.font)));
@@ -178,31 +119,6 @@ export function StudioKonvaBubbleNode({
   const { left: bHPad, top: bVPadTop, textWidth: textBoxWidth, textHeight: textBoxHeight, align: bubbleAlign } = typeset;
   // 대사의 가로·세로 비율. 줄은 비율로 나눈 상자에서 나누고, 다 놓은 글자를 비율만큼 늘이거나 줄인다.
   const wordScale = computeTextScaleTransform(readStudioTextBoxStyleFromElement(el));
-
-  // 생각 말풍선 꼬리: 큰→중간→작은 3단 구름방울(코미포식) — 캔버스·SVG export 가 공유하는
-  // thoughtTailDots 단일 소스. tailXRatio/tailHeight 가 있으면 손잡이를 따라 움직인다.
-  const thoughtSW = bStrokeW * 0.8;
-  const thoughtEllipses = showTail
-    ? thoughtTailDots({
-        width: el.width,
-        height: el.height,
-        direction: tailDirection,
-        mirror: tailDir === "right" ? "right" : "left",
-        ratio: el.tailXRatio,
-        length: el.tailHeight,
-      }).map((dot, index) => (
-        <Ellipse
-          key={`thought-dot-${index}`}
-          x={dot.x}
-          y={dot.y}
-          radiusX={dot.rx}
-          radiusY={dot.ry}
-          fill={el.fill}
-          stroke={bStroke}
-          strokeWidth={thoughtSW}
-        />
-      ))
-    : null;
 
   let lx = el.width * tXRatio;
   let ly = el.height + bTailLen;
@@ -308,8 +224,11 @@ export function StudioKonvaBubbleNode({
       },
       onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
         const node: Konva.Node = e.target;
-        const w = Math.max(60, el.width * node.scaleX());
-        const h = Math.max(50, el.height * node.scaleY());
+        // 직접 만든 윤곽은 상자와 같은 비율로 바뀐다. 상자의 한 변만 한도에 걸리면 그림이 늘어나므로 손잡이의 한도만 따른다.
+        // 그 밖에 이미 더 작은 말풍선은 돌리기만 해도 커지지 않게 지금 크기를 아래 한도로 쓴다.
+        const [minWidth, minHeight] = showCustomShape ? [1, 1] : [60, 50];
+        const w = Math.max(Math.min(minWidth, el.width), el.width * node.scaleX());
+        const h = Math.max(Math.min(minHeight, el.height), el.height * node.scaleY());
         node.scaleX(1);
         node.scaleY(1);
         onChange({
@@ -464,202 +383,17 @@ export function StudioKonvaBubbleNode({
       y={el.y}
       rotation={el.rotation}
       opacity={el.opacity ?? 1}
+      // 따로 묶지 않으면 도형마다 옅어져 몸 아래의 그림자와 글자 뒤의 몸이 비친다. 다 그린 뒤 한 번만 옅게 한다.
+      isolated={(el.opacity ?? 1) < 1}
       draggable={draggable}
       dragBoundFunc={dragBoundFunc}
-      shadowColor={bShadowColor}
-      shadowBlur={bShadowBlur}
-      shadowOpacity={bShadowOpacity}
-      shadowOffset={bShadowOffset}
       onMouseDown={onSelect}
       {...studioDoublePressProps(el.id, onSelect, onEdit)}
       {...bubbleInteractionProps}
     >
-      {showCustomShape ? (
-        outlineStyle ? (
-          <Path
-            data={styledBubblePolygonPathData(liveCustomShapePoints, outlineStyle, el.id, bStrokeW)}
-            fill={el.fill}
-            stroke={bStroke}
-            strokeWidth={bStrokeW}
-            lineJoin="round"
-            lineCap="round"
-          />
-        ) : (
-          <Line
-            points={liveCustomShapePoints}
-            closed
-            fill={el.fill}
-            stroke={bStroke}
-            strokeWidth={bStrokeW}
-            lineJoin="round"
-            lineCap="round"
-          />
-        )
-      ) : el.variant === "double" ? (
-        <Path
-          data={styled(doubleBubblePathData(el.width, el.height, bubbleTailSpec))}
-          fill={el.fill}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke={bStroke}
-          strokeWidth={bStrokeW}
-          dash={bDash}
-          lineJoin="round"
-          lineCap="round"
-        />
-      ) : el.variant === "shout" ? (
-        <Path
-          data={styled(burstStarPathData(
-            el.width,
-            el.height,
-            normalizeBurstStarPoints(el.starPoints, BURST_STAR_VARIANT_PARAMS.shout.points),
-            68 * Math.min(0.95, Math.max(0.1, el.starAmplitude ?? 36 / 68)),
-            68,
-          ))}
-          fill={el.fill}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke={bStroke}
-          strokeWidth={bStrokeW}
-          dash={bDash}
-          lineJoin="round"
-          lineCap="round"
-        />
-      ) : el.variant === "thought" ? (
-        <>
-          <Path
-            data={styled(thoughtBubbleBodyPath(el.width, el.height))}
-            fill={el.fill}
-            {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-            stroke={bStroke}
-            strokeWidth={bStrokeW}
-            dash={bDash}
-            lineJoin="round"
-            lineCap="round"
-          />
-          {thoughtEllipses}
-        </>
-      ) : el.variant === "whisper" ? (
-        <Path
-          data={speechPathData}
-          fill={el.fill}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke={bStroke}
-          strokeWidth={bStrokeW}
-          lineJoin="round"
-          lineCap="round"
-          dash={bDash}
-        />
-      ) : el.variant === "scared" ? (
-        <Path
-          data={styled(scaredBubblePathData(el.width, el.height, bubbleTailSpec))}
-          fill={el.fill === "transparent" ? "transparent" : (el.fill === "#ffffff" ? "#f5f3ff" : el.fill)}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke="#2563eb"
-          strokeWidth={2}
-          shadowColor="#2563eb"
-          shadowBlur={6}
-          shadowOpacity={0.16}
-          lineJoin="round"
-          lineCap="round"
-        />
-      ) : el.variant === "system" ? (
-        <>
-          <Rect
-            width={el.width}
-            height={el.height}
-            fill="#0a0f24"
-            opacity={0.88}
-            cornerRadius={4}
-            stroke="#0ea5e9"
-            strokeWidth={2.5}
-            shadowColor="#0ea5e9"
-            shadowBlur={8}
-            shadowOpacity={0.4}
-          />
-          <Rect
-            x={4}
-            y={4}
-            width={el.width - 8}
-            height={el.height - 8}
-            fill="transparent"
-            cornerRadius={2}
-            stroke="#38bdf8"
-            strokeWidth={1}
-            opacity={0.5}
-          />
-        </>
-      ) : el.variant === "angry" ? (
-        <Path
-          data={styled(burstStarPathData(
-            el.width,
-            el.height,
-            normalizeBurstStarPoints(el.starPoints, BURST_STAR_VARIANT_PARAMS.angry.points),
-            64 * Math.min(0.95, Math.max(0.1, el.starAmplitude ?? 28 / 64)),
-            64,
-          ))}
-          fill={el.fill}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke={theme === "soft" ? "#dc2626" : theme === "vivid" ? "#7f1d1d" : "#991b1b"}
-          strokeWidth={Math.max(bStrokeW, 3.5)}
-          lineJoin="round"
-          lineCap="round"
-        />
-      ) : el.variant === "phone" ? (
-        <Path
-          data={styled(bubblePathData(
-            el.width,
-            el.height,
-            theme === "soft" ? 10 : theme === "vivid" ? 6 : 8,
-            // 메신저는 짧은 꼬리(채팅 꼬리 느낌) — 없으면 본체만.
-            showTail && bubbleTailSpec
-              ? {
-                  ...bubbleTailSpec,
-                  length: Math.min(bubbleTailSpec.length, Math.max(8, bMinDim * 0.1)),
-                  base: Math.min(bubbleTailSpec.base, Math.max(6, bMinDim * 0.12)),
-                }
-              : null,
-          ))}
-          fill={el.fill}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke={bStroke}
-          strokeWidth={bStrokeW}
-          dash={bDash}
-          lineJoin="round"
-          lineCap="round"
-        />
-      ) : el.variant === "heart" ? (
-        <Path
-          data={heartBubblePathData(el.width, el.height)}
-          fill={el.fill}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke={bStroke}
-          strokeWidth={bStrokeW}
-          dash={bDash}
-          lineJoin="round"
-          lineCap="round"
-        />
-      ) : el.variant === "box" ? (
-        <Rect
-          width={el.width}
-          height={el.height}
-          fill={el.fill}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          cornerRadius={theme === "soft" ? 6 : theme === "vivid" ? 3 : 4}
-          stroke={bStroke}
-          strokeWidth={bStrokeW}
-          dash={bDash}
-        />
-      ) : (
-        <Path
-          data={speechPathData}
-          fill={el.fill}
-          {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke={bStroke}
-          strokeWidth={bStrokeW}
-          dash={bDash}
-          lineJoin="round"
-          lineCap="round"
-        />
-      )}
+      {body.map((part, index) => (
+        <StudioKonvaBubblePart key={`${part.shape}-${index}`} part={part} width={el.width} height={el.height} />
+      ))}
       {wordScale.scaleX === 1 && wordScale.scaleY === 1 ? words : (
         <Group
           x={bHPad * (1 - wordScale.scaleX)}

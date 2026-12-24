@@ -20,6 +20,8 @@ import {
 } from "./sfx-contrast-outline-solver";
 import type { SfxSdfOutlineWgslValidationReport } from "./sfx-sdf-outline-wgsl";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type SfxAuditGrade = "PASS" | "WARN" | "FAIL";
 
 export interface RenderSfxEnvelopeAuditSvgInput {
@@ -578,7 +580,7 @@ export function summarizeSfxEnvelopeAuditKo(
   const headlineKo = `[${statusTag}] "${warped.text}" ${presetLabelKo} 레터링 검수 — 접힘 ${String(warped.audit.foldOverCount)}건, 배경 대비 ${fmtNum(outline.worstDualRingBackgroundContrast, 1)}:1`;
 
   const datePrefix = input.generatedDateIso ? `[${input.generatedDateIso}] ` : "";
-  const summaryParagraphKo = `${datePrefix}"${warped.text}"(${String(warped.glyphs.length)}자)를 ${presetLabelKo} Coons 패치에 배치하고 배경 표본 ${String(outline.sampleEvaluations.length)}곳의 명암을 점검했어요. 무아웃라인 상태 최악 대비 ${fmtNum(outline.worstNoOutlineContrast, 2)}:1 구간을 이중 링 할로(내부 ${fmtNum(outline.innerStrokePx, 1)}px · 외부 ${fmtNum(outline.outerHaloPx, 1)}px)로 보강해 최소 ${fmtNum(outline.worstDualRingBackgroundContrast, 2)}:1(×${fmtNum(outline.contrastImprovementMultiplier, 2)} 개선)까지 끌어올렸어요.`;
+  const summaryParagraphKo = resolveJosa`${datePrefix}"${warped.text}"(${String(warped.glyphs.length)}자)을(를) ${presetLabelKo} Coons 패치에 배치하고 배경 표본 ${String(outline.sampleEvaluations.length)}곳의 명암을 점검했어요. 무아웃라인 상태 최악 대비 ${fmtNum(outline.worstNoOutlineContrast, 2)}:1 구간을 이중 링 할로(내부 ${fmtNum(outline.innerStrokePx, 1)}px · 외부 ${fmtNum(outline.outerHaloPx, 1)}px)로 보강해 최소 ${fmtNum(outline.worstDualRingBackgroundContrast, 2)}:1(×${fmtNum(outline.contrastImprovementMultiplier, 2)} 개선)까지 끌어올렸어요.`;
 
   const bulletLinesKo: string[] = [
     `워프 안전성: 최소 야코비안 det(J) ${fmtNum(warped.audit.minJacobianDet, 1)}, 접힘 ${String(warped.audit.foldOverCount)}건, 아크 회전 폭 ${fmtNum(warped.arcAngleSpanDeg, 1)}°`,

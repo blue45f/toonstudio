@@ -248,7 +248,6 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
       y: frame.y,
       width: frame.width,
       height: frame.height,
-      bg: frame.bg,
       bgColor: frame.bg,
       stroke: frame.strokeWidth > 0 && frame.stroke !== "transparent" ? frame.stroke : undefined,
       strokeWidth: frame.strokeWidth > 0 ? frame.strokeWidth : undefined,

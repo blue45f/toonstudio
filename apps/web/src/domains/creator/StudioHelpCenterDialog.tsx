@@ -6,29 +6,8 @@
  * (4MB 대 WebGPU 어댑터 모듈)는 사용자가 누르기 전에는 돌지 않는다.
  */
 
-import {
-  BookOpen,
-  Bug,
-  Command,
-  Copy,
-  Download,
-  HelpCircle,
-  LifeBuoy,
-  RefreshCw,
-  Scale,
-  Stethoscope,
-  X,
-} from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { BookOpen, Bug, Command, Copy, Download, HelpCircle, LifeBuoy, RefreshCw, Scale, Stethoscope, X } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { checkBrowserCompatibility, getBrowserInfo } from "../../platform/browser/browser-check";
@@ -68,6 +47,11 @@ import {
 import { copyStudioText } from "./workspace/workbench-clipboard";
 import { STUDIO_Z_CLASS } from "./workspace/z-index";
 import { useStudioReliabilityStatus } from "./workspace/use-studio-reliability-status";
+import { bugReportLine, engineAreaName, engineName, recoveryActionCopy } from "./workspace/help-center-names";
+import { studioSearchCopy } from "./planning/studio-command-search-copy";
+
+import { useI18n } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioBugReportPackage } from "./workspace/bug-report-package";
 import type {
@@ -88,23 +72,23 @@ export interface StudioHelpCenterDialogProps {
 }
 
 const SECTION_META: Readonly<
-  Record<StudioHelpCenterSection, { label: string; icon: typeof HelpCircle }>
+  Record<StudioHelpCenterSection, { label: readonly [ko: string, en: string]; icon: typeof HelpCircle }>
 > = {
-  "current-tool": { label: "현재 도구", icon: HelpCircle },
-  terminology: { label: "용어 사전", icon: Command },
-  diagnostics: { label: "기기 진단", icon: Stethoscope },
-  recovery: { label: "복구 가이드", icon: LifeBuoy },
-  license: { label: "라이선스 고지", icon: Scale },
-  "bug-report": { label: "버그 리포트", icon: Bug },
+  "current-tool": { label: ["현재 도구", "Current tool"], icon: HelpCircle },
+  terminology: { label: ["용어 사전", "Terminology"], icon: Command },
+  diagnostics: { label: ["기기 진단", "Device check"], icon: Stethoscope },
+  recovery: { label: ["복구 가이드", "Recovery guide"], icon: LifeBuoy },
+  license: { label: ["라이선스 고지", "Licenses"], icon: Scale },
+  "bug-report": { label: ["버그 리포트", "Bug report"], icon: Bug },
 };
 
-const PANEL_TITLE: Readonly<Record<StudioHelpCenterSection, string>> = {
-  "current-tool": "현재 도구 도움말",
-  terminology: "다른 앱 용어 사전",
-  diagnostics: "기기 · 브라우저 진단",
-  recovery: "복구 가이드",
-  license: "라이선스 · 서드파티 고지",
-  "bug-report": "버그 리포트 패키지",
+const PANEL_TITLE: Readonly<Record<StudioHelpCenterSection, readonly [ko: string, en: string]>> = {
+  "current-tool": ["현재 도구 도움말", "Current tool help"],
+  terminology: ["다른 앱 용어 사전", "Terms from other apps"],
+  diagnostics: ["기기 · 브라우저 진단", "Device and browser check"],
+  recovery: ["복구 가이드", "Recovery guide"],
+  license: ["라이선스 · 서드파티 고지", "Licenses and third-party notices"],
+  "bug-report": ["버그 리포트 패키지", "Bug report"],
 };
 
 function Callout({ tone, children }: { tone: "info" | "warn"; children: ReactNode }) {
@@ -123,6 +107,7 @@ interface DiagnosticsState {
 }
 
 function useStudioDiagnostics(active: boolean) {
+  const bt = useBilingual("studio.helpCenter");
   const reliability = useStudioReliabilityStatus();
   const [adapter, setAdapter] = useState<StudioDiagnosticsAdapterInput | null>(null);
   const [adapterBusy, setAdapterBusy] = useState(false);
@@ -179,7 +164,7 @@ function useStudioDiagnostics(active: boolean) {
             ? globalThis.isSecureContext
             : null,
       };
-      setState({ report: buildStudioDiagnosticsReport(input), running: false });
+      setState({ report: buildStudioDiagnosticsReport(input, bt), running: false });
     };
     void collect().catch(() => {
       if (!cancelled) setState({ report: null, running: false });
@@ -187,7 +172,7 @@ function useStudioDiagnostics(active: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [active, nonce]);
+  }, [active, bt, nonce]);
 
   const probeAdapter = useCallback(() => {
     setAdapterBusy(true);
@@ -315,35 +300,34 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
 }
 
 function TerminologyPanel() {
+  const bt = useBilingual("studio.helpCenter");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const korean = useI18n((state) => state.lang).startsWith("ko");
   const [query, setQuery] = useState("");
-  const counts = useMemo(() => studioTerminologyVendorCounts(), []);
-  const total = useMemo(() => studioTerminologyRows().length, []);
-  const rows = useMemo(() => filterStudioTerminologyRows(query), [query]);
+  // 다른 앱의 한국어 이름은 한국어 화면에서만 뜻이 있다.
+  const known = useMemo(() => studioTerminologyRows().filter(({ term }) => korean || !/[가-힣]/u.test(term)), [korean]);
+  const counts = useMemo(() => studioTerminologyVendorCounts(known), [known]);
+  const rows = useMemo(() => filterStudioTerminologyRows(query, "all", known), [known, query]);
+  const vendorName = (vendor: string) => vendor === "toonstudio" ? bt("이전 우리 이름", "Our earlier names") : STUDIO_TERMINOLOGY_VENDOR_LABELS[vendor] ?? vendor;
   const shown = rows.slice(0, 200);
 
   return (
     <div className="space-y-3 text-sm text-fg">
       <Callout tone="info">
-        카탈로그에 등록된 다른 앱 용어 별칭은 <b className="tabular-nums">{total}건</b>이에요. F1
-        통합 검색도 같은 색인을 써요. 여기서는 훑어보고, 검색창에서는 바로 찾을 수 있어요.
+        {bt("카탈로그에 등록된 다른 앱 용어 별칭은 ", "Terms from other apps we know: ")}<b className="tabular-nums">{say("{count}건", "{count}", { count: known.length })}</b>{bt("이에요. F1 통합 검색도 같은 색인을 써요. 여기서는 훑어보고, 검색창에서는 바로 찾을 수 있어요.", ". F1 search uses the same list. Browse here, or go straight to one from the search box.")}
       </Callout>
       <label className="block">
-        <span className="sr-only">용어 검색</span>
+        <span className="sr-only">{bt("용어 검색", "Search terms")}</span>
         <input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
-          placeholder="예: Paint Bucket, 스포이트, Inherit Alpha"
+          placeholder={bt("예: Paint Bucket, 스포이트, Inherit Alpha", "Try Paint Bucket, Eyedropper, or Inherit Alpha")}
           className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
       </label>
       <p className="text-xs text-fg-3">
-        {Object.entries(counts)
-          .map(
-            ([vendor, count]) =>
-              `${STUDIO_TERMINOLOGY_VENDOR_LABELS[vendor] ?? vendor} ${count}`,
-          )
-          .join(" · ")}
+        {Object.entries(counts).map(([vendor, count]) => `${vendorName(vendor)} ${count}`).join(" · ")}
       </p>
       {rows.length === 0 ? (
         <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.noMatchingTerm", "맞는 용어를 찾지 못했어요.")}</p>
@@ -360,17 +344,16 @@ function TerminologyPanel() {
                     {row.term}
                     <span className="text-fg-3">
                       {" → "}
-                      {row.ourLabel}
+                      {bt(row.ourLabel, row.ourLabelEn ?? row.ourLabel)}
                     </span>
                   </span>
                   <span className="block truncate text-xs text-fg-3">
-                    {STUDIO_TERMINOLOGY_VENDOR_LABELS[row.vendor] ?? row.vendor} ·{" "}
-                    {row.location}
+                    {vendorName(row.vendor)} · {studioSearchCopy(bt, row.location)}
                   </span>
                 </span>
                 {row.shortcut ? (
                   <kbd className="shrink-0 rounded border border-line bg-panel px-1.5 py-px text-xs text-fg-3">
-                    {row.shortcut}
+                    {studioSearchCopy(bt, row.shortcut)}
                   </kbd>
                 ) : null}
               </li>
@@ -378,8 +361,7 @@ function TerminologyPanel() {
           </ul>
           {rows.length > shown.length ? (
             <p className="text-xs text-fg-3">
-              {rows.length}건 중 {shown.length}건만 보여 드렸어요. 검색어를 좁혀
-              보세요.
+              {say("{total}건 중 {shown}건만 보여 드렸어요. 검색어를 좁혀 보세요.", "Showing {shown} of {total}. Try a narrower search.", { total: rows.length, shown: shown.length })}
             </p>
           ) : null}
         </>
@@ -418,6 +400,9 @@ function DiagnosticsReportView({ report }: { report: StudioDiagnosticsReport }) 
 }
 
 function RecoveryPanel() {
+  const bt = useBilingual("studio.helpCenter");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const locale = useI18n((state) => state.lang);
   const reliability = useStudioReliabilityStatus();
   const [scan, setScan] = useState<StudioRecoveryScan | null>(null);
   const [checkpointCount, setCheckpointCount] = useState<number | null>(null);
@@ -426,7 +411,7 @@ function RecoveryPanel() {
   useEffect(() => {
     const storage =
       typeof window === "undefined" ? null : (window.localStorage ?? null);
-    const result = scanStudioRecoveryStorage(storage);
+    const result = scanStudioRecoveryStorage(storage, bt);
     setScan(result);
     let cancelled = false;
     void import("./studio-checkpoints")
@@ -440,7 +425,7 @@ function RecoveryPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [bt]);
 
   const actions = useMemo(
     () =>
@@ -452,7 +437,7 @@ function RecoveryPanel() {
 
   return (
     <div className="space-y-3 text-sm text-fg">
-      <SectionHeading>지금 남아 있는 것</SectionHeading>
+      <SectionHeading>{bt("지금 남아 있는 것", "What is left on this device")}</SectionHeading>
       {!scan ? (
         <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.storageReading", "브라우저 저장소를 읽는 중이에요…")}</p>
       ) : scan.storageUnavailable ? (
@@ -460,30 +445,30 @@ function RecoveryPanel() {
       ) : (
         <dl className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
           <div className="flex gap-3 px-2.5 py-1.5">
-            <dt className="w-36 shrink-0 text-xs text-fg-3">임시저장</dt>
+            <dt className="w-36 shrink-0 text-xs text-fg-3">{bt("임시저장", "Autosaves")}</dt>
             <dd className="min-w-0 flex-1 text-xs text-fg">
               {scan.autosaves.length === 0
-                ? "없음"
-                : `${scan.autosaves.length}건`}
+                ? bt("없음", "None")
+                : say("{count}건", "{count}", { count: scan.autosaves.length })}
               {scan.autosaves.slice(0, 4).map((record) => (
                 <span key={record.key} className="mt-0.5 block text-xs text-fg-3">
-                  {record.documentLabel} · 페이지 {record.pageCount}개 ·{" "}
+                  {record.documentLabel} · {say("페이지 {count}개", "Pages: {count}", { count: record.pageCount })} ·{" "}
                   {record.savedAt
-                    ? new Date(record.savedAt).toLocaleString("ko-KR")
-                    : "시각 미상"}
-                  {record.hasContent ? "" : " · 내용 없음"}
+                    ? new Date(record.savedAt).toLocaleString(locale)
+                    : bt("시각 미상", "time unknown")}
+                  {record.hasContent ? "" : bt(" · 내용 없음", " · empty")}
                 </span>
               ))}
             </dd>
           </div>
           <div className="flex gap-3 px-2.5 py-1.5">
-            <dt className="w-36 shrink-0 text-xs text-fg-3">체크포인트</dt>
+            <dt className="w-36 shrink-0 text-xs text-fg-3">{bt("체크포인트", "Checkpoints")}</dt>
             <dd className="min-w-0 flex-1 text-xs tabular-nums text-fg">
-              {checkpointCount === null ? "확인 못 함" : `${checkpointCount}건 (문서당 최대 10개 보관)`}
+              {checkpointCount === null ? bt("확인 못 함", "Couldn't check") : say("{count}건 (문서당 최대 10개 보관)", "{count} (up to 10 kept per document)", { count: checkpointCount })}
             </dd>
           </div>
           <div className="flex gap-3 px-2.5 py-1.5">
-            <dt className="w-36 shrink-0 text-xs text-fg-3">저장 권위</dt>
+            <dt className="w-36 shrink-0 text-xs text-fg-3">{bt("저장 권위", "Saving")}</dt>
             <dd className="min-w-0 flex-1 text-xs text-fg">
               {reliability.save === null
                 ? frozenStatus3Text("studio.frozenStatus3.help.noSaveFailureReport", "최근 저장 실패·강등 보고 없음")
@@ -496,17 +481,17 @@ function RecoveryPanel() {
             </dd>
           </div>
           <div className="flex gap-3 px-2.5 py-1.5">
-            <dt className="w-36 shrink-0 text-xs text-fg-3">안전 모드</dt>
+            <dt className="w-36 shrink-0 text-xs text-fg-3">{bt("안전 모드", "Safe mode")}</dt>
             <dd className="min-w-0 flex-1 text-xs text-fg">
-              {reliability.safeMode.active ? "켜짐" : "꺼짐"}
+              {reliability.safeMode.active ? bt("켜짐", "On") : bt("꺼짐", "Off")}
             </dd>
           </div>
         </dl>
       )}
 
-      <SectionHeading>지금 할 수 있는 조치</SectionHeading>
+      <SectionHeading>{bt("지금 할 수 있는 조치", "What you can do now")}</SectionHeading>
       <ul className="space-y-2">
-        {actions.map((action) => (
+        {actions.map((action) => ({ ...action, ...recoveryActionCopy(bt, action) })).map((action) => (
           <li
             key={action.id}
             className={
@@ -530,21 +515,23 @@ function RecoveryPanel() {
                 className="mt-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
               >
                 <RefreshCw size={13} aria-hidden />
-                {reclaiming ? "회수하는 중…" : "지금 공간 회수"}
+                {reclaiming ? bt("회수하는 중…", "Freeing up storage…") : bt("지금 공간 회수", "Free up storage now")}
               </button>
             ) : null}
           </li>
         ))}
       </ul>
       <Callout tone="info">
-        복구 센터(파일 ▸ 복구 센터)는 아직 없어요. 위 조치는 모두 지금 화면에서
-        바로 할 수 있는 것만 적었어요.
+        {bt("복구 센터(파일 ▸ 복구 센터)는 아직 없어요. 위 조치는 모두 지금 화면에서 바로 할 수 있는 것만 적었어요.", "There is no recovery center in the File menu yet. Everything above can be done from this screen now.")}
       </Callout>
     </div>
   );
 }
 
 function LicensePanel() {
+  const bt = useBilingual("studio.helpCenter");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const locale = useI18n((state) => state.lang);
   const [notice, setNotice] = useState<StudioGeneratedNoticeResult | null>(null);
   const table = useMemo(() => studioEngineLicenseTable(), []);
 
@@ -562,13 +549,12 @@ function LicensePanel() {
 
   return (
     <div className="space-y-3 text-sm text-fg">
-      <SectionHeading>생성 서드파티 고지</SectionHeading>
+      <SectionHeading>{bt("생성 서드파티 고지", "Third-party notices")}</SectionHeading>
       {notice === null ? (
-        <p className="text-xs text-fg-3">고지 파일을 확인하고 있어요…</p>
+        <p className="text-xs text-fg-3">{bt("고지 파일을 확인하고 있어요…", "Checking the notices file…")}</p>
       ) : notice.status === "absent" ? (
         <Callout tone="warn">
-          <code className="text-xs">{notice.url}</code> 를 불러오지
-          못했어요({notice.reason}). 잠시 뒤 다시 열어 보세요.
+          <code className="text-xs">{notice.url}</code>{say(" 를 불러오지 못했어요({reason}). 잠시 뒤 다시 열어 보세요.", " couldn't be loaded ({reason}). Try again in a moment.", { reason: notice.reason })}
         </Callout>
       ) : (
         <>
@@ -582,24 +568,21 @@ function LicensePanel() {
           </dl>
           <details className="rounded-lg border border-line bg-card">
             <summary className="flex min-h-11 cursor-pointer items-center px-3 py-2 text-xs tabular-nums text-fg">
-              전체 고지 원문 보기 ({notice.text.length.toLocaleString("ko-KR")}자)
+              {say("전체 고지 원문 보기 ({count}자)", "Read the full notices ({count} characters)", { count: notice.text.length.toLocaleString(locale) })}
             </summary>
             <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
               {notice.text}
             </pre>
           </details>
             <a href={notice.url} download className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <Download size={13} aria-hidden />고지 파일 내려받기
+              <Download size={13} aria-hidden />{bt("고지 파일 내려받기", "Download the notices")}
             </a>
         </>
       )}
 
-      <SectionHeading>엔진 후보 라이선스 게이트</SectionHeading>
+      <SectionHeading>{bt("엔진 후보 라이선스 게이트", "Engine license check")}</SectionHeading>
       <Callout tone="info">
-        {table.rows.length}개 후보의 SPDX 표기를 실제{" "}
-        <code className="text-xs">evaluateLicenseGate()</code> 정책에 넣어
-        지금 계산한 판정이에요. 번들 허용 {table.bundleAllowed.length}종 · 격리
-        허용 {table.isolatedAllowed.length}종.
+        {say("{count}개 후보의 SPDX 표기를 실제 ", "Engines checked against our license policy just now: {count}. ", { count: table.rows.length })}{locale.startsWith("ko") ? <code className="text-xs">evaluateLicenseGate()</code> : null}{say(" 정책에 넣어 지금 계산한 판정이에요. 번들 허용 {bundled}종 · 격리 허용 {isolated}종.", "Can be built in: {bundled} · must stay separate: {isolated}.", { bundled: table.bundleAllowed.length, isolated: table.isolatedAllowed.length })}
       </Callout>
       <ul className="space-y-1">
         {table.rows.map((row) => (
@@ -609,10 +592,10 @@ function LicensePanel() {
           >
             <span className="min-w-0">
               <span className="block truncate text-xs text-fg">
-                {row.id} · {row.name}
+                {row.id} · {engineName(bt, row.name)}
               </span>
               <span className="block truncate text-xs text-fg-3">
-                {row.area} · {row.license}
+                {engineAreaName(bt, row.id, row.area)} · {row.license}
               </span>
             </span>
             <span
@@ -623,10 +606,10 @@ function LicensePanel() {
               }
             >
               {row.gate === "bundle"
-                ? "번들 가능"
+                ? bt("번들 가능", "Built in")
                 : row.gate === "isolated"
-                  ? "격리 필요"
-                  : "거부"}
+                  ? bt("격리 필요", "Keep separate")
+                  : bt("거부", "Rejected")}
             </span>
           </li>
         ))}
@@ -642,6 +625,7 @@ function BugReportPanel({
   report: StudioDiagnosticsReport | null;
   running: boolean;
 }) {
+  const bt = useBilingual("studio.helpCenter");
   const [copied, setCopied] = useState<"markdown" | "json" | null>(null);
   const packaged: StudioBugReportPackage | null = useMemo(() => {
     if (!report) return null;
@@ -659,19 +643,19 @@ function BugReportPanel({
       if (!packaged) return;
       const text =
         kind === "markdown"
-          ? formatStudioBugReportMarkdown(packaged)
+          ? formatStudioBugReportMarkdown(packaged, bt)
           : formatStudioBugReportJson(packaged);
       void navigator.clipboard
         ?.writeText(text)
         .then(() => setCopied(kind))
         .catch(() => setCopied(null));
     },
-    [packaged],
+    [bt, packaged],
   );
 
   const download = useCallback(() => {
     if (!packaged) return;
-    const blob = new Blob([formatStudioBugReportMarkdown(packaged)], {
+    const blob = new Blob([formatStudioBugReportMarkdown(packaged, bt)], {
       type: "text/markdown;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
@@ -680,42 +664,42 @@ function BugReportPanel({
     anchor.download = `toonstudio-bug-report-${packaged.createdAt.replace(/[:.]/gu, "-")}.md`;
     anchor.click();
     URL.revokeObjectURL(url);
-  }, [packaged]);
+  }, [bt, packaged]);
 
   return (
     <div className="space-y-3 text-sm text-fg">
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-lg border border-line bg-card p-3">
-          <p className="text-xs font-semibold text-fg">담기는 것</p>
+          <p className="text-xs font-semibold text-fg">{bt("담기는 것", "What is included")}</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-fg-3">
             {STUDIO_BUG_REPORT_INCLUDED.map((row) => (
-              <li key={row}>{row}</li>
+              <li key={row}>{bugReportLine(bt, row)}</li>
             ))}
           </ul>
         </div>
         <div className="rounded-lg border border-line bg-card p-3">
-          <p className="text-xs font-semibold text-fg">담기지 않는 것</p>
+          <p className="text-xs font-semibold text-fg">{bt("담기지 않는 것", "What is not included")}</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-fg-3">
             {STUDIO_BUG_REPORT_EXCLUDED.map((row) => (
-              <li key={row}>{row}</li>
+              <li key={row}>{bugReportLine(bt, row)}</li>
             ))}
           </ul>
         </div>
       </div>
 
       {running || !packaged ? (
-        <p className="text-xs text-fg-3">진단 값을 재고 있어요…</p>
+        <p className="text-xs text-fg-3">{bt("진단 값을 재고 있어요…", "Measuring…")}</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => copy("markdown")} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <Copy size={13} aria-hidden />마크다운 복사
+              <Copy size={13} aria-hidden />{bt("마크다운 복사", "Copy as Markdown")}
             </button>
             <button type="button" onClick={() => copy("json")} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <Copy size={13} aria-hidden />JSON 복사
+              <Copy size={13} aria-hidden />{bt("JSON 복사", "Copy as JSON")}
             </button>
             <button type="button" onClick={download} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <Download size={13} aria-hidden />파일로 저장
+              <Download size={13} aria-hidden />{bt("파일로 저장", "Save as a file")}
             </button>
             <span role="status" aria-live="polite" className="self-center text-xs tabular-nums text-fg-3">
               {copied === null
@@ -725,10 +709,10 @@ function BugReportPanel({
           </div>
           <details className="rounded-lg border border-line bg-card">
             <summary className="flex min-h-11 cursor-pointer items-center px-3 py-2 text-xs text-fg">
-              보낼 내용 미리 보기
+              {bt("보낼 내용 미리 보기", "Preview what will be sent")}
             </summary>
             <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
-              {formatStudioBugReportMarkdown(packaged)}
+              {formatStudioBugReportMarkdown(packaged, bt)}
             </pre>
           </details>
         </>
@@ -746,6 +730,9 @@ export function StudioHelpCenterDialog({
   onSectionChange,
   onClose,
 }: StudioHelpCenterDialogProps) {
+  const bt = useBilingual("studio.helpCenter");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const locale = useI18n((state) => state.lang);
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const diagnosticsActive = section === "diagnostics" || section === "bug-report";
@@ -787,25 +774,25 @@ export function StudioHelpCenterDialog({
       >
         <div className="flex items-center gap-2 border-b border-line px-3 py-2">
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">
-            도움말 · {PANEL_TITLE[section]}
+            {bt("도움말", "Help")} · {bt(PANEL_TITLE[section][0], PANEL_TITLE[section][1])}
           </h2>
           <a href="/studio/manual" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-            <BookOpen size={13} aria-hidden />매뉴얼 열기
+            <BookOpen size={13} aria-hidden />{bt("매뉴얼 열기", "Open the manual")}
           </a>
           {diagnosticsActive ? (
             <button type="button" onClick={diagnostics.refresh} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <RefreshCw size={13} aria-hidden />다시 측정
+              <RefreshCw size={13} aria-hidden />{bt("다시 측정", "Measure again")}
             </button>
           ) : null}
-          <button type="button" onClick={onClose} title="닫기 (Esc)" className="flex size-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <button type="button" onClick={onClose} title={bt("닫기 (Esc)", "Close (Esc)")} className="flex size-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <X size={16} aria-hidden />
-            <span className="sr-only">도움말 닫기</span>
+            <span className="sr-only">{bt("도움말 닫기", "Close help")}</span>
           </button>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           <nav
-            aria-label="도움말 구역"
+            aria-label={bt("도움말 구역", "Help sections")}
             className="flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 sm:w-44 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:border-b-0 sm:border-r"
           >
             {STUDIO_HELP_CENTER_SECTIONS.map((id) => {
@@ -824,7 +811,7 @@ export function StudioHelpCenterDialog({
                   }`}
                 >
                   <Icon size={14} aria-hidden className="shrink-0" />
-                  <span className="whitespace-nowrap">{meta.label}</span>
+                  <span className="whitespace-nowrap">{bt(meta.label[0], meta.label[1])}</span>
                 </button>
               );
             })}
@@ -851,17 +838,17 @@ export function StudioHelpCenterDialog({
                   </p>
                 ) : (
                   <>
-                    <DiagnosticsProbeGaugeCard report={diagnostics.report} />
+                    <DiagnosticsProbeGaugeCard report={diagnostics.report} locale={locale} />
                     <Callout tone="info">
-                      <span className="tabular-nums">{new Date(diagnostics.report.collectedAt).toLocaleString("ko-KR")}</span> 기준 실측 <span className="tabular-nums">{diagnostics.report.measuredCount}</span>항목 · 확인 못 한 항목 <span className="tabular-nums">{diagnostics.report.unmeasuredCount}</span>개. 확인 못 한 항목은 추정하지 않고 그대로 둬요.
+                      <span className="tabular-nums">{say("{time} 기준 실측 {measured}항목 · 확인 못 한 항목 {unmeasured}개. 확인 못 한 항목은 추정하지 않고 그대로 둬요.", "Measured at {time}: {measured} · couldn't check: {unmeasured}. Nothing is guessed.", { time: new Date(diagnostics.report.collectedAt).toLocaleString(locale), measured: diagnostics.report.measuredCount, unmeasured: diagnostics.report.unmeasuredCount })}</span>
                     </Callout>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" disabled={diagnostics.adapterBusy} onClick={diagnostics.probeAdapter} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60">
                         <Stethoscope size={13} aria-hidden />
-                        {diagnostics.adapterBusy ? "어댑터 조회 중…" : "GPU 어댑터 신원 조회(약 4MB 내려받음)"}
+                        {diagnostics.adapterBusy ? bt("어댑터 조회 중…", "Looking up the GPU…") : bt("GPU 어댑터 신원 조회(약 4MB 내려받음)", "Look up the GPU name (downloads about 4 MB)")}
                       </button>
-                      <button type="button" onClick={() => { void copyStudioText(formatStudioDiagnosticsText(diagnostics.report as StudioDiagnosticsReport)); }} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                        <Copy size={13} aria-hidden />진단 복사
+                      <button type="button" onClick={() => { void copyStudioText(formatStudioDiagnosticsText(diagnostics.report as StudioDiagnosticsReport, bt)); }} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        <Copy size={13} aria-hidden />{bt("진단 복사", "Copy the results")}
                       </button>
                     </div>
                     <DiagnosticsReportView report={diagnostics.report} />

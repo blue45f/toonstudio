@@ -7,6 +7,8 @@
  * 이 모듈 자체는 어떤 모델 호출도 하지 않는다.
  */
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioAiContextNote {
   readonly workId: string;
   readonly characterRules: readonly string[];
@@ -81,13 +83,15 @@ export function mergeContextNote(
   };
 }
 
-/** 화면 요약과 글자 수 제한이 있는 채색 지시가 같은 순서와 서식을 쓴다. */
+/** 화면 요약과 글자 수 제한이 있는 채색 지시가 같은 순서와 서식을 쓴다. 이미 붙였는지는 두 언어의 제목(`labels`)으로 확인한다. */
 export function listContextNotePromptSections(note: StudioAiContextNote) {
+  const section = (ko: string, en: string, items: readonly string[], separator: string) =>
+    ({ label: translateBilingualPair("studio.aiContextNote", ko, en), labels: [ko, en], items, separator });
   return [
-    { label: "캐릭터 규칙", items: note.characterRules, separator: "; " },
-    { label: "팔레트", items: note.palette, separator: ", " },
-    { label: "배경 규칙", items: note.backgroundRules, separator: "; " },
-    { label: "금지", items: note.prohibitions, separator: "; " },
+    section("캐릭터 규칙", "Character rules", note.characterRules, "; "),
+    section("팔레트", "Palette", note.palette, ", "),
+    section("배경 규칙", "Background rules", note.backgroundRules, "; "),
+    section("금지", "Avoid", note.prohibitions, "; "),
   ].filter(({ items }) => items.length > 0);
 }
 

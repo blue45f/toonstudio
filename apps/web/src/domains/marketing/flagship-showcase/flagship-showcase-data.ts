@@ -209,8 +209,8 @@ export const FLAGSHIP_ENGINES: readonly FlagshipEngineCard[] = [
     number: "05",
     title: { ko: "개방형 BYOT(CSP/PSD/Jira/Slack) & C2PA · 4대 플랫폼 출고", en: "Open BYOT (CSP/PSD/Jira/Slack) & C2PA · 4-Platform Export" },
     summary: {
-      ko: "기존 도구와 파일·일정을 주고받고, C2PA 서명과 4대 플랫폼 규격 슬라이스를 처리해요.",
-      en: "Round-trip existing tools and schedules, sign works with C2PA provenance, and slice for 7 major platforms.",
+      ko: "기존 도구와 파일·일정을 주고받고, C2PA 서명과 연재처 규격 분할을 처리해요.",
+      en: "Round-trip existing tools and schedules, sign works with C2PA provenance, and slice to the spec of the platform you choose.",
     },
     specTag: { ko: "BYOT 개방 연동 · C2PA · 4대 출고", en: "Open BYOT · C2PA · 4 Platforms" },
     cta: { ko: "도구 비교·호환 보기", en: "Compare & Check BYOT" },
@@ -259,7 +259,7 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
       { label: { ko: "6B·G펜·수채 물리 캔버스", en: "6B · G-Pen · Watercolor Canvas" }, detail: { ko: "종이결 필기감과 광학 혼색", en: "Paper tooth & optical pigment" }, href: "/studio/canvas" },
       { label: { ko: "노블코믹스 각본→콘티", en: "Script to Storyboard" }, detail: { ko: "대본 컷 분할과 말풍선 초안", en: "Beat-to-panel layout draft" }, href: "/story-lab" },
       { label: { ko: "15관절 3D 손 · 빠른 포즈", en: "15-Joint Hand & Pose" }, detail: { ko: "어려운 구도의 기준선 잡기", en: "Instant gesture reference" }, href: "/studio/poser" },
-      { label: { ko: "4대 플랫폼 규격 원클릭 출고", en: "4-Platform Export Pack" }, detail: { ko: "세로 슬라이스·여백 자동 검증", en: "Auto slice & margin checks" }, href: "/studio/publish" },
+      { label: { ko: "연재처 규격으로 나눠 저장", en: "Slice to a Platform Spec" }, detail: { ko: "네 곳 중 고른 한 곳의 폭·높이로", en: "Width and height for the platform you pick" }, href: "/studio/publish" },
     ],
   },
   {
@@ -298,14 +298,14 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
     id: "global-export",
     title: { ko: "글로벌 번역·출고", en: "Global Localization & Export" },
     summary: {
-      ko: "텍스트 레이어를 나눠 식자하고, C2PA 서명과 4대 플랫폼 규격 패키징을 처리해요.",
-      en: "Pairs clean lettering layers with C2PA provenance and 4-platform export specs in one pass.",
+      ko: "텍스트 레이어를 나눠 식자하고, C2PA 서명과 연재처 규격 분할을 처리해요.",
+      en: "Pairs clean lettering layers with C2PA provenance and slicing to a platform spec.",
     },
     primaryCta: { ko: "검수·내보내기 열기", en: "Open Review & Export" },
     primaryHref: "/studio/publish",
     features: [
-      { label: { ko: "4대 플랫폼 규격 자동 슬라이스", en: "4-Platform Auto Slicer" }, detail: { ko: "해상도·용량·여백 규정 자동 검산", en: "Validates size, width & bleed specs" }, href: "/studio/publish" },
-      { label: { ko: "C2PA 창작 진위 · 권리 BOM", en: "C2PA & Rights BOM" }, detail: { ko: "폰트·소재 라이선스와 원본 증명", en: "Audit fonts, assets & provenance" }, href: "/compare/studio" },
+      { label: { ko: "말풍선을 피하는 규격 분할", en: "Balloon-Aware Slicing" }, detail: { ko: "폭·높이·용량을 연재처 규격과 견줌", en: "Checks width, height and size against the spec" }, href: "/studio/publish" },
+      { label: { ko: "C2PA 창작 진위 · 소재 사용권 표", en: "C2PA & Asset Licenses" }, detail: { ko: "놓은 그림의 사용권을 표로 모음", en: "A license table for placed images" }, href: "/compare/studio" },
       { label: { ko: "PDF 원고 합치기·분할", en: "PDF Manuscript Workbench" }, detail: { ko: "단행본·제안서 PDF 로컬 편집", en: "Local PDF merge, reorder & split" }, href: "/studio/pdf-workbench" },
       { label: { ko: "무빙툰 OTIO 예고편 출력", en: "Motion OTIO Trailer Export" }, detail: { ko: "글로벌 홍보용 컷 모션 영상화", en: "Turn panels into localized trailers" }, href: "/studio/motion-webtoon" },
     ],
@@ -380,10 +380,10 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
   {
     step: 7,
     code: "07",
-    title: { ko: "4대 플랫폼 출고", en: "4-Platform Export" },
-    engine: { ko: "C2PA 서명 · 규격 자동 슬라이서", en: "C2PA Signer & Multi-Platform Slicer" },
-    summary: { ko: "C2PA 서명과 권리 BOM을 묶어 4대 연재 플랫폼 규격으로 출력해요.", en: "Attaches C2PA provenance and Rights BOM, slicing bundles for 4 platforms at once." },
-    outputArtifact: { ko: "플랫폼별 ZIP · C2PA 매니페스트", en: "Platform Bundles & C2PA Manifest" },
+    title: { ko: "연재처 규격 저장", en: "Platform Export" },
+    engine: { ko: "C2PA 서명 · 말풍선을 피하는 분할", en: "C2PA Signer & Balloon-Aware Slicer" },
+    summary: { ko: "C2PA 서명을 붙이고, 고른 연재처 한 곳의 규격으로 나눠 저장해요.", en: "Attaches C2PA provenance and saves slices to the spec of the platform you choose." },
+    outputArtifact: { ko: "규격에 맞춘 그림 파일 · C2PA 매니페스트", en: "Sliced images & C2PA manifest" },
     href: "/studio/publish",
   },
 ] as const;
@@ -417,8 +417,8 @@ export function recommendByotStack(selected: readonly ByotToolId[]): ByotRecomme
 
   if (has("csp") || has("photoshop")) {
     bridges.push({
-      ko: "PSD·CLIP 레이어 구조 왕복 불러오기 → ToonStudio 자동 QA·플랫팅·4대 플랫폼 슬라이스 연결",
-      en: "Round-trip PSD/CLIP layer stacks into ToonStudio Auto-QA, flatting, and 4-platform slicing",
+      ko: "PSD·CLIP 레이어 구조 왕복 불러오기 → ToonStudio 자동 QA·플랫팅·연재처 규격 분할 연결",
+      en: "Round-trip PSD/CLIP layer stacks into ToonStudio Auto-QA, flatting, and platform slicing",
     });
   }
   if (has("blender")) {
@@ -449,7 +449,7 @@ export function recommendByotStack(selected: readonly ByotToolId[]): ByotRecomme
       },
       bridges: [
         { ko: "OPFS + SQLite WASM 로컬 자동 저장 · 오프라인 복구", en: "OPFS + SQLite WASM local durability with offline instant recovery" },
-        { ko: "C2PA 창작 진위 서명 · 4대 플랫폼 원클릭 패키지 출고", en: "Built-in C2PA provenance signing and 4-platform export packaging" },
+        { ko: "C2PA 창작 진위 서명 · 연재처 규격으로 나눠 저장", en: "Built-in C2PA provenance signing and slicing to a platform spec" },
       ],
       ctaLabel: { ko: "빈 캔버스 바로 열기", en: "Open Canvas Now" },
       ctaHref: "/studio/canvas",
@@ -549,8 +549,8 @@ export const FEATURE_ATLAS_DOMAINS: readonly AtlasDomainGroup[] = [
     items: [
       { id: "atlas-byot-art", domainId: "byot-export", title: { ko: "CSP · Photoshop 왕복 호환", en: "CSP & Photoshop Round-Trip" }, summary: { ko: "기존 .psd·.clip 레이어 작업물을 불러와 이어 작업", en: "Exchange layered manuscripts with Clip Studio and Photoshop" }, keywords: ["BYOT", "CSP", "Clip Studio", "Photoshop", "PSD", "호환"], href: "/compare/studio" },
       { id: "atlas-byot-ops", domainId: "byot-export", title: { ko: "Jira · Slack · Sheets 운영 연동", en: "Jira · Slack · Sheets Sync" }, summary: { ko: "사내 이슈 트래커와 메신저·일정표에 제작 상태 연결", en: "Connect episode status directly to Jira, Slack, and Sheets" }, keywords: ["Jira", "Slack", "Sheets", "연동", "BYOT", "webhook"], href: "/compare/studio" },
-      { id: "atlas-c2pa-bom", domainId: "byot-export", title: { ko: "C2PA 창작 진위 · 권리 BOM", en: "C2PA Provenance & Rights BOM" }, summary: { ko: "사용 소재 라이선스 자동 검사와 C2PA 진위 서명 첨부", en: "Verify asset licenses and sign final exports with C2PA" }, keywords: ["C2PA", "권리", "BOM", "라이선스", "provenance", "rights"], href: "/compare/studio" },
-      { id: "atlas-7platform", domainId: "byot-export", title: { ko: "4대 웹툰 플랫폼 규격 출고", en: "4-Platform Spec Packaging" }, summary: { ko: "네이버·카카오·레진·글로벌 규격에 맞춘 자동 세로 슬라이스", en: "Auto-slice and validate bundles for Naver, Kakao, Lezhin and global platforms" }, keywords: ["4대 플랫폼", "출고", "슬라이스", "연재", "publish", "export"], href: "/studio/publish" },
+      { id: "atlas-c2pa-bom", domainId: "byot-export", title: { ko: "C2PA 창작 진위 · 소재 사용권 표", en: "C2PA Provenance & Asset Licenses" }, summary: { ko: "놓은 그림의 사용권을 표로 모으고 C2PA 진위 서명을 첨부", en: "Collect asset licenses in a table and sign final exports with C2PA" }, keywords: ["C2PA", "권리", "사용권", "라이선스", "provenance", "rights"], href: "/compare/studio" },
+      { id: "atlas-7platform", domainId: "byot-export", title: { ko: "연재처 규격으로 나눠 저장", en: "Slice to a Platform Spec" }, summary: { ko: "네이버·카카오페이지·레진·WEBTOON 가운데 고른 곳의 규격으로 세로 분할", en: "Slice for Naver, KakaoPage, Lezhin or WEBTOON, one platform at a time" }, keywords: ["연재처", "출고", "슬라이스", "연재", "publish", "export"], href: "/studio/publish" },
     ],
   },
   {

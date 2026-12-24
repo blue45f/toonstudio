@@ -32,6 +32,11 @@ import {
 import { cx } from "@/shared/lib/cx";
 
 import { frozenStatusText } from "./studio-library-export-status-i18n";
+import { paletteErrorText } from "./color/color-window-names";
+import { WEBTOON_PALETTE_PRESETS } from "./color/webtoon-palette-presets";
+
+import { useI18n } from "@/shared/lib/i18n";
+import { formatI18nTemplate, translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { resolveStudioPaletteInterchangeErrorFromCause, resolveStudioPaletteInterchangeWarning } from "./status-i18n/studio-producer-error-i18n-palette";
 
 type StudioPaletteInterchangeModule = typeof import("./studio-palette-interchange");
@@ -56,7 +61,7 @@ function preloadStudioPaletteInterchangeModule(): void {
 const SWATCH_PREVIEW_COUNT = 8;
 const PALETTE_IMPORT_ACCEPT =
   ".gpl,.ase,.aco,.act,.pal,.css,.json,text/plain,text/css,application/json,application/octet-stream";
-const PALETTE_FORMAT_HELP = "GPL, ASE, ACO, ACT, JASC-PAL, CSS 또는 JSON";
+const paletteFormatHelp = () => translateBilingualPair("studio.paletteLibrary", "GPL, ASE, ACO, ACT, JASC-PAL, CSS 또는 JSON", "GPL, ASE, ACO, ACT, JASC-PAL, CSS, or JSON");
 
 const FORMAT_OPTIONS: readonly {
   id: StudioPaletteInterchangeFormat;
@@ -64,7 +69,7 @@ const FORMAT_OPTIONS: readonly {
   shortLabel: string;
   extension: string;
   mimeType: string;
-  description: string;
+  description: readonly [ko: string, en: string];
 }[] = [
   {
     id: "gpl",
@@ -72,7 +77,7 @@ const FORMAT_OPTIONS: readonly {
     shortLabel: "GPL",
     extension: ".gpl",
     mimeType: "text/plain;charset=utf-8",
-    description: "GIMP·Krita 계열과 교환하기 좋은 텍스트 팔레트",
+    description: ["GIMP·Krita 계열과 교환하기 좋은 텍스트 팔레트", "A text palette that works with GIMP and Krita"],
   },
   {
     id: "ase",
@@ -80,7 +85,7 @@ const FORMAT_OPTIONS: readonly {
     shortLabel: "ASE",
     extension: ".ase",
     mimeType: "application/octet-stream",
-    description: "Adobe 앱 간 교환용 RGB 스와치",
+    description: ["Adobe 앱 간 교환용 RGB 스와치", "RGB swatches for moving between Adobe apps"],
   },
   {
     id: "aco",
@@ -88,7 +93,7 @@ const FORMAT_OPTIONS: readonly {
     shortLabel: "ACO",
     extension: ".aco",
     mimeType: "application/octet-stream",
-    description: "Photoshop 호환 v1+v2 색상 스와치",
+    description: ["Photoshop 호환 v1+v2 색상 스와치", "Color swatches for Photoshop, v1 and v2"],
   },
   {
     id: "act",
@@ -96,7 +101,7 @@ const FORMAT_OPTIONS: readonly {
     shortLabel: "ACT",
     extension: ".act",
     mimeType: "application/octet-stream",
-    description: "인덱스 이미지용 256색 Adobe RGB 테이블",
+    description: ["인덱스 이미지용 256색 Adobe RGB 테이블", "A 256-color Adobe RGB table for indexed images"],
   },
   {
     id: "pal",
@@ -104,7 +109,7 @@ const FORMAT_OPTIONS: readonly {
     shortLabel: "PAL",
     extension: ".pal",
     mimeType: "text/plain;charset=utf-8",
-    description: "Paint Shop Pro 계열 256색 텍스트 팔레트",
+    description: ["Paint Shop Pro 계열 256색 텍스트 팔레트", "A 256-color text palette for Paint Shop Pro"],
   },
   {
     id: "css",
@@ -112,7 +117,7 @@ const FORMAT_OPTIONS: readonly {
     shortLabel: "CSS",
     extension: ".css",
     mimeType: "text/css;charset=utf-8",
-    description: "디자인 토큰용 --color-name 변수",
+    description: ["디자인 토큰용 --color-name 변수", "--color-name variables for design tokens"],
   },
   {
     id: "json",
@@ -120,7 +125,7 @@ const FORMAT_OPTIONS: readonly {
     shortLabel: "JSON",
     extension: ".palette.json",
     mimeType: "application/json;charset=utf-8",
-    description: "버전이 명시된 ToonStudio 팔레트 교환 형식",
+    description: ["버전이 명시된 ToonStudio 팔레트 교환 형식", "ToonStudio's own versioned palette format"],
   },
 ] as const;
 
@@ -216,12 +221,12 @@ function detectPaletteFormat(fileName: string, bytes: Uint8Array): StudioPalette
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/u, "").trimStart();
   } catch {
-    throw new Error(frozenStatusText("studio.frozenStatus.palette.formatUndetectable", { help: PALETTE_FORMAT_HELP }, "지원하는 팔레트 형식을 판별하지 못했어요. {help} 파일을 선택해 주세요."));
+    throw new Error(frozenStatusText("studio.frozenStatus.palette.formatUndetectable", { help: paletteFormatHelp() }, "지원하는 팔레트 형식을 판별하지 못했어요. {help} 파일을 선택해 주세요."));
   }
   if (text.startsWith("GIMP Palette")) return "gpl";
   if (text.startsWith("{")) return "json";
   if (/--[\p{L}\p{N}_-]+\s*:/u.test(text)) return "css";
-  throw new Error(frozenStatusText("studio.frozenStatus.palette.formatUndetectable", { help: PALETTE_FORMAT_HELP }, "지원하는 팔레트 형식을 판별하지 못했어요. {help} 파일을 선택해 주세요."));
+  throw new Error(frozenStatusText("studio.frozenStatus.palette.formatUndetectable", { help: paletteFormatHelp() }, "지원하는 팔레트 형식을 판별하지 못했어요. {help} 파일을 선택해 주세요."));
 }
 
 function safePaletteBaseName(name: string): string {
@@ -234,7 +239,7 @@ function importedPaletteName(sourceName: string, fileName: string): string {
     .replace(/\.palette\.json$/iu, "")
     .replace(/\.(?:aco|act|ase|css|gpl|json|pal)$/iu, "")
     .trim();
-  return withoutKnownExtension || sourceName || "가져온 팔레트";
+  return withoutKnownExtension || sourceName || translateBilingualPair("studio.paletteLibrary", "가져온 팔레트", "Imported palette");
 }
 
 function exportFileName(palette: StudioNamedPalette, format: StudioPaletteInterchangeFormat): string {
@@ -263,49 +268,14 @@ function createImportedNamedPalette(name: string, colors: string[]): StudioNamed
   };
 }
 
-const WEBTOON_PRESETS: readonly { name: string; tag: string; colors: string[] }[] = [
-  {
-    name: "웹툰 인물 피부톤",
-    tag: "인물",
-    colors: ["#fffbf5", "#ffedd5", "#fbcfe8", "#e0b0d5", "#fb7185"],
-  },
-  {
-    name: "헤어 내추럴 & 흑발",
-    tag: "헤어",
-    colors: ["#1b1b22", "#2e2a2b", "#463733", "#5c4334", "#75543c", "#a8845c", "#dcbb85"],
-  },
-  {
-    name: "헤어 비비드 판타지",
-    tag: "헤어",
-    colors: ["#ff5d73", "#ff8fb1", "#c377f2", "#7c52e0", "#5d8bf4", "#28c2a8", "#f0c22e"],
-  },
-  {
-    name: "골든아워 노을 하늘",
-    tag: "배경",
-    colors: ["#fde047", "#fb923c", "#ffedd5", "#831843", "#fef08a", "#4a154b"],
-  },
-  {
-    name: "청량한 여름 대낮",
-    tag: "배경",
-    colors: ["#38bdf8", "#bae6fd", "#ffffff", "#64748b", "#0284c7", "#e0f2fe"],
-  },
-  {
-    name: "사이버펑크 네온야경",
-    tag: "SF",
-    colors: ["#09090b", "#3b0764", "#f43f5e", "#06b6d4", "#a855f7", "#22d3ee"],
-  },
-  {
-    name: "자연 초목 & 포레스트",
-    tag: "자연",
-    colors: ["#eaf4d3", "#cde6a5", "#8cc084", "#538d58", "#2c5e3b", "#143a24"],
-  },
-];
-
 export function StudioPaletteLibraryPanel({
   onPickColor,
   seedColors,
   repository = PRODUCT_REPOSITORY,
 }: StudioPaletteLibraryPanelProps) {
+  const bt = useBilingual("studio.paletteLibrary");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const korean = useI18n((state) => state.lang).startsWith("ko");
   const [palettes, setPalettes] = useState<StudioNamedPalette[]>([]);
   const [message, setMessage] = useState<OperationMessage | null>(null);
   const [busyOperation, setBusyOperation] = useState<BusyOperation | null>(null);
@@ -331,6 +301,7 @@ export function StudioPaletteLibraryPanel({
   const [expandedPaletteIds, setExpandedPaletteIds] = useState<Set<string>>(new Set());
 
   const selectedFormat = formatOption(exportFormat);
+  const shownFormat = (label: string) => label === "CSS 변수 (.css)" ? bt("CSS 변수 (.css)", "CSS variables (.css)") : label;
   const busy = busyOperation !== null || mutationBusy;
 
   function replacePalettes(next: StudioNamedPalette[]): void {
@@ -370,7 +341,7 @@ export function StudioPaletteLibraryPanel({
         setStorageState("unavailable");
         setMessage({
           tone: "error",
-          title: frozenStatusText("studio.frozenStatus.palette.openFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "저장된 팔레트를 열지 못했어요: {detail}"),
+          title: frozenStatusText("studio.frozenStatus.palette.openFailed", { detail: paletteErrorText(cause, korean) }, "저장된 팔레트를 열지 못했어요: {detail}"),
           details: [frozenStatusText("studio.frozenStatus.palette.localStorageNotRead", "예전 방식으로 저장한 팔레트는 자동으로 불러오지 않아요.")],
         });
       }
@@ -383,7 +354,7 @@ export function StudioPaletteLibraryPanel({
       loadGenerationRef.current += 1;
       unsubscribe?.();
     };
-  }, [repository]);
+  }, [korean, repository]);
 
   async function commitMutation(
     persisted: () => Promise<StudioNamedPalette[]>,
@@ -402,7 +373,7 @@ export function StudioPaletteLibraryPanel({
       } catch (cause) {
         setMessage({
           tone: "error",
-          title: cause instanceof Error ? cause.message : frozenStatusText("studio.frozenStatus.palette.applyFailed", "팔레트 변경을 적용하지 못했어요."),
+          title: cause instanceof Error ? paletteErrorText(cause, korean) : frozenStatusText("studio.frozenStatus.palette.applyFailed", "팔레트 변경을 적용하지 못했어요."),
           details: [],
         });
         return "rejected";
@@ -422,7 +393,7 @@ export function StudioPaletteLibraryPanel({
     } catch (cause) {
       if (!mountedRef.current || generation !== mutationGenerationRef.current) return "rejected";
       if (cause instanceof StudioPaletteSqliteRepositoryError && cause.code !== "unavailable") {
-        setMessage({ tone: "error", title: cause.message, details: [frozenStatusText("studio.frozenStatus.palette.fixAndRetry", "항목을 줄이거나 데이터를 고친 뒤 다시 시도해 주세요.")] });
+        setMessage({ tone: "error", title: paletteErrorText(cause, korean), details: [frozenStatusText("studio.frozenStatus.palette.fixAndRetry", "항목을 줄이거나 데이터를 고친 뒤 다시 시도해 주세요.")] });
         return "rejected";
       }
       try {
@@ -430,7 +401,7 @@ export function StudioPaletteLibraryPanel({
       } catch (validationError) {
         setMessage({
           tone: "error",
-          title: validationError instanceof Error ? validationError.message : frozenStatusText("studio.frozenStatus.palette.applyFailed", "팔레트 변경을 적용하지 못했어요."),
+          title: validationError instanceof Error ? paletteErrorText(validationError, korean) : frozenStatusText("studio.frozenStatus.palette.applyFailed", "팔레트 변경을 적용하지 못했어요."),
           details: [],
         });
         return "rejected";
@@ -442,7 +413,7 @@ export function StudioPaletteLibraryPanel({
         title: frozenStatusText("studio.frozenStatus.palette.memorySaveFailed", "이 기기에 저장하지 못해서 바뀐 내용이 지금 탭에만 남아 있어요."),
         details: [
           frozenStatusText("studio.frozenStatus.palette.refreshLosesChange", "새로고침하면 이 변경은 사라져요."),
-          cause instanceof Error ? cause.message : String(cause),
+          paletteErrorText(cause, korean),
         ],
       });
       return "memory";
@@ -466,7 +437,7 @@ export function StudioPaletteLibraryPanel({
 
   function handleDuplicate(palette: StudioNamedPalette): void {
     if (busyRef.current || mutationBusyRef.current) return;
-    const duplicated = createPalette(`${palette.name} (사본)`, [...palette.colors]);
+    const duplicated = createPalette(say("{name} (사본)", "{name} (copy)", { name: palette.name }), [...palette.colors]);
     void commitMutation(
       () => repository.save(duplicated),
       (current) => upsertPaletteInMemory(current, duplicated),
@@ -474,8 +445,8 @@ export function StudioPaletteLibraryPanel({
       if (outcome === "durable" && mountedRef.current) {
         setMessage({
           tone: "success",
-          title: `“${duplicated.name}”을(를) 복제했어요.`,
-          details: [`${duplicated.colors.length}색`],
+          title: say("“{name}”을(를) 복제했어요.", "Duplicated “{name}”.", { name: duplicated.name }),
+          details: [say("{count}색", "Colors: {count}", { count: duplicated.colors.length })],
         });
       }
     });
@@ -495,9 +466,9 @@ export function StudioPaletteLibraryPanel({
     );
   }
 
-  function handleSavePreset(presetName: string, colors: string[]): void {
+  function handleSavePreset(presetName: string, colors: readonly string[]): void {
     if (busyRef.current || mutationBusyRef.current) return;
-    const p = createPalette(presetName, colors);
+    const p = createPalette(presetName, [...colors]);
     void commitMutation(
       () => repository.save(p),
       (current) => upsertPaletteInMemory(current, p),
@@ -505,8 +476,8 @@ export function StudioPaletteLibraryPanel({
       if (outcome === "durable" && mountedRef.current) {
         setMessage({
           tone: "success",
-          title: `웹툰 프리셋 “${p.name}”을(를) 저장했어요.`,
-          details: [`${p.colors.length}색`],
+          title: say("웹툰 프리셋 “{name}”을(를) 저장했어요.", "Saved the webtoon preset “{name}”.", { name: p.name }),
+          details: [say("{count}색", "Colors: {count}", { count: p.colors.length })],
         });
       }
     });
@@ -537,7 +508,7 @@ export function StudioPaletteLibraryPanel({
   function handleCreateFromRecent(): void {
     if (busyRef.current || mutationBusyRef.current || !seedColors || seedColors.length === 0) return;
     try {
-      const palette = createPalette("최근 사용 색", seedColors);
+      const palette = createPalette(bt("최근 사용 색", "Recent colors"), seedColors);
       void commitMutation(
         () => repository.save(palette),
         (current) => upsertPaletteInMemory(current, palette),
@@ -550,7 +521,7 @@ export function StudioPaletteLibraryPanel({
     } catch (error) {
       setMessage({
         tone: "error",
-        title: error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.palette.createFailed", "팔레트를 만들지 못했어요."),
+        title: error instanceof Error ? paletteErrorText(error, korean) : frozenStatusText("studio.frozenStatus.palette.createFailed", "팔레트를 만들지 못했어요."),
         details: [],
       });
     }
@@ -576,7 +547,7 @@ export function StudioPaletteLibraryPanel({
     } catch (error) {
       setMessage({
         tone: "error",
-        title: error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.palette.createFailed", "팔레트를 만들지 못했어요."),
+        title: error instanceof Error ? paletteErrorText(error, korean) : frozenStatusText("studio.frozenStatus.palette.createFailed", "팔레트를 만들지 못했어요."),
         details: [],
       });
     }
@@ -625,7 +596,7 @@ export function StudioPaletteLibraryPanel({
     } catch (error) {
       setMessage({
         tone: "error",
-        title: resolveStudioPaletteInterchangeErrorFromCause(error) ?? (error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.palette.importFailed", "팔레트 파일을 가져오지 못했어요.")),
+        title: resolveStudioPaletteInterchangeErrorFromCause(error) ?? (error instanceof Error ? paletteErrorText(error, korean) : frozenStatusText("studio.frozenStatus.palette.importFailed", "팔레트 파일을 가져오지 못했어요.")),
         details: [],
       });
     } finally {
@@ -666,7 +637,7 @@ export function StudioPaletteLibraryPanel({
     } catch (error) {
       setMessage({
         tone: error instanceof Error ? "error" : "error",
-        title: resolveStudioPaletteInterchangeErrorFromCause(error) ?? (error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.palette.exportFailed", "팔레트를 내보내지 못했어요.")),
+        title: resolveStudioPaletteInterchangeErrorFromCause(error) ?? (error instanceof Error ? paletteErrorText(error, korean) : frozenStatusText("studio.frozenStatus.palette.exportFailed", "팔레트를 내보내지 못했어요.")),
         details: [],
       });
     } finally {
@@ -683,14 +654,14 @@ export function StudioPaletteLibraryPanel({
 
   return (
     <section
-      aria-label="내 팔레트 라이브러리"
+      aria-label={bt("내 팔레트 라이브러리", "My palette library")}
       aria-busy={busy}
       data-studio-palette-authority={storageState}
     >
       <div className="mb-2">
-        <p className="text-xs font-semibold text-fg">내 팔레트</p>
+        <p className="text-xs font-semibold text-fg">{bt("내 팔레트", "My palettes")}</p>
         <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-          GPL, Adobe, JASC, CSS, JSON 팔레트를 한곳에서 주고받아요.
+          {bt("GPL, Adobe, JASC, CSS, JSON 팔레트를 한곳에서 주고받아요.", "Import and export GPL, Adobe, JASC, CSS, and JSON palettes in one place.")}
         </p>
       </div>
 
@@ -747,11 +718,11 @@ export function StudioPaletteLibraryPanel({
           )}
           onPointerEnter={preloadStudioPaletteInterchangeModule}
         >
-          <Upload size={14} aria-hidden /> {busyOperation?.kind === "import" ? frozenStatusText("studio.frozenStatus.palette.checking", "확인 중…") : "파일 가져오기"}
+          <Upload size={14} aria-hidden /> {busyOperation?.kind === "import" ? frozenStatusText("studio.frozenStatus.palette.checking", "확인 중…") : bt("파일 가져오기", "Import a file")}
           <input
             type="file"
             accept={PALETTE_IMPORT_ACCEPT}
-            aria-label="팔레트 파일 가져오기"
+            aria-label={bt("팔레트 파일 가져오기", "Import a palette file")}
             className="sr-only"
             disabled={busy}
             onFocus={preloadStudioPaletteInterchangeModule}
@@ -762,28 +733,28 @@ export function StudioPaletteLibraryPanel({
           type="button"
           onClick={handleCreateFromRecent}
           disabled={busy || !seedColors || seedColors.length === 0}
-          title={seedColors && seedColors.length > 0 ? "최근 사용한 색으로 새 팔레트 만들기" : frozenStatusText("studio.frozenStatus.palette.noRecentColors", "최근 사용한 색이 없어요")}
+          title={seedColors && seedColors.length > 0 ? bt("최근 사용한 색으로 새 팔레트 만들기", "Make a palette from recent colors") : frozenStatusText("studio.frozenStatus.palette.noRecentColors", "최근 사용한 색이 없어요")}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Plus size={14} aria-hidden /> 최근 색으로 만들기
+          <Plus size={14} aria-hidden /> {bt("최근 색으로 만들기", "From recent colors")}
         </button>
       </div>
 
       <label className="mb-2 block" onPointerEnter={preloadStudioPaletteInterchangeModule}>
-        <span className="mb-1 block text-xs font-semibold text-fg-2">내보내기 형식</span>
+        <span className="mb-1 block text-xs font-semibold text-fg-2">{bt("내보내기 형식", "Export format")}</span>
         <select
           value={exportFormat}
           disabled={busy}
-          aria-label="내보내기 형식"
+          aria-label={bt("내보내기 형식", "Export format")}
           aria-describedby="palette-export-format-description"
           onFocus={preloadStudioPaletteInterchangeModule}
           onChange={(event) => setExportFormat(event.target.value as StudioPaletteInterchangeFormat)}
           className="min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs text-fg outline-none transition-colors duration-150 hover:border-line-strong focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-55"
         >
-          {FORMAT_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          {FORMAT_OPTIONS.map((option) => <option key={option.id} value={option.id}>{shownFormat(option.label)}</option>)}
         </select>
         <span id="palette-export-format-description" className="mt-1 block text-xs leading-relaxed text-fg-3">
-          {selectedFormat.description}
+          {bt(selectedFormat.description[0], selectedFormat.description[1])}
         </span>
       </label>
 
@@ -797,7 +768,7 @@ export function StudioPaletteLibraryPanel({
           creatorOpen ? "bg-raised text-fg-2" : "text-fg-3 hover:text-fg-2"
         )}
       >
-        직접 입력
+        {bt("직접 입력", "Type color codes")}
       </button>
 
       {creatorOpen && (
@@ -807,16 +778,16 @@ export function StudioPaletteLibraryPanel({
             value={newName}
             disabled={busy}
             onChange={(event) => setNewName(event.target.value)}
-            placeholder="팔레트 이름"
-            aria-label="새 팔레트 이름"
+            placeholder={bt("팔레트 이름", "Palette name")}
+            aria-label={bt("새 팔레트 이름", "New palette name")}
             className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg outline-none placeholder:text-fg-2 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           />
           <textarea
             value={newColorsText}
             disabled={busy}
             onChange={(event) => setNewColorsText(event.target.value)}
-            placeholder="#ff0000 #00ff00 #0000ff — 공백이나 쉼표로 구분"
-            aria-label="새 팔레트 색상 코드"
+            placeholder={bt("#ff0000 #00ff00 #0000ff — 공백이나 쉼표로 구분", "#ff0000 #00ff00 #0000ff, split by spaces or commas")}
+            aria-label={bt("새 팔레트 색상 코드", "New palette color codes")}
             rows={3}
             className="min-h-[4.5rem] resize-none rounded-lg border border-line bg-panel px-2.5 py-2 text-xs leading-relaxed text-fg outline-none placeholder:text-fg-2 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           />
@@ -826,52 +797,52 @@ export function StudioPaletteLibraryPanel({
             disabled={busy || !newColorsText.trim()}
             className="min-h-11 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
           >
-            팔레트 만들기
+            {bt("팔레트 만들기", "Make the palette")}
           </button>
         </div>
       )}
 
       {/* Tabs: 내 팔레트 vs 웹툰 추천 프리셋 */}
-      <div className="mb-2 flex rounded-lg border border-line bg-raised/50 p-0.5" role="tablist" aria-label="팔레트 보기 방식">
+      <div className="mb-2 flex rounded-lg border border-line bg-raised/50 p-0.5" role="tablist" aria-label={bt("팔레트 보기 방식", "Palette view")}>
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "all"}
-          aria-label="내 팔레트 목록"
+          aria-label={bt("내 팔레트 목록", "My palettes")}
           onClick={() => setActiveTab("all")}
           className={`flex-1 rounded py-1 text-xs font-medium transition-colors ${
             activeTab === "all" ? "bg-card text-accent shadow-sm" : "text-fg-3 hover:text-fg-2"
           }`}
         >
-          내 팔레트{storageState === "loading" ? "" : ` (${palettes.length})`}
+          {bt("내 팔레트", "My palettes")}{storageState === "loading" ? "" : ` (${palettes.length})`}
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "presets"}
-          aria-label="웹툰 추천 프리셋 보기"
+          aria-label={bt("웹툰 추천 프리셋 보기", "Webtoon suggestions")}
           onClick={() => setActiveTab("presets")}
           className={`flex-1 rounded py-1 text-xs font-medium transition-colors ${
             activeTab === "presets" ? "bg-card text-accent shadow-sm" : "text-fg-3 hover:text-fg-2"
           }`}
         >
-          웹툰 추천 ({WEBTOON_PRESETS.length})
+          {bt("웹툰 추천", "Webtoon suggestions")} ({WEBTOON_PALETTE_PRESETS.length})
         </button>
       </div>
 
       {activeTab === "presets" ? (
         <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
-          {WEBTOON_PRESETS.map((preset) => (
-            <article key={preset.name} className="rounded-lg border border-line bg-card p-2">
+          {WEBTOON_PALETTE_PRESETS.map((preset) => ({ ...preset, name: bt(preset.name[0], preset.name[1]) })).map((preset) => (
+            <article key={preset.id} className="rounded-lg border border-line bg-card p-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-fg">{preset.name}</span>
                 <button
                   type="button"
-                  aria-label={`${preset.name} 내 팔레트로 저장`}
+                  aria-label={say("{name} 내 팔레트로 저장", "Copy to my palettes: {name}", { name: preset.name })}
                   onClick={() => handleSavePreset(preset.name, preset.colors)}
                   className="flex items-center gap-1 rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:border-accent hover:text-accent"
                 >
-                  <Compass className="size-2.5" aria-hidden /> 내 저장소에 복사
+                  <Compass className="size-2.5" aria-hidden /> {bt("내 저장소에 복사", "Copy to my palettes")}
                 </button>
               </div>
               <div
@@ -883,7 +854,7 @@ export function StudioPaletteLibraryPanel({
                   <button
                     key={hex}
                     type="button"
-                    aria-label={`${preset.name} 색상 ${hex} 선택`}
+                    aria-label={say("{name} 색상 {hex} 선택", "{name}, use {hex}", { name: preset.name, hex })}
                     onClick={() => onPickColor(hex)}
                     className="size-7 rounded border border-line transition-transform hover:scale-105 active:scale-95"
                     style={{ backgroundColor: hex }}
@@ -902,15 +873,15 @@ export function StudioPaletteLibraryPanel({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="팔레트 검색..."
-                aria-label="팔레트 검색"
+                placeholder={bt("팔레트 검색...", "Search palettes...")}
+                aria-label={bt("팔레트 검색", "Search palettes")}
                 className="h-8 w-full rounded-lg border border-line bg-panel pl-8 pr-2.5 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
               />
             </div>
           )}
 
           {storageState === "loading" || palettes.length === 0 ? <StudioPaletteLibraryPlaceholder loading={storageState === "loading"} /> : (
-            <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1" aria-label={`저장된 팔레트 ${palettes.length}개`}>
+            <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1" aria-label={say("저장된 팔레트 {count}개", "Saved palettes: {count}", { count: palettes.length })}>
               {filteredPalettes.length === 0 ? <StudioPaletteLibrarySearchEmpty onReset={() => setSearchQuery("")} /> : null}
               {filteredPalettes.map((palette) => {
                 const isExpanded = expandedPaletteIds.has(palette.id);
@@ -931,7 +902,7 @@ export function StudioPaletteLibraryPanel({
                           type="text"
                           value={renamingName}
                           disabled={busy}
-                          aria-label={`${palette.name} 새 이름`}
+                          aria-label={say("{name} 새 이름", "New name for {name}", { name: palette.name })}
                           onChange={(event) => setRenamingName(event.target.value)}
                           onBlur={commitRename}
                           onKeyDown={handleRenameKeyDown}
@@ -942,7 +913,7 @@ export function StudioPaletteLibraryPanel({
                       ) : (
                         <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg" title={palette.name}>
                           {palette.name}
-                          <span className="ml-1 text-xs text-fg-3">{palette.colors.length}색</span>
+                          <span className="ml-1 text-xs text-fg-3">{say("{count}색", "({count})", { count: palette.colors.length })}</span>
                         </span>
                       )}
 
@@ -951,8 +922,8 @@ export function StudioPaletteLibraryPanel({
                         type="button"
                         onClick={() => handleDuplicate(palette)}
                         disabled={busy}
-                        aria-label={`${palette.name} 팔레트 복제`}
-                        title="복제"
+                        aria-label={say("{name} 팔레트 복제", "Duplicate {name}", { name: palette.name })}
+                        title={bt("복제", "Duplicate")}
                         className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors duration-150 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-45"
                       >
                         <Copy size={14} aria-hidden />
@@ -964,8 +935,8 @@ export function StudioPaletteLibraryPanel({
                           type="button"
                           onClick={() => handleAddColor(palette, seedColors[0]!)}
                           disabled={busy || palette.colors.includes(seedColors[0]!.toLowerCase())}
-                          aria-label={`${palette.name}에 현재 색 ${seedColors[0]} 추가`}
-                          title="현재 색 추가"
+                          aria-label={say("{name}에 현재 색 {hex} 추가", "Add the current color {hex} to {name}", { name: palette.name, hex: seedColors[0] })}
+                          title={bt("현재 색 추가", "Add the current color")}
                           className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors duration-150 hover:bg-raised hover:text-good focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           <Plus size={14} aria-hidden />
@@ -976,8 +947,8 @@ export function StudioPaletteLibraryPanel({
                         type="button"
                         onClick={() => startRename(palette)}
                         disabled={busy}
-                        aria-label={`${palette.name} 이름 변경`}
-                        title="이름 변경"
+                        aria-label={say("{name} 이름 변경", "Rename {name}", { name: palette.name })}
+                        title={bt("이름 변경", "Rename")}
                         className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors duration-150 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-45"
                       >
                         <Pencil size={14} aria-hidden />
@@ -986,8 +957,8 @@ export function StudioPaletteLibraryPanel({
                         type="button"
                         onClick={() => void handleExport(palette)}
                         disabled={busy}
-                        aria-label={`${palette.name} ${selectedFormat.shortLabel}로 내보내기`}
-                        title={`${selectedFormat.label}로 내보내기`}
+                        aria-label={say("{name} {format}(으)로 내보내기", "Export {name} as {format}", { name: palette.name, format: selectedFormat.shortLabel })}
+                        title={say("{format} 형식으로 내보내기", "Export as {format}", { format: shownFormat(selectedFormat.label) })}
                         className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors duration-150 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-45"
                       >
                         <Download size={14} aria-hidden />
@@ -996,8 +967,8 @@ export function StudioPaletteLibraryPanel({
                         type="button"
                         onClick={() => handleDelete(palette.id)}
                         disabled={busy}
-                        aria-label={`${palette.name} 팔레트 삭제`}
-                        title="삭제"
+                        aria-label={say("{name} 팔레트 삭제", "Delete {name}", { name: palette.name })}
+                        title={bt("삭제", "Delete")}
                         className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors duration-150 hover:bg-bad/10 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-bad disabled:cursor-wait disabled:opacity-45"
                       >
                         <X size={14} aria-hidden />
@@ -1011,7 +982,7 @@ export function StudioPaletteLibraryPanel({
                           type="button"
                           onClick={() => onPickColor(hex)}
                           disabled={busy}
-                          aria-label={`${palette.name} 색상 ${hex} 선택`}
+                          aria-label={say("{name} 색상 {hex} 선택", "{name}, use {hex}", { name: palette.name, hex })}
                           title={hex}
                           className="size-11 rounded-lg border border-line-strong shadow-[0_0_0_1px_oklch(0.15_0.008_70/0.35)_inset] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-55"
                           style={{ background: hex }}
@@ -1021,7 +992,7 @@ export function StudioPaletteLibraryPanel({
                         <button
                           type="button"
                           onClick={() => setExpandedPaletteIds((prev) => new Set([...prev, palette.id]))}
-                          aria-label={`${palette.name} 모든 ${palette.colors.length}색 펼치기`}
+                          aria-label={say("{name} 모든 {count}색 펼치기", "Show all {count} colors of {name}", { name: palette.name, count: palette.colors.length })}
                           className="flex size-11 items-center justify-center rounded-lg border border-line px-1 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg"
                         >
                           +{palette.colors.length - SWATCH_PREVIEW_COUNT}

@@ -341,17 +341,20 @@ describe("StudioPanelKnifeControlSection 및 StudioComicEffectV2Drawer UI 배선
   it("StudioComicEffectV2Drawer에서 지연 로드 컷 나이프와 만화 연출 툴킷을 마운트한다", async () => {
     const frame = makeFrame();
     const onPatch = vi.fn();
-    const onReplaceSplitFrames = vi.fn();
+    const onCommitKnifeSplit = vi.fn(async () => true);
 
     const { container } = render(
       createElement(StudioComicEffectV2Drawer, {
-        selected: frame,
+        selected: { ...frame, points: [0, 0, 400, 20, 400, 300, 0, 280] },
         panelGutter: 24,
         panelSplitRatio: 50,
         onPatch,
-        onReplaceSplitFrames,
+        onCommitKnifeSplit,
       }),
     );
+    // 거칠게 바꾼 테두리는 언제든 네모로 되돌릴 수 있다.
+    fireEvent.click(screen.getByRole("button", { name: "직사각형 테두리 복원" }));
+    expect(onPatch).toHaveBeenCalledExactlyOnceWith({ points: undefined });
 
     const detailsList = container.querySelectorAll("details");
     expect(detailsList.length).toBeGreaterThanOrEqual(3);

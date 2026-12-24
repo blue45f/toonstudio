@@ -35,7 +35,7 @@ import type {
   TextEl,
 } from "./studio-element-model";
 import type { LayerGroup } from "./layer/layers";
-import type { PageState } from "./project/page-state";
+import type { PageState } from "./project/page-state"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export const STUDIO_FINISH_QUALITY_VERSION = 1 as const;
 export const STUDIO_FINISH_QUALITY_MAX_ISSUES = 500;
@@ -1168,7 +1168,7 @@ export function inspectStudioFinishQuality(
             severity: "error",
             category: "page",
             title: "요소가 페이지 밖에 있어요",
-            message: `${elementLabel(element)}가 최종 원고에 전혀 보이지 않아요.`,
+            message: resolveJosa`${elementLabel(element)}이(가) 최종 원고에 전혀 보이지 않아요.`,
           });
         } else if (partlyOutsidePage(box, studioPageCanvasSize(page))) {
           add({

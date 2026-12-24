@@ -14,6 +14,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import type {
   StudioPaletteInterchangeError,
   StudioPaletteInterchangeWarning,
@@ -27,8 +28,8 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(values, token) ? String(values[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(values, token) ? values[token] : undefined,
   );
 }
 
@@ -41,7 +42,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.palette.warningTruncatedImport": "색 {max}개까지만 가져왔어요.",
   "studio.producerError.palette.warningTruncatedExport": "색 {max}개까지만 내보냈어요.",
   "studio.producerError.palette.warningAlphaDiscarded": "Studio 팔레트는 불투명 sRGB 스와치만 보존하므로 알파를 제거했어요.",
-  "studio.producerError.palette.warningAlphaDiscardedAct": "ACT 투명 색 인덱스 {index}는 현재 불투명 Studio 스와치로 가져와 투명도를 제거했어요.",
+  "studio.producerError.palette.warningAlphaDiscardedAct": "ACT 투명 색 인덱스 {index}은(는) 현재 불투명 Studio 스와치로 가져와 투명도를 제거했어요.",
   "studio.producerError.palette.warningAlphaDiscardedCss": "CSS 색상의 알파를 제거하고 불투명 sRGB 스와치로 가져왔어요.",
   "studio.producerError.palette.warningAlphaDiscardedJson": "JSON 팔레트의 알파를 제거하고 불투명 sRGB 스와치로 가져왔어요.",
   "studio.producerError.palette.warningWideGamutClipped": "광색역 색은 현재 sRGB 헥스 값으로 클리핑해 저장했어요.",
@@ -149,7 +150,7 @@ const PALETTE_WARNING_KO: Readonly<Record<string, string>> = {
   "studio.producerError.palette.warningTruncatedImport": "색 {max}개까지만 가져왔어요.",
   "studio.producerError.palette.warningTruncatedExport": "색 {max}개까지만 내보냈어요.",
   "studio.producerError.palette.warningAlphaDiscarded": "Studio 팔레트는 불투명 sRGB 스와치만 보존하므로 알파를 제거했어요.",
-  "studio.producerError.palette.warningAlphaDiscardedAct": "ACT 투명 색 인덱스 {index}는 현재 불투명 Studio 스와치로 가져와 투명도를 제거했어요.",
+  "studio.producerError.palette.warningAlphaDiscardedAct": "ACT 투명 색 인덱스 {index}은(는) 현재 불투명 Studio 스와치로 가져와 투명도를 제거했어요.",
   "studio.producerError.palette.warningAlphaDiscardedCss": "CSS 색상의 알파를 제거하고 불투명 sRGB 스와치로 가져왔어요.",
   "studio.producerError.palette.warningAlphaDiscardedJson": "JSON 팔레트의 알파를 제거하고 불투명 sRGB 스와치로 가져왔어요.",
   "studio.producerError.palette.warningWideGamutClipped": "광색역 색은 현재 sRGB 헥스 값으로 클리핑해 저장했어요.",

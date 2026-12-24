@@ -13,7 +13,7 @@ import {
   useStudioDocumentScopedInitialToolSync
 } from "../../studio-cuttoon-editor/studio-document-tool-isolation";
 import { EFFECT_EMOJIS, filterAssetsByLabel } from "../../studio-assets";
-import { type StudioPageCanvasSize, applyStudioPageCanvasSize } from "../../canvas/studio-page-canvas-size";
+import { type StudioPageCanvasSize, type StudioPageMovePlanner, applyStudioPageCanvasSize } from "../../canvas/studio-page-canvas-size";
 import { appendStudioCommittedInkHandoff } from "../../render/skia-committed-ink-bridge";
 import { insertStudioAssetWithBundleCredit } from "../../catalog/studio-bundle-source-credit";
 import { createStudioCommunityAssetCredit } from "../../workspace/community-asset-license";
@@ -180,7 +180,8 @@ export function usePageCommitAndSharingSlice({
   function invalidateAdvancedFillWork(...args: Parameters<EditorForwardSlots["invalidateAdvancedFillWork"]>): ReturnType<EditorForwardSlots["invalidateAdvancedFillWork"]> {
     return forwardSlots.invalidateAdvancedFillWork(...args);
   }
-  function applyStudioArtboardSize(size: StudioPageCanvasSize): boolean {
+  function applyStudioArtboardSize(size: StudioPageCanvasSize, plan?: StudioPageMovePlanner): boolean {
+    if (plan) return forwardSlots.applyPageMove(plan) !== null;
     return applyStudioPageCanvasSize({ page: activePage, size, disabled: masterEditMode || activePageMutationLocked || canvasEditingGestureIsOwned(), commit: (patch) => commit(elements, patch), reportError: setError });
   }
   function updateActivePage(patch: Partial<Omit<PageState, "id">>) {

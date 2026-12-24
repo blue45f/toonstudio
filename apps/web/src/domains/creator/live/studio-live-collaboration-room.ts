@@ -79,7 +79,7 @@ import type { StudioCrdtSyncRequest, StudioCrdtSyncResponse, StudioCrdtTransport
 import {
   parseStudioLiveLockResourceScope,
   studioLiveLockResourcesConflict,
-} from "@/shared/lib/studio-live-lock-resource";
+} from "@/shared/lib/studio-live-lock-resource"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import * as roomDefaults from "./studio-live-room-defaults";
 import {
@@ -915,7 +915,7 @@ export class StudioLiveRoom {
         resource,
         requestId,
         code: "lock_conflict",
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockConflictOwner", { owner: conflict.owner.displayName || "다른 편집자" }, `${conflict.owner.displayName || "다른 편집자"}가 이 영역을 편집 중이에요.`),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockConflictOwner", { owner: conflict.owner.displayName || "다른 편집자" }, resolveJosa`${conflict.owner.displayName || "다른 편집자"}이(가) 이 영역을 편집 중이에요.`),
         lock: { ...conflict, owner: copyParticipant(conflict.owner) },
       });
     }

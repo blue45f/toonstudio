@@ -18,7 +18,7 @@ import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id"
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import { useApp } from "@/shared/lib/store";
+import { useApp } from "@/shared/lib/store"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { StudioDetailSection } from "../components/StudioDetailSection";
 
@@ -751,7 +751,7 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
               modality: asset.modality ?? "color",
               dataUrl: `data:${asset.contentType};base64,${asset.base64}`,
             });
-            setNotice(bt(`"${staged.labelKo}"(${staged.width}×${staged.height})를 시나리오 워크벤치 IPAdapter FaceID 기준으로 넘겼어요.`, `Sent "${staged.labelKo}" to IPAdapter FaceID.`));
+            setNotice(bt(resolveJosa`"${staged.labelKo}"(${staged.width}×${staged.height})을(를) 시나리오 워크벤치 IPAdapter FaceID 기준으로 넘겼어요.`, `Sent "${staged.labelKo}" to IPAdapter FaceID.`));
           } catch (cause) {
             setLocalError(cause instanceof Error ? cause.message : bt("캐릭터 시트를 전송하지 못했어요.", "Could not send character sheet."));
           }
@@ -779,7 +779,7 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
               modality: asset.modality ?? "color",
               dataUrl: `data:${asset.contentType};base64,${asset.base64}`,
             });
-            setNotice(bt(`"${layerLabelKo}" 선화 레이어와 "${face.labelKo}"를 선화·얼굴 복합(Hybrid) 브리지로 동시 전송했어요.`, `Sent layer "${layerLabelKo}" and "${face.labelKo}" for Hybrid lock.`));
+            setNotice(bt(resolveJosa`"${layerLabelKo}" 선화 레이어와 "${face.labelKo}"을(를) 선화·얼굴 복합(Hybrid) 브리지로 동시 전송했어요.`, `Sent layer "${layerLabelKo}" and "${face.labelKo}" for Hybrid lock.`));
           } catch (cause) {
             setLocalError(cause instanceof Error ? cause.message : bt("복합 브리지 전송에 실패했어요.", "Hybrid bridge handoff failed."));
           }

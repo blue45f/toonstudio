@@ -18,6 +18,8 @@ import {
   type HsvColor,
 } from "../studio-color-harmony-engine";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioColorDiscPickerProps {
   readonly value: string;
   readonly onChange: (hex: string) => void;
@@ -31,6 +33,7 @@ export function StudioColorDiscPicker({
   size = 210,
   className,
 }: StudioColorDiscPickerProps) {
+  const bt = useBilingual("studio.colorPicker");
   const [hsv, setHsv] = useState<HsvColor>(() => hexToHsv(value));
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingHueRef = useRef(false);
@@ -259,11 +262,11 @@ export function StudioColorDiscPicker({
         <button
           type="button"
           role="slider"
-          aria-label="색상환 색조 각도"
+          aria-label={bt("색상환 색조 각도", "Hue on the wheel")}
           aria-valuemin={0}
           aria-valuemax={360}
           aria-valuenow={hsv.h}
-          aria-valuetext={`${hsv.h}도`}
+          aria-valuetext={formatI18nTemplate(bt("{angle}도", "{angle} degrees"), { angle: hsv.h })}
           onKeyDown={handleHueKeyDown}
           className="group absolute size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-on-scrim shadow-[0_2px_8px_rgba(0,0,0,0.75),0_0_0_1px_rgba(0,0,0,0.3)] active:scale-125 transition-transform duration-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           style={{
@@ -311,11 +314,11 @@ export function StudioColorDiscPicker({
           <button
             type="button"
             role="slider"
-            aria-label="명도 및 채도 선택기"
+            aria-label={bt("명도 및 채도 선택기", "Brightness and saturation")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={hsv.v}
-            aria-valuetext={`채도 ${hsv.s}%, 명도 ${hsv.v}%`}
+            aria-valuetext={formatI18nTemplate(bt("채도 {s}%, 명도 {v}%", "Saturation {s}%, brightness {v}%"), { s: hsv.s, v: hsv.v })}
             onKeyDown={handleSvKeyDown}
             className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-on-scrim shadow-[0_0_4px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.4)] active:scale-125 transition-transform duration-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             style={{

@@ -5,6 +5,8 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { sha256HexPortable } from "../studio-sha256";
+
 import type { StudioAutosavePayload } from "../studio-autosave";
 import type { StudioProjectLibraryStorage } from "../project/project-library-reader";
 import {
@@ -123,6 +125,41 @@ describe("내용 지문", () => {
     expect(changed).not.toBeNull();
     expect(studioProjectThumbnailFingerprint(page!)).toBe(studioProjectThumbnailFingerprint(page!));
     expect(studioProjectThumbnailFingerprint(page!)).not.toBe(studioProjectThumbnailFingerprint(changed!));
+  });
+
+  it("그리는 방법이 바뀌기 전에 구운 표지는 내용이 같아도 다시 굽는다", () => {
+    const page = selectStudioProjectThumbnailPage(makePayload([pageWithText("page-1", "대사")]))!;
+    const { id, bg, bgGrad, canvasH, elements } = page;
+    const before = sha256HexPortable(new TextEncoder().encode(JSON.stringify({ id, bg, bgGrad, canvasH, grade: null, elements })));
+    expect(studioProjectThumbnailFingerprint(page)).not.toBe(before);
+  });
+});
+
+describe("레이어 폴더", () => {
+  const stroke = (id: string, groupId: string, extra: object = {}) => ({ id, type: "draw", mode: "pen", points: [100, 100, 400, 100], stroke: `#${id.padEnd(6, "0")}`, strokeWidth: 20, groupId, ...extra });
+  const cover = (groups: readonly object[]) => selectStudioProjectThumbnailPage(makePayload([{
+    id: "page-1", canvasH: 1080, groups, elements: [stroke("aa", "color"), stroke("bb", "ink"), stroke("cc", "ink", { mode: "eraser" })],
+  }]))!;
+
+  it("숨긴 폴더의 그림은 표지에 나오지 않고, 폴더를 숨기면 다시 굽는다", () => {
+    const [shown, hidden] = [cover([{ id: "color", name: "채색" }, { id: "ink", name: "선화" }]), cover([{ id: "color", name: "채색", hidden: true }, { id: "ink", name: "선화" }])];
+    expect(buildStudioProjectThumbnailSvg(shown)).toContain('stroke="#aa0000"');
+    expect(buildStudioProjectThumbnailSvg(hidden)).not.toContain('stroke="#aa0000"');
+    expect(studioProjectThumbnailFingerprint(shown)).not.toBe(studioProjectThumbnailFingerprint(hidden));
+  });
+
+  it("합성 폴더 안에서 지운 자리는 그 폴더의 그림에만 난다", () => {
+    const svg = buildStudioProjectThumbnailSvg(cover([{ id: "color", name: "채색" }, { id: "ink", name: "선화", compositePath: [{ id: "folder" }] }]));
+    const erased = svg.slice(svg.indexOf("<g mask="));
+    expect(erased).toContain('stroke="#bb0000"');
+    expect(erased).not.toContain('stroke="#aa0000"');
+  });
+
+  it("망가진 폴더 정보는 없는 것으로 본다", () => {
+    for (const groups of [null, "folder", [null, 3, { name: "이름만" }]]) {
+      const page = selectStudioProjectThumbnailPage(makePayload([{ id: "page-1", canvasH: 1080, groups, elements: [stroke("aa", "color")] }]))!;
+      expect(buildStudioProjectThumbnailSvg(page)).toContain('stroke="#aa0000"');
+    }
   });
 });
 

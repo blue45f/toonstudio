@@ -628,6 +628,7 @@ export function StudioUnifiedAssetWorkspace({
                   )
                 }
                 onUse={(item) => void handleUseItem(item)}
+                onDropped={(id) => commitPreferences(recordStudioInsertRecent(currentPreferences(), id))}
                 onReset={resetDiscovery}
                 onOpenAi={() => onOpenAi(query.trim())}
               />

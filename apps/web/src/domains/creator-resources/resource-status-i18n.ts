@@ -71,7 +71,7 @@ registerI18nLocaleEntries("ko", {
   "resources.status.resourceSearch.savedEmpty": "이 제공처에서 저장한 자료가 없어요.",
   "resources.status.resourceSearch.resultsEmpty": "현재 검색 범위에 표시할 자료가 없어요. 다른 검색어 또는 다음 페이지를 확인하세요.",
   "resources.status.resourceSearch.retry": "다시 시도",
-  "resources.status.translatedNotice.searchingSuffix": "(으)로 검색 중이에요.",
+  "resources.status.translatedNotice.searchingSuffix": " 검색 중이에요.",
   "resources.status.wikimedia.previousPeriodEmpty": "비교할 이전 기간 기록이 없어요",
   "resources.status.nowArchive.inspirationEmpty": "이 조건에 맞는 영감이 아직 없어요.",
   "resources.status.nowHero.copyFailed": "클립보드에 복사하지 못했어요. 브라우저 권한을 확인하세요.",

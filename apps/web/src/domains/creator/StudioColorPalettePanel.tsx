@@ -6,7 +6,9 @@ import { getFriendlyColorName } from "./studio-color-harmony-engine";
 import { extractPalette } from "./color/color-palette";
 import { createPalette, type StudioNamedPalette } from "./color/palette-library";
 import { getProductStudioPaletteSqliteRepository } from "./color/palette-sqlite-repository";
+import { causeText } from "./workspace/cause-text";
 import { useStudioCopyFeedback } from "./workspace/use-studio-copy-feedback";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 // 주요 색상 팔레트 패널 — 선택된 이미지에서 주요 색을 스마트하게 추출하고
 // 색 선택, 클립보드 복사, 원클릭 내 팔레트 라이브러리 저장을 지원한다.
@@ -17,6 +19,8 @@ export function StudioColorPalettePanel({
   src: string;
   onPickColor: (hex: string) => void;
 }) {
+  const bt = useBilingual("studio.imagePalette");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [colors, setColors] = useState<string[]>([]);
   const [sampleCount, setSampleCount] = useState<number>(8);
   const [busy, setBusy] = useState(true);
@@ -50,7 +54,7 @@ export function StudioColorPalettePanel({
       })
       .catch((e: unknown) => {
         if (cancelled) return;
-        setError(e instanceof Error ? e.message : panelStatusText("studio.panelStatus.colorPalette.extractFailed", "색상 추출에 실패했어요."));
+        setError(causeText(e, panelStatusText("studio.panelStatus.colorPalette.extractFailed", "색상 추출에 실패했어요.")));
       })
       .finally(() => {
         if (cancelled) return;
@@ -80,7 +84,7 @@ export function StudioColorPalettePanel({
 
     try {
       const repo = getProductStudioPaletteSqliteRepository();
-      const palette: StudioNamedPalette = createPalette("이미지 추출 팔레트", colors);
+      const palette: StudioNamedPalette = createPalette(bt("이미지 추출 팔레트", "Colors from an image"), colors);
       await repo.save(palette);
       if (!saveMountedRef.current || saveRequestRef.current !== request) return;
       setSaveStatus("saved");
@@ -99,10 +103,10 @@ export function StudioColorPalettePanel({
     saveStatus === "saving"
       ? panelStatusText("studio.panelStatus.colorPalette.saving", "팔레트 저장 중…")
       : saveStatus === "saved"
-        ? "내 팔레트에 저장됨"
+        ? bt("내 팔레트에 저장됨", "Saved to my palettes")
         : saveStatus === "failed"
           ? panelStatusText("studio.panelStatus.colorPalette.saveFailed", "저장 실패 · 다시 시도")
-          : "내 팔레트에 저장";
+          : bt("내 팔레트에 저장", "Save to my palettes");
 
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-panel p-3.5 shadow-sm">
@@ -110,10 +114,10 @@ export function StudioColorPalettePanel({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-fg">
           {busy ? <Loader2 size={15} className="animate-spin text-accent" /> : <Palette size={15} className="text-accent" />}
-          <span>이미지 주요 색상</span>
+          <span>{bt("이미지 주요 색상", "Main colors")}</span>
           {colors.length > 0 && (
             <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
-              {colors.length}색
+              {say("{count}색", "{count}", { count: colors.length })}
             </span>
           )}
         </div>
@@ -132,7 +136,7 @@ export function StudioColorPalettePanel({
                   : "text-fg-3 hover:text-fg"
               }`}
             >
-              {cnt}색
+              {say("{count}색", "{count}", { count: cnt })}
             </button>
           ))}
         </div>
@@ -157,11 +161,12 @@ export function StudioColorPalettePanel({
           {/* Swatches Grid */}
           <div className="flex flex-wrap gap-2 pt-1">
             {colors.map((hex) => {
-              const friendly = getFriendlyColorName(hex).split(" (")[0];
+              const [koreanName, englishName = ""] = getFriendlyColorName(hex).split(" (");
+              const friendly = bt(koreanName ?? "", englishName.replace(")", ""));
               const copyStatus = copyFeedback.statusFor(`swatch:${hex}`);
               const isCopied = copyStatus === "copied";
               const copyFailed = copyStatus === "failed";
-              const statusCopy = isCopied ? "복사 완료" : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "적용됨 · 복사 실패") : "선택 및 복사";
+              const statusCopy = isCopied ? bt("복사 완료", "copied") : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "적용됨 · 복사 실패") : bt("선택 및 복사", "use and copy");
               return (
                 <button
                   key={hex}
@@ -192,7 +197,7 @@ export function StudioColorPalettePanel({
                     ) : null}
                   </span>
                   <span className="font-mono text-xs text-fg-3 group-hover:text-fg tracking-tight">
-                    {isCopied ? "복사됨" : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "적용됨 · 복사 실패") : hex}
+                    {isCopied ? bt("복사됨", "Copied") : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "적용됨 · 복사 실패") : hex}
                   </span>
                 </button>
               );
@@ -233,10 +238,10 @@ export function StudioColorPalettePanel({
               )}
               <span aria-live="polite">
                 {copyAllStatus === "copied"
-                  ? "전체 복사됨"
+                  ? bt("전체 복사됨", "All copied")
                   : copyAllStatus === "failed"
                     ? panelStatusText("studio.panelStatus.colorPalette.copyAllFailed", "전체 복사 실패")
-                    : "전체 복사"}
+                    : bt("전체 복사", "Copy all")}
               </span>
             </button>
           </div>
@@ -245,7 +250,7 @@ export function StudioColorPalettePanel({
 
       {!error && (
         <p className="text-xs leading-relaxed text-fg-3">
-          스와치를 누르면 주 색으로 적용하고 색 코드도 복사해요.
+          {bt("스와치를 누르면 주 색으로 적용하고 색 코드도 복사해요.", "Press a swatch to use it as the main color and copy its code.")}
         </p>
       )}
     </div>
