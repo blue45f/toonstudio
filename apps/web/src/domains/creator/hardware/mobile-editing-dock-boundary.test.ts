@@ -342,7 +342,7 @@ describe("Studio mobile editing dock module boundary", () => {
       'role={drawSettingsVisible ? "dialog" : undefined}',
     );
     expect(dock.source).toContain(
-      'aria-label={drawSettingsVisible ? "브러시 설정" : undefined}',
+      'aria-label={drawSettingsVisible ? bt("브러시 설정", "Brush settings") : undefined}',
     );
     expect(dock.source).toContain(
       "tabIndex={drawSettingsVisible ? -1 : undefined}",

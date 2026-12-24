@@ -72,13 +72,12 @@ import { STUDIO_EASE } from "./studio-panel-ui";
 import { StudioMobileFilterSelect } from "./filter/StudioMobileFilterSelect";
 import { StudioMobileDrawModeSelector } from "./studio-cuttoon-editor/StudioMobileDrawModeSelector";
 import { StudioMobileBrushQuickBridge } from "./studio-shell/StudioMobileBrushQuickBridge";
-import {
-  STUDIO_ERASE_TO_INTERSECTION_LABEL,
-  STUDIO_ERASE_TO_INTERSECTION_TIP,
-} from "./drawing/vector-erase-labels";
+import { eraseToIntersectionLabel, eraseToIntersectionTip } from "./drawing/vector-erase-labels";
 import { StudioColorBlindPreviewToggle } from "./StudioColorBlindPreviewToggle";
 import { StudioEraserQuickPicker } from "./workspace/StudioEraserQuickPicker";
+import { studioBrushDisplayName } from "./brush/studio-brush-discovery";
 import { studioEraserDisplayName, studioQuickEraserId } from "./brush/studio-eraser-presets";
+import { imageToolReason } from "./inspector/image-tool-reasons";
 import { StudioLineCorrectionControls } from "./workspace/StudioLineCorrectionControls";
 import { StudioMobileFillBar } from "./workspace/StudioMobileFillBar";
 import {
@@ -123,8 +122,8 @@ import type { StudioInspectorRoute } from "./studio-inspector-layout";
 import { StudioMobileQuickModeSlot } from "./studio-cuttoon-editor/StudioMobileQuickModeSlot";
 import type { StudioProDrawPrefs } from "./workspace/draw-prefs";
 import type { StudioWorkspaceState } from "./studio-workspaces";
-import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n, useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const ZOOM_MIN = 0.2;
@@ -482,6 +481,13 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   useStudioMobileDockMetrics(phoneDockVisible, measuredDockRef, drawSheetRef);
   const t = useT();
   const bt = useBilingual("studio.mobileDock");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  // 이름과 까닭은 값으로도 쓰이므로 보이는 자리에서만 화면 언어로 고른다. 작가가 붙인 이름은 그대로다.
+  const shownBrushName = (name: string) => studioEraserDisplayName(brush, studioBrushDisplayName(brush, name, bt), bt) ?? name;
+  const restoreSource = shownBrushName(brushDefaultRestore.sourceName), currentBrushName = shownBrushName(activeCatalogBrushName);
+  const textEditAction = selectionTextEditLabel === "대사 편집" ? bt("대사 편집", "Edit dialogue") : bt("글자 편집", "Edit text");
+  const korean = useI18n((state) => state.lang).startsWith("ko");
+  const fillBlockedReason = imageToolReason(advancedFillUnsupportedReason, korean);
   const clarity = useStudioDrawingClarity(), mobileClarity = clarity?.active === true && phoneDockVisible;
   useStudioDockPressFeedback(measuredDockRef, phoneDockVisible);
   const localizedWorkspaceToggle = localizeStudioText(t, "작업 메뉴", "studio.mobileDock.workspaceToggle");
@@ -583,17 +589,17 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     || (!brushDefaultRestoreModified && !brushDefaultRestore.undoAvailable);
   const brushDefaultRestoreDescriptionId =
     `${scrollDescriptionId}-brush-default-restore`;
-  const brushDefaultRestoreDescription = brushDefaultRestore.loading ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescChecking", { source: brushDefaultRestore.sourceName }, "{source} 기본값을 확인하고 있어요.") : !brushDefaultRestore.available ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescReselect", "브러시 목록에서 다시 선택하면 안전한 기본값 기준을 새로 불러와요.")
+  const brushDefaultRestoreDescription = brushDefaultRestore.loading ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescChecking", { source: restoreSource }, "{source} 기본값을 확인하고 있어요.") : !brushDefaultRestore.available ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescReselect", "브러시 목록에서 다시 선택하면 안전한 기본값 기준을 새로 불러와요.")
     : brushDefaultRestore.undoAvailable ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescUndoable", "방금 적용한 전체 설정 복원을 한 번 되돌릴 수 있어요.") : brushDefaultRestoreModified ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescModified", { count: brushDefaultRestore.modifiedCount }, "굵기, 불투명도, 필압, 보정, 촉 중 {count}개 설정이 기본값과 달라요. 현재 색상은 그대로 둬요.") : frozenStatus4Text("studio.frozenStatus4.dock.restoreDescDefault", "굵기, 불투명도, 필압, 보정, 촉이 이미 기본값이에요. 현재 색상은 그대로 둬요.");
   const brushDefaultRestoreLabel = brushDefaultRestore.loading
     ? frozenStatus4Text("studio.frozenStatus4.dock.restoreBusyLabel", "확인 중")
     : !brushDefaultRestore.available
-      ? "기준 없음"
+      ? bt("기준 없음", "No default")
       : brushDefaultRestore.undoAvailable
-        ? "복원 되돌리기"
+        ? bt("복원 되돌리기", "Undo restore")
         : brushDefaultRestoreModified
-          ? "기본값 복원"
-          : "기본값";
+          ? bt("기본값 복원", "Restore defaults")
+          : bt("기본값", "Defaults");
   const selectedSupportsContextFilter =
     marqueeIds.length === 0 &&
     selected !== null;
@@ -682,10 +688,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 icon={Undo2}
                 label={mobileClarity ? bt("되돌리기", "Undo") : label.undo} className={mobileClarity ? "whitespace-nowrap" : undefined} /* 그리기 독: 보이는 이름 = 접근 이름(되돌리기 / 다시 하기), 한 줄 */
                 data-studio-primary-action="undo"
-                hintDescription="마지막 편집을 한 단계 되돌려요. 공동 작업 변경 이력도 함께 안전하게 되돌아가요."
+                hintDescription={bt("마지막 편집을 한 단계 되돌려요. 공동 작업 변경 이력도 함께 안전하게 되돌아가요.", "Undoes your last edit. The shared history stays in step when you work with others.")}
                 hintUnavailableReason={undoDisabled ? undoUnavailableTitle : undefined}
                 disabled={undoDisabled}
-                title={undoDisabled ? undoUnavailableTitle : mobileClarity ? bt("되돌리기", "Undo") : "실행취소"}
+                title={undoDisabled ? undoUnavailableTitle : mobileClarity ? bt("되돌리기", "Undo") : bt("실행취소", "Undo")}
                 onClick={() => {
                   setWorkspaceDockExpanded(false);
                   setColorToolsOpen(false);
@@ -697,10 +703,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 icon={Redo2}
                 label={mobileClarity ? bt("다시 하기", "Redo") : label.redo} className={mobileClarity ? "whitespace-nowrap" : undefined}
                 data-studio-primary-action="redo"
-                hintDescription="되돌린 편집을 한 단계 다시 적용해요."
+                hintDescription={bt("되돌린 편집을 한 단계 다시 적용해요.", "Brings back the edit you just undid.")}
                 hintUnavailableReason={redoDisabled ? redoUnavailableTitle : undefined}
                 disabled={redoDisabled}
-                title={redoDisabled ? redoUnavailableTitle : mobileClarity ? bt("다시 하기", "Redo") : "다시실행"}
+                title={redoDisabled ? redoUnavailableTitle : mobileClarity ? bt("다시 하기", "Redo") : bt("다시실행", "Redo")}
                 onClick={() => {
                   setWorkspaceDockExpanded(false);
                   setColorToolsOpen(false);
@@ -721,26 +727,26 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
         {contextRowOpen && !advancedFillActive && (selected || marqueeIds.length > 0) ? (
           <div
             role="toolbar"
-            aria-label="선택 항목 빠른 작업"
+            aria-label={bt("선택 항목 빠른 작업", "Quick actions for the selection")}
             data-studio-mobile-selection-actions="true"
             className="fixed left-[max(0.5rem,env(safe-area-inset-left))] right-[max(0.5rem,env(safe-area-inset-right))] z-[53] mx-auto flex max-w-[34rem] items-center gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-panel p-1.5 shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
             style={{ bottom: contextRowBottom }}
           >
             <div className="w-[4.75rem] shrink-0 px-2">
               <p className="truncate text-xs font-bold text-fg">
-                {marqueeIds.length > 0 ? `${marqueeIds.length}개 선택` : selected ? elementLabel(selected) : "선택"}
+                {marqueeIds.length > 0 ? say("{count}개 선택", "{count} selected", { count: marqueeIds.length }) : selected ? elementLabel(selected) : bt("선택", "Selection")}
               </p>
-              <p className="text-xs font-medium text-fg-3">빠른 작업</p>
+              <p className="text-xs font-medium text-fg-3">{bt("빠른 작업", "Quick actions")}</p>
             </div>
             <span aria-hidden className="h-8 w-px shrink-0 bg-line" />
             {openSelectionTransform ? <StudioContextActionButton
-              icon={Maximize2} label="변형" disabled={selectionLocked}
-              title={selectionLocked ? frozenStatus4Text("studio.frozenStatus4.dock.transformLocked", "잠긴 선택 항목은 변형할 수 없어요") : "선택한 레이어의 위치·크기·회전"}
+              icon={Maximize2} label={bt("변형", "Transform")} disabled={selectionLocked}
+              title={selectionLocked ? frozenStatus4Text("studio.frozenStatus4.dock.transformLocked", "잠긴 선택 항목은 변형할 수 없어요") : bt("선택한 레이어의 위치·크기·회전", "Position, size, and rotation of the selected layer")}
               data-studio-mobile-transform="true" onClick={openSelectionTransform}
             /> : null}
             <StudioContextActionButton
               icon={SlidersHorizontal}
-              label="속성"
+              label={bt("속성", "Properties")}
               data-studio-selection-properties-trigger="true"
               onClick={() => {
                 openInspectorRoute({ primary: "properties" }, "props");
@@ -757,9 +763,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             {selectionTextEditLabel && marqueeIds.length === 0 ? (
               <StudioContextActionButton
                 icon={MessageSquareText}
-                label={selectionTextEditLabel}
+                label={textEditAction}
                 className="whitespace-nowrap"
-                title={`${selectionTextEditLabel} · 요소를 더블탭해도 열려요`}
+                title={say("{action} · 요소를 더블탭해도 열려요", "{action} · You can also double-tap the item", { action: textEditAction })}
                 onClick={editSelectionText}
               />
             ) : null}
@@ -774,41 +780,39 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               />
             ) : null}
             {selected?.type === "image" && marqueeIds.length === 0 ? (
-              <>
-                <StudioContextActionButton
-                  icon={PaintBucket}
-                  label="채우기"
-                  active={advancedFillActive}
-                  title={advancedFillUnsupportedReason
-                    ? `${advancedFillUnsupportedReason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.`
-                    : "고급 채우기"}
-                  onClick={toggleAdvancedFill}
-                />
-              </>
+              <StudioContextActionButton
+                icon={PaintBucket}
+                label={bt("채우기", "Fill")}
+                active={advancedFillActive}
+                title={fillBlockedReason
+                  ? say("{reason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.", "{reason} Tap to find an image layer you can fill, or to see what's needed.", { reason: fillBlockedReason })
+                  : bt("고급 채우기", "Advanced fill")}
+                onClick={toggleAdvancedFill}
+              />
             ) : null}
-            <StudioContextActionButton icon={Copy} label="복제" onClick={duplicateSelected} />
+            <StudioContextActionButton icon={Copy} label={bt("복제", "Duplicate")} onClick={duplicateSelected} />
             {selected && marqueeIds.length === 0 ? (
               <>
-                <StudioContextActionButton icon={ArrowUpToLine} label="맨 앞으로" onClick={() => reorder("front")} />
-                <StudioContextActionButton icon={ArrowDownToLine} label="맨 뒤로" onClick={() => reorder("back")} />
+                <StudioContextActionButton icon={ArrowUpToLine} label={bt("맨 앞으로", "To front")} onClick={() => reorder("front")} />
+                <StudioContextActionButton icon={ArrowDownToLine} label={bt("맨 뒤로", "To back")} onClick={() => reorder("back")} />
               </>
             ) : null}
             {/* 잠금은 상단 레인에만 있던 명령이라 모바일에서 사라지면 안 된다. 그룹 상속 잠금과
                 다중 선택까지 데스크톱과 같은 구현으로 처리한다. */}
             <StudioContextActionButton
               icon={selectionLocked ? LockOpen : Lock}
-              label={selectionLocked ? "잠금 해제" : "잠금"}
+              label={selectionLocked ? bt("잠금 해제", "Unlock") : bt("잠금", "Lock")}
               className="whitespace-nowrap"
               active={selectionLocked}
               title={selectionLocked
-                ? "잠금을 풀어 다시 옮기고, 변형하고, 편집할 수 있게 해요."
-                : "선택한 요소를 고정해 실수로 옮기거나 고치지 않게 막아요."}
+                ? bt("잠금을 풀어 다시 옮기고, 변형하고, 편집할 수 있게 해요.", "Unlocks the item so you can move, transform, and edit it again.")
+                : bt("선택한 요소를 고정해 실수로 옮기거나 고치지 않게 막아요.", "Locks the selected item so it can't be moved or changed by accident.")}
               onClick={toggleSelectionLock}
             />
-            <StudioContextActionButton icon={Trash2} label={marqueeIds.length > 1 ? `${marqueeIds.length}개 삭제` : "삭제"} danger onClick={removeSelected} />
+            <StudioContextActionButton icon={Trash2} label={marqueeIds.length > 1 ? say("{count}개 삭제", "Delete {count}", { count: marqueeIds.length }) : bt("삭제", "Delete")} danger onClick={removeSelected} />
             <StudioContextActionButton
               icon={X}
-              label="선택 해제"
+              label={bt("선택 해제", "Deselect")}
               onClick={() => {
                 setSelectedId(null);
                 setMarqueeIds([]);
@@ -833,18 +837,18 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <Hand size={15} aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[0.8rem] font-semibold text-fg">한 손으로 그려보세요</p>
+              <p className="text-[0.8rem] font-semibold text-fg">{bt("한 손으로 그려보세요", "Draw with one hand")}</p>
               <p className="mt-0.5 text-xs leading-snug text-fg-3">
-                아래 막대에서 <span className="font-medium text-fg-2">펜·픽셀 펜·지우개·도형</span>을 고르고,{" "}
-                <span className="font-medium text-fg-2">브러시</span>를 눌러 굵기·색을 바꿔요.{" "}
-                {studioTouchGestureHint(touchPreferences)}
+                {bt("아래 막대에서", "In the bar below, pick the")}{" "}<span className="font-medium text-fg-2">{bt("펜·픽셀 펜·지우개·도형", "pen, pixel pen, eraser, or shape tool")}</span>{bt("을 고르고,", ", then tap")}{" "}
+                <span className="font-medium text-fg-2">{bt("브러시", "Brush")}</span>{bt("를 눌러 굵기·색을 바꿔요.", " to change its size and color.")}{" "}
+                {studioTouchGestureHint(touchPreferences, bt)}
               </p>
             </div>
             <button
               type="button"
               onClick={dismissMobileHint}
               className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 hover:bg-raised"
-              aria-label="안내 닫기"
+              aria-label={bt("안내 닫기", "Close this tip")}
             >
               <X size={15} aria-hidden />
             </button>
@@ -860,7 +864,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             data-studio-mobile-sheet="true"
             data-studio-sheet-snap={brushManagerSheetSnap}
             data-popup-kind="sheet"
-            aria-label="내 브러시 관리"
+            aria-label={bt("내 브러시 관리", "My brushes")}
             tabIndex={-1}
             data-studio-shortcut-boundary="true"
             className="fixed inset-x-0 z-[60] mx-auto max-w-[34rem] overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-panel px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-[height,max-height] duration-300 ease-out motion-reduce:transition-none lg:hidden"
@@ -884,14 +888,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               />
               <div className="flex min-h-12 items-center justify-between">
                 <div>
-                  <p className="text-sm font-bold text-fg">내 브러시 관리</p>
-                  <p className="text-xs text-fg-3">저장·고정·복제·이름 변경·내보내기</p>
+                  <p className="text-sm font-bold text-fg">{bt("내 브러시 관리", "My brushes")}</p>
+                  <p className="text-xs text-fg-3">{bt("저장·고정·복제·이름 변경·내보내기", "Save, pin, duplicate, rename, and export")}</p>
                 </div>
                 <button
                   type="button"
                   onClick={dismissBrushManager}
                   className="grid size-11 place-items-center rounded-xl text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                  aria-label="브러시 관리 닫기"
+                  aria-label={bt("브러시 관리 닫기", "Close my brushes")}
                   data-autofocus
                 >
                   <X size={18} aria-hidden />
@@ -899,7 +903,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               </div>
             </div>
             <StudioMobileBrushQuickBridge
-              activeBrushName={activeCatalogBrushName}
+              activeBrushName={currentBrushName}
               savedCount={savedBrushes.length}
               onOpenDrawSettings={() => {
                 dismissBrushManager();
@@ -928,7 +932,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             id={MOBILE_DRAW_SETTINGS_ID}
             ref={drawSheetRef}
             role={drawSettingsVisible ? "dialog" : undefined}
-            aria-label={drawSettingsVisible ? "브러시 설정" : undefined}
+            aria-label={drawSettingsVisible ? bt("브러시 설정", "Brush settings") : undefined}
             aria-modal={drawSettingsVisible ? false : undefined}
             aria-hidden={drawSettingsVisible ? undefined : true}
             tabIndex={drawSettingsVisible ? -1 : undefined}
@@ -958,7 +962,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <div className="pointer-events-none relative -mt-5 flex min-h-12 items-center justify-between [&>button]:pointer-events-auto">
                 <p className="text-sm font-semibold text-fg">
                   {drawMode === "eraser"
-                    ? bt(`${eraserPresetActive ? activeCatalogBrushName : "지우개"} 설정`, `${eraserPresetActive ? studioEraserDisplayName(brush, activeCatalogBrushName, bt) : "Eraser"} settings`)
+                    ? say("{name} 설정", "{name} settings", { name: eraserPresetActive ? currentBrushName : bt("지우개", "Eraser") })
                     : drawMode === "shape" ? bt("도형 설정", "Shape settings")
                       : drawMode === "pixel" ? bt("픽셀 펜 설정", "Pixel pen settings") : bt("브러시 설정", "Brush settings")}
                 </p>
@@ -986,7 +990,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
 
             {drawMode !== "eraser" ? <button type="button" className="mb-3 flex min-h-11 w-full items-center gap-2 rounded-lg border border-line px-3 text-sm"
               onClick={() => { setMobileSheet(null); setWorkspaceDockExpanded(false); setColorToolsOpen(true); }}>
-              <span className="size-6 rounded border border-line-strong" style={{ background: color }} aria-hidden />색상 편집 · {color.toUpperCase()}
+              <span className="size-6 rounded border border-line-strong" style={{ background: color }} aria-hidden />{bt("색상 편집 ·", "Edit color ·")}{" "}{color.toUpperCase()}
             </button> : null}
 
             {/* 모드 전환 — 일반 브러시와 1px raw 픽셀 도구를 같은 것으로 오인하지 않게 분리한다. */}
@@ -1006,9 +1010,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   <Grid3X3 size={20} strokeWidth={2} />
                 </span>
                 <span className="min-w-0">
-                  <strong className="block text-xs font-extrabold text-fg">픽셀 펜 · 1px 고정</strong>
+                  <strong className="block text-xs font-extrabold text-fg">{bt("픽셀 펜 · 1px 고정", "Pixel pen · Always 1px")}</strong>
                   <span className="mt-1 block text-xs leading-relaxed text-fg-3">
-                    격자 정렬 · 안티앨리어싱 없음 · 필압 없음 · 선 보정 없음
+                    {bt("격자 정렬 · 안티앨리어싱 없음 · 필압 없음 · 선 보정 없음", "Snaps to the grid. No smoothing, pressure, or line correction.")}
                   </span>
                 </span>
               </div>
@@ -1022,7 +1026,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 <button
                   type="button"
                   aria-pressed={eraseToIntersection}
-                  aria-label={STUDIO_ERASE_TO_INTERSECTION_LABEL}
+                  aria-label={eraseToIntersectionLabel(bt)}
                   data-studio-erase-to-intersection="true"
                   onClick={() => {
                     setEraseToIntersection((prev) => !prev);
@@ -1045,12 +1049,12 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   </span>
                   <span className="min-w-0">
                     <strong className="block text-xs font-extrabold text-fg">
-                      {STUDIO_ERASE_TO_INTERSECTION_LABEL}
+                      {eraseToIntersectionLabel(bt)}
                     </strong>
                     <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                       {eraseToIntersection
-                        ? "켜져 있어요. 자유선 위를 탭하면 교차점 사이만 지워요"
-                        : STUDIO_ERASE_TO_INTERSECTION_TIP}
+                        ? bt("켜져 있어요. 자유선 위를 탭하면 교차점 사이만 지워요", "On. Tap a freehand line to erase only the part between two crossings.")
+                        : eraseToIntersectionTip(bt)}
                     </span>
                   </span>
                 </button>
@@ -1121,14 +1125,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 </div>
                 {livingInk.supported ? (
                   <section
-                    aria-label="수채 번짐 빠른 도구"
+                    aria-label={bt("수채 번짐 빠른 도구", "Quick watercolor tools")}
                     data-studio-mobile-living-ink="true"
                     data-studio-brush-behavior="wash"
                     className="mb-2.5 rounded-2xl border border-line/70 bg-card/70 p-2"
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
-                      <p className="text-xs font-bold text-fg-2">수채 번짐</p>
-                      <p className="text-xs text-fg-3">안료 · 물 · 정착 · 지우기 · 크기·농도는 위와 동일</p>
+                      <p className="text-xs font-bold text-fg-2">{bt("수채 번짐", "Watercolor bleed")}</p>
+                      <p className="text-xs text-fg-3">{bt("안료 · 물 · 정착 · 지우기 · 크기·농도는 위와 동일", "Pigment, water, dry, erase. Uses the size and strength above.")}</p>
                     </div>
                     <div className="overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       <StudioLivingInkControls {...livingInk} />
@@ -1157,7 +1161,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <div className="flex items-center gap-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-fg-2">
-                    {brushDefaultRestore.sourceName} 기본값
+                    {say("{name} 기본값", "{name} defaults", { name: restoreSource })}
                   </p>
                   <p
                     id={brushDefaultRestoreDescriptionId}
@@ -1173,14 +1177,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   aria-describedby={brushDefaultRestoreDescriptionId}
                   aria-label={
                     brushDefaultRestore.loading
-                      ? frozenStatus4Text("studio.frozenStatus4.dock.restoreAriaLoading", { source: brushDefaultRestore.sourceName }, "{source} 기본값을 불러오는 중")
+                      ? frozenStatus4Text("studio.frozenStatus4.dock.restoreAriaLoading", { source: restoreSource }, "{source} 기본값을 불러오는 중")
                       : !brushDefaultRestore.available
-                        ? frozenStatus4Text("studio.frozenStatus4.dock.restoreAriaUnavailable", { source: brushDefaultRestore.sourceName }, "{source} 기본값 없음, 브러시를 다시 선택하세요")
+                        ? frozenStatus4Text("studio.frozenStatus4.dock.restoreAriaUnavailable", { source: restoreSource }, "{source} 기본값 없음, 브러시를 다시 선택하세요")
                         : brushDefaultRestore.undoAvailable
-                          ? `${brushDefaultRestore.sourceName} 기본값 복원 되돌리기`
+                          ? say("{name} 기본값 복원 되돌리기", "Undo restoring {name} to its defaults", { name: restoreSource })
                           : brushDefaultRestoreModified
-                            ? `${brushDefaultRestore.sourceName} 기본값으로 복원, 변경된 설정 ${brushDefaultRestore.modifiedCount}개`
-                            : `${brushDefaultRestore.sourceName} 기본값, 변경된 설정 없음`
+                            ? say("{name} 기본값으로 복원, 변경된 설정 {count}개", "Restore {name} to its defaults. Changed settings: {count}", { name: restoreSource, count: brushDefaultRestore.modifiedCount })
+                            : say("{name} 기본값, 변경된 설정 없음", "{name} is at its defaults", { name: restoreSource })
                   }
                   onClick={restoreBrushDefaults}
                   className={cn(
@@ -1276,7 +1280,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             {drawMode === "shape" && (
               <div className="mt-2.5 border-t border-line/60 pt-2.5">
                 <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
-                  도형 모양
+                  {bt("도형 모양", "Shape")}
                 </p>
                 <Suspense fallback={<div className="h-24 rounded-xl bg-raised/40" aria-hidden />}>
                   <StudioShapePickerGrid
@@ -1291,8 +1295,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   type="button"
                   aria-pressed={shapeFill}
                   disabled={drawShape === "line" || drawShape === "arrow"}
-                  title="채우기"
-                  aria-label="도형 채우기"
+                  title={bt("채우기", "Fill")}
+                  aria-label={bt("도형 채우기", "Fill the shape")}
                   onClick={() => setShapeFill((v) => !v)}
                   className={cn(
                     "mt-2 grid min-h-11 w-full place-items-center rounded-lg border transition-colors",
@@ -1316,7 +1320,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             ref={colorVisionSheetRef}
             role="dialog"
             aria-modal="true"
-            aria-label="색각 검수"
+            aria-label={bt("색각 검수", "Color vision check")}
             tabIndex={-1}
             data-studio-mobile-sheet="true"
             data-studio-shortcut-boundary="true"
@@ -1325,15 +1329,15 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
           >
             <div className="mb-2 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-xs font-bold text-fg">색각·명암 검수</h2>
-                <p className="text-xs text-fg-3">원고는 그대로 두고 화면 표시만 바꿔요.</p>
+                <h2 className="text-xs font-bold text-fg">{bt("색각·명암 검수", "Color vision and contrast check")}</h2>
+                <p className="text-xs text-fg-3">{bt("원고는 그대로 두고 화면 표시만 바꿔요.", "Changes only how the screen looks, not your page.")}</p>
               </div>
               <button
                 type="button"
                 data-autofocus
                 onClick={() => { setMobileSheet(null); (measuredDockRef.current?.querySelector<HTMLElement>('[data-studio-color-vision-trigger="true"]') ?? workspaceToggleRef.current)?.focus({ preventScroll: true }); }}
                 className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-2 hover:bg-raised"
-                aria-label="색각 검수 닫기"
+                aria-label={bt("색각 검수 닫기", "Close the color vision check")}
               >
                 <X size={17} aria-hidden />
               </button>
@@ -1370,14 +1374,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 data-studio-primary-action="draw"
                 hintDescription={penModeActive
                   ? drawSettingsOpen
-                    ? "열려 있는 브러시 설정을 닫고 펜으로 그리던 캔버스로 돌아가요."
-                    : "펜은 그대로 두고 브러시 설정을 열어 굵기, 색, 필압, 보정을 조절해요."
-                  : "필압과 보정이 적용되는 자유선을 그려요. 선택한 뒤 다시 누르면 브러시 설정을 열 수 있어요."}
+                    ? bt("열려 있는 브러시 설정을 닫고 펜으로 그리던 캔버스로 돌아가요.", "Closes the brush settings and goes back to drawing with the pen.")
+                    : bt("펜은 그대로 두고 브러시 설정을 열어 굵기, 색, 필압, 보정을 조절해요.", "Keeps the pen and opens its settings: size, color, pressure, and correction.")
+                  : bt("필압과 보정이 적용되는 자유선을 그려요. 선택한 뒤 다시 누르면 브러시 설정을 열 수 있어요.", "Draws freehand lines with pressure and correction. Tap it again to open the brush settings.")}
                 {...penHintPreviewProps}
                 hintShortcut="B"
                 active={penModeActive}
                 disabled={activeSurfaceReviewLocked}
-                title={activeSurfaceReviewLocked ? "편집 잠금을 해제한 뒤 펜을 사용할 수 있어요" : "펜 (B)"}
+                title={activeSurfaceReviewLocked ? bt("편집 잠금을 해제한 뒤 펜을 사용할 수 있어요", "Unlock editing to use the pen") : bt("펜 (B)", "Pen (B)")}
                 onClick={(event) => {
                   setWorkspaceDockExpanded(false);
                   setColorToolsOpen(false);
@@ -1399,13 +1403,13 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 data-studio-mobile-tool="eraser"
                 hintDescription={eraserModeActive
                   ? drawSettingsOpen
-                    ? "지우개 설정을 닫고 캔버스로 돌아가요."
-                    : "지우개는 그대로 두고 설정을 열어 굵기, 강도, 종류를 조절해요."
-                  : "지금 레이어의 획을 지워요. 선택한 뒤 다시 누르면 지우개 설정을 열 수 있어요."}
+                    ? bt("지우개 설정을 닫고 캔버스로 돌아가요.", "Closes the eraser settings and goes back to the canvas.")
+                    : bt("지우개는 그대로 두고 설정을 열어 굵기, 강도, 종류를 조절해요.", "Keeps the eraser and opens its settings: size, strength, and kind.")
+                  : bt("지금 레이어의 획을 지워요. 선택한 뒤 다시 누르면 지우개 설정을 열 수 있어요.", "Erases strokes on the current layer. Tap it again to open the eraser settings.")}
                 hintShortcut="E"
                 active={eraserModeActive}
                 disabled={activeSurfaceReviewLocked}
-                title={activeSurfaceReviewLocked ? "편집 잠금을 해제한 뒤 지우개를 사용할 수 있어요" : "지우개 (E)"}
+                title={activeSurfaceReviewLocked ? bt("편집 잠금을 해제한 뒤 지우개를 사용할 수 있어요", "Unlock editing to use the eraser") : bt("지우개 (E)", "Eraser (E)")}
                 onClick={(event) => {
                   setWorkspaceDockExpanded(false);
                   setColorToolsOpen(false);
@@ -1469,7 +1473,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               className="absolute left-[max(6px,env(safe-area-inset-left))] right-[max(6px,env(safe-area-inset-right))] bottom-[calc(100%_+_0.5rem)] max-h-[min(60dvh,420px)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-2 shadow-xl"
             >
               <div className="mb-2 flex items-center justify-between gap-2 border-b border-line pb-1">
-                <div className="min-w-0 px-1"><p className="text-sm font-semibold text-fg">{label.workspaceToggle}</p><p aria-label="현재 도구" className="truncate text-xs text-fg-2">{activeCatalogBrushName}</p></div>
+                <div className="min-w-0 px-1"><p className="text-sm font-semibold text-fg">{label.workspaceToggle}</p><p aria-label={bt("현재 도구", "Current tool")} className="truncate text-xs text-fg-2">{currentBrushName}</p></div>
                 <button type="button" data-studio-mobile-sheet-close="true" aria-label={`${label.workspaceToggle} · ${label.collapse}`} className="grid size-11 place-items-center rounded-xl hover:bg-raised"
                   onClick={() => { setWorkspaceDockExpanded(false); workspaceToggleRef.current?.focus(); }}><X size={18} aria-hidden /></button>
               </div>
@@ -1477,7 +1481,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioDockButton
                 icon={MousePointer2}
                 label={label.select}
-                hintDescription="요소를 선택해 옮기고, 크기를 바꾸고, 정렬해요. 세부 값은 속성 패널에서 바꿔요."
+                hintDescription={bt("요소를 선택해 옮기고, 크기를 바꾸고, 정렬해요. 세부 값은 속성 패널에서 바꿔요.", "Pick items to move, resize, and align them. Set exact values in Properties.")}
                 hintShortcut="V"
                 active={selectionModeActive}
                 onClick={() => {
@@ -1493,14 +1497,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 label={label.pixel}
                 hintDescription={pixelModeActive
                   ? drawSettingsOpen
-                    ? "픽셀 펜 설정을 닫고 1px 도트 작업으로 돌아가요."
-                    : "픽셀 펜은 그대로 두고 색과 불투명도 설정을 열어요."
-                  : "안티앨리어싱, 필압, 선 보정 없이 격자에 1px 픽셀을 또렷하게 찍어요."}
+                    ? bt("픽셀 펜 설정을 닫고 1px 도트 작업으로 돌아가요.", "Closes the pixel pen settings and goes back to 1px dots.")
+                    : bt("픽셀 펜은 그대로 두고 색과 불투명도 설정을 열어요.", "Keeps the pixel pen and opens its color and opacity.")
+                  : bt("안티앨리어싱, 필압, 선 보정 없이 격자에 1px 픽셀을 또렷하게 찍어요.", "Puts crisp 1px dots on the grid, with no smoothing, pressure, or correction.")}
                 hintPreview="pixel-ink"
                 hintShortcut="P"
                 active={pixelModeActive}
                 disabled={activeSurfaceReviewLocked}
-                title={activeSurfaceReviewLocked ? "편집 잠금을 해제한 뒤 픽셀 펜을 사용할 수 있어요" : "픽셀 펜 (P)"}
+                title={activeSurfaceReviewLocked ? bt("편집 잠금을 해제한 뒤 픽셀 펜을 사용할 수 있어요", "Unlock editing to use the pixel pen") : bt("픽셀 펜 (P)", "Pixel pen (P)")}
                 onClick={(event) => {
                   setWorkspaceDockExpanded(false);
                   if (pixelModeActive) {
@@ -1518,14 +1522,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioDockButton
                 icon={PaintBucket}
                 label={label.fill}
-                hintDescription={advancedFillUnsupportedReason
-                  ? `${advancedFillUnsupportedReason} 누르면 채울 수 있는 래스터 이미지 하나를 찾거나, 필요한 조건을 확인할 수 있어요.`
-                  : "래스터의 닫힌 영역을 탭해 색을 채워요. 경계와 참조 범위는 채우기 속성에서 조절해요."}
+                hintDescription={fillBlockedReason
+                  ? say("{reason} 누르면 채울 수 있는 래스터 이미지 하나를 찾거나, 필요한 조건을 확인할 수 있어요.", "{reason} Tap to find an image you can fill, or to see what's needed.", { reason: fillBlockedReason })
+                  : bt("래스터의 닫힌 영역을 탭해 색을 채워요. 경계와 참조 범위는 채우기 속성에서 조절해요.", "Tap a closed area of an image to fill it. Set the edges and the reference in the fill properties.")}
                 hintShortcut="G"
                 active={advancedFillActive}
-                title={advancedFillUnsupportedReason
-                  ? `${advancedFillUnsupportedReason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.`
-                  : "채우기 (G)"}
+                title={fillBlockedReason
+                  ? say("{reason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.", "{reason} Tap to find an image layer you can fill, or to see what's needed.", { reason: fillBlockedReason })
+                  : bt("채우기 (G)", "Paint bucket (G)")}
                 onClick={() => {
                   setWorkspaceDockExpanded(false);
                   setMenu(null);
@@ -1539,13 +1543,13 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 label={label.shape}
                 hintDescription={shapeModeActive
                   ? drawSettingsOpen
-                    ? "열려 있는 도형 설정을 닫고 캔버스로 돌아가 지금 도형을 계속 놓아요."
-                    : "도형 모드는 그대로 두고 설정을 열어 종류, 채우기, 선 굵기를 조절해요."
-                  : "선, 사각형, 타원, 화살표를 깔끔한 벡터 도형으로 빠르게 놓아요."}
+                    ? bt("열려 있는 도형 설정을 닫고 캔버스로 돌아가 지금 도형을 계속 놓아요.", "Closes the shape settings so you can keep adding this shape.")
+                    : bt("도형 모드는 그대로 두고 설정을 열어 종류, 채우기, 선 굵기를 조절해요.", "Keeps the shape tool and opens its settings: kind, fill, and line width.")
+                  : bt("선, 사각형, 타원, 화살표를 깔끔한 벡터 도형으로 빠르게 놓아요.", "Adds clean vector lines, rectangles, ellipses, and arrows.")}
                 {...shapeHintPreviewProps}
                 active={shapeModeActive}
                 disabled={activeSurfaceReviewLocked}
-                title={activeSurfaceReviewLocked ? "편집 잠금을 해제한 뒤 도형을 사용할 수 있어요" : "도형"}
+                title={activeSurfaceReviewLocked ? bt("편집 잠금을 해제한 뒤 도형을 사용할 수 있어요", "Unlock editing to use shapes") : bt("도형", "Shape")}
                 onClick={(event) => {
                   setWorkspaceDockExpanded(false);
                   if (shapeModeActive) {
@@ -1564,7 +1568,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 <StudioDockButton
                   icon={Download}
                   label={label.export}
-                  hintDescription="지금 페이지를 고른 배율과 이미지 형식으로 바로 내보내요."
+                  hintDescription={bt("지금 페이지를 고른 배율과 이미지 형식으로 바로 내보내요.", "Exports this page right away at the size and format you chose.")}
                   data-studio-primary-action="export"
                   aria-label={label.exportAria}
                   onClick={() => {
@@ -1576,8 +1580,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioDockButton
                 label={label.brush}
                 hintDescription={drawSettingsOpen
-                  ? "열려 있는 브러시 설정을 닫고 캔버스로 돌아가요."
-                  : "브러시 설정을 열어 굵기, 불투명도, 색, 보정, 프리셋을 한곳에서 조절해요."}
+                  ? bt("열려 있는 브러시 설정을 닫고 캔버스로 돌아가요.", "Closes the brush settings and goes back to the canvas.")
+                  : bt("브러시 설정을 열어 굵기, 불투명도, 색, 보정, 프리셋을 한곳에서 조절해요.", "Opens the brush settings: size, opacity, color, correction, and presets in one place.")}
                 hintPreview="draw-settings"
                 hintPreviewVariant={drawSettingsOpen ? "collapse" : "expand"}
                 aria-expanded={drawSettingsOpen}
@@ -1602,11 +1606,11 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   />
                 )}
               />
-                <StudioDockNavButton icon={Layers} label="레이어" aria-label="레이어 열기" aria-haspopup="dialog"
+                <StudioDockNavButton icon={Layers} label={bt("레이어", "Layers")} aria-label={bt("레이어 열기", "Open layers")} aria-haspopup="dialog"
                   onClick={() => { workspaceToggleRef.current?.focus({ preventScroll: true }); setWorkspaceDockExpanded(false); setMenu(null); openInspectorRoute({ primary: "layers" }, "props"); }} />
                 <StudioDockNavButton icon={Search} label={bt("소재 찾기", "Find assets")} aria-haspopup="dialog"
                   onClick={() => { setWorkspaceDockExpanded(false); setMobileSheet(null); preloadStudioAssetToolPopoverBody(); setMenu("asset"); }} />
-                <StudioDockNavButton icon={Grid3X3} label="전체 도구" aria-label="전체 도구 열기"
+                <StudioDockNavButton icon={Grid3X3} label={bt("전체 도구", "All tools")} aria-label={bt("전체 도구 열기", "Open all tools")}
                   onClick={(event) => { setWorkspaceDockExpanded(false); setMobileSheet(null); setMenu(null); requestStudioAllTools(workspaceToggleRef.current ?? event.currentTarget); }} />
               </div>
             <div
@@ -1618,11 +1622,11 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             >
               <StudioDockNavButton
                 icon={commentPinArmed ? X : MessageCircle}
-                label={commentPinArmed ? "취소" : "댓글"}
+                label={commentPinArmed ? bt("취소", "Cancel") : bt("댓글", "Comment")}
                 active={commentPinArmed}
                 aria-pressed={commentPinArmed}
-                aria-label={commentPinArmed ? "댓글 위치 선택 취소" : "캔버스 위치 댓글"}
-                title={commentPinArmed ? "댓글 위치 선택 취소" : "캔버스 위치 댓글"}
+                aria-label={commentPinArmed ? bt("댓글 위치 선택 취소", "Cancel placing a comment") : bt("캔버스 위치 댓글", "Comment on a spot")}
+                title={commentPinArmed ? bt("댓글 위치 선택 취소", "Cancel placing a comment") : bt("캔버스 위치 댓글", "Comment on a spot")}
                 data-studio-mobile-comment-trigger="true"
                 className="min-h-11 min-w-11 shrink-0"
                 onClick={() => {
@@ -1649,15 +1653,11 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 >
                 <StudioDockNavButton
                   icon={Layers}
-                  label="작업 패널"
-                  aria-label={
-                    "작업 패널"
-                  }
-                  title={
-                    mobileSheet === "props"
-                      ? "작업 패널 닫기"
-                      : "작업 패널 열기 · 대상·레이어·문서"
-                  }
+                  label={bt("작업 패널", "Work panel")}
+                  aria-label={bt("작업 패널", "Work panel")}
+                  title={mobileSheet === "props"
+                    ? bt("작업 패널 닫기", "Close the work panel")
+                    : bt("작업 패널 열기 · 대상·레이어·문서", "Open the work panel · Selection, layers, document")}
                   aria-haspopup="dialog"
                   aria-expanded={mobileSheet === "props"}
                   active={mobileSheet === "props"}
@@ -1717,10 +1717,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 />
                 <StudioDockNavButton
                   icon={Plus}
-                  label="새 작업"
-                  aria-label="빠른 시작 · 새 작업 열기"
+                  label={bt("새 작업", "New")}
+                  aria-label={bt("빠른 시작 · 새 작업 열기", "Quick start · New work")}
                   aria-haspopup="dialog"
-                  title="템플릿과 웹툰 마법사로 새 작업 시작"
+                  title={bt("템플릿과 웹툰 마법사로 새 작업 시작", "Start something new from a template or the webtoon wizard")}
                   onClick={() => {
                     setMobileSheet(null);
                     setWorkspaceDockExpanded(false);
@@ -1729,8 +1729,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 />
                 <StudioDockNavButton
                   icon={Palette}
-                  label="색각"
-                  aria-label="색각·명암 검수"
+                  label={bt("색각", "Colors")}
+                  aria-label={bt("색각·명암 검수", "Color vision and contrast check")}
                   active={colorVisionOpen || colorBlindPreview !== "none"}
                   aria-pressed={colorVisionOpen}
                   data-studio-color-vision-trigger="true"
