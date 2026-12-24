@@ -153,9 +153,10 @@ describe("인쇄 안내선 및 타원 자의 요구 메타 누락", () => {
       publishStudioCrdtSceneGraphDiff(author, [], before);
       publishStudioCrdtSceneGraphDiff(author, before, next);
       const parent = author.encodeStateAsUpdate(), vector = author.encodeStateVector();
+      const changedRuler = { ...ruler, ellipse: { ratio: 0.6, angleDeg: 25 } };
       const changed: PageState[] = [{ ...plain, ...extra, ...(extra.printFrames
         ? { printFrames: [{ ...extra.printFrames[0]!, bleed: 12 }] }
-        : { drawingAssist: { ...assist, advanced: { ...assist.advanced, rulers: [{ ...ruler, ellipse: { ratio: 0.6, angleDeg: 25 } }] } } }) }];
+        : { drawingAssist: { ...assist, advanced: { ...assist.advanced, rulers: [changedRuler] } } }) }];
       publishStudioCrdtSceneGraphDiff(author, next, changed);
       const child = author.encodeStateAsUpdate(vector), meta = studioCrdtBg3dReaderMetadata(author);
       expect(studioCrdtPeerSyncResponse({ document: author, workId: "work-a", transferId: "transfer", sequence: 1,
