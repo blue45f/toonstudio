@@ -1050,12 +1050,14 @@ apps/web/src/domains/creator/render/studio-raster-assets.test.ts
 apps/web/src/domains/creator/render/studio-raster-cache-diagnostics.test.ts
 apps/web/src/domains/creator/render/studio-raster-export-orchestration-runtime.test.ts
 apps/web/src/domains/creator/render/studio-raster-image-presentation.test.ts
+apps/web/src/domains/creator/render/studio-raster-picture-store.test.ts
 apps/web/src/domains/creator/render/studio-raster-presentation-cache.test.ts
 apps/web/src/domains/creator/render/studio-raster-source-lease.test.ts
 apps/web/src/domains/creator/render/studio-raster-thumbnail-source.test.ts
 apps/web/src/domains/creator/render/studio-thumbnail-native-blend.test.tsx
 apps/web/src/domains/creator/render/studio-webgpu-advanced-live-integration.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-live-receipt-starvation.test.ts
+apps/web/src/domains/creator/render/useStudioDecodedRasterImage.test.tsx
 apps/web/src/domains/creator/render/worker-wasm-offload/worker-wasm-offload.test.ts
 apps/web/src/domains/creator/review/capture
 apps/web/src/domains/creator/review/comment-editor-selection.test.ts
@@ -1141,6 +1143,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-protocol.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-pending-stroke-pointer-lifecycle.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-touch-gesture-policy.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-waiting-stroke-order.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-workspace-applied-device.test.tsx
 apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer.test.ts
 apps/web/src/domains/creator/studio-editor-document-source.test.ts
