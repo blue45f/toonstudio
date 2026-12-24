@@ -3690,7 +3690,8 @@ describe("텍스트 직렬화", () => {
       page([textEl({ shadowColor: "#ff00ff", shadowBlur: 10, shadowOffsetX: 2, shadowOffsetY: 3, shadowOpacity: 0.5 })])
     );
     expect(svg).toContain('<feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="2" dy="3" result="cast"/><feFlood flood-color="#ff00ff" flood-opacity="0.5"/>');
-    expect(svg).toMatch(/<text [^>]*filter="url\(#sf\d+\)"/);
+    // 그림자는 돌리지 않은 바깥 묶음에 단다.
+    expect(svg).toMatch(/<g filter="url\(#sf\d+\)"><g transform="[^"]*"><text /);
   });
 
   it("스티커 — Konva 기본값(Arial·검정)으로 텍스트 노드를 만든다", () => {

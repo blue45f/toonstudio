@@ -53,6 +53,7 @@ import {
 } from "./studio-svg-export-elements";
 import {
   att,
+  canvasShadowScale,
   escapeXml,
   fmt,
   nodeTransform,
@@ -123,29 +124,18 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   const fontStyle = el.fontStyle ?? "bold";
   ctx.fonts.add(fontFamily);
   const raisedPx = studioTextRaisedPx(el);
-  const transform = nodeTransform(el.x, el.y - raisedPx, el.rotation, el);
+  const origin = { x: el.x, y: el.y - raisedPx };
   const opacity = el.opacity ?? 1;
-  const shadowEnabled = !!el.shadowColor && (el.shadowOpacity ?? 0) > 0;
-  const filter = shadowEnabled
-    ? shadowFilterDef(ctx, {
-        color: el.shadowColor ?? "#000000",
-        blur: el.shadowBlur ?? 0,
-        offsetX: el.shadowOffsetX ?? 0,
-        offsetY: el.shadowOffsetY ?? 0,
-        opacity: el.shadowOpacity ?? 1,
-      })
-    : undefined;
 
   const textPath = normalizeTextPath(el.textPath);
   const usesPath = el.textPath && !isFlatTextPath(textPath);
   const rubySpans = readDialogueRubySpans(el.rubySpans);
   const boxStyle = readStudioTextBoxStyleFromElement(el);
   const scaleSpec = computeTextScaleTransform(boxStyle);
-  const decorateBoxAndScale = (inner: string, w: number, h: number): string => {
-    const scaled =
-      scaleSpec.scaleX !== 1 || scaleSpec.scaleY !== 1
-        ? `<g transform="scale(${fmt(scaleSpec.scaleX)} ${fmt(scaleSpec.scaleY)})">${inner}</g>`
-        : inner;
+  /** 글자를 상자와 함께 놓는다. `plain`은 그림자가 지지 않는 덧말이다. */
+  const placeWords = (at: { readonly x: number; readonly y: number }, words: string, w: number, h: number, plain = ""): string => {
+    const scaled = (inner: string) =>
+      (inner && (scaleSpec.scaleX !== 1 || scaleSpec.scaleY !== 1) ? `<g transform="scale(${fmt(scaleSpec.scaleX)} ${fmt(scaleSpec.scaleY)})">${inner}</g>` : inner);
     const bg = computeTextBoxBackgroundRect(
       { x: 0, y: 0, width: Math.max(1, w * scaleSpec.scaleX), height: Math.max(1, h * scaleSpec.scaleY) },
       boxStyle,
@@ -153,7 +143,16 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
     const bgRect = bg
       ? `<rect x="${fmt(bg.x)}" y="${fmt(bg.y)}" width="${fmt(bg.width)}" height="${fmt(bg.height)}"${bg.cornerRadius ? att("rx", bg.cornerRadius) : ""} fill="${escapeXml(bg.hexColor)}"${bg.alpha !== 1 ? att("fill-opacity", bg.alpha) : ""}/>`
       : "";
-    return `${bgRect}${scaled}`;
+    const transform = nodeTransform(at.x, at.y, el.rotation, el), fade = opacity !== 1 ? att("opacity", opacity) : "";
+    if (!el.shadowColor || (el.shadowOpacity ?? 0) <= 0) return `<g${att("transform", transform)}${fade}>${bgRect}${scaled(words + plain)}</g>`;
+    // 캔버스는 글자를 돌려도 그림자를 돌리지 않는다. 돌린 글자에 단 필터는 뷰어마다 방향이 달라서, 돌리지 않은 바깥 묶음에 단다.
+    const reach = canvasShadowScale(el, scaleSpec), edge = el.fontSize + (el.strokeWidth ?? 0);
+    const filter = shadowFilterDef(ctx, {
+      color: el.shadowColor, opacity: el.shadowOpacity ?? 1, blur: (el.shadowBlur ?? 0) * Math.min(Math.abs(reach.x), Math.abs(reach.y)),
+      offsetX: (el.shadowOffsetX ?? 0) * reach.x, offsetY: (el.shadowOffsetY ?? 0) * reach.y,
+    }, placedBox({ ...el, ...at }, { x: -edge, y: -edge, width: w * scaleSpec.scaleX + edge * 2, height: h * scaleSpec.scaleY + edge * 2 }));
+    const moved = (inner: string) => (inner ? `<g${att("transform", transform)}>${inner}</g>` : "");
+    return `<g${fade}>${moved(bgRect)}<g${att("filter", filter)}>${moved(scaled(words))}</g>${moved(scaled(plain))}</g>`;
   };
 
   // 채우기 — 그라데이션이면 로컬(0,0 원점) bbox 로 defs 생성(그룹 translate 안이라 로컬 좌표).
@@ -183,9 +182,9 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
       `<text xml:space="preserve" font-family="${escapeXml(fontFamily)}" font-size="${fmt(el.fontSize)}"` +
       `${att("font-weight", weight)}${att("font-style", style)}` +
       `${(el.letterSpacing ?? 0) !== 0 ? att("letter-spacing", el.letterSpacing ?? 0) : ""}` +
-      ` fill="${escapeXml(fill)}"${strokeAttrs}${filter ? att("filter", filter) : ""}>` +
+      ` fill="${escapeXml(fill)}"${strokeAttrs}>` +
       `<textPath href="#${pathId}" startOffset="${startOffset}" text-anchor="${anchor}">${escapeXml(el.text)}</textPath></text>`;
-    return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(curvedNode, el.width, el.fontSize * 2.8)}</g>`;
+    return placeWords(origin, curvedNode, el.width, el.fontSize * 2.8);
   }
 
   if (el.vertical) {
@@ -219,7 +218,6 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
           : el.fill,
       stroke: el.stroke,
       strokeWidth: el.strokeWidth,
-      filter,
     });
     const verticalRuby = planDialogueVerticalRubyOverlayPlacements(el.text, rubySpans, verticalLayout, {
       fontSize: el.fontSize,
@@ -228,15 +226,14 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
     });
     reportVerticalRubyPlan(ctx, el, verticalRuby);
     const rubyBlock = verticalRubyBlockMarkup(verticalRuby, { fontFamily, fontStyle, fill: el.fill });
-    const inner = decorateBoxAndScale(`${verticalBlock}${rubyBlock}`, Math.max(1, verticalLayout.width), Math.max(1, verticalLayout.height));
-    return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${inner}</g>`;
+    return placeWords(origin, verticalBlock, Math.max(1, verticalLayout.width), Math.max(1, verticalLayout.height), rubyBlock);
   }
 
   const lineHeight = el.lineHeight ?? 1;
   const letterSpacing = el.letterSpacing ?? 0;
   const shapeLayout = rubySpans ? undefined : ctx.lettering.shapes.get(el.id);
   if (shapeLayout) {
-    const shapeTransform = nodeTransform(shapeLayout.originX + (el.flowShiftX ?? 0), shapeLayout.originY - raisedPx + (el.flowShiftY ?? 0), el.rotation, el);
+    const shapeOrigin = { x: shapeLayout.originX + (el.flowShiftX ?? 0), y: shapeLayout.originY - raisedPx + (el.flowShiftY ?? 0) };
     const maxLineW = Math.max(1, ...shapeLayout.lines.map((line) => line.width));
     const fill = gradientSpec
       ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: shapeLayout.width, height: shapeLayout.height }, { x: 0, y: 0 })
@@ -251,9 +248,8 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
       stroke: el.stroke,
       strokeWidth: el.strokeWidth,
       paintOrder: el.paintOrder,
-      filter,
     });
-    return `<g${shapeTransform ? att("transform", shapeTransform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(shapeBlock, maxLineW, shapeLayout.height)}</g>`;
+    return placeWords(shapeOrigin, shapeBlock, maxLineW, shapeLayout.height);
   }
 
   const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
@@ -263,12 +259,12 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   const fill = gradientSpec
     ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: Math.max(1, el.width), height: Math.max(el.fontSize * 1.3, height) }, { x: 0, y: 0 })
     : el.fill;
-  const looks = { fontSize: el.fontSize, letterSpacing, align: shapeFlow.align, fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, paintOrder: el.paintOrder, filter };
+  const looks = { fontSize: el.fontSize, letterSpacing, align: shapeFlow.align, fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, paintOrder: el.paintOrder };
   if (rubySpans && layout?.ruby.length === 0) addSkip(ctx, el, "skipped", { code: "rubyRangeMissing" });
   const words = layout
     ? lineLayoutMarkup(layout, { ...looks, width: el.width, rubyFill: el.fill })
     : textBlockMarkup({ ...looks, text: flowed, x: 0, y: 0, boxWidth: el.width, lineHeight });
-  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(words, el.width, height)}</g>`;
+  return placeWords(origin, words, el.width, height);
 }
 
 /** 도형 하나의 그림자. 필터를 달 묶음은 돌리지 않으므로 도형의 칸을 원고의 좌표로 옮겨 잰다. 테두리는 둥글게 이으므로 두께의 절반만 더한다. */
