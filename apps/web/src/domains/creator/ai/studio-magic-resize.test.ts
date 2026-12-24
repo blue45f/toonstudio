@@ -155,6 +155,20 @@ describe("scaleToFitResize", () => {
     expect(out[0].y).toBe(50);
   });
 
+  it("직접 만든 윤곽의 말풍선은 윤곽도 상자와 함께 줄인다. 그리던 획이 말풍선이 되어도 크기가 같다", () => {
+    const outline = [-10, -8, 190, 0, 180, 130, 40, 170, 0, 120];
+    const onPage = (points: readonly number[], x: number, y: number) => points.map((value, index) => value + (index % 2 === 0 ? x : y));
+    const bubble: MagicResizeElementLike & { customShapePoints?: number[] | undefined; tailBase: number } = {
+      id: "b1", type: "bubble", x: 100, y: 40, width: 180, height: 120, tailBase: 24, customShapePoints: outline,
+    };
+    const [line] = scaleToFitResize([{ id: "line", type: "draw", points: onPage(outline, 100, 40) }], { width: 1080, height: 1080 }, { width: 540, height: 540 });
+    const [out] = scaleToFitResize([bubble], { width: 1080, height: 1080 }, { width: 540, height: 540 });
+    expect(out).toMatchObject({ x: 50, y: 20, width: 90, height: 60, tailBase: 12 });
+    expect(onPage(out!.customShapePoints!, 50, 20)).toEqual(line!.points);
+    const [plain] = scaleToFitResize([{ ...bubble, customShapePoints: undefined }], { width: 1080, height: 1080 }, { width: 540, height: 540 });
+    expect(plain).toMatchObject({ width: 90, tailBase: 24, customShapePoints: undefined });
+  });
+
   it("draw의 symmetry.centerX/centerY도 points와 같은 배율+오프셋으로 변환한다(type/radialCount는 보존)", () => {
     // scale=0.5, offsetX=180, offsetY=0 (위 draw 테스트와 동일한 from/to).
     const els = [

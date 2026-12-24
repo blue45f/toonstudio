@@ -260,6 +260,10 @@ export function duplicateMirroredPage<P extends PageLike>(
         newEl.tailXRatio = 1 - el.tailXRatio;
       }
       // tailHeight, top/bottom direction 등은 수평 반전에서 상대적으로 유지
+      // 직접 만든 윤곽의 점은 말풍선 상자 안의 좌표다.
+      if (Array.isArray(el.customShapePoints)) {
+        newEl.customShapePoints = (el.customShapePoints as number[]).map((value, at) => (at % 2 === 0 ? w - value : value));
+      }
     }
 
     // lockAspect 등 기타는 복사 유지

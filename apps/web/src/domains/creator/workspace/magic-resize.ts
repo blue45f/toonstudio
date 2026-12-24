@@ -38,6 +38,7 @@
  * StudioPage가 동일한 진짜 export를 공유한다.
  */
 
+import { scaledBubbleOutline } from "../lettering/studio-bubble-outline-scale";
 import { CANVAS_W } from "../studio-assets";
 
 // ---------------------------------------------------------------------------
@@ -275,6 +276,7 @@ function scaleOneElement<E extends MagicResizeElementLike>(el: E, scale: number,
       next.points = pts.map((v) => v * scale);
     }
   }
+  if (el.type === "bubble") Object.assign(next, scaledBubbleOutline(el as Parameters<typeof scaledBubbleOutline>[0], scale, scale));
   if (el.symmetry !== undefined) {
     // draw의 대칭 축도 points와 같은 캔버스 절대좌표계 — 동일한 배율+오프셋으로 함께 옮긴다.
     next.symmetry = transformSymmetry(

@@ -661,6 +661,16 @@ describe("planClipboardPaste", () => {
     }]);
   });
 
+  it("폭이 다른 페이지에 붙이면 직접 만든 말풍선 윤곽도 상자와 함께 커진다", () => {
+    const outline = [-10, -8, 190, 0, 180, 130, 40, 170, 0, 120];
+    const payload = buildClipboardPayload([{
+      id: "bubble", type: "bubble", variant: "speech", text: "외침", x: 100, y: 40, width: 180, height: 120, fill: "#fff", textFill: "#111",
+      rotation: 0, tailBase: 24, customShapePoints: outline,
+    }], SRC, 1);
+    const [pasted] = planClipboardPaste(payload, { canvasW: 1440, canvasH: 2160, pageId: "page-2" }, seqId())!.els;
+    expect(pasted).toMatchObject({ width: 360, height: 240, tailBase: 48, customShapePoints: outline.map((value) => value * 2) });
+  });
+
   it("한 장으로 합쳐 얹는 폴더는 붙여넣은 그룹끼리만 같은 폴더로 남는다", () => {
     const folder = { id: "folder", blendMode: "multiply" };
     const groups = [

@@ -378,6 +378,19 @@ describe("studio-pages (pure, real exports)", () => {
     expect(mirrored.elements[0]).toMatchObject({ x: 420, y: 40, width: 200, points: [200, 0, 0, 0, 20, 100, 180, 100] });
   });
 
+  it("직접 만든 윤곽의 말풍선은 윤곽도 말풍선의 폭에서 뒤집는다. 같은 모양의 획과 같은 자리에 온다", () => {
+    const outline = [0, 0, 120, 0, 120, 60, -40, 90, 0, 60];
+    const [bubble, line] = duplicateMirroredPage(samplePage({
+      elements: [
+        { id: "b1", type: "bubble", x: 80, y: 200, width: 120, height: 60, tail: "none", customShapePoints: outline },
+        { id: "line", type: "draw", points: outline.map((value, index) => value + (index % 2 === 0 ? 80 : 200)) },
+      ] as any,
+    }), makeId, CANVAS_W).elements as any[];
+    expect(bubble.customShapePoints.map((value: number, index: number) => value + (index % 2 === 0 ? bubble.x : bubble.y))).toEqual(line.points);
+    // 왼쪽 아래로 뻗은 꼬리 끝은 오른쪽 아래로 간다.
+    expect([bubble.x + bubble.customShapePoints[6], bubble.y + bubble.customShapePoints[7]]).toEqual([680, 290]);
+  });
+
   it("duplicateMirroredPage mirrors bubble tail left<->right and tailXRatio (and text)", () => {
     resetIds();
     const bubble = {

@@ -7,13 +7,9 @@ import { StudioLiveAdjustmentMetadataSchema } from "./contracts/studio-live-adju
  * 과거 문서 하위호환을 유지하며 전부 불변·부수효과 없이 합성으로 동작한다.
  */
 
-import {
-  MAX_TIMELINE_FRAME_COUNT,
-  MAX_TRACK_KEYFRAMES,
-  type AnimationTimelineDoc,
-  type StudioAnimKeyframe,
-} from "./timeline/anim-tracks";
+import { MAX_TIMELINE_FRAME_COUNT, MAX_TRACK_KEYFRAMES, type AnimationTimelineDoc, type StudioAnimKeyframe } from "./timeline/anim-tracks";
 import { renewStudioCompositeFolders } from "./layer/studio-composite-folders";
+import { scaledBubbleOutline } from "./lettering/studio-bubble-outline-scale";
 import { followStudioElementLinks } from "./workspace/element-links";
 import { copyStudioSmartShapeSnapshot } from "./workspace/smart-shape-copy";
 import { STUDIO_UPLOAD_DESKTOP_MAX_DECODED_PIXELS } from "./studio-upload-image-safety";
@@ -757,6 +753,7 @@ export function scaleStudioLooseElement(el: ClipboardElementLike, s: number): Cl
   if (Array.isArray(points)) {
     next.points = points.map((v) => (typeof v === "number" && Number.isFinite(v) ? round2(v * s) : v));
   }
+  if (el.type === "bubble") Object.assign(next, scaledBubbleOutline(el as Parameters<typeof scaledBubbleOutline>[0], s, s));
   if (isRecord(next.tailAnchorPoint)) {
     next.tailAnchorPoint = {
       x: round2((next.tailAnchorPoint.x as number) * s),
