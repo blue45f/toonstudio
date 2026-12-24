@@ -6,13 +6,14 @@ import { StudioLiveAdjustmentControls } from "../live/StudioLiveAdjustmentContro
 import { StudioLegacyFilterCompatibilityDrawer } from "../filter/StudioLegacyFilterCompatibilityDrawer";
 import { studioLookPatchAtStrength } from "../filter/studio-look-strength";
 import { ChevronDown } from "lucide-react";
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { isIdentityCurveChannels, normalizeCurve } from "./curves";
 import { createStudioEffectId } from "./effect-favorites";
 import { isIdentityLevelsChannels, normalizeLevels } from "./levels";
 import { allFiltersResetPatch, extractFilterFields, looksResetPatch } from "./looks";
 import { applyPhotoWebtoonPreset, resetPhotoWebtoonPreset } from "./photo-webtoon-preset";
+import { scrollStudioInspectorTargetIntoView, useStudioInspectorFocusRequest } from "../inspector/inspector-focus-effect";
 import { getStudioShadingAssistRequestSnapshot, subscribeStudioShadingAssistRequest } from "../shading/studio-shading-assist-open-request";
 import { useStudioHistogramSource } from "./useStudioHistogramSource";
 
@@ -23,6 +24,7 @@ import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { CurvePoint, CurveRgbChannels } from "./curves";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./effect-favorites";
 import type { El, ImageEl } from "../studio-element-model";
+import type { StudioInspectorFocusTarget } from "../studio-inspector-focus";
 import type { LevelsParams, LevelsRgbChannels } from "./levels";
 import type { StudioLook } from "./looks";
 import type { StudioColorMatchAuthority } from "../image-adjustments/StudioColorMatchSection";
@@ -114,24 +116,35 @@ function AdjustmentSection({
   title,
   defaultOpen = false,
   forceOpen = false,
+  focusTarget = null,
   loadingLabel,
   children,
 }: {
   title: string;
   defaultOpen?: boolean;
   forceOpen?: boolean;
+  /** 다른 곳의 단추가 이 구역을 가리킬 때 쓰는 이름. */
+  focusTarget?: StudioInspectorFocusTarget | null;
   loadingLabel: string;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen || forceOpen);
+  const rootRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLButtonElement>(null);
+  useStudioInspectorFocusRequest(focusTarget, () => {
+    setOpen(true);
+    scrollStudioInspectorTargetIntoView(rootRef.current);
+    globalThis.requestAnimationFrame?.(() => headerRef.current?.focus({ preventScroll: true }));
+  });
 
   useEffect(() => {
     if (forceOpen) setOpen(true);
   }, [forceOpen]);
 
   return (
-    <section className="mt-3 border-t border-line/50 pt-3">
+    <section ref={rootRef} className="mt-3 border-t border-line/50 pt-3" data-inspector-section={focusTarget ?? undefined}>
       <button
+        ref={headerRef}
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
@@ -235,6 +248,7 @@ export function StudioImageAdjustmentsPanel({
 
       <AdjustmentSection
         title={sectionTitle.smartFilter}
+        focusTarget="image.smart-filters"
         loadingLabel={sectionLoading}
         defaultOpen
       >
@@ -311,6 +325,7 @@ export function StudioImageAdjustmentsPanel({
 
       <AdjustmentSection
         title={sectionTitle.layerStyle}
+        focusTarget="image.layer-style"
         loadingLabel={sectionLoading}
         defaultOpen
       >

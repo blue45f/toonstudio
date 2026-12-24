@@ -777,15 +777,9 @@ export function formatInspectorCollapsedActiveBadge(
 export function countActiveImageLayerEffects(input: {
   readonly borderEnabled?: boolean;
   readonly halftoneEnabled?: boolean;
-  readonly effectsStack?: readonly { readonly enabled?: boolean }[] | null;
 }): number {
   let count = 0;
   if (input.borderEnabled) count += 1;
   if (input.halftoneEnabled) count += 1;
-  if (Array.isArray(input.effectsStack)) {
-    for (const effect of input.effectsStack) {
-      if (effect && effect.enabled !== false) count += 1;
-    }
-  }
   return count;
 }

@@ -331,13 +331,8 @@ describe("T-UX-11 인스펙터 스티키 헤더 · 접힌 활성 배지 · essen
     expect(formatInspectorCollapsedActiveBadge(3)).toBe("활성 3");
     expect(formatInspectorCollapsedActiveBadge(0, { unitLabel: "저장", emptyLabel: "0개" })).toBe("0개");
     expect(formatInspectorCollapsedActiveBadge(2, { unitLabel: "저장", emptyLabel: "0개" })).toBe("저장 2");
-    expect(
-      countActiveImageLayerEffects({
-        borderEnabled: true,
-        halftoneEnabled: false,
-        effectsStack: [{ enabled: true }, { enabled: false }, { enabled: true }],
-      }),
-    ).toBe(3);
+    expect(countActiveImageLayerEffects({ borderEnabled: true, halftoneEnabled: false })).toBe(1);
+    expect(countActiveImageLayerEffects({ borderEnabled: true, halftoneEnabled: true })).toBe(2);
   });
 
   it("StudioInspectorAsideShell은 sticky 헤더, 접힌 <details> 배지, 12px 바닥선을 준수한다", () => {

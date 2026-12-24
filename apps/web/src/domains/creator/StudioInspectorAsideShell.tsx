@@ -8,7 +8,7 @@ import { Suspense, useRef, useState } from "react";
 import { isStudioFillLayer } from "./fill/studio-fill-layer";
 import { StudioLayerBorderEffectPanel } from "./layer/StudioLayerBorderEffectPanel";
 import { StudioLayerCompsPanel } from "./layer/StudioLayerCompsPanel";
-import { EMPTY_LAYER_EFFECTS_STACK } from "./layer/studio-layer-effects-stack";
+import { StudioLayerEffectShortcuts } from "./layer/StudioLayerEffectShortcuts";
 import { layerNotices } from "./layer/studio-layer-notices";
 import { buildPageElementsFromInstantiatedTemplate } from "./layer/studio-layer-template";
 import { colorStudioLayerRows } from "./layer/studio-layer-view-color";
@@ -19,10 +19,9 @@ import { containingPanel, elBounds } from "./workspace/element-geometry";
 import { elementLabel } from "./workspace/element-label";
 import { openStudioHelpCenter } from "./studio-help-center-channel";
 import { uid } from "./workspace/studio-id";
-import { normalizeStudioInspectorLayout } from "./studio-inspector-layout";
+import { normalizeStudioInspectorLayout, type StudioInspectorRoute } from "./studio-inspector-layout";
 import { useStudioInspectorDockSide } from "./inspector/inspector-dock";
-import { requestStudioInspectorFocus } from "./studio-inspector-focus";
-import type { StudioLayerEffectsStack } from "./layer/studio-layer-effects-stack";
+import { requestStudioInspectorFocus, type StudioInspectorFocusTarget } from "./studio-inspector-focus";
 import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 import { executeStudioInspectorRouteTransition } from "./inspector/inspector-tool-transition";
 import { isEffectivelyHidden } from "./layer/layers";
@@ -61,13 +60,7 @@ import type { ReactNode } from "react";
 
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
-
-const StudioLayerEffectsStackPanel = lazyRetry(
-  () => import("./layer/StudioLayerEffectsStackPanel").then((m) => ({ default: m.StudioLayerEffectsStackPanel })),
-  "StudioLayerEffectsStackPanel",
-);
 
 export function StudioInspectorAsideShell({
   model,
@@ -102,16 +95,29 @@ export function StudioInspectorAsideShell({
     pendingSaveIntent, onContinuePendingSave, onClearWorkMetadataError, toggleLayerSolo, toggleLocalHidden,
     userGuides, visibleRightPanelOpen, webtoonGuides, webtoonTheme, withCanvasControlsGuard,
   } = model;
-  const selectedEffectsStack = selected?.type === "image"
-    ? (selected as { readonly layerEffectsStack?: StudioLayerEffectsStack }).layerEffectsStack
-    : undefined;
   const activeLayerEffectCount = selected?.type === "image"
     ? countActiveImageLayerEffects({
       borderEnabled: Boolean(selected.borderEffect?.enabled),
       halftoneEnabled: Boolean(selected.halftone && !isIdentityHalftone(selected.halftone)),
-      effectsStack: selectedEffectsStack?.effects,
     })
     : 0;
+  /** 검색, 명령, 레이어 탭의 단추가 작업 패널의 한 구역을 연다. */
+  const navigateInspector = (route: StudioInspectorRoute, focusTarget?: StudioInspectorFocusTarget): void => {
+    setRightPanelOpen(true);
+    const drawingFocusTarget = focusTarget ? isDrawingSectionFocusTarget(focusTarget) : false;
+    if (drawingFocusTarget) activateCanvasTool("draw", "pen");
+    // Command Search and other deep links can request an image-tool route while a
+    // text/frame (or no) layer is selected. Preserve that explicit intent so the
+    // recovery surface mounts instead of advertising a route that appears to do nothing.
+    if (route.primary === "properties" && route.image !== undefined) {
+      if (inspectorDrawing) activateCanvasTool("select");
+      if (!selectedSupportsImageInspectorTabs) setUnselectedImageToolsVisible(true);
+    }
+    changeInspectorLayout(normalizeStudioInspectorLayout({ ...inspectorLayout, ...route }));
+    if (focusTarget && (drawingFocusTarget || focusTarget.startsWith("canvas.") || inspectorContentMode === "selection")) {
+      globalThis.requestAnimationFrame?.(() => requestStudioInspectorFocus(focusTarget));
+    }
+  };
   const layerCompCount = model.layerComps?.length ?? 0;
   const deletedCacheRef = useRef<Map<string, El>>(new Map());
   const layerBlendModeById = collectLayerBlendModeMap(elements);
@@ -263,37 +269,7 @@ export function StudioInspectorAsideShell({
                 </div>
               )
             }
-            onNavigateInspector={(route, focusTarget) => {
-              setRightPanelOpen(true);
-              const drawingFocusTarget = focusTarget
-                ? isDrawingSectionFocusTarget(focusTarget)
-                : false;
-              if (drawingFocusTarget) activateCanvasTool("draw", "pen");
-              // Command Search and other deep links can request an image-tool route while a
-              // text/frame (or no) layer is selected. Preserve that explicit intent so the
-              // recovery surface mounts instead of advertising a route that appears to do nothing.
-              const imageRouteRequested =
-                route.primary === "properties" && route.image !== undefined;
-              if (imageRouteRequested) {
-                if (inspectorDrawing) activateCanvasTool("select");
-                if (!selectedSupportsImageInspectorTabs) {
-                  setUnselectedImageToolsVisible(true);
-                }
-              }
-              changeInspectorLayout(
-                normalizeStudioInspectorLayout({ ...inspectorLayout, ...route }),
-              );
-              const focusTargetAvailable = focusTarget && (
-                drawingFocusTarget
-                || focusTarget.startsWith("canvas.")
-                || inspectorContentMode === "selection"
-              );
-              if (focusTargetAvailable) {
-                globalThis.requestAnimationFrame?.(() => {
-                  requestStudioInspectorFocus(focusTarget);
-                });
-              }
-            }}
+            onNavigateInspector={navigateInspector}
             onOpenTutorial={(tutorialId) => openFeatureTutorial(tutorialId)}
             onExpandPalette={(paletteId) => {
               setRightPanelOpen(true);
@@ -570,7 +546,7 @@ export function StudioInspectorAsideShell({
                 </div>
                 {/* 목록 위에 두면 잠긴 레이어를 고를 때마다 누른 행이 아래로 밀린다. */}
                 {inspectorLayout.primary === "layers" ? <StudioInspectorDisabledReasons reasons={rightPanelDisabledReasons} /> : null}
-                {/* 비파괴 경계·톤·효과 스택 — 접힌 <details> 요약에 활성 카운트 배지 노출 */}
+                {/* 경계 효과와 톤 — 접힌 <details> 요약에 활성 카운트 배지 노출 */}
                 {selected?.type === "image" ? (
                   <details
                     data-studio-inspector-collapsible="layer-effects"
@@ -601,20 +577,7 @@ export function StudioInspectorAsideShell({
                         disabled={inspectorInteractionPolicy.global.disabled}
                         onChange={(next) => patchEl(selected.id, { halftone: next } as Partial<El>)}
                       />
-                      {!inspectorInteractionPolicy.global.disabled ? (
-                        <Suspense fallback={null}>
-                          <StudioLayerEffectsStackPanel
-                            stack={selectedEffectsStack ?? EMPTY_LAYER_EFFECTS_STACK}
-                            blendMode={selected.blendMode ?? "source-over"}
-                            onCommitBlendMode={(mode) =>
-                              patchEl(selected.id, { blendMode: mode } as Partial<El>)
-                            }
-                            onChange={(nextStack) =>
-                              patchEl(selected.id, { layerEffectsStack: nextStack } as Partial<El>)
-                            }
-                          />
-                        </Suspense>
-                      ) : null}
+                      <StudioLayerEffectShortcuts onOpen={(target) => navigateInspector({ primary: "properties", image: "quick" }, target)} />
                     </div>
                   </details>
                 ) : null}

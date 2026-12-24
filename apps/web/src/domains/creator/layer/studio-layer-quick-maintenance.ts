@@ -1,7 +1,7 @@
 /**
  * 레이어 빠른 정리 · 블렌드 모드 호버 실시간 미리보기 · 솔로 모드 · 최근 삭제 복구 휴지통 순수 엔진.
  *
- * `StudioLayerNavigator.tsx`, `StudioLayerNavigatorBatchBar.tsx`, `StudioLayerEffectsStackPanel.tsx` 가
+ * `StudioLayerNavigator.tsx`, `StudioLayerNavigatorBatchBar.tsx` 가
  * 공유하는 순수 로직을 분리해 컴포넌트 복잡도를 낮추고, `studio-blend-preview.ts` · `studio-layer-solo.ts` 를
  * 중복 없이 재사용한다.
  */

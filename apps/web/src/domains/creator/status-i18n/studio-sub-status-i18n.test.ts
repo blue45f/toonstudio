@@ -48,7 +48,6 @@ const CONSUMERS = [
   "hybrid-dcc/StudioHybridDccTransformUtilities.tsx",
   "hybrid-dcc/StudioHybridDccViewportParts.tsx",
   "layer/StudioLayerCompsPanel.tsx",
-  "layer/StudioLayerEffectsStackPanel.tsx",
   "layer/StudioLayerNavigatorBatchBar.tsx",
   "layer/StudioLayerNavigatorTree.tsx",
   "music/MusicExternalImportPanel.tsx",

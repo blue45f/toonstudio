@@ -12,16 +12,13 @@ import { StudioInspectorAsideShell } from "../StudioInspectorAsideShell";
 import { DEFAULT_STUDIO_INSPECTOR_LAYOUT } from "../studio-inspector-layout";
 import { elementLabel } from "../workspace/element-label";
 
-import { createDefaultLayerEffect } from "./studio-layer-effects-stack";
 import { captureLayerComp } from "./studio-layer-comps";
 import { listAllLayerTemplates } from "./studio-layer-template";
 import { StudioLayerCompsPanel } from "./StudioLayerCompsPanel";
-import { StudioLayerEffectsStackPanel } from "./StudioLayerEffectsStackPanel";
 
 import type { ReactNode } from "react";
 import type { SvgExportPageInput } from "../export/studio-svg-export-types";
 import type { StudioLayerNavigatorAction } from "./StudioLayerNavigator";
-import type { StudioLayerEffectsStack } from "./studio-layer-effects-stack";
 import type { StudioLayerComp } from "./studio-layer-comps";
 import type { El } from "../studio-element-model";
 import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel";
@@ -49,11 +46,10 @@ vi.mock("../export/studio-document-export-loaders", () => ({
 }));
 vi.mock("../studio-page-lazy-ui", async () => ({ StudioLayerNavigator: (await import("./StudioLayerNavigator")).StudioLayerNavigator }));
 
-const EFFECTS = (["glow", "drop-shadow", "relief", "border"] as const).map((kind) => createDefaultLayerEffect(kind));
 const PICTURE = {
   id: "picture", type: "image", src: "data:image/png;base64,AA==", x: 0, y: 0, width: 80, height: 60, rotation: 0,
   borderEffect: { enabled: true, type: "outer", thickness: 4, color: "#000000", watercolorEdge: true, watercolorDarkness: 30 },
-  halftone: { strength: 80, mode: "mono", dotSize: 4, angle: 45, pattern: "circle" }, layerEffectsStack: { effects: EFFECTS },
+  halftone: { strength: 80, mode: "mono", dotSize: 4, angle: 45, pattern: "circle" },
 } as unknown as El;
 const PLAIN_PICTURE = { id: "picture", type: "image", src: "data:image/png;base64,AA==", x: 0, y: 0, width: 80, height: 60, rotation: 0 } as unknown as El;
 const LINE = { id: "line", type: "draw", kind: "freehand", points: [0, 0, 9, 9], stroke: "#111111", strokeWidth: 2 } as unknown as El;
@@ -98,9 +94,9 @@ describe("영어 화면의 레이어 탭", () => {
     render(<Shell selected={PICTURE} />);
     await settled();
     await waitFor(() => expect(screen.getByText("Layer templates")).toBeTruthy(), { timeout: 10_000 });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Add glow" })).toBeTruthy(), { timeout: 10_000 });
+    expect(screen.getByRole("button", { name: "Open Layer style" })).toBeTruthy();
     expect(hangulOnScreen(document.body)).toEqual([]);
-    expect([badge("layer-effects"), badge("layer-comps")]).toEqual(["Active 6", "Saved 1"]);
+    expect([badge("layer-effects"), badge("layer-comps")]).toEqual(["Active 2", "Saved 1"]);
     for (const name of ["Black and white", "Color (CMYK)", "60L (manga standard)", "Star", "Outside"]) expect(screen.getAllByText(name).length).toBeGreaterThan(0);
   }, 30_000);
 
@@ -148,27 +144,6 @@ describe("영어 화면의 레이어 탭", () => {
     expect(announce).toHaveBeenCalledWith("Layers restored from trash: 1");
     await waitFor(() => expect(document.querySelector("#studio-layer-picture")).toBeTruthy());
   }, 30_000);
-});
-
-describe("영어 화면의 레이어 효과", () => {
-  function Effects() {
-    const [stack, setStack] = useState<StudioLayerEffectsStack>({ effects: [] });
-    return <StudioLayerEffectsStackPanel stack={stack} onChange={setStack} onCommitBlendMode={vi.fn()} deletedTrashEntries={[]} />;
-  }
-
-  it("효과마다 더하고 펼치고 지우고 되살려도 한글이 남지 않는다", () => {
-    const { container } = render(<Effects />);
-    for (const [add, name] of [["Add glow", "Glow (outer)"], ["Add shadow", "Drop shadow"], ["Add emboss", "Emboss"], ["Add outline", "Outline"]] as const) {
-      fireEvent.click(screen.getByRole("button", { name: add }));
-      expect(hangulOnScreen(container), name).toEqual([]);
-      fireEvent.click(screen.getByRole("button", { name: "Turn effect off" }));
-      expect(hangulOnScreen(container), name).toEqual([]);
-      fireEvent.click(screen.getByRole("button", { name: "Delete effect" }));
-      expect(container.textContent).toContain(`Deleted effect: ${name}`);
-      expect(hangulOnScreen(container), name).toEqual([]);
-    }
-    expect(container.textContent).toContain("in trash: 4");
-  });
 });
 
 describe("영어 화면의 레이어 보기와 템플릿", () => {

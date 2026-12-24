@@ -84,6 +84,14 @@ const FOCUS_TARGET_MOUNTS = {
     path: "../lettering/StudioAdvancedTypographyControls.tsx",
     markers: ['sectionId="element.typography-advanced"'],
   },
+  "image.layer-style": {
+    path: "../workspace/StudioImageAdjustmentsPanel.tsx",
+    markers: ['focusTarget="image.layer-style"'],
+  },
+  "image.smart-filters": {
+    path: "../workspace/StudioImageAdjustmentsPanel.tsx",
+    markers: ['focusTarget="image.smart-filters"'],
+  },
   "selection.geometry": {
     path: "../StudioAutolayoutDesignPanel.tsx",
     markers: [
