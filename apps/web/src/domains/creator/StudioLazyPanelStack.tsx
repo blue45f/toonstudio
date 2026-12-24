@@ -337,7 +337,7 @@ export interface StudioLazyPanelStackProps extends StudioLocalVrmCutHostScope {
   scenarioSceneCountHint: number | undefined;
   scenarioStageLabel: string | null;
   scenarioStoryText: string;
-  scrollPreview: { open: boolean; documentEpoch: number; onOpenPin?: import("./StudioScrollPreviewPanel").StudioScrollPreviewPanelProps["onOpenFeedbackPin"] };
+  scrollPreview: { open: boolean; documentEpoch: number; theme: "classic" | "soft" | "vivid"; onOpenPin?: import("./StudioScrollPreviewPanel").StudioScrollPreviewPanelProps["onOpenFeedbackPin"] };
   readerPreviewOpen: boolean;
   serverCurrentRevision: number | undefined;
   serverRevisionError: string | null;

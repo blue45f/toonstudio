@@ -684,7 +684,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
   scenarioSceneCountHint,
   scenarioStageLabel,
   scenarioStoryText,
-  scrollPreview: { open: scrollPreviewOpen, documentEpoch: scrollPreviewDocumentEpoch, onOpenPin },
+  scrollPreview: { open: scrollPreviewOpen, documentEpoch: scrollPreviewDocumentEpoch, onOpenPin, theme },
   readerPreviewOpen,
   setScenarioOpen,
   setScenarioImageReferenceDocument,
@@ -742,7 +742,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
               setPinReturn(nextReturn && { epoch: scrollPreviewDocumentEpoch, point: nextReturn });
               setScrollPreviewOpen(false);
             }}
-            pages={pages.map(composeWorkAssetPreviewPage)}
+            pages={pages.map(composeWorkAssetPreviewPage)} sourcePages={pages} theme={theme}
             currentPageId={currentPageId}
             onSelectPage={setCurrentPageId}
           />
@@ -752,7 +752,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
           <ReaderPreviewPanel
             open
             onClose={() => setReaderPreviewOpen(false)}
-            pages={pages.map(composeWorkAssetPreviewPage)}
+            pages={pages.map(composeWorkAssetPreviewPage)} sourcePages={pages} theme={theme}
             currentPageId={currentPageId}
             onSelectPage={(id) => {
               setCurrentPageId(id);
