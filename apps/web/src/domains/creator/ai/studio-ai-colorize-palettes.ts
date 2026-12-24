@@ -82,11 +82,10 @@ export function applyColorizePalettePrompt(
 ): string {
   const base = basePrompt.trim();
   const palette = findColorizePalette(paletteId);
-  const fragment = palette ? (english ? palette.fragmentEn : palette.fragment) : "";
-  if (!fragment || base.includes(fragment)) {
+  if (!palette || base.includes(palette.fragment) || base.includes(palette.fragmentEn)) {
     return base.slice(0, STUDIO_AI_COLORIZE_PROMPT_MAX);
   }
-  const candidate = [base, fragment].filter(Boolean).join(", ");
+  const candidate = [base, english ? palette.fragmentEn : palette.fragment].filter(Boolean).join(", ");
   if (candidate.length > STUDIO_AI_COLORIZE_PROMPT_MAX) return base;
   return candidate;
 }

@@ -73,13 +73,6 @@ export const STUDIO_AI_COLORIZE_HINT_GROUPS: readonly StudioAiColorizeHintGroup[
     }),
   ]);
 
-/** 영어 화면의 색 힌트. 지시에 영어가 붙어 입력칸에 한국어가 섞이지 않는다. */
-export const STUDIO_AI_COLORIZE_HINT_GROUPS_EN: readonly StudioAiColorizeHintGroup[] =
-  STUDIO_AI_COLORIZE_HINT_GROUPS.map((group) => ({
-    ...group,
-    options: group.options.map((option) => ({ ...option, fragment: option.fragmentEn })),
-  }));
-
 /** 그룹 id → 선택된 옵션 id (미선택은 null 또는 키 없음). */
 export type StudioAiColorizeHintSelection = Readonly<
   Record<string, string | null | undefined>
@@ -87,34 +80,40 @@ export type StudioAiColorizeHintSelection = Readonly<
 
 export const STUDIO_AI_COLORIZE_PROMPT_MAX = 300;
 
-/** 선택에서 실제 프롬프트 문장만 뽑는다. 모르는 그룹·옵션은 무시한다. */
+/** 선택한 힌트만 뽑는다. 모르는 그룹·옵션은 무시한다. */
+function selectedColorizeHints(
+  selection: StudioAiColorizeHintSelection,
+  groups: readonly StudioAiColorizeHintGroup[],
+): readonly StudioAiColorizeHintOption[] {
+  return groups.flatMap((group) => {
+    const selectedId = selection[group.id];
+    return selectedId ? group.options.filter((candidate) => candidate.id === selectedId) : [];
+  });
+}
+
+/** 선택에서 실제 프롬프트 문장만 뽑는다. */
 export function selectedColorizeHintFragments(
   selection: StudioAiColorizeHintSelection,
   groups: readonly StudioAiColorizeHintGroup[] = STUDIO_AI_COLORIZE_HINT_GROUPS,
 ): readonly string[] {
-  const fragments: string[] = [];
-  for (const group of groups) {
-    const selectedId = selection[group.id];
-    if (!selectedId) continue;
-    const option = group.options.find((candidate) => candidate.id === selectedId);
-    if (option) fragments.push(option.fragment);
-  }
-  return fragments;
+  return selectedColorizeHints(selection, groups).map(({ fragment }) => fragment);
 }
 
 /**
  * 기본 프롬프트에 힌트 문장을 덧붙인다. 이미 들어 있는 문장은 중복 추가하지
  * 않으며, 상한을 넘기면 뒤쪽 힌트부터 빼서 기본 프롬프트를 지킨다.
+ * 화면 언어를 바꾸기 전에 다른 언어로 넣은 힌트도 이미 있는 것으로 본다.
  */
 export function compileColorizeHintPrompt(
   basePrompt: string,
   selection: StudioAiColorizeHintSelection,
   groups: readonly StudioAiColorizeHintGroup[] = STUDIO_AI_COLORIZE_HINT_GROUPS,
+  english = false,
 ): string {
   const base = basePrompt.trim();
-  const fragments = selectedColorizeHintFragments(selection, groups).filter(
-    (fragment) => !base.includes(fragment),
-  );
+  const fragments = selectedColorizeHints(selection, groups)
+    .filter(({ fragment, fragmentEn }) => !base.includes(fragment) && !base.includes(fragmentEn))
+    .map(({ fragment, fragmentEn }) => (english ? fragmentEn : fragment));
   if (fragments.length === 0) return base.slice(0, STUDIO_AI_COLORIZE_PROMPT_MAX);
   const kept: string[] = [];
   for (const fragment of fragments) {

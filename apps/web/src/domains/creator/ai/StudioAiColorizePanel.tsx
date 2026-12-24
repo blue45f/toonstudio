@@ -13,7 +13,6 @@ import { STUDIO_AI_COLORIZE_PRESETS } from "./studio-ai-assist-ux";
 import {
   compileColorizeHintPrompt,
   STUDIO_AI_COLORIZE_HINT_GROUPS,
-  STUDIO_AI_COLORIZE_HINT_GROUPS_EN,
 } from "./studio-ai-colorize-hints";
 import {
   applyColorizePalettePrompt,
@@ -67,7 +66,6 @@ export function StudioAiColorizePanel({
   const bt = useBilingual("studio.aiColorize");
   // 고른 지시는 입력칸에 그대로 보이므로 화면 언어로 넣는다.
   const korean = useI18n((state) => state.lang).startsWith("ko");
-  const hintGroups = korean ? STUDIO_AI_COLORIZE_HINT_GROUPS : STUDIO_AI_COLORIZE_HINT_GROUPS_EN;
   const presets = STUDIO_AI_COLORIZE_PRESETS.map((preset) => ({
     id: preset.id,
     label: bt(preset.label, PRESETS_EN[preset.id]?.[0] ?? preset.label),
@@ -135,7 +133,7 @@ export function StudioAiColorizePanel({
 
       <div className="space-y-1">
         <p className="text-xs font-semibold text-fg-2">{bt("색 힌트: 고르면 채색 지시에 덧붙어요", "Color hints: picking one adds it to your prompt")}</p>
-        {hintGroups.map((group) => (
+        {STUDIO_AI_COLORIZE_HINT_GROUPS.map((group) => (
           <div key={group.id} className="flex flex-wrap items-center gap-1">
             <span className="min-w-10 shrink-0 text-xs font-semibold text-fg-3">
               {colorizeWord(bt, group.label)}
@@ -145,7 +143,7 @@ export function StudioAiColorizePanel({
                 key={option.id}
                 type="button"
                 disabled={busy}
-                onClick={() => changeBasePrompt(compileColorizeHintPrompt(basePrompt, { [group.id]: option.id }, hintGroups))}
+                onClick={() => changeBasePrompt(compileColorizeHintPrompt(basePrompt, { [group.id]: option.id }, STUDIO_AI_COLORIZE_HINT_GROUPS, !korean))}
                 className={cn(
                   "rounded-full border border-line bg-card inline-flex min-h-11 items-center px-2.5 py-1 text-xs font-semibold text-fg-3",
                   STUDIO_FOCUS_RING,

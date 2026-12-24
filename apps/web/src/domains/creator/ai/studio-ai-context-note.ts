@@ -83,14 +83,15 @@ export function mergeContextNote(
   };
 }
 
-/** 화면 요약과 글자 수 제한이 있는 채색 지시가 같은 순서와 서식을 쓴다. */
+/** 화면 요약과 글자 수 제한이 있는 채색 지시가 같은 순서와 서식을 쓴다. 이미 붙였는지는 두 언어의 제목(`labels`)으로 확인한다. */
 export function listContextNotePromptSections(note: StudioAiContextNote) {
-  const label = (ko: string, en: string) => translateBilingualPair("studio.aiContextNote", ko, en);
+  const section = (ko: string, en: string, items: readonly string[], separator: string) =>
+    ({ label: translateBilingualPair("studio.aiContextNote", ko, en), labels: [ko, en], items, separator });
   return [
-    { label: label("캐릭터 규칙", "Character rules"), items: note.characterRules, separator: "; " },
-    { label: label("팔레트", "Palette"), items: note.palette, separator: ", " },
-    { label: label("배경 규칙", "Background rules"), items: note.backgroundRules, separator: "; " },
-    { label: label("금지", "Avoid"), items: note.prohibitions, separator: "; " },
+    section("캐릭터 규칙", "Character rules", note.characterRules, "; "),
+    section("팔레트", "Palette", note.palette, ", "),
+    section("배경 규칙", "Background rules", note.backgroundRules, "; "),
+    section("금지", "Avoid", note.prohibitions, "; "),
   ].filter(({ items }) => items.length > 0);
 }
 

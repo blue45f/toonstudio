@@ -74,6 +74,22 @@ describe("영어 화면의 AI 채색", () => {
     expect(composeColorizeContextPrompt({ basePrompt: prompt(), note: NOTE })).toBe(prompt());
   });
 
+  it("화면 언어를 바꿔도 이미 넣은 힌트·팔레트·작품 규칙이 다른 언어로 또 들어가지 않는다", () => {
+    showStudioIn("ko");
+    render(<ColorizeDesk configured />);
+    press("수채");
+    press("금발");
+    press("야간");
+    press("맥락을 채색 지시에 적용");
+    const korean = prompt();
+    showStudioIn("en");
+    press("Blonde");
+    press("Night");
+    press("Add the notes to the prompt");
+    expect(prompt()).toBe(korean);
+    expect(composeColorizeContextPrompt({ basePrompt: korean, note: NOTE })).toBe(korean);
+  });
+
   it("후보·참조 오류·부분 채색 요청의 결과까지 영어로 알린다", async () => {
     const added = addColorizeCandidate(createColorizeCandidateSession(), { id: "one", dataUrl: SOURCE, prompt: "", createdAt: 1 });
     if (!added.ok) throw new Error(added.reason);
