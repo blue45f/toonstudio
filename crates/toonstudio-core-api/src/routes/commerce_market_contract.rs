@@ -5,18 +5,25 @@ use serde_json::{json, Value};
 
 use super::commerce::{
     cancel_order_and_reconcile_entitlement, no_store_json, parse_json_body, require_user,
-    CommerceEntitlementRecord, CommerceOrderRecord, CommerceState, MarketPriceRule,
+    CommerceEntitlementRecord, CommerceInner, CommerceOrderRecord, CommerceSettingsOverrides,
+    CommerceState, MarketPriceRule,
 };
 use super::creator_marketplace::{
     resolve_marketplace_checkout_target, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
     DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE,
 };
+use super::native_dispatch::has_sensitive_auth_headers;
 use super::CoreState;
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
 use crate::storage::CoreStorage;
+
+pub(super) const COMMERCE_PUBLIC_CACHE_CONTROL: &str =
+    "public, max-age=300, s-maxage=900, stale-while-revalidate=1800, stale-if-error=86400";
+pub(super) const COMMERCE_PRIVATE_NO_STORE: &str = "private, no-store, max-age=0";
+pub(super) const COMMERCE_VARY_AUTH: &str = "Authorization, Cookie, X-User-Id";
 
 pub const COMMERCE_PAYMENT_METHODS: [&str; 9] = [
     "card",
@@ -44,35 +51,79 @@ pub struct CommerceRuntimePolicy {
     pub checkout_enabled: bool,
     pub disabled_reason: Option<&'static str>,
     pub default_market_price_krw: u64,
-    pub policy_notice: &'static str,
+    pub payment_methods: Vec<String>,
+    pub free_policy_notice: String,
+    pub paid_policy_notice: String,
+    pub policy_notice: String,
+    pub terms_version: String,
 }
 
-pub fn resolve_runtime_policy(
+pub fn resolve_runtime_policy_with_overrides(
     storage: &dyn CoreStorage,
     config: &ServerConfig,
+    overrides: Option<&CommerceSettingsOverrides>,
 ) -> CommerceRuntimePolicy {
     let app_cfg = storage.get_app_config();
     let settings = &config.commerce_payment;
-    let client_key = if config.is_production() {
+    let provider = match overrides.and_then(|o| o.provider.as_deref()).map(str::trim) {
+        Some("toss") => "toss",
+        Some("mock") if !config.is_production() => "mock",
+        _ => settings.provider(),
+    };
+    let provider_mode = if provider == "mock" {
+        "mock"
+    } else if settings.provider() == "toss" {
+        settings.mode()
+    } else {
+        "test"
+    };
+    let provider_ready =
+        settings.provider() == provider && settings.checkout_enabled(config.is_production());
+    let client_key = if config.is_production() || provider != "toss" || settings.provider() != "toss" {
         None
     } else {
         settings.client_key(false)
     };
-    let provider = settings.provider();
-    let provider_mode = settings.mode();
-    let provider_ready = settings.checkout_enabled(config.is_production());
     let paid = app_cfg.monetization_enabled && app_cfg.billing_mode != "free";
     let operation_mode = if paid { "paid" } else { "free" };
-    let default_market_price_krw = if paid {
+    let base_default_price = if paid {
         DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE
     } else {
         0
     };
+    let default_market_price_krw = overrides
+        .and_then(|o| o.default_market_price_krw)
+        .unwrap_or(base_default_price);
+    let payment_methods: Vec<String> = overrides
+        .and_then(|o| o.payment_methods.as_ref())
+        .filter(|list| !list.is_empty())
+        .cloned()
+        .unwrap_or_else(|| {
+            COMMERCE_PAYMENT_METHODS
+                .iter()
+                .map(|m| (*m).to_string())
+                .collect()
+        });
+    let free_policy_notice = overrides
+        .and_then(|o| o.free_policy_notice.as_deref())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_COMMERCE_FREE_POLICY_NOTICE)
+        .to_string();
+    let paid_policy_notice = overrides
+        .and_then(|o| o.paid_policy_notice.as_deref())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_COMMERCE_PAID_POLICY_NOTICE)
+        .to_string();
     let policy_notice = if paid {
-        DEFAULT_COMMERCE_PAID_POLICY_NOTICE
+        paid_policy_notice.clone()
     } else {
-        DEFAULT_COMMERCE_FREE_POLICY_NOTICE
+        free_policy_notice.clone()
     };
+    let terms_version = overrides
+        .and_then(|o| o.terms_version.as_deref())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_COMMERCE_TERMS_VERSION)
+        .to_string();
     CommerceRuntimePolicy {
         monetization_enabled: app_cfg.monetization_enabled,
         billing_mode: app_cfg.billing_mode,
@@ -91,12 +142,42 @@ pub fn resolve_runtime_policy(
             None
         },
         default_market_price_krw,
+        payment_methods,
+        free_policy_notice,
+        paid_policy_notice,
         policy_notice,
+        terms_version,
     }
 }
 
-pub fn public_config_json(storage: &dyn CoreStorage, config: &ServerConfig) -> Value {
-    let pol = resolve_runtime_policy(storage, config);
+pub fn public_config_response(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+    config: &ServerConfig,
+    state: &CommerceState,
+) -> HttpResponse {
+    let overrides = state.inner.read().ok().and_then(|g| g.settings.clone());
+    let body = public_config_json_with_overrides(storage, config, overrides.as_ref());
+    let mut res = HttpResponse::json(200, &body);
+    if matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && !has_sensitive_auth_headers(req)
+        && ctx.auth_user.is_none()
+    {
+        res.set_header("Cache-Control", COMMERCE_PUBLIC_CACHE_CONTROL);
+    } else {
+        res.set_header("Cache-Control", COMMERCE_PRIVATE_NO_STORE);
+    }
+    res.set_header("Vary", COMMERCE_VARY_AUTH);
+    res
+}
+
+fn public_config_json_with_overrides(
+    storage: &dyn CoreStorage,
+    config: &ServerConfig,
+    overrides: Option<&CommerceSettingsOverrides>,
+) -> Value {
+    let pol = resolve_runtime_policy_with_overrides(storage, config, overrides);
     json!({
         "monetizationEnabled": pol.monetization_enabled,
         "billingMode": pol.billing_mode,
@@ -109,24 +190,23 @@ pub fn public_config_json(storage: &dyn CoreStorage, config: &ServerConfig) -> V
         "disabledReason": pol.disabled_reason,
         "clientKey": pol.client_key,
         "currency": "KRW",
-        "paymentMethods": COMMERCE_PAYMENT_METHODS,
+        "paymentMethods": pol.payment_methods,
         "defaultMarketPriceKrw": pol.default_market_price_krw,
         "policyNotice": pol.policy_notice,
-        "termsVersion": DEFAULT_COMMERCE_TERMS_VERSION,
+        "termsVersion": pol.terms_version,
     })
 }
 
 pub fn market_quote_json(
     title_id: &str,
     market_info: Option<&MarketplaceCheckoutInfo>,
-    purchasable: bool,
-    price_krw: u64,
-    owned: bool,
-    reason: Option<&'static str>,
+    quote: (bool, u64, bool, Option<&'static str>),
     storage: &dyn CoreStorage,
     config: &ServerConfig,
+    overrides: Option<&CommerceSettingsOverrides>,
 ) -> Value {
-    let pol = resolve_runtime_policy(storage, config);
+    let (purchasable, price_krw, owned, reason) = quote;
+    let pol = resolve_runtime_policy_with_overrides(storage, config, overrides);
     let resource_id = market_info
         .map(|m| m.resource_id.as_str())
         .unwrap_or(title_id);
@@ -159,7 +239,7 @@ pub fn market_quote_json(
         "providerMode": pol.provider_mode,
         "checkoutEnabled": pol.checkout_enabled,
         "disabledReason": pol.disabled_reason,
-        "paymentMethods": COMMERCE_PAYMENT_METHODS,
+        "paymentMethods": pol.payment_methods,
         "policyNotice": pol.policy_notice,
     })
 }
@@ -213,15 +293,16 @@ pub fn market_order_created_json(
     storage: &dyn CoreStorage,
     idempotent_replay: bool,
     config: &ServerConfig,
+    overrides: Option<&CommerceSettingsOverrides>,
 ) -> Value {
-    let pol = resolve_runtime_policy(storage, config);
+    let pol = resolve_runtime_policy_with_overrides(storage, config, overrides);
     let mut entry = project_order_public_entry(order);
     let mock_key = (order.provider == "mock").then(|| format!("mock_pay_{}", order.id));
     if let Value::Object(ref mut map) = entry {
         map.insert("order".into(), json!(order));
         map.insert("clientKey".into(), json!(pol.client_key));
         map.insert("mockPaymentKey".into(), json!(mock_key));
-        map.insert("paymentMethods".into(), json!(COMMERCE_PAYMENT_METHODS));
+        map.insert("paymentMethods".into(), json!(pol.payment_methods));
         map.insert("policyNotice".into(), json!(pol.policy_notice));
         if idempotent_replay {
             map.insert("idempotentReplay".into(), json!(true));
@@ -303,36 +384,77 @@ fn require_admin(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<Stri
     Ok(user.id)
 }
 
+fn admin_settings_payload(
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    guard: &CommerceInner,
+    include_ok: bool,
+) -> Value {
+    let pol = resolve_runtime_policy_with_overrides(storage, config, guard.settings.as_ref());
+    let custom_prices: Vec<&MarketPriceRule> = guard.market_prices.values().collect();
+    let mut payload = json!({
+        "operationMode": pol.operation_mode,
+        "provider": pol.provider,
+        "defaultMarketPriceKrw": pol.default_market_price_krw,
+        "paymentMethods": pol.payment_methods,
+        "freePolicyNotice": pol.free_policy_notice,
+        "paidPolicyNotice": pol.paid_policy_notice,
+        "termsVersion": pol.terms_version,
+        "providerMode": pol.provider_mode,
+        "checkoutEnabled": pol.checkout_enabled,
+        "disabledReason": pol.disabled_reason,
+        "monetizationEnabled": pol.monetization_enabled,
+        "billingMode": pol.billing_mode,
+        "customPrices": custom_prices,
+    });
+    if include_ok {
+        if let Value::Object(ref mut map) = payload {
+            map.insert("ok".into(), json!(true));
+        }
+    }
+    payload
+}
+
 pub(super) fn admin_get_settings(
     ctx: &RequestContext,
+    config: &ServerConfig,
     storage: &dyn CoreStorage,
     state: &CommerceState,
 ) -> Result<HttpResponse, ApiError> {
     require_admin(ctx, storage)?;
-    let cfg = storage.get_app_config();
     let guard = state
         .inner
         .read()
         .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    let custom_prices: Vec<&MarketPriceRule> = guard.market_prices.values().collect();
     Ok(no_store_json(
         200,
-        &json!({
-            "monetizationEnabled": cfg.monetization_enabled,
-            "billingMode": cfg.billing_mode,
-            "customPrices": custom_prices,
-        }),
+        &admin_settings_payload(config, storage, &guard, false),
     ))
 }
 
 pub(super) fn admin_patch_settings(
     req: &HttpRequest,
     ctx: &RequestContext,
+    config: &ServerConfig,
     storage: &dyn CoreStorage,
+    state: &CommerceState,
 ) -> Result<HttpResponse, ApiError> {
     require_admin(ctx, storage)?;
     let body = parse_json_body(req)?;
     let mut cfg = storage.get_app_config();
+    if let Some(op_mode) = body.get("operationMode").and_then(Value::as_str) {
+        match op_mode.trim() {
+            "paid" => {
+                cfg.monetization_enabled = true;
+                cfg.billing_mode = "paid".to_string();
+            }
+            "free" => {
+                cfg.monetization_enabled = false;
+                cfg.billing_mode = "free".to_string();
+            }
+            _ => return Err(ApiError::bad_request("지원하지 않는 operationMode 값이에요.")),
+        }
+    }
     if let Some(enabled) = body.get("monetizationEnabled").and_then(Value::as_bool) {
         cfg.monetization_enabled = enabled;
     }
@@ -343,16 +465,110 @@ pub(super) fn admin_patch_settings(
         }
         cfg.billing_mode = trimmed.to_string();
     }
+    let next_provider = match body.get("provider") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(raw)) => {
+            let trimmed = raw.trim();
+            if !matches!(trimmed, "toss" | "mock") {
+                return Err(ApiError::bad_request("지원하지 않는 결제 공급자예요."));
+            }
+            if trimmed == "mock" && config.is_production() {
+                return Err(ApiError::bad_request(
+                    "운영 환경에서는 mock 결제 공급자를 사용할 수 없어요.",
+                ));
+            }
+            Some(trimmed.to_string())
+        }
+        Some(_) => return Err(ApiError::bad_request("지원하지 않는 결제 공급자예요.")),
+    };
+    let next_default_price = match body.get("defaultMarketPriceKrw") {
+        None | Some(Value::Null) => None,
+        Some(v) => {
+            let price = v
+                .as_u64()
+                .ok_or_else(|| ApiError::bad_request("기본 가격은 0원 이상 정수여야 해요."))?;
+            if price > 10_000_000 {
+                return Err(ApiError::bad_request(
+                    "가격은 1천만원 이하만 설정할 수 있어요.",
+                ));
+            }
+            Some(price)
+        }
+    };
+    let next_methods = match body.get("paymentMethods") {
+        None | Some(Value::Null) => None,
+        Some(Value::Array(arr)) => {
+            if arr.is_empty() {
+                return Err(ApiError::bad_request(
+                    "결제 수단은 최소 1개 이상 선택해야 해요.",
+                ));
+            }
+            let mut methods = Vec::with_capacity(arr.len());
+            for entry in arr {
+                let raw = entry
+                    .as_str()
+                    .map(str::trim)
+                    .ok_or_else(|| ApiError::bad_request("지원하지 않는 결제 수단이에요."))?;
+                if !COMMERCE_PAYMENT_METHODS.contains(&raw) {
+                    return Err(ApiError::bad_request("지원하지 않는 결제 수단이에요."));
+                }
+                if !methods.iter().any(|m| m == raw) {
+                    methods.push(raw.to_string());
+                }
+            }
+            Some(methods)
+        }
+        Some(_) => return Err(ApiError::bad_request("결제 수단 형식이 올바르지 않아요.")),
+    };
+    let next_free_notice = body
+        .get("freePolicyNotice")
+        .and_then(Value::as_str)
+        .map(|s| s.trim().chars().take(1_000).collect::<String>())
+        .filter(|s| !s.is_empty());
+    let next_paid_notice = body
+        .get("paidPolicyNotice")
+        .and_then(Value::as_str)
+        .map(|s| s.trim().chars().take(1_000).collect::<String>())
+        .filter(|s| !s.is_empty());
+    let next_terms_version = body
+        .get("termsVersion")
+        .and_then(Value::as_str)
+        .map(|s| s.trim().chars().take(100).collect::<String>())
+        .filter(|s| !s.is_empty());
+
     storage
-        .set_app_config(cfg.clone())
+        .set_app_config(cfg)
         .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
+
+    let mut guard = state
+        .inner
+        .write()
+        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+    let ov = guard
+        .settings
+        .get_or_insert_with(CommerceSettingsOverrides::default);
+    if let Some(v) = next_provider {
+        ov.provider = Some(v);
+    }
+    if let Some(v) = next_default_price {
+        ov.default_market_price_krw = Some(v);
+    }
+    if let Some(v) = next_methods {
+        ov.payment_methods = Some(v);
+    }
+    if let Some(v) = next_free_notice {
+        ov.free_policy_notice = Some(v);
+    }
+    if let Some(v) = next_paid_notice {
+        ov.paid_policy_notice = Some(v);
+    }
+    if let Some(v) = next_terms_version {
+        ov.terms_version = Some(v);
+    }
+
     Ok(no_store_json(
         200,
-        &json!({
-            "ok": true,
-            "monetizationEnabled": cfg.monetization_enabled,
-            "billingMode": cfg.billing_mode,
-        }),
+        &admin_settings_payload(config, storage, &guard, true),
     ))
 }
 
@@ -368,13 +584,17 @@ pub(super) fn admin_list_orders(
         .inner
         .read()
         .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    let mut items: Vec<&CommerceOrderRecord> = guard
+    let mut raw: Vec<&CommerceOrderRecord> = guard
         .orders
         .values()
         .filter(|o| status_filter.is_none_or(|s| s.is_empty() || o.status == s))
         .collect();
-    items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-    Ok(no_store_json(200, &json!({ "orders": items })))
+    raw.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    let items: Vec<Value> = raw.iter().map(|o| project_order_public_entry(o)).collect();
+    Ok(no_store_json(
+        200,
+        &json!({ "items": items, "orders": raw }),
+    ))
 }
 
 pub(super) fn admin_cancel_order(
@@ -447,6 +667,7 @@ pub(super) fn admin_cancel_order(
 }
 
 pub(super) fn admin_set_market_price(
+    core: Option<&CoreState>,
     title_id: &str,
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -457,8 +678,10 @@ pub(super) fn admin_set_market_price(
     let body = parse_json_body(req)?;
     let price_krw = body
         .get("priceKrw")
+        .filter(|v| !v.is_null())
+        .or_else(|| body.get("amount"))
         .and_then(Value::as_u64)
-        .ok_or_else(|| ApiError::bad_request("priceKrw 금액이 필요해요."))?;
+        .ok_or_else(|| ApiError::bad_request("priceKrw 또는 amount 금액이 필요해요."))?;
     if price_krw > 10_000_000 {
         return Err(ApiError::bad_request(
             "가격은 1천만원 이하만 설정할 수 있어요.",
@@ -468,6 +691,12 @@ pub(super) fn admin_set_market_price(
         .get("purchasable")
         .and_then(Value::as_bool)
         .unwrap_or(price_krw > 0);
+    let (resource_id, product_id) = match core
+        .and_then(|c| resolve_marketplace_checkout_target(c, title_id, None).ok())
+    {
+        Some(MarketplaceCheckoutTarget::Available(info)) => (info.resource_id, info.product_id),
+        _ => (title_id.to_string(), title_id.to_string()),
+    };
     let rule = MarketPriceRule {
         title_id: title_id.to_string(),
         price_krw,
@@ -480,5 +709,26 @@ pub(super) fn admin_set_market_price(
     guard
         .market_prices
         .insert(title_id.to_string(), rule.clone());
-    Ok(no_store_json(200, &json!({ "ok": true, "rule": rule })))
+    if product_id != title_id {
+        guard.market_prices.insert(
+            product_id.clone(),
+            MarketPriceRule {
+                title_id: product_id.clone(),
+                price_krw,
+                purchasable,
+            },
+        );
+    }
+    Ok(no_store_json(
+        200,
+        &json!({
+            "ok": true,
+            "resourceId": resource_id,
+            "productId": product_id,
+            "amount": price_krw,
+            "currency": "KRW",
+            "priceKrw": price_krw,
+            "rule": rule,
+        }),
+    ))
 }

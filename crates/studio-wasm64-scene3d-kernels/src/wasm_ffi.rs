@@ -1,9 +1,8 @@
 //! C-ABI 선형 메모리 FFI 경계 (`wasm64` `i64` 포인터 및 `wasm32` `i32` 포인터 공용).
 //!
-//! 모든 포인터는 `studio_wasm_ffi_core`의 `FfiRegion`·`regions_alias_free`·`slice_from_ffi*`로
+//! 모든 포인터는 `studio_wasm_ffi_core`의 `FfiRegion`·`regions_alias_free`로
 //! null·정렬·길이 오버플로·선형 메모리 경계·쓰기 비중첩을 검증한 뒤에만 슬라이스로 변환한다.
 
-use studio_wasm_ffi_core::raw_slices::{slice_from_ffi, slice_from_ffi_mut};
 use studio_wasm_ffi_core::{
     alloc_linear_buffer, count_to_i32, free_linear_buffer, regions_alias_free, ExclusiveCell,
     FfiGuardError, FfiRegion, FrameSlabArena,
@@ -67,7 +66,6 @@ pub(crate) fn reg_w<T>(ptr: *mut T, len: usize) -> Result<FfiRegion, i32> {
     FfiRegion::writable(ptr, len).map_err(map_guard_error)
 }
 
-#[inline]
 pub(crate) fn check_alias(regions: &[FfiRegion]) -> Result<(), i32> {
     if regions_alias_free(regions) { Ok(()) } else { Err(FFI_ERR_NULL_OR_ALIAS) }
 }
@@ -79,26 +77,40 @@ pub(crate) fn cmul(a: usize, b: usize) -> Result<usize, i32> {
 
 #[inline]
 pub(crate) unsafe fn ro<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
-    // SAFETY: 호출자가 `reg_r`과 `check_alias` 검증을 마쳤다.
-    unsafe { slice_from_ffi(ptr, len).unwrap_or(&[]) }
+    if len == 0 {
+        return &[];
+    }
+    // SAFETY: 호출자가 `reg_r`과 `check_alias`로 null·정렬·길이·선형 메모리 경계·비중첩 검증을 마쳤다.
+    unsafe { core::slice::from_raw_parts(ptr, len) }
 }
 
 #[inline]
 pub(crate) unsafe fn rw<'a, T>(ptr: *mut T, len: usize) -> &'a mut [T] {
-    // SAFETY: 호출자가 `reg_w`와 `check_alias` 검증을 마쳤다.
-    unsafe { slice_from_ffi_mut(ptr, len).unwrap_or(&mut []) }
+    if len == 0 {
+        return &mut [];
+    }
+    // SAFETY: 호출자가 `reg_w`와 `check_alias`로 null·정렬·길이·선형 메모리 경계·비중첩 검증을 마쳤다.
+    unsafe { core::slice::from_raw_parts_mut(ptr, len) }
 }
 
 #[inline]
 pub(crate) unsafe fn opt_ro<'a, T>(ptr: *const T, len: usize) -> Option<&'a [T]> {
-    // SAFETY: 호출자가 `reg_r`과 `check_alias` 검증을 마쳤다.
-    if len == 0 { None } else { unsafe { slice_from_ffi(ptr, len).ok() } }
+    if ptr.is_null() || len == 0 {
+        None
+    } else {
+        // SAFETY: 호출자가 `reg_r`과 `check_alias` 검증을 마쳤다.
+        Some(unsafe { core::slice::from_raw_parts(ptr, len) })
+    }
 }
 
 #[inline]
 pub(crate) unsafe fn opt_rw<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
-    // SAFETY: 호출자가 `reg_w`와 `check_alias` 검증을 마쳤다.
-    if len == 0 { None } else { unsafe { slice_from_ffi_mut(ptr, len).ok() } }
+    if ptr.is_null() || len == 0 {
+        None
+    } else {
+        // SAFETY: 호출자가 `reg_w`와 `check_alias` 검증을 마쳤다.
+        Some(unsafe { core::slice::from_raw_parts_mut(ptr, len) })
+    }
 }
 
 /// 3D 커널 ABI 버전(`1`)을 반환한다.

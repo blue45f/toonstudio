@@ -1,28 +1,44 @@
+#![forbid(unsafe_code)]
 //! 카탈로그 탐색·태그·작가·달력·인사이트·랭킹 핸들러 보조 모듈.
 
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap};
 
 use super::catalog::{no_store_res, sort_titles_vec, title_score};
+use crate::catalog_episodes::apply_catalog_public_cache_headers;
 use crate::catalog_store::{platform_coverage, CatalogStore, CatalogTitle, WEEK_DAYS};
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::http_types::{percent_decode_str, HttpRequest, HttpResponse};
 use crate::security_middleware::ApiError;
 
-pub(super) fn get_tags(file: Option<&str>, catalog: &CatalogStore) -> HttpResponse {
-    let body = catalog.snapshot_read(file, |snap| {
+fn catalog_public_res(req: &HttpRequest, body: &Value, has_titles: bool) -> HttpResponse {
+    let mut res = HttpResponse::json(200, body);
+    apply_catalog_public_cache_headers(req, &mut res, has_titles);
+    res
+}
+
+pub(super) fn get_tags(
+    req: &HttpRequest,
+    file: Option<&str>,
+    catalog: &CatalogStore,
+) -> HttpResponse {
+    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
         let tags: Vec<Value> = snap
             .active_tags
             .iter()
             .map(|(t, c)| json!({ "tag": t, "count": c }))
             .collect();
-        json!({ "tags": tags })
+        (!snap.titles.is_empty(), json!({ "tags": tags }))
     });
-    no_store_res(&body)
+    catalog_public_res(req, &body, has_titles)
 }
 
-pub(super) fn get_authors(file: Option<&str>, catalog: &CatalogStore) -> HttpResponse {
-    let body = catalog.snapshot_read(file, |snap| {
+pub(super) fn get_authors(
+    req: &HttpRequest,
+    file: Option<&str>,
+    catalog: &CatalogStore,
+) -> HttpResponse {
+    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
         let mut by_author: HashMap<&str, Vec<&CatalogTitle>> = HashMap::new();
         for t in &snap.titles {
             if !t.author.is_empty() {
@@ -50,12 +66,13 @@ pub(super) fn get_authors(file: Option<&str>, catalog: &CatalogStore) -> HttpRes
                 .partial_cmp(&a["totalViews"].as_f64().unwrap_or(0.0))
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-        json!(dir)
+        (!snap.titles.is_empty(), json!(dir))
     });
-    no_store_res(&body)
+    catalog_public_res(req, &body, has_titles)
 }
 
 pub(super) fn get_author_detail(
+    req: &HttpRequest,
     raw_name: &str,
     file: Option<&str>,
     catalog: &CatalogStore,
@@ -91,7 +108,7 @@ pub(super) fn get_author_detail(
     let Some(data) = body else {
         return Err(ApiError::not_found("not_found"));
     };
-    Ok(no_store_res(&data))
+    Ok(catalog_public_res(req, &data, true))
 }
 pub(super) fn get_random(
     req: &HttpRequest,
@@ -134,8 +151,12 @@ pub(super) fn get_random(
     no_store_res(&body)
 }
 
-pub(super) fn get_calendar(file: Option<&str>, catalog: &CatalogStore) -> HttpResponse {
-    let body = catalog.snapshot_read(file, |snap| {
+pub(super) fn get_calendar(
+    req: &HttpRequest,
+    file: Option<&str>,
+    catalog: &CatalogStore,
+) -> HttpResponse {
+    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
         let today_idx = (((unix_timestamp_ms() / 1000 + 9 * 3600) / 86_400 + 3) % 7) as usize;
         let ongoing: Vec<&CatalogTitle> = snap
             .titles
@@ -160,20 +181,27 @@ pub(super) fn get_calendar(file: Option<&str>, catalog: &CatalogStore) -> HttpRe
             .and_then(|d| d["items"].as_array())
             .map(Vec::len)
             .unwrap_or(0);
-        json!({
-            "todayIdx": today_idx,
-            "todayDay": WEEK_DAYS[today_idx],
-            "todayCount": today_count,
-            "days": days,
-            "totalScheduled": ongoing.len(),
-            "platformCoverage": platform_coverage(&ongoing),
-            "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-        })
+        (
+            !snap.titles.is_empty(),
+            json!({
+                "todayIdx": today_idx,
+                "todayDay": WEEK_DAYS[today_idx],
+                "todayCount": today_count,
+                "days": days,
+                "totalScheduled": ongoing.len(),
+                "platformCoverage": platform_coverage(&ongoing),
+                "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
+            }),
+        )
     });
-    no_store_res(&body)
+    catalog_public_res(req, &body, has_titles)
 }
-pub(super) fn get_insights(file: Option<&str>, catalog: &CatalogStore) -> HttpResponse {
-    let body = catalog.snapshot_read(file, |snap| {
+pub(super) fn get_insights(
+    req: &HttpRequest,
+    file: Option<&str>,
+    catalog: &CatalogStore,
+) -> HttpResponse {
+    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
         let total = snap.titles.len();
         let mut genre_agg: HashMap<&str, (usize, f64)> = HashMap::new();
         let mut dist_total = [0.0_f64; 5];
@@ -194,17 +222,20 @@ pub(super) fn get_insights(file: Option<&str>, catalog: &CatalogStore) -> HttpRe
             .collect();
         genre_rows.sort_by(|a, b| b["count"].as_u64().cmp(&a["count"].as_u64()));
         let tags: Vec<Value> = snap.active_tags.iter().map(|(t, c)| json!({ "tag": t, "count": c })).collect();
-        json!({
-            "total": total,
-            "genreRows": genre_rows,
-            "topGenre": genre_rows.first().cloned(),
-            "distTotal": dist_total,
-            "tags": tags,
-            "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-            "source": "server-catalog",
-        })
+        (
+            !snap.titles.is_empty(),
+            json!({
+                "total": total,
+                "genreRows": genre_rows,
+                "topGenre": genre_rows.first().cloned(),
+                "distTotal": dist_total,
+                "tags": tags,
+                "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
+                "source": "server-catalog",
+            }),
+        )
     });
-    no_store_res(&body)
+    catalog_public_res(req, &body, has_titles)
 }
 
 pub(super) fn get_ranking(
@@ -230,7 +261,7 @@ pub(super) fn get_ranking(
         .unwrap_or(200)
         .clamp(1, 200);
 
-    let body = catalog.snapshot_read(file, |snap| {
+    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
         let mut pool: Vec<&CatalogTitle> = snap.titles.iter().filter(|t| {
             (work_type == "all" || t.work_type == work_type)
                 && (genre == "all" || t.genres.iter().any(|g| g == genre))
@@ -257,34 +288,37 @@ pub(super) fn get_ranking(
                 available_platforms.insert(a.platform_id.clone());
             }
         }
-        json!({
-            "items": items,
-            "meta": {
-                "axis": axis,
-                "period": period,
-                "type": work_type,
-                "genre": genre,
-                "platform": platform,
-                "status": status,
-                "pricing": pricing,
-                "minRating": min_rating,
-                "onlyRising": only_rising,
-                "limit": limit,
-                "total": total,
-                "refreshSeconds": 60,
-                "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-                "availablePlatforms": available_platforms,
-                "reliability": {
-                    "confidence": 82,
-                    "level": "high",
-                    "label": "신뢰 높음",
-                    "fallbackReason": "현재 랭킹 경로는 스냅샷 산식 운영 모드라 외부 실시간 보정을 호출하지 않아요.",
+        (
+            !snap.titles.is_empty(),
+            json!({
+                "items": items,
+                "meta": {
+                    "axis": axis,
+                    "period": period,
+                    "type": work_type,
+                    "genre": genre,
+                    "platform": platform,
+                    "status": status,
+                    "pricing": pricing,
+                    "minRating": min_rating,
+                    "onlyRising": only_rising,
+                    "limit": limit,
+                    "total": total,
+                    "refreshSeconds": 60,
+                    "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
+                    "availablePlatforms": available_platforms,
+                    "reliability": {
+                        "confidence": 82,
+                        "level": "high",
+                        "label": "신뢰 높음",
+                        "fallbackReason": "현재 랭킹 경로는 스냅샷 산식 운영 모드라 외부 실시간 보정을 호출하지 않아요.",
+                    },
                 },
-            },
-            "insights": {
-                "leader": pool.first().map(|t| json!({ "title": t.title, "rank": 1, "score": title_score(t, axis) })),
-            }
-        })
+                "insights": {
+                    "leader": pool.first().map(|t| json!({ "title": t.title, "rank": 1, "score": title_score(t, axis) })),
+                }
+            }),
+        )
     });
-    no_store_res(&body)
+    catalog_public_res(req, &body, has_titles)
 }

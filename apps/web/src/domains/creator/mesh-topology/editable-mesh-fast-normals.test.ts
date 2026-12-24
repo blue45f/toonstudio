@@ -19,8 +19,10 @@ import {
   type Scene3dWasmKernel,
 } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 
+import { computeClothVertexNormals, createClothGarmentMesh } from "../scene-3d/vector-lineart/studio-pbd-cloth-garment-mesh";
 import {
   recomputeAreaWeightedNormalsFast,
+  recomputeAreaWeightedNormalsInto,
   recomputeAreaWeightedNormalsTs,
   recomputeAreaWeightedNormalsWithBackend,
   weldQuantizedVerticesFast,
@@ -233,5 +235,67 @@ describe("editable-mesh-fast-normals: 면적 가중 법선 및 양자화 정점 
     console.info(
       `[bench][mesh-topology] normals(80k tris): WASM64=${tNormalsWasmMs.toFixed(2)}ms vs JS=${tNormalsJsMs.toFixed(2)}ms | weld(48.4k verts): WASM64=${tWeldWasmMs.toFixed(2)}ms vs JS=${tWeldJsMs.toFixed(2)}ms`,
     );
+  });
+
+  it("recomputeAreaWeightedNormalsInto는 호출자 버퍼에 Uint32/Uint16 인덱스로 제자리 기록하고 미로딩 시 false를 반환한다", () => {
+    const positions = new Float32Array([
+      0, 0, 0,
+      4, 0, 0,
+      0, 4, 0,
+      0, 0, 1,
+      9, 9, 9,
+    ]);
+    const indicesU32 = new Uint32Array([0, 1, 2, 0, 3, 1]);
+    const indicesU16 = new Uint16Array([0, 1, 2, 0, 3, 1]);
+    const expected = recomputeAreaWeightedNormalsTs(positions, indicesU32);
+    const out = new Float32Array(positions.length).fill(-7);
+
+    // 커널 미초기화 시 false를 반환하고 호출자 버퍼를 손대지 않는다.
+    resetScene3dWasmKernelCache(null);
+    expect(recomputeAreaWeightedNormalsInto(positions, indicesU32, out)).toBe(false);
+    expect(Array.from(out)).toEqual(new Array(positions.length).fill(-7));
+
+    // 커널 준비 시 Uint32Array · Uint16Array 모두 호출자 버퍼에 정확히 제자리 기록한다.
+    resetScene3dWasmKernelCache(kernel64);
+    expect(recomputeAreaWeightedNormalsInto(positions, indicesU32, out)).toBe(true);
+    for (let i = 0; i < expected.length; i += 1) {
+      expect(out[i]).toBeCloseTo(expected[i]!, 5);
+    }
+
+    // 큰 메시 호출 뒤 더 작은 메시를 Uint16Array로 호출해도 상주 슬롯 재사용이 정확히 동작한다.
+    const big = buildGridMesh(16, 16);
+    const bigOut = new Float32Array(big.positions.length);
+    expect(recomputeAreaWeightedNormalsInto(big.positions, big.indices, bigOut)).toBe(true);
+    const bigExpected = recomputeAreaWeightedNormalsTs(big.positions, big.indices);
+    for (let i = 0; i < bigExpected.length; i += 13) {
+      expect(bigOut[i]).toBeCloseTo(bigExpected[i]!, 5);
+    }
+
+    const outU16 = new Float32Array(positions.length + 3).fill(9);
+    expect(recomputeAreaWeightedNormalsInto(positions, indicesU16, outU16)).toBe(true);
+    for (let i = 0; i < expected.length; i += 1) {
+      expect(outU16[i]).toBeCloseTo(expected[i]!, 5);
+    }
+    // 여분 꼬리 영역은 건드리지 않는다.
+    expect(Array.from(outU16.slice(positions.length))).toEqual([9, 9, 9]);
+
+    // 규격 불일치·범위 이탈 인덱스는 예외 없이 false로 실패한다.
+    expect(recomputeAreaWeightedNormalsInto(new Float32Array(4), indicesU32, out)).toBe(false);
+    expect(recomputeAreaWeightedNormalsInto(positions, new Uint32Array([0, 1]), out)).toBe(false);
+    expect(recomputeAreaWeightedNormalsInto(positions, new Uint32Array([0, 1, 9]), out)).toBe(false);
+    expect(recomputeAreaWeightedNormalsInto(positions, indicesU32, new Float32Array(3))).toBe(false);
+    expect(recomputeAreaWeightedNormalsInto(new Float32Array(0), new Uint32Array(0), new Float32Array(0))).toBe(true);
+
+    // PBD 의상 메쉬 정점 법선도 WASM64 제자리 경로와 JS 폴백이 일치한다.
+    const garment = createClothGarmentMesh("skirt", { cols: 12, rows: 8 });
+    resetScene3dWasmKernelCache(null);
+    const jsClothNormals = computeClothVertexNormals(garment.positions, garment.indices, garment.particleCount);
+    resetScene3dWasmKernelCache(kernel64);
+    const reusedClothBuf = new Float32Array(garment.particleCount * 3);
+    const wasmClothNormals = computeClothVertexNormals(garment.positions, garment.indices, garment.particleCount, reusedClothBuf);
+    expect(wasmClothNormals).toBe(reusedClothBuf);
+    for (let i = 0; i < jsClothNormals.length; i += 1) {
+      expect(wasmClothNormals[i]).toBeCloseTo(jsClothNormals[i]!, 5);
+    }
   });
 });

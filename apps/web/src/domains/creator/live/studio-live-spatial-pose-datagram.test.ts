@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   decodeStudioSpatialPoseDatagram,
   encodeStudioSpatialPoseDatagram,
+  getStudioSpatialPoseKindCode,
   isStudioSpatialPoseDatagram,
+  packVrmJointPoseScalarParam,
   SpatialPoseSequenceWindow,
   STUDIO_SPATIAL_POSE_DATAGRAM_BYTES,
   STUDIO_SPATIAL_POSE_MAX_TRACKED_ACTORS,
+  unpackVrmJointPoseScalarParam,
   type StudioSpatialPoseDatagram,
   type StudioSpatialPoseKind,
   type StudioSpatialPoseQuaternion,
@@ -59,6 +62,7 @@ describe("36바이트 TSSP 바이너리 공간 포즈 데이터그램 코덱", (
       "camera-orbit",
       "gizmo-transform",
       "light-rig",
+      "vrm-joint-pose",
     ];
     for (const [index, kind] of kinds.entries()) {
       const input: StudioSpatialPoseDatagram = {
@@ -261,6 +265,45 @@ describe("36바이트 TSSP 바이너리 공간 포즈 데이터그램 코덱", (
     expect(() =>
       encodeStudioSpatialPoseDatagram({ ...base, actorId: -1 }),
     ).toThrow(RangeError);
+  });
+
+  it("vrm-joint-pose(kind=3)와 10비트 아바타 태그·6비트 휴머노이드 본 인덱스 패킹/언패킹이 정확히 왕복한다", () => {
+    expect(getStudioSpatialPoseKindCode("vrm-joint-pose")).toBe(3);
+    expect(packVrmJointPoseScalarParam(0, 0)).toBe(0);
+    expect(packVrmJointPoseScalarParam(1023, 63)).toBe(0xffff);
+    expect(unpackVrmJointPoseScalarParam(0xffff)).toEqual({
+      avatarTag: 1023,
+      humanoidBoneIndex: 63,
+    });
+    // 범위 초과 비트는 10비트(0x3ff) / 6비트(0x3f)로 마스킹되고 비유한 값은 0으로 안전 처리된다.
+    expect(packVrmJointPoseScalarParam(0x1405, 0xc9)).toBe(
+      ((0x405 & 0x3ff) << 6) | (0xc9 & 0x3f),
+    );
+    expect(unpackVrmJointPoseScalarParam(packVrmJointPoseScalarParam(517, 42))).toEqual({
+      avatarTag: 517,
+      humanoidBoneIndex: 42,
+    });
+    expect(packVrmJointPoseScalarParam(Number.NaN, Number.POSITIVE_INFINITY)).toBe(0);
+
+    const scalarParam = packVrmJointPoseScalarParam(777, 19);
+    const wire = encodeStudioSpatialPoseDatagram({
+      kind: "vrm-joint-pose",
+      actorId: 0x0bad_f00d,
+      sequence: 42,
+      position: { x: 0.125, y: 1.45, z: -0.25 },
+      quaternion: { x: 0.15, y: -0.35, z: 0.25, w: Math.sqrt(1 - 0.15 ** 2 - 0.35 ** 2 - 0.25 ** 2) },
+      scalarParam,
+    });
+    expect(wire.byteLength).toBe(STUDIO_SPATIAL_POSE_DATAGRAM_BYTES);
+    expect(wire[4]).toBe(3);
+
+    const decoded = decodeStudioSpatialPoseDatagram(wire);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.kind).toBe("vrm-joint-pose");
+    expect(unpackVrmJointPoseScalarParam(decoded!.scalarParam)).toEqual({
+      avatarTag: 777,
+      humanoidBoneIndex: 19,
+    });
   });
 });
 

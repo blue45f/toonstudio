@@ -17,13 +17,13 @@ use super::types::{
     COMMUNITY_CAFE_KINDS, MAX_OWNED_COMMUNITIES,
 };
 use super::{
-    clean_inline, conflict_msg, enforce_community_rate_limit, no_store_json,
+    clean_inline, conflict_msg, enforce_community_rate_limit, has_auth_headers, no_store_json,
     parse_body_object_lenient, parse_bool_query, parse_limit_default, private_vary_json,
     require_user_401, snapshot_blocked_users, viewer_id_from_ctx, RateLimitRule,
-    PUBLIC_BOARDS_CACHE_CONTROL, PUBLIC_BOARDS_VARY,
+    PRIVATE_NO_STORE_CACHE_CONTROL, PUBLIC_BOARDS_CACHE_CONTROL, PUBLIC_BOARDS_VARY,
 };
 use crate::crypto::{format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::routes::domain_store::run_ledger;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
@@ -216,7 +216,29 @@ pub(super) fn handle_list_cafes(
             }
         }))
     })?;
-    Ok(no_store_json(200, &body))
+    let mine_param_truthy = mine_only
+        || req.query.iter().any(|(k, vals)| {
+            k.eq_ignore_ascii_case("mine")
+                && vals.iter().any(|v| {
+                    let lower = v.trim().to_ascii_lowercase();
+                    !lower.is_empty() && lower != "0" && lower != "false"
+                })
+        });
+    let mut res = HttpResponse::json(200, &body);
+    if matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && ctx.auth_user.is_none()
+        && !has_auth_headers(req)
+        && !mine_param_truthy
+    {
+        res.set_header(
+            "Cache-Control",
+            "public, max-age=30, s-maxage=120, stale-while-revalidate=300, stale-if-error=86400",
+        );
+    } else {
+        res.set_header("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
+    }
+    res.set_header("Vary", PUBLIC_BOARDS_VARY);
+    Ok(res)
 }
 
 pub(super) fn handle_create_cafe(

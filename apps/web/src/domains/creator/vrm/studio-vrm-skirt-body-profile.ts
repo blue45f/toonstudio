@@ -42,6 +42,73 @@ const MAX_SKELETON_MAPS_PER_GEOMETRY = 8;
 const MAX_MORPH_COMPONENT_READS = 1_440_000;
 let nextDependencyRevision = 1;
 
+interface MeshFastDependencyEntry {
+  geometry: THREE.BufferGeometry;
+  skeleton: THREE.Skeleton;
+  boneRefs: THREE.Object3D[];
+  boneIndices: Int32Array;
+  boneCount: number;
+  cache: ShapeDependencyCache | null;
+}
+
+const meshFastDependencyCache = new WeakMap<THREE.SkinnedMesh, MeshFastDependencyEntry>();
+const stableObjectIds = new WeakMap<object, number>();
+let nextStableObjectId = 1;
+
+function getStableObjectId(obj: object): number {
+  let id = stableObjectIds.get(obj);
+  if (id === undefined) {
+    id = nextStableObjectId++;
+    stableObjectIds.set(obj, id);
+  }
+  return id;
+}
+
+function attributeMatchesStamp(
+  attribute: SurfaceAttribute | undefined,
+  stamp: readonly unknown[],
+  offset: number,
+): boolean {
+  if (!attribute) return stamp[offset] === null;
+  const storage = "data" in attribute ? attribute.data : attribute;
+  const attrOffset = "offset" in attribute ? attribute.offset : 0;
+  const stride = "stride" in storage ? storage.stride : attribute.itemSize;
+  return (
+    stamp[offset] === attribute
+    && stamp[offset + 1] === storage.array
+    && stamp[offset + 2] === storage.version
+    && stamp[offset + 3] === attribute.count
+    && stamp[offset + 4] === attribute.itemSize
+    && stamp[offset + 5] === attribute.normalized
+    && stamp[offset + 6] === attrOffset
+    && stamp[offset + 7] === stride
+  );
+}
+
+function stampMatchesGeometry(
+  cached: ShapeDependencyCache,
+  geometry: THREE.BufferGeometry,
+  position: SurfaceAttribute,
+  indices: SurfaceAttribute,
+  weights: SurfaceAttribute,
+): boolean {
+  const morphs = geometry.morphAttributes.position;
+  const morphCount = morphs ? morphs.length : 0;
+  const expectedLength = 1 + 8 * (3 + morphCount);
+  const stamp = cached.stamp;
+  if (stamp.length !== expectedLength) return false;
+  if (stamp[0] !== geometry.morphTargetsRelative) return false;
+  if (!attributeMatchesStamp(position, stamp, 1)) return false;
+  if (!attributeMatchesStamp(indices, stamp, 9)) return false;
+  if (!attributeMatchesStamp(weights, stamp, 17)) return false;
+  if (morphs) {
+    for (let i = 0; i < morphCount; i += 1) {
+      if (!attributeMatchesStamp(morphs[i], stamp, 25 + i * 8)) return false;
+    }
+  }
+  return true;
+}
+
 function attributeStamp(attribute: SurfaceAttribute | undefined): readonly unknown[] {
   if (!attribute) return [null];
   const storage = "data" in attribute ? attribute.data : attribute;
@@ -58,15 +125,61 @@ function shapeDependencies(mesh: THREE.SkinnedMesh, bones: readonly THREE.Object
   if (!position || position.itemSize < 3 || !indices || !weights
     || indices.itemSize < 4 || weights.itemSize < 4
     || indices.count < position.count || weights.count < position.count) return null;
-  const boneIndices = bones.map((bone) => mesh.skeleton.bones.indexOf(bone as THREE.Bone)).filter((index) => index >= 0);
-  if (boneIndices.length === 0) return null;
+
+  // 무할당 고속 캐시 히트 검사: 스켈레톤·지오메트리·버전·본 매핑이 동일하면 즉시 반환한다.
+  const skeleton = mesh.skeleton;
+  const skeletonBones = skeleton.bones;
+  const fast = meshFastDependencyCache.get(mesh);
+  if (
+    fast
+    && fast.geometry === geometry
+    && fast.skeleton === skeleton
+    && fast.boneCount === bones.length
+  ) {
+    let bonesMatch = true;
+    for (let i = 0; i < bones.length; i += 1) {
+      const bone = bones[i]!;
+      if (fast.boneRefs[i] !== bone || skeletonBones.indexOf(bone as THREE.Bone) !== fast.boneIndices[i]) {
+        bonesMatch = false;
+        break;
+      }
+    }
+    if (bonesMatch) {
+      if (fast.cache === null) return null;
+      if (stampMatchesGeometry(fast.cache, geometry, position, indices, weights)) {
+        return fast.cache;
+      }
+    }
+  }
+
+  const boneIndices = bones.map((bone) => skeletonBones.indexOf(bone as THREE.Bone)).filter((index) => index >= 0);
+  const saveFast = (cache: ShapeDependencyCache | null): ShapeDependencyCache | null => {
+    const resolved = new Int32Array(bones.length);
+    const refs = new Array<THREE.Object3D>(bones.length);
+    for (let i = 0; i < bones.length; i += 1) {
+      refs[i] = bones[i]!;
+      resolved[i] = skeletonBones.indexOf(bones[i] as THREE.Bone);
+    }
+    meshFastDependencyCache.set(mesh, {
+      geometry,
+      skeleton,
+      boneRefs: refs,
+      boneIndices: resolved,
+      boneCount: bones.length,
+      cache,
+    });
+    return cache;
+  };
+  if (boneIndices.length === 0) return saveFast(null);
   const key = [...new Set(boneIndices)].sort((a, b) => a - b).join(",");
+  let entries = dependencyCache.get(geometry);
+  const cached = entries?.get(key);
+  if (cached && stampMatchesGeometry(cached, geometry, position, indices, weights)) {
+    return saveFast(cached);
+  }
   const morphs = geometry.morphAttributes.position ?? [];
   const stamp = [geometry.morphTargetsRelative, ...attributeStamp(position), ...attributeStamp(indices),
     ...attributeStamp(weights), ...morphs.flatMap(attributeStamp)];
-  let entries = dependencyCache.get(geometry);
-  const cached = entries?.get(key);
-  if (cached && cached.stamp.length === stamp.length && cached.stamp.every((value, index) => Object.is(value, stamp[index]))) return cached;
 
   const wanted = new Set(boneIndices);
   const eligible: number[] = [];
@@ -105,7 +218,118 @@ function shapeDependencies(mesh: THREE.SkinnedMesh, bones: readonly THREE.Object
   if (!entries) { entries = new Map(); dependencyCache.set(geometry, entries); }
   if (!entries.has(key) && entries.size >= MAX_SKELETON_MAPS_PER_GEOMETRY) entries.delete(entries.keys().next().value!);
   entries.set(key, result);
-  return result;
+  return saveFast(result);
+}
+
+/** `useFrame` 핫루프에서 힙 할당 0건으로 하체 메시 상태 해시를 계산하는 재사용 스크래치. */
+export interface StudioVrmSkirtBodyProfileHashScratch {
+  readonly stack: THREE.Object3D[];
+  readonly f64: Float64Array;
+  readonly u32: Uint32Array;
+  hashLo: number;
+  hashHi: number;
+  meshCount: number;
+}
+
+export function createStudioVrmSkirtBodyProfileHashScratch(): StudioVrmSkirtBodyProfileHashScratch {
+  const f64 = new Float64Array(1);
+  return {
+    stack: [],
+    f64,
+    u32: new Uint32Array(f64.buffer),
+    hashLo: 0,
+    hashHi: 0,
+    meshCount: 0,
+  };
+}
+
+/**
+ * `readStudioVrmSkirtBodyProfileSignature`와 동일한 의존성 규칙을 따르면서
+ * `JSON.stringify`·배열·클로저 할당 없이 64비트(2×u32) 해시를 `scratch`에 기록한다.
+ */
+export function readStudioVrmSkirtBodyProfileHash(
+  scene: THREE.Object3D,
+  measurementBones: readonly THREE.Object3D[],
+  scratch: StudioVrmSkirtBodyProfileHashScratch,
+): void {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  let meshCount = 0;
+  const f64 = scratch.f64;
+  const u32 = scratch.u32;
+  const stack = scratch.stack;
+  stack.length = 0;
+
+  const mix = (word: number): void => {
+    const w = word | 0;
+    h1 = Math.imul(h1 ^ w, 0x01000193);
+    h2 = Math.imul((h2 ^ Math.imul(w, 0x85ebca6b)) + 0x7f4a7c15, 0xc2b2ae35);
+  };
+
+  try {
+    if (scene.visible) {
+      stack.push(scene);
+      while (stack.length > 0) {
+        const object = stack.pop()!;
+        const children = object.children;
+        for (let i = children.length - 1; i >= 0; i -= 1) {
+          const child = children[i]!;
+          if (child.visible) stack.push(child);
+        }
+        const mesh = object as THREE.SkinnedMesh;
+        if (!mesh.isSkinnedMesh || !mesh.skeleton || isStudioAuthoredAttachment(mesh)) continue;
+        const dependencies = shapeDependencies(mesh, measurementBones);
+        if (!dependencies || dependencies.eligibleCount === 0) continue;
+
+        meshCount += 1;
+        mix(getStableObjectId(mesh));
+        mix(getStableObjectId(mesh.geometry));
+        mix(dependencies.revision);
+
+        const skeletonBones = mesh.skeleton.bones;
+        for (let i = 0; i < measurementBones.length; i += 1) {
+          const bone = measurementBones[i]!;
+          mix(getStableObjectId(bone));
+          mix(skeletonBones.indexOf(bone as THREE.Bone));
+        }
+
+        const influences = mesh.morphTargetInfluences;
+        const morphIndices = dependencies.morphIndices;
+        mix(morphIndices.length);
+        for (let i = 0; i < morphIndices.length; i += 1) {
+          const idx = morphIndices[i]!;
+          const raw = influences ? (influences[idx] ?? 0) : 0;
+          mix(idx);
+          if (Number.isFinite(raw)) {
+            f64[0] = raw === 0 ? 0 : raw;
+            mix(u32[0]!);
+            mix(u32[1]!);
+          } else {
+            mix(0x7ff0_0000);
+            mix(Number.isNaN(raw) ? 1 : raw > 0 ? 2 : 3);
+          }
+        }
+
+        const positionMorphs = mesh.geometry.morphAttributes.position;
+        if (positionMorphs && influences) {
+          for (let index = 0; index < positionMorphs.length; index += 1) {
+            const influence = influences[index] ?? 0;
+            if (!Number.isFinite(influence)) {
+              mix(0x55aa_0000 ^ index);
+              mix(Number.isNaN(influence) ? 1 : influence > 0 ? 2 : 3);
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    stack.length = 0;
+  }
+
+  mix(meshCount);
+  scratch.hashLo = h1 >>> 0;
+  scratch.hashHi = h2 >>> 0;
+  scratch.meshCount = meshCount;
 }
 
 /**

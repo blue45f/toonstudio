@@ -140,7 +140,7 @@ pub(in crate::routes) fn handle(
             .map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, ["plaza", "messages"]) => {
-            rbac_and_plaza::handle_list_plaza_messages(state, ledger, req).map(Some)
+            rbac_and_plaza::handle_list_plaza_messages(state, ledger, req, ctx).map(Some)
         }
         (HttpMethod::Post, ["plaza", "messages"]) => {
             rbac_and_plaza::handle_post_plaza_message(state, ledger, runtime, req, ctx).map(Some)
@@ -152,7 +152,7 @@ pub(in crate::routes) fn handle(
             rbac_and_plaza::handle_upsert_plaza_presence(state, ledger, runtime, req, ctx).map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, ["plaza", "emotes"]) => {
-            plaza_cafes::handle_list_plaza_emotes(state, ledger).map(Some)
+            plaza_cafes::handle_list_plaza_emotes(state, ledger, req, ctx).map(Some)
         }
         (HttpMethod::Post, ["plaza", "emotes"]) => {
             plaza_cafes::handle_trigger_plaza_emote(state, ledger, runtime, req, ctx).map(Some)
@@ -160,7 +160,7 @@ pub(in crate::routes) fn handle(
 
         // 4. 스튜디오 카페
         (HttpMethod::Get | HttpMethod::Head, ["cafes", "posts"]) => {
-            plaza_cafes::handle_list_cafe_posts(state, ledger, req).map(Some)
+            plaza_cafes::handle_list_cafe_posts(state, ledger, req, ctx).map(Some)
         }
         (HttpMethod::Post, ["cafes", _, "posts"]) => plaza_cafes::handle_create_cafe_post(
             state,

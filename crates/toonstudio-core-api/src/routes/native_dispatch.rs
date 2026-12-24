@@ -2,15 +2,16 @@
 
 use super::{
     admin_boards, admin_console, admin_production_changes, admin_workspace, auth, auth_extended,
-    business_inquiry, catalog, catalog_cover, collab_hiring, community, community_participation,
+    business_inquiry, catalog, catalog_cover, catalog_kmas_book, collab_hiring, community,
+    community_participation,
     corporate_b2b, creator_analytics, creator_ecosystem, creator_intelligence, creator_marketplace,
     creator_resources, creator_studio, creator_support, customer_support, education, feedback,
     fortune, health, incidents, integration_platform, ip_governance, learning, legal, me,
     membership_operations, membership_wallet, messaging, oauth_unlink_webhooks, operation_policy,
     personal_cloud, production_collaboration, promotion, research, settlement, shared_rate_limit,
     space_access,
-    space_booking, space_decoration, strangler_proxy, studio_ai, studio_ecosystem, studio_music,
-    studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
+    space_booking, space_decoration, strangler_proxy, studio_ai, studio_ai_extended,
+    studio_ecosystem, studio_music, studio_project_graph, studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
     studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -95,6 +96,11 @@ fn will_definitely_handle_natively_in_mixed_mode(
     if req.method == HttpMethod::Get && req.path == "/api/kmas/references" {
         return true;
     }
+    if matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && req.normalized_lower_path.trim_end_matches('/') == "/api/kmas/book-webtoons"
+    {
+        return true;
+    }
     if catalog_cover::will_handle_natively(req, &state.config) {
         return true;
     }
@@ -127,6 +133,9 @@ fn will_definitely_handle_natively_in_mixed_mode(
                 | "/api/studio-ecosystem/rbac/roles"
         )
     {
+        return true;
+    }
+    if !rust_db_auth && studio_ai_extended::matches_public_stateless_route(req) {
         return true;
     }
     if rust_db_auth {
@@ -163,7 +172,10 @@ fn will_definitely_handle_natively_in_mixed_mode(
             || community::matches_path(path)
             || creator_marketplace::matches_path(path)
             || admin_console::matches_path(path)
-            || production_collaboration::matches_path(path);
+            || production_collaboration::matches_path(path)
+            || req.normalized_lower_path.trim_end_matches('/') == "/api/kmas/merge-on-access"
+            || studio_ai_extended::matches_standalone_path(path)
+            || studio_project_graph::matches_path(path);
     }
     false
 }
@@ -280,6 +292,9 @@ fn route_native_request(
         if let Some(res) = studio_ecosystem::handle_public_stateless_catalog(req) {
             return Ok(Some(res));
         }
+        if let Some(res) = studio_ai_extended::handle_public_stateless(req) {
+            return Ok(Some(res));
+        }
     }
     let path = req.normalized_lower_path.as_str();
     let in_domain = |root: &str| matches_domain(path, root);
@@ -312,6 +327,9 @@ fn route_native_request(
             rust_db_authoritative: rust_db_auth,
         },
     )? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = catalog_kmas_book::handle_book_webtoons(req, ctx, outbound)? {
         return Ok(Some(res));
     }
     if let Some(res) = learning::handle(req, &state.learning, outbound)? {
@@ -501,6 +519,13 @@ fn route_native_request(
                 return Ok(Some(res));
             }
         }
+        if studio_project_graph::matches_path(path) {
+            if let Some(res) =
+                studio_project_graph::handle(state, &state.studio_project_graph, req, ctx, peer)?
+            {
+                return Ok(Some(res));
+            }
+        }
         if let Some(res) = studio_projects::handle(req, ctx, db)? {
             return Ok(Some(res));
         }
@@ -591,6 +616,16 @@ fn route_native_request(
         }
         if admin_console::matches_path(path) {
             if let Some(res) = admin_console::handle(state, &state.admin_console, req, ctx)? {
+                return Ok(Some(res));
+            }
+        }
+        if let Some(res) = catalog_kmas_book::handle_merge_on_access(req, ctx, state)? {
+            return Ok(Some(res));
+        }
+        if studio_ai_extended::matches_standalone_path(path) {
+            if let Some(res) =
+                studio_ai_extended::handle(state, &state.studio_ai_ledger, req, ctx)?
+            {
                 return Ok(Some(res));
             }
         }

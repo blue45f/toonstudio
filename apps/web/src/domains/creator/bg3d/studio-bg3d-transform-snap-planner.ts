@@ -6,6 +6,31 @@
  * translation plan. It never mutates a Three.js object, scene graph, history, or caller-owned data.
  */
 
+import {
+  STUDIO_BG3D_TRANSFORM_SNAP_MAX_WORLD_COORDINATE,
+  canonicalSnapNumber as canonicalNumber,
+  constrainSnapDelta as constrainDelta,
+  finiteSnapInRange as finiteInRange,
+  fromSnapBasisCoordinates as fromBasisCoordinates,
+  nonNegativeSafeSnapInteger as nonNegativeSafeInteger,
+  readSnapConstraint as readConstraint,
+  readSnapOrientation as readOrientation,
+  readSnapSurfaceNormal as readSurfaceNormal,
+  readSnapVec3 as readVec3,
+  snapAdd as add,
+  snapConstraintMask as constraintMask,
+  snapDistanceSquared as distanceSquared,
+  snapSubtract as subtract,
+  snapTuple as tuple,
+  snapWithinWorldBounds as withinWorldBounds,
+  toSnapBasisCoordinates as toBasisCoordinates,
+  type CanonicalSnapBasis as CanonicalBasis,
+  type SnapAxisMask as AxisMask,
+  type SnapMutableVec3 as MutableVec3,
+} from "./studio-bg3d-transform-snap-geometry";
+
+export { STUDIO_BG3D_TRANSFORM_SNAP_MAX_WORLD_COORDINATE };
+
 export type StudioBg3dTransformSnapVec3 = readonly [number, number, number];
 export type StudioBg3dTransformSnapAxis = "x" | "y" | "z";
 export type StudioBg3dTransformSnapKind = "increment" | "vertex" | "surface";
@@ -139,7 +164,6 @@ export type StudioBg3dTransformSnapResult =
   | StudioBg3dTransformSnapSuccess
   | StudioBg3dTransformSnapFailure;
 
-export const STUDIO_BG3D_TRANSFORM_SNAP_MAX_WORLD_COORDINATE = 10_000;
 export const STUDIO_BG3D_TRANSFORM_SNAP_HARD_MAX_CANDIDATES = 16_384;
 export const STUDIO_BG3D_TRANSFORM_SNAP_HARD_MAX_EVALUATIONS = 16_385;
 export const DEFAULT_STUDIO_BG3D_TRANSFORM_SNAP_BUDGETS: StudioBg3dTransformSnapBudgets =
@@ -153,19 +177,7 @@ const MAX_GEOMETRY_ACTIVATION_RADIUS_PX = 512;
 const MAX_SCREEN_DISTANCE_PX = 1_000_000;
 const MIN_INCREMENT_STEP = 1e-6;
 const MAX_INCREMENT_STEP = STUDIO_BG3D_TRANSFORM_SNAP_MAX_WORLD_COORDINATE * 2;
-const BASIS_LENGTH_TOLERANCE = 1e-4;
-const BASIS_ORTHOGONAL_TOLERANCE = 1e-4;
-const BASIS_HANDEDNESS_TOLERANCE = 2e-4;
 const CANDIDATE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:~-]{0,159}$/u;
-
-type MutableVec3 = [number, number, number];
-type AxisMask = readonly [boolean, boolean, boolean];
-
-interface CanonicalBasis {
-  readonly x: StudioBg3dTransformSnapVec3;
-  readonly y: StudioBg3dTransformSnapVec3;
-  readonly z: StudioBg3dTransformSnapVec3;
-}
 
 interface CanonicalCandidate {
   readonly kind: "vertex" | "surface";
@@ -186,223 +198,6 @@ interface RankedGeometryCandidate {
 
 function failure(reason: StudioBg3dTransformSnapFailureReason): StudioBg3dTransformSnapFailure {
   return Object.freeze({ ok: false, reason });
-}
-
-function canonicalNumber(value: number): number {
-  return Object.is(value, -0) ? 0 : value;
-}
-
-function finiteInRange(value: unknown, minimum: number, maximum: number): value is number {
-  return typeof value === "number" &&
-    Number.isFinite(value) &&
-    value >= minimum &&
-    value <= maximum;
-}
-
-function nonNegativeSafeInteger(value: unknown, maximum: number): value is number {
-  return Number.isSafeInteger(value) && finiteInRange(value, 0, maximum);
-}
-
-function readVec3(
-  value: unknown,
-  maximumAbsoluteComponent = STUDIO_BG3D_TRANSFORM_SNAP_MAX_WORLD_COORDINATE,
-): StudioBg3dTransformSnapVec3 | null {
-  if (
-    !Array.isArray(value) ||
-    value.length !== 3 ||
-    !value.every((component) => (
-      finiteInRange(component, -maximumAbsoluteComponent, maximumAbsoluteComponent)
-    ))
-  ) return null;
-  return Object.freeze([
-    canonicalNumber(value[0]),
-    canonicalNumber(value[1]),
-    canonicalNumber(value[2]),
-  ] as const);
-}
-
-function tuple(value: MutableVec3): StudioBg3dTransformSnapVec3 {
-  return Object.freeze([
-    canonicalNumber(value[0]),
-    canonicalNumber(value[1]),
-    canonicalNumber(value[2]),
-  ] as const);
-}
-
-function add(left: StudioBg3dTransformSnapVec3, right: StudioBg3dTransformSnapVec3): MutableVec3 {
-  return [left[0] + right[0], left[1] + right[1], left[2] + right[2]];
-}
-
-function subtract(
-  left: StudioBg3dTransformSnapVec3,
-  right: StudioBg3dTransformSnapVec3,
-): MutableVec3 {
-  return [left[0] - right[0], left[1] - right[1], left[2] - right[2]];
-}
-
-function multiply(value: StudioBg3dTransformSnapVec3, scalar: number): MutableVec3 {
-  return [value[0] * scalar, value[1] * scalar, value[2] * scalar];
-}
-
-function dot(left: StudioBg3dTransformSnapVec3, right: StudioBg3dTransformSnapVec3): number {
-  return left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
-}
-
-function cross(
-  left: StudioBg3dTransformSnapVec3,
-  right: StudioBg3dTransformSnapVec3,
-): MutableVec3 {
-  return [
-    left[1] * right[2] - left[2] * right[1],
-    left[2] * right[0] - left[0] * right[2],
-    left[0] * right[1] - left[1] * right[0],
-  ];
-}
-
-function length(value: StudioBg3dTransformSnapVec3): number {
-  return Math.hypot(value[0], value[1], value[2]);
-}
-
-function distanceSquared(
-  left: StudioBg3dTransformSnapVec3,
-  right: StudioBg3dTransformSnapVec3,
-): number {
-  const delta = subtract(left, right);
-  return dot(delta, delta);
-}
-
-function normalizeUnitVector(value: unknown): StudioBg3dTransformSnapVec3 | null {
-  const vector = readVec3(value, 1_000_000);
-  if (!vector) return null;
-  const vectorLength = length(vector);
-  if (
-    !Number.isFinite(vectorLength) ||
-    Math.abs(vectorLength - 1) > BASIS_LENGTH_TOLERANCE
-  ) return null;
-  return tuple([
-    vector[0] / vectorLength,
-    vector[1] / vectorLength,
-    vector[2] / vectorLength,
-  ]);
-}
-
-function readSurfaceNormal(value: unknown): StudioBg3dTransformSnapVec3 | null {
-  const vector = readVec3(value, 1_000_000);
-  if (!vector) return null;
-  const vectorLength = length(vector);
-  if (!Number.isFinite(vectorLength) || vectorLength < 1e-8) return null;
-  return tuple([
-    vector[0] / vectorLength,
-    vector[1] / vectorLength,
-    vector[2] / vectorLength,
-  ]);
-}
-
-const GLOBAL_BASIS: CanonicalBasis = Object.freeze({
-  x: Object.freeze([1, 0, 0] as const),
-  y: Object.freeze([0, 1, 0] as const),
-  z: Object.freeze([0, 0, 1] as const),
-});
-
-function readOrientation(value: unknown): {
-  readonly space: "global" | "local";
-  readonly basis: CanonicalBasis;
-} | null {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  const candidate = value as Partial<StudioBg3dTransformOrientation>;
-  if (candidate.space === "global") {
-    return Object.freeze({ space: "global" as const, basis: GLOBAL_BASIS });
-  }
-  if (candidate.space !== "local" || !("axes" in candidate)) return null;
-  const axes = candidate.axes;
-  if (typeof axes !== "object" || axes === null || Array.isArray(axes)) return null;
-  const x = normalizeUnitVector(axes.x);
-  const y = normalizeUnitVector(axes.y);
-  const z = normalizeUnitVector(axes.z);
-  if (!x || !y || !z) return null;
-  if (
-    Math.abs(dot(x, y)) > BASIS_ORTHOGONAL_TOLERANCE ||
-    Math.abs(dot(x, z)) > BASIS_ORTHOGONAL_TOLERANCE ||
-    Math.abs(dot(y, z)) > BASIS_ORTHOGONAL_TOLERANCE
-  ) return null;
-  const handedness = dot(cross(x, y), z);
-  if (
-    !Number.isFinite(handedness) ||
-    Math.abs(handedness - 1) > BASIS_HANDEDNESS_TOLERANCE
-  ) return null;
-  return Object.freeze({
-    space: "local" as const,
-    basis: Object.freeze({ x, y, z }),
-  });
-}
-
-function readConstraint(value: unknown): StudioBg3dTransformConstraint | null {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  const candidate = value as Partial<StudioBg3dTransformConstraint>;
-  if (candidate.kind === "free") return Object.freeze({ kind: "free" as const });
-  if (
-    candidate.kind === "axis" &&
-    (candidate.axis === "x" || candidate.axis === "y" || candidate.axis === "z")
-  ) {
-    return Object.freeze({ kind: "axis" as const, axis: candidate.axis });
-  }
-  if (
-    candidate.kind === "plane" &&
-    (
-      candidate.excludedAxis === "x" ||
-      candidate.excludedAxis === "y" ||
-      candidate.excludedAxis === "z"
-    )
-  ) {
-    return Object.freeze({
-      kind: "plane" as const,
-      excludedAxis: candidate.excludedAxis,
-    });
-  }
-  return null;
-}
-
-function constraintMask(constraint: StudioBg3dTransformConstraint): AxisMask {
-  if (constraint.kind === "free") return [true, true, true];
-  if (constraint.kind === "axis") {
-    return [
-      constraint.axis === "x",
-      constraint.axis === "y",
-      constraint.axis === "z",
-    ];
-  }
-  return [
-    constraint.excludedAxis !== "x",
-    constraint.excludedAxis !== "y",
-    constraint.excludedAxis !== "z",
-  ];
-}
-
-function toBasisCoordinates(
-  value: StudioBg3dTransformSnapVec3,
-  basis: CanonicalBasis,
-): MutableVec3 {
-  return [dot(value, basis.x), dot(value, basis.y), dot(value, basis.z)];
-}
-
-function fromBasisCoordinates(value: StudioBg3dTransformSnapVec3, basis: CanonicalBasis): MutableVec3 {
-  const x = multiply(basis.x, value[0]);
-  const y = multiply(basis.y, value[1]);
-  const z = multiply(basis.z, value[2]);
-  return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
-}
-
-function constrainDelta(
-  deltaWorld: StudioBg3dTransformSnapVec3,
-  basis: CanonicalBasis,
-  mask: AxisMask,
-): StudioBg3dTransformSnapVec3 {
-  const coordinates = toBasisCoordinates(deltaWorld, basis);
-  return tuple(fromBasisCoordinates([
-    mask[0] ? coordinates[0] : 0,
-    mask[1] ? coordinates[1] : 0,
-    mask[2] ? coordinates[2] : 0,
-  ], basis));
 }
 
 function readModes(value: unknown): ReadonlySet<StudioBg3dTransformSnapKind> | null {
@@ -517,16 +312,6 @@ function readCandidate(value: unknown): CanonicalCandidate | null {
     normalWorld,
     screenDistancePx: candidate.screenDistancePx,
   });
-}
-
-function withinWorldBounds(value: StudioBg3dTransformSnapVec3): boolean {
-  return value.every((component) => (
-    finiteInRange(
-      component,
-      -STUDIO_BG3D_TRANSFORM_SNAP_MAX_WORLD_COORDINATE,
-      STUDIO_BG3D_TRANSFORM_SNAP_MAX_WORLD_COORDINATE,
-    )
-  ));
 }
 
 function snapScalar(value: number, step: number): number {

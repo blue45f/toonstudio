@@ -1,6 +1,13 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import * as THREE from "three";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  loadScene3dWasmKernelFromBytes,
+  resetScene3dWasmKernelCache,
+  SCENE3D_WASM64_URL,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { FALLBACK_WARDROBE_METRICS } from "./studio-vrm-wardrobe";
 import { STUDIO_VRM_XPBD_SKIRT_BUDGETS } from "./studio-vrm-xpbd-skirt";
 import {
@@ -10,6 +17,10 @@ import {
 } from "./StudioVrmXpbdSkirtAttachment";
 
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+
+afterEach(() => {
+  resetScene3dWasmKernelCache(null);
+});
 
 function createRig(options: { missingFeet?: boolean } = {}) {
   const scene = new THREE.Group();
@@ -305,5 +316,46 @@ describe("Studio VRM XPBD skirt product attachment", () => {
     runtime.release();
     await Promise.resolve();
     expect(geometryDispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("reuses the cached pose signature across idle frames and writes SIMD128 normals in-place when WASM64 is loaded", async () => {
+    const { bones, runtime } = createRuntime("pleated");
+    const sig1 = runtime.readPoseSignature();
+    const sig2 = runtime.readPoseSignature();
+    expect(sig1).not.toBeNull();
+    expect(Object.is(sig1, sig2)).toBe(true);
+
+    bones.get("leftLowerLeg")!.position.x += 0.05;
+    const sig3 = runtime.readPoseSignature();
+    expect(sig3).not.toBe(sig1);
+    expect(Object.is(sig3, runtime.readPoseSignature())).toBe(true);
+
+    const wasmPath = path.join(
+      path.resolve(process.cwd()),
+      "apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm",
+    );
+    expect(existsSync(wasmPath)).toBe(true);
+    const raw = readFileSync(wasmPath);
+    const kernel64 = await loadScene3dWasmKernelFromBytes(
+      new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)),
+      { expectMemory64: true, resolvedUrl: SCENE3D_WASM64_URL, registerReady: false },
+    );
+    try {
+      resetScene3dWasmKernelCache(kernel64);
+      const normalAttr = runtime.surface.geometry.getAttribute("normal");
+      const originalArray = normalAttr.array;
+      const stepped = runtime.step(7, 0);
+      expect(stepped.ok).toBe(true);
+      expect(runtime.surface.geometry.getAttribute("normal").array).toBe(originalArray);
+      const normals = originalArray as Float32Array;
+      for (let i = 0; i < normals.length; i += 3) {
+        const len = Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!);
+        expect(len).toBeCloseTo(1, 4);
+      }
+    } finally {
+      resetScene3dWasmKernelCache(null);
+      kernel64.dispose();
+      runtime.release();
+    }
   });
 });

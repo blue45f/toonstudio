@@ -9,8 +9,14 @@
 import {
   getReadyScene3dWasmKernel,
   preloadScene3dWasmKernel,
+  type Scene3dWasmKernel,
   type Scene3dWeldVerticesResult,
 } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
+import {
+  createScene3dPersistentArena,
+  type Scene3dArenaSlot,
+  type Scene3dPersistentArena,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-persistent-arena";
 
 export type EditableMeshFastNormalsBackend = "wasm64" | "wasm32" | "ts-fallback";
 
@@ -169,6 +175,89 @@ export function recomputeAreaWeightedNormalsFast(
   indices: Uint32Array,
 ): Float32Array {
   return recomputeAreaWeightedNormalsWithBackend(positions, indices).normals;
+}
+
+interface NormalsIntoArenaEntry {
+  readonly arena: Scene3dPersistentArena;
+  readonly positions: Scene3dArenaSlot<Float32Array>;
+  readonly indices: Scene3dArenaSlot<Uint32Array>;
+  readonly outNormals: Scene3dArenaSlot<Float32Array>;
+}
+
+const normalsIntoArenaCache = new WeakMap<Scene3dWasmKernel, NormalsIntoArenaEntry>();
+
+function acquireNormalsIntoArena(
+  kernel: Scene3dWasmKernel,
+  posLen: number,
+  idxLen: number,
+): NormalsIntoArenaEntry | null {
+  const existing = normalsIntoArenaCache.get(kernel);
+  if (existing && !existing.arena.getStats().disposed) {
+    // 모든 슬롯 확장을 getView() 이전에 완료해 memory.grow detach를 방지한다.
+    if (posLen > existing.positions.length) existing.positions.resize(posLen);
+    if (idxLen > existing.indices.length) existing.indices.resize(idxLen);
+    if (posLen > existing.outNormals.length) existing.outNormals.resize(posLen);
+    return existing;
+  }
+  const arena = createScene3dPersistentArena(kernel);
+  if (!arena) return null;
+  const entry: NormalsIntoArenaEntry = {
+    arena,
+    positions: arena.allocF32("normals_in_pos", Math.max(3, posLen), 16),
+    indices: arena.allocU32("normals_in_idx", Math.max(3, idxLen), 16),
+    outNormals: arena.allocF32("normals_out", Math.max(3, posLen), 16),
+  };
+  normalsIntoArenaCache.set(kernel, entry);
+  kernel.getRawAccess().onDispose(() => {
+    normalsIntoArenaCache.delete(kernel);
+    entry.arena.dispose();
+  });
+  return entry;
+}
+
+/**
+ * 준비된 WASM SIMD128 커널(`wasm_scene3d_recompute_area_weighted_normals_f32`)로
+ * 호출자 소유의 `outNormals` 버퍼에 면적 가중 정점 법선을 무할당 제자리 기록한다.
+ * 커널 미초기화·해제·입력 규격 불일치 시 예외 없이 `false`를 반환한다.
+ */
+export function recomputeAreaWeightedNormalsInto(
+  positions: Float32Array,
+  indices: Uint32Array | Uint16Array,
+  outNormals: Float32Array,
+  kernelOverride?: Scene3dWasmKernel | null,
+): boolean {
+  const kernel = kernelOverride !== undefined ? kernelOverride : getReadyScene3dWasmKernel();
+  if (!kernel) return false;
+  const posLen = positions.length;
+  const idxLen = indices.length;
+  if (posLen % 3 !== 0 || idxLen % 3 !== 0 || outNormals.length < posLen) {
+    return false;
+  }
+  if (posLen === 0) return idxLen === 0;
+  if (kernel.getRawAccess().isDisposed()) return false;
+
+  try {
+    const entry = acquireNormalsIntoArena(kernel, posLen, idxLen);
+    if (!entry) return false;
+    entry.positions.getView().set(positions);
+    if (idxLen > 0) entry.indices.getView().set(indices);
+    entry.arena.runRecomputeNormalsInPlace(
+      entry.positions,
+      entry.indices,
+      entry.outNormals,
+      posLen / 3,
+      idxLen,
+    );
+    const outView = entry.outNormals.getView();
+    if (outView.length === posLen) {
+      outNormals.set(outView);
+    } else {
+      for (let i = 0; i < posLen; i += 1) outNormals[i] = outView[i]!;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

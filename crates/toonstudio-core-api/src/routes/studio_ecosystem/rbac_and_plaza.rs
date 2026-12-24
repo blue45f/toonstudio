@@ -5,6 +5,7 @@ use std::sync::Mutex;
 
 use serde_json::{json, Map, Value};
 
+use super::plaza_cafes::public_read_short_json;
 use super::rbac_catalog::{
     can_assign_target_role, evaluate_security_permission, roles_catalog_json, ALL_PERMISSIONS,
     ROLE_IDS,
@@ -379,6 +380,7 @@ pub(super) fn handle_list_plaza_messages(
     state: &CoreState,
     ledger: &Mutex<StudioEcosystemLedger>,
     req: &HttpRequest,
+    ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let party_filter = match req.query_first("partyId") {
         None => None,
@@ -399,7 +401,7 @@ pub(super) fn handle_list_plaza_messages(
         };
         Ok(json!({ "items": items }))
     })?;
-    Ok(no_store_json(200, &val))
+    Ok(public_read_short_json(req, ctx, &val))
 }
 
 pub(super) fn handle_post_plaza_message(

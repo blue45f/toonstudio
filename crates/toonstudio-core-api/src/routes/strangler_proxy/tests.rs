@@ -172,7 +172,19 @@ fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
     );
     assert_eq!(
         identify_remaining_module("/api/kmas/book-webtoons"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/kmas/book-webtoons", false),
         Some("catalog-kmas")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/admin/commerce/settings"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/admin/commerce/settings", false),
+        Some("commerce")
     );
     assert_eq!(
         identify_remaining_module("/api/studio-ai/layered-stage"),

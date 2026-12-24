@@ -2673,7 +2673,17 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     expect(isPublicReadPath("/api/creator/users")).toBe(true);
     expect(isPublicReadPath("/api/creator/users/u-1/profile")).toBe(false);
     expect(isPublicReadPath("/api/creator/challenges")).toBe(true);
-    expect(isPublicReadPath("/api/creator/challenges/weekly-1")).toBe(false);
+    expect(isPublicReadPath("/api/creator/challenges/weekly-1")).toBe(true);
+    expect(isPublicReadPath("/api/creator/challenges/weekly-1/entries")).toBe(false);
+    expect(isPublicReadPath("/api/learning/youtube/search")).toBe(true);
+    expect(isPublicReadPath("/api/creator/marketplace/resources")).toBe(true);
+    expect(isPublicReadPath("/api/creator/marketplace/resources/550e8400-e29b-41d4-a716-446655440000")).toBe(true);
+    expect(isPublicReadPath("/api/creator/marketplace/resources/identity/brush-1")).toBe(true);
+    expect(isPublicReadPath("/api/creator/marketplace/resources/history/brush-1")).toBe(true);
+    expect(isPublicReadPath("/api/creator/marketplace/resources/mine")).toBe(false);
+    expect(isPublicReadPath("/api/creator/marketplace/resources/mine/drafts")).toBe(false);
+    expect(isPublicReadPath("/api/creator/marketplace/resources/moderation")).toBe(false);
+    expect(isPublicReadPath("/api/creator/marketplace/resources/res-1")).toBe(false);
     expect(isPublicReadPath("/api/integrations/developer-manifest")).toBe(true);
     expect(isPublicReadPath("/api/integrations/catalog")).toBe(false);
     expect(isPublicReadPath("/api/ip-governance/titles/hero-1/trust-seal")).toBe(true);
@@ -2699,8 +2709,20 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     expect(isPublicReadPath("/api/studio-music/status")).toBe(true);
     expect(isPublicReadPath("/api/research/status")).toBe(true);
     expect(isPublicReadPath("/api/community/boards")).toBe(true);
+    expect(isPublicReadPath("/api/community/posts")).toBe(true);
+    expect(isPublicReadPath("/api/community/cafes")).toBe(true);
+    expect(isPublicReadPath("/api/community/posts/post-1")).toBe(false);
+    expect(isPublicReadPath("/api/community/cafes/cafe-1")).toBe(false);
     expect(isPublicReadPath("/api/studio-ecosystem/rbac/roles")).toBe(true);
-    expect(isPublicReadPath("/api/community/posts")).toBe(false);
+    expect(isPublicReadPath("/api/studio-ecosystem/cafes/posts")).toBe(true);
+    expect(isPublicReadPath("/api/studio-ecosystem/plaza/parties")).toBe(true);
+    expect(isPublicReadPath("/api/studio-ecosystem/plaza/trust-badges")).toBe(true);
+    expect(isPublicReadPath("/api/studio-ecosystem/plaza/messages")).toBe(true);
+    expect(isPublicReadPath("/api/studio-ecosystem/plaza/emotes")).toBe(true);
+    expect(isPublicReadPath("/api/education/lti/jwks")).toBe(true);
+    expect(isPublicReadPath("/api/studio/ai/modes")).toBe(true);
+    expect(isPublicReadPath("/api/studio-ai/openai-assist/status")).toBe(true);
+    expect(isPublicReadPath("/api/studio/ai/free-quota-status")).toBe(true);
     expect(isPublicReadPath("/api/studio-ecosystem/rbac/assign")).toBe(false);
     expect(isPublicReadPath("/api/studio-ecosystem/events/stream")).toBe(false);
     expect(isPublicReadPath("/api/personal-cloud/status")).toBe(false);
@@ -3100,18 +3122,24 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       expect(attemptedOrigins.length, path).toBe(afterMissAttempts);
     }
 
-    // /api/community/boards는 social 오리진에서 서빙하되 익명 GET/HEAD는 엣지 공개 읽기 실드로 캐시한다.
-    const communityMiss = await gateway(new Request("https://www.toonstudio.cloud/api/community/boards"), env);
-    expect(communityMiss.status).toBe(200);
-    expect(communityMiss.headers.get("x-toonstudio-api-lane")).toBe("edge-public-read");
-    expect(communityMiss.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
-    expect(communityMiss.headers.get("cache-control")).toContain("s-maxage=600");
-    expect(communityMiss.headers.get("cache-control")).toContain("stale-while-revalidate=1800");
-    const privateBeforeCommunityHit = privateOrigins.length;
-    const communityHit = await gateway(new Request("https://www.toonstudio.cloud/api/community/boards"), env);
-    expect(communityHit.status).toBe(200);
-    expect(communityHit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
-    expect(privateOrigins.length).toBe(privateBeforeCommunityHit);
+    // /api/community/boards·posts·cafes는 social 오리진에서 서빙하되 익명 GET/HEAD는 엣지 공개 읽기 실드로 캐시한다.
+    for (const [communityPath, expectedSMaxAge, expectedSwr] of [
+      ["/api/community/boards", "s-maxage=600", "stale-while-revalidate=1800"],
+      ["/api/community/posts", "s-maxage=120", "stale-while-revalidate=300"],
+      ["/api/community/cafes", "s-maxage=120", "stale-while-revalidate=300"],
+    ] as const) {
+      const communityMiss = await gateway(new Request(`https://www.toonstudio.cloud${communityPath}`), env);
+      expect(communityMiss.status, communityPath).toBe(200);
+      expect(communityMiss.headers.get("x-toonstudio-api-lane"), communityPath).toBe("edge-public-read");
+      expect(communityMiss.headers.get(EDGE_CACHE_HEADER), communityPath).toBe("MISS");
+      expect(communityMiss.headers.get("cache-control"), communityPath).toContain(expectedSMaxAge);
+      expect(communityMiss.headers.get("cache-control"), communityPath).toContain(expectedSwr);
+      const privateBeforeCommunityHit = privateOrigins.length;
+      const communityHit = await gateway(new Request(`https://www.toonstudio.cloud${communityPath}`), env);
+      expect(communityHit.status, communityPath).toBe(200);
+      expect(communityHit.headers.get(EDGE_CACHE_HEADER), communityPath).toBe("HIT");
+      expect(privateOrigins.length, communityPath).toBe(privateBeforeCommunityHit);
+    }
 
     failFirstReplicaAttempt = false;
 
@@ -3121,7 +3149,14 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       ["/api/community/boards", { headers: { authorization: "Bearer secret" } }, "https://core.example.test", "social"],
       ["/api/community/boards", { headers: { cookie: "session=member-1" } }, "https://core.example.test", "social"],
       ["/api/community/boards", { headers: { "x-session-token": "tok-1" } }, "https://core.example.test", "social"],
-      ["/api/community/posts", {}, "https://core.example.test", "social"],
+      ["/api/community/posts?mine=true", {}, "https://core.example.test", "social"],
+      ["/api/community/posts?mine=1", {}, "https://core.example.test", "social"],
+      ["/api/community/cafes?mine=true", {}, "https://core.example.test", "social"],
+      ["/api/community/posts", { headers: { cookie: "session=member-1" } }, "https://core.example.test", "social"],
+      ["/api/community/posts/post-1", {}, "https://core.example.test", "social"],
+      ["/api/creator/marketplace/resources/mine", {}, "https://core.example.test", "core"],
+      ["/api/creator/marketplace/resources/mine/drafts", {}, "https://core.example.test", "core"],
+      ["/api/creator/marketplace/resources/moderation", {}, "https://core.example.test", "core"],
       ["/api/studio-ecosystem/rbac/roles", { headers: { authorization: "Bearer secret" } }, "https://core.example.test", "core"],
       ["/api/studio-ecosystem/rbac/roles", { headers: { cookie: "session=member-1" } }, "https://core.example.test", "core"],
       ["/api/studio-ecosystem/rbac/roles", { headers: { "x-session-token": "tok-1" } }, "https://core.example.test", "core"],
@@ -3215,6 +3250,68 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     for (const key of Object.keys(sensitiveHeaders)) {
       if (key === "accept") continue;
       expect(captured[0]!.headers.get(key), `og:${key}`).toBeNull();
+    }
+  });
+
+  it("canonicalizes case, percent-encoding, and malformed escapes fail-closed before routing public-read replicas (H3)", async () => {
+    const routed: Array<{ readonly path: string; readonly host: string; readonly route: string | null; readonly lane: string | null }> = [];
+    const upstream = vi.fn<typeof fetch>(async (req) => {
+      const proxied = req as Request;
+      const url = new URL(proxied.url);
+      routed.push({
+        path: url.pathname,
+        host: url.host,
+        route: proxied.headers.get("x-toonstudio-edge-route"),
+        lane: proxied.headers.get("x-toonstudio-api-lane"),
+      });
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json", "cache-control": "public, s-maxage=60" },
+      });
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: upstream, cache: createMemoryEdgeCache() });
+    const env = environment({
+      CORE_API_ORIGIN: "https://core.example.test",
+      PUBLIC_READ_API_ORIGINS: "https://read-replica.example.test",
+    });
+
+    // Mixed-case valid public single-segment slug still uses public-read replica
+    const validRes = await gateway(new Request("https://www.toonstudio.cloud/api/titles/Webtoon-1"), env);
+    expect(validRes.status).toBe(200);
+    expect(routed[0]).toEqual({
+      path: "/api/titles/Webtoon-1",
+      host: "read-replica.example.test",
+      route: "public-read",
+      lane: "edge-public-read",
+    });
+
+    const bypassVectors = [
+      "/api/titles/Purchase",
+      "/api/titles/%70urchase",
+      "/api/titles/Entitlements",
+      "/api/catalog/Personal",
+      "/api/catalog/%70ersonal",
+      "/api/catalog/Bookmarks",
+      "/api/catalog/Admin",
+      "/api/ranking/Personal",
+      "/api/rankings/%70ersonal",
+      "/api/creator/marketplace/resources/MINE",
+      "/api/creator/marketplace/resources/%6dine",
+      "/api/titles/%ZZ",
+    ];
+
+    routed.length = 0;
+    for (const path of bypassVectors) {
+      const res = await gateway(new Request(`https://www.toonstudio.cloud${path}`), env);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get(EDGE_CACHE_HEADER), path).toBe("BYPASS");
+    }
+
+    expect(routed).toHaveLength(bypassVectors.length);
+    for (const entry of routed) {
+      expect(entry.host, entry.path).toBe("core.example.test");
+      expect(entry.route, entry.path).toBe("core");
+      expect(entry.lane, entry.path).toBe("core-stateful-onpod");
     }
   });
 });

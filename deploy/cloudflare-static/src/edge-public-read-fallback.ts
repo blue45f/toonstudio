@@ -35,6 +35,7 @@ const PUBLIC_READ_EXACT_PATHS = new Set([
   "/api/kmas/references",
   "/api/creator/users",
   "/api/creator/challenges",
+  "/api/learning/youtube/search",
   "/api/integrations/developer-manifest",
   "/api/membership/catalog",
   "/api/membership/growth-milestones",
@@ -46,11 +47,23 @@ const PUBLIC_READ_EXACT_PATHS = new Set([
   "/api/fortune/calendar",
   "/api/fortune/special-days",
   "/api/fortune/horoscope",
+  "/api/studio/ai/modes",
+  "/api/studio-ai/openai-assist/status",
+  "/api/studio/ai/free-quota-status",
   "/api/studio-ai/status",
   "/api/studio-music/status",
   "/api/research/status",
   "/api/community/boards",
+  "/api/community/posts",
+  "/api/community/cafes",
   "/api/studio-ecosystem/rbac/roles",
+  "/api/creator/marketplace/resources",
+  "/api/studio-ecosystem/cafes/posts",
+  "/api/studio-ecosystem/plaza/parties",
+  "/api/studio-ecosystem/plaza/trust-badges",
+  "/api/studio-ecosystem/plaza/messages",
+  "/api/studio-ecosystem/plaza/emotes",
+  "/api/education/lti/jwks",
   "/api/cover",
 ]);
 
@@ -68,6 +81,8 @@ const SENSITIVE_PUBLIC_READ_EXCLUSIONS = [
   "/api/titles/entitlements",
   "/api/ranking/personal",
   "/api/rankings/personal",
+  "/api/creator/marketplace/resources/mine",
+  "/api/creator/marketplace/resources/moderation",
 ] as const;
 
 const SUSPICIOUS_ENCODED_PATH_PATTERN = /%(?:2e|2f|5c|00)/iu;
@@ -103,6 +118,21 @@ function isSingleSegmentSubpath(pathname: string, prefix: string): boolean {
   return rest.length > 0 && rest !== "." && rest !== ".." && !rest.includes("/");
 }
 
+const MARKETPLACE_RESOURCE_UUID_PATTERN =
+  /^\/api\/creator\/marketplace\/resources\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+function hasSingleSubsegment(pathname: string, prefix: string): boolean {
+  if (!pathname.startsWith(`${prefix}/`)) return false;
+  const rest = pathname.slice(prefix.length + 1);
+  return rest.length > 0 && rest !== "." && rest !== ".." && !rest.includes("/");
+}
+
+function isMarketplacePublicResourcePath(pathname: string): boolean {
+  return MARKETPLACE_RESOURCE_UUID_PATTERN.test(pathname)
+    || hasSingleSubsegment(pathname, "/api/creator/marketplace/resources/identity")
+    || hasSingleSubsegment(pathname, "/api/creator/marketplace/resources/history");
+}
+
 export function isIpGovernanceTrustSealPath(pathname: string): boolean {
   const parts = pathname.split("/");
   return (
@@ -124,21 +154,45 @@ function stripTrailingSlashes(pathname: string): string {
   return end === pathname.length ? pathname : pathname.slice(0, end);
 }
 
-export function isPublicReadPath(pathname: string): boolean {
-  const normalized = stripTrailingSlashes(pathname);
-  if (hasSuspiciousPathSyntax(normalized)) return false;
-  for (const excluded of SENSITIVE_PUBLIC_READ_EXCLUSIONS) {
-    if (pathWithin(normalized, excluded)) return false;
+function canonicalizePublicReadPathname(rawPathname: string): string | null {
+  const normalized = stripTrailingSlashes(rawPathname);
+  if (hasSuspiciousPathSyntax(normalized)) return null;
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(normalized);
+  } catch {
+    return null;
   }
-  return PUBLIC_READ_EXACT_PATHS.has(normalized)
-    || pathWithin(normalized, "/api/public")
-    || pathWithin(normalized, "/api/catalog")
-    || pathWithin(normalized, "/api/legal/policies")
-    || isSingleSegmentSubpath(normalized, "/api/titles")
-    || isSingleSegmentSubpath(normalized, "/api/authors")
-    || isIpGovernanceTrustSealPath(normalized)
-    || pathWithin(normalized, "/api/ranking")
-    || pathWithin(normalized, "/api/rankings");
+
+  const canonical = stripTrailingSlashes(decoded);
+  if (
+    hasSuspiciousPathSyntax(canonical)
+    || canonical.includes("..")
+    || canonical.includes("\0")
+  ) {
+    return null;
+  }
+  return canonical.toLowerCase();
+}
+
+export function isPublicReadPath(pathname: string): boolean {
+  const canonical = canonicalizePublicReadPathname(pathname);
+  if (canonical === null) return false;
+  for (const excluded of SENSITIVE_PUBLIC_READ_EXCLUSIONS) {
+    if (pathWithin(canonical, excluded)) return false;
+  }
+  return PUBLIC_READ_EXACT_PATHS.has(canonical)
+    || pathWithin(canonical, "/api/public")
+    || pathWithin(canonical, "/api/catalog")
+    || pathWithin(canonical, "/api/legal/policies")
+    || isSingleSegmentSubpath(canonical, "/api/titles")
+    || isSingleSegmentSubpath(canonical, "/api/authors")
+    || isSingleSegmentSubpath(canonical, "/api/creator/challenges")
+    || isMarketplacePublicResourcePath(canonical)
+    || isIpGovernanceTrustSealPath(canonical)
+    || pathWithin(canonical, "/api/ranking")
+    || pathWithin(canonical, "/api/rankings");
 }
 
 const QUERYLESS_STATIC_SNAPSHOT_CANDIDATES: Readonly<Record<string, readonly string[]>> = Object.freeze({
@@ -195,7 +249,8 @@ export function resolveStaticPublicReadSnapshotCandidates(
   if (method !== "GET" && method !== "HEAD") return [];
   if (hasAuthOrSessionHeaders(request)) return [];
 
-  const pathname = stripTrailingSlashes(url.pathname);
+  const pathname = canonicalizePublicReadPathname(url.pathname);
+  if (pathname === null) return [];
   for (const excluded of SENSITIVE_PUBLIC_READ_EXCLUSIONS) {
     if (pathWithin(pathname, excluded)) return [];
   }

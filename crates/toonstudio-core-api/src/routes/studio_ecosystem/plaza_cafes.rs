@@ -13,22 +13,45 @@ use super::types::{
     SCOPE_TYPES,
 };
 use super::{
-    bounded_integer, bounded_text, enum_value, new_id, no_store_json, now_iso, optional_bool,
-    optional_text, parse_json_object, require_actor, with_ledger,
+    bounded_integer, bounded_text, enum_value, has_auth_headers, new_id, no_store_json, now_iso,
+    optional_bool, optional_text, parse_json_object, require_actor, with_ledger,
 };
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
+
+pub(super) fn public_read_short_json(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    value: &Value,
+) -> HttpResponse {
+    let mut res = HttpResponse::json(200, value);
+    if matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && ctx.auth_user.is_none()
+        && !has_auth_headers(req)
+    {
+        res.set_header(
+            "Cache-Control",
+            "public, max-age=15, s-maxage=60, stale-while-revalidate=180, stale-if-error=86400",
+        );
+    } else {
+        res.set_header("Cache-Control", "private, no-store, max-age=0");
+    }
+    res.set_header("Vary", "Authorization, Cookie, X-User-Id");
+    res
+}
 
 pub(super) fn handle_list_plaza_emotes(
     state: &CoreState,
     ledger: &Mutex<StudioEcosystemLedger>,
+    req: &HttpRequest,
+    ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let val = with_ledger(state, ledger, true, |data| {
         let items: Vec<&EcosystemPlazaEmoteRecord> = data.plaza_emotes.iter().take(24).collect();
         Ok(json!({ "items": items }))
     })?;
-    Ok(no_store_json(200, &val))
+    Ok(public_read_short_json(req, ctx, &val))
 }
 
 pub(super) fn handle_trigger_plaza_emote(
@@ -73,6 +96,7 @@ pub(super) fn handle_list_cafe_posts(
     state: &CoreState,
     ledger: &Mutex<StudioEcosystemLedger>,
     req: &HttpRequest,
+    ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let clean_scope = match req.query_first("scope") {
         None => None,
@@ -110,7 +134,7 @@ pub(super) fn handle_list_cafe_posts(
         }
         Ok(json!({ "items": items }))
     })?;
-    Ok(no_store_json(200, &val))
+    Ok(public_read_short_json(req, ctx, &val))
 }
 
 pub(super) fn handle_create_cafe_post(

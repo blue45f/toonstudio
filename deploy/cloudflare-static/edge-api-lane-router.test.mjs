@@ -51,6 +51,8 @@ describe("classifyApiLane — 목적별 4-Lane 분류", () => {
       ["/api/kmas/references?q=sample", 300, 3600, 1800, 86400, "kmas-references"],
       ["/api/creator/users?limit=10", 30, 300, 120, 3600, "creator-users"],
       ["/api/creator/challenges", 60, 600, 300, 86400, "creator-challenges"],
+      ["/api/creator/challenges/weekly-1", 60, 600, 300, 86400, "creator-challenges"],
+      ["/api/learning/youtube/search?q=webtoon", 300, 1800, 600, 86400, "learning-youtube-search"],
       ["/api/integrations/developer-manifest", 300, 600, 300, 86400, "integration-developer-manifest"],
       ["/api/ip-governance/titles/hwasan-return/trust-seal", 60, 600, 300, 86400, "ip-governance-trust-seal"],
       ["/api/creator-resources/providers", 300, 3600, 1800, 604800, "creator-resources"],
@@ -134,12 +136,27 @@ describe("classifyApiLane — 목적별 4-Lane 분류", () => {
       new Request(`${BASE}/api/creator-resources/search?provider=neis&q=school`),
       new Request(`${BASE}/api/creator/users/user-1/profile`),
       new Request(`${BASE}/api/creator/feed/following`),
-      new Request(`${BASE}/api/creator/challenges/weekly-1`),
+      new Request(`${BASE}/api/creator/challenges/weekly-1/entries`),
       new Request(`${BASE}/api/integrations/catalog`),
       new Request(`${BASE}/api/ip-governance/titles/hwasan-return/audit`),
       new Request(`${BASE}/api/creator/marketplace/resources/res-1`),
       new Request(`${BASE}/api/creator/marketplace/resources/mine`),
+      new Request(`${BASE}/api/creator/marketplace/resources/mine/drafts`),
+      new Request(`${BASE}/api/creator/marketplace/resources/moderation`),
+      new Request(`${BASE}/api/creator/marketplace/resources/moderation/queue`),
+      new Request(`${BASE}/api/creator/marketplace/resources/identity`),
+      new Request(`${BASE}/api/creator/marketplace/resources/identity/a/b`),
+      new Request(`${BASE}/api/creator/marketplace/resources/history`),
+      new Request(`${BASE}/api/creator/marketplace/resources/history/a/b`),
+      new Request(`${BASE}/api/creator/marketplace/resources/550e8400-e29b-41d4-a716-446655440000/download`),
       new Request(`${BASE}/api/creator/marketplace/library`),
+      new Request(`${BASE}/api/community/posts?mine=true`),
+      new Request(`${BASE}/api/community/posts?mine=1`),
+      new Request(`${BASE}/api/community/posts?mine=yes`),
+      new Request(`${BASE}/api/community/posts?MINE=TRUE`),
+      new Request(`${BASE}/api/community/cafes?mine=true`),
+      new Request(`${BASE}/api/community/posts/post-1`),
+      new Request(`${BASE}/api/community/cafes/cafe-1`),
       new Request(`${BASE}/api/studio-ecosystem/plaza/parties/party-1/starter-kit`),
       new Request(`${BASE}/api/studio-ecosystem/plaza/trust-badges/record`),
       new Request(`${BASE}/api/education/lti/launch`),
@@ -1052,10 +1069,24 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
     ["/api/studio-music/status", 15, 120, 30, 3600, "studio-music-status"],
     ["/api/research/status", 15, 120, 30, 3600, "research-status"],
     ["/api/community/boards", 120, 1800, 600, 86400, "community-boards"],
+    ["/api/community/posts", 30, 300, 120, 86400, "community-posts"],
+    ["/api/community/posts?mine=false&page=1", 30, 300, 120, 86400, "community-posts"],
+    ["/api/community/posts?mine=0", 30, 300, 120, 86400, "community-posts"],
+    ["/api/community/cafes", 30, 300, 120, 86400, "community-cafes"],
+    ["/api/community/cafes?mine=false", 30, 300, 120, 86400, "community-cafes"],
+    ["/api/creator/challenges/weekly-1", 60, 600, 300, 86400, "creator-challenges"],
+    ["/api/learning/youtube/search?q=anatomy", 300, 1800, 600, 86400, "learning-youtube-search"],
     ["/api/studio-ecosystem/rbac/roles", 300, 3600, 1800, 86400, "studio-ecosystem-rbac-roles"],
     ["/api/creator/marketplace/resources", 30, 600, 180, 86400, "creator-marketplace-resources"],
+    ["/api/creator/marketplace/resources/550e8400-e29b-41d4-a716-446655440000", 30, 600, 180, 86400, "creator-marketplace-resource-detail"],
+    ["/api/creator/marketplace/resources/550E8400-E29B-41D4-A716-446655440000", 30, 600, 180, 86400, "creator-marketplace-resource-detail"],
+    ["/api/creator/marketplace/resources/identity/brush-pack-01", 30, 600, 180, 86400, "creator-marketplace-resource-identity"],
+    ["/api/creator/marketplace/resources/history/brush-pack-01", 30, 600, 180, 86400, "creator-marketplace-resource-history"],
+    ["/api/studio-ecosystem/cafes/posts", 15, 180, 60, 86400, "studio-ecosystem-cafes-posts"],
     ["/api/studio-ecosystem/plaza/parties", 15, 300, 60, 3600, "studio-ecosystem-plaza-parties"],
     ["/api/studio-ecosystem/plaza/trust-badges", 15, 300, 60, 3600, "studio-ecosystem-plaza-trust-badges"],
+    ["/api/studio-ecosystem/plaza/messages", 15, 180, 60, 86400, "studio-ecosystem-plaza-messages"],
+    ["/api/studio-ecosystem/plaza/emotes", 15, 180, 60, 86400, "studio-ecosystem-plaza-emotes"],
     ["/api/education/lti/jwks", 300, 3600, 3600, 86400, "education-lti-jwks"],
   ];
 
@@ -1205,9 +1236,32 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
       new Request(`${BASE}/api/legal/policies/%2e%2e/admin`),
       new Request(`${BASE}/api/studio-music/generate`, { method: "POST" }),
       new Request(`${BASE}/api/research/brief`, { method: "POST" }),
-      new Request(`${BASE}/api/community/posts`),
+      new Request(`${BASE}/api/community/posts?mine=true`),
+      new Request(`${BASE}/api/community/posts?mine=1`),
+      new Request(`${BASE}/api/community/posts?mine=yes`),
+      new Request(`${BASE}/api/community/posts?mine=false&mine=true`),
+      new Request(`${BASE}/api/community/cafes?mine=true`),
+      new Request(`${BASE}/api/community/cafes?mine=1`),
       new Request(`${BASE}/api/community/posts`, { method: "POST", body: "{}" }),
+      new Request(`${BASE}/api/community/cafes`, { method: "POST", body: "{}" }),
+      new Request(`${BASE}/api/community/posts/post-1`),
+      new Request(`${BASE}/api/community/cafes/cafe-1`),
       new Request(`${BASE}/api/community/boards/general`),
+      new Request(`${BASE}/api/creator/marketplace/resources/mine`),
+      new Request(`${BASE}/api/creator/marketplace/resources/mine/drafts`),
+      new Request(`${BASE}/api/creator/marketplace/resources/moderation`),
+      new Request(`${BASE}/api/creator/marketplace/resources/moderation/pending`),
+      new Request(`${BASE}/api/creator/marketplace/resources/res-1`),
+      new Request(`${BASE}/api/creator/marketplace/resources/identity`),
+      new Request(`${BASE}/api/creator/marketplace/resources/identity/%2e%2e%2fmine`),
+      new Request(`${BASE}/api/creator/marketplace/resources/identity/a/b`),
+      new Request(`${BASE}/api/creator/marketplace/resources/history`),
+      new Request(`${BASE}/api/creator/marketplace/resources/history/%2e%2e%2fmine`),
+      new Request(`${BASE}/api/creator/marketplace/resources/history/a/b`),
+      new Request(`${BASE}/api/creator/challenges/weekly-1/entries`),
+      new Request(`${BASE}/api/studio-ecosystem/cafes/posts/post-1`),
+      new Request(`${BASE}/api/studio-ecosystem/plaza/messages/msg-1`),
+      new Request(`${BASE}/api/studio-ecosystem/plaza/emotes/emote-1`),
       new Request(`${BASE}/api/studio-ecosystem/rbac/assign`),
       new Request(`${BASE}/api/studio-ecosystem/rbac/assign`, { method: "POST", body: "{}" }),
       new Request(`${BASE}/api/studio-ecosystem/rbac/roles/editor`),
@@ -1227,5 +1281,79 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
     assert.equal(aiChat.lane, API_LANES.EDGE_AI_ASSIST);
     assert.equal(aiChat.cacheable, false);
     assert.equal(aiChat.cacheControl, CORE_BYPASS_CACHE_CONTROL);
+  });
+
+  it("커뮤니티 ?mine=true 질의는 인증 헤더 없이도 personal-query-param 사유로 캐시를 우회한다", async () => {
+    const cache = createMemoryEdgeCache();
+    const coalescer = createEdgeApiCacheCoalescer({ cache });
+    let originCalls = 0;
+
+    for (const basePath of ["/api/community/posts", "/api/community/cafes"]) {
+      const anonMiss = await coalescer.handle(
+        new Request(`${BASE}${basePath}`),
+        async () => {
+          originCalls += 1;
+          return new Response(JSON.stringify({ scope: "public", call: originCalls }), { status: 200 });
+        },
+      );
+      assert.equal(anonMiss.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.MISS, basePath);
+
+      for (const truthyMine of ["true", "1", "yes", "TRUE", "custom"]) {
+        const mineReq = new Request(`${BASE}${basePath}?mine=${truthyMine}`);
+        const classified = classifyApiLane(mineReq);
+        assert.equal(classified.lane, API_LANES.CORE_STATEFUL_ONPOD, `${basePath}?mine=${truthyMine}`);
+        assert.equal(classified.cacheable, false, `${basePath}?mine=${truthyMine}`);
+        assert.equal(classified.reason, "personal-query-param", `${basePath}?mine=${truthyMine}`);
+
+        const mineRes = await coalescer.handle(mineReq, async () => {
+          originCalls += 1;
+          return new Response(JSON.stringify({ scope: "mine", call: originCalls }), { status: 200 });
+        });
+        assert.equal(mineRes.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.BYPASS, `${basePath}?mine=${truthyMine}`);
+        assert.equal(mineRes.headers.get("cache-control"), CORE_BYPASS_CACHE_CONTROL);
+      }
+    }
+  });
+
+  it("대소문자·퍼센트 인코딩·비정상 이스케이프 우회 시도를 모두 정규화 후 fail-closed로 차단한다", () => {
+    const validMixedCaseTitle = classifyApiLane(new Request(`${BASE}/api/titles/Webtoon-1`));
+    assert.equal(validMixedCaseTitle.lane, API_LANES.EDGE_PUBLIC_READ);
+    assert.equal(validMixedCaseTitle.cacheable, true);
+    assert.equal(validMixedCaseTitle.routeKey, "titles");
+
+    const realtimeUpper = classifyApiLane(new Request(`${BASE}/api/REALTIME/rooms/room-1`));
+    assert.equal(realtimeUpper.lane, API_LANES.REALTIME_DO);
+    assert.equal(realtimeUpper.cacheable, false);
+
+    const bypassVectors = [
+      "/api/titles/Purchase",
+      "/api/titles/%70urchase",
+      "/api/titles/Entitlements",
+      "/api/catalog/Personal",
+      "/api/catalog/%70ersonal",
+      "/api/catalog/Bookmarks",
+      "/api/catalog/Admin",
+      "/api/ranking/Personal",
+      "/api/rankings/%70ersonal",
+      "/api/creator/marketplace/resources/MINE",
+      "/api/creator/marketplace/resources/%6dine",
+      "/api/titles/%ZZ",
+      "/api/titles/%E0%A4%A",
+      "/api/catalog/%252e%252e/admin",
+      "/api/titles/a%00b",
+      "/api/titles/a%5cb",
+      "/api/titles/a..b",
+      "/api/community/POSTS?mine=true",
+      "/api/community/%70osts?mine=true",
+    ];
+
+    for (const path of bypassVectors) {
+      const req = new Request(`${BASE}${path}`);
+      const classified = classifyApiLane(req);
+      assert.equal(classified.lane, API_LANES.CORE_STATEFUL_ONPOD, path);
+      assert.equal(classified.cacheable, false, path);
+      assert.equal(classified.cacheControl, CORE_BYPASS_CACHE_CONTROL, path);
+      assert.equal(buildEdgeSingleflightKey(req), null, `singleflight must stay disabled for ${path}`);
+    }
   });
 });

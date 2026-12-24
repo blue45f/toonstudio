@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect } from "react";
-import * as THREE from "three";
 import {
   resolveStudioVrmPaintRuntimeError,
   resolveStudioVrmPaintRuntimeGuidance,
@@ -10,16 +9,18 @@ import {
  * The caller passes one host object; this hook destructures the original local names.
  */
 import {
-  parseAvatarForgeState,
   serializeAvatarForgeState,
 } from "./studio-vrm-avatar-forge";
 import { solveStudioVrmFullBodyIk } from "./studio-vrm-full-body-ik";
 import {
   canCommitStudioVrmIkResult,
-  cloneStudioVrmIkConstraints,
   releaseUnreachedStudioVrmIkConstraints,
-  studioVrmSceneLocalPointToWorld,
 } from "./studio-vrm-ik-constraints";
+import {
+  buildPersistentIkRollbackPayload,
+  hasLockedBoneConflictWithIkConstraints,
+  resolveLockedConstraintsToWorldTargets,
+} from "./studio-vrm-persistent-ik-reconcile";
 import { buildStudioVrmPersistentIkSignature } from "./studio-vrm-persistent-ik-signature";
 import { pinOutOfReachText, pinReleasedText, pinRolledBackText } from "./studio-vrm-pin-status-text";
 import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
@@ -28,7 +29,6 @@ import { applyStudioVrmRotationPose } from "./studio-vrm-poser-helpers";
 import {
   applyExpressionWeightsToVrm,
   serializeFullVrmState,
-  stripFingerBones,
   applyPoserVisualState,
   type FullVrmState,
 } from "./studio-vrm-poser-utils";
@@ -41,9 +41,7 @@ import {
   resetStudioVrmFullStateHistory,
   stepStudioVrmFullStateHistory,
 } from "./studio-vrm-state-history";
-import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
 import { serializeWardrobe } from "./studio-vrm-wardrobe";
-import type { StudioVrmIkEffectorBone } from "./StudioVrmJointHandles";
 import {
   isStudioVrmTexturePaintBrushProductBlocked,
   STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON,
@@ -326,39 +324,30 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         return;
       }
       pendingPersistentIkCommandRef.current = null;
-      const rollbackBones = stripFingerBones(pending.before.bones);
-      const rollbackFingers = pending.before.fingerOverrides ?? {};
-      const rollbackTranslations = cloneStudioVrmPoseTranslations(pending.before.poseTranslations);
-      const rollbackConstraints = cloneStudioVrmIkConstraints(pending.before.ikConstraints);
-      persistentIkResolvedSignatureRef.current = buildStudioVrmPersistentIkSignature({
-        modelId: activeModelId,
-        bones: rollbackBones,
-        fingerEdits: rollbackFingers,
-        yOffset: pending.before.yOffset,
-        translations: rollbackTranslations,
-        bodyRotation: pending.before.bodyRotation,
-        bodyScale: pending.before.bodyScale ?? bodyScale,
-        proportions: parseAvatarForgeState(pending.before.avatarForge).proportions,
-        constraints: rollbackConstraints,
+      const rollback = buildPersistentIkRollbackPayload({
+        before: pending.before,
+        activeModelId,
+        fallbackBodyScale: bodyScale,
         lockedPoseBones,
-        jointProfile: rigJointProfile,
-        fullBodyIk: fullBodyIkEnabled,
-        footPlant: footPlantEnabled,
-        floorHeight: rigFloorHeight,
+        rigJointProfile,
+        fullBodyIkEnabled,
+        footPlantEnabled,
+        rigFloorHeight,
       });
+      persistentIkResolvedSignatureRef.current = rollback.resolvedSignature;
       setPersistentIkReconciling(false);
       setActivePoseId(pending.before.poseId ?? "default");
-      setCustomBones(rollbackBones);
-      setFingerEdits(rollbackFingers);
+      setCustomBones(rollback.bones);
+      setFingerEdits(rollback.fingers);
       setCustomYOffset(pending.before.yOffset);
-      setPoseTranslations(rollbackTranslations);
-      setIkConstraints(rollbackConstraints);
+      setPoseTranslations(rollback.translations);
+      setIkConstraints(rollback.constraints);
       setBodyRotation(pending.before.bodyRotation);
       applyPoserVisualState(vrm, {
-        bones: rollbackBones,
+        bones: rollback.bones,
         yOffset: pending.before.yOffset,
-        poseTranslations: rollbackTranslations,
-        fingerEdits: rollbackFingers,
+        poseTranslations: rollback.translations,
+        fingerEdits: rollback.fingers,
         bodyScale: pending.before.bodyScale ?? bodyScale,
       });
       applyRotationToVrm(vrm, pending.before.bodyRotation);
@@ -428,13 +417,9 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         setJointHandleStatus("고정점 장면 좌표를 준비하지 못해 포즈 변경을 보정하지 못했어요.");
         return;
       }
-      for (const constraint of lockedConstraints) {
-        if (!(constraint.effector in STUDIO_VRM_USER_IK_CHAINS)) continue;
-        const chain = STUDIO_VRM_USER_IK_CHAINS[constraint.effector];
-        if ([chain.upper, chain.lower, chain.end].some((bone) => lockedPoseBones.includes(bone))) {
-          rollbackPendingCommand("관절 잠금과 손·발 고정점 유지가 충돌해요.");
-          return;
-        }
+      if (hasLockedBoneConflictWithIkConstraints(lockedConstraints, lockedPoseBones)) {
+        rollbackPendingCommand("관절 잠금과 손·발 고정점 유지가 충돌해요.");
+        return;
       }
 
       applyPoserVisualState(vrm, {
@@ -445,28 +430,15 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         bodyScale,
       });
       applyRotationToVrm(vrm, bodyRotation);
-      const worldConstraints = lockedConstraints.map((constraint: StudioVrmIkConstraint) => {
-        const target = studioVrmSceneLocalPointToWorld(coordinateScene, constraint.target);
-        const pole = constraint.pole
-          ? studioVrmSceneLocalPointToWorld(coordinateScene, constraint.pole)
-          : null;
-        return target && (!constraint.pole || pole)
-          ? {
-              effector: constraint.effector,
-              targetWorld: new THREE.Vector3(target[0], target[1], target[2]),
-              poleWorld: pole ? new THREE.Vector3(pole[0], pole[1], pole[2]) : undefined,
-            }
-          : null;
-      });
-      if (worldConstraints.some((constraint) => constraint === null)) {
+      const worldConstraints = resolveLockedConstraintsToWorldTargets(
+        coordinateScene,
+        lockedConstraints,
+      );
+      if (!worldConstraints) {
         rollbackPendingCommand("저장된 손·발 고정점 좌표를 해석하지 못했어요.");
         return;
       }
-      const [primary, ...rest] = worldConstraints as Array<{
-        effector: StudioVrmIkEffectorBone;
-        targetWorld: THREE.Vector3;
-        poleWorld?: THREE.Vector3;
-      }>;
+      const [primary, ...rest] = worldConstraints;
       if (!primary) {
         rollbackPendingCommand("유지할 손·발 고정점을 찾지 못했어요.");
         return;

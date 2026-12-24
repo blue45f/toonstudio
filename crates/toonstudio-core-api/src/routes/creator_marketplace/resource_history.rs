@@ -16,12 +16,36 @@ use super::starter_catalog::{
 use super::types::{
     not_found_code, package_key, ResourceReleaseRecord, MAX_PAGE_SIZE, MAX_RELEASE_ORDINAL,
 };
-use super::{no_store_json, private_no_store_json, require_active_actor, CreatorMarketplaceLedger};
+use super::{private_no_store_json, require_active_actor, CreatorMarketplaceLedger};
 use crate::crypto::format_iso8601_utc;
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::routes::domain_store::run_ledger;
+use crate::routes::native_dispatch::has_sensitive_auth_headers;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
+
+fn public_resource_read_json(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    value: &Value,
+    cacheable: bool,
+) -> HttpResponse {
+    let mut res = HttpResponse::json(200, value);
+    if cacheable
+        && matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && ctx.auth_user.is_none()
+        && !has_sensitive_auth_headers(req)
+    {
+        res.set_header(
+            "Cache-Control",
+            "public, max-age=30, s-maxage=180, stale-while-revalidate=600, stale-if-error=86400",
+        );
+    } else {
+        res.set_header("Cache-Control", "private, no-store, max-age=0");
+    }
+    res.set_header("Vary", "Authorization, Cookie, X-User-Id");
+    res
+}
 
 fn parse_history_paging(
     req: &HttpRequest,
@@ -128,9 +152,11 @@ pub fn handle_public_history(
     state: &CoreState,
     ledger: &Mutex<CreatorMarketplaceLedger>,
     req: &HttpRequest,
+    ctx: &RequestContext,
     id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let (limit, cursor, _) = parse_history_paging(req, false)?;
+    let mut is_public_active = false;
     let val = run_ledger(state, ledger, true, |d| {
         let anchor = effective_resource(d, id).ok_or_else(|| {
             not_found_code(
@@ -140,9 +166,16 @@ pub fn handle_public_history(
         })?;
         let profiles = load_marketplace_profiles(state, [anchor.publisher_id.as_str()], false)?;
         let heads = absolute_heads_map(d);
-        let head_listed = heads
+        let Some(head) = heads
             .get(&package_key(&anchor.publisher_id, &anchor.package_id))
-            .is_some_and(|h| h.delisted_at_ms.is_none());
+            .copied()
+        else {
+            return Err(not_found_code(
+                "creator_marketplace_history_anchor_not_found",
+                "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
+            ));
+        };
+        let head_listed = head.delisted_at_ms.is_none();
         if !is_package_active(d, &anchor.publisher_id, &anchor.package_id)
             || !is_publisher_active(&profiles, &anchor.publisher_id)
             || !head_listed
@@ -152,6 +185,7 @@ pub fn handle_public_history(
                 "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
             ));
         }
+        is_public_active = anchor.delisted_at_ms.is_none() && head.delisted_at_ms.is_none();
         let mut rows: Vec<&ResourceReleaseRecord> =
             effective_package_releases(d, &anchor.publisher_id, &anchor.package_id)
                 .into_iter()
@@ -200,12 +234,14 @@ pub fn handle_public_history(
             "nextCursor": next_cursor,
         }))
     })?;
-    Ok(no_store_json(200, &val))
+    Ok(public_resource_read_json(req, ctx, &val, is_public_active))
 }
 
 pub fn handle_get_identity(
     state: &CoreState,
     ledger: &Mutex<CreatorMarketplaceLedger>,
+    req: &HttpRequest,
+    ctx: &RequestContext,
     id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let val = run_ledger(state, ledger, true, |d| {
@@ -237,12 +273,15 @@ pub fn handle_get_identity(
             "availability": availability,
         }))
     })?;
-    Ok(no_store_json(200, &val))
+    let is_public_active = val.get("availability").and_then(Value::as_str) == Some("listed");
+    Ok(public_resource_read_json(req, ctx, &val, is_public_active))
 }
 
 pub fn handle_get_by_id(
     state: &CoreState,
     ledger: &Mutex<CreatorMarketplaceLedger>,
+    req: &HttpRequest,
+    ctx: &RequestContext,
     id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let val = run_ledger(state, ledger, true, |d| {
@@ -250,5 +289,108 @@ pub fn handle_get_by_id(
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
         Ok(project_resource_record(rec, &profiles, None, None))
     })?;
-    Ok(no_store_json(200, &val))
+    Ok(public_resource_read_json(req, ctx, &val, true))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::routes::creator_marketplace::handle;
+    use crate::routes::creator_marketplace::tests::{
+        anon_ctx, body_json, brush_manifest, header_val, make_req, setup_env, user_ctx,
+    };
+
+    #[test]
+    fn l2_public_history_never_publicly_caches_delisted_anchor() {
+        let (state, ledger, rt) = setup_env();
+        let owner = user_ctx("11111111-1111-4111-8111-111111111111");
+
+        let r1 = handle(
+            &state,
+            &ledger,
+            &rt,
+            &make_req(
+                HttpMethod::Post,
+                "/api/creator/marketplace/resources",
+                vec![],
+                Some(brush_manifest("hist-pkg", "히스토리 브러시", "1.0.0")),
+            ),
+            &owner,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(r1.status, 201);
+        let id_v1 = body_json(&r1)["id"].as_str().unwrap().to_string();
+
+        // Delist v1 while it is head, then publish listed head v2 so v1 is a delisted anchor.
+        let del = handle(
+            &state,
+            &ledger,
+            &rt,
+            &make_req(
+                HttpMethod::Delete,
+                &format!("/api/creator/marketplace/resources/{id_v1}"),
+                vec![],
+                None,
+            ),
+            &owner,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(del.status, 200);
+
+        let r2 = handle(
+            &state,
+            &ledger,
+            &rt,
+            &make_req(
+                HttpMethod::Post,
+                "/api/creator/marketplace/resources",
+                vec![],
+                Some(brush_manifest("hist-pkg", "히스토리 브러시", "1.1.0")),
+            ),
+            &owner,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(r2.status, 201);
+        let id_v2 = body_json(&r2)["id"].as_str().unwrap().to_string();
+
+        let listed_hist = handle_public_history(
+            &state,
+            &ledger,
+            &make_req(
+                HttpMethod::Get,
+                &format!("/api/creator/marketplace/resources/history/{id_v2}"),
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+            &id_v2,
+        )
+        .unwrap();
+        assert_eq!(body_json(&listed_hist)["anchor"]["listed"], json!(true));
+        assert!(header_val(&listed_hist, "Cache-Control")
+            .unwrap_or("")
+            .starts_with("public,"));
+
+        let delisted_hist = handle_public_history(
+            &state,
+            &ledger,
+            &make_req(
+                HttpMethod::Get,
+                &format!("/api/creator/marketplace/resources/history/{id_v1}"),
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+            &id_v1,
+        )
+        .unwrap();
+        assert_eq!(body_json(&delisted_hist)["anchor"]["listed"], json!(false));
+        assert_eq!(
+            header_val(&delisted_hist, "Cache-Control"),
+            Some("private, no-store, max-age=0")
+        );
+    }
 }

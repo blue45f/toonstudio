@@ -30,7 +30,9 @@ use super::{
     settlement::Settlements,
     space_access::Access,
     space_decoration::Decoration,
+    studio_ai_extended::StudioAiLedger,
     studio_ecosystem::StudioEcosystemLedger,
+    studio_project_graph::StudioProjectGraphLedger,
     supporter_payment::Payments,
     team_billing::Subscriptions,
     CoreState,
@@ -174,6 +176,8 @@ pub(super) struct Journal {
     admin_console: Mutex<i64>,
     creator_marketplace: Mutex<i64>,
     production_collaboration: Mutex<i64>,
+    studio_ai_ledger: Mutex<i64>,
+    studio_project_graph: Mutex<i64>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -226,6 +230,8 @@ impl Journal {
             admin_console: Mutex::new(0),
             creator_marketplace: Mutex::new(0),
             production_collaboration: Mutex::new(0),
+            studio_ai_ledger: Mutex::new(0),
+            studio_project_graph: Mutex::new(0),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -433,6 +439,16 @@ impl Journal {
                 .production_collaboration
                 .lock()
                 .map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.studio_ai_ledger,
+            &mut *self.studio_ai_ledger.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.studio_project_graph,
+            &mut *self.studio_project_graph.lock().map_err(|_| StoreError)?,
         )
     }
     fn refresh<T: DomainState>(
@@ -465,6 +481,8 @@ impl Journal {
                     | Mutex::<AdminConsoleLedger>::NAME
                     | Mutex::<CreatorMarketplaceLedger>::NAME
                     | Mutex::<ProductionCollaborationLedger>::NAME
+                    | Mutex::<StudioAiLedger>::NAME
+                    | Mutex::<StudioProjectGraphLedger>::NAME
             ) {
                 unseal(T::NAME, &s.payload, &self.key)?
             } else {
@@ -523,6 +541,8 @@ impl Journal {
             Mutex::<AdminConsoleLedger>::NAME => &self.admin_console,
             Mutex::<CreatorMarketplaceLedger>::NAME => &self.creator_marketplace,
             Mutex::<ProductionCollaborationLedger>::NAME => &self.production_collaboration,
+            Mutex::<StudioAiLedger>::NAME => &self.studio_ai_ledger,
+            Mutex::<StudioProjectGraphLedger>::NAME => &self.studio_project_graph,
             _ => return Err(unavailable(StoreError)),
         };
         let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
@@ -554,6 +574,8 @@ impl Journal {
                     | Mutex::<AdminConsoleLedger>::NAME
                     | Mutex::<CreatorMarketplaceLedger>::NAME
                     | Mutex::<ProductionCollaborationLedger>::NAME
+                    | Mutex::<StudioAiLedger>::NAME
+                    | Mutex::<StudioProjectGraphLedger>::NAME
             ) {
                 seal(T::NAME, &after, &self.key)?
             } else {

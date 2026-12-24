@@ -1,5 +1,5 @@
 import { sha256HexPortable } from "../studio-sha256";
-import { tryWasmFinalizeXpbdVelocityFrictionAndMetrics, tryWasmSolveXpbdDistanceConstraints, tryWasmSolveXpbdSampledCapsules, tryWasmSolveXpbdSelfCollisionPairs } from "../wasm64/scene3d-accelerator/scene3d-wasm64-xpbd-cloth-ops";
+import { tryWasmBuildXpbdSelfCollisionPairs, tryWasmFinalizeXpbdVelocityFrictionAndMetrics, tryWasmSolveXpbdDistanceConstraints, tryWasmSolveXpbdSampledCapsules, tryWasmSolveXpbdSelfCollisionPairs, tryWasmStepXpbdSubstep } from "../wasm64/scene3d-accelerator/scene3d-wasm64-xpbd-cloth-ops";
 
 /**
  * Deterministic, CPU reference cloth kernel.
@@ -1198,6 +1198,20 @@ function buildSelfCollisionPairs(
     maximumRadius = Math.max(maximumRadius, model.particleRadii[index]!);
   }
   const cellSize = maximumRadius * 2;
+  const wasmPairs = tryWasmBuildXpbdSelfCollisionPairs({
+    positions, particleRadii: model.particleRadii, exclusionPairs: model.selfCollisionExclusionPairs,
+    cellSize, availableWorkUnits, solverIterations,
+    maxSelfCollisionPairs: STUDIO_CLOTH_XPBD_V2_BUDGETS.maxSelfCollisionPairs,
+  });
+  if (wasmPairs) {
+    if (wasmPairs.kind === "work-budget-exceeded") {
+      return failure("budget-exceeded", `Self-collision work exceeds the remaining ${availableWorkUnits} work units (candidate checks: ${wasmPairs.candidateCheckCount}).`);
+    }
+    if (wasmPairs.kind === "pair-budget-exceeded") {
+      return failure("budget-exceeded", `Self-collision pair count exceeds ${STUDIO_CLOTH_XPBD_V2_BUDGETS.maxSelfCollisionPairs}.`);
+    }
+    return { ok: true, pairs: wasmPairs.pairs, candidateCheckCount: wasmPairs.candidateCheckCount, broadphaseWorkUnits: wasmPairs.broadphaseWorkUnits };
+  }
   const cells = new Map<string, number[]>();
   const cellCoordinates = new Float64Array(model.particleCount * 3);
   for (let particle = 0; particle < model.particleCount; particle += 1) {
@@ -1704,151 +1718,148 @@ function stepStudioClothXpbdV2Unchecked(
 
   const stepSeconds = STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS;
   const damping = Math.exp(-model.dampingPerSecond * stepSeconds);
-  for (let particle = 0; particle < model.particleCount; particle += 1) {
-    if (model.inverseMasses[particle] === 0 || kinematicMask[particle] !== 0) continue;
-    const offset = particle * 3;
-    velocities[offset] = f32((velocities[offset]! + model.gravity[0] * stepSeconds) * damping);
-    velocities[offset + 1] = f32((velocities[offset + 1]! + model.gravity[1] * stepSeconds) * damping);
-    velocities[offset + 2] = f32((velocities[offset + 2]! + model.gravity[2] * stepSeconds) * damping);
-    positions[offset] = f32(positions[offset]! + velocities[offset]! * stepSeconds);
-    positions[offset + 1] = f32(positions[offset + 1]! + velocities[offset + 1]! * stepSeconds);
-    positions[offset + 2] = f32(positions[offset + 2]! + velocities[offset + 2]! * stepSeconds);
+  const availableSelfWork = STUDIO_CLOTH_XPBD_V2_BUDGETS.maxWorkUnitsPerStep - baseWorkUnits;
+  let selfCellSize = 0;
+  if (model.selfCollisionEnabled) {
+    let maxRad = 0;
+    for (let i = 0; i < model.particleRadii.length; i += 1) maxRad = Math.max(maxRad, model.particleRadii[i]!);
+    selfCellSize = maxRad * 2;
   }
-  restoreFixedAndKinematicPositions(model, positions, pins);
-
-  const selfPairsResult = buildSelfCollisionPairs(
-    model,
-    positions,
-    STUDIO_CLOTH_XPBD_V2_BUDGETS.maxWorkUnitsPerStep - baseWorkUnits,
-    iterations,
-  );
-  if (!selfPairsResult.ok) return selfPairsResult;
-  const selfPairs = selfPairsResult.pairs;
-  const totalWorkUnits =
-    baseWorkUnits +
-    selfPairsResult.broadphaseWorkUnits +
-    selfPairs.length / 2 * iterations;
-  if (totalWorkUnits > STUDIO_CLOTH_XPBD_V2_BUDGETS.maxWorkUnitsPerStep) {
-    return failure(
-      "budget-exceeded",
-      `Total solver work ${totalWorkUnits} exceeds ${STUDIO_CLOTH_XPBD_V2_BUDGETS.maxWorkUnitsPerStep}.`,
-    );
-  }
-
-  const structuralLambdas = new Float32Array(model.structuralRestLengths.length);
-  const bendLambdas = new Float32Array(model.bendRestLengths.length);
-  const seamLambdas = new Float32Array(model.seamRestLengths.length);
-  const selfCollisionLambdas = new Float32Array(selfPairs.length / 2);
-  const capsuleLambdas = new Float32Array(model.particleCount * capsules.length);
-  const capsuleContactMask = new Uint8Array(capsuleLambdas.length);
-  const selectedCapsuleContacts = new Array<SelectedCapsuleContact | undefined>(
-    model.particleCount,
-  );
-
-  for (let iteration = 0; iteration < iterations; iteration += 1) {
-    solveDistanceConstraints(
-      positions,
-      model.inverseMasses,
-      kinematicMask,
-      model.structuralPairs,
-      model.structuralRestLengths,
-      model.structuralCompliance,
-      structuralLambdas,
-    );
-    solveDistanceConstraints(
-      positions,
-      model.inverseMasses,
-      kinematicMask,
-      model.bendPairs,
-      model.bendRestLengths,
-      model.bendCompliance,
-      bendLambdas,
-    );
-    solveDistanceConstraints(
-      positions,
-      model.inverseMasses,
-      kinematicMask,
-      model.seamPairs,
-      model.seamRestLengths,
-      model.seamCompliances,
-      seamLambdas,
-    );
-    solveCapsules(
-      model,
-      positions,
-      kinematicMask,
-      capsules,
-      capsuleLambdas,
-      capsuleContactMask,
-      selectedCapsuleContacts,
-    );
-    solveSelfCollisionPairs(
-      model,
-      positions,
-      kinematicMask,
-      selfPairs,
-      selfCollisionLambdas,
-    );
-    restoreFixedAndKinematicPositions(model, positions, pins);
-  }
-
-  const wasmMetrics = tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
-    positions, oldPositions, inverseMasses: model.inverseMasses, particleRadii: model.particleRadii,
-    kinematicMask, pins, selectedContacts: selectedCapsuleContacts, dt: stepSeconds, velocities,
-    structuralPairs: model.structuralPairs, structuralRestLengths: model.structuralRestLengths, structuralLambdas,
-    bendPairs: model.bendPairs, bendRestLengths: model.bendRestLengths, bendLambdas,
-    seamPairs: model.seamPairs, seamRestLengths: model.seamRestLengths, seamLambdas,
-    selfPairs, selfCollisionLambdas, capsules, capsuleLambdas,
+  const fused = tryWasmStepXpbdSubstep({
+    positions, velocities, restPositions: model.restPositions, inverseMasses: model.inverseMasses,
+    particleRadii: model.particleRadii, fixedMask: model.fixedMask, pins,
+    structuralPairs: model.structuralPairs, structuralRestLengths: model.structuralRestLengths,
+    bendPairs: model.bendPairs, bendRestLengths: model.bendRestLengths,
+    seamPairs: model.seamPairs, seamRestLengths: model.seamRestLengths, seamCompliances: model.seamCompliances,
+    capsules, exclusionPairs: model.selfCollisionExclusionPairs,
+    stepSeconds, damping, gravity: model.gravity,
+    structuralCompliance: model.structuralCompliance, bendCompliance: model.bendCompliance,
+    selfCollisionCompliance: model.selfCollisionCompliance,
+    selfCollisionEnabled: model.selfCollisionEnabled, selfCollisionCellSize: selfCellSize,
+    solverIterations: iterations, availableWorkUnits: availableSelfWork,
+    maxSelfCollisionPairs: STUDIO_CLOTH_XPBD_V2_BUDGETS.maxSelfCollisionPairs,
   });
-  if (!wasmMetrics) for (let particle = 0; particle < model.particleCount; particle += 1) {
-    const offset = particle * 3;
-    if (model.inverseMasses[particle] === 0) {
-      velocities[offset] = 0;
-      velocities[offset + 1] = 0;
-      velocities[offset + 2] = 0;
-      continue;
+  if (fused?.kind === "work-budget-exceeded") {
+    return failure("budget-exceeded", `Self-collision work exceeds the remaining ${availableSelfWork} work units (candidate checks: ${fused.candidateCheckCount}).`);
+  }
+  if (fused?.kind === "pair-budget-exceeded") {
+    return failure("budget-exceeded", `Self-collision pair count exceeds ${STUDIO_CLOTH_XPBD_V2_BUDGETS.maxSelfCollisionPairs}.`);
+  }
+
+  let diagnostics: StudioClothXpbdStepDiagnosticsV2;
+  let selfCollisionPairCount: number;
+  let selfCollisionCandidateCheckCount: number;
+  let selfCollisionBroadphaseWorkUnits: number;
+  let capsuleContactCount: number;
+
+  if (fused?.kind === "ok") {
+    diagnostics = Object.freeze({ ...fused.metrics, nonFiniteCount: 0 });
+    selfCollisionPairCount = fused.selfCollisionPairCount;
+    selfCollisionCandidateCheckCount = fused.selfCollisionCandidateCheckCount;
+    selfCollisionBroadphaseWorkUnits = fused.selfCollisionBroadphaseWorkUnits;
+    capsuleContactCount = fused.capsuleContactCount;
+  } else {
+    for (let particle = 0; particle < model.particleCount; particle += 1) {
+      if (model.inverseMasses[particle] === 0 || kinematicMask[particle] !== 0) continue;
+      const offset = particle * 3;
+      velocities[offset] = f32((velocities[offset]! + model.gravity[0] * stepSeconds) * damping);
+      velocities[offset + 1] = f32((velocities[offset + 1]! + model.gravity[1] * stepSeconds) * damping);
+      velocities[offset + 2] = f32((velocities[offset + 2]! + model.gravity[2] * stepSeconds) * damping);
+      positions[offset] = f32(positions[offset]! + velocities[offset]! * stepSeconds);
+      positions[offset + 1] = f32(positions[offset + 1]! + velocities[offset + 1]! * stepSeconds);
+      positions[offset + 2] = f32(positions[offset + 2]! + velocities[offset + 2]! * stepSeconds);
     }
-    const pin = kinematicMask[particle] !== 0
-      ? pins.find((candidate) => candidate.particle === particle)
-      : undefined;
-    if (pin) {
-      velocities[offset] = f32((pin.current[0] - pin.previous[0]) / stepSeconds);
-      velocities[offset + 1] = f32((pin.current[1] - pin.previous[1]) / stepSeconds);
-      velocities[offset + 2] = f32((pin.current[2] - pin.previous[2]) / stepSeconds);
-      continue;
+    restoreFixedAndKinematicPositions(model, positions, pins);
+
+    const selfPairsResult = buildSelfCollisionPairs(model, positions, availableSelfWork, iterations);
+    if (!selfPairsResult.ok) return selfPairsResult;
+    const selfPairs = selfPairsResult.pairs;
+    const totalWorkUnits = baseWorkUnits + selfPairsResult.broadphaseWorkUnits + (selfPairs.length / 2) * iterations;
+    if (totalWorkUnits > STUDIO_CLOTH_XPBD_V2_BUDGETS.maxWorkUnitsPerStep) {
+      return failure("budget-exceeded", `Total solver work ${totalWorkUnits} exceeds ${STUDIO_CLOTH_XPBD_V2_BUDGETS.maxWorkUnitsPerStep}.`);
     }
-    let vx = (positions[offset]! - oldPositions[offset]!) / stepSeconds;
-    let vy = (positions[offset + 1]! - oldPositions[offset + 1]!) / stepSeconds;
-    let vz = (positions[offset + 2]! - oldPositions[offset + 2]!) / stepSeconds;
-    const selectedContact = selectedCapsuleContacts[particle];
-    if (selectedContact !== undefined && selectedContact.friction > 0) {
-      const nx = selectedContact.nx;
-      const ny = selectedContact.ny;
-      const nz = selectedContact.nz;
-      let relativeVx = vx - selectedContact.colliderVx;
-      let relativeVy = vy - selectedContact.colliderVy;
-      let relativeVz = vz - selectedContact.colliderVz;
-      const normalVelocity = relativeVx * nx + relativeVy * ny + relativeVz * nz;
-      if (normalVelocity < 0) {
-        relativeVx -= normalVelocity * nx;
-        relativeVy -= normalVelocity * ny;
-        relativeVz -= normalVelocity * nz;
+
+    const structuralLambdas = new Float32Array(model.structuralRestLengths.length);
+    const bendLambdas = new Float32Array(model.bendRestLengths.length);
+    const seamLambdas = new Float32Array(model.seamRestLengths.length);
+    const selfCollisionLambdas = new Float32Array(selfPairs.length / 2);
+    const capsuleLambdas = new Float32Array(model.particleCount * capsules.length);
+    const capsuleContactMask = new Uint8Array(capsuleLambdas.length);
+    const selectedCapsuleContacts = new Array<SelectedCapsuleContact | undefined>(model.particleCount);
+
+    for (let iteration = 0; iteration < iterations; iteration += 1) {
+      solveDistanceConstraints(positions, model.inverseMasses, kinematicMask, model.structuralPairs, model.structuralRestLengths, model.structuralCompliance, structuralLambdas);
+      solveDistanceConstraints(positions, model.inverseMasses, kinematicMask, model.bendPairs, model.bendRestLengths, model.bendCompliance, bendLambdas);
+      solveDistanceConstraints(positions, model.inverseMasses, kinematicMask, model.seamPairs, model.seamRestLengths, model.seamCompliances, seamLambdas);
+      solveCapsules(model, positions, kinematicMask, capsules, capsuleLambdas, capsuleContactMask, selectedCapsuleContacts);
+      solveSelfCollisionPairs(model, positions, kinematicMask, selfPairs, selfCollisionLambdas);
+      restoreFixedAndKinematicPositions(model, positions, pins);
+    }
+
+    const wasmMetrics = tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
+      positions, oldPositions, inverseMasses: model.inverseMasses, particleRadii: model.particleRadii,
+      kinematicMask, pins, selectedContacts: selectedCapsuleContacts, dt: stepSeconds, velocities,
+      structuralPairs: model.structuralPairs, structuralRestLengths: model.structuralRestLengths, structuralLambdas,
+      bendPairs: model.bendPairs, bendRestLengths: model.bendRestLengths, bendLambdas,
+      seamPairs: model.seamPairs, seamRestLengths: model.seamRestLengths, seamLambdas,
+      selfPairs, selfCollisionLambdas, capsules, capsuleLambdas,
+    });
+    if (!wasmMetrics) for (let particle = 0; particle < model.particleCount; particle += 1) {
+      const offset = particle * 3;
+      if (model.inverseMasses[particle] === 0) {
+        velocities[offset] = 0; velocities[offset + 1] = 0; velocities[offset + 2] = 0;
+        continue;
       }
-      const adjustedNormalVelocity =
-        relativeVx * nx + relativeVy * ny + relativeVz * nz;
-      const tangentX = relativeVx - adjustedNormalVelocity * nx;
-      const tangentY = relativeVy - adjustedNormalVelocity * ny;
-      const tangentZ = relativeVz - adjustedNormalVelocity * nz;
-      relativeVx -= tangentX * selectedContact.friction;
-      relativeVy -= tangentY * selectedContact.friction;
-      relativeVz -= tangentZ * selectedContact.friction;
-      vx = relativeVx + selectedContact.colliderVx;
-      vy = relativeVy + selectedContact.colliderVy;
-      vz = relativeVz + selectedContact.colliderVz;
+      const pin = kinematicMask[particle] !== 0 ? pins.find((candidate) => candidate.particle === particle) : undefined;
+      if (pin) {
+        velocities[offset] = f32((pin.current[0] - pin.previous[0]) / stepSeconds);
+        velocities[offset + 1] = f32((pin.current[1] - pin.previous[1]) / stepSeconds);
+        velocities[offset + 2] = f32((pin.current[2] - pin.previous[2]) / stepSeconds);
+        continue;
+      }
+      let vx = (positions[offset]! - oldPositions[offset]!) / stepSeconds;
+      let vy = (positions[offset + 1]! - oldPositions[offset + 1]!) / stepSeconds;
+      let vz = (positions[offset + 2]! - oldPositions[offset + 2]!) / stepSeconds;
+      const selectedContact = selectedCapsuleContacts[particle];
+      if (selectedContact !== undefined && selectedContact.friction > 0) {
+        const nx = selectedContact.nx, ny = selectedContact.ny, nz = selectedContact.nz;
+        let relativeVx = vx - selectedContact.colliderVx;
+        let relativeVy = vy - selectedContact.colliderVy;
+        let relativeVz = vz - selectedContact.colliderVz;
+        const normalVelocity = relativeVx * nx + relativeVy * ny + relativeVz * nz;
+        if (normalVelocity < 0) {
+          relativeVx -= normalVelocity * nx; relativeVy -= normalVelocity * ny; relativeVz -= normalVelocity * nz;
+        }
+        const adjustedNormalVelocity = relativeVx * nx + relativeVy * ny + relativeVz * nz;
+        relativeVx -= (relativeVx - adjustedNormalVelocity * nx) * selectedContact.friction;
+        relativeVy -= (relativeVy - adjustedNormalVelocity * ny) * selectedContact.friction;
+        relativeVz -= (relativeVz - adjustedNormalVelocity * nz) * selectedContact.friction;
+        vx = relativeVx + selectedContact.colliderVx;
+        vy = relativeVy + selectedContact.colliderVy;
+        vz = relativeVz + selectedContact.colliderVz;
+      }
+      velocities[offset] = f32(vx); velocities[offset + 1] = f32(vy); velocities[offset + 2] = f32(vz);
     }
-    velocities[offset] = f32(vx);
-    velocities[offset + 1] = f32(vy);
-    velocities[offset + 2] = f32(vz);
+
+    diagnostics = Object.freeze(wasmMetrics
+      ? { ...wasmMetrics, nonFiniteCount: 0 }
+      : {
+        maxStructuralError: maximumDistanceError(positions, model.structuralPairs, model.structuralRestLengths),
+        maxBendError: maximumDistanceError(positions, model.bendPairs, model.bendRestLengths),
+        maxSeamError: maximumDistanceError(positions, model.seamPairs, model.seamRestLengths),
+        maxCapsulePenetration: maximumCapsulePenetration(model, positions, capsules, kinematicMask),
+        maxSelfCollisionPenetration: maximumSelfCollisionPenetration(model, positions, selfPairs),
+        structuralLambdaL1: lambdaL1(structuralLambdas),
+        bendLambdaL1: lambdaL1(bendLambdas),
+        seamLambdaL1: lambdaL1(seamLambdas),
+        capsuleLambdaL1: lambdaL1(capsuleLambdas),
+        selfCollisionLambdaL1: lambdaL1(selfCollisionLambdas),
+        nonFiniteCount: 0,
+      });
+    selfCollisionPairCount = selfPairs.length / 2;
+    selfCollisionCandidateCheckCount = selfPairsResult.candidateCheckCount;
+    selfCollisionBroadphaseWorkUnits = selfPairsResult.broadphaseWorkUnits;
+    capsuleContactCount = countContacts(capsuleContactMask);
   }
 
   const outputPositionError = validateOutput(positions, "output.positions");
@@ -1856,21 +1867,6 @@ function stepStudioClothXpbdV2Unchecked(
   const outputVelocityError = validateOutput(velocities, "output.velocities");
   if (outputVelocityError) return failure("numerical-failure", outputVelocityError);
 
-  const diagnostics: StudioClothXpbdStepDiagnosticsV2 = Object.freeze(wasmMetrics
-    ? { ...wasmMetrics, nonFiniteCount: 0 }
-    : {
-      maxStructuralError: maximumDistanceError(positions, model.structuralPairs, model.structuralRestLengths),
-      maxBendError: maximumDistanceError(positions, model.bendPairs, model.bendRestLengths),
-      maxSeamError: maximumDistanceError(positions, model.seamPairs, model.seamRestLengths),
-      maxCapsulePenetration: maximumCapsulePenetration(model, positions, capsules, kinematicMask),
-      maxSelfCollisionPenetration: maximumSelfCollisionPenetration(model, positions, selfPairs),
-      structuralLambdaL1: lambdaL1(structuralLambdas),
-      bendLambdaL1: lambdaL1(bendLambdas),
-      seamLambdaL1: lambdaL1(seamLambdas),
-      capsuleLambdaL1: lambdaL1(capsuleLambdas),
-      selfCollisionLambdaL1: lambdaL1(selfCollisionLambdas),
-      nonFiniteCount: 0,
-    });
   const receiptWithoutHash: Omit<StudioClothXpbdStepReceiptV2, "receiptSha256"> = {
     revision: STUDIO_CLOTH_XPBD_KERNEL_V2_REVISION,
     complete: true,
@@ -1886,10 +1882,10 @@ function stepStudioClothXpbdV2Unchecked(
     structuralConstraintCount: model.structuralRestLengths.length,
     bendConstraintCount: model.bendRestLengths.length,
     seamConstraintCount: model.seamRestLengths.length,
-    selfCollisionPairCount: selfPairs.length / 2,
-    selfCollisionCandidateCheckCount: selfPairsResult.candidateCheckCount,
-    selfCollisionBroadphaseWorkUnits: selfPairsResult.broadphaseWorkUnits,
-    capsuleContactCount: countContacts(capsuleContactMask),
+    selfCollisionPairCount,
+    selfCollisionCandidateCheckCount,
+    selfCollisionBroadphaseWorkUnits,
+    capsuleContactCount,
     inputStateSha256,
     pinFrameSha256: pinFrameHash(pins),
     capsuleFrameSha256: capsuleFrameHash(capsules),

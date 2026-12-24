@@ -6,14 +6,14 @@
  *
  * 와이어 레이아웃(Big-Endian, 총 36바이트):
  * - [0..4]   magic "TSSP" (0x54, 0x53, 0x53, 0x50)
- * - [4]      kind u8 (0 = camera-orbit, 1 = gizmo-transform, 2 = light-rig)
+ * - [4]      kind u8 (0 = camera-orbit, 1 = gizmo-transform, 2 = light-rig, 3 = vrm-joint-pose)
  * - [5]      flags u8 (bits 0..1 = 생략한 최대 절대값 쿼터니언 축 0..3, bits 2..7 = 0)
  * - [6..8]   crc16 u16 (CRC-16/CCITT-FALSE, [0..6] + [8..36] 대상)
  * - [8..12]  actorId u32
  * - [12..16] sequence u32
  * - [16..28] position (x, y, z: 3×float32)
  * - [28..34] 단위 쿼터니언 3축 압축(3×int16, ±1/√2 범위를 ±32767로 양자화)
- * - [34..36] scalarParam u16 (카메라 FOV*100 또는 정규화 스케일·조도)
+ * - [34..36] scalarParam u16 (카메라 FOV*100, 엔티티 태그, 조도, 또는 VRM 아바타10b|본6b)
  */
 
 export const STUDIO_SPATIAL_POSE_DATAGRAM_BYTES = 36 as const;
@@ -22,6 +22,8 @@ export const STUDIO_SPATIAL_POSE_MAGIC_1 = 0x53; // 'S'
 export const STUDIO_SPATIAL_POSE_MAGIC_2 = 0x53; // 'S'
 export const STUDIO_SPATIAL_POSE_MAGIC_3 = 0x50; // 'P'
 export const STUDIO_SPATIAL_POSE_MAX_TRACKED_ACTORS = 256 as const;
+export const STUDIO_VRM_JOINT_POSE_AVATAR_TAG_MASK = 0x3ff as const;
+export const STUDIO_VRM_JOINT_POSE_BONE_INDEX_MASK = 0x3f as const;
 
 const QUAT_QUANTIZE_MAX = 32_767;
 const INV_SQRT2 = Math.SQRT1_2;
@@ -33,7 +35,13 @@ const U32_HALF_WINDOW = 0x8000_0000;
 export type StudioSpatialPoseKind =
   | "camera-orbit"
   | "gizmo-transform"
-  | "light-rig";
+  | "light-rig"
+  | "vrm-joint-pose";
+
+export interface StudioVrmJointPoseScalarParts {
+  readonly avatarTag: number;
+  readonly humanoidBoneIndex: number;
+}
 
 export interface StudioSpatialPoseVector3 {
   readonly x: number;
@@ -61,12 +69,43 @@ const KIND_TO_CODE: Readonly<Record<StudioSpatialPoseKind, number>> = {
   "camera-orbit": 0,
   "gizmo-transform": 1,
   "light-rig": 2,
+  "vrm-joint-pose": 3,
 };
 const CODE_TO_KIND: readonly StudioSpatialPoseKind[] = [
   "camera-orbit",
   "gizmo-transform",
   "light-rig",
+  "vrm-joint-pose",
 ];
+
+/** 공간 포즈 종류에 대응하는 와이어 코드(`0..=3`)를 반환한다. */
+export function getStudioSpatialPoseKindCode(kind: StudioSpatialPoseKind): number | undefined {
+  return KIND_TO_CODE[kind];
+}
+
+/**
+ * 10비트 아바타 태그(`0..=1023`)와 6비트 VRM 휴머노이드 본 인덱스(`0..=63`)를
+ * 16비트 `scalarParam`에 비트 패킹한다(`(avatarTag10 << 6) | humanoidBoneIndex6`).
+ */
+export function packVrmJointPoseScalarParam(
+  avatarTag10: number,
+  humanoidBoneIndex6: number,
+): number {
+  const tag = (Number.isFinite(avatarTag10) ? Math.trunc(avatarTag10) : 0) & STUDIO_VRM_JOINT_POSE_AVATAR_TAG_MASK;
+  const bone = (Number.isFinite(humanoidBoneIndex6) ? Math.trunc(humanoidBoneIndex6) : 0) & STUDIO_VRM_JOINT_POSE_BONE_INDEX_MASK;
+  return ((tag << 6) | bone) & U16_MAX;
+}
+
+/** 16비트 `scalarParam`에서 10비트 아바타 태그와 6비트 VRM 휴머노이드 본 인덱스를 복원한다. */
+export function unpackVrmJointPoseScalarParam(
+  scalarParam: number,
+): StudioVrmJointPoseScalarParts {
+  const packed = (Number.isFinite(scalarParam) ? Math.trunc(scalarParam) : 0) & U16_MAX;
+  return {
+    avatarTag: (packed >>> 6) & STUDIO_VRM_JOINT_POSE_AVATAR_TAG_MASK,
+    humanoidBoneIndex: packed & STUDIO_VRM_JOINT_POSE_BONE_INDEX_MASK,
+  };
+}
 
 const CRC16_TABLE = (() => {
   const table = new Uint16Array(256);

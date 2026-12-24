@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! `learning` 모듈 순수 Rust 핸들러 (`GET /api/learning/youtube/search`).
 
 use serde::{Deserialize, Serialize};
@@ -156,7 +157,9 @@ pub fn handle_with_env(
     outbound: &dyn OutboundHttpClient,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if req.method != HttpMethod::Get || req.path != "/api/learning/youtube/search" {
+    if !matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        || req.path != "/api/learning/youtube/search"
+    {
         return Ok(None);
     }
     let now_ms = unix_timestamp_ms();
@@ -169,11 +172,21 @@ pub fn handle_with_env(
         env,
         now_ms,
     );
+    let cacheable = result.status != "temporarily-unavailable"
+        && !crate::routes::native_dispatch::has_sensitive_auth_headers(req);
     let mut res = HttpResponse::json(
         200,
         &serde_json::to_value(result).unwrap_or_else(|_| json!({})),
     );
-    res.set_header("Cache-Control", "private, max-age=300");
+    if cacheable {
+        res.set_header(
+            "Cache-Control",
+            "public, max-age=300, s-maxage=600, stale-while-revalidate=1800, stale-if-error=86400",
+        );
+    } else {
+        res.set_header("Cache-Control", "private, no-store, max-age=0");
+    }
+    res.set_header("Vary", "Authorization, Cookie, X-User-Id");
     Ok(Some(res))
 }
 
