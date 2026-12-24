@@ -8,6 +8,7 @@ import { exportPageToSvg } from "../export/studio-svg-export";
 import { loadPolygonClipping } from "../vector/studio-polygon-union";
 import { planPanelSplit, type PanelSplitLine } from "./panel-split";
 import { replaceStudioSplitPanel, studioSplitPanelHalf } from "./panel-split-links";
+import { inStudioReadingOrder } from "./studio-cut-reading-order";
 import { planStudioCutMerge } from "./studio-cut-merge";
 
 import type { El } from "../studio-element-model";
@@ -57,14 +58,14 @@ function splitAcross(elements: readonly El[], line: PanelSplitLine): El[] {
   const plan = planPanelSplit({ frame: cut, line, gutterPx: 20 });
   if (!plan) throw new Error("나누지 못한 줄");
   let count = 0;
+  const [first, second] = inStudioReadingOrder([plan.shapeA, plan.shapeB]);
   return replaceStudioSplitPanel({
-    page: { elements: [...elements] }, panelId: "cut", makeId: () => `copy-${++count}`,
-    first: studioSplitPanelHalf(cut, plan.shapeA, "half-1"), second: studioSplitPanelHalf(cut, plan.shapeB, "half-2"),
+    page: { elements: [...elements] }, makeId: () => `copy-${++count}`, first: studioSplitPanelHalf(cut, first, "cut"), second: studioSplitPanelHalf(cut, second, "half-1"),
   }).elements;
 }
 
 function mergeCuts(elements: readonly El[]): El[] {
-  const result = planStudioCutMerge({ id: "A", elements: [...elements], bg: "#00ff00", bgGrad: null, canvasH: SIZE }, { selectedIds: ["half-1", "half-2"], teamThreads: [], clipping });
+  const result = planStudioCutMerge({ id: "A", elements: [...elements], bg: "#00ff00", bgGrad: null, canvasH: SIZE }, { selectedIds: elements.filter(({ type }) => type === "frame").map(({ id }) => id), teamThreads: [], clipping });
   if (!result.ok) throw new Error(result.reason);
   return result.merge.move.elements;
 }

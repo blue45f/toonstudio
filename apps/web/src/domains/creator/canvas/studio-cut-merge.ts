@@ -16,6 +16,7 @@ import { replaceStudioElementRecords } from "../workspace/page-element-records";
 import { copyStudioSmartShapeSnapshot } from "../workspace/smart-shape-copy";
 import { studioPageCanvasSize, type StudioPageMove } from "./studio-page-canvas-size";
 import { isStudioCutElement, pickStudioCutsToMerge, type StudioCutElement, type StudioCutMergeGate } from "./studio-cut-merge-gate";
+import { inStudioReadingOrder } from "./studio-cut-reading-order";
 import { joinStudioCutOutlines, studioCutRing, type StudioCutOutlineBlock, type StudioPolygonClipping } from "./studio-cut-outline";
 import { findStudioSplitTwins } from "./studio-cut-twins";
 import { keepStudioClips } from "./studio-keep-clips";
@@ -62,12 +63,6 @@ type CutPair = readonly [StudioCutElement, StudioCutElement];
 const LOOK = ["bgColor", "stroke", "strokeWidth", "dashStyle", "opacity", "blendMode"] as const;
 /** 배경 그림과 늘 함께 다녀야 하는 기록. */
 const PICTURE = ["bg", "bundleSourceCredit", "aiProvenance"] as const;
-
-/** 먼저 읽는 컷부터. 높이가 절반 넘게 겹치면 양옆에 놓인 것이라 왼쪽이 먼저다. */
-function inReadingOrder([a, b]: CutPair): CutPair {
-  const shared = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-  return (shared > Math.min(a.height, b.height) / 2 ? a.x <= b.x : a.y <= b.y) ? [a, b] : [b, a];
-}
 
 function joinStoryBeats({ storyBeat: a }: StudioCutElement, { storyBeat: b }: StudioCutElement): StudioCutElement["storyBeat"] {
   if (!a || !b || JSON.stringify(a) === JSON.stringify(b)) return a ?? b;
@@ -193,7 +188,7 @@ function revealedBy(page: PageState, elements: readonly El[], groups: readonly L
 export function planStudioCutMerge(page: PageState, { selectedIds, teamThreads, clipping }: StudioCutMergeInput): StudioCutMergeResult {
   const picked = pickStudioCutsToMerge(page.elements, page.groups ?? [], selectedIds);
   if (typeof picked === "string") return { ok: false, reason: picked };
-  const pair = inReadingOrder(picked), [first, second] = pair;
+  const pair = inStudioReadingOrder(picked), [first, second] = pair;
   const joined = joinStudioCutOutlines(first, second, clipping);
   if (!joined.ok) return joined;
   const { filled } = joined, groupsBefore = page.groups ?? [];

@@ -181,14 +181,14 @@ export function planStudioSplitFrameSelected(input: {
   const f = input.frame;
   const shapes = splitFrameShapesByRatio(f, input.orientation, input.panelSplitRatio / 100, input.panelGutter);
   if (!shapes) return null;
-  const f1 = studioSplitPanelHalf(f, shapes[0], input.allocateId());
+  const f1 = studioSplitPanelHalf(f, shapes[0], f.id);
   const f2 = studioSplitPanelHalf(f, shapes[1], input.allocateId());
   const splitLabel = f.name?.trim() ? f.name : unnamedFrameLabel();
   const folder1 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
   const folder2 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
   return {
     ...replaceStudioSplitPanel({
-      page: { ...input.records, elements: [...input.elements], groups: [...input.groups] }, panelId: f.id, first: f1, second: f2, makeId: input.allocateId,
+      page: { ...input.records, elements: [...input.elements], groups: [...input.groups] }, first: f1, second: f2, makeId: input.allocateId,
     }),
     groups: [...input.groups, ...(folder1 ? [folder1] : []), ...(folder2 ? [folder2] : [])],
     selectedId: f1.id,

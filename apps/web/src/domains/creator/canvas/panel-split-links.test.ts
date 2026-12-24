@@ -34,13 +34,14 @@ const cutsOf = (elements: readonly El[]) => elements.filter((element): element i
 
 type Records = Pick<PageState, "animTimeline" | "layerComps">;
 
-/** 캔버스에 가로줄을 그어 `panel`을 나눈 결과. */
-function planAcrossCanvas(elements: El[], records: Records = {}, y = 100): { readonly elements: El[]; readonly records: Records } {
+/** 캔버스에 가로줄을 그어 `panel`을 나눈 결과. `back`이면 오른쪽에서 왼쪽으로 긋는다. */
+function planAcrossCanvas(elements: El[], records: Records = {}, y = 100, back = false): { readonly elements: El[]; readonly records: Records } {
+  const [from, to] = back ? [210, -10] : [-10, 210];
   const commit = vi.fn((_next: El[], _patch?: Records) => true);
   const values: Record<string, unknown> = {
     activePage: { id: "A", bg: "#ffffff", canvasH: 400, elements, ...records }, elements, elementById: new Map(elements.map((element) => [element.id, element])), groups: [], panelGutter: 20, commit,
-    panelSplitDragRef: { current: { targetFrameId: "panel", start: { x: -10, y } } },
-    panelSplitLastLineRef: { current: { a: { x: -10, y }, b: { x: 210, y } } },
+    panelSplitDragRef: { current: { targetFrameId: "panel", start: { x: from, y } } },
+    panelSplitLastLineRef: { current: { a: { x: from, y }, b: { x: to, y } } },
     drawingPointerTransportRef: { current: { getSession: () => null, consumeHandledNativeEnd: () => false } },
     liquifyHandledNativeEndEventsRef: { current: new WeakSet() }, pixelSelectionHandledNativeEndEventsRef: { current: new WeakSet() },
     stopQuickShapeTracking: vi.fn(), flushPanelSplitPreview: vi.fn(), setSelectedId: vi.fn(), setPanelSplitPreview: vi.fn(),
@@ -76,8 +77,8 @@ const WAYS = [
 
 describe("컷을 나눈 뒤의 연결", () => {
   it.each([
-    { orientation: "horizontal" as const, elements: [at("first", 100, 30), at("second", 100, 170), at("gap", 100, 66)], links: { first: "half-1", second: "half-2", gap: "half-2" } },
-    { orientation: "vertical" as const, elements: [at("first", 30, 100), at("second", 170, 100), at("gap", 57, 100)], links: { first: "half-1", second: "half-2", gap: "half-1" } },
+    { orientation: "horizontal" as const, elements: [at("first", 100, 30), at("second", 100, 170), at("gap", 100, 66)], links: { first: "panel", second: "half-1", gap: "half-1" } },
+    { orientation: "vertical" as const, elements: [at("first", 30, 100), at("second", 170, 100), at("gap", 57, 100)], links: { first: "panel", second: "half-1", gap: "panel" } },
   ])("비율로 나누면($orientation) 가운데가 든 쪽, 여백이면 가까운 쪽에 연결한다", ({ orientation, elements, links }) => {
     let count = 0;
     const split = planStudioSplitFrameSelected({
@@ -91,28 +92,38 @@ describe("컷을 나눈 뒤의 연결", () => {
   const splitInto = (first: Partial<Cut>, second: Partial<Cut>, elements: readonly El[]) => {
     let count = 0;
     return replaceStudioSplitPanel({
-      page: { elements: [panel, ...elements] }, panelId: "panel", first: { ...panel, ...first, id: "upper" }, second: { ...panel, ...second, id: "lower" }, makeId: () => `copy-${++count}`,
+      page: { elements: [panel, ...elements] }, first: { ...panel, ...first }, second: { ...panel, ...second, id: "lower" }, makeId: () => `copy-${++count}`,
     }).elements;
   };
 
   it("비스듬히 나눈 컷은 두 쪽의 상자가 겹쳐도 실제 모양으로 가르고, 경계에 걸친 획은 양쪽에 둔다", () => {
     const elements = [at("in-upper", 60, 60), at("in-lower", 140, 140), at("near-edge", 90, 100), at("outside", 230, 230)];
     expect(linksOf(splitInto({ points: [0, 0, 200, 0, 0, 200] }, { points: [200, 0, 200, 200, 0, 200] }, elements))).toEqual({
-      "in-upper": "upper", "in-lower": "lower", "near-edge": "upper", "copy-1": "lower", outside: "lower",
+      "in-upper": "panel", "in-lower": "lower", "near-edge": "panel", "copy-1": "lower", outside: "lower",
     });
   });
 
   it("컷 밖에 있는 요소는 변의 연장선이 아니라 변까지의 거리로 고르고, 거리가 같으면 앞쪽에 연결한다", () => {
     // 위쪽 컷의 아랫변을 늘이면 (140, 42)를 지나지만, 가까운 것은 아래쪽 컷이다.
     const elements = [at("beside-line", 140, 42), at("middle", 95, 50)];
-    expect(linksOf(splitInto({ width: 40, height: 40 }, { x: 150, y: 60, width: 40, height: 40 }, elements))).toEqual({ "beside-line": "lower", middle: "upper" });
+    expect(linksOf(splitInto({ width: 40, height: 40 }, { x: 150, y: 60, width: 40, height: 40 }, elements))).toEqual({ "beside-line": "lower", middle: "panel" });
   });
 
   it("캔버스에 선을 그어 나누면 같은 커밋에서 다시 연결한다", () => {
     const next = splitAcrossCanvas([panel, at("top", 100, 30), at("bottom", 100, 170)]);
     const [upper, lower] = cutsOf(next);
     expect(linksOf(next)).toEqual({ top: upper?.id, bottom: lower?.id });
-    expect(upper?.id).not.toBe("panel");
+  });
+
+  it("먼저 읽는 쪽이 원래 컷의 번호를 이어받아, 컷에 단 댓글이 떨어지지 않는다. 줄을 거꾸로 그어도 같다", () => {
+    const elements = [panel, at("top", 100, 30), at("bottom", 100, 170)];
+    for (const next of [splitByRatio(elements) ?? [], splitAcrossCanvas(elements), planAcrossCanvas(elements, {}, 100, true).elements]) {
+      const [upper, lower] = cutsOf(next);
+      expect(upper).toMatchObject({ id: "panel", y: 0, height: 90 });
+      expect(lower).toMatchObject({ y: 110, height: 90 });
+      expect(lower?.id).not.toBe("panel");
+      expect(linksOf(next)).toEqual({ top: "panel", bottom: lower?.id });
+    }
   });
 });
 
@@ -188,8 +199,8 @@ describe("컷에 담겨 있던 그림", () => {
   it("꺾인 획은 상자가 아니라 지나간 자리로 걸친 컷을 찾는다", () => {
     const corner: DrawEl = { ...at("corner", 0, 0, {}), name: "corner", points: [10, 150, 10, 10, 150, 10] };
     const { elements: next } = replaceStudioSplitPanel({
-      page: { elements: [panel, corner] }, panelId: "panel", makeId: () => "copy",
-      first: { ...panel, id: "upper", points: [0, 0, 190, 0, 0, 190] }, second: { ...panel, id: "lower", points: [200, 10, 200, 200, 10, 200] },
+      page: { elements: [panel, corner] }, makeId: () => "copy",
+      first: { ...panel, points: [0, 0, 190, 0, 0, 190] }, second: { ...panel, id: "lower", points: [200, 10, 200, 200, 10, 200] },
     });
     expect(seenIn(next)).toEqual(["corner@1"]);
   });

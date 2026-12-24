@@ -119,15 +119,15 @@ function drawnCorners(words: WordsEl, body: StudioShownBox): readonly Spot[] {
 
 export interface StudioPanelSplit {
   readonly page: Pick<PageState, "elements" | "groups"> & StudioElementRecords;
-  readonly panelId: string;
+  /** 먼저 읽는 쪽의 모양. 나눈 컷의 번호를 이어받아, 그 컷에 단 댓글과 기록이 떨어지지 않는다. */
   readonly first: CutEl;
   readonly second: CutEl;
   readonly makeId: () => string;
 }
 
 /** 나눈 컷이 있던 순서에 두 컷을 넣고, 담겨 있던 그림을 걸친 컷에 나누어 담는다. 맨 앞에 넣으면 새 컷의 바탕이 안의 그림을 가린다. */
-export function replaceStudioSplitPanel({ page, panelId, first, second, makeId }: StudioPanelSplit): { readonly elements: El[]; readonly records: StudioElementRecords } {
-  const { elements } = page, halves = [first, second] as const;
+export function replaceStudioSplitPanel({ page, first, second, makeId }: StudioPanelSplit): { readonly elements: El[]; readonly records: StudioElementRecords } {
+  const { elements } = page, halves = [first, second] as const, panelId = first.id;
   const was = createStudioPanelResolver(elements);
   const is = createStudioPanelResolver(elements.flatMap((element) => (element.id === panelId ? [first, second] : [element])));
   const clips = studioElementClipTree(elements, page.groups ?? []).items, { paintedBox } = readStudioPageLayout(elements, page.groups ?? []);
@@ -136,7 +136,11 @@ export function replaceStudioSplitPanel({ page, panelId, first, second, makeId }
 
   const isLinked = (element: El): boolean => element.frameClipId === panelId;
   const isHeld = (element: El): boolean => isLinked(element) || (findsCutByPlace(element) && was(element)?.id === panelId);
-  const clippedTo = (element: El): Half | null => { const id = is(element)?.id; return id === first.id ? 0 : id === second.id ? 1 : null; };
+  /** 놓인 자리로 담기는 컷. 앞 컷이 번호를 이어받으므로, 이어 둔 것은 연결을 빼고 본다. */
+  const clippedTo = (element: El): Half | null => {
+    const id = is(isLinked(element) ? { ...element, frameClipId: undefined } : element)?.id;
+    return id === first.id ? 0 : id === second.id ? 1 : null;
+  };
   const nearest = (element: El): Half => {
     const { x, y, w, h } = elBounds(element);
     return distanceToPanel(x + w / 2, y + h / 2, second) < distanceToPanel(x + w / 2, y + h / 2, first) ? 1 : 0;
@@ -208,6 +212,6 @@ export function replaceStudioSplitPanel({ page, panelId, first, second, makeId }
   const renewed = new Map(remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(copies, copyIds), false).map((copy) => [copy.id, copy]));
   return {
     elements: next.map((element) => renewed.get(element.id) ?? element),
-    records: replaceStudioElementRecords(page, [[panelId, first.id], [panelId, second.id], ...copyIds], new Set([panelId]), makeId),
+    records: replaceStudioElementRecords(page, [[panelId, second.id], ...copyIds], new Set(), makeId),
   };
 }
