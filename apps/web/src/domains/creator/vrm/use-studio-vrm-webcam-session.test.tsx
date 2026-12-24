@@ -44,6 +44,7 @@ function makeSession(getUserMedia: MediaDevices["getUserMedia"]) {
     streamRef: { current: null },
     trackingOptions: { fingerTracking: false },
     lockedPoseBones: [],
+    documentLockedBonesRef: { current: [] },
     setBrowserPermissionState: vi.fn(),
     setWebcamActive: vi.fn(), setWebcamLoading: vi.fn(), setWebcamError: vi.fn(), setWebcamErrorStage: vi.fn(),
     setFaceDetected: vi.fn(), setFaceLostLong: vi.fn(), setCalibrating: vi.fn(),
@@ -133,6 +134,8 @@ describe("VRM mobile webcam session recovery", () => {
       detected: () => result.current,
       stop: () => rerender({ webcamActive: false }),
       play: () => { act(() => { for (const run of frames.splice(0)) run(); }); return context.trackingDataRef.current; },
+      /** 원고가 고정한 관절을 바꾼다. 화면은 다시 그리지 않는다. */
+      fix: (bones: readonly string[]) => { context.documentLockedBonesRef.current = bones; },
       lock: (lockedPoseBones: readonly string[]) => { Object.assign(context, { lockedPoseBones }); rerender({ webcamActive: true }); },
     };
   }
@@ -197,6 +200,27 @@ describe("VRM mobile webcam session recovery", () => {
       const still = play();
       expect(Object.keys(still?.bones ?? {})).toEqual(["head", "leftUpperArm"]);
       expect(still?.standing).toBe(false);
+      unmount();
+    });
+
+    it("원고가 고정한 관절도 몸 · 머리 · 손가락 모두 넘기지 않고, 풀면 다시 따라간다", async () => {
+      detectors.bones = { ...LEGS, leftUpperArm: [0, 0, 1] };
+      see(0.9, 0.9);
+      const { fix, lock, play, unmount } = await startTracking();
+      const before = play();
+      const [finger, ...others] = Object.keys(before?.fingers ?? {});
+
+      lock(["rightUpperLeg"]);
+      fix(["leftUpperArm", "head", finger!]);
+      const held = play();
+      expect(Object.keys(held?.bones ?? {})).toEqual(["leftUpperLeg", "leftLowerLeg", "rightLowerLeg"]);
+      expect(Object.keys(held?.fingers ?? {})).toEqual(others);
+
+      lock([]);
+      fix(Object.keys(LEGS));
+      expect(play()?.standing).toBe(false);
+      fix([]);
+      expect(Object.keys(play()?.bones ?? {})).toEqual(Object.keys(before?.bones ?? {}));
       unmount();
     });
 

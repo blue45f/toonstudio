@@ -339,6 +339,22 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmPins.rolledBack": "Your last change was undone. {reason}",
 });
 
+// ── vrm/studio-vrm-joint-rotation-status-text.ts
+registerI18nLocaleEntries("ko", {
+  "studio.frozenStatus6.vrmJointRotation.capturing": "3D 화면을 캡처하는 중이에요. 끝난 뒤 관절을 돌려 주세요.",
+  "studio.frozenStatus6.vrmJointRotation.webcam": "웹캠이 캐릭터를 움직이고 있어요. 표정 탭에서 트래킹을 중지하고 관절을 돌려 주세요.",
+  "studio.frozenStatus6.vrmJointRotation.idle": "대기 모션이 캐릭터를 움직이고 있어요. 「생동감 연출」에서 대기 모션을 끄고 관절을 돌려 주세요.",
+  "studio.frozenStatus6.vrmJointRotation.reconciling": "고정한 손·발을 지금 자세에 맞추는 중이에요. 잠시 뒤 관절을 돌려 주세요.",
+  "studio.frozenStatus6.vrmJointRotation.movingLimb": "손·발 핸들을 옮기는 중이에요. 핸들을 놓은 뒤 관절을 돌려 주세요.",
+});
+registerI18nLocaleEntries("en", {
+  "studio.frozenStatus6.vrmJointRotation.capturing": "The 3D view is being captured. Rotate the joint after it finishes.",
+  "studio.frozenStatus6.vrmJointRotation.webcam": "The webcam is moving the character. Stop tracking in the expression tab, then rotate the joint.",
+  "studio.frozenStatus6.vrmJointRotation.idle": "Idle motion is moving the character. Turn it off in the idle motion section, then rotate the joint.",
+  "studio.frozenStatus6.vrmJointRotation.reconciling": "The pinned hands and feet are being fitted to this pose. Try rotating the joint again shortly.",
+  "studio.frozenStatus6.vrmJointRotation.movingLimb": "A hand or foot handle is being moved. Release it, then rotate the joint.",
+});
+
 // ── vrm/studio-vrm-ground-balance-status-text.ts
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.vrmGroundBalance.settled": "현재 자세는 이미 바닥에 접지되어 있고 무게중심도 지지 범위 안에 있어요.",

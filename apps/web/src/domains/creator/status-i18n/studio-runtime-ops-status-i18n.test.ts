@@ -115,6 +115,7 @@ const EXTRACTED_CONSUMERS = [
   "bg3d/studio-bg3d-asset-placement-actions.ts",
   "vrm/studio-vrm-pin-status-text.ts",
   "vrm/studio-vrm-ground-balance-status-text.ts",
+  "vrm/studio-vrm-joint-rotation-status-text.ts",
 ] as const;
 const CONSUMERS = [
   "studio-pdf-conformance-profile.ts",

@@ -3,8 +3,8 @@ import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-r
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
-import type { StudioVrmPoseTranslations } from "./studio-vrm-scene-document";
+import type { FingerRotationMap, FullVrmState, PoseBoneMap } from "./studio-vrm-poser-utils";
+import type { StudioVrmIkConstraint, StudioVrmPoseTranslations } from "./studio-vrm-scene-document";
 
 /** 다리가 나온 사진은 바닥에 새로 딛는 자세다. 나오지 않은 사진은 지금 자세가 바닥에서 떠 있는 만큼을 지킨다. */
 export function movesStudioVrmLegs(bones: readonly string[]): boolean {
@@ -34,4 +34,18 @@ export function studioVrmPoseHeightOnFloor(
     lowest = lowestStudioVrmBodyHeightInPose(vrm, rig) ?? 0;
   }
   return floorHeight + clearanceM - lowest;
+}
+
+/** 고정한 발이 있으면 몸의 높이를 옮기지 않는다. 발은 고정점에 남으므로 다리만 더 굽거나 고정점에 닿지 못한다. */
+export function pinsStudioVrmFoot(constraints: readonly StudioVrmIkConstraint[]): boolean {
+  return constraints.some(({ enabled, locked, effector }) => enabled && locked && effector.endsWith("Foot"));
+}
+
+/** 지금 자세를 다듬은 `after`를, 다듬기 전에 몸이 바닥에서 떠 있던 만큼 그대로 띄운다. */
+export function keepStudioVrmPoseClearance(vrm: VRM | null | undefined, before: FullVrmState, after: FullVrmState): FullVrmState {
+  if (pinsStudioVrmFoot(after.ikConstraints)) return after;
+  const heightOnFloor = ({ bones, fingerOverrides, poseTranslations }: FullVrmState) => (
+    studioVrmPoseHeightOnFloor(vrm, { bones, fingerEdits: fingerOverrides, poseTranslations })
+  );
+  return { ...after, yOffset: after.yOffset + (heightOnFloor(after) - heightOnFloor(before)) };
 }

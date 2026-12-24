@@ -39,6 +39,7 @@ import {
   mirrorStudioVrmIkConstraints,
   turnStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
+import { jointRotationBlockedText } from "./studio-vrm-joint-rotation-status-text";
 import {
   canonicalizeStudioVrmJointAngle,
   clampStudioVrmJointRotation,
@@ -54,6 +55,7 @@ import {
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
 import { createStudioVrmPoseApplyPlan, type StudioVrmPoseApplyPlan } from "./studio-vrm-pose-apply";
+import { skippedPoseBonesText } from "./studio-vrm-pose-skip-status-text";
 import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import {
   STUDIO_VRM_DIRECT_EDIT_BONES,
@@ -68,7 +70,7 @@ import {
   straightenStudioVrmUpperBody,
   type StudioVrmPoseMirrorScope,
 } from "./studio-vrm-pose-editing";
-import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
+import { keepStudioVrmPoseClearance, movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import {
   studioVrmaCutClearanceM,
   studioVrmaCutPoseId,
@@ -332,16 +334,8 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function reportSkippedPoseBones(plan: StudioVrmPoseApplyPlan): void {
-    const appliedCount = plan.appliedBodyBones.length + plan.appliedFingerBones.length;
-    if (plan.skippedLocked.length > 0) {
-      setJointHandleStatus(
-        appliedCount > 0
-          ? `잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 포즈를 적용했어요.`
-          : `잠긴 관절 ${plan.skippedLocked.length}개는 유지하고, 적용할 관절이 없어 높이만 반영했어요.`,
-      );
-    } else if (appliedCount === 0 && plan.skippedMissing.length + plan.skippedInvalid.length > 0) {
-      setJointHandleStatus("적용할 수 있는 관절이 없어 높이만 반영했어요.");
-    }
+    const message = skippedPoseBonesText(plan);
+    if (message) setJointHandleStatus(message);
   }
 
   /** 데생 인형에서 옮긴 자세를 기존 프리셋과 같은 명령으로 VRM에 입힌다. 자세가 정하지 않는 관절은 기본 자세로 되돌린다. */
@@ -573,14 +567,15 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
           ))
         : undefined,
     });
-    const after = serializeFullVrmState({
+    const after = keepStudioVrmPoseClearance(vrm, before, serializeFullVrmState({
       ...before,
       bones: plan.bones,
       fingerOverrides: plan.fingerEdits,
       poseTranslations: mirroredTranslations,
       ikConstraints: mirroredConstraints,
-    });
+    }));
     commitStudioVrmPoseCommand(h, before, after);
+    setCustomYOffset(after.yOffset);
     setPoseTranslations(mirroredTranslations);
     setIkConstraints(mirroredConstraints);
     if (plan.skippedLocked.length > 0) {
@@ -652,12 +647,13 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       lockedBones: lockedPoseBones,
       isBoneAvailable: isPoseBoneAvailable,
     });
-    const after = serializeFullVrmState({
+    const after = keepStudioVrmPoseClearance(vrm, before, serializeFullVrmState({
       ...before,
       bones: plan.bones,
       fingerOverrides: plan.fingerEdits,
-    });
+    }));
     commitStudioVrmPoseCommand(h, before, after);
+    setCustomYOffset(after.yOffset);
     if (plan.skippedLocked.length > 0) {
       setJointHandleStatus(
         `잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 상체를 곧게 펴 적용했어요.`,
@@ -716,15 +712,15 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         return Boolean(humanoid?.getNormalizedBoneNode(bone));
       },
     });
-    const after = serializeFullVrmState({
+    const after = keepStudioVrmPoseClearance(currentVrm, before, serializeFullVrmState({
       ...before,
       poseId: "manual-pose",
       bones: plan.bones,
       fingerOverrides: plan.fingerEdits,
       yOffset: baked.yOffset,
-    });
+    }));
     commitStudioVrmPoseCommand(h, before, after);
-    setCustomYOffset(baked.yOffset);
+    setCustomYOffset(after.yOffset);
 
     const lockedSummary = plan.skippedLocked.length > 0
       ? ` 잠긴 관절 ${plan.skippedLocked.length}개는 그대로 유지했어요.`
@@ -906,18 +902,14 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
           "이전 관절 회전을 취소하고 새 관절 편집을 시작했어요.",
         );
       }
-      if (
-        !currentVrm
-        || webcamActive
-        || idleAnimation
-        || isCapturing
-        || persistentIkReconciling
-        || jointIkTransactionRef.current
-        || (typeof persistentIkCaptureIsReady === "function" && !persistentIkCaptureIsReady())
-      ) {
-        setJointHandleStatus(
-          "실시간 추적·대기 애니메이션, 캡처, IK 재계산 중에는 관절을 직접 회전할 수 없어요.",
-        );
+      if (!currentVrm) return;
+      const blocked = jointRotationBlockedText({
+        webcamActive, idleAnimation, isCapturing, persistentIkReconciling,
+        movingLimb: Boolean(jointIkTransactionRef.current),
+        pinsInPlace: typeof persistentIkCaptureIsReady !== "function" || persistentIkCaptureIsReady(),
+      });
+      if (blocked) {
+        setJointHandleStatus(blocked);
         return;
       }
       if (lockedPoseBones.includes(boneName)) {

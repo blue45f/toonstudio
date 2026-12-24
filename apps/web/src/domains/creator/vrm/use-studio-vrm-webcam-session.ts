@@ -62,6 +62,8 @@ export type StudioVrmWebcamSessionContext = {
   lastPoseBonesRef: MutableRef<Record<string, readonly [number, number, number]>>;
   /** 웹캠이 움직이지 않을 관절. */
   lockedPoseBones: readonly string[];
+  /** 원고가 회전을 고정한 관절. 편집 창에서 누른 잠금과 따로 관리한다. */
+  documentLockedBonesRef: MutableRef<readonly string[]>;
   poseLandmarkerRef: MutableRef<PoseLandmarker | null>;
   qualityRef: MutableRef<AdaptiveQualityController | null>;
   setBrowserPermissionState: Dispatch<
@@ -168,6 +170,7 @@ export function useStudioVrmWebcamSession({
   lastFingersRef,
   lastPoseBonesRef,
   lockedPoseBones,
+  documentLockedBonesRef,
   poseLandmarkerRef,
   qualityRef,
   setBrowserPermissionState,
@@ -499,7 +502,8 @@ export function useStudioVrmWebcamSession({
               );
               // 고개는 얼굴이 보이는 동안 얼굴을 따르고, 얼굴을 놓치면 몸에서 읽은 코·귀를 따른다.
               const bones = held === NEUTRAL_CHANNELS ? { ...vrmData.bones, ...poseBones } : { ...poseBones, ...vrmData.bones };
-              vrmData.bones = withoutLockedBones(bones, lockedPoseBonesRef.current);
+              const locked = [...lockedPoseBonesRef.current, ...documentLockedBonesRef.current];
+              vrmData.bones = withoutLockedBones(bones, locked);
               vrmData.standing = standing && movesStudioVrmLegs(Object.keys(vrmData.bones));
 
               // 손가락 추적: 티어에 따라 격프레임/비활성(스킵 프레임은 직전 결과 재사용).
@@ -517,7 +521,7 @@ export function useStudioVrmWebcamSession({
                     bodyLandmarks,
                   }).fingers;
                 }
-                if (lastFingersRef.current) vrmData.fingers = withoutLockedBones(lastFingersRef.current, lockedPoseBonesRef.current);
+                if (lastFingersRef.current) vrmData.fingers = withoutLockedBones(lastFingersRef.current, locked);
               } else {
                 lastFingersRef.current = null;
               }
@@ -585,6 +589,7 @@ export function useStudioVrmWebcamSession({
     calibrationRef,
     calibrationSamplerRef,
     channelSmootherRef,
+    documentLockedBonesRef,
     faceLostFramesRef,
     faceLostLongRef,
     frameIndexRef,

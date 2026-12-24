@@ -24,6 +24,7 @@ import "@/domains/creator/anchor-consistency/anchor-lab-i18n";
 import "@/domains/creator/planning/story-beats/story-production-i18n";
 import "@/domains/creator/planning/story-beats/story-native-stage-i18n";
 import "@/domains/creator/localization/creator-media-i18n";
+import "@/domains/creator/vrm/studio-vrm-motion-clip-i18n";
 import "@/domains/creator/reader-preview/reader-preview-i18n";
 import "@/domains/creator/components/asset-board-share-i18n";
 import "@/domains/legal/customer-support-i18n";

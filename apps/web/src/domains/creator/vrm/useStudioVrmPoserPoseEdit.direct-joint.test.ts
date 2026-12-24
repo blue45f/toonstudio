@@ -49,7 +49,7 @@ function createBeforeState(bones: PoseBoneMap = {}): FullVrmState {
     bodyScale: { height: 1, width: 1 },
   } as FullVrmState;
 }
-function fixture({ locked = [] }: { locked?: string[] } = {}) {
+function fixture({ locked = [], ...state }: { locked?: string[] } & Partial<Record<string, unknown>> = {}) {
   const chest = new THREE.Object3D();
   chest.rotation.set(0.1, -0.2, 0.05);
   chest.updateMatrixWorld(true);
@@ -100,6 +100,7 @@ function fixture({ locked = [] }: { locked?: string[] } = {}) {
     setCanUndo: vi.fn(),
     setCanRedo: vi.fn(),
     setPersistentIkReconciling: vi.fn(),
+    ...state,
   } as unknown as StudioVrmPoserFullHost;
   useStudioVrmPoserPoseEdit(host);
   return { host, before, currentVrm, directJointRotationTransactionRef };
@@ -183,5 +184,21 @@ describe("direct viewport joint rotation transaction", () => {
     expect(host.setJointHandleStatus).toHaveBeenCalledWith(expect.stringContaining("잠겨"));
     expect(host.setCustomBones).not.toHaveBeenCalled();
     expect(applyPoserVisualState).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["캡처", { isCapturing: true }, "캡처하는 중"],
+    ["웹캠", { webcamActive: true }, "웹캠이 캐릭터를 움직이고"],
+    ["대기 모션", { idleAnimation: true }, "대기 모션이 캐릭터를 움직이고"],
+    ["고정점 맞추기", { persistentIkReconciling: true }, "지금 자세에 맞추는 중"],
+    ["다른 핸들 끌기", { jointIkTransactionRef: { current: {} } }, "핸들을 옮기는 중"],
+    ["닿지 않는 고정점", { persistentIkCaptureIsReady: () => false }, "닿지 않는 자세"],
+  ])("%s 때문에 돌릴 수 없으면 그 까닭만 알린다", (_reason, state, text) => {
+    const { host, directJointRotationTransactionRef } = fixture(state);
+
+    host.handleViewportJointRotationGesture("chest", [0, 0, 0], "start");
+
+    expect(directJointRotationTransactionRef.current).toBeNull();
+    expect(host.setJointHandleStatus).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(text));
   });
 });

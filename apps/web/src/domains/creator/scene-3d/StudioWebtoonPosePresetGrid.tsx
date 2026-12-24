@@ -3,7 +3,7 @@
  *
  * - 카테고리(액션/일상/드라마틱/감정) × 성별 × 인원수 필터 + 검색어.
  * - 검색어는 통합 포즈 라이브러리와 같은 기준(studio-pose-library-search)으로 맞춘다.
- * - 각 포즈 카드는 실제 관절 각도에서 그린 SVG 실루엣 미니어처를 보여주고,
+ * - 각 포즈 카드는 적용되는 포즈를 정면에서 본 SVG 실루엣 미니어처를 보여주고,
  *   카드 클릭 한 번으로 `onApplyPreset`이 호출된다(원클릭 적용).
  * - 즐겨찾기(핀)·최근 사용 목록은 localStorage에 방어적으로 저장된다.
  * - 팀 공유: 즐겨찾기 컬렉션을 JSON 파일로 내보내기/가져오기(StudioWebtoonPoseFavoritesShare).
@@ -32,7 +32,6 @@ import {
   getWebtoonPosePresetById,
   type CharacterFullBodyPosePreset,
   type CharacterPoseCategory,
-  type HumanoidJointRotation,
   type WebtoonPoseFigureCount,
   type WebtoonPoseGender,
   type WebtoonPosePresetFilter,
@@ -54,6 +53,7 @@ import {
   toggleWebtoonPosePresetFavorite,
   writeWebtoonPosePresetFavorites,
 } from "./studio-webtoon-pose-preset-storage";
+import { StudioWebtoonPoseSilhouette } from "./StudioWebtoonPoseSilhouette";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -84,104 +84,6 @@ const SEARCH_INDEX_BY_ID = new Map(
 
 function figureLabel(figures: WebtoonPoseFigureCount): string {
   return figures === 2 ? "2인" : "1인";
-}
-
-// ---------------------------------------------------------------------------
-// SVG 실루엣 미니어처: 포즈의 실제 관절 각도(X축 오일러)에서 그린 측면 스틱 피규어.
-// ---------------------------------------------------------------------------
-
-function jointXDeg(rotations: readonly HumanoidJointRotation[], joint: string): number {
-  const entry = rotations.find((item) => item.joint === joint);
-  return entry ? entry.rotationEulerDeg[0] : 0;
-}
-
-interface SilhouettePoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-function movePoint(from: SilhouettePoint, forwardDeg: number, length: number): SilhouettePoint {
-  // 측면 뷰(왼쪽이 정면). forwardDeg>0 이면 정면(왼쪽)으로 기울어진다.
-  const rad = (forwardDeg * Math.PI) / 180;
-  return { x: from.x - length * Math.sin(rad), y: from.y + length * Math.cos(rad) };
-}
-
-/** 웹툰 프리셋 측면 실루엣. 통합 포즈 라이브러리 카드도 같은 그림을 쓴다. */
-export function StudioWebtoonPoseSilhouette({ preset }: { preset: CharacterFullBodyPosePreset }): ReactElement {
-  const rotations = preset.jointRotations;
-  const spineLean = jointXDeg(rotations, "spine"); // X+ = 앞으로 숙임
-  const hips: SilhouettePoint = { x: 32, y: 50 };
-  // 몸통은 위쪽을 향하므로 위쪽 기준 각도로 계산한다. lean>0 이면 정면(왼쪽)으로 숙인다.
-  const leanRad = (spineLean * Math.PI) / 180;
-  const neck: SilhouettePoint = {
-    x: hips.x - 18 * Math.sin(leanRad),
-    y: hips.y - 18 * Math.cos(leanRad),
-  };
-  const headCenter: SilhouettePoint = {
-    x: neck.x - 9 * Math.sin(leanRad),
-    y: neck.y - 9 * Math.cos(leanRad),
-  };
-  const shoulder: SilhouettePoint = {
-    x: hips.x + (neck.x - hips.x) * 0.82,
-    y: hips.y + (neck.y - hips.y) * 0.82,
-  };
-
-  function limb(
-    side: "right" | "left",
-    upperJoint: string,
-    lowerJoint: string,
-    upperLength: number,
-    lowerLength: number,
-    upperXSign: 1 | -1,
-    lowerXSign: 1 | -1,
-    origin: SilhouettePoint,
-  ): readonly [SilhouettePoint, SilhouettePoint, SilhouettePoint] {
-    // 팔다리 rest는 아래로 늘어짐. X- = 앞으로 스윙(팔·다리), 무릎 X+ = 뒤굽힘.
-    const upperForward = upperXSign * -jointXDeg(rotations, `${side}${upperJoint}`);
-    const mid = movePoint(origin, upperForward, upperLength);
-    const lowerForward = upperForward + lowerXSign * -jointXDeg(rotations, `${side}${lowerJoint}`);
-    const end = movePoint(mid, lowerForward, lowerLength);
-    const depthOffset = side === "left" ? { x: 2.5, y: 0.8 } : { x: 0, y: 0 };
-    return [
-      { x: origin.x + depthOffset.x, y: origin.y + depthOffset.y },
-      { x: mid.x + depthOffset.x, y: mid.y + depthOffset.y },
-      { x: end.x + depthOffset.x, y: end.y + depthOffset.y },
-    ] as const;
-  }
-
-  const rightArm = limb("right", "UpperArm", "LowerArm", 13, 11, 1, 1, shoulder);
-  const leftArm = limb("left", "UpperArm", "LowerArm", 13, 11, 1, 1, shoulder);
-  const rightLeg = limb("right", "UpperLeg", "LowerLeg", 16, 15, 1, -1, hips);
-  const leftLeg = limb("left", "UpperLeg", "LowerLeg", 16, 15, 1, -1, hips);
-
-  function polyline(points: readonly SilhouettePoint[]): string {
-    return points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-  }
-
-  return (
-    <svg
-      viewBox="0 0 64 88"
-      className="h-16 w-full text-fg-3"
-      role="img"
-      aria-label={`${displayName(preset.name)} 포즈 실루엣`}
-    >
-      {/* 뒤쪽(왼쪽) 팔다리 — 반투명 */}
-      <g stroke="currentColor" strokeLinecap="round" fill="none" opacity={0.35}>
-        <polyline points={polyline(leftArm)} strokeWidth={3} />
-        <polyline points={polyline(leftLeg)} strokeWidth={3.4} />
-      </g>
-      {/* 몸통·머리 */}
-      <g stroke="currentColor" strokeLinecap="round" fill="none">
-        <line x1={hips.x} y1={hips.y} x2={neck.x} y2={neck.y} strokeWidth={4} />
-        <circle cx={headCenter.x} cy={headCenter.y} r={6} strokeWidth={2.4} />
-      </g>
-      {/* 앞쪽(오른쪽) 팔다리 */}
-      <g stroke="currentColor" strokeLinecap="round" fill="none">
-        <polyline points={polyline(rightArm)} strokeWidth={3} />
-        <polyline points={polyline(rightLeg)} strokeWidth={3.4} />
-      </g>
-    </svg>
-  );
 }
 
 function PresetCard({
@@ -215,7 +117,7 @@ function PresetCard({
         aria-label={`${preset.name} 포즈 적용`}
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
       >
-        <StudioWebtoonPoseSilhouette preset={preset} />
+        <StudioWebtoonPoseSilhouette preset={preset} label={`${shortName} 포즈 실루엣`} />
         <span className="mt-1 block truncate text-xs font-bold text-fg" title={preset.name}>
           {shortName}
         </span>

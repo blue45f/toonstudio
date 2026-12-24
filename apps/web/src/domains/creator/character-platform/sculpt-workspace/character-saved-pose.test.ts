@@ -7,6 +7,10 @@ import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document
 import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-document";
 import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
+import { lowestCharacterPoseHeight } from "../runtime/character-pose-floor";
+import { EXTRA_POSE_PRESETS } from "../../studio-pose-presets";
+import { loadBundledCharacter } from "../../vrm/studio-vrm-bundled-character.test-fixture";
+import { studioVrmPoseHeightOnFloor } from "../../vrm/studio-vrm-pose-floor";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
 import { applyCharacterSavedPose } from "./character-saved-pose";
 import { createEmptyCharacterRecipe } from "./character-sculpt-recipe";
@@ -14,8 +18,7 @@ import { createEmptyCharacterRecipe } from "./character-sculpt-recipe";
 import type { StudioPoseScope } from "../../vrm/humanoid-bones";
 import type { CustomPose } from "../../vrm/StudioVrmPoserTypes";
 
-function fixture(lockedPoseBones: readonly string[] = [], changes: Partial<CustomPose> = {}) {
-  const vrm = createAuthoringPoseVrm();
+function fixture(lockedPoseBones: readonly string[] = [], changes: Partial<CustomPose> = {}, vrm = createAuthoringPoseVrm()) {
   const capture = () => captureCharacterPoseRuntimeV3({ source: vrm, poseId: "before", generationId: 0, includeFingers: true });
   const recipe = createEmptyCharacterRecipe();
   const authority = new CharacterAuthoringAuthority({
@@ -130,6 +133,20 @@ describe("기본 캐릭터 작업실에서 내 포즈 적용", () => {
     expect(f.authority.getSnapshot().document.expression).toEqual(f.before.expression);
     expect(f.authority.redo()).toBe(true);
     expect(f.authority.getSnapshot().document.pose).toEqual(mixed.pose);
+  });
+
+  it("앉은 자세를 반만 섞어도 다리가 바닥에 묻히지 않고, 저장한 높이는 100%에서 그대로다", async () => {
+    const vrm = await loadBundledCharacter("sample.vrm");
+    const bones = EXTRA_POSE_PRESETS.find((pose) => pose.id === "xp_sit_floor")!.bones;
+    const saved = { bones, yOffset: studioVrmPoseHeightOnFloor(vrm, { bones }) + 0.1, poseTranslations: EMPTY_STUDIO_VRM_POSE_TRANSLATIONS, expressionWeights: {} };
+    const [half, full] = [50, 100].map((percent) => {
+      const f = fixture([], saved, vrm);
+      expect(lowestCharacterPoseHeight(vrm, f.before.pose)).toBeCloseTo(0, 2);
+      expect(f.apply("full", percent)).toMatchObject({ ok: true });
+      return f.authority.getSnapshot().document.pose;
+    });
+    expect(lowestCharacterPoseHeight(vrm, half!)).toBeCloseTo(0.05, 2);
+    expect(full!.root.position[1]).toBeCloseTo(saved.yOffset, 6);
   });
 
   it("다른 모델로 전환하거나 같은 ID의 저장 항목이 교체되면 오래된 요청을 취소한다", () => {

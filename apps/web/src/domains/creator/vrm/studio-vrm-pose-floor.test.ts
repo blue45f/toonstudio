@@ -7,9 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { loadBundledCharacter, lowestShownHeight } from "./studio-vrm-bundled-character.test-fixture";
-import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
+import { keepStudioVrmPoseClearance, movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import { buildStudioVrmSpawnPose } from "./studio-vrm-poser-helpers";
-import { applyPoserVisualState, POSE_PRESETS } from "./studio-vrm-poser-utils";
+import { applyPoserVisualState, POSE_PRESETS, serializeFullVrmState } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { VRM_ACTION_SILHOUETTE_PRESETS } from "./vrm-action-silhouette-presets";
 
@@ -70,4 +70,16 @@ it("몸을 잴 수 없으면 캐릭터가 선 자리를 바닥으로 본다", ()
 it("다리가 움직인 자세만 바닥에 새로 딛는다", () => {
   expect(movesStudioVrmLegs(["hips", "spine", "leftUpperArm", "leftLowerArm", "leftHand", "head"])).toBe(false);
   for (const bone of ["leftUpperLeg", "rightLowerLeg", "leftFoot", "rightToes"]) expect(movesStudioVrmLegs(["head", bone]), bone).toBe(true);
+});
+
+it("발을 고정한 자세를 다듬을 때는 높이를 옮기지 않는다", async () => {
+  const vrm = await loadBundledCharacter("sample.vrm");
+  const before = serializeFullVrmState({ bones: {}, yOffset: 0.1 });
+  const bent = { leftUpperLeg: { rotation: [-1, 0, 0] }, rightUpperLeg: { rotation: [-1, 0, 0] } } as const;
+  const pinned = (effector: "leftFoot" | "leftHand") => keepStudioVrmPoseClearance(vrm, before, serializeFullVrmState({
+    ...before, bones: bent, ikConstraints: [{ effector, enabled: true, locked: true, target: [0, 0, 0], pole: null }],
+  })).yOffset;
+  expect(pinned("leftFoot")).toBe(0.1);
+  expect(pinned("leftHand")).toBeLessThan(-0.05);
+  VRMUtils.deepDispose(vrm.scene);
 });
