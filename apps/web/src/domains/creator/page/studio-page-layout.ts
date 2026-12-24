@@ -14,7 +14,7 @@ import { BUBBLE_TEXT_MEASURER, verticalBlockAlign, verticalTextLayout } from "..
 import { studioTextLines } from "../lettering/studio-element-lines";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { isStudioLiveAdjustment } from "../live/live-adjustment";
-import { elBounds, elementPointOnPage, panelContainingBounds, visibleElBounds } from "../workspace/element-geometry";
+import { drawnElBox, elBounds, elementPointOnPage, panelContainingBounds } from "../workspace/element-geometry";
 
 import type { LayerGroup } from "../layer/layers";
 import type { El, FrameEl, ImageEl, TextEl } from "../studio-element-model";
@@ -124,8 +124,8 @@ function localBox(element: Exclude<El, { type: "draw" | "adjustment" }>, ink: St
   }
   if (element.type !== "image" || !ink) {
     // 직접 그린 말풍선의 윤곽은 대사 칸 밖으로도 뻗는다.
-    const { x, y, w, h } = visibleElBounds(element), left = x - element.x, top = y - element.y;
-    return { left, top, right: left + w, bottom: top + h };
+    const { x, y, w, h } = drawnElBox(element);
+    return { left: x, top: y, right: x + w, bottom: y + h };
   }
   const { width, height } = element;
   const [left, right] = element.flipped ? [1 - ink.right, 1 - ink.left] : [ink.left, ink.right];

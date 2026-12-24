@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runStudioSaveElementAsEmeresLibraryItem } from "../cuttoon-edit/studio-host-project-save-export-helpers";
+import { toKonvaSkewAttrs } from "../workspace/skew";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 import { alignStudioSelection, type StudioAlignMode } from "./studio-align-selected";
 
@@ -64,13 +65,13 @@ describe("돌리거나 기울인 요소의 정렬", () => {
   const oval = Array.from({ length: 36 }, (_, index) => (index / 36) * Math.PI * 2).flatMap((angle) => [100 + 100 * Math.cos(angle), 80 + 80 * Math.sin(angle)]);
   const cases: readonly (readonly [string, El])[] = [
     ["직접 그린 말풍선", { ...balloon(), x: 300, y: 240 }], ["둥글게 그린 말풍선", { ...balloon(), x: 300, y: 240, width: 200, height: 160, customShapePoints: oval } as El], ["기본 말풍선", { ...balloon(), x: 300, y: 240, customShapePoints: undefined } as El], ["이미지", image()],
-    ["기울인 이미지", image({ skewX: 0.3, skewY: -0.2 })], ["스티커", sticker],
+    ["기울인 이미지", image({ skewX: 18, skewY: -12 })], ["스티커", sticker],
   ];
 
   /** 캔버스가 실제로 그리는 네 끝. 요소를 돌리고 기울이는 일은 Konva에 맡긴다. */
   function edges(element: El): Record<"left" | "right" | "top" | "bottom", number> {
     const { x, y, rotation, skewX = 0, skewY = 0 } = element as unknown as { x: number; y: number; rotation: number; skewX?: number; skewY?: number };
-    const turn = new studioKonvaRuntime.Group({ x, y, rotation, skewX, skewY }).getTransform();
+    const turn = new studioKonvaRuntime.Group({ x, y, rotation, ...toKonvaSkewAttrs({ skewX, skewY }) }).getTransform();
     const [w, h] = "width" in element && "height" in element ? [element.width, element.height] : [90, 90];
     // 직접 그린 테두리가 대사 상자를 품으면 상자는 그려지지 않는다.
     const local = (element.type === "bubble" && element.customShapePoints) || [0, 0, w, 0, w, h, 0, h];
