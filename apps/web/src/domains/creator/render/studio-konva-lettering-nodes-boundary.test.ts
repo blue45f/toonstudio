@@ -292,11 +292,9 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.dynamicImports).toEqual([]);
     expect(bubbleNode.valueImports).toEqual([
       "react-konva/lib/ReactKonvaCore",
-      "../brush/studio-stroke-shapes",
+      // 몸통의 모양, 점선, 손그림 외곽선은 SVG 내보내기와 함께 읽는 모듈이 정한다.
+      "../lettering/studio-bubble-body",
       "../lettering/studio-bubble-custom-shape",
-      // 의도적 변경(2026-07-24): 말풍선 손그림 외곽선(rough/wobbly) 스타일 엔진 도입.
-      "../lettering/studio-bubble-outline-style",
-      "../lettering/studio-bubble-path",
       "../lettering/studio-bubble-text-fit",
       "../lettering/studio-bubble-text-runtime",
       // Vertical-rl ruby planner. Horizontal ruby and ranges share one measured line layout.

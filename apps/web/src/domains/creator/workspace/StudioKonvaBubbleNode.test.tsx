@@ -213,6 +213,13 @@ describe("StudioKonvaBubbleNode variants", () => {
     }
   });
 
+  it("소심한 말풍선과 시스템 창은 테두리에서 번지는 빛을 그린다", () => {
+    render(<StudioKonvaBubbleNode {...commonProps()} el={bubbleElement({ variant: "scared" })} />);
+    expect(latest(konvaCapture.paths, "scared path")).toMatchObject({ stroke: "#2563eb", shadowColor: "#2563eb", shadowBlur: 6, shadowOpacity: 0.16 });
+    render(<StudioKonvaBubbleNode {...commonProps()} el={bubbleElement({ variant: "system" })} />);
+    expect(konvaCapture.rects.map(({ shadowColor }) => shadowColor)).toEqual(["#0ea5e9", undefined]);
+  });
+
   it("keeps extra tails in the multi-tail path and preserves gradient fill attrs", () => {
     const extraTails: BubbleTailSpec[] = [
       { base: 20, bend: 0.4, direction: "top", length: 18, ratio: 0.7, side: "center" },

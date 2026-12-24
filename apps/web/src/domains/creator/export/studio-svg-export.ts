@@ -9,7 +9,7 @@
  *  - 도형(draw): studio-stroke-shapes 의 별/다각형 포인트·점선 프리셋·화살촉 지오메트리,
  *    studio-gradient-engine 그라데이션(defs), studio-pattern-fill 패턴(defs <pattern>).
  *    채우기 우선순위는 캔버스와 동일: 패턴 > 그라데이션 > 단색.
- *  - 말풍선: studio-bubble-path 의 bubblePathData/Multi 를 그대로 재사용(이음새 없는 단일 path).
+ *  - 말풍선: 캔버스와 함께 읽는 studio-bubble-body 의 도형과 색(이음새 없는 단일 path).
  *  - 텍스트: 글꼴/크기/자간/행간/정렬 + 곡선 텍스트(studio-text-path)는 <textPath> 로.
  *  - 이미지: <image> 태그(data URL 은 그대로 임베드), 프레임은 <clipPath> 클립.
  *  - 회전/기울이기: Konva 변환 순서(translate→rotate→skew)와 동일한 transform 문자열.
@@ -26,17 +26,7 @@
  * 콜러(StudioPage) 몫이다. 사용자 노출 문자열은 한글.
  */
 
-import {
-  bubblePathData,
-  bubblePathDataMulti,
-  burstStarPathData,
-  doubleBubblePathData,
-  heartBubblePathData,
-  normalizeExtraTails,
-  scaredBubblePathData,
-  thoughtBubbleBodyPath,
-  type BubbleTailSpec,
-} from "../lettering/studio-bubble-path";
+import { studioBubbleBody, studioBubblePartBox, type StudioBubblePart, type StudioBubbleShadow } from "../lettering/studio-bubble-body";
 import {
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
@@ -88,7 +78,6 @@ import type {
   SvgExportEl,
   SvgExportPageInput,
   SvgExportResult,
-  SvgExportTheme,
   SvgTextElLike,
 } from "./studio-svg-export-types";
 
@@ -282,156 +271,27 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(words, el.width, height)}</g>`;
 }
 
-/** 말풍선 테마 파라미터(StudioPage 렌더의 classic/soft/vivid 분기 포트). */
-function bubbleThemeParams(el: SvgBubbleElLike, theme: SvgExportTheme) {
-  const avgSize = (el.width + el.height) / 2;
-  let stroke = el.stroke ?? "#1f1a16";
-  let strokeW = el.strokeWidth ?? (avgSize < 300 ? 2.5 : avgSize < 500 ? 3 : 3.5);
-  let radius = 18;
-  let tailHeightAdjust = 0;
-  let borderRatio = 0.08;
-  if (theme === "soft") {
-    stroke = el.stroke ?? "#2d2d2d";
-    strokeW = el.strokeWidth ?? (avgSize < 300 ? 1.5 : avgSize < 500 ? 1.8 : 2);
-    radius = 24;
-    tailHeightAdjust = -10;
-  } else if (theme === "vivid") {
-    stroke = el.stroke ?? "#444444";
-    strokeW = el.strokeWidth ?? (avgSize < 300 ? 1.2 : avgSize < 500 ? 1.5 : 1.8);
-    radius = Math.min(el.width, el.height) / 2;
-    tailHeightAdjust = -14;
-    borderRatio = 0.06;
+/** 테두리까지 담은 칸에 그림자를 단다. 별의 뾰족한 끝은 둥글게 이으므로 테두리의 절반만 더하면 된다. */
+function bubbleShadowFilter(ctx: ExportCtx, part: StudioBubblePart, shadow: StudioBubbleShadow): string {
+  const { x, y, width, height } = studioBubblePartBox(part), edge = part.strokeWidth / 2 + 1;
+  return shadowFilterDef(ctx, shadow, { x: x - edge, y: y - edge, width: width + edge * 2, height: height + edge * 2 });
+}
+
+function bubblePartMarkup(ctx: ExportCtx, part: StudioBubblePart, { width, height }: SvgBubbleElLike): string {
+  const fill = part.gradient ? gradientDef(ctx, part.gradient, { x: 0, y: 0, width, height }, { x: 0, y: 0 }) : part.fill;
+  const paint = `${att("fill", fill)}${att("stroke", part.stroke)}${att("stroke-width", part.strokeWidth)}`
+    + `${part.dash ? att("stroke-dasharray", part.dash.map(fmt).join(" ")) : ""}${part.opacity === undefined ? "" : att("opacity", part.opacity)}`
+    + (part.shadow ? att("filter", bubbleShadowFilter(ctx, part, part.shadow)) : "");
+  if (part.shape === "rect") {
+    return `<rect${part.x || part.y ? `${att("x", part.x)}${att("y", part.y)}` : ""}${att("width", part.width)}${att("height", part.height)}${att("rx", part.radius)}${paint}/>`;
   }
-  return { stroke, strokeW, radius, tailHeightAdjust, borderRatio };
+  if (part.shape === "ellipse") return `<ellipse${att("cx", part.x)}${att("cy", part.y)}${att("rx", part.radiusX)}${att("ry", part.radiusY)}${paint}/>`;
+  const data = part.shape === "path" ? part.data : pointsToPathD(part.points, true);
+  return `<path${att("d", data)}${paint} stroke-linejoin="round" stroke-linecap="round"/>`;
 }
 
 function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
-  const theme = ctx.theme;
-  const { stroke: bStroke, strokeW: bStrokeW, radius: bRadius, tailHeightAdjust, borderRatio } = bubbleThemeParams(el, theme);
-  const tXRatio = el.tailXRatio ?? 0.35;
-  const tHeight = el.tailHeight ?? 30;
-  const tailDir = el.tail ?? "left";
-  const tailDirection = el.tailDirection ?? "bottom";
-  const showTail = tailDir !== "none";
-
-  // 본체+꼬리 단일 path — StudioPage 와 동일 정규화(최소변 비례 꼬리 길이/밑동).
-  const tailIsVertical = tailDirection === "bottom" || tailDirection === "top";
-  const bMinDim = Math.min(el.width, el.height);
-  const bTailLen = Math.max(bMinDim * 0.12, Math.min(Math.max(8, tHeight + tailHeightAdjust), bMinDim * 0.3));
-  const automaticTailBase = Math.max(
-    bMinDim * 0.1,
-    (tailIsVertical ? el.width : el.height) * borderRatio * 1.8
-  );
-  const bTailBase = Math.max(4, Math.min(el.tailBase ?? automaticTailBase, bMinDim * 0.62));
-  const bubbleTailSpec: BubbleTailSpec | null = showTail
-    ? {
-        direction: tailDirection,
-        ratio: tailDir === "right" && tailIsVertical ? 1 - tXRatio : tXRatio,
-        length: bTailLen,
-        base: bTailBase,
-        side: "center",
-        bend: Math.max(-1, Math.min(el.tailBend ?? 0, 1)),
-      }
-    : null;
-  const bubbleExtraTails = normalizeExtraTails(el.extraTails);
-  const speechPathData =
-    bubbleExtraTails.length > 0
-      ? bubblePathDataMulti(el.width, el.height, bRadius, [...(bubbleTailSpec ? [bubbleTailSpec] : []), ...bubbleExtraTails])
-      : bubblePathData(el.width, el.height, bRadius, bubbleTailSpec);
-
-  const body: string[] = [];
-  const strokeAttrs = `${att("stroke", bStroke)}${att("stroke-width", bStrokeW)}`;
-
-  if (el.customShapePoints && el.customShapePoints.length >= 6) {
-    body.push(
-      `<path d="${pointsToPathD(el.customShapePoints, true)}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "shout" || el.variant === "angry") {
-    const isShout = el.variant === "shout";
-    const outer = isShout ? 68 : 64;
-    const innerBase = isShout ? 36 / 68 : 28 / 64;
-    const amp = el.starAmplitude ?? innerBase;
-    const inner = outer * Math.min(0.95, Math.max(0.1, amp));
-    const starStroke = isShout
-      ? bStroke
-      : theme === "soft"
-        ? "#dc2626"
-        : theme === "vivid"
-          ? "#7f1d1d"
-          : "#991b1b";
-    const starStrokeW = isShout ? bStrokeW : Math.max(bStrokeW, 3.5);
-    body.push(
-      `<path d="${escapeXml(burstStarPathData(el.width, el.height, isShout ? 20 : 22, inner, outer))}" fill="${escapeXml(el.fill)}" stroke="${escapeXml(starStroke)}" stroke-width="${fmt(starStrokeW)}" stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "double") {
-    body.push(
-      `<path d="${escapeXml(doubleBubblePathData(el.width, el.height, bubbleTailSpec))}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "thought") {
-    body.push(
-      `<path d="${escapeXml(thoughtBubbleBodyPath(el.width, el.height))}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-    if (showTail) {
-      const thoughtSW = bStrokeW * 0.8;
-      const bigX = tailDir === "right" ? el.width * 0.74 : el.width * 0.26;
-      const smallX = tailDir === "right" ? el.width * 0.84 : el.width * 0.16;
-      const bigY = tailDir === "right" ? el.height * 0.74 : el.height * 0.26;
-      const smallY = tailDir === "right" ? el.height * 0.84 : el.height * 0.16;
-      const dot = (x: number, y: number, rx: number, ry: number) =>
-        `<ellipse cx="${fmt(x)}" cy="${fmt(y)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="${escapeXml(el.fill)}" stroke="${escapeXml(bStroke)}" stroke-width="${fmt(thoughtSW)}"/>`;
-      if (tailDirection === "bottom") {
-        body.push(dot(bigX, el.height + 14, 14, 11), dot(bigX, el.height + 32, 10, 8), dot(smallX, el.height + 54, 6, 5));
-      } else if (tailDirection === "top") {
-        body.push(dot(bigX, -14, 14, 11), dot(bigX, -32, 10, 8), dot(smallX, -54, 6, 5));
-      } else if (tailDirection === "left") {
-        body.push(dot(-14, bigY, 11, 14), dot(-32, bigY, 8, 10), dot(-54, smallY, 5, 6));
-      } else {
-        body.push(dot(el.width + 14, bigY, 11, 14), dot(el.width + 32, bigY, 8, 10), dot(el.width + 54, smallY, 5, 6));
-      }
-    }
-  } else if (el.variant === "whisper") {
-    body.push(
-      `<path d="${escapeXml(speechPathData)}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`
-    );
-  } else if (el.variant === "scared") {
-    const scaredFill = el.fill === "transparent" ? "transparent" : el.fill === "#ffffff" ? "#f5f3ff" : el.fill;
-    body.push(
-      `<path d="${escapeXml(scaredBubblePathData(el.width, el.height, bubbleTailSpec))}" fill="${escapeXml(scaredFill)}" stroke="#7c3aed" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "system") {
-    body.push(
-      `<rect width="${fmt(el.width)}" height="${fmt(el.height)}" rx="4" fill="#0a0f24" opacity="0.88" stroke="#0ea5e9" stroke-width="2.5"/>`,
-      `<rect x="4" y="4" width="${fmt(el.width - 8)}" height="${fmt(el.height - 8)}" rx="2" fill="none" stroke="#38bdf8" stroke-width="1" opacity="0.5"/>`
-    );
-  } else if (el.variant === "phone") {
-    const phoneRadius = theme === "soft" ? 10 : theme === "vivid" ? 6 : 8;
-    const bMinDim = Math.min(el.width, el.height);
-    const phoneTail =
-      showTail && bubbleTailSpec
-        ? {
-            ...bubbleTailSpec,
-            length: Math.min(bubbleTailSpec.length, Math.max(8, bMinDim * 0.1)),
-            base: Math.min(bubbleTailSpec.base, Math.max(6, bMinDim * 0.12)),
-          }
-        : null;
-    body.push(
-      `<path d="${escapeXml(bubblePathData(el.width, el.height, phoneRadius, phoneTail))}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "heart") {
-    body.push(
-      `<path d="${escapeXml(heartBubblePathData(el.width, el.height))}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  } else if (el.variant === "box") {
-    const boxRadius = theme === "soft" ? 6 : theme === "vivid" ? 3 : 4;
-    body.push(
-      `<rect width="${fmt(el.width)}" height="${fmt(el.height)}" rx="${fmt(boxRadius)}" fill="${escapeXml(el.fill)}"${strokeAttrs}/>`
-    );
-  } else {
-    // speech(기본) — 본체+꼬리 단일 path.
-    body.push(
-      `<path d="${escapeXml(speechPathData)}" fill="${escapeXml(el.fill)}"${strokeAttrs} stroke-linejoin="round" stroke-linecap="round"/>`
-    );
-  }
+  const body = studioBubbleBody(el, ctx.theme).map((part) => bubblePartMarkup(ctx, part, el));
 
   // 글자 크기·행간·자간·여백과 줄은 캔버스와 같은 곳에서 정한다.
   const lettering = ctx.lettering.bubbles.get(el.id);
