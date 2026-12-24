@@ -1,9 +1,20 @@
-/** 컷을 둘로 나누면 그 컷에 연결된 요소를 나뉜 쪽 가운데 하나에 다시 연결한다. */
+/** 컷을 둘로 나누면 두 컷이 나눈 컷의 모습과 순서를 이어받고, 그 컷에 연결된 요소를 나뉜 쪽 가운데 하나에 다시 연결한다. */
 import { elBounds } from "../workspace/element-geometry";
 
-import { frameAbsolutePolygon } from "./panel-split";
+import { frameAbsolutePolygon, type FrameShape } from "./panel-split";
 
 import type { El, FrameEl } from "../studio-element-model";
+
+type CutEl = Extract<El, { type: "frame" }>;
+
+/** 나뉜 한쪽. 모서리를 다시 고치는 원본은 전체 모양을 적은 것이라 남기면 고칠 때 다시 하나로 커진다. */
+export function studioSplitPanelHalf(panel: CutEl, shape: FrameShape, id: string): CutEl {
+  const { points, ...box } = shape;
+  const half: CutEl = { ...panel, ...box, id };
+  delete half.editableFrame;
+  delete half.points;
+  return points ? { ...half, points } : half;
+}
 
 /** 점에서 컷까지의 거리. 컷 안이면 0이다. */
 function distanceToPanel(x: number, y: number, panel: FrameEl): number {
@@ -31,4 +42,10 @@ export function relinkStudioSplitPanel(
     const isSecond = distanceToPanel(x + w / 2, y + h / 2, second) < distanceToPanel(x + w / 2, y + h / 2, first);
     return { ...element, frameClipId: (isSecond ? second : first).id };
   });
+}
+
+/** 나눈 컷이 있던 순서에 두 컷을 넣는다. 맨 앞에 넣으면 새 컷의 바탕이 안의 그림을 가린다. */
+export function replaceStudioSplitPanel(elements: readonly El[], panelId: string, first: CutEl, second: CutEl): El[] {
+  return relinkStudioSplitPanel(elements, panelId, first, second)
+    .flatMap((element) => (element.id === panelId ? [first, second] : [element]));
 }

@@ -404,7 +404,7 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
         elements: [frame],
         groups: [],
         allocateId,
-      });
+      })!;
       expect(split.elements).toHaveLength(2);
       expect((split.elements[0] as FrameEl).height).toBe(190);
       expect((split.elements[1] as FrameEl).y).toBe(24 + 190 + 20);

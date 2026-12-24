@@ -24,7 +24,7 @@ import { isEffectivelyLocked } from "../layer/layers";
 import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
 import { isStudioLiquifyPointerOwner } from "../filter/liquify-pointer";
 import { planPanelSplit } from "../canvas/panel-split";
-import { relinkStudioSplitPanel } from "../canvas/panel-split-links";
+import { replaceStudioSplitPanel, studioSplitPanelHalf } from "../canvas/panel-split-links";
 import { isStudioStrokePointerEvent } from "../canvas/studio-pointer-input";
 import { isMeaningfulMarquee } from "../selection/selection";
 import { planStudioMarqueeSelection } from "../selection/studio-marquee-selection";
@@ -245,9 +245,9 @@ export function bindStudioCuttoonStagePointersUp(
       ) {
         const plan = planPanelSplit({ frame, line, gutterPx: panelGutter });
         if (plan) {
-          const shapeA = { ...frame, ...plan.shapeA, id: uid() };
-          const shapeB = { ...frame, ...plan.shapeB, id: uid() };
-          commit([...relinkStudioSplitPanel(elements.filter((elItem: El) => elItem.id !== frame.id), frame.id, shapeA, shapeB), shapeA, shapeB]);
+          const shapeA = studioSplitPanelHalf(frame, plan.shapeA, uid());
+          const shapeB = studioSplitPanelHalf(frame, plan.shapeB, uid());
+          commit(replaceStudioSplitPanel(elements, frame.id, shapeA, shapeB));
           setSelectedId(shapeA.id);
           triggerStudioUiMicroFoleyIfLoaded("panel-cut");
         } else {

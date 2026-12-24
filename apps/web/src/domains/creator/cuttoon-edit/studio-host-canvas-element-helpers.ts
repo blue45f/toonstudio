@@ -22,7 +22,8 @@ import {
 import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "../lettering/studio-bubble-glyph-ratio";
 import { hasStudioBubbleMarks, studioBubbleMarks } from "../lettering/studio-element-lines";
 import { followStudioTextEdit } from "../lettering/studio-text-edit-follow";
-import { relinkStudioSplitPanel } from "../canvas/panel-split-links";
+import { PANEL_SPLIT_MIN_SIDE_PX, planPanelSplit, type FrameShape } from "../canvas/panel-split";
+import { replaceStudioSplitPanel, studioSplitPanelHalf } from "../canvas/panel-split-links";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { CANVAS_W } from "../studio-assets";
@@ -133,8 +134,34 @@ export function computeStudioBubbleOutlinePointRemoval(
   return { kind: "unchanged" };
 }
 
+/** 비율대로 나눈 두 모양. 간격을 빼면 한쪽이 너무 작아질 때는 null이다. */
+function splitFrameShapesByRatio(
+  frame: FrameEl, orientation: "horizontal" | "vertical", ratio: number, gutter: number,
+): readonly [FrameShape, FrameShape] | null {
+  const { x, y, width, height } = frame;
+  const stacked = orientation === "horizontal";
+  const first = Math.round(((stacked ? height : width) - gutter) * ratio);
+  const second = (stacked ? height : width) - gutter - first;
+  if (Math.min(first, second, stacked ? width : height) < PANEL_SPLIT_MIN_SIDE_PX) return null;
+  if (!frame.points || frame.points.length < 6) {
+    const box = { x, y, width, height, points: undefined };
+    return stacked
+      ? [{ ...box, height: first }, { ...box, y: y + first + gutter, height: second }]
+      : [{ ...box, width: first }, { ...box, x: x + first + gutter, width: second }];
+  }
+  // 기운 컷은 선을 그어 나눌 때와 같은 계산으로 기운 변을 지킨다.
+  const at = first + gutter / 2;
+  const line = stacked
+    ? { a: { x: x - 1, y: y + at }, b: { x: x + width + 1, y: y + at } }
+    : { a: { x: x + at, y: y - 1 }, b: { x: x + at, y: y + height + 1 } };
+  const plan = planPanelSplit({ frame, line, gutterPx: gutter });
+  if (!plan) return null;
+  const { shapeA, shapeB } = plan;
+  return (stacked ? shapeA.y <= shapeB.y : shapeA.x <= shapeB.x) ? [shapeA, shapeB] : [shapeB, shapeA];
+}
+
 export function planStudioSplitFrameSelected(input: {
-  readonly frame: FrameEl;
+  readonly frame: Extract<El, { type: "frame" }>;
   readonly orientation: "horizontal" | "vertical";
   readonly panelSplitRatio: number;
   readonly panelGutter: number;
@@ -145,70 +172,17 @@ export function planStudioSplitFrameSelected(input: {
   readonly elements: El[];
   readonly groups: LayerGroup[];
   readonly selectedId: string;
-} {
+} | null {
   const f = input.frame;
-  const ratio = input.panelSplitRatio / 100;
-  const gutter = input.panelGutter;
-  let f1: FrameEl;
-  let f2: FrameEl;
-
-  if (input.orientation === "horizontal") {
-    const availableH = f.height - gutter;
-    const h1 = Math.round(availableH * ratio);
-    const h2 = Math.round(availableH * (1 - ratio));
-    f1 = {
-      id: input.allocateId(),
-      type: "frame",
-      x: f.x,
-      y: f.y,
-      width: f.width,
-      height: h1,
-      bg: f.bg,
-      bundleSourceCredit: f.bundleSourceCredit,
-    };
-    f2 = {
-      id: input.allocateId(),
-      type: "frame",
-      x: f.x,
-      y: f.y + h1 + gutter,
-      width: f.width,
-      height: h2,
-      bg: f.bg,
-      bundleSourceCredit: f.bundleSourceCredit,
-    };
-  } else {
-    const availableW = f.width - gutter;
-    const w1 = Math.round(availableW * ratio);
-    const w2 = Math.round(availableW * (1 - ratio));
-    f1 = {
-      id: input.allocateId(),
-      type: "frame",
-      x: f.x,
-      y: f.y,
-      width: w1,
-      height: f.height,
-      bg: f.bg,
-      bundleSourceCredit: f.bundleSourceCredit,
-    };
-    f2 = {
-      id: input.allocateId(),
-      type: "frame",
-      x: f.x + w1 + gutter,
-      y: f.y,
-      width: w2,
-      height: f.height,
-      bg: f.bg,
-      bundleSourceCredit: f.bundleSourceCredit,
-    };
-  }
-
-  const nextElements = relinkStudioSplitPanel(input.elements.filter((e) => e.id !== f.id), f.id, f1, f2);
-  const splitLabel =
-    "name" in f && typeof f.name === "string" && f.name.trim() ? f.name : unnamedFrameLabel();
+  const shapes = splitFrameShapesByRatio(f, input.orientation, input.panelSplitRatio / 100, input.panelGutter);
+  if (!shapes) return null;
+  const f1 = studioSplitPanelHalf(f, shapes[0], input.allocateId());
+  const f2 = studioSplitPanelHalf(f, shapes[1], input.allocateId());
+  const splitLabel = f.name?.trim() ? f.name : unnamedFrameLabel();
   const folder1 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
   const folder2 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
   return {
-    elements: [...nextElements, f1, f2],
+    elements: replaceStudioSplitPanel(input.elements, f.id, f1, f2),
     groups: [...input.groups, ...(folder1 ? [folder1] : []), ...(folder2 ? [folder2] : [])],
     selectedId: f1.id,
   };
