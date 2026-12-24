@@ -1074,6 +1074,7 @@ apps/web/src/domains/creator/scene-3d/core-runtime/integration/scene3d-inplace-c
 apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orchestration.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organization.test.ts
+apps/web/src/domains/creator/scene-3d/StudioWebtoonPoseGridLabels.test.tsx
 apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-text.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding.test.ts
@@ -1197,8 +1198,10 @@ apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.placement.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmJointLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmMotionClipLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmPoseBoneOverlay.contacts.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmPoseLibraryLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmWebcamDetectionStatus.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmWebcamGround.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.test.ts
@@ -1236,6 +1239,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-history.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-solver-limbs.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-poser-frame-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-retarget.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts

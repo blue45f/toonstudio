@@ -24,6 +24,7 @@ import {
 import { buildStudioVrmPersistentIkSignature } from "./studio-vrm-persistent-ik-signature";
 import { pinOutOfReachText, pinReleasedText, pinRolledBackText } from "./studio-vrm-pin-status-text";
 import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
+import { jointStatusText } from "./studio-vrm-joint-status-i18n";
 import { cloneStudioVrmPoseTranslations } from "./studio-vrm-pose-translations";
 import { applyStudioVrmRotationPose } from "./studio-vrm-poser-helpers";
 import {
@@ -267,7 +268,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     }
     setJointHandleInteracting(false);
     setJointHandleSessionGeneration((generation: number) => generation + 1);
-    setJointHandleStatus("다른 포즈·리그 변경을 우선 적용하고 진행 중이던 IK 이동을 취소했어요.");
+    setJointHandleStatus(jointStatusText("ikYielded"));
   }, [
     activeModelId,
     avatarForgeState.proportions,
@@ -416,7 +417,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         // CaptureBridge가 scene generation을 올리면 이 effect가 다시 실행된다. 그 전까지는
         // 미해결 포즈를 캡처하거나 history에 넣지 않는다.
         setPersistentIkReconciling(true);
-        setJointHandleStatus("고정점 장면 좌표를 준비하지 못해 포즈 변경을 보정하지 못했어요.");
+        setJointHandleStatus(jointStatusText("pinsUnreadable"));
         return;
       }
       if (hasLockedBoneConflictWithIkConstraints(lockedConstraints, lockedPoseBones)) {
@@ -494,7 +495,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       setCustomYOffset(result.yOffset);
       setPoseTranslations(nextTranslations);
       applyStudioVrmRotationPose(vrm, result, bodyScale);
-      setJointHandleStatus(`고정점 ${lockedConstraints.length}개를 현재 포즈에 다시 맞췄어요.`);
+      setJointHandleStatus(jointStatusText("pinsRealigned", { count: lockedConstraints.length }));
     });
     return () => {
       persistentIkReconcileRevisionRef.current += 1;
@@ -639,7 +640,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
 
   const restoreHistoryStep = (direction: -1 | 1) => {
     if (pendingPersistentIkCommandRef.current || persistentIkReconciling) {
-      setJointHandleStatus("손·발 고정점 보정이 끝난 뒤 편집 기록을 복원해 주세요.");
+      setJointHandleStatus(jointStatusText("pinsBusy"));
       return;
     }
     setJointHandleStatus("");

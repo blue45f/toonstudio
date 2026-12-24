@@ -224,7 +224,7 @@ describe("Studio 3D viewport Motion Coach integration", () => {
     expectPreviewVariant(activeHint, "camera-orbit", "stop");
     expect(activeHint).not.toContain('preview: "timeline"');
     expect(vrmSource).toContain(
-      'aria-label={turntable ? "턴테이블 회전 중지" : "턴테이블 회전 시작"}'
+      'aria-label={frame.text(turntable ? "turntableStop" : "turntableStart")}'
     );
   });
 });

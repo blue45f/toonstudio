@@ -49,11 +49,11 @@ function over(a: string, b: string, alpha: number): string {
 describe("고급 편집 포즈 탭의 빈 목록 안내", () => {
   const LIGHT = ':root[data-theme="light"] [data-studio-3d-reference="tooncraft"]';
   it.each([
-    ["저장한 포즈", "BodyA", "vrmA.customPosesEmpty"],
-    ["공유 포즈", "BodyB", "vrmB.sharedEmpty"],
-    ["포즈 검색", "BodyA", "vrmA.poseSearchEmpty"],
-  ])("%s 안내는 밝은 화면과 어두운 화면에서 모두 AA 대비를 유지한다", (_list, panel, key) => {
-    const source = readFileSync(new URL(`../../vrm/StudioVrmPoserPanel${panel}.tsx`, import.meta.url), "utf8");
+    ["저장한 포즈", "StudioVrmPoseLibrarySection", "vrmPoseLibrary.emptySaved"],
+    ["공유 포즈", "StudioVrmPoserPanelBodyB", "vrmB.sharedEmpty"],
+    ["포즈 검색", "StudioVrmPoseLibrarySection", "vrmPoseLibrary.emptySearch"],
+  ])("%s 안내는 밝은 화면과 어두운 화면에서 모두 AA 대비를 유지한다", (_list, file, key) => {
+    const source = readFileSync(new URL(`../../vrm/${file}.tsx`, import.meta.url), "utf8");
     const hint = source.slice(source.lastIndexOf("<p className=", source.indexOf(key)));
     const alpha = (utility: string) => {
       const found = new RegExp(`${utility}(?:/(\\d+))?[\\s"]`, "u").exec(hint.slice(0, hint.indexOf(">")));

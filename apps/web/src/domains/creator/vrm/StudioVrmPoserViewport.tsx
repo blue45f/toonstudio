@@ -68,6 +68,7 @@ import { StudioVrmWebcamGround } from "./StudioVrmWebcamGround";
 
 import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
 import { useStudioVrmGripIntent } from "./use-studio-vrm-grip-intent";
+import { useStudioVrmPoserFrameText } from "./studio-vrm-poser-frame-i18n";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { StudioVrmTexturePaintPanelSettings } from "./StudioVrmTexturePaintPanel";
 import type { VRM } from "@pixiv/three-vrm";
@@ -107,6 +108,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   /** 실제 캐릭터 작업실에서만 켠다. 연결 컷을 위한 숨은 렌더러는 기존 배율을 쓴다. */
   stillPreview?: boolean;
 }) {
+  const frame = useStudioVrmPoserFrameText();
   const {
     viewportInstructionsId,
     status,
@@ -321,8 +323,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
               >
                 <p id={viewportInstructionsId} className="sr-only">
                   {texturePaintModeSelected
-                    ? "3D 캐릭터 표면 페인트 모드예요. 캐릭터 회전은 잠겨 있어요. B로 직접 그리기, F로 ColorDrop, I로 스포이드를 선택해요. 직접 그리기는 검증된 round 촉으로 UV 경계를 안전하게 나누고, 한 번의 제스처를 하나의 실행 취소 단계로 저장해요."
-                    : "3D 캐릭터 편집 뷰포트예요. 관절 원을 끌면 해당 부위를 직접 회전하고 손·발 마름모를 끌면 IK 목표를 이동해요. 우클릭 또는 터치 길게 누르기로 관절을 잠그며, 빈 공간 드래그와 휠·핀치로 시점을 조절하세요."}
+                    ? frame.text("paintViewGuide")
+                    : frame.text("viewGuide")}
                 </p>
                 <Canvas
                   events={createStudio3dPointerEvents}
@@ -331,8 +333,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   aria-keyshortcuts="B F I"
                   aria-label={
                     texturePaintModeSelected
-                      ? "3D 캐릭터 표면 페인트 뷰포트"
-                      : "3D 캐릭터 편집 뷰포트"
+                      ? frame.text("paintViewLabel")
+                      : frame.text("viewLabel")
                   }
                   aria-describedby={viewportInstructionsId}
                   onKeyDown={(event) => {
@@ -624,7 +626,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       >
                         <button
                           type="button"
-                          aria-label="실행 취소"
+                          aria-label={frame.text("undo")}
                           disabled={!viewportCanUndo}
                           className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
                           onClick={doUndo}
@@ -642,7 +644,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       >
                         <button
                           type="button"
-                          aria-label="다시 실행"
+                          aria-label={frame.text("redo")}
                           disabled={!viewportCanRedo}
                           className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
                           onClick={doRedo}
@@ -658,11 +660,11 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       >
                         <AlertTriangle size={11} aria-hidden className="shrink-0" />
                         <span className="truncate">
-                          저신뢰 관절 {photoPoseLowConfidenceBones.length}개 · 노란색 마커 클릭으로 수동 보정
+                          {frame.text("lowConfidence", { count: photoPoseLowConfidenceBones.length })}
                         </span>
                         <button
                           type="button"
-                          aria-label="저신뢰 관절 표시 닫기"
+                          aria-label={frame.text("lowConfidenceClose")}
                           className="grid size-6 shrink-0 place-items-center rounded-full text-fg-3 hover:bg-raised hover:text-fg"
                           onClick={() => setPhotoPoseLowConfidenceBones([])}
                         >
@@ -674,30 +676,30 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.zoomIn}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
                         preferredSide="left"
                       >
-                        <button type="button" aria-label="확대" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(0.82)}>
+                        <button type="button" aria-label={frame.text("zoomIn")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(0.82)}>
                           <ZoomIn size={16} aria-hidden />
                         </button>
                       </StudioToolHintTarget>
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.zoomOut}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
                         preferredSide="left"
                       >
-                        <button type="button" aria-label="축소" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(1.22)}>
+                        <button type="button" aria-label={frame.text("zoomOut")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(1.22)}>
                           <ZoomOut size={16} aria-hidden />
                         </button>
                       </StudioToolHintTarget>
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.resetView}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
                         preferredSide="left"
                       >
-                        <button type="button" aria-label="시점 초기화" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={handleViewReset}>
+                        <button type="button" aria-label={frame.text("resetView")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={handleViewReset}>
                           <Maximize2 size={16} aria-hidden />
                         </button>
                       </StudioToolHintTarget>
@@ -706,16 +708,16 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
                         unavailableReason={
                           viewportCameraInteractionLocked
-                            ? "3D 캡처 중에는 카메라를 고정해요."
+                            ? frame.text("cameraLocked")
                           : texturePaintModeSelected
-                            ? "표면 페인트 중에는 캐릭터가 움직이지 않도록 턴테이블을 잠가요."
+                            ? frame.text("turntableLocked")
                             : undefined
                         }
                         preferredSide="left"
                       >
                         <button
                           type="button"
-                          aria-label={turntable ? "턴테이블 회전 중지" : "턴테이블 회전 시작"}
+                          aria-label={frame.text(turntable ? "turntableStop" : "turntableStart")}
                           aria-pressed={turntable}
                           disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
                           className={cx(
@@ -743,10 +745,10 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                           )}
                         >
                           {texturePaintModeSelected
-                            ? "표면 칠하기 · 회전 잠김 · 휠·핀치 또는 우측 줌 버튼"
+                            ? frame.text("tipPaint")
                             : activePanelTab === "pose" && jointHandlesVisible
-                              ? "관절 원 드래그: 회전 · 손발 마름모: IK · 우클릭/길게: 잠금"
-                              : "빈 공간 드래그: 시점 회전 · 휠·핀치: 확대/축소"}
+                              ? frame.text("tipJoints")
+                              : frame.text("tipView")}
                         </span>
                       </div>
                     ) : null}
