@@ -11,7 +11,9 @@ import {
 import { listingValidationMessage } from "../models/market-seller-listing-copy";
 import {
   createSellerListing,
+  isValidLinkedMarketResourceId,
   MIN_SELLER_POINT_PRICE,
+  normalizeLinkedMarketResourceId,
   validateSellerListingInput,
   type SellerListingInput,
   type SellerListingValidationReason,
@@ -24,6 +26,7 @@ import { cn } from "@/shared/lib/utils";
 
 const TITLE_ID = "seller-listing-title";
 const KIND_ID = "seller-listing-kind";
+const LINKED_RESOURCE_ID = "seller-listing-linked-resource";
 const PRICE_ID = "seller-listing-price";
 const DESCRIPTION_ID = "seller-listing-description";
 const STEP_HEADING_ID = "seller-listing-step-heading";
@@ -83,6 +86,7 @@ export function MarketSellerListingWizard({
   const [stepId, setStepId] = useState<SellerListingWizardStepId>("details");
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<CreatorMarketplaceResourceKind>("brush");
+  const [linkedResourceInput, setLinkedResourceInput] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("100");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -100,6 +104,9 @@ export function MarketSellerListingWizard({
   const stepIndex = stepIndexOf(stepId);
   const isLastStep = stepIndex === LAST_STEP_INDEX;
   const currentStep = SELLER_LISTING_WIZARD_STEPS[stepIndex];
+  const trimmedLinkedInput = linkedResourceInput.trim();
+  const linkedResourceInvalid =
+    trimmedLinkedInput.length > 0 && !isValidLinkedMarketResourceId(trimmedLinkedInput);
   const draft: SellerListingInput = {
     sellerId,
     sellerName,
@@ -107,6 +114,7 @@ export function MarketSellerListingWizard({
     kind,
     description,
     pointPrice: Number(price),
+    linkedResourceId: normalizeLinkedMarketResourceId(trimmedLinkedInput),
   };
 
   const moveTo = (nextId: SellerListingWizardStepId) => {
@@ -124,10 +132,27 @@ export function MarketSellerListingWizard({
     setFocusRequest({ id: fieldId ?? STEP_HEADING_ID });
   };
 
+  const rejectInvalidLinkedResource = () => {
+    setStepId("details");
+    setFeedback({
+      tone: "error",
+      text: bt(
+        "연결 마켓 소재 ID는 올바른 UUID 형식이어야 해요 (비워 두면 미연결로 등록돼요).",
+        "Linked market resource ID must be a valid UUID (leave blank if unlinked).",
+      ),
+    });
+    setInvalidFieldId(LINKED_RESOURCE_ID);
+    setFocusRequest({ id: LINKED_RESOURCE_ID });
+  };
+
   const goNext = () => {
     const validation = validateSellerListingInput(draft);
     if (!validation.ok && stepIndexOf(sellerListingWizardStepForReason(validation.reason)) <= stepIndex) {
       reject(validation.reason);
+      return;
+    }
+    if (stepId === "details" && linkedResourceInvalid) {
+      rejectInvalidLinkedResource();
       return;
     }
     if (stepIndex < LAST_STEP_INDEX) moveTo(SELLER_LISTING_WIZARD_STEPS[stepIndex + 1].id);
@@ -143,6 +168,10 @@ export function MarketSellerListingWizard({
       goNext();
       return;
     }
+    if (linkedResourceInvalid) {
+      rejectInvalidLinkedResource();
+      return;
+    }
     const result = createSellerListing(draft);
     if (!result.ok) {
       reject(result.reason);
@@ -150,6 +179,7 @@ export function MarketSellerListingWizard({
     }
     setStepId("details");
     setTitle("");
+    setLinkedResourceInput("");
     setDescription("");
     setPrice("100");
     setInvalidFieldId(null);
@@ -274,6 +304,26 @@ export function MarketSellerListingWizard({
               ))}
             </select>
           </div>
+          <div className="sm:col-span-2">
+            <label htmlFor={LINKED_RESOURCE_ID} className={labelClass}>
+              {bt("연결할 서버 소재 ID (선택 · UUID)", "Linked server resource ID (optional · UUID)")}
+            </label>
+            <input
+              id={LINKED_RESOURCE_ID}
+              className={cn(inputClass, "mt-1 font-mono text-xs")}
+              value={linkedResourceInput}
+              onChange={(event) => setLinkedResourceInput(event.target.value)}
+              placeholder="123e4567-e89b-42d3-a456-426614174000"
+              maxLength={64}
+              {...fieldState(LINKED_RESOURCE_ID)}
+            />
+            <p className="mt-1 text-xs leading-5 text-fg-3">
+              {bt(
+                "서버에 공개된 소재 ID를 연결하면 구매·공동구매 달성 카드에서 바로 해당 소재 스튜디오 설치 링크로 이어져요.",
+                "Linking a published server resource UUID enables a direct Studio install link on completed cards.",
+              )}
+            </p>
+          </div>
         </div>
       ) : null}
 
@@ -331,6 +381,12 @@ export function MarketSellerListingWizard({
               {description.trim() || bt("설명 없음", "No description")}
             </dd>
           </div>
+          {draft.linkedResourceId ? (
+            <div className="min-w-0 sm:col-span-2">
+              <dt className={labelClass}>{bt("연결 서버 소재 ID", "Linked server resource ID")}</dt>
+              <dd className="mt-1 break-all font-mono text-xs text-fg-2">{draft.linkedResourceId}</dd>
+            </div>
+          ) : null}
         </dl>
       ) : null}
 

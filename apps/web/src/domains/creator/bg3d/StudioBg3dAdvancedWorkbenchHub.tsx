@@ -18,7 +18,7 @@ import { StudioBg3dDeformersPanel } from "./StudioBg3dDeformersPanel";
 import { StudioBg3dDynamicComponentsPanel } from "./StudioBg3dDynamicComponentsPanel";
 import { StudioBg3dHalftoneScreentonePanel } from "./StudioBg3dHalftoneScreentonePanel";
 import { StudioBg3dOutputStylePanel } from "./StudioBg3dOutputStylePanel";
-import { StudioBg3dMatCapStudioPanel } from "./StudioBg3dMatCapStudioPanel";
+import { StudioBg3dMatCapWorkbenchSection } from "./StudioBg3dMatCapWorkbenchSection";
 import { StudioBg3dParticleVfxPanel } from "./StudioBg3dParticleVfxPanel";
 import {
   StudioBg3dPlaceSetImpactBadge,
@@ -95,75 +95,21 @@ const STUDIO_BG3D_WORKBENCH_TABS: readonly WorkbenchTabMeta[] = Object.freeze([
   { id: "virtual-space-collab", labelKo: "가상 공간 협업, 소셜, 미니앱", groupKo: "세트·XR" },
 ]);
 const INITIAL_CUTS: readonly StoryboardCut[] = Object.freeze([
-  {
-    id: "cut-hub-1",
-    cutNumber: 1,
-    title: "1컷: 학원 복도 롱샷",
-    aspectRatio: "16:9-cinematic",
-    cameraPosition: [0, 1.6, 6],
-    cameraTarget: [0, 1.4, 0],
-    cameraFovDeg: 45,
-    cameraRollDeg: 0,
-    characterIds: ["hero-a"],
-  },
-  {
-    id: "cut-hub-2",
-    cutNumber: 2,
-    title: "2컷: 주인공 감정 클로즈업",
-    aspectRatio: "9:16-vertical-climax",
-    cameraPosition: [0, 1.55, 2.4],
-    cameraTarget: [0, 1.5, 0],
-    cameraFovDeg: 35,
-    cameraRollDeg: 0,
-    characterIds: ["hero-a"],
-  },
+  { id: "cut-hub-1", cutNumber: 1, title: "1컷: 학원 복도 롱샷", aspectRatio: "16:9-cinematic", cameraPosition: [0, 1.6, 6], cameraTarget: [0, 1.4, 0], cameraFovDeg: 45, cameraRollDeg: 0, characterIds: ["hero-a"] },
+  { id: "cut-hub-2", cutNumber: 2, title: "2컷: 주인공 감정 클로즈업", aspectRatio: "9:16-vertical-climax", cameraPosition: [0, 1.55, 2.4], cameraTarget: [0, 1.5, 0], cameraFovDeg: 35, cameraRollDeg: 0, characterIds: ["hero-a"] },
 ]);
 const INITIAL_PLACE_SET_STATE: StudioBg3dPlaceSetState = {
-  camera: {
-    position: [0, 1.65, 5.2],
-    target: [0, 1.2, 0],
-    fovDegrees: 42,
-  },
+  camera: { position: [0, 1.65, 5.2], target: [0, 1.2, 0], fovDegrees: 42 },
   lighting: {
-    ambientIntensity: 0.65,
-    ambientColor: "#fff8eb",
-    key: {
-      intensity: 1.15,
-      color: "#fff1d6",
-      direction: [0.45, 0.78, 0.42],
-      castsShadow: true,
-    },
-    fill: {
-      intensity: 0.4,
-      color: "#cfe2ff",
-      direction: [-0.5, 0.4, -0.3],
-      castsShadow: false,
-    },
+    ambientIntensity: 0.65, ambientColor: "#fff8eb",
+    key: { intensity: 1.15, color: "#fff1d6", direction: [0.45, 0.78, 0.42], castsShadow: true },
+    fill: { intensity: 0.4, color: "#cfe2ff", direction: [-0.5, 0.4, -0.3], castsShadow: false },
   },
   environmentAssetId: "school-corridor-01",
-  props: [
-    {
-      nodeId: "prop-desk-01",
-      name: "교실 책상 세트",
-      kind: "model",
-      attachmentId: "att-desk-01",
-      transform: {
-        position: [0, 0, 0],
-        rotation: [0, 0, 0],
-        scale: [1, 1, 1],
-      },
-      visible: true,
-    },
-  ],
+  props: [{ nodeId: "prop-desk-01", name: "교실 책상 세트", kind: "model", attachmentId: "att-desk-01", transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }, visible: true }],
 };
 const SAMPLE_PLACE_SET_USAGES: readonly StudioBg3dPlaceSetUsageRef[] = Object.freeze([
-  {
-    episodeId: "ep-01",
-    episodeLabel: "1화 등교길",
-    shotId: "cut-03",
-    shotLabel: "3컷 교실 창가",
-    appliedVersion: 1,
-  },
+  { episodeId: "ep-01", episodeLabel: "1화 등교길", shotId: "cut-03", shotLabel: "3컷 교실 창가", appliedVersion: 1 },
 ]);
 
 export interface StudioBg3dAdvancedWorkbenchHubProps extends StudioBg3dWorkbenchHostPorts {
@@ -191,6 +137,8 @@ export function StudioBg3dAdvancedWorkbenchHub({
   onImportSkpSourceShots,
   selectedMaterialId,
   applyReady,
+  stageObjectCount,
+  selectedObjectCount,
   onApplySurfaceMaterial,
   primitiveEditSelection,
   onBeginPrimitiveEdit,
@@ -532,17 +480,15 @@ export function StudioBg3dAdvancedWorkbenchHub({
         ) : null}
 
         {activeTab === "matcap-studio" ? (
-          <StudioBg3dMatCapStudioPanel
+          <StudioBg3dMatCapWorkbenchSection
             disabled={disabled}
-            onApplyShader={(preset) => setLastActionSummary(`셰이더: ${preset.name}`)}
-            onApplyMtoonPreset={(preset) => setLastActionSummary(`MToon LT: ${preset.label}`)}
             selectedMaterialId={selectedMaterialId ?? null}
             applyReady={applyReady}
-            onApplyCc0SurfaceMaterial={(entry) => {
-              if (!disabled && onApplySurfaceMaterial?.(entry.id) === true) {
-                setLastActionSummary(`${entry.provider} · ${entry.labelKo}`);
-              }
-            }}
+            stageObjectCount={stageObjectCount}
+            selectedObjectCount={selectedObjectCount}
+            onApplySurfaceMaterial={onApplySurfaceMaterial}
+            onInsertScenePrimitives={onInsertScenePrimitives ? handleInsertScenePrimitives : undefined}
+            onSummary={setLastActionSummary}
           />
         ) : null}
 
@@ -708,60 +654,31 @@ export function StudioBg3dAdvancedWorkbenchHub({
             </p>
             <StudioBg3dPlaceSetImpactBadge notices={placeSetNotices} acknowledgedIds={acknowledgedNoticeIds} />
             <StudioBg3dPlaceSetPackagePanel
-              placeSet={placeSet}
-              notices={placeSetNotices}
-              acknowledgedIds={acknowledgedNoticeIds}
-              onAcknowledge={(noticeId) => {
-                setAcknowledgedNoticeIds((prev) =>
-                  acknowledgeStudioBg3dPlaceSetImpact(prev, noticeId),
-                );
-                setLastActionSummary(bt("예시 세트의 변경 영향을 확인했어요", "Reviewed the sample set's change impact"));
-              }}
-              onAcknowledgeAll={() => {
-                setAcknowledgedNoticeIds(acknowledgeAllStudioBg3dPlaceSetImpacts(placeSetNotices));
-                setLastActionSummary(bt("예시 세트의 변경 영향을 모두 확인했어요", "Reviewed all sample set change impacts"));
-              }}
+              placeSet={placeSet} notices={placeSetNotices} acknowledgedIds={acknowledgedNoticeIds}
+              onAcknowledge={(noticeId) => { setAcknowledgedNoticeIds((prev) => acknowledgeStudioBg3dPlaceSetImpact(prev, noticeId)); setLastActionSummary(bt("예시 세트의 변경 영향을 확인했어요", "Reviewed the sample set's change impact")); }}
+              onAcknowledgeAll={() => { setAcknowledgedNoticeIds(acknowledgeAllStudioBg3dPlaceSetImpacts(placeSetNotices)); setLastActionSummary(bt("예시 세트의 변경 영향을 모두 확인했어요", "Reviewed all sample set change impacts")); }}
             />
           </div>
         ) : null}
 
-        {activeTab === "spatial-webtoon" ? (
-          <StudioBg3dSpatialWebtoonPanel
-            disabled={disabled}
-            onModeChange={(mode) => setLastActionSummary(`공간 웹툰 모드: ${mode.toUpperCase()}`)}
-          />
-        ) : null}
+        {activeTab === "spatial-webtoon" ? <StudioBg3dSpatialWebtoonPanel disabled={disabled} onModeChange={(mode) => setLastActionSummary(`공간 웹툰 모드: ${mode.toUpperCase()}`)} /> : null}
 
         {activeTab === "dcc-pipeline" ? (
           <StudioBg3dDccScenePipelinePanel
             disabled={disabled}
-            onApplyRealisticPreset={(presetId) =>
-              setLastActionSummary(`실사 프리셋: ${presetId}`)
-            }
-            onGenerateCityscape={(theme, buildingCount) =>
-              setLastActionSummary(`절차적 도시: ${theme} (${buildingCount}동)`)
-            }
-            onApplyLensPreset={(preset, focalLengthMm) =>
-              setLastActionSummary(`원근 렌즈: ${preset} (${focalLengthMm}mm)`)
-            }
-            onApplyGripPose={(grip, indexAngleDeg) =>
-              setLastActionSummary(`소품 그립: ${grip} (${indexAngleDeg}°)`)
-            }
+            onApplyRealisticPreset={(presetId) => setLastActionSummary(`실사 프리셋: ${presetId}`)}
+            onGenerateCityscape={(theme, buildingCount) => setLastActionSummary(`절차적 도시: ${theme} (${buildingCount}동)`)}
+            onApplyLensPreset={(preset, focalLengthMm) => setLastActionSummary(`원근 렌즈: ${preset} (${focalLengthMm}mm)`)}
+            onApplyGripPose={(grip, indexAngleDeg) => setLastActionSummary(`소품 그립: ${grip} (${indexAngleDeg}°)`)}
           />
         ) : null}
 
         {activeTab === "vrm-hybrid-dcc" ? (
           <StudioBg3dVrmHybridDccPanel
             disabled={disabled}
-            onSelectApplyPurpose={(purpose, passCount) =>
-              setLastActionSummary(`캐릭터 적용: ${purpose} (${passCount}패스)`)
-            }
-            onSelectAttachmentPreset={(presetId) =>
-              setLastActionSummary(`VRM 소켓 그립: ${presetId}`)
-            }
-            onPlanExternalIntake={(prompt, maxTriangles) =>
-              setLastActionSummary(`외부 인테이크: ${prompt} (${maxTriangles}삼각형)`)
-            }
+            onSelectApplyPurpose={(purpose, passCount) => setLastActionSummary(`캐릭터 적용: ${purpose} (${passCount}패스)`)}
+            onSelectAttachmentPreset={(presetId) => setLastActionSummary(`VRM 소켓 그립: ${presetId}`)}
+            onPlanExternalIntake={(prompt, maxTriangles) => setLastActionSummary(`외부 인테이크: ${prompt} (${maxTriangles}삼각형)`)}
           />
         ) : null}
 

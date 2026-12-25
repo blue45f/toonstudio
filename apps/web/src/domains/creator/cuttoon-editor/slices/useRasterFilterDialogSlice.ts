@@ -17,7 +17,8 @@ import {
 } from "../../drawing/vector-fill-reference";
 import { studioWorkAssetDestructiveEditReason } from "../../project/work-asset-edit-guard";
 import type { StudioFilterDraft, StudioFilterKind } from "../../filter/studio-filter-menu";
-import type { El, ImageEl } from "../../studio-element-model";
+import type { El, FrameEl, ImageEl } from "../../studio-element-model";
+import type { LayerGroup } from "../../layer/layers";
 import type { StudioTutorialTryAction } from "../../workspace/feature-tutorials";
 import { resolveStudioEnsurePixelToolTarget } from "../../cuttoon-edit/studio-host-pixel-retouch-helpers";
 import {
@@ -46,6 +47,66 @@ import type { LayerMaskSlice } from "./useLayerMaskSlice";
 import type { DrawingSessionSlice } from "./useDrawingSessionSlice";
 import type { DocumentAndLayerToolsSlice } from "./useDocumentAndLayerToolsSlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
+
+function elementMidpointInFrame(element: El, frame: FrameEl): boolean {
+  if (element.noClip === true) return false;
+  if (element.type === "image") {
+    const cx = element.x + element.width / 2;
+    const cy = element.y + element.height / 2;
+    return cx >= frame.x && cx <= frame.x + frame.width && cy >= frame.y && cy <= frame.y + frame.height;
+  }
+  if (element.type === "draw" && element.points.length >= 2) {
+    let minX = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    for (let index = 0; index + 1 < element.points.length; index += 2) {
+      const px = element.points[index]!;
+      const py = element.points[index + 1]!;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    return cx >= frame.x && cx <= frame.x + frame.width && cy >= frame.y && cy <= frame.y + frame.height;
+  }
+  return false;
+}
+
+/**
+ * 프레임이 선택된 상태에서 페이지 필터를 열 때 빈 프레임 테두리만 래스터화하지 않도록
+ * 해당 프레임 내부의 표시·잠금 해제된 드로잉/이미지 자식 ID를 수집한다.
+ */
+export function collectStudioFilterFrameChildSourceIds(
+  frame: FrameEl,
+  elements: readonly El[],
+  groups: readonly LayerGroup[],
+  localHiddenElementIds: ReadonlySet<string>,
+): string[] {
+  const childIds: string[] = [];
+  if (
+    frame.bg
+    && !isEffectivelyHidden(frame, groups)
+    && !isEffectivelyLocked(frame, groups)
+    && !localHiddenElementIds.has(frame.id)
+  ) {
+    childIds.push(frame.id);
+  }
+  for (const element of elements) {
+    if (element.id === frame.id) continue;
+    if (element.type !== "draw" && element.type !== "image") continue;
+    if (element.type === "image" && element.adjustmentLayer) continue;
+    if (isEffectivelyHidden(element, groups) || isEffectivelyLocked(element, groups) || localHiddenElementIds.has(element.id)) {
+      continue;
+    }
+    if (element.frameClipId === frame.id || elementMidpointInFrame(element, frame)) {
+      childIds.push(element.id);
+    }
+  }
+  return childIds;
+}
 
 export interface RasterFilterDialogSliceDeps {
   readonly editorNavigationCrdtSlice: EditorNavigationCrdtSlice;
@@ -86,16 +147,16 @@ export function useRasterFilterDialogSlice({
     collaborationLockMessage
   } = editorNavigationCrdtSlice;
   const {
-    elements, canvasW, groups, webtoonTheme, openCharacterShaperFromMenu, setMannequinPoserOpen,
+    elements, canvasW, groups, activeElementsRef, activeGroupsRef, webtoonTheme, openCharacterShaperFromMenu, setMannequinPoserOpen,
     timelinePlaying
   } = artboardMacroSlice;
   const {
     isMobile, setMobileSheet, setQuickActionsOpen, openInspectorRoute, setMenu, setExportMenuOpen,
     setLeftPanelOpenWithOverride
   } = workspacePanelsSlice;
-  const { setTool, setSelectedId, setMarqueeIds, marqueeIds } = workspacePersistenceSlice;
+  const { tool, setTool, setSelectedId, setMarqueeIds, marqueeIds } = workspacePersistenceSlice;
   const {
-    studioFilterSessionIdRef, setStudioFilterSession, setStudioFilterPreview, studioFilterPreparationBusy,
+    drawMode, studioFilterSessionIdRef, setStudioFilterSession, setStudioFilterPreview, studioFilterPreparationBusy,
     setStudioFilterPreparationBusy, setStudioFilterApplying, studioFilterPreparationRunIdRef,
     studioFilterPreparationAbortRef, studioFilterApplyBusyRef, setTutorialHubOpen, announceDrawingShortcut,
     localHiddenElementIds, localHiddenElementIdsRef
@@ -108,7 +169,7 @@ export function useRasterFilterDialogSlice({
   const { viewTransformSuppressedRef } = quickStartViewportSlice;
   const { prepareStudioDocumentReplacement } = inkSurfaceHandoffSlice;
   const {
-    pixelSel, pixelSelRef, liquifyActive, setLiquifyActive, smudgeActive, setSmudgeActive
+    advancedFillActive, pixelSel, pixelSelRef, liquifyActive, setLiquifyActive, smudgeActive, setSmudgeActive
   } = fillSelectionStateSlice;
   const {
     dodgeBurnActive, setDodgeBurnActive, wetMixActive, setWetMixActive,
@@ -412,16 +473,22 @@ export function useRasterFilterDialogSlice({
   const studioSelectedFilterLayerId =
     selected && selected.type !== "image" && !isEffectivelyHidden(selected, groups)
     && !isEffectivelyLocked(selected, groups) && !localHiddenElementIds.has(selected.id)
+    && (selected.type !== "frame" || collectStudioFilterFrameChildSourceIds(selected, elements, groups, localHiddenElementIds).length > 0)
       ? selected.id
       : undefined;
 
   function currentStudioFilterPageRasterContext(
     name: string,
     rasterRuntime: typeof import("../../render/studio-raster-edit-preparation"),
-    sourceId?: string,
+    sourceIdsInput?: string | readonly string[],
   ) {
+    const sourceIds = typeof sourceIdsInput === "string"
+      ? [sourceIdsInput]
+      : sourceIdsInput && sourceIdsInput.length > 0
+        ? sourceIdsInput
+        : undefined;
     return currentStudioEditablePageRasterContext(name, rasterRuntime, "page-filter",
-      sourceId ? { sourceIds: [sourceId] } : undefined);
+      sourceIds ? { sourceIds } : undefined);
   }
 
   async function openStudioFilter(kind: StudioFilterKind, initialDraft?: StudioFilterDraft): Promise<boolean> {
@@ -479,10 +546,31 @@ export function useRasterFilterDialogSlice({
     const mutationTicket = captureStudioMutationTicket();
     const historyIndex = pagesHiRef.current;
     const pageId = currentPageIdRef.current;
-    const layerScopedFilter = studioSelectedFilterLayerId !== undefined;
-    const layerName = layerScopedFilter
-      ? "필터 · 선택 레이어"
-      : "필터 · 현재 페이지 합성";
+    const currentHistory = pagesHistoryRef.current;
+    const latestPage = !masterEditModeRef.current && currentHistory.length > 0
+      ? currentHistory[Math.max(0, Math.min(historyIndex, currentHistory.length - 1))]?.find((page) => page.id === pageId)
+      : undefined;
+    const latestElements = latestPage?.elements ?? activeElementsRef?.current ?? elements;
+    const latestGroups = latestPage?.groups ?? activeGroupsRef?.current ?? groups;
+    const latestHidden = localHiddenElementIdsRef.current;
+    const selectedFrame = selected?.type === "frame"
+      ? (latestElements.find((element): element is FrameEl => element.id === selected.id && element.type === "frame") ?? selected)
+      : null;
+    const frameSourceIds =
+      selectedFrame && !isEffectivelyHidden(selectedFrame, latestGroups)
+      && !isEffectivelyLocked(selectedFrame, latestGroups) && !latestHidden.has(selectedFrame.id)
+        ? collectStudioFilterFrameChildSourceIds(selectedFrame, latestElements, latestGroups, latestHidden)
+        : [];
+    const frameScopedFilter = selectedFrame !== null && frameSourceIds.length > 0;
+    const filterSourceIds = selectedFrame !== null
+      ? (frameScopedFilter ? frameSourceIds : undefined)
+      : studioSelectedFilterLayerId;
+    const layerScopedFilter = filterSourceIds !== undefined;
+    const layerName = frameScopedFilter
+      ? "필터 · 선택 컷 합성"
+      : layerScopedFilter
+        ? "필터 · 선택 레이어"
+        : "필터 · 현재 페이지 합성";
     const runId = ++studioFilterPreparationRunIdRef.current;
     studioFilterPreparationAbortRef.current?.abort();
     const controller = new AbortController();
@@ -501,7 +589,7 @@ export function useRasterFilterDialogSlice({
       const rasterRuntime = await import("../../render/studio-raster-edit-preparation");
       const { resolveStudioRasterEditReason } = await import("../../status-i18n/studio-producer-error-i18n-exports-raster");
       if (runId !== studioFilterPreparationRunIdRef.current || controller.signal.aborted) return false;
-      const initialContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, studioSelectedFilterLayerId);
+      const initialContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, filterSourceIds);
       const prepared = await rasterRuntime.prepareAndRenderStudioEditableRasterCopy(
         initialContext.input,
         prepareStudioVectorReferenceExport,
@@ -516,7 +604,7 @@ export function useRasterFilterDialogSlice({
         currentPageIdRef.current !== pageId ||
         !canApplyStudioMutation(mutationTicket)
       ) return false;
-      const latestContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, studioSelectedFilterLayerId);
+      const latestContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, filterSourceIds);
       if (!rasterRuntime.isStudioEditableRasterCopyPlanCurrent(prepared.plan, latestContext.input)) {
         throw new Error(t("studio.hostStatus.filterPreviewPageChanged", "필터 미리보기 준비 중 페이지가 바뀌었어요. 최신 화면에서 다시 시도해 주세요."));
       }
@@ -527,8 +615,8 @@ export function useRasterFilterDialogSlice({
           newId: uid(),
         }),
         ...(layerScopedFilter && selected?.groupId ? { groupId: selected.groupId } : {}),
+        ...(frameScopedFilter && selected && !frameSourceIds.includes(selected.id) ? { frameClipId: selected.id } : { noClip: true }),
         filterPageComposite: !layerScopedFilter,
-        noClip: true,
       } satisfies ImageEl & El;
       studioFilterSessionIdRef.current += 1;
       setStudioFilterSession({
@@ -562,6 +650,8 @@ export function useRasterFilterDialogSlice({
       }
     }
   }
+  forwardSlots.readActiveColorToolState = () => ({ tool, drawMode, advancedFillActive });
+  forwardSlots.isStudioFilterPreparationBusy = () => studioFilterPreparationBusy;
   forwardSlots.currentStudioEditablePageRasterContext = currentStudioEditablePageRasterContext;
   forwardSlots.ensureOrPrepareRasterRetouchTarget = ensureOrPrepareRasterRetouchTarget;
   forwardSlots.ensurePixelToolTarget = ensurePixelToolTarget;

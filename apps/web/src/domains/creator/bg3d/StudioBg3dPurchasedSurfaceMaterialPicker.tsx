@@ -11,6 +11,8 @@ import type { StudioBg3dSurfaceMaterialEntry } from "./studio-bg3d-surface-mater
 
 export interface StudioBg3dPurchasedSurfaceMaterialPickerProps {
   readonly disabled?: boolean;
+  /** 목록 열기와 해상도 선택은 열어 두고 실제 적용 버튼만 비활성화한다. */
+  readonly applyDisabled?: boolean;
   readonly defaultExpanded?: boolean;
   readonly selectedMaterialId?: string | null;
   readonly onSelectMaterial: (
@@ -56,10 +58,12 @@ function PurchasedMaterialPreview({ url, label, disabled }: {
 /** 구매 원본의 해상도 선택과 적용을 분리해 선택 전에는 PBR 채널을 로드하지 않는다. */
 export function StudioBg3dPurchasedSurfaceMaterialPicker({
   disabled = false,
+  applyDisabled = false,
   defaultExpanded = false,
   selectedMaterialId = null,
   onSelectMaterial,
 }: StudioBg3dPurchasedSurfaceMaterialPickerProps) {
+  const applyBlocked = disabled || applyDisabled;
   const copy = useBilingual("studio.bg3d.purchasedSurfaceMaterials");
   const sectionId = useId();
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -139,12 +143,12 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
                   </div>
                   <button
                     type="button"
-                    disabled={disabled}
+                    disabled={applyBlocked}
                     aria-label={copy(`${material.labelKo} 적용`, `Apply ${material.labelEn}`)}
                     aria-pressed={selectedMaterialId === variant.id}
                     onClick={() => {
                       const override = buildStudioBg3dSurfaceMaterialOverride(variant.id);
-                      if (disabled || !override) return;
+                      if (applyBlocked || !override) return;
                       onSelectMaterial(variant, override);
                     }}
                     className={cx(

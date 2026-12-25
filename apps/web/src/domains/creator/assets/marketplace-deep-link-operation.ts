@@ -211,7 +211,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
         message: `“${record.name}” 소재를 현재 캔버스에 적용하고 있어요…`,
         resourceName: record.name,
       });
-      const inserted = await dependencies.insertAsset(asset);
+      const inserted = await dependencies.insertAsset(asset, record);
       if (!isCurrent()) return staleResult(normalizedResourceId);
       if (!inserted) {
         return {

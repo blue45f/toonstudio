@@ -637,8 +637,53 @@ export function normalizeStudioBg3dSceneMeasurementsField(
   return { measurements };
 }
 
+const MARKETPLACE_PROVENANCE_LICENSES = new Set<string>([
+  "toonstudio-standard",
+  "toonspectrum-standard",
+  "cc0-1.0",
+  "cc-by-4.0",
+  "cc-by-nc-4.0",
+]);
+
+function normalizeStudioBg3dMarketplaceProvenance(
+  value: unknown,
+): StudioBg3dSceneDocument["marketplaceProvenance"] | null {
+  if (!isOrganizationRecord(value)) return null;
+  const recordId = normalizeStudioBg3dDocumentText(value.recordId, 160, false);
+  const packageId = normalizeStudioBg3dDocumentText(value.packageId, 200, false);
+  const resourceVersion = normalizeStudioBg3dDocumentText(value.resourceVersion, 80, false);
+  const publisherName = normalizeStudioBg3dDocumentText(value.publisherName, 120, true);
+  const rawLicense = typeof value.license === "string" ? value.license.trim() : "";
+  if (
+    !recordId
+    || !packageId
+    || !resourceVersion
+    || !publisherName
+    || !MARKETPLACE_PROVENANCE_LICENSES.has(rawLicense)
+  ) {
+    return null;
+  }
+  const attributionText =
+    typeof value.attributionText === "string" && value.attributionText.trim().length > 0
+      ? normalizeStudioBg3dDocumentText(value.attributionText, 500, true) ?? ""
+      : "";
+  const title =
+    typeof value.title === "string" && value.title.trim().length > 0
+      ? normalizeStudioBg3dDocumentText(value.title, 160, true) ?? undefined
+      : undefined;
+  return {
+    recordId,
+    packageId,
+    resourceVersion,
+    license: rawLicense as NonNullable<StudioBg3dSceneDocument["marketplaceProvenance"]>["license"],
+    attributionText,
+    publisherName,
+    ...(title ? { title } : {}),
+  };
+}
+
 type SceneOptionalFields = Pick<StudioBg3dSceneDocument,
-  "pinnedVersionedCut" | "meta" | "sceneRecipe" | "measurements"
+  "pinnedVersionedCut" | "meta" | "sceneRecipe" | "measurements" | "marketplaceProvenance"
 >;
 
 /** 기존 선택 루트 필드의 키 순서와 오류 계약을 유지한다. */
@@ -661,12 +706,25 @@ export function normalizeStudioBg3dSceneOptionalFields(
   }
   const meta = normalizeStudioBg3dSceneMeta(value.meta);
   const sceneRecipe = normalizeStudioBg3dSceneRecipeEnvelope(value.sceneRecipe);
+  let marketplaceProvenance: StudioBg3dSceneDocument["marketplaceProvenance"];
+  if (
+    Object.prototype.hasOwnProperty.call(value, "marketplaceProvenance")
+    && value.marketplaceProvenance !== undefined
+  ) {
+    const normalizedProvenance = normalizeStudioBg3dMarketplaceProvenance(value.marketplaceProvenance);
+    if (!normalizedProvenance) {
+      if (rootMode === "strict") return null;
+    } else {
+      marketplaceProvenance = normalizedProvenance;
+    }
+  }
   try {
     return {
       ...(pinnedVersionedCut ? { pinnedVersionedCut } : {}),
       ...(meta ? { meta } : {}),
       ...(sceneRecipe ? { sceneRecipe } : {}),
       ...normalizeStudioBg3dSceneMeasurementsField(value),
+      ...(marketplaceProvenance ? { marketplaceProvenance } : {}),
     };
   } catch (cause) {
     if (rootMode === "strict") return null;

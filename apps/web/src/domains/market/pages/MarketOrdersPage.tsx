@@ -27,11 +27,10 @@ import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-mark
 
 import { getCommerceConfig, listMyCommerceOrders, type CommerceConfigResponse } from "../commerce-api";
 import { MarketNavHeader } from "../components/MarketNavHeader";
-import {
-  MarketOrderResourceActions,
-  MarketOrderResourceBadge,
-} from "../components/MarketOrderResourceActions";
+import { MarketOrderReceiptDialog } from "../components/MarketOrderReceiptDialog";
+import { MarketOrderResourceActions, MarketOrderResourceBadge } from "../components/MarketOrderResourceActions";
 import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
+import { syncMembershipWalletOverview } from "../models/market-credit-payment";
 import { formatMarketDateTime } from "../models/market-kind";
 import { buildMarketOrdersCsv } from "../models/market-orders-csv";
 import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote";
@@ -91,47 +90,29 @@ const ORDERS_AUDIO_GUIDE =
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
 const HERO_MEDIA_BTN_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+const KRW_FMT = new Intl.NumberFormat("ko-KR");
+const formatKrw = (amount: number): string => `₩${KRW_FMT.format(amount)}`;
 
 function parseOrderFilter(raw: string | null): OrderFilterGroup {
-  return raw === "completed" ||
-    raw === "pending" ||
-    raw === "partially-refunded" ||
-    raw === "canceled"
-    ? raw
-    : "all";
+  return raw === "completed" || raw === "pending" || raw === "partially-refunded" || raw === "canceled" ? raw : "all";
 }
 
 function classifyOrderGroup(status: CommerceOrderStatus): Exclude<OrderFilterGroup, "all"> {
   if (status === "DONE") return "completed";
   if (status === "PARTIAL_CANCELED") return "partially-refunded";
-  if (status === "READY" || status === "IN_PROGRESS" || status === "WAITING_FOR_DEPOSIT") {
-    return "pending";
-  }
+  if (status === "READY" || status === "IN_PROGRESS" || status === "WAITING_FOR_DEPOSIT") return "pending";
   return "canceled";
 }
 
-function formatKrw(amount: number): string {
-  return `₩${new Intl.NumberFormat("ko-KR").format(amount)}`;
-}
-
-function providerModeLabel(
-  mode: string | null | undefined,
-  t: (ko: string, en: string) => string,
-): string {
-  switch (mode) {
-    case "mock":
-      return t("테스트 결제", "Test payment");
-    case "test":
-      return t("모의 결제", "Sandbox payment");
-    default:
-      return t("테스트 환경", "Test mode");
-  }
+function providerModeLabel(mode: string | null | undefined, t: (ko: string, en: string) => string): string {
+  if (mode === "mock") return t("테스트 결제", "Test payment");
+  if (mode === "test") return t("모의 결제", "Sandbox payment");
+  return t("테스트 환경", "Test mode");
 }
 
 function resolveOrderResourceId(order: CommerceOrderPublicEntry): string | null {
   const explicit = typeof order.resourceId === "string" ? order.resourceId.trim() : "";
   if (explicit) return explicit;
-  // productId가 publisherId/packageId 형태면 UUID 상세 라우트에 넘기지 않아 400을 막는다.
   return order.productId && !order.productId.includes("/") ? order.productId : null;
 }
 
@@ -159,11 +140,13 @@ export function MarketOrdersPage() {
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
   const [failedOrderCopyId, setFailedOrderCopyId] = useState<string | null>(null);
   const [ordersAudioOpen, setOrdersAudioOpen] = useState(false);
-  const [resolvedResources, setResolvedResources] = useState<
-    Readonly<Record<string, CreatorMarketplaceResourceRecord>>
-  >({});
-  const [quickPreviewRecord, setQuickPreviewRecord] =
-    useState<CreatorMarketplaceResourceRecord | null>(null);
+  const [resolvedResources, setResolvedResources] = useState<Readonly<Record<string, CreatorMarketplaceResourceRecord>>>({});
+  const [quickPreviewRecord, setQuickPreviewRecord] = useState<CreatorMarketplaceResourceRecord | null>(null);
+  const [receiptDialog, setReceiptDialog] = useState<{
+    readonly order: CommerceOrderPublicEntry;
+    readonly mode: "receipt" | "cancel";
+  } | null>(null);
+  const [cancelNotice, setCancelNotice] = useState<string | null>(null);
   const requestGenerationRef = useRef(0);
   const attemptedResourceIdsRef = useRef<Set<string>>(new Set());
   const { orders, config, loading, error } = orderState.ownerId === userId
@@ -174,6 +157,8 @@ export function MarketOrdersPage() {
     attemptedResourceIdsRef.current.clear();
     setResolvedResources({});
     setQuickPreviewRecord(null);
+    setReceiptDialog(null);
+    setCancelNotice(null);
   }, [userId]);
 
   useEffect(() => {
@@ -182,10 +167,7 @@ export function MarketOrdersPage() {
       ...new Set(
         orders
           .map((order) => resolveOrderResourceId(order))
-          .filter(
-            (id): id is string =>
-              id !== null && !attemptedResourceIdsRef.current.has(id),
-          ),
+          .filter((id): id is string => id !== null && !attemptedResourceIdsRef.current.has(id)),
       ),
     ];
     if (missingIds.length === 0) return;
@@ -193,25 +175,16 @@ export function MarketOrdersPage() {
 
     const controller = new AbortController();
     void Promise.allSettled(
-      missingIds.map(async (id) => ({
-        id,
-        record: await getCreatorMarketplaceResource(id, controller.signal),
-      })),
+      missingIds.map(async (id) => ({ id, record: await getCreatorMarketplaceResource(id, controller.signal) })),
     ).then((results) => {
       if (controller.signal.aborted) return;
       const additions: Record<string, CreatorMarketplaceResourceRecord> = {};
       for (const result of results) {
-        if (result.status === "fulfilled" && result.value.record) {
-          additions[result.value.id] = result.value.record;
-        }
+        if (result.status === "fulfilled" && result.value.record) additions[result.value.id] = result.value.record;
       }
-      if (Object.keys(additions).length > 0) {
-        setResolvedResources((previous) => ({ ...previous, ...additions }));
-      }
+      if (Object.keys(additions).length > 0) setResolvedResources((prev) => ({ ...prev, ...additions }));
     });
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [orders, userId]);
 
   const loadOrders = useCallback(async () => {
@@ -253,16 +226,20 @@ export function MarketOrdersPage() {
 
   useEffect(() => {
     void loadOrders();
-    return () => {
-      requestGenerationRef.current += 1;
-    };
+    return () => { requestGenerationRef.current += 1; };
   }, [loadOrders]);
 
-  const updateOrderParams = (patch: {
-    status?: OrderFilterGroup;
-    q?: string;
-    sort?: OrderSortMode;
-  }) => {
+  const handleOrderCanceled = useCallback((updated: CommerceOrderPublicEntry) => {
+    if (updated.provider === "studio_credit") syncMembershipWalletOverview();
+    setCancelNotice(
+      updated.provider === "studio_credit"
+        ? t("주문이 취소됐어요. 사용한 크레딧이 지갑으로 환불됐어요.", "Order canceled. Used credits were returned to your wallet.")
+        : t("미사용 주문 결제가 취소됐어요.", "Your unused order was canceled."),
+    );
+    void loadOrders();
+  }, [loadOrders, t]);
+
+  const updateOrderParams = (patch: { status?: OrderFilterGroup; q?: string; sort?: OrderSortMode }) => {
     const next = new URLSearchParams(searchParams);
     const nextStatus = patch.status ?? filterGroup;
     const nextQ = patch.q ?? search;
@@ -305,9 +282,10 @@ export function MarketOrdersPage() {
       pendingCount,
       partiallyRefundedCount,
       canceledCount,
-      confirmedNetPaidKrw: unknownRefundBalanceCount > 0 && unknownRefundBalanceCount === completedCount + partiallyRefundedCount
-        ? null
-        : confirmedNetPaidKrw,
+      confirmedNetPaidKrw:
+        unknownRefundBalanceCount > 0 && unknownRefundBalanceCount === completedCount + partiallyRefundedCount
+          ? null
+          : confirmedNetPaidKrw,
       hasUnknownRefundBalance: unknownRefundBalanceCount > 0,
     };
   }, [orders]);
@@ -315,21 +293,17 @@ export function MarketOrdersPage() {
   const normalizedQuery = search.trim().toLowerCase();
   const filteredOrders = useMemo(() => {
     const matched = orders.filter((order) => {
-      if (filterGroup !== "all" && classifyOrderGroup(order.status) !== filterGroup) {
-        return false;
-      }
+      if (filterGroup !== "all" && classifyOrderGroup(order.status) !== filterGroup) return false;
       if (!normalizedQuery) return true;
       return (
-        order.productName.toLowerCase().includes(normalizedQuery) ||
-        order.orderId.toLowerCase().includes(normalizedQuery) ||
-        order.productId.toLowerCase().includes(normalizedQuery) ||
-        (order.resourceId?.toLowerCase().includes(normalizedQuery) ?? false)
+        order.productName.toLowerCase().includes(normalizedQuery)
+        || order.orderId.toLowerCase().includes(normalizedQuery)
+        || order.productId.toLowerCase().includes(normalizedQuery)
+        || (order.resourceId?.toLowerCase().includes(normalizedQuery) ?? false)
       );
     });
     if (sortMode === "amount-desc") {
-      return [...matched].sort(
-        (left, right) => (right.balanceAmount ?? right.amount) - (left.balanceAmount ?? left.amount),
-      );
+      return [...matched].sort((left, right) => (right.balanceAmount ?? right.amount) - (left.balanceAmount ?? left.amount));
     }
     return matched;
   }, [filterGroup, normalizedQuery, orders, sortMode]);
@@ -338,15 +312,12 @@ export function MarketOrdersPage() {
     const copied = await copyText(orderId);
     setCopiedOrderId(copied ? orderId : null);
     setFailedOrderCopyId(copied ? null : orderId);
-    if (copied) {
-      window.setTimeout(() => setCopiedOrderId((cur) => (cur === orderId ? null : cur)), 1800);
-    }
+    if (copied) window.setTimeout(() => setCopiedOrderId((cur) => (cur === orderId ? null : cur)), 1800);
   };
 
   const handleExportCsv = () => {
     if (filteredOrders.length === 0) return;
-    const csv = buildMarketOrdersCsv(filteredOrders, isKo);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([buildMarketOrdersCsv(filteredOrders, isKo)], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -359,20 +330,14 @@ export function MarketOrdersPage() {
 
   function statusBadge(status: CommerceOrderStatus) {
     switch (status) {
-      case "DONE":
-        return { label: t("결제 완료", "Paid"), className: "border-good/30 bg-good/10 text-good", icon: CheckCircle2 };
-      case "WAITING_FOR_DEPOSIT":
-        return { label: t("입금 대기", "Waiting for deposit"), className: "border-warn/30 bg-warn/10 text-warn", icon: Clock };
+      case "DONE": return { label: t("결제 완료", "Paid"), className: "border-good/30 bg-good/10 text-good", icon: CheckCircle2 };
+      case "WAITING_FOR_DEPOSIT": return { label: t("입금 대기", "Waiting for deposit"), className: "border-warn/30 bg-warn/10 text-warn", icon: Clock };
       case "READY":
-      case "IN_PROGRESS":
-        return { label: t("결제 진행 중", "In progress"), className: "border-accent/30 bg-accent/10 text-accent", icon: Clock };
-      case "PARTIAL_CANCELED":
-        return { label: t("부분 환불", "Partially refunded"), className: "border-warn/30 bg-warn/10 text-warn", icon: XCircle };
-      case "CANCELED":
-        return { label: t("결제 취소", "Canceled"), className: "border-line bg-raised text-fg-3", icon: XCircle };
+      case "IN_PROGRESS": return { label: t("결제 진행 중", "In progress"), className: "border-accent/30 bg-accent/10 text-accent", icon: Clock };
+      case "PARTIAL_CANCELED": return { label: t("부분 환불", "Partially refunded"), className: "border-warn/30 bg-warn/10 text-warn", icon: XCircle };
+      case "CANCELED": return { label: t("결제 취소", "Canceled"), className: "border-line bg-raised text-fg-3", icon: XCircle };
       case "ABORTED":
-      case "EXPIRED":
-        return { label: t("실패·만료", "Aborted / Expired"), className: "border-bad/30 bg-bad/10 text-bad", icon: XCircle };
+      case "EXPIRED": return { label: t("실패·만료", "Aborted / Expired"), className: "border-bad/30 bg-bad/10 text-bad", icon: XCircle };
     }
   }
 
@@ -436,9 +401,7 @@ export function MarketOrdersPage() {
       {!ready ? (
         <div role="status" className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
           <LoaderCircle className="mx-auto size-8 animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" />
-          <p className="mt-3 text-sm text-fg-2">
-            {t("계정 정보를 확인하고 있어요…", "Checking your session…")}
-          </p>
+          <p className="mt-3 text-sm text-fg-2">{t("계정 정보를 확인하고 있어요…", "Checking your session…")}</p>
         </div>
       ) : !userId ? (
         <>
@@ -478,9 +441,7 @@ export function MarketOrdersPage() {
             <div className="rounded-2xl border border-line bg-card p-4">
               <dt className="text-xs font-semibold text-fg-3">{t("환불 반영 결제액", "Net paid after refunds")}</dt>
               <dd className="numeral tnum mt-1 text-xl font-bold text-accent">
-                {summary.confirmedNetPaidKrw === null
-                  ? t("금액 확인 필요", "Amount unavailable")
-                  : formatKrw(summary.confirmedNetPaidKrw)}
+                {summary.confirmedNetPaidKrw === null ? t("금액 확인 필요", "Amount unavailable") : formatKrw(summary.confirmedNetPaidKrw)}
               </dd>
               <dd className="mt-1 text-xs leading-relaxed text-fg-3">
                 {summary.hasUnknownRefundBalance
@@ -505,11 +466,7 @@ export function MarketOrdersPage() {
           />
 
           <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-panel p-3.5 lg:flex-row lg:items-center lg:justify-between">
-            <div
-              className="flex flex-wrap items-center gap-1.5"
-              role="group"
-              aria-label={t("주문 상태 필터", "Order status filter")}
-            >
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("주문 상태 필터", "Order status filter")}>
               {(
                 [
                   ["all", t("전체", "All"), summary.totalCount],
@@ -529,9 +486,7 @@ export function MarketOrdersPage() {
                     onClick={() => updateOrderParams({ status: id })}
                     className={cn(
                       "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
-                      active
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-card text-fg-2 hover:text-fg",
+                      active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:text-fg",
                     )}
                   >
                     <span>{label}</span>
@@ -560,10 +515,7 @@ export function MarketOrdersPage() {
                 <option value="amount-desc">{t("결제 금액 높은순", "Highest amount")}</option>
               </select>
               <div className="relative flex-1 sm:w-64">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3"
-                  aria-hidden="true"
-                />
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
                 <QueryInput
                   type="search"
                   data-testid="market-orders-search"
@@ -576,6 +528,12 @@ export function MarketOrdersPage() {
               </div>
             </div>
           </div>
+
+          {cancelNotice ? (
+            <p role="status" className="mt-5 rounded-xl border border-good/35 bg-good/10 px-4 py-3 text-sm font-medium text-fg [word-break:keep-all]">
+              {cancelNotice}
+            </p>
+          ) : null}
 
           {error && orders.length > 0 ? (
             <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-fg">
@@ -599,9 +557,7 @@ export function MarketOrdersPage() {
           ) : error !== null && orders.length === 0 ? (
             <div role="alert" className="mt-6 rounded-2xl border border-bad/40 bg-bad/10 p-8 text-center [word-break:keep-all]">
               <ShieldAlert className="mx-auto size-8 text-bad" aria-hidden="true" />
-              <h2 className="mt-3 text-base font-bold text-fg">
-                {t("주문 내역을 불러오지 못했어요", "Could not load your orders")}
-              </h2>
+              <h2 className="mt-3 text-base font-bold text-fg">{t("주문 내역을 불러오지 못했어요", "Could not load your orders")}</h2>
               <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-fg-2 sm:text-sm">{error}</p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={() => void loadOrders()} className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5" })}>
@@ -618,9 +574,7 @@ export function MarketOrdersPage() {
             <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel/60 p-10 text-center">
               <StatePicture art={orders.length === 0 ? "basket" : "search"} />
               <h2 className="mt-3 text-base font-bold text-fg">
-                {orders.length === 0
-                  ? t("아직 결제한 마켓 주문 내역이 없어요", "No market orders yet")
-                  : t("선택한 조건에 맞는 주문이 없어요", "No orders match your filter")}
+                {orders.length === 0 ? t("아직 결제한 마켓 주문 내역이 없어요", "No market orders yet") : t("선택한 조건에 맞는 주문이 없어요", "No orders match your filter")}
               </h2>
               <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-fg-2 [word-break:keep-all] sm:text-sm">
                 {orders.length === 0
@@ -651,50 +605,32 @@ export function MarketOrdersPage() {
                 const badge = statusBadge(order.status);
                 const BadgeIcon = badge.icon;
                 const normalizedMethod = order.method.trim().toLowerCase();
-                const isStudioCreditOrder =
-                  normalizedMethod === "studio_credit"
-                  || (order.provider as string) === "studio_credit";
+                const isStudioCreditOrder = normalizedMethod === "studio_credit" || order.provider === "studio_credit";
                 const methodTuple = isStudioCreditOrder
                   ? PAYMENT_METHOD_LABELS.studio_credit
                   : PAYMENT_METHOD_LABELS[normalizedMethod] ?? PAYMENT_METHOD_LABELS[order.method];
-                const methodLabel = methodTuple
-                  ? t(methodTuple[0], methodTuple[1])
-                  : order.method || t("결제 수단 미지정", "Unspecified");
+                const methodLabel = methodTuple ? t(methodTuple[0], methodTuple[1]) : order.method || t("결제 수단 미지정", "Unspecified");
                 const timestamp = order.canceledAt ?? order.approvedAt;
                 const partiallyRefunded = order.status === "PARTIAL_CANCELED";
                 const refundBalance = order.balanceAmount ?? null;
                 const isCopied = copiedOrderId === order.orderId;
                 const resolvedResourceId = resolveOrderResourceId(order);
-                const resolvedRecord = resolvedResourceId
-                  ? (resolvedResources[resolvedResourceId] ?? null)
-                  : null;
+                const resolvedRecord = resolvedResourceId ? (resolvedResources[resolvedResourceId] ?? null) : null;
                 const canApplyToStudio =
                   resolvedResourceId !== null
-                  && (
-                    order.status === "DONE"
-                    || (order.status === "PARTIAL_CANCELED" && (order.balanceAmount ?? order.amount) > 0)
-                  );
+                  && (order.status === "DONE" || (order.status === "PARTIAL_CANCELED" && (order.balanceAmount ?? order.amount) > 0));
+                const creditAmount = isStudioCreditOrder ? (order.creditAmount ?? Math.round(order.amount / 10)) : null;
 
                 return (
-                  <li
-                    key={order.orderId}
-                    className="rounded-2xl border border-line bg-card p-4 transition-colors hover:border-line-strong sm:p-5"
-                  >
+                  <li key={order.orderId} className="rounded-2xl border border-line bg-card p-4 transition-colors hover:border-line-strong sm:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold",
-                              badge.className,
-                            )}
-                          >
+                          <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold", badge.className)}>
                             <BadgeIcon className="size-3.5" aria-hidden="true" />
                             {badge.label}
                           </span>
-                          <span className="font-mono text-xs text-fg-3">
-                            #{order.orderId}
-                          </span>
+                          <span className="font-mono text-xs text-fg-3">#{order.orderId}</span>
                           <button
                             type="button"
                             data-testid={`market-order-copy-${order.orderId}`}
@@ -722,18 +658,14 @@ export function MarketOrdersPage() {
                           <MarketOrderResourceBadge record={resolvedRecord} />
                         </div>
 
-                        <h2 className="mt-1.5 truncate text-base font-bold text-fg">
-                          {order.productName}
-                        </h2>
+                        <h2 className="mt-1.5 truncate text-base font-bold text-fg">{order.productName}</h2>
 
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
                           <span>{methodLabel}</span>
+                          {creditAmount !== null ? <span className="tabular-nums">{KRW_FMT.format(creditAmount)} C</span> : null}
                           {timestamp ? (
                             <span>
-                              {order.canceledAt
-                                ? t("취소 시각", "Canceled")
-                                : t("승인 시각", "Approved")}
-                              : {formatMarketDateTime(timestamp)}
+                              {order.canceledAt ? t("취소 시각", "Canceled") : t("승인 시각", "Approved")}: {formatMarketDateTime(timestamp)}
                             </span>
                           ) : null}
                         </div>
@@ -751,11 +683,13 @@ export function MarketOrdersPage() {
                           <p className="numeral tnum text-lg font-extrabold text-fg">{formatKrw(order.balanceAmount ?? order.amount)}</p>
                         )}
                         <MarketOrderResourceActions
+                          order={order}
                           resourceId={resolvedResourceId}
                           record={resolvedRecord}
                           canApplyToStudio={canApplyToStudio}
-                          receiptUrl={order.receiptUrl}
                           onQuickPreview={setQuickPreviewRecord}
+                          onOpenReceipt={(target) => setReceiptDialog({ order: target, mode: "receipt" })}
+                          onRequestCancel={(target) => setReceiptDialog({ order: target, mode: "cancel" })}
                         />
                       </div>
                     </div>
@@ -770,6 +704,14 @@ export function MarketOrdersPage() {
               record={quickPreviewRecord}
               onClose={() => setQuickPreviewRecord(null)}
               returnTo="/market/orders"
+            />
+          ) : null}
+          {receiptDialog ? (
+            <MarketOrderReceiptDialog
+              order={receiptDialog.order}
+              initialMode={receiptDialog.mode}
+              onClose={() => setReceiptDialog(null)}
+              onCanceled={handleOrderCanceled}
             />
           ) : null}
         </>

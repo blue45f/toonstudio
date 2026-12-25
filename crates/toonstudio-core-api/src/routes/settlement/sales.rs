@@ -15,6 +15,8 @@ struct Order {
     resource_id: String,
     balance_amount: u32,
     provider_status: String,
+    #[serde(default)]
+    provider: Option<String>,
     approved_at: Option<String>,
 }
 
@@ -78,6 +80,9 @@ impl Totals {
 }
 
 fn order_from_commerce(o: CommerceOrderRecord) -> Result<Option<Order>, ApiError> {
+    if o.provider == "studio_credit" {
+        return Ok(None);
+    }
     let Some(product_id) = o
         .product_id
         .filter(|p| p.contains('/'))
@@ -101,6 +106,7 @@ fn order_from_commerce(o: CommerceOrderRecord) -> Result<Option<Order>, ApiError
         resource_id: o.resource_id.unwrap_or(o.title_id),
         balance_amount,
         provider_status: o.status,
+        provider: Some(o.provider),
         approved_at: o.approved_at,
     }))
 }
@@ -144,9 +150,10 @@ fn source(
     };
     let rows = pg.query(
         r#"SELECT to_jsonb(s) FROM (
-    SELECT id,"orderId","userId","productType","productId","productName","resourceId","balanceAmount","providerStatus",
+    SELECT id,"orderId","userId","productType","productId","productName","resourceId","balanceAmount","providerStatus",provider,
            to_char("approvedAt" AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "approvedAt"
-      FROM commerce_order WHERE "productType"='market-resource' AND "providerStatus" IN ('DONE','PARTIAL_CANCELED')
+      FROM commerce_order WHERE "productType"='market-resource' AND provider <> 'studio_credit'
+       AND "providerStatus" IN ('DONE','PARTIAL_CANCELED')
        AND "balanceAmount">0 AND "approvedAt" IS NOT NULL
        AND ($1::text IS NULL OR split_part("productId",'/',1)=$1)
        AND ($2::text IS NULL OR to_char("approvedAt" AT TIME ZONE 'Asia/Seoul','YYYY-MM')=$2)
@@ -209,6 +216,7 @@ pub(super) fn groups(
     let mut seen = HashSet::new();
     for o in source(state, seller, period)? {
         if o.product_type != "market-resource"
+            || o.provider.as_deref() == Some("studio_credit")
             || !matches!(o.provider_status.as_str(), "DONE" | "PARTIAL_CANCELED")
             || o.balance_amount == 0
         {
@@ -679,5 +687,61 @@ mod tests {
             Err(err) => err,
         };
         assert_eq!(dup_err.status, 503);
+    }
+
+    #[test]
+    fn settlement_excludes_studio_credit_orders_from_krw_sales() {
+        let db = Arc::new(RustDbStorage::open_in_memory().expect("wal db"));
+        let seller_id = "11111111-1111-4111-8111-111111111111";
+        let buyer_id = "22222222-2222-4222-8222-222222222222";
+        seed_user(&db, seller_id, "user");
+        seed_user(&db, buyer_id, "user");
+        let state = CoreState::try_with_storage(
+            ServerConfig::from_env_map(|_| None).expect("cfg"),
+            db.clone(),
+            db.backend_label(),
+        )
+        .expect("state");
+        state
+            .journal
+            .run(&state, state.commerce.as_ref(), false, || {
+                let mut guard = state.commerce.inner.write().expect("lock");
+                guard.orders.insert(
+                    "ord_credit_excluded".into(),
+                    CommerceOrderRecord {
+                        id: "ord_credit_excluded".into(),
+                        user_id: buyer_id.into(),
+                        title_id: "res-credit-1".into(),
+                        amount: 3_000,
+                        currency: "KRW".into(),
+                        provider: "studio_credit".into(),
+                        status: "DONE".into(),
+                        payment_key: None,
+                        idempotency_key: None,
+                        created_at: "2024-01-31T14:59:00.000Z".into(),
+                        updated_at: "2024-01-31T15:00:00.000Z".into(),
+                        product_id: Some(format!("{seller_id}/credit-brush")),
+                        resource_id: Some("res-credit-1".into()),
+                        product_name: Some("크레딧 브러시".into()),
+                        method: Some("studio_credit".into()),
+                        approved_at: Some("2024-01-31T15:00:00.000Z".into()),
+                        canceled_at: None,
+                        provider_mode: Some("live".into()),
+                        balance_amount: Some(3_000),
+                        provider_verified: false,
+                    },
+                );
+                Ok(())
+            })
+            .expect("commit");
+        let summary = body_json(
+            &super::super::handle(
+                &make_req(HttpMethod::Get, "/api/marketplace/settlements/me/summary", None),
+                &ctx_for(seller_id),
+                &state,
+            )
+            .expect("summary"),
+        );
+        assert!(summary["awaitingSettlement"].as_array().unwrap().is_empty());
     }
 }

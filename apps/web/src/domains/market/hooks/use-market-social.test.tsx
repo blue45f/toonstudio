@@ -163,7 +163,7 @@ describe("useMarketSocial", () => {
     hook.unmount();
   });
 
-  it("저장은 성공했지만 재조회가 실패하면 후기를 재전송하지 않고 조회 오류를 표시한다", async () => {
+  it("저장은 성공했지만 백그라운드 재조회가 실패해도 후기를 재전송하지 않고 ready 상태와 저장 결과를 유지한다", async () => {
     mocks.upsertReview.mockResolvedValue(reviewPage());
     const hook = renderHook(() => useMarketSocial(RESOURCE_ID, "viewer-1"));
     await waitFor(() => expect(hook.result.current.status).toBe("ready"));
@@ -174,8 +174,8 @@ describe("useMarketSocial", () => {
     expect(mocks.upsertReview).toHaveBeenCalledTimes(1);
     expect(hook.result.current.data?.reviews[0]?.title).toBe("리뷰");
     expect(hook.result.current.data?.reviews[0]?.verifiedPurchase).toBeUndefined();
-    expect(hook.result.current.status).toBe("error");
-    expect(hook.result.current.error).toBe("새 인증 조회 실패");
+    expect(hook.result.current.status).toBe("ready");
+    expect(hook.result.current.error).toBeNull();
     expect(hook.result.current.pendingAction).toBeNull();
     hook.unmount();
   });

@@ -52,6 +52,7 @@ type AddImage = (
 function deriveRightsMetadataPatch(input: {
   readonly id?: string;
   readonly createdAt?: number;
+  readonly contentHash?: unknown;
   readonly rights?: StudioAssetRightsMetadata;
 }): Pick<ImageEl, "communityAssetCredit" | "aiProvenance"> {
   const rights = input.rights;
@@ -78,8 +79,13 @@ function deriveRightsMetadataPatch(input: {
       ? "toonstudio-standard"
       : normalizedLicense;
     const authorFromAttribution = rights.attributionText.split(/[—·]/u)[0]?.trim() || "";
+    const resolvedVersion =
+      (typeof rights.version === "string" && rights.version.trim())
+      || (typeof input.contentHash === "string" && input.contentHash.trim())
+      || "1.0.0";
     const credit = createStudioCommunityAssetCredit({
       assetId: rights.sourceId ?? input.id ?? "studio-asset",
+      assetVersion: resolvedVersion,
       authorName: authorFromAttribution || "ToonStudio",
       license: mappedLicense,
       licenseLabel: rights.licenseLabel,

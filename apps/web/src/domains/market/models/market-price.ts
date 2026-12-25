@@ -44,3 +44,14 @@ export function resolveMarketCardPrice(input: {
   }
   return { kind: "paid-unknown", label: "유료", caption: null };
 }
+
+/**
+ * 스튜디오 직행 링크(/studio?installMarketResource=...)를 구매 게이트 없이 열어도 되는지 판정한다.
+ * 가격이 확인 중("pending")이거나 유료("paid" / "paid-unknown")인 미보유 소재는 fail-closed로 차단한다.
+ */
+export function canBypassMarketPurchaseForStudio(
+  priceKind: MarketCardPrice["kind"] | "pending",
+  acquired: boolean,
+): boolean {
+  return acquired || priceKind === "free";
+}

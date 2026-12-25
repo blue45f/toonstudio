@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { MARKET_STARTER_PUBLISHER_IDS } from "../models/market-starter-publishers";
 import {
   readScopedMarketJson,
   scopedMarketStorageKey,
@@ -7,9 +8,12 @@ import {
   writeScopedMarketJson,
 } from "./use-market-storage-owner";
 
+import { toggleFollow } from "@/platform/creator-client";
+
 export const MARKET_FOLLOWED_CREATORS_STORAGE_KEY = "toonspectrum:market:followed-creators:v1";
 export const MARKET_FOLLOWED_CREATORS_EVENT = "toonspectrum:market:followed-creators-changed";
 const MAX_FOLLOWED_CREATORS = 64;
+const OFFICIAL_PUBLISHER_ID_SET = new Set<string>(MARKET_STARTER_PUBLISHER_IDS);
 
 export interface MarketFollowedCreator {
   readonly id: string;
@@ -45,8 +49,30 @@ function parseFollowedCreators(raw: unknown): MarketFollowedCreator[] {
   return list;
 }
 
+function applyFollowState(
+  current: readonly MarketFollowedCreator[],
+  publisher: { id: string; name: string; avatar: string | null },
+  shouldFollow: boolean,
+  priorEntry?: MarketFollowedCreator,
+): MarketFollowedCreator[] {
+  const normalizedId = publisher.id.trim().toLowerCase();
+  const filtered = current.filter((creator) => creator.id !== normalizedId);
+  if (!shouldFollow) return filtered;
+  return [
+    priorEntry ?? {
+      id: normalizedId,
+      name: publisher.name.trim() || normalizedId,
+      avatar: publisher.avatar,
+      followedAt: new Date().toISOString(),
+    },
+    ...filtered,
+  ].slice(0, MAX_FOLLOWED_CREATORS);
+}
+
 export function useMarketFollowedCreators() {
   const ownerKey = useMarketStorageOwnerKey();
+  const ownerKeyRef = useRef(ownerKey);
+  const mountedRef = useRef(true);
   const [followedCreators, setFollowedCreators] = useState<readonly MarketFollowedCreator[]>(() =>
     readScopedMarketJson(
       MARKET_FOLLOWED_CREATORS_STORAGE_KEY,
@@ -55,8 +81,18 @@ export function useMarketFollowedCreators() {
       [],
     ),
   );
+  const [followError, setFollowError] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    ownerKeyRef.current = ownerKey;
     setFollowedCreators(
       readScopedMarketJson(
         MARKET_FOLLOWED_CREATORS_STORAGE_KEY,
@@ -65,6 +101,8 @@ export function useMarketFollowedCreators() {
         [],
       ),
     );
+    setFollowError(null);
+    setPendingIds(new Set());
   }, [ownerKey]);
 
   useEffect(() => {
@@ -99,28 +137,28 @@ export function useMarketFollowedCreators() {
     [followedCreators],
   );
 
+  const isFollowPending = useCallback(
+    (publisherId: string) => pendingIds.has(publisherId.trim().toLowerCase()),
+    [pendingIds],
+  );
+
+  const clearFollowError = useCallback(() => setFollowError(null), []);
+
   const toggleFollowCreator = useCallback(
     (publisher: { id: string; name: string; avatar: string | null }): boolean => {
       const normalizedId = publisher.id.trim().toLowerCase();
-      if (!normalizedId) return false;
+      if (!normalizedId || pendingIds.has(normalizedId)) return isFollowingCreator(normalizedId);
+
       const current = readScopedMarketJson(
         MARKET_FOLLOWED_CREATORS_STORAGE_KEY,
         ownerKey,
         parseFollowedCreators,
         [],
       );
-      const exists = current.some((creator) => creator.id === normalizedId);
-      const next = exists
-        ? current.filter((creator) => creator.id !== normalizedId)
-        : [
-          {
-            id: normalizedId,
-            name: publisher.name.trim() || normalizedId,
-            avatar: publisher.avatar,
-            followedAt: new Date().toISOString(),
-          },
-          ...current,
-        ].slice(0, MAX_FOLLOWED_CREATORS);
+      const priorEntry = current.find((creator) => creator.id === normalizedId);
+      const wasFollowing = Boolean(priorEntry);
+      const nextFollowing = !wasFollowing;
+      const next = applyFollowState(current, publisher, nextFollowing);
 
       if (
         !writeScopedMarketJson(
@@ -130,17 +168,78 @@ export function useMarketFollowedCreators() {
           next,
         )
       ) {
-        return exists;
+        return wasFollowing;
       }
       setFollowedCreators(next);
-      return !exists;
+      setFollowError(null);
+
+      // 로그인 계정 + 비공식 배급자는 서버 팔로우 상태와 동기화하고, 실패 시 로컬 상태를 롤백한다.
+      if (ownerKey !== "guest" && !OFFICIAL_PUBLISHER_ID_SET.has(normalizedId)) {
+        const activeOwner = ownerKey;
+        setPendingIds((prev) => new Set([...prev, normalizedId]));
+        void toggleFollow(normalizedId)
+          .then((result) => {
+            if (!mountedRef.current || ownerKeyRef.current !== activeOwner) return;
+            if (typeof result?.following === "boolean" && result.following !== nextFollowing) {
+              const latest = readScopedMarketJson(
+                MARKET_FOLLOWED_CREATORS_STORAGE_KEY,
+                activeOwner,
+                parseFollowedCreators,
+                [],
+              );
+              const reconciled = applyFollowState(latest, publisher, result.following, priorEntry);
+              writeScopedMarketJson(
+                MARKET_FOLLOWED_CREATORS_STORAGE_KEY,
+                activeOwner,
+                MARKET_FOLLOWED_CREATORS_EVENT,
+                reconciled,
+              );
+              setFollowedCreators(reconciled);
+            }
+          })
+          .catch((error: unknown) => {
+            if (!mountedRef.current || ownerKeyRef.current !== activeOwner) return;
+            const latest = readScopedMarketJson(
+              MARKET_FOLLOWED_CREATORS_STORAGE_KEY,
+              activeOwner,
+              parseFollowedCreators,
+              [],
+            );
+            const rolledBack = applyFollowState(latest, publisher, wasFollowing, priorEntry);
+            writeScopedMarketJson(
+              MARKET_FOLLOWED_CREATORS_STORAGE_KEY,
+              activeOwner,
+              MARKET_FOLLOWED_CREATORS_EVENT,
+              rolledBack,
+            );
+            setFollowedCreators(rolledBack);
+            setFollowError(
+              error instanceof Error && error.message
+                ? error.message
+                : "팔로우 상태를 서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+            );
+          })
+          .finally(() => {
+            if (!mountedRef.current || ownerKeyRef.current !== activeOwner) return;
+            setPendingIds((prev) => {
+              const nextSet = new Set(prev);
+              nextSet.delete(normalizedId);
+              return nextSet;
+            });
+          });
+      }
+
+      return nextFollowing;
     },
-    [ownerKey],
+    [isFollowingCreator, ownerKey, pendingIds],
   );
 
   return {
     followedCreators,
     followedCount: followedCreators.length,
+    followError,
+    clearFollowError,
+    isFollowPending,
     isFollowingCreator,
     toggleFollowCreator,
   };

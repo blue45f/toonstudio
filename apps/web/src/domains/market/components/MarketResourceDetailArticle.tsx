@@ -41,6 +41,7 @@ import {
   recipePreviewData,
   templatePreviewData,
 } from "../models/market-preview";
+import { canBypassMarketPurchaseForStudio } from "../models/market-price";
 import {
   useMarketStudioHandoff,
   useMarketStudioHrefBuilder,
@@ -208,8 +209,9 @@ export function MarketResourceDetailArticle({
   const { isFollowingCreator, toggleFollowCreator } = useMarketFollowedCreators();
   const acquired = isAcquired(currentRecord.id);
   const price = useMarketCardPrice(currentRecord);
-  const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
-  const canOpenInStudio = !requiresPurchase;
+  const pricePending = price.kind === "pending" && !acquired;
+  const canOpenInStudio = canBypassMarketPurchaseForStudio(price.kind, acquired);
+  const requiresPurchase = !pricePending && !canOpenInStudio;
   const isOwner = Boolean(
     currentRecord.isOwner
     || (viewerUserId && viewerUserId === currentRecord.publisher.id),
@@ -325,28 +327,24 @@ export function MarketResourceDetailArticle({
         <MarketDetailFold title={bt("받기·보관", "Get and keep")} icon={Download} id="market-get"
           value={acquired ? bt("보관됨", "Saved") : undefined}>
           <div className="grid gap-2 sm:grid-cols-2 sm:items-start">
-            {requiresPurchase ? (
+            {pricePending ? (
+              <button
+                type="button"
+                disabled
+                data-testid="market-detail-article-price-pending"
+                className={buttonClass({ variant: "outline", size: "md", className: "w-full min-h-12 [--site-control-size:48px] whitespace-normal opacity-60 [word-break:keep-all]" })}
+              >
+                {bt("가격 확인 중…", "Checking price…")}
+              </button>
+            ) : requiresPurchase ? (
               <button
                 type="button"
                 onClick={handleAcquireClick}
-                aria-describedby={marketGuestLoginNoticeDescribedBy(
-                  guestLoginState,
-                  MARKET_GUEST_LOGIN_NOTICE_ID,
-                )}
-                className={buttonClass({
-                  variant: "outline",
-                  size: "md",
-                  className: "w-full min-h-12 [--site-control-size:48px] whitespace-normal [word-break:keep-all]",
-                })}
+                aria-describedby={marketGuestLoginNoticeDescribedBy(guestLoginState, MARKET_GUEST_LOGIN_NOTICE_ID)}
+                className={buttonClass({ variant: "outline", size: "md", className: "w-full min-h-12 [--site-control-size:48px] whitespace-normal [word-break:keep-all]" })}
               >
-                {guestMustLogin ? (
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                )}
-                {guestMustLogin
-                  ? bt("로그인하고 구매하기", "Sign in to buy")
-                  : bt("구매하고 스튜디오에서 열기", "Buy & open in Studio")}
+                {guestMustLogin ? <LogIn className="h-4 w-4" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+                {guestMustLogin ? bt("로그인하고 구매하기", "Sign in to buy") : bt("구매하고 스튜디오에서 열기", "Buy & open in Studio")}
               </button>
             ) : (
               <Link
@@ -599,7 +597,7 @@ export function MarketResourceDetailArticle({
 
         <MarketDetailFold title={bt("후기·질문", "Reviews and questions")} icon={Star} id="market-voices">
           <MarketSocialProofBar resourceId={currentRecord.id} />
-          <MarketReviewsSection resourceId={currentRecord.id} />
+          <MarketReviewsSection resourceId={currentRecord.id} record={currentRecord} onOpenAcquisition={handleAcquireClick} />
           <MarketCommentsSection resourceId={currentRecord.id} publisherId={currentRecord.publisher.id} />
         </MarketDetailFold>
 

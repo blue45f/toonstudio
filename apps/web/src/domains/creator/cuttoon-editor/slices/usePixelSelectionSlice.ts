@@ -293,9 +293,28 @@ export function usePixelSelectionSlice({
       if (masterEditMode && result.canvasH > canvasH) {
         throw new Error(t("studio.hostStatus.sceneNeedsLongerCanvas", "이 장면은 더 긴 캔버스가 필요해요. 일반 페이지에 추가해 주세요."));
       }
+      const prevIds = new Set(activeElementsRef.current.map((el) => el.id));
+      const nextElements = result.elements as El[];
+      const inserted = nextElements.filter((el) => !prevIds.has(el.id));
       setMenu(null);
-      if (!commit(result.elements as El[], result.canvasH > canvasH ? { canvasH: result.canvasH } : undefined)) return false;
+      if (!commit(nextElements, result.canvasH > canvasH ? { canvasH: result.canvasH } : undefined)) return false;
       setTool("select");
+      if (inserted.length > 0) {
+        setSelectedId(inserted[0]!.id);
+        let minY = Infinity;
+        for (const el of inserted) {
+          if (el.type === "draw") {
+            for (let i = 1; i < el.points.length; i += 2) if (Number.isFinite(el.points[i]) && el.points[i]! < minY) minY = el.points[i]!;
+          } else if ("y" in el && typeof el.y === "number" && Number.isFinite(el.y) && el.y < minY) minY = el.y;
+        }
+        if (Number.isFinite(minY)) globalThis.requestAnimationFrame?.(() => {
+          const wrap = wrapRef.current;
+          if (!wrap) return;
+          const top = Math.max(0, minY * effScale - 24);
+          if (typeof wrap.scrollTo === "function") wrap.scrollTo({ top, behavior: "smooth" });
+          else wrap.scrollTop = top;
+        });
+      }
       return true;
     } catch (error) {
       console.error("Failed to load the Studio scene insertion engine:", error);

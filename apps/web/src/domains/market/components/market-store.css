@@ -1,12 +1,12 @@
 /* 상점: 얼굴·이름·따르기 한 줄, 고르기 이름표 하나, 바로 소재 그림. */
 .market-store { display: grid; gap: 1rem; }
-.market-store__head { display: flex; align-items: center; gap: 0.75rem; min-inline-size: 0; }
+.market-store__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; min-inline-size: 0; }
 .market-store__face { display: grid; flex: 0 0 auto; place-items: center; inline-size: 3.5rem; block-size: 3.5rem; border-radius: 50%; background: var(--color-raised); color: var(--color-fg); font-size: 1.125rem; font-weight: 850; object-fit: cover; }
 .market-store__face--official { background: color-mix(in oklch, var(--color-accent) 15%, var(--color-panel)); color: var(--color-accent); }
 .market-store__face--cc0 { background: color-mix(in oklch, var(--color-cool) 15%, var(--color-panel)); color: var(--color-cool); }
-.market-store__head h1 { min-inline-size: 0; margin: 0; color: var(--color-fg); font-size: clamp(1.125rem, 4.6vw, 2rem); font-weight: 850; line-height: 1.2; word-break: keep-all; }
+.market-store__head h1 { min-inline-size: 0; margin: 0; color: var(--color-fg); font-size: clamp(1.125rem, 4.6vw, 2rem); font-weight: 850; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
 .market-store__official { flex: 0 0 auto; color: var(--color-accent); }
-.market-store__head button { flex: 0 0 auto; margin-inline-start: auto; }
+.market-store__head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-inline-start: auto; max-inline-size: 100%; }
 
 .market-store__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .market-store__pick form { display: flex; flex: 1 1 14rem; align-items: center; gap: 0.5rem; max-inline-size: 24rem; border-block-end: 2px solid var(--color-line-strong); color: var(--color-fg-2); }

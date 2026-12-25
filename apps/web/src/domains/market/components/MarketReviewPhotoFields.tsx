@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { MarketReviewPhotoDraft } from "../hooks/use-market-review-photo-draft";
+import { REVIEW_PHOTO_FILE_ACCEPT } from "../models/market-review-photo";
 import { MarketReviewPhotoImage } from "./MarketReviewPhotos";
 
 export function MarketReviewPhotoFields({ draft, disabled }: { readonly draft: MarketReviewPhotoDraft; readonly disabled: boolean }) {
@@ -11,16 +12,17 @@ export function MarketReviewPhotoFields({ draft, disabled }: { readonly draft: M
   const input = useRef<HTMLInputElement>(null);
   const working = draft.photos.some((photo) => photo.status === "uploading" || photo.status === "queued" || photo.status === "removing");
   const issue = draft.issue === "too-many" ? bt("사진은 최대 5장까지 첨부할 수 있어요.", "You can attach up to five photos.")
-    : draft.issue === "unsupported" ? bt("PNG 또는 JPEG 사진을 선택해 주세요.", "Choose PNG or JPEG photos.")
+    : draft.issue === "unsupported" ? bt("PNG, JPEG 또는 WebP 사진을 선택해 주세요.", "Choose PNG, JPEG, or WebP photos.")
       : draft.issue === "empty" ? bt("빈 파일은 첨부할 수 없어요.", "Empty files cannot be attached.")
-        : draft.issue === "too-large" ? bt("사진 한 장의 크기는 5MB 이하여야 해요.", "Each photo must be 5 MB or smaller.")
-          : draft.issue === "cleanup-failed" ? bt("임시 사진 정리를 확인하지 못했어요. 다시 시도해 주세요.", "Temporary photo cleanup could not be confirmed. Try again.")
-            : draft.issue ? bt("이 브라우저에서 사진을 준비하지 못했어요.", "The browser could not prepare your photos.") : null;
+        : draft.issue === "too-large" ? bt("사진 한 장은 5MB 이하(최대 4096px·419만 화소)여야 해요.", "Each photo must be 5 MB or smaller (max 4096px and 4.19 MP).")
+          : draft.issue === "decode-failed" ? bt("WebP 이미지를 변환하지 못했어요. PNG 또는 JPEG 파일로 다시 선택해 주세요.", "Could not convert the WebP image. Try a PNG or JPEG file instead.")
+            : draft.issue === "cleanup-failed" ? bt("임시 사진 정리를 확인하지 못했어요. 다시 시도해 주세요.", "Temporary photo cleanup could not be confirmed. Try again.")
+              : draft.issue ? bt("이 브라우저에서 사진을 준비하지 못했어요.", "The browser could not prepare your photos.") : null;
   return (
     <fieldset className="min-w-0 space-y-3 rounded-xl border border-line bg-card p-3 [word-break:keep-all]" disabled={disabled}>
       <legend className="px-1 text-xs font-semibold text-fg">{bt("사진 첨부", "Attach photos")} ({draft.photos.length}/5)</legend>
-      <p className="text-xs leading-5 text-fg-2">{bt("PNG·JPEG, 한 장당 5MB 이하로 최대 5장. 사진은 리뷰를 등록한 뒤 공개돼요.", "Up to five PNG or JPEG photos, each 5 MB or less. Photos become public when you submit the review.")}</p>
-      <input ref={input} type="file" accept="image/png,image/jpeg" multiple aria-label={bt("리뷰 사진 파일 선택", "Choose review photo files")} className="sr-only" disabled={disabled || working || draft.photos.length >= 5} onChange={(event) => {
+      <p className="text-xs leading-5 text-fg-2">{bt("PNG·JPEG·WebP(업로드 시 PNG 변환), 한 장당 5MB 이하로 최대 5장. 사진은 리뷰를 등록한 뒤 공개돼요.", "Up to five PNG, JPEG, or WebP (converted to PNG on upload) photos, each 5 MB or less. Photos become public when you submit the review.")}</p>
+      <input ref={input} type="file" accept={REVIEW_PHOTO_FILE_ACCEPT} multiple aria-label={bt("리뷰 사진 파일 선택", "Choose review photo files")} className="sr-only" disabled={disabled || working || draft.photos.length >= 5} onChange={(event) => {
         const files = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = "";
         void draft.addFiles(files);

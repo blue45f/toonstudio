@@ -60,12 +60,14 @@ describe("studio brush applied baseline contract", () => {
       ...Object.keys(DEFAULT_STUDIO_BRUSH_SNAPSHOT),
       "sourcePresetId",
       "sourcePresetName",
+      "operation",
     ]));
     expect(STUDIO_BRUSH_BASELINE_EXCLUDED_FIELDS).toEqual([
       "brushId",
       "sourcePresetId",
       "sourcePresetName",
       "color",
+      "operation",
     ]);
     expect(STUDIO_BRUSH_DEFAULT_RESTORE_FIELDS).not.toContain("color");
     expect(STUDIO_BRUSH_DEFAULT_RESTORE_FIELDS).not.toContain("brushId");

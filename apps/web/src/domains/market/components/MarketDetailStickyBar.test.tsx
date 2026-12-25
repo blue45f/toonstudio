@@ -15,16 +15,48 @@ import {
   type SessionContextValue,
 } from "@/domains/auth/public/session/auth-session-store";
 
+const commerceState = vi.hoisted(() => ({
+  loading: false,
+  isPaidMode: false,
+  defaultPriceKrw: null as number | null,
+}));
+
+const wishlistState = vi.hoisted(() => ({
+  wishlisted: false,
+  toggleWishlist: vi.fn(),
+}));
+
+const libraryState = vi.hoisted(() => ({
+  acquired: false,
+}));
+
+vi.mock("../hooks/use-commerce-config", () => ({
+  useCommerceConfig: () => ({
+    config: commerceState.loading ? null : { defaultMarketPriceKrw: commerceState.defaultPriceKrw },
+    isPaidMode: commerceState.isPaidMode,
+    loading: commerceState.loading,
+    failed: false,
+  }),
+}));
+
 vi.mock("../hooks/use-market-library", () => ({
-  useMarketLibrary: () => ({ isAcquired: () => false }),
+  useMarketLibrary: () => ({ isAcquired: () => libraryState.acquired }),
 }));
 
 vi.mock("../hooks/use-market-wishlist", () => ({
-  useMarketWishlist: () => ({ isWishlisted: () => false, toggleWishlist: vi.fn() }),
+  useMarketWishlist: () => ({
+    isWishlisted: () => wishlistState.wishlisted,
+    toggleWishlist: wishlistState.toggleWishlist,
+  }),
 }));
 
 afterEach(() => {
   cleanup();
+  commerceState.loading = false;
+  commerceState.isPaidMode = false;
+  commerceState.defaultPriceKrw = null;
+  wishlistState.wishlisted = false;
+  libraryState.acquired = false;
   Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
 });
 
@@ -137,5 +169,23 @@ describe("MarketDetailStickyBar 게스트 사전 고지", () => {
     expect(screen.queryByRole("link", { name: studioHandoff.actionLabel })).toBeNull();
     fireEvent.click(buyButton);
     expect(onOpenAcquisition).toHaveBeenCalledTimes(1);
+  });
+
+  it("가격 확인 중(pending) 미보유 소재는 스튜디오 직행 링크를 숨기고 비활성 버튼을 표시한다", async () => {
+    commerceState.loading = true;
+    await renderBar(SIGNED_IN);
+    const pendingBtn = screen.getByTestId("market-sticky-price-pending") as HTMLButtonElement;
+    expect(pendingBtn.disabled).toBe(true);
+    expect(pendingBtn.textContent).toContain("가격 확인 중…");
+    expect(screen.queryByRole("link", { name: studioHandoff.actionLabel })).toBeNull();
+  });
+
+  it("찜 버튼의 표시 텍스트와 aria-label이 일치해 WCAG 2.5.3을 만족한다", async () => {
+    wishlistState.wishlisted = true;
+    await renderBar(SIGNED_IN);
+    const btn = screen.getByRole("button", { name: "찜 해제" });
+    expect(btn.getAttribute("aria-label")).toBe("찜 해제");
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(btn.textContent).toContain("찜 해제");
   });
 });

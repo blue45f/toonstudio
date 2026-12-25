@@ -8,7 +8,10 @@ import {
   type GroupBuyCampaign,
   type JoinGroupBuyResult,
 } from "../models/market-group-buy";
-import type { SellerListing } from "../models/market-seller-listings";
+import {
+  sellerListingStudioTarget,
+  type SellerListing,
+} from "../models/market-seller-listings";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -84,6 +87,12 @@ export function MarketGroupBuyCard({
     && listing.status === "on-sale"
     && listing.sellerId !== viewerId
     && !joined;
+  const studioTarget = sellerListingStudioTarget(listing);
+  const studioCtaLabel = studioTarget.linked
+    ? bt("스튜디오 열기", "Open Studio")
+    : listing && (listing.kind === "3d-preset" || listing.kind === "3d-asset")
+      ? bt("3D 스튜디오 열기", "Open 3D Studio")
+      : bt("워크숍에서 소재 등록", "Prepare asset in workshop");
 
   const handleJoin = () => {
     if (!viewerId) return;
@@ -209,10 +218,10 @@ export function MarketGroupBuyCard({
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {Boolean(viewerId) && joined ? (
             <Link
-              href="/studio"
-              className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
+              href={studioTarget.href}
+              className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
             >
-              {bt("스튜디오 열기", "Open Studio")}
+              {studioCtaLabel}
             </Link>
           ) : null}
           <Link

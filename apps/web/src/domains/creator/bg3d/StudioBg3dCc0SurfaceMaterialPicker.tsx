@@ -18,6 +18,8 @@ import type { StudioBg3dSurfaceMaterialEntry } from "./studio-bg3d-surface-mater
 
 export interface StudioBg3dCc0SurfaceMaterialPickerProps {
   readonly disabled?: boolean;
+  /** 카탈로그 탐색·필터링은 열어 두고 실제 적용 버튼만 비활성화한다(예: 선택된 3D 물체가 없을 때). */
+  readonly applyDisabled?: boolean;
   readonly defaultExpanded?: boolean;
   readonly selectedMaterialId?: string | null;
   readonly onSelectMaterial: (
@@ -28,6 +30,7 @@ export interface StudioBg3dCc0SurfaceMaterialPickerProps {
 
 export function StudioBg3dCc0SurfaceMaterialPicker({
   disabled = false,
+  applyDisabled = false,
   defaultExpanded = false,
   selectedMaterialId,
   onSelectMaterial,
@@ -36,10 +39,12 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
   const [category, setCategory] = useState<StudioBg3dCc0SurfaceMaterialCategory | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const activeMaterialId = selectedMaterialId === undefined ? selectedId : selectedMaterialId;
+  const applyBlocked = disabled || applyDisabled;
 
   const visibleMaterials = listStudioBg3dCc0SurfaceMaterialsByCategory(category);
 
   const handleApplyMaterial = (entry: StudioBg3dCc0SurfaceMaterialEntry) => {
+    if (applyBlocked) return;
     const override = buildStudioBg3dCc0SurfaceMaterialOverride(entry.id);
     if (!override) return;
     if (selectedMaterialId === undefined) setSelectedId(entry.id);
@@ -88,7 +93,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
                     <button
                       key={kit.id}
                       type="button"
-                      disabled={disabled}
+                      disabled={applyBlocked}
                       data-testid={`bg3d-cc0-room-kit-${kit.id}`}
                       title={kit.descriptionKo}
                       onClick={() => handleApplyMaterial(resolved.floor)}
@@ -167,7 +172,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
                   <button
                     key={entry.id}
                     type="button"
-                    disabled={disabled}
+                    disabled={applyBlocked}
                     aria-pressed={isSelected}
                     data-testid={`bg3d-cc0-surface-item-${entry.id}`}
                     onClick={() => handleApplyMaterial(entry)}
@@ -205,6 +210,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
       </div>
       <StudioBg3dPurchasedSurfaceMaterialPicker
         disabled={disabled}
+        applyDisabled={applyDisabled}
         selectedMaterialId={activeMaterialId}
         onSelectMaterial={(entry, override) => {
           if (selectedMaterialId === undefined) setSelectedId(entry.id);

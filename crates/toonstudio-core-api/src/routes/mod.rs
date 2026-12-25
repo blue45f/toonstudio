@@ -19,6 +19,7 @@ pub mod catalog_stateless;
 mod client_limits;
 mod collab_hiring;
 pub mod commerce;
+mod commerce_credit_orders;
 mod commerce_market_contract;
 pub mod commerce_payment_provider;
 pub mod community;

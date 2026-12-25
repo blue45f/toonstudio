@@ -177,7 +177,7 @@ describe("Studio marketplace deep link", () => {
     expect(handler).toContain("currentPageId: currentPageIdRef.current");
     expect(handler).toContain("currentMasterEditMode: masterEditModeRef.current");
     expect(insertIndex).toBeGreaterThan(guardIndex);
-    const downloadIndex = handler.indexOf("await createStudioMarketplaceImageRecord(projectedAsset)", guardIndex);
+    const downloadIndex = handler.indexOf("await createStudioMarketplaceImageRecord(projectedAsset", guardIndex);
     expect(downloadIndex).toBeGreaterThan(guardIndex);
     expect(handler.slice(guardIndex, downloadIndex)).toContain("if (!isInsertCurrent()) return false;");
     expect(handler.slice(downloadIndex, insertIndex)).toContain("if (!isInsertCurrent()) return false;");
@@ -826,7 +826,10 @@ describe("asynchronous marketplace image insertion", () => {
     });
     expect(assetResult.status).toBe("success");
     expect(assetResult.record).toBe(multiAssetRecord);
-    expect(deps.insertAsset).toHaveBeenCalledWith({ id: "lamp-id", name: "가로등" });
+    expect(deps.insertAsset).toHaveBeenCalledWith(
+      { id: "lamp-id", name: "가로등" },
+      multiAssetRecord,
+    );
 
     const bundledDeps = dependencies({ kind: "template", installStatus: "bundled" });
     const bundledResult = await applyStudioMarketplaceDeepLink("tpl-pack-1", bundledDeps, {

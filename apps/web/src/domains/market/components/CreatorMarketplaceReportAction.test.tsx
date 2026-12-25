@@ -9,8 +9,13 @@ import type { SessionContextValue } from "@/domains/auth/public/session/auth-ses
 
 import { SessionContext } from "@/domains/auth/public/session/auth-session-store";
 
-const { reportCreatorMarketplaceResource } = vi.hoisted(() => ({
+const { reportCreatorMarketplaceResource, requestAuthModalOpen } = vi.hoisted(() => ({
   reportCreatorMarketplaceResource: vi.fn(),
+  requestAuthModalOpen: vi.fn(),
+}));
+
+vi.mock("@/domains/auth/public/session/auth-modal-intent", () => ({
+  requestAuthModalOpen,
 }));
 
 vi.mock("@/platform/creator-marketplace-client", async (importOriginal) => ({
@@ -76,10 +81,17 @@ describe("CreatorMarketplaceReportAction", () => {
         <CreatorMarketplaceReportAction record={resource} />
       </SessionContext.Provider>,
     );
-    expect((screen.getByRole("button", { name: "로그인 후 신고" }) as HTMLButtonElement).disabled)
-      .toBe(true);
+    const loginTrigger = screen.getByRole("button", { name: "로그인 후 신고" }) as HTMLButtonElement;
+    expect(loginTrigger.disabled).toBe(false);
     expect(screen.getByText("로그인한 계정만 마켓 리소스를 신고할 수 있어요."))
       .toBeTruthy();
+    fireEvent.click(loginTrigger);
+    expect(requestAuthModalOpen).toHaveBeenCalledWith({
+      reason: "protected-action",
+      source: "market-resource-report",
+      mode: "login",
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
 
     rerender(
       <SessionContext.Provider value={sessionValue(resource.publisher.id)}>
@@ -101,6 +113,7 @@ describe("CreatorMarketplaceReportAction", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "검수용 잉크 브러시 신고" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(dialog.closest('[role="region"]')).toBeNull();
     const reason = screen.getByLabelText("신고 사유");
     await waitFor(() => expect(document.activeElement).toBe(reason));
     fireEvent.change(reason, { target: { value: "other" } });
@@ -132,6 +145,8 @@ describe("CreatorMarketplaceReportAction", () => {
     fireEvent.click(screen.getByRole("button", { name: "신고 제출" }));
 
     expect(await screen.findByText("신고가 접수되었어요.")).toBeTruthy();
+    const confirmButton = screen.getByRole("button", { name: "확인" });
+    await waitFor(() => expect(document.activeElement).toBe(confirmButton));
     expect(reportCreatorMarketplaceResource).toHaveBeenCalledTimes(1);
     expect(reportCreatorMarketplaceResource).toHaveBeenCalledWith(resource.id, {
       reason: "misleading",

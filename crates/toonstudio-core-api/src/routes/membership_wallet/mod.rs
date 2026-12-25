@@ -5,6 +5,7 @@
 mod billing_and_quotas;
 mod catalog_and_pricing;
 mod credit_checkout;
+pub(crate) mod credit_refund;
 mod wallet_and_admin;
 mod wallet_ledger;
 
@@ -234,6 +235,23 @@ pub(crate) struct MarketplaceEntitlementRecord {
     pub revoked_at_ms: Option<u64>,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct MarketplaceCreditRefundRecord {
+    pub reservation_id: String,
+    pub buyer_user_id: String,
+    pub seller_user_id: String,
+    pub product_id: String,
+    pub refunded_credits: u64,
+    pub refunded_krw_amount: u64,
+    pub seller_clawback_credits: u64,
+    pub seller_shortfall_credits: u64,
+    pub reason: String,
+    pub actor_id: String,
+    pub actor_kind: String,
+    pub refunded_at_ms: u64,
+}
+
 #[derive(Debug, Default, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MembershipWalletLedger {
@@ -263,6 +281,10 @@ pub(crate) struct MembershipWalletLedger {
     pub market_releases: BTreeMap<String, MarketReleaseRecord>,
     #[serde(default)]
     pub entitlements: Vec<MarketplaceEntitlementRecord>,
+    #[serde(default)]
+    pub marketplace_credit_refunds: BTreeMap<String, MarketplaceCreditRefundRecord>,
+    #[serde(default)]
+    pub seller_credit_debts: BTreeMap<String, u64>,
 }
 
 impl Ledger for MembershipWalletLedger {
@@ -350,6 +372,19 @@ impl Ledger for MembershipWalletLedger {
                     && q.used_credits <= q.limit_credits
             });
 
+        let refunds_ok = self.marketplace_credit_refunds.iter().all(|(k, r)| {
+            r.reservation_id == *k
+                && !r.reservation_id.is_empty()
+                && !r.buyer_user_id.is_empty()
+                && r.refunded_credits > 0
+                && matches!(r.actor_kind.as_str(), "admin" | "buyer")
+        });
+
+        let debts_ok = self
+            .seller_credit_debts
+            .iter()
+            .all(|(uid, &amt)| !uid.is_empty() && amt > 0);
+
         accounts_ok
             && lots_ok
             && reservations_ok
@@ -359,6 +394,8 @@ impl Ledger for MembershipWalletLedger {
             && waitlist_ok
             && referral_ok
             && quotas_ok
+            && refunds_ok
+            && debts_ok
     }
 }
 

@@ -2,7 +2,11 @@ import { useLayoutEffect, type MutableRefObject, type RefObject } from "react";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import type { StudioAsset } from "../assets/asset-library";
-import type { StudioMarketplaceImageAsset } from "../assets/marketplace-assets";
+import {
+  createStudioMarketplaceRecordProvenance,
+  type StudioMarketplaceImageAsset,
+  type StudioMarketplaceRecordProvenance,
+} from "../assets/marketplace-assets";
 import type { StudioCreatorPackInstallState } from "../studio-creator-pack-runtime";
 import { restoreButtonFocusIfUnclaimed } from "./marketplace-constants";
 
@@ -122,6 +126,7 @@ export async function runAssetInsertAction({
   readonly createAssetRecord: (
     asset: StudioMarketplaceImageAsset,
     signal: AbortSignal,
+    provenance?: StudioMarketplaceRecordProvenance,
   ) => Promise<StudioAsset>;
   readonly onStatus: (message: string, error: boolean) => void;
   readonly formatSuccessMessage: (asset: StudioMarketplaceImageAsset) => string;
@@ -138,7 +143,8 @@ export async function runAssetInsertAction({
   try {
     const current = await revalidateExactPublicRecord(controller, generation);
     if (!current) return;
-    const asset = await createAssetRecord(selectedAsset, controller.signal);
+    const provenance = createStudioMarketplaceRecordProvenance(current);
+    const asset = await createAssetRecord(selectedAsset, controller.signal, provenance);
     if (controller.signal.aborted || publicActionGenerationRef.current !== generation) return;
     const inserted = onUseAsset(asset);
     onStatus(inserted ? formatSuccessMessage(selectedAsset) : formatRejectedMessage(selectedAsset), !inserted);

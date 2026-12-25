@@ -65,11 +65,14 @@ export function MarketWishlistPage() {
   const {
     collections,
     memos,
+    guestCollectionsCount,
     createCollection,
     renameCollection,
     deleteCollection,
     toggleResourceInCollection,
     setResourceMemo,
+    importGuestCollections,
+    discardGuestCollections,
   } = useMarketCollections();
 
   const [visibleCount, setVisibleCount] = useState(12);
@@ -279,12 +282,20 @@ export function MarketWishlistPage() {
         </AtelierPageVisualHero>
       </div>
 
-      {ownerKey !== "guest" && guestWishlistCount > 0 ? (
+      {ownerKey !== "guest" && (guestWishlistCount > 0 || guestCollectionsCount > 0) ? (
         <MarketGuestStorageImportBanner
           kind="wishlist"
-          guestCount={guestWishlistCount}
-          onImport={importGuestWishlist}
-          onDiscard={discardGuestWishlist}
+          guestCount={guestWishlistCount > 0 ? guestWishlistCount : guestCollectionsCount}
+          onImport={() => {
+            const importedWishlist = importGuestWishlist();
+            const importedCollections = importGuestCollections();
+            return guestWishlistCount > 0 ? importedWishlist : importedCollections;
+          }}
+          onDiscard={() => {
+            const discardedWishlist = discardGuestWishlist();
+            const discardedCollections = discardGuestCollections();
+            return discardedWishlist || discardedCollections;
+          }}
         />
       ) : null}
 

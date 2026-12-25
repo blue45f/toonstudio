@@ -31,10 +31,21 @@ interface Bg3dPinnedVersionedCutLike {
   } | null;
 }
 
+interface Bg3dMarketplaceProvenanceLike {
+  readonly recordId?: unknown;
+  readonly packageId?: unknown;
+  readonly resourceVersion?: unknown;
+  readonly license?: unknown;
+  readonly attributionText?: unknown;
+  readonly publisherName?: unknown;
+  readonly title?: unknown;
+}
+
 interface Bg3dSceneForRightsLike {
   readonly attachments?: unknown;
   readonly nodes?: unknown;
   readonly pinnedVersionedCut?: unknown;
+  readonly marketplaceProvenance?: unknown;
 }
 
 export interface VerifiedBg3dCc0Rights {
@@ -44,18 +55,30 @@ export interface VerifiedBg3dCc0Rights {
   readonly attributionText: string;
 }
 
+export interface VerifiedBg3dSceneRights {
+  readonly kind: "procedural" | "attachments" | "marketplace";
+  readonly assetId?: string;
+  readonly assetVersion: string;
+  readonly licenseId: "cc0-1.0" | "cc-by-4.0" | "cc-by-nc-4.0" | "toonstudio-standard";
+  readonly licenseLabel: string;
+  readonly licenseUrl: string | null;
+  readonly attributionRequired: boolean;
+  readonly attributionText: string;
+  readonly commercialUse: "allowed" | "prohibited";
+  readonly redistribution: "allowed" | "prohibited";
+}
+
 const STRICT_BG3D_CC0_LICENSE_PATTERN = /^\s*cc0(?:[\s-]*1\.0(?:\s+universal)?)?\s*$/iu;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/**
- * Strict fail-closed CC0 verification shared by Rights BOM projection and LT layer generation.
- * Any upload/unknown attachment, loose license substring, missing commercial/attribution proof,
- * linked VRM scene, unattached custom model node, or empty/corrupt stub returns `null`.
- */
-export function resolveVerifiedBg3dCc0Rights(
+function nonEmptyTrimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function verifyBg3dSceneStructureAndCc0(
   scene: unknown,
   options?: { readonly hasVrmScene?: boolean },
 ): VerifiedBg3dCc0Rights | null {
@@ -141,37 +164,148 @@ export function resolveVerifiedBg3dCc0Rights(
   };
 }
 
+/**
+ * 마켓 3D 프리셋·모델 및 절차형/CC0 장면에 대한 엄격한 fail-closed 권리 해석기.
+ * 미검증 업로드, 연결된 VRM, 빈 스텁, 손상된 모델 참조는 null로 차단하며,
+ * `cc-by-4.0`(저작자 표시 필수), `toonstudio-standard`(재배포 금지), `cc-by-nc-4.0`(상업 사용 금지)
+ * 의 권리 조건을 Rights BOM과 출처 크레딧에 정확히 투영한다.
+ */
+export function resolveVerifiedBg3dSceneRights(
+  scene: unknown,
+  options?: { readonly hasVrmScene?: boolean },
+): VerifiedBg3dSceneRights | null {
+  const verifiedBase = verifyBg3dSceneStructureAndCc0(scene, options);
+  if (!verifiedBase) return null;
+  const candidate = scene as Bg3dSceneForRightsLike;
+
+  if (candidate.marketplaceProvenance !== undefined && candidate.marketplaceProvenance !== null) {
+    if (!isPlainRecord(candidate.marketplaceProvenance)) return null;
+    const prov = candidate.marketplaceProvenance as Bg3dMarketplaceProvenanceLike;
+    const recordId = nonEmptyTrimmedString(prov.recordId);
+    const resourceVersion = nonEmptyTrimmedString(prov.resourceVersion);
+    const publisherName = nonEmptyTrimmedString(prov.publisherName);
+    const rawLicense = nonEmptyTrimmedString(prov.license);
+    const explicitAttribution = nonEmptyTrimmedString(prov.attributionText);
+    if (!recordId || !resourceVersion || !publisherName) return null;
+    const combinedAttribution = explicitAttribution || publisherName;
+
+    if (rawLicense === "cc0-1.0") {
+      return {
+        kind: "marketplace",
+        assetId: `market-3d:${recordId}`,
+        assetVersion: resourceVersion,
+        licenseId: "cc0-1.0",
+        licenseLabel: "CC0 1.0",
+        licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+        attributionRequired: false,
+        attributionText: explicitAttribution || verifiedBase.attributionText,
+        commercialUse: "allowed",
+        redistribution: "allowed",
+      };
+    }
+    if (rawLicense === "cc-by-4.0") {
+      if (!combinedAttribution) return null;
+      return {
+        kind: "marketplace",
+        assetId: `market-3d:${recordId}`,
+        assetVersion: resourceVersion,
+        licenseId: "cc-by-4.0",
+        licenseLabel: "CC BY 4.0",
+        licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+        attributionRequired: true,
+        attributionText: combinedAttribution,
+        commercialUse: "allowed",
+        redistribution: "allowed",
+      };
+    }
+    if (rawLicense === "toonstudio-standard" || rawLicense === "toonspectrum-standard") {
+      return {
+        kind: "marketplace",
+        assetId: `market-3d:${recordId}`,
+        assetVersion: resourceVersion,
+        licenseId: "toonstudio-standard",
+        licenseLabel: "ToonStudio 표준 사용권",
+        licenseUrl: null,
+        attributionRequired: false,
+        attributionText: combinedAttribution,
+        commercialUse: "allowed",
+        redistribution: "prohibited",
+      };
+    }
+    if (rawLicense === "cc-by-nc-4.0") {
+      return {
+        kind: "marketplace",
+        assetId: `market-3d:${recordId}`,
+        assetVersion: resourceVersion,
+        licenseId: "cc-by-nc-4.0",
+        licenseLabel: "CC BY-NC 4.0",
+        licenseUrl: "https://creativecommons.org/licenses/by-nc/4.0/",
+        attributionRequired: true,
+        attributionText: combinedAttribution,
+        commercialUse: "prohibited",
+        redistribution: "allowed",
+      };
+    }
+    return null;
+  }
+
+  return {
+    kind: verifiedBase.kind,
+    assetVersion: verifiedBase.assetVersion,
+    licenseId: "cc0-1.0",
+    licenseLabel: verifiedBase.licenseLabel,
+    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+    attributionRequired: false,
+    attributionText: verifiedBase.attributionText,
+    commercialUse: "allowed",
+    redistribution: "allowed",
+  };
+}
+
+/**
+ * Strict fail-closed CC0 verification shared by Rights BOM projection and LT layer generation.
+ * Any upload/unknown attachment, non-CC0 marketplace license, loose license substring,
+ * missing commercial/attribution proof, linked VRM scene, unattached custom model node,
+ * or empty/corrupt stub returns `null`.
+ */
+export function resolveVerifiedBg3dCc0Rights(
+  scene: unknown,
+  options?: { readonly hasVrmScene?: boolean },
+): VerifiedBg3dCc0Rights | null {
+  const verified = resolveVerifiedBg3dSceneRights(scene, options);
+  if (!verified || verified.licenseId !== "cc0-1.0") return null;
+  const base = verifyBg3dSceneStructureAndCc0(scene, options);
+  if (!base) return null;
+  return {
+    kind: base.kind,
+    assetVersion: verified.assetVersion,
+    licenseLabel: verified.licenseLabel,
+    attributionText: verified.attributionText,
+  };
+}
+
 function deriveVerifiedBg3dLtCommunityCredit(
   scene: unknown,
   bundleId: string,
   hasVrmScene: boolean,
 ): StudioCommunityAssetCredit | null {
-  const verified = resolveVerifiedBg3dCc0Rights(scene, { hasVrmScene });
+  const verified = resolveVerifiedBg3dSceneRights(scene, { hasVrmScene });
   if (!verified) return null;
-  if (verified.kind === "procedural") {
-    return {
-      assetId: `bg3d:procedural:${bundleId}`,
-      assetVersion: verified.assetVersion,
-      authorName: "ToonStudio",
-      licenseId: "cc0-1.0",
-      licenseLabel: "CC0 1.0",
-      licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-      attributionText: "",
-      attributionRequired: false,
-      commercialUse: true,
-      containsAi: false,
-    };
-  }
+  const assetId = verified.assetId
+    ? `bg3d:${verified.assetId}:${bundleId}`
+    : verified.kind === "procedural"
+      ? `bg3d:procedural:${bundleId}`
+      : `bg3d:${bundleId}`;
   return {
-    assetId: `bg3d:${bundleId}`,
+    assetId,
     assetVersion: verified.assetVersion,
-    authorName: verified.attributionText || "CC0 Library",
-    licenseId: "cc0-1.0",
-    licenseLabel: "CC0 1.0",
-    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+    authorName: verified.attributionText || (verified.kind === "procedural" ? "ToonStudio" : "CC0 Library"),
+    licenseId: verified.licenseId,
+    licenseLabel: verified.licenseLabel,
+    ...(verified.licenseUrl ? { licenseUrl: verified.licenseUrl } : {}),
     attributionText: verified.attributionText,
-    attributionRequired: false,
-    commercialUse: true,
+    attributionRequired: verified.attributionRequired,
+    commercialUse: verified.commercialUse === "allowed",
     containsAi: false,
   };
 }

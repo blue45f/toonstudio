@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { CommerceOrderPublicEntry } from "@toonstudio/contracts/commerce";
+import type { CommerceOrderPublicEntry, CommerceOrderReceipt } from "@toonstudio/contracts/commerce";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,11 @@ const mocks = vi.hoisted(() => ({
   requestAuthModalOpen: vi.fn(),
   listMyCommerceOrders: vi.fn(),
   getCommerceConfig: vi.fn(),
+  fetchMyCommerceOrderReceipt: vi.fn(),
+  cancelMyCommerceOrder: vi.fn(),
+  isCommerceOrderAlreadyConsumedError: vi.fn(),
   getCreatorMarketplaceResource: vi.fn(),
+  syncMembershipWalletOverview: vi.fn(),
 }));
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
@@ -28,10 +32,17 @@ vi.mock("@/domains/auth/public/session/auth-modal-intent", () => ({
 vi.mock("../commerce-api", () => ({
   listMyCommerceOrders: mocks.listMyCommerceOrders,
   getCommerceConfig: mocks.getCommerceConfig,
+  fetchMyCommerceOrderReceipt: mocks.fetchMyCommerceOrderReceipt,
+  cancelMyCommerceOrder: mocks.cancelMyCommerceOrder,
+  isCommerceOrderAlreadyConsumedError: mocks.isCommerceOrderAlreadyConsumedError,
 }));
 
 vi.mock("../remotes/market-resource-remote", () => ({
   getCreatorMarketplaceResource: mocks.getCreatorMarketplaceResource,
+}));
+
+vi.mock("../models/market-credit-payment", () => ({
+  syncMembershipWalletOverview: mocks.syncMembershipWalletOverview,
 }));
 
 vi.mock("@/shared/seo/use-document-title", () => ({
@@ -42,6 +53,9 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getCreatorMarketplaceResource.mockResolvedValue(null);
+  mocks.isCommerceOrderAlreadyConsumedError.mockImplementation((err: unknown) =>
+    Boolean(err && typeof err === "object" && (err as { code?: unknown }).code === "commerce_order_already_consumed"),
+  );
   mocks.getCommerceConfig.mockResolvedValue({
     operationMode: "paid",
     provider: "toss",
@@ -55,6 +69,26 @@ beforeEach(() => {
     policyNotice: "유료 운영 모드 안내",
     termsVersion: "commerce-2026-09-18",
   });
+  mocks.fetchMyCommerceOrderReceipt.mockImplementation(async (orderId: string): Promise<CommerceOrderReceipt> => ({
+    orderId,
+    orderName: `주문 ${orderId}`,
+    productType: "market-resource",
+    productId: `resource-${orderId}`,
+    resourceId: `resource-${orderId}`,
+    resourceTitle: `소재 ${orderId}`,
+    provider: "toss",
+    providerMode: "test",
+    status: "DONE",
+    method: "card",
+    currency: "KRW",
+    totalAmount: 12000,
+    balanceAmount: 12000,
+    approvedAt: "2026-10-20T09:00:00.000Z",
+    canceledAt: null,
+    cancelReason: null,
+    providerReceiptUrl: `https://receipt.example.com/${orderId}`,
+    issuedAt: "2026-10-20T09:05:00.000Z",
+  }));
 });
 
 afterEach(cleanup);
@@ -110,7 +144,7 @@ describe("MarketOrdersPage", () => {
     expect(screen.queryByText("A 계정 전용 주문")).toBeNull();
     await screen.findByText("B 계정 주문 조회 실패");
     expect(screen.queryByText("A 계정 전용 주문")).toBeNull();
-    expect(screen.queryByRole("link", { name: /영수증/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /영수증 보기/ })).toBeNull();
   });
 
   it("새 계정 주문이 표시된 뒤 이전 계정의 늦은 성공 응답을 무시한다", async () => {
@@ -130,9 +164,7 @@ describe("MarketOrdersPage", () => {
     });
     expect(screen.getByText("B 계정 전용 주문")).toBeTruthy();
     expect(screen.queryByText("A 계정 전용 주문")).toBeNull();
-    expect(screen.getByRole("link", { name: /영수증/ }).getAttribute("href")).toBe(
-      "https://receipt.example.com/order-b",
-    );
+    expect(screen.getByRole("button", { name: /영수증 보기 · B 계정 전용 주문/ })).toBeTruthy();
   });
 
   it("이전 계정의 늦은 실패가 새 계정 주문 화면에 오류를 덮어쓰지 않는다", async () => {
@@ -155,12 +187,8 @@ describe("MarketOrdersPage", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("로그인 계정의 주문 원장·영수증·상태 필터를 표시한다", async () => {
-    mocks.useSession.mockReturnValue({
-      ready: true,
-      status: "authenticated",
-      data: { user: { id: "buyer-1" } },
-    });
+  it("로그인 계정의 주문 원장·인앱 전자 영수증·상태 필터를 표시한다", async () => {
+    mocks.useSession.mockReturnValue(buyerSession("buyer-1"));
     mocks.listMyCommerceOrders.mockResolvedValue({
       items: [
         {
@@ -198,20 +226,20 @@ describe("MarketOrdersPage", () => {
       ],
     });
 
-    render(
-      <MemoryRouter initialEntries={["/market/orders"]}>
-        <MarketOrdersPage />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("로판 성당 3D 배경 세트")).toBeTruthy();
-    });
+    render(<MemoryRouter initialEntries={["/market/orders"]}><MarketOrdersPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText("로판 성당 3D 배경 세트")).toBeTruthy());
     expect(screen.getByText("액션 이펙트 브러시 팩")).toBeTruthy();
     expect(screen.getAllByText("모의 결제").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /영수증/ }).getAttribute("href")).toBe(
+
+    const receiptBtn = screen.getByRole("button", { name: "영수증 보기 · 로판 성당 3D 배경 세트" });
+    expect(receiptBtn.className).toContain("min-h-11");
+    fireEvent.click(receiptBtn);
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("전자 영수증")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "결제사 원본 전표 열기" }).getAttribute("href")).toBe(
       "https://receipt.example.com/ord_1001",
     );
+    fireEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
 
     fireEvent.click(screen.getByRole("button", { name: /취소·실패/ }));
     expect(screen.queryByText("로판 성당 3D 배경 세트")).toBeNull();
@@ -237,18 +265,19 @@ describe("MarketOrdersPage", () => {
     expect(card.getByText("환불 후 결제액")).toBeTruthy();
     expect(card.getByText("₩700")).toBeTruthy();
     expect(card.getByText(/취소 시각/).textContent).toContain(formatMarketDateTime(canceledAt));
-    expect(card.getByRole("link", { name: "영수증" }).getAttribute("href")).toBe("https://receipt.example.com/partial");
+    expect(card.getByRole("button", { name: "영수증 보기 · 부분 환불된 브러시" })).toBeTruthy();
     expect(card.getByRole("link", { name: "소재 상세" }).getAttribute("href")).toBe("/market/resource/resource-partial");
     expect(screen.getByText("환불 반영 결제액").parentElement?.textContent).toContain("₩12,700");
     expect(screen.getByText("조회된 주문 중 확인된 금액만 포함")).toBeTruthy();
     expect(screen.getByText("금액 확인 필요")).toBeTruthy();
     expect(screen.queryByText("₩9,100")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /부분 환불/ }));
+    const filterGroup = within(screen.getByRole("group", { name: "주문 상태 필터" }));
+    fireEvent.click(filterGroup.getByRole("button", { name: /부분 환불/ }));
     expect(screen.getByRole("heading", { name: "부분 환불된 브러시" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "환불 금액 미확인 주문" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "전체 취소 주문" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /취소·실패/ }));
+    fireEvent.click(filterGroup.getByRole("button", { name: /취소·실패/ }));
     expect(screen.queryByRole("heading", { name: "부분 환불된 브러시" })).toBeNull();
     expect(screen.getByRole("heading", { name: "전체 취소 주문" })).toBeTruthy();
   });
@@ -267,21 +296,10 @@ describe("MarketOrdersPage", () => {
   });
 
   it("비로그인 사용자에게 로그인 CTA(min-h-11)와 마켓 탐색 링크를 보여주고 주문 API를 호출하지 않는다", () => {
-    mocks.useSession.mockReturnValue({
-      ready: true,
-      status: "unauthenticated",
-      data: null,
-    });
+    mocks.useSession.mockReturnValue({ ready: true, status: "unauthenticated", data: null });
 
-    render(
-      <MemoryRouter initialEntries={["/market/orders"]}>
-        <MarketOrdersPage />
-      </MemoryRouter>,
-    );
-
-    expect(
-      screen.getByRole("heading", { name: "로그인하면 주문과 영수증이 보여요" }),
-    ).toBeTruthy();
+    render(<MemoryRouter initialEntries={["/market/orders"]}><MarketOrdersPage /></MemoryRouter>);
+    expect(screen.getByRole("heading", { name: "로그인하면 주문과 영수증이 보여요" })).toBeTruthy();
     const loginButton = screen.getByRole("button", { name: "로그인하고 주문 내역 보기" });
     expect(loginButton.className).toContain("min-h-11");
     fireEvent.click(loginButton);
@@ -304,9 +322,10 @@ describe("MarketOrdersPage", () => {
         items: [
           {
             ...buyerOrder("ord-credit-1", "스튜디오 크레딧 결제 브러시"),
-            provider: "studio_credit" as unknown as CommerceOrderPublicEntry["provider"],
+            provider: "studio_credit",
             providerMode: "live",
             method: "studio_credit",
+            creditAmount: 1200,
           },
           {
             ...buyerOrder("ord-mock-1", "테스트 결제 소재"),
@@ -325,8 +344,6 @@ describe("MarketOrdersPage", () => {
       });
 
     render(ordersPage());
-
-    // 오류 상태에서 빈 주문 문구 대신 전용 오류 카드 + 다시 불러오기(min-h-11) 노출
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("일시적인 서버 오류");
     expect(screen.queryByText("아직 결제한 마켓 주문 내역이 없어요")).toBeNull();
@@ -336,12 +353,12 @@ describe("MarketOrdersPage", () => {
     fireEvent.click(retryButton);
     const creditCard = within((await screen.findByRole("heading", { name: "스튜디오 크레딧 결제 브러시" })).closest("li")!);
     expect(creditCard.getByText("스튜디오 크레딧")).toBeTruthy();
+    expect(creditCard.getByText("1,200 C")).toBeTruthy();
     expect(creditCard.getByRole("link", { name: "스튜디오에서 적용" })).toBeTruthy();
 
     const mockCard = within(screen.getByRole("heading", { name: "테스트 결제 소재" }).closest("li")!);
     expect(mockCard.getAllByText("테스트 결제").length).toBeGreaterThanOrEqual(1);
 
-    // balanceAmount === 0 인 PARTIAL_CANCELED 주문은 Studio 적용 버튼을 열지 않는다.
     const refundedCard = within(screen.getByRole("heading", { name: "전액 환불 처리된 부분취소 주문" }).closest("li")!);
     expect(refundedCard.queryByRole("link", { name: "스튜디오에서 적용" })).toBeNull();
 
@@ -352,20 +369,150 @@ describe("MarketOrdersPage", () => {
     expect(creditHistoryLinks[0]?.className).toContain("min-h-11");
   });
 
+  it("미사용 스튜디오 크레딧 주문 영수증 모달과 직접 결제 취소·지갑 새로고침을 처리한다", async () => {
+    const unusedCreditOrder: CommerceOrderPublicEntry = {
+      ...buyerOrder("ord-credit-cancel", "잉크 펜 팩"),
+      provider: "studio_credit",
+      providerMode: "live",
+      method: "studio_credit",
+      amount: 1500,
+      balanceAmount: 1500,
+      creditAmount: 150,
+      refundedCredits: 0,
+      cancelable: true,
+      receiptUrl: "",
+    };
+    const canceledOrder: CommerceOrderPublicEntry = {
+      ...unusedCreditOrder,
+      status: "CANCELED",
+      balanceAmount: 0,
+      refundedCredits: 150,
+      cancelable: false,
+      canceledAt: "2026-10-20T09:10:00.000Z",
+    };
+
+    mocks.useSession.mockReturnValue(buyerSession("buyer-self-cancel"));
+    mocks.listMyCommerceOrders
+      .mockResolvedValueOnce({ items: [unusedCreditOrder] })
+      .mockResolvedValueOnce({ items: [canceledOrder] });
+    mocks.fetchMyCommerceOrderReceipt.mockResolvedValue({
+      orderId: "ord-credit-cancel",
+      orderName: "잉크 펜 팩",
+      productType: "market-resource",
+      productId: "seller-1/ink-pack",
+      resourceId: "res-ink-1",
+      resourceTitle: "잉크 펜 팩",
+      provider: "studio_credit",
+      providerMode: "live",
+      status: "DONE",
+      method: "studio_credit",
+      currency: "KRW",
+      totalAmount: 1500,
+      balanceAmount: 1500,
+      creditAmount: 150,
+      refundedCredits: 0,
+      approvedAt: "2026-10-20T09:00:00.000Z",
+      canceledAt: null,
+      cancelReason: null,
+      issuedAt: "2026-10-20T09:05:00.000Z",
+    });
+    mocks.cancelMyCommerceOrder.mockResolvedValue(canceledOrder);
+
+    render(ordersPage());
+    const card = within((await screen.findByRole("heading", { name: "잉크 펜 팩" })).closest("li")!);
+    const cancelBtn = card.getByRole("button", { name: "결제 취소 · 잉크 펜 팩" });
+    expect(cancelBtn.className).toContain("min-h-11");
+
+    fireEvent.click(cancelBtn);
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("150 C")).toBeTruthy();
+    expect(within(dialog).getByText("미사용 주문 결제 취소 확인")).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText("취소 사유 (선택)"), { target: { value: "다른 브러시 선택" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소 확정" }));
+
+    await waitFor(() => expect(mocks.cancelMyCommerceOrder).toHaveBeenCalledWith("ord-credit-cancel", "다른 브러시 선택"));
+    expect(mocks.syncMembershipWalletOverview).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("크레딧이 지갑으로 환불됐어요");
+  });
+
+  it("전자 영수증 로드 실패 시 오류 안내와 다시 불러오기 재시도를 제공한다", async () => {
+    mocks.useSession.mockReturnValue(buyerSession("buyer-receipt-retry"));
+    mocks.listMyCommerceOrders.mockResolvedValue({ items: [buyerOrder("ord-retry", "영수증 재시도 소재")] });
+    mocks.fetchMyCommerceOrderReceipt
+      .mockRejectedValueOnce(new Error("영수증 서버 일시 오류"))
+      .mockResolvedValueOnce({
+        orderId: "ord-retry",
+        orderName: "영수증 재시도 소재",
+        productType: "market-resource",
+        productId: "resource-ord-retry",
+        resourceId: "resource-ord-retry",
+        resourceTitle: "영수증 재시도 소재",
+        provider: "mock",
+        providerMode: "mock",
+        status: "DONE",
+        method: "mock",
+        currency: "KRW",
+        totalAmount: 12000,
+        balanceAmount: 12000,
+        approvedAt: "2026-10-20T09:00:00.000Z",
+        canceledAt: null,
+        cancelReason: null,
+        issuedAt: "2026-10-20T09:05:00.000Z",
+      });
+
+    render(ordersPage());
+    const card = within((await screen.findByRole("heading", { name: "영수증 재시도 소재" })).closest("li")!);
+    fireEvent.click(card.getByRole("button", { name: "영수증 보기 · 영수증 재시도 소재" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect((await within(dialog).findByRole("alert")).textContent).toContain("영수증 서버 일시 오류");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "다시 불러오기" }));
+    expect(await within(dialog).findByText("테스트 결제")).toBeTruthy();
+    expect(within(dialog).getByText("ord-retry")).toBeTruthy();
+  });
+
+  it("이미 사용한 주문 취소 시 409 commerce_order_already_consumed 오류를 alert로 안내한다", async () => {
+    const order: CommerceOrderPublicEntry = {
+      ...buyerOrder("ord-consumed", "사용 완료 브러시"),
+      provider: "studio_credit",
+      providerMode: "live",
+      method: "studio_credit",
+      amount: 2000,
+      balanceAmount: 2000,
+      creditAmount: 200,
+      cancelable: true,
+      receiptUrl: "",
+    };
+    mocks.useSession.mockReturnValue(buyerSession("buyer-consumed"));
+    mocks.listMyCommerceOrders.mockResolvedValue({ items: [order] });
+    mocks.cancelMyCommerceOrder.mockRejectedValue(
+      Object.assign(new Error("이미 다운로드하거나 스튜디오에서 사용한 주문은 직접 취소할 수 없어요."), {
+        status: 409,
+        code: "commerce_order_already_consumed",
+      }),
+    );
+
+    render(ordersPage());
+    const card = within((await screen.findByRole("heading", { name: "사용 완료 브러시" })).closest("li")!);
+    fireEvent.click(card.getByRole("button", { name: "결제 취소 · 사용 완료 브러시" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소 확정" }));
+
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toContain("이미 다운로드하거나 스튜디오에서 사용한 주문은 직접 취소할 수 없어요.");
+    expect(mocks.syncMembershipWalletOverview).not.toHaveBeenCalled();
+  });
+
   it("order.resourceId를 우선 사용해 상세·Studio 적용 링크를 만들고 publisherId/packageId는 상세 라우트로 넘기지 않는다", async () => {
     const resourceUuid = "123e4567-e89b-42d3-a456-426614174999";
     mocks.useSession.mockReturnValue(buyerSession("buyer-resource-id"));
     mocks.listMyCommerceOrders.mockResolvedValue({
       items: [
-        {
-          ...buyerOrder("with-uuid", "UUID 연결 주문"),
-          productId: "pub-1/pkg-1",
-          resourceId: resourceUuid,
-        },
-        {
-          ...buyerOrder("missing-uuid", "레거시 패키지 주문"),
-          productId: "pub-2/pkg-2",
-        },
+        { ...buyerOrder("with-uuid", "UUID 연결 주문"), productId: "pub-1/pkg-1", resourceId: resourceUuid },
+        { ...buyerOrder("missing-uuid", "레거시 패키지 주문"), productId: "pub-2/pkg-2" },
       ],
     });
 

@@ -4,12 +4,14 @@ import type { CreatorMarketplaceCloudLibraryView } from "@/shared/lib/creator-ma
 import type {
   CreatorMarketplaceOwnedRelease,
   CreatorMarketplaceResourceKind,
+  CreatorMarketplaceResourceLicense,
   CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 import {
   CREATOR_MARKETPLACE_STARTER_RECORDS,
   matchesMarketplaceSearchQuery,
 } from "@/shared/lib/creator-marketplace-starter-catalog";
+import { isToonStudioStandardLicenseId } from "../assets/asset-rights-license-policy";
 import {
   getProductStudioMarketplaceRuntimeCompatibility,
   type StudioMarketplaceRuntimeCompatibilityContext,
@@ -30,6 +32,7 @@ export interface MarketplacePageQuery {
   readonly cursor?: string;
   readonly search?: string;
   readonly kind?: CreatorMarketplaceResourceKind;
+  readonly license?: CreatorMarketplaceResourceLicense;
 }
 
 export interface MarketplaceLoadedPage {
@@ -42,7 +45,13 @@ export interface MarketplaceLoadedPage {
 
 export interface MarketplacePageFetchers {
   readonly fetchOwnedHeads: (
-    params: { readonly limit: number; readonly cursor?: string; readonly search?: string; readonly kind?: CreatorMarketplaceResourceKind },
+    params: {
+      readonly limit: number;
+      readonly cursor?: string;
+      readonly search?: string;
+      readonly kind?: CreatorMarketplaceResourceKind;
+      readonly license?: CreatorMarketplaceResourceLicense;
+    },
     signal: AbortSignal,
   ) => Promise<{ readonly items: readonly CreatorMarketplaceOwnedRelease[]; readonly nextCursor: string | null; readonly hasMore: boolean }>;
   readonly fetchCloudLibrary: (
@@ -50,12 +59,28 @@ export interface MarketplacePageFetchers {
     signal: AbortSignal,
   ) => Promise<{ readonly entries: readonly StudioCloudLibraryEntry[]; readonly nextCursor: string | null; readonly hasMore: boolean }>;
   readonly fetchPublicResources: (
-    params: { readonly limit: number; readonly cursor?: string; readonly search?: string; readonly kind?: CreatorMarketplaceResourceKind },
+    params: {
+      readonly limit: number;
+      readonly cursor?: string;
+      readonly search?: string;
+      readonly kind?: CreatorMarketplaceResourceKind;
+      readonly license?: CreatorMarketplaceResourceLicense;
+    },
     signal: AbortSignal,
   ) => Promise<{ readonly items: readonly CreatorMarketplaceResourceRecord[]; readonly nextCursor: string | null; readonly hasMore: boolean }>;
 }
 
 const STARTER_CURSOR_PREFIX = "starter-offset:";
+
+function matchesLicenseFilter(
+  recordLicense: CreatorMarketplaceResourceLicense,
+  filterLicense: CreatorMarketplaceResourceLicense,
+): boolean {
+  if (isToonStudioStandardLicenseId(filterLicense)) {
+    return isToonStudioStandardLicenseId(recordLicense);
+  }
+  return recordLicense === filterLicense;
+}
 
 function parseStarterCursor(cursor?: string): number | null {
   if (!cursor || !cursor.startsWith(STARTER_CURSOR_PREFIX)) return null;
@@ -70,6 +95,7 @@ function buildStarterPage(
     readonly limit: number;
     readonly search?: string;
     readonly kind?: CreatorMarketplaceResourceKind;
+    readonly license?: CreatorMarketplaceResourceLicense;
   },
   offset: number,
 ): MarketplaceLoadedPage {
@@ -77,6 +103,10 @@ function buildStarterPage(
   let filtered = CREATOR_MARKETPLACE_STARTER_RECORDS;
   if (params.kind) {
     filtered = filtered.filter((record) => record.kind === params.kind);
+  }
+  if (params.license) {
+    const expectedLicense = params.license;
+    filtered = filtered.filter((record) => matchesLicenseFilter(record.license, expectedLicense));
   }
   const trimmedSearch = params.search?.trim();
   if (trimmedSearch) {
@@ -105,6 +135,7 @@ export async function loadMarketplacePage(
     cursor: query.cursor,
     search: query.search,
     kind: query.kind,
+    ...(query.license ? { license: query.license } : {}),
   } as const;
   if (query.view === "mine") {
     const ownedPage = await fetchers.fetchOwnedHeads(params, signal);
@@ -163,6 +194,7 @@ export interface UseMarketplaceBrowseControllerInput {
   readonly view: StudioCommunityMarketplaceView;
   readonly libraryView: CreatorMarketplaceCloudLibraryView;
   readonly kind: CreatorMarketplaceResourceKind | "all";
+  readonly license?: CreatorMarketplaceResourceLicense | "all";
   readonly query: string;
   readonly reloadToken: number;
   readonly compatibilityReloadToken: number;
@@ -183,6 +215,7 @@ export function useMarketplaceBrowseController({
   view,
   libraryView,
   kind,
+  license = "all",
   query,
   reloadToken,
   compatibilityReloadToken,
@@ -308,7 +341,14 @@ export function useMarketplaceBrowseController({
     setLoading(true);
     setError(null);
     void loadMarketplacePage(
-      { view, libraryView, limit: 12, search: query || undefined, kind: kind === "all" ? undefined : kind },
+      {
+        view,
+        libraryView,
+        limit: 12,
+        search: query || undefined,
+        kind: kind === "all" ? undefined : kind,
+        license: license === "all" ? undefined : license,
+      },
       controller.signal,
       depsRef.current.fetchers,
       true,
@@ -345,7 +385,7 @@ export function useMarketplaceBrowseController({
       if (loadMoreRequestControllerRef.current === loadMoreController) loadMoreRequestControllerRef.current = null;
       if (listingRequestGenerationRef.current === requestGeneration) listingRequestGenerationRef.current += 1;
     };
-  }, [externalLibraryRefreshToken, kind, libraryView, open, query, reloadToken, view]);
+  }, [externalLibraryRefreshToken, kind, libraryView, license, open, query, reloadToken, view]);
 
   async function loadMore() {
     const cursor = nextCursor;
@@ -360,7 +400,15 @@ export function useMarketplaceBrowseController({
     setError(null);
     try {
       const page = await loadMarketplacePage(
-        { view, libraryView, limit: 12, cursor, search: query || undefined, kind: kind === "all" ? undefined : kind },
+        {
+          view,
+          libraryView,
+          limit: 12,
+          cursor,
+          search: query || undefined,
+          kind: kind === "all" ? undefined : kind,
+          license: license === "all" ? undefined : license,
+        },
         controller.signal,
         depsRef.current.fetchers,
         false,

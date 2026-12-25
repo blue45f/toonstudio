@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  createCreatorMarketplaceComment,
+  deleteCreatorMarketplaceReview,
   getCreatorMarketplaceSocialPage,
+  toggleCreatorMarketplaceReviewHelpful,
   upsertCreatorMarketplaceReview,
 } from "./creator-marketplace-social-client";
 
@@ -11,11 +14,16 @@ import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@/shared/lib/creato
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
+  post: vi.fn(),
   put: vi.fn(),
+  delete: vi.fn(),
   toApiError: vi.fn(async (error: unknown, fallback: string) => new Error(fallback, { cause: error })),
 }));
 
-vi.mock("@/platform/api", () => ({ api: { get: mocks.get, put: mocks.put }, toApiError: mocks.toApiError }));
+vi.mock("@/platform/api", () => ({
+  api: { get: mocks.get, post: mocks.post, put: mocks.put, delete: mocks.delete },
+  toApiError: mocks.toApiError,
+}));
 
 const resourceId = "11111111-1111-4111-8111-111111111111";
 
@@ -76,11 +84,40 @@ describe("마켓 소셜 클라이언트의 구매 인증 호환", () => {
     await expect(getCreatorMarketplaceSocialPage(resourceId)).rejects.toThrow("마켓 댓글과 리뷰를 불러오지 못했어요.");
   });
 
-  it("후기 저장은 기존 입력·응답 계약을 유지한다", async () => {
+  it("소셜 쓰기 요청도 협상 Accept 헤더를 전달하고 선택 필드가 없는 응답과 있는 응답을 모두 읽는다", async () => {
+    const expectedAccept = `${CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json`;
     mocks.put.mockResolvedValue(page());
+    mocks.delete.mockResolvedValue(page());
+    mocks.post.mockResolvedValue(page(true));
+
     const input = { rating: 5, title: "리뷰", content: "내용", roleTag: "", tags: [] };
     const result = await upsertCreatorMarketplaceReview(resourceId, input);
-    expect(mocks.put).toHaveBeenCalledWith(`/creator/marketplace/resources/${resourceId}/review`, input, { signal: undefined });
+    expect(mocks.put).toHaveBeenCalledWith(
+      `/creator/marketplace/resources/${resourceId}/review`,
+      input,
+      { signal: undefined, headers: { Accept: expectedAccept } },
+    );
     expect(result.reviews[0]).not.toHaveProperty("verifiedPurchase");
+
+    await deleteCreatorMarketplaceReview(resourceId);
+    expect(mocks.delete).toHaveBeenCalledWith(
+      `/creator/marketplace/resources/${resourceId}/review`,
+      { signal: undefined, headers: { Accept: expectedAccept } },
+    );
+
+    const commentPage = await createCreatorMarketplaceComment(resourceId, { content: "질문", parentId: null });
+    expect(mocks.post).toHaveBeenCalledWith(
+      `/creator/marketplace/resources/${resourceId}/comments`,
+      { content: "질문", parentId: null },
+      { signal: undefined, headers: { Accept: expectedAccept } },
+    );
+    expect(commentPage.reviews[0]?.verifiedPurchase).toBe(true);
+
+    await toggleCreatorMarketplaceReviewHelpful(resourceId, "review-one");
+    expect(mocks.post).toHaveBeenCalledWith(
+      `/creator/marketplace/resources/${resourceId}/reviews/review-one/helpful`,
+      undefined,
+      { signal: undefined, headers: { Accept: expectedAccept } },
+    );
   });
 });

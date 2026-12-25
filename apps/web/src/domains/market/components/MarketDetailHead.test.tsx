@@ -12,11 +12,16 @@ import {
 } from "@/domains/auth/public/session/auth-session-store";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
+const commerceState = vi.hoisted(() => ({
+  loading: false,
+  isPaidMode: false,
+}));
+
 vi.mock("../hooks/use-commerce-config", () => ({
   useCommerceConfig: () => ({
-    config: null,
-    isPaidMode: false,
-    loading: false,
+    config: commerceState.loading ? null : null,
+    isPaidMode: commerceState.isPaidMode,
+    loading: commerceState.loading,
     failed: false,
   }),
 }));
@@ -97,7 +102,11 @@ function renderHead({
   };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  commerceState.loading = false;
+  commerceState.isPaidMode = false;
+});
 
 describe("MarketDetailHead paid gating and cart visibility", () => {
   it("gates paid unacquired items behind acquisition button while keeping cart button visible", () => {
@@ -140,5 +149,39 @@ describe("MarketDetailHead paid gating and cart visibility", () => {
     expect(cta.tagName).toBe("A");
     expect(cta.getAttribute("href")).toContain(`installMarketResource=${freeRecord.id}`);
     expect(screen.getByRole("button", { name: `${freeRecord.name} 장바구니 담기` })).toBeTruthy();
+  });
+
+  it("fails closed with a disabled button while price is pending for unacquired items, but stays unlocked when acquired", () => {
+    commerceState.loading = true;
+    const { rerender } = renderHead({ record: baseRecord, session: SIGNED_IN, acquired: false });
+    const pendingCta = screen.getByTestId("market-detail-primary-studio-cta") as HTMLButtonElement;
+    expect(pendingCta.tagName).toBe("BUTTON");
+    expect(pendingCta.disabled).toBe(true);
+    expect(pendingCta.textContent).toContain("가격 확인 중…");
+
+    rerender(
+      <MemoryRouter>
+        <SessionContext.Provider value={SIGNED_IN}>
+          <MarketDetailHead
+            record={baseRecord}
+            returnTo="/market/browse"
+            returnLabel="탐색 결과로 돌아가기"
+            termsHref="#market-trust-guarantee-heading"
+            locationState={null}
+            focusTab="all"
+            focusOptions={[{ id: "all", label: "전체 보기" }]}
+            onFocus={vi.fn()}
+            copied={false}
+            onCopy={vi.fn()}
+            onExport={vi.fn()}
+            acquired={true}
+            onOpenAcquisition={vi.fn()}
+          >
+            <div>stage</div>
+          </MarketDetailHead>
+        </SessionContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("market-detail-primary-studio-cta").tagName).toBe("A");
   });
 });

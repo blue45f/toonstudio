@@ -22,6 +22,7 @@ import { makeGeometry } from "../studio-background-3d-primitives";
 
 import type {
   StudioBg3dComplexityBudget,
+  StudioBg3dMarketplaceProvenance,
   StudioBg3dPrimitiveNode,
   StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document-types";
@@ -55,6 +56,8 @@ export interface StudioMarketplaceProceduralSceneScope {
   readonly signal?: AbortSignal;
   /** 기기가 더 작은 예산을 제시할 수 있지만 문서 기본 상한을 늘릴 수는 없다. */
   readonly limits?: SceneLimits;
+  /** 마켓 3D 프리셋·오피셜 3D 출처와 라이선스 정본을 장면 문서에 함께 보존한다. */
+  readonly provenance?: StudioBg3dMarketplaceProvenance;
 }
 
 function assertCurrent(scope: StudioMarketplaceProceduralSceneScope): void {
@@ -177,6 +180,7 @@ export function prepareStudioMarketplaceProceduralScene(
     camera,
     attachments: [],
     nodes,
+    ...(scope.provenance ? { marketplaceProvenance: scope.provenance } : {}),
   });
   if (scene.nodes.length !== nodes.length || scene.nodes.length === 0 || !serializeStudioBg3dSceneDocument(scene)) {
     throw new Error("마켓 장면의 모든 도형을 보존하지 못했어요.");

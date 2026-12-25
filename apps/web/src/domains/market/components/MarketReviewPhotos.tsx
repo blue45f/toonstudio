@@ -1,10 +1,14 @@
 import { ImageOff } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { apiPath } from "@/platform/api";
 import type { CreatorMarketplaceReviewAttachment } from "@/shared/lib/creator-marketplace-review-photo-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { marketReviewPhotoContentPath } from "../models/market-review-photo";
+import {
+  MarketReviewPhotoLightboxDialog,
+  type MarketReviewLightboxItem,
+} from "./MarketReviewPhotoLightboxDialog";
 
 export function MarketReviewPhotoImage({ src, label }: { readonly src: string | null; readonly label: string }) {
   const [failed, setFailed] = useState(false);
@@ -18,19 +22,49 @@ export function MarketReviewPhotos({ resourceId, attachments }: {
   readonly attachments: readonly CreatorMarketplaceReviewAttachment[];
 }) {
   const bt = useBilingual("MarketReviewPhotos");
-  if (attachments.length === 0) return null;
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const items = useMemo<readonly MarketReviewLightboxItem[]>(() => {
+    const valid: MarketReviewLightboxItem[] = [];
+    for (const attachment of attachments) {
+      const path = marketReviewPhotoContentPath(resourceId, attachment);
+      if (!path) continue;
+      const index = valid.length + 1;
+      valid.push({
+        id: attachment.id,
+        src: apiPath(path),
+        label: bt(`리뷰 사진 ${index}`, `Review photo ${index}`),
+      });
+    }
+    return valid;
+  }, [attachments, bt, resourceId]);
+
+  if (items.length === 0) return null;
+
   return (
-    <ul aria-label={bt("리뷰 사진", "Review photos")} className="mt-3 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
-      {attachments.map((attachment, index) => {
-        const path = marketReviewPhotoContentPath(resourceId, attachment);
-        if (!path) return null;
-        const src = apiPath(path);
-        return <li key={attachment.id} className="min-w-0">
-          <a href={src} target="_blank" rel="noopener noreferrer" className="block min-h-11 min-w-11 overflow-hidden rounded-lg border border-line bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label={bt(`리뷰 사진 ${index + 1} 크게 보기`, `Open review photo ${index + 1}`)}>
-            <span className="block aspect-[4/3]"><MarketReviewPhotoImage key={src} src={src} label={bt(`리뷰 사진 ${index + 1}`, `Review photo ${index + 1}`)} /></span>
-          </a>
-        </li>;
-      })}
-    </ul>
+    <>
+      <ul aria-label={bt("리뷰 사진", "Review photos")} className="mt-3 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
+        {items.map((item, index) => (
+          <li key={item.id} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => setActiveIndex(index)}
+              aria-label={bt(`리뷰 사진 ${index + 1} 크게 보기`, `Open review photo ${index + 1}`)}
+              className="block min-h-11 min-w-11 w-full cursor-pointer overflow-hidden rounded-lg border border-line bg-card p-0 text-left transition-colors duration-150 hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <span className="block aspect-[4/3]">
+                <MarketReviewPhotoImage key={item.src} src={item.src} label={item.label} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <MarketReviewPhotoLightboxDialog
+        items={items}
+        activeIndex={activeIndex}
+        onChangeIndex={setActiveIndex}
+        onClose={() => setActiveIndex(null)}
+      />
+    </>
   );
 }
