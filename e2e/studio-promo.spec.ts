@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openPromoSteps } from "./helpers/studio-promo-steps";
+
 /** Production component and real canvas/recording; only the text AI HTTP boundary is mocked. */
 test("promo editor uploads, edits, plans, exports and cancels", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
@@ -78,6 +80,7 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/tools/browser-harnesses/promo-e2e.html?user-ai=fixture");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await openPromoSteps(page, "plan", "cuts");
   const fixtures = await page.evaluate(() => [0, 1, 2].map((index) => {
     const canvas = document.createElement("canvas");
     canvas.width = 600; canvas.height = 900;
@@ -129,6 +132,7 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
   wav.writeUInt32LE(16000, 24); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
   wav.write("data", 36); wav.writeUInt32LE(32000, 40);
   for (let index = 0; index < 16000; index += 1) wav.writeInt16LE(Math.round(Math.sin(index * Math.PI * 2 * 220 / 16000) * 6000), 44 + index * 2);
+  await openPromoSteps(page, "sound");
   await page.locator("#promo-audio").setInputFiles({ name: "ci-tone.wav", mimeType: "audio/wav", buffer: wav });
   await expect(page.getByRole("button", { name: "BGM 제거" })).toBeVisible();
   await page.getByRole("button", { name: "재생", exact: true }).click();
@@ -139,6 +143,7 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("promo-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1050 });
+  await openPromoSteps(page, "export");
   const [kit] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Remotion 프로젝트 ZIP", exact: true }).click()]);
   await kit.saveAs(testInfo.outputPath("render-kit.zip"));
   const [srt] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "자막 SRT", exact: true }).click()]);
@@ -169,6 +174,7 @@ test("director templates, layered parallax, narration, assets and local draft su
   await page.route("**/api/studio-ai/status", (route) => route.fulfill({ json: { configured: false, requiresAuth: true } }));
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/tools/browser-harnesses/promo-e2e.html");
+  await openPromoSteps(page, "plan", "cuts");
   await expect(page.locator("#promo-work-title")).toBeEnabled();
   const artwork = await page.evaluate(() => {
     const canvas = document.createElement("canvas"); canvas.width = 600; canvas.height = 1800;
@@ -191,6 +197,7 @@ test("director templates, layered parallax, narration, assets and local draft su
   await expect(page.locator(".promo-shot")).toHaveCount(3);
   await page.locator("#promo-work-title").fill("도시의 별 · Director QA");
   await page.locator('input[id^="caption-"]').first().fill("우리가 다시 만나는 순간");
+  await page.locator("details.promo-fold > summary").filter({ hasText: /^연출$/u }).click();
   await page.getByRole("button", { name: /애니 오프닝/u }).click();
   await expect(page.locator('select[id^="motion-"]').first()).toHaveValue("impact");
   await page.locator(".promo-shot-direction summary").first().click();
@@ -210,6 +217,7 @@ test("director templates, layered parallax, narration, assets and local draft su
   await expect(page.locator(".promo-shot")).toHaveCount(4);
   await page.locator("#promo-caption-style").selectOption("boxed");
   await page.locator("#promo-brand-text").fill("TOONSTUDIO ORIGINAL");
+  await openPromoSteps(page, "sound");
   await page.getByRole("button", { name: "펄스 생성", exact: true }).click();
   await expect(page.getByRole("button", { name: "BGM 제거" })).toBeVisible();
   const wav = Buffer.alloc(44 + 16000 * 2);
@@ -225,6 +233,7 @@ test("director templates, layered parallax, narration, assets and local draft su
   await expect(page.locator(".promo-playback output")).toContainText(/3\.\d \/ 15초/u);
   await page.getByRole("button", { name: "일시정지", exact: true }).click();
   await page.screenshot({ path: testInfo.outputPath("director-desktop.png"), fullPage: true });
+  await openPromoSteps(page, "export");
   for (const [button, filename] of [["홍보 썸네일 PNG", "poster.png"], ["콘티 시트 PNG", "contact-sheet.png"], ["자막 VTT", "director-captions.vtt"], ["장면·음성 타임코드 JSON", "shot-list.json"], ["Remotion 프로젝트 ZIP", "director-render-kit.zip"]]) {
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button!, exact: true }).click()]);
     await download.saveAs(testInfo.outputPath(filename!));
@@ -232,6 +241,8 @@ test("director templates, layered parallax, narration, assets and local draft su
   await expect(page.locator(".promo-draft-status")).toContainText("자동 저장됨");
   page.on("dialog", (dialog) => void dialog.accept());
   await page.reload();
+  await openPromoSteps(page, "plan", "cuts", "sound");
+  await page.locator("details.promo-fold > summary").filter({ hasText: /^연출$/u }).click();
   await expect(page.locator("#promo-work-title")).toHaveValue("도시의 별 · Director QA");
   await expect(page.locator(".promo-shot")).toHaveCount(4);
   await expect(page.locator("#promo-brand-text")).toHaveValue("TOONSTUDIO ORIGINAL");
@@ -242,6 +253,7 @@ test("director templates, layered parallax, narration, assets and local draft su
   await page.screenshot({ path: testInfo.outputPath("director-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1050 });
   // Once loaded, local composition/export must work without any AI/API/network connection.
+  await openPromoSteps(page, "export");
   await page.context().setOffline(true);
   const [video] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: /^영상 저장 ·/u }).click()]);
   await video.saveAs(testInfo.outputPath(`director.${video.suggestedFilename().split(".").pop()}`));

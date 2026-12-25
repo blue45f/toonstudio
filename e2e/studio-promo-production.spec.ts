@@ -2,9 +2,12 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+import { openPromoSteps } from "./helpers/studio-promo-steps";
+
 test("gutter splitting, camera endpoints and output preflight work in the real editor", async ({ page }, testInfo) => {
   await page.route("**/api/studio-ai/status", (route) => route.fulfill({ json: { configured: false, requiresAuth: true } }));
   await page.goto("/tools/browser-harnesses/promo-e2e.html");
+  await openPromoSteps(page, "plan", "cuts");
   await expect(page.locator("#promo-work-title")).toBeEnabled();
   const strip = await page.evaluate(() => {
     const canvas = document.createElement("canvas"); canvas.width = 400; canvas.height = 1280;
@@ -37,6 +40,7 @@ test("gutter splitting, camera endpoints and output preflight work in the real e
   await page.getByRole("button", { name: "다음 프레임", exact: true }).click();
   await expect(page.locator("#promo-seek")).toHaveValue("129");
   await expect(page.locator(".promo-preflight")).toContainText("말풍선");
+  await openPromoSteps(page, "export");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "프로젝트 JSON 저장", exact: true }).click()]);
   const path = testInfo.outputPath("camera-project.json");
   await download.saveAs(path);

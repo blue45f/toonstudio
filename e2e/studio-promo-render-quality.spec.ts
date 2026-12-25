@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+import { openPromoSteps } from "./helpers/studio-promo-steps";
+
 test("cached video text matches direct canvas rendering, survives seeking, and bounds memory", async ({ page }, testInfo) => {
   await page.route("**/api/studio-ai/status", (route) => route.fulfill({ json: { configured: false } }));
   await page.goto("/tools/browser-harnesses/promo-e2e.html");
+  await openPromoSteps(page, "plan");
   await expect(page.locator("#promo-work-title")).toBeEnabled();
   const result = await page.evaluate(async () => {
     const modelPath = "/src/domains/creator/promo/promo-model.ts";
