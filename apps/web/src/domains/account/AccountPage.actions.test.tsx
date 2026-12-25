@@ -22,6 +22,7 @@ vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   getActiveI18nLocale: () => "ko",
   translateBilingualValueForActiveLocale: (_scope: string, ko: string) => ko,
   translateCurrentStaticSourceText: (_scope: string, _locale: string, text: string) => text,
+  useBilingual: () => (ko: string) => ko,
 }));
 
 vi.mock("@/shared/lib/i18n", () => ({

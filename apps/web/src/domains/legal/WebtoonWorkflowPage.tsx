@@ -4,6 +4,8 @@ import { Boxes, Check, ClipboardCheck, Cpu, Download, FileText, FolderKanban, La
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -158,7 +160,15 @@ export function WebtoonWorkflowPage() {
           </section>
         </details>
 
-        <AboutSectionNav className="mt-6" />
+        <div className="mt-6">
+          <AtelierPageVisualHero
+            {...resolveAtelierClarityHeroLocale("five-stage-workflow", locale)}
+            disclosureLabel={undefined}
+            testId="workflow-visual-hero"
+          />
+        </div>
+
+        <AboutSectionNav variant="compact" className="mt-6" />
         <AboutJourneyPager current="/about/workflow" className="mt-2" />
       </Container>
     </DocumentToneSurface>

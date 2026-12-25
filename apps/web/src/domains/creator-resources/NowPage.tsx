@@ -1,4 +1,4 @@
-import { ArrowRight, Bookmark, Copy, Download, Link2, PenLine, RotateCcw } from "lucide-react";
+import { ArrowRight, Bookmark, Copy, Download, Headphones, Link2, Music, PenLine, Play, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -45,6 +45,12 @@ import { downloadText } from "./workspace";
 import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { ResearchAreaMenu, type ResearchArea } from "./ResearchAreaMenu";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
+import {
+  FLOW_CLARITY_BGM_7,
+  NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4,
+  resolveAtelierClarityHeroLocale,
+} from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { toast } from "@/shared/lib/toast-store";
@@ -55,6 +61,12 @@ import { resourceStatusText } from "./resource-status-i18n";
 type NowTab = "mission" | "plan" | "variation" | "archive";
 const NOW_TABS: readonly NowTab[] = ["mission", "plan", "variation", "archive"];
 const NOW_TAB_PREFIX = "now-desk";
+const NOW_AUDIO_GUIDE = NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4[1];
+const NOW_BGM = FLOW_CLARITY_BGM_7[1];
+
+function buildCaptionVtt(title: string, note: string): string {
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 01:30.000\n${title} — ${note}\n`)}`;
+}
 
 /**
  * 예전 섹션 앵커(제작 흐름 줄의 `#storyboard` 등)를 해당 탭으로 연다 — 공유 링크와
@@ -88,7 +100,10 @@ function readStoredState(): NowState {
  */
 export function NowPage() {
   const bt = useBilingual("NowPage");
+  const heroLang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
   const nowRef = useRef(new Date());
+  const [showAudioGuide, setShowAudioGuide] = useState(false);
+  const [showBgm, setShowBgm] = useState(false);
   const archive = useMemo<ArchiveEntry[]>(
     () =>
       Array.from({ length: ARCHIVE_DAYS }, (_, offset) => {
@@ -261,6 +276,87 @@ export function NowPage() {
       action={{ label: bt("그리기 시작", "Start drawing"), icon: PenLine, href: "/studio" }}
       more={more}
     >
+      <AtelierPageVisualHero
+        {...resolveAtelierClarityHeroLocale("atelier-now-bulletin", heroLang)}
+        testId="atelier-now-visual-hero"
+        disclosureCount={2}
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          {NOW_AUDIO_GUIDE ? (
+            <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                  <Headphones size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span>{bt(NOW_AUDIO_GUIDE.titleKo, NOW_AUDIO_GUIDE.titleEn)}</span>
+                </span>
+                <span className="shrink-0 text-xs text-fg-3">{bt(NOW_AUDIO_GUIDE.badgeKo, NOW_AUDIO_GUIDE.badgeEn)}</span>
+              </div>
+              <button
+                type="button"
+                aria-pressed={showAudioGuide}
+                onClick={() => setShowAudioGuide((prev) => !prev)}
+                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {showAudioGuide ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <span>{showAudioGuide ? bt("오디오 가이드 닫기", "Close audio guide") : bt("오디오 가이드 듣기", "Play audio guide")}</span>
+              </button>
+              {showAudioGuide ? (
+                <audio
+                  controls
+                  preload="none"
+                  src={NOW_AUDIO_GUIDE.src}
+                  aria-label={bt(NOW_AUDIO_GUIDE.titleKo, NOW_AUDIO_GUIDE.titleEn)}
+                  className="w-full"
+                >
+                  <track
+                    kind="captions"
+                    src={NOW_AUDIO_GUIDE.captionsSrc}
+                    srcLang={heroLang}
+                    label={bt("가이드 자막", "Guide captions")}
+                  />
+                </audio>
+              ) : null}
+            </div>
+          ) : null}
+          {NOW_BGM ? (
+            <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                  <Music size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span>{bt(NOW_BGM.titleKo, NOW_BGM.titleEn)}</span>
+                </span>
+                <span className="shrink-0 font-mono text-xs text-fg-3 tabular-nums">{NOW_BGM.durationLabel}</span>
+              </div>
+              <button
+                type="button"
+                aria-pressed={showBgm}
+                onClick={() => setShowBgm((prev) => !prev)}
+                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {showBgm ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <span>{showBgm ? bt("배경 음악 닫기", "Close background music") : bt("배경 음악 듣기", "Play background music")}</span>
+              </button>
+              {showBgm ? (
+                <audio
+                  controls
+                  preload="none"
+                  src={NOW_BGM.src}
+                  aria-label={bt(NOW_BGM.titleKo, NOW_BGM.titleEn)}
+                  className="w-full"
+                >
+                  <track
+                    kind="captions"
+                    src={buildCaptionVtt(bt(NOW_BGM.titleKo, NOW_BGM.titleEn), bt(NOW_BGM.moodKo, NOW_BGM.moodEn))}
+                    srcLang={heroLang}
+                    label={bt("연주곡 자막", "Instrumental captions")}
+                  />
+                </audio>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </AtelierPageVisualHero>
+
       <NowSceneHero
         selectedOffset={selectedOffset}
         day={selected.day}

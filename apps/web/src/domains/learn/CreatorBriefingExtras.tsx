@@ -13,6 +13,15 @@ import {
   NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3,
 } from "@/shared/audio/studio-audiovisual-packs";
 import {
+  FLOW_CLARITY_BGM_7,
+  FLOW_SIMPLICITY_VIDEO_CLIPS_10,
+  GEMINI_CLARITY_QUICK_CARDS_8,
+  NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4,
+  NOTEBOOKLM_CLARITY_INFOGRAPHICS_2,
+  NOTEBOOKLM_CLARITY_SLIDES_4,
+  NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4,
+} from "@/shared/audio/atelier-clarity-media-packs";
+import {
   ATELIER_ECOSYSTEM_SHOWCASE_8,
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
   NOTEBOOKLM_ECOSYSTEM_INFOGRAPHICS_2,
@@ -66,13 +75,20 @@ export function CreatorBriefingExtras({
     ...NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3,
     ...NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
     ...NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+    ...NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4,
   ];
   const allVideoBriefings = [
     ...NOTEBOOKLM_VIDEO_GUIDES_6,
     ...NOTEBOOKLM_STUDIO_VIDEO_OVERVIEWS_3,
     ...NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
     ...NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4,
+    ...NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4,
     ...FLOW_ATELIER_VIDEO_CLIPS_10.slice(0, 6),
+    ...FLOW_SIMPLICITY_VIDEO_CLIPS_10.slice(0, 4),
+  ];
+  const allAtelierBgm = [
+    ...FLOW_ATELIER_BGM_6,
+    ...FLOW_CLARITY_BGM_7,
   ];
   const allInfographics = [
     ...NOTEBOOKLM_INFOGRAPHICS_6,
@@ -81,6 +97,7 @@ export function CreatorBriefingExtras({
     ...NOTEBOOKLM_DOMAIN_INFOGRAPHICS_3,
     ...NOTEBOOKLM_ECOSYSTEM_INFOGRAPHICS_2,
     ...NOTEBOOKLM_HORIZON_INFOGRAPHICS_3,
+    ...NOTEBOOKLM_CLARITY_INFOGRAPHICS_2,
   ];
   const allComicsAndSlides = [
     ...NOTEBOOKLM_COMICS_AND_SLIDES_7,
@@ -89,12 +106,14 @@ export function CreatorBriefingExtras({
     ...NOTEBOOKLM_DOMAIN_SLIDES_3,
     ...NOTEBOOKLM_ECOSYSTEM_SLIDES_4,
     ...NOTEBOOKLM_HORIZON_SLIDES_4,
+    ...NOTEBOOKLM_CLARITY_SLIDES_4,
   ];
   const allAtelierGallery = [
     ...GEMINI_ULTRA_COMMUNITY_4,
     ...ATELIER_ECOSYSTEM_SHOWCASE_8,
     ...ATELIER_HORIZON_SHOWCASE_8,
     ...FLOW_ATELIER_STORYCARDS_11,
+    ...GEMINI_CLARITY_QUICK_CARDS_8,
   ];
 
   return (
@@ -222,13 +241,13 @@ export function CreatorBriefingExtras({
             <Headphones size={15} aria-hidden="true" className="shrink-0 text-accent" />
             <span>{t("작업실 집중 오리지널 BGM (-14 LUFS)", "Original Atelier Focus BGM (-14 LUFS)")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {FLOW_ATELIER_BGM_6.length}
+              {allAtelierBgm.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="grid grid-cols-1 gap-2.5 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-3">
-          {FLOW_ATELIER_BGM_6.map((track) => {
+          {allAtelierBgm.map((track) => {
             const title = ko ? track.titleKo : track.titleEn;
             const mood = ko ? track.moodKo : track.moodEn;
             const isOpen = activeBgmId === track.id;

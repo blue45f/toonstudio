@@ -2,11 +2,12 @@ import {
   Download,
   GraduationCap,
   HandHeart,
+  Headphones,
   Lightbulb,
   Link2,
   PenLine,
   Search,
-  Sparkles,
+  Sprout,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -48,6 +49,10 @@ import { copyPageAddress } from "./copy-page-address";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getApiErrorMessage } from "@/platform/api";
+import {
+  ATELIER_CLARITY_PAGE_HEROES_24,
+  NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -60,8 +65,13 @@ import { MotionEmptyState } from "@/shared/motion-assets/motion-assets-empty";
 const CATEGORY_ICONS: Record<CreatorSupportCategory, typeof GraduationCap> = {
   student: GraduationCap,
   amateur: Lightbulb,
-  emerging: Sparkles,
+  emerging: Sprout,
 };
+
+const CREATOR_SUPPORT_HERO = ATELIER_CLARITY_PAGE_HEROES_24["creator-care-concierge"];
+const SUPPORT_AUDIO_GUIDE = NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4[3];
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** 프로젝트 카드 모양의 로딩 스켈레톤: 실제 카드 레이아웃과 같은 자리를 차지한다. */
 function CreatorSupportProjectSkeleton() {
@@ -155,6 +165,7 @@ export function CreatorSupportPage() {
     useState<CreatorSupportReceivedOffer[]>([]);
   const [privateLoading, setPrivateLoading] = useState(false);
   const [privateError, setPrivateError] = useState("");
+  const [guideAudioOpen, setGuideAudioOpen] = useState(false);
 
   const syncUrlParams = (nextCategory: CreatorSupportCategory | "", nextQuery: string) => {
     const next = new URLSearchParams(searchParams);
@@ -352,7 +363,7 @@ export function CreatorSupportPage() {
 
       <div className="mt-5">
         <AtelierPageVisualHero
-          imageSrc="/brand/atelier-page-heroes/hero-creator-support.webp"
+          imageSrc={CREATOR_SUPPORT_HERO.src}
           imageAlt={t("creatorSupport.visual.imageAlt")}
           eyebrow={t("creatorSupport.visual.eyebrow")}
           title={t("creatorSupport.visual.title")}
@@ -363,10 +374,28 @@ export function CreatorSupportPage() {
             { label: t("creatorSupport.visual.payoutChip"), value: t("creatorSupport.visual.payoutStatus") },
           ]}
           disclosureLabel={t("creatorSupport.visual.guideLabel")}
-          disclosureCount={2}
+          disclosureCount={3}
         >
           <p>{t("creatorSupport.visual.guideNote")}</p>
           <p>{t("creatorSupport.safety.money")}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              aria-pressed={guideAudioOpen}
+              onClick={() => setGuideAudioOpen((open) => !open)}
+              className={`${HERO_MEDIA_BTN_CLASS} ${guideAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+            >
+              <Headphones size={14} aria-hidden="true" />
+              <span>{en ? SUPPORT_AUDIO_GUIDE.titleEn : SUPPORT_AUDIO_GUIDE.titleKo}</span>
+            </button>
+          </div>
+          {guideAudioOpen ? (
+            <div className="rounded-xl border border-line bg-card p-2.5">
+              <audio controls preload="none" src={SUPPORT_AUDIO_GUIDE.src} aria-label={en ? SUPPORT_AUDIO_GUIDE.titleEn : SUPPORT_AUDIO_GUIDE.titleKo} className="w-full">
+                <track kind="captions" src={SUPPORT_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={en ? "Korean captions" : "한국어 자막"} default />
+              </audio>
+            </div>
+          ) : null}
         </AtelierPageVisualHero>
       </div>
 

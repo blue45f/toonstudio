@@ -352,7 +352,71 @@
       "bytes": 1440713,
       "sha256": "e3619ae2e7eacec309743dc2d5c997c205cc1c06049be77357c575cad94b24fa",
       "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-clarity-account-messages",
+      "titleKo": "계정·포인트·메시지·캐릭터 설정·뉴스레터 초간편 가이드",
+      "titleEn": "Account, Points, Messages, Character & Newsletter Simplicity Guide",
+      "badgeKo": "계정·대화",
+      "badgeEn": "Account & Mail",
+      "cover": "/brand/notebooklm-comics/slide-clarity-account-messages-cover.webp",
+      "src": "/audio/notebooklm-guides/guide-clarity-account-messages.mp3",
+      "captions": "/audio/notebooklm-guides/guide-clarity-account-messages.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "37a03ec5e583eadf3878644a6dc7b6f27bacc0042ff9a4ad6650eba6d3f7b977",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-clarity-library-materials",
+      "titleKo": "만화 서재·소재 도감·오픈 자료·출처 원장·스토리 랩 가이드",
+      "titleEn": "Comic Library, Material Atlas, Sources & Story Lab Guide",
+      "badgeKo": "서재·자료",
+      "badgeEn": "Library & Atlas",
+      "cover": "/brand/notebooklm-studio-av/studio-clarity-library-materials.webp",
+      "src": "/audio/notebooklm-guides/guide-clarity-library-materials.mp3",
+      "captions": "/audio/notebooklm-guides/guide-clarity-library-materials.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "bff6717142ccddab34a63e913b8d731f360e23fd149bd4168bc3e603f754f453",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-clarity-cuts-publish",
+      "titleKo": "세로 컷 피드·협업 모집·홍보·출고·마켓 결제·놀이터 가이드",
+      "titleEn": "Cuts Feed, Collab Draft, Publish Center, Checkout & Play Guide",
+      "badgeKo": "컷·출고",
+      "badgeEn": "Cuts & Release",
+      "cover": "/brand/notebooklm-comics/slide-clarity-cuts-publish-cover.webp",
+      "src": "/audio/notebooklm-guides/guide-clarity-cuts-publish.mp3",
+      "captions": "/audio/notebooklm-guides/guide-clarity-cuts-publish.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "19e4d4e8d79ff3212670c0f9be9fa60c0c1626a2477591b13df1dcb1b231f447",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-clarity-workflow-engineering",
+      "titleKo": "아틀리에 클래스·학습 키트·5단계 공정·작가 지원·디자인·비교 가이드",
+      "titleEn": "Classes, Study Kits, Workflow, Creator Support, Design & Compare Guide",
+      "badgeKo": "학습·공정",
+      "badgeEn": "Learn & Specs",
+      "cover": "/brand/notebooklm-studio-av/studio-clarity-workflow-engineering.webp",
+      "src": "/audio/notebooklm-guides/guide-clarity-workflow-engineering.mp3",
+      "captions": "/audio/notebooklm-guides/guide-clarity-workflow-engineering.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "e8e72a6c8106149f5c1a007e12c720086c691be7c20b337ae52ce2910ebf5183",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
     }
   ],
-  "count": 23
+  "count": 27
 }

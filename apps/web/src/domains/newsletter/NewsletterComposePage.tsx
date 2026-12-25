@@ -5,6 +5,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAuthSession } from "@/domains/auth/public/session/auth-session-state";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -315,10 +317,15 @@ export function NewsletterComposePage() {
           { label: t("내 구독 관리", "My subscriptions"), icon: Mail, to: "/newsletter" },
           { label: resendConfigured ? t("키 관리", "Manage key") : t("실발송 키 등록하기", "Register a sending key"), icon: KeyRound, to: "/settings/api-keys" },
         ]} />
-      <PageExtra>
-        <p className="m-0">{t("새 화 알림을 주 1회 기본 요약 메일로 구독자에게 전해요.", "Share episode updates with subscribers via a weekly-default email.")}</p>
-        {actorId ? null : <p className="m-0">{t("뉴스레터 작성과 발송 기록은 내 계정에 묶여 있어요.", "Newsletter drafts and send history are tied to your account.")}</p>}
-      </PageExtra>
+      <AtelierPageVisualHero
+        {...resolveAtelierClarityHeroLocale("newsletter-compose-press", isKo ? "ko" : "en")}
+        testId="newsletter-compose-visual-hero"
+      >
+        <p className="m-0">{pickLang("새 화 알림을 주 1회 기본 요약 메일로 구독자에게 전해요.", "Share episode updates with subscribers via a weekly-default email.")}</p>
+        {actorId ? null : <p className="m-0">{pickLang("뉴스레터 작성과 발송 기록은 내 계정에 묶여 있어요.", "Newsletter drafts and send history are tied to your account.")}</p>}
+        <p className="m-0">{pickLang("독자가 구독한 작가 이름과 같아야 구독자 수와 발송 대상이 연결돼요.", "Use the same name readers subscribed to, so subscriber counts and recipients line up.")}</p>
+        <p className="m-0">{pickLang("구독자 수는 기본 안내 수와 이 브라우저의 구독을 합산한 표시 수치예요.", "Subscriber count includes the starter sample count plus subscriptions in this browser.")}</p>
+      </AtelierPageVisualHero>
 
       {actorId ? <>
       <TaskScreenNavigation label={t("뉴스레터 작업 선택", "Newsletter task")} activeScreen={activeScreen} defaultScreen="compose" items={[
@@ -411,12 +418,6 @@ export function NewsletterComposePage() {
         <div className="flex flex-col gap-8">
           <section hidden={activeScreen !== "settings" && !(activeScreen === "compose" && !penName)} className="rounded-2xl border border-line bg-panel/50 p-6">
             <h2 className="text-base font-semibold text-fg">{t("작가 이름", "Author name")}</h2>
-            <p className="mt-1 text-sm text-fg-2">
-              {t(
-                "독자가 구독한 작가 이름과 같아야 구독자 수와 발송 대상이 연결돼요.",
-                "Use the same name readers subscribed to, so subscriber counts and recipients line up.",
-              )}
-            </p>
             <div className="mt-4 flex flex-wrap items-end gap-3">
               <label className="flex min-w-56 flex-1 flex-col gap-1.5 text-sm text-fg-2">
                 {t("필명", "Pen name")}
@@ -442,12 +443,6 @@ export function NewsletterComposePage() {
                   `현재 구독자 ${formatCount(subscriberCount)}명`,
                   `${formatCount(subscriberCount)} subscribers`,
                 )}
-                <span className="text-xs text-fg-3 [word-break:keep-all]">
-                  {t(
-                    "(기본 안내 수와 이 브라우저의 구독을 합산한 표시 수치예요)",
-                    "(Includes starter sample count plus subscriptions in this browser)",
-                  )}
-                </span>
               </p>
             )}
           </section>
@@ -622,27 +617,6 @@ export function NewsletterComposePage() {
             <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
               <Eye size={16} className="text-accent" /> {t("메일 미리보기", "Email preview")}
             </h2>
-            <div className="mt-3 rounded-xl border border-line/70 bg-card/60 p-3">
-              <p className="mb-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-                {t("수신 메일 구성 배치", "Delivered email layout preview")}
-              </p>
-              <svg viewBox="0 0 360 92" className="h-auto w-full max-w-md text-fg-2" aria-hidden="true">
-                <rect x="4" y="4" width="352" height="84" rx="10" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.2" />
-                <g className="text-accent">
-                  <rect x="16" y="14" width="84" height="14" rx="7" fill="currentColor" fillOpacity="0.18" />
-                  <text x="58" y="24" textAnchor="middle" fill="currentColor" fontSize="8.5" fontWeight="700">
-                    {t("작가 소식지", "Author Note")}
-                  </text>
-                </g>
-                <rect x="16" y="34" width="210" height="9" rx="4.5" fill="currentColor" fillOpacity="0.52" />
-                <rect x="16" y="49" width="324" height="6" rx="3" fill="currentColor" fillOpacity="0.22" />
-                <rect x="16" y="59" width="286" height="6" rx="3" fill="currentColor" fillOpacity="0.22" />
-                <line x1="16" y1="71" x2="340" y2="71" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1" />
-                <text x="16" y="82" fill="currentColor" fontSize="8" fillOpacity="0.72">
-                  {t("하단: 발신자 안내 및 구독 해지 링크", "Footer: author info & unsubscribe link")}
-                </text>
-              </svg>
-            </div>
             <div className="mt-4 rounded-xl border border-line bg-card p-5">
               <p className="text-xs text-fg-3">
                 {t("보낸 사람", "From")}: {preview.fromName || t("(작가 이름)", "(author name)")}
