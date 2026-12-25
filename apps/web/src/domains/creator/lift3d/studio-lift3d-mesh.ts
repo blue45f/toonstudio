@@ -1,16 +1,9 @@
 /**
- * Studio Lift 3D — 마스크와 깊이장을 실제 편집 가능 메시로 굳히는 단계.
+ * Studio Lift 3D — 마스크와 깊이장을 편집 가능 메시(`StudioEditableMesh`)로 굳히는 단계.
  *
- * 두 가지 위상을 만든다.
- *
- * - `inflate`: 앞껍질 + 뒤껍질. 실루엣 테두리 정점은 **하나를 공유**해서 두 껍질이 그 선에서
- *   자동으로 봉합된다. 별도 옆벽(rim wall)을 세우지 않으므로 두께 0 인 퇴화 사각형이 생기지
- *   않고, 결과가 곧바로 닫힌 solid 가 된다.
- * - `relief`: 변위된 앞면 + 평평한 뒷판 + 두 면을 잇는 옆벽. 배경 원화처럼 뒤가 보이지 않는
- *   부조에 쓴다.
- *
- * 결과 메시는 저장소의 정식 편집 권위 포맷(`StudioEditableMesh`)이라 DCC 편집·GLB 내보내기·
- * 기존 진단 도구를 그대로 태울 수 있다.
+ * - `inflate`: 앞뒤 껍질 + 테두리 옆벽으로 닫힌 solid.
+ * - `relief`: 변위된 앞면 + 평평한 뒷판 + 옆벽으로 닫힌 부조 슬래브.
+ * - `parallax`: 깊이 밴드마다 독립된 시차 카드를 쌓은 닫힌 solid 묶음.
  */
 
 import {
@@ -42,6 +35,11 @@ import {
   clampStudioLift3dBandCount,
   studioLift3dBandBuckets,
 } from "./studio-lift3d-depth";
+import {
+  STUDIO_LIFT3D_DEPTH_GAP_WARNING_RATIO,
+  countStudioLift3dCardDepthGaps,
+  normalizeStudioLift3dPositions,
+} from "./studio-lift3d-mesh-gap-audit";
 
 import type { StudioLift3dDepthBand, StudioLift3dDepthField } from "./studio-lift3d-depth";
 import type { StudioLift3dMask } from "./studio-lift3d-mask";
@@ -93,14 +91,6 @@ export interface StudioLift3dGeometry {
   readonly layerCount: number;
   readonly mode: StudioLift3dGeometryMode;
 }
-
-/**
- * 사각형 격자를 세우고, 대각선으로만 이어진 꼬집힘(pinch)을 없앤다.
- *
- * 정점 하나를 사이에 두고 대각 방향 두 사각형만 존재하면 그 정점 주변 면이 두 개의 팬으로
- * 갈라져 non-manifold 가 된다. glTF 로는 나가지만 CSG·섭디비전·법선 계산이 전부 어긋나므로
- * 한 쪽 면을 떨어뜨려 위상을 지킨다.
- */
 
 /**
  * 사각형 네 개에 모두 둘러싸인 정점(=안쪽 정점)이 하나라도 있는지.
@@ -183,27 +173,10 @@ function pushVertex(
 }
 
 /**
- * 레이어 `layerBands` 장을 쌓을 때 코너 예산 안에 들어오는 작업 격자 한 변의 상한.
+ * 레이어 `layerBands` 장을 쌓을 때 코너 예산(`8u² + 16uB ≤ maxEdges`) 안에 들어오는 작업 격자 보정값.
  *
- * **상한이 아니라 보정값이다.** 실제 비용은 밴드 수가 아니라 밴드 경계의 **길이**로 정해지는데,
- * 그 길이는 원화를 리샘플하기 전에는 알 수 없다. 한 밴드가 여러 조각으로 흩어지면 경계는
- * 밴드 수와 무관하게 길어진다 — 측정하면 대각 줄무늬 깊이는 밴드 2 개에서도 n=204 가 한계다.
- * 예산을 실제로 지키는 것은 `countStudioLift3dPlannedQuads` 의 정확한 사전 집계이고, 이 값은
- * 흔한 입력에서 두 슬라이더의 최대값이 함께 통하도록 맞춰 둔 것뿐이다.
- *
- * 매끄러운 깊이를 기준으로 잡는다. 카드는 마스크 사각형을 **나눠 갖지 겹쳐 갖지 않으므로**
- * 앞뒤 껍질은 밴드 수와 무관하게 2u² 이고, 밴드 수에 비례하는 것은 옆벽뿐이라 4uB 안팎이다.
- * 사각형 하나가 코너 4개를 쓰니 8u² + 16uB ≤ maxEdges 를 푼다.
- *
- *   u ≤ −B + √(B² + maxEdges/8)
- *
- * B=1 이면 249 라 `maxResolution`(248) 이 그대로 남고, B=24 에서 228 이다. 측정한 실제 한계와
- * 맞는다 — 같은 조건에서 세로 그라데이션 238, 동심 고리 228. 잡음이 많은 깊이는 이 값을 넘지
- * 못하지만, 그때는 사전 집계가 `budget-exceeded` 로 두 손잡이를 함께 짚어 준다.
- *
- * 밴드 수는 지오메트리와 **같은 함수**로 조인다. 여기서만 원값을 쓰면 24 를 넘는 요청이
- * 필요 없이 해상도를 깎고, `Number.MAX_VALUE` 근처에서는 4B² 가 Infinity 로 넘쳐 식이 NaN 이
- * 되어 상한 자체가 무시된다.
+ * `u ≤ −B + √(B² + maxEdges/8)`로 계산한다(B=1 → 249, B=24 → 228). 밴드 수는 지오메트리와 같은
+ * `clampStudioLift3dBandCount`로 조이며, 실제 예산 판정은 `countStudioLift3dPlannedQuads`가 맡는다.
  */
 export function maxStudioLift3dResolutionForLayers(layerBands: number): number {
   const bands = clampStudioLift3dBandCount(layerBands);
@@ -395,87 +368,6 @@ export function partitionStudioLift3dBandFaces(
   }
   return out;
 }
-
-/**
- * 옆으로 맞닿았는데 z 에서 **두 층 이상** 떨어진 카드 경계를 센다.
- *
- * 카드는 이웃 카드와의 중점까지 뻗으므로 **순번이 이웃한** 카드끼리는 z 에서 맞닿는다. 그런데
- * 맞닿음은 순번으로 성립하고 갈라짐은 **위치**로 생긴다 — 옆으로 맞닿은 두 사각형이 0번과 5번
- * 카드에 속하면, 그 경계에서 1~4번 카드가 차지하는 z 구간은 아무도 채우지 않는다. 정면에서는
- * 멀쩡하다가 카메라를 돌리는 순간 그 자리가 틈으로 벌어진다.
- *
- * 빈 밴드가 이미 버려진 뒤의 **순번**으로 세야 한다. 밴드 번호로 세면 절벽처럼 중간 밴드가
- * 통째로 빈 원화가 전부 걸리는데, 그런 원화는 카드 두 장이 순번상 이웃이라 실제로는 맞닿는다.
- *
- * 분모는 인접 사각형 **전부**가 아니라 **카드가 갈리는 경계**(`crossings`)다. 한 카드 안쪽
- * 경계까지 세면 분모가 해상도의 제곱으로 늘고 균열 길이는 한 제곱만 늘어, 화면을 세로로 가르는
- * 균열조차 해상도를 올릴수록 비율이 내려간다 — 지오메트리는 그대로인데 경고만 조용해진다.
- * 실측으로도 그랬다: 절벽 원화의 전체 높이 균열이 전체 쌍 대비로는 해상도 64 에서 0.78%,
- * 160 에서 0.31% 로 **임계 아래로 가라앉는데**, 카드 경계 대비로는 91.0% → 96.3% 로 눕는다.
- *
- * 카드는 방출 순서(= z 순서)대로, **면을 내지 못한 밴드는 빼고** 와야 한다. 배열 순서가 곧
- * 순번이다. `partitionStudioLift3dBandFaces` 가 돌려준 존재 배열을 그대로 받는다.
- */
-export function countStudioLift3dCardDepthGaps(
-  cards: readonly Uint8Array[],
-  width: number,
-  height: number,
-): { readonly crossings: number; readonly gaps: number; readonly maxGap: number } {
-  if (width < 1 || height < 1) return { crossings: 0, gaps: 0, maxGap: 0 };
-  const owner = new Int32Array(width * height).fill(-1);
-  for (let index = 0; index < cards.length; index += 1) {
-    const present = cards[index]!;
-    for (let face = 0; face < present.length; face += 1) {
-      if (present[face] === 1) owner[face] = index;
-    }
-  }
-  let crossings = 0;
-  let gaps = 0;
-  let maxGap = 0;
-  const visit = (here: number, there: number): void => {
-    if (there < 0 || here === there) return;
-    crossings += 1;
-    const distance = Math.abs(here - there);
-    if (distance < 2) return;
-    gaps += 1;
-    if (distance > maxGap) maxGap = distance;
-  };
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const here = owner[y * width + x]!;
-      if (here < 0) continue;
-      // 오른쪽·아래만 본다. 네 방향을 다 보면 같은 경계를 두 번 센다.
-      if (x + 1 < width) visit(here, owner[y * width + x + 1]!);
-      if (y + 1 < height) visit(here, owner[(y + 1) * width + x]!);
-    }
-  }
-  return { crossings, gaps, maxGap };
-}
-
-/**
- * 틈을 경고로 올릴 최소 비율.
- *
- * 카드 경계 중 **틈으로 벌어진 경계**의 비율이다. **실제로 예산 안에 들어오는 설정**에서 쟀다 —
- * 배경 프리셋의 기본 해상도 224 는 잔결이 고운 원화에서 6층부터 예산 초과로 아예 실패하므로,
- * 그 구간 수치로 임계를 잡으면 만들어질 수 없는 설정에 맞춘 값이 된다.
- *
- * | 잔결 있는 숲 | 4층 | 6층 | 8층 | 12층 | 16층 | 24층 |
- * | --- | --- | --- | --- | --- | --- | --- |
- * | 해상도 64 | 0% | 3.1% | 15.5% | 44.3% | 60.7% | 73.5% |
- * | 해상도 96 | 0% | 0.3% | 5.4% | 28.1% | 47.4% | 65.9% |
- * | 해상도 128 | 0% | 0% | 0.1% | 15.7% | 35.0% | 57.6% |
- * | 해상도 160 | 0% | 0% | 0.0% | 4.8% | 22.2% | 49.0% |
- *
- * 매끄러운 배경은 어느 칸에서도 0% 이고, 화면을 세로로 가르는 절벽은 6층에서 91~96% 다. 즉 이
- * 값은 원화의 성질이 아니라 **층수·해상도가 원화의 깊이 잔결과 맞는지**를 잰다. 0.3% 아래는
- * 경계 몇 줄이라 눈에 띄지 않고, 몇 %대부터 카메라를 돌릴 때 실제로 갈라져 보인다. 1% 는 그
- * 사이다.
- *
- * 층수는 어느 원화에서도 듣는다(내리면 비율이 단조롭게 내려간다). 해상도는 잔결이 고운 원화의
- * 표본화 부족을 풀어 주지만 원화에 진짜 단차가 있는 절벽에서는 듣지 않으므로, 문구도 그 둘을
- * 같은 무게로 말하지 않는다.
- */
-const DEPTH_GAP_WARNING_RATIO = 0.01;
 
 interface PlannedShell {
   readonly grid: FaceGrid;
@@ -726,7 +618,7 @@ export function buildStudioLift3dGeometry(
       firstCard.width,
       firstCard.height,
     );
-    if (crossings > 0 && gaps / crossings >= DEPTH_GAP_WARNING_RATIO) {
+    if (crossings > 0 && gaps / crossings >= STUDIO_LIFT3D_DEPTH_GAP_WARNING_RATIO) {
       warnings.push(studioLift3dWarning(
         "layer-depth-gap",
         `옆으로 맞닿은 카드가 ${gaps}곳에서 최대 ${maxGap}층 떨어져 있어요. `
@@ -772,47 +664,4 @@ export function buildStudioLift3dGeometry(
     },
     warnings,
   );
-}
-
-/**
- * 모델을 요청한 키에 맞춰 균일 스케일하고, XZ 중심·바닥(y=0) 기준으로 옮긴다.
- * bg3d 씬은 지면 위에 놓인 모델을 전제하므로 여기서 접지시켜 두면 배치가 곧바로 맞는다.
- */
-export function normalizeStudioLift3dPositions(
-  positions: readonly StudioLift3dVec3[],
-  targetHeight: number,
-): {
-  readonly positions: readonly StudioLift3dVec3[];
-  readonly bounds: { readonly min: StudioLift3dVec3; readonly max: StudioLift3dVec3 };
-} {
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let minZ = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-  let maxZ = Number.NEGATIVE_INFINITY;
-  for (const position of positions) {
-    if (position.x < minX) minX = position.x;
-    if (position.y < minY) minY = position.y;
-    if (position.z < minZ) minZ = position.z;
-    if (position.x > maxX) maxX = position.x;
-    if (position.y > maxY) maxY = position.y;
-    if (position.z > maxZ) maxZ = position.z;
-  }
-  const extentY = maxY - minY;
-  const scale = extentY > 1e-9 ? targetHeight / extentY : 1;
-  const offsetX = (minX + maxX) / 2;
-  const offsetZ = (minZ + maxZ) / 2;
-  const moved = positions.map((position) => ({
-    x: (position.x - offsetX) * scale,
-    y: (position.y - minY) * scale,
-    z: (position.z - offsetZ) * scale,
-  }));
-  return {
-    positions: moved,
-    bounds: {
-      min: { x: (minX - offsetX) * scale, y: 0, z: (minZ - offsetZ) * scale },
-      max: { x: (maxX - offsetX) * scale, y: extentY * scale, z: (maxZ - offsetZ) * scale },
-    },
-  };
 }

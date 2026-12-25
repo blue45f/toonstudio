@@ -21,12 +21,14 @@ import {
 } from "./studio-lift3d-mask";
 import {
   buildStudioLift3dGeometry,
-  countStudioLift3dCardDepthGaps,
   countStudioLift3dPlannedQuads,
   partitionStudioLift3dBandFaces,
   maxStudioLift3dResolutionForLayers,
-  normalizeStudioLift3dPositions,
 } from "./studio-lift3d-mesh";
+import {
+  countStudioLift3dCardDepthGaps,
+  normalizeStudioLift3dPositions,
+} from "./studio-lift3d-mesh-gap-audit";
 import {
   discImage,
   signedVolume,
