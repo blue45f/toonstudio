@@ -56,6 +56,7 @@ export interface PlazaFloorStageProps {
   readonly onComposeInZone: (zone: PlazaZoneId) => void;
   readonly onPresenceInZone: (zone: PlazaZoneId) => void;
   readonly onExampleOn: () => void;
+  readonly onFloorCardOpen?: () => void;
   readonly streamEvents: PlazaData["streamEvents"];
   readonly liveStage?: PlazaLiveStageState;
   /** 시험 전용. */
@@ -72,7 +73,32 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   const helpId = useId();
   const { engine, snapshot, reducedMotion } = usePlazaFloorEngine(rootRef, props.startZone, props.engineOptions);
   const walkRequest = usePlazaStore((s) => s.walkRequest);
-  const { fitFor, inviteGate, onTalk, onNearbyChange, selectedSlotId, selectedPostId, liveStage } = props;
+  const { fitFor, inviteGate, onTalk, onNearbyChange, onFloorCardOpen, selectedSlotId, selectedPostId, liveStage } = props;
+  const visualMode = liveStage?.visualMode ?? "studio";
+
+  // 모바일 하단 띠 충돌 방지: 바닥 근접 카드와 작업 요청 팁 카드는 상호 배타적으로 열린다.
+  const cardOpen = snapshot.cardFor !== null;
+  const fortuneOpen = Boolean(liveStage?.fortuneOpen);
+  const prevCardOpenRef = useRef(false);
+  const prevFortuneOpenRef = useRef(false);
+  const handleCloseFortune = useEffectEvent(() => {
+    if (onFloorCardOpen) onFloorCardOpen();
+    else liveStage?.closeFortune();
+  });
+  useEffect(() => {
+    const justOpened = cardOpen && !prevCardOpenRef.current;
+    prevCardOpenRef.current = cardOpen;
+    if (justOpened && fortuneOpen) {
+      handleCloseFortune();
+    }
+  }, [cardOpen, fortuneOpen]);
+  useEffect(() => {
+    const justOpened = fortuneOpen && !prevFortuneOpenRef.current;
+    prevFortuneOpenRef.current = fortuneOpen;
+    if (justOpened && engine.getSnapshot().cardFor !== null) {
+      engine.closeCard();
+    }
+  }, [fortuneOpen, engine]);
 
   // 다중 탭 실시간 보행 좌표 브로드캐스트 리스너 연결
   useEffect(() => {
@@ -203,7 +229,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         data-testid="plaza-spatial-floor-canvas"
         data-plaza-layout={snapshot.layout ?? "none"}
         data-plaza-view={snapshot.mode}
-        data-plaza-visual={liveStage?.visualMode ?? "blueprint"}
+        data-plaza-visual={visualMode}
         role="application"
         aria-roledescription={pc("stage.role")}
         aria-label={pc("stage.aria")}
@@ -297,6 +323,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
           <PlazaInteractiveMinimap
             portrait={portrait}
             activeZone={snapshot.zoneId}
+            visualMode={visualMode}
             people={people}
             posts={posts}
             onWalkToZone={(zone) => engine.walkToZone(zone)}

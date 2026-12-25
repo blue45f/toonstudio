@@ -210,7 +210,7 @@ export function PlazaPeopleTab({
                 target={target}
                 expanded={expandedPersonId === person.id}
                 primaryId={primaryId}
-                visualMode={liveStage?.visualMode ?? "blueprint"}
+                visualMode={liveStage?.visualMode ?? "studio"}
                 bubbleText={bubbleText}
                 emoteId={emoteId}
                 onToggle={togglePerson}

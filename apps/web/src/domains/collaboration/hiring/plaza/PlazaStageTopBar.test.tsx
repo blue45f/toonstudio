@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe("PlazaStageTopBar", () => {
-  it("보기 전환·4대 배경·3단 채광을 원클릭으로 호출하고 h1~h3·주 단추 표지를 쓰지 않는다", () => {
+  it("보기 전환·6대 배경·3단 채광을 원클릭으로 호출하고 h1~h3·주 단추 표지를 쓰지 않는다", () => {
     const onMode = vi.fn();
     const onTheme = vi.fn();
     const onLighting = vi.fn();
@@ -33,8 +33,26 @@ describe("PlazaStageTopBar", () => {
     );
 
     expect(container.querySelector("h1, h2, h3, [data-plaza-primary='true']")).toBeNull();
+    const themeIds = [
+      "creator-plaza",
+      "hanok-atelier",
+      "sunset-rooftop",
+      "seoul-editorial",
+      "romance-conservatory",
+      "cyber-neon",
+    ] as const;
+    for (const id of themeIds) {
+      expect(screen.getByTestId(`plaza-topbar-theme-${id}`)).toBeTruthy();
+    }
+
     fireEvent.click(screen.getByTestId("plaza-topbar-theme-hanok-atelier"));
     expect(onTheme).toHaveBeenCalledWith("hanok-atelier");
+
+    fireEvent.click(screen.getByTestId("plaza-topbar-theme-romance-conservatory"));
+    expect(onTheme).toHaveBeenCalledWith("romance-conservatory");
+
+    fireEvent.click(screen.getByTestId("plaza-topbar-theme-cyber-neon"));
+    expect(onTheme).toHaveBeenCalledWith("cyber-neon");
 
     fireEvent.click(screen.getByTestId("plaza-topbar-lighting-golden"));
     expect(onLighting).toHaveBeenCalledWith("golden");
@@ -95,8 +113,17 @@ describe("PlazaStageTopBar", () => {
     expect(screen.queryByTestId("plaza-topbar-character-popover")).toBeNull();
 
     fireEvent.click(trigger);
-    expect(screen.getByTestId("plaza-topbar-character-popover")).toBeTruthy();
+    const popover = screen.getByTestId("plaza-topbar-character-popover");
+    expect(popover).toBeTruthy();
+    const buttons = [...popover.querySelectorAll<HTMLButtonElement>("button")];
+    expect(buttons.length).toBe(9);
+    expect(document.activeElement).toBe(buttons[0]);
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(buttons[0]);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("plaza-topbar-character-popover")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 });

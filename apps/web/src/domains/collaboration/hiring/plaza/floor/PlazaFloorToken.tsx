@@ -27,13 +27,13 @@ const LABEL_CLASS =
   "pointer-events-none absolute left-1/2 top-full mt-1 max-w-24 -translate-x-1/2 truncate whitespace-nowrap text-[12px] leading-4 text-fg [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)]";
 
 const STUDIO_LABEL_CLASS =
-  "pointer-events-none absolute left-1/2 top-full mt-0.5 max-w-28 -translate-x-1/2 truncate whitespace-nowrap rounded-full border border-line-strong bg-canvas/95 px-2 py-0.5 text-[11px] font-semibold leading-4 text-fg";
+  "pointer-events-none absolute left-1/2 top-full mt-0.5 max-w-28 -translate-x-1/2 truncate whitespace-nowrap rounded-full border border-line-strong bg-canvas px-2 py-0.5 text-[11px] font-semibold leading-4 text-fg";
 
 const BUBBLE_CLASS =
   "pointer-events-none absolute bottom-full left-1/2 z-[6] mb-1 max-w-44 -translate-x-1/2 truncate whitespace-nowrap rounded-xl border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg shadow-[var(--elevation-1)]";
 
 const SIGNBOARD_CLASS =
-  "pointer-events-none absolute bottom-full left-1/2 z-[5] mb-0.5 max-w-36 -translate-x-1/2 truncate whitespace-nowrap rounded-md border border-line-strong bg-canvas/95 px-1.5 py-0.5 text-xs font-medium text-fg-2";
+  "pointer-events-none absolute bottom-full left-1/2 z-[5] mb-0.5 max-w-36 -translate-x-1/2 truncate whitespace-nowrap rounded-md border border-line-strong bg-canvas px-1.5 py-0.5 text-xs font-medium text-fg";
 
 export interface PersonTokenProps {
   readonly person: PlazaPerson;
@@ -59,7 +59,7 @@ export const PersonToken = memo(function PersonToken({
   ariaLabel,
   showLabel,
   match,
-  visualMode = "blueprint",
+  visualMode = "studio",
   bubbleText = null,
   emoteId = null,
   onPick,
@@ -138,7 +138,7 @@ export function CrowdToken({
   x,
   y,
   count,
-  visualMode = "blueprint",
+  visualMode = "studio",
   zone = "production-ip",
   ariaLabel,
   onPick,
@@ -207,7 +207,7 @@ export function NoteToken({
   provenance,
   selected,
   linkedFormal = false,
-  visualMode = "blueprint",
+  visualMode = "studio",
   ariaLabel,
   onPick,
   noteRef,
@@ -291,7 +291,7 @@ export function MeToken({
   meRef,
   label,
   roleCode,
-  visualMode = "blueprint",
+  visualMode = "studio",
   archetypeId,
   facing = "down",
   moving = false,

@@ -17,6 +17,7 @@ import { usePlazaCopy } from "../plaza-copy";
 import { PLAZA_STORAGE_KEYS, readPlazaStorage, writePlazaStorage } from "../plaza-local-store";
 import { usePlazaStore } from "../plaza-store";
 import type {
+  ExtendedWebtoonRoleCode,
   PlazaActor,
   PlazaAvatarArchetypeId,
   PlazaEmoteId,
@@ -80,6 +81,55 @@ function readStagePrefs(): StoredStagePrefs {
   const headline = typeof rec.headline === "string" ? rec.headline.trim().slice(0, 48) : "";
   const soundEnabled = rec.soundEnabled === true;
   return { visualMode, themeId, lightingId, archetypeId, headline, soundEnabled };
+}
+
+let liveStagePrefsCache: StoredStagePrefs | null = null;
+let lastSelfPublishedAppearanceKey: string | null = null;
+let pendingSelfAppearance: {
+  readonly archetypeId: PlazaAvatarArchetypeId | null;
+  readonly headline: string;
+} | null = null;
+
+/** 상태 시트 저장 중 단일 upsert에 반영할 캐릭터·간판 임시 값을 올리거나 비운다. */
+export function stagePendingSelfAppearance(
+  archetypeId: PlazaAvatarArchetypeId | null | undefined,
+  headline: string | undefined,
+): void {
+  if (headline === undefined) {
+    pendingSelfAppearance = null;
+    return;
+  }
+  pendingSelfAppearance = { archetypeId: archetypeId ?? null, headline };
+}
+
+/** 현재 저장된 내 캐릭터·머리 위 간판을 돌려준다(`setSelf` 단일 요청 병합용). */
+export function readStageAppearance(roleCode: ExtendedWebtoonRoleCode | null): {
+  readonly avatarArchetype: PlazaAvatarArchetypeId;
+  readonly headline: string;
+} {
+  const prefs = liveStagePrefsCache ?? readStagePrefs();
+  if (pendingSelfAppearance) {
+    return {
+      avatarArchetype: resolveArchetypeForRole(
+        roleCode,
+        pendingSelfAppearance.archetypeId ?? prefs.archetypeId ?? undefined,
+      ),
+      headline: pendingSelfAppearance.headline,
+    };
+  }
+  return {
+    avatarArchetype: resolveArchetypeForRole(roleCode, prefs.archetypeId ?? undefined),
+    headline: prefs.headline,
+  };
+}
+
+/** `PlazaSelfPresence`가 방금 올린 캐릭터·간판을 기록해 이중 쓰기를 막는다. */
+export function recordSelfPublishedAppearance(
+  userId: string,
+  avatarArchetype: PlazaAvatarArchetypeId,
+  headline: string,
+): void {
+  lastSelfPublishedAppearanceKey = `${userId}|${avatarArchetype}|${headline}`;
 }
 
 let lastChimeAtMs = 0;
@@ -158,6 +208,7 @@ export interface PlazaLiveStageState {
   readonly themeId: PlazaStageThemeId;
   readonly lightingId: PlazaLightingId;
   readonly archetypeId: PlazaAvatarArchetypeId;
+  readonly explicitArchetypeId: PlazaAvatarArchetypeId | null;
   readonly headline: string;
   readonly soundEnabled: boolean;
   /** 예전 분수대 꾸밈 시간. 이제 늘 0이다(셸의 aura 값이 따라 꺼진다). */
@@ -207,7 +258,13 @@ function readyToPublish(actor: PlazaActor, self: PlazaSelf, liveness: PlazaLiven
 export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveStageState {
   const { actor, self, liveness, activeZone, streamEvents, onDraftToTalk, onShareFortuneToChat } = options;
   const { pc } = usePlazaCopy();
-  const [prefs, setPrefs] = useState<StoredStagePrefs>(readStagePrefs);
+  const [prefs, setPrefs] = useState<StoredStagePrefs>(() => {
+    const initial = readStagePrefs();
+    liveStagePrefsCache = initial;
+    return initial;
+  });
+  const prefsRef = useRef<StoredStagePrefs>(prefs);
+  const [appearanceDirty, setAppearanceDirty] = useState(0);
   const [latestTicker, setLatestTicker] = useState<PlazaStageTickerItem | null>(null);
   const [speechMap, setSpeechMap] = useState<ReadonlyMap<string, SpeechBubbleEntry>>(() => new Map());
   const [emoteMap, setEmoteMap] = useState<ReadonlyMap<string, EmoteBurstEntry>>(() => new Map());
@@ -229,8 +286,11 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
 
   useEffect(() => {
     mountedRef.current = true;
+    liveStagePrefsCache = prefsRef.current;
     return () => {
       mountedRef.current = false;
+      liveStagePrefsCache = null;
+      lastSelfPublishedAppearanceKey = null;
       resetPlazaStageStore();
     };
   }, []);
@@ -240,11 +300,11 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
   }, [actor.userId]);
 
   const updatePrefs = useCallback((patch: Partial<StoredStagePrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      writePlazaStorage("local", PLAZA_STORAGE_KEYS.stagePrefs, next);
-      return next;
-    });
+    const next = { ...prefsRef.current, ...patch };
+    prefsRef.current = next;
+    liveStagePrefsCache = next;
+    writePlazaStorage("local", PLAZA_STORAGE_KEYS.stagePrefs, next);
+    setPrefs(next);
   }, []);
 
   const recordBubble = useCallback((keys: readonly string[], senderName: string, text: string) => {
@@ -326,9 +386,17 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
   useEffect(() => {
     if (!readyToPublish(actor, self, liveness) || !actor.userId || !self.roleCode || !self.availability || !self.cutRateKrw) return;
     const customized = prefs.headline !== "" || prefs.archetypeId !== null;
-    if (publishedRef.current === null && !customized && appearanceRetry === 0) return;
-    const key = `${actor.userId}|${resolvedArchetype}|${prefs.headline}|${appearanceRetry}`;
+    if (publishedRef.current === null && !customized && appearanceDirty === 0 && appearanceRetry === 0) return;
+    const baseKey = `${actor.userId}|${resolvedArchetype}|${prefs.headline}`;
+    const key = `${baseKey}|${appearanceRetry}`;
     if (publishedRef.current === key) return;
+    if (appearanceRetry === 0 && lastSelfPublishedAppearanceKey === baseKey) {
+      lastSelfPublishedAppearanceKey = null;
+      publishedRef.current = key;
+      usePlazaStageStore.getState().clearNotice("appearance");
+      return;
+    }
+    lastSelfPublishedAppearanceKey = null;
     publishedRef.current = key;
     studioEcosystemClient
       .upsertPlazaPresence({
@@ -350,7 +418,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
           usePlazaStageStore.getState().showNotice({ kind: "appearance", text: pc("hud.appearanceFailed") });
         },
       );
-  }, [actor, self, liveness, prefs.headline, prefs.archetypeId, resolvedArchetype, selfDisplayName, appearanceRetry, pc]);
+  }, [actor, self, liveness, prefs.headline, prefs.archetypeId, resolvedArchetype, selfDisplayName, appearanceDirty, appearanceRetry, pc]);
 
   const triggerEmote = useCallback(
     (emoteId: PlazaEmoteId) => {
@@ -424,6 +492,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     themeId: prefs.themeId,
     lightingId: prefs.lightingId,
     archetypeId: resolvedArchetype,
+    explicitArchetypeId: prefs.archetypeId,
     headline: prefs.headline,
     soundEnabled: prefs.soundEnabled,
     fountainBuffSecLeft: 0,
@@ -437,9 +506,15 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     setVisualMode: (visualMode) => updatePrefs({ visualMode }),
     setThemeId: (themeId) => updatePrefs({ themeId }),
     setLightingId: (lightingId) => updatePrefs({ lightingId }),
-    setArchetypeId: (archetypeId) => updatePrefs({ archetypeId }),
-    setHeadline: (headline) => updatePrefs({ headline: headline.trim().slice(0, 48) }),
-    toggleSound: () => updatePrefs({ soundEnabled: !prefs.soundEnabled }),
+    setArchetypeId: (archetypeId) => {
+      updatePrefs({ archetypeId });
+      setAppearanceDirty((n) => n + 1);
+    },
+    setHeadline: (headline) => {
+      updatePrefs({ headline: headline.trim().slice(0, 48) });
+      setAppearanceDirty((n) => n + 1);
+    },
+    toggleSound: () => updatePrefs({ soundEnabled: !prefsRef.current.soundEnabled }),
     triggerEmote,
     draftShout,
     sendQuickBubble: draftShout,

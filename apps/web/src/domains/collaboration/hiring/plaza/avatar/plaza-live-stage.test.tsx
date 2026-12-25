@@ -109,12 +109,18 @@ describe("무대 조작은 팝오버 두 개로 모인다", () => {
     expect(screen.queryByRole("dialog", { name: "무대 설정" })).toBeNull();
   });
 
-  it("Escape는 팝오버를 닫고 여는 단추로 초점을 돌린다", () => {
+  it("Escape는 팝오버를 닫고 여는 단추로 초점을 돌리며 Tab/Shift+Tab은 팝오버 내부를 순환한다", () => {
     render(<LiveStageProbe />);
     const trigger = screen.getByRole("button", { name: "반응" });
     fireEvent.click(trigger);
     const panel = screen.getByRole("dialog", { name: "반응" });
-    expect(panel.contains(document.activeElement)).toBe(true);
+    const focusables = [...panel.querySelectorAll<HTMLElement>("button:not([disabled]), select:not([disabled]), input:not([disabled])")];
+    expect(focusables.length).toBeGreaterThan(2);
+    expect(document.activeElement).toBe(focusables[0]);
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(focusables[focusables.length - 1]);
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(focusables[0]);
     fireEvent.keyDown(document.activeElement ?? panel, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "반응" })).toBeNull();
     expect(document.activeElement).toBe(trigger);
@@ -287,11 +293,77 @@ describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)
     expect(screen.getByTestId("probe-lighting").textContent).toBe("golden");
   });
 
-  it("전신 아바타는 img 태그 없이 CSS 스프라이트(idle/work)와 L9 고리를 함께 렌더링한다", () => {
-    const { container } = render(<PlazaAvatarFigure archetypeId="colorist" pose="work" availability="now" />);
+  it("전신 아바타는 img 태그 없이 CSS 스프라이트(idle/work/북쪽 보행 뒷모습)와 L9 고리를 함께 렌더링하고 recent 투명도는 캐릭터 층에만 적용한다", () => {
+    const { container, rerender } = render(<PlazaAvatarFigure archetypeId="colorist" pose="work" availability="now" />);
     expect(container.querySelector("img")).toBeNull();
     const sprite = container.querySelector("[data-plaza-cast-sprite='colorist']") as HTMLElement | null;
     expect(sprite?.getAttribute("data-plaza-cast-pose")).toBe("work");
     expect(sprite?.style.backgroundImage).toContain("colorist-work.webp");
+
+    rerender(<PlazaAvatarFigure archetypeId="colorist" facing="up" moving availability="now" freshness="recent" />);
+    expect(container.querySelector("img")).toBeNull();
+    const outer = container.querySelector("[data-plaza-avatar-figure='colorist']") as HTMLElement;
+    expect(outer.style.opacity).toBe("");
+    const northSprite = container.querySelector("[data-plaza-cast-sprite='colorist']") as HTMLElement;
+    expect(northSprite.getAttribute("data-plaza-cast-pose")).toBe("walk-up");
+    expect(northSprite.style.backgroundImage).toContain("creator-walk-up.webp");
+    expect(northSprite.style.opacity).toBe("0.7");
+  });
+
+  it("가상 세계 층은 cyber-neon·romance-conservatory 고유 원화와 밤 작업등·불투명 배지를 img 없이 렌더링한다", () => {
+    const { container, rerender } = render(
+      <PlazaVirtualWorldLayer
+        world={floorWorld("landscape")}
+        scale={0.73}
+        activeZone="character-art"
+        visualMode="studio"
+        themeId="cyber-neon"
+        lightingId="night"
+        seats={[{ id: "p1", x: 240, y: 200, zone: "character-art" }]}
+        peers={[{ tabId: "tab-b", x: 300, y: 300, facing: "down", updatedAtMs: Date.now() }]}
+        onInteractLandmark={vi.fn()}
+      />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    const backdrop = container.querySelector("[data-plaza-studio-backdrop='cyber-neon'] > div") as HTMLElement;
+    expect(backdrop.style.backgroundImage).toContain("space-skyport-atrium.webp");
+    expect(container.querySelector("[data-plaza-lighting-overlay='night']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-desk-lamp='p1']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-seat-desk='p1']")?.getAttribute("data-plaza-desk-style")).toBe("studio");
+    const otherTabPill = container.querySelector("[data-plaza-other-tab='tab-b'] span:last-child") as HTMLElement;
+    expect(otherTabPill.className).toContain("bg-canvas");
+    expect(otherTabPill.className).toContain("border-line-strong");
+
+    rerender(
+      <PlazaVirtualWorldLayer
+        world={floorWorld("landscape")}
+        scale={0.73}
+        activeZone="character-art"
+        visualMode="studio"
+        themeId="romance-conservatory"
+        lightingId="golden"
+        seats={[{ id: "p1", x: 240, y: 200, zone: "character-art" }]}
+        peers={[]}
+        onInteractLandmark={vi.fn()}
+      />,
+    );
+    const conservatoryBackdrop = container.querySelector("[data-plaza-studio-backdrop='romance-conservatory'] > div") as HTMLElement;
+    expect(conservatoryBackdrop.style.backgroundImage).toContain("romance-palace-conservatory.webp");
+  });
+
+  it("요청 팁 카드에서 [대화 입력창에 넣기]를 누르면 #plaza-talk-draft로 초점을 이동한다", () => {
+    const onDraft = vi.fn();
+    render(
+      <div>
+        <input id="plaza-talk-draft" type="text" aria-label="대화 초안" />
+        <LiveStageProbe onDraft={onDraft} />
+      </div>,
+    );
+    const opener = screen.getByText("capsule");
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole("button", { name: "대화 입력창에 넣기" }));
+    expect(onDraft).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(document.getElementById("plaza-talk-draft"));
   });
 });

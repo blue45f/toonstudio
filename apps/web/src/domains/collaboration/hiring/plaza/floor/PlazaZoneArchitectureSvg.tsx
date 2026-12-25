@@ -7,7 +7,7 @@
 import { memo, useId } from "react";
 
 import { PLAZA_ZONE_PIGMENT } from "../plaza-guild-icons";
-import type { PlazaLightingId, PlazaZoneId } from "../plaza-types";
+import type { PlazaLightingId, PlazaVisualMode, PlazaZoneId } from "../plaza-types";
 
 import { PlazaZoneInteriorArtSvg } from "./PlazaZoneInteriorArtSvg";
 import { FLOOR_GUTTER, FLOOR_OUTER, defaultStart } from "./plaza-floor-world";
@@ -24,6 +24,7 @@ export interface PlazaZoneArchitectureSvgProps {
   readonly world: FloorWorld;
   readonly scale: number;
   readonly activeZone: PlazaZoneId | null;
+  readonly visualMode?: PlazaVisualMode;
   readonly lightingId: PlazaLightingId;
   readonly seats?: readonly PlazaArchitectureSeatPoint[];
 }
@@ -32,10 +33,54 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
   world,
   scale,
   activeZone,
+  visualMode = "studio",
   lightingId,
   seats = [],
 }: PlazaZoneArchitectureSvgProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const isBlueprint = visualMode === "blueprint";
+
+  if (isBlueprint) {
+    if (seats.length === 0) return null;
+    return (
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        data-plaza-architecture="blueprint"
+        className="pointer-events-none absolute left-0 top-0"
+        width={world.width * scale}
+        height={world.height * scale}
+        viewBox={`0 0 ${world.width} ${world.height}`}
+      >
+        {seats.map((seat) => {
+          const pigment = PLAZA_ZONE_PIGMENT[seat.zone];
+          return (
+            <g key={`cad-desk-${seat.id}`} data-plaza-seat-desk={seat.id} data-plaza-desk-style="blueprint" opacity={0.92}>
+              <rect
+                x={seat.x - 24}
+                y={seat.y + 18}
+                width={48}
+                height={14}
+                rx={3}
+                strokeWidth={1.1}
+                style={{ fill: "var(--color-canvas)", stroke: "var(--color-line-strong)" }}
+              />
+              <rect
+                x={seat.x - 12}
+                y={seat.y + 21}
+                width={24}
+                height={8}
+                rx={1.5}
+                strokeWidth={0.85}
+                style={{ fill: "none", stroke: pigment, opacity: 0.75 }}
+              />
+            </g>
+          );
+        })}
+      </svg>
+    );
+  }
+
   const center = defaultStart(world);
   const beamColor =
     lightingId === "golden"
@@ -43,8 +88,10 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
       : lightingId === "night"
         ? "var(--color-cool)"
         : "var(--color-card)";
-  const beamOpacity = lightingId === "golden" ? 0.28 : lightingId === "night" ? 0.14 : 0.3;
+  const beamOpacity = lightingId === "golden" ? 0.3 : lightingId === "night" ? 0.14 : 0.28;
   const lampGradId = `${uid}-lamp`;
+  const goldenKeyId = `${uid}-golden-key`;
+  const nightVeilId = `${uid}-night-veil`;
 
   return (
     <svg
@@ -63,9 +110,19 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
           <stop offset="100%" stopColor={beamColor} stopOpacity={0} />
         </linearGradient>
         <radialGradient id={lampGradId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="var(--color-warn)" stopOpacity={lightingId === "night" ? 0.34 : 0.18} />
+          <stop offset="0%" stopColor="var(--color-warn)" stopOpacity={lightingId === "night" ? 0.44 : 0.24} />
+          <stop offset="48%" stopColor="var(--color-accent)" stopOpacity={lightingId === "night" ? 0.16 : 0.08} />
           <stop offset="100%" stopColor="var(--color-warn)" stopOpacity={0} />
         </radialGradient>
+        <linearGradient id={goldenKeyId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="var(--color-warn)" stopOpacity={0.22} />
+          <stop offset="52%" stopColor="var(--color-accent)" stopOpacity={0.1} />
+          <stop offset="100%" stopColor="var(--color-warn)" stopOpacity={0.02} />
+        </linearGradient>
+        <linearGradient id={nightVeilId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--color-cool)" stopOpacity={0.22} />
+          <stop offset="100%" stopColor="var(--color-scrim)" stopOpacity={0.28} />
+        </linearGradient>
         <radialGradient id={`${uid}-courtyard`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.18} />
           <stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0} />
@@ -175,49 +232,61 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
         />
       </g>
 
-      {/* 착석한 크리에이터 아래 개인 드로잉 워크스테이션 */}
+      {/* 착석한 크리에이터 뒤쪽 부드러운 드로잉 워크스테이션(발밑 L9 고리 구역과 비충돌) */}
       {seats.map((seat) => {
         const pigment = PLAZA_ZONE_PIGMENT[seat.zone];
         return (
-          <g key={`desk-${seat.id}`} data-plaza-seat-desk={seat.id} opacity={0.92}>
+          <g key={`desk-${seat.id}`} data-plaza-seat-desk={seat.id} data-plaza-desk-style="studio" opacity={0.36}>
             <rect
-              x={seat.x - 25}
-              y={seat.y + 11}
-              width={50}
-              height={17}
-              rx={5}
-              strokeWidth={1.05}
+              x={seat.x - 22}
+              y={seat.y - 26}
+              width={44}
+              height={13}
+              rx={4}
+              strokeWidth={0.9}
               style={{ fill: "var(--color-card)", stroke: "var(--color-line-strong)" }}
             />
             <rect
-              x={seat.x - 13}
-              y={seat.y + 14}
-              width={26}
-              height={10}
-              rx={2.5}
-              style={{ fill: pigment, opacity: 0.38 }}
+              x={seat.x - 11}
+              y={seat.y - 23}
+              width={22}
+              height={7}
+              rx={2}
+              style={{ fill: pigment, opacity: 0.45 }}
             />
           </g>
         );
       })}
 
-      {/* 채광 분위기 전체 틴트 */}
+      {/* 채광 분위기 전체 틴트(노을 앰버 키라이트 / 밤 딥 인디고 베일 + 정적 작업등 온광) */}
       {lightingId === "golden" ? (
         <rect
           x={0}
           y={0}
           width={world.width}
           height={world.height}
-          style={{ fill: "var(--color-warn)", opacity: 0.11 }}
+          fill={`url(#${goldenKeyId})`}
         />
       ) : lightingId === "night" ? (
-        <rect
-          x={0}
-          y={0}
-          width={world.width}
-          height={world.height}
-          style={{ fill: "var(--color-fg)", opacity: 0.08 }}
-        />
+        <g data-plaza-night-veil="true">
+          <rect
+            x={0}
+            y={0}
+            width={world.width}
+            height={world.height}
+            fill={`url(#${nightVeilId})`}
+          />
+          {seats.map((seat) => (
+            <circle
+              key={`lamp-${seat.id}`}
+              data-plaza-desk-lamp={seat.id}
+              cx={seat.x}
+              cy={seat.y - 18}
+              r={46}
+              fill={`url(#${lampGradId})`}
+            />
+          ))}
+        </g>
       ) : null}
     </svg>
   );
