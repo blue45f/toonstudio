@@ -189,19 +189,20 @@ export function MotionWebtoonFlowMusicPanel({
   };
 
   return (
-    <details
+    <section
       data-testid="motion-flow-music-panel"
       data-execution-mode={scorePlan.executionMode}
       data-account-verified={String(scorePlan.accountVerified)}
-      className="group mx-auto mt-4 max-w-[80rem] rounded-2xl border border-line bg-card px-4 py-1 [word-break:keep-all]"
+      aria-label={t("Flow Music 씬 스코어 · 커스텀 BGM", "Flow Music Score & Custom BGM")}
+      className="mx-auto mt-4 max-w-[80rem] rounded-2xl border border-line bg-card px-4 py-1 [word-break:keep-all]"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 py-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 text-sm font-bold text-fg">
         <span className="inline-flex items-center gap-2">
           <Music size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <span>{t("Flow Music 씬 스코어 · 커스텀 BGM", "Flow Music Score & Custom BGM")}</span>
           <AudioSpectrumMeter mode="ost" size="compact" bars={5} bpm={Math.round((scorePlan.bpmRange.min + scorePlan.bpmRange.max) / 2)} active={Boolean(customBgmAudio)} />
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">{t("Flow 음악 큐", "Flow Music Cue")}</span>
           <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
             {customBgmAudio
@@ -210,9 +211,8 @@ export function MotionWebtoonFlowMusicPanel({
                 ? `${ko ? appliedCue.labelKo : appliedCue.labelEn} · ${appliedCue.lufsTarget} LUFS`
                 : `${scorePlan.bpmRange.label} · ${scorePlan.totalDurationSec.toFixed(1)}s`}
           </span>
-          <ChevronDown size={15} className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </span>
-      </summary>
+      </div>
 
       <div className="grid min-w-0 gap-3 border-t border-line py-3.5 text-xs">
         <span
@@ -222,7 +222,7 @@ export function MotionWebtoonFlowMusicPanel({
           style={{ backgroundImage: "url('/brand/atelier-editorial/ai-mode-flow-music-cue.webp')" }}
         />
 
-        <div className="flex h-7 w-full overflow-hidden rounded-xl border border-line bg-panel text-[11px] font-semibold tabular-nums" aria-hidden="true">
+        <div className="flex h-7 w-full overflow-hidden rounded-xl border border-line bg-panel text-xs font-semibold tabular-nums" aria-hidden="true">
           {scorePlan.arcSegments.map((seg, idx) => {
             const pct = Math.max(12, Math.round((Math.max(0.5, seg.endSec - seg.startSec) / Math.max(1, scorePlan.totalDurationSec)) * 100));
             const tones = ["bg-accent/15 text-accent", "bg-raised text-fg", "bg-accent text-on-accent", "bg-canvas text-fg-2"] as const;
@@ -260,7 +260,7 @@ export function MotionWebtoonFlowMusicPanel({
                 <button key={cat.id} type="button" data-testid={`motion-flow-cat-${cat.id}`} aria-pressed={active} onClick={() => setActiveCategory(cat.id)} className={`${active ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS} gap-1.5`}>
                   {renderCategoryIcon(cat.id)}
                   <span>{t(cat.titleKo, cat.titleEn)}</span>{" "}
-                  <span className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${active ? "bg-accent text-on-accent" : "bg-card text-fg-2"}`}>{cat.tracks.length}</span>
+                  <span className={`rounded-full px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums ${active ? "bg-accent text-on-accent" : "bg-card text-fg-2"}`}>{cat.tracks.length}</span>
                 </button>
               );
             })}
@@ -269,7 +269,7 @@ export function MotionWebtoonFlowMusicPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
               <label htmlFor={`${baseId}-cue-select`} className="font-bold text-fg">{t(activeSpec.titleKo, activeSpec.titleEn)}</label>
-              <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2">
+              <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2">
                 {ko ? selectedCue.genreKo : selectedCue.genreEn} · {formatTempoLabel(selectedCue.bpm)} · {selectedCue.lufsTarget} LUFS
               </span>
             </div>
@@ -296,7 +296,7 @@ export function MotionWebtoonFlowMusicPanel({
                 <button key={cue.id} type="button" data-testid={`motion-flow-music-cue-chip-${cue.id}`} aria-pressed={active} onClick={() => handleSelectTrack(cue.id)} className={`${active ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS} gap-1.5`}>
                   {stingerKind === "stinger" ? <Zap size={12} className="shrink-0" aria-hidden="true" /> : stingerKind === "ambience" ? <Waves size={12} className="shrink-0" aria-hidden="true" /> : null}
                   <span>{ko ? cue.labelKo : cue.labelEn}</span>
-                  {vocalLang ? <span className="rounded-full bg-card px-1.5 py-0.5 font-mono text-[11px] font-bold text-fg-2">{vocalLang}</span> : null}
+                  {vocalLang ? <span className="rounded-full bg-card px-1.5 py-0.5 font-mono text-xs font-bold text-fg-2">{vocalLang}</span> : null}
                 </button>
               );
             })}
@@ -343,7 +343,7 @@ export function MotionWebtoonFlowMusicPanel({
               <audio key={`${activeCategory}:${selectedCue.id}`} data-testid="motion-flow-music-preview-audio" controls preload="none" src={selectedCue.src} aria-label={t(`${selectedCue.labelKo} 미리듣기`, `Preview ${selectedCue.labelEn}`)} className="h-11 w-full max-w-md">
                 <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={ko ? "ko" : "en"} label={t("자막", "Captions")} />
               </audio>
-              <span className="text-[11px] text-fg-2 [word-break:keep-all] tabular-nums">
+              <span className="text-xs text-fg-2 [word-break:keep-all] tabular-nums">
                 {ko ? selectedCue.instrumentsKo : selectedCue.instrumentsEn} · {selectedCue.durationSec}s
               </span>
             </div>
@@ -355,7 +355,7 @@ export function MotionWebtoonFlowMusicPanel({
                 <Check size={14} className="shrink-0 text-accent" aria-hidden="true" />
                 <span>{t("적용된 장면 BGM", "Active Scene BGM")}</span>
                 <strong className="text-accent">{ko ? appliedCue.labelKo : appliedCue.labelEn}</strong>
-                <span className="font-mono text-[11px] text-fg-2">{formatTempoLabel(appliedCue.bpm)} · {appliedCue.lufsTarget} LUFS</span>
+                <span className="font-mono text-xs text-fg-2">{formatTempoLabel(appliedCue.bpm)} · {appliedCue.lufsTarget} LUFS</span>
               </span>
               <button type="button" data-testid="motion-flow-music-clear-cue-btn" onClick={() => { setAppliedCue(null); setStatusMessage(t("적용된 장면 BGM 큐를 해제했어요.", "Cleared active scene BGM cue.")); }} className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-card hover:text-fg ${MOTION_CLASS}`}>
                 <X size={13} aria-hidden="true" />
@@ -369,12 +369,12 @@ export function MotionWebtoonFlowMusicPanel({
           <div data-testid="motion-flow-music-receipt" className="grid gap-2.5 rounded-xl border border-line bg-panel/60 p-3 tabular-nums">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="text-fg">{customBgmAudio.receipt.fileName}</strong>
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
                 <ShieldAlert size={12} aria-hidden="true" />
                 {t("Rights BOM · 상업 권리 확인 필요", "Rights BOM · Commercial check required")}
               </span>
             </div>
-            <dl className="m-0 grid gap-1.5 text-[11px] text-fg-2 sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="m-0 grid gap-1.5 text-xs text-fg-2 sm:grid-cols-2 lg:grid-cols-4">
               <div><dt className="inline font-semibold text-fg">{t("출처: ", "Provider: ")}</dt><dd className="inline m-0 font-mono">{customBgmAudio.receipt.provider} / {customBgmAudio.receipt.model}</dd></div>
               <div><dt className="inline font-semibold text-fg">{t("규격: ", "Specs: ")}</dt><dd className="inline m-0 font-mono">{customBgmAudio.durationSec.toFixed(1)}s · {customBgmAudio.sampleRate}Hz · {customBgmAudio.receipt.channels}ch · {formatBytes(customBgmAudio.receipt.byteLength)}</dd></div>
               <div className="sm:col-span-2"><dt className="inline font-semibold text-fg">SHA-256: </dt><dd className="inline m-0 font-mono">{customBgmAudio.receipt.sha256Hex.slice(0, 24)}…</dd></div>
@@ -387,13 +387,13 @@ export function MotionWebtoonFlowMusicPanel({
         ) : null}
 
         <details data-testid="motion-flow-vertical-hooks-disclosure" className="group/hooks min-w-0 max-w-full rounded-xl border border-line bg-panel/60">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-fg [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <span className="inline-flex items-center gap-1.5">
               <Film size={14} className="shrink-0 text-accent" aria-hidden="true" />
               <span>{t("9:16 세로 숏폼 훅 미리보기", "9:16 Vertical Shorts Hook Preview")}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="rounded-full bg-card px-2 py-0.5 font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+              <span className="rounded-full bg-card px-2 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
                 {t(`${FLOW_SOCIAL_HOOKS_10.length}편`, `${FLOW_SOCIAL_HOOKS_10.length} reels`)}
               </span>
               <ChevronDown size={14} className="shrink-0 text-fg-3 transition-transform group-open/hooks:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -423,7 +423,7 @@ export function MotionWebtoonFlowMusicPanel({
                       ) : posterFailed ? (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-raised px-2 text-center text-fg-2">
                           <Film size={18} aria-hidden="true" className="text-accent" />
-                          <span className="text-[11px] font-semibold tabular-nums">{`9:16 · ${hook.durationSec}s`}</span>
+                          <span className="text-xs font-semibold tabular-nums">{`9:16 · ${hook.durationSec}s`}</span>
                         </div>
                       ) : (
                         <img src={hook.poster} alt={t(`${hook.titleKo} 9:16 포스터`, `${hook.titleEn} 9:16 poster`)} width={480} height={854} loading="lazy" decoding="async" onError={() => setFailedHookPosters((prev) => (prev[hook.id] ? prev : { ...prev, [hook.id]: true }))} className="block h-full w-full object-cover" />
@@ -431,7 +431,7 @@ export function MotionWebtoonFlowMusicPanel({
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-1 px-0.5">
                       <strong className="min-w-0 truncate text-xs font-bold text-fg" title={title}>{title}</strong>
-                      <span className="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] font-bold text-accent tabular-nums">{`${hook.durationSec}s`}</span>
+                      <span className="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-accent tabular-nums">{`${hook.durationSec}s`}</span>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -458,7 +458,7 @@ export function MotionWebtoonFlowMusicPanel({
         </details>
 
         <details data-testid="motion-flow-music-details" className="group/spec rounded-xl border border-line bg-panel/60">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-fg [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <span>{t("프롬프트 원문 · 4구간 무드 · FFmpeg · 오디오 규격", "Raw Prompt · Mood Arc · FFmpeg · Audio Specs")}</span>
             <ChevronDown size={14} className="shrink-0 text-fg-3 transition-transform group-open/spec:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
           </summary>
@@ -467,11 +467,11 @@ export function MotionWebtoonFlowMusicPanel({
               {scorePlan.arcSegments.map((seg) => (
                 <div key={seg.stage} className="rounded-xl border border-line bg-card p-2 tabular-nums">
                   <strong className="block text-fg">{t(seg.labelKo, seg.labelEn)} · {seg.startSec.toFixed(1)}–{seg.endSec.toFixed(1)}s</strong>
-                  <span className="mt-0.5 block font-mono text-[11px] text-fg-2">{seg.mood}</span>
+                  <span className="mt-0.5 block font-mono text-xs text-fg-2">{seg.mood}</span>
                 </div>
               ))}
             </div>
-            <pre data-testid="motion-flow-music-prompt-preview" className="m-0 overflow-x-auto rounded-xl border border-line bg-card p-3 font-mono text-[11px] leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+            <pre data-testid="motion-flow-music-prompt-preview" className="m-0 overflow-x-auto overscroll-contain rounded-xl border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
               <code>{scorePlan.promptEn}</code>
             </pre>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -479,7 +479,7 @@ export function MotionWebtoonFlowMusicPanel({
                 {copiedKey === "ffmpeg" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
                 <span>{t("-14 LUFS FFmpeg 복사", "Copy -14 LUFS FFmpeg")}</span>
               </button>
-              <span className="text-[11px] text-fg-2 tabular-nums">
+              <span className="text-xs text-fg-2 tabular-nums">
                 {t("MP3·WAV·OGG·M4A (20MB / 300초 · 세션 메모리 전용)", "MP3/WAV/OGG/M4A (<= 20 MB / 300s · session memory only)")}
               </span>
             </div>
@@ -489,6 +489,6 @@ export function MotionWebtoonFlowMusicPanel({
         {errorMessage ? <p role="alert" data-testid="motion-flow-music-error" className="m-0 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 font-semibold text-danger">{errorMessage}</p> : null}
         {statusMessage ? <p role="status" aria-live="polite" data-testid="motion-flow-music-status" className="m-0 rounded-xl border border-line bg-panel px-3 py-2 font-semibold text-accent">{statusMessage}</p> : null}
       </div>
-    </details>
+    </section>
   );
 }

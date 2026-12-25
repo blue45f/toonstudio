@@ -64,7 +64,7 @@ export function StudioVrmRigAssistPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="mb-3 rounded-lg border border-line/60 bg-panel/35 p-2.5"
+      className="mb-3 rounded-lg border border-line/60 bg-panel/35 p-2.5 [word-break:keep-all]"
     >
       <h3 id={headingId} className="text-xs font-bold text-fg">
         {t("studio.vrmRigAssist.title")}
@@ -77,7 +77,7 @@ export function StudioVrmRigAssistPanel({
         {t("studio.vrmRigAssist.profile")}
         <select
           aria-label={t("studio.vrmRigAssist.profile")}
-          className="mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 pointer-coarse:min-h-11"
+          className="mt-1 min-h-11 w-full rounded-md border border-line bg-card px-2.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
           disabled={disabled}
           value={jointProfile}
           onChange={(event) => {
@@ -91,8 +91,8 @@ export function StudioVrmRigAssistPanel({
         </select>
       </label>
 
-      <div className="mt-2.5 grid gap-2">
-        <label className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 pointer-coarse:min-h-11">
+      <div className="mt-2.5 grid gap-1.5">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
           <span>
             {t("studio.vrmRigAssist.wholeBody")}
             <span className="ml-1 font-normal text-fg-3">{t("studio.vrmRigAssist.wholeBodyHint")}</span>
@@ -102,11 +102,11 @@ export function StudioVrmRigAssistPanel({
             aria-label={t("studio.vrmRigAssist.wholeBody")}
             checked={fullBodyIk}
             disabled={disabled}
-            className="size-3.5 accent-accent"
+            className="size-4 shrink-0 accent-accent"
             onChange={(event) => onFullBodyIkChange(event.target.checked)}
           />
         </label>
-        <label className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 pointer-coarse:min-h-11">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
           <span>
             {t("studio.vrmRigAssist.plantFeet")}
             <span className="ml-1 font-normal text-fg-3">{t("studio.vrmRigAssist.plantFeetHint")}</span>
@@ -116,7 +116,7 @@ export function StudioVrmRigAssistPanel({
             aria-label={t("studio.vrmRigAssist.plantFeetLabel")}
             checked={footPlant}
             disabled={disabled}
-            className="size-3.5 accent-accent"
+            className="size-4 shrink-0 accent-accent"
             onChange={(event) => onFootPlantChange(event.target.checked)}
           />
         </label>
@@ -125,7 +125,7 @@ export function StudioVrmRigAssistPanel({
       <label className="mt-2.5 block text-xs font-semibold text-fg-2">
         <span className="flex items-center justify-between gap-2">
           <span>{t("studio.vrmRigAssist.floor")}</span>
-          <output className="numeral text-fg-3">{floorHeight.toFixed(2)}m</output>
+          <output className="numeral tabular-nums text-fg-3">{floorHeight.toFixed(2)}m</output>
         </span>
         <input
           type="range"
@@ -135,7 +135,7 @@ export function StudioVrmRigAssistPanel({
           step="0.01"
           value={floorHeight}
           disabled={disabled || !footPlant}
-          className="mt-1.5 h-2 w-full accent-accent disabled:opacity-45"
+          className="mt-1.5 h-2 w-full accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
           onChange={(event) => onFloorHeightChange(Number(event.target.value))}
         />
       </label>
@@ -150,7 +150,7 @@ export function StudioVrmRigAssistPanel({
           <button
             type="button"
             disabled={disabled}
-            className="min-h-8 rounded-md border border-line px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-11"
+            className="min-h-11 rounded-md border border-line px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 motion-reduce:transition-none"
             onClick={onResetTranslations}
           >
             {t("studio.vrmRigAssist.resetMoves")}
@@ -158,11 +158,11 @@ export function StudioVrmRigAssistPanel({
         </div>
         <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs text-fg-3">
           <dt>Root X/Y/Z</dt>
-          <dd className="numeral text-right">{translations.root[0].toFixed(2)} / {rootYOffset.toFixed(2)} / {translations.root[2].toFixed(2)}m</dd>
+          <dd className="numeral text-right tabular-nums">{translations.root[0].toFixed(2)} / {rootYOffset.toFixed(2)} / {translations.root[2].toFixed(2)}m</dd>
           <dt>{t("studio.vrmRigAssist.hips")}</dt>
-          <dd className="numeral text-right">{translations.hips.map((value) => value.toFixed(2)).join(" / ")}m</dd>
+          <dd className="numeral text-right tabular-nums">{translations.hips.map((value) => value.toFixed(2)).join(" / ")}m</dd>
           <dt>{t("studio.vrmRigAssist.spine")}</dt>
-          <dd className="numeral text-right">{translations.spine.map((value) => value.toFixed(2)).join(" / ")}m</dd>
+          <dd className="numeral text-right tabular-nums">{translations.spine.map((value) => value.toFixed(2)).join(" / ")}m</dd>
         </dl>
         <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
           {t("studio.vrmRigAssist.movesHint")}
@@ -171,7 +171,7 @@ export function StudioVrmRigAssistPanel({
       <div className="mt-2.5 rounded-md border border-line/60 bg-card/45 p-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-fg-2">{t("studio.vrmRigAssist.pins")}</span>
-          <span className="numeral text-xs text-fg-3">{ikConstraints.length}/4</span>
+          <span className="numeral text-xs tabular-nums text-fg-3">{ikConstraints.length}/4</span>
         </div>
         {ikConstraints.length === 0 ? (
           <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
@@ -184,18 +184,18 @@ export function StudioVrmRigAssistPanel({
               return (
               <li
                 key={constraint.effector}
-                className="flex min-h-9 items-center gap-2 rounded-md border border-line/50 bg-panel/40 px-2 py-1 pointer-coarse:min-h-11"
+                className="flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-line/50 bg-panel/40 px-2.5 py-1"
               >
                 <span className="min-w-10 flex-1 text-xs font-semibold text-fg-2">
                   {limb}
                 </span>
-                <label className="flex items-center gap-1 text-xs text-fg-3">
+                <label className="flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-xs text-fg-2">
                   <input
                     type="checkbox"
                     aria-label={t("studio.vrmRigAssist.useLabel", { limb })}
                     checked={constraint.enabled}
                     disabled={disabled}
-                    className="size-3.5 accent-accent"
+                    className="size-4 shrink-0 accent-accent"
                     onChange={(event) => onConstraintEnabledChange(
                       constraint.effector,
                       event.target.checked,
@@ -203,13 +203,13 @@ export function StudioVrmRigAssistPanel({
                   />
                   {t("studio.vrmRigAssist.use")}
                 </label>
-                <label className="flex items-center gap-1 text-xs text-fg-3">
+                <label className="flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-xs text-fg-2">
                   <input
                     type="checkbox"
                     aria-label={t("studio.vrmRigAssist.keepLabel", { limb })}
                     checked={constraint.locked}
                     disabled={disabled || !constraint.enabled}
-                    className="size-3.5 accent-accent"
+                    className="size-4 shrink-0 accent-accent"
                     onChange={(event) => onConstraintLockedChange(
                       constraint.effector,
                       event.target.checked,
@@ -221,7 +221,7 @@ export function StudioVrmRigAssistPanel({
                   type="button"
                   aria-label={t("studio.vrmRigAssist.removeLabel", { limb })}
                   disabled={disabled}
-                  className="min-h-7 rounded border border-line px-1.5 text-xs font-semibold text-fg-3 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-10"
+                  className="min-h-11 rounded-md border border-line px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 motion-reduce:transition-none"
                   onClick={() => onConstraintRemove(constraint.effector)}
                 >
                   {t("studio.vrmRigAssist.remove")}

@@ -281,9 +281,9 @@ export function EasyComicReadabilityDrawer({
     <details
       data-testid="easy-comic-readability-drawer"
       onToggle={(event) => setDrawerOpen(event.currentTarget.open)}
-      className="group/readability rounded-xl border border-line bg-card"
+      className="group/readability rounded-xl border border-line bg-card [word-break:keep-all]"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
         <span className="inline-flex items-center gap-2 [word-break:keep-all]">
           <ShieldCheck size={15} aria-hidden="true" className="shrink-0 text-accent" />
           컷 가독성 사전 점검
@@ -301,7 +301,7 @@ export function EasyComicReadabilityDrawer({
         </span>
       </summary>
 
-      <div className="space-y-3 border-t border-line p-3">
+      <div className="space-y-3 overflow-y-auto overscroll-contain border-t border-line p-3">
         <div className="flex flex-col gap-2">
           <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
             기본 가림·시선 흐름·오탈자·9:16 안전선은 <strong className="font-semibold text-fg">₩0 로컬 규칙</strong>으로 즉시 점검하며, Gemini 비전 심화는 본인 키를 연결했을 때만 실행돼요.
@@ -501,7 +501,7 @@ export function EasyComicReadabilityDrawer({
                   type="button"
                   aria-label="업로드한 컷 이미지 지우기"
                   onClick={handleClearUpload}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-card text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                  className="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-card text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                 >
                   <X size={15} aria-hidden="true" />
                 </button>

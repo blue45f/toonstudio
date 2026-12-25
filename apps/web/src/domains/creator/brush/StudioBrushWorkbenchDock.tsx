@@ -98,7 +98,7 @@ export function StudioBrushWorkbenchDock({
         </button>
       </header>
 
-      <details className="studio-brush-dock-settings shrink-0 border-b border-line text-xs text-fg-2">
+      <details className="studio-brush-dock-settings shrink-0 border-b border-line text-xs text-fg-2 [word-break:keep-all]">
         <summary
           className={cn(
             "flex min-h-11 cursor-pointer items-center justify-between px-3 font-medium text-fg-2 hover:bg-raised/60",
@@ -120,7 +120,7 @@ export function StudioBrushWorkbenchDock({
                 type="checkbox"
                 checked={sizeLocked}
                 onChange={onToggleSizeLock}
-                className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
+                className={cn("size-4 shrink-0 cursor-pointer accent-accent", STUDIO_FOCUS_RING)}
               />
               현재 크기 유지
             </label>
@@ -132,7 +132,7 @@ export function StudioBrushWorkbenchDock({
                 checked={opacityLocked}
                 disabled={catalog.operation === "erase"}
                 onChange={onToggleOpacityLock}
-                className={cn("size-4 accent-accent disabled:opacity-45", STUDIO_FOCUS_RING)}
+                className={cn("size-4 shrink-0 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-45", STUDIO_FOCUS_RING)}
               />
               현재 불투명도 유지
             </label>
@@ -162,11 +162,11 @@ export function StudioBrushWorkbenchDock({
           ) : null}
         </div>
         {onWidthChange ? (
-          <details className="shrink-0 border-t border-line px-3 py-1 text-xs text-fg-2">
-            <summary className={cn("flex min-h-11 cursor-pointer items-center justify-between tabular-nums", STUDIO_FOCUS_RING)}>
+          <div className="shrink-0 border-t border-line px-3 py-2 text-xs text-fg-2">
+            <div className="flex items-center justify-between tabular-nums">
               <span>패널 너비</span>
               <span className="font-semibold text-fg">{draftWidth}px</span>
-            </summary>
+            </div>
             <input
               type="range"
               aria-label="브러시 패널 너비"
@@ -184,7 +184,7 @@ export function StudioBrushWorkbenchDock({
               onBlur={commitWidth}
               className={cn("min-h-11 w-full cursor-pointer accent-accent", STUDIO_FOCUS_RING)}
             />
-          </details>
+          </div>
         ) : null}
       </details>
 
@@ -208,7 +208,7 @@ export function StudioBrushWorkbenchDock({
         )}
       </div>
 
-      <footer className="flex shrink-0 flex-wrap gap-1.5 border-t border-line p-2">
+      <footer className="flex shrink-0 flex-wrap gap-1.5 border-t border-line p-2 [word-break:keep-all]">
         <button
           type="button"
           onClick={onOpenBrushStudio}

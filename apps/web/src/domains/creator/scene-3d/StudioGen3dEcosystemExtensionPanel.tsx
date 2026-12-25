@@ -194,9 +194,9 @@ export function StudioGen3dEcosystemExtensionPanel({
     <details
       name={accordionGroupName}
       data-testid="tripo3d-details-ecosystem-mcp"
-      className="rounded-lg border border-line/60 bg-card px-3 py-2"
+      className="rounded-lg border border-line/60 bg-card px-3 py-2 [word-break:keep-all]"
     >
-      <summary className="cursor-pointer font-semibold text-fg">
+      <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         3D 확장 도구 허브 · 모션 프리셋, 3D 모델 검수, {GEN3D_MCP_GENERATED_MODELS.length}종 소품 팩
       </summary>
       <div className="mt-2 grid grid-cols-1 gap-3 text-xs text-fg-2 md:grid-cols-3">
@@ -213,7 +213,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`tripo-ws-${ws.id}`}
                 aria-pressed={workspaceId === ws.id}
                 onClick={() => setWorkspaceId(ws.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   workspaceId === ws.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -245,7 +245,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               aria-label="매직 브러시 로컬 텍스처 인페인팅 프롬프트"
               value={magicBrushPrompt}
               onChange={(e) => setMagicBrushPrompt(e.target.value)}
-              className="flex-1 rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
+              className="min-h-11 flex-1 rounded border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
             <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-3">
               Magic Brush 5cr
@@ -266,7 +266,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                     motionLabelKo: m.labelKo,
                   });
                 }}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   selectedMotionId === m.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -295,7 +295,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`glbforge-profile-${prof.id}`}
                 aria-pressed={glbProfileId === prof.id}
                 onClick={() => setGlbProfileId(prof.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   glbProfileId === prof.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -342,7 +342,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`glbforge-extrude-${ep.id}`}
                 aria-pressed={extrudePresetId === ep.id}
                 onClick={() => setExtrudePresetId(ep.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   extrudePresetId === ep.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -400,7 +400,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`meshy-product-${prod.id}`}
                 aria-pressed={meshyProductId === prod.id}
                 onClick={() => setMeshyProductId(prod.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   meshyProductId === prod.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -418,7 +418,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`meshy-slicer-${sl}`}
                 aria-pressed={meshySlicer === sl}
                 onClick={() => setMeshySlicer(sl)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   meshySlicer === sl
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -483,7 +483,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`tripo3d-mcp-domain-${tab.id}`}
                 aria-pressed={mcpDomainFilter === tab.id}
                 onClick={() => setMcpDomainFilter(tab.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2.5 py-1 text-xs pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   mcpDomainFilter === tab.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-card text-fg-2"
@@ -510,7 +510,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                   motionLabelKo: model.fileName,
                 });
               }}
-              className={`flex flex-col items-start rounded border p-1.5 text-left transition-colors ${
+              className={`flex min-h-11 flex-col items-start rounded border p-2 text-left transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 selectedMcpModelId === model.id
                   ? "border-accent bg-accent-soft/60 text-fg"
                   : "border-line bg-card text-fg-2 hover:border-accent/50"
@@ -597,7 +597,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                     data-testid={`tripo3d-part-toggle-${part.id}`}
                     aria-pressed={enabled}
                     onClick={() => togglePart(part.id)}
-                    className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs transition-colors pointer-coarse:min-h-11 ${
+                    className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                       enabled
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-3 line-through opacity-75"
@@ -617,7 +617,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 value={customGlbUrl}
                 onChange={(e) => setCustomGlbUrl(e.target.value)}
                 placeholder="/models/tripo3d-mcp/custom_asset.glb"
-                className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
+                className="min-h-11 rounded border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </label>
           </div>
@@ -639,7 +639,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                     setToonRampSteps(pal.defaultToonRampSteps);
                     setOutlineWidthMm(pal.defaultOutlineWidthMm);
                   }}
-                  className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
+                  className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     paletteId === pal.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -659,7 +659,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                     data-testid={`tripo3d-toon-ramp-${steps}`}
                     aria-pressed={toonRampSteps === steps}
                     onClick={() => setToonRampSteps(steps)}
-                    className={`inline-flex min-h-8 items-center rounded border px-2.5 py-1 text-xs pointer-coarse:min-h-11 ${
+                    className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                       toonRampSteps === steps
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -728,7 +728,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                       motionLabelKo: hp.labelKo,
                     });
                   }}
-                  className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
+                  className={`inline-flex min-h-11 items-center rounded border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     handPoseVariantId === hp.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -751,7 +751,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               href={activeMcpModel.url}
               download={activeMcpModel.fileName}
               data-testid="tripo3d-mcp-direct-glb-download"
-              className="inline-flex min-h-8 items-center rounded border border-accent/60 bg-accent-soft/40 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent-soft pointer-coarse:min-h-11"
+              className="inline-flex min-h-11 items-center rounded border border-accent/60 bg-accent-soft/40 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               .glb 원본/최적화 파일 다운로드 ({activeMcpModel.fileName})
             </a>

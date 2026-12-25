@@ -108,7 +108,7 @@ export function StudioColorSlidersPanel({
               }}
               aria-label={formatI18nTemplate(bt("{space} 슬라이더", "{space} sliders"), { space: labels[space] })}
               onClick={() => setColorSpace(space)}
-              className={`min-h-9 min-w-12 flex-1 rounded-lg px-1 py-1 text-xs pointer-coarse:min-h-11 font-medium uppercase transition-[background-color,border-color,color,transform,opacity] ${
+              className={`min-h-11 min-w-12 flex-1 rounded-lg px-1.5 py-1 text-xs font-medium uppercase [word-break:keep-all] transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none ${
                 isActive
                   ? "bg-card text-accent font-semibold shadow-sm border border-accent/40"
                   : "text-fg-3 hover:text-fg"
@@ -139,7 +139,7 @@ export function StudioColorSlidersPanel({
               value={rgb.r}
               aria-label={bt("빨강 채널 R", "Red R")}
               onChange={(e) => handleRgbChange("r", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage: `linear-gradient(to right, rgb(0, ${rgb.g}, ${rgb.b}), rgb(255, ${rgb.g}, ${rgb.b}))`,
@@ -160,7 +160,7 @@ export function StudioColorSlidersPanel({
               value={rgb.g}
               aria-label={bt("초록 채널 G", "Green G")}
               onChange={(e) => handleRgbChange("g", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage: `linear-gradient(to right, rgb(${rgb.r}, 0, ${rgb.b}), rgb(${rgb.r}, 255, ${rgb.b}))`,
@@ -181,7 +181,7 @@ export function StudioColorSlidersPanel({
               value={rgb.b}
               aria-label={bt("파랑 채널 B", "Blue B")}
               onChange={(e) => handleRgbChange("b", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage: `linear-gradient(to right, rgb(${rgb.r}, ${rgb.g}, 0), rgb(${rgb.r}, ${rgb.g}, 255))`,
@@ -210,7 +210,7 @@ export function StudioColorSlidersPanel({
               value={hsv.h}
               aria-label={bt("색상 H (Hue)", "Hue H")}
               onChange={(e) => handleHsvChange("h", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage:
@@ -232,7 +232,7 @@ export function StudioColorSlidersPanel({
               value={hsv.s}
               aria-label={bt("채도 S (Saturation)", "Saturation S")}
               onChange={(e) => handleHsvChange("s", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage: `linear-gradient(to right, ${hsvToHex(hsv.h, 0, hsv.v)}, ${hsvToHex(hsv.h, 100, hsv.v)})`,
@@ -253,7 +253,7 @@ export function StudioColorSlidersPanel({
               value={hsv.v}
               aria-label={bt("명도 V (Value/Brightness)", "Brightness V")}
               onChange={(e) => handleHsvChange("v", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage: `linear-gradient(to right, #000000, ${hsvToHex(hsv.h, hsv.s, 100)})`,
@@ -267,9 +267,9 @@ export function StudioColorSlidersPanel({
       {/* CIELAB Mode */}
       {colorSpace === "lab" && (
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between text-xs text-fg-3 px-0.5">
+          <div className="flex items-center justify-between text-xs text-fg-3 px-0.5 [word-break:keep-all]">
             <span>{bt("사람 눈 기준 색공간 (CIELAB)", "Color as the eye sees it (CIELAB)")}</span>
-            <span className="font-mono text-fg-2 font-medium">{formatLabString(lab)}</span>
+            <span className="font-mono text-fg-2 font-medium tabular-nums">{formatLabString(lab)}</span>
           </div>
           <p className="text-xs text-fg-3 [word-break:keep-all]">
             {bt("L*은 밝기(0~100), a*는 초록(−)↔자홍(+), b*는 파랑(−)↔노랑(+) 축이에요.", "L* is lightness (0 to 100), a* runs green (−) to magenta (+), and b* runs blue (−) to yellow (+).")}
@@ -287,7 +287,7 @@ export function StudioColorSlidersPanel({
               value={Math.round(lab.l)}
               aria-label={bt("CIELAB 명도 L*", "CIELAB lightness L*")}
               onChange={(e) => handleLabChange("l", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage: "linear-gradient(to right, #000000, #ffffff)",
@@ -308,7 +308,7 @@ export function StudioColorSlidersPanel({
               value={Math.round(lab.a)}
               aria-label={bt("CIELAB 적녹 a*", "CIELAB green to red a*")}
               onChange={(e) => handleLabChange("a", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage: "linear-gradient(to right, #00ff00, #808080, #ff00ff)",
@@ -329,7 +329,7 @@ export function StudioColorSlidersPanel({
               value={Math.round(lab.b)}
               aria-label={bt("CIELAB 황청 b*", "CIELAB blue to yellow b*")}
               onChange={(e) => handleLabChange("b", Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 pointer-coarse:h-11 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none rounded-full accent-accent shadow-inner"
               style={{
                 backgroundSize: "100% 10px", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                 backgroundImage: "linear-gradient(to right, #0000ff, #808080, #ffff00)",

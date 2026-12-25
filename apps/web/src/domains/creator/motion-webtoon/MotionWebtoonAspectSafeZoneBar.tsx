@@ -98,12 +98,12 @@ export function MotionWebtoonAspectSafeZoneBar(
               data-testid={`mw-aspect-preset-${preset.slug}`}
               aria-pressed={active}
               onClick={() => onAspectRatioChange(id)}
-              className={`mw-btn min-h-11! flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-center text-xs ${
+              className={`mw-btn min-h-11! min-w-11 flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-center text-xs transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 active ? "border-accent bg-accent-soft font-bold text-accent" : "text-fg-2"
               }`}
             >
               <span className="font-mono text-xs font-bold tabular-nums">{preset.id}</span>
-              <span className="text-[11px] leading-tight">
+              <span className="text-xs leading-tight">
                 {t(preset.shortBadgeKo, preset.shortBadgeEn)}
               </span>
             </button>
@@ -116,7 +116,7 @@ export function MotionWebtoonAspectSafeZoneBar(
         data-testid="mw-safezone-guide-toggle"
         aria-pressed={showSafeZone}
         onClick={() => onShowSafeZoneChange(!showSafeZone)}
-        className={`mw-btn min-h-11! inline-flex w-full items-center justify-center gap-1.5 text-xs font-semibold ${
+        className={`mw-btn min-h-11! inline-flex w-full items-center justify-center gap-1.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
           showSafeZone ? "border-accent bg-accent-soft text-accent" : "text-fg-2"
         }`}
       >
@@ -142,7 +142,7 @@ export function MotionWebtoonAspectSafeZoneBar(
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span
               data-testid="mw-aspect-balloon-collision-badge"
-              className={`font-mono text-[11px] font-semibold tabular-nums ${
+              className={`font-mono text-xs font-semibold tabular-nums ${
                 collisionReport.readyForShortFormAspect ? "text-good" : "text-warn"
               }`}
             >
@@ -158,9 +158,14 @@ export function MotionWebtoonAspectSafeZoneBar(
             </span>
           </div>
           {!collisionReport.readyForShortFormAspect && (
-            <p className="m-0 text-[11px] leading-4 text-fg-2">
+            <p className="m-0 text-xs leading-5 tabular-nums text-fg-2">
               {collisionReport.collidingCuts
-                .map((c) => `컷 ${c.cutIndex + 1}(${c.obstructedBandsLabelKo})`)
+                .map((c) =>
+                  t(
+                    `컷 ${c.cutIndex + 1}(${c.obstructedBandsLabelKo})`,
+                    `Cut ${c.cutIndex + 1} (${c.obstructedBands.join(", ") || "UI"})`,
+                  ),
+                )
                 .join(" · ")}
             </p>
           )}
@@ -170,7 +175,7 @@ export function MotionWebtoonAspectSafeZoneBar(
                 type="button"
                 data-testid="mw-aspect-reflow-balloon-btn"
                 onClick={handleReflowBalloons}
-                className="mw-btn mw-btn-primary min-h-11! inline-flex flex-1 items-center justify-center gap-1 px-2.5 text-xs font-semibold"
+                className="mw-btn mw-btn-primary min-h-11! min-w-11 inline-flex flex-1 items-center justify-center gap-1 px-2.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <Wand2 size={13} aria-hidden="true" />
                 <span>
@@ -186,7 +191,7 @@ export function MotionWebtoonAspectSafeZoneBar(
                 type="button"
                 data-testid="mw-aspect-reflow-undo-btn"
                 onClick={handleUndoReflow}
-                className="mw-btn min-h-11! inline-flex items-center justify-center gap-1 px-2.5 text-xs font-semibold text-accent border-accent"
+                className="mw-btn min-h-11! min-w-11 inline-flex items-center justify-center gap-1 px-2.5 text-xs font-semibold text-accent border-accent transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>{t("되돌리기", "Undo")}</span>
@@ -215,7 +220,7 @@ export function MotionWebtoonAspectSafeZoneBar(
           <circle cx="23.5" cy="25" r="1.4" fill="currentColor" fillOpacity="0.45" />
           <line x1="4" y1="33" x2="18" y2="33" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
-        <p data-testid="mw-aspect-active-hint" className="m-0 min-w-0 flex-1 text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
+        <p data-testid="mw-aspect-active-hint" className="m-0 min-w-0 flex-1 text-xs leading-snug text-fg-3 [word-break:keep-all]">
           {t(activePreset.platformHintKo, activePreset.platformHintEn)}
         </p>
       </div>
@@ -248,7 +253,7 @@ export function MotionWebtoonSafeZoneOverlay(
     >
       <div
         style={{ height: `${topPct}%` }}
-        className="mw-safezone-band absolute inset-x-0 top-0 flex items-center justify-center border-b border-dashed px-2 text-[11px] font-semibold"
+        className="mw-safezone-band absolute inset-x-0 top-0 flex items-center justify-center border-b border-dashed px-2 text-xs font-semibold tabular-nums"
       >
         <span>{t(`상단 헤더 ${topPct}%`, `Top UI ${topPct}%`)}</span>
       </div>
@@ -260,7 +265,7 @@ export function MotionWebtoonSafeZoneOverlay(
             bottom: `${bottomPct}%`,
             width: `${rightPct}%`,
           }}
-          className="mw-safezone-band absolute right-0 flex items-center justify-center border-l border-dashed px-1 text-center text-[11px] font-semibold leading-tight"
+          className="mw-safezone-band absolute right-0 flex items-center justify-center border-l border-dashed px-1 text-center text-xs font-semibold leading-tight tabular-nums"
         >
           <span>{t(`우측 버튼 ${rightPct}%`, `Right rail ${rightPct}%`)}</span>
         </div>
@@ -268,7 +273,7 @@ export function MotionWebtoonSafeZoneOverlay(
 
       <div
         style={{ height: `${bottomPct}%` }}
-        className="mw-safezone-band absolute inset-x-0 bottom-0 flex items-center justify-center border-t border-dashed px-2 text-[11px] font-semibold"
+        className="mw-safezone-band absolute inset-x-0 bottom-0 flex items-center justify-center border-t border-dashed px-2 text-xs font-semibold tabular-nums"
       >
         <span>{t(`하단 캡션·음원 바 ${bottomPct}%`, `Bottom UI ${bottomPct}%`)}</span>
       </div>
@@ -297,7 +302,7 @@ export function MotionWebtoonSafeZoneOverlay(
         }}
         className="mw-safezone-frame absolute flex items-start justify-start rounded-md p-1.5"
       >
-        <span className="mw-safezone-pill rounded px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums">
+        <span className="mw-safezone-pill rounded px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums">
           SAFE {preset.id} · {preset.videoWidth}×{preset.videoHeight}
         </span>
       </div>

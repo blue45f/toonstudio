@@ -21,9 +21,9 @@ import {
 } from "./google-whisk-ingredients-pack";
 
 const CHIP_BTN_BASE =
-  "inline-flex min-h-11 items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "inline-flex min-h-11 items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const ACTION_BTN_BASE =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const INPUT_CLASS =
   "min-h-11 rounded-md border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent";
 
@@ -132,6 +132,7 @@ export function GoogleWhiskIngredientsDrawer({
   const nameInputId = useId();
   const notesInputId = useId();
   const sceneInputId = useId();
+  const drawerIdPrefix = useId();
 
   const [nameOverride, setNameOverride] = useState<string | null>(null);
   const [notesOverride, setNotesOverride] = useState<string | null>(null);
@@ -141,6 +142,12 @@ export function GoogleWhiskIngredientsDrawer({
   const [style, setStyle] = useState<WhiskStyleFinishId>("korea-ink-gouache");
   const [copiedTarget, setCopiedTarget] = useState<WhiskIngredientSlotKind | "combined" | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [openPromptSlots, setOpenPromptSlots] = useState<Readonly<Record<WhiskIngredientSlotKind, boolean>>>({
+    subject: false,
+    scene: false,
+    style: false,
+  });
+  const [policyOpen, setPolicyOpen] = useState(false);
 
   const characterNameValue = nameOverride ?? (initialCharacterName ?? "");
   const characterNotesValue = notesOverride ?? (initialCharacterNotes ?? "");
@@ -194,7 +201,7 @@ export function GoogleWhiskIngredientsDrawer({
           <span>{t("Whisk · Flow 3슬롯 재료 팩", "Whisk & Flow 3-Slot Pack")}</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1.5 text-fg-3">
-          <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold text-accent">
+          <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
             {t("3슬롯 고정", "3-Slot Lock")}
           </span>
           <ChevronDown
@@ -205,7 +212,7 @@ export function GoogleWhiskIngredientsDrawer({
         </span>
       </summary>
 
-      <div className="flex flex-col gap-2.5 border-t border-line p-2.5 text-xs text-fg-2">
+      <div className="flex flex-col gap-2.5 overscroll-contain border-t border-line p-2.5 text-xs text-fg-2">
         <span
           aria-hidden="true"
           data-testid="whisk-ingredients-banner"
@@ -218,10 +225,10 @@ export function GoogleWhiskIngredientsDrawer({
             {t("피사체·배경·화풍 3슬롯 프롬프트를 한 번에 묶어요.", "Lock Subject, Scene, and Style prompts in one pack.")}
           </p>
           <div className="flex flex-wrap gap-1">
-            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
               {t("3슬롯 고정", "3-Slot Lock")}
             </span>
-            <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg-2">
+            <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
               {t("영상 크레딧 0", "0 Video Credits")}
             </span>
           </div>
@@ -250,6 +257,8 @@ export function GoogleWhiskIngredientsDrawer({
           {pack.slots.map((slot) => {
             const isCopied = copiedTarget === slot.kind;
             const slotLabel = ko ? slot.badgeLabel : SLOT_LABELS_EN[slot.kind];
+            const promptOpen = openPromptSlots[slot.kind];
+            const promptBodyId = `${drawerIdPrefix}-slot-prompt-${slot.kind}`;
             return (
               <section
                 key={slot.kind}
@@ -268,15 +277,32 @@ export function GoogleWhiskIngredientsDrawer({
                     <span>{isCopied ? t("복사됨", "Copied") : t("복사", "Copy")}</span>
                   </button>
                 </div>
-                <details data-testid={`whisk-slot-prompt-${slot.kind}`} className="rounded border border-line/80 bg-card/80">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-2.5 text-[11px] font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+                <div
+                  data-testid={`whisk-slot-prompt-${slot.kind}`}
+                  data-open={promptOpen ? "true" : "false"}
+                  className="rounded border border-line/80 bg-card/80"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={promptOpen}
+                    aria-controls={promptBodyId}
+                    onClick={() => setOpenPromptSlots((prev) => ({ ...prev, [slot.kind]: !prev[slot.kind] }))}
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded px-2.5 text-left text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                  >
                     <span>{t("영문 프롬프트 보기", "View English Prompt")}</span>
-                    <ChevronDown size={13} className="shrink-0 text-fg-3" aria-hidden />
-                  </summary>
-                  <pre className="overflow-x-auto whitespace-pre-wrap border-t border-line/70 p-2 font-mono text-[11px] leading-relaxed text-fg">
+                    <ChevronDown
+                      size={13}
+                      className={`shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none ${promptOpen ? "rotate-180" : ""}`}
+                      aria-hidden
+                    />
+                  </button>
+                  <pre
+                    id={promptBodyId}
+                    className={`overflow-x-auto overscroll-contain whitespace-pre-wrap border-t border-line/70 p-2 font-mono text-xs leading-relaxed text-fg ${promptOpen ? "" : "hidden"}`}
+                  >
                     {slot.promptEn}
                   </pre>
-                </details>
+                </div>
               </section>
             );
           })}
@@ -286,7 +312,7 @@ export function GoogleWhiskIngredientsDrawer({
           type="button"
           data-testid="whisk-copy-combined-btn"
           onClick={() => void handleCopyPrompt("combined", pack.combinedContinuityPromptEn, t("Flow /image 통합", "Flow /image Combined"))}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent/90 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent/90 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {copiedTarget === "combined" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
           <span>{t("Flow /image 통합 프롬프트 복사", "Copy Flow /image Combined Prompt")}</span>
@@ -314,15 +340,33 @@ export function GoogleWhiskIngredientsDrawer({
           </a>
         </div>
 
-        <details data-testid="whisk-policy-details" className="rounded-md border border-line bg-panel/80">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-2.5 text-[11px] font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+        <div
+          data-testid="whisk-policy-details"
+          data-open={policyOpen ? "true" : "false"}
+          className="rounded-md border border-line bg-panel/80"
+        >
+          <button
+            type="button"
+            aria-expanded={policyOpen}
+            aria-controls={`${drawerIdPrefix}-policy-body`}
+            onClick={() => setPolicyOpen((prev) => !prev)}
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+          >
             <span>{t("로컬 계획 전용 · 크레딧 안내", "Plan-Only · Credits Note")}</span>
-            <ChevronDown size={13} className="shrink-0 text-fg-3" aria-hidden />
-          </summary>
-          <p data-testid="whisk-policy-notice" className="border-t border-line p-2 leading-relaxed text-fg-3">
+            <ChevronDown
+              size={13}
+              className={`shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none ${policyOpen ? "rotate-180" : ""}`}
+              aria-hidden
+            />
+          </button>
+          <p
+            id={`${drawerIdPrefix}-policy-body`}
+            data-testid="whisk-policy-notice"
+            className={`border-t border-line p-2 text-xs leading-relaxed text-fg-3 ${policyOpen ? "" : "hidden"}`}
+          >
             {ko ? WHISK_INGREDIENTS_POLICY.noticeKo : POLICY_NOTICE_EN}
           </p>
-        </details>
+        </div>
 
         {statusMessage ? (
           <p role="status" aria-live="polite" data-testid="whisk-drawer-status" className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-xs font-medium text-fg">
