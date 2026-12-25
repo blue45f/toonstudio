@@ -7,7 +7,8 @@ export const DRAWING_ROOTS = [
   "StudioPageThumbnails", "lowlatency-predictor", "studio-procedural-foley-audio",
   "StudioDrawingClarityExport", "StudioExportMenuPanel", "StudioImageLayerExportSection", "StudioPromoHandoffSection", "StudioEnhancedExportMenuPanel",
   "RuntimeRecoveryPanel", "worker-engine-client", "draw-studio-page-picture", "studio-checkpoints",
-  "studio-export", "capture-readiness", "project-file", "release-schedule",
+  // 첫 PNG 내보내기의 글꼴 준비는 지연 호출이어도 오프라인 팩에 반드시 있어야 한다.
+  "studio-export", "capture-readiness", "studio-document-fonts", "project-file", "release-schedule",
   "publication-analytics", "project-thumbnail", "watermark-preferences-sqlite",
   "studio-skia-document-font-source", "studio-skia-document-export", "studio-unified-preflight-contract",
   "autosave-sqlite-store", "local-database-worker-client",
