@@ -272,12 +272,24 @@ export function useBrushSymmetrySlice({
   function applySavedBrush(saved: StudioSavedBrush) {
     // A saved paint→paint selection is explicit too. SQLite hydration can finish before
     // React renders the state updates below, so publish the selected snapshot immediately.
+    const effectiveStrokeWidth = proDrawPrefs.sizeLocked ? strokeWidth : saved.strokeWidth;
+    const effectiveBrushOpacity = proDrawPrefs.opacityLocked ? brushOpacity : saved.brushOpacity;
+    const presetDrawMode = resolveStudioBrushPresetDrawMode(saved.brushId);
+    const resolvedDrawMode = saved.operation === "erase"
+      ? "eraser"
+      : saved.operation === "paint"
+        ? "pen"
+        : presetDrawMode;
     toolOperationMemoryTouchedRef.current = true;
-    currentBrushSnapshotRef.current = saved;
+    currentBrushSnapshotRef.current = {
+      ...saved,
+      strokeWidth: effectiveStrokeWidth,
+      brushOpacity: effectiveBrushOpacity,
+    };
     brushBaselineController.select({ kind: "saved", brush: saved });
     activatePrimaryCanvasTool(
       "draw",
-      resolveStudioBrushPresetDrawMode(saved.brushId),
+      resolvedDrawMode,
       true,
     );
     prepareStudioSymmetryForBrush(saved.brushId);
@@ -291,8 +303,8 @@ export function useBrushSymmetrySlice({
       sourcePresetName: saved.sourcePresetName,
     });
     setStampTuning(saved.stampTuning);
-    setStrokeWidth(saved.strokeWidth);
-    setBrushOpacity(saved.brushOpacity);
+    if (!proDrawPrefs.sizeLocked) setStrokeWidth(saved.strokeWidth);
+    if (!proDrawPrefs.opacityLocked) setBrushOpacity(saved.brushOpacity);
     setColor(saved.color);
     setStabilizer(saved.stabilizer);
     setStabilizerMode(saved.stabilizerMode);

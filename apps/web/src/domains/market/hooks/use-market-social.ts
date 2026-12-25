@@ -277,6 +277,43 @@ function subscribe(store: MarketSocialStore, listener: () => void): () => void {
   };
 }
 
+export function mergeNegotiatedSocialFields(
+  previous: CreatorMarketplaceSocialPage | null,
+  next: CreatorMarketplaceSocialPage,
+): CreatorMarketplaceSocialPage {
+  if (!previous || previous.resourceId !== next.resourceId) return next;
+  const previousReviews = new Map(previous.reviews.map((review) => [review.id, review]));
+  const reviews = next.reviews.map((review) => {
+    const prior = previousReviews.get(review.id);
+    if (!prior) return review;
+    return {
+      ...review,
+      ...(review.attachments === undefined && prior.attachments !== undefined
+        ? { attachments: prior.attachments }
+        : {}),
+      ...(review.verifiedPurchase === undefined && prior.verifiedPurchase !== undefined
+        ? { verifiedPurchase: prior.verifiedPurchase }
+        : {}),
+      ...(review.curation === undefined && prior.curation !== undefined
+        ? { curation: prior.curation }
+        : {}),
+    };
+  });
+  return {
+    ...next,
+    ...(next.reviewPhotos === undefined && previous.reviewPhotos !== undefined
+      ? { reviewPhotos: previous.reviewPhotos }
+      : {}),
+    viewer: {
+      ...next.viewer,
+      ...(next.viewer.canCurateReviews === undefined && previous.viewer.canCurateReviews !== undefined
+        ? { canCurateReviews: previous.viewer.canCurateReviews }
+        : {}),
+    },
+    reviews,
+  };
+}
+
 async function mutateStore(
   store: MarketSocialStore,
   action: string,
@@ -291,8 +328,9 @@ async function mutateStore(
   try {
     const data = await mutation(controller.signal);
     if (controller.signal.aborted) return;
-    publish(store, { status: "ready", data, error: null });
-    announceChange(store, data);
+    const merged = mergeNegotiatedSocialFields(store.snapshot.data, data);
+    publish(store, { status: "ready", data: merged, error: null });
+    announceChange(store, merged);
     // 쓰기 응답은 구형 계약을 유지하므로 협상된 GET으로 구매 인증과 사진을 다시 확인한다.
     await loadStore(store, true);
   } catch (error) {

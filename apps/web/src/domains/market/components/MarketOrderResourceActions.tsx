@@ -1,4 +1,5 @@
-import { ArrowUpRight, ExternalLink, Eye } from "lucide-react";
+import type { CommerceOrderPublicEntry } from "@toonstudio/contracts/commerce";
+import { ArrowUpRight, Eye, ReceiptText, RotateCcw } from "lucide-react";
 
 import { useMarketDeviceInstall } from "../hooks/use-market-device-install";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
@@ -76,19 +77,24 @@ export function MarketOrderResourceBadge({
 }
 
 export function MarketOrderResourceActions({
+  order,
   resourceId,
   record,
   canApplyToStudio,
-  receiptUrl,
   onQuickPreview,
+  onOpenReceipt,
+  onRequestCancel,
 }: {
+  readonly order: CommerceOrderPublicEntry;
   readonly resourceId: string | null;
   readonly record: CreatorMarketplaceResourceRecord | null;
   readonly canApplyToStudio: boolean;
-  readonly receiptUrl: string;
   readonly onQuickPreview: (record: CreatorMarketplaceResourceRecord) => void;
+  readonly onOpenReceipt: (order: CommerceOrderPublicEntry) => void;
+  readonly onRequestCancel: (order: CommerceOrderPublicEntry) => void;
 }) {
   const t = useBilingual("MarketOrdersPage");
+  const canSelfCancel = order.status === "DONE" && order.cancelable === true;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -112,20 +118,33 @@ export function MarketOrderResourceActions({
           {t("미리보기", "Preview")}
         </button>
       ) : null}
-      {receiptUrl ? (
-        <a
-          href={receiptUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+      <button
+        type="button"
+        onClick={() => onOpenReceipt(order)}
+        aria-label={t(`영수증 보기 · ${order.productName}`, `View receipt · ${order.productName}`)}
+        className={buttonClass({
+          variant: "outline",
+          size: "sm",
+          className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
+        })}
+      >
+        <ReceiptText className="size-3.5" aria-hidden="true" />
+        {t("영수증 보기", "View receipt")}
+      </button>
+      {canSelfCancel ? (
+        <button
+          type="button"
+          onClick={() => onRequestCancel(order)}
+          aria-label={t(`결제 취소 · ${order.productName}`, `Cancel order · ${order.productName}`)}
           className={buttonClass({
             variant: "outline",
             size: "sm",
-            className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
+            className: "min-h-11 gap-1 border-bad/40 text-xs text-bad hover:bg-bad/10 [word-break:keep-all]",
           })}
         >
-          {t("영수증", "Receipt")}
-          <ExternalLink className="size-3" aria-hidden="true" />
-        </a>
+          <RotateCcw className="size-3.5" aria-hidden="true" />
+          {t("결제 취소", "Cancel order")}
+        </button>
       ) : null}
       {resourceId ? (
         <Link

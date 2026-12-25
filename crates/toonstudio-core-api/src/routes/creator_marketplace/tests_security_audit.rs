@@ -479,7 +479,7 @@ fn m5_strict_allowlist_for_png_jpeg_and_download_integrity_headers() {
     assert_eq!(dl.status, 200);
     assert_eq!(
         header_val(&dl, "Content-Security-Policy"),
-        Some("default-src 'none'; sandbox")
+        Some("default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox")
     );
     assert_eq!(
         header_val(&dl, "Cross-Origin-Resource-Policy"),

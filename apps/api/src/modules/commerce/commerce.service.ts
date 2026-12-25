@@ -19,6 +19,7 @@ import {
 import {
   isCommerceOrderStatus,
   type CommerceOrderPublicEntry,
+  type CommerceOrderReceipt,
   type CommerceOrderStatus,
 } from "@toonstudio/contracts/commerce";
 import {
@@ -28,6 +29,7 @@ import {
   commerceProductPrices,
   db,
 } from "../../platform/database";
+import { creatorMarketplaceLibraryItems } from "../../platform/database/creator-marketplace-library.schema";
 import { isAdminUser } from "../../server/app-config";
 import {
   getCommerceConfig,
@@ -259,6 +261,64 @@ export class CommerceService {
     return { items: rows.map(projectOrder) };
   }
 
+  async getOrderReceipt(
+    userIdValue: string | undefined,
+    orderId: string,
+  ): Promise<CommerceOrderReceipt> {
+    const userId = requireUserId(userIdValue);
+    const [row] = await db.select().from(commerceOrders)
+      .where(eq(commerceOrders.orderId, orderId)).limit(1);
+    if (!row) {
+      throw new NotFoundException({ code: "commerce_order_not_found", message: "결제 주문을 찾을 수 없어요." });
+    }
+    if (row.userId !== userId && !(await isAdminUser(userId))) {
+      throw new ForbiddenException("본인의 주문 영수증만 조회할 수 있어요.");
+    }
+    const title = row.productName || row.orderId;
+    return {
+      orderId: row.orderId,
+      orderName: title,
+      productType: row.productType,
+      productId: row.productId,
+      ...(row.resourceId ? { resourceId: row.resourceId } : {}),
+      resourceTitle: title,
+      provider: row.provider,
+      providerMode: row.providerMode,
+      status: row.providerStatus,
+      ...(row.method ? { method: row.method } : {}),
+      currency: "KRW",
+      totalAmount: row.amount,
+      balanceAmount: row.providerStatus === "CANCELED" ? 0 : row.balanceAmount,
+      approvedAt: row.approvedAt?.toISOString() ?? null,
+      canceledAt: row.canceledAt?.toISOString() ?? null,
+      cancelReason: row.cancelReason || null,
+      ...(row.receiptUrl ? { providerReceiptUrl: row.receiptUrl } : {}),
+      issuedAt: new Date().toISOString(),
+    };
+  }
+
+  async cancelBuyerOrder(
+    userIdValue: string | undefined,
+    orderId: string,
+    input: unknown,
+  ): Promise<CommerceOrderPublicEntry> {
+    const userId = requireUserId(userIdValue);
+    const row = await this.requireOwnedOrder(userId, orderId);
+    if (row.providerStatus === "CANCELED") return { ...projectOrder(row), cancelable: false };
+    if (row.providerStatus !== "DONE") {
+      throw new ConflictException({ code: "commerce_order_not_cancelable", message: "승인 완료된 결제만 취소할 수 있어요." });
+    }
+    if (await this.hasConsumedOrderAfterPurchase(row)) {
+      throw new ConflictException({
+        code: "commerce_order_already_consumed",
+        message: "이미 내 라이브러리에 추가해 사용한 상품은 직접 취소할 수 없어요.",
+      });
+    }
+    const rawReason = input && typeof input === "object" ? (input as Record<string, unknown>).reason : "";
+    const updated = await this.executeOrderCancel(row, boundedString(rawReason, 200) || "구매자 요청 취소");
+    return { ...projectOrder(updated), cancelable: false };
+  }
+
   async confirm(
     userIdValue: string | undefined,
     input: unknown,
@@ -435,8 +495,44 @@ export class CommerceService {
         : "",
       200,
     ) || "관리자 요청 환불";
-    const cancelKey = row.cancelIdempotencyKey || randomUUID();
+    const updated = await this.executeOrderCancel(row, reason);
+    void logAuditAction(adminId, "COMMERCE_PAYMENT_CANCEL", "commerce-order", orderId, {
+      reason,
+      amount: row.amount,
+      provider: row.provider,
+    });
+    return projectOrder(updated);
+  }
 
+  private async hasConsumedOrderAfterPurchase(row: CommerceOrderRow): Promise<boolean> {
+    const slashIdx = row.productId.indexOf("/");
+    if (slashIdx <= 0 || slashIdx >= row.productId.length - 1) return false;
+    const publisherId = row.productId.slice(0, slashIdx);
+    const packageId = row.productId.slice(slashIdx + 1);
+    const [item] = await db.select({
+      addedAt: creatorMarketplaceLibraryItems.addedAt,
+      archivedAt: creatorMarketplaceLibraryItems.archivedAt,
+      lastConfirmedAt: creatorMarketplaceLibraryItems.lastConfirmedAt,
+      updatedAt: creatorMarketplaceLibraryItems.updatedAt,
+    }).from(creatorMarketplaceLibraryItems)
+      .where(and(
+        eq(creatorMarketplaceLibraryItems.userId, row.userId),
+        eq(creatorMarketplaceLibraryItems.publisherId, publisherId),
+        eq(creatorMarketplaceLibraryItems.packageId, packageId),
+      ))
+      .limit(1);
+    if (!item) return false;
+    const purchasedAt = (row.approvedAt ?? row.createdAt).getTime();
+    return item.addedAt.getTime() >= purchasedAt
+      || (item.lastConfirmedAt !== null && item.lastConfirmedAt.getTime() >= purchasedAt)
+      || (item.archivedAt === null && item.updatedAt.getTime() >= purchasedAt);
+  }
+
+  private async executeOrderCancel(
+    row: CommerceOrderRow,
+    reason: string,
+  ): Promise<CommerceOrderRow> {
+    const cancelKey = row.cancelIdempotencyKey || randomUUID();
     let payment: SupporterTossPayment;
     if (row.provider === "mock") {
       payment = {
@@ -468,20 +564,16 @@ export class CommerceService {
         idempotencyKey: cancelKey,
       });
     }
-
     await db.update(commerceOrders).set({
       cancelIdempotencyKey: cancelKey,
       cancelReason: reason,
       updatedAt: new Date(),
     }).where(eq(commerceOrders.id, row.id));
-    const current = { ...row, cancelIdempotencyKey: cancelKey, cancelReason: reason };
-    const updated = await this.applyVerifiedPayment(current, payment, false);
-    void logAuditAction(adminId, "COMMERCE_PAYMENT_CANCEL", "commerce-order", orderId, {
-      reason,
-      amount: row.amount,
-      provider: row.provider,
-    });
-    return projectOrder(updated);
+    return this.applyVerifiedPayment(
+      { ...row, cancelIdempotencyKey: cancelKey, cancelReason: reason },
+      payment,
+      false,
+    );
   }
 
   private async requireAdmin(userId: string | undefined): Promise<string> {

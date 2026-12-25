@@ -10,20 +10,20 @@ import {
   type StudioMarketplacePackage,
 } from "../assets/marketplace-packages";
 import {
-  STUDIO_MARKETPLACE_COMPATIBILITY_VERSION,
-} from "../assets/marketplace-runtime-compatibility";
-import {
   findStudioMarketplaceImageAsset,
   type StudioMarketplaceImageAsset,
 } from "../assets/marketplace-assets";
 import {
   SCENE_TEMPLATES,
 } from "./scene-templates";
-import { sha256HexPortable } from "../studio-sha256";
 import { studioMarketplaceCc0EntrySourceMatches } from "../assets/marketplace-cc0-provenance";
 import { resolveStudioMarketplaceCc0Entry } from "../assets/marketplace-cc0-assets";
 import { inspectStudioMarketplaceProceduralRecord } from "../bg3d/studio-marketplace-procedural-reference";
 import { isOfficialStarter3dMarketplaceRecord } from "../bg3d/studio-marketplace-official-3d-reference";
+import { normalizePortablePaletteColors } from "./studio-creator-pack-brush-hydration";
+import {
+  isStudioCommunityShareableLocalResourceId,
+} from "./community-marketplace-publish-manifest";
 
 import type {
   StudioCreatorPackDefinition,
@@ -39,21 +39,26 @@ import type {
   CreatorMarketplaceJsonValue,
   CreatorMarketplaceResourceEngine,
   CreatorMarketplaceResourceLicense,
-  CreatorMarketplaceResourceManifest,
   CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { creatorMarketplaceStudioPackId } from "@/shared/lib/creator-marketplace-package-identity";
 import {
-  isCreatorMarketplaceSemver,
   normalizeCreatorMarketplaceLegacySemver,
 } from "@/shared/lib/creator-marketplace-semver";
-import {
-  sanitizeBrushSnapshotForMarketplacePortable,
-} from "@/shared/lib/creator-marketplace-studio-draft-handoff";
-import {
-  createCreatorMarketplacePortableDelivery,
-} from "@/platform/creator-marketplace-client";
+
+export {
+  createStudioCommunityPublishManifest,
+  deriveStudioCommunityPublishEngines,
+  isStudioCommunityShareableLocalResourceId,
+  parseStudioPublishTagsInput,
+  sanitizeStudioPublishTags,
+  sliceCodePoints,
+  studioCommunityShareCandidateIdentity,
+  studioCommunityShareCandidateLegacyIdentity,
+  studioCommunityShareCandidateLegacyPackageId,
+  studioCommunityShareCandidatePackageId,
+} from "./community-marketplace-publish-manifest";
 
 const LICENSE_METADATA: Readonly<
   Record<CreatorMarketplaceResourceLicense, Omit<StudioMarketplaceLicense, "sourceVerifiedAt">>
@@ -166,6 +171,8 @@ export interface StudioCommunityShareCandidate {
 }
 
 export interface StudioCommunityPublishOptions {
+  readonly title?: string;
+  readonly tags?: readonly string[];
   readonly description?: string;
   readonly releaseNotes?: string;
   readonly resourceVersion: string;
@@ -556,18 +563,6 @@ function filterSnapshot(brush: StudioSavedBrush): Record<string, CreatorMarketpl
   >;
 }
 
-/**
- * Product pack entries retain a `creator-pack:` id in every SQLite library. Their source
- * licence/provenance is intentionally not flattened into the editable brush/filter/palette
- * record, so treating them as an authored local resource would silently relabel marketplace
- * content as `provenance: original`. Keep the publish boundary fail-closed until an explicit,
- * verifiable derivative/redistribution contract is available.
- */
-export function isStudioCommunityShareableLocalResourceId(id: string): boolean {
-  const normalized = id.trim().toLowerCase();
-  return normalized.length > 0 && !normalized.startsWith("creator-pack:");
-}
-
 export function listStudioCommunityShareCandidates(input: {
   readonly brushes?: readonly StudioSavedBrush[];
   readonly filters?: readonly StudioCreatorInstalledFilterPreset[];
@@ -607,11 +602,7 @@ export function listStudioCommunityShareCandidates(input: {
       .filter((palette) => isStudioCommunityShareableLocalResourceId(palette.id))
       .map((palette) => ({
         ...palette,
-        colors: [...new Set(
-          palette.colors
-            .map((color) => color.toLowerCase())
-            .filter((color) => /^#[0-9a-f]{6}$/u.test(color)),
-        )].slice(0, 64),
+        colors: normalizePortablePaletteColors(palette.colors),
       }))
       .filter((palette) => palette.colors.length > 0)
       .map((palette) => ({
@@ -631,138 +622,4 @@ export function browserStudioCreatorStorage(): StudioCreatorPackStorage | null {
   } catch {
     return null;
   }
-}
-
-function hashText(value: string): string {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(36);
-}
-
-/** Stable logical package identity for every release published from one local candidate. */
-export function studioCommunityShareCandidateLegacyPackageId(
-  candidate: Pick<StudioCommunityShareCandidate, "id" | "kind">,
-): string {
-  return `community/${candidate.kind}/${hashText(`${candidate.kind}:${candidate.id}`)}`;
-}
-
-export function studioCommunityShareCandidateLegacyIdentity(
-  candidate: Pick<StudioCommunityShareCandidate, "id" | "kind">,
-): StudioCommunityShareCandidateIdentity {
-  const suffix = hashText(`${candidate.kind}:${candidate.id}`);
-  return {
-    scheme: "legacy",
-    packageId: `community/${candidate.kind}/${suffix}`,
-    entryId: `${candidate.kind}/${suffix}`,
-  };
-}
-
-/** Collision-resistant identity used for candidates that have never been published before. */
-export function studioCommunityShareCandidateIdentity(
-  candidate: Pick<StudioCommunityShareCandidate, "id" | "kind">,
-): StudioCommunityShareCandidateIdentity {
-  const digest = sha256HexPortable(
-    new TextEncoder().encode(`${candidate.kind}\0${candidate.id}`),
-  );
-  const suffix = `v2-${digest}`;
-  return {
-    scheme: "v2",
-    packageId: `community/${candidate.kind}/${suffix}`,
-    entryId: `${candidate.kind}/${suffix}`,
-  };
-}
-
-export function studioCommunityShareCandidatePackageId(
-  candidate: Pick<StudioCommunityShareCandidate, "id" | "kind">,
-): string {
-  return studioCommunityShareCandidateIdentity(candidate).packageId;
-}
-
-function resolveStudioCommunityShareCandidateIdentity(
-  candidate: Pick<StudioCommunityShareCandidate, "id" | "kind">,
-  requested: StudioCommunityShareCandidateIdentity | undefined,
-): StudioCommunityShareCandidateIdentity {
-  const v2 = studioCommunityShareCandidateIdentity(candidate);
-  const legacy = studioCommunityShareCandidateLegacyIdentity(candidate);
-  const identity = requested ?? v2;
-  const expected = identity.scheme === "legacy" ? legacy : v2;
-  if (
-    identity.packageId !== expected.packageId
-    || identity.entryId !== expected.entryId
-  ) {
-    throw new Error("게시 후보와 맞지 않는 package identity예요.");
-  }
-  return expected;
-}
-
-export async function createStudioCommunityPublishManifest(
-  candidate: StudioCommunityShareCandidate,
-  options: StudioCommunityPublishOptions,
-): Promise<CreatorMarketplaceResourceManifest> {
-  if (!isStudioCommunityShareableLocalResourceId(candidate.id)) {
-    throw new Error(
-      "마켓이나 Creator Pack에서 설치한 자료는 원본 출처와 재배포 권한을 지키며 게시할 경로가 없어서 다시 공유할 수 없어요.",
-    );
-  }
-  if (!options.creatorOwnsRights) {
-    throw new Error("직접 만들었거나 게시, 재배포 권리를 가진 리소스만 공유할 수 있어요.");
-  }
-  if (options.recognizableMarketplaceDerivative) {
-    throw new Error("다른 마켓 상품을 복제했거나 알아볼 수 있게 변형한 자료는 공유할 수 없어요.");
-  }
-  const resourceVersion = options.resourceVersion.trim();
-  if (!isCreatorMarketplaceSemver(resourceVersion)) {
-    throw new Error(
-      "릴리스 버전은 1.2.3 같은 정확한 SemVer 형식이어야 해요. 숫자 prerelease에는 앞자리에 0을 쓸 수 없어요.",
-    );
-  }
-  let definition = candidate.definition;
-  if (candidate.kind === "brush") {
-    const rawSnapshot = definition.snapshot;
-    if (rawSnapshot && typeof rawSnapshot === "object" && !Array.isArray(rawSnapshot)) {
-      definition = {
-        ...definition,
-        snapshot: sanitizeBrushSnapshotForMarketplacePortable(
-          rawSnapshot as Record<string, unknown>,
-          { mode: "publish" },
-        ),
-      };
-    }
-  }
-  const delivery = await createCreatorMarketplacePortableDelivery(
-    candidate.kind,
-    definition,
-  );
-  const identity = resolveStudioCommunityShareCandidateIdentity(
-    candidate,
-    options.resolvedIdentity,
-  );
-  const releaseNotes = options.releaseNotes?.trim();
-  const attributionText = options.attributionText?.trim() ?? "";
-  return {
-    schemaVersion: 1,
-    packageId: identity.packageId,
-    name: candidate.name.slice(0, 80),
-    description: (options.description?.trim() ?? "").slice(0, 1_000),
-    ...(releaseNotes ? { releaseNotes } : {}),
-    kind: candidate.kind,
-    resourceVersion,
-    minimumStudioVersion: STUDIO_MARKETPLACE_COMPATIBILITY_VERSION,
-    tags: [candidate.kind, "community"],
-    license: options.license,
-    attributionText,
-    containsAi: options.containsAi,
-    rightsConfirmed: true,
-    provenance: { origin: "original", authoredByPublisher: true },
-    compatibility: { engines: ["canvas2d"] },
-    entries: [{
-      id: identity.entryId,
-      kind: candidate.kind,
-      name: candidate.name.slice(0, 80),
-      delivery,
-    }],
-  };
 }

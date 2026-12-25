@@ -8,7 +8,12 @@ import {
   uploadMarketplaceReviewPhoto,
 } from "@/platform/creator-marketplace-review-photo-client";
 import type { CreatorMarketplaceReviewAttachment } from "@/shared/lib/creator-marketplace-review-photo-contract";
-import { marketReviewPhotoContentPath, reviewPhotoSelectionIssue, type MarketReviewPhotoIssue } from "../models/market-review-photo";
+import {
+  marketReviewPhotoContentPath,
+  normalizeReviewPhotoForUpload,
+  reviewPhotoSelectionIssue,
+  type MarketReviewPhotoIssue,
+} from "../models/market-review-photo";
 
 export interface MarketReviewDraftPhoto {
   readonly key: string;
@@ -37,6 +42,7 @@ interface PendingPhoto {
 function createPhotoDraft(resourceId: string, ownerId: string | null) {
   let mounted = false;
   let cleanupRunning = false;
+  let preparing = false;
   let generation = 0;
   let snapshot: PhotoDraftSnapshot = { photos: [], issue: null, changed: false };
   const listeners = new Set<() => void>();
@@ -140,12 +146,34 @@ function createPhotoDraft(resourceId: string, ownerId: string | null) {
       }) });
     },
     addFiles: async (files: readonly File[]) => {
-      if (!active() || files.length === 0 || snapshot.photos.some((photo) => photo.status === "queued" || photo.status === "uploading" || photo.status === "removing")) return;
+      if (!active() || preparing || files.length === 0 || snapshot.photos.some((photo) => photo.status === "queued" || photo.status === "uploading" || photo.status === "removing")) return;
       const issue = reviewPhotoSelectionIssue(files, snapshot.photos.length);
       if (issue) { publish({ ...snapshot, issue }); return; }
+
+      let preparedFiles: readonly File[] = files;
+      if (files.some((file) => file.type === "image/webp")) {
+        preparing = true;
+        const prepGeneration = generation;
+        const nextFiles: File[] = [];
+        try {
+          for (const file of files) {
+            const prepared = await normalizeReviewPhotoForUpload(file);
+            if (!active() || generation !== prepGeneration) return;
+            if (!prepared.ok) {
+              publish({ ...snapshot, issue: prepared.issue });
+              return;
+            }
+            nextFiles.push(prepared.file);
+          }
+          preparedFiles = nextFiles;
+        } finally {
+          preparing = false;
+        }
+      }
+
       const queued: PendingPhoto[] = [];
       try {
-        for (const file of files) {
+        for (const file of preparedFiles) {
           const key = crypto.randomUUID();
           queued.push({ key, operationId: key, file, previewUrl: URL.createObjectURL(file), attachmentId: null, freshIntent: false, controller: null });
         }

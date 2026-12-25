@@ -1,10 +1,26 @@
 import { z } from "zod";
 
 import {
-  creatorAssetLicenseOf,
-  isCreatorAssetLicenseId,
-  type CreatorAssetLicenseId,
-} from "@/shared/lib/creator-asset-contract";
+  AttributionRequirementSchema,
+  knownLicensePolicy,
+  LicenseIdSchema,
+  normalizeLicenseId,
+  PermissionSchema,
+  resolveLicenseLabelAndUrl,
+  STUDIO_ASSET_RIGHTS_PERMISSIONS,
+  type KnownLicensePolicy,
+  type StudioAssetRightsAttributionRequirement,
+  type StudioAssetRightsLicenseId,
+  type StudioAssetRightsPermission,
+} from "./asset-rights-license-policy";
+
+export {
+  isToonStudioStandardLicenseId,
+  STUDIO_ASSET_RIGHTS_PERMISSIONS,
+  type StudioAssetRightsAttributionRequirement,
+  type StudioAssetRightsLicenseId,
+  type StudioAssetRightsPermission,
+} from "./asset-rights-license-policy";
 
 export const STUDIO_ASSET_RIGHTS_MANIFEST_SCHEMA =
   "toonstudio.studio-asset-rights-manifest" as const;
@@ -51,23 +67,6 @@ export const STUDIO_ASSET_RIGHTS_SCOPES = [
 ] as const;
 export type StudioAssetRightsScope = (typeof STUDIO_ASSET_RIGHTS_SCOPES)[number];
 
-export const STUDIO_ASSET_RIGHTS_PERMISSIONS = [
-  "allowed",
-  "prohibited",
-  "unknown",
-] as const;
-export type StudioAssetRightsPermission =
-  (typeof STUDIO_ASSET_RIGHTS_PERMISSIONS)[number];
-
-export type StudioAssetRightsAttributionRequirement =
-  | "required"
-  | "not-required"
-  | "unknown";
-export type StudioAssetRightsLicenseId =
-  | CreatorAssetLicenseId
-  | "creator-owned"
-  | "custom"
-  | "unknown";
 export type StudioAssetRightsExpiryState = "known" | "none" | "unknown";
 export type StudioAssetRightsAttestationStatus =
   | "unreviewed"
@@ -265,43 +264,16 @@ interface NormalizedCandidate extends StudioAssetRightsManifestAsset {
   readonly fingerprint: string;
 }
 
-interface KnownLicensePolicy {
-  readonly attribution: StudioAssetRightsAttributionRequirement;
-  readonly commercialUse: StudioAssetRightsPermission;
-  readonly aiTraining: StudioAssetRightsPermission;
-  readonly redistribution: StudioAssetRightsPermission;
-}
-
 const SOURCE_KIND_SET = new Set<string>(STUDIO_ASSET_RIGHTS_SOURCE_KINDS);
 const SCOPE_SET = new Set<string>(STUDIO_ASSET_RIGHTS_SCOPES);
 const PERMISSION_SET = new Set<string>(STUDIO_ASSET_RIGHTS_PERMISSIONS);
-const LICENSE_IDS = new Set<string>([
-  "creator-owned",
-  "custom",
-  "unknown",
-]);
 const SENSITIVE_TEXT_PATTERN =
   /(?:\b(?:api[-_\s]?key|access[-_\s]?token|refresh[-_\s]?token|password|authorization|order[-_\s]?id)\b|\bbearer\s+[A-Za-z0-9._~-]{8,}|\b(?:sk|pk)-[A-Za-z0-9_-]{8,})/iu;
 const REVIEWER_PRIVATE_PATTERN =
   /(?:@|https?:\/\/|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/iu;
 
-const PermissionSchema = z.enum(STUDIO_ASSET_RIGHTS_PERMISSIONS);
-const AttributionRequirementSchema = z.enum([
-  "required",
-  "not-required",
-  "unknown",
-]);
 const SourceKindSchema = z.enum(STUDIO_ASSET_RIGHTS_SOURCE_KINDS);
 const RightsScopeSchema = z.enum(STUDIO_ASSET_RIGHTS_SCOPES);
-const LicenseIdSchema = z.enum([
-  "toonspectrum-standard",
-  "cc0-1.0",
-  "cc-by-4.0",
-  "cc-by-nc-4.0",
-  "creator-owned",
-  "custom",
-  "unknown",
-]);
 const DiagnosticCodeSchema = z.enum([
   "WORK_ID_MISSING",
   "USAGE_LIMIT_EXCEEDED",
@@ -547,46 +519,6 @@ function attributionRequirement(
   return value === "required" || value === "not-required" ? value : "unknown";
 }
 
-function knownLicensePolicy(
-  licenseId: StudioAssetRightsLicenseId
-): KnownLicensePolicy | null {
-  if (isCreatorAssetLicenseId(licenseId)) {
-    const license = creatorAssetLicenseOf(licenseId);
-    return {
-      attribution: license.attributionRequired ? "required" : "not-required",
-      commercialUse: license.commercialUse ? "allowed" : "prohibited",
-      aiTraining: "unknown",
-      redistribution:
-        license.id === "toonspectrum-standard" ? "prohibited" : "allowed",
-    };
-  }
-  if (licenseId === "creator-owned") {
-    return {
-      attribution: "not-required",
-      commercialUse: "allowed",
-      aiTraining: "unknown",
-      redistribution: "unknown",
-    };
-  }
-  return null;
-}
-
-function normalizeLicenseId(value: unknown): {
-  id: StudioAssetRightsLicenseId;
-  declaredId: string | null;
-} {
-  if (isCreatorAssetLicenseId(value)) return { id: value, declaredId: value };
-  if (typeof value === "string" && LICENSE_IDS.has(value)) {
-    const id = value as StudioAssetRightsLicenseId;
-    return { id, declaredId: id === "unknown" ? null : id };
-  }
-  const declaredId = safeText(
-    value,
-    STUDIO_ASSET_RIGHTS_MANIFEST_LIMITS.labelCodePoints
-  );
-  return { id: "unknown", declaredId };
-}
-
 function licenseDetails(
   input: StudioAssetRightsUsageInput,
   diagnostics: StudioAssetRightsDiagnostic[],
@@ -595,7 +527,11 @@ function licenseDetails(
   license: StudioAssetRightsLicense;
   policy: KnownLicensePolicy | null;
 } {
-  const normalized = normalizeLicenseId(input.licenseId);
+  const normalized = normalizeLicenseId(
+    input.licenseId,
+    safeText,
+    STUDIO_ASSET_RIGHTS_MANIFEST_LIMITS.labelCodePoints,
+  );
   if (input.licenseId === undefined || input.licenseId === null || input.licenseId === "") {
     diagnostics.push(diagnostic(
       "LICENSE_MISSING",
@@ -613,24 +549,23 @@ function licenseDetails(
       context
     ));
   }
-  const known = isCreatorAssetLicenseId(normalized.id)
-    ? creatorAssetLicenseOf(normalized.id)
-    : null;
   const customLabel = safeText(
     input.licenseLabel,
     STUDIO_ASSET_RIGHTS_MANIFEST_LIMITS.labelCodePoints,
     true
   );
-  const label = known?.shortLabel
-    ?? (normalized.id === "creator-owned"
-      ? "창작자 소유"
-      : customLabel ?? (normalized.declaredId ?? ""));
+  const { label, url } = resolveLicenseLabelAndUrl(
+    normalized.id,
+    normalized.declaredId,
+    customLabel,
+    safeHttpsUrl(input.licenseUrl),
+  );
   return {
     license: {
       id: normalized.id,
       declaredId: normalized.declaredId,
       label,
-      url: known?.url ?? safeHttpsUrl(input.licenseUrl),
+      url,
     },
     policy: knownLicensePolicy(normalized.id),
   };

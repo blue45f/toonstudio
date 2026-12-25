@@ -293,9 +293,23 @@ export function usePixelSelectionSlice({
       if (masterEditMode && result.canvasH > canvasH) {
         throw new Error(t("studio.hostStatus.sceneNeedsLongerCanvas", "이 장면은 더 긴 캔버스가 필요해요. 일반 페이지에 추가해 주세요."));
       }
+      const prevIds = new Set(activeElementsRef.current.map((el) => el.id));
+      const nextElements = result.elements as El[];
+      const inserted = nextElements.filter((el) => !prevIds.has(el.id));
       setMenu(null);
-      if (!commit(result.elements as El[], result.canvasH > canvasH ? { canvasH: result.canvasH } : undefined)) return false;
+      if (!commit(nextElements, result.canvasH > canvasH ? { canvasH: result.canvasH } : undefined)) return false;
       setTool("select");
+      if (inserted.length > 0) {
+        setSelectedId(inserted[0]!.id);
+        const minY = Math.min(...inserted.map((el) => ("y" in el && typeof el.y === "number" ? el.y : 0)));
+        globalThis.requestAnimationFrame?.(() => {
+          const wrap = wrapRef.current;
+          if (!wrap) return;
+          const top = Math.max(0, minY * effScale - 24);
+          if (typeof wrap.scrollTo === "function") wrap.scrollTo({ top, behavior: "smooth" });
+          else wrap.scrollTop = top;
+        });
+      }
       return true;
     } catch (error) {
       console.error("Failed to load the Studio scene insertion engine:", error);

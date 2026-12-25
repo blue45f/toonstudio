@@ -34,6 +34,8 @@ export function useStudioMarketplaceApplyValue({
 }: MarketplaceApplyDeps): StudioMarketplaceApplyContextValue {
   return useMemo(() => createStudioHostMarketplaceApplyValue({
     applySavedBrush: (saved) => forwardSlots.applySavedBrush(saved),
+    getCurrentToolState: () => forwardSlots.readActiveColorToolState?.(),
+    isStudioFilterPreparationBusy: () => forwardSlots.isStudioFilterPreparationBusy?.() ?? false,
     setMenu, setColor, rememberColor, activatePrimaryCanvasTool, openInspectorRoute, isMobile,
     selected, openStudioFilter, setError, setStatusNotice, announceDrawingShortcut,
     collaborationDocumentLocked, activeSurfaceReviewLocked, setSceneSimilarAnchorId,

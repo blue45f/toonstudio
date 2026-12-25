@@ -2,7 +2,10 @@ import {
   filterAssetsByLabel,
   filterBgSceneSections,
 } from "../studio-assets";
-import { formatStudioCommunityAssetCredit } from "../workspace/community-asset-license";
+import {
+  createStudioCommunityAssetCredit,
+  formatStudioCommunityAssetCredit,
+} from "../workspace/community-asset-license";
 // 연속성 린트·게시 패키지·제작 인사이트 계산은 studio-host-publish-continuity-runtime.ts 가 맡는다.
 // 장면 타입만 쓰므로 import type 으로 두어 연속성 모듈을 첫 청크에 끌어오지 않는다.
 import type { StudioStoryBeat } from "../project/continuity";
@@ -72,13 +75,32 @@ export function collectStudioPublishPackageCreditsText(
         const line = formatStudioCommunityAssetCredit(element.communityAssetCredit);
         if (line) credits.set(`community:${element.communityAssetCredit.assetId}`, line);
       }
-      if (element.bg3dScene && Array.isArray(element.bg3dScene.attachments)) {
-        for (const attachment of element.bg3dScene.attachments) {
-          const attribution = attachment.rights?.attribution?.trim();
-          if (!attribution) continue;
-          const license = attachment.rights?.licenseName?.trim();
-          const line = license ? `${attribution} · ${license}` : attribution;
-          credits.set(`bg3d:${attachment.id || attribution}`, line);
+      if (element.bg3dScene) {
+        const prov = element.bg3dScene.marketplaceProvenance;
+        if (
+          prov
+          && !element.vrmScene
+          && !element.bg3dScene.pinnedVersionedCut?.source?.linkedVrm
+        ) {
+          const credit = createStudioCommunityAssetCredit({
+            assetId: `market-3d:${prov.recordId}`,
+            assetVersion: prov.resourceVersion,
+            authorName: prov.publisherName,
+            license: prov.license,
+            attributionText: prov.attributionText || prov.publisherName,
+            containsAi: false,
+          });
+          const line = credit ? formatStudioCommunityAssetCredit(credit) : null;
+          if (line) credits.set(`bg3d-market:${prov.recordId}`, line);
+        }
+        if (Array.isArray(element.bg3dScene.attachments)) {
+          for (const attachment of element.bg3dScene.attachments) {
+            const attribution = attachment.rights?.attribution?.trim();
+            if (!attribution) continue;
+            const license = attachment.rights?.licenseName?.trim();
+            const line = license ? `${attribution} · ${license}` : attribution;
+            credits.set(`bg3d:${attachment.id || attribution}`, line);
+          }
         }
       }
     }

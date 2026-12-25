@@ -14,6 +14,7 @@ mod publish_and_moderation;
 mod recommendations;
 mod resource_history;
 mod resources_catalog;
+mod review_attachment_io;
 mod review_attachment_storage;
 mod review_attachments;
 mod review_curation;

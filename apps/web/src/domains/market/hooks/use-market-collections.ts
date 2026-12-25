@@ -71,6 +71,10 @@ function parseCollectionsPayload(raw: unknown): MarketCollectionsPayload {
   return { collections, memos };
 }
 
+function countPayloadEntries(payload: MarketCollectionsPayload): number {
+  return payload.collections.length + Object.keys(payload.memos).length;
+}
+
 export function useMarketCollections() {
   const ownerKey = useMarketStorageOwnerKey();
   const [payload, setPayload] = useState<MarketCollectionsPayload>(() =>
@@ -80,6 +84,18 @@ export function useMarketCollections() {
       parseCollectionsPayload,
       EMPTY_PAYLOAD,
     ),
+  );
+  const [guestCollectionsCount, setGuestCollectionsCount] = useState<number>(() =>
+    ownerKey === "guest"
+      ? 0
+      : countPayloadEntries(
+          readScopedMarketJson(
+            MARKET_COLLECTIONS_STORAGE_KEY,
+            "guest",
+            parseCollectionsPayload,
+            EMPTY_PAYLOAD,
+          ),
+        ),
   );
 
   useEffect(() => {
@@ -91,6 +107,18 @@ export function useMarketCollections() {
         EMPTY_PAYLOAD,
       ),
     );
+    setGuestCollectionsCount(
+      ownerKey === "guest"
+        ? 0
+        : countPayloadEntries(
+            readScopedMarketJson(
+              MARKET_COLLECTIONS_STORAGE_KEY,
+              "guest",
+              parseCollectionsPayload,
+              EMPTY_PAYLOAD,
+            ),
+          ),
+    );
   }, [ownerKey]);
 
   useEffect(() => {
@@ -98,6 +126,20 @@ export function useMarketCollections() {
       if (event.type === "storage") {
         const storageEvent = event as StorageEvent;
         const expected = scopedMarketStorageKey(MARKET_COLLECTIONS_STORAGE_KEY, ownerKey);
+        const guestKey = scopedMarketStorageKey(MARKET_COLLECTIONS_STORAGE_KEY, "guest");
+        if (ownerKey !== "guest" && storageEvent.key === guestKey) {
+          setGuestCollectionsCount(
+            countPayloadEntries(
+              readScopedMarketJson(
+                MARKET_COLLECTIONS_STORAGE_KEY,
+                "guest",
+                parseCollectionsPayload,
+                EMPTY_PAYLOAD,
+              ),
+            ),
+          );
+          return;
+        }
         if (storageEvent.key !== null && storageEvent.key !== expected) return;
       }
       setPayload(
@@ -107,6 +149,18 @@ export function useMarketCollections() {
           parseCollectionsPayload,
           EMPTY_PAYLOAD,
         ),
+      );
+      setGuestCollectionsCount(
+        ownerKey === "guest"
+          ? 0
+          : countPayloadEntries(
+              readScopedMarketJson(
+                MARKET_COLLECTIONS_STORAGE_KEY,
+                "guest",
+                parseCollectionsPayload,
+                EMPTY_PAYLOAD,
+              ),
+            ),
       );
     };
     window.addEventListener(MARKET_COLLECTIONS_EVENT, sync);
@@ -288,13 +342,117 @@ export function useMarketCollections() {
     }
   }, [ownerKey]);
 
+  const importGuestCollections = useCallback((): number => {
+    if (ownerKey === "guest") return 0;
+    const guest = readScopedMarketJson(
+      MARKET_COLLECTIONS_STORAGE_KEY,
+      "guest",
+      parseCollectionsPayload,
+      EMPTY_PAYLOAD,
+    );
+    const guestMemoEntries = Object.entries(guest.memos);
+    if (guest.collections.length === 0 && guestMemoEntries.length === 0) return 0;
+
+    const current = readScopedMarketJson(
+      MARKET_COLLECTIONS_STORAGE_KEY,
+      ownerKey,
+      parseCollectionsPayload,
+      EMPTY_PAYLOAD,
+    );
+    const mergedCollections: MarketWishlistCollection[] = [...current.collections];
+    const remainingGuestCollections: MarketWishlistCollection[] = [];
+    let importedCount = 0;
+
+    for (const guestCol of guest.collections) {
+      const normalizedName = guestCol.name.trim().toLowerCase();
+      const matchIndex = mergedCollections.findIndex(
+        (existing) =>
+          existing.id === guestCol.id
+          || existing.name.trim().toLowerCase() === normalizedName,
+      );
+      if (matchIndex >= 0) {
+        const existing = mergedCollections[matchIndex]!;
+        mergedCollections[matchIndex] = {
+          ...existing,
+          description: existing.description || guestCol.description,
+          resourceIds: [...new Set([...existing.resourceIds, ...guestCol.resourceIds])],
+          updatedAt: new Date().toISOString(),
+        };
+        importedCount += 1;
+      } else if (mergedCollections.length < MAX_COLLECTIONS) {
+        mergedCollections.push(guestCol);
+        importedCount += 1;
+      } else {
+        remainingGuestCollections.push(guestCol);
+      }
+    }
+
+    const mergedMemos: Record<string, string> = { ...current.memos };
+    for (const [resourceId, memo] of guestMemoEntries) {
+      if (!mergedMemos[resourceId]) {
+        mergedMemos[resourceId] = memo;
+      }
+      importedCount += 1;
+    }
+
+    const next: MarketCollectionsPayload = {
+      collections: mergedCollections,
+      memos: mergedMemos,
+    };
+    if (
+      !writeScopedMarketJson(
+        MARKET_COLLECTIONS_STORAGE_KEY,
+        ownerKey,
+        MARKET_COLLECTIONS_EVENT,
+        next,
+      )
+    ) {
+      return 0;
+    }
+
+    if (remainingGuestCollections.length === 0) {
+      try {
+        localStorage.removeItem(scopedMarketStorageKey(MARKET_COLLECTIONS_STORAGE_KEY, "guest"));
+      } catch {
+        // Keep merged owner state even if clearing guest failed.
+      }
+      window.dispatchEvent(new CustomEvent(MARKET_COLLECTIONS_EVENT));
+    } else {
+      writeScopedMarketJson(
+        MARKET_COLLECTIONS_STORAGE_KEY,
+        "guest",
+        MARKET_COLLECTIONS_EVENT,
+        { collections: remainingGuestCollections, memos: {} },
+      );
+    }
+
+    setPayload(next);
+    setGuestCollectionsCount(remainingGuestCollections.length);
+    return importedCount;
+  }, [ownerKey]);
+
+  const discardGuestCollections = useCallback((): boolean => {
+    if (ownerKey === "guest") return false;
+    try {
+      localStorage.removeItem(scopedMarketStorageKey(MARKET_COLLECTIONS_STORAGE_KEY, "guest"));
+    } catch {
+      return false;
+    }
+    window.dispatchEvent(new CustomEvent(MARKET_COLLECTIONS_EVENT));
+    setGuestCollectionsCount(0);
+    return true;
+  }, [ownerKey]);
+
   return {
     collections: payload.collections,
     memos: payload.memos,
+    guestCollectionsCount,
     createCollection,
     renameCollection,
     deleteCollection,
     toggleResourceInCollection,
     setResourceMemo,
+    importGuestCollections,
+    discardGuestCollections,
   };
 }

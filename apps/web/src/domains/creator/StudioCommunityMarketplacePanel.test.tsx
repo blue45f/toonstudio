@@ -12,6 +12,11 @@ const source = readFileSync(
   new URL("./StudioCommunityMarketplacePanel.tsx", import.meta.url),
   "utf8",
 );
+const shareControllerSource = readFileSync(
+  new URL("./community-marketplace/use-community-share-controller.ts", import.meta.url),
+  "utf8",
+);
+const panelAndShareSource = `${source}\n${shareControllerSource}`;
 const lifecycleSource = readFileSync(
   new URL("./StudioCommunityMarketplaceLifecycle.tsx", import.meta.url),
   "utf8",
@@ -115,7 +120,7 @@ describe("StudioCommunityMarketplacePanel", () => {
     expect(source).toContain("synchronizeStudioCommunityMarketplaceInstalledPack");
     expect(cloudSyncSource).toContain("confirmCreatorMarketplaceStudioInstall");
     expect(source).toContain("setCreatorMarketplaceCloudLibraryArchived");
-    expect(source).toContain("publishCreatorMarketplaceResource");
+    expect(panelAndShareSource).toContain("publishCreatorMarketplaceResource");
     expect(source).toContain("deleteCreatorMarketplaceResource");
     expect(source).toContain("installStudioCreatorPack");
     expect(source).toContain("uninstallStudioCreatorPack");
@@ -130,17 +135,17 @@ describe("StudioCommunityMarketplacePanel", () => {
   });
 
   it("권리·AI·라이선스 확인 없이 게시할 수 없고 가짜 성공을 표시하지 않는다", () => {
-    expect(source).toContain("studio.community.share.ownershipStatement");
-    expect(source).toContain("studio.community.share.derivativeStatement");
-    expect(source).toContain("studio.community.share.aiIncludedLabel");
-    expect(source).toContain("attributionRequired");
-    expect(source).toContain("const ready = Boolean(candidate)");
-    expect(source).toContain("resourceVersionValid");
-    expect(source).toContain("resourceVersion: normalizedResourceVersion");
-    expect(source).toContain("await publishCreatorMarketplaceResource(manifest)");
+    expect(panelAndShareSource).toContain("studio.community.share.ownershipStatement");
+    expect(panelAndShareSource).toContain("studio.community.share.derivativeStatement");
+    expect(panelAndShareSource).toContain("studio.community.share.aiIncludedLabel");
+    expect(panelAndShareSource).toContain("attributionRequired");
+    expect(panelAndShareSource).toContain("const ready = Boolean(candidate)");
+    expect(panelAndShareSource).toContain("resourceVersionValid");
+    expect(panelAndShareSource).toContain("resourceVersion: normalizedResourceVersion");
+    expect(panelAndShareSource).toContain("await publishCreatorMarketplaceResource(manifest)");
     expect(source).toContain("await deleteCreatorMarketplaceResource(record.id)");
     expect(source).toContain("비공개 릴리스 이력은 내 공유 목록에 유지돼요");
-    expect(source).toContain("releaseNotes");
+    expect(panelAndShareSource).toContain("releaseNotes");
   });
 
   it("공개 재검증 실패 문장은 frozenD1 완결 키와 식별자로 생산한다 (D1 W2)", () => {

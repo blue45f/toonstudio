@@ -83,14 +83,18 @@ function fund(points: number): void {
   }
 }
 
-function seedListing(pointPrice = 100) {
+function seedListing(
+  pointPrice = 100,
+  options?: { readonly kind?: "brush" | "3d-asset"; readonly linkedResourceId?: string },
+) {
   const result = createSellerListing({
     sellerId: SELLER,
     sellerName: "판매자",
     title: "페이지 테스트 브러시",
-    kind: "brush",
+    kind: options?.kind ?? "brush",
     description: "표면 테스트용 리스팅",
     pointPrice,
+    ...(options?.linkedResourceId ? { linkedResourceId: options.linkedResourceId } : {}),
   });
   if (!result.ok) throw new Error(`리스팅 생성 실패: ${result.reason}`);
   return result.listing;
@@ -240,10 +244,26 @@ describe("MarketSellerPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "포인트로 구매" }));
     expect(screen.getByText(/구매했어요/)).toBeTruthy();
     expect(screen.getByText("소유 중")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "스튜디오 열기" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByRole("link", { name: "워크숍에서 소재 등록" }).getAttribute("href"))
+      .toBe("/market/publish?section=workshop&kind=brush");
     const sales = getMarketSaleRecords();
     expect(sales).toHaveLength(1);
     expect(sales[0]).toMatchObject({ sellerId: SELLER, buyerId: BUYER, settlementPoints: 90 });
+  });
+
+  it("서버 소재 UUID가 연결된 리스팅과 3D 미연결 리스팅은 유효한 스튜디오 딥링크를 사용한다", () => {
+    const linkedUuid = "123e4567-e89b-42d3-a456-426614174099";
+    seedListing(100, { linkedResourceId: linkedUuid });
+    seedListing(120, { kind: "3d-asset" });
+    signIn(BUYER);
+    fund(300);
+    mount();
+    const buyButtons = screen.getAllByRole("button", { name: "포인트로 구매" });
+    for (const btn of buyButtons) fireEvent.click(btn);
+    const linkedCta = screen.getByRole("link", { name: "스튜디오 열기" });
+    expect(linkedCta.getAttribute("href")).toContain(`installMarketResource=${linkedUuid}`);
+    expect(linkedCta.getAttribute("href")).toContain("marketReturn=%2Fmarket%2Fseller");
+    expect(screen.getByRole("link", { name: "3D 스튜디오 열기" }).getAttribute("href")).toBe("/studio?mode=3d");
   });
 
   it("게스트에게 리스팅 구매와 공동구매 참여 로그인 버튼을 제공하고 달성 완료 공동구매에 다음 이동 경로를 연결한다", () => {
@@ -323,10 +343,11 @@ describe("MarketSellerPage", () => {
     expect(screen.queryByRole("link", { name: "스튜디오 열기" })).toBeNull();
     outsiderView.unmount();
 
-    // 3) 참여한 구매자(BUYER): 공동구매 카드에 스튜디오 열기 노출 + 리스팅 카드에 소유 중 표시(이중 구매 차단)
+    // 3) 참여한 구매자(BUYER): 공동구매 카드에 유효한 워크숍/스튜디오 이동 링크 노출 + 리스팅 카드에 소유 중 표시(이중 구매 차단)
     signIn(BUYER);
     mount("/market/seller#seller-group-buys");
-    expect(screen.getByRole("link", { name: "스튜디오 열기" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByRole("link", { name: "워크숍에서 소재 등록" }).getAttribute("href"))
+      .toBe("/market/publish?section=workshop&kind=brush");
     selectSellerScreen("listings");
     expect(screen.getByText("소유 중")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "포인트로 구매" })).toBeNull();
@@ -355,17 +376,34 @@ describe("MarketSellerPage", () => {
     );
     guestView.unmount();
 
-    // 판매자 로그인: 로컬 샌드박스 vs 실제 서버 게시·정산 안내가 명확히 분리되고, 판매 중단 시 진행 중 공동구매가 취소된다.
+    // 판매자 로그인: 실제 서버 원화 정산이 상단에 우선 배치되고, 로컬 포인트 체험은 별도 분리되며, 판매 중단 시 진행 중 공동구매가 취소된다.
     signIn(SELLER);
     mount("/market/seller#seller-tools");
-    expect(screen.getByText(/로컬 포인트 판매대·공동구매 미리보기/)).toBeTruthy();
+    const liveSettlement = screen.getByTestId("market-seller-live-settlement");
+    const localLab = screen.getByTestId("market-seller-local-lab");
+    expect(liveSettlement.compareDocumentPosition(localLab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/브라우저 로컬 포인트 체험 \(실제 정산·지갑 미반영\)/)).toBeTruthy();
     expect(screen.getByText(/실제 서버 원화\(KRW\) 판매 정산/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "서버 소재 등록" }).getAttribute("href")).toBe("/market/publish");
     expect(screen.getByRole("link", { name: "서버 패키지 관리" }).getAttribute("href")).toBe("/market/manage");
+    // seller-1은 비-UUID이므로 3탭 바에 잘못된 내 스토어 링크를 렌더하지 않는다.
+    expect(screen.queryByTestId("market-seller-open-storefront")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "판매 중단" }));
     expect(getGroupBuyCampaignById(opened.campaign.id)?.status).toBe("cancelled");
     expect(screen.getByText(/진행 중이던 공동구매 1건을 취소·환불 처리했어요/)).toBeTruthy();
+  });
+
+  it("유효한 UUID 계정은 판매자 3탭 바에 내 스토어 열기 링크를 표시한다", () => {
+    const validUuid = "123e4567-e89b-42d3-a456-426614174088";
+    signIn(validUuid);
+    mount();
+    const tabs = screen.getByTestId("market-seller-center-tabs");
+    expect(tabs.textContent).toContain("판매자 센터");
+    expect(tabs.textContent).toContain("소재 등록");
+    expect(tabs.textContent).toContain("패키지 관리");
+    expect(screen.getByTestId("market-seller-open-storefront").getAttribute("href"))
+      .toBe(`/market/creator/${validUuid}`);
   });
 
   it("창작자 예상 정산 시뮬레이터와 내 배급자 스토어 바로가기를 제공한다", () => {

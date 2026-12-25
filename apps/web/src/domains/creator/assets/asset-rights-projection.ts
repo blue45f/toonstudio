@@ -1,6 +1,7 @@
 import { panelImportRightsAssetId, parsePanelImportRights } from "../panel-detect/panel-import-rights";
 import { requireStudioBundleSourceCredit, studioBundleCreditMatchesSource } from "../catalog/studio-bundle-source-credit";
-import { resolveVerifiedBg3dCc0Rights } from "../contracts/studio-bg3d-lt-layer-element";
+import { resolveVerifiedBg3dSceneRights } from "../contracts/studio-bg3d-lt-layer-element";
+import { isToonStudioStandardLicenseId } from "./asset-rights-license-policy";
 
 import type { StudioAssetRightsUsageInput } from "./asset-rights-manifest";
 import type { El } from "../studio-element-model";
@@ -42,7 +43,7 @@ function imageUsage(
       attributionText: community.attributionText || community.authorName,
       commercialUse: community.commercialUse,
       aiTraining: "unknown",
-      redistribution: community.licenseId === "toonspectrum-standard" ? "prohibited" : "allowed",
+      redistribution: isToonStudioStandardLicenseId(community.licenseId) ? "prohibited" : "allowed",
       expiresAt: null,
       scope: ["current-work", "commercial-publication"],
     };
@@ -51,6 +52,7 @@ function imageUsage(
     return {
       ...placement,
       assetId: element.builtinRasterAssetId,
+      assetVersion: "1.0.0",
       source: { kind: "builtin", id: element.builtinRasterAssetId },
       licenseId: "toonspectrum-standard",
       attributionRequired: false,
@@ -95,23 +97,23 @@ function imageUsage(
     };
   }
   if (element.bg3dScene || element.vrmScene) {
-    const verifiedCc0 = resolveVerifiedBg3dCc0Rights(element.bg3dScene, {
+    const verifiedBg3d = resolveVerifiedBg3dSceneRights(element.bg3dScene, {
       hasVrmScene: Boolean(element.vrmScene),
     });
-    if (verifiedCc0) {
+    if (verifiedBg3d) {
       return {
         ...placement,
-        assetId: `3d:${element.id}`,
-        assetVersion: verifiedCc0.assetVersion,
-        source: { kind: "3d-library", id: element.id },
-        licenseId: "cc0-1.0",
-        licenseLabel: verifiedCc0.licenseLabel,
-        licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-        attributionRequired: false,
-        ...(verifiedCc0.attributionText ? { attributionText: verifiedCc0.attributionText } : {}),
-        commercialUse: "allowed",
+        assetId: verifiedBg3d.assetId ?? `3d:${element.id}`,
+        assetVersion: verifiedBg3d.assetVersion,
+        source: { kind: "3d-library", id: verifiedBg3d.assetId ?? element.id },
+        licenseId: verifiedBg3d.licenseId,
+        licenseLabel: verifiedBg3d.licenseLabel,
+        licenseUrl: verifiedBg3d.licenseUrl,
+        attributionRequired: verifiedBg3d.attributionRequired,
+        ...(verifiedBg3d.attributionText ? { attributionText: verifiedBg3d.attributionText } : {}),
+        commercialUse: verifiedBg3d.commercialUse,
         aiTraining: "not-applicable",
-        redistribution: "allowed",
+        redistribution: verifiedBg3d.redistribution,
         expiresAt: null,
         scope: ["current-work", "commercial-publication"],
       };

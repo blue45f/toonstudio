@@ -7,8 +7,30 @@ import type { StudioFilterDraft, StudioFilterKind } from "../filter/studio-filte
 import type { El } from "../studio-element-model";
 import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
 import type { StudioInspectorRoute } from "../studio-inspector-layout";
-import type { DrawMode } from "../workspace/editor-tool-model";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
 import { bi } from "../cuttoon-editor/host/bi";
+
+export interface ActivePaletteColorToolState {
+  readonly tool?: Tool;
+  readonly drawMode?: DrawMode;
+  readonly advancedFillActive?: boolean;
+  readonly selectedElementType?: El["type"] | null;
+}
+
+/**
+ * 색을 직접 소비하는 도구(채우기/버킷·도형·픽셀·올가미 채우기·펜·텍스트/말풍선 편집)가 활성 중이면
+ * 현재 도구를 유지하고, 색을 소비하지 않는 도구(선택/손/지우개)일 때만 펜으로 전환한다.
+ */
+export function shouldSwitchToPenForPaletteColor(state: ActivePaletteColorToolState): boolean {
+  if (state.advancedFillActive) return false;
+  if (state.tool === "draw") {
+    return state.drawMode === "eraser";
+  }
+  if (state.tool === "select") {
+    return state.selectedElementType !== "text" && state.selectedElementType !== "bubble";
+  }
+  return true;
+}
 
 export interface CreateStudioHostMarketplaceApplyDeps {
   readonly applySavedBrush: (saved: StudioSavedBrush) => void;
@@ -16,6 +38,12 @@ export interface CreateStudioHostMarketplaceApplyDeps {
   readonly setColor: (hex: string) => void;
   readonly rememberColor: (hex: string) => void;
   readonly activatePrimaryCanvasTool: (tool: "draw" | "select", drawMode?: DrawMode) => unknown;
+  readonly currentTool?: Tool;
+  readonly currentDrawMode?: DrawMode;
+  readonly advancedFillActive?: boolean;
+  readonly getCurrentToolState?: () => ActivePaletteColorToolState | undefined;
+  readonly studioFilterPreparationBusy?: boolean;
+  readonly isStudioFilterPreparationBusy?: () => boolean;
   readonly openInspectorRoute: (
     route: StudioInspectorRoute,
     mobileSheet: "draw" | null,
@@ -54,6 +82,7 @@ export function createStudioHostMarketplaceApplyValue(
         "../assets/marketplace-deep-link-auto-apply"
       );
       let redirectedToAdjustmentLayer = false;
+      let skippedBecauseFilterBusy = false;
       const result = await applyInstalledStudioCreatorPackNow(pack, {
         applySavedBrush: (saved) => {
           deps.applySavedBrush(saved);
@@ -62,7 +91,16 @@ export function createStudioHostMarketplaceApplyValue(
         applyColor: (hex) => {
           deps.setColor(hex);
           deps.rememberColor(hex);
-          deps.activatePrimaryCanvasTool("draw", "pen");
+          const liveToolState = deps.getCurrentToolState?.();
+          const switchToPen = shouldSwitchToPenForPaletteColor({
+            tool: liveToolState?.tool ?? deps.currentTool,
+            drawMode: liveToolState?.drawMode ?? deps.currentDrawMode,
+            advancedFillActive: liveToolState?.advancedFillActive ?? deps.advancedFillActive,
+            selectedElementType: deps.selected?.type ?? null,
+          });
+          if (switchToPen) {
+            deps.activatePrimaryCanvasTool("draw", "pen");
+          }
           deps.setMenu(null);
           deps.openInspectorRoute({ primary: "properties" }, deps.isMobile ? "draw" : null);
         },
@@ -73,7 +111,11 @@ export function createStudioHostMarketplaceApplyValue(
             deps.setMenu(null);
             return true;
           }
+          const wasBusy = Boolean(deps.studioFilterPreparationBusy || deps.isStudioFilterPreparationBusy?.());
           const opened = await deps.openStudioFilter(kind, draft);
+          if (!opened && wasBusy) {
+            skippedBecauseFilterBusy = true;
+          }
           if (opened) deps.setMenu(null);
           return opened;
         },
@@ -94,6 +136,15 @@ export function createStudioHostMarketplaceApplyValue(
         return result;
       }
       if (result.status === "skipped") {
+        if (skippedBecauseFilterBusy || deps.studioFilterPreparationBusy || deps.isStudioFilterPreparationBusy?.()) {
+          return {
+            status: "skipped" as const,
+            message: bi(
+              "현재 페이지 필터 미리보기를 준비하고 있어요.",
+              "Preparing the page filter preview.",
+            ),
+          };
+        }
         return {
           status: "error" as const,
           message: deps.messages.filterPreviewFailed(),
@@ -120,6 +171,7 @@ export function createStudioHostMarketplaceApplyValue(
         },
         openBackground3d: deps.openBackground3dFromMenu,
         setInitialScene: deps.setBg3dInitialScene,
+        hasSelectedBg3dElement: () => deps.selected?.type === "image" && Boolean(deps.selected.bg3dScene),
       }, entryId);
       if (result.status === "opened") {
         if (!openedTemplate) deps.setMenu(null);

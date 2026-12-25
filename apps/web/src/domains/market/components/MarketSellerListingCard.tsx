@@ -8,7 +8,10 @@ import {
   purchaseSellerListing,
   type PurchaseSellerListingResult,
 } from "../models/market-sales-ledger";
-import type { SellerListing } from "../models/market-seller-listings";
+import {
+  sellerListingStudioTarget,
+  type SellerListing,
+} from "../models/market-seller-listings";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -52,6 +55,12 @@ export function MarketSellerListingCard({
   const familyArt = family ? MARKET_FAMILY_ART[family.id] : null;
   const isMine = viewerId !== null && listing.sellerId === viewerId;
   const onSale = listing.status === "on-sale";
+  const studioTarget = sellerListingStudioTarget(listing);
+  const studioCtaLabel = studioTarget.linked
+    ? bt("스튜디오 열기", "Open Studio")
+    : listing.kind === "3d-preset" || listing.kind === "3d-asset"
+      ? bt("3D 스튜디오 열기", "Open 3D Studio")
+      : bt("워크숍에서 소재 등록", "Prepare asset in workshop");
 
   const handlePurchase = () => {
     if (!viewerId) return;
@@ -145,10 +154,10 @@ export function MarketSellerListingCard({
                 {bt("소유 중", "Owned")}
               </p>
               <Link
-                href="/studio"
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+                href={studioTarget.href}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
               >
-                {bt("스튜디오 열기", "Open Studio")}
+                {studioCtaLabel}
               </Link>
             </div>
           ) : (

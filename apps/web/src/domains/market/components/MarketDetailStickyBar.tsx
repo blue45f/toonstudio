@@ -13,6 +13,7 @@ import { useMarketGuestLoginNoticeState } from "../hooks/use-market-guest-login-
 import { MarketGuestLoginNotice } from "./MarketGuestLoginNotice";
 import { useMarketCardPrice } from "./use-market-card-price";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
+import { canBypassMarketPurchaseForStudio } from "../models/market-price";
 import {
   MARKET_GUEST_LOGIN_NOTICE_STICKY_ID,
   marketGuestLoginNoticeDescribedBy,
@@ -47,7 +48,12 @@ export function MarketDetailStickyBar({
   const wishlisted = isWishlisted(record.id);
   const acquired = isAcquired(record.id);
   const price = useMarketCardPrice(record);
-  const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
+  const pricePending = price.kind === "pending" && !acquired;
+  const canOpenInStudio = canBypassMarketPurchaseForStudio(price.kind, acquired);
+  const requiresPurchase = !pricePending && !canOpenInStudio;
+  const wishlistLabel = wishlisted
+    ? t("찜 해제", "Remove from wishlist")
+    : t("찜하기", "Add to wishlist");
   // 게스트 사전 고지(P-3): 스티키 획득 버튼 옆에도 로그인 필요를 먼저 보인다.
   // 클릭 시 로그인 연결은 부모(상세 아티클)의 onOpenAcquisition이 같은 판정으로 수행한다.
   const guestLoginState = useMarketGuestLoginNoticeState();
@@ -119,7 +125,8 @@ export function MarketDetailStickyBar({
           <button
             type="button"
             onClick={() => toggleWishlist(record)}
-            aria-label={wishlisted ? "찜 해제" : "찜하기"}
+            aria-pressed={wishlisted}
+            aria-label={wishlistLabel}
             className={buttonClass({
               variant: "outline",
               size: "sm",
@@ -133,7 +140,7 @@ export function MarketDetailStickyBar({
               className={cn("size-4", wishlisted && "fill-warn text-warn")}
               aria-hidden="true"
             />
-            <span className="hidden sm:inline">{wishlisted ? "찜함" : "찜하기"}</span>
+            <span className="hidden sm:inline">{wishlistLabel}</span>
           </button>
 
           {acquired ? (
@@ -161,7 +168,22 @@ export function MarketDetailStickyBar({
             </>
           )}
 
-          {requiresPurchase ? (
+          {pricePending ? (
+            <button
+              type="button"
+              disabled
+              data-testid="market-sticky-price-pending"
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "h-auto min-h-12 min-w-12 flex-[1.4] basis-0 sm:flex-1 sm:basis-auto whitespace-normal py-2 pointer-coarse:h-auto [--site-control-size:48px] gap-1.5 opacity-60 [word-break:keep-all]",
+              })}
+            >
+              <span className="min-w-0 whitespace-normal text-center leading-5">
+                {t("가격 확인 중…", "Checking price…")}
+              </span>
+            </button>
+          ) : requiresPurchase ? (
             <button
               type="button"
               onClick={onOpenAcquisition}

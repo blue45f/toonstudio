@@ -16,6 +16,7 @@ import { EFFECT_EMOJIS, filterAssetsByLabel } from "../../studio-assets";
 import { type StudioPageCanvasSize, type StudioPageMovePlanner, applyStudioPageCanvasSize } from "../../canvas/studio-page-canvas-size";
 import { appendStudioCommittedInkHandoff } from "../../render/skia-committed-ink-bridge";
 import { insertStudioAssetWithBundleCredit } from "../../catalog/studio-bundle-source-credit";
+import { shouldSwitchToPenForPaletteColor } from "../../studio-cuttoon-editor/studio-host-marketplace-apply";
 import { createStudioCommunityAssetCredit } from "../../workspace/community-asset-license";
 import { isStudioPasteScopeCurrent } from "../../studio-edit-controls";
 import type { StudioGroupUniformResizeBounds } from "../../studio-group-uniform-resize";
@@ -516,7 +517,7 @@ export function usePageCommitAndSharingSlice({
                   throw caught;
                 }
               },
-              openBundledPackCatalog: (pack, _record, entryId) => openStudioMarketplaceCatalog(
+              openBundledPackCatalog: (pack, record, entryId) => openStudioMarketplaceCatalog(
                 pack,
                 {
                   isCurrent: isCurrentOperation,
@@ -524,11 +525,15 @@ export function usePageCommitAndSharingSlice({
                   openTemplate: (id) => { setMenu("scene"); setSceneSimilarAnchorId(id); },
                   openBackground3d: () => { setMenu(null); openBackground3dFromMenu(); },
                   setInitialScene: setBg3dInitialScene,
+                  hasSelectedBg3dElement: () => elements.some(
+                    (element) => element.id === selectedId && element.type === "image" && Boolean(element.bg3dScene),
+                  ),
                 },
                 entryId,
+                record,
               ),
               projectAssets: (record) => projectCreatorMarketplaceRecordToAssets(record, compatibilityContext),
-              insertAsset: async (projectedAsset) => {
+              insertAsset: async (projectedAsset, record) => {
                 const isInsertCurrent = () => isCurrentOperation() && isStudioPasteScopeCurrent({
                   mutationAllowed: canApplyStudioMutation(mutationTicket),
                   reviewLocked: activeSurfaceReviewLockedRef.current,
@@ -536,7 +541,20 @@ export function usePageCommitAndSharingSlice({
                   targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
                 });
                 if (!isInsertCurrent()) return false;
-                const asset = await createStudioMarketplaceImageRecord(projectedAsset);
+                const provenance = record
+                  ? {
+                      recordId: record.id,
+                      packageId: record.packageId,
+                      resourceVersion: record.resourceVersion,
+                      title: record.name,
+                      license: record.license,
+                      attributionText: record.attributionText ?? "",
+                      publisherName: record.publisher.name,
+                      publisherId: record.publisher.id,
+                      containsAi: record.containsAi,
+                    }
+                  : undefined;
+                const asset = await createStudioMarketplaceImageRecord(projectedAsset, undefined, provenance);
                 if (!isInsertCurrent()) return false;
                 const inserted = insertStudioAssetWithBundleCredit(asset, addRenderedImage);
                 if (inserted) setMenu((current) => (current === "asset" ? null : current));
@@ -555,7 +573,16 @@ export function usePageCommitAndSharingSlice({
         actions: {
           applySavedBrush: (saved) => forwardSlots.applySavedBrush(saved),
           applyColor: (hex) => {
-            activatePrimaryCanvasTool("draw", "pen");
+            const liveState = forwardSlots.readActiveColorToolState?.();
+            const picked = elements.find((element) => element.id === selectedId);
+            if (shouldSwitchToPenForPaletteColor({
+              tool: liveState?.tool ?? tool,
+              drawMode: liveState?.drawMode,
+              advancedFillActive: liveState?.advancedFillActive,
+              selectedElementType: picked?.type ?? null,
+            })) {
+              activatePrimaryCanvasTool("draw", "pen");
+            }
             setColor(hex);
             rememberColor(hex);
             openInspectorRoute({ primary: "properties" }, isMobile ? "draw" : null);
@@ -619,6 +646,7 @@ export function usePageCommitAndSharingSlice({
   async function onUseSharedAsset(asset: SharedAssetCatalogItem) {
     const communityAssetCredit = createStudioCommunityAssetCredit({
       assetId: asset.id,
+      assetVersion: asset.createdAt || "1.0.0",
       authorName: asset.author.name,
       license: asset.license,
       licenseLabel: asset.licenseLabel,

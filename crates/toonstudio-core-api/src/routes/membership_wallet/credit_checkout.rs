@@ -9,8 +9,8 @@ use super::catalog_and_pricing::{
     credits_for_krw, decoration_catalog_json, estimate_credits, find_decoration_credit_item,
     is_credit_feature_key, marketplace_fee_credits, marketplace_seller_credits,
 };
+use super::credit_refund::settle_seller_credit_payout;
 use super::wallet_and_admin::user_created_at_ms;
-use super::wallet_ledger::GrantLotInput;
 use super::{
     MarketplaceEntitlementRecord, MembershipWalletLedger, PAID_OPERATIONS_DISABLED, bounded_text,
     catalog_cache_json, coded_error, no_store_json, parse_body_object, parse_safe_i64,
@@ -547,6 +547,7 @@ fn handle_marketplace_credit_payment(
                 &idem_key,
                 json!({
                     "releaseId": release_id,
+                    "productId": decision.product_id,
                     "marketplaceRequestId": request_id,
                     "krwAmount": decision.price_krw,
                 }),
@@ -595,38 +596,19 @@ fn handle_marketplace_credit_payment(
                 ));
             }
 
-            // 구매자별 요청 키는 판매자 계정에서 충돌할 수 있다. 실제 구매 예약 UUID로 정산 키를 구분한다.
-            let settlement_key = format!("marketplace-credit-sale:{}", settled.id);
-            let grant = d.grant_lot(
-                GrantLotInput {
-                    user_id: &decision.publisher_id,
-                    asset: "studio_credit",
-                    amount: seller_credits,
-                    source: "marketplace",
-                    source_key: &settlement_key,
-                    source_ref: Some(settlement_key.clone()),
-                    expires_at_ms: None,
-                    reason: "마켓 크레딧 판매자 정산",
-                    metadata: json!({
-                        "releaseId": release_id,
-                        "buyerId": actor.id,
-                        "priceCredits": price_credits,
-                        "platformFeeCredits": platform_fee_credits,
-                        "marketplaceRequestId": request_id,
-                        "buyerPaymentId": settled.id,
-                    }),
-                    entry_type: None,
-                },
+            // 구매자별 요청 키는 판매자 계정에서 충돌할 수 있다. 실제 구매 예약 UUID로 정산 키를 구분하고 미수금을 우선 상계한다.
+            let _net_seller_credits = settle_seller_credit_payout(
+                d,
+                &decision.publisher_id,
+                &settled.id,
+                &release_id,
+                &actor.id,
+                &request_id,
+                price_credits,
+                seller_credits,
+                platform_fee_credits,
                 now_ms,
-            );
-            if !grant.granted {
-                return Err(coded_error(
-                    409,
-                    "marketplace_seller_credit_failed",
-                    "판매자 크레딧 적립에 실패했어요. 관리자 대조가 필요해요.",
-                    None,
-                ));
-            }
+            )?;
 
             if let Some(existing) = d.entitlements.iter_mut().find(|e| {
                 e.user_id == actor.id

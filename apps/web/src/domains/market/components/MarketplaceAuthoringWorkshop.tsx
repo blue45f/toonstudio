@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
+import { MarketGuestStorageImportBanner } from "./MarketGuestStorageImportBanner";
 import { MarketplaceAssetQualityMatrix } from "./MarketplaceAssetQualityMatrix";
 import { MarketplaceAuthoringRightsPanel } from "./MarketplaceAuthoringRightsPanel";
+import { useMarketStorageOwnerKey } from "../hooks/use-market-storage-owner";
 
 import {
   CREATOR_MARKETPLACE_AUTHORING_KINDS,
@@ -16,6 +18,9 @@ import {
   createCreatorMarketplaceDraftFromBrushStudio,
   creatorMarketplaceBrushCombinationCount,
   defaultTechnicalForAuthoringKind,
+  discardGuestCreatorMarketplaceAuthoringDraft,
+  hasGuestCreatorMarketplaceAuthoringDraft,
+  importGuestCreatorMarketplaceAuthoringDraft,
   isDefaultAuthoringTechnicalRecipeId,
   loadCreatorMarketplaceAuthoringDraft,
   normalizeCreatorMarketplaceAuthoringDraft,
@@ -89,23 +94,11 @@ const STEP_LABEL_BY_ID: Readonly<Record<string, string>> = Object.fromEntries(
 );
 
 const USE_SCENARIOS = [
-  "가는 선·빠른 선",
-  "느린 필압 변화",
-  "짧은 탭·점",
-  "교차선·급코너",
-  "확대 400%",
-  "마우스 입력",
-  "터치 입력",
-  "펜 기울기·회전",
-  "어두운·밝은 배경",
-  "긴 스트로크",
+  "가는 선·빠른 선", "느린 필압 변화", "짧은 탭·점", "교차선·급코너", "확대 400%",
+  "마우스 입력", "터치 입력", "펜 기울기·회전", "어두운·밝은 배경", "긴 스트로크",
 ] as const;
 
-function replaceItem<T extends { id: string }>(
-  items: readonly T[],
-  id: string,
-  update: (item: T) => T,
-): readonly T[] {
+function replaceItem<T extends { id: string }>(items: readonly T[], id: string, update: (item: T) => T): readonly T[] {
   return items.map((item) => item.id === id ? update(item) : item);
 }
 
@@ -227,8 +220,12 @@ export function MarketplaceAuthoringWorkshop({
   readonly onApplyToServerPublish?: (manifestJson: string, fileName: string) => void;
 } = {}): ReactElement {
   const t = useT();
+  const ownerKey = useMarketStorageOwnerKey();
   const [draft, setDraft] = useState<CreatorMarketplaceAuthoringDraft>(() =>
-    loadCreatorMarketplaceAuthoringDraft() ?? createCreatorMarketplaceAuthoringDraft(),
+    loadCreatorMarketplaceAuthoringDraft(ownerKey) ?? createCreatorMarketplaceAuthoringDraft(),
+  );
+  const [guestDraftAvailable, setGuestDraftAvailable] = useState<boolean>(() =>
+    ownerKey !== "guest" && hasGuestCreatorMarketplaceAuthoringDraft(),
   );
   const [step, setStep] = useState<StepId>("source");
   const [tagInput, setTagInput] = useState("");
@@ -238,11 +235,19 @@ export function MarketplaceAuthoringWorkshop({
   const [scenarios, setScenarios] = useState<readonly string[]>(["가는 선·빠른 선", "느린 필압 변화", "교차선·급코너"]);
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const lastOwnerRef = useRef(ownerKey);
 
   useEffect(() => {
     const handoff = consumeCreatorMarketplaceAuthoringHandoff();
     if (handoff) setDraft(handoff);
   }, []);
+
+  useEffect(() => {
+    setGuestDraftAvailable(ownerKey !== "guest" && hasGuestCreatorMarketplaceAuthoringDraft());
+    if (lastOwnerRef.current === ownerKey) return;
+    lastOwnerRef.current = ownerKey;
+    setDraft(loadCreatorMarketplaceAuthoringDraft(ownerKey) ?? createCreatorMarketplaceAuthoringDraft());
+  }, [ownerKey]);
 
   const normalized = useMemo(() => normalizeCreatorMarketplaceAuthoringDraft(draft), [draft]);
   const diagnostics = useMemo(() => validateCreatorMarketplaceAuthoringDraft(normalized), [normalized]);
@@ -251,12 +256,13 @@ export function MarketplaceAuthoringWorkshop({
   const combinations = useMemo(() => creatorMarketplaceBrushCombinationCount(normalized), [normalized]);
 
   useEffect(() => {
+    if (lastOwnerRef.current !== ownerKey) return undefined;
     const timer = window.setTimeout(() => {
-      saveCreatorMarketplaceAuthoringDraft(normalized);
+      saveCreatorMarketplaceAuthoringDraft(normalized, ownerKey);
       setStatus(`자동 저장 · ${new Date().toLocaleTimeString()}`);
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [normalized]);
+  }, [normalized, ownerKey]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -416,7 +422,7 @@ export function MarketplaceAuthoringWorkshop({
     const prepared = normalized.kind === "brush"
       ? normalized
       : { ...normalized, kind: "brush" as const };
-    stageCreatorMarketplaceAuthoringHandoff(prepared);
+    stageCreatorMarketplaceAuthoringHandoff(prepared, ownerKey);
     const returnTo = `${window.location.pathname}${window.location.search}`;
     window.location.assign(
       `/studio?workspace=brush-studio&marketAuthoring=${encodeURIComponent(prepared.resumeToken)}&returnTo=${encodeURIComponent(returnTo)}&intent=edit-market-brush`,
@@ -537,6 +543,24 @@ export function MarketplaceAuthoringWorkshop({
       </nav>
 
       <div className="p-4 sm:p-6 lg:p-7">
+        {ownerKey !== "guest" && guestDraftAvailable ? (
+          <MarketGuestStorageImportBanner
+            kind="workshop"
+            guestCount={1}
+            className="mb-5 mt-0"
+            onImport={() => {
+              const imported = importGuestCreatorMarketplaceAuthoringDraft(ownerKey);
+              setGuestDraftAvailable(false);
+              if (imported) { setDraft(imported); setStatus("게스트 워크숍 초안을 현재 계정으로 가져왔어요."); return 1; }
+              return 0;
+            }}
+            onDiscard={() => {
+              const ok = discardGuestCreatorMarketplaceAuthoringDraft();
+              setGuestDraftAvailable(false);
+              return ok;
+            }}
+          />
+        ) : null}
         {step === "source" && (
           <div id="market-authoring-panel-source" role="tabpanel" className="space-y-6">
             <SectionTitle
@@ -1403,13 +1427,7 @@ export function MarketplaceAuthoringWorkshop({
 }
 
 function Metric({ label, value, tone }: { label: string; value: number; tone: "bad" | "warn" | "ok" | "neutral" }): ReactElement {
-  const toneClass = tone === "bad"
-    ? "border-bad/30 bg-bad/5"
-    : tone === "warn"
-      ? "border-warning/30 bg-warning/5"
-      : tone === "ok"
-        ? "border-success/30 bg-success/5"
-        : "border-line bg-card";
+  const toneClass = tone === "bad" ? "border-bad/30 bg-bad/5" : tone === "warn" ? "border-warning/30 bg-warning/5" : tone === "ok" ? "border-success/30 bg-success/5" : "border-line bg-card";
   return (
     <div className={`rounded-xl border p-3 text-center ${toneClass}`}>
       <div className="text-xl font-bold tabular-nums text-fg">{formatNumber(value)}</div>
@@ -1419,12 +1437,7 @@ function Metric({ label, value, tone }: { label: string; value: number; tone: "b
 }
 
 function SectionTitle({ title, description }: { title: string; description: string }): ReactElement {
-  return (
-    <div>
-      <h3 className="text-xl font-bold text-fg">{title}</h3>
-      <p className="mt-1 text-sm leading-6 text-fg-2">{description}</p>
-    </div>
-  );
+  return (<div><h3 className="text-xl font-bold text-fg">{title}</h3><p className="mt-1 text-sm leading-6 text-fg-2">{description}</p></div>);
 }
 
 function Field({ label, hint, children, compact = false }: { label: string; hint?: string; children: ReactNode; compact?: boolean }): ReactElement {
@@ -1439,15 +1452,7 @@ function Field({ label, hint, children, compact = false }: { label: string; hint
 
 function SourceCard({ title, description, action, onClick, emphasized = false }: { title: string; description: string; action: string; onClick: () => void; emphasized?: boolean }): ReactElement {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`min-h-36 rounded-xl border p-4 text-left transition-colors motion-reduce:transition-none ${
-        emphasized
-          ? "border-accent/50 bg-accent/5 hover:bg-accent/10"
-          : "border-line bg-card hover:bg-raised"
-      }`}
-    >
+    <button type="button" onClick={onClick} className={`min-h-36 rounded-xl border p-4 text-left transition-colors motion-reduce:transition-none ${emphasized ? "border-accent/50 bg-accent/5 hover:bg-accent/10" : "border-line bg-card hover:bg-raised"}`}>
       <strong className="block text-base text-fg">{title}</strong>
       <span className="mt-2 block text-xs leading-5 text-fg-2">{description}</span>
       <span className="mt-4 inline-block text-sm font-bold text-accent">{action} →</span>
@@ -1457,9 +1462,7 @@ function SourceCard({ title, description, action, onClick, emphasized = false }:
 
 function ToggleCard({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }): ReactElement {
   return (
-    <label className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border p-3 text-sm font-semibold ${
-      checked ? "border-accent/40 bg-accent/5 text-fg" : "border-line bg-card text-fg-2"
-    }`}>
+    <label className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border p-3 text-sm font-semibold ${checked ? "border-accent/40 bg-accent/5 text-fg" : "border-line bg-card text-fg-2"}`}>
       <span>{label}</span>
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
     </label>
@@ -1467,11 +1470,7 @@ function ToggleCard({ label, checked, onChange }: { label: string; checked: bool
 }
 
 function EmptyState({ text }: { text: string }): ReactElement {
-  return (
-    <div className="rounded-xl border border-dashed border-line bg-raised/20 p-8 text-center text-sm text-fg-2">
-      {text}
-    </div>
-  );
+  return <div className="rounded-xl border border-dashed border-line bg-raised/20 p-8 text-center text-sm text-fg-2">{text}</div>;
 }
 
 function KindSpecificEditor({

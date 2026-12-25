@@ -4,7 +4,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CreatorMarketplaceSocialPage, UpsertCreatorMarketplaceSocialReview } from "@/shared/lib/creator-marketplace-social-contract";
-import { deferredReviewPhoto, photoResourceId, photoReviewFixture } from "../test-fixtures/review-photos";
+import { deferredReviewPhoto, photoResourceId, photoReviewFixture, reviewPhotoFixture } from "../test-fixtures/review-photos";
 import { resetMarketSocialStoresForTests, useMarketSocial } from "./use-market-social";
 
 const mocks = vi.hoisted(() => ({
@@ -81,5 +81,63 @@ describe("마켓 후기 저장의 계정별 진행 상태", () => {
     expect(view.result.current.pendingAction).toBeNull();
     expect(view.result.current.data?.reviews[0]?.title).toBe("계정 B의 저장 완료");
     expect(mocks.getPage).toHaveBeenCalledTimes(3);
+  });
+
+  it("후속 협상 GET 완료 전에도 이전 reviewPhotos·attachments·verifiedPurchase·curation 필드를 보존한다", async () => {
+    const attachment = reviewPhotoFixture();
+    const negotiatedPage: CreatorMarketplaceSocialPage = {
+      ...socialPage("기존 협상 리뷰"),
+      reviewPhotos: { enabled: true },
+      viewer: { ...socialPage("기존 협상 리뷰").viewer, canCurateReviews: true },
+      reviews: [
+        photoReviewFixture({
+          title: "기존 협상 리뷰",
+          attachments: [attachment],
+          verifiedPurchase: true,
+          curation: { placement: "featured", revision: 2 },
+        }),
+      ],
+    };
+    const followUpGet = deferredReviewPhoto<CreatorMarketplaceSocialPage>();
+    mocks.getPage.mockResolvedValueOnce(negotiatedPage).mockReturnValueOnce(followUpGet.promise);
+
+    // 쓰기 응답은 구형 계약으로 reviewPhotos/attachments/verifiedPurchase/curation을 생략한다.
+    const rawMutationResponse: CreatorMarketplaceSocialPage = {
+      ...socialPage("수정한 리뷰"),
+      reviewPhotos: undefined,
+      reviews: [
+        {
+          ...photoReviewFixture({ title: "수정한 리뷰" }),
+          attachments: undefined,
+          verifiedPurchase: undefined,
+          curation: undefined,
+        },
+      ],
+    };
+    mocks.upsertReview.mockResolvedValueOnce(rawMutationResponse);
+
+    const view = renderHook(() => useMarketSocial(photoResourceId, "buyer-A"));
+    await waitFor(() => expect(view.result.current.status).toBe("ready"));
+    expect(view.result.current.data?.reviewPhotos).toEqual({ enabled: true });
+
+    let savePromise = Promise.resolve();
+    act(() => { savePromise = view.result.current.saveReview(input); });
+
+    // 후속 GET이 아직 끝나지 않은 중간 상태에서도 협상 필드가 유지돼야 한다.
+    await waitFor(() => expect(view.result.current.data?.reviews[0]?.title).toBe("수정한 리뷰"));
+    expect(view.result.current.data?.reviewPhotos).toEqual({ enabled: true });
+    expect(view.result.current.data?.viewer.canCurateReviews).toBe(true);
+    expect(view.result.current.data?.reviews[0]?.attachments).toEqual([attachment]);
+    expect(view.result.current.data?.reviews[0]?.verifiedPurchase).toBe(true);
+    expect(view.result.current.data?.reviews[0]?.curation).toEqual({ placement: "featured", revision: 2 });
+
+    await act(async () => {
+      followUpGet.resolve({
+        ...negotiatedPage,
+        reviews: [{ ...negotiatedPage.reviews[0]!, title: "수정한 리뷰" }],
+      });
+      await savePromise;
+    });
+    expect(view.result.current.pendingAction).toBeNull();
   });
 });

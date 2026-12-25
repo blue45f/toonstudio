@@ -50,6 +50,25 @@ export class CommerceController {
     return this.commerceService.listMyOrders(userId);
   }
 
+  @Get("commerce/orders/:orderId/receipt")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getOrderReceipt(
+    @Param("orderId") orderId: string,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.commerceService.getOrderReceipt(userId, orderId);
+  }
+
+  @Post("commerce/orders/:orderId/cancel")
+  @HttpCode(HttpStatus.OK)
+  cancelMyOrder(
+    @Param("orderId") orderId: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: unknown,
+  ) {
+    return this.commerceService.cancelBuyerOrder(userId, orderId, body);
+  }
+
   @Post("commerce/confirm")
   @HttpCode(HttpStatus.OK)
   confirm(

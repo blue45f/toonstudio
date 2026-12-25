@@ -149,10 +149,25 @@ it("프로젝트 무드보드 컬렉션을 만들고 공정 준비도·제작 �
   expect(screen.getByText(/1화 12컷 샹들리에 역광/)).toBeTruthy();
 });
 
-it("로그인 상태에서 게스트 찜이 남아 있으면 가져오기·버리기 배너를 표시한다", () => {
+it("로그인 상태에서 게스트 찜과 무드보드 컬렉션·메모가 남아 있으면 가져오기 시 함께 이전된다", () => {
   const source = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
   detail.mockReturnValue({ ...absent, notFound: false, record: source });
   localStorage.setItem(key, JSON.stringify([source.id]));
+  localStorage.setItem(
+    "toonspectrum:market:collections:v1:guest",
+    JSON.stringify({
+      collections: [
+        {
+          id: "guest-col-1",
+          name: "게스트 무드보드",
+          description: "로그인 전 분류",
+          resourceIds: [source.id],
+          updatedAt: "2026-12-20T00:00:00.000Z",
+        },
+      ],
+      memos: { [source.id]: "게스트 제작 메모 보존" },
+    }),
+  );
   persistSession({
     user: { id: "user-wishlist-banner", name: "작가", email: "a@example.com", image: null, role: "user" },
     token: null,
@@ -165,7 +180,10 @@ it("로그인 상태에서 게스트 찜이 남아 있으면 가져오기·버�
   fireEvent.click(screen.getByRole("button", { name: "내 찜 목록으로 가져오기" }));
   expect(screen.queryByTestId("market-guest-wishlist-import-banner")).toBeNull();
   expect(localStorage.getItem(key)).toBeNull();
+  expect(localStorage.getItem("toonspectrum:market:collections:v1:guest")).toBeNull();
   expect(screen.getByRole("heading", { name: source.name })).toBeTruthy();
+  expect(screen.getByText("게스트 무드보드")).toBeTruthy();
+  expect(screen.getByText(/게스트 제작 메모 보존/)).toBeTruthy();
 });
 
 it("찜한 소재 카드에서 미리보기를 누르면 빠른 미리보기 모달이 열린다", () => {

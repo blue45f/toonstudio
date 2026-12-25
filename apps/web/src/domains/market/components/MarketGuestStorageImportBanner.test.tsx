@@ -57,4 +57,31 @@ describe("MarketGuestStorageImportBanner", () => {
     );
     expect(container.firstChild).toBeNull();
   });
+
+  it("supports cart and workshop kinds and announces capacity-limited partial imports", () => {
+    const onImport = vi.fn(() => 1);
+    const onDiscard = vi.fn();
+    const { rerender } = render(
+      <MarketGuestStorageImportBanner
+        kind="cart"
+        guestCount={3}
+        onImport={onImport}
+        onDiscard={onDiscard}
+      />,
+    );
+    expect(screen.getByRole("region", { name: "게스트 장바구니 가져오기" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "내 장바구니로 가져오기" }));
+    expect(screen.getByRole("status").textContent).toContain("보관 한도 때문에 1개만 가져왔고 2개는 게스트 보관함에 남았어요.");
+
+    rerender(
+      <MarketGuestStorageImportBanner
+        kind="workshop"
+        guestCount={1}
+        onImport={vi.fn(() => 1)}
+        onDiscard={onDiscard}
+      />,
+    );
+    expect(screen.getByRole("region", { name: "게스트 워크숍 초안 가져오기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "내 워크숍으로 가져오기" })).toBeTruthy();
+  });
 });

@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { getMarketplaceCommerceQuote } from "../commerce-api";
 import { MarketCartResource, type MarketCartRowQuote } from "../components/MarketCartResource";
+import { MarketGuestStorageImportBanner } from "../components/MarketGuestStorageImportBanner";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { getMarketCartOwnerKey, MARKET_CART_MAX_ITEMS, useMarketCart } from "../hooks/use-market-cart";
 import {
@@ -239,34 +240,12 @@ function CartContents({ cart }: { readonly cart: ReturnType<typeof useMarketCart
         ]}
       />
       {cart.ownerKey !== "guest" && cart.guestItemCount > 0 ? (
-        <div
-          role="region"
-          aria-label={bt("게스트 장바구니 가져오기", "Import guest cart")}
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-panel p-3.5 text-sm text-fg [word-break:keep-all]"
-        >
-          <p className="m-0 tabular-nums text-fg-2">
-            {bt(
-              `로그인 전에 담은 소재 ${cart.guestItemCount}개가 있어요. 현재 계정으로 가져올까요?`,
-              `You have ${cart.guestItemCount} item(s) saved before signing in. Move them to this account?`,
-            )}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => cart.importGuestCart()}
-              className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
-            >
-              {bt("내 장바구니로 가져오기", "Move to my cart")}
-            </button>
-            <button
-              type="button"
-              onClick={() => cart.discardGuestCart()}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
-            >
-              {bt("버리기", "Discard")}
-            </button>
-          </div>
-        </div>
+        <MarketGuestStorageImportBanner
+          kind="cart"
+          guestCount={cart.guestItemCount}
+          onImport={cart.importGuestCart}
+          onDiscard={cart.discardGuestCart}
+        />
       ) : null}
       {cart.storageError ? <p role="alert" className="mt-4 rounded-xl border border-bad/30 bg-panel p-3 text-sm text-fg [word-break:keep-all]">{cart.storageError}</p> : null}
       {batchNotice ? <p role="status" className="mt-4 rounded-xl border border-good/30 bg-panel p-3 text-sm text-fg [word-break:keep-all]">{batchNotice}</p> : null}

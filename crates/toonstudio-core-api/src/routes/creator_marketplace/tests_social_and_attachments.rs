@@ -410,3 +410,123 @@ fn social_comments_reviews_eligibility_helpful_and_curation() {
     .expect("matched");
     assert_eq!(body_json(&del_rev)["stats"]["totalCount"], 0);
 }
+
+#[test]
+fn review_attachment_preserves_sandbox_csp_corp_and_blocks_uploading_r2_delete_race() {
+    use super::review_attachment_storage::has_other_private_object_ref;
+    use super::tests::asset_manifest;
+    use super::tests_review_attachments::{build_png, multipart_req};
+    use super::types::{ReviewAttachmentMetaRecord, ReviewAttachmentStorageRef};
+    use crate::crypto::{random_uuid_v4, sha256_hex, unix_timestamp_ms};
+    use crate::security_middleware::apply_security_headers;
+
+    let (state, ledger, rt) = setup_env();
+    rt.set_enabled_override(Some(true));
+    let pub_id = "11111111-1111-4111-8111-111111111111";
+    let buyer_id = "22222222-2222-4222-8222-222222222222";
+    let asset = publish_one(&state, &ledger, &rt, pub_id, asset_manifest("pub/csp-race", "CSP 테스트 에셋", "1.0.0"));
+    let aid = asset["id"].as_str().expect("aid").to_string();
+    let _ = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Post, &format!("/api/creator/marketplace/library/acquisitions/{aid}"), vec![], None),
+        &user_ctx(buyer_id),
+    ).expect("acquire");
+
+    let create_intent = || -> String {
+        let res = handle(
+            &state, &ledger, &rt,
+            &make_req(
+                HttpMethod::Post,
+                &format!("/api/creator/marketplace/resources/{aid}/review-attachments/intents"),
+                vec![],
+                Some(json!({ "operationId": random_uuid_v4() })),
+            ),
+            &user_ctx(buyer_id),
+        ).expect("intent").expect("matched");
+        body_json(&res)["attachmentId"].as_str().expect("att").to_string()
+    };
+
+    let att1 = create_intent();
+    let att2 = create_intent();
+    let png = build_png(64, 64, None);
+    let up1 = handle(
+        &state, &ledger, &rt,
+        &multipart_req(&format!("/api/creator/marketplace/resources/{aid}/review-attachments/{att1}/content"), "image/png", &png),
+        &user_ctx(buyer_id),
+    ).expect("up1").expect("matched");
+    assert_eq!(up1.status, 200);
+
+    // 1) Draft content serves sandbox CSP (preserved across apply_security_headers) and same-origin CORP.
+    let mut draft_res = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Get, &format!("/api/creator/marketplace/resources/{aid}/review-attachments/{att1}/content"), vec![], None),
+        &user_ctx(buyer_id),
+    ).expect("draft get").expect("matched");
+    apply_security_headers(&mut draft_res, &state.config, "req-csp-test");
+    assert_eq!(
+        header_val(&draft_res, "Content-Security-Policy"),
+        Some("default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox")
+    );
+    assert_eq!(header_val(&draft_res, "Cross-Origin-Resource-Policy"), Some("same-origin"));
+
+    // 2) After binding to public review, content serves cross-origin CORP + preserved sandbox CSP.
+    let _ = handle(
+        &state, &ledger, &rt,
+        &make_req(
+            HttpMethod::Put,
+            &format!("/api/creator/marketplace/resources/{aid}/review"),
+            vec![],
+            Some(json!({ "rating": 5, "title": "공개 첨부", "content": "크로스 오리진 이미지 로드 확인", "attachmentIds": [att1] })),
+        ),
+        &user_ctx(buyer_id),
+    ).expect("bind");
+    let mut pub_res = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Get, &format!("/api/creator/marketplace/resources/{aid}/review-attachments/{att1}/content"), vec![], None),
+        &anon_ctx(),
+    ).expect("pub get").expect("matched");
+    apply_security_headers(&mut pub_res, &state.config, "req-csp-pub");
+    assert_eq!(
+        header_val(&pub_res, "Content-Security-Policy"),
+        Some("default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox")
+    );
+    assert_eq!(header_val(&pub_res, "Cross-Origin-Resource-Policy"), Some("cross-origin"));
+
+    // 3) Deleting unbound draft transitions state from "deleting" -> "deleted" after cleanup finishes.
+    let del_res = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Delete, &format!("/api/creator/marketplace/resources/{aid}/review-attachments/{att2}"), vec![], None),
+        &user_ctx(buyer_id),
+    ).expect("delete draft").expect("matched");
+    assert_eq!(del_res.status, 200);
+    assert_eq!(ledger.lock().unwrap().review_attachments.get(&att2).unwrap().state, "deleted");
+
+    // 4) R2 upload/delete race protection: an in-flight "uploading" attachment with matching digest protects shared PrivateObject.
+    let hex_digest = sha256_hex(b"shared-image-bytes");
+    let r2_ref = ReviewAttachmentStorageRef::PrivateObject {
+        reference: json!({
+            "objectPath": format!("sha256/{}/{}", &hex_digest[..2], hex_digest),
+            "digest": format!("sha256:{hex_digest}"),
+        }),
+    };
+    let inflight_id = random_uuid_v4();
+    let deleting_id = random_uuid_v4();
+    let now_ms = unix_timestamp_ms();
+    {
+        let mut g = ledger.lock().unwrap();
+        g.review_attachments.insert(
+            inflight_id.clone(),
+            ReviewAttachmentMetaRecord {
+                id: inflight_id.clone(), owner_id: buyer_id.into(), operation_id: random_uuid_v4(),
+                thread_id: "toonspectrum:market-package:test".into(), resource_id: aid.clone(),
+                review_id: None, review_key: None, position: None, state: "uploading".into(),
+                content_type: None, width: None, height: None, byte_length: None,
+                digest: Some(hex_digest.clone()), storage_ref: None,
+                expires_at_ms: now_ms + 60_000, created_at_ms: now_ms, updated_at_ms: now_ms,
+            },
+        );
+        assert!(has_other_private_object_ref(&g, &deleting_id, Some(&r2_ref)));
+        g.review_attachments.get_mut(&inflight_id).unwrap().digest = Some(sha256_hex(b"other"));
+        assert!(!has_other_private_object_ref(&g, &deleting_id, Some(&r2_ref)));
+    }
+}

@@ -217,11 +217,15 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     host.open = true;
     host.selectedIdsRef.current = new Set(["사라진 대상"]);
     expect(execute(material.id)).toBe(false);
-    host.selectedIdsRef.current = new Set([primitiveId, modelId]);
-    expect(execute(material.id)).toBe(false);
     host.selectedIdsRef.current = new Set([primitiveId]);
     expect(execute("등록되지 않은 재질")).toBe(false);
     expect(JSON.stringify(live)).toBe(before);
+    // 다중 선택 시 잠금되지 않은 모든 도형·모델에 표면 재질을 함께 적용한다.
+    host.selectedIdsRef.current = new Set([primitiveId, modelId]);
+    expect(execute(material.id)).toBe(true);
+    expect(live.primitives.find(({ id }) => id === primitiveId)?.materialOverride?.surfaceMaterialId).toBe(material.id);
+    expect(live.customModels.find(({ id }) => id === modelId)?.materialOverride?.surfaceMaterialId).toBe(material.id);
+    host.selectedIdsRef.current = new Set([primitiveId]);
     live.primitives = live.primitives.map((value) => ({ ...value, parentId: modelId }));
     live.customModels = live.customModels.map((value) => ({ ...value, locked: true }));
     const locked = JSON.stringify(live);

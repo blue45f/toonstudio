@@ -25,6 +25,7 @@ import { shouldInterceptMarketAcquireAsLogin } from "../models/market-guest-logi
 import { marketResourceJsonLd } from "../models/market-jsonld";
 import { marketLicenseMeta } from "../models/market-kind";
 import { marketPreviewEntryIds } from "../models/market-preview";
+import { canBypassMarketPurchaseForStudio } from "../models/market-price";
 import { resolveMarketTurntableSource } from "../models/market-turntable-source";
 import { resolveMarketReturn } from "../models/market-result-navigation";
 import "../components/market-sheets.css";
@@ -360,8 +361,8 @@ function MarketResourceDetailLoaded({
   const { isAcquired } = useMarketLibrary();
   const acquired = isAcquired(record.id);
   const price = useMarketCardPrice(record);
-  const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
-  const buildStudioColorHref = !requiresPurchase
+  const canOpenInStudio = canBypassMarketPurchaseForStudio(price.kind, acquired);
+  const buildStudioColorHref = canOpenInStudio
     ? (hex: string) => buildStudioHref({ entryId: selectedEntryId, colorHex: hex })
     : undefined;
   const guestLoginState = useMarketGuestLoginNoticeState();

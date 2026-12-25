@@ -4,18 +4,25 @@
 use serde_json::{json, Value};
 
 use super::commerce::{
-    cancel_order_and_reconcile_entitlement, no_store_json, parse_json_body, require_user,
-    CommerceEntitlementRecord, CommerceInner, CommerceOrderRecord, CommerceSettingsOverrides,
-    CommerceState, MarketPriceRule,
+    no_store_json, parse_json_body, require_user, CommerceEntitlementRecord, CommerceInner,
+    CommerceOrderRecord, CommerceSettingsOverrides, CommerceState, MarketPriceRule,
+};
+use super::commerce_credit_orders::{
+    cancel_commerce_order_with_provider, canceled_order_response_json, credit_outcome_to_projected,
+    parse_optional_cancel_reason, populate_orders_cancelable, project_credit_orders,
+    OrderProjectionExtras, ProjectedOrder,
 };
 use super::creator_marketplace::{
-    resolve_marketplace_checkout_target, resolve_marketplace_order_metadata,
-    MarketplaceCheckoutInfo, MarketplaceCheckoutTarget, DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE,
+    resolve_marketplace_checkout_target, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
+    DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE,
+};
+use super::membership_wallet::credit_refund::{
+    refund_marketplace_credit_order, CreditRefundRequest,
 };
 use super::native_dispatch::has_sensitive_auth_headers;
 use super::CoreState;
 use crate::config::ServerConfig;
-use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
+use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
 use crate::storage::CoreStorage;
@@ -245,6 +252,13 @@ pub fn market_quote_json(
 }
 
 pub fn project_order_public_entry(order: &CommerceOrderRecord) -> Value {
+    project_order_public_entry_with_extras(order, &OrderProjectionExtras::default())
+}
+
+pub(super) fn project_order_public_entry_with_extras(
+    order: &CommerceOrderRecord,
+    extras: &OrderProjectionExtras,
+) -> Value {
     let provider_mode = order.provider_mode.as_deref().unwrap_or(match order.provider.as_str() {
         "mock" => "mock",
         "studio_credit" => "live",
@@ -263,7 +277,7 @@ pub fn project_order_public_entry(order: &CommerceOrderRecord) -> Value {
         "studio_credit" => "studio_credit",
         _ => "card",
     });
-    json!({
+    let mut entry = json!({
         "orderId": order.id,
         "productType": "market-resource",
         "productId": product_id,
@@ -281,57 +295,19 @@ pub fn project_order_public_entry(order: &CommerceOrderRecord) -> Value {
         "approvedAt": order.approved_at,
         "paidAt": order.approved_at,
         "canceledAt": order.canceled_at,
-    })
-}
-
-const FALLBACK_KRW_PER_CREDIT: u64 = 10;
-
-pub(super) fn project_credit_orders(
-    core: Option<&CoreState>,
-    user_id: Option<&str>,
-) -> Result<Vec<CommerceOrderRecord>, ApiError> {
-    let Some(core) = core else { return Ok(Vec::new()) };
-    let mut raw = Vec::new();
-    let _ = super::domain_store::run_ledger(core, &core.membership_wallet, true, |d| {
-        for r in &d.reservations {
-            if r.status != "captured"
-                || r.feature_key.as_deref() != Some("market.purchase")
-                || user_id.is_some_and(|uid| r.user_id != uid)
-                || r.metadata.get("purchaseKind").and_then(Value::as_str) == Some("studio-decoration")
-            {
-                continue;
-            }
-            let Some(rel_id) = r.metadata.get("releaseId").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) else {
-                continue;
-            };
-            let credits = if r.captured_amount > 0 { r.captured_amount } else { r.requested_amount };
-            let krw = r
-                .metadata
-                .get("krwAmount")
-                .and_then(Value::as_u64)
-                .filter(|&v| v > 0)
-                .unwrap_or_else(|| credits.saturating_mul(FALLBACK_KRW_PER_CREDIT));
-            let fb = d.market_releases.get(rel_id).map(|m| (m.product_id.clone(), m.product_name.clone()));
-            raw.push((r.id.clone(), r.user_id.clone(), rel_id.to_string(), krw, r.idempotency_key.clone(), r.created_at_ms, r.updated_at_ms, fb));
+    });
+    if let Value::Object(ref mut map) = entry {
+        if let Some(credits) = extras.credit_amount {
+            map.insert("creditAmount".into(), json!(credits));
         }
-        Ok(Value::Null)
-    })?;
-    if raw.is_empty() { return Ok(Vec::new()); }
-    let rel_ids: Vec<String> = raw.iter().map(|e| e.2.clone()).collect();
-    let meta = resolve_marketplace_order_metadata(core, &rel_ids)?;
-    Ok(raw.into_iter().map(|(id, uid, rel_id, krw, idem, created_ms, updated_ms, fb)| {
-        let (product_id, product_name) = meta.get(&rel_id).cloned().or(fb).unwrap_or_else(|| (rel_id.clone(), rel_id.clone()));
-        let paid_at = format_iso8601_utc(updated_ms);
-        CommerceOrderRecord {
-            id, user_id: uid, title_id: rel_id.clone(), amount: krw, currency: "KRW".into(),
-            provider: "studio_credit".into(), status: "DONE".into(), payment_key: None,
-            idempotency_key: Some(idem), created_at: format_iso8601_utc(created_ms),
-            updated_at: paid_at.clone(), product_id: Some(product_id), resource_id: Some(rel_id),
-            product_name: Some(product_name), method: Some("studio_credit".into()),
-            approved_at: Some(paid_at), canceled_at: None, provider_mode: Some("live".into()),
-            balance_amount: Some(krw), provider_verified: false,
+        if let Some(refunded) = extras.refunded_credits {
+            map.insert("refundedCredits".into(), json!(refunded));
         }
-    }).collect())
+        if let Some(cancelable) = extras.cancelable {
+            map.insert("cancelable".into(), json!(cancelable));
+        }
+    }
+    entry
 }
 
 pub fn market_order_created_json(
@@ -627,96 +603,61 @@ pub(super) fn admin_list_orders(
 ) -> Result<HttpResponse, ApiError> {
     require_admin(ctx, storage)?;
     let status_filter = req.query_first("status").map(str::trim);
-    let mut raw: Vec<CommerceOrderRecord> = {
-        let guard = state
-            .inner
-            .read()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-        guard
-            .orders
-            .values()
+    let mut projected: Vec<ProjectedOrder> = {
+        let guard = state.inner.read().map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        guard.orders.values()
             .filter(|o| status_filter.is_none_or(|s| s.is_empty() || o.status == s))
-            .cloned()
+            .map(|o| ProjectedOrder {
+                extras: OrderProjectionExtras { cancel_reason: guard.cancel_reasons.get(&o.id).cloned(), ..Default::default() },
+                record: o.clone(),
+            })
             .collect()
     };
-    if status_filter.is_none_or(|s| s.is_empty() || s == "DONE") {
-        raw.extend(project_credit_orders(core, None)?);
+    if status_filter.is_none_or(|s| s.is_empty() || matches!(s, "DONE" | "CANCELED")) {
+        projected.extend(
+            project_credit_orders(core, None)?.into_iter()
+                .filter(|p| status_filter.is_none_or(|s| s.is_empty() || p.record.status == s)),
+        );
     }
-    raw.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id)));
-    let items: Vec<Value> = raw.iter().map(project_order_public_entry).collect();
-    Ok(no_store_json(
-        200,
-        &json!({ "items": items, "orders": raw }),
-    ))
+    projected.sort_by(|a, b| b.record.created_at.cmp(&a.record.created_at).then_with(|| b.record.id.cmp(&a.record.id)));
+    populate_orders_cancelable(core, &mut projected)?;
+    let items: Vec<Value> = projected.iter().map(|p| project_order_public_entry_with_extras(&p.record, &p.extras)).collect();
+    let raw: Vec<&CommerceOrderRecord> = projected.iter().map(|p| &p.record).collect();
+    Ok(no_store_json(200, &json!({ "items": items, "orders": raw })))
 }
 
 pub(super) fn admin_cancel_order(
     core: Option<&CoreState>,
     config: &ServerConfig,
     order_id: &str,
+    req: &HttpRequest,
     ctx: &RequestContext,
     storage: &dyn CoreStorage,
     state: &CommerceState,
 ) -> Result<HttpResponse, ApiError> {
-    require_admin(ctx, storage)?;
-    let mut guard = state
-        .inner
-        .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    let existing = guard
-        .orders
-        .get(order_id)
-        .cloned()
-        .ok_or_else(|| ApiError::not_found("주문을 찾을 수 없어요."))?;
-    if existing.status == "CANCELED" {
-        return Ok(no_store_json(
-            200,
-            &json!({ "ok": true, "order": existing }),
-        ));
-    }
-    if existing.provider == "mock" {
-        config
-            .commerce_payment
-            .require_mock(config.is_production())?;
-    } else if let Some(key) = existing.payment_key.as_deref() {
-        let core = core.ok_or_else(super::commerce_payment_provider::unavailable)?;
-        // 구 원장은 결제 환경이 기록되지 않았다. 현재 키로 주문을 인증 조회한 후에만 취소한다.
-        let mut verified_order = existing.clone();
-        if verified_order.provider_mode.is_none() {
-            let verified = super::commerce_payment_provider::verify_payment(
-                &config.commerce_payment,
-                core.outbound.as_ref(),
-                config.is_production(),
-                &existing,
-                key,
-                super::commerce_payment_provider::Action::Query,
-            )?;
-            if verified.status == "CANCELED" {
-                let updated =
-                    super::commerce::apply_verified_payment(&mut guard, &existing, verified)?;
-                return Ok(no_store_json(200, &json!({ "ok": true, "order": updated })));
-            }
-            verified_order.provider_mode = verified.provider_mode;
-        }
-        let payment = super::commerce_payment_provider::verify_payment(
-            &config.commerce_payment,
-            core.outbound.as_ref(),
-            config.is_production(),
-            &verified_order,
-            key,
-            super::commerce_payment_provider::Action::Cancel,
+    let admin_id = require_admin(ctx, storage)?;
+    let reason = parse_optional_cancel_reason(req, "관리자 요청 환불")?;
+    let existing = {
+        let guard = state.inner.read().map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        guard.orders.get(order_id).cloned().map(|o| (o, guard.cancel_reasons.get(order_id).cloned()))
+    };
+    let Some((existing, prev_reason)) = existing else {
+        let core = core.ok_or_else(|| ApiError::not_found("주문을 찾을 수 없어요."))?;
+        let outcome = refund_marketplace_credit_order(
+            core,
+            CreditRefundRequest { reservation_id: order_id, actor_id: &admin_id, actor_kind: "admin", reason: &reason, expected_buyer_id: None },
+            unix_timestamp_ms(),
         )?;
-        super::commerce::apply_verified_payment(&mut guard, &existing, payment)?;
-    } else {
-        // READY/no-key is not proof that money was never captured: provider approval
-        // may have succeeded before the local ledger commit failed. Reconcile with
-        // the provider payment key before attempting cancellation.
-        return Err(super::commerce_payment_provider::unavailable());
+        return Ok(no_store_json(200, &canceled_order_response_json(&credit_outcome_to_projected(&outcome))));
+    };
+    if existing.status == "CANCELED" {
+        let proj = ProjectedOrder {
+            record: existing,
+            extras: OrderProjectionExtras { cancel_reason: prev_reason, cancelable: Some(false), ..Default::default() },
+        };
+        return Ok(no_store_json(200, &canceled_order_response_json(&proj)));
     }
-    let now_iso = format_iso8601_utc(unix_timestamp_ms());
-    let updated = cancel_order_and_reconcile_entitlement(&mut guard, order_id, &now_iso)
-        .ok_or_else(|| ApiError::not_found("주문을 찾을 수 없어요."))?;
-    Ok(no_store_json(200, &json!({ "ok": true, "order": updated })))
+    cancel_commerce_order_with_provider(core, config, &existing, reason, state)
 }
 
 pub(super) fn admin_set_market_price(

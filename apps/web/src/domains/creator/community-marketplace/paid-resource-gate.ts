@@ -38,6 +38,27 @@ export interface CommunityRecordPricingContext {
   readonly ownedRelease?: CreatorMarketplaceOwnedRelease;
   readonly cloudLibraryItem?: CreatorMarketplaceCloudLibraryItem;
   readonly commerceConfig?: StudioCommerceConfig | null;
+  readonly currentStudioPath?: string | null;
+}
+
+/** 오픈 리다이렉트를 막기 위해 `/studio` 하위 상대 경로(pathname+search)만 허용한다. */
+export function sanitizeStudioReturnToPath(rawPath?: string | null): string | null {
+  if (typeof rawPath !== "string") return null;
+  const trimmed = rawPath.trim();
+  if (
+    trimmed.length === 0
+    || trimmed.length > 500
+    || !trimmed.startsWith("/studio")
+    || trimmed.startsWith("//")
+    || /[\r\n\\]/u.test(trimmed)
+  ) {
+    return null;
+  }
+  const nextChar = trimmed.charAt("/studio".length);
+  if (nextChar !== "" && nextChar !== "/" && nextChar !== "?") {
+    return null;
+  }
+  return trimmed;
 }
 
 function readRecordPriceKrw(record: CreatorMarketplaceResourceRecord): number | null {
@@ -147,7 +168,16 @@ export function resolveCommunityRecordPricing(
     ? `₩${KRW_FORMATTER.format(priceKrw)}`
     : null;
   const priceBadgeLabel = !isPaid ? null : (formattedPrice ?? "유료");
-  const purchaseHref = `/market/resource/${encodeURIComponent(record.id)}`;
+  const baseDetailPath = `/market/resource/${encodeURIComponent(record.id)}`;
+  const rawStudioPath = context.currentStudioPath !== undefined
+    ? context.currentStudioPath
+    : typeof window !== "undefined"
+      ? `${window.location.pathname}${window.location.search}`
+      : null;
+  const returnTo = sanitizeStudioReturnToPath(rawStudioPath);
+  const purchaseHref = returnTo
+    ? `${baseDetailPath}?returnTo=${encodeURIComponent(returnTo)}`
+    : baseDetailPath;
   const purchaseActionLabel = formattedPrice
     ? `${formattedPrice} · 마켓에서 구매`
     : "유료 · 마켓에서 확인";

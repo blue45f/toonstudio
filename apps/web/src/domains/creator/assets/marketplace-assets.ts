@@ -6,14 +6,80 @@ import {
 import { findStudioMarketplaceCc0Asset } from "./marketplace-cc0-registry";
 import { createStudioOriginalFreeAssetRecord, findStudioOriginalFreeAsset } from "../workspace/original-free-asset-packs";
 
-import type { StudioAsset } from "./asset-library";
+import type { StudioAsset, StudioAssetRightsMetadata } from "./asset-library";
 import type { StudioCc0Asset } from "./cc0-asset-delivery";
 import type { StudioOriginalFreeAsset } from "../workspace/original-free-asset-packs";
+import { creatorAssetLicenseOf } from "@/shared/lib/creator-asset-contract";
+import type {
+  CreatorMarketplaceResourceLicense,
+  CreatorMarketplaceResourceRecord,
+} from "@/shared/lib/creator-marketplace-resource-contract";
 
 export type StudioMarketplaceImageAsset =
   | StudioOriginalFreeAsset
   | StudioCc0Asset
   | GeneratedStudio2dAsset;
+
+export interface StudioMarketplaceRecordProvenance {
+  readonly recordId: string;
+  readonly packageId: string;
+  readonly resourceVersion: string;
+  readonly title: string;
+  readonly license: CreatorMarketplaceResourceLicense;
+  readonly attributionText: string;
+  readonly publisherName: string;
+  readonly publisherId?: string;
+  readonly containsAi?: boolean;
+}
+
+export function createStudioMarketplaceRecordProvenance(
+  record: Pick<
+    CreatorMarketplaceResourceRecord,
+    "id" | "packageId" | "resourceVersion" | "name" | "license" | "attributionText" | "publisher" | "containsAi"
+  >,
+): StudioMarketplaceRecordProvenance {
+  return {
+    recordId: record.id,
+    packageId: record.packageId,
+    resourceVersion: record.resourceVersion,
+    title: record.name,
+    license: record.license,
+    attributionText: record.attributionText ?? "",
+    publisherName: record.publisher.name,
+    publisherId: record.publisher.id,
+    containsAi: record.containsAi,
+  };
+}
+
+function applyMarketplaceRecordProvenance(
+  base: StudioAsset,
+  provenance: StudioMarketplaceRecordProvenance,
+): StudioAsset {
+  const licenseInfo = creatorAssetLicenseOf(provenance.license);
+  const publisherName = provenance.publisherName.trim() || "원저작자";
+  const explicitAttribution = provenance.attributionText.trim();
+  const attributionText = explicitAttribution || publisherName;
+  const version = provenance.resourceVersion.trim() || base.rights?.version || "1.0.0";
+  const sourceId = provenance.recordId.trim() || base.rights?.sourceId || base.id;
+  const isAi = provenance.containsAi === true || base.rights?.sourceKind === "ai-generated";
+  const rights: StudioAssetRightsMetadata = {
+    sourceKind: isAi ? "ai-generated" : "imported",
+    sourceId,
+    licenseId: provenance.license,
+    licenseLabel: licenseInfo.label,
+    licenseUrl: licenseInfo.url,
+    attributionRequired: licenseInfo.attributionRequired,
+    attributionText,
+    rightsConfirmed: true,
+    version,
+    status: provenance.license === "cc0-1.0" ? "public-domain" : "licensed",
+  };
+  return {
+    ...base,
+    name: provenance.title.trim() || base.name,
+    rights,
+  };
+}
 
 const MAX_GENERATED_IMAGE_BYTES = 16 * 1024 * 1024;
 
@@ -142,6 +208,8 @@ async function createStudioGeneratedImageRecord(
       attributionRequired: false,
       attributionText: `ToonStudio · ${asset.provenance.provider} · ${asset.provenance.model}`,
       rightsConfirmed: true,
+      version: `sha256:${hash}`,
+      status: "first-party",
     },
   };
 }
@@ -150,13 +218,22 @@ async function createStudioGeneratedImageRecord(
 export async function createStudioMarketplaceImageRecord(
   asset: StudioMarketplaceImageAsset,
   signal?: AbortSignal,
+  provenance?: StudioMarketplaceRecordProvenance,
 ): Promise<StudioAsset> {
   signal?.throwIfAborted();
+  let resolved: StudioAsset;
   const original = findStudioOriginalFreeAsset(asset.id);
-  if (original) return createStudioOriginalFreeAssetRecord(original);
-  const generated = findGeneratedStudio2dAsset(asset.id);
-  if (generated) return createStudioGeneratedImageRecord(generated, signal);
-  const cc0 = findStudioMarketplaceCc0Asset(asset.id);
-  if (!cc0 || cc0.kind === "model") throw new Error("검증된 2D 마켓 소재가 아니에요.");
-  return createStudioCc0ImageRecord(cc0, signal);
+  if (original) {
+    resolved = createStudioOriginalFreeAssetRecord(original);
+  } else {
+    const generated = findGeneratedStudio2dAsset(asset.id);
+    if (generated) {
+      resolved = await createStudioGeneratedImageRecord(generated, signal);
+    } else {
+      const cc0 = findStudioMarketplaceCc0Asset(asset.id);
+      if (!cc0 || cc0.kind === "model") throw new Error("검증된 2D 마켓 소재가 아니에요.");
+      resolved = await createStudioCc0ImageRecord(cc0, signal);
+    }
+  }
+  return provenance ? applyMarketplaceRecordProvenance(resolved, provenance) : resolved;
 }

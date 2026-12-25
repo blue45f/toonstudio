@@ -9,8 +9,11 @@ import {
   CUSTOM_PNG_TIP_PUBLISH_ERROR_MESSAGE,
   createMarketplaceAuthoringDraftFromPublishedRecord,
   createMarketplaceAuthoringDraftFromStudioCandidate,
+  decodePortableBuiltinGrainTileId,
+  encodePortableBuiltinGrainTileId,
   nextPatchSemVer,
   sanitizeBrushSnapshotForMarketplacePortable,
+  sanitizeBrushSnapshotForMarketplacePortableWithReport,
 } from "./creator-marketplace-studio-draft-handoff";
 
 function expectPortableBrushValid(snapshot: Record<string, unknown>) {
@@ -463,5 +466,65 @@ describe("creator-marketplace-studio-draft-handoff", () => {
       commercialUse: true,
       redistribution: true,
     });
+  });
+
+  it("내장 grain 타일 paper:/pattern: ID를 콜론 없이 인코딩·복원하고 로컬 grain.source를 제거한다", () => {
+    expect(encodePortableBuiltinGrainTileId("paper:cold-press")).toBe("builtin-paper--cold-press");
+    expect(encodePortableBuiltinGrainTileId("pattern:dot")).toBe("builtin-pattern--dot");
+    expect(decodePortableBuiltinGrainTileId("builtin-paper--cold-press")).toBe("paper:cold-press");
+    expect(decodePortableBuiltinGrainTileId("builtin-pattern--dot")).toBe("pattern:dot");
+
+    const { snapshot, report } = sanitizeBrushSnapshotForMarketplacePortableWithReport({
+      brushId: "pencil",
+      brushDynamics: {
+        grain: {
+          amount: 0.65,
+          scale: 16,
+          tile: { kind: "builtin", id: "paper:cold-press" },
+          source: { kind: "r8-texture", asset: { assetId: "local-opfs-grain" } },
+        },
+      },
+    });
+    const grain = (snapshot.brushDynamics as Record<string, Record<string, unknown>>).grain;
+    expect(grain).not.toHaveProperty("source");
+    expect(grain.tile).toEqual({ kind: "builtin", id: "builtin-paper--cold-press" });
+    expect(report.strippedLocalGrainSource).toBe(true);
+    expectPortableBrushValid(snapshot);
+  });
+
+  it("900자를 넘는 실제 64x64 스탬프 alphaMapBase64를 24x24로 결정적 축소하고 보고 플래그를 반환한다", () => {
+    const raw64 = new Uint8Array(64 * 64);
+    for (let i = 0; i < raw64.length; i += 1) raw64[i] = (i * 13) & 255;
+    let binary = "";
+    for (let i = 0; i < raw64.length; i += 1) binary += String.fromCharCode(raw64[i]!);
+    const largeAlphaBase64 = btoa(binary);
+    expect(largeAlphaBase64.length).toBeGreaterThan(900);
+
+    const { snapshot, report } = sanitizeBrushSnapshotForMarketplacePortableWithReport(
+      {
+        brushId: "ink-brush",
+        brushDynamics: {
+          tip: { shape: "round", alphaMapBase64: largeAlphaBase64, alphaMapSize: 64 },
+          grain: {
+            amount: 0.5,
+            scale: 12,
+            tile: { kind: "picture", width: 64, height: 64, data: "X".repeat(950) },
+          },
+        },
+      },
+      { mode: "publish" },
+    );
+
+    const dynamics = snapshot.brushDynamics as Record<string, Record<string, unknown>>;
+    expect(report.downsampled).toBe(true);
+    expect(report.downsampledFields).toContain("brushDynamics.tip.alphaMapBase64");
+    expect(dynamics.tip.alphaMapSize).toBe(24);
+    expect(typeof dynamics.tip.alphaMapBase64).toBe("string");
+    expect((dynamics.tip.alphaMapBase64 as string).length).toBeLessThanOrEqual(900);
+    // 해석 불가한 대용량 picture grain은 안전하게 제거되고 dropped=true로 보고된다.
+    expect(report.dropped).toBe(true);
+    expect(report.droppedFields).toContain("brushDynamics.grain.tile");
+    expect(dynamics.grain).not.toHaveProperty("tile");
+    expectPortableBrushValid(snapshot);
   });
 });

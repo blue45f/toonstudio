@@ -13,15 +13,19 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
+import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketSocial } from "../hooks/use-market-social";
 import { useMarketPhotoReviews } from "../hooks/use-market-photo-reviews";
 import { useMarketReviewPhotoDraft } from "../hooks/use-market-review-photo-draft";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
+import { canBypassMarketPurchaseForStudio } from "../models/market-price";
 import { MarketReviewPhotoFields } from "./MarketReviewPhotoFields";
 import { MarketReviewPhotos } from "./MarketReviewPhotos";
 import { MarketReviewCurationBadge, MarketReviewCurationControl } from "./MarketReviewCurationControl";
+import { useMarketCardPrice } from "./use-market-card-price";
 import { getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
 import { creatorMarketplaceReviewPlacementPriority } from "@/shared/lib/creator-marketplace-review-curation-contract";
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import type {
   CreatorMarketplaceSocialAuthorBadge,
@@ -38,6 +42,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface MarketReviewsSectionProps {
   resourceId: string;
+  record?: CreatorMarketplaceResourceRecord;
+  onOpenAcquisition?: () => void;
 }
 
 type ReviewSort = "helpful" | "newest" | "rating" | "ratingAsc";
@@ -171,7 +177,82 @@ function sortReviews(
 // `data` is still loading.
 const NO_REVIEWS: readonly CreatorMarketplaceSocialReview[] = Object.freeze([]);
 
-function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
+function ReviewInstallAction({
+  record,
+  studioHref,
+  acquired,
+  onOpenAcquisition,
+}: {
+  readonly record?: CreatorMarketplaceResourceRecord;
+  readonly studioHref: string;
+  readonly acquired: boolean;
+  readonly onOpenAcquisition?: () => void;
+}) {
+  const bt = useBilingual("MarketReviewsSection");
+  if (!record) {
+    return (
+      <Link href={studioHref} className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+        {bt("Studio에서 설치", "Install in Studio")}
+      </Link>
+    );
+  }
+  return (
+    <ReviewRecordInstallAction
+      record={record}
+      studioHref={studioHref}
+      acquired={acquired}
+      onOpenAcquisition={onOpenAcquisition}
+    />
+  );
+}
+
+function ReviewRecordInstallAction({
+  record,
+  studioHref,
+  acquired,
+  onOpenAcquisition,
+}: {
+  readonly record: CreatorMarketplaceResourceRecord;
+  readonly studioHref: string;
+  readonly acquired: boolean;
+  readonly onOpenAcquisition?: () => void;
+}) {
+  const bt = useBilingual("MarketReviewsSection");
+  const price = useMarketCardPrice(record);
+  if (price.kind === "pending" && !acquired) {
+    return (
+      <button
+        type="button"
+        disabled
+        className="ml-auto inline-flex min-h-11 items-center font-semibold text-fg-3 opacity-60"
+      >
+        {bt("가격 확인 중…", "Checking price…")}
+      </button>
+    );
+  }
+  if (!canBypassMarketPurchaseForStudio(price.kind, acquired)) {
+    return onOpenAcquisition ? (
+      <button
+        type="button"
+        onClick={onOpenAcquisition}
+        className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline"
+      >
+        {bt("구매하고 설치", "Buy & install")}
+      </button>
+    ) : (
+      <a href="#market-get" className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+        {bt("구매·보관 안내", "View purchase & save")}
+      </a>
+    );
+  }
+  return (
+    <Link href={studioHref} className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+      {bt("Studio에서 설치", "Install in Studio")}
+    </Link>
+  );
+}
+
+function MarketReviewsContent({ resourceId, record, onOpenAcquisition }: MarketReviewsSectionProps) {
   const t = useT();
   const bt = useBilingual("MarketReviewsSection");
   const session = useSession();
@@ -181,6 +262,8 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
     resourceId,
     authenticated ? session.data.user.id : "guest",
   );
+  const { isAcquired } = useMarketLibrary();
+  const acquired = isAcquired(resourceId);
   const [sort, setSort] = useState<ReviewSort>("helpful");
   const [starFilter, setStarFilter] = useState<number | null>(null);
   const [roleFilter, setRoleFilter] = useState<string>("");
@@ -196,7 +279,20 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
   const photoReviews = useMarketPhotoReviews(resourceId, ownerId, photoOnly && photoSupported);
   const request = useRef<symbol | null>(null);
   const mounted = useRef(false);
+  const prevAcquiredRef = useRef(acquired);
+  const prevPhotoSupportedRef = useRef(photoSupported);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current = null; }; }, []);
+
+  const { refresh: refreshSocial } = social;
+  const { begin: beginPhotoDraft, changed: photoDraftChanged } = photoDraft;
+
+  useEffect(() => {
+    const prev = prevAcquiredRef.current;
+    prevAcquiredRef.current = acquired;
+    if (!prev && acquired) {
+      void refreshSocial();
+    }
+  }, [acquired, refreshSocial]);
 
   const reviews = social.data?.reviews ?? NO_REVIEWS;
   const displayed = useMemo(() => {
@@ -218,9 +314,18 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
     distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
   };
   const viewer = social.data?.viewer;
-  const studioHandoff = useMarketStudioHandoff({
+
+  useEffect(() => {
+    const prev = prevPhotoSupportedRef.current;
+    prevPhotoSupportedRef.current = photoSupported;
+    if (!prev && photoSupported && formOpen && !photoDraftChanged && viewer?.canReview && ownerId && getAuthUserId() === ownerId) {
+      beginPhotoDraft(mine?.attachments ?? []);
+    }
+  }, [beginPhotoDraft, formOpen, mine?.attachments, ownerId, photoDraftChanged, photoSupported, viewer?.canReview]);
+
+  const studioHandoff = useMarketStudioHandoff(record ?? {
     id: resourceId,
-    kind: "brush",
+    kind: "asset",
     resourceVersion: social.data?.resourceVersion ?? "1.0.0",
   });
   const curationSupported = viewer?.canCurateReviews !== undefined;
@@ -251,7 +356,10 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
     if (!ownerId || getAuthUserId() !== ownerId) return;
     await action();
     if (!mounted.current || getAuthUserId() !== ownerId) return;
-    if (deleted) closeEditor();
+    if (deleted) {
+      closeEditor();
+      photoReviews.invalidate();
+    }
     if (photoOnly) void photoReviews.refresh();
   }
 
@@ -283,6 +391,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
       if (active()) {
         photoDraft.markSaved();
         setFormOpen(false);
+        photoReviews.invalidate();
         if (photoOnly) void photoReviews.refresh();
       }
     } catch {
@@ -301,10 +410,13 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
         <div>
           <h2 id="market-reviews-heading" className="flex items-center gap-2 text-base font-bold text-fg sm:text-lg">
             <Star className="size-4 fill-accent text-accent" aria-hidden="true" />
-            검증 평점 & 활용 리뷰
+            {bt("검증 평점 & 활용 리뷰", "Verified ratings & reviews")}
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
-            브러시와 필터, 팔레트는 실제 Studio 설치를 확인한 뒤 평가해요. 아직 설치 영수증을 지원하지 않는 종류는 계정 소장 확인으로 구분해 과장 없이 표시해요.
+            {bt(
+              "브러시와 필터, 팔레트는 실제 Studio 설치를 확인한 뒤 평가해요. 아직 설치 영수증을 지원하지 않는 종류는 계정 소장 확인으로 구분해 과장 없이 표시해요.",
+              "Brushes, filters, and palettes require verified Studio installation; other kinds are clearly marked as verified library ownership.",
+            )}
           </p>
         </div>
         <div className="flex gap-2">
@@ -312,7 +424,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
             type="button"
             onClick={refreshReviews}
             disabled={social.status === "loading" || photoReviews.loading}
-            aria-label="리뷰 새로고침"
+            aria-label={bt("리뷰 새로고침", "Refresh reviews")}
             className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 min-w-11" })}
           >
             <RefreshCw className={cn("size-3.5", social.status === "loading" && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
@@ -328,7 +440,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
             })}
           >
             <PenTool className="size-3.5" aria-hidden="true" />
-            {formOpen ? "작성 취소" : mine ? "내 리뷰 수정" : "리뷰 작성"}
+            {formOpen ? bt("작성 취소", "Cancel") : mine ? bt("내 리뷰 수정", "Edit my review") : bt("리뷰 작성", "Write review")}
           </button>
         </div>
       </div>
@@ -394,18 +506,28 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
           ) : viewer.reviewRequirement === "add-to-library" ? (
             <>
               <Cloud className="size-4 text-cool" aria-hidden="true" />
-              <span>먼저 계정 라이브러리에 이 패키지를 추가해 주세요.</span>
-              <button type="button" onClick={() => void social.refresh()} className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
-                자격 다시 확인
-              </button>
+              <span>{bt("먼저 계정 라이브러리에 이 패키지를 추가해 주세요.", "Add this package to your account library first.")}</span>
+              <span className="ml-auto flex flex-wrap items-center gap-2">
+                {onOpenAcquisition ? (
+                  <button type="button" onClick={onOpenAcquisition} className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+                    {bt("내 소재에 추가", "Save to library")}
+                  </button>
+                ) : null}
+                <button type="button" onClick={() => void social.refresh()} className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+                  {bt("자격 다시 확인", "Re-check eligibility")}
+                </button>
+              </span>
             </>
           ) : (
             <>
               <Palette className="size-4 text-accent" aria-hidden="true" />
-              <span>Studio에서 실제 설치를 완료하면 리뷰가 열려요.</span>
-              <Link href={studioHandoff.href} className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
-                Studio에서 설치
-              </Link>
+              <span>{bt("Studio에서 실제 설치를 완료하면 리뷰가 열려요.", "Complete installation in Studio to unlock reviews.")}</span>
+              <ReviewInstallAction
+                record={record}
+                studioHref={studioHandoff.href}
+                acquired={acquired}
+                onOpenAcquisition={onOpenAcquisition}
+              />
             </>
           )}
         </div>
@@ -477,8 +599,8 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <strong className="text-xs text-fg-2">검증된 사용자 리뷰</strong>
-          {photoSupported || photoOnly ? <button type="button" aria-pressed={photoOnly} onClick={() => { setPhotoOnly((previous) => !previous); setStarFilter(null); setRoleFilter(""); }} className={buttonClass({ variant: photoOnly ? "solid" : "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("포토 후기", "Photo reviews")}</button> : null}
+          <strong className="text-xs text-fg-2">{bt("검증된 사용자 리뷰", "Verified user reviews")}</strong>
+          {photoSupported || photoOnly ? <button type="button" aria-pressed={photoOnly} onClick={() => { setPhotoOnly((previous) => { if (previous) photoReviews.invalidate(); return !previous; }); setStarFilter(null); setRoleFilter(""); }} className={buttonClass({ variant: photoOnly ? "solid" : "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("포토 리뷰", "Photo reviews")}</button> : null}
           {starFilter !== null || roleFilter ? (
             <button
               type="button"
@@ -488,7 +610,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
               }}
               className="min-h-11 rounded-md border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent hover:bg-accent/20"
             >
-              리뷰 필터 초기화
+              {bt("리뷰 필터 초기화", "Reset review filters")}
             </button>
           ) : null}
         </div>
@@ -496,20 +618,20 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
           <select
             value={roleFilter}
             onChange={(event) => setRoleFilter(event.target.value)}
-            aria-label="작업 역할 필터"
+            aria-label={bt("작업 역할 필터", "Filter by role")}
             disabled={photoOnly}
             className="min-h-11 rounded-lg border border-line bg-panel px-2 text-base text-fg disabled:opacity-50 sm:text-xs"
           >
-            <option value="">전체 역할</option>
+            <option value="">{bt("전체 역할", "All roles")}</option>
             {ROLE_TAGS.map((tag) => (
               <option key={tag} value={tag}>{tag}</option>
             ))}
           </select>
-          <select value={photoOnly ? "newest" : sort} disabled={photoOnly} onChange={(event) => setSort(event.target.value as ReviewSort)} aria-label="리뷰 정렬" className="min-h-11 rounded-lg border border-line bg-panel px-2 text-base text-fg disabled:opacity-50 sm:text-xs">
-            <option value="helpful">도움순</option>
-            <option value="newest">최신순</option>
-            <option value="rating">평점 높은순</option>
-            <option value="ratingAsc">평점 낮은순</option>
+          <select value={photoOnly ? "newest" : sort} disabled={photoOnly} onChange={(event) => setSort(event.target.value as ReviewSort)} aria-label={bt("리뷰 정렬", "Sort reviews")} className="min-h-11 rounded-lg border border-line bg-panel px-2 text-base text-fg disabled:opacity-50 sm:text-xs">
+            <option value="helpful">{bt("도움순", "Most helpful")}</option>
+            <option value="newest">{bt("최신순", "Newest")}</option>
+            <option value="rating">{bt("평점 높은순", "Highest rated")}</option>
+            <option value="ratingAsc">{bt("평점 낮은순", "Lowest rated")}</option>
           </select>
         </div>
       </div>
@@ -517,14 +639,14 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
       {curationSupported ? <p className="mt-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt("운영자가 지정한 추천·하단 배치를 우선하고, 같은 배치에서는 선택한 순서를 적용해요.", "Team-selected featured and last placements take priority. The selected order applies within each placement.")}</p> : null}
       {photoOnly ? <div className="mt-3 space-y-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
         {!photoSupported ? <div role="alert" className="rounded-lg border border-warn/40 bg-warn/10 p-3">
-          <p>{bt("지금 포토 후기를 불러올 수 없어요. 다시 확인하거나 일반 후기를 확인해 주세요.", "Photo reviews are unavailable. Check again or return to all reviews.")}</p>
-          {photoReviews.items.length > 0 ? <p className="mt-1">{bt("아래에는 앞서 불러온 포토 후기를 표시해요. 최신 상태를 확인하지 못했어요.", "Previously loaded photo reviews are shown below. Their latest status could not be confirmed.")}</p> : null}
+          <p>{bt("지금 포토 리뷰를 불러올 수 없어요. 다시 확인하거나 일반 리뷰를 확인해 주세요.", "Photo reviews are unavailable. Check again or return to all reviews.")}</p>
+          {photoReviews.items.length > 0 ? <p className="mt-1">{bt("아래에는 앞서 불러온 포토 리뷰를 표시해요. 최신 상태를 확인하지 못했어요.", "Previously loaded photo reviews are shown below. Their latest status could not be confirmed.")}</p> : null}
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" disabled={social.status === "loading"} onClick={() => void social.refresh()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("포토 후기 다시 확인", "Check photo availability")}</button>
-            <button type="button" onClick={() => setPhotoOnly(false)} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("일반 후기로 돌아가기", "Return to all reviews")}</button>
+            <button type="button" disabled={social.status === "loading"} onClick={() => void social.refresh()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("포토 리뷰 다시 확인", "Check photo availability")}</button>
+            <button type="button" onClick={() => { photoReviews.invalidate(); setPhotoOnly(false); }} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("일반 리뷰로 돌아가기", "Return to all reviews")}</button>
           </div>
         </div> : <>
-          <p>{curationSupported ? bt("전체 공개 후기에서 사진을 불러와요. 같은 배치의 포토 후기는 최신순이에요.", "Photos are loaded from all public reviews, newest first within each placement.") : bt("전체 공개 후기에서 사진이 포함된 후기를 최신순으로 불러와요.", "Photo reviews are loaded newest first from all public reviews.")}{photoReviews.loaded ? ` ${bt(`전체 ${photoReviews.totalCount}개 · ${photoReviews.items.length}개 표시`, `${photoReviews.items.length} of ${photoReviews.totalCount} shown`)}` : ""}</p>
+          <p>{curationSupported ? bt("전체 공개 리뷰에서 사진을 불러와요. 같은 배치의 포토 리뷰는 최신순이에요.", "Photos are loaded from all public reviews, newest first within each placement.") : bt("전체 공개 리뷰에서 사진이 포함된 리뷰를 최신순으로 불러와요.", "Photo reviews are loaded newest first from all public reviews.")}{photoReviews.loaded ? ` ${bt(`전체 ${photoReviews.totalCount}개 · ${photoReviews.items.length}개 표시`, `${photoReviews.items.length} of ${photoReviews.totalCount} shown`)}` : ""}</p>
           {photoReviews.error ? <div role="alert">{photoReviews.error}<button type="button" onClick={() => void (photoReviews.nextCursor ? photoReviews.loadMore() : photoReviews.refresh())} className="ml-2 inline-flex min-h-11 items-center font-semibold text-accent underline">{bt("다시 시도", "Try again")}</button></div> : null}
         </>}
       </div> : null}
@@ -533,7 +655,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
         {(photoOnly ? photoSupported && !photoReviews.error && (photoReviews.loading || !photoReviews.loaded) && displayed.length === 0 : social.status === "loading" && !social.data) ? (
           <div role="status" className="rounded-xl border border-line bg-panel/40 p-6 text-center text-xs text-fg-3">{t("market.reviews.loading", "리뷰를 불러오는 중…")}</div>
         ) : (photoOnly ? (!photoSupported || !photoReviews.loaded || photoReviews.error) && displayed.length === 0 : social.status === "error" && !social.data) ? null : displayed.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-line bg-panel/50 py-8 text-center text-xs text-fg-2">{photoOnly ? bt("아직 공개된 포토 후기가 없어요.", "There are no public photo reviews yet.") : t("market.reviews.emptyVerified", "아직 검증된 활용 리뷰가 없어요.")}</div>
+          <div className="rounded-xl border border-dashed border-line bg-panel/50 py-8 text-center text-xs text-fg-2">{photoOnly ? bt("아직 공개된 포토 리뷰가 없어요.", "There are no public photo reviews yet.") : t("market.reviews.emptyVerified", "아직 검증된 활용 리뷰가 없어요.")}</div>
         ) : displayed.map((review) => (
           <article key={review.id} className="rounded-xl border border-line/60 bg-panel/30 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -574,14 +696,21 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
           </article>
         ))}
       </div>
-      {photoOnly && photoSupported && photoReviews.nextCursor ? <button type="button" onClick={() => void photoReviews.loadMore()} disabled={photoReviews.loading} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 w-full gap-2 [word-break:keep-all]" })}>{photoReviews.loading ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}{bt("포토 후기 더 보기", "Load more photo reviews")}</button> : null}
+      {photoOnly && photoSupported && photoReviews.nextCursor ? <button type="button" onClick={() => void photoReviews.loadMore()} disabled={photoReviews.loading} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 w-full gap-2 [word-break:keep-all]" })}>{photoReviews.loading ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}{bt("포토 리뷰 더 보기", "Load more photo reviews")}</button> : null}
     </section>
   );
 }
 
 /** 계정이나 소재를 바꾸는 즉시 이전 작성문과 비공개 사진 초안을 숨긴다. */
-export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) {
+export function MarketReviewsSection({ resourceId, record, onOpenAcquisition }: MarketReviewsSectionProps) {
   const session = useSession();
   const ownerId = session.status === "authenticated" ? session.data.user.id || null : null;
-  return <MarketReviewsContent key={JSON.stringify([resourceId, ownerId])} resourceId={resourceId} />;
+  return (
+    <MarketReviewsContent
+      key={JSON.stringify([resourceId, ownerId])}
+      resourceId={resourceId}
+      record={record}
+      onOpenAcquisition={onOpenAcquisition}
+    />
+  );
 }

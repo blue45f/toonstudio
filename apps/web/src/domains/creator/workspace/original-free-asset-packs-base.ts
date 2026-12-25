@@ -700,6 +700,18 @@ export function createStudioOriginalFreeAssetRecord(
     height: asset.height,
     createdAt: Date.UTC(2026, 6, 27),
     kind: "original-procedural",
+    rights: {
+      sourceKind: "imported",
+      sourceId: `starter:${asset.id}`,
+      licenseId: "toonstudio-standard",
+      licenseLabel: "ToonStudio 표준 사용권",
+      licenseUrl: null,
+      attributionRequired: false,
+      attributionText: "ToonStudio",
+      rightsConfirmed: true,
+      version: "1.0.0",
+      status: "first-party",
+    },
   };
 }
 

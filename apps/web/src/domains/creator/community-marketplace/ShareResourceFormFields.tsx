@@ -18,6 +18,7 @@ import {
 import { STUDIO_MARKETPLACE_REDISTRIBUTION_NOTICE } from "../assets/marketplace-packages";
 import { StudioOwnedLifecycleBadge } from "../StudioCommunityMarketplaceLifecycle";
 import type { StudioCommunityShareCandidate } from "../workspace/community-marketplace";
+import { sanitizeStudioReturnToPath } from "./paid-resource-gate";
 import {
   CONTROL,
   FOCUS,
@@ -33,6 +34,8 @@ export interface ShareResourceFormFieldsProps {
   readonly t: StudioCommunityT;
   readonly isAuthenticated: boolean;
   readonly releaseVersionInputId: string;
+  readonly titleInputId?: string;
+  readonly tagsInputId?: string;
   readonly refreshToken: number;
   readonly filterLoadError: string | null;
   readonly creativeLoadError: string | null;
@@ -42,6 +45,9 @@ export interface ShareResourceFormFieldsProps {
   readonly ownedHeadStatus: "idle" | "loading" | "ready" | "error" | "conflict";
   readonly ownedHeadError: string | null;
   readonly ownedHead: CreatorMarketplaceOwnedRelease | null;
+  readonly publishTitle?: string;
+  readonly titleValid?: boolean;
+  readonly tagsInput?: string;
   readonly resourceVersion: string;
   readonly resourceVersionValid: boolean;
   readonly description: string;
@@ -62,6 +68,8 @@ export interface ShareResourceFormFieldsProps {
   readonly onSelectCandidate: (candidateKeyValue: string) => void;
   readonly onRefreshCandidates: () => void;
   readonly onRetryOwnedHead: () => void;
+  readonly onPublishTitleChange?: (value: string) => void;
+  readonly onTagsInputChange?: (value: string) => void;
   readonly onResourceVersionChange: (value: string) => void;
   readonly onDescriptionChange: (value: string) => void;
   readonly onReleaseNotesChange: (value: string) => void;
@@ -76,6 +84,8 @@ export function ShareResourceFormFields({
   t,
   isAuthenticated,
   releaseVersionInputId,
+  titleInputId,
+  tagsInputId,
   refreshToken,
   filterLoadError,
   creativeLoadError,
@@ -85,6 +95,9 @@ export function ShareResourceFormFields({
   ownedHeadStatus,
   ownedHeadError,
   ownedHead,
+  publishTitle,
+  titleValid = true,
+  tagsInput,
   resourceVersion,
   resourceVersionValid,
   description,
@@ -105,6 +118,8 @@ export function ShareResourceFormFields({
   onSelectCandidate,
   onRefreshCandidates,
   onRetryOwnedHead,
+  onPublishTitleChange,
+  onTagsInputChange,
   onResourceVersionChange,
   onDescriptionChange,
   onReleaseNotesChange,
@@ -222,6 +237,39 @@ export function ShareResourceFormFields({
           )}
         </div>
       ) : null}
+      {onPublishTitleChange ? (
+        <div className="space-y-1">
+          <label htmlFor={titleInputId} className="block text-xs font-semibold text-fg-2 [word-break:keep-all]">
+            게시 제목
+          </label>
+          <input
+            id={titleInputId}
+            value={publishTitle ?? selectedCandidate?.name ?? ""}
+            onChange={(event) => onPublishTitleChange(event.target.value)}
+            required
+            aria-invalid={!titleValid}
+            placeholder="마켓에 표시할 리소스 이름"
+            className={cx("w-full", CONTROL)}
+          />
+          {!titleValid ? (
+            <p className="text-xs text-bad [word-break:keep-all]">게시할 리소스 제목을 입력해 주세요.</p>
+          ) : null}
+        </div>
+      ) : null}
+      {onTagsInputChange ? (
+        <div className="space-y-1">
+          <label htmlFor={tagsInputId} className="block text-xs font-semibold text-fg-2 [word-break:keep-all]">
+            태그 (쉼표·공백 구분, 최대 8개)
+          </label>
+          <input
+            id={tagsInputId}
+            value={tagsInput ?? ""}
+            onChange={(event) => onTagsInputChange(event.target.value)}
+            placeholder="예: 선화, 펜촉, 웹툰"
+            className={cx("w-full", CONTROL)}
+          />
+        </div>
+      ) : null}
       <div className="space-y-1">
         <label htmlFor={releaseVersionInputId} className="block text-xs font-semibold text-fg-2">
           {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "릴리스 버전 (SemVer)")}
@@ -250,7 +298,7 @@ export function ShareResourceFormFields({
       </div>
       <textarea
         value={description}
-        onChange={(event) => onDescriptionChange(event.target.value.slice(0, 1_000))}
+        onChange={(event) => onDescriptionChange(Array.from(event.target.value).slice(0, 1_000).join(""))}
         placeholder={t("studio.community.share.descriptionPlaceholder")}
         aria-label={t("studio.community.share.descriptionAria")}
         rows={3}
@@ -258,7 +306,7 @@ export function ShareResourceFormFields({
       />
       <textarea
         value={releaseNotes}
-        onChange={(event) => onReleaseNotesChange(event.target.value.slice(0, CREATOR_MARKETPLACE_RESOURCE_RELEASE_NOTES_MAX_CHARACTERS))}
+        onChange={(event) => onReleaseNotesChange(Array.from(event.target.value).slice(0, CREATOR_MARKETPLACE_RESOURCE_RELEASE_NOTES_MAX_CHARACTERS).join(""))}
         maxLength={CREATOR_MARKETPLACE_RESOURCE_RELEASE_NOTES_MAX_CHARACTERS}
         placeholder={translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "이번 버전에서 달라진 점 (선택)")}
         aria-label={translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "릴리스 노트 (선택)")}
@@ -311,7 +359,11 @@ export function ShareResourceFormFields({
             const draft = createMarketplaceAuthoringDraftFromStudioCandidate(selectedCandidate);
             stageCreatorMarketplaceAuthoringHandoff(draft);
             if (typeof window !== "undefined") {
-              window.location.assign("/market/publish?source=studio");
+              const returnTo = sanitizeStudioReturnToPath(`${window.location.pathname}${window.location.search}`);
+              const targetUrl = returnTo
+                ? `/market/publish?source=studio&returnTo=${encodeURIComponent(returnTo)}`
+                : "/market/publish?source=studio";
+              window.location.assign(targetUrl);
             }
           }}
           className={cx("inline-flex w-full items-center justify-center gap-1.5", CONTROL)}

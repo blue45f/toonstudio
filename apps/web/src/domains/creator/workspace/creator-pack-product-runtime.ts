@@ -28,6 +28,7 @@ import {
   STUDIO_CREATOR_PACK_SQLITE_NAMESPACE,
   type StudioCreatorPackSqliteReceipt,
 } from "./community-pack-legacy-migration";
+import { hydratePortableBrushSnapshot, normalizePortablePaletteColors } from "./studio-creator-pack-brush-hydration";
 import {
   browserStudioCreatorPackStorage,
   inspectStudioCreatorPackInstallState,
@@ -406,12 +407,10 @@ function paletteMatchesEntry(
   entryIndex: number,
 ): boolean {
   const entry = pack.entries[entryIndex]!;
-  if (entry.delivery.mode !== "portable-json") return false;
-  const colors = entry.delivery.definition.colors;
-  return entry.name === palette.name
-    && Array.isArray(colors)
-    && colors.length === palette.colors.length
-    && colors.every((color, index) => color === palette.colors[index]);
+  if (entry.delivery.mode !== "portable-json" || !Array.isArray(entry.delivery.definition.colors)) return false;
+  const colors = normalizePortablePaletteColors(entry.delivery.definition.colors);
+  return entry.name === palette.name && colors.length === palette.colors.length
+    && colors.every((color, index) => color === palette.colors[index]?.toLowerCase());
 }
 
 /**
@@ -578,16 +577,11 @@ function filterPresetFromEntry(
 }
 
 function brushFromEntry(
-  pack: StudioCreatorPackDefinition,
-  entryIndex: number,
-  previous: StudioSavedBrush | null,
-  now: number,
+  pack: StudioCreatorPackDefinition, entryIndex: number, previous: StudioSavedBrush | null, now: number,
 ): StudioSavedBrush {
   const entry = pack.entries[entryIndex]!;
-  if (entry.delivery.mode !== "portable-json") {
-    throw new Error(`Brush pack entry ${entry.id} is not portable JSON`);
-  }
-  const snapshot = sanitizeBrushSnapshot(entry.delivery.definition.snapshot).snapshot;
+  if (entry.delivery.mode !== "portable-json") throw new Error(`Brush pack entry ${entry.id} is not portable JSON`);
+  const snapshot = sanitizeBrushSnapshot(hydratePortableBrushSnapshot(entry.delivery.definition.snapshot)).snapshot;
   return {
     ...snapshot,
     id: runtimeItemId(pack.metadata.id, entry.id),
@@ -602,21 +596,14 @@ function brushFromEntry(
 }
 
 function paletteFromEntry(
-  pack: StudioCreatorPackDefinition,
-  entryIndex: number,
-  previous: StudioNamedPalette | null,
-  now: number,
+  pack: StudioCreatorPackDefinition, entryIndex: number, previous: StudioNamedPalette | null, now: number,
 ): StudioNamedPalette {
   const entry = pack.entries[entryIndex]!;
-  if (entry.delivery.mode !== "portable-json") {
-    throw new Error(`Palette pack entry ${entry.id} is not portable JSON`);
-  }
+  if (entry.delivery.mode !== "portable-json") throw new Error(`Palette pack entry ${entry.id} is not portable JSON`);
   return {
-    id: runtimeItemId(pack.metadata.id, entry.id),
-    name: entry.name,
-    createdAt: previous?.createdAt ?? now,
-    updatedAt: now,
-    colors: [...entry.delivery.definition.colors as string[]],
+    id: runtimeItemId(pack.metadata.id, entry.id), name: entry.name,
+    createdAt: previous?.createdAt ?? now, updatedAt: now,
+    colors: normalizePortablePaletteColors(entry.delivery.definition.colors as readonly unknown[]),
   };
 }
 

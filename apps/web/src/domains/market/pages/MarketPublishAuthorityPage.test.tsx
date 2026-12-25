@@ -352,3 +352,15 @@ it("서버 게시 폼을 게시 준비 도구(7종 빌더)보다 위에 두고 �
   expect(screen.getByRole("heading", { name: "검증된 공개 명세서 게시" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "로그인하기" }).className).toContain("min-h-11");
 });
+
+it("소재 등록 화면 상단에 3대 판매자 탭과 UUID 검증된 내 스토어 링크를 표시한다", () => {
+  const validUuid = "123e4567-e89b-42d3-a456-426614174077";
+  mocks.session.mockReturnValue(session(validUuid));
+  render(view());
+  const tabs = screen.getByTestId("market-seller-center-tabs");
+  expect(within(tabs).getByRole("link", { name: "소재 등록" }).getAttribute("aria-current")).toBe("page");
+  expect(within(tabs).getByRole("link", { name: "판매자 센터" }).getAttribute("href")).toBe("/market/seller");
+  expect(within(tabs).getByRole("link", { name: "패키지 관리" }).getAttribute("href")).toBe("/market/manage");
+  expect(screen.getByTestId("market-seller-open-storefront").getAttribute("href"))
+    .toBe(`/market/creator/${validUuid}`);
+});

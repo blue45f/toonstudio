@@ -18,7 +18,7 @@ import { listCreatorMarketplaceResources } from "../../../platform/http/admin-cr
 import { useT } from "../../../shared/lib/i18n";
 import { getCurrentUiLocale, useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
-import { AdminCard, AdminSpinner } from "./admin-ui";
+import { AdminCard, AdminDialog, AdminSpinner } from "./admin-ui";
 import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 import type {
@@ -65,6 +65,14 @@ const METHODS: readonly [CommercePaymentMethod, string][] = [
 ];
 
 const won = (value: number) => "₩" + value.toLocaleString(getCurrentUiLocale());
+const krwText = (value: number) => `${value.toLocaleString("ko-KR")}원`;
+const orderCreditAmount = (order: CommerceOrderPublicEntry): number =>
+  order.creditAmount ?? Math.round(order.amount / 10);
+const remainingCreditAmount = (order: CommerceOrderPublicEntry): number => {
+  if (order.status === "CANCELED") return 0;
+  const totalCredits = orderCreditAmount(order);
+  return Math.max(0, totalCredits - (order.refundedCredits ?? 0));
+};
 
 export function AdminCommercePayments({ uid }: { uid: string }) {
   const t = useT();
@@ -82,6 +90,10 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
   const [packageSearchNotice, setPackageSearchNotice] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [refundNotice, setRefundNotice] = useState("");
+  const [refundTarget, setRefundTarget] = useState<CommerceOrderPublicEntry | null>(null);
+  const [refundReason, setRefundReason] = useState("");
+  const [refundDialogError, setRefundDialogError] = useState("");
 
   const load = useCallback(async () => {
     setError("");
@@ -199,23 +211,43 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
     }
   };
 
-  const cancelOrder = async (order: CommerceOrderPublicEntry) => {
-    const reason = window.prompt(
-      t("admin.commerce.cancelReasonPrompt"),
-      t("admin.commerce.cancelReasonDefault"),
-    )?.trim();
-    if (!reason) return;
-    setBusy(order.orderId);
+  const openRefundDialog = (order: CommerceOrderPublicEntry) => {
+    setRefundTarget(order);
+    setRefundReason(t("admin.commerce.cancelReasonDefault"));
+    setRefundDialogError("");
+    setRefundNotice("");
+  };
+
+  const confirmCancelOrder = async () => {
+    if (!refundTarget) return;
+    const reason = refundReason.trim();
+    if (!reason) {
+      setRefundDialogError(t("admin.commerce.cancelReasonPrompt"));
+      return;
+    }
+    const targetOrder = refundTarget;
+    setBusy(targetOrder.orderId);
     setError("");
+    setRefundDialogError("");
+    setRefundNotice("");
     try {
-      await adminFetch(
-        "/commerce/orders/" + encodeURIComponent(order.orderId) + "/cancel",
-        uid,
-        { method: "POST", body: JSON.stringify({ reason }) },
+      await adminFetch(`/commerce/orders/${encodeURIComponent(targetOrder.orderId)}/cancel`, uid, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+      setRefundTarget(null);
+      const credits = orderCreditAmount(targetOrder).toLocaleString("ko-KR");
+      setRefundNotice(
+        targetOrder.provider === "studio_credit"
+          ? bt(
+              `${targetOrder.productName} 주문(${credits} C)을 전액 환불했어요. 구매자 크레딧 복구·이용 권한 회수·판매자 정산 크레딧 회수가 반영됐어요.`,
+              `Refunded ${targetOrder.productName} (${credits} C). Buyer credits restored, entitlement revoked, and seller payout credits clawed back.`,
+            )
+          : bt(`${targetOrder.productName} 주문을 전액 환불했어요.`, `Refunded ${targetOrder.productName} in full.`),
       );
       await load();
     } catch (requestError) {
-      setError((requestError as AdminApiError).message);
+      setRefundDialogError((requestError as AdminApiError).message);
     } finally {
       setBusy("");
     }
@@ -550,6 +582,11 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             />
           );
         })() : null}
+        {refundNotice ? (
+          <p role="status" className="mt-4 rounded-xl border border-good/35 bg-good/10 px-4 py-2.5 text-xs font-medium text-fg [word-break:keep-all]">
+            {refundNotice}
+          </p>
+        ) : null}
         <div className="mt-4 overflow-x-auto rounded-xl border border-line">
           <table className="w-full min-w-[920px] text-sm">
             <thead className="bg-raised/50 text-left text-xs text-fg-3">
@@ -587,58 +624,76 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                   </td>
                 </tr>
               ) : null}
-              {orders.map((order) => (
-                <tr key={order.orderId} className="border-t border-line">
-                  <td className="px-3 py-3">
-                    <div className="font-medium text-fg">{order.productName}</div>
-                    <code className="text-xs text-fg-3">{order.productId}</code>
-                  </td>
-                  <td className="px-3 py-3 font-semibold tabular-nums text-fg">
-                    {won(order.balanceAmount)}
-                    {order.balanceAmount !== order.amount ? (
-                      <div className="text-xs font-normal tabular-nums text-fg-3">{t("admin.commerce.originalAmount", { amount: won(order.amount) })}</div>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-3">
-                    <span className="rounded-full border border-line px-2 py-0.5 text-xs">
-                      {ORDER_STATUS_KEYS[order.status] ? t(ORDER_STATUS_KEYS[order.status]) : order.status}
-                    </span>
-                  </td>
-                  <td className="px-3 py-3 text-xs text-fg-2">
-                    {order.provider} · {order.providerMode}
-                    <div>{order.method || "—"}</div>
-                  </td>
-                  <td className="px-3 py-3">
-                    <code className="text-xs text-fg-3">{order.orderId}</code>
-                    {order.receiptUrl ? (
-                      <a
-                        href={order.receiptUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent [word-break:keep-all]"
-                      >
-                        {t("admin.commerce.receipt")} <ExternalLink size={11} aria-hidden="true" />
-                      </a>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-3">
-                    {(order.status === "DONE" || order.status === "PARTIAL_CANCELED") ? (
-                      <button
-                        type="button"
-                        disabled={busy === order.orderId}
-                        onClick={() => void cancelOrder(order)}
-                        className={adminButtonClass("danger")}
-                      >
-                        {t("admin.commerce.cancelAll")}
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-xs text-fg-3">
-                        <ShieldCheck size={12} aria-hidden="true" /> {t("admin.commerce.noAction")}
+              {orders.map((order) => {
+                const isCreditOrder = order.provider === "studio_credit";
+                const totalCredits = orderCreditAmount(order);
+                const balanceCredits = remainingCreditAmount(order);
+                return (
+                  <tr key={order.orderId} className="border-t border-line">
+                    <td className="px-3 py-3">
+                      <div className="font-medium text-fg">{order.productName}</div>
+                      <code className="text-xs text-fg-3">{order.productId}</code>
+                    </td>
+                    <td className="px-3 py-3 font-semibold tabular-nums text-fg">
+                      {isCreditOrder ? (
+                        <>
+                          <div>{krwText(order.balanceAmount)} ({balanceCredits.toLocaleString("ko-KR")} C)</div>
+                          {order.balanceAmount !== order.amount ? (
+                            <div className="text-xs font-normal tabular-nums text-fg-3">
+                              {t("admin.commerce.originalAmount", { amount: `${krwText(order.amount)} (${totalCredits.toLocaleString("ko-KR")} C)` })}
+                            </div>
+                          ) : null}
+                          {(order.refundedCredits ?? 0) > 0 ? (
+                            <div className="text-xs font-normal tabular-nums text-warn">
+                              {bt(`환불됨 ${(order.refundedCredits ?? 0).toLocaleString("ko-KR")} C`, `Refunded ${(order.refundedCredits ?? 0).toLocaleString("en-US")} C`)}
+                            </div>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          {won(order.balanceAmount)}
+                          {order.balanceAmount !== order.amount ? (
+                            <div className="text-xs font-normal tabular-nums text-fg-3">{t("admin.commerce.originalAmount", { amount: won(order.amount) })}</div>
+                          ) : null}
+                        </>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className="rounded-full border border-line px-2 py-0.5 text-xs">
+                        {ORDER_STATUS_KEYS[order.status] ? t(ORDER_STATUS_KEYS[order.status]) : order.status}
                       </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-3 py-3 text-xs text-fg-2">
+                      {isCreditOrder ? `${bt("스튜디오 크레딧", "Studio Credits")} · ${order.providerMode}` : `${order.provider} · ${order.providerMode}`}
+                      <div>{order.method || "—"}</div>
+                    </td>
+                    <td className="px-3 py-3">
+                      <code className="text-xs text-fg-3">{order.orderId}</code>
+                      {order.receiptUrl ? (
+                        <a
+                          href={order.receiptUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent [word-break:keep-all]"
+                        >
+                          {t("admin.commerce.receipt")} <ExternalLink size={11} aria-hidden="true" />
+                        </a>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-3">
+                      {(order.status === "DONE" || order.status === "PARTIAL_CANCELED") ? (
+                        <button type="button" disabled={busy === order.orderId} onClick={() => openRefundDialog(order)} className={adminButtonClass("danger")}>
+                          {t("admin.commerce.cancelAll")}
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs text-fg-3">
+                          <ShieldCheck size={12} aria-hidden="true" /> {t("admin.commerce.noAction")}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -647,6 +702,61 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
           {t("admin.commerce.footerNote")}
         </p>
       </AdminCard>
+
+      <AdminDialog
+        open={refundTarget !== null}
+        onClose={() => { if (busy !== refundTarget?.orderId) setRefundTarget(null); }}
+        title={bt("주문 전액 환불 확인", "Confirm full order refund")}
+        description={
+          refundTarget?.provider === "studio_credit"
+            ? bt(
+                "스튜디오 크레딧 주문을 환불하면 구매자 크레딧이 복구되고, 다른 유효 주문이 없을 때 소재 이용 권한이 회수되며, 판매자 정산 크레딧도 함께 회수돼요.",
+                "Refunding a Studio Credit order returns credits to the buyer, revokes resource entitlement unless another active order exists, and claws back seller payout credits.",
+              )
+            : bt(
+                "결제를 전액 환불하고 다른 유효 주문이 없을 때 소재 이용 권한을 회수해요.",
+                "This refunds the payment in full and revokes resource entitlement unless another active order exists.",
+              )
+        }
+        busy={Boolean(refundTarget && busy === refundTarget.orderId)}
+        size="sm"
+        footer={
+          refundTarget ? (
+            <>
+              <button type="button" disabled={busy === refundTarget.orderId} onClick={() => setRefundTarget(null)} className={adminButtonClass("ghost")}>
+                {bt("취소", "Cancel")}
+              </button>
+              <button type="button" disabled={busy === refundTarget.orderId} onClick={() => void confirmCancelOrder()} className={adminButtonClass("danger")}>
+                {busy === refundTarget.orderId ? bt("환불 처리 중…", "Refunding…") : t("admin.commerce.cancelAll")}
+              </button>
+            </>
+          ) : null
+        }
+      >
+        {refundTarget ? (
+          <div className="space-y-4 text-sm [word-break:keep-all]">
+            <div className="rounded-xl border border-line bg-panel p-3 text-xs tabular-nums">
+              <div className="font-semibold text-fg">{refundTarget.productName}</div>
+              <div className="mt-1 font-mono text-fg-3">{refundTarget.orderId}</div>
+              <div className="mt-1.5 font-semibold text-fg">
+                {refundTarget.provider === "studio_credit"
+                  ? `${krwText(refundTarget.balanceAmount)} (${remainingCreditAmount(refundTarget).toLocaleString("ko-KR")} C)`
+                  : won(refundTarget.balanceAmount)}
+              </div>
+            </div>
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-fg">
+              {t("admin.commerce.cancelReasonPrompt")}
+              <textarea
+                rows={3}
+                value={refundReason}
+                onChange={(event) => { setRefundReason(event.target.value); if (refundDialogError) setRefundDialogError(""); }}
+                className="w-full rounded-lg border border-line bg-canvas p-3 text-sm text-fg outline-none focus:border-accent/60"
+              />
+            </label>
+            {refundDialogError ? <p role="alert" className="text-xs font-medium text-bad">{refundDialogError}</p> : null}
+          </div>
+        ) : null}
+      </AdminDialog>
     </>
   );
 }

@@ -27,6 +27,20 @@ import { MARKET_GUEST_LOGIN_NOTICE_ID } from "../models/market-guest-login-notic
 import { creatorMarketplaceStudioPackId } from "@/shared/lib/creator-marketplace-package-identity";
 import * as creatorMarketplaceClient from "@/platform/creator-marketplace-client";
 
+const commerceState = vi.hoisted(() => ({
+  loading: false,
+  isPaidMode: false,
+}));
+
+vi.mock("../hooks/use-commerce-config", () => ({
+  useCommerceConfig: () => ({
+    config: commerceState.loading ? null : { operationMode: commerceState.isPaidMode ? "paid" : "free" },
+    isPaidMode: commerceState.isPaidMode,
+    loading: commerceState.loading,
+    failed: false,
+  }),
+}));
+
 vi.mock("./MarketResourceReleaseHistory", () => ({
   MarketResourceReleaseHistory: ({ resourceId }: { resourceId: string }) => (
     <div data-testid="release-history" data-resource-id={resourceId} />
@@ -37,6 +51,8 @@ const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, "
 
 afterEach(() => {
   cleanup();
+  commerceState.loading = false;
+  commerceState.isPaidMode = false;
   useI18n.getState().setLang("ko");
   localStorage.removeItem(CREATOR_MARKETPLACE_INSTALL_RECEIPT_STORAGE_KEY);
   vi.restoreAllMocks();
@@ -647,6 +663,59 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
     fireEvent.click(buyBtn);
     expect(onOpenAcquisition).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: `${paidRecord.name} 장바구니 담기` })).toBeTruthy();
+  });
+
+  it("가격 확인 중(pending) 미보유 소재에서는 스튜디오 직행 링크와 팔레트 스와치 딥링크를 차단한다", () => {
+    commerceState.loading = true;
+    const paletteRecord: CreatorMarketplaceResourceRecord = {
+      ...marketRecord("asset"),
+      id: "923e4567-e89b-42d3-a456-426614174000",
+      kind: "palette",
+      name: "로딩 중 팔레트",
+      entries: [
+        {
+          id: "palette/a",
+          kind: "palette",
+          name: "노을 1",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "palette",
+              runtime: "studio-palette-v1",
+              definition: { colors: ["#f2c078", "#5b2f22"] },
+            },
+            byteSize: 120,
+            sha256: "a".repeat(64),
+          },
+        },
+        {
+          id: "palette/b",
+          kind: "palette",
+          name: "밤 2",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "palette",
+              runtime: "studio-palette-v1",
+              definition: { colors: ["#1f3028", "#3b82f6"] },
+            },
+            byteSize: 120,
+            sha256: "b".repeat(64),
+          },
+        },
+      ],
+    };
+
+    renderDetail(paletteRecord);
+    const pendingBtn = screen.getByTestId("market-detail-article-price-pending") as HTMLButtonElement;
+    expect(pendingBtn.disabled).toBe(true);
+    expect(pendingBtn.textContent).toContain("가격 확인 중…");
+    expect(screen.queryByRole("link", { name: "이 색으로 Studio에서 그리기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /이 항목 적용/u })).toBeNull();
   });
 });
 

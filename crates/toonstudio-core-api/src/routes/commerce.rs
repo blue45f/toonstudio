@@ -6,10 +6,14 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, RwLock};
 
+use super::commerce_credit_orders::{
+    buyer_cancel_order, get_order_receipt, populate_orders_cancelable, project_credit_orders,
+    OrderProjectionExtras, ProjectedOrder,
+};
 use super::commerce_market_contract::{
     admin_cancel_order, admin_get_settings, admin_list_orders, admin_patch_settings,
     admin_set_market_price, confirm_payment_json, market_order_created_json, market_quote_json,
-    project_credit_orders, project_order_public_entry, public_config_response,
+    project_order_public_entry_with_extras, public_config_response,
     resolve_optional_market_info, resolve_runtime_policy_with_overrides,
 };
 use super::CoreState;
@@ -101,6 +105,8 @@ pub(super) struct CommerceInner {
     pub(super) market_prices: HashMap<String, MarketPriceRule>,
     #[serde(default)]
     pub(super) settings: Option<CommerceSettingsOverrides>,
+    #[serde(default)]
+    pub(super) cancel_reasons: HashMap<String, String>,
 }
 
 #[derive(Default)]
@@ -332,10 +338,25 @@ fn dispatch_dynamic(
         }
         return Ok(None);
     }
+    if let Some(rest) = path.strip_prefix("/api/commerce/orders/") {
+        let orig_id = req.path.split('/').filter(|s| !s.is_empty()).nth(3);
+        if let Some(id) = rest.strip_suffix("/receipt").filter(|s| !s.is_empty() && !s.contains('/')) {
+            if matches!(req.method, HttpMethod::Get | HttpMethod::Head) {
+                return get_order_receipt(core, orig_id.unwrap_or(id), ctx, storage, state).map(Some);
+            }
+        }
+        if let Some(id) = rest.strip_suffix("/cancel").filter(|s| !s.is_empty() && !s.contains('/')) {
+            if req.method == HttpMethod::Post {
+                return buyer_cancel_order(core, config, orig_id.unwrap_or(id), req, ctx, storage, state).map(Some);
+            }
+        }
+        return Ok(None);
+    }
     if let Some(rest) = path.strip_prefix("/api/admin/commerce/orders/") {
-        if let Some(order_id) = rest.strip_suffix("/cancel") {
-            if req.method == HttpMethod::Post && !order_id.is_empty() && !order_id.contains('/') {
-                return admin_cancel_order(core, config, order_id, ctx, storage, state).map(Some);
+        if let Some(id) = rest.strip_suffix("/cancel").filter(|s| !s.is_empty() && !s.contains('/')) {
+            if req.method == HttpMethod::Post {
+                let oid = req.path.split('/').filter(|s| !s.is_empty()).nth(4).unwrap_or(id);
+                return admin_cancel_order(core, config, oid, req, ctx, storage, state).map(Some);
             }
         }
         return Ok(None);
@@ -388,32 +409,22 @@ fn list_my_orders(
     state: &CommerceState,
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_user(ctx)?;
-    let (mut orders, entitlements) = {
-        let guard = state
-            .inner
-            .read()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-        let orders: Vec<CommerceOrderRecord> = guard
-            .orders
-            .values()
-            .filter(|o| o.user_id == uid)
-            .cloned()
-            .collect();
-        let entitlements: Vec<CommerceEntitlementRecord> = guard
-            .entitlements
-            .iter()
-            .filter(|((owner, _), _)| owner == uid)
-            .map(|(_, rec)| rec.clone())
-            .collect();
-        (orders, entitlements)
+    let (mut projected, entitlements) = {
+        let guard = state.inner.read().map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        let projected: Vec<ProjectedOrder> = guard.orders.values().filter(|o| o.user_id == uid).map(|o| ProjectedOrder {
+            extras: OrderProjectionExtras { cancel_reason: guard.cancel_reasons.get(&o.id).cloned(), ..Default::default() },
+            record: o.clone(),
+        }).collect();
+        let entitlements: Vec<CommerceEntitlementRecord> = guard.entitlements.iter()
+            .filter(|((owner, _), _)| owner == uid).map(|(_, rec)| rec.clone()).collect();
+        (projected, entitlements)
     };
-    orders.extend(project_credit_orders(core, Some(uid))?);
-    orders.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id)));
-    let items: Vec<Value> = orders.iter().map(project_order_public_entry).collect();
-    Ok(no_store_json(
-        200,
-        &json!({ "items": items, "orders": orders, "entitlements": entitlements }),
-    ))
+    projected.extend(project_credit_orders(core, Some(uid))?);
+    projected.sort_by(|a, b| b.record.created_at.cmp(&a.record.created_at).then_with(|| b.record.id.cmp(&a.record.id)));
+    populate_orders_cancelable(core, &mut projected)?;
+    let items: Vec<Value> = projected.iter().map(|p| project_order_public_entry_with_extras(&p.record, &p.extras)).collect();
+    let orders: Vec<&CommerceOrderRecord> = projected.iter().map(|p| &p.record).collect();
+    Ok(no_store_json(200, &json!({ "items": items, "orders": orders, "entitlements": entitlements })))
 }
 
 fn confirm_payment(
@@ -730,7 +741,7 @@ pub(super) fn require_user(ctx: &RequestContext) -> Result<&str, ApiError> {
         .ok_or_else(|| ApiError::unauthorized(None, "로그인이 필요해요."))
 }
 
-fn require_active_user<'a>(
+pub(super) fn require_active_user<'a>(
     ctx: &'a RequestContext,
     storage: &dyn CoreStorage,
 ) -> Result<&'a str, ApiError> {

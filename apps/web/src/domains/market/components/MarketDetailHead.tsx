@@ -31,6 +31,7 @@ import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import { shouldInterceptMarketAcquireAsLogin } from "../models/market-guest-login-notice";
 import { marketLicenseMeta } from "../models/market-kind";
+import { canBypassMarketPurchaseForStudio } from "../models/market-price";
 import { marketRightsSummary, type MarketRightId } from "../models/market-rights-summary";
 import type { MarketStudioHandoff } from "../models/market-studio-handoff";
 import type { MarketDetailFocusTab } from "../pages/market-resource-detail-csv";
@@ -101,7 +102,9 @@ export function MarketDetailHead({
   const wished = isWishlisted(record.id);
   const cartLabel = t("장바구니", "Cart");
   const price = useMarketCardPrice(record);
-  const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
+  const pricePending = price.kind === "pending" && !acquired;
+  const canOpenInStudio = canBypassMarketPurchaseForStudio(price.kind, acquired);
+  const requiresPurchase = !pricePending && !canOpenInStudio;
   const publisherName = record.publisher?.name;
 
   const handlePrimaryAcquire = () => {
@@ -191,7 +194,16 @@ export function MarketDetailHead({
           })}
           <span className="sr-only">{t(" · 이용 조건 확인", " · Check usage terms")}</span>
         </Link>
-        {requiresPurchase ? (
+        {pricePending ? (
+          <button
+            type="button"
+            disabled
+            className="market-detail-head__primary cursor-not-allowed border-0 opacity-60 [word-break:keep-all]"
+            data-testid="market-detail-primary-studio-cta"
+          >
+            {t("가격 확인 중…", "Checking price…")}
+          </button>
+        ) : requiresPurchase ? (
           <button
             type="button"
             onClick={handlePrimaryAcquire}

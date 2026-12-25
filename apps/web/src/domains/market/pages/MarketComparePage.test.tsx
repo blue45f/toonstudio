@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketComparePage } from "./MarketComparePage";
 
+import { NotFoundError } from "@/platform/use-api-resource";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
@@ -19,10 +20,26 @@ const comparison = vi.hoisted(() => ({
   items: [] as readonly CreatorMarketplaceResourceRecord[],
   guestCompareCount: 0,
   acquiredIds: new Set<string>(),
+  commerceLoading: false,
+  commercePaidMode: false,
+  getResource: vi.fn<(id: string, signal?: AbortSignal) => Promise<CreatorMarketplaceResourceRecord>>(),
   removeCompare: vi.fn(),
   clearCompare: vi.fn(),
   importGuestCompare: vi.fn(),
   discardGuestCompare: vi.fn(),
+}));
+
+vi.mock("../hooks/use-commerce-config", () => ({
+  useCommerceConfig: () => ({
+    config: comparison.commerceLoading ? null : { operationMode: comparison.commercePaidMode ? "paid" : "free" },
+    isPaidMode: comparison.commercePaidMode,
+    loading: comparison.commerceLoading,
+    failed: false,
+  }),
+}));
+
+vi.mock("../remotes/market-resource-remote", () => ({
+  getCreatorMarketplaceResource: (id: string, signal?: AbortSignal) => comparison.getResource(id, signal),
 }));
 
 vi.mock("../hooks/use-market-library", () => ({
@@ -73,6 +90,14 @@ beforeEach(() => {
   comparison.items = CREATOR_MARKETPLACE_STARTER_RECORDS.slice(0, 2);
   comparison.guestCompareCount = 0;
   comparison.acquiredIds.clear();
+  comparison.commerceLoading = false;
+  comparison.commercePaidMode = false;
+  comparison.getResource.mockReset();
+  comparison.getResource.mockImplementation(async (id: string) => {
+    const found = comparison.items.find((item) => item.id === id);
+    if (!found) throw new NotFoundError();
+    return found;
+  });
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   });
@@ -240,6 +265,107 @@ describe("MarketComparePage", () => {
       .toBe("/market/compare?ids=a%2Cb&diff=1&row=license");
     expect(resolveMarketReturn({ marketReturnTo: "/market/wishlist?collection=col1&q=펜" }))
       .toBe("/market/wishlist?collection=col1&q=%ED%8E%9C");
+  });
+
+  it("가격 확인 중(pending) 미보유 소재에서는 스튜디오 링크를 숨기고 비활성 버튼을 표시한다", () => {
+    comparison.commerceLoading = true;
+    const base = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    const pendingItem: CreatorMarketplaceResourceRecord = { ...base, catalog: undefined };
+    comparison.items = [pendingItem];
+    renderPage();
+    const pendingBtn = screen.getByTestId("market-compare-price-pending") as HTMLButtonElement;
+    expect(pendingBtn.disabled).toBe(true);
+    expect(pendingBtn.textContent).toContain("가격 확인 중…");
+    expect(screen.queryByRole("link", { name: "스튜디오" })).toBeNull();
+  });
+
+  it("404로 비공개 전환된 비교 소재를 표·카드에서 제외하고 정리 버튼으로 비교함에서 제거한다", async () => {
+    const first = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    const second = CREATOR_MARKETPLACE_STARTER_RECORDS[1]!;
+    comparison.items = [first, second];
+    comparison.getResource.mockImplementation(async (id: string) => {
+      if (id === second.id) throw new NotFoundError();
+      return first;
+    });
+
+    renderPage();
+    const banner = await screen.findByTestId("market-compare-delisted-banner");
+    expect(banner.textContent).toContain("비공개로 전환된 소재 1개는 비교에서 제외했어요.");
+    expect(screen.queryByRole("heading", { name: second.name })).toBeNull();
+    expect(screen.getByRole("heading", { name: first.name })).toBeTruthy();
+
+    fireEvent.click(within(banner).getByRole("button", { name: "비교함에서 정리" }));
+    expect(comparison.removeCompare).toHaveBeenCalledWith(second.id);
+  });
+
+  it("일시적 서버 오류(5xx/오프라인) 시 stale 안내를 띄우고 스튜디오·구매 이동을 잠근다", async () => {
+    const first = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    comparison.items = [first];
+    comparison.getResource.mockRejectedValueOnce(new Error("503 service unavailable"));
+
+    renderPage();
+    const staleBanner = await screen.findByTestId("market-compare-stale-banner");
+    expect(staleBanner.textContent).toContain("스튜디오·구매 이동을 잠시 잠갔어요");
+    expect((screen.getByTestId("market-compare-stale-locked") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("link", { name: "스튜디오" })).toBeNull();
+
+    comparison.getResource.mockResolvedValueOnce(first);
+    fireEvent.click(within(staleBanner).getByRole("button", { name: "다시 확인" }));
+    await waitFor(() => expect(screen.queryByTestId("market-compare-stale-banner")).toBeNull());
+    expect(screen.getByRole("link", { name: "스튜디오" })).toBeTruthy();
+  });
+
+  it("다중 항목 및 팔레트 패키지 카드에서 항목 선택과 대표 색상 스와치로 스튜디오 딥링크를 연다", () => {
+    const base = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    const multiPalette: CreatorMarketplaceResourceRecord = {
+      ...base,
+      id: "88888888-1111-4111-8111-111111111111",
+      kind: "palette",
+      name: "노을 멀티 팔레트",
+      catalog: { priceKrw: 0 },
+      entries: [
+        {
+          id: "palette/warm",
+          kind: "palette",
+          name: "노을 웜",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: { schemaVersion: 1, resourceKind: "palette", runtime: "studio-palette-v1", definition: { colors: ["#f2c078", "#5b2f22"] } },
+            byteSize: 100,
+            sha256: "a".repeat(64),
+          },
+        },
+        {
+          id: "palette/cool",
+          kind: "palette",
+          name: "새벽 쿨",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: { schemaVersion: 1, resourceKind: "palette", runtime: "studio-palette-v1", definition: { colors: ["#1f3028", "#3b82f6"] } },
+            byteSize: 100,
+            sha256: "b".repeat(64),
+          },
+        },
+      ],
+    };
+    comparison.items = [multiPalette];
+    renderPage();
+
+    const select = screen.getByLabelText("노을 멀티 팔레트 적용 항목 선택");
+    fireEvent.change(select, { target: { value: "1" } });
+
+    const studioHref = new URL(
+      screen.getByRole("link", { name: "스튜디오" }).getAttribute("href")!,
+      "https://example.test",
+    );
+    expect(studioHref.searchParams.get("installMarketEntry")).toBe("palette/cool");
+
+    const swatchLink = screen.getByRole("link", { name: "노을 멀티 팔레트 #3b82f6 색으로 스튜디오 열기" });
+    const swatchHref = new URL(swatchLink.getAttribute("href")!, "https://example.test");
+    expect(swatchHref.searchParams.get("installMarketEntry")).toBe("palette/cool");
+    expect(swatchHref.searchParams.get("installMarketColor")).toBe("#3b82f6");
   });
 });
 

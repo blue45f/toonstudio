@@ -10,7 +10,7 @@
 
 import { BRUSH_SOURCE_ARCHIVE_KIND, BRUSH_SOURCE_ARCHIVE_MAX_CHARACTERS, BRUSH_SOURCE_ARCHIVE_MAX_BYTES, BRUSH_SOURCE_SETTINGS_MAX_CHARACTERS, requireStudioBrushOriginalSource, requireEmbeddedStudioBrushOriginalSource, type StudioBrushOriginalSource } from "./studio-brush-original-source";
 
-import { STABILIZER_MAX } from "./brush";
+import { STABILIZER_MAX, type StudioToolOperation } from "./brush";
 import { normalizeHexColor } from "../color/color-utils";
 
 import {
@@ -102,15 +102,10 @@ export interface StudioBrushSnapshot extends StudioBrushSourcePresetMetadata {
   brushDynamics: NormalizedStudioBrushDynamicsSettings;
   /** 스탬프 엔진 브러시의 흐름·경도·최소 굵기. 비스탬프 브러시는 null. */
   stampTuning: StudioBrushStampTuning | null;
-  /**
-   * 이 브러시가 어떤 엔진 프로그램 조합으로 그리는지. null 이면 brushId 에서 유도한 기본 조합.
-   *
-   * 이 키가 없던 동안 저장 브러시는 brushId + 스칼라 + brushDynamics 만 실었고, 프로그램 조합은
-   * 페인트 시점에 id 로부터 다시 유도됐다. 그래서 프리셋에 없는 조합(예: 필버트의 붓털 물리 +
-   * 임파스토 능선)은 만들 수는 있어도 저장할 수가 없었다 — 다시 열면 id 의 기본 조합으로
-   * 돌아왔기 때문이다. 커스텀 브러시가 성립하려면 조합이 브러시와 함께 저장돼야 한다.
-   */
+  /** 이 브러시가 사용하는 엔진 프로그램 조합. null 이면 brushId 기본 조합. */
   enginePrograms: StudioBrushEngineProgramSet | null;
+  /** 생략 시 brushId 기본 동작, 지우개 브러시는 `"erase"`. */
+  operation?: StudioToolOperation;
 }
 
 export interface StudioSavedBrush extends StudioBrushSnapshot {
@@ -322,6 +317,7 @@ function replaceBrushSnapshot<T extends StudioBrushSnapshot>(
     sourcePresetId: _sourcePresetId,
     sourcePresetName: _sourcePresetName,
     brushId: _brushId,
+    operation: _operation,
     strokeWidth: _strokeWidth,
     brushOpacity: _brushOpacity,
     color: _color,
@@ -588,29 +584,17 @@ export function sanitizeBrushSnapshot(raw: unknown): { snapshot: StudioBrushSnap
     color = DEFAULT_SNAPSHOT.color;
   }
 
+  const operation: StudioToolOperation | undefined = o.operation === "paint" || o.operation === "erase"
+    ? o.operation
+    : (o.operation !== undefined && adjustedFields.push("operation"), undefined);
+
   return {
     snapshot: {
       ...sourcePresetMetadata,
-      brushId,
-      strokeWidth,
-      brushOpacity,
-      color,
-      stabilizer,
-      stabilizerMode,
-      postCorrection,
-      preserveCorners,
-      pressureCurve,
-      pressureMinSize,
-      useVelocityPressure,
-      velocitySensitivity,
-      tiltEnabled,
-      tipAngle,
-      tipRoundness,
-      brushDynamics,
-      stampTuning,
-      // 신뢰할 수 없는 입력은 normalize 가 fail-closed 로 null 을 돌려주고, null 은 곧 "브러시
-      // id 의 기본 조합"이다 — 저장된 브러시가 다시 열릴 때 없던 프로그램이 켜지지 않는다.
-      enginePrograms,
+      brushId, strokeWidth, brushOpacity, color, stabilizer, stabilizerMode, postCorrection, preserveCorners,
+      pressureCurve, pressureMinSize, useVelocityPressure, velocitySensitivity, tiltEnabled, tipAngle, tipRoundness,
+      brushDynamics, stampTuning, enginePrograms,
+      ...(operation ? { operation } : {}),
     },
     adjustedFields,
   };

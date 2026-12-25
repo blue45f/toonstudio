@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Link as RouterLink, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketCreatorStorefrontPage } from "./MarketCreatorStorefrontPage";
 
+import { persistSession } from "@/domains/auth/public/session/auth-session-state";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
 const OFFICIAL_ID = ["00000000", "0000", "4000", "8000", "000000000001"].join("-");
@@ -13,6 +14,12 @@ const VERIFIED_CC0_ID = ["00000000", "0000", "4000", "8000", "0000000000c0"].joi
 
 const resourceMocks = vi.hoisted(() => ({
   useMarketResources: vi.fn(),
+  toggleFollow: vi.fn(),
+}));
+
+vi.mock("@/platform/creator-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/platform/creator-client")>()),
+  toggleFollow: resourceMocks.toggleFollow,
 }));
 
 vi.mock("../hooks/use-market-resources", () => ({
@@ -25,8 +32,10 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 }));
 
 beforeEach(() => {
+  persistSession(null);
   localStorage.clear();
   vi.clearAllMocks();
+  resourceMocks.toggleFollow.mockResolvedValue({ following: true, followers: 12 });
   resourceMocks.useMarketResources.mockReturnValue({
     items: CREATOR_MARKETPLACE_STARTER_RECORDS.filter(
       (record) => record.publisher.id === OFFICIAL_ID,
@@ -45,6 +54,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  persistSession(null);
   localStorage.clear();
 });
 
@@ -231,5 +241,86 @@ describe("MarketCreatorStorefrontPage", () => {
     expect(searchInput.value).toBe("팔레트");
     fireEvent.click(screen.getByRole("button", { name: "스토어 검색어 지우기" }));
     expect(searchInput.value).toBe("");
+  });
+
+  it("official과 cc0 별칭 경로를 공식·CC0 배급자 UUID로 해석한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/market/creator/official"]}>
+        <Routes>
+          <Route path="/market/creator/:publisherId" element={<MarketCreatorStorefrontPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(resourceMocks.useMarketResources).toHaveBeenLastCalledWith(
+      expect.objectContaining({ publisher: OFFICIAL_ID }),
+    );
+    expect(screen.getByRole("heading", { name: "ToonStudio 공식" })).toBeTruthy();
+
+    cleanup();
+
+    resourceMocks.useMarketResources.mockReturnValue({
+      items: [],
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: null,
+      hasMore: false,
+      stale: false,
+      staleSavedAt: null,
+      loadMore: vi.fn(),
+      reload: vi.fn(),
+    });
+    render(
+      <MemoryRouter initialEntries={["/market/creator/cc0"]}>
+        <Routes>
+          <Route path="/market/creator/:publisherId" element={<MarketCreatorStorefrontPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(resourceMocks.useMarketResources).toHaveBeenLastCalledWith(
+      expect.objectContaining({ publisher: VERIFIED_CC0_ID }),
+    );
+    expect(screen.getByRole("heading", { name: "ToonStudio 검수 CC0" })).toBeTruthy();
+  });
+
+  it("비공식 배급자 스토어에 작가 프로필·문의하기 링크를 제공하고, 로그인 팔로우 실패 시 롤백과 오류 배너를 표시한다", async () => {
+    const creatorId = "11111111-2222-4333-8444-555555555555";
+    const starter = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    resourceMocks.useMarketResources.mockReturnValue({
+      items: [{ ...starter, publisher: { id: creatorId, name: "아틀리에 작가", avatar: null } }],
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: null,
+      hasMore: false,
+      stale: false,
+      staleSavedAt: null,
+      loadMore: vi.fn(),
+      reload: vi.fn(),
+    });
+    persistSession({
+      user: { id: "viewer-account-1", name: "독자", email: "v@example.com", image: null, role: "user" },
+      token: null,
+    });
+    resourceMocks.toggleFollow.mockRejectedValueOnce(new Error("서버 팔로우 실패"));
+
+    render(
+      <MemoryRouter initialEntries={[`/market/creator/${creatorId}`]}>
+        <Routes>
+          <Route path="/market/creator/:publisherId" element={<MarketCreatorStorefrontPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("link", { name: "작가 프로필" }).getAttribute("href")).toBe(`/u/${creatorId}`);
+    const inquiryHref = screen.getByRole("link", { name: "문의하기" }).getAttribute("href") ?? "";
+    expect(inquiryHref).toContain("/messages/new?");
+    expect(inquiryHref).toContain(`to=${creatorId}`);
+
+    const followButton = screen.getByRole("button", { name: "배급자 팔로우" });
+    fireEvent.click(followButton);
+    await waitFor(() => expect(resourceMocks.toggleFollow).toHaveBeenCalledWith(creatorId));
+    expect((await screen.findByTestId("market-storefront-follow-error")).textContent).toContain("서버 팔로우 실패");
+    expect(screen.getByRole("button", { name: "배급자 팔로우" }).getAttribute("aria-pressed")).toBe("false");
   });
 });

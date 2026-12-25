@@ -1,11 +1,15 @@
 import { STUDIO_CC0_DELIVERY_ROOT, studioCc0AssetUrl } from "./cc0-asset-delivery";
 import { findStudioMarketplaceCc0Asset } from "./marketplace-cc0-assets";
 
-import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
+import type {
+  StudioBg3dMarketplaceProvenance,
+  StudioBg3dSceneDocument,
+} from "../bg3d/studio-bg3d-scene-document";
 
 export interface StudioMarketplaceModelImportScope {
   readonly isCurrent: () => boolean;
   readonly signal?: AbortSignal;
+  readonly provenance?: StudioBg3dMarketplaceProvenance;
 }
 
 export interface StudioMarketplaceCc0ManifestDescriptor {
@@ -201,6 +205,7 @@ export async function prepareStudioMarketplaceCc0ModelScene(
         transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
         visible: true, locked: false, castsShadow: true, receivesShadow: true,
       }],
+      ...(scope.provenance ? { marketplaceProvenance: scope.provenance } : {}),
     });
     if (scene.nodes.length !== 1 || scene.attachments.length !== 1) throw new Error("모델 장면 구성이 올바르지 않아요.");
     assertCurrent(scope);

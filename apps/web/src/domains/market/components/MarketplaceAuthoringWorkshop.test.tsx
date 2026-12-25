@@ -6,23 +6,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketplaceAuthoringWorkshop } from "./MarketplaceAuthoringWorkshop";
 import { parseAuthoritativeMarketManifest } from "../models/market-authority";
 
+import { persistSession } from "@/domains/auth/public/session/auth-session-state";
 import {
   CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY,
   CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY,
+  authoringDraftStorageKey,
   createCreatorMarketplaceAuthoringDraft,
   createCreatorMarketplaceDraftFromBrushStudio,
+  saveCreatorMarketplaceAuthoringDraft,
   serializeCreatorMarketplaceAuthoringDraft,
 } from "@/shared/lib/creator-marketplace-authoring-workshop";
 
 
 describe("MarketplaceAuthoringWorkshop", () => {
   beforeEach(() => {
+    persistSession(null);
     window.localStorage.clear();
     window.sessionStorage.clear();
   });
 
   afterEach(() => {
     cleanup();
+    persistSession(null);
     window.localStorage.clear();
     window.sessionStorage.clear();
   });
@@ -303,5 +308,28 @@ describe("MarketplaceAuthoringWorkshop", () => {
         value: originalLocation,
       });
     }
+  });
+
+  it("isolates workshop drafts by ownerKey and offers explicit guest-draft import upon login", () => {
+    const guestDraft = {
+      ...createCreatorMarketplaceAuthoringDraft("brush"),
+      title: "게스트 작업 중이던 G펜",
+    };
+    saveCreatorMarketplaceAuthoringDraft(guestDraft, "guest");
+    persistSession({
+      user: { id: "creator-owner-1", name: "작가", email: "c@example.com", image: null, role: "user" },
+      token: null,
+    });
+
+    render(<MarketplaceAuthoringWorkshop />);
+    // 로그인 계정에 자동 병합하지 않고 빈 초안과 명시적 가져오기 배너를 보여준다.
+    expect((screen.getByTestId("market-authoring-title") as HTMLInputElement).value).toBe("");
+    const banner = screen.getByTestId("market-guest-workshop-import-banner");
+    fireEvent.click(within(banner).getByRole("button", { name: "내 워크숍으로 가져오기" }));
+
+    expect((screen.getByTestId("market-authoring-title") as HTMLInputElement).value).toBe("게스트 작업 중이던 G펜");
+    expect(screen.queryByTestId("market-guest-workshop-import-banner")).toBeNull();
+    expect(window.localStorage.getItem(authoringDraftStorageKey("guest"))).toBeNull();
+    expect(window.localStorage.getItem(authoringDraftStorageKey("creator-owner-1"))).toContain("게스트 작업 중이던 G펜");
   });
 });
