@@ -210,7 +210,13 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
       <div className={field}>
         <label htmlFor={`${ids}-rate`} className={labelCls}>{pc("compose.rate")}</label>
         <div className="flex items-center gap-2">
-          <button type="button" className={stepButton} aria-label={pc("compose.rateDown")} disabled={rate - RATE_STEP < PLAZA_RATE_MIN} onClick={() => setRate((r) => Math.max(PLAZA_RATE_MIN, r - RATE_STEP))}>
+          <button
+            type="button"
+            className={stepButton}
+            aria-label={pc("compose.rateDown")}
+            disabled={!Number.isFinite(rate) || rate - RATE_STEP < PLAZA_RATE_MIN}
+            onClick={() => setRate((r) => (Number.isFinite(r) ? Math.max(PLAZA_RATE_MIN, r - RATE_STEP) : PLAZA_RATE_MIN))}
+          >
             <Minus className="size-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
           <input

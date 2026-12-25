@@ -153,9 +153,9 @@ export function resolveArchetypeForRole(
   }
 }
 
-/** 명소 단추의 화면 크기(px). 가로형은 아이콘 칸 44 + 아래 이름(폭 최대 80), 세로형은 아이콘 44만. */
+/** 명소 단추의 화면 크기(px). 가로형은 아이콘 칸 44 + 아래 이름(폭 최대 92), 세로형은 아이콘 44만. */
 export const LANDMARK_BOX_PX: Readonly<Record<FloorWorld["layout"], { readonly w: number; readonly h: number }>> = Object.freeze({
-  landscape: Object.freeze({ w: 80, h: 64 }),
+  landscape: Object.freeze({ w: 92, h: 68 }),
   portrait: Object.freeze({ w: 44, h: 44 }),
 });
 /** 같은 칸에 두 명소를 쌓을 때 사이 간격(px). */

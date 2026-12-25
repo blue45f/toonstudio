@@ -25,17 +25,11 @@ function props() {
     operations,
     manifest: DEFAULT_STUDIO_WORLD_MANIFEST,
     decorations: studioVirtualDecorationPreset("minimal"),
-    rewards: { version: 1 as const, unlocked: [] as const },
-    spotlightActive: false,
     onDecorations: vi.fn(),
-    onClaimReward: vi.fn(),
-    onEquipReward: vi.fn(),
     onMoveToRoom: vi.fn(),
     onOpenPeople: vi.fn(),
     onOpenAnnotation: vi.fn(),
     onOpenSessions: vi.fn(),
-    onStartSpotlight: vi.fn(),
-    onStopSpotlight: vi.fn(),
   };
 }
 
@@ -53,6 +47,9 @@ describe("StudioVirtualSpaceTownProgramPanel", () => {
     expect(screen.queryByRole("tab", { name: "보상" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "이벤트" })).toBeNull();
     expect(screen.getByRole("tab", { name: "팀 자리", selected: true })).toBeTruthy();
+    expect(screen.getByText("스토리 작가 · 편집 담당 · 프로듀서")).toBeTruthy();
+    expect(screen.getByText("작화 작가 · 배경·3D · 채색·보정")).toBeTruthy();
+    expect(screen.queryByText("writer · editor · producer")).toBeNull();
     for (const pod of STUDIO_TOWN_DESK_PODS) {
       fireEvent.click(screen.getByRole("button", { name: `${pod.labelKo} 팀 자리로 이동` }));
       expect(value.onMoveToDesk).toHaveBeenLastCalledWith(pod);

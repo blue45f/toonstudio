@@ -4,8 +4,8 @@
  * - `h1~h3` 및 `data-plaza-primary`를 쓰지 않으며, 모든 문구는 `usePlazaCopy()`로 제공해 영어 모드 한글 0자를 보장한다.
  */
 
-import { ChevronDown, Compass, Layers, Moon, Sun, Sunset, X } from "lucide-react";
-import { memo, useEffect, useId, useRef, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, Compass, Layers, Moon, Sun, Sunset, X } from "lucide-react";
+import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { PLAZA_AVATAR_ARCHETYPES, getArchetypeSpec, getStageThemeSpec } from "./avatar/plaza-avatar-catalog";
 import { PLAZA_CAST_IDLE_URL } from "./avatar/plaza-cast-sprites";
@@ -60,15 +60,118 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
   const { pc } = usePlazaCopy();
   const isStudio = visualMode === "studio";
   const [charOpen, setCharOpen] = useState(false);
+  const [railScroll, setRailScroll] = useState<{
+    readonly hasOverflow: boolean;
+    readonly canPrev: boolean;
+    readonly canNext: boolean;
+  }>({ hasOverflow: false, canPrev: false, canNext: false });
   const rootRef = useRef<HTMLDivElement>(null);
+  const themeRailRef = useRef<HTMLDivElement>(null);
+  const prevThemeIdRef = useRef<PlazaStageThemeId | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverId = useId();
   const activeArchetype = getArchetypeSpec(archetypeId);
 
+  const syncRailScroll = useCallback(() => {
+    const el = themeRailRef.current;
+    if (!el) {
+      setRailScroll((prev) =>
+        prev.hasOverflow || prev.canPrev || prev.canNext ? { hasOverflow: false, canPrev: false, canNext: false } : prev,
+      );
+      return;
+    }
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const hasOverflow = maxScroll > 2;
+    const canPrev = hasOverflow && el.scrollLeft > 2;
+    const canNext = hasOverflow && el.scrollLeft < maxScroll - 2;
+    setRailScroll((prev) =>
+      prev.hasOverflow === hasOverflow && prev.canPrev === canPrev && prev.canNext === canNext
+        ? prev
+        : { hasOverflow, canPrev, canNext },
+    );
+  }, []);
+
+  const scrollThemeRailBy = useCallback(
+    (deltaX: number, behavior: ScrollBehavior = "auto") => {
+      const el = themeRailRef.current;
+      if (!el) return false;
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (maxScroll <= 1) return false;
+      const nextLeft = Math.max(0, Math.min(maxScroll, el.scrollLeft + deltaX));
+      if (nextLeft === el.scrollLeft) return false;
+      if (typeof el.scrollBy === "function") {
+        el.scrollBy({ left: deltaX, behavior });
+      } else {
+        el.scrollLeft = nextLeft;
+      }
+      syncRailScroll();
+      return true;
+    },
+    [syncRailScroll],
+  );
+
+  const scrollThemeRailStep = useCallback(
+    (direction: -1 | 1) => {
+      const el = themeRailRef.current;
+      if (!el) return;
+      const step = Math.max(140, Math.round(el.clientWidth * 0.65));
+      const reduced =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scrollThemeRailBy(direction * step, reduced ? "auto" : "smooth");
+    },
+    [scrollThemeRailBy],
+  );
+
   useEffect(() => {
     if (!isStudio && charOpen) setCharOpen(false);
   }, [isStudio, charOpen]);
+
+  useEffect(() => {
+    if (!isStudio) {
+      syncRailScroll();
+      return undefined;
+    }
+    const el = themeRailRef.current;
+    if (!el) return undefined;
+    syncRailScroll();
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      if (scrollThemeRailBy(event.deltaY, "auto")) {
+        event.preventDefault();
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("resize", syncRailScroll);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver === "function") {
+      observer = new ResizeObserver(syncRailScroll);
+      observer.observe(el);
+    }
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      window.removeEventListener("resize", syncRailScroll);
+      observer?.disconnect();
+    };
+  }, [isStudio, syncRailScroll, scrollThemeRailBy]);
+
+  useEffect(() => {
+    const prev = prevThemeIdRef.current;
+    prevThemeIdRef.current = themeId;
+    if (!isStudio || prev === null || prev === themeId) return;
+    const activeButton = themeRailRef.current?.querySelector<HTMLElement>(`[data-testid="plaza-topbar-theme-${themeId}"]`);
+    if (activeButton && typeof activeButton.scrollIntoView === "function") {
+      const reduced =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      activeButton.scrollIntoView({ inline: "nearest", block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    }
+    syncRailScroll();
+  }, [isStudio, themeId, syncRailScroll]);
 
   useEffect(() => {
     if (!charOpen) return undefined;
@@ -153,13 +256,28 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
             <>
               <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
 
-              {/* 6대 아틀리에 배경 원클릭 전환(xl+ 중앙 스크롤 레일 + 오른쪽 페이드, 모바일·태블릿은 바 전체 가로 스크롤) */}
-              <div className="relative max-xl:shrink-0 xl:min-w-0 xl:flex-1">
+              {/* 6대 아틀리에 배경 원클릭 전환(xl+ 중앙 스크롤 레일 + 좌우 스크롤 화살표 + 오른쪽 페이드, 모바일·태블릿은 바 전체 가로 스크롤) */}
+              <div className="relative flex items-center max-xl:shrink-0 xl:min-w-0 xl:flex-1">
+                {railScroll.hasOverflow ? (
+                  <button
+                    type="button"
+                    data-testid="plaza-topbar-theme-scroll-prev"
+                    aria-label={pc("theme.scrollPrev")}
+                    title={pc("theme.scrollPrev")}
+                    disabled={!railScroll.canPrev}
+                    onClick={() => scrollThemeRailStep(-1)}
+                    className={`mr-1 hidden size-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-card hover:text-fg disabled:opacity-40 motion-reduce:transition-none xl:inline-flex ${FOCUS}`}
+                  >
+                    <ChevronLeft size={15} strokeWidth={1.6} aria-hidden="true" />
+                  </button>
+                ) : null}
                 <div
+                  ref={themeRailRef}
                   role="group"
                   aria-label={pc("theme.pick")}
                   data-plaza-theme-rail="true"
-                  className="flex items-center gap-1 xl:-my-1 xl:overflow-x-auto xl:py-1 xl:pr-6 xl:[scrollbar-width:none]"
+                  onScroll={syncRailScroll}
+                  className="flex min-w-0 flex-1 items-center gap-1 xl:-my-1 xl:overflow-x-auto xl:py-1 xl:pr-6 xl:[scrollbar-width:none]"
                 >
                   {ORDERED_STAGE_THEMES.map((preset) => {
                     const active = themeId === preset.id;
@@ -184,9 +302,22 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
                 <span
                   aria-hidden="true"
                   data-plaza-scroll-fade="themes"
-                  className="pointer-events-none absolute inset-y-0 right-0 hidden w-6 xl:block"
+                  className={`pointer-events-none absolute inset-y-0 hidden w-6 xl:block ${railScroll.hasOverflow ? "right-12" : "right-0"}`}
                   style={{ background: "linear-gradient(to left, var(--color-panel), transparent)" }}
                 />
+                {railScroll.hasOverflow ? (
+                  <button
+                    type="button"
+                    data-testid="plaza-topbar-theme-scroll-next"
+                    aria-label={pc("theme.scrollNext")}
+                    title={pc("theme.scrollNext")}
+                    disabled={!railScroll.canNext}
+                    onClick={() => scrollThemeRailStep(1)}
+                    className={`ml-1 hidden size-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-card hover:text-fg disabled:opacity-40 motion-reduce:transition-none xl:inline-flex ${FOCUS}`}
+                  >
+                    <ChevronRight size={15} strokeWidth={1.6} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
 
               {/* 내 캐릭터 + 3단 채광 (xl+ 오른쪽 고정) */}

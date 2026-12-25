@@ -236,28 +236,39 @@ describe("StudioVirtualSpaceCustomizationPanel", () => {
     expect(redoBtn.hasAttribute("disabled")).toBe(true);
   });
 
-  it("office2d 스테이지에서는 3D 배경 장소·배경 밀도·미렌더 오라/잔상을 숨기고 닉네임·소품·이름표·가구 배치를 유지한다", () => {
+  it("office2d 스테이지에서는 3D 배경 장소·배경 밀도·미렌더 오라/잔상·상태 가구·타일 이펙트를 숨기고 영문 키커 없이 닉네임·소품·이름표·접이식 가구 배치를 유지한다", () => {
+    const world = { ...studioVirtualPlaceWorldManifest("skyport", true), colliders: [], props: [], portals: [], npcs: [], interactions: [], interactionSlots: [] };
     const onCharacter = vi.fn();
     const onDecorations = vi.fn();
     render(
       <StudioVirtualSpaceCustomizationPanel
         stageKind="office2d"
+        world={world}
         nickname="희준 작가"
         character={DEFAULT_STUDIO_VIRTUAL_CHARACTER_CUSTOMIZATION}
         decorations={studioVirtualDecorationPreset("minimal")}
-        selfPoint={{ x: 780, y: 700 }}
+        selfPoint={{ x: 400, y: 320 }}
+        placedFixtureRequests={[]}
+        onPlacedFixtureRequests={vi.fn()}
+        tileEffects={[]}
+        onTileEffectsChange={vi.fn()}
         onNickname={vi.fn()}
         onCharacter={onCharacter}
         onDecorations={onDecorations}
       />,
     );
 
+    expect(screen.queryByText("WORKSTYLE & SPACE")).toBeNull();
     expect(screen.queryByText("배경 장소")).toBeNull();
     expect(screen.queryByText("배경 밀도")).toBeNull();
     expect(screen.queryByText("오라·이동 이펙트")).toBeNull();
+    expect(screen.queryByText("타일 이펙트")).toBeNull();
+    expect(screen.queryByText("상태 가구 배치")).toBeNull();
     expect(screen.queryByRole("button", { name: /리뷰 폭포/u })).toBeNull();
     expect(screen.queryByRole("button", { name: "데코레이션" })).toBeNull();
     expect(screen.queryByRole("button", { name: "스타라이트" })).toBeNull();
+    expect(screen.getByTestId("space-custom-furniture-disclosure").tagName).toBe("DETAILS");
+    expect(screen.getByTestId("space-custom-placement-disclosure").tagName).toBe("DETAILS");
 
     expect(screen.getByRole("textbox", { name: "공개 이름" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "아틀리에 커피잔" }));

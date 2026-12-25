@@ -191,7 +191,7 @@ export class Office2dStageExtensions {
   private readonly bursts: Office2dComicBurst[] = [];
   private burstSeq = 0;
   public schematicMode = false;
-  public claimedSeatId: string = readOffice2dClaimedSeatId();
+  public claimedSeatId: string | null = readOffice2dClaimedSeatId();
   private lastTriggeredTileEffectId: string | null = null;
   private lastFloorPropId: string | null = null;
   private lastYogaPose: "yoga-tree" | "yoga-warrior" = "yoga-warrior";
@@ -564,24 +564,25 @@ function tileEffectColor(kind: StudioTileEffectDefinition["kind"]): { readonly f
 }
 
 export const OFFICE2D_CLAIMED_SEAT_STORAGE_KEY = "toonstudio:office2d:my-seat-v1";
-export const OFFICE2D_DEFAULT_CLAIMED_SEAT_ID = "hq-ink-desk-a-1-seat";
+export const OFFICE2D_DEFAULT_CLAIMED_SEAT_ID: string | null = null;
 export const OFFICE2D_SOUND_MUTED_STORAGE_KEY = "toonstudio:office2d:sound-muted-v1";
 
-/** SoWork SetMyWorkSpotModal(ev_be107c29) + WA personalArea 기반 내 지정석 ID 조회. */
-export function readOffice2dClaimedSeatId(): string {
+/** SoWork SetMyWorkSpotModal(ev_be107c29) + WA personalArea 기반 내 지정석 ID 조회. 미지정 시 null. */
+export function readOffice2dClaimedSeatId(): string | null {
   try {
     const raw = globalThis.localStorage?.getItem(OFFICE2D_CLAIMED_SEAT_STORAGE_KEY)?.trim();
-    return raw && raw.length > 0 ? raw : OFFICE2D_DEFAULT_CLAIMED_SEAT_ID;
+    return raw && raw.length > 0 ? raw : null;
   } catch {
-    return OFFICE2D_DEFAULT_CLAIMED_SEAT_ID;
+    return null;
   }
 }
 
-/** 내 지정석 ID를 로컬 스토리지에 영속화한다. */
-export function writeOffice2dClaimedSeatId(seatId: string): string {
-  const next = seatId.trim() || OFFICE2D_DEFAULT_CLAIMED_SEAT_ID;
+/** 내 지정석 ID를 로컬 스토리지에 영속화한다. 빈 값·null이면 지정석을 해제한다. */
+export function writeOffice2dClaimedSeatId(seatId: string | null): string | null {
+  const next = seatId?.trim() || null;
   try {
-    globalThis.localStorage?.setItem(OFFICE2D_CLAIMED_SEAT_STORAGE_KEY, next);
+    if (next) globalThis.localStorage?.setItem(OFFICE2D_CLAIMED_SEAT_STORAGE_KEY, next);
+    else globalThis.localStorage?.removeItem?.(OFFICE2D_CLAIMED_SEAT_STORAGE_KEY);
   } catch {
     // 스토리지 접근 불가 환경 무시
   }

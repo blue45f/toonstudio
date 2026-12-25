@@ -1,12 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { STUDIO_CURATED_SPACE_THEME_KEYS, STUDIO_SPACE_THEMES } from "../studio-virtual-space-theme";
+import { STUDIO_CURATED_SPACE_THEME_KEYS, STUDIO_SPACE_THEMES, studioSpaceTheme } from "../studio-virtual-space-theme";
+import { studioOfficeEnvironmentManifest } from "../studio-virtual-space-office-environments";
+import { studioVirtualCampusManifest } from "../studio-virtual-space-campus-world";
 import { studioVirtualAvatarProfile } from "../studio-virtual-space-model";
+import { TOON_HQ_ROOMS } from "./hq/toon-hq-blueprint";
 import { studioVirtualToonHqManifest } from "./hq/toon-hq-manifest";
+import { createOffice2dActor } from "./office2d-actors";
 import { mapOffice2dCustomizationAccessory, paintOffice2dAvatarAccessory } from "./office2d-avatar-appearance";
-import { office2dWindowSkyGradientColors, paintOffice2dNorthWallArtMural } from "./office2d-backdrop-art";
+import {
+  office2dWindowSkyGradientColors,
+  paintOffice2dDoorwayAndSeatPreview,
+  paintOffice2dNorthWallArtMural,
+} from "./office2d-backdrop-art";
+import { paintOffice2dLighting } from "./office2d-lighting-and-portals";
 import { paintOffice2dFloor, paintOffice2dWallSign, type Office2dCanvas2D } from "./office2d-procedural-art";
-import { office2dSceneFor } from "./office2d-scene";
+import { Office2dCamera } from "./office2d-camera";
+import { Office2dParticles } from "./office2d-particles";
+import { Office2dRenderer, type Office2dDrawable } from "./office2d-renderer";
+import { office2dSceneFor, type Office2dScene } from "./office2d-scene";
 import {
   OFFICE2D_THEME_WALL_MIX,
   office2dThemeFloorAccentColor,
@@ -18,7 +30,7 @@ import {
   office2dThemeSignPalette,
   office2dThemeWallTone,
 } from "./office2d-theme-tint";
-import { paintOffice2dFloorDetails, paintOffice2dWallDecorLive } from "./office2d-world-details";
+import { paintOffice2dActorSpatialAura, paintOffice2dFloorDetails, paintOffice2dWallDecorLive } from "./office2d-world-details";
 
 const FLOORS = ["oak", "walnut", "herringbone", "carpet-sage", "carpet-navy", "terrazzo", "concrete", "tile-cream", "cork", "generic"] as const;
 
@@ -238,5 +250,178 @@ describe("office2d 공간 테마 색 입히기", () => {
       });
       expect(strokeSpy.mock.calls.length).toBeGreaterThan(0);
     }
+
+    // 6) dawn 시간대 창문 유리 틴트
+    fills.length = 0;
+    paintOffice2dWallDecorLive(ctx, windowDecor, 180, 60, 86, 42, {
+      time: 1.2, now: 1200, selfId: "s", language: "ko", reducedMotion: false, daylight: 0.64, dayPhase: "dawn",
+    });
+    expect(fills).toContain("rgba(255, 194, 142, 0.22)");
+  });
+
+  it("본사 북쪽 벽 뮤럴은 창문·시계·포스터와 겹치지 않고 비기본 테마에서도 방별 원화를 유지하며 야간에 감광한다", () => {
+    const scene = office2dSceneFor(studioVirtualToonHqManifest(false));
+    // 로비 북쪽 벽에 2개의 창문이 서로 및 포스터·TV·명판과 겹치지 않게 배치되어 있다.
+    const lobbyWalls = scene.walls.filter((w) => w.side === "north" && w.roomId === "hq-lobby");
+    const lobbyDecor = lobbyWalls.flatMap((w) => w.decor);
+    const lobbyWindows = lobbyDecor.filter((d) => d.sprite === "window");
+    expect(lobbyWindows).toHaveLength(2);
+    for (const wall of lobbyWalls) {
+      const sorted = [...wall.decor].sort((a, b) => a.x - b.x);
+      for (let i = 1; i < sorted.length; i += 1) {
+        const prev = sorted[i - 1]!;
+        const curr = sorted[i]!;
+        expect(prev.x + prev.width / 2).toBeLessThanOrEqual(curr.x - curr.width / 2);
+      }
+    }
+
+    // 모든 본사 북쪽 벽 뮤럴이 wall.decor 가로 범위와 겹치지 않고 방별 원화를 먼저 그린다.
+    const drawnImages = new Map<string, unknown>();
+    const mockImages = new Map<string, Office2dDrawable>();
+    const getMockImage = (url: string): Office2dDrawable => {
+      let entry = mockImages.get(url);
+      if (!entry) {
+        entry = { width: 256, height: 128, tag: url } as unknown as Office2dDrawable;
+        mockImages.set(url, entry);
+      }
+      return entry;
+    };
+    const nightFills: { fill: string; alpha: number }[] = [];
+    for (const wall of scene.walls) {
+      if (wall.side !== "north") continue;
+      let fillStyle = "";
+      let globalAlpha = 1;
+      const drawnBoxes: { x: number; w: number; img: unknown }[] = [];
+      const ctx = {
+        get fillStyle() { return fillStyle; },
+        set fillStyle(v: string | CanvasGradient | CanvasPattern) { if (typeof v === "string") fillStyle = v; },
+        strokeStyle: "", lineWidth: 1,
+        get globalAlpha() { return globalAlpha; },
+        set globalAlpha(v: number) { globalAlpha = v; },
+        globalCompositeOperation: "source-over", font: "", textAlign: "left", textBaseline: "alphabetic",
+        imageSmoothingEnabled: true, lineJoin: "miter", lineCap: "butt",
+        save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn(), setTransform: vi.fn(),
+        fillRect: vi.fn(() => { if (fillStyle === "#0c1328") nightFills.push({ fill: fillStyle, alpha: globalAlpha }); }),
+        strokeRect: vi.fn(), clearRect: vi.fn(), beginPath: vi.fn(), closePath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
+        arc: vi.fn(), ellipse: vi.fn(), quadraticCurveTo: vi.fn(), rect: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
+        drawImage: vi.fn((img: unknown, x: number, _y: number, w: number) => { drawnBoxes.push({ x, w, img }); }),
+        fillText: vi.fn(), measureText: (t: string) => ({ width: t.length * 7 } as TextMetrics),
+        createLinearGradient: () => ({ addColorStop: vi.fn() }) as unknown as CanvasGradient,
+        createRadialGradient: () => ({ addColorStop: vi.fn() }) as unknown as CanvasGradient,
+        clip: vi.fn(), setLineDash: vi.fn(),
+      } as unknown as Office2dCanvas2D;
+      paintOffice2dNorthWallArtMural(ctx, wall, getMockImage, 1, false, "celestial-observatory", 0.16);
+      for (const box of drawnBoxes) {
+        drawnImages.set(wall.roomId, (box.img as { tag?: string }).tag);
+        for (const d of wall.decor) {
+          const dLeft = d.x - d.width / 2;
+          const dRight = d.x + d.width / 2;
+          expect(box.x + box.w <= dLeft || box.x >= dRight, `${wall.roomId} vs ${d.id}`).toBe(true);
+        }
+      }
+    }
+    expect(new Set(drawnImages.values()).size).toBeGreaterThanOrEqual(5);
+    expect([...drawnImages.values()].every((url) => !String(url).includes("scifi-orbital-command"))).toBe(true);
+    expect(nightFills.length).toBeGreaterThan(0);
+    expect(nightFills.every((entry) => entry.alpha > 0.4 && entry.alpha <= 0.62)).toBe(true);
+  });
+
+  it("조명 패스는 새벽·노을 이중 겹침 워시를 제거하고 야간 알파를 0.22 이하로 유지하며 낮(day) 천문 공방에 어두운 막을 강제하지 않는다", () => {
+    const captureFullscreenFills = (
+      daylight: number,
+      spaceTheme: "modern-office" | "celestial-observatory" | "webtoon-atelier",
+      dayPhase: "dawn" | "day" | "dusk" | "night",
+    ) => {
+      const fills: string[] = [];
+      let currentFill = "";
+      const ctx = {
+        get fillStyle() { return currentFill; },
+        set fillStyle(v: string | CanvasGradient | CanvasPattern) { if (typeof v === "string") currentFill = v; },
+        globalCompositeOperation: "source-over",
+        fillRect: vi.fn(() => { fills.push(currentFill); }),
+        createLinearGradient: () => ({ addColorStop: vi.fn() }),
+        createRadialGradient: () => ({ addColorStop: vi.fn() }),
+        beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), arc: vi.fn(), fill: vi.fn(),
+      } as unknown as Office2dCanvas2D;
+      const emptyScene = { lights: [] } as unknown as Office2dScene;
+      paintOffice2dLighting(ctx, emptyScene, daylight, 1, true, { minX: 0, maxX: 800, minY: 0, maxY: 600 }, spaceTheme, dayPhase);
+      return fills;
+    };
+
+    expect(captureFullscreenFills(0.64, "webtoon-atelier", "dawn")).toHaveLength(1);
+    expect(captureFullscreenFills(0.46, "celestial-observatory", "dusk")).toHaveLength(1);
+    expect(captureFullscreenFills(1, "celestial-observatory", "day")).toHaveLength(0);
+    const nightFills = captureFullscreenFills(0.16, "celestial-observatory", "night");
+    expect(nightFills).toHaveLength(1);
+    const alphaMatch = /,\s*([0-9.]+)\)$/u.exec(nightFills[0] ?? "");
+    expect(Number(alphaMatch?.[1] ?? 1)).toBeLessThanOrEqual(0.22);
+  });
+
+  it("캠퍼스·독립 사무실에는 본사 유령 노크 배지·정숙 실드가 뜨지 않고, webtoon-atelier 바닥은 따뜻한 크림 톤이며 독립 배경 틴트는 y=300 이음매 없이 전면 적용된다", () => {
+    // 1) webtoon-atelier 바닥 색은 차가운 청회색(#e1e9f6) 대신 따뜻한 캔손 크림·샌드스톤(R > G > B)이다.
+    const atelier = studioSpaceTheme("webtoon-atelier");
+    for (const tone of ["marble", "wood", "oak", "stone", "mosaic"] as const) {
+      const color = atelier.floors[tone].base;
+      const r = (color >> 16) & 0xff;
+      const g = (color >> 8) & 0xff;
+      const b = color & 0xff;
+      expect(r, `webtoon-atelier ${tone} R>G`).toBeGreaterThan(g);
+      expect(g, `webtoon-atelier ${tone} G>B`).toBeGreaterThan(b);
+    }
+
+    // 2) 캠퍼스 장면에서는 본사 비공개/정숙 방 좌표에 서 있어도 유령 배지·실드가 그려지지 않는다.
+    const campusScene = office2dSceneFor(studioVirtualCampusManifest(false));
+    const quietRoom = TOON_HQ_ROOMS.find((r) => r.privacy === "silent")!;
+    const privateRoom = TOON_HQ_ROOMS.find((r) => r.privacy === "private")!;
+    const texts: string[] = [];
+    const dashedCalls: number[][] = [];
+    const ctx = {
+      fillStyle: "", strokeStyle: "", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over",
+      font: "", textAlign: "left", textBaseline: "alphabetic",
+      save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), closePath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(), ellipse: vi.fn(), arc: vi.fn(), rect: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
+      fillRect: vi.fn(), fillText: vi.fn((text: string) => { texts.push(text); }),
+      setLineDash: vi.fn((dash: number[]) => { if (dash.length > 0) dashedCalls.push(dash); }),
+      measureText: (t: string) => ({ width: t.length * 7 } as TextMetrics),
+      createLinearGradient: () => ({ addColorStop: vi.fn() }),
+      createRadialGradient: () => ({ addColorStop: vi.fn() }),
+    } as unknown as Office2dCanvas2D;
+    const doorActor = createOffice2dActor({ id: "self", kind: "self", character: "artist", accent: "#fff", name: "작가", x: privateRoom.doors.north!, y: privateRoom.y + 8, now: 0 });
+    paintOffice2dDoorwayAndSeatPreview(ctx, campusScene, doorActor, new Set(), 1, "ko", null);
+    expect(texts.some((t) => t.includes("노크") || t.includes("정숙"))).toBe(false);
+
+    const silentActor = createOffice2dActor({ id: "self", kind: "self", character: "artist", accent: "#fff", name: "작가", x: quietRoom.x + 80, y: quietRoom.y + 120, now: 0 });
+    paintOffice2dActorSpatialAura(ctx, silentActor, { time: 1, now: 1000, selfId: "self", language: "ko", reducedMotion: false, daylight: 1 }, [silentActor], campusScene);
+    expect(dashedCalls).toHaveLength(0);
+
+    // 3) 독립 일러스트 사무실(forest-atelier)은 y=300 바닥 사각형 클립 대신 전체 씬 그라데이션 틴트를 적용한다.
+    const forestManifest = studioOfficeEnvironmentManifest("forest-atelier")!;
+    const forestScene = office2dSceneFor(forestManifest);
+    const clipRects: { x: number; y: number; w: number; h: number }[] = [];
+    const bgImg = { width: 1536, height: 1024 } as unknown as Office2dDrawable;
+    const bgCtx = {
+      fillStyle: "", strokeStyle: "", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over",
+      font: "10px sans-serif", textAlign: "left", textBaseline: "alphabetic", imageSmoothingEnabled: true,
+      lineJoin: "miter", lineCap: "butt",
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn(), setTransform: vi.fn(),
+      fillRect: vi.fn(), strokeRect: vi.fn(), clearRect: vi.fn(), beginPath: vi.fn(), closePath: vi.fn(),
+      moveTo: vi.fn(), lineTo: vi.fn(), arc: vi.fn(), ellipse: vi.fn(), quadraticCurveTo: vi.fn(),
+      rect: vi.fn((x: number, y: number, w: number, h: number) => { clipRects.push({ x, y, w, h }); }),
+      fill: vi.fn(), stroke: vi.fn(), drawImage: vi.fn(), fillText: vi.fn(),
+      measureText: (t: string) => ({ width: t.length * 7 } as TextMetrics),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() }) as unknown as CanvasGradient),
+      createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() }) as unknown as CanvasGradient),
+      clip: vi.fn(), setLineDash: vi.fn(),
+    } as unknown as Office2dCanvas2D;
+    const renderer = new Office2dRenderer(forestScene, { createSurface: () => null, image: (url) => (url === forestScene.backgroundUrl ? bgImg : null) });
+    const cam = new Office2dCamera(forestScene.width, forestScene.height, { x: 760, y: 500 });
+    cam.setViewport({ width: 800, height: 600 });
+    renderer.render(bgCtx, {
+      camera: cam, pixelRatio: 1, time: 0, now: 1000, actors: [], selfId: "self", props: [],
+      nearbyInteractionId: null, destination: null, locateTarget: null, daylight: 1, reducedMotion: true,
+      language: "ko", particles: new Office2dParticles(), ghost: false, spaceTheme: "cozy-wood",
+    });
+    expect(clipRects.some((r) => r.y === 300 && r.h === 700)).toBe(false);
+    expect(bgCtx.createLinearGradient).toHaveBeenCalledWith(0, 0, 0, forestScene.height);
   });
 });

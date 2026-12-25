@@ -6,6 +6,8 @@
 
 import { memo } from "react";
 
+import "../plaza-stage-motion.css";
+
 import type {
   Freshness,
   PlazaAvatarArchetypeId,
@@ -183,6 +185,7 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
       data-plaza-figure-state={figureState}
       data-plaza-freshness={freshness}
       data-facing={facing}
+      data-moving={moving ? "true" : undefined}
       className="pointer-events-none relative inline-flex shrink-0 items-center justify-center select-none"
       style={{ width: `${size}px`, height: `${size}px` }}
     >

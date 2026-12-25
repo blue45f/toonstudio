@@ -249,6 +249,8 @@ export const PLAZA_COPY = Object.freeze({
   "stage.modeStudio": { ko: "캐릭터", en: "Characters" },
   "stage.modeBlueprint": { ko: "원고 도면", en: "Manuscript plan" },
   "theme.pick": { ko: "바탕 무늬", en: "Floor pattern" },
+  "theme.scrollPrev": { ko: "이전 배경 보기", en: "Previous floor patterns" },
+  "theme.scrollNext": { ko: "다음 배경 보기", en: "Next floor patterns" },
   "theme.creatorPlaza": { ko: "마당 작업실", en: "Courtyard" },
   "theme.seoulEditorial": { ko: "편집 작업실", en: "Editorial studio" },
   "theme.cyberNeon": { ko: "하늘 아트리움", en: "Sky atrium" },

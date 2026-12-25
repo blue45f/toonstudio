@@ -1,0 +1,117 @@
+/**
+ * 구인 광장 2.5D 무대 모션 스타일.
+ * 모든 반복·등장 키프레임은 prefers-reduced-motion: no-preference 안에서만 동작한다.
+ * 아바타 스프라이트의 인라인 transform(좌우 반전·북쪽 원근)을 덮어쓰지 않도록
+ * 개별 변환 속성(translate · rotate · scale)만 사용한다.
+ */
+
+[data-plaza-cast-sprite] {
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes plaza-walk-stride {
+    0%,
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    25% {
+      translate: 0 -2.5px;
+      rotate: -1.8deg;
+    }
+    50% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    75% {
+      translate: 0 -2.5px;
+      rotate: 1.8deg;
+    }
+  }
+
+  @keyframes plaza-idle-breath {
+    0%,
+    100% {
+      scale: 1 1;
+    }
+    50% {
+      scale: 1.012 0.986;
+    }
+  }
+
+  @keyframes plaza-badge-pop {
+    0% {
+      opacity: 0;
+      transform: translateY(3px) scale(0.72);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes plaza-bubble-pop {
+    0% {
+      opacity: 0;
+      transform: translateY(4px) scale(0.92);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes plaza-atmo-drift {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+      opacity: 0.45;
+    }
+    50% {
+      transform: translate3d(4px, -5px, 0);
+      opacity: 0.85;
+    }
+  }
+
+  @keyframes plaza-atmo-petal {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(-6deg);
+      opacity: 0.55;
+    }
+    50% {
+      transform: translate3d(6px, 5px, 0) rotate(8deg);
+      opacity: 0.9;
+    }
+  }
+
+  [data-plaza-avatar-figure] [data-plaza-cast-sprite] {
+    animation: plaza-idle-breath 3.2s ease-in-out infinite;
+  }
+
+  [data-moving="true"] [data-plaza-cast-sprite] {
+    animation: plaza-walk-stride 380ms ease-in-out infinite;
+  }
+
+  [data-plaza-emote] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: plaza-badge-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  [data-plaza-speech-bubble] {
+    transform-origin: center bottom;
+    animation: plaza-bubble-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .plaza-atmo-drift {
+    animation: plaza-atmo-drift 7.2s ease-in-out infinite;
+  }
+
+  .plaza-atmo-petal {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: plaza-atmo-petal 8.4s ease-in-out infinite;
+  }
+}

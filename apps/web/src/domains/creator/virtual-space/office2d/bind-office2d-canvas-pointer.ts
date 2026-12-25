@@ -7,6 +7,8 @@ import type { Office2dScene } from "./office2d-scene";
 import { playOffice2dSpatialCue } from "./office2d-stage-extensions";
 
 const LEFT_DRAG_PAN_THRESHOLD_PX = 12;
+const RIGHT_DRAG_SUPPRESS_THRESHOLD_PX = 8;
+const RIGHT_DRAG_SUPPRESS_WINDOW_MS = 400;
 
 export interface BindOffice2dCanvasPointerOptions {
   readonly canvas: HTMLCanvasElement;
@@ -64,6 +66,13 @@ export function bindOffice2dCanvasPointerInteractions(
     captured: boolean;
     requireButtons: boolean;
   } | null = null;
+  let rightPress: {
+    readonly id: number;
+    readonly startX: number;
+    readonly startY: number;
+    dragged: boolean;
+  } | null = null;
+  let suppressContextMenuUntilMs = -Infinity;
 
   const clearPointerDrag = () => {
     if (pointerStart?.captured) {
@@ -81,7 +90,18 @@ export function bindOffice2dCanvasPointerInteractions(
 
   const handlePointerDown = (event: PointerEvent) => {
     unlockStudioSoundEngine();
+    if (event.button === 2) {
+      rightPress = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        dragged: false,
+      };
+      suppressContextMenuUntilMs = -Infinity;
+      return;
+    }
     if (event.button === 0) {
+      suppressContextMenuUntilMs = -Infinity;
       onDismissContextMenu?.();
     }
     if (
@@ -113,6 +133,13 @@ export function bindOffice2dCanvasPointerInteractions(
   const handleContextMenu = (event: MouseEvent) => {
     if (!onOpenContextMenu) return;
     event.preventDefault();
+    const wasRightDragged = Boolean(rightPress?.dragged || performance.now() <= suppressContextMenuUntilMs);
+    suppressContextMenuUntilMs = -Infinity;
+    if (wasRightDragged) {
+      rightPress = null;
+      return;
+    }
+    rightPress = null;
     unlockStudioSoundEngine();
     clearPointerDrag();
     const rect = canvas.getBoundingClientRect();
@@ -120,6 +147,16 @@ export function bindOffice2dCanvasPointerInteractions(
   };
 
   const handlePointerMove = (event: PointerEvent) => {
+    if (rightPress && event.pointerId === rightPress.id) {
+      if (
+        !rightPress.dragged &&
+        Math.hypot(event.clientX - rightPress.startX, event.clientY - rightPress.startY) > RIGHT_DRAG_SUPPRESS_THRESHOLD_PX
+      ) {
+        rightPress.dragged = true;
+        suppressContextMenuUntilMs = performance.now() + RIGHT_DRAG_SUPPRESS_WINDOW_MS;
+      }
+      return;
+    }
     if (!pointerStart) {
       if (event.pointerType !== "touch") {
         const rect = canvas.getBoundingClientRect();
@@ -163,6 +200,15 @@ export function bindOffice2dCanvasPointerInteractions(
   };
 
   const handlePointerUp = (event: PointerEvent) => {
+    if (rightPress && event.pointerId === rightPress.id && event.button === 2) {
+      const moved =
+        Math.hypot(event.clientX - rightPress.startX, event.clientY - rightPress.startY) > RIGHT_DRAG_SUPPRESS_THRESHOLD_PX;
+      if (rightPress.dragged || moved) {
+        suppressContextMenuUntilMs = performance.now() + RIGHT_DRAG_SUPPRESS_WINDOW_MS;
+      }
+      rightPress = null;
+      return;
+    }
     if (!pointerStart || event.pointerId !== pointerStart.id || event.button !== 0) return;
     const dragged =
       pointerStart.dragged ||
@@ -196,6 +242,10 @@ export function bindOffice2dCanvasPointerInteractions(
   };
 
   const handlePointerCancel = () => {
+    if (rightPress?.dragged) {
+      suppressContextMenuUntilMs = performance.now() + RIGHT_DRAG_SUPPRESS_WINDOW_MS;
+    }
+    rightPress = null;
     clearPointerDrag();
   };
 

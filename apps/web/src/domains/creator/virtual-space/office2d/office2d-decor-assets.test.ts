@@ -49,7 +49,9 @@ describe("Office2D 꾸미기 이미지 준비", () => {
     if (!manifest) throw new Error("숲 사무실 manifest가 없습니다.");
     const scene = office2dSceneFor(manifest);
     expect(office2dSceneSpriteKeys(scene)).toEqual([]);
-    expect(office2dBackdropAssetUrls(scene.kind)).toEqual([]);
+    expect(new Set(office2dBackdropAssetUrls(scene.kind))).toEqual(
+      new Set(STUDIO_CURATED_SPACE_THEME_KEYS.map((key) => studioSpaceThemeArtworkUrl(key))),
+    );
     expect(office2dFloorAssetUrls(scene)).toEqual(new Set([manifest.backgroundUrl]));
     const decorations = studioVirtualDecorationPreset("creator-garden");
     expect(decorations.placements).toHaveLength(7);

@@ -77,6 +77,41 @@ export const PlazaZoneInteriorArtSvg = memo(function PlazaZoneInteriorArtSvg({
         style={{ fill: "var(--color-raised)", stroke: pigment, opacity: 0.9 }}
       />
 
+      {/* 활성 구역 진입 시 문턱 안쪽 은은한 환영 하이라이트 */}
+      {active ? (
+        <g data-plaza-active-threshold={zoneId}>
+          <rect
+            x={x + 6}
+            y={y + 6}
+            width={w - 12}
+            height={h - 12}
+            rx={7}
+            fill="none"
+            strokeWidth={1.15}
+            strokeDasharray="6 4"
+            vectorEffect="non-scaling-stroke"
+            style={{ stroke: pigment, opacity: 0.4 }}
+          />
+          <rect
+            x={x + w / 2 - 42}
+            y={doorOnBottom ? y + h - 18 : y + 10}
+            width={84}
+            height={8}
+            rx={4}
+            style={{ fill: pigment, opacity: 0.24 }}
+          />
+          <line
+            x1={x + w / 2 - 20}
+            y1={doorOnBottom ? y + h - 4 : y + 4.5}
+            x2={x + w / 2 + 20}
+            y2={doorOnBottom ? y + h - 4 : y + 4.5}
+            strokeWidth={2}
+            strokeLinecap="round"
+            style={{ stroke: pigment, opacity: 0.92 }}
+          />
+        </g>
+      ) : null}
+
       {/* 노을·밤 조명 모드에서 방 구석 스탠드 온광 */}
       {warmLamp ? (
         <g data-plaza-zone-furniture={zoneId}>

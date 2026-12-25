@@ -108,11 +108,24 @@ describe("PlazaPeopleTab", () => {
     expect(screen.getAllByText("내 모집에서 빈자리를 먼저 고르세요").length).toBeGreaterThan(0);
   });
 
-  it("분야 거르기 칩과 ✕ 로 풀기, 그 분야가 비면 분야 문장", () => {
-    setup();
+  it("분야 거르기 칩과 ✕ 로 풀기, 거른 인원 수·빠른 이동 단추, 그 분야가 비면 분야 문장", () => {
+    const { container } = setup();
     expect(screen.getByTestId("plaza-people-zone-filters")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("plaza-people-filter-coloring-vfx"));
+    expect(usePlazaStore.getState().peopleZone).toBe("coloring-vfx");
+    const activeZoneBadge = container.querySelector<HTMLElement>("[data-plaza-people-zone='coloring-vfx']");
+    expect(activeZoneBadge).not.toBeNull();
+    expect(activeZoneBadge?.querySelector("[data-plaza-people-zone-count='1']")?.textContent).toBe("1명");
+    const walkBtn = screen.getByTestId("plaza-people-zone-walk");
+    expect(walkBtn.className).toContain("min-h-11");
+    expect(walkBtn.className).toContain("min-w-11");
+    fireEvent.click(walkBtn);
+    expect(usePlazaStore.getState().walkRequest).toMatchObject({ kind: "zone", id: "coloring-vfx" });
+
     fireEvent.click(screen.getByTestId("plaza-people-filter-story-directing"));
     expect(usePlazaStore.getState().peopleZone).toBe("story-directing");
+    expect(container.querySelector("[data-plaza-people-zone-count='0']")?.textContent).toBe("0명");
     expect(screen.getByTestId("plaza-people-empty-card")).toBeTruthy();
     expect(screen.getByText("글·콘티에는 지금 사람이 없어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "분야 거르기 풀기" }));
@@ -127,7 +140,7 @@ describe("PlazaPeopleTab", () => {
   it("영어 모드에는 사용자 콘텐츠 밖 한글이 없다(예시 이름은 데이터 층이 영어로 준다)", () => {
     useI18n.setState({ lang: "en" });
     const people = [makePerson({ name: "Hana" }), makePerson({ id: "ex-l", provenance: "example", name: "Luna", utcOffsetHours: 7 })];
-    usePlazaStore.setState({ expandedPersonId: "ex-l" });
+    usePlazaStore.setState({ expandedPersonId: "ex-l", peopleZone: "character-art" });
     const { container } = setup({ people });
     const clone = container.cloneNode(true) as HTMLElement;
     clone.querySelectorAll("[data-user-content]").forEach((n) => n.remove());
