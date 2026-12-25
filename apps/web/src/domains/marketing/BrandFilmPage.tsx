@@ -35,6 +35,14 @@ import { PRODUCT_TOUR, formatProductTourDuration } from "./product-tour-content"
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import Link from "@/shared/navigation/router-link";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -131,6 +139,7 @@ export function BrandFilmPage() {
   const language = useI18n((state) => state.lang);
   const locale = creatorHomeLocale(language);
   const isKo = locale === "ko";
+  const brandFilmHero = resolveAtelierUltraHeroLocale("atelier-brand-cinema", locale);
   const documentLocale = normalizeLocaleCode(language) || "en";
   const copy = translateParallelBilingualCopy(t, "brandFilmPage", PAGE_COPY);
   const filmCopy = bi(HOME_COPY.ko, HOME_COPY.en);
@@ -217,6 +226,20 @@ export function BrandFilmPage() {
             { id: "film-about", label: copy.back, icon: Info, to: "/about" },
           ] satisfies MoreItem[]}
           moreLabel={bi("더보기", "More")}
+        />
+        <AtelierPageVisualHero
+          {...brandFilmHero}
+          testId="brand-film-visual-hero"
+          actions={
+            <AtelierDockedMediaDeck
+              ko={locale !== "en"}
+              heroPreview={{ src: brandFilmHero.imageSrc, alt: brandFilmHero.imageAlt }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[3]}
+              overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[1]}
+              visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[2]}
+              testIdPrefix="brand-film-media"
+            />
+          }
         />
         <PageExtra>
           <p>{copy.intro}</p>

@@ -17,6 +17,13 @@ import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi
 import { useEngineeringLocale } from "./use-engineering-locale";
 import { ATLAS_PAGE_SIZE, useAtlasNavigation, type AtlasCategory, type AtlasStatus, type AtlasView } from "./use-atlas-navigation";
 
+import {
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -99,6 +106,7 @@ export function EngineeringAtlasPage() {
   const setView = (next: AtlasView) => { if (next === view) return; moveFocus.current = true; update({ view: next }); };
   const changePage = (next: number) => { moveFocus.current = true; update({ page: next }); };
   const reset = () => update({ category: "all", status: "all", query: "", page: 1 }, true);
+  const atlasHero = resolveAtelierUltraHeroLocale("eng-module-atlas", locale === "en" ? "en" : "ko");
   return (
     <EngineeringPageFrame
       pageId="atlas"
@@ -111,6 +119,19 @@ export function EngineeringAtlasPage() {
         pageId="atlas"
         title={bi("쓰인 기술을 한 장씩", "One card per technology")}
         description={bi("필요한 기술을 찾아 서비스에서 쓰인 곳과 예제를 볼 수 있습니다.", "Find a technology, where it is used, and its examples.")}
+      />
+      <AtelierPageVisualHero
+        {...atlasHero}
+        testId="eng-atlas-visual-hero"
+        actions={(
+          <AtelierDockedMediaDeck
+            ko={locale !== "en"}
+            heroPreview={{ src: atlasHero.imageSrc, alt: atlasHero.imageAlt }}
+            audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[2]}
+            visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[4]}
+            testIdPrefix="eng-atlas-media"
+          />
+        )}
       />
 
       <section aria-label={bi("도감 찾기", "Find in the atlas")} className="mt-6 mb-6 print:hidden">

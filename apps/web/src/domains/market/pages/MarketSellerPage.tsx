@@ -41,6 +41,12 @@ import {
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
   NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
+import {
+  ATELIER_ULTRA_PAGE_HEROES_24,
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  NOTEBOOKLM_ATLAS_SLIDES_4,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
 import { NowCard } from "@/shared/components/layout/NowCard";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -57,6 +63,7 @@ const LazyStudioMarketplaceSellerPanel = lazyRetry(
   "StudioMarketplaceSellerPanel",
 );
 const SELLER_HERO_PREVIEW = ATELIER_ECOSYSTEM_PAGE_HEROES_24["market-seller"];
+const SELLER_HERO = ATELIER_ULTRA_PAGE_HEROES_24["market-seller-counter"];
 const SELLER_PACKAGING_ART =
   ATELIER_ECOSYSTEM_SHOWCASE_8.find((item) => item.id === "ecosystem-seller-packaging") ??
   ATELIER_ECOSYSTEM_SHOWCASE_8[3];
@@ -340,6 +347,13 @@ export function MarketSellerPage() {
           ) : null}
         </div>
       </details>
+      <AtelierDockedMediaDeck
+        ko={isKo}
+        heroPreview={{ src: SELLER_HERO.src, alt: isKo ? SELLER_HERO.altKo : SELLER_HERO.altEn }}
+        reel={FLOW_ATELIER_SHOWCASE_REELS_10[2]}
+        visualCard={NOTEBOOKLM_ATLAS_SLIDES_4[0]}
+        testIdPrefix="market-seller-media"
+      />
       </PageExtra>
 
       <SellerScreenMenu

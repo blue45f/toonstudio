@@ -6,6 +6,14 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import { FanCafePanel } from "./components/fan-cafe-panel";
 import { PencafeSessionVisualStage } from "./PencafeSessionVisualStage";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
@@ -186,6 +194,8 @@ export function PencafePage() {
   const t = useT();
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
+  const locale: "ko" | "en" = isKo ? "ko" : "en";
+  const pencafeHero = resolveAtelierUltraHeroLocale("pencafe-salon-lounge", locale);
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const { name } = useParams();
   const targetLabel = name ?? "";
@@ -283,6 +293,20 @@ export function PencafePage() {
           { id: "collaborate", label: pickLang("번역·어시 협업", "Collaborate"), icon: UsersRound, to: "/collaborate" },
           { id: "create", label: pickLang("새 작품 시작", "Start Creating"), icon: Brush, to: "/create" },
         ]}
+      />
+      <AtelierPageVisualHero
+        {...pencafeHero}
+        testId="pencafe-visual-hero"
+        actions={
+          <AtelierDockedMediaDeck
+            ko={locale !== "en"}
+            heroPreview={{ src: pencafeHero.imageSrc, alt: pencafeHero.imageAlt }}
+            reel={FLOW_ATELIER_SHOWCASE_REELS_10[7]}
+            audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[3]}
+            visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[6]}
+            testIdPrefix="pencafe-media"
+          />
+        }
       />
       <PageExtra><p className="text-sm text-fg-2">{t(COPY.lede)}</p></PageExtra>
 
