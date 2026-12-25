@@ -2,6 +2,11 @@ import { expect, test } from "@playwright/test";
 
 import { openPromoSteps } from "./helpers/studio-promo-steps";
 
+// Both real video exports compete for the same software encoder on a small Linux runner.
+// Keep these independent cases in one worker (a failure must not skip the next case).
+// Other promo suites remain parallel; output, cancellation, and timeout contracts are unchanged.
+test.describe.configure({ mode: "default" });
+
 /** Production component and real canvas/recording; only the text AI HTTP boundary is mocked. */
 test("promo editor uploads, edits, plans, exports and cancels", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
