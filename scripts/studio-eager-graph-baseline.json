@@ -15,7 +15,7 @@
   "entryTotals": {
     "apps/web/src/app/main.tsx": {
       "modules": 235,
-      "bytes": 1065790
+      "bytes": 1064970
     },
     "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx": {
       "modules": 1671,
@@ -555,7 +555,7 @@
     },
     "apps/web/src/shared/lib": {
       "modules": 82,
-      "bytes": 311679
+      "bytes": 310779
     },
     "apps/web/src/shared/navigation": {
       "modules": 3,
@@ -2244,7 +2244,6 @@
     "apps/web/src/shared/lib/csrf.ts": 3,
     "apps/web/src/shared/lib/cx.ts": 3,
     "apps/web/src/shared/lib/decode-path-segment.ts": 1,
-    "apps/web/src/shared/lib/experimental-feature-settings.ts": 1,
     "apps/web/src/shared/lib/file-system-access.ts": 2,
     "apps/web/src/shared/lib/hangul.ts": 2,
     "apps/web/src/shared/lib/i18n-asset-loader.ts": 3,
@@ -2288,7 +2287,6 @@
     "apps/web/src/shared/lib/spatial-campus/campus-model.ts": 1,
     "apps/web/src/shared/lib/spatial-campus/campus-objects.ts": 1,
     "apps/web/src/shared/lib/spatial-campus/campus-return.ts": 1,
-    "apps/web/src/shared/lib/speculation-rules.ts": 1,
     "apps/web/src/shared/lib/studio-brush-material-program-contract.ts": 2,
     "apps/web/src/shared/lib/studio-brush-r8-grain-asset-contract.ts": 2,
     "apps/web/src/shared/lib/studio-command-search-bridge.ts": 1,
