@@ -14,13 +14,16 @@ import {
   type MessagingThreadSummary,
   type MessagingUser,
 } from "@/platform/messaging-client";
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboarding";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { cn } from "@/shared/lib/utils";
@@ -56,6 +59,7 @@ function isInboxTab(value: string | null): value is InboxTab {
 export function MessagesPage() {
   useDocumentTitle("메시지 · ToonStudio");
   const t = useT();
+  const lang = useI18n((state) => state.lang) === "en" ? "en" : "ko";
   const bt = useBilingual("domains.messages.MessagesPage");
   const session = useSession();
   const authenticated = session.status === "authenticated";
@@ -454,11 +458,9 @@ export function MessagesPage() {
 
   return (
     <Container size="wide" className="py-5 sm:py-8">
-      <ModuleOnboardingFor moduleId="messages" className="mb-4" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">{bt("메시지", "Messages")}</h1>
-          <p className="mt-0.5 text-xs text-fg-2">{bt("피드백·협업 제안을 비공개로 주고받아요.", "Private feedback and collaboration threads.")}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -476,15 +478,23 @@ export function MessagesPage() {
         </div>
       </div>
 
+      <div className="mb-4">
+        <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("messages-salon-desk", lang)} testId="messages-visual-hero" />
+      </div>
+      <PageExtra>
+        <p className="m-0 text-xs text-fg-2">{bt("피드백·협업 제안을 비공개로 주고받아요.", "Private feedback and collaboration threads.")}</p>
+        <ModuleOnboardingFor moduleId="messages" className="mt-2" />
+        {!listLoading && !listError && threads.length > 0 ? (
+          <MessagesInboxVisualHud threads={threads} tab={tab} />
+        ) : null}
+      </PageExtra>
+
       {inboxSummary && (
         <p role="status" className="mb-2 flex items-center gap-2 text-xs font-medium text-fg-2">
           <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
           {inboxSummary}
         </p>
       )}
-      {!listLoading && !listError && threads.length > 0 ? (
-        <MessagesInboxVisualHud threads={threads} tab={tab} />
-      ) : null}
 
       <div className="relative min-h-[26rem] lg:min-h-[620px] overflow-hidden rounded-3xl border border-line bg-panel shadow-sm lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]">
         <aside className={cn("border-r border-line bg-card", showMobileList ? "block" : "hidden lg:block")}>

@@ -36,6 +36,8 @@ import { openFold } from "@/domains/community/public/open-fold";
 import { PostStage } from "@/domains/community/public/PostStage";
 import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { toast } from "@/shared/lib/toast-store";
@@ -360,6 +362,11 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
         </PostStage>
       </article>
 
+      <AtelierPageVisualHero
+        {...resolveAtelierClarityHeroLocale("promo-showcase-draft", isKo ? "ko" : "en")}
+        testId="promo-showcase-visual-hero"
+      />
+
       <PageExtra>
         <div className="flex flex-wrap items-center gap-x-4 text-sm font-semibold">
           <Link to={`/community/promote?kind=${encodeURIComponent(post.kind)}`} data-testid="promotion-post-kind-link" className="inline-flex min-h-11 items-center">{bt(PROMOTION_KINDS[post.kind], KIND_EN[post.kind] ?? PROMOTION_KINDS[post.kind])}</Link>
@@ -374,18 +381,20 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
           </Link>
         </div>
       </PageExtra>
-      <SurfaceTelemetryAudioHud
-        testId="promotion-post-telemetry-hud"
-        audioButtonTestId="promotion-post-audio-btn"
-        locale={isKo ? "ko" : "en"}
-        title={bt("게시물 반응·태그 현황", "Spotlight engagement & tags")}
-        summaryBadge={bt(`댓글 ${visibleComments.length}건`, `${visibleComments.length} comments`)}
-        segments={[
-          { id: "comments", label: bt("표시 댓글", "Shown comments"), value: visibleComments.length, tone: "good" },
-          { id: "tags", label: bt("작품 태그", "Tags"), value: post.tags.length, tone: "accent" },
-          { id: "media", label: bt("연결 미디어", "Media links"), value: (readingUrl ? 1 : 0) + ((post.videoUrl ?? "").trim() ? 1 : 0), tone: "cool" },
-        ]}
-      />
+      <PageExtra>
+        <SurfaceTelemetryAudioHud
+          testId="promotion-post-telemetry-hud"
+          audioButtonTestId="promotion-post-audio-btn"
+          locale={isKo ? "ko" : "en"}
+          title={bt("게시물 반응·태그 현황", "Spotlight engagement & tags")}
+          summaryBadge={bt(`댓글 ${visibleComments.length}건`, `${visibleComments.length} comments`)}
+          segments={[
+            { id: "comments", label: bt("표시 댓글", "Shown comments"), value: visibleComments.length, tone: "good" },
+            { id: "tags", label: bt("작품 태그", "Tags"), value: post.tags.length, tone: "accent" },
+            { id: "media", label: bt("연결 미디어", "Media links"), value: (readingUrl ? 1 : 0) + ((post.videoUrl ?? "").trim() ? 1 : 0), tone: "cool" },
+          ]}
+        />
+      </PageExtra>
 
       <div className="mt-6 grid gap-3">
         <CommentFold id={COMMENTS} title={bt("응원·피드백", "Cheers · feedback")} count={comments.length} defaultOpen={Boolean(commentQuery)}>

@@ -3,11 +3,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import {
+  ATELIER_CLARITY_PAGE_HEROES_24,
+  NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4,
+} from "@/shared/audio/atelier-clarity-media-packs";
+import {
   ATELIER_DOMAIN_PAGE_HEROES_24,
   FLOW_ATELIER_BGM_6,
   FLOW_ATELIER_VIDEO_CLIPS_10,
 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 
 import {
   AI_IDEA_SPARK_PRESETS,
@@ -50,8 +55,10 @@ import { STORY_TO_WEBTOON_PIPELINE_MODES } from "@/shared/navigation/webtoon-pla
 const SCOPE = "domains.creator.resources.StoryLabPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
 const STORY_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["story-lab"];
+const STORY_CLARITY_HERO = ATELIER_CLARITY_PAGE_HEROES_24["story-seed-workbench"];
 const STORY_BGM = FLOW_ATELIER_BGM_6[4];
 const STORY_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[4];
+const STORY_OVERVIEW_VIDEO = NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4[1];
 
 function buildCaptionVtt(title: string, note: string): string {
   return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:08.000\n${title} — ${note}\n`)}`;
@@ -125,6 +132,7 @@ export function StoryLabPage() {
   const [aiHelperOpen, setAiHelperOpen] = useState(false);
   const [showStoryBgm, setShowStoryBgm] = useState(false);
   const [showStoryReel, setShowStoryReel] = useState(false);
+  const [showStoryOverview, setShowStoryOverview] = useState(false);
   const [quickIdea, setQuickIdea] = useState("");
   const [quickTone, setQuickTone] = useState<AiBlueprintToneId>("romance");
   const currentLang = useI18n((state) => state.lang);
@@ -302,8 +310,8 @@ export function StoryLabPage() {
   ]} intro={tx("인물, 욕망, 장애물과 선택을 차근차근 정리하세요. 외부 AI 호출 없이 직접 작성하는 기획 워크시트예요.")}>
     <AtelierPageVisualHero
       testId="story-lab-visual-hero"
-      imageSrc={STORY_HERO.src}
-      imageAlt={bt(STORY_HERO.altKo, STORY_HERO.altEn)}
+      imageSrc={STORY_CLARITY_HERO.src}
+      imageAlt={bt(STORY_CLARITY_HERO.altKo, STORY_CLARITY_HERO.altEn)}
       eyebrow={bt(STORY_HERO.eyebrowKo, STORY_HERO.eyebrowEn)}
       title={bt(STORY_HERO.titleKo, STORY_HERO.titleEn)}
       subtitle={bt(STORY_HERO.subtitleKo, STORY_HERO.subtitleEn)}
@@ -311,8 +319,8 @@ export function StoryLabPage() {
         label: bt(chip.labelKo, chip.labelEn),
         value: bt(chip.valueKo, chip.valueEn),
       }))}
-      disclosureLabel={bt("기획 안내 · 집필 BGM · 스토리보드 릴", "Planning notes · Draft BGM · Storyboard reel")}
-      disclosureCount={4}
+      disclosureLabel={bt("기획 안내 · 집필 BGM · 개요 영상", "Planning notes · Draft BGM · Overview video")}
+      disclosureCount={5}
     >
       <p className="m-0 leading-6 text-fg-2 [word-break:keep-all]">
         {tx("위 문장은 입력한 내용을 배열한 템플릿이에요. 자동 평가나 AI 생성 결과가 아니므로 문장과 조사는 직접 다듬어 주세요.")}
@@ -383,6 +391,44 @@ export function StoryLabPage() {
                 <track
                   kind="captions"
                   src={buildCaptionVtt(bt(STORY_REEL.titleKo, STORY_REEL.titleEn), STORY_REEL.durationLabel)}
+                  srcLang={blueprintLocale}
+                  label={bt("자막", "Captions")}
+                />
+              </video>
+            ) : null}
+          </div>
+        ) : null}
+        {STORY_OVERVIEW_VIDEO ? (
+          <div className="grid gap-2 rounded-xl border border-line bg-card p-3 md:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <Film size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                <span>{bt(STORY_OVERVIEW_VIDEO.titleKo, STORY_OVERVIEW_VIDEO.titleEn)}</span>
+              </span>
+              <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">{STORY_OVERVIEW_VIDEO.durationLabel}</span>
+            </div>
+            <button
+              type="button"
+              aria-pressed={showStoryOverview}
+              onClick={() => setShowStoryOverview((prev) => !prev)}
+              className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {showStoryOverview ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              <span>{showStoryOverview ? bt("개요 영상 닫기", "Close overview video") : bt("개요 영상 보기", "Watch overview video")}</span>
+            </button>
+            {showStoryOverview ? (
+              <video
+                controls
+                playsInline
+                preload="none"
+                poster={STORY_OVERVIEW_VIDEO.posterSrc}
+                src={STORY_OVERVIEW_VIDEO.videoSrc}
+                aria-label={bt(STORY_OVERVIEW_VIDEO.titleKo, STORY_OVERVIEW_VIDEO.titleEn)}
+                className="aspect-video w-full rounded-lg border border-line object-cover"
+              >
+                <track
+                  kind="captions"
+                  src={buildCaptionVtt(bt(STORY_OVERVIEW_VIDEO.titleKo, STORY_OVERVIEW_VIDEO.titleEn), STORY_OVERVIEW_VIDEO.durationLabel)}
                   srcLang={blueprintLocale}
                   label={bt("자막", "Captions")}
                 />
@@ -537,7 +583,9 @@ export function StoryLabPage() {
         {(dirty > 0 || corruptDraft) && <button type="button" className={RESOURCE_BUTTON} disabled={saving} onClick={discard}>{tx("임시 초안 지우기")}</button>}
         <p role="status" className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{notice}</p>
         {draftError && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm font-medium leading-6 text-bad [word-break:keep-all]">{draftError}</p>}
-        <details className="rounded-xl border border-line px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("저장·복구 안내", "Saving and recovery")}</summary><p className="pb-3 text-xs leading-6 text-fg-2 [word-break:keep-all]">{tx("임시 초안은 이 탭의 세션 저장소에 보관해요. 새로고침·페이지 이동 후 복구할 수 있지만, 탭 종료·브라우저 정책·저장소 삭제 후 복구는 보장하지 않아요. 중요 작업은 파일로 내보내세요.")}</p></details>
+        <PageExtra>
+          <details className="rounded-xl border border-line px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("저장·복구 안내", "Saving and recovery")}</summary><p className="pb-3 text-xs leading-6 text-fg-2 [word-break:keep-all]">{tx("임시 초안은 이 탭의 세션 저장소에 보관해요. 새로고침·페이지 이동 후 복구할 수 있지만, 탭 종료·브라우저 정책·저장소 삭제 후 복구는 보장하지 않아요. 중요 작업은 파일로 내보내세요.")}</p></details>
+        </PageExtra>
       </form>
       <details open={desktopPreview || previewExpanded || conflicts.length > 0} onToggle={(event) => { if (!desktopPreview && !conflicts.length) setPreviewExpanded(event.currentTarget.open); }} className="min-w-0 self-start rounded-2xl border border-line bg-panel p-4 sm:p-5">
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">{bt("입력 내용 미리보기", "Preview your story")}</summary>

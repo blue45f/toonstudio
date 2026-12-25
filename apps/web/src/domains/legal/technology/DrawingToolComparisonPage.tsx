@@ -1,4 +1,4 @@
-import { AlertCircle, Award, Compass, Gauge, GitCompareArrows, Layers3, PenTool, Scale, Table2, Users } from "lucide-react";
+import { AlertCircle, Award, Compass, Film, Gauge, GitCompareArrows, Layers3, PenTool, Scale, Table2, Users } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -26,9 +26,19 @@ import { csvItem } from "./engineering-page-menu";
 import { EngineeringSupportBars } from "./EngineeringSupportBars";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 
+import {
+  NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4,
+  resolveAtelierClarityHeroLocale,
+} from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
+
+const COMPARE_VIDEO_OVERVIEW = NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4[3];
+const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function pick(text: BilingualText, locale: "ko" | "en"): string {
   return locale === "ko" ? text.ko : text.en;
@@ -119,6 +129,8 @@ export function DrawingToolComparisonPage() {
   const [focusTool, setFocusTool] = useState<DrawingToolId | "">(
     () => parseDrawingFocusToolParam(searchParams.get("tool")),
   );
+  const [overviewVideoOpen, setOverviewVideoOpen] = useState(false);
+  const overviewVideoTitle = locale === "ko" ? COMPARE_VIDEO_OVERVIEW.titleKo : COMPARE_VIDEO_OVERVIEW.titleEn;
 
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
@@ -191,6 +203,31 @@ export function DrawingToolComparisonPage() {
           </section>
         )}
       />
+
+      <AtelierPageVisualHero
+        {...resolveAtelierClarityHeroLocale("drawing-engine-compare", locale)}
+        disclosureCount={1}
+        testId="drawing-compare-visual-hero"
+      >
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            type="button"
+            aria-pressed={overviewVideoOpen}
+            onClick={() => setOverviewVideoOpen((open) => !open)}
+            className={`${HERO_MEDIA_BTN_CLASS} ${overviewVideoOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+          >
+            <Film size={14} aria-hidden="true" />
+            <span>{`${overviewVideoTitle} (${COMPARE_VIDEO_OVERVIEW.durationLabel})`}</span>
+          </button>
+        </div>
+        {overviewVideoOpen ? (
+          <div className="rounded-xl border border-line bg-card p-2.5">
+            <video controls playsInline preload="none" poster={COMPARE_VIDEO_OVERVIEW.posterSrc} src={COMPARE_VIDEO_OVERVIEW.videoSrc} aria-label={overviewVideoTitle} className="aspect-video w-full rounded-lg bg-panel object-cover">
+              <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={locale} label={locale === "ko" ? "자막" : "Captions"} />
+            </video>
+          </div>
+        ) : null}
+      </AtelierPageVisualHero>
 
       <EngineeringSupportBars className="mt-6" locale={locale} value={focusTool} onSelect={toggleFocusTool} />
 

@@ -1,6 +1,6 @@
 /** 캐릭터 챗 관리 — 작가 승인 캐논 편집 및 활동 요약 (`/character-chat/manage`). */
 import { QueryInput } from "@/shared/components/QueryInput";
-import { Eye, EyeOff, FileSpreadsheet, MessageCircle, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, FileSpreadsheet, Headphones, MessageCircle, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -8,9 +8,12 @@ import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id"
 import Link from "@/shared/navigation/router-link";
 import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { GEMINI_CLARITY_QUICK_CARDS_8, NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4, resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -32,6 +35,9 @@ import type {
 } from "./character-chat-types";
 import { DEFAULT_CHARACTER_CHAT_VOICE } from "./character-chat-voice";
 import { useCharacterChatEngine } from "./use-character-chat-engine";
+
+const CHARACTER_GUIDE_AUDIO = NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4[0];
+const CHARACTER_QUICK_CARD = GEMINI_CLARITY_QUICK_CARDS_8[1];
 
 const EMPTY_DRAFT: CharacterChatProfileDraft = {
   characterName: "",
@@ -236,6 +242,7 @@ function ProfileCard({
 
 export function CharacterChatManagePage() {
   const t = useBilingual("characterChat");
+  const lang = useI18n((state) => state.lang) === "en" ? "en" : "ko";
   const actorId = useAuthActorId();
   const hydrated = useCharacterChatHydrated();
   const claimUnownedProfiles = useCharacterChatStore((state) => state.claimUnownedProfiles);
@@ -253,6 +260,7 @@ export function CharacterChatManagePage() {
   const [errors, setErrors] = useState<readonly string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [testOpenId, setTestOpenId] = useState<string | null>(null);
+  const [showAudioGuide, setShowAudioGuide] = useState(false);
 
   const myProfiles = useMemo(
     () =>
@@ -404,10 +412,35 @@ export function CharacterChatManagePage() {
           { label: t("팬 화면 보기", "Fan view"), icon: Eye, to: "/character-chat" },
           ...(myProfiles.length > 0 || demoProfiles.length > 0 ? [{ label: t("캐논·반응 요약 CSV", "Export canon summary CSV"), icon: FileSpreadsheet, onSelect: handleExportManageCsv }] : []),
         ]} />
-      <PageExtra>
+      <AtelierPageVisualHero
+        {...resolveAtelierClarityHeroLocale("character-persona-studio", lang)}
+        testId="character-persona-visual-hero"
+      >
         <p className="m-0">{t("저장한 승인 캐논만 팬 챗에 반영되며 금지 주제는 대화에서 자동 차단돼요.", "Only saved canon powers fan chats, and off-limits topics are blocked automatically.")}</p>
         {actorId ? null : <p className="m-0">{t("게스트 프로필은 이 브라우저에만 저장되며 로그인 시 계정에 동기화돼요.", "Guest profiles stay in this browser; sign in to sync across devices.")}</p>}
-      </PageExtra>
+        <div className="grid gap-2.5 pt-1 sm:grid-cols-[minmax(0,1fr)_140px] sm:items-center">
+          <div className="grid gap-2">
+            <button
+              type="button"
+              data-testid="character-persona-audio-toggle"
+              aria-pressed={showAudioGuide}
+              onClick={() => setShowAudioGuide((open) => !open)}
+              className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {showAudioGuide ? <X size={14} aria-hidden="true" /> : <Headphones size={14} aria-hidden="true" />}
+              <span>{showAudioGuide ? t("오디오 가이드 닫기", "Close audio guide") : t(CHARACTER_GUIDE_AUDIO.titleKo, CHARACTER_GUIDE_AUDIO.titleEn)}</span>
+            </button>
+            {showAudioGuide ? (
+              <audio controls preload="none" src={CHARACTER_GUIDE_AUDIO.src} aria-label={t(CHARACTER_GUIDE_AUDIO.titleKo, CHARACTER_GUIDE_AUDIO.titleEn)} className="w-full">
+                <track kind="captions" src={CHARACTER_GUIDE_AUDIO.captionsSrc} srcLang="ko" label={t("한국어 자막", "Korean captions")} default />
+              </audio>
+            ) : null}
+          </div>
+          <figure className="m-0 overflow-hidden rounded-xl border border-line bg-card">
+            <img src={CHARACTER_QUICK_CARD.src} alt={t(CHARACTER_QUICK_CARD.titleKo, CHARACTER_QUICK_CARD.titleEn)} loading="lazy" decoding="async" width={800} height={600} className="aspect-[4/3] h-auto w-full object-cover" />
+          </figure>
+        </div>
+      </AtelierPageVisualHero>
 
       {status ? (
         <p role="status" className="mb-4 rounded-xl border border-good/40 bg-good/10 px-4 py-3 text-xs font-semibold text-good">

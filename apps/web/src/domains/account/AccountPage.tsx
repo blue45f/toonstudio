@@ -7,16 +7,7 @@ import {
 import "./account-i18n";
 import "./account-workspace.css";
 
-import {
-  Check,
-  ChevronRight,
-  ExternalLink,
-  FileSpreadsheet,
-  Link2,
-  RefreshCw,
-  RotateCcw,
-  UserRound,
-} from "lucide-react";
+import { Check, ChevronRight, ExternalLink, FileSpreadsheet, Link2, Music2, RefreshCw, RotateCcw, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -44,6 +35,8 @@ import {
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getCurrentUserId } from "@/platform/creator-client";
 import { getMyProfileForEditing, updateMyProfile } from "@/platform/me-client";
+import { FLOW_CLARITY_BGM_7, resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AvatarUploader } from "@/shared/components/avatar-uploader";
 import { MySpaceModuleChrome } from "@/shared/components/my-space-module-chrome";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -64,11 +57,8 @@ export { DeleteAccountDialog, ProfilePreview };
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AccountPage", ko, en);
 
-const TAB_PURPOSE: Record<Tab, { ko: string; en: string }> = {
-  posts: { ko: "내가 공개한 작품", en: "Works I've published" },
-  activity: { ko: "나의 감상 기록", en: "My reading and review history" },
-  profile: { ko: "공개 프로필과 소개", en: "Public profile and bio" },
-};
+const ACCOUNT_MORNING_BGM = FLOW_CLARITY_BGM_7[0];
+const ACCOUNT_BGM_CAPTIONS = "data:text/vtt;charset=utf-8,WEBVTT%0A%0A00:00.000%20-->%2001:30.000%0AMorning%20Atelier%20Desk%20BGM";
 
 type Tab = "posts" | "activity" | "profile";
 const TABS: { id: Tab; labelKey: string }[] = [
@@ -342,8 +332,7 @@ function ProfileTab({ userId }: { userId: string }) {
           ]}
         />
         <section className="rounded-2xl border border-line bg-panel/40 p-5">
-          <h2 id="profile-photo-title" tabIndex={-1} className="mb-1 text-sm font-semibold text-fg">{t("account.profile.photoTitle")}</h2>
-          <p className="mb-4 text-[0.78rem] leading-relaxed text-fg-2">{t("account.profile.photoDesc")}</p>
+          <h2 id="profile-photo-title" tabIndex={-1} className="mb-3 text-sm font-semibold text-fg">{t("account.profile.photoTitle")}</h2>
           <AvatarUploader
             value={image}
             fallbackText={fallbackInitial}
@@ -495,15 +484,9 @@ function ProfileTab({ userId }: { userId: string }) {
           <h2 className="text-sm font-semibold text-fg">
             {bi("계정 보안과 탈퇴", "Account security and deletion")}
           </h2>
-          <p className="mt-1.5 text-[0.78rem] leading-relaxed text-fg-3">
-            {bi(
-              "연결 계정과 계정 병합, 탈퇴는 설정의 계정 탭에서 관리해요.",
-              "Connected accounts, account merging, and deletion live in the Account tab of Settings.",
-            )}
-          </p>
           <Link
             href="/settings?view=account#account-security"
-            className="mt-4 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+            className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
           >
             {bi("설정 계정 탭 열기", "Open account settings")}
             <ChevronRight size={14} />
@@ -625,6 +608,7 @@ export function AccountPage() {
     getProfileDraftIdentityGeneration,
   );
   const [searchParams, setSearchParams] = useSearchParams();
+  const [showBgm, setShowBgm] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const urlCopied = copyState === "copied";
   const copyTimer = useRef<number | undefined>(undefined);
@@ -672,9 +656,32 @@ export function AccountPage() {
     tabRefs.current[next]?.focus();
   };
 
+  const lang = getActiveI18nLocale().startsWith("ko") ? "ko" : "en";
+
   return (
     <Container size="wide" className="account-workspace py-6 sm:py-10">
       <MySpaceModuleChrome />
+      <div className="mb-5">
+        <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("account-profile-atelier", lang)} testId="account-visual-hero">
+          <p className="m-0">{t("account.page.subtitle")}</p>
+          <p className="m-0">{t("account.profile.photoDesc")}</p>
+          <button
+            type="button"
+            data-testid="account-bgm-toggle"
+            aria-pressed={showBgm}
+            onClick={() => setShowBgm((open) => !open)}
+            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {showBgm ? <X size={14} aria-hidden /> : <Music2 size={14} aria-hidden />}
+            {showBgm ? bi("작업실 BGM 닫기", "Close atelier BGM") : bi(`${ACCOUNT_MORNING_BGM.titleKo} (${ACCOUNT_MORNING_BGM.durationLabel})`, `${ACCOUNT_MORNING_BGM.titleEn} (${ACCOUNT_MORNING_BGM.durationLabel})`)}
+          </button>
+          {showBgm ? (
+            <audio controls preload="none" src={ACCOUNT_MORNING_BGM.src} aria-label={bi(ACCOUNT_MORNING_BGM.titleKo, ACCOUNT_MORNING_BGM.titleEn)} className="w-full">
+              <track kind="captions" src={ACCOUNT_BGM_CAPTIONS} srcLang={lang} label={bi("연주곡 자막", "Music captions")} />
+            </audio>
+          ) : null}
+        </AtelierPageVisualHero>
+      </div>
       <header className="account-heading mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
         <div>
           <p className="eyebrow flex items-center gap-1.5 text-accent">
@@ -683,9 +690,6 @@ export function AccountPage() {
           <h1 className="mt-2 text-[clamp(1.6rem,7vw,1.875rem)] font-bold tracking-tight sm:text-4xl">
             {t("account.page.title")}
           </h1>
-          <p className="lede mt-2 max-w-xl text-pretty text-sm leading-relaxed text-fg-2">
-            {t("account.page.subtitle")}
-          </p>
         </div>
         <div className="account-header-actions flex flex-wrap items-center gap-2">
           <Link
@@ -756,9 +760,6 @@ export function AccountPage() {
           );
         })}
       </div>
-      <p className="account-tab-purpose mb-6 -mt-4 text-xs text-fg-3" aria-live="polite">
-        {bi(TAB_PURPOSE[tab].ko, TAB_PURPOSE[tab].en)}
-      </p>
 
       <section id="account-panel-posts" role="tabpanel" aria-labelledby="account-tab-posts" hidden={tab !== "posts"}>
         {tab === "posts" && <PostsTab userId={userId} />}

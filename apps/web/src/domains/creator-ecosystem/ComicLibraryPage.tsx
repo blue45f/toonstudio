@@ -4,6 +4,12 @@ import { useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 
+import {
+  GEMINI_CLARITY_QUICK_CARDS_8,
+  resolveAtelierClarityHeroLocale,
+} from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { TypographicCover } from "@/shared/components/typographic-cover";
 import { api, getApiErrorMessage } from "@/platform/api";
@@ -20,6 +26,7 @@ import type {
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 
 const SCOPE = "domains.creator-ecosystem.ComicLibraryPage";
+const LIBRARY_QUICK_CARD = GEMINI_CLARITY_QUICK_CARDS_8[2];
 
 type BookProvider = "kakao" | "openlibrary" | "googlebooks" | "openbd";
 type ShelfReadFilter = "all" | CollectionReadStatus;
@@ -192,6 +199,7 @@ function isbn13Of(value: string | undefined): string {
 
 export function ComicLibraryPage() {
   const bt = useBilingual(SCOPE);
+  const heroLang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
   const userId = useApp((state) => state.userId);
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
@@ -426,6 +434,34 @@ export function ComicLibraryPage() {
         "Save books to your shelf to track volumes, reading, lending, and ISBN-13 library holdings.",
       )}
     >
+      <AtelierPageVisualHero
+        {...resolveAtelierClarityHeroLocale("comic-edition-library", heroLang)}
+        testId="comic-library-visual-hero"
+        disclosureCount={2}
+      >
+        <p className="m-0 leading-6 text-fg-2 [word-break:keep-all]">
+          {bt(
+            "도서를 검색해 내 책장에 담으면 권차·소장·읽음 상태와 ISBN-13 도서관 소장 여부를 함께 관리하고 CSV로 보관할 수 있어요.",
+            "Search editions to save them to your shelf, track reading and lending status, look up ISBN-13 library holdings, and back up as CSV.",
+          )}
+        </p>
+        {LIBRARY_QUICK_CARD ? (
+          <figure className="m-0 grid gap-1.5">
+            <img
+              src={LIBRARY_QUICK_CARD.src}
+              alt=""
+              width={LIBRARY_QUICK_CARD.width}
+              height={LIBRARY_QUICK_CARD.height}
+              loading="lazy"
+              decoding="async"
+              className="aspect-[4/3] w-full max-w-xs rounded-xl border border-line object-cover"
+            />
+            <figcaption className="text-xs text-fg-3">
+              {bt(LIBRARY_QUICK_CARD.tagKo, LIBRARY_QUICK_CARD.tagEn)} · {bt(LIBRARY_QUICK_CARD.titleKo, LIBRARY_QUICK_CARD.titleEn)}
+            </figcaption>
+          </figure>
+        ) : null}
+      </AtelierPageVisualHero>
       {notice ? <p role="status" className="rounded-xl border border-good/30 bg-good/10 p-4 text-sm">{notice}</p> : null}
       {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-4 text-sm">{error}</p> : null}
 
@@ -498,7 +534,9 @@ export function ComicLibraryPage() {
                 </span>
               ) : null}
             </div>
-            <p className="mt-2 text-sm text-fg-2">{bt("소장·읽음·대여·판본 상태를 계정에 저장해요.", "Ownership, reading, lending, and edition status saved to your account.")}</p>
+            <PageExtra>
+              <p className="m-0 text-sm text-fg-2">{bt("소장·읽음·대여·판본 상태를 계정에 저장해요.", "Ownership, reading, lending, and edition status saved to your account.")}</p>
+            </PageExtra>
           </div>
           <div className="flex flex-wrap items-end gap-2">
             {items.length > 0 ? (
@@ -543,20 +581,22 @@ export function ComicLibraryPage() {
         </div>
 
         {items.length > 0 ? (
-          <SurfaceTelemetryAudioHud
-            testId="comic-library-telemetry-hud"
-            audioButtonTestId="comic-library-audio-btn"
-            locale={bt("ko", "en") === "en" ? "en" : "ko"}
-            className="mt-4"
-            title={bt("내 책장 열람·보유 분포", "Bookshelf reading & holding split")}
-            summaryBadge={bt(`${filteredShelfItems.length}/${shelfStats.totalCount}권 표시`, `${filteredShelfItems.length}/${shelfStats.totalCount} shown`)}
-            segments={[
-              { id: "read", label: bt("완독권", "Finished"), value: shelfStats.readCount, tone: "good" },
-              { id: "reading", label: bt("열람 중", "In progress"), value: shelfStats.readingCount, tone: "accent" },
-              { id: "unread", label: bt("대기권", "Queued"), value: shelfStats.unreadCount, tone: "muted" },
-              { id: "owned", label: bt("보유권", "Owned copies"), value: shelfStats.ownedCount, tone: "cool" },
-            ]}
-          />
+          <PageExtra>
+            <SurfaceTelemetryAudioHud
+              testId="comic-library-telemetry-hud"
+              audioButtonTestId="comic-library-audio-btn"
+              locale={heroLang}
+              className="mt-4"
+              title={bt("내 책장 열람·보유 분포", "Bookshelf reading & holding split")}
+              summaryBadge={bt(`${filteredShelfItems.length}/${shelfStats.totalCount}권 표시`, `${filteredShelfItems.length}/${shelfStats.totalCount} shown`)}
+              segments={[
+                { id: "read", label: bt("완독권", "Finished"), value: shelfStats.readCount, tone: "good" },
+                { id: "reading", label: bt("열람 중", "In progress"), value: shelfStats.readingCount, tone: "accent" },
+                { id: "unread", label: bt("대기권", "Queued"), value: shelfStats.unreadCount, tone: "muted" },
+                { id: "owned", label: bt("보유권", "Owned copies"), value: shelfStats.ownedCount, tone: "cool" },
+              ]}
+            />
+          </PageExtra>
         ) : null}
 
         {items.length > 0 ? (
