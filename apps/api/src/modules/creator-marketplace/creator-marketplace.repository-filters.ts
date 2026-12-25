@@ -1,4 +1,4 @@
-import { and, eq, lt, ne, not, or, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, ne, not, or, sql } from "drizzle-orm";
 import {
   expandMarketplaceSearchToken,
   parseMarketplaceSearchTokens,
@@ -31,6 +31,11 @@ export function newestCursorBoundary(createdAt: Date, id: string): SQL {
   )!;
 }
 
+const STANDARD_LICENSE_EQUIVALENTS = [
+  "toonstudio-standard",
+  "toonspectrum-standard",
+] as const;
+
 export function appendMarketplaceFacetFilters(
   filters: SQL[],
   input: Pick<
@@ -42,7 +47,16 @@ export function appendMarketplaceFacetFilters(
     filters.push(eq(creatorMarketplaceResources.kind, input.kind));
   }
   if (input.license) {
-    filters.push(eq(creatorMarketplaceResources.license, input.license));
+    if (
+      input.license === "toonstudio-standard"
+      || input.license === "toonspectrum-standard"
+    ) {
+      filters.push(
+        inArray(creatorMarketplaceResources.license, [...STANDARD_LICENSE_EQUIVALENTS]),
+      );
+    } else {
+      filters.push(eq(creatorMarketplaceResources.license, input.license));
+    }
   }
   if (input.containsAi !== undefined) {
     filters.push(

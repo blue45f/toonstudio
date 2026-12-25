@@ -545,7 +545,11 @@ fn handle_marketplace_credit_payment(
                 "market.purchase",
                 price_credits,
                 &idem_key,
-                json!({ "releaseId": release_id, "marketplaceRequestId": request_id }),
+                json!({
+                    "releaseId": release_id,
+                    "marketplaceRequestId": request_id,
+                    "krwAmount": decision.price_krw,
+                }),
                 now_ms,
             )?;
             if reservation.status == "captured" {
@@ -569,6 +573,10 @@ fn handle_marketplace_credit_payment(
                 || reservation.requested_amount != price_credits
                 || reservation.metadata["releaseId"] != release_id
                 || reservation.metadata["marketplaceRequestId"] != request_id
+                || reservation
+                    .metadata
+                    .get("krwAmount")
+                    .is_some_and(|v| v.as_u64() != Some(decision.price_krw))
             {
                 return Err(coded_error(
                     409,

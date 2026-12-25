@@ -99,7 +99,7 @@ fn parse_ai_filters(val: &Value) -> Result<CatalogListQuery, ApiError> {
     };
     let publisher = match obj.get("publisher") {
         None => None,
-        Some(Value::String(s)) if is_valid_uuid(s.trim()) => Some(s.trim().to_string()),
+        Some(Value::String(s)) if is_valid_uuid(s.trim()) => Some(s.trim().to_ascii_lowercase()),
         _ => return Err(ApiError::bad_request("publisher는 UUID여야 해요.")),
     };
     let contains_ai = match obj.get("containsAi") {
@@ -259,6 +259,49 @@ pub fn parse_ai_model_output(
     Ok(out)
 }
 
+fn sanitize_reason_fragment(raw: &str, max_chars: usize) -> String {
+    const FORBIDDEN_SCHEMES: [&[u8]; 5] = [b"https:", b"http:", b"javascript:", b"data:", b"www."];
+    let mut cleaned: String = raw
+        .chars()
+        .map(|c| {
+            if (c as u32) < 32
+                || (c as u32) == 127
+                || matches!(c, '<' | '>' | '[' | ']' | '`')
+            {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    loop {
+        let bytes = cleaned.as_bytes();
+        let mut found: Option<(usize, usize)> = None;
+        for pat in FORBIDDEN_SCHEMES {
+            if bytes.len() >= pat.len() {
+                if let Some(pos) = bytes
+                    .windows(pat.len())
+                    .position(|w| w.eq_ignore_ascii_case(pat))
+                {
+                    found = Some((pos, pos + pat.len()));
+                    break;
+                }
+            }
+        }
+        let Some((start, end)) = found else {
+            break;
+        };
+        cleaned.replace_range(start..end, " ");
+    }
+    let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    collapsed
+        .chars()
+        .take(max_chars)
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
 fn deterministic_rank_candidates(
     brief: &str,
     candidates: &[ResourceReleaseRecord],
@@ -280,31 +323,33 @@ fn deterministic_rank_candidates(
                 .tags
                 .iter()
                 .take(3)
-                .cloned()
+                .map(|t| sanitize_reason_fragment(t, 24))
+                .filter(|t| !t.is_empty())
                 .collect::<Vec<_>>()
                 .join(", ");
-            let clean_name: String = rec
-                .name
-                .chars()
-                .filter(|c| {
-                    (*c as u32) >= 32
-                        && (*c as u32) != 127
-                        && !matches!(c, '<' | '>' | '[' | ']' | '`')
-                })
-                .take(40)
-                .collect();
+            let clean_name = sanitize_reason_fragment(&rec.name, 40);
+            let display_name = if clean_name.is_empty() {
+                "공개 소재"
+            } else {
+                clean_name.as_str()
+            };
             let raw_reason = if !tag_hint.is_empty() && score > 0 {
                 format!(
-                    "{clean_name}({kind}) 소재의 {tag_hint} 태그가 요청한 제작 의도와 잘 맞아요.",
+                    "{display_name}({kind}) 소재의 {tag_hint} 태그가 요청한 제작 의도와 잘 맞아요.",
                     kind = rec.kind
                 )
             } else {
                 format!(
-                    "{clean_name}({kind}) 공개 소재를 현재 작업 조건의 후보로 추천해요.",
+                    "{display_name}({kind}) 공개 소재를 현재 작업 조건의 후보로 추천해요.",
                     kind = rec.kind
                 )
             };
-            let safe_reason: String = raw_reason.chars().take(AI_REASON_MAX_CHARS).collect();
+            let candidate_reason: String = raw_reason.chars().take(AI_REASON_MAX_CHARS).collect();
+            let safe_reason = if is_safe_ai_reason(&candidate_reason) {
+                candidate_reason
+            } else {
+                "현재 작업 조건과 잘 맞는 공개 마켓 소재로 추천해요.".to_string()
+            };
             json!({
                 "id": rec.id,
                 "reason": safe_reason,

@@ -10,7 +10,29 @@ export function buildStarterBrushSnapshot(patch: {
   readonly stabilizer: number;
   readonly pressureCurve?: number;
   readonly pressureMinSize: number;
+  readonly tip?: {
+    readonly shape?: string;
+    readonly softness?: number;
+  };
+  readonly roundness?: number;
+  readonly grain?:
+    | number
+    | {
+        readonly amount?: number;
+        readonly scale?: number;
+        readonly contrast?: number;
+        readonly seed?: number;
+      };
 }): Record<string, CreatorMarketplaceJsonValue> {
+  const grainAmount =
+    typeof patch.grain === "number" ? patch.grain : (patch.grain?.amount ?? 0);
+  const grainScale =
+    typeof patch.grain === "object" && patch.grain !== null ? (patch.grain.scale ?? 8) : 8;
+  const grainContrast =
+    typeof patch.grain === "object" && patch.grain !== null ? (patch.grain.contrast ?? 0.35) : 0.35;
+  const grainSeed =
+    typeof patch.grain === "object" && patch.grain !== null ? (patch.grain.seed ?? 1) : 1;
+
   return {
     sourcePresetId: patch.sourcePresetId,
     sourcePresetName: patch.sourcePresetName,
@@ -45,8 +67,8 @@ export function buildStarterBrushSnapshot(patch: {
         curve: 1,
       },
       tip: {
-        shape: "round",
-        softness: 0.35,
+        shape: patch.tip?.shape ?? "round",
+        softness: patch.tip?.softness ?? 0.35,
         alphaMapBase64: null,
         alphaMapSize: 128,
       },
@@ -60,10 +82,10 @@ export function buildStarterBrushSnapshot(patch: {
       },
       grain: {
         space: "canvas-fixed",
-        amount: 0,
-        scale: 8,
-        contrast: 0.35,
-        seed: 1,
+        amount: grainAmount,
+        scale: grainScale,
+        contrast: grainContrast,
+        seed: grainSeed,
       },
       tipLayers: [],
       width: {
@@ -104,7 +126,7 @@ export function buildStarterBrushSnapshot(patch: {
         ],
         jitter: null,
       },
-      roundness: { base: 1, min: 0.08, max: 1, mappings: [], jitter: null },
+      roundness: { base: patch.roundness ?? 1, min: 0.08, max: 1, mappings: [], jitter: null },
     },
     stampTuning: null,
     enginePrograms: null,
