@@ -137,15 +137,27 @@ export const MARKET_LICENSES: readonly MarketLicenseMeta[] = Object.freeze([
 
 const MARKET_LICENSE_BY_LICENSE = new Map(MARKET_LICENSES.map((meta) => [meta.license, meta]));
 
-// 표준 사용권은 toonspectrum-standard로 승격했지만 이전에 발행된 리소스가 toonstudio-standard를
-// 그대로 물고 있어, 계약 호환을 위해 조회 테이블에는 남기고 공개 안내에서만 접는다.
+// 표준 사용권은 toonstudio-standard로 단일 노출하고, 이전 toonspectrum-standard 리소스는
+// 계약·백엔드 동치 조회를 위해 조회 테이블에만 남기고 공개 필터·안내에서는 접는다.
 const MARKET_LICENSE_LEGACY_ALIASES: ReadonlySet<CreatorMarketplaceResourceLicense> = new Set([
-  "toonstudio-standard",
+  "toonspectrum-standard",
 ]);
 
 export const MARKET_LICENSE_GUIDE: readonly MarketLicenseMeta[] = Object.freeze(
   MARKET_LICENSES.filter((meta) => !MARKET_LICENSE_LEGACY_ALIASES.has(meta.license)),
 );
+
+export function isStandardMarketLicense(
+  license: CreatorMarketplaceResourceLicense | null | undefined,
+): boolean {
+  return license === "toonstudio-standard" || license === "toonspectrum-standard";
+}
+
+export function canonicalMarketLicense(
+  license: CreatorMarketplaceResourceLicense,
+): CreatorMarketplaceResourceLicense {
+  return license === "toonspectrum-standard" ? "toonstudio-standard" : license;
+}
 
 export function marketLicenseMeta(license: CreatorMarketplaceResourceLicense): MarketLicenseMeta {
   return MARKET_LICENSE_BY_LICENSE.get(license) ?? MARKET_LICENSES[0]!;

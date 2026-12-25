@@ -180,20 +180,21 @@ describe("마켓 권리 선택과 실제 목록", () => {
   });
 
   it.each([
-    ["무료·CC0", ["cc0-bg", "by-brush"]],
-    ["상업 허용", ["cc0-bg", "by-brush", "standard-bg", "legacy-brush"]],
-    ["No-AI", ["cc0-bg", "nc-brush", "legacy-brush"]],
-    ["팀 공유", ["cc0-bg", "by-brush"]],
-  ] as const)("%s 선택은 일치하는 소재만 표시하고 다시 고르면 전체로 되돌린다", async (label, ids) => {
+    ["무료·CC0", "free-cc0", ["cc0-bg", "by-brush"]],
+    ["상업 허용", "commercial", ["cc0-bg", "by-brush", "standard-bg", "legacy-brush"]],
+    ["No-AI", "no-ai", ["cc0-bg", "nc-brush", "legacy-brush"]],
+    ["팀 공유", "team-ready", ["cc0-bg", "by-brush"]],
+  ] as const)("%s 선택은 일치하는 소재만 표시하고 URL을 동기화하며 다시 고르면 전체로 되돌린다", async (label, paramValue, ids) => {
     renderMarket();
     await choose(label);
     expect(marks()).toEqual([`${label} 해제`]);
     expectItems(ids);
-    expect(screen.getByLabelText("필터 검증 주소").textContent).toBe("?section=buy");
+    expect(screen.getByLabelText("필터 검증 주소").textContent).toBe(`?section=buy&rights=${paramValue}`);
 
     await choose(label);
     expect(marks()).toEqual([]);
     expectItems(allIds);
+    expect(screen.getByLabelText("필터 검증 주소").textContent).toBe("?section=buy");
   });
 
   it.each([
@@ -326,19 +327,26 @@ describe("필터 주소와 저장 목표의 우선순위", () => {
     expectItems(["cc0-bg", "standard-bg"]);
   });
 
-  it("권리 주소가 그대로인 다른 쿼리·해시 변경은 수동 선택을 덮어쓰지 않는다", async () => {
+  it("수동 선택은 현재 히스토리 항목의 URL을 replace로 동기화하고 앞뒤 이동 시 각 항목의 필터를 복원한다", async () => {
     renderMarket([
       "/market?section=buy&rights=no-ai#start",
       "/market?section=buy&rights=no-ai&context=kept#materials",
     ]);
     await choose("상업 허용");
     await choose("브러시");
+    expect(screen.getByLabelText("필터 검증 주소").textContent)
+      .toBe("?section=buy&rights=commercial&preset=brush-2d#start");
+    expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
+    expectItems(["by-brush", "legacy-brush"]);
+
     fireEvent.click(screen.getByRole("button", { name: "다음 필터 주소" }));
     expect(screen.getByLabelText("필터 검증 주소").textContent)
       .toBe("?section=buy&rights=no-ai&context=kept#materials");
-    expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
-    expectItems(["by-brush", "legacy-brush"]);
+    expect(marks()).toEqual(["No-AI 해제"]);
+
     fireEvent.click(screen.getByRole("button", { name: "이전 필터 주소" }));
+    expect(screen.getByLabelText("필터 검증 주소").textContent)
+      .toBe("?section=buy&rights=commercial&preset=brush-2d#start");
     expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
     expectItems(["by-brush", "legacy-brush"]);
   });

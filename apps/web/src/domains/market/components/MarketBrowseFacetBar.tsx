@@ -20,9 +20,11 @@ import {
 } from "../hooks/use-market-search-history";
 import {
   ENGINE_LABELS,
+  isStandardMarketLicense,
   marketKindMeta,
   marketLicenseMeta,
 } from "../models/market-kind";
+import type { MarketResourceFamily } from "../models/market-resource-taxonomy";
 import {
   MARKET_MAX_EXCLUDE_TERMS,
   MARKET_MAX_EXCLUDE_TERM_LENGTH,
@@ -43,6 +45,7 @@ import Link from "@/shared/navigation/router-link";
 
 interface MarketBrowseFacetBarProps {
   readonly query: MarketBrowseQueryValues;
+  readonly selectedFamily?: MarketResourceFamily | null;
   readonly hasActiveFilters: boolean;
   readonly displaySort: MarketDisplaySortMode;
   readonly acquiredCount?: number;
@@ -93,13 +96,6 @@ const USAGE_SCOPE_PRESETS: readonly {
     labelEn: "Attribution Commercial OK (CC BY)",
   },
   {
-    id: "solo-standard",
-    license: "toonspectrum-standard",
-    commercial: "true",
-    labelKo: "표준 스튜디오 작품 사용권",
-    labelEn: "Standard Studio Work License",
-  },
-  {
     id: "toonstudio-standard",
     license: "toonstudio-standard",
     commercial: "true",
@@ -138,6 +134,7 @@ function facetPillClass(active: boolean): string {
  */
 export function MarketBrowseFacetBar({
   query,
+  selectedFamily = null,
   hasActiveFilters,
   displaySort,
   acquiredCount = 0,
@@ -176,6 +173,8 @@ export function MarketBrowseFacetBar({
     if (query.kind) {
       const kindMeta = marketKindMeta(query.kind);
       parts.push(t(kindMeta.label, kindMeta.english));
+    } else if (selectedFamily) {
+      parts.push(t(selectedFamily.label, selectedFamily.labelEn));
     }
     if (query.containsAi === false) parts.push("No-AI");
     if (query.commercial === true) parts.push(t("상업허용", "Commercial"));
@@ -187,7 +186,11 @@ export function MarketBrowseFacetBar({
       parts.push(`-${query.excludeTerms.join(",")}`);
     }
     const label = parts.length > 0 ? parts.join(" · ") : t("사용자 맞춤 필터", "Custom filter");
-    saveFilterPreset(label, query);
+    const presetQuery =
+      selectedFamily && !query.kind
+        ? ({ ...query, family: selectedFamily.id } as MarketBrowseQueryValues)
+        : query;
+    saveFilterPreset(label, presetQuery);
   };
 
   return (
@@ -334,8 +337,11 @@ export function MarketBrowseFacetBar({
           {t("사용 인원·권리 범위:", "Team & license scope:")}
         </span>
         {USAGE_SCOPE_PRESETS.map((preset) => {
-          const active =
-            query.license === preset.license && query.commercial === true;
+          const licenseMatches =
+            preset.license === "toonstudio-standard"
+              ? isStandardMarketLicense(query.license)
+              : query.license === preset.license;
+          const active = licenseMatches && query.commercial === true;
           return (
             <button
               key={preset.id}
@@ -486,11 +492,14 @@ export function MarketBrowseFacetBar({
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      onApplyPresetSearch(
-                        buildMarketQuerySearchParams(preset.query).toString(),
-                      )
-                    }
+                    onClick={() => {
+                      const params = buildMarketQuerySearchParams(preset.query);
+                      const savedFamily = (preset.query as { readonly family?: unknown }).family;
+                      if (typeof savedFamily === "string" && savedFamily && !params.has("kind")) {
+                        params.set("family", savedFamily);
+                      }
+                      onApplyPresetSearch(params.toString());
+                    }}
                     className="min-h-11 px-2.5 py-1 font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     {preset.name}

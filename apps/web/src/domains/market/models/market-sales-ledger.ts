@@ -153,6 +153,17 @@ export function getSalesBySeller(sellerId: string): MarketSaleRecord[] {
   return getMarketSaleRecords().filter((record) => record.sellerId === sellerId);
 }
 
+/** 판매 원장에 해당 구매자의 완료된 구매(직접·공동구매 확정) 기록이 있는지 확인한다. */
+export function hasBuyerPurchasedListing(
+  listingId: string,
+  buyerId: string,
+  records: readonly MarketSaleRecord[] = getMarketSaleRecords(),
+): boolean {
+  return records.some(
+    (sale) => sale.listingId === listingId && sale.buyerId === buyerId,
+  );
+}
+
 export interface SellerSalesSummary {
   readonly saleCount: number;
   readonly grossPoints: number;
@@ -198,7 +209,10 @@ export function purchaseSellerListing(input: {
   if (listing.sellerId === buyerId) {
     return { ok: false, reason: "own-listing" };
   }
-  if (ownedResourceIds(readCurrentOwnerAssetPointEvents()).has(listing.id)) {
+  if (
+    ownedResourceIds(readCurrentOwnerAssetPointEvents()).has(listing.id)
+    || hasBuyerPurchasedListing(listing.id, buyerId)
+  ) {
     return { ok: false, reason: "already-owned" };
   }
   const spend = useAssetPointsStore.getState().spendForResource({

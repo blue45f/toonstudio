@@ -16,6 +16,9 @@ import { MarketFitLabPage } from "./MarketFitLabPage";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
+vi.mock("../hooks/use-commerce-config", () => ({
+  useCommerceConfig: () => ({ config: null, isPaidMode: false, loading: false, failed: false }),
+}));
 vi.mock("../hooks/use-market-production-profile", () => ({
   useMarketProductionProfile: vi.fn(),
 }));
@@ -36,7 +39,20 @@ vi.mock("../components/MarketNavHeader", () => ({
   MarketNavHeader: () => <nav>마켓 내비게이션</nav>,
 }));
 vi.mock("../components/MarketProductionProfileEditor", () => ({
-  MarketProductionProfileEditor: () => <section>제작 조건 편집기</section>,
+  MarketProductionProfileEditor: ({
+    profile,
+    onChange,
+  }: {
+    profile: { engine: string };
+    onChange: (patch: Record<string, unknown>) => void;
+  }) => (
+    <section data-testid="profile-editor-mock" data-engine={profile.engine}>
+      제작 조건 편집기
+      <button type="button" onClick={() => onChange({ engine: "webgl2" })}>
+        엔진 수동 변경
+      </button>
+    </section>
+  ),
 }));
 vi.mock("../components/MarketResourceCard", () => ({
   MarketResourceCard: ({
@@ -351,10 +367,43 @@ describe("MarketFitLabPage", () => {
     const applyHref = screen.getByTestId("fit-scene-apply-studio-cta").getAttribute("href") ?? "";
     expect(applyHref).toContain("project=proj-fit-9");
     expect(applyHref).toContain(`installMarketResource=${ready.id}`);
+    expect(applyHref).toContain(encodeURIComponent(`/market/fit?slug=${ready.id}`));
     expect(screen.getByTestId("fit-scene-open-shelf-link").getAttribute("href")).toBe(
       `/studio/assets?project=proj-fit-9&view=library&resource=${ready.id}`,
     );
     expect(screen.getByTestId("fit-scene-save-library-cta").tagName).toBe("BUTTON");
+  });
+
+  it("passes effectiveProfile to MarketProductionProfileEditor and clears rigPreset on manual edit", () => {
+    const updateProfile = vi.fn();
+    useProfile.mockReturnValue({
+      profile: DEFAULT_MARKET_PRODUCTION_PROFILE,
+      hydrated: true,
+      persistenceAvailable: true,
+      updateProfile,
+      replaceProfile: vi.fn(),
+      resetProfile: vi.fn(),
+    });
+    useResources.mockReturnValue({
+      items: [record("Ready", "123e4567-e89b-42d3-a456-426614174001", "1.0.0", "2026-08-01T01:00:00.000Z")],
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: null,
+      hasMore: false,
+      stale: false,
+      staleSavedAt: null,
+      loadMore: vi.fn(),
+      reload: vi.fn(),
+    });
+
+    render(<MemoryRouter initialEntries={["/market/fit"]}><MarketFitLabPage /></MemoryRouter>);
+    fireEvent.click(screen.getByTestId("market-fit-rea-preset-ipad-m2-webgpu"));
+    expect(screen.getByTestId("profile-editor-mock").getAttribute("data-engine")).toBe("webgpu");
+
+    fireEvent.click(screen.getByRole("button", { name: "엔진 수동 변경" }));
+    expect(updateProfile).toHaveBeenCalledWith({ engine: "webgl2" });
+    expect(screen.getByTestId("market-fit-rea-preset-ipad-m2-webgpu").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("resolves non-UUID starter catalog ?slug= without firing an invalid detail lookup", () => {

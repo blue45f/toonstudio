@@ -33,6 +33,10 @@ import {
   resolveListingStateKey,
   type OwnedListingStateFilter,
 } from "../models/market-owned-releases-csv";
+import {
+  removeAuthoritativeCachedMarketResource,
+  removeCachedMarketResource,
+} from "../models/market-resource-cache";
 
 import { StatePicture } from "@/domains/auth/public/StatePicture";
 import {
@@ -70,7 +74,13 @@ import {
 } from "@/platform/creator-marketplace-client";
 
 const PAGE_SIZE = 20;
+const HISTORY_PAGE_SIZE = 10;
 type LoadState = "idle" | "loading" | "ready" | "error";
+interface OwnedHistoryPageState {
+  readonly items: readonly CreatorMarketplaceOwnedRelease[];
+  readonly nextCursor: number | null;
+  readonly hasMore: boolean;
+}
 export type { OwnedListingStateFilter } from "../models/market-owned-releases-csv";
 export type OwnedKindFilter = "all" | CreatorMarketplaceResourceKind;
 
@@ -140,14 +150,17 @@ export function MarketOwnedResourcesPage() {
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
   const [openHistoryPkg, setOpenHistoryPkg] = useState<string | null>(null);
-  const [historyByPkg, setHistoryByPkg] = useState<Readonly<Record<string, readonly CreatorMarketplaceOwnedRelease[]>>>({});
+  const [historyByPkg, setHistoryByPkg] = useState<Readonly<Record<string, OwnedHistoryPageState>>>({});
   const [historyLoadingPkg, setHistoryLoadingPkg] = useState<string | null>(null);
+  const [historyLoadingMorePkg, setHistoryLoadingMorePkg] = useState<string | null>(null);
   const validStorefrontId = userId && CreatorMarketplaceResourcePublisherQuerySchema.safeParse(userId).success
     ? userId.toLowerCase()
     : null;
   const generationRef = useRef(0);
+  const historyGenerationRef = useRef(0);
   const firstPageControllerRef = useRef<AbortController | null>(null);
   const loadMoreControllerRef = useRef<AbortController | null>(null);
+  const historyControllerRef = useRef<AbortController | null>(null);
 
   const syncFilterParams = useCallback(
     (patch: { state?: OwnedListingStateFilter; kind?: OwnedKindFilter; q?: string }) => {
@@ -166,6 +179,14 @@ export function MarketOwnedResourcesPage() {
     [kindFilter, searchParams, searchQuery, setSearchParams, stateFilter],
   );
 
+  const abortHistory = useCallback(() => {
+    historyGenerationRef.current += 1;
+    historyControllerRef.current?.abort();
+    historyControllerRef.current = null;
+    setHistoryLoadingPkg(null);
+    setHistoryLoadingMorePkg(null);
+  }, []);
+
   const invalidateRequests = useCallback(() => {
     generationRef.current += 1;
     firstPageControllerRef.current?.abort();
@@ -173,7 +194,8 @@ export function MarketOwnedResourcesPage() {
     firstPageControllerRef.current = null;
     loadMoreControllerRef.current = null;
     setLoadingMore(false);
-  }, []);
+    abortHistory();
+  }, [abortHistory]);
 
   const loadFirstPage = useCallback(async (confirmation: string | null = null) => {
     invalidateRequests();
@@ -239,6 +261,26 @@ export function MarketOwnedResourcesPage() {
     });
   }, [kindFilter, searchQuery, stateFilter, visibleItems]);
 
+  useEffect(() => {
+    const allowed = new Set(
+      filteredItems
+        .filter((item) => item.packageModeration.state !== "hidden")
+        .map((item) => item.resource.id),
+    );
+    setSelectedIds((current) => {
+      const next = current.filter((id) => allowed.has(id));
+      return next.length === current.length ? current : next;
+    });
+    setConfirmBulkUnlist(false);
+  }, [filteredItems, kindFilter, searchQuery, stateFilter]);
+
+  const quickPreviewItem = quickPreviewRecord
+    ? visibleItems.find((entry) => entry.resource.id === quickPreviewRecord.id) ?? null
+    : null;
+  const quickPreviewAllowPublic = quickPreviewItem
+    ? quickPreviewItem.packageModeration.state !== "hidden" && quickPreviewItem.delistedAt === null
+    : false;
+
   const visibleLoadState: LoadState = !userId ? "idle" : loadedUserId === userId ? loadState : "loading";
 
   async function loadMore(): Promise<void> {
@@ -285,6 +327,8 @@ export function MarketOwnedResourcesPage() {
     try {
       if (relisting) await relistCreatorMarketplaceResource(record.id);
       else await deleteCreatorMarketplaceResource(record.id);
+      removeAuthoritativeCachedMarketResource(record.id);
+      removeCachedMarketResource(record.id);
       if (generationRef.current !== generation) return;
       await loadFirstPage(relisting
         ? t(`“${record.name}” 소재를 공개 목록에 다시 올렸어요.`, `“${record.name}” is listed publicly again.`)
@@ -321,10 +365,9 @@ export function MarketOwnedResourcesPage() {
   }
 
   function exportOwnedCsv(): void {
-    const source = filteredItems.length > 0 ? filteredItems : visibleItems;
-    if (source.length === 0) return;
+    if (filteredItems.length === 0) return;
     const nowIso = new Date().toISOString();
-    const csv = buildOwnedReleasesCsv(source);
+    const csv = buildOwnedReleasesCsv(filteredItems);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -336,22 +379,52 @@ export function MarketOwnedResourcesPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function toggleHistory(packageId: string): Promise<void> {
-    if (openHistoryPkg === packageId) {
-      setOpenHistoryPkg(null);
-      return;
-    }
-    setOpenHistoryPkg(packageId);
-    if (historyByPkg[packageId]) return;
-    setHistoryLoadingPkg(packageId);
+  async function fetchHistoryPage(packageId: string, cursorValue?: number): Promise<void> {
+    abortHistory();
+    const pageGeneration = generationRef.current;
+    const historyGeneration = historyGenerationRef.current;
+    const controller = new AbortController();
+    historyControllerRef.current = controller;
+    if (cursorValue === undefined) setHistoryLoadingPkg(packageId);
+    else setHistoryLoadingMorePkg(packageId);
     try {
-      const res = await listCreatorMarketplaceOwnedHistory({ packageId, limit: 10 });
-      setHistoryByPkg((prev) => ({ ...prev, [packageId]: res.items }));
+      const res = await listCreatorMarketplaceOwnedHistory(
+        cursorValue === undefined ? { packageId, limit: HISTORY_PAGE_SIZE } : { packageId, limit: HISTORY_PAGE_SIZE, cursor: cursorValue },
+        controller.signal,
+      );
+      if (controller.signal.aborted || generationRef.current !== pageGeneration || historyGenerationRef.current !== historyGeneration) return;
+      const nextCursor = res.nextCursor ?? null;
+      const more = Boolean(res.hasMore && nextCursor !== null);
+      setHistoryByPkg((prev) => {
+        const prevItems = cursorValue === undefined ? [] : (prev[packageId]?.items ?? []);
+        const known = new Set(prevItems.map((entry) => entry.resource.id));
+        return { ...prev, [packageId]: { items: [...prevItems, ...res.items.filter((e) => !known.has(e.resource.id))], nextCursor, hasMore: more } };
+      });
     } catch (caught) {
-      setError(marketAuthorityErrorMessage(caught, t("릴리스 이력을 불러오지 못했어요.", "Could not load release history.")));
+      if (controller.signal.aborted || generationRef.current !== pageGeneration || historyGenerationRef.current !== historyGeneration) return;
+      setError(marketAuthorityErrorMessage(caught, cursorValue === undefined
+        ? t("릴리스 이력을 불러오지 못했어요.", "Could not load release history.")
+        : t("이전 버전 이력을 불러오지 못했어요.", "Could not load older release history.")));
     } finally {
-      setHistoryLoadingPkg((curr) => (curr === packageId ? null : curr));
+      if (historyControllerRef.current === controller) historyControllerRef.current = null;
+      if (historyGenerationRef.current === historyGeneration) {
+        if (cursorValue === undefined) setHistoryLoadingPkg((curr) => (curr === packageId ? null : curr));
+        else setHistoryLoadingMorePkg((curr) => (curr === packageId ? null : curr));
+      }
     }
+  }
+
+  async function toggleHistory(packageId: string): Promise<void> {
+    if (openHistoryPkg === packageId) { abortHistory(); setOpenHistoryPkg(null); return; }
+    setOpenHistoryPkg(packageId);
+    if (historyByPkg[packageId]) { abortHistory(); return; }
+    await fetchHistoryPage(packageId);
+  }
+
+  async function loadMoreHistory(packageId: string): Promise<void> {
+    const existing = historyByPkg[packageId];
+    if (!existing?.hasMore || existing.nextCursor === null || historyLoadingMorePkg) return;
+    await fetchHistoryPage(packageId, existing.nextCursor);
   }
 
   async function runBulk(action: OwnedBulkAction): Promise<void> {
@@ -366,6 +439,8 @@ export function MarketOwnedResourcesPage() {
     const result = await runBulkSequential(plan.targets, async (item) => {
       if (action === "relist") await relistCreatorMarketplaceResource(item.resource.id);
       else await deleteCreatorMarketplaceResource(item.resource.id);
+      removeAuthoritativeCachedMarketResource(item.resource.id);
+      removeCachedMarketResource(item.resource.id);
     });
     if (generationRef.current !== generation) return;
     setBulkPending(null);
@@ -407,7 +482,7 @@ export function MarketOwnedResourcesPage() {
         more={[
           ...(ready && !userId ? [{ label: t("새로 게시", "Publish new"), icon: Plus, to: "/market/publish?section=publish" }] : []),
           ...(userId ? [{ label: t("새로고침", "Refresh"), icon: RefreshCw, onSelect: () => void loadFirstPage(), disabled: visibleLoadState === "loading" || loadingMore }] : []),
-          ...(visibleItems.length > 0 ? [{ id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: exportOwnedCsv }] : []),
+          ...(visibleItems.length > 0 ? [{ id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: exportOwnedCsv, disabled: filteredItems.length === 0 }] : []),
           ...(validStorefrontId ? [{ label: t("내 스토어", "My storefront"), icon: Store, to: `/market/creator/${encodeURIComponent(validStorefrontId)}` }] : []),
           ...marketSellerMoreItems(t, "packages"),
         ]}
@@ -645,11 +720,14 @@ export function MarketOwnedResourcesPage() {
                   bulkPending={bulkPending}
                   historyOpen={openHistoryPkg === item.resource.packageId}
                   historyLoading={historyLoadingPkg === item.resource.packageId}
-                  historyItems={historyByPkg[item.resource.packageId] ?? []}
+                  historyItems={historyByPkg[item.resource.packageId]?.items ?? []}
+                  historyHasMore={historyByPkg[item.resource.packageId]?.hasMore ?? false}
+                  historyLoadingMore={historyLoadingMorePkg === item.resource.packageId}
                   onToggleSelected={toggleSelected}
                   onOpenPreview={setQuickPreviewRecord}
                   onOpenReleaseModal={setReleaseTarget}
                   onToggleHistory={(packageId) => void toggleHistory(packageId)}
+                  onLoadMoreHistory={(packageId) => void loadMoreHistory(packageId)}
                   onToggleListing={(target) => void toggleListing(target)}
                 />
               ))}
@@ -693,6 +771,7 @@ export function MarketOwnedResourcesPage() {
               items={filteredItems.map((entry) => entry.resource)}
               onPreview={setQuickPreviewRecord}
               returnTo="/market/manage"
+              allowPublicActions={quickPreviewAllowPublic}
             />
           ) : null}
         </>

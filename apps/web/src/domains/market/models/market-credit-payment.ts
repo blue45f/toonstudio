@@ -1,7 +1,55 @@
 import { nativePurchaseUnavailableMessage } from "./market-quote";
 
 import * as membershipWalletClient from "@/platform/membership-wallet-client";
-import type { MarketplaceCreditPaymentResult } from "@/platform/membership-wallet-client";
+import type {
+  MarketplaceCreditPaymentResult,
+  MembershipOverview,
+} from "@/platform/membership-wallet-client";
+
+export const DEFAULT_KRW_PER_STUDIO_CREDIT = 10;
+
+export type MembershipWalletSyncListener = (overview?: MembershipOverview) => void;
+
+const walletSyncListeners = new Set<MembershipWalletSyncListener>();
+
+export function subscribeMembershipWalletSync(
+  listener: MembershipWalletSyncListener,
+): () => void {
+  walletSyncListeners.add(listener);
+  return () => {
+    walletSyncListeners.delete(listener);
+  };
+}
+
+function notifyMembershipWalletSync(
+  listeners: ReadonlySet<MembershipWalletSyncListener>,
+  overview?: MembershipOverview,
+): void {
+  for (const listener of listeners) {
+    if (!walletSyncListeners.has(listener)) continue;
+    try {
+      listener(overview);
+    } catch {
+      // 구독자 알림 오류가 결제 후처리를 막지 않는다.
+    }
+  }
+}
+
+/**
+ * 원화 가격을 서버 정본 스튜디오 크레딧(10원 = 1 C, 올림)으로 환산한다.
+ * Rust `credits_for_krw` 규칙과 동일하게 0원 이하는 0을 돌려준다.
+ */
+export function creditPriceForKrw(
+  krwAmount: number,
+  krwPerCredit: number = DEFAULT_KRW_PER_STUDIO_CREDIT,
+): number {
+  if (!Number.isFinite(krwAmount) || krwAmount <= 0) return 0;
+  const safeRate =
+    Number.isFinite(krwPerCredit) && krwPerCredit > 0
+      ? krwPerCredit
+      : DEFAULT_KRW_PER_STUDIO_CREDIT;
+  return Math.ceil(krwAmount / safeRate);
+}
 
 export type MarketplaceCreditPaymentAttempt =
   | {
@@ -23,7 +71,7 @@ export type MarketplaceCreditPaymentAttempt =
 function readErrorCode(error: unknown): string | null {
   if (!error || typeof error !== "object") return null;
   if ("code" in error && typeof (error as { code?: unknown }).code === "string") {
-    const code = (error as { code: string }).code.trim();
+    const code = (error as { code: string }).code.trim().toLowerCase();
     return code || null;
   }
   if (
@@ -33,7 +81,7 @@ function readErrorCode(error: unknown): string | null {
     && "code" in error.data
     && typeof (error.data as { code?: unknown }).code === "string"
   ) {
-    const code = (error.data as { code: string }).code.trim();
+    const code = (error.data as { code: string }).code.trim().toLowerCase();
     return code || null;
   }
   return null;
@@ -121,17 +169,25 @@ export function formatMarketplaceCreditPaymentError(error: unknown): string {
   return "크레딧 결제를 처리하지 못했어요. 네트워크와 지갑 잔액을 확인한 뒤 다시 시도해 주세요.";
 }
 
-function syncMembershipWalletOverview(): void {
+export function syncMembershipWalletOverview(): void {
+  const snapshot = new Set(walletSyncListeners);
   if (
     !Object.prototype.hasOwnProperty.call(membershipWalletClient, "getMembershipOverview")
     || typeof membershipWalletClient.getMembershipOverview !== "function"
   ) {
+    notifyMembershipWalletSync(snapshot);
     return;
   }
   try {
-    void Promise.resolve(membershipWalletClient.getMembershipOverview()).catch(() => {});
+    void Promise.resolve(membershipWalletClient.getMembershipOverview())
+      .then((overview) => {
+        notifyMembershipWalletSync(snapshot, overview);
+      })
+      .catch(() => {
+        notifyMembershipWalletSync(snapshot);
+      });
   } catch {
-    // 지갑 요약 재조회는 비치명적 후처리다.
+    notifyMembershipWalletSync(snapshot);
   }
 }
 

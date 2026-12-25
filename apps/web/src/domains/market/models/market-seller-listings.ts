@@ -42,6 +42,38 @@ export const MAX_SELLER_DESCRIPTION_LENGTH = 500;
 export const SELLER_LISTINGS_STORAGE_KEY = "toonspectrum:market:seller-listings:v1";
 export const MARKET_SELLER_LISTINGS_EVENT = "toonspectrum:market:seller-listings-updated";
 
+export interface SellerListingsDeactivatedEvent {
+  readonly sellerId: string;
+  readonly listingIds: readonly string[];
+  readonly now: Date;
+}
+
+type SellerListingsDeactivatedListener = (event: SellerListingsDeactivatedEvent) => void;
+const listingDeactivatedListeners = new Set<SellerListingsDeactivatedListener>();
+
+/**
+ * 리스팅 중단·삭제 시 연동된 진행 중 공동구매 등을 순환 import 없이 정리하기 위한 구독 훅.
+ */
+export function onSellerListingsDeactivated(
+  listener: SellerListingsDeactivatedListener,
+): () => void {
+  listingDeactivatedListeners.add(listener);
+  return () => {
+    listingDeactivatedListeners.delete(listener);
+  };
+}
+
+function notifySellerListingsDeactivated(event: SellerListingsDeactivatedEvent): void {
+  if (event.listingIds.length === 0) return;
+  for (const listener of listingDeactivatedListeners) {
+    try {
+      listener(event);
+    } catch {
+      // 후처리 오류가 리스팅 상태 저장을 되돌리지 않는다.
+    }
+  }
+}
+
 export type SellerListingValidationReason =
   | "title-required"
   | "title-too-long"
@@ -194,6 +226,13 @@ export function updateSellerListingStatus(
   const next = [...listings];
   next[index] = updated;
   saveSellerListings(next);
+  if (status === "suspended") {
+    notifySellerListingsDeactivated({
+      sellerId: updated.sellerId,
+      listingIds: [updated.id],
+      now,
+    });
+  }
   return updated;
 }
 
@@ -244,25 +283,49 @@ export function updateSellerListingsStatus(
   const idSet = new Set(ids);
   if (idSet.size === 0) return 0;
   const timestamp = now.toISOString();
-  let updated = 0;
+  const updatedIds: string[] = [];
   const next = getSellerListings().map((listing) => {
     if (listing.sellerId !== sellerId || !idSet.has(listing.id)) return listing;
-    updated += 1;
+    updatedIds.push(listing.id);
     return { ...listing, status, updatedAt: timestamp };
   });
-  if (updated > 0) saveSellerListings(next);
-  return updated;
+  if (updatedIds.length > 0) {
+    saveSellerListings(next);
+    if (status === "suspended") {
+      notifySellerListingsDeactivated({
+        sellerId,
+        listingIds: updatedIds,
+        now,
+      });
+    }
+  }
+  return updatedIds.length;
 }
 
-/** 선택한 내 리스팅을 한 번에 삭제한다. 삭제된 건수를 돌려준다. */
-export function removeSellerListings(sellerId: string, ids: readonly string[]): number {
+/** 선택한 내 리스팅을 한 번에 삭제한다. 연결된 진행 중 공동구매도 함께 취소·환불 처리한다. */
+export function removeSellerListings(
+  sellerId: string,
+  ids: readonly string[],
+  now: Date = new Date(),
+): number {
   const idSet = new Set(ids);
   if (idSet.size === 0) return 0;
   const listings = getSellerListings();
-  const next = listings.filter(
-    (listing) => !(listing.sellerId === sellerId && idSet.has(listing.id)),
-  );
-  const removed = listings.length - next.length;
-  if (removed > 0) saveSellerListings(next);
-  return removed;
+  const removedIds: string[] = [];
+  const next = listings.filter((listing) => {
+    if (listing.sellerId === sellerId && idSet.has(listing.id)) {
+      removedIds.push(listing.id);
+      return false;
+    }
+    return true;
+  });
+  if (removedIds.length > 0) {
+    saveSellerListings(next);
+    notifySellerListingsDeactivated({
+      sellerId,
+      listingIds: removedIds,
+      now,
+    });
+  }
+  return removedIds.length;
 }

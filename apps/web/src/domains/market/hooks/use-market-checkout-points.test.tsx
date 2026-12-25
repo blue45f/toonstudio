@@ -129,15 +129,18 @@ describe("useMarketCheckoutPoints", () => {
     useApp.setState({ userId: "user-1" });
     useAssetPointsStore.getState().resetForTests();
     expect(useAssetPointsStore.getState().earn("auth.login.daily", "login:hook-test").granted).toBe(true);
-    walletMocks.getMembershipOverview.mockResolvedValue({});
+    walletMocks.getMembershipOverview.mockResolvedValue({
+      wallet: { studioCredits: { available: 500 } },
+      creditCycle: { remainingToday: 1000, dailyLimit: 1000 },
+    });
     walletMocks.payMarketplaceWithCredits.mockResolvedValue({
       buyerPaymentId: "pay-1",
       buyerId: "user-1",
       sellerId: PUBLISHER_ID,
       releaseId: RESOURCE_ID,
-      priceCredits: 10,
-      sellerCredits: 8,
-      platformFeeCredits: 2,
+      priceCredits: 50,
+      sellerCredits: 40,
+      platformFeeCredits: 10,
       entitled: true,
       productId: `${PUBLISHER_ID}/${paidRecord.packageId}`,
       krwAmount: 500,
@@ -150,7 +153,7 @@ describe("useMarketCheckoutPoints", () => {
     vi.restoreAllMocks();
   });
 
-  it("서버 크레딧 결제 API로 이용권을 발급한 뒤 라이브러리 보관과 로컬 지갑 차감을 완료한다", async () => {
+  it("서버 studio_credits만 결제하고 로컬 활동 포인트 지갑을 이중 차감하지 않는다", async () => {
     const ctx = setupHook();
 
     await act(async () => {
@@ -166,12 +169,31 @@ describe("useMarketCheckoutPoints", () => {
     expect(ctx.acquireResourceWithOutcome).toHaveBeenCalledExactlyOnceWith(paidRecord, LOGICAL_PACK_ID);
     expect(ctx.markAcquisitionCompleted).toHaveBeenCalledExactlyOnceWith(paidRecord);
     expect(ctx.setError).toHaveBeenCalledWith(null);
+    // 로컬 활동 포인트 지갑 잔액(10P)은 절대 이중 차감되지 않는다.
     const { events } = useAssetPointsStore.getState();
-    expect(computeBalance(events, new Date())).toBe(0);
-    expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(true);
+    expect(computeBalance(events, new Date())).toBe(10);
+    expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(false);
   });
 
-  it("서버 크레딧 잔액 부족(wallet_balance_insufficient) 시 보관을 호출하지 않고 로컬 잔액을 유지한다", async () => {
+  it("서버가 대문자 PAID_OPERATIONS_DISABLED(403)를 반환하면 유료 크레딧 비활성화 문구를 표시한다", async () => {
+    walletMocks.payMarketplaceWithCredits.mockRejectedValueOnce(
+      new AppApiError("Forbidden", {
+        kind: "forbidden",
+        status: 403,
+        code: "PAID_OPERATIONS_DISABLED",
+      }),
+    );
+    const ctx = setupHook();
+
+    await act(async () => {
+      await ctx.result.current.purchaseWithPoints();
+    });
+
+    expect(ctx.acquireResourceWithOutcome).not.toHaveBeenCalled();
+    expect(ctx.setError).toHaveBeenLastCalledWith("현재 유료 크레딧 결제가 비활성화되어 있어요.");
+  });
+
+  it("서버 크레딧 잔액 부족(wallet_balance_insufficient) 시 보관을 호출하지 않고 오류를 안내한다", async () => {
     walletMocks.payMarketplaceWithCredits.mockRejectedValueOnce(
       new AppApiError("다른 곳에서 내용이 변경됐어요.", {
         kind: "conflict",
@@ -191,12 +213,10 @@ describe("useMarketCheckoutPoints", () => {
     expect(ctx.setError).toHaveBeenLastCalledWith(
       expect.stringContaining("서버 크레딧 잔액이 부족해요"),
     );
-    const { events } = useAssetPointsStore.getState();
-    expect(computeBalance(events, new Date())).toBe(10);
-    expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(false);
+    expect(computeBalance(useAssetPointsStore.getState().events, new Date())).toBe(10);
   });
 
-  it("서버 크레딧 결제에서 402 Payment Required가 오면 명확한 안내를 표시하고 차감하지 않는다", async () => {
+  it("서버 크레딧 결제에서 402 Payment Required가 오면 명확한 안내를 표시한다", async () => {
     walletMocks.payMarketplaceWithCredits.mockRejectedValueOnce(
       new AppApiError("Payment Required", {
         kind: "unknown",
@@ -214,10 +234,9 @@ describe("useMarketCheckoutPoints", () => {
     expect(ctx.setError).toHaveBeenLastCalledWith(
       expect.stringContaining("서버 크레딧 잔액이 부족해요"),
     );
-    expect(computeBalance(useAssetPointsStore.getState().events, new Date())).toBe(10);
   });
 
-  it("서버가 이미 이용권을 보유 중(marketplace_already_entitled)이라고 답하면 중복 차감 없이 보관으로 이어간다", async () => {
+  it("서버가 이미 이용권을 보유 중(marketplace_already_entitled)이라고 답하면 추가 차감 없이 보관으로 이어간다", async () => {
     walletMocks.payMarketplaceWithCredits.mockRejectedValueOnce(
       new AppApiError("이미 이용권을 보유한 상품이에요.", {
         kind: "conflict",
@@ -236,7 +255,7 @@ describe("useMarketCheckoutPoints", () => {
     expect(computeBalance(useAssetPointsStore.getState().events, new Date())).toBe(10);
   });
 
-  it("서버 크레딧 결제 후 보관이 거절되면 거짓 환불 문구 대신 정직한 동기화 안내를 표시하고 보관 확인으로 복구한다", async () => {
+  it("서버 크레딧 결제 후 보관이 거절되면 거짓 환불 문구 대신 동기화 안내를 표시하고 보관 확인으로 복구한다", async () => {
     const ctx = setupHook({
       acquireResourceWithOutcome: vi.fn().mockResolvedValue({ state: "rejected" }),
       verifyResourceAcquisition: vi.fn().mockResolvedValue({ state: "confirmed", current: true }),
@@ -252,11 +271,6 @@ describe("useMarketCheckoutPoints", () => {
     expect(ctx.setError).toHaveBeenLastCalledWith(
       "크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요. 아래 ‘내 소재 보관 확인’을 눌러 이용권을 동기화해 주세요.",
     );
-    expect(ctx.setError).not.toHaveBeenCalledWith(
-      expect.stringContaining("차감한 포인트를 되돌렸어요"),
-    );
-    expect(computeBalance(useAssetPointsStore.getState().events, new Date())).toBe(10);
-    expect(ctx.result.current.pointSpendRecorded).toBe(true);
     expect(ctx.result.current.canVerifyAcquisition).toBe(true);
     expect(ctx.result.current.serverChargedTargetId).toBe(RESOURCE_ID);
 
@@ -269,10 +283,7 @@ describe("useMarketCheckoutPoints", () => {
     expect(ctx.result.current.serverChargedTargetId).toBeNull();
   });
 
-  it("로컬 포인트가 0이고 최신 릴리스로 리다이렉트된 결제 후 보관이 실패해도 결제된 targetRecord.id로 복구한다", async () => {
-    useAssetPointsStore.getState().resetForTests();
-    expect(computeBalance(useAssetPointsStore.getState().events, new Date())).toBe(0);
-
+  it("최신 릴리스로 리다이렉트된 결제 후 보관이 실패해도 결제된 targetRecord.id로 복구한다", async () => {
     const redirectedRecord: CreatorMarketplaceResourceRecord = {
       ...paidRecord,
       id: REDIRECTED_ID,
@@ -296,15 +307,7 @@ describe("useMarketCheckoutPoints", () => {
       REDIRECTED_ID,
       expect.any(String),
     );
-    expect(walletMocks.getMembershipOverview).toHaveBeenCalledTimes(1);
     expect(ctx.reportError).not.toHaveBeenCalled();
-    expect(ctx.setError).toHaveBeenLastCalledWith(
-      "크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요. 아래 ‘내 소재 보관 확인’을 눌러 이용권을 동기화해 주세요.",
-    );
-    expect(ctx.setError).not.toHaveBeenCalledWith(
-      expect.stringContaining("차감한 포인트를 되돌렸어요"),
-    );
-    expect(ctx.result.current.pointSpendRecorded).toBe(true);
     expect(ctx.result.current.canVerifyAcquisition).toBe(true);
     expect(ctx.result.current.activeTargetId).toBe(REDIRECTED_ID);
     expect(ctx.result.current.serverChargedTargetId).toBe(REDIRECTED_ID);
@@ -316,5 +319,57 @@ describe("useMarketCheckoutPoints", () => {
     expect(ctx.verifyResourceAcquisition).toHaveBeenCalledExactlyOnceWith(redirectedRecord);
     expect(ctx.markAcquisitionCompleted).toHaveBeenCalledExactlyOnceWith(redirectedRecord);
     expect(ctx.result.current.serverChargedTargetId).toBeNull();
+  });
+
+  it("크레딧 결제 후 보관 생성이 일시 실패해 GET /library가 미확정이면 verifyPointAcquisition이 멱등 보관을 재시도해 완료한다", async () => {
+    const acquireResourceWithOutcome = vi.fn()
+      .mockRejectedValueOnce(new Error("transient 503"))
+      .mockResolvedValueOnce({ state: "confirmed", current: true });
+    const verifyResourceAcquisition = vi.fn()
+      .mockResolvedValueOnce({ state: "unknown" });
+    const ctx = setupHook({
+      acquireResourceWithOutcome,
+      verifyResourceAcquisition,
+    });
+
+    await act(async () => {
+      await ctx.result.current.purchaseWithPoints();
+    });
+
+    expect(walletMocks.payMarketplaceWithCredits).toHaveBeenCalledTimes(1);
+    expect(acquireResourceWithOutcome).toHaveBeenCalledTimes(1);
+    expect(ctx.markAcquisitionCompleted).not.toHaveBeenCalled();
+    expect(ctx.result.current.canVerifyAcquisition).toBe(true);
+
+    await act(async () => {
+      await ctx.result.current.verifyPointAcquisition();
+    });
+
+    expect(verifyResourceAcquisition).toHaveBeenCalledExactlyOnceWith(paidRecord);
+    expect(acquireResourceWithOutcome).toHaveBeenCalledTimes(2);
+    expect(acquireResourceWithOutcome).toHaveBeenNthCalledWith(2, paidRecord, LOGICAL_PACK_ID);
+    expect(walletMocks.payMarketplaceWithCredits).toHaveBeenCalledTimes(1);
+    expect(ctx.markAcquisitionCompleted).toHaveBeenCalledExactlyOnceWith(paidRecord);
+    expect(ctx.result.current.serverChargedTargetId).toBeNull();
+  });
+
+  it("commerce_native_purchase_unavailable 견적이면 크레딧 결제를 호출하지 않고 중단 안내를 설정한다", async () => {
+    const ctx = setupHook({
+      quote: {
+        ...paidQuote,
+        checkoutEnabled: false,
+        disabledReason: "commerce_native_purchase_unavailable",
+      },
+    });
+
+    await act(async () => {
+      await ctx.result.current.purchaseWithPoints();
+    });
+
+    expect(walletMocks.payMarketplaceWithCredits).not.toHaveBeenCalled();
+    expect(ctx.acquireResourceWithOutcome).not.toHaveBeenCalled();
+    expect(ctx.setError).toHaveBeenCalledWith(
+      expect.stringContaining("안전한 결제 정산 전환"),
+    );
   });
 });

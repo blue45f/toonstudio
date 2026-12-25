@@ -4,6 +4,12 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildOwnedReleasesCsv } from "../models/market-owned-releases-csv";
+import {
+  readAuthoritativeCachedMarketResource,
+  readCachedMarketResource,
+  writeAuthoritativeCachedMarketResource,
+  writeCachedMarketResource,
+} from "../models/market-resource-cache";
 import { MarketOwnedResourcesPage } from "./MarketOwnedResourcesPage";
 import type { CreatorMarketplaceOwnedRelease } from "@/shared/lib/creator-marketplace-resource-contract";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
@@ -144,6 +150,80 @@ describe("MarketOwnedResourcesPage 상태·검색 URL 필터 및 CSV 내보내�
     expect(screen.queryByRole("heading", { name: "펜선 브러시 팩" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "미리보기 · 고성 배경 세트" }));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeTruthy();
+    // Delisted release preview hides broken public Studio/Detail CTAs and shows guidance notice.
+    expect(screen.queryByRole("link", { name: /Studio에서 열기/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /상세 페이지 보기/ })).toBeNull();
+    expect(screen.getByTestId("market-quick-preview-unlisted-notice").textContent).toContain(
+      "내림 또는 숨김 상태인 릴리스예요",
+    );
+  });
+
+  it("필터 변경 시 숨겨진 선택 항목을 정리하고 빈 필터 결과에서 CSV 내보내기를 비활성화한다", async () => {
+    const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:empty-check");
+    render(
+      <MemoryRouter initialEntries={["/market/manage"]}>
+        <MarketOwnedResourcesPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "펜선 브러시 팩 선택" }));
+    expect(screen.getByText("1개 선택됨")).toBeTruthy();
+
+    // Filter to unlisted -> "펜선 브러시 팩" disappears, selection must prune to 0.
+    fireEvent.click(screen.getByTestId("market-owned-filter-unlisted"));
+    expect(screen.getByText("0개 선택됨")).toBeTruthy();
+
+    // Search for nothing -> filteredItems is empty -> CSV menu item must be disabled.
+    fireEvent.change(screen.getByTestId("market-owned-search"), { target: { value: "일치없음" } });
+    openMore();
+    const csvItem = screen.getByRole("menuitem", { name: "CSV 받기" });
+    expect(csvItem.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(csvItem);
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
+  });
+
+  it("릴리스 이력 AbortSignal 전달·커서 페이지네이션 및 내리기/재공개 시 캐시 무효화를 수행한다", async () => {
+    const items = makeOwnedItems();
+    const first = items[0]!;
+    const older: CreatorMarketplaceOwnedRelease = {
+      ...first,
+      releaseOrdinal: 1,
+      resource: { ...first.resource, id: "res-listed-v1", resourceVersion: "0.9.0" },
+    };
+    mocks.history
+      .mockResolvedValueOnce({ packageId: first.resource.packageId, items: [first], limit: 10, hasMore: true, nextCursor: 1 })
+      .mockResolvedValueOnce({ packageId: first.resource.packageId, items: [older], limit: 10, hasMore: false, nextCursor: null });
+    mocks.delist.mockResolvedValue(undefined);
+    writeAuthoritativeCachedMarketResource(first.resource);
+    writeCachedMarketResource(first.resource);
+
+    render(
+      <MemoryRouter initialEntries={["/market/manage"]}>
+        <MarketOwnedResourcesPage />
+      </MemoryRouter>,
+    );
+
+    const historyBtns = await screen.findAllByRole("button", { name: "릴리스 이력" });
+    fireEvent.click(historyBtns[0]!);
+    expect(await screen.findByRole("button", { name: "이전 버전 더 보기" })).toBeTruthy();
+    expect(mocks.history).toHaveBeenCalledWith(
+      { packageId: first.resource.packageId, limit: 10 },
+      expect.any(AbortSignal),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "이전 버전 더 보기" }));
+    expect(await screen.findByText(/v0\.9\.0/u)).toBeTruthy();
+    expect(mocks.history).toHaveBeenLastCalledWith(
+      { packageId: first.resource.packageId, limit: 10, cursor: 1 },
+      expect.any(AbortSignal),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "공개 목록에서 내리기" }));
+    await screen.findByRole("status");
+    expect(readAuthoritativeCachedMarketResource(first.resource.id)).toBeNull();
+    expect(readCachedMarketResource(first.resource.id)).toBeNull();
+    localStorage.clear();
   });
 });

@@ -654,6 +654,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                         agreed={accepted}
                         submitting={working}
                         serverCreditCharged={canVerifyAcquisition}
+                        nativePurchaseUnavailable={isNativePurchaseUnavailable(quote)}
                         onPurchase={() => void purchaseWithPoints()}
                         onVerifyAcquisition={() => void verifyPointAcquisition()}
                       />

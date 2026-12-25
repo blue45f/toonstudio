@@ -6,6 +6,8 @@ import type {
   CreatorMarketplaceCloudLibraryView,
 } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 
+import { hasNewerCatalogRelease } from "../models/market-cloud-library-csv";
+
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -70,7 +72,6 @@ export function CloudLibraryHealthVisualBar({
   }, []);
 
   const health = useMemo(() => {
-    let listedCurrent = 0;
     let listedUpdatable = 0;
     let unlisted = 0;
     let studioConfirmed = 0;
@@ -78,20 +79,27 @@ export function CloudLibraryHealthVisualBar({
       if (item.confirmation.state === "confirmed") studioConfirmed += 1;
       if (item.catalog.state === "unavailable") {
         unlisted += 1;
-      } else if (item.updateState === "account-confirmed-update-available" || item.addedFrom.resourceVersion !== item.catalog.head.resourceVersion) {
+      } else if (item.updateState === "account-confirmed-current-head") {
+        // Already confirmed at the current catalog head — not pending an update.
+      } else if (
+        item.updateState === "account-confirmed-update-available"
+        || hasNewerCatalogRelease(item)
+        || item.addedFrom.resourceVersion !== item.catalog.head.resourceVersion
+      ) {
         listedUpdatable += 1;
-      } else {
-        listedCurrent += 1;
       }
     }
+    const listedTotal = Math.max(0, items.length - unlisted);
+    const updatable = Math.min(listedTotal, Math.max(listedUpdatable, Math.max(0, newerReleaseCount)));
+    const listedCurrent = Math.max(0, listedTotal - updatable);
     return {
       total: Math.max(1, items.length),
       listedCurrent,
-      listedUpdatable,
+      updatable,
       unlisted,
       studioConfirmed,
     };
-  }, [items]);
+  }, [items, newerReleaseCount]);
 
   const segments = [
     {
@@ -104,7 +112,7 @@ export function CloudLibraryHealthVisualBar({
     {
       id: "update",
       label: t("새 릴리스", "New release"),
-      count: Math.max(newerReleaseCount, health.listedUpdatable),
+      count: health.updatable,
       fill: "var(--color-accent)",
       dot: "bg-accent",
     },
@@ -135,7 +143,7 @@ export function CloudLibraryHealthVisualBar({
       return;
     }
 
-    playLibraryHealthTone(newerReleaseCount > 0);
+    playLibraryHealthTone(health.updatable > 0);
     setPulseKey((prev) => prev + 1);
     setSpeaking(true);
 
@@ -143,8 +151,8 @@ export function CloudLibraryHealthVisualBar({
       ? (isEn ? "archived" : "보관")
       : (isEn ? "owned" : "소장");
     const script = isEn
-      ? `${items.length} ${viewWord} assets: ${health.studioConfirmed} Studio installs confirmed, ${newerReleaseCount} newer releases ready.`
-      : `${viewWord} 소재 ${items.length}개 중 Studio 설치 확인 ${health.studioConfirmed}개, 새 릴리스 ${newerReleaseCount}개입니다.`;
+      ? `${items.length} ${viewWord} assets: ${health.studioConfirmed} Studio installs confirmed, ${health.updatable} newer releases ready.`
+      : `${viewWord} 소재 ${items.length}개 중 Studio 설치 확인 ${health.studioConfirmed}개, 새 릴리스 ${health.updatable}개입니다.`;
 
     if (
       typeof window !== "undefined" &&
@@ -186,10 +194,10 @@ export function CloudLibraryHealthVisualBar({
             <CheckCircle2 className="size-3 text-good" aria-hidden="true" />
             {t(`Studio 확인 ${health.studioConfirmed}`, `Studio confirmed ${health.studioConfirmed}`)}
           </span>
-          {newerReleaseCount > 0 ? (
+          {health.updatable > 0 ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 font-semibold text-accent tabular-nums">
               <ArrowUpCircle className="size-3" aria-hidden="true" />
-              {t(`업데이트 ${newerReleaseCount}`, `Updates ${newerReleaseCount}`)}
+              {t(`업데이트 ${health.updatable}`, `Updates ${health.updatable}`)}
             </span>
           ) : null}
         </div>

@@ -11,7 +11,11 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketSellerPage } from "./MarketSellerPage";
-import { createGroupBuyCampaign } from "../models/market-group-buy";
+import {
+  createGroupBuyCampaign,
+  getGroupBuyCampaignById,
+  joinGroupBuyCampaign,
+} from "../models/market-group-buy";
 import { getMarketSaleRecords } from "../models/market-sales-ledger";
 import { createSellerListing } from "../models/market-seller-listings";
 
@@ -285,6 +289,83 @@ describe("MarketSellerPage", () => {
     expect(screen.getByText(/참여했어요/)).toBeTruthy();
     expect(screen.getByText(/참여 중이에요/)).toBeTruthy();
     expect(getMarketSaleRecords()).toHaveLength(0);
+  });
+
+  it("달성 완료 공동구매 카드는 참여한 로그인 구매자에게만 스튜디오 열기를 보여주고 리스팅 소유 중 상태를 반영한다", () => {
+    const listing = seedListing(100);
+    const opened = createGroupBuyCampaign({
+      listingId: listing.id,
+      sellerId: SELLER,
+      targetCount: 2,
+      deadlineAt: new Date(Date.now() + 3 * 3_600_000),
+    });
+    if (!opened.ok) throw new Error("campaign failed");
+
+    signIn(BUYER);
+    fund(150);
+    expect(joinGroupBuyCampaign({ campaignId: opened.campaign.id, buyerId: BUYER, buyerName: "구매자 1" }).ok).toBe(true);
+
+    signIn("buyer-2");
+    fund(150);
+    const finished = joinGroupBuyCampaign({ campaignId: opened.campaign.id, buyerId: "buyer-2", buyerName: "구매자 2" });
+    expect(finished.ok && finished.campaign.status === "succeeded").toBe(true);
+
+    // 1) 게스트: 스튜디오 열기 숨김
+    signIn(null);
+    const guestView = mount("/market/seller#seller-group-buys");
+    expect(screen.queryByRole("link", { name: "스튜디오 열기" })).toBeNull();
+    expect(screen.getByRole("link", { name: "마켓에서 소재 찾아보기" })).toBeTruthy();
+    guestView.unmount();
+
+    // 2) 미참여 로그인 계정: 스튜디오 열기 숨김
+    signIn("outsider-1");
+    const outsiderView = mount("/market/seller#seller-group-buys");
+    expect(screen.queryByRole("link", { name: "스튜디오 열기" })).toBeNull();
+    outsiderView.unmount();
+
+    // 3) 참여한 구매자(BUYER): 공동구매 카드에 스튜디오 열기 노출 + 리스팅 카드에 소유 중 표시(이중 구매 차단)
+    signIn(BUYER);
+    mount("/market/seller#seller-group-buys");
+    expect(screen.getByRole("link", { name: "스튜디오 열기" }).getAttribute("href")).toBe("/studio");
+    selectSellerScreen("listings");
+    expect(screen.getByText("소유 중")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "포인트로 구매" })).toBeNull();
+  });
+
+  it("판매 관리에서 리스팅 판매 중단 시 진행 중 공동구매가 자동 취소·환불되고, 게스트에게는 제출 전 점검 패널을 열지 않는다", () => {
+    const listing = seedListing(100);
+    const opened = createGroupBuyCampaign({
+      listingId: listing.id,
+      sellerId: SELLER,
+      targetCount: 2,
+      deadlineAt: new Date(Date.now() + 3 * 3_600_000),
+    });
+    if (!opened.ok) throw new Error("campaign failed");
+
+    // 게스트가 제출 전 점검 disclosure를 열면 로그인 유도만 표시하고 local-seller 패널을 마운트하지 않는다.
+    signIn(null);
+    const guestView = mount();
+    const disclosure = screen.getByTestId("market-seller-studio-submission-disclosure");
+    fireEvent.click(disclosure.querySelector("summary")!);
+    const checkLogin = screen.getByRole("button", { name: "로그인하고 점검 열기" });
+    expect(checkLogin.className).toContain("min-h-11");
+    fireEvent.click(checkLogin);
+    expect(requestAuthModalOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ source: "market-seller-submission", mode: "login" }),
+    );
+    guestView.unmount();
+
+    // 판매자 로그인: 로컬 샌드박스 vs 실제 서버 게시·정산 안내가 명확히 분리되고, 판매 중단 시 진행 중 공동구매가 취소된다.
+    signIn(SELLER);
+    mount("/market/seller#seller-tools");
+    expect(screen.getByText(/로컬 포인트 판매대·공동구매 미리보기/)).toBeTruthy();
+    expect(screen.getByText(/실제 서버 원화\(KRW\) 판매 정산/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "서버 소재 등록" }).getAttribute("href")).toBe("/market/publish");
+    expect(screen.getByRole("link", { name: "서버 패키지 관리" }).getAttribute("href")).toBe("/market/manage");
+
+    fireEvent.click(screen.getByRole("button", { name: "판매 중단" }));
+    expect(getGroupBuyCampaignById(opened.campaign.id)?.status).toBe("cancelled");
+    expect(screen.getByText(/진행 중이던 공동구매 1건을 취소·환불 처리했어요/)).toBeTruthy();
   });
 
   it("창작자 예상 정산 시뮬레이터와 내 배급자 스토어 바로가기를 제공한다", () => {

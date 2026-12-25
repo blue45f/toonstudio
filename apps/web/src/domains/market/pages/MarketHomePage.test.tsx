@@ -362,11 +362,12 @@ it("목적 이동과 뒤로가기는 URL·기존 쿼리·고른 종류를 보존
   useResources.mockReturnValue(marketPage({ items: [{ ...cachedRecord, kind: "brush" }] }));
   render(<MemoryRouter initialEntries={["/market?context=kept"]}><HistoryControls /><MarketHomePage /></MemoryRouter>);
   await choose("브러시");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&preset=brush-2d");
   fireEvent.click(openSheet("더보기").getByRole("button", { name: "이용 안내" }));
-  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&section=guide");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&preset=brush-2d&section=guide");
   expect(screen.queryByRole("heading", { name: "최근" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "이전 화면으로" }));
-  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&preset=brush-2d");
   expect(marks()).toEqual(["브러시 해제"]);
   expect(screen.getByTestId("resource-cached-resource")).toBeTruthy();
 });
@@ -536,4 +537,22 @@ it("기업·IP 제휴 보드는 첫 화면 밖, 이용 안내의 접힌 <details
   const disclosure = screen.getByTestId("market-b2b-ip-disclosure") as HTMLDetailsElement;
   expect(disclosure.open).toBe(false);
   expect(disclosure.querySelector("summary")?.textContent).toBe("기업·IP 제휴");
+});
+
+it("홈 필터는 서버 쿼리와 전체 목록 계속 보기 링크를 홈의 실제 종류·권리 기준과 일치시킨다", async () => {
+  useResources.mockReturnValue(
+    marketPage({
+      hasMore: true,
+      items: [
+        { ...cachedRecord, id: "pose-1", kind: "3d-preset", license: "cc-by-4.0", containsAi: false },
+        { ...cachedRecord, id: "pal-1", kind: "palette", license: "cc0-1.0", containsAi: false },
+      ],
+    }),
+  );
+  render(<MemoryRouter initialEntries={["/market?preset=char-pose-3d&rights=team-ready"]}><MarketHomePage /></MemoryRouter>);
+  expect(useResources).toHaveBeenLastCalledWith(
+    expect.objectContaining({ kind: "3d-preset", commercial: true }),
+  );
+  expect(screen.getByRole("link", { name: "전체 목록에서 계속 보기" }).getAttribute("href"))
+    .toBe("/market/browse?kind=3d-preset&commercial=true");
 });
