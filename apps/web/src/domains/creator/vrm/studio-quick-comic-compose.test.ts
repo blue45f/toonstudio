@@ -92,4 +92,20 @@ describe("studio-comipo-compose", () => {
       )
     ).toBe(true);
   });
+
+  it("treats focusLines and speedLines as non-colliding background decor beneath foreground bubbles/text", () => {
+    const frame = talkLayout.frames[0]!;
+    const actionImpact = SCENE_TEMPLATES.find((t) => t.id === "action-impact")!;
+    const actionChase = SCENE_TEMPLATES.find((t) => t.id === "action-chase")!;
+
+    for (const template of [actionImpact, actionChase]) {
+      const composed = composeSceneIntoFrame(template.build(0, 0), frame);
+      const placed = placeDecorInFrame(
+        frame,
+        composed.map((seed) => ({ source: "scene" as const, seed })),
+      );
+      expect(placed.composable, template.id).toBe(true);
+      expect(decorCollidesInFrame(frame, placed.placed), template.id).toBe(false);
+    }
+  });
 });

@@ -504,7 +504,7 @@ fn require_uuid_param(raw: &str, name: &str) -> Result<String, ApiError> {
             "{name} 파라미터는 유효한 UUID여야 해요."
         )));
     }
-    Ok(raw.to_string())
+    Ok(raw.to_ascii_lowercase())
 }
 
 pub(in crate::routes) fn handle(

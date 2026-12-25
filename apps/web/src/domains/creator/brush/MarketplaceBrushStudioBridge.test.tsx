@@ -7,7 +7,14 @@ import {
   MARKETPLACE_BRUSH_SNAPSHOT_REQUEST_EVENT,
   MARKETPLACE_BRUSH_SNAPSHOT_RESPONSE_EVENT,
 } from "../MarketplaceBrushPublishShortcut";
-import { MarketplaceBrushStudioBridge } from "../assets/MarketplaceBrushStudioBridge";
+import {
+  MARKETPLACE_BRUSH_STUDIO_IMPORT_EVENT,
+  MarketplaceBrushStudioBridge,
+} from "../assets/MarketplaceBrushStudioBridge";
+import {
+  createCreatorMarketplaceAuthoringDraft,
+  saveCreatorMarketplaceAuthoringDraft,
+} from "@/shared/lib/creator-marketplace-authoring-workshop";
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/studio?workspace=brush-studio");
@@ -71,5 +78,30 @@ describe("MarketplaceBrushStudioBridge", () => {
       captured = await requestSnapshot("second");
     });
     expect(captured).toEqual(second);
+  });
+
+  it("never synthesizes an array enginePrograms when importing a draft without originalSnapshot", async () => {
+    window.history.replaceState(null, "", "/studio?workspace=brush-studio&marketAuthoring=1");
+    const draft = {
+      ...createCreatorMarketplaceAuthoringDraft("brush"),
+      title: "신규 브러시 초안",
+    };
+    saveCreatorMarketplaceAuthoringDraft(draft);
+
+    const received: unknown[] = [];
+    const listener = (event: Event) => {
+      received.push((event as CustomEvent<{ snapshot?: unknown }>).detail?.snapshot);
+    };
+    window.addEventListener(MARKETPLACE_BRUSH_STUDIO_IMPORT_EVENT, listener);
+    try {
+      render(<MarketplaceBrushStudioBridge visible />);
+      expect(received).toHaveLength(1);
+      const imported = received[0] as Record<string, unknown>;
+      expect(imported.name).toBe("신규 브러시 초안");
+      expect(Array.isArray(imported.enginePrograms)).toBe(false);
+      expect("enginePrograms" in imported).toBe(false);
+    } finally {
+      window.removeEventListener(MARKETPLACE_BRUSH_STUDIO_IMPORT_EVENT, listener);
+    }
   });
 });

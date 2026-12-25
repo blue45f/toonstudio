@@ -25,6 +25,7 @@ import {
 import { subscribeAuthModalRequests } from "@/domains/auth/public/session/auth-modal-intent";
 import { MARKET_GUEST_LOGIN_NOTICE_ID } from "../models/market-guest-login-notice";
 import { creatorMarketplaceStudioPackId } from "@/shared/lib/creator-marketplace-package-identity";
+import * as creatorMarketplaceClient from "@/platform/creator-marketplace-client";
 
 vi.mock("./MarketResourceReleaseHistory", () => ({
   MarketResourceReleaseHistory: ({ resourceId }: { resourceId: string }) => (
@@ -331,10 +332,180 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
 
     expect(screen.getByRole("heading", { name: /두 번째 4컷 템플릿/u })).toBeTruthy();
     expect(screen.getByText("ID: studio-scene-template:4cut-story")).toBeTruthy();
-    expect(screen.getByText(/선택은 상세 미리보기만 바꾸며/u)).toBeTruthy();
+    expect(screen.getByText(/선택한 항목이 Studio에서 바로 열려요/u)).toBeTruthy();
+    expect(screen.queryByText(/미리보기만 바꾸며/u)).toBeNull();
+    const studioHref = new URL(
+      screen.getByRole("link", { name: "장면 템플릿 카탈로그 열기" }).getAttribute("href")!,
+      "https://example.test",
+    );
+    expect(studioHref.searchParams.get("installMarketEntry")).toBe("template/second");
+    const entryApplyLinks = screen.getAllByRole("link", { name: /이 항목 적용/u });
+    expect(entryApplyLinks).toHaveLength(2);
+    expect(entryApplyLinks[1]?.className).toContain("min-h-11");
+    expect(
+      new URL(entryApplyLinks[1]!.getAttribute("href")!, "https://example.test").searchParams.get("installMarketEntry"),
+    ).toBe("template/second");
     expect(document.activeElement).toBe(
       screen.getByRole("tab", { name: "두 번째 4컷 템플릿" }),
     );
+  });
+
+  it("shows the owner edit button when viewerUserId matches publisher.id even if isOwner is false, and opens MarketEditResourceModal in server mode", () => {
+    const record = { ...marketRecord("brush"), isOwner: false };
+    const publisherSession: SessionContextValue = {
+      data: { user: { id: record.publisher.id, name: "마켓 작가" }, token: null },
+      ready: true,
+      status: "authenticated",
+      update: async () => null,
+    };
+
+    render(
+      <MemoryRouter>
+        <SessionContext.Provider value={publisherSession}>
+          <MarketResourceDetailArticle
+            record={record}
+            relatedItems={[]}
+            staleSavedAt={null}
+            onRetry={() => undefined}
+          />
+        </SessionContext.Provider>
+      </MemoryRouter>,
+    );
+
+    const editButton = screen.getByRole("button", { name: "소재 정보 수정 / 판올림" });
+    fireEvent.click(editButton);
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "새 버전 배포" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "새 버전 서버 게시" })).toBeTruthy();
+  });
+
+  it("refreshes title, version, attribution, release notes, release history id, and calls onRecordUpdated after publishing a new server release", async () => {
+    const initial = { ...marketRecord("brush"), isOwner: true };
+    const nextReleaseId = "823e4567-e89b-42d3-a456-426614174000";
+    const published: CreatorMarketplaceResourceRecord = {
+      ...initial,
+      id: nextReleaseId,
+      name: "개선된 스타터 잉크 브러시",
+      resourceVersion: "1.0.1",
+      license: "cc-by-4.0",
+      attributionText: "마켓 작가 v1.0.1 출처",
+      releaseNotes: "필압 보정 곡선 최적화 및 선화 끊김 개선",
+      manifestHash: "d".repeat(64),
+      updatedAt: "2026-09-01T00:00:00.000Z",
+    };
+    const publishSpy = vi
+      .spyOn(creatorMarketplaceClient, "publishCreatorMarketplaceResource")
+      .mockResolvedValue(published);
+    const onRecordUpdated = vi.fn();
+    const publisherSession: SessionContextValue = {
+      data: { user: { id: initial.publisher.id, name: "마켓 작가" }, token: null },
+      ready: true,
+      status: "authenticated",
+      update: async () => null,
+    };
+
+    render(
+      <MemoryRouter>
+        <SessionContext.Provider value={publisherSession}>
+          <MarketResourceDetailArticle
+            record={initial}
+            relatedItems={[]}
+            staleSavedAt={null}
+            onRetry={() => undefined}
+            onRecordUpdated={onRecordUpdated}
+          />
+        </SessionContext.Provider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { level: 1, name: initial.name })).toBeTruthy();
+    expect(screen.getByTestId("release-history").getAttribute("data-resource-id")).toBe(initial.id);
+
+    fireEvent.click(screen.getByRole("button", { name: "소재 정보 수정 / 판올림" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("소재명"), { target: { value: published.name } });
+    fireEvent.change(within(dialog).getByLabelText("사용권 라이선스"), { target: { value: "cc-by-4.0" } });
+    fireEvent.change(within(dialog).getByLabelText("필수 출처 표기 문구"), {
+      target: { value: published.attributionText },
+    });
+    fireEvent.change(within(dialog).getByLabelText("변경 사항 (업데이트 메모)"), {
+      target: { value: published.releaseNotes },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "새 버전 서버 게시" }));
+
+    await waitFor(() => expect(onRecordUpdated).toHaveBeenCalledExactlyOnceWith(published));
+    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { level: 1, name: published.name })).toBeTruthy();
+    expect(screen.getAllByText("v1.0.1").length).toBeGreaterThan(0);
+    expect(screen.getByText(published.releaseNotes!)).toBeTruthy();
+    expect(screen.getByText(published.attributionText)).toBeTruthy();
+    expect(screen.getByTestId("release-history").getAttribute("data-resource-id")).toBe(nextReleaseId);
+  });
+
+  it("wires palette swatch installMarketColor deep link for unlocked palettes and hides it behind the paid gate", () => {
+    const paletteRecord: CreatorMarketplaceResourceRecord = {
+      ...marketRecord("asset"),
+      id: "723e4567-e89b-42d3-a456-426614174000",
+      kind: "palette",
+      name: "노을 팔레트 팩",
+      entries: [
+        {
+          id: "palette/sunset",
+          kind: "palette",
+          name: "노을 1",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "palette",
+              runtime: "studio-palette-v1",
+              definition: { colors: ["#f2c078", "#5b2f22"] },
+            },
+            byteSize: 120,
+            sha256: "a".repeat(64),
+          },
+        },
+        {
+          id: "palette/night",
+          kind: "palette",
+          name: "밤 2",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "palette",
+              runtime: "studio-palette-v1",
+              definition: { colors: ["#1f3028", "#3b82f6"] },
+            },
+            byteSize: 120,
+            sha256: "b".repeat(64),
+          },
+        },
+      ],
+    };
+
+    renderDetail(paletteRecord);
+    const drawLink = screen.getByRole("link", { name: "이 색으로 Studio에서 그리기" });
+    expect(drawLink.className).toContain("min-h-11");
+    expect(
+      new URL(drawLink.getAttribute("href")!, "https://example.test").searchParams.get("installMarketColor"),
+    ).toBe("#f2c078");
+
+    fireEvent.click(screen.getByRole("button", { name: "#5b2f22 색상 복사" }));
+    const updatedUrl = new URL(
+      screen.getByRole("link", { name: "이 색으로 Studio에서 그리기" }).getAttribute("href")!,
+      "https://example.test",
+    );
+    expect(updatedUrl.searchParams.get("installMarketColor")).toBe("#5b2f22");
+    expect(updatedUrl.searchParams.get("installMarketEntry")).toBe("palette/sunset");
+
+    cleanup();
+    renderDetail({ ...paletteRecord, catalog: { priceKrw: 3900 } });
+    expect(screen.queryByRole("link", { name: "이 색으로 Studio에서 그리기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /이 항목 적용/u })).toBeNull();
   });
 
   it("shows guests the login requirement next to the acquire button before any click, and routes the click to login instead of the failing acquisition modal", () => {

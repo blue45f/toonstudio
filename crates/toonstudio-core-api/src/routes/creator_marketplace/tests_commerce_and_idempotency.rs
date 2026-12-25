@@ -377,3 +377,326 @@ fn l5_recommendations_atomic_idempotency_conflict_and_same_hash_replay() {
     assert_eq!(replay.status, 200);
     assert_eq!(body_json(&replay)["provider"], "concurrent_winner");
 }
+
+#[test]
+fn admin_default_market_price_override_propagates_to_marketplace_policy_quote_and_acquisition_gate() {
+    let storage = Arc::new(crate::storage::InMemoryStorage::new());
+    let pub_id = "11111111-1111-4111-8111-111111111111";
+    let buyer_id = "22222222-2222-4222-8222-222222222222";
+    let admin_id = "55555555-5555-4555-8555-555555555555";
+    seed_user(&storage, pub_id, "user", "active");
+    seed_user(&storage, buyer_id, "user", "active");
+    seed_user(&storage, admin_id, "admin", "active");
+
+    let state = CoreState::with_storage(
+        ServerConfig::from_env_map(|key| {
+            (key == "COMMERCE_MOCK_PAYMENTS_ENABLED").then(|| "true".into())
+        })
+        .expect("cfg"),
+        storage,
+        "in-memory",
+    );
+    state
+        .creator_marketplace
+        .lock()
+        .expect("lock")
+        .disable_starter_catalog = true;
+
+    let res = publish_one(
+        &state,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
+        pub_id,
+        brush_manifest("pub/default-override", "기본가 연동 브러시", "1.0.0"),
+    );
+    let rid = res["id"].as_str().expect("rid").to_string();
+
+    // Update operationMode=paid and defaultMarketPriceKrw=4900 via admin commerce settings.
+    let patch = commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Patch,
+            "/api/admin/commerce/settings",
+            vec![],
+            Some(json!({
+                "operationMode": "paid",
+                "provider": "mock",
+                "defaultMarketPriceKrw": 4900,
+            })),
+        ),
+        &user_ctx(admin_id),
+    )
+    .expect("patch settings")
+    .expect("matched");
+    assert_eq!(patch.status, 200);
+
+    let policy = resolve_catalog_price_policy(&state);
+    assert_eq!(policy.operation_mode, "paid");
+    assert_eq!(policy.default_market_price_krw, 4900);
+    assert_eq!(
+        resolve_resource_price_krw(&state, &policy, pub_id, "pub/default-override", &rid),
+        4900
+    );
+
+    // Market quote via handle_with_core must resolve 4900 instead of hardcoded 300.
+    let quote = commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/commerce/market/{rid}/quote"),
+            vec![],
+            None,
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect("quote")
+    .expect("matched");
+    assert_eq!(quote.status, 200);
+    let qj = body_json(&quote);
+    assert_eq!(qj["priceKrw"], json!(4900));
+    assert_eq!(qj["amount"], json!(4900));
+
+    // Library acquisition payment gate must also report 4900 KRW.
+    let pay_err = handle(
+        &state,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
+        &make_req(
+            HttpMethod::Post,
+            &format!("/api/creator/marketplace/library/acquisitions/{rid}"),
+            vec![],
+            None,
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect_api_err("402 uses configured default price");
+    assert_eq!(pay_err.status, 402);
+    assert_eq!(pay_err.body["amount"], json!(4900));
+
+    // Catalog price sort reflects the configured default price.
+    let sorted = handle(
+        &state,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
+        &make_req(
+            HttpMethod::Get,
+            "/api/creator/marketplace/resources?sort=priceAsc",
+            vec![],
+            None,
+        ),
+        &anon_ctx(),
+    )
+    .expect("priceAsc")
+    .expect("matched");
+    assert_eq!(body_json(&sorted)["items"][0]["catalog"]["priceKrw"], json!(4900));
+}
+
+#[test]
+fn paid_mode_exposes_authoritative_catalog_price_on_detail_and_newest_list() {
+    let storage = Arc::new(crate::storage::InMemoryStorage::new());
+    let pub_id = "11111111-1111-4111-8111-111111111111";
+    let admin_id = "55555555-5555-4555-8555-555555555555";
+    seed_user(&storage, pub_id, "user", "active");
+    seed_user(&storage, admin_id, "admin", "active");
+
+    let state = CoreState::with_storage(
+        ServerConfig::from_env_map(|key| {
+            (key == "COMMERCE_MOCK_PAYMENTS_ENABLED").then(|| "true".into())
+        })
+        .expect("cfg"),
+        storage,
+        "in-memory",
+    );
+    state
+        .creator_marketplace
+        .lock()
+        .expect("lock")
+        .disable_starter_catalog = true;
+
+    let default_item = publish_one(
+        &state,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
+        pub_id,
+        brush_manifest("paid-default-pkg", "기본 유료 브러시", "1.0.0"),
+    );
+    let default_id = default_item["id"].as_str().expect("default id").to_string();
+
+    let custom_item = publish_one(
+        &state,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
+        pub_id,
+        brush_manifest("paid-custom-pkg", "개별 유료 브러시", "1.0.0"),
+    );
+    let custom_id = custom_item["id"].as_str().expect("custom id").to_string();
+
+    let free_item = publish_one(
+        &state,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
+        pub_id,
+        brush_manifest("paid-free-override-pkg", "무료 지정 브러시", "1.0.0"),
+    );
+    let free_id = free_item["id"].as_str().expect("free id").to_string();
+
+    // Free mode: detail and newest list omit catalog; priceAsc still reports 0.
+    let free_detail = body_json(
+        &handle(
+            &state,
+            &state.creator_marketplace,
+            &state.creator_marketplace_attachments,
+            &make_req(
+                HttpMethod::Get,
+                &format!("/api/creator/marketplace/resources/{default_id}"),
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+        )
+        .expect("free detail")
+        .expect("matched"),
+    );
+    assert!(free_detail.get("catalog").is_none());
+
+    let free_newest = body_json(
+        &handle(
+            &state,
+            &state.creator_marketplace,
+            &state.creator_marketplace_attachments,
+            &make_req(
+                HttpMethod::Get,
+                "/api/creator/marketplace/resources?sort=newest",
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+        )
+        .expect("free newest")
+        .expect("matched"),
+    );
+    assert!(free_newest["items"][0].get("catalog").is_none());
+
+    // Switch commerce into paid mode with default 4900 KRW, custom 12500 KRW, and explicit 0 KRW.
+    commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Patch,
+            "/api/admin/commerce/settings",
+            vec![],
+            Some(json!({
+                "operationMode": "paid",
+                "provider": "mock",
+                "defaultMarketPriceKrw": 4900,
+            })),
+        ),
+        &user_ctx(admin_id),
+    )
+    .expect("patch settings")
+    .expect("matched");
+    commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Patch,
+            &format!("/api/admin/commerce/market/{pub_id}:paid-custom-pkg/price"),
+            vec![],
+            Some(json!({ "priceKrw": 12500, "purchasable": true })),
+        ),
+        &user_ctx(admin_id),
+    )
+    .expect("set custom price")
+    .expect("matched");
+    commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Patch,
+            &format!("/api/admin/commerce/market/{pub_id}:paid-free-override-pkg/price"),
+            vec![],
+            Some(json!({ "priceKrw": 0, "purchasable": true })),
+        ),
+        &user_ctx(admin_id),
+    )
+    .expect("set free override price")
+    .expect("matched");
+
+    // GET /resources/:id exposes authoritative catalog.priceKrw in paid mode.
+    for (rid, expected) in [
+        (&default_id, 4900),
+        (&custom_id, 12500),
+        (&free_id, 0),
+    ] {
+        let detail = body_json(
+            &handle(
+                &state,
+                &state.creator_marketplace,
+                &state.creator_marketplace_attachments,
+                &make_req(
+                    HttpMethod::Get,
+                    &format!("/api/creator/marketplace/resources/{rid}"),
+                    vec![],
+                    None,
+                ),
+                &anon_ctx(),
+            )
+            .expect("paid detail")
+            .expect("matched"),
+        );
+        assert_eq!(detail["catalog"]["priceKrw"], json!(expected));
+    }
+
+    // GET /resources?sort=newest exposes authoritative catalog.priceKrw for every item.
+    let newest = body_json(
+        &handle(
+            &state,
+            &state.creator_marketplace,
+            &state.creator_marketplace_attachments,
+            &make_req(
+                HttpMethod::Get,
+                "/api/creator/marketplace/resources?sort=newest",
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+        )
+        .expect("paid newest")
+        .expect("matched"),
+    );
+    let newest_items = newest["items"].as_array().expect("items");
+    assert_eq!(newest_items.len(), 3);
+    let price_by_id = |target_id: &str| {
+        newest_items
+            .iter()
+            .find(|item| item["id"] == json!(target_id))
+            .expect("item present")["catalog"]["priceKrw"]
+            .clone()
+    };
+    assert_eq!(price_by_id(&default_id), json!(4900));
+    assert_eq!(price_by_id(&custom_id), json!(12500));
+    assert_eq!(price_by_id(&free_id), json!(0));
+
+    // GET /resources?sort=reviewCount preserves reviewCount AND attaches authoritative priceKrw.
+    let by_reviews = body_json(
+        &handle(
+            &state,
+            &state.creator_marketplace,
+            &state.creator_marketplace_attachments,
+            &make_req(
+                HttpMethod::Get,
+                "/api/creator/marketplace/resources?sort=reviewCount",
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+        )
+        .expect("paid reviewCount")
+        .expect("matched"),
+    );
+    let custom_row = by_reviews["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .find(|item| item["id"] == json!(custom_id))
+        .expect("custom row");
+    assert_eq!(custom_row["catalog"]["reviewCount"], json!(0));
+    assert_eq!(custom_row["catalog"]["priceKrw"], json!(12500));
+}

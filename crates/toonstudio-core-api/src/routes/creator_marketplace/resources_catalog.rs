@@ -13,8 +13,8 @@ use super::catalog_cursor::{
 };
 use super::catalog_search::{compute_relevance_score, matches_facets};
 use super::commerce_and_projection::{
-    catalog_summary_json, project_owned_release, project_resource_record,
-    resolve_catalog_price_policy, resolve_resource_price_krw, CatalogPricePolicy,
+    catalog_summary_with_paid_price, project_owned_release, project_resource_record,
+    AuthoritativeCatalogPricing,
 };
 pub use super::resource_history::{
     handle_get_by_id, handle_get_identity, handle_list_owned_history, handle_public_history,
@@ -107,9 +107,8 @@ struct RankedCandidate<'a> {
 }
 
 fn catalog_metric_for_record(
-    state: &CoreState,
     ledger: &CreatorMarketplaceLedger,
-    policy: &CatalogPricePolicy,
+    pricing: &AuthoritativeCatalogPricing,
     rec: &ResourceReleaseRecord,
     sort: &str,
 ) -> Option<u64> {
@@ -117,13 +116,7 @@ fn catalog_metric_for_record(
         return None;
     }
     if is_price_sort(sort) {
-        return Some(resolve_resource_price_krw(
-            state,
-            policy,
-            &rec.publisher_id,
-            &rec.package_id,
-            &rec.id,
-        ));
+        return Some(pricing.price_krw(&rec.publisher_id, &rec.package_id, &rec.id));
     }
     let tid = package_thread_id(&rec.publisher_id, &rec.package_id);
     if sort == "reviewCount" {
@@ -248,8 +241,8 @@ pub fn query_public_records(
             "관련도순 정렬에는 검색어가 필요해요.",
         ));
     }
-    let policy = resolve_catalog_price_policy(state);
-    let policy_key = is_price_sort(sort).then(|| policy.policy_key_json());
+    let pricing = AuthoritativeCatalogPricing::load(state)?;
+    let policy_key = is_price_sort(sort).then(|| pricing.policy.policy_key_json());
     let qhash = cursor_query_hash(
         "public-heads",
         sort,
@@ -287,7 +280,7 @@ pub fn query_public_records(
             .filter(|_| sort == "relevance")
             .map(|s| compute_relevance_score(rec, s))
             .unwrap_or(0);
-        let sort_value = catalog_metric_for_record(state, ledger, &policy, rec, sort);
+        let sort_value = catalog_metric_for_record(ledger, &pricing, rec, sort);
         let cand = RankedCandidate {
             rec,
             relevance,
@@ -322,7 +315,10 @@ pub fn query_public_records(
     let items: Vec<Value> = page
         .iter()
         .map(|c| {
-            let summary = c.sort_value.map(|v| catalog_summary_json(sort, v));
+            let paid_price = pricing.is_paid().then(|| {
+                pricing.price_krw(&c.rec.publisher_id, &c.rec.package_id, &c.rec.id)
+            });
+            let summary = catalog_summary_with_paid_price(sort, c.sort_value, paid_price);
             project_resource_record(c.rec, &profiles, viewer_id, summary)
         })
         .collect();
@@ -344,8 +340,9 @@ pub fn handle_list_public(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let query = parse_list_query(req)?;
+    let viewer_id = ctx.auth_user.as_ref().map(|u| u.user_id.as_str());
     let val = run_ledger(state, ledger, true, |d| {
-        let (_, page) = query_public_records(state, d, &query, None, None)?;
+        let (_, page) = query_public_records(state, d, &query, None, viewer_id)?;
         Ok(page)
     })?;
     if ctx.auth_user.is_none()
@@ -395,8 +392,8 @@ pub fn handle_list_owned_heads(
         } else {
             "newest"
         });
-    let policy = resolve_catalog_price_policy(state);
-    let policy_key = is_price_sort(sort).then(|| policy.policy_key_json());
+    let pricing = AuthoritativeCatalogPricing::load(state)?;
+    let policy_key = is_price_sort(sort).then(|| pricing.policy.policy_key_json());
     let qhash = cursor_query_hash(
         "owned-heads",
         sort,
@@ -424,7 +421,7 @@ pub fn handle_list_owned_heads(
                 .filter(|_| sort == "relevance")
                 .map(|s| compute_relevance_score(rec, s))
                 .unwrap_or(0);
-            let sort_value = catalog_metric_for_record(state, d, &policy, rec, sort);
+            let sort_value = catalog_metric_for_record(d, &pricing, rec, sort);
             let cand = RankedCandidate {
                 rec,
                 relevance,
@@ -461,7 +458,10 @@ pub fn handle_list_owned_heads(
                 let mod_rec = d
                     .package_moderation
                     .get(&package_key(&c.rec.publisher_id, &c.rec.package_id));
-                let summary = c.sort_value.map(|v| catalog_summary_json(sort, v));
+                let paid_price = pricing.is_paid().then(|| {
+                    pricing.price_krw(&c.rec.publisher_id, &c.rec.package_id, &c.rec.id)
+                });
+                let summary = catalog_summary_with_paid_price(sort, c.sort_value, paid_price);
                 project_owned_release(c.rec, mod_rec, &profiles, summary)
             })
             .collect();
@@ -480,7 +480,8 @@ mod tests {
     use super::*;
     use crate::http_types::HttpMethod;
     use crate::routes::creator_marketplace::tests::{
-        anon_ctx, header_val, make_req, setup_env, user_ctx,
+        anon_ctx, body_json, brush_manifest, header_val, make_req, publish_one, setup_env,
+        user_ctx,
     };
 
     #[test]
@@ -522,5 +523,37 @@ mod tests {
             header_val(&hdr_res, "Cache-Control"),
             Some("private, no-store, max-age=0")
         );
+    }
+
+    #[test]
+    fn list_public_sets_is_owner_per_viewer() {
+        let (state, ledger, rt) = setup_env();
+        let owner_id = "11111111-1111-4111-8111-111111111111";
+        let other_id = "22222222-2222-4222-8222-222222222222";
+        publish_one(
+            &state,
+            &ledger,
+            &rt,
+            owner_id,
+            brush_manifest("owner-list-pkg", "목록 소유자 브러시", "1.0.0"),
+        );
+
+        let req = make_req(HttpMethod::Get, "/api/creator/marketplace/resources", vec![], None);
+
+        let owner_res = handle_list_public(&state, &ledger, &req, &user_ctx(owner_id)).unwrap();
+        assert_eq!(body_json(&owner_res)["items"][0]["isOwner"], json!(true));
+        assert_eq!(
+            header_val(&owner_res, "Cache-Control"),
+            Some("private, no-store, max-age=0")
+        );
+
+        let other_res = handle_list_public(&state, &ledger, &req, &user_ctx(other_id)).unwrap();
+        assert_eq!(body_json(&other_res)["items"][0]["isOwner"], json!(false));
+
+        let guest_res = handle_list_public(&state, &ledger, &req, &anon_ctx()).unwrap();
+        assert_eq!(body_json(&guest_res)["items"][0]["isOwner"], json!(false));
+        assert!(header_val(&guest_res, "Cache-Control")
+            .unwrap_or("")
+            .starts_with("public,"));
     }
 }

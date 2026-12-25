@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
@@ -25,9 +25,33 @@ vi.mock("../components/MarketProductionFitWorkbench", () => ({
   MarketProductionFitWorkbench: () => <section>제작 적합성 워크벤치</section>,
 }));
 
+const articleMockState = vi.hoisted(() => ({
+  nextPublishedRecord: null as CreatorMarketplaceResourceRecord | null,
+}));
+
 vi.mock("../components/MarketResourceDetailArticle", () => ({
-  MarketResourceDetailArticle: ({ headingId }: { headingId?: string }) => (
-    <article aria-labelledby={headingId}>상세 본문<h2 id="market-trust-guarantee-heading" tabIndex={-1}>사용권</h2></article>
+  MarketResourceDetailArticle: ({
+    headingId,
+    record,
+    onRecordUpdated,
+  }: {
+    headingId?: string;
+    record: CreatorMarketplaceResourceRecord;
+    onRecordUpdated?: (updated: CreatorMarketplaceResourceRecord) => void;
+  }) => (
+    <article aria-labelledby={headingId} data-record-id={record.id} data-record-version={record.resourceVersion}>
+      상세 본문
+      <h2 id="market-trust-guarantee-heading" tabIndex={-1}>사용권</h2>
+      {articleMockState.nextPublishedRecord && onRecordUpdated ? (
+        <button
+          type="button"
+          data-testid="mock-publish-server-release"
+          onClick={() => onRecordUpdated(articleMockState.nextPublishedRecord!)}
+        >
+          새 서버 릴리스 발행
+        </button>
+      ) : null}
+    </article>
   ),
 }));
 
@@ -64,6 +88,7 @@ const emptyResources = {
 
 afterEach(() => {
   cleanup();
+  articleMockState.nextPublishedRecord = null;
   localStorage.removeItem(marketCartStorageKey("guest"));
   useI18n.getState().setLang("ko");
   vi.clearAllMocks();
@@ -237,5 +262,166 @@ describe("MarketResourceDetailPage", () => {
     expect(screen.getByRole("menuitem", { name: cart }).getAttribute("href")).toBe("/market/cart");
     // 쓰기 전 3단계 안내 같은 안내 줄은 두지 않는다.
     expect(screen.queryByText(locale === "ko" ? "이 리소스를 쓰기 전에 3가지만 확인하세요" : "Check these 3 things before using this resource")).toBeNull();
+  });
+
+  it("다중 항목 패키지에서 체험 항목을 바꾸면 헤더 주 Studio CTA에 installMarketEntry가 반영된다", () => {
+    const multiBrushRecord = {
+      id: "multi-brush-pack",
+      name: "멀티 브러시 팩",
+      description: "두 가지 선화 브러시",
+      kind: "brush",
+      resourceVersion: "1.0.0",
+      minimumStudioVersion: "0.1.0",
+      license: "cc0-1.0",
+      tags: ["선화"],
+      containsAi: false,
+      provenance: { origin: "original", authoredByPublisher: true },
+      compatibility: { engines: ["canvas2d"] },
+      publisher: { id: "pub-1", name: "스튜디오 랩", avatar: null },
+      entries: [
+        {
+          id: "brush/ink-fine",
+          kind: "brush",
+          name: "세필 잉크",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.brush+json",
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "brush",
+              runtime: "studio-brush-v1",
+              definition: { snapshot: { strokeWidth: 6, color: "#111111" } },
+            },
+            byteSize: 80,
+            sha256: "a".repeat(64),
+          },
+        },
+        {
+          id: "brush/pencil-4b",
+          kind: "brush",
+          name: "거친 4B 연필",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.brush+json",
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "brush",
+              runtime: "studio-brush-v1",
+              definition: { snapshot: { strokeWidth: 14, color: "#333333" } },
+            },
+            byteSize: 80,
+            sha256: "b".repeat(64),
+          },
+        },
+      ],
+    } as unknown as CreatorMarketplaceResourceRecord;
+
+    useDetail.mockReturnValue({
+      record: multiBrushRecord,
+      loading: false,
+      notFound: false,
+      error: null,
+      staleSavedAt: null,
+      reload: vi.fn(),
+    });
+    useResources.mockReturnValue(emptyResources);
+
+    render(
+      <MemoryRouter initialEntries={["/market/resource/multi-brush-pack"]}>
+        <Routes>
+          <Route path="/market/resource/:id" element={<MarketResourceDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const ctaBefore = new URL(
+      screen.getByTestId("market-detail-primary-studio-cta").getAttribute("href")!,
+      "https://example.test",
+    );
+    expect(ctaBefore.searchParams.get("installMarketEntry")).toBe("brush/ink-fine");
+
+    fireEvent.click(screen.getByRole("button", { name: "직접 그어보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "거친 4B 연필" }));
+
+    const ctaAfter = new URL(
+      screen.getByTestId("market-detail-primary-studio-cta").getAttribute("href")!,
+      "https://example.test",
+    );
+    expect(ctaAfter.searchParams.get("installMarketEntry")).toBe("brush/pencil-4b");
+  });
+
+  it("새 서버 릴리스가 게시되면 URL·머리말·본문을 새 릴리스 ID로 즉시 전환하고 focus·returnTo를 유지한다", () => {
+    const oldRelease = {
+      id: "release-v100",
+      name: "먹선 브러시",
+      description: "v1.0.0 설명",
+      kind: "brush",
+      resourceVersion: "1.0.0",
+      minimumStudioVersion: "0.1.0",
+      license: "toonstudio-standard",
+      tags: ["선화"],
+      containsAi: false,
+      provenance: { origin: "original", authoredByPublisher: true },
+      compatibility: { engines: ["canvas2d"] },
+      publisher: { id: "pub-1", name: "스튜디오 랩", avatar: null },
+      entries: [],
+    } as unknown as CreatorMarketplaceResourceRecord;
+    const newRelease = {
+      ...oldRelease,
+      id: "release-v101",
+      name: "먹선 브러시 개정판",
+      resourceVersion: "1.0.1",
+      releaseNotes: "필압 응답성 개선",
+    } as CreatorMarketplaceResourceRecord;
+    articleMockState.nextPublishedRecord = newRelease;
+
+    useDetail.mockImplementation((resourceId) => ({
+      record: resourceId === newRelease.id ? null : oldRelease,
+      loading: resourceId === newRelease.id,
+      notFound: false,
+      error: null,
+      staleSavedAt: null,
+      reload: vi.fn(),
+    }));
+    useResources.mockReturnValue(emptyResources);
+
+    function LocationProbe() {
+      const loc = useLocation();
+      return <output data-testid="location-probe">{`${loc.pathname}${loc.search}`}</output>;
+    }
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/market/resource/release-v100",
+            search: "?focus=detail",
+            state: { marketReturnTo: "/market/browse?kind=brush" },
+          },
+        ]}
+      >
+        <LocationProbe />
+        <Routes>
+          <Route path="/market/resource/:id" element={<MarketResourceDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { level: 1, name: "먹선 브러시" })).toBeTruthy();
+    expect(screen.getByTestId("location-probe").textContent).toBe("/market/resource/release-v100?focus=detail");
+
+    fireEvent.click(screen.getByTestId("mock-publish-server-release"));
+
+    expect(screen.getByTestId("location-probe").textContent).toBe("/market/resource/release-v101?focus=detail");
+    expect(screen.getByRole("heading", { level: 1, name: "먹선 브러시 개정판" })).toBeTruthy();
+    expect(screen.getByTestId("market-detail-primary-studio-cta").getAttribute("href"))
+      .toContain("/studio?installMarketResource=release-v101");
+    expect(screen.getByRole("article", { name: "먹선 브러시 개정판" }).getAttribute("data-record-id"))
+      .toBe("release-v101");
+    expect(screen.getByRole("article", { name: "먹선 브러시 개정판" }).getAttribute("data-record-version"))
+      .toBe("1.0.1");
+    expect(screen.getByRole("link", { name: /탐색 결과로 돌아가기/u }).getAttribute("href"))
+      .toBe("/market/browse?kind=brush");
+    expect(useDetail).toHaveBeenLastCalledWith("release-v101");
   });
 });

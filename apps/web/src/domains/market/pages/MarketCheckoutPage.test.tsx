@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   acquire: vi.fn(),
   acquireOutcome: vi.fn(),
   verifyAcquisition: vi.fn(),
+  payWithCredits: vi.fn(),
   detail: vi.fn(),
   reloadDetail: vi.fn(),
   resolveTarget: vi.fn(),
@@ -33,6 +34,9 @@ vi.mock("../commerce-api", () => ({
   getMarketplaceCommerceQuote: api.getQuote,
   createMarketplaceCommerceOrder: api.createOrder,
   confirmMarketplaceCommercePayment: api.confirmPayment,
+}));
+vi.mock("@/platform/membership-wallet-client", () => ({
+  payMarketplaceWithCredits: api.payWithCredits,
 }));
 vi.mock("../hooks/use-market-library", () => ({
   useMarketLibrary: () => ({
@@ -191,6 +195,18 @@ beforeEach(() => {
       : { state: "rejected" },
   );
   api.verifyAcquisition.mockResolvedValue({ state: "confirmed", current: true });
+  api.payWithCredits.mockResolvedValue({
+    buyerPaymentId: "pay-checkout-1",
+    buyerId: "user-1",
+    sellerId: "publisher-1",
+    releaseId: RESOURCE_ID,
+    priceCredits: 10,
+    sellerCredits: 8,
+    platformFeeCredits: 2,
+    entitled: true,
+    productId: "publisher-1/product-1",
+    krwAmount: 500,
+  });
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
     callback(0);
     return 0;
@@ -790,11 +806,29 @@ describe("MarketCheckoutPage 포인트 구매", () => {
       await screen.findByRole("heading", { name: "구매 및 내 소재 추가가 완료됐어요" }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Studio에서 바로 쓰기" })).toBeTruthy();
+    expect(api.payWithCredits).toHaveBeenCalledExactlyOnceWith(RESOURCE_ID, expect.any(String));
     expect(api.acquire).toHaveBeenCalledTimes(1);
     expect(api.createOrder).not.toHaveBeenCalled();
     const { events } = useAssetPointsStore.getState();
     expect(computeBalance(events, new Date())).toBe(0);
     expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(true);
+  });
+
+  it("서버 크레딧 잔액 부족 시 결제를 중단하고 로컬 포인트를 유지한다", async () => {
+    useApp.setState({ userId: "user-1" });
+    expect(useAssetPointsStore.getState().earn("auth.login.daily", "login:checkout-insuff").granted).toBe(true);
+    api.getQuote.mockResolvedValue(quote(500));
+    api.payWithCredits.mockRejectedValueOnce(
+      Object.assign(new Error("insufficient"), { status: 409, code: "wallet_balance_insufficient" }),
+    );
+
+    render(view());
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /포인트 10P로 구매/ }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("서버 크레딧 잔액이 부족해요");
+    expect(api.acquire).not.toHaveBeenCalled();
+    expect(computeBalance(useAssetPointsStore.getState().events, new Date())).toBe(10);
   });
 
   it("새 유료 구매 중단 사유를 결제 화면에서 명시한다", async () => {
@@ -820,7 +854,7 @@ describe("MarketCheckoutPage 포인트 구매", () => {
     ).toBeTruthy();
   });
 
-  it("포인트 구매 보관 요청이 거절되면 차감한 포인트를 환불한다", async () => {
+  it("서버 크레딧 결제 후 보관 요청이 거절되면 거짓 환불 대신 보관 확인 안내를 표시하고 로컬 포인트만 되돌린다", async () => {
     useApp.setState({ userId: "user-1" });
     expect(useAssetPointsStore.getState().earn("auth.login.daily", "login:checkout-3").granted).toBe(true);
     api.getQuote.mockResolvedValue(quote(500));
@@ -830,8 +864,11 @@ describe("MarketCheckoutPage 포인트 구매", () => {
     fireEvent.click(await screen.findByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /포인트 10P로 구매/ }));
 
-    expect((await screen.findByRole("alert")).textContent).toContain("차감한 포인트를 되돌렸어요");
+    const alertText = (await screen.findByRole("alert")).textContent ?? "";
+    expect(alertText).toContain("크레딧 결제는 완료됐지만");
+    expect(alertText).not.toContain("차감한 포인트를 되돌렸어요");
     expect(screen.queryByRole("heading", { name: "구매 및 내 소재 추가가 완료됐어요" })).toBeNull();
+    expect(screen.getByRole("button", { name: /내 소재 보관 확인/ })).toBeTruthy();
     const { events } = useAssetPointsStore.getState();
     expect(computeBalance(events, new Date())).toBe(10);
     expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(false);

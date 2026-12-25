@@ -36,8 +36,17 @@ describe("번들 렌더의 정식 출처 계약", () => {
     expect(projectStudioAssetRightsUsages([{ id: "page", elements: [wrongBackground] }])[0]).toMatchObject({ licenseId: "unknown" });
   });
 
-  it("삽입 patch와 권리 명세에 동일한 소재 ID·해시·CC0를 남기고 일반 에셋은 세 인자로 삽입한다", () => {
-    const add = vi.fn<(src: string, width: number, height: number, provenance?: undefined, animated?: boolean, patch?: Pick<ImageEl, "bundleSourceCredit"> & { name?: string }) => boolean>(() => true);
+  it("삽입 patch와 권리 명세에 동일한 소재 ID·해시·CC0를 남기고 번들 출처가 없어도 이름과 확인된 권리를 보존한다", () => {
+    const add = vi.fn<
+      (
+        src: string,
+        width: number,
+        height: number,
+        provenance?: undefined,
+        animated?: boolean,
+        patch?: Pick<ImageEl, "bundleSourceCredit" | "communityAssetCredit" | "aiProvenance"> & { name?: string },
+      ) => boolean
+    >(() => true);
     const record = createAssetRecord({ name: "공원", dataUrl: IMAGE.src, width: 10, height: 10, contentHash: CREDIT.contentHash, bundleSourceCredit: CREDIT, rights: studioBundleAssetRights(CREDIT) });
     expect(insertStudioAssetWithBundleCredit(record, add)).toBe(true);
     expect(add).toHaveBeenLastCalledWith(IMAGE.src, 10, 10, undefined, false, { name: "공원", bundleSourceCredit: CREDIT });
@@ -45,9 +54,76 @@ describe("번들 렌더의 정식 출처 계약", () => {
       assetId: `bundle:${CREDIT.assetId}`, assetVersion: CREDIT.contentHash,
       source: { kind: "external", id: CREDIT.sourceUrl }, licenseId: "cc0-1.0", commercialUse: true, redistribution: "allowed",
     })]);
+
     const plain = createAssetRecord({ name: "일반", dataUrl: IMAGE.src, width: 10, height: 10 });
     insertStudioAssetWithBundleCredit(plain, add);
-    expect(add).toHaveBeenLastCalledWith(IMAGE.src, 10, 10);
+    expect(add).toHaveBeenLastCalledWith(IMAGE.src, 10, 10, undefined, false, { name: "일반" });
+
+    const cc0NoBundle = createAssetRecord({
+      name: "공원 벤치",
+      dataUrl: IMAGE.src,
+      width: 10,
+      height: 10,
+      rights: {
+        sourceKind: "imported",
+        sourceId: "kenney-bench",
+        licenseId: "CC0-1.0",
+        licenseLabel: "CC0 1.0",
+        licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+        attributionRequired: false,
+        attributionText: "Kenney — https://kenney.nl/assets/furniture-kit",
+        rightsConfirmed: true,
+      },
+    });
+    insertStudioAssetWithBundleCredit(cc0NoBundle, add);
+    const cc0Patch = add.mock.calls.at(-1)?.[5];
+    expect(cc0Patch).toMatchObject({
+      name: "공원 벤치",
+      communityAssetCredit: {
+        assetId: "kenney-bench",
+        authorName: "Kenney",
+        licenseId: "cc0-1.0",
+        commercialUse: true,
+        containsAi: false,
+      },
+    });
+    expect(projectStudioAssetRightsUsages([{ id: "page", elements: [{ ...IMAGE, bundleSourceCredit: undefined, communityAssetCredit: cc0Patch?.communityAssetCredit }] }])).toEqual([
+      expect.objectContaining({ assetId: "kenney-bench", licenseId: "cc0-1.0", commercialUse: true }),
+    ]);
+
+    const aiNoBundle = createAssetRecord({
+      name: "골목 배경",
+      dataUrl: IMAGE.src,
+      width: 10,
+      height: 10,
+      kind: "ai",
+      rights: {
+        sourceKind: "ai-generated",
+        sourceId: "gpt25-alley-01",
+        licenseId: "toonstudio-first-party-generated",
+        licenseLabel: "ToonStudio 1차 AI 생성 소재",
+        licenseUrl: null,
+        attributionRequired: false,
+        attributionText: "ToonStudio · openai · gpt-image-1",
+        rightsConfirmed: true,
+      },
+    });
+    insertStudioAssetWithBundleCredit(aiNoBundle, add);
+    expect(add.mock.calls.at(-1)?.[5]).toMatchObject({
+      name: "골목 배경",
+      aiProvenance: {
+        assetId: "gpt25-alley-01",
+        action: "generated",
+        provider: "openai",
+        model: "gpt-image-1",
+      },
+      communityAssetCredit: {
+        assetId: "gpt25-alley-01",
+        licenseId: "toonstudio-standard",
+        containsAi: true,
+      },
+    });
+
     expect(() => createAssetRecord({ ...record, contentHash: `sha256:${"b".repeat(64)}` })).toThrow("해시");
     expect(() => createAssetRecord({ ...record, rights: { ...studioBundleAssetRights(CREDIT), rightsConfirmed: false } })).toThrow("권리");
   });

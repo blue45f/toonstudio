@@ -145,6 +145,47 @@ fn two_pg_replicas_refresh_paid_market_authority_and_fail_closed() {
     let paid = acquire(&b, buyer, &changed)
         .expect_api_err("old free price must not authorize a new buyer");
     assert_eq!(paid.status, 402);
+    // Replica B must read authoritative pricing from PG rather than stale local cache.
+    let detail_b = body_json(
+        &handle(
+            &b,
+            &b.creator_marketplace,
+            &b.creator_marketplace_attachments,
+            &make_req(
+                HttpMethod::Get,
+                &format!("/api/creator/marketplace/resources/{changed}"),
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+        )
+        .unwrap()
+        .unwrap(),
+    );
+    assert_eq!(detail_b["catalog"]["priceKrw"], json!(420));
+    let newest_b = body_json(
+        &handle(
+            &b,
+            &b.creator_marketplace,
+            &b.creator_marketplace_attachments,
+            &make_req(
+                HttpMethod::Get,
+                "/api/creator/marketplace/resources?sort=newest&limit=20",
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+        )
+        .unwrap()
+        .unwrap(),
+    );
+    let changed_row = newest_b["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["id"] == json!(changed))
+        .expect("changed resource in newest list");
+    assert_eq!(changed_row["catalog"]["priceKrw"], json!(420));
     set_price(&changed, 0, false);
     assert_eq!(
         acquire(&b, buyer, &changed)

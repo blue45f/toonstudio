@@ -293,7 +293,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
       });
   }, [active, authenticated, completeAcquisition, id, location.search, navigate, reportError, t]);
 
-  const { pointSpendRecorded, purchaseWithPoints, verifyPointAcquisition } = useMarketCheckoutPoints({
+  const { activeTargetId, canVerifyAcquisition, pointSpendRecorded, purchaseWithPoints, verifyPointAcquisition } = useMarketCheckoutPoints({
     id,
     ownerId,
     authenticated,
@@ -648,11 +648,12 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                       )}
 
                       <MarketPointPurchaseOption
-                        resourceId={record.id}
+                        resourceId={activeTargetId ?? record.id}
                         resourceName={record.name}
                         krwAmount={quote.amount}
                         agreed={accepted}
                         submitting={working}
+                        serverCreditCharged={canVerifyAcquisition}
                         onPurchase={() => void purchaseWithPoints()}
                         onVerifyAcquisition={() => void verifyPointAcquisition()}
                       />

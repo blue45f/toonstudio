@@ -290,8 +290,11 @@ export function usePixelSelectionSlice({
         setError(t("studio.hostStatus.sceneFitFailed", "장면을 이 컷에 맞출 수 없어요."));
         return false;
       }
+      if (masterEditMode && result.canvasH > canvasH) {
+        throw new Error(t("studio.hostStatus.sceneNeedsLongerCanvas", "이 장면은 더 긴 캔버스가 필요해요. 일반 페이지에 추가해 주세요."));
+      }
       setMenu(null);
-      if (!commit(result.elements as El[])) return false;
+      if (!commit(result.elements as El[], result.canvasH > canvasH ? { canvasH: result.canvasH } : undefined)) return false;
       setTool("select");
       return true;
     } catch (error) {

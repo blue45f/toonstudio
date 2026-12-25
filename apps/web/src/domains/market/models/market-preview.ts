@@ -400,3 +400,80 @@ export function recipePreviewData(
   }
   return items.length > 0 ? items : null;
 }
+
+/**
+ * Returns the manifest entry IDs aligned 1:1 with the preview list extracted for `record.kind`
+ * without altering the preview data shapes relied upon by callers and tests.
+ */
+export function marketPreviewEntryIds(
+  record: CreatorMarketplaceResourceRecord,
+): readonly string[] {
+  const entries = recordEntries(record);
+  if (record.kind === "palette") {
+    const ids: string[] = [];
+    for (const entry of entries) {
+      if (entry.delivery.mode !== "portable-json") continue;
+      const colors = (entry.delivery.payload.definition as { colors?: unknown })?.colors;
+      if (
+        Array.isArray(colors)
+        && colors.length > 0
+        && colors.every((color) => typeof color === "string" && HEX_COLOR_PATTERN.test(color))
+      ) {
+        ids.push(entry.id);
+      }
+    }
+    return ids;
+  }
+  if (record.kind === "brush") {
+    const ids: string[] = [];
+    for (const entry of entries) {
+      if (entry.delivery.mode !== "portable-json") continue;
+      const snapshot = (entry.delivery.payload.definition as { snapshot?: unknown })?.snapshot;
+      if (snapshot && typeof snapshot === "object") ids.push(entry.id);
+    }
+    return ids;
+  }
+  if (record.kind === "filter") {
+    const ids: string[] = [];
+    for (const entry of entries) {
+      if (entry.delivery.mode !== "portable-json") continue;
+      const definition = entry.delivery.payload.definition as { engine?: unknown; values?: unknown };
+      if (typeof definition?.engine === "string" && definition.values && typeof definition.values === "object") {
+        ids.push(entry.id);
+      }
+    }
+    return ids;
+  }
+  if (record.kind === "template") {
+    const ids: string[] = [];
+    for (const entry of entries) {
+      if (entry.delivery.mode === "portable-json") {
+        const templateId = (entry.delivery.payload.definition as { templateId?: unknown })?.templateId;
+        if (typeof templateId === "string") ids.push(entry.id);
+      } else if (entry.delivery.mode === "builtin-ref") {
+        ids.push(entry.id);
+      }
+    }
+    return ids;
+  }
+  if (record.kind === "asset" || record.kind === "3d-preset" || record.kind === "3d-asset") {
+    if (record.kind === "3d-preset") {
+      const registered = CREATOR_MARKETPLACE_PROCEDURAL_RECIPES.find((item) => item.releaseId === record.id);
+      if (registered || record.packageId?.startsWith(CREATOR_MARKETPLACE_PROCEDURAL_PACKAGE_PREFIX)) {
+        return entries[0]?.id ? [entries[0].id] : [];
+      }
+    }
+    const ids: string[] = [];
+    for (const entry of entries) {
+      if (!studioMarketplaceCc0EntrySourceMatches(record, entry)) continue;
+      if (entry.delivery.mode === "procedural-recipe") {
+        const recipeId = (entry.delivery.payload.definition as { recipeId?: unknown })?.recipeId;
+        if (typeof recipeId === "string") ids.push(entry.id);
+      } else if (entry.delivery.mode === "builtin-ref") {
+        ids.push(entry.id);
+      }
+    }
+    return ids;
+  }
+  return [];
+}

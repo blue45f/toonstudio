@@ -18,12 +18,13 @@ const mocks = vi.hoisted(() => ({
   deleteComment: vi.fn().mockResolvedValue(undefined),
   refresh: vi.fn().mockResolvedValue(undefined),
   toggleCommentLike: vi.fn().mockResolvedValue(undefined),
+  error: null as string | null,
 }));
 
 vi.mock("../hooks/use-market-social", () => ({
   useMarketSocial: () => ({
     status: "ready",
-    error: null,
+    error: mocks.error,
     pendingAction: null,
     refresh: mocks.refresh,
     createComment: mocks.createComment,
@@ -47,8 +48,26 @@ vi.mock("../hooks/use-market-social", () => ({
           deleted: false,
           likeCount: 3,
           likedByViewer: false,
-          canDelete: false,
+          canDelete: true,
           createdAt: "2026-09-04T00:00:00.000Z",
+        },
+        {
+          id: "33333333-3333-4333-8333-333333333333",
+          resourceId: "11111111-1111-4111-8111-111111111111",
+          parentId: "22222222-2222-4222-8222-222222222222",
+          depth: 1,
+          author: {
+            id: "viewer-1",
+            name: "테스트 작가",
+            avatar: null,
+            badge: "none",
+          },
+          content: "감사합니다! 바로 적용해 볼게요.",
+          deleted: false,
+          likeCount: 1,
+          likedByViewer: false,
+          canDelete: true,
+          createdAt: "2026-09-04T01:00:00.000Z",
         },
       ],
       reviews: [],
@@ -153,5 +172,44 @@ describe("MarketCommentsSection", () => {
       target: { value: "존재하지않는키워드" },
     });
     expect(screen.queryByText("브러시 크기는 10px 전후를 권장합니다.")).toBeNull();
+  });
+
+  it("enforces 44px touch targets and focus rings on comment/reply actions and error retry", () => {
+    mocks.error = "일시적인 동기화 오류가 발생했어요.";
+    try {
+      render(
+        <SessionContext.Provider value={session}>
+          <MarketCommentsSection
+            resourceId="11111111-1111-4111-8111-111111111111"
+            publisherId="publisher-1"
+          />
+        </SessionContext.Provider>,
+      );
+
+      const retryBtn = screen.getByRole("button", { name: "다시 시도" });
+      expect(retryBtn.className).toContain("min-h-11");
+
+      const deleteCommentBtn = screen.getByRole("button", { name: "댓글 삭제" });
+      expect(deleteCommentBtn.className).toContain("min-h-11");
+      expect(deleteCommentBtn.className).toContain("min-w-11");
+      expect(deleteCommentBtn.className).toContain("focus-visible:ring-2");
+
+      const deleteReplyBtn = screen.getByRole("button", { name: "답글 삭제" });
+      expect(deleteReplyBtn.className).toContain("min-h-11");
+      expect(deleteReplyBtn.className).toContain("min-w-11");
+
+      const likeButtons = screen.getAllByRole("button", { name: /좋아요/u });
+      expect(likeButtons).toHaveLength(2);
+      for (const button of likeButtons) {
+        expect(button.className).toContain("min-h-11");
+        expect(button.className).toContain("focus-visible:ring-2");
+      }
+
+      const replyButton = screen.getByRole("button", { name: "답글 달기" });
+      expect(replyButton.className).toContain("min-h-11");
+      expect(replyButton.className).toContain("focus-visible:ring-2");
+    } finally {
+      mocks.error = null;
+    }
   });
 });

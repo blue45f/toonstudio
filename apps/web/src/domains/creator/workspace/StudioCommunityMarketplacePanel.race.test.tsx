@@ -1825,4 +1825,26 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     });
     await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(2));
   });
+
+  it("공식 스타터 ID가 서버 404(NotFoundError)를 반환해도 정확 증거가 일치하면 스타터 폴백으로 설치를 완료한다", async () => {
+    const { findStarterMarketplaceResourceById } = await import(
+      "@toonstudio/contracts/creator-marketplace-starter-catalog"
+    );
+    const starterBrush = findStarterMarketplaceResourceById("e0000003-0000-4000-8000-000000000001")!;
+    mocks.listPublic.mockResolvedValue(page([starterBrush]));
+    mocks.inspectInstallState.mockResolvedValue("available");
+    mocks.projectPack.mockReturnValue(installableProjection(starterBrush));
+    mocks.getResource.mockRejectedValue(new NotFoundError());
+    mocks.installPack.mockResolvedValue({
+      status: "installed",
+      installedCount: 1,
+      message: "1개 항목을 실제 Studio 라이브러리에 설치했어요.",
+    });
+
+    render(<StudioCommunityMarketplacePanel initialOpen />);
+    fireEvent.click(await screen.findByRole("button", { name: "무료 설치" }));
+
+    await waitFor(() => expect(mocks.installPack).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("status").textContent).toContain("설치했어요");
+  });
 });

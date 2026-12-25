@@ -21,11 +21,12 @@ export interface StudioMarketplaceApplyContextValue {
   ) => Promise<StudioMarketplaceApplyOutcome>;
   readonly openBundledPack: (
     pack: StudioCreatorPackDefinition,
+    entryId?: string,
   ) => Promise<StudioMarketplaceOpenOutcome>;
   readonly placeCc0ModelIn3d: (
     instance: StudioCc0SceneObjectInstance,
     asset: StudioCc0Asset,
-  ) => boolean;
+  ) => Promise<boolean> | boolean;
 }
 
 const StudioMarketplaceApplyContext = createContext<StudioMarketplaceApplyContextValue | null>(null);

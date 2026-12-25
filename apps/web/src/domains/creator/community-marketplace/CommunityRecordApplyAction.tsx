@@ -134,29 +134,52 @@ export function CommunityRecordApplyAction({
     const isTemplate = pack.resourceKind === "template";
     const label = isTemplate ? "장면 템플릿 열기" : "3D 편집기에서 열기";
     return (
-      <button
-        type="button"
-        disabled={busy}
-        data-community-open-pack={pack.metadata.id}
-        onClick={() => {
-          setBusy(true);
-          void applyContext.openBundledPack(pack)
-            .then((result) => onStatus(result.message, result.status !== "opened"))
-            .catch((caught: unknown) => {
-              onStatus(
-                caught instanceof Error && caught.message.trim()
-                  ? caught.message
-                  : "카탈로그를 열지 못했어요.",
-                true,
-              );
-            })
-            .finally(() => setBusy(false));
-        }}
-        className={cx("mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5", PRIMARY, FOCUS)}
-      >
-        {isTemplate ? <LayoutTemplate size={14} aria-hidden /> : <Box size={14} aria-hidden />}
-        {busy ? "여는 중…" : label}
-      </button>
+      <div className="mt-2 space-y-1.5">
+        {pack.entries.length > 1 ? (
+          <select
+            value={selectedEntry?.id ?? ""}
+            disabled={busy}
+            aria-label={`${pack.metadata.name} 적용할 항목 선택`}
+            onChange={(event) => setSelectedEntryId(event.target.value)}
+            className={cx(
+              "min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg disabled:cursor-not-allowed disabled:opacity-45",
+              FOCUS,
+            )}
+          >
+            {pack.entries.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <button
+          type="button"
+          disabled={busy}
+          data-community-open-pack={pack.metadata.id}
+          onClick={() => {
+            setBusy(true);
+            const openPromise = selectedEntry
+              ? applyContext.openBundledPack(pack, selectedEntry.id)
+              : applyContext.openBundledPack(pack);
+            void openPromise
+              .then((result) => onStatus(result.message, result.status !== "opened"))
+              .catch((caught: unknown) => {
+                onStatus(
+                  caught instanceof Error && caught.message.trim()
+                    ? caught.message
+                    : "카탈로그를 열지 못했어요.",
+                  true,
+                );
+              })
+              .finally(() => setBusy(false));
+          }}
+          className={cx("inline-flex min-h-11 w-full items-center justify-center gap-1.5", PRIMARY, FOCUS)}
+        >
+          {isTemplate ? <LayoutTemplate size={14} aria-hidden /> : <Box size={14} aria-hidden />}
+          {busy ? "여는 중…" : label}
+        </button>
+      </div>
     );
   }
 

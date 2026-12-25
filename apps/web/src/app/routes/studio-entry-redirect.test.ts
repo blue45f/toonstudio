@@ -10,6 +10,9 @@ describe("market editor entry", () => {
   it.each([
     "?installMarketResource=release-1&assetMarket=community",
     "?assetMarket=community&installMarketResource=release-2",
+    "?installMarketResource=release-3&installMarketEntry=entry-2&installMarketColor=%2358c8d8",
+    "?installMarketEntry=entry-2",
+    "?installMarketColor=%23f4a261",
     "?assetMarket=community&communityView=share",
     "?tool=draw", "?id=existing-work&mode=edit",
     "?uiMode=simple",

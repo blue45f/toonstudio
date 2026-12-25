@@ -1,9 +1,10 @@
-import type { MutableRefObject } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 
 import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import type { MarketAcquisitionOutcome } from "./use-market-library";
+import { executeMarketplaceCreditPayment } from "../models/market-credit-payment";
 
 import {
   ownedResourceIds,
@@ -44,9 +45,14 @@ export interface UseMarketCheckoutPointsOptions {
   ) => Promise<MarketAcquisitionOutcome>;
 }
 
+interface PendingPointAcquisitionTarget {
+  readonly record: CreatorMarketplaceResourceRecord;
+  readonly logicalPackId?: string;
+}
+
 /**
  * 체크아웃 페이지(/market/checkout/:id)의 활동 포인트 결제 사가.
- * 차감 → 서버 보관 확정 → 명시적 거절 시 환불, 미확정 시 재차감 없는 조회 복구를 보장한다.
+ * 서버 크레딧 결제 후에는 되돌릴 수 없으므로 정직한 보관 동기화 안내와 대상 릴리스 ID 기준 복구를 보장한다.
  */
 export function useMarketCheckoutPoints({
   id,
@@ -69,7 +75,27 @@ export function useMarketCheckoutPoints({
 }: UseMarketCheckoutPointsOptions) {
   const t = useBilingual("MarketCheckoutPage");
   const pointEvents = useCurrentOwnerAssetPointEvents();
-  const pointSpendRecorded = Boolean(record && ownedResourceIds(pointEvents).has(record.id));
+  const [activeTarget, setActiveTarget] = useState<PendingPointAcquisitionTarget | null>(null);
+  const [serverChargedTarget, setServerChargedTarget] = useState<PendingPointAcquisitionTarget | null>(null);
+  const activeTargetRef = useRef<PendingPointAcquisitionTarget | null>(null);
+  const serverChargedTargetRef = useRef<PendingPointAcquisitionTarget | null>(null);
+
+  useEffect(() => {
+    activeTargetRef.current = null;
+    serverChargedTargetRef.current = null;
+    setActiveTarget(null);
+    setServerChargedTarget(null);
+  }, [id, ownerId]);
+
+  const ownedIds = ownedResourceIds(pointEvents);
+  const serverChargedTargetId = serverChargedTarget?.record.id ?? null;
+  const activeTargetId = serverChargedTargetId ?? activeTarget?.record.id ?? record?.id ?? null;
+  const localPointSpendRecorded = Boolean(
+    (activeTargetId && ownedIds.has(activeTargetId))
+    || (record && ownedIds.has(record.id)),
+  );
+  const canVerifyAcquisition = localPointSpendRecorded || serverChargedTargetId !== null;
+  const pointSpendRecorded = canVerifyAcquisition;
 
   const purchaseWithPoints = async () => {
     const walletCurrent = () => Boolean(ownerId) && useApp.getState().userId === ownerId;
@@ -81,7 +107,7 @@ export function useMarketCheckoutPoints({
       || !walletCurrent()
       || !accepted
       || !quote?.checkoutRequired
-      || pointSpendRecorded
+      || canVerifyAcquisition
       || working
     ) return;
     const generation = quoteGeneration.current;
@@ -90,54 +116,100 @@ export function useMarketCheckoutPoints({
     setError(null);
     let refundSpend: (() => boolean) | null = null;
     let acquisitionRequested = false;
+    let serverCreditCharged = false;
+    const honestServerCreditSyncMessage = () => t(
+      "크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요. 아래 ‘내 소재 보관 확인’을 눌러 이용권을 동기화해 주세요.",
+      "Credit payment completed, but adding the asset to your library is not confirmed yet. Click 'Verify asset storage' below to sync your entitlement.",
+    );
     const refundIssuedSpend = () => {
       const refund = refundSpend;
       refundSpend = null;
       return refund?.() ?? false;
     };
+    const clearServerChargedTarget = () => {
+      serverChargedTargetRef.current = null;
+      setServerChargedTarget(null);
+    };
     try {
-      const spend = useAssetPointsStore.getState().spendForResourceWithRefund({
-        resourceId: record.id,
-        resourceName: record.name,
-        pointPrice: pointPriceForKrw(quote.amount),
-      });
-      if (!spend.ok) {
-        setError(spend.reason === "already-owned"
-          ? t("이미 포인트로 구매한 소재예요. 내 소재에서 확인해 주세요.", "You already purchased this resource with points. Please check your assets.")
-          : t("포인트 잔액이 부족해요. 지갑에서 적립 방법을 확인해 주세요.", "Not enough points. Check your wallet to see how to earn more."));
-        return;
+      const resolved = acquireResourceWithOutcome ? await resolveTargetAndRecord() : null;
+      if (acquireResourceWithOutcome && (!resolved || !current())) return;
+      const targetRecord = resolved?.targetRecord ?? record;
+      const pendingTarget: PendingPointAcquisitionTarget = {
+        record: targetRecord,
+        logicalPackId: resolved?.logicalPackId,
+      };
+      activeTargetRef.current = pendingTarget;
+      setActiveTarget(pendingTarget);
+
+      let alreadyEntitledOnServer = Boolean(quote.alreadyEntitled);
+      if (quote.amount > 0 && !alreadyEntitledOnServer) {
+        const payment = await executeMarketplaceCreditPayment(targetRecord.id);
+        if (!current()) return;
+        if (!payment.ok) {
+          setError(payment.message);
+          return;
+        }
+        alreadyEntitledOnServer = payment.alreadyEntitled;
+        serverCreditCharged = true;
+        serverChargedTargetRef.current = pendingTarget;
+        setServerChargedTarget(pendingTarget);
       }
-      refundSpend = spend.refund;
+
+      if (!alreadyEntitledOnServer) {
+        const spend = useAssetPointsStore.getState().spendForResourceWithRefund({
+          resourceId: targetRecord.id,
+          resourceName: targetRecord.name,
+          pointPrice: pointPriceForKrw(quote.amount),
+        });
+        if (spend.ok) {
+          refundSpend = spend.refund;
+        }
+      }
       if (!current()) { refundIssuedSpend(); return; }
       if (!acquireResourceWithOutcome) {
         acquisitionRequested = true;
         await completeAcquisition();
         refundSpend = null;
+        clearServerChargedTarget();
         return;
       }
-      const resolved = await resolveTargetAndRecord();
-      if (!resolved || !current()) { refundIssuedSpend(); return; }
+      if (!resolved) { refundIssuedSpend(); return; }
       acquisitionRequested = true;
       const outcome = await acquireResourceWithOutcome(resolved.targetRecord, resolved.logicalPackId);
       if (outcome.state === "rejected") {
         const refunded = refundIssuedSpend();
         if (active()) {
-          setError(refunded
-            ? t("내 소재에 추가하지 못해 차감한 포인트를 되돌렸어요. 다시 시도해 주세요.", "Could not add to your assets, so your points were refunded. Please try again.")
-            : t("소재 보관과 포인트 복원을 확인하지 못했어요. 포인트 내역과 내 소재를 확인해 주세요.", "Could not confirm asset storage or point refund. Check your points history and assets."));
+          if (serverCreditCharged) {
+            setError(honestServerCreditSyncMessage());
+          } else {
+            setError(refunded
+              ? t("내 소재에 추가하지 못해 차감한 포인트를 되돌렸어요. 다시 시도해 주세요.", "Could not add to your assets, so your points were refunded. Please try again.")
+              : t("소재 보관과 포인트 복원을 확인하지 못했어요. 포인트 내역과 내 소재를 확인해 주세요.", "Could not confirm asset storage or point refund. Check your points history and assets."));
+          }
         }
         return;
       }
       refundSpend = null;
       if (!active()) return;
       if (outcome.state === "unknown") {
-        setError(t("소재 보관 결과를 아직 확인하지 못했어요. 내 소재 보관 확인으로 이어서 확인해 주세요.", "Could not confirm asset storage yet. Use verify acquisition to recheck."));
+        setError(
+          serverCreditCharged
+            ? honestServerCreditSyncMessage()
+            : t("소재 보관 결과를 아직 확인하지 못했어요. 내 소재 보관 확인으로 이어서 확인해 주세요.", "Could not confirm asset storage yet. Use verify acquisition to recheck."),
+        );
         return;
       }
-      if (outcome.current) markAcquisitionCompleted(resolved.targetRecord);
+      if (outcome.current) {
+        clearServerChargedTarget();
+        markAcquisitionCompleted(resolved.targetRecord);
+      }
     } catch (caught) {
       const refunded = acquisitionRequested ? false : refundIssuedSpend();
       if (acquisitionRequested) refundSpend = null;
+      if (serverCreditCharged) {
+        if (active()) setError(honestServerCreditSyncMessage());
+        return;
+      }
       await reportError(
         caught,
         refunded
@@ -150,11 +222,19 @@ export function useMarketCheckoutPoints({
   };
 
   const verifyPointAcquisition = async () => {
+    const verifyTarget =
+      serverChargedTargetRef.current
+      ?? serverChargedTarget
+      ?? activeTargetRef.current
+      ?? activeTarget
+      ?? (record ? { record } : null);
+    const hasPendingRecovery =
+      canVerifyAcquisition || serverChargedTargetRef.current !== null;
     if (
-      !record
+      !verifyTarget
       || !authenticated
       || !active()
-      || !pointSpendRecorded
+      || !hasPendingRecovery
       || working
       || !ownerId
       || useApp.getState().userId !== ownerId
@@ -168,12 +248,16 @@ export function useMarketCheckoutPoints({
     try {
       if (!verifyResourceAcquisition) {
         await completeAcquisition();
+        serverChargedTargetRef.current = null;
+        setServerChargedTarget(null);
         return;
       }
-      const outcome = await verifyResourceAcquisition(record);
+      const outcome = await verifyResourceAcquisition(verifyTarget.record);
       if (!active()) return;
       if (outcome.state === "confirmed" && outcome.current) {
-        markAcquisitionCompleted(record);
+        serverChargedTargetRef.current = null;
+        setServerChargedTarget(null);
+        markAcquisitionCompleted(verifyTarget.record);
       } else {
         setError(pendingMessage);
       }
@@ -184,5 +268,12 @@ export function useMarketCheckoutPoints({
     }
   };
 
-  return { pointSpendRecorded, purchaseWithPoints, verifyPointAcquisition };
+  return {
+    activeTargetId,
+    canVerifyAcquisition,
+    pointSpendRecorded,
+    purchaseWithPoints,
+    serverChargedTargetId,
+    verifyPointAcquisition,
+  };
 }

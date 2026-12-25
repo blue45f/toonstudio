@@ -104,5 +104,17 @@ describe("describeReturnContext", () => {
       intent: "research-reference",
       projectId: "p-1",
     });
+    expect(
+      parseReturnContext("returnTo=%2Fmarket%2Fpublish&intent=edit-market-brush"),
+    ).toEqual({
+      returnTo: "/market/publish",
+      intent: "edit-market-brush",
+    });
+    expect(
+      describeReturnContext({ returnTo: "/market/publish", intent: "edit-market-brush" }, "ko"),
+    ).toEqual({
+      title: "발행 공방 브러시 편집 중",
+      returnLabel: "발행 공방으로 돌아가기",
+    });
   });
 });

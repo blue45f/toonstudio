@@ -45,6 +45,7 @@ import {
   tText,
   type StudioCommunityT,
 } from "./marketplace-constants";
+import { resolveCommunityRecordPricing, type StudioCommerceConfig } from "./paid-resource-gate";
 
 export interface CommunityRecordCardViewProps {
   readonly t: StudioCommunityT;
@@ -54,6 +55,7 @@ export interface CommunityRecordCardViewProps {
   readonly reportAction: ReactNode;
   readonly cloudLibraryItem?: CreatorMarketplaceCloudLibraryItem;
   readonly ownedRelease?: CreatorMarketplaceOwnedRelease;
+  readonly commerceConfig?: StudioCommerceConfig | null;
   readonly onDelist?: (release: CreatorMarketplaceOwnedRelease) => Promise<boolean>;
   readonly onRelisted?: (
     release: CreatorMarketplaceOwnedRelease,
@@ -103,6 +105,7 @@ export function CommunityRecordCardView({
   reportAction,
   cloudLibraryItem,
   ownedRelease,
+  commerceConfig,
   onDelist,
   onRelisted,
   cloudMembershipPending,
@@ -137,6 +140,11 @@ export function CommunityRecordCardView({
   const isConfirmableKind = CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS.some(
     (kind) => kind === record.kind,
   );
+  const pricing = resolveCommunityRecordPricing(record, {
+    ownedRelease,
+    cloudLibraryItem,
+    commerceConfig,
+  });
   return (
     <article
       data-studio-community-resource={record.id}
@@ -156,8 +164,15 @@ export function CommunityRecordCardView({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1">
             {title}
-            <span className="rounded-full border border-good/30 bg-good/10 px-1.5 py-0.5 text-xs font-bold text-good">
-              {t("studio.community.record.free")}
+            <span
+              className={cx(
+                "rounded-full border px-1.5 py-0.5 text-xs font-bold",
+                pricing.isPaid
+                  ? "border-accent/35 bg-accent-soft text-accent"
+                  : "border-good/30 bg-good/10 text-good",
+              )}
+            >
+              {pricing.priceBadgeLabel ?? t("studio.community.record.free")}
             </span>
             <span className="rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
               {localizeText(t, KIND_LABEL_FALLBACK[record.kind], KIND_LABEL[record.kind])}
@@ -238,7 +253,15 @@ export function CommunityRecordCardView({
           {t("studio.community.record.nonCommercialNotice")}
         </p>
       ) : null}
-      {compatibilityPending ? (
+      {pricing.requiresPurchase ? (
+        <a
+          href={pricing.purchaseHref}
+          data-community-paid-gate={record.id}
+          className={cx("mt-2 inline-flex min-h-11 w-full items-center justify-center", PRIMARY, FOCUS)}
+        >
+          {pricing.purchaseActionLabel}
+        </a>
+      ) : compatibilityPending ? (
         <p role="status" className="mt-2 flex items-center gap-1.5 rounded-md border border-line bg-panel px-2 py-1.5 text-xs leading-relaxed text-fg-2">
           <LoaderCircle size={12} className="shrink-0 animate-spin" aria-hidden />
           {pendingCompatibilityReason}
@@ -289,7 +312,7 @@ export function CommunityRecordCardView({
           {record.kind === "asset" ? assetProjection.reason : projectionReason}
         </p>
       )}
-      {applyAction}
+      {pricing.requiresPurchase ? null : applyAction}
       {projectionStatus === "installable" && installed && cloudAuthenticated && (cloudSyncIssue || cloudConfirmationNeeded) ? (
         <button
           ref={cloudSyncButtonRef}

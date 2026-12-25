@@ -67,6 +67,40 @@ describe("market catalog opening", () => {
     expect((await openStudioMarketplaceCatalog(pack, ports)).status).toBe("unsupported");
     expect(ports.openBackground3d).not.toHaveBeenCalled();
   });
+  it("opens a real starter scene for STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID (bare and prefixed)", async () => {
+    for (const runtimeRef of [
+      "toonstudio-bg3d-procedural-starter-v1",
+      "studio-bg3d-preset:toonstudio-bg3d-procedural-starter-v1",
+    ]) {
+      vi.resetAllMocks();
+      mocks.resolve.mockReturnValue({
+        status: "supported",
+        target: { kind: "bg3d-procedural-catalog", runtimeRef },
+      });
+      const prepared = createDefaultStudioBg3dSceneDocument();
+      mocks.prepareProcedural.mockReturnValue(prepared);
+      const ports = actions();
+      const result = await openStudioMarketplaceCatalog(pack, ports);
+      expect(result.status).toBe("opened");
+      expect(mocks.prepareProcedural).toHaveBeenCalledExactlyOnceWith(
+        "toonstudio-bg3d-procedural-starter-v1",
+        expect.objectContaining({ isCurrent: expect.any(Function) }),
+      );
+      expect(ports.openBackground3d).toHaveBeenCalledOnce();
+      expect(ports.setInitialScene).toHaveBeenCalledExactlyOnceWith(prepared);
+    }
+  });
+  it("forwards optional entryId to resolveStudioCreatorBundledCatalogTarget", async () => {
+    mocks.resolve.mockReturnValue({
+      status: "supported",
+      target: { kind: "scene-template-catalog", templateId: "action-chase" },
+    });
+    const ports = actions();
+    const result = await openStudioMarketplaceCatalog(pack, ports, "ts-template-action-chase");
+    expect(result.status).toBe("opened");
+    expect(mocks.resolve).toHaveBeenCalledWith(pack, "ts-template-action-chase");
+    expect(ports.openTemplate).toHaveBeenCalledWith("action-chase");
+  });
   it("preserves the exact template identity", async () => {
     mocks.resolve.mockReturnValue({ status: "supported", target: { kind: "scene-template-catalog", templateId: "confession" } });
     const ports = actions();

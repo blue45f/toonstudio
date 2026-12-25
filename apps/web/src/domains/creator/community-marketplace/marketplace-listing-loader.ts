@@ -6,7 +6,10 @@ import type {
   CreatorMarketplaceResourceKind,
   CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
-import { filterStarterMarketplaceResources } from "@/shared/lib/creator-marketplace-starter-catalog";
+import {
+  CREATOR_MARKETPLACE_STARTER_RECORDS,
+  matchesMarketplaceSearchQuery,
+} from "@/shared/lib/creator-marketplace-starter-catalog";
 import {
   getProductStudioMarketplaceRuntimeCompatibility,
   type StudioMarketplaceRuntimeCompatibilityContext,
@@ -50,6 +53,45 @@ export interface MarketplacePageFetchers {
   ) => Promise<{ readonly items: readonly CreatorMarketplaceResourceRecord[]; readonly nextCursor: string | null; readonly hasMore: boolean }>;
 }
 
+const STARTER_CURSOR_PREFIX = "starter-offset:";
+
+function parseStarterCursor(cursor?: string): number | null {
+  if (!cursor || !cursor.startsWith(STARTER_CURSOR_PREFIX)) return null;
+  const rawOffset = cursor.slice(STARTER_CURSOR_PREFIX.length);
+  if (!/^\d+$/u.test(rawOffset)) return null;
+  const offset = Number.parseInt(rawOffset, 10);
+  return Number.isSafeInteger(offset) && offset >= 0 ? offset : null;
+}
+
+function buildStarterPage(
+  params: {
+    readonly limit: number;
+    readonly search?: string;
+    readonly kind?: CreatorMarketplaceResourceKind;
+  },
+  offset: number,
+): MarketplaceLoadedPage {
+  const limit = Math.max(1, Math.min(params.limit, 48));
+  let filtered = CREATOR_MARKETPLACE_STARTER_RECORDS;
+  if (params.kind) {
+    filtered = filtered.filter((record) => record.kind === params.kind);
+  }
+  const trimmedSearch = params.search?.trim();
+  if (trimmedSearch) {
+    filtered = filtered.filter((record) => matchesMarketplaceSearchQuery(record, trimmedSearch));
+  }
+  const items = filtered.slice(offset, offset + limit);
+  const nextOffset = offset + items.length;
+  const hasMore = nextOffset < filtered.length;
+  return {
+    items,
+    libraryEntries: [],
+    ownedReleases: [],
+    nextCursor: hasMore ? `${STARTER_CURSOR_PREFIX}${nextOffset}` : null,
+    hasMore,
+  };
+}
+
 export async function loadMarketplacePage(
   query: MarketplacePageQuery,
   signal: AbortSignal,
@@ -86,35 +128,29 @@ export async function loadMarketplacePage(
       hasMore: libraryPage.hasMore,
     };
   }
+  const starterOffset = parseStarterCursor(params.cursor);
+  if (starterOffset !== null) {
+    return buildStarterPage(params, starterOffset);
+  }
   try {
     const publicPage = await fetchers.fetchPublicResources(params, signal);
     let items = publicPage.items;
     let hasMore = publicPage.hasMore;
     let nextCursor = publicPage.nextCursor;
-    if (allowStarterFallback && items.length === 0 && !params.search) {
-      const starter = filterStarterMarketplaceResources({
-        limit: params.limit,
-        search: params.search,
-        kind: params.kind,
-        sort: "newest",
-      });
+    if (allowStarterFallback && !params.cursor && items.length === 0) {
+      const starter = buildStarterPage(params, 0);
       if (starter.items.length > 0) {
         items = starter.items;
         hasMore = starter.hasMore;
-        nextCursor = null;
+        nextCursor = starter.nextCursor;
       }
     }
     return { items, libraryEntries: [], ownedReleases: [], nextCursor, hasMore };
   } catch (caught: unknown) {
-    if (!allowStarterFallback || signal.aborted) throw caught;
-    const starter = filterStarterMarketplaceResources({
-      limit: params.limit,
-      search: params.search,
-      kind: params.kind,
-      sort: "newest",
-    });
+    if (!allowStarterFallback || signal.aborted || params.cursor) throw caught;
+    const starter = buildStarterPage(params, 0);
     if (starter.items.length > 0) {
-      return { items: starter.items, libraryEntries: [], ownedReleases: [], nextCursor: null, hasMore: starter.hasMore };
+      return starter;
     }
     throw caught;
   }

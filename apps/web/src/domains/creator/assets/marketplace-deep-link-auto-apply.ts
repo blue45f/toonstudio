@@ -1,4 +1,5 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { normalizeStudioMarketplaceInstallColor } from "./marketplace-deep-link";
 import type { StudioSavedBrush } from "../brush/studio-brush-library";
 import type { StudioFilterDraft, StudioFilterKind } from "../filter/studio-filter-menu";
 import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
@@ -80,10 +81,10 @@ export async function applyInstalledStudioCreatorPackNow(
           message: `“${pack.metadata.name}” 팔레트를 기기 저장소에서 찾지 못했어요. 먼저 설치를 완료해 주세요.`,
         };
       }
-      const requestedHex = options?.colorHex?.trim();
-      if (requestedHex && HEX_COLOR_RE.test(requestedHex)) {
+      const requestedHex = normalizeStudioMarketplaceInstallColor(options?.colorHex);
+      if (requestedHex) {
         const matchedColor = palette.colors.find(
-          (hex) => hex.toLowerCase() === requestedHex.toLowerCase(),
+          (hex) => hex.toLowerCase() === requestedHex,
         );
         const chosenColor = (matchedColor ?? requestedHex).toLowerCase();
         actions.applyColor(chosenColor, palette.name);

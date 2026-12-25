@@ -29,9 +29,16 @@ import { useApp } from "@/shared/lib/store";
 const mocks = vi.hoisted(() => ({
   acquireResourceWithOutcome: vi.fn<ReturnType<typeof useMarketLibrary>["acquireResourceWithOutcome"]>(),
   verifyResourceAcquisition: vi.fn<ReturnType<typeof useMarketLibrary>["verifyResourceAcquisition"]>(),
+  getMembershipOverview: vi.fn(),
+  payMarketplaceWithCredits: vi.fn(),
   getQuote: vi.fn(),
   navigate: vi.fn(),
   resolveCurrent: vi.fn(),
+}));
+
+vi.mock("@/platform/membership-wallet-client", () => ({
+  getMembershipOverview: mocks.getMembershipOverview,
+  payMarketplaceWithCredits: mocks.payMarketplaceWithCredits,
 }));
 
 vi.mock("../hooks/use-market-library", () => ({
@@ -60,6 +67,7 @@ vi.mock("react-router-dom", async (importOriginal) => {
 // (docs/SECURITY_ADVISORY_EXCEPTIONS.md의 OpenVSX #3~#5 처리와 동일).
 const UUID_PREFIX = ["123e4567", "e89b", "42d3", "a456", "4266141742"].join("-");
 const RESOURCE_ID = `${UUID_PREFIX}01`;
+const REDIRECTED_ID = `${UUID_PREFIX}02`;
 const PUBLISHER_ID = `${UUID_PREFIX}03`;
 const LOGICAL_PACK_ID = `community:${"b".repeat(64)}`;
 const session = { user: { id: "user-1" }, token: null };
@@ -161,6 +169,19 @@ describe("MarketAcquisitionModal 포인트 구매", () => {
       target,
       record: paidRecord,
     });
+    mocks.getMembershipOverview.mockResolvedValue({});
+    mocks.payMarketplaceWithCredits.mockResolvedValue({
+      buyerPaymentId: "pay-modal-1",
+      buyerId: session.user.id,
+      sellerId: PUBLISHER_ID,
+      releaseId: RESOURCE_ID,
+      priceCredits: 10,
+      sellerCredits: 8,
+      platformFeeCredits: 2,
+      entitled: true,
+      productId: `${PUBLISHER_ID}/${paidRecord.packageId}`,
+      krwAmount: 500,
+    });
   });
 
   afterEach(() => {
@@ -182,19 +203,53 @@ describe("MarketAcquisitionModal 포인트 구매", () => {
       marketStudioResourceHref(RESOURCE_ID),
     );
     expect(onAcquiredSuccess).toHaveBeenCalledTimes(1);
+    expect(mocks.payMarketplaceWithCredits).toHaveBeenCalledExactlyOnceWith(
+      RESOURCE_ID,
+      expect.any(String),
+    );
+    expect(mocks.getMembershipOverview).toHaveBeenCalledTimes(1);
     expect(mocks.acquireResourceWithOutcome).toHaveBeenCalledExactlyOnceWith(paidRecord, LOGICAL_PACK_ID);
     const { events } = useAssetPointsStore.getState();
     expect(computeBalance(events, new Date())).toBe(0);
     expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(true);
   });
 
-  it("보관이 명시적으로 거절되면 차감한 포인트를 환불하고 완료로 처리하지 않는다", async () => {
-    mocks.acquireResourceWithOutcome.mockResolvedValue({ state: "rejected" });
+  it("서버 크레딧 잔액 부족(wallet_balance_insufficient)이나 402 응답이면 보관을 시도하지 않고 안내한다", async () => {
+    mocks.payMarketplaceWithCredits.mockRejectedValueOnce(
+      Object.assign(new Error("insufficient"), { status: 409, code: "wallet_balance_insufficient" }),
+    );
     const onAcquiredSuccess = renderModal();
     await agreeAndBuyWithPoints();
 
-    expect((await screen.findByRole("alert")).textContent).toContain("차감한 포인트를 되돌렸어요");
+    expect((await screen.findByRole("alert")).textContent).toContain("서버 크레딧 잔액이 부족해요");
+    expect(mocks.getMembershipOverview).not.toHaveBeenCalled();
+    expect(mocks.acquireResourceWithOutcome).not.toHaveBeenCalled();
     expect(onAcquiredSuccess).not.toHaveBeenCalled();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(computeBalance(useAssetPointsStore.getState().events, new Date())).toBe(10);
+
+    cleanup();
+    mocks.payMarketplaceWithCredits.mockRejectedValueOnce(
+      Object.assign(new Error("Payment Required"), { status: 402, code: "commerce_payment_required" }),
+    );
+    renderModal();
+    await agreeAndBuyWithPoints();
+    expect((await screen.findByRole("alert")).textContent).toContain("서버 크레딧 잔액이 부족해요");
+    expect(mocks.getMembershipOverview).not.toHaveBeenCalled();
+    expect(mocks.acquireResourceWithOutcome).not.toHaveBeenCalled();
+  });
+
+  it("서버 크레딧 결제 후 보관이 거절되면 거짓 환불 안내 대신 동기화 안내와 내 소재 보관 확인 복구를 제공한다", async () => {
+    mocks.acquireResourceWithOutcome.mockResolvedValue({ state: "rejected" });
+    mocks.verifyResourceAcquisition.mockResolvedValue({ state: "confirmed", current: true });
+    const onAcquiredSuccess = renderModal();
+    await agreeAndBuyWithPoints();
+
+    const alertText = (await screen.findByRole("alert")).textContent ?? "";
+    expect(alertText).toContain("크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요");
+    expect(alertText).not.toContain("차감한 포인트를 되돌렸어요");
+    expect(onAcquiredSuccess).not.toHaveBeenCalled();
+    expect(mocks.getMembershipOverview).toHaveBeenCalledTimes(1);
     expect(mocks.acquireResourceWithOutcome).toHaveBeenCalledExactlyOnceWith(paidRecord, LOGICAL_PACK_ID);
     expect(mocks.navigate).not.toHaveBeenCalled();
     const { events } = useAssetPointsStore.getState();
@@ -205,6 +260,71 @@ describe("MarketAcquisitionModal 포인트 구매", () => {
     expect(events.filter((event) => event.kind === "spend_refund")).toMatchObject([
       { spendEventId: spend?.id, amount: 10 },
     ]);
+
+    const verifyButton = screen.getByRole("button", { name: "내 소재 보관 확인" });
+    fireEvent.click(verifyButton);
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
+    expect(mocks.verifyResourceAcquisition).toHaveBeenCalledExactlyOnceWith(paidRecord);
+    expect(mocks.navigate).toHaveBeenCalledWith(marketStudioResourceHref(RESOURCE_ID));
+    expect(onAcquiredSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it("로컬 포인트가 0이어도 서버 크레딧 결제된 리다이렉트 대상 릴리스로 보관 확인 복구가 동작한다", async () => {
+    const redirectedRecord: CreatorMarketplaceResourceRecord = {
+      ...paidRecord,
+      id: REDIRECTED_ID,
+      resourceVersion: "1.0.1",
+      name: "유료 잉크 브러시 v1.0.1",
+    };
+    mocks.resolveCurrent.mockResolvedValue({
+      requestedReleaseId: RESOURCE_ID,
+      targetReleaseId: REDIRECTED_ID,
+      redirectedToCurrentHead: false,
+      target: {
+        ...target,
+        currentHead: { id: REDIRECTED_ID, resourceVersion: "1.0.1" },
+      },
+      record: redirectedRecord,
+    });
+    mocks.payMarketplaceWithCredits.mockImplementationOnce(async () => {
+      // 서버 크레딧 결제 시점에 로컬 IndexedDB 잔액이 0이 되어 spend.ok === false인 상황을 재현한다.
+      useAssetPointsStore.getState().resetForTests();
+      return {
+        buyerPaymentId: "pay-modal-redirect",
+        buyerId: session.user.id,
+        sellerId: PUBLISHER_ID,
+        releaseId: REDIRECTED_ID,
+        priceCredits: 10,
+        sellerCredits: 8,
+        platformFeeCredits: 2,
+        entitled: true,
+        productId: `${PUBLISHER_ID}/${redirectedRecord.packageId}`,
+        krwAmount: 500,
+      };
+    });
+    mocks.acquireResourceWithOutcome.mockResolvedValue({ state: "rejected" });
+    mocks.verifyResourceAcquisition.mockResolvedValue({ state: "confirmed", current: true });
+
+    const onAcquiredSuccess = renderModal();
+    await agreeAndBuyWithPoints();
+
+    const alertText = (await screen.findByRole("alert")).textContent ?? "";
+    expect(alertText).toContain("크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요");
+    expect(alertText).not.toContain("차감한 포인트를 되돌렸어요");
+    expect(mocks.payMarketplaceWithCredits).toHaveBeenCalledExactlyOnceWith(
+      REDIRECTED_ID,
+      expect.any(String),
+    );
+    expect(mocks.getMembershipOverview).toHaveBeenCalledTimes(1);
+    expect(computeBalance(useAssetPointsStore.getState().events, new Date())).toBe(0);
+    expect(ownedResourceIds(useAssetPointsStore.getState().events).size).toBe(0);
+
+    const verifyButton = await screen.findByRole("button", { name: "내 소재 보관 확인" });
+    fireEvent.click(verifyButton);
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
+    expect(mocks.verifyResourceAcquisition).toHaveBeenCalledExactlyOnceWith(redirectedRecord);
+    expect(mocks.navigate).toHaveBeenCalledWith(marketStudioResourceHref(REDIRECTED_ID));
+    expect(onAcquiredSuccess).toHaveBeenCalledTimes(1);
   });
 
   it("보관이 미확정이면 모달을 다시 열어도 포인트 재차감 없이 조회로만 복구한다", async () => {
@@ -215,7 +335,7 @@ describe("MarketAcquisitionModal 포인트 구매", () => {
     const firstSuccess = renderModal();
     await agreeAndBuyWithPoints();
 
-    expect((await screen.findByRole("alert")).textContent).toContain("보관 결과를 아직 확인하지 못했어요");
+    expect((await screen.findByRole("alert")).textContent).toContain("내 소재 보관 확인");
     expect(firstSuccess).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
     const spent = structuredClone(useAssetPointsStore.getState().events);

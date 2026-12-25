@@ -14,7 +14,7 @@ use super::manifest_validation::validate_publish_manifest;
 use super::resources_catalog::is_package_active;
 use super::semver_and_canon::compare_semver;
 use super::types::{
-    not_found_code, package_key, too_many_requests_code, PackageModerationRecord,
+    bad_request_code, not_found_code, package_key, too_many_requests_code, PackageModerationRecord,
     ResourceReleaseRecord, MAX_RELEASE_ORDINAL, PUBLISH_RATE_LIMIT, PUBLISH_WINDOW_MS,
 };
 use super::{
@@ -75,6 +75,12 @@ pub fn handle_publish(
         }
 
         if let Some(prev) = latest {
+            if validated.kind != prev.kind {
+                return Err(bad_request_code(
+                    "creator_marketplace_resource_kind_immutable",
+                    "같은 패키지의 판올림에서는 소재 종류를 바꿀 수 없어요.",
+                ));
+            }
             if prev.release_ordinal >= MAX_RELEASE_ORDINAL {
                 return Err(ApiError::conflict(
                     "creator_marketplace_resource_duplicate",

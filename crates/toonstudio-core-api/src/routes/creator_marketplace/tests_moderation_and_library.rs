@@ -541,3 +541,198 @@ fn library_acquisitions_payment_required_confirmations_and_recommendations() {
     assert_eq!(changed_err.status, 409);
     assert_eq!(changed_err.body["code"], "MARKET_AI_CATALOG_CHANGED");
 }
+
+#[test]
+fn guest_acquisition_target_allows_public_and_hides_unpublished_unless_owner_or_staff() {
+    let (state, ledger, rt) = setup_env();
+    let pub_id = "11111111-1111-4111-8111-111111111111";
+    let other_id = "22222222-2222-4222-8222-222222222222";
+    let staff_id = "44444444-4444-4444-8444-444444444444";
+
+    let brush = publish_one(
+        &state,
+        &ledger,
+        &rt,
+        pub_id,
+        brush_manifest("pub/guest-cart", "게스트 장바구니 브러시", "1.0.0"),
+    );
+    let bid = brush["id"].as_str().expect("id").to_string();
+
+    // Unauthenticated guest resolves a public listed resource with 200.
+    let guest_ok = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/library/acquisition-target/{bid}"),
+            vec![],
+            None,
+        ),
+        &anon_ctx(),
+    )
+    .expect("guest acquisition target")
+    .expect("matched");
+    assert_eq!(guest_ok.status, 200);
+    let gj = body_json(&guest_ok);
+    assert_eq!(gj["state"], "available");
+    assert_eq!(gj["requestReleaseId"], bid);
+    assert_eq!(gj["currentHead"]["id"], bid);
+
+    // Delist the resource: guest and non-owner get 404, owner and staff get 200 unavailable.
+    handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Delete,
+            &format!("/api/creator/marketplace/resources/{bid}"),
+            vec![],
+            None,
+        ),
+        &user_ctx(pub_id),
+    )
+    .expect("delist");
+
+    let guest_404 = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/library/acquisition-target/{bid}"),
+            vec![],
+            None,
+        ),
+        &anon_ctx(),
+    )
+    .expect_api_err("guest delisted 404");
+    assert_eq!(guest_404.status, 404);
+
+    let other_404 = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/library/acquisition-target/{bid}"),
+            vec![],
+            None,
+        ),
+        &user_ctx(other_id),
+    )
+    .expect_api_err("non-owner delisted 404");
+    assert_eq!(other_404.status, 404);
+
+    let owner_unavail = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/library/acquisition-target/{bid}"),
+            vec![],
+            None,
+        ),
+        &user_ctx(pub_id),
+    )
+    .expect("owner sees delisted unavailable")
+    .expect("matched");
+    assert_eq!(owner_unavail.status, 200);
+    assert_eq!(body_json(&owner_unavail)["state"], "unavailable");
+    assert_eq!(body_json(&owner_unavail)["reason"], "owner-delisted");
+
+    let staff_unavail = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/library/acquisition-target/{bid}"),
+            vec![],
+            None,
+        ),
+        &user_ctx(staff_id),
+    )
+    .expect("staff sees delisted unavailable")
+    .expect("matched");
+    assert_eq!(staff_unavail.status, 200);
+    assert_eq!(body_json(&staff_unavail)["state"], "unavailable");
+}
+
+#[test]
+fn publish_rejects_kind_change_on_same_package_and_normalizes_uppercase_uuid_params() {
+    let (state, ledger, rt) = setup_env();
+    let pub_id = "11111111-1111-4111-8111-111111111111";
+
+    let published = publish_one(
+        &state,
+        &ledger,
+        &rt,
+        pub_id,
+        brush_manifest("pub/immutable-kind", "원래 브러시", "1.0.0"),
+    );
+    let rid = published["id"].as_str().expect("id").to_string();
+
+    // Same packageId bump attempting to change kind from "brush" -> "asset" fails with 400.
+    let kind_err = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Post,
+            "/api/creator/marketplace/resources",
+            vec![],
+            Some(asset_manifest("pub/immutable-kind", "종류 변경 시도", "1.1.0")),
+        ),
+        &user_ctx(pub_id),
+    )
+    .expect_api_err("kind change rejected with 400");
+    assert_eq!(kind_err.status, 400);
+    assert_eq!(
+        kind_err.body["code"],
+        "creator_marketplace_resource_kind_immutable"
+    );
+    assert_eq!(
+        kind_err.body["message"],
+        "같은 패키지의 판올림에서는 소재 종류를 바꿀 수 없어요."
+    );
+
+    // Uppercase UUID path params normalize to lowercase and match lowercase ledger keys.
+    let upper_id = rid.to_ascii_uppercase();
+    let detail = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/resources/{upper_id}"),
+            vec![],
+            None,
+        ),
+        &user_ctx(pub_id),
+    )
+    .expect("uppercase resource detail")
+    .expect("matched");
+    assert_eq!(detail.status, 200);
+    assert_eq!(body_json(&detail)["id"], rid);
+    assert_eq!(body_json(&detail)["isOwner"], true);
+
+    let target = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/library/acquisition-target/{upper_id}"),
+            vec![],
+            None,
+        ),
+        &anon_ctx(),
+    )
+    .expect("uppercase acquisition target")
+    .expect("matched");
+    assert_eq!(target.status, 200);
+    assert_eq!(body_json(&target)["requestReleaseId"], rid);
+    assert_eq!(body_json(&target)["currentHead"]["id"], rid);
+}

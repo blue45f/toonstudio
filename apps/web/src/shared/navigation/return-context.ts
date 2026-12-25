@@ -28,6 +28,7 @@ export type ReturnContextStageId =
 /** 왜 다른 표면으로 이동했는가. 도착 표면의 배너 문구와 복귀 행동을 결정한다. */
 export type ReturnContextIntent =
   | "apply-market-resource"
+  | "edit-market-brush"
   | "lesson-practice"
   | "manual-deep-link"
   | "stage-handoff"
@@ -55,6 +56,7 @@ export const RETURN_CONTEXT_STAGE_IDS: readonly ReturnContextStageId[] = Object.
 
 export const RETURN_CONTEXT_INTENTS: readonly ReturnContextIntent[] = Object.freeze([
   "apply-market-resource",
+  "edit-market-brush",
   "lesson-practice",
   "manual-deep-link",
   "stage-handoff",
@@ -80,6 +82,7 @@ export const RETURN_CONTEXT_STAGE_LABEL: Readonly<Record<ReturnContextStageId, R
 
 const INTENT_BANNER: Readonly<Record<ReturnContextIntent, ReturnContextLabel>> = {
   "apply-market-resource": { ko: "마켓 소재 적용 중", en: "Applying a market resource" },
+  "edit-market-brush": { ko: "발행 공방 브러시 편집 중", en: "Editing a workshop brush" },
   "lesson-practice": { ko: "학습 실습 중", en: "Lesson practice in progress" },
   "manual-deep-link": { ko: "매뉴얼에서 이어서 실행 중", en: "Continuing from the manual" },
   "stage-handoff": { ko: "원고 작업실에서 이어서 진행 중", en: "Continuing from your manuscript" },
@@ -89,6 +92,7 @@ const INTENT_BANNER: Readonly<Record<ReturnContextIntent, ReturnContextLabel>> =
 
 const INTENT_RETURN_LABEL: Readonly<Record<ReturnContextIntent, ReturnContextLabel>> = {
   "apply-market-resource": { ko: "끝나면 리소스로 돌아가기", en: "Back to the resource when done" },
+  "edit-market-brush": { ko: "발행 공방으로 돌아가기", en: "Back to publishing workshop" },
   "lesson-practice": { ko: "끝나면 강의로 돌아가기", en: "Back to the lesson when done" },
   "manual-deep-link": { ko: "끝나면 매뉴얼로 돌아가기", en: "Back to the manual when done" },
   "stage-handoff": { ko: "끝나면 원고 에디터로 돌아가기", en: "Back to the editor when done" },

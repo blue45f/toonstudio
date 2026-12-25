@@ -154,6 +154,13 @@ impl CommerceState {
         None
     }
 
+    pub fn configured_default_market_price_krw(&self) -> Option<u64> {
+        self.inner
+            .read()
+            .ok()
+            .and_then(|guard| guard.settings.as_ref().and_then(|s| s.default_market_price_krw))
+    }
+
     pub fn has_entitlement_any(&self, user_id: &str, candidate_keys: &[&str]) -> bool {
         let Ok(guard) = self.inner.read() else {
             return false;
