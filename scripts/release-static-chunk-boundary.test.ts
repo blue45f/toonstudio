@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createStudioManualChunks } from "../apps/web/config/vite-manual-chunks";
 
 const leaves = ["brush/material-pressure-model", "brush/hand-feel-media-load", "brush/studio-ink-pressure-model", "color/color-utils", "color/color-wheel"];
+const strokeDataLeaves = ["brush/studio-brush-input-color-dynamics", "brush/studio-brush-scatter-count", "brush/studio-brush-picture-codec"];
 const metadataLeaves = ["studio-project-version", "studio-revision-document-extensions", "studio-webtoon-canvas-presets", "studio-tool-search"];
 const lockResourceContract = "packages/contracts/src/studio-live-lock-resource.ts";
 const lockResourceFacade = "apps/web/src/domains/creator/contracts/studio-live-lock-resource.ts";
@@ -82,6 +83,9 @@ describe("release static chunk isolation", () => {
     for (const leaf of leaves) {
       expect(manual(resolve(`apps/web/src/domains/creator/${leaf}.ts`))).toBe("studio-brush-numeric-contracts");
     }
+    for (const leaf of strokeDataLeaves) {
+      expect(manual(resolve(`apps/web/src/domains/creator/${leaf}.ts`))).toBe("studio-brush-stroke-data-contracts");
+    }
     for (const leaf of metadataLeaves) {
       expect(manual(resolve(`apps/web/src/domains/creator/${leaf}.ts`))).toBe("studio-document-metadata-contracts");
     }
@@ -106,7 +110,7 @@ describe("release static chunk isolation", () => {
   });
   it("keeps grouped contracts free of runtime imports and dynamic dependencies", () => {
     const contractFiles = [
-      ...[...leaves, ...metadataLeaves, "render/studio-engine-failure-policy"]
+      ...[...leaves, ...strokeDataLeaves, ...metadataLeaves, "render/studio-engine-failure-policy"]
         .map((leaf) => `apps/web/src/domains/creator/${leaf}.ts`),
       lockResourceContract,
     ];

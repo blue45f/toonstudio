@@ -288,6 +288,12 @@ export function createStudioManualChunks(predicates: {
       // Keep these separate from renderer/Worker/stateful authority chunks.
       return "studio-document-metadata-contracts";
     }
+    if (["studio-brush-input-color-dynamics", "studio-brush-scatter-count", "studio-brush-picture-codec"]
+      .some((name) => id.endsWith(`/src/domains/creator/brush/${name}.ts`))) {
+      // 독립적인 획 데이터 수치·디코딩 잎만 묶는다. 세 모듈은 이미 편집기/브러시 진입
+      // 폐포에 포함되고 소유 진입점이 거의 같다. 카탈로그·렌더러·Worker는 합치지 않는다.
+      return "studio-brush-stroke-data-contracts";
+    }
     if (
       id.endsWith("/src/domains/creator/brush/material-pressure-model.ts")
       || id.endsWith("/src/domains/creator/brush/hand-feel-media-load.ts")
