@@ -345,10 +345,10 @@ describe("MarketOrdersPage", () => {
     const refundedCard = within(screen.getByRole("heading", { name: "전액 환불 처리된 부분취소 주문" }).closest("li")!);
     expect(refundedCard.queryByRole("link", { name: "스튜디오에서 적용" })).toBeNull();
 
-    // 크레딧 내역 보기 링크(min-h-11)가 /account/membership로 연결된다.
+    // 크레딧 내역 보기 링크(min-h-11)가 /account/points로 연결된다.
     const creditHistoryLinks = screen.getAllByRole("link", { name: "크레딧 내역 보기" });
     expect(creditHistoryLinks.length).toBeGreaterThanOrEqual(1);
-    expect(creditHistoryLinks[0]?.getAttribute("href")).toBe("/account/membership");
+    expect(creditHistoryLinks[0]?.getAttribute("href")).toBe("/account/points");
     expect(creditHistoryLinks[0]?.className).toContain("min-h-11");
   });
 

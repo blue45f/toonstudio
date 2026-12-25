@@ -109,10 +109,10 @@ describe("Lift3D 시차 카드 깊이 틈(#53)·정점 정규화(#54) WASM64/WAS
     kernel32.dispose();
   });
 
-  it("실물 wasm64/wasm32 바이너리가 57개 export와 신규 Lift3D 2종 심볼을 노출한다", () => {
+  it("실물 wasm64/wasm32 바이너리가 60개 export와 신규 Lift3D 2종 심볼을 노출한다", () => {
     for (const kernel of [kernel64, kernel32]) {
       const ex = kernel.getRawAccess().exports;
-      expect(Object.keys(ex).length).toBe(57);
+      expect(Object.keys(ex).length).toBe(60);
       expect(typeof ex[SCENE3D_LIFT3D_COUNT_CARD_DEPTH_GAPS_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_LIFT3D_NORMALIZE_POSITIONS_EXPORT_NAME]).toBe("function");
     }

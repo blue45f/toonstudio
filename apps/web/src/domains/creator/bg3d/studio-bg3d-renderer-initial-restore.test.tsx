@@ -32,7 +32,7 @@ const ports = vi.hoisted(() => ({ wait: vi.fn<() => Promise<void>>(),
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
   const react = await import("react"), document = await import("./studio-bg3d-scene-document"), derivations = await import("./studio-bg3d-editor-derivations");
   const runtime = await import("./studio-bg3d-scene-runtime"), admission = await import("./studio-bg3d-model-runtime-admission"), model = await import("../workspace/background-3d-model");
-  const removal = await import("./studio-bg3d-scene-removal");
+  const removal = await import("./studio-bg3d-scene-removal"), material = await import("./studio-bg3d-model-material-variant");
   return { ...react, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT: document.DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
     canonicalSceneDocument: derivations.canonicalSceneDocument, createStudioBg3dHistorySnapshot: derivations.createStudioBg3dHistorySnapshot,
     studioBg3dHistoryDocumentAtView: derivations.studioBg3dHistoryDocumentAtView,
@@ -40,6 +40,7 @@ vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
     resolveBg3dModelHash: ports.resolve, admitAndCacheModel: ports.admit,
     attachmentMatchesRecord: admission.attachmentMatchesRecord, bindModelAttachment: admission.bindModelAttachment,
     disposeModelCache: admission.disposeStudioBg3dModelCache, readGenericWorkflowMapsFromAttachments: admission.readGenericWorkflowMapsFromAttachments,
+    readStudioBg3dModelCacheEntry: material.readStudioBg3dModelCacheEntry,
     planStudioBg3dDeletedAttachmentReconciliation: removal.planStudioBg3dDeletedAttachmentReconciliation,
     parseBg3dSceneWithModelsFromDataUrl: (value: string | undefined) => { ports.parse(value); return model.parseBg3dSceneWithModelsFromDataUrl(value); },
     studioBg3dModalOperationCoordinator: { waitForSceneMutationLane: ports.wait }, resolveDeviceQuality: derivations.resolveDeviceQuality,
@@ -59,7 +60,7 @@ function useRestoreFixture(props: RestoreProps) {
   const history = useRef(historyRefs()).current, session = useRef(props.session); session.current = props.session;
   const cache = useRef(new Map<string, StudioBg3dModelRootCacheEntry>()), pending = useRef(new Map<string, unknown>());
   const attachments = useRef(new Map<string, StudioBg3dModelAttachment>()), storageIds = useRef(new Map<string, string>());
-  const restoreAbort = useRef<AbortController | null>(null), cameraPending = useRef<unknown>(null), viewport = useRef({ applyView: () => true, readView: () => base.camera });
+  const restoreAbort = useRef<AbortController | null>(null), cameraPending = useRef<unknown>(null), viewport = useRef({ applyView: () => true, readView: () => base.camera, readFramingState: () => null });
   const adapted = tryAdaptStudioBg3dRuntimeToDocument({ primitives, customModels, baseDocument: base, attachmentByStorageModelId: attachments.current });
   const document = adapted.ok ? adapted.value.document : base;
   const host = useRef<Record<string, unknown>>({ physicsGenerationRef: { current: 0 }, physicsAbortRef: { current: null }, physicsAnimationFrameRef: { current: null },
