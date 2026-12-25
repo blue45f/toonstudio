@@ -12,6 +12,7 @@ use crate::crypto::{
     random_uuid_v4, sha256_hex, unix_timestamp_ms,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::outbound_http::OutboundHttpClient;
 use crate::routes::auth_extended_oauth;
 use crate::routes::auth_extended_sso::{self, OrganizationSsoState};
 use crate::security_middleware::{session_cookie_name, ApiError, RequestContext};
@@ -41,6 +42,7 @@ struct AuthExtendedInner {
 pub struct AuthExtendedState {
     inner: RwLock<AuthExtendedInner>,
     pub sso: OrganizationSsoState,
+    pub(crate) oauth_jwks: auth_extended_oauth::jwks::OAuthJwksCache,
 }
 
 impl AuthExtendedState {
@@ -73,13 +75,19 @@ impl AuthExtendedState {
         set
     }
 
-    pub fn unlink_extra_provider(&self, user_id: &str, provider: &str) -> bool {
-        if let Ok(mut guard) = self.inner.write() {
-            if let Some(extra) = guard.extra_providers.get_mut(user_id) {
-                return extra.remove(provider);
-            }
-        }
-        false
+    pub fn unlink_oauth_provider(&self, user_id: &str, provider: &str) -> bool {
+        let Ok(mut guard) = self.inner.write() else {
+            return false;
+        };
+        let removed_extra = guard
+            .extra_providers
+            .get_mut(user_id)
+            .is_some_and(|extra| extra.remove(provider));
+        let before = guard.oauth_subjects.len();
+        guard
+            .oauth_subjects
+            .retain(|(p, _), uid| !(p == provider && uid == user_id));
+        removed_extra || guard.oauth_subjects.len() < before
     }
 
     pub fn take_dispatched_token(&self, purpose: &str, email: &str) -> Option<String> {
@@ -102,6 +110,34 @@ impl AuthExtendedState {
         }
     }
 
+    pub(crate) fn find_oauth_subject(&self, provider: &str, sub: &str) -> Option<String> {
+        self.inner.read().ok()?.oauth_subjects.get(&(provider.to_string(), sub.to_string())).cloned()
+    }
+
+    pub(crate) fn insert_oauth_subject(&self, provider: &str, sub: &str, user_id: &str) -> Result<(), ApiError> {
+        let mut guard = self.inner.write().map_err(|_| ApiError::new(500, json!({ "error": "Auth state poisoned" })))?;
+        guard.oauth_subjects.insert((provider.to_string(), sub.to_string()), user_id.to_string());
+        Ok(())
+    }
+
+    pub(crate) fn link_oauth_identity(&self, provider: &str, sub: &str, user_id: &str, stored_providers: &BTreeSet<String>) -> Result<(), &'static str> {
+        let mut guard = self.inner.write().map_err(|_| "poisoned")?;
+        let key = (provider.to_string(), sub.to_string());
+        if let Some(owner) = guard.oauth_subjects.get(&key) {
+            return if owner == user_id { Ok(()) } else { Err("identity_already_linked") };
+        }
+        let has_provider = stored_providers.contains(provider)
+            || guard.extra_providers.get(user_id).is_some_and(|s| s.contains(provider))
+            || guard.oauth_subjects.iter().any(|((p, _), uid)| p == provider && uid == user_id);
+        if has_provider {
+            return Err("provider_already_linked");
+        }
+        guard.oauth_subjects.insert(key, user_id.to_string());
+        guard.extra_providers.entry(user_id.to_string()).or_default().insert(provider.to_string());
+        Ok(())
+    }
+
+    #[cfg(test)]
     pub(crate) fn link_oauth_subject(
         &self,
         provider: &str,
@@ -152,10 +188,11 @@ impl AuthExtendedState {
         };
         storage
             .find_user_by_id(&valid.user_id)
-            .filter(|u| u.status == "active")
+            .filter(|u| u.status == "active" && !self.is_user_merged(&u.id))
             .ok_or_else(|| ApiError::unauthorized(None, "사용자를 찾을 수 없어요."))
     }
 
+    #[cfg(test)]
     pub(crate) fn upsert_oauth_user(
         &self,
         provider: &str,
@@ -215,6 +252,7 @@ pub fn handle(
     config: &ServerConfig,
     storage: &dyn CoreStorage,
     state: &AuthExtendedState,
+    outbound: &dyn OutboundHttpClient,
 ) -> Result<Option<HttpResponse>, ApiError> {
     if let Some(res) = auth_extended_sso::handle(req, ctx, config, storage, &state.sso)? {
         return Ok(Some(res));
@@ -232,18 +270,16 @@ pub fn handle(
             confirm_password_reset(req, config, storage, state).map(Some)
         }
         (HttpMethod::Post, "/api/auth/oauth/google/id-token") => {
-            auth_extended_oauth::oauth_google_id_token(req, ctx, config, storage, state, false)
-                .map(Some)
+            auth_extended_oauth::oauth_google_id_token(req, ctx, config, storage, state, outbound, false).map(Some)
         }
         (HttpMethod::Post, "/api/auth/oauth/google/link") => {
-            auth_extended_oauth::oauth_google_id_token(req, ctx, config, storage, state, true)
-                .map(Some)
+            auth_extended_oauth::oauth_google_id_token(req, ctx, config, storage, state, outbound, true).map(Some)
         }
         (HttpMethod::Post, "/api/auth/oauth/exchange") => {
             auth_extended_oauth::oauth_exchange(req, config, storage, state).map(Some)
         }
         (HttpMethod::Post, "/api/auth/oauth/apple/callback") => {
-            auth_extended_oauth::oauth_apple_callback(req, config, storage, state).map(Some)
+            auth_extended_oauth::oauth_apple_callback(req, config, storage, state, outbound).map(Some)
         }
         (HttpMethod::Post, "/api/auth/account-merge/code") => {
             issue_account_merge_code(ctx, storage).map(Some)
@@ -254,7 +290,7 @@ pub fn handle(
         (HttpMethod::Post, "/api/auth/account-merge/confirm") => {
             confirm_account_merge(req, ctx, config, storage, state).map(Some)
         }
-        _ => dispatch_oauth_dynamic(req, ctx, config, storage, state),
+        _ => dispatch_oauth_dynamic(req, ctx, config, storage, state, outbound),
     }
 }
 
@@ -264,6 +300,7 @@ fn dispatch_oauth_dynamic(
     config: &ServerConfig,
     storage: &dyn CoreStorage,
     state: &AuthExtendedState,
+    outbound: &dyn OutboundHttpClient,
 ) -> Result<Option<HttpResponse>, ApiError> {
     let Some(rest) = req.normalized_lower_path.strip_prefix("/api/auth/oauth/") else {
         return Ok(None);
@@ -271,26 +308,16 @@ fn dispatch_oauth_dynamic(
     let segs: Vec<&str> = rest.split('/').collect();
     match (&req.method, segs.as_slice()) {
         (HttpMethod::Get, [provider, "start"]) => {
-            auth_extended_oauth::oauth_start(provider, req, config, storage, None).map(Some)
+            auth_extended_oauth::oauth_start(provider, req, config, storage, state, None).map(Some)
         }
         (HttpMethod::Get, [provider, "link", "start"]) => {
             let Some(principal) = &ctx.auth_user else {
-                return Err(ApiError::unauthorized(
-                    None,
-                    "계정을 연결하려면 다시 로그인해 주세요.",
-                ));
+                return Err(ApiError::unauthorized(None, "계정을 연결하려면 다시 로그인해 주세요."));
             };
-            auth_extended_oauth::oauth_start(
-                provider,
-                req,
-                config,
-                storage,
-                Some(&principal.user_id),
-            )
-            .map(Some)
+            auth_extended_oauth::oauth_start(provider, req, config, storage, state, Some(&principal.user_id)).map(Some)
         }
         (HttpMethod::Get, [provider, "callback"]) => Ok(Some(auth_extended_oauth::oauth_callback(
-            provider, req, config, storage, state,
+            provider, req, config, storage, state, outbound,
         ))),
         (HttpMethod::Post, [provider, "demo"]) => {
             auth_extended_oauth::oauth_demo(provider, req, config, storage, state).map(Some)
@@ -579,17 +606,43 @@ fn confirm_account_merge(
     let Some(target) = storage.find_user_by_id(&principal.user_id) else {
         return Err(ApiError::unauthorized(None, "다시 로그인해 주세요."));
     };
-    let source_providers = state.linked_providers_for(&source);
-    if let Ok(mut guard) = state.inner.write() {
-        guard
-            .extra_providers
-            .entry(target.id.clone())
-            .or_default()
-            .extend(source_providers);
-        guard
-            .merged_into
-            .insert(source_id.clone(), target.id.clone());
+    let mut guard = state
+        .inner
+        .write()
+        .map_err(|_| ApiError::new(500, json!({ "error": "Auth state poisoned" })))?;
+    let mut target_providers = target.linked_providers.clone();
+    if let Some(extra) = guard.extra_providers.get(&target.id) {
+        target_providers.extend(extra.iter().cloned());
     }
+    for ((prov, _), owner) in &guard.oauth_subjects {
+        if owner == &target.id {
+            target_providers.insert(prov.clone());
+        }
+    }
+    if guard
+        .oauth_subjects
+        .iter()
+        .any(|((prov, _), owner)| owner == &source_id && target_providers.contains(prov))
+    {
+        return Err(ApiError::conflict(
+            "ACCOUNT_MERGE_PROVIDER_CONFLICT",
+            "같은 소셜 로그인 제공자가 두 계정에 모두 연결되어 있어 통합할 수 없어요.",
+            None,
+        ));
+    }
+    let mut source_providers = source.linked_providers.clone();
+    if let Some(extra) = guard.extra_providers.remove(&source_id) {
+        source_providers.extend(extra);
+    }
+    for ((prov, _), owner) in guard.oauth_subjects.iter_mut() {
+        if owner == &source_id {
+            *owner = target.id.clone();
+            source_providers.insert(prov.clone());
+        }
+    }
+    guard.extra_providers.entry(target.id.clone()).or_default().extend(source_providers);
+    guard.merged_into.insert(source_id.clone(), target.id.clone());
+    drop(guard);
     storage
         .revoke_user_sessions(&source_id)
         .map_err(|_| crate::security_middleware::database_unavailable_503("auth"))?;
@@ -688,10 +741,25 @@ pub(crate) fn is_valid_email(email: &str) -> bool {
         && email.split('@').nth(1).is_some_and(|d| d.contains('.'))
 }
 
+fn is_dev_loopback_origin(trimmed: &str) -> bool {
+    if trimmed == "http://localhost" || trimmed == "http://127.0.0.1" {
+        return true;
+    }
+    let Some(port) = trimmed
+        .strip_prefix("http://localhost:")
+        .or_else(|| trimmed.strip_prefix("http://127.0.0.1:"))
+    else {
+        return false;
+    };
+    !port.is_empty() && port.len() <= 5 && port.bytes().all(|b| b.is_ascii_digit())
+}
+
 pub(crate) fn resolve_web_base(req: &HttpRequest, config: &ServerConfig) -> String {
     if let Some(origin) = req.single_header("origin") {
         let trimmed = origin.trim().trim_end_matches('/');
-        if config.cors_allowed_origins.contains(trimmed) || !config.is_production() {
+        if config.cors_allowed_origins.contains(trimmed)
+            || (!config.is_production() && is_dev_loopback_origin(trimmed))
+        {
             return trimmed.to_string();
         }
     }

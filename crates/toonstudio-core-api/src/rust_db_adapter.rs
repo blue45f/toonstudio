@@ -463,6 +463,15 @@ impl CoreStorage for RustDbStorage {
     fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError> {
         self.write_domain(|db, f, c| crate::rust_db_domains::toggle_me_review_like_db(db, f, c, uid, review_id))
     }
+    fn list_me_reviews_for_title(
+        &self,
+        title_id: &str,
+    ) -> Vec<(crate::storage_domain_types::MeReviewRecord, Vec<String>)> {
+        self.cache.list_me_reviews_for_title(title_id)
+    }
+    fn list_public_me_review_ids(&self) -> Vec<String> {
+        self.cache.list_public_me_review_ids()
+    }
     fn upsert_me_rating(
         &self,
         uid: &str,

@@ -2,8 +2,8 @@
 
 use super::{
     admin_boards, admin_console, admin_production_changes, admin_workspace, auth, auth_extended,
-    business_inquiry, catalog, catalog_cover, catalog_kmas_book, collab_hiring, community,
-    community_participation,
+    auth_extended_oauth, auth_extended_sso, business_inquiry, catalog, catalog_cover, catalog_kmas_book, collab_hiring,
+    community, community_participation,
     corporate_b2b, creator_analytics, creator_ecosystem, creator_intelligence, creator_marketplace,
     creator_resources, creator_studio, creator_support, customer_support, education, feedback,
     fortune, health, incidents, integration_platform, ip_governance, learning, legal, me,
@@ -82,6 +82,45 @@ pub(super) fn matches_domain(path: &str, root: &str) -> bool {
             .is_some_and(|suffix| suffix.starts_with('/'))
 }
 
+fn is_sso_outbound_http_route(method: &HttpMethod, path: &str) -> bool {
+    if *method != HttpMethod::Get {
+        return false;
+    }
+    let Some(rest) = path.strip_prefix("/api/auth/sso/") else {
+        return false;
+    };
+    rest.strip_suffix("/start")
+        .or_else(|| rest.strip_suffix("/callback"))
+        .is_some_and(|pid| !pid.is_empty() && !pid.contains('/'))
+}
+
+fn is_oauth_outbound_http_route(method: &HttpMethod, path: &str) -> bool {
+    match (method, path) {
+        (
+            HttpMethod::Post,
+            "/api/auth/oauth/google/id-token"
+            | "/api/auth/oauth/google/link"
+            | "/api/auth/oauth/apple/callback",
+        ) => true,
+        (HttpMethod::Get, p) => p
+            .strip_prefix("/api/auth/oauth/")
+            .and_then(|rest| rest.strip_suffix("/callback"))
+            .is_some_and(|prov| !prov.is_empty() && !prov.contains('/')),
+        _ => false,
+    }
+}
+
+fn is_auth_read_only_route(method: &HttpMethod, path: &str) -> bool {
+    method.is_read_only()
+        && (matches!(
+            path,
+            "/api/auth/session"
+                | "/api/auth/providers"
+                | "/api/auth/accounts"
+                | "/api/auth/sso/discover"
+        ) || strangler_proxy::is_org_sso(path))
+}
+
 fn will_definitely_handle_natively_in_mixed_mode(
     req: &HttpRequest,
     state: &CoreState,
@@ -106,7 +145,7 @@ fn will_definitely_handle_natively_in_mixed_mode(
         return true;
     }
     if (state.pg_read.is_some() || rust_db_auth)
-        && req.method == HttpMethod::Get
+        && matches!(req.method, HttpMethod::Get | HttpMethod::Head)
         && req
             .path
             .strip_prefix("/api/titles/")
@@ -178,7 +217,8 @@ fn will_definitely_handle_natively_in_mixed_mode(
             || studio_ai_extended::matches_standalone_path(path)
             || studio_scenario_node::matches_path(path)
             || studio_project_graph::matches_path(path)
-            || studio_project_graph_captures::matches_path(path);
+            || studio_project_graph_captures::matches_path(path)
+            || strangler_proxy::is_org_sso(path);
     }
     false
 }
@@ -302,16 +342,31 @@ fn route_native_request(
     let path = req.normalized_lower_path.as_str();
     let in_domain = |root: &str| matches_domain(path, root);
     if rust_db_auth && (in_domain("/api/auth") || strangler_proxy::is_org_sso(path)) {
-        let response = state
-            .journal
-            .run(state, state.auth_extended.as_ref(), false, || {
-                if let Some(res) =
-                    auth::handle_with_ext(req, ctx, &state.config, db, Some(&state.auth_extended))?
-                {
-                    return Ok(Some(res));
-                }
-                auth_extended::handle(req, ctx, &state.config, db, &state.auth_extended)
-            })?;
+        let response = if is_sso_outbound_http_route(&req.method, path) {
+            auth_extended_sso::handle_with_core(req, ctx, state)?
+        } else if is_oauth_outbound_http_route(&req.method, path) {
+            auth_extended_oauth::handle_outbound_with_core(req, ctx, state)?
+        } else {
+            let read_only = is_auth_read_only_route(&req.method, path);
+            state
+                .journal
+                .run(state, state.auth_extended.as_ref(), read_only, || {
+                    if let Some(res) = auth::handle_with_core(req, ctx, state)? {
+                        return Ok(Some(res));
+                    }
+                    if let Some(res) = auth_extended_sso::handle_with_core(req, ctx, state)? {
+                        return Ok(Some(res));
+                    }
+                    auth_extended::handle(
+                        req,
+                        ctx,
+                        &state.config,
+                        db,
+                        &state.auth_extended,
+                        outbound,
+                    )
+                })?
+        };
         if let Some(res) = response {
             return Ok(Some(res));
         }
@@ -328,6 +383,7 @@ fn route_native_request(
             pg_read,
             outbound,
             rust_db_authoritative: rust_db_auth,
+            state,
         },
     )? {
         return Ok(Some(res));

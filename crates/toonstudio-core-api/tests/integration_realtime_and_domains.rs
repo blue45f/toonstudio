@@ -6,9 +6,11 @@ mod common;
 use common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
 use serde_json::json;
 use std::collections::BTreeSet;
-use toonstudio_core_api::crypto::{base64url_encode, hash_password, hex_encode, random_bytes};
+use toonstudio_core_api::crypto::{
+    base64url_encode, hash_password, hex_encode, random_bytes, random_uuid_v4,
+};
 use toonstudio_core_api::realtime::ws::handshake::base64_std_encode;
-use toonstudio_core_api::routes::auth_extended_sso::SsoProviderRecord;
+use toonstudio_core_api::routes::auth_extended_sso::OrganizationSsoProviderRecord;
 use toonstudio_core_api::storage_types::UserRecord;
 
 fn random_test_password() -> String {
@@ -20,6 +22,7 @@ fn random_test_password() -> String {
 fn auth_extended_sso_oauth_password_reset_resend_and_account_merge() {
     let mut cfg = base_config();
     cfg.allow_local_auto_verify_signup = false;
+    cfg.canonical_host = "toonstudio.test".into();
     let (app, handle) = spawn_server(cfg);
     let mut client = KeepAliveClient::connect(handle.addr());
     let hdrs = [
@@ -143,15 +146,47 @@ fn auth_extended_sso_oauth_password_reset_resend_and_account_merge() {
     assert_eq!(login2.status, 200);
     let cookie_a = login2.session_cookie_pair().unwrap();
 
+    // 서명 없는 alg: "none" Google ID 토큰은 반드시 거부되어야 한다.
     let jwt_payload = base64url_encode(
         r#"{"sub":"g-sub-999","email":"merge.source@example.com","name":"소스계정"}"#.as_bytes(),
     );
-    let id_token = format!("eyJhbGciOiJub25lIn0.{jwt_payload}.sig");
-    let g_login = client.send(
+    let forged_id_token = format!("eyJhbGciOiJub25lIn0.{jwt_payload}.sig");
+    let forged_login = client.send(
         "POST",
         "/api/auth/oauth/google/id-token",
         &hdrs,
-        json!({ "idToken": id_token }).to_string().as_bytes(),
+        json!({ "idToken": forged_id_token }).to_string().as_bytes(),
+    );
+    assert_ne!(forged_login.status, 200);
+
+    // 정상 구글 연결 계정은 단발 OAuth 교환 토큰(`{ "token" }`)으로 세션을 발급받고 계정 병합을 수행한다.
+    let source_user = UserRecord {
+        id: "usr_oauth_merge_source".into(),
+        email: "merge.source@example.com".into(),
+        name: Some("소스계정".into()),
+        image: None,
+        avatar: "#5a8cff".into(),
+        role: "user".into(),
+        password_hash: None,
+        email_verified_at: Some("2026-12-16T00:00:00.000Z".into()),
+        status: "active".into(),
+        session_version: 1,
+        linked_providers: BTreeSet::from(["google".to_string()]),
+        created_at: "2026-12-16T00:00:00.000Z".into(),
+        bio: None,
+        creator_role_profile: None,
+        region_settings: None,
+        deleted_at: None,
+    };
+    app.state().storage.create_user(source_user).unwrap();
+    app.state()
+        .auth_extended
+        .seed_oauth_exchange_code("tok-merge-source-1", "usr_oauth_merge_source", 60_000);
+    let g_login = client.send(
+        "POST",
+        "/api/auth/oauth/exchange",
+        &hdrs,
+        json!({ "token": "tok-merge-source-1" }).to_string().as_bytes(),
     );
     assert_eq!(g_login.status, 200);
     let cookie_b = g_login.session_cookie_pair().unwrap();
@@ -205,65 +240,132 @@ fn auth_extended_sso_oauth_password_reset_resend_and_account_merge() {
         json!(false)
     );
 
+    // 실 X.509 인증서 + 서명된 SAML Response 픽스처 기반 조직 SSO 검증
+    let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../apps/api/src/modules/organization-sso/organization-sso-saml.fixtures");
+    let idp_cert = std::fs::read_to_string(fixture_dir.join("idp-cert.x509")).expect("idp cert");
+    let signed_saml = std::fs::read_to_string(fixture_dir.join("saml-response-in-response-to.xml"))
+        .expect("signed saml");
+    let org_res = client.send(
+        "POST",
+        "/api/production/organizations",
+        &hdrs_a,
+        json!({ "mutationId": random_uuid_v4(), "name": "ACME 스튜디오", "kind": "studio" })
+            .to_string()
+            .as_bytes(),
+    );
+    assert_eq!(org_res.status, 201, "create org failed: {}", org_res.text());
+    let org_id = org_res.json()["organizationId"]
+        .as_str()
+        .expect("org id")
+        .to_string();
     app.state()
         .auth_extended
         .sso
-        .insert_provider_for_test(SsoProviderRecord {
-            id: "sso-acme".into(),
-            organization_id: "org-1".into(),
-            protocol: "saml".into(),
+        .insert_provider_for_test(OrganizationSsoProviderRecord {
+            id: "provider-1".into(),
+            organization_id: org_id,
+            kind: "saml".into(),
             display_name: "ACME SSO".into(),
-            domain: "acme.studio".into(),
-            enabled: true,
-            issuer_url: None,
-            authorize_url: Some("https://idp.acme.studio/saml".into()),
-            token_url: None,
+            issuer: "https://idp.example.test/saml".into(),
             client_id: None,
-            client_secret: None,
-            sso_url: Some("https://idp.acme.studio/saml".into()),
-            entity_id: Some("urn:acme:idp".into()),
-            certificate_pem: None,
+            client_secret_ciphertext: None,
+            saml_sso_url: Some("https://idp.example.test/sso/saml".into()),
+            saml_certificate: Some(idp_cert),
+            saml_sign_authn_request: false,
+            saml_signature_algorithm: "rsa-sha256".into(),
+            saml_signing_private_key_ciphertext: None,
+            saml_signing_certificate: None,
+            allowed_domains: vec!["example.com".into()],
+            auto_provision: true,
+            require_sso: false,
+            enabled: true,
             created_at: "2026-12-16T00:00:00.000Z".into(),
+            updated_at: "2026-12-16T00:00:00.000Z".into(),
         });
     let disc = client.send(
         "GET",
-        "/api/auth/sso/discover?email=alice@acme.studio",
+        "/api/auth/sso/discover?email=hee@example.com",
         &[],
         &[],
     );
-    assert_eq!(disc.json()["discovered"], json!(true));
-    let start = client.send("GET", "/api/auth/sso/sso-acme/start", &[], &[]);
+    assert_eq!(disc.status, 200);
+    assert_eq!(disc.json()["providers"][0]["providerId"], json!("provider-1"));
+
+    let start = client.send("GET", "/api/auth/sso/provider-1/start", &[], &[]);
     assert_eq!(start.status, 302);
     let state_cookie = start
         .headers
         .iter()
-        .find(|(k, v)| k.eq_ignore_ascii_case("set-cookie") && v.starts_with("ts_sso_state="))
-        .unwrap()
+        .find(|(k, v)| {
+            k.eq_ignore_ascii_case("set-cookie") && v.starts_with("toonstudio-sso-state=")
+        })
+        .expect("sso state cookie")
         .1
         .split(';')
         .next()
         .unwrap()
         .to_string();
-    let state_val = state_cookie.trim_start_matches("ts_sso_state=");
-    let saml_b64 = base64_std_encode(
-        b"<Response><Assertion><NameID>alice@acme.studio</NameID></Assertion></Response>",
+    let state_val = state_cookie.trim_start_matches("toonstudio-sso-state=");
+
+    // 서명 없는 SAML Response는 세션 쿠키 없이 거부되어야 한다.
+    let unsigned_b64 = base64_std_encode(
+        b"<Response><Assertion><NameID>hee@example.com</NameID></Assertion></Response>",
     );
-    let form_body = format!(
+    let unsigned_body = format!(
         "SAMLResponse={}&RelayState={}",
-        toonstudio_core_api::http_types::percent_encode_component(&saml_b64),
+        toonstudio_core_api::http_types::percent_encode_component(&unsigned_b64),
         toonstudio_core_api::http_types::percent_encode_component(state_val),
     );
-    let saml_cb = client.send(
+    let unsigned_cb = client.send(
         "POST",
-        "/api/auth/sso/sso-acme/callback",
+        "/api/auth/sso/provider-1/callback",
         &[
             ("Content-Type", "application/x-www-form-urlencoded"),
             ("Cookie", &state_cookie),
         ],
-        form_body.as_bytes(),
+        unsigned_body.as_bytes(),
+    );
+    assert_eq!(unsigned_cb.status, 302);
+    assert!(unsigned_cb.session_cookie_pair().is_none());
+
+    // 정본 XML-DSig 서명 SAML Response는 검증 통과 후 세션을 발급하고 재전송(replay)은 차단한다.
+    app.state()
+        .auth_extended
+        .sso
+        .seed_saml_request_id_for_test("provider-1", "_request-1");
+    let signed_b64 = base64_std_encode(signed_saml.as_bytes());
+    let signed_body = format!(
+        "SAMLResponse={}&RelayState={}",
+        toonstudio_core_api::http_types::percent_encode_component(&signed_b64),
+        toonstudio_core_api::http_types::percent_encode_component(state_val),
+    );
+    let saml_cb = client.send(
+        "POST",
+        "/api/auth/sso/provider-1/callback",
+        &[
+            ("Content-Type", "application/x-www-form-urlencoded"),
+            ("Cookie", &state_cookie),
+        ],
+        signed_body.as_bytes(),
     );
     assert_eq!(saml_cb.status, 302);
-    assert!(saml_cb.session_cookie_pair().is_some());
+    assert!(
+        saml_cb.session_cookie_pair().is_some(),
+        "signed SAML callback must issue session: loc={:?}",
+        saml_cb.header("location")
+    );
+    let replay_cb = client.send(
+        "POST",
+        "/api/auth/sso/provider-1/callback",
+        &[
+            ("Content-Type", "application/x-www-form-urlencoded"),
+            ("Cookie", &state_cookie),
+        ],
+        signed_body.as_bytes(),
+    );
+    assert_eq!(replay_cb.status, 302);
+    assert!(replay_cb.session_cookie_pair().is_none());
 
     handle.shutdown();
 }
@@ -654,7 +756,11 @@ fn creator_studio_works_revisions_teams_assets_series_challenges_and_fallbacks()
     assert_eq!(
         client
             .send("GET", "/api/auth/oauth/google", &[], &[])
-            .json()["code"],
+            .status,
+        404
+    );
+    assert_eq!(
+        client.send("GET", "/socket.io/", &[], &[]).json()["code"],
         json!("NOT_MIGRATED_YET")
     );
 

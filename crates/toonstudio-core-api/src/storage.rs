@@ -460,6 +460,15 @@ impl CoreStorage for InMemoryStorage {
     fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError> {
         crate::storage_me::toggle_me_review_like(&self.inner, uid, review_id)
     }
+    fn list_me_reviews_for_title(
+        &self,
+        title_id: &str,
+    ) -> Vec<(crate::storage_domain_types::MeReviewRecord, Vec<String>)> {
+        crate::storage_me::list_me_reviews_for_title(&self.inner, title_id)
+    }
+    fn list_public_me_review_ids(&self) -> Vec<String> {
+        crate::storage_me::list_public_me_review_ids(&self.inner)
+    }
     fn upsert_me_rating(
         &self,
         uid: &str,

@@ -98,9 +98,21 @@ fn traffic_analytics_og_and_strangler_proxy() {
 
     let unknown_creator = client.send("GET", "/api/creator/dashboard", &[], &[]);
     assert_eq!(unknown_creator.status, 404);
-    let not_migrated = client.send("GET", "/api/auth/oauth/google", &[], &[]);
-    assert_eq!(not_migrated.status, 501);
-    assert_eq!(not_migrated.json()["code"], json!("NOT_MIGRATED_YET"));
+    let native_reviews = client.send("GET", "/api/titles/og-work-1/reviews", &[], &[]);
+    assert_eq!(native_reviews.status, 200);
+    assert_eq!(native_reviews.json(), json!([]));
+    let native_org_sso = client.send(
+        "GET",
+        "/api/production/organizations/org-1/sso/providers",
+        &[],
+        &[],
+    );
+    assert_eq!(native_org_sso.status, 403);
+    let unknown_oauth_root = client.send("GET", "/api/auth/oauth/google", &[], &[]);
+    assert_eq!(unknown_oauth_root.status, 404);
+    let not_migrated_socket = client.send("GET", "/socket.io/", &[], &[]);
+    assert_eq!(not_migrated_socket.status, 501);
+    assert_eq!(not_migrated_socket.json()["code"], json!("NOT_MIGRATED_YET"));
     drop(client);
     handle.shutdown();
 
@@ -163,9 +175,18 @@ fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_
     assert_eq!(prod.status, 403, "expected native production auth gate 403");
     let unknown_creator = client.send("GET", "/api/creator/dashboard", &[], &[]);
     assert_eq!(unknown_creator.status, 404);
-    let legacy_partial = client.send("GET", "/api/auth/oauth/google", &[], &[]);
-    assert_eq!(legacy_partial.status, 501);
-    assert_eq!(legacy_partial.json()["code"], "NOT_MIGRATED_YET");
+    let native_reviews = client.send("GET", "/api/titles/t-none/reviews", &[], &[]);
+    assert_eq!(native_reviews.status, 200);
+    let native_sso = client.send(
+        "GET",
+        "/api/production/organizations/org-1/sso/providers",
+        &[],
+        &[],
+    );
+    assert_eq!(native_sso.status, 403);
+    let legacy_socket = client.send("GET", "/socket.io/", &[], &[]);
+    assert_eq!(legacy_socket.status, 501);
+    assert_eq!(legacy_socket.json()["code"], "NOT_MIGRATED_YET");
     handle.shutdown();
 }
 

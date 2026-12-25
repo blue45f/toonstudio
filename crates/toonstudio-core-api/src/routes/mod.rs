@@ -14,6 +14,7 @@ pub mod catalog_cover;
 pub mod catalog_discovery;
 pub mod catalog_kmas;
 pub mod catalog_kmas_book;
+mod catalog_reviews;
 pub mod catalog_stateless;
 mod client_limits;
 mod collab_hiring;
