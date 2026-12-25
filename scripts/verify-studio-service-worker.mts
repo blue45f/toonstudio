@@ -340,6 +340,7 @@ async function main(): Promise<void> {
     );
     const offline = await measureLoad(page);
     report.offline = offline;
+    const inkMeshUrls = resolveInkMeshDrawingUrls(JSON.parse(readFileSync(join(DIST, ".vite/manifest.json"), "utf8")) as StudioViteManifest);
     const offlineStaticCritical = await page.evaluate(async (urls) =>
       Promise.all(urls.map(async (url) => {
         try {
@@ -351,7 +352,7 @@ async function main(): Promise<void> {
       })),
     [
       ...resolveStudioServiceWorkerStaticCriticalUrls(collectStudioBootstrapUrls(readFileSync(join(DIST, "index.html"), "utf8"))),
-      ...resolveInkMeshDrawingUrls(JSON.parse(readFileSync(join(DIST, ".vite/manifest.json"), "utf8")) as StudioViteManifest),
+      ...inkMeshUrls,
     ]);
     report.offlineStaticCritical = offlineStaticCritical;
     const unavailableStaticCritical = offlineStaticCritical.filter((entry) => !entry.ok);
@@ -360,6 +361,18 @@ async function main(): Promise<void> {
       unavailableStaticCritical.length === 0,
       unavailableStaticCritical.map((entry) => `${entry.url}:${entry.status}`).join(", "),
     );
+    // A lazy brush warmup can happen at different times. Force the actual shipped module
+    // to instantiate its matching binary with the connection still disabled.
+    const inkMeshPointStride = await page.evaluate(async ([moduleUrl, wasmUrl]) => {
+      const { default: createInkMesh } = await import(new URL(moduleUrl, location.origin).href);
+      const mesh = await createInkMesh({
+        locateFile: (path: string, scriptDirectory: string) => path.endsWith(".wasm")
+          ? new URL(wasmUrl, location.origin).href : new URL(path, scriptDirectory || location.origin).href,
+      });
+      return mesh._imk_point_stride() as number;
+    }, inkMeshUrls);
+    report.offlineInkMeshPointStride = inkMeshPointStride;
+    check("offline Ink mesh module and WASM instantiate together", inkMeshPointStride === 6, `point stride=${inkMeshPointStride}`);
     check("studio renders with the network down", offlineMounted, `#root children>0=${offlineMounted}`);
     check(
       "offline studio keeps cross-origin isolation",
