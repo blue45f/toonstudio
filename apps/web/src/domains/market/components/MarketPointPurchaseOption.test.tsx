@@ -123,7 +123,7 @@ describe("MarketPointPurchaseOption", () => {
     expect(await screen.findByText(/내 스튜디오 크레딧 120 C/)).toBeTruthy();
     expect(screen.getByText(/스튜디오 크레딧이 370 C 부족해요/)).toBeTruthy();
     const link = screen.getByRole("link", { name: "크레딧·멤버십 확인" });
-    expect(link.getAttribute("href")).toBe("/account/membership");
+    expect(link.getAttribute("href")).toBe("/account/points");
     expect(link.className).toContain("min-h-11");
     expect(screen.queryByRole("button", { name: /스튜디오 크레딧 .*C로 구매/ })).toBeNull();
   });

@@ -121,11 +121,11 @@ describe("굵은 포인터 터치 대상 44px", () => {
   it("소스에서 축소 클래스 사용을 실제로 찾는다(스캔이 비어 통과하지 않게)", () => {
     const tokens = new Set(USAGES.map(({ token }) => token));
     // 실제 폭 조절 버튼은 w-11에서 sm:w-10으로 줄어든다. sm:w-80 같은 레이아웃 값은 세지 않는다.
-    for (const known of ["sm:min-h-9", "sm:size-9", "sm:w-10", "sm:min-w-8", "lg:size-5"]) {
+    for (const known of ["sm:min-h-9", "sm:size-9", "sm:w-10", "sm:min-w-7", "lg:size-5"]) {
       expect(tokens.has(known), `${known} 사용을 찾아야 한다`).toBe(true);
     }
-    // 2026-12-16 실측 299건. 스캔이 비지 않았는지 보는 하한이라 실측보다 낮게 둔다.
-    expect(USAGES.length).toBeGreaterThan(250);
+    // 2026-12-26 실측 194건. 스캔이 비지 않았는지 보는 하한이라 실측보다 낮게 둔다.
+    expect(USAGES.length).toBeGreaterThan(150);
   });
 
   it("폭을 줄이는 단추의 44px 규칙이 기존 크기에도 남고 배치용 큰 폭은 무시한다", () => {

@@ -1,4 +1,5 @@
 import { getLang, resolveI18nValue } from "./i18n";
+import { resolveJosa } from "./resolve-josa";
 import {
   extractUserFacingServerMessage,
   isUnlocalizedMachineOrJsError,
@@ -42,10 +43,10 @@ export function resolveApiError(payload: unknown, fallback: string): string {
   const key = SERVER_ERROR_KEY_MAP[msgToTranslate];
   if (key) {
     const translated = resolveI18nValue(getLang(), key);
-    if (translated) return translated;
+    if (translated) return isKorean ? resolveJosa(translated) : translated;
   }
 
-  return msgToTranslate;
+  return isKorean ? resolveJosa(msgToTranslate) : msgToTranslate;
 }
 
 export function ensureArray<T>(value: unknown): T[] {

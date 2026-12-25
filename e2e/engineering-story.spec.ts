@@ -177,9 +177,12 @@ test("field notes expose workers, PWA, free-first AI, Blender, Open APIs and tro
   await page.goto("/about/technology/field-notes");
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("심화 노트");
-  expect(await countOnFold(page, "심화 노트")).toBe(await page.locator("[data-engineering-field-note]").count());
-  // 네 묶음은 접혀 있고, 펼치면 안의 글이 나온다.
-  for (const name of ["장애와 교훈", "Open API 어댑터", "심화 노트"]) {
+  const fieldNotes = page.getByRole("region", { name: "심화 노트", exact: true });
+  const listedNotes = Number((await fieldNotes.locator("h2 + span").textContent())?.trim());
+  expect(listedNotes, "심화 노트 구역에 적힌 개수").toBeGreaterThan(0);
+  expect(listedNotes).toBe(await page.locator("[data-engineering-field-note]").count());
+  // 장애·Open API 묶음은 접혀 있고, 펼치면 안의 글이 나온다. 심화 노트 목록은 접지 않고 바로 보인다.
+  for (const name of ["장애와 교훈", "Open API 어댑터"]) {
     await page.getByRole("region", { name, exact: true }).locator("summary").first().press("Enter");
   }
   // 노트 수는 검색 결과 줄("N개 / 전체 M개 노트")의 전체 수와 같아야 한다.
@@ -216,9 +219,8 @@ test("field notes expose workers, PWA, free-first AI, Blender, Open APIs and tro
   // 공식 문서 링크는 Open API 제공처 카드마다 하나씩 있다. 제품 비교 링크("공식 사이트")는 참고 자료 페이지로 옮겼으므로 여기서 세지 않는다.
   const providerCards = await page.locator("#open-api article").count();
   expect(providerCards).toBeGreaterThan(0);
-  // 카드는 접혀 있다. 하나씩 펼치면 그 제공처의 공식 문서로 나간다.
+  // 제공처 카드는 접지 않고, 공식 문서 링크가 바로 보인다.
   for (const card of await page.locator("#open-api article").all()) {
-    await card.locator("summary").first().press("Enter");
     await expect(card.getByRole("link", { name: /공식 API 문서/u })).toHaveAttribute("href", /^https:\/\//u);
   }
   await expect(page.getByRole("link", { name: /공식 API 문서/u })).toHaveCount(providerCards);

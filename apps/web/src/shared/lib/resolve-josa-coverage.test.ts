@@ -16,7 +16,7 @@ const JOSA_MARK = /은\(는\)|는\(은\)|이\(가\)|가\(이\)|을\(를\)|를\(�
 
 /** 이 함수에 넘긴 글은 이름을 채운 뒤 resolveJosa를 거친다. */
 const RESOLVING_CALLS: ReadonlySet<string> = new Set([
-  "resolveJosa", "formatJosaTemplate", "formatI18nTemplate", "frozenStatus2Text", "frozenStatus3Text", "frozenStatus4Text", "frozenStatus5Text",
+  "resolveJosa", "formatJosaTemplate", "formatI18nTemplate", "tText", "frozenStatus2Text", "frozenStatus3Text", "frozenStatus4Text", "frozenStatus5Text",
 ]);
 
 const SHARED_FILLER = "shared/lib/i18n-bilingual-copy.ts";

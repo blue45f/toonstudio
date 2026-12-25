@@ -107,9 +107,9 @@ function placeholders(value: string): string[] {
 }
 
 describe("c08 status 사전 (등록 모듈 4종)", () => {
-  it("ko/en 키가 패리티를 이루고 103키이며 en에 한글이 없다", () => {
+  it("ko/en 키가 패리티를 이루고 102키이며 en에 한글이 없다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(ALL_KEYS);
-    expect(ALL_KEYS).toHaveLength(103);
+    expect(ALL_KEYS).toHaveLength(102);
     for (const mod of MODULES) {
       const parsed = parseRegisterModule(readSource(mod.file));
       expect(Object.keys(parsed.en).sort(), mod.file).toEqual(Object.keys(parsed.ko).sort());

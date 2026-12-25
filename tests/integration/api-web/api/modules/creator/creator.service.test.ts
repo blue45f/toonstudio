@@ -556,6 +556,7 @@ describe("CreatorService safety gates", () => {
     getWork.mockResolvedValueOnce({
       id: "work-media",
       isOwner: false,
+      status: "published",
       cover: immutableCover,
       pages: [],
     });

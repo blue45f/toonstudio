@@ -400,11 +400,10 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // 일러스트 무대 선택 키는 기능 중심 이름(illustrated-stage-selection)으로 정리했다.
   allow("apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceIllustratedStageHud.tsx", "local-storage-write", '"toonspectrum:illustrated-stage-selection:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-status-urgency:v1"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-companion:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-proximity-prefs:v1"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-status-hat:v1"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-active-dcc:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/virtual-space/office2d/office2d-stage-extensions.ts", "local-storage-write", '"toonstudio:office2d:my-seat-v1"', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/virtual-space/office2d/office2d-stage-extensions.ts", "local-storage-cleanup", '"toonstudio:office2d:my-seat-v1"', 1, CLEANUP_ONLY, "writeOffice2dClaimedSeatId removes only the claimed-seat key when the seat is cleared; other office UI keys stay untouched."),
+  allow("apps/web/src/domains/creator/community-marketplace/marketplace-constants.ts", "local-storage-cleanup", "`${prefix}${id}`", 1, CLEANUP_ONLY, "evictCachedMarketResource removes only the two reviewed market resource cache prefixes for the given resource id."),
   allow("apps/web/src/domains/creator/virtual-space/office2d/office2d-stage-extensions.ts", "local-storage-write", '"toonstudio:office2d:sound-muted-v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/filter/gallery/studio-filter-gallery-recent.ts", "durable-storage-write", '"toonstudio.filterGallery.recent.v1"', 1, UI_ONLY, "studio-filter-gallery-recent.test.ts verifies bounded UI-only recently-used filter preset IDs (max 20 known registry IDs), dropping unknown/non-string entries and degrading silently to in-memory results without storing manuscript data."),
   // 실제 SQLite 포트와 세션 복구·제한된 캐릭터 설정의 구체적인 쓰기 한 곳씩만 허용한다.

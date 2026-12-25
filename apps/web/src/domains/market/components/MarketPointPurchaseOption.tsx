@@ -147,7 +147,7 @@ export function MarketPointPurchaseOption({
             스튜디오 크레딧이 {(creditPrice - available).toLocaleString("ko-KR")} C 부족해요.
           </p>
           <Link
-            to="/account/membership"
+            to="/account/points"
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
           >
             크레딧·멤버십 확인
@@ -159,7 +159,7 @@ export function MarketPointPurchaseOption({
             오늘 사용할 수 있는 크레딧 한도({remainingToday.toLocaleString("ko-KR")} C)를 넘어요.
           </p>
           <Link
-            to="/account/membership"
+            to="/account/points"
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
           >
             크레딧 한도 확인

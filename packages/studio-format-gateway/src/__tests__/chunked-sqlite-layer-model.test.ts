@@ -40,6 +40,7 @@ function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
     clip: 0,
     lock: 0,
     folder: 0,
+    refer: 0,
     firstChild: 0,
     next: 0,
     offsetX: 0,
@@ -210,8 +211,8 @@ describe("CLIP_LAYER_COLUMNS", () => {
     expect(modes.get("MainId")).toBe("value");
     expect(modes.get("LayerName")).toBe("value");
     expect(modes.get("FirstLayerObject")).toBe("value");
-    expect(CLIP_LAYER_COLUMNS).toHaveLength(72);
-    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(72);
+    expect(CLIP_LAYER_COLUMNS).toHaveLength(73);
+    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(73);
     expect(modes.get("VoiceSpeakParam")).toBe("length");
     expect(modes.get("DrawToRenderOffscreenType")).toBe("value");
     expect(Object.isFrozen(CLIP_LAYER_COLUMNS)).toBe(true);
@@ -231,7 +232,7 @@ describe("CLIP_LAYER_COLUMNS", () => {
     // 정수 열은 수가 그대로 오고, 잘못 든 BLOB은 16바이트만, TEXT는 빈 글자로 온다(수만 읽으므로 결과는 같다).
     expect(clipNumberColumn("X")).toEqual({ name: "X", limit: 16, textLimit: 0 });
     const values = CLIP_LAYER_COLUMNS.filter((column) => column.mode === undefined && column.name !== "LayerName" && column.name !== "LayerUuid");
-    expect(values).toHaveLength(62);
+    expect(values).toHaveLength(63);
     expect(values.every((column) => column.limit === 16 && column.textLimit === 0)).toBe(true);
     expect(CLIP_ROW_ID_COLUMN).toEqual({ name: "_PW_ID", limit: 16, textLimit: 0 });
     // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다.

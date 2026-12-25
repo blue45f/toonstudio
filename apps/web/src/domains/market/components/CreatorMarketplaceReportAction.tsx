@@ -93,17 +93,17 @@ function CreatorMarketplaceReportActionState({
       : owner
         ? t("market.report.ownResource", bt("자신이 배포한 마켓 리소스는 신고할 수 없어요.", "You cannot report a market resource you published."))
         : submission.kind === "success"
-          ? marketStatusText("market.status.report.submittedNotice", bt("신고가 접수됐어요. 관리자 검수 전에는 공개 상태가 달라지지 않아요.", "Your report was submitted. Listing visibility stays unchanged until moderator review."))
+          ? marketStatusText("market.status.report.submittedNotice", "신고가 접수됐어요. 관리자 검수 전에는 공개 상태가 달라지지 않아요.")
           : submission.kind === "duplicate"
             ? bt("현재 패키지 릴리스 주기에서 이미 신고했어요. 중복 신고는 새로 제출되지 않았어요.", "You already reported this package release cycle. No duplicate report was submitted.")
             : null;
 
   const triggerLabel = !ready
-    ? marketStatusText("market.status.report.sessionChecking", bt("세션 확인 중", "Checking session"))
+    ? marketStatusText("market.status.report.sessionChecking", "세션 확인 중")
     : !authenticated
       ? bt("로그인 후 신고", "Sign in to report")
       : owner
-        ? marketStatusText("market.status.report.ownResourceUnavailable", bt("내 리소스 신고 불가", "Cannot report own resource"))
+        ? marketStatusText("market.status.report.ownResourceUnavailable", "내 리소스 신고 불가")
         : submission.kind === "success"
           ? bt("신고 접수됨", "Report submitted")
           : submission.kind === "duplicate"

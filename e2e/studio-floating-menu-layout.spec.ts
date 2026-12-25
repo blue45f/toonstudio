@@ -39,7 +39,7 @@ test("view options opens as a movable, comfortable desktop floating workspace", 
   const selector = '[data-studio-shell-view-options-panel="true"]';
   await expectFloatingSurfaceInsideViewport(page, selector, 520, 640);
   const surface = page.locator(selector);
-  const move = surface.getByRole("button", { name: "보기 · 플로팅 UI 이동", exact: true });
+  const move = surface.getByRole("button", { name: "보기 · 화면 도구 이동", exact: true });
   await expect(move).toBeVisible();
 
   const before = await surface.boundingBox();

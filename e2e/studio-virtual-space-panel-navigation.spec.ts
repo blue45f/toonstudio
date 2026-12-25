@@ -265,17 +265,37 @@ test("Calm 도크 캐릭터 1클릭 진입 · 4방향 크루 피커 · 프로 �
 
   // 6) 모바일(390×844) 뷰포트에서도 공간 메뉴 클램핑 및 가로 오버플로우 2px 이하 검증
   await page.setViewportSize({ width: 390, height: 844 });
-  const mobileBox = await canvas.boundingBox();
-  if (mobileBox) {
-    await page.mouse.click(mobileBox.x + mobileBox.width * 0.85, mobileBox.y + mobileBox.height * 0.8, {
-      button: "right",
-    });
-    await expect(spatialMenu).toBeVisible();
-    const overflowMobile = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflowMobile).toBeLessThanOrEqual(2);
-    await page.keyboard.press("Escape");
-    await expect(spatialMenu).toHaveCount(0);
-  }
+  await expect(canvas).toBeVisible();
+  // 모바일 독·안내·근처 소품 조작이 오른쪽 아래 캔버스를 가릴 수 있다. 그 모서리에 가장 가까운
+  // 실제로 드러난 지점을 누르고, 조작 너머로 강제 클릭하거나 단언을 건너뛰지 않는다.
+  const mobileHit = await canvas.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const old = document.elementFromPoint(rect.x + rect.width * 0.85, rect.y + rect.height * 0.8);
+    const original = old ? { tag: old.tagName, label: old.getAttribute("aria-label"), className: old.className.toString() } : null;
+    for (const yFraction of [0.8, 0.7, 0.6, 0.5, 0.4]) {
+      for (const xFraction of [0.85, 0.75, 0.65, 0.55, 0.45]) {
+        const x = Math.round(rect.x + rect.width * xFraction);
+        const y = Math.round(rect.y + rect.height * yFraction);
+        if (document.elementFromPoint(x, y) === element) return { original, point: { x, y } };
+      }
+    }
+    return { original, point: null };
+  });
+  expect(mobileHit.point, `모바일 캔버스에 직접 누를 수 있는 지점이 있어야 해요: ${JSON.stringify(mobileHit.original)}`).not.toBeNull();
+  if (!mobileHit.point) throw new Error("모바일 2D 캔버스에 직접 누를 수 있는 영역이 없어요.");
+  await page.mouse.click(mobileHit.point.x, mobileHit.point.y, { button: "right" });
+  await expect(spatialMenu).toBeVisible();
+  const menuBox = await spatialMenu.boundingBox();
+  const viewport = page.viewportSize();
+  if (!menuBox || !viewport) throw new Error("모바일 공간 메뉴의 위치를 확인할 수 없어요.");
+  expect(menuBox.x).toBeGreaterThanOrEqual(-1);
+  expect(menuBox.y).toBeGreaterThanOrEqual(-1);
+  expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(viewport.width + 1);
+  expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(viewport.height + 1);
+  const overflowMobile = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflowMobile).toBeLessThanOrEqual(2);
+  await page.keyboard.press("Escape");
+  await expect(spatialMenu).toHaveCount(0);
 
   expect(pageErrors).toEqual([]);
 });

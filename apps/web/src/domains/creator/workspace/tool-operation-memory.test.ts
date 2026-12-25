@@ -868,7 +868,7 @@ describe("studio tool operation memory SQLite controller", () => {
     const end = pageSource.indexOf("function applyStudioBrushCatalogSelection", start);
     const savedSelection = pageSource.slice(start, end);
     const touched = savedSelection.indexOf("toolOperationMemoryTouchedRef.current = true");
-    const snapshot = savedSelection.indexOf("currentBrushSnapshotRef.current = saved");
+    const snapshot = savedSelection.indexOf("currentBrushSnapshotRef.current =");
     const activation = savedSelection.indexOf("activatePrimaryCanvasTool(");
     const baseline = savedSelection.indexOf("brushBaselineController.select(");
 

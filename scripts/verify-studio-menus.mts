@@ -30,6 +30,7 @@ import {
 import {
   assertClaritySaveAndReliabilityPopover,
   ensureClarityHuddleOpenForFloatingTest,
+  openFloatingArrangementSection,
 } from "./lib/studio-menu-verifier-floating-layout";
 import { assertRailTools } from "./lib/studio-menu-verifier-rail";
 import { closeStudioMenuVerifierDropdown, closeStudioMenuVerifierProject, prepareStudioMenuVerifierSurface, studioMenuVerifierRail } from "./lib/studio-menu-verifier-surface";
@@ -419,8 +420,8 @@ export { FIRST_RUN_RAIL_TOOL_IDS, CLARITY_RAIL_TOOL_IDS, IMAGE_RAIL_ENTRY, OPTIO
 export const QUICK_ACCESS_CLOSE_LABEL = "빠른 액세스 팔레트 닫기";
 
 export const DESKTOP_FLOATING_LAYOUT_DIALOG = {
-  name: "보기 · 플로팅 UI",
-  closeLabel: "보기 · 플로팅 UI 닫기",
+  name: "보기 · 화면 도구",
+  closeLabel: "보기 · 화면 도구 닫기",
 } as const;
 
 export const CLARITY_FLOATING_LAYOUT_DIALOG = {
@@ -1223,8 +1224,6 @@ async function assertDrawOptionsBar(page: Page): Promise<string[]> {
 async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
   const failures: string[] = [];
   try {
-    // The empty-canvas welcome intentionally hides this launcher until dismissed. It can
-    // mount after the initial overlay sweep on slower CI runners, so resolve it here too.
     await dismissCinematicCanvasWelcome(page);
     await closeFloatingUi(page);
     const editor = await visibleStudioControl(page.locator('[data-studio-editor="true"]'), "Studio 편집기");
@@ -1259,6 +1258,7 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await dialog.getByRole("button", { name: "원래 보기", exact: true }).click();
     await floatingTool.waitFor({ state: "visible", timeout: 3000 });
 
+    await openFloatingArrangementSection(dialog);
     await dialog.getByRole("button", { name: "배치 편집", exact: true }).click();
     const handle = page.locator(`[data-studio-shell-floating-handle="${surfaceId}"]`);
     await handle.waitFor({ state: "visible", timeout: 3000 });
@@ -1271,6 +1271,7 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await dock.selectOption("top");
     if (await dock.inputValue() !== "top") failures.push("플로팅 도구 직접 도킹 선택 미적용");
     await dock.selectOption(targetDefaultDock);
+    await openFloatingArrangementSection(dialog);
     await dialog.getByRole("button", { name: "배치 완료", exact: true }).click();
 
     const autoHide = dialog.getByRole("switch", { name: /펜으로 그리는 동안 자동 숨김/ });
@@ -1278,8 +1279,7 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await dialog.getByRole("button", { name: "모두 숨김", exact: true }).click();
     await floatingTool.waitFor({ state: "hidden", timeout: 3000 });
     await workbench.waitFor({ state: "visible", timeout: 3000 });
-    // A local preview has no authenticated save server. Never hide its offline warning
-    // merely to satisfy a layout test or imply that a server save succeeded.
+    // Local preview has no authenticated save server; keep the offline warning visible.
     if (!drawing && await saveStatus.getAttribute("data-studio-shell-force-visible") !== "true") {
       failures.push("로컬 preview의 저장 경고 안전 표시를 확인하지 못함");
     }

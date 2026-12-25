@@ -386,7 +386,7 @@ export function MarketOrdersPage() {
         moreLabel={t("더보기", "More")}
         more={[
           { label: t("내 소재", "My assets"), icon: Library, to: "/market/library" },
-          { label: t("크레딧 내역 보기", "View credit history"), icon: Coins, to: "/account/membership" },
+          { label: t("크레딧 내역 보기", "View credit history"), icon: Coins, to: "/account/points" },
           ...(userId ? [
             { label: t("새로고침", "Refresh"), icon: RefreshCw, onSelect: () => void loadOrders(), disabled: loading },
             ...(orders.length > 0 ? [{ id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredOrders.length === 0 }] : []),
@@ -497,7 +497,10 @@ export function MarketOrdersPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Link href="/account/membership" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}>
+              <Link
+                href="/account/points"
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+              >
                 <Coins className="size-4" aria-hidden="true" />
                 {t("크레딧 내역 보기", "View credit history")}
               </Link>
@@ -561,7 +564,7 @@ export function MarketOrdersPage() {
                   <RefreshCw className="size-4" aria-hidden="true" />
                   {t("다시 불러오기", "Reload")}
                 </button>
-                <Link href="/account/membership" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                <Link href="/account/points" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
                   <Coins className="size-4" aria-hidden="true" />
                   {t("크레딧 내역 보기", "View credit history")}
                 </Link>
@@ -584,9 +587,13 @@ export function MarketOrdersPage() {
                     {t("필터 초기화", "Reset filters")}
                   </button>
                 ) : null}
-                <Link href="/market/browse" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}>{t("소재 둘러보기", "Browse market")}</Link>
-                <Link href="/market/library" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("내 소재 확인", "Open My Assets")}</Link>
-                <Link href="/account/membership" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                <Link href="/market/browse" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}>
+                  {t("소재 둘러보기", "Browse market")}
+                </Link>
+                <Link href="/market/library" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
+                  {t("내 소재 확인", "Open My Assets")}
+                </Link>
+                <Link href="/account/points" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
                   <Coins className="size-4" aria-hidden="true" />
                   {t("크레딧 내역 보기", "View credit history")}
                 </Link>

@@ -10,11 +10,11 @@
   "integrity": {
     "cpu": {
       "files": 5,
-      "manifestSha256": "61fdeff0f12b79c4edb157310b1a8cf574ed56d6f5ee687c25072bc389c5dc58"
+      "manifestSha256": "ce49672eaeb573ac1c825ae97b852b52eef4cffbbdf58f36412a8cc41d7705d5"
     },
     "gpu": {
       "files": 5,
-      "manifestSha256": "b8908a23450bfede7253a5e4253df6e2388601f0e70b28d2bd308eaf789a08ec"
+      "manifestSha256": "1f28bfd084d07d1f9bfc63bdf7433c1d43a012306a6a45a995bce130bf18d86b"
     }
   },
   "fonts": {
