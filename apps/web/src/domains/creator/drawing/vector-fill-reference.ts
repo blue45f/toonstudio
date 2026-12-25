@@ -805,12 +805,12 @@ async function renderPreparedStudioVectorReferenceWithRasterizer(
     prepared.maxSvgBytes,
     prepared.fingerprintNamespace,
   );
+  const { svg } = prepared.result;
+  const openTagEnd = prepared.fontFaces ? svg.indexOf(">") : -1;
   const rasterized = await rasterize({
-    svg: prepared.fontFaces ? prepared.result.svg.replace(">", () => `>${prepared.fontFaces}`) : prepared.result.svg,
-    width: prepared.width,
-    height: prepared.height,
-    maxOutputBytes: prepared.maxPngBytes,
-    signal,
+    svg: openTagEnd < 0 ? svg : `${svg.slice(0, openTagEnd + 1)}${prepared.fontFaces}${svg.slice(openTagEnd + 1)}`,
+    width: prepared.width, height: prepared.height,
+    maxOutputBytes: prepared.maxPngBytes, signal,
   });
   throwIfAborted(signal);
   if (rasterized.width !== prepared.width || rasterized.height !== prepared.height) {

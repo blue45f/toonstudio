@@ -414,7 +414,8 @@ mod tests {
 
     #[test]
     fn hkdf_and_rfc8291_aes128gcm_framing() {
-        let prk = hkdf_sha256_extract(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], &[0x0b_u8; 22]);
+        let rfc5869_salt = decode_b64_flex("AAECAwQFBgcICQoLDA").unwrap();
+        let prk = hkdf_sha256_extract(&rfc5869_salt, &[0x0b_u8; 22]);
         assert_eq!(hex_encode(&prk), "077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5");
         let okm = hkdf_sha256_expand(&prk, &[0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9], 42);
         assert_eq!(hex_encode(&okm), "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
