@@ -46,6 +46,7 @@ import { resolveStudioAiEpisodeIssue } from "./studio-ai-error-i18n-t4t5";
 
 import type { ReactElement } from "react";
 
+import { Switch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 import { formatNumber } from "@/shared/lib/format";
 
@@ -115,7 +116,7 @@ const SCORE_LABELS = {
 } as const;
 
 const FIELD_CLASS = cn(
-  "w-full rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg placeholder:text-fg-3",
+  "min-h-11 w-full rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg placeholder:text-fg-3 motion-reduce:transition-none",
   STUDIO_EASE,
   STUDIO_FOCUS_RING
 );
@@ -163,7 +164,7 @@ function CopyAction({
       type="button"
       onClick={() => onCopy(copyKey, text)}
       className={cn(
-        "inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised",
+        "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised motion-reduce:transition-none",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,
         STUDIO_TOUCH_TARGET,
@@ -332,7 +333,7 @@ export function StudioAiEpisodeProductionModal({
         data-studio-modal-owner="ai-episode-production"
         data-studio-shortcut-boundary="true"
         tabIndex={-1}
-        className="relative z-10 flex max-h-[100dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-2xl border border-line-strong bg-panel text-fg shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
+        className="relative z-10 flex max-h-[100dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-2xl border border-line-strong bg-panel text-fg shadow-2xl [word-break:keep-all] sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
       >
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line bg-raised px-3 py-3 sm:px-4">
           <div className="flex min-w-0 items-start gap-2.5">
@@ -359,7 +360,7 @@ export function StudioAiEpisodeProductionModal({
             onClick={onClose}
             aria-label="회차 AI 프로덕션 디렉터 닫기"
             className={cn(
-              "inline-flex min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-fg-3 hover:bg-card hover:text-fg",
+              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-fg-3 hover:bg-card hover:text-fg motion-reduce:transition-none",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               STUDIO_TOUCH_TARGET
@@ -449,7 +450,7 @@ export function StudioAiEpisodeProductionModal({
                       aria-checked={selected}
                       onClick={() => setMode(option.id)}
                       className={cn(
-                        "min-h-14 rounded-xl border px-3 py-2 text-left",
+                        "min-h-14 rounded-xl border px-3 py-2 text-left motion-reduce:transition-none",
                         STUDIO_EASE,
                         STUDIO_FOCUS_RING,
                         selected
@@ -477,7 +478,7 @@ export function StudioAiEpisodeProductionModal({
                       aria-checked={variants === value}
                       onClick={() => setVariants(value)}
                       className={cn(
-                        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-xs font-bold",
+                        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-xs font-bold tabular-nums motion-reduce:transition-none",
                         STUDIO_EASE,
                         STUDIO_FOCUS_RING,
                         variants === value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised"
@@ -511,24 +512,16 @@ export function StudioAiEpisodeProductionModal({
                         <label className="text-xs font-bold text-fg" htmlFor={`${idPrefix}-${id}-anchor`}>
                           {LOCK_LABELS[id]} 기준
                         </label>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={locks[id]}
-                          aria-label={`${LOCK_LABELS[id]} 연속성 잠금 ${locks[id] ? "끄기" : "켜기"}`}
-                          onClick={() => toggleLock(id)}
-                          className={cn(
-                            "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold",
-                            STUDIO_EASE,
-                            STUDIO_FOCUS_RING,
-                            locks[id]
-                              ? "border-accent/40 bg-accent/10 text-accent"
-                              : "border-line bg-card text-fg-3"
-                          )}
-                        >
-                          {locks[id] ? <CheckCircle2 size={13} aria-hidden /> : <Lock size={13} aria-hidden />}
-                          {locks[id] ? "잠금 켬" : "잠금 끔"}
-                        </button>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className={cn("text-xs font-bold", locks[id] ? "text-accent" : "text-fg-3")}>
+                            {locks[id] ? "잠금 켬" : "잠금 끔"}
+                          </span>
+                          <Switch
+                            checked={locks[id]}
+                            onCheckedChange={() => toggleLock(id)}
+                            aria-label={`${LOCK_LABELS[id]} 연속성 잠금 ${locks[id] ? "끄기" : "켜기"}`}
+                          />
+                        </div>
                       </div>
                       <input
                         id={`${idPrefix}-${id}-anchor`}
@@ -583,7 +576,7 @@ export function StudioAiEpisodeProductionModal({
                       </div>
                     ))}
                   </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs tabular-nums sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
                     <div className="rounded-lg bg-raised/55 p-2"><span className="block text-fg-3">장면</span><strong className="text-fg">{plan.scenes.length}</strong></div>
                     <div className="rounded-lg bg-raised/55 p-2"><span className="block text-fg-3">컷</span><strong className="text-fg">{plan.totalCuts}</strong></div>
                     <div className="rounded-lg bg-raised/55 p-2"><span className="block text-fg-3">배치</span><strong className="text-fg">{plan.batchCount}</strong></div>
@@ -597,7 +590,7 @@ export function StudioAiEpisodeProductionModal({
                       <AlertTriangle size={14} className="text-warn" aria-hidden />
                       생성 전 수정 항목
                     </h3>
-                    <span className="text-xs font-bold text-fg-3">{plan.issues.length}건</span>
+                    <span className="text-xs font-bold tabular-nums text-fg-3">{plan.issues.length}건</span>
                   </div>
                   {plan.issues.length === 0 ? (
                     <div className="mt-3 flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 p-3 text-xs text-good" role="status">
@@ -632,15 +625,15 @@ export function StudioAiEpisodeProductionModal({
                       <Layers3 size={14} className="text-accent" aria-hidden />
                       생성 묶음
                     </h3>
-                    <span className="text-xs font-bold text-fg-3">{plan.modeLabel} · 컷당 {plan.variants}개</span>
+                    <span className="text-xs font-bold tabular-nums text-fg-3">{plan.modeLabel} · 컷당 {plan.variants}개</span>
                   </div>
                   <div className="mt-3 space-y-2">
                     {plan.batches.map((batch, index) => (
                       <details key={batch.id} className="group rounded-xl border border-line bg-raised/40" open={index === 0}>
-                        <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2", STUDIO_FOCUS_RING)}>
+                        <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 [&::-webkit-details-marker]:hidden", STUDIO_FOCUS_RING)}>
                           <span className="min-w-0">
                             <strong className="block truncate text-xs text-fg">배치 {batch.order} · {batch.sceneTitle}</strong>
-                            <span className="text-xs text-fg-3">컷 {batch.cutNumbers.join(", ")} · 결과 {batch.outputCount}개</span>
+                            <span className="text-xs tabular-nums text-fg-3">컷 {batch.cutNumbers.join(", ")} · 결과 {batch.outputCount}개</span>
                           </span>
                           <span className="text-xs font-bold text-accent group-open:hidden">열기</span>
                           <span className="hidden text-xs font-bold text-accent group-open:inline">접기</span>
@@ -650,7 +643,7 @@ export function StudioAiEpisodeProductionModal({
                           <ul className="mt-1 space-y-1 text-xs leading-relaxed text-fg-3">
                             {batch.continuityReceipt.map((entry) => <li key={entry}>• {entry}</li>)}
                           </ul>
-                          <pre className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-card p-2 text-xs leading-relaxed text-fg-3">{batch.positivePrompt}</pre>
+                          <pre className="mt-2 max-h-36 overflow-auto overscroll-contain whitespace-pre-wrap rounded-lg border border-line bg-card p-2 text-xs leading-relaxed text-fg-3">{batch.positivePrompt}</pre>
                         </div>
                       </details>
                     ))}
@@ -664,7 +657,7 @@ export function StudioAiEpisodeProductionModal({
         <footer className="shrink-0 border-t border-line bg-raised px-3 py-2.5 sm:px-4">
           <p className="sr-only" aria-live="polite">{copyStatusMessage}</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed tabular-nums text-fg-3">
               예상 결과 {plan.projectedOutputCount}개 · 작업량은 제공자별 시간·금액이 아닌 상대 비교 단위예요.
             </p>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
@@ -693,7 +686,7 @@ export function StudioAiEpisodeProductionModal({
                     onClose();
                   }}
                   className={cn(
-                    "col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45 sm:col-span-1",
+                    "col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none sm:col-span-1",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     STUDIO_TOUCH_TARGET

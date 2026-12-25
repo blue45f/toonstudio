@@ -126,16 +126,16 @@ function templateGutterUnavailableCopy(t: Translate, reason: StudioTemplateGutte
  * 여기로 통일하고, 터치에서 44px·마우스에서 32px 인 행 높이를 한 곳에서 준다.
  */
 const rowClass =
-  "flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 lg:min-h-8 pointer-coarse:min-h-11";
+  "flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]";
 const checkboxClass =
-  "size-3.5 shrink-0 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60";
+  "size-4 shrink-0 cursor-pointer accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60";
 const stepperClass =
-  "grid min-h-9 min-w-9 place-items-center rounded border border-line text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
-/** 스와치는 눈에 보이는 크기(24px)를 유지하고 손가락 대상만 44px 로 넓힌다. */
+  "grid min-h-11 min-w-11 place-items-center rounded border border-line text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
+/** 스와치는 눈에 보이는 크기(24px)를 유지하고 터치·클릭 대상은 44px 로 확보한다. */
 const swatchButtonClass =
-  "grid size-11 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 lg:size-7 pointer-coarse:size-11";
+  "grid size-11 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 const addGuideClass =
-  "min-h-9 flex-1 cursor-pointer rounded border border-line bg-card text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11";
+  "min-h-11 flex-1 cursor-pointer rounded border border-line bg-card text-xs font-semibold text-fg [word-break:keep-all] transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 export function StudioInspectorCanvasControls({
   background, backgroundGradient, canvasHeight, canvasWidth = CANVAS_W, controlsDisabled, controlsDisabledReason,
@@ -190,18 +190,18 @@ export function StudioInspectorCanvasControls({
       hidden={hidden}
       className="rounded-xl border border-line bg-panel/40 p-3"
     >
-      <p className="mb-1.5 text-xs font-semibold text-fg-3">{localizeText(t, "캔버스", "studio.canvas.section")}</p>
+      <p className="mb-1.5 text-xs font-semibold text-fg-3 [word-break:keep-all]">{localizeText(t, "캔버스", "studio.canvas.section")}</p>
 
       {/* ---- 기본 티어: 매 컷 확인하는 다섯 가지(density 표 참조)와, 있을 때만 보이는 재단선 보기는 접지 않는다 ---- */}
       <div className="space-y-0.5">
-        <label className={rowClass}>
+        <label className={cn(rowClass, "cursor-pointer")}>
           {localizeText(t, "배경색", "studio.canvas.background")}
           <input
             type="color"
             value={background}
             onChange={(event) => onBackgroundChange(event.currentTarget.value)}
             disabled={controlsDisabled}
-            className="h-7 w-7 cursor-pointer rounded border border-line bg-transparent disabled:cursor-not-allowed disabled:opacity-50"
+            className="size-11 cursor-pointer rounded border border-line bg-transparent disabled:cursor-not-allowed disabled:opacity-50"
           />
         </label>
 
@@ -218,7 +218,7 @@ export function StudioInspectorCanvasControls({
               −
             </button>
             <span
-              className="numeral w-12 text-center text-xs"
+              className="numeral w-12 text-center text-xs tabular-nums"
               data-studio-document-width={canvasWidth}
               aria-label={localizeText(t, "높이 {height}px", "studio.canvas.heightValue").replace("{height}", String(canvasHeight))}
             >
@@ -247,7 +247,7 @@ export function StudioInspectorCanvasControls({
           onShowGridChange={onShowGridChange}
         />
 
-        <label className={rowClass}>
+        <label className={cn(rowClass, "cursor-pointer")}>
           <span>
             {localizeText(t, "정렬 가이드 (스냅)", "studio.canvas.snapGuide")}
             <span aria-hidden className="ml-1.5 text-fg-3">
@@ -264,7 +264,7 @@ export function StudioInspectorCanvasControls({
           />
         </label>
 
-        <label className={rowClass}>
+        <label className={cn(rowClass, "cursor-pointer")}>
           {localizeText(t, "웹툰 규격 가이드", "studio.canvas.webtoonGuide")}
           <input
             type="checkbox"
@@ -277,7 +277,7 @@ export function StudioInspectorCanvasControls({
           />
         </label>
         {showWebtoonGuides && (
-          <div className="rounded-md border border-line bg-card px-2 py-1.5 text-xs leading-snug text-fg-3">
+          <div className="rounded-md border border-line bg-card px-2 py-1.5 text-xs leading-snug text-fg-3 [word-break:keep-all]">
             {webtoonGuides
               ? (() => {
                   const length = webtoonGuides.episodeLengthLabel(canvasHeight);
@@ -377,7 +377,7 @@ export function StudioInspectorCanvasControls({
           type="button"
           disabled={controlsDisabled}
           onClick={onOpenBackgroundEditor}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/30 bg-accent-soft px-2 text-xs font-bold text-accent hover:border-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9"
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/30 bg-accent-soft px-2 text-xs font-bold text-accent [word-break:keep-all] hover:border-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Droplets size={13} aria-hidden />
           {localizeText(t, "배경 편집기 · 리사이저 열기", "studio.canvas.openBackgroundEditor")}
@@ -410,7 +410,7 @@ export function StudioInspectorCanvasControls({
                 value={panelGutter}
                 onChange={(event) => onPanelGutterChange(Number(event.currentTarget.value))}
                 aria-describedby={panelGutterDisabledReason ? panelGutterReasonId : undefined}
-                className="w-24 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 w-24 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={panelGutterDisabledReason !== null}
               />
               <span className="w-5 text-right text-xs tabular-nums text-fg-3">{panelGutter}</span>
@@ -425,7 +425,7 @@ export function StudioInspectorCanvasControls({
                 aria-pressed={panelGutter === preset.gutter}
                 title={gutterPresetCopy[preset.id].hint}
                 onClick={() => onPanelGutterChange(preset.gutter)}
-                className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-accent/50 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold tabular-nums text-fg-2 [word-break:keep-all] transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-accent/50 aria-pressed:bg-accent-soft aria-pressed:text-accent"
               >
                 {gutterPresetCopy[preset.id].label} {preset.gutter}
               </button>
@@ -435,7 +435,7 @@ export function StudioInspectorCanvasControls({
             <p
               id={panelGutterReasonId}
               data-studio-panel-gutter-reason
-              className="mt-1 text-xs leading-relaxed text-fg-3"
+              className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]"
             >
               {panelGutterDisabledReason}
             </p>
@@ -448,7 +448,7 @@ export function StudioInspectorCanvasControls({
         activeCount={(showAlignmentGuides ? 1 : 0) + (userGuides.length > 0 ? 1 : 0)}
         loadingLabel={localizeText(t, "가이드선을 여는 중...", "studio.canvas.guideLinesLoading")}
       >
-        <label className={rowClass}>
+        <label className={cn(rowClass, "cursor-pointer")}>
           <span>
             {localizeText(t, "정렬 가이드", "studio.settings.grids.alignGuideLabel")}
             <span aria-hidden className="ml-1.5 text-fg-3">
@@ -491,13 +491,13 @@ export function StudioInspectorCanvasControls({
         />
 
         {userGuides.length > 0 && (
-          <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-line bg-card/30 p-2">
+          <div className="max-h-40 space-y-1.5 overflow-y-auto overscroll-contain rounded-lg border border-line bg-card/30 p-2">
             {userGuides.map((guide, index) => (
               <div
                 key={guide.id}
                 className="flex items-center justify-between gap-1.5 text-xs"
               >
-                <span className="font-medium text-fg-2">
+                <span className="font-medium tabular-nums text-fg-2 [word-break:keep-all]">
                   {`${guideAxisLabel(guide.type)} ${t("studio.canvas.guideLabel")} #${index + 1} (${Math.round(guide.pos)}px)`}
                 </span>
                 <div className="flex items-center gap-1">
@@ -511,13 +511,13 @@ export function StudioInspectorCanvasControls({
                       onMoveUserGuide(guide.id, Number(event.currentTarget.value))
                     }
                     disabled={controlsDisabled}
-                    className="h-2 w-16 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-11 w-16 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
                   />
                   <button
                     type="button"
                     disabled={controlsDisabled}
                     onClick={() => onDeleteUserGuide(guide.id)}
-                    className="ml-1 grid min-h-9 cursor-pointer place-items-center px-1 text-xs text-bad hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    className="ml-1 grid min-h-11 min-w-11 cursor-pointer place-items-center px-1 text-xs text-bad hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {localizeText(t, "삭제", "studio.canvas.guidesDelete")}
                   </button>
@@ -528,7 +528,7 @@ export function StudioInspectorCanvasControls({
               type="button"
               disabled={controlsDisabled}
               onClick={onClearUserGuides}
-              className="min-h-9 w-full cursor-pointer border-t border-line/30 text-center text-xs text-bad-light hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 w-full cursor-pointer border-t border-line/30 text-center text-xs text-bad-light [word-break:keep-all] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
               {localizeText(t, "모든 가이드 삭제", "studio.canvas.guidesDeleteAll")}
             </button>
@@ -550,7 +550,7 @@ export function StudioInspectorCanvasControls({
               disabled={controlsDisabled}
               aria-pressed={webtoonTheme === style}
               className={cn(
-                "min-h-9 rounded text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11",
+                "min-h-11 rounded text-xs font-semibold [word-break:keep-all] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
                 webtoonTheme === style
                   ? "bg-accent text-on-accent"
                   : "text-fg-2 hover:bg-raised"

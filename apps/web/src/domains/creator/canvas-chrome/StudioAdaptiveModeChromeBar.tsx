@@ -1,7 +1,7 @@
 /**
  * Calm Atelier 5-모드 적응형 에디터 크롬 바 (`콘티 · 선화 · 채색 · 식자 · 3D`).
  *
- * - 모드별 5~9개 핵심 도구만 전면 노출하고 나머지 보조 도구는 `<details>` 서랍으로 수납한다.
+ * - 모드별 5~9개 핵심 도구만 전면 노출하고 나머지 보조 도구는 단일 깊이 접힘 서랍으로 수납한다.
  * - 모드 전환 시 고정 슬롯 높이로 캔버스 레이아웃 점프 `CLS = 0`을 유지한다.
  * - `2560px` 울트라와이드 ↔ `1280px` 노트북 리사이즈 시 좌·우 도크 자동 스냅 상태를 반영한다.
  * - `Tab` 순차 탐색과 `Escape` 포커스 복귀, `min-h-11 min-w-11`, `[word-break:keep-all]`,
@@ -118,7 +118,7 @@ export function StudioAdaptiveModeChromeBar({
     (event: KeyboardEvent<HTMLElement>) => {
       if (event.key !== "Escape") return;
 
-      // 1단계: 보조 도구 <details> 서랍이 열려 있으면 닫고 summary 트리거로 포커스 복귀
+      // 1단계: 보조 도구 접힘 서랍이 열려 있으면 닫고 summary 트리거로 포커스 복귀
       if (detailsRef.current?.open) {
         event.preventDefault();
         event.stopPropagation();
@@ -368,7 +368,7 @@ export function StudioAdaptiveModeChromeBar({
           })}
         </div>
 
-        {/* 보조 도구는 <details> 접힘 서랍으로 수납 */}
+        {/* 보조 도구는 단일 깊이 접힘 서랍으로 수납 */}
         <details
           ref={detailsRef}
           data-testid="adaptive-chrome-aux-details"
@@ -383,7 +383,7 @@ export function StudioAdaptiveModeChromeBar({
             onKeyDown={handleEscapeKey}
             className="studio-vibrant-touch-target flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [word-break:keep-all]"
           >
-            <span>
+            <span className="tabular-nums">
               {activeProfile.auxiliaryDrawerLabelKo} ({activeProfile.auxiliaryTools.length})
             </span>
             <ChevronDown

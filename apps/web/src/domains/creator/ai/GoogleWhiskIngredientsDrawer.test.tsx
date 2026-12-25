@@ -91,8 +91,10 @@ describe("GoogleWhiskIngredientsDrawer", () => {
       />,
     );
 
-    const subjectPromptDetails = screen.getByTestId("whisk-slot-prompt-subject") as HTMLDetailsElement;
-    expect(subjectPromptDetails.open).toBe(false);
+    const subjectPromptDisclosure = screen.getByTestId("whisk-slot-prompt-subject");
+    expect(subjectPromptDisclosure.getAttribute("data-open")).toBe("false");
+    expect(within(subjectPromptDisclosure).getByRole("button").getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelectorAll("details details")).toHaveLength(0);
 
     expect(screen.getByTestId("whisk-slot-subject").textContent).toContain('character "서진"');
     expect(screen.getByTestId("whisk-slot-subject").textContent).toContain("왼쪽 귀 은링, 짙은 남색 코트");

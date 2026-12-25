@@ -31,7 +31,7 @@ export interface StudioLayerQuickCreateBarProps {
 /**
  * 상업 일러스트·웹툰 작가용 새 그리기 레이어 생성 바.
  * 핵심 `+ 새 레이어`만 상시 노출하고 5대 공정 프리셋(배경 · 밑색 · 명암 · 선화 · 하이라이트)은
- * `<details>`(단계별 레이어 빠른 추가)로 접어 레이어 트리 세로 공간을 확보한다.
+ * 단일 깊이 접힘 서랍(단계별 레이어 빠른 추가)으로 접어 레이어 트리 세로 공간을 확보한다.
  */
 export function StudioLayerQuickCreateBar({
   groups,
@@ -78,7 +78,7 @@ export function StudioLayerQuickCreateBar({
       <details data-testid="layer-quick-presets-details" className="group min-w-0 flex-1">
         <summary
           className={cn(
-            "inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 select-none [word-break:keep-all] hover:bg-raised hover:text-fg transition-colors duration-150 motion-reduce:transition-none",
+            "inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center gap-1 rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 select-none [word-break:keep-all] hover:bg-raised hover:text-fg transition-colors duration-150 motion-reduce:transition-none",
             focusRing,
           )}
         >

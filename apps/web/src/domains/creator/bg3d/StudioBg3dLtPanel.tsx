@@ -1,7 +1,7 @@
 import { StudioBg3dDistanceLineControls, StudioBg3dDistanceToneControls } from "./StudioBg3dDistanceStyleControls";
 import { StudioBg3dLtStylePreview } from "./StudioBg3dLtStylePreview";
-import { StudioThreeDToggleIndicator } from "../scene-3d/StudioThreeDToggle";
 
+import { Switch } from "@/shared/components/ui/switch";
 import { useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";
 
@@ -135,7 +135,7 @@ export function StudioBg3dMagicLayerControl({
     <div
       data-state={visualState}
       className={cx(
-        "mt-3 rounded-xl border p-3 transition-colors motion-reduce:transition-none",
+        "mt-3 rounded-xl border p-3 transition-colors motion-reduce:transition-none [word-break:keep-all]",
         enabled
           ? "border-accent/45 bg-accent-soft"
           : unavailable || busy
@@ -143,19 +143,8 @@ export function StudioBg3dMagicLayerControl({
             : "border-accent/25 bg-accent/5",
       )}
     >
-      <button
-        id="bg3d-magic-layer"
-        type="button"
-        role="switch"
-        aria-busy={busy}
-        aria-checked={enabled}
-        aria-labelledby="bg3d-magic-layer-label"
-        aria-describedby="bg3d-magic-layer-description bg3d-magic-layer-status"
-        disabled={disabled}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed"
-        onClick={onToggle}
-      >
-        <span className="min-w-0">
+      <div className="flex min-h-11 w-full items-center justify-between gap-3">
+        <div className="min-w-0">
           <span
             id="bg3d-magic-layer-label"
             className={cx(
@@ -179,9 +168,17 @@ export function StudioBg3dMagicLayerControl({
           >
             컬러 레이어에 편집 가능한 필터 범위를 함께 만들어요.
           </span>
-        </span>
-        <StudioThreeDToggleIndicator checked={enabled} />
-      </button>
+        </div>
+        <Switch
+          id="bg3d-magic-layer"
+          checked={enabled}
+          onCheckedChange={() => onToggle()}
+          disabled={disabled}
+          aria-busy={busy}
+          aria-labelledby="bg3d-magic-layer-label"
+          aria-describedby="bg3d-magic-layer-description bg3d-magic-layer-status"
+        />
+      </div>
       <p
         id="bg3d-magic-layer-status"
         aria-live="polite"
@@ -265,7 +262,7 @@ export function StudioBg3dLtPanel({
   const t = useT();
 
   return (
-<section hidden={hidden}>
+<section hidden={hidden} className="[word-break:keep-all]">
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                     <ScanLine size={15} className="text-accent" aria-hidden />
@@ -293,7 +290,7 @@ export function StudioBg3dLtPanel({
                   <select
                     id="bg3d-lt-preset"
                     value={appliedLtPresetId}
-                    className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     onChange={(event) => {
                       if (event.target.value !== "custom") applyLtPreset(event.target.value);
                     }}
@@ -354,7 +351,7 @@ export function StudioBg3dLtPanel({
                         required
                         maxLength={STUDIO_BG3D_LT_PRESET_MAX_NAME_LENGTH}
                         value={ltUserPresetName}
-                        className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                        className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         placeholder="예: 야간 골목 선화"
                         onChange={(event) => {
                           setLtUserPresetName(event.target.value);
@@ -466,7 +463,7 @@ export function StudioBg3dLtPanel({
                   <select
                     id="bg3d-lt-export-height"
                     aria-label="LT 출력 높이"
-                    className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                    className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     value={sceneBaseDocument.output.exportHeight}
                     onChange={(event) => updateLtExportHeight(Number(event.target.value))}
                   >
@@ -495,7 +492,7 @@ export function StudioBg3dLtPanel({
                   <select
                     id="bg3d-lt-export-aspect"
                     aria-label="LT 출력 비율"
-                    className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                    className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     value={ltCaptureAspectPresetId}
                     onChange={(event) => {
                       const preset = ltCaptureAspectPresets.find(
@@ -527,7 +524,7 @@ export function StudioBg3dLtPanel({
                       type="button"
                       aria-pressed={lineArtPreview}
                       className={cx(
-                        "min-h-11 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+                        "min-h-11 rounded-lg border px-2.5 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                         lineArtPreview
                           ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg"
@@ -600,7 +597,7 @@ export function StudioBg3dLtPanel({
                         type="button"
                         aria-pressed={active}
                         className={cx(
-                          "min-h-11 rounded-lg border px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+                          "min-h-11 rounded-lg border px-3 text-xs font-bold transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                           active
                             ? "border-accent/55 bg-accent-soft text-accent"
                             : "border-transparent text-fg-3 hover:bg-raised hover:text-fg"
@@ -638,7 +635,7 @@ export function StudioBg3dLtPanel({
                       id="bg3d-lt-line-color"
                       type="color"
                       aria-label="LT 선 색상"
-                      className="size-11 cursor-pointer rounded-lg border border-line bg-card p-1 disabled:cursor-not-allowed sm:size-9"
+                      className="size-11 cursor-pointer rounded-lg border border-line bg-card p-1 disabled:cursor-not-allowed"
                       disabled={!ltLineSettings.enabled}
                       value={ltLineSettings.color}
                       onChange={(event) => updateLtLineSettings({ color: event.target.value })}
@@ -684,7 +681,7 @@ export function StudioBg3dLtPanel({
                     <select
                       id="bg3d-lt-tone-mode"
                       value={ltToneSettings.mode}
-                      className="min-h-11 min-w-36 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                      className="min-h-11 min-w-36 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       onChange={(event) => {
                         const mode = event.target.value as StudioBg3dToneOutputSettings["mode"];
                         updateLtToneSettings({
@@ -711,7 +708,7 @@ export function StudioBg3dLtPanel({
                         <select
                           id="bg3d-lt-tone-type"
                           value={ltToneSettings.type}
-                          className="min-h-11 min-w-36 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                          className="min-h-11 min-w-36 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                           onChange={(event) => updateLtToneSettings({ type: event.target.value as StudioBg3dToneOutputSettings["type"] })}
                         >
                           {Object.entries(LT_TONE_TYPE_LABELS).map(([value, label]) => (
@@ -725,7 +722,7 @@ export function StudioBg3dLtPanel({
                           <select
                             id="bg3d-lt-tone-pattern"
                             value={ltToneSettings.pattern}
-                            className="min-h-11 min-w-36 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                            className="min-h-11 min-w-36 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             onChange={(event) => updateLtToneSettings({ pattern: event.target.value as StudioBg3dToneOutputSettings["pattern"] })}
                           >
                             {Object.entries(LT_TONE_PATTERN_LABELS).map(([value, label]) => (

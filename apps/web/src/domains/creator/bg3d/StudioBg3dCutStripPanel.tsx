@@ -269,7 +269,7 @@ export function StudioBg3dCutStripPanel({
 
   return (
     <div
-      className="flex flex-col gap-3 p-3 text-xs text-fg"
+      className="flex flex-col gap-3 p-3 text-xs text-fg [word-break:keep-all]"
       data-testid="bg3d-cut-strip-panel"
       aria-labelledby="bg3d-cut-strip-title"
     >
@@ -312,7 +312,7 @@ export function StudioBg3dCutStripPanel({
             disabled={disabled || !sceneCutTemplate}
             onClick={handlePlaceSceneCut}
             data-testid="bg3d-place-scene-as-cut"
-            className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/90 disabled:opacity-45"
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 motion-reduce:transition-none"
           >
             <Camera className="size-3.5" aria-hidden />
             현재 3D 씬을 컷으로 배치
@@ -333,7 +333,7 @@ export function StudioBg3dCutStripPanel({
             disabled={disabled}
             onChange={(event) => setNewCutAspect(event.target.value as CutAspectRatio)}
             title={getCutAspectRatioUi(newCutAspect)?.tooltipKo ?? ""}
-            className="mt-1 min-h-8 w-full rounded border border-line bg-raised px-2 text-fg"
+            className="mt-1 min-h-11 w-full rounded-lg border border-line bg-raised px-2.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {CUT_ASPECT_IDS.map((aspectId) => {
               const ui = getCutAspectRatioUi(aspectId)!;
@@ -349,7 +349,7 @@ export function StudioBg3dCutStripPanel({
           type="button"
           disabled={disabled}
           onClick={handleAddCut}
-          className="flex min-h-8 shrink-0 items-center gap-1 rounded bg-accent/15 px-2.5 py-1 text-xs font-bold text-accent transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/25 disabled:opacity-45"
+          className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-accent/15 px-3 py-1.5 text-xs font-bold text-accent transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 motion-reduce:transition-none"
         >
           <Plus className="size-3.5" aria-hidden />
           컷 추가
@@ -372,84 +372,88 @@ export function StudioBg3dCutStripPanel({
             return (
               <li
                 key={cut.id}
-                className="flex items-center gap-2 rounded-lg border border-line bg-card px-2 py-1.5"
+                className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5"
               >
-                <span className="grid size-6 shrink-0 place-items-center rounded bg-raised text-xs font-bold text-fg-2">
-                  {cut.cutNumber}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-fg">
-                    {cut.title}
-                  </p>
-                  <p className="truncate text-xs text-fg-3">
-                    {ui?.labelKo}
-                    {dims ? ` · ${dims.width}×${dims.height}px` : ""}
-                  </p>
-                  {linkedCut ? (
-                    <p className="truncate text-xs font-semibold text-accent">
-                      {storyboardSceneMetaBadgeKo(linkedCut.sceneMeta)}
+                <div className="flex items-center gap-2">
+                  <span className="grid size-6 shrink-0 place-items-center rounded bg-raised text-xs font-bold tabular-nums text-fg-2">
+                    {cut.cutNumber}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-fg">
+                      {cut.title}
                     </p>
-                  ) : null}
+                    <p className="truncate text-xs tabular-nums text-fg-3">
+                      {ui?.labelKo}
+                      {dims ? ` · ${dims.width}×${dims.height}px` : ""}
+                    </p>
+                    {linkedCut ? (
+                      <p className="truncate text-xs font-semibold tabular-nums text-accent">
+                        {storyboardSceneMetaBadgeKo(linkedCut.sceneMeta)}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
-                <label className="sr-only" htmlFor={`cut-aspect-${cut.id}`}>
-                  {cut.title} 화면비
-                </label>
-                <select
-                  id={`cut-aspect-${cut.id}`}
-                  value={cut.aspectRatio}
-                  disabled={disabled}
-                  onChange={(event) =>
-                    onUpdateCutAspect(cut.id, event.target.value as CutAspectRatio)
-                  }
-                  title={ui?.tooltipKo ?? ""}
-                  className="min-h-8 shrink-0 rounded border border-line bg-raised px-1.5 text-xs text-fg"
-                >
-                  {CUT_ASPECT_IDS.map((aspectId) => (
-                    <option key={aspectId} value={aspectId}>
-                      {getCutAspectRatioUi(aspectId)?.labelKo}
-                    </option>
-                  ))}
-                </select>
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
-                    disabled={disabled || index === 0}
-                    onClick={() => onMoveCut(cut.id, "up")}
-                    aria-label={`${cut.title} 위로 이동`}
-                    className="grid min-h-7 min-w-7 place-items-center rounded border border-line bg-raised text-fg-2 hover:text-fg disabled:opacity-40"
-                  >
-                    <ChevronUp size={13} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled || index === cuts.length - 1}
-                    onClick={() => onMoveCut(cut.id, "down")}
-                    aria-label={`${cut.title} 아래로 이동`}
-                    className="grid min-h-7 min-w-7 place-items-center rounded border border-line bg-raised text-fg-2 hover:text-fg disabled:opacity-40"
-                  >
-                    <ChevronDown size={13} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label className="sr-only" htmlFor={`cut-aspect-${cut.id}`}>
+                    {cut.title} 화면비
+                  </label>
+                  <select
+                    id={`cut-aspect-${cut.id}`}
+                    value={cut.aspectRatio}
                     disabled={disabled}
-                    onClick={() => onRemoveCut(cut.id)}
-                    aria-label={`${cut.title} 삭제`}
-                    className="grid min-h-7 min-w-7 place-items-center rounded border border-line bg-raised text-fg-2 hover:text-bad disabled:opacity-40"
+                    onChange={(event) =>
+                      onUpdateCutAspect(cut.id, event.target.value as CutAspectRatio)
+                    }
+                    title={ui?.tooltipKo ?? ""}
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-raised px-2 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
-                    <Trash2 size={13} aria-hidden />
-                  </button>
-                  {linkedCut && onReturnToScene ? (
+                    {CUT_ASPECT_IDS.map((aspectId) => (
+                      <option key={aspectId} value={aspectId}>
+                        {getCutAspectRatioUi(aspectId)?.labelKo}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={disabled || index === 0}
+                      onClick={() => onMoveCut(cut.id, "up")}
+                      aria-label={`${cut.title} 위로 이동`}
+                      className="grid size-11 place-items-center rounded-lg border border-line bg-raised text-fg-2 transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 motion-reduce:transition-none"
+                    >
+                      <ChevronUp size={15} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={disabled || index === cuts.length - 1}
+                      onClick={() => onMoveCut(cut.id, "down")}
+                      aria-label={`${cut.title} 아래로 이동`}
+                      className="grid size-11 place-items-center rounded-lg border border-line bg-raised text-fg-2 transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 motion-reduce:transition-none"
+                    >
+                      <ChevronDown size={15} aria-hidden />
+                    </button>
                     <button
                       type="button"
                       disabled={disabled}
-                      onClick={() => onReturnToScene(linkedCut)}
-                      aria-label={`${cut.title} 3D 씬으로 복귀`}
-                      title="저장된 카메라, 포즈, 조명으로 3D 씬을 다시 열어요"
-                      className="grid min-h-7 min-w-7 place-items-center rounded border border-accent/50 bg-accent/15 text-accent hover:bg-accent/25 disabled:opacity-40"
+                      onClick={() => onRemoveCut(cut.id)}
+                      aria-label={`${cut.title} 삭제`}
+                      className="grid size-11 place-items-center rounded-lg border border-line bg-raised text-fg-2 transition-colors hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 motion-reduce:transition-none"
                     >
-                      <RotateCcw size={13} aria-hidden />
+                      <Trash2 size={15} aria-hidden />
                     </button>
-                  ) : null}
+                    {linkedCut && onReturnToScene ? (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => onReturnToScene(linkedCut)}
+                        aria-label={`${cut.title} 3D 씬으로 복귀`}
+                        title="저장된 카메라, 포즈, 조명으로 3D 씬을 다시 열어요"
+                        className="grid size-11 place-items-center rounded-lg border border-accent/50 bg-accent/15 text-accent transition-colors hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 motion-reduce:transition-none"
+                      >
+                        <RotateCcw size={15} aria-hidden />
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </li>
             );
@@ -460,13 +464,13 @@ export function StudioBg3dCutStripPanel({
       <dl className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-card p-2.5 text-xs">
         <div>
           <dt className="text-fg-3">전체 컷 수</dt>
-          <dd className="numeral mt-0.5 text-xs font-bold text-fg">
+          <dd className="numeral mt-0.5 text-xs font-bold tabular-nums text-fg">
             {cuts.length}컷
           </dd>
         </div>
         <div>
           <dt className="text-fg-3">스트립 예상 높이</dt>
-          <dd className="numeral mt-0.5 text-xs font-bold text-fg">
+          <dd className="numeral mt-0.5 text-xs font-bold tabular-nums text-fg">
             {documentWidth} × {totalHeight}px
           </dd>
         </div>
@@ -475,7 +479,7 @@ export function StudioBg3dCutStripPanel({
       {cuts.length >= 2 ? (
         <div
           data-testid="bg3d-cut-strip-continuity"
-          className="rounded-lg border border-line bg-card/60 px-2.5 py-1.5 text-xs text-fg-3"
+          className="rounded-lg border border-line bg-card/60 px-2.5 py-1.5 text-xs tabular-nums text-fg-3"
         >
           연속 컷 일관성 점검 ({continuityReport.totalShots}컷):{" "}
           {continuityReport.totalIssues === 0 ? (
@@ -494,7 +498,7 @@ export function StudioBg3dCutStripPanel({
         disabled={disabled || cuts.length === 0}
         onClick={handleExportManifest}
         title="컷 구성·픽셀 치수·PSD 레이어 채널 명세를 JSON으로 내보내요"
-        className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/90 disabled:opacity-45"
+        className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 motion-reduce:transition-none"
       >
         <FileDown className="size-3.5" aria-hidden />
         PSD 명세 내보내기

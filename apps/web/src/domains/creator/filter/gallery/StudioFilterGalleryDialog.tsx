@@ -162,7 +162,7 @@ function ParamControl({
   onChange: (value: StudioFilterGalleryParamValue) => void;
 }): ReactElement {
   const id = `studio-filter-gallery-param-${spec.key}`;
-  const labelClass = "text-xs font-semibold text-fg-2";
+  const labelClass = "text-xs font-semibold text-fg-2 [word-break:keep-all]";
   switch (spec.control) {
     case "slider": {
       const current = typeof value === "number" ? value : spec.default;
@@ -183,7 +183,7 @@ function ParamControl({
             value={current}
             disabled={disabled}
             onChange={(event) => onChange(Number(event.currentTarget.value))}
-            className="w-full accent-[var(--color-accent)]"
+            className="min-h-11 w-full cursor-pointer accent-[var(--color-accent)]"
           />
         </div>
       );
@@ -197,7 +197,7 @@ function ParamControl({
             value={typeof value === "string" ? value : spec.default}
             disabled={disabled}
             onChange={(event) => onChange(event.currentTarget.value)}
-            className={cn("min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
+            className={cn("min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
           >
             {spec.options.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -207,7 +207,7 @@ function ParamControl({
       );
     case "color":
       return (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex min-h-11 items-center justify-between gap-2">
           <label htmlFor={id} className={labelClass}>{spec.label}</label>
           <input
             id={id}
@@ -215,13 +215,13 @@ function ParamControl({
             value={typeof value === "string" ? value : spec.default}
             disabled={disabled}
             onChange={(event) => onChange(event.currentTarget.value)}
-            className={cn("h-8 w-12 cursor-pointer rounded border border-line bg-card", STUDIO_FOCUS_RING)}
+            className={cn("h-11 w-12 cursor-pointer rounded border border-line bg-card", STUDIO_FOCUS_RING)}
           />
         </div>
       );
     case "toggle":
       return (
-        <label htmlFor={id} className={cn("flex items-center justify-between gap-2", labelClass)}>
+        <label htmlFor={id} className={cn("flex min-h-11 cursor-pointer items-center justify-between gap-2", labelClass)}>
           {spec.label}
           <input
             id={id}
@@ -229,7 +229,7 @@ function ParamControl({
             checked={typeof value === "boolean" ? value : spec.default}
             disabled={disabled}
             onChange={(event) => onChange(event.currentTarget.checked)}
-            className="size-4 accent-[var(--color-accent)]"
+            className="size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]"
           />
         </label>
       );
@@ -244,7 +244,7 @@ function ParamControl({
             maxLength={spec.maxLength}
             disabled={disabled}
             onChange={(event) => onChange(event.currentTarget.value)}
-            className={cn("min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
+            className={cn("min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
           />
         </div>
       );
@@ -493,7 +493,7 @@ export function StudioFilterGalleryDialog({
         aria-busy={applying || undefined}
         data-studio-shortcut-boundary="true"
         tabIndex={-1}
-        className="relative flex h-[calc(100dvh-1rem)] w-[min(60rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel text-fg shadow-2xl sm:h-[calc(100dvh-2rem)] sm:w-[min(60rem,calc(100vw-2rem))] md:h-auto md:max-h-[min(92dvh,72rem)] lg:w-[min(80rem,calc(100vw-2rem))]"
+        className="relative flex h-[calc(100dvh-1rem)] w-[min(60rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel text-fg [word-break:keep-all] shadow-2xl sm:h-[calc(100dvh-2rem)] sm:w-[min(60rem,calc(100vw-2rem))] md:h-auto md:max-h-[min(92dvh,72rem)] lg:w-[min(80rem,calc(100vw-2rem))]"
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-accent/35 bg-accent-soft text-accent">
@@ -509,7 +509,7 @@ export function StudioFilterGalleryDialog({
             type="button"
             onClick={onClose}
             aria-label="필터 갤러리 닫기"
-            className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-fg-3 hover:bg-raised hover:text-fg", STUDIO_EASE, STUDIO_FOCUS_RING)}
+            className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 hover:bg-raised hover:text-fg", STUDIO_EASE, STUDIO_FOCUS_RING)}
           >
             <X size={17} aria-hidden />
           </button>
@@ -521,7 +521,7 @@ export function StudioFilterGalleryDialog({
           md 미만은 화면 높이를 다 쓰고 본문을 한 줄로 쌓아 통째로 스크롤한다(미리보기 띠와 효과 목록은 높이를 정해 둔다).
           md 는 미리보기를 화면 높이에 맞춘 위 띠로, lg 는 왼쪽 열로 둔다.
         */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:thin] md:grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[minmax(11rem,36dvh)_minmax(0,1fr)] md:overflow-hidden lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-1">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin] md:grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[minmax(11rem,36dvh)_minmax(0,1fr)] md:overflow-hidden lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-1">
           <StudioFilterGalleryPreview
             src={imageSrc}
             plan={previewPlan}
@@ -562,11 +562,11 @@ export function StudioFilterGalleryDialog({
                 value={query}
                 placeholder="효과·프로그램 메뉴 이름으로 찾기"
                 onChange={(event) => setQuery(event.currentTarget.value)}
-                className={cn("min-h-9 w-full rounded-lg border border-line bg-card pl-8 pr-2 text-xs", STUDIO_FOCUS_RING)}
+                className={cn("min-h-11 w-full rounded-lg border border-line bg-card pl-8 pr-2 text-xs", STUDIO_FOCUS_RING)}
               />
             </label>
             <div role="group" aria-label="분류" className="flex flex-wrap gap-1">
-              <button type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")} className={studioSegmentChipClass(category === "all")}>
+              <button type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")} className={cn(studioSegmentChipClass(category === "all"), "min-h-11 tabular-nums")}>
                 전체 {STUDIO_FILTER_GALLERY_EFFECTS.length}
               </button>
               {recent.length > 0 ? (
@@ -575,18 +575,18 @@ export function StudioFilterGalleryDialog({
                   aria-pressed={category === "recent"}
                   onClick={() => setCategory("recent")}
                   title={t("studio.filterGallery.recentCategoryHint", STUDIO_FILTER_GALLERY_RECENT_I18N_KO["studio.filterGallery.recentCategoryHint"])}
-                  className={studioSegmentChipClass(category === "recent")}
+                  className={cn(studioSegmentChipClass(category === "recent"), "min-h-11 tabular-nums")}
                 >
                   {t("studio.filterGallery.recentCategory", STUDIO_FILTER_GALLERY_RECENT_I18N_KO["studio.filterGallery.recentCategory"])} {recent.length}
                 </button>
               ) : null}
               {STUDIO_FILTER_GALLERY_CATEGORIES.filter((entry) => categoryCounts.has(entry)).map((entry) => (
-                <button key={entry} type="button" aria-pressed={category === entry} onClick={() => setCategory(entry)} className={studioSegmentChipClass(category === entry)}>
+                <button key={entry} type="button" aria-pressed={category === entry} onClick={() => setCategory(entry)} className={cn(studioSegmentChipClass(category === entry), "min-h-11 tabular-nums")}>
                   {STUDIO_FILTER_GALLERY_CATEGORY_LABELS[entry]} {categoryCounts.get(entry)}
                 </button>
               ))}
             </div>
-            <ul aria-label="효과 목록" className="grid max-h-[min(55dvh,26rem)] min-h-0 flex-1 grid-cols-1 content-start gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 md:max-h-none md:overscroll-contain [scrollbar-width:thin]">
+            <ul aria-label="효과 목록" className="grid max-h-[min(55dvh,26rem)] min-h-0 flex-1 grid-cols-1 content-start gap-1.5 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2 md:max-h-none [scrollbar-width:thin]">
               {visibleEffects.map((effect) => (
                 <li key={effect.id}>
                   <button
@@ -594,7 +594,7 @@ export function StudioFilterGalleryDialog({
                     disabled={editingLocked || stackFull}
                     onClick={() => addEffect(effect)}
                     title={effect.description}
-                    className={cn("flex w-full min-w-0 flex-col items-start gap-0.5 rounded-xl border border-line bg-card/60 px-2.5 py-2 text-left hover:border-accent/50 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45", STUDIO_EASE, STUDIO_FOCUS_RING)}
+                    className={cn("flex min-h-11 w-full min-w-0 flex-col items-start gap-0.5 rounded-xl border border-line bg-card/60 px-2.5 py-2 text-left hover:border-accent/50 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45", STUDIO_EASE, STUDIO_FOCUS_RING)}
                   >
                     <span className="flex w-full items-center justify-between gap-2">
                       <span className="truncate text-xs font-semibold text-fg">{effect.label}</span>
@@ -609,9 +609,9 @@ export function StudioFilterGalleryDialog({
             </ul>
           </section>
 
-          <section aria-label="효과 스택" className="flex min-h-0 shrink-0 flex-col gap-3 p-3 md:overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
+          <section aria-label="효과 스택" className="flex min-h-0 shrink-0 flex-col gap-3 overscroll-contain p-3 md:overflow-y-auto [scrollbar-width:thin]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-bold text-fg">효과 스택 {stack.entries.length}/{STUDIO_FILTER_GALLERY_MAX_ENTRIES}</h3>
+              <h3 className="text-xs font-bold tabular-nums text-fg">효과 스택 {stack.entries.length}/{STUDIO_FILTER_GALLERY_MAX_ENTRIES}</h3>
               <div className="flex flex-wrap items-center gap-1">
                 <button
                   ref={undoButtonRef}
@@ -621,7 +621,7 @@ export function StudioFilterGalleryDialog({
                   aria-keyshortcuts="Control+Z Meta+Z"
                   title={`${undoLabel} (Ctrl+Z)`}
                   onClick={() => runHistory("undo")}
-                  className={cn("grid size-9 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}
+                  className={cn("grid size-11 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}
                 >
                   <Undo2 size={14} aria-hidden />
                 </button>
@@ -633,7 +633,7 @@ export function StudioFilterGalleryDialog({
                   aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
                   title={`${redoLabel} (Ctrl+Shift+Z)`}
                   onClick={() => runHistory("redo")}
-                  className={cn("grid size-9 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}
+                  className={cn("grid size-11 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}
                 >
                   <Redo2 size={14} aria-hidden />
                 </button>
@@ -641,7 +641,7 @@ export function StudioFilterGalleryDialog({
                   type="button"
                   disabled={editingLocked}
                   onClick={() => commit({ stack: { ...stack, seed: nextSeed(stack.seed) } })}
-                  className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-xs" })}
+                  className={buttonClass({ variant: "ghost", className: "min-h-11 gap-1 px-2 text-xs" })}
                 >
                   <Shuffle size={13} aria-hidden /> 무늬 바꾸기
                 </button>
@@ -649,7 +649,7 @@ export function StudioFilterGalleryDialog({
                   type="button"
                   aria-pressed={previewEnabled}
                   onClick={() => setPreviewEnabled((current) => !current)}
-                  className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-xs" })}
+                  className={buttonClass({ variant: "ghost", className: "min-h-11 gap-1 px-2 text-xs" })}
                 >
                   {previewEnabled ? <Eye size={13} aria-hidden /> : <EyeOff size={13} aria-hidden />} 캔버스 미리보기
                 </button>
@@ -674,7 +674,7 @@ export function StudioFilterGalleryDialog({
                         aria-label={`${effect?.label ?? entry.id} ${entry.enabled === false ? "켜기" : "끄기"}`}
                         disabled={editingLocked}
                         onClick={() => toggleEntry(index)}
-                        className={cn("grid size-8 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised", STUDIO_FOCUS_RING)}
+                        className={cn("grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised", STUDIO_FOCUS_RING)}
                       >
                         {entry.enabled === false ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
                       </button>
@@ -682,18 +682,18 @@ export function StudioFilterGalleryDialog({
                         type="button"
                         aria-current={selected === index ? "true" : undefined}
                         onClick={() => setSelected(index)}
-                        className={cn("min-w-0 flex-1 truncate rounded-lg px-1.5 py-1 text-left text-xs font-semibold", active ? "text-fg" : "text-fg-3 line-through", STUDIO_FOCUS_RING)}
+                        className={cn("min-h-11 min-w-0 flex-1 truncate rounded-lg px-1.5 py-1 text-left text-xs font-semibold", active ? "text-fg" : "text-fg-3 line-through", STUDIO_FOCUS_RING)}
                       >
                         {index + 1}. {effect?.label ?? entry.id}
-                        {entry.opacity !== undefined ? <span className="ml-1 text-xs font-normal text-fg-3">{Math.round(entry.opacity * 100)}%</span> : null}
+                        {entry.opacity !== undefined ? <span className="ml-1 text-xs font-normal tabular-nums text-fg-3">{Math.round(entry.opacity * 100)}%</span> : null}
                       </button>
-                      <button type="button" aria-label={`${rowLabel} 위로 이동`} data-gallery-move={-1} disabled={editingLocked || index === 0} onClick={() => moveEntry(index, -1)} className={cn("grid size-8 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}>
+                      <button type="button" aria-label={`${rowLabel} 위로 이동`} data-gallery-move={-1} disabled={editingLocked || index === 0} onClick={() => moveEntry(index, -1)} className={cn("grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}>
                         <ArrowUp size={13} aria-hidden />
                       </button>
-                      <button type="button" aria-label={`${rowLabel} 아래로 이동`} data-gallery-move={1} disabled={editingLocked || index === stack.entries.length - 1} onClick={() => moveEntry(index, 1)} className={cn("grid size-8 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}>
+                      <button type="button" aria-label={`${rowLabel} 아래로 이동`} data-gallery-move={1} disabled={editingLocked || index === stack.entries.length - 1} onClick={() => moveEntry(index, 1)} className={cn("grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}>
                         <ArrowDown size={13} aria-hidden />
                       </button>
-                      <button type="button" aria-label={`${effect?.label ?? entry.id} 빼기`} disabled={editingLocked} onClick={() => removeEntry(index)} className={cn("grid size-8 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-bad disabled:opacity-35", STUDIO_FOCUS_RING)}>
+                      <button type="button" aria-label={`${effect?.label ?? entry.id} 빼기`} disabled={editingLocked} onClick={() => removeEntry(index)} className={cn("grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-bad disabled:opacity-35", STUDIO_FOCUS_RING)}>
                         <Trash2 size={13} aria-hidden />
                       </button>
                     </li>
@@ -725,7 +725,7 @@ export function StudioFilterGalleryDialog({
                 <button
                   type="button"
                   onClick={() => updateEntry(selected, (entry) => ({ id: entry.id, params: defaultStudioFilterGalleryParams(selectedEffect) }))}
-                  className={buttonClass({ variant: "ghost", className: "min-h-9 justify-self-start gap-1 px-2 text-xs" })}
+                  className={buttonClass({ variant: "ghost", className: "min-h-11 justify-self-start gap-1 px-2 text-xs" })}
                 >
                   <RotateCcw size={13} aria-hidden /> 기본값으로
                 </button>
@@ -741,7 +741,7 @@ export function StudioFilterGalleryDialog({
               <legend className="text-xs font-semibold text-fg-2">적용 범위</legend>
               <div className="grid grid-cols-3 gap-1.5">
                 {([["whole", "전체 이미지"], ["inside", "선택 안"], ["outside", "선택 밖"]] as const).map(([scope, label]) => (
-                  <label key={scope} className={cn(studioSegmentChipClass(applicationScope === scope), "min-h-10 cursor-pointer justify-center", editingLocked && "cursor-not-allowed opacity-45")}>
+                  <label key={scope} className={cn(studioSegmentChipClass(applicationScope === scope), "min-h-11 cursor-pointer justify-center", editingLocked && "cursor-not-allowed opacity-45")}>
                     <input type="radio" name="studio-filter-gallery-scope" value={scope} checked={applicationScope === scope} disabled={editingLocked} onChange={() => setApplicationScope(scope)} className="sr-only" />
                     <span className="truncate">{label}</span>
                   </label>
@@ -761,7 +761,7 @@ export function StudioFilterGalleryDialog({
         </div>
 
         <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-card/35 px-4 py-3">
-          <button type="button" onClick={onClose} className={buttonClass({ variant: "ghost", className: "min-h-10" })}>취소</button>
+          <button type="button" onClick={onClose} className={buttonClass({ variant: "ghost", className: "min-h-11" })}>취소</button>
           <button
             type="button"
             disabled={editingLocked}
@@ -772,7 +772,7 @@ export function StudioFilterGalleryDialog({
               rememberStudioFilterGalleryRecent(stack.entries.filter((entry) => entry.enabled !== false).map((entry) => entry.id));
               onApply(studioFilterDraftToPatch(draft), draft, applicationScope);
             }}
-            className={buttonClass({ variant: "solid", className: "min-h-10" })}
+            className={buttonClass({ variant: "solid", className: "min-h-11" })}
           >
             {applying ? "적용 중…" : applicationScope === "inside" ? "선택 안에 적용" : applicationScope === "outside" ? "선택 밖에 적용" : "적용"}
           </button>

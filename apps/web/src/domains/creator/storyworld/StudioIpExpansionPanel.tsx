@@ -223,7 +223,7 @@ export function StudioIpExpansionPanel({
 
   return (
     <section
-      className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-4 text-fg break-keep [overflow-wrap:break-word] sm:p-5"
+      className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all] [overflow-wrap:break-word] sm:p-5"
       aria-label="IP 확장 스튜디오 패널"
     >
       <header className="flex flex-col gap-2.5 border-b border-line pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -236,7 +236,7 @@ export function StudioIpExpansionPanel({
         <button
           type="button"
           onClick={handleExport}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 sm:min-h-9 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 motion-reduce:transition-none sm:w-auto"
         >
           <FileOutput className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
           IP 피치 바이블 내보내기
@@ -245,25 +245,25 @@ export function StudioIpExpansionPanel({
 
       <div className="grid grid-cols-2 gap-2 border-b border-line pb-4 lg:grid-cols-4">
         <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2.5 sm:px-3.5">
-          <span className="text-xs leading-[1.4] text-fg-3 sm:text-xs">즉시 추진 가능 트랙</span>
+          <span className="text-xs leading-[1.4] text-fg-3">즉시 추진 가능 트랙</span>
           <strong className="text-base font-semibold tabular-nums text-accent">
             {readyCount}/{readiness.length}개
           </strong>
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2.5 sm:px-3.5">
-          <span className="text-xs leading-[1.4] text-fg-3 sm:text-xs">파일럿 시장성 점수</span>
+          <span className="text-xs leading-[1.4] text-fg-3">파일럿 시장성 점수</span>
           <strong className="text-base font-semibold tabular-nums text-fg">
             {pilotReport.overallScore}점
           </strong>
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2.5 sm:px-3.5">
-          <span className="text-xs leading-[1.4] text-fg-3 sm:text-xs">시즌 펀딩 순정산</span>
+          <span className="text-xs leading-[1.4] text-fg-3">시즌 펀딩 순정산</span>
           <strong className="text-base font-semibold tabular-nums text-good">
             {(fundingReport.netCreatorFundingKrw / 10_000).toLocaleString("ko-KR")}만원
           </strong>
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2.5 sm:px-3.5">
-          <span className="text-xs leading-[1.4] text-fg-3 sm:text-xs">레이어 자동 로열티</span>
+          <span className="text-xs leading-[1.4] text-fg-3">레이어 자동 로열티</span>
           <strong className="text-base font-semibold tabular-nums text-fg">
             {(royaltyReport.eligiblePayoutKrw / 10_000).toLocaleString("ko-KR")}만원
           </strong>
@@ -274,9 +274,10 @@ export function StudioIpExpansionPanel({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span className="font-semibold text-fg">{profile.workTitle}</span>
           <span className="tabular-nums text-fg-3">{profile.publishedEpisodes}화</span>
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-fg-2 sm:min-h-9">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-fg-2">
             <input
               type="checkbox"
+              className="size-4 shrink-0 accent-accent"
               checked={profile.hasCleanRightsBom}
               onChange={(e) =>
                 setProfile((prev) => ({ ...prev, hasCleanRightsBom: e.target.checked }))
@@ -284,9 +285,10 @@ export function StudioIpExpansionPanel({
             />
             <span>권리 BOM 클리어</span>
           </label>
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-fg-2 sm:min-h-9">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-fg-2">
             <input
               type="checkbox"
+              className="size-4 shrink-0 accent-accent"
               checked={profile.hasVoiceCastPlan}
               onChange={(e) =>
                 setProfile((prev) => ({ ...prev, hasVoiceCastPlan: e.target.checked }))
@@ -311,7 +313,7 @@ export function StudioIpExpansionPanel({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setActiveView(tab.id)}
-                className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium leading-[1.35] transition-colors duration-150 sm:min-h-9 ${
+                className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium leading-[1.35] transition-colors duration-150 motion-reduce:transition-none ${
                   selected
                     ? "bg-accent-soft text-accent"
                     : "bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -378,7 +380,7 @@ export function StudioIpExpansionPanel({
                   step={100_000_000}
                   value={projectedGrossKrw}
                   onChange={(e) => setProjectedGrossKrw(Number(e.target.value))}
-                  className="h-6 w-full accent-[var(--accent)]"
+                  className="min-h-11 w-full accent-accent"
                 />
               </label>
               <p className="font-semibold tabular-nums text-accent">
@@ -402,12 +404,12 @@ export function StudioIpExpansionPanel({
                   value={newSpinoffTitle}
                   onChange={(e) => setNewSpinoffTitle(e.target.value)}
                   placeholder="신규 스핀오프/외전 제목"
-                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9 sm:px-2.5"
+                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-xs text-fg"
                 />
                 <button
                   type="button"
                   onClick={handleAddSpinoff}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-raised px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent sm:min-h-9"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-raised px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none"
                 >
                   <Plus className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                   추가
@@ -441,7 +443,7 @@ export function StudioIpExpansionPanel({
                 max={100}
                 value={openingHookScore}
                 onChange={(e) => setOpeningHookScore(Number(e.target.value))}
-                className="h-6 w-full"
+                className="min-h-11 w-full accent-accent"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-fg-2">
@@ -454,7 +456,7 @@ export function StudioIpExpansionPanel({
                 max={100}
                 value={characterConsistencyScore}
                 onChange={(e) => setCharacterConsistencyScore(Number(e.target.value))}
-                className="h-6 w-full"
+                className="min-h-11 w-full accent-accent"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-fg-2">
@@ -467,7 +469,7 @@ export function StudioIpExpansionPanel({
                 max={100}
                 value={sampleReaderCompletionRate}
                 onChange={(e) => setSampleReaderCompletionRate(Number(e.target.value))}
-                className="h-6 w-full"
+                className="min-h-11 w-full accent-accent"
               />
             </label>
             <div className="flex flex-wrap items-center gap-4">
@@ -480,12 +482,13 @@ export function StudioIpExpansionPanel({
                   max={60}
                   value={pilotCutCount}
                   onChange={(e) => setPilotCutCount(Math.max(1, Number(e.target.value) || 1))}
-                  className="min-h-11 w-20 rounded-lg border border-line bg-card px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
+                  className="min-h-11 w-20 rounded-lg border border-line bg-card px-2.5 text-xs tabular-nums text-fg"
                 />
               </label>
-              <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-fg-2 sm:min-h-9">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-fg-2">
                 <input
                   type="checkbox"
+                  className="size-4 shrink-0 accent-accent"
                   checked={mobileLegibilityPass}
                   onChange={(e) => setMobileLegibilityPass(e.target.checked)}
                 />
@@ -539,7 +542,7 @@ export function StudioIpExpansionPanel({
                   max={50_000}
                   value={targetSupporters}
                   onChange={(e) => setTargetSupporters(Math.max(0, Number(e.target.value) || 0))}
-                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 tabular-nums text-fg sm:min-h-9"
+                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 tabular-nums text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1 text-fg-2">
@@ -551,7 +554,7 @@ export function StudioIpExpansionPanel({
                   step={1000}
                   value={avgMonthlyPledgeKrw}
                   onChange={(e) => setAvgMonthlyPledgeKrw(Math.max(0, Number(e.target.value) || 0))}
-                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 tabular-nums text-fg sm:min-h-9"
+                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 tabular-nums text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1 text-fg-2">
@@ -563,7 +566,7 @@ export function StudioIpExpansionPanel({
                   max={100}
                   value={seasonEpisodes}
                   onChange={(e) => setSeasonEpisodes(Math.max(1, Number(e.target.value) || 1))}
-                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 tabular-nums text-fg sm:min-h-9"
+                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 tabular-nums text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1 text-fg-2">
@@ -577,7 +580,7 @@ export function StudioIpExpansionPanel({
                   onChange={(e) =>
                     setEpisodeProductionCostKrw(Math.max(0, Number(e.target.value) || 0))
                   }
-                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 tabular-nums text-fg sm:min-h-9"
+                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 tabular-nums text-fg"
                 />
               </label>
             </div>
@@ -617,7 +620,7 @@ export function StudioIpExpansionPanel({
                     <button
                       type="button"
                       onClick={() => handleToggleRoyaltyBom(entry.assetId)}
-                      className={`min-h-11 rounded-md px-3 text-xs font-medium transition-colors duration-150 sm:min-h-8 sm:px-2 ${
+                      className={`min-h-11 rounded-md px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none ${
                         entry.rightsBomCleared
                           ? "bg-accent-soft text-accent"
                           : "bg-raised text-warn"
@@ -655,12 +658,12 @@ export function StudioIpExpansionPanel({
               value={newSpinoffTitle}
               onChange={(e) => setNewSpinoffTitle(e.target.value)}
               placeholder="신규 스핀오프/외전 제목"
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9 sm:px-2.5"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-xs text-fg"
             />
             <button
               type="button"
               onClick={handleAddSpinoff}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-raised px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-accent-soft hover:text-accent sm:min-h-9"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-raised px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none"
             >
               <Plus className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
               추가

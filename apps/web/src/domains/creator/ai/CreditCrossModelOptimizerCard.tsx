@@ -6,8 +6,9 @@ import {
   GitBranch,
   ShieldCheck,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
+import { Switch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -95,7 +96,7 @@ function burnRatePoolBadgeClass(availability: BurnRatePoolAvailability): string 
 /**
  * 3모델 교차 연출 파이프라인 · 프롬프트 캐싱/배치 API 크레딧 효율 배율 · 만료 인지 소진 우선순위 카드.
  *
- * Calm Atelier 점진적 공개(`<details>`) 패턴으로 `CreditCascadePriorityPanel` 내부에 통합된다.
+ * 중첩 `<details>`를 피하기 위해 버튼 기반 점진적 공개 패턴으로 `CreditCascadePriorityPanel` 내부에 통합된다.
  */
 export function CreditCrossModelOptimizerCard({
   state,
@@ -107,6 +108,11 @@ export function CreditCrossModelOptimizerCard({
   referenceDate,
   daysRemainingOverrides,
 }: CreditCrossModelOptimizerCardProps) {
+  const baseId = useId();
+  const contentId = `${baseId}-body`;
+  const cacheLabelId = `${baseId}-cache-label`;
+  const batchLabelId = `${baseId}-batch-label`;
+  const [expanded, setExpanded] = useState<boolean>(defaultOpen);
   const [selectedPresetId, setSelectedPresetId] = useState<CrossModelWorkflowPresetId>(defaultPresetId);
   const [promptCachingEnabled, setPromptCachingEnabled] = useState<boolean>(initialPromptCachingEnabled);
   const [batchApiEnabled, setBatchApiEnabled] = useState<boolean>(initialBatchApiEnabled);
@@ -137,13 +143,19 @@ export function CreditCrossModelOptimizerCard({
   );
 
   return (
-    <details
+    <section
       data-testid="cross-model-optimizer-details"
-      open={defaultOpen || undefined}
+      data-open={expanded ? "true" : "false"}
       data-ink="panel"
-      className="atelier-surface-card ink-frame group/cross mt-4 rounded-2xl border border-line bg-card [word-break:keep-all]"
+      className="atelier-surface-card ink-frame mt-4 rounded-2xl border border-line bg-card [word-break:keep-all]"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={contentId}
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left text-sm font-bold text-fg outline-none transition-[background-color,color] duration-150 hover:bg-raised/40 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+      >
         <span className="flex min-w-0 items-center gap-2">
           <GitBranch className="size-4 shrink-0 text-accent" aria-hidden="true" />
           <span className="text-balance">3모델 교차 연출 · 캐싱/배치 배율 · 만료 우선 소진</span>
@@ -151,14 +163,14 @@ export function CreditCrossModelOptimizerCard({
         <span className="flex flex-wrap items-center gap-1.5">
           <span
             data-testid="cross-model-summary-multiplier-badge"
-            className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent tabular-nums"
+            className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent tabular-nums"
           >
             실효 {multiplier.effectiveLabelKo} ({multiplier.rangeLabelKo})
           </span>
           <span
             data-testid="cross-model-summary-status-badge"
             className={cn(
-              "rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums",
+              "rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums",
               pipeline.allLocalFallback
                 ? "bg-accent text-on-accent"
                 : pipeline.substitutedCount > 0
@@ -171,19 +183,22 @@ export function CreditCrossModelOptimizerCard({
           {burnRateQueue.expiringSoonCount > 0 ? (
             <span
               data-testid="cross-model-summary-expiring-badge"
-              className="rounded-full bg-warn/12 px-2.5 py-0.5 text-[11px] font-bold text-warn tabular-nums"
+              className="rounded-full bg-warn/12 px-2.5 py-0.5 text-xs font-bold text-warn tabular-nums"
             >
               만료 임박 {burnRateQueue.expiringSoonCount}건
             </span>
           ) : null}
           <ChevronDown
-            className="size-4 shrink-0 text-fg-3 transition-transform duration-150 group-open/cross:rotate-180 motion-reduce:transition-none"
+            className={cn(
+              "size-4 shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none",
+              expanded && "rotate-180",
+            )}
             aria-hidden="true"
           />
         </span>
-      </summary>
+      </button>
 
-      <div className="space-y-4 border-t border-line p-3.5 sm:p-4">
+      <div id={contentId} className={cn("space-y-4 border-t border-line p-3.5 sm:p-4", !expanded && "hidden")}>
         <div className="space-y-3">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-0.5">
@@ -255,7 +270,7 @@ export function CreditCrossModelOptimizerCard({
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
-                      <span className="inline-block text-[11px] font-bold text-fg-3 tabular-nums">
+                      <span className="inline-block text-xs font-bold text-fg-3 tabular-nums">
                         {stage.spec.stageOrder}단계
                       </span>
                       <p className="text-xs font-bold text-fg">{stage.spec.roleTitleKo}</p>
@@ -263,7 +278,7 @@ export function CreditCrossModelOptimizerCard({
                     <span
                       data-testid={`cross-model-stage-status-${stage.spec.stageOrder}`}
                       className={cn(
-                        "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
+                        "shrink-0 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums",
                         stageRouteBadgeClass(stage.routeStatus),
                       )}
                     >
@@ -275,12 +290,12 @@ export function CreditCrossModelOptimizerCard({
                     <span className="font-semibold text-fg">{stage.resolvedProviderLabelKo}</span>
                     <span
                       data-testid={`cross-model-stage-model-${stage.spec.stageOrder}`}
-                      className="rounded-lg border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg tabular-nums"
+                      className="rounded-lg border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg tabular-nums"
                     >
                       {stage.resolvedModelId}
                     </span>
                     {stage.alternateModelId ? (
-                      <span className="text-[11px] text-fg-3 tabular-nums">
+                      <span className="text-xs text-fg-3 tabular-nums">
                         보조 {stage.alternateModelId}
                       </span>
                     ) : null}
@@ -290,7 +305,7 @@ export function CreditCrossModelOptimizerCard({
                     <p
                       data-testid={`cross-model-stage-substitution-${stage.spec.stageOrder}`}
                       className={cn(
-                        "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold leading-4",
+                        "rounded-lg px-2.5 py-1.5 text-xs font-semibold leading-5",
                         stage.routeStatus === "tier3-local-gpu"
                           ? "bg-accent-soft/60 text-accent"
                           : "bg-warn/12 text-warn",
@@ -300,10 +315,10 @@ export function CreditCrossModelOptimizerCard({
                     </p>
                   ) : null}
 
-                  <p className="text-[11px] leading-4 text-fg-2">{stage.spec.purposeKo}</p>
+                  <p className="text-xs leading-5 text-fg-2">{stage.spec.purposeKo}</p>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-line/70 pt-2 text-[11px]">
+                <div className="flex items-center justify-between gap-2 border-t border-line/70 pt-2 text-xs">
                   <span className="font-semibold text-fg-2">{stage.spec.optimizationTagKo}</span>
                   <span className="shrink-0 font-bold text-good tabular-nums">
                     {stage.resolvedTier}순위 · ₩0 초과 차단
@@ -329,63 +344,45 @@ export function CreditCrossModelOptimizerCard({
             </div>
 
             <div className="grid gap-2 sm:grid-cols-2 lg:shrink-0">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={promptCachingEnabled}
-                data-testid="cross-model-toggle-cache"
-                onClick={() => setPromptCachingEnabled((prev) => !prev)}
+              <div
                 className={cn(
-                  "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left",
-                  TACTILE_TRANSITION,
+                  "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
                   promptCachingEnabled
                     ? "border-accent/50 bg-accent-soft/45 text-fg"
-                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                    : "border-line bg-card text-fg-2",
                 )}
               >
-                <span className="min-w-0">
-                  <span className="block text-xs font-bold text-fg">프롬프트 캐싱</span>
-                  <span className="block text-[11px] text-fg-2 tabular-nums">최대 90% 입력 절감</span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
-                    promptCachingEnabled ? "bg-accent text-on-accent" : "bg-raised text-fg-3",
-                  )}
-                >
-                  {promptCachingEnabled ? "켜짐" : "꺼짐"}
-                </span>
-              </button>
+                <div className="min-w-0">
+                  <span id={cacheLabelId} className="block text-xs font-bold text-fg">프롬프트 캐싱</span>
+                  <span className="block text-xs text-fg-2 tabular-nums">최대 90% 입력 절감</span>
+                </div>
+                <Switch
+                  checked={promptCachingEnabled}
+                  onCheckedChange={setPromptCachingEnabled}
+                  aria-labelledby={cacheLabelId}
+                  data-testid="cross-model-toggle-cache"
+                />
+              </div>
 
-              <button
-                type="button"
-                role="switch"
-                aria-checked={batchApiEnabled}
-                data-testid="cross-model-toggle-batch"
-                onClick={() => setBatchApiEnabled((prev) => !prev)}
+              <div
                 className={cn(
-                  "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left",
-                  TACTILE_TRANSITION,
+                  "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
                   batchApiEnabled
                     ? "border-accent/50 bg-accent-soft/45 text-fg"
-                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                    : "border-line bg-card text-fg-2",
                 )}
               >
-                <span className="min-w-0">
-                  <span className="block text-xs font-bold text-fg">배치 API</span>
-                  <span className="block text-[11px] text-fg-2 tabular-nums">토큰 단가 50% 절감</span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
-                    batchApiEnabled ? "bg-accent text-on-accent" : "bg-raised text-fg-3",
-                  )}
-                >
-                  {batchApiEnabled ? "켜짐" : "꺼짐"}
-                </span>
-              </button>
+                <div className="min-w-0">
+                  <span id={batchLabelId} className="block text-xs font-bold text-fg">배치 API</span>
+                  <span className="block text-xs text-fg-2 tabular-nums">토큰 단가 50% 절감</span>
+                </div>
+                <Switch
+                  checked={batchApiEnabled}
+                  onCheckedChange={setBatchApiEnabled}
+                  aria-labelledby={batchLabelId}
+                  data-testid="cross-model-toggle-batch"
+                />
+              </div>
             </div>
           </div>
 
@@ -425,7 +422,7 @@ export function CreditCrossModelOptimizerCard({
               >
                 기준 {multiplier.baseCutsBudget}컷 예산 → 약 {multiplier.estimatedCutsPerBaseBudget}컷 처리
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-good tabular-nums">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-good tabular-nums">
                 <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>초과 결제 ₩0 차단 유지</span>
               </span>
@@ -441,7 +438,7 @@ export function CreditCrossModelOptimizerCard({
                 만료 인지 크레딧 소진 우선순위
               </h3>
             </div>
-            <span className="rounded-full bg-raised px-2.5 py-0.5 text-[11px] font-bold text-fg-2 tabular-nums">
+            <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
               남은 기간 D-{burnRateQueue.thresholdDays} 이하 자동 경고
             </span>
           </div>
@@ -494,7 +491,7 @@ export function CreditCrossModelOptimizerCard({
                   </span>
                   <div className="min-w-0 space-y-0.5">
                     <p className="text-xs font-bold text-fg">{bucket.labelKo}</p>
-                    <p className="text-[11px] leading-4 text-fg-2 tabular-nums">
+                    <p className="text-xs leading-5 text-fg-2 tabular-nums">
                       {bucket.providersKo} · {bucket.expiryPolicyKo}
                     </p>
                   </div>
@@ -504,7 +501,7 @@ export function CreditCrossModelOptimizerCard({
                   <span
                     data-testid={`burn-rate-expiry-badge-${bucket.id}`}
                     className={cn(
-                      "rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums",
+                      "rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums",
                       burnRateExpiryBadgeClass(bucket.urgency),
                     )}
                   >
@@ -513,7 +510,7 @@ export function CreditCrossModelOptimizerCard({
                   <span
                     data-testid={`burn-rate-pool-status-${bucket.id}`}
                     className={cn(
-                      "rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums",
+                      "rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums",
                       burnRatePoolBadgeClass(bucket.poolAvailability),
                     )}
                   >
@@ -525,6 +522,6 @@ export function CreditCrossModelOptimizerCard({
           </ol>
         </div>
       </div>
-    </details>
+    </section>
   );
 }

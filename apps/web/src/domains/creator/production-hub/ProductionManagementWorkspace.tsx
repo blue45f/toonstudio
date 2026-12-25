@@ -94,6 +94,9 @@ const ROLE_COPY: Readonly<Record<ProductionManagementLens, {
   },
 });
 
+const touchButtonClass = (variant?: "solid" | "outline", extra?: string) =>
+  buttonClass({ variant, size: "sm", className: cn("h-auto min-h-11 py-2", extra) });
+
 const PHASE_STATUS_LABELS: Readonly<Record<ManagementPhaseStatus, string>> = Object.freeze({
   complete: "완료",
   working: "작업 중",
@@ -175,8 +178,8 @@ function MetricCard({
         <p className="text-xs font-semibold uppercase tracking-wide">{label}</p>
         <Icon className="size-4" aria-hidden="true" />
       </div>
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-fg">{value}</p>
-      <p className="mt-1 text-xs leading-5 text-fg-2">{detail}</p>
+      <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-fg">{value}</p>
+      <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2">{detail}</p>
     </div>
   );
 }
@@ -231,7 +234,7 @@ function ActionRow({ action }: { readonly action: ManagementAction }) {
   return (
     <Link
       to={action.href}
-      className="group flex min-w-0 items-start gap-3 rounded-xl border border-line bg-panel p-3 transition-colors hover:border-accent/40 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="group flex min-h-11 min-w-0 items-start gap-3 rounded-xl border border-line bg-panel p-3 transition-colors hover:border-accent/40 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <span className={cn(
         "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border",
@@ -247,7 +250,7 @@ function ActionRow({ action }: { readonly action: ManagementAction }) {
           </Pill>
         </span>
         <span className="mt-1 block text-xs leading-5 text-fg-2">{action.detail}</span>
-        {action.dueAt ? <span className="mt-1 block text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "기한 ")}{formatDate(action.dueAt)}</span> : null}
+        {action.dueAt ? <span className="mt-1 block text-xs tabular-nums text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "기한 ")}{formatDate(action.dueAt)}</span> : null}
       </span>
       <span className="hidden shrink-0 items-center gap-1 text-xs font-bold text-accent sm:flex">
         {action.actionLabel}<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -268,7 +271,7 @@ function PhaseCell({
   return (
     <div className="flex min-w-20 flex-col items-center gap-1.5">
       <Pill tone={phaseTone(status)}>{PHASE_STATUS_LABELS[status]}</Pill>
-      <span className="text-xs text-fg-3">
+      <span className="text-xs tabular-nums text-fg-3">
         {taskCount > 0 ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "{v0}% · {v1}개"), { v0: String(progressPercent), v1: String(taskCount) }) : progressPercent === 100 ? translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "승인 기준") : "—"}
       </span>
     </div>
@@ -320,7 +323,7 @@ export function ProductionManagementWorkspace({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 [word-break:keep-all]">
       <section
         aria-labelledby="production-management-heading"
         className="overflow-hidden rounded-3xl border border-accent/30 bg-card"
@@ -329,7 +332,7 @@ export function ProductionManagementWorkspace({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone="accent">{roleCopy.label}</Pill>
-              <Pill tone={healthTone(overview.health)}>{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "건강 점수 ")}{overview.healthScore} · {overview.healthLabel}</Pill>
+              <Pill tone={healthTone(overview.health)}><span className="tabular-nums">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "건강 점수 ")}{overview.healthScore} · {overview.healthLabel}</span></Pill>
             </div>
             <h2 id="production-management-heading" className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
               {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "프로젝트 상태 요약")}</h2>
@@ -337,11 +340,11 @@ export function ProductionManagementWorkspace({
             <p className="mt-2 max-w-3xl text-xs leading-5 text-fg-3">
               {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "실제 회차, 업무, 검수, 배정 데이터에서 우선순위를 계산해요. 숫자를 누르면 원인이 되는 작업으로 이동해요.")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link className={buttonClass({ size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/schedule"), { v0: String(projectBase) })}>
+              <Link className={touchButtonClass()} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/schedule"), { v0: String(projectBase) })}>
                 <CalendarClock className="size-4" aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "일정·작업량")}</Link>
-              <Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/episodes"), { v0: String(projectBase) })}>
+              <Link className={touchButtonClass("outline")} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/episodes"), { v0: String(projectBase) })}>
                 <PanelTopOpen className="size-4" aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차 운영")}</Link>
-              <Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/review"), { v0: String(projectBase) })}>
+              <Link className={touchButtonClass("outline")} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/review"), { v0: String(projectBase) })}>
                 <UserRoundCheck className="size-4" aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "검수함")}</Link>
             </div>
           </div>
@@ -350,7 +353,7 @@ export function ProductionManagementWorkspace({
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "건강 점수 근거")}</p>
-                <p className="mt-1 text-3xl font-semibold text-fg">{overview.healthScore}</p>
+                <p className="mt-1 text-3xl font-semibold tabular-nums text-fg">{overview.healthScore}</p>
               </div>
               <Gauge className="size-8" aria-hidden="true" />
             </div>
@@ -436,7 +439,7 @@ export function ProductionManagementWorkspace({
                   type="button"
                   aria-pressed={actionFilter === filter.id}
                   className={cn(
-                    "min-h-8 rounded-lg px-2.5 text-xs font-bold transition-colors",
+                    "min-h-11 rounded-lg px-3 text-xs font-bold transition-colors",
                     actionFilter === filter.id ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
                   )}
                   onClick={() => setActionFilter(filter.id)}
@@ -500,14 +503,14 @@ export function ProductionManagementWorkspace({
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <Link key={item.label} to={item.href} className="group flex items-center gap-3 rounded-xl border border-line bg-panel p-3 hover:border-accent/40 hover:bg-raised">
+                <Link key={item.label} to={item.href} className="group flex min-h-11 items-center gap-3 rounded-xl border border-line bg-panel p-3 hover:border-accent/40 hover:bg-raised">
                   <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl border", productionToneClass(item.tone))}>
                     <Icon className="size-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-fg">{item.label}</span>
-                      <span className="text-sm font-semibold text-fg">{item.value}</span>
+                      <span className="text-sm font-semibold tabular-nums text-fg">{item.value}</span>
                     </span>
                     <span className="mt-1 block text-xs leading-4 text-fg-3">{item.detail}</span>
                   </span>
@@ -539,7 +542,7 @@ export function ProductionManagementWorkspace({
         title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "추천 업무 배정")}
         description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "개인 생산성 순위가 아니라 역할, 범위, 활성 기간, 향후 14일 예상 부하만 사용해요. 사용자 확인 전에는 담당자를 변경하지 않아요.")}
         action={(
-          <Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/settings"), { v0: String(projectBase) })}>
+          <Link className={touchButtonClass("outline")} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/settings"), { v0: String(projectBase) })}>
             {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "팀 역할 확인 ")}<ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         )}
@@ -558,7 +561,7 @@ export function ProductionManagementWorkspace({
                       <div className="flex flex-wrap items-center gap-2">
                         <Pill tone="accent">{recommendation.departmentLabel}</Pill>
                         <Pill tone={projectedTone}>
-                          {recommendation.currentLoadPercent}% → {recommendation.projectedLoadPercent}%
+                          <span className="tabular-nums">{recommendation.currentLoadPercent}% → {recommendation.projectedLoadPercent}%</span>
                         </Pill>
                       </div>
                       <h3 className="mt-2 text-sm font-semibold leading-5 text-fg">{recommendation.task.title}</h3>
@@ -566,7 +569,7 @@ export function ProductionManagementWorkspace({
                         {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "추천 ")}{recommendation.candidateName} · {recommendation.roleLabel}
                       </p>
                     </div>
-                    <span className="text-right text-xs text-fg-3">
+                    <span className="text-right text-xs tabular-nums text-fg-3">
                       {formatDate(recommendation.task.dueAt)} {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "마감")}<br />{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "예상 +")}{recommendation.addedHours}h
                     </span>
                   </header>
@@ -574,7 +577,7 @@ export function ProductionManagementWorkspace({
                   <div className="mt-3">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "배정 후 예상 작업량")}</span>
-                      <span className="font-semibold text-fg">{recommendation.projectedLoadPercent}%</span>
+                      <span className="font-semibold tabular-nums text-fg">{recommendation.projectedLoadPercent}%</span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-raised" aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "{v0} 배정 후 예상 작업량 {v1}%"), { v0: String(recommendation.candidateName), v1: String(recommendation.projectedLoadPercent) })}>
                       <div
@@ -595,12 +598,12 @@ export function ProductionManagementWorkspace({
 
                   <button
                     type="button"
-                    className={cn(buttonClass({ size: "sm" }), "mt-4 w-full")}
+                    className={touchButtonClass("solid", "mt-4 w-full")}
                     aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "업무 {v0} 담당자를 {v1}에게 배정"), { v0: String(recommendation.task.title), v1: String(recommendation.candidateName) })}
                     disabled={!canEdit || assigningTaskId !== null}
                     onClick={() => void applyRecommendedAssignment(recommendation)}
                   >
-                    {assigning ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <UserPlus className="size-4" aria-hidden="true" />}
+                    {assigning ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UserPlus className="size-4" aria-hidden="true" />}
                     {assigning ? translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "배정 중…") : canEdit ? translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "추천 담당자 배정") : translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "편집 권한 필요")}
                   </button>
                 </article>
@@ -628,7 +631,7 @@ export function ProductionManagementWorkspace({
               <p className="text-xs font-semibold text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "적합 후보가 없는 업무 ")}{overview.uncoveredUnassignedTaskCount}{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "개")}</p>
               <p className="mt-1 text-xs leading-5 text-fg-2">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "역할 범위 또는 참여 기간을 보강해야 배정 추천을 만들 수 있어요.")}</p>
             </div>
-            <Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/settings"), { v0: String(projectBase) })}>
+            <Link className={touchButtonClass("outline")} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/settings"), { v0: String(projectBase) })}>
               {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "팀 설정 열기")}</Link>
           </div>
         ) : null}
@@ -637,7 +640,7 @@ export function ProductionManagementWorkspace({
       <Section
         title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차 공정 매트릭스")}
         description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차, 공정, 게시 마감과 차단 상태를 한 행에서 비교해요. 셀의 색상과 텍스트를 함께 제공해 고대비 환경에서도 상태를 구분해요.")}
-        action={<Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/episodes"), { v0: String(projectBase) })}>{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차 운영실 ")}<ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+        action={<Link className={touchButtonClass("outline")} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/episodes"), { v0: String(projectBase) })}>{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차 운영실 ")}<ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       >
         <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full min-w-[62rem] border-collapse text-left">
@@ -655,15 +658,15 @@ export function ProductionManagementWorkspace({
                 return (
                   <tr key={operations.episode.id} className="border-b border-line last:border-b-0 hover:bg-raised/50">
                     <th className="sticky left-0 z-10 bg-card px-3 py-3 font-normal">
-                      <Link to={episodeHref} className="group block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                      <Link to={episodeHref} className="group block min-h-11 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                         <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-fg">{operations.episodeNumber ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "{v0}화"), { v0: String(operations.episodeNumber) }) : operations.episode.episodeId}</span>
+                          <span className="text-sm font-semibold tabular-nums text-fg">{operations.episodeNumber ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "{v0}화"), { v0: String(operations.episodeNumber) }) : operations.episode.episodeId}</span>
                           <Pill tone={operations.health === "critical" ? "danger" : operations.health === "risk" || operations.health === "unplanned" ? "warning" : operations.health === "published" ? "success" : "accent"}>
                             {episodeHealthLabel(operations.health)}
                           </Pill>
                         </span>
                         <span className="mt-1 block max-w-56 truncate text-xs font-semibold text-fg-2">{operations.title}</span>
-                        <span className="mt-1 block text-xs text-fg-3">
+                        <span className="mt-1 block text-xs tabular-nums text-fg-3">
                           {relativeDeadline(operations.daysUntilRelease)} · {formatDate(operations.releaseAt)}
                         </span>
                       </Link>
@@ -677,12 +680,12 @@ export function ProductionManagementWorkspace({
                       <div className="mx-auto max-w-28">
                         <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "진행률")}</span>
-                          <span className="font-semibold text-fg">{operations.progressPercent}%</span>
+                          <span className="font-semibold tabular-nums text-fg">{operations.progressPercent}%</span>
                         </div>
                         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-raised" aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "{v0} 진행률 {v1}%"), { v0: String(operations.title), v1: String(operations.progressPercent) })}>
                           <div className={cn("h-full rounded-full", operations.progressPercent >= 100 ? "bg-good" : operations.health === "critical" ? "bg-bad" : "bg-accent")} style={{ width: `${operations.progressPercent}%` }} />
                         </div>
-                        <p className="mt-1 text-center text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "잔여 ")}{operations.remainingHours}h</p>
+                        <p className="mt-1 text-center text-xs tabular-nums text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "잔여 ")}{operations.remainingHours}h</p>
                       </div>
                     </td>
                   </tr>
@@ -697,7 +700,7 @@ export function ProductionManagementWorkspace({
         <Section
           title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "팀 작업량")}
           description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "향후 14일의 미완료 업무를 기본 주 40시간 가용량과 비교해요. 실제 근무 캘린더가 연결되면 해당 값으로 대체할 수 있어요.")}
-          action={<Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/schedule"), { v0: String(projectBase) })}>{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "작업량 조정 ")}<ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+          action={<Link className={touchButtonClass("outline")} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/schedule"), { v0: String(projectBase) })}>{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "작업량 조정 ")}<ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
         >
           <div className="grid gap-3 md:grid-cols-2">
             {overview.workload.slice(0, 8).map((entry) => {
@@ -709,12 +712,12 @@ export function ProductionManagementWorkspace({
                       <p className="truncate text-sm font-semibold text-fg">{entry.name}</p>
                       <p className="mt-1 truncate text-xs text-fg-3">{entry.roleLabel}</p>
                     </div>
-                    <Pill tone={tone}>{entry.loadPercent}%</Pill>
+                    <Pill tone={tone}><span className="tabular-nums">{entry.loadPercent}%</span></Pill>
                   </header>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-raised" aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "{v0} 작업량 {v1}%"), { v0: String(entry.name), v1: String(entry.loadPercent) })}>
                     <div className={cn("h-full rounded-full", entry.health === "overloaded" ? "bg-bad" : entry.health === "busy" ? "bg-warn" : "bg-good")} style={{ width: `${Math.min(100, entry.loadPercent)}%` }} />
                   </div>
-                  <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
+                  <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs tabular-nums">
                     <div><p className="text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "공수")}</p><p className="mt-1 font-semibold text-fg">{entry.remainingHours}h</p></div>
                     <div><p className="text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "업무")}</p><p className="mt-1 font-semibold text-fg">{entry.taskCount}</p></div>
                     <div><p className="text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "차단")}</p><p className={cn("mt-1 font-semibold", entry.blockedCount > 0 ? "text-bad" : "text-fg")}>{entry.blockedCount}</p></div>
@@ -739,7 +742,7 @@ export function ProductionManagementWorkspace({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-fg">{productionActivityLabel(event.action, bt)}</p>
                   <p className="mt-1 truncate text-xs text-fg-3">{event.targetType} · {event.targetId}</p>
-                  <p className="mt-1 text-xs text-fg-3">{formatI18nTemplate(bt("{v0}번째 변경", "Change #{v0}"), { v0: event.aggregateRevision })} · {formatProductionDateTime(event.occurredAt, event.occurredAt)}</p>
+                  <p className="mt-1 text-xs tabular-nums text-fg-3">{formatI18nTemplate(bt("{v0}번째 변경", "Change #{v0}"), { v0: event.aggregateRevision })} · {formatProductionDateTime(event.occurredAt, event.occurredAt)}</p>
                 </div>
               </div>
             ))}
