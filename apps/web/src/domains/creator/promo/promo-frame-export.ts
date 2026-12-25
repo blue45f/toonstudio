@@ -1,7 +1,7 @@
 import { startWebCodecsVideoExport } from "../export/studio-webcodecs-video-export";
 import { encodeGeneratedVideoOpus } from "../generative/generated-video-opus";
 import { planConstantRateTimeline } from "../studio-webcodecs-timeline";
-import { drawPromoFrame, loadPromoImages, releasePromoTextCache } from "./promo-canvas";
+import { drawPromoFrame, loadPromoImages, promoFrameIsStaticEnding, releasePromoTextCache } from "./promo-canvas";
 import { PROMO_FPS, promoFrameCount, promoSize, type PromoProject } from "./promo-model";
 import { schedulePromoRecordingGains } from "./promo-recording-audio";
 import type { PromoRecordingOptions } from "./promo-media";
@@ -62,7 +62,7 @@ async function renderPromoAudio(project: PromoProject, signal: AbortSignal) {
 export async function exportPromoFrames(project: PromoProject, { signal, onProgress, shortSide = 720 }: PromoRecordingOptions): Promise<Blob | null> {
   ensureActive(signal);
   const { width, height } = promoSize(project.ratio, shortSide);
-  const config: VideoEncoderConfig = { codec: "vp8", width, height, framerate: PROMO_FPS, bitrate: shortSide === 1080 ? 10_000_000 : 5_000_000, latencyMode: "quality" };
+  const config: VideoEncoderConfig = { codec: "vp8", width, height, framerate: PROMO_FPS, bitrate: shortSide === 1080 ? 10_000_000 : 5_000_000, latencyMode: "realtime" };
   if (!(await VideoEncoder.isConfigSupported(config)).supported) return null;
   if ((project.audio || project.voiceover) && (typeof OfflineAudioContext === "undefined" || typeof AudioEncoder === "undefined" || typeof AudioData === "undefined" || !(await AudioEncoder.isConfigSupported(OPUS_CONFIG)).supported)) return null;
   ensureActive(signal);
@@ -77,6 +77,7 @@ export async function exportPromoFrames(project: PromoProject, { signal, onProgr
   if (!ctx) throw new Error("영상 캔버스를 만들지 못했어요.");
   let bytes = audio?.frames.reduce((sum, frame) => sum + frame.data.byteLength, 0) ?? 0;
   let lastProgress = -Infinity;
+  const frameCache: { staticEnding: VideoFrame | null } = { staticEnding: null };
   const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   let cancel: (() => void) | undefined;
   const visibility = () => { if (document.hidden) cancel?.(); };
@@ -98,8 +99,13 @@ export async function exportPromoFrames(project: PromoProject, { signal, onProgr
         createFrame: async (frame) => {
           if (frame.index % 4 === 0) await yieldToUi();
           ensureActive(signal);
+          const timing = { timestamp: frame.timestampUs, duration: frame.durationUs };
+          if (frameCache.staticEnding) return new VideoFrame(frameCache.staticEnding, timing);
           drawPromoFrame(ctx, project, images, frame.index, width, height);
-          return new VideoFrame(canvas, { timestamp: frame.timestampUs, duration: frame.durationUs });
+          const rendered = new VideoFrame(canvas, timing);
+          // 고정 종료 카드의 RGBA를 재사용하되 모든 30fps 프레임을 실제로 인코딩한다.
+          if (promoFrameIsStaticEnding(project, frame.index)) frameCache.staticEnding = rendered.clone();
+          return rendered;
         }, yieldToUi,
       }, onProgress: ({ ratio }) => {
         ensureActive(signal);
@@ -118,6 +124,7 @@ export async function exportPromoFrames(project: PromoProject, { signal, onProgr
   } finally {
     if (cancel) signal.removeEventListener("abort", cancel);
     document.removeEventListener("visibilitychange", visibility);
+    frameCache.staticEnding?.close();
     releasePromoTextCache(ctx); canvas.width = 0; canvas.height = 0;
   }
 }
