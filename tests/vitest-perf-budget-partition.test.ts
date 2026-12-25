@@ -134,7 +134,7 @@ describe("execution-time budget partition", () => {
     expect(serialConfig.test?.include).not.toContain(contractFile);
   });
 
-  it("Architecture의 앱 로컬 명령도 동일한 직렬 파일을 병렬 검사 후 정확히 한 번 실행한다", () => {
+  it("Collaboration Sync의 Architecture 앱 로컬 명령도 동일한 직렬 파일을 병렬 검사 후 정확히 한 번 실행한다", () => {
     const packageJson = JSON.parse(readFileSync(path.join(root, "apps/brush-lab/package.json"), "utf8"));
     expect(packageJson.scripts.test).toBe("vitest run src && vitest run --config vitest.perf.config.ts");
     const prefix = "apps/brush-lab/";
@@ -156,7 +156,7 @@ describe("execution-time budget partition", () => {
       expect(brushLabSerialConfig.test?.exclude, file).not.toContain(file);
     }
     expect(brushLabConfig.test?.exclude).not.toContain("src/platform/pointer-capture.test.ts");
-    const workflow = readFileSync(path.join(root, ".github/workflows/architecture-boundaries.yml"), "utf8");
+    const workflow = readFileSync(path.join(root, ".github/workflows/studio-collaboration-sync.yml"), "utf8");
     expect(workflow).toContain("pnpm --filter @toonstudio/brush-lab test");
   });
 

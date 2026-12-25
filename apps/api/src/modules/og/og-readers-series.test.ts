@@ -103,6 +103,42 @@ describe("공유 OG 시리즈의 공개 reader 경계", () => {
     expect(boundary.readPolicyRows).toHaveBeenCalledOnce();
   });
 
+  it.each(QUERIES)("%j 명시적 공개 기록이 기존 원고 공개 설정을 우선한다", async (query) => {
+    boundary.readRawSeries.mockResolvedValue(series(true));
+    boundary.readPolicyRows.mockResolvedValue([
+      { id: "unlisted-episode", doc: { publication: { visibility: "public" } }, publicationState: "scheduled", publicationVisibility: "public" },
+      { id: "public-episode", doc: { publication: { visibility: "private" } }, publicationState: "published", publicationVisibility: "public" },
+    ]);
+
+    const result = await renderOgPage({
+      query,
+      canonicalHost: "test-canonical.com",
+      userAgent: "Googlebot/2.1",
+      readers: PUBLIC_SHARE_OG_READERS,
+    });
+
+    expect(result.status).toBe(200);
+    expect(result.cacheControl).toBe("no-store");
+    expect(result.html).toContain('<img src="https://test-canonical.com/covers/public-episode.png"');
+    expect(result.html).not.toContain("/covers/unlisted-episode.png");
+  });
+
+  it.each(QUERIES.flatMap(query => [
+    { query, state: "published", visibility: "private" },
+    { query, state: "published", visibility: "unlisted" },
+    { query, state: "scheduled", visibility: "public" },
+  ]))("$query 명시적 $state/$visibility 기록이 전체 공개 원고를 숨긴다", async ({ query, state, visibility }) => {
+    boundary.readRawSeries.mockResolvedValue(series(false));
+    boundary.readPolicyRows.mockResolvedValue([
+      { id: "unlisted-episode", doc: { publication: { visibility: "public" } }, publicationState: state, publicationVisibility: visibility },
+    ]);
+
+    const result = await renderOgPage({ query, userAgent: "Googlebot/2.1", readers: PUBLIC_SHARE_OG_READERS });
+    expect(result).toMatchObject({ status: 404, cacheControl: "no-store", robots: "noindex,nofollow,noarchive" });
+    expect(result.html).not.toContain("연재 제목");
+    expect(result.html).not.toContain("/covers/unlisted-episode.png");
+  });
+
   it.each(QUERIES)("%j 전체 공개 회차가 없으면 시리즈를 공개하지 않는다", async (query) => {
     boundary.readRawSeries.mockResolvedValue(series(false));
     boundary.readPolicyRows.mockResolvedValue([
