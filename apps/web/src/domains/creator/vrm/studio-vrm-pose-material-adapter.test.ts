@@ -10,6 +10,8 @@ import {
   parseStudioPoseMaterial,
   STUDIO_POSE_MATERIAL_KIND,
   STUDIO_POSE_MATERIAL_VERSION,
+  STUDIO_POSE_MATERIAL_PORTABLE_VERSION,
+  STUDIO_POSE_PORTABLE_ROTATION_CONVENTION,
   STUDIO_POSE_ROTATION_CONVENTION,
   type StudioPoseMaterial,
 } from "../character-platform/pose-material";
@@ -129,6 +131,8 @@ describe("Studio VRM portable pose-material adapter", () => {
       scope: "full",
     });
 
+    expect(captured?.version).toBe(STUDIO_POSE_MATERIAL_PORTABLE_VERSION);
+    expect(captured?.rotationConvention).toEqual(STUDIO_POSE_PORTABLE_ROTATION_CONVENTION);
     expect(captured?.bones).toHaveLength(STUDIO_HUMANOID_BONE_NAMES.length);
     expect(captured?.bones.map((entry) => entry.bone)).toEqual(STUDIO_HUMANOID_BONE_NAMES);
     expect(captured?.bones.find((entry) => entry.bone === "head")?.rotation[3]).toBeGreaterThan(0);
@@ -333,4 +337,22 @@ describe("Studio VRM portable pose-material adapter", () => {
     expect(Math.abs(restQ.w)).toBeCloseTo(1, 5);
     expect(Math.abs(restRuntime.nodes.get("head")!.quaternion.w)).toBeCloseTo(1, 5);
   });
+});
+
+it("preserves v1 native rotations when applying an old material to a VRM 0.x rig", () => {
+  const { runtime, getPose } = createRuntime({ bones: ["leftUpperLeg"] });
+  const legacy = material([{ bone: "leftUpperLeg", rotation: [0.5, 0, 0, Math.sqrt(0.75)] }]);
+  const result = applyStudioVrmPoseMaterial({ ...runtime, meta: { metaVersion: "0" } }, legacy, {
+    bones: {}, fingerEdits: {},
+  });
+  expect(result?.appliedBones).toEqual(["leftUpperLeg"]);
+  expect(getPose().leftUpperLeg?.rotation).toEqual(legacy.bones[0]?.rotation);
+  const portable = parseStudioPoseMaterial({ ...legacy, version: STUDIO_POSE_MATERIAL_PORTABLE_VERSION,
+    rotationConvention: STUDIO_POSE_PORTABLE_ROTATION_CONVENTION });
+  expect(portable).not.toBeNull();
+  const newResult = applyStudioVrmPoseMaterial({ ...runtime, meta: { metaVersion: "0" } }, portable!, {
+    bones: {}, fingerEdits: {},
+  });
+  expect(newResult?.appliedBones).toEqual(["leftUpperLeg"]);
+  expect(getPose().leftUpperLeg?.rotation?.[0]).toBeCloseTo(-0.5);
 });

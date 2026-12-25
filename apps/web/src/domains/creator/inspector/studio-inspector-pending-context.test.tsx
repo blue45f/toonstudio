@@ -65,3 +65,27 @@ describe("닫힌 Inspector의 명시 요청과 새 선택 문맥", () => {
     expect(getStudioImageFillToolRequestSnapshot()).toBeNull();
   });
 });
+
+describe("칠하는 동안 여는 레이어 목록", () => {
+  const sheet = (primary: StudioInspectorLayout["primary"]): StudioInspectorLayout => ({ ...DEFAULT_STUDIO_INSPECTOR_LAYOUT, primary, image: "fill" });
+  const draw = (layout: StudioInspectorLayout, onChange: (layout: StudioInspectorLayout) => void, selectedType = "draw", activeImageTool: "fill" | null = "fill") => (
+    <StudioInspectorContextRouteSync contentMode="selection" selectedType={selectedType} layout={layout} activeImageTool={activeImageTool} onChange={onChange} />
+  );
+
+  it("채우기를 든 채 레이어 목록을 열거나 레이어를 골라 선택이 바뀌어도 목록이 닫히지 않는다", () => {
+    const onChange = vi.fn();
+    const opened = render(draw(sheet("layers"), onChange));
+    opened.rerender(draw(sheet("layers"), onChange, "image"));
+    opened.rerender(draw(sheet("properties"), onChange, "image"));
+    opened.rerender(draw(sheet("layers"), onChange, "image"));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("레이어 목록을 보다가 채우기를 들면 채우기 칸을 연다", () => {
+    const onChange = vi.fn();
+    const opened = render(draw(sheet("layers"), onChange, "draw", null));
+    onChange.mockClear();
+    opened.rerender(draw(sheet("layers"), onChange));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(sheet("properties"));
+  });
+});

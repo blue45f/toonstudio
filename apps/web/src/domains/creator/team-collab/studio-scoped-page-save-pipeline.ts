@@ -3,7 +3,6 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import { CANVAS_W } from "../studio-assets";
 import { studioLifecycleAutosaveSidecarKey } from "../studio-autosave";
 import { acknowledgeStudioDurableSaveIntent, boundStudioSaveIntentOperation, studioDurableSaveIntentRepository } from "../workspace/durable-save-intent";
-import { assertStudioApiJsonPayloadSize } from "../workspace/api-payload-safety";
 import { invalidateStudioOwnerDetailAfterSharedSave } from "../workspace/editor-scope";
 import { getStudioSharedDocument, updateStudioScopedSharedDocument } from "../workspace/shared-document-client";
 import { projectStudioScopedSaveDocument, studioScopedSaveHasExcludedChanges, studioScopedSaveMutationId } from "./studio-scoped-save-document";
@@ -11,6 +10,8 @@ import { studioScopedSavePendingRepository, studioScopedSaveSnapshotDigest, type
 import type { StudioPageSavePipelineDeps } from "../studio-page-save-pipeline";
 import type { StudioProjectSnapshot } from "../studio-project-snapshot";
 import type { StudioScopedWriteAuthority } from "./studio-scoped-write-authority";
+
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface StudioScopedPageSaveBindings {
   readonly authority: StudioScopedWriteAuthority | null;
@@ -76,6 +77,9 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
     deps.sharedDocumentSaveAbortRef.current?.abort(); controller = new AbortController(); deps.sharedDocumentSaveAbortRef.current = controller;
     deps.documentSaveInFlightRef.current = true; deps.setSaving(true); deps.setError(null);
     if (!pending) {
+      const { assertStudioApiJsonPayloadSize, assertStudioSavePicturesFit } = await import("../workspace/save-size-limit"); if (!current()) return;
+      // 이 저장은 원고의 요소만 바꾼다. 요소의 그림만으로도 한도를 넘으면 서버의 확인을 기다리지 않고 멈춘다.
+      assertStudioSavePicturesFit(bindings.getSnapshot().pagesList.map(({ elements }) => elements));
       const intent = await boundStudioSaveIntentOperation(studioDurableSaveIntentRepository.load(scope));
       const barrier = deps.studioCrdtAuthoritativeSaveBarrierRef.current;
       if (!barrier) throw new Error("공동 편집의 서버 승인 경계가 준비되지 않았어요. 초안을 보존하고 연결을 확인하세요.");
@@ -122,7 +126,7 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
       deps.setSharedDocumentNotice("담당 원고 요소는 저장했어요. 함께 저장할 수 없는 작품·페이지 설정 초안은 이 기기에 보존했어요.");
       return;
     }
-    deps.setSharedDocumentNotice(`담당 원고를 공동 문서 revision ${response.revision}로 저장했어요.`);
+    deps.setSharedDocumentNotice(resolveJosa`담당 원고를 공동 문서 revision ${response.revision}(으)로 저장했어요.`);
     try { await acknowledgeStudioDurableSaveIntent(pending.intentScope, pending.intent); }
     catch { deps.setSharedDocumentNotice("서버 저장은 완료했지만 기기의 저장 대기 기록을 정리하지 못했어요."); return; }
     if (!current()) return;

@@ -7,6 +7,7 @@ import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 import { handleStudioHorizontalWheel } from "../studio-horizontal-wheel";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -16,16 +17,17 @@ import { cn } from "@/shared/lib/utils";
 export function StudioQuickActionsBar({
   children,
   className,
-  "aria-label": ariaLabel = "빠른 작업",
+  "aria-label": ariaLabel,
 }: {
   children: ReactNode;
   className?: string;
   "aria-label"?: string;
 }): ReactElement {
+  const bt = useBilingual("studio.statusBar");
   return (
     <div
       role="group"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? bt("빠른 작업", "Quick actions")}
       data-studio-quick-actions="true"
       className={cn("studio-opt-cluster shrink-0", className)}
     >
@@ -43,7 +45,7 @@ export function StudioStatusBar({
   className,
   id = "studio-status-bar",
   style,
-  "aria-label": ariaLabel = "캔버스 상태 및 보기",
+  "aria-label": ariaLabel,
 }: {
   children: ReactNode;
   className?: string;
@@ -51,11 +53,12 @@ export function StudioStatusBar({
   style?: CSSProperties;
   "aria-label"?: string;
 }): ReactElement {
+  const bt = useBilingual("studio.statusBar");
   return (
     <div
       id={id}
       role="group"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? bt("캔버스 상태 및 보기", "Canvas status and view")}
       data-studio-status-bar="true"
       tabIndex={-1}
       style={style}

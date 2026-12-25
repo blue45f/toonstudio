@@ -18,7 +18,7 @@ export const SAMPLE_ARRAY_KEYS = [
 ] as const;
 
 export const OPTIONAL_STRING_PAYLOAD_KEYS = [
-  "fill", "brush", "blendMode", "brushCatalogId", "brushCatalogName",
+  "fill", "fillRule", "brush", "blendMode", "brushCatalogId", "brushCatalogName",
 ] as const;
 
 export const STROKE_PAYLOAD_KEYS = [
@@ -126,6 +126,8 @@ export interface StudioCrdtPageInput {
 }
 
 export interface StudioCrdtPageRecord extends StudioCrdtPageInput {
+  /** 누군가 지웠다고 적은 칸. `payload.props`에 없기만 한 칸은 적힌 적이 없는 것이라 여기에 들지 않는다. */
+  unsetProps?: readonly string[];
   bg3dLtBundleReferences?: StudioCrdtBg3dBundlePageReferences;
   bg3dLtBundles?: StudioBg3dSixPassBundleState;
   linked3dRender?: import("../workspace/linked-3d-render-document").StudioLinked3dRenderDocument;

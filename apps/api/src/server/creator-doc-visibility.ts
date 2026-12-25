@@ -1,3 +1,4 @@
+import { projectStudioPublicDraftSource } from "@toonstudio/contracts/studio-public-draft-projection";
 import { normalizeCreatorCommunityMetadata } from "@toonstudio/contracts/creator-community-publication-contract";
 import { projectStudioAiProvenanceForPublish } from "@toonstudio/contracts/studio-ai-provenance";
 import { toPublicCreatorPublicationSource } from "@toonstudio/contracts/creator-publication-integrity";
@@ -71,6 +72,8 @@ function publicPublishPack(value: unknown): Record<string, unknown> | undefined 
  * and page review assignments are removed.
  */
 export function toPublicCreatorDoc(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) return {};
+  value = projectStudioPublicDraftSource(value);
   if (!isRecord(value)) return {};
   const {
     comments: _comments,

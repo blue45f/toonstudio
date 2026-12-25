@@ -431,4 +431,250 @@ describe("market authority", () => {
     expect(marketAuthorityErrorMessage(new Error("게시 거절"), "fallback")).toBe("게시 거절");
     expect(marketAuthorityErrorMessage(null, "fallback")).toBe("fallback");
   });
+
+  it("maps workshop thirdPartyAttribution to manifest attributionText for CC-BY licenses", () => {
+    const parsed = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      rights: {
+        ...BRUSH_AUTHORING_ENVELOPE.rights,
+        license: "cc-by-4.0",
+        commercialUse: true,
+        redistribution: true,
+        thirdPartyAttribution: "작가 홍길동 (CC BY 4.0)",
+      },
+    }));
+    expect(parsed.state).toBe("valid");
+    if (parsed.state === "valid") {
+      expect(parsed.manifest.license).toBe("cc-by-4.0");
+      expect(parsed.manifest.attributionText).toBe("작가 홍길동 (CC BY 4.0)");
+    }
+  });
+
+  it("converts verified material, background, bubble, pose, and 3d workshop envelopes", () => {
+    for (const [kind, recipeId] of [
+      ["material", "original-adjustable-desk-lamp"],
+      ["background", "original-sunlit-classroom"],
+      ["bubble", "original-cafe-tray-set"],
+    ] as const) {
+      const parsed = parseAuthoritativeMarketManifest(JSON.stringify({
+        ...BRUSH_AUTHORING_ENVELOPE,
+        resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: `draft-${kind}`, kind, title: `${kind} 소재` },
+        technical: { recipeId },
+      }));
+      expect(parsed.state).toBe("valid");
+      if (parsed.state === "valid") {
+        expect(parsed.manifest.kind).toBe("asset");
+        expect(parsed.manifest.packageId).toMatch(/^community\/asset\/[0-9a-f]{32}$/u);
+        expect(parsed.manifest.provenance).toEqual({ origin: "original", authoredByPublisher: true });
+        expect(parsed.manifest.entries[0]?.delivery.mode).toBe("procedural-recipe");
+      }
+    }
+
+    const cc02d = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-cc0-2d", kind: "material", title: "CC0 작업장 배경" },
+      technical: { recipeId: "studio-asset:cc0/polyhaven-background-machine-shop-02" },
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "free", commercialUse: true, redistribution: true, containsThirdPartyContent: true },
+    }));
+    expect(cc02d.state).toBe("valid");
+    if (cc02d.state === "valid") {
+      expect(cc02d.manifest.kind).toBe("asset");
+      expect(cc02d.manifest.packageId).toMatch(/^permissive\/asset\/[0-9a-f]{32}$/u);
+      expect(cc02d.manifest.license).toBe("cc0-1.0");
+      expect(cc02d.manifest.provenance.origin).toBe("permissive");
+      expect(cc02d.manifest.entries[0]?.delivery).toMatchObject({
+        mode: "builtin-ref",
+        runtimeRef: "studio-asset:cc0/polyhaven-background-machine-shop-02",
+      });
+    }
+
+    // P0 #1 & P1 #3: permissive CC0 assets must enforce commercialUse & redistribution and reject CC-BY re-licensing
+    expect(parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-cc0-no-redist", kind: "material", title: "CC0 재배포 금지 거부" },
+      technical: { recipeId: "polyhaven-background-machine-shop-02" },
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "free", commercialUse: true, redistribution: false },
+    })).state).toBe("invalid");
+
+    expect(parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-cc0-ccby", kind: "3d", title: "CC0 CC-BY 재라이선스 거부" },
+      technical: { recipeId: "polyhaven-street-lamp-02" },
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "cc-by-4.0", commercialUse: true, redistribution: true, thirdPartyAttribution: "작가" },
+    })).state).toBe("invalid");
+
+    const pose = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-pose", kind: "pose", title: "3D 스타터 포즈" },
+      technical: { recipeId: "toonstudio-bg3d-procedural-starter-v1" },
+    }));
+    expect(pose.state).toBe("valid");
+    if (pose.state === "valid") {
+      expect(pose.manifest.kind).toBe("3d-preset");
+      expect(pose.manifest.compatibility.engines).toContain("three");
+      expect(pose.manifest.entries[0]?.delivery.mode).toBe("procedural-recipe");
+    }
+
+    const model3d = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-3d", kind: "3d", title: "유럽 가로등 3D" },
+      technical: { recipeId: "polyhaven-street-lamp-02" },
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "cc0-1.0", commercialUse: true, redistribution: true },
+    }));
+    expect(model3d.state).toBe("valid");
+    if (model3d.state === "valid") {
+      expect(model3d.manifest.kind).toBe("3d-asset");
+      expect(model3d.manifest.packageId).toMatch(/^permissive\/3d-asset\/[0-9a-f]{32}$/u);
+      expect(model3d.manifest.license).toBe("cc0-1.0");
+      expect(model3d.manifest.provenance.origin).toBe("permissive");
+      expect(model3d.manifest.compatibility.engines).toContain("three");
+      expect(model3d.manifest.entries[0]?.delivery).toMatchObject({
+        mode: "builtin-ref",
+        runtimeRef: "studio-3d-asset:cc0/polyhaven-street-lamp-02",
+      });
+    }
+  });
+
+  it("rejects unverified recipeIds for material, pose, and 3d envelopes", () => {
+    for (const [kind, recipeId] of [
+      ["material", "unverified-2d-asset"],
+      ["material", "polyhaven-street-lamp-02"],
+      ["pose", "unverified-bg3d-preset"],
+      ["3d", "unverified-3d-model"],
+      ["3d", "polyhaven-background-machine-shop-02"],
+    ] as const) {
+      const parsed = parseAuthoritativeMarketManifest(JSON.stringify({
+        ...BRUSH_AUTHORING_ENVELOPE,
+        resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: `bad-${kind}`, kind, title: "미검증 소재" },
+        technical: { recipeId },
+        rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "cc0-1.0", commercialUse: true, redistribution: true },
+      }));
+      expect(parsed.state).toBe("invalid");
+      expect(parsed.message).toContain("검증된 Studio");
+    }
+  });
+
+  it("restores publishedReleaseSnapshot entries and provenance on updates and validates changed recipeIds", () => {
+    const parentId = "10000000-0000-4000-8000-000000000099";
+    const runtimeRef = "studio-3d-asset:cc0/polyhaven-street-lamp-02";
+    const entrySha = createHash("sha256")
+      .update(canonicalizeCreatorMarketplaceJson({ mode: "builtin-ref", runtimeRef }))
+      .digest("hex");
+    const publishedSnapshot = {
+      kind: "3d-asset",
+      packageId: "permissive/3d-asset/existing-lamp",
+      provenance: {
+        origin: "permissive",
+        authoredByPublisher: false,
+        sourceName: "Poly Haven",
+        sourceUrl: "https://polyhaven.com/a/street_lamp_02",
+        sourceLicenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+      },
+      entries: [{
+        id: "3d-asset/polyhaven-street-lamp-02",
+        kind: "3d-asset",
+        name: "기존 가로등",
+        delivery: { mode: "builtin-ref", runtimeRef, byteSize: 0, sha256: entrySha },
+      }],
+    };
+    const updateParent = {
+      id: parentId,
+      publisherId: "owner-a",
+      packageId: "permissive/3d-asset/existing-lamp",
+      kind: "3d-asset",
+      availability: "listed",
+    } as const;
+
+    const updated = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, kind: "3d", title: "가로등 v2" },
+      source: { mode: "marketplace-update", name: "기존 가로등", studioSnapshot: { publishedReleaseSnapshot: publishedSnapshot } },
+      technical: { recipeId: "polyhaven-street-lamp-02" },
+      release: { ...BRUSH_AUTHORING_ENVELOPE.release, mode: "update", version: "1.0.1", previousResourceId: parentId },
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "cc0-1.0", commercialUse: true, redistribution: true },
+    }), updateParent);
+
+    expect(updated.state).toBe("valid");
+    if (updated.state === "valid") {
+      expect(updated.manifest.packageId).toBe("permissive/3d-asset/existing-lamp");
+      expect(updated.manifest.entries[0]?.name).toBe("가로등 v2");
+      expect(updated.manifest.entries[0]?.delivery.sha256).toBe(entrySha);
+      expect(updated.manifest.provenance).toEqual(publishedSnapshot.provenance);
+      expect(updated.manifest.compatibility.engines).toContain("three");
+    }
+
+    const invalidChange = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, kind: "3d", title: "가로등 v2" },
+      source: { mode: "marketplace-update", name: "기존 가로등", studioSnapshot: { publishedReleaseSnapshot: publishedSnapshot } },
+      technical: { recipeId: "unknown-replacement-model" },
+      release: { ...BRUSH_AUTHORING_ENVELOPE.release, mode: "update", version: "1.0.1", previousResourceId: parentId },
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "cc0-1.0", commercialUse: true, redistribution: true },
+    }), updateParent);
+    expect(invalidChange.state).toBe("invalid");
+
+    // P0 #2: tampered publishedReleaseSnapshot cannot spoof provenance URL, inject extra entries, or mismatch packageId
+    const tampered = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, kind: "3d", title: "가로등 v2" },
+      source: {
+        mode: "marketplace-update",
+        name: "기존 가로등",
+        studioSnapshot: {
+          publishedReleaseSnapshot: {
+            ...publishedSnapshot,
+            provenance: {
+              origin: "permissive",
+              authoredByPublisher: false,
+              sourceName: "Spoofed",
+              sourceUrl: "https://evil.example/fake",
+              sourceLicenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+            },
+            entries: [
+              ...publishedSnapshot.entries,
+              {
+                id: "3d-asset/injected",
+                kind: "3d-asset",
+                name: "주입 항목",
+                delivery: { mode: "builtin-ref", runtimeRef: "studio-3d-asset:unverified-injected", byteSize: 0, sha256: "a".repeat(64) },
+              },
+            ],
+          },
+        },
+      },
+      technical: {},
+      release: { ...BRUSH_AUTHORING_ENVELOPE.release, mode: "update", version: "1.0.1", previousResourceId: parentId },
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "cc0-1.0", commercialUse: true, redistribution: true },
+    }), updateParent);
+    expect(tampered.state).toBe("valid");
+    if (tampered.state === "valid") {
+      expect(tampered.manifest.entries).toHaveLength(1);
+      expect(tampered.manifest.provenance).toEqual(publishedSnapshot.provenance);
+    }
+
+    const mismatchedPkg = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, kind: "3d", title: "가로등 v2" },
+      source: {
+        mode: "marketplace-update",
+        name: "기존 가로등",
+        studioSnapshot: { publishedReleaseSnapshot: { ...publishedSnapshot, packageId: "permissive/3d-asset/other-pkg" } },
+      },
+      technical: { recipeId: "polyhaven-street-lamp-02" },
+      release: { ...BRUSH_AUTHORING_ENVELOPE.release, mode: "update", version: "1.0.1", previousResourceId: parentId },
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "cc0-1.0", commercialUse: true, redistribution: true },
+    }), updateParent);
+    expect(mismatchedPkg.state).toBe("invalid");
+
+    // P1 #7: template canvasPreset edits override hidden templateId
+    const tplEdit = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-tpl-edit", kind: "template", title: "템플릿 편집" },
+      technical: { templateId: "confession", canvasPreset: "action-impact" },
+    }));
+    expect(tplEdit.state).toBe("valid");
+    if (tplEdit.state === "valid" && tplEdit.manifest.entries[0]?.delivery.mode === "builtin-ref") {
+      expect(tplEdit.manifest.entries[0].delivery.runtimeRef).toBe("studio-scene-template:action-impact");
+    }
+  });
 });

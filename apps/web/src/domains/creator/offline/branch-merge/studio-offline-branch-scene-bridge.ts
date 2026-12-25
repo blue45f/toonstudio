@@ -6,6 +6,7 @@ import {
   studioLayerGroupToCrdtGroup,
 } from "../../live/studio-crdt-page-bridge";
 import { isSameStudioCrdtJson } from "../../live/studio-crdt-json-value";
+import { hasSameStudioCrdtPageMetadata } from "../../live/studio-crdt-page-payload";
 import { isStudioCrdtPayloadSceneElementType } from "../../live/studio-crdt-scene-schema";
 import { studioDrawElementToCrdtStroke } from "../../live/studio-crdt-draw-bridge";
 import { resolveStudioCrdtPageBridgeErrorFromCause } from "../../status-i18n/studio-producer-error-i18n-live-crdt";
@@ -16,6 +17,8 @@ import {
   stableStudioOfflineBranchJson,
   type StudioOfflineBranchCanonicalInput,
 } from "./studio-offline-branch-payload";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import type {
@@ -337,6 +340,7 @@ export function planStudioOfflineSceneTransition(
   const unsupported: string[] = [];
   const mutations: StudioOfflinePreparedMutation[] = [];
   const movedIds = crossPageElementIds(previousPages, nextPages);
+  let pageSettingsChanged = false;
   const previousPageOrder = previousPages.map((page) => page.id);
   const nextPageOrder = nextPages.map((page) => page.id);
   if (
@@ -363,10 +367,12 @@ export function planStudioOfflineSceneTransition(
         bg: previous.bg,
         bgGrad: previous.bgGrad,
         canvasH: previous.canvasH,
+        canvasW: previous.canvasW ?? null,
       }) !== stableStudioOfflineBranchJson({
         bg: page.bg,
         bgGrad: page.bgGrad,
         canvasH: page.canvasH,
+        canvasW: page.canvasW ?? null,
       })
     ) {
       unsupported.push(`${page.id}: 페이지 배경·크기 변경은 온라인 정본 연결이 필요해요.`);
@@ -375,6 +381,9 @@ export function planStudioOfflineSceneTransition(
       !== stableStudioOfflineBranchJson(page.layerComps ?? [])) {
       unsupported.push(`${page.id}: 레이어 보기 변경은 온라인 정본 연결이 필요해요.`);
     }
+    // 나머지 페이지 설정도 오프라인 변경으로 저장할 수 없다. 말없이 받으면 공유본의 옛 값으로 되돌아가거나, 이 화면에만 남고 보내지지 않는다.
+    const { bg, bgGrad, canvasH, canvasW, layerComps } = previous;
+    if (!hasSameStudioCrdtPageMetadata(previous, { ...page, bg, bgGrad, canvasH, canvasW, layerComps }, isSameStudioCrdtJson)) pageSettingsChanged = true;
     mutations.push(...planElementMutations(previous, page, movedIds, unsupported));
     mutations.push(...planGroupMutations(previous, page, unsupported));
   }
@@ -382,6 +391,11 @@ export function planStudioOfflineSceneTransition(
     if (!nextPages.some((candidate) => candidate.id === page.id)) {
       unsupported.push(`${page.id}: 페이지 삭제는 온라인 정본 연결이 필요해요.`);
     }
+  }
+  if (pageSettingsChanged) {
+    unsupported.push(translateBilingualPair("studio.offlineBranch",
+      "서버에 연결되지 않은 동안에는 페이지 설정(이름, 메모, 색보정, 자, 안내선 등)을 바꿀 수 없어요. 연결되면 다시 바꿔 주세요.",
+      "Page settings (name, notes, color adjustment, rulers, guides and so on) can't be changed without a server connection. Try again once you're connected."));
   }
   return { mutations, unsupported };
 }

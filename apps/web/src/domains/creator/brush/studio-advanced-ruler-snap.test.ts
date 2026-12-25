@@ -73,6 +73,17 @@ describe("snapStudioAdvancedRulerStrokePoint", () => {
     expect(result!.point.y).toBeCloseTo(40, 10);
   });
 
+  it("타원인 동심원자는 원으로 바꿔도 획이 끝날 때까지 시작한 타원에 붙는다", () => {
+    const plate: StudioAuthoredConcentricRuler = { ...concentric, ellipse: { ratio: 0.5, angleDeg: 90 } };
+    const first = snapStudioAdvancedRulerStrokePoint(null, plate, { x: 0, y: 80 }, { x: 90, y: 0 });
+    expect(first!.state.type).toBe("concentric");
+    expect(first!.point.x).toBeCloseTo(40, 10);
+    expect(first!.point.y).toBeCloseTo(0, 10);
+    const second = snapStudioAdvancedRulerStrokePoint(first!.state, concentric, { x: 0, y: 80 }, { x: -7, y: 0 });
+    expect(second!.point.x).toBeCloseTo(-40, 10);
+    expect(snapStudioAdvancedRulerStrokePoint(null, concentric, { x: 0, y: 80 }, { x: -7, y: 0 })!.point.x).toBeCloseTo(-80, 10);
+  });
+
   it("snaps radial strokes onto the ray and clamps at the center", () => {
     const forward = snapStudioAdvancedRulerStrokePoint(null, radial, { x: 10, y: 0 }, { x: 90, y: 12 });
     expect(forward!.point).toEqual({ x: 90, y: 0 });

@@ -12,6 +12,7 @@
  * 초안은 "작가가 고치고 채우는 골격"이며 완성 원고로 표기하지 않는다.
  */
 
+import { formatJosaTemplate, resolveJosa } from "@/shared/lib/resolve-josa";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 
 export interface StorySeedSettingRef {
@@ -309,11 +310,8 @@ interface Slots {
 }
 
 function fill(template: string, slots: Slots): string {
-  return template
-    .replaceAll("{주인공}", slots.protagonist)
-    .replaceAll("{무대}", slots.stage)
-    .replaceAll("{키워드2}", slots.keyword2)
-    .replaceAll("{키워드}", slots.keyword);
+  return formatJosaTemplate(template, /\{(주인공|무대|키워드2|키워드)\}/gu, (key) =>
+    key === "주인공" ? slots.protagonist : key === "무대" ? slots.stage : key === "키워드2" ? slots.keyword2 : slots.keyword);
 }
 
 /**
@@ -353,12 +351,10 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
     .slice(0, 3);
   const loreNote =
     loreNames.length > 0
-      ? ` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다. 이 설정과 어긋나는 장면은 쓰지 않는다.`
+      ? resolveJosa` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다. 이 설정과 어긋나는 장면은 쓰지 않는다.`
       : "";
   const synopsisDraft =
-    `${toneNote}${loglineCandidates[0]} ${fill(kit.conflict, slots)} ` +
-    `이번 회차에서는 ${fill(kit.hook, slots)}으로 문을 열고, 감정은 ${kit.emotionFrom}에서 ${kit.emotionTo} 쪽으로 기운다. ` +
-    `자세한 장면은 전환점 골격을 채우면서 구체화한다.${loreNote}`;
+    resolveJosa`${toneNote}${loglineCandidates[0]} ${fill(kit.conflict, slots)} 이번 회차에서는 ${fill(kit.hook, slots)}(으)로 문을 열고, 감정은 ${kit.emotionFrom}에서 ${kit.emotionTo} 쪽으로 기운다. 자세한 장면은 전환점 골격을 채우면서 구체화한다.${loreNote}`;
 
   const draft: StorySeedDraft = {
     id: `seed-${seedHash(JSON.stringify([genre, keywords, slots.protagonist, slots.stage, input.tone ?? ""]))}`,

@@ -552,7 +552,7 @@ function validateStrokeRoot(id: string, record: Y.Map<unknown>): boolean {
     if (
       record.has(key)
       && (
-        !boundedExactText(value, STUDIO_CRDT_STROKE_OPTIONAL_STRING_LIMITS[key])
+        !boundedExactText(value, STUDIO_CRDT_STROKE_OPTIONAL_STRING_LIMITS[key]) || (key === "fillRule" && value !== "evenodd")
         || ((key === "brushCatalogId" || key === "brushCatalogName") && value.trim() !== value)
       )
     ) return false;

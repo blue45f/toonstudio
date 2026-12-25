@@ -362,6 +362,7 @@ describe("studioProjectSnapshotHasMeaningfulContent", () => {
 
     const cases: Array<[string, (input: BuildStudioProjectFileSnapshotInput) => void]> = [
       ["page element", (input) => { input.pagesList[0]!.elements.push(testElement("ink")); }],
+      ["print frames", (input) => { input.pagesList[0]!.printFrames = [{ trim: { x: 20, y: 20, width: 700, height: 1000 }, bleed: 10, inner: null }]; }],
       ["drawing assist", (input) => {
         const assist = createDefaultStudioDrawingAssistDocument({
           canvasWidth: CANVAS_WIDTH,

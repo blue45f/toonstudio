@@ -8,9 +8,15 @@ Finishing static과 Feedback의 명시적 전체 웹·API 타입 검사는 이�
 
 정확히 한 번 실행하는 orchestration 전환은 아니다. Core 결과가 아직 없거나 호환되지 않으면 각 소비자가 기존 `pnpm run typecheck`를 실행한다. 전체 build 안의 웹 타입 검사도 이번 변경에 포함하지 않는다.
 
+## Core 전체 웹 검사 실행 방식
+
+Core는 별도 TSC 작업 12개 대신, 관리자 타입 검사·관리자 회귀·95% coverage 성공 뒤 고정 안정판 native TypeScript를 사용해 동일 루트 tsconfig 전체를 한 번 검사한다. `TOONSTUDIO_TYPECHECK_ENGINE=tsgo`, `TOONSTUDIO_TSGO_PINNED_STABLE=1`이며 누락·버전 불일치·실행 파일 override는 실패한다. API와 Cloudflare realtime 타입 검사, 기존 lint·회귀·빌드 등의 필수 gate는 그대로 실행한다.
+
+Core 웹 검사는 JS 샤드 체크포인트를 캐시·복원하지 않는다. 기존 standalone TSC 샤드/진단·수동 하네스와 도메인 fallback은 유지한다. 로컬에서 native와 TSC의 프로젝트 소유 소스 목록이 같았지만 실제 Linux runner의 최대 메모리와 종료 시간은 원격 실행으로 검증해야 한다.
+
 ## 재사용 계약
 
-Core typecheck는 세 정본 명령이 성공한 뒤 작은 JSON 영수증을 1일 보존 artifact로 올린다. 소비자는 읽기 전용 `actions: read`를 해당 job에서만 사용한다. API 조회는 전체 최대 10초·후보 2개로 제한하며 polling·자동 재시도를 추가하지 않는다.
+Core typecheck는 세 정본 명령과 고정된 버전의 전체 native 검사 보고서(완료·진단 없음·루트 tsconfig)를 확인한 뒤 작은 JSON 영수증을 1일 보존 artifact로 올린다. 소비자는 읽기 전용 `actions: read`를 해당 job에서만 사용한다. API 조회는 전체 최대 10초·후보 2개로 제한하며 polling·자동 재시도를 추가하지 않는다.
 
 다음 조건이 모두 맞아야 성공 결과를 재사용한다.
 

@@ -552,7 +552,7 @@ describe("planStudioDrawPointerStart", () => {
     expect(started("technical-pen").paperModel).toBeUndefined();
   });
 
-  it("snapshots the strictest artist, family and brush-pack dynamic diameter floor", () => {
+  it("snapshots the artist floor together with the brush-pack or family dynamic diameter floor", () => {
     const pack = materializeStudioBrushPackSelection("core-round");
     expect(pack).not.toBeNull();
     const familyFloor = planStudioDrawPointerStart(input({

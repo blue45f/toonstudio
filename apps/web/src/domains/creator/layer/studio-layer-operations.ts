@@ -1,5 +1,6 @@
 import { preserveStudioBg3dLtSceneAnchorAfterRemoval } from "../runtime-leaves/studio-bg3d-lt-layer-anchor";
 import { hasTrack, removeTrack, type AnimationTimelineDoc } from "../timeline/anim-tracks";
+import { unnamedFrameLabel } from "../comic/studio-frame-folder-name";
 import { planBindSelectionToFrameFolder } from "../studio-frame-folder";
 import {
   planGroupEnter,
@@ -12,6 +13,7 @@ import {
   createLayerGroup,
   emptyGroupIds,
   groupItems,
+  isEffectivelyHidden,
   isEffectivelyLocked,
   moveLayerGroup,
   removeItemsFromGroups,
@@ -23,22 +25,21 @@ import {
   type LayerGroup,
   type LayerItemReorderDirection,
 } from "./layers";
-import {
-  createStudioPixelEditCanvas,
-  encodeStudioPixelEditResultPng,
-  loadStudioPixelEditImage,
-  yieldStudioPixelEditMainThread,
-} from "../studio-legacy-editor-runtime-helpers";
+import { encodeStudioPixelEditResultPng, loadStudioPixelEditImage } from "../studio-legacy-editor-runtime-helpers";
 import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
 import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
+import { studioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 
+import { studioClipPatch } from "./studio-clip-base";
+import { mergedDraftRole, withDraftRole } from "./studio-draft-layers";
 import { applyStudioLayerClipDrop } from "./studio-layer-clip-drop";
 import { newStudioLayerId } from "./studio-layer-age";
 import { changeStudioLayerGroup } from "./studio-layer-group-change";
 import { withStudioCompositePath } from "./studio-composite-folders";
 import { studioUngroupedEraseNotice } from "./studio-erase-notice";
 import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
+import { layerNames, layerNotices } from "./studio-layer-notices";
 import { studioElementOpacityPatch } from "./studio-layer-opacity";
 import { clearSettledDrawingTargetNotice, refuseLockedDrawingLayer, resolveStudioDrawingTarget, setStudioActiveDrawingGroupId, type StudioDrawingNoticeSetter } from "./studio-active-layer-target-store";
 import {
@@ -46,13 +47,13 @@ import {
   planStudioLayerFlattenVisible,
   planStudioLayerMergeDown,
   planStudioLayerMergeSelected,
-  type StudioLayerMergePlan,
 } from "./studio-layer-merge";
 
 import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
 import type { El, ImageEl } from "../studio-element-model";
 import type { StudioExtendedBlendModeId } from "../studio-extended-blend";
 import type { PageState } from "../project/page-state";
+import type { StudioMergeUpperBlend } from "./studio-layer-merge-bake";
 import type { StudioLayerNavigatorAction } from "./StudioLayerNavigator";
 import type { SetStateAction } from "react";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
@@ -180,8 +181,7 @@ export function createStudioLayerOperations(
   function addLayerGroup(seedElId?: string): boolean {
     const seed = seedElId ? elementById.get(seedElId) : undefined;
     if (seed?.groupId) {
-      const message =
-        "기존 그룹의 자식은 다시 그룹화하지 않아요. 먼저 그룹을 해제하거나 다른 요소를 함께 선택하세요.";
+      const message = layerNotices.childAlreadyGrouped();
       setError(message);
       announceDrawingShortcut(message);
       return false;
@@ -189,7 +189,7 @@ export function createStudioLayerOperations(
     // 그룹 메타데이터는 pending-stroke fingerprint 밖이므로 커밋 전 더티 마크가 없으면
     // 디바운스 자동저장 스케줄러의 already-saved 게이트가 이 커밋을 조용히 생략할 수 있다.
     if (!markStudioDocumentChanged()) return false;
-    const g = createLayerGroup(uid(), `그룹 ${groups.length + 1}`);
+    const g = createLayerGroup(uid(), layerNames.group(groups.length + 1));
     const nextElements = seedElId ? (groupItems(elements, [seedElId], g.id) as El[]) : elements;
     updateActivePage({ groups: [...groups, g], elements: nextElements });
     if (seedElId) {
@@ -211,7 +211,7 @@ export function createStudioLayerOperations(
       // Cmd/Ctrl+G 하면 이전 그룹을 비워 둔 채 새 groupId로 덮어쓸 수 있으므로, PPT의
       // "이미 그룹인 선택은 다시 묶지 않음"처럼 명시적으로 fail-close한다.
       setError(frozenStatus6Text("studio.frozenStatus6.layerOps.alreadyGrouped", "기존 그룹이 포함된 선택이에요. 먼저 그룹을 해제한 뒤 다시 그룹화해 주세요."));
-      announceDrawingShortcut("기존 그룹을 먼저 해제한 뒤 다시 그룹화해 주세요");
+      announceDrawingShortcut(layerNotices.ungroupFirst());
       return false;
     }
     // 그룹 메타데이터는 pending-stroke fingerprint 밖이므로 더티 마크가 없으면 디바운스
@@ -219,7 +219,7 @@ export function createStudioLayerOperations(
     // 검증 통과 후 실제 커밋 직전에만 범프해 실패 시도가 세대를 올리지 않게 한다.
     if (!markStudioDocumentChanged()) return false;
     const groupId = uid();
-    const g = createLayerGroup(groupId, `그룹 ${groups.length + 1}`);
+    const g = createLayerGroup(groupId, layerNames.group(groups.length + 1));
     const nextElements = groupItems(elements, memberIds, groupId) as El[];
     updateActivePage({ groups: [...groups, g], elements: nextElements });
     // PPT/Figma처럼 그룹 생성 직후 새 그룹을 그대로 선택한다. 이어서 이동·복제·잠금을
@@ -229,7 +229,7 @@ export function createStudioLayerOperations(
       marqueeIds: memberIds,
       activeGroupId: null,
     });
-    announceDrawingShortcut(`요소 ${memberIds.length}개 그룹화`);
+    announceDrawingShortcut(layerNotices.grouped(memberIds.length));
     return true;
   }
   function completeSelectedGroupId(): string | null {
@@ -262,8 +262,7 @@ export function createStudioLayerOperations(
   function ungroupSelectedElements(): boolean {
     const groupId = completeSelectedGroupId();
     if (!groupId) {
-      const message =
-        "그룹 전체가 선택된 경우에만 해제할 수 있어요. 그룹을 한 번 클릭해 전체를 선택하세요.";
+      const message = layerNotices.selectWholeGroup();
       setError(message);
       announceDrawingShortcut(message);
       return false;
@@ -282,7 +281,7 @@ export function createStudioLayerOperations(
       ...selectionShapeForIds(selectedIds.filter((id) => elementById.has(id))),
       activeGroupId: null,
     });
-    announceDrawingShortcut(studioUngroupedEraseNotice({ groups, elements }, groupId) ?? "그룹 해제 완료");
+    announceDrawingShortcut(studioUngroupedEraseNotice({ groups, elements }, groupId) ?? layerNotices.ungrouped());
     return true;
   }
   function enterCompleteSelectedGroup(): boolean {
@@ -297,7 +296,7 @@ export function createStudioLayerOperations(
         clickedId: firstMember.id,
       })
     );
-    announceDrawingShortcut("그룹 내부 편집 · Esc로 그룹 전체 선택");
+    announceDrawingShortcut(layerNotices.insideGroup());
     return true;
   }
   function toggleSelectedElementsLocked() {
@@ -372,12 +371,12 @@ export function createStudioLayerOperations(
       ),
     );
     if (removesReservedLinkedPassState) {
-      return "연결된 3D 장면과 선화는 일반 레이어 병합으로 제거하지 않아요. 3D 원본을 유지하는 정적 복사본을 만든 뒤 그 복사본을 병합해 주세요.";
+      return layerNotices.linked3dMerge();
     }
     if (activePage.shared3dStage === undefined) return null;
     const sharedStages = studioShared3dStageCollectionEntries(activePage.shared3dStage);
     if (!sharedStages) {
-      return "공유 3D 장면 연결 정보가 손상되어 안전하게 병합하지 않았어요. 먼저 3D 배경 연결을 확인해 주세요.";
+      return layerNotices.sharedStageBroken();
     }
     const linkedCharacterIds = new Set(sharedStages.flatMap((stage) =>
       stage.characters.map((character) => character.elementId)));
@@ -394,12 +393,11 @@ export function createStudioLayerOperations(
         || linkedCharacterIds.has(element.id)
       ),
     );
-    return removesStageAuthority
-      ? "공유 3D 장면은 일반 병합으로 일부만 지우지 않아요. 3D 배경에서 ‘3D 원본 유지 · 한 장으로 정리’를 사용하거나, 배경을 삭제해 원본 캐릭터를 복원해 주세요."
-      : null;
+    return removesStageAuthority ? layerNotices.sharedStageMerge() : null;
   }
 
-  async function commitLayerMergePlan(result: ReturnType<typeof planStudioLayerMergeDown>) {
+  /** `upperBlend`를 주면 위 레이어를 자기 모드 대신 그 모드로 얹는다. 그때는 그림끼리만 합치고, 묶어 두지 않는다. */
+  async function commitLayerMergePlan(result: ReturnType<typeof planStudioLayerMergeDown>, upperBlend?: StudioMergeUpperBlend) {
     if (!result.ok) {
       setError(result.reason);
       return;
@@ -421,145 +419,61 @@ export function createStudioLayerOperations(
     if (!(await beginLiveResourceEditAsync(result.plan.removeIds))) return;
     setLayerMergeBusy(true);
     try {
-      const plan: StudioLayerMergePlan = result.plan;
-      const {
-        bakeStudioMergeComposite,
-        planStudioMergeBakeMode,
-      } = await import("./studio-layer-merge-bake");
-      const sources = createStudioLayerMergeSources(elements, plan.removeIds);
-      const mode = planStudioMergeBakeMode(sources);
-      if (mode.mode === "raster") {
-        // 병합 결과도 pending-stroke fingerprint 밖 커밋이라 범프 없으면 자동저장이 생략된다.
-        if (!markStudioDocumentChanged()) return;
-        const baked = await bakeStudioMergeComposite({
-          plan,
-          sources,
-          newId: uid(),
-        });
-        if (baked.ok && baked.mode === "raster") {
-          const composite: ImageEl = {
-            ...baked.composite,
-            rotation: 0,
-          };
-          const next = applyStudioLayerMergePlan(elements, plan, composite) as El[];
-          commit(next);
-          setSelectedId(composite.id);
-          setMarqueeIds([]);
-          setError(null);
-          return;
-        }
-        if (!baked.ok) {
-          setError(baked.reason);
-          return;
-        }
+      const { plan } = result;
+      const firstZ = plan.sources[0]!.zIndex;
+      const lastZ = plan.sources.at(-1)!.zIndex;
+      if (plan.bakesToSingleLayer && elements.slice(firstZ, lastZ + 1).some((el) => !plan.removeIds.includes(el.id) && !isEffectivelyHidden(el, groups))) {
+        setError("사이에 다른 표시 레이어가 있으면 합친 그림의 순서가 바뀌어요. 연속된 레이어를 선택해 주세요.");
+        return;
       }
-      // Mixed vector/raster or bake unavailable — non-destructive group merge (single undo).
-      if (!markStudioDocumentChanged()) return;
-      const group = withStudioCompositePath(createLayerGroup(uid(), plan.resultName), plan.compositePath);
-      updateActivePage({
-        groups: [...groups, group],
-        elements: groupItems(elements, [...plan.removeIds], group.id) as El[],
+      const { bakeStudioMergeComposite } = await import("./studio-layer-merge-bake");
+      const baked = await bakeStudioMergeComposite({
+        plan, upperBlend, newId: uid(), sources: createStudioLayerMergeSources(elements, plan.removeIds, groups),
+        loadImage: loadStudioPixelEditImage, encodePng: encodeStudioPixelEditResultPng,
+        hasExternalBackdrop: elements.slice(0, firstZ).some((el) => !isEffectivelyHidden(el, groups)),
+        paper: plan.compositePath.length > 0 ? null : { ...studioPageCanvasSize(activePage), bg: activePage.bg, bgGrad: activePage.bgGrad },
       });
-      setError(null);
-    } finally {
-      setLayerMergeBusy(false);
-      endLiveResourceEdit();
-    }
-  }
-
-  // 확장 블렌드 병합 — commitLayerMergePlan과 동일한 게이트/잠금/단일 undo 계약을 따르되,
-  // 소스 2장을 각자 공유 좌표계 캔버스에 래스터한 뒤 studio-extended-blend 엔진으로 합성한다.
-  async function applyExtendedBlendMergeDown() {
-    if (selected?.type !== "image") return;
-    const result = planStudioLayerMergeDown({ items: elements, groups, selectedId: selected.id });
-    if (!result.ok) {
-      setError(result.reason);
-      return;
-    }
-    if (masterEditMode) {
-      setError(frozenStatus6Text("studio.frozenStatus6.layerOps.masterMergeBlocked", "마스터 편집 중에는 레이어 병합을 사용할 수 없어요."));
-      return;
-    }
-    if (pageEditLocked && !masterEditMode) {
-      setError(frozenStatus6Text("studio.frozenStatus6.layerOps.reviewLockedEdit", "이 페이지는 검토 잠금 상태예요. 잠금을 해제한 뒤 레이어를 편집해 주세요."));
-      return;
-    }
-    if (layerMergeBusy) return;
-    const sharedStageConflict = shared3dStageMergeConflictReason(result.plan.removeIds);
-    if (sharedStageConflict) {
-      setError(sharedStageConflict);
-      return;
-    }
-    if (!(await beginLiveResourceEditAsync(result.plan.removeIds))) return;
-    setLayerMergeBusy(true);
-    try {
-      const plan = result.plan;
-      const { studioMergeBoundsFromSources } = await import("./studio-layer-merge-bake");
-      const { blendExtended, extendedBlendModeLabel } = await import("../studio-extended-blend");
-      const sources = createStudioLayerMergeSources(elements, plan.removeIds);
-      const ordered = [...plan.sources]
-        .sort((a, b) => a.zIndex - b.zIndex)
-        .map((entry) => sources.find((source) => source.id === entry.id))
-        .filter((source): source is (typeof sources)[number] => Boolean(source));
-      if (ordered.length !== 2 || ordered.some((source) => source.type !== "image" || !source.src)) {
+      if (!baked.ok) {
+        setError(upperBlend ? `${frozenStatus6Text("studio.frozenStatus6.layerOps.blendApplyFailed", "확장 블렌드를 적용하지 못했어요(이미지 픽셀 읽기/인코딩 실패).")} ${baked.reason}` : baked.reason);
+        return;
+      }
+      if (upperBlend && baked.mode === "group") {
         setError(frozenStatus6Text("studio.frozenStatus6.layerOps.imageLayersOnly", "이미지 레이어끼리만 확장 블렌드로 합칠 수 있어요."));
         return;
       }
-      const bounds = studioMergeBoundsFromSources(ordered, plan.bounds);
-      const width = Math.max(1, Math.ceil(bounds.width));
-      const height = Math.max(1, Math.ceil(bounds.height));
-      // 소스별로 "각자" 캔버스에 병합 bake와 동일 레시피(회전/반전/불투명도)로 그려 픽셀을 뽑는다.
-      const layers: ImageData[] = [];
-      for (const source of ordered) {
-        const image = await loadStudioPixelEditImage(source.src!);
-        const made = createStudioPixelEditCanvas(width, height);
-        if (!made) throw new Error("캔버스를 만들 수 없어요.");
-        const ctx = made.ctx;
-        ctx.clearRect(0, 0, width, height);
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, Math.max(0, source.opacity ?? 1));
-        const cx = source.x - bounds.x + source.width / 2;
-        const cy = source.y - bounds.y + source.height / 2;
-        ctx.translate(cx, cy);
-        ctx.rotate(((source.rotation ?? 0) * Math.PI) / 180);
-        ctx.scale(source.flipped ? -1 : 1, source.flippedY ? -1 : 1);
-        ctx.drawImage(image, -source.width / 2, -source.height / 2, source.width, source.height);
-        ctx.restore();
-        layers.push(ctx.getImageData(0, 0, width, height));
-      }
-      const blended = blendExtended(layers[0]!, layers[1]!, extendedBlendMode, extendedBlendOpacity);
-      const made = createStudioPixelEditCanvas(width, height);
-      if (!made) throw new Error("캔버스를 만들 수 없어요.");
-      const outImage = made.ctx.createImageData(width, height);
-      outImage.data.set(blended.data);
-      made.ctx.putImageData(outImage, 0, 0);
-      await yieldStudioPixelEditMainThread();
-      const src = await encodeStudioPixelEditResultPng(made.canvas);
-      // name은 ImageEl 리터럴이 아닌 병합 계약(StudioMergeBakeComposite)과 동일하게 spread로 싣는다.
-      const composite: ImageEl = {
-        ...{ name: `확장 블렌드 ${extendedBlendModeLabel(extendedBlendMode)}` },
-        id: uid(),
-        type: "image",
-        src,
-        x: bounds.x,
-        y: bounds.y,
-        width,
-        height,
-        rotation: 0,
-        opacity: 1,
-      };
-      // The baked image changes durable document state; rejected writes keep the original selection.
+      // 병합 결과는 pending-stroke fingerprint 밖 커밋이라 범프 없으면 자동저장이 생략된다. 그림을 만드는 사이에 돈 저장이
+      // 범프를 먼저 쓰지 않도록 확정 바로 앞에서 한다.
       if (!markStudioDocumentChanged()) return;
-      if (!commit(applyStudioLayerMergePlan(elements, plan, composite) as El[])) return;
-      setSelectedId(composite.id);
-      setMarqueeIds([]);
+      if (baked.mode === "raster") {
+        // The baked image changes durable document state; rejected writes keep the original selection.
+        const composite: ImageEl = { ...baked.composite, ...mergedDraftRole(plan.removeIds, elements, groups) };
+        if (!commit(applyStudioLayerMergePlan<El>(elements, plan, composite))) return;
+        setSelectedId(baked.composite.id);
+        setMarqueeIds([]);
+      } else {
+        // Mixed vector/raster — non-destructive group merge (single undo).
+        const group = withStudioCompositePath(createLayerGroup(uid(), plan.resultName), plan.compositePath);
+        updateActivePage({
+          groups: [...groups, group],
+          elements: groupItems(elements.map((element) => plan.removeIds.includes(element.id) ? withDraftRole(element, groups) : element), [...plan.removeIds], group.id) as El[],
+        });
+      }
       setError(null);
-    } catch (err) {
-      console.error("Failed to apply extended blend merge:", err);
-      setError(frozenStatus6Text("studio.frozenStatus6.layerOps.blendApplyFailed", "확장 블렌드를 적용하지 못했어요(이미지 픽셀 읽기/인코딩 실패)."));
     } finally {
       setLayerMergeBusy(false);
       endLiveResourceEdit();
+    }
+  }
+
+  // 확장 블렌드 병합 — 아래로 병합과 같은 게이트·잠금·단일 undo 계약과 같은 굽기를 따르되, 위 레이어를 패널에서 고른 모드로 얹는다.
+  async function applyExtendedBlendMergeDown() {
+    if (selected?.type !== "image") return;
+    const result = planStudioLayerMergeDown({ items: elements, groups, selectedId: selected.id });
+    try {
+      await commitLayerMergePlan(result, { mode: extendedBlendMode, opacity: extendedBlendOpacity });
+    } catch (err) {
+      console.error("Failed to apply extended blend merge:", err);
+      setError(frozenStatus6Text("studio.frozenStatus6.layerOps.blendApplyFailed", "확장 블렌드를 적용하지 못했어요(이미지 픽셀 읽기/인코딩 실패)."));
     }
   }
 
@@ -583,7 +497,7 @@ export function createStudioLayerOperations(
         if (masterEditMode) return;
         const seedIds = [...new Set(action.seedIds)].filter((id) => elementById.has(id));
         if (seedIds.some((id) => elementById.get(id)?.groupId !== undefined)) {
-          const message = "기존 그룹이 포함된 선택이에요. 먼저 그룹을 해제한 뒤 새 그룹을 만들어 주세요.";
+          const message = layerNotices.groupInSelection();
           setError(message);
           announceDrawingShortcut(message);
           return;
@@ -591,7 +505,7 @@ export function createStudioLayerOperations(
         const customName = typeof action.name === "string" ? action.name.trim().slice(0, 160) : "";
         if (action.activateForDrawing && !markStudioDocumentChanged()) return;
         // 빈 레이어는 만든 순서로 자리를 정하므로, 순서가 남는 ID를 쓴다.
-        const group = createLayerGroup(seedIds.length > 0 ? uid() : newStudioLayerId(), customName || `그룹 ${groups.length + 1}`);
+        const group = createLayerGroup(seedIds.length > 0 ? uid() : newStudioLayerId(), customName || layerNames.group(groups.length + 1));
         updateActivePage({
           groups: [...groups, group],
           elements: seedIds.length > 0 ? (groupItems(elements, seedIds, group.id) as El[]) : elements,
@@ -600,7 +514,7 @@ export function createStudioLayerOperations(
           activeGroupIdRef.current = group.id;
           setActiveGroupId(group.id);
           setStudioActiveDrawingGroupId(group.id);
-          announceDrawingShortcut(`${group.name} 그리기 대상`);
+          announceDrawingShortcut(layerNotices.drawingTarget(group.name));
         } else if (seedIds.length > 0) {
           applyGroupSelectionState({ ...selectionShapeForIds(seedIds), activeGroupId: null });
         }
@@ -627,7 +541,7 @@ export function createStudioLayerOperations(
           frameId: frame.id,
           frameLabel: ("name" in frame && typeof frame.name === "string" && frame.name.trim())
             ? frame.name
-            : "컷",
+            : unnamedFrameLabel(),
           groupId: uid(),
           seedIds: action.seedIds,
           items: elements,
@@ -641,11 +555,7 @@ export function createStudioLayerOperations(
           groups: [...groups, plan.group],
           elements: plan.items as El[],
         });
-        announceDrawingShortcut(
-          plan.clearedNoClipIds.length > 0
-            ? `컷 폴더 · ${plan.memberIds.length}개 레이어 · 패널 클립 켬`
-            : `컷 폴더 · ${plan.memberIds.length}개 레이어`
-        );
+        announceDrawingShortcut(layerNotices.cutFolder(plan.memberIds.length, plan.clearedNoClipIds.length > 0));
         return;
       }
       case "rename-item":
@@ -687,11 +597,9 @@ export function createStudioLayerOperations(
         return;
       }
       case "set-item-flag": {
-        if (action.flag === "fillReference" && action.value) {
-          const prevRefs = elements.filter((el) => el.id !== action.id && "fillReference" in el && Boolean(el.fillReference)).map((el) => el.id);
-          if (prevRefs.length > 0) patchLayerItems(prevRefs, () => ({ fillReference: false } as Partial<El>));
-        }
-        patchLayerItems([action.id], () => ({ [action.flag]: action.value } as Partial<El>));
+        // 채우기 참조로 고른 것은 하나다. 먼저 고른 것을 함께 꺼야 덮이지 않고, 한 번에 되돌아간다.
+        const chosen = action.flag === "fillReference" && action.value ? elements.filter((el) => "fillReference" in el && el.fillReference === true && el.id !== action.id) : [];
+        patchLayerItems([...chosen.map((el) => el.id), action.id], (element) => action.flag === "clipBelow" ? studioClipPatch(element, action.value) : { [action.flag]: element.id === action.id && action.value } as Partial<El>);
         return;
       }
       case "assign-items-to-group": {
@@ -721,17 +629,7 @@ export function createStudioLayerOperations(
         if (requestedIds.length === 0) return;
         const next = reorderLayerSelection(elements, requestedIds, action.direction) as El[];
         if (next === elements || !commit(next)) return;
-        announceDrawingShortcut(
-          `${requestedIds.length}개 레이어 ${
-            action.direction === "front"
-              ? "맨 앞으로"
-              : action.direction === "back"
-                ? "맨 뒤로"
-                : action.direction === "forward"
-                  ? "한 단계 앞으로"
-                  : "한 단계 뒤로"
-          }`
-        );
+        announceDrawingShortcut(layerNotices.reordered(requestedIds.length, action.direction));
         return;
       }
       case "drop-items": {
@@ -753,19 +651,12 @@ export function createStudioLayerOperations(
         }
         const changed = next.length !== elements.length || next.some((item, index) => item !== elements[index]);
         if (!changed || !commit(next)) return;
-        announceDrawingShortcut(
-          action.mode === "into-group"
-            ? `${requestedIds.length}개 레이어 그룹 이동`
-            : action.mode === "to-root"
-              ? `${requestedIds.length}개 레이어 그룹 밖으로 이동`
-              : `${requestedIds.length}개 레이어 순서 변경`
-        );
+        announceDrawingShortcut(layerNotices.dropped(requestedIds.length, action.mode));
         return;
       }
       case "clip-items-to-target": {
         const next = applyStudioLayerClipDrop(elements, groups, action.ids, action.targetId, action.targetGroupId) as El[];
-        if (next === elements || !commit(next)) return;
-        announceDrawingShortcut(`${action.ids.length}개 레이어 클리핑 마스크 연결`);
+        if (next !== elements && commit(next)) announceDrawingShortcut(layerNotices.clipped(action.ids.length));
         return;
       }
       case "move-item":
@@ -857,9 +748,7 @@ export function createStudioLayerOperations(
     );
     if (!committed) return false;
     if (visibilityRelease.restoredElementIds.length > 0) {
-      announceDrawingShortcut(
-        `공유 3D 배경을 삭제하고 캐릭터 원본 ${visibilityRelease.restoredElementIds.length}개를 다시 표시했어요`,
-      );
+      announceDrawingShortcut(layerNotices.sharedStageDeleted(visibilityRelease.restoredElementIds.length));
     }
     if (
       activeGroupIdRef.current &&

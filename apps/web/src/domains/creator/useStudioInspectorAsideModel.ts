@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { useStudioInspectorImageToolRequests } from "./inspector/useStudioInspectorImageToolRequests";
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
@@ -6,13 +6,16 @@ import {
   STUDIO_SUB_TOOL_PALETTE_DEFAULT_CATEGORY_ID,
   studioSubToolPaletteCategoryIdForBrushId,
 } from "./brush/studio-sub-tool-palette-data";
+import { countStudioFillRasterChoices } from "./fill/advanced-fill-entry";
+import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./layer/studio-active-layer-target-store";
 import { STUDIO_LAYER_BORDER_EFFECT_OPEN_EVENT } from "./layer/studio-layer-border-effect-events";
 import { summarizeStudioRasterPreparationSources } from "./render/studio-raster-edit-preparation";
 import {
   resolveStudioRasterToolAvailability,
+  STUDIO_RASTER_TOOL_SPECS,
   type StudioRasterToolAvailabilityContext,
 } from "./render/studio-raster-tool-availability";
-import { localizeStudioInspectorRasterPolicy } from "./render/studio-raster-tool-reason-localization";
+import { localizeStudioInspectorRasterPolicy, localizeStudioRasterToolLabel } from "./render/studio-raster-tool-reason-localization";
 import { CANVAS_W } from "./studio-assets";
 import { BRUSH_PRESETS } from "./brush/brush";
 import { isCropRectNoop } from "./selection/crop";
@@ -45,6 +48,7 @@ import { useStudioRasterSourcePresentation } from "./render/use-studio-raster-so
 import type { El, ImageEl } from "./studio-element-model";
 
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioInspectorAsideModel = StudioInspectorAsideProps &
   StudioInspectorAsideHandlers & {
@@ -104,6 +108,7 @@ export function useStudioInspectorAsideModel(
     advancedFillActive,
     advancedFillBusy,
     advancedFillPreview,
+    advancedFillSettings,
     autoColorScribbleCanvasArmed,
     bg,
     bgGrad,
@@ -184,6 +189,7 @@ export function useStudioInspectorAsideModel(
     toggleLocalHidden,
   } = stableHandlers;
   const t = useT(); // 래스터 도구 사유·라벨을 화면 경계에서 로케일로 옮길 때 쓴다.
+  const bt = useBilingual("studio.inspectorLock");
   const selectedRasterPresentation = useStudioRasterSourcePresentation(
     selectedRasterSource,
     { consumer: "studio-inspector-selected-image" },
@@ -272,7 +278,7 @@ export function useStudioInspectorAsideModel(
     activeSurfaceReviewLocked,
     selectedContentMutationLocked,
     masterEditMode,
-  });
+  }, bt);
   const marqueeSelectionMutationLocked = marqueeIds.some((id) => {
     const element = elementById.get(id);
     return element ? isEffectivelyLocked(element, groups) : false;
@@ -280,7 +286,7 @@ export function useStudioInspectorAsideModel(
   const pathBooleanInspectorUnavailableReason =
     inspectorInteractionPolicy.global.reason ??
     (marqueeSelectionMutationLocked
-      ? "선택한 도형 레이어의 잠금을 해제한 뒤 결합할 수 있어요."
+      ? bt("선택한 도형 레이어의 잠금을 해제한 뒤 결합할 수 있어요.", "Unlock the selected shape layers to combine them.")
       : pathBooleanUnavailableReason);
   const normalizedPageBackground = bg.trim().toLowerCase();
   const hasAuthoredPageBackground =
@@ -323,11 +329,19 @@ export function useStudioInspectorAsideModel(
       ? inspectorInteractionPolicy.selection.reason
       : undefined) ||
     (selected?.type !== "image" && localHiddenElementIds.size > 0
-      ? "‘나만 숨기기’ 레이어를 다시 표시한 뒤 페이지 합성 복사본을 만들 수 있어요."
+      ? bt("‘나만 숨기기’ 레이어를 다시 표시한 뒤 페이지 합성 복사본을 만들 수 있어요.", "Show the layers you hid only for yourself, then make a copy of the page.")
       : null);
   const selectedRasterAnimated =
     selected?.type === "image" &&
     (selected.isAnimatedGif || (selected.frames?.length ?? 0) > 1);
+  const editableRasterCandidates = elements.filter(
+    (element): element is ImageEl =>
+      element.type === "image" &&
+      !localHiddenElementIds.has(element.id) &&
+      !isEffectivelyHidden(element, groups) &&
+      !isEffectivelyLocked(element, groups),
+  );
+  const chosenLayerId = useSyncExternalStore(subscribeStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId);
   const rasterToolContext: StudioRasterToolAvailabilityContext = {
     documentMutationBlockedReason: rasterDocumentMutationBlockedReason,
     timelinePlaying,
@@ -344,6 +358,14 @@ export function useStudioInspectorAsideModel(
     selectedMutationRecovery: selectedWorkAssetDestructiveEditReason ? "copy" : "unlock",
     selectedAnimated: selectedRasterAnimated,
     visibleEditableRasterCount: rasterPreparationSummary?.visibleUnlockedRasterCount ?? 0,
+    // 채우기 버튼을 누를 때와 같은 기준이다. 레이어마다 색이 있어도 고른 레이어에서 바로 칠한다.
+    fillRasterChoiceCount: countStudioFillRasterChoices({
+      eligibleRasters: editableRasterCandidates,
+      rasterLayers: elements.filter((element) => element.type === "image"),
+      layerId: groups.some((group) => group.id === chosenLayerId) ? chosenLayerId : null,
+      existingRasterOnly: typeof advancedFillSettings.lassoFill === "string",
+      page: { width: canvasW, height: canvasH },
+    }),
     visibleVectorDrawCount: rasterPreparationSummary?.visibleVectorDrawCount ?? 0,
     exactRenderableVisibleCount: rasterPreparationSummary?.exactRenderableVisibleCount ?? 0,
     unsupportedVisibleCount: rasterPreparationSummary?.unsupportedVisibleCount ?? 0,
@@ -418,19 +440,13 @@ export function useStudioInspectorAsideModel(
         t,
       )
     : null;
-  const editableRasterCandidates = elements.filter(
-    (element): element is ImageEl =>
-      element.type === "image" &&
-      !localHiddenElementIds.has(element.id) &&
-      !isEffectivelyHidden(element, groups) &&
-      !isEffectivelyLocked(element, groups),
-  );
   const handleRasterRecovery = (request: StudioRasterRecoveryRequest): void => {
     switch (request.action.id) {
       case "select-only-raster-layer": {
         if (editableRasterCandidates.length === 1) {
           selectLayersFromNavigator([editableRasterCandidates[0]!.id]);
-          announceDrawingShortcut(`${request.toolId} 대상 이미지 레이어를 선택했어요`);
+          const tool = localizeStudioRasterToolLabel(STUDIO_RASTER_TOOL_SPECS[request.toolId].label, t);
+          announceDrawingShortcut(formatI18nTemplate(bt("{tool} 대상 이미지 레이어를 선택했어요", "Selected the image layer for {tool}"), { tool }));
           return;
         }
         disarmAllPixelTools();
@@ -446,12 +462,12 @@ export function useStudioInspectorAsideModel(
       case "show-selected-layer":
         if (selected && localHiddenElementIds.has(selected.id)) {
           toggleLocalHidden(selected.id);
-          announceDrawingShortcut("나만 숨긴 선택 레이어를 다시 표시했어요");
+          announceDrawingShortcut(bt("나만 숨긴 선택 레이어를 다시 표시했어요", "The selected layer is visible to you again"));
           return;
         }
         if (selected && selected.hidden === true) {
           patchEl(selected.id, { hidden: false } as Partial<El>);
-          announceDrawingShortcut("선택 레이어를 표시했어요");
+          announceDrawingShortcut(bt("선택 레이어를 표시했어요", "The selected layer is visible again"));
           return;
         }
         disarmAllPixelTools();
@@ -460,7 +476,7 @@ export function useStudioInspectorAsideModel(
       case "unlock-selected-layer":
         if (selected && selected.locked === true) {
           patchEl(selected.id, { locked: false } as Partial<El>);
-          announceDrawingShortcut("선택 레이어 잠금을 해제했어요");
+          announceDrawingShortcut(bt("선택 레이어 잠금을 해제했어요", "Unlocked the selected layer"));
           return;
         }
         disarmAllPixelTools();
@@ -497,7 +513,7 @@ export function useStudioInspectorAsideModel(
         changeInspectorLayout({ ...inspectorLayout, primary: "properties", image: "transform" });
         return;
       case "retry-when-idle":
-        announceDrawingShortcut("현재 작업이 끝나면 같은 도구를 다시 눌러 주세요");
+        announceDrawingShortcut(bt("현재 작업이 끝나면 같은 도구를 다시 눌러 주세요", "Wait for this to finish, then press the tool again"));
         return;
     }
   };

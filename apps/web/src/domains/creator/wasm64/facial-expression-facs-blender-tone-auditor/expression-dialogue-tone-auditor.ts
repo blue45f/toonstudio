@@ -32,6 +32,8 @@ import {
 } from "./facs-landmark-blender";
 import { computeExpressionSheetSha256Hex } from "./expression-sha256-and-canonical";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type DialogueBubbleStyle =
   | "shout-jagged"
   | "whisper-dashed"
@@ -421,7 +423,7 @@ export function auditEpisodeExpressionAlignment(
               relatedPanelIds: relatedIds,
               measuredValue: round4(maxAdjacentDist),
               thresholdValue: SAME_FACE_STAGNATION_MAX_AU_DISTANCE,
-              messageKo: `캐릭터 '${targetPanel.characterNameKo}'가 연속 ${runLength}컷(${relatedIds.join("→")}) 동안 감정이 크게 변했으나 표정 AU 변화량이 ${maxAdjacentDist.toFixed(3)} (< ${SAME_FACE_STAGNATION_MAX_AU_DISTANCE})에 머무른 복붙 표정 정체`,
+              messageKo: resolveJosa`캐릭터 '${targetPanel.characterNameKo}'이(가) 연속 ${runLength}컷(${relatedIds.join("→")}) 동안 감정이 크게 변했으나 표정 AU 변화량이 ${maxAdjacentDist.toFixed(3)} (< ${SAME_FACE_STAGNATION_MAX_AU_DISTANCE})에 머무른 복붙 표정 정체`,
             });
           }
         }

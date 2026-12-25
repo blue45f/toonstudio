@@ -1,10 +1,10 @@
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioCrdtDocument } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { reconcileStudioCrdtSceneGraphPages } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-bridge";
 import { STUDIO_CRDT_READER_CAPABILITIES } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-reader-capability";
 import { publishStudioCrdtSceneGraphDiff } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-scene-publisher";
-import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "../../../../../../apps/web/src/domains/creator/studio-blend-preview";
 
 import { MemoryStudioCrdtRepository, service, services } from "./studio-crdt.service.test-support";
 
@@ -16,7 +16,7 @@ afterEach(async () => { await Promise.all(services.splice(0).map((instance) => i
 
 describe("혼합 모드 목록의 서버 왕복", () => {
   it("요소와 합성 폴더에 건 모드가 모두 그대로 돌아온다", async () => {
-    const modes = STUDIO_LAYER_BLEND_MODE_OPTIONS.map(({ id }) => id);
+    const modes = STUDIO_BLEND_MODE_IDS;
     const pagesOf = (count: number): PageState[] => [{
       id: "page-1", bg: "#ffffff", bgGrad: null, canvasH: 1080,
       elements: modes.slice(0, count).flatMap((blendMode): PageState["elements"] => [

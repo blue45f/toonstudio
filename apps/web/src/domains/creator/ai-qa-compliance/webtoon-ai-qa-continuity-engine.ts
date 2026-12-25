@@ -7,6 +7,7 @@
  * - 3) `auditEyeLineAndPropContinuity`: 180도 시선 법칙 & 소품 손 위치 연속성 검사기
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   COMPLIANCE_REGION_POLICIES,
   CONTENT_SIGNAL_RULES,
@@ -580,9 +581,9 @@ export function auditEyeLineAndPropContinuity(
               kind: "EYELINE_MISALIGNED_SAME_CUT",
               severity: "warn",
               participantsKo: `${leftChar.characterName} ↔ ${rightChar.characterName}`,
-              reasonKo: `${cut.cutNumber}컷 투샷에서 왼쪽 '${leftChar.characterName}'(${gazeLabelKo(
+              reasonKo: resolveJosa`${cut.cutNumber}컷 투샷에서 왼쪽 '${leftChar.characterName}'(${gazeLabelKo(
                 leftChar.gazeDirection,
-              )})과 오른쪽 '${rightChar.characterName}'(${gazeLabelKo(
+              )})과(와) 오른쪽 '${rightChar.characterName}'(${gazeLabelKo(
                 rightChar.gazeDirection,
               )})의 시선이 서로 맞지 않아요.`,
               fixSuggestionKo: "화면 왼쪽 인물은 오른쪽 시선, 오른쪽 인물은 왼쪽 시선으로 맞추세요.",
@@ -663,7 +664,7 @@ export function auditEyeLineAndPropContinuity(
             previousHand: prev.hand,
             currentHand: prop.hand,
             severity: cutGap <= 2 ? "block" : "warn",
-            reasonKo: `${prev.cutNumber}컷에서 ${handLabelKo(prev.hand)}에 들었던 '${prop.propName}'이(가) 전환 연출 없이 ${cut.cutNumber}컷에서 ${handLabelKo(
+            reasonKo: resolveJosa`${prev.cutNumber}컷에서 ${handLabelKo(prev.hand)}에 들었던 '${prop.propName}'이(가) 전환 연출 없이 ${cut.cutNumber}컷에서 ${handLabelKo(
               prop.hand,
             )}으로 급변했어요.`,
             fixSuggestionKo: `'${prop.propName}' 소품 레이어를 ${handLabelKo(

@@ -1,7 +1,7 @@
 import { STUDIO_CANVAS_MAX_HEIGHT, STUDIO_CANVAS_MIN_HEIGHT } from "@toonstudio/contracts/studio-authoring-geometry";
 
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
-import { readStudioProjectDocuments, type StudioProjectDocumentStorage } from "../project/project-document-store";
+import { readStudioProjectDocuments, type StudioProjectDocumentStorage } from "../project/project-document-reader";
 import { readStudioProjectLibrary } from "../project/project-library-store";
 
 import type { PageState } from "../project/page-state";

@@ -293,7 +293,7 @@ export function MarketFitScenePreview({
               value={opacity}
               onChange={(event) => setOpacity(Number(event.target.value))}
               aria-valuetext={t(`소재 투명도 ${opacity}%`, `Asset opacity ${opacity}%`)}
-              className="mt-1.5 h-8 w-full cursor-pointer accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:h-11"
+              className="mt-1.5 h-11 w-full cursor-pointer accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             />
           </div>
           {filter ? null : (
@@ -314,7 +314,7 @@ export function MarketFitScenePreview({
                 value={scale}
                 onChange={(event) => setScale(Number(event.target.value))}
                 aria-valuetext={t(`레이어 크기 ${scale}%`, `Layer size ${scale}%`)}
-                className="mt-1.5 h-8 w-full cursor-pointer accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:h-11"
+                className="mt-1.5 h-11 w-full cursor-pointer accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               />
             </div>
           )}

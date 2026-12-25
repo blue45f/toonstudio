@@ -14,6 +14,7 @@ import {
   handleStudioCanvasDragLeave,
   handleStudioCanvasDragOver,
   peekStudioCanvasPending3dDrop,
+  placeStudioCanvasDroppedImages,
   planStudioCanvasFileDrop,
   planStudioCanvasMultiFileDrop,
   readStudioDroppedClipWork,
@@ -31,6 +32,7 @@ import {
   type StudioCanvasDropImportContext,
   type StudioCanvasDropImportHandlers,
 } from "./studio-canvas-drop-import";
+import { STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION } from "../workspace/interchange-capability-clip";
 import { studioDroppedFolders } from "./studio-canvas-drop-feedback";
 
 const file = (name: string, extra: { size?: number; type?: string } = {}) => ({ name, ...extra });
@@ -406,6 +408,18 @@ describe("runStudioCanvasDropImport", () => {
 });
 
 describe("여러 쪽짜리 CLIP 작품", () => {
+  it("파일을 골라 가져올 때와 같은 크기까지 받는다", () => {
+    const { maxFileBytes } = STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION.sizeBudget;
+    for (const name of ["page1.clip", "PAGE1.CLIP", "책.cmc"]) {
+      expect(classifyStudioCanvasDropFile(file(name, { size: maxFileBytes }))).toMatchObject({ importTarget: "interchange", valid: true });
+      expect(classifyStudioCanvasDropFile(file(name, { size: (maxFileBytes ?? 0) + 1 })))
+        .toMatchObject({ valid: false, rejectionReason: "file-too-large", errorMessage: expect.stringContaining("최대 1GB") });
+    }
+    // 다른 작업 문서의 한도는 그대로다.
+    expect(classifyStudioCanvasDropFile(file("page1.ora", { size: 128 * 1024 * 1024 + 1 })))
+      .toMatchObject({ valid: false, errorMessage: expect.stringContaining("최대 128MB") });
+  });
+
   it("작품 파일과 페이지 파일을 수를 세지 않고 함께 넘긴다", () => {
     const pages = Array.from({ length: 30 }, (_value, index) => file(`page${index + 1}.clip`));
     const plan = planStudioCanvasMultiFileDrop([file("cover.png"), ...pages, file("책.cmc")]);
@@ -546,5 +560,56 @@ describe("끌어 오는 동안의 놓기 표시", () => {
     // 목록에 있는 형식은 실제로 받아 준다.
     expect(classifyStudioCanvasDropFile(file("a.clip")).importTarget).toBe("interchange");
     expect(classifyStudioCanvasDropFile(file("a.skp")).category).toBe("3d-scene");
+  });
+});
+
+describe("여러 이미지를 함께 놓기", () => {
+  const images = ["a.png", "b.png", "c.png"].map((name) => new File([name], name, { type: "image/png" }));
+
+  async function drop({ broken, changedAfter, accept = true }: { broken?: string; changedAfter?: string; accept?: boolean } = {}) {
+    let changed = false;
+    const commits: string[][] = [];
+    const setNotice = vi.fn();
+    const setError = vi.fn();
+    await placeStudioCanvasDroppedImages(images, 0, { x: 100, y: 200 }, {
+      loadImage: async ({ name }) => {
+        if (name === broken) throw new Error(`${name} 을 읽지 못했어요.`);
+        if (name === changedAfter) changed = true;
+        return { src: name, width: 10, height: 10 };
+      },
+      isScopeCurrent: () => !changed,
+      placeAll: (dropped) => {
+        // 무엇이든 넣으면 원고가 바뀐 것으로 센다.
+        changed = true;
+        commits.push(dropped.map(({ loaded, point }) => `${loaded.src} ${point.x},${point.y}`));
+        return accept;
+      },
+      setNotice, setError, fallbackErrorMessage: "이미지를 추가하지 못했어요.",
+    });
+    return { commits, notice: setNotice.mock.calls.flat(), error: setError.mock.calls.flat() };
+  }
+
+  it("첫 장 때문에 나머지가 취소되지 않게 모두 한 번에 넣는다", async () => {
+    expect(await drop()).toEqual({
+      commits: [["a.png 100,200", "b.png 124,224", "c.png 148,248"]],
+      notice: [studioCanvasDropMultiImageNotice(3)],
+      error: [],
+    });
+  });
+
+  it("한 장을 읽지 못해도 나머지는 넣고 까닭을 알린다", async () => {
+    expect(await drop({ broken: "b.png" })).toEqual({
+      commits: [["a.png 100,200", "c.png 124,224"]],
+      notice: [],
+      error: ["b.png 을 읽지 못했어요."],
+    });
+  });
+
+  it("읽는 사이 원고가 달라지면 한 장도 넣지 않는다", async () => {
+    expect(await drop({ changedAfter: "b.png" })).toEqual({ commits: [], notice: [], error: [] });
+  });
+
+  it("원고가 받지 않으면 놓았다고 알리지 않는다", async () => {
+    expect((await drop({ accept: false })).notice).toEqual([]);
   });
 });

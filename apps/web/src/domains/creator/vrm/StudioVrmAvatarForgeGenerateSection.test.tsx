@@ -17,6 +17,7 @@ import { addStudioVrmCustomExpression } from "./studio-vrm-generate-expressions"
 import { STUDIO_VRM_HAIR_SWAY_MAX_CHAINS, STUDIO_VRM_HAIR_SWAY_PRESETS } from "./studio-vrm-generate-hair-sway";
 import { STUDIO_VRM_GENERATE_GENERATOR } from "./studio-vrm-generate-recipe";
 import { renderStudioVrmGenerateThumbnail } from "./studio-vrm-generate-render-thumbnail";
+import { setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { createStudioVrmProportions } from "./studio-vrm-proportion-core";
 import { extractEmbeddedVrmThumbnailBytes } from "./vrm-library";
 import { StudioVrmAvatarForgeGenerateSection } from "./StudioVrmAvatarForgeGenerateSection";
@@ -131,7 +132,7 @@ describe("StudioVrmAvatarForgeGenerateSection expression editing", () => {
     // 프리셋 이름은 바꾸지 않고 이유를 입력란에 붙여 알린다.
     expect(authoringOf(changes.at(-1))?.expressions?.custom?.map((entry) => entry.name)).toEqual(["wink"]);
     expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(within(region).getByText("Happy은(는) VRM 기본 표정 이름이라 쓸 수 없어요.")).toBeTruthy();
+    expect(within(region).getByText("Happy 이름은 VRM 기본 표정이라 쓸 수 없어요.")).toBeTruthy();
 
     fireEvent.change(field, { target: { value: " 장난 윙크 " } });
     fireEvent.submit(field.closest("form")!);
@@ -288,6 +289,23 @@ describe("StudioVrmAvatarForgeGenerateSection avatar info", () => {
     expect(file.name).toBe("팝 트윈.vrm");
     expect((await readMeta(file)).authors).toEqual([STUDIO_VRM_GENERATE_GENERATOR]);
     expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it("writes the same character name in the file as on the file, in the language shown", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    for (const [lang, button] of [["ko", "VRM 생성"], ["en", "Create VRM"]] as const) {
+      setTestLanguage(lang);
+      const { onGeneratedFile } = renderSection();
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      await waitFor(() => expect(onGeneratedFile).toHaveBeenCalledOnce());
+      const file = onGeneratedFile.mock.calls[0][0];
+      const name = file.name.replace(/\.vrm$/u, "");
+      expect(/[가-힣]/u.test(name), name).toBe(lang === "ko");
+      expect((await readMeta(file)).name).toBe(name);
+      cleanup();
+    }
+    setTestLanguage("ko");
+    vi.unstubAllGlobals();
   });
 
   it("embeds the author's info, names the file after the avatar and remembers the profile", async () => {

@@ -1,5 +1,7 @@
 import type { StudioToolHintSpec } from "../studio-tool-hints";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 /**
  * Canonical copy and motion-coach routing for every persistent canvas-view
  * control. Keep HUD, tool-belt, status-bar, and mobile fallbacks on this one
@@ -114,8 +116,37 @@ export const STUDIO_VIEW_ACTION_HINTS = {
   },
 } as const satisfies Readonly<Record<string, StudioToolHintSpec>>;
 
-export function studioViewFlipHint(flipped: boolean): StudioToolHintSpec {
-  return flipped
-    ? STUDIO_VIEW_ACTION_HINTS.restoreFlip
-    : STUDIO_VIEW_ACTION_HINTS.flip;
+type StudioViewAction = keyof typeof STUDIO_VIEW_ACTION_HINTS;
+
+const ZOOM_TIP_EN = "Hold Ctrl/Cmd and scroll to zoom around your pointer.";
+const HINTS_EN: Readonly<Record<StudioViewAction, readonly [title: string, description: string, tip?: string]>> = {
+  zoomOut: ["Zoom out", "Zooms out one step to show more of the canvas.", ZOOM_TIP_EN],
+  zoomIn: ["Zoom in", "Zooms in one step to show lines and pixels up close.", ZOOM_TIP_EN],
+  actualSize: ["Actual pixels 100%", "Matches one page pixel to one screen pixel, so you see sharpness and pixel edges as they are.", "Use it for a last look at brush edges and image effects."],
+  fitWidth: ["Fit to width", "Zooms so the canvas fills the width of the work area.", "Check a long vertical page from top to bottom without scrolling sideways."],
+  fitViewport: ["Fit the whole page", "Zooms so the whole canvas fits in the work area.", "Check the full layout without changing your browser's zoom."],
+  fitSelection: ["Fit the selection", "Zooms and scrolls so everything you selected fits in the work area.", "Use it right after selecting a small prop or several cuts."],
+  reset: ["Reset the view", "Goes back to the default zoom, rotation, flip, and scroll. Your page and exports don't change.", "Lost your bearings? This resets only the view."],
+  rotateLeft: ["Rotate left 90°", "Turns only the view 90° counterclockwise. Your page and exports keep their direction."],
+  rotateRight: ["Rotate right 90°", "Turns only the view 90° clockwise. Your page and exports keep their direction."],
+  flip: ["Flip horizontally", "Mirrors only the view so you can check the balance of your drawing. Your page doesn't change.", "Spot an uneven face or a lopsided layout, then press again to go back."],
+  restoreFlip: ["Undo the flip", "Turns the mirror view off and shows the canvas the right way around. Your page doesn't change."],
+  close: ["Close the view tools", "Closes the zoom or rotation bar and goes back to the button that opened it. Your view stays as it is."],
+};
+
+const now = (ko: string, en: string): string => translateBilingualPair("studio.viewAction", ko, en);
+
+/** 글자만 화면 언어로 바꾼 도움말. 화면을 그리는 자리는 자기 `bt`를 넘겨야 언어를 바꿨을 때 그 자리도 다시 그린다. */
+export function viewActionHint(action: StudioViewAction, say: (ko: string, en: string) => string = now): StudioToolHintSpec {
+  const hint: StudioToolHintSpec = STUDIO_VIEW_ACTION_HINTS[action];
+  const [title, description, tip] = HINTS_EN[action];
+  return {
+    ...hint,
+    title: say(hint.title, title),
+    description: say(hint.description, description),
+    ...(hint.tip && tip ? { tip: say(hint.tip, tip) } : {}),
+  };
 }
+
+export const viewFlipHint = (flipped: boolean, say?: (ko: string, en: string) => string): StudioToolHintSpec =>
+  viewActionHint(flipped ? "restoreFlip" : "flip", say);

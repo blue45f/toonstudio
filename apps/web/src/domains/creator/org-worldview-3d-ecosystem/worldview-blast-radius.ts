@@ -7,7 +7,7 @@ import {
   isSafeNonNegativeInt,
   normalizeNonEmptyText,
   type Sha256Digest,
-} from "../organization-asset-vault/org-ledger-crypto";
+} from "./org-ledger-crypto";
 import { compareCodeUnits } from "../ip-dealroom-watermark/hmac-sha256-primitives";
 import type { BaseWorldview, TitleDeltaOverride } from "./org-ecosystem-types";
 

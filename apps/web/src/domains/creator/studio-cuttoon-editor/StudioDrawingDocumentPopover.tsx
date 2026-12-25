@@ -1,8 +1,9 @@
 import { Check, ChevronDown, Clock3, Save, X } from "lucide-react";
-import { useContext, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { registerEditorStatusSlot } from "@/shared/lib/modal-status-slot";
 import { renameStudioProjectDocument } from "../project/project-document-store";
 import { renameStudioProject } from "../project/project-library-store";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
@@ -49,6 +50,15 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
   const [draft, setDraft] = useState(s.title);
   const [nameError, setNameError] = useState(false);
   const nameId = useId(), errorId = useId(), statusId = useId(), detailId = useId();
+  const offlineContentRef = useRef<HTMLDivElement>(null);
+  const offlineSummaryRef = useRef<HTMLElement>(null);
+  // In the simplified drawing shell the old save status center may be hidden or absent.
+  // Give the existing offline service a real, scoped destination inside the document menu,
+  // and restore the previous editor slot when the menu closes.
+  useEffect(() => {
+    const content = offlineContentRef.current, summary = offlineSummaryRef.current;
+    return content && summary ? registerEditorStatusSlot(content, summary) : undefined;
+  }, []);
   const savedDate = lastSavedAtMs === null ? null : new Date(lastSavedAtMs);
   const validSavedDate = savedDate && Number.isFinite(savedDate.getTime()) ? savedDate : null;
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/iu.test(navigator.platform || navigator.userAgent);
@@ -116,6 +126,13 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
           </button>
         </div>
         {extraItems.map((extra) => item(extra.id, extra.label, extra.run, extra.disabled, extra.unavailableReason))}
+        <details data-studio-document-offline-details="true" className="rounded-lg border border-line/70 px-3">
+          <summary className="min-h-11 cursor-pointer content-center font-medium">
+            {bt("오프라인 도구 준비", "Prepare offline tools")}
+            <span ref={offlineSummaryRef} data-studio-document-offline-summary="true" className="block text-xs font-normal empty:hidden" />
+          </summary>
+          <div ref={offlineContentRef} data-studio-document-offline-content="true" />
+        </details>
         {dot === "problem" ? item("troubleshoot", bt("저장·화면 문제 해결", "Fix save and display problems"), onTroubleshoot) : null}
       </section>
       <form className="studio-drawing-document-name" onSubmit={rename} noValidate>

@@ -2,7 +2,10 @@
  * 사용자 클라우드 AI 전송 오류. `user-ai-transport.ts`와 Claude 어댑터가 함께 쓰며, 둘이 서로를
  * import하지 않도록 별도 파일로 둔다(기존 import 경로는 transport 모듈이 재수출한다).
  */
+import { GenerativeAiOffError, generativeAiOffMessage } from "./generative-ai-switch";
+
 export type UserAiTransportErrorCode =
+  | "turned-off"
   | "not-configured"
   | "quota-exhausted"
   | "all-free-exhausted"
@@ -16,10 +19,16 @@ export class UserAiTransportError extends Error {
     readonly code: UserAiTransportErrorCode,
     message: string,
     readonly status?: number,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "UserAiTransportError";
   }
+}
+
+/** 작가가 생성형 AI를 꺼 두어 보내지 않았다. 키, 한도, 연결의 실패가 아니므로 다음 키로 넘기거나 키를 쉬게 하지 않는다. */
+export function userAiTurnedOffError(): UserAiTransportError {
+  return new UserAiTransportError("turned-off", generativeAiOffMessage(), undefined, { cause: new GenerativeAiOffError() });
 }
 
 /**

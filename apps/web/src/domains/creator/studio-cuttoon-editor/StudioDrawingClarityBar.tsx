@@ -5,6 +5,7 @@ import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useS
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { StudioObjectLassoToggle } from "../selection/StudioObjectLassoToggle";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { StudioMainMenu } from "../workspace/StudioMainMenu";
 import { projectStudioMainMenuToSevenStandardGroups } from "../studio-main-menu-group-spec";
@@ -443,6 +444,10 @@ function StudioDrawingClarityDesktopBar({
           data-tooltip={bt("함께", "Together")}>
           <StudioToolArtwork tool="share" /><span>{bt("함께", "Together")}</span>{peerCount > 0 ? <span className="studio-drawing-share-peers" aria-hidden="true">{peerCount}</span> : null}
         </button> : null}
+        {/* 집중 화면은 옵션 줄이 접히므로, 일반 모드로 돌아가는 단추는 늘 보이는 머리줄에 둔다. */}
+        {working ? null : <span id="studio-document-quick-mode-slot" className="shrink-0 empty:hidden" />}
+        {/* 옵션 줄이 접힌 화면에서도 켜 둔 올가미를 끌 수 있게 한다. 줄이 펴져 있으면 CSS가 숨긴다. */}
+        {s.tool === "select" ? <StudioObjectLassoToggle whileOn className="studio-drawing-clarity-button studio-lasso-while-on" /> : null}
         <button type="button" data-studio-clarity-export-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-export" onClick={(event) => { onExportTrigger(event.currentTarget); s.setExportMenuOpen(true); }}
           data-tooltip={bt("내보내기", "Export")}>
           <StudioToolArtwork tool="export" /><span>{bt("내보내기", "Export")}</span>
@@ -464,12 +469,13 @@ function StudioDrawingClarityDesktopBar({
         ]} /> : null}
       </div>
     </div>
-    {/* 집중: 옵션 줄은 비우되 선택 작업·빠른 모드 포털 자리는 남긴다(비면 CSS로 접힘). */}
+    {/* 집중: 옵션 줄은 비우되 선택 작업 자리는 남긴다. 고른 그림이 없으면 CSS가 접고, 있으면 캔버스 위에 띄운다. */}
     <div tabIndex={-1} className="studio-drawing-clarity-context-row" data-studio-floating-context-strip="true" data-studio-context-row-quiet={working ? undefined : "true"}>
       {extras ? <button type="button" className="studio-drawing-page-position" data-studio-instrument-pod="page" onClick={(event) => clarity.open("pages", event.currentTarget)}>
         {pageLabel}<span aria-hidden>⌄</span>
       </button> : null}
-      <span id="studio-document-quick-mode-slot" className="shrink-0 empty:hidden" />
+      {working ? <span id="studio-document-quick-mode-slot" className="shrink-0 empty:hidden" /> : null}
+      {working && s.tool === "select" ? <StudioObjectLassoToggle className="studio-drawing-ergonomics-chip" /> : null}
       <div className="studio-drawing-selected-tools">
         <button type="button" className="studio-drawing-ergonomics-chip" onClick={event => clarity.open("brush", event.currentTarget)}>
           <StudioToolArtwork tool="brush" /><span>{bt("브러시", "Brushes")}</span>

@@ -29,21 +29,15 @@ export function resetStudioLiveTransformPreviewNodeAttrs(node: StudioNodeLike): 
 }
 
 /**
- * A preview target under a cached ancestor (BlendIsolationGroup / ClipMaskGroup flatten their
- * subtree to a bitmap) must fall back to commit-at-release: mutating attrs below a cache never
- * repaints, so the gesture would look dead while actually rearming a stale raster.
- */
-/**
- * Does this element also exist as a CACHED second copy somewhere in the scene?
+ * Does this element also exist as a second copy somewhere in the scene that the preview cannot move?
  *
- * `clipBelow` renders the stroke twice: the visible node, and a copy inside a cached
- * `ClipMaskGroup` acting as the upper element's mask. The preview drives the visible node only,
- * so the mask copy would keep the old geometry — the clipped artwork above would not follow the
- * ink, then snap to a different result at commit once both copies re-render from the new points.
- * Our attrs can never repaint a cached subtree, so the honest answer is to skip the preview and
- * let this gesture commit at release.
+ * `clipBelow` renders the stroke twice: the visible node, and a copy inside a `ClipMaskGroup`
+ * acting as the upper element's mask. The preview drives the visible node only, so the mask copy
+ * would keep the old geometry — the clipped artwork above would not follow the ink, then snap to a
+ * different result at commit once both copies re-render from the new points. The honest answer is
+ * to skip the preview and let this gesture commit at release.
  */
-export function studioLiveTransformPreviewHasCachedDuplicate(
+export function studioLiveTransformPreviewHasUnmovedDuplicate(
   stage: StudioStageLike,
   elementId: string,
   previewNode: StudioNodeLike
@@ -54,15 +48,20 @@ export function studioLiveTransformPreviewHasCachedDuplicate(
 }
 
 /**
- * Attr the document layer sets on a wrapper whose commit cannot reproduce an affine preview.
+ * Attr set on a wrapper whose subtree cannot show an affine preview. Marked at render time and read here.
  *
- * Today that means symmetry: copies are generated about world axes and the model stores no axis
- * angle, so the preview's `A ∘ S` and the commit's `S ∘ A` diverge whenever the two do not
- * commute. Marked at render time, where the element is in hand, and read here.
+ * - Symmetry (document layer): copies are generated about world axes and the model stores no axis
+ *   angle, so the preview's `A ∘ S` and the commit's `S ∘ A` diverge whenever the two do not commute.
+ * - `ClipMaskGroup`: the mask copy inside does not follow the visible node.
  */
 export const STUDIO_LIVE_TRANSFORM_PREVIEW_BLOCKED_ATTR =
   "studioLiveTransformPreviewBlocked";
 
+/**
+ * A preview target under a cached ancestor (`BlendIsolationGroup` flattens its subtree to a bitmap)
+ * must also fall back to commit-at-release: mutating attrs below a cache never repaints, so the
+ * gesture would look dead while actually rearming a stale raster.
+ */
 export function studioLiveTransformPreviewEligible(node: StudioNodeLike): boolean {
   let current: StudioNodeLike | null = node;
   while (current) {

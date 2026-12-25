@@ -85,8 +85,8 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(projection).toContain("[instance.bone, rigRevision, vrm]");
     expect(poser).not.toContain('aria-label="캐릭터 키 비율"');
     expect(poser).not.toContain('aria-label="캐릭터 체격 비율"');
-    expect(poser).toContain("이전 문서의 장면 배율");
-    expect(poser).toContain("새 체형 편집으로 전환");
+    expect(poser).toContain('text("legacyScale")');
+    expect(poser).toContain('text("legacyScaleConvert")');
   });
 
   it("원고 삽입·연결 컷 갱신·배경 이동이 같은 캡처 검사를 거친다", () => {
@@ -112,8 +112,8 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(insert).toContain("proportionRigReceiptRef.current === captureProportionRigReceipt");
     expect(poser).toContain("proportionRigCaptureIsReady");
     expect(poser).toContain("proportionMetrics={proportionRigReceipt?.metrics ?? null}");
-    expect(poser).toContain("눈 랜드마크 기반 모델 추정");
-    expect(poser).toContain("모델 경계 기반 추정");
+    expect(poser).toContain('text("eyeLandmarkEstimate")');
+    expect(poser).toContain('text("modelBoundsEstimate")');
     expect(poser).toContain("avatarForgeFaceCaptureIsReady");
     expect(poser).toContain("captureVisualAuthorityRef.current = Object.freeze({");
     expect(poser).toContain("const shareFullState = shareVisualAuthority.fullState;");
@@ -180,7 +180,7 @@ describe("Avatar Forge v4 product integration boundary", () => {
     const apply = section(poser, "function applyProportionRigState(", "function clearCurrentVrm(");
     expect(restore).toContain("const requiresProportionRuntime = studioVrmProportionsRequireRuntime(");
     expect(restore).toContain("&& (hadProportionRuntime || requiresProportionRuntime)");
-    expect(restore).toContain("저장된 관절 비율을 안전하게 재생할 수 없어 복원을 중단했어요.");
+    expect(restore).toContain('poserNotice("savedProportionsUnsupported")');
     expect(restore).toContain('if (proportionOutcome === "recovered" && rollbackTransaction)');
     expect(restore).toContain("const reapplied = rollbackTransaction.reapply();");
     expect(restore).toContain('setProportionRigStatus("reload-required");');

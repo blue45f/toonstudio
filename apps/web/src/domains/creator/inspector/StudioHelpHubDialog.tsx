@@ -11,6 +11,7 @@ import { HelpHubPipelineQuickGuide } from "../manual/ManualPipelineCompassSectio
 import { HelpStarterVisualBanner, StudioWorkspaceMiniMapCard } from "../manual/HelpDialogVisualCards";
 import { resolveContextualManualHref } from "../manual/manual-pipeline-compass";
 import { requestStudioCommandSearch } from "../studio-help-center-channel";
+import { studioCommandDescription, studioSearchCopy } from "../planning/studio-command-search-copy";
 import { STUDIO_HELP_ARTICLES, STUDIO_HELP_CATEGORY_LABELS, STUDIO_HELP_GUIDES, STUDIO_HELP_UPDATES, findStudioHelpArticle, recommendStudioHelpArticles, searchStudioHelpArticles, studioHelpText, type StudioHelpArticle, type StudioHelpLocale } from "./help-knowledge";
 import { studioSearchTextMatches } from "../workspace/search-text";
 import { STUDIO_Z_CLASS } from "../workspace/z-index";
@@ -337,6 +338,7 @@ export function StudioHelpHubDialog({
 
   const selectedArticle = useMemo(() => findStudioHelpArticle(selectedArticleId), [selectedArticleId]);
   const currentTool = useMemo(() => (toolCommandId ? buildStudioToolHelp(toolCommandId) : null), [toolCommandId]);
+  const currentAliases = (currentTool?.aliases ?? []).filter(({ term }) => locale === "ko" || !/[가-힣]/u.test(term)).slice(0, 4);
   const recommended = useMemo(() => recommendStudioHelpArticles({ toolCommandId, online, limit: 4 }), [online, toolCommandId]);
   const articleResults = useMemo(() => searchStudioHelpArticles(query, locale).slice(0, 12), [locale, query]);
   const shortcuts = useSyncExternalStore(subscribeStudioShortcuts, getStudioShortcuts, getStudioShortcuts);
@@ -543,20 +545,18 @@ export function StudioHelpHubDialog({
           <SectionTitle>{copy.currentTool}</SectionTitle>
           <div className="rounded-2xl border border-accent/30 bg-gradient-to-br from-accent-soft/40 via-card to-card p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-base font-bold text-fg">{currentTool.label}</span>
-              {currentTool.labelEn ? <span className="text-xs text-fg-3">{currentTool.labelEn}</span> : null}
+              <span className="text-base font-bold text-fg">{bi(currentTool.label, currentTool.labelEn ?? currentTool.label)}</span>
+              {locale === "ko" && currentTool.labelEn ? <span className="text-xs text-fg-3">{currentTool.labelEn}</span> : null}
               {currentTool.shortcut ? (
-                <kbd className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2">
-                  {currentTool.shortcut}
-                </kbd>
+                <kbd className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2">{studioSearchCopy(bi, currentTool.shortcut)}</kbd>
               ) : null}
             </div>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              {currentTool.description ?? (bi("이 도구와 관련된 도움말을 추천해요.", "Recommended guidance for this tool."))}
+              {studioCommandDescription(bi, currentTool) ?? (bi("이 도구와 관련된 도움말을 추천해요.", "Recommended guidance for this tool."))}
             </p>
-            {currentTool.aliases.length > 0 ? (
+            {currentAliases.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1">
-                {currentTool.aliases.slice(0, 4).map((alias) => (
+                {currentAliases.map((alias) => (
                   <span key={`${alias.vendor}:${alias.term}`} className="rounded-full border border-line bg-panel/80 px-2 py-0.5 text-xs text-fg-3">
                     {alias.term}
                   </span>

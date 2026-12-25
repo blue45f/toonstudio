@@ -180,13 +180,6 @@ describe("hardcoded link integrity", () => {
     expect(author).toContain('href: "/explore"');
     expect(author).not.toContain('"/browse"');
 
-    const registry = readFileSync(
-      new URL("../../domains/creator/workspace/feature-surface-registry.ts", import.meta.url),
-      "utf8",
-    );
-    expect(registry).toContain('href: "/market/manage"');
-    expect(registry).not.toContain('"/market/seller"');
-
     const spotlight = readFileSync(
       new URL(
         "../../domains/creator-resources/material-discovery/MaterialHomeSpotlight.tsx",

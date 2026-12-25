@@ -140,7 +140,11 @@ describe("detached Skia document export", () => {
     else expect(paperPass).toHaveBeenCalledWith("destination-over", "#aabbcc", [0, 0, 720, 300]);
   });
 
-  it("크림 패널 위 지우개 출력 시 페이지 배경 전에 패널 색지 바탕을 destination-over로 합성한다", async () => {
+  it.each([
+    [false, [["#FAF8F3", [48, 32, 800, 440]], ["#ffffff", [0, 0, 1440, 600]]]],
+    // 투명하게 내보내면 페이지의 배경만 빠진다. 컷의 종이는 캔버스처럼 지운 자리에 남는다.
+    [true, [["#FAF8F3", [48, 32, 800, 440]]]],
+  ] as const)("크림 패널 위 지우개 출력 시 페이지 배경 전에 패널 색지 바탕을 destination-over로 합성한다 (투명 %s)", async (transparent, papers) => {
     const deps = dependencies();
     const calls: Array<{ op: string; fill: string; rect: number[] }> = [];
     const context = {
@@ -180,15 +184,12 @@ describe("detached Skia document export", () => {
           },
         ],
       }),
-      transparent: false,
+      transparent,
       exportScale: 2,
     }, deps.value);
 
     expect(result.status).toBe("captured");
-    expect(calls).toEqual([
-      { op: "destination-over", fill: "#FAF8F3", rect: [48, 32, 800, 440] },
-      { op: "destination-over", fill: "#ffffff", rect: [0, 0, 1440, 600] },
-    ]);
+    expect(calls).toEqual(papers.map(([fill, rect]) => ({ op: "destination-over", fill, rect })));
   });
 
   it("keeps transparent exports free of the authored page background", async () => {
@@ -243,6 +244,31 @@ describe("detached Skia document export", () => {
     expect(items.at(-1)?.folder?.items.map(({ id }) => id)).toEqual(["folded-frame"]);
     expect(items.some(({ id }) => id === "__toonspectrum_skia_export_background__")).toBe(paper === "first");
     expect(paperPass.mock.calls.length > 0).toBe(paper === "last");
+  });
+
+  it.each([
+    { name: "보통 그림", blendMode: undefined, folder: null, paper: "first" },
+    { name: "섞이는 그림", blendMode: "multiply", folder: null, paper: "last" },
+    { name: "보통 폴더 안의 섞이는 그림", blendMode: "multiply", folder: {}, paper: "first" },
+  ])("$name: 종이와 섞일 수 있을 때만 화면처럼 종이를 나중에 깐다", async ({ blendMode, folder, paper }) => {
+    const deps = dependencies();
+    const paperPass = vi.fn();
+    const context = { save: vi.fn(), restore: vi.fn(), globalCompositeOperation: "source-over", fillStyle: "",
+      fillRect(...rect: number[]) { paperPass(this.globalCompositeOperation, this.fillStyle, rect); } };
+    Object.defineProperty(deps.output, "getContext", { value: () => context });
+    const image = { id: "shade", type: "image", src: "data:image/png;base64,AA==", x: 0, y: 0, width: 40, height: 40, rotation: 0, blendMode, groupId: folder ? "sheet" : undefined } as El;
+    const result = await captureStudioSkiaDocumentForExport({
+      page: page({
+        bg: "#f2e6c8", elements: [frame("panel", 120), image],
+        groups: folder ? [{ id: "sheet", name: "폴더", compositePath: [{ id: "folder", ...folder }] }] : [],
+      }),
+      exportScale: 1, transparent: false,
+    }, deps.value);
+    expect(result).toMatchObject({ status: "captured", ownedDocumentIds: ["panel", "shade"] });
+    const isFirst = deps.harness.presented?.items.some(({ id }) => id === "__toonspectrum_skia_export_background__");
+    expect(isFirst).toBe(paper === "first");
+    // 지운 것이 없으면 컷의 색지는 화면에도 따로 깔리지 않는다. 반투명한 컷이 두 번 칠해지면 안 된다.
+    expect(paperPass.mock.calls).toEqual(paper === "last" ? [["destination-over", "#f2e6c8", [0, 0, 720, 300]]] : []);
   });
 
   it("아래에 클리핑한 폴더가 있는 페이지는 맡지 않고, 그 폴더를 숨기면 맡는다", async () => {

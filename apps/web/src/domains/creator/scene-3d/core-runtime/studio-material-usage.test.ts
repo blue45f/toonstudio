@@ -68,6 +68,16 @@ describe("studio-material-usage", () => {
       expect(materialUsageStats(ledger).get("brush:gpen")?.useCount).toBe(2);
     });
 
+    it("이어서 넣었어도 시간을 두고 넣은 만큼 센다", () => {
+      let ledger = createMaterialUsageLedger();
+      for (const at of [1_000, 3_000, 6_000]) ledger = recordMaterialUse(ledger, "tone:dot", "tone", at);
+      ledger = recordMaterialUse(ledger, "brush:gpen", "brush", 9_000);
+      // 저장했다가 다시 읽어도 같은 횟수다.
+      const reloaded = parseMaterialUsageLedger(serializeMaterialUsageLedger(ledger));
+      expect(frequentMaterials(reloaded, 10).map(({ materialId, useCount }) => [materialId, useCount]))
+        .toEqual([["tone:dot", 3], ["brush:gpen", 1]]);
+    });
+
     it("filters recents by kind and drops ids that no longer exist", () => {
       let ledger = createMaterialUsageLedger();
       ledger = recordMaterialUse(ledger, "brush:gpen", "brush", 1_000);

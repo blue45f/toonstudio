@@ -11,6 +11,7 @@ import { comipoSeedsToEls } from "../project/page-quick-comic-seeds";
 import { loadStudioComipoAssembly } from "../studio-page-lazy-ui";
 import { fitStudioRectToWidth, regenerateStudioTemplateFrames, studioTemplateHeightForWidth } from "../project/template-gutter-layout";
 
+import { getLang } from "@/shared/lib/i18n";
 import type { BgPreset, FrameSpec, TemplateSpec } from "../assets/studio-page-templates";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { StudioMenu } from "../workspace/editor-tool-model";
@@ -181,7 +182,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
   async function applyPanelLayout(layout: PanelLayoutPreset) {
     if (comipoActionBusyRef.current) return;
     const panelLayoutRequest = studioApplyPanelLayoutRequest({
-      layoutName: layout.label,
+      layoutName: getLang().startsWith("ko") ? layout.label : layout.labelEn,
       elementCount: elements.length,
     });
     if (elements.length > 0 && !(await confirmStudioDestructiveAction(panelLayoutRequest))) return;
@@ -248,7 +249,6 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
       y: frame.y,
       width: frame.width,
       height: frame.height,
-      bg: frame.bg,
       bgColor: frame.bg,
       stroke: frame.strokeWidth > 0 && frame.stroke !== "transparent" ? frame.stroke : undefined,
       strokeWidth: frame.strokeWidth > 0 ? frame.strokeWidth : undefined,

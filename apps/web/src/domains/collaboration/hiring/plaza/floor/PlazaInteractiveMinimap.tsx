@@ -8,13 +8,14 @@ import { Map as MapIcon, X } from "lucide-react";
 import { memo, useState } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
-import { PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT, zoneOfRole } from "../plaza-guild-icons";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT, zoneOfRole } from "../plaza-guild-icons";
 import { PLAZA_ZONE_ROOM_ART } from "../plaza-room-art-catalog";
-import type { PlazaPerson, PlazaPost, PlazaZoneId } from "../plaza-types";
+import type { PlazaPerson, PlazaPost, PlazaVisualMode, PlazaZoneId } from "../plaza-types";
 
 export interface PlazaInteractiveMinimapProps {
   readonly portrait: boolean;
   readonly activeZone: PlazaZoneId | null;
+  readonly visualMode?: PlazaVisualMode;
   readonly people: readonly PlazaPerson[];
   readonly posts: readonly PlazaPost[];
   readonly onWalkToZone: (zone: PlazaZoneId) => void;
@@ -26,11 +27,13 @@ const FOCUS =
 export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
   portrait,
   activeZone,
+  visualMode = "studio",
   people,
   posts,
   onWalkToZone,
 }: PlazaInteractiveMinimapProps) {
   const { pc, zoneLabel } = usePlazaCopy();
+  const isBlueprint = visualMode === "blueprint";
   const [openDesktop, setOpenDesktop] = useState(false);
   const [openMobile, setOpenMobile] = useState(false);
   const open = portrait ? openMobile : openDesktop;
@@ -102,6 +105,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
               const label = zoneLabel(zoneId);
               const pigment = PLAZA_ZONE_PIGMENT[zoneId];
               const roomArt = PLAZA_ZONE_ROOM_ART[zoneId];
+              const ZoneIcon = PLAZA_GUILD_ICONS[zoneId];
               return (
                 <button
                   key={zoneId}
@@ -120,17 +124,31 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
                       : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    data-plaza-minimap-art={zoneId}
-                    className="relative block h-8 w-full overflow-hidden rounded border border-line bg-card bg-cover bg-center [forced-colors:hidden]"
-                    style={{ backgroundImage: `url('${roomArt.src}')` }}
-                  >
+                  {isBlueprint ? (
                     <span
-                      className="absolute inset-x-0 top-0 h-1"
-                      style={{ backgroundColor: pigment }}
-                    />
-                  </span>
+                      aria-hidden="true"
+                      data-plaza-minimap-blueprint={zoneId}
+                      className="relative flex h-8 w-full items-center justify-center overflow-hidden rounded border border-dashed border-line-strong bg-canvas text-fg-2"
+                    >
+                      <span
+                        className="absolute inset-x-0 top-0 h-1"
+                        style={{ backgroundColor: pigment }}
+                      />
+                      <ZoneIcon size={15} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      data-plaza-minimap-art={zoneId}
+                      className="relative block h-8 w-full overflow-hidden rounded border border-line bg-card bg-cover bg-center [forced-colors:hidden]"
+                      style={{ backgroundImage: `url('${roomArt.src}')` }}
+                    >
+                      <span
+                        className="absolute inset-x-0 top-0 h-1"
+                        style={{ backgroundColor: pigment }}
+                      />
+                    </span>
+                  )}
                   <span aria-hidden="true" className="flex items-center justify-between gap-1 px-0.5">
                     <span className="truncate text-[11px] font-semibold leading-tight text-fg">
                       {index + 1}. {label}

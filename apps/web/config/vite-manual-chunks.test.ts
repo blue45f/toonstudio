@@ -175,11 +175,26 @@ describe("공개 화면과 Studio의 검증 런타임 경계", () => {
 });
 
 describe("createStudioManualChunks", () => {
+  it("이미 같은 진입점에서 쓰는 셸 모듈만 묶는다", () => {
+    expect(manualChunk("/repo/apps/web/src/shared/components/scene/SceneAction.tsx")).toBe("app-navigation-shell");
+    expect(manualChunk("/repo/apps/web/src/shared/components/site-header-mobile-tabs.ts")).toBe("app-navigation-shell");
+    expect(manualChunk("/repo/packages/contracts/src/avatar.ts")).toBe("app-navigation-shell");
+    expect(manualChunk(creatorModule("production-workflow/studio-production-scope.ts"))).toBe("app-navigation-shell");
+    expect(manualChunk("/repo/apps/web/src/app/errors/LostArt.tsx")).toBe("app-route-recovery");
+    expect(manualChunk("/repo/apps/web/src/shared/rest-status-i18n-core.ts")).toBe("app-route-recovery");
+    expect(manualChunk(creatorModule("workspace/offscreen-raster-worker-client.ts"))).toBe("studio-offscreen-raster-worker-client");
+    expect(manualChunk(creatorModule("workspace/offscreen-raster-worker-protocol.ts"))).toBe("studio-offscreen-raster-worker-client");
+    expect(manualChunk(creatorModule("workspace/offscreen-raster.worker.ts"))).toBeUndefined();
+    expect(manualChunk("/repo/apps/web/src/shared/components/scene/SceneOther.tsx")).toBeUndefined();
+  });
+
   it("keeps dependency-free Studio contracts in the shared micro-contract chunk", () => {
     expect(manualChunk(creatorModule("studio-story-beats.ts")))
       .toBe("studio-core-micro-contracts");
     expect(manualChunk(creatorModule("studio-element-model.ts")))
       .toBe("studio-core-micro-contracts");
+    expect(manualChunk(creatorModule("brush/studio-brush-catalog-identity.ts"))).toBe("studio-core-micro-contracts");
+    expect(manualChunk(creatorModule("live/studio-crdt-draw-bridge.ts"))).toBeUndefined();
   });
 
   it("keeps the insert-drag snap geometry with the placement contracts it feeds", () => {

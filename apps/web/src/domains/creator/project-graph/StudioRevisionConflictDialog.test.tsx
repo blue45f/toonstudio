@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioRevisionConflictDialog } from "./StudioRevisionConflictDialog";
@@ -154,5 +154,40 @@ describe("StudioRevisionConflictDialog", () => {
     expect(screen.getByRole("button", { name: "처리하는 중…" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "충돌 사본만 저장" })).toHaveProperty("disabled", true);
     expect(screen.getByRole("button", { name: "상대 변경 유지하고 다시 불러오기" })).toHaveProperty("disabled", true);
+  });
+
+  it("부모가 다시 그려져도 초점이 그대로 있고 Esc는 지금 넘겨받은 함수를 부른다", async () => {
+    const firstClose = vi.fn();
+    const latestClose = vi.fn();
+    const conflict = conflictFixture();
+    const panel = (onClose: () => void) => (
+      <StudioRevisionConflictDialog
+        open
+        conflict={conflict}
+        busy={null}
+        onKeepMine={() => undefined}
+        onKeepTheirs={() => undefined}
+        onSaveCopyOnly={() => undefined}
+        onClose={() => onClose()}
+        locale="ko"
+      />
+    );
+    const { rerender } = render(panel(firstClose));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("alertdialog")));
+
+    const control = screen.getByRole("button", { name: "충돌 사본만 저장" });
+    control.focus();
+    expect(document.activeElement).toBe(control);
+
+    rerender(panel(latestClose));
+    // 여는 효과가 다시 돌았다면 이 프레임까지는 초점을 가져간다.
+    await act(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    }));
+    expect(document.activeElement).toBe(control);
+
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(latestClose).toHaveBeenCalledTimes(1);
+    expect(firstClose).not.toHaveBeenCalled();
   });
 });

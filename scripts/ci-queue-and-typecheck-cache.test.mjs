@@ -143,44 +143,17 @@ test("CI typecheck 잡은 fail-closed typecheck-shards 체크포인트 캐시를
   const installIndex = typecheck.indexOf("pnpm install --frozen-lockfile --prefer-offline");
   assert.ok(preflightIndex >= 0 && preflightIndex < installIndex, "캐시·대기열 정책 테스트는 의존성 설치 전에 실행해야 합니다");
 
-  const keyIndex = typecheck.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
-  const restoreIndex = typecheck.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");
-  const downloadIndex = typecheck.indexOf("id: download-typecheck-shards\n        if: steps.typecheck-shards-cache.outputs.cache-hit != 'true'");
-  const mergeIndex = typecheck.indexOf("node scripts/typecheck-shards.mjs --merge-runner-shards");
   const runIndex = typecheck.indexOf("pnpm run typecheck\n");
-  const saveIndex = typecheck.indexOf("name: Save typecheck-shards checkpoint cache on main");
-  assert.ok(keyIndex > installIndex, "캐시 키 계산은 의존성 설치 뒤에 위치해야 합니다");
-  assert.ok(restoreIndex > keyIndex && restoreIndex < runIndex, "체크포인트 복원은 타입 검사 실행 전에 수행해야 합니다");
-  assert.ok(downloadIndex > restoreIndex && mergeIndex > downloadIndex && mergeIndex < runIndex,
-    "캐시 미적중 시 샤드 보고서 다운로드·병합은 체크포인트 복원 뒤 타입 검사 전에 수행해야 합니다");
-  assert.ok(saveIndex > runIndex, "체크포인트 저장은 타입 검사 성공 뒤에 수행해야 합니다");
-  assert.match(typecheck, /path: node_modules\/\.cache\/typecheck-shards\/report\.json/u);
-  assert.match(
-    typecheck,
-    /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.typecheck-shards-cache\.outputs\.cache-hit != 'true'\n {8}uses: actions\/cache\/save@[0-9a-f]{40}(?: # v6)?/u,
-  );
-  assert.doesNotMatch(typecheck, /uses: actions\/cache@/u);
-  assert.match(typecheck, /pattern: "core-typecheck-shard-\*-\$\{\{ github\.run_id \}\}-\*"/u);
-  assert.match(typecheck, /merge-multiple: false/u);
-  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
-  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'$/mu);
+  const receiptIndex = typecheck.indexOf("node scripts/ci-shared-typecheck.mjs publish");
+  assert.ok(runIndex > installIndex && receiptIndex > runIndex);
+  assert.match(typecheck, /^ {6}TOONSTUDIO_TSGO_PINNED_STABLE: '1'$/mu);
+  assert.doesNotMatch(typecheck, /typecheck-shards-cache|--merge-runner-shards|RESUME_TYPECHECK|resume_available|uses: actions\/cache@/u);
 });
 
-test("main과 같은 저장소 PR의 타입 검사 시간 초과는 검증된 일부 샤드만 남기고 필수 검사를 실패시킨다", () => {
+test("정본 전체 native 타입 검사는 실패·시간 초과시 영수증을 발행하지 않는다", () => {
   const typecheck = jobBlock(workflows["ci.yml"], "typecheck");
-  assert.match(typecheck, /RESUME_TYPECHECK: >-\n\s*\$\{\{ \(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\)\n\s*\|\| \(github\.event_name == 'pull_request' && github\.event\.pull_request\.head\.repo\.full_name == github\.repository\) \}\}/u);
-  assert.match(typecheck, /if \[\[ "\$RESUME_TYPECHECK" == true \]\]; then/u);
-  assert.match(typecheck, /timeout --kill-after=15s 80m pnpm run typecheck/u);
-  assert.match(typecheck, /"\$result" == 124/u);
-  assert.ok(typecheck.includes('report.scope === "full"'));
-  assert.ok(typecheck.includes("!report.failure"));
-  assert.match(typecheck, /report\.complete === false/u);
-  assert.match(typecheck, /Number\.isInteger\(count\) && count > 0/u);
-  assert.match(typecheck, /echo "resume_available=true"[^\n]*\n[^\n]*\n\s*exit "\$result"/u);
-  assert.match(typecheck, /if: failure\(\) && steps\.application-typecheck\.outputs\.resume_available == 'true'\n {8}uses: actions\/cache\/save@[0-9a-f]{40}/u);
-  assert.match(typecheck, /restore-keys: \|\n\s*\$\{\{ steps\.typecheck-shards-key\.outputs\.key \}\}-partial-/u);
-  assert.match(typecheck, /key: \$\{\{ steps\.typecheck-shards-key\.outputs\.key \}\}-partial-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/u);
-  assert.doesNotMatch(typecheck, /continue-on-error:/u);
+  assert.match(typecheck, /set -euo pipefail\n {10}pnpm run typecheck\n {10}pnpm run typecheck:cloudflare-realtime/u);
+  assert.doesNotMatch(typecheck, /continue-on-error:|if: failure\(\)|if: always\(\)|\|\|\s*true/u);
 });
 
 test("Core production build는 사용하지 않는 웹 타입 체크포인트를 복원하지 않는다", () => {
@@ -190,15 +163,8 @@ test("Core production build는 사용하지 않는 웹 타입 체크포인트를
   assert.match(build, /pnpm --filter @webtoon-nest\/api build && test -s apps\/api\/dist\/apps\/api\/src\/main\.js && node --check apps\/api\/dist\/apps\/api\/src\/main\.js && pnpm run build:bundle && pnpm run check:studio-bundle && pnpm run check:product-tour-remotion-chunks && test -s dist\/\.vite\/manifest\.json/u);
 });
 
-test("웹 타입 검사 샤드·수동 하네스·보조 빌드의 체크포인트는 읽기 전용으로 복원한다", () => {
+test("수동 하네스·보조 빌드의 체크포인트는 읽기 전용으로 복원한다", () => {
   const ci = workflows["ci.yml"];
-  const webShard = jobBlock(ci, "typecheck-web-shard");
-  const webShardKeyIndex = webShard.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
-  const webShardRestoreIndex = webShard.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");
-  const webShardRunIndex = webShard.indexOf("name: Run web typecheck shard");
-  assert.ok(webShardKeyIndex >= 0 && webShardRestoreIndex > webShardKeyIndex && webShardRestoreIndex < webShardRunIndex);
-  assert.doesNotMatch(webShard, /uses: actions\/cache\/save@|uses: actions\/cache@/u);
-
   const staticJob = jobBlock(ci, "static");
   const harnessKeyIndex = staticJob.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
   const harnessRestoreIndex = staticJob.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");

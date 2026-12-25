@@ -7,14 +7,14 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
     id: "lettering-delivery",
     order: 3,
     tabLabel: bi("③ 식자·연출·납품", "3. Lettering & Delivery"),
-    title: bi("웹툰 식자 · 연출 · Rights BOM 납품 패키지", "Webtoon Lettering, Pacing & Rights BOM Delivery"),
+    title: bi("웹툰 식자 · 연출 · 연재처 규격 내보내기", "Webtoon Lettering, Pacing & Platform Export"),
     subtitle: bi(
-      "타원 말풍선 최적 줄나눔, 세로쓰기·루비, 상업 저작권 검증(Fail-Closed), 플랫폼 규격 분할 출고 비교",
-      "Comparing elliptical balloon typesetting, vertical ruby text, fail-closed Rights BOM & platform slice export",
+      "타원 말풍선 최적 줄나눔, 세로쓰기·루비, 소재 사용권 확인, 연재처 규격으로 나눠 저장하기 비교",
+      "Comparing elliptical balloon typesetting, vertical ruby text, asset license review & platform slice export",
     ),
     whenToUseGuide: bi(
-      "단행본 CMYK 인쇄 마스터링은 Photoshop·InDesign, 일본 잡지형 전통 식자 관행은 CSP EX가 익숙해요. ToonStudio는 한국어 어절 무결성 타원 말풍선 조판(Knuth-Plass DP)부터 4대 플랫폼(네이버·카카오·레진·글로벌) 안전 슬라이스 및 상업 저작권 차단(Rights BOM)까지 출고 직전 사고를 자동 차단해요.",
-      "Use Photoshop/InDesign for CMYK print mastering or CSP EX for traditional manga print habits. Use ToonStudio to automate Korean elliptical balloon typesetting (Knuth-Plass DP), 4-platform safe slicing & fail-closed commercial Rights BOM audits.",
+      "단행본 CMYK 인쇄 마스터링은 Photoshop·InDesign, 일본 잡지형 전통 식자 관행은 CSP EX가 익숙해요. ToonStudio는 한국어 어절을 지키는 타원 말풍선 조판(Knuth-Plass DP)을 하고, 네이버·카카오페이지·레진·WEBTOON 가운데 고른 한 곳의 규격으로 말풍선을 피해 나눠 저장해요. 원고에 놓은 그림의 사용권도 표로 모아 봐요.",
+      "Use Photoshop/InDesign for CMYK print mastering or CSP EX for traditional manga print habits. Use ToonStudio for Korean elliptical balloon typesetting (Knuth-Plass DP), saving slices that avoid balloons for one platform at a time, and a table of the licenses of the images you placed.",
     ),
     criteria: [
       {
@@ -105,28 +105,28 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
       },
       {
         id: "rights-bom-preflight",
-        title: bi("출고 전 Rights BOM 상업 저작권 자동 감사", "Fail-Closed Rights BOM Commercial Audit"),
+        title: bi("원고에 쓴 소재의 사용권 확인", "Asset License Review"),
         summary: bi(
-          "원고에 쓰인 폰트·브러시·3D 배경·오디오의 비상업(NC)·만료·출처 누락을 출고 전 차단",
-          "Blocking NC, expired, unknown, or missing-attribution fonts, brushes, 3D sets & audio before delivery",
+          "놓은 그림과 3D 소재의 출처·사용권을 모아 보고, 글꼴·브러시는 적어서 함께 확인",
+          "Collecting the source and license of placed images and 3D assets, with fonts and brushes listed by hand",
         ),
         toonStudioEvidence: {
           maturity: "current",
           summary: bi(
-            "6대 자산(폰트·브러시·3D·효과·오디오·참고) Fail-Closed Rights BOM 검증기 + 출처 고지 자동 생성 + 3D 임포트 영수증 연결 완료",
-            "Fail-closed Rights BOM validator across 6 asset categories with automatic attribution lists & 3D import receipts",
+            "페이지에 놓은 그림·3D 소재의 출처와 사용권을 표로 모으고 모르는 것은 «미확인»으로 알려 JSON·CSV로 저장. 직접 적은 소재에 비상업·만료·출처 누락이 있으면 납품 목록을 막음. 내보내기를 막지는 않음",
+            "Collects sources and licenses of placed images and 3D assets into a table with unknowns flagged, saved as JSON or CSV. The hand-written material list is held back for NC, expired or uncredited items. Export itself is not blocked",
           ),
           repoPaths: [
+            "apps/web/src/domains/creator/assets/asset-rights-projection.ts",
+            "apps/web/src/domains/creator/vrm/studio-asset-rights-projection.test.ts",
             "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
-            "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-and-bundler.test.ts",
-            "apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.tsx",
           ],
         },
         cells: {
           toonstudio: {
             status: "current",
-            label: bi("Fail-Closed 자동 차단", "Fail-closed auto gate"),
-            detail: bi("NC·만료·미확인 1건이라도 상업 납품 전 경고·차단", "Blocks commercial pack if any NC/expired/unknown asset exists"),
+            label: bi("사용권 표로 모아 보기", "License table"),
+            detail: bi("그림·3D는 원고에서 모으고 글꼴·브러시는 직접 적음. 내보내기를 막지는 않음", "Images and 3D are collected from the pages; fonts and brushes are listed by hand. Export is not blocked"),
           },
           csp: { status: "none", label: bi("수동 확인", "Manual check"), detail: bi("소재 라이선스 자동 출고 차단 기능 없음", "No automated license BOM audit on export") },
           procreate: { status: "none", label: bi("수동 확인", "Manual check"), detail: bi("브러시·폰트 저작권 추적 없음", "No asset license tracking") },
@@ -143,28 +143,28 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
       },
       {
         id: "platform-safe-slice",
-        title: bi("4대 웹툰 플랫폼 안전 슬라이스 납품 패키지", "4-Platform Safe Slice Delivery Pack"),
+        title: bi("연재처 규격으로 나눠 저장", "Slicing to a Platform Spec"),
         summary: bi(
-          "말풍선·대사를 자르지 않고 네이버(690px)·카카오(720px)·레진(800px)·글로벌 규격 ZIP 일괄 생성",
-          "Slicing episodes for Naver (690px), Kakao (720px), Lezhin (800px) & Global without cutting balloons",
+          "말풍선과 컷을 피해 자를 자리를 정하고 네이버(690px)·카카오페이지(720px)·레진(1,440px)·WEBTOON(800px) 가운데 한 곳씩 저장",
+          "Choosing cuts that avoid balloons and panels, then saving for Naver (690px), KakaoPage (720px), Lezhin (1,440px) or WEBTOON (800px) one at a time",
         ),
         toonStudioEvidence: {
           maturity: "current",
           summary: bi(
-            "네이버 690px·카카오 720px·레진 800px·글로벌 프리셋 + 말풍선 보호 안전 절단 플래너 + 표준 파일명(EP01_001.jpg) ZIP 번들러 구현 완료",
-            "Naver/Kakao/Lezhin/Global presets + balloon-safe cut planner + standardized ZIP bundler implemented and tested",
+            "연재처 규격 네 곳 + 말풍선·컷을 피하는 자를 자리 제안과 손질 + 그림 파일 여러 장 저장. 한 번에 한 곳씩이고, 공식 안내에서 확인한 규격은 WEBTOON뿐",
+            "Four platform presets, suggested cuts that avoid balloons and panels with manual adjustment, and one image file per slice. One platform at a time; only the WEBTOON spec is confirmed against an official guide",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/publishing/delivery-archive/platform-delivery-specs.ts",
-            "apps/web/src/domains/creator/publishing/delivery-archive/safe-slice-planner.ts",
-            "apps/web/src/domains/creator/publishing/delivery-archive/safe-slice-planner.test.ts",
+            "apps/web/src/domains/creator/export/studio-export-presets.ts",
+            "apps/web/src/domains/creator/export/studio-smart-slice-boundaries.ts",
+            "apps/web/src/domains/creator/export/studio-export-presets.test.ts",
           ],
         },
         cells: {
           toonstudio: {
             status: "current",
-            label: bi("4대 플랫폼 안전 절단 ZIP", "4-platform safe slice ZIP"),
-            detail: bi("말풍선 침범 회피 + 용량 상한 + Rights BOM 동봉", "Avoids balloon cuts + checks size caps + bundles Rights BOM"),
+            label: bi("연재처 네 곳, 한 곳씩 저장", "Four platforms, one at a time"),
+            detail: bi("말풍선·컷을 피해 자를 자리 제안, 용량 한도 알림", "Suggests cuts that avoid balloons and panels, and warns about size caps"),
           },
           csp: {
             status: "native-strength",

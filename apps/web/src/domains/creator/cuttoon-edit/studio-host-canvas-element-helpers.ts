@@ -19,7 +19,9 @@ import {
   resolveBubbleFontStyle,
   resolveBubbleLineHeight,
 } from "../lettering/studio-bubble-text-fit";
-import { relinkStudioSplitPanel } from "../canvas/panel-split-links";
+import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "../lettering/studio-bubble-glyph-ratio";
+import { hasStudioBubbleMarks, studioBubbleMarks } from "../lettering/studio-element-lines";
+import { followStudioTextEdit } from "../lettering/studio-text-edit-follow";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { CANVAS_W } from "../studio-assets";
@@ -27,6 +29,7 @@ import { elBounds } from "../workspace/element-geometry";
 import type { BubbleEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import { insertFrame } from "../timeline/frame-animation";
 import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
+import { unnamedFrameLabel } from "../comic/studio-frame-folder-name";
 import type { LayerGroup } from "../layer/layers";
 import type { StudioMacroCommand } from "../studio-macro-recorder";
 import type { StudioInsertedRow } from "./studio-host-content-insert-helpers";
@@ -129,87 +132,6 @@ export function computeStudioBubbleOutlinePointRemoval(
   return { kind: "unchanged" };
 }
 
-export function planStudioSplitFrameSelected(input: {
-  readonly frame: FrameEl;
-  readonly orientation: "horizontal" | "vertical";
-  readonly panelSplitRatio: number;
-  readonly panelGutter: number;
-  readonly elements: readonly El[];
-  readonly groups: readonly LayerGroup[];
-  readonly allocateId: () => string;
-}): {
-  readonly elements: El[];
-  readonly groups: LayerGroup[];
-  readonly selectedId: string;
-} {
-  const f = input.frame;
-  const ratio = input.panelSplitRatio / 100;
-  const gutter = input.panelGutter;
-  let f1: FrameEl;
-  let f2: FrameEl;
-
-  if (input.orientation === "horizontal") {
-    const availableH = f.height - gutter;
-    const h1 = Math.round(availableH * ratio);
-    const h2 = Math.round(availableH * (1 - ratio));
-    f1 = {
-      id: input.allocateId(),
-      type: "frame",
-      x: f.x,
-      y: f.y,
-      width: f.width,
-      height: h1,
-      bg: f.bg,
-      bundleSourceCredit: f.bundleSourceCredit,
-    };
-    f2 = {
-      id: input.allocateId(),
-      type: "frame",
-      x: f.x,
-      y: f.y + h1 + gutter,
-      width: f.width,
-      height: h2,
-      bg: f.bg,
-      bundleSourceCredit: f.bundleSourceCredit,
-    };
-  } else {
-    const availableW = f.width - gutter;
-    const w1 = Math.round(availableW * ratio);
-    const w2 = Math.round(availableW * (1 - ratio));
-    f1 = {
-      id: input.allocateId(),
-      type: "frame",
-      x: f.x,
-      y: f.y,
-      width: w1,
-      height: f.height,
-      bg: f.bg,
-      bundleSourceCredit: f.bundleSourceCredit,
-    };
-    f2 = {
-      id: input.allocateId(),
-      type: "frame",
-      x: f.x + w1 + gutter,
-      y: f.y,
-      width: w2,
-      height: f.height,
-      bg: f.bg,
-      bundleSourceCredit: f.bundleSourceCredit,
-    };
-  }
-
-  const nextElements = relinkStudioSplitPanel(input.elements.filter((e) => e.id !== f.id), f.id, f1, f2);
-  const splitLabel =
-    "name" in f && typeof f.name === "string" && f.name.trim() ? f.name : "컷";
-  const folder1 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
-  const folder2 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });
-  return {
-    elements: [...nextElements, f1, f2],
-    groups: [...input.groups, ...(folder1 ? [folder1] : []), ...(folder2 ? [folder2] : [])],
-    selectedId: f1.id,
-  };
-}
-
 export function planStudioDiagonalSplitFrames(input: {
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
@@ -255,12 +177,13 @@ export function planStudioDiagonalSplitFrames(input: {
     height: lowerH,
     points: [0, t1 - t2, w, 0, w, lowerH, 0, lowerH],
   };
-  const folderUpper = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: input.allocateId() });
-  const folderLower = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: input.allocateId() });
+  const folderUpper = createFrameFolderGroupForNewFrame({ frameLabel: unnamedFrameLabel(), groupId: input.allocateId() });
+  const folderLower = createFrameFolderGroupForNewFrame({ frameLabel: unnamedFrameLabel(), groupId: input.allocateId() });
   return {
     elements: [...input.elements, upper, lower],
     groups: [...input.groups, ...(folderUpper ? [folderUpper] : []), ...(folderLower ? [folderLower] : [])],
-    canvasH: Math.max(input.canvasHeight, top + h + margin),
+    // 끌어 놓은 컷은 자리가 소수다. 페이지 크기는 정수로만 정할 수 있으므로 올려 적는다.
+    canvasH: Math.ceil(Math.max(input.canvasHeight, top + h + margin)),
     inserted: { top, height: h },
   };
 }
@@ -388,22 +311,27 @@ export function measureStudioBubbleCommitHeight(
     theme: webtoonTheme,
   });
   const letterSpacing = bubbleLetterSpacing(webtoonTheme);
-  if (el.vertical) {
-    return fitBubbleBoxHeightToText({
+  const { boxWidth, boxHeight } = bubbleBoxBeforeRatio(el, fontSize);
+  const inBubble = (height: number) => Math.max(el.height, Math.ceil(bubbleHeightAfterRatio(el, fontSize, height)));
+  // 루비와 구간 서식은 고친 글의 제 글자로 옮긴 뒤의 줄로 잰다.
+  const marks = studioBubbleMarks(followStudioTextEdit(el, { ...el, text: finalValue }), fontSize);
+  if (el.vertical || hasStudioBubbleMarks(marks)) {
+    return inBubble(fitBubbleBoxHeightToText({
       text: finalValue,
-      boxWidth: el.width,
+      ...marks,
+      boxWidth,
       fontSize,
       fontFamily,
       fontStyle,
       lineHeight,
       letterSpacing,
-      vertical: true,
-      minHeight: el.height,
-    });
+      vertical: el.vertical,
+      minHeight: boxHeight,
+    }));
   }
   const measure = new KonvaRuntime.Text({
     text: finalValue || " ",
-    width: bubbleTextBoxWidth(el.width, fontSize),
+    width: bubbleTextBoxWidth(boxWidth, fontSize),
     fontSize,
     fontFamily,
     fontStyle,
@@ -411,10 +339,7 @@ export function measureStudioBubbleCommitHeight(
     lineHeight,
     letterSpacing,
   });
-  const height = Math.max(
-    el.height,
-    Math.ceil(measure.height()) + bubbleVerticalPaddingTotal(fontSize),
-  );
+  const height = inBubble(Math.ceil(measure.height()) + bubbleVerticalPaddingTotal(fontSize));
   measure.destroy();
   return height;
 }

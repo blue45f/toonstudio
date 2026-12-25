@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { Image, encodePng } from "image-js";
+import { GenerativeAiOffError, generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { createStudioLoraJobManager, isStudioLoraPollingJob, type StudioLoraTrainingInput } from "./studio-lora-job-manager";
 import { createStudioLoraJobRecord } from "./studio-lora-training";
 import { studioLoraAccountScope } from "./studio-lora-job-scope";
@@ -82,6 +83,8 @@ function firstJobId(instance: ReturnType<typeof manager>): string {
   if (!id) throw new Error("검증할 작업이 없어요.");
   return id;
 }
+
+afterEach(() => { setGenerativeAiOn(true); });
 
 describe("학습 작업 원장과 비동기 경계", () => {
   it("계정별로 복구하고 새 관리자에서 제출을 반복하지 않으며 키 원문을 저장하지 않는다", async () => {
@@ -336,4 +339,53 @@ describe("학습 작업 원장과 비동기 경계", () => {
     instance.dispose();
   });
 
+});
+
+describe("생성형 AI를 꺼 두었을 때의 학습", () => {
+  it("기록도 업로드도 하지 않고 접수하지 않으며, 다시 켜면 같은 입력으로 시작한다", async () => {
+    const storage = new MemoryStorage(); const fixture = provider(); const instance = manager(storage, fixture);
+    setGenerativeAiOn(false); expect(await instance.start(input)).toBe(false);
+    expect(fixture.calls).toHaveLength(0); expect(storage.writes).toHaveLength(0);
+    expect(instance.getSnapshot()).toMatchObject({ jobs: [], error: generativeAiOffMessage() });
+    setGenerativeAiOn(true); expect(await instance.start(input)).toBe(true); expect(fixture.submissions()).toHaveLength(1);
+  });
+
+  it("올리는 도중에 끄면 업로드를 멈추고 학습을 접수하지 않는다", async () => {
+    const storage = new MemoryStorage(); let uploadSignal: AbortSignal | null | undefined;
+    const fixture = provider(); const fetchImpl: StudioLoraFetch = async (url, init) => {
+      if (url !== "https://v3b.fal.media/upload/fixture") return fixture.fetchImpl(url, init);
+      uploadSignal = init?.signal;
+      return new Promise<Response>((_resolve, reject) => { init?.signal?.addEventListener("abort", () => { reject(init.signal?.reason); }); });
+    };
+    const instance = createStudioLoraJobManager({ scope: scope(), apiKey, storage, deps: { fetchImpl, now }, isCurrent: () => true, withSubmissionLock: async (_name, run) => run() });
+    const running = instance.start(input); await waitUntil(() => uploadSignal !== undefined);
+    setGenerativeAiOn(false); expect(await running).toBe(false);
+    expect(uploadSignal?.aborted).toBe(true); expect(fixture.submissions()).toHaveLength(0);
+    expect(instance.getSnapshot().jobs[0]).toMatchObject({ status: "failed", lastError: generativeAiOffMessage() });
+    setGenerativeAiOn(true); expect(await manager(storage, fixture).start(input)).toBe(true);
+  });
+
+  it("다 올린 뒤에 끄거나 보내는 길에서 막히면 «미확정»으로 남기지 않는다", async () => {
+    const storage = new MemoryStorage();
+    const fixture = provider({ upload: async () => { setGenerativeAiOn(false); return new Response(null, { status: 200 }); } });
+    const instance = manager(storage, fixture); expect(await instance.start(input)).toBe(false);
+    expect(fixture.submissions()).toHaveLength(0); expect(instance.getSnapshot().jobs[0]).toMatchObject({ status: "failed", lastError: generativeAiOffMessage() });
+    setGenerativeAiOn(true);
+    const blocked = manager(new MemoryStorage(), provider({ submit: async () => { setGenerativeAiOn(false); throw new GenerativeAiOffError(); } }));
+    expect(await blocked.start(input)).toBe(false);
+    expect(blocked.getSnapshot().jobs[0]).toMatchObject({ status: "failed", lifecycle: null, lastError: generativeAiOffMessage() });
+  });
+
+  it("보내기 시작한 접수는 꺼도 끝까지 가서 요청 ID를 남기고, 접수한 학습의 조회와 취소도 된다", async () => {
+    const storage = new MemoryStorage(); const answer = deferred<Response>(); let submitSignal: AbortSignal | null | undefined;
+    const fixture = provider({ submit: async (init) => { submitSignal = init?.signal; return answer.promise; } }); const instance = manager(storage, fixture);
+    const running = instance.start(input); await waitUntil(() => fixture.submissions().length === 1);
+    setGenerativeAiOn(false); expect(submitSignal?.aborted).toBe(false);
+    answer.resolve(json({ request_id: "req-1", status_url: `${requestUrl}/status`, response_url: requestUrl, cancel_url: `${requestUrl}/cancel` }));
+    expect(await running).toBe(true); const id = firstJobId(instance);
+    expect(instance.getSnapshot().jobs[0]?.providerRequestId).toBe("req-1");
+    await instance.refresh(id); await instance.cancel(id);
+    expect(fixture.calls.slice(-2)).toEqual([{ url: `${requestUrl}/status`, method: "GET" }, { url: `${requestUrl}/cancel`, method: "PUT" }]);
+    expect(instance.getSnapshot().jobs[0]?.lifecycle).toBe("cancel-requested");
+  });
 });

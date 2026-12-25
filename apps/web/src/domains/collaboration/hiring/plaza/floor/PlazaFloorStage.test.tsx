@@ -13,6 +13,9 @@ import { PlazaFloorEngine } from "./PlazaFloorEngine";
 import type { FloorSnapshot } from "./PlazaFloorEngine";
 import { PlazaFloorStage } from "./PlazaFloorStage";
 import type { PlazaFloorStageProps } from "./PlazaFloorStage";
+import { PlazaInteractiveMinimap } from "./PlazaInteractiveMinimap";
+import { PlazaPersonCard, PlazaZoneCard } from "./PlazaProximityCard";
+import { placeCard } from "./plaza-floor-card-place";
 import { usePlazaFloorEngine } from "./use-plaza-floor-engine";
 
 vi.mock("./use-plaza-floor-engine", () => ({ usePlazaFloorEngine: vi.fn() }));
@@ -201,5 +204,110 @@ describe("광장 바닥의 요청과 조작", () => {
     expect(walk).not.toHaveBeenCalled();
     fireEvent.click(toggle);
     expect(setMode).toHaveBeenCalledExactlyOnceWith("follow");
+  });
+
+  it("근접 카드 배치는 하단 미니맵·HUD 회피 영역과 무대 하단 경계를 넘지 않는다", () => {
+    const stage = { w: 800, h: 520 };
+    const card = { w: 252, h: 264 };
+    const minimapBox = { x: stage.w - 164 - 8, y: stage.h - 116 - 8, w: 164, h: 116 };
+    const hudBox = { x: 8, y: stage.h - 56 - 8, w: 210, h: 56 };
+    const placed = placeCard({
+      anchor: { x: 710, y: 430, r: 24 },
+      card,
+      stage,
+      me: null,
+      avoidBoxes: [minimapBox, hudBox],
+    });
+    expect(placed.x).toBeGreaterThanOrEqual(8);
+    expect(placed.y).toBeGreaterThanOrEqual(8);
+    expect(placed.x + card.w).toBeLessThanOrEqual(stage.w - 8);
+    expect(placed.y + card.h).toBeLessThanOrEqual(stage.h - 8);
+    const overlapsMinimap =
+      placed.x < minimapBox.x + minimapBox.w &&
+      minimapBox.x < placed.x + card.w &&
+      placed.y < minimapBox.y + minimapBox.h &&
+      minimapBox.y < placed.y + card.h;
+    expect(overlapsMinimap).toBe(false);
+  });
+
+  it("근접 카드는 닫기 단추·초상(studio)·모바일 콤팩트 띠·원고 도면 무사진 모드를 지원한다", () => {
+    const onClose = vi.fn();
+    const { container, rerender } = render(
+      <PlazaPersonCard
+        variant="float"
+        x={20}
+        y={20}
+        animate={false}
+        person={fakePerson()}
+        fit={undefined}
+        axes={[]}
+        gate={{ ok: true }}
+        confirmOpen={false}
+        primaryId={null}
+        visualMode="studio"
+        onTalk={vi.fn()}
+        onAssignIntent={vi.fn()}
+        onConfirm={() => Promise.resolve()}
+        onCancelConfirm={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+    expect(container.querySelector("[data-plaza-cast-portrait]")).not.toBeNull();
+    const closeBtn = screen.getByTestId("plaza-proximity-card-close");
+    expect(closeBtn.className).toContain("min-h-11");
+    expect(closeBtn.className).toContain("min-w-11");
+    fireEvent.click(closeBtn);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <PlazaZoneCard
+        variant="band"
+        x={0}
+        y={0}
+        animate={false}
+        zone="character-art"
+        peopleCount={2}
+        visualMode="studio"
+        onCompose={vi.fn()}
+        onPresence={vi.fn()}
+        onSeePeople={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+    expect(container.querySelector("[data-plaza-zone-band='compact']")).not.toBeNull();
+    expect(container.querySelector("img")?.getAttribute("width")).toBe("80");
+
+    rerender(
+      <PlazaZoneCard
+        variant="float"
+        x={20}
+        y={20}
+        animate={false}
+        zone="character-art"
+        peopleCount={2}
+        visualMode="blueprint"
+        onCompose={vi.fn()}
+        onPresence={vi.fn()}
+        onSeePeople={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("[data-plaza-zone-blueprint='character-art']")).not.toBeNull();
+
+    rerender(
+      <PlazaInteractiveMinimap
+        portrait={false}
+        activeZone="character-art"
+        visualMode="blueprint"
+        people={[]}
+        posts={[]}
+        onWalkToZone={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("[data-plaza-minimap-art='character-art']")).toBeNull();
+    expect(container.querySelector("[data-plaza-minimap-blueprint='character-art']")).not.toBeNull();
   });
 });

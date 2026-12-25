@@ -191,6 +191,7 @@ export interface StudioCanvasViewportHandlers {
   toggleSelectedElementsLocked: () => void;
   reorderSelectedElements: (direction: "front" | "back") => void;
   mergeSelectedBubbles: () => void;
+  mergeSelectedCuts: () => void;
   handleTutorialTry: (
     action: StudioTutorialTryAction,
     trigger: HTMLButtonElement,
@@ -258,7 +259,7 @@ export interface StudioCanvasViewportHandlers {
   beginVerticalGapDrag: (segment: SharedGutterSegment) => void;
   previewVerticalGapDrag: (segment: SharedGutterSegment, delta: number) => void;
   commitVerticalGapDrag: (segment: SharedGutterSegment, delta: number) => void;
-  setContextMenu: import("react").Dispatch<import("react").SetStateAction<{ visible: boolean; x: number; y: number; elId: string | null; }>>;
+  setContextMenu: import("react").Dispatch<import("react").SetStateAction<import("./studio-canvas-menu-state").StudioCanvasMenuState>>;
   setError: import("react").Dispatch<import("react").SetStateAction<string | null>>;
   setStudioRasterHandoffCandidate: import("react").Dispatch<import("react").SetStateAction<StudioRasterHandoffCandidate | null>>;
   setTool: import("react").Dispatch<import("react").SetStateAction<Tool>>;
@@ -316,6 +317,8 @@ export interface StudioCanvasViewportProps {
   strokeGuideRef: StudioReadonlyRef<StudioLineNodeLike | null>;
   brushOpacity: number;
   bubbleShapeArmed: boolean;
+  /** 말풍선 꼬리가 가리킬 곳이나 색 범위의 색을 캔버스에서 찍는 중. */
+  canvasPickArmed: boolean;
   bubbleShapeDraft: { elId: string; points: number[]; } | null;
   bubbleShapeHandles: NodeEditHandle[];
   canvasFlipH: boolean;
@@ -485,7 +488,7 @@ export interface StudioCanvasViewportProps {
   setAppSettingsOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setBg3dOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setCanvasOnlyMode: import("react").Dispatch<import("react").SetStateAction<boolean>>;
-  setContextMenu: import("react").Dispatch<import("react").SetStateAction<{ visible: boolean; x: number; y: number; elId: string | null; }>>;
+  setContextMenu: import("react").Dispatch<import("react").SetStateAction<import("./studio-canvas-menu-state").StudioCanvasMenuState>>;
   setCurrentPageId: (value: import("react").SetStateAction<string>) => boolean;
   setDialogueBatchOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setDialogueTranslateOpen: import("react").Dispatch<import("react").SetStateAction<StudioDialogueTranslateSurface>>;
@@ -634,6 +637,8 @@ export interface StudioCanvasViewportDocumentLayerProps {
   advancedFillPreview: StudioCanvasViewportProps["advancedFillPreview"];
   animTimeline: StudioCanvasViewportProps["animTimeline"];
   bubbleShapeArmed: StudioCanvasViewportProps["bubbleShapeArmed"];
+  canvasPickArmed: StudioCanvasViewportProps["canvasPickArmed"];
+  eyedropperActive: StudioCanvasViewportProps["eyedropperActive"];
   bubbleShapeDraft: StudioCanvasViewportProps["bubbleShapeDraft"];
   canvasInteractionBlocked: StudioCanvasViewportProps["canvasInteractionBlocked"];
   commentPinArmed: StudioCanvasViewportProps["commentPinArmed"];

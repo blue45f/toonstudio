@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioAiProvenancePanel } from "./StudioAiProvenancePanel";
 import {
@@ -84,5 +84,37 @@ describe("StudioAiProvenancePanel 작업 행", () => {
       expect(statusBadge?.textContent ?? "", "상태 이름").toMatch(/\S/u);
       expect(/[가-힣]/u.test(statusBadge?.textContent ?? ""), `상태 이름에 한글 ${statusBadge?.textContent}`).toBe(false);
     }
+  });
+
+  it("부모가 다시 그려져도 초점이 그대로 있고 Esc는 지금 넘겨받은 함수를 부른다", async () => {
+    const firstClose = vi.fn();
+    const latestClose = vi.fn();
+    const provenance = documentWithEveryStatus();
+    const panel = (onClose: () => void) => (
+      <StudioAiProvenancePanel
+        open
+        onClose={() => onClose()}
+        document={provenance}
+        onExportPublicSummary={() => undefined}
+        onClearHistory={() => undefined}
+      />
+    );
+    const { rerender } = render(panel(firstClose));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+
+    const control = screen.getByRole("searchbox");
+    control.focus();
+    expect(document.activeElement).toBe(control);
+
+    rerender(panel(latestClose));
+    // 여는 효과가 다시 돌았다면 이 프레임까지는 초점을 가져간다.
+    await act(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    }));
+    expect(document.activeElement).toBe(control);
+
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(latestClose).toHaveBeenCalledTimes(1);
+    expect(firstClose).not.toHaveBeenCalled();
   });
 });

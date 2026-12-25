@@ -153,6 +153,7 @@ describe("제작 입력 화면의 유료 실행과 원본 연결", () => {
   });
   it("부분 편집은 원본과 실제 마스크를 함께 넘기며 마스크가 없으면 실행하지 않는다", async () => {
     const { start } = mount("smart-edit", { initialReference: image });
+    expect(screen.getAllByRole("combobox").every(field => field.hasAttribute("data-select-native"))).toBe(true);
     expect(screen.getByTestId("mask-editor-source").getAttribute("data-source-id")).toBe(image.id);
     fireEvent.change(screen.getByLabelText("만들고 싶은 장면"), { target: { value: "선택한 부분을 파란색으로" } });
     approve(); fireEvent.click(button());

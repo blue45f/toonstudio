@@ -194,7 +194,8 @@ describe("1. 변형(Transform) 전수 감사", () => {
       elements: [{ id: "b1", type: "bubble", x: 100, y: 50, width: 200, height: 80, tail: "left", tailXRatio: 0.25 }],
     }, () => `m-${++seq}`, 800);
     expect(mirrored.elements[0]!).toMatchObject({ x: 500, tail: "right" });
-    expect(mirrored.elements[0]!.tailXRatio).toBeCloseTo(0.75, 5);
+    // 화자가 오른쪽이면 그릴 때 자리를 `1 - tailXRatio`로 읽는다. 둘 다 뒤집으면 꼬리가 제자리로 돌아온다.
+    expect(mirrored.elements[0]!.tailXRatio).toBeCloseTo(0.25, 5);
   });
 
   it("그룹 균일 리사이즈/회전이 프레임·잠금·비균일 배율에서 전부 안전하게 fail-closed 된다", () => {

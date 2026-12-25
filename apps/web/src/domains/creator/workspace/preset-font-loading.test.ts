@@ -94,6 +94,19 @@ describe("collectStudioPresetFontsInUse", () => {
     ).toEqual([]);
   });
 
+  it("브랜드 키트에서 고르는 확장 목록의 글꼴도 그 굵기로 모은다", () => {
+    const specs = collectStudioPresetFontsInUse([
+      { type: "text", font: "'Noto Serif KR', serif" },
+      { type: "bubble", font: "'Do Hyeon', sans-serif" },
+      { type: "text", font: "'Jua', sans-serif" },
+    ]);
+    expect(specs.map((spec) => spec.family)).toHaveLength(3);
+    const url = buildStudioPresetFontsCss2Url(specs);
+    expect(url).toMatch(/family=Jua&/u);
+    expect(url).toContain("family=Do+Hyeon:wght@400");
+    expect(url).toContain("family=Noto+Serif+KR:wght@");
+  });
+
   it("de-duplicates and keeps the table order so the URL stays stable", () => {
     const first = collectStudioPresetFontsInUse([
       { type: "text", font: "'Yeon Sung', cursive" },

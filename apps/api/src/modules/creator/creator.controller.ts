@@ -17,7 +17,8 @@ import {
   StreamableFile, UseGuards,
 } from "@nestjs/common";
 
-import { StudioBg3dBundleReaderGuard, StudioBg3dBundleOwnerReaderGuard } from "./studio-bg3d-bundle-reader.guard";
+import { StudioBg3dBundleReaderGuard, StudioBg3dBundleOwnerReaderGuard, parseStudioBg3dReaderCapabilities } from "./studio-bg3d-bundle-reader.guard";
+import { assertStudioAuthoringResponseReader } from "./studio-authoring-reader";
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 import { isAdminUser } from "../../server/app-config";
 
@@ -96,11 +97,14 @@ export class CreatorController {
     @Param(new ZodValidationPipe(CreatorWorkParamsDto)) params: CreatorWorkParamsDto,
     @Query(new ZodValidationPipe(CreatorWorkReadQueryDto)) query: CreatorWorkReadQueryDto,
     @Headers("x-user-id") userId?: string,
+    @Headers("x-studio-reader-capabilities") readerCapabilities?: string,
   ) {
-    return this.creatorService.getWork(
+    const work = await this.creatorService.getWork(
       params.id,
       query.publicPreview ? undefined : userId || undefined,
     );
+    if (work.isOwner) assertStudioAuthoringResponseReader(work.doc, parseStudioBg3dReaderCapabilities(readerCapabilities));
+    return work;
   }
 
   @Get("/creator/works/:id/media/cover/:digest")
@@ -209,10 +213,13 @@ export class CreatorController {
   @Header("Cache-Control", "no-store, max-age=0")
   async getWorkRevision(
     @Param() params: CreatorWorkRevisionParamsDto,
-    @Headers("x-user-id") userId?: string
+    @Headers("x-user-id") userId?: string,
+    @Headers("x-studio-reader-capabilities") readerCapabilities?: string,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.creatorService.getWorkRevision(uid, params.id, params.revision);
+    const revision = await this.creatorService.getWorkRevision(uid, params.id, params.revision);
+    assertStudioAuthoringResponseReader(revision.snapshot.doc, parseStudioBg3dReaderCapabilities(readerCapabilities));
+    return revision;
   }
 
   @Get("/creator/works/:id/revisions/:revision/comparison")
@@ -220,10 +227,13 @@ export class CreatorController {
   async getWorkRevisionComparison(
     @Param(new ZodValidationPipe(CreatorWorkRevisionParamsDto))
     params: CreatorWorkRevisionParamsDto,
-    @Headers("x-user-id") userId?: string
+    @Headers("x-user-id") userId?: string,
+    @Headers("x-studio-reader-capabilities") readerCapabilities?: string,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.creatorService.getWorkRevisionComparison(uid, params.id, params.revision);
+    const revision = await this.creatorService.getWorkRevisionComparison(uid, params.id, params.revision);
+    assertStudioAuthoringResponseReader(revision.snapshot.doc, parseStudioBg3dReaderCapabilities(readerCapabilities));
+    return revision;
   }
 
   @Post("/creator/works/:id/revisions/:revision/restore")
@@ -277,10 +287,13 @@ export class CreatorController {
   @Header("Cache-Control", "private, no-store, max-age=0")
   async getSharedWorkDocument(
     @Param(new ZodValidationPipe(CreatorTeamWorkParamsDto)) params: CreatorTeamWorkParamsDto,
-    @Headers("x-user-id") userId?: string
+    @Headers("x-user-id") userId?: string,
+    @Headers("x-studio-reader-capabilities") readerCapabilities?: string,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.creatorService.getSharedWorkDocument(uid, params.id);
+    const result = await this.creatorService.getSharedWorkDocument(uid, params.id);
+    assertStudioAuthoringResponseReader(result.document.doc, parseStudioBg3dReaderCapabilities(readerCapabilities));
+    return result;
   }
 
   @Get("/creator/works/:id/team/document/meta")

@@ -66,8 +66,8 @@ function DockFixture({ value }: { readonly value: StudioDocumentLayoutRuntime })
 afterEach(cleanup);
 
 describe("StudioDocumentWorkspaceDock", () => {
-  it("opens the webtoon quality projection without replacing the document route", async () => {
-    render(<DockFixture value={runtime("comic")} />);
+  it("opens the storyboard plan without replacing the document route", async () => {
+    render(<DockFixture value={runtime("storyboard")} />);
 
     const trigger = screen.getByRole("button", { name: /문서 도구|document tools/iu });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
@@ -75,7 +75,7 @@ describe("StudioDocumentWorkspaceDock", () => {
 
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect((await screen.findByLabelText("suite-projection")).textContent).toBe(
-      "project-1:production:documents",
+      "project-1:story:script",
     );
 
     fireEvent.keyDown(window, { key: "Escape" });
@@ -95,12 +95,12 @@ describe("StudioDocumentWorkspaceDock", () => {
     expect((await screen.findByLabelText("review-projection")).textContent).toBe("project-1");
   });
 
-  it("keeps direct drawing, image editing and unsaved drafts uncluttered", () => {
+  it("원고를 읽지 않는 예시만 있던 작업공간에는 문서 도구 단추를 두지 않는다", () => {
     const view = render(<DockFixture value={runtime("draw")} />);
-    expect(screen.queryByRole("button", { name: /문서 도구|document tools/iu })).toBeNull();
-
-    view.rerender(<DockFixture value={runtime("image")} />);
-    expect(screen.queryByRole("button", { name: /문서 도구|document tools/iu })).toBeNull();
+    for (const workspace of ["draw", "image", "comic", "design", "slides", "3d", "animation", "motion", "audio"] as const) {
+      view.rerender(<DockFixture value={runtime(workspace)} />);
+      expect(screen.queryByRole("button", { name: /문서 도구|document tools/iu }), workspace).toBeNull();
+    }
 
     view.rerender(<DockFixture value={runtime("storyboard", null)} />);
     expect(screen.queryByRole("button", { name: /문서 도구|document tools/iu })).toBeNull();
@@ -113,7 +113,7 @@ describe("StudioDocumentWorkspaceDock", () => {
       "project-1:story:script",
     );
 
-    view.rerender(<DockFixture value={runtime("3d")} />);
+    view.rerender(<DockFixture value={runtime("whiteboard")} />);
     await waitFor(() => expect(screen.queryByLabelText("suite-projection")).toBeNull());
     expect(screen.getByRole("button", { name: /문서 도구|document tools/iu }).getAttribute("aria-expanded"))
       .toBe("false");

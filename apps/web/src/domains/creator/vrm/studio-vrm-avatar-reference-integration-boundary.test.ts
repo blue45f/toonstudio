@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import inferenceSource from "./studio-vrm-avatar-reference-inference.ts?raw";
 import recommendationSource from "./studio-vrm-avatar-reference-recommendation.ts?raw";
+import textSource from "./studio-vrm-avatar-reference-i18n.ts?raw";
 import workerSource from "./studio-vrm-avatar-reference.worker.ts?raw";
 import panelSource from "./StudioVrmAvatarReferenceRecommendationsPanel.tsx?raw";
 
@@ -87,7 +88,8 @@ describe("Avatar Forge reference recommendation clean-room boundary", () => {
   it("keeps reference bytes ephemeral and requires explicit preview/apply callbacks", () => {
     expect(panelSource).toContain("onPreview");
     expect(panelSource).toContain("onApply");
-    expect(panelSource).toContain("추천은 자동 적용되지 않아요");
+    expect(panelSource).toContain('text("intro")');
+    expect(textSource).toContain("추천은 자동 적용되지 않아요");
     expect(panelSource).not.toMatch(/localStorage|indexedDB|showSaveFilePicker|FileSystem|fetch\(/u);
     expect(inferenceSource).not.toMatch(/localStorage|indexedDB|showSaveFilePicker|FileSystem/u);
     expect(workerSource).not.toMatch(/localStorage|indexedDB|showSaveFilePicker|FileSystem/u);

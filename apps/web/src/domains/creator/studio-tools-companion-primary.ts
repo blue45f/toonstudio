@@ -917,7 +917,7 @@ export type StudioCompanionPrimarySourceRuntimeInput = Omit<
 > & {
   getReviewProjectionInput?: () => StudioCompanionReviewProjectionSourceInput;
   isNavigatorCaptureBlocked?: () => boolean;
-  captureNavigatorCanvas?: (maximumLongestEdge: number) => HTMLCanvasElement | null;
+  captureNavigatorCanvas?: Parameters<typeof captureStudioCompanionNavigatorFrame>[0]["captureCanvas"];
 };
 
 type StudioCompanionReferenceCaptureState = {

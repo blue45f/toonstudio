@@ -31,6 +31,9 @@ import {
   type StudioLayerBlendModeOption,
 } from "../studio-blend-preview";
 
+import { studioBlendModeGroupName, studioBlendModeName, studioBlendModeTip } from "./studio-blend-mode-names";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioBlendModeListboxProps = {
@@ -73,6 +76,7 @@ export function StudioBlendModeListbox({
   onCommit,
   onPreview,
 }: StudioBlendModeListboxProps): ReactElement {
+  const bt = useBilingual("studio.blendMode");
   const listboxId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -103,7 +107,7 @@ export function StudioBlendModeListbox({
 
   const activeOption = orderedOptions.find((option) => option.id === activeId) ?? null;
   const valueOption = orderedOptions.find((option) => option.id === value) ?? null;
-  const valueLabel = valueOption?.label ?? value;
+  const valueLabel = valueOption ? studioBlendModeName(bt, value, valueOption.label) : value;
   const valueGroup = valueOption?.group ?? FALLBACK_MODE_META[value]?.group ?? "normal";
 
   // 언마운트(선택 변경·패널 전환) 시점에 미리보기가 남아 있으면 걷는다.
@@ -255,7 +259,7 @@ export function StudioBlendModeListbox({
         <ul
           id={listboxId}
           role="listbox"
-          aria-label="혼합 모드 목록"
+          aria-label={bt("혼합 모드 목록", "Blend modes")}
           aria-labelledby={labelId}
           onMouseLeave={() => onPreview(null)}
           className="overscroll-contain absolute right-0 z-20 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line bg-card p-1.5 shadow-lg [word-break:keep-all]"
@@ -263,13 +267,14 @@ export function StudioBlendModeListbox({
           {groupedSections.map((section) => (
             <li key={section.id} role="presentation" className="mb-1 last:mb-0">
               <div className="px-2 py-1 text-[11px] font-bold text-fg-3">
-                {section.label}
+                {studioBlendModeGroupName(bt, section)}
               </div>
-              <ul role="group" aria-label={section.label} className="space-y-0.5">
+              <ul role="group" aria-label={studioBlendModeGroupName(bt, section)} className="space-y-0.5">
                 {section.items.map((option) => {
                   const selected = option.id === value;
                   const active = option.id === activeId;
                   const tip = option.tip ?? FALLBACK_MODE_META[option.id]?.tip;
+                  const name = studioBlendModeName(bt, option.id, option.label);
                   return (
                     <li
                       key={option.id}
@@ -279,7 +284,7 @@ export function StudioBlendModeListbox({
                         else optionRefs.current.delete(option.id);
                       }}
                       role="option"
-                      aria-label={option.label}
+                      aria-label={name}
                       aria-selected={selected}
                       tabIndex={-1}
                       onMouseEnter={() => preview(option.id)}
@@ -298,10 +303,10 @@ export function StudioBlendModeListbox({
                       <span className="flex min-w-0 items-start gap-2">
                         <BlendModeOverlapIcon category={section.id} className="mt-0.5 w-5 h-3.5 shrink-0" />
                         <span className="min-w-0">
-                          <span className="block text-xs text-fg">{option.label}</span>
+                          <span className="block text-xs text-fg">{name}</span>
                           {tip ? (
                             <span className="block text-[11px] font-normal leading-snug text-fg-3">
-                              {tip}
+                              {studioBlendModeTip(bt, option.id, tip)}
                             </span>
                           ) : null}
                         </span>

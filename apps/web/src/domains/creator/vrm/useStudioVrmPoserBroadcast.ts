@@ -25,6 +25,7 @@ import {
   planStudioVrmBroadcastFramebuffer,
   type StudioVrmBroadcastBlocker,
 } from "./studio-vrm-broadcast-preview";
+import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import {
   applyStudioVrmPoseMaterial,
   captureStudioVrmPoseMaterial,
@@ -44,6 +45,7 @@ import {
   propDefById,
 } from "./studio-vrm-props";
 import { readStudioVrmAuthoredFingers } from "./studio-vrm-rendered-fingers";
+import { broadcastNotice } from "./studio-vrm-broadcast-i18n";
 import {
   amendStudioVrmFullStateHistory,
   appendStudioVrmFullStateHistory,
@@ -200,7 +202,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     setBroadcastCanvasDpr(STUDIO_VRM_BROADCAST_FRAMEBUFFER_MIN_DPR);
     if (!cameraRestored) {
       setBroadcastPreviewError(
-        "기존 3D 카메라 구도를 복원하지 못했어요. 편집기를 닫았다가 다시 열어 주세요.",
+        broadcastNotice("cameraNotRestored"),
       );
     }
 
@@ -238,7 +240,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const viewportApi = viewportApiRef.current;
     const cameraSnapshot = viewportApi?.readCamera() ?? null;
     if (!viewportApi || !cameraSnapshot) {
-      setBroadcastPreviewError("현재 카메라 구도를 확인한 뒤 방송 화면을 열 수 있어요.");
+      setBroadcastPreviewError(broadcastNotice("cameraNotReady"));
       return;
     }
     const framebufferPreflight = planStudioVrmBroadcastFramebuffer({
@@ -306,7 +308,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const host = broadcastViewportHostRef.current;
     if (!host || typeof ResizeObserver !== "function") {
       reportBroadcastPreviewRuntimeError(
-        "방송 뷰포트의 실제 크기를 안전하게 관찰할 수 없어요.",
+        broadcastNotice("sizeNotObserved"),
       );
       return;
     }
@@ -381,13 +383,19 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     if (!result || result.appliedBones.length === 0) return result;
 
     const poseId = `pose-material:${result.materialId}`;
+    // 소재에는 관절 회전만 있다. 다리를 바꾸면 사진 포즈처럼 지금 캐릭터의 몸으로 바닥에 놓는다.
+    const yOffset = movesStudioVrmLegs(result.appliedBones) ? studioVrmPoseHeightOnFloor(currentVrm, {
+      bones: result.bones, fingerEdits: result.fingerEdits, poseTranslations: before.poseTranslations,
+    }, { floorHeight: h.rigFloorHeight }) : before.yOffset;
     const after = serializeFullVrmState({
       ...before,
       poseId,
       bones: result.bones,
       fingerOverrides: result.fingerEdits,
+      yOffset,
     });
     commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });
+    h.setCustomYOffset(after.yOffset);
     return result;
   }
 

@@ -102,9 +102,11 @@ export function useStudioDraftCollaborationRuntime({
           createStudioDraftCollaborationProvisionRequest,
         },
         { provisionCreatorDraftCollaborationRoom },
+        { assertStudioSavePicturesFit },
       ] = await Promise.all([
         import("../../workspace/draft-collaboration"),
         import("../../workspace/creator-draft-collaboration-client"),
+        import("../../workspace/save-size-limit"),
       ]);
       if (controller.signal.aborted) return;
       const gate = consumeStudioDraftCollaborationProvisionAttempt(
@@ -127,6 +129,7 @@ export function useStudioDraftCollaborationRuntime({
       if (controller.signal.aborted) return;
       const snapshot = getProjectSnapshot();
       if (studioProjectHasLocalVrmCut(snapshot)) throw new Error("이 원고에는 기기에 보관한 VRM 컷이 있어요. 공유하려면 원본을 .toonproject.zip으로 백업한 뒤 고정 컷 레이어를 이미지로 변환하거나 제거하세요.");
+      assertStudioSavePicturesFit(snapshot);
       const snapshotJson = JSON.stringify(snapshot);
       const request = createStudioDraftCollaborationProvisionRequest({
         identity,

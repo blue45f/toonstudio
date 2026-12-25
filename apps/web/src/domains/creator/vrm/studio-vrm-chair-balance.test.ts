@@ -18,7 +18,7 @@ import { applyPoserVisualState, type PoseBoneMap } from "./studio-vrm-poser-util
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { convertWebtoonPresetToVrmPoseBones, fitWebtoonPoseToStudioVrm } from "./studio-vrm-webtoon-preset-adapter";
 
-const FALLS = /무게중심이 지지 범위|떠 있어요|닿은 곳이 없어요/u;
+const FALLS = new Set(["offSupport", "nearEdge", "footLifted", "airborne"]);
 const aim = (sideX: number, y: number, z: number) => ({ direction: { sideX, y, z } });
 const lean = (degrees: number, sideways = 0) => ({
   rotation: [MathUtils.degToRad(degrees), 0, MathUtils.degToRad(sideways)] as [number, number, number],
@@ -33,7 +33,7 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
   /** 자세를 바닥에 놓고, 자세를 받치지 못한다는 알림을 읽는다. 손이 몸에 묻힌다는 알림은 뺀다. */
   const falls = (bones: PoseBoneMap) => {
     applyPoserVisualState(vrm, { bones, yOffset: studioVrmPoseHeightOnFloor(vrm, { bones }) });
-    return measureStudioVrmPoseBalance(vrm).warnings.filter((text) => FALLS.test(text));
+    return measureStudioVrmPoseBalance(vrm).warnings.filter((warning) => FALLS.has(warning));
   };
 
   it("의자에 앉은 프리셋은 넘어진다고 하지 않는다", () => {
@@ -61,11 +61,11 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
 
   it("서거나 웅크려 넘어지는 자세에는 그대로 알린다", () => {
     // 뒤로 넘어짐, 한 발로 버틴 자세, 발보다 앞으로 쏠린 웅크림.
-    for (const id of ["xp_fall_back", "xp_kick", "xp_balance", "action-crouch"]) expect(falls(preset(id))[0], id).toContain("무게중심이 지지 범위");
+    for (const id of ["xp_fall_back", "xp_kick", "xp_balance", "action-crouch"]) expect(["offSupport", "nearEdge"], id).toContain(falls(preset(id))[0]);
     // 편 다리를 앞뒤로 비스듬히 뻗어 발이 몸에서 벗어난 자세.
     for (const z of [-0.6, 0.6]) {
       const leg = aim(0.06, -0.8, z);
-      expect(falls(preset("default", { leftUpperLeg: leg, leftLowerLeg: leg, rightUpperLeg: leg, rightLowerLeg: leg })), `발 ${z}`).toEqual([expect.stringContaining("벗어났어요")]);
+      expect(falls(preset("default", { leftUpperLeg: leg, leftLowerLeg: leg, rightUpperLeg: leg, rightLowerLeg: leg })), `발 ${z}`).toEqual(["offSupport"]);
     }
   });
 

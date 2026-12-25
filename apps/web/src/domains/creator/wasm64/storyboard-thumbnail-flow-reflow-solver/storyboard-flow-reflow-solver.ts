@@ -30,6 +30,8 @@ import {
 } from "./storyboard-dual-projection";
 import { computeStoryboardStateSha256Hex } from "./storyboard-sha256-and-canonical";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const DEFAULT_MAX_BREATHING_GUTTER_PX = 640;
 
 function makeUniqueCutId(preferred: string, existingIds: ReadonlySet<string>): string {
@@ -161,7 +163,7 @@ export function applyStoryboardReflowOperation(
       next,
       operation,
       [targetCut.cutId],
-      `컷 ${targetCut.cutId}를 #${sourceIndex + 1}에서 #${clampedTarget + 1}로 이동했어요.`,
+      resolveJosa`컷 ${targetCut.cutId}를 #${sourceIndex + 1}에서 #${clampedTarget + 1}(으)로 이동했어요.`,
       projectionOptions,
     );
   }
@@ -209,7 +211,7 @@ export function applyStoryboardReflowOperation(
       next,
       operation,
       movedIds,
-      `씬 ${operation.sceneId}(${movedCuts.length}컷)을 ${targetLabel}으로 일괄 이동했어요.`,
+      resolveJosa`씬 ${operation.sceneId}(${movedCuts.length}컷)을 ${targetLabel}(으)로 일괄 이동했어요.`,
       projectionOptions,
     );
   }

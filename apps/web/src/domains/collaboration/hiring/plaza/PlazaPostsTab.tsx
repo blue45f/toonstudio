@@ -33,7 +33,8 @@ export interface PlazaPostsTabProps {
   readonly onCurrentStepChange: (step: ProgressStep | null) => void;
 }
 
-const smallButton = "min-h-11 rounded-lg border border-line px-3 text-sm text-fg-2 hover:text-fg";
+const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const smallButton = `min-h-11 min-w-11 rounded-lg border border-line px-3 text-sm text-fg-2 hover:text-fg ${FOCUS_RING}`;
 
 function PostRow(props: {
   readonly post: PlazaPost;
@@ -65,7 +66,7 @@ function PostRow(props: {
       <button
         type="button"
         onClick={props.onOpen}
-        className="relative flex min-h-16 w-full items-start gap-2.5 overflow-hidden px-3 py-2.5 pl-3.5 text-left transition-colors duration-150 hover:bg-card motion-reduce:transition-none"
+        className="relative flex min-h-16 w-full items-start gap-2.5 overflow-hidden px-3 py-2.5 pl-3.5 text-left transition-colors duration-150 hover:bg-card motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
         <span aria-hidden="true" className="absolute inset-y-2 left-1 w-0.5 rounded-full" style={{ backgroundColor: pigment }} />
         <span
@@ -175,7 +176,7 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
                     setPostFilter(filter === "all" ? "mine" : "all");
                   }
                 }}
-                className={`min-h-11 min-w-11 rounded-md px-3 text-sm ${checked ? "bg-card font-medium text-fg" : "text-fg-2 hover:text-fg"}`}
+                className={`min-h-11 min-w-11 rounded-md px-3 text-sm ${FOCUS_RING} ${checked ? "bg-card font-medium text-fg" : "text-fg-2 hover:text-fg"}`}
               >
                 {pc(filter === "all" ? "posts.all" : "posts.mine")}
               </button>
@@ -248,7 +249,7 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
                       })}
                       <span className="truncate">{zoneLabel(zoneId)}</span>
                     </span>
-                    <span className="truncate text-[11px] text-fg-3">{pc(roomArt.craftSummaryKey)}</span>
+                    <span className="truncate text-xs text-fg-2">{pc(roomArt.craftSummaryKey)}</span>
                   </div>
                 </button>
               );
@@ -261,7 +262,7 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
           type="button"
           onClick={() => openComposer(null)}
           data-plaza-primary={open["data-plaza-primary"]}
-          className={`min-h-11 w-full rounded-lg px-4 text-sm font-medium transition-opacity duration-150 ${open.className}`}
+          className={`min-h-11 w-full rounded-lg px-4 text-sm font-medium transition-opacity duration-150 ${FOCUS_RING} ${open.className}`}
         >
           {pc("posts.open")}
         </button>

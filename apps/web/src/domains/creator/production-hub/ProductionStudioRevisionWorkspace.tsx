@@ -235,7 +235,7 @@ export function ProductionStudioRevisionWorkspace({
         <strong>{coverage.readyForIntegratedReview ? hubText("통합 검수 revision 준비 완료") : hubText("아직 통합 검수 기준이 완성되지 않았어요")}</strong>
         {!coverage.readyForIntegratedReview ? (
           <span>
-            {formatI18nTemplate(hubText("{v0}을 확인하세요."), { v0: coverage.missingRoles.map((role) => ROLE_LABELS[role]).join(" · ") || hubText("검수 대기 revision") })}
+            {formatI18nTemplate(hubText("{v0}을(를) 확인하세요."), { v0: coverage.missingRoles.map((role) => ROLE_LABELS[role]).join(" · ") || hubText("검수 대기 revision") })}
           </span>
         ) : null}
       </div>

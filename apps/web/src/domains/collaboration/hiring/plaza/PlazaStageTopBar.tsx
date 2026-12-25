@@ -1,16 +1,15 @@
 /**
  * 구인 광장 무대 상단 분위기·캐릭터 조절 바([data-plaza-stage-slot] 내부 최상단, 바닥 그림 바깥).
- * - 1번 구역 간판·미니맵·명소와 절대 겹치지 않으며, 보기 전환(캐릭터/원고 도면)·4대 아틀리에 배경·내 캐릭터 8종 원클릭 전환·3단 채광을 노출한다.
+ * - 1번 구역 간판·미니맵·명소와 절대 겹치지 않으며, 보기 전환(캐릭터/원고 도면)·6대 아틀리에 배경·내 캐릭터 8종 원클릭 전환·3단 채광을 노출한다.
  * - `h1~h3` 및 `data-plaza-primary`를 쓰지 않으며, 모든 문구는 `usePlazaCopy()`로 제공해 영어 모드 한글 0자를 보장한다.
  */
 
 import { ChevronDown, Compass, Layers, Moon, Sun, Sunset, X } from "lucide-react";
 import { memo, useEffect, useId, useRef, useState } from "react";
 
-import { PLAZA_AVATAR_ARCHETYPES, getArchetypeSpec } from "./avatar/plaza-avatar-catalog";
+import { PLAZA_AVATAR_ARCHETYPES, getArchetypeSpec, getStageThemeSpec } from "./avatar/plaza-avatar-catalog";
 import { PLAZA_CAST_IDLE_URL } from "./avatar/plaza-cast-sprites";
 import { usePlazaCopy } from "./plaza-copy";
-import { PLAZA_CURATED_STAGE_THEMES } from "./plaza-room-art-catalog";
 import type { PlazaAvatarArchetypeId, PlazaLightingId, PlazaStageThemeId, PlazaVisualMode } from "./plaza-types";
 
 export interface PlazaStageTopBarProps {
@@ -23,6 +22,20 @@ export interface PlazaStageTopBarProps {
   readonly onChangeLighting: (lightingId: PlazaLightingId) => void;
   readonly onChangeArchetype?: (archetypeId: PlazaAvatarArchetypeId) => void;
 }
+
+const STAGE_THEME_ORDER: readonly PlazaStageThemeId[] = [
+  "creator-plaza",
+  "hanok-atelier",
+  "sunset-rooftop",
+  "seoul-editorial",
+  "romance-conservatory",
+  "cyber-neon",
+];
+
+const ORDERED_STAGE_THEMES = STAGE_THEME_ORDER.map((id) => getStageThemeSpec(id));
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const LIGHTING_ITEMS = [
   { id: "daylight" as const, copyKey: "lighting.daylight" as const, Icon: Sun },
@@ -48,6 +61,7 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
   const isStudio = visualMode === "studio";
   const [charOpen, setCharOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverId = useId();
   const activeArchetype = getArchetypeSpec(archetypeId);
@@ -58,16 +72,36 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
 
   useEffect(() => {
     if (!charOpen) return undefined;
+    popoverRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus({ preventScroll: true });
     const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+      const target = event.target as Node | null;
+      if (target && !popoverRef.current?.contains(target) && !triggerRef.current?.contains(target)) {
         setCharOpen(false);
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.isComposing) {
         event.stopPropagation();
         setCharOpen(false);
         triggerRef.current?.focus({ preventScroll: true });
+        return;
+      }
+      if (event.key === "Tab" && popoverRef.current) {
+        const active = document.activeElement;
+        if (!active || !popoverRef.current.contains(active)) return;
+        const focusables = [...popoverRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey) {
+          if (active === first) {
+            event.preventDefault();
+            last.focus({ preventScroll: true });
+          }
+        } else if (active === last) {
+          event.preventDefault();
+          first.focus({ preventScroll: true });
+        }
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -118,9 +152,9 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
           <>
             <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
 
-            {/* 4대 아틀리에 배경 원클릭 전환 */}
+            {/* 6대 아틀리에 배경 원클릭 전환 */}
             <div role="group" aria-label={pc("theme.pick")} className="inline-flex shrink-0 items-center gap-1">
-              {PLAZA_CURATED_STAGE_THEMES.map((preset) => {
+              {ORDERED_STAGE_THEMES.map((preset) => {
                 const active = themeId === preset.id;
                 return (
                   <button
@@ -203,6 +237,7 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
       {/* 내 캐릭터 8종 원클릭 선택 팝오버(가로 스크롤 컨테이너 바깥에 배치해 잘림 방지) */}
       {isStudio && charOpen && onChangeArchetype ? (
         <div
+          ref={popoverRef}
           id={popoverId}
           role="dialog"
           aria-label={pc("avatar.pick")}

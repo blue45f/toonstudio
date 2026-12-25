@@ -112,7 +112,7 @@ describe("CanvasKit PathOps product entry boundary", () => {
 
   it("preloads the combine command body only on intent signals of the combine region", () => {
     const aside = moduleEdges("../StudioInspectorAsideBody.tsx");
-    const regionStart = aside.source.indexOf('aria-label="도형 결합"');
+    const regionStart = aside.source.indexOf('aria-label={bt("도형 결합"');
     const region = aside.source.slice(regionStart, aside.source.indexOf("<StudioPathBooleanPanel", regionStart));
 
     expect(aside.valueImports).toContain("./vector/studio-page-vector-ops-loader");

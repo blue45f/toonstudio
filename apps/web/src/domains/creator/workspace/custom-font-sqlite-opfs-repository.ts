@@ -171,6 +171,8 @@ export interface StudioCustomFontMaterializationReceipt {
 export interface StudioCustomFontRepository {
   readonly authority: "sqlite-opfs";
   page(request: StudioCustomFontPageRequest): Promise<StudioCustomFontPage>;
+  /** 이 이름의 글꼴 하나만 읽는다. 없으면 `null`이다. */
+  find(family: string, signal?: AbortSignal): Promise<StudioCustomFontWithContentHash | null>;
   materialize(
     request: StudioCustomFontMaterializationRequest,
   ): Promise<StudioCustomFontMaterializationReceipt>;
@@ -224,7 +226,7 @@ function repositoryError(error: unknown, operation: string): StudioCustomFontRep
   }
   // 패스스루 잔존 (설계 §4.3): 하위 SQLite/OPFS 원문(raw)을 message에 그대로 싣는 유일한 지점.
   return new StudioCustomFontRepositoryError("unavailable", "operationFailed", { operation },
-    { cause: error, message: `사용자 글꼴 SQLite/OPFS ${operation}를 완료하지 못했습니다: ${raw}` });
+    { cause: error, message: `사용자 글꼴 SQLite/OPFS ${operation} 작업을 완료하지 못했습니다: ${raw}` });
 }
 
 function codePointLength(value: string): number {
@@ -652,6 +654,15 @@ export function createStudioCustomFontSqliteOpfsRepository(
       return readPage(database, store, request);
     },
 
+    async find(family, signal) {
+      await mutationTail;
+      const { database, store } = await resources();
+      const name = family.toLowerCase();
+      const entry = (await readManifest(database)).entries.find((candidate) => candidate.family.toLowerCase() === name);
+      throwIfAborted(signal);
+      return entry ? hydratedFont(entry, await verifiedFontBytes(store, entry)) : null;
+    },
+
     async materialize(request) {
       await mutationTail;
       if (
@@ -672,19 +683,13 @@ export function createStudioCustomFontSqliteOpfsRepository(
       let totalEntries = 0;
       let totalBytes = 0;
       let hydratedBytes = 0;
+      const receipt = (truncated: boolean): StudioCustomFontMaterializationReceipt => (
+        { fonts, truncated, nextCursor: cursor, totalEntries, totalBytes, hydratedBytes }
+      );
       do {
         const remainingEntries = request.maxEntries - fonts.length;
         const remainingBytes = request.maxHydratedBytes - hydratedBytes;
-        if (remainingEntries < 1 || remainingBytes < 1) {
-          return {
-            fonts,
-            truncated: cursor !== null || fonts.length < totalEntries,
-            nextCursor: cursor,
-            totalEntries,
-            totalBytes,
-            hydratedBytes,
-          };
-        }
+        if (remainingEntries < 1 || remainingBytes < 1) return receipt(cursor !== null || fonts.length < totalEntries);
         let page: StudioCustomFontPage;
         try {
           page = await readPage(database, store, {
@@ -701,16 +706,7 @@ export function createStudioCustomFontSqliteOpfsRepository(
             error instanceof StudioCustomFontRepositoryError
             && error.code === "backpressure"
             && fonts.length > 0
-          ) {
-            return {
-              fonts,
-              truncated: true,
-              nextCursor: cursor,
-              totalEntries,
-              totalBytes,
-              hydratedBytes,
-            };
-          }
+          ) return receipt(true);
           throw error;
         }
         fonts.push(...page.fonts);
@@ -718,25 +714,9 @@ export function createStudioCustomFontSqliteOpfsRepository(
         totalEntries = page.totalEntries;
         totalBytes = page.totalBytes;
         cursor = page.nextCursor;
-        if (fonts.length >= request.maxEntries || hydratedBytes >= request.maxHydratedBytes) {
-          return {
-            fonts,
-            truncated: cursor !== null,
-            nextCursor: cursor,
-            totalEntries,
-            totalBytes,
-            hydratedBytes,
-          };
-        }
+        if (fonts.length >= request.maxEntries || hydratedBytes >= request.maxHydratedBytes) return receipt(cursor !== null);
       } while (cursor !== null);
-      return {
-        fonts,
-        truncated: false,
-        nextCursor: null,
-        totalEntries,
-        totalBytes,
-        hydratedBytes,
-      };
+      return receipt(false);
     },
 
     save(input) {

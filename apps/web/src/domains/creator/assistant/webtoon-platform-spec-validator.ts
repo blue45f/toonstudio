@@ -1,6 +1,4 @@
 /**
- * webtoon-platform-spec-validator.ts
- *
  * Webtoon Platform Upload Spec Validator & Vertical Strip Auto-Slicer.
  *
  * - Audits canvas width, height, slice counts, per-file weight, per-episode budget, and thumbnail
@@ -32,6 +30,8 @@
  * Numbers whose only support was "it was already in this file" are marked `unverified`; they were
  * NOT replaced with invented ones.
  */
+
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 /** 규격 수치의 출처 신뢰도. */
 export type SpecSourceConfidence =
@@ -844,7 +844,7 @@ export class WebtoonPlatformSpecValidator {
             "format",
             "fail",
             denied.provenance,
-            `${canvas.format.toUpperCase()}은(는) ${spec.name}에서 거부된다고 ${isLowConfidence ? "보고됐어요(교차 확인되지 않은 저신뢰 정보)" : "명시돼 있어요"}. ${studioSpecSourceTag(denied.provenance)}`,
+            resolveJosa`${canvas.format.toUpperCase()}은(는) ${spec.name}에서 거부된다고 ${isLowConfidence ? "보고됐어요(교차 확인되지 않은 저신뢰 정보)" : "명시돼 있어요"}. ${studioSpecSourceTag(denied.provenance)}`,
             isLowConfidence
               ? `${spec.allowedFormats.join(", ").toUpperCase()} 로 변환하는 편이 안전하지만, 업로드 전 플랫폼 공식 공지로 직접 확인하세요.`
               : `${spec.allowedFormats.join(", ").toUpperCase()} 포맷으로 변환하세요.`,
@@ -856,7 +856,7 @@ export class WebtoonPlatformSpecValidator {
             "format",
             "fail",
             spec.provenance.format,
-            `${canvas.format.toUpperCase()}은(는) ${spec.name} 지원 목록(${spec.allowedFormats.join(", ").toUpperCase()})에 없어요. ${studioSpecSourceTag(spec.provenance.format)}`,
+            resolveJosa`${canvas.format.toUpperCase()}은(는) ${spec.name} 지원 목록(${spec.allowedFormats.join(", ").toUpperCase()})에 없어요. ${studioSpecSourceTag(spec.provenance.format)}`,
             `${spec.allowedFormats.join(", ").toUpperCase()} 포맷으로 변환하세요.`,
           ),
         );

@@ -16,7 +16,7 @@ const SOURCES = {
     .join("\n"),
   mainMenu: readFileSync(new URL("../workspace/StudioMainMenu.tsx", import.meta.url), "utf8"),
   menubar: readFileSync(new URL("../StudioMenubarContent.tsx", import.meta.url), "utf8"),
-  vrm: readFileSync(new URL("../vrm/StudioVrmPoserTypes.ts", import.meta.url), "utf8"),
+  vrm: readFileSync(new URL("../vrm/studio-vrm-viewport-hint-i18n.ts", import.meta.url), "utf8"),
 } as const;
 
 function authoredPreview(source: string, id: string): string | null {

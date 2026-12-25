@@ -1,10 +1,12 @@
 import { normalizeStrokeStyle, type StrokeStyle } from "../brush/studio-stroke-shapes";
 
+import { studioBubbleStyleCopy } from "./studio-bubble-style-names";
 import { BUBBLE_STYLE_PRESETS, type BubbleStylePreset } from "./studio-bubble-style-presets";
 
 import type { BubbleVariant } from "../studio-assets";
 
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type BubbleStylePresetTarget = {
   fill: string;
@@ -34,7 +36,7 @@ export type BubbleStylePresetPatch = Pick<
 >;
 
 /** 프리셋이 가리키는 모양을 스와치에 반영 — 전부 같은 말하기 실루엣이면 다양성이 안 보인다. */
-function BubbleStyleSwatch({ preset }: { preset: BubbleStylePreset }) {
+function BubbleStyleSwatch({ preset, sample }: { preset: BubbleStylePreset; sample: string }) {
   const fill = preset.fill === "transparent" ? "oklch(0.95 0.01 85 / 0.15)" : preset.fill;
   const stroke = preset.stroke || "oklch(0.3 0.01 70 / 0.35)";
   const sw = Math.max(1.2, Math.min(2.8, preset.strokeWidth ?? 1.75));
@@ -107,7 +109,7 @@ function BubbleStyleSwatch({ preset }: { preset: BubbleStylePreset }) {
         fill={preset.textFill}
         fontFamily="system-ui, sans-serif"
       >
-        가
+        {sample}
       </text>
     </svg>
   );
@@ -120,14 +122,15 @@ export function StudioBubbleStylePresetPanel({
   selected: BubbleStylePresetTarget;
   onApplyPreset: (patch: BubbleStylePresetPatch) => void;
 }) {
+  const bt = useBilingual("studio.balloonStyles");
   return (
     <div
       className="mt-2.5 rounded-2xl border border-line/45 bg-gradient-to-b from-card/50 to-transparent p-2.5"
       data-studio-bubble-style-presets="true"
     >
-      <p className="mb-0.5 text-xs font-semibold tracking-tight text-fg-2">분위기 스와치</p>
+      <p className="mb-0.5 text-xs font-semibold tracking-tight text-fg-2">{bt("분위기 스와치", "Mood styles")}</p>
       <p className="mb-2 text-xs leading-snug text-fg-3">
-        색·선·모양·글꼴·그림자를 한 번에 바꿔요. 장면에 맞는 말투를 골라 보세요.
+        {bt("색·선·모양·글꼴·그림자를 한 번에 바꿔요. 장면에 맞는 말투를 골라 보세요.", "Changes color, line, shape, font, and shadow at once. Pick one that fits the scene.")}
       </p>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {BUBBLE_STYLE_PRESETS.map((preset) => {
@@ -142,6 +145,7 @@ export function StudioBubbleStylePresetPanel({
               : true) &&
             (preset.font ? selected.font === preset.font : true);
 
+          const { label, description } = studioBubbleStyleCopy(bt, preset);
           return (
             <button
               key={preset.id}
@@ -172,16 +176,16 @@ export function StudioBubbleStylePresetPanel({
                   ? "border-accent/50 bg-accent-soft/40 shadow-sm ring-1 ring-accent/25"
                   : "border-line/55 bg-card/90"
               )}
-              title={preset.description}
+              title={description}
             >
               <div className="flex items-center justify-center rounded-lg bg-canvas/45 py-1.5 ring-1 ring-line/35">
-                <BubbleStyleSwatch preset={preset} />
+                <BubbleStyleSwatch preset={preset} sample={bt("가", "A")} />
               </div>
               <span className="truncate text-xs font-semibold tracking-tight text-fg">
-                {preset.label}
+                {label}
               </span>
               <span className="line-clamp-2 text-xs leading-snug text-fg-3">
-                {preset.description}
+                {description}
               </span>
             </button>
           );

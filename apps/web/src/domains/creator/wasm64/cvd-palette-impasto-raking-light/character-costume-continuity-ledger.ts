@@ -10,6 +10,8 @@
  *   검증하고 시대·회차 역행(anachronism) 작화 실수에 대해 즉시 실행 가능한 한국어 수정 지시를 생성한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 /** 비대칭 캐릭터 핵심 표식 6종 */
 export type AsymmetricLandmarkKey =
   | "scarSide"
@@ -301,8 +303,7 @@ export function validateLedgerTimelineIntervals(
             firstStateId: r1.stateId,
             secondStateId: r2.stateId,
             messageKo:
-              `${sheet.nameKo}의 '${r1.itemKey}' 상태 구간 '${r1.labelKo}'(${formatEpisodeRangeKo(r1.fromEpisode, r1.toEpisode)})와 ` +
-              `'${r2.labelKo}'(${formatEpisodeRangeKo(r2.fromEpisode, r2.toEpisode)})가 서로 겹칩니다.`,
+              resolveJosa`${sheet.nameKo}의 '${r1.itemKey}' 상태 구간 '${r1.labelKo}'(${formatEpisodeRangeKo(r1.fromEpisode, r1.toEpisode)})과(와) '${r2.labelKo}'(${formatEpisodeRangeKo(r2.fromEpisode, r2.toEpisode)})이(가) 서로 겹칩니다.`,
           });
         }
       }
@@ -418,8 +419,7 @@ export function auditCharacterContinuityLedger(
           const firstItem = inverted[0];
 
           const fixNoteKo = isWholeCanvasFlip
-            ? `${episodeDisplayPrefix}(${poseKo}): ${sheet.nameKo}의 비대칭 표식 ${joinedLabels}이(가) 모두 반대 방향에 그려졌습니다. ` +
-              `구도 확인 중 캔버스 좌우 반전을 켜 둔 채 마감한 실수 가능성이 높으니, 캐릭터 레이어를 좌우 반전 복구하고 말풍선·효과선 방향을 재점검하세요.`
+            ? resolveJosa`${episodeDisplayPrefix}(${poseKo}): ${sheet.nameKo}의 비대칭 표식 ${joinedLabels}이(가) 모두 반대 방향에 그려졌습니다. 구도 확인 중 캔버스 좌우 반전을 켜 둔 채 마감한 실수 가능성이 높으니, 캐릭터 레이어를 좌우 반전 복구하고 말풍선·효과선 방향을 재점검하세요.`
             : `${episodeDisplayPrefix}(${poseKo}): ${sheet.nameKo}의 다른 비대칭 표식은 정상이나 ${joinedLabels}만 뒤집혔습니다. ` +
               `${firstItem ? `${ANATOMICAL_LABELS_KO[firstItem.anatomicalSide]} 설정이므로 ${poseKo} 컷에서는 ${SCREEN_LABELS_KO[firstItem.expectedScreenSide]}에 오도록` : "설정표 기준 위치로"} 해당 파츠만 바로잡으세요.`;
 
@@ -459,8 +459,7 @@ export function auditCharacterContinuityLedger(
             ],
             observedLandmarkCount: activeObservedCount,
             fixNoteKo:
-              `${episodeDisplayPrefix}: ${sheet.nameKo}의 '${eraItem.labelKo}'은(는) 유효 회차(${eraItem.validRangeKo}) 밖의 표식입니다. ` +
-              `${effectiveEpisode}화 시점 원고에서 해당 표식 레이어를 숨기세요.`,
+              resolveJosa`${episodeDisplayPrefix}: ${sheet.nameKo}의 '${eraItem.labelKo}'은(는) 유효 회차(${eraItem.validRangeKo}) 밖의 표식입니다. ${effectiveEpisode}화 시점 원고에서 해당 표식 레이어를 숨기세요.`,
           });
         }
       }
@@ -531,14 +530,14 @@ export function auditCharacterContinuityLedger(
           : "future-state-spoiling";
 
         const fixNoteKo = isPastRegression
-          ? `${episodeDisplayPrefix}: ${sheet.nameKo}의 '${matchedObservedRule.labelKo}'(유효 구간 ${obsRangeKo})이(가) 다시 등장했습니다. ` +
+          ? (resolveJosa`${episodeDisplayPrefix}: ${sheet.nameKo}의 '${matchedObservedRule.labelKo}'(유효 구간 ${obsRangeKo})이(가) 다시 등장했습니다. ` +
             (activeRule
               ? `${effectiveEpisode}화 시점에는 이미 '${activeRule.labelKo}'(${expectedRangeKo}) 상태여야 하니 구버전 소품·복장 레이어를 교체하세요.`
-              : `${effectiveEpisode}화 시점에는 해제된 상태이므로 제거하세요.`)
-          : `${episodeDisplayPrefix}: ${sheet.nameKo}의 '${matchedObservedRule.labelKo}'(유효 구간 ${obsRangeKo})이(가) 설정 시점보다 일찍 노출되었습니다. ` +
+              : `${effectiveEpisode}화 시점에는 해제된 상태이므로 제거하세요.`))
+          : (resolveJosa`${episodeDisplayPrefix}: ${sheet.nameKo}의 '${matchedObservedRule.labelKo}'(유효 구간 ${obsRangeKo})이(가) 설정 시점보다 일찍 노출되었습니다. ` +
             (activeRule
               ? `${effectiveEpisode}화 기준 상태인 '${activeRule.labelKo}'(${expectedRangeKo}) 에셋으로 되돌리세요.`
-              : `도입 회차(${matchedObservedRule.fromEpisode}화) 전이므로 해당 요소를 숨기세요.`);
+              : `도입 회차(${matchedObservedRule.fromEpisode}화) 전이므로 해당 요소를 숨기세요.`));
 
         timelineAnachronismFindings.push({
           episodeNumber: cut.episodeNumber,
@@ -585,7 +584,7 @@ export function auditCharacterContinuityLedger(
             expectedRuleLabelKo: rule.labelKo,
             expectedValidRangeKo: expectedRangeKo,
             fixNoteKo:
-              `${episodeDisplayPrefix}: ${sheet.nameKo}에게 ${effectiveEpisode}화 필수 설정인 '${rule.labelKo}'(${expectedRangeKo})이(가) 누락되었습니다. 작화 누락 여부를 확인하세요.`,
+              resolveJosa`${episodeDisplayPrefix}: ${sheet.nameKo}에게 ${effectiveEpisode}화 필수 설정인 '${rule.labelKo}'(${expectedRangeKo})이(가) 누락되었습니다. 작화 누락 여부를 확인하세요.`,
           });
         }
       }

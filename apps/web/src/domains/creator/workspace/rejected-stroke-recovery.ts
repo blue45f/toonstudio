@@ -24,6 +24,21 @@ import { isCompleteStudioDrawOp } from "../brush/studio-draw-completion";
 
 import type { DrawEl } from "../studio-element-model";
 
+/** 복구 기록에 저장하는 엔진 이름과 까닭의 영어 짝. 저장값은 그대로 두고 보여 줄 때만 바꾼다. */
+const ENGINES_EN: Readonly<Record<string, string>> = {
+  "WebGPU 라이브 잉크": "WebGPU live ink", "페이지 동기화": "Page sync", "포인터 세션 복구": "Pen input recovery", "선택한 렌더러 입력 준비": "The renderer you chose",
+};
+const REASONS_EN: Readonly<Record<string, string>> = { "준비 중 보관한 원본 입력이에요.": "kept while getting ready" };
+
+export function studioStrokeEngineLabel(provider: string): string {
+  return translateBilingualPair("studio.strokeRecovery", provider, ENGINES_EN[provider] ?? provider);
+}
+
+/** 렌더러가 한국어로만 적은 까닭은 다른 언어의 화면에 보이지 않는다. */
+export function studioStrokeRejectionReason(reason: string): string {
+  return translateBilingualPair("studio.strokeRecovery", reason, REASONS_EN[reason] ?? (/[가-힣]/u.test(reason) ? "no details" : reason));
+}
+
 /** 상태 레일의 한 번에 보이는 개수다. 복구 원본의 보관 개수를 제한하지 않는다. */
 export const STUDIO_REJECTED_STROKE_RECOVERY_LIMIT = 8;
 
@@ -171,7 +186,7 @@ function updateDurability(record: StudioRejectedStrokeRecord, error?: unknown): 
     ? Object.freeze({
         ...candidate,
         durability: error === undefined ? "saved" as const : "failed" as const,
-        storageError: error === undefined ? undefined : "복구할 원본을 기기에 저장하지 못했어요. 탭을 닫기 전에 획을 복구해 주세요.",
+        storageError: error === undefined ? undefined : translateBilingualPair("studio.strokeRecovery", "복구할 원본을 기기에 저장하지 못했어요. 탭을 닫기 전에 획을 복구해 주세요.", "Couldn't keep a copy on this device. Restore the stroke before you close the tab."),
       })
     : candidate));
   publish();
@@ -391,7 +406,7 @@ export function setStudioRejectedStrokeRestorer(
  */
 export function restoreStudioRejectedStroke(id: string): StudioRejectedStrokeRestoreOutcome {
   const record = records.find((candidate) => candidate.id === id);
-  if (!record) return { status: "refused", recordId: id, reason: "복구 기록이 이미 사라졌어요." };
+  if (!record) return { status: "refused", recordId: id, reason: translateBilingualPair("studio.strokeRecovery", "복구 기록이 이미 사라졌어요.", "That recovery record is already gone.") };
   if (!restorer) return { status: "unavailable", recordId: id };
   const outcome = restorer(record);
   if (outcome.status === "restored") {

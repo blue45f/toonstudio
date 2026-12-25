@@ -456,12 +456,13 @@ export function VirtualSpaceExperience({
   const incomingRequests = socialAndMedia.socialSnapshot.requests.filter((req) => req.direction === "incoming" && req.status === "offered");
   const peopleBadge = { nearby: personal ? 0 : snapshot.nearbyPeers.length, incoming: incomingRequests.length };
   const selfDock = { identity: fallbackIdentity, name: localName, activity: snapshot.self.activity, userStatus: snapshot.self.userStatus, avatarIndex: snapshot.self.avatarIndex, appearance: snapshot.self.appearance };
+  const togglePose = useCallback(() => { engineBridge.requestPose(localPoseRef.current === "stand" ? "rest" : "stand"); }, [engineBridge]);
   const moreItems = spaceMoreItems({ personal, desktop, panel: overlays.panel, proximityVideoOn: socialAndMedia.proximity.enabled, pose: localPose, zoomLevel: userZoom.available ? userZoom.level : null }, {
     openWorkChoices: !personal && workProject.resumeHref ? () => overlays.setDockPopover("work") : undefined,
     toggleProximityVideo: socialAndMedia.mediaAvailable ? () => { if (socialAndMedia.proximity.enabled) socialAndMedia.proximity.stop(); else overlays.setMediaConsentOpen(true); } : undefined,
     openPanel: overlays.setPanel, openSeats: () => openOfficeSeatsRef.current(), openSearch: () => overlays.setSearchOpen(true),
     capturePhoto: captureVirtualPhoto, unstuck: () => engineBridge.requestUnstuck(), openHelp: () => overlays.setHelpOpen(true),
-    exit: exitSpace, togglePose: () => engineBridge.requestPose(localPose === "stand" ? "rest" : "stand"), zoom: (a) => engineBridge.userZoom.apply(a),
+    exit: exitSpace, togglePose, zoom: (a) => engineBridge.userZoom.apply(a),
   });
 
   const userListUsers = useStudioVirtualPeerConnectionTracker({ selfId: selfListId, selfName: localName, self: snapshot.self, peers: snapshot.peers, liveAvailability: live.availability, connectivityMode: connectivity.mode, directReady: snapshot.direct });
@@ -512,7 +513,7 @@ export function VirtualSpaceExperience({
         </StudioVirtualSpacePanelGate>
       ),
     },
-    { id: "customization", visible: overlays.panel === "build", node: <StudioVirtualSpacePanelGate active={overlays.panel === "build"} preserveAfterOpen><StudioVirtualSpaceCustomizationPanel artStyle={artStyle} key={decorationScope} world={worldRuntime.worldManifest} nickname={nickname} character={characterCustomization} decorations={decorations} decorationSyncEnabled={preferences.decorationSyncEnabled} decorationSyncStatus={preferences.decorationSyncStatus} onRecoverDecorations={preferences.recoverDecorations} selfPoint={snapshot.self} sceneSnapshotBinding={sceneSnapshotBinding} fallbackHour={lighting.lightHour} tileEffects={tileEffects} onTileEffectsChange={changeTileEffects} placedFixtureRequests={placedFixtureRequests} onPlacedFixtureRequests={selectPlacedFixtureRequests} directPlacement={buildPlacement.panel} onNickname={onNicknameChange} onCharacter={preferences.selectCharacterCustomization} onDecorations={selectDecorations} onTriggerEmote={sendReaction} onSelectDistrict={(d) => preferences.selectEnvironmentPreference(studioDistrictEnvironment(d))} /></StudioVirtualSpacePanelGate> },
+    { id: "customization", visible: overlays.panel === "build", node: <StudioVirtualSpacePanelGate active={overlays.panel === "build"} preserveAfterOpen><StudioVirtualSpaceCustomizationPanel stageKind={stageKind} artStyle={artStyle} key={decorationScope} world={worldRuntime.worldManifest} nickname={nickname} character={characterCustomization} decorations={decorations} decorationSyncEnabled={preferences.decorationSyncEnabled} decorationSyncStatus={preferences.decorationSyncStatus} onRecoverDecorations={preferences.recoverDecorations} selfPoint={snapshot.self} sceneSnapshotBinding={sceneSnapshotBinding} fallbackHour={lighting.lightHour} tileEffects={tileEffects} onTileEffectsChange={changeTileEffects} placedFixtureRequests={placedFixtureRequests} onPlacedFixtureRequests={selectPlacedFixtureRequests} directPlacement={buildPlacement.panel} onNickname={onNicknameChange} onCharacter={preferences.selectCharacterCustomization} onDecorations={selectDecorations} onTriggerEmote={sendReaction} onSelectDistrict={(d) => preferences.selectEnvironmentPreference(studioDistrictEnvironment(d))} /></StudioVirtualSpacePanelGate> },
   ];
   const zoneSplashInput = useMemo<SpaceZoneSplashInput>(() => ({
     roomId: worldRuntime.zone?.roomId ?? null, labelKo: locationZone.labelKo, labelEn: locationZone.labelEn,
@@ -561,8 +562,7 @@ export function VirtualSpaceExperience({
       onHostAction={dispatchHostAction} onOpenInvite={() => { void reissueInvite(false); overlays.setInviteOpen(true); }} onOpenAvatarCustomize={() => overlays.setPanel("build")}
       peers={snapshot.peers.map((p) => ({ sessionId: p.participant.sessionId, displayName: p.participant.displayName }))} />
   );
-  const calmMoreItems = spaceCalmMoreItems({ base: moreItems, toolsExpanded, mapOpen: overlays.mapOpen, desktop, media: dockMedia, onToggleTools: () => { overlays.setDockPopover(null); setToolsExpanded((c) => !c); },
-    onCharacter: () => overlays.setPanel("build"), onToggleMap: overlays.toggleMap, onExit: exitSpace });
+  const calmMoreItems = spaceCalmMoreItems({ base: moreItems, toolsExpanded, desktop, media: dockMedia, onToggleTools: () => { overlays.setDockPopover(null); setToolsExpanded((c) => !c); }, onExit: exitSpace });
   return (
     <div data-space-hud={toolsExpanded ? "full" : "calm"}
       data-testid="virtual-space-stage-root"

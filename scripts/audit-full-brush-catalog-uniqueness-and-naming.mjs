@@ -26,6 +26,12 @@ function ensureTsImportHooks() {
   tsHooksRegistered = true;
   registerHooks({
     resolve(specifier, context, nextResolve) {
+      // 앱의 @/ 별칭은 Vite와 tsconfig만 안다. Node로 직접 실행할 때도 같은 파일을 찾게 한다.
+      if (specifier.startsWith("@/")) {
+        const base = path.join(REPO_ROOT, "apps/web/src", specifier.slice(2));
+        const found = [`${base}.ts`, path.join(base, "index.ts"), base].find((file) => fs.existsSync(file));
+        if (found) return { url: pathToFileURL(found).href, shortCircuit: true };
+      }
       if (
         (specifier.startsWith("./") || specifier.startsWith("../")) &&
         !/\.(?:[cm]?js|tsx?|json)$/u.test(specifier) &&

@@ -14,9 +14,18 @@ import {
 import * as THREE from "three";
 
 import { studioVrmSceneLocalPointToWorld } from "./studio-vrm-ik-constraints";
+import { STUDIO_VRM_JOINT_HANDLE_DEFINITIONS } from "./studio-vrm-joint-handle-definitions";
+import { useStudioVrmJointHandleText, type StudioVrmJointHandleText } from "./studio-vrm-joint-i18n";
 import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import { isTouchContextMenu, useStudioVrmJointHandleContacts } from "./useStudioVrmJointHandleContacts";
 
+import type {
+  StudioVrmIkEffectorBone,
+  StudioVrmJointHandleBone,
+  StudioVrmJointHandleDefinition,
+  StudioVrmJointRotationProfile,
+  StudioVrmJointSide,
+} from "./studio-vrm-joint-handle-definitions";
 import type { StudioVrmJointLimitProximity } from "./studio-vrm-joint-limit-proximity";
 import type { BeginStudioVrmJointHandleContact } from "./useStudioVrmJointHandleContacts";
 
@@ -38,79 +47,14 @@ const ROTATION_EPSILON_DEGREES = 0.01;
 /** 단추를 감싼 상자는 누름을 받지 않는다. 받으면 겹친 단추가 비켜도 그 밑의 핸들을 누를 수 없다. */
 const PASS_THROUGH: CSSProperties = { pointerEvents: "none" };
 
-export type StudioVrmJointHandleBone =
-  | "hips"
-  | "spine"
-  | "chest"
-  | "upperChest"
-  | "neck"
-  | "head"
-  | "leftShoulder"
-  | "rightShoulder"
-  | "leftUpperArm"
-  | "rightUpperArm"
-  | "leftLowerArm"
-  | "rightLowerArm"
-  | "leftHand"
-  | "rightHand"
-  | "leftUpperLeg"
-  | "rightUpperLeg"
-  | "leftLowerLeg"
-  | "rightLowerLeg"
-  | "leftFoot"
-  | "rightFoot"
-  | "leftToes"
-  | "rightToes";
-
-export type StudioVrmIkEffectorBone =
-  | "leftHand"
-  | "rightHand"
-  | "leftFoot"
-  | "rightFoot";
-
+export { STUDIO_VRM_JOINT_HANDLE_DEFINITIONS };
+export type { StudioVrmIkEffectorBone, StudioVrmJointHandleBone, StudioVrmJointHandleDefinition, StudioVrmJointRotationProfile };
 export type StudioVrmJointWorldPoint = readonly [number, number, number];
 export type StudioVrmIkHandleControl = "target" | "pole";
 export type StudioVrmIkDragMode = "screen" | "depth";
 export type StudioVrmIkAxisLock = "free" | "x" | "y" | "z";
-export type StudioVrmJointRotationProfile = "torso" | "ball" | "hinge" | "foot";
 export type StudioVrmJointRotationDelta = readonly [number, number, number];
 export type StudioVrmJointRotationPhase = "start" | "move" | "end" | "cancel";
-
-type StudioVrmJointSide = "center" | "left" | "right";
-
-export interface StudioVrmJointHandleDefinition {
-  bone: StudioVrmJointHandleBone;
-  label: string;
-  side: StudioVrmJointSide;
-  effector: boolean;
-  rotationProfile: StudioVrmJointRotationProfile;
-  screenOffset?: readonly [number, number];
-}
-
-export const STUDIO_VRM_JOINT_HANDLE_DEFINITIONS = [
-  { bone: "hips", label: "골반", side: "center", effector: false, rotationProfile: "torso" },
-  { bone: "spine", label: "허리", side: "center", effector: false, rotationProfile: "torso", screenOffset: [-14, 0] },
-  { bone: "chest", label: "가슴", side: "center", effector: false, rotationProfile: "torso", screenOffset: [14, 0] },
-  { bone: "upperChest", label: "윗가슴", side: "center", effector: false, rotationProfile: "torso", screenOffset: [-14, 0] },
-  { bone: "neck", label: "목", side: "center", effector: false, rotationProfile: "torso", screenOffset: [14, 0] },
-  { bone: "head", label: "머리", side: "center", effector: false, rotationProfile: "torso" },
-  { bone: "leftShoulder", label: "왼쪽 쇄골", side: "left", effector: false, rotationProfile: "ball" },
-  { bone: "rightShoulder", label: "오른쪽 쇄골", side: "right", effector: false, rotationProfile: "ball" },
-  { bone: "leftUpperArm", label: "왼쪽 어깨", side: "left", effector: false, rotationProfile: "ball" },
-  { bone: "rightUpperArm", label: "오른쪽 어깨", side: "right", effector: false, rotationProfile: "ball" },
-  { bone: "leftLowerArm", label: "왼쪽 팔꿈치", side: "left", effector: false, rotationProfile: "hinge" },
-  { bone: "rightLowerArm", label: "오른쪽 팔꿈치", side: "right", effector: false, rotationProfile: "hinge" },
-  { bone: "leftHand", label: "왼손목", side: "left", effector: true, rotationProfile: "ball" },
-  { bone: "rightHand", label: "오른손목", side: "right", effector: true, rotationProfile: "ball" },
-  { bone: "leftUpperLeg", label: "왼쪽 고관절", side: "left", effector: false, rotationProfile: "ball" },
-  { bone: "rightUpperLeg", label: "오른쪽 고관절", side: "right", effector: false, rotationProfile: "ball" },
-  { bone: "leftLowerLeg", label: "왼쪽 무릎", side: "left", effector: false, rotationProfile: "hinge" },
-  { bone: "rightLowerLeg", label: "오른쪽 무릎", side: "right", effector: false, rotationProfile: "hinge" },
-  { bone: "leftFoot", label: "왼발목", side: "left", effector: true, rotationProfile: "foot" },
-  { bone: "rightFoot", label: "오른발목", side: "right", effector: true, rotationProfile: "foot" },
-  { bone: "leftToes", label: "왼발끝", side: "left", effector: false, rotationProfile: "hinge" },
-  { bone: "rightToes", label: "오른발끝", side: "right", effector: false, rotationProfile: "hinge" },
-] as const satisfies readonly StudioVrmJointHandleDefinition[];
 
 export interface StudioVrmJointNodeBinding extends StudioVrmJointHandleDefinition {
   node: THREE.Object3D;
@@ -563,6 +507,7 @@ function handleColor(side: StudioVrmJointSide): string {
 
 function RotationHandle({
   binding,
+  text,
   selected,
   locked,
   limitProximity,
@@ -579,6 +524,7 @@ function RotationHandle({
   onInteractionActiveChange,
 }: {
   binding: StudioVrmJointNodeBinding;
+  text: StudioVrmJointHandleText;
   selected: boolean;
   locked: boolean;
   limitProximity?: StudioVrmJointLimitProximity | null;
@@ -777,13 +723,8 @@ function RotationHandle({
     transform: active ? "scale(1.18)" : "scale(1)",
     transition: dragging ? "none" : "transform 100ms ease, box-shadow 100ms ease",
   };
-  const axisLabel = axisLock === "free" ? "자유 회전" : `로컬 ${axisLock.toUpperCase()}축`;
-  // FK 직접 회전은 IK 우선 동선에서 "미세 조정"으로 강등 표기한다(셰이퍼 1단계).
-  const limitSuffix = limitProximity ? ` · ${limitProximity.label}` : "";
-  const controlLabel = `${binding.label} 관절 ${locked ? "잠금됨" : "미세 조정"}${limitSuffix}`;
-  const title = locked
-    ? `${binding.label}: 잠김 · 우클릭 또는 길게 눌러 잠금 해제${limitSuffix}`
-    : `${binding.label}: 끌어서 미세 조정 · Shift 정밀 조정 · ${axisLabel} · 우클릭 또는 길게 눌러 잠금${limitSuffix}`;
+  // 직접 회전은 IK 우선 동선에서 "미세 조정"으로 낮춰 부른다.
+  const { label: controlLabel, title, tag } = text.rotation(binding, { locked, limit: limitProximity?.severity, axisLock });
 
   return (
     <group ref={groupRef}>
@@ -994,7 +935,7 @@ function RotationHandle({
                 pointerEvents: "none",
               }}
             >
-              {binding.label}{locked ? " · 잠금" : " · 미세 조정"}{limitSuffix}
+              {tag}
             </span>
           ) : null}
         </button>
@@ -1005,6 +946,7 @@ function RotationHandle({
 
 function Handle({
   binding,
+  text,
   control,
   selected,
   controlledSceneTarget,
@@ -1026,6 +968,7 @@ function Handle({
   onInteractionActiveChange,
 }: {
   binding: StudioVrmJointNodeBinding;
+  text: StudioVrmJointHandleText;
   control: StudioVrmIkHandleControl;
   selected: boolean;
   controlledSceneTarget?: StudioVrmJointWorldPoint;
@@ -1263,11 +1206,7 @@ function Handle({
     transform: `${active ? "scale(1.18)" : "scale(1)"} ${binding.effector && !isPole ? "rotate(45deg)" : ""}`,
     transition: dragging ? "none" : "transform 100ms ease, box-shadow 100ms ease",
   };
-  const axisLabel = axisLock === "free" ? "자유 축" : `${axisLock.toUpperCase()}축 제한`;
-  const modeLabel = dragMode === "screen" ? "화면 평면" : "깊이";
-  const controlLabel = isPole
-    ? `${binding.label} IK 폴 방향 이동${locked ? " 잠금됨" : ""}`
-    : `${binding.label} 관절 IK 목표 이동${locked ? " 잠금됨" : ""}`;
+  const { label: controlLabel, title } = text.ik(binding, { pole: isPole, locked, dragMode, axisLock });
 
   return (
     <group ref={groupRef}>
@@ -1282,9 +1221,7 @@ function Handle({
           data-ik-control={binding.effector ? control : undefined}
           data-locked={locked || undefined}
           disabled={disabled}
-          title={locked
-            ? `${binding.label}: 잠김 · 우클릭 또는 길게 눌러 잠금 해제`
-            : `${binding.label} ${isPole ? "폴" : "목표"}: ${modeLabel} 이동 · ${axisLabel} · 우클릭 또는 길게 눌러 잠금`}
+          title={title}
           style={buttonStyle}
           onFocus={() => {
             setHovered(true);
@@ -1469,6 +1406,7 @@ export function StudioVrmJointHandles({
 }: StudioVrmJointHandlesProps) {
   const coarsePointer = useStudioVrmCoarsePointer();
   const beginContact = useStudioVrmJointHandleContacts(visible);
+  const text = useStudioVrmJointHandleText();
   if (!visible) return null;
   const bindings = resolveStudioVrmJointNodeBindings(vrm?.humanoid);
   if (bindings.length === 0) return null;
@@ -1496,6 +1434,7 @@ export function StudioVrmJointHandles({
             <RotationHandle
               key={binding.bone}
               binding={binding}
+              text={text}
               selected={selected}
               locked={locked}
               limitProximity={limitProximity?.[binding.bone]}
@@ -1517,6 +1456,7 @@ export function StudioVrmJointHandles({
           <Handle
             key={binding.bone}
             binding={binding}
+            text={text}
             control="target"
             selected={selected}
             locked={locked}
@@ -1549,6 +1489,7 @@ export function StudioVrmJointHandles({
           <Handle
             key={`${binding.bone}-pole`}
             binding={binding}
+            text={text}
             control="pole"
             selected={selectedPole === effector}
             locked={locked}

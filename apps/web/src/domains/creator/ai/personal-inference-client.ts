@@ -3,6 +3,7 @@ import {
   validateUserAiBaseUrl,
 } from "@/shared/ai/unified-ai-settings";
 
+import { assertGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import { aiErrorText } from "./studio-ai-error-i18n";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-store";
@@ -199,11 +200,14 @@ export async function uploadPersonalInferenceAsset(file: File, signal: AbortSign
   if (!["image/png", "image/jpeg", "image/webp", "model/gltf-binary"].includes(mime) || !file.size || file.size > maximum) throw new PersonalInferenceError("asset_too_large", aiErrorText("studio.aiError.personal.assetTooLarge", "이미지는 8MB, GLB는 32MB 이하만 사용할 수 있어요."));
   const checksum = await sha256(await file.arrayBuffer());
   signal.throwIfAborted();
+  // 작가의 서버라 주소만 봐서는 AI인지 알 수 없다. 올리는 중에 꺼도 다음 조각부터 보내지 않는다.
+  assertGenerativeAiOn();
   const upload = await json<{ id: string; chunkBytes: number; chunks: number }>("/uploads", { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mime, bytes: file.size, sha256: checksum }) }, scope);
   if (!ID.test(upload.id) || upload.chunkBytes !== CHUNK || upload.chunks !== Math.ceil(file.size / CHUNK)) throw new PersonalInferenceError("invalid_upload_response", aiErrorText("studio.aiError.personal.invalidUploadResponse", "클라우드 추론 런타임 업로드 응답이 올바르지 않아요."));
   try {
     for (let index = 0; index < upload.chunks; index += 1) {
       signal.throwIfAborted();
+      assertGenerativeAiOn();
       const bytes = new Uint8Array(await file.slice(index * CHUNK, (index + 1) * CHUNK).arrayBuffer());
       await json(`/uploads/${upload.id}/chunks/${index}`, { method: "PUT", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: base64(bytes) }) }, scope);
       onProgress(Math.round(((index + 1) / upload.chunks) * 100));
@@ -223,6 +227,7 @@ export async function listPersonalInferenceJobs(signal?: AbortSignal): Promise<P
 }
 export async function submitPersonalInferenceJob(input: PersonalInferenceRequest | StoryInferenceRequest, key: string, signal: AbortSignal, scope?: string): Promise<PersonalInferenceJob> {
   if (!/^[A-Za-z0-9_-]{16,128}$/u.test(key)) throw new PersonalInferenceError("invalid_idempotency_key", aiErrorText("studio.aiError.personal.invalidIdempotencyKey", "중복 방지 요청 키가 올바르지 않아요."));
+  assertGenerativeAiOn();
   return validatePersonalInferenceJob(await json("/jobs", { method: "POST", signal, headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify(input) }, scope));
 }
 export async function cancelPersonalInferenceJob(id: string, scope?: string, signal?: AbortSignal): Promise<PersonalInferenceJob> {

@@ -33,6 +33,7 @@ import {
   getRuntimeTranslationBundle,
   loadRuntimeTranslationBundle,
 } from "./i18n-runtime-translation";
+import { formatJosaTemplate } from "./resolve-josa";
 
 export {
   DICT,
@@ -154,8 +155,8 @@ function getTranslationResolver(lang: string, authoredEpoch?: number): Translati
     const text = resolveTranslationForDisplay(normalized, key, FALLBACK_CHAIN, fallback);
     if (!fallbackOrValues || typeof fallbackOrValues === "string") return text;
     // Replace once so literal braces inside user-supplied values are never reinterpreted.
-    return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-      Object.hasOwn(fallbackOrValues, token) ? String(fallbackOrValues[token]) : placeholder,
+    return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+      Object.hasOwn(fallbackOrValues, token) ? fallbackOrValues[token] : undefined,
     );
   };
   translationResolvers.set(normalized, { epoch, resolver });
@@ -245,6 +246,16 @@ export function getLang(): string {
   return useI18n.getState().lang;
 }
 
+const requestedLocales = new Set<string>();
+
+/** 번역 훅이 수백 개 붙은 화면도 한 번에 언어마다 한 번만 번역할 글을 훑게 한다. */
+function requestRuntimeTranslation(lang: string): void {
+  if (requestedLocales.has(lang)) return;
+  requestedLocales.add(lang);
+  queueMicrotask(() => requestedLocales.delete(lang));
+  void loadRuntimeTranslationBundle(lang);
+}
+
 export function useT(): TranslationResolver {
   const lang = useI18n((s) => s.lang);
   const translationBundleRevision = useI18n((s) => s.translationBundleRevision);
@@ -254,7 +265,7 @@ export function useT(): TranslationResolver {
     // Route-owned dictionaries (Studio/Admin) arrive after the app-shell bundle. Re-run the
     // automatic translator when a route registers new source keys so non-English locales are not
     // permanently left with English copies merely because the first app-shell pass already ran.
-    void loadRuntimeTranslationBundle(lang);
+    requestRuntimeTranslation(lang);
   }, [lang, translationBundleRevision]);
   return getTranslationResolver(lang, authoredEpoch);
 }

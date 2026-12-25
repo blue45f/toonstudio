@@ -19,6 +19,8 @@ import {
   type BubbleTextMeasurer,
 } from "./lettering/studio-bubble-text-fit";
 
+import type { StudioBubbleMarks } from "./lettering/studio-element-lines";
+
 export interface FitBox {
   x: number;
   y: number;
@@ -71,6 +73,8 @@ export interface EstimateBubbleHeightOptions {
   fontStyle?: string;
   letterSpacing?: number;
   vertical?: boolean;
+  /** 구간 서식과 루비. 줄마다 높이가 달라진다. */
+  marks?: StudioBubbleMarks;
   /** 테스트/결정적 계산용 주입. 미지정 시 오프스크린 캔버스 실측. */
   measurer?: BubbleTextMeasurer;
 }
@@ -106,6 +110,7 @@ export function estimateBubbleHeight(
       lineHeight,
       letterSpacing: options.letterSpacing,
       vertical: options.vertical,
+      ...options.marks,
     },
     options.measurer ?? createCanvasBubbleTextMeasurer()
   );

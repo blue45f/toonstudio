@@ -8,9 +8,12 @@ import { Check } from "lucide-react";
 import { createElement, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
+import { PlazaCastPortrait } from "./avatar/PlazaCastPortrait";
+import { resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { usePlazaCopy } from "./plaza-copy";
-import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, zoneOfRole } from "./plaza-guild-icons";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT, zoneOfRole } from "./plaza-guild-icons";
 import { rolesInZone, searchRoles } from "./plaza-people-model";
+import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import type { ExtendedWebtoonRoleCode, PlazaZoneId } from "./plaza-types";
 
 export interface PlazaRolePickerProps {
@@ -72,9 +75,11 @@ export function PlazaRolePicker({ value, onChange, initialZone, compact = false,
       </div>
 
       {searching ? null : (
-        <div role="group" aria-label={bt("분야", "Area")} className="grid grid-cols-3 gap-2">
+        <div role="group" aria-label={bt("분야", "Area")} className="grid grid-cols-2 gap-2">
           {PLAZA_ZONE_ORDER.map((z) => {
             const pressed = zone === z;
+            const roomArt = PLAZA_ZONE_ROOM_ART[z];
+            const pigment = PLAZA_ZONE_PIGMENT[z];
             return (
               <button
                 key={z}
@@ -82,12 +87,27 @@ export function PlazaRolePicker({ value, onChange, initialZone, compact = false,
                 aria-pressed={pressed}
                 data-plaza-zone-option={z}
                 onClick={() => setZone(pressed ? null : z)}
-                className={`flex min-h-11 items-center gap-2 rounded-lg border px-2 py-2 text-left text-sm [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  pressed ? "border-fg text-fg" : "border-line text-fg-2 hover:border-line-strong hover:text-fg"
-                } ${compact ? "flex-col justify-center text-center text-xs" : ""}`}
+                className={`relative flex min-h-14 items-center gap-2 overflow-hidden rounded-xl border p-1.5 pl-2.5 text-left transition-colors duration-150 [word-break:keep-all] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  pressed
+                    ? "border-accent bg-accent-soft text-fg"
+                    : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:text-fg"
+                }`}
               >
-                {createElement(PLAZA_GUILD_ICONS[z], { size: 16, strokeWidth: 1.5, "aria-hidden": true, className: "shrink-0" })}
-                <span>{zoneLabel(z)}</span>
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-1.5 left-1 w-1 rounded-full"
+                  style={{ backgroundColor: pigment }}
+                />
+                <span
+                  aria-hidden="true"
+                  data-plaza-zone-thumb={z}
+                  className="h-10 w-14 shrink-0 rounded-lg border border-line bg-panel bg-cover bg-center [forced-colors:hidden]"
+                  style={{ backgroundImage: `url('${roomArt.src}')` }}
+                />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  {createElement(PLAZA_GUILD_ICONS[z], { size: 13, strokeWidth: 1.6, "aria-hidden": true, className: "shrink-0 text-fg-2" })}
+                  <span className={`leading-snug ${compact ? "text-xs font-medium" : "text-xs font-semibold"}`}>{zoneLabel(z)}</span>
+                </span>
               </button>
             );
           })}
@@ -118,7 +138,7 @@ export function PlazaRolePicker({ value, onChange, initialZone, compact = false,
                 data-plaza-role-option={code}
                 onClick={() => onChange(code)}
                 onKeyDown={(event) => onRadioKey(event, index)}
-                className={`flex min-h-11 items-start gap-3 border-b border-line px-1 py-2 text-left last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+                className={`flex min-h-11 items-start gap-2.5 border-b border-line px-1 py-2 text-left last:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
                   checked ? "text-fg" : "text-fg-2 hover:text-fg"
                 }`}
               >
@@ -130,6 +150,7 @@ export function PlazaRolePicker({ value, onChange, initialZone, compact = false,
                 >
                   {checked ? <Check size={12} strokeWidth={2} /> : null}
                 </span>
+                <PlazaCastPortrait archetypeId={resolveArchetypeForRole(code)} size={24} className="mt-0.5 rounded-md" />
                 <span className="flex min-w-0 flex-col">
                   <span className={`text-sm [word-break:keep-all] ${checked ? "font-semibold" : ""}`}>{roleLabel(code)}</span>
                   {compact ? null : <span className="text-xs text-fg-3 [word-break:keep-all]">{roleSummary(code)}</span>}

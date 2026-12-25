@@ -33,7 +33,7 @@ function eventState(value: unknown, projectId: string): StudioProjectFeatureSuit
     : null;
 }
 
-/** One UI controller for storyboard, quality, 3D, voice, template, analytics and automation state. */
+/** 컷 계획과 고른 템플릿을 여러 화면이 한 상태로 함께 쓴다. */
 export function useStudioProjectFeatureSuite(
   projectId: string,
   locale: string,

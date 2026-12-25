@@ -11,11 +11,11 @@ describe("Marketplace CC0 catalogue bundle boundary", () => {
       isInitialIconModule: () => false,
       isStudioCoreIconModule: () => false,
     });
-    expect(chunk("/repo/apps/web/src/domains/creator/studio-marketplace-cc0-catalog.generated.ts"))
+    expect(chunk("/repo/apps/web/src/domains/creator/assets/marketplace-cc0-catalog.generated.ts"))
       .toBe("studio-marketplace-cc0-catalog");
-    expect(chunk("/repo/apps/web/src/domains/creator/studio-marketplace-cc0-assets.ts"))
+    expect(chunk("/repo/apps/web/src/domains/creator/assets/marketplace-cc0-assets.ts"))
       .toBeUndefined();
-    expect(chunk("/repo/apps/web/src/domains/creator/studio-marketplace-cc0-registry.ts"))
+    expect(chunk("/repo/apps/web/src/domains/creator/assets/marketplace-cc0-registry.ts"))
       .toBeUndefined();
   });
 

@@ -1,34 +1,10 @@
-import {
-  translateCurrentStaticSourceText,
-  useBilingual,
-} from "@/shared/lib/i18n-bilingual-copy";
-import {
-  BarChart3,
-  Boxes,
-  CheckCircle2,
-  CircleAlert,
-  FileText,
-  Gauge,
-  Mic2,
-  Plus,
-  Trash2,
-  WandSparkles,
-  Workflow,
-} from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { FileText, Plus, Trash2, Workflow } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { aggregateStudioAnalytics, type StudioAnalyticsEventType } from "../project/analytics";
-import { planStudioAutomationRecipe } from "../project/automation-recipe";
 import { analyzeStudioProductionPipeline, type StudioProductionStage, type StudioProductionTaskStatus } from "../workspace/production-pipeline";
 import { analyzeStudioStoryContinuity } from "../planning/story-bible";
 import { planStudioStoryboard, type StudioStoryBeat, type StudioStoryBeatKind } from "../planning/storyboard-planner";
-import { buildStudioMotionSchedule, planStudioVoiceRegeneration } from "../timeline/voice-motion";
-import {
-  STUDIO_WEBTOON_3D_PASSES,
-  planStudioWebtoon3dRender,
-  type StudioWebtoon3dPass,
-} from "../scene-3d/webtoon-3d-render";
-import { analyzeStudioWebtoonQuality } from "../workspace/webtoon-quality";
 import type { StudioProjectSection } from "../studio-project-views";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -87,82 +63,6 @@ function StatusBadge({ status, locale: _locale }: { readonly status: ResultStatu
     )}>
       {statusLabel(status, bt)}
     </span>
-  );
-}
-
-function OverviewSuite({
-  projectId,
-  locale,
-}: {
-  readonly projectId: string;
-  readonly locale: "ko" | "en";
-}) {
-  const bt = useBilingual("studioFeatureSuite.overview");
-  const suite = useStudioProjectFeatureSuite(projectId, locale);
-  const state = suite.state;
-  const report = useMemo(
-    () => state ? safeResult(() => aggregateStudioAnalytics(state.analyticsEvents)) : null,
-    [state],
-  );
-  const episode = report?.episodes[0] ?? null;
-
-  const record = (type: StudioAnalyticsEventType) => {
-    const now = new Date().toISOString();
-    suite.update((current) => ({
-      ...current,
-      analyticsEvents: [
-        ...current.analyticsEvents,
-        {
-          id: `analytics:${type}:${Date.now()}`,
-          type,
-          projectId,
-          episodeId: "episode:1",
-          locale: "ko-KR",
-          anonymousSessionId: "anon:project-preview",
-          occurredAt: now,
-          value: type === "scroll-depth" ? 0.92 : null,
-          amountMinor: null,
-          currency: null,
-        },
-      ],
-    }));
-  };
-
-  if (!state) {
-    return <p className="text-sm text-fg-2">{suite.error ?? (bt("성과 데이터를 준비하고 있어요.", "Preparing project analytics."))}</p>;
-  }
-
-  return (
-    <FeatureCard
-      icon={BarChart3}
-      title={bt("공개 결과", "Audience results")}
-      note={bt("연결 전 예시", "Sample until connected")}
-      description={bt("플랫폼에서 가져온 데이터와 제작 비용을 한 프로젝트 기준으로 합쳐요. 연결 전에는 예제 데이터로 흐름을 확인할 수 있어요.", "Combine platform metrics and production costs per project. Sample data demonstrates the workflow before connectors are enabled.")}
-    >
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-        <Metric label={bt("순 방문자", "Unique readers")} value={episode?.uniqueReaders ?? 0} />
-        <Metric label={bt("완독률", "Completion")} value={`${Math.round((episode?.completionRate ?? 0) * 100)}%`} />
-        <Metric label={bt("평균 스크롤", "Average scroll")} value={`${Math.round((episode?.averageMaxScrollDepth ?? 0) * 100)}%`} />
-        <Metric label={bt("반응", "Reactions")} value={episode?.reactions ?? 0} />
-        <Metric label={bt("순수익", "Net")} value={new Intl.NumberFormat(locale || "en", {
-          style: "currency",
-          currency: episode?.currency ?? "KRW",
-          maximumFractionDigits: 0,
-        }).format(episode?.netMinor ?? 0)} />
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={() => record("episode-open")} className={buttonClass({ variant: "outline", size: "sm" })}>
-          {bt("미리보기 열기 기록", "Record preview open")}
-        </button>
-        <button type="button" onClick={() => record("scroll-depth")} className={buttonClass({ variant: "outline", size: "sm" })}>
-          {bt("스크롤 확인 기록", "Record scroll check")}
-        </button>
-        <button type="button" onClick={() => record("episode-complete")} className={buttonClass({ variant: "outline", size: "sm" })}>
-          {bt("완독 기록", "Record completion")}
-        </button>
-      </div>
-      {suite.error ? <p role="alert" className="mt-3 text-xs font-semibold text-danger">{suite.error}</p> : null}
-    </FeatureCard>
   );
 }
 
@@ -400,247 +300,7 @@ function ProductionPipeline({ projectId, locale }: { readonly projectId: string;
   );
 }
 
-function QualityPanel({ projectId, locale }: { readonly projectId: string; readonly locale: string }) {
-  const bt = useBilingual("studioFeatureSuite.quality");
-  const suite = useStudioProjectFeatureSuite(projectId, locale);
-  const state = suite.state;
-  const report = useMemo(
-    () => state ? safeResult(() => analyzeStudioWebtoonQuality(state.quality)) : null,
-    [state],
-  );
-  if (!state || !report) return null;
-
-  const updateBalloon = (id: string, key: "fontSize" | "readingOrder", value: number) => {
-    suite.update((current) => ({
-      ...current,
-      quality: {
-        ...current.quality,
-        balloons: current.quality.balloons.map((balloon) => balloon.id === id
-          ? { ...balloon, [key]: value }
-          : balloon),
-      },
-    }));
-  };
-
-  return (
-    <FeatureCard
-      icon={Gauge}
-      title={bt("읽기 편한가", "Readability")}
-      description={bt("작품을 자동 수정하지 않고 글자 크기·읽기 순서·말풍선 겹침·장면 전환 간격을 검사해요.", "Inspect text size, reading order, balloon overlap and scene spacing without changing artwork.")}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3">
-        <div className="grid flex-1 grid-cols-3 gap-3">
-          <Metric label={bt("품질 점수", "Quality score")} value={report.score} />
-          <Metric label={bt("수정 필요", "Blocking")} value={report.blockingCount} />
-          <Metric label={bt("확인 필요", "Warnings")} value={report.warningCount} />
-        </div>
-        <StatusBadge status={report.blockingCount > 0 ? "blocked" : report.warningCount > 0 ? "review" : "ready"} locale={locale} />
-      </div>
-      <div className="mt-4 space-y-2">
-        {state.quality.balloons.map((balloon) => (
-          <div key={balloon.id} className="grid gap-2 rounded-xl border border-line bg-card p-3 sm:grid-cols-[1fr_7rem_7rem]">
-            <div className="min-w-0">
-              <b className="block truncate text-sm text-fg">{balloon.text}</b>
-              <p className="mt-1 text-xs text-fg-3">{balloon.cutId} · {balloon.kind}</p>
-            </div>
-            <label className="text-xs font-bold text-fg-3">
-              {bt("글자 크기", "Font size")}
-              <input type="number" min={8} max={72} value={balloon.fontSize} onChange={(event) => updateBalloon(balloon.id, "fontSize", Number(event.target.value))} className={`${FIELD_CLASS} mt-1`} />
-            </label>
-            <label className="text-xs font-bold text-fg-3">
-              {bt("읽기 순서", "Reading order")}
-              <input type="number" min={1} value={balloon.readingOrder ?? 1} onChange={(event) => updateBalloon(balloon.id, "readingOrder", Number(event.target.value))} className={`${FIELD_CLASS} mt-1`} />
-            </label>
-          </div>
-        ))}
-      </div>
-      {report.findings.slice(0, 4).map((finding) => (
-        <p key={`${finding.code}:${finding.targetIds.join(":")}`} className={cn(
-          "mt-2 rounded-xl border px-3 py-2 text-xs leading-5",
-          finding.severity === "error"
-            ? "border-danger/30 bg-danger-soft/10 text-danger"
-            : "border-warning/25 bg-warning-soft/10 text-fg-2",
-        )}>
-          {bt(finding.messageKo, finding.messageEn)}
-        </p>
-      ))}
-    </FeatureCard>
-  );
-}
-
-function RenderAndMotionPanel({ projectId, locale }: { readonly projectId: string; readonly locale: string }) {
-  const bt = useBilingual("studioFeatureSuite.render");
-  const suite = useStudioProjectFeatureSuite(projectId, locale);
-  const state = suite.state;
-  const renderPlan = useMemo(
-    () => state ? safeResult(() => planStudioWebtoon3dRender(state.render3d.scene, state.render3d.request)) : null,
-    [state],
-  );
-  const voicePlan = useMemo(() => state
-    ? safeResult(() => planStudioVoiceRegeneration({
-      profiles: state.voiceMotion.profiles,
-      lines: state.voiceMotion.lines,
-      existingSegments: state.voiceMotion.segments,
-      commercialUse: true,
-      now: new Date().toISOString(),
-    }))
-    : null, [state]);
-  const schedule = useMemo(
-    () => state ? safeResult(() => buildStudioMotionSchedule(state.voiceMotion.cues)) : null,
-    [state],
-  );
-  if (!state || !renderPlan || !voicePlan || !schedule) return null;
-
-  const togglePass = (pass: StudioWebtoon3dPass) => {
-    suite.update((current) => {
-      const selected = current.render3d.request.passes.includes(pass);
-      const passes = selected
-        ? current.render3d.request.passes.filter((item) => item !== pass)
-        : [...current.render3d.request.passes, pass];
-      if (passes.length === 0) return current;
-      return {
-        ...current,
-        render3d: {
-          ...current.render3d,
-          request: { ...current.render3d.request, passes },
-        },
-      };
-    });
-  };
-
-  const updateVoiceText = (value: string) => {
-    suite.update((current) => ({
-      ...current,
-      voiceMotion: {
-        ...current.voiceMotion,
-        lines: current.voiceMotion.lines.map((line, index) => index === 0
-          ? { ...line, text: value, revision: line.revision + 1 }
-          : line),
-      },
-    }));
-  };
-
-  return (
-    <div className="grid gap-5 xl:grid-cols-2">
-      <FeatureCard
-        icon={Boxes}
-        title={bt("3D 나눠 뽑기", "3D passes")}
-        description={bt("카메라·조명·권리·장면 부담을 검사하고 색·선화·그림자·깊이·마스크를 편집 가능한 레이어로 계획해요.", "Check camera, lighting, rights and scene load, then plan editable color, line, shadow, depth and mask layers.")}
-      >
-        <div className="flex flex-wrap gap-2">
-          {STUDIO_WEBTOON_3D_PASSES.map((pass) => {
-            const selected = state.render3d.request.passes.includes(pass);
-            return (
-              <button key={pass} type="button" onClick={() => togglePass(pass)} className={cn(
-                "min-h-10 rounded-full border px-3 text-xs font-bold transition-colors",
-                selected ? "border-accent/50 bg-accent-soft text-accent" : "border-line bg-panel text-fg-3 hover:text-fg",
-              )}>
-                {pass}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          <Metric label={bt("상태", "Status")} value={statusLabel(renderPlan.status, bt)} />
-          <Metric label={bt("미리보기", "Preview mode")} value={renderPlan.mode} />
-          <Metric label={bt("생성 레이어", "Layers")} value={renderPlan.layers.length} />
-        </div>
-        {renderPlan.findings.map((finding) => (
-          <p key={finding} className="mt-2 rounded-xl border border-warning/25 bg-warning-soft/10 px-3 py-2 text-xs text-fg-2">{finding}</p>
-        ))}
-      </FeatureCard>
-
-      <FeatureCard
-        icon={Mic2}
-        title={bt("대사와 움직임", "Voice and motion")}
-        description={bt("대사가 바뀐 구간만 다시 생성하고, 음성 권리와 출처 문구를 확인한 뒤 장면 타이밍을 계산해요.", "Regenerate only changed dialogue, verify voice rights and attribution, and calculate scene timing.")}
-      >
-        <label className="text-xs font-bold text-fg-2">
-          {bt("대표 대사", "Sample dialogue")}
-          <textarea value={state.voiceMotion.lines[0]?.text ?? ""} onChange={(event) => updateVoiceText(event.target.value)} rows={3} className={`${FIELD_CLASS} mt-2 py-2`} />
-        </label>
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          <Metric label={bt("다시 생성", "Regenerate")} value={voicePlan.regenerateLineIds.length} />
-          <Metric label={bt("재사용", "Reuse")} value={voicePlan.reuseLineIds.length} />
-          <Metric label={bt("전체 길이", "Duration")} value={`${Math.round((schedule.at(-1)?.endMs ?? 0) / 100) / 10}s`} />
-        </div>
-        {voicePlan.blockingIssues.map((issue) => (
-          <p key={`${issue.code}:${issue.lineId}`} className="mt-2 rounded-xl border border-danger/30 bg-danger-soft/10 px-3 py-2 text-xs text-danger">{issue.code}</p>
-        ))}
-      </FeatureCard>
-    </div>
-  );
-}
-
-function AutomationPanel({ projectId, locale }: { readonly projectId: string; readonly locale: string }) {
-  const bt = useBilingual("studioFeatureSuite.automation");
-  const suite = useStudioProjectFeatureSuite(projectId, locale);
-  const state = suite.state;
-  const plan = useMemo(() => state
-    ? safeResult(() => planStudioAutomationRecipe(
-      state.automation.recipe,
-      state.automation.recipe.steps.map((step) => step.commandId),
-      state.automation.context,
-    ))
-    : null, [state]);
-  if (!state || !plan) return null;
-
-  const toggleConfirmation = (stepId: string) => {
-    suite.update((current) => {
-      const currentIds = current.automation.context.confirmedStepIds;
-      const confirmedStepIds = currentIds.includes(stepId)
-        ? currentIds.filter((id) => id !== stepId)
-        : [...currentIds, stepId];
-      return {
-        ...current,
-        automation: {
-          ...current.automation,
-          context: { ...current.automation.context, confirmedStepIds },
-        },
-      };
-    });
-  };
-
-  return (
-    <FeatureCard
-      icon={WandSparkles}
-      title={bt("자동으로 할 일", "Automation")}
-      description={bt("품질·사전검사는 바로 실행하고 게시·유료·파괴 작업만 명시적으로 확인하는 자동화 계획이에요.", "Quality and preflight can run directly; publishing, paid and destructive steps require explicit confirmation.")}
-    >
-      <div className="flex items-center justify-between rounded-xl border border-line bg-panel p-3">
-        <div>
-          <b className="text-sm text-fg">{state.automation.recipe.name}</b>
-          <p className="mt-1 text-xs text-fg-3">{state.automation.recipe.steps.length} {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioProjectFeatureSuitePanel", "en", "steps")}</p>
-        </div>
-        <StatusBadge status={plan.status === "confirmation" ? "review" : plan.status} locale={locale} />
-      </div>
-      <div className="mt-4 space-y-2">
-        {plan.steps.map((step) => {
-          const definition = state.automation.recipe.steps.find((item) => item.id === step.stepId);
-          return (
-            <div key={step.stepId} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1">
-                <b className="block text-sm text-fg">{definition?.label ?? step.commandId}</b>
-                <p className="mt-1 text-xs text-fg-3">{step.status} · {step.reason}</p>
-              </div>
-              {step.status === "confirmation" ? (
-                <button type="button" onClick={() => toggleConfirmation(step.stepId)} className={buttonClass({ size: "sm" })}>
-                  {bt("이 단계 허용", "Allow step")}
-                </button>
-              ) : step.status === "run" && definition?.risk !== "safe" ? (
-                <button type="button" onClick={() => toggleConfirmation(step.stepId)} className={buttonClass({ variant: "outline", size: "sm" })}>
-                  {bt("허용 취소", "Revoke")}
-                </button>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-    </FeatureCard>
-  );
-}
-
-/** Project-owned UI for the feature models implemented throughout this session. */
+/** 작품에 저장한 자료를 읽는 기능만 모은다. 앱이 넣어 둔 예시로 점수나 결과를 만들지 않는다. */
 export function StudioProjectFeatureSuitePanel({
   projectId,
   section,
@@ -654,48 +314,17 @@ export function StudioProjectFeatureSuitePanel({
   readonly locale: "ko" | "en";
   readonly focusedStory?: boolean;
 }) {
-  const bt = useBilingual("StudioProjectFeatureSuitePanel");
-  if (section === "overview") {
-    return <OverviewSuite projectId={projectId} locale={locale} />;
-  }
   if (section === "story" && view !== "localization") {
     return <StorySuite projectId={projectId} locale={locale} view={view} focused={focusedStory} />;
   }
-  if (section === "production") {
-    return (
-      <div className="space-y-5">
-        {["board", "pipeline", "calendar", "workload"].includes(view) ? <ProductionPipeline projectId={projectId} locale={locale} /> : null}
-        {["documents", "pipeline"].includes(view) ? <QualityPanel projectId={projectId} locale={locale} /> : null}
-        {view === "renders" ? <RenderAndMotionPanel projectId={projectId} locale={locale} /> : null}
-        {view === "documents" ? <StudioProjectDesignTemplatePanel projectId={projectId} locale={locale} /> : null}
-      </div>
-    );
+  if (section === "production" && ["board", "pipeline", "calendar", "workload"].includes(view)) {
+    return <ProductionPipeline projectId={projectId} locale={locale} />;
+  }
+  if (section === "production" && view === "documents") {
+    return <StudioProjectDesignTemplatePanel projectId={projectId} locale={locale} />;
   }
   if (section === "assets" && ["project", "installed", "rights"].includes(view)) {
     return <StudioProjectDesignTemplatePanel projectId={projectId} locale={locale} folded />;
-  }
-  if (section === "export" && view === "analytics") {
-    return <OverviewSuite projectId={projectId} locale={locale} />;
-  }
-  if (section === "settings" && view === "automation") {
-    return <AutomationPanel projectId={projectId} locale={locale} />;
-  }
-  if (section === "settings" && view === "defaults") {
-    return <StudioProjectDesignTemplatePanel projectId={projectId} locale={locale} />;
-  }
-  if (section === "settings" && view === "archive") {
-    return (
-      <FeatureCard
-        icon={CircleAlert}
-        title={bt("보관 전 안전 확인", "Safety checks before archiving")}
-        description={bt("원고·소재·Series Kit·현지화·검토·출력 기록을 포함한 완전한 프로젝트 사본을 먼저 만드는 흐름을 사용해요.", "Create a complete project copy with documents, assets, Series Kit, localization, review and export history before archiving.")}
-      >
-        <div className="flex items-center gap-3 rounded-xl border border-success/30 bg-success-soft/15 p-3 text-sm text-fg-2">
-          <CheckCircle2 size={18} className="shrink-0 text-success" aria-hidden="true" />
-          {bt("보관은 원본 삭제가 아니며, 복원 가능한 상태로 유지돼요.", "Archiving does not delete the original and remains reversible.")}
-        </div>
-      </FeatureCard>
-    );
   }
   return null;
 }

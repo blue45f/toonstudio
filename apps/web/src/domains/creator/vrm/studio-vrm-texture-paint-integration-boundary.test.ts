@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import "./studio-vrm-poser-frame-i18n";
 import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
+
+import { i18nDict } from "@/shared/lib/i18n";
 
 const poserSource = readStudioVrmPoserImplementationSource();
 // 2026-08-21 의도적 변경: CHARACTER_PANEL_SECTIONS 등 정적 카탈로그가
@@ -60,8 +63,8 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     expect(panelSource).toContain('id="vrm-character-section-surface"');
     expect(panelSource).toContain('aria-labelledby="vrm-character-subtab-surface"');
     expect(panelSource).toContain("surfaceBrushUnavailableReason");
-    expect(poserSource).toContain("STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON");
-    expect(panelSource).toContain("직접 그리기 지원 범위");
+    expect(poserSource).toContain('paintStatus("brushScope")');
+    expect(panelSource).toContain('text("brushSupport")');
     expect(panelSource).toContain('onSettingsChange({ tool: "surface-brush" })');
     expect(panelSource).not.toContain('onSettingsChange({ tool: "brush" })');
     expect(panelSource).not.toContain("합성 방식");
@@ -406,7 +409,7 @@ describe("Studio VRM texture-paint production integration boundary", () => {
   it("wires one 44px panel eyedropper through the poser and runtime", () => {
     const panelButton = sourceBetween(
       panelSource,
-      'aria-label={eyedropperActive ? "표면 스포이드 취소" : "표면 스포이드"}',
+      'aria-label={text(eyedropperActive ? "eyedropperCancel" : "eyedropper")}',
       '<input',
     );
     const panelWiring = sourceBetween(
@@ -661,7 +664,7 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     expect(poserSource).toContain(
       "모델 표면을 드래그해 직접 그리세요. Ctrl/⌘+Z로 이 텍스처 획을 되돌릴 수 있어요.",
     );
-    expect(poserSource).toContain("STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON");
+    expect(poserSource).toContain('paintStatus("brushScope")');
     expect(poserSource).toContain("texturePaintSurfaceToolSnapshot.message");
   });
 
@@ -766,28 +769,24 @@ describe("Studio VRM texture-paint production integration boundary", () => {
   });
 
   it("labels and describes the viewport without promising unavailable paint gestures", () => {
+    const frameText = (id: string) => i18nDict.ko?.[`studio.vrmPoserFrame.${id}`] ?? "";
     const instructions = poserSource.indexOf("<p id={viewportInstructionsId}");
     const canvas = poserSource.indexOf("<Canvas", instructions);
 
     expect(instructions).toBeGreaterThan(-1);
     expect(canvas).toBeGreaterThan(instructions);
-    expect(poserSource.slice(instructions, canvas)).toContain(
-      "캐릭터 회전은 잠겨 있어요.",
-    );
+    expect(poserSource.slice(instructions, canvas)).toContain('frame.text("paintViewGuide")');
+    expect(frameText("paintViewGuide")).toContain("캐릭터 회전은 잠겨 있어요.");
     expect(poserSource.slice(canvas, canvas + 720)).toContain('role="group"');
     expect(poserSource.slice(canvas, canvas + 720)).toContain("tabIndex={0}");
-    expect(poserSource.slice(canvas, canvas + 720)).toContain(
-      '3D 캐릭터 표면 페인트 뷰포트',
-    );
+    expect(poserSource.slice(canvas, canvas + 720)).toContain('frame.text("paintViewLabel")');
+    expect(frameText("paintViewLabel")).toBe("3D 캐릭터 표면 페인트 뷰포트");
     expect(poserSource.slice(canvas, canvas + 720)).toContain(
       "aria-describedby={viewportInstructionsId}",
     );
-    expect(poserSource).toContain(
-      "표면 칠하기 · 회전 잠김 · 휠·핀치 또는 우측 줌 버튼",
-    );
-    expect(poserSource).not.toContain(
-      "오른쪽 버튼으로 확대/축소",
-    );
+    expect(poserSource).toContain('frame.text("tipPaint")');
+    expect(frameText("tipPaint")).toBe("표면 칠하기 · 회전 잠김 · 휠·핀치 또는 우측 줌 버튼");
+    for (const id of ["paintViewGuide", "tipPaint"]) expect(frameText(id)).not.toContain("오른쪽 버튼으로 확대/축소");
   });
 
   it("explains constrained-device texture budget failures in actionable Korean copy", () => {

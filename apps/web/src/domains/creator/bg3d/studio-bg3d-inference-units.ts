@@ -203,7 +203,7 @@ function scan(text: string, startIndex: number): {
       if (/[a-zA-Z가-힣'"]/u.test(char)) {
         return { terms, failure: fail("missing-number", `단위 '${char}' 앞에 숫자를 입력하세요. 예: 2.4m`) };
       }
-      return { terms, failure: fail("invalid-character", `'${char}'은(는) 입력할 수 없는 문자예요. 숫자와 단위(m, cm, mm, ', ")만 쓸 수 있어요.`) };
+      return { terms, failure: fail("invalid-character", `'${char}' 문자는 입력할 수 없어요. 숫자와 단위(m, cm, mm, ', ")만 쓸 수 있어요.`) };
     }
     const numberText = numberMatch[0];
     index += numberText.length;
@@ -236,7 +236,7 @@ function scan(text: string, startIndex: number): {
         if (!resolved) {
           return {
             terms,
-            failure: fail("unknown-unit", `'${unitMatch[0]}'은(는) 알 수 없는 단위예요. mm, cm, m, 피트('), 인치(")를 쓸 수 있어요.`),
+            failure: fail("unknown-unit", `'${unitMatch[0]}' 단위를 알 수 없어요. mm, cm, m, 피트('), 인치(")를 쓸 수 있어요.`),
           };
         }
         unit = resolved;

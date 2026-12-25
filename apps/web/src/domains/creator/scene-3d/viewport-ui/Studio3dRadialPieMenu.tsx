@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Compass, Layers, Magnet, Star, X } from "lucide-react";
 
 import {
@@ -56,6 +56,7 @@ export function Studio3dRadialPieMenu({
   const spec = useMemo(() => getRadialPieMenuSpec(menuId, favoriteIds), [menuId, favoriteIds]);
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
+  const closeFromEffect = useEffectEvent(onClose);
   useEffect(() => {
     if (!open) return;
     priorFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -64,12 +65,12 @@ export function Studio3dRadialPieMenu({
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
-      onClose();
+      closeFromEffect();
     };
     const onPointerDownCapture = (event: globalThis.PointerEvent) => {
       const target = event.target as Node | null;
       if (target && menuRef.current?.contains(target)) return;
-      onClose();
+      closeFromEffect();
     };
     document.addEventListener("keydown", onKeyDownCapture, true);
     document.addEventListener("pointerdown", onPointerDownCapture, true);
@@ -82,7 +83,7 @@ export function Studio3dRadialPieMenu({
         returnTarget.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const itemByDirection = useMemo(() => {
     const map = new Map<PieDirection8, RadialPieActionItem>();

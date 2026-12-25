@@ -24,7 +24,7 @@ import {
 import { StudioAnimClipExposure } from "../animation/StudioAnimClipExposure";
 import { StudioAnimProToolsDrawer } from "../animation/StudioAnimProToolsDrawer";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
-import { studioRemoveTimelineTrackRequest } from "../workspace/destructive-command-catalog";
+import { destructiveCommandText, studioRemoveTimelineTrackRequest } from "../workspace/destructive-command-catalog";
 import { MAX_FRAME_FPS, MIN_FRAME_FPS, type OnionSkinSettings } from "./frame-animation";
 import { PANEL_LABEL_ROW, StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
@@ -32,7 +32,7 @@ import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import type { ReactElement } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 // 그리드 셀 치수(px) — CSS 변수가 아니라 상수로 고정한 이유: 재생헤드 세로선을
 // 그리드 스크롤 컨테이너 안에서 grid-column 배치로만 계산하므로(레이아웃 흔들림 방지)
@@ -92,7 +92,7 @@ function createTimelineClipId(): string {
 /** 타임라인 그리드 한 행("트랙 후보") — El.id/elementLabel(el) 상당을 StudioPage가 계산해 넘긴다. */
 export interface StudioAnimTimelineRow {
   id: string;
-  label: string;
+  label: string; autoNamed?: boolean; // autoNamed=사용자가 이름을 붙이지 않은 레이어
   eligible: boolean; // true=트랙 추가 가능(이미지 레이어 + 단일-셀 애니메이션 미사용). false=표시만.
   hidden: boolean;
   locked: boolean; // isEffectivelyLocked 결과 — true면 키프레임 추가/이동/삭제 비활성
@@ -392,8 +392,8 @@ export function StudioAnimTimelinePanel({
                   key={`ruler-${col}`}
                   type="button"
                   onClick={() => onScrub(col)}
-                  aria-label={`프레임 ${col + 1}로 이동`}
-                  title={`프레임 ${col + 1}로 이동`}
+                  aria-label={resolveJosa`프레임 ${col + 1}(으)로 이동`}
+                  title={resolveJosa`프레임 ${col + 1}(으)로 이동`}
                   className="sticky top-0 z-10 flex items-center justify-center border-b border-r border-line/50 bg-panel text-xs tabular-nums text-fg-3 hover:bg-raised"
                   style={{ height: ROW_H_PX }}
                 >
@@ -737,7 +737,7 @@ export function StudioAnimTimelinePanel({
                 void (async () => {
                   if (
                     !(await confirmStudioDestructiveAction(
-                      studioRemoveTimelineTrackRequest(focusedRow.label)
+                      studioRemoveTimelineTrackRequest(focusedRow.autoNamed ? destructiveCommandText("name.image") : focusedRow.label)
                     ))
                   ) return;
                   onRemoveTrack(focusedRow.id);

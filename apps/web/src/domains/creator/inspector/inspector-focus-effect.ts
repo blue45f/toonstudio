@@ -106,6 +106,19 @@ export function scrollStudioInspectorTargetIntoView(
   reveal();
 }
 
+/** `<details>`로 접어 둔 구역에 단다. 검색이나 메뉴로 부르면 구역을 열어 보이고 제목에 초점을 둔다. */
+export function useStudioInspectorFocusDetails(target: StudioInspectorFocusTarget): RefObject<HTMLDetailsElement | null> {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useStudioInspectorFocusRequest(target, () => {
+    const details = ref.current;
+    if (!details) return;
+    details.open = true;
+    scrollStudioInspectorTargetIntoView(details);
+    globalThis.requestAnimationFrame?.(() => { details.querySelector("summary")?.focus({ preventScroll: true }); });
+  });
+  return ref;
+}
+
 /** 도구를 들면 그 도구의 설정 칸을 보인다. 단축키나 도구 막대로 들었을 때 긴 패널에서 찾아 헤매지 않게 한다. */
 export function useStudioInspectorRevealWhenActive(
   active: boolean,

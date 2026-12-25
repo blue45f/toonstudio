@@ -2,6 +2,7 @@
  * Procreate급 펜촉 호버 프리뷰(T4), 드로잉 어시스트 원근·그리드 스냅(T8),
  * 400ms 터치-홀드 스포이드 및 화면 가장자리 두께/불투명도 퀵 슬라이더(T12) 엔진.
  */
+import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 
 /* ------------------------------------------------------------------ T4 Hover Preview */
 
@@ -182,6 +183,11 @@ export class TouchHoldEyedropperController {
     return this.snapshot();
   }
 
+  /** 지금 어디를 누르고 있는지. */
+  current(): EyedropperLoupeState {
+    return this.snapshot();
+  }
+
   endTouch(): EyedropperLoupeState {
     const prev = this.snapshot();
     this.phase = "idle";
@@ -191,6 +197,23 @@ export class TouchHoldEyedropperController {
   private snapshot(): EyedropperLoupeState {
     return Object.freeze({ phase: this.phase, x: this.curX, y: this.curY });
   }
+}
+
+/** 무대의 레이어에서 스포이드가 보는 것. */
+interface EyedropperStageLayer {
+  name(): string;
+  findOne(selector: string): unknown;
+  getNativeCanvasElement(): HTMLCanvasElement;
+}
+
+/** 원고 위에 따로 얹지만 그림인 레이어: 끌고 있는 그림과, 그리는 중이거나 아직 원고에 확정하지 않은 획. */
+const DRAWING_OVERLAY_NAME = /^studio-(?:single-object-drag-layer$|live-draft$|draft-preview-)/u;
+
+/** 원고 위에 얹은 레이어 가운데 그림이 없는 것의 판: 재단선·안내선·자·대칭축·붓 커서. 무대에서 원고를 찾지 못하면 비어 있다. */
+export function findCanvasesWithoutArtwork(layers: readonly EyedropperStageLayer[]): ReadonlySet<HTMLCanvasElement> {
+  const artwork = layers.findIndex((layer) => layer.findOne(`.${STUDIO_KONVA_DOCUMENT_SHADOW_NAME}`) !== undefined);
+  const above = artwork < 0 ? [] : layers.slice(artwork + 1);
+  return new Set(above.filter((layer) => !DRAWING_OVERLAY_NAME.test(layer.name())).map((layer) => layer.getNativeCanvasElement()));
 }
 
 /**

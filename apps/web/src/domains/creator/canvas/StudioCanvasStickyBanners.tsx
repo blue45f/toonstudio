@@ -27,6 +27,7 @@ import { StudioViewToolsHud } from "../workspace/view-tools-hud-loader";
 
 import { studioCanvasDropRejectHint } from "./studio-canvas-drop-feedback";
 import { localizeText } from "./studio-canvas-viewport-primitives";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioCanvasCollaborationDisclosure } from "./StudioCanvasCollaborationDisclosure";
 
 import "../status-i18n/studio-brush-canvas-status-i18n-core";
@@ -314,18 +315,18 @@ export function renderStudioCanvasStickyBanners({
               <MessageSquare size={15} aria-hidden />
             </span>
             <span className="min-w-0 flex-1 leading-relaxed">
-              캔버스에서 댓글을 연결할 위치를 선택하세요.
-              <span className="ml-1 text-fg-3">Esc로 취소</span>
+              {translateBilingualPair("studio.canvasNotice", "캔버스에서 댓글을 연결할 위치를 선택하세요.", "Click where you want to leave a comment.")}
+              <span className="ml-1 text-fg-3">{translateBilingualPair("studio.canvasNotice", "Esc로 취소", "Esc to cancel")}</span>
             </span>
             <button
               type="button"
-              aria-label="댓글 핀 배치 취소"
+              aria-label={translateBilingualPair("studio.canvasNotice", "댓글 핀 배치 취소", "Cancel placing the comment")}
               onClick={() => {
                 stopStudioCommentPlacementSession();
               }}
               className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
             >
-              취소
+              {translateBilingualPair("studio.canvasNotice", "취소", "Cancel")}
             </button>
           </div>
         </div>
@@ -398,7 +399,7 @@ export function renderStudioCanvasStickyBanners({
                     }}
                     className="min-h-11 rounded-lg border border-accent/40 bg-accent-soft px-4 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    새 작업 공간으로 이동
+                    {translateBilingualPair("studio.canvasNotice", "새 작업 공간으로 이동", "Go to a new workspace")}
                   </button>
                 )}
               </div>

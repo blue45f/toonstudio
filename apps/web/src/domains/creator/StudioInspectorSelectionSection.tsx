@@ -12,13 +12,18 @@ import {
 import { hasCustomBubbleShape } from "./lettering/studio-bubble-custom-shape";
 import { normalizeExtraTails } from "./lettering/studio-bubble-path";
 import { listTextFlowShapes } from "./lettering/studio-text-shape-flow";
+import { StudioBalancedLinesSwitch } from "./lettering/StudioBalancedLinesSwitch";
+import { StudioTextAlignButtons } from "./lettering/StudioTextAlignButtons";
 import { localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
 import { StudioSelectionBrushControl } from "./brush/StudioSelectionBrushControl";
 import { collectStudioDocumentColors } from "./project/document-colors";
+import { selectionReason } from "./selection/selection-reason-copy";
 import { containingPanel } from "./workspace/element-geometry";
 import { elementLabel } from "./workspace/element-label";
 import { executeStudioInspectorArmedToggle } from "./inspector/inspector-tool-transition";
+import { inspectorName } from "./inspector/inspector-label-names";
 import { groupOfItem } from "./layer/layers";
+import { canToggleStudioElementClip, isStudioElementClipped, studioClipPatch } from "./layer/studio-clip-base";
 import {
   StudioBubbleTailControls,
   StudioBubbleAnchorPanel,
@@ -49,8 +54,8 @@ import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 
 
-import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const StudioAuthoringSourceInspector = lazyRetry(() => import("./inspector/StudioAuthoringSourceInspector").then((module) => ({ default: module.StudioAuthoringSourceInspector })), "StudioAuthoringSourceInspector");
 
@@ -62,6 +67,7 @@ export function StudioInspectorSelectionSection({
   tabA11y: StudioInspectorTabA11y;
 }) {
   const tPanelLoading = useT();
+  const bt = useBilingual("studio.selectionInspector");
   const {
     activeImageInspectorTab,
     activeSurfaceReviewLocked,
@@ -138,6 +144,7 @@ export function StudioInspectorSelectionSection({
     setPanelSplitRatio,
     setSharedDocumentNotice,
     setTool,
+    splitCut,
     splitFrameSelected,
     studioFilterPreparationBusy,
     t,
@@ -190,11 +197,11 @@ export function StudioInspectorSelectionSection({
               {paperVectorRefinementBusy && inspectorInteractionPolicy.selection.disabled ? (
                 <button
                   type="button"
-                  aria-label="잠긴 경로 정리 취소"
+                  aria-label={bt("잠긴 경로 정리 취소", "Cancel path cleanup on the locked layer")}
                   onClick={cancelPaperVectorRefinement}
                   className="mb-3 min-h-11 w-full rounded-lg border border-danger/35 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger"
                 >
-                  경로 정리 취소
+                  {bt("경로 정리 취소", "Cancel path cleanup")}
                 </button>
               ) : null}
               <fieldset
@@ -202,8 +209,8 @@ export function StudioInspectorSelectionSection({
                 title={inspectorInteractionPolicy.selection.reason}
                 className="m-0 min-w-0 border-0 p-0 disabled:[&_button]:cursor-not-allowed disabled:[&_button]:opacity-50 disabled:[&_input]:cursor-not-allowed disabled:[&_input]:opacity-55 disabled:[&_select]:cursor-not-allowed disabled:[&_select]:opacity-55 disabled:[&_textarea]:cursor-not-allowed disabled:[&_textarea]:opacity-55"
               >
-                <legend className="sr-only">선택 요소 편집 설정</legend>
-                <p className="mb-2 text-xs font-semibold text-fg-3">선택한 요소</p>
+                <legend className="sr-only">{bt("선택 요소 편집 설정", "Settings for the selected element")}</legend>
+                <p className="mb-2 text-xs font-semibold text-fg-3">{bt("선택한 요소", "Selected element")}</p>
                 <Suspense fallback={<StudioPanelLoading label={tPanelLoading("studio.canvas.panelLoading.workPanel", "작업 패널을 여는 중...")} />}>
 
               {((selected.type === "image" && selected.proceduralSvg) || (selected.type === "frame" && selected.editableFrame)) && (
@@ -247,7 +254,7 @@ export function StudioInspectorSelectionSection({
 
               {(selected.type === "text" || selected.type === "bubble") && (
                 <StudioColorField
-                  label="글자색"
+                  label={bt("글자색", "Text color")}
                   value={selected.type === "text" ? selected.fill : selected.textFill}
                   purpose="text"
                   recentColors={recentColors}
@@ -404,7 +411,7 @@ export function StudioInspectorSelectionSection({
               <StudioInspectorSection sectionId="element.constraints" loadingLabel={tPanelLoading("studio.canvas.panelLoading.layoutConstraints", "배치 제약을 여는 중...")}>
               {containingPanel(selected, elements) && (
                 <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                  패널 안에 가두기
+                  {bt("패널 안에 가두기", "Keep inside cut")}
                   <input
                     type="checkbox"
                     checked={!selected.noClip}
@@ -418,14 +425,14 @@ export function StudioInspectorSelectionSection({
                   type="button"
                   onClick={() => void fitSelectedToFrame()}
                   className="mt-2 w-full rounded-lg border border-line bg-card py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
-                  title="이미지를 비율 그대로 패널에 꽉 채워요. 패널이 없으면 캔버스에 채워요."
+                  title={bt("이미지를 비율 그대로 패널에 꽉 채워요. 패널이 없으면 캔버스에 채워요.", "Scale the image to fill its cut without stretching it. If it isn't in a cut, it fills the canvas.")}
                 >
-                  {containingPanel(selected, elements) ? "패널에 꽉 채우기" : "캔버스에 꽉 채우기"}
+                  {containingPanel(selected, elements) ? bt("패널에 꽉 채우기", "Scale to fill cut") : bt("캔버스에 꽉 채우기", "Scale to fill canvas")}
                 </button>
               )}
               {(selected.type === "image" || selected.type === "bubble") && (
                 <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                  비율 잠금 (변형 시 종횡비 유지)
+                  {bt("비율 잠금 (변형 시 종횡비 유지)", "Lock aspect ratio")}
                   <input
                     type="checkbox"
                     checked={!!selected.lockAspect}
@@ -441,36 +448,9 @@ export function StudioInspectorSelectionSection({
                    한 번 더 있었다(같은 속성 두 번 노출, 감사 §5.4). 이제 여기 한 곳뿐이다. */
                 <StudioInspectorSection sectionId="element.text-align" loadingLabel={tPanelLoading("studio.canvas.panelLoading.paragraphSettings", "문단 설정을 여는 중...")}>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                    글자 정렬
-                    <div className="flex gap-1">
-                      {[
-                        { label: "왼쪽", v: "left" },
-                        { label: "가운데", v: "center" },
-                        { label: "오른쪽", v: "right" },
-                      ].map((a) => (
-                        <button
-                          key={a.v}
-                          type="button"
-                          onClick={() => patchEl(selected.id, { align: a.v } as Partial<El>)}
-                          aria-pressed={(selected.align ?? "center") === a.v}
-                          data-inspector-priority="advanced"
-                          data-inspector-control-id={`paragraph.align.${a.v}`}
-                          className={cn(
-                            "rounded-md border px-2.5 py-0.5 text-xs",
-                            (selected.align ?? "center") === a.v
-                              ? "border-accent/60 bg-accent-soft/50 text-fg"
-                              : "border-line text-fg-2 hover:bg-raised"
-                          )}
-                        >
-                          {a.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
+                  <StudioTextAlignButtons el={selected} onChange={(patch) => patchEl(selected.id, patch)} />
                   <label className="flex items-center justify-between gap-2 text-sm text-fg-2 cursor-pointer">
-                    세로 쓰기 (세로 연출)
+                    {bt("세로 쓰기 (세로 연출)", "Vertical text")}
                     <input
                       type="checkbox"
                       checked={!!selected.vertical}
@@ -480,12 +460,13 @@ export function StudioInspectorSelectionSection({
                       className="size-4 accent-accent"
                     />
                   </label>
+                  <StudioBalancedLinesSwitch el={selected} onChange={(patch) => patchEl(selected.id, patch)} />
                   {selected.type === "text" && (
                     <>
-                      <label className="flex items-center justify-between gap-2 text-sm text-fg-2" title="글자와 글자 사이의 가로 간격을 넓히거나 좁혀요">
+                      <label className="flex items-center justify-between gap-2 text-sm text-fg-2" title={bt("글자와 글자 사이의 가로 간격을 넓히거나 좁혀요", "Widen or tighten the space between letters")}>
                         <span className="inline-flex items-center gap-1.5">
                           <TypographyConceptIcon kind="tracking" />
-                          <span>자간</span>
+                          <span>{bt("자간", "Letter spacing")}</span>
                         </span>
                         <span className="flex items-center gap-2">
                           <input
@@ -502,10 +483,10 @@ export function StudioInspectorSelectionSection({
                           <span className="w-7 text-right text-xs tabular-nums text-fg-3">{selected.letterSpacing ?? 0}</span>
                         </span>
                       </label>
-                      <label className="flex items-center justify-between gap-2 text-sm text-fg-2" title="줄과 줄 사이의 세로 간격을 넓히거나 좁혀요">
+                      <label className="flex items-center justify-between gap-2 text-sm text-fg-2" title={bt("줄과 줄 사이의 세로 간격을 넓히거나 좁혀요", "Widen or tighten the space between lines")}>
                         <span className="inline-flex items-center gap-1.5">
                           <TypographyConceptIcon kind="leading" />
-                          <span>행간</span>
+                          <span>{bt("행간", "Line spacing")}</span>
                         </span>
                         <span className="flex items-center gap-2">
                           <input
@@ -529,27 +510,33 @@ export function StudioInspectorSelectionSection({
                       type="button"
                       onClick={() => void fitBubbleToText()}
                       className="w-full rounded-lg border border-line bg-card py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
-                      title="말풍선 높이를 대사 길이에 맞춰요"
+                      title={bt("말풍선 높이를 대사 길이에 맞춰요", "Fit the balloon's height to its text")}
                     >
-                      높이를 텍스트에 맞춤
+                      {bt("높이를 텍스트에 맞춤", "Fit height to text")}
                     </button>
                   )}
                 </div>
                 </StudioInspectorSection>
               )}
 
-              <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2" title="바로 아래 레이어 영역 안에서만 보이게 잘라요. 채색이나 톤을 가둘 때 써요.">
-                아래 레이어에 클리핑
+              <label
+                className="mt-2 flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2"
+                title={selected.type === "frame"
+                  ? bt("컷은 다른 레이어를 담는 틀이라 아래 레이어에 클리핑할 수 없어요.", "A panel holds other layers, so it can't be clipped to the layer below.")
+                  : bt("바로 아래 레이어 영역 안에서만 보이게 잘라요. 채색이나 톤을 가둘 때 써요.", "Shows only where the layer right below has something drawn. Use it to keep color or tone inside the lines.")}
+              >
+                {inspectorName(bt, "clipping")}
                 <input
                   type="checkbox"
-                  checked={!!selected.clipBelow}
-                  onChange={(e) => patchEl(selected.id, { clipBelow: e.target.checked } as Partial<El>)}
-                  className="size-4 accent-accent cursor-pointer"
+                  disabled={!canToggleStudioElementClip(selected)}
+                  checked={isStudioElementClipped(selected)}
+                  onChange={(e) => patchEl(selected.id, studioClipPatch(selected, e.target.checked))}
+                  className="size-4 accent-accent cursor-pointer disabled:cursor-default disabled:opacity-40"
                 />
               </label>
 
               <label className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2">
-                그룹
+                {inspectorName(bt, "group")}
                 <select
                   value={groupOfItem(selected, groups)?.id ?? ""}
                   onChange={(e) => {
@@ -559,17 +546,17 @@ export function StudioInspectorSelectionSection({
                   }}
                   className="rounded border border-line bg-card px-2 py-1 text-xs text-fg focus-visible:outline focus-visible:outline-accent cursor-pointer max-w-[8.5rem] truncate"
                 >
-                  <option value="">그룹 없음</option>
+                  <option value="">{bt("그룹 없음", "No group")}</option>
                   {groups.map((g) => (
                     <option key={g.id} value={g.id}>{g.name}</option>
                   ))}
-                  <option value="__new__">+ 새 그룹</option>
+                  <option value="__new__">{bt("+ 새 그룹", "+ New group")}</option>
                 </select>
               </label>
 
               {selected.type !== "frame" && (
                 <div className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2">
-                  <span id={blendModeLabelId}>혼합 모드 (Blend)</span>
+                  <span id={blendModeLabelId}>{bt("혼합 모드 (Blend)", "Blend mode")}</span>
                   <StudioBlendModeListbox
                     key={selected.id}
                     labelId={blendModeLabelId}
@@ -594,7 +581,7 @@ export function StudioInspectorSelectionSection({
                     busy={extendedBlendBusy}
                     unavailableReason={
                       inspectorInteractionPolicy.selection.reason ??
-                      extendedBlendUnavailableReason
+                      selectionReason(bt, extendedBlendUnavailableReason)
                     }
                     onModeChange={setExtendedBlendMode}
                     onOpacityChange={setExtendedBlendOpacity}
@@ -644,6 +631,7 @@ export function StudioInspectorSelectionSection({
                       onPatch={(patch) => patchEl(selected.id, patch)}
                       onPanelSplitRatioChange={setPanelSplitRatio}
                       onSplitFrame={splitFrameSelected}
+                      onCommitKnifeSplit={({ targetFrameId, frames }) => splitCut({ cutId: targetFrameId, way: { kind: "shapes", shapes: frames } })}
                       onTogglePanelSplit={() => {
                         setPanelSplitHint(null);
                         executeStudioInspectorArmedToggle(panelSplitActive, {

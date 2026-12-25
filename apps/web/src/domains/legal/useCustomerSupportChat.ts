@@ -5,6 +5,8 @@ import type {
   SupportConversationDetail,
 } from "@toonstudio/contracts/customer-support";
 
+import { isGenerativeAiOn, useGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import {
   actOnSupportConversation,
   createSupportConversation,
@@ -14,7 +16,7 @@ import {
   sendSupportMessage,
 } from "./customer-support-api";
 
-type SupportError = "loadError" | "createError" | "sendError" | "actionError" | null;
+type SupportError = "loadError" | "createError" | "sendError" | "actionError" | "turnedOff" | null;
 const HISTORY_PAGE_SIZE = 50;
 
 export function useCustomerSupportChat() {
@@ -22,6 +24,7 @@ export function useCustomerSupportChat() {
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
   const [ai, setAi] = useState<SupportAiStatus | null>(null);
+  const generativeAiOn = useGenerativeAiOn();
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -160,12 +163,17 @@ export function useCustomerSupportChat() {
   }, [applyDetail, refreshList]);
 
   const create = (subject: string, mode: "ai" | "human") => run(
-    (signal) => createSupportConversation(subject, mode, signal), "createError", true,
+    (signal) => createSupportConversation(subject, isGenerativeAiOn() ? mode : "human", signal), "createError", true,
   );
 
   const send = async (content: string): Promise<boolean> => {
     const id = selected.current;
     if (!id) return false;
+    // 보내는 길은 상담원에게 쓸 때와 같지만, AI가 맡은 상담에서는 서버가 바로 AI 답을 만든다.
+    if (!isGenerativeAiOn() && detail?.conversation.status === "ai") {
+      setError("turnedOff");
+      return false;
+    }
     if (pendingMessage.current?.id !== id || pendingMessage.current.content !== content) {
       pendingMessage.current = { id, content, clientMessageId: crypto.randomUUID() };
     }
@@ -177,11 +185,15 @@ export function useCustomerSupportChat() {
 
   const act = (action: "escalate" | "retry" | "close") => {
     const id = selected.current;
+    if (action === "retry" && !isGenerativeAiOn()) {
+      setError("turnedOff");
+      return Promise.resolve(false);
+    }
     return id ? run((signal) => actOnSupportConversation(id, action, signal), "actionError") : Promise.resolve(false);
   };
 
   return {
-    items, total, offset, pageSize: HISTORY_PAGE_SIZE, ai, loading, listError, selectedId, detail, detailLoading, error, busy,
+    items, total, offset, pageSize: HISTORY_PAGE_SIZE, ai: ai && !generativeAiOn ? { ...ai, available: false } : ai, loading, listError, selectedId, detail, detailLoading, error, busy,
     choose, create, send, act, refreshList,
     refreshDetail: () => selected.current ? loadDetail(selected.current) : Promise.resolve(),
   };

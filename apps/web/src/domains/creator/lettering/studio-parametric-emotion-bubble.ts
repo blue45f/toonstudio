@@ -84,38 +84,39 @@ export const PARAMETRIC_BUBBLE_SLIDER_SPECS: readonly ParametricBubbleSliderSpec
 export interface ParametricBubbleShapeMeta {
   readonly id: ParametricBubbleBaseShape;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly studioVariant: BubbleVariant;
 }
 
 export const PARAMETRIC_BUBBLE_SHAPE_META: readonly ParametricBubbleShapeMeta[] = Object.freeze([
-  { id: "ellipse", labelKo: "원형", studioVariant: "speech" },
-  { id: "squircle", labelKo: "스쿼클", studioVariant: "speech" },
-  { id: "rectangle", labelKo: "사각", studioVariant: "box" },
-  { id: "self-talk", labelKo: "혼잣말", studioVariant: "whisper" },
-  { id: "shout", labelKo: "외침", studioVariant: "shout" },
-  { id: "thought", labelKo: "생각", studioVariant: "thought" },
+  { id: "ellipse", labelKo: "원형", labelEn: "Oval", studioVariant: "speech" },
+  { id: "squircle", labelKo: "둥근 사각", labelEn: "Rounded", studioVariant: "speech" },
+  { id: "rectangle", labelKo: "사각", labelEn: "Box", studioVariant: "box" },
+  { id: "self-talk", labelKo: "혼잣말", labelEn: "Mutter", studioVariant: "whisper" },
+  { id: "shout", labelKo: "외침", labelEn: "Shout", studioVariant: "shout" },
+  { id: "thought", labelKo: "생각", labelEn: "Thought", studioVariant: "thought" },
 ]);
 
 export interface ParametricBubblePresetMeta {
   readonly id: ParametricBubbleEmotionPreset;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly recommendedShape: ParametricBubbleBaseShape;
-  readonly dashed: boolean;
   readonly geometryParams: ParametricBubbleGeometryParams;
 }
 
 function definePreset(
   id: ParametricBubbleEmotionPreset,
   labelKo: string,
+  labelEn: string,
   recommendedShape: ParametricBubbleBaseShape,
-  dashed: boolean,
   p: readonly [number, number, number, number, number, number, number, number],
 ): ParametricBubblePresetMeta {
   return Object.freeze({
     id,
     labelKo,
+    labelEn,
     recommendedShape,
-    dashed,
     geometryParams: Object.freeze({
       numPoints: p[0],
       sharpness: p[1],
@@ -132,15 +133,15 @@ function definePreset(
 export const PARAMETRIC_BUBBLE_PRESET_TABLE: Readonly<
   Record<ParametricBubbleEmotionPreset, ParametricBubblePresetMeta>
 > = Object.freeze({
-  general: definePreset("general", "일반", "ellipse", false, [16, 0.15, 0.05, 10, 6, 2.5, 12, 0.25]),
-  daily: definePreset("daily", "일상", "squircle", false, [14, 0.1, 0.1, 12, 8, 2, 10, 0.45]),
-  serious: definePreset("serious", "진지함", "rectangle", false, [18, 0.4, 0.15, 8, 12, 3, 12, -0.1]),
-  severe: definePreset("severe", "심각함", "self-talk", false, [26, 0.65, 0.35, 5, 20, 2.5, 16, -0.35]),
-  action: definePreset("action", "액션", "shout", false, [22, 0.8, 0.65, 7, 28, 3.5, 14, -0.45]),
-  fury: definePreset("fury", "분노", "shout", false, [32, 0.95, 0.85, 4, 36, 4.5, 18, -0.75]),
-  comedy: definePreset("comedy", "코미디", "thought", false, [16, 0.25, 0.55, 9, 16, 2.5, 14, 0.75]),
-  romance: definePreset("romance", "설렘", "thought", true, [14, 0.05, 0.2, 14, 14, 2, 16, 0.85]),
-  custom: definePreset("custom", "사용자 지정", "ellipse", false, [20, 0.5, 0.3, 8, 18, 2.5, 14, 0.3]),
+  general: definePreset("general", "일반", "Plain", "ellipse", [16, 0.15, 0.05, 10, 6, 2.5, 12, 0.25]),
+  daily: definePreset("daily", "일상", "Everyday", "squircle", [14, 0.1, 0.1, 12, 8, 2, 10, 0.45]),
+  serious: definePreset("serious", "진지함", "Serious", "rectangle", [18, 0.4, 0.15, 8, 12, 3, 12, -0.1]),
+  severe: definePreset("severe", "심각함", "Grave", "self-talk", [26, 0.65, 0.35, 5, 20, 2.5, 16, -0.35]),
+  action: definePreset("action", "액션", "Action", "shout", [22, 0.8, 0.65, 7, 28, 3.5, 14, -0.45]),
+  fury: definePreset("fury", "분노", "Rage", "shout", [32, 0.95, 0.85, 4, 36, 4.5, 18, -0.75]),
+  comedy: definePreset("comedy", "코미디", "Comedy", "thought", [16, 0.25, 0.55, 9, 16, 2.5, 14, 0.75]),
+  romance: definePreset("romance", "설렘", "Romance", "thought", [14, 0.05, 0.2, 14, 14, 2, 16, 0.85]),
+  custom: definePreset("custom", "직접 다듬음", "Customized", "ellipse", [20, 0.5, 0.3, 8, 18, 2.5, 14, 0.3]),
 });
 
 export interface ParametricBubbleTail {
@@ -173,12 +174,13 @@ export interface ParametricBubbleBounds {
 
 export interface ParametricBubbleGeometryResult {
   readonly localRing: StudioPathRing;
+  /** `localRing`에 방사선까지 이은 한 줄. 방사선이 없는 모양이면 `localRing`과 같다. */
+  readonly outlineRing: StudioPathRing;
   readonly canvasRing: StudioPathRing;
   readonly bodyPathD: string;
   readonly tailPathD: string;
   readonly needlePathsD: readonly string[];
   readonly strokeWidth: number;
-  readonly strokeDasharray?: string;
   readonly bounds: ParametricBubbleBounds;
 }
 
@@ -452,16 +454,18 @@ function buildThoughtRing(
   const rx = Math.max(12, width / 2 - params.thickness - 8);
   const ry = Math.max(12, height / 2 - params.thickness - 8);
   const lobes = params.numCurves;
+  // 봉긋한 구름이 각져 보이지 않게 나누되, 점마다 손잡이가 붙으므로 구름이 많으면 덜 나눈다.
+  const samples = clamp(Math.floor(200 / lobes), 4, 10);
   const puffAmp = clamp(0.06 + (params.length / 48) * 0.14 + Math.max(0, params.convexity) * 0.12, 0.04, 0.3);
-  const lobeFactors = Array.from({ length: lobes }, () => 1 + (rand() - 0.5) * 0.28 * params.dynamic);
+  const lobeFactors = Array.from({ length: lobes }, () => 1 + (rand() - 0.5) * 1.2 * params.dynamic);
   const ring: StudioPathRing = [];
 
   for (let i = 0; i < lobes; i += 1) {
     const startAngle = (i / lobes) * Math.PI * 2;
     const endAngle = ((i + 1) / lobes) * Math.PI * 2;
     const lobeScale = lobeFactors[i]!;
-    for (let s = 0; s < 4; s += 1) {
-      const t = s / 4;
+    for (let s = 0; s < samples; s += 1) {
+      const t = s / samples;
       const theta = startAngle + (endAngle - startAngle) * t;
       const arch = Math.pow(Math.sin(t * Math.PI), 1 - params.sharpness * 0.45);
       const rScale = 1 - puffAmp * 0.35 + puffAmp * lobeScale * arch;
@@ -471,12 +475,16 @@ function buildThoughtRing(
   return ring;
 }
 
+/** 혼잣말의 방사선 개수. 셋씩 점이 붙어, 이보다 많으면 점 편집 손잡이가 너무 촘촘하다. */
+const MAX_NEEDLES = 70;
+const MIN_NEEDLES = 14;
+
 function buildSelfTalkRingAndNeedles(
   width: number,
   height: number,
   params: ParametricBubbleGeometryParams,
   rand: () => number,
-): { readonly ring: StudioPathRing; readonly needlePathsD: readonly string[] } {
+): { readonly ring: StudioPathRing; readonly spiked: StudioPathRing; readonly needlePathsD: readonly string[] } {
   const cx = width / 2;
   const cy = height / 2;
   const needleLen = Math.min(params.length, Math.min(width, height) * 0.25);
@@ -486,22 +494,37 @@ function buildSelfTalkRingAndNeedles(
   const ring = buildSuperEllipseRing(rx * 2 + pad * 2, ry * 2 + pad * 2, params, rand, "ellipse").map(
     ([px, py]): [number, number] => [round2(px + (cx - (rx + pad))), round2(py + (cy - (ry + pad)))],
   );
-  const perimeter = Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry)));
-  const count = Math.round(clamp(perimeter / Math.max(2, params.needleSpace), 12, 96));
+  // 간격을 px로 세면 조절기의 앞쪽에서는 개수가 늘지 않는다. 가장 촘촘한 것부터 성긴 것까지 고르게 나눈다.
+  const count = Math.round(MAX_NEEDLES + ((params.needleSpace - 2) / 22) * (MIN_NEEDLES - MAX_NEEDLES));
   const needles: string[] = [];
+  const spiked: StudioPathRing = [];
+  const edgeAt = (theta: number): [number, number] => {
+    const at = ((theta / (Math.PI * 2)) * ring.length + ring.length) % ring.length;
+    const [from, to] = [ring[Math.floor(at)]!, ring[(Math.floor(at) + 1) % ring.length]!];
+    const share = at - Math.floor(at);
+    return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+  };
 
   for (let i = 0; i < count; i += 1) {
     const theta = (i / count) * Math.PI * 2;
     const cosT = Math.cos(theta);
     const sinT = Math.sin(theta);
     const effectiveLen = Math.max(3, needleLen * (1 + (rand() - 0.5) * 0.5 * params.dynamic));
-    const innerR = 1 - params.sharpness * 0.08;
-    needles.push(
-      `M ${formatCoord(cx + rx * innerR * cosT)} ${formatCoord(cy + ry * innerR * sinT)} `
-      + `L ${formatCoord(cx + (rx + effectiveLen) * cosT)} ${formatCoord(cy + (ry + effectiveLen) * sinT)}`,
-    );
+    const [innerX, innerY] = edgeAt(theta);
+    const tip: [number, number] = [round2(innerX + effectiveLen * cosT), round2(innerY + effectiveLen * sinT)];
+    needles.push(`M ${formatCoord(innerX)} ${formatCoord(innerY)} L ${formatCoord(tip[0])} ${formatCoord(tip[1])}`);
+    // 밑동이 선 하나의 폭이라 가는 방사선으로 보인다. 폭이 없으면 같은 점이 겹쳐 점 편집이 되지 않는다.
+    const half = 0.6 / Math.max(1, Math.hypot(rx * sinT, ry * cosT));
+    const [before, after] = [edgeAt(theta - half), edgeAt(theta + half)];
+    spiked.push([round2(before[0]), round2(before[1])], tip, [round2(after[0]), round2(after[1])]);
+    // 방사선이 성기면 그 사이의 본체가 곧은 변으로 보인다.
+    const between = Math.ceil(48 / count);
+    for (let step = 1; step < between; step += 1) {
+      const [x, y] = edgeAt(theta + ((Math.PI * 2) / count) * (step / between));
+      spiked.push([round2(x), round2(y)]);
+    }
   }
-  return { ring, needlePathsD: Object.freeze(needles) };
+  return { ring, spiked, needlePathsD: Object.freeze(needles) };
 }
 
 function buildParametricTailPath(bubble: ParametricEmotionBubble): string {
@@ -585,9 +608,9 @@ export function generateParametricBubbleGeometry(
 ): ParametricBubbleGeometryResult {
   const params = normalizeParametricGeometryParams(bubble.geometryParams);
   const rand = mulberry32(bubble.seed ?? hashStringSeed(bubble.id));
-  const presetMeta = PARAMETRIC_BUBBLE_PRESET_TABLE[bubble.emotionPreset];
 
   let localRing: StudioPathRing;
+  let outlineRing: StudioPathRing | null = null;
   let needlePathsD: readonly string[] = [];
   if (bubble.baseShape === "squircle") {
     localRing = buildSuperEllipseRing(bubble.width, bubble.height, params, rand, "squircle");
@@ -600,6 +623,7 @@ export function generateParametricBubbleGeometry(
   } else if (bubble.baseShape === "self-talk") {
     const built = buildSelfTalkRingAndNeedles(bubble.width, bubble.height, params, rand);
     localRing = built.ring;
+    outlineRing = built.spiked;
     needlePathsD = built.needlePathsD;
   } else {
     localRing = buildSuperEllipseRing(bubble.width, bubble.height, params, rand, "ellipse");
@@ -617,12 +641,12 @@ export function generateParametricBubbleGeometry(
 
   return Object.freeze({
     localRing,
+    outlineRing: outlineRing ?? localRing,
     canvasRing,
     bodyPathD: ringToSvgPath(canvasRing),
     tailPathD: buildParametricTailPath(bubble),
     needlePathsD: Object.freeze(canvasNeedles),
     strokeWidth: params.thickness,
-    ...(presetMeta.dashed ? { strokeDasharray: "7 5" } : {}),
     bounds: computeRingsBounds([canvasRing]),
   });
 }

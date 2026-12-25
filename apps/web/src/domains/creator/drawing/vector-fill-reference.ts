@@ -13,13 +13,14 @@
  */
 import { loadStudioSvgExportWorkerClientModule } from "../export/studio-document-export-loaders";
 import { StudioVectorReferenceError, type StudioVectorFillDetailCode } from "./vector-fill-reference-error";
+import { blobToDataUrl, canvasToPngBlob, loadSvgBlobImage, vectorReferenceAbortError } from "./vector-fill-reference-io";
 import {
   currentStudioAdvancedFillBrowserMaxPixels,
   formatStudioAdvancedFillRasterSizeError,
   STUDIO_ADVANCED_FILL_BROWSER_MAX_PIXELS,
   validateStudioAdvancedFillRasterDimensions,
 } from "../fill/advanced-fill-raster-safety";
-import { STUDIO_FILL_LAYER_ID_PREFIX } from "../fill/studio-fill-layer";
+import { studioFillLayerId } from "../fill/studio-fill-layer";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   createStudioOffscreenRasterSession,
@@ -138,6 +139,8 @@ export type StudioVectorReferencePreparedRenderOptions =
  */
 export interface StudioVectorReferencePreparedExport {
   readonly result: SvgExportResult;
+  /** 대사에 쓰인 글꼴 파일. 그림으로 굳히기 직전에 SVG에 넣는다. 지문과 크기 한도는 원고의 내용만 센다. */
+  readonly fontFaces?: string;
   readonly execution: "worker" | "direct";
   readonly width: number;
   readonly height: number;
@@ -412,12 +415,6 @@ function normalizeBudgets(
   };
 }
 
-function vectorReferenceAbortError(): StudioVectorReferenceError {
-  const error = new StudioVectorReferenceError("aborted", "aborted");
-  error.name = "AbortError";
-  return error;
-}
-
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw vectorReferenceAbortError();
 }
@@ -532,105 +529,6 @@ function pngDataUrlByteLength(dataUrl: string): number | null {
   if (!/^[A-Za-z0-9+/]*={0,2}$/u.test(payload)) return null;
   const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
   return payload.length / 4 * 3 - padding;
-}
-
-function blobToDataUrl(blob: Blob, signal?: AbortSignal): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    let settled = false;
-    const cleanup = () => signal?.removeEventListener("abort", onAbort);
-    const finish = (callback: () => void) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      callback();
-    };
-    const onAbort = () => finish(() => {
-      reader.abort();
-      reject(vectorReferenceAbortError());
-    });
-    reader.onerror = () => finish(() => reject(
-      reader.error ?? new StudioVectorReferenceError("raster-unavailable", "pngReadFailed"),
-    ));
-    reader.onload = () => finish(() => {
-      if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new StudioVectorReferenceError("raster-unavailable", "pngDataUrlFailed"));
-    });
-    signal?.addEventListener("abort", onAbort, { once: true });
-    if (signal?.aborted) {
-      onAbort();
-      return;
-    }
-    reader.readAsDataURL(blob);
-  });
-}
-
-function loadSvgBlobImage(blob: Blob, signal?: AbortSignal): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    if (typeof Image !== "function" || typeof URL.createObjectURL !== "function") {
-      reject(new StudioVectorReferenceError("raster-unavailable", "imageUnavailable"));
-      return;
-    }
-    const objectUrl = URL.createObjectURL(blob);
-    const image = new Image();
-    let settled = false;
-    const cleanup = () => {
-      signal?.removeEventListener("abort", onAbort);
-      URL.revokeObjectURL(objectUrl);
-    };
-    const finish = (callback: () => void) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      callback();
-    };
-    const onAbort = () => finish(() => {
-      image.src = "";
-      reject(vectorReferenceAbortError());
-    });
-    image.onload = () => finish(() => resolve(image));
-    image.onerror = () => finish(() => reject(
-      new StudioVectorReferenceError("raster-unavailable", "svgImageReadFailed"),
-    ));
-    signal?.addEventListener("abort", onAbort, { once: true });
-    if (signal?.aborted) {
-      onAbort();
-      return;
-    }
-    image.src = objectUrl;
-  });
-}
-
-function canvasToPngBlob(
-  canvas: HTMLCanvasElement,
-  maxOutputBytes: number,
-  signal?: AbortSignal,
-): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const cleanup = () => signal?.removeEventListener("abort", onAbort);
-    const finish = (callback: () => void) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      callback();
-    };
-    const onAbort = () => finish(() => reject(vectorReferenceAbortError()));
-    signal?.addEventListener("abort", onAbort, { once: true });
-    if (signal?.aborted) {
-      onAbort();
-      return;
-    }
-    canvas.toBlob((blob) => finish(() => {
-      if (!blob) {
-        reject(new StudioVectorReferenceError("raster-unavailable", "pngEncodeFailed"));
-      } else if (blob.size > maxOutputBytes) {
-        reject(new StudioVectorReferenceError("png-budget-exceeded", "pngTooLarge"));
-      } else {
-        resolve(blob);
-      }
-    }), "image/png");
-  });
 }
 
 export const rasterizeStudioVectorReferenceInBrowser: StudioVectorReferenceRasterizer = async ({
@@ -856,12 +754,16 @@ export async function prepareStudioVectorReferenceExport(
     : options.workerFactory === undefined
       ? { signal: options.signal }
       : { signal: options.signal, workerFactory: options.workerFactory };
-  const { runStudioSvgExportWorker } = await loadStudioSvgExportWorkerClientModule();
+  const { collectStudioSvgFontFaces, runStudioSvgExportWorker } = await loadStudioSvgExportWorkerClientModule();
   throwIfAborted(options.signal);
-  const exported = await runStudioSvgExportWorker(exportInput, workerOptions);
+  const [exported, fontFaces] = await Promise.all([
+    runStudioSvgExportWorker(exportInput, workerOptions),
+    collectStudioSvgFontFaces(input.elements, options.signal),
+  ]);
   throwIfAborted(options.signal);
   return {
     result: exported.result,
+    fontFaces,
     execution: exported.execution,
     width: dimensions.width,
     height: dimensions.height,
@@ -904,7 +806,7 @@ async function renderPreparedStudioVectorReferenceWithRasterizer(
     prepared.fingerprintNamespace,
   );
   const rasterized = await rasterize({
-    svg: prepared.result.svg,
+    svg: prepared.fontFaces ? prepared.result.svg.replace(">", () => `>${prepared.fontFaces}`) : prepared.result.svg,
     width: prepared.width,
     height: prepared.height,
     maxOutputBytes: prepared.maxPngBytes,
@@ -1115,7 +1017,7 @@ export function planStudioAdvancedFillVectorTarget(
   return {
     ok: true,
     target: {
-      id: `${STUDIO_FILL_LAYER_ID_PREFIX}${stableIdHash(prepared.pageId)}-${sourceFingerprint.slice(-16)}`,
+      id: studioFillLayerId(`${stableIdHash(prepared.pageId)}-${sourceFingerprint.slice(-16)}`, input.elements),
       pageId: prepared.pageId,
       width: prepared.width,
       height: prepared.height,

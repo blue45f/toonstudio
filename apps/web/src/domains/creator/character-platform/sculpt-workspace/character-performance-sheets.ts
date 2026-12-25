@@ -45,7 +45,7 @@ export const CHARACTER_PERFORMANCE_SHEETS = {
  * 격자 그림의 판. 주소가 그대로면 브라우저가 전에 받아 둔 그림을 다시 쓰므로, 그림을 바꾸면 주소에 붙는 이 값도 바꾼다.
  * 바꾼 그림을 `git add`하고 `vrm-rights-derived-assets.test.ts`를 돌리면 새 값을 알려 준다.
  */
-export const PERFORMANCE_SHEETS_REVISION = "ef12dc118743";
+export const PERFORMANCE_SHEETS_REVISION = "414bae22f6b5";
 
 export const PERFORMANCE_GALLERY_MODELS = [
   "sample-vrm", "shion",

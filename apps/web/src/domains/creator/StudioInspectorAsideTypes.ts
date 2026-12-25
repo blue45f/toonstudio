@@ -46,7 +46,8 @@ import type {
 import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
 import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "./workspace/editor-tool-model";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./workspace/effect-favorites";
-import type { El, ImageEl } from "./studio-element-model";
+import type { StrokeLeftover, StudioStrokeBalloon } from "./lettering/studio-stroke-balloon-swap";
+import type { DrawEl, El, ImageEl } from "./studio-element-model";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
 import type { StudioBlendPreview } from "./studio-blend-preview";
 import type { StudioFigmaSelectionLayoutPatch } from "./workspace/autolayout-selection-ux";
@@ -100,6 +101,10 @@ export interface StudioInspectorAsideHandlers {
   ) => void;
   addProceduralArtisticBrushRaster: (src: string, width: number, height: number, name: string, targetPageId: string, targetMasterEditMode: boolean) => boolean;
   replaceDrawWithHokusaiNaturalMedia: StudioHokusaiNaturalMediaReplaceHandler;
+  /** 닫힌 획을 그 선을 테두리로 쓰는 말풍선과 한 번의 커밋으로 바꿔 끼운다. 그사이 획이 바뀌었으면 false다. */
+  replaceStrokeWithBalloon: (stroke: DrawEl, balloon: StudioStrokeBalloon) => boolean;
+  /** 그 획을 말풍선으로 바꾸면 따라가지 못하는 것. */
+  strokeLeftovers: (stroke: DrawEl) => readonly StrokeLeftover[];
   prepareNativeBrushDocumentConversion?: StudioNativeBrushDocumentPrepare;
   addAdvancedRuler: (type: StudioAdvancedRuler["type"]) => void;
   duplicateAdvancedRuler: (id: string) => void;
@@ -134,6 +139,8 @@ export interface StudioInspectorAsideHandlers {
   applyCropToSelectedImage: () => Promise<void>;
   applyDynamicsPreset: (id: StudioBrushDynamicsPresetId, settings: NormalizedStudioBrushDynamicsSettings) => void;
   applyMagicResizePreset: (preset: MagicResizePreset) => void;
+  /** 페이지의 내용을 옮긴다. 자리가 어긋난 팀 댓글 핀의 수를 주고, 옮기지 않았으면 null이다. */
+  applyPageMove: (plan: import("./canvas/studio-page-canvas-size").StudioPageMovePlanner) => { readonly leftTeamPins: number } | null;
   applyPageGrade: (grade: PageGrade) => void;
   applyPixelSelectionAdjust: (plan: SelectionAdjustPlan) => Promise<void>;
   applyPixelSelectionContentTransform: (transform: SelectionContentTransform) => Promise<void>;
@@ -220,6 +227,7 @@ export interface StudioInspectorAsideHandlers {
   setTagsText: (next: Parameters<import("react").Dispatch<import("react").SetStateAction<string>>>[0]) => void;
   setTitle: (next: Parameters<import("react").Dispatch<import("react").SetStateAction<string>>>[0]) => void;
   setWebtoonTheme: (next: Parameters<import("react").Dispatch<import("react").SetStateAction<"classic" | "soft" | "vivid">>>[0]) => void;
+  splitCut: (request: import("./canvas/studio-cut-split").StudioCutSplitRequest) => Promise<boolean>;
   splitFrameSelected: (orientation: "horizontal" | "vertical") => void;
   stopTimeline: () => void;
   startEditText: (id: string) => void;
@@ -276,6 +284,7 @@ export interface StudioInspectorAsideProps {
   bubbleShapeSelectedPointIndex: number | null;
   canvasFlipH: boolean;
   canvasH: number; canvasW?: number;
+  hasPrintFrames?: boolean;
   canvasRotation: StudioViewRotation;
   collaborationDocumentLocked: boolean;
   paperGrainKind: PaperGrainKind;
@@ -361,6 +370,8 @@ export interface StudioInspectorAsideProps {
   liveDraftShapeKind: DrawShapeKind | "freehand" | null | undefined;
   magicResizeStrategy: MagicResizeStrategy;
   marqueeIds: string[];
+  /** 이 원고의 댓글. 페이지를 자를 때 밖으로 나갈 핀을 센다. */
+  studioComments: import("./review/comments").StudioCommentsDocument;
   masterEditMode: boolean;
   mobileKeyboardInset: number;
   mobileInspectorSnap: StudioMobileSheetSnap;

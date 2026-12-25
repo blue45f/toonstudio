@@ -16,7 +16,7 @@ export interface StudioCrdtDecodedAuthoring {
   rawByEntity: ReadonlyMap<string, unknown>;
 }
 const SAMPLE_KEYS = ["points", "pressures", "tiltXs", "tiltYs", "twists", "speeds", "tangentialPressures", "altitudeAngles", "azimuthAngles", "contactWidths", "contactHeights", "sampleTimeOffsets"] as const;
-const STRING_KEYS = ["fill", "brush", "blendMode", "brushCatalogId", "brushCatalogName"] as const;
+const STRING_KEYS = ["fill", "fillRule", "brush", "blendMode", "brushCatalogId", "brushCatalogName"] as const;
 const JSON_KEYS = ["gradient", "pattern", "brushDynamics", "brushTip", "strokeStyle", "shapeParams", "sketch", "symmetry", "extensions"] as const;
 const SCENE_TYPES = new Set(["text", "bubble", "sticker", "frame", "focusLines", "speedLines", "reference"]);
 
@@ -54,12 +54,18 @@ function boundedText(record: Y.Map<unknown>, key: string, maximum: number): stri
   if (typeof value !== "string" || !value || value.length > maximum || /\p{Cc}/u.test(value)) fail("획 문자열이 올바르지 않아요.");
   return value;
 }
+/** 지웠다고 적힌 칸. 값이 없는 것은 적힌 적이 없는 칸과 같지만 뜻이 다르다. */
+function unsetProperties(record: Y.Map<unknown>): readonly string[] {
+  const unset: string[] = [];
+  for (const [key, value] of record) if (key.startsWith("unset:") && value === true) unset.push(key.slice(6));
+  return unset;
+}
 function properties(record: Y.Map<unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   let encoded = 0;
   for (const key of record.keys()) if (/^(?:base|prop|unset):/u.test(key) && ++encoded > 256) fail("원고 속성 수가 허용 범위를 초과했어요.");
   for (const prefix of ["base:", "prop:"]) for (const [key, value] of record) if (key.startsWith(prefix)) result[key.slice(prefix.length)] = readStudioCrdtRawValue(value);
-  for (const [key, value] of record) if (key.startsWith("unset:") && value === true) delete result[key.slice(6)];
+  for (const key of unsetProperties(record)) delete result[key];
   return result;
 }
 function activeOrder(entries: readonly unknown[], idKey: string): ReadonlyMap<string, number> {
@@ -98,7 +104,7 @@ function readStroke(record: Y.Map<unknown>): StudioCrdtDecodedStroke["payload"] 
     const value = record.get(key);
     if (value !== undefined) { if (typeof value !== "number" || !Number.isFinite(value)) fail("획 수치가 올바르지 않아요."); payload[key] = value; }
   }
-  for (const key of STRING_KEYS) { const value = record.get(key); if (value !== undefined) { if (typeof value !== "string") fail("획 문자열이 올바르지 않아요."); payload[key] = value; } }
+  for (const key of STRING_KEYS) { const value = record.get(key); if (value !== undefined) { if (typeof value !== "string" || (key === "fillRule" && value !== "evenodd")) fail("획 문자열이 올바르지 않아요."); payload[key] = value; } }
   for (const key of JSON_KEYS) { const value = record.get(key); if (value !== undefined) payload[key] = authoringRecord(readStudioCrdtRawValue(value)); }
   if (!hasValidStudioLegacyPigmentArchiveStroke(payload)) fail("외부 혼색 원본 출처가 올바르지 않아요.");
   return payload;
@@ -144,7 +150,7 @@ export function decodeValidatedStudioCrdtAuthoring(doc: Y.Doc): StudioCrdtDecode
     const value = mapRoot(doc, `studio-page:${encodeURIComponent(id)}`);
     if (text(value, "id") !== id || value.get("payloadVersion") !== 1) fail("페이지 페이로드가 올바르지 않아요.");
     const target = JSON.stringify(["page", id]);
-    pages.push({ id, deleted: value.get("deleted") === true || activeDeletions.has(target), orderIndex: pagesOrder.get(id) ?? Number.MAX_SAFE_INTEGER, payload: { props: properties(value) } });
+    pages.push({ id, deleted: value.get("deleted") === true || activeDeletions.has(target), orderIndex: pagesOrder.get(id) ?? Number.MAX_SAFE_INTEGER, payload: { props: properties(value) }, unsetProps: unsetProperties(value) });
   }
   const groups: StudioCrdtAuthoringGroupRecord[] = [];
   for (const [key, indexed] of mapRoot(doc, "layer-groups")) {

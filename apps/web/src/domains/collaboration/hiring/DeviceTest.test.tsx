@@ -2,12 +2,14 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { DeviceTest } from "./CreatorMeetingPanel";
 
 vi.mock("../collaboration-ui", () => ({ CollabField: () => null, CollabNotice: () => null, collabButton: "", collabInput: "", collabPrimary: "" }));
 vi.mock("@/platform/api", () => ({ api: {}, getApiErrorMessage: vi.fn() }));
 beforeEach(() => { vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible"); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); useI18n.setState({ lang: "ko" }); vi.useRealTimers(); vi.restoreAllMocks(); });
 describe("local device test", () => {
   it("opens devices only by gesture and stops tracks on unmount", async () => {
     const stop = vi.fn(), getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop }] }));
@@ -90,5 +92,23 @@ describe("device lifecycle cleanup", () => {
     expect(screen.getByRole("status").textContent).toContain("권한 응답이 없어");
     await act(async () => { finish({ getTracks: () => [{ stop }] } as unknown as MediaStream); });
     expect(stop).toHaveBeenCalledOnce(); expect(screen.getByRole("status").textContent).toContain("권한 응답이 없어");
+  });
+  it("renders no empty video box before testing, supports inline mode, and has zero Hangul in English mode", async () => {
+    const { stop } = device();
+    const { container, rerender } = render(<DeviceTest inline />);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("video")).toBeNull();
+
+    await act(async () => { fireEvent.click(screen.getByText("장치 테스트 시작")); });
+    expect(container.querySelector("video")).not.toBeNull();
+
+    fireEvent.click(screen.getByText("장치 끄기"));
+    expect(stop).toHaveBeenCalledOnce();
+    expect(container.querySelector("video")).toBeNull();
+
+    useI18n.setState({ lang: "en" });
+    rerender(<DeviceTest inline />);
+    expect(/[가-힣]/.test(container.textContent ?? "")).toBe(false);
+    expect(screen.getByRole("status").textContent).toBe("Off");
   });
 });

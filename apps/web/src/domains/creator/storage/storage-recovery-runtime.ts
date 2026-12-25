@@ -32,6 +32,9 @@ import {
 
 import type { StudioOpfsRecoveryRuntime } from "../studio-opfs-recovery-runtime";
 
+import { getLang } from "@/shared/lib/i18n";
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 /** OPFS/스토리지 계열이 공통으로 쓰는 쿼터 오류 이름들. */
 const QUOTA_ERROR_NAMES = new Set([
   "QuotaExceededError",
@@ -46,7 +49,17 @@ function causeName(cause: unknown): string {
   return "";
 }
 
-function causeMessage(cause: unknown): string {
+/** 신호를 알리는 때의 화면 언어로 적는다. */
+const words = (ko: string, en: string, values: Readonly<Record<string, string | number>> = {}) =>
+  formatI18nTemplate(translateBilingualPair("studio.storageStatus", ko, en), values);
+
+const HANGUL = /[가-힣]/u;
+/** 저장 엔진이 한국어로만 적어 던진 까닭은 다른 언어의 화면에 보이지 않는다. */
+const readable = (message: string): string | null =>
+  message.length > 0 && (getLang().startsWith("ko") || !HANGUL.test(message)) ? message : null;
+
+/** 까닭을 알 수 없으면 `null`. 보여 줄 말은 `causeMessage`가 고른다. */
+function knownCause(cause: unknown): string | null {
   // 집계자 예외 (A4 D4): 구조화 생산자 오류(자동저장 검증·내구성, OPFS 복구 저널)는
   // 이 경계에서만 리졸버로 해석한다. AggregateError는 원소별로 재귀해 각각 해석한다.
   if (!(cause instanceof AggregateError)) {
@@ -56,21 +69,24 @@ function causeMessage(cause: unknown): string {
   }
   if (cause instanceof AggregateError && cause.errors.length > 0) {
     const nested = cause.errors
-      .map((error) => causeMessage(error))
-      .filter((message) => message && message !== "알 수 없는 오류");
+      .map((error) => knownCause(error))
+      .filter((message): message is string => message !== null);
     if (nested.length > 0) return nested.join(" · ");
   }
   if (cause instanceof Error && cause.message.length > 0) {
     if (cause.message === "All promises were rejected" && "errors" in cause) {
-      return causeMessage(new AggregateError(
+      return knownCause(new AggregateError(
         (cause as AggregateError).errors ?? [],
         cause.message,
       ));
     }
-    return cause.message;
+    return readable(cause.message);
   }
-  if (typeof cause === "string" && cause.length > 0) return cause;
-  return "알 수 없는 오류";
+  return typeof cause === "string" ? readable(cause) : null;
+}
+
+function causeMessage(cause: unknown): string {
+  return knownCause(cause) ?? words("알 수 없는 오류", "Unknown error");
 }
 
 const QUOTA_REASON_CODES = new Set([
@@ -255,7 +271,7 @@ export async function ensureStudioStorageRecoveryRuntime(): Promise<StudioOpfsRe
           reportStudioReliabilitySignal({
             channel: "storage",
             level: "failed",
-            title: "탭을 닫는 동안 복구 기록을 마무리하지 못했어요",
+            title: words("탭을 닫는 동안 복구 기록을 마무리하지 못했어요", "Couldn't finish the recovery record while the tab was closing"),
             detail: causeMessage(error),
             at: now(),
           });
@@ -267,8 +283,8 @@ export async function ensureStudioStorageRecoveryRuntime(): Promise<StudioOpfsRe
       reportStudioReliabilitySignal({
         channel: "storage",
         level: "degraded",
-        title: "복구용 저장소를 열지 못했어요",
-        detail: `${causeMessage(cause)} — 현재 작업은 이 탭 메모리에만 남아 있어요.`,
+        title: words("복구용 저장소를 열지 못했어요", "Couldn't open the recovery storage"),
+        detail: words("{cause} — 현재 작업은 이 탭 메모리에만 남아 있어요.", "{cause} — your work is only in this tab's memory.", { cause: causeMessage(cause) }),
         at: now(),
       });
       return null;
@@ -320,11 +336,11 @@ export function reportStudioAutosaveFailure(cause: unknown): Promise<void> {
     channel: "save",
     level: "failed",
     title: quota
-      ? "저장 공간이 부족해 임시저장하지 못했어요"
-      : "임시저장하지 못했어요",
+      ? words("저장 공간이 부족해 임시저장하지 못했어요", "Couldn't auto-save: not enough storage")
+      : words("임시저장하지 못했어요", "Couldn't auto-save"),
     detail: quota
-      ? "공간을 되찾고 있어요. 지금 작업을 파일로 내보내 두면 안전해요."
-      : `${causeMessage(cause)} — 작업을 파일로 내보내 두면 안전해요.`,
+      ? words("공간을 되찾고 있어요. 지금 작업을 파일로 내보내 두면 안전해요.", "Freeing up space. Export your work to a file to be safe.")
+      : words("{cause} — 작업을 파일로 내보내 두면 안전해요.", "{cause} — export your work to a file to be safe.", { cause: causeMessage(cause) }),
     at: now(),
   });
   if (!quota) return Promise.resolve();
@@ -341,8 +357,8 @@ export function reportStudioSaveAuthorityDegraded(cause: unknown): void {
   reportStudioReliabilitySignal({
     channel: "save",
     level: "degraded",
-    title: "안전한 임시저장 경로를 쓸 수 없어요",
-    detail: `${causeMessage(cause)} — 현재 작업은 이 탭 메모리에만 남아 있어요. 파일로 내보내 두면 안전해요.`,
+    title: words("안전한 임시저장 경로를 쓸 수 없어요", "Safe auto-saving isn't available"),
+    detail: words("{cause} — 현재 작업은 이 탭 메모리에만 남아 있어요. 파일로 내보내 두면 안전해요.", "{cause} — your work is only in this tab's memory. Export it to a file to be safe.", { cause: causeMessage(cause) }),
     at: now(),
   });
 }
@@ -357,8 +373,8 @@ export async function reclaimStudioStorage(): Promise<void> {
     reportStudioReliabilitySignal({
       channel: "storage",
       level: "failed",
-      title: "저장 공간을 되찾을 수 없어요",
-      detail: "브라우저 저장소 설정에서 공간을 직접 확보해 주세요.",
+      title: words("저장 공간을 되찾을 수 없어요", "Couldn't free up storage"),
+      detail: words("브라우저 저장소 설정에서 공간을 직접 확보해 주세요.", "Free up space in your browser's storage settings."),
       at: now(),
     });
     return;
@@ -380,8 +396,8 @@ export async function reclaimStudioStorage(): Promise<void> {
       reportStudioReliabilitySignal({
         channel: "storage",
         level: "ok",
-        title: `복구 기록을 정리해 ${formatBytes(result.freedBytes)}를 되찾았어요`,
-        detail: `정리한 항목 ${result.removedPaths.length}개`,
+        title: words("복구 기록을 정리해 {size}를 되찾았어요", "Cleaned up recovery records and freed {size}", { size: formatBytes(result.freedBytes) }),
+        detail: words("정리한 항목 {count}개", "Items removed: {count}", { count: result.removedPaths.length }),
         at: now(),
       });
       resolveStudioSafeModeReason("storage-pressure");
@@ -390,8 +406,8 @@ export async function reclaimStudioStorage(): Promise<void> {
     reportStudioReliabilitySignal({
       channel: "storage",
       level: "failed",
-      title: "정리할 수 있는 복구 기록이 없어요",
-      detail: "브라우저 저장소 설정에서 공간을 직접 확보해 주세요.",
+      title: words("정리할 수 있는 복구 기록이 없어요", "No recovery records to clean up"),
+      detail: words("브라우저 저장소 설정에서 공간을 직접 확보해 주세요.", "Free up space in your browser's storage settings."),
       at: now(),
     });
   } catch (cause: unknown) {
@@ -399,8 +415,8 @@ export async function reclaimStudioStorage(): Promise<void> {
       reportStudioReliabilitySignal({
         channel: "storage",
         level: "failed",
-        title: "저장 공간이 가득 차 복구 기록을 정리하지 못했어요",
-        detail: "지금 로컬 백업을 내려받은 뒤 브라우저 저장소 공간을 확보해 주세요.",
+        title: words("저장 공간이 가득 차 복구 기록을 정리하지 못했어요", "Storage is full, so recovery records couldn't be cleaned up"),
+        detail: words("지금 로컬 백업을 내려받은 뒤 브라우저 저장소 공간을 확보해 주세요.", "Download a local backup now, then free up browser storage."),
         at: now(),
       });
       return;
@@ -408,7 +424,7 @@ export async function reclaimStudioStorage(): Promise<void> {
     reportStudioReliabilitySignal({
       channel: "storage",
       level: "failed",
-      title: "저장 공간을 되찾지 못했어요",
+      title: words("저장 공간을 되찾지 못했어요", "Couldn't free up storage"),
       detail: causeMessage(cause),
       at: now(),
     });

@@ -19,6 +19,7 @@ import { StudioLassoActionControl } from "./fill/StudioLassoActionControl";
 
 import { computeStudioFloodFillBleedPreview } from "./brush/studio-flood-fill-bleed-preview";
 import type { StudioAdvancedFillSettings } from "./fill/advanced-fill-settings";
+import { FILL_SCOPE_EN, FILL_SETTING_EN, FILL_STATUS_EN } from "./fill/advanced-fill-words";
 import {
   STUDIO_ADVANCED_FILL_LIMITS,
   STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_DESCRIPTIONS,
@@ -33,9 +34,13 @@ import {
   type ColorDropGestureView,
 } from "./studio-colordrop-gesture";
 
+import { imageToolReason } from "./inspector/image-tool-reasons";
+
 import type { AdvancedFillDiagnostics } from "./fill/advanced-fill";
 
 import { cx } from "@/shared/lib/cx";
+import { useI18n } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioFloodFillPanelProps {
   active: boolean;
@@ -162,6 +167,10 @@ export function StudioFloodFillPanel({
   canUndoFill = false,
   onUndoFill,
 }: StudioFloodFillPanelProps) {
+  const bt = useBilingual("studio.fillPanel");
+  const korean = useI18n((state) => state.lang).startsWith("ko");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const settingName = (key: StudioAdvancedFillSettingKey) => bt(STUDIO_ADVANCED_FILL_SETTING_LABELS[key], FILL_SETTING_EN[key]);
   const titleId = useId();
   const toolHelpId = useId();
   const unsupportedId = useId();
@@ -195,7 +204,7 @@ export function StudioFloodFillPanel({
 
   const primaryDescriptionIds = [toolHelpId];
   if (targetUnsupportedReason) primaryDescriptionIds.push(unsupportedId);
-  const bleedPreview = computeStudioFloodFillBleedPreview(settings);
+  const bleedPreview = computeStudioFloodFillBleedPreview(settings, say);
 
   return (
     <section
@@ -211,19 +220,19 @@ export function StudioFloodFillPanel({
             </span>
             <div className="min-w-0">
               <h3 id={titleId} className="text-sm font-bold text-fg">
-                고급 채우기
+                {bt("고급 채우기", "Advanced fill")}
               </h3>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                메인 캔버스에서 선화 안쪽을 바로 채워요.
+                {bt("메인 캔버스에서 선화 안쪽을 바로 채워요.", "Fill inside line art right on the canvas.")}
               </p>
             </div>
           </div>
           <span
             className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-good/30 bg-good/10 px-2 text-xs font-semibold text-good"
-            title="이미지와 설정은 서버로 보내지 않아요."
+            title={bt("이미지와 설정은 서버로 보내지 않아요.", "Your image and settings stay on this device.")}
           >
             <ShieldCheck size={12} aria-hidden="true" />
-            브라우저 로컬
+            {bt("브라우저 로컬", "On this device")}
           </span>
         </div>
       </header>
@@ -259,23 +268,23 @@ export function StudioFloodFillPanel({
             )}
             {busy
               ? active
-                ? "계산 취소"
-                : "계산 중…"
+                ? bt("계산 취소", "Cancel")
+                : bt("계산 중…", "Working…")
               : erasing ? (active ? r3c07StatusText("studio.lassoEraser.stop", "올가미 지우개 종료") : r3c07StatusText("studio.lassoEraser.arm", "올가미 지우개 켜기"))
               : active
-                ? "채우기 도구 종료"
-                : "캔버스에서 채우기"}
+                ? bt("채우기 도구 종료", "Turn off fill")
+                : bt("캔버스에서 채우기", "Fill on the canvas")}
           </button>
           <p id={toolHelpId} className="mt-1.5 text-center text-xs leading-relaxed text-fg-3">
             {busy
               ? active
-                ? "진행 중에도 이 버튼으로 계산과 채우기 도구를 끝낼 수 있어요."
-                : "이전 계산이 끝나면 채우기 도구를 다시 켤 수 있어요."
+                ? bt("진행 중에도 이 버튼으로 계산과 채우기 도구를 끝낼 수 있어요.", "Press this at any time to stop the fill and turn the tool off.")
+                : bt("이전 계산이 끝나면 채우기 도구를 다시 켤 수 있어요.", "You can turn the fill tool on again when this one finishes.")
               : erasing ? r3c07StatusText("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있어요.")
               : settings.lassoFill ? r3c07StatusText("studio.lassoEraser.fillGuide", "도구를 켜고 채울 영역을 둘러싸세요.")
               : active
-                ? "캔버스를 탭하면 지금 설정으로 채워요."
-                : "도구를 켠 다음 채울 영역을 캔버스에서 탭하세요."}
+                ? bt("캔버스를 탭하면 지금 설정으로 채워요.", "Tap the canvas to fill with these settings.")
+                : bt("도구를 켠 다음 채울 영역을 캔버스에서 탭하세요.", "Turn on the tool, then tap the area to fill.")}
           </p>
         </div>
 
@@ -286,7 +295,7 @@ export function StudioFloodFillPanel({
             className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn"
           >
             <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 break-words">{targetUnsupportedReason}</span>
+            <span className="min-w-0 break-words">{imageToolReason(targetUnsupportedReason, korean)}</span>
           </p>
         ) : null}
 
@@ -294,7 +303,7 @@ export function StudioFloodFillPanel({
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_4rem] items-end gap-2">
           <div className="min-w-0 pb-1">
             <label htmlFor={`${scopeId}-color`} className="block text-xs font-semibold text-fg-2">
-              채우기 색상
+              {bt("채우기 색상", "Fill color")}
             </label>
             <span className="mt-1 block truncate font-mono text-xs tabular-nums text-fg-3">
               {fillColor.toUpperCase()}
@@ -303,7 +312,7 @@ export function StudioFloodFillPanel({
           <input
             id={`${scopeId}-color`}
             type="color"
-            aria-label="채우기 색상 선택"
+            aria-label={bt("채우기 색상 선택", "Choose the fill color")}
             value={fillColor}
             disabled={busy}
             onChange={(event) => onFillColorChange(event.currentTarget.value)}
@@ -317,7 +326,7 @@ export function StudioFloodFillPanel({
 
         <div className="min-w-0">
           <label htmlFor={scopeId} className="mb-1.5 block text-xs font-semibold text-fg-2">
-            {STUDIO_ADVANCED_FILL_SETTING_LABELS.referenceScope}
+            {settingName("referenceScope")}
           </label>
           <div className="relative min-w-0">
             <Layers3
@@ -354,7 +363,7 @@ export function StudioFloodFillPanel({
                 const unavailable = layerCount === 0;
                 return (
                   <option key={scope} value={scope} disabled={unavailable}>
-                    {STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_LABELS[scope]}
+                    {bt(STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_LABELS[scope], FILL_SCOPE_EN[scope][0])}
                     {layerCount === null ? "" : ` · ${layerCount}`}
                   </option>
                 );
@@ -370,12 +379,12 @@ export function StudioFloodFillPanel({
           >
             {selectedScopeUnavailable
               ? r3c07StatusText("studio.panelStatus.r3c07.floodFill.scopeUnavailable", "선택한 참조 범위에 사용할 수 있는 레이어가 없어요.")
-              : STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_DESCRIPTIONS[settings.referenceScope]}
+              : bt(STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_DESCRIPTIONS[settings.referenceScope], FILL_SCOPE_EN[settings.referenceScope][1])}
           </p>
         </div>
 
         <fieldset disabled={busy} className="min-w-0 border-y border-line/70 py-3">
-          <legend className="sr-only">기본 채우기 설정</legend>
+          <legend className="sr-only">{bt("기본 채우기 설정", "Basic fill settings")}</legend>
           <div className="space-y-1">
             <div className="block min-w-0">
               <span className="flex min-w-0 items-center justify-between gap-3 text-xs">
@@ -383,7 +392,7 @@ export function StudioFloodFillPanel({
                   id={`${toleranceId}-label`}
                   className="truncate font-semibold text-fg-2"
                 >
-                  {STUDIO_ADVANCED_FILL_SETTING_LABELS.tolerance}
+                  {settingName("tolerance")}
                 </span>
                 <output
                   htmlFor={toleranceId}
@@ -408,16 +417,14 @@ export function StudioFloodFillPanel({
                 )}
               />
               <p id={toleranceHelpId} className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                캔버스에서 채울 지점을 누른 채 옆으로 드래그하면 허용 오차를 %로 조절하며 미리볼
-                수 있어요. 손을 떼면 그 값으로 채우고, 취소하면 원래 값으로 돌아가요.
+                {bt("캔버스에서 채울 지점을 누른 채 옆으로 드래그하면 허용 오차를 %로 조절하며 미리볼 수 있어요. 손을 떼면 그 값으로 채우고, 취소하면 원래 값으로 돌아가요.", "Press a spot on the canvas and drag sideways to preview other tolerance values. Let go to fill with that value, or cancel to go back.")}
               </p>
               {colorDropGesture ? (
                 <p
                   role="status"
                   className="mt-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1.5 text-xs font-semibold leading-relaxed text-accent"
                 >
-                  임계값 드래그 중 {Math.round(colorDropGesture.percent)}% · 손을 떼면 이 값으로
-                  채우고, 취소하면 {Math.round(colorDropGesture.startPercent)}%로 돌아가요.
+                  {say("임계값 드래그 중 {percent}% · 손을 떼면 이 값으로 채우고, 취소하면 {start}%로 돌아가요.", "Dragging: {percent}% · Let go to fill with this value, or cancel to go back to {start}%.", { percent: Math.round(colorDropGesture.percent), start: Math.round(colorDropGesture.startPercent) })}
                 </p>
               ) : null}
             </div>
@@ -428,7 +435,7 @@ export function StudioFloodFillPanel({
                   id={`${expansionId}-label`}
                   className="truncate font-semibold text-fg-2"
                 >
-                  {STUDIO_ADVANCED_FILL_SETTING_LABELS.expansionPx}
+                  {settingName("expansionPx")}
                 </span>
                 <output
                   htmlFor={expansionId}
@@ -461,7 +468,7 @@ export function StudioFloodFillPanel({
                   id={`${closeGapId}-label`}
                   className="truncate font-semibold text-fg-2"
                 >
-                  {STUDIO_ADVANCED_FILL_SETTING_LABELS.closeGapPx}
+                  {settingName("closeGapPx")}
                 </span>
                 <output
                   htmlFor={closeGapId}
@@ -486,8 +493,7 @@ export function StudioFloodFillPanel({
                 )}
               />
               <p id={closeGapHelpId} className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                펜 선이 조금 끊겨 있어도 색이 밖으로 새지 않게 틈을 메워 채워요. 0으로 두면 틈을
-                메우지 않아요.
+                {bt("펜 선이 조금 끊겨 있어도 색이 밖으로 새지 않게 틈을 메워 채워요. 0으로 두면 틈을 메우지 않아요.", "Bridges small breaks in the lines so color doesn't leak out. 0 leaves gaps open.")}
               </p>
             </div>
           </div>
@@ -498,7 +504,7 @@ export function StudioFloodFillPanel({
           className="space-y-2 rounded-lg border border-line/75 bg-card/85 p-2.5 [word-break:keep-all]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs font-semibold text-fg">번짐 범위 미리보기</span>
+            <span className="truncate text-xs font-semibold text-fg">{bt("번짐 범위 미리보기", "Spread preview")}</span>
             <span
               className={cx(
                 "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold",
@@ -510,10 +516,10 @@ export function StudioFloodFillPanel({
               )}
             >
               {bleedPreview.riskLevel === "wide"
-                ? "넓은 번짐 주의"
+                ? bt("넓은 번짐 주의", "May spread wide")
                 : bleedPreview.riskLevel === "moderate"
-                  ? "중간 번짐"
-                  : "안정 범위"}
+                  ? bt("중간 번짐", "Some spread")
+                  : bt("안정 범위", "Safe")}
             </span>
           </div>
           <FillGapAndUnderpaintGlyph
@@ -524,10 +530,10 @@ export function StudioFloodFillPanel({
           />
           <div className="grid grid-cols-2 gap-1.5 text-[11px] text-fg-3 tabular-nums">
             <span className="rounded border border-line/60 bg-panel px-2 py-1">
-              틈새 브리지 {settings.closeGapPx}px · 선 굵기 보존
+              {say("틈새 브리지 {gap}px · 선 굵기 보존", "Gap bridge {gap}px · Keeps line width", { gap: settings.closeGapPx })}
             </span>
             <span className="rounded border border-line/60 bg-panel px-2 py-1">
-              선 아래 확장 {formatSignedPixels(settings.expansionPx)} · &lt;24px² 보호
+              {say("선 아래 확장 {amount} · <24px² 보호", "Under lines {amount} · Protects under 24px²", { amount: formatSignedPixels(settings.expansionPx) })}
             </span>
           </div>
           <p className="text-xs leading-relaxed text-fg-3">{bleedPreview.summaryText}</p>
@@ -546,7 +552,7 @@ export function StudioFloodFillPanel({
             )}
           >
             <Undo2 size={14} aria-hidden="true" />
-            <span>마지막 작업 실행 취소</span>
+            <span>{bt("마지막 작업 실행 취소", "Undo the last step")}</span>
           </button>
         ) : null}
 
@@ -559,7 +565,7 @@ export function StudioFloodFillPanel({
             )}
           >
             <SlidersHorizontal size={15} aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate">고급 설정</span>
+            <span className="min-w-0 flex-1 truncate">{bt("고급 설정", "More settings")}</span>
             <ChevronDown
               size={15}
               className="shrink-0 transition-transform duration-200 group-open/fill-advanced:rotate-180 motion-reduce:transition-none"
@@ -567,34 +573,34 @@ export function StudioFloodFillPanel({
             />
           </summary>
           <fieldset disabled={busy} className="min-w-0 pb-3">
-            <legend className="sr-only">고급 채우기 설정</legend>
+            <legend className="sr-only">{bt("고급 채우기 설정", "Advanced fill settings")}</legend>
             <div className="divide-y divide-line/50">
               <ToggleSetting
                 checked={settings.contiguous}
                 disabled={busy}
-                label={STUDIO_ADVANCED_FILL_SETTING_LABELS.contiguous}
-                description="시드와 이어진 영역만 채워요."
+                label={settingName("contiguous")}
+                description={bt("시드와 이어진 영역만 채워요.", "Fills only the area connected to the spot you tap.")}
                 onChange={(checked) => updateSetting("contiguous", checked)}
               />
               <ToggleSetting
                 checked={settings.antiAlias}
                 disabled={busy}
-                label={STUDIO_ADVANCED_FILL_SETTING_LABELS.antiAlias}
-                description="채운 영역의 가장자리 픽셀을 부드럽게 다듬어요."
+                label={settingName("antiAlias")}
+                description={bt("채운 영역의 가장자리 픽셀을 부드럽게 다듬어요.", "Smooths the edge pixels of the filled area.")}
                 onChange={(checked) => updateSetting("antiAlias", checked)}
               />
               <ToggleSetting
                 checked={settings.continuousFill}
                 disabled={busy}
-                label={STUDIO_ADVANCED_FILL_SETTING_LABELS.continuousFill}
-                description="한 번 채운 뒤에도 도구를 켜 둬요."
+                label={settingName("continuousFill")}
+                description={bt("한 번 채운 뒤에도 도구를 켜 둬요.", "Keeps the tool on after each fill.")}
                 onChange={(checked) => updateSetting("continuousFill", checked)}
               />
               <ToggleSetting
                 checked={settings.leakGuard}
                 disabled={busy}
-                label={STUDIO_ADVANCED_FILL_SETTING_LABELS.leakGuard}
-                description="예상보다 넓게 번진 결과는 적용하기 전에 막아요."
+                label={settingName("leakGuard")}
+                description={bt("예상보다 넓게 번진 결과는 적용하기 전에 막아요.", "Stops a fill that spreads further than expected before it's applied.")}
                 onChange={(checked) => updateSetting("leakGuard", checked)}
               />
               <div
@@ -605,7 +611,7 @@ export function StudioFloodFillPanel({
                     id={`${leakRatioId}-label`}
                     className="truncate font-semibold text-fg-2"
                   >
-                    {STUDIO_ADVANCED_FILL_SETTING_LABELS.leakGuardMaxFillRatio}
+                    {settingName("leakGuardMaxFillRatio")}
                   </span>
                   <output
                     htmlFor={leakRatioId}
@@ -635,8 +641,8 @@ export function StudioFloodFillPanel({
               <ToggleSetting
                 checked={settings.treatCanvasEdgeAsBoundary}
                 disabled={busy}
-                label={STUDIO_ADVANCED_FILL_SETTING_LABELS.treatCanvasEdgeAsBoundary}
-                description="열린 선 때문에 색이 캔버스 밖으로 새는 것을 줄여요."
+                label={settingName("treatCanvasEdgeAsBoundary")}
+                description={bt("열린 선 때문에 색이 캔버스 밖으로 새는 것을 줄여요.", "Keeps color from running off the canvas through open lines.")}
                 onChange={(checked) => updateSetting("treatCanvasEdgeAsBoundary", checked)}
               />
             </div>
@@ -651,7 +657,7 @@ export function StudioFloodFillPanel({
               )}
             >
               <RotateCcw size={14} aria-hidden="true" />
-              고급 채우기 설정 초기화
+              {bt("고급 채우기 설정 초기화", "Reset fill settings")}
             </button>
           </fieldset>
         </details>
@@ -674,7 +680,7 @@ export function StudioFloodFillPanel({
           >
             <Target size={15} className="shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate">
-              {selectedIsReference ? "선택 레이어 참조 해제" : "선택 레이어를 참조로 설정"}
+              {selectedIsReference ? bt("선택 레이어 참조 해제", "Stop using this layer as a reference") : bt("선택 레이어를 참조로 설정", "Use this layer as a reference")}
             </span>
             <span className="shrink-0 font-mono text-xs tabular-nums opacity-75">
               {safeReferenceLayerCount}
@@ -685,8 +691,7 @@ export function StudioFloodFillPanel({
         <p className="flex min-w-0 items-start gap-2 border-y border-line/60 py-2.5 text-xs leading-relaxed text-fg-3">
           <Info size={14} className="mt-0.5 shrink-0 text-cool" aria-hidden="true" />
           <span className="min-w-0 break-words">
-            ‘표시 래스터’는 보이는 래스터 원본만 합성하고 편집 대상은 빼요. 필터, 마스크, 기울임
-            변형, 혼합 모드, 아래 레이어 클리핑, 페이지 색보정은 아직 참조 이미지에 굽지 않아요.
+            {bt("‘표시 래스터’는 보이는 래스터 원본만 합성하고 편집 대상은 빼요. 필터, 마스크, 기울임 변형, 혼합 모드, 아래 레이어 클리핑, 페이지 색보정은 아직 참조 이미지에 굽지 않아요.", "“Visible images” combines the original images you can see, without the one you're editing. Filters, masks, slant, blend modes, clipping, and page color aren't part of the reference yet.")}
           </span>
         </p>
 
@@ -722,21 +727,21 @@ export function StudioFloodFillPanel({
               <span className="min-w-0 break-words">
                 {statusMessage ??
                   (busy
-                    ? "영역을 계산하고 있어요."
+                    ? bt("영역을 계산하고 있어요.", "Finding the area to fill.")
                     : diagnostics
-                      ? DIAGNOSTIC_STATUS_LABELS[diagnostics.status]
+                      ? bt(DIAGNOSTIC_STATUS_LABELS[diagnostics.status], FILL_STATUS_EN[diagnostics.status])
                       : null)}
               </span>
             </div>
             {diagnostics ? (
               <dl className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 border-t border-current/15 pt-2 font-mono text-xs tabular-nums">
                 <div className="flex gap-1">
-                  <dt className="font-sans opacity-75">{hasAccumulatedPreview ? "이번 적용" : "적용"}</dt>
+                  <dt className="font-sans opacity-75">{hasAccumulatedPreview ? bt("이번 적용", "This fill") : bt("적용", "Filled")}</dt>
                   <dd>{formatPixelCount(diagnostics.paintedPixelCount)}px</dd>
                 </div>
                 <div className="flex gap-1">
                   <dt className="font-sans opacity-75">
-                    {diagnostics.leakGuard.triggered ? "검사 면적" : "최종 면적"}
+                    {diagnostics.leakGuard.triggered ? bt("검사 면적", "Checked area") : bt("최종 면적", "Filled area")}
                   </dt>
                   <dd>
                     {formatPercent(
@@ -747,13 +752,13 @@ export function StudioFloodFillPanel({
                   </dd>
                 </div>
                 <div className="flex gap-1">
-                  <dt className="font-sans opacity-75">참조</dt>
-                  <dd>{diagnostics.referenceSource === "reference-image" ? "합성" : "대상"}</dd>
+                  <dt className="font-sans opacity-75">{bt("참조", "Reference")}</dt>
+                  <dd>{diagnostics.referenceSource === "reference-image" ? bt("합성", "Combined") : bt("대상", "This layer")}</dd>
                 </div>
                 {diagnostics.final.touchesCanvasEdge ? (
                   <div className="flex gap-1">
-                    <dt className="font-sans opacity-75">경계</dt>
-                    <dd>캔버스 접촉</dd>
+                    <dt className="font-sans opacity-75">{bt("경계", "Edge")}</dt>
+                    <dd>{bt("캔버스 접촉", "Touches the canvas edge")}</dd>
                   </div>
                 ) : null}
               </dl>

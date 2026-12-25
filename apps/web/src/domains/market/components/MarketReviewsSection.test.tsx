@@ -171,7 +171,7 @@ describe("MarketReviewsSection", () => {
     );
 
     expect(screen.getByText("실제 컷에서 바로 쓸 수 있었습니다")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /4점 리뷰 필터/ }));
+    fireEvent.click(screen.getByRole("button", { name: /4점 .*리뷰 필터/ }));
     expect(screen.queryByText("실제 컷에서 바로 쓸 수 있었습니다")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "리뷰 필터 초기화" }));

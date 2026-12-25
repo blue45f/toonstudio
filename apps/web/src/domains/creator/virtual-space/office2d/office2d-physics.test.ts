@@ -181,6 +181,48 @@ describe("Office2dPhysicsWorld", () => {
     expect(chair.sleeping).toBe(true);
   });
 
+  it("원래 자리(homeX, homeY) 위에 캐릭터가 서 있으면 returnHome 복원 스프링을 보류해 밀치지 않고, 비키면 제자리로 돌아간다", () => {
+    const physics = world();
+    const beanbag = physics.addBody({
+      id: "prop:beanbag",
+      kind: "dynamic",
+      shape: { type: "circle", radius: 25 },
+      x: 300,
+      y: 300,
+      mass: 14,
+      linearDamping: 6.5,
+      fixedRotation: true,
+      category: OFFICE2D_CATEGORY.prop,
+      returnHome: true,
+    });
+    const actor = physics.addBody({
+      id: "actor:self",
+      kind: "dynamic",
+      shape: { type: "circle", radius: 12 },
+      x: 200,
+      y: 300,
+      mass: 60,
+      linearDamping: 8,
+      category: OFFICE2D_CATEGORY.actor,
+    });
+    // 빈백을 충분히 옆(충돌 반경 37px 바깥)으로 밀어낸 뒤 캐릭터가 빈백의 원래 자리(300, 300)에 올라선다.
+    physics.applyImpulse("prop:beanbag", 5200, 0);
+    runFor(physics, 1.5);
+    const displacedX = beanbag.x;
+    expect(displacedX).toBeGreaterThan(345);
+
+    physics.teleport("actor:self", 300, 300);
+    runFor(physics, 6);
+    // 캐릭터가 원래 자리를 점유하는 동안에는 빈백이 돌아와 캐릭터를 밀어내지 않는다.
+    expect(Math.hypot(actor.x - 300, actor.y - 300)).toBeLessThan(1);
+    expect(Math.abs(beanbag.x - displacedX)).toBeLessThan(2);
+
+    // 캐릭터가 자리를 비키면 보류됐던 returnHome 스프링이 즉시 작동해 제자리로 복귀한다.
+    physics.teleport("actor:self", 160, 300);
+    runFor(physics, 6);
+    expect(Math.hypot(beanbag.x - 300, beanbag.y - 300)).toBeLessThan(2);
+  });
+
   it("키네마틱 동료는 목표로 이동하며 길목의 소품을 밀고 자신은 밀리지 않는다", () => {
     const physics = world();
     const peer = physics.addBody({ id: "peer", kind: "kinematic", shape: { type: "circle", radius: 12 }, x: 100, y: 300, category: OFFICE2D_CATEGORY.actor });

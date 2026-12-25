@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { attachedRenderer, SURFACE } from "./studio-live-dynamic-brush-overlay.fixture";
+import { studioAbrBytes } from "../__fixtures__/studio-abr-bytes.test-support";
 import { grayPng, studioBrushsetBytes } from "../__fixtures__/studio-brushset-bytes.test-support";
 import { studioCommittedMarks, studioStraightPoints } from "../__fixtures__/studio-catalog-stroke.test-support";
 import {
@@ -16,13 +17,16 @@ import {
 import { importStudioProcreateBrushsetBytes } from "../brush/studio-brush-pack-import";
 import { clearStudioBrushTextureStampCache } from "../brush/studio-brush-textured-stamp";
 import { studioDryMediaUnionComposableProgramPin } from "../brush/studio-brush-dynamics-program-pins";
+import { parseStudioAbrBuffer } from "../studio-abr-import";
 
 import type { DrawEl } from "../studio-element-model";
 
-type Stamp = Readonly<Record<"x" | "y" | "radiusX" | "alpha", number>>;
+type Stamp = Readonly<Record<"x" | "y" | "radiusX" | "alpha" | "angleRadians", number>>;
 
 const gap = (a: Stamp, b: Stamp | undefined) => (b
-  ? Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.radiusX - b.radiusX), Math.abs(a.alpha - b.alpha))
+  ? Math.max(
+      Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.radiusX - b.radiusX), Math.abs(a.alpha - b.alpha), Math.abs(a.angleRadians - b.angleRadians),
+    )
   : Infinity);
 
 /** 같은 자국이 같은 순서로 있는지. 획이 길어지면 소수점 아래 아주 작은 자리만 달라질 수 있다. */
@@ -50,6 +54,12 @@ function growingStroke(
     };
   };
 }
+
+/** 같은 획을 위아래로 물결치게 한다. */
+const wavy = (strokeAt: (count?: number) => DrawEl) => (count?: number): DrawEl => {
+  const element = strokeAt(count);
+  return { ...element, points: element.points.map((value, index) => (index % 2 ? value + 14 * Math.sin(index / 6) : value)) };
+};
 
 /** 가져온 브러시가 쓰는 설정. 간격은 굵기 40px의 37.5%, 곧 15px이라 점 간격 8px과 어긋난다. */
 const importedDynamics = (overrides: StudioBrushDynamicsSettings = {}): StudioBrushDynamicsSettings => ({
@@ -157,14 +167,34 @@ describe("획 전체 길이로 도장 자리를 정하는 브러시의 그리는
 
   it("뒤에 온 점이 앞의 도장을 바꾸는 브러시는 뗄 때 문서와 똑같이 다시 그린다", () => {
     const dynamics = importedDynamics({ width: { mappings: [{ source: "pressure", from: 0.2, to: 1 }] }, motionFilter: 0.8 });
-    const strokeAt = growingStroke(dynamics, 480);
-    const wavy = (count?: number): DrawEl => {
-      const element = strokeAt(count);
-      return { ...element, points: element.points.map((value, index) => (index % 2 ? value + 14 * Math.sin(index / 6) : value)) };
-    };
-    const { lift, moveTo } = drawing(wavy);
+    const strokeAt = wavy(growingStroke(dynamics, 480));
+    const { lift, moveTo } = drawing(strokeAt);
     for (let count = 2; count <= 61; count += 1) moveTo(count);
-    expectSameStamps(lift(), studioCommittedMarks(wavy()));
+    expectSameStamps(lift(), studioCommittedMarks(strokeAt()));
+  });
+
+  it("파일에서 가져온 브러시가 획을 따라 돌고 뒤집히며 옆으로 흩어지는 것도, 그리는 동안과 떼고 난 뒤가 같다", async () => {
+    const bytes = studioAbrBytes({
+      samples: [{ id: "half", width: 64, height: 64, alpha: Uint8Array.from({ length: 64 * 64 }, (_, index) => (index % 64 < 32 ? 255 : 0)) }],
+      brushes: [{
+        name: "화살", sampleId: "half", tip: { angle: -90, flipY: true }, shapeDynamics: { sizeControl: 2, angleControl: 6, angleJitter: 10, minimumDiameter: 40, flipX: true },
+        scatter: { amount: 150, bothAxes: false },
+      }],
+    });
+    const { brushDynamics } = (await parseStudioAbrBuffer(bytes.slice().buffer)).brushes[0]!.snapshot;
+    const strokeAt = wavy(growingStroke(brushDynamics, 480));
+    const finished = studioCommittedMarks(strokeAt());
+    const { lift, moveTo, painted } = drawing(strokeAt);
+    for (let count = 2; count <= 61; count += 1) {
+      moveTo(count);
+      const live = painted();
+      expectSameStamps(live, finished.slice(0, live.length), `점 ${count}개`);
+    }
+    // 획의 기울기를 따라 넓게 돌았고, 도장마다 그림이 바뀌었다.
+    const turns = finished.map(({ angleRadians }) => angleRadians);
+    expect(Math.max(...turns) - Math.min(...turns)).toBeGreaterThan(1);
+    expect(new Set(finished.map(({ texture }) => texture!.alphaMap)).size).toBe(2);
+    expectSameStamps(lift(), finished);
   });
 
   it("도장을 띠 하나로 잇는 예전 브러시는 뗄 때 이음매 없는 띠 하나로 남는다", () => {

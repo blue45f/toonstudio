@@ -23,6 +23,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 
 // ── studio-pdf-conformance-profile.ts
@@ -241,8 +242,8 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.layerOps.reviewLockedEdit": "This page is review-locked. Unlock it before editing layers.",
   "studio.frozenStatus6.layerOps.imageLayersOnly": "Only image layers can be merged with extended blending.",
   "studio.frozenStatus6.layerOps.blendApplyFailed": "Could not apply the extended blend (image pixel read/encode failed).",
-  "studio.frozenStatus6.layerOps.frameNotFound": "Could not find a frame to group into a shot folder.",
-  "studio.frozenStatus6.layerOps.selectOtherLayers": "Select the other layers to group into the shot folder first.",
+  "studio.frozenStatus6.layerOps.frameNotFound": "Could not find a cut to make a cut folder for.",
+  "studio.frozenStatus6.layerOps.selectOtherLayers": "First select the other layers to put in the cut folder.",
   "studio.frozenStatus6.layerOps.reviewLockedDelete": "This page is review-locked. Unlock it before deleting layers.",
   "studio.frozenStatus6.layerOps.stageLinkCleanupFailed": "Could not safely clean up the original links of the 3D background to delete. Check the link state and try again.",
 });
@@ -308,8 +309,8 @@ registerI18nLocaleEntries("ko", {
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmRuntimeE.hashOrSizeExceeded": "Could not verify the uploaded VRM's content hash, or it exceeds the portable project asset size (96MB).",
-  "studio.frozenStatus6.vrmRuntimeE.rigUnverifiable": "The proportion rig cannot be verified safely. Reload the character, then add it again.",
-  "studio.frozenStatus6.vrmRuntimeE.jointsPending": "Add it again after the current proportion's joint, wardrobe, and prop calculations finish.",
+  "studio.frozenStatus6.vrmRuntimeE.rigUnverifiable": "The body rig cannot be verified safely. Reload the character, then add it again.",
+  "studio.frozenStatus6.vrmRuntimeE.jointsPending": "Add it again after the joints, outfit, and props are recalculated for this body shape.",
   "studio.frozenStatus6.vrmRuntimeE.memoryOnlyVrm": "The current character could not be saved and remains in this tab only. It will be lost on refresh. Free device storage and upload it again before adding it to the project.",
   "studio.frozenStatus6.vrmRuntimeE.surfaceStrokeBusy": "Add this pose after the V12 UV surface stroke is saved or canceled.",
   "studio.frozenStatus6.vrmRuntimeE.paintStrokeActive": "Add this pose after finishing the surface paint stroke.",
@@ -318,13 +319,13 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmRuntimeE.modelPreparing": "Add this pose after the saved surface painting's model preparation finishes.",
   "studio.frozenStatus6.vrmRuntimeE.sceneNotReady": "The VRM scene to capture is not ready yet.",
   "studio.frozenStatus6.vrmRuntimeE.clothPosePending": "Add it again after the cloth-physics skirt's latest pose calculation is ready.",
-  "studio.frozenStatus6.vrmRuntimeE.ikFixing": "Hand and foot anchors are being fitted to the current pose. Add it again after the correction completes.",
-  "studio.frozenStatus6.vrmRuntimeE.faceRigPending": "Add it again after the face shaping is safely reflected in the current rig.",
+  "studio.frozenStatus6.vrmRuntimeE.ikFixing": "The hand and foot pins are being fitted to the current pose. Add it again when they finish.",
+  "studio.frozenStatus6.vrmRuntimeE.faceRigPending": "Add it again after the face sculpting is safely applied to the current rig.",
   "studio.frozenStatus6.vrmRuntimeE.trackingActive": "Turn off live tracking and idle animation, then add the current pose.",
   "studio.frozenStatus6.vrmRuntimeE.captureBusy": "Another 3D capture is in progress. Add it again after it completes.",
   "studio.frozenStatus6.vrmRuntimeE.captureViewNotReady": "The 3D view and camera to add are not ready yet.",
   "studio.frozenStatus6.vrmRuntimeE.wardrobeChanged": "The wardrobe settings changed during capture, so the image was not added. Add it again with the current wardrobe.",
-  "studio.frozenStatus6.vrmRuntimeE.captureAddFailed": "Could not add the 3D drawing figure capture.",
+  "studio.frozenStatus6.vrmRuntimeE.captureAddFailed": "Could not add the 3D drawing mannequin capture.",
 });
 
 // ── vrm/studio-vrm-pin-status-text.ts
@@ -349,7 +350,7 @@ registerI18nLocaleEntries("ko", {
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmJointRotation.capturing": "The 3D view is being captured. Rotate the joint after it finishes.",
-  "studio.frozenStatus6.vrmJointRotation.webcam": "The webcam is moving the character. Stop tracking in the expression tab, then rotate the joint.",
+  "studio.frozenStatus6.vrmJointRotation.webcam": "The webcam is moving the character. Stop tracking in the Face tab, then rotate the joint.",
   "studio.frozenStatus6.vrmJointRotation.idle": "Idle motion is moving the character. Turn it off in the idle motion section, then rotate the joint.",
   "studio.frozenStatus6.vrmJointRotation.reconciling": "The pinned hands and feet are being fitted to this pose. Try rotating the joint again shortly.",
   "studio.frozenStatus6.vrmJointRotation.movingLimb": "A hand or foot handle is being moved. Release it, then rotate the joint.",
@@ -485,7 +486,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.liveRoom.authorityConnectionChanged": "공유 자리 서버 연결이 변경됐어요.",
   "studio.frozenStatus6.liveRoom.lockRequestInvalid": "편집 잠금 요청이 올바르지 않아요.",
   "studio.frozenStatus6.liveRoom.connectionNotReady": "공동작업 연결이 준비되지 않았어요.",
-  "studio.frozenStatus6.liveRoom.lockConflictOwner": "{owner}가 이 영역을 편집 중이에요.",
+  "studio.frozenStatus6.liveRoom.lockConflictOwner": "{owner}이(가) 이 영역을 편집 중이에요.",
   "studio.frozenStatus6.liveRoom.localLockSendFailed": "로컬 편집 잠금 요청을 보내지 못했어요.",
   "studio.frozenStatus6.liveRoom.lockTaken": "다른 편집 세션이 이 영역의 잠금을 먼저 획득했어요.",
   "studio.frozenStatus6.liveRoom.lockUnsupported": "현재 팀 연결은 서버 확인형 편집 잠금을 지원하지 않아요.",
@@ -708,7 +709,7 @@ export function frozenStatus6Text(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(params, token) ? String(params[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(params, token) ? params[token] : undefined,
   );
 }

@@ -1,7 +1,8 @@
+import { assertGenerativeAiOn, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../../ai/studio-comic-auth-scope";
-import { parseCreativeRequest, type CreativeArtifact, type CreativeRequest } from "./creative-provider-schema";
+import { parseCreativeRequest, type CreativeArtifact, type CreativeOperation, type CreativeRequest } from "./creative-provider-schema";
 import { cancelCreativeTool, creativeRequestFingerprint, downloadCreativeTool, pollCreativeTool, submitCreativeTool } from "./creative-provider";
 import { createCreativeJobStore, type CreativeJob, type CreativeJobSummary, type CreativeJobStore } from "./creative-job-store";
 
@@ -12,6 +13,8 @@ const defaultStore = createCreativeJobStore();
 const pendingReceipts = new Map<string, { scope: string; id: string; providerRequestId: string }>();
 const receiptKey = (scope: string, id: string) => JSON.stringify([scope, id]);
 const terminal = (state: CreativeJob["state"]) => ["completed", "failed", "cancelled"].includes(state);
+/** 배경 지우기는 그림을 읽어 오려 내기만 하므로 생성형 AI를 꺼도 접수한다. */
+const assertAllowed = (operation: CreativeOperation) => { if (operation !== "image-remove-background") assertGenerativeAiOn(); };
 
 export interface CreativeJobSnapshot {
   readonly ready: boolean;
@@ -148,6 +151,7 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
   async function recordSubmission(context: Session, job: CreativeJobSummary, input: CreativeRequest, signal: AbortSignal) {
     let receivedId: string | undefined;
     try {
+      assertAllowed(input.operation);
       const submittedId = await submit({ ...input, costConfirmed: true }, context.key, { signal, fetch: options.fetch });
       if (!/^[A-Za-z0-9_-]{1,128}$/u.test(submittedId)) throw new Error(t("공급자가 올바른 요청 ID를 반환하지 않았어요.", "The provider returned an invalid request ID."));
       receivedId = submittedId;
@@ -160,6 +164,11 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
       if (saved.state === "cancel-requested") await cancelAccepted(context, saved, signal);
     } catch (cause) {
       if (!current(context) || signal.aborted) throw cause;
+      if (!receivedId && isGenerativeAiOffError(cause)) {
+        // 기록한 뒤 보내기 전에 껐다. 나간 요청이 없으니 «미확정»으로 남겨 새 작업을 막지 않는다.
+        await update(context, job.id, { state: "failed", updatedAt: now(), error: message(cause, context) }, signal);
+        throw cause;
+      }
       const detail = receivedId
         ? t("요청 ID ", "Request ID ") + receivedId + t("를 받았지만 저장·취소 확인이 끝나지 않았어요. 작업 기록을 다시 읽거나 이 ID로 복구해 주세요. ", " was received, but saving or cancellation did not finish. Reload jobs or recover with this ID. ")
         : unknownMessage() + " ";
@@ -227,6 +236,7 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
     },
     async start(value: CreativeRequest): Promise<string | null> {
       const id = await run(async (context, controller) => {
+        assertAllowed(value.operation);
         if (snapshot.legacyImportAvailable) throw new Error(t("새 작업 전에 이전 작업 확인을 눌러 주세요.", "Check previous jobs before starting a new job."));
         const captured = parseCreativeRequest(value);
         if (!captured.costConfirmed) throw new Error(t("이번 생성의 비용을 확인해 주세요.", "Confirm billing for this generation."));

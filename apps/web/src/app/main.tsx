@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 
 import { getAuthSession, getLastUnauthorizedDropHadSession } from "../domains/auth/public/session/auth-session-state";
 import { registerUnauthorizedSessionProbe } from "../platform/api-error";
+import { installGenerativeAiRequestGate } from "../shared/ai/generative-ai-request-gate";
 import { installStaticCatalog } from "../shared/catalog/catalog-static";
 import { getExperimentalFeatureSettingsSnapshot } from "../shared/lib/experimental-feature-settings";
 import {
@@ -67,6 +68,7 @@ function loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery(): void {
 
 // 프리렌더(Speculation Rules) 활성화 시점까지 앱 부팅을 지연한다.
 function bootApplication(): void {
+  installGenerativeAiRequestGate();
   installStaticCatalog();
   loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery();
   initializePwaInstallCapture();
@@ -91,6 +93,11 @@ function bootApplication(): void {
       <App />
     </StrictMode>
   )
+  const runIdleTasks = (): void => {
+    void import("./idle-startup-tasks").then((module) => { module.runIdleStartupTasks(); }).catch(() => {});
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback(runIdleTasks, { timeout: 4_000 });
+  else setTimeout(runIdleTasks, 1_000);
   // Service Worker 등록은 첫 페인트와 경쟁하지 않도록 load 이후 동적 import 로 미룬다.
   // (정적 import 로 두면 등록 로직과 업데이트 프롬프트가 app entry 청크에 들어간다.)
   if (import.meta.env.PROD && "serviceWorker" in navigator) {

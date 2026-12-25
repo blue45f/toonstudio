@@ -55,7 +55,7 @@ describe("Studio VRM broadcast preview product boundary", () => {
     expect(poser).toContain("if (broadcastPreviewActive) {");
     expect(poser).toContain("requestBroadcastPreviewExit();");
     expect(poser).toContain("broadcastExitButtonRef.current?.focus");
-    expect(preview).toContain('aria-label="방송 미리보기 종료"');
+    expect(preview).toContain('aria-label={text("exit")}');
     expect(preview).toContain('aria-keyshortcuts="Escape"');
   });
 

@@ -39,7 +39,8 @@ export type StudioVrmPhotoPoseErrorCode =
   | "unsupported-type"
   | "worker-failed";
 
-const ERROR_MESSAGES: Readonly<Record<StudioVrmPhotoPoseErrorCode, string>> = {
+/** 사진 포즈 오류의 한국어 정본. 화면은 오류의 `code`로 고른 언어의 문구를 읽는다. */
+export const STUDIO_VRM_PHOTO_POSE_ERROR_MESSAGES: Readonly<Record<StudioVrmPhotoPoseErrorCode, string>> = {
   aborted: "사진 포즈 인식을 취소했어요.",
   "decode-failed": "사진을 해석하지 못했어요. 손상되지 않은 JPG, PNG 또는 WebP 파일을 선택해 주세요.",
   disposed: "종료된 사진 포즈 스캐너는 다시 사용할 수 없어요.",
@@ -63,7 +64,7 @@ export class StudioVrmPhotoPoseError extends Error {
     readonly code: StudioVrmPhotoPoseErrorCode,
     options?: ErrorOptions,
   ) {
-    super(ERROR_MESSAGES[code], options);
+    super(STUDIO_VRM_PHOTO_POSE_ERROR_MESSAGES[code], options);
     this.name = "StudioVrmPhotoPoseError";
   }
 }

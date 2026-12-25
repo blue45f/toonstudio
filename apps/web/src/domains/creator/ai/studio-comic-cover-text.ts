@@ -12,9 +12,9 @@ export function buildStudioComicCoverTextElements(scene: ScenarioPreviewItem, ui
   return [
     ...(title ? [{ id: uid(), type: "text" as const, text: title, x: x + width * 0.08, y: y + 36,
       width: width * 0.84, fontSize: titleSize, fill: "#ffffff", rotation: 0,
-      align: "center" as const, fontStyle: "bold" as const, stroke: "#15131d", strokeWidth: 2, wrapInBox: true }] : []),
+      align: "center" as const, fontStyle: "bold" as const, stroke: "#15131d", strokeWidth: 2 }] : []),
     ...(subtitle ? [{ id: uid(), type: "text" as const, text: subtitle, x: x + width * 0.08, y: y + 48 + titleLines * titleSize * 1.25,
       width: width * 0.84, fontSize: subtitleSize, fill: "#ffffff", rotation: 0,
-      align: "center" as const, stroke: "#15131d", strokeWidth: 1, wrapInBox: true }] : []),
+      align: "center" as const, stroke: "#15131d", strokeWidth: 1 }] : []),
   ];
 }

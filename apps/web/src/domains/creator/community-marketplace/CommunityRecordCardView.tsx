@@ -215,7 +215,7 @@ export function CommunityRecordCardView({
               disabled={cloudMembershipPending}
               onClick={(event) => onCloudMembershipChange(cloudLibraryItem, event.currentTarget)}
               className={cx(
-                "mt-1.5 min-h-9 w-full rounded-md border border-cool/30 px-2 text-xs font-bold text-cool hover:bg-cool/10 disabled:cursor-not-allowed disabled:opacity-50",
+                "mt-1.5 min-h-11 w-full rounded-md border border-cool/30 px-2 text-xs font-bold text-cool hover:bg-cool/10 disabled:cursor-not-allowed disabled:opacity-50",
                 FOCUS,
               )}
             >

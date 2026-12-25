@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { useWardrobeText } from "./studio-vrm-wardrobe-i18n";
 import { HEX_COLOR_PATTERN } from "./StudioVrmPoserTypes";
 
 export function VrmColorControl({
@@ -13,6 +14,7 @@ export function VrmColorControl({
   disabled: boolean;
   onChange: (hex: string) => void;
 }) {
+  const text = useWardrobeText();
   const [draft, setDraft] = useState(value);
 
   useEffect(() => setDraft(value), [value]);
@@ -28,7 +30,7 @@ export function VrmColorControl({
         type="color"
         value={HEX_COLOR_PATTERN.test(value) ? value : "#ffffff"}
         disabled={disabled}
-        aria-label={`${label} 색상 선택`}
+        aria-label={text("pickColor", { part: label })}
         onChange={(event) => onChange(event.target.value)}
         className="size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent p-0 disabled:cursor-not-allowed"
       />
@@ -36,7 +38,7 @@ export function VrmColorControl({
         type="text"
         value={draft}
         disabled={disabled}
-        aria-label={`${label} HEX 색상`}
+        aria-label={text("hexColor", { part: label })}
         aria-invalid={!HEX_COLOR_PATTERN.test(draft)}
         autoCapitalize="none"
         autoCorrect="off"

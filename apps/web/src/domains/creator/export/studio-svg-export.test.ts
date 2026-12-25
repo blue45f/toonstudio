@@ -82,6 +82,7 @@ import {
 
 
 import type { StudioDynamicBrushMaterialIdentity } from "../brush/studio-dry-media-dynamic-bridge";
+import { createStudioStickyNoteElement } from "../workspace/sticky-note";
 import type { StudioTextBoxStyle } from "../lettering/studio-text-box-style";
 import type { DrawEl, El } from "../studio-element-model";
 
@@ -3512,7 +3513,7 @@ describe("텍스트 직렬화", () => {
     expect(svg).toContain('xml:space="preserve"');
   });
 
-  it("가로 루비 — 독음을 원문 위의 작은 SVG 텍스트로 보존하고 advance 근사를 고지한다", () => {
+  it("가로 루비 — 독음을 제 글자 위의 작은 SVG 텍스트로 옮긴다", () => {
     const { svg, skipped } = exportPageToSvg(
       page([
         textEl({
@@ -3525,15 +3526,17 @@ describe("텍스트 직렬화", () => {
 
     expect(svg).toContain('font-size="9"');
     expect(svg).toContain(">かんじ</tspan>");
-    expect(
-      skipped.some(
-        (entry) => entry.mode === "approximated" && typeof entry.label !== "string" && entry.label.code === "rubyPositionApprox",
-      ),
-    ).toBe(true);
+    expect(skipped).toEqual([]);
+  });
+
+  it("없는 자리를 가리키는 루비는 그리지 않고 알린다", () => {
+    const { svg, skipped } = exportPageToSvg(page([textEl({ text: "漢字", rubySpans: [{ start: 8, end: 9, ruby: "かんじ" }] })]));
+    expect(svg).not.toContain("かんじ");
+    expect(skipped).toEqual([expect.objectContaining({ id: "t1", mode: "skipped", label: { code: "rubyRangeMissing" } })]);
   });
 
   it("XML 특수문자를 철저히 이스케이프한다", () => {
-    const { svg } = exportPageToSvg(page([textEl({ text: `<b>&"quote"&'q'</b>`, align: "left" })]));
+    const { svg } = exportPageToSvg(page([textEl({ text: `<b>&"quote"&'q'</b>`, width: 400, align: "left" })]));
     expect(svg).toContain("&lt;b&gt;&amp;&quot;quote&quot;&amp;&apos;q&apos;&lt;/b&gt;");
     expect(svg).not.toContain("<b>");
   });
@@ -3661,17 +3664,34 @@ describe("텍스트 직렬화", () => {
     ).toBe(true);
   });
 
-  it("자동 줄바꿈이 필요한 긴 문장은 근사로 정직하게 고지한다", () => {
-    const result = exportPageToSvg(page([textEl({ text: "가나다라마바사아자차카타파하", width: 100, align: "left" })]));
-    expect(result.skipped.some((s) => s.id === "t1" && s.mode === "approximated" && typeof s.label !== "string" && s.label.code === "manualWrapOnly")).toBe(true);
+  it("저절로 접히는 글은 캔버스와 같은 자리에서 줄을 나눠 옮긴다", () => {
+    const { svg, skipped } = exportPageToSvg(page([textEl({ text: "하늘고래가 바다를 건넌다", width: 100, fontSize: 20, lineHeight: 1.5, align: "center" })]));
+    // 시험 환경에는 글꼴이 없어 한 글자를 0.55em으로 잰다. 100px에는 아홉 글자가 들어간다.
+    expect([...svg.matchAll(/<tspan x="([\d.]+)" y="([\d.]+)">([^<]+)<\/tspan>/gu)].map(([, x, y, text]) => [x, y, text])).toEqual([
+      ["50", "22.2", "하늘고래가"], ["50", "52.2", "바다를 건넌다"],
+    ]);
+    expect(svg).toContain('text-anchor="middle"');
+    expect(skipped).toEqual([]);
   });
 
-  it("그림자 — feDropShadow 필터(σ=blur/2)로 근사한다", () => {
+  it("구간 서식과 옮긴 글자를 줄이 접힌 글에서도 그 글자에만 준다", () => {
+    const { svg } = exportPageToSvg(page([textEl({
+      text: "가나 다라", width: 30, fontSize: 20, lineHeight: 1, letterSpacing: 0, align: "center", fontStyle: "bold",
+      rangeFormats: [{ start: 3, end: 4, fontSize: 30, fontStyle: "italic", textColor: "#e11d48" }],
+      glyphOffsets: [{ dx: 0, dy: 0 }, { dx: 2, dy: 5 }],
+    })]));
+    expect(svg).toContain('<tspan x="4" y="17.2" text-anchor="start">가</tspan>');
+    expect(svg).toContain('<tspan x="17" y="12.2" text-anchor="start">나</tspan>');
+    expect(svg).toContain('<tspan x="1.25" y="45.8" text-anchor="start" font-size="30" font-weight="normal" font-style="italic" fill="#e11d48">다</tspan>');
+  });
+
+  it("그림자 — 번짐(σ=blur/2)·이동·색 필터로 근사한다", () => {
     const { svg } = exportPageToSvg(
       page([textEl({ shadowColor: "#ff00ff", shadowBlur: 10, shadowOffsetX: 2, shadowOffsetY: 3, shadowOpacity: 0.5 })])
     );
-    expect(svg).toContain('<feDropShadow dx="2" dy="3" stdDeviation="5" flood-color="#ff00ff" flood-opacity="0.5"/>');
-    expect(svg).toMatch(/<text [^>]*filter="url\(#sf\d+\)"/);
+    expect(svg).toContain('<feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="2" dy="3" result="cast"/><feFlood flood-color="#ff00ff" flood-opacity="0.5"/>');
+    // 그림자는 돌리지 않은 바깥 묶음에 단다.
+    expect(svg).toMatch(/<g filter="url\(#sf\d+\)"><g transform="[^"]*"><text /);
   });
 
   it("스티커 — Konva 기본값(Arial·검정)으로 텍스트 노드를 만든다", () => {
@@ -3698,7 +3718,7 @@ describe("말풍선 직렬화", () => {
     expect(svg).toContain('letter-spacing="0.3"');
   });
 
-  it("가로 말풍선 루비 — 독음을 text box 위에 보존하고 근사 receipt를 반환한다", () => {
+  it("가로 말풍선 루비 — 독음을 제 글자 위로 옮긴다", () => {
     const { svg, skipped } = exportPageToSvg(
       page([
         bubbleEl({
@@ -3710,11 +3730,17 @@ describe("말풍선 직렬화", () => {
 
     expect(svg).toContain('font-size="10.8"');
     expect(svg).toContain(">かんじ</tspan>");
-    expect(
-      skipped.some(
-        (entry) => entry.mode === "approximated" && typeof entry.label !== "string" && entry.label.code === "rubyPositionApprox" && entry.label.params?.variant === "bubble",
-      ),
-    ).toBe(true);
+    expect(skipped).toEqual([]);
+  });
+
+  it("긴 대사를 캔버스처럼 접어 넣고, 크기를 고정한 말풍선은 줄인 글자 크기로 옮긴다", () => {
+    const long = bubbleEl({ text: "하늘고래가 바다를 건너 집으로 돌아온다", fontSize: 24, width: 160, height: 90 });
+    const lines = (svg: string) => [...svg.matchAll(/<tspan [^>]*>([^<]+)<\/tspan>/gu)].map(([, text]) => text);
+    const wrapped = exportPageToSvg(page([long]));
+    expect(lines(wrapped.svg)).toEqual(["하늘고래가 바다를", "건너 집으로", "돌아온다"]);
+    expect(wrapped.skipped).toEqual([]);
+    const shrunk = exportPageToSvg(page([{ ...long, autoShrinkText: true }])).svg;
+    expect(Number(/<text [^>]*font-size="([\d.]+)"/u.exec(shrunk)?.[1])).toBeLessThan(24);
   });
 
   it("세로 말풍선 루비 — 캔버스와 같은 열 코어와 오른쪽 독음 오버레이를 내보낸다", () => {
@@ -3859,7 +3885,7 @@ describe("프레임·이미지 직렬화", () => {
     expect(result.svg).toContain('transform="translate(1 2) rotate(45) matrix(1 0 0.58 1 0 0)"');
     expect(result.svg).toContain('opacity="0.5"');
     expect(result.svg).toMatch(/<clipPath id="sc\d+"><rect width="100" height="50" rx="8"\/><\/clipPath>/);
-    expect(result.svg).toContain('<feDropShadow dx="2" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.6"/>');
+    expect(result.svg).toContain('<feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="2" dy="3" result="cast"/><feFlood flood-color="#000000" flood-opacity="0.6"/>');
     expect(result.svg).toContain('href="data:image/png;base64,AAA"');
     expect(result.svg).toContain('preserveAspectRatio="none" transform="translate(100 0) scale(-1 1)"');
     expect(result.skipped).toEqual([]); // data URL + 필터 없음 → 완전 벡터(고지 없음)
@@ -4060,5 +4086,18 @@ describe("결과 메타·헬퍼", () => {
     expect(result.svg).toContain('fill="#fff4b8"');
     expect(result.svg).toContain('fill-opacity="0.85"');
     expect(result.svg).toContain('transform="scale(1.25 0.8)"');
+  });
+
+  it("스티키 노트는 카드와 함께, 말풍선 대사는 비율을 곱해 내보낸다", () => {
+    const note = createStudioStickyNoteElement({ id: "note", x: 40, y: 50, presetId: "sky" });
+    const bubble: SvgExportEl = {
+      id: "b", type: "bubble", variant: "speech", text: "안녕", x: 0, y: 200, width: 200, height: 100, rotation: 0,
+      fill: "#ffffff", textFill: "#111111", fontSize: 20, textHorizontalRatio: 80,
+    };
+    const { svg } = exportPageToSvg(page([note, bubble]));
+    expect(svg).toContain('<rect x="-16" y="-16" width="232" height="128" rx="4" fill="#bae6fd"/>');
+    // 안쪽 여백 12px은 그대로 두고 그 안의 글자만 좁힌다.
+    expect(svg).toContain('<g transform="translate(2.4 0) scale(0.8 1)">');
+    expect(exportPageToSvg(page([{ ...bubble, textHorizontalRatio: 100 }])).svg).not.toContain("scale(");
   });
 });

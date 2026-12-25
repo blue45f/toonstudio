@@ -51,6 +51,8 @@ export function buildClipWork({ project = { ProjectRootCanvasNode: 1 }, nodes = 
   try {
     const database = new DatabaseSync(filePath);
     try {
+      // 곧 지울 파일이라 디스크에 내려쓰기를 기다리지 않는다. 적히는 바이트는 그대로다.
+      database.exec("PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF;");
       if (project !== null) insert(database, "Project", Object.keys(project), [project]);
       if (nodes !== null) insert(database, "CanvasNode", NODE_COLUMNS.filter((name) => !omitNodeColumns.includes(name)), nodes);
     } finally {

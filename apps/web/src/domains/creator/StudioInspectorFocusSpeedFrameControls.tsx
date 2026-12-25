@@ -15,9 +15,10 @@ import {
 } from "./comic/StudioComicPanelDiagramPrimitives";
 import { StudioContinuityMetadataEditor, StudioPanelSplitPanel } from "./studio-page-lazy-ui";
 import { studioServerAiProviderLabel } from "./workspace/server-ai-client";
-import { SCENARIO_BEAT_LABELS, SCENARIO_BEAT_TYPES } from "./studio-story-beats";
+import { SCENARIO_BEAT_TYPES, scenarioBeatName } from "./studio-story-beats";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 
+import type { StudioComicEffectV2DrawerProps } from "./comic/StudioComicEffectDrawer";
 import type { StudioWebtoonCutAlignMode } from "./canvas/studio-frame-cut-production";
 import type { El, FocusLinesEl, FrameEl, SpeedLinesEl } from "./studio-element-model";
 import type { ScenarioBeatType } from "./studio-story-beats";
@@ -25,7 +26,7 @@ import type { ScenarioBeatType } from "./studio-story-beats";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const StudioComicEffectV2Drawer = lazy(() =>
   import("./comic/StudioComicEffectDrawer").then((m) => ({ default: m.StudioComicEffectV2Drawer })),
@@ -48,7 +49,8 @@ export interface StudioInspectorFocusSpeedFrameControlsProps {
   onQuickAlignCut?: (mode: StudioWebtoonCutAlignMode) => void;
   canUndoCutAction?: boolean;
   onUndoCutAction?: () => void;
-  onReplaceSplitFrames?: (frames: readonly [FrameEl, FrameEl]) => void;
+  /** 사선 나이프로 나눈다. 나누지 못했으면 false를 준다. */
+  onCommitKnifeSplit?: StudioComicEffectV2DrawerProps["onCommitKnifeSplit"];
 }
 
 export function StudioInspectorFocusSpeedFrameControls({
@@ -68,10 +70,11 @@ export function StudioInspectorFocusSpeedFrameControls({
   onQuickAlignCut,
   canUndoCutAction = false,
   onUndoCutAction,
-  onReplaceSplitFrames,
+  onCommitKnifeSplit,
 }: StudioInspectorFocusSpeedFrameControlsProps) {
   const t = useT();
   const bt = useBilingual("StudioInspectorFocusSpeedFrameControls");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   return (
     <>
       {/* 집중선 및 속도선 선 효과 설정 */}
@@ -79,7 +82,7 @@ export function StudioInspectorFocusSpeedFrameControls({
         <div className="mt-3 space-y-3 border-t border-line/50 pt-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Zap className="size-3.5 text-accent" aria-hidden="true" />
-            <span>집중선 설정</span>
+            <span>{bt("집중선 설정", "Focus line settings")}</span>
           </p>
           <StudioComicEffectPreviewDiagram
             selected={selected}
@@ -88,13 +91,13 @@ export function StudioInspectorFocusSpeedFrameControls({
           />
 
           <div className="space-y-1 rounded-lg border border-line bg-card/45 p-2">
-            <p className="text-xs font-semibold text-fg-3">집중선 프리셋</p>
+            <p className="text-xs font-semibold text-fg-3">{bt("집중선 프리셋", "Focus line presets")}</p>
             <div className="mt-1 grid grid-cols-2 gap-1.5">
               {[
-                { label: "기본 집중선", config: { lineCount: 80, innerRadius: 100, outerRadius: 400, noise: 20, strokeWidth: 2.5 } },
-                { label: "강렬한 스릴러", config: { lineCount: 160, innerRadius: 80, outerRadius: 500, noise: 40, strokeWidth: 4.5 } },
-                { label: "미세 집중선", config: { lineCount: 140, innerRadius: 120, outerRadius: 400, noise: 10, strokeWidth: 1.2 } },
-                { label: "방사형 어둠", config: { lineCount: 180, innerRadius: 155, outerRadius: 320, noise: 30, strokeWidth: 6.0 } },
+                { label: bt("기본 집중선", "Basic focus"), config: { lineCount: 80, innerRadius: 100, outerRadius: 400, noise: 20, strokeWidth: 2.5 } },
+                { label: bt("강렬한 스릴러", "Intense thriller"), config: { lineCount: 160, innerRadius: 80, outerRadius: 500, noise: 40, strokeWidth: 4.5 } },
+                { label: bt("미세 집중선", "Fine focus"), config: { lineCount: 140, innerRadius: 120, outerRadius: 400, noise: 10, strokeWidth: 1.2 } },
+                { label: bt("방사형 어둠", "Radial darkness"), config: { lineCount: 180, innerRadius: 155, outerRadius: 320, noise: 30, strokeWidth: 6.0 } },
               ].map((p) => (
                 <button
                   key={p.label}
@@ -109,7 +112,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </div>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            선 개수
+            {bt("선 개수", "Lines")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -125,7 +128,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            내부 반경
+            {bt("내부 반경", "Inner radius")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -141,7 +144,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            외부 반경
+            {bt("외부 반경", "Outer radius")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -157,7 +160,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            지터 노이즈
+            {bt("지터 노이즈", "Jitter")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -173,7 +176,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            선 색상
+            {bt("선 색상", "Line color")}
             <input
               type="color"
               value={selected.stroke ?? "#000000"}
@@ -183,7 +186,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            선 두께
+            {bt("선 두께", "Line width")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -199,7 +202,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            초점 가로 위치
+            {bt("초점 가로 위치", "Focus X")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -215,7 +218,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            초점 세로 위치
+            {bt("초점 세로 위치", "Focus Y")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -245,7 +248,7 @@ export function StudioInspectorFocusSpeedFrameControls({
         <div className="mt-3 space-y-3 border-t border-line/50 pt-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Wind className="size-3.5 text-cool" aria-hidden="true" />
-            <span>속도선 설정</span>
+            <span>{bt("속도선 설정", "Speed line settings")}</span>
           </p>
           <StudioComicEffectPreviewDiagram
             selected={selected}
@@ -254,13 +257,13 @@ export function StudioInspectorFocusSpeedFrameControls({
           />
 
           <div className="space-y-1 rounded-lg border border-line bg-card/45 p-2">
-            <p className="text-xs font-semibold text-fg-3">속도선 프리셋</p>
+            <p className="text-xs font-semibold text-fg-3">{bt("속도선 프리셋", "Speed line presets")}</p>
             <div className="mt-1 grid grid-cols-2 gap-1.5">
               {[
-                { label: "가로 질주", config: { direction: "horizontal", lineCount: 50, strokeWidth: 2.5 } },
-                { label: "세로 낙하", config: { direction: "vertical", lineCount: 60, strokeWidth: 3.5 } },
-                { label: "미세 속도선", config: { lineCount: 100, strokeWidth: 1.2 } },
-                { label: "강한 폭발선", config: { lineCount: 35, strokeWidth: 6.0 } },
+                { label: bt("가로 질주", "Horizontal dash"), config: { direction: "horizontal", lineCount: 50, strokeWidth: 2.5 } },
+                { label: bt("세로 낙하", "Vertical fall"), config: { direction: "vertical", lineCount: 60, strokeWidth: 3.5 } },
+                { label: bt("미세 속도선", "Fine speed"), config: { lineCount: 100, strokeWidth: 1.2 } },
+                { label: bt("강한 폭발선", "Strong burst"), config: { lineCount: 35, strokeWidth: 6.0 } },
               ].map((p) => (
                 <button
                   key={p.label}
@@ -275,11 +278,11 @@ export function StudioInspectorFocusSpeedFrameControls({
           </div>
 
           <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            방향
+            {bt("방향", "Direction")}
             <div className="flex gap-1">
               {[
-                { label: "가로", v: "horizontal" },
-                { label: "세로", v: "vertical" },
+                { label: bt("가로", "Horizontal"), v: "horizontal" },
+                { label: bt("세로", "Vertical"), v: "vertical" },
               ].map((d) => (
                 <button
                   key={d.v}
@@ -299,7 +302,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </div>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            선 개수
+            {bt("선 개수", "Lines")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -315,7 +318,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            선 색상
+            {bt("선 색상", "Line color")}
             <input
               type="color"
               value={selected.stroke ?? "#000000"}
@@ -325,7 +328,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           </label>
 
           <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-            선 두께
+            {bt("선 두께", "Line width")}
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -355,14 +358,14 @@ export function StudioInspectorFocusSpeedFrameControls({
         <div className="mt-3 space-y-3 border-t border-line/50 pt-3">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-fg-3">이야기 비트·연속성</p>
+              <p className="text-xs font-semibold text-fg-3">{bt("이야기 비트·연속성", "Story beat · continuity")}</p>
               {selected.storyBeat ? (
                 <button
                   type="button"
                   onClick={() => onPatch({ storyBeat: undefined } as Partial<El>)}
                   className="text-xs font-semibold text-fg-3 hover:text-bad"
                 >
-                  메타 제거
+                  {bt("메타 제거", "Remove notes")}
                 </button>
               ) : null}
             </div>
@@ -370,7 +373,7 @@ export function StudioInspectorFocusSpeedFrameControls({
               <>
                 <div className="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
                   <label className="text-xs font-semibold text-fg-3">
-                    서사 역할
+                    {bt("서사 역할", "Story role")}
                     <select
                       value={selected.storyBeat.type}
                       onChange={(event) =>
@@ -384,12 +387,12 @@ export function StudioInspectorFocusSpeedFrameControls({
                       className="mt-1 w-full rounded-lg border border-line bg-card px-2 py-1.5 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
                     >
                       {SCENARIO_BEAT_TYPES.map((beatType) => (
-                        <option key={beatType} value={beatType}>{SCENARIO_BEAT_LABELS[beatType]}</option>
+                        <option key={beatType} value={beatType}>{scenarioBeatName(bt, beatType)}</option>
                       ))}
                     </select>
                   </label>
                   <label className="text-xs font-semibold text-fg-3">
-                    장면 변화 요약
+                    {bt("장면 변화 요약", "What changes in this scene")}
                     <textarea
                       value={selected.storyBeat.summary}
                       onChange={(event) =>
@@ -407,17 +410,20 @@ export function StudioInspectorFocusSpeedFrameControls({
                 </div>
                 {selected.storyBeat.textAiProvenance ? (
                   <div className="rounded-lg border border-line bg-card/60 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
-                    <span className="font-semibold text-fg-2">텍스트 생성 이력</span>
+                    <span className="font-semibold text-fg-2">{bt("텍스트 생성 이력", "Text generation history")}</span>
                     <span className="mt-0.5 block break-all">
                       {selected.storyBeat.textAiProvenance.provider} / {selected.storyBeat.textAiProvenance.model}
-                      {` · 프롬프트 v${selected.storyBeat.textAiProvenance.promptVersion}`}
+                      {` · ${bt("프롬프트", "prompt")} v${selected.storyBeat.textAiProvenance.promptVersion}`}
                       {selected.storyBeat.textAiProvenance.usage?.totalTokens !== undefined
                         ? ` · ${selected.storyBeat.textAiProvenance.usage.totalTokens.toLocaleString("ko-KR")} tokens`
                         : ""}
                     </span>
                     {selected.storyBeat.textAiProvenance.failover ? (
                       <span className="mt-1 block rounded-md border border-warn/35 bg-warn/10 px-2 py-1 text-warn">
-                        {studioServerAiProviderLabel(selected.storyBeat.textAiProvenance.failover.attemptedProvider)} 무료 한도·요청 제한으로 {studioServerAiProviderLabel(selected.storyBeat.textAiProvenance.failover.actualProvider)}에 자동 전환
+                        {say("{from} 무료 한도·요청 제한으로 {to}에 자동 전환", "Switched from {from} to {to} because of its free quota or rate limit", {
+                          from: studioServerAiProviderLabel(selected.storyBeat.textAiProvenance.failover.attemptedProvider, bt),
+                          to: studioServerAiProviderLabel(selected.storyBeat.textAiProvenance.failover.actualProvider, bt),
+                        })}
                       </span>
                     ) : null}
                   </div>
@@ -444,7 +450,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 }
                 className={cn(buttonClass({ size: "sm", variant: "quiet" }), "w-full justify-center text-xs")}
               >
-                이 컷에 이야기 메모 추가
+                {bt("이 컷에 이야기 메모 추가", "Add story notes to this cut")}
               </button>
             )}
           </div>
@@ -452,7 +458,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
               <Scissors className="size-3.5 text-accent" aria-hidden="true" />
-              <span>패널 컷 분할</span>
+              <span>{bt("패널 컷 분할", "Split cut")}</span>
             </p>
             {onUndoCutAction ? (
               <button
@@ -462,7 +468,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 onClick={onUndoCutAction}
                 className="rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45"
               >
-                컷 실행 취소
+                {bt("컷 실행 취소", "Undo cut change")}
               </button>
             ) : null}
           </div>
@@ -473,12 +479,12 @@ export function StudioInspectorFocusSpeedFrameControls({
           />
           <label className="block">
             <span className="flex items-center justify-between text-xs text-fg-2 mb-1">
-              <span>컷 간격</span>
+              <span>{bt("컷 간격", "Gutter")}</span>
               <span className="numeral text-fg-3">{panelGutter}px</span>
             </span>
             <input
               type="range"
-              aria-label="컷 간격"
+              aria-label={bt("컷 간격", "Gutter")}
               min={0}
               max={120}
               step={2}
@@ -487,7 +493,7 @@ export function StudioInspectorFocusSpeedFrameControls({
               onChange={(e) => onPanelGutterChange(Number(e.target.value))}
             />
           </label>
-          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="컷 간격 빠른 프리셋">
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label={bt("컷 간격 빠른 프리셋", "Gutter presets")}>
             {STUDIO_CUT_GUTTER_PRESETS_PX.map((px) => (
               <button
                 key={px}
@@ -507,12 +513,12 @@ export function StudioInspectorFocusSpeedFrameControls({
           </div>
           <label className="block">
             <span className="flex items-center justify-between text-xs text-fg-2 mb-1.5">
-              <span>분할 비율</span>
+              <span>{bt("분할 비율", "Split ratio")}</span>
               <span className="numeral text-fg-3">{panelSplitRatio}% / {100 - panelSplitRatio}%</span>
             </span>
             <input
               type="range"
-              aria-label="분할 비율"
+              aria-label={bt("분할 비율", "Split ratio")}
               min={20}
               max={80}
               step={5}
@@ -528,7 +534,7 @@ export function StudioInspectorFocusSpeedFrameControls({
               className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-9 w-full justify-center gap-1.5 text-xs")}
             >
               <Columns2 className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>세로로 분할</span>
+              <span>{bt("세로로 분할", "Split left/right")}</span>
             </button>
             <button
               type="button"
@@ -536,7 +542,7 @@ export function StudioInspectorFocusSpeedFrameControls({
               className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-9 w-full justify-center gap-1.5 text-xs")}
             >
               <Rows2 className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>가로로 분할</span>
+              <span>{bt("가로로 분할", "Split top/bottom")}</span>
             </button>
           </div>
 
@@ -544,14 +550,14 @@ export function StudioInspectorFocusSpeedFrameControls({
             <div className="space-y-1.5 rounded-lg border border-line/70 bg-card/45 p-2">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
                 <Frame className="size-3.5 text-accent" aria-hidden="true" />
-                <span>컷 정렬 (페이지 여백 기준)</span>
+                <span>{bt("컷 정렬 (페이지 여백 기준)", "Align cut (to page margins)")}</span>
               </p>
               <div className="grid grid-cols-4 gap-1">
                 {([
-                  { id: "left", label: "좌측" },
-                  { id: "center", label: "중앙" },
-                  { id: "right", label: "우측" },
-                  { id: "full-width", label: "전폭" },
+                  { id: "left", label: bt("좌측", "Left") },
+                  { id: "center", label: bt("중앙", "Center") },
+                  { id: "right", label: bt("우측", "Right") },
+                  { id: "full-width", label: bt("전폭", "Full") },
                 ] as const).map((item) => (
                   <button
                     key={item.id}
@@ -573,15 +579,15 @@ export function StudioInspectorFocusSpeedFrameControls({
               className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/75 bg-card/55 px-2.5 py-2 text-xs text-fg-2"
             >
               <span className="min-w-0">
-                <span className="block font-semibold text-fg">컷 밖 그리기 제한</span>
+                <span className="block font-semibold text-fg">{bt("컷 밖 그리기 제한", "Hide drawing outside the cut")}</span>
                 <span className="mt-0.5 block text-xs text-fg-3">
-                  컷 안의 요소 {containedChildCount}개가 프레임 경계 안쪽에서만 보이게 가려요
+                  {say("컷 안의 요소 {count}개가 프레임 경계 안쪽에서만 보이게 가려요", "Items in this cut ({count}) show only inside its frame", { count: containedChildCount })}
                 </span>
               </span>
               <input
                 type="checkbox"
                 checked={cutOutsideDrawRestricted}
-                aria-label="컷 밖 그리기 제한"
+                aria-label={bt("컷 밖 그리기 제한", "Hide drawing outside the cut")}
                 onChange={(e) => onChangeCutOutsideDrawRestriction(e.currentTarget.checked)}
                 className="size-4 shrink-0 cursor-pointer accent-accent"
               />
@@ -599,10 +605,10 @@ export function StudioInspectorFocusSpeedFrameControls({
           </Suspense>
 
           <div className="mt-3.5 border-t border-line/40 pt-2.5 space-y-2.5">
-            <p className="text-xs font-semibold text-fg-3">패널 배경 및 테두리</p>
+            <p className="text-xs font-semibold text-fg-3">{bt("패널 배경 및 테두리", "Cut background and border")}</p>
 
             <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-              배경색
+              {bt("배경색", "Background color")}
               <input
                 type="color"
                 value={selected.bgColor || "#ffffff"}
@@ -612,11 +618,11 @@ export function StudioInspectorFocusSpeedFrameControls({
             </label>
 
             <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-              테두리 직접 설정
+              {bt("테두리 직접 설정", "Custom border")}
               <input
                 type="checkbox"
                 checked={!!selected.stroke}
-                aria-label="패널 테두리 직접 설정"
+                aria-label={bt("패널 테두리 직접 설정", "Custom border for this cut")}
                 onChange={(e) => {
                   const hasStroke = e.target.checked;
                   onPatch({
@@ -631,7 +637,7 @@ export function StudioInspectorFocusSpeedFrameControls({
             {!!selected.stroke && (
               <>
                 <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                  테두리 색상
+                  {bt("테두리 색상", "Border color")}
                   <input
                     type="color"
                     value={selected.stroke || "#16100c"}
@@ -641,7 +647,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 </label>
 
                 <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                  테두리 두께
+                  {bt("테두리 두께", "Border width")}
                   <span className="flex items-center gap-2">
                     <input
                       type="range"
@@ -657,11 +663,11 @@ export function StudioInspectorFocusSpeedFrameControls({
                 </label>
 
                 <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                  <span>테두리 스타일</span>
+                  <span>{bt("테두리 스타일", "Border style")}</span>
                   <div className="flex gap-1 bg-card rounded-lg p-0.5 border border-line w-28">
                     {[
-                      { label: "실선", v: "solid" },
-                      { label: "점선", v: "dashed" }
+                      { label: bt("실선", "Solid"), v: "solid" },
+                      { label: bt("점선", "Dashed"), v: "dashed" }
                     ].map((style) => (
                       <button
                         key={style.v}
@@ -688,7 +694,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 panelGutter={panelGutter}
                 panelSplitRatio={panelSplitRatio}
                 onPatch={onPatch}
-                onReplaceSplitFrames={onReplaceSplitFrames}
+                onCommitKnifeSplit={onCommitKnifeSplit}
               />
             </Suspense>
           </div>

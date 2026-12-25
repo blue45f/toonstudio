@@ -73,6 +73,10 @@ export function useStudioBg3dLocationChange(
     ? bt("잠긴 카메라는 그대로 둬요.", "The locked camera will stay in place.")
     : bt("카메라는 추천 구도로 바뀌어요.", "The camera will use the suggested framing.");
   const fitting = !!starter && !manual;
+  const firstFailure = <p role="alert" className="text-xs leading-5 text-warn [word-break:keep-all]">{bt(
+    "배치하지 못했어요. 인물을 그대로 두었어요. 다시 누르거나 다른 장소를 골라 주세요.",
+    "Couldn’t place the location. The character is unchanged. Try again or choose another location.",
+  )}</p>;
   const controls = starter || loading?.first ? (
     <div className="mb-2 space-y-2 text-xs leading-relaxed text-fg [word-break:keep-all]">
       <div role="group" aria-label={bt("장소 배치 방식", "Location placement")}
@@ -88,14 +92,11 @@ export function useStudioBg3dLocationChange(
         <span role="status">{bt(`${loading.name} 맞추는 중…`, `Fitting ${loading.name}…`)}</span>
         <button type="button" className="min-h-11 min-w-11 rounded-lg border border-line bg-card px-2"
           onClick={cancel}>{bt("취소", "Cancel")}</button>
-      </div> : failed ? <p role="alert">{bt(
-        "인물을 그대로 두었어요. 다른 장소를 고르거나 직접 놓아 주세요.",
-        "The character is unchanged. Try another location or place it manually.",
-      )}</p> : <p>{manual
+      </div> : failed ? firstFailure : <p>{manual
         ? bt("장소를 고른 뒤 화면을 눌러 위치를 정해요.", "Choose a location, then tap the scene to place it.")
         : bt("장소를 고르면 인물의 양발에 바닥을 맞춰요.", "Select a location to fit the ground to both feet.")}</p>}
     </div>
-  ) : (offer || active) && (
+  ) : offer || active ? (
     <div className="my-2 space-y-1 text-xs leading-relaxed text-fg [word-break:keep-all]">
       <button type="button" aria-pressed={active} disabled={!active && busy}
         className="min-h-11 w-full rounded-lg border border-line bg-card px-2 py-2 font-bold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 aria-pressed:border-accent aria-pressed:bg-accent-soft"
@@ -111,7 +112,8 @@ export function useStudioBg3dLocationChange(
         ? bt("원래 장면을 유지했어요. 인물의 연결과 발 위치를 확인하거나 다른 장소를 골라 주세요.", "The scene is unchanged. Check the character link and footing, or choose another location.")
         : bt("장소를 바꾸지 못했어요. 다시 시도하거나 취소한 뒤 일반 추가를 이용하세요.", "Could not change the location. Retry or cancel to add normally.")}</p>}
     </div>
-  );
+    // 받는 사이에 맞출 인물이 사라져도 누른 결과는 알린다.
+  ) : failed && firstFailure;
   return {
     active, controls, select, cancel, fitting, pending: !!loading,
     fits: (id: string) => starter?.accepts(id) === true,

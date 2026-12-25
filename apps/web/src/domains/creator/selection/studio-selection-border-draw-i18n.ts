@@ -9,7 +9,7 @@ import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 export const STUDIO_SELECTION_BORDER_DRAW_I18N_KO = Object.freeze({
   "studio.selectionBorderDraw.canvasEdge": "캔버스 가장자리에도 그리기",
   "studio.selectionBorderDraw.draw": "현재 색으로 테두리 그리기",
-  "studio.selectionBorderDraw.drawAria": "선택 테두리를 현재 색 {color}로 그리기",
+  "studio.selectionBorderDraw.drawAria": "선택 테두리를 현재 색 {color}(으)로 그리기",
   "studio.selectionBorderDraw.hint": "고른 위치·두께로 레이어에 선을 그려요. 선택은 그대로 두고 페더는 쓰지 않아요.",
   "studio.selectionBorderDraw.placement.inside": "안쪽",
   "studio.selectionBorderDraw.placement.center": "중앙",

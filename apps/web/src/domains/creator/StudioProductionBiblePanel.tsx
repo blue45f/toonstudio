@@ -22,7 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
-import { studioDeleteProductionBibleEntryRequest } from "./workspace/destructive-command-catalog";
+import { destructiveCommandText, studioDeleteProductionBibleEntryRequest } from "./workspace/destructive-command-catalog";
 import {
   addStudioProductionBibleEntry,
   createStudioProductionBibleEntryId,
@@ -61,6 +61,7 @@ import {
   ensureStudioWorldWikiSettings,
   writeStudioWorldWikiSettings,
 } from "./workspace/world-wiki-store";
+import { useStudioDialogFocus } from "./workspace/useStudioDialogFocus";
 
 export interface StudioProductionBibleLinkOption {
   readonly id: string;
@@ -481,7 +482,7 @@ export function StudioProductionBiblePanelSurface({
 
   const deleteEntry = () => {
     if (!selectedEntry) return;
-    const label = selectedEntry.name || kindLabel(selectedEntry.kind);
+    const label = selectedEntry.name || destructiveCommandText(`name.kind.${selectedEntry.kind}`);
     void (async () => {
       if (
         !(await confirmStudioDestructiveAction(
@@ -1008,20 +1009,7 @@ export function StudioProductionBiblePanel({
 }: StudioProductionBiblePanelProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialogRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      globalThis.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onClose]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   if (!open || typeof document === "undefined") return null;
 

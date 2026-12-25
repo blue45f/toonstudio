@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEventHandler } from "react";
 
+import { useStudioVrmLicenseText } from "./studio-vrm-license-i18n";
 import { presentStudioVrmLicenseAuthority } from "./studio-vrm-license-product-gate";
+import { useBundledLicenseText, useCharacterLibraryText } from "./studio-vrm-character-library-i18n";
 import { filterStudioVrmProductionLibraryEntries } from "./studio-vrm-production-catalog";
 import { resolveVrmLibraryEntryDisplayName } from "./studio-vrm-display-name";
 import { StudioVrmCharacterPreviewImage } from "./StudioVrmCharacterPreviewImage";
@@ -102,6 +104,9 @@ export function StudioVrmCharacterLibraryPanel({
 }: StudioVrmCharacterLibraryPanelProps) {
   const locale = useI18n((state) => state.lang);
   const t = useT();
+  const text = useCharacterLibraryText();
+  const licenseText = useStudioVrmLicenseText();
+  const bundledLicenseText = useBundledLicenseText();
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(LIBRARY_BATCH_SIZE);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -216,16 +221,16 @@ export function StudioVrmCharacterLibraryPanel({
       <div className="mb-2 flex items-center justify-between gap-3">
         <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
           <Upload size={15} className="text-accent" aria-hidden />
-          캐릭터 라이브러리
+          {text("title")}
         </h3>
         <span className="text-xs text-fg-3" aria-live="polite">
-          표시 {visibleEntries.length}/{filteredEntries.length}명
+          {text("shown", { visible: visibleEntries.length, total: filteredEntries.length })}
         </span>
       </div>
       <input
         ref={fileInputRef}
         accept=".vrm"
-        aria-label="VRM 캐릭터 파일 선택"
+        aria-label={text("chooseFile")}
         className="sr-only"
         multiple
         type="file"
@@ -238,22 +243,21 @@ export function StudioVrmCharacterLibraryPanel({
         onClick={() => fileInputRef.current?.click()}
       >
         {isUploading ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} aria-hidden /> : <Upload size={14} aria-hidden />}
-        VRM 업로드
+        {text("upload")}
       </button>
       <Studio3dLocalLimitNotice />
       <p className="mt-2 rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-relaxed text-fg-3">
-        기본 목록은 확대 시각 감사를 통과한 번들 캐릭터만 표시해요. 직접 업로드한 VRM과 기존 문서에서 참조하는 모델은 이 품질 필터와 무관하게 그대로 유지돼요.
-        이용 조건이 없거나 손상된 모델도 로컬 미리보기는 가능하지만, 모델 파일을 포함하는 archive, 내보내기, 공유는 확인 전까지 차단돼요.
+        {text("policy")}
       </p>
 
       <details className="group mt-3 rounded-xl border border-line bg-accent-soft/30 p-3">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-bold text-accent [&::-webkit-details-marker]:hidden">
           <Compass size={13} aria-hidden />
-          무료 VRM·의상 찾기
+          {text("findFree")}
           <ChevronDown size={13} className="ml-auto transition-transform group-open:rotate-180" aria-hidden />
         </summary>
         <p className="mt-1 text-xs leading-normal text-fg-2">
-          아래 공식/커뮤니티 허브에서 무료 배포 모델을 다운로드해 보세요. 다운로드한 .vrm 파일을 ToonStudio에 자유롭게 추가할 수 있어요.
+          {text("findFreeIntro")}
         </p>
         <div className="mt-2.5 space-y-2">
           <a
@@ -267,7 +271,7 @@ export function StudioVrmCharacterLibraryPanel({
                 VRoid Hub <ExternalLink size={10} className="opacity-60" aria-hidden />
               </span>
               <span className="truncate text-xs text-fg-3">
-                'Free' 태그가 달린 수많은 고품질 무료 3D 캐릭터 다운로드
+                {text("hubDescription")}
               </span>
             </span>
           </a>
@@ -279,10 +283,10 @@ export function StudioVrmCharacterLibraryPanel({
           >
             <span className="flex min-w-0 flex-col">
               <span className="flex items-center gap-1 text-xs font-bold text-fg">
-                BOOTH (무료 VRM 아바타) <ExternalLink size={10} className="opacity-60" aria-hidden />
+                {text("boothName")} <ExternalLink size={10} className="opacity-60" aria-hidden />
               </span>
               <span className="truncate text-xs text-fg-3">
-                의상, 헤어, 악세사리 등 3D 소스 무료 배포 카탈로그
+                {text("boothDescription")}
               </span>
             </span>
           </a>
@@ -292,20 +296,20 @@ export function StudioVrmCharacterLibraryPanel({
       <details className="group mt-3 rounded-xl border border-line bg-card/60 p-3">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden">
           <Paintbrush size={13} className="text-accent" aria-hidden />
-          더 깊은 원본 모델 제작 · VRoid 가져오기
+          {text("authoring")}
           <ChevronDown size={13} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
         <p className="mt-1 text-xs leading-relaxed text-fg-2">
-          ToonStudio의 조형 탭은 현재 VRM 리그를 보존한 빠른 비파괴 편집에 적합해요. 새 스킨 메시·직접 그린 텍스처·VRM 파일 내보내기까지 필요하면 VRoid Studio에서 원본을 만든 뒤 가져오세요.
+          {text("authoringIntro")}
         </p>
 
         <div className="mt-2.5 space-y-1.5 rounded-lg border border-line bg-panel p-2 text-xs text-fg-3">
-          <div className="flex items-center gap-1 font-bold text-fg"><Lightbulb size={13} className="text-accent" aria-hidden />툰스튜디오 적용 가이드:</div>
+          <div className="flex items-center gap-1 font-bold text-fg"><Lightbulb size={13} className="text-accent" aria-hidden />{text("guideTitle")}</div>
           <ul className="list-decimal space-y-1 pl-3.5">
-            <li>PC/Mac 버전 VRoid Studio를 다운로드하여 설치해요.</li>
-            <li>원하는 슬롯(얼굴, 체형, 헤어, 옷 등)의 프리셋을 골라 취향대로 커스텀해요.</li>
-            <li>우측 상단 [내보내기(Export)] 아이콘 ➜ <span className="font-bold text-fg">Export as VRM</span>을 클릭해요.</li>
-            <li>정보(이름, 라이선스 등)를 입력하고 내보낸 <span className="font-semibold text-accent">.vrm 파일</span>을 ToonStudio에 업로드해 보세요!</li>
+            <li>{text("guideInstall")}</li>
+            <li>{text("guideCustomize")}</li>
+            <li>{text("guideExportBefore")}{" "}<span className="font-bold text-fg">Export as VRM</span>{text("guideExportAfter")}</li>
+            <li>{text("guideUploadBefore")}{" "}<span className="font-semibold text-accent">{text("guideUploadFile")}</span>{text("guideUploadAfter")}</li>
           </ul>
         </div>
 
@@ -315,7 +319,7 @@ export function StudioVrmCharacterLibraryPanel({
           rel="noopener noreferrer"
           className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-raised px-2.5 py-1.5 text-xs font-bold text-fg transition-colors hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          VRoid Studio 공식 다운로드 <ExternalLink size={10} className="opacity-70" aria-hidden />
+          {text("authoringDownload")} <ExternalLink size={10} className="opacity-70" aria-hidden />
         </a>
       </details>
 
@@ -332,7 +336,7 @@ export function StudioVrmCharacterLibraryPanel({
             onClick={onRetry}
           >
             {isLoadingMore ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} aria-hidden /> : null}
-            라이브러리 다시 불러오기
+            {text("reload")}
           </button>
         </div>
       ) : null}
@@ -352,8 +356,8 @@ export function StudioVrmCharacterLibraryPanel({
             setQuery(event.target.value);
             setVisibleCount(LIBRARY_BATCH_SIZE);
           }}
-          placeholder="캐릭터 이름 검색..."
-          aria-label="캐릭터 라이브러리 검색"
+          placeholder={text("searchPlaceholder")}
+          aria-label={text("search")}
           spellCheck={false}
           className="min-h-11 w-full rounded-lg border border-line bg-card py-1.5 pl-8 pr-2 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
@@ -361,7 +365,7 @@ export function StudioVrmCharacterLibraryPanel({
 
       {recentEntries.length > 0 ? (
         <div className="mt-3">
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-fg-3">최근 캐릭터</p>
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-fg-3">{text("recent")}</p>
           <div className="flex flex-wrap gap-1.5">
             {recentEntries.map((entry) => {
               const isActive = entry.id === activeModelId;
@@ -397,7 +401,7 @@ export function StudioVrmCharacterLibraryPanel({
 
         {catalogEntries.length > 0 && filteredEntries.length === 0 ? (
           <div className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3">
-            "{query}"와 일치하는 캐릭터가 없어요.
+            {text("noMatch", { query })}
           </div>
         ) : null}
 
@@ -407,7 +411,7 @@ export function StudioVrmCharacterLibraryPanel({
           const displayName = displayNameOf(entry);
           const licensePresentation = entry.source === "sample"
             ? null
-            : presentStudioVrmLicenseAuthority(entry.licenseAuthority);
+            : presentStudioVrmLicenseAuthority(entry.licenseAuthority, licenseText);
           // 번들 모델은 임베드 메타 검사 receipt가 없어 위 표시에 닿지 않는다.
           // 고지 의무가 있는 번들 모델(AliciaSolid 등)만 카탈로그가 실은 licenseNotice를 표시한다.
           const bundledLicenseNotice = entry.source === "sample"
@@ -424,7 +428,7 @@ export function StudioVrmCharacterLibraryPanel({
             >
               <button
                 type="button"
-                aria-label={`${displayName} 선택`}
+                aria-label={text("select", { name: displayName })}
                 aria-pressed={isActive}
                 className="grid min-h-[6.25rem] w-full grid-rows-[4.5rem_auto] gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
                 disabled={isActive && (modelStatus === "loading" || modelStatus === "ready")}
@@ -439,7 +443,7 @@ export function StudioVrmCharacterLibraryPanel({
                   />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-bold text-fg">{displayName}</span>
+                  <span className={cx(locale.startsWith("ko") ? "block truncate" : "line-clamp-2 break-words", "text-xs font-bold text-fg")}>{displayName}</span>
                   <span
                     className={cx(
                       "mt-0.5 inline-flex rounded-full px-1.5 py-0.5 text-xs font-bold",
@@ -493,7 +497,7 @@ export function StudioVrmCharacterLibraryPanel({
                       rel="noopener noreferrer"
                       className="mt-1 inline-flex min-h-7 items-center gap-1 font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
-                      라이선스 문서 <ExternalLink size={10} aria-hidden />
+                      {text("licenseDocument")} <ExternalLink size={10} aria-hidden />
                     </a>
                   ) : null}
                 </details>
@@ -508,7 +512,7 @@ export function StudioVrmCharacterLibraryPanel({
                     className="flex min-h-7 cursor-pointer list-none items-center gap-1 font-bold text-accent [&::-webkit-details-marker]:hidden"
                   >
                     <AlertTriangle size={11} aria-hidden />
-                    {bundledLicenseNotice.label}
+                    {bundledLicenseText(`${entry.id}.label`)}
                     <ChevronDown
                       className="ml-auto transition-transform group-open/license:rotate-180"
                       size={11}
@@ -516,7 +520,7 @@ export function StudioVrmCharacterLibraryPanel({
                     />
                   </summary>
                   <p className="mt-1 leading-relaxed text-fg-2">
-                    {bundledLicenseNotice.summary}
+                    {bundledLicenseText(`${entry.id}.summary`)}
                   </p>
                   <a
                     href={bundledLicenseNotice.licenseUrl}
@@ -524,7 +528,7 @@ export function StudioVrmCharacterLibraryPanel({
                     rel="noopener noreferrer"
                     className="mt-1 inline-flex min-h-7 items-center gap-1 font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    라이선스 문서 <ExternalLink size={10} aria-hidden />
+                    {text("licenseDocument")} <ExternalLink size={10} aria-hidden />
                   </a>
                 </details>
               ) : null}
@@ -532,7 +536,7 @@ export function StudioVrmCharacterLibraryPanel({
               {entry.source !== "sample" ? (
                 <button
                   type="button"
-                  aria-label={`${displayName} 삭제`}
+                  aria-label={text("remove", { name: displayName })}
                   className="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-lg border border-line bg-panel/90 text-fg-3 transition-colors pointer-coarse:size-11 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
                   disabled={isDeleting}
                   onClick={(event) => {
@@ -558,8 +562,8 @@ export function StudioVrmCharacterLibraryPanel({
             {isLoadingMore
               ? t("studio.vrmPanelStatus.characterLibrary.loadingMore", "다음 캐릭터를 불러오는 중…")
               : canExpandLocal
-                ? `스크롤하면 자동으로 더 표시 · ${hiddenEntryCount}명 남음`
-                : "스크롤하면 저장된 캐릭터를 이어서 불러와요"}
+                ? text("scrollForMore", { count: hiddenEntryCount })
+                : text("scrollForSaved")}
           </p>
           {/* Manual fallback for keyboard / reduced-motion / IO-less environments (Explore 동일). */}
           <button
@@ -576,8 +580,8 @@ export function StudioVrmCharacterLibraryPanel({
             {canExpandLocal
               ? (
                 <>
-                  캐릭터 {Math.min(LIBRARY_BATCH_SIZE, hiddenEntryCount)}명 더 보기
-                  <span className="text-fg-3">· {hiddenEntryCount}명 남음</span>
+                  {text("showMore", { count: Math.min(LIBRARY_BATCH_SIZE, hiddenEntryCount) })}
+                  <span className="text-fg-3">{text("remaining", { count: hiddenEntryCount })}</span>
                 </>
               )
               : t("studio.vrmPanelStatus.characterLibrary.loadNextPage", "저장된 캐릭터 다음 페이지 불러오기")}
@@ -592,7 +596,7 @@ export function StudioVrmCharacterLibraryPanel({
             onCollapse();
           }}
         >
-          처음 {LIBRARY_BATCH_SIZE}명만 보기
+          {text("showFirst", { count: LIBRARY_BATCH_SIZE })}
         </button>
       ) : null}
     </section>

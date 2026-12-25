@@ -1,14 +1,16 @@
-import { ArrowDownToLine, ArrowUpToLine, AlignCenter, AlignCenterHorizontal, AlignEndHorizontal, AlignHorizontalDistributeCenter, AlignLeft, AlignRight, AlignStartHorizontal, AlignVerticalDistributeCenter, Combine, FlipHorizontal2, FlipVertical2, FolderMinus, FolderPlus, Lock, LockOpen, PaintBucket, ScanSearch, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, ArrowUpToLine, AlignCenter, AlignCenterHorizontal, AlignEndHorizontal, AlignHorizontalDistributeCenter, AlignLeft, AlignRight, AlignStartHorizontal, AlignVerticalDistributeCenter, FlipHorizontal2, FlipVertical2, FolderMinus, FolderPlus, Lock, LockOpen, PaintBucket, ScanSearch, type LucideIcon } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { studioSelectionCommandsInOptionRow, useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { presentStudioAutosaveDocumentLeadership, type StudioAutosaveDocumentLeadershipBasis, type StudioAutosaveDocumentRole } from "../storage/autosave-document-leader";
 import { StudioRecoveryNotice } from "./StudioRecoveryNotice";
+import { StudioSelectionMergeButtons } from "./StudioSelectionMergeButtons";
 import { observeStudioCanvasNoticePlacement } from "./studio-canvas-notice-placement";
 import { useStudioRejectedStrokeStorageError } from "../workspace/use-studio-reliability-status";
 import { StudioReliabilityStatusRail, StudioStrokeRecoveryReadNotice } from "../StudioReliabilityStatusRail";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
+import { StudioObjectLassoToggle } from "../selection/StudioObjectLassoToggle";
 import { cn } from "@/shared/lib/utils";
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -231,6 +233,7 @@ function SelectionLayoutAction({
         onClick={onClick}
         disabled={disabled}
         className={cn(
+          Icon && !children ? "grid place-items-center" : null,
           className,
           "min-h-6 min-w-6 max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
@@ -248,6 +251,8 @@ function SelectionLayoutAction({
 
 export interface StudioCanvasStatusRailProps {
   mobileImmersive: boolean;
+  /** 선택 도구를 쓰는 중인지. */
+  objectSelecting?: boolean;
   hasAutosave: boolean;
   autosaveRestoreBlockedReason:
     | "legacy-unversioned"
@@ -295,6 +300,8 @@ export interface StudioCanvasStatusRailProps {
   /** 병합 비활성 사유(null이면 활성) — 혼합 선택·개수 범위 초과 시 툴팁으로 안내. */
   bubbleMergeDisabledReason?: string | null;
   onMergeBubbles?: () => void;
+  /** 고른 것에 컷이 둘 이상 있을 때만 넘긴다. */
+  onMergeCuts?: () => void;
   onDuplicateSelection: () => void;
   onRemoveSelection: () => void;
   onClearSelection: () => void;
@@ -312,6 +319,7 @@ function SelectionCommandPosition({ count, children }: { count: number; children
 
 export function StudioCanvasStatusRail({
   mobileImmersive,
+  objectSelecting = false,
   hasAutosave,
   autosaveRestoreBlockedReason,
   selectionCount,
@@ -340,6 +348,7 @@ export function StudioCanvasStatusRail({
   showBubbleMerge = false,
   bubbleMergeDisabledReason = null,
   onMergeBubbles,
+  onMergeCuts,
   onDuplicateSelection,
   onRemoveSelection,
   onClearSelection,
@@ -351,7 +360,8 @@ export function StudioCanvasStatusRail({
   const hasAdvancedFillPreview = advancedFillPreviewMessage !== null;
   const normalizedActiveGroupName = activeGroupName?.trim() || null;
   const isMobile = useIsMobile();
-  const optionRowHoldsCommands = studioSelectionCommandsInOptionRow(useStudioDrawingClarity());
+  const clarity = useStudioDrawingClarity();
+  const optionRowHoldsCommands = studioSelectionCommandsInOptionRow(clarity);
   // 폰의 선택 명령은 플로팅 도구가 맡는다. 데스크톱은 고정된 도구줄을 사용해
   // 드래그 도중 선택이 바뀌어도 캔버스의 입력 좌표가 밀리지 않게 한다.
   // 태블릿은 폭으로는 모바일이지만 상단 옵션 줄이 있어 그 줄에 보인다(엄지 막대는 닫힌 레이어 칸 안이라 보이지 않는다).
@@ -505,8 +515,9 @@ export function StudioCanvasStatusRail({
       <SelectionCommandPosition count={selectionCount}>
       <div
         data-studio-selection-command-lane="true"
-        className="mb-2 h-[2.6875rem] shrink-0"
+        className="mb-2 flex h-[2.6875rem] shrink-0 gap-1.5 *:last:min-w-0 *:last:flex-1"
       >
+      {objectSelecting && !clarity?.active ? <StudioObjectLassoToggle /> : null}
       {selectionCount > 0 ? (
         <div className="flex h-full min-w-0 items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft/30 px-2.5 py-1.5 text-xs shadow-sm">
           <span className="flex shrink-0 items-center gap-1.5 font-semibold text-accent">
@@ -517,7 +528,7 @@ export function StudioCanvasStatusRail({
               </span>
             ) : null}
           </span>
-          <span className="hidden min-w-0 flex-1 truncate text-fg-3 xl:inline">
+          <span data-studio-selection-hint="true" className="hidden min-w-0 flex-1 truncate text-fg-3 xl:inline">
             {selectionGroupName
               ? bt("드래그나 방향키로 이동, Alt/⌥ 드래그로 복제, 더블클릭으로 안쪽 편집", "Drag or use arrow keys to move, Alt/⌥-drag to duplicate, double-click to edit inside")
               : bt("드래그로 이동, Shift로 비율과 15° 고정, Alt/⌥로 중심 기준이나 드래그 복제", "Drag to move, Shift to keep ratio and snap to 15°, Alt/⌥ to scale from center or drag-duplicate")}
@@ -582,22 +593,10 @@ export function StudioCanvasStatusRail({
                 ) : null}
               </SelectionLayoutAction>
             ) : null}
-            {showBubbleMerge && onMergeBubbles && (
-              <button
-                type="button"
-                onClick={onMergeBubbles}
-                disabled={bubbleMergeDisabledReason !== null}
-                aria-label={bt("선택한 말풍선 병합", "Merge selected balloons")}
-                title={
-                  bubbleMergeDisabledReason ??
-                  bt("겹친 말풍선을 하나의 외곽선으로 병합해요(실행취소 1회).", "Merges overlapping balloons into one outline (one undo step).")
-                }
-                className="flex items-center gap-1 rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-card"
-              >
-                <Combine size={13} aria-hidden />
-                <span>{bt("말풍선 병합", "Merge balloons")}</span>
-              </button>
-            )}
+            <StudioSelectionMergeButtons
+              onMergeBubbles={showBubbleMerge ? onMergeBubbles : undefined} bubbleMergeDisabledReason={bubbleMergeDisabledReason}
+              onMergeCuts={onMergeCuts} cutMergeDisabledReason={layoutSelectionDisabledReason}
+            />
             {onReorderSelection ? (
               <div
                 className="inline-flex shrink-0 gap-0.5 rounded-md border border-line bg-card/50 p-0.5"

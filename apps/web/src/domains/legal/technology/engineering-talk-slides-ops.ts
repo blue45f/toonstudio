@@ -168,7 +168,7 @@ export const OPS_SLIDES = [
     ),
     facts: [
       { value: "5,100+", label: t("웹 테스트 파일(Vitest, git 추적 기준)", "Web test files (Vitest, tracked by git)") },
-      { value: "161", label: t("E2E 스펙(Playwright)", "E2E specs (Playwright)") },
+      { value: "162", label: t("E2E 스펙(Playwright)", "E2E specs (Playwright)") },
       { value: "29", label: t("GitHub Actions 워크플로 파일", "GitHub Actions workflow files") },
       { value: "0", label: t("앱 간 직접 import(래칫)", "Cross-app imports (ratchet)") },
     ],
@@ -179,8 +179,8 @@ export const OPS_SLIDES = [
     ],
     stack: ["Vitest", "Testing Library", "Playwright", "@axe-core/playwright", "GitHub Actions"],
     notes: t(
-      "웹 테스트 5,100개 이상은 2026-12-02, 워크플로 29개·E2E 161개는 2026-12-23 집계입니다.\n래칫: 앱 간 import는 0, 레거시 shared→domain(0)과 도메인 간 깊은 import(0)는 상한이라 늘면 CI가 실패하며, 깊은 import 실측은 0입니다.\n접근성은 코어 스모크가 모션 감소 설정에서 axe, 터치, 초점 복귀와 소재 검색 Enter·Escape를 검사합니다. 강제 색상은 수동 매트릭스이며 키보드 탐색 전수 검증은 아닙니다. 근거는 architecture-boundary-ratchet.json입니다. 다음은 성능입니다. 질문이 나오면 ‘Architecture boundary ratchet’ 카드를 엽니다.",
-      "Git-tracked counts: over 5,100 web test files (2026-12-02), 29 workflows (2026-12-23), and 161 E2E specs (2026-12-23).\nRatchet: cross-app imports stay at 0, and legacy shared→domain (0) and cross-domain deep imports (0) are caps, so CI fails if they grow; measured deep imports are 0.\nAccessibility: the core smoke uses reduced motion and checks axe, touch, focus return and Enter/Escape in material search. Forced colors remain in the manual matrix; this is not exhaustive keyboard navigation coverage. The basis is architecture-boundary-ratchet.json. Next, performance. If asked, open the ‘Architecture boundary ratchet’ card.",
+      "웹 테스트 5,100개 이상은 2026-12-02, 워크플로 29개·E2E 162개는 2026-12-25 집계입니다.\n래칫: 앱 간 import는 0, 레거시 shared→domain(0)과 도메인 간 깊은 import(0)는 상한이라 늘면 CI가 실패하며, 깊은 import 실측은 0입니다.\n접근성은 코어 스모크가 모션 감소 설정에서 axe, 터치, 초점 복귀와 소재 검색 Enter·Escape를 검사합니다. 강제 색상은 수동 매트릭스이며 키보드 탐색 전수 검증은 아닙니다. 근거는 architecture-boundary-ratchet.json입니다. 다음은 성능입니다. 질문이 나오면 ‘Architecture boundary ratchet’ 카드를 엽니다.",
+      "Git-tracked counts: over 5,100 web test files (2026-12-02), 29 workflows (2026-12-25), and 162 E2E specs (2026-12-25).\nRatchet: cross-app imports stay at 0, and legacy shared→domain (0) and cross-domain deep imports (0) are caps, so CI fails if they grow; measured deep imports are 0.\nAccessibility: the core smoke uses reduced motion and checks axe, touch, focus return and Enter/Escape in material search. Forced colors remain in the manual matrix; this is not exhaustive keyboard navigation coverage. The basis is architecture-boundary-ratchet.json. Next, performance. If asked, open the ‘Architecture boundary ratchet’ card.",
     ),
     chapterId: "quality",
     evidence: [
@@ -205,20 +205,20 @@ export const OPS_SLIDES = [
       "Numbers are recorded; only structural contracts block the build.",
     ),
     facts: [
-      { value: "1.2 MiB", label: t("앱 진입 번들 raw · 참고 예산(0.5 MiB)의 2.5배", "App entry bundle, raw · 2.5× its 0.5 MiB reference") },
+      { value: "1.0 MiB", label: t("앱 진입 번들 raw · 참고 예산(0.5 MiB)의 2.1배", "App entry bundle, raw · 2.1× its 0.5 MiB reference") },
       { value: "7.2 MiB", label: t("스튜디오 라우트 raw · 참고 예산(2.9 MiB)의 2.5배", "Studio route, raw · 2.5× its 2.9 MiB reference") },
       { value: "없음", label: t("바이트·청크 수 상한(기록만, 마지막 승인 측정)", "Byte/chunk limit (recorded only, last accepted measurement)") },
       { value: "309", label: t("스튜디오 라우트 정적 청크 수(마지막 승인값)", "Static chunks in the Studio route (last accepted)") },
     ],
     points: [
-      t("참고 예산은 관찰값 — 이미 2.5배", "Reference budgets observed — already at 2.5×"),
+      t("참고 예산은 관찰값 — 둘 다 2배 넘음", "Reference budgets observed — both past 2×"),
       t("바이트·청크는 기록만 · 막는 건 구조 계약", "Bytes/chunks recorded; contracts block"),
       t("무거운 엔진 복귀는 가드가 차단", "A guard blocks heavy engines returning"),
     ],
     stack: ["Lazy routes", "Web Workers", "WASM", "Bundle budget"],
     notes: t(
-      "가계부로 말하면 목표 지출선은 이미 크게 넘었지만 지출액 한도로 막지는 않고 기록만 합니다. 막는 건 지연 로딩·워커 격리 같은 구조 규칙입니다. 앱 진입 번들은 1.2MiB로 참고의 2.5배, 스튜디오 라우트는 7.2MiB로 역시 2.5배입니다.\n크기 상한은 2026-10-21에 없앴고(42a1c01c), 기록은 bundle-baseline.json에 남습니다. 다음은 AI 개발 방식입니다. 질문이 나오면 ‘Quality gates’ 카드를 엽니다.",
-      "In household-ledger terms, the target spending line is already far exceeded, and the spending is only recorded, not capped; what blocks are structural rules such as lazy loading and worker isolation. The reference budgets are observational: the app entry bundle is 1.2 MiB, 2.5 times its reference, and the Studio route is 7.2 MiB, also 2.5 times.\nThe size cap was removed on 2026-10-21 (42a1c01c); the record stays in bundle-baseline.json. Next, how we build with AI. If asked, open the ‘Quality gates’ card.",
+      "가계부로 말하면 목표 지출선은 이미 크게 넘었지만 지출액 한도로 막지는 않고 기록만 합니다. 막는 건 지연 로딩·워커 격리 같은 구조 규칙입니다. 앱 진입 번들은 1.0MiB로 참고의 2.1배, 스튜디오 라우트는 7.2MiB로 2.5배입니다.\n크기 상한은 2026-10-21에 없앴고(42a1c01c), 기록은 bundle-baseline.json에 남습니다. 다음은 AI 개발 방식입니다. 질문이 나오면 ‘Quality gates’ 카드를 엽니다.",
+      "In household-ledger terms, the target spending line is already far exceeded, and the spending is only recorded, not capped; what blocks are structural rules such as lazy loading and worker isolation. The reference budgets are observational: the app entry bundle is 1.0 MiB, 2.1 times its reference, and the Studio route is 7.2 MiB, 2.5 times its own.\nThe size cap was removed on 2026-10-21 (42a1c01c); the record stays in bundle-baseline.json. Next, how we build with AI. If asked, open the ‘Quality gates’ card.",
     ),
     chapterId: "performance",
     evidence: [

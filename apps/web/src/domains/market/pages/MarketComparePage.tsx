@@ -1,20 +1,5 @@
 import { QueryInput } from "@/shared/components/QueryInput";
-import {
-  ArrowUpRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Download,
-  Eye,
-  FlaskConical,
-  Heart,
-  Link2,
-  Palette,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Download, Eye, FlaskConical, Heart, Link2, Palette, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -42,6 +27,7 @@ import {
   evaluateMarketProductionFit,
   marketProductionFitReasonLine,
 } from "../models/market-production-fit";
+import { marketDetailLink } from "../models/market-result-navigation";
 import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote";
 import {
   buildComparisonMarkdown,
@@ -78,17 +64,17 @@ function parseCompareIdsParam(raw: string | null): string[] {
   return ids;
 }
 
-function MarketCompareStudioLink({ record }: { readonly record: CreatorMarketplaceResourceRecord }) {
+function MarketCompareStudioLink({ record, returnTo }: { readonly record: CreatorMarketplaceResourceRecord; readonly returnTo: string }) {
   const t = useBilingual("MarketComparePage");
   const price = useMarketCardPrice(record);
   const { isAcquired } = useMarketLibrary();
-  const handoff = useMarketStudioHandoff(record);
+  const handoff = useMarketStudioHandoff(record, "no-verified-receipt", { returnTo });
   const requiresPurchase =
     (price.kind === "paid" || price.kind === "paid-unknown") && !isAcquired(record.id);
   if (requiresPurchase) {
     return (
       <Link
-        href={`/market/resource/${encodeURIComponent(record.id)}`}
+        {...marketDetailLink(record.id, returnTo)}
         className={buttonClass({
           variant: "solid",
           size: "sm",
@@ -119,6 +105,8 @@ export function MarketComparePage() {
   const t = useBilingual("MarketComparePage");
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const compareQuery = searchParams.toString();
+  const compareReturnTo = compareQuery ? `/market/compare?${compareQuery}` : "/market/compare";
   const onlyDiffs = parseMarketCompareDiffOnlyParam(searchParams.get("diff"));
   const urlRowParam = searchParams.get("row") ?? "";
   const urlIdsParam = searchParams.get("ids");
@@ -564,7 +552,7 @@ export function MarketComparePage() {
                           {t("미리보기", "Preview")}
                         </button>
                         <Link
-                          href={`/market/resource/${encodeURIComponent(record.id)}`}
+                          {...marketDetailLink(record.id, compareReturnTo)}
                           className={buttonClass({
                             variant: "outline",
                             size: "sm",
@@ -574,7 +562,7 @@ export function MarketComparePage() {
                           {t("상세", "Details")}
                           <ArrowUpRight className="size-3" aria-hidden="true" />
                         </Link>
-                        <MarketCompareStudioLink record={record} />
+                        <MarketCompareStudioLink record={record} returnTo={compareReturnTo} />
                       </div>
                     </div>
                   </li>
@@ -787,6 +775,7 @@ export function MarketComparePage() {
         record={quickPreviewRecord}
         items={compareItems}
         onPreview={setQuickPreviewRecord}
+        returnTo={compareReturnTo}
         onClose={() => setQuickPreviewRecord(null)}
       />
     </div>

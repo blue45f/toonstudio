@@ -42,12 +42,12 @@ export interface StudioRecoveryScan {
   readonly storageUnavailable: boolean;
 }
 
-function documentLabel(key: string, prefix: string): string {
+function documentLabel(key: string, prefix: string, bt: (ko: string, en: string) => string): string {
   const tail = key.startsWith(`${prefix}:`) ? key.slice(prefix.length + 1) : key;
   const [owner = "", ...rest] = tail.split(":");
   const document = rest.join(":");
-  const ownerLabel = owner === "guest" ? "게스트" : decodeURIComponent(owner);
-  if (document === "new" || document.length === 0) return `${ownerLabel} · 새 문서`;
+  const ownerLabel = owner === "guest" ? bt("게스트", "Guest") : decodeURIComponent(owner);
+  if (document === "new" || document.length === 0) return `${ownerLabel} · ${bt("새 문서", "New document")}`;
   return `${ownerLabel} · ${decodeURIComponent(document)}`;
 }
 
@@ -61,6 +61,7 @@ function autosaveKeyToCheckpointKey(key: string): string {
  */
 export function scanStudioRecoveryStorage(
   storage: StudioRecoveryStorageLike | null,
+  bt: (ko: string, en: string) => string = (ko) => ko,
 ): StudioRecoveryScan {
   if (!storage) {
     return { autosaves: [], checkpointKeys: [], storageUnavailable: true };
@@ -80,7 +81,7 @@ export function scanStudioRecoveryStorage(
       if (!payload) continue;
       autosaves.push({
         key,
-        documentLabel: documentLabel(key, STUDIO_AUTOSAVE_KEY_PREFIX),
+        documentLabel: documentLabel(key, STUDIO_AUTOSAVE_KEY_PREFIX, bt),
         savedAt: typeof payload.savedAt === "string" ? payload.savedAt : null,
         pageCount: payload.pagesList.length,
         hasContent: studioAutosaveHasContent(payload),

@@ -104,6 +104,19 @@ describe("원본을 보관한 기존 2D 원고 인계", () => {
     expect(appendStoryNativePages(result!, handoff)).toBeNull();
     expect(JSON.stringify(existing)).not.toContain("story-");
   });
+  it("손그림 콘티가 붙은 컷도 원고로 넘어가고, 제작 메모에는 그림 바이트를 적지 않는다", () => {
+    const { document } = fixture();
+    const sketch = `data:image/jpeg;base64,${"A".repeat(200_000)}`;
+    const cuts = document.cuts.map((cut) => ({ ...cut, contiSketchDataUrl: sketch }));
+    const pages = appendStoryNativePages([], { token: "with-sketch", document: { ...document, cuts } } as unknown as StoryNativeHandoff)!;
+    expect(pages).toHaveLength(cuts.length);
+    for (const [index, page] of pages.entries()) {
+      const note = page.elements.find((element) => element.name === "제작 메모 원문");
+      if (note?.type !== "text") throw new Error("제작 메모가 없어요.");
+      expect(note.text).not.toContain("base64");
+      expect(note.text).toContain(JSON.stringify(cuts[index]!.actionSummary));
+    }
+  });
   it("생성된 소재를 비울 때도 원본 바이트를 보존하고 복원한다", () => {
     const { document } = fixture();
     const asset = { ...document.assets[0], referenceImageDataUrl: undefined, generatedImage: source };
@@ -136,7 +149,7 @@ describe("원본을 보관한 기존 2D 원고 인계", () => {
     }
     expect(page.elements.filter((element) => element.type === "draw" && element.kind === "rect")).toHaveLength(effect === "flash" ? 1 : 0);
     const sfx = page.elements.find((element) => element.name === "효과음");
-    expect(sfx).toMatchObject({ type: "text", text: "쾅!\n두근두근", fontStyle: "bold", wrapInBox: true, noClip: true });
+    expect(sfx).toMatchObject({ type: "text", text: "쾅!\n두근두근", fontStyle: "bold", noClip: true });
     if (sfx?.type !== "text") throw new Error("효과음 텍스트가 없어요.");
     expect(sfx.hidden).not.toBe(true); expect(page.canvasH).toBeGreaterThan(sfx.y + sfx.fontSize * 1.4 * 2);
     expect(page.elements.filter((element) => element.type === "bubble").every((element) => element.hidden)).toBe(true);

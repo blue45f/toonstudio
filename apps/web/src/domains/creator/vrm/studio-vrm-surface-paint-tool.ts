@@ -16,9 +16,11 @@ import { modelRawInput } from "@toonstudio/studio-brush-platform";
 import { executeStudioVrmSurfaceBrushStroke, StudioVrmSurfaceBrushBridgeError } from "./studio-vrm-surface-brush-provider";
 
 import type { StudioVrmTexturePaintRayHit, StudioVrmTexturePaintRuntime } from "./studio-vrm-texture-paint-runtime";
+import { surfacePaintStatusNow } from "./studio-vrm-surface-paint-status-i18n";
 import type { SurfaceBrushExecutionResult } from "../../../../../../packages/studio-brush-platform/src/brush-composition";
 import type { BrushProgramIR, DeviceCalibrationIR, RawInputSampleIR, StrokeIR } from "@toonstudio/studio-project-model";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
+import { getLang } from "@/shared/lib/i18n";
 import { resolveStudioVrmPaintRuntimeError } from "../status-i18n/studio-producer-error-i18n-vrm-paint";
 
 export const STUDIO_VRM_SURFACE_PAINT_TOOL_ID = "studio-vrm-surface-round-v12";
@@ -428,15 +430,10 @@ function classifyExecutionError(error: unknown): Readonly<{
     });
   }
   if (error instanceof StudioVrmSurfaceBrushBridgeError) {
-    return Object.freeze({
-      code: "runtime",
-      message: `V12 UV 브러시를 완료하지 못했어요: ${runtimeCode !== undefined ? resolveStudioVrmPaintRuntimeError({ code: runtimeCode }) : detail}`,
-    });
+    const reason = runtimeCode !== undefined ? resolveStudioVrmPaintRuntimeError({ code: runtimeCode }) : detail;
+    return Object.freeze({ code: "runtime", message: surfacePaintStatusNow("brushFailed", { detail: reason }) });
   }
-  return Object.freeze({
-    code: "runtime",
-    message: `V12 UV 브러시를 완료하지 못해 획을 취소했어요: ${detail}`,
-  });
+  return Object.freeze({ code: "runtime", message: surfacePaintStatusNow("brushCanceled", { detail }) });
 }
 
 function normalizedLimit(value: number | undefined, defaultValue: number): number {
@@ -646,7 +643,7 @@ export class StudioVrmSurfacePaintTool {
         status: "error",
         activePointerId: null,
         sampleCount: 0,
-        message: `한 획의 입력 한도 ${this.maxSamples.toLocaleString("ko-KR")}개를 넘어 획 전체를 취소했어요.`,
+        message: surfacePaintStatusNow("strokeTooLong", { limit: this.maxSamples.toLocaleString(getLang()) }),
         errorCode: "sample-budget",
       });
       return false;
@@ -810,7 +807,7 @@ export class StudioVrmSurfacePaintTool {
         activePointerId: null,
         sampleCount: 0,
         message: deviceFailure
-          ? "그래픽 장치 연결이 끊겨 진행 중인 표면 획을 취소하고 마지막 성공 결과를 유지했어요. 다음 작업 전에 복구된 provider 또는 다른 도구를 명시적으로 선택하세요."
+          ? surfacePaintStatusNow("deviceLost")
           : frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeCanceled", "V12 UV 획을 취소해 아틀라스와 실행 취소 기록을 그대로 유지했어요."),
         errorCode: deviceFailure ? "device-failure" : null,
       });

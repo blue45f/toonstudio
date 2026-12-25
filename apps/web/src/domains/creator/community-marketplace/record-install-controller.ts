@@ -1,4 +1,4 @@
-import { useEffect, type MutableRefObject, type RefObject } from "react";
+import { useLayoutEffect, type MutableRefObject, type RefObject } from "react";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import type { StudioAsset } from "../assets/asset-library";
@@ -6,6 +6,10 @@ import type { StudioMarketplaceImageAsset } from "../assets/marketplace-assets";
 import type { StudioCreatorPackInstallState } from "../studio-creator-pack-runtime";
 import { restoreButtonFocusIfUnclaimed } from "./marketplace-constants";
 
+/**
+ * 작업이 끝나면 누른 단추로 초점을 되돌린다. 단추가 켜진 화면이 그려지는 즉시 돌아야 한다. 화면을 그린 뒤에 늦게 돌면,
+ * 켜지자마자 누른 작업의 표시를 누르기 전 화면의 값으로 지워 버린다.
+ */
 export function useRecordFocusRestoreEffects({
   installFocusRestoreRef,
   installPending,
@@ -37,7 +41,7 @@ export function useRecordFocusRestoreEffects({
   readonly assetFocusRestoreRef: MutableRefObject<boolean>;
   readonly assetActionButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!installFocusRestoreRef.current || installPending || cloudSyncPending || publicActionPending !== null) return;
     const button = installActionButtonRef.current;
     if (!button?.isConnected || button.disabled) return;
@@ -53,7 +57,7 @@ export function useRecordFocusRestoreEffects({
     refreshToken,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!cloudSyncFocusRestoreRef.current || cloudSyncPending || installPending) return;
     const button = cloudSyncSucceededRef.current ? installActionButtonRef.current : cloudSyncButtonRef.current;
     if (!button?.isConnected || button.disabled) return;
@@ -73,7 +77,7 @@ export function useRecordFocusRestoreEffects({
     installPending,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!assetFocusRestoreRef.current || publicActionPending !== null) return;
     const button = assetActionButtonRef.current;
     if (!button?.isConnected || button.disabled) return;

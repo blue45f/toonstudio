@@ -75,6 +75,13 @@ export async function loadStudioDocumentSource(options: StudioDocumentSourceSess
   const { getWork } = await import("@/platform/creator-client");
   signal.throwIfAborted();
   if (!isCurrent()) return null;
-  const work = await getWork(targetId, signal);
+  const isRemix = !workId && remixId === targetId;
+  let work = isRemix ? await getWork(targetId, signal, { publicPreview: true }) : await getWork(targetId, signal);
+  if (!isCurrent() || signal.aborted) return null;
+  if (isRemix && Object.hasOwn(work.doc, "publicDraftRasterOnly")) {
+    const { hydrateStudioPublicRasterRemix } = await import("./studio-public-raster-remix");
+    work = await hydrateStudioPublicRasterRemix(work, targetId, signal);
+    if (!isCurrent() || signal.aborted) return null;
+  }
   return { work, remixAuthorName: work.author.name, shared: null, detail: remixId ? null : work };
 }

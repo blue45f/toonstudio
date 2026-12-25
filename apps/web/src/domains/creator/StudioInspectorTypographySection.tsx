@@ -19,19 +19,15 @@
 import { Bold, Italic } from "lucide-react";
 import { Suspense, useEffect, useRef } from "react";
 
-import { toggleDynamicText } from "./lettering/studio-dynamic-text";
 import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
 import { studioTextBaselineShiftPx, type StudioTextDominantBaseline } from "./lettering/studio-text-baseline-shift";
-import {
-  STUDIO_TEXT_SCALE_RATIO_RANGE,
-  readStudioTextBoxStyleFromElement,
-  toStudioTextBoxStyleElementPatch,
-} from "./lettering/studio-text-box-style";
+import { readStudioTextBoxStyleFromElement, type StudioTextBoxStyle } from "./lettering/studio-text-box-style";
 import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
 import { getTextShapeFlowState, type TextFlowShapeOption } from "./lettering/studio-text-shape-flow";
-import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls";
+import { studioBaseFontName } from "./lettering/studio-type-names";
 import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
-import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
+import { StudioGlyphRatioControls, StudioTextBackgroundControls } from "./lettering/StudioTextBoxControls";
+import { StudioTextPartControls } from "./lettering/StudioTextPartControls";
 import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./workspace/brand-kit";
 import {
@@ -48,6 +44,7 @@ import type { BubbleEl, El, TextEl } from "./studio-element-model";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface StudioInspectorTypographySectionProps {
   selected: TextEl | BubbleEl;
@@ -86,6 +83,7 @@ export function StudioInspectorTypographySection({
   onRequestColorSample,
 }: StudioInspectorTypographySectionProps) {
   const t = useT();
+  const bt = useBilingual("studio.typography");
   const fontSize = selected.type === "text" ? selected.fontSize : selected.fontSize ?? 24;
   const fsVal = selected.fontStyle ?? "bold";
   const isBold = fsVal.includes("bold");
@@ -93,6 +91,7 @@ export function StudioInspectorTypographySection({
   const text = selected.type === "text" ? selected : null;
   const shapeFlowLinked = text !== null && getTextShapeFlowState(text, flowShapes).linked;
   const textBoxStyle = readStudioTextBoxStyleFromElement(selected);
+  const patchTextBox = (patch: Partial<StudioTextBoxStyle>) => patchEl(selected.id, patch);
   const lastStrokeRef = useRef({
     color: text?.stroke || "#ffffff",
     width: text?.strokeWidth && text.strokeWidth > 0 ? text.strokeWidth : 3,
@@ -132,7 +131,7 @@ export function StudioInspectorTypographySection({
     <>
       <StudioInspectorSection sectionId="element.typography" loadingLabel={t("studio.canvas.panelLoading.typographyFont", "글꼴을 여는 중...")}>
         <div className="mt-2">
-          <p className="mb-1 text-xs font-medium text-fg-3">글꼴</p>
+          <p className="mb-1 text-xs font-medium text-fg-3">{bt("글꼴", "Font")}</p>
           <StudioPresetFontPreload />
           <div className="flex flex-wrap gap-1">
             {BRAND_KIT_FONTS.map((f) => (
@@ -150,12 +149,12 @@ export function StudioInspectorTypographySection({
                     : "border-line text-fg-2 hover:bg-raised"
                 )}
               >
-                {f.label}
+                {studioBaseFontName(bt, f)}
               </button>
             ))}
           </div>
           <p className="mt-1.5 text-xs leading-5 text-fg-3 [word-break:keep-all]">
-            기본 글꼴은 상업 사용이 가능한 라이선스(OFL 등)예요. 최종 조건은 글꼴별 라이선스를 확인해 주세요. 직접 올린 글꼴의 상업·임베딩 권한은 본인이 확인해야 해요.
+            {bt("기본 글꼴은 상업 사용이 가능한 라이선스(OFL 등)예요. 최종 조건은 글꼴별 라이선스를 확인해 주세요. 직접 올린 글꼴의 상업·임베딩 권한은 본인이 확인해야 해요.", "The built-in fonts have licenses that allow commercial use, such as OFL. Check each font's license for the exact terms. For fonts you upload, check the commercial and embedding rights yourself.")}
           </p>
         </div>
         <div className="mt-3 border-t border-line/30 pt-3">
@@ -165,13 +164,13 @@ export function StudioInspectorTypographySection({
           />
         </div>
         <div className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2">
-          글자 크기
+          {bt("글자 크기", "Text size")}
           <div className="flex items-center gap-1">
             {[-4, 4].map((d) => (
               <button
                 key={d}
                 type="button"
-                aria-label={d < 0 ? "글자 작게" : "글자 크게"}
+                aria-label={d < 0 ? bt("글자 작게", "Smaller text") : bt("글자 크게", "Larger text")}
                 data-inspector-priority="advanced"
                 data-inspector-control-id={d < 0 ? "typography.size.decrease" : "typography.size.increase"}
                 onClick={() => {
@@ -188,7 +187,7 @@ export function StudioInspectorTypographySection({
           </div>
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2 text-sm text-fg-2">
-          스타일
+          {bt("스타일", "Style")}
           <div className="flex gap-0.5 rounded-lg border border-line bg-panel p-0.5">
             <button
               type="button"
@@ -208,7 +207,7 @@ export function StudioInspectorTypographySection({
                 "grid size-7 place-items-center rounded transition-colors cursor-pointer",
                 isBold ? "bg-accent/20 text-accent font-bold border border-accent/35" : "text-fg-3 hover:bg-raised hover:text-fg-2"
               )}
-              title="굵게"
+              title={bt("굵게", "Bold")}
             >
               <Bold size={14} aria-hidden />
             </button>
@@ -230,77 +229,14 @@ export function StudioInspectorTypographySection({
                 "grid size-7 place-items-center rounded transition-colors cursor-pointer",
                 isItalic ? "bg-accent/20 text-accent font-bold border border-accent/35" : "text-fg-3 hover:bg-raised hover:text-fg-2"
               )}
-              title="기울임꼴"
+              title={bt("기울임꼴", "Italic")}
             >
               <Italic size={14} aria-hidden />
             </button>
           </div>
         </div>
-        <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
-            <span>글자 가로·세로 비율</span>
-            <span className="text-xs tabular-nums text-fg-3">
-              {textBoxStyle.textHorizontalRatio}% × {textBoxStyle.textVerticalRatio}%
-            </span>
-          </summary>
-          <p className="mt-1 text-xs text-fg-3">100%가 기본 글꼴 모양이에요. 좁은 칸엔 가로 너비만 살짝 줄여 맞춰 보세요.</p>
-          <div className="mt-2 space-y-2">
-            <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-              <span>가로 너비 비율 (자폭)</span>
-              <span className="flex items-center gap-2">
-                <input
-                  type="range"
-                  aria-label="가로 너비 비율"
-                  min={STUDIO_TEXT_SCALE_RATIO_RANGE.min}
-                  max={STUDIO_TEXT_SCALE_RATIO_RANGE.max}
-                  step={STUDIO_TEXT_SCALE_RATIO_RANGE.step}
-                  value={textBoxStyle.textHorizontalRatio}
-                  data-inspector-priority="advanced"
-                  data-inspector-control-id="typography.scale.horizontal"
-                  onChange={(e) =>
-                    patchEl(
-                      selected.id,
-                      toStudioTextBoxStyleElementPatch(selected.id, {
-                        textHorizontalRatio: Number(e.currentTarget.value),
-                      }),
-                    )
-                  }
-                  className={SLIDER_CLASS}
-                />
-                <span className="w-10 text-right tabular-nums text-fg-3">
-                  {textBoxStyle.textHorizontalRatio}%
-                </span>
-              </span>
-            </label>
-            <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-              <span>세로 높이 비율 (장평)</span>
-              <span className="flex items-center gap-2">
-                <input
-                  type="range"
-                  aria-label="세로 높이 비율"
-                  min={STUDIO_TEXT_SCALE_RATIO_RANGE.min}
-                  max={STUDIO_TEXT_SCALE_RATIO_RANGE.max}
-                  step={STUDIO_TEXT_SCALE_RATIO_RANGE.step}
-                  value={textBoxStyle.textVerticalRatio}
-                  data-inspector-priority="advanced"
-                  data-inspector-control-id="typography.scale.vertical"
-                  onChange={(e) =>
-                    patchEl(
-                      selected.id,
-                      toStudioTextBoxStyleElementPatch(selected.id, {
-                        textVerticalRatio: Number(e.currentTarget.value),
-                      }),
-                    )
-                  }
-                  className={SLIDER_CLASS}
-                />
-                <span className="w-10 text-right tabular-nums text-fg-3">
-                  {textBoxStyle.textVerticalRatio}%
-                </span>
-              </span>
-            </label>
-          </div>
-        </details>
+        <StudioGlyphRatioControls style={textBoxStyle} disabled={shapeFlowLinked} onChange={patchTextBox} />
+        <StudioTextPartControls key={selected.id} el={selected} onChange={(patch) => patchEl(selected.id, patch)} />
       </StudioInspectorSection>
 
       {text ? (
@@ -310,14 +246,14 @@ export function StudioInspectorTypographySection({
           loadingLabel={t("studio.canvas.panelLoading.typographyAppearance", "외형을 여는 중...")}
         >
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-fg-3">글자 외곽선</p>
+            <p className="text-xs font-semibold text-fg-3">{bt("글자 외곽선", "Text outline")}</p>
 
             <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-              외곽선 사용
+              {bt("외곽선 사용", "Use outline")}
               <input
                 type="checkbox"
                 checked={!!text.stroke}
-                aria-label="글자 외곽선 사용"
+                aria-label={bt("글자 외곽선 사용", "Use outline on text")}
                 data-inspector-priority="advanced"
                 data-inspector-control-id="typography.stroke"
                 onChange={(e) => {
@@ -343,7 +279,7 @@ export function StudioInspectorTypographySection({
             {!!text.stroke && (
               <>
                 <StudioColorField
-                  label="외곽선 색상"
+                  label={bt("외곽선 색상", "Outline color")}
                   value={text.stroke ?? null}
                   fallbackColor="#ffffff"
                   purpose="stroke"
@@ -379,11 +315,11 @@ export function StudioInspectorTypographySection({
                 />
 
                 <label className="flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2">
-                  외곽선을 글자 뒤에
+                  {bt("외곽선을 글자 뒤에", "Outline behind text")}
                   <input
                     type="checkbox"
                     checked={text.paintOrder !== "fill"}
-                    aria-label="외곽선을 글자 뒤에"
+                    aria-label={bt("외곽선을 글자 뒤에", "Outline behind text")}
                     onChange={(event) => patchEl(text.id, {
                       paintOrder: event.target.checked ? undefined : "fill",
                     } as Partial<El>)}
@@ -391,7 +327,7 @@ export function StudioInspectorTypographySection({
                   />
                 </label>
                 <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                  외곽선 두께
+                  {bt("외곽선 두께", "Outline width")}
                   <span className="flex items-center gap-2">
                     <input
                       type="range"
@@ -412,14 +348,14 @@ export function StudioInspectorTypographySection({
           </div>
 
           <div className="space-y-2.5 border-t border-line/40 pt-2.5">
-            <p className="text-xs font-semibold text-fg-3">글자 그림자</p>
+            <p className="text-xs font-semibold text-fg-3">{bt("글자 그림자", "Text shadow")}</p>
 
             <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-              그림자 사용
+              {bt("그림자 사용", "Use shadow")}
               <input
                 type="checkbox"
                 checked={!!text.shadowColor}
-                aria-label="글자 그림자 사용"
+                aria-label={bt("글자 그림자 사용", "Use shadow on text")}
                 data-inspector-priority="advanced"
                 data-inspector-control-id="typography.shadow"
                 onChange={(e) => {
@@ -448,7 +384,7 @@ export function StudioInspectorTypographySection({
             {!!text.shadowColor && (
               <>
                 <StudioColorField
-                  label="그림자 색상"
+                  label={bt("그림자 색상", "Shadow color")}
                   value={text.shadowColor ?? null}
                   fallbackColor="#000000"
                   purpose="shadow"
@@ -481,9 +417,9 @@ export function StudioInspectorTypographySection({
                 />
 
                 {([
-                  ["흐림 정도 (Blur)", "shadowBlur", 0, 20, 1, text.shadowBlur ?? 5, "px"],
-                  ["가로 오프셋 (X)", "shadowOffsetX", -15, 15, 1, text.shadowOffsetX ?? 3, "px"],
-                  ["세로 오프셋 (Y)", "shadowOffsetY", -15, 15, 1, text.shadowOffsetY ?? 3, "px"],
+                  [bt("흐림 정도 (Blur)", "Blur"), "shadowBlur", 0, 20, 1, text.shadowBlur ?? 5, "px"],
+                  [bt("가로 오프셋 (X)", "Offset X"), "shadowOffsetX", -15, 15, 1, text.shadowOffsetX ?? 3, "px"],
+                  [bt("세로 오프셋 (Y)", "Offset Y"), "shadowOffsetY", -15, 15, 1, text.shadowOffsetY ?? 3, "px"],
                 ] as const).map(([label, key, min, max, step, value, unit]) => (
                   <label key={key} className="flex items-center justify-between gap-2 text-sm text-fg-2">
                     {label}
@@ -505,7 +441,7 @@ export function StudioInspectorTypographySection({
                 ))}
 
                 <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                  불투명도
+                  {bt("불투명도", "Opacity")}
                   <span className="flex items-center gap-2">
                     <input
                       type="range"
@@ -531,7 +467,7 @@ export function StudioInspectorTypographySection({
             disabled={glyphChoicesFor(Array.from(text.text).at(-1) ?? "").length < 2}
             onClick={() => patchEl(text.id, { text: cycleLastGlyph(text.text) } as Partial<El>)}
           >
-            마지막 글자 다음 모양
+            {bt("마지막 글자 다음 모양", "Next form of the last character")}
           </button>
           <div className="mt-1 grid grid-cols-2 gap-1">
             <button
@@ -539,7 +475,7 @@ export function StudioInspectorTypographySection({
               className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg"
               onClick={() => copyTextCharacterStyle(text)}
             >
-              글자 모양 복사
+              {bt("글자 모양 복사", "Copy text style")}
             </button>
             <button
               type="button"
@@ -550,29 +486,19 @@ export function StudioInspectorTypographySection({
                 if (style) patchEl(text.id, style as Partial<El>);
               }}
             >
-              글자 모양 붙이기
+              {bt("글자 모양 붙이기", "Paste text style")}
             </button>
           </div>
           <StudioTextStylePresetControls
             text={text}
             onApply={(patch) => patchEl(text.id, patch as Partial<El>)}
           />
-          <StudioTextRangeFormatControls
-            key={`range:${text.id}`}
-            text={text}
-            onChange={(rangeFormats) => patchEl(text.id, { rangeFormats } as Partial<El>)}
-          />
-          <StudioGlyphOffsetControls
-            key={text.id}
-            text={text}
-            onChange={(glyphOffsets) => patchEl(text.id, { glyphOffsets } as Partial<El>)}
-          />
 
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>글자 기준</span>
+            <span>{bt("글자 기준", "Baseline")}</span>
             <select
               value={text.dominantBaseline ?? "alphabetic"}
-              aria-label="글자 기준"
+              aria-label={bt("글자 기준", "Baseline")}
               data-testid="text-dominant-baseline"
               className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg"
               onChange={(event) => {
@@ -582,17 +508,17 @@ export function StudioInspectorTypographySection({
                 } as Partial<El>);
               }}
             >
-              <option value="alphabetic">알파벳</option>
-              <option value="ideographic">표의</option>
-              <option value="central">가운데</option>
-              <option value="hanging">매달림</option>
+              <option value="alphabetic">{bt("알파벳", "Alphabetic")}</option>
+              <option value="ideographic">{bt("표의", "Ideographic")}</option>
+              <option value="central">{bt("가운데", "Middle")}</option>
+              <option value="hanging">{bt("매달림", "Hanging")}</option>
             </select>
           </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>섞인 글자 기준</span>
+            <span>{bt("섞인 글자 기준", "Mixed text baseline")}</span>
             <select
               value={text.alignmentBaseline ?? ""}
-              aria-label="섞인 글자 기준"
+              aria-label={bt("섞인 글자 기준", "Mixed text baseline")}
               data-testid="text-alignment-baseline"
               className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg"
               onChange={(event) => {
@@ -602,16 +528,16 @@ export function StudioInspectorTypographySection({
                 } as Partial<El>);
               }}
             >
-              <option value="">글자 기준 따르기</option>
-              <option value="alphabetic">알파벳</option>
-              <option value="central">가운데</option>
-              <option value="hanging">매달림</option>
+              <option value="">{bt("글자 기준 따르기", "Same as Baseline")}</option>
+              <option value="alphabetic">{bt("알파벳", "Alphabetic")}</option>
+              <option value="central">{bt("가운데", "Middle")}</option>
+              <option value="hanging">{bt("매달림", "Hanging")}</option>
             </select>
           </label>
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]" title="글자 줄의 기준 높이선에서 위(+)·아래(−)로 위치를 옮겨 작은 첨자나 글자 높낮이 변화를 줘요">
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]" title={bt("글자 줄의 기준 높이선에서 위(+)·아래(−)로 위치를 옮겨 작은 첨자나 글자 높낮이 변화를 줘요", "Moves text up (+) or down (−) from its baseline, for small raised letters or uneven heights")}>
             <span className="inline-flex items-center gap-1.5">
               <TypographyConceptIcon kind="baseline" />
-              <span>글자 높이 이동 (기준선)</span>
+              <span>{bt("글자 높이 이동 (기준선)", "Baseline shift")}</span>
             </span>
             <span className="flex items-center gap-2">
               <input
@@ -620,7 +546,7 @@ export function StudioInspectorTypographySection({
                 max={80}
                 step={1}
                 value={studioTextBaselineShiftPx(text.baselineShift)}
-                aria-label="글자 높이 이동"
+                aria-label={bt("글자 높이 이동", "Baseline shift")}
                 data-testid="text-baseline-shift"
                 onChange={(event) => {
                   const next = studioTextBaselineShiftPx(Number(event.target.value));
@@ -631,35 +557,25 @@ export function StudioInspectorTypographySection({
               <span className="w-12 text-right tabular-nums text-fg-3">{studioTextBaselineShiftPx(text.baselineShift)}px</span>
             </span>
           </label>
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]" title="글상자·말풍선 크기를 바꿀 때 줄바꿈과 배치를 자동으로 맞춰줘요">
-            <span>자동 줄맞춤 (동적 글자)</span>
-            <input
-              type="checkbox"
-              checked={text.dynamicText === true}
-              aria-label="동적 글자"
-              data-testid="text-dynamic-toggle"
-              onChange={() => patchEl(text.id, toggleDynamicText(text) as Partial<El>)}
-            />
-          </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>원 안에 글자 흘리기</span>
+            <span>{bt("원 안에 글자 흘리기", "Flow text in a circle")}</span>
             <input
               type="checkbox"
               checked={text.flowInsideCircle === true}
               disabled={text.vertical === true || shapeFlowLinked}
-              aria-label="원 안에 글자 흘리기"
+              aria-label={bt("원 안에 글자 흘리기", "Flow text in a circle")}
               data-testid="text-flow-in-circle"
               onChange={(event) => patchEl(text.id, { flowInsideCircle: event.target.checked } as Partial<El>)}
             />
           </label>
           {(text.flowInsideCircle === true || text.flowInsideTriangle === true) && text.vertical !== true ? (
             <label className="mt-1 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-              <span>{text.flowInsideTriangle ? "삼각형 높이" : "타원 높이"}</span>
+              <span>{text.flowInsideTriangle ? bt("삼각형 높이", "Triangle height") : bt("타원 높이", "Ellipse height")}</span>
               <input
                 type="range"
                 min={Math.max(8, text.fontSize)}
                 max={Math.max(text.width * 2, text.fontSize + 8)}
-                aria-label={text.flowInsideTriangle ? "삼각형 높이" : "타원 높이"}
+                aria-label={text.flowInsideTriangle ? bt("삼각형 높이", "Triangle height") : bt("타원 높이", "Ellipse height")}
                 value={text.flowEllipseHeight ?? text.width}
                 disabled={shapeFlowLinked}
                 className="h-11 w-28 accent-accent"
@@ -673,110 +589,19 @@ export function StudioInspectorTypographySection({
             </label>
           ) : null}
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>삼각형 안에 글자 흘리기</span>
+            <span>{bt("삼각형 안에 글자 흘리기", "Flow text in a triangle")}</span>
             <input
               type="checkbox"
               checked={text.flowInsideTriangle === true}
               disabled={text.vertical === true || shapeFlowLinked}
-              aria-label="삼각형 안에 글자 흘리기"
+              aria-label={bt("삼각형 안에 글자 흘리기", "Flow text in a triangle")}
               data-testid="text-flow-in-triangle"
               onChange={(event) => patchEl(text.id, { flowInsideTriangle: event.target.checked } as Partial<El>)}
             />
           </label>
           <StudioTextShapeFlowSelect text={text} flowShapes={flowShapes} patchEl={patchEl} />
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>상자 안에서 줄바꿈</span>
-            <input
-              type="checkbox"
-              checked={text.wrapInBox === true}
-              disabled={shapeFlowLinked}
-              aria-label="상자 안에서 줄바꿈"
-              data-testid="text-wrap-in-box"
-              onChange={(event) => patchEl(text.id, { wrapInBox: event.target.checked } as Partial<El>)}
-            />
-          </label>
 
-          <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
-              <span>글자 배경 상자</span>
-              <span className="text-xs tabular-nums text-fg-3">
-                {textBoxStyle.textBackgroundEnabled
-                  ? `${Math.round(textBoxStyle.textBackgroundAlpha * 100)}%`
-                  : "꺼짐"}
-              </span>
-            </summary>
-            <div className="mt-2 space-y-2">
-              <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-                <span>배경 상자 사용</span>
-                <input
-                  type="checkbox"
-                  checked={textBoxStyle.textBackgroundEnabled}
-                  aria-label="글자 배경 상자 사용"
-                  data-inspector-priority="advanced"
-                  data-inspector-control-id="typography.background.enabled"
-                  onChange={(e) =>
-                    patchEl(
-                      text.id,
-                      toStudioTextBoxStyleElementPatch(text.id, {
-                        textBackgroundEnabled: e.currentTarget.checked,
-                      }),
-                    )
-                  }
-                  className="size-4 cursor-pointer accent-accent"
-                />
-              </label>
-              {textBoxStyle.textBackgroundEnabled && (
-                <>
-                  <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-                    <span>배경 상자 색상</span>
-                    <input
-                      type="color"
-                      aria-label="글자 배경 상자 색상"
-                      value={textBoxStyle.textBackgroundColor}
-                      data-inspector-priority="advanced"
-                      data-inspector-control-id="typography.background.color"
-                      onChange={(e) =>
-                        patchEl(
-                          text.id,
-                          toStudioTextBoxStyleElementPatch(text.id, {
-                            textBackgroundColor: e.currentTarget.value,
-                          }),
-                        )
-                      }
-                      className="h-7 w-7 cursor-pointer rounded border border-line bg-transparent"
-                    />
-                  </label>
-                  <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-                    <span>배경 불투명도</span>
-                    <span className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        aria-label="글자 배경 불투명도"
-                        min={0.05}
-                        max={1}
-                        step={0.05}
-                        value={textBoxStyle.textBackgroundAlpha}
-                        data-inspector-priority="advanced"
-                        data-inspector-control-id="typography.background.alpha"
-                        onChange={(e) =>
-                          patchEl(
-                            text.id,
-                            toStudioTextBoxStyleElementPatch(text.id, {
-                              textBackgroundAlpha: Number(e.currentTarget.value),
-                            }),
-                          )
-                        }
-                        className={SLIDER_CLASS}
-                      />
-                      <span className="w-10 text-right tabular-nums text-fg-3">
-                        {Math.round(textBoxStyle.textBackgroundAlpha * 100)}%
-                      </span>
-                    </span>
-                  </label>
-                </>
-              )}
-            </div>
-          </details>
+          <StudioTextBackgroundControls style={textBoxStyle} disabled={shapeFlowLinked} onChange={patchTextBox} />
         </StudioInspectorSection>
       ) : null}
 

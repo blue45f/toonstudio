@@ -4,13 +4,15 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject 
 import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
+import { useStudioVrmBilingual } from "./studio-vrm-i18n";
 import { HAIR_CLIP_ANCHORS, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { studioVrmHairClipCopy } from "./studio-vrm-hair-clip-copy";
 import { getStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import { availableHand, boneLabel, handPropLabel, heldOn, holdingHand, isHandBone, oppositeHand, type VrmHandReplacement } from "./studio-vrm-prop-hands";
 import { CatalogButton, StudioVrmHandPrompt, StudioVrmPropAttachmentPoint, type PendingHandChoice } from "./StudioVrmPropHands";
 import { StudioVrmHairClipSide } from "./StudioVrmHairClipSide";
-import { isStudioVrmPropSelectable, studioVrmPropQualityNotice } from "./studio-vrm-prop-quality-policy";
+import { useStudioVrmPropQualityNotice } from "./studio-vrm-prop-quality-i18n";
+import { isStudioVrmPropSelectable } from "./studio-vrm-prop-quality-policy";
 import {
   inspectAutoGripReadiness,
   type AutoGripReadiness,
@@ -34,7 +36,7 @@ import {
   type Vec3,
 } from "./studio-vrm-props";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import { cn } from "@/shared/lib/utils";
 
 const SELECTABLE_PROP_COUNT = VRM_PROPS.filter(({ id }) => isStudioVrmPropSelectable(id)).length;
@@ -302,7 +304,7 @@ function AxisField({
   suffix,
   value,
 }: AxisFieldProps) {
-  const bt = useBilingual("StudioVrmPropAxis");
+  const bt = useStudioVrmBilingual("StudioVrmPropAxis");
   const rangeId = useId();
   const axisLabel = AXIS_LABELS[axis];
   const accessibleLabel = bt("{label} {axis}축", "{label} {axis} axis").replace("{label}", label).replace("{axis}", axisLabel);
@@ -363,7 +365,7 @@ function ScalarField({
   suffix,
   value,
 }: ScalarFieldProps) {
-  const bt = useBilingual("StudioVrmPropScalar");
+  const bt = useStudioVrmBilingual("StudioVrmPropScalar");
   const rangeId = useId();
   const valueText = formattedNumber(value, precision, suffix);
   return (
@@ -455,10 +457,10 @@ function SelectedEditor({
   onStatus,
   onInspect,
 }: SelectedEditorProps) {
-  const qualityNotice = studioVrmPropQualityNotice(item.propId);
+  const qualityNotice = useStudioVrmPropQualityNotice(item.propId);
   const editorTitleId = useId();
   const sectionBaseId = useId();
-  const bt = useBilingual("StudioVrmPropEditor");
+  const bt = useStudioVrmBilingual("StudioVrmPropEditor");
   const name = clip?.label ?? handPropLabel(item.propId, bt);
   const secondaryBoneSelectId = useId();
   const [transformSection, setTransformSection] = useState<TransformSection>("position");
@@ -485,7 +487,7 @@ function SelectedEditor({
     const nextRig = createSmartRig(definition);
     if (!nextRig) return;
     onUpdate(item.uid, { rig: nextRig });
-    onStatus(clip?.action("{clip}을 스마트 소켓에 연결했어요.", "Attached {clip} to the smart socket.") ?? bt("{name}을 스마트 소켓에 연결했어요.", "Attached {name} to the smart socket.").replace("{name}", name));
+    onStatus(clip?.action("{clip}을(를) 스마트 소켓에 연결했어요.", "Attached {clip} to the smart socket.") ?? formatJosaTemplate(bt("{name}을(를) 스마트 소켓에 연결했어요.", "Attached {name} to the smart socket."), /\{(name)\}/gu, () => name));
   }
 
   function updateBone(bone: PropAttachBone): void {
@@ -570,9 +572,7 @@ function SelectedEditor({
       aria-labelledby={editorTitleId}
     >
       {qualityNotice ? (
-        <p role="note" aria-label={bt("소품 품질 안내", "Prop quality")} className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
-          품질 개선 대기 소품이에요. 기존 장면의 부착과 편집은 유지되지만 새로 추가할 수 없어요. {qualityNotice}
-        </p>
+        <p role="note" aria-label={bt("소품 품질 안내", "Prop quality")} className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">{qualityNotice}</p>
       ) : null}
       {item.bone === "head" && rigMetrics.faceSocket.hairClearanceRequired ? (
         <p role="note" aria-label={bt("헤어 간섭 안내", "Hair clearance")} className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
@@ -958,7 +958,7 @@ export function StudioVrmPropPanel({
   onClear,
   onInspect,
 }: StudioVrmPropPanelProps) {
-  const bt = useBilingual("StudioVrmPropPanel");
+  const bt = useStudioVrmBilingual("StudioVrmPropPanel");
   const clipCopy = (id: string) => studioVrmHairClipCopy(id, bt);
   const labelOf = (id: string) => clipCopy(id)?.label ?? handPropLabel(id, bt);
   const free = availableHand(items, "rightHand");

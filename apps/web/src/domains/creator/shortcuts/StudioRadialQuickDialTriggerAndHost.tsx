@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 
 import { formatStudioShortcutChord, matchStudioShortcut } from "../studio-app-settings";
 import { resolveNextArtistLayerName } from "../layer/studio-drawing-layer-name";
+import { layerNames } from "../layer/studio-layer-notices";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import type { StudioDrawingErgonomicsSession } from "../studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar";
 import {
@@ -113,7 +114,7 @@ export function StudioRadialQuickDialTriggerAndHost({
     if (!blocked && !s.masterEditMode) {
       s.studioInspectorAsideHandlers?.handleLayerNavigatorAction({
         type: "create-group", seedIds: [], activateForDrawing: true,
-        name: resolveNextArtistLayerName(s.groups ?? [], "선화"),
+        name: resolveNextArtistLayerName(s.groups ?? [], layerNames.lineArt()),
       });
     }
     clarity?.open("layers", triggerRef.current

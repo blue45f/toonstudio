@@ -1,13 +1,22 @@
-import { studioClipTree, type StudioClipNode, type StudioClipTree } from "@toonstudio/contracts/studio-clip-run";
+import { isStudioElementClipped, studioClipTree, type StudioClipFields, type StudioClipNode, type StudioClipTree } from "@toonstudio/contracts/studio-clip-run";
 import { isStudioCompositePath, type StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
 
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
 
-function isClippedToBelow(element: El): boolean {
-  if (element.type === "adjustment") return element.clipToBelow === true;
-  if (element.type === "image" && element.clipBelow === undefined) return element.adjustmentLayer?.scope === "clip-previous";
-  return element.clipBelow === true;
+export { isStudioElementClipped };
+
+/** 컷은 다른 레이어를 담는 틀이라 새로 클리핑하지 않는다. 이미 걸린 컷은 캔버스와 내보내기가 그대로 자르므로 풀 수는 있어야 한다. */
+export function canToggleStudioElementClip(element: StudioClipFields): boolean {
+  return element.type !== "frame" || isStudioElementClipped(element);
+}
+
+/**
+ * 아래 레이어에 클리핑하거나 푸는 변경. 어느 화면에서 바꾸든 이것을 쓴다.
+ * 조정 레이어는 캔버스가 `clipToBelow`를 읽고 레이어 목록·PSD 내보내기는 둘 다 읽으므로 함께 적는다.
+ */
+export function studioClipPatch(element: Pick<StudioClipFields, "type">, clipped: boolean): { clipBelow: boolean; clipToBelow?: boolean } {
+  return element.type === "adjustment" ? { clipToBelow: clipped, clipBelow: clipped } : { clipBelow: clipped };
 }
 
 /** 그룹을 담은 합성 폴더. 저장본을 읽을 때는 그룹의 칸을 검사하지 않으므로, 여기서 틀린 목록을 없는 것으로 본다. */
@@ -25,7 +34,7 @@ export function hasStudioCompositeFolder(elements: readonly El[], groups: readon
 export function studioElementClipTree(elements: readonly El[], groups: readonly LayerGroup[]): StudioClipTree {
   const paths = new Map(groups.map((group) => [group.id, studioCompositePathOf(group)]));
   return studioClipTree(elements.map((element) => ({
-    clipped: isClippedToBelow(element),
+    clipped: isStudioElementClipped(element),
     groupId: element.groupId ?? null,
     folders: element.groupId === undefined ? undefined : paths.get(element.groupId),
   })));

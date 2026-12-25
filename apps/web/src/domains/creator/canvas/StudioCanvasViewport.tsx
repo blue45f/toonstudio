@@ -1,4 +1,5 @@
 import { memo, Suspense, useCallback, useId, useLayoutEffect } from "react";
+import { markStudioLayerCompCaptureViewRendered, useStudioLayerCompCaptureView } from "../layer/studio-layer-comp-capture-view";
 import { StudioDocumentViewAreaGuide } from "../studio-page-lazy-ui";
 import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 
@@ -6,6 +7,8 @@ import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioUiDensityAllows } from "../studio-ui-density";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioColorBlindFilterDefs } from "../color/StudioColorBlindPreview";
+import { studioBrushDisplayName } from "../brush/studio-brush-discovery";
+import { studioEraserDisplayName } from "../brush/studio-eraser-presets";
 import { useStudioSurfaceDrawMode } from "../brush/studio-transparent-color-store";
 
 import { StudioCanvasInputNotice } from "./StudioCanvasInputNotice";
@@ -35,6 +38,7 @@ import { StudioViewInspectorHud } from "./StudioViewInspectorHud";
 import { StudioCanvasFeedbackLayer } from "./StudioCanvasFeedbackLayer";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export {
   type StudioCanvasViewportHandlers,
@@ -48,7 +52,18 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
   zoomHostRef,
   ...rest
 }: StudioCanvasViewportProps) {
-  const props: StudioCanvasViewportProps = { zoomHostRef, ...rest };
+  const bt = useBilingual("studio.canvasSummary");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  const capture = useStudioLayerCompCaptureView(rest.activePage);
+  const view = rest.isExporting && !rest.masterEditMode ? capture : null;
+  const props: StudioCanvasViewportProps = {
+    zoomHostRef, ...rest,
+    ...(view ? {
+      activePage: view.page, groups: view.page.groups ?? [],
+      elementById: new Map([...rest.elementById, ...rest.elements.map(element => [element.id, element] as const)]),
+    } : {}),
+  };
+  useLayoutEffect(() => view ? markStudioLayerCompCaptureViewRendered(view) : undefined, [view]);
   const canvasW = studioPageCanvasWidth(props.activePage);
   const documentGuide = useStudioDocumentGuide();
   useStudioCanvasAutoScale({
@@ -181,6 +196,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
     flipSelected,
     groupSelectedElements,
     mergeSelectedBubbles,
+    mergeSelectedCuts,
     openFeatureTutorial,
     removeSelected,
     reorderSelectedElements,
@@ -210,6 +226,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
     selectionLockState,
     selectionMutationDisabledReason,
     showBubbleMerge,
+    showCutMerge,
     bubbleMergeReason,
     t,
     toggleWheelCanvasMode,
@@ -257,21 +274,22 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
     .filter(Boolean)
     .join(" ");
   const canvasLiveSummaryId = useId();
+  const shownBrushName = studioEraserDisplayName(props.brush, studioBrushDisplayName(props.brush, activeCatalogBrushName, bt), bt) ?? activeCatalogBrushName;
   const activeToolReadable = commentPinArmed
-    ? "핀 댓글 배치"
+    ? bt("핀 댓글 배치", "placing a comment")
     : advancedFillActive
-      ? "채우기"
+      ? bt("채우기", "paint bucket")
       : tool === "select"
-        ? "선택 도구"
+        ? bt("선택 도구", "select")
         : tool === "hand"
-          ? "손 이동 도구"
+          ? bt("손 이동 도구", "hand")
           : drawMode === "eraser"
-            ? `지우개(${activeCatalogBrushName || "지우개"})`
+            ? say("지우개({name})", "eraser ({name})", { name: shownBrushName || bt("지우개", "eraser") })
             : drawMode === "shape"
-              ? "도형 그리기"
+              ? bt("도형 그리기", "shapes")
               : drawMode === "pixel"
-                ? "픽셀 펜"
-                : `펜(${activeCatalogBrushName || "매끈한 펜"})`;
+                ? bt("픽셀 펜", "pixel pen")
+                : say("펜({name})", "pen ({name})", { name: shownBrushName || bt("매끈한 펜", "smooth pen") });
   const roundedCanvasWidth = Math.max(1, Math.round(Number.isFinite(strokeWidth) ? strokeWidth : 4));
   const roundedCanvasOpacity = Math.max(
     1,
@@ -280,9 +298,9 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
   const roundedCanvasStabilizer = Math.max(0, Math.round(Number.isFinite(stabilizer) ? stabilizer : 0));
   const activeOptionsReadable =
     tool === "draw"
-      ? `, 두께 ${roundedCanvasWidth}px, 불투명도 ${roundedCanvasOpacity}%, 손떨림 보정 ${roundedCanvasStabilizer}단계`
+      ? say(", 두께 {size}px, 불투명도 {opacity}%, 손떨림 보정 {correction}단계", ", size {size}px, opacity {opacity}%, line correction {correction}", { size: roundedCanvasWidth, opacity: roundedCanvasOpacity, correction: roundedCanvasStabilizer })
       : "";
-  const canvasLiveSummary = `현재 컷 ${activePageIndex + 1} / ${Math.max(1, pages.length)}, 활성 도구 ${activeToolReadable}${activeOptionsReadable}, 배율 ${Math.max(1, Math.round((Number.isFinite(effScale) ? effScale : 1) * 100))}%`;
+  const canvasLiveSummary = say("현재 컷 {page} / {pages}, 활성 도구 {tool}{options}, 배율 {zoom}%", "Page {page} of {pages}, tool {tool}{options}, zoom {zoom}%", { page: activePageIndex + 1, pages: Math.max(1, pages.length), tool: activeToolReadable, options: activeOptionsReadable, zoom: Math.max(1, Math.round((Number.isFinite(effScale) ? effScale : 1) * 100)) });
 
   return (
     <div
@@ -298,6 +316,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
       <StudioCanvasStatusRail
         activeGroupName={activeCanvasGroupName}
         mobileImmersive={mobileImmersive}
+        objectSelecting={tool === "select"}
         hasAutosave={hasAutosave}
         autosaveDocumentLeadership={autosaveDocumentLeadership}
         autosaveLiveJam={autosaveLiveJam}
@@ -327,6 +346,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         showBubbleMerge={showBubbleMerge}
         bubbleMergeDisabledReason={bubbleMergeReason}
         onMergeBubbles={mergeSelectedBubbles}
+        onMergeCuts={showCutMerge ? mergeSelectedCuts : undefined}
         onDuplicateSelection={duplicateSelected}
         onRemoveSelection={removeSelected}
         onClearSelection={clearCanvasSelection}
@@ -337,7 +357,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
       {/* 색맹 시뮬레이션용 숨김 SVG filter defs — filter id 는 문서 전역 참조라 위치 무관, 정적이라 무조건 마운트 */}
       <StudioColorBlindFilterDefs />
       {renderStudioCanvasStageHud({
-        activeCatalogBrushName,
+        activeCatalogBrushName: shownBrushName,
         activePage,
         activePageIndex,
         appSettings,

@@ -4,7 +4,9 @@
  * 바닥은 방마다 고정 시드 난수로 그려 매번 같은 결과가 나오고, 렌더러가 청크 캐시에 한 번만 굽는다.
  * 브라우저 캔버스 전체가 아니라 실제로 쓰는 메서드만 모은 Office2dCanvas2D 인터페이스로 그려서 테스트 대역을 쉽게 만든다.
  */
+import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import type { Office2dFloorRegion, Office2dWall } from "./office2d-scene";
+import { office2dThemeSignPalette } from "./office2d-theme-tint";
 
 export type Office2dCanvas2D = Pick<CanvasRenderingContext2D,
   | "save" | "restore" | "translate" | "scale" | "rotate" | "setTransform" | "fillRect" | "strokeRect" | "clearRect"
@@ -246,16 +248,23 @@ export function paintOffice2dNorthWall(
 }
 
 /** 북쪽 벽 명판(방 이름). */
-export function paintOffice2dWallSign(ctx: Office2dCanvas2D, x: number, y: number, label: string): void {
+export function paintOffice2dWallSign(
+  ctx: Office2dCanvas2D,
+  x: number,
+  y: number,
+  label: string,
+  spaceTheme?: StudioSpaceThemeKey | null,
+): void {
+  const palette = office2dThemeSignPalette(spaceTheme);
   ctx.font = "700 13px Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif";
   const width = Math.min(220, ctx.measureText(label).width + 26);
   office2dRoundRect(ctx, x - width / 2, y, width, 24, 6);
-  ctx.fillStyle = "#3b2f27";
+  ctx.fillStyle = palette.bg;
   ctx.fill();
-  ctx.strokeStyle = "#d9b98c";
+  ctx.strokeStyle = palette.border;
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.fillStyle = "#f8ecd6";
+  ctx.fillStyle = palette.text;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(label, x, y + 12.5);

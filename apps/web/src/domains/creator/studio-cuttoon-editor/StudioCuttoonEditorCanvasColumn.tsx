@@ -9,18 +9,20 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioBrushHud } from "../brush/StudioBrushHud";
 import { isStudioBrushCursorMode } from "../canvas/studio-canvas-cursor";
+import { isStudioCanvasPickArmed } from "../canvas/studio-canvas-element-selection";
 import { StudioCanvasViewport } from "../canvas/StudioCanvasViewport";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { useStudioCaptureStage } from "../canvas/use-studio-capture-stage";
 import { STUDIO_FIT_MAXIMUM_SCALE } from "../canvas/studio-page-view-controller";
+import { useStudioOpeningView } from "../compare/use-studio-opening-view";
 import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRulerBars } from "../studio-page-lazy-ui";
 import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../project/page-shell-runtime";
 import { StudioScrollViewportSubscriber } from "../workspace/StudioScrollViewportSubscriber";
-import { StudioDrawingPracticeBar } from "../StudioDrawingPracticeBar";
 import { StudioLessonMissionBarSlot } from "./StudioLessonMissionBarSlot";
 import { StudioPixelSelectionHud } from "../StudioPixelSelectionHud";
 import { SELECTION_EXPAND_DEFAULT, expandContractSelection, setSelectionFeather, toggleSelectionInvert, type PixelSelection } from "../studio-selection-tools";
 import { cn } from "@/shared/lib/utils";
-import type { El } from "../studio-element-model";
+import { isStudioCharacterElement } from "./studio-character-element";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 const LazyStudioEdgeQuickSlidersAndHoldEyedropper = lazyRetry(
@@ -28,19 +30,21 @@ const LazyStudioEdgeQuickSlidersAndHoldEyedropper = lazyRetry(
   "StudioEdgeQuickSlidersAndHoldEyedropper",
 );
 
+const LazyStudioOpeningCompareBar = lazyRetry(
+  () => import("../compare/StudioOpeningCompareBar").then((mod) => ({ default: mod.StudioOpeningCompareBar })),
+  "StudioOpeningCompareBar",
+);
+
 const LazyStudioCharacterQuickControls = lazyRetry(
   () => import("./character-image-edits/StudioCharacterQuickControls").then((mod) => ({ default: mod.StudioCharacterQuickControls })),
   "StudioCharacterQuickControls",
 );
 
-const CHAR_NAME_RE = /캐릭터|character|인물|주인공|포저|poser|vrm/iu;
-
-function isCharacterEl(el: El | null, bibleChars: readonly { name: string }[]): boolean {
-  if (!el || el.type !== "image" || el.bg3dScene || el.bg3dLtBundleId) return false;
-  if (el.vrmScene || (typeof el.src === "string" && el.src.includes("vrm-poser"))) return true;
-  const name = typeof el.name === "string" ? el.name.trim() : "";
-  return name.length > 0 && (CHAR_NAME_RE.test(name) || bibleChars.some((c) => c.name.trim() === name));
-}
+/** 그리기 연습을 할 때만 뜬다. */
+const LazyStudioDrawingPracticeBar = lazyRetry(
+  () => import("../StudioDrawingPracticeBar").then((mod) => ({ default: mod.StudioDrawingPracticeBar })),
+  "StudioDrawingPracticeBar",
+);
 
 export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSession) {
   const {
@@ -49,12 +53,12 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     advancedFillBusy, advancedFillPreview, advancedRulers, aiNoticeOpen, animTimeline,
     appSettings, appSettingsInitialTab, appSettingsOpen, appSettingsPersistenceState,
     authorizedWorkAssetScopeId, autosaveRestoreBlockedReason, bgGrad, brush, brushCursorRef,
-    brushOpacity, bubbleShapeActiveHandleIndex, bubbleShapeArmed, bubbleShapeDraft,
+    brushOpacity, bubbleAnchorPickActive, bubbleShapeActiveHandleIndex, bubbleShapeArmed, bubbleShapeDraft,
     bubbleShapeHandles, cancelStudioPointCommentComposer, canvasFlipH, canvasGuides, canvasH,
     canvasInteractionBlocked, canvasOnlyMode, canvasRotation, changeStudioCommentThreadReplyDraft,
     changeStudioCommentThreadResolution, characterBible, closeStudioCommentThreadPopover,
     collaborationDocumentLocked, collaborationDocumentUnavailable, collaborationLockMessage,
-    joinedStudioLiveJam, color, colorBlindPreview, colorWheelOpen, commentPinArmed, cropArmed,
+    joinedStudioLiveJam, color, colorBlindPreview, colorRangePickActive, colorWheelOpen, commentPinArmed, cropArmed,
     cropRect, dialogueBatchOpen, dialogueTranslateOpen, dodgeBurnArmed, dodgeBurnRadius,
     draftPreviewDynamicLayerRef, draftPreviewNormalLayerRef, draftPreviewStore, drawMode,
     drawShape, drawingRef, drawingPracticeDocument, drawingPracticeSourceDataUrl,
@@ -129,14 +133,20 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     studioRasterHandoffBaseKey, studioRasterVisibleDocumentRect,
   } = s;
 
+  const capturing = isExporting || saving || timelapseCapturing;
+  const opening = useStudioOpeningView({ pages, activePage, master, suspended: capturing || masterEditMode, project: s.composeWorkAssetPreviewPage });
+  const captureStage = useStudioCaptureStage({
+    hiddenForMe: localHiddenElementIds, page: activePage, masterElements: studioFilterMaskMasterRenderElements,
+    capturing, exporting: isExporting && !timelapseCapturing,
+  });
   const bt = useBilingual("studio.characterQuickBar");
   const [charBarManual, setCharBarManual] = useState(false);
   const [charDismissKey, setCharDismissKey] = useState<string | null>(null);
 
   const bibleChars = characterBible?.characters ?? [];
-  const charElActive = isCharacterEl(selected, bibleChars);
+  const charElActive = isStudioCharacterElement(selected, bibleChars);
   // 캐릭터 요소를 골랐거나 이 페이지에 캐릭터가 있을 때만 단추를 띄운다(빈 원고에는 없음 — 메뉴 3D·F1로 닿는다).
-  const charAvailable = charElActive || elements.some((el) => isCharacterEl(el, bibleChars));
+  const charAvailable = charElActive || elements.some((el) => isStudioCharacterElement(el, bibleChars));
   const selKey = selected?.id ?? "__canvas_char__";
   const charBarActive = !isExporting && !canvasOnlyMode && charAvailable && (charBarManual || (charElActive && charDismissKey !== selKey));
   return (
@@ -222,6 +232,10 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           strokeGuideRef={strokeGuideRef}
           brushOpacity={brushOpacity}
           bubbleShapeArmed={bubbleShapeArmed}
+          canvasPickArmed={isStudioCanvasPickArmed(
+            { bubbleAnchor: bubbleAnchorPickActive, colorRange: colorRangePickActive },
+            selected?.type,
+          )}
           bubbleShapeDraft={bubbleShapeDraft}
           bubbleShapeHandles={bubbleShapeHandles}
           canvasFlipH={canvasFlipH}
@@ -322,7 +336,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           quickMaskTintCanvas={quickMaskTintCanvas}
           quickMaskTintColor={quickMaskTintColor}
           quickMaskTintOpacity={quickMaskTintOpacity}
-          localHiddenElementIds={localHiddenElementIds}
+          localHiddenElementIds={captureStage.hiddenIds}
           liveDraftDirectRef={liveDraftDirectRef}
           draftPreviewDynamicLayerRef={draftPreviewDynamicLayerRef}
           draftPreviewNormalLayerRef={draftPreviewNormalLayerRef}
@@ -336,7 +350,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           master={master}
           masterEditMode={masterEditMode}
           masterPanelOpen={masterPanelOpen}
-          masterRenderEls={studioFilterMaskMasterRenderElements}
+          masterRenderEls={captureStage.masterElements}
           mobileImmersive={mobileImmersive}
           mobileKeyboardInset={mobileKeyboardInset}
           navigate={navigate}
@@ -504,16 +518,18 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           setZoomLocked={setZoomLocked}
           zoomHostRef={zoomHostRef}
           stableHandlers={studioCanvasViewportHandlers}
+          {...opening.canvas}
         />
+        {opening.compare !== "off" && !isExporting ? <Suspense fallback={null}><LazyStudioOpeningCompareBar compare={opening.compare} status={opening.status} /></Suspense> : null}
 
         {drawingPracticeDocument && !isExporting ? (
-          <StudioDrawingPracticeBar
+          <Suspense fallback={null}><LazyStudioDrawingPracticeBar
             document={drawingPracticeDocument} sourceState={drawingPracticeSourceState} compareActive={drawingPracticeCompareActive}
             disabled={activeSurfaceReviewLocked || pageEditLocked || collaborationDocumentLocked || masterEditMode || saving}
             onPreviewView={previewDrawingPracticeView} onCommitView={commitDrawingPracticeView} onCancelPreview={cancelDrawingPracticePreview}
             onCompareChange={setDrawingPracticeCompareActive} onOpenReferencePanel={openDrawingPracticeReferencePanel}
             onFinish={finishDrawingPractice} onRetry={retryDrawingPractice} onResetPlacement={resetDrawingPracticePlacement} onRemove={removeDrawingPractice}
-          />
+          /></Suspense>
         ) : null}
 
         {!isExporting ? <StudioLessonMissionBarSlot /> : null}
@@ -532,7 +548,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
               showStylusHoverCursor={false}
               onStrokeWidthChange={studioOnCanvasSurfaceHandlers.onStrokeWidthChange}
               onOpacityChange={studioOnCanvasSurfaceHandlers.onOpacityChange}
-              onPickColor={(hex) => s.setColor(hex)} onUndo={s.undo} onRedo={s.redo}
+              onPickColor={(hex) => s.setColor(hex)} onSamplingStart={studioOnCanvasSurfaceHandlers.onDiscardStroke} onUndo={s.undo} onRedo={s.redo}
             />
           </Suspense>
         ) : null}

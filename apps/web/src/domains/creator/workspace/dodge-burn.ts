@@ -16,7 +16,7 @@
  * (StudioPage 의 applyDodgeBurnStroke)가 담당한다 — applyLiquifyStroke 와 동일 분리.
  */
 import { hslToRgb, rgbToHsl } from "./selective-hsl";
-import { createRetouchDabPath, hasRetouchDabWeights } from "./retouch-dab-path";
+import { createRetouchDabPath, hasRetouchDabWeights, RETOUCH_MOST_DABS } from "./retouch-dab-path";
 import {
   EMPTY_RETOUCH_STROKE_SESSION,
   trackRetouchTouchedArea,
@@ -25,6 +25,7 @@ import {
 } from "./retouch-stroke-session";
 import type { SmudgePixelPoint } from "./smudge-path";
 import { tryWasmDodgeBurnStrokeInPlace } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { openRetouchTip, type RetouchTip, type RetouchTipDab } from "./retouch-tip";
 import { clamp01, dodgeBurnBrushFalloff } from "./dodge-burn-brush";
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — smudge 와 같은 개념이라 타입을 공유한다.
@@ -57,6 +58,8 @@ export type DodgeBurnSettings = {
    * 쪽으로 색조를 미세하게 회전시키며 채도를 끌어올려 웹툰 하이라이트·역광 발광 효과를 낸다. 기본 0.
    */
   colorGlowShift?: number;
+  /** 그리기 브러시에서 빌린 붓끝. 있으면 둥근 감쇠와 hardness 대신 쓴다. */
+  tip?: RetouchTip;
 };
 
 // 표시 px 기준 범위 — HEAL_CLONE_RADIUS_RANGE 와 동일 관례(자연 해상도 환산은 호출자 몫).
@@ -86,8 +89,8 @@ export const DODGE_BURN_SPONGE_MODES: { id: DodgeBurnSpongeMode; label: string; 
 
 // 리샘플 간격 = radiusPx * 이 비율(WET_MIX_STEP_RATIO 와 동일값 — 도장 겹침 밀도 통일).
 const DODGE_BURN_STEP_RATIO = 0.35;
-// 병적으로 긴 스트로크 방어 상한.
-const DODGE_BURN_MAX_DABS = 2000;
+// Rust 커널이 한 획에 찍는 도장 수. 그보다 긴 획은 끝이 잘리므로 여기서 직접 그린다.
+const RUST_MOST_DABS = 2000;
 // 도장 1개당 최대 보정 비율(노출 100%·브러시 중심·톤 가중 1 기준). 도장이 STEP_RATIO 간격으로
 // 겹쳐 누적되므로(반경당 ~3개) 1보다 훨씬 작아야 한 번 지나가는 스트로크가 즉시 클리핑되지
 // 않는다 — 포토샵의 "여러 번 문지를수록 점점 진해지는" 에어브러시 누적 감각을 재현하는 상수.
@@ -151,6 +154,7 @@ export function applyDodgeBurnDab(
   h: number,
   center: DodgeBurnPixelPoint,
   settings: DodgeBurnSettings,
+  laid?: RetouchTipDab,
 ): void {
   const R = Number.isFinite(settings.radiusPx) ? Math.max(0, settings.radiusPx) : 0;
   const exposure = Number.isFinite(settings.exposure) ? settings.exposure : 0;
@@ -163,19 +167,20 @@ export function applyDodgeBurnDab(
   const protectTones = Boolean(settings.protectTones);
   const glowShift = clamp01(settings.colorGlowShift ?? 0);
 
-  const minX = clampInt(Math.floor(center.x - R), 0, w - 1);
-  const maxX = clampInt(Math.ceil(center.x + R), 0, w - 1);
-  const minY = clampInt(Math.floor(center.y - R), 0, h - 1);
-  const maxY = clampInt(Math.ceil(center.y + R), 0, h - 1);
+  const { minX, maxX, minY, maxY } = laid ?? {
+    minX: clampInt(Math.floor(center.x - R), 0, w - 1), maxX: clampInt(Math.ceil(center.x + R), 0, w - 1),
+    minY: clampInt(Math.floor(center.y - R), 0, h - 1), maxY: clampInt(Math.ceil(center.y + R), 0, h - 1),
+  };
   if (minX > maxX || minY > maxY) return;
 
+  let cell = 0;
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
       // dab 루프의 픽셀마다 Math.hypot 를 호출하지 않도록 제곱거리로 먼저 잘라낸다.
       const dx = x - center.x;
       const dy = y - center.y;
-      if (dx * dx + dy * dy > R * R) continue;
-      const falloff = dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness);
+      if (!laid && dx * dx + dy * dy > R * R) continue;
+      const falloff = laid ? laid.weights[cell++]! : dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness);
       if (falloff <= 0) continue;
       const idx = (y * w + x) * 4;
       if (data[idx + 3] === 0) continue; // 완전 투명 — 보이지 않는 색을 보정하지 않는다.
@@ -218,7 +223,7 @@ export function createDodgeBurnStrokeSession(
   w: number,
   h: number,
   settings: DodgeBurnSettings,
-  { dabLimit = DODGE_BURN_MAX_DABS, beforeDab }: RetouchStrokeSessionOptions = {},
+  { dabLimit = RETOUCH_MOST_DABS, beforeDab }: RetouchStrokeSessionOptions = {},
 ): RetouchStrokeSession {
   const exposure = Number.isFinite(settings.exposure) ? settings.exposure : 0;
   if (exposure <= 0 || w <= 0 || h <= 0) return EMPTY_RETOUCH_STROKE_SESSION;
@@ -228,13 +233,24 @@ export function createDodgeBurnStrokeSession(
     settings.radiusPx === safeRadius ? settings : { ...settings, radiusPx: safeRadius };
   const path = createRetouchDabPath(safeRadius * DODGE_BURN_STEP_RATIO, dabLimit);
   const area = trackRetouchTouchedArea(w, h, safeRadius, beforeDab);
+  const tip = settings.tip
+    ? openRetouchTip(settings.tip, path.dabs, { radius: safeRadius, gap: safeRadius * DODGE_BURN_STEP_RATIO, width: w, height: h })
+    : null;
   let applied = 0;
+  let ended = false;
   const applyNew = () => {
+    if (tip && applied === 0) {
+      const start = tip.start(ended);
+      if (start === null) return null;
+      applied = start;
+    }
     for (; applied < path.dabs.length; applied += 1) {
       const dab = path.dabs[applied]!;
       const radiusPx = Math.max(1, safeRadius * dab.size);
+      if (tip && applied > 0) area.touch(path.dabs[applied - 1]!, radiusPx);
       area.touch(dab, radiusPx);
-      applyDodgeBurnDab(data, w, h, dab, { ...dabSettings, radiusPx, exposure: exposure * dab.strength });
+      const laid = tip?.lay(applied);
+      applyDodgeBurnDab(data, w, h, dab, { ...dabSettings, radiusPx, exposure: exposure * dab.strength * (laid?.travel ?? 1) }, laid);
     }
     return area.take();
   };
@@ -245,9 +261,17 @@ export function createDodgeBurnStrokeSession(
     },
     finish() {
       path.end();
+      ended = true;
       return applyNew();
     },
   };
+}
+
+function strokeLength(points: readonly DodgeBurnPixelPoint[]): number {
+  return points.reduce((length, { x, y }, index) => {
+    const before = points[index - 1];
+    return before ? length + Math.hypot(x - before.x, y - before.y) : length;
+  }, 0);
 }
 
 /**
@@ -259,9 +283,8 @@ export function createDodgeBurnStrokeSession(
  * 닷지/번은 클릭 한 번으로도 도장 1개를 찍는다. points 가 비었거나 exposure <= 0 이면 무변화로
  * data 를 그대로 반환한다.
  *
- * 알고리즘: retouch-dab-path 로 radius*0.35 간격 도장 위치를 얻은 뒤(상한
- * DODGE_BURN_MAX_DABS) 각 위치에 applyDodgeBurnDab 를 적용한다. 도장이 겹치며 누적되는 것이
- * 의도된 동작이다(같은 자리를 천천히 지날수록 진해지는 에어브러시 감각).
+ * 알고리즘: retouch-dab-path 로 radius*0.35 간격 도장 위치를 얻은 뒤 각 위치에 applyDodgeBurnDab 를
+ * 적용한다. 도장이 겹치며 누적되는 것이 의도된 동작이다(같은 자리를 천천히 지날수록 진해지는 에어브러시 감각).
  */
 export function dodgeBurnStroke(
   data: Uint8ClampedArray,
@@ -278,13 +301,15 @@ export function dodgeBurnStroke(
   const dabSettings: DodgeBurnSettings =
     settings.radiusPx === safeRadius ? settings : { ...settings, radiusPx: safeRadius };
 
-  // Rust 커널은 도장마다 다른 크기·세기를 받지 않는다.
+  // Rust 커널은 둥근 붓만 알고, 도장마다 다른 크기·세기를 받지 않는다.
   if (
+    !settings.tip &&
     !hasRetouchDabWeights(points) &&
     Number.isInteger(w) &&
     Number.isInteger(h) &&
     data.length >= w * h * 4 &&
-    points.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y))
+    points.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y)) &&
+    strokeLength(points) < safeRadius * DODGE_BURN_STEP_RATIO * (RUST_MOST_DABS - 2)
   ) {
     const ptsXy = new Float32Array(points.length * 2);
     for (let k = 0; k < points.length; k += 1) {

@@ -13,6 +13,7 @@ import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { useApp } from "@/shared/lib/store";
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
 import { createEasyComicLibraryController, type EasyComicLibraryController, type EasyComicLibrarySnapshot } from "./easy-comic-project-controller";
 import type { EasyComicLibraryStorage } from "./easy-comic-project-library";
@@ -327,7 +328,7 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
 
   const handleAddPanel = () => {
     if (project.panels.length >= format.maxPanels) {
-      setStatusMessage(`${format.labelKo}은 최대 ${format.maxPanels}컷까지 추가할 수 있어요.`);
+      setStatusMessage(resolveJosa`${format.labelKo}은(는) 최대 ${format.maxPanels}컷까지 추가할 수 있어요.`);
       return;
     }
     const next = addComicPanel(project);

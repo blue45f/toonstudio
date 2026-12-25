@@ -8,6 +8,8 @@
  */
 import type { PlotrDocumentState } from "./story-beat-types";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface MiniArcEpisodeSlot {
   readonly episodeOffset: 1 | 2 | 3 | 4;
   readonly roleLabelKo: string;
@@ -92,7 +94,7 @@ export function planFourEpisodePaidPreviewArc(
   const hookGoals: readonly [string, string, string, string] = [
     `${leadName}의 선택으로 기존 질서가 깨지며 ${rivalName}의 시선이 꽂히는 절단 엔딩`,
     `${keyProp}의 숨겨진 대가가 드러나며 독자의 첫 유료 코인 결제를 유도하는 반전`,
-    `믿었던 안전지대가 무너지고 ${leadName}이 외통수에 몰리는 고압박 서스펜스`,
+    resolveJosa`믿었던 안전지대가 무너지고 ${leadName}이(가) 외통수에 몰리는 고압박 서스펜스`,
     `1차 승리와 동시에 더 거대한 흑막의 진실이 열리는 5화 연쇄 결제 트리거`,
   ];
 

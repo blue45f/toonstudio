@@ -4,6 +4,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetStudioGpuFilterLaneAdmissionForTests } from "../render/studio-gpu-filter-lane-admission";
+import { clearStudioRasterPictureStore } from "../render/studio-raster-picture-store";
 import { StudioKonvaImageNode } from "../StudioKonvaImageNode";
 
 
@@ -290,6 +291,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  clearStudioRasterPictureStore();
   uninstallHostAdapter();
   vi.useRealTimers();
   vi.restoreAllMocks();

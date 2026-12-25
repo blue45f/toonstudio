@@ -214,7 +214,7 @@ export function checkoutBinaryAssetLock(
       ok: false,
       registry: cleaned,
       reason: {
-        ko: "{v0}은(는) {v1}님이 단독 점유 중이에요.",
+        ko: "{v0} 파일은 {v1}님이 단독 점유 중이에요.",
         en: "{v0} is exclusively locked by {v1}.",
         values: { v0: input.assetPath, v1: existing.holderName },
       },

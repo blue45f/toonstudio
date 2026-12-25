@@ -290,15 +290,16 @@ export async function renderCharacterHairGallery(url: string) {
     const views = ANGLES.map(([kind, degrees]) => direction(kind, degrees, actor));
     const card = context(WIDTH, HEIGHT, true);
 
-    // 첫 촬영 전에 원본 머리카락만 한 번 분리해 둔다. 머리띠·모자 등 남는 장식도 화면 위에 들어와야 한다.
+    // 첫 촬영 전에 원본 머리카락만 한 번 분리해 둔다. 남은 몸에는 머리띠·왕관·모자 같은 장식도 들어 있다.
     const { hidden: native } = await fit(bare.state);
     const body: THREE.Mesh[] = [];
     vrm.scene.traverseVisible(mesh => { if (mesh instanceof THREE.Mesh) body.push(mesh); });
-    const crown = Math.max(actor.radius, ...views.map(({ camera }) => projectedBounds(body, camera).max.y));
     for (const { id, state } of styles) {
       const { forge } = await fit(state);
       const hair = state.hair.replaceOriginal ? [] : [...native];
       forge.traverseVisible(mesh => { if (mesh instanceof THREE.Mesh) hair.push(mesh); });
+      // 장식은 고른 머리 위로 옮겨 앉으므로, 그 높이까지 화면에 들도록 머리 모양마다 다시 잰다.
+      const crown = Math.max(actor.radius, ...views.map(({ camera }) => projectedBounds(body, camera).max.y));
       frame(views, hair, actor.radius, crown);
       for (const view of views) captureCard(renderer, scene, card, view, id);
     }

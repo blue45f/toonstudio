@@ -13,8 +13,10 @@ import { createStudioPanelResolver } from "../workspace/element-geometry";
 import { skewDegToKonva } from "../workspace/skew";
 import { isStudioStandardBlendMode } from "../workspace/standard-blend-modes";
 import { hasActiveImageFilters } from "./studio-konva-filter-fields";
+import { STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS } from "./studio-raster-picture-store";
 import { resolveStudioSkiaDocumentFontSource } from "./studio-skia-document-font-contract";
 import { isStudioSkiaProceduralSvgImage, requiresStudioSkiaSpecialistRaster } from "./studio-skia-specialist-raster-contract";
+import { studioSkiaTextDrawsAlike } from "./studio-skia-text-parity";
 import type { StudioSkiaPreparedImageProjection } from "./studio-skia-specialist-document-projection";
 import { isStudioVelloDocumentVectorElement, lowerStudioElementsToRenderScene, parseSupportedCssColorToIR } from "./studio-document-scene-lower";
 
@@ -42,8 +44,14 @@ export type StudioSkiaFrameTheme = "classic" | "soft" | "vivid";
 
 const STUDIO_SKIA_STRONG_RTL_TEXT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/u;
 
+/** 아래 그림에 보통으로 얹는 것인지. GPU에 그리는 글자와 컷의 항목에는 합성 모드와 클리핑을 적을 자리가 없다. */
+function isLaidPlainly({ blendMode, clipBelow }: El): boolean {
+  return !clipBelow && resolveImageBlendMode(blendMode) === "source-over";
+}
+
 function isStudioSkiaDocumentFrame(element: El): boolean {
   return element.type === "frame"
+    && isLaidPlainly(element)
     && !element.bg
     && (element.opacity === undefined || element.opacity === 1)
     && Number.isFinite(element.x) && Number.isFinite(element.y)
@@ -56,12 +64,12 @@ function isStudioSkiaDocumentFrame(element: El): boolean {
 
 function isStudioSkiaDocumentText(element: El): element is TextEl & El {
   if (element.type !== "text" || !element.text || element.text.length > 200_000
-    || STUDIO_SKIA_STRONG_RTL_TEXT.test(element.text)) return false;
+    || STUDIO_SKIA_STRONG_RTL_TEXT.test(element.text) || !isLaidPlainly(element)) return false;
   if (element.vertical || element.textPath || element.rubySpans?.length || element.rangeFormats?.length) return false;
   if (element.fillType === "gradient" || element.gradient || element.gradientColorStart || element.gradientColorEnd) return false;
   if (element.stroke && (element.strokeWidth ?? 0) > 0) return false;
   if (element.shadowColor && (element.shadowOpacity ?? 0) > 0) return false;
-  if (element.stickyNotePresetId || element.stickyNoteFill) return false;
+  if (element.stickyNotePresetId || element.stickyNoteFill || !studioSkiaTextDrawsAlike(element)) return false;
   if ((element.skewX ?? 0) !== 0 || (element.skewY ?? 0) !== 0) return false;
   const opacity = element.opacity ?? 1;
   const lineHeight = element.lineHeight ?? 1;
@@ -147,7 +155,7 @@ function isStudioSkiaDocumentImage(element: El): element is ImageEl & El {
     && cornerRadius >= 0
     && Math.abs(skewX) <= 60
     && Math.abs(skewY) <= 60
-    && element.src.length <= 48 * 1024 * 1024
+    && element.src.length <= STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS
     && /^(?:data:image\/(?:png|jpeg);base64,|blob:|https?:\/\/|\/)/iu.test(element.src);
 }
 
@@ -183,7 +191,7 @@ function isStudioSkiaSpecialistDocumentImage(element: El): boolean {
     && cornerRadius >= 0
     && Math.abs(skewX) <= 60
     && Math.abs(skewY) <= 60
-    && element.src.length <= 48 * 1024 * 1024
+    && element.src.length <= STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS
     && (isStudioSkiaProceduralSvgImage(element)
       || /^(?:data:image\/(?:png|jpeg|webp|gif);base64,|blob:|https?:\/\/|\/)/iu.test(element.src));
 }

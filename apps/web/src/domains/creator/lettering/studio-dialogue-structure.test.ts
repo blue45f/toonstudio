@@ -152,4 +152,26 @@ describe("studio dialogue structure", () => {
       mode: "move",
     })).toBe(source);
   });
+
+  it("나누거나 합쳐도 루비와 구간 서식이 제 글자에 남는다", () => {
+    const marked = pages();
+    Object.assign(marked[0]!.elements[1]!, { text: "가나가나", rubySpans: [{ start: 2, end: 3, ruby: "뒤" }], rangeFormats: [{ start: 1, end: 3, fontSize: 40 }] });
+    Object.assign(marked[0]!.elements[2]!, { text: "다라", rubySpans: [{ start: 1, end: 2, ruby: "라" }] });
+
+    const split = splitDialogueElement(marked, { pageId: "p1", elementId: "a", text: "가나가나", offset: 2, newElementId: "a2" })[0]!.elements;
+    expect(split[1]).toMatchObject({ text: "가나", rubySpans: undefined, rangeFormats: [{ start: 1, end: 2, fontSize: 40 }] });
+    expect(split[2]).toMatchObject({ text: "가나", rubySpans: [{ start: 0, end: 1, ruby: "뒤" }], rangeFormats: [{ start: 0, end: 1, fontSize: 40 }] });
+
+    const merged = mergeDialogueWithNext(marked, "p1", "a", "아 가나가나")[0]!.elements.find((element) => element.id === "a");
+    expect(merged).toMatchObject({
+      text: "아 가나가나\n다라",
+      rubySpans: [{ start: 4, end: 5, ruby: "뒤" }, { start: 8, end: 9, ruby: "라" }],
+      rangeFormats: [{ start: 3, end: 5, fontSize: 40 }],
+    });
+  });
+
+  it("붙인 것이 없던 대사에는 새 속성을 만들지 않는다", () => {
+    const split = splitDialogueElement(pages(), { pageId: "p1", elementId: "a", text: "첫 문장 둘째 문장", offset: 4, newElementId: "a2" })[0]!.elements;
+    expect(Object.keys(split[2]!)).toEqual(Object.keys(pages()[0]!.elements[1]!));
+  });
 });

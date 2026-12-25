@@ -3,9 +3,9 @@ import { calculateStudioCrc32 } from "../studio-crc32";
 import type { StudioOpfsFileSystem } from "../studio-opfs-filesystem";
 
 import {
-  describeStudioOpfsRecoveryJournalError,
+  journalError,
   StudioOpfsRecoveryJournalError,
-  type StudioOpfsRecoveryJournalErrorCode,
+  throwIfAborted,
   type StudioOpfsRecoveryJournalErrorSubcode,
 } from "./opfs-recovery-journal-error";
 
@@ -107,6 +107,7 @@ export interface StudioOpfsRecoveryJournalAdapter {
   writeAtomic(path: string, bytes: Uint8Array): Promise<void>;
   remove(path: string): Promise<void>;
   list(prefix: string): Promise<readonly string[]>;
+  /** 파일에 든 바이트 수. 저널은 이미 되읽은 조각이 쓴 길이 그대로 남아 있는지 이것으로 본다. */
   size(path: string): Promise<number | null>;
   estimateQuota(): Promise<StudioOpfsRecoveryQuotaEstimate | null>;
   withExclusiveLock<T>(
@@ -316,37 +317,6 @@ interface InternalScan {
 interface StagedEntry {
   readonly entry: StudioOpfsRecoveryEntry;
   readonly reference: ManifestEntryReference;
-}
-
-function journalError(
-  code: StudioOpfsRecoveryJournalErrorCode,
-  subcode: StudioOpfsRecoveryJournalErrorSubcode,
-  params?: Readonly<Record<string, string>>,
-  options?: {
-    readonly path?: string;
-    readonly cause?: unknown;
-    readonly diagnostics?: string;
-  },
-): never {
-  const error = new StudioOpfsRecoveryJournalError(code, code, {
-    ...options,
-    subcode,
-    ...(params !== undefined ? { params } : {}),
-  });
-  // 진단이 붙은 오류는 삼켜지더라도(강등 폴백 경로) 개발자 콘솔에는 남는다 —
-  // 화면에서 뺀 내부 식별자가 어디에도 없어지지 않게 하는 반대편 절반.
-  if (error.diagnostics) {
-    console.warn(describeStudioOpfsRecoveryJournalError(error));
-  }
-  throw error;
-}
-
-function createAbortError(): StudioOpfsRecoveryJournalError {
-  return new StudioOpfsRecoveryJournalError("ABORTED", "ABORTED", { subcode: "aborted" });
-}
-
-function throwIfAborted(signal: AbortSignal | undefined): void {
-  if (signal?.aborted) throw createAbortError();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -926,16 +896,17 @@ async function* sourceChunks(
   maxChunkBytes: number,
   signal: AbortSignal | undefined,
 ): AsyncGenerator<Uint8Array> {
-  let stream: AsyncIterable<Uint8Array>;
   if (source instanceof Uint8Array) {
-    stream = (async function* byteArrayStream() {
-      yield source;
-    })();
-  } else if (isBlob(source)) {
-    stream = source.stream() as unknown as AsyncIterable<Uint8Array>;
-  } else {
-    stream = source;
+    // 한 덩이로 받은 본문은 옮겨 적지 않고 구간만 가리킨다. 저장을 마칠 때까지 호출자가 바꾸지 않아야 한다. 조각을 적기 전에 바꾸면
+    // 두 내용이 섞인 채 저장된다.
+    for (let offset = 0; offset < source.byteLength; offset += maxChunkBytes) {
+      throwIfAborted(signal);
+      yield source.subarray(offset, offset + maxChunkBytes);
+    }
+    throwIfAborted(signal);
+    return;
   }
+  const stream = isBlob(source) ? source.stream() as unknown as AsyncIterable<Uint8Array> : source;
   let pending = new Uint8Array(0);
   for await (const rawChunk of stream) {
     throwIfAborted(signal);
@@ -1115,6 +1086,8 @@ export class StudioOpfsRecoveryJournal {
   readonly #now: () => number;
   readonly #randomToken: () => string;
   readonly #stagingAttempts = new Map<string, number>();
+  /** 이 저널이 디스크에서 본문까지 되읽어 확인한 항목. 값인 설명자 CRC 에는 본문 조각마다의 길이와 CRC 가 들어 있다. */
+  readonly #readBackEntries = new Map<string, number>();
 
   constructor(options: StudioOpfsRecoveryJournalOptions) {
     this.#adapter = options.adapter;
@@ -1223,6 +1196,17 @@ export class StudioOpfsRecoveryJournal {
     }
   }
 
+  async #size(path: string, signal?: AbortSignal): Promise<number | null> {
+    throwIfAborted(signal);
+    try {
+      const size = await this.#adapter.size(path);
+      throwIfAborted(signal);
+      return size;
+    } catch (error) {
+      return mapStorageError(error, path);
+    }
+  }
+
   async #writeImmutable(
     path: string,
     bytes: Uint8Array,
@@ -1311,8 +1295,13 @@ export class StudioOpfsRecoveryJournal {
     return { slot, headPath, manifestPath, head, manifest, manifestBytes };
   }
 
+  /**
+   * 항목 하나가 온전한지 본다. 처음 보는 항목은 다른 탭이나 앞 세션이 쓴 것이므로 본문까지 읽는다. 이 저널이 이미 되읽은 본문은
+   * `rereads` 가 요구할 때만 다시 읽고, 아니면 조각이 제 크기로 남아 있는지만 본다. 내어 주는 본문은 `readPayload` 가 늘 확인한다.
+   */
   async #validateEntry(
     reference: ManifestEntryReference,
+    rereads: (entry: StoredDescriptor) => boolean,
     signal?: AbortSignal,
   ): Promise<StudioOpfsRecoveryEntry> {
     const descriptorBytes = await this.#read(reference.descriptorPath, signal);
@@ -1333,17 +1322,22 @@ export class StudioOpfsRecoveryJournal {
       reference,
       reference.descriptorPath,
     );
+    const known = this.#readBackEntries.get(reference.descriptorPath) === reference.descriptorCrc32;
+    const sizes = known && !rereads(descriptor)
+      ? await Promise.all(descriptor.chunks.map((chunk) => this.#size(chunk.path, signal))) : null;
+    if (!sizes) this.#readBackEntries.delete(reference.descriptorPath);
     let storedBytes = descriptorBytes.byteLength;
-    for (const chunk of descriptor.chunks) {
-      const bytes = await this.#read(chunk.path, signal);
-      if (bytes === null) {
+    for (const [index, chunk] of descriptor.chunks.entries()) {
+      const bytes = sizes ? null : await this.#read(chunk.path, signal);
+      const byteLength = sizes ? sizes[index] : bytes?.byteLength;
+      if (byteLength === null || byteLength === undefined) {
         journalError("CORRUPT_ENTRY", "corruptEntryChunkMissing", undefined, {
           path: chunk.path,
         });
       }
       if (
-        bytes.byteLength !== chunk.byteLength
-        || calculateStudioCrc32(bytes) !== chunk.crc32
+        byteLength !== chunk.byteLength
+        || (bytes !== null && calculateStudioCrc32(bytes) !== chunk.crc32)
       ) {
         journalError(
           "CORRUPT_ENTRY",
@@ -1351,13 +1345,14 @@ export class StudioOpfsRecoveryJournal {
           { path: chunk.path },
         );
       }
-      storedBytes += bytes.byteLength;
+      storedBytes += byteLength;
     }
     if (storedBytes !== reference.storedBytes) {
       journalError("CORRUPT_ENTRY", "corruptEntryStoredSizeMismatch", undefined, {
         path: reference.descriptorPath,
       });
     }
+    this.#readBackEntries.set(reference.descriptorPath, reference.descriptorCrc32);
     return Object.freeze({
       ...descriptor,
       chunks: Object.freeze(descriptor.chunks.map((chunk) => Object.freeze({ ...chunk }))),
@@ -1366,7 +1361,10 @@ export class StudioOpfsRecoveryJournal {
     });
   }
 
-  async #scanInternal(signal?: AbortSignal): Promise<InternalScan> {
+  async #scanInternal(
+    signal?: AbortSignal,
+    rereads: (entry: StoredDescriptor) => boolean = () => false,
+  ): Promise<InternalScan> {
     throwIfAborted(signal);
     const candidates: ManifestCandidate[] = [];
     const ignoredSlots: ManifestSlot[] = [];
@@ -1374,7 +1372,8 @@ export class StudioOpfsRecoveryJournal {
     let unsupportedError: StudioOpfsRecoveryJournalError | null = null;
     for (const slot of ["a", "b"] as const) {
       const headExists = await this.#read(this.#headPath(slot), signal);
-      if (headExists !== null) foundHead = true;
+      // 파일을 만들고 내용을 적기 전에 탭이 꺼지면 빈 파일이 남는다. 적힌 적이 없으니 손상이 아니라 없는 것이다.
+      if (headExists !== null && headExists.byteLength > 0) foundHead = true;
       try {
         const candidate = await this.#readCandidate(slot, signal);
         if (candidate) candidates.push(candidate);
@@ -1425,7 +1424,7 @@ export class StudioOpfsRecoveryJournal {
     let checkpointCount = 0;
     const pageRevisions = new Map<string, number>();
     for (const reference of selected.manifest.entries) {
-      const entry = await this.#validateEntry(reference, signal);
+      const entry = await this.#validateEntry(reference, rereads, signal);
       const previousRevision = pageRevisions.get(entry.pageId);
       if (previousRevision !== undefined && entry.revision < previousRevision) {
         journalError(
@@ -1451,6 +1450,8 @@ export class StudioOpfsRecoveryJournal {
         { path: selected.manifestPath },
       );
     }
+    const listed = new Set(entries.map((entry) => entry.descriptorPath));
+    for (const path of this.#readBackEntries.keys()) if (!listed.has(path)) this.#readBackEntries.delete(path);
     return {
       manifest: selected.manifest,
       selected,
@@ -1738,7 +1739,8 @@ export class StudioOpfsRecoveryJournal {
         );
         totalPayloadBytes += existing?.byteLength ?? 0;
       } else {
-        const entry = await this.#validateEntry(reference, signal);
+        // 저장 한 번에 본문을 되읽는 자리는 여기뿐이다. 방금 쓴 것이 디스크에 그대로 있어야 새 목록을 낸다.
+        const entry = await this.#validateEntry(reference, () => true, signal);
         totalPayloadBytes += entry.byteLength;
       }
     }
@@ -1790,7 +1792,10 @@ export class StudioOpfsRecoveryJournal {
   ): Promise<StudioOpfsRecoveryEntry> {
     return this.#adapter.withExclusiveLock(this.#lockName, options.signal, async () => {
       await this.#assertLease(writer, options.signal);
-      const current = await this.#scanInternal(options.signal);
+      // 새 목록이 이어받을 항목은 본문까지 다시 읽는다. 하나라도 상했으면 저장을 마쳐도 저널이 열리지 않는다.
+      const carriesOver = (entry: Pick<StoredDescriptor, "pageId" | "sequence">): boolean =>
+        kind === "operation" || entry.pageId !== input.pageId || entry.sequence > (compactThroughSequence as number);
+      const current = await this.#scanInternal(options.signal, carriesOver);
       if (current.publicScan.writerEpoch > writer.epoch) {
         journalError("LEASE_LOST", "leaseLostHigherEpoch");
       }
@@ -1857,18 +1862,12 @@ export class StudioOpfsRecoveryJournal {
         options.signal,
       );
       await this.#assertLease(writer, options.signal);
-      const retained = kind === "checkpoint"
-        ? current.manifest.entries.filter((reference) => {
-          const entry = current.publicScan.entries.find(
-            (candidate) => candidate.sequence === reference.sequence,
-          );
-          if (!entry || entry.pageId !== input.pageId) return true;
-          if (entry.kind === "operation") {
-            return entry.sequence > (compactThroughSequence as number);
-          }
-          return entry.sequence > (compactThroughSequence as number);
-        })
-        : [...current.manifest.entries];
+      const retained = current.manifest.entries.filter((reference) => {
+        const entry = current.publicScan.entries.find(
+          (candidate) => candidate.sequence === reference.sequence,
+        );
+        return !entry || carriesOver(entry);
+      });
       const nextEntries = [...retained, staged.reference];
       const checkpointCount = nextEntries.reduce(
         (count, reference) => count + (reference.kind === "checkpoint" ? 1 : 0),
@@ -1951,6 +1950,7 @@ export class StudioOpfsRecoveryJournal {
         || bytes.byteLength !== chunk.byteLength
         || calculateStudioCrc32(bytes) !== chunk.crc32
       ) {
+        this.#readBackEntries.delete(entry.descriptorPath);
         journalError("CORRUPT_ENTRY", "corruptEntryPayloadChunkVerification", undefined, {
           path: chunk.path,
         });

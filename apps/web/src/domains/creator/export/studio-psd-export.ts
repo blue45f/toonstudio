@@ -9,7 +9,7 @@ import { convertStudioMaskPixelsToPsdLayerMask, decodeStudioMaskPixelsForPsd } f
 import { planStudioPsdEraseLayer } from "./studio-psd-erase-layer";
 import { captureStudioPsdMergedStrokes, isStudioPsdMultiplyStroke, planStudioPsdMergedRuns, unwrapStudioPsdMergedLayers } from "./studio-psd-merged-strokes";
 import {
-  assertPsdPixelBudget, capturePsdDrawNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, readPsdDrawPixels,
+  assertPsdPixelBudget, capturePsdDrawNode, capturePsdElementNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, psdShadowReach, readPsdDrawPixels,
 } from "./studio-psd-node-capture";
 import { groupPsdExportLayers, type StudioPsdFolder } from "./studio-psd-folder-structure";
 /**
@@ -77,10 +77,11 @@ import type {
   PsdInterchangeLossManifest,
   PsdInterchangeProfile,
 } from "../studio-psd-import";
-import type { StudioExportStageLike, StudioSceneNodeLike, StudioToCanvasConfig } from "../canvas/studio-stage-handle-types";
+import type { StudioExportStageLike, StudioSceneNodeLike } from "../canvas/studio-stage-handle-types";
 
 
 import { StudioPsdExportError, type PsdExportBlockingReason } from "./studio-psd-export-error";
+import { psdEditableText, psdTextHasRuby, psdTextTraitsOnlyDrawn, type PsdTextOnlyDrawn } from "./studio-psd-text-traits";
 
 export { psdExportFileName, psdExportResultMessage } from "./studio-psd-export-result";
 export { StudioPsdExportError, type PsdExportBlockingReason, type PsdExportBlockingReasonCode, type StudioPsdExportErrorCode } from "./studio-psd-export-error";
@@ -125,14 +126,15 @@ export interface PsdBubbleElLike extends PsdElMeta {
   y: number;
   width: number;
   height: number;
-  // 말풍선은 <Group> 자체에 그림자가 걸린다(Container.getClientRect 는 자식 bbox만 합쳐
-  // 컨테이너 자신의 그림자를 패딩하지 않음) — 캡처 사각형을 수동으로 넓힐 때만 쓴다.
+  /** 그림자는 그림으로 굳혀 옮긴다. 캡처 사각형을 넓힐 때만 읽는다. */
+  shadowColor?: string;
   shadowBlur?: number;
   shadowOffsetX?: number;
   shadowOffsetY?: number;
+  shadowOpacity?: number;
 }
 
-export interface PsdTextElLike extends PsdElMeta {
+export interface PsdTextElLike extends PsdElMeta, PsdTextOnlyDrawn {
   type: "text";
   text: string;
   x: number;
@@ -488,19 +490,11 @@ function parsePsdSolidTextColor(value: string): Color | null {
     : { r, g, b };
 }
 
-function hasActiveTextShadow(el: PsdTextElLike): boolean {
-  return !!el.shadowColor && (el.shadowOpacity ?? 0) > 0;
-}
-
-function hasRichTextRuns(el: PsdTextElLike): boolean {
-  return Array.isArray(el.rubySpans) ? el.rubySpans.length > 0 : el.rubySpans != null;
-}
-
 function planPsdRubyReceipt(
   el: PsdTextElLike,
   layerName: string,
 ): { receipt: PsdRubyExportReceipt; metadata: DialogueRubyExportMetadataRecord | null } | null {
-  if (!hasRichTextRuns(el)) return null;
+  if (!psdTextHasRuby(el)) return null;
   const plan = planDialogueRubyPdfOps({
     elementId: el.id,
     layerName,
@@ -599,16 +593,7 @@ export function planPsdEditableTextDescriptor(
   el: PsdTextElLike,
   metrics: PsdEditableTextDescriptorMetrics,
 ): PsdEditableTextDescriptorPlan {
-  const fallbackReasons: string[] = [];
-  const rotation = Number(el.rotation);
-  if (!Number.isFinite(rotation) || Math.abs(rotation) > 1e-6) fallbackReasons.push("회전");
-  if (el.vertical) fallbackReasons.push("세로쓰기");
-  if (el.textPath && el.textPath.shape !== "none") fallbackReasons.push("곡선 텍스트");
-  if (el.fillType === "gradient") fallbackReasons.push("그라데이션 채우기");
-  if (el.stroke && (el.strokeWidth ?? 0) > 0) fallbackReasons.push("외곽선 효과");
-  if (hasActiveTextShadow(el)) fallbackReasons.push("그림자 효과");
-  if ((el.skewX ?? 0) !== 0 || (el.skewY ?? 0) !== 0) fallbackReasons.push("기울이기 효과");
-  if (hasRichTextRuns(el)) fallbackReasons.push("루비/리치 텍스트");
+  const fallbackReasons = psdTextTraitsOnlyDrawn(el);
   if (metrics.panelClipped) fallbackReasons.push("패널 경계 클리핑");
 
   const font = resolvePsdEditableTextFont(el.font);
@@ -679,7 +664,7 @@ export function planPsdEditableTextDescriptor(
   const italic = fontStyle === "italic" || fontStyle === "bold italic";
   return {
     text: {
-      text: el.text,
+      text: psdEditableText(el),
       transform: [1, 0, 0, 1, transformX, transformY],
       left: 0,
       top: 0,
@@ -782,15 +767,6 @@ function containingPanel(el: PsdExportEl, all: readonly PsdExportEl[]): PsdFrame
   return best;
 }
 
-/** 말풍선(Group) 자체 그림자를 캡처 사각형에 반영할 여유(문서 좌표 단위). 그 외 타입은 0. */
-function shadowPaddingLogical(el: PsdExportEl): number {
-  if (el.type !== "bubble") return 0;
-  const blur = el.shadowBlur ?? 5;
-  const offX = Math.abs(el.shadowOffsetX ?? 1);
-  const offY = Math.abs(el.shadowOffsetY ?? 2);
-  return blur + Math.max(offX, offY);
-}
-
 /** 자기 마스크까지만 포함한다. 아래 레이어 클리핑은 PSD clipping 속성으로 보존한다. */
 export function psdLayerCaptureNode(node: StudioSceneNodeLike, element: PsdExportEl): StudioSceneNodeLike {
   if (!element.maskSrc || element.maskEnabled === false) return node;
@@ -800,17 +776,6 @@ export function psdLayerCaptureNode(node: StudioSceneNodeLike, element: PsdExpor
     ancestor = ancestor.getParent();
   }
   throw new StudioPsdExportError("maskCaptureBoundsMissing", { label: element.name ?? element.id });
-}
-
-function capturePsdLayerCanvas(node: StudioSceneNodeLike, options?: StudioToCanvasConfig): HTMLCanvasElement {
-  const previous = node.globalCompositeOperation?.();
-  try {
-    // 레이어 자체를 투명 표면에 캡처할 때는 외부 블렌드를 제거한다. PSD descriptor가 적용한다.
-    if (previous) node.globalCompositeOperation("source-over");
-    return node.toCanvas(options);
-  } finally {
-    if (previous) node.globalCompositeOperation(previous);
-  }
 }
 
 /** 배경(단색 또는 세로 2색 그라데이션) 래스터 레이어 — studio-svg-export 의 배경 rect와 동일 규칙. */
@@ -1240,7 +1205,7 @@ export async function exportPagePsd(
           assertPsdPixelBudget(capturedPixelBytes + psdWidth * psdHeight * 4);
           let maskPixels: Awaited<ReturnType<typeof decodeStudioMaskPixelsForPsd>>;
           try {
-            maskPixels = await decodeStudioMaskPixelsForPsd(el.maskSrc, psdWidth, psdHeight);
+            maskPixels = await decodeStudioMaskPixelsForPsd(el.maskSrc, { ...el, page: { width: canvasW, height: canvasH } }, psdWidth, psdHeight);
           } catch (err) {
             throw new StudioPsdExportError("maskReadFailed", { label }, { cause: err });
           }
@@ -1280,24 +1245,24 @@ export async function exportPagePsd(
     }
 
     const node = psdLayerCaptureNode(elementNode, el);
-    const maskBaked = node !== elementNode;
 
+    // 그림자가 있으면 그림자를 뺀 칸을 재고, 그림자가 닿는 만큼 넓혀 뜬다.
+    const padLogical = psdShadowReach(node, stage), bare = padLogical > 0 ? { skipShadow: true } : {};
     // 뷰(화면 줌 반영) 공간 사각형 — toCanvas() 캡처 좌표계와 동일해야 한다.
-    const rawAbs = node.getClientRect();
+    const rawAbs = node.getClientRect(bare);
     // Custom sceneFuncs can have zero geometry even when Konva adds a nonzero stroke/shadow
     // box around the origin. Those decorative bounds do not enclose their painted pixels.
     // Detect the unstyled geometry, then capture the same node over the document and trim RGBA.
     const drawGeometry = el.type === "draw" ? node.getClientRect({ skipStroke: true, skipShadow: true }) : null;
-    const documentCapture = drawGeometry !== null && (drawGeometry.width < 1 || drawGeometry.height < 1);
+    // 집중선은 상자 밖으로도 뻗으므로 상자만 뜨면 선이 잘린다.
+    const documentCapture = el.type === "focusLines" || (drawGeometry !== null && (drawGeometry.width < 1 || drawGeometry.height < 1));
     // 문서(줌·팬 무관) 공간 사각형 — PSD left/top 좌표계.
-    const rawDoc = documentCapture ? { x: 0, y: 0, width: canvasW, height: canvasH } : node.getClientRect({ relativeTo: stage });
+    const rawDoc = documentCapture ? { x: 0, y: 0, width: canvasW, height: canvasH } : node.getClientRect({ relativeTo: stage, ...bare });
     if (!documentCapture && (rawAbs.width < 1 || rawAbs.height < 1)) {
       skipped.push(`${label}: 캡처 영역이 비어 있어 건너뜀`);
       continue;
     }
 
-    // 말풍선 그림자는 Container.getClientRect 가 패딩하지 않으므로 수동으로 여유를 준다.
-    const padLogical = shadowPaddingLogical(el);
     const padView = padLogical * safeEffScale;
 
     const captureX = rawAbs.x - padView;
@@ -1310,10 +1275,12 @@ export async function exportPagePsd(
     assertPsdPixelBudget(capturedPixelBytes + nextPixels * 4);
 
     let canvas: HTMLCanvasElement;
+    // 픽셀에 굽지 않아 레이어에 적을 불투명도. 획과 마스크를 건 그림은 이미 옅게 그려져 있어 1이다.
+    let opacity: number;
     try {
-      canvas = documentCapture
+      ({ canvas, opacity } = capturePsdElementNode(node, () => (documentCapture
         ? capturePsdDrawNode(node, stage, canvasW, canvasH, scale)
-        : capturePsdLayerCanvas(node, { x: captureX, y: captureY, width: captureW, height: captureH, pixelRatio });
+        : node.toCanvas({ x: captureX, y: captureY, width: captureW, height: captureH, pixelRatio }))));
     } catch {
       skipped.push(`${label}: 래스터화 실패로 건너뜀`);
       continue;
@@ -1366,8 +1333,7 @@ export async function exportPagePsd(
       left,
       top,
       ...(drawPixels ? { imageData: drawPixels } : { canvas }),
-      // Custom draw sceneFuncs have already baked stroke opacity into their pixel alpha.
-      opacity: documentCapture || maskBaked ? 1 : clampOpacity(el.opacity),
+      opacity,
       blendMode: isStudioPsdMultiplyStroke(el) ? "multiply" : mapBlendMode(el.blendMode),
       clipping: !!el.clipBelow,
     };

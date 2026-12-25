@@ -18,6 +18,8 @@ import type {
   StudioStampBrushTuning,
 } from "../brush/studio-brush-stamp-engine";
 
+import { useSurfacePaintText } from "./studio-vrm-surface-paint-i18n";
+
 import { cn } from "@/shared/lib/utils";
 
 import { useT } from "@/shared/lib/i18n";
@@ -97,6 +99,7 @@ export function StudioVrmTexturePaintPanel({
   onRetryRestore,
 }: StudioVrmTexturePaintPanelProps) {
   const t = useT();
+  const text = useSurfacePaintText();
   const editingDisabled = disabled || strokeActive;
   const hasActiveTexture = activeTargetId !== null;
   const [resetConfirmationTarget, setResetConfirmationTarget] = useState<string | null>(null);
@@ -163,10 +166,9 @@ export function StudioVrmTexturePaintPanel({
             <Paintbrush size={17} aria-hidden />
           </span>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-fg">3D 표면 페인트</h3>
+            <h3 className="text-sm font-bold text-fg">{text("title")}</h3>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              모델 표면을 따라 직접 그리거나 ColorDrop으로 연결 영역을 채워요. 스포이드 버튼
-              또는 Alt+클릭으로 선택한 채널 값을 가져오며, 결과는 삽입 이미지와 캡처에 바로 반영돼요.
+              {text("intro")}
             </p>
           </div>
         </div>
@@ -182,14 +184,14 @@ export function StudioVrmTexturePaintPanel({
         >
           <span className="min-w-0">
             <span className="block truncate font-bold text-fg">
-              {activeTextureLabel ?? "칠할 표면을 선택하세요"}
+              {activeTextureLabel ?? text("chooseSurface")}
             </span>
             <span className="mt-0.5 block leading-relaxed">
-              {status || "뷰포트에서 옷, 피부, 머리 표면을 누르면 해당 텍스처가 선택돼요."}
+              {status || text("chooseSurfaceHint")}
             </span>
           </span>
-          <span className="shrink-0 tabular-nums" aria-label={`편집 중인 텍스처 ${targetCount}개`}>
-            {targetCount}개 텍스처
+          <span className="shrink-0 tabular-nums" aria-label={text("editingTextures", { count: targetCount })}>
+            {text("textureCount", { count: targetCount })}
           </span>
         </div>
         {restoreError && onRetryRestore ? (
@@ -220,12 +222,12 @@ export function StudioVrmTexturePaintPanel({
         color={settings.color} disabled={editingDisabled} onChannelChange={onChannelChange}
         onColorChange={(color) => onSettingsChange({ color })} /> : null}
       <fieldset disabled={editingDisabled} className="space-y-2 disabled:opacity-60">
-        <legend className="mb-2 text-xs font-bold text-fg">표면 도구</legend>
-        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="표면 페인트 도구">
+        <legend className="mb-2 text-xs font-bold text-fg">{text("tools")}</legend>
+        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={text("toolsLabel")}>
           <button
             type="button"
             aria-pressed={settings.tool === "surface-brush"}
-            title="3D 모델 표면을 따라 직접 그려요. 필압과 기울기는 로컬 UV 브러시에 반영돼요."
+            title={text("brushHint")}
             className={cn(
               "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               settings.tool === "surface-brush"
@@ -235,12 +237,12 @@ export function StudioVrmTexturePaintPanel({
             onClick={() => onSettingsChange({ tool: "surface-brush" })}
           >
             <Paintbrush size={14} aria-hidden />
-            표면 브러시
+            {text("brush")}
           </button>
           <button
             type="button"
             aria-pressed={settings.tool === "fill"}
-            title="표면의 비슷한 색 영역을 서버 전송 없이 로컬 Worker에서 채워요."
+            title={text("fillHint")}
             className={cn(
               "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               settings.tool === "fill"
@@ -255,8 +257,8 @@ export function StudioVrmTexturePaintPanel({
         </div>
         <p className="text-xs leading-relaxed text-fg-3">
           {settings.tool === "surface-brush"
-            ? "모델 위를 드래그해 직접 그려요. 필압은 굵기에 반영되고 한 번의 제스처가 하나의 실행 취소 단계가 돼요."
-            : "표면을 한 번 눌러 채워요. 계산은 기기 안에서 처리되며 텍스처 경계를 넘어 번지지 않아요."}
+            ? text("brushGuide")
+            : text("fillGuide")}
         </p>
       </fieldset>
 
@@ -269,7 +271,7 @@ export function StudioVrmTexturePaintPanel({
       >
         <Paintbrush size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
         <span className="min-w-0">
-          <span className="block font-bold text-fg">직접 그리기 지원 범위</span>
+          <span className="block font-bold text-fg">{text("brushSupport")}</span>
           {surfaceBrushUnavailableReason}
         </span>
       </div>
@@ -277,7 +279,7 @@ export function StudioVrmTexturePaintPanel({
       <div className="space-y-3 border-t border-line pt-3">
         <div hidden={isStudioVrmTexturePaintScalarChannel(channel)} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
           <label htmlFor="vrm-surface-paint-color" className="text-xs font-bold text-fg">
-            색상
+            {text("color")}
           </label>
           <div className="flex min-w-0 items-center gap-2">
             <input
@@ -285,7 +287,7 @@ export function StudioVrmTexturePaintPanel({
               type="color"
               value={settings.color}
               disabled={editingDisabled}
-              aria-label="표면 페인트 색상 선택"
+              aria-label={text("chooseColor")}
               className="size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-card p-1 disabled:cursor-not-allowed disabled:opacity-45"
               onChange={(event) => {
                 updateColorDraft(event.target.value);
@@ -295,9 +297,9 @@ export function StudioVrmTexturePaintPanel({
             <button
               type="button"
               disabled={editingDisabled}
-              aria-label={eyedropperActive ? "표면 스포이드 취소" : "표면 스포이드"}
+              aria-label={text(eyedropperActive ? "eyedropperCancel" : "eyedropper")}
               aria-pressed={eyedropperActive}
-              title="한 번 눌러 표면 색을 선택해요. 데스크톱에서는 Alt+클릭으로 잠시 사용할 수 있어요."
+              title={text("eyedropperHint")}
               className={cn(
                 "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
                 eyedropperActive
@@ -315,7 +317,7 @@ export function StudioVrmTexturePaintPanel({
               inputMode="text"
               maxLength={7}
               pattern="#[0-9A-Fa-f]{6}"
-              aria-label="표면 페인트 HEX 색상"
+              aria-label={text("hex")}
               aria-describedby="vrm-surface-paint-hex-hint"
               aria-invalid={!colorDraftIsValid}
               autoCapitalize="characters"
@@ -335,7 +337,7 @@ export function StudioVrmTexturePaintPanel({
               }}
             />
             <span id="vrm-surface-paint-hex-hint" className="sr-only">
-              7자리 HEX 색상을 입력한 뒤 Enter를 누르거나 입력란 밖으로 이동하세요.
+              {text("hexHint")}
             </span>
           </div>
         </div>
@@ -349,7 +351,7 @@ export function StudioVrmTexturePaintPanel({
             htmlFor="vrm-surface-brush-size"
             className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs"
           >
-            <span className="font-semibold text-fg-2">크기</span>
+            <span className="font-semibold text-fg-2">{text("size")}</span>
             <input
               id="vrm-surface-brush-size"
               type="range"
@@ -358,7 +360,7 @@ export function StudioVrmTexturePaintPanel({
               step="1"
               value={settings.sizeTexels}
               disabled={editingDisabled}
-              aria-label="표면 브러시 크기"
+              aria-label={text("sizeLabel")}
               aria-valuetext={`${Math.round(settings.sizeTexels)} px`}
               className="h-2 min-w-0 accent-accent disabled:cursor-not-allowed disabled:opacity-45"
               onChange={(event) => onSettingsChange({ sizeTexels: Number(event.target.value) })}
@@ -375,7 +377,7 @@ export function StudioVrmTexturePaintPanel({
             htmlFor="vrm-surface-brush-opacity"
             className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs"
           >
-            <span className="font-semibold text-fg-2">불투명도</span>
+            <span className="font-semibold text-fg-2">{text("opacity")}</span>
             <input
               id="vrm-surface-brush-opacity"
               type="range"
@@ -384,7 +386,7 @@ export function StudioVrmTexturePaintPanel({
               step="0.01"
               value={settings.opacity}
               disabled={editingDisabled}
-              aria-label="표면 브러시 불투명도"
+              aria-label={text("opacityLabel")}
               aria-valuetext={`${Math.round(settings.opacity * 100)}%`}
               className="h-2 min-w-0 accent-accent disabled:cursor-not-allowed disabled:opacity-45"
               onChange={(event) => onSettingsChange({ opacity: Number(event.target.value) })}
@@ -401,7 +403,7 @@ export function StudioVrmTexturePaintPanel({
             htmlFor="vrm-surface-brush-flow"
             className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs"
           >
-            <span className="font-semibold text-fg-2">도포량</span>
+            <span className="font-semibold text-fg-2">{text("flow")}</span>
             <input
               id="vrm-surface-brush-flow"
               type="range"
@@ -410,7 +412,7 @@ export function StudioVrmTexturePaintPanel({
               step="0.01"
               value={settings.tuning.flow}
               disabled={editingDisabled}
-              aria-label="표면 브러시 도포량"
+              aria-label={text("flowLabel")}
               aria-valuetext={`${Math.round(settings.tuning.flow * 100)}%`}
               className="h-2 min-w-0 accent-accent disabled:cursor-not-allowed disabled:opacity-45"
               onChange={(event) =>
@@ -428,7 +430,7 @@ export function StudioVrmTexturePaintPanel({
             htmlFor="vrm-surface-brush-hardness"
             className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs"
           >
-            <span className="font-semibold text-fg-2">경도</span>
+            <span className="font-semibold text-fg-2">{text("hardness")}</span>
             <input
               id="vrm-surface-brush-hardness"
               type="range"
@@ -437,7 +439,7 @@ export function StudioVrmTexturePaintPanel({
               step="0.01"
               value={settings.tuning.hardness}
               disabled={editingDisabled}
-              aria-label="표면 브러시 경도"
+              aria-label={text("hardnessLabel")}
               aria-valuetext={`${Math.round(settings.tuning.hardness * 100)}%`}
               className="h-2 min-w-0 accent-accent disabled:cursor-not-allowed disabled:opacity-45"
               onChange={(event) =>
@@ -455,7 +457,7 @@ export function StudioVrmTexturePaintPanel({
             htmlFor="vrm-surface-brush-min-size"
             className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs"
           >
-            <span className="font-semibold text-fg-2">최소 굵기</span>
+            <span className="font-semibold text-fg-2">{text("minSize")}</span>
             <input
               id="vrm-surface-brush-min-size"
               type="range"
@@ -464,7 +466,7 @@ export function StudioVrmTexturePaintPanel({
               step="0.01"
               value={settings.tuning.minSize}
               disabled={editingDisabled}
-              aria-label="표면 브러시 최소 굵기"
+              aria-label={text("minSizeLabel")}
               aria-valuetext={`${Math.round(settings.tuning.minSize * 100)}%`}
               className="h-2 min-w-0 accent-accent disabled:cursor-not-allowed disabled:opacity-45"
               onChange={(event) =>
@@ -479,13 +481,13 @@ export function StudioVrmTexturePaintPanel({
           </label>
 
           <p className="text-xs leading-relaxed text-fg-3">
-            현재 제품 경로는 round 촉과 혼색 없음만 지원해요. 미지원 촉·혼색은 자동 대체하지 않아요.
+            {text("tipSupport")}
           </p>
         </div>
 
         <div hidden={settings.tool !== "fill"} className="space-y-3">
-        <label htmlFor="vrm-surface-fill-tolerance" className="grid grid-cols-[3rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs">
-          <span className="font-semibold text-fg-2">허용치</span>
+        <label htmlFor="vrm-surface-fill-tolerance" className="grid grid-cols-[minmax(3rem,max-content)_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs">
+          <span className="font-semibold text-fg-2">{text("tolerance")}</span>
           <input
             id="vrm-surface-fill-tolerance"
             type="range"
@@ -494,7 +496,7 @@ export function StudioVrmTexturePaintPanel({
             step="1"
             value={settings.fillTolerance}
             disabled={editingDisabled}
-            aria-label="ColorDrop 색상 허용치"
+            aria-label={text("toleranceLabel")}
             className="h-2 min-w-0 accent-accent disabled:cursor-not-allowed disabled:opacity-45"
             onChange={(event) =>
               onSettingsChange({ fillTolerance: Number(event.target.value) })}
@@ -504,12 +506,9 @@ export function StudioVrmTexturePaintPanel({
           </output>
         </label>
         <fieldset disabled={editingDisabled} className="space-y-2 disabled:opacity-60">
-          <legend className="text-xs font-semibold text-fg-2">채울 범위</legend>
-          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="ColorDrop 채울 범위">
-            {([
-              ["contiguous", "연결 영역"],
-              ["whole-material", "텍스처 전체"],
-            ] as const).map(([scope, label]) => (
+          <legend className="text-xs font-semibold text-fg-2">{text("fillScope")}</legend>
+          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={text("fillScopeLabel")}>
+            {(["contiguous", "whole-material"] as const).map((scope) => (
               <button
                 key={scope}
                 type="button"
@@ -522,14 +521,14 @@ export function StudioVrmTexturePaintPanel({
                 )}
                 onClick={() => onSettingsChange({ fillScope: scope })}
               >
-                {label}
+                {text(scope)}
               </button>
             ))}
           </div>
           <p className="text-xs leading-relaxed text-fg-3">
             {settings.fillScope === "contiguous"
-              ? "누른 지점과 이어진 비슷한 색만 채워요."
-              : "현재 재질 전체에서 비슷한 색을 찾아요. 소매·카라처럼 떨어진 부위도 함께 채워질 수 있어요."}
+              ? text("contiguousHint")
+              : text("wholeMaterialHint")}
           </p>
         </fieldset>
         </div>
@@ -543,7 +542,7 @@ export function StudioVrmTexturePaintPanel({
           onClick={onUndo}
         >
           <Undo2 size={14} aria-hidden />
-          취소
+          {text("undo")}
         </button>
         <button
           type="button"
@@ -552,15 +551,13 @@ export function StudioVrmTexturePaintPanel({
           onClick={onRedo}
         >
           <Redo2 size={14} aria-hidden />
-          재실행
+          {text("redo")}
         </button>
         <button
           type="button"
           disabled={disabled || strokeActive || !hasActiveTexture}
           aria-pressed={resetArmed}
-          title={resetArmed
-            ? "한 번 더 누르면 선택한 텍스처를 원본으로 복원하고 편집 기록을 비워요."
-            : "원본 복원은 되돌릴 수 없어요. 실수를 막기 위해 두 번 눌러 확인해요."}
+          title={text(resetArmed ? "originalConfirmHint" : "originalHint")}
           className={cn(
             "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
             resetArmed
@@ -577,7 +574,7 @@ export function StudioVrmTexturePaintPanel({
           }}
         >
           <RotateCcw size={14} aria-hidden />
-          {resetArmed ? "한 번 더" : "원본"}
+          {text(resetArmed ? "originalConfirm" : "original")}
         </button>
       </div>
     </section>

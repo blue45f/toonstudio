@@ -29,6 +29,8 @@ interface FakeNodeSpec {
   id: string;
   documentRect: Rect;
   viewRect?: Rect;
+  /** 노드에 걸린 불투명도. 화면에서는 요소의 값이다. */
+  opacity?: number;
   canvas?: HTMLCanvasElement;
   maskCanvas?: HTMLCanvasElement;
 }
@@ -60,11 +62,17 @@ function fakeStage(specs: readonly FakeNodeSpec[]): {
     toCanvasById.set(spec.id, toCanvas);
     return {
       getAttr: (name: string) => name === "studioElementId" ? spec.id : undefined,
+      getClassName: () => "Text",
+      globalCompositeOperation: () => "source-over",
+      opacity: () => spec.opacity ?? 1,
       getClientRect: (options?: { relativeTo?: unknown }) =>
         options?.relativeTo ? spec.documentRect : (spec.viewRect ?? spec.documentRect),
       toCanvas,
       ...(spec.maskCanvas ? { getParent: () => ({
         getAttr: (name: string) => name === "studioLayerMaskOwnerId" ? spec.id : undefined,
+        getClassName: () => "Group",
+        globalCompositeOperation: () => "source-over",
+        opacity: () => 1,
         getClientRect: () => spec.documentRect,
         getParent: () => null,
         toCanvas: () => spec.maskCanvas,
@@ -147,7 +155,7 @@ describe("PSD editable text one-way export", () => {
     });
     const { stage, toCanvasById } = fakeStage([
       { id: "base", documentRect: { x: 0, y: 0, width: 10, height: 10 } },
-      { id: "caption", documentRect: { x: 20, y: 30, width: 220, height: 48 } },
+      { id: "caption", documentRect: { x: 20, y: 30, width: 220, height: 48 }, opacity: 0.42 },
     ]);
 
     const result = await exportPagePsd(stage, [image, text], 720, 1_080, 1, {
@@ -414,6 +422,29 @@ describe("PSD editable text one-way export", () => {
       text: null,
       fallbackReasons: ["패널 경계 클리핑"],
     });
+  });
+
+  it("고르게 나눈 줄은 나눈 자리에서 줄을 바꿔 적고, 나머지 글은 원문 그대로 적는다", () => {
+    const line = { text: "오늘은 그냥 집에 가서 푹 쉬는 게 좋겠다", width: 300, fontSize: 28 };
+    const written = (extra: Partial<PsdTextElLike>) =>
+      planPsdEditableTextDescriptor(textEl("even", { ...line, ...extra }), { documentX: 0, documentY: 0, documentHeight: 80, scale: 1 }).text?.text;
+    expect(written({})).toBe(line.text);
+    const even = written({ dynamicText: true })!;
+    expect(even.split("\n")).toEqual(["오늘은 그냥 집에 가서", "푹 쉬는 게 좋겠다"]);
+    expect(written({ dynamicText: true, text: "맑은 날\n\n밤" })).toBe("맑은 날\n\n밤");
+  });
+
+  it.each([
+    ["구간 서식이나 글자 이동", { rangeFormats: [{ start: 0, end: 1, fontSize: 40 }] }],
+    ["구간 서식이나 글자 이동", { glyphOffsets: [{ dx: 3, dy: 0 }] }],
+    ["배경 상자나 카드", { textBackgroundEnabled: true }],
+    ["배경 상자나 카드", { stickyNoteFill: "#fef08a" }],
+    ["가로·세로 비율", { textHorizontalRatio: 120 }],
+    ["도형 안에 흘린 글", { flowInsideCircle: true }],
+    ["도형 안에 흘린 글", { flowShapeId: "circle" }],
+  ])("편집할 수 있는 글자로 옮기면 사라지는 것은 그림으로 남기고 까닭을 적는다: %s", (reason, extra) => {
+    expect(planPsdEditableTextDescriptor(textEl("drawn", extra), { documentX: 0, documentY: 0, documentHeight: 40, scale: 1 }))
+      .toEqual({ text: null, fallbackReasons: [reason] });
   });
 });
 

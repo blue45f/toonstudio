@@ -46,15 +46,14 @@ export function MarketSocialProofBar({
       className="mt-4 flex flex-wrap items-center gap-1.5"
     >
       {/*
-        The visible text is two adjacent spans, so each link's computed name concatenates with no
-        separator — "4.712개", which a screen reader reads as a single number. Name them explicitly
-        rather than relying on a flex gap only sighted users perceive.
+        가시 텍스트가 두 <span>으로 나뉘므로 WCAG 2.5.3(label-content-name-mismatch)을 지키면서
+        스크린 리더가 숫자와 단위를 구분해 읽도록 가시 텍스트를 앞부분에 그대로 포함한 aria-label을 지정한다.
       */}
       <a
         href="#market-reviews-heading"
         aria-label={hasReviews
-          ? `평점 ${data.stats.average.toFixed(1)} · 리뷰 ${data.stats.totalCount}개`
-          : `평가 전 · 리뷰 ${data.stats.totalCount}개`}
+          ? `${data.stats.average.toFixed(1)} ${data.stats.totalCount}개 · 평점 및 리뷰 보기`
+          : `평가 전 ${data.stats.totalCount}개 · 리뷰 보기`}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card/80 px-3 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
       >
         <Star
@@ -68,7 +67,7 @@ export function MarketSocialProofBar({
         />
         <span className="numeral tnum">
           {hasReviews ? data.stats.average.toFixed(1) : "평가 전"}
-        </span>
+        </span>{" "}
         <span className="font-normal text-fg-3">
           {data.stats.totalCount}개
         </span>
@@ -76,21 +75,21 @@ export function MarketSocialProofBar({
       {hasReviews ? (
       <a
         href="#market-reviews-heading"
-        aria-label={`추천 ${data.stats.recommendPercentage}%`}
+        aria-label={`${data.stats.recommendPercentage}% 추천 · 리뷰 보기`}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card/80 px-3 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
       >
         <ThumbsUp className="size-3.5 text-good" aria-hidden="true" />
-        <span className="numeral tnum">{data.stats.recommendPercentage}%</span>
+        <span className="numeral tnum">{data.stats.recommendPercentage}%</span>{" "}
         <span className="font-normal text-fg-3">추천</span>
       </a>
       ) : null}
       <a
         href="#market-comments-heading"
-        aria-label={`질문·답글 ${data.totalCommentCount}개`}
+        aria-label={`${data.totalCommentCount} 질문·답글 보기`}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card/80 px-3 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
       >
         <MessageSquare className="size-3.5 text-accent" aria-hidden="true" />
-        <span className="numeral tnum">{data.totalCommentCount}</span>
+        <span className="numeral tnum">{data.totalCommentCount}</span>{" "}
         <span className="font-normal text-fg-3">질문·답글</span>
       </a>
       {data.viewer.studioInstallVerified ? (

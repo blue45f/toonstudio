@@ -4,12 +4,8 @@ import { createStudioIntentLazyLoader } from "./workspace/intent-lazy-loader";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 /** 선택형 UI·사용자 실행 런타임은 명시적 import() 경계에 등록해 Host 조율과 번들 분석을 분리한다. */
-const studioCaptureReadinessRuntimeLoader = createStudioIntentLazyLoader(
-  () => import("./workspace/capture-readiness")
-);
-const studioSavePayloadRuntimeLoader = createStudioIntentLazyLoader(
-  () => import("./workspace/save-payload")
-);
+const studioCaptureReadinessRuntimeLoader = createStudioIntentLazyLoader(() => import("./workspace/capture-readiness"));
+const studioSavePayloadRuntimeLoader = createStudioIntentLazyLoader(() => import("./workspace/save-payload"));
 
 function loadStudioCaptureReadinessRuntime() {
   return studioCaptureReadinessRuntimeLoader.load();
@@ -152,9 +148,7 @@ const StudioQuickMaskOverlay = lazyRetry(
   () => import("./workspace/StudioQuickMaskOverlay").then((mod) => ({ default: mod.StudioQuickMaskOverlay })),
   "StudioQuickMaskOverlay"
 );
-const studioPanelSplitToolLoader = createStudioIntentLazyLoader(
-  () => import("./canvas/StudioPanelSplitTool")
-);
+const studioPanelSplitToolLoader = createStudioIntentLazyLoader(() => import("./canvas/StudioPanelSplitTool"));
 const StudioPanelSplitOverlay = lazyRetry(
   () => studioPanelSplitToolLoader.load().then((mod) => ({ default: mod.StudioPanelSplitOverlay })),
   "StudioPanelSplitOverlay"
@@ -986,7 +980,7 @@ export type {
   StudioWebtoonGuidesModule,
 };
 
-export { StudioCollagePanel, StudioDocumentViewAreaGuide, StudioStickerGrid } from "./project/page-lazy-assets";
+export { StudioCollagePanel, StudioDocumentViewAreaGuide, StudioPrintFrameLayer, StudioStickerGrid } from "./project/page-lazy-assets";
 
 // Keep optional scene loading in the shared registry, never in a popover body.
 export const Studio2dSceneBrowser = lazyRetry(

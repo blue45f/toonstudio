@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { canonicalJson } from "@toonstudio/studio-project-model/digest";
 import { StudioScopedWriteContextSchema } from "@toonstudio/contracts/studio-scoped-write";
-import { assertStudioApiJsonPayloadSize, STUDIO_API_MAX_JSON_BYTES } from "../workspace/api-payload-safety";
+import { STUDIO_API_MAX_JSON_BYTES, studioApiJsonByteLength } from "../workspace/api-payload-safety";
 import { studioSaveIntentScopeKey, type StudioDurableSaveIntent, type StudioSaveIntentScope } from "../workspace/durable-save-intent";
 import { studioScopedSaveMutationId } from "./studio-scoped-save-document";
 import type { StudioScopedSharedDocumentInput } from "../workspace/shared-document-client";
@@ -44,7 +44,7 @@ export async function decodeStudioScopedSavePending(raw: string, scope: StudioSc
       || value.intentScope.ownerId !== scope.actorUserId
       || (value.intent && studioSaveIntentScopeKey(value.intent.scope) !== studioSaveIntentScopeKey(value.intentScope))
       || value.body.writeContext.creations.length || value.body.writeContext.restorations.length) throw new Error("scope");
-    assertStudioApiJsonPayloadSize(value.body);
+    if (studioApiJsonByteLength(value.body) > STUDIO_API_MAX_JSON_BYTES) throw new Error("size");
     const { mutationId, ...body } = value.body;
     if (await studioScopedSaveMutationId(scope.actorUserId, scope.workId, body) !== mutationId) throw new Error("digest");
     return value;

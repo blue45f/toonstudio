@@ -96,7 +96,7 @@ function repositoryError(error: unknown, operation: string): never {
   }
   throw new StudioPaletteSqliteRepositoryError(
     "unavailable",
-    `팔레트 SQLite ${operation}를 완료하지 못했습니다: ${
+    `팔레트 SQLite ${operation} 작업을 완료하지 못했습니다: ${
       error instanceof Error ? error.message : String(error)
     }`,
     { cause: error },

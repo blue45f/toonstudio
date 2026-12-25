@@ -4,6 +4,14 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
 import { avatarForgeAppearanceSignature, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { useAvatarForgeNames } from "./studio-vrm-avatar-forge-names-i18n";
+import { useAvatarGenerateText, WRAP_UNLESS_KOREAN } from "./studio-vrm-avatar-generate-i18n";
+import {
+  avatarGenerateCustomExpressionName,
+  avatarGenerateStyleName,
+  useAvatarGenerateNames,
+} from "./studio-vrm-avatar-generate-names-i18n";
+import { useAvatarGenerateReason } from "./studio-vrm-avatar-generate-reasons-i18n";
 import { StudioVrmExportError } from "./studio-vrm-export-error";
 import {
   createStudioVrmExportProfileStore,
@@ -11,7 +19,6 @@ import {
 } from "./studio-vrm-export-profile-store";
 import {
   createStudioVrmGenerateExportMetaDraft,
-  describeStudioVrmUsageConditions,
   inspectStudioVrmThumbnailBytes,
   STUDIO_VRM_THUMBNAIL_MAX_BYTES,
   STUDIO_VRM_THUMBNAIL_TOO_LARGE_REASON,
@@ -25,13 +32,11 @@ import {
 import {
   countStudioVrmEditedExpressions,
   STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS,
-  studioVrmCustomExpressionDisplayName,
 } from "./studio-vrm-generate-expressions";
 import {
   countStudioVrmHairSwayScopes,
   matchStudioVrmHairSwayPreset,
   resolveStudioVrmHairSwayScope,
-  STUDIO_VRM_HAIR_SWAY_PRESETS,
   studioVrmHairSwayTakesBones,
 } from "./studio-vrm-generate-hair-sway";
 import { generateStudioVrmCharacter, type StudioVrmGenerateResult } from "./studio-vrm-generate-mcp";
@@ -96,8 +101,8 @@ function OptionDisclosure({
         className="flex min-h-11 w-full items-center gap-2 px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         onClick={onToggle}
       >
-        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-fg-2">{title}</span>
-        <span className="max-w-[55%] shrink-0 truncate text-xs font-medium text-fg-3">{summary}</span>
+        <span className={`min-w-0 flex-1 truncate text-xs font-semibold text-fg-2 ${WRAP_UNLESS_KOREAN}`}>{title}</span>
+        <span className={`max-w-[55%] shrink-0 truncate text-xs font-medium text-fg-3 ${WRAP_UNLESS_KOREAN} [&:not(:lang(ko))]:line-clamp-2`}>{summary}</span>
         <ChevronDown size={14} aria-hidden className={`shrink-0 text-fg-3 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
@@ -138,6 +143,10 @@ export function StudioVrmAvatarForgeGenerateSection({
   onGeneratedFile,
   exportProfileStore,
 }: StudioVrmAvatarForgeGenerateSectionProps) {
+  const text = useAvatarGenerateText();
+  const names = useAvatarGenerateNames();
+  const forgeNames = useAvatarForgeNames();
+  const reasonText = useAvatarGenerateReason();
   const [generated, setGenerated] = useState<GeneratedVrm | null>(null);
   const [unavailableMessage, setUnavailableMessage] = useState<string | null>(null);
   const [generateBusy, setGenerateBusy] = useState(false);
@@ -223,10 +232,11 @@ export function StudioVrmAvatarForgeGenerateSection({
     () => resolveStudioVrmGenerateSkirtPlan(previewRecipe.state).adjustable,
     [previewRecipe.state],
   );
-  const describedPreview = describeStudioVrmAvatarForgeState(previewRecipe.state);
+  const describedPreview = describeStudioVrmAvatarForgeState(previewRecipe.state, undefined, forgeNames);
+  const styleName = avatarGenerateStyleName(names, previewRecipe.presetId);
   const effectiveDraft: StudioVrmGenerateExportMetaDraft = {
     ...draft,
-    avatarName: nameEdited ? draft.avatarName : previewRecipe.label,
+    avatarName: nameEdited ? draft.avatarName : styleName,
   };
 
   const updateDraft = (patch: Partial<StudioVrmGenerateExportMetaDraft>) => {
@@ -244,11 +254,11 @@ export function StudioVrmAvatarForgeGenerateSection({
   // 썸네일 표정: 무표정, 감정 프리셋, 그리고 VRM 에 실제로 들어가는(조정한) 커스텀 표정. 고른 커스텀 표정을
   // 지웠으면 무표정으로 찍는다.
   const thumbnailExpressions: readonly StudioVrmThumbnailExpressionOption[] = [
-    { id: "neutral", label: "기본" },
-    ...STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS.filter((spec) => spec.parts.length > 1).map((spec) => ({ id: spec.name, label: spec.label })),
+    { id: "neutral", label: text("shotNeutral") },
+    ...STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS.filter((spec) => spec.parts.length > 1).map((spec) => ({ id: spec.name, label: names(`expression.${spec.name}`) })),
     ...(readAvatarForgeVrmAuthoring(previewRecipe.state)?.expressions?.custom ?? [])
       .filter((entry) => Object.keys(entry.delta).length > 0)
-      .map((entry) => ({ id: entry.name, label: studioVrmCustomExpressionDisplayName(entry) })),
+      .map((entry) => ({ id: entry.name, label: avatarGenerateCustomExpressionName(names, entry) })),
   ];
   const shotExpression = thumbnailExpressions.some((option) => option.id === thumbnailExpression) ? thumbnailExpression : "neutral";
   const canShootThumbnail = typeof WebGL2RenderingContext !== "undefined";
@@ -317,7 +327,7 @@ export function StudioVrmAvatarForgeGenerateSection({
         presetId: state.presetId,
         state,
         allowDefaultPreset,
-        ...(exportMeta ? { exportMeta } : {}),
+        ...(exportMeta ? { exportMeta } : { characterName: styleName }),
         ...(thumbnail ? { thumbnail } : {}),
       });
       if (result.status !== "ok") {
@@ -325,7 +335,7 @@ export function StudioVrmAvatarForgeGenerateSection({
         setUnavailableMessage(result.message);
         return;
       }
-      const name = exportMeta?.name ?? result.recipe.label;
+      const name = exportMeta?.name ?? styleName;
       const fileName = studioVrmGenerateFileName(name);
       setUnavailableMessage(null);
       setGenerated({ result, name, fileName });
@@ -415,17 +425,33 @@ export function StudioVrmAvatarForgeGenerateSection({
   // 전체 본 수도 프리셋 판정 밖이라 자동과 다르면 따로 적는다. 묶음·가닥 본 수는 위 곳 수에 들어간다.
   // 땋은 머리만 있는 헤어에는 본 수가 닿지 않으므로 적지 않는다.
   const swayBones = studioVrmHairSwayTakesBones(swayChains) ? authoring?.hairSway?.global?.bones : undefined;
-  const swaySummary = `${swayPreset ? STUDIO_VRM_HAIR_SWAY_PRESETS.find((preset) => preset.id === swayPreset)?.label : "직접 조정"}${
-    swayGroups > 0 ? ` · 묶음·가닥 ${swayGroups}곳` : ""
-  }${swayReach !== 1 ? ` · 충돌 반경 ${swayReach.toFixed(2)}×` : ""}${swayBones !== undefined ? ` · 본 ${swayBones}개` : ""}`;
+  const swaySummary = [
+    swayPreset ? names(`swayPreset.${swayPreset}`) : text("swayCustom"),
+    ...(swayGroups > 0 ? [text("swayScopes", { count: swayGroups })] : []),
+    ...(swayReach !== 1 ? [text("swayReach", { value: swayReach.toFixed(2) })] : []),
+    ...(swayBones !== undefined ? [text("swayBones", { count: swayBones })] : []),
+  ].join(" · ");
   const skirt = authoring?.outfit?.bottoms;
   const percent = (value: number) => `${Math.round(value * 100)}%`;
   const skirtFlare = skirt ? resolveStudioVrmSkirtParam(skirt, "flare") : 0;
   const outfitSummary = skirt
-    ? `치마 · 길이 ${skirtLengthAdjustable ? percent(resolveStudioVrmSkirtParam(skirt, "length")) : "고정"}${
-      skirtFlare > 0 ? ` · 퍼짐 ${percent(skirtFlare)}` : ""
-    }`
-    : "기본 하의";
+    ? [
+      text("skirt"),
+      skirtLengthAdjustable
+        ? text("skirtLength", { value: percent(resolveStudioVrmSkirtParam(skirt, "length")) })
+        : text("skirtLengthFixed"),
+      ...(skirtFlare > 0 ? [text("skirtFlare", { value: percent(skirtFlare) })] : []),
+    ].join(" · ")
+    : text("fittedBottom");
+  const usageSummary = [
+    text("summaryPermission", { permission: names(`permission.${effectiveDraft.avatarPermission}`) }),
+    names(`commercial.${effectiveDraft.commercialUsage}`),
+    text(effectiveDraft.creditNotation === "required" ? "summaryCredit" : "summaryNoCredit"),
+    text(effectiveDraft.allowRedistribution ? "summaryRedistribution" : "summaryNoRedistribution"),
+    names(`modification.${effectiveDraft.modification}`),
+  ].join(" · ");
+  const headUnits = formatStudioVrmHeadUnits(resolveStudioVrmProportionMetrics(previewRecipe.state.proportions).headUnits);
+  const headUnitsValue = /^[\d.]+/u.exec(headUnits)?.[0];
 
   return (
     <div data-studio-vrm-generate="" className="space-y-2.5 border-t border-line/70 px-3.5 py-3">
@@ -433,17 +459,17 @@ export function StudioVrmAvatarForgeGenerateSection({
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
             <UserPlus size={14} className="text-accent" aria-hidden />
-            새 VRM 캐릭터
+            {text("title")}
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            위 프리셋·슬라이더를 레시피로 써서 휴머노이드 VRM을 생성해요. 불러온 모델을 덮어쓰지 않아요.
+            {text("intro")}
           </p>
         </div>
         <span
           data-studio-vrm-generate-preset={previewRecipe.presetId ?? "custom"}
           className="shrink-0 rounded-md border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2"
         >
-          {previewRecipe.label}
+          {styleName}
         </span>
       </div>
 
@@ -457,7 +483,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           <StudioVrmAvatarForgePreview
             state={previewRecipe.state}
             variant="compact"
-            label={`${previewRecipe.label} 생성 결과 미리보기`}
+            label={text("previewLabel", { style: styleName })}
           />
         </span>
         <span className="min-w-0 text-xs leading-relaxed text-fg-3">
@@ -467,12 +493,12 @@ export function StudioVrmAvatarForgeGenerateSection({
               style={{ background: previewRecipe.state.hair.baseColor }}
               aria-hidden
             />
-            <span className="truncate text-xs font-semibold text-fg-2">{previewRecipe.label}</span>
+            <span className="truncate text-xs font-semibold text-fg-2">{styleName}</span>
           </span>
           <span className="mt-0.5 block">{describedPreview.face} · {describedPreview.hair}</span>
           <span className="block">
-            {formatStudioVrmHeadUnits(resolveStudioVrmProportionMetrics(previewRecipe.state.proportions).headUnits)} · {describedPreview.body}
-            {skirt ? " · 치마" : ""}
+            {headUnitsValue ? text("headUnits", { value: headUnitsValue }) : headUnits} · {describedPreview.body}
+            {skirt ? ` · ${text("skirt")}` : ""}
           </span>
           <span className="mt-1 flex items-center gap-1.5">
             <span
@@ -480,7 +506,7 @@ export function StudioVrmAvatarForgeGenerateSection({
               className="size-3 shrink-0 rounded-full border border-line/70 shadow-inner"
               style={{ backgroundColor: previewRecipe.state.hair.baseColor }}
             />
-            <span className="truncate">헤어 컬러 {previewRecipe.state.hair.baseColor.toUpperCase()}</span>
+            <span className="truncate">{text("hairColor", { color: previewRecipe.state.hair.baseColor.toUpperCase() })}</span>
           </span>
         </span>
       </div>
@@ -490,16 +516,15 @@ export function StudioVrmAvatarForgeGenerateSection({
           data-studio-vrm-generate-default-preset={previewRecipe.appliedDefaultPresetId}
           className="rounded-xl border border-line bg-raised/60 px-3 py-2 text-xs leading-relaxed text-fg-3"
         >
-          아직 고른 스타일이 없어 기본 스타일 <b className="text-fg-2">{previewRecipe.label}</b>로
-          생성돼요. 위에서 다른 스타일을 고르거나 슬라이더를 조절하면 그 설정이 그대로 쓰여요.
+          {text("defaultStyleBefore")} <b className="text-fg-2">{styleName}</b>{text("defaultStyleAfter")}
         </p>
       ) : null}
 
       <div className="space-y-1.5" data-studio-vrm-generate-options="">
         <OptionDisclosure
           id="expressions"
-          title="표정 편집"
-          summary={expressionCount > 0 ? `편집 ${expressionCount}개` : "기본 표정"}
+          title={text("expressions")}
+          summary={expressionCount > 0 ? text("expressionsEdited", { count: expressionCount }) : text("expressionsDefault")}
           open={openOption === "expressions"}
           onToggle={() => toggle("expressions")}
         >
@@ -512,7 +537,7 @@ export function StudioVrmAvatarForgeGenerateSection({
         </OptionDisclosure>
         <OptionDisclosure
           id="hairSway"
-          title="헤어 흔들림"
+          title={text("hairSway")}
           summary={swaySummary}
           open={openOption === "hairSway"}
           onToggle={() => toggle("hairSway")}
@@ -527,7 +552,7 @@ export function StudioVrmAvatarForgeGenerateSection({
         </OptionDisclosure>
         <OptionDisclosure
           id="outfit"
-          title="의상 · 하의"
+          title={text("outfit")}
           summary={outfitSummary}
           open={openOption === "outfit"}
           onToggle={() => toggle("outfit")}
@@ -541,8 +566,8 @@ export function StudioVrmAvatarForgeGenerateSection({
         </OptionDisclosure>
         <OptionDisclosure
           id="exportInfo"
-          title="아바타 정보·이용 조건"
-          summary={customized ? `${effectiveDraft.avatarName} · ${describeStudioVrmUsageConditions(effectiveDraft)}` : "기본 정보"}
+          title={text("exportInfo")}
+          summary={customized ? `${effectiveDraft.avatarName} · ${usageSummary}` : text("exportInfoDefault")}
           open={openOption === "exportInfo"}
           onToggle={() => toggle("exportInfo")}
         >
@@ -608,7 +633,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           role="status"
           className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs leading-relaxed text-danger"
         >
-          {unavailableMessage}
+          {reasonText(unavailableMessage)}
         </p>
       ) : null}
 
@@ -631,18 +656,18 @@ export function StudioVrmAvatarForgeGenerateSection({
           type="button"
           data-studio-vrm-generate-submit=""
           disabled={generateBusy}
-          title={generateBusy ? "VRM 파일을 생성하는 중이에요." : undefined}
+          title={generateBusy ? text("creatingHint") : undefined}
           onClick={() => void handleGenerate()}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-40"
         >
           <UserPlus size={14} aria-hidden />
-          {generateBusy ? frozenStatus5Text("studio.frozenStatus5.forge.generating", "생성 중…") : "VRM 생성"}
+          {generateBusy ? frozenStatus5Text("studio.frozenStatus5.forge.generating", "생성 중…") : text("create")}
         </button>
         <button
           type="button"
           data-studio-vrm-generate-export=""
           disabled={generateBusy || !generated}
-          title={!generated ? "먼저 VRM 생성을 완료해 주세요." : undefined}
+          title={!generated ? text("createFirst") : undefined}
           onClick={() => {
             if (!generated) return;
             downloadStudioVrmFile(generated.result.bytes, generated.fileName);
@@ -650,22 +675,18 @@ export function StudioVrmAvatarForgeGenerateSection({
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
         >
           <Download size={14} aria-hidden />
-          VRM 내보내기
+          {text("export")}
         </button>
         <button
           type="button"
           data-studio-vrm-generate-export-vrm0=""
           disabled={generateBusy || !generated}
-          title={
-            !generated
-              ? "먼저 VRM 생성을 완료해 주세요."
-              : "VRM 1.0 을 열지 못하는 앱에 넘길 VRM 0.0 호환 파일을 내려받아요."
-          }
+          title={text(generated ? "exportVrm0Hint" : "createFirst")}
           onClick={() => void handleExportVrm0()}
           className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
         >
           <Download size={14} aria-hidden />
-          VRM 0.0 내보내기(호환)
+          {text("exportVrm0")}
         </button>
       </div>
     </div>

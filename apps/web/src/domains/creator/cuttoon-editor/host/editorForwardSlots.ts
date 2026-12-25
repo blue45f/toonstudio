@@ -1,7 +1,7 @@
 // Latest-render forward slots: lets earlier slices call functions declared in later slices.
 // Each slot is reassigned during render by its declaring slice (same latest-ref pattern as the original host).
 import type { StudioSavedBrush } from "../../brush/studio-brush-library";
-import type { StudioPageCanvasSize } from "../../canvas/studio-page-canvas-size";
+import type { StudioPageCanvasSize, StudioPageMovePlanner } from "../../canvas/studio-page-canvas-size";
 import type { StudioPixelSelectionActivationKind as PixelSelectionActivationKind } from "../../cuttoon-edit/studio-host-pixel-selection-helpers";
 import type { StudioFilterDraft, StudioFilterKind } from "../../filter/studio-filter-menu";
 import type { StudioLiveStrokeUnavailableReason } from "../../live/studio-live-stroke-render-backend";
@@ -32,15 +32,16 @@ export interface EditorForwardSlots {
   activatePixelSelectionToolFromInspector: (kind: PixelSelectionActivationKind, intent?: "gap-repair" | undefined) => void;
   activatePrimaryCanvasTool: (nextTool: "draw" | "select", nextDrawMode?: DrawMode | undefined, selectionWillReplaceToolSnapshot?: boolean, source?: "command" | "launch") => { changed: boolean; cancelledActiveStroke: boolean; next: StudioPrimaryCanvasTool; };
   addBubble: (variant: BubbleVariant, at?: { x: number; y: number; } | undefined, editImmediately?: boolean) => void;
-  addEl: (el: El) => boolean;
+  addEl: (el: El, below?: readonly El[]) => boolean;
   addRenderedImage: (src: string, width: number, height: number, aiProvenance?: StudioPublishAiProvenance | undefined, isAnimatedGif?: boolean, elementPatch?: (Partial<ImageEl> & { name?: string | undefined; }) | undefined, insertionPlacement?: CanvasImagePlacement | undefined) => boolean;
   addSticker: (emoji: string, at?: { x: number; y: number; } | undefined) => void;
   addText: (at?: { x: number; y: number; } | undefined, editImmediately?: boolean) => void;
   alignSelected: (mode: StudioAlignMode) => void;
   announceDrawingShortcut: (message: string) => void;
+  applyPageMove: (plan: StudioPageMovePlanner) => { readonly leftTeamPins: number } | null;
   applyPixelSelectionAdjust: (plan: SelectionAdjustPlan) => Promise<void>;
   applySavedBrush: (saved: StudioSavedBrush) => void;
-  applyStudioArtboardSize: (size: StudioPageCanvasSize) => boolean;
+  applyStudioArtboardSize: (size: StudioPageCanvasSize, plan?: StudioPageMovePlanner) => boolean;
   applyStudioWorkspaceLaunchSurface: (workspaceId: string) => void;
   cancelAdvancedFillPreview: () => void;
   cancelCanvasGroupDrag: () => boolean;
@@ -74,6 +75,7 @@ export interface EditorForwardSlots {
   invertSelectionForEdit: () => void;
   livingInkSelectionAvailable: () => boolean;
   livingInkSelectionSnapshot: (config: StudioLivingInkExecutionConfig) => StudioLivingInkSelectionMask | null;
+  moveAdvancedFillToChosenLayer: () => void;
   moveLayer: (id: string, dir: "down" | "up") => void;
   openAutoActions: () => Promise<void>;
   openColorWheelAt: (clientX: number, clientY: number) => void;
@@ -132,6 +134,7 @@ export function createEditorForwardSlots(): EditorForwardSlots {
     addText: pendingSlot("addText"),
     alignSelected: pendingSlot("alignSelected"),
     announceDrawingShortcut: pendingSlot("announceDrawingShortcut"),
+    applyPageMove: pendingSlot("applyPageMove"),
     applyPixelSelectionAdjust: pendingSlot("applyPixelSelectionAdjust"),
     applySavedBrush: pendingSlot("applySavedBrush"),
     applyStudioArtboardSize: pendingSlot("applyStudioArtboardSize"),
@@ -168,6 +171,7 @@ export function createEditorForwardSlots(): EditorForwardSlots {
     invertSelectionForEdit: pendingSlot("invertSelectionForEdit"),
     livingInkSelectionAvailable: pendingSlot("livingInkSelectionAvailable"),
     livingInkSelectionSnapshot: pendingSlot("livingInkSelectionSnapshot"),
+    moveAdvancedFillToChosenLayer: pendingSlot("moveAdvancedFillToChosenLayer"),
     moveLayer: pendingSlot("moveLayer"),
     openAutoActions: pendingSlot("openAutoActions"),
     openColorWheelAt: pendingSlot("openColorWheelAt"),

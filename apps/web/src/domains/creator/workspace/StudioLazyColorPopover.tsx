@@ -11,6 +11,8 @@ import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 
 import type { StudioColorPopoverProps } from "../StudioColorPopover";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 export type LazyStudioColorPopoverProps = Omit<
   StudioColorPopoverProps,
   "initialOpen"
@@ -20,7 +22,7 @@ export type LazyStudioColorPopoverProps = Omit<
 
 function StudioColorPopoverFallback({
   value,
-  label = "색상 선택",
+  label: givenLabel,
   purpose = "generic",
   className,
   triggerVariant = "swatch",
@@ -47,6 +49,8 @@ function StudioColorPopoverFallback({
   onActivate?: () => void;
   busy?: boolean;
 }) {
+  const bt = useBilingual("studio.colorWindow");
+  const label = givenLabel ?? bt("색상 선택", "Pick a color");
   const warm = () => {
     preloadStudioColorPopover();
     onWarm?.();

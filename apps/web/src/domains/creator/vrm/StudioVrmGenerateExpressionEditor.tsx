@@ -3,6 +3,8 @@ import { useDeferredValue, useId, useMemo, useState } from "react";
 
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
 import { readAvatarForgeVrmAuthoring, withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { useAvatarGenerateText, WRAP_UNLESS_KOREAN } from "./studio-vrm-avatar-generate-i18n";
+import { avatarGenerateCustomExpressionName, useAvatarGenerateNames } from "./studio-vrm-avatar-generate-names-i18n";
 import { buildStudioVrmExpressionPreviews, type StudioVrmExpressionPreview } from "./studio-vrm-generate-expression-preview";
 import {
   addStudioVrmCustomExpression,
@@ -20,7 +22,6 @@ import {
   STUDIO_VRM_EXPRESSION_PARAMS,
   STUDIO_VRM_EXPRESSION_PARTS,
   STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS,
-  studioVrmCustomExpressionDisplayName,
   type StudioVrmCustomExpressionNameIssue,
   type StudioVrmEditableExpressionPreset,
   type StudioVrmExpressionAuthoring,
@@ -38,9 +39,9 @@ const ALL_PARTS: readonly StudioVrmExpressionPart[] = ["brow", "eye", "mouth"];
 const EMOTION_PRESETS = STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS.filter((spec) => spec.parts.length > 1);
 const MOUTH_PRESETS = STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS.filter((spec) => spec.parts.length === 1);
 const EYE_SIDE_OPTIONS = [
-  { id: "both", label: "양쪽 눈" },
-  { id: "left", label: "왼쪽 눈만" },
-  { id: "right", label: "오른쪽 눈만" },
+  { id: "both", label: "eyesBoth" },
+  { id: "left", label: "eyesLeft" },
+  { id: "right", label: "eyesRight" },
 ] as const;
 
 function chipClass(selected: boolean): string {
@@ -79,7 +80,7 @@ function ExpressionFace({ preview, label }: { readonly preview: StudioVrmExpress
           />
         ))}
       </svg>
-      <figcaption className="mt-1 truncate text-center text-xs font-bold text-fg-3">{label}</figcaption>
+      <figcaption className={`mt-1 truncate text-center text-xs font-bold text-fg-3 ${WRAP_UNLESS_KOREAN}`}>{label}</figcaption>
     </figure>
   );
 }
@@ -109,7 +110,7 @@ function customExpressionNameIssueText(issue: StudioVrmCustomExpressionNameIssue
       return vrmGenerateStatusText(
         "studio.vrmGenerateStatus.customExpressionNameReserved",
         { name },
-        "{name}은(는) VRM 기본 표정 이름이라 쓸 수 없어요.",
+        "{name} 이름은 VRM 기본 표정이라 쓸 수 없어요.",
       );
     case "duplicate":
       return vrmGenerateStatusText(
@@ -135,6 +136,7 @@ function CustomExpressionNameField({
   readonly disabled: boolean;
   readonly onRename: (next: string) => StudioVrmCustomExpressionNameIssue | null;
 }) {
+  const text = useAvatarGenerateText();
   const [draft, setDraft] = useState(name);
   const [issue, setIssue] = useState<string | null>(null);
   const inputId = useId();
@@ -149,7 +151,7 @@ function CustomExpressionNameField({
       }}
     >
       <label htmlFor={inputId} className="block text-xs font-bold text-fg-2">
-        {label} 이름
+        {text("expressionName", { target: label })}
       </label>
       <div className="flex gap-1.5">
         <input
@@ -171,7 +173,7 @@ function CustomExpressionNameField({
           disabled={disabled || normalizeStudioVrmCustomExpressionName(draft) === name}
           className={`${chipClass(false)} shrink-0`}
         >
-          이름 바꾸기
+          {text("rename")}
         </button>
       </div>
       {issue ? (
@@ -180,7 +182,7 @@ function CustomExpressionNameField({
         </p>
       ) : (
         <p className="text-xs text-fg-3">
-          다른 앱의 표정 목록에는 이 이름이 그대로 보여요. 글자, 숫자, 공백과 _ - . 만, {STUDIO_VRM_CUSTOM_EXPRESSION_NAME_MAX_LENGTH}자까지 쓸 수 있어요.
+          {text("expressionNameNote", { max: STUDIO_VRM_CUSTOM_EXPRESSION_NAME_MAX_LENGTH })}
         </p>
       )}
     </form>
@@ -205,6 +207,8 @@ export function StudioVrmGenerateExpressionEditor({
   disabled = false,
   onChange,
 }: StudioVrmGenerateExpressionEditorProps) {
+  const text = useAvatarGenerateText();
+  const names = useAvatarGenerateNames();
   const [target, setTarget] = useState<ExpressionTarget>({ kind: "preset", name: "happy" });
   const [notice, setNotice] = useState<string | null>(null);
   const authoring = readAvatarForgeVrmAuthoring(state)?.expressions;
@@ -221,8 +225,9 @@ export function StudioVrmGenerateExpressionEditor({
   const delta = resolvedTarget.kind === "preset"
     ? authoring?.presets?.[resolvedTarget.name] ?? {}
     : selectedCustom?.delta ?? {};
-  const targetLabel = presetSpec?.label
-    ?? (selectedCustom ? studioVrmCustomExpressionDisplayName(selectedCustom) : resolvedTarget.name);
+  const targetLabel = presetSpec
+    ? names(`expression.${presetSpec.name}`)
+    : selectedCustom ? avatarGenerateCustomExpressionName(names, selectedCustom) : resolvedTarget.name;
 
   // 부모가 렌더마다 새 상태 객체를 만들므로 객체 동일성 대신 직렬화 값으로 메시를 다시 구울지 정한다.
   const deferredStateKey = useDeferredValue(JSON.stringify(previewState));
@@ -248,7 +253,7 @@ export function StudioVrmGenerateExpressionEditor({
   return (
     <div className="space-y-3" data-studio-vrm-expression-editor="">
       <div className="space-y-1.5">
-        <p className="text-xs font-bold text-fg-3">기본 표정(VRM 프리셋)</p>
+        <p className="text-xs font-bold text-fg-3">{text("presetExpressions")}</p>
         <div className="flex flex-wrap gap-1.5">
           {[...EMOTION_PRESETS, ...MOUTH_PRESETS].map((spec) => {
             const selected = resolvedTarget.kind === "preset" && resolvedTarget.name === spec.name;
@@ -263,11 +268,11 @@ export function StudioVrmGenerateExpressionEditor({
                 className={chipClass(selected)}
                 onClick={() => setTarget({ kind: "preset", name: spec.name })}
               >
-                {spec.label}
+                {names(`expression.${spec.name}`)}
                 {edited ? (
                   <>
                     <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-                    <span className="sr-only">(편집됨)</span>
+                    <span className="sr-only">{text("editedMark")}</span>
                   </>
                 ) : null}
               </button>
@@ -275,12 +280,12 @@ export function StudioVrmGenerateExpressionEditor({
           })}
         </div>
         <p className="text-xs text-fg-3">
-          편집한 기본 표정 {editedPresetCount}개 · 입모양 표정은 대사 립싱크에 쓰여 입만 조정할 수 있어요.
+          {text("presetExpressionsNote", { count: editedPresetCount })}
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-xs font-bold text-fg-3">커스텀 표정 {custom.length}/{STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS}</p>
+        <p className="text-xs font-bold text-fg-3">{text("customExpressions", { count: custom.length, max: STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS })}</p>
         {custom.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {custom.map((entry) => {
@@ -295,7 +300,7 @@ export function StudioVrmGenerateExpressionEditor({
                   className={chipClass(selected)}
                   onClick={() => setTarget({ kind: "custom", name: entry.name })}
                 >
-                  {studioVrmCustomExpressionDisplayName(entry)}
+                  {avatarGenerateCustomExpressionName(names, entry)}
                 </button>
               );
             })}
@@ -304,7 +309,7 @@ export function StudioVrmGenerateExpressionEditor({
         <details className="rounded-xl border border-line/70 bg-card/55 p-2">
           <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg-2 [&::-webkit-details-marker]:hidden">
             <Plus size={12} aria-hidden />
-            커스텀 표정 추가
+            {text("addCustomExpression")}
           </summary>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             {STUDIO_VRM_CUSTOM_EXPRESSION_TEMPLATES.map((template) => (
@@ -312,7 +317,7 @@ export function StudioVrmGenerateExpressionEditor({
                 key={template.id}
                 type="button"
                 disabled={disabled || custom.length >= STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS}
-                aria-label={`${template.label} 커스텀 표정 추가: ${template.hint}`}
+                aria-label={text("addTemplate", { template: names(`template.${template.id}`), hint: names(`template.${template.id}.hint`) })}
                 data-studio-vrm-expression-template={template.id}
                 className="min-h-11 rounded-lg border border-line bg-card px-2 py-1.5 text-left transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                 onClick={() => {
@@ -330,8 +335,8 @@ export function StudioVrmGenerateExpressionEditor({
                   setTarget({ kind: "custom", name: added.name });
                 }}
               >
-                <span className="block text-xs font-extrabold text-fg">{template.label}</span>
-                <span className="block truncate text-xs text-fg-3">{template.hint}</span>
+                <span className="block text-xs font-extrabold text-fg">{names(`template.${template.id}`)}</span>
+                <span className={`block truncate text-xs text-fg-3 ${WRAP_UNLESS_KOREAN}`}>{names(`template.${template.id}.hint`)}</span>
               </button>
             ))}
           </div>
@@ -340,8 +345,8 @@ export function StudioVrmGenerateExpressionEditor({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <ExpressionFace preview={previews[0]} label="무표정" />
-        <ExpressionFace preview={previews[1]} label={`${targetLabel} 편집 결과`} />
+        <ExpressionFace preview={previews[0]} label={text("neutralFace")} />
+        <ExpressionFace preview={previews[1]} label={text("editedFace", { target: targetLabel })} />
       </div>
 
       {resolvedTarget.kind === "custom" && selectedCustom ? (
@@ -364,7 +369,7 @@ export function StudioVrmGenerateExpressionEditor({
       ) : null}
 
       {resolvedTarget.kind === "custom" && selectedCustom ? (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${targetLabel} 눈 조정 범위`}>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={text("eyeSide", { target: targetLabel })}>
           {EYE_SIDE_OPTIONS.map((option) => {
             const selected = (selectedCustom.eyeSide ?? "both") === option.id;
             return (
@@ -376,7 +381,7 @@ export function StudioVrmGenerateExpressionEditor({
                 className={chipClass(selected)}
                 onClick={() => emit(setStudioVrmCustomExpressionEyeSide(authoring, selectedCustom.name, option.id))}
               >
-                {option.label}
+                {text(option.label)}
               </button>
             );
           })}
@@ -385,15 +390,15 @@ export function StudioVrmGenerateExpressionEditor({
 
       {STUDIO_VRM_EXPRESSION_PARTS.filter((part) => parts.includes(part.id)).map((part) => (
         <fieldset key={part.id} className="space-y-1.5">
-          <legend className="text-xs font-extrabold text-fg-2">{part.label}</legend>
+          <legend className="text-xs font-extrabold text-fg-2">{names(`part.${part.id}`)}</legend>
           <div className="grid gap-1.5 sm:grid-cols-2">
             {STUDIO_VRM_EXPRESSION_PARAM_KEYS.filter((key) => STUDIO_VRM_EXPRESSION_PARAMS[key].part === part.id).map((key) => {
               const spec = STUDIO_VRM_EXPRESSION_PARAMS[key];
               return (
                 <StudioVrmForgeRangeControl
                   key={key}
-                  label={`${targetLabel} ${spec.label}`}
-                  hint={`${spec.lowHint} ↔ ${spec.highHint}`}
+                  label={text("parameterOf", { target: targetLabel, parameter: names(`param.${key}`) })}
+                  hint={`${names(`param.${key}.low`)} ↔ ${names(`param.${key}.high`)}`}
                   value={delta[key] ?? 0}
                   minimum={spec.min}
                   maximum={spec.max}
@@ -410,8 +415,7 @@ export function StudioVrmGenerateExpressionEditor({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
-          편집한 표정은 VRM 생성 때 모프 타깃으로 구워져 포저 표정 목록에 나타나요. 조정하지 않은 커스텀
-          표정은 내보내지 않아요.
+          {text("expressionsNote")}
         </p>
         {resolvedTarget.kind === "preset" ? (
           <button
@@ -421,7 +425,7 @@ export function StudioVrmGenerateExpressionEditor({
             onClick={() => emit(resetStudioVrmPresetExpression(authoring, resolvedTarget.name))}
           >
             <RotateCcw size={12} aria-hidden />
-            {targetLabel} 기본으로
+            {text("resetExpression", { target: targetLabel })}
           </button>
         ) : (
           <button
@@ -434,7 +438,7 @@ export function StudioVrmGenerateExpressionEditor({
             }}
           >
             <Trash2 size={12} aria-hidden />
-            {targetLabel} 삭제
+            {text("deleteExpression", { target: targetLabel })}
           </button>
         )}
       </div>

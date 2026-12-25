@@ -337,7 +337,7 @@ ADR 0012(SQLite/OPFS local authority), `@toonstudio/studio-command-registry`, jo
 | TS-COLLAB-020 | 서버 충돌 E2E | presence/CRDT 출하 | — | offline/409/권한 매트릭스 |
 | TS-QA-021 (신규) | GPU 실패 시 진행 중 획 유실 | 코드 추적으로 **실제 결함 확정**: `rejectActiveSelectedLiveSurface`·`cancelRejectedSelectedGpuPendingStroke`·포인터업 seal 실패 3곳이 완성된 `DrawEl`을 폐기, 실제 `device.lost`도 같은 경로 (§3.2) | **수정** — `studio-rejected-stroke-recovery.ts`: 폐기 전 복구 레코드 보존, 신뢰성 레일 "획 복구/버리기"(명시적 사용자 선택, ADR 0018 유지) | 실기기 device loss 주입 E2E로 복구 레코드 생성 확인 |
 | TS-WARP-022 (2개년) | 퍼핏 변형 (Puppet Warp) | 없음 | **완료** `studio-puppet-warp.ts` | 핀 기반 격자 메쉬 변형·역거리 가중(IDW)·고정/변형 핀 6개 테스트 통과 ✓ |
-| TS-TIME-023 (2개년) | 창작 시간 기록 (My Creative Hours) | 없음 | **완료** `studio-creative-work-time-tracker.ts` + `StudioCreativeHoursCard.tsx` | 유휴 자동 일시정지·누적 시간·획 속도 통계 6개 테스트 통과 ✓ |
+| TS-TIME-023 (2개년) | 창작 시간 기록 (My Creative Hours) | 없음 | **걷어냄(2026-12-24)** | 계산과 카드만 있고 편집기가 획을 알려 주지 않아, 회차 수로 지어낸 시간과 획 수가 나왔다 |
 | TS-COMP-024 (2개년) | 레이어 콤프 (Layer Comps) | 없음 | **완료** `studio-layer-comps.ts` | 레이어 표시 상태 세트 저장·원클릭 전환·일괄 출력 계획 4개 테스트 통과 ✓ |
 | TS-FILT-025 (2개년) | 필터 분할 비교 (Split-View) | 없음 | **완료** `studio-filter-comparison-view.ts` | 전후 좌우/상하 분할 커튼 및 4분할 프리셋 후보 비교 3개 테스트 통과 ✓ |
 | TS-CLEAN-026 (2개년) | 비표시·빈 레이어 일괄 정리 | 없음 | **완료** `studio-layer-batch-cleanup.ts` | 숨김/빈/초안 레이어 안전 일괄 삭제 및 롤백 스냅샷 3개 테스트 통과 ✓ |

@@ -20,6 +20,7 @@ import {
   type StudioAdvancedRulerDocument,
 } from "./workspace/advanced-ruler-document";
 import {
+  STUDIO_CONCENTRIC_MIN_RATIO,
   STUDIO_GUIDE_RULER_MAX_SPACING,
   STUDIO_GUIDE_RULER_MIN_SPACING,
 } from "./workspace/advanced-ruler-guide-snap";
@@ -94,7 +95,7 @@ export interface StudioAdvancedRulerPanelProps {
   onDuplicate?: (id: string) => void;
   onSelect: (id: string | null) => void;
   onSetActiveSnap: (id: string | null) => void;
-  /** CSP 특수 자(`concentric-ellipse` / `parallel-curve`) 추가 콜백(선택 연결). */
+  /** CSP 특수 자(`parallel-curve`) 추가 콜백(선택 연결). */
   onAddSpecialRuler?: (kind: SpecialRulerKind) => void;
   /** 선택된 벡터 선에서 자 작성(`layermakerulerfromvector`) 콜백(선택 연결). */
   onCreateRulerFromSelectedVector?: () => void;
@@ -202,29 +203,19 @@ export function StudioAdvancedRulerPanel({
       {(onAddSpecialRuler || onCreateRulerFromSelectedVector) && (
         <details className="rounded-lg border border-line/70 bg-card/60 px-2.5 py-1.5 [word-break:keep-all]">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            <span>특수 타원 · 평행곡선 · 벡터 자 변환</span>
+            <span>평행 곡선 · 벡터 자 변환</span>
             <span className="tabular-nums text-xs text-fg-3">확장</span>
           </summary>
           <div className="grid grid-cols-2 gap-1.5 pt-1.5 pb-1">
             {onAddSpecialRuler && (
-              <>
-                <button
-                  type="button"
-                  disabled={disabled || atLimit}
-                  onClick={() => onAddSpecialRuler("concentric-ellipse")}
-                  className="flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-raised disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  동심 타원자
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled || atLimit}
-                  onClick={() => onAddSpecialRuler("parallel-curve")}
-                  className="flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-raised disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  평행 곡선자
-                </button>
-              </>
+              <button
+                type="button"
+                disabled={disabled || atLimit}
+                onClick={() => onAddSpecialRuler("parallel-curve")}
+                className="flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-raised disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                평행 곡선자
+              </button>
             )}
             {onCreateRulerFromSelectedVector && (
               <button
@@ -522,6 +513,34 @@ export function StudioAdvancedRulerPanel({
                 onCommit={(centerX, centerY) => onPatch(selected.id, { centerX, centerY })}
               />
               <StudioSliderRow
+                label="타원 비율"
+                min={STUDIO_CONCENTRIC_MIN_RATIO * 100}
+                max={100}
+                step={1}
+                value={(selected.ellipse?.ratio ?? 1) * 100}
+                disabled={disabled}
+                onChange={NOOP_PREVIEW}
+                onCommit={(percent) => onPatch(selected.id, {
+                  ellipse: { ratio: percent / 100, angleDeg: selected.ellipse?.angleDeg ?? 0 },
+                })}
+                formatReadout={(value) => `${Math.round(value)}%`}
+              />
+              {selected.ellipse ? (
+                <StudioSliderRow
+                  label="타원 각도"
+                  min={0}
+                  max={179}
+                  step={1}
+                  value={selected.ellipse.angleDeg}
+                  disabled={disabled}
+                  onChange={NOOP_PREVIEW}
+                  onCommit={(angleDeg) => onPatch(selected.id, {
+                    ellipse: { ratio: selected.ellipse?.ratio ?? 1, angleDeg },
+                  })}
+                  formatReadout={(value) => `${Math.round(value)}°`}
+                />
+              ) : null}
+              <StudioSliderRow
                 label="가이드 간격"
                 min={STUDIO_GUIDE_RULER_MIN_SPACING}
                 max={STUDIO_GUIDE_RULER_MAX_SPACING}
@@ -533,7 +552,9 @@ export function StudioAdvancedRulerPanel({
                 formatReadout={(value) => `${Math.round(value)}px`}
               />
               <p className="text-xs leading-relaxed text-fg-3">
-                획은 시작점을 지나고 중심이 같은 원에 스냅돼요. 가이드 간격은 보여 주기만 해요.
+                {selected.ellipse
+                  ? "획은 시작점을 지나고 중심과 모양이 같은 타원에 스냅돼요. 각도는 긴 지름의 방향이에요."
+                  : "획은 시작점을 지나고 중심이 같은 원에 스냅돼요. 비율을 낮추면 타원이 돼요."} 가이드 간격은 보여 주기만 해요.
               </p>
             </>
           ) : null}

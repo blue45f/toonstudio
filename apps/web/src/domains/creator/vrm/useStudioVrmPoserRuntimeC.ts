@@ -8,10 +8,6 @@ import {
   useRef,
 } from "react";
 
-import {
-  EXTRA_POSE_PRESETS,
-  NATURAL_IDLE_POSES,
-} from "../studio-pose-presets";
 import { creatorStorageDetail, creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
 
 import {
@@ -30,6 +26,7 @@ import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import {
   cloneStudioVrmPoseTranslations,
 } from "./studio-vrm-pose-translations";
+import { jointStatusText } from "./studio-vrm-joint-status-i18n";
 import type {
   CharacterPanelSection,
   PanelTab,
@@ -38,9 +35,9 @@ import {
   findCameraPreset,
   getAvailableExpressionActions,
 } from "./studio-vrm-poser-helpers";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import {
   hasVrmMToonMaterial,
-  POSE_PRESETS,
   serializeFullVrmState,
   readStudioVrmSharedPoseForPlayback,
   normalizeFullVrmModelId,
@@ -51,11 +48,6 @@ import {
   type EnvVariant,
   type VrmMaterialFx,
 } from "./studio-vrm-poser-utils";
-import {
-  filterStudioVrmPosesByBucket,
-  filterStudioVrmPosesByQuery,
-  type StudioVrmPoseListItem,
-} from "./studio-vrm-poser-ux";
 import {
   STUDIO_VRM_FINGER_BONES,
   type StudioVrmCameraSettings,
@@ -93,6 +85,7 @@ import type { VrmLibraryEntry } from "./vrm-library";
 export interface PendingPoseData {
     cutPresetSource?: StudioVrmCutPresetSource;
     poseId?: string;
+    bonesFaceBack?: boolean;
     bones?: PoseBoneMap;
     yOffset?: number;
     poseTranslations?: StudioVrmPoseTranslations;
@@ -277,7 +270,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     const nextState = resolveAvatarForgeReferenceSelection(selection);
     if (!nextState) {
       setAvatarForgeReferencePreview(null);
-      setError("검증된 참고 이미지 추천 기준을 확인하지 못해 미리 보기를 시작하지 않았어요.");
+      setError(poserNotice("referenceUnverified"));
       return;
     }
     setAvatarForgeReferencePreview({
@@ -297,7 +290,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     const nextState = resolveAvatarForgeReferenceSelection(selection);
     if (!nextState) {
       setAvatarForgeReferencePreview(null);
-      setError("추천 출처가 현재 프리셋 기준과 일치하지 않아 아바타를 변경하지 않았어요.");
+      setError(poserNotice("referenceMismatch"));
       return;
     }
 
@@ -350,14 +343,14 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
           ? { legacyHipWidth: undefined }
           : { legacyHipWidth: avatarForgeState.legacyHipWidth }),
       });
-      setError("이 VRM은 안전한 관절 비율 편집을 지원하지 않아요. 헤어와 얼굴 편집은 계속 사용할 수 있어요.");
+      setError(poserNotice("proportionsUnsupported"));
       return;
     }
     cancelJointIkTransaction({
       forceInvalidate: true,
       restoreBaseline: false,
       status: jointHandleInteracting || jointIkTransactionRef.current
-        ? "체형이 바뀌어 진행 중인 IK 이동을 취소했어요."
+        ? jointStatusText("bodyAfterIk")
         : undefined,
     });
     pendingPersistentIkCommandRef.current = null;
@@ -383,7 +376,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
       if (heightBefore !== null) setCustomYOffset(customYOffset + (heightOnFloor() - heightBefore));
       setAvatarForgeState(nextState);
       setPersistentIkReconciling(false);
-      setJointHandleStatus("새 체형에 맞춰 관절, 의상, 소품 기준을 다시 계산했어요.");
+      setJointHandleStatus(jointStatusText("bodyRebuilt"));
       setError("");
       return;
     }
@@ -407,8 +400,8 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     setPersistentIkReconciling(false);
     setError(
       outcome === "reload-required"
-        ? "체형 리그를 안전하게 복구하지 못했어요. 캐릭터를 다시 불러와 주세요."
-        : "새 체형을 적용하지 못해 직전 체형을 유지했어요.",
+        ? poserNotice("bodyRigBroken")
+        : poserNotice("bodyKept"),
     );
   }
 
@@ -431,27 +424,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     }
   }, []);
   const activeCamera = findCameraPreset(activeCameraId);
-  // 포즈 검색 + 상황 버킷(최근/서기/액션/앉기/감정/손짓) — 상용 포즈 팔레트 탐색 속도용.
-  const allPoseListItems: StudioVrmPoseListItem[] = [
-    ...POSE_PRESETS.map((pose) => ({ id: pose.id, label: pose.label, tone: pose.tone })),
-    ...NATURAL_IDLE_POSES.map((pose) => ({ id: pose.id, label: pose.label, tone: pose.tone })),
-    ...EXTRA_POSE_PRESETS.map((pose) => ({ id: pose.id, label: pose.label, tone: pose.tone })),
-    ...savedPoses.map((pose: CustomPose) => ({ id: pose.id, label: pose.label, tone: "사용자 저장" })),
-  ];
-  const bucketedPoseIds = new Set(
-    filterStudioVrmPosesByBucket(allPoseListItems, poseBucket, recentPoseState.ids).map((item) => item.id)
-  );
-  const poseQ = poseQuery.trim().toLowerCase();
-  const poseMatches = (p: { id: string; label: string; tone?: string }) => {
-    if (poseBucket !== "all" && !bucketedPoseIds.has(p.id)) return false;
-    if (!poseQ) return true;
-    return filterStudioVrmPosesByQuery([p], poseQuery).length > 0;
-  };
-  const poseResultCount =
-    POSE_PRESETS.filter(poseMatches).length +
-    NATURAL_IDLE_POSES.filter(poseMatches).length +
-    EXTRA_POSE_PRESETS.filter(poseMatches).length +
-    savedPoses.filter(poseMatches).length;
   // 비활성 탭 섹션은 hidden 속성으로 숨겨 마운트는 유지(웹캠 video 등 ref 보존).
   // hidden 속성은 space-y 유틸의 :not([hidden]) 선택자에서 제외돼 간격도 자연 정리된다.
   const hideOnTab = (tab: PanelTab) => activePanelTab !== tab;
@@ -522,6 +494,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
         if (!full) throw new Error("Invalid VRM pose metadata");
         const poseData: PendingPoseData = {
           poseId: full.poseId,
+          bonesFaceBack: full.bonesFaceBack,
           bones: full.bones,
           yOffset: full.yOffset,
           poseTranslations: full.poseTranslations,
@@ -765,11 +738,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     handleAvatarForgeChange,
     onCaptureUpdate,
     activeCamera,
-    allPoseListItems,
-    bucketedPoseIds,
-    poseQ,
-    poseMatches,
-    poseResultCount,
     hideOnTab,
     hideOnCharacterSection,
     libraryEntryById,

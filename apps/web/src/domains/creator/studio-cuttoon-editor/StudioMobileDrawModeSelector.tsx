@@ -4,6 +4,7 @@ import { cn } from "@/shared/lib/utils";
 
 import type { DrawMode } from "../workspace/editor-tool-model";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const modes = ["pen", "pixel", "eraser", "shape"] as const;
 type MobileDrawMode = (typeof modes)[number];
@@ -13,8 +14,9 @@ export function StudioMobileDrawModeSelector({ drawMode, labels, onSelect }: {
   labels: Record<MobileDrawMode, string>;
   onSelect: (mode: MobileDrawMode) => void;
 }) {
+  const bt = useBilingual("studio.brushTuning");
   return (
-    <div className="mb-2.5 grid grid-cols-4 gap-1 rounded-xl border border-line bg-card/60 p-1" role="group" aria-label="그리기 모드">
+    <div className="mb-2.5 grid grid-cols-4 gap-1 rounded-xl border border-line bg-card/60 p-1" role="group" aria-label={bt("그리기 모드", "Drawing tool")}>
       {modes.map((mode) => {
         const active = drawMode === mode;
         const Icon = mode === "pixel" ? Grid3X3 : Shapes;

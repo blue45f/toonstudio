@@ -86,7 +86,6 @@ import {
 } from "./studio-vrm-pose-translations";
 import {
   BONE_CATEGORIES,
-  BONE_LABELS,
   type ExpressionAction,
 } from "./studio-vrm-poser-catalogs";
 import {
@@ -141,6 +140,8 @@ import {
 import {
   mergeWardrobeCostumeVisibility,
 } from "./studio-vrm-wardrobe";
+import { studioVrmJointName } from "./studio-vrm-joint-i18n";
+import { jointStatusText } from "./studio-vrm-joint-status-i18n";
 import { convertWebtoonPresetToVrmPoseBones, fitWebtoonPoseToStudioVrm, webtoonPresetClearanceM } from "./studio-vrm-webtoon-preset-adapter";
 import {
   listStudioVrmPhotoPoseLowConfidenceBones,
@@ -434,7 +435,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         : undefined,
     });
     if (plan.appliedBodyBones.length === 0 && plan.appliedFingerBones.length === 0) {
-      setJointHandleStatus("사진에서 적용할 수 있는 잠금 해제 관절을 찾지 못했어요.");
+      setJointHandleStatus(jointStatusText("photoNoJoints"));
       return false;
     }
 
@@ -515,15 +516,15 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const photoPoseLowConfidenceHighlightBones =
       listStudioVrmPhotoPoseLowConfidenceBones(payload.confidence);
     setJointHandleStatus(
-      `사진 포즈 관절 ${plan.appliedBodyBones.length}개${
+      [
         payload.detectedHandSides.length > 0
-          ? ` · 손가락 ${plan.appliedFingerBones.length}개`
-          : ""
-      }를 적용했어요.${
+          ? jointStatusText("photoAppliedWithFingers", {
+            count: plan.appliedBodyBones.length, fingers: plan.appliedFingerBones.length,
+          })
+          : jointStatusText("photoApplied", { count: plan.appliedBodyBones.length }),
         photoPoseLowConfidenceHighlightBones.length > 0
-          ? ` 저신뢰 관절 ${photoPoseLowConfidenceHighlightBones.length}개를 3D 뷰어에 표시해요.`
-          : ""
-      }`,
+          && jointStatusText("photoLowConfidence", { count: photoPoseLowConfidenceHighlightBones.length }),
+      ].filter(Boolean).join(" "),
     );
     setPhotoPoseLowConfidenceBones(photoPoseLowConfidenceHighlightBones);
     return true;
@@ -580,7 +581,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     setIkConstraints(mirroredConstraints);
     if (plan.skippedLocked.length > 0) {
       setJointHandleStatus(
-        `잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 좌우 반전을 적용했어요.`,
+        jointStatusText("mirroredKeepingLocked", { count: plan.skippedLocked.length }),
       );
     }
   }
@@ -656,7 +657,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     setCustomYOffset(after.yOffset);
     if (plan.skippedLocked.length > 0) {
       setJointHandleStatus(
-        `잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 상체를 곧게 펴 적용했어요.`,
+        jointStatusText("straightenedKeepingLocked", { count: plan.skippedLocked.length }),
       );
     }
   }
@@ -666,7 +667,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (!currentVrm) return;
     if (isCapturing || webcamActive || idleAnimation) {
       setJointHandleStatus(
-        "캡처, 웹캠, 자동 모션을 멈춘 뒤 현재 자세를 자연스럽게 다듬어 주세요.",
+        jointStatusText("naturalizeBusy"),
       );
       return;
     }
@@ -674,18 +675,18 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (directRotation) {
       restoreDirectJointRotationTransaction(
         directRotation,
-        "진행 중인 관절 회전을 취소하고 현재 자세 자연화를 시작했어요.",
+        jointStatusText("naturalizeAfterRotation"),
       );
     }
     if (jointIkTransactionRef.current) {
       cancelJointIkTransaction({
-        status: "진행 중인 IK 이동을 정리하고 현재 자세 자연화를 시작했어요.",
+        status: jointStatusText("naturalizeAfterIk"),
       });
     }
 
     const baked = bakeStudioVrmRuntimePose(currentVrm, STUDIO_VRM_DIRECT_EDIT_BONES);
     if (!baked) {
-      setJointHandleStatus("현재 보이는 자세의 관절 회전을 읽지 못했어요.");
+      setJointHandleStatus(jointStatusText("poseUnreadable"));
       return;
     }
     const naturalized = naturalizeStudioVrmPose({
@@ -693,11 +694,10 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       lockedBones: lockedPoseBones,
       modelFacesBack: vrmBonesFaceBack(currentVrm),
     });
+    const invalidSummary = naturalized.skippedInvalid.length > 0
+      && jointStatusText("unreadableSkipped", { count: naturalized.skippedInvalid.length });
     if (naturalized.changedBones.length === 0) {
-      const suffix = naturalized.skippedInvalid.length > 0
-        ? ` 읽을 수 없는 관절 ${naturalized.skippedInvalid.length}개는 건너뛰었어요.`
-        : "";
-      setJointHandleStatus(`현재 자세는 이미 자연스러운 관절 분포예요.${suffix}`);
+      setJointHandleStatus([jointStatusText("naturalizeUnneeded"), invalidSummary].filter(Boolean).join(" "));
       return;
     }
 
@@ -722,15 +722,11 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     commitStudioVrmPoseCommand(h, before, after);
     setCustomYOffset(after.yOffset);
 
-    const lockedSummary = plan.skippedLocked.length > 0
-      ? ` 잠긴 관절 ${plan.skippedLocked.length}개는 그대로 유지했어요.`
-      : "";
-    const invalidSummary = naturalized.skippedInvalid.length > 0
-      ? ` 읽을 수 없는 관절 ${naturalized.skippedInvalid.length}개는 건너뛰었어요.`
-      : "";
-    setJointHandleStatus(
-      `현재 보이는 자세에서 관절 ${naturalized.changedBones.length}개의 꺾임과 하중 분배를 자연스럽게 다듬었어요.${lockedSummary}${invalidSummary}`,
-    );
+    setJointHandleStatus([
+      jointStatusText("naturalized", { count: naturalized.changedBones.length }),
+      plan.skippedLocked.length > 0 && jointStatusText("lockedKept", { count: plan.skippedLocked.length }),
+      invalidSummary,
+    ].filter(Boolean).join(" "));
   }
 
   function handleGroundAndBalancePose() {
@@ -738,7 +734,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (!currentVrm) return;
     if (isCapturing || webcamActive || idleAnimation) {
       setJointHandleStatus(
-        "캡처, 웹캠, 자동 모션을 멈춘 뒤 발 접지와 무게중심을 맞춰 주세요.",
+        jointStatusText("balanceBusy"),
       );
       return;
     }
@@ -746,12 +742,12 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (directRotation) {
       restoreDirectJointRotationTransaction(
         directRotation,
-        "진행 중인 관절 회전을 취소하고 발 접지·균형 보정을 시작했어요.",
+        jointStatusText("balanceAfterRotation"),
       );
     }
     if (jointIkTransactionRef.current) {
       cancelJointIkTransaction({
-        status: "진행 중인 IK 이동을 정리하고 발 접지·균형 보정을 시작했어요.",
+        status: jointStatusText("balanceAfterIk"),
       });
     }
 
@@ -761,7 +757,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       : null;
     if (!balancePlan) {
       setJointHandleStatus(
-        "양발, 골반, 상체 본을 읽지 못해 자동 접지와 무게중심 보정을 적용하지 못했어요.",
+        jointStatusText("balanceUnreadable"),
       );
       return;
     }
@@ -773,7 +769,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       balancePlan.correctionWorld,
     );
     if (!balanceTranslation) {
-      setJointHandleStatus("현재 모델 좌표에서 무게중심 보정량을 안전하게 변환하지 못했어요.");
+      setJointHandleStatus(jointStatusText("balanceUnsafe"));
       return;
     }
 
@@ -820,11 +816,11 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (directRotation) {
       restoreDirectJointRotationTransaction(
         directRotation,
-        "진행 중인 관절 회전을 취소하고 잠금을 변경했어요.",
+        jointStatusText("lockAfterRotation"),
       );
     }
     if (jointIkTransactionRef.current) {
-      cancelJointIkTransaction({ status: "진행 중인 IK 이동을 취소하고 관절 잠금을 변경했어요." });
+      cancelJointIkTransaction({ status: jointStatusText("lockAfterIk") });
     }
     if (!lockedPoseBones.includes(boneName)) {
       const conflictsWithPin = ikConstraints.some((constraint: StudioVrmIkConstraint) => {
@@ -833,7 +829,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         return [chain.upper, chain.lower, chain.end].includes(boneName);
       });
       if (conflictsWithPin) {
-        setJointHandleStatus("이 관절은 유지 중인 손·발 고정점이 사용해요. 먼저 고정점 유지를 해제해 주세요.");
+        setJointHandleStatus(jointStatusText("usedByPin"));
         return;
       }
     }
@@ -888,7 +884,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       if (transaction?.bone === boneName) {
         restoreDirectJointRotationTransaction(
           transaction,
-          `${BONE_LABELS[boneName] ?? boneName} 회전을 취소하고 시작 자세로 되돌렸어요.`,
+          jointStatusText("rotationCanceled", { joint: studioVrmJointName(boneName) }),
         );
       }
       return;
@@ -899,7 +895,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       if (previous) {
         restoreDirectJointRotationTransaction(
           previous,
-          "이전 관절 회전을 취소하고 새 관절 편집을 시작했어요.",
+          jointStatusText("rotationSwitched"),
         );
       }
       if (!currentVrm) return;
@@ -913,12 +909,12 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         return;
       }
       if (lockedPoseBones.includes(boneName)) {
-        setJointHandleStatus(`${BONE_LABELS[boneName] ?? boneName} 관절이 잠겨 있어요.`);
+        setJointHandleStatus(jointStatusText("jointLocked", { joint: studioVrmJointName(boneName) }));
         return;
       }
       const node = currentVrm.humanoid?.getNormalizedBoneNode(boneName);
       if (!node) {
-        setJointHandleStatus("이 캐릭터에는 선택한 휴머노이드 관절이 없어요.");
+        setJointHandleStatus(jointStatusText("jointMissing"));
         return;
       }
       const conflictingPin = ikConstraints.find((constraint: StudioVrmIkConstraint) => {
@@ -928,13 +924,13 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       });
       if (conflictingPin) {
         setJointHandleStatus(
-          "이 관절은 유지 중인 손·발 고정점이 사용해요. 먼저 해당 고정점 유지를 해제해 주세요.",
+          jointStatusText("usedByPin"),
         );
         return;
       }
       const baked = bakeStudioVrmRuntimePose(currentVrm, STUDIO_VRM_DIRECT_EDIT_BONES);
       if (!baked) {
-        setJointHandleStatus("현재 보이는 자세를 직접 회전용 관절값으로 변환하지 못했어요.");
+        setJointHandleStatus(jointStatusText("rotationUnreadable"));
         return;
       }
       const baselineBones: PoseBoneMap = {
@@ -960,7 +956,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       if (category) setActiveCategory(category.id);
       setTurntable(false);
       setJointHandleStatus(
-        `${BONE_LABELS[boneName] ?? boneName} 직접 회전 · 놓으면 한 번의 편집으로 저장돼요.`,
+        jointStatusText("rotationStarted", { joint: studioVrmJointName(boneName) }),
       );
       return;
     }
@@ -968,7 +964,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const transaction = directRotationTransactionRef.current;
     if (!transaction || transaction.bone !== boneName || transaction.vrm !== currentVrm) return;
     if (!deltaDegrees.every(Number.isFinite)) {
-      restoreDirectJointRotationTransaction(transaction, "유효하지 않은 회전 입력을 취소했어요.");
+      restoreDirectJointRotationTransaction(transaction, jointStatusText("rotationInvalid"));
       return;
     }
 
@@ -1007,7 +1003,9 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       ));
       const limited = withheld.some((value) => Math.abs(value) > 1e-5);
       setJointHandleStatus(
-        `${BONE_LABELS[boneName] ?? boneName} 회전 중 · X ${renderedDelta[0]}° · Y ${renderedDelta[1]}° · Z ${renderedDelta[2]}°${limited ? " · 관절 안전 범위 적용" : ""}`,
+        jointStatusText(limited ? "rotatingLimited" : "rotating", {
+          joint: studioVrmJointName(boneName), x: renderedDelta[0]!, y: renderedDelta[1]!, z: renderedDelta[2]!,
+        }),
       );
       return;
     }
@@ -1070,9 +1068,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       bodyScale: after.bodyScale ?? bodyScale,
     });
     setJointHandleStatus(
-      needsPersistentIkReconcile
-        ? `${BONE_LABELS[boneName] ?? boneName} 회전 적용 · 유지 중인 손·발 고정점을 다시 맞추는 중이에요.`
-        : `${BONE_LABELS[boneName] ?? boneName} 회전 적용 완료 · 실행 취소로 한 번에 되돌릴 수 있어요.`,
+      jointStatusText(needsPersistentIkReconcile ? "rotatedRepinning" : "rotated", { joint: studioVrmJointName(boneName) }),
     );
   }
 
@@ -1092,7 +1088,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
 
     if (phase === "cancel") {
       if (!activeTransaction || activeTransaction.boneName === boneName) {
-        cancelActiveTransaction("손 IK 이동을 취소하고 시작 자세로 되돌렸어요.");
+        cancelActiveTransaction(jointStatusText("handCanceled"));
       }
       return;
     }
@@ -1102,7 +1098,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const validTarget = target.every((value) => Number.isFinite(value) && Math.abs(value) <= 100);
     if (!currentVrm || !viewportHandIkEnabled || !validBone || !validTarget) {
       if (phase === "end" || activeTransaction) {
-        cancelActiveTransaction("손 IK 목표를 안전하게 해석하지 못해 시작 자세로 되돌렸어요.");
+        cancelActiveTransaction(jointStatusText("handTargetInvalid"));
       }
       return;
     }
@@ -1116,7 +1112,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     ] as const satisfies readonly VRMHumanBoneName[];
     if (chain.some((chainBone) => lockedPoseBones.includes(chainBone))) {
       if (phase === "end" || activeTransaction) cancelActiveTransaction();
-      setJointHandleStatus("잠긴 어깨, 팔꿈치, 손목이 포함된 손은 IK로 움직일 수 없어요.");
+      setJointHandleStatus(jointStatusText("handLocked"));
       return;
     }
 
@@ -1128,14 +1124,14 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       }
       if (jointIkTransactionRef.current) {
         cancelJointIkTransaction({
-          status: "진행 중인 정밀 IK를 취소하고 손 직접 이동을 시작했어요.",
+          status: jointStatusText("handAfterIk"),
         });
       }
       const baseline = bakeStudioVrmRuntimePose(currentVrm, STUDIO_VRM_DIRECT_EDIT_BONES);
       const handNode = currentVrm.humanoid?.getNormalizedBoneNode(handBone);
       if (!baseline || !handNode) {
         setIsViewportHandIkDragging(false);
-        setJointHandleStatus("현재 손과 팔의 시작 자세를 읽지 못했어요.");
+        setJointHandleStatus(jointStatusText("handStartUnreadable"));
         return;
       }
       currentVrm.scene.updateMatrixWorld(true);
@@ -1147,7 +1143,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         handWorldQuaternion.w,
       ].every(Number.isFinite)) {
         setIsViewportHandIkDragging(false);
-        setJointHandleStatus("현재 손바닥 방향을 읽지 못했어요.");
+        setJointHandleStatus(jointStatusText("handPalmUnreadable"));
         return;
       }
       const before = captureFullState();
@@ -1196,13 +1192,13 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
 
     setIsViewportHandIkDragging(false);
     if (!transaction.applied || !applied) {
-      cancelActiveTransaction("손이 도달 가능한 자세를 찾지 못해 시작 자세로 되돌렸어요.");
+      cancelActiveTransaction(jointStatusText("handUnreachable"));
       return;
     }
 
     const baked = bakeStudioVrmRuntimePose(currentVrm, transaction.chain);
     if (!baked) {
-      cancelActiveTransaction("완성된 손 IK 자세를 읽지 못해 시작 자세로 되돌렸어요.");
+      cancelActiveTransaction(jointStatusText("handResultUnreadable"));
       return;
     }
 
@@ -1213,7 +1209,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     for (const chainBone of transaction.chain) {
       const rotation = solvedBones[chainBone]?.rotation;
       if (!rotation) {
-        cancelActiveTransaction("팔 관절 결과가 불완전해 시작 자세로 되돌렸어요.");
+        cancelActiveTransaction(jointStatusText("handArmIncomplete"));
         return;
       }
       nextBones[chainBone] = {
@@ -1258,7 +1254,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       bodyScale: transaction.bodyScale,
     });
     setJointHandleStatus(
-      "손 위치를 적용했어요. 시작 손바닥 방향과 팔꿈치 굽힘 기준을 유지해 손목 비틀림과 드래그 누적 오차를 줄였어요.",
+      jointStatusText("handMoved"),
     );
   }
 

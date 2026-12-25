@@ -65,28 +65,43 @@ export const OFFICE2D_SPATIAL_MENU_EMOTES: readonly Office2dSpatialQuickEmote[] 
   { id: "coffee", glyph: "☕", labelKo: "커피", labelEn: "Coffee" },
 ]);
 
-const MENU_ESTIMATED_WIDTH = 284;
-const MENU_ESTIMATED_HEIGHT = 276;
-const VIEWPORT_MARGIN = 12;
+export const OFFICE2D_SPATIAL_MENU_WIDTH = 296;
+export const OFFICE2D_SPATIAL_MENU_ESTIMATED_HEIGHT = 280;
+const SIDE_MARGIN = 16;
+const TOP_MARGIN = 64;
+const BOTTOM_MARGIN = 156;
+const CURSOR_GAP = 10;
 
 /**
- * 데스크톱(1440×900)과 좁은 모바일(390×844) 어디에서도 팝오버가 캔버스 밖으로 넘치지 않게 고정한다.
+ * 데스크톱(1440×900)과 모바일(375×812)에서 상단 위치 칩, 하단 도크, 우하단 줌 알약(- 100% +)과
+ * 겹치거나 캔버스 밖으로 잘리지 않도록 커서 좌/상단 플립과 안전 여백 클램프를 적용한다.
  */
 export function clampOffice2dSpatialMenuPosition(
   screenX: number,
   screenY: number,
   containerWidth: number,
   containerHeight: number,
-  menuWidth = MENU_ESTIMATED_WIDTH,
-  menuHeight = MENU_ESTIMATED_HEIGHT,
+  menuWidth = OFFICE2D_SPATIAL_MENU_WIDTH,
+  menuHeight = OFFICE2D_SPATIAL_MENU_ESTIMATED_HEIGHT,
 ): { readonly left: number; readonly top: number } {
-  const safeW = Math.max(menuWidth + VIEWPORT_MARGIN * 2, containerWidth);
-  const safeH = Math.max(menuHeight + VIEWPORT_MARGIN * 2, containerHeight);
-  const maxLeft = Math.max(VIEWPORT_MARGIN, safeW - menuWidth - VIEWPORT_MARGIN);
-  const maxTop = Math.max(VIEWPORT_MARGIN, safeH - menuHeight - VIEWPORT_MARGIN);
+  const effectiveWidth = Math.min(menuWidth, Math.max(220, containerWidth - SIDE_MARGIN * 2));
+  const maxLeft = Math.max(SIDE_MARGIN, containerWidth - effectiveWidth - SIDE_MARGIN);
+  const fitsStandardHud = containerHeight >= menuHeight + TOP_MARGIN + BOTTOM_MARGIN;
+  const effectiveTopMargin = fitsStandardHud ? TOP_MARGIN : SIDE_MARGIN;
+  const effectiveBottomMargin = fitsStandardHud
+    ? BOTTOM_MARGIN
+    : Math.max(SIDE_MARGIN, Math.min(BOTTOM_MARGIN, containerHeight - menuHeight - effectiveTopMargin));
+  const maxTop = Math.max(effectiveTopMargin, containerHeight - menuHeight - effectiveBottomMargin);
+
+  const nearRightHud = screenX + CURSOR_GAP + effectiveWidth > containerWidth - SIDE_MARGIN;
+  const nearBottomHud = screenY + CURSOR_GAP + menuHeight > containerHeight - effectiveBottomMargin;
+
+  const rawLeft = nearRightHud ? screenX - effectiveWidth - CURSOR_GAP : screenX + CURSOR_GAP;
+  const rawTop = nearBottomHud ? screenY - menuHeight - CURSOR_GAP : screenY + CURSOR_GAP;
+
   return {
-    left: Math.round(Math.max(VIEWPORT_MARGIN, Math.min(maxLeft, screenX + 8))),
-    top: Math.round(Math.max(VIEWPORT_MARGIN, Math.min(maxTop, screenY + 8))),
+    left: Math.round(Math.max(SIDE_MARGIN, Math.min(maxLeft, rawLeft))),
+    top: Math.round(Math.max(effectiveTopMargin, Math.min(maxTop, rawTop))),
   };
 }
 

@@ -73,6 +73,11 @@ export function StudioPerspectiveOverlay({
   const [eyeLevelPreviewY, setEyeLevelPreviewY] = useState<number | null>(null);
   const cancelledDragIdRef = useRef<string | null>(null);
   const cancelledEyeLevelRef = useRef(false);
+  // 끄는 중에 편집이 잠기면 끌기가 끝났다는 이벤트가 오지 않는다. 미리보기를 버려 저장된 자리에 다시 그린다.
+  if (disabled && (dragPreview !== null || eyeLevelPreviewY !== null)) {
+    setDragPreview(null);
+    setEyeLevelPreviewY(null);
+  }
   const previewPoints = dragPreview === null
     ? points
     : points.map((point) => point.id === dragPreview.id
@@ -106,7 +111,9 @@ export function StudioPerspectiveOverlay({
       ))}
       {showEyeLevel && (
         <Line
-          points={[-canvasWidth, resolvedEyeLevelY, canvasWidth * 2, resolvedEyeLevelY]}
+          // 선의 자리가 곧 눈높이다. 높이를 `points`에 적으면 끈 거리만 읽히고, 다시 그릴 때 그만큼 더 밀린다.
+          y={resolvedEyeLevelY}
+          points={[-canvasWidth, 0, canvasWidth * 2, 0]}
           stroke={EYE_LEVEL_COLOR}
           strokeWidth={1.5 / safeScale}
           dash={[8 / safeScale, 6 / safeScale]}
@@ -115,7 +122,6 @@ export function StudioPerspectiveOverlay({
           draggable={!disabled && onCommitEyeLevelY !== undefined}
           listening={!disabled && onCommitEyeLevelY !== undefined}
           name="eye-level-handle"
-          dragBoundFunc={(pos) => ({ x: 0, y: pos.y })}
           onPointerDown={(e: Konva.KonvaEventObject<PointerEvent>) => {
             e.cancelBubble = true;
           }}
@@ -130,7 +136,7 @@ export function StudioPerspectiveOverlay({
           onDragMove={(e: Konva.KonvaEventObject<DragEvent>) => {
             if (disabled) return;
             const y = e.target.y();
-            // Keep the infinite line anchored at document x origin while dragging.
+            // 옆으로는 밀리지 않게 한다. `dragBoundFunc`는 화면 px로 받아서, 화면을 돌리면 문서의 가로를 막지 못한다.
             e.target.x(0);
             setEyeLevelPreviewY(y);
             onPreviewEyeLevelY?.(y);
@@ -142,8 +148,6 @@ export function StudioPerspectiveOverlay({
           }}
           onDragEnd={(e: Konva.KonvaEventObject<DragEvent>) => {
             const y = e.target.y();
-            e.target.x(0);
-            e.target.y(resolvedEyeLevelY);
             const nativeEventType = e.evt?.type;
             const cancelled = disabled
               || cancelledEyeLevelRef.current
@@ -173,9 +177,6 @@ export function StudioPerspectiveOverlay({
             draggable={!disabled}
             listening={!disabled}
             name="vp-handle"
-            dragBoundFunc={lockHorizon
-              ? (pos) => ({ x: pos.x, y: resolvedEyeLevelY })
-              : undefined}
             onPointerDown={(e: Konva.KonvaEventObject<PointerEvent>) => {
               // A handle lives inside the draw Stage. Consume pointerdown so it cannot also begin ink.
               e.cancelBubble = true;

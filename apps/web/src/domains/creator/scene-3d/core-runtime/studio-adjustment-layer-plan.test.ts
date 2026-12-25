@@ -1,3 +1,4 @@
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -340,6 +341,21 @@ describe("studio adjustment-layer compositor plan", () => {
       ]),
       "DUPLICATE_PAINT_ORDER",
     );
+  });
+
+  it("accepts every layer blend mode, with plain drawing only under its own name", () => {
+    const withMode = (blendMode: string) => () => createStudioAdjustmentLayerDocument({
+      version: 1,
+      groups: [],
+      layers: [content("ink", 0, "vector"), { ...adjustment("lens", 10), blendMode }],
+    });
+    for (const blendMode of ["normal", ...STUDIO_BLEND_MODE_IDS.filter((mode) => mode !== "source-over")]) {
+      expect(buildStudioAdjustmentLayerCompositorPlan(withMode(blendMode)()).passes[0]).toMatchObject({ status: "active", blendMode });
+    }
+    // The pixel blender has no formula for these; letting one through would paint black.
+    for (const blendMode of ["source-over", "marker", "destination-out", "no-such-mode"]) {
+      expect(expectLayerError(withMode(blendMode), "INVALID_DOCUMENT").path).toBe("$.layers[1].blendMode");
+    }
   });
 
   it("strictly rejects unknown engines, duplicate entry IDs, non-finite params, and stack overflow", () => {

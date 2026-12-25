@@ -5,10 +5,14 @@ import { runStudioAutoColorWorkflowWorker } from "./fill/studio-auto-color-workf
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./fill/advanced-fill-settings";
+import { fillText } from "./fill/advanced-fill-text";
 import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./selection/crop";
 import { uid } from "./workspace/studio-id";
 import { studioWorkspaceDocumentIdentity } from "./project/workspace-route";
+import { imageToolReason } from "./inspector/image-tool-reasons";
 import { executeStudioInspectorArmedChange, executeStudioInspectorArmedToggle } from "./inspector/inspector-tool-transition";
+import { studioBrushInHand } from "./inspector/studio-brush-in-hand";
+import { useI18n } from "@/shared/lib/i18n";
 import { LIQUIFY_RADIUS_RANGE, LIQUIFY_STRENGTH_RANGE } from "./filter/liquify-contract";
 import { updateStudioLiquifyStrokeDynamics, useStudioLiquifyStrokeDynamics } from "./liquify/studio-liquify-stroke-dynamics-store";
 import { studioLiquifyAdjustHandler, useStudioLiquifyAdjustPercent } from "./liquify/studio-liquify-adjust-store";
@@ -41,13 +45,12 @@ import { StudioRasterToolRecoveryPanel, StudioInspectorFilterLauncher, StudioIns
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const StudioAdvancedRasterTransformSection = lazyRetry(() =>
-  import("./transform/StudioAdvancedRasterTransformSection").then((m) => ({ default: m.StudioAdvancedRasterTransformSection })),
- "StudioAdvancedRasterTransformSection");
+  import("./transform/StudioAdvancedRasterTransformSection").then((m) => ({ default: m.StudioAdvancedRasterTransformSection })), "StudioAdvancedRasterTransformSection");
 const StudioColorizeMaskHostSection = lazyRetry(() =>
-  import("./fill/studio-colorize-mask-host").then((m) => ({ default: m.StudioColorizeMaskHostSection })),
- "StudioColorizeMaskHostSection");
+  import("./fill/studio-colorize-mask-host").then((m) => ({ default: m.StudioColorizeMaskHostSection })), "StudioColorizeMaskHostSection");
 
 export function StudioInspectorSelectedImageTools({
   model,
@@ -56,6 +59,8 @@ export function StudioInspectorSelectedImageTools({
   model: StudioInspectorAsideModel;
   tabA11y: StudioInspectorTabA11y;
 }) {
+  const bt = useBilingual("studio.imageTools");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const {
     activatePixelSelectionToolFromInspector, activeImageInspectorTab, activeInspectorPixelSelectionTool,
     addFilterMask, addLayerMask, advancedFillActive, advancedFillBusy, advancedFillPreview,
@@ -105,6 +110,7 @@ export function StudioInspectorSelectedImageTools({
     toggleSmudgeTool, toggleWetMixTool, undoPixelSelectionState, updateAdvancedFillSettings,
     wandTolerance, wetMixActive, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
   } = model;
+  const korean = useI18n((state) => state.lang).startsWith("ko");
   const autoColorLayerPair = useStudioAutoColorLayerPairHost(model);
   const personalImageRoute = useStudioPersonalImageRoute();
   const liquifyStrokeDynamics = useStudioLiquifyStrokeDynamics();
@@ -131,8 +137,7 @@ export function StudioInspectorSelectedImageTools({
                           role="status"
                           className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs leading-relaxed text-fg-2"
                         >
-                          {selectedWorkAssetDestructiveEditReason} 원본을 바꾸지 않는 새 채색 레이어 생성은
-                          계속 사용할 수 있어요.
+                          {say("{reason} 원본을 바꾸지 않는 새 채색 레이어 생성은 계속 사용할 수 있어요.", "{reason} You can still add a new color layer that leaves the original alone.", { reason: imageToolReason(selectedWorkAssetDestructiveEditReason, korean) ?? "" })}
                         </p>
                       ) : null}
                       {shouldMountImageInspectorTab("quick") ? (
@@ -145,7 +150,7 @@ export function StudioInspectorSelectedImageTools({
                                 src={selected.src}
                                 onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
                                 onOpenLayerLift={openStudioLayerLift}
-                                layerLiftDisabledReason={studioLayerLiftDisabledReason}
+                                layerLiftDisabledReason={imageToolReason(studioLayerLiftDisabledReason, korean)}
                               />
                               <StudioAiColorizePanel
                                 configured={personalImageRoute}
@@ -181,7 +186,7 @@ export function StudioInspectorSelectedImageTools({
                           ) : null}
                           {selected.stockImageCredit && (
                             <p className="rounded-md border border-line bg-card/50 px-2 py-1 text-xs leading-relaxed text-fg-3">
-                              출처:{" "}
+                              {bt("출처:", "Photo by")}{" "}
                               <a
                                 href={selected.stockImageCredit.photographerProfileUrl}
                                 target="_blank"
@@ -242,8 +247,8 @@ export function StudioInspectorSelectedImageTools({
                             patchEl(selected.id, { fillReference: !selected.fillReference } as Partial<El>);
                             setAdvancedFillStatus(
                               selected.fillReference
-                                ? "채우기 참조를 해제했어요."
-                                : "이 래스터를 채우기 참조 선화로 지정했어요.",
+                                ? fillText("채우기 참조를 해제했어요.", "No longer a fill reference.")
+                                : fillText("이 래스터를 채우기 참조 선화로 지정했어요.", "This image is now the reference line art for fills."),
                             );
                           }
                         }}
@@ -298,7 +303,7 @@ export function StudioInspectorSelectedImageTools({
                                   width: selected.width, height: selected.height,
                                   rotation: selected.rotation ?? 0,
                                   opacity: 1,
-                                  name: name || "채색",
+                                  name: name || bt("채색", "Color"),
                                   groupId: selected.groupId,
                                 };
                                 const index = elements.findIndex((el) => el.id === selected.id);
@@ -330,11 +335,8 @@ export function StudioInspectorSelectedImageTools({
                           />
                           </>
                           ) : (
-                            <p
-                              role="status"
-                              className="rounded-lg border border-line bg-card/50 px-3 py-2 text-xs text-fg-3"
-                            >
-                              검증된 이미지 데이터를 준비하는 중이에요.
+                            <p role="status" className="rounded-lg border border-line bg-card/50 px-3 py-2 text-xs text-fg-3">
+                              {bt("검증된 이미지 데이터를 준비하는 중이에요.", "Getting the image ready.")}
                             </p>
                           )}
                           {!selectedWorkAssetDestructiveEditReason ? (
@@ -372,7 +374,7 @@ export function StudioInspectorSelectedImageTools({
                           availability={rasterAvailability("pixel-marquee")}
                           activeTool={activeInspectorPixelSelectionTool}
                           busy={pixelBusy}
-                          heading="정원 마퀴"
+                          heading={bt("정원 마퀴", "Circle selection")}
                           toolIds={["circle"]}
                           onPickTool={activatePixelSelectionToolFromInspector}
                           onRecover={handleRasterRecovery}
@@ -485,7 +487,7 @@ export function StudioInspectorSelectedImageTools({
                             clearPolyLassoDraft();
                             commitPixelSelectionState(
                               next,
-                              intent === "smooth" || intent === "border"
+                              intent === "smooth" || intent === "border" || intent === "shrink"
                                 ? "transform"
                                 : intent === "restore-saved"
                                   ? "other"
@@ -494,9 +496,8 @@ export function StudioInspectorSelectedImageTools({
                           }}
                         />
                         <StudioMagicWandPanel
-                          active={pixelTool === "wand"}
-                          tolerance={wandTolerance}
-                          busy={pixelBusy}
+                          active={pixelTool === "wand"} tolerance={wandTolerance} busy={pixelBusy}
+                          hasReference={advancedFillReferenceLayerCount > 0 || elements.some(({ type }) => type === "draw")}
                           onToggleActive={() => {
                             activatePixelSelectionToolFromInspector("wand");
                           }}
@@ -525,6 +526,7 @@ export function StudioInspectorSelectedImageTools({
                           active={smudgeActive}
                           radius={smudgeRadius}
                           strength={smudgeStrength}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleSmudgeTool}
                           onRadiusChange={setSmudgeRadius}
                           onStrengthChange={setSmudgeStrength}
@@ -538,6 +540,7 @@ export function StudioInspectorSelectedImageTools({
                           radiusPx={dodgeBurnRadius}
                           hardness={dodgeBurnHardness}
                           exposure={dodgeBurnExposure}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleDodgeBurnTool}
                           onModeChange={setDodgeBurnMode}
                           onRangeChange={setDodgeBurnRange}
@@ -555,6 +558,7 @@ export function StudioInspectorSelectedImageTools({
                           pickup={wetMixPickup}
                           hardness={wetMixHardness}
                           paintColor={color}
+                          drawingBrush={studioBrushInHand(model)}
                           onToggleActive={toggleWetMixTool}
                           onRadiusChange={setWetMixRadius}
                           onStrengthChange={setWetMixStrength}

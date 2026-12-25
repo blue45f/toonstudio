@@ -4,7 +4,7 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import { hasContiguousLayerGroups, type LayerGroup } from "../layer/layers";
 import type { El } from "../studio-element-model";
 import { clipIds, clipLayer } from "./clip-convert-test-kit";
-import { clipEnclosingFolders, clipFolderGroup, createClipGroups, splitClipGroupRuns } from "./clip-folder-groups";
+import { clipEnclosingFolders, clipFolderGroup, createClipGroups, isClipFillReference, splitClipGroupRuns } from "./clip-folder-groups";
 
 const element = (id: string, groupId?: string): El => ({ id, type: "draw", points: [0, 0], stroke: "#000000", strokeWidth: 1, groupId });
 const group = (id: string): LayerGroup => ({ id, name: `폴더 ${id}`, collapsed: true, hidden: true, locked: false });
@@ -16,6 +16,14 @@ describe("clipFolderGroup", () => {
     clipLayer({ index: 2, kind: "folder", name: "선", parentIndex: 1 }),
     clipLayer({ index: 3, kind: "raster", name: "펜", parentIndex: 2 }),
   ];
+
+  it("참조로 둔 폴더 안의 레이어도 참조다", () => {
+    const marked = (index: number) => layers.map((layer) => (layer.index === index ? { ...layer, fillReference: true } : layer));
+    const references = (index: number) => marked(index).filter((layer, _at, all) => isClipFillReference(all, layer)).map((layer) => layer.index);
+    expect(references(3)).toEqual([3]);
+    expect(references(1)).toEqual([1, 2, 3]);
+    expect(layers.some((layer) => isClipFillReference(layers, layer))).toBe(false);
+  });
 
   it("레이어가 든 폴더를 안쪽부터 찾는다", () => {
     expect(clipEnclosingFolders(layers, layers[3]!).map(({ index }) => index)).toEqual([2, 1, 0]);

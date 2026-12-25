@@ -21,8 +21,10 @@
  * 알 수 없는 patternId/무효 색/배율을 안전한 기본값으로 되돌린다(로드 게이트).
  */
 
+import { expectStudioLateArt } from "../render/studio-late-art";
 import { normalizeHexColor } from "./gradient-engine";
 import { isHexColor } from "./hex-color-check";
+import { patternEnglishText } from "./pattern-names";
 
 // ---------------------------------------------------------------------------
 // 타입·상수
@@ -180,6 +182,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
     id: "dots",
     label: "도트",
     tip: "반 칸씩 어긋나게 찍은 물방울 도트. 배경과 옷감에 두루 쓰는 기본 패턴이에요.",
+    keywords: ["halftone", "하프톤", "망점"],
     tile: 16,
     inner: (fg) => `<circle cx="4" cy="4" r="2.2" fill="${fg}"/><circle cx="12" cy="12" r="2.2" fill="${fg}"/>`,
   },
@@ -386,6 +389,7 @@ export function searchStudioPatterns(query: string): StudioPatternDef[] {
       definition.id,
       definition.label,
       definition.tip,
+      patternEnglishText(definition.id),
       ...(definition.keywords ?? []),
     ].join(" ").toLowerCase();
     return terms.every((term) => searchable.includes(term));
@@ -569,12 +573,13 @@ export function loadPatternTileImage<TImage extends PatternImageLike>(
   src: string,
   createImage: PatternImageFactory<TImage>
 ): Promise<TImage> {
+  const arrived = expectStudioLateArt();
   return new Promise<TImage>((resolve, reject) => {
     const image = createImage();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error("패턴 타일 이미지를 로드하지 못했어요."));
     image.src = src;
-  });
+  }).finally(arrived);
 }
 
 /** 스펙을 바로 타일 이미지로 로드하는 편의 함수 — loadPatternTileImage(patternDataUrl(spec)). */

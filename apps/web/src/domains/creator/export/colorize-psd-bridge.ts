@@ -52,7 +52,7 @@ export function buildColorizePsdBridgePlan(input: {
     return {
       kind, labelKo: LABELS[kind], state: "missing",
       noteKo: kind === "shading"
-        ? "자동채색 묶음에는 명암 층이 없어요. 기기 채색 층 분리에서만 나와요."
+        ? "자동채색 묶음에는 명암 층이 없어요. 명암은 자동 명암으로 그림자 레이어를 따로 만들어 주세요."
         : "연결된 결과 층이 없어요.",
     };
   });

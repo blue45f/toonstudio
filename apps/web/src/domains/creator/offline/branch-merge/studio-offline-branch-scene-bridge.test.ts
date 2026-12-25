@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { captureLayerComp } from "../../layer/studio-layer-comps";
+import { STUDIO_CRDT_PAGE_PROPERTY_KEYS } from "../../live/studio-crdt-page-payload";
 
 import {
   currentStudioOfflineBranchFingerprint,
@@ -69,6 +70,29 @@ describe("studio offline branch scene bridge", () => {
     expect(planStudioOfflineSceneTransition([captured], [structuredClone(captured)])).toEqual({
       mutations: [],
       unsupported: [],
+    });
+  });
+  describe("오프라인 변경으로 저장할 수 없는 페이지 설정", () => {
+    const refusal = (previous: PageState, next: PageState) => planStudioOfflineSceneTransition([previous], [next]).unsupported;
+
+    it.each([...STUDIO_CRDT_PAGE_PROPERTY_KEYS])("처음 넣거나, 바꾸거나, 지운 %s을(를) 조용히 받지 않는다", (key) => {
+      const empty = page(), filled = { ...empty, [key]: ["넣은 값"] } as PageState, changed = { ...empty, [key]: ["바꾼 값"] } as PageState;
+      for (const [previous, next] of [[empty, filled], [filled, changed], [filled, empty]] as const) {
+        expect(refusal(previous, next)).toEqual([expect.stringContaining("연결")]);
+      }
+    });
+
+    it("여러 페이지의 설정을 한꺼번에 바꾸면 까닭을 한 번만 알린다", () => {
+      const pages = [page(), { ...page(), id: "page-2" }];
+      const { mutations, unsupported } = planStudioOfflineSceneTransition(pages, pages.map((one, index) => ({ ...one, name: `${index + 1}쪽` })));
+      expect([mutations, unsupported]).toEqual([[], [expect.stringMatching(/페이지 설정.*바꿀 수 없어요/u)]]);
+    });
+
+    it("설정이 그대로면 요소 편집을 막지 않고, 함께 편집하지 않는 칸은 묻지 않는다", () => {
+      const filled = { ...page(), note: "메모", grade: { brightness: 1.2, contrast: 1, saturation: 1, hue: 0, sepia: 0, grayscale: 0, vignette: 0 } } satisfies PageState;
+      const caption: El = { id: "caption", type: "text", text: "대사", x: 0, y: 0, width: 80, fontSize: 20, fill: "#111111", rotation: 0 };
+      expect(refusal(filled, { ...structuredClone(filled), elements: [caption], animTimeline: { fps: 12, tracks: [] } as never })).toEqual([]);
+      expect(refusal({ ...filled, layerComps: undefined }, { ...filled, layerComps: [] })).toEqual([]);
     });
   });
   it("projects and reverses an update using its previous CAS payload", () => {

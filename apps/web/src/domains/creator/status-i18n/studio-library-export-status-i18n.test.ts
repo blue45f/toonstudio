@@ -47,6 +47,8 @@ const CONSUMERS = [
   "StudioCommentsPanel.tsx",
   "StudioReferencePanel.tsx",
   "brush/StudioBrushLibraryPanel.tsx",
+  // 가져온 Photoshop 브러시에서 그대로 옮기지 못한 설정의 이름을 붙인다.
+  "studio-abr-import-client.ts",
   "export/StudioExportMenuPanel.tsx",
   // 2026-10-29(e04aeaed): 내보내기 기본 옵션을 메뉴 패널에서 분리했다(JPG 투명도 안내 키 1개가 함께 옮겨 감).
   "export/StudioExportBasicOptions.tsx",
@@ -61,6 +63,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "StudioCommentsPanel.tsx": 2075,
   "StudioReferencePanel.tsx": 2352,
   "brush/StudioBrushLibraryPanel.tsx": 1328,
+  "studio-abr-import-client.ts": 177,
   "export/StudioExportMenuPanel.tsx": 1941,
   "export/StudioExportBasicOptions.tsx": 116,
   "export/studio-interchange-display-message.ts": 26,

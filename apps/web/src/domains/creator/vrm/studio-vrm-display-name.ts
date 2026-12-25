@@ -214,3 +214,14 @@ export function resolveVrmLibraryEntryDisplayName(
     ? resolveBundledVrmDisplayName(entry.id, entry.name, locale)
     : entry.name;
 }
+
+/** 지금 불러온 모델을 창에 보일 이름. 사용자가 올린 모델이나 라이브러리에 없는 이름은 그대로 둔다. */
+export function resolveInstalledVrmDisplayName(
+  entries: readonly VrmDisplayNameInput[],
+  installedModelId: string | null,
+  modelName: string,
+  locale: string,
+): string {
+  const entry = entries.find(({ id, name }) => id === installedModelId && name === modelName);
+  return entry ? resolveVrmLibraryEntryDisplayName(entry, locale) : modelName;
+}

@@ -110,16 +110,16 @@ function cloneSafeRequest(
     points: request.points.map(copyRetouchDabPoint),
   };
   if (request.kind === "dodge-burn") {
-    const { radiusPx, hardness, exposure, mode, range, sponge } = request.settings;
+    const { radiusPx, hardness, exposure, mode, range, sponge, tip } = request.settings;
     return {
       ...raster,
       kind: request.kind,
-      settings: { radiusPx, hardness, exposure, mode, range, sponge },
+      settings: { radiusPx, hardness, exposure, mode, range, sponge, ...(tip === undefined ? {} : { tip }) },
     };
   }
   const {
     radiusPx, hardness, strength, wetness, pickup, paintColor,
-    loadDepletion, initialLoad, mixModel,
+    loadDepletion, initialLoad, mixModel, tip,
   } = request.settings;
   // Optional unit-interval paint controls (Procreate Wet Mix): forward exactly the keys the protocol validates, only when set.
   const paintControls: Partial<Pick<WetMixSettings, (typeof STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS)[number][0]>> = {};
@@ -136,6 +136,7 @@ function cloneSafeRequest(
       ...(loadDepletion === undefined ? {} : { loadDepletion }),
       ...(initialLoad === undefined ? {} : { initialLoad }),
       ...(mixModel === undefined ? {} : { mixModel }),
+      ...(tip === undefined ? {} : { tip }),
       ...paintControls,
     },
   };

@@ -120,8 +120,10 @@ function encodeBinaryPlist(root: PlistValue): Uint8Array {
       out.push((highNibble << 4) | len);
     } else if (len < 256) {
       out.push((highNibble << 4) | 0x0f, 0x10, len);
-    } else {
+    } else if (len <= 0xffff) {
       out.push((highNibble << 4) | 0x0f, 0x11, (len >> 8) & 0xff, len & 0xff);
+    } else {
+      out.push((highNibble << 4) | 0x0f, 0x12, len >>> 24, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff);
     }
   };
 
@@ -464,9 +466,11 @@ describe("Procreate .brushset importer", () => {
       { path: "INK-1/Brush.archive", data: archive, compress: true },
     ]);
 
-    const startedAt = performance.now();
+    // 다른 프로그램이 기계를 쓰는 시간은 세지 않도록 이 프로세스가 쓴 CPU 시간을 잰다.
+    const before = process.cpuUsage();
     const parsed = importProcreateBrushset(zip);
-    const elapsedMs = performance.now() - startedAt;
+    const { user, system } = process.cpuUsage(before);
+    const elapsedMs = (user + system) / 1000;
 
     expect(parsed.brushes).toHaveLength(1);
     expect(parsed.brushes[0]?.name).toBe("Slash Normalized Liner");

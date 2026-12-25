@@ -52,37 +52,10 @@ import { parseSceneProps, type SerializedSceneProps } from "./studio-vrm-scene-p
 import { studioVrmThumbFromReference, studioVrmThumbToReference } from "./studio-vrm-thumb-rest";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
-import type { StudioVrmHandOnBody } from "./studio-vrm-hand-on-body";
-import type { StudioVrmHandsTogether } from "./studio-vrm-hands-together";
+import type { PoseBone, PoseBoneMap, PosePreset, Vec3 } from "./studio-vrm-pose-preset";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
-export type Vec3 = readonly [number, number, number];
-export type SideAwareDirection = {
-  sideX: number;
-  y: number;
-  z?: number;
-};
-export type DirectionTarget = Vec3 | SideAwareDirection;
-export type PoseBone = {
-  direction?: DirectionTarget;
-  rotation?: Vec3;
-};
-export type PoseBoneMap = Partial<Record<VRMHumanBoneName, PoseBone>>;
-
-export type PosePreset = {
-  id: string;
-  label: string;
-  tone: string;
-  /** 뛰거나 나는 자세에서 몸의 가장 낮은 곳과 바닥 사이(m). 나머지 자세는 고를 때 캐릭터의 몸을 재서 바닥에 놓는다. */
-  clearanceM?: number;
-  /** 엉덩이 · 무릎 · 등을 바닥에 대는 자세. 고를 때 두 발과 손 · 머리를 캐릭터의 몸이 놓인 높이에 맞춘다. */
-  bodyOnFloor?: boolean;
-  /** 두 손이 서로 만나는 자세. 고를 때 캐릭터의 어깨너비와 손 크기에 맞춰 모은다. */
-  handsTogether?: StudioVrmHandsTogether;
-  /** 손을 얼굴 · 가슴 · 팔에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
-  handsOnBody?: readonly StudioVrmHandOnBody[];
-  bones: PoseBoneMap;
-};
+export type { DirectionTarget, PoseBone, PoseBoneMap, PosePreset, SideAwareDirection, Vec3 } from "./studio-vrm-pose-preset";
 
 export const d = THREE.MathUtils.degToRad;
 
@@ -417,6 +390,7 @@ export const POSE_PRESETS: PosePreset[] = [
       rightLowerArm: aim(-0.87, 0.13, 0.47),
       rightHand: rotate([d(-15), d(4), d(60)]),
     }),
+    handsRest: [{ hand: "leftHand", on: "arm" }, { hand: "rightHand", on: "arm" }],
   },
   {
     id: "shock",
@@ -659,6 +633,7 @@ export const POSE_PRESETS: PosePreset[] = [
       rightLowerArm: aim(-0.93, 0.22, 0.28),
       rightHand: rotate([d(9), d(14), d(38)]),
     }),
+    handsRest: [{ hand: "rightHand", on: "arm" }, { hand: "leftHand", on: "arm" }],
   },
   {
     id: "run2",
@@ -2142,6 +2117,8 @@ export type FullVrmState = {
   /** 셰이퍼에서 저장한 변형의 편집 원본. 기존 포저 상태에는 없다. */
   characterDocumentV3?: string;
   poseId?: string;
+  /** `bones`를 적은 캐릭터의 관절이 -Z를 앞으로 여겼는지. 없으면 지금 캐릭터의 값이다. */
+  bonesFaceBack?: boolean;
   bones: PoseBoneMap;
   yOffset: number;
   /** Canonical v3 root/hips/spine translation state; absent v2 payloads migrate to zero. */
@@ -2195,6 +2172,7 @@ const FULL_VRM_STATE_KEYS = new Set([
   "version", "characterDocumentV3",
   "modelId",
   "poseId",
+  "bonesFaceBack",
   "bones",
   "yOffset",
   "poseTranslations",
@@ -2405,6 +2383,7 @@ function hasStrictFullVrmRuntimeFields(value: Record<string, unknown>): boolean 
   if (!isStrictFullVrmPoseBones(value.bones)) return false;
   if (value.modelId !== undefined && normalizeFullVrmModelId(value.modelId) !== value.modelId) return false;
   if (value.poseId !== undefined && !isSafeFullVrmOpaqueId(value.poseId)) return false;
+  if (value.bonesFaceBack !== undefined && typeof value.bonesFaceBack !== "boolean") return false;
   if (value.expressionId !== undefined && !isSafeFullVrmOpaqueId(value.expressionId)) return false;
   if (value.expressionWeights !== undefined
     && !isStrictFullVrmNumberRecord(value.expressionWeights, 64, 0, 1)) return false;
@@ -2473,6 +2452,7 @@ export function serializeFullVrmState(
     modelId: normalizeFullVrmModelId(state.modelId),
     ...(state.characterDocumentV3 !== undefined ? { characterDocumentV3: state.characterDocumentV3 } : {}),
     poseId: state.poseId,
+    ...(state.bonesFaceBack !== undefined ? { bonesFaceBack: state.bonesFaceBack } : {}),
     bones: state.bones || {},
     yOffset: normalizeFullVrmYOffset(state.yOffset),
     poseTranslations,
@@ -2718,6 +2698,7 @@ export function buildFullVrmStateFromSharedDataUrl(dataUrl: string): FullVrmStat
       version: sourceVersion,
       modelId: poseData.modelId,
       poseId: poseData.poseId,
+      bonesFaceBack: poseData.bonesFaceBack,
       bones: poseData.bones || {},
       yOffset: typeof poseData.yOffset === "number" ? poseData.yOffset : 0,
       bodyRotation: sourceVersion === 2 && poseData.bodyRotation === undefined

@@ -161,7 +161,7 @@ function Harness({ initialPage, editedId, documentKey = "draft", inserted = ["gu
         bg3dOpen={bgOpen && !delayOpen} setBg3dOpen={setBgOpen} bg3dInitialScene={initialScene}
         bg3dInitialDataUrl={undefined} setBg3dInitialDataUrl={vi.fn()} setBg3dInitialScene={setInitialScene}
         setBg3dInitialElementId={setBgId} bg3dOperation={bgId ? "update" : "insert"}
-        bg3dTargetBundleId={resolveStudioShared3dStageBundleIdForElement(page.elements, bgId)}
+        bg3dTargetBundleId={resolveStudioShared3dStageBundleIdForElement(page.elements, bgId)} bg3dSelectedCut={undefined}
         bg3dSeedTemplateId={null} bg3dSeedPrimitiveKind={null} bg3dBatchRecoveryScope={null}
         validateRecoveryAccess={vi.fn()} onSeedObjectInsertConsumed={vi.fn()} composeWorkAssetPreviewPage={p => p}
         title="원고" isMobile={false} pageReviewOpen={false} pagesHi={0} pagesHistory={[]}

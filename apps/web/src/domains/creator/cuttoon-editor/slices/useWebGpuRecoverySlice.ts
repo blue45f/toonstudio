@@ -28,6 +28,7 @@ import { createStudioLiveStrokeGpuAudit } from "../../render/studio-live-stroke-
 import type { StudioLiveStrokeGpuFailureReason } from "../../live/studio-live-stroke-render-backend";
 import type { StudioRasterServerAuthoritySnapshot } from "../../render/studio-raster-server-authority";
 import type { StudioGpuLiveStrokePlan } from "../../render/studio-webgpu-live-stroke-plan";
+import type { StudioMarqueeArea } from "../../selection/studio-marquee-selection";
 import type { DrawEl } from "../../studio-element-model";
 import type { StudioWebGpuCanvasHandle } from "../../workspace/StudioWebGpuCanvas";
 import { scheduleIdle } from "@/domains/auth/public/schedule-idle";
@@ -262,7 +263,7 @@ export function useWebGpuRecoverySlice({
   const draftRafRef = useRef<number | null>(null);
   const pendingDraftRef = useRef<DrawEl | null>(null);
   const marqueeRafRef = useRef<number | null>(null);
-  const pendingMarqueeRectRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const pendingMarqueeRectRef = useRef<StudioMarqueeArea | null>(null);
   // 드래그 중 표시할 정렬 가이드(스테이지 좌표; 캔버스/패널 중심·가장자리에 스냅).
   const [guides, setGuides] = useState<{ x: number[]; y: number[] }>({ x: [], y: [] });
   // 스냅 가이드 갱신 — 값이 같으면 같은 참조를 유지해 드래그 매 프레임마다 StudioPage 전체가

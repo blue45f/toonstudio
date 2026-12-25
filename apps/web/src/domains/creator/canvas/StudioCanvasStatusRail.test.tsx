@@ -633,6 +633,21 @@ describe("StudioCanvasStatusRail", () => {
     expect(gated.onMergeBubbles).not.toHaveBeenCalled();
   });
 
+  it("컷을 둘 이상 고르면 «컷 합치기»를 보이고, 편집이 잠기면 이유와 함께 막는다", () => {
+    const { rerender } = render(<StudioCanvasStatusRail {...createProps({ selectionCount: 2 })} />);
+    expect(screen.queryByRole("button", { name: "컷 합치기" })).toBeNull();
+
+    const onMergeCuts = vi.fn();
+    rerender(<StudioCanvasStatusRail {...createProps({ selectionCount: 2, onMergeCuts })} />);
+    fireEvent.click(screen.getByRole("button", { name: "컷 합치기" }));
+    expect(onMergeCuts).toHaveBeenCalledOnce();
+
+    rerender(<StudioCanvasStatusRail {...createProps({ selectionCount: 2, onMergeCuts, layoutSelectionDisabledReason: "검토 잠금 상태예요." })} />);
+    const locked = screen.getByRole<HTMLButtonElement>("button", { name: "컷 합치기" });
+    expect(locked.disabled).toBe(true);
+    expect(locked.title).toBe("검토 잠금 상태예요.");
+  });
+
   it("registers one exact rich preview per layout action without native titles", () => {
     const { container } = render(
       <StudioCanvasStatusRail {...createProps({ selectionCount: 3 })} />

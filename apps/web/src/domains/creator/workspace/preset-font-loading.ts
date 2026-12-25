@@ -28,6 +28,8 @@
 
 import { useEffect } from "react";
 
+import { findStudioGoogleFont, STUDIO_GOOGLE_FONTS } from "./google-fonts";
+
 /** 프리셋 한 종. `family` 는 구글폰트 css2 의 패밀리명, `weights` 는 그 URL 이 요청하던 무게. */
 export interface StudioPresetFontSpec {
   readonly family: string;
@@ -37,7 +39,7 @@ export interface StudioPresetFontSpec {
 /**
  * 스튜디오 프리셋 8종. 목록과 무게는 예전 `STUDIO_FONTS_CSS2_URL` 한 줄과 **정확히 같아야** 한다
  * — 이 표가 그 URL 을 대체하기 때문이다. `BRAND_KIT_FONTS` 의 9개 중 Pretendard 는 구글폰트가
- * 아니라 jsDelivr 이고 index.html 이 이미 받으므로 여기 없다.
+ * 아니라 앱이 함께 싣는 글꼴이라 여기 없다. 원고가 쓰는 이름은 `registerPretendardFamily`가 등록한다.
  */
 export const STUDIO_PRESET_FONT_SPECS: readonly StudioPresetFontSpec[] = [
   { family: "Black Han Sans" },
@@ -74,20 +76,20 @@ export interface StudioFontBearingElementLike {
 }
 
 /**
- * 문서(또는 한 페이지)의 요소들이 실제로 쓰는 **프리셋** 글꼴을 모은다.
- * 프리셋이 아닌 값(Pretendard·사용자 업로드 글꼴·19종 확장 카탈로그)은 각자 다른 경로가 담당하므로
- * 여기서는 조용히 무시한다.
+ * 문서(또는 한 페이지)의 요소들이 실제로 쓰는 웹 글꼴을 모은다. 프리셋 8종과 브랜드 키트에서 고르는 확장 목록이 모두 웹 글꼴이다.
+ * Pretendard와 업로드한 글꼴은 각자 다른 경로가 담당하므로 여기서는 조용히 무시한다.
  */
 export function collectStudioPresetFontsInUse(
   elements: Iterable<StudioFontBearingElementLike>,
 ): StudioPresetFontSpec[] {
   const found = new Map<string, StudioPresetFontSpec>();
   for (const element of elements) {
-    const spec = findStudioPresetFont(firstCssFontFamilyName(element.font));
+    const family = firstCssFontFamilyName(element.font);
+    const spec = findStudioPresetFont(family) ?? findStudioGoogleFont(family);
     if (spec) found.set(spec.family, spec);
   }
   // 표 순서를 따라 돌려준다 — 같은 집합이면 같은 URL 이 나와야 링크 id 가드가 먹는다.
-  return STUDIO_PRESET_FONT_SPECS.filter((spec) => found.has(spec.family));
+  return [...STUDIO_PRESET_FONT_SPECS, ...STUDIO_GOOGLE_FONTS].filter((spec) => found.get(spec.family) === spec);
 }
 
 /** 구글폰트 css2 URL. 패밀리 순서는 호출부가 정렬해 넘긴다(표 순서 유지 = 안정적인 URL). */
@@ -108,18 +110,31 @@ export function buildStudioPresetFontsCss2Url(
 export const STUDIO_DOCUMENT_FONTS_LINK_ID = "studio-document-google-fonts";
 export const STUDIO_PRESET_FONTS_LINK_ID = "studio-preset-google-fonts";
 
+let documentSheetSettled: Promise<void> = Promise.resolve();
+/** 문서용 스타일시트가 도착했거나 받지 못한 것이 확실해질 때까지 기다린다. */
+export const studioDocumentFontStylesheetSettled = () => documentSheetSettled;
+
+function setHref(link: HTMLLinkElement, href: string): void {
+  if (link.id === STUDIO_DOCUMENT_FONTS_LINK_ID) {
+    documentSheetSettled = new Promise((resolve) => {
+      for (const outcome of ["load", "error"]) link.addEventListener(outcome, () => resolve(), { once: true });
+    });
+  }
+  link.href = href;
+}
+
 function injectStylesheet(id: string, href: string): boolean {
   if (typeof document === "undefined") return false;
   const existing = document.getElementById(id) as HTMLLinkElement | null;
   if (existing) {
     // 문서용 링크는 페이지를 옮기면 필요한 패밀리 집합이 늘 수 있다 — href 가 바뀌면 갱신한다.
-    if (existing.href !== href) existing.href = href;
+    if (existing.href !== href) setHref(existing, href);
     return false;
   }
   const link = document.createElement("link");
   link.id = id;
   link.rel = "stylesheet";
-  link.href = href;
+  setHref(link, href);
   document.head.appendChild(link);
   return true;
 }

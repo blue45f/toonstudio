@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -237,5 +237,43 @@ describe("원고 공유창에서 실제 팀 작업 공간으로 진입", () => {
     expect(screen.queryByTestId("studio-share-invite-dialog")).toBeNull();
     expect(restoreFocus).not.toHaveBeenCalled();
     expectNoMembershipWrites();
+  });
+
+  it("부모가 다시 그려져도 초점이 그대로 있고 Esc는 지금 넘겨받은 함수를 부른다", async () => {
+    const firstClose = vi.fn();
+    const nextClose = vi.fn();
+    const firstReturnFocus = vi.fn(() => null);
+    const nextReturnFocus = vi.fn(() => null);
+    const view = (onClose: () => void, returnFocus: () => HTMLElement | null) => (
+      <MemoryRouter>
+        <StudioShareAndInviteDialog
+          documentTitle="현재 작업 원고"
+          openCommentCount={3}
+          returnFocus={() => returnFocus()}
+          onClose={() => onClose()}
+          onOpenTeamPanel={vi.fn()}
+          onOpenComments={vi.fn()}
+          onOpenExport={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(view(firstClose, firstReturnFocus));
+    const opened = screen.getByRole("button", { name: "공유·초대 창 닫기" });
+    await waitFor(() => expect(document.activeElement).toBe(opened));
+
+    const control = screen.getByTestId("studio-share-open-team-panel");
+    control.focus();
+    expect(document.activeElement).toBe(control);
+    rerender(view(nextClose, nextReturnFocus));
+    await act(async () => {
+      await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    });
+    expect(document.activeElement).toBe(control);
+
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(nextClose).toHaveBeenCalledTimes(1);
+    expect(firstClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(nextReturnFocus).toHaveBeenCalledTimes(1));
+    expect(firstReturnFocus).not.toHaveBeenCalled();
   });
 });

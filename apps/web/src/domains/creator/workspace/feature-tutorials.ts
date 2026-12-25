@@ -546,7 +546,7 @@ export const STUDIO_FEATURE_TUTORIALS: StudioFeatureTutorial[] = [
     id: "template",
     category: "composition",
     title: "컷 넣기와 나누기",
-    summary: "컷을 하나씩 넣고 나누거나, 컷 템플릿으로 페이지를 한 번에 나눠요.",
+    summary: "컷을 하나씩 넣고 나누거나 합치고, 컷 템플릿으로 페이지를 한 번에 나눠요.",
     badge: "컷",
     tryAction: "template",
     tryLabel: "컷 창 열기",
@@ -556,8 +556,8 @@ export const STUDIO_FEATURE_TUTORIALS: StudioFeatureTutorial[] = [
         body: "도구 줄의 컷에서 컷 추가를 누르면 맨 아래 컷 다음에 페이지 너비로 놓여요. 간단히 화면에서는 컷·말풍선 안에, 휴대전화에서는 더보기(⋯)의 모든 원고 도구 › 그리기 도구에 있어요.",
       },
       {
-        title: "나누기와 컷 템플릿",
-        body: "캔버스에서 컷을 고르면 같은 창에서 세로나 가로로 나눌 수 있어요. 컷 템플릿은 페이지를 한 번에 나누는데, 그린 것이 있으면 지우기 전에 먼저 물어봐요.",
+        title: "나누기, 합치기, 컷 템플릿",
+        body: "캔버스에서 컷을 고르면 같은 창에서 세로나 가로로 나눌 수 있어요. 이웃한 컷 둘을 함께 고르면 사이 간격까지 메워 한 컷으로 합칠 수 있어요. 컷 템플릿은 페이지를 한 번에 나누는데, 그린 것이 있으면 지우기 전에 먼저 물어봐요.",
       },
       {
         title: "컷 안에 그리기",

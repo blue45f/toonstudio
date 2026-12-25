@@ -7,7 +7,7 @@
  *
  * 이 모듈이 세 가지를 준다.
  *  1. **preview** — 무엇이 몇 개 사라지고 무엇이 들어오는지, 되돌릴 수 있는지를
- *     구조화된 요청에서 한국어 텍스트로 조립한다(순수 함수, 테스트 가능).
+ *     구조화된 요청에서 고른 언어의 텍스트로 조립한다(순수 함수, 테스트 가능).
  *  2. **transaction** — `runStudioDestructiveAction` 이 승인·실행·결과를 한 흐름으로
  *     묶는다. 실행이 거절(false)되거나 던지면 **반드시** 원장에 남는다 — 조용한
  *     무동작 금지.
@@ -22,7 +22,11 @@
  * 보장하지 못하므로 fallback 으로도 사용하지 않는다.
  */
 
-import { pickJosa } from "@/shared/lib/hangul";
+import { destructiveConfirmText } from "./destructive-confirm-i18n";
+
+import { causeText } from "./cause-text";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { getLang } from "@/shared/lib/i18n";
 
 /**
  * 되돌림 등급.
@@ -76,33 +80,35 @@ export interface StudioDestructiveActionRequest {
    */
   readonly confirmLabel?: string;
   readonly cancelLabel?: string;
+  /**
+   * 두 단추가 모두 일을 하는 물음에서 "아무것도 안 함" 단추의 문구. 적으면 셋째 단추가 생기고, Esc와 바깥
+   * 누르기도 이쪽이 된다. 적지 않으면 창을 닫으려던 사용자가 취소 단추의 일을 시키게 된다.
+   */
+  readonly dismissLabel?: string;
 }
-
-export const STUDIO_DESTRUCTIVE_UNDO_HINT =
-  "실행 취소(Ctrl/⌘+Z)로 되돌릴 수 있어요.";
-export const STUDIO_DESTRUCTIVE_IRREVERSIBLE_HINT =
-  "되돌릴 수 없어요. 실행 취소로도 복구되지 않아요.";
-export const STUDIO_DESTRUCTIVE_DOCUMENT_UNTOUCHED_HINT =
-  "그림 문서는 바뀌지 않아요.";
 
 export function studioDestructiveReversibilityHint(
   reversibility: StudioDestructiveReversibility,
 ): string {
   switch (reversibility) {
     case "undoable":
-      return STUDIO_DESTRUCTIVE_UNDO_HINT;
+      return destructiveConfirmText("undoable");
     case "irreversible":
-      return STUDIO_DESTRUCTIVE_IRREVERSIBLE_HINT;
+      return destructiveConfirmText("irreversible");
     case "document-untouched":
-      return STUDIO_DESTRUCTIVE_DOCUMENT_UNTOUCHED_HINT;
+      return destructiveConfirmText("documentUntouched");
   }
 }
 
+/** 사라지는 것의 이름. 셀 수 있으면 개수를 붙인다. */
+export function studioDestructiveLossText({ label, count }: StudioDestructiveLoss): string {
+  return typeof count === "number" && Number.isFinite(count)
+    ? destructiveConfirmText("counted", { label, count })
+    : label;
+}
+
 function formatLoss(loss: StudioDestructiveLoss): string {
-  const counted =
-    typeof loss.count === "number" && Number.isFinite(loss.count)
-      ? `${loss.label} ${loss.count}개`
-      : loss.label;
+  const counted = studioDestructiveLossText(loss);
   return loss.note ? `· ${counted} (${loss.note})` : `· ${counted}`;
 }
 
@@ -119,13 +125,13 @@ export function formatStudioDestructivePreview(
   if (request.losses.length > 0 || !request.intro) {
     const lossLines =
       request.losses.length === 0
-        ? ["· 확인된 손실 없음"]
+        ? [`· ${destructiveConfirmText("noLoss")}`]
         : request.losses.map(formatLoss);
-    blocks.push(["사라지는 것", ...lossLines].join("\n"));
+    blocks.push([destructiveConfirmText("losses"), ...lossLines].join("\n"));
   }
   if (request.gains && request.gains.length > 0) {
     blocks.push(
-      ["대신 들어오는 것", ...request.gains.map((gain) => `· ${gain}`)].join("\n"),
+      [destructiveConfirmText("gains"), ...request.gains.map((gain) => `· ${gain}`)].join("\n"),
     );
   }
   const closing = [studioDestructiveReversibilityHint(request.reversibility)];
@@ -140,27 +146,24 @@ export function summarizeStudioDestructiveLosses(
 ): string {
   const losses = request.losses.filter((loss) => loss.count !== 0);
   if (losses.length === 0) return request.title;
-  return losses
-    .map((loss) =>
-      typeof loss.count === "number" && Number.isFinite(loss.count)
-        ? `${loss.label} ${loss.count}개`
-        : loss.label,
-    )
-    .join(" · ");
+  return losses.map(studioDestructiveLossText).join(" · ");
 }
 
 /* ------------------------------------------------------------------ */
 /* Presenter seam                                                      */
 /* ------------------------------------------------------------------ */
 
+/** `"dismissed"` 는 고르지 않고 창을 닫은 것이다. 승인만 묻는 곳에서는 거절과 같다. */
+export type StudioDestructiveAnswer = boolean | "dismissed";
+
 /**
  * 승인 표면. 온캔버스 다이얼로그는 사용자의 응답을 동기적으로 돌려줄 수 없으므로
- * `Promise<boolean>` 을 허용한다. 동기 presenter(테스트)도 그대로 쓴다.
+ * `Promise` 를 허용한다. 동기 presenter(테스트)도 그대로 쓴다.
  */
 export type StudioDestructiveConfirmPresenter = (
   request: StudioDestructiveActionRequest,
   preview: string,
-) => boolean | Promise<boolean>;
+) => StudioDestructiveAnswer | Promise<StudioDestructiveAnswer>;
 
 let presenter: StudioDestructiveConfirmPresenter | null = null;
 
@@ -174,30 +177,29 @@ export function setStudioDestructiveConfirmPresenter(
   presenter = next;
 }
 
-function defaultPresenter(): boolean {
+function defaultPresenter(): StudioDestructiveAnswer {
   // 승인 표면이 없으면 파괴를 진행하지 않는다(fail-closed). 브라우저 confirm 으로
   // 강등하면 구조화 preview·포커스 복귀·테스트 가능한 결과 계약을 잃는다.
-  return false;
+  return "dismissed";
 }
 
 /**
- * 승인 여부를 묻는 단일 통로. presenter 가 던지면 **거절**로 처리한다 — 승인 표면이
+ * 묻는 단일 통로. presenter 가 던지면 **고르지 않은 것**으로 처리한다 — 승인 표면이
  * 깨졌을 때 파괴가 통과하는 쪽이 더 나쁜 실패다.
  */
-async function askForApproval(
+async function askArtist(
   request: StudioDestructiveActionRequest,
-): Promise<boolean> {
+): Promise<StudioDestructiveAnswer> {
   const preview = formatStudioDestructivePreview(request);
   try {
-    const answer = await (presenter ?? (() => defaultPresenter()))(
-      request,
-      preview,
-    );
-    return answer === true;
+    return await (presenter ?? (() => defaultPresenter()))(request, preview);
   } catch {
-    return false;
+    return "dismissed";
   }
 }
+
+const askForApproval = async (request: StudioDestructiveActionRequest): Promise<boolean> =>
+  (await askArtist(request)) === true;
 
 /* ------------------------------------------------------------------ */
 /* Undo ledger                                                         */
@@ -279,10 +281,10 @@ export interface StudioDestructiveActionInput {
 
 export type StudioDestructiveRunStatus = "declined" | StudioDestructiveOutcome;
 
-/** 따옴표나 괄호로 끝나면 그 안의 마지막 글자로 조사를 고른다. 한글이 아니면 읽는 소리를 알 수 없어 둘 다 적는다. */
+/** 한국어 화면에서만 조사를 붙인다. 따옴표나 괄호로 끝나면 그 안의 마지막 글자로 조사를 고른다. 한글이 아니면 읽는 소리를 알 수 없어 둘 다 적는다. */
 export function withObjectParticle(phrase: string): string {
-  const last = phrase.replace(/[^\p{L}\p{N}]+$/u, "").slice(-1);
-  return `${phrase}${/[가-힣]/u.test(last) ? pickJosa(last, "을/를") : "을(를)"}`;
+  if (!getLang().startsWith("ko")) return phrase;
+  return `${phrase}${resolveJosa("을(를)", phrase.replace(/[^\p{L}\p{N})%]+$/u, ""))}`;
 }
 
 /** 성공 고지 문구 — 되돌림 등급별로 사실만 말한다. */
@@ -290,16 +292,18 @@ function committedSummary(request: StudioDestructiveActionRequest): string {
   const summary = withObjectParticle(summarizeStudioDestructiveLosses(request));
   switch (request.reversibility) {
     case "undoable":
-      return request.losses.some((loss) => loss.count !== 0) ? `${summary} 정리했어요.` : `${summary} 마쳤어요.`;
+      return request.losses.some((loss) => loss.count !== 0)
+        ? destructiveConfirmText("cleared", { losses: summary })
+        : destructiveConfirmText("finished", { title: summary });
     case "irreversible":
-      return `${summary} 영구히 지웠어요.`;
+      return destructiveConfirmText("deleted", { losses: summary });
     case "document-untouched":
-      return `${withObjectParticle(request.title)} 실행했어요.`;
+      return destructiveConfirmText("ran", { title: withObjectParticle(request.title) });
   }
 }
 
 function refusedSummary(request: StudioDestructiveActionRequest): string {
-  return `${request.title} 작업을 적용하지 못했어요. 문서가 잠겼거나 저장 중일 수 있어요.`;
+  return destructiveConfirmText("refused", { title: request.title });
 }
 
 /**
@@ -325,9 +329,10 @@ export async function runStudioDestructiveAction(
     }
   } catch (cause: unknown) {
     outcome = "failed";
-    summary = `${request.title} 중에 오류가 났어요: ${
-      cause instanceof Error ? cause.message : String(cause)
-    }`;
+    summary = destructiveConfirmText("failedBecause", {
+      title: request.title,
+      reason: causeText(cause instanceof Error ? cause : new Error(String(cause)), destructiveConfirmText("unknownError")),
+    });
   }
   pushRecord({
     id: request.id,
@@ -357,6 +362,18 @@ export function confirmStudioDestructiveAction(
   return askForApproval(request);
 }
 
+/**
+ * 두 단추가 모두 일을 하는 물음. 고르지 않고 창을 닫았거나 물을 화면이 없으면 `null` 이고,
+ * 호출부는 아무 일도 하지 않는다.
+ */
+export async function chooseStudioAction(
+  request: StudioDestructiveActionRequest & { readonly dismissLabel: string },
+): Promise<"confirm" | "cancel" | null> {
+  const answer = await askArtist(request);
+  if (answer === true) return "confirm";
+  return answer === false ? "cancel" : null;
+}
+
 export function recordStudioDestructiveOutcome(input: {
   readonly request: StudioDestructiveActionRequest;
   readonly outcome: StudioDestructiveOutcome;
@@ -371,7 +388,7 @@ export function recordStudioDestructiveOutcome(input: {
       ? committedSummary(request)
       : outcome === "refused"
         ? refusedSummary(request)
-        : `${request.title} 중에 오류가 났어요.`);
+        : destructiveConfirmText("failed", { title: request.title }));
   pushRecord({
     id: request.id,
     title: request.title,

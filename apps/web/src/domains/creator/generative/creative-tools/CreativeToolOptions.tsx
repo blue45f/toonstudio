@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { CreativeSelect } from "../CreativeSelect";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -34,44 +35,44 @@ export function CreativeToolOptions({ operation, value, onChange, disabled }: Pr
     <legend className="px-1 text-sm font-semibold text-fg">{bt("결과 설정", "Output settings")}</legend>
     {images ? <label className="grid gap-1.5 text-xs font-semibold text-fg-2">
       {bt("이미지 수", "Image count")}
-      <select className={CREATIVE_FIELD} value={Math.min(count, value.count)} onChange={(e) => change({ count: Number(e.target.value) })}>
+      <CreativeSelect className={CREATIVE_FIELD} value={Math.min(count, value.count)} onChange={(e) => change({ count: Number(e.target.value) })}>
         {Array.from({ length: count }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-      </select>
+      </CreativeSelect>
     </label> : null}
     {["image-generate", "image-edit"].includes(operation) ? <label className="grid gap-1.5 text-xs font-semibold text-fg-2">
       {bt("이미지 비율", "Image format")}
-      <select className={CREATIVE_FIELD} value={value.size} onChange={(e) => {
+      <CreativeSelect className={CREATIVE_FIELD} value={value.size} onChange={(e) => {
         const size = e.target.value;
         if (size === "square_hd" || size === "portrait_16_9" || size === "landscape_16_9" || size === "auto_2K") change({ size });
       }}>
         <option value="square_hd">{bt("정사각형", "Square")}</option><option value="portrait_16_9">{bt("세로", "Portrait")}</option>
         <option value="landscape_16_9">{bt("가로", "Landscape")}</option><option value="auto_2K">{bt("자동 2K", "Auto 2K")}</option>
-      </select>
+      </CreativeSelect>
     </label> : null}
     {video || operation === "video-extend" ? <label className="grid gap-1.5 text-xs font-semibold text-fg-2">
       {operation === "video-extend" ? bt("추가 길이", "Extension length") : bt("영상 길이", "Duration")}
-      <select className={CREATIVE_FIELD} value={durations.includes(value.durationSec) ? value.durationSec : 6} onChange={(e) => change({ durationSec: Number(e.target.value) })}>
+      <CreativeSelect className={CREATIVE_FIELD} value={durations.includes(value.durationSec) ? value.durationSec : 6} onChange={(e) => change({ durationSec: Number(e.target.value) })}>
         {durations.map((n) => <option key={n} value={n}>{n}{bt("초", "s")}</option>)}
-      </select>
+      </CreativeSelect>
     </label> : null}
     {video ? <>
       <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("화면 비율", "Aspect ratio")}
-        <select className={CREATIVE_FIELD} value={operation === "video-frames" && value.aspect === "1:1" ? "16:9" : value.aspect} onChange={(e) => {
+        <CreativeSelect className={CREATIVE_FIELD} value={operation === "video-frames" && value.aspect === "1:1" ? "16:9" : value.aspect} onChange={(e) => {
           const aspect = e.target.value; if (aspect === "16:9" || aspect === "9:16" || aspect === "1:1") change({ aspect });
-        }}>{aspects.map((a) => <option key={a}>{a}</option>)}</select>
+        }}>{aspects.map((a) => <option key={a}>{a}</option>)}</CreativeSelect>
       </label>
       <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("해상도", "Resolution")}
-        <select className={CREATIVE_FIELD} value={operation === "video-frames" && value.resolution === "480p" ? "720p" : operation === "video-reference" && value.resolution === "1080p" ? "720p" : value.resolution} onChange={(e) => {
+        <CreativeSelect className={CREATIVE_FIELD} value={operation === "video-frames" && value.resolution === "480p" ? "720p" : operation === "video-reference" && value.resolution === "1080p" ? "720p" : value.resolution} onChange={(e) => {
           const resolution = e.target.value; if (resolution === "480p" || resolution === "720p" || resolution === "1080p") change({ resolution });
-        }}>{resolutions.map((r) => <option key={r}>{r}</option>)}</select>
+        }}>{resolutions.map((r) => <option key={r}>{r}</option>)}</CreativeSelect>
       </label>
       <label className="flex min-h-11 items-center gap-2 text-sm text-fg"><input type="checkbox" checked={value.generateAudio} onChange={(e) => change({ generateAudio: e.target.checked })} className="size-4 accent-accent" />{bt("소리도 생성", "Generate audio")}</label>
     </> : null}
     {operation === "image-upscale" ? <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("확대 배율", "Upscale factor")}
-      <select className={CREATIVE_FIELD} value={value.upscaleFactor} onChange={(e) => change({ upscaleFactor: Number(e.target.value) })}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}×</option>)}</select>
+      <CreativeSelect className={CREATIVE_FIELD} value={value.upscaleFactor} onChange={(e) => change({ upscaleFactor: Number(e.target.value) })}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}×</option>)}</CreativeSelect>
     </label> : null}
     {operation === "image-layers" ? <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("분리할 레이어 수", "Layer count")}
-      <select className={CREATIVE_FIELD} value={value.layers} onChange={(e) => change({ layers: Number(e.target.value) })}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}</select>
+      <CreativeSelect className={CREATIVE_FIELD} value={value.layers} onChange={(e) => change({ layers: Number(e.target.value) })}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}</CreativeSelect>
     </label> : null}
     {operation === "video-inpaint" ? <>
       <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("출력 프레임 수", "Output frame count")}<input className={CREATIVE_FIELD} type="number" min={9} max={481} step={1} value={value.numFrames} onChange={(e) => change({ numFrames: Number(e.target.value) })} /></label>

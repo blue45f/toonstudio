@@ -17,6 +17,11 @@ const DEFAULT_HISTORY_JOURNAL_MAX_RECORDS = 512;
 const DEFAULT_HISTORY_JOURNAL_COMPACT_AT = 448;
 const STUDIO_HISTORY_DIGEST_PREFIX = "shs1-";
 const studioHistoryContentDigestCache = new WeakMap<object, string>();
+/** 이보다 긴 글은 바이트로 옮겨 접고, 요소가 바뀌어도 글이 그대로면 저번 요약을 쓴다. */
+const LONG_TEXT_MIN_LENGTH = 4_096;
+const ASCII_FOLD_FACTOR = Math.imul(0x01000193, 0x01000193);
+const TEXT_ENCODER = new TextEncoder();
+const TEXT_BYTES = new Uint8Array(1 << 16);
 
 export interface StudioHistoryJournalPageLike {
   readonly id: string;
@@ -88,6 +93,76 @@ function hashStudioHistoryDigestParts(parts: readonly string[]): string {
     .padStart(8, "0")}${(second >>> 0).toString(16).padStart(8, "0")}`;
 }
 
+/** `TEXT_BYTES` 앞쪽의 ASCII 바이트를 접는다. 조각마다 부르는 작은 함수라야 엔진이 그림 첫 장부터 최적화한다. */
+function foldAsciiBytes(state: Int32Array, length: number): void {
+  let first = state[0];
+  let second = state[1];
+  for (let index = 0; index < length; index += 1) {
+    const code = TEXT_BYTES[index];
+    first = Math.imul(first ^ code, ASCII_FOLD_FACTOR);
+    second = Math.imul(second ^ code, 0x85ebca6b);
+    second ^= second >>> 13;
+  }
+  state[0] = first;
+  state[1] = second;
+}
+
+/**
+ * `hashStudioHistoryDigestParts(["string", text])` 와 같은 값. 그림 주소처럼 긴 글은 바이트로 옮겨 접는다.
+ * ASCII 글자는 윗바이트가 0 이라 곱셈 두 번을 한 번으로 묶어도 값이 같다. 그 밖의 글자가 섞이면 원래 방식으로 낸다.
+ */
+function hashLongStudioHistoryText(text: string): string {
+  const pieces = [`6:string${text.length}:`];
+  for (let start = 0; start < text.length; start += TEXT_BYTES.length) {
+    pieces.push(text.slice(start, start + TEXT_BYTES.length));
+  }
+  const state = Int32Array.of(0x811c9dc5, 0x9e3779b9);
+  for (const piece of pieces) {
+    const { read, written } = TEXT_ENCODER.encodeInto(piece, TEXT_BYTES);
+    if (read !== piece.length || written !== piece.length) return hashStudioHistoryDigestParts(["string", text]);
+    foldAsciiBytes(state, written);
+  }
+  const [first, second] = new Uint32Array(state.buffer);
+  return `${STUDIO_HISTORY_DIGEST_PREFIX}${first.toString(16).padStart(8, "0")}${second.toString(16).padStart(8, "0")}`;
+}
+
+interface StudioHistoryTextDigest {
+  text: string;
+  readonly digest: string;
+  owner: WeakRef<object>;
+}
+
+/**
+ * 그림 주소처럼 긴 글의 요약. 그림을 옮기면 요소는 새 객체가 되지만 주소는 같은 글이라 수 MB 를 다시 접지 않는다.
+ * 글을 든 요소가 사라지면 다음 요약 때 기록을 버린다. 이력에서 빠진 그림을 이 기록이 붙잡지 않는다.
+ */
+class StudioHistoryTextDigests {
+  /** 길이로 나눠 둔다. 긴 글을 그대로 키로 쓰면 글 전체를 훑거나 사본을 두는 엔진이 있다. */
+  readonly #byLength = new Map<number, StudioHistoryTextDigest[]>();
+
+  digestOf(text: string, owner: object): string {
+    const peers = this.#byLength.get(text.length) ?? [];
+    const known = peers.find((candidate) => candidate.text === text);
+    if (known) {
+      // 복원한 원고의 그림은 새로 읽은 글이다. 새 글을 붙잡아야 앞의 요소와 함께 옛 글이 풀려난다.
+      known.text = text;
+      known.owner = new WeakRef(owner);
+      return known.digest;
+    }
+    const digest = hashLongStudioHistoryText(text);
+    this.#byLength.set(text.length, [...peers, { text, digest, owner: new WeakRef(owner) }]);
+    return digest;
+  }
+
+  releaseUnowned(): void {
+    for (const [length, peers] of this.#byLength) {
+      const owned = peers.filter(({ owner }) => owner.deref() !== undefined);
+      if (owned.length === 0) this.#byLength.delete(length);
+      else this.#byLength.set(length, owned);
+    }
+  }
+}
+
 /**
  * Merkle-style content digest for editor snapshots.
  *
@@ -98,6 +173,7 @@ function hashStudioHistoryDigestParts(parts: readonly string[]): string {
  */
 function studioHistoryContentDigest(
   value: unknown,
+  texts: StudioHistoryTextDigests,
   ancestors: WeakSet<object> = new WeakSet<object>()
 ): string {
   if (value === null) return hashStudioHistoryDigestParts(["null"]);
@@ -130,6 +206,10 @@ function studioHistoryContentDigest(
   if (cached && !ancestors.has(value)) return cached;
   if (ancestors.has(value)) return hashStudioHistoryDigestParts(["cycle"]);
   ancestors.add(value);
+  const digestEntry = (entry: unknown): string =>
+    typeof entry === "string" && entry.length >= LONG_TEXT_MIN_LENGTH
+      ? texts.digestOf(entry, value)
+      : studioHistoryContentDigest(entry, texts, ancestors);
   try {
     const parts: string[] = [Array.isArray(value) ? "array" : "object"];
     if (Array.isArray(value)) {
@@ -138,7 +218,7 @@ function studioHistoryContentDigest(
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
         parts.push(
           descriptor && Object.hasOwn(descriptor, "value")
-            ? studioHistoryContentDigest(descriptor.value, ancestors)
+            ? digestEntry(descriptor.value)
             : hashStudioHistoryDigestParts(["array-hole"])
         );
       }
@@ -152,7 +232,7 @@ function studioHistoryContentDigest(
         parts.push(key);
         parts.push(
           Object.hasOwn(descriptor, "value")
-            ? studioHistoryContentDigest(descriptor.value, ancestors)
+            ? digestEntry(descriptor.value)
             : hashStudioHistoryDigestParts(["accessor"])
         );
       }
@@ -167,15 +247,17 @@ function studioHistoryContentDigest(
 
 export function summarizeStudioHistorySnapshot(
   pages: readonly StudioHistoryJournalPageLike[],
-  historyIndex: number
+  historyIndex: number,
+  texts = new StudioHistoryTextDigests()
 ): StudioHistoryJournalSnapshotSummary {
+  texts.releaseUnowned();
   const allSummaries = pages.map((page) => ({
     id: String(page.id).slice(0, 128),
     elementCount: boundedSafeInteger(page.elements.length),
     canvasH: Number.isFinite(page.canvasH) ? page.canvasH : 0,
     // Keep command records bounded while still distinguishing edits that preserve array length
     // (dragging, text edits, point changes, recolouring, and similar mutations).
-    contentDigest: studioHistoryContentDigest(page),
+    contentDigest: studioHistoryContentDigest(page, texts),
   }));
   const contentDigest = hashStudioHistoryDigestParts(
     allSummaries.flatMap((page) => [
@@ -224,6 +306,7 @@ export class StudioPagesHistoryCommandJournal {
   private activeCoalesceGroupId: string | null = null;
   private pendingCoalescedTransition: StudioHistoryJournalTransitionInput | null =
     null;
+  private readonly textDigests = new StudioHistoryTextDigests();
 
   constructor(options: StudioPagesHistoryCommandJournalOptions = {}) {
     const maxRecords = options.maxRecords ?? DEFAULT_HISTORY_JOURNAL_MAX_RECORDS;
@@ -304,7 +387,8 @@ export class StudioPagesHistoryCommandJournal {
   rebase(target: StudioHistoryJournalNavigationTarget): void {
     const snapshot = summarizeStudioHistorySnapshot(
       target.pages,
-      target.historyIndex
+      target.historyIndex,
+      this.textDigests
     );
     this.journalValue = this.createJournal();
     this.journalValue.compact({
@@ -323,11 +407,13 @@ export class StudioPagesHistoryCommandJournal {
   private appendTransition(input: StudioHistoryJournalTransitionInput): void {
     const previous = summarizeStudioHistorySnapshot(
       input.previousPages,
-      input.previousHistoryIndex
+      input.previousHistoryIndex,
+      this.textDigests
     );
     const next = summarizeStudioHistorySnapshot(
       input.nextPages,
-      input.nextHistoryIndex
+      input.nextHistoryIndex,
+      this.textDigests
     );
     this.compactIfNeeded(previous);
     const identity = this.nextIdentity("command");
@@ -486,7 +572,7 @@ export class StudioPagesHistoryCommandJournal {
    * different document generation.
    */
   matchesTarget(target: StudioHistoryJournalNavigationTarget): boolean {
-    const expected = summarizeStudioHistorySnapshot(target.pages, target.historyIndex);
+    const expected = summarizeStudioHistorySnapshot(target.pages, target.historyIndex, this.textDigests);
     const plan = this.replayPlan();
     let current: StudioHistoryJournalSnapshotSummary | null = null;
     const checkpoint = plan.checkpoint?.state;

@@ -6,6 +6,7 @@ import { hydrateStudioAiImageReferenceDocument } from "../../ai/studio-ai-image-
 import { normalizeStudioAiProvenanceDocument } from "../../ai/studio-ai-provenance";
 import { recoverInterruptedStudioAiOperations } from "../../ai/studio-ai-provenance-recorder";
 import { useStudioCheckpoints } from "../../checkpoint/studio-checkpoints-controller";
+import { rememberStudioOpenedDocument } from "../../compare/studio-opening-compare";
 import { studioActiveStrokeRecoveryFingerprint } from "../../workspace/active-stroke-lifecycle";
 import type { StudioAutosavePayload } from "../../studio-autosave";
 import { studioAutosaveDocumentBusy } from "../../storage/autosave-opfs-error";
@@ -113,7 +114,7 @@ export function useProjectRestoreSlice({
     studioProjectDocumentSessionRef, checkpointKey, loggedIn, currentStudioDocumentScopeRef,
     ownerDetailAbortRef, serverRevisionAbortRef, sharedDocumentRestoreAbortRef, markStudioDocumentChanged,
     lockStudioMutationsNow, setSharedDocumentScope, setDocumentReloadRequired, authorizedWorkAssetScopeId,
-    studioCrdtDocumentReady, studioProjectDocumentSessionScopeKey, pages, pagesHiRef, pagesHistoryRef,
+    studioCrdtDocumentReady, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, publishStudioCrdtSceneTransitionRef, studioProjectDocumentSessionScopeKey, pages, pagesHiRef, pagesHistoryRef,
     setPagesHi, setPagesHistory, resetStudioHistoryJournal, recordStudioHistoryJournalPages,
     resetStudioHistoryRetention, noteStudioHistoryRetention, pagesHistoryCommandJournalRef,
     recordStudioHistoryTransition, currentPageId, setCurrentPageId, hydrateStudioSidecarDocuments,
@@ -393,6 +394,7 @@ export function useProjectRestoreSlice({
     normalizeReleaseSchedule: (value: unknown) => StudioReleaseSchedule,
     normalizeWriterRoomDocument: (value: unknown) => StudioWriterRoomDocument,
     publicationAnalyticsDocument: StudioPublicationAnalyticsDocument,
+    admitServerRehydration?: () => boolean,
   ): boolean {
     if (!editorMountedRef.current) return false;
     if (documentSaveInFlightRef.current) {
@@ -404,7 +406,6 @@ export function useProjectRestoreSlice({
       return false;
     }
     if (!prepareStudioDocumentReplacement("프로젝트를 교체")) return false;
-    setSharedDocumentNotice(null);
     const restoredPages = projectData.pagesList as PageState[];
     const currentHistory = pagesHistoryRef.current;
     const currentHistoryIndex = Math.max(
@@ -420,6 +421,9 @@ export function useProjectRestoreSlice({
       setError(workAssetReason);
       return false;
     }
+    // 로컬 백업 교체는 편집 명령이지만, 이미 커밋된 서버 버전의 재수화는 새 공동 변경을 보내지 않는다.
+    if (admitServerRehydration ? !admitServerRehydration() : !publishStudioCrdtSceneTransitionRef.current(currentPages, restoredPages)) return false;
+    setSharedDocumentNotice(null);
     // 정본 JSON을 가져오면 교체가 끝난 뒤 해당 파일의 메타데이터를 다시 연결한다.
     cancelPendingMobileSheet();
     studioProjectDocumentSessionRef.current = null;
@@ -461,7 +465,10 @@ export function useProjectRestoreSlice({
     setPublishCompliance(publishPack.compliance);
     setPublishPackageSettings(publishPackageSettingsFromPack(projectData.publishPack));
     setPublishPackageCredits(publishPackageCreditsFromPack(projectData.publishPack));
-    setMaster(normalizeDocumentMaster(projectData.master) as DocumentMaster<El>);
+    const restoredMaster = normalizeDocumentMaster(projectData.master) as DocumentMaster<El>;
+    setMaster(restoredMaster);
+    // 통째로 바꾸는 것도 되돌리기 한 칸으로 남아서, 기록을 보고는 새로 연 것을 알 수 없다.
+    rememberStudioOpenedDocument({ pages: restoredPages, master: restoredMaster });
     hydrateStudioSidecarDocuments({
       characterBible: normalizeStudioCharacterBible(projectData.characterBible),
       writerRoom: normalizeWriterRoomDocument(projectData.writerRoom),
@@ -481,16 +488,18 @@ export function useProjectRestoreSlice({
     return true;
   }
 
-  async function applyStudioProjectSnapshot(projectData: StudioProjectFile): Promise<boolean> {
+  async function applyStudioProjectSnapshot(projectData: StudioProjectFile, source?: "server-rehydrate"): Promise<boolean> {
     const mutationTicket = captureStudioMutationTicket();
     const [
       { normalizeStudioReleaseSchedule },
       { normalizeStudioWriterRoomDocument },
       publicationAnalyticsDocument,
+      serverRehydration,
     ] = await Promise.all([
       loadStudioReleaseScheduleRuntime(),
       loadStudioWriterRoomRuntime(),
       normalizeStudioPublicationAnalyticsDeferred(projectData.publicationAnalytics),
+      source === "server-rehydrate" ? import("../../workspace/server-revision-rehydrate") : null,
     ]);
     if (!canApplyStudioMutation(mutationTicket)) return false;
     return applyStudioProjectSnapshotWithPreparedDocuments(
@@ -498,6 +507,7 @@ export function useProjectRestoreSlice({
       normalizeStudioReleaseSchedule,
       normalizeStudioWriterRoomDocument,
       publicationAnalyticsDocument,
+      serverRehydration ? () => serverRehydration.canRehydrateStudioServerRevision(projectData.pagesList as PageState[], studioCrdtDocumentRef.current, studioCrdtSceneRuntimeRef.current) : undefined,
     );
   }
 

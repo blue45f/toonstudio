@@ -25,7 +25,8 @@ export interface StudioSelectionBorderDrawControlsProps {
   readonly disabled: boolean;
   readonly onDraw: StudioSelectionBorderDrawHandler;
   readonly onRunningChange: (running: boolean) => void;
-  readonly onStatus: (text: string) => void;
+  /** `warn`은 하지 못한 일이라는 뜻이다. */
+  readonly onStatus: (text: string, warn?: boolean) => void;
 }
 
 const OUTCOME_KEYS: Readonly<Record<Exclude<StudioSelectionBorderDrawOutcome, "applied" | "cancelled">, Key>> = {
@@ -83,10 +84,10 @@ export function StudioSelectionBorderDrawControls({
           width: widthPx,
         }));
       } else if (outcome !== "cancelled" && abortRef.current === controller) {
-        onStatus(text(OUTCOME_KEYS[outcome]));
+        onStatus(text(OUTCOME_KEYS[outcome]), true);
       }
     } catch {
-      if (abortRef.current === controller) onStatus(text("studio.selectionBorderDraw.failed"));
+      if (abortRef.current === controller) onStatus(text("studio.selectionBorderDraw.failed"), true);
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;

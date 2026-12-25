@@ -1,4 +1,9 @@
 import {
+  STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID,
+  findStudioMarketplaceCc0Asset,
+  findStudioOriginalFreeAsset,
+} from "@/domains/creator/public/marketplace-asset-access";
+import {
   buildCanonicalBrushSnapshotFromMarketInput,
   buildCanonicalFilterDefinitionFromMarketInput,
   normalizeCanonicalTemplateId,
@@ -7,17 +12,20 @@ import {
   CREATOR_MARKETPLACE_BUILTIN_PREFIX_BY_KIND,
   CREATOR_MARKETPLACE_RUNTIME_BY_KIND,
   CreatorMarketplacePortablePayloadSchema,
-  CreatorMarketplaceResourceManifestSchema,
+  CreatorMarketplaceResourceEntrySchema,
   CreatorMarketplaceResourceIdentitySchema,
+  CreatorMarketplaceResourceKindSchema,
+  CreatorMarketplaceResourceManifestSchema,
   canonicalizeCreatorMarketplaceJson,
   creatorMarketplaceJsonByteSize,
   type CreatorMarketplaceJsonValue,
   type CreatorMarketplaceResourceEngine,
+  type CreatorMarketplaceResourceIdentity,
   type CreatorMarketplaceResourceKind,
   type CreatorMarketplaceResourceLicense,
   type CreatorMarketplaceResourceManifest,
-  type CreatorMarketplaceResourceIdentity,
 } from "@/shared/lib/creator-marketplace-resource-contract";
+import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 
 /**
  * 모델 문구 번역자. 컴포넌트/훅이 `useT()` 기반 번역자를 주입하면 사전 키로 해소하고,
@@ -70,116 +78,37 @@ function uniqueTags(value: unknown): string[] {
     .slice(0, 8);
 }
 
-function rotateRight(value: number, shift: number): number {
-  return (value >>> shift) | (value << (32 - shift));
-}
-
-/** Small synchronous SHA-256 used only while adapting a JSON authoring envelope in render-time parsing. */
+/** Synchronous SHA-256 used while adapting a JSON authoring envelope during render-time parsing. */
 export function sha256Hex(value: string): string {
-  const constants = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
-    0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
-    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
-    0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-    0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
-    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
-    0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
-    0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
-    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-  ];
-  const bytes = new TextEncoder().encode(value);
-  const bitLength = bytes.length * 8;
-  const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
-  const padded = new Uint8Array(paddedLength);
-  padded.set(bytes);
-  padded[bytes.length] = 0x80;
-  const view = new DataView(padded.buffer);
-  view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x1_0000_0000), false);
-  view.setUint32(paddedLength - 4, bitLength >>> 0, false);
-
-  const hash = new Uint32Array([
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
-  ]);
-  const schedule = new Uint32Array(64);
-
-  for (let offset = 0; offset < paddedLength; offset += 64) {
-    for (let index = 0; index < 16; index += 1) {
-      schedule[index] = view.getUint32(offset + index * 4, false);
-    }
-    for (let index = 16; index < 64; index += 1) {
-      const left = schedule[index - 15] ?? 0;
-      const right = schedule[index - 2] ?? 0;
-      const sigma0 = rotateRight(left, 7) ^ rotateRight(left, 18) ^ (left >>> 3);
-      const sigma1 = rotateRight(right, 17) ^ rotateRight(right, 19) ^ (right >>> 10);
-      schedule[index] = (
-        (schedule[index - 16] ?? 0)
-        + sigma0
-        + (schedule[index - 7] ?? 0)
-        + sigma1
-      ) >>> 0;
-    }
-
-    let a = hash[0] ?? 0;
-    let b = hash[1] ?? 0;
-    let c = hash[2] ?? 0;
-    let d = hash[3] ?? 0;
-    let e = hash[4] ?? 0;
-    let f = hash[5] ?? 0;
-    let g = hash[6] ?? 0;
-    let h = hash[7] ?? 0;
-
-    for (let index = 0; index < 64; index += 1) {
-      const sum1 = rotateRight(e, 6) ^ rotateRight(e, 11) ^ rotateRight(e, 25);
-      const choose = (e & f) ^ (~e & g);
-      const temporary1 = (h + sum1 + choose + (constants[index] ?? 0) + (schedule[index] ?? 0)) >>> 0;
-      const sum0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
-      const majority = (a & b) ^ (a & c) ^ (b & c);
-      const temporary2 = (sum0 + majority) >>> 0;
-      h = g;
-      g = f;
-      f = e;
-      e = (d + temporary1) >>> 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (temporary1 + temporary2) >>> 0;
-    }
-
-    hash[0] = ((hash[0] ?? 0) + a) >>> 0;
-    hash[1] = ((hash[1] ?? 0) + b) >>> 0;
-    hash[2] = ((hash[2] ?? 0) + c) >>> 0;
-    hash[3] = ((hash[3] ?? 0) + d) >>> 0;
-    hash[4] = ((hash[4] ?? 0) + e) >>> 0;
-    hash[5] = ((hash[5] ?? 0) + f) >>> 0;
-    hash[6] = ((hash[6] ?? 0) + g) >>> 0;
-    hash[7] = ((hash[7] ?? 0) + h) >>> 0;
-  }
-
-  return Array.from(hash, (word) => word.toString(16).padStart(8, "0")).join("");
+  return sha256HexPortable(new TextEncoder().encode(value));
 }
+
+const CC0_LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/" as const;
 
 function authoringPackageId(
   kind: CreatorMarketplaceResourceKind,
   draftId: string,
+  origin: "original" | "permissive",
   translate: MarketAuthorityTranslate,
 ): string {
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/u.test(draftId)) {
     throw new Error(translate("market.authority.draftIdMissing", "초안 식별자가 없어요. 워크숍에서 저작 초안을 다시 내보내 주세요."));
   }
-  return `community/${kind}/${sha256Hex(`${kind}\u0000${draftId}`).slice(0, 32)}`;
+  const namespace = origin === "permissive" ? "permissive" : "community";
+  return `${namespace}/${kind}/${sha256Hex(`${kind}\u0000${draftId}`).slice(0, 32)}`;
 }
 
-function authoringLicense(rights: Record<string, unknown>, translate: MarketAuthorityTranslate): CreatorMarketplaceResourceLicense {
-  const value = rights.license === "free" || rights.license === "commercial"
-    ? "toonstudio-standard" : rights.license;
+function authoringLicense(
+  rights: Record<string, unknown>,
+  origin: "original" | "permissive",
+  translate: MarketAuthorityTranslate,
+): CreatorMarketplaceResourceLicense {
+  const value =
+    origin === "permissive" && rights.license === "free"
+      ? "cc0-1.0"
+      : rights.license === "free" || rights.license === "commercial"
+        ? "toonstudio-standard"
+        : rights.license;
   if (
     value === "toonstudio-standard"
     || value === "toonspectrum-standard"
@@ -192,6 +121,9 @@ function authoringLicense(rights: Record<string, unknown>, translate: MarketAuth
     }
     if (value !== "toonspectrum-standard" && value !== "toonstudio-standard" && rights.redistribution !== true) {
       throw new Error(translate("market.authority.redistributionNotAllowed", "재배포를 허용하지 않은 초안을 재배포 가능한 사용권으로 게시할 수 없어요. 선택한 권리에 맞는 공개 manifest를 내보내 주세요."));
+    }
+    if (origin === "permissive" && value !== "cc0-1.0") {
+      throw new Error(translate("market.authority.cc0RequiresCc0License", "CC0 공개 카탈로그 소재는 CC0 1.0 사용권(상업 이용·재배포 허용)으로만 게시할 수 있어요."));
     }
     return value;
   }
@@ -228,34 +160,14 @@ function asJsonValue(value: unknown, fallback: CreatorMarketplaceJsonValue): Cre
 }
 
 const ALLOWED_STUDIO_BRUSH_SNAPSHOT_KEYS = new Set([
-  "sourcePresetId",
-  "sourcePresetName",
-  "brushId",
-  "strokeWidth",
-  "brushOpacity",
-  "color",
-  "stabilizer",
-  "stabilizerMode",
-  "postCorrection",
-  "preserveCorners",
-  "pressureCurve",
-  "pressureMinSize",
-  "useVelocityPressure",
-  "velocitySensitivity",
-  "tiltEnabled",
-  "tipAngle",
-  "tipRoundness",
-  "brushDynamics",
-  "stampTuning",
-  "enginePrograms",
+  "sourcePresetId", "sourcePresetName", "brushId", "strokeWidth", "brushOpacity",
+  "color", "stabilizer", "stabilizerMode", "postCorrection", "preserveCorners",
+  "pressureCurve", "pressureMinSize", "useVelocityPressure", "velocitySensitivity",
+  "tiltEnabled", "tipAngle", "tipRoundness", "brushDynamics", "stampTuning", "enginePrograms",
 ]);
 
 const CANONICAL_STUDIO_PALETTE_COLORS: readonly string[] = [
-  "#1e2433",
-  "#4c6ef5",
-  "#f59f00",
-  "#f8f9fa",
-  "#e8590c",
+  "#1e2433", "#4c6ef5", "#f59f00", "#f8f9fa", "#e8590c",
 ];
 
 type ConvertibleAuthoringKind = "brush" | "palette" | "filter" | "template";
@@ -349,8 +261,8 @@ function authoringTemplateId(value: Record<string, unknown>): string {
   const raw =
     text(template.templateId)
     || text(template.id)
-    || text(technical.templateId)
     || text(technical.canvasPreset)
+    || text(technical.templateId)
     || text(technical.guideSet)
     || text(snapshot.templateId)
     || text(snapshot.id);
@@ -385,62 +297,107 @@ function authoringBrushSnapshot(value: Record<string, unknown>): CreatorMarketpl
   });
 }
 
-function convertAuthoringEnvelope(
+interface PublishedReleaseSnapshot {
+  readonly kind: CreatorMarketplaceResourceKind;
+  readonly packageId: string;
+  readonly provenance: CreatorMarketplaceResourceManifest["provenance"];
+  readonly entries: CreatorMarketplaceResourceManifest["entries"];
+}
+
+const KNOWN_RECIPE_PREFIXES = [
+  "studio-asset:cc0/", "studio-3d-asset:cc0/", "studio-asset:",
+  "studio-3d-asset:", "studio-bg3d-preset:", "studio-scene-template:", "cc0/",
+] as const;
+
+function stripKnownRecipeNamespace(raw: string): string {
+  for (const prefix of KNOWN_RECIPE_PREFIXES) {
+    if (raw.startsWith(prefix)) return raw.slice(prefix.length);
+  }
+  return raw;
+}
+
+function parsePublishedReleaseSnapshot(
   value: Record<string, unknown>,
-  updateParent: CreatorMarketplaceResourceIdentity | null,
-  translate: MarketAuthorityTranslate,
-): CreatorMarketplaceResourceManifest {
-  if (
-    value.format !== "toonstudio.creator-marketplace-authoring"
-    || value.schemaVersion !== 2
+): PublishedReleaseSnapshot | null {
+  const source = isRecord(value.source) ? value.source : {};
+  const studioSnapshot = isRecord(source.studioSnapshot) ? source.studioSnapshot : {};
+  const raw = isRecord(studioSnapshot.publishedReleaseSnapshot)
+    ? studioSnapshot.publishedReleaseSnapshot
+    : null;
+  if (!raw) return null;
+  const kindParsed = CreatorMarketplaceResourceKindSchema.safeParse(raw.kind);
+  const entriesParsed = CreatorMarketplaceResourceEntrySchema.array()
+    .min(1)
+    .max(32)
+    .safeParse(raw.entries);
+  if (!kindParsed.success || !entriesParsed.success) return null;
+  const provenanceRaw = isRecord(raw.provenance) ? raw.provenance : null;
+  let provenance: CreatorMarketplaceResourceManifest["provenance"] | null = null;
+  if (provenanceRaw?.origin === "original" && provenanceRaw.authoredByPublisher === true) {
+    provenance = { origin: "original", authoredByPublisher: true };
+  } else if (
+    provenanceRaw?.origin === "permissive"
+    && provenanceRaw.authoredByPublisher === false
+    && typeof provenanceRaw.sourceName === "string"
+    && typeof provenanceRaw.sourceUrl === "string"
+    && typeof provenanceRaw.sourceLicenseUrl === "string"
   ) {
-    throw new Error(translate("market.authority.envelopeUnsupported", "지원하는 Studio 저작 envelope가 아니에요."));
+    provenance = {
+      origin: "permissive",
+      authoredByPublisher: false,
+      sourceName: provenanceRaw.sourceName,
+      sourceUrl: provenanceRaw.sourceUrl,
+      sourceLicenseUrl: provenanceRaw.sourceLicenseUrl,
+    };
   }
+  const packageId = text(raw.packageId);
+  if (!provenance || !packageId) return null;
+  return {
+    kind: kindParsed.data,
+    packageId,
+    provenance,
+    entries: entriesParsed.data,
+  };
+}
 
-  const resource = isRecord(value.resource) ? value.resource : {};
-  const mappedKind = mapAuthoringResourceKind(resource.kind);
-  if (!mappedKind) {
-    throw new Error(
-      translate(
-        "market.authority.kindUnsupported",
-        "3D·포즈·배경 등 바이너리 GLB나 절차형 레시피가 필요한 소재 종류는 자동 변환을 지원하지 않아요. 7종 시각 구성 빌더나 Studio에서 공개 manifest를 내보내 주세요.",
-      ),
-    );
+function isPublishedSnapshotKindCompatible(
+  snapshotKind: CreatorMarketplaceResourceKind,
+  rawAuthoringKind: unknown,
+): boolean {
+  if (snapshotKind === "brush") return rawAuthoringKind === "brush";
+  if (snapshotKind === "palette") return rawAuthoringKind === "palette";
+  if (snapshotKind === "filter") return rawAuthoringKind === "tone" || rawAuthoringKind === "filter";
+  if (snapshotKind === "template") return rawAuthoringKind === "template";
+  if (snapshotKind === "asset") {
+    return rawAuthoringKind === "material" || rawAuthoringKind === "background" || rawAuthoringKind === "bubble";
   }
-  const rights = isRecord(value.rights) ? value.rights : {};
-  if (rights.originalWorkAttested !== true || rights.previewRightsAttested !== true) {
-    throw new Error(translate("market.authority.rightsUnconfirmed", "워크숍에서 원본 제작 권리와 미리보기 미디어 권리를 모두 확인해 주세요."));
-  }
-  if (rights.containsThirdPartyContent === true) {
-    throw new Error(
-      translate("market.authority.thirdPartyNeedsManifest", "제3자 콘텐츠가 포함된 저작 초안은 출처 URL과 원본 사용권 URL을 갖춘 공개 manifest로 별도 내보내야 해요."),
-    );
-  }
+  if (snapshotKind === "3d-preset") return rawAuthoringKind === "pose" || rawAuthoringKind === "3d";
+  if (snapshotKind === "3d-asset") return rawAuthoringKind === "3d";
+  return false;
+}
 
-  const title = boundedText(text(resource.title), 80);
-  if (!title) throw new Error(translate("market.authority.titleRequired", "워크숍 소재 이름을 입력해 주세요."));
-  const release = isRecord(value.release) ? value.release : {};
-  let packageId: string;
-  if (release.mode === "update") {
-    const parentId = CreatorMarketplaceResourceIdentitySchema.shape.id.safeParse(release.previousResourceId);
-    if (!parentId.success) throw new Error(translate("market.authority.previousReleaseInvalid", "업데이트할 기존 릴리스 식별자를 확인해 주세요."));
-    if (!updateParent || updateParent.id !== parentId.data) {
-      throw new Error(translate("market.authority.previousReleaseUnverified", "업데이트할 기존 소재를 서버에서 확인한 뒤 게시할 수 있어요."));
-    }
-    if (updateParent.kind !== mappedKind) throw new Error(translate("market.authority.kindMismatch", "업데이트 대상과 초안의 소재 종류가 달라요."));
-    packageId = updateParent.packageId;
-  } else if (release.mode === "new") {
-    packageId = authoringPackageId(mappedKind, text(resource.draftId), translate);
-  } else {
-    throw new Error(translate("market.authority.releaseModeRequired", "새 소재 또는 기존 소재 업데이트 중 게시 방식을 선택해 주세요."));
+function extractEntryRecipeId(
+  entry: CreatorMarketplaceResourceManifest["entries"][number] | undefined,
+): string {
+  if (!entry) return "";
+  if (entry.delivery.mode === "procedural-recipe") {
+    return stripKnownRecipeNamespace(text(entry.delivery.payload.definition.recipeId));
   }
-  const compatibility = isRecord(value.compatibility) ? value.compatibility : {};
-  const technical = isRecord(value.technical) ? value.technical : {};
-  let entry: CreatorMarketplaceResourceManifest["entries"][number];
+  if (entry.delivery.mode === "builtin-ref") {
+    return stripKnownRecipeNamespace(text(entry.delivery.runtimeRef));
+  }
+  return "";
+}
+
+function buildDirectAuthoringEntry(
+  mappedKind: ConvertibleAuthoringKind,
+  title: string,
+  value: Record<string, unknown>,
+): CreatorMarketplaceResourceManifest["entries"][number] {
   if (mappedKind === "template") {
     const templateId = authoringTemplateId(value);
     const runtimeRef = `${CREATOR_MARKETPLACE_BUILTIN_PREFIX_BY_KIND.template}${templateId}`;
-    entry = {
+    return {
       id: `template/${templateId}`,
       kind: "template",
       name: title,
@@ -454,38 +411,272 @@ function convertAuthoringEnvelope(
         })),
       },
     };
-  } else {
-    const definition: Record<string, CreatorMarketplaceJsonValue> =
-      mappedKind === "brush"
-        ? { snapshot: authoringBrushSnapshot(value) }
-        : mappedKind === "palette"
-          ? { colors: authoringPaletteColors(value) }
-          : authoringFilterDefinition(value);
-    const payload = CreatorMarketplacePortablePayloadSchema.parse({
-      schemaVersion: 1,
-      resourceKind: mappedKind,
-      runtime: CREATOR_MARKETPLACE_RUNTIME_BY_KIND[mappedKind],
-      definition,
-    });
-    const canonicalPayload = canonicalizeCreatorMarketplaceJson(payload);
-    const mediaType = mappedKind === "brush"
-      ? "application/vnd.toonstudio.brush+json" as const
+  }
+  const definition: Record<string, CreatorMarketplaceJsonValue> =
+    mappedKind === "brush"
+      ? { snapshot: authoringBrushSnapshot(value) }
       : mappedKind === "palette"
-        ? "application/vnd.toonstudio.palette+json" as const
-        : "application/vnd.toonstudio.filter+json" as const;
-    entry = {
-      id: `${mappedKind}/main`,
-      kind: mappedKind,
+        ? { colors: authoringPaletteColors(value) }
+        : authoringFilterDefinition(value);
+  const payload = CreatorMarketplacePortablePayloadSchema.parse({
+    schemaVersion: 1,
+    resourceKind: mappedKind,
+    runtime: CREATOR_MARKETPLACE_RUNTIME_BY_KIND[mappedKind],
+    definition,
+  });
+  const canonicalPayload = canonicalizeCreatorMarketplaceJson(payload);
+  const mediaType = mappedKind === "brush"
+    ? "application/vnd.toonstudio.brush+json" as const
+    : mappedKind === "palette"
+      ? "application/vnd.toonstudio.palette+json" as const
+      : "application/vnd.toonstudio.filter+json" as const;
+  return {
+    id: `${mappedKind}/main`,
+    kind: mappedKind,
+    name: title,
+    delivery: {
+      mode: "portable-json",
+      mediaType,
+      payload,
+      byteSize: creatorMarketplaceJsonByteSize(payload),
+      sha256: sha256Hex(canonicalPayload),
+    },
+  };
+}
+
+function buildProceduralRecipeEntry(
+  kind: "asset" | "3d-preset",
+  recipeId: string,
+  title: string,
+): {
+  readonly entry: CreatorMarketplaceResourceManifest["entries"][number];
+  readonly provenance: CreatorMarketplaceResourceManifest["provenance"];
+} {
+  const payload = CreatorMarketplacePortablePayloadSchema.parse({
+    schemaVersion: 1,
+    resourceKind: kind,
+    runtime: CREATOR_MARKETPLACE_RUNTIME_BY_KIND[kind],
+    definition: { recipeId, parameters: { detailLevel: 2 } },
+  });
+  return {
+    entry: {
+      id: `${kind}/main`,
+      kind,
       name: title,
       delivery: {
-        mode: "portable-json",
-        mediaType,
+        mode: "procedural-recipe",
+        mediaType: kind === "asset"
+          ? "application/vnd.toonstudio.asset+json"
+          : "application/vnd.toonstudio.3d-preset+json",
         payload,
         byteSize: creatorMarketplaceJsonByteSize(payload),
-        sha256: sha256Hex(canonicalPayload),
+        sha256: sha256Hex(canonicalizeCreatorMarketplaceJson(payload)),
       },
-    };
+    },
+    provenance: { origin: "original", authoredByPublisher: true },
+  };
+}
+
+function buildCc0BuiltinEntry(
+  kind: "asset" | "3d-asset",
+  cc0: NonNullable<ReturnType<typeof findStudioMarketplaceCc0Asset>>,
+  title: string,
+): {
+  readonly entry: CreatorMarketplaceResourceManifest["entries"][number];
+  readonly provenance: CreatorMarketplaceResourceManifest["provenance"];
+} {
+  const runtimeRef = `${CREATOR_MARKETPLACE_BUILTIN_PREFIX_BY_KIND[kind]}cc0/${cc0.id}`;
+  return {
+    entry: {
+      id: boundedText(`${kind}/${cc0.id}`, 160),
+      kind,
+      name: title,
+      delivery: {
+        mode: "builtin-ref",
+        runtimeRef,
+        byteSize: 0,
+        sha256: sha256Hex(canonicalizeCreatorMarketplaceJson({ mode: "builtin-ref", runtimeRef })),
+      },
+    },
+    provenance: {
+      origin: "permissive",
+      authoredByPublisher: false,
+      sourceName: cc0.provider || cc0.name,
+      sourceUrl: cc0.sourceUrl,
+      sourceLicenseUrl: CC0_LICENSE_URL,
+    },
+  };
+}
+
+function buildVerifiedRecipeEntry(
+  targetKind: "asset" | "3d-preset" | "3d-asset",
+  recipeId: string,
+  title: string,
+  translate: MarketAuthorityTranslate,
+): {
+  readonly entry: CreatorMarketplaceResourceManifest["entries"][number];
+  readonly provenance: CreatorMarketplaceResourceManifest["provenance"];
+} {
+  if (targetKind === "asset") {
+    if (findStudioOriginalFreeAsset(recipeId) !== null) {
+      return buildProceduralRecipeEntry("asset", recipeId, title);
+    }
+    const cc0 = findStudioMarketplaceCc0Asset(recipeId);
+    if (cc0 && cc0.kind !== "model") return buildCc0BuiltinEntry("asset", cc0, title);
+    throw new Error(translate(
+      "market.authority.assetRecipeUnverified",
+      "검증된 Studio 2D 소재 ID가 아니에요. 카탈로그에 등록된 2D 소재 또는 CC0 2D 레시피 ID를 입력해 주세요.",
+    ));
   }
+  if (targetKind === "3d-preset") {
+    if (recipeId !== STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID) {
+      throw new Error(translate(
+        "market.authority.presetRecipeUnverified",
+        "검증된 Studio 3D 프리셋 레시피 ID가 아니에요. 지원되는 절차형 3D 프리셋 ID를 입력해 주세요.",
+      ));
+    }
+    return buildProceduralRecipeEntry("3d-preset", recipeId, title);
+  }
+  const cc0 = findStudioMarketplaceCc0Asset(recipeId);
+  if (cc0 && cc0.kind === "model") return buildCc0BuiltinEntry("3d-asset", cc0, title);
+  throw new Error(translate(
+    "market.authority.modelRecipeUnverified",
+    "검증된 Studio 3D 모델 ID가 아니에요. 카탈로그에 등록된 CC0 3D 모델 또는 3D 프리셋 ID를 입력해 주세요.",
+  ));
+}
+
+function convertAuthoringEnvelope(
+  value: Record<string, unknown>,
+  updateParent: CreatorMarketplaceResourceIdentity | null,
+  translate: MarketAuthorityTranslate,
+): CreatorMarketplaceResourceManifest {
+  if (
+    value.format !== "toonstudio.creator-marketplace-authoring"
+    || value.schemaVersion !== 2
+  ) {
+    throw new Error(translate("market.authority.envelopeUnsupported", "지원하는 Studio 저작 envelope가 아니에요."));
+  }
+
+  const resource = isRecord(value.resource) ? value.resource : {};
+  const rights = isRecord(value.rights) ? value.rights : {};
+  const release = isRecord(value.release) ? value.release : {};
+  const compatibility = isRecord(value.compatibility) ? value.compatibility : {};
+  const technical = isRecord(value.technical) ? value.technical : {};
+  const title = boundedText(text(resource.title), 80);
+
+  const publishedSnapshot = release.mode === "update"
+    ? parsePublishedReleaseSnapshot(value)
+    : null;
+
+  let mappedKind: CreatorMarketplaceResourceKind;
+  let entries: CreatorMarketplaceResourceManifest["entries"];
+  let provenance: CreatorMarketplaceResourceManifest["provenance"];
+
+  const unsupportedKindError = (): never => {
+    throw new Error(
+      translate(
+        "market.authority.kindUnsupported",
+        "3D·포즈·배경 등 바이너리 GLB나 절차형 레시피가 필요한 소재 종류는 자동 변환을 지원하지 않아요. 7종 시각 구성 빌더나 Studio에서 공개 manifest를 내보내 주세요.",
+      ),
+    );
+  };
+
+  const assertRightsAndTitle = (): void => {
+    if (rights.originalWorkAttested !== true || rights.previewRightsAttested !== true) {
+      throw new Error(translate("market.authority.rightsUnconfirmed", "워크숍에서 원본 제작 권리와 미리보기 미디어 권리를 모두 확인해 주세요."));
+    }
+    if (!title) throw new Error(translate("market.authority.titleRequired", "워크숍 소재 이름을 입력해 주세요."));
+  };
+
+  const directKind = mapAuthoringResourceKind(resource.kind);
+
+  if (publishedSnapshot && isPublishedSnapshotKindCompatible(publishedSnapshot.kind, resource.kind)) {
+    assertRightsAndTitle();
+    if (updateParent && publishedSnapshot.packageId !== updateParent.packageId) {
+      throw new Error(translate("market.authority.previousReleaseUnverified", "업데이트할 기존 소재를 서버에서 확인한 뒤 게시할 수 있어요."));
+    }
+    if (updateParent && publishedSnapshot.kind !== updateParent.kind) {
+      throw new Error(translate("market.authority.kindMismatch", "업데이트 대상과 초안의 소재 종류가 달라요."));
+    }
+    mappedKind = updateParent?.kind ?? publishedSnapshot.kind;
+    if (
+      mappedKind === "brush"
+      || mappedKind === "palette"
+      || mappedKind === "filter"
+      || mappedKind === "template"
+    ) {
+      entries = [buildDirectAuthoringEntry(mappedKind, title, value)];
+      provenance = { origin: "original", authoredByPublisher: true };
+    } else {
+      const snapshotRecipeId = extractEntryRecipeId(publishedSnapshot.entries[0]);
+      const rawRequested = text(technical.recipeId) || text(technical.runtimeRef);
+      const requestedRecipeId = rawRequested ? stripKnownRecipeNamespace(rawRequested) : "";
+      const effectiveRecipeId = requestedRecipeId || snapshotRecipeId;
+      if (!effectiveRecipeId) unsupportedKindError();
+      const resolved = buildVerifiedRecipeEntry(mappedKind, effectiveRecipeId, title, translate);
+      entries = [resolved.entry];
+      provenance = resolved.provenance;
+    }
+  } else if (directKind) {
+    assertRightsAndTitle();
+    mappedKind = directKind;
+    entries = [buildDirectAuthoringEntry(directKind, title, value)];
+    provenance = { origin: "original", authoredByPublisher: true };
+  } else if (
+    resource.kind === "material"
+    || resource.kind === "background"
+    || resource.kind === "bubble"
+    || resource.kind === "pose"
+    || resource.kind === "3d"
+  ) {
+    const rawRecipeId = text(technical.recipeId) || text(technical.runtimeRef);
+    const recipeId = rawRecipeId ? stripKnownRecipeNamespace(rawRecipeId) : "";
+    if (!recipeId) unsupportedKindError();
+    assertRightsAndTitle();
+    const targetKind: "asset" | "3d-preset" | "3d-asset" =
+      resource.kind === "material" || resource.kind === "background" || resource.kind === "bubble"
+        ? "asset"
+        : resource.kind === "pose"
+            || updateParent?.kind === "3d-preset"
+            || recipeId === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID
+          ? "3d-preset"
+          : "3d-asset";
+    mappedKind = targetKind;
+    const resolved = buildVerifiedRecipeEntry(targetKind, recipeId, title, translate);
+    entries = [resolved.entry];
+    provenance = resolved.provenance;
+  } else {
+    unsupportedKindError();
+    throw new Error("unreachable");
+  }
+
+  if (rights.containsThirdPartyContent === true && provenance.origin !== "permissive") {
+    throw new Error(
+      translate("market.authority.thirdPartyNeedsManifest", "제3자 콘텐츠가 포함된 저작 초안은 출처 URL과 원본 사용권 URL을 갖춘 공개 manifest로 별도 내보내야 해요."),
+    );
+  }
+
+  let packageId: string;
+  if (release.mode === "update") {
+    const parentId = CreatorMarketplaceResourceIdentitySchema.shape.id.safeParse(release.previousResourceId);
+    if (!parentId.success) throw new Error(translate("market.authority.previousReleaseInvalid", "업데이트할 기존 릴리스 식별자를 확인해 주세요."));
+    if (!updateParent || updateParent.id !== parentId.data) {
+      throw new Error(translate("market.authority.previousReleaseUnverified", "업데이트할 기존 소재를 서버에서 확인한 뒤 게시할 수 있어요."));
+    }
+    if (updateParent.kind !== mappedKind) throw new Error(translate("market.authority.kindMismatch", "업데이트 대상과 초안의 소재 종류가 달라요."));
+    packageId = updateParent.packageId;
+  } else if (release.mode === "new") {
+    packageId = authoringPackageId(mappedKind, text(resource.draftId), provenance.origin, translate);
+  } else {
+    throw new Error(translate("market.authority.releaseModeRequired", "새 소재 또는 기존 소재 업데이트 중 게시 방식을 선택해 주세요."));
+  }
+
+  const baseEngines = authoringEngines(compatibility);
+  const engines: CreatorMarketplaceResourceEngine[] =
+    (mappedKind === "3d-preset" || mappedKind === "3d-asset") && !baseEngines.includes("three")
+      ? [...baseEngines, "three"]
+      : baseEngines;
+
   const releaseNotes = boundedText(text(release.changelog), 2_000);
   const description = boundedText(
     [text(resource.summary), text(resource.description)].filter(Boolean).join("\n\n"),
@@ -502,13 +693,13 @@ function convertAuthoringEnvelope(
     resourceVersion: text(release.version) || "1.0.0",
     minimumStudioVersion: text(compatibility.minAppVersion) || "1.0.0",
     tags: uniqueTags(resource.tags),
-    license: authoringLicense(rights, translate),
-    attributionText: text(rights.attributionText),
+    license: authoringLicense(rights, provenance.origin, translate),
+    attributionText: text(rights.attributionText) || text(rights.thirdPartyAttribution),
     containsAi: technical.containsAi === true,
     rightsConfirmed: true,
-    provenance: { origin: "original", authoredByPublisher: true },
-    compatibility: { engines: authoringEngines(compatibility) },
-    entries: [entry],
+    provenance,
+    compatibility: { engines },
+    entries,
   });
 }
 

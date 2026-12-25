@@ -4,6 +4,7 @@ import { useId } from "react";
 import type { Resizable } from "@/shared/hooks/use-resizable";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioPanelResizeHandleProps {
   readonly dragging: boolean;
@@ -17,6 +18,8 @@ export function StudioPanelResizeHandle({
   dragging,
   label,
 }: StudioPanelResizeHandleProps) {
+  const bt = useBilingual("studio.panelResize");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const helpId = useId();
   return (
     <>
@@ -24,7 +27,7 @@ export function StudioPanelResizeHandle({
         {...handleProps}
         aria-label={label}
         aria-describedby={helpId}
-        title={`${label} · 현재 ${handleProps["aria-valuenow"]}px · 드래그 / 더블클릭·더블탭·Enter(기본) / ←→`}
+        title={say("{name} · 현재 {width}px · 드래그 / 더블클릭·더블탭·Enter(기본) / ←→", "{name} · Now {width}px · Drag, or use ←→. Double-click, double-tap, or press Enter for the default width.", { name: label, width: handleProps["aria-valuenow"] })}
         data-studio-panel-resizer="true"
         data-dragging={dragging ? "true" : "false"}
         className={cn(
@@ -53,7 +56,7 @@ export function StudioPanelResizeHandle({
         id={helpId}
         className="sr-only"
       >
-        좌우 방향키로 조금씩 조절하고, Home과 End로 최소·최대 너비를 고를 수 있어요. Enter를 누르거나 더블클릭·더블탭하면 기본 너비로 돌아가요.
+        {bt("좌우 방향키로 조금씩 조절하고, Home과 End로 최소·최대 너비를 고를 수 있어요. Enter를 누르거나 더블클릭·더블탭하면 기본 너비로 돌아가요.", "Use the left and right arrow keys to adjust, and Home or End for the narrowest or widest. Press Enter, double-click, or double-tap for the default width.")}
       </span>
     </>
   );

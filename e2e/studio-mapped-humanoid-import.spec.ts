@@ -1,8 +1,9 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
+import { assessSelectArrowContrastEvidence, collectOpaqueTextContrastEvidence } from "./fixtures/market-cart-contrast-proof";
 import { choosePoseFileOutput } from "./fixtures/poser-output";
 import { openPoserTool, poserPageFileItem } from "./fixtures/poser-page";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
@@ -294,7 +295,24 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         await panel.scrollIntoViewIfNeeded();
         await page.screenshot({ path: info.outputPath(format + "-applied-controls-" + width + ".png"), timeout: 30_000 });
         const contrast = await new AxeBuilder({ page }).include(RIG_PANEL).withRules(["color-contrast"]).analyze();
-        expect(contrast.violations).toEqual([]); expect(contrast.incomplete).toEqual([]);
+        // axe가 배경 그림 때문에 판정 못 한 단일 선택 상자만 실제 DOM/CSS와 글자 폭으로 독립 증명한다.
+        // 다른 미판정이나 대비 위반은 그대로 실패시키고 원본 증거를 남긴다.
+        const candidates = contrast.incomplete.filter(rule => rule.id === "color-contrast").flatMap(rule => rule.nodes).flatMap(node => {
+          const [selector] = node.target;
+          return node.target.length === 1 && typeof selector === "string" && node.all.length === 0 && node.none.length === 0
+            && node.any.length > 0 && node.any.every(check => check.id === "color-contrast" && check.data?.messageKey === "bgImage")
+            ? [{ node, selector }] : [];
+        });
+        const evidence = await page.evaluate(collectOpaqueTextContrastEvidence, [...new Set(candidates.map(candidate => candidate.selector))]);
+        const proofs = evidence.map(item => ({ evidence: item, assessment: assessSelectArrowContrastEvidence(item) }));
+        const resolved = new Set(candidates.filter(candidate => proofs.some(proof =>
+          proof.evidence.selector === candidate.selector && proof.assessment.passed)).map(candidate => candidate.node));
+        const unresolved = contrast.incomplete.map(rule => ({ ...rule, nodes: rule.nodes.filter(node => !resolved.has(node)) }))
+          .filter(rule => rule.nodes.length > 0);
+        const contrastPath = info.outputPath(format + "-applied-controls-contrast.json");
+        await writeFile(contrastPath, JSON.stringify({ violations: contrast.violations, axeIncomplete: contrast.incomplete, proofs, unresolved }, null, 2));
+        await info.attach(format + "-applied-controls-contrast", { contentType: "application/json", path: contrastPath });
+        expect(contrast.violations).toEqual([]); expect(unresolved, "독립 대비 증명으로 해결하지 못한 axe 미판정").toEqual([]);
         expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
         await activate(panel.locator("button").filter({ hasText: /^기본 인형으로 돌아가기$/u }));
         const removed = await exportPose(page, info, format + "-removed");

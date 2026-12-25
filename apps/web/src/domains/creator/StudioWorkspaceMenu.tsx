@@ -9,6 +9,7 @@ import {
 
 import type { CreatorRoleId } from "@/shared/lib/creator-role-contract";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { resolveStudioWorkspaceRecommendation } from "./project/workspace-recommendation";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import {
@@ -500,7 +501,7 @@ export function StudioWorkspaceMenu({
       setActionsWorkspaceId(null);
       setConfirmDeleteId(null);
       setRenameWorkspaceId(null);
-      announceCommitted(`“${workspace?.name ?? "내 작업공간"}”을 삭제했어요.`, result);
+      announceCommitted(resolveJosa`“${workspace?.name ?? "내 작업공간"}”을(를) 삭제했어요.`, result);
       setError(null);
     } catch (actionError) {
       setError(errorText(actionError));

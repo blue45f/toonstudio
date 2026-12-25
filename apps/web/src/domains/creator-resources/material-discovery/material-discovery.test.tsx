@@ -119,7 +119,7 @@ describe("material discovery components", () => {
   it("트렌딩 캐러셀이 순위를 매겨 보여주고 선택·가로 스크롤 휠·드래그 방지를 지원한다", () => {
     const onSelect = vi.fn();
     const trending = buildTrendingMaterials(assets, 4);
-    render(<MaterialTrendingCarousel assets={trending} onSelect={onSelect} />);
+    render(<MaterialTrendingCarousel assets={trending} previews onSelect={onSelect} />);
     expect(screen.getByRole("heading", { name: /지금 뜨는 소재/ })).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(trending.length);
     fireEvent.click(within(screen.getAllByRole("listitem")[0]).getByRole("button"));
@@ -128,10 +128,18 @@ describe("material discovery components", () => {
 
     const track = screen.getByRole("list", { name: "트렌딩 소재 목록" });
     expect(track.dataset.hscrollErgonomics).toBe("true");
-    const firstImg = track.querySelector("img");
-    if (firstImg) {
-      expect(firstImg.getAttribute("draggable")).toBe("false");
-    }
+    const pictures = [...track.querySelectorAll("img")];
+    expect(pictures).toHaveLength(trending.length);
+    expect(pictures.every((picture) => picture.getAttribute("draggable") === "false")).toBe(true);
+  });
+
+  it("미리보기를 켜기 전에는 트렌딩 줄도 제공처 사진을 부르지 않는다", () => {
+    const trending = buildTrendingMaterials(assets, 4);
+    const { container, rerender } = render(<MaterialTrendingCarousel assets={trending} previews={false} onSelect={vi.fn()} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(trending.length);
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    rerender(<MaterialTrendingCarousel assets={trending} previews onSelect={vi.fn()} />);
+    expect(container.querySelectorAll("img")).toHaveLength(trending.length);
   });
 
   it("필터 칩이 HorizontalScrollRail 위에서 제공처·종류를 원클릭으로 바꾼다", () => {

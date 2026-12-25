@@ -1,3 +1,4 @@
+import { acrossStudioStrokes } from "../workspace/editor-scope";
 import type { ChangeEvent, Dispatch, MutableRefObject, SetStateAction } from "react";
 import { flushSync } from "react-dom";
 import type { StudioExportStageLike, StudioReadonlyRef } from "../canvas/studio-stage-handle-types";
@@ -24,6 +25,7 @@ import {
 } from "../save-first/studio-save-profile";
 import { CANVAS_W } from "../studio-assets";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { readStudioStageFromOriginals } from "../canvas/studio-stage-document-view";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { Tool } from "../workspace/editor-tool-model";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
@@ -39,7 +41,7 @@ import type { PageState } from "../project/page-state";
 import { readStudioProjectDocuments } from "../project/project-document-reader";
 import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import type { StudioProjectSnapshot } from "../studio-project-snapshot";
-import { elBounds } from "../workspace/element-geometry";
+import { visibleElBounds } from "../workspace/element-geometry";
 
 type BilingualFn = (ko: string, en: string) => string;
 
@@ -256,6 +258,7 @@ export async function runStudioExportCurrentPageToVectorPdf({
     logicalHeight: activePage.canvasH,
     title,
     drawElements,
+    groups: pageGroups,
   });
 }
 
@@ -372,7 +375,7 @@ export async function runStudioSaveElementAsEmeresLibraryItem<
   }
   const stage = stageRef.current;
   if (!stage) return;
-  const bounds = elBounds(el);
+  const bounds = visibleElBounds(el);
   setSelectedId(null);
   await new Promise((r) => setTimeout(r, 60));
   const src = readStageInDocumentView(stage, () => readStudioAuthoritativeStageFrame({
@@ -431,7 +434,7 @@ export async function runStudioPickImageFile({
   const file = event.target.files?.[0];
   event.target.value = "";
   if (!file) return;
-  const mutationTicket = captureStudioMutationTicket();
+  const mutationTicket = acrossStudioStrokes(captureStudioMutationTicket());
   const insertionPlacement = nextAssetInsertionPlacement();
   try {
     const { src, width, height, isAnimatedGif, frames, frameFps, frameLoop } = await loadImageFile(file);
@@ -495,7 +498,7 @@ export async function runStudioCaptureTimelapseStep({
   setPagesHi(historyIndex);
   setCurrentPageId(targetPage.id);
   const stage = await captureReadyStageForHistoryPage(targetPage, historyIndex);
-  const pixelRatio = targetWidth / studioPageCanvasWidth(targetPage) / effScale;
-  const canvas = stage.toCanvas({ pixelRatio });
+  const density = targetWidth / studioPageCanvasWidth(targetPage);
+  const canvas = readStudioStageFromOriginals(stage, density, () => stage.toCanvas({ pixelRatio: density / effScale }));
   return { source: canvas, width: canvas.width, height: canvas.height };
 }

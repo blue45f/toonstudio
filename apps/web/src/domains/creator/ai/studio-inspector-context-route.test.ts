@@ -96,4 +96,15 @@ describe("studio inspector context route", () => {
       resolveStudioInspectorContextRoute(current, null, context("selection", "image")),
     ).toBe(current);
   });
+
+  it("leaves the layers and document tabs open while the same tool keeps running", () => {
+    const drawn = context("selection", "draw");
+    for (const primary of ["layers", "document"] as const) {
+      const current: StudioInspectorLayout = { ...layout("fill"), primary };
+      expect(resolveStudioInspectorContextRoute(current, drawn, drawn, "fill", { imageToolOngoing: true })).toBe(current);
+      // A tool that has just started still brings its own section forward.
+      expect(resolveStudioInspectorContextRoute(current, drawn, drawn, "fill")).toEqual({ ...current, primary: "properties", image: "fill" });
+    }
+    expect(resolveStudioInspectorContextRoute(layout("quick"), drawn, drawn, "fill", { imageToolOngoing: true }).image).toBe("fill");
+  });
 });

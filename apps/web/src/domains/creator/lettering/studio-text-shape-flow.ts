@@ -1,4 +1,4 @@
-import { wrapTextInCircle, wrapTextInTriangle } from "./studio-text-ellipse-flow";
+import { wrapTextInCircle, wrapTextInTriangle, type StudioTextWidth } from "./studio-text-ellipse-flow";
 import { readDialogueRubySpans } from "./studio-dialogue-ruby-layout";
 import { isFlatTextPath, normalizeTextPath } from "./studio-text-path";
 import { closedShapeOutlinePoints } from "../vector/studio-closed-shape-outline";
@@ -131,7 +131,6 @@ export function reconcileTextElementsAfterVectorSurgery(
     return {
       ...el,
       flowShapeId: undefined,
-      wrapInBox: false,
       x: Math.round((baked.originX + (el.flowShiftX ?? 0)) * 100) / 100,
       y: Math.round((baked.originY + (el.flowShiftY ?? 0)) * 100) / 100,
       flowShiftX: undefined,
@@ -184,14 +183,17 @@ export function applyVectorSurgeryCommitPatchToElements(
 type ShapeFlowInput = Pick<TextEl, "text" | "width" | "fontSize" | "letterSpacing" | "lineHeight"
   | "flowInsideCircle" | "flowInsideTriangle" | "flowEllipseHeight" | "align">;
 
-/** Horizontal canvas and SVG share shape wrapping; ruby keeps its authored character indices. */
-export function resolveStudioTextShapeFlow(el: ShapeFlowInput, hasRuby: boolean) {
+/**
+ * Horizontal canvas and SVG share shape wrapping; ruby keeps its authored character indices.
+ * `measure`를 주면 그 글꼴의 실제 폭으로 채운다. 어림한 폭은 한글을 넓게 잡아 도형의 오른쪽이 빈다.
+ */
+export function resolveStudioTextShapeFlow(el: ShapeFlowInput, hasRuby: boolean, measure?: StudioTextWidth) {
   const wrap = !hasRuby && el.flowInsideTriangle === true ? wrapTextInTriangle
     : !hasRuby && el.flowInsideCircle === true ? wrapTextInCircle : null;
   return {
     inShape: wrap !== null,
     align: wrap ? "center" as const : (el.align ?? "left"),
     text: wrap ? wrap(el.text, el.width, el.fontSize, el.letterSpacing ?? 0,
-      el.lineHeight ?? 1, el.flowEllipseHeight ?? el.width) : el.text,
+      el.lineHeight ?? 1, el.flowEllipseHeight ?? el.width, measure) : el.text,
   };
 }

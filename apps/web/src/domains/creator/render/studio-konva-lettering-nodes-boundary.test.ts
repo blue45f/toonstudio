@@ -212,19 +212,24 @@ describe("Studio Konva lettering node boundary", () => {
     const nodes = moduleShape("../StudioKonvaTextNodes.tsx");
 
     expect(nodes.valueImports).toEqual([
+      // 배경 상자는 그려진 글자의 크기를 재서 맞춘다.
+      "react",
       "react-konva/lib/ReactKonvaCore",
       "./lettering/studio-bubble-text-runtime",
-      // Shared horizontal + vertical-rl ruby overlay planners.
+      // Vertical-rl ruby planner. Horizontal ruby, ranges and moved letters share one measured line layout.
       "./lettering/studio-dialogue-ruby-layout",
+      "./lettering/studio-element-lines",
+      "./lettering/StudioKonvaLineLetters",
       "./lettering/studio-text-baseline-shift",
-      "./lettering/studio-glyph-offset",
-      "./lettering/studio-text-range-runs",
-      "./lettering/studio-text-box-wrap",
+      "./lettering/studio-text-box-style",
       "./lettering/studio-text-shape-flow",
       "./lettering/studio-text-path",
+      "./render/studio-view-shadow",
       "./workspace/gradient-engine",
       "./workspace/node-props",
       "./workspace/skew",
+      // 글꼴이 늦게 도착하면 폭을 다시 재게 한다.
+      "./workspace/studio-font-epoch",
     ]);
     expect(nodes.allImports).toContain("./studio-element-model");
     expect(nodes.allImports).toContain("konva");
@@ -287,17 +292,22 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.dynamicImports).toEqual([]);
     expect(bubbleNode.valueImports).toEqual([
       "react-konva/lib/ReactKonvaCore",
-      "../brush/studio-stroke-shapes",
+      // 몸통의 모양, 점선, 손그림 외곽선은 SVG 내보내기와 함께 읽는 모듈이 정한다.
+      "../lettering/studio-bubble-body",
       "../lettering/studio-bubble-custom-shape",
-      // 의도적 변경(2026-07-24): 말풍선 손그림 외곽선(rough/wobbly) 스타일 엔진 도입.
-      "../lettering/studio-bubble-outline-style",
-      "../lettering/studio-bubble-path",
       "../lettering/studio-bubble-text-fit",
       "../lettering/studio-bubble-text-runtime",
-      // Shared horizontal + vertical-rl ruby overlay planners.
+      // Vertical-rl ruby planner. Horizontal ruby and ranges share one measured line layout.
       "../lettering/studio-dialogue-ruby-layout",
+      "../lettering/studio-bubble-words",
+      "../lettering/StudioKonvaLineLetters",
+      "../canvas/studio-double-press",
+      // 보기를 뒤집거나 돌려도 그림자가 문서의 같은 쪽에 지게 한다. 글과 그림도 함께 쓴다.
+      "../render/studio-view-shadow",
+      "../lettering/studio-text-box-style",
       "./gradient-engine",
       "./node-props",
+      "./studio-font-epoch",
     ]);
     expect(bubbleNode.allImports).toContain("../studio-element-model");
     expect(bubbleNode.allImports).toContain("konva");
@@ -316,8 +326,10 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.source).toContain("onInteractionEnd");
     expect(bubbleNode.source).toContain("const bTailLen =");
     expect(bubbleNode.source).toContain("const tailHandle = selected && showTail && !exporting && !showCustomShape");
-    expect(bubbleNode.source).toContain("const w = Math.max(60, el.width * node.scaleX());");
-    expect(bubbleNode.source).toContain("const h = Math.max(50, el.height * node.scaleY());");
+    // 직접 만든 윤곽은 끌던 비율 그대로 저장한다. 기본 모양만 60×50 아래로 줄지 않는다.
+    expect(bubbleNode.source).toContain("const [minWidth, minHeight] = showCustomShape ? [1, 1] : [60, 50];");
+    expect(bubbleNode.source).toContain("const w = Math.max(Math.min(minWidth, el.width), el.width * node.scaleX());");
+    expect(bubbleNode.source).toContain("const h = Math.max(Math.min(minHeight, el.height), el.height * node.scaleY());");
   });
 
   it("keeps the transform commit and unconditional live-lock release in the parent", () => {
@@ -339,21 +351,24 @@ describe("Studio Konva lettering node boundary", () => {
     const bubbleNode = moduleShape("../workspace/StudioKonvaBubbleNode.tsx");
     const layout = moduleShape("../lettering/studio-dialogue-ruby-layout.ts");
 
-    // Layout planner is a pure export used by both paint sites (not reimplemented in nodes).
-    expect(layout.exportedDeclarations.has("planDialogueRubyOverlayPlacements")).toBe(true);
+    // Layout planners are pure exports used by both paint sites (not reimplemented in nodes).
     expect(layout.exportedDeclarations.has("planDialogueVerticalRubyOverlayPlacements")).toBe(true);
     expect(layout.exportedDeclarations.has("planDialogueRubyRuns")).toBe(true);
+    const lines = moduleShape("../lettering/studio-line-layout.ts");
+    expect(lines.exportedDeclarations.has("layoutStudioLines")).toBe(true);
+    expect(lines.source).toContain("planDialogueRubyRuns(");
 
     expect(nodes.valueImports).toContain("./lettering/studio-dialogue-ruby-layout");
     expect(nodes.source).toContain("readDialogueRubySpans(");
-    expect(nodes.source).toContain("planDialogueRubyOverlayPlacements(");
+    expect(nodes.source).toContain("studioTextLines(");
+    expect(nodes.source).toContain("<StudioKonvaLineLetters");
     expect(nodes.source).toContain("planDialogueVerticalRubyOverlayPlacements(");
     expect(nodes.source).toContain('name="studio-vertical-ruby"');
-    expect(nodes.source).toMatch(/rubyOverlays\.length\s*>\s*0/u);
 
     expect(bubbleNode.valueImports).toContain("../lettering/studio-dialogue-ruby-layout");
     expect(bubbleNode.source).toContain("readDialogueRubySpans(");
-    expect(bubbleNode.source).toContain("planDialogueRubyOverlayPlacements(");
+    expect(bubbleNode.source).toContain("layoutStudioBubbleWords(");
+    expect(bubbleNode.source).toContain("<StudioKonvaLineLetters");
     expect(bubbleNode.source).toContain("planDialogueVerticalRubyOverlayPlacements(");
     expect(bubbleNode.source).toContain('name="studio-vertical-ruby"');
     expect(bubbleNode.source).not.toMatch(
@@ -362,6 +377,7 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.source).not.toContain("planDialogueRubyRuns(");
     expect(nodes.source).not.toContain("planDialogueRubyRuns(");
     // Ruby overlays never capture pointer hits; the parent group owns selection/edit transforms.
+    expect(moduleShape("../lettering/StudioKonvaLineLetters.tsx").source).toMatch(/text=\{ruby\.text\}[\s\S]*?listening=\{false\}/u);
     expect(nodes.source).toMatch(/name="studio-vertical-ruby"[\s\S]*?listening=\{false\}/u);
     expect(bubbleNode.source).toMatch(/name="studio-vertical-ruby"[\s\S]*?listening=\{false\}/u);
   });

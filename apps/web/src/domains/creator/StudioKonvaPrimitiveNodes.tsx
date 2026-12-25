@@ -8,12 +8,15 @@ import {
   Text as KText,
 } from "react-konva/lib/ReactKonvaCore";
 
+import { StudioPaintBoundsGroup } from "./canvas/StudioPaintBoundsGroup";
 import {
   planStudioFocusLineSegments,
   planStudioSpeedLineSegments,
   STUDIO_FOCUS_LINE_DEFAULTS,
   STUDIO_SPEED_LINE_DEFAULTS,
 } from "./render/studio-radial-line-geometry";
+import { expectStudioLateArt } from "./render/studio-late-art";
+import { turnStudioShadowWithView } from "./render/studio-view-shadow";
 import { resizableNodeProps } from "./workspace/node-props";
 
 import type { FocusLinesEl, FrameEl, SpeedLinesEl } from "./studio-element-model";
@@ -125,21 +128,21 @@ export function StudioFramePanel({
       setImg(null);
       return;
     }
-    let alive = true;
+    const arrived = expectStudioLateArt(el.id);
     const im = new globalThis.Image();
-    im.onload = () => {
-      if (alive) setImg(im);
+    const show = (image: HTMLImageElement | null) => {
+      setImg(image);
+      arrived();
     };
-    im.onerror = () => {
-      if (alive) setImg(null);
-    };
+    im.onload = () => show(im);
+    im.onerror = () => show(null);
     im.src = el.bg;
     return () => {
-      alive = false;
       im.onload = null;
       im.onerror = null;
+      arrived();
     };
-  }, [el.bg]);
+  }, [el.id, el.bg]);
 
   let fStroke = el.stroke ?? "#16100c";
   let fStrokeW = el.strokeWidth ?? 3;
@@ -240,6 +243,7 @@ export function StudioFramePanel({
       {fStrokeW > 0 &&
         (poly ? (
           <Line
+            ref={turnStudioShadowWithView}
             points={poly}
             closed
             stroke={fStroke}
@@ -252,6 +256,7 @@ export function StudioFramePanel({
           />
         ) : (
           <Rect
+            ref={turnStudioShadowWithView}
             x={borderInset}
             y={borderInset}
             width={Math.max(0, el.width - fStrokeW)}
@@ -289,42 +294,45 @@ export function StudioFocusLinesNode({
   onInteractionBegin?: () => boolean;
   onInteractionEnd?: () => void;
 }) {
+  // 선은 상자 밖으로도 뻗는다. 여러 요소를 한 장에 합칠 때 잘리지 않게 칠하는 자리를 알린다. 고르는 칸은 상자 그대로다.
   return (
-    <Shape
-      studioElementId={el.id}
-      ref={innerRef}
-      sceneFunc={(context, shape) => {
-        context.beginPath();
-        for (const segment of planStudioFocusLineSegments(el)) {
-          context.moveTo(segment.x1, segment.y1);
-          context.lineTo(segment.x2, segment.y2);
-        }
-        context.fillStrokeShape(shape);
-      }}
-      hitFunc={(context, shape) => {
-        // 가는 선이라 빈 곳 클릭이 안 잡히는 문제 해결 — 전체 박스를 클릭 영역으로.
-        context.beginPath();
-        context.rect(0, 0, el.width, el.height);
-        context.closePath();
-        context.fillStrokeShape(shape);
-      }}
-      x={el.x}
-      y={el.y}
-      width={el.width}
-      height={el.height}
-      stroke={el.stroke ?? STUDIO_FOCUS_LINE_DEFAULTS.stroke}
-      strokeWidth={el.strokeWidth ?? STUDIO_FOCUS_LINE_DEFAULTS.strokeWidth}
-      rotation={el.rotation ?? 0}
-      opacity={el.opacity ?? 1}
-      {...resizableNodeProps<Partial<FocusLinesEl>>({
-        draggable,
-        dragBoundFunc,
-        onSelect,
-        onChange,
-        onInteractionBegin,
-        onInteractionEnd,
-      })}
-    />
+    <StudioPaintBoundsGroup element={el}>
+      <Shape
+        studioElementId={el.id}
+        ref={innerRef}
+        sceneFunc={(context, shape) => {
+          context.beginPath();
+          for (const segment of planStudioFocusLineSegments(el)) {
+            context.moveTo(segment.x1, segment.y1);
+            context.lineTo(segment.x2, segment.y2);
+          }
+          context.fillStrokeShape(shape);
+        }}
+        hitFunc={(context, shape) => {
+          // 가는 선이라 빈 곳 클릭이 안 잡히는 문제 해결 — 전체 박스를 클릭 영역으로.
+          context.beginPath();
+          context.rect(0, 0, el.width, el.height);
+          context.closePath();
+          context.fillStrokeShape(shape);
+        }}
+        x={el.x}
+        y={el.y}
+        width={el.width}
+        height={el.height}
+        stroke={el.stroke ?? STUDIO_FOCUS_LINE_DEFAULTS.stroke}
+        strokeWidth={el.strokeWidth ?? STUDIO_FOCUS_LINE_DEFAULTS.strokeWidth}
+        rotation={el.rotation ?? 0}
+        opacity={el.opacity ?? 1}
+        {...resizableNodeProps<Partial<FocusLinesEl>>({
+          draggable,
+          dragBoundFunc,
+          onSelect,
+          onChange,
+          onInteractionBegin,
+          onInteractionEnd,
+        })}
+      />
+    </StudioPaintBoundsGroup>
   );
 }
 

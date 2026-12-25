@@ -138,6 +138,7 @@ function HairSilhouette({
 
 /** 바닥 고리 둘레(타원 rx19·ry5.5)의 300°를 그리고 60°를 비운다(10–30분 전 소식). */
 const RECENT_RING_DASH = "69 14";
+const WALK_UP_SPRITE_URL = "/assets/virtual-studio/studio-art-v14/walk/creator-walk-up.webp";
 
 export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   archetypeId,
@@ -154,6 +155,7 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   const flipX = facing === "left" ? -1 : 1;
   const isBack = facing === "up";
   const isSide = facing === "left" || facing === "right";
+  const walkingNorth = moving && isBack;
   const strideLift = moving ? -2.4 : 0;
   const isMe = kind === "me";
   const isExample = kind === "example";
@@ -164,8 +166,14 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   const ringStroke = isMe ? "var(--color-accent)" : isExample ? "var(--color-fg-3)" : "var(--color-line-strong)";
   const ringDash = isExample ? "3 2.5" : recent ? RECENT_RING_DASH : undefined;
   const figureState = isMe ? "me" : (availability ?? "unknown");
-  const spriteUrl = pose === "work" ? PLAZA_CAST_WORK_URL[archetypeId] : PLAZA_CAST_IDLE_URL[archetypeId];
+  const spriteUrl = walkingNorth
+    ? WALK_UP_SPRITE_URL
+    : pose === "work"
+      ? PLAZA_CAST_WORK_URL[archetypeId]
+      : PLAZA_CAST_IDLE_URL[archetypeId];
   const spriteTransform = [flipX < 0 ? "scaleX(-1)" : "", moving ? "translateY(-2px)" : ""].filter(Boolean).join(" ") || undefined;
+  const spriteOpacity = (deadline ? 0.62 : 1) * (recent ? 0.7 : 1);
+  const fallbackFigureOpacity = (deadline ? 0.5 : 1) * (recent ? 0.7 : 1);
 
   return (
     <span
@@ -173,9 +181,10 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
       data-plaza-avatar-figure={archetypeId}
       data-plaza-avatar-kind={kind}
       data-plaza-figure-state={figureState}
+      data-plaza-freshness={freshness}
       data-facing={facing}
       className="pointer-events-none relative inline-flex shrink-0 items-center justify-center select-none"
-      style={{ width: `${size}px`, height: `${size}px`, opacity: recent ? 0.7 : 1 }}
+      style={{ width: `${size}px`, height: `${size}px` }}
     >
       {/* 바닥 접지·L9 상태 고리·고대비 폴백 SVG */}
       <svg width={size} height={size} viewBox="0 0 64 64" focusable="false" className="absolute inset-0">
@@ -209,7 +218,7 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
           </g>
         ) : null}
 
-        <g className="hidden [forced-colors:inline]" opacity={deadline ? 0.5 : 1}>
+        <g className="hidden [forced-colors:inline]" opacity={fallbackFigureOpacity}>
           {/* 전신 웹툰 크리에이터 아바타 */}
           <g transform={`translate(32, ${32 + strideLift}) scale(${flipX}, 1)`}>
             {/* 코트·작업복 뒷자락 */}
@@ -351,11 +360,11 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
       <span
         aria-hidden="true"
         data-plaza-cast-sprite={archetypeId}
-        data-plaza-cast-pose={pose}
+        data-plaza-cast-pose={walkingNorth ? "walk-up" : pose}
         className="pointer-events-none absolute inset-x-[4%] bottom-[13%] top-[2%] bg-contain bg-bottom bg-no-repeat transition-transform duration-150 motion-reduce:transform-none motion-reduce:transition-none [forced-colors:hidden]"
         style={{
           backgroundImage: `url('${spriteUrl}')`,
-          opacity: deadline ? 0.62 : 1,
+          opacity: spriteOpacity,
           transform: spriteTransform,
           filter: isMe
             ? "drop-shadow(0 2px 3px color-mix(in oklch, var(--color-fg) 30%, transparent))"

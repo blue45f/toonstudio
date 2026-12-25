@@ -8,10 +8,10 @@ import {
   type StudioVrmPhotoPoseRotation,
 } from "./studio-vrm-photo-pose";
 import {
-  STUDIO_VRM_PHOTO_POSE_JOINT_LABELS,
   listStudioVrmPhotoPoseLowConfidenceJoints,
   type StudioVrmPhotoPoseJointKey,
 } from "./studio-vrm-photo-pose-confidence";
+import { photoPoseErrorNow, usePhotoPoseJointText, usePhotoPoseText } from "./studio-vrm-photo-pose-i18n";
 import {
   inferStudioVrmPhotoPoseFromImage,
   waitForStudioVrmPhotoPosePhase,
@@ -33,7 +33,6 @@ import type {
   StudioVrmPhotoHandDetection,
   StudioVrmPhotoHandInferenceResult,
   StudioVrmPhotoHandSide,
-  StudioVrmPhotoHandWarningCode,
 } from "./studio-vrm-photo-hand";
 import type { BoneEulerMap } from "./studio-vrm-pose-solver";
 
@@ -116,53 +115,20 @@ const HAND_CONNECTIONS = [
   [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
 ] as const;
 
-const PROGRESS_LABELS: Readonly<Record<StudioVrmPhotoPoseProgressStage | "inference", string>> = {
-  admission: "파일 확인",
-  reading: "사진 읽기",
-  inspecting: "형식 검사",
-  decoding: "Worker 디코드",
-  transforming: "회전·리사이즈",
-  ready: "전처리 완료",
-  inference: "로컬 포즈 인식",
-};
-
-const HAND_WARNING_LABELS: Readonly<Record<StudioVrmPhotoHandWarningCode, string>> = {
-  "ambiguous-side": "같은 쪽 손이 겹쳐 보여 해당 손가락은 적용하지 않아요.",
-  "inference-failed": "손가락 인식을 완료하지 못해 전신 포즈만 준비했어요.",
-  "low-confidence": "손 인식 신뢰도가 낮아 해당 손가락은 적용하지 않아요.",
-  "model-unavailable": "손 인식 모델을 준비하지 못해 전신 포즈만 준비했어요.",
-  protocol: "손 인식 결과를 안전하게 확인하지 못해 전신 포즈만 준비했어요.",
-};
-
-const LOW_CONFIDENCE_LABELS: Readonly<Record<string, string>> = {
-  torso: "몸통",
-  leftArm: "왼팔",
-  rightArm: "오른팔",
-  leftLeg: "왼다리",
-  rightLeg: "오른다리",
-};
-
 const STUDIO_VRM_PHOTO_POSE_SCAN_TIMEOUT_MS = 45_000;
 const STUDIO_VRM_PHOTO_HAND_INIT_BUDGET_MS = 8_000;
 
 type StudioVrmPhotoPoseStepStatus = "idle" | "active" | "done" | "error";
 
-const PHOTO_POSE_STEP_STATUS_LABELS: Readonly<Record<StudioVrmPhotoPoseStepStatus, string>> = {
-  idle: "대기",
-  active: "처리중",
-  done: "완료",
-  error: "실패",
-};
-
 interface StudioVrmPhotoPoseStep {
   readonly id: "upload" | "inference" | "review";
-  readonly label: string;
   readonly status: StudioVrmPhotoPoseStepStatus;
 }
 
 function PhotoPoseStepIndicator({ steps }: { readonly steps: readonly StudioVrmPhotoPoseStep[] }) {
+  const text = usePhotoPoseText();
   return (
-    <ol className="mb-2 flex items-center gap-1" aria-label="사진 포즈 적용 단계">
+    <ol className="mb-2 flex items-center gap-1" aria-label={text("steps")}>
       {steps.map((step, index) => (
         <li
           key={step.id}
@@ -192,9 +158,9 @@ function PhotoPoseStepIndicator({ steps }: { readonly steps: readonly StudioVrmP
             )}
           </span>
           <span className={`truncate text-xs font-bold ${step.status === "idle" ? "text-fg-3" : "text-fg"}`}>
-            {step.label}
+            {text(`step.${step.id}`)}
           </span>
-          <span className="sr-only">{PHOTO_POSE_STEP_STATUS_LABELS[step.status]}</span>
+          <span className="sr-only">{text(`stepStatus.${step.status}`)}</span>
           {index < steps.length - 1 ? (
             <span aria-hidden className="mx-0.5 h-px min-w-2 flex-1 bg-line" />
           ) : null}
@@ -209,25 +175,26 @@ function LowConfidenceJointList({
 }: {
   readonly candidate: PhotoPoseCandidate;
 }) {
+  const text = usePhotoPoseText();
+  const jointText = usePhotoPoseJointText();
   const joints: readonly StudioVrmPhotoPoseJointKey[] =
     listStudioVrmPhotoPoseLowConfidenceJoints(candidate.confidence);
   if (joints.length === 0) return null;
   return (
     <div className="rounded-lg border border-warning/40 bg-warning/10 p-2">
       <p className="flex items-center gap-1 text-xs font-bold text-warning">
-        <AlertTriangle size={11} aria-hidden /> 저신뢰 관절 {joints.length}개
+        <AlertTriangle size={11} aria-hidden /> {text("lowJoints", { count: joints.length })}
       </p>
       <ul className="mt-1 space-y-0.5">
         {joints.map((joint) => (
           <li key={joint} className="flex items-center justify-between text-xs text-fg-2">
-            <span>{STUDIO_VRM_PHOTO_POSE_JOINT_LABELS[joint]}</span>
+            <span>{jointText(joint)}</span>
             <span className="numeral">{Math.round(candidate.confidence.joints[joint] * 100)}%</span>
           </li>
         ))}
       </ul>
       <p className="mt-1 text-xs leading-relaxed text-fg-3">
-        캐릭터에 적용하면 3D 뷰어에 노란색 마커로 표시돼요. 마커를 클릭하면 해당 관절을
-        수동으로 조정할 수 있어요.
+        {text("lowJointsHint")}
       </p>
     </div>
   );
@@ -237,27 +204,13 @@ function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, value * 100));
 }
 
-function confidenceLabel(summary: StudioVrmPhotoPoseConfidenceSummary): string {
-  if (summary.quality === "high") return "높음";
-  if (summary.quality === "medium") return "보통";
-  return "낮음";
-}
-
 const PHOTO_POSE_QUALITY_RANK: Readonly<
   Record<StudioVrmPhotoPoseConfidenceSummary["quality"], number>
 > = Object.freeze({ low: 0, medium: 1, high: 2 });
 
 export type StudioVrmPhotoPoseApplyScope = "full" | "upper" | "arms";
 
-const PHOTO_POSE_APPLY_SCOPES: ReadonlyArray<{
-  readonly id: StudioVrmPhotoPoseApplyScope;
-  readonly label: string;
-  readonly hint: string;
-}> = [
-  { id: "full", label: "전신", hint: "몸통, 팔, 다리, 손을 모두 적용" },
-  { id: "upper", label: "상체", hint: "몸통, 머리, 팔, 손만 적용" },
-  { id: "arms", label: "팔·손", hint: "현재 하체를 유지하고 팔과 손만 적용" },
-] as const;
+const PHOTO_POSE_APPLY_SCOPES: readonly StudioVrmPhotoPoseApplyScope[] = ["full", "upper", "arms"];
 
 function filterPhotoPoseBones(
   bones: BoneEulerMap,
@@ -309,11 +262,15 @@ function waitForOptionalPhotoHandDetector(
   });
 }
 
-function handStatusLabel(hands: StudioVrmPhotoHandInferenceResult): string {
-  if (hands.status === "unavailable") return "손가락 인식 제외";
-  if (hands.detectedSides.length === 0) return "손 미검출 · 기존 손 유지";
-  const sides = hands.detectedSides.map((side) => side === "left" ? "왼손" : "오른손");
-  return `${sides.join(" · ")} 인식`;
+function handStatusLabel(
+  hands: StudioVrmPhotoHandInferenceResult,
+  text: ReturnType<typeof usePhotoPoseText>,
+): string {
+  if (hands.status === "unavailable") return text("handsUnavailable");
+  if (hands.detectedSides.length === 0) return text("handsNone");
+  return text("handsDetected", {
+    hands: hands.detectedSides.map((side) => text(`hand.${side}`)).join(" · "),
+  });
 }
 
 function HandSkeleton({ detection }: { readonly detection: StudioVrmPhotoHandDetection }) {
@@ -359,9 +316,10 @@ function SkeletonPreview({
   readonly hands: StudioVrmPhotoHandInferenceResult;
   readonly imageUrl: string;
 }) {
+  const text = usePhotoPoseText();
   return (
     <svg
-      aria-label="인식한 사진 포즈 골격 미리보기"
+      aria-label={text("skeletonPreview")}
       className="h-32 w-full rounded-lg border border-line bg-[linear-gradient(180deg,oklch(0.22_0.02_250/0.75),oklch(0.12_0.015_250/0.9))]"
       role="img"
       viewBox="0 0 100 100"
@@ -418,6 +376,7 @@ export function StudioVrmPhotoPoseScanner({
   handoff = null,
   onApply,
 }: StudioVrmPhotoPoseScannerProps) {
+  const text = usePhotoPoseText();
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
   const lastScannedFileRef = useRef<File | null>(null);
@@ -612,7 +571,7 @@ export function StudioVrmPhotoPoseScanner({
       const displayedError = timedOut
         ? new StudioVrmPhotoPoseError("timeout")
         : caughtError;
-      setError(displayedError instanceof Error ? displayedError.message : frozenStatus5Text("studio.frozenStatus5.photoPose.recognizeFailed", "사진 포즈를 인식하지 못했어요."));
+      setError(displayedError instanceof StudioVrmPhotoPoseError ? photoPoseErrorNow(displayedError.code) : displayedError instanceof Error ? displayedError.message : frozenStatus5Text("studio.frozenStatus5.photoPose.recognizeFailed", "사진 포즈를 인식하지 못했어요."));
     } finally {
       globalThis.clearTimeout(timeout);
       bitmap?.close();
@@ -634,15 +593,13 @@ export function StudioVrmPhotoPoseScanner({
     : true;
 
   const steps: readonly StudioVrmPhotoPoseStep[] = [
-    { id: "upload", label: "사진 선택", status: previewUrl ? "done" : "idle" },
+    { id: "upload", status: previewUrl ? "done" : "idle" },
     {
       id: "inference",
-      label: "포즈 인식",
       status: busy ? "active" : candidate ? "done" : error ? "error" : "idle",
     },
     {
       id: "review",
-      label: "확인·적용",
       status: applyFailed ? "error" : candidate ? "active" : "idle",
     },
   ];
@@ -676,7 +633,7 @@ export function StudioVrmPhotoPoseScanner({
   }
 
   return (
-    <section className="mb-3 rounded-xl border border-line bg-card/45 p-3" aria-label="사진 포즈 스캐너">
+    <section className="mb-3 rounded-xl border border-line bg-card/45 p-3" aria-label={text("scanner")}>
       <PhotoPoseStepIndicator steps={steps} />
       <input
         ref={inputRef}
@@ -689,11 +646,10 @@ export function StudioVrmPhotoPoseScanner({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
-            <ImageUp size={13} className="text-accent" aria-hidden /> 사진 포즈 스캔
+            <ImageUp size={13} className="text-accent" aria-hidden /> {text("title")}
           </h4>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            사진은 서버로 보내지 않고, Worker 전처리 후 브라우저 안에서 한 사람의 전신 포즈
-            {includeHandDetection ? "와 보이는 손가락을" : "를"} 분석해요.
+            {text(includeHandDetection ? "introBodyAndHands" : "introBody")}
           </p>
         </div>
         {busy ? (
@@ -702,7 +658,7 @@ export function StudioVrmPhotoPoseScanner({
             className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line px-3 py-1 text-xs font-bold text-fg-2 hover:bg-raised"
             onClick={cancelScan}
           >
-            <X size={11} aria-hidden /> 취소
+            <X size={11} aria-hidden /> {text("cancel")}
           </button>
         ) : (
           <button
@@ -711,25 +667,25 @@ export function StudioVrmPhotoPoseScanner({
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
           >
-            <ImageUp size={11} aria-hidden /> 사진 선택
+            <ImageUp size={11} aria-hidden /> {text("choosePhoto")}
           </button>
         )}
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-2">
         <label className="text-xs font-semibold text-fg-2">
-          <span className="mb-1 flex items-center gap-1"><RotateCcw size={10} aria-hidden /> 회전</span>
+          <span className="mb-1 flex items-center gap-1"><RotateCcw size={10} aria-hidden /> {text("rotation")}</span>
           <select
-            aria-label="사진 회전"
+            aria-label={text("photoRotation")}
             className="h-11 w-full rounded-md border border-line bg-panel px-2 text-xs text-fg"
             disabled={busy || disabled}
             value={rotation}
             onChange={(event) => setRotation(Number(event.target.value) as StudioVrmPhotoPoseRotation)}
           >
-            <option value={0}>자동 방향</option>
-            <option value={90}>오른쪽 90°</option>
+            <option value={0}>{text("rotationAuto")}</option>
+            <option value={90}>{text("rotationRight")}</option>
             <option value={180}>180°</option>
-            <option value={270}>왼쪽 90°</option>
+            <option value={270}>{text("rotationLeft")}</option>
           </select>
         </label>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-xs font-semibold text-fg-2">
@@ -740,14 +696,14 @@ export function StudioVrmPhotoPoseScanner({
             onChange={(event) => setMirrorHorizontal(event.target.checked)}
             className="size-3.5 accent-accent"
           />
-          <span className="inline-flex items-center gap-1"><FlipHorizontal2 size={10} aria-hidden /> 좌우 반전</span>
+          <span className="inline-flex items-center gap-1"><FlipHorizontal2 size={10} aria-hidden /> {text("mirror")}</span>
         </label>
       </div>
 
       {busy ? (
         <div className="mt-3" role="status" aria-live="polite">
           <div className="flex items-center justify-between text-xs text-fg-3">
-            <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin motion-reduce:animate-none" aria-hidden /> {PROGRESS_LABELS[progressStage]}</span>
+            <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin motion-reduce:animate-none" aria-hidden /> {text(`progress.${progressStage}`)}</span>
             <span className="numeral">{Math.round(progress * 100)}%</span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-raised">
@@ -765,7 +721,7 @@ export function StudioVrmPhotoPoseScanner({
               className="mt-1.5 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 py-1 text-xs font-bold text-fg-2 hover:bg-raised"
               onClick={retryScan}
             >
-              <RotateCcw size={11} aria-hidden /> 다시 시도
+              <RotateCcw size={11} aria-hidden /> {text("retry")}
             </button>
           ) : null}
         </div>
@@ -777,28 +733,28 @@ export function StudioVrmPhotoPoseScanner({
           <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
             <span className="min-w-0 truncate" title={candidate.sourceName}>{candidate.sourceName}</span>
             <span className="shrink-0 font-bold">
-              신뢰도 {confidenceLabel(candidate.confidence)} · {Math.round(candidate.confidence.overall * 100)}%
+              {text(`confidence.${candidate.confidence.quality}`, { percent: Math.round(candidate.confidence.overall * 100) })}
             </span>
           </div>
           {candidate.confidence.lowConfidenceGroups.length > 0 ? (
             <p className="text-xs leading-relaxed text-warning">
-              확인 권장: {candidate.confidence.lowConfidenceGroups.map((group) => LOW_CONFIDENCE_LABELS[group] ?? group).join(", ")}
+              {text("checkGroups", { groups: candidate.confidence.lowConfidenceGroups.map((group) => text(`group.${group}`)).join(", ") })}
             </p>
           ) : null}
           <LowConfidenceJointList candidate={candidate} />
           {!candidateMeetsMinimum ? (
             <p role="alert" className="text-xs leading-relaxed text-danger">
-              신뢰도가 적용 기준보다 낮아요. 사람이 더 크게 보이고 팔·다리가 선명한 사진을 다시 선택해 주세요.
+              {text("belowMinimum")}
             </p>
           ) : null}
           {includeHandDetection ? (
             <p className="text-xs font-semibold text-fg-2" aria-live="polite">
-              {handStatusLabel(candidate.hands)}
+              {handStatusLabel(candidate.hands, text)}
             </p>
           ) : null}
           {includeHandDetection ? candidate.hands.warnings.map((warning) => (
             <p key={warning} className="text-xs leading-relaxed text-warning">
-              {HAND_WARNING_LABELS[warning]}
+              {text(`handWarning.${warning}`)}
             </p>
           )) : null}
           {includeHandDetection && candidate.hands.detectedSides.length > 0 ? (
@@ -809,29 +765,29 @@ export function StudioVrmPhotoPoseScanner({
                 onChange={(event) => setIncludeFingerEdits(event.target.checked)}
                 className="size-4 accent-accent"
               />
-              인식한 손가락도 함께 적용
+              {text("includeFingers")}
             </label>
           ) : null}
           <fieldset className="rounded-lg border border-line bg-panel/60 p-2">
-            <legend className="px-1 text-xs font-bold text-fg-2">적용 범위</legend>
-            <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="사진 포즈 적용 범위">
+            <legend className="px-1 text-xs font-bold text-fg-2">{text("applyScope")}</legend>
+            <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={text("photoApplyScope")}>
               {PHOTO_POSE_APPLY_SCOPES.map((scope) => (
                 <button
-                  key={scope.id}
+                  key={scope}
                   type="button"
                   role="radio"
-                  aria-checked={applyScope === scope.id}
-                  tabIndex={applyScope === scope.id ? 0 : -1}
+                  aria-checked={applyScope === scope}
+                  tabIndex={applyScope === scope ? 0 : -1}
                   disabled={busy || disabled}
-                  title={scope.hint}
+                  title={text(`scopeHint.${scope}`)}
                   className={`min-h-11 rounded-lg border px-1 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    applyScope === scope.id
+                    applyScope === scope
                       ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
                   }`}
                   onKeyDown={(event) => {
                     if (event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
-                    const index = PHOTO_POSE_APPLY_SCOPES.findIndex((item) => item.id === scope.id);
+                    const index = PHOTO_POSE_APPLY_SCOPES.indexOf(scope);
                     const count = PHOTO_POSE_APPLY_SCOPES.length;
                     const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? count - 1
                       : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (index + count - 1) % count
@@ -840,12 +796,12 @@ export function StudioVrmPhotoPoseScanner({
                     if (!next) return;
                     event.preventDefault();
                     event.stopPropagation();
-                    setApplyScope(next.id);
+                    setApplyScope(next);
                     event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button[role="radio"]')[nextIndex]?.focus();
                   }}
-                  onClick={() => setApplyScope(scope.id)}
+                  onClick={() => setApplyScope(scope)}
                 >
-                  {scope.label}
+                  {text(`scope.${scope}`)}
                 </button>
               ))}
             </div>
@@ -862,7 +818,7 @@ export function StudioVrmPhotoPoseScanner({
                 replacePreviewUrl(null);
               }}
             >
-              다시 선택
+              {text("chooseAgain")}
             </button>
             <button
               type="button"
@@ -870,7 +826,7 @@ export function StudioVrmPhotoPoseScanner({
               disabled={disabled || !candidateMeetsMinimum}
               onClick={handleApply}
             >
-              <Check size={11} aria-hidden /> 포즈 적용
+              <Check size={11} aria-hidden /> {text("apply")}
             </button>
           </div>
         </div>

@@ -21,10 +21,10 @@ const studioLazyPanelStackSource = readFileSync(
   new URL("../StudioThreeDPreviewPanelStack.tsx", import.meta.url),
   "utf8"
 );
-const destructiveCatalogSource = readFileSync(
-  new URL("../workspace/destructive-command-catalog.ts", import.meta.url),
-  "utf8"
-);
+// 묻는 말은 요청을 만드는 파일과 두 언어의 사전에 나뉘어 있다.
+const destructiveCatalogSource = ["destructive-command-catalog", "destructive-command-i18n"]
+  .map((name) => readFileSync(new URL(`../workspace/${name}.ts`, import.meta.url), "utf8"))
+  .join("\n");
 
 describe("Studio VRM visual pose bone boundary", () => {
   it("renders ephemeral normalized-bone markers that never enter captures", () => {
@@ -127,7 +127,7 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(previewSource).toContain("solveStudioVrmFullBodyIk(currentVrm");
     expect(previewSource).toContain("baseTranslations: transaction.baseline.translations");
     expect(previewSource).toContain('(["leftFoot", "rightFoot"] as const).flatMap');
-    expect(previewSource).toContain("양발 고정에 참여하는 다리에 잠긴 관절이 있어요");
+    expect(previewSource).toContain('jointStatusText("ikPlantLocked")');
     expect(previewSource).toContain("applyStudioVrmRotationPose(currentVrm");
     const convergenceGuard = previewSource.indexOf("if (!canCommitStudioVrmIkResult(result))");
     const latestPreview = previewSource.indexOf("transaction.latest = guardedResult");
@@ -144,7 +144,7 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(previewSource).not.toContain("setCustomBones(");
     expect(commitSource).toContain("if (result && !canCommitStudioVrmIkResult(result))");
     expect(commitSource).toContain("restoreBaseline: true");
-    expect(commitSource).toContain("status: STUDIO_VRM_IK_NOT_CONVERGED_STATUS");
+    expect(commitSource).toContain('status: jointStatusText("ikNotConverged")');
     expect(commitSource).toContain("setCustomBones(nextBones)");
     expect(commitSource).toContain("setPoseTranslations(cloneStudioVrmPoseTranslations(nextTranslations))");
     expect(commitSource).toContain("constraints.length");
@@ -156,8 +156,8 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(source).toContain("enabledStudioVrmIkPolesSceneLocal(ikConstraints)");
     expect(source).toContain("onPolePreview={previewJointHandlePole}");
     expect(source).toContain("onPoleCommit={handleJointHandlePoleCommit}");
-    expect(source).toContain('aria-label="IK 핸들 이동 방식"');
-    expect(source).toContain('aria-label="관절·IK 축 제한"');
+    expect(source).toContain('aria-label={t("studio.vrmJoint.control.dragModeLabel")}');
+    expect(source).toContain('aria-label={t("studio.vrmJoint.control.axisLockLabel")}');
     expect(source).toContain("min-h-11 min-w-11");
   });
 
@@ -266,7 +266,7 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(shareSource).toContain('tags: ["VRM", "3D 데생 인형", "포즈"]');
     expect(source).not.toContain("preserveDrawingBuffer: true");
     expect(source).not.toContain('gl.domElement.toDataURL("image/png")');
-    expect(source).toContain('{isSharingPose ? "공유 취소" : "포즈 서버에 공유"}');
+    expect(source).toContain('{sharedText(isSharingPose ? "cancelShare" : "share")}');
     expect(readbackIndex).toBeGreaterThan(-1);
     expect(releaseIndex).toBeGreaterThan(readbackIndex);
     expect(encodeIndex).toBeGreaterThan(releaseIndex);
@@ -344,7 +344,7 @@ describe("Studio VRM visual pose bone boundary", () => {
       attributionText: ccByCredit,
     }));
     expect(ccByPreview).toContain("CC BY 4.0 조건을 검토했습니다");
-    expect(ccByPreview).toContain(`필수 크레딧 “${ccByCredit}”을 변경하지 않고`);
+    expect(ccByPreview).toContain(`필수 크레딧 “${ccByCredit}”를 변경하지 않고`);
     expect(ccByPreview).toContain("개조된 VRM 렌더 포즈");
 
     const cc0Preview = formatStudioDestructivePreview(

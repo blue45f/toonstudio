@@ -1,5 +1,11 @@
+import { STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY } from "@toonstudio/contracts/studio-public-draft-projection";
+import { STUDIO_AUTHORING_READER_CAPABILITIES, studioAuthoringDocumentReaders } from "@toonstudio/contracts/studio-authoring-reader";
+import { STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY, hasStudioPreservedDrawReaderDocument } from "@toonstudio/contracts/studio-legacy-pigment-archive";
+import { studioAuthoringCrdtRequiredReaders } from "./studio-authoring-reader";
+import { hasStudioPreservedDrawReaderCrdt } from "./studio-bg3d-reader-capability";
+import { hydrateStudioScopedCrdtDocument } from "./studio-scoped-crdt-authority";
 import { readSixPassWorkVrmCutActorHash } from "./studio-work-vrm-cut.store";
-import { studioCrdtWorkAdvisoryLockQuery } from "./studio-crdt.repository";
+import { loadStudioCrdtDocumentInTransaction, studioCrdtWorkAdvisoryLockQuery } from "./studio-crdt.repository";
 import { buildStudioBg3dBundleSealedChain, assertStudioBg3dBundleChainByteCount, studioBg3dBundleChainFailure, type StudioBg3dBundleChainKey, type StudioBg3dBundleSealedChain } from "./studio-bg3d-bundle-chain";
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
@@ -61,6 +67,7 @@ async function authorize(transaction: Transaction, actor: string, workId: string
   if (operation === "edit") { await authorizeStudioScopedAssetPurpose(transaction, actor, workId, context); return; }
   const work = await lockStudioScopedWork(studioScopedDrizzle(transaction), workId, actor, false);
   if (!work.access.view) throw new ForbiddenException("이 원고의 6패스 출력을 볼 권한이 없어요.");
+  return work;
 }
 export async function readStudioBg3dBundleRecordInTransaction(transaction: Transaction, key: StudioBg3dBundleKey): Promise<StudioBg3dBundleRecord> {
   const [row] = await transaction.select().from(studioBg3dBundleRevisions).where(whereKey(key)).limit(1);
@@ -124,6 +131,16 @@ export async function studioBg3dReaderRequirements(transaction: Transaction, wor
   return revisions.some(row => row.version === "2") ? [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY]
     : [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY];
 }
+/** Publication projection is REST-owned but stale joined clients may still try a CRDT write.
+ * Read only the existence of the policy, not the large raw authoring document. */
+async function studioPublicDraftReaderRequirements(transaction: Transaction, workId: string): Promise<readonly string[]> {
+  const [row] = await transaction.select({ required: sql<boolean>`coalesce(${creatorWorks.doc} ? 'publicDraftProjection', false)` })
+    .from(creatorWorks).where(eq(creatorWorks.id, workId)).limit(1);
+  return row?.required ? [STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY] : [];
+}
+export async function studioWorkReaderRequirements(transaction: Transaction, workId: string): Promise<readonly string[]> {
+  return [...await studioBg3dReaderRequirements(transaction, workId), ...await studioPublicDraftReaderRequirements(transaction, workId)];
+}
 export async function hasStudioBg3dRetainedBundlesInTransaction(transaction: Transaction, workId: string): Promise<boolean> {
   return (await studioBg3dReaderRequirements(transaction, workId)).length > 0;
 }
@@ -133,6 +150,11 @@ function assertReaderRequirements(required: readonly string[], features: readonl
       message: "이 원고의 보존된 6패스를 읽을 수 있는 앱으로 업데이트해 주세요." });
 }
 export async function assertStudioBg3dBundleReaderInTransaction(transaction: Transaction, workId: string, features: readonly string[]): Promise<void> {
+  if (!features.includes(STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY)) {
+    const required = await studioPublicDraftReaderRequirements(transaction, workId);
+    if (required.length) throw new ConflictException({ code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: required,
+      message: "밑그림 공개 범위를 유지하려면 앱을 업데이트해 주세요." });
+  }
   if (features.includes(STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY) && features.includes(STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY)) return;
   assertReaderRequirements(await studioBg3dReaderRequirements(transaction, workId), features);
 }
@@ -153,10 +175,30 @@ export async function verifyStudioBg3dSealedReferencesInTransaction(transaction:
 /** GET은 기존 원고 view ACL을 통과한 뒤 reader 요구를 반환한다. */
 export function assertStudioBg3dBundleAuthorizedReader(actor: string, workId: string, features: readonly string[]): Promise<readonly string[]> {
   return db.transaction(async (transaction) => {
-    await authorize(transaction, actor, workId, "view");
+    const supported = [...STUDIO_AUTHORING_READER_CAPABILITIES, STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY];
+    const needsAuthoringRead = !supported.every(capability => features.includes(capability));
+    // Serialize an incomplete reader's JSON and durable CRDT check with writers.
+    if (needsAuthoringRead) await transaction.execute(studioCrdtWorkAdvisoryLockQuery(workId));
+    const work = await authorize(transaction, actor, workId, "view");
     const required = await studioBg3dReaderRequirements(transaction, workId);
     assertReaderRequirements(required, features);
-    return required;
+    // Fully capable clients cannot be refused by these known features. Keep
+    // the existing 6-pass receipt and avoid hydrating every ordinary GET.
+    if (!needsAuthoringRead) return required;
+    const raw = work!.document;
+    const documentRequirements = studioAuthoringDocumentReaders(raw);
+    if (hasStudioPreservedDrawReaderDocument(raw)) documentRequirements.push(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY);
+    const doc = hydrateStudioScopedCrdtDocument(await loadStudioCrdtDocumentInTransaction(transaction, workId));
+    try {
+      documentRequirements.push(...studioAuthoringCrdtRequiredReaders(doc));
+      if (hasStudioPreservedDrawReaderCrdt(doc)) documentRequirements.push(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY);
+      const all = [...required, ...supported.filter(capability => documentRequirements.includes(capability))];
+      if (all.some(capability => !features.includes(capability))) {
+        throw new ConflictException({ code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: all,
+          message: "편집 정보를 모두 유지하려면 최신 버전에서 원고를 다시 열어 주세요." });
+      }
+      return all;
+    } finally { doc.destroy(); }
   });
 }
 

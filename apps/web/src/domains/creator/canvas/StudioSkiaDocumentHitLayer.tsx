@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef } from "react";
 import { Shape } from "react-konva/lib/ReactKonvaCore";
 
 import { canSelectStudioCanvasElement } from "./studio-canvas-element-selection";
+import { noteStudioPress } from "./studio-double-press";
 import { createStudioSkiaDocumentHitIndex } from "./studio-skia-document-hit-index";
+import { getStudioObjectSelectShape } from "../selection/studio-object-select-shape";
 
 import type { StudioCanvasElementSelectionState } from "./studio-canvas-element-selection";
 import type { El } from "../studio-element-model";
@@ -62,7 +64,9 @@ export function StudioSkiaDocumentHitLayer({
       // The existing Stage background path owns empty-click deselection and marquee start.
       name: element ? "skia-document-hit-proxy" : "bg",
     });
-    if (element && select && canSelectStudioCanvasElement(selectionState)) onSelect(element.id, event);
+    if (!element || !select || !canSelectStudioCanvasElement(selectionState)) return;
+    noteStudioPress(element.id, event.evt.timeStamp);
+    onSelect(element.id, event);
   };
 
   return (
@@ -83,6 +87,8 @@ export function StudioSkiaDocumentHitLayer({
       shadowForStrokeEnabled={false}
       onPointerDown={(event) => resolveEvent(event, true)}
       onPointerUp={(event) => resolveEvent(event, false)}
+      // 올가미로 고를 때는 눌렀다고 고르지 않는다. 손가락을 끌지 않고 뗐을 때 고른다. 마우스는 무대의 click이 맡는다.
+      onTap={(event) => { if (getStudioObjectSelectShape() === "lasso") resolveEvent(event, true); }}
       onContextMenu={(event) => resolveEvent(event, false)}
     />
   );

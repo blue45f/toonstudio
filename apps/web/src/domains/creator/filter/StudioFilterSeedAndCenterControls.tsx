@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /** Seed reshuffle row shared between the smart-filter panel and filter modal. */
@@ -16,9 +17,10 @@ export function StudioFilterSeedButton({
   onReshuffle: (nextSeed: number) => void;
   compact?: boolean;
 }): ReactElement {
+  const bt = useBilingual("studio.filterSeed");
   return (
     <div className={cn("flex items-center justify-between", compact ? "gap-2" : "gap-3")}>
-      <span className="text-xs font-semibold text-fg-2">무늬 변화</span>
+      <span className="text-xs font-semibold text-fg-2">{bt("무늬 변화", "Pattern")}</span>
       <div className="flex items-center gap-2">
         <span className="text-xs tabular-nums text-fg-3">#{seed}</span>
         <button
@@ -31,7 +33,7 @@ export function StudioFilterSeedButton({
             STUDIO_FOCUS_RING,
           )}
         >
-          무늬 다시 섞기
+          {bt("무늬 다시 섞기", "Shuffle")}
         </button>
       </div>
     </div>

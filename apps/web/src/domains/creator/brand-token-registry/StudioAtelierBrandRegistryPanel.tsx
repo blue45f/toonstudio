@@ -22,6 +22,8 @@ import {
   type BrandRegistryExportPayload, type MigrationPhaseId, type ProprietaryBrandId,
 } from "./atelier-brand-registry-engine";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface StudioAtelierBrandRegistryPanelProps {
   readonly initialQuery?: string;
   readonly locale?: "ko" | "en";
@@ -379,7 +381,7 @@ export function StudioAtelierBrandRegistryPanel(
               type="button"
               data-testid={`audit-context-${opt.id}`}
               aria-pressed={context === opt.id}
-              onClick={() => updateAuditQuery(query, opt.id, pick(`감사 문맥을 '${opt.ko}'로 전환했어요.`, `Switched audit context to ${opt.en}.`))}
+              onClick={() => updateAuditQuery(query, opt.id, pick(resolveJosa`감사 문맥을 '${opt.ko}'(으)로 전환했어요.`, `Switched audit context to ${opt.en}.`))}
               className={context === opt.id ? BTN_ACTIVE : BTN_OUTLINE}
             >
               {isEn ? opt.en : opt.ko}

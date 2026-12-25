@@ -29,12 +29,15 @@ class FakeImage {
   }
 }
 
+/** 마스크를 그린 자리: x, y, 너비, 높이. */
+const drawnAt: number[][] = [];
+
 function fakeCanvas(): Record<string, unknown> {
   return {
     width: 0,
     height: 0,
     getContext: () => ({
-      drawImage: () => undefined,
+      drawImage: (_image: unknown, ...place: number[]) => { drawnAt.push(place); },
       getImageData: (_x: number, _y: number, width: number, height: number) => {
         const data = new Uint8ClampedArray(width * height * 4);
         for (let i = 0; i < width * height; i++) {
@@ -64,6 +67,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  drawnAt.length = 0;
   vi.stubGlobal("Image", FakeImage);
   vi.stubGlobal("document", { createElement: () => fakeCanvas() });
 });
@@ -123,6 +127,11 @@ describe("exportPagePsd — 조정 레이어 마스크 네이티브 기록", () 
     // 조정 파라미터도 종전대로 왕복한다.
     const back = convertPsdAdjustmentLayer(layer.adjustment!);
     expect(back).toMatchObject({ status: "converted", kind: "levels" });
+  });
+
+  it("페이지를 위로 늘리거나 잘라 보정의 칸이 옮겨졌으면 마스크도 출력 배율에 맞춰 그 칸에 그린다", async () => {
+    await exportPagePsd(stage, [adjustmentEl(), adjustmentEl({ id: "adj-2", x: -4, y: 6, width: W, height: 12 })], W, H, 1, { scale: 2 });
+    expect(drawnAt).toEqual([[0, 0, W * 2, H * 2], [-8, 12, W * 2, 24]]);
   });
 
   it("꺼진 마스크는 disabled 네이티브 마스크로 기록되고 preserved로 집계한다", async () => {

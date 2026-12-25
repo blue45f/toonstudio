@@ -177,15 +177,21 @@ export async function openStudioMainMenu(page: Page, groupId: string): Promise<L
   if (await editor.getAttribute("data-studio-drawing-clarity") === "true") {
     const compact = editor.locator('[data-studio-clarity-menu-trigger="true"]').filter({ visible: true });
     const standard = editor.locator('[data-studio-standard-seven-menu="true"]').filter({ visible: true });
+    const more = page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true });
+    // 머리줄이 먼저 뜨고 단추는 조금 뒤에 붙는다. 그 사이에 길을 고르면 프로젝트 도구 창이 열려 메뉴 단추를 덮는다.
+    await compact.or(standard).or(more).first().waitFor({ state: "visible" });
     vertical = await compact.count() > 0;
     if (vertical) {
       const toggle = await visibleStudioControl(compact, "Studio 표준 메뉴 열기");
-      if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+      const opening = await toggle.getAttribute("aria-expanded") !== "true";
+      if (opening) await toggle.click();
       menuScope = await visibleStudioControl(page.locator('[data-studio-clarity-menu-popover="true"]'), "Studio 표준 메뉴");
       const popoverId = await menuScope.getAttribute("id");
       if (!popoverId || await toggle.getAttribute("aria-controls") !== popoverId) {
         throw new Error("표준 메뉴 팝오버가 현재 편집기의 진입 버튼과 연결되지 않았습니다.");
       }
+      // 팝오버는 열린 다음 프레임에 첫 단추로 초점을 옮긴다. 그보다 먼저 메뉴를 잡으면 방향키가 첫 단추로 간다.
+      if (opening) await menuScope.locator(":focus").waitFor({ state: "attached" });
     } else if (await standard.count() > 0) {
       menuScope = await visibleStudioControl(standard, "Studio 표준 메뉴");
     }

@@ -1,8 +1,6 @@
 /**
- * Miro / tldraw-class sticky notes for whiteboard sketching.
- *
- * Implemented as a specialized text-card seed (not a new El variant) so existing
- * text/layout/export pipelines keep working. Pure factory + layout helpers.
+ * 원고에 붙이는 스티키 노트. 새 요소 종류가 아니라 카드 색(`stickyNoteFill`)이 있는 글자다.
+ * 카드는 글자 배경 상자로 읽어 캔버스와 SVG가 함께 그린다(`readStudioTextBoxStyleFromElement`).
  */
 
 import { uid } from "./studio-id";
@@ -40,11 +38,6 @@ export function resolveStudioStickyNotePreset(
   );
 }
 
-/**
- * Create a sticky note as a TextEl with sticky metadata in font/shadow styling.
- * Consumers can detect via `stickyNotePresetId` userData-style field on the element
- * when present on an extended record; base TextEl carries visual sticky look.
- */
 export function createStudioStickyNoteElement(
   input: CreateStudioStickyNoteInput,
 ): TextEl & {
@@ -67,12 +60,10 @@ export function createStudioStickyNoteElement(
     font: "system-ui, sans-serif",
     align: "left",
     lineHeight: 1.35,
-    // Use shadow as soft sticky card depth
     shadowColor: "rgba(0,0,0,0.18)",
     shadowBlur: 10,
     shadowOffsetX: 2,
     shadowOffsetY: 4,
-    // Background color is not on TextEl — stored for host chrome via sticky field
     stickyNotePresetId: preset.id,
     stickyNoteFill: preset.fill,
   };

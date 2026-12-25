@@ -63,6 +63,7 @@ import {
 } from "./StudioVrmViewportUtils";
 
 import { readStudioVrmCutPresetSelection } from "./studio-vrm-cut-preset-selection";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import type { StudioVrmPoserAfterRuntimeD } from "./StudioVrmPoserHost";
 import type {
   VRM,
@@ -154,7 +155,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserAfterRuntimeD) {
     if (!measurement) {
       proportionRigRuntimeRef.current = null;
       setProportionRigStatus("unavailable");
-      setProportionRigMessage("머리와 신체의 기준 길이를 안전하게 계산하지 못했어요.");
+      setProportionRigMessage(poserNotice("headMeasureFailed"));
       return null;
     }
 
@@ -179,7 +180,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserAfterRuntimeD) {
       setProportionRigStatus("unavailable");
       setProportionRigMessage(
         created.ok
-          ? "캐릭터가 교체되어 체형 리그 준비를 취소했어요."
+          ? poserNotice("bodyRigCanceled")
           : created.message,
       );
       return null;
@@ -227,12 +228,12 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserAfterRuntimeD) {
       // 고정 문구(행동 안내)는 유지하고, 세부 사유가 실린 실패만 해석 문구를 뒤에 병기한다
       // (구분자는 bg3d export-run failureDetail의 ` 원인: ` 관례를 따른다).
       const fixedProportionMessage = reloadRequired
-        ? "리그를 안전한 상태로 되돌리지 못했어요. 캐릭터를 다시 불러와 주세요."
-        : "새 체형을 적용하지 못해 직전의 안전한 체형으로 되돌렸어요.";
+        ? poserNotice("rigUnrestored")
+        : poserNotice("bodyReverted");
       const proportionDetailMessage = resolveStudioVrmProportionDetailFromFailure(result);
       setProportionRigMessage(
         proportionDetailMessage
-          ? `${fixedProportionMessage} 원인: ${proportionDetailMessage}`
+          ? poserNotice("withCause", { message: fixedProportionMessage, cause: proportionDetailMessage })
           : fixedProportionMessage,
       );
       return reloadRequired ? "reload-required" as const : "recovered" as const;
@@ -241,7 +242,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserAfterRuntimeD) {
     const measurements = transaction.measurements();
     if (!measurements.wardrobe || !measurements.props) {
       setProportionRigStatus("reload-required");
-      setProportionRigMessage("새 리그의 의상·소품 맞춤 치수를 확인하지 못했어요. 캐릭터를 다시 불러와 주세요.");
+      setProportionRigMessage(poserNotice("fitUnreadable"));
       return "reload-required" as const;
     }
     proportionRigReceiptRef.current = result;
@@ -317,6 +318,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserAfterRuntimeD) {
         const pendingFull = serializeFullVrmState({
           modelId: nextModelId,
           poseId: selection?.poseId,
+          bonesFaceBack: pending.bonesFaceBack,
           bones: bones,
           yOffset,
           poseTranslations: pending.poseTranslations,
@@ -392,8 +394,8 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserAfterRuntimeD) {
           clearCurrentVrm();
           setError(
             freshProportionOutcome === "reload-required"
-              ? "새 캐릭터의 체형 리그를 안전하게 초기화하지 못했어요. 모델을 다시 불러와 주세요."
-              : "새 캐릭터의 관절·의상 기준을 확인하지 못해 불러오기를 중단했어요.",
+              ? poserNotice("newRigUnready")
+              : poserNotice("newRigUnreadable"),
           );
           setStatus("error");
           return false;

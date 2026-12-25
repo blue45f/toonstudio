@@ -117,7 +117,7 @@ async function capture(page, name, state, result, scopeSelector = '[data-testid=
   result.states.push({ state, screenshot, ...facts, sceneImages,
     unresolved: axe.incomplete.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })),
     violations: axe.violations.map(({ id, impact, description, nodes }) => ({ id, impact, description, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })) });
-  log(`${name} ${state}: overflow=${facts.overflow}, axe=${axe.violations.length}, smallTargets=${facts.smallTargets.length}`);
+  log(`${name} ${state}: overflow=${facts.overflow}, axe=${axe.violations.length}, unresolved=${axe.incomplete.reduce((count, entry) => count + entry.nodes.length, 0)}, smallTargets=${facts.smallTargets.length}`);
 }
 
 async function ready(workspace) {

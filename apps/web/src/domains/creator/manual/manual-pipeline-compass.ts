@@ -296,8 +296,8 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
       en: "Cleanly separated and locked ink/color layers ready for effortless revisions",
     },
     blockerTip: {
-      ko: "안 그려지거나 색이 새면 ① 선택한 레이어 잠금·숨김 ② 남아 있는 픽셀 선택(Ctrl/⌘+D) ③ 틈 닫기 설정부터 확인하세요.",
-      en: "Can't draw or fill leaks? Check (1) layer lock/visibility, (2) active pixel selection (Ctrl/⌘+D), and (3) gap closing.",
+      ko: "안 그려지면 레이어 잠금·숨김과 퀵 마스크(Q)를, 색이 일부에만 차거나 새면 남아 있는 픽셀 선택(Ctrl/⌘+D)과 틈 닫기 설정을 확인하세요.",
+      en: "Can't draw? Check layer lock/visibility and Quick Mask (Q). Fill stops short or leaks? Check the active pixel selection (Ctrl/⌘+D) and gap closing.",
     },
     shortcuts: [
       { keys: "B / E", label: { ko: "브러시 / 지우개", en: "Brush / Eraser" } },

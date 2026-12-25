@@ -3,6 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { generativeAiOffMessage, setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import {
   DEFAULT_COMFYUI_HTTP_URL,
   buildComfyUiControlNetWorkflow,
@@ -595,5 +597,18 @@ describe("UI · StudioLocalizationAiSyncPanel 4분할 탭 & 지연 마운트 통
     await waitFor(() => {
       expect(screen.getByTestId("studio-localization-ai-sync-panel")).toBeTruthy();
     });
+  });
+});
+
+describe("생성형 AI를 꺼 두었을 때의 로컬 ComfyUI", () => {
+  afterEach(() => { setGenerativeAiOn(true); });
+
+  it("켜져 있는 ComfyUI에도 보내지 않고 계획만 만들며, 연결이 안 돼서라고 하지 않는다", async () => {
+    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ prompt_id: "p1" }) }));
+    setGenerativeAiOn(false);
+    const result = await executeComfyUiBridgeJob({ positivePrompt: "옥상 컷", controlNetMode: "lineart" }, { fetchImpl });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ mode: "dry-run-fallback", connected: false, summaryKo: generativeAiOffMessage() });
+    expect(`${result.guidanceKo} ${result.trace.map((event) => event.messageKo).join(" ")}`).not.toMatch(/미연결|미실행|실행한 뒤/u);
   });
 });

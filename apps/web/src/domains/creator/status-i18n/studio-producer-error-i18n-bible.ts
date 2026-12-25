@@ -6,8 +6,8 @@
  * 코어 모듈(studio-producer-error-i18n.ts)의 형제 모듈이다. 계약은 코어와 동일하다:
  * 생산자는 {code, params}만 방출하고, 표시는 이 모듈의 리졸버로만 해석한다.
  * ko 값은 이관 전 생산자 원문과 글자 단위 동일하고, en은 신규 번역이다.
- * issue 템플릿의 이(가)·을(를)·은(는) 병기 마커는 이관 전 원문이 그대로 싣던
- * 형태라 ko에서는 선택하지 않고 병기 그대로 유지한다(원문 동일성 우선).
+ * issue 템플릿의 이(가)·을(를)·은(는) 병기 마커는 해석 시점에 resolveJosa가
+ * 이름에 맞는 하나로 바꾼다.
  */
 
 import {
@@ -16,6 +16,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import type {
   StudioProductionBibleError,
   StudioProductionBibleErrorCode,
@@ -34,8 +35,8 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(values, token) ? String(values[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(values, token) ? values[token] : undefined,
   );
 }
 
@@ -152,7 +153,7 @@ function kindLabel(kind: StudioProductionBibleEntryKind): string {
 
 /**
  * 표시 지점 전용 해석 (bible 진단 issue): Panel 이슈 렌더가 부른다. 종류 라벨은
- * 코드로 먼저 해석해 템플릿에 넣고, 병기 마커는 ko 원문 형태 그대로 둔다.
+ * 코드로 먼저 해석해 템플릿에 넣는다.
  * 내부 참조의 대상 종류는 field에서, 종류 불일치의 실제 종류는 params에서 온다.
  */
 export function resolveStudioProductionBibleIssue(issue: StudioProductionBibleReferenceIssue): string {

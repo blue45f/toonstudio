@@ -6,6 +6,7 @@ import {
   type NormalizedStudioBrushDynamicsSettings,
   type StudioBrushDynamicsSource,
 } from "./brush/studio-brush-dynamics";
+import { normalizeSignedDegrees } from "./brush/studio-brush-dynamics-normalize";
 import {
   studioBrushEngineProgramSetFromOil,
   studioBrushWatercolorProgramSetFrom,
@@ -20,9 +21,14 @@ import {
 import {
   buildAbrProgramIr,
   mapAbrTextureBlendMode,
+  mirrorStudioAbrR8Alpha,
   normalizedAbrId,
   normalizedAbrUnitFraction,
+  posedAbrInputs,
+  recordedAbrMinimum,
+  recordedAbrShapeMinimum,
   resampleStudioAbrR8Alpha,
+  type PosedAbrInputs,
   type StudioAbrDescriptorSummary,
 } from "./brush/studio-brush-pack-abr-helpers";
 import {
@@ -89,12 +95,29 @@ export class StudioAbrImportError extends Error {
   }
 }
 
+/** 그대로 옮기지 못해 안내에 적는 것. 가져오기는 언어를 모르는 Worker에서 돌아 이름만 돌려주고, 문구는 `studio-abr-import-client.ts`가 붙인다. */
+export type StudioAbrApproximation =
+  | "cursorSpacing"
+  | "dualTipFlip"
+  | "erodibleTip"
+  | "fade"
+  | "initialDirection"
+  | "initialRotation"
+  | "mixerBrush"
+  | "penRotation"
+  | "penTilt"
+  | "penWheel"
+  | "smudgeBrush"
+  | "strokeColorControl"
+  | "texturePattern"
+  | "unknownControl";
+
 export interface StudioAbrBrushCandidate {
   readonly name: string;
   readonly snapshot: StudioBrushSnapshot;
   readonly sourceShape: BrushShape["type"];
   readonly sourceSampleId: string | null;
-  readonly approximatedFeatures: readonly string[];
+  readonly approximatedFeatures: readonly StudioAbrApproximation[];
   readonly program?: BrushProgramIR;
   readonly descriptors?: StudioAbrDescriptorSummary;
 }
@@ -188,46 +211,98 @@ function dynamicsSource(value: BrushDynamics["control"]): StudioBrushDynamicsSou
   return null;
 }
 
+/** 어떤 필압에서도 같은 배율. */
+const steadyMapping = (factor: number): NormalizedStudioBrushDynamicsMapping => ({
+  source: "pressure", mode: "multiply", from: factor, to: factor, amount: 1, curve: 1, invert: false,
+});
+
+/** `minimum`에서 파일에 적힌 값까지 바꾸는 배율. 최솟값을 적지 않은 옛 파일(null)에서 필압은 0부터 듣는다. */
 function multiplicativeMapping(
   dynamics: BrushDynamics | undefined,
-  approximated: string[],
+  minimum: number | null,
+  posed: PosedAbrInputs,
 ): NormalizedStudioBrushDynamicsMapping[] {
-  if (!dynamics || dynamics.control === "off" || dynamics.control === "fade") return [];
-  const source = dynamicsSource(dynamics.control);
-  if (!source) {
-    approximated.push(`지원하지 않는 ${dynamics.control} 제어`);
-    return [];
-  }
-  return [{
-    source,
-    mode: "multiply",
-    from: clamp(dynamics.minimum, 0, 1),
-    to: 1,
-    amount: 1,
-    curve: 1,
-    invert: false,
-  }];
+  const source = dynamics ? dynamicsSource(dynamics.control) : null;
+  // 기울기, 회전, 휠은 모르는 장치가 많다. 0부터 듣게 하면 그런 장치로 그은 획이 사라지므로, 옛 파일에서는 끈 것으로 둔다.
+  if (!source || (minimum === null && source !== "pressure")) return [];
+  const from = minimum ?? 0, held = posed[source];
+  return [held === undefined ? { source, mode: "multiply", from, to: 1, amount: 1, curve: 1, invert: false } : steadyMapping(from + (1 - from) * held)];
 }
 
-function additiveAngleMapping(
+/**
+ * 굵기, 원형도, 농도처럼 파일에 적힌 값에서 `minimum`까지 줄기만 하는 속성. 엔진의 흔들림은 가운데에서 위아래로 같은 폭이라,
+ * 가운데를 낮춰 [1 − 폭, 1]을 만든다. 제어가 없는 속성은 늘 같은 배율에 그 가운데를 적는다.
+ * 제어와 함께 쓰면 제어가 정한 값에서 줄이므로, 약하게 누른 도장은 `minimum`보다 폭만큼 더 줄 수 있다.
+ */
+function shrinkingDynamics(
   dynamics: BrushDynamics | undefined,
-  approximated: string[],
-): NormalizedStudioBrushDynamicsMapping[] {
-  if (!dynamics || dynamics.control === "off" || dynamics.control === "fade") return [];
-  const source = dynamicsSource(dynamics.control);
-  if (!source) {
-    approximated.push(`지원하지 않는 ${dynamics.control} 각도 제어`);
-    return [];
-  }
-  return [{
-    source,
-    mode: "add",
-    from: -180 * clamp(dynamics.jitter, 0, 1),
-    to: 180 * clamp(dynamics.jitter || 1, 0, 1),
-    amount: 1,
-    curve: 1,
-    invert: false,
-  }];
+  minimum: number | null,
+  posed: PosedAbrInputs,
+): Pick<NormalizedStudioBrushDynamicsSettings["width"], "mappings" | "jitter"> {
+  const mappings = multiplicativeMapping(dynamics, minimum, posed);
+  const span = Math.min(clamp(dynamics?.jitter ?? 0, 0, 1), 1 - (minimum ?? 0));
+  if (span <= 0) return { mappings, jitter: null };
+  const middle = 1 - span / 2;
+  return {
+    mappings: (mappings.length > 0 ? mappings : [steadyMapping(1)]).map((mapping) => ({ ...mapping, from: mapping.from * middle, to: mapping.to * middle })),
+    jitter: { mode: "multiply", amount: 1 / middle - 1 },
+  };
+}
+
+/**
+ * 각도 제어가 촉을 돌리는 폭(도, 시계 방향이 양수). 설명서는 모든 입력이 0~360도를 훑는다고 적는다. 공개된 화면에서
+ * 필압은 세게 누를수록 시계 반대 방향으로 돌린다. 획 방향과 펜의 기울기·회전은 그 방향을 그대로 따른다. 휠은 없는 펜에서
+ * 가운데 값이 들어오므로 가운데를 0도로 둔다. 획이 시작할 때의 값을 끝까지 붙들어 두는 입력은 엔진에 없어, 곧은 획에서 같은 그림이 되는
+ * 지금 값을 따라간다.
+ */
+const ANGLE_SWEEPS: Partial<Record<BrushDynamics["control"], Pick<NormalizedStudioBrushDynamicsMapping, "source" | "from" | "to">>> = {
+  "pen pressure": { source: "pressure", from: 0, to: -360 },
+  "pen tilt": { source: "tilt-azimuth", from: 0, to: 360 },
+  "stylus wheel": { source: "tangential-pressure", from: 180, to: -180 },
+  direction: { source: "direction", from: 0, to: 360 },
+  "initial direction": { source: "direction", from: 0, to: 360 },
+  rotation: { source: "twist", from: 0, to: 360 },
+  "initial rotation": { source: "twist", from: 0, to: 360 },
+};
+
+/** 촉에 적힌 각도와 그것을 돌리는 제어. 패널의 양수 각도는 시계 반대 방향이고, 우리 캔버스는 시계 방향이다. */
+function turningDynamics(
+  angle: number,
+  dynamics: BrushDynamics | undefined,
+  posed: PosedAbrInputs,
+): Pick<NormalizedStudioBrushDynamicsSettings["angle"], "base" | "mappings"> {
+  const sweep = dynamics && ANGLE_SWEEPS[dynamics.control];
+  const held = sweep && posed[sweep.source];
+  // 포즈가 고정한 입력을 읽는 제어는 촉을 늘 그만큼 돌려 둔다.
+  if (sweep && held !== undefined) return { base: normalizeSignedDegrees(sweep.from + (sweep.to - sweep.from) * held - angle), mappings: [] };
+  return { base: normalizeSignedDegrees(-angle), mappings: sweep ? [{ ...sweep, mode: "add", amount: 1, curve: 1, invert: false }] : [] };
+}
+
+type ApproximatedControls = Partial<Record<BrushDynamics["control"], StudioAbrApproximation>>;
+
+/** 엔진에는 도장 수를 세는 입력이 없다. 굵기와 농도의 페이드는 획의 끝에서 줄이고, 나머지는 적힌 값에 둔다. */
+const COUNTED_CONTROLS: ApproximatedControls = { fade: "fade" };
+/** 굵기와 농도 같은 배율은 펜의 기울기, 회전, 휠을 모르는 장치에서 바뀌지 않는다. */
+const SCALING_CONTROLS: ApproximatedControls = {
+  ...COUNTED_CONTROLS, "pen tilt": "penTilt", "stylus wheel": "penWheel", rotation: "penRotation", "initial rotation": "penRotation",
+};
+/** 그런 장치에서는 Photoshop도 촉을 돌리지 않으므로, 각도에서는 처음 값을 붙들지 못하는 것만 다르다. */
+const TURNING_CONTROLS: ApproximatedControls = { ...COUNTED_CONTROLS, "initial direction": "initialDirection", "initial rotation": "initialRotation" };
+/** 획마다 한 번 바꾸는 색은 어떤 제어도 따르지 않는다. */
+const STROKE_COLOR_CONTROLS: ApproximatedControls = {
+  fade: "strokeColorControl", "pen pressure": "strokeColorControl", "pen tilt": "strokeColorControl", "stylus wheel": "strokeColorControl",
+  direction: "strokeColorControl", "initial direction": "strokeColorControl", rotation: "strokeColorControl", "initial rotation": "strokeColorControl",
+};
+
+/** 그대로 옮기지 못한 제어의 이름. 포즈가 고정한 입력은 제 값으로 옮겨지므로 적지 않는다. */
+function approximatedControl(
+  { control }: BrushDynamics,
+  names: ApproximatedControls,
+  posed: PosedAbrInputs,
+): StudioAbrApproximation | undefined {
+  const source = dynamicsSource(control);
+  if (!source && control !== "off" && control !== "fade") return "unknownControl";
+  return source && posed[source] !== undefined ? undefined : names[control];
 }
 
 function proceduralTipFor(shape: BrushShape): NormalizedStudioBrushDynamicsSettings["tip"] {
@@ -252,7 +327,7 @@ function hasPictureTips(brush: Brush): boolean {
 function resolveBrushShapeTip(
   shape: BrushShape,
   samples: ReadonlyMap<string, SampleInfo>,
-  approximated: string[],
+  approximated: StudioAbrApproximation[],
   paired: boolean,
 ): {
   readonly tip: NormalizedStudioBrushDynamicsSettings["tip"];
@@ -263,7 +338,9 @@ function resolveBrushShapeTip(
     if (!sample) return null;
     try {
       const { alpha, size } = convertStudioAbrSampleToTip(sample);
-      return { tip: { shape: "round", softness: 0, ...encodeStudioBrushTip(alpha, size, { paired }) }, sampleId: sample.id };
+      // 늘 뒤집어 쓰는 촉은 그림을 미리 뒤집어 둔다. 촉이 두 개여도 저마다 자기 몫만 뒤집힌다.
+      const picture = encodeStudioBrushTip(mirrorStudioAbrR8Alpha(alpha, size, shape), size, { paired });
+      return { tip: { shape: "round", softness: 0, ...picture }, sampleId: sample.id };
     } catch {
       return null;
     }
@@ -286,7 +363,7 @@ function resolveBrushShapeTip(
           sampleId: null,
         };
       } catch {
-        approximated.push("침식형 펜촉 높이맵");
+        approximated.push("erodibleTip");
       }
     }
   }
@@ -300,7 +377,7 @@ function brushSnapshot(
   tip: NormalizedStudioBrushDynamicsSettings["tip"],
   samples: ReadonlyMap<string, SampleInfo>,
   patternTileOf: ReturnType<typeof studioAbrPatternTiles>,
-  approximated: string[],
+  approximated: StudioAbrApproximation[],
 ): {
   snapshot: StudioBrushSnapshot;
   descriptors: StudioAbrDescriptorSummary;
@@ -310,8 +387,7 @@ function brushSnapshot(
 } {
   const shape = brush.shape;
   const size = clamp(shape.size, 1, STUDIO_ABR_IMPORT_LIMITS.maxStrokeWidth);
-  const pose = brush.brushPose;
-  const baseAngle = pose?.overrideAngle ? clamp(pose.angle, -180, 180) : clamp(shape.angle, -180, 180);
+  const pose = brush.brushPose, posed = posedAbrInputs(pose);
   const roundness = clamp(
     shape.type === "computed" || shape.type === "sampled"
       ? shape.roundness
@@ -321,26 +397,56 @@ function brushSnapshot(
     0.08,
     1,
   );
-  const spacingRatio = clamp(shape.spacingOn ? shape.spacing : brush.spacing, 0.01, 16);
+  const spacingRatio = clamp(shape.spacing, 0.01, 16);
   const sizeDyn = brush.shapeDynamics?.sizeDynamics;
+  const minimumDiameter = recordedAbrShapeMinimum(brush.shapeDynamics, "minimumDiameter");
+  // 최소 원형도는 짧은 축과 긴 축의 비다. 촉의 원형도에 곱하는 배율로 바꾼다.
+  const minimumRoundness = recordedAbrShapeMinimum(brush.shapeDynamics, "minimumRoundness");
+  const minimumFlattening = minimumRoundness && Math.min(1, minimumRoundness / roundness);
   const opacityDyn = brush.transfer?.opacityDynamics ?? brush.toolOptions?.opacityDynamics;
   const flowDyn = brush.transfer?.flowDynamics ?? brush.toolOptions?.flowDynamics;
+  const transferred = brush.transfer && Object.values(brush.transfer);
+  const minimumOpacity = recordedAbrMinimum(opacityDyn?.minimum, transferred), minimumFlow = recordedAbrMinimum(flowDyn?.minimum, transferred);
+  const width = shrinkingDynamics(sizeDyn, minimumDiameter, posed);
+  const flattening = shrinkingDynamics(brush.shapeDynamics?.roundnessDynamics, minimumFlattening, posed);
+  const turning = turningDynamics(shape.angle, brush.shapeDynamics?.angleDynamics, posed);
+  // 360도에 대한 퍼센트만큼 양쪽으로 흔들린다. 50%면 이미 모든 방향이다.
+  const angleJitter = clamp((brush.shapeDynamics?.angleDynamics.jitter ?? 0) * 360, 0, 180);
+  // 흩어짐은 1000%까지 적힌다. 공개된 화면에서 100%는 지름의 절반까지 벗어난다.
+  const scatterAmount = clamp(brush.scatter?.scatterDynamics.jitter ?? 0, 0, 10);
+  // 옵션 막대의 값은 0~100으로 적혀 있다.
+  const importedOpacity = clamp((brush.toolOptions?.opacity ?? 100) / 100, 0.05, 1);
+  const importedFlow = clamp((brush.toolOptions?.flow ?? 100) / 100, 0, 1);
+  const textureDepth = normalizedAbrUnitFraction(brush.texture?.depth, 0.75), minimumDepth = normalizedAbrUnitFraction(brush.texture?.depthMinimum, 0);
+  // 뒤집기 흔들림은 도장마다 뒤집을지 새로 정한다. 확률은 설명서에 없어 반반으로 둔다. 둥근 촉은 뒤집어도 같다.
+  const flips = {
+    ...(shape.type !== "computed" && brush.shapeDynamics?.flipX ? { tipFlipX: 0.5 } : {}),
+    ...(shape.type !== "computed" && brush.shapeDynamics?.flipY ? { tipFlipY: 0.5 } : {}),
+  };
+  const cd = brush.colorDynamics;
 
-  const sizeMappings = multiplicativeMapping(sizeDyn, approximated);
-  const opacityMappings = multiplicativeMapping(opacityDyn, approximated);
-  const flowMappings = multiplicativeMapping(flowDyn, approximated);
-  const angleMappings = additiveAngleMapping(brush.shapeDynamics?.angleDynamics, approximated);
-  const roundnessMappings = multiplicativeMapping(brush.shapeDynamics?.roundnessDynamics, approximated);
-  // Scattering's Count/Count Jitter now map to the per-position stamp count below, so only the
-  // scatter jitter sizes the positional spread (count jitter used to stand in for it).
-  const scatterAmount = brush.scatter
-    ? clamp(brush.scatter.scatterDynamics.jitter, 0, 1)
-    : 0;
-  const scatterMappings = brush.scatter
-    ? multiplicativeMapping(brush.scatter.scatterDynamics, approximated)
-    : [];
-  const importedOpacity = clamp(normalizedAbrUnitFraction(brush.toolOptions?.opacity, 1), 0.05, 1);
-  const importedFlow = clamp(normalizedAbrUnitFraction(brush.toolOptions?.flow, 1), 0, 1);
+  if (brush.toolOptions?.type === "smudge brush") {
+    // 문지르기는 촉의 그림과 질감까지만 쓰는 엔진으로 그린다. 제어마다 적지 않고 종류를 적는다.
+    approximated.push("smudgeBrush");
+  } else {
+    // 도장을 바꿀 여지가 있는 설정만 적는다. 흩어짐이 0%인 브러시에 남은 페이드는 옮기지 못해도 그림이 같다.
+    const note = (dynamics: BrushDynamics | undefined, changes: boolean, names: ApproximatedControls, held = posed) => {
+      const name = dynamics && changes ? approximatedControl(dynamics, names, held) : undefined;
+      if (name) approximated.push(name);
+    };
+    const round = shape.type === "computed" && roundness === 1 && !flattening.mappings.some(({ from }) => from < 1) && !brush.dualBrush;
+    if (!shape.spacingOn) approximated.push("cursorSpacing");
+    note(sizeDyn, minimumDiameter !== 1, SCALING_CONTROLS);
+    note(opacityDyn, minimumOpacity !== 1, SCALING_CONTROLS);
+    note(flowDyn, minimumFlow !== 1, SCALING_CONTROLS);
+    note(brush.shapeDynamics?.roundnessDynamics, minimumFlattening !== 1, SCALING_CONTROLS);
+    note(brush.shapeDynamics?.angleDynamics, !round, TURNING_CONTROLS);
+    note(brush.scatter?.scatterDynamics, scatterAmount > 0, SCALING_CONTROLS);
+    note(brush.scatter?.countDynamics, (brush.scatter?.count ?? 1) > 1, COUNTED_CONTROLS);
+    note(brush.texture?.depthDynamics, brush.texture?.textureEachTip === true && textureDepth > 0 && minimumDepth < 1, SCALING_CONTROLS);
+    note(cd?.foregroundBackground, true, cd?.perTip === false ? STROKE_COLOR_CONTROLS : COUNTED_CONTROLS, {});
+    if (brush.dualBrush && Object.keys(flips).length > 0) approximated.push("dualTipFlip");
+  }
 
   const dualBrushSettings = brush.dualBrush
     ? {
@@ -353,11 +459,13 @@ function brushSnapshot(
     : undefined;
 
   const pattern = brush.texture ? patternTileOf(brush.texture.id, brush.texture.scale) : null;
-  if (brush.texture && !pattern) approximated.push("텍스처 무늬 그림");
+  if (brush.texture && !pattern && textureDepth > 0) approximated.push("texturePattern");
   const grainSettings = brush.texture
     ? (() => {
-        const depth = normalizedAbrUnitFraction(brush.texture.depth, 0.75);
         const depthSource = dynamicsSource(brush.texture.depthDynamics.control);
+        // 포즈가 고정한 입력은 도장마다 입히는 질감의 깊이를 늘 그만큼으로 만든다.
+        const held = depthSource && brush.texture.textureEachTip ? posed[depthSource] : undefined;
+        const reach = held === undefined ? 1 : Math.max(minimumDepth, held), depth = textureDepth * reach;
         // 포토샵의 밝기는 -150~150, 대비는 -50~100이다.
         const brightness = clamp(brush.texture.brightness / 150, -1, 1), contrast = clamp(brush.texture.contrast / 100, -1, 1);
         return {
@@ -372,11 +480,11 @@ function brushSnapshot(
             mode: mapAbrTextureBlendMode(brush.texture.blendMode),
             depth,
             depthJitter: clamp(brush.texture.depthDynamics.jitter, 0, 1),
-            minimumDepth: normalizedAbrUnitFraction(brush.texture.depthMinimum, 0),
+            minimumDepth: minimumDepth / (reach || 1),
             brightness,
             contrast,
             invert: brush.texture.invert === true,
-            ...(depthSource
+            ...(depthSource && held === undefined
               ? {
                   depthControl: {
                     source: depthSource as StudioBrushTextureDepthControlSourceV1,
@@ -394,14 +502,18 @@ function brushSnapshot(
       })()
     : undefined;
 
-  const cd = brush.colorDynamics;
   const colorDynamicsSettings = cd
     ? {
-        foregroundBackgroundMix: normalizedAbrUnitFraction(cd.foregroundBackground.minimum, 0),
-        foregroundBackgroundJitter: normalizedAbrUnitFraction(cd.foregroundBackground.jitter, 0),
-        hueJitter: clamp(normalizedAbrUnitFraction(cd.hue, 0) * 180, 0, 180),
-        saturationJitter: normalizedAbrUnitFraction(cd.saturation, 0),
-        valueJitter: normalizedAbrUnitFraction(cd.brightness, 0),
+        foregroundBackgroundMix: recordedAbrMinimum(cd.foregroundBackground.minimum) ?? 0,
+        // 도장마다 바꾸기를 끄면 획마다 한 번만 바꾼다. 색조, 채도, 밝기는 아래 strokeColorAndScale이 맡는다.
+        ...(cd.perTip === false
+          ? { strokeSecondaryJitter: normalizedAbrUnitFraction(cd.foregroundBackground.jitter, 0) }
+          : {
+              foregroundBackgroundJitter: normalizedAbrUnitFraction(cd.foregroundBackground.jitter, 0),
+              hueJitter: clamp(normalizedAbrUnitFraction(cd.hue, 0) * 180, 0, 180),
+              saturationJitter: normalizedAbrUnitFraction(cd.saturation, 0),
+              valueJitter: normalizedAbrUnitFraction(cd.brightness, 0),
+            }),
       }
     : undefined;
 
@@ -412,8 +524,8 @@ function brushSnapshot(
         enabled: true,
         startLength: 0,
         endLength: 0.45,
-        minSizeRatio: hasSizeFade ? clamp(sizeDyn!.minimum, 0, 1) : 1,
-        minOpacityRatio: hasOpacityFade ? clamp(opacityDyn?.minimum ?? flowDyn?.minimum ?? 0, 0, 1) : 1,
+        minSizeRatio: hasSizeFade ? minimumDiameter ?? 0 : 1,
+        minOpacityRatio: hasOpacityFade ? (opacityDyn?.control === "fade" ? minimumOpacity : minimumFlow) ?? 0 : 1,
         curve: 1,
       }
     : undefined;
@@ -421,15 +533,19 @@ function brushSnapshot(
   const normalizedDynamics = normalizeStudioBrushDynamicsSettings({
     ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS,
     seed: stableSeed(name, index),
-    fallbackPressure: pose?.overridePressure
-      ? normalizedAbrUnitFraction(pose.pressure, 0.5)
-      : DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.fallbackPressure,
+    // 최소 지름은 아래 굵기의 제어가 지킨다. 붓 계열의 최소 굵기(40%)가 파일의 값을 가리지 않게 한다. 기울기, 회전, 휠로 굵기를 바꾸는 브러시는
+    // 그것을 모르는 장치에서 실처럼 가늘어지므로 계열의 값을 남긴다.
+    ...(width.mappings.every(({ source }) => source === "pressure") ? { minimumDiameterRatio: 0 } : {}),
     spacingRatio,
-    scatterRatio: scatterAmount > 0 ? scatterAmount * 2 : null,
+    scatterRatio: scatterAmount > 0 ? scatterAmount / 2 : null,
+    // 양축을 끄면 획의 옆으로만 흩어진다.
+    ...(brush.scatter && !brush.scatter.bothAxes ? { scatterLinear: 0 } : {}),
     // ag-psd parses Scattering `Cnt ` (1..16) and its count dynamics; the normalizer clamps both.
     ...(brush.scatter
       ? { stampsPerPosition: brush.scatter.count, stampsPerPositionJitter: brush.scatter.countDynamics.jitter }
       : {}),
+    // 촉이 두 개면 두 그림을 겹친 뒤에 뒤집게 되어 둘째 촉까지 뒤집히므로 뺀다.
+    ...(brush.dualBrush ? {} : flips),
     ...(taperSettings ? { taper: taperSettings } : {}),
     tip,
     ...(dualBrushSettings ? { dualBrush: dualBrushSettings } : {}),
@@ -438,43 +554,32 @@ function brushSnapshot(
     width: {
       ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.width,
       base: size,
-      mappings: sizeMappings,
-      jitter: sizeDyn && sizeDyn.jitter > 0 ? { mode: "multiply", amount: clamp(sizeDyn.jitter, 0, 1) } : null,
+      ...width,
     },
+    // 옵션 막대의 불투명도는 획 전체에 한 번만 곱한다(brushOpacity). 도장에도 곱하면 60%가 36%로 찍힌다.
     opacity: {
       ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.opacity,
-      base: importedOpacity,
-      mappings: opacityMappings,
-      jitter: opacityDyn && opacityDyn.jitter > 0 ? { mode: "multiply", amount: clamp(opacityDyn.jitter, 0, 1) } : null,
+      base: 1,
+      ...shrinkingDynamics(opacityDyn, minimumOpacity, posed),
     },
     flow: {
       ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.flow,
       base: importedFlow,
-      mappings: flowMappings,
-      jitter: flowDyn && flowDyn.jitter > 0 ? { mode: "multiply", amount: clamp(flowDyn.jitter, 0, 1) } : null,
+      ...shrinkingDynamics(flowDyn, minimumFlow, posed),
     },
     scatter: {
       ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.scatter,
-      mappings: scatterMappings,
-      jitter: brush.scatter && brush.scatter.scatterDynamics.jitter > 0
-        ? { mode: "multiply", amount: clamp(brush.scatter.scatterDynamics.jitter, 0, 1) }
-        : null,
+      mappings: multiplicativeMapping(brush.scatter?.scatterDynamics, recordedAbrMinimum(brush.scatter?.scatterDynamics.minimum), posed),
     },
     angle: {
       ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.angle,
-      base: baseAngle,
-      mappings: angleMappings,
-      jitter: brush.shapeDynamics && brush.shapeDynamics.angleDynamics.jitter > 0
-        ? { mode: "add", amount: clamp(brush.shapeDynamics.angleDynamics.jitter * 180, 0, 180) }
-        : null,
+      ...turning,
+      jitter: angleJitter > 0 ? { mode: "add", amount: angleJitter } : null,
     },
     roundness: {
       ...DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.roundness,
       base: roundness,
-      mappings: roundnessMappings,
-      jitter: brush.shapeDynamics && brush.shapeDynamics.roundnessDynamics.jitter > 0
-        ? { mode: "multiply", amount: clamp(brush.shapeDynamics.roundnessDynamics.jitter, 0, 1) }
-        : null,
+      ...flattening,
     },
   });
 
@@ -488,12 +593,6 @@ function brushSnapshot(
             strokeHueJitterDeg: clamp(normalizedAbrUnitFraction(cd.hue, 0) * 180, 0, 180),
             strokeSaturationJitter: normalizedAbrUnitFraction(cd.saturation, 0),
             strokeValueJitter: normalizedAbrUnitFraction(cd.brightness, 0),
-            subColorMixSource: cd.foregroundBackground.control === "pen pressure"
-              ? "pressure"
-              : cd.foregroundBackground.control === "pen tilt"
-                ? "tilt"
-                : "off",
-            subColorMaxMix: normalizedAbrUnitFraction(cd.foregroundBackground.jitter || cd.foregroundBackground.minimum, 0.5),
           },
         }),
       }
@@ -547,7 +646,7 @@ function brushSnapshot(
       stabilizer: clamp((brush.toolOptions?.smoothingValue ?? 0) / 10, 0, 10),
       postCorrection: clamp((brush.toolOptions?.smooth ?? 0) / 10, 0, 10),
       tiltEnabled: Boolean(pose?.overrideTiltX || pose?.overrideTiltY || DEFAULT_STUDIO_BRUSH_SNAPSHOT.tiltEnabled),
-      tipAngle: baseAngle,
+      tipAngle: turning.base,
       tipRoundness: roundness,
       // 촉 그림과 무늬가 획 하나의 저장 한도를 함께 쓴다.
       brushDynamics: fitStudioBrushGrainTile(dynamics),
@@ -588,7 +687,7 @@ export function convertStudioAbrDocument(document: Abr): StudioAbrImportResult {
   let approximatedBrushCount = 0;
   for (let index = 0; index < document.brushes.length; index++) {
     const brush = document.brushes[index]!;
-    const approximated: string[] = [];
+    const approximated: StudioAbrApproximation[] = [];
     const shape = resolveBrushShapeTip(brush.shape, samples, approximated, hasPictureTips(brush));
     if (!shape) {
       skippedBrushCount++;
@@ -606,14 +705,15 @@ export function convertStudioAbrDocument(document: Abr): StudioAbrImportResult {
       built.spacingRatio,
       shape.sampleId,
     );
-    const uniqueApproximations = [...new Set(approximated)];
-    if (uniqueApproximations.length > 0) approximatedBrushCount++;
+    // 혼합 브러시는 촉도 제어도 쓰지 않는 엔진으로 그리므로 종류만 적는다.
+    const approximatedFeatures: readonly StudioAbrApproximation[] = brush.toolOptions?.type === "mixer brush" ? ["mixerBrush"] : [...new Set(approximated)];
+    if (approximatedFeatures.length > 0) approximatedBrushCount++;
     brushes.push(Object.freeze({
       name,
       snapshot: built.snapshot,
       sourceShape: brush.shape.type,
       sourceSampleId: shape.sampleId,
-      approximatedFeatures: Object.freeze(uniqueApproximations),
+      approximatedFeatures: Object.freeze(approximatedFeatures),
       program,
       descriptors: built.descriptors,
     }));

@@ -21,6 +21,8 @@ import {
   resolveBubbleLineHeight,
   type BubbleTextMeasurer,
 } from "./lettering/studio-bubble-text-fit";
+import { bubbleBoxBeforeRatio } from "./lettering/studio-bubble-glyph-ratio";
+import { studioBubbleMarks } from "./lettering/studio-element-lines";
 import { MAX_FRAME_FPS, MIN_FRAME_FPS } from "./studio-frame-animation-timing";
 import {
   hasContiguousLayerGroups,
@@ -459,8 +461,8 @@ function inspectBubbleLettering(
 
   const fitInput = {
     text,
-    boxWidth: el.width,
-    boxHeight: el.height,
+    ...bubbleBoxBeforeRatio(el, fontSize),
+    ...studioBubbleMarks(el, fontSize),
     maxFontSize: fontSize,
     minFontSize: el.autoShrinkMinFontSize ?? BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
     fontFamily,
@@ -504,23 +506,7 @@ function inspectBubbleLettering(
         },
       });
     }
-  } else if (
-    !bubbleTextFitsInBox(
-      {
-        text,
-        boxWidth: el.width,
-        boxHeight: el.height,
-        fontFamily,
-        fontStyle,
-        lineHeight,
-        vertical: el.vertical,
-        letterSpacing,
-        blockAlign: "center",
-      },
-      fontSize,
-      options.measurer
-    )
-  ) {
+  } else if (!bubbleTextFitsInBox(fitInput, fontSize, options.measurer)) {
     add({
       code: "BUBBLE_TEXT_OVERFLOW",
       category: "lettering",
@@ -747,7 +733,7 @@ function inspectImageAsset(
       category: "asset",
       severity: "error",
       title: "애니메이션 FPS 손상",
-      message: `${pageName}의 애니메이션 FPS가 지원 범위 ${MIN_FRAME_FPS}~${MAX_FRAME_FPS}를 벗어나요.`,
+      message: `${pageName}의 애니메이션 FPS가 지원 범위 ${MIN_FRAME_FPS}~${MAX_FRAME_FPS}을 벗어나요.`,
       remediation: "프레임 애니메이션 패널에서 재생 속도를 다시 지정하세요.",
       pageId: page.id,
       pageIndex,

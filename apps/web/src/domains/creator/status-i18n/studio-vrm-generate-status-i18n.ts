@@ -40,7 +40,7 @@ registerI18nLocaleEntries("ko", {
   "studio.vrmGenerateStatus.customExpressionNameEmpty": "이름에는 글자나 숫자가 하나 이상 있어야 해요.",
   "studio.vrmGenerateStatus.customExpressionNameTooLong": "이름은 {max}자까지 쓸 수 있어요.",
   "studio.vrmGenerateStatus.customExpressionNameInvalid": "이름에는 글자·숫자·공백과 _ - . 만 쓸 수 있어요.",
-  "studio.vrmGenerateStatus.customExpressionNameReserved": "{name}은(는) VRM 기본 표정 이름이라 쓸 수 없어요.",
+  "studio.vrmGenerateStatus.customExpressionNameReserved": "{name} 이름은 VRM 기본 표정이라 쓸 수 없어요.",
   "studio.vrmGenerateStatus.customExpressionNameDuplicate": "다른 커스텀 표정이 이미 {name} 이름을 쓰고 있어요.",
 });
 
@@ -61,8 +61,8 @@ registerI18nLocaleEntries("en", {
   "studio.vrmGenerateStatus.hairSwayNoChains": "This hairstyle has no swaying strands. Pick a longer silhouette to tune the sway.",
   "studio.vrmGenerateStatus.hairSwayBraidBones": "Braids carry one bone per bead, so their bone count can't be changed. Hair length sets the number of beads.",
   "studio.vrmGenerateStatus.skirtLengthFixed": "This body has short legs, so the skirt length can't be changed. The hem sits at the default bottoms' height.",
-  "studio.vrmGenerateStatus.thumbnailShotUnavailable": "This device can't take a 3D shot, so the shaping preview picture is used as the thumbnail.",
-  "studio.vrmGenerateStatus.thumbnailShotFailed": "Could not take the 3D shot. The shaping preview picture will be used as the thumbnail when you create the VRM.",
+  "studio.vrmGenerateStatus.thumbnailShotUnavailable": "This device can't take a 3D shot, so the sculpt preview picture is used as the thumbnail.",
+  "studio.vrmGenerateStatus.thumbnailShotFailed": "Could not take the 3D shot. The sculpt preview picture will be used as the thumbnail when you create the VRM.",
   "studio.vrmGenerateStatus.customExpressionLimit": "You can keep up to {max} custom expressions.",
   "studio.vrmGenerateStatus.customExpressionNameEmpty": "A name needs at least one letter or number.",
   "studio.vrmGenerateStatus.customExpressionNameTooLong": "Names can be up to {max} characters long.",

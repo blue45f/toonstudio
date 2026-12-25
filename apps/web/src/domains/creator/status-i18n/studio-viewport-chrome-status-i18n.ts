@@ -24,6 +24,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 
 // ── StudioCharacterBiblePanel
@@ -189,7 +190,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.forge.stylesEmpty": "검색 조건과 일치하는 스타일이 없어요.",
 });
 registerI18nLocaleEntries("en", {
-  "studio.frozenStatus5.forge.rigPaused": "Avatar shaping is paused until the rig can be verified as safe. {reason}",
+  "studio.frozenStatus5.forge.rigPaused": "Avatar sculpting is paused until the rig can be verified as safe. {reason}",
   "studio.frozenStatus5.forge.rigUnsupported": "This model cannot use rig-safe body editing. {reason} Hair and face editing remain available.",
   "studio.frozenStatus5.forge.faceProfileFallback": "Load a model to inspect its native morphs and adaptive face mesh together.",
   "studio.frozenStatus5.forge.generating": "Generating…",
@@ -261,7 +262,7 @@ registerI18nLocaleEntries("en", {
 // ── StudioProjectCenterSearch
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.search.fileControlLoading": "파일 제어 센터를 불러오는 중…",
-  "studio.frozenStatus5.search.actionUnavailable": "{label}은 현재 프로젝트 상태에서 사용할 수 없어요.",
+  "studio.frozenStatus5.search.actionUnavailable": "{label}은(는) 현재 프로젝트 상태에서 사용할 수 없어요.",
   "studio.frozenStatus5.search.actionExecuted": "{label} 실행",
   "studio.frozenStatus5.search.emptyNoMatch": "일치하는 프로젝트 도구가 없어요",
   "studio.frozenStatus5.search.emptyFavorites": "즐겨찾기한 프로젝트 도구가 없어요",
@@ -306,7 +307,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.assistant.colorCopyFailed": "색상 코드 복사에 실패했어요",
   "studio.frozenStatus5.assistant.sfxSearchEmpty": "검색 결과가 없어요",
   "studio.frozenStatus5.assistant.noWarnings": "현재 입력에서는 긴 공백·과밀 경고가 없어요.",
-  "studio.frozenStatus5.assistant.inserted": "“{text}”을 캔버스에 삽입했어요",
+  "studio.frozenStatus5.assistant.inserted": "“{text}”을(를) 캔버스에 삽입했어요",
   "studio.frozenStatus5.assistant.insertFailed": "“{text}” 삽입에 실패했어요",
   "studio.frozenStatus5.assistant.sfxCopied": "“{text}” 복사됨",
   "studio.frozenStatus5.assistant.sfxCopyFailed": "브라우저가 클립보드를 막아서 “{text}”을(를) 복사하지 못했어요",
@@ -553,7 +554,7 @@ export function frozenStatus5Text(
   const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   if (!params) return text;
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(params, token) ? String(params[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(params, token) ? params[token] : undefined,
   );
 }

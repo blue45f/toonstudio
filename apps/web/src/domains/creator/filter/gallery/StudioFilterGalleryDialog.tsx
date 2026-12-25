@@ -748,7 +748,7 @@ export function StudioFilterGalleryDialog({
                 ))}
               </div>
               <p className="text-xs leading-relaxed text-fg-3">
-                현재 선택{selectionInverted ? "(반전)" : ""}{selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로 저장해요.
+                현재 선택{selectionInverted ? "(반전)" : ""}{selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}을 마스크로 저장해요.
               </p>
             </fieldset>
           ) : null}

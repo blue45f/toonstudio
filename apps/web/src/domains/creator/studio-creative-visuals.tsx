@@ -10,6 +10,7 @@ import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 import type { ReactElement } from "react";
 
+import { formatI18nTemplate, translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export { StudioStarterCardArt, type StudioStarterArtId } from "./workspace/creative-starter-art";
@@ -36,24 +37,33 @@ export type StudioShapePickerItem = {
   readonly unavailableReason?: string;
 };
 
-const SHAPE_PICKER_DESCRIPTION_BY_KIND: Readonly<Record<string, string>> = {
-  line: "시작점에서 끝점까지 드래그해 곧은 선을 그려요. Shift를 누르면 수평, 수직, 45° 방향으로 고정해요.",
-  rect: "한 모서리에서 반대 모서리까지 드래그해 사각형을 만들어요. Shift를 누르면 정사각형으로 고정해요.",
-  ellipse: "바깥 영역을 드래그해 타원을 만들어요. Shift를 누르면 가로세로 비율이 같은 정원으로 고정해요.",
-  star: "대각선으로 드래그해 별의 위치와 크기를 정해요. 별 꼭짓점과 안쪽 반경은 도형 속성에서 다듬을 수 있어요.",
-  arrow: "시작점에서 가리킬 곳까지 드래그해 방향 화살표를 만들어요. 드래그한 방향이 화살촉의 방향이 돼요.",
-  triangle: "대각선으로 드래그해 삼각형의 바깥 영역을 정해요. Shift를 누르면 균형 잡힌 비율로 고정해요.",
-  polygon: "대각선으로 드래그해 정다각형의 위치와 크기를 정해요. 변의 수는 도형 속성에서 바꿀 수 있어요.",
+/** 도형 이름의 영어 짝. 고르는 값은 `kind`이고 이름은 보여 줄 때만 옮긴다. */
+const SHAPE_NAMES_EN: Readonly<Record<string, string>> = {
+  line: "Line", rect: "Rectangle", ellipse: "Ellipse", star: "Star", arrow: "Arrow", triangle: "Triangle", polygon: "Polygon",
+};
+const shapeName = ({ kind, label }: Pick<StudioShapePickerItem, "kind" | "label">) =>
+  translateBilingualPair("studio.shapePicker", label, SHAPE_NAMES_EN[kind] ?? label);
+
+type ShapeCopy = Readonly<Record<string, readonly [ko: string, en: string]>>;
+
+const SHAPE_PICKER_DESCRIPTION_BY_KIND: ShapeCopy = {
+  line: ["시작점에서 끝점까지 드래그해 곧은 선을 그려요. Shift를 누르면 수평, 수직, 45° 방향으로 고정해요.", "Drag from start to end to draw a straight line. Hold Shift to keep it horizontal, vertical, or at 45°."],
+  rect: ["한 모서리에서 반대 모서리까지 드래그해 사각형을 만들어요. Shift를 누르면 정사각형으로 고정해요.", "Drag from one corner to the opposite one to make a rectangle. Hold Shift for a square."],
+  ellipse: ["바깥 영역을 드래그해 타원을 만들어요. Shift를 누르면 가로세로 비율이 같은 정원으로 고정해요.", "Drag around the area to make an ellipse. Hold Shift for a perfect circle."],
+  star: ["대각선으로 드래그해 별의 위치와 크기를 정해요. 별 꼭짓점과 안쪽 반경은 도형 속성에서 다듬을 수 있어요.", "Drag diagonally to place and size a star. Set its points and inner radius in the shape properties."],
+  arrow: ["시작점에서 가리킬 곳까지 드래그해 방향 화살표를 만들어요. 드래그한 방향이 화살촉의 방향이 돼요.", "Drag from the start to where it should point. The arrowhead follows your drag."],
+  triangle: ["대각선으로 드래그해 삼각형의 바깥 영역을 정해요. Shift를 누르면 균형 잡힌 비율로 고정해요.", "Drag diagonally to set the triangle's area. Hold Shift to keep it even."],
+  polygon: ["대각선으로 드래그해 정다각형의 위치와 크기를 정해요. 변의 수는 도형 속성에서 바꿀 수 있어요.", "Drag diagonally to place and size a polygon. Change its number of sides in the shape properties."],
 };
 
-const SHAPE_PICKER_TIP_BY_KIND: Readonly<Record<string, string>> = {
-  line: "투시자나 아이소메트릭 자가 켜져 있으면 선이 켜진 가이드에 맞춰져요.",
-  rect: "채우기를 켜면 외곽선과 내부 색을 함께 만들 수 있어요.",
-  ellipse: "정원이 필요할 때는 드래그하는 동안 Shift를 유지하세요.",
-  star: "안쪽 반경 값을 낮출수록 별이 더 뾰족해져요.",
-  arrow: "화살표는 채우기 없이 선 색과 굵기를 그대로 써요.",
-  triangle: "채우기를 켠 뒤 드래그하면 안쪽이 닫힌 도형으로 만들어져요.",
-  polygon: "변 수를 먼저 정하면 반복 배경과 소품 형태를 빠르게 만들 수 있어요.",
+const SHAPE_PICKER_TIP_BY_KIND: ShapeCopy = {
+  line: ["투시자나 아이소메트릭 자가 켜져 있으면 선이 켜진 가이드에 맞춰져요.", "If a perspective or isometric ruler is on, the line snaps to it."],
+  rect: ["채우기를 켜면 외곽선과 내부 색을 함께 만들 수 있어요.", "Turn on Fill to make the outline and the inside together."],
+  ellipse: ["정원이 필요할 때는 드래그하는 동안 Shift를 유지하세요.", "For a circle, keep Shift held while you drag."],
+  star: ["안쪽 반경 값을 낮출수록 별이 더 뾰족해져요.", "A smaller inner radius makes a sharper star."],
+  arrow: ["화살표는 채우기 없이 선 색과 굵기를 그대로 써요.", "Arrows use the line color and width, with no fill."],
+  triangle: ["채우기를 켠 뒤 드래그하면 안쪽이 닫힌 도형으로 만들어져요.", "With Fill on, dragging makes a filled shape."],
+  polygon: ["변 수를 먼저 정하면 반복 배경과 소품 형태를 빠르게 만들 수 있어요.", "Set the sides first to make repeating backgrounds and props quickly."],
 };
 
 function shapePickerUnavailableReason(item: StudioShapePickerItem): string | undefined {
@@ -63,15 +73,19 @@ function shapePickerUnavailableReason(item: StudioShapePickerItem): string | und
 
 /** Shared semantic contract for both the inspector grid and compact shape strip. */
 export function studioShapePickerHint(item: Pick<StudioShapePickerItem, "kind" | "label">): StudioToolHintSpec {
+  const words = ([ko, en]: readonly [ko: string, en: string]) => translateBilingualPair("studio.shapePicker", ko, en);
+  const shape = shapeName(item);
+  const tip = SHAPE_PICKER_TIP_BY_KIND[item.kind];
   return {
     id: `shape-picker-${item.kind}`,
-    title: `${item.label} 도형`,
-    description:
-      SHAPE_PICKER_DESCRIPTION_BY_KIND[item.kind]
-      ?? `${item.label} 도형을 고르고 캔버스에서 드래그해 위치와 크기를 정해요.`,
+    title: formatI18nTemplate(words(["{shape} 도형", "{shape}"]), { shape }),
+    description: formatI18nTemplate(
+      words(SHAPE_PICKER_DESCRIPTION_BY_KIND[item.kind] ?? ["{shape} 도형을 고르고 캔버스에서 드래그해 위치와 크기를 정해요.", "Pick {shape}, then drag on the canvas to place and size it."]),
+      { shape },
+    ),
     preview: "shape",
     previewVariant: item.kind,
-    tip: SHAPE_PICKER_TIP_BY_KIND[item.kind],
+    tip: tip && words(tip),
   };
 }
 
@@ -218,11 +232,12 @@ export function StudioShapePickerGrid({
   showLabels?: boolean;
   className?: string;
 }): ReactElement {
+  const bt = useBilingual("studio.shapePicker");
   return (
     <div
       data-studio-shape-picker="true"
       role="listbox"
-      aria-label="도형 종류"
+      aria-label={bt("도형 종류", "Shapes")}
       className={cn(
         showLabels ? "grid grid-cols-4 gap-1.5" : "grid grid-cols-4 gap-1 sm:grid-cols-7",
         className
@@ -246,7 +261,7 @@ export function StudioShapePickerGrid({
               type="button"
               role="option"
               aria-selected={active}
-              aria-label={item.label}
+              aria-label={shapeName(item)}
               aria-disabled={item.disabled || undefined}
               onClick={() => {
                 if (!item.disabled) onSelect(item.kind);
@@ -272,7 +287,7 @@ export function StudioShapePickerGrid({
                 <StudioShapeKindGlyph kind={glyph} active={active} filled={filled && canFill} />
               </span>
               {showLabels ? (
-                <span className="text-xs font-bold leading-none tracking-tight">{item.label}</span>
+                <span className="text-xs font-bold leading-none tracking-tight">{shapeName(item)}</span>
               ) : null}
             </button>
           </StudioToolHintTarget>
@@ -301,11 +316,12 @@ export function StudioShapePickerStrip({
   showLabels?: boolean;
   className?: string;
 }): ReactElement {
+  const bt = useBilingual("studio.shapePicker");
   return (
     <div
       data-studio-shape-strip="true"
       role="listbox"
-      aria-label="도형 모양"
+      aria-label={bt("도형 모양", "Shapes")}
       className={cn(
         "flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
@@ -329,7 +345,7 @@ export function StudioShapePickerStrip({
               type="button"
               role="option"
               aria-selected={active}
-              aria-label={item.label}
+              aria-label={shapeName(item)}
               aria-disabled={item.disabled || undefined}
               onClick={() => {
                 if (!item.disabled) onSelect(item.kind);
@@ -351,7 +367,7 @@ export function StudioShapePickerStrip({
               >
                 <StudioShapeKindGlyph kind={glyph} active={active} filled={filled && canFill} />
               </span>
-              {showLabels ? <span className="pr-0.5">{item.label}</span> : null}
+              {showLabels ? <span className="pr-0.5">{shapeName(item)}</span> : null}
             </button>
           </StudioToolHintTarget>
         );
@@ -654,16 +670,16 @@ export function StudioSymmetryGlyph({
 
 const SMART_SHAPE_KIND_LABELS: Record<
   Extract<StudioShapeKindVisual, "line" | "rect" | "circle" | "triangle" | "poly">,
-  string
+  readonly [ko: string, en: string]
 > = {
-  line: "선",
-  rect: "네모",
-  circle: "원",
-  triangle: "삼각",
-  poly: "다각",
+  line: ["선", "Line"],
+  rect: ["네모", "Box"],
+  circle: ["원", "Circle"],
+  triangle: ["삼각", "Triangle"],
+  poly: ["다각", "Polygon"],
 };
 
-/** Row of shape kinds shown when smart-shape is armed — soft chips + Korean labels. */
+/** 스마트 도형을 켰을 때 알아보는 도형 이름 줄. */
 export function StudioSmartShapeKindRow({
   className,
   highlightKind = null,
@@ -672,6 +688,7 @@ export function StudioSmartShapeKindRow({
   /** Currently recognized kind — AutoDraw-class match cue. */
   highlightKind?: StudioShapeKindVisual | null;
 }): ReactElement {
+  const bt = useBilingual("studio.shapePicker");
   const kinds: Array<keyof typeof SMART_SHAPE_KIND_LABELS> = [
     "line",
     "rect",
@@ -684,7 +701,7 @@ export function StudioSmartShapeKindRow({
       data-studio-smart-shape-kinds="true"
       data-studio-smart-shape-match={highlightKind ?? undefined}
       role="list"
-      aria-label="인식 가능한 도형"
+      aria-label={bt("인식 가능한 도형", "Shapes it recognizes")}
       className={cn(
         "grid grid-cols-5 gap-1 rounded-xl border border-line/45 bg-canvas/35 p-1.5",
         className
@@ -713,7 +730,7 @@ export function StudioSmartShapeKindRow({
                 active ? "text-accent" : "text-fg-3"
               )}
             >
-              {label}
+              {bt(label[0], label[1])}
             </span>
           </span>
         );

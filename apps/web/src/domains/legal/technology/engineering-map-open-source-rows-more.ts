@@ -223,14 +223,14 @@ const PATCH_FORK_OWN_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "설치된 라이브러리를 정확한 버전에 묶어 고쳐 쓴 기록(패치 12개)과, 하위 의존성의 버전을 강제로 정한 규칙(override 76개 — 보안 권고 대응·도구 버전 통일·저장소 보안 대체본 지정). 설치할 때 pnpm이 자동으로 적용합니다.",
-        "Records of installed libraries edited at exact versions (12 patches) and rules that force sub-dependency versions (76 overrides for security advisories, tool-version alignment and repository security replacements). pnpm applies both automatically at install time.",
+        "설치된 라이브러리를 정확한 버전에 묶어 고쳐 쓴 기록(패치 13개)과, 하위 의존성의 버전을 강제로 정한 규칙(override 76개 — 보안 권고 대응·도구 버전 통일·저장소 보안 대체본 지정). 설치할 때 pnpm이 자동으로 적용합니다.",
+        "Records of installed libraries edited at exact versions (13 patches) and rules that force sub-dependency versions (76 overrides for security advisories, tool-version alignment and repository security replacements). pnpm applies both automatically at install time.",
       ),
       license: t("원본 라이선스를 따름", "Follows each original"),
       mode: t("설치 단계(pnpm)", "Install step (pnpm)"),
       note: t(
-        "패치 12개: CSP 3(manifold-3d·ktx2-encoder의 new Function 제거, glTF Transform 지연 로드), ag-psd·R3F·p5.brush 각 1. 나머지 6개는 braces·minimatch 보안, Capacitor CLI·node-gyp의 tar 8 호환, native-run의 plist 5 호환, temp의 rimraf 2→fs.rm 교체입니다.",
-        "12 patches: CSP 3 (manifold-3d/ktx2-encoder, glTF Transform), ag-psd 1, R3F 1, p5.brush 1; six cover braces/minimatch security, Capacitor CLI/node-gyp tar 8, native-run plist 5, temp rimraf 2 to fs.rm.",
+        "패치 13개: CSP 3(manifold-3d·ktx2-encoder의 new Function 제거, glTF Transform 지연 로드), ag-psd·R3F·p5.brush 각 1. 나머지 7개는 braces·minimatch 보안, Capacitor CLI·node-gyp tar 8, native-run plist 5, temp fs.rm 교체, sqlite-wasm 저장 복구입니다.",
+        "13 patches: CSP 3 (manifold-3d/ktx2-encoder, glTF Transform), ag-psd 1, R3F 1, p5.brush 1; seven cover braces/minimatch security, Capacitor CLI/node-gyp tar 8, native-run plist 5, temp fs.rm, sqlite-wasm save recovery.",
       ),
     },
     evidence: [

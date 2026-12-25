@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -18,7 +18,7 @@ export const WORKFLOW_PATH = ".github/workflows/ci.yml";
 export const CANONICAL_COMMANDS = Object.freeze([
   "pnpm run typecheck", "pnpm run typecheck:cloudflare-realtime", "pnpm run check:type-coverage",
 ]);
-export const CANONICAL_SETTINGS = Object.freeze({ ci: "1", nodeOptions: "--max-old-space-size=12288" });
+export const CANONICAL_SETTINGS = Object.freeze({ ci: "1", nodeOptions: "--max-old-space-size=12288", webEngine: "tsgo", pinnedStable: "1" });
 
 function requireValue(condition, message) {
   if (!condition) throw new Error(message);
@@ -116,7 +116,9 @@ export function assertPublisherContext(env, fingerprint) {
   validateFingerprint(fingerprint);
   const { source, runtime } = fingerprint;
   requireValue(env.GITHUB_ACTIONS === "true" && env.GITHUB_JOB === "typecheck"
-    && env.CI === CANONICAL_SETTINGS.ci && env.NODE_OPTIONS === CANONICAL_SETTINGS.nodeOptions,
+    && env.CI === CANONICAL_SETTINGS.ci && env.NODE_OPTIONS === CANONICAL_SETTINGS.nodeOptions
+    && env.TOONSTUDIO_TYPECHECK_ENGINE === CANONICAL_SETTINGS.webEngine
+    && env.TOONSTUDIO_TSGO_PINNED_STABLE === CANONICAL_SETTINGS.pinnedStable && env.TOONSTUDIO_TSGO_BIN === undefined,
   "Core 정본 검사 컨텍스트가 아니어서 영수증을 발행할 수 없습니다.");
   requireValue(env.GITHUB_REPOSITORY === source.repository && env.GITHUB_SHA === source.sha
     && env.GITHUB_EVENT_NAME === source.eventName && env.GITHUB_REF === source.ref
@@ -124,6 +126,21 @@ export function assertPublisherContext(env, fingerprint) {
     && env.GITHUB_WORKFLOW_REF === `${source.repository}/${WORKFLOW_PATH}@${source.ref}`,
   "Core 실행 식별자·이벤트가 일치하지 않습니다.");
   assertCanonicalRuntime(runtime);
+}
+
+/** Require a fresh successful full native report, not a legacy checkpoint or partial result. */
+export function assertCanonicalWebTypecheckReport(root) {
+  const filename = join(root, "node_modules/.cache/typecheck-shards/report.json");
+  const version = JSON.parse(readFileSync(join(root, "tools/typescript-native/package.json"), "utf8")).devDependencies.typescript;
+  requireValue(/^7\.\d+\.\d+$/u.test(version), "정본 native 버전이 고정 안정판이 아닙니다.");
+  requireValue(lstatSync(filename).isFile() && realpathSync(filename) === join(realpathSync(root), "node_modules/.cache/typecheck-shards/report.json"),
+    "정본 native 검사 보고서는 일반 파일이어야 합니다.");
+  const report = JSON.parse(readFileSync(filename, "utf8"));
+  requireValue(report.schemaVersion === 1 && report.engine === CANONICAL_SETTINGS.webEngine
+    && report.compiler?.kind === "native-stable" && report.compiler?.version === version
+    && report.scope === "full" && report.project === resolve(root, "tsconfig.json")
+    && report.complete === true && Array.isArray(report.diagnostics) && report.diagnostics.length === 0,
+  "정본 전체 native 검사 보고서가 완료되지 않았거나 버전·범위·진단이 다릅니다.");
 }
 
 function assertCanonicalRuntime(runtime) {

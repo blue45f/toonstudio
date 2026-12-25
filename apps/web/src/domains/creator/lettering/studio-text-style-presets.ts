@@ -2,6 +2,8 @@ import { textCharacterStylePatch } from "./studio-text-style-clipboard";
 
 import type { TextEl } from "../studio-element-model";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export interface StudioTextStylePreset {
   readonly id: string;
   readonly name: string;
@@ -41,7 +43,7 @@ function readStylePatch(value: unknown): Partial<TextEl> | null {
     const value = fields[key];
     if (typeof value === "string") patch[key] = value;
   }
-  for (const key of ["strokeWidth", "letterSpacing", "lineHeight", "baselineShift"] as const) {
+  for (const key of ["strokeWidth", "letterSpacing", "lineHeight", "baselineShift", "textHorizontalRatio", "textVerticalRatio"] as const) {
     const value = fields[key];
     if (typeof value === "number" && Number.isFinite(value)) patch[key] = value;
   }
@@ -124,7 +126,7 @@ export function saveStudioTextStylePreset(source: TextEl): StudioTextStylePreset
   if (presets.length >= MAX_PRESETS) return null;
   const preset: StudioTextStylePreset = {
     id: `text-style-${nextNumber}`,
-    name: `모양 ${nextNumber}`.slice(0, MAX_NAME_LENGTH),
+    name: formatI18nTemplate(translateBilingualPair("studio.textStylePresets", "모양 {number}", "Style {number}"), { number: nextNumber }).slice(0, MAX_NAME_LENGTH),
     patch: stylePatch(source),
     forNewText: false,
   };

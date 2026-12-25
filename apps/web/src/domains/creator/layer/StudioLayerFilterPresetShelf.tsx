@@ -22,6 +22,7 @@ import {
   STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing,
 } from "./studio-layer-navigator-row-ui";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioLayerFilterPresetShelfProps {
@@ -44,6 +45,7 @@ export function StudioLayerFilterPresetShelf({
   filters,
   setFilters,
 }: StudioLayerFilterPresetShelfProps) {
+  const bt = useBilingual("studio.layerFilter");
   const inputId = useId();
   const [name, setName] = useState("");
   const [presets, setPresets] = useState<readonly StudioLayerFilterPreset[]>([]);
@@ -90,18 +92,18 @@ export function StudioLayerFilterPresetShelf({
         filters,
       })
     );
-    setAnnouncement(`${normalizedName} 조건 프리셋을 저장했어요.`);
+    setAnnouncement(formatI18nTemplate(bt("{name} 조건 프리셋을 저장했어요.", "Saved the filter preset {name}."), { name: normalizedName }));
     setName("");
   }
 
   function applyPreset(preset: StudioLayerFilterPreset) {
     setFilters(() => cloneStudioLayerNavigatorFilters(preset.filters));
-    setAnnouncement(`${preset.name} 조건 프리셋을 적용했어요.`);
+    setAnnouncement(formatI18nTemplate(bt("{name} 조건 프리셋을 적용했어요.", "Applied the filter preset {name}."), { name: preset.name }));
   }
 
   function deletePreset(preset: StudioLayerFilterPreset) {
     setPresets((current) => removeStudioLayerFilterPreset(current, preset.id));
-    setAnnouncement(`${preset.name} 조건 프리셋을 삭제했어요.`);
+    setAnnouncement(formatI18nTemplate(bt("{name} 조건 프리셋을 삭제했어요.", "Deleted the filter preset {name}."), { name: preset.name }));
   }
 
   return (
@@ -112,8 +114,8 @@ export function StudioLayerFilterPresetShelf({
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h4 id={`${inputId}-title`} className="text-xs font-bold text-fg-2">조건 프리셋</h4>
-          <p className="text-xs text-fg-3">현재 구조 필터와 스마트 보기를 브라우저에 저장해요.</p>
+          <h4 id={`${inputId}-title`} className="text-xs font-bold text-fg-2">{bt("조건 프리셋", "Filter presets")}</h4>
+          <p className="text-xs text-fg-3">{bt("현재 구조 필터와 스마트 보기를 브라우저에 저장해요.", "Saves the current filters and smart view in this browser.")}</p>
         </div>
         <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs tabular-nums text-fg-3">
           {presets.length}/{STUDIO_LAYER_FILTER_PRESET_LIMIT}
@@ -128,13 +130,13 @@ export function StudioLayerFilterPresetShelf({
           savePreset();
         }}
       >
-        <label htmlFor={inputId} className="sr-only">새 레이어 조건 프리셋 이름</label>
+        <label htmlFor={inputId} className="sr-only">{bt("새 레이어 조건 프리셋 이름", "New filter preset name")}</label>
         <input
           id={inputId}
           value={name}
           maxLength={40}
           onChange={(event: ChangeEvent<HTMLInputElement>) => setName(event.target.value)}
-          placeholder={activeFilterCount > 0 ? "예: 선화 검수" : "먼저 필터를 선택하세요"}
+          placeholder={activeFilterCount > 0 ? bt("예: 선화 검수", "e.g. Line art check") : bt("먼저 필터를 선택하세요", "Choose a filter first")}
           className={cn(
             "min-h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-xs text-fg placeholder:text-fg-3 max-lg:min-h-11 pointer-coarse:min-h-11",
             focusRing
@@ -148,15 +150,15 @@ export function StudioLayerFilterPresetShelf({
             coarseTarget,
             focusRing
           )}
-          aria-label={matchingPreset ? `${matchingPreset.name} 조건 프리셋 덮어쓰기` : "현재 레이어 필터 조건 저장"}
+          aria-label={matchingPreset ? formatI18nTemplate(bt("{name} 조건 프리셋 덮어쓰기", "Update the filter preset {name}"), { name: matchingPreset.name }) : bt("현재 레이어 필터 조건 저장", "Save the current layer filters")}
         >
           <BookmarkPlus size={12} />
-          {matchingPreset ? "갱신" : "저장"}
+          {matchingPreset ? bt("갱신", "Update") : bt("저장", "Save")}
         </button>
       </form>
 
       {presets.length > 0 ? (
-        <ul className="mt-2 grid gap-1" aria-label="저장된 레이어 조건 프리셋">
+        <ul className="mt-2 grid gap-1" aria-label={bt("저장된 레이어 조건 프리셋", "Saved filter presets")}>
           {presets.map((preset) => (
             <li key={preset.id} className="flex min-w-0 items-center gap-1 rounded-md border border-line/70 bg-panel/70 p-1">
               <button
@@ -168,7 +170,7 @@ export function StudioLayerFilterPresetShelf({
                   coarseTarget,
                   focusRing
                 )}
-                title={`${preset.name} 적용`}
+                title={formatI18nTemplate(bt("{name} 적용", "Apply {name}"), { name: preset.name })}
               >
                 {preset.name}
               </button>
@@ -180,7 +182,7 @@ export function StudioLayerFilterPresetShelf({
                   coarseTarget,
                   focusRing
                 )}
-                aria-label={`${preset.name} 조건 프리셋 삭제`}
+                aria-label={formatI18nTemplate(bt("{name} 조건 프리셋 삭제", "Delete the filter preset {name}"), { name: preset.name })}
               >
                 <Trash2 size={12} />
               </button>
@@ -189,7 +191,7 @@ export function StudioLayerFilterPresetShelf({
         </ul>
       ) : (
         <p className="mt-2 rounded-md border border-dashed border-line px-2 py-1.5 text-xs text-fg-3">
-          반복 작업용 조건을 최대 {STUDIO_LAYER_FILTER_PRESET_LIMIT}개 저장할 수 있어요. 검색 문구는 저장하지 않아요.
+          {formatI18nTemplate(bt("반복 작업용 조건을 최대 {count}개 저장할 수 있어요. 검색 문구는 저장하지 않아요.", "Save up to {count} filter sets you use often. Search text isn't saved."), { count: STUDIO_LAYER_FILTER_PRESET_LIMIT })}
         </p>
       )}
 

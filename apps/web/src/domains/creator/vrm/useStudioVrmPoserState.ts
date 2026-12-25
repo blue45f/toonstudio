@@ -93,6 +93,7 @@ import type {
 import type {
   StudioVrmRigProfileId,
 } from "./studio-vrm-rig-profile";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import type {
   StudioVrmIkConstraint,
   StudioVrmPoseTranslations,
@@ -152,7 +153,6 @@ import type {
 import {
   DEFAULT_STUDIO_VRM_TEXTURE_PAINT_SETTINGS,
   readStudioVrmTexturePaintEnvironmentSignals,
-  VRM_VIEWPORT_HINTS,
   type CaptureState,
   type CustomPose,
   type LibraryStatus,
@@ -186,9 +186,6 @@ import {
   type VrmStoredModelWithContentIdentity,
 } from "./vrm-library";
 
-import type {
-  StudioToolHintSpec,
-} from "../studio-tool-hints";
 import type {
   StudioMediaPipeVisionFaceLandmarker as FaceLandmarker,
   StudioMediaPipeVisionHandLandmarker as HandLandmarker,
@@ -330,16 +327,6 @@ export function useStudioVrmPoserState({
     STUDIO_VRM_BROADCAST_FRAMEBUFFER_MIN_DPR,
   );
   const broadcastPreviewActive = broadcastPreviewReceipt !== null;
-  const turntableHint: StudioToolHintSpec = turntable
-    ? {
-        ...VRM_VIEWPORT_HINTS.turntable,
-        title: "턴테이블 회전 중지",
-        description: "다음 클릭으로 캐릭터 주위를 도는 자동 카메라를 멈추고 현재 시점에서 수동 조작을 이어가요.",
-        preview: "camera-orbit",
-        previewVariant: "stop",
-        tip: "필요할 때 같은 버튼으로 현재 시점부터 자동 회전을 다시 시작할 수 있어요.",
-      }
-    : VRM_VIEWPORT_HINTS.turntable;
   const [viewResetNonce, setViewResetNonce] = useState(0);
   const [viewportHinted, setViewportHinted] = useState(false);
   const viewportApiRef = useRef<ViewportApi | null>(null);
@@ -445,7 +432,7 @@ export function useStudioVrmPoserState({
   const [vrmCreativePersistenceStatus, setVrmCreativePersistenceStatus] =
     useState<VrmCreativePersistenceStatus>("hydrating");
   const [vrmCreativePersistenceMessage, setVrmCreativePersistenceMessage] = useState(
-    "SQLite/OPFS 포즈 라이브러리를 불러오는 중이에요.",
+    () => poserNotice("poseLibraryLoading"),
   );
   const vrmCreativeMountedRef = useRef(false);
   const vrmCreativeMutationGenerationRef = useRef(0);
@@ -732,7 +719,6 @@ export function useStudioVrmPoserState({
     broadcastCanvasDpr,
     setBroadcastCanvasDpr,
     broadcastPreviewActive,
-    turntableHint,
     viewResetNonce,
     setViewResetNonce,
     viewportHinted,

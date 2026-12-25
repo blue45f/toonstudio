@@ -15,6 +15,8 @@ import type {
 } from "./hitstop-timing-and-impact-solver";
 import type { ActionPoint2D } from "./motion-arc-and-smear-geometry";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type ActionStoryboardSvgTheme = "studio-paper" | "studio-dark";
 
 export interface ActionStoryboardSvgOptions {
@@ -446,7 +448,7 @@ export function summarizeActionImpactSequenceKo(
 
   const timingVerdictKo = `예비동작 ${phaseCounts.anticipationFrames}f → 가속 타격 ${phaseCounts.strikeFrames}f → 임팩트 반전 ${phaseCounts.impactFlashFrames}f → 히트스톱 ${phaseCounts.hitStopFreezeFrames}f → 잔심 ${phaseCounts.followThroughFrames}f 구성으로 총 ${phaseCounts.totalFrames}프레임(${phaseCounts.totalDurationMs.toFixed(1)}ms)에 타격 박자를 맞췄어요.`;
 
-  const smearAndKinematicsVerdictKo = `모션 호 길이 ${arc.totalArcLengthPx.toFixed(1)}px, 최대 선속도 ${arc.peakSpeedPxPerSec.toFixed(0)}px/s에서 스미어 팬 면적 ${smearFan.areaPx2.toFixed(1)}px²와 잔상 고스트 ${afterimages.ghosts.length}겹(알파 ${afterimages.maxAlpha.toFixed(2)} → ${afterimages.minAlpha.toFixed(2)})을 배치했고 면적 보존 스쿼시&스트레치 오차는 ${arc.maxAreaConservationError.toExponential(2)}로 유지했어요.`;
+  const smearAndKinematicsVerdictKo = resolveJosa`모션 호 길이 ${arc.totalArcLengthPx.toFixed(1)}px, 최대 선속도 ${arc.peakSpeedPxPerSec.toFixed(0)}px/s에서 스미어 팬 면적 ${smearFan.areaPx2.toFixed(1)}px²와 잔상 고스트 ${afterimages.ghosts.length}겹(알파 ${afterimages.maxAlpha.toFixed(2)} → ${afterimages.minAlpha.toFixed(2)})을 배치했고 면적 보존 스쿼시&스트레치 오차는 ${arc.maxAreaConservationError.toExponential(2)}(으)로 유지했어요.`;
 
   let shakeAndSafetyVerdictKo: string;
   if (safetyGuard.prefersReducedMotion) {

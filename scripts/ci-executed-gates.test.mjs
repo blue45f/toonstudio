@@ -145,15 +145,15 @@ test("core retains every mandatory quality lane without a bypass", () => {
       assert.match(block, /pnpm install --frozen-lockfile/);
     }
   }
-  for (const upstream of ["typecheck-web-shard", "typecheck-coverage"]) {
+  for (const upstream of ["typecheck-coverage"]) {
     const block = resolveRequiredCoreLane(upstream, job(upstream));
     assert.match(block, /pnpm install --frozen-lockfile/);
   }
-  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/mu);
-  assert.match(job("typecheck-web-shard"), /--runner-shard "\$\{\{ matrix\.shard \}\}\/12"/u);
+  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-coverage\]$/mu);
+  assert.doesNotMatch(source, /^ {2}typecheck-web-shard:$/mu);
   assert.match(job("typecheck-coverage"), /pnpm run typecheck:admin/u);
   assert.match(job("typecheck-coverage"), /pnpm run check:type-coverage/u);
-  assert.match(job("typecheck"), /--merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 12/u);
+  assert.match(job("typecheck"), /TOONSTUDIO_TSGO_PINNED_STABLE: '1'/u);
   const lint = job("lint");
   assert.match(lint, /node scripts\/lint-changed\.mjs --files-from=/);
   assert.match(lint, /--full-on-config/);
@@ -506,10 +506,10 @@ test("관리자 전방 migration과 SQL 전용 이력 보호를 리뷰 DB 준비
 
 test("mandatory lanes start independently and dependency-free contracts run first", () => {
   assert.doesNotMatch(source, /^ {2}preflight:\n/m);
-  for (const name of ["lint", "typecheck-web-shard", "typecheck-coverage", "static", "serial", "build"]) {
+  for (const name of ["lint", "typecheck-coverage", "static", "serial", "build"]) {
     assert.doesNotMatch(job(name), /^ {4}needs:/m, `${name} should start independently`);
   }
-  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/m);
+  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-coverage\]$/m);
   const typecheck = job("typecheck");
   const contractTest = typecheck.indexOf("node --test scripts/ci-core-gate.test.mjs");
   const fanoutPolicy = typecheck.indexOf("python3 scripts/verify-pr-workflow-fanout.py");
@@ -786,7 +786,7 @@ test("공통 scripts checkout은 Linux Chemy 골든과 selector를 다섯 shard�
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test("다섯 shard는 기존 48개·foundation 63개·vibrant/Atelier 각 1개·hero VRM 9개·페이지 시각 14개·문서 19개 선언을 최초 checkout에서 정확히 보존한다", () => {
+test("다섯 shard는 foundation 64개·character 실물 VRM 23개·hero 모델 공유·vibrant/Atelier·페이지 시각·문서 입력을 최초 checkout에서 정확히 보존한다", () => {
   assertStaticCheckoutInputContract(job("static"), repoRoot, job("typecheck"));
   const atelier = "            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/atelier/' || '' }}\n";
   assert.equal(job("static").split(atelier).length, 2);

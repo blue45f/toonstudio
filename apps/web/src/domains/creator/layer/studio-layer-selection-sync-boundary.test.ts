@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
+import { LAYER_SELECTION_LIMIT } from "./layers";
+
 const pageUrl = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
 const inspectorUrl = new URL("../StudioInspectorAsideShell.tsx", import.meta.url);
 const pageSource = readStudioCuttoonEditorHostSource();
@@ -51,7 +53,7 @@ describe("Studio canvas and layer navigator selection boundary", () => {
       "selectedIds={marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : []}",
     );
     expect(inspectorSource).toContain("onSelectionChange={selectLayersFromNavigator}");
-    expect(inspectorSource).toContain('drawingToolActive={(tool === "draw" || (advancedFillActive && selected?.type !== "image")) && !masterEditMode}');
+    expect(inspectorSource).toContain('drawingToolActive={(tool === "draw" || (advancedFillActive && (selected?.type !== "image" || isStudioFillLayer(selected.id)))) && !masterEditMode}');
   });
 
   it("maps navigator 0/1/2+ selection back to the authoritative canvas selection shape", () => {
@@ -68,6 +70,8 @@ describe("Studio canvas and layer navigator selection boundary", () => {
     expect(validIdsDeclaration?.initializer?.getText(pageFile)).toMatch(
       /new Set\(ids\).*filter\(\(id\) => elementById\.has\(id\)\).*slice\(0, 500\)/u,
     );
+    // SVG 복사는 이 수만큼 골라져 있으면 레이어를 통째로 고른 것으로 보므로 두 수가 같아야 한다.
+    expect(LAYER_SELECTION_LIMIT).toBe(500);
 
     const selectToolCall = calls.find(
       (call) =>
@@ -114,6 +118,8 @@ describe("Studio canvas and layer navigator selection boundary", () => {
     );
 
     const callNames = calls.map(calledIdentifier);
+    // 이미 골라져 있던 그림을 다시 누르면 선택이 바뀌지 않으므로, 작가가 골랐다는 것을 여기서 남긴다.
+    expect(callNames).toContain("rememberStudioPickedElement");
     expect(callNames).not.toContain("setSelectedId");
     expect(callNames).not.toContain("setMarqueeIds");
   });

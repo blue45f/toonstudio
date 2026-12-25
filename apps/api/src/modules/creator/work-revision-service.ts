@@ -1,6 +1,9 @@
+import { assertStudioPublicDraftSaveBoundary } from "./studio-public-draft-save-boundary";
 // 작품 리비전 이력 — 목록/조회/비교/복원(낙관적 동시성 포함).
 import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { assertStudioBg3dRestDocumentInTransaction } from "./studio-bg3d-bundle-rest-gate";
+import { assertStudioRevisionCrdtRestoreAligned } from "./studio-revision-crdt-restore-fence";
+import { preserveCreatorReleaseAuthority } from "./creator-release-authority";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "./studio-legacy-pigment-archive-rest-gate";
 
 import { withDatabaseCapability } from "../../platform/http/service-availability";
@@ -158,7 +161,7 @@ export async function restoreWorkRevision(
   const restored = await db.transaction(async (tx) => {
     await tx.execute(studioCrdtWorkAdvisoryLockQuery(workId));
     const [current] = await tx
-      .select({ ownerId: creatorWorks.userId, revision: creatorWorks.revision, document: creatorWorks.doc })
+      .select({ ownerId: creatorWorks.userId, revision: creatorWorks.revision, document: creatorWorks.doc, status: creatorWorks.status })
       .from(creatorWorks)
       .where(eq(creatorWorks.id, workId))
       .limit(1)
@@ -180,9 +183,12 @@ export async function restoreWorkRevision(
       )
       .limit(1);
     if (!target) throw new CreatorWorkRevisionNotFoundError();
-    const snapshot = createCreatorWorkRevisionSnapshot(
+    const snapshot = { ...createCreatorWorkRevisionSnapshot(
       target.snapshot as CreatorWorkRevisionSnapshotSource
-    );
+    ) };
+    await preserveCreatorReleaseAuthority(tx, workId, snapshot, { doc: current.document, status: current.status }, false);
+    assertStudioPublicDraftSaveBoundary({ workId, previousDoc: current.document, candidateDoc: snapshot.doc, pages: snapshot.pages, pagesProvided: true,
+      documentProvided: true, status: snapshot.status, previousStatus: current.status, readerCapabilities });
     await admitStudioRolePipelineFullDocument(tx, userId, workId, snapshot.doc);
     await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(tx, workId, snapshot.doc, current.document, readerCapabilities, true);
     await assertStudioBg3dRestDocumentInTransaction(tx, workId, snapshot.doc, readerCapabilities, current.document);
@@ -191,6 +197,7 @@ export async function restoreWorkRevision(
       pages: snapshot.pages,
       doc: snapshot.doc,
     }, readerCapabilities);
+    await assertStudioRevisionCrdtRestoreAligned(tx, workId, snapshot.doc);
 
     const [row] = await tx
       .update(creatorWorks)

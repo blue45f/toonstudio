@@ -126,7 +126,8 @@ describe("G09 안내 문구", () => {
     expect(koreanObjectParticle("깃")).toBe("을");
     expect(koreanObjectParticle("소매")).toBe("를");
     expect(koreanObjectParticle("소맷단·밑단")).toBe("을");
-    expect(koreanObjectParticle("Tops_01_CLOTH")).toBe("을(를)");
+    expect(koreanObjectParticle("Tops_01_CLOTH")).toBe("를");
+    expect(koreanObjectParticle("Hair_Back")).toBe("을(를)");
   });
 });
 

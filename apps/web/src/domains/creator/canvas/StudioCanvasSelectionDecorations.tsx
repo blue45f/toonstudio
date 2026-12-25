@@ -1,6 +1,7 @@
 import { Fragment, Suspense, type ReactNode, type RefObject } from "react";
 import { Group, Rect, Text } from "react-konva/lib/ReactKonvaCore";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { CANVAS_W } from "../studio-assets";
@@ -44,8 +45,6 @@ const StudioGroupUniformResizeProxy = lazyRetry(
 export interface StudioCanvasSelectionDecorationsContext {
   readonly activeGroupId: string | null;
   readonly activeSurfaceReviewLocked: boolean;
-  /** 채우기를 켠 동안 누름은 채우기의 것이다. 크기 조절 손잡이가 남아 있으면 작은 그림을 다 덮어 누름을 가로챈다. */
-  readonly advancedFillArmed: boolean;
   readonly beginCanvasSelectionResize: (
     sourceBounds: StudioGroupUniformResizeBounds
   ) => boolean;
@@ -69,8 +68,8 @@ export interface StudioCanvasSelectionDecorationsContext {
   readonly isMobile: boolean;
   readonly marqueeIds: readonly string[];
   readonly multiSelectionBounds: { x: number; y: number; w: number; h: number } | null;
-  /** 고른 그림에 칠하는 붓(문지르기·혼색·리퀴파이·마스크…)을 들었는지. */
-  readonly precisionBrushArmed: boolean;
+  /** 캔버스를 누르거나 끌어 쓰는 도구(붓·채우기·스포이드·영역 선택·자르기…)를 들었는지. 그 누름은 도구의 것이다. */
+  readonly canvasToolArmed: boolean;
   readonly selected: El | null;
   readonly selectionLockState: "unlocked" | "locked" | "mixed";
   /** Whether the uniform-resize proxy may offer its rotation handle; see the interaction hook. */
@@ -87,7 +86,6 @@ export interface StudioCanvasSelectionDecorationsContext {
 export function renderStudioCanvasSelectionDecorations({
   activeGroupId,
   activeSurfaceReviewLocked,
-  advancedFillArmed,
   beginCanvasSelectionResize,
   cancelCanvasSelectionResize,
   canvasSelectionResizeCancelSignal,
@@ -97,24 +95,26 @@ export function renderStudioCanvasSelectionDecorations({
   completeSelectionGroup,
   effScale,
   elements,
-  groupResizeEnabled,
+  groupResizeEnabled: groupResizeAllowed,
   groups,
   hasCoarsePointer,
   isExporting,
   isMobile,
   marqueeIds,
   multiSelectionBounds,
-  precisionBrushArmed,
+  canvasToolArmed,
   selected,
   selectionLockState,
   selectionRotatable,
-  singleDrawFreeScale,
+  singleDrawFreeScale: singleDrawFreeScaleAllowed,
   singleObjectDragLayerRef,
   liveTransformDraftStore,
   liveTransformDraftScope,
   tool,
   trRef,
 }: StudioCanvasSelectionDecorationsContext): ReactNode {
+  const groupResizeEnabled = groupResizeAllowed && !canvasToolArmed;
+  const singleDrawFreeScale = singleDrawFreeScaleAllowed && !canvasToolArmed;
   const transformerScale = Number.isFinite(effScale) && effScale > 0 ? effScale : 1;
   const transformerMinimumSize = studioTransformMinimumDocumentSize(transformerScale);
   const singleObjectRatioLocked =
@@ -153,17 +153,17 @@ export function renderStudioCanvasSelectionDecorations({
           const label =
             completeSelectionGroup?.name?.trim() ||
             (completeSelectionGroup
-              ? "그룹"
+              ? translateBilingualPair("studio.selectionBadge", "그룹", "Group")
               : singleDrawFreeScale
-                ? "선화 레이어"
-                : "다중 선택");
+                ? translateBilingualPair("studio.selectionBadge", "선화 레이어", "Line art layer")
+                : translateBilingualPair("studio.selectionBadge", "다중 선택", "Multiple selection"));
           const lockStateLabel =
             selectionLockState === "locked"
-              ? "잠금"
+              ? translateBilingualPair("studio.selectionBadge", "잠금", "Locked")
               : selectionLockState === "mixed"
-                ? "일부 잠금"
+                ? translateBilingualPair("studio.selectionBadge", "일부 잠금", "Partly locked")
                 : null;
-          const badgeText = `${label} · ${canvasSelectionEls.length}개${
+          const badgeText = `${label} · ${formatI18nTemplate(translateBilingualPair("studio.selectionBadge", "{count}개", "{count}"), { count: canvasSelectionEls.length })}${
             lockStateLabel ? ` · ${lockStateLabel}` : ""
           }`;
           const badgeWidth = Math.min(
@@ -326,9 +326,9 @@ export function renderStudioCanvasSelectionDecorations({
       ) : null}
       {tool === "select" && <StudioNaturalTransformer
         ref={trRef}
-        // 붓을 들었거나 채우기를 켠 동안에는 손잡이를 숨긴다. 그림을 가리고, 가장자리에서 시작한 획과 칠할 자리를 가로챈다.
-        visible={!precisionBrushArmed && !advancedFillArmed}
-        listening={!precisionBrushArmed && !advancedFillArmed}
+        // 도구를 든 동안에는 손잡이를 숨긴다. 그림을 가리고, 가장자리에서 시작한 획과 누를 자리를 가로챈다.
+        visible={!canvasToolArmed}
+        listening={!canvasToolArmed}
         // Draw elements use the dedicated proxy Transformer above. This general Transformer has
         // nodes([]) and paints no pixels for that selection, so it cannot be treated as authored
         // z-order content that blocks the isolated exact draft Layer.

@@ -5,9 +5,7 @@ import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { sanitizeBrushSnapshot } from "./brush/studio-brush-library";
 import { Suspense, useEffect, useMemo } from "react";
 import { StudioMarketplaceApplyProvider } from "./assets/StudioMarketplaceApplyContext";
-import {
-  StudioFormalSaveDialogMount as StudioFormalSaveDialog
-} from "./save-first/StudioFormalSaveDialogMount";
+import { StudioFormalSaveDialogMount as StudioFormalSaveDialog } from "./save-first/StudioFormalSaveDialogMount";
 import { studioAiSuperSuiteModalLoader } from "./ai/studio-ai-super-suite-loader";
 import { runStudioApplyOneLineDirectorBundle } from "./cuttoon-edit/studio-host-director-bundle-helpers";
 import { StudioWebtoonAssistantModal } from "./assistant/StudioWebtoonAssistantModal";
@@ -39,6 +37,7 @@ import { useLiveDraftFlushSlice } from "./cuttoon-editor/slices/useLiveDraftFlus
 import { useDeferredStrokeCommitSlice } from "./cuttoon-editor/slices/useDeferredStrokeCommitSlice";
 import { useFillSelectionStateSlice } from "./cuttoon-editor/slices/useFillSelectionStateSlice";
 import { useRasterRetouchGestureSlice } from "./cuttoon-editor/slices/useRasterRetouchGestureSlice";
+import { exportAsStudioDraftChoice } from "./export/studio-draft-export";
 import { useCanvasToolsAndExportSlice } from "./cuttoon-editor/slices/useCanvasToolsAndExportSlice";
 import { useCompanionLayerSelectionSlice } from "./cuttoon-editor/slices/useCompanionLayerSelectionSlice";
 import { useCommentAndPixelTargetSlice } from "./cuttoon-editor/slices/useCommentAndPixelTargetSlice";
@@ -248,7 +247,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     quickStartViewportSlice, gpuStrokeFallbackSlice, viewportGesturesSlice, webGpuRecoverySlice, canvasToolsAndExportSlice, commentAndPixelTargetSlice, sourceHydrationSlice
   });
   const layerCompSlice = useLayerCompSlice({
-    editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, quickStartViewportSlice, documentDropSlice, pageCommitAndSharingSlice
+    editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, canvasToolsAndExportSlice, pageCommitAndSharingSlice, canvasInsertionSlice, documentAndLayerToolsSlice
   });
   const panelHandlersSlice = usePanelHandlersSlice({
     editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice,
@@ -378,7 +377,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     <StudioFilterDialogIntentContext value={preloadStudioFilterDialog}>
       <StudioColorProofProvider page={activePage} color={color} disabled={activePageMutationLocked || masterEditMode}
         getCurrentPage={() => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === currentPageIdRef.current)}
-        capture={() => rasterExportOrchestration.handleCapturePagesForPreset("current")}
+        capture={() => exportAsStudioDraftChoice((scope) => rasterExportOrchestration.handleCapturePagesForPreset("current", scope))}
         commitProfile={(source, colorProof) => {
           const latest = pagesHistoryRef.current[pagesHiRef.current] ?? pages;
           if (activePageMutationLocked || masterEditMode || currentPageIdRef.current !== source.id || latest.find(page => page.id === source.id) !== source || !markStudioDocumentChanged()) return false;

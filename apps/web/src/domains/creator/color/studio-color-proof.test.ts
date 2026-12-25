@@ -54,6 +54,8 @@ describe("RGB ICC product transform and persistence", () => {
   it("rejects malformed/future settings and aggregate metadata overflow without dropping source", async () => {
     const { document } = await importStudioColorProofProfile(profile(), "valid.icc", true);
     expect(parseStudioColorProofDocument({ ...document, version: 2 })).toBeNull();
+    // 서버가 거절하는 이름을 받으면 공유 원고의 동기화가 멈춘다.
+    expect(parseStudioColorProofDocument({ ...document, profile: { ...document.profile, name: "인쇄소\0.icc" } })).toBeNull();
     expect(() => serializeStudioProjectFile({ version: 2, pagesList: [{ ...page, colorProof: { ...document, sourceSpace: "hdr" } }] })).toThrow("ICC");
     expect(() => studioPageToCrdtPage({ ...page, note: "한".repeat(2700), colorProof: document })).toThrow("8KiB");
   });

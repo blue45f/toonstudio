@@ -17,6 +17,7 @@ import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import type { StudioBg3dPendingCameraTarget } from "./studio-bg3d-camera-history-transition";
 import {
   isFiniteStudioBg3dNavigationView,
+  isStillStudioBg3dNavigationView,
   sameStudioBg3dNavigationView,
 } from "./studio-bg3d-camera-navigation-history";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
@@ -87,7 +88,8 @@ const DEFAULT_CAMERA = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
 export function readUneditedStudioStageView(ctx: StudioStageImportCameraContext, scene: ImportScene) {
   const opening = ctx.readOpeningCamera?.();
   const initial = opening ?? DEFAULT_CAMERA;
-  const matches = (view: StudioBg3dCameraSettings) => sameStudioBg3dNavigationView(view, initial, opening ? 1e-14 : 1e-6);
+  const matches = (view: StudioBg3dCameraSettings) => opening
+    ? isStillStudioBg3dNavigationView(view, initial) : sameStudioBg3dNavigationView(view, initial);
   if (!ctx.isFresh() || hasStudioBg3dTemplateContent(scene) || scene.document.nodes.length
     || scene.document.shots?.length || !matches(scene.document.camera)) return null;
   const pending = ctx.pendingInitialCameraRef.current;
@@ -105,8 +107,8 @@ export function readIncomingActorAspect(h: StudioBg3dLocationHost, live: ImportS
     viewportApiRef: h.viewportApiRef, pendingInitialCameraRef: h.pendingInitialCameraRef,
     isFresh: () => canFrameIncomingCast(h),
   }, live);
-  if (!frame || !sameStudioBg3dNavigationView(frame.view, view, 0)
-    || !sameStudioBg3dNavigationView(view, DEFAULT_CAMERA, 1e-14)
+  if (!frame || !isStillStudioBg3dNavigationView(frame.view, view)
+    || !isStillStudioBg3dNavigationView(view, DEFAULT_CAMERA)
     || !sameStudioBg3dNavigationView(live.document.camera, DEFAULT_CAMERA, 0)
     || h.pendingInitialCameraRef.current && !sameStudioBg3dNavigationView(h.pendingInitialCameraRef.current, DEFAULT_CAMERA, 0)) return;
   return frame.viewportAspect;

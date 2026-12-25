@@ -152,6 +152,7 @@ export function createStudioInterchangeImportOrchestration(
         canvasWidth: studioPageCanvasWidth(activePage),
         createId: uid,
         maxEmbeddedBytes: deviceProfile.maxEmbeddedBytes,
+        openDocument: [pages, master],
         maxPages: deviceProfile.remainingPageCapacity,
         onProgress: ({ page, total }) => {
           if (controller.signal.aborted || documentImportEpochRef.current !== importEpoch) return;
@@ -163,6 +164,7 @@ export function createStudioInterchangeImportOrchestration(
         canvasWidth: studioPageCanvasWidth(activePage),
         createId: uid,
         maxEmbeddedBytes: deviceProfile.maxEmbeddedBytes,
+        openDocument: [pages, master],
         currentPageCount: pages.length,
         canAddPage: pages.length < STUDIO_PROJECT_MAX_PAGES,
         openRasterLimits: deviceProfile.openRasterLimits,

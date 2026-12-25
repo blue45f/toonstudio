@@ -4,6 +4,7 @@ import type { Layer } from "ag-psd";
 import { studioCompositePathOf } from "../layer/studio-clip-base";
 import type { LayerGroup } from "../layer/layers";
 import { STUDIO_TO_PSD_BLEND_MODE } from "./studio-psd-blend-modes";
+import { StudioPsdExportError } from "./studio-psd-export-error";
 
 /** 원본 폴더의 신원·계층. Studio의 평면 폴더 UI와 별도로 왕복 교환에 보존한다. */
 export interface StudioPsdFolder {
@@ -12,6 +13,7 @@ export interface StudioPsdFolder {
 }
 
 export interface StudioPsdFolderElement {
+  readonly blendMode?: string;
   readonly groupId?: string;
   readonly psdGroupId?: string;
   readonly psdFolderPath?: readonly StudioPsdFolder[];
@@ -94,6 +96,47 @@ function separatingFolders(layers: readonly Layer[], elements: readonly StudioPs
   return separating;
 }
 
+/** 모양은 그대로 두고 색만 흰색으로 바꾼다. */
+function whiten(layer: Layer): void {
+  const { canvas, imageData, text } = layer;
+  if (text) layer.text = { ...text, style: { ...text.style, fillColor: { r: 255, g: 255, b: 255 } } };
+  if (imageData) {
+    const { data } = imageData;
+    for (let index = 0; index < data.length; index += 4) data[index] = data[index + 1] = data[index + 2] = 255;
+  }
+  if (!canvas) return;
+  const context = canvas.getContext("2d");
+  if (!context) throw new StudioPsdExportError("strokePixelsUnreadable");
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "source-in";
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.restore();
+}
+
+/**
+ * 뒤집는 것을 PSD에 있는 것으로 바꿔 적는다. 흰색을 Difference로 얹으면 아래에 보이는 색이 뒤집힌다. `isCovered`면 뒤집는 폴더에 들었거나 뒤집는 것에
+ * 클리핑한 것이라 모양만 쓰이므로, 흰색을 바꾸지 않게 보통으로 얹는다.
+ *
+ * 레이어는 내보내려고 방금 만든 것이라 제자리에서 고친다. 합친 획의 레이어는 같은 객체인지로 알아본다(`unwrapStudioPsdMergedLayers`).
+ */
+function writeInvert(layer: Layer, isCovered: boolean): void {
+  whiten(layer);
+  if (isCovered || layer.adjustment) layer.blendMode = "normal";
+  // 보정은 모양이 없어 흰색으로 칠할 수 없다. 흰색을 바꾸지 못하게 꺼 둔다.
+  if (isCovered && layer.adjustment) layer.hidden = true;
+  else if (layer.adjustment) layer.adjustment = { type: "invert" };
+}
+
+/** 레이어를 적고 있는 폴더. */
+interface OpenPsdFolder {
+  readonly children: Layer[];
+  /** 안에 든 것이 모양만 쓰이는지. */
+  readonly isCovered: boolean;
+}
+
 /** 입력 레이어 순서를 그대로 유지하며 연속한 공통 조상만 묶는다. 합성 폴더의 합성 모드·불투명도·클리핑은 PSD 폴더에 적는다. */
 export function groupPsdExportLayers(
   layers: readonly Layer[],
@@ -108,24 +151,40 @@ export function groupPsdExportLayers(
   const separating = names.size > 0 ? separatingFolders(layers, elements, paths) : new Set<string>();
   const output: Layer[] = [];
   let previous: readonly StudioPsdFolder[] = [];
-  let containers: Layer[][] = [output];
+  let open: OpenPsdFolder[] = [{ children: output, isCovered: false }];
+  /** 아래를 뒤집는 것과, 거기에 클리핑한 것. */
+  const flipping = new Set<Layer | undefined>();
   layers.forEach((layer, index) => {
     const path = (paths[index] ?? []).filter(({ id }) => !separating.has(id));
     let common = 0;
     while (common < path.length && previous[common]?.id === path[common]?.id && previous[common]?.name === path[common]?.name) common += 1;
-    containers = containers.slice(0, common + 1);
+    open = open.slice(0, common + 1);
     for (const { name, composite } of path.slice(common)) {
+      const parent = open.at(-1)!;
+      const isCovered = parent.isCovered || (composite?.clipBelow === true && flipping.has(parent.children.at(-1)));
+      const mode = isCovered ? undefined : composite?.blendMode;
       const children: Layer[] = [];
-      containers.at(-1)?.push({
+      const folder: Layer = {
         name,
         children,
-        blendMode: composite ? STUDIO_TO_PSD_BLEND_MODE[composite.blendMode ?? "source-over"] ?? "normal" : "pass through",
+        blendMode: composite ? STUDIO_TO_PSD_BLEND_MODE[mode ?? "source-over"] ?? "normal" : "pass through",
         opacity: composite?.opacity ?? 1,
         ...(composite?.clipBelow ? { clipping: true } : {}),
-      });
-      containers.push(children);
+      };
+      const flips = isCovered || mode === "invert";
+      if (flips) flipping.add(folder);
+      parent.children.push(folder);
+      open.push({ children, isCovered: flips });
     }
-    containers.at(-1)?.push(layer);
+    const parent = open.at(-1)!;
+    const isCovered = parent.isCovered || (layer.clipping === true && flipping.has(parent.children.at(-1)));
+    // 합친 획의 레이어에는 뒤집은 결과가 이미 담겨 있고, 요소의 합성 모드가 걸려 있지 않다.
+    const isInvert = elements[index]?.blendMode === "invert" && layer.blendMode === STUDIO_TO_PSD_BLEND_MODE.invert;
+    if (isCovered || isInvert) {
+      writeInvert(layer, isCovered);
+      flipping.add(layer);
+    }
+    parent.children.push(layer);
     previous = path;
   });
   return output;

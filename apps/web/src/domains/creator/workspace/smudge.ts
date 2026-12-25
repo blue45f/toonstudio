@@ -21,6 +21,7 @@ import {
 
 import { createSmudgeGround, SMUDGE_GROUND_SCALE } from "./smudge-ground";
 import { smudgeStride, type SmudgePixelPoint } from "./smudge-path";
+import { openRetouchTip, type RetouchTip } from "./retouch-tip";
 
 /** 색 섞기 방식 — "rgb" 는 RGBA 보간, "pigment" 는 자체 7밴드 Kubelka–Munk 물감 혼색. */
 export type SmudgeMixModel = "rgb" | "pigment";
@@ -58,6 +59,8 @@ export interface SmudgeStrokeOptions {
    * 지정 시 중심 코어(radius * hardness * 0.8)는 가중치 1을 유지하고 외곽으로 부드럽게 감쇠한다.
    */
   readonly hardness?: number;
+  /** 그리기 브러시에서 빌린 붓끝. 있으면 둥근 감쇠와 hardness 대신 쓴다. */
+  readonly tip?: RetouchTip;
   /**
    * CSP / Procreate / Krita "손가락 끝 색 섞기(Finger Painting)" 초기 전경 안료 색.
    * 지정되면 스트로크 시작 시점에 이 색이 손끝에 묻어 나와 기존 캔버스 픽셀과 함께 블렌딩된다.
@@ -225,7 +228,9 @@ export function createSmudgeStrokeSession(
   } = resolveSmudgeFinger(options);
   const stride = smudgeStride(safeRadius);
   const path = createRetouchDabPath(stride, dabLimit);
-  const ground = createSmudgeGround(safeRadius, stride, w, h);
+  const tip = options?.tip ? openRetouchTip(options.tip, path.dabs, { radius: safeRadius, gap: stride, width: w, height: h }) : null;
+  // 붓끝은 앞 도장에서 이 도장까지 쓸고 가므로 도장 하나가 그만큼 길다.
+  const ground = createSmudgeGround(tip ? safeRadius + stride + 1 : safeRadius, stride, w, h);
   const { held, packed, redBlue, greenAlpha } = ground;
   // 저장하면서 버린 끝수(1/256 단계). 도장이 촘촘하면 한 번에 바뀌는 양이 색 한 단계보다 작다. 그때마다 버리면 부드러운 명암은 문질러도 그대로다.
   const rest = new Int8Array(w * h * 4);
@@ -234,6 +239,7 @@ export function createSmudgeStrokeSession(
   const smearInto = (i: number): void => {
     const prev = path.dabs[i - 1]!;
     const curr = path.dabs[i]!;
+    const laid = tip?.lay(i); // 문지를 거리가 없는 도장에서도 붓끝은 획을 따라 돈다.
     // 앞 도장 쪽으로 가는 이동. 두 자리를 반올림한 뒤 빼므로, 도장이 한 픽셀보다 촘촘해도 색이 획을 벗어나지 않는다.
     const shiftX = nearestPixel(prev.x) - nearestPixel(curr.x);
     const shiftY = nearestPixel(prev.y) - nearestPixel(curr.y);
@@ -242,10 +248,11 @@ export function createSmudgeStrokeSession(
 
     const radius = radiusOf(i);
     const reach = Math.ceil(radius);
-    const minX = clampInt(Math.floor(curr.x - reach), 0, w - 1);
-    const maxX = clampInt(Math.ceil(curr.x + reach), 0, w - 1);
-    const minY = clampInt(Math.floor(curr.y - reach), 0, h - 1);
-    const maxY = clampInt(Math.ceil(curr.y + reach), 0, h - 1);
+    const { minX, maxX, minY, maxY } = laid ?? {
+      minX: clampInt(Math.floor(curr.x - reach), 0, w - 1), maxX: clampInt(Math.ceil(curr.x + reach), 0, w - 1),
+      minY: clampInt(Math.floor(curr.y - reach), 0, h - 1), maxY: clampInt(Math.ceil(curr.y + reach), 0, h - 1),
+    };
+    if (minX > maxX || minY > maxY) return;
     // 쓰기 전에 통째로 떠 둔다. 그러지 않으면 방금 쓴 픽셀을 다시 읽어 훑는 방향으로 줄이 생긴다.
     ground.take(data, { minX, minY, maxX, maxY }, shiftX, shiftY, comesStraight(path.dabs[i - 2], prev, curr));
     const { left, top, across, near, far, behind } = ground;
@@ -254,8 +261,9 @@ export function createSmudgeStrokeSession(
     // getImageData 는 알파를 곱하지 않은 RGBA 이고 투명 픽셀의 RGB 는 의미 없는 0 이다. 그대로 섞으면 "없는 검정"이 섞여 빈 곳으로
     // 문지른 꼬리가 거뭇해지므로, 색에 알파를 곱해 섞고 나서 되돌린다.
     const dabStrength = strength * curr.strength;
-    for (let y = minY; y <= maxY; y += 1) {
-      for (let x = minX; x <= maxX; x += 1) {
+    for (let y = minY, cell = 0; y <= maxY; y += 1) {
+      for (let x = minX; x <= maxX; x += 1, cell += 1) {
+        if (laid && laid.weights[cell] === 0) continue; // 붓끝의 빈 곳이다.
         const at = (y - top) * across + x - left;
         const nearRb = redBlue[at + near]!, nearGa = greenAlpha[at + near]!;
         const farRb = redBlue[at + far]!, farGa = greenAlpha[at + far]!;
@@ -263,7 +271,7 @@ export function createSmudgeStrokeSession(
         const own = packed[at]!;
         if (nearRb === farRb && nearGa === farGa && nearRb === (own & 0x00ff_00ff) * SMUDGE_GROUND_SCALE
           && nearGa === ((own >>> 8) & 0x00ff_00ff) * SMUDGE_GROUND_SCALE && own >= 0xff00_0000 && fingerMix <= 0) continue;
-        const amount = dabStrength * smudgeBrushWeight(x - curr.x, y - curr.y, radius, hardness);
+        const amount = dabStrength * (laid ? laid.weights[cell]! : smudgeBrushWeight(x - curr.x, y - curr.y, radius, hardness));
         if (amount < SMUDGE_LEAST_AMOUNT) continue;
         const to = (y * w + x) * 4;
         if (plain && own >= 0xff00_0000 && nearGa >>> 16 === GROUND_OPAQUE && farGa >>> 16 === GROUND_OPAQUE
@@ -336,7 +344,9 @@ export function createSmudgeStrokeSession(
   let smeared = 1; // 첫 자리는 문지를 방향이 없어 색만 떠 온다.
   const smearNew = () => {
     for (; smeared < path.dabs.length; smeared += 1) {
-      area.touch(path.dabs[smeared]!, Math.ceil(radiusOf(smeared)));
+      const reach = Math.ceil(radiusOf(smeared));
+      if (tip) area.touch(path.dabs[smeared - 1]!, reach);
+      area.touch(path.dabs[smeared]!, reach);
       smearInto(smeared);
     }
     return area.take();

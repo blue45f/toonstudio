@@ -89,7 +89,7 @@ export function constrainVanishingPointToEyeLevel(
 
 /**
  * 눈높이를 옮길 때, 이전 수평선 위에 있던 소실점만 새 눈높이로 같이 올린다.
- * (3점 원근의 수직 VP처럼 수평선 밖 VP는 그대로 둔다.)
+ * (3점 원근의 수직 VP처럼 수평선 밖 VP는 그대로 둔다. 방향을 뜻하는 먼 소실점은 높이가 같아도 그대로 둔다.)
  */
 export function movePerspectiveEyeLevel(
   points: readonly VanishingPoint[],
@@ -104,12 +104,16 @@ export function movePerspectiveEyeLevel(
   }
   if (Object.is(previousEyeLevelY, nextEyeLevelY)) return points as VanishingPoint[];
   const epsilon = options.epsilon ?? PERSPECTIVE_EYE_LEVEL_EPSILON;
+  // 눈높이가 아주 멀면 소실점은 방향이 되기 바로 앞까지만 따라간다. 방향이 되면 눈높이를 되돌려도 돌아오지 못한다.
+  const reach = (y: number): number => (isDistantVanishingPoint({ x: 0, y }) ? Math.sign(y) * (DISTANT_VANISHING_POINT - 1) : y);
+  const from = reach(previousEyeLevelY);
+  const to = reach(nextEyeLevelY);
   let changed = false;
   const next = points.map((point) => {
-    if (!isValidVanishingPoint(point)) return point;
-    if (Math.abs(point.y - previousEyeLevelY) > epsilon) return point;
+    if (!isValidVanishingPoint(point) || isDistantVanishingPoint(point)) return point;
+    if (Math.abs(point.y - from) > epsilon) return point;
     changed = true;
-    return { ...point, y: nextEyeLevelY };
+    return { ...point, y: to };
   });
   return changed ? next : (points as VanishingPoint[]);
 }
@@ -200,23 +204,34 @@ export function moveVanishingPoint(
   return changed ? next : (points as VanishingPoint[]);
 }
 
+/** 새 자리에서 캔버스 폭의 이 비율 안에 다른 소실점이 있으면 찬 자리로 본다. 손잡이가 겹치면 하나로 보인다. */
+const TAKEN_PLACE_DISTANCE = 0.05;
+
 /**
  * 새 소실점을 추가할 때의 기본 좌표 — 소실점 개수에 따라 1점/2점/3점 원근의 흔한
  * 배치를 흉내낸다(결정적, 랜덤 없음):
  *   0개 → 캔버스 정중앙(1점 원근에 바로 쓸 수 있게).
- *   1개 → 첫 소실점과 같은 높이에서 캔버스 오른쪽 바깥(2점 원근의 두 번째 점).
- *   2개(이상) → 캔버스 폭 중앙, 캔버스 위쪽 바깥(3점 원근의 수직 소실점).
+ *   1개 → 첫 소실점과 같은 높이에서 캔버스 오른쪽 바깥(2점 원근의 두 번째 점). 찼으면 왼쪽 바깥.
+ *   2개(이상) → 캔버스 폭 중앙, 캔버스 위쪽 바깥(3점 원근의 수직 소실점). 찼으면 1개일 때의 자리.
+ * 방향을 뜻하는 먼 소실점은 세지 않는다. 눈높이가 잠겨 있으면 그 높이(`lockedEyeLevelY`)에 놓는다.
  */
 export function defaultVanishingPointPosition(
   existing: readonly VanishingPoint[],
   canvasWidth: number,
-  canvasHeight: number
+  canvasHeight: number,
+  lockedEyeLevelY: number | null = null
 ): { x: number; y: number } {
   const cx = canvasWidth / 2;
   const cy = canvasHeight / 2;
-  if (existing.length === 0) return { x: cx, y: cy };
-  if (existing.length === 1) return { x: cx + canvasWidth * 0.9, y: existing[0]!.y };
-  return { x: cx, y: cy - canvasHeight * 0.9 };
+  const placed = existing.filter((point) => !isDistantVanishingPoint(point));
+  const isTaken = (place: { x: number; y: number }): boolean =>
+    placed.some(({ x, y }) => Math.hypot(x - place.x, y - place.y) < canvasWidth * TAKEN_PLACE_DISTANCE);
+  const [first, second] = placed;
+  if (first === undefined) return { x: cx, y: lockedEyeLevelY ?? cy };
+  const above = { x: cx, y: lockedEyeLevelY ?? cy - canvasHeight * 0.9 };
+  if (second !== undefined && !isTaken(above)) return above;
+  const right = { x: cx + canvasWidth * 0.9, y: lockedEyeLevelY ?? first.y };
+  return isTaken(right) ? { ...right, x: cx - canvasWidth * 0.9 } : right;
 }
 
 // ---------------------------------------------------------------------------

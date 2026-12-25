@@ -7,6 +7,7 @@ import {
   STUDIO_SPEED_LINE_DEFAULTS,
   type StudioLineSegment,
 } from "../render/studio-radial-line-geometry";
+import { placedBox } from "../workspace/placed-box";
 
 import { addSkip, shadowFilterDef } from "./studio-svg-export-defs";
 import {
@@ -124,20 +125,6 @@ export function serializeImage(ctx: ExportCtx, el: SvgImageElLike): string {
     ctx.defs.push(`<clipPath id="${clipId}"><rect width="${fmt(el.width)}" height="${fmt(el.height)}" rx="${fmt(rx)}"/></clipPath>`);
     attrs.push(` clip-path="url(#${clipId})"`);
   }
-  if (el.shadowColor) {
-    attrs.push(
-      att(
-        "filter",
-        shadowFilterDef(ctx, {
-          color: el.shadowColor,
-          blur: el.shadowBlur ?? 0,
-          offsetX: el.shadowOffsetX ?? 0,
-          offsetY: el.shadowOffsetY ?? 0,
-          opacity: el.shadowOpacity ?? 1,
-        })
-      )
-    );
-  }
   // 좌우/상하 반전 — 캔버스는 비트맵을 미리 뒤집는다. SVG 는 로컬 반전 변환으로 동일 결과.
   let flip = "";
   if (el.flipped || el.flippedY) {
@@ -146,7 +133,13 @@ export function serializeImage(ctx: ExportCtx, el: SvgImageElLike): string {
     flip = ` transform="translate(${fmt(el.flipped ? el.width : 0)} ${fmt(el.flippedY ? el.height : 0)}) scale(${sx} ${sy})"`;
   }
   const image = `<image href="${escapeXml(el.src)}" width="${fmt(el.width)}" height="${fmt(el.height)}" preserveAspectRatio="none"${flip}/>`;
-  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}${attrs.join("")}>${image}</g>`;
+  const placed = `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}${attrs.join("")}>${image}</g>`;
+  if (!el.shadowColor) return placed;
+  // 캔버스는 이미지를 둥글리고 돌린 뒤에 그림자를 붙인다. 한 묶음에 함께 달면 SVG는 그림자까지 잘라 내고 그림자를 함께 돌린다.
+  const filter = shadowFilterDef(ctx, {
+    color: el.shadowColor, blur: el.shadowBlur ?? 0, offsetX: el.shadowOffsetX ?? 0, offsetY: el.shadowOffsetY ?? 0, opacity: el.shadowOpacity ?? 1,
+  }, placedBox(el, { x: 0, y: 0, width: el.width, height: el.height }));
+  return `<g${att("filter", filter)}>${placed}</g>`;
 }
 
 export function serializeSticker(ctx: ExportCtx, el: SvgStickerElLike): string {
@@ -295,11 +288,23 @@ const NEAREST_CSS_BLEND_MODES: ReadonlyMap<string, string> = new Map([
   ["subtract", "difference"],
 ]);
 
+export interface StudioSvgBlend {
+  readonly css: string | null;
+  readonly notice: SvgExportSkipLabel | null;
+  /** 색은 버리고 모양만 흰색으로 얹는지. 반전이 그렇다. */
+  readonly whitens?: true;
+}
+
+/** 다른 모드로 바꿔 옮겨서 색이 화면과 조금 다를 수 있다는 알림. */
+export const studioSvgApproximatedBlend = (blend: string): SvgExportSkipLabel => ({ code: "blendModeApproximated", params: { blend } });
+
 /** 요소나 합성 폴더에 걸 CSS 합성 모드와, 그대로 옮기지 못했으면 알릴 말. 보통 합성이면 둘 다 null 이다. */
-export function studioSvgBlend(blend: string | undefined): { readonly css: string | null; readonly notice: SvgExportSkipLabel | null } {
-  if (!blend || blend === "source-over") return { css: null, notice: null };
+export function studioSvgBlend(blend: string | undefined): StudioSvgBlend {
+  if (!blend || blend === "source-over" || blend === "normal") return { css: null, notice: null };
+  // CSS 에 반전은 없지만, 흰색을 차이로 얹으면 아래에 보이는 색이 그대로 뒤집힌다.
+  if (blend === "invert") return { css: "difference", notice: null, whitens: true };
   const exact = studioSvgCssBlendMode(blend);
   if (exact) return { css: exact, notice: null };
   const css = NEAREST_CSS_BLEND_MODES.get(blend) ?? null;
-  return { css, notice: { code: css ? "blendModeApproximated" : "blendModeUnsupported", params: { blend } } };
+  return { css, notice: css ? studioSvgApproximatedBlend(blend) : { code: "blendModeUnsupported", params: { blend } } };
 }

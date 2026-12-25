@@ -1,6 +1,7 @@
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import type { MutableRefObject } from "react";
 import type { StudioExportStageLike } from "../canvas/studio-stage-handle-types";
 
+import { STUDIO_CANVAS_MAX_HEIGHT } from "@toonstudio/contracts/studio-authoring-geometry";
 import { isStudioLegacyPigmentArchivedElement } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 
 import {
@@ -14,6 +15,8 @@ import {
   resolveBubbleFontStyle,
   resolveBubbleLineHeight,
 } from "../lettering/studio-bubble-text-fit";
+import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "../lettering/studio-bubble-glyph-ratio";
+import { studioBubbleMarks } from "../lettering/studio-element-lines";
 import type {
   StudioDialogueImportApplyResult,
   StudioDialogueImportMatchMode,
@@ -29,6 +32,7 @@ import type {
 } from "../workspace/quick-comic-shipped";
 import type { BubbleEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import { elBounds } from "../workspace/element-geometry";
+import { uid } from "../workspace/studio-id";
 import { planStudioEmeresUnderlayElement } from "../workspace/emeres-underlay-placement";
 import { estimateBubbleHeight } from "../studio-fit";
 import {
@@ -39,6 +43,7 @@ import {
   sharedGutterSegmentKey,
   verticalGapDragKey,
   type SharedGutterSegment,
+  type VerticalGapDragPlan,
 } from "../studio-frame-folder";
 import {
   createCanvasImageElement,
@@ -48,11 +53,32 @@ import { isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import type { PageState } from "../project/page-state";
 import { planStudioAnimFrameCaptureElements } from "./studio-host-canvas-element-helpers";
 
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export type StudioWebtoonTheme = "classic" | "soft" | "vivid";
 
 export interface StudioGutterDragSession {
+  /** 끌기마다 다르다. 같은 간격을 다시 끌면 되돌리기도 따로 된다. */
+  readonly id: string;
   readonly elements: El[];
   readonly segment: SharedGutterSegment;
+  readonly canvasH: number;
+  /** 이 끌기가 되돌리기 단계를 이미 만들었는지. */
+  committed: boolean;
+}
+
+export function beginStudioGutterDrag(elements: readonly El[], segment: SharedGutterSegment, canvasH: number): StudioGutterDragSession {
+  return { id: uid(), elements: [...elements], segment, canvasH, committed: false };
+}
+
+/** 이어지는 끌기를 한 단계로 묶는 커밋. 페이지 높이도 같은 단계에 넣을 수 있다. */
+type CommitGutterDrag = (next: El[], key: string, patch?: Pick<PageState, "canvasH">) => void;
+
+/** 옮긴 것이 없으면 되돌리기 단계를 만들지 않는다. 이미 만든 끌기는 제자리로 돌려놓아야 하므로 넣는다. */
+function pushGutterDrag(session: StudioGutterDragSession, name: string, moved: number, next: El[], commitCoalesced: CommitGutterDrag, patch?: Pick<PageState, "canvasH">): void {
+  if (moved === 0 && !session.committed) return;
+  session.committed = true;
+  commitCoalesced(next, `${name}:${session.id}`, patch);
 }
 
 export async function runStudioCaptureAnimFrame<
@@ -225,75 +251,73 @@ export async function runStudioMergeSelectedBubbles<TTicket>(input: {
   input.setError(null);
 }
 
-export function runStudioPreviewSharedGutterDrag(
-  session: StudioGutterDragSession | null,
-  delta: number,
-  commitCoalesced: (next: El[], key: string) => void,
-): void {
-  if (!session) return;
-  const baseFrames = session.elements.filter(
-    (el): el is FrameEl => el.type === "frame" && !el.hidden,
-  );
-  const framesById = new Map(baseFrames.map((frame) => [frame.id, frame]));
-  const plan = planSharedGutterDrag({
-    segment: session.segment,
-    framesById,
-    delta,
-    elements: session.elements,
-  });
-  if (!plan) return;
-  const next = applySharedGutterDragPlan(session.elements, plan) as El[];
-  commitCoalesced(next, `shared-gutter:${sharedGutterSegmentKey(session.segment)}`);
+/** 실제로 옮긴 만큼을 돌려준다. 컷이 더 줄어들 수 없으면 0이다. */
+export function runStudioPreviewSharedGutterDrag(session: StudioGutterDragSession | null, delta: number, commitCoalesced: CommitGutterDrag): number {
+  if (!session) return 0;
+  const { segment, elements } = session;
+  const frames = elements.filter((el): el is FrameEl & El => el.type === "frame");
+  const plan = planSharedGutterDrag({ segment, framesById: new Map(frames.map((frame) => [frame.id, frame])), delta, elements });
+  if (!plan) return 0;
+  pushGutterDrag(session, `shared-gutter:${sharedGutterSegmentKey(segment)}`, plan.appliedDelta, applySharedGutterDragPlan(elements, plan) as El[], commitCoalesced);
+  return plan.appliedDelta;
 }
 
-export function runStudioPreviewVerticalGapDrag(
-  session: StudioGutterDragSession | null,
-  delta: number,
-  commitCoalesced: (next: El[], key: string) => void,
-): void {
-  if (!session) return;
-  const baseFrames = session.elements.filter(
-    (el): el is FrameEl => el.type === "frame" && !el.hidden,
-  );
-  const plan = planVerticalGapDrag({
-    segment: session.segment,
-    frames: baseFrames,
-    delta,
-    elements: session.elements,
-  });
-  if (!plan) return;
-  const next = applyVerticalGapDragPlan(session.elements, plan) as El[];
-  commitCoalesced(next, verticalGapDragKey(session.segment));
+/** 맨 아래 컷과 페이지 끝 사이에 남기는 여백. */
+const BELOW_LAST_CUT = 24;
+
+interface StudioGapDrag {
+  readonly elements: El[];
+  readonly canvasH: number;
+  /** 실제로 벌리거나 좁힌 만큼. */
+  readonly moved: number;
+  /** 페이지를 더 늘릴 수 없어 끈 만큼 벌리지 못했으면 그 한도다. */
+  readonly stoppedAt: number | null;
 }
 
-export function runStudioCommitVerticalGapDrag(input: {
+/** 끈 만큼 아래를 옮긴 결과. 페이지는 모자란 만큼 늘리고, 페이지가 가질 수 있는 높이까지만 벌린다. */
+function planStudioGapDrag({ elements, segment, canvasH }: StudioGutterDragSession, delta: number): StudioGapDrag | null {
+  const frames = elements.filter((el): el is FrameEl & El => el.type === "frame");
+  const planAt = (by: number) => planVerticalGapDrag({ segment, frames, delta: by, elements });
+  const needs = (plan: VerticalGapDragPlan): number => Math.ceil(plan.framePatches.reduce((most, { y, height }) => Math.max(most, y + height), 0) + BELOW_LAST_CUT);
+  const asked = planAt(delta), tallest = Math.max(canvasH, STUDIO_CANVAS_MAX_HEIGHT);
+  const over = asked && delta > 0 ? needs(asked) - tallest : 0;
+  const plan = over > 0 ? planAt(Math.max(0, delta - over)) : asked;
+  if (!plan) return null;
+  return {
+    elements: applyVerticalGapDragPlan(elements, plan) as El[], moved: plan.appliedDelta, stoppedAt: over > 0 ? tallest : null,
+    canvasH: plan.appliedDelta > 0 ? Math.max(canvasH, needs(plan)) : canvasH,
+  };
+}
+
+export function runStudioPreviewVerticalGapDrag(session: StudioGutterDragSession | null, delta: number, commitCoalesced: CommitGutterDrag): void {
+  const drag = session && planStudioGapDrag(session, delta);
+  if (drag) pushGutterDrag(session, verticalGapDragKey(session.segment), drag.moved, drag.elements, commitCoalesced);
+}
+
+/** 끌고 난 뒤의 알림. 바뀐 것이 없으면 null이다. */
+function gapDragNotice({ moved, stoppedAt }: StudioGapDrag): string | null {
+  const say = (ko: string, en: string) => formatI18nTemplate(translateBilingualPair("studio.gapDrag", ko, en), { limit: (stoppedAt ?? 0).toLocaleString("en-US") });
+  if (stoppedAt !== null) {
+    return moved > 0
+      ? say("페이지가 가장 긴 {limit}px에 닿아 여기까지만 벌렸어요.", "The page reached its longest height, {limit}px, so the gap stops here.")
+      : say("페이지가 이미 가장 긴 {limit}px라 간격을 더 벌릴 수 없어요.", "The page is already at its longest height, {limit}px, so the gap can't grow.");
+  }
+  return moved === 0 ? null : say("컷 사이 간격을 바꿨어요. 아래에 있는 것도 함께 옮겼어요.", "Changed the gap between cuts. Everything below moved with it.");
+}
+
+/** 손을 떼면 옮긴 자리와 늘어난 페이지를 한 단계로 넣는다. 높이를 따로 넣으면 되돌리기를 두 번 눌러야 한다. */
+export function runStudioCommitVerticalGapDrag({ sessionRef, delta, commitCoalesced, announceDrawingShortcut }: {
   readonly sessionRef: MutableRefObject<StudioGutterDragSession | null>;
   readonly delta: number;
-  readonly preview: () => void;
-  readonly setCanvasH: Dispatch<SetStateAction<number>>;
+  readonly commitCoalesced: CommitGutterDrag;
   readonly announceDrawingShortcut: (message: string) => void;
 }): void {
-  input.preview();
-  const session = input.sessionRef.current;
-  input.sessionRef.current = null;
-  if (!session || input.delta === 0) return;
-  const baseFrames = session.elements.filter(
-    (el): el is FrameEl => el.type === "frame" && !el.hidden,
-  );
-  const plan = planVerticalGapDrag({
-    segment: session.segment,
-    frames: baseFrames,
-    delta: input.delta,
-    elements: session.elements,
-  });
-  if (plan && plan.appliedDelta > 0) {
-    const movedBottom = plan.framePatches.reduce(
-      (max, patch) => Math.max(max, patch.y + patch.height),
-      0,
-    );
-    if (movedBottom > 0) input.setCanvasH((h) => Math.max(h, movedBottom + 24));
-  }
-  input.announceDrawingShortcut("세로 공백 조정 · 아래 컷 이동");
+  const session = sessionRef.current, drag = session && planStudioGapDrag(session, delta);
+  sessionRef.current = null;
+  if (!drag) return;
+  pushGutterDrag(session, verticalGapDragKey(session.segment), drag.moved, drag.elements, commitCoalesced, drag.canvasH === session.canvasH ? undefined : { canvasH: drag.canvasH });
+  const notice = gapDragNotice(drag);
+  if (notice) announceDrawingShortcut(notice);
 }
 
 export function buildStudioInsertState(input: {
@@ -330,10 +354,11 @@ export function computeStudioBubbleFitHeight(input: {
   if (!input.selected || input.selected.type !== "bubble" || isEffectivelyLocked(input.selected, input.groups)) {
     return null;
   }
+  const fontSize = resolveBubbleFontSize(input.selected.fontSize);
   const height = estimateBubbleHeight(
     input.selected.text,
-    input.selected.width,
-    resolveBubbleFontSize(input.selected.fontSize),
+    bubbleBoxBeforeRatio(input.selected, fontSize).boxWidth,
+    fontSize,
     resolveBubbleLineHeight({
       lineHeight: input.selected.lineHeight,
       vertical: input.selected.vertical,
@@ -344,9 +369,10 @@ export function computeStudioBubbleFitHeight(input: {
       fontStyle: resolveBubbleFontStyle(input.selected.fontStyle),
       letterSpacing: bubbleLetterSpacing(input.webtoonTheme),
       vertical: input.selected.vertical,
+      marks: studioBubbleMarks(input.selected, fontSize),
     },
   );
-  return { id: input.selected.id, height };
+  return { id: input.selected.id, height: bubbleHeightAfterRatio(input.selected, fontSize, height) };
 }
 
 export function buildStudioFxOverlayImageElement(input: {

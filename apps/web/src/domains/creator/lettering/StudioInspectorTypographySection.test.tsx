@@ -37,17 +37,16 @@ describe("StudioInspectorTypographySection", () => {
     { type: "draw", id: "rect", kind: "rect", points: [10, 20, 310, 220], stroke: "#000", strokeWidth: 2 },
   ]);
 
-  it("연결한 도형이 줄바꿈을 맡는 동안 이전 줄바꿈 설정을 유지한다", () => {
+  it("연결한 도형이 줄바꿈을 맡는 동안 이전 도형 설정을 유지한다", () => {
     const patchEl = vi.fn();
-    const text = { ...dummyTextEl, flowShapeId: "rect", flowInsideTriangle: true, flowEllipseHeight: 90, wrapInBox: true };
+    const text = { ...dummyTextEl, flowShapeId: "rect", flowInsideTriangle: true, flowEllipseHeight: 90 };
     const view = render(<StudioInspectorTypographySection selected={text} flowShapes={flowShapes} patchEl={patchEl} />);
     fireEvent.click(screen.getByText("외형"));
 
     const circle = screen.getByTestId<HTMLInputElement>("text-flow-in-circle");
     const triangle = screen.getByTestId<HTMLInputElement>("text-flow-in-triangle");
     const height = screen.getByRole<HTMLInputElement>("slider", { name: "삼각형 높이" });
-    const box = screen.getByTestId<HTMLInputElement>("text-wrap-in-box");
-    expect([circle.disabled, triangle.disabled, height.disabled, box.disabled]).toEqual([true, true, true, true]);
+    expect([circle.disabled, triangle.disabled, height.disabled]).toEqual([true, true, true]);
 
     const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "도형 안에 글자 흘리기" });
     expect(select.disabled).toBe(false);
@@ -57,13 +56,13 @@ describe("StudioInspectorTypographySection", () => {
     view.rerender(
       <StudioInspectorTypographySection selected={{ ...text, flowShapeId: undefined }} flowShapes={flowShapes} patchEl={patchEl} />,
     );
-    expect([circle.disabled, triangle.disabled, height.disabled, box.disabled]).toEqual([false, false, false, false]);
-    expect([circle.checked, triangle.checked, height.value, box.checked]).toEqual([false, true, "90", true]);
-    fireEvent.click(box);
-    expect(patchEl).toHaveBeenLastCalledWith(text.id, { wrapInBox: false });
+    expect([circle.disabled, triangle.disabled, height.disabled]).toEqual([false, false, false]);
+    expect([circle.checked, triangle.checked, height.value]).toEqual([false, true, "90"]);
+    fireEvent.click(triangle);
+    expect(patchEl).toHaveBeenLastCalledWith(text.id, { flowInsideTriangle: false });
   });
 
-  it("연결 대상이 없어진 글자는 상자 줄바꿈을 수정할 수 있다", () => {
+  it("연결 대상이 없어진 글자는 도형 설정을 다시 고칠 수 있다", () => {
     const patchEl = vi.fn();
     render(
       <StudioInspectorTypographySection selected={{ ...dummyTextEl, flowShapeId: "missing" }} patchEl={patchEl} />,
@@ -73,10 +72,10 @@ describe("StudioInspectorTypographySection", () => {
     const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "도형 안에 글자 흘리기" });
     expect(select.value).toBe("missing");
     expect(select.getAttribute("aria-describedby")).toBeNull();
-    const box = screen.getByTestId<HTMLInputElement>("text-wrap-in-box");
-    expect(box.disabled).toBe(false);
-    fireEvent.click(box);
-    expect(patchEl).toHaveBeenCalledWith(dummyTextEl.id, { wrapInBox: true });
+    const triangle = screen.getByTestId<HTMLInputElement>("text-flow-in-triangle");
+    expect(triangle.disabled).toBe(false);
+    fireEvent.click(triangle);
+    expect(patchEl).toHaveBeenCalledWith(dummyTextEl.id, { flowInsideTriangle: true });
   });
 
   it("연결된 도형의 초과 글자 위치와 연결 해제 방법을 선택 상자의 설명으로 제공한다", () => {
@@ -98,7 +97,7 @@ describe("StudioInspectorTypographySection", () => {
   it("영문 검사기에 실제 연결 대상의 도형 이름을 영어로 표시한다", () => {
     useI18n.setState({ lang: "en" });
     render(<StudioInspectorTypographySection selected={dummyTextEl} flowShapes={flowShapes} patchEl={vi.fn()} />);
-    fireEvent.click(screen.getByText("외형"));
+    fireEvent.click(screen.getByText("Text outline and shadow"));
 
     const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Flow text inside a shape" });
     expect(Array.from(select.options).find((option) => option.value === "rect")?.text).toBe("Rectangle 1");

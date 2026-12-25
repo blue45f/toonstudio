@@ -136,10 +136,11 @@ export function compositePresetComparisonGrid(
 export const FILTER_COMPARISON_MODE_OPTIONS: readonly {
   readonly id: FilterComparisonMode;
   readonly labelKo: string;
+  readonly labelEn: string;
 }[] = Object.freeze([
-  Object.freeze({ id: "split-horizontal", labelKo: "좌우 분할" }),
-  Object.freeze({ id: "split-vertical", labelKo: "상하 분할" }),
-  Object.freeze({ id: "preset-grid", labelKo: "4분할 비교" }),
+  Object.freeze({ id: "split-horizontal", labelKo: "좌우 분할", labelEn: "Left and right" }),
+  Object.freeze({ id: "split-vertical", labelKo: "상하 분할", labelEn: "Top and bottom" }),
+  Object.freeze({ id: "preset-grid", labelKo: "4분할 비교", labelEn: "Four previews" }),
 ]);
 
 /**

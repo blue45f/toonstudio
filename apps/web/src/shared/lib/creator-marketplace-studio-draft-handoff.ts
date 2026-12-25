@@ -213,6 +213,21 @@ function firstPortableDefinition(
   return null;
 }
 
+function stripKnownRuntimeRefPrefix(raw: string): string {
+  for (const prefix of [
+    "studio-asset:cc0/",
+    "studio-3d-asset:cc0/",
+    "studio-asset:",
+    "studio-3d-asset:",
+    "studio-bg3d-preset:",
+    "studio-scene-template:",
+    "cc0/",
+  ]) {
+    if (raw.startsWith(prefix)) return raw.slice(prefix.length);
+  }
+  return raw;
+}
+
 export function createMarketplaceAuthoringDraftFromPublishedRecord(
   record: CreatorMarketplaceResourceRecord,
   nextVersion?: string,
@@ -222,9 +237,17 @@ export function createMarketplaceAuthoringDraftFromPublishedRecord(
     nonEmptyText(nextVersion) || nextPatchSemVer(record.resourceVersion);
   const definition = firstPortableDefinition(record);
   const canonicalLicense = canonicalizeMarketplaceLicense(record.license);
+  const publishedReleaseSnapshot = JSON.parse(
+    JSON.stringify({
+      kind: record.kind,
+      packageId: record.packageId,
+      provenance: record.provenance,
+      entries: record.entries,
+    }),
+  ) as Record<string, CreatorMarketplaceJsonValue>;
 
   let base: CreatorMarketplaceAuthoringDraft;
-  let studioSnapshot: unknown;
+  let studioSnapshot: Record<string, unknown> = { publishedReleaseSnapshot };
   let brushOverride: CreatorMarketplaceAuthoringDraft["brush"] | undefined;
   let technicalOverride: CreatorMarketplaceAuthoringDraft["technical"] | undefined;
 
@@ -238,7 +261,7 @@ export function createMarketplaceAuthoringDraftFromPublishedRecord(
         ...sanitized,
         name: record.name,
       });
-      studioSnapshot = sanitized;
+      studioSnapshot = { ...sanitized, publishedReleaseSnapshot };
       brushOverride = { ...base.brush, originalSnapshot: sanitized };
     } else {
       base = createCreatorMarketplaceAuthoringDraft("brush");
@@ -249,7 +272,7 @@ export function createMarketplaceAuthoringDraftFromPublishedRecord(
       const colors = Array.isArray(definition.colors)
         ? definition.colors.filter((value): value is string => typeof value === "string")
         : [];
-      studioSnapshot = { colors };
+      studioSnapshot = { colors, publishedReleaseSnapshot };
       technicalOverride = { colors, colorCount: colors.length };
     }
   } else if (record.kind === "filter") {
@@ -258,7 +281,7 @@ export function createMarketplaceAuthoringDraftFromPublishedRecord(
       const engine = nonEmptyText(definition.engine) || "film-camera-style";
       const rawValues = isRecord(definition.values) ? definition.values : {};
       const values = JSON.parse(JSON.stringify(rawValues)) as Record<string, unknown>;
-      studioSnapshot = { engine, values };
+      studioSnapshot = { engine, values, publishedReleaseSnapshot };
       const technical: Record<string, string | number | boolean | readonly string[]> = {
         filterEngine: engine,
       };
@@ -271,10 +294,29 @@ export function createMarketplaceAuthoringDraftFromPublishedRecord(
   } else {
     base = createCreatorMarketplaceAuthoringDraft(authoringKind);
     if (definition) {
-      studioSnapshot = JSON.parse(JSON.stringify(definition)) as Record<
+      const clonedDefinition = JSON.parse(JSON.stringify(definition)) as Record<
         string,
         CreatorMarketplaceJsonValue
       >;
+      studioSnapshot = { ...clonedDefinition, publishedReleaseSnapshot };
+    }
+    const firstEntry = record.entries[0];
+    if (firstEntry?.delivery.mode === "procedural-recipe") {
+      const rawRecipeId = nonEmptyText(firstEntry.delivery.payload.definition.recipeId);
+      const recipeId = rawRecipeId ? stripKnownRuntimeRefPrefix(rawRecipeId) : "";
+      technicalOverride = recipeId ? { recipeId } : {};
+    } else if (firstEntry?.delivery.mode === "builtin-ref") {
+      const stripped = stripKnownRuntimeRefPrefix(nonEmptyText(firstEntry.delivery.runtimeRef));
+      if (record.kind === "template") {
+        technicalOverride = stripped ? { canvasPreset: stripped } : {};
+      } else {
+        technicalOverride = stripped ? { recipeId: stripped } : {};
+      }
+    } else if (record.kind === "template" && definition) {
+      const templateId = nonEmptyText(definition.templateId);
+      technicalOverride = templateId ? { canvasPreset: templateId } : {};
+    } else {
+      technicalOverride = {};
     }
   }
 
@@ -289,7 +331,7 @@ export function createMarketplaceAuthoringDraftFromPublishedRecord(
       mode: "marketplace-update",
       name: record.name,
       sourceResourceId: record.id,
-      ...(studioSnapshot ? { studioSnapshot } : {}),
+      studioSnapshot,
     },
     ...(brushOverride ? { brush: brushOverride } : {}),
     ...(technicalOverride ? { technical: technicalOverride } : {}),
@@ -305,10 +347,11 @@ export function createMarketplaceAuthoringDraftFromPublishedRecord(
     rights: {
       ...base.rights,
       license: canonicalLicense,
-      commercialUse: record.license !== "cc-by-nc-4.0",
+      commercialUse: canonicalLicense !== "cc-by-nc-4.0",
       redistribution:
-        record.license !== "toonstudio-standard" &&
-        record.license !== "toonspectrum-standard",
+        canonicalLicense === "cc0-1.0"
+        || canonicalLicense === "cc-by-4.0"
+        || canonicalLicense === "cc-by-nc-4.0",
       thirdPartyAttribution: record.attributionText ?? "",
     },
   };

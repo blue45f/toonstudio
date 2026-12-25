@@ -1,4 +1,6 @@
 import { isStudioCanvasWidth } from "@toonstudio/contracts/studio-authoring-geometry";
+import { STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES, STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES } from "@toonstudio/contracts/studio-crdt-authoring/page-properties";
+import { isStudioPrintFrames, type StudioPrintFrame } from "@toonstudio/contracts/studio-print-frame";
 import { parseStudioColorProofDocument, type StudioColorProofDocument } from "../color/studio-color-proof-document";
 import { parseStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { PAPER_GRAIN_KINDS } from "../brush/studio-paper-texture";
@@ -7,6 +9,7 @@ import {
   type StudioDrawingPracticeDocument,
 } from "../drawing/drawing-practice-document";
 import { parseStudioLayerComps } from "../layer/studio-layer-comps-document";
+import { normalizePageGrade, type PageGrade } from "../project/page-grade";
 import { copyStudioAdvancedRulerAsJson, type StudioAdvancedRulerDocument } from "../workspace/advanced-ruler-document";
 
 import {
@@ -28,10 +31,7 @@ import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulati
 import type { StudioLayerComp } from "../layer/studio-layer-comps";
 import type { StudioShared3dStagePersistedState } from "../workspace/shared-3d-stage-collection";
 
-const PAGE_PAYLOAD_KEYS = [
-  "bg", "bgGrad", "canvasH", "canvasW", "name", "note", "hideMaster", "shotType", "cameraAngle",
-  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "guideAxis", "layerComps", "colorProof",
-] as const;
+const PAGE_PAYLOAD_KEYS = [...STUDIO_CRDT_REQUIRED_PAGE_PROPERTIES, ...STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES] as const;
 
 export const STUDIO_CRDT_PAGE_PAYLOAD_VERSION = 1 as const;
 
@@ -70,8 +70,10 @@ export interface StudioCrdtCompatibleOrderedPage<
   guideColor?: string;
   guideLattice?: "isometric" | "hex";
   guideAxis?: "both" | "horizontal" | "vertical";
+  printFrames?: readonly StudioPrintFrame[];
   layerComps?: readonly StudioLayerComp[];
   colorProof?: StudioColorProofDocument;
+  grade?: PageGrade;
   /** Synchronized through the dedicated per-stage CRDT sidecar, never the 8 KiB page envelope. */
   shared3dStage?: StudioShared3dStagePersistedState;
   groups?: StudioCrdtCompatibleLayerGroup[];
@@ -95,7 +97,7 @@ export function studioPageToCrdtPage<TPage extends StudioCrdtPageMetadata>(
   page: TPage,
 ) {
   const props: StudioCrdtJsonObject = { bg: page.bg, bgGrad: page.bgGrad, canvasH: page.canvasH };
-  for (const key of PAGE_PAYLOAD_KEYS.slice(3)) {
+  for (const key of STUDIO_CRDT_OPTIONAL_PAGE_PROPERTIES) {
     const normalized = jsonValue(page[key]);
     if (normalized !== undefined) props[key] = normalized;
   }
@@ -141,6 +143,7 @@ function validateOptionalPageProperties(props: StudioCrdtJsonObject): void {
   if ("guideAxis" in props && props.guideAxis !== "both" && props.guideAxis !== "horizontal" && props.guideAxis !== "vertical") {
     throw new Error("페이지 격자 줄 방향이 올바르지 않아요.");
   }
+  if ("printFrames" in props && !isStudioPrintFrames(props.printFrames)) throw new Error("페이지 재단선이 올바르지 않아요.");
 }
 
 function validatePaperSurface(paperSurface: StudioCrdtJsonValue): void {
@@ -237,6 +240,8 @@ export function validateStudioCrdtPagePayload(payload: StudioCrdtPagePayload): S
     if (!proof) throw new Error("페이지 ICC 색상 설정이 올바르지 않아요.");
     props.colorProof = proof as unknown as StudioCrdtJsonValue;
   }
+  // 화면은 빠지거나 넘친 색보정 값을 맞춰서 그린다. 옛 저장본 때문에 페이지 전체가 막히지 않게 여기서도 맞춘다.
+  if ("grade" in props) props.grade = { ...normalizePageGrade(props.grade as Partial<PageGrade> | null) };
   if ("drawingAssist" in props) props.drawingAssist = normalizeDrawingAssist(props.drawingAssist);
   if ("drawingPractice" in props) {
     props.drawingPractice = normalizeDrawingPractice(props.drawingPractice);

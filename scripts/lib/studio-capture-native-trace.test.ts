@@ -78,13 +78,13 @@ describe("native trace의 정보 경계", () => {
   it("허용 capture/cache 이름의 구체 detail schema만 허용하고 임의 UserTiming은 버린다", () => {
     const output = JSON.parse(serializeStudioCaptureNativeTrace({ traceEvents: [
       event("toonstudio:capture:1:2", { cat: "blink.user_timing", ph: "R", args: { data: { detail: JSON.stringify({ domain: "readiness", phase: "paint-wait", attemptId: 1, elapsedMs: 3, fontsReady: true, assetCount: 0, error: "비밀", source: "file:///private", frameCount: -1 }) } } }),
-      event("toonstudio:raster-cache:4:end", { cat: "blink.user_timing", ph: "R", args: { detail: { kind: "clip", reason: "timer", elapsedMs: 0.2, isCached: false, failed: false, rect: { x: -1, y: 2, width: 0, height: 0, src: "비밀" }, value: "원고" } } }),
+      event("toonstudio:raster-cache:4:end", { cat: "blink.user_timing", ph: "R", args: { detail: { kind: "blend", reason: "timer", elapsedMs: 0.2, isCached: false, failed: false, rect: { x: -1, y: 2, width: 0, height: 0, src: "비밀" }, value: "원고" } } }),
       event("customer-project-name", { cat: "blink.user_timing", args: { data: { detail: { privateCount: 23 } } } }),
       event("toonstudio:capture:1:3", { cat: "blink.user_timing", args: { data: { detail: { domain: "private", phase: "https://private", elapsedMs: 4 } } } }),
     ] }));
     expect(output.traceEvents).toHaveLength(3);
     expect(output.traceEvents[0].args.data.detail).toEqual({ attemptId: 1, elapsedMs: 3, assetCount: 0, fontsReady: true, domain: "readiness", phase: "paint-wait" });
-    expect(output.traceEvents[1].args.data.detail).toEqual({ elapsedMs: 0.2, isCached: false, failed: false, kind: "clip", reason: "timer", rect: { x: -1, y: 2, width: 0, height: 0 } });
+    expect(output.traceEvents[1].args.data.detail).toEqual({ elapsedMs: 0.2, isCached: false, failed: false, kind: "blend", reason: "timer", rect: { x: -1, y: 2, width: 0, height: 0 } });
     expect(output.traceEvents[2].args.data.detail).toEqual({ elapsedMs: 4 });
     expect(JSON.stringify(output)).not.toMatch(/비밀|원고|private|customer/u);
   });

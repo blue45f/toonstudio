@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { findReceipt } from "./ci-typecheck-lookup.mjs";
 import {
-  assertPublisherContext, collectFingerprint, createReceipt, validateReceipt,
+  assertCanonicalWebTypecheckReport, assertPublisherContext, collectFingerprint, createReceipt, validateReceipt,
 } from "./ci-typecheck-receipt.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -75,6 +75,7 @@ export function publishReceipt({ output, root = repositoryRoot, env = process.en
   if (realpathSync(directory) !== resolve(realpathSync(env.RUNNER_TEMP), "core-typecheck")) {
     throw new Error("영수증 디렉터리가 runner 임시 경로와 다릅니다.");
   }
+  assertCanonicalWebTypecheckReport(root);
   const receipt = createReceipt({
     fingerprint,
     producer: {

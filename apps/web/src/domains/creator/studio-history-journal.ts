@@ -34,6 +34,31 @@
 
 import { STUDIO_PAGES_HISTORY_MAX_ENTRIES } from "./studio-history-retention-budget";
 import type { StudioAnimaticWorkspaceDocument } from "./animatic/studio-animatic-workspace";
+import type { StudioCommentsDocument } from "./review/comments";
+import type { StudioPagePoint } from "./workspace/element-translate";
+
+/** 원고의 자리를 페이지 밖에 적어 둔 것. 되돌리기는 페이지만 되돌리므로 이것은 따로 따라가야 한다. */
+export interface StudioOffPagePlaces {
+  readonly guides: { id: string; type: "v" | "h"; pos: number }[];
+  readonly comments: StudioCommentsDocument;
+  readonly symmetryCentre: StudioPagePoint;
+}
+
+/** 페이지의 내용을 옮긴 단계가 함께 옮긴 자리. 옮긴 결과와 되돌리는 함수를 준다. */
+export type StudioPlacesMove = (places: StudioOffPagePlaces) => {
+  readonly next: StudioOffPagePlaces;
+  readonly back: (later: StudioOffPagePlaces) => StudioOffPagePlaces;
+};
+
+/** 안내선과 대칭 그리기의 축은 페이지마다 따로 적지 않고 모든 페이지가 함께 쓴다. 그 둘은 두고 댓글 핀만 옮긴다. */
+export const keepStudioSharedPlaces = (move: StudioPlacesMove): StudioPlacesMove => (before) => {
+  const { next, back } = move(before);
+  return {
+    next: { ...next, guides: before.guides, symmetryCentre: before.symmetryCentre },
+    back: (later) => ({ ...back(later), guides: later.guides, symmetryCentre: later.symmetryCentre }),
+  };
+};
+
 /** 저널이 추적하는 히스토리 밖 문서. */
 export type StudioHistoryJournalSidecarTarget = "characterBible" | "writerRoom" | "animatic";
 
@@ -77,6 +102,8 @@ export type StudioHistoryJournalEntry<Bible, Writer> =
        * 모르면 `undefined` 로 두고, 재생 측이 스냅샷 참조 diff 로 복원한다.
        */
       readonly changedPageIds?: readonly string[];
+      /** 이 단계가 안내선과 댓글 핀도 옮겼으면 그 이동. */
+      readonly places?: StudioPlacesMove;
     }
   | StudioHistoryJournalSidecarEntry<Bible, Writer>;
 
@@ -322,4 +349,35 @@ export function seekStudioHistoryJournalToPagesDepth<Bible, Writer>(
     cursor = index + 1;
   }
   return cursor === journal.cursor ? journal : { entries: journal.entries, cursor };
+}
+
+/** 방금 넣은 페이지 단계에, 페이지 밖의 자리를 함께 옮긴 일을 적는다. */
+export function noteStudioHistoryJournalPlaces<Bible, Writer>(
+  journal: StudioHistoryJournal<Bible, Writer>,
+  places: StudioPlacesMove
+): StudioHistoryJournal<Bible, Writer> {
+  const cursor = boundedCursor(journal);
+  const top = journal.entries[cursor - 1];
+  if (top?.kind !== "pages") return journal;
+  return { entries: [...journal.entries.slice(0, cursor - 1), { ...top, places }, ...journal.entries.slice(cursor)], cursor };
+}
+
+export interface StudioPlacesSteps {
+  /** 되돌린 이동. 최근 것부터다. */
+  readonly undone: readonly StudioPlacesMove[];
+  /** 새로 했거나 다시 한 이동. 오래된 것부터다. */
+  readonly done: readonly StudioPlacesMove[];
+}
+
+/** 저널이 바뀌는 동안 되돌리거나 새로 한 이동. 기록이 길어 앞에서 버려진 단계의 이동은 한 채로 남는다. */
+export function studioHistoryPlacesSteps<Bible, Writer>(
+  before: StudioHistoryJournal<Bible, Writer>,
+  after: StudioHistoryJournal<Bible, Writer>
+): StudioPlacesSteps {
+  const moves = (entries: readonly StudioHistoryJournalEntry<Bible, Writer>[]): StudioPlacesMove[] =>
+    entries.flatMap((entry) => (entry.kind === "pages" && entry.places ? [entry.places] : []));
+  const was = moves(before.entries.slice(0, boundedCursor(before)));
+  const now = moves(after.entries.slice(0, boundedCursor(after)));
+  const later = new Set(moves(after.entries.slice(boundedCursor(after))));
+  return { undone: was.filter((move) => later.has(move)).reverse(), done: now.filter((move) => !was.includes(move)) };
 }

@@ -27,11 +27,7 @@ import {
 import type { StudioBrushUnifiedMediaPhysics } from "./studio-brush-studio-constants";
 import { DEFAULT_STUDIO_SCATTER_COUNT, MAX_STUDIO_SCATTER_COUNT } from "./studio-brush-scatter-count";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import {
-  STUDIO_BRUSH_BLEND_LABELS,
-  isStudioBrushBlendMode,
-  studioBrushBlendEnglishLabel,
-} from "./studio-brush-composite-settings";
+import { STUDIO_BRUSH_BLEND_GROUPS, isStudioBrushBlendMode } from "./studio-brush-composite-settings";
 import { RangeRow, ToggleRow } from "./StudioBrushSettingRows";
 
 import { cn } from "@/shared/lib/utils";
@@ -135,16 +131,17 @@ export function StudioBrushUnifiedMediaControls({
     <>
         <label className="flex items-center justify-between gap-3 text-xs text-fg">
           {bt("새 획의 혼합 모드", "New stroke blend mode")}
-          <select className="rounded border border-line bg-card px-2 py-1"
+          <select className={cn("min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg", STUDIO_FOCUS_RING)}
             value={settings.strokeBlendMode ?? "source-over"}
             onChange={(event) => {
               const { strokeBlendMode: _previous, ...rest } = settings;
               const mode = event.currentTarget.value;
               onSettingsChange(isStudioBrushBlendMode(mode) ? { ...rest, strokeBlendMode: mode } : rest);
             }}>
-            <option value="source-over">{bt("보통", "Normal")}</option>
-            {Object.entries(STUDIO_BRUSH_BLEND_LABELS).map(([mode, label]) => (
-              <option key={mode} value={mode}>{bt(label, studioBrushBlendEnglishLabel(mode))}</option>
+            {STUDIO_BRUSH_BLEND_GROUPS.map((group) => (
+              <optgroup key={group.id} label={bt(group.ko, group.en)}>
+                {group.modes.map((mode) => <option key={mode.id} value={mode.id}>{bt(mode.ko, mode.en)}</option>)}
+              </optgroup>
             ))}
           </select>
         </label>

@@ -57,6 +57,12 @@ function dataSaverEnabled(): boolean {
   }
 }
 
+/** Busy operations disable their controls; keep keyboard focus within the open disclosure. */
+function focusOfflineOperationSummary(button: HTMLButtonElement): void {
+  if (button.ownerDocument.activeElement !== button) return;
+  button.closest("details[open]")?.querySelector<HTMLElement>(":scope > summary")?.focus({ preventScroll: true });
+}
+
 /** 오프라인 도구 준비와 실제 원고 저장 완료는 서로 다른 상태로 유지한다. */
 export function StudioOfflinePanel() {
   const bt = useBilingual("StudioOfflinePanel");
@@ -300,7 +306,7 @@ export function StudioOfflinePanel() {
             : bt("이 브라우저 환경에서는 기기 보관 유지 요청을 지원하지 않아요.", "Persistent device storage is not supported in this browser environment.");
           return (
             <>
-              <button type="button" onClick={() => { void prepare(); }}
+              <button type="button" onClick={(event) => { focusOfflineOperationSummary(event.currentTarget); void prepare(); }}
                 disabled={prepareDisabled}
                 title={prepareReason}
                 data-unavailable-reason={prepareReason}
@@ -308,7 +314,7 @@ export function StudioOfflinePanel() {
                 <RefreshCw className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
                 <span>{busy ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.checking", "확인 중…") : ready ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retryReady", "오프라인 준비 다시 확인") : creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retry", "오프라인 준비 다시 시도")}</span>
               </button>
-              <button type="button" onClick={() => { void persist(); }} disabled={persistDisabled}
+              <button type="button" onClick={(event) => { focusOfflineOperationSummary(event.currentTarget); void persist(); }} disabled={persistDisabled}
                 title={persistReason}
                 data-unavailable-reason={persistReason}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 disabled:opacity-50">

@@ -84,12 +84,15 @@ describe("market experience controls", () => {
     if (!record) throw new Error("Expected a starter material fixture");
     render(<MemoryRouter><MarketCompareToggle record={record} /><MarketCompareShelf /></MemoryRouter>);
     expect(screen.queryByRole("region", { name: "선택한 비교 후보" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: `${record.name} 비교 목록에 추가` }));
+    const addButton = screen.getByRole("button", { name: `비교하기 · ${record.name} 비교 목록에 추가` });
+    expect(addButton.className).toContain("min-h-11");
+    fireEvent.click(addButton);
+    expect(screen.getByRole("button", { name: `비교 중 · ${record.name} 비교 목록에서 제거` })).toBeTruthy();
     expect(screen.getByRole("region", { name: "선택한 비교 후보" }).textContent).toContain("1/4");
     expect(screen.getByRole("link", { name: "선택한 소재 비교하기" }).getAttribute("href")).toBe("/market/compare");
     fireEvent.click(screen.getByRole("button", { name: `비교 후보 ${record.name} 제외` }));
     expect(screen.queryByRole("region", { name: "선택한 비교 후보" })).toBeNull();
-    expect(screen.getByRole("button", { name: `${record.name} 비교 목록에 추가` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `비교하기 · ${record.name} 비교 목록에 추가` })).toBeTruthy();
   });
 
   it("reports invalid programmatic input instead of navigating silently", () => {

@@ -1,3 +1,5 @@
+import { isStudioPrintFrames } from "@toonstudio/contracts/studio-print-frame";
+import { Suspense } from "react";
 import { Layer, Rect, Circle as KCircle, Line, Shape } from "react-konva/lib/ReactKonvaCore";
 
 import {
@@ -8,9 +10,12 @@ import { StudioBrushCursor } from "../brush/StudioBrushCursor";
 import { StudioLiveTransformLayer } from "../live/StudioLiveTransformLayer";
 import { StudioLiveTransformDraftNode } from "../live/StudioLiveTransformDraftNode";
 import { CANVAS_W } from "../studio-assets";
+import { StudioPrintFrameLayer } from "../studio-page-lazy-ui";
 import { StudioDraftPreviewLayers } from "../workspace/StudioDraftPreviewLayers";
 
 import { isStudioBrushCursorMode } from "./studio-canvas-cursor";
+import { LazyStudioPrintFrameLayer } from "./studio-canvas-overlay-loaders";
+import { STUDIO_LASSO_PREVIEW_NAME } from "./studio-marquee-preview";
 import { StudioCanvasGuideOverlayLayers } from "./StudioCanvasGuideLayers";
 import { StudioCanvasInteractiveOverlays } from "./StudioCanvasInteractiveOverlays";
 
@@ -26,6 +31,9 @@ import type {
 import type Konva from "konva";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
+
+/** 끄는 동안 직접 바꾸는 값이라, 다시 그려도 되돌아가지 않게 늘 같은 배열을 넘긴다. */
+const NO_POINTS: number[] = [];
 
 export interface StudioCanvasViewportToolLayersProps {
   activeSurfaceReviewLocked: StudioCanvasViewportProps["activeSurfaceReviewLocked"];
@@ -167,6 +175,7 @@ export interface StudioCanvasViewportToolLayersProps {
   stabilizer: StudioCanvasViewportProps["stabilizer"];
   canvasW?: number;
   canvasH: StudioCanvasViewportProps["canvasH"];
+  printFrames: StudioCanvasViewportProps["activePage"]["printFrames"];
 }
 
 export function StudioCanvasViewportToolLayers({
@@ -179,7 +188,7 @@ export function StudioCanvasViewportToolLayers({
   brushCursorRef,
   brushCursorStyle,
   stabilizer,
-  canvasH, canvasW = CANVAS_W,
+  canvasH, canvasW = CANVAS_W, printFrames,
   bubbleShapeActiveHandleIndex,
   bubbleShapeArmed,
   bubbleShapeHandles,
@@ -340,7 +349,7 @@ export function StudioCanvasViewportToolLayers({
                 다이렉트 모드(펜/마커/지우개)는 임페러티브 sceneFunc 이 ref 에서 직접 그리므로
                 포인터 프레임에 React 렌더가 없고, 그 외 브러시는 기존 선언적 경로를 유지한다. */}
             {tool === "draw" && (
-              <Layer ref={liveDraftLayerRef as RefObject<Konva.Layer | null>} listening={false}>
+              <Layer ref={liveDraftLayerRef as RefObject<Konva.Layer | null>} name="studio-live-draft" listening={false}>
                 <Shape
                   sceneFunc={(context) => {
                     const el = liveDraftVisualRef.current;
@@ -502,6 +511,17 @@ export function StudioCanvasViewportToolLayers({
                   strokeWidth={1 / effScale}
                   dash={[4 / effScale, 4 / effScale]}
                 />
+                <Line
+                  name={STUDIO_LASSO_PREVIEW_NAME}
+                  visible={false}
+                  closed
+                  points={NO_POINTS}
+                  fill="rgba(90,140,255,0.12)"
+                  stroke="rgba(90,140,255,0.85)"
+                  strokeWidth={1.5 / effScale}
+                  dash={[4 / effScale, 4 / effScale]}
+                  lineJoin="round"
+                />
               </Layer>
             )}
             <StudioCanvasInteractiveOverlays
@@ -552,6 +572,11 @@ export function StudioCanvasViewportToolLayers({
               quickMaskTintColor={quickMaskTintColor}
               quickMaskTintOpacity={quickMaskTintOpacity}
             />
+            {!isExporting && isStudioPrintFrames(printFrames) && (
+              <Suspense fallback={null}>
+                <LazyStudioPrintFrameLayer frames={printFrames} effScale={effScale} isExporting={isExporting} />
+              </Suspense>
+            )}
             <StudioCanvasGuideOverlayLayers
               isExporting={isExporting}
               drawingMode={tool === "draw"}

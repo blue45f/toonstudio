@@ -7,6 +7,9 @@
  * `lighter`(CSP·ibisPaint 의 더하기(발광), Canvas `lighter`)는 PSD 에 같은 모드가 없어 가장 가까운 Linear Dodge(Add)로
  * 옮긴다. 불투명 레이어에서는 같은 결과이고, 반투명 레이어가 포화되는 곳에서만 더하기(발광)이 조금 더 밝다. PSD 의
  * Linear Dodge 는 식이 똑같은 `linear-dodge` 로 읽으므로, 뒤집은 표에서 이기도록 `lighter` 뒤에 적는다.
+ *
+ * 반전(`invert`)도 PSD 에 없다. 흰색을 Difference 로 얹으면 같은 결과라, 내보낼 때 레이어를 흰색으로 칠한다(studio-psd-folder-structure).
+ * Difference 는 `difference` 로 읽으므로 반전을 그보다 앞에 적는다.
  */
 import type { BlendMode } from "ag-psd";
 
@@ -21,6 +24,7 @@ export const STUDIO_TO_PSD_BLEND_MODE: Readonly<Record<string, BlendMode>> = Obj
   "color-burn": "color burn",
   "hard-light": "hard light",
   "soft-light": "soft light",
+  invert: "difference",
   difference: "difference",
   exclusion: "exclusion",
   hue: "hue",

@@ -8,38 +8,42 @@ import { memo, useState } from "react";
 
 import type { PlazaAvatarArchetypeId } from "../plaza-types";
 
-import { PLAZA_CAST_IDLE_URL } from "./plaza-cast-sprites";
+import { PLAZA_CAST_IDLE_URL, PLAZA_CAST_WORK_URL } from "./plaza-cast-sprites";
 
 export interface PlazaCastPortraitProps {
   readonly archetypeId: PlazaAvatarArchetypeId;
+  readonly pose?: "idle" | "work";
   readonly size?: number;
   readonly className?: string;
 }
 
 export const PlazaCastPortrait = memo(function PlazaCastPortrait({
   archetypeId,
+  pose = "idle",
   size = 44,
   className = "",
 }: PlazaCastPortraitProps) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
+  const src = pose === "work" ? PLAZA_CAST_WORK_URL[archetypeId] : PLAZA_CAST_IDLE_URL[archetypeId];
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (failedSrc === src) return null;
 
   return (
     <span
       aria-hidden="true"
       data-plaza-cast-portrait={archetypeId}
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-panel ${className}`}
+      data-plaza-cast-pose={pose}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-panel [forced-colors:hidden] ${className}`}
       style={{ width: size, height: size }}
     >
       <img
-        src={PLAZA_CAST_IDLE_URL[archetypeId]}
+        src={src}
         alt=""
         width={size}
         height={size}
         loading="lazy"
         decoding="async"
-        onError={() => setFailed(true)}
-        className="h-full w-full object-contain"
+        onError={() => setFailedSrc(src)}
+        className="h-full w-full object-contain object-bottom"
       />
     </span>
   );

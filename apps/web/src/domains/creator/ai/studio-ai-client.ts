@@ -28,6 +28,7 @@
  * 테스트하기도 쉽다).
  */
 
+import { generativeAiOffMessage, generativeAiOffSignal, isGenerativeAiOffError, isGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
 import {
   userAiLegacyForm,
   userAiLegacyJson,
@@ -230,46 +231,27 @@ function extractErrorMessage(text: string): string | null {
   return null;
 }
 
-async function postJson(
-  url: string,
-  apiKey: string,
-  body: unknown,
-  signal?: AbortSignal
-): Promise<StudioAiResult<unknown>> {
-  const req = buildStudioJsonPostTarget(url, apiKey, body);
-  let res: Response;
+/** 작가가 경로까지 적은 서버로 한 번 보낸다. 주소만 봐서는 AI인지 알 수 없어 꺼 두었는지를 여기서도 본다. */
+async function postOnce(url: string, init: RequestInit, caller?: AbortSignal): Promise<StudioAiResult<unknown>> {
+  const turnedOff = () => ({ ok: false, code: "http_error", error: generativeAiOffMessage() }) as const;
+  if (!isGenerativeAiOn()) return turnedOff();
+  const signal = generativeAiOffSignal(caller);
   try {
-    res = await fetch(req.url, {
-      method: "POST", headers: req.headers, body: JSON.stringify(req.body),
-      ...(signal === undefined ? {} : { signal }),
-    });
+    return await parseHttpResponse(await fetch(url, { method: "POST", ...init, signal }), signal);
   } catch (e) {
-    return { ok: false, code: "network_error", error: networkErrorMessage(e) };
+    return isGenerativeAiOffError(e) ? turnedOff() : { ok: false, code: "network_error", error: networkErrorMessage(e) };
   }
-  return parseHttpResponse(res, signal);
 }
 
-async function postForm(
-  url: string,
-  apiKey: string,
-  form: FormData,
-  signal?: AbortSignal
-): Promise<StudioAiResult<unknown>> {
-  let res: Response;
-  try {
-    // Content-Type을 직접 지정하지 않는다 — FormData를 body로 넘기면 fetch가 boundary를 포함한
-    // multipart/form-data Content-Type을 자동으로 설정한다(직접 지정하면 boundary가 빠져 서버가
-    // 파싱하지 못한다).
-    res = await fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: form,
-      ...(signal === undefined ? {} : { signal }),
-    });
-  } catch (e) {
-    return { ok: false, code: "network_error", error: networkErrorMessage(e) };
-  }
-  return parseHttpResponse(res, signal);
+async function postJson(url: string, apiKey: string, body: unknown, signal?: AbortSignal): Promise<StudioAiResult<unknown>> {
+  const req = buildStudioJsonPostTarget(url, apiKey, body);
+  return postOnce(req.url, { headers: req.headers, body: JSON.stringify(req.body) }, signal);
+}
+
+async function postForm(url: string, apiKey: string, form: FormData, signal?: AbortSignal): Promise<StudioAiResult<unknown>> {
+  // Content-Type을 직접 지정하지 않는다 — FormData를 body로 넘기면 fetch가 boundary를 포함한
+  // multipart/form-data Content-Type을 자동으로 설정한다(직접 지정하면 boundary가 빠져 서버가 파싱하지 못한다).
+  return postOnce(url, { headers: { Authorization: `Bearer ${apiKey}` }, body: form }, signal);
 }
 
 function usesUnifiedCloudRouting(settings: StudioAiSettings): boolean {

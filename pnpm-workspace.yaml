@@ -230,3 +230,5 @@ patchedDependencies:
   p5.brush@2.2.1: patches/p5.brush@2.2.1.patch
   temp@0.9.4: patches/temp@0.9.4.patch
   native-run@2.1.0: patches/native-run@2.1.0.patch
+  # 저장하다 끊긴 트랜잭션을 되돌리게 한다. 3.54에서 고쳐졌으니 버전을 올릴 때 지운다.
+  '@sqlite.org/sqlite-wasm@3.53.0-build1': patches/@sqlite.org__sqlite-wasm@3.53.0-build1.patch

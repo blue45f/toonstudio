@@ -1,4 +1,3 @@
-import { creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { StudioDeviceStorageMessage } from "../storage-feedback/StudioDeviceStorageMessage";
 import "../scene-3d/viewport-ui/studio-3d-reference-workspace.css";
@@ -18,6 +17,8 @@ import {
 import {
   PANEL_TABS,
 } from "./studio-vrm-poser-catalogs";
+import { resolveInstalledVrmDisplayName } from "./studio-vrm-display-name";
+import { useStudioVrmPoserFrameText } from "./studio-vrm-poser-frame-i18n";
 import {
   cx,
 } from "./studio-vrm-poser-helpers";
@@ -39,7 +40,7 @@ import {
   studioVrmProportionsRequireRuntime,
 } from "./StudioVrmViewportUtils";
 
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type {
@@ -86,6 +87,10 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
     dismissNotice,
   } = h;
   const t = useT();
+  const frame = useStudioVrmPoserFrameText();
+  const lang = useI18n((state) => state.lang);
+  // 저장과 짝맞춤에는 모델의 원래 이름을 쓰고, 창에는 라이브러리 카드와 같은 이름을 보인다.
+  const shownModelName = resolveInstalledVrmDisplayName(h.libraryEntries, h.installedModelId, displayModelName, lang);
   return createDomPortal(
     <div
       ref={dialogRef}
@@ -125,12 +130,12 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
           <div className="flex min-w-[11rem] flex-1 items-center gap-2.5">
             <StudioToolArtwork tool="character" className="[--studio-tool-art-size:32px] sm:[--studio-tool-art-size:38px]" />
             <div className="min-w-0">
-              <p className="eyebrow text-fg-2">VRM 캐릭터 빌더</p>
-              <h2 id={dialogTitleId} className="mt-1 truncate text-lg font-bold tracking-tight text-fg sm:text-xl">{h.cutPaintSession ? "팀 컷 표면 채색" : "3D 캐릭터 만들기"}</h2>
-              <p id={dialogDescriptionId} className="mt-1 line-clamp-1 text-xs text-fg-3">
-                {h.cutPaintSession ? h.cutPaintSession.entry.name : displayModelName
-                  ? `${displayModelName} · ${transparentBackground ? "캐릭터만 투명 PNG로 패널에 추가" : "배경색 포함 PNG로 패널에 추가"}`
-                  : "내 VRM을 불러와 패널에 추가"}
+              <p className="eyebrow text-fg-2">{frame.text("eyebrow")}</p>
+              <h2 id={dialogTitleId} className="mt-1 truncate text-lg font-bold tracking-tight text-fg sm:text-xl">{frame.text(h.cutPaintSession ? "paintTitle" : "title")}</h2>
+              <p id={dialogDescriptionId} className="mt-1 line-clamp-2 text-xs text-fg-3 sm:line-clamp-1">
+                {h.cutPaintSession ? h.cutPaintSession.entry.name : shownModelName
+                  ? frame.text(transparentBackground ? "addsTransparent" : "addsWithBackground", { model: shownModelName })
+                  : frame.text("noModel")}
               </p>
             </div>
           </div>
@@ -139,13 +144,13 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
             <button
               ref={closeButtonRef}
               type="button"
-              aria-label="닫기"
+              aria-label={frame.text("close")}
               title={
                 isCapturing
-                  ? "캡처가 끝난 뒤 닫을 수 있어요."
+                  ? frame.text("closeWhileCapturing")
                   : texturePaintStrokeActive
-                    ? "닫기 · 진행 중인 표면 페인트 작업은 취소돼요. (Esc)"
-                  : "닫기 (Esc)"
+                    ? frame.text("closeWhilePainting")
+                  : frame.text("closeHint")
               }
               className={ICON_BUTTON}
               disabled={isCapturing}
@@ -197,7 +202,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
               className="shrink-0 rounded border border-warn/40 bg-card px-2.5 py-1 font-semibold hover:bg-raised"
               onClick={() => void recentPreferencesRuntime.retry()}
             >
-              {creatorStorageText("기기 저장 다시 시도", "Retry device saving")}
+              {frame.text("retrySaving")}
             </button>
           </div>
         ) : null}
@@ -224,7 +229,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
               broadcastPreviewActive && "!hidden",
             )}
           >
-            {!h.cutPaintSession && <div role="tablist" aria-label="컨트롤 카테고리" className="grid shrink-0 grid-cols-5 gap-1 border-b border-line bg-panel/95 px-2 py-2 sm:px-3">
+            {!h.cutPaintSession && <div role="tablist" aria-label={frame.text("tabs")} className="grid shrink-0 grid-cols-5 gap-1 border-b border-line bg-panel/95 px-2 py-2 sm:px-3">
               {PANEL_TABS.map((tab) => {
                 const TabIcon = tab.icon;
                 const isActive = activePanelTab === tab.id;
@@ -237,7 +242,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
                     aria-selected={isActive}
                     aria-controls="vrm-panel-body"
                     tabIndex={isActive ? 0 : -1}
-                    title={tab.hint}
+                    title={frame.tab(tab.id, "hint")}
                     onKeyDown={handleTabKeyDown}
                     className={cx(
                       "group flex min-h-11 flex-col items-center gap-1 rounded-xl border px-1 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -248,13 +253,13 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
                     onClick={() => handlePanelTabChange(tab.id)}
                   >
                     <TabIcon size={17} aria-hidden className={isActive ? "" : "opacity-80 group-hover:opacity-100"} />
-                    {tab.label}
+                    {frame.tab(tab.id, "name")}
                   </button>
                 );
               })}
             </div>}
             {/* relative: 안쪽의 화면에 안 보이는 입력(sr-only, 절대 배치)이 바깥 창을 넘치게 하면, 초점이 갈 때 창 전체가 밀려 제목 줄이 사라진다. */}
-            <div ref={panelScrollRef} id="vrm-panel-body" role={h.cutPaintSession ? "region" : "tabpanel"} aria-label={h.cutPaintSession ? "표면 채색" : undefined} aria-labelledby={h.cutPaintSession ? undefined : `vrm-tab-${activePanelTab}`} className="relative min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-gutter:stable] sm:px-5">
+            <div ref={panelScrollRef} id="vrm-panel-body" role={h.cutPaintSession ? "region" : "tabpanel"} aria-label={h.cutPaintSession ? frame.text("paintRegion") : undefined} aria-labelledby={h.cutPaintSession ? undefined : `vrm-tab-${activePanelTab}`} className="relative min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-gutter:stable] sm:px-5">
               <StudioVrmPoserPanelBodyA h={h} />
               {!h.cutPaintSession && <><StudioVrmPoserPanelBodyB h={h} />
               <StudioVrmPoserPanelBodyC h={h} />
@@ -276,7 +281,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
                   onClose();
                 }}
               >
-                닫기
+                {frame.text("close")}
               </button>
               {h.cutPaintSession && h.onApplyCutPaint ? <StudioVrmCutPaintApplyButton
                 session={h.cutPaintSession} runtime={h.texturePaintRuntime} pngSession={h.pngSessionRef?.current ?? undefined}
@@ -304,7 +309,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
                 onClick={handleInsert}
               >
                 {isCapturing ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} aria-hidden /> : <ImagePlus size={14} aria-hidden />}
-                이 포즈로 추가
+                {frame.text("insert")}
               </button>}
             </footer>
           </aside>

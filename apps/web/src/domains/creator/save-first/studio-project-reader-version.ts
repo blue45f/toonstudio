@@ -1,10 +1,12 @@
-import { studioAuthoringDocumentReaders } from "@toonstudio/contracts/studio-authoring-reader";
+import { STUDIO_PRINT_GUIDE_CAPABILITY, studioAuthoringDocumentReaders } from "@toonstudio/contracts/studio-authoring-reader";
 import { minimumStudioLegacyProjectFileVersion, type StudioProjectFileVersion } from "../studio-project-version";
 
 export function minimumStudioProjectFileVersion(
   pages: readonly unknown[], master: unknown,
 ): StudioProjectFileVersion {
-  if (studioAuthoringDocumentReaders({ pages, master }).length > 0) return 7;
+  const readers = studioAuthoringDocumentReaders({ pages, master });
+  if (readers.includes(STUDIO_PRINT_GUIDE_CAPABILITY)) return 8;
+  if (readers.length > 0) return 7;
   return minimumStudioLegacyProjectFileVersion(pages, master);
 }
 
@@ -13,6 +15,7 @@ export function resolveStudioProjectFileVersion(
   pages: readonly unknown[], master: unknown, storedVersion?: unknown,
 ): StudioProjectFileVersion {
   const minimum = minimumStudioProjectFileVersion(pages, master);
+  if (storedVersion === 8 || minimum === 8) return 8;
   if (storedVersion === 7 || minimum === 7) return 7;
   if (storedVersion === 6 || minimum === 6) return 6;
   if (storedVersion === 5 || minimum === 5) return 5;

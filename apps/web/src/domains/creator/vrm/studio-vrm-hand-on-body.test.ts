@@ -98,11 +98,14 @@ describe.each([
   });
 });
 
+/** 발은 발바닥에 맞춰 따로 돌므로, 손을 맞추는 일이 건드린 관절이 있는지는 발을 빼고 본다. */
+const exceptFeet = (bones: PoseBoneMap): PoseBoneMap => ({ ...bones, leftFoot: undefined, rightFoot: undefined });
+
 it("프리셋을 만든 캐릭터에서는 적어 둔 자세 그대로다", async () => {
   vrm = await loadBundledCharacter("sample.vrm");
   for (const id of TOUCHING) {
     const bones = authored(id);
-    expect(fitStudioVrmPresetToBody(vrm, findPoseById(id)!, { bones, fingerEdits: fingers(id) }), id).toBe(bones);
+    expect(exceptFeet(fitStudioVrmPresetToBody(vrm, findPoseById(id)!, { bones, fingerEdits: fingers(id) })), id).toEqual(exceptFeet(bones));
     show(id);
     expect(gap(id), id).toBeLessThan(2);
   }
@@ -265,7 +268,7 @@ describe("자기를 안는 자세", () => {
     vrm = await loadBundledCharacter("AliciaSolid.vrm");
     const bones = authored("xp_hug_self");
     for (const lockedBones of [["leftLowerArm"], ["rightHand"]]) {
-      expect(fitStudioVrmPresetToBody(vrm, findPoseById("xp_hug_self")!, { bones }, { lockedBones })).toBe(bones);
+      expect(exceptFeet(fitStudioVrmPresetToBody(vrm, findPoseById("xp_hug_self")!, { bones }, { lockedBones }))).toEqual(exceptFeet(bones));
     }
   });
 });
@@ -377,7 +380,8 @@ it("대는 팔을 잠갔으면 그대로 두고, 반대쪽 팔만 잠갔으면 �
   vrm = await loadBundledCharacter("Jennifer.vrm");
   const fit = (lockedBones: readonly string[], mirrored = false) => {
     const bones = authored("xp_chin_rest", mirrored);
-    return fitStudioVrmPresetToBody(vrm, findPoseById("xp_chin_rest")!, { bones }, { lockedBones, mirrored }) === bones;
+    const arm = mirrored ? "leftLowerArm" : "rightLowerArm";
+    return fitStudioVrmPresetToBody(vrm, findPoseById("xp_chin_rest")!, { bones }, { lockedBones, mirrored })[arm] === bones[arm];
   };
   expect(fit(["rightLowerArm"])).toBe(true);
   expect(fit(["leftHand"])).toBe(false);

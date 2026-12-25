@@ -62,7 +62,7 @@ const KO_REST = {
   "studio.aiError.issue.sceneLightingConflict.description": "한 장면에서 {times} 표현이 함께 감지됐어요.",
   "studio.aiError.issue.sceneLightingConflict.resolution": "시간 전환을 명시하거나 장면을 분리하고 광원 버전을 지정하세요.",
   "studio.aiError.issue.costumeChangeWithoutTransition.title": "의상 버전 전환이 설명되지 않았어요",
-  "studio.aiError.issue.costumeChangeWithoutTransition.description": "{detail}가 감지됐지만 환복·시간 전환 지시가 없어요.",
+  "studio.aiError.issue.costumeChangeWithoutTransition.description": "{detail}이(가) 감지됐지만 환복·시간 전환 지시가 없어요.",
   "studio.aiError.issue.costumeChangeWithoutTransition.resolution": "장면별 의상 버전을 붙이거나 환복 전환 문장을 추가하세요.",
   "studio.aiError.issue.cutLongDialogue.title": "컷 {cutNumber}의 대사가 길어요",
   "studio.aiError.issue.cutLongDialogue.description": "{count}자로 감지되어 모바일 말풍선과 표정 연출을 동시에 압박해요.",
@@ -128,7 +128,7 @@ const KO_REST = {
   // onnx-colorize-layers throw (T5)
   "studio.aiError.onnx.canvasSizeInvalid": "레이어 분리 캔버스 크기가 올바르지 않아요.",
   "studio.aiError.onnx.canvasTooLarge": "레이어 분리 내보내기는 {maxPixels}px까지 지원해요. 더 작은 이미지로 다시 채색해 주세요.",
-  "studio.aiError.onnx.layerSizeMismatch": "{label} 레이어의 크기가 {width}×{height}와 맞지 않아요.",
+  "studio.aiError.onnx.layerSizeMismatch": "{label} 레이어의 크기가 {width}×{height}과(와) 맞지 않아요.",
   "studio.aiError.onnx.sourceBufferSizeMismatch": "원본 RGBA 버퍼 길이가 이미지 크기와 일치하지 않아요.",
   "studio.aiError.onnx.noLayersForPsd": "PSD로 저장할 레이어가 없어요.",
   "studio.aiError.onnx.duplicateLayerId": "채색 레이어 ID가 중복됐어요.",

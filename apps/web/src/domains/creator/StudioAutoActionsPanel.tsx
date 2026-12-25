@@ -15,9 +15,10 @@ import {
   Compass,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { studioLayerBlendModeLabel } from "./studio-blend-preview";
 import {
   STUDIO_MACRO_MAX_COMMANDS,
   type StudioMacroCommand,
@@ -30,6 +31,7 @@ import type {
   StudioAutoActionScope,
   StudioAutoActionSet,
 } from "./workspace/auto-actions";
+import { useStudioDialogFocus } from "./workspace/useStudioDialogFocus";
 
 const COMMAND_LABELS: Record<StudioAutoActionCommand["type"], string> = {
   "lettering.set-font": "글꼴 통일",
@@ -95,7 +97,7 @@ function macroCommandDetail(command: StudioMacroCommand): string {
     case "set-locked":
       return command.locked ? "잠금" : "잠금 해제";
     case "set-blend-mode":
-      return command.blendMode;
+      return studioLayerBlendModeLabel(command.blendMode);
     case "lettering-font-size":
       return `${command.fontSize}px`;
     case "lettering-color":
@@ -122,7 +124,7 @@ function commandDetail(command: StudioAutoActionCommand): string {
   if (command.type === "lettering.set-size") return `${command.fontSize}px`;
   if (command.type === "lettering.set-color") return command.color;
   if (command.type === "element.set-opacity") return `${Math.round(command.opacity * 100)}%`;
-  if (command.type === "element.set-blend-mode") return command.blendMode;
+  if (command.type === "element.set-blend-mode") return studioLayerBlendModeLabel(command.blendMode);
   if (command.type === "element.set-hidden") return command.hidden ? "숨김" : "표시";
   if (command.type === "element.set-locked") return command.locked ? "잠금" : "잠금 해제";
   if (command.type === "page.set-background") {
@@ -175,25 +177,15 @@ export function StudioAutoActionsPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (busy) onCancel();
-        else onClose();
-      }
-    };
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      globalThis.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
-    };
-  }, [busy, onCancel, onClose, open]);
+  useStudioDialogFocus({
+    open,
+    dialogRef,
+    initialFocusRef: closeButtonRef,
+    onDismiss: () => {
+      if (busy) onCancel();
+      else onClose();
+    },
+  });
 
   if (!open || typeof document === "undefined") return null;
 
@@ -210,13 +202,14 @@ export function StudioAutoActionsPanel({
 
   const panel = (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="studio-auto-actions-title"
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg sm:p-4"
+      tabIndex={-1}
+      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg focus:outline-none sm:p-4"
     >
       <div
-        ref={dialogRef}
         className="mx-auto flex h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"
       >
         <header className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-3 sm:px-5">

@@ -1,3 +1,4 @@
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
@@ -31,6 +32,7 @@ import {
   STUDIO_LIVE_GESTURE_PREVIEW_VERSION as CLIENT_VERSION,
   parseStudioLiveGesturePreviewPayload,
   type StudioLiveGesturePreviewPayload,
+  type StudioLiveGesturePreviewRendererSnapshot,
 } from "../../../../../../apps/web/src/domains/creator/live/studio-live-gesture-preview";
 
 
@@ -104,9 +106,19 @@ describe("studio live gesture preview API contract", () => {
     expect(STUDIO_LIVE_GESTURE_PREVIEW_OPERATIONS).toEqual(CLIENT_OPERATIONS);
     expect(STUDIO_LIVE_GESTURE_PREVIEW_DRAW_KINDS).toEqual(CLIENT_DRAW_KINDS);
     expect(STUDIO_LIVE_GESTURE_PREVIEW_SHAPE_KINDS).toEqual(CLIENT_SHAPE_KINDS);
-    expect(STUDIO_LIVE_GESTURE_PREVIEW_BLEND_MODES).toEqual(CLIENT_BLEND_MODES);
     expect(STUDIO_LIVE_GESTURE_PREVIEW_SAMPLE_CHANNEL_KEYS).toEqual(CLIENT_SAMPLE_CHANNELS);
     expect(STUDIO_LIVE_GESTURE_PREVIEW_LIMITS).toEqual(CLIENT_LIMITS);
+  });
+
+  it("합성 모드는 서버가 더 넓게 받는다: 함께 쓰는 목록을 모두 받고, 편집기가 보내는 모드도 빠짐없이 받는다", () => {
+    const accepts = (blendMode: string) => {
+      const begin = drawBegin();
+      return StudioLiveGesturePreviewPayloadSchema.safeParse({ ...begin, renderer: { ...begin.renderer, blendMode } }).success;
+    };
+    // 서버는 모르는 모드 하나에도 패킷을 통째로 버린다. 그래서 서버를 먼저 배포한 뒤에 편집기의 목록을 넓힌다.
+    expect(STUDIO_LIVE_GESTURE_PREVIEW_BLEND_MODES).toEqual(["normal", ...STUDIO_BLEND_MODE_IDS]);
+    expect([...STUDIO_LIVE_GESTURE_PREVIEW_BLEND_MODES, ...CLIENT_BLEND_MODES].filter((mode) => !accepts(mode))).toEqual([]);
+    expect(["marker", "destination-out", "plus-lighter", "Multiply", ""].filter(accepts)).toEqual([]);
   });
 
   it("accepts the same begin, append, replace, retouch, end and cancel corpus as the client", () => {
@@ -210,9 +222,12 @@ describe("studio live gesture preview API contract", () => {
       expect(apiResult.success).toBe(true);
       expect(parseStudioLiveGesturePreviewPayload(input)).not.toBeNull();
     }
-    expectTypeOf<StudioLiveGesturePreviewInput>().toMatchTypeOf<
-      StudioLiveGesturePreviewPayload
-    >();
+    // 서버가 더 넓게 받는 합성 모드 칸만 빼면 두 형이 맞는다.
+    type ServerRenderer = NonNullable<StudioLiveGesturePreviewInput["renderer"]>;
+    expectTypeOf<
+      Omit<StudioLiveGesturePreviewInput, "renderer"> & { renderer?: Omit<ServerRenderer, "blendMode"> }
+    >().toMatchTypeOf<StudioLiveGesturePreviewPayload>();
+    expectTypeOf<StudioLiveGesturePreviewRendererSnapshot["blendMode"]>().toMatchTypeOf<ServerRenderer["blendMode"]>();
   });
 
   it("rejects the same strict-key, resource, alignment, range and phase violations as the client", () => {

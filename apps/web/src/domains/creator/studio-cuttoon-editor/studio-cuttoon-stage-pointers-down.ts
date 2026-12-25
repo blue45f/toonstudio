@@ -7,7 +7,8 @@
 
 import { COLOR_WHEEL_LONG_PRESS_MS } from "../color/color-wheel";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
-import { beginStudioMarqueePress } from "../canvas/studio-marquee-press";
+import { beginStudioMarqueePress, noteStudioMarqueeDrawn } from "../canvas/studio-marquee-press";
+import { isStudioOpeningShown } from "../compare/studio-opening-compare";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { isStudioEyedropperHeld } from "../drawing/studio-held-eyedropper";
 import { createStudioPixelBrushContact } from "./studio-cuttoon-pixel-brush-contact";
@@ -76,9 +77,11 @@ export function bindStudioCuttoonStagePointersDown(
     }
     const stagePointerEvent = e.evt as PointerEvent;
     // 선택 상자를 그리던 손가락에 손가락이 더해지면 화면을 키우거나 옮기려는 것이다. 선택 상자가 제스처를 쥐고 있으면 막히므로 접는다.
+    // 두 손가락을 뗄 때 따라오는 tap도 누른 것이 아니므로, 손가락 아래 요소를 고르지 않게 적어 둔다.
     if (marqueeStartRef.current && stagePointerEvent.isPrimary === false) {
       marqueeStartRef.current = null;
       clearMarqueePreview();
+      noteStudioMarqueeDrawn(e.target.getStage());
       return;
     }
     const activePenSession = h.drawingPointerTransportRef?.current?.getSession?.() ?? null;
@@ -113,6 +116,8 @@ export function bindStudioCuttoonStagePointersDown(
     // The first contact owns a bubble point drag. A palm/second finger cannot replace its owner.
     if (bubbleShapeDragRef.current) return;
     if (pixelBrushContact.interceptDown(stagePointerEvent)) return;
+    // 열었을 때의 모습을 보는 동안에는 보이지 않는 지금 원고를 고치지 않는다.
+    if (isStudioOpeningShown()) return;
     if (handleStudioPointCommentStageDown(e, stagePointerEvent)) return;
     if (canvasInteractionBlocked && !commentPinArmed) {
       if (h.scopedDrawAllowed?.() && !h.capturePendingCatalogInput?.(stagePointerEvent, e.target.getStage())) {

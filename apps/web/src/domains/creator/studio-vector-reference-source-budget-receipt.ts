@@ -22,16 +22,26 @@ const SOURCE_BUDGET_RECEIPTS = new WeakMap<
 >();
 const UTF8_ENCODER = new TextEncoder();
 
+/** 원본을 JSON 으로 적은 글의 UTF-8 바이트 수. */
+function measureSerializedSource(elements: readonly unknown[]): number {
+  const serializedSource = JSON.stringify(elements);
+  if (serializedSource === undefined) throw new TypeError("empty vector source budget receipt");
+  return UTF8_ENCODER.encode(serializedSource).byteLength;
+}
+
+/**
+ * `measure` 는 같은 글의 바이트 수를 글을 통째로 만들지 않고 재는 방법이다. 이 모듈은 편집기 첫 묶음의 의존 없는 잎이라
+ * 재는 방법을 직접 가져오지 않고 넘겨받는다.
+ */
 export function createStudioVectorReferenceSourceBudgetReceipt(
   elements: readonly unknown[],
   maxSourceBytes: number,
+  measure: (elements: readonly unknown[]) => number = measureSerializedSource,
 ): {
   readonly receipt: StudioVectorReferenceSourceBudgetReceipt;
   readonly sourceByteLength: number;
 } {
-  const serializedSource = JSON.stringify(elements);
-  if (serializedSource === undefined) throw new TypeError("empty vector source budget receipt");
-  const sourceByteLength = UTF8_ENCODER.encode(serializedSource).byteLength;
+  const sourceByteLength = measure(elements);
   if (
     !Number.isSafeInteger(maxSourceBytes)
     || maxSourceBytes <= 0

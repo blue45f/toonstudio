@@ -13,14 +13,14 @@ export interface PlazaFitMeterProps {
   readonly className?: string;
 }
 
-function MeterCell({ level }: { readonly level: FitLevel }) {
+function MeterCell({ level, fillColor }: { readonly level: FitLevel; readonly fillColor: string }) {
   return (
     <svg width={12} height={6} viewBox="0 0 12 6" data-plaza-meter-level={level} focusable="false">
-      {level === "fits" ? <rect x={0} y={0} width={12} height={6} style={{ fill: "var(--color-fg-2)" }} /> : null}
+      {level === "fits" ? <rect x={0} y={0} width={12} height={6} style={{ fill: fillColor }} /> : null}
       {level === "partly" ? (
         <>
           <rect x={0.5} y={0.5} width={11} height={5} strokeWidth={1} style={{ fill: "none", stroke: "var(--color-line-strong)" }} />
-          <rect x={0} y={0} width={6} height={6} style={{ fill: "var(--color-fg-2)" }} />
+          <rect x={0} y={0} width={6} height={6} style={{ fill: fillColor }} />
         </>
       ) : null}
       {level === "no" ? (
@@ -47,6 +47,8 @@ function MeterCell({ level }: { readonly level: FitLevel }) {
 export function PlazaFitMeter({ fit, axes, className }: PlazaFitMeterProps) {
   const { pc } = usePlazaCopy();
   if (axes.length === 0) return null;
+  const count = axes.reduce((acc, axis) => acc + (fit[axis] === "fits" ? 1 : 0), 0);
+  const fillColor = count >= 3 ? "var(--color-good)" : count >= 2 ? "var(--color-accent)" : "var(--color-warn)";
   const sentence = axes
     .map((axis) => pc("meter.item", { axis: pc(METER_AXIS_KEY[axis]), level: pc(METER_LEVEL_KEY[fit[axis]]) }))
     .join(", ");
@@ -54,7 +56,7 @@ export function PlazaFitMeter({ fit, axes, className }: PlazaFitMeterProps) {
     <span className={`inline-flex items-center${className ? ` ${className}` : ""}`} title={sentence} data-plaza-fit-meter="">
       <span aria-hidden="true" className="inline-flex items-center gap-0.5" data-plaza-meter-cells="">
         {axes.map((axis) => (
-          <MeterCell key={axis} level={fit[axis]} />
+          <MeterCell key={axis} level={fit[axis]} fillColor={fillColor} />
         ))}
       </span>
       <span className="sr-only">{sentence}</span>

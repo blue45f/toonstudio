@@ -1,13 +1,13 @@
 /**
- * 3D 배경 → 2D 캐릭터 1클릭 광원·림라이트 색온도 동기화 엔진.
+ * 3D 배경의 빛으로 2D 캐릭터를 칠할 때 참고할 색과 방향을 셈한다.
  *
- * 3D 씬의 태양/키 라이트 방위각·고도각·색온도(2400K~10000K)·환경광 틴트·강도를
- * 2D 캐릭터 레이어에 바로 적용할 수 있는 결정적 데이터로 변환한다:
+ * 셈만 한다. 2D 레이어에 넣는 곳은 아직 없고, 조명 패널의 참고 카드가 값을 보여 줄 뿐이다.
+ * 3D 씬의 태양/키 라이트 방위각·고도각·색온도(2400K~10000K)·환경광 틴트·강도에서 아래를 얻는다:
  *   1. 3단계 그라데이션 맵(shadow / midtone / highlight — sRGB + OKLCH)
  *   2. 역광 림라이트 벡터·두께(px)·불투명도·블렌드 모드(`screen` | `add` | `soft-light`)
  *   3. 그림자 투사 방향·길이 배율·흐림·2D 레이어 그림자 패치
  *   4. 웹툰 현장 즉시 프리셋 5종(석양 3200K · 교실 형광등 5400K · 네온 골목 7800K · 정오 야외 6500K · 새벽 달빛 8800K)
- *   5. 사용자 3D 씬(`StudioBg3dLightingSettings` / `StudioBg3dSceneDocument`) 직결 API 및 2D 브리지 이벤트
+ *   5. 사용자 3D 씬(`StudioBg3dLightingSettings` / `StudioBg3dSceneDocument`)에서 바로 셈하는 함수
  */
 
 import {
@@ -57,10 +57,6 @@ export {
   type StudioBg3d2dLightSyncColor,
   type StudioBg3d2dLightSyncOklch,
 };
-
-export const STUDIO_BG3D_2D_LIGHT_SYNC_EVENT = "toonstudio:bg3d:character-light-sync";
-export const STUDIO_BG3D_2D_LIGHT_SYNC_STORAGE_KEY =
-  "toonstudio:bg3d:character-light-sync:latest:v1";
 
 export type StudioBg3d2dRimBlendMode = "screen" | "add" | "soft-light";
 
@@ -189,26 +185,9 @@ export interface StudioBg3d2dLightSyncPreset {
   readonly preview: StudioBg3d2dCharacterLightSyncResult;
 }
 
-export interface StudioBg3d2dCharacterLightSyncPayload {
-  readonly version: 1;
-  readonly source: "scene-3d" | "preset";
-  readonly presetId: StudioBg3d2dLightSyncPresetId | null;
-  readonly labelKo: string;
-  readonly syncedAt: string;
-  readonly result: StudioBg3d2dCharacterLightSyncResult;
-}
-
-export interface StudioBg3d2dLightSyncDispatchReceipt {
-  readonly payload: StudioBg3d2dCharacterLightSyncPayload;
-  readonly persistedToStorage: boolean;
-  readonly dispatchedEvent: boolean;
-}
-
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const DIRECTION_EPSILON = 1e-6;
-
-let latestInMemoryLightSync: StudioBg3d2dCharacterLightSyncPayload | null = null;
 
 function vector2AngleDeg(vector: StudioBg3d2dVector2): number {
   const raw = Math.atan2(vector.y, vector.x) * RAD_TO_DEG;
@@ -685,108 +664,4 @@ export function deriveCharacterLightSyncFromSceneDocument(
   scene: Pick<StudioBg3dSceneDocument, "lighting" | "render">,
 ): StudioBg3d2dCharacterLightSyncResult {
   return deriveCharacterLightSyncFromBg3dLighting(scene.lighting, scene.render.exposure);
-}
-
-function defaultSyncStorage(): Storage | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * 2D 캐릭터 광원 동기화 페이로드를 조립해 브리지 저장소와 커스텀 이벤트로 발행한다.
- */
-export function dispatchStudioBg3d2dCharacterLightSync(
-  result: StudioBg3d2dCharacterLightSyncResult,
-  options: {
-    readonly source?: "scene-3d" | "preset";
-    readonly presetId?: StudioBg3d2dLightSyncPresetId | null;
-    readonly labelKo?: string;
-    readonly syncedAt?: string;
-    readonly storage?: Storage | null;
-  } = {},
-): StudioBg3d2dLightSyncDispatchReceipt {
-  const preset = options.presetId ? getStudioBg3d2dLightSyncPreset(options.presetId) : null;
-  const payload: StudioBg3d2dCharacterLightSyncPayload = deepFreezeLightSync({
-    version: 1,
-    source: options.source ?? (preset ? "preset" : "scene-3d"),
-    presetId: preset?.id ?? null,
-    labelKo:
-      options.labelKo
-      ?? (preset
-        ? `${preset.labelKo} ${preset.kelvinLabel}`
-        : `3D 씬 ${result.normalizedInput.colorTemperatureK}K`),
-    syncedAt: options.syncedAt ?? new Date().toISOString(),
-    result,
-  });
-
-  latestInMemoryLightSync = payload;
-
-  const storage = options.storage === undefined ? defaultSyncStorage() : options.storage;
-  let persistedToStorage = false;
-  if (storage) {
-    try {
-      storage.setItem(STUDIO_BG3D_2D_LIGHT_SYNC_STORAGE_KEY, JSON.stringify(payload));
-      persistedToStorage = true;
-    } catch {
-      persistedToStorage = false;
-    }
-  }
-
-  let dispatchedEvent = false;
-  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
-    try {
-      window.dispatchEvent(
-        new CustomEvent<StudioBg3d2dCharacterLightSyncPayload>(STUDIO_BG3D_2D_LIGHT_SYNC_EVENT, {
-          detail: payload,
-        }),
-      );
-      dispatchedEvent = true;
-    } catch {
-      dispatchedEvent = false;
-    }
-  }
-
-  return Object.freeze({ payload, persistedToStorage, dispatchedEvent });
-}
-
-export function getLatestStudioBg3d2dCharacterLightSync(
-  storage: Storage | null = defaultSyncStorage(),
-): StudioBg3d2dCharacterLightSyncPayload | null {
-  if (latestInMemoryLightSync) return latestInMemoryLightSync;
-  if (!storage) return null;
-  try {
-    const raw = storage.getItem(STUDIO_BG3D_2D_LIGHT_SYNC_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed !== "object"
-      || parsed === null
-      || (parsed as { version?: unknown }).version !== 1
-      || typeof (parsed as { result?: unknown }).result !== "object"
-      || (parsed as { result?: unknown }).result === null
-    ) {
-      return null;
-    }
-    const payload = parsed as StudioBg3d2dCharacterLightSyncPayload;
-    latestInMemoryLightSync = payload;
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
-export function clearLatestStudioBg3d2dCharacterLightSync(
-  storage: Storage | null = defaultSyncStorage(),
-): void {
-  latestInMemoryLightSync = null;
-  if (!storage) return;
-  try {
-    storage.removeItem(STUDIO_BG3D_2D_LIGHT_SYNC_STORAGE_KEY);
-  } catch {
-    // 스토리지 정리 실패는 무시한다.
-  }
 }

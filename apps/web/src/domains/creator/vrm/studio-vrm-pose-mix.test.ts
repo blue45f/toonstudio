@@ -23,7 +23,7 @@ function fixture(bones: PoseBoneMap, incoming: PoseBoneMap, vrm = createAuthorin
   }, "full", {
     currentBones: bones, currentFingerEdits: {},
     currentYOffset: 0, currentTranslations: poseTranslations,
-    isBoneAvailable: name => Boolean(vrm.humanoid.getNormalizedBoneNode(name)),
+    modelFacesBack: false, isBoneAvailable: name => Boolean(vrm.humanoid.getNormalizedBoneNode(name)),
   });
   return { vrm, before, plan };
 }
@@ -93,7 +93,7 @@ describe.each(["sample.vrm", "AliciaSolid.vrm", "Robert.vrm", "Rose.vrm"])("%s ì
     const mix = (from: ReturnType<typeof place>, to: ReturnType<typeof place>, percent: number, scope: StudioPoseScope = "full") => {
       const plan = planStudioVrmPoseReuse({ id: "saved", label: "ì €ìž¥", expressionWeights: {}, ...to }, scope, {
         currentBones: from.bones, currentFingerEdits: {}, currentYOffset: from.yOffset, currentTranslations: from.poseTranslations,
-        isBoneAvailable: (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)),
+        modelFacesBack: false, isBoneAvailable: (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)),
       });
       const mixed = mixStudioVrmPosePlan(vrm, from, plan, percent);
       applyPoserVisualState(vrm, mixed);
@@ -125,4 +125,25 @@ describe.each(["sample.vrm", "AliciaSolid.vrm", "Robert.vrm", "Rose.vrm"])("%s ì
     expect(mix(sitting, standing, 50, "left-hand").yOffset).toBe(sitting.yOffset);
     VRMUtils.deepDispose(vrm.scene);
   });
+});
+
+it("preserves historical unmarked VRM 0.x saved joint and translation values on the same rig", () => {
+  const current = EMPTY_STUDIO_VRM_POSE_TRANSLATIONS;
+  const saved = {
+    id: "old", label: "old", yOffset: 0, expressionWeights: {},
+    bones: { leftUpperLeg: { rotation: [0.7, 0.1, 0.2] as const } },
+    poseTranslations: { ...current, hips: [0.1, 0, -0.2] as const },
+  };
+  const plan = planStudioVrmPoseReuse(saved, "full", {
+    currentBones: {}, currentFingerEdits: {}, currentYOffset: 0, currentTranslations: current,
+    modelFacesBack: true, isBoneAvailable: () => true,
+  });
+  expect(plan.bones.leftUpperLeg?.rotation).toEqual(saved.bones.leftUpperLeg.rotation);
+  expect(plan.poseTranslations.hips).toEqual(saved.poseTranslations.hips);
+  const portable = planStudioVrmPoseReuse({ ...saved, poseBasis: "canonical-positive-z-v1" }, "full", {
+    currentBones: {}, currentFingerEdits: {}, currentYOffset: 0, currentTranslations: current,
+    modelFacesBack: true, isBoneAvailable: () => true,
+  });
+  expect(portable.bones.leftUpperLeg?.rotation).toEqual([-0.7, 0.1, -0.2]);
+  expect(portable.poseTranslations.hips).toEqual([-0.1, 0, 0.2]);
 });

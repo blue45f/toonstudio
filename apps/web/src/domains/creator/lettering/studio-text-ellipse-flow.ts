@@ -1,4 +1,7 @@
-import { glyphWidth, isCjk } from "./studio-text-box-wrap";
+import { glyphWidth } from "./studio-text-box-wrap";
+
+/** 글의 폭. 글자마다 더하는 자간까지 센다. */
+export type StudioTextWidth = (text: string) => number;
 
 /** 타원 안에서 lineIndex번째 줄이 쓸 수 있는 현의 길이. 타원 밖이면 0이다. */
 export function ellipseChordWidth(
@@ -32,9 +35,9 @@ export function triangleChordWidth(
   return width * (fromTop / height);
 }
 
-function tokenWidth(token: string, fontSize: number, letterSpacing: number): number {
-  return Array.from(token).reduce((sum, char) => sum + glyphWidth(char, fontSize, letterSpacing), 0);
-}
+/** 잴 글꼴이 없을 때 쓰는 어림. */
+const estimatedWidth = (fontSize: number, letterSpacing: number): StudioTextWidth =>
+  (text) => Array.from(text).reduce((sum, char) => sum + glyphWidth(char, fontSize, letterSpacing), 0);
 
 /**
  * 가로쓰기 글자를 지름 `diameter`인 원 안에 흘린다.
@@ -47,12 +50,13 @@ export function wrapTextInCircle(
   letterSpacing = 0,
   lineHeight = 1,
   height = diameter,
+  measure = estimatedWidth(fontSize, letterSpacing),
 ): string {
   const ellipseHeight = Number.isFinite(height) && height > 0 ? height : diameter;
   const lineHeightPx = fontSize * (Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : 1);
   if (!text || !Number.isFinite(diameter) || diameter < fontSize || !(fontSize > 0)) return text;
   if (ellipseChordWidth(diameter, ellipseHeight, 0, lineHeightPx) <= 0) return text;
-  return wrapTextInShape(text, fontSize, letterSpacing,
+  return wrapTextInShape(text, measure,
     (lineIndex) => ellipseChordWidth(diameter, ellipseHeight, lineIndex, lineHeightPx));
 }
 
@@ -64,24 +68,24 @@ export function wrapTextInTriangle(
   letterSpacing = 0,
   lineHeight = 1,
   height = width,
+  measure = estimatedWidth(fontSize, letterSpacing),
 ): string {
   const triangleHeight = Number.isFinite(height) && height > 0 ? height : width;
   const lineHeightPx = fontSize * (Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : 1);
   if (!text || !Number.isFinite(width) || width < fontSize || !(fontSize > 0)) return text;
   if (triangleChordWidth(width, triangleHeight, 0, lineHeightPx) <= 0) return text;
-  return wrapTextInShape(text, fontSize, letterSpacing,
+  return wrapTextInShape(text, measure,
     (lineIndex) => triangleChordWidth(width, triangleHeight, lineIndex, lineHeightPx));
 }
 
 function wrapTextInShape(
   text: string,
-  fontSize: number,
-  letterSpacing: number,
+  measure: StudioTextWidth,
   chordAt: (lineIndex: number) => number,
 ): string {
   let nextLine = 0;
   return text.split("\n").map((paragraph) => {
-    const wrapped = wrapParagraphInShape(paragraph, fontSize, letterSpacing, (index) => chordAt(nextLine + index));
+    const wrapped = wrapParagraphInShape(paragraph, measure, (index) => chordAt(nextLine + index));
     nextLine += wrapped.split("\n").length;
     return wrapped;
   }).join("\n");
@@ -89,8 +93,7 @@ function wrapTextInShape(
 
 function wrapParagraphInShape(
   paragraph: string,
-  fontSize: number,
-  letterSpacing: number,
+  measure: StudioTextWidth,
   chordAt: (lineIndex: number) => number,
 ): string {
   const tokens = paragraph.split(/(\s+)/u).filter((token) => token.length > 0);
@@ -127,9 +130,8 @@ function wrapParagraphInShape(
       appendRemainder(tokens.slice(index).join(""));
       return lines.filter((line) => line.length > 0).join("\n");
     }
-    const size = tokenWidth(token, fontSize, letterSpacing);
-    const breakable = token.trim().length > 0 && (isCjk(token[0] ?? "") || size > limit());
-    if (breakable && size > limit()) {
+    const size = measure(token);
+    if (token.trim().length > 0 && size > limit()) {
       if (current.trim()) commitLine();
       const chars = Array.from(token.trim());
       for (let charIndex = 0; charIndex < chars.length; charIndex += 1) {
@@ -138,7 +140,7 @@ function wrapParagraphInShape(
           appendRemainder(chars.slice(charIndex).join("") + tokens.slice(index + 1).join(""));
           return lines.filter((line) => line.length > 0).join("\n");
         }
-        const next = glyphWidth(char, fontSize, letterSpacing);
+        const next = measure(char);
         if (current && lineWidth + next > limit()) commitLine();
         if (limit() <= 0) {
           appendRemainder(chars.slice(charIndex).join("") + tokens.slice(index + 1).join(""));
@@ -156,7 +158,7 @@ function wrapParagraphInShape(
         return lines.filter((line) => line.length > 0).join("\n");
       }
       current = token.trimStart();
-      lineWidth = tokenWidth(current, fontSize, letterSpacing);
+      lineWidth = measure(current);
     } else {
       current += token;
       lineWidth += size;

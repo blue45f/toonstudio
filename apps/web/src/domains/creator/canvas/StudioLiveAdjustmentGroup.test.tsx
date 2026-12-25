@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioLiveAdjustment } from "../live/live-adjustment";
-import { readStudioLiveAdjustmentStatus } from "../live/live-adjustment-status";
+import { publishStudioLiveAdjustmentStatus, readStudioLiveAdjustmentStatus } from "../live/live-adjustment-status";
 import { snapshotStudioMountedRasterImagePresentations, waitForStudioRasterImagePresentations } from "../render/studio-raster-image-presentation";
 import { prepareStudioRasterCapture, refreshStudioRasterPresentationCaches } from "../render/studio-raster-presentation-cache";
+import { StudioRasterSurfaceContext } from "../render/studio-raster-surface";
 import { StudioLiveAdjustmentGroup } from "./StudioLiveAdjustmentGroup";
 import type Konva from "konva";
 import type { StudioImageDataLike } from "../filter/filters";
@@ -65,6 +67,26 @@ describe("live adjustment actual runtime and capture fence", () => {
     expect(completed).toBe(true);
     expect(view.getByText("editable original")).toBeTruthy();
   }, 15_000);
+  it("화면 밖의 무대에 올린 사본은 제 무대의 이름으로만 알리고, 편집 화면의 상태를 바꾸거나 지우지 않는다", async () => {
+    publishStudioLiveAdjustmentStatus("adjustment", { state: "error", message: "편집 화면의 상태" });
+    const view = render(<StudioRasterSurfaceContext.Provider value="aside">{mount()}</StudioRasterSurfaceContext.Provider>);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await waitFor(() => expect([...scene.output]).toEqual([245, 235, 225, 128]));
+    expect([snapshotStudioMountedRasterImagePresentations(), snapshotStudioMountedRasterImagePresentations("aside").length]).toEqual([[], 1]);
+    await waitForStudioRasterImagePresentations(snapshotStudioMountedRasterImagePresentations("aside"), () => scene.draw());
+    view.unmount();
+    expect(readStudioLiveAdjustmentStatus("adjustment")?.message).toBe("편집 화면의 상태");
+    publishStudioLiveAdjustmentStatus("adjustment", undefined);
+  }, 15_000);
+  it("레이어에 걸 수 있는 모드는 모두 보정이 준비되고 내보낼 수 있다", async () => {
+    for (const blendMode of STUDIO_BLEND_MODE_IDS) {
+      const view = render(mount({ ...adjustment(), blendMode }, blendMode));
+      await act(async () => { await vi.dynamicImportSettled(); });
+      expect(readStudioLiveAdjustmentStatus("adjustment"), blendMode).toEqual({ state: "ready" });
+      await waitForStudioRasterImagePresentations(snapshotStudioMountedRasterImagePresentations(), () => scene.draw());
+      view.unmount();
+    }
+  });
   it("rebuilds the real parent compositor when a late image Worker publishes newer pixels", async () => {
     render(mount());
     await act(async () => { await vi.dynamicImportSettled(); });

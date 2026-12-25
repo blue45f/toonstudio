@@ -44,6 +44,7 @@ const CUSTOM_POSE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$/u;
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const UTF8_ENCODER = new TextEncoder();
 
+/** poseBasis가 있는 데이터만 +Z 기준이다. 기존 미표시 원고는 원래 캐릭터의 관절 축을 유지한다. */
 export interface StudioVrmCustomPose {
   readonly id: string;
   readonly label: string;
@@ -51,6 +52,7 @@ export interface StudioVrmCustomPose {
   readonly bones: PoseBoneMap;
   readonly poseTranslations: StudioVrmPoseTranslations;
   readonly expressionWeights: Readonly<Record<string, number>>;
+  readonly poseBasis?: "canonical-positive-z-v1";
 }
 
 interface StudioVrmCustomPoseLibraryV1 {
@@ -192,12 +194,13 @@ function normalizeCustomPose(
   const record = plainRecord(value);
   if (!record) return null;
   const required = ["id", "label", "yOffset", "bones"];
-  const optional = ["poseTranslations", "expressionWeights"];
+  const optional = ["poseTranslations", "expressionWeights", "poseBasis"];
   const keys = Object.keys(record);
   if (
     required.some((key) => !Object.prototype.hasOwnProperty.call(record, key))
     || keys.some((key) => !required.includes(key) && !optional.includes(key))
-    || (!options.explicitImport && !hasExactKeys(record, [...required, ...optional]))
+    || (!options.explicitImport && !hasExactKeys(record, [...required, ...optional.filter((key) => key !== "poseBasis" || Object.hasOwn(record, key))]))
+    || (Object.hasOwn(record, "poseBasis") && record.poseBasis !== "canonical-positive-z-v1")
     || typeof record.id !== "string"
     || !CUSTOM_POSE_ID_PATTERN.test(record.id)
     || !isCanonicalText(record.label, STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH)
@@ -229,6 +232,7 @@ function normalizeCustomPose(
     bones: canonicalPoseBoneMap(validated.bones),
     poseTranslations: cloneStudioVrmPoseTranslations(validated.poseTranslations),
     expressionWeights: canonicalNumberRecord(validated.expressionWeights),
+    ...(record.poseBasis === "canonical-positive-z-v1" ? { poseBasis: record.poseBasis } : {}),
   });
 }
 

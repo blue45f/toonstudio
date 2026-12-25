@@ -11,6 +11,8 @@
  * graph. Failures propagate to the panel, which keeps the cloud route
  * and the original image untouched.
  */
+import { assertGenerativeAiOn, generativeAiOffSignal } from "@/shared/ai/generative-ai-switch";
+
 import {
   STUDIO_BG_REMOVE_MAX_DECODED_AXIS,
   STUDIO_BG_REMOVE_MAX_DECODED_PIXELS,
@@ -190,7 +192,9 @@ export function createStudioOnnxAnimeStyleService(
       if (typeof src !== "string" || src.length === 0) {
         throw new TypeError("이미지 주소가 비어 있어요.");
       }
-      const { kind, signal } = convertOptions;
+      assertGenerativeAiOn();
+      const { kind } = convertOptions;
+      const signal = generativeAiOffSignal(convertOptions.signal);
       throwIfAborted(signal);
       const loaded = await imageLoader(src, signal);
       throwIfAborted(signal);

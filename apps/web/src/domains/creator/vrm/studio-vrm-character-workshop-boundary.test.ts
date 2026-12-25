@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 const panel = readFileSync(new URL("./StudioVrmAvatarForgePanel.tsx", import.meta.url), "utf8");
 const preview = readFileSync(new URL("./StudioVrmAvatarForgePreview.tsx", import.meta.url), "utf8");
+const forgeTexts = readFileSync(new URL("./studio-vrm-avatar-forge-i18n.ts", import.meta.url), "utf8");
+const referenceTexts = readFileSync(new URL("./studio-vrm-avatar-reference-i18n.ts", import.meta.url), "utf8");
 const range = readFileSync(new URL("./StudioVrmForgeRangeControl.tsx", import.meta.url), "utf8");
 const pose = readFileSync(new URL("./StudioVrmPhotoPoseScanner.tsx", import.meta.url), "utf8");
 const reference = readFileSync(
@@ -22,10 +24,11 @@ describe("Shaper-inspired character workshop product boundary", () => {
   it("uses visual recipe previews and precise controls instead of emoji-only selection", () => {
     expect(panel).toContain("StudioVrmAvatarForgePreview");
     expect(panel).toContain("StudioVrmForgeRangeControl");
-    expect(panel).toContain("아바타 스타일 검색");
+    expect(panel).toContain('text("styleSearch")');
+    expect(forgeTexts).toContain("아바타 스타일 검색");
     expect(panel).toContain("FACE_SHAPE_PRESETS");
     expect(panel).toContain("HAIR_COLOR_PRESETS");
-    expect(range).toContain("정확한 값");
+    expect(range).toContain('text("exactLabel", { label })');
     expect(preview).toContain('data-forge-preview="true"');
     expect(preview).toContain("HairBack");
     expect(preview).toContain("Bangs");
@@ -33,11 +36,13 @@ describe("Shaper-inspired character workshop product boundary", () => {
 
   it("keeps AI and pose review creator-facing and reversible", () => {
     expect(reference).toContain("StudioVrmAvatarForgePreview");
-    expect(reference).toContain("% 유사");
-    expect(reference).toContain("분석 기술 정보");
+    expect(reference).toContain('text("similarity"');
+    expect(referenceTexts).toContain("% 유사");
+    expect(reference).toContain('text("technical")');
+    expect(referenceTexts).toContain("분석 기술 정보");
     expect(reference).not.toContain("cosine {");
     expect(pose).toContain("filterPhotoPoseBones");
-    expect(pose).toContain("사진 포즈 적용 범위");
+    expect(pose).toContain('role="radiogroup" aria-label={text("photoApplyScope")}');
     expect(pose).toContain("<image href={imageUrl}");
     expect(pose).toContain("replacePreviewUrl(null)");
   });

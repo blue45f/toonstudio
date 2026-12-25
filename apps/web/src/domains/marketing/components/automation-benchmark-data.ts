@@ -53,7 +53,7 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       id: "flatting-color-auto",
       label: { ko: "자동 밑색·채색 보조", en: "Auto-Flatting & Coloring Assist" },
       shortLabel: { ko: "밑색", en: "Flats" },
-      description: { ko: "닫힌 선화 영역 밑색 분리, 광원 동기화, 반복 채색 단축 수준", en: "Automated closed-region flatting, lighting sync and color pass assist" },
+      description: { ko: "닫힌 선화 영역 밑색 분리, 반복 채색 단축 수준", en: "Automated closed-region flatting and color pass assist" },
     },
     {
       id: "lettering-slice-auto",

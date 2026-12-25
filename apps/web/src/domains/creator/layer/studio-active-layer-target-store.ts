@@ -11,6 +11,8 @@ import type { LayerGroup } from "./layers";
 type StudioActiveDrawingGroupListener = () => void;
 
 let activeDrawingGroupId: string | null = null;
+/** 그리기 대상을 고른 뒤에 작가가 직접 고른 그림. 다른 레이어를 고르면 잊는다. */
+let pickedElementId: string | null = null;
 const listeners = new Set<StudioActiveDrawingGroupListener>();
 
 export function getStudioActiveDrawingGroupId(): string | null {
@@ -22,12 +24,28 @@ export function setStudioActiveDrawingGroupId(next: string | null): void {
     typeof next === "string" && next.trim().length > 0 ? next : null;
   if (activeDrawingGroupId === normalized) return;
   activeDrawingGroupId = normalized;
+  pickedElementId = null;
   for (const listener of listeners) listener();
+}
+
+/** 작가가 고른 그림을 적어 둔다. 도구가 스스로 고른 것은 `null`로 넘긴다. */
+export function rememberStudioPickedElement(id: string | null): void {
+  pickedElementId = id;
+}
+
+/** 작가가 레이어보다 나중에 고른 그림인가. 그렇다면 그 그림이 다른 레이어에 있어도 작업할 곳이다. */
+export function isStudioPickedElement(id: string): boolean {
+  return pickedElementId === id;
 }
 
 /** 이 페이지에서 새 획이 들어갈 레이어. 잠긴 레이어와 이 페이지에 없는 레이어는 대상이 아니다. */
 export function resolveStudioDrawingTarget(groups: readonly LayerGroup[] | undefined): LayerGroup | null {
   return groups?.find((group) => group.id === activeDrawingGroupId && group.locked !== true) ?? null;
+}
+
+/** 이 페이지에서 작가가 고른 레이어. 잠겼거나 숨겨져 있어도 돌려주므로, 고른 레이어가 없는 것과 쓸 수 없는 것을 가릴 때 쓴다. */
+export function findStudioChosenDrawingLayer(groups: readonly LayerGroup[] | undefined): LayerGroup | null {
+  return groups?.find((group) => group.id === activeDrawingGroupId) ?? null;
 }
 
 export function subscribeStudioActiveDrawingGroupId(
@@ -101,12 +119,14 @@ function refuseHiddenDrawingTarget(
 /**
  * 고른 레이어가 잠겼거나 숨겨져 있으면 획이나 채우기를 시작하지 않고 할 일을 알린다.
  * 대신 다른 레이어나 레이어 밖에 그리면 작가가 고른 곳과 다른 데 그림이 남는다.
+ * 칠한 뒤에 다른 레이어를 골랐으면, 칠할 때의 레이어를 `layerId`로 넘겨 그 레이어를 살핀다.
  */
 export function refuseBlockedDrawingTarget(
   groups: readonly LayerGroup[] | undefined,
   setError: StudioDrawingNoticeSetter,
+  layerId: string | null = activeDrawingGroupId,
 ): boolean {
-  const chosen = groups?.find((group) => group.id === activeDrawingGroupId);
+  const chosen = groups?.find((group) => group.id === layerId);
   return refuseLockedDrawingLayer(chosen, setError) || refuseHiddenDrawingTarget(chosen ?? null, setError);
 }
 

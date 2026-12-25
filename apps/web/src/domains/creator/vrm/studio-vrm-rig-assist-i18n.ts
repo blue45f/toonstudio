@@ -1,0 +1,85 @@
+/** 드로잉 관절 보조 구역의 ko/en 사전. 구역이 평가될 때 동기 등록하고, 영어는 나머지 언어의 번역 원문으로도 올린다. */
+import {
+  registerI18nEnglishSourceEntries,
+  registerI18nLocaleEntries,
+} from "@/shared/lib/i18n";
+
+import { STUDIO_VRM_RIG_PROFILE_IDS, STUDIO_VRM_RIG_PROFILES, type StudioVrmRigProfileId } from "./studio-vrm-rig-profile";
+
+export const studioVrmRigProfileKey = (id: StudioVrmRigProfileId) => `studio.vrmRigAssist.profiles.${id}`;
+
+const PROFILES_EN: Readonly<Record<StudioVrmRigProfileId, string>> = {
+  neutral: "Neutral",
+  child: "Child drawing",
+  teen: "Teen drawing",
+  adult: "Adult drawing",
+  senior: "Older adult drawing",
+  flexible: "Flexible staging",
+  limited: "Restricted staging",
+};
+
+registerI18nLocaleEntries("ko", {
+  "studio.vrmRigAssist.title": "드로잉 관절 보조",
+  "studio.vrmRigAssist.notice": "스타일화된 그림 참고용 프리셋이에요. 실제 사람의 연령, 건강, 장애, 해부학적 특성이나 안전한 관절 가동 범위를 판단하는 의료 기능이 아니에요.",
+  "studio.vrmRigAssist.profile": "관절 드로잉 프로필",
+  "studio.vrmRigAssist.wholeBody": "전신 IK 보조",
+  "studio.vrmRigAssist.wholeBodyHint": "root, 골반, 척추와 여러 체인을 반복 계산",
+  "studio.vrmRigAssist.wholeBodyGuide": "전신 이동은 활성 손·발의 도달 범위를 보조해요. 양발 고정을 켜면 두 다리까지 같은 반복 solve에 참여해요.",
+  "studio.vrmRigAssist.plantFeet": "양발 바닥 고정",
+  "studio.vrmRigAssist.plantFeetHint": "손·발 편집 중 두 발을 동시 제약",
+  "studio.vrmRigAssist.plantFeetLabel": "발 바닥 고정",
+  "studio.vrmRigAssist.floor": "바닥 높이",
+  "studio.vrmRigAssist.floorLabel": "발 고정 바닥 높이",
+  "studio.vrmRigAssist.moves": "저장되는 전신 이동",
+  "studio.vrmRigAssist.resetMoves": "이동 초기화",
+  "studio.vrmRigAssist.hips": "골반 X/Y/Z",
+  "studio.vrmRigAssist.spine": "척추 X/Y/Z",
+  "studio.vrmRigAssist.movesHint": "미리보기 동안에는 장면만 바뀌며, 핸들을 놓을 때 포즈와 이동값을 한 번만 저장해요.",
+  "studio.vrmRigAssist.pins": "손·발 고정점",
+  "studio.vrmRigAssist.pinsEmpty": "손·발 마름모를 이동하면 장면 좌표에 고정점이 저장돼요.",
+  "studio.vrmRigAssist.pinsHint": "사용을 끄면 핸들과 계산에서 제외돼요. ‘유지’는 다른 포즈 편집 중에도 목표를 함께 풀어요.",
+  "studio.vrmRigAssist.use": "사용",
+  "studio.vrmRigAssist.useLabel": "{limb} 고정점 사용",
+  "studio.vrmRigAssist.keep": "유지",
+  "studio.vrmRigAssist.keepLabel": "{limb} 다른 포즈 편집 중 유지",
+  "studio.vrmRigAssist.remove": "삭제",
+  "studio.vrmRigAssist.removeLabel": "{limb} 고정점 삭제",
+  "studio.vrmRigAssist.leftHand": "왼손",
+  "studio.vrmRigAssist.rightHand": "오른손",
+  "studio.vrmRigAssist.leftFoot": "왼발",
+  "studio.vrmRigAssist.rightFoot": "오른발",
+  ...Object.fromEntries(STUDIO_VRM_RIG_PROFILE_IDS.map((id) => [studioVrmRigProfileKey(id), STUDIO_VRM_RIG_PROFILES[id].label])),
+});
+
+registerI18nEnglishSourceEntries({
+  "studio.vrmRigAssist.title": "Joint assist for drawing",
+  "studio.vrmRigAssist.notice": "These presets are references for stylized drawings. They are not a medical feature and do not judge a real person’s age, health, disability, anatomy, or safe joint range.",
+  "studio.vrmRigAssist.profile": "Joint drawing profile",
+  "studio.vrmRigAssist.wholeBody": "Whole-body IK assist",
+  "studio.vrmRigAssist.wholeBodyHint": "Solves the root, hips, spine, and several chains in passes",
+  "studio.vrmRigAssist.wholeBodyGuide": "The whole-body move extends the reach of the active hand or foot. Planting both feet brings both legs into the same passes.",
+  "studio.vrmRigAssist.plantFeet": "Plant both feet",
+  "studio.vrmRigAssist.plantFeetHint": "Holds both feet while a hand or foot is edited",
+  "studio.vrmRigAssist.plantFeetLabel": "Plant the feet on the floor",
+  "studio.vrmRigAssist.floor": "Floor height",
+  "studio.vrmRigAssist.floorLabel": "Floor height for planted feet",
+  "studio.vrmRigAssist.moves": "Saved whole-body move",
+  "studio.vrmRigAssist.resetMoves": "Reset the move",
+  "studio.vrmRigAssist.hips": "Hips X/Y/Z",
+  "studio.vrmRigAssist.spine": "Spine X/Y/Z",
+  "studio.vrmRigAssist.movesHint": "Only the scene changes during the preview. The pose and the move are saved once when you release the handle.",
+  "studio.vrmRigAssist.pins": "Hand and foot pins",
+  "studio.vrmRigAssist.pinsEmpty": "Moving a hand or foot diamond saves a pin at its scene position.",
+  "studio.vrmRigAssist.pinsHint": "Turning off “Use” removes the pin from the handles and the calculation. “Keep” also solves the pin while other poses are edited.",
+  "studio.vrmRigAssist.use": "Use",
+  "studio.vrmRigAssist.useLabel": "{limb}: use the pin",
+  "studio.vrmRigAssist.keep": "Keep",
+  "studio.vrmRigAssist.keepLabel": "{limb}: keep while other poses are edited",
+  "studio.vrmRigAssist.remove": "Delete",
+  "studio.vrmRigAssist.removeLabel": "{limb}: delete the pin",
+  "studio.vrmRigAssist.leftHand": "Left hand",
+  "studio.vrmRigAssist.rightHand": "Right hand",
+  "studio.vrmRigAssist.leftFoot": "Left foot",
+  "studio.vrmRigAssist.rightFoot": "Right foot",
+  ...Object.fromEntries(STUDIO_VRM_RIG_PROFILE_IDS.map((id) => [studioVrmRigProfileKey(id), PROFILES_EN[id]])),
+});

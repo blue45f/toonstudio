@@ -129,8 +129,10 @@ describe("Studio server-revision restore controller boundary", () => {
     );
 
     expect(controller.valueImports).toEqual([
+      "@/shared/lib/i18n-bilingual-copy",
       "../studio-checkpoints",
       "../studio-creator-work-project",
+      "@/shared/lib/resolve-josa",
     ]);
     expect(controller.valueImports).not.toContain("../StudioPage");
     expect(controller.valueImports).not.toContain("../StudioCuttoonEditorHost");
@@ -157,9 +159,10 @@ describe("Studio server-revision restore controller boundary", () => {
     expect(restore).toContain("restoredShared.revision !== committedRevision");
     expect(restore).toContain("await hydrateStudioLinked3dPassCloudProject({");
     expect(restore).toContain("signal: restoreController.signal");
-    expect(restore).toContain("return await applyStudioProjectSnapshot(candidate)");
+    expect(restore).toContain("return await applyStudioProjectSnapshot(candidate, \"server-rehydrate\")");
     expect(restore).toContain("setDocumentReloadRequired(true)");
     expect(restore).toContain('cause.name === "WorkRevisionConflictError"');
+    expect(restore).toContain('"studio_revision_crdt_restore_conflict"');
     expect(restore).toContain("globalThis.localStorage.removeItem(autosaveKey)");
     expect(restore).toContain("await reloadServerRevisions()");
   });

@@ -8,6 +8,8 @@
  *   새 펜촉 교체(`factory-reset`)를 `compensateAdaptiveNibWear`로 제공한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const MM_PER_METER = 1_000 as const;
 export const MAX_STYLUS_NORMAL_FORCE_N = 4.2 as const;
 export const DEFAULT_OVER_WEAR_ASYMMETRY_THRESHOLD = 0.24 as const;
@@ -596,7 +598,7 @@ export function compensateAdaptiveNibWear(
       widthCorrectionFactor: 1,
       tineBalanceOffset: 0,
       lockedPreset: null,
-      actionSummaryKo: `${spec.labelKo}을(를) 새 펜촉 기준 상태로 교체했습니다.`,
+      actionSummaryKo: resolveJosa`${spec.labelKo}을(를) 새 펜촉 기준 상태로 교체했습니다.`,
     };
   }
 

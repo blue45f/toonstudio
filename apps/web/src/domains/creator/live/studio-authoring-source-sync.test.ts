@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { assertStudioAuthoringDocument } from "@toonstudio/contracts/studio-authoring-reader";
+import { assertStudioAuthoringDocument, STUDIO_PRINT_GUIDE_CAPABILITY } from "@toonstudio/contracts/studio-authoring-reader";
 import { parseStudioProceduralSvgRenderUri, studioProceduralSvgRenderUri } from "@toonstudio/contracts/studio-procedural-svg";
+import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
+import { createStudioAdvancedRulerOfType } from "../workspace/advanced-ruler-document";
 import { createDefaultEdProceduralBubbleParams } from "../lettering/studio-smart-editor-magic-suite";
 import { buildSmartEditorBubbleAsset } from "../lettering/studio-smart-editor-insertion";
 import { StudioCrdtDocument } from "./studio-crdt-document";
@@ -115,4 +117,97 @@ describe("편집 원본과 가로 대지의 실제 CRDT 전달", () => {
       expect(receiver.getSceneElements()[0]?.payload.props.proceduralSvg).toMatchObject({ params: { width: 360 } });
     } finally { author.destroy(); receiver.destroy(); }
   });
+});
+
+
+describe("인쇄 안내선 및 타원 자의 요구 메타 누락", () => {
+  const plain: PageState = { id: "page-a", bg: "#fff", bgGrad: null, canvasH: 1080, elements: [] };
+  const before = [plain];
+  const viewport = { canvasWidth: 720, canvasHeight: 1080 };
+  const assist = createDefaultStudioDrawingAssistDocument(viewport);
+  const ruler = { ...createStudioAdvancedRulerOfType("concentric", { ...viewport, id: "ruler", name: "자" }), ellipse: { ratio: 0.5, angleDeg: 25 } };
+  const cases = [
+    { printFrames: [{ trim: { x: 20, y: 20, width: 680, height: 980 }, bleed: 10, inner: null }] },
+    { drawingAssist: { ...assist, advanced: { ...assist.advanced, rulers: [ruler] } } },
+  ] satisfies Partial<PageState>[];
+  it.each(cases)("보존된 기능이 없는 peer의 새로운 변경도 메타 없이는 적용하지 않는다", extra => {
+    const author = new StudioCrdtDocument(), receiver = new StudioCrdtDocument();
+    try {
+      publishStudioCrdtSceneGraphDiff(author, [], before); apply(author, receiver);
+      publishStudioCrdtSceneGraphDiff(author, before, [{ ...plain, ...extra }]);
+      const bytes = author.encodeStateAsUpdate(receiver.encodeStateVector());
+      const meta = studioCrdtBg3dReaderMetadata(author);
+      expect(meta.requiredReaderCapabilities).toEqual([STUDIO_PRINT_GUIDE_CAPABILITY]);
+      const applyUpdate = vi.fn(() => receiver.applyUpdate(bytes));
+      expect(() => applyStudioCrdtBg3dReaderUpdate(receiver, bytes, {}, "work-a", true,
+        { isActive: () => true, apply: applyUpdate })).toThrow("최신 편집기");
+      expect(applyUpdate).not.toHaveBeenCalled();
+      applyStudioCrdtBg3dReaderUpdate(receiver, bytes, meta, "work-a", true, { isActive: () => true, apply: applyUpdate });
+      expect(restorePages(receiver)[0]).toMatchObject(extra);
+    } finally { author.destroy(); receiver.destroy(); }
+  });
+  it.each(cases)("부모 없이 먼저 도착한 변경과 구 peer 동기화를 막는다", extra => {
+    const author = new StudioCrdtDocument(), receiver = new StudioCrdtDocument();
+    try {
+      const next = [{ ...plain, ...extra }];
+      publishStudioCrdtSceneGraphDiff(author, [], before);
+      publishStudioCrdtSceneGraphDiff(author, before, next);
+      const parent = author.encodeStateAsUpdate(), vector = author.encodeStateVector();
+      const changedRuler = { ...ruler, ellipse: { ratio: 0.6, angleDeg: 25 } };
+      const changed: PageState[] = [{ ...plain, ...extra, ...(extra.printFrames
+        ? { printFrames: [{ ...extra.printFrames[0]!, bleed: 12 }] }
+        : { drawingAssist: { ...assist, advanced: { ...assist.advanced, rulers: [changedRuler] } } }) }];
+      publishStudioCrdtSceneGraphDiff(author, next, changed);
+      const child = author.encodeStateAsUpdate(vector), meta = studioCrdtBg3dReaderMetadata(author);
+      expect(studioCrdtPeerSyncResponse({ document: author, workId: "work-a", transferId: "transfer", sequence: 1,
+        request: { protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION, workId: "work-a", requestId: "old-reader", stateVector: "AA==", readerCapabilities: CAPS } })).toBeNull();
+      const applyChild = vi.fn(() => receiver.applyUpdate(child));
+      expect(() => applyStudioCrdtBg3dReaderUpdate(receiver, child, {}, "work-a", true,
+        { isActive: () => true, apply: applyChild })).toThrow("최신 편집기");
+      expect(applyChild).not.toHaveBeenCalled();
+      applyStudioCrdtBg3dReaderUpdate(receiver, child, meta, "work-a", false,
+        { isActive: () => true, apply: applyChild });
+      expect(asStudioCrdtDocumentHost(receiver).doc.store.pendingStructs).not.toBeNull();
+      expect(studioCrdtBg3dReaderMetadata(receiver).requiredReaderCapabilities).toEqual([STUDIO_PRINT_GUIDE_CAPABILITY]);
+      const applyParent = vi.fn(() => receiver.applyUpdate(parent));
+      expect(() => applyStudioCrdtBg3dReaderUpdate(receiver, parent, {}, "work-a", true,
+        { isActive: () => true, apply: applyParent })).toThrow();
+      expect(applyParent).not.toHaveBeenCalled();
+      applyStudioCrdtBg3dReaderUpdate(receiver, parent, meta, "work-a", false,
+        { isActive: () => true, apply: applyParent });
+      expect(asStudioCrdtDocumentHost(receiver).doc.store.pendingStructs).toBeNull();
+      expect(restorePages(receiver)[0]).toMatchObject(changed[0]!);
+    } finally { author.destroy(); receiver.destroy(); }
+  });
+  it("저장본만의 안내선 초기화 표식도 요구 메타가 필요하다", () => {
+    const author = new StudioCrdtDocument(), receiver = new StudioCrdtDocument();
+    try {
+      publishStudioCrdtSceneGraphDiff(author, [], before); apply(author, receiver);
+      const oldSaved = [{ ...plain, ...cases[0] }];
+      publishStudioCrdtSceneGraphDiff(author, oldSaved, before);
+      const bytes = author.encodeStateAsUpdate(receiver.encodeStateVector());
+      const meta = studioCrdtBg3dReaderMetadata(author);
+      expect(meta.requiredReaderCapabilities).toEqual([STUDIO_PRINT_GUIDE_CAPABILITY]);
+      const applyUpdate = vi.fn(() => receiver.applyUpdate(bytes));
+      expect(() => applyStudioCrdtBg3dReaderUpdate(receiver, bytes, {}, "work-a", true,
+        { isActive: () => true, apply: applyUpdate })).toThrow("최신 편집기");
+      expect(applyUpdate).not.toHaveBeenCalled();
+      applyStudioCrdtBg3dReaderUpdate(receiver, bytes, meta, "work-a", true, { isActive: () => true, apply: applyUpdate });
+      expect(receiver.getPages()[0]?.unsetProps).toContain("printFrames");
+    } finally { author.destroy(); receiver.destroy(); }
+  });
+
+  it("일반 원형 자는 기존 reader 본문 경로와 호환한다", () => {
+    const author = new StudioCrdtDocument(), receiver = new StudioCrdtDocument();
+    try {
+      publishStudioCrdtSceneGraphDiff(author, [], before); apply(author, receiver);
+      const circular = createStudioAdvancedRulerOfType("concentric", { ...viewport, id: "circle", name: "원형 자" });
+      const drawingAssist = { ...assist, advanced: { ...assist.advanced, rulers: [circular] } };
+      publishStudioCrdtSceneGraphDiff(author, before, [{ ...plain, drawingAssist }]);
+      expect(studioCrdtBg3dReaderMetadata(author).requiredReaderCapabilities).toBeUndefined();
+      apply(author, receiver);
+      expect(restorePages(receiver)[0]?.drawingAssist?.advanced.rulers[0]).toMatchObject({ id: "circle", type: "concentric" });
+    } finally { author.destroy(); receiver.destroy(); }
+  });
+
 });

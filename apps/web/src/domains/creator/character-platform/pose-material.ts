@@ -17,6 +17,7 @@ import {
 
 export const STUDIO_POSE_MATERIAL_KIND = "toonstudio.studio-pose-material" as const;
 export const STUDIO_POSE_MATERIAL_VERSION = 1 as const;
+export const STUDIO_POSE_MATERIAL_PORTABLE_VERSION = 2 as const;
 export const STUDIO_POSE_MATERIAL_MAX_BYTES = 96 * 1024;
 export const STUDIO_POSE_MATERIAL_MAX_NAME_LENGTH = 80;
 export const STUDIO_POSE_MATERIAL_MAX_DESCRIPTION_LENGTH = 320;
@@ -30,6 +31,7 @@ export const STUDIO_POSE_MATERIAL_MAX_TAG_LENGTH = 32;
  * `D = posedLocal * inverse(restLocal)` and is applied as `posedLocal = D * restLocal`. This is
  * the same relative-local contract consumed by three-vrm's `getNormalizedPose()` and
  * `setNormalizedPose()`; it is not a model-specific raw-bone or absolute-local quaternion.
+ * v1 회전은 저장한 캐릭터의 관절 축 그대로 유지한다. v2만 전방축과 엄지 기준을 정규화한다.
  */
 export const STUDIO_POSE_ROTATION_CONVENTION = Object.freeze({
   componentOrder: "xyzw",
@@ -40,7 +42,12 @@ export const STUDIO_POSE_ROTATION_CONVENTION = Object.freeze({
   composition: "delta-times-rest",
 } as const);
 
-export type StudioPoseRotationConvention = typeof STUDIO_POSE_ROTATION_CONVENTION;
+export const STUDIO_POSE_PORTABLE_ROTATION_CONVENTION = Object.freeze({
+  ...STUDIO_POSE_ROTATION_CONVENTION,
+  basis: "canonical-positive-z-thumb-v1",
+} as const);
+
+export type StudioPoseRotationConvention = typeof STUDIO_POSE_ROTATION_CONVENTION | typeof STUDIO_POSE_PORTABLE_ROTATION_CONVENTION;
 
 export type StudioPoseQuaternion = readonly [number, number, number, number];
 
@@ -57,7 +64,7 @@ export interface StudioPoseMaterialMetadata {
 
 export interface StudioPoseMaterial {
   readonly kind: typeof STUDIO_POSE_MATERIAL_KIND;
-  readonly version: typeof STUDIO_POSE_MATERIAL_VERSION;
+  readonly version: typeof STUDIO_POSE_MATERIAL_VERSION | typeof STUDIO_POSE_MATERIAL_PORTABLE_VERSION;
   /** Exact, version-locked semantics for every quaternion in `bones`. */
   readonly rotationConvention: StudioPoseRotationConvention;
   readonly id: string;
@@ -279,12 +286,14 @@ function canonicalId(value: unknown): string | null {
   return value;
 }
 
-function canonicalRotationConvention(raw: unknown): StudioPoseRotationConvention | null {
-  if (!isRecord(raw) || !hasExactKeys(raw, ROTATION_CONVENTION_KEYS)) return null;
+function canonicalRotationConvention(raw: unknown, version: StudioPoseMaterial["version"]): StudioPoseRotationConvention | null {
+  const portable = version === STUDIO_POSE_MATERIAL_PORTABLE_VERSION;
+  if (!isRecord(raw) || !hasExactKeys(raw, portable ? [...ROTATION_CONVENTION_KEYS, "basis"] : ROTATION_CONVENTION_KEYS)) return null;
+  if (portable && raw.basis !== STUDIO_POSE_PORTABLE_ROTATION_CONVENTION.basis) return null;
   for (const key of ROTATION_CONVENTION_KEYS) {
     if (raw[key] !== STUDIO_POSE_ROTATION_CONVENTION[key]) return null;
   }
-  return STUDIO_POSE_ROTATION_CONVENTION;
+  return portable ? STUDIO_POSE_PORTABLE_ROTATION_CONVENTION : STUDIO_POSE_ROTATION_CONVENTION;
 }
 
 /**
@@ -373,10 +382,10 @@ function canonicalMetadata(raw: unknown): StudioPoseMaterialMetadata | null {
 function canonicalMaterial(raw: unknown): StudioPoseMaterial | null {
   const decoded = decodeBoundedJson(raw);
   if (!isRecord(decoded) || !hasExactKeys(decoded, MATERIAL_KEYS)) return null;
-  if (decoded.kind !== STUDIO_POSE_MATERIAL_KIND || decoded.version !== STUDIO_POSE_MATERIAL_VERSION) {
+  if (decoded.kind !== STUDIO_POSE_MATERIAL_KIND || (decoded.version !== STUDIO_POSE_MATERIAL_VERSION && decoded.version !== STUDIO_POSE_MATERIAL_PORTABLE_VERSION)) {
     return null;
   }
-  const rotationConvention = canonicalRotationConvention(decoded.rotationConvention);
+  const rotationConvention = canonicalRotationConvention(decoded.rotationConvention, decoded.version);
   const id = canonicalId(decoded.id);
   const name = canonicalText(decoded.name, STUDIO_POSE_MATERIAL_MAX_NAME_LENGTH, false);
   if (
@@ -410,7 +419,7 @@ function canonicalMaterial(raw: unknown): StudioPoseMaterial | null {
   });
   return deepFreeze({
     kind: STUDIO_POSE_MATERIAL_KIND,
-    version: STUDIO_POSE_MATERIAL_VERSION,
+    version: decoded.version,
     rotationConvention,
     id,
     name,
@@ -420,7 +429,7 @@ function canonicalMaterial(raw: unknown): StudioPoseMaterial | null {
   });
 }
 
-/** Parses JSON text or a data object into a deeply frozen canonical v1 material. */
+/** Parses JSON text or a data object into a deeply frozen canonical v1 or v2 material. */
 export function parseStudioPoseMaterial(raw: unknown): StudioPoseMaterial | null {
   return canonicalMaterial(raw);
 }

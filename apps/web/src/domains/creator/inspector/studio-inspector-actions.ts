@@ -39,11 +39,13 @@ function action(
 
 const ALWAYS_AVAILABLE_ACTIONS: readonly StudioInspectorAction[] = [
   action("layers", "레이어", "레이어 순서, 그룹, 표시, 잠금을 관리해요.", ["layer", "folder", "그룹", "잠금", "표시", "참조"], { primary: "layers" }, "panel", "레이어"),
-  action("canvas", "캔버스 설정", "배경, 높이, 여백, 그리드, 가이드를 조절해요.", ["canvas", "배경색", "높이", "gutter", "그리드 격자 표시", "정렬 가이드 (스냅)", "웹툰 규격 가이드"], { primary: "document", document: "canvas" }, "panel", "페이지"),
+  action("canvas", "캔버스 설정", "배경, 높이, 여백, 그리드, 가이드를 조절해요.", ["canvas", "배경색", "높이", "gutter", "그리드 격자 표시", "정렬 가이드 (스냅)", "웹툰 규격 가이드", "재단선 보기"], { primary: "document", document: "canvas" }, "panel", "페이지"),
   action("grade", "페이지 색보정", "페이지 전체의 밝기, 대비, 채도, 무드를 조절해요.", ["grade", "color", "밝기", "대비", "채도", "무드", "비네트"], { primary: "document", document: "grade" }, "panel", "페이지 › 색상 보정"),
   action("navigator", "미니맵·탐색", "긴 웹툰 페이지에서 지금 위치를 보고 이동해요.", ["navigator", "minimap", "미니맵", "이동", "스크롤"], { primary: "document", document: "navigator" }, "panel", "페이지 › 긴 원고 미니맵"),
   action("publish", "작품 정보", "초안 저장과 게시에 함께 쓰는 제목, 설명, 태그를 입력해요.", ["publish", "게시", "작품", "제목", "설명", "태그", "업로드"], { primary: "publish" }, "panel", "게시 준비 › 작품 정보"),
   action("canvas-resize", "캔버스 크기", "페이지 높이와 여백, 크기를 바꾸는 방식을 조절해요.", ["canvas", "resize", "height", "캔버스", "높이", "크기", "패널 여백", "컷 간격", "gutter"], { primary: "document", document: "canvas" }, "property", "페이지 › 크기·여백", "canvas.resize"),
+  action("page-crop", "페이지 자르기·늘리기", "기준점을 골라 페이지를 어느 쪽으로든 늘리거나, 고른 요소에 맞춰 잘라요.", ["crop", "trim", "extend", "캔버스 자르기", "캔버스 확장", "기준점", "선택에 맞춰 자르기"], { primary: "document", document: "canvas" }, "property", "페이지 › 페이지 자르기·늘리기", "canvas.page-crop"),
+  action("vertical-space", "세로 스크롤 여백 벌리기·좁히기", "페이지 중간에 세로 여백을 넣거나 빼고, 아래에 있는 것을 함께 옮겨요.", ["insert space", "vertical gap", "세로 여백 넣기", "세로 여백 빼기", "여백 추가", "여백 삭제"], { primary: "document", document: "canvas" }, "property", "페이지 › 세로 스크롤 여백 벌리기·좁히기", "canvas.vertical-space"),
   action("canvas-guides", "가이드와 스냅", "가로·세로 가이드를 놓고 퍼센트로 자리를 정해요. 정렬 안내선도 켜요.", ["guide", "snap", "가이드", "스냅", "맞춤", "퍼센트 가이드", "정렬 안내선"], { primary: "document", document: "canvas" }, "property", "페이지 › 가이드선", "canvas.guide-lines"),
   action("canvas-surface", "배경·종이 질감", "종이 질감과 배경색, 그라디언트 배경을 골라요.", ["paper", "texture", "background", "gradient", "용지", "종이 질감", "배경색", "그라디언트 배경"], { primary: "document", document: "canvas" }, "property", "페이지 › 배경·종이 질감", "canvas.surface"),
   action("canvas-style", "만화/웹툰 연출 스타일", "컷 테두리와 말풍선의 기본 모양을 출판만화, 소프트, 비비드 가운데 골라요.", ["style", "theme", "스타일", "테마", "출판만화", "소프트", "비비드"], { primary: "document", document: "canvas" }, "property", "페이지 › 만화/웹툰 연출 스타일", "canvas.style"),

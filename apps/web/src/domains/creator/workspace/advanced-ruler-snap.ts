@@ -12,17 +12,15 @@
  */
 
 import {
-  beginConcentricEllipseSnapSession,
   beginParallelCurveSnapSession,
   createRulerFromVectorStroke,
-  snapConcentricEllipsePoint,
   snapFigureRulerPoint,
   snapParallelCurvePoint,
-  type ConcentricEllipseSnapSession,
   type FigureRulerSnapSession,
+  type FigureRulerSpec,
+  type ParallelCurveRulerSpec,
   type ParallelCurveSnapSession,
   type SpecialRulerKind,
-  type StudioExtendedSpecialRuler,
 } from "../ruler/studio-figure-ellipse-ruler";
 import {
   beginStudioConcentricSnapSession,
@@ -51,9 +49,9 @@ import {
 import type { StudioAdvancedRuler } from "./advanced-ruler-document";
 
 export { createRulerFromVectorStroke };
-export type { SpecialRulerKind, StudioExtendedSpecialRuler, StudioFisheyeOutsidePolicy };
+export type { SpecialRulerKind, StudioFisheyeOutsidePolicy };
 
-export type StudioAdvancedRulerSnapInput = StudioAdvancedRuler | StudioExtendedSpecialRuler;
+export type StudioAdvancedRulerSnapInput = StudioAdvancedRuler | ParallelCurveRulerSpec | FigureRulerSpec;
 
 export type StudioAdvancedRulerSnapState =
   | { type: "curve"; session: StudioCurveSnapSession }
@@ -61,7 +59,6 @@ export type StudioAdvancedRulerSnapState =
   | { type: "parallel"; session: StudioParallelSnapSession }
   | { type: "concentric"; session: StudioConcentricSnapSession }
   | { type: "radial"; session: StudioRadialSnapSession }
-  | { type: "concentric-ellipse"; session: ConcentricEllipseSnapSession }
   | { type: "parallel-curve"; session: ParallelCurveSnapSession }
   | { type: "figure"; session: FigureRulerSnapSession };
 
@@ -81,15 +78,6 @@ export function snapStudioAdvancedRulerStrokePoint(
   start: { x: number; y: number },
   target: { x: number; y: number }
 ): StudioAdvancedRulerSnapResult | null {
-  if (ruler.type === "concentric-ellipse") {
-    const session = state?.type === "concentric-ellipse" && state.session.ruler.id === ruler.id
-      ? state.session
-      : beginConcentricEllipseSnapSession(ruler, start);
-    if (!session) return null;
-    const transition = snapConcentricEllipsePoint(session, target);
-    if (!transition) return null;
-    return { state: { type: "concentric-ellipse", session: transition.session }, point: transition.point };
-  }
   if (ruler.type === "parallel-curve") {
     const session = state?.type === "parallel-curve" && state.session.ruler.id === ruler.id
       ? state.session

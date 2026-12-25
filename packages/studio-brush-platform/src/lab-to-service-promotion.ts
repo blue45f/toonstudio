@@ -7,7 +7,7 @@
  * - Wasm 미초기화 또는 오류 시 즉시 순수 TS 레퍼런스 구현으로 Fail-Closed 폴백한다.
  */
 
-import { mixPigmentsKm38 } from "./pigment/spectral-38band-km";
+import { mixSpectral38BandSrgb8 } from "./pigment/spectral-38band-km";
 
 export const PROMOTED_DAB_STRIDE_F32 = 24;
 export const PROMOTED_TILE_DIM = 16;
@@ -420,6 +420,35 @@ export function getPromotedProductionBrushBackend(): PromotedWasm64BrushBackend 
 
 export function getLastLabKernelPromotionReport(): LabKernelPromotionGateReport | null {
   return lastPromotionReport;
+}
+
+const clamp01 = (v: number): number => (!Number.isFinite(v) || v <= 0 ? 0 : v >= 1 ? 1 : v);
+
+/** 8비트 RGBA 두 색의 38밴드 혼색. 승격된 Wasm64 백엔드가 있으면 그 커널을, 없으면 TS 정본을 쓴다. */
+export function mixPigmentsKm38(
+  rgbaA: readonly [number, number, number, number],
+  rgbaB: readonly [number, number, number, number],
+  ratio: number,
+  tintStrengthA = 1,
+  tintStrengthB = 1,
+): [number, number, number, number] {
+  const promoted = getPromotedProductionBrushBackend();
+  if (promoted) {
+    const pA = ((rgbaA[0] & 0xff) | ((rgbaA[1] & 0xff) << 8) | ((rgbaA[2] & 0xff) << 16) | ((rgbaA[3] & 0xff) << 24)) >>> 0;
+    const pB = ((rgbaB[0] & 0xff) | ((rgbaB[1] & 0xff) << 8) | ((rgbaB[2] & 0xff) << 16) | ((rgbaB[3] & 0xff) << 24)) >>> 0;
+    const packed = promoted.mixPigmentsKm38Packed(pA, pB, ratio, tintStrengthA, tintStrengthB);
+    return [packed & 0xff, (packed >>> 8) & 0xff, (packed >>> 16) & 0xff, (packed >>> 24) & 0xff];
+  }
+  const t = clamp01(ratio);
+  const outA = Math.round((rgbaA[3] ?? 255) * (1 - t) + (rgbaB[3] ?? 255) * t);
+  const rgb = mixSpectral38BandSrgb8(
+    { r: rgbaA[0], g: rgbaA[1], b: rgbaA[2] },
+    { r: rgbaB[0], g: rgbaB[1], b: rgbaB[2] },
+    t,
+    tintStrengthA,
+    tintStrengthB,
+  );
+  return [Math.round(rgb.r), Math.round(rgb.g), Math.round(rgb.b), outA];
 }
 
 /**

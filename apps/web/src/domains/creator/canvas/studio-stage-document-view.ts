@@ -27,7 +27,7 @@
  * not.
  */
 
-import { prepareStudioRasterCapture } from "../render/studio-raster-presentation-cache";
+import { prepareStudioRasterCapture, type StudioRasterCapturePurpose } from "../render/studio-raster-presentation-cache";
 
 import { planStudioCanvasStageLayout, type StudioCanvasStageLayout } from "../studio-view-controls";
 
@@ -43,6 +43,8 @@ export interface StudioStageDocumentGeometry {
   readonly capturePixelRatio?: number;
   /** 출력 픽셀 좌표의 부분 캡처. 문서 변환은 유지하고 임시 표면만 이 영역으로 제한한다. */
   readonly captureRegion?: Readonly<{ x: number; y: number; width: number; height: number }>;
+  /** 화면에 놓고 보기만 할 그림이면 `preview`. 없으면 출력용으로 원본 그림을 쓴다. */
+  readonly purpose?: StudioRasterCapturePurpose;
 }
 
 /**
@@ -87,6 +89,17 @@ export function planStudioStageDocumentViewBox(
 }
 
 /**
+ * 이미 문서 보기로 놓인 무대를 떠낸다. 보정 묶음의 화면용 캐시에는 큰 그림이 줄어 담겨 있어, 떠내는 동안만 원본으로 다시 만든다.
+ *
+ * `density`는 문서 1px에 담을 출력 픽셀 수다. 다시 만들지 못할 만큼 큰 페이지는 화면에 보이는 그대로 떠낸다. 저장을 막는 것보다 낫다.
+ */
+export function readStudioStageFromOriginals<Result>(stage: object, density: number, read: () => Result): Result {
+  let restoreCaches: (() => void) | undefined;
+  try { restoreCaches = prepareStudioRasterCapture(stage, Math.max(1, density)); } catch { /* 화면의 캐시로 떠낸다. */ }
+  try { return read(); } finally { restoreCaches?.(); }
+}
+
+/**
  * Synchronously restore the Stage to the full-document view, run `read`, then put the artist's
  * exact layout back — including when `read` throws. The restore is `finally`-guarded so a failed
  * export can never leave the canvas rotated back to zero under the artist's cursor.
@@ -114,7 +127,7 @@ export function readStudioStageInDocumentView<Result>(
     stage.position({ x: documentView.x - (region?.x ?? 0), y: documentView.y - (region?.y ?? 0) });
     stage.rotation(documentView.rotation);
     stage.scale({ x: documentView.scaleX, y: documentView.scaleY });
-    restoreCaches = prepareStudioRasterCapture(stage, Math.max(1, geometry.capturePixelRatio ?? geometry.effectiveScale));
+    restoreCaches = prepareStudioRasterCapture(stage, Math.max(1, geometry.capturePixelRatio ?? geometry.effectiveScale), undefined, geometry.purpose);
     stage.draw();
     return read();
   } finally {

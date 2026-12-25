@@ -64,7 +64,7 @@ export type ShadingProfileV2 = z.infer<typeof shadingProfileSchemaV2>;
 /** look + 채널 어휘 대조(`grade.accentChannels` — art-style.ts는 zod만 import하므로 여기서 대조한다) */
 export const recipeLookSchema = lookSchema.superRefine((look, ctx) => {
   look.grade.accentChannels.forEach((key, index) => {
-    if (!isChannelKey(key)) ctx.addIssue({ code: "custom", message: `강조 채널 ${key}이(가) 색 채널 어휘에 없습니다.`, path: ["grade", "accentChannels", index] });
+    if (!isChannelKey(key)) ctx.addIssue({ code: "custom", message: `강조 채널(${key})이 색 채널 어휘에 없습니다.`, path: ["grade", "accentChannels", index] });
   });
 });
 

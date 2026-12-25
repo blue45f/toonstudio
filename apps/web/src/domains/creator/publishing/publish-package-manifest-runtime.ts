@@ -22,6 +22,8 @@ import {
 } from "../studio-publish-package";
 import { readStudioPublishPackageRights } from "./release-package/rights";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const ARTIFACT_ROLES = new Set<StudioPublishArtifactRole>([
   "episode-image",
   "thumbnail",
@@ -91,7 +93,7 @@ function rejectFutureVersion(record: Record<string, unknown>, label: string): vo
     Number.isFinite(numericVersion) &&
     numericVersion > STUDIO_PUBLISH_PACKAGE_VERSION
   ) {
-    throw new Error(`이 ${label}은(는) 더 최신 버전에서 만들어졌어요.`);
+    throw new Error(resolveJosa`이 ${label}은(는) 더 최신 버전에서 만들어졌어요.`);
   }
 }
 

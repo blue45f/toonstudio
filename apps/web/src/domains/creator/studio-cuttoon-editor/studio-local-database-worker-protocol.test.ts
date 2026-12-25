@@ -168,6 +168,7 @@ describe("Studio local database Worker protocol", () => {
   it("classifies durable writes separately from reads", () => {
     expect(isStudioLocalDatabaseWorkerMutationMethod("kvSet")).toBe(true);
     expect(isStudioLocalDatabaseWorkerMutationMethod("kvCompareAndSet")).toBe(true);
+    expect(isStudioLocalDatabaseWorkerMutationMethod("kvCompareAndCopy")).toBe(true);
     expect(isStudioLocalDatabaseWorkerMutationMethod("putCrdtRecoveryRecord")).toBe(true);
     expect(isStudioLocalDatabaseWorkerMutationMethod("compareAndRestoreBrushLibraryRecords"))
       .toBe(true);
@@ -178,9 +179,9 @@ describe("Studio local database Worker protocol", () => {
     expect(isStudioLocalDatabaseWorkerMutationMethod("listJournalEntries")).toBe(false);
     expect(isStudioLocalDatabaseWorkerMutationMethod("inspectMaintenanceHealth")).toBe(false);
     expect(isStudioLocalDatabaseWorkerMutationMethod("executeWalCheckpoint")).toBe(true);
-    expect(STUDIO_LOCAL_DATABASE_WORKER_METHODS).toHaveLength(43);
-    expect(STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS).toHaveLength(26);
-    expect(new Set(STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS).size).toBe(26);
+    expect(STUDIO_LOCAL_DATABASE_WORKER_METHODS).toHaveLength(44);
+    expect(STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS).toHaveLength(27);
+    expect(new Set(STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS).size).toBe(27);
   });
 });
 

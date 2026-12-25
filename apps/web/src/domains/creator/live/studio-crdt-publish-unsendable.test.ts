@@ -1,7 +1,9 @@
+import { materializeStudioAuthoringFromCrdt } from "@toonstudio/contracts/studio-crdt-authoring";
 import { afterEach, describe, expect, it } from "vitest";
+import * as Y from "yjs";
 
 import { StudioCrdtDocument } from "./studio-crdt-document";
-import { reconcileStudioCrdtSceneGraphPages } from "./studio-crdt-page-bridge";
+import { reconcileStudioCrdtSceneGraphPages, studioPageToCrdtPage } from "./studio-crdt-page-bridge";
 import { assertStudioCrdtRestorableRemovals, publishStudioCrdtSceneGraphDiff } from "./studio-crdt-scene-publisher";
 
 import type { PageState } from "../project/page-state";
@@ -204,5 +206,40 @@ describe("편집 한 번이 읽는 것", () => {
     room.edit([page("page-1", [...elements, text("moving", { x: 2 }), text("added")]), other]);
     room.edit([page("page-1", [text("added"), ...elements]), other]);
     expect(reads).toBe(0);
+  });
+});
+
+describe("설정이 너무 커서 보내지 못하던 페이지", () => {
+  const colorProof: PageState["colorProof"] = {
+    version: 1, sourceSpace: "srgb", intent: "media-relative",
+    profile: { name: "교정", base64: "AAAA".repeat(1_366), sha256: "0".repeat(64), embeddingAuthorized: true },
+  };
+  const saved = page("page-1", [], { note: "가".repeat(1_500), colorProof, guideColor: "#aa0000" });
+  const { colorProof: _colorProof, ...fits } = saved;
+  /** 서버가 저장본에 실시간 문서를 합친 페이지. */
+  const onServer = (document: StudioCrdtDocument) => {
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, document.encodeStateAsUpdate());
+    return (materializeStudioAuthoringFromCrdt({ baseline: { pagesList: [saved] }, doc }) as { pagesList: PageState[] }).pagesList[0];
+  };
+
+  it.each([
+    { name: "기록이 아직 없으면", recorded: false },
+    { name: "작을 때 남긴 기록이 있으면", recorded: true },
+  ])("$name 이번에 비운 설정이 남의 원고와 서버에서도 사라진다", ({ recorded }) => {
+    expect(() => studioPageToCrdtPage(saved)).toThrow(/8KiB/u);
+    const room = openTogether([saved]);
+    if (recorded) room.document.addPage(studioPageToCrdtPage(page("page-1", [])));
+    room.edit([fits]);
+    for (const seen of [room.peer()[0], onServer(room.document)]) {
+      expect(seen).not.toHaveProperty("colorProof");
+      expect(seen).toMatchObject({ note: fits.note, guideColor: "#aa0000" });
+    }
+  });
+
+  it("새로 만든 페이지에는 비웠다는 표시를 남기지 않는다", () => {
+    const room = openTogether([page("page-0", [])]);
+    room.edit([page("page-0", []), fits]);
+    expect(room.document.getPage("page-1")?.unsetProps ?? []).toEqual([]);
   });
 });

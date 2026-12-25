@@ -134,6 +134,7 @@ const CONSUMERS = [
   "scene-3d/StudioMagicPoserPanel.tsx",
   "vrm/StudioVrmPoserPanelBodyA.tsx",
   "vrm/StudioVrmPoserPanelBodyD.tsx",
+  // 3abf40e65: 흔들림 물리 설정을 BodyD에서 분리했다(흔들림 뼈·모델 안내 키가 함께 옮겨 감).
   "vrm/StudioVrmPhysicsSettingsSection.tsx",
 ] as const;
 

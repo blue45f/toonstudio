@@ -131,17 +131,17 @@ export const ORG_SCALE_TIERS: readonly OrgTierSpec[] = Object.freeze([
       {
         id: "solo-rights-bom",
         category: bi("권리 검증", "Rights BOM"),
-        title: bi("출고 전 Fail-Closed Rights BOM 라이선스 검사", "Fail-Closed Pre-Export Rights BOM Audit"),
+        title: bi("원고에 놓은 그림·3D 소재의 사용권 모아 보기", "License Table for Placed Images & 3D"),
         detail: bi(
-          "컷에 삽입된 3D 모델·텍스처·폰트의 상업 이용 가능 여부를 출고 직전 자동 점검해 누락 사고를 막습니다.",
-          "Checks commercial provenance for every placed 3D model, texture and font before episode export.",
+          "페이지에 놓은 그림과 3D 소재의 출처·사용권을 표로 모으고, 확인하지 못한 것을 알려 줍니다. 내보내기를 막지는 않습니다.",
+          "Collects the source and license of placed images and 3D assets into a table and flags unknowns. It does not block export.",
         ),
         maturity: "current",
         honestNote: bi(
-          "메타데이터가 없는 외부 래스터 파일은 작가 직접 확인 입력이 필요.",
-          "External flattened rasters without provenance metadata require creator attestation.",
+          "글꼴·브러시와 메타데이터가 없는 외부 그림은 작가가 직접 확인해 적어야 합니다.",
+          "Fonts, brushes and external images without provenance metadata have to be checked and written in by the creator.",
         ),
-        evidencePath: "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
+        evidencePath: "apps/web/src/domains/creator/assets/asset-rights-projection.ts",
       },
       {
         id: "solo-home-gpu",

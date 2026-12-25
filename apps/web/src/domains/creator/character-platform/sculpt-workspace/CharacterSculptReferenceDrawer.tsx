@@ -24,6 +24,7 @@ import {
 } from "../../vrm/studio-vrm-poser-preferences-sqlite";
 import { StudioVrmAvatarReferenceRecommendationsPanel } from "../../vrm/StudioVrmAvatarReferenceRecommendationsPanel";
 import { StudioVrmPhotoPoseScanner } from "../../vrm/StudioVrmPhotoPoseScanner";
+import { useAvatarReferenceText } from "../../vrm/studio-vrm-avatar-reference-i18n";
 import { studioVrmAvatarReferenceCatalogueDiagnosticMessage } from "../../vrm/useStudioVrmAvatarReferenceCatalogue";
 
 import { extractCharacterReferencePalette } from "./character-sculpt-palette-extract";
@@ -122,6 +123,7 @@ export function CharacterShaperReferenceDrawer({
 }: CharacterShaperReferenceDrawerProps) {
   const t = useT();
   const bt = useBilingual("CharacterShaperReferenceDrawer");
+  const referenceText = useAvatarReferenceText();
   const tabsId = useId();
   const hostRef = useRef(h);
   const tabRefs = useRef(new Map<DrawerMode, HTMLButtonElement | null>());
@@ -488,7 +490,7 @@ export function CharacterShaperReferenceDrawer({
         catalogueStatus={catalogue?.status ?? "idle"}
         catalogueUnavailableReason={
           catalogue?.status === "unavailable"
-            ? studioVrmAvatarReferenceCatalogueDiagnosticMessage(catalogue.diagnosticCode ?? null)
+            ? studioVrmAvatarReferenceCatalogueDiagnosticMessage(catalogue.diagnosticCode ?? null, referenceText)
             : undefined
         }
         disabled={referenceBlocked}

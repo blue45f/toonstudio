@@ -28,6 +28,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import { resolveStudioVectorReferenceErrorFromCause } from "./studio-producer-error-i18n-vector";
 import type { StudioPdfVectorErrorCode } from "../render/studio-canvaskit-pdf-vector-error";
 import type {
@@ -42,8 +43,8 @@ function resolveProducerError(
 ): string {
   const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
   const values = params ?? {};
-  return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
-    Object.hasOwn(values, token) ? String(values[token]) : placeholder,
+  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
+    Object.hasOwn(values, token) ? values[token] : undefined,
   );
 }
 
@@ -75,10 +76,10 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.pdfVector.noPages": "PDF로 내보낼 페이지가 없어요.",
   "studio.producerError.pdfVector.invalidPageSize": "페이지 {page}의 크기가 올바르지 않아요.",
   "studio.producerError.pdfVector.duplicateFontName": "PDF 글꼴 이름이 겹쳐요({font}).",
-  "studio.producerError.pdfVector.fontEmbedCffUnsupported": "PDF 글꼴 '{baseFont}'을 임베드할 수 없어요: CFF 윤곽선은 CIDFontType0/FontFile3 writer가 필요하며 현재 TrueType FontFile2 경로로는 안전하게 출력할 수 없어요.",
-  "studio.producerError.pdfVector.fontEmbedDenied": "PDF 글꼴 '{baseFont}'을 임베드할 수 없어요: {causeMessage}",
+  "studio.producerError.pdfVector.fontEmbedCffUnsupported": "PDF 글꼴 '{baseFont}'을(를) 임베드할 수 없어요: CFF 윤곽선은 CIDFontType0/FontFile3 writer가 필요하며 현재 TrueType FontFile2 경로로는 안전하게 출력할 수 없어요.",
+  "studio.producerError.pdfVector.fontEmbedDenied": "PDF 글꼴 '{baseFont}'을(를) 임베드할 수 없어요: {causeMessage}",
   "studio.producerError.pdfVector.fontsMustEmbed": "PDF/A·PDF/X 후보의 표시 텍스트는 모든 글꼴 프로그램을 임베드해야 해요.",
-  "studio.producerError.pdfVector.imageNotJpeg": "이미지 {name}이 JPEG 형식이 아니에요.",
+  "studio.producerError.pdfVector.imageNotJpeg": "이미지 {name}이(가) JPEG 형식이 아니에요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -162,10 +163,10 @@ const PDF_VECTOR_ERROR_KO: Readonly<Record<StudioPdfVectorErrorCode, string>> = 
   noPages: "PDF로 내보낼 페이지가 없어요.",
   invalidPageSize: "페이지 {page}의 크기가 올바르지 않아요.",
   duplicateFontName: "PDF 글꼴 이름이 겹쳐요({font}).",
-  fontEmbedCffUnsupported: "PDF 글꼴 '{baseFont}'을 임베드할 수 없어요: CFF 윤곽선은 CIDFontType0/FontFile3 writer가 필요하며 현재 TrueType FontFile2 경로로는 안전하게 출력할 수 없어요.",
-  fontEmbedDenied: "PDF 글꼴 '{baseFont}'을 임베드할 수 없어요: {causeMessage}",
+  fontEmbedCffUnsupported: "PDF 글꼴 '{baseFont}'을(를) 임베드할 수 없어요: CFF 윤곽선은 CIDFontType0/FontFile3 writer가 필요하며 현재 TrueType FontFile2 경로로는 안전하게 출력할 수 없어요.",
+  fontEmbedDenied: "PDF 글꼴 '{baseFont}'을(를) 임베드할 수 없어요: {causeMessage}",
   fontsMustEmbed: "PDF/A·PDF/X 후보의 표시 텍스트는 모든 글꼴 프로그램을 임베드해야 해요.",
-  imageNotJpeg: "이미지 {name}이 JPEG 형식이 아니에요.",
+  imageNotJpeg: "이미지 {name}이(가) JPEG 형식이 아니에요.",
 };
 
 const PDF_VECTOR_DATE_LABEL_KEYS: Readonly<Record<string, string>> = {
@@ -229,7 +230,6 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.rasterEdit.invalidCompositePngTooLarge": "필터 합성 PNG가 허용치 {maxBytes}바이트를 넘어 적용하지 않았어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
   "studio.producerError.rasterEdit.invalidCompositeLayerMismatch": "필터 합성 레이어가 현재 페이지와 일치하지 않아 원본을 변경하지 않았어요.",
   "studio.producerError.rasterEdit.fidelityPrefix": "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했어요.",
-  "studio.producerError.rasterEdit.fidelityActionWrap": "말풍선·글상자의 글이 상자보다 길어 자동으로 줄이 바뀌어요. 상자를 조금 넓히거나 원하는 자리에서 엔터로 줄을 나눈 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionVertical": "세로쓰기 안의 영문·숫자 배치가 달라질 수 있어요. 해당 텍스트를 가로쓰기로 바꾸거나 줄을 직접 나눈 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionExternal": "인터넷 주소로 연결된 이미지가 있어요. 이미지를 작업 파일에 다시 넣거나 해당 레이어를 잠시 숨긴 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionBlend": "지원되지 않는 혼합 모드 또는 아래 레이어로 자르기 설정을 잠시 끈 뒤 다시 시도해 주세요.",
@@ -264,7 +264,6 @@ registerI18nLocaleEntries("en", {
   "studio.producerError.rasterEdit.invalidCompositePngTooLarge": "The filter composite PNG exceeds the {maxBytes}-byte budget, so it was not applied. Please split the page or lower the resolution.",
   "studio.producerError.rasterEdit.invalidCompositeLayerMismatch": "The filter composite layer does not match the current page, so the original was left untouched.",
   "studio.producerError.rasterEdit.fidelityPrefix": "A safe copy of the current appearance could not be made, so the original was preserved.",
-  "studio.producerError.rasterEdit.fidelityActionWrap": "Text in a bubble or text box is longer than its box, so lines wrap automatically. Please widen the box a little, or break the lines yourself with Enter, then try again.",
   "studio.producerError.rasterEdit.fidelityActionVertical": "Latin and numeric content inside vertical text can be laid out differently. Switch that text to horizontal writing or insert the line breaks yourself, then try again.",
   "studio.producerError.rasterEdit.fidelityActionExternal": "An image is linked by internet address. Add the image to the document again or temporarily hide that layer, then try again.",
   "studio.producerError.rasterEdit.fidelityActionBlend": "Temporarily turn off the unsupported blend mode or clip-to-layer-below setting, then try again.",
@@ -322,7 +321,6 @@ const RASTER_EDIT_REASON_KO: Readonly<Record<string, string>> = {
 };
 
 const RASTER_EDIT_FIDELITY_ACTION_KEYS: Readonly<Record<string, string>> = {
-  wrap: "studio.producerError.rasterEdit.fidelityActionWrap",
   vertical: "studio.producerError.rasterEdit.fidelityActionVertical",
   external: "studio.producerError.rasterEdit.fidelityActionExternal",
   blend: "studio.producerError.rasterEdit.fidelityActionBlend",
@@ -332,7 +330,6 @@ const RASTER_EDIT_FIDELITY_ACTION_KEYS: Readonly<Record<string, string>> = {
 };
 
 const RASTER_EDIT_FIDELITY_ACTION_KO: Readonly<Record<string, string>> = {
-  "studio.producerError.rasterEdit.fidelityActionWrap": "말풍선·글상자의 글이 상자보다 길어 자동으로 줄이 바뀌어요. 상자를 조금 넓히거나 원하는 자리에서 엔터로 줄을 나눈 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionVertical": "세로쓰기 안의 영문·숫자 배치가 달라질 수 있어요. 해당 텍스트를 가로쓰기로 바꾸거나 줄을 직접 나눈 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionExternal": "인터넷 주소로 연결된 이미지가 있어요. 이미지를 작업 파일에 다시 넣거나 해당 레이어를 잠시 숨긴 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionBlend": "지원되지 않는 혼합 모드 또는 아래 레이어로 자르기 설정을 잠시 끈 뒤 다시 시도해 주세요.",

@@ -24,6 +24,7 @@ import {
 import { buildStudioVrmPersistentIkSignature } from "./studio-vrm-persistent-ik-signature";
 import { pinOutOfReachText, pinReleasedText, pinRolledBackText } from "./studio-vrm-pin-status-text";
 import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
+import { jointStatusText } from "./studio-vrm-joint-status-i18n";
 import { cloneStudioVrmPoseTranslations } from "./studio-vrm-pose-translations";
 import { applyStudioVrmRotationPose } from "./studio-vrm-poser-helpers";
 import {
@@ -34,6 +35,7 @@ import {
 } from "./studio-vrm-poser-utils";
 import { serializeVrmProps } from "./studio-vrm-props";
 import { resolveStudioVrmFrameLoop } from "./studio-vrm-render-policy";
+import { useStudioVrmSurfacePaintStatusText } from "./studio-vrm-surface-paint-status-i18n";
 import { serializeSceneProps } from "./studio-vrm-scene-props";
 import {
   appendStudioVrmFullStateHistory,
@@ -44,12 +46,12 @@ import {
 import { serializeWardrobe } from "./studio-vrm-wardrobe";
 import {
   isStudioVrmTexturePaintBrushProductBlocked,
-  STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON,
 } from "./StudioVrmPoserTypes";
 import {
   applyRotationToVrm,
 } from "./StudioVrmViewportUtils";
 import { useStudioVrmPinnedFacing } from "./useStudioVrmPinnedFacing";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import type { StudioVrmPoserAfterIk } from "./StudioVrmPoserHost";
@@ -197,6 +199,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         modelId: activeModelId,
         poseId: activePoseId,
         expressionId: activeExpressionId,
+        bonesFaceBack: vrm ? vrmBonesFaceBack(vrm) : undefined,
         bones: customBones,
         yOffset: customYOffset,
         poseTranslations,
@@ -217,7 +220,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         materialFx,
         avatarForge: serializeAvatarForgeState(avatarForgeState),
       }),
-    [activeModelId, activePoseId, activeExpressionId, customBones, customYOffset, poseTranslations, ikConstraints, bodyRotation, expressionWeights, costumeState, wardrobeState, wardrobeAutoHide, vrmPropItems, activeProps, propAttachments, vrmPhysics, bodyScale, lighting, lightingTone, envVariant, fingerEdits, customColors, materialFx, avatarForgeState]
+    [vrm, activeModelId, activePoseId, activeExpressionId, customBones, customYOffset, poseTranslations, ikConstraints, bodyRotation, expressionWeights, costumeState, wardrobeState, wardrobeAutoHide, vrmPropItems, activeProps, propAttachments, vrmPhysics, bodyScale, lighting, lightingTone, envVariant, fingerEdits, customColors, materialFx, avatarForgeState]
   );
   const captureRenderState = captureFullState();
   const captureVisualAuthorityIdentity = JSON.stringify({
@@ -265,7 +268,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     }
     setJointHandleInteracting(false);
     setJointHandleSessionGeneration((generation: number) => generation + 1);
-    setJointHandleStatus("다른 포즈·리그 변경을 우선 적용하고 진행 중이던 IK 이동을 취소했어요.");
+    setJointHandleStatus(jointStatusText("ikYielded"));
   }, [
     activeModelId,
     avatarForgeState.proportions,
@@ -365,7 +368,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       pendingPersistentIkCommandRef.current
       && pendingPersistentIkCommandRef.current.inputSignature !== inputSignature
     ) {
-      rollbackPendingCommand("고정점 보정 중 다른 포즈 변경이 시작되어 먼저 하던 명령을 취소했어요.");
+      rollbackPendingCommand(jointStatusText("pinsInterrupted"));
       return;
     }
     if (
@@ -414,11 +417,11 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         // CaptureBridge가 scene generation을 올리면 이 effect가 다시 실행된다. 그 전까지는
         // 미해결 포즈를 캡처하거나 history에 넣지 않는다.
         setPersistentIkReconciling(true);
-        setJointHandleStatus("고정점 장면 좌표를 준비하지 못해 포즈 변경을 보정하지 못했어요.");
+        setJointHandleStatus(jointStatusText("pinsUnreadable"));
         return;
       }
       if (hasLockedBoneConflictWithIkConstraints(lockedConstraints, lockedPoseBones)) {
-        rollbackPendingCommand("관절 잠금과 손·발 고정점 유지가 충돌해요.");
+        rollbackPendingCommand(jointStatusText("pinsAgainstLock"));
         return;
       }
 
@@ -435,12 +438,12 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         lockedConstraints,
       );
       if (!worldConstraints) {
-        rollbackPendingCommand("저장된 손·발 고정점 좌표를 해석하지 못했어요.");
+        rollbackPendingCommand(jointStatusText("pinsUnresolved"));
         return;
       }
       const [primary, ...rest] = worldConstraints;
       if (!primary) {
-        rollbackPendingCommand("유지할 손·발 고정점을 찾지 못했어요.");
+        rollbackPendingCommand(jointStatusText("pinsMissing"));
         return;
       }
       const result = solveStudioVrmFullBodyIk(vrm, {
@@ -452,7 +455,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         footPlant: { enabled: footPlantEnabled, floorHeight: rigFloorHeight },
       });
       if (!result || persistentIkReconcileRevisionRef.current !== revision) {
-        rollbackPendingCommand("현재 포즈에서 저장된 손·발 고정점을 함께 유지하지 못했어요.");
+        rollbackPendingCommand(jointStatusText("pinsNotKept"));
         return;
       }
       if (!canCommitStudioVrmIkResult(result)) {
@@ -492,7 +495,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       setCustomYOffset(result.yOffset);
       setPoseTranslations(nextTranslations);
       applyStudioVrmRotationPose(vrm, result, bodyScale);
-      setJointHandleStatus(`고정점 ${lockedConstraints.length}개를 현재 포즈에 다시 맞췄어요.`);
+      setJointHandleStatus(jointStatusText("pinsRealigned", { count: lockedConstraints.length }));
     });
     return () => {
       persistentIkReconcileRevisionRef.current += 1;
@@ -540,28 +543,29 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
   const texturePaintRestoreRequired =
     texturePaintSceneSyncRequired
     || (initialScene?.surfacePaint.textures.length ?? 0) > 0;
+  const paintStatus = useStudioVrmSurfacePaintStatusText();
   const texturePaintDisabledReason = !vrm
-    ? "표면을 칠할 VRM 모델을 먼저 불러오세요."
+    ? paintStatus("needsModel")
     : broadcastPreviewActive
-      ? "방송 미리보기를 종료한 뒤 표면을 칠할 수 있어요."
+      ? paintStatus("broadcastOpen")
     : texturePaintSceneSyncRequired
-      ? "새 장면의 표면 페인팅 런타임을 준비하는 중이에요."
+      ? paintStatus("preparingScene")
       : texturePaintRestoreRequired && texturePaintPersistenceStatus === "idle"
-      ? "저장된 표면 페인팅의 VRM 모델과 재질을 준비하는 중이에요."
+      ? paintStatus("preparingSaved")
     : texturePaintPersistenceStatus === "restoring"
-      ? "저장된 표면 페인팅을 원본 재질에 복원하는 중이에요."
+      ? paintStatus("restoringSaved")
       : texturePaintPersistenceStatus === "error"
-        ? texturePaintPersistenceError || "저장된 표면 페인팅을 복원하지 못했어요."
+        ? texturePaintPersistenceError || paintStatus("savedUnrestored")
     : webcamActive || webcamLoading
-      ? "웹캠 트래킹을 멈춘 뒤 표면을 칠할 수 있어요."
+      ? paintStatus("webcamOn")
       : idleAnimation || physicsPreview
-        ? "대기 애니메이션과 물리 미리보기를 멈춘 뒤 표면을 칠할 수 있어요."
+        ? paintStatus("moving")
         : isCapturing || isSharingPose || isThumbnailCapturing
-          ? "캡처·공유 처리가 끝난 뒤 표면을 칠할 수 있어요."
+          ? paintStatus("capturing")
           : persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging
-            ? "포즈 계산과 관절 이동이 끝난 뒤 표면을 칠할 수 있어요."
+            ? paintStatus("posing")
             : mannequinMode
-              ? "중립 데생 인형 보기를 끄면 원래 텍스처를 칠할 수 있어요."
+              ? paintStatus("dollView")
               : "";
   const texturePaintInteractionEnabled =
     texturePaintModeSelected && texturePaintDisabledReason.length === 0;
@@ -583,10 +587,10 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
   const texturePaintBudgetErrorStatus =
     texturePaintDevicePlan.tier === "constrained"
     && texturePaintSnapshot?.error?.code === "target-rgba-budget"
-      ? "이 기기는 실행 취소 기록을 포함해 64 MiB 안에서 표면을 칠해요. 텍스처를 줄이거나 데스크톱에서 편집해 주세요."
+      ? paintStatus("deviceMemory")
       : texturePaintDevicePlan.tier === "constrained"
         && texturePaintSnapshot?.error?.code === "aggregate-rgba-budget"
-        ? "추가 텍스처가 이 기기의 64 MiB 상주 메모리 한도를 넘어요. 현재 결과를 캡처한 뒤 모델을 다시 열어 다음 텍스처를 편집해 주세요."
+        ? paintStatus("deviceMemoryNext")
         : "";
   const texturePaintBrushProductBlocked =
     isStudioVrmTexturePaintBrushProductBlocked(texturePaintSettings.tool);
@@ -605,25 +609,25 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     : "";
   const texturePaintStatus = texturePaintDisabledReason
     || texturePaintBudgetErrorStatus
-    || (texturePaintBrushProductBlocked ? STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON : "")
+    || (texturePaintBrushProductBlocked ? paintStatus("brushScope") : "")
     || texturePaintSurfaceStatus
     || texturePaintErrorText
     || texturePaintGuidanceText
     || (texturePaintSnapshot?.status === "loading"
       ? texturePaintSampling
-        ? "표면의 baseColor 채널에서 정확한 색상을 읽는 중이에요."
+        ? paintStatus("readingColor")
         : texturePaintFilling
-          ? "ColorDrop 영역을 기기 안에서 계산하고 있어요. 완료 전에는 원본을 변경하지 않아요."
-        : "텍스처를 안전한 편집 사본으로 준비하는 중이에요. 완료되면 ColorDrop과 스포이드를 사용할 수 있어요."
+          ? paintStatus("filling")
+        : paintStatus("preparingTexture")
       : texturePaintSnapshot?.status === "painting"
-        ? "표면 작업을 안전하게 마무리하는 중이에요."
+        ? paintStatus("finishing")
         : texturePaintEyedropperActive
-          ? "스포이드가 준비됐어요. 캐릭터 표면을 한 번 누르면 색상만 가져오고 ColorDrop으로 돌아가요."
+          ? paintStatus("eyedropperReady")
         : texturePaintSnapshot?.activeTarget
           ? texturePaintSettings.tool === "surface-brush"
-            ? "모델 표면을 드래그해 직접 그리세요. Ctrl/⌘+Z로 이 텍스처 획을 되돌릴 수 있어요."
-            : "표면을 한 번 눌러 ColorDrop으로 채우세요. Ctrl/⌘+Z로 이 채우기를 되돌릴 수 있어요."
-          : "뷰포트에서 옷, 피부, 머리 표면을 누르면 해당 텍스처를 선택해요.");
+            ? paintStatus("brushReady")
+            : paintStatus("fillReady")
+          : paintStatus("pickSurface"));
   const viewportCanUndo =
     !broadcastPreviewActive
     && !texturePaintStrokeActive
@@ -637,13 +641,13 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
 
   const restoreHistoryStep = (direction: -1 | 1) => {
     if (pendingPersistentIkCommandRef.current || persistentIkReconciling) {
-      setJointHandleStatus("손·발 고정점 보정이 끝난 뒤 편집 기록을 복원해 주세요.");
+      setJointHandleStatus(jointStatusText("pinsBusy"));
       return;
     }
     setJointHandleStatus("");
     if (jointHandleInteracting || jointIkTransactionRef.current) {
       cancelJointIkTransaction({
-        status: "진행 중인 IK 이동을 취소한 뒤 편집 기록을 복원했어요.",
+        status: jointStatusText("historyAfterIk"),
       });
     }
     const currentVrm = vrmRef.current;

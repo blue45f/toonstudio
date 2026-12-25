@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 const WRITER_STAIR_STEPS = [
   { key: "premise", label: "1 한 줄 기획" },
   { key: "synopsis", label: "2 전체 줄거리" },
@@ -226,10 +228,11 @@ export function PublishReadinessThreePillarSvg({
 
 /** 스타일러스 필압 3구간(약한 터치 무시 · 부드러운 필압 · 최대 굵기) 안내 SVG. */
 export function StylusPressureZonesSvg(): ReactElement {
+  const bt = useBilingual("studio.pressureSettings");
   return (
     <div className="rounded-xl border border-line bg-panel p-2.5">
       <p className="mb-1.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
-        펜 압력 3단계 구간 안내
+        {bt("펜 압력 3단계 구간 안내", "Three pressure zones")}
       </p>
       <svg viewBox="0 0 300 72" className="h-16 w-full" fill="none" aria-hidden="true">
         <rect x="8" y="8" width="76" height="44" rx="4" fill="currentColor" fillOpacity="0.05" />
@@ -242,13 +245,13 @@ export function StylusPressureZonesSvg(): ReactElement {
           strokeLinecap="round"
         />
         <text x="46" y="65" textAnchor="middle" fontSize="9.5" fill="currentColor" fillOpacity="0.72">
-          약한 터치 무시
+          {bt("약한 터치 무시", "Ignored")}
         </text>
         <text x="156" y="65" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--color-accent)">
-          부드러운 필압 변화
+          {bt("부드러운 필압 변화", "Changes smoothly")}
         </text>
         <text x="260" y="65" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--color-good)">
-          최대 굵기
+          {bt("최대 굵기", "Full width")}
         </text>
       </svg>
     </div>

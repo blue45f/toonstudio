@@ -12,6 +12,7 @@
  */
 import { isEffectivelyLocked } from "../layer/layers";
 import { BUBBLE_ANCHOR_LENGTH_RANGE } from "./studio-bubble-anchor";
+import { hasCustomBubbleShape } from "./studio-bubble-custom-shape";
 import {
   BUBBLE_MAX_TAILS,
   normalizeExtraTails,
@@ -467,7 +468,8 @@ export function autoSnapMultiSpeakerPageBubbles(
     const nextElements = page.elements.map((el) => {
       if (el.type !== "bubble") return el;
       if (el.variant && NON_TAILED_BUBBLE_VARIANTS.has(el.variant)) return el;
-      if (el.tail === "none") return el;
+      // 직접 만든 테두리에는 꼬리까지 그려져 있어 꼬리 값을 바꿔도 보이는 꼬리는 그대로다.
+      if (el.tail === "none" || hasCustomBubbleShape(el.customShapePoints)) return el;
       if (isEffectivelyLocked(el, groups)) {
         lockedSkipped += 1;
         return el;

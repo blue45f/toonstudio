@@ -56,7 +56,7 @@ export const STUDIO_RETOUCH_TOOL_HELP: Readonly<
       COMMON_TARGET_STEP,
       {
         title: "색 밀기 켜기",
-        body: "색 밀어 섞기를 켠 뒤 크기와 밀기 강도를 맞춰요.",
+        body: "색 밀어 섞기를 켠 뒤 크기와 밀기 강도를 맞춰요. ‘브러시 모양’에서 그리기 브러시의 붓끝으로 바꿀 수 있어요.",
       },
       {
         title: "드래그하고 확인",
@@ -75,7 +75,7 @@ export const STUDIO_RETOUCH_TOOL_HELP: Readonly<
       COMMON_TARGET_STEP,
       {
         title: "칠할 색과 섞임 맞추기",
-        body: "현재 색을 고른 뒤 칠하는 양, 바닥색 섞기, 색 줍기를 조절해요.",
+        body: "현재 색을 고른 뒤 칠하는 양, 바닥색 섞기, 색 줍기를 조절해요. ‘브러시 모양’에서 그리기 브러시의 붓끝으로 바꿀 수 있어요.",
       },
       {
         title: "섞어 칠하고 확인",
@@ -94,7 +94,7 @@ export const STUDIO_RETOUCH_TOOL_HELP: Readonly<
       COMMON_TARGET_STEP,
       {
         title: "원하는 결과 고르기",
-        body: "밝게(닷지), 어둡게(번), 채도(스펀지) 중 하나를 고르고 효과 강도는 낮게 시작하세요.",
+        body: "밝게(닷지), 어둡게(번), 채도(스펀지) 중 하나를 고르고 효과 강도는 낮게 시작하세요. ‘브러시 모양’에서 그리기 브러시의 붓끝으로 바꿀 수 있어요.",
       },
       {
         title: "약하게 겹쳐 칠하기",
@@ -123,6 +123,70 @@ export const STUDIO_RETOUCH_TOOL_HELP: Readonly<
   },
 };
 
-export function studioRetouchToolHelp(id: StudioRetouchToolId): StudioRetouchToolHelp {
-  return STUDIO_RETOUCH_TOOL_HELP[id];
+export const STUDIO_RETOUCH_EDITABLE_COPY_NOTE_EN =
+  "No image layer? Press it on a page with lines or shapes. The originals are hidden and kept, and an image copy to edit is made for you.";
+
+const COMMON_TARGET_STEP_EN: StudioRetouchFirstUseStep = {
+  title: "Get an image ready",
+  body: STUDIO_RETOUCH_EDITABLE_COPY_NOTE_EN,
+};
+
+/** 영어 화면의 같은 설명. 도구가 하는 일을 앞에, 업계 이름을 뒤에 둔다. */
+export const STUDIO_RETOUCH_TOOL_HELP_EN: Readonly<Record<StudioRetouchToolId, StudioRetouchToolHelp>> = {
+  smudge: {
+    actionName: "Blend colors",
+    technicalName: "Smudge",
+    railName: "Blend colors · Smudge",
+    summary: "Pushes the paint that's already there in the direction you drag, to blend the edges. It doesn't add new color.",
+    activeInstruction: "Drag across an edge between colors in the direction you want to blend.",
+    busyMessage: "Applying your stroke to the image.",
+    steps: [
+      COMMON_TARGET_STEP_EN,
+      { title: "Turn on blending", body: "Turn on Blend colors, then set the size and the strength." },
+      { title: "Drag and check", body: "Drag along an edge to see the colors move. When you let go, it's saved as one stroke, and ⌘Z undoes just that stroke." },
+    ],
+  },
+  "wet-mix": {
+    actionName: "Mix paint",
+    technicalName: "Mixer brush",
+    railName: "Mix paint · Mixer brush",
+    summary: "Paints with your color while picking up and mixing in the colors underneath.",
+    activeInstruction: "Drag over the colors underneath to mix in your color.",
+    busyMessage: "Applying your stroke to the image.",
+    steps: [
+      COMMON_TARGET_STEP_EN,
+      { title: "Set the color and the mix", body: "Pick your color, then set how much paint to lay down, mix, and pick up." },
+      { title: "Paint and check", body: "Drag over the colors underneath to see them mix. When you let go, it's saved as one stroke, and ⌘Z undoes just that stroke." },
+    ],
+  },
+  "dodge-burn": {
+    actionName: "Light and color brush",
+    technicalName: "Dodge, burn, sponge",
+    railName: "Light and color brush · Dodge and burn",
+    summary: "Lightens, darkens, or changes how vivid the colors are, only where you brush.",
+    activeInstruction: "Drag briefly over the spot to fix, then check the result.",
+    busyMessage: "Applying your stroke to the image.",
+    steps: [
+      COMMON_TARGET_STEP_EN,
+      { title: "Pick what you want", body: "Pick Lighten (dodge), Darken (burn), or Saturation (sponge), and start with a low strength." },
+      { title: "Build it up softly", body: "Several light passes look more natural. ⌘Z undoes one stroke at a time." },
+    ],
+  },
+  liquify: {
+    actionName: "Push shapes",
+    technicalName: "Liquify",
+    railName: "Push shapes · Liquify",
+    summary: "Push, twist, pinch, or bloat the image with a brush.",
+    activeInstruction: "Drag briefly from inside the outline in the direction you want.",
+    busyMessage: "Applying your stroke to the image.",
+    steps: [
+      COMMON_TARGET_STEP_EN,
+      { title: "Pick a mode", body: "Pick Push, Twirl, Pinch, or Bloat, and start with a low strength." },
+      { title: "Drag from inside the outline", body: "Drag briefly and let go to apply one stroke. If it's too much, press ⌘Z." },
+    ],
+  },
+};
+
+export function studioRetouchToolHelp(id: StudioRetouchToolId, korean = true): StudioRetouchToolHelp {
+  return (korean ? STUDIO_RETOUCH_TOOL_HELP : STUDIO_RETOUCH_TOOL_HELP_EN)[id];
 }

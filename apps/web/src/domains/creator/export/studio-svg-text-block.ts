@@ -1,9 +1,6 @@
 /** SVG 텍스트 블록·세로쓰기·루비·다각형 도형 조판·혼합 기준선 배치의 순수 마크업 직렬화. */
-import type {
-  StudioRubyOverlayPlacement,
-  StudioVerticalRubyLayoutPlan,
-} from "../lettering/studio-dialogue-ruby-layout";
-import type { StudioTextRangeRun } from "../lettering/studio-text-range-runs";
+import type { StudioVerticalRubyLayoutPlan } from "../lettering/studio-dialogue-ruby-layout";
+import type { StudioLineLayout } from "../lettering/studio-line-layout";
 import type { ShapeFlowLayout } from "../lettering/studio-text-shape-flow";
 import {
   verticalTextItemGeometry,
@@ -18,8 +15,8 @@ import { att, escapeXml, fmt } from "./studio-svg-export-geometry";
 // 한글/라틴 통상 메트릭(ascent≈0.86em, descent≈0.14em)에서 0.36em 에 수렴한다.
 const BASELINE_EM = 0.36;
 
-/** 한 줄 폭 근사(px) — CJK/전각 1em, 그 외 0.55em + 자간. 자동 줄바꿈 경고 판정 전용. */
-export function estimateLineWidth(line: string, fontSize: number, letterSpacing: number): number {
+/** 한 줄 폭 근사(px) — CJK/전각 1em, 그 외 0.55em + 자간. 세로쓰기 열 계산에만 쓴다. */
+function estimateLineWidth(line: string, fontSize: number, letterSpacing: number): number {
   let units = 0;
   for (const ch of line) {
     const code = ch.codePointAt(0) ?? 0;
@@ -44,7 +41,6 @@ interface TextBlockOptions {
   stroke?: string;
   strokeWidth?: number;
   paintOrder?: "fill" | "stroke";
-  filter?: string;
 }
 
 /** 여러 줄 텍스트 <text> 마크업 — Konva Text 의 줄 중앙(midline) 배치와 동일 산식. */
@@ -70,7 +66,7 @@ export function textBlockMarkup(opts: TextBlockOptions): string {
     `<text xml:space="preserve" font-family="${escapeXml(opts.fontFamily)}" font-size="${fmt(opts.fontSize)}"` +
     `${att("font-weight", weight)}${att("font-style", style)}` +
     `${opts.letterSpacing !== 0 ? att("letter-spacing", opts.letterSpacing) : ""}` +
-    ` text-anchor="${anchor}" fill="${escapeXml(opts.fill)}"${strokeAttrs}${opts.filter ? att("filter", opts.filter) : ""}>` +
+    ` text-anchor="${anchor}" fill="${escapeXml(opts.fill)}"${strokeAttrs}>` +
     `${spans}</text>`
   );
 }
@@ -86,7 +82,6 @@ export function shapeFlowTextBlockMarkup(opts: {
   readonly stroke?: string;
   readonly strokeWidth?: number;
   readonly paintOrder?: TextBlockOptions["paintOrder"];
-  readonly filter?: string;
 }): string {
   return opts.layout.lines
     .map((line) =>
@@ -105,42 +100,61 @@ export function shapeFlowTextBlockMarkup(opts: {
         stroke: opts.stroke,
         strokeWidth: opts.strokeWidth,
         paintOrder: opts.paintOrder,
-        filter: opts.filter,
       }),
     )
     .join("");
 }
 
-/** 혼합 글자 크기·색상 구간(`planStudioTextRangeRuns` · `alignmentBaseline` 포함) `<text>` 마크업. */
-export function rangeRunsTextBlockMarkup(opts: {
-  readonly runs: readonly StudioTextRangeRun[];
-  readonly letterSpacing: number;
+const weightOf = (fontStyle: string) => (fontStyle.includes("bold") ? "bold" : undefined);
+const slantOf = (fontStyle: string) => (fontStyle.includes("italic") ? "italic" : undefined);
+
+/**
+ * 줄과 자리를 미리 정한 글. 줄마다 자리를 적어, 글꼴이 다른 프로그램에서 열어도 줄이 바뀌지 않는다.
+ * 한 모양으로 된 줄은 맞춤 기준점에 걸어 두어 폭이 조금 달라도 가운데와 오른쪽이 맞는다.
+ */
+export function lineLayoutMarkup(layout: StudioLineLayout, opts: {
+  /** 글자 상자의 왼쪽 위. */
+  readonly left?: number;
+  readonly top?: number;
+  readonly width: number;
+  readonly align: "left" | "center" | "right";
+  readonly fontSize: number;
   readonly fontFamily: string;
-  readonly defaultFontStyle: "normal" | "bold" | "italic" | "bold italic";
+  readonly fontStyle: string;
+  readonly letterSpacing: number;
+  readonly fill: string;
+  /** 루비의 색. 그라데이션 글에서도 한 색으로 쓴다. */
+  readonly rubyFill: string;
   readonly stroke?: string;
   readonly strokeWidth?: number;
-  readonly filter?: string;
+  readonly paintOrder?: "fill" | "stroke";
 }): string {
-  return opts.runs
-    .map((run) =>
-      textBlockMarkup({
-        text: run.text,
-        x: run.x,
-        y: run.y,
-        boxWidth: 0,
-        fontSize: run.fontSize,
-        lineHeight: 1,
-        letterSpacing: opts.letterSpacing,
-        align: "left",
-        fontFamily: opts.fontFamily,
-        fontStyle: run.fontStyle ?? opts.defaultFontStyle,
-        fill: run.fill,
-        stroke: opts.stroke,
-        strokeWidth: opts.strokeWidth,
-        filter: opts.filter,
-      }),
-    )
-    .join("");
+  const { left = 0, top = 0 } = opts;
+  const anchor = opts.align === "center" ? "middle" : opts.align === "right" ? "end" : "start";
+  const anchorX = opts.align === "center" ? opts.width / 2 : opts.align === "right" ? opts.width : 0;
+  const spans = layout.lines.flatMap(({ x, pieces }) => pieces.map((piece) => {
+    const alone = pieces.length === 1 && piece.x === x;
+    const weight = weightOf(piece.fontStyle) ?? "normal", slant = slantOf(piece.fontStyle) ?? "normal";
+    return `<tspan x="${fmt(left + (alone ? anchorX : piece.x))}" y="${fmt(top + piece.baseline)}"`
+      + (alone || anchor === "start" ? "" : ` text-anchor="start"`)
+      + (piece.fontSize === opts.fontSize ? "" : att("font-size", piece.fontSize))
+      + (piece.fontStyle === opts.fontStyle ? "" : `${att("font-weight", weight)}${att("font-style", slant)}`)
+      + (piece.color === undefined ? "" : att("fill", piece.color))
+      + `>${escapeXml(piece.text)}</tspan>`;
+  })).join("");
+  const face = `<text xml:space="preserve" font-family="${escapeXml(opts.fontFamily)}"`;
+  const looks = `${att("font-weight", weightOf(opts.fontStyle))}${att("font-style", slantOf(opts.fontStyle))}`;
+  const strokeAttrs = opts.stroke && (opts.strokeWidth ?? 0) > 0
+    ? `${att("stroke", opts.stroke)}${att("stroke-width", opts.strokeWidth)} paint-order="${opts.paintOrder === "fill" ? "fill" : "stroke"}" stroke-linejoin="round"`
+    : "";
+  const words = `${face} font-size="${fmt(opts.fontSize)}"${looks}`
+    + `${opts.letterSpacing !== 0 ? att("letter-spacing", opts.letterSpacing) : ""} text-anchor="${anchor}" fill="${escapeXml(opts.fill)}"`
+    + `${strokeAttrs}>${spans}</text>`;
+  const ruby = layout.ruby.map(({ text, x, baseline, width, fontSize }) => (
+    `${face} font-size="${fmt(fontSize)}"${looks} text-anchor="middle" fill="${escapeXml(opts.rubyFill)}">`
+      + `<tspan x="${fmt(left + x + width / 2)}" y="${fmt(top + baseline)}">${escapeXml(text)}</tspan></text>`
+  )).join("");
+  return `${words}${ruby}`;
 }
 
 export const SVG_VERTICAL_MEASURER: VerticalTextMeasurer = {
@@ -156,7 +170,6 @@ interface VerticalTextBlockOptions {
   fill: (item: VerticalTextItem) => string;
   stroke?: string;
   strokeWidth?: number;
-  filter?: string;
 }
 
 export function verticalTextBlockMarkup(opts: VerticalTextBlockOptions): string {
@@ -179,7 +192,6 @@ export function verticalTextBlockMarkup(opts: VerticalTextBlockOptions): string 
         fill: opts.fill(item),
         stroke: opts.stroke,
         strokeWidth: opts.strokeWidth,
-        filter: opts.filter,
       });
       const transform =
         `translate(${fmt(item.x)} ${fmt(item.y)})`
@@ -189,33 +201,6 @@ export function verticalTextBlockMarkup(opts: VerticalTextBlockOptions): string 
     }
   }
   return parts.join("");
-}
-
-export function horizontalRubyBlockMarkup(
-  placements: readonly StudioRubyOverlayPlacement[],
-  options: {
-    readonly offsetX: number;
-    readonly offsetY: number;
-    readonly fontFamily: string;
-    readonly fontStyle: "normal" | "bold" | "italic" | "bold italic";
-    readonly fill: string;
-  },
-): string {
-  return placements
-    .map((placement) => textBlockMarkup({
-      text: placement.ruby,
-      x: options.offsetX + placement.x,
-      y: options.offsetY + placement.y,
-      boxWidth: Math.max(placement.baseWidth, 1),
-      fontSize: placement.rubyFontSize,
-      lineHeight: 1,
-      letterSpacing: 0,
-      align: "center",
-      fontFamily: options.fontFamily,
-      fontStyle: options.fontStyle,
-      fill: options.fill,
-    }))
-    .join("");
 }
 
 export function verticalRubyBlockMarkup(

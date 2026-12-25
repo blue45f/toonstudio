@@ -11,7 +11,6 @@ import {
   CANDIDATE_MANIFEST_SCHEMA_VERSION,
   MINIMUM_ACTIVATION_SOAK_HOURS,
   MINIMUM_PRODUCT_WIDE_SOAK_HOURS,
-  ProviderActivationError,
   candidateEntrySchema,
   candidateLicenseDispositionFor,
   findCandidate,
@@ -19,6 +18,7 @@ import {
   parseCandidateManifest,
   validateProviderActivationEvidence,
 } from "../manifest";
+import { ProviderActivationError } from "../provider-activation-ledger";
 import {
   EngineCapabilityRegistry,
   ProviderRegistrationError,
@@ -31,8 +31,8 @@ import type {
   CandidateManifest,
   ProviderActivationEvidence,
   ProviderActivationPolicy,
-  VerifiedProviderActivation,
 } from "../manifest";
+import type { VerifiedProviderActivation } from "../provider-activation-ledger";
 import type { TrustedBootstrapProvider } from "../registry";
 
 const SHA_A = "a".repeat(64);

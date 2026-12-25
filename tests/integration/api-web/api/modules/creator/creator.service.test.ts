@@ -42,6 +42,9 @@ import { StudioLinked3dPassAssetFenceError } from
 
 import type { StudioWorkAssetService } from "../../../../../../apps/api/src/modules/creator/studio-work-asset.service";
 
+// 실제 1×1 PNG: 공개 미디어의 형식 검증을 통과한 뒤 복구·revision 경로를 시험한다.
+const PUBLICATION_COVER_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=";
+
 const INVITATION_ID = "5f6f6d5c-58f1-4e2c-a228-4b670f470e2b";
 const DRAFT_ID = "draft_11111111-1111-4111-8111-111111111111";
 const ROOM_ID = "draft-room_22222222-2222-4222-8222-222222222222";
@@ -416,7 +419,7 @@ describe("CreatorService safety gates", () => {
   });
 
   it("Base64 작품 생성은 비공개 복구 초안 뒤 immutable media 경로로만 공개한다", async () => {
-    const cover = `data:image/png;base64,${Buffer.from("cover-bytes").toString("base64")}`;
+    const cover = PUBLICATION_COVER_PNG;
     const body = { title: "immutable illustration", cover, status: "published" as const };
     const plan = planCreatorPublicationMediaMutation(body);
     publicationMediaService.resolveMutationPlan.mockReturnValue({
@@ -466,7 +469,7 @@ describe("CreatorService safety gates", () => {
   });
 
   it("작품 이미지 업로드가 실패하면 Base64를 공개하지 않고 복구 가능한 workId를 반환한다", async () => {
-    const cover = `data:image/png;base64,${Buffer.from("recoverable-cover").toString("base64")}`;
+    const cover = PUBLICATION_COVER_PNG;
     const body = { title: "recoverable", cover, status: "published" as const };
     const plan = planCreatorPublicationMediaMutation(body);
     publicationMediaService.resolveMutationPlan.mockReturnValue({
@@ -499,7 +502,7 @@ describe("CreatorService safety gates", () => {
   });
 
   it("기존 작품의 Base64 수정은 저장 성공 전까지 현재 revision을 바꾸지 않는다", async () => {
-    const cover = `data:image/png;base64,${Buffer.from("replacement-cover").toString("base64")}`;
+    const cover = PUBLICATION_COVER_PNG;
     const body = { title: "kept title", cover, baseRevision: 7 };
     const plan = planCreatorPublicationMediaMutation(body);
     const immutableCover = `/api/creator/works/work-update/media/cover/${plan.entries[0]!.payload.sha256}`;
@@ -529,6 +532,21 @@ describe("CreatorService safety gates", () => {
       ...body,
       cover: immutableCover,
     });
+  });
+
+  it("기존 작품의 이미지 저장 실패는 기존 revision과 공개 상태를 변경하지 않는다", async () => {
+    const body = { title: "kept title", cover: PUBLICATION_COVER_PNG, baseRevision: 7 };
+    const plan = planCreatorPublicationMediaMutation(body);
+    publicationMediaService.resolveMutationPlan.mockReturnValue({ plan, shouldExternalize: true });
+    publicationMediaService.externalize.mockRejectedValueOnce(
+      new CreatorPublicationMediaStorageUnavailableError("write-failed"),
+    );
+
+    await expect(createService(
+      publicationMediaService as unknown as CreatorPublicationMediaService,
+    ).updateWork("owner", "work-update", body)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(publicationMediaService.externalize).toHaveBeenCalledWith("owner", "work-update", body, plan);
+    expect(updateWork).not.toHaveBeenCalled();
   });
 
   it("외부화된 작품 이미지는 현재 immutable 경로와 digest가 일치할 때만 읽는다", async () => {

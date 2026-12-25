@@ -58,6 +58,28 @@ interface StudioInkwashWashRecord {
 
 const washes = new Map<string, StudioInkwashWashRecord>();
 
+/**
+ * 문서에 한 번이라도 존재했던 수묵 획 id. 오버레이가 pointer-up 에서 정착시킨 획은 지연 커밋이 끝날
+ * 때까지 문서에 없으므로, "본 적 없는 id" 는 아직 오지 않은 획이지 지워진 획이 아니다.
+ */
+export const studioInkwashDocument: { seenIds: ReadonlySet<string> } = { seenIds: new Set() };
+
+/**
+ * 지금 원고의 워시를 통째로 빼 둔다. 다른 페이지를 화면 밖에서 그리는 동안 두 페이지의 안료가 섞이지 않게 한다.
+ * 돌려준 함수를 부르면 그동안 생긴 워시를 버리고 빼 둔 것을 되돌린다.
+ */
+export function setAsideStudioInkwashWash(): () => void {
+  const kept = [...washes];
+  const { seenIds } = studioInkwashDocument;
+  washes.clear();
+  studioInkwashDocument.seenIds = new Set();
+  return () => {
+    washes.clear();
+    for (const [key, record] of kept) washes.set(key, record);
+    studioInkwashDocument.seenIds = seenIds;
+  };
+}
+
 function snapshot(record: StudioInkwashWashRecord): StudioInkwashWash {
   return {
     key: record.key,

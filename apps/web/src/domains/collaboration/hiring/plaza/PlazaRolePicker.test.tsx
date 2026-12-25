@@ -88,6 +88,12 @@ describe("PlazaRolePicker", () => {
     expect(screen.getByText("맞는 직군이 없어요")).toBeTruthy();
   });
 
+  it("분야 카드는 2.5D 작업실 썸네일을, 세부 직군 라디오는 캐스트 초상을 함께 보여 준다", () => {
+    const { container } = render(<Harness initialZone="character-art" />);
+    expect(container.querySelectorAll("[data-plaza-zone-thumb]")).toHaveLength(6);
+    expect(container.querySelectorAll("[data-plaza-cast-portrait]").length).toBe(rolesInZone("character-art").length);
+  });
+
   it("영어 모드에는 한글이 없다", () => {
     useI18n.setState({ lang: "en" });
     const { container } = render(<Harness initialZone="production-ip" />);

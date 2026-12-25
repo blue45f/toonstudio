@@ -55,6 +55,16 @@ describe("Studio raster tool availability matrix", () => {
     });
   });
 
+  it("follows the chosen layer instead of the page-wide raster count when the caller knows it", () => {
+    const fill = (fillRasterChoiceCount: number, visibleVectorDrawCount = 1) =>
+      resolveStudioRasterToolAvailability("paint-bucket", { visibleEditableRasterCount: 2, visibleVectorDrawCount, fillRasterChoiceCount }).entry;
+    expect(fill(1)).toMatchObject({ enabled: true, mode: "auto-select-raster" });
+    expect(fill(0)).toMatchObject({ enabled: true, mode: "virtual-vector-fill" });
+    // 선화가 없어도 다른 레이어에 색만 있으면 고른 레이어에 새로 칠할 수 있다.
+    expect(fill(0, 0)).toMatchObject({ enabled: true, mode: "virtual-vector-fill" });
+    expect(fill(2)).toMatchObject({ enabled: false, action: { id: "select-raster-layer" } });
+  });
+
   it("keeps multiple eligible fill rasters ambiguous even when vector line art is visible", () => {
     expect(resolveStudioRasterToolAvailability("paint-bucket", {
       visibleEditableRasterCount: 2,

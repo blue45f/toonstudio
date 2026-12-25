@@ -43,12 +43,15 @@ const NARROW = "(max-width: 1023px)";
 // 한 화면 작업대(L24): 사이트 머리 아래의 보기 전환 줄(--plaza-top-offset) + 상태 줄 + 작업대가 화면 하나에 들어간다.
 // --plaza-top-offset은 진입 쪽이 주면 그 값, 없으면 진입 스크롤 직후 이 패널이 잰 값(--plaza-top-measured), 그것도 없으면 4.25rem.
 // 상태 줄 2.75rem + 간격 0.625rem, 아래 숨 1rem. 두 칸 배치(1024px~)에서도 하단 탭이 보이는 폭(~1179px)이면 그 높이(--site-bottom-tabs-height, 없으면 0)를 뺀다.
-// 폰·태블릿 무대는 바닥 높이 + 무대 아래 띠(폰 두 줄 6.5rem, 넓으면 한 줄 3.5rem).
+// 폰·태블릿 무대는 바닥 높이 + 무대 상단·하단 띠(폰 9.5rem으로 375×812에서 열린 바닥 >= 275px 유지, 넓으면 3.5rem).
 const LAYOUT_VARS = {
   "--plaza-wb-h": "clamp(440px, calc(100dvh - var(--site-header-height, 60px) - var(--plaza-top-offset, var(--plaza-top-measured, 4.25rem)) - 3.375rem - 1rem - var(--site-bottom-tabs-height, 0px)), 760px)",
-  "--plaza-stage-h": "calc(clamp(260px, 36svh, 360px) + 6.5rem)",
+  "--plaza-stage-h": "calc(clamp(260px, 36svh, 360px) + 9.5rem)",
   "--plaza-stage-h-md": "calc(clamp(320px, 46svh, 520px) + 3.5rem)",
 } as CSSProperties;
+
+const FOCUS_RING =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
 
 interface AssignResult { readonly text: string; readonly draft: string; readonly personId: string; readonly room?: string }
 
@@ -245,15 +248,15 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
   const notice = assignResult ? (
     <div className="flex flex-wrap items-center gap-2 text-sm text-fg [word-break:keep-all]" data-plaza-assign-result>
       <span className="min-w-0 flex-1">{assignResult.text}</span>
-      <button type="button" className="min-h-11 rounded-lg border border-line-strong px-3 text-sm text-fg hover:bg-card" onClick={() => { setAssignResult(null); startDraft(assignResult.draft, assignResult.personId, "server"); }}>
+      <button type="button" className={`min-h-11 min-w-11 rounded-lg border border-line-strong px-3 text-sm text-fg hover:bg-card ${FOCUS_RING}`} onClick={() => { setAssignResult(null); startDraft(assignResult.draft, assignResult.personId, "server"); }}>
         {pc("assign.notify")}
       </button>
-      {assignResult.room ? <a href={assignResult.room} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-fg underline-offset-4 hover:underline">{pc("assign.room")}</a> : null}
+      {assignResult.room ? <a href={assignResult.room} className={`inline-flex min-h-11 min-w-11 items-center rounded-lg px-3 text-sm text-fg underline-offset-4 hover:underline ${FOCUS_RING}`}>{pc("assign.room")}</a> : null}
     </div>
   ) : null;
 
   return (
-    <section ref={sectionRef} aria-label={pc("panel.name")} data-plaza-workbench="true" style={layoutStyle} className="flex min-w-0 scroll-mt-[var(--site-header-height,60px)] flex-col gap-2.5 text-fg [overflow-wrap:break-word]">
+    <section ref={sectionRef} aria-label={pc("panel.name")} data-plaza-workbench="true" style={layoutStyle} className="relative flex min-w-0 scroll-mt-[var(--site-header-height,60px)] flex-col gap-2.5 text-fg [overflow-wrap:break-word]">
       {typeof StreamBridge === "function" ? <StreamBridge /> : null}
       <PlazaStatusLine liveness={data.liveness} peopleCount={serverPeople} postsCount={serverPosts} asOfMs={data.asOfMs} onReload={data.reload} showExampleButton={!ui.exampleMode && !emptyStage} onExampleOn={() => act.setExampleMode(true)} onOpenClass={() => act.openSheet("class")} />
       <div className="flex min-w-0 flex-col gap-3 lg:grid lg:h-[var(--plaza-wb-h)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -280,6 +283,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
                 onComposeInZone={(zone) => { act.openComposer(zone); reveal("tabs", false); }}
                 onPresenceInZone={(zone) => act.openSheet("presence", zone)}
                 onExampleOn={() => act.setExampleMode(true)} streamEvents={data.streamEvents}
+                onFloorCardOpen={liveStage.closeFortune}
                 liveStage={liveStage}
               />
             </div>
@@ -335,7 +339,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
         liveness={data.liveness}
         primaryId={primaryId}
         initialZone={ui.composeZone}
-        archetypeId={liveStage.archetypeId}
+        archetypeId={liveStage.explicitArchetypeId}
         headline={liveStage.headline}
         onChangeArchetype={liveStage.setArchetypeId}
         onApplyHeadline={liveStage.setHeadline}

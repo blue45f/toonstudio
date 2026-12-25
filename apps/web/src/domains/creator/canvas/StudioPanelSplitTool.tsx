@@ -15,6 +15,8 @@ import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 
 import type { ReactElement } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 // ---------------------------------------------------------------------------
 // 캔버스 오버레이 — 드래그 중인 절단선 + (유효하면) 두 조각 미리보기.
 // listening=false — 포인터는 Stage 핸들러(onStageDown/Move/Up)가 처리한다(크롭 오버레이와 동일 관례).
@@ -33,6 +35,7 @@ export type StudioPanelSplitOverlayProps = {
 };
 
 export function StudioPanelSplitOverlay({ preview, gutterPx, scale }: StudioPanelSplitOverlayProps): ReactElement | null {
+  const bt = useBilingual("studio.panelSplit");
   if (!preview) return null;
   const [x1, y1, x2, y2] = preview.cutSegment;
   const midX = (x1 + x2) / 2;
@@ -63,7 +66,7 @@ export function StudioPanelSplitOverlay({ preview, gutterPx, scale }: StudioPane
         <KText
           x={labelX}
           y={labelY}
-          text={`여백 ${gutterPx}px`}
+          text={`${bt("여백", "Gutter")} ${gutterPx}px`}
           fontSize={12 / scale}
           fill={VALID_COLOR}
           offsetX={20 / scale}
@@ -95,19 +98,22 @@ export function StudioPanelSplitPanel({
   onToggle,
   onGutterChange,
 }: StudioPanelSplitPanelProps): ReactElement {
+  const bt = useBilingual("studio.panelSplit");
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       {/* 헤더 + 모드 토글 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">자유선 분할</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{bt("자유선 분할", "Angled split")}</p>
         <StudioToggleChip
           active={active}
           onClick={onToggle}
-          title={active ? "분할 도구를 끕니다." : "패널 위에 원하는 각도로 선을 그으면, 그은 선을 따라 정확히 두 칸으로 나뉩니다."}
+          title={active
+            ? bt("분할 도구를 끕니다.", "Turns off the split tool.")
+            : bt("패널 위에 원하는 각도로 선을 그으면, 그은 선을 따라 정확히 두 칸으로 나뉩니다.", "Draw a line across the cut at any angle, and it splits in two along that line.")}
         >
           <span className="inline-flex items-center gap-1">
             <Scissors className="size-3" aria-hidden />
-            {active ? "분할선 그리는 중" : "자유선 분할 시작"}
+            {active ? bt("분할선 그리는 중", "Drawing split line") : bt("자유선 분할 시작", "Draw split line")}
           </span>
         </StudioToggleChip>
       </div>
@@ -115,7 +121,7 @@ export function StudioPanelSplitPanel({
       {active && (
         <>
           <StudioSliderRow
-            label="여백(Gutter)"
+            label={bt("여백(Gutter)", "Gutter")}
             min={0}
             max={PANEL_SPLIT_MAX_GUTTER_PX}
             step={2}
@@ -125,8 +131,10 @@ export function StudioPanelSplitPanel({
           />
 
           <p className="text-xs leading-relaxed text-fg-3" role="status">
-            패널 위를 가로질러 드래그하면 그은 선을 따라 정확히 둘로 나뉩니다. 대각선도 가능해요.
-            이미 나뉜 칸을 다시 드래그하면 계속 잘라나갈 수 있어요.
+            {bt(
+              "패널 위를 가로질러 드래그하면 그은 선을 따라 정확히 둘로 나뉩니다. 대각선도 가능해요. 이미 나뉜 칸을 다시 드래그하면 계속 잘라나갈 수 있어요.",
+              "Drag across the cut to split it in two along your line. Diagonals work too. Drag across a cut you already split to keep dividing it.",
+            )}
           </p>
 
           {hint && (

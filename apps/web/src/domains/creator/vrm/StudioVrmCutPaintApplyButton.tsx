@@ -3,11 +3,14 @@ import type { StudioVrmSurfacePaintSettings } from "./studio-vrm-scene-document"
 import type { StudioVrmTexturePaintRuntime } from "./studio-vrm-texture-paint-runtime";
 import type { StudioVrmCutPaintSession } from "./studio-vrm-cut-paint-session";
 import type { StudioVrmPngWorkerSession } from "./studio-vrm-png-worker-session";
+import { surfacePaintErrorNow } from "./studio-vrm-surface-paint-error-i18n";
+import { useSurfacePaintText } from "./studio-vrm-surface-paint-i18n";
 
 export function StudioVrmCutPaintApplyButton({session, runtime, disabled, pngSession, onApply}: {
   session: StudioVrmCutPaintSession; runtime: StudioVrmTexturePaintRuntime | null; disabled: boolean;
   pngSession?: StudioVrmPngWorkerSession; onApply: (paint: StudioVrmSurfacePaintSettings, current: () => boolean) => Promise<boolean>;
 }) {
+  const text = useSurfacePaintText();
   const request = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,10 +28,10 @@ export function StudioVrmCutPaintApplyButton({session, runtime, disabled, pngSes
       const paint = await persistStudioVrmTexturePaintRuntime(runtime, {signal:controller.signal, pngSession, dependencies:session.dependencies});
       controller.signal.throwIfAborted();
       const current = () => !controller.signal.aborted && before === runtime.getContentRevision() && runtime.getSnapshot().activeOperation === null;
-      if (!current()) throw new Error("저장하는 동안 채색이 바뀌었어요. 획을 마친 뒤 다시 적용해 주세요.");
+      if (!current()) throw new Error(text("cutChanged"));
       await onApply(paint, current);
     } catch (cause) {
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "채색을 준비하지 못했어요. 다시 시도해 주세요.");
+      if (!controller.signal.aborted) setError(surfacePaintErrorNow(cause) ?? (cause instanceof Error ? cause.message : text("cutFailed")));
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -40,7 +43,7 @@ export function StudioVrmCutPaintApplyButton({session, runtime, disabled, pngSes
     {error && <p role="alert" className="mb-1 text-xs text-danger">{error}</p>}
     <button type="button" disabled={!runtime || disabled || busy} onClick={apply}
       className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-45">
-      {busy ? "채색 확인 중…" : "새 컷 버전에 적용"}
+      {text(busy ? "cutApplying" : "cutApply")}
     </button>
   </div>;
 }

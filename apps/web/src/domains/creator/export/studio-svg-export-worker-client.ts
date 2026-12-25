@@ -3,6 +3,7 @@ import { snapshotStudioBrushR8GrainAssetsForTransfer } from "../brush/studio-bru
 import { loadStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
 import { exportPageToSvg, type SvgExportPageInput, type SvgExportResult } from "./studio-svg-export";
+import { layoutSvgLettering } from "./studio-svg-lettering";
 import {
   collectStudioSvgExportReferencedR8GrainSources,
   STUDIO_SVG_EXPORT_WORKER_PROTOCOL_VERSION,
@@ -11,6 +12,8 @@ import {
   type StudioSvgExportWorkerResponseMessage,
   type StudioSvgExportWorkerRunMessage,
 } from "./studio-svg-export-worker-protocol";
+
+export { collectStudioSvgFontFaces } from "./studio-svg-font-faces";
 
 export interface StudioSvgExportWorkerLike {
   onmessage: ((event: MessageEvent<StudioSvgExportWorkerResponseMessage>) => void) | null;
@@ -458,10 +461,12 @@ function runSvgExportWithWorker(
  * 가능하고, 시작된 Worker 요청을 main realm에서 재실행하지 않는다.
  */
 export async function runStudioSvgExportWorker(
-  input: SvgExportPageInput,
+  page: SvgExportPageInput,
   options: StudioSvgExportWorkerClientOptions = {},
 ): Promise<StudioSvgExportWorkerClientResult> {
   throwIfAborted(options.signal);
+  // 워커에는 원고의 글꼴이 없다. 대사의 줄과 자리는 여기서 재어 넘긴다.
+  const input: SvgExportPageInput = { ...page, lettering: page.lettering ?? layoutSvgLettering(page.elements, page.theme ?? "classic") };
   const executionBackend = options.executionBackend ?? "worker";
   if (executionBackend !== "worker" && executionBackend !== "direct") {
     throw new TypeError("SVG 내보내기 실행 백엔드가 올바르지 않아요.");

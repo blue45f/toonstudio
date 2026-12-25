@@ -2,6 +2,9 @@ import { ImagePlus, RotateCcw } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
+import { useAvatarGenerateText, WRAP_UNLESS_KOREAN } from "./studio-vrm-avatar-generate-i18n";
+import { useAvatarGenerateNames } from "./studio-vrm-avatar-generate-names-i18n";
+import { useAvatarGenerateReason } from "./studio-vrm-avatar-generate-reasons-i18n";
 import {
   applyStudioVrmUsagePreset,
   matchStudioVrmUsagePreset,
@@ -71,6 +74,10 @@ export function StudioVrmGenerateExportInfoForm({
   onThumbnailFile,
   autoThumbnail,
 }: StudioVrmGenerateExportInfoFormProps) {
+  "use no memo"; // 상태 문구가 언어를 스스로 읽어, 기억해 두면 언어를 바꿔도 예전 글이 남는다.
+  const text = useAvatarGenerateText();
+  const names = useAvatarGenerateNames();
+  const reasonText = useAvatarGenerateReason();
   const id = useId();
   const usagePreset = matchStudioVrmUsagePreset(draft);
   const issueOf = (field: StudioVrmGenerateExportMetaField) => issues.find((issue) => issue.field === field);
@@ -115,7 +122,7 @@ export function StudioVrmGenerateExportInfoForm({
         )}
         {issue ? (
           <p id={errorId} className="text-xs font-bold text-danger">
-            {issue.message}
+            {reasonText(issue.message)}
           </p>
         ) : null}
       </div>
@@ -125,7 +132,8 @@ export function StudioVrmGenerateExportInfoForm({
   const selectField = <T extends string>(
     field: "avatarPermission" | "commercialUsage" | "modification",
     label: string,
-    options: readonly { readonly id: T; readonly label: string }[],
+    options: readonly { readonly id: T }[],
+    nameOf: (id: T) => string,
   ) => (
     <label className="min-w-0 space-y-1">
       <span className="block text-xs font-bold text-fg-2">{label}</span>
@@ -137,7 +145,7 @@ export function StudioVrmGenerateExportInfoForm({
       >
         {options.map((option) => (
           <option key={option.id} value={option.id}>
-            {option.label}
+            {nameOf(option.id)}
           </option>
         ))}
       </select>
@@ -174,17 +182,17 @@ export function StudioVrmGenerateExportInfoForm({
       </p>
 
       <div className="grid gap-2 sm:grid-cols-2">
-        {textField("avatarName", "아바타 이름", { required: true })}
-        {textField("authors", "제작자(쉼표로 여러 명)", { required: true, placeholder: "예: 하늘 작가" })}
-        {textField("version", "버전", { placeholder: "예: 1.0" })}
-        {textField("copyrightInformation", "저작권 표기", { placeholder: "예: © 2026 하늘" })}
-        {textField("contactInformation", "연락처", { placeholder: "메일 주소나 SNS" })}
-        {textField("otherLicenseUrl", "추가 라이선스 정보 URL", { placeholder: "https://" })}
+        {textField("avatarName", text("avatarName"), { required: true })}
+        {textField("authors", text("authors"), { required: true, placeholder: text("authorsExample") })}
+        {textField("version", text("version"), { placeholder: text("versionExample") })}
+        {textField("copyrightInformation", text("copyright"), { placeholder: text("copyrightExample") })}
+        {textField("contactInformation", text("contact"), { placeholder: text("contactExample") })}
+        {textField("otherLicenseUrl", text("otherLicenseUrl"), { placeholder: "https://" })}
       </div>
-      {textField("references", "참조(원작·참고 자료, 한 줄에 하나)", { multiline: true })}
+      {textField("references", text("references"), { multiline: true })}
 
       <fieldset className="space-y-2">
-        <legend className="text-xs font-extrabold text-fg-2">이용 조건</legend>
+        <legend className="text-xs font-extrabold text-fg-2">{text("usageTerms")}</legend>
         <div className="grid grid-cols-2 gap-1.5">
           {STUDIO_VRM_USAGE_PRESETS.map((preset) => (
             <button
@@ -196,15 +204,15 @@ export function StudioVrmGenerateExportInfoForm({
               className={chipClass(usagePreset === preset.id)}
               onClick={() => onDraftChange(applyStudioVrmUsagePreset(draft, preset.id))}
             >
-              <span className="block">{preset.label}</span>
-              <span className="block truncate text-xs font-semibold text-fg-3">{preset.hint}</span>
+              <span className="block">{names(`usage.${preset.id}`)}</span>
+              <span className={`block truncate text-xs font-semibold text-fg-3 ${WRAP_UNLESS_KOREAN}`}>{names(`usage.${preset.id}.hint`)}</span>
             </button>
           ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
-          {selectField("avatarPermission", "아바타로 연기할 수 있는 사람", STUDIO_VRM_AVATAR_PERMISSION_OPTIONS)}
-          {selectField("commercialUsage", "상업 이용", STUDIO_VRM_COMMERCIAL_USAGE_OPTIONS)}
-          {selectField("modification", "개변", STUDIO_VRM_MODIFICATION_OPTIONS)}
+          {selectField("avatarPermission", text("avatarPermission"), STUDIO_VRM_AVATAR_PERMISSION_OPTIONS, (value) => names(`permission.${value}`))}
+          {selectField("commercialUsage", text("commercialUsage"), STUDIO_VRM_COMMERCIAL_USAGE_OPTIONS, (value) => names(`commercial.${value}`))}
+          {selectField("modification", text("modification"), STUDIO_VRM_MODIFICATION_OPTIONS, (value) => names(`modification.${value}`))}
         </div>
         <label className="flex min-h-9 items-center gap-2 text-xs font-bold text-fg-2">
           <input
@@ -214,7 +222,7 @@ export function StudioVrmGenerateExportInfoForm({
             className="size-4 accent-accent"
             onChange={(event) => onDraftChange({ creditNotation: event.currentTarget.checked ? "required" : "unnecessary" })}
           />
-          크레딧(제작자 표기) 필요
+          {text("creditRequired")}
         </label>
         <div className="grid gap-1 sm:grid-cols-2">
           {STUDIO_VRM_USAGE_FLAG_OPTIONS.map((option) => (
@@ -226,19 +234,19 @@ export function StudioVrmGenerateExportInfoForm({
                 className="size-4 accent-accent"
                 onChange={(event) => onDraftChange({ [option.id]: event.currentTarget.checked })}
               />
-              {option.label}
+              {names(`flag.${option.id}`)}
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-xs font-extrabold text-fg-2">썸네일</legend>
+        <legend className="text-xs font-extrabold text-fg-2">{text("thumbnail")}</legend>
         <div className="flex flex-wrap gap-1.5">
           {([
-            ["auto", "3D 로 찍어 자동"],
-            ["file", "내 이미지"],
-            ["none", "넣지 않음"],
+            ["auto", "thumbnailAuto"],
+            ["file", "thumbnailFile"],
+            ["none", "thumbnailNone"],
           ] as const).map(([mode, label]) => (
             <button
               key={mode}
@@ -248,14 +256,14 @@ export function StudioVrmGenerateExportInfoForm({
               className={chipClass(thumbnailMode === mode)}
               onClick={() => onThumbnailModeChange(mode)}
             >
-              {label}
+              {text(label)}
             </button>
           ))}
         </div>
         {thumbnailMode === "file" ? (
           <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line bg-card/55 px-2.5 text-xs font-bold text-fg-2">
             <ImagePlus size={14} aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{thumbnailFileName ?? "PNG·JPEG 이미지 고르기(정사각형이 아니면 가운데를 잘라요)"}</span>
+            <span className={`min-w-0 flex-1 truncate ${thumbnailFileName ? "" : WRAP_UNLESS_KOREAN}`}>{thumbnailFileName ?? text("thumbnailPick")}</span>
             <input
               type="file"
               accept="image/png,image/jpeg"
@@ -270,7 +278,7 @@ export function StudioVrmGenerateExportInfoForm({
           </label>
         ) : null}
         {thumbnailMode === "auto" ? autoThumbnail : null}
-        {thumbnailError ? <p className="text-xs font-bold text-danger">{thumbnailError}</p> : null}
+        {thumbnailError ? <p className="text-xs font-bold text-danger">{reasonText(thumbnailError)}</p> : null}
       </fieldset>
 
       <label className="flex min-h-9 items-center gap-2 text-xs font-bold text-fg-2">
@@ -281,13 +289,13 @@ export function StudioVrmGenerateExportInfoForm({
           className="size-4 accent-accent"
           onChange={(event) => onRememberProfileChange(event.currentTarget.checked)}
         />
-        다음 캐릭터에도 이 제작자 정보 쓰기(이 기기에 기억)
+        {text("rememberAuthor")}
       </label>
 
       <div className="flex flex-wrap justify-end gap-1.5">
         {profileStatus === "remembered" ? (
           <button type="button" disabled={disabled} className={chipClass(false)} onClick={onForgetProfile}>
-            기억한 제작자 정보 지우기
+            {text("forgetAuthor")}
           </button>
         ) : null}
         {customized ? (
@@ -298,7 +306,7 @@ export function StudioVrmGenerateExportInfoForm({
             onClick={onUseDefaults}
           >
             <RotateCcw size={12} aria-hidden />
-            기본 정보로 내보내기
+            {text("useDefaultInfo")}
           </button>
         ) : null}
       </div>

@@ -15,7 +15,7 @@ import {
   normalizeNonEmptyText,
   verifyOrgLedgerHmacSha256,
   type Sha256Digest,
-} from "../organization-asset-vault/org-ledger-crypto";
+} from "./org-ledger-crypto";
 import {
   hasUnsafeIdentifierChars,
   isForbiddenObjectKey,

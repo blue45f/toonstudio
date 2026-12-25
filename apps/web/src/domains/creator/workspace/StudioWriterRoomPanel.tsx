@@ -1,9 +1,9 @@
 import { ArrowDown, ArrowUp, BookOpenText, Check, LoaderCircle, Plus, Compass, Trash2, UserRoundCog, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { WriterRoomWorkflowStaircaseSvg } from "../components/StudioWorkflowVisualDiagrams";
 import { confirmStudioDestructiveAction } from "./destructive-action-preview";
-import { studioDeleteWriterRoomItemRequest } from "./destructive-command-catalog";
+import { destructiveCommandText, studioDeleteWriterRoomItemRequest } from "./destructive-command-catalog";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { resolveStudioWriterRoomErrorFromCause } from "../status-i18n/studio-producer-error-i18n-comments";
 import { SFX_CATEGORIES, SFX_LIBRARY } from "../studio-sfx-presets";
@@ -25,6 +25,7 @@ import {
 import { StudioOneClickAutopilotCard } from "../writer-room/StudioOneClickAutopilotCard";
 
 import type { StudioCharacterBibleEntry } from "../studio-character-bible";
+import { useStudioDialogFocus } from "./useStudioDialogFocus";
 
 export type { StudioWriterRoomCanvasPlanSummary } from "../StudioWriterRoomReviewSurfaces";
 
@@ -482,7 +483,7 @@ function ItemFrame({
             <button
               type="button"
               onClick={() => askBeforeDelete(deleteLabel, onDelete)}
-              aria-label={`${deleteLabel} 삭제`}
+              aria-label={destructiveCommandText("item.title", { name: deleteLabel })}
               className={`${ICON_BUTTON_CLASS} hover:border-bad/45 hover:bg-bad/10 hover:text-bad focus-visible:outline-bad`}
             >
               <Trash2 size={15} aria-hidden />
@@ -673,7 +674,7 @@ function BeatsEditor({ items, characters, onChange, onOpenCharacterBible }: Beat
             order={beat.order}
             label={beat.title || "제목 없는 사건"}
             detail={beat.summary || "사건과 감정 변화를 입력하세요."}
-            deleteLabel={beat.title || "이 사건"}
+            deleteLabel={beat.title || destructiveCommandText("name.beat")}
             onOrderChange={(order) => onChange(updateItem(items, beat.id, { order }))}
             onMove={(delta) => onChange(moveItem(items, beat.id, delta))}
             onDelete={() => onChange(items.filter((item) => item.id !== beat.id))}
@@ -772,7 +773,7 @@ function ScenesEditor({
             order={scene.order}
             label={scene.heading || "제목 없는 장면"}
             detail={[scene.location, scene.time].filter(Boolean).join(" · ") || scene.summary}
-            deleteLabel={scene.heading || "이 장면"}
+            deleteLabel={scene.heading || destructiveCommandText("name.scene")}
             onOrderChange={(order) => onChange(updateItem(items, scene.id, { order }))}
             onMove={(delta) => onChange(moveItem(items, scene.id, delta))}
             onDelete={() => onChange(items.filter((item) => item.id !== scene.id))}
@@ -895,7 +896,7 @@ function PanelsEditor({
             order={panel.order}
             label={panel.shot || `컷 ${index + 1}`}
             detail={panel.action || "화면에 보일 핵심 행동을 입력하세요."}
-            deleteLabel={panel.shot || `컷 ${index + 1}`}
+            deleteLabel={panel.shot || destructiveCommandText("name.panel", { number: index + 1 })}
             onOrderChange={(order) => onChange(updateItem(items, panel.id, { order }))}
             onMove={(delta) => onChange(moveItem(items, panel.id, delta))}
             onDelete={() => onChange(items.filter((item) => item.id !== panel.id))}
@@ -996,7 +997,7 @@ function DialogueEditor({ items, panels, characters, onChange }: DialogueEditorP
               order={dialogue.order}
               label={speaker?.name || (dialogue.characterId ? "삭제된 화자" : "내레이션")}
               detail={dialogue.text || "대사를 입력하세요."}
-              deleteLabel={`${speaker?.name || "이"} 대사`}
+              deleteLabel={speaker?.name ? destructiveCommandText("name.dialogue", { speaker: speaker.name }) : destructiveCommandText("name.dialogueUnknown")}
               onOrderChange={(order) => onChange(updateItem(items, dialogue.id, { order }))}
               onMove={(delta) => onChange(moveItem(items, dialogue.id, delta))}
               onDelete={() => onChange(items.filter((item) => item.id !== dialogue.id))}
@@ -1114,7 +1115,7 @@ function SfxEditor({ items, panels, onChange }: SfxEditorProps) {
               order={sfx.order}
               label={sfx.customText || preset?.text || "효과음"}
               detail={`${EMPHASIS_LABELS[sfx.style.emphasis]} · ${SCALE_LABELS[sfx.style.scale]}`}
-              deleteLabel={sfx.customText || preset?.label || "이 효과음"}
+              deleteLabel={sfx.customText || preset?.label || destructiveCommandText("name.sfx")}
               onOrderChange={(order) => onChange(updateItem(items, sfx.id, { order }))}
               onMove={(delta) => onChange(moveItem(items, sfx.id, delta))}
               onDelete={() => onChange(items.filter((item) => item.id !== sfx.id))}
@@ -1265,14 +1266,6 @@ function DialogueSfxEditor({
   );
 }
 
-function focusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter((element) => !element.hasAttribute("hidden") && element.offsetParent !== null);
-}
-
 export function StudioWriterRoomPanel({
   open,
   onClose,
@@ -1311,47 +1304,7 @@ export function StudioWriterRoomPanel({
   ).length;
   const effectiveAiBusy = aiBusy || requestingAi;
 
-  useEffect(() => {
-    if (!open || typeof globalThis.document === "undefined") return;
-    const body = globalThis.document.body;
-    const previousOverflow = body.style.overflow;
-    const previousFocus = globalThis.document.activeElement as HTMLElement | null;
-    body.style.overflow = "hidden";
-    const frame = globalThis.requestAnimationFrame(() => dialogRef.current?.focus());
-
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = focusableElements(dialogRef.current);
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialogRef.current.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (!first || !last) return;
-      if (event.shiftKey && globalThis.document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && globalThis.document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      globalThis.cancelAnimationFrame(frame);
-      globalThis.removeEventListener("keydown", onKeyDown);
-      body.style.overflow = previousOverflow;
-      previousFocus?.focus?.();
-    };
-  }, [open, onClose]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   if (!open || typeof globalThis.document === "undefined") return null;
 

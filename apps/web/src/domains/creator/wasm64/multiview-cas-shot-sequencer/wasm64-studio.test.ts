@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { setGenerativeAiOn } from "@/shared/ai/generative-ai-switch";
+
 import {
   AsyncShaderPipelineCompiler,
   bucketIndex64,
@@ -701,6 +704,14 @@ describe("Pro Studio Apex Subsystem (₩0)", () => {
       const fallbackRes = await fallbackAssistant.recommend("무협 수묵 검극");
       expect(fallbackRes.engine).toBe("offline-bm25-vec256");
       expect(fallbackRes.recommendations[0].archetype.id).toBe("wuxia-ink-duel");
+    });
+
+    it("생성형 AI를 꺼 두면 브라우저 내장 모델을 열지 않고 규칙으로 답한다", async () => {
+      const create = vi.fn(); setGenerativeAiOn(false);
+      try {
+        expect((await new LocalStyleKeywordAssistant({ chromeAiAdapter: { create } }).recommend("로판 황궁 석양")).engine).toBe("offline-bm25-vec256");
+        expect(create).not.toHaveBeenCalled();
+      } finally { setGenerativeAiOn(true); }
     });
   });
 });

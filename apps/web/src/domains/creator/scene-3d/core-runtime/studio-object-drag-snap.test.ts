@@ -71,7 +71,7 @@ describe("studio object drag snap", () => {
     expect(dragMoveSource).toContain("position: { x: box.x, y: box.y }");
     expect(dragMoveSource).toContain("node instanceof KonvaRuntime.Transformer");
     expect(dragMoveSource).toContain("if (!draggedId) return;");
-    expect(studioPageSource).toContain("node.getClientRect({ relativeTo: nodeLayer })");
+    expect(studioPageSource).toContain("node.getClientRect({ relativeTo: nodeLayer, skipShadow: true })");
     expect(dragMoveSource).not.toContain("for (let x = gridSize;");
     expect(dragMoveSource).not.toContain("for (let y = gridSize;");
   });

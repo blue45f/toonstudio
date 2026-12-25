@@ -14,6 +14,8 @@ import { Office2dSpatialContextMenu } from "./Office2dSpatialContextMenu";
 import {
   buildOffice2dSpatialMenuActions,
   clampOffice2dSpatialMenuPosition,
+  OFFICE2D_SPATIAL_MENU_ESTIMATED_HEIGHT,
+  OFFICE2D_SPATIAL_MENU_WIDTH,
   type Office2dSpatialMenuSnapshot,
 } from "./office2d-spatial-context-menu-model";
 
@@ -41,14 +43,48 @@ const FLOOR_SNAPSHOT: Office2dSpatialMenuSnapshot = {
 };
 
 describe("Office2dSpatialContextMenu & Wave 2 HUD/Peer Parity", () => {
-  it("데스크톱(1440×900)과 좁은 모바일(390×844) 우하단 끝에서도 뷰포트 밖으로 넘치지 않게 좌표를 고정한다", () => {
+  it("데스크톱(1440×900)과 모바일(390×844) 우하단 줌 컨트롤(- 100% +)·하단 도크 영역을 피해 커서 좌상단으로 플립한다", () => {
     const mobileEdge = clampOffice2dSpatialMenuPosition(385, 830, 390, 844);
-    expect(mobileEdge.left).toBeGreaterThanOrEqual(12);
-    expect(mobileEdge.left + 284).toBeLessThanOrEqual(390 - 12);
-    expect(mobileEdge.top + 276).toBeLessThanOrEqual(844 - 12);
+    expect(mobileEdge.left).toBeGreaterThanOrEqual(16);
+    expect(mobileEdge.left + OFFICE2D_SPATIAL_MENU_WIDTH).toBeLessThanOrEqual(390 - 16);
+    expect(mobileEdge.top).toBeGreaterThanOrEqual(64);
+    expect(mobileEdge.top + OFFICE2D_SPATIAL_MENU_ESTIMATED_HEIGHT).toBeLessThanOrEqual(844 - 156);
 
     const desktopNormal = clampOffice2dSpatialMenuPosition(200, 180, 1440, 900);
-    expect(desktopNormal).toEqual({ left: 208, top: 188 });
+    expect(desktopNormal).toEqual({ left: 210, top: 190 });
+
+    // 우하단 줌 알약 근처(1320, 780) 우클릭 시 커서 왼쪽·위쪽으로 플립하고 하단 156px HUD 안전 여백을 지킨다.
+    const bottomRightZoom = clampOffice2dSpatialMenuPosition(1320, 780, 1440, 900);
+    expect(bottomRightZoom.left).toBe(1320 - OFFICE2D_SPATIAL_MENU_WIDTH - 10);
+    expect(bottomRightZoom.top + OFFICE2D_SPATIAL_MENU_ESTIMATED_HEIGHT).toBeLessThanOrEqual(900 - 156);
+    expect(bottomRightZoom.top).toBeGreaterThanOrEqual(64);
+  });
+
+  it("stage stacking context(.space-hud__stage) 안에서 마운트돼도 .space-hud 루트로 포털 렌더링해 HUD 오버레이 위로 올린다", () => {
+    const hud = document.createElement("div");
+    hud.className = "space-hud";
+    const stage = document.createElement("div");
+    stage.className = "space-hud__stage";
+    hud.appendChild(stage);
+    document.body.appendChild(hud);
+
+    try {
+      render(
+        <Office2dSpatialContextMenu
+          snapshot={FLOOR_SNAPSHOT}
+          onAction={vi.fn()}
+          onQuickEmote={vi.fn()}
+          onClose={vi.fn()}
+        />,
+        { container: stage },
+      );
+
+      const dialog = screen.getByTestId("office2d-spatial-context-menu");
+      expect(stage.contains(dialog)).toBe(false);
+      expect(dialog.parentElement).toBe(hud);
+    } finally {
+      hud.remove();
+    }
   });
 
   it("대상 종류(바닥·좌석·동료·워크스테이션·소품)별로 정확한 공간 액션 목록을 구성한다", () => {

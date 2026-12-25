@@ -39,7 +39,8 @@ export function appendStoryNativePages(current: readonly PageState[], handoff: S
     }
     const soundEffect = storyNativeCutSoundEffect(cut, id, width, Math.max(imageHeight, cursor) + 24);
     if (soundEffect) { elements.push(soundEffect.element); cursor = soundEffect.bottom; }
-    const metadata = JSON.stringify({ title: handoff.document.title, cut: { ...cut, generatedImage: cut.generatedImage ? { ...cut.generatedImage, dataUrl: undefined } : undefined,
+    // 메모는 읽는 글이다. 그림 바이트를 넣으면 손그림 콘티 한 장만으로 글자 수 한도를 넘어 인계가 통째로 막힌다.
+    const metadata = JSON.stringify({ title: handoff.document.title, cut: { ...cut, contiSketchDataUrl: undefined, generatedImage: cut.generatedImage ? { ...cut.generatedImage, dataUrl: undefined } : undefined,
       sourceImages: cut.sourceImages?.map(({ dataUrl: _dataUrl, ...source }) => source) } }, null, 2);
     if (metadata.length > 100_000 || cursor > 98_000) throw new Error("컷 메모 또는 대사가 원고 페이지 한도를 넘어요. 컷을 나눈 뒤 인계해 주세요.");
     elements.push({ id: `${id}-notes`, type: "text", text: metadata, x: 24, y: 24, width: width - 48, fontSize: 16, fill: "#111111", rotation: 0, hidden: true, name: "제작 메모 원문" });

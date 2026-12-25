@@ -9,6 +9,7 @@ import { BUBBLE_MERGE_MIN_COUNT, bubbleMergeUnavailableReason } from "../letteri
 import { applyDialogueFormatPatch, convertTextElementsToBubbles } from "../lettering/studio-dialogue-format";
 import { applyDialogueRubySpan, clearDialogueRubyRange } from "../lettering/studio-dialogue-ruby";
 import { mergeDialogueWithNext, splitDialogueElement, transferDialogueElement } from "../lettering/studio-dialogue-structure";
+import { studioTextNeedsEditDialog } from "../lettering/studio-text-edit-surface";
 import {
   resolveStudioBrushPresetOperation,
 } from "../brush/brush";
@@ -19,6 +20,7 @@ import { studioGroupUniformResizeMemberCanRotate } from "../studio-group-uniform
 import { uid } from "../workspace/studio-id";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { unionBounds } from "../selection/selection";
+import { pressStartsStudioLasso, useStudioObjectSelectShape } from "../selection/studio-object-select-shape";
 import {
   beginStudioSingleObjectDragLayer,
   restoreStudioSingleObjectDragLayer,
@@ -27,6 +29,7 @@ import {
 import { stepStudioViewZoom, toggleStudioCanvasWheelMode } from "../studio-view-controls";
 
 import { studioCanvasCursorClassName, studioCanvasViewportCursorClassName } from "./studio-canvas-cursor";
+import { isStudioCanvasToolArmed } from "./studio-canvas-element-selection";
 import { isStudioMarqueeRelease } from "./studio-marquee-press";
 import {
   recordStudioHotPathRender,
@@ -372,13 +375,10 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     setCurrentPageId(pageId);
     setSelectedId(elId);
   }
-  // 텍스트 인라인 편집 — canvasFlipH(좌우 반전 미리보기)나 세로쓰기 요소는 캔버스 실시간 오버레이가
-  // 안전하게 다룰 수 없어(StudioTextEditOverlay 상단 주석 참고) 예전 중앙 모달로 폴백한다.
+  // 화면을 뒤집거나 돌려 보는 중이거나 글자 하나로 그리지 않는 요소는 캔버스 위에서 고칠 수 없어 편집 창을 연다.
   const editingTarget = editing?.pendingText ?? (editing ? elementById.get(editing.id) : null);
-  const editingVertical = !!editingTarget &&
-    (editingTarget.type === "text" || editingTarget.type === "bubble") && !!editingTarget.vertical;
   const editingFallbackToModal = !!editingTarget && (
-    !!editing?.pendingText || canvasFlipH || canvasRotation !== 0 || editingVertical
+    !!editing?.pendingText || canvasFlipH || canvasRotation !== 0 || studioTextNeedsEditDialog(editingTarget)
   );
   // 핫패스 탈React 계약의 런타임 계측점 — StudioPage 와 같은 규약(의존성 없는 effect 이므로
   // 실제 렌더된 커밋만 센다). 하네스가 싱크를 심지 않으면 no-op 이다.
@@ -396,6 +396,9 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     || layerMaskPaintArmed
     || filterMaskPaintArmed
     || quickMaskArmed;
+  // 손잡이가 남아 있으면 작은 그림은 손잡이에 다 덮이고, 가장자리에서 시작한 자르기나 영역 선택이
+  // 크기 조절로 바뀐다. 그래서 도구를 든 동안에는 선택 손잡이를 내린다.
+  const canvasToolArmed = isStudioCanvasToolArmed(props);
   const canvasCursorInput = {
     tool,
     drawMode,
@@ -413,6 +416,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     puppetWarpArmed,
     perspectiveRulerActive,
     precisionBrushArmed,
+    objectLasso: useStudioObjectSelectShape() === "lasso",
   } as const;
   const viewportCursorClassName = studioCanvasViewportCursorClassName(canvasCursorInput);
   const canvasCursorClassName = studioCanvasCursorClassName(canvasCursorInput);
@@ -588,6 +592,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
   const bubbleMergeReason = proceduralCount > 0
     ? proceduralCount !== marqueeSelectedEls.length ? "맞춤 말풍선끼리 선택해 주세요." : proceduralCount > 5 ? "맞춤 말풍선은 2~5개를 선택해 주세요." : null
     : showBubbleMerge ? bubbleMergeUnavailableReason(marqueeSelectedEls) : null;
+  const showCutMerge = marqueeSelectedEls.filter((element) => element.type === "frame").length >= 2;
   const zoomOutAtLimit = stepStudioViewZoom(zoom, -1) === zoom;
   const zoomInAtLimit = stepStudioViewZoom(zoom, 1) === zoom;
   const zoomLockedReason = zoomLocked
@@ -617,24 +622,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     if (
       canvasInteractionBlocked ||
       tool !== "select" ||
-      commentPinArmed ||
-      eyedropperActive ||
-      advancedFillArmed ||
-      pixelToolArmed ||
-      cropArmed ||
-      smudgeArmed ||
-      dodgeBurnArmed ||
-      wetMixArmed ||
-      liquifyArmed ||
-      panelSplitArmed ||
-      nodeEditArmed ||
-      healCloneArmed ||
-      layerMaskPaintArmed ||
-      filterMaskPaintArmed ||
-      quickMaskArmed ||
-      historyBrushArmed ||
-      bubbleShapeArmed ||
-      puppetWarpArmed
+      canvasToolArmed
     ) {
       return;
     }
@@ -660,24 +648,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
       isStudioMarqueeRelease(event) ||
       canvasInteractionBlocked ||
       tool !== "select" ||
-      commentPinArmed ||
-      eyedropperActive ||
-      advancedFillArmed ||
-      pixelToolArmed ||
-      cropArmed ||
-      smudgeArmed ||
-      dodgeBurnArmed ||
-      wetMixArmed ||
-      liquifyArmed ||
-      panelSplitArmed ||
-      nodeEditArmed ||
-      healCloneArmed ||
-      layerMaskPaintArmed ||
-      filterMaskPaintArmed ||
-      quickMaskArmed ||
-      historyBrushArmed ||
-      bubbleShapeArmed ||
-      puppetWarpArmed
+      canvasToolArmed
     ) {
       return;
     }
@@ -689,6 +660,11 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     if (mouse?.ctrlKey === true) return;
     const elementId = studioElementIdOf(event.target);
     if (!elementId) return;
+    // 올가미로 고르는 중에 미뤄 둔 고르기. 손가락은 요소가 tap으로 스스로 고른다.
+    if (event.type === "click" && pressStartsStudioLasso({ shiftKey: mouse?.shiftKey }, elementId, canvasSelectionIds)) {
+      selectElementFromCanvas(elementId, event);
+      return;
+    }
     const narrowed = planGroupClickSelectionRelease({
       items: elements,
       groups,
@@ -716,6 +692,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     cancelSingleObjectDragLayer,
     canvasCursorClassName,
     canvasSelectionEls,
+    canvasToolArmed,
     clearDialogueRuby,
     completeSelectionGroup,
     convertDialogueTextToBubble,
@@ -735,11 +712,11 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     narrowCanvasSelectionOnRelease,
     patchEl,
     patchElementAfterDragRestore,
-    precisionBrushArmed,
     selectionLockState,
     selectionMutationDisabledReason,
     selectionRotatable,
     showBubbleMerge,
+    showCutMerge,
     singleDrawFreeScale,
     singleObjectDragLayerRef,
     splitDialogueText,

@@ -11,6 +11,7 @@ import { studioToolHintFromLabel } from "../studio-tool-hints";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /* eslint-disable react-refresh/only-export-components -- shared typed hints are tested with their controls */
 export const STUDIO_DUAL_COLOR_WELL_HINTS = {
@@ -18,6 +19,10 @@ export const STUDIO_DUAL_COLOR_WELL_HINTS = {
   secondary: studioToolHintFromLabel("보조 색", "주 색과 맞바꿀 보조 색을 같은 색상 편집기에서 골라요.", undefined, "color-palette", "secondary-color"),
   swap: studioToolHintFromLabel("주·보조 색 교체", "두 색의 역할을 한 번에 맞바꿔요.", "X", "color-palette", "swap-colors"),
   transparent: studioToolHintFromLabel("지우개로 전환", "마지막으로 쓴 지우개로 바꿔요. 지금 브러시로 투명색을 칠하는 기능과는 달라요.", "E", "color-palette"),
+} as const;
+const HINTS_EN = {
+  swap: ["Swap the two colors", "Switches the main and second colors in one step."],
+  transparent: ["Switch to the eraser", "Goes to the eraser you used last. This isn't the same as painting with transparency in the current brush."],
 } as const;
 
 const TOOLBAR_RECENT_COLOR_LIMIT = 12;
@@ -35,6 +40,7 @@ export function StudioDualColorWell({
   onTransparentToggle,
   brushEraseAvailable = false,
   onRequestCanvasEyedropper,
+  onCanvasSampleStart,
   compact = false,
 }: {
   primary: string;
@@ -49,8 +55,17 @@ export function StudioDualColorWell({
   /** 지금 브러시로 지울 수 있을 때(펜) 투명색으로 칠하기 단추를 보인다. */
   brushEraseAvailable?: boolean;
   onRequestCanvasEyedropper?: () => void;
+  /** 스포이드를 켰을 때. 캔버스를 가리던 창은 여기서 닫아야 첫 누름에 색이 뽑힌다. */
+  onCanvasSampleStart?: () => void;
   compact?: boolean;
 }) {
+  const bt = useBilingual("studio.colorWell");
+  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
+  // 도움말 그림은 표의 한국어 이름으로 정해지므로, 글자만 화면 언어로 바꾼다.
+  const hintFor = (key: keyof typeof HINTS_EN) => {
+    const hint = STUDIO_DUAL_COLOR_WELL_HINTS[key];
+    return { ...hint, title: bt(hint.title, HINTS_EN[key][0]), description: bt(hint.description, HINTS_EN[key][1]) };
+  };
   const history = useStudioSharedColorHistory(recent);
   const workspace = useStudioColorWorkspace();
   const [recentOverflowOpen, setRecentOverflowOpen] = useState(false);
@@ -74,6 +89,19 @@ export function StudioDualColorWell({
     onPrimaryChange(color);
     history.rememberColor(color);
   };
+  // 캔버스를 가리던 창은 스포이드를 켤 때 함께 닫는다.
+  const sampling = (start: (() => void) | undefined) =>
+    start &&
+    (() => {
+      start();
+      onCanvasSampleStart?.();
+    });
+  const samplePrimary = sampling(
+    workspace?.onRequestSample ? () => workspace.sampleColor("primary") : onRequestCanvasEyedropper,
+  );
+  const sampleSecondary = sampling(
+    workspace?.onRequestSample ? () => workspace.sampleColor("secondary") : undefined,
+  );
 
   return (
     <div
@@ -81,7 +109,7 @@ export function StudioDualColorWell({
       data-studio-primary-color={primary.toLowerCase()}
       data-studio-secondary-color={secondary?.toLowerCase()}
       role="group"
-      aria-label="색상"
+      aria-label={bt("색상", "Color")}
       className={cn("flex shrink-0 items-center gap-1.5", className)}
     >
       <div data-studio-color-stack="true" className="flex shrink-0 items-center gap-1.5">
@@ -89,40 +117,34 @@ export function StudioDualColorWell({
           {...common}
           value={primary}
           onChange={onPrimaryChange}
-          label="주 색"
+          label={bt("주 색", "Main color")}
           targetKey="primary"
           triggerVariant={compact ? "swatch" : "labeled"}
           onRequestOpen={() => workspace?.requestDock("primary") ?? false}
           onPinToWorkspace={workspace ? () => workspace.pinDock("primary") : undefined}
-          onRequestCanvasEyedropper={
-            workspace?.onRequestSample
-              ? () => workspace.sampleColor("primary")
-              : onRequestCanvasEyedropper
-          }
+          onRequestCanvasEyedropper={samplePrimary}
         />
         {showSecondary ? (
           <LazyStudioColorPopover
             {...common}
             value={secondary!}
             onChange={onSecondaryChange!}
-            label="보조 색"
+            label={bt("보조 색", "Second color")}
             targetKey="secondary"
             triggerVariant="swatch"
             onRequestOpen={() => workspace?.requestDock("secondary") ?? false}
             onPinToWorkspace={workspace ? () => workspace.pinDock("secondary") : undefined}
-            onRequestCanvasEyedropper={
-              workspace?.onRequestSample ? () => workspace.sampleColor("secondary") : undefined
-            }
+            onRequestCanvasEyedropper={sampleSecondary}
           />
         ) : null}
       </div>
 
       {showSecondary && onSwap ? (
-        <StudioToolHintTarget preferredSide="bottom" hint={STUDIO_DUAL_COLOR_WELL_HINTS.swap}>
+        <StudioToolHintTarget preferredSide="bottom" hint={hintFor("swap")}>
           <button
             type="button"
             onClick={onSwap}
-            aria-label="주 색과 보조 색 교체"
+            aria-label={bt("주 색과 보조 색 교체", "Swap the main and second colors")}
             aria-keyshortcuts="X"
             data-studio-color-swap="true"
             className={cn(
@@ -135,14 +157,13 @@ export function StudioDualColorWell({
         </StudioToolHintTarget>
       ) : null}
 
-      {onRequestCanvasEyedropper || workspace?.onRequestSample ? (
+      {samplePrimary ? (
         <button
           type="button"
-          aria-label="캔버스 스포이드"
+          aria-label={bt("캔버스 스포이드", "Pick a color from the canvas")}
           onClick={() => {
             workspace?.onBeforePopupOpen();
-            if (workspace?.onRequestSample) workspace.sampleColor("primary");
-            else onRequestCanvasEyedropper?.();
+            samplePrimary();
           }}
           className={cn(
             "grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2 pointer-coarse:size-11",
@@ -156,11 +177,11 @@ export function StudioDualColorWell({
       {brushEraseAvailable ? <StudioTransparentColorToggle /> : null}
 
       {!compact && onTransparentToggle ? (
-        <StudioToolHintTarget preferredSide="bottom" hint={STUDIO_DUAL_COLOR_WELL_HINTS.transparent}>
+        <StudioToolHintTarget preferredSide="bottom" hint={hintFor("transparent")}>
           <button
             type="button"
             onClick={onTransparentToggle}
-            aria-label="지우개로 전환"
+            aria-label={bt("지우개로 전환", "Switch to the eraser")}
             aria-pressed={isTransparent || undefined}
             data-studio-transparent-color-well="true"
             className={cn(
@@ -177,14 +198,14 @@ export function StudioDualColorWell({
         <div
           className="hidden items-center gap-1 xl:flex"
           role="group"
-          aria-label="최근 선택 색 목록"
+          aria-label={bt("최근 선택 색 목록", "Recent colors")}
         >
           {pinnedRecentColors.map((color) => (
             <button
               key={color}
               type="button"
               data-studio-recent-color="true"
-              aria-label={`최근 선택 색 ${color} 적용`}
+              aria-label={say("최근 선택 색 {color} 적용", "Use recent color {color}", { color })}
               aria-pressed={primary.toLowerCase() === color.toLowerCase()}
               onClick={() => applyRecentColor(color)}
               className={cn(
@@ -202,7 +223,7 @@ export function StudioDualColorWell({
             >
               <summary
                 role="button"
-                aria-label={`최근 선택 색 ${overflowRecentColors.length}개 더 보기`}
+                aria-label={say("최근 선택 색 {count}개 더 보기", "More recent colors: {count}", { count: overflowRecentColors.length })}
                 aria-expanded={recentOverflowOpen}
                 onClick={(event) => {
                   event.preventDefault();
@@ -217,7 +238,7 @@ export function StudioDualColorWell({
               </summary>
               <div
                 role="group"
-                aria-label="최근 선택 색 더 보기"
+                aria-label={bt("최근 선택 색 더 보기", "More recent colors")}
                 hidden={!recentOverflowOpen}
                 className="absolute bottom-[calc(100%+0.5rem)] right-0 z-[70] grid grid-cols-3 gap-2 rounded-xl border border-line bg-panel p-2 shadow-xl"
               >
@@ -226,7 +247,7 @@ export function StudioDualColorWell({
                     key={color}
                     type="button"
                     data-studio-recent-color="true"
-                    aria-label={`최근 선택 색 ${color} 적용`}
+                    aria-label={say("최근 선택 색 {color} 적용", "Use recent color {color}", { color })}
                     aria-pressed={primary.toLowerCase() === color.toLowerCase()}
                     onClick={() => {
                       applyRecentColor(color);

@@ -185,7 +185,7 @@ export function MarketDetailPackageInspector({
             <button
               type="button"
               onClick={() => void copyHash("manifest", record.manifestHash)}
-              aria-label={t("패키지 manifest SHA-256 해시 복사", "Copy manifest SHA-256 hash")}
+              aria-label={`SHA-256 ${record.manifestHash.slice(0, 8)}… · ${t("패키지 manifest SHA-256 해시 복사", "Copy manifest SHA-256 hash")}`}
               className="inline-flex min-h-12 min-w-12 items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {copiedHashId === "manifest" ? (
@@ -258,7 +258,7 @@ export function MarketDetailPackageInspector({
                   <button
                     type="button"
                     onClick={() => void copyHash(entry.id, entry.delivery.sha256)}
-                    aria-label={`${entry.name} ${t("SHA-256 해시 복사", "Copy SHA-256 hash")}`}
+                    aria-label={`${entry.delivery.sha256.slice(0, 6)} · ${entry.name} ${t("SHA-256 해시 복사", "Copy SHA-256 hash")}`}
                     className="inline-flex min-h-12 min-w-12 items-center gap-1 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {copiedHashId === entry.id ? (

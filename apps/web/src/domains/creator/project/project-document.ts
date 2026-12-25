@@ -19,7 +19,7 @@ import { collectStudioBg3dSixPassProjectBundles } from "../scene-3d/core-runtime
 export const STUDIO_PROJECT_DOCUMENT_FORMAT_ID =
   "toonstudio.studio-project" as const;
 export const STUDIO_PROJECT_DOCUMENT_PAYLOAD_TYPE = "project" as const;
-export const STUDIO_PROJECT_DOCUMENT_CURRENT_VERSION = 7 as const;
+export const STUDIO_PROJECT_DOCUMENT_CURRENT_VERSION = 8 as const;
 const LEGACY_PROJECT_DOCUMENT_VERSION = 2;
 
 export interface StudioProjectDocumentMetadata {
@@ -277,7 +277,7 @@ const legacyProjectDocumentRegistry = createStudioDocumentMigratorRegistry([
 ]);
 
 // V3 changes the minimum reader for V4 brush snapshots, not the bytes of existing V2 envelopes.
-function projectReaderRegistry(version: 3 | 4 | 5 | 6 | 7) {
+function projectReaderRegistry(version: 3 | 4 | 5 | 6 | 7 | 8) {
   return createStudioDocumentMigratorRegistry([{
     formatId: STUDIO_PROJECT_DOCUMENT_FORMAT_ID,
     payloadType: STUDIO_PROJECT_DOCUMENT_PAYLOAD_TYPE,
@@ -291,6 +291,7 @@ const sixPassProjectDocumentRegistry = projectReaderRegistry(4);
 const sixPassBundleProjectDocumentRegistry = projectReaderRegistry(5);
 const legacyPigmentArchiveProjectDocumentRegistry = projectReaderRegistry(6);
 const authoringProjectDocumentRegistry = projectReaderRegistry(7);
+const printGuideProjectDocumentRegistry = projectReaderRegistry(8);
 
 export function createStudioProjectDocumentEnvelope(
   value: unknown,
@@ -404,7 +405,9 @@ export async function parseStudioProjectDocument(
     && typeof decoded.format.version === "number"
     && decoded.format.version > LEGACY_PROJECT_DOCUMENT_VERSION;
   const registry = usesNewReader
-    ? isRecord(decoded) && isRecord(decoded.format) && decoded.format.version === 7
+    ? isRecord(decoded) && isRecord(decoded.format) && decoded.format.version === 8
+      ? printGuideProjectDocumentRegistry
+      : isRecord(decoded) && isRecord(decoded.format) && decoded.format.version === 7
       ? authoringProjectDocumentRegistry
       : isRecord(decoded) && isRecord(decoded.format) && decoded.format.version === 6
       ? legacyPigmentArchiveProjectDocumentRegistry

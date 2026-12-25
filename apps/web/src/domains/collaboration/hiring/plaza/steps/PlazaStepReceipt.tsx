@@ -99,8 +99,8 @@ export function PlazaStepReceipt({ post, slot, assignee, primaryId, progress }: 
           {L("컷당 금액(원)", "Pay per panel (₩)")}
           <input id={`${id}-rate`} type="number" min={0} step={1000} inputMode="numeric" className={`${STEP_FIELD} tabular-nums`} value={rate} onChange={(e) => setRate(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
         </label>
-        <label htmlFor={`${id}-rights`} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:col-span-2 [word-break:keep-all]">
-          <input id={`${id}-rights`} type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-fg)]" />
+        <label htmlFor={`${id}-rights`} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line bg-canvas px-3 text-sm text-fg transition-colors duration-150 focus-within:border-accent motion-reduce:transition-none sm:col-span-2 [word-break:keep-all]">
+          <input id={`${id}-rights`} type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-fg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]" />
           {L("브러시·폰트·3D 소재가 상업용으로 쓸 수 있는 것인지 확인했어요", "I checked that brushes, fonts and 3D assets are cleared for commercial use")}
         </label>
       </div>

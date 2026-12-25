@@ -159,6 +159,7 @@ const IMAGE_NODE_CALL_PROPS = [
   "onHokusaiCanonicalImageReady",
   "onLivingInkCanonicalImageReady",
   "rasterPresentationEligible",
+  "composite",
 ] as const;
 
 const IMAGE_NODE_CONTRACT_PROPS = [
@@ -167,6 +168,7 @@ const IMAGE_NODE_CONTRACT_PROPS = [
   "onHokusaiCanonicalImageReady",
   "onLivingInkCanonicalImageReady",
   "rasterPresentationEligible",
+  "composite",
 ] as const;
 
 const MOVED_DECLARATIONS = [
@@ -228,6 +230,7 @@ describe("Studio Konva image node boundary", () => {
       .toBe("{onLivingInkCanonicalImageReady}");
     expect(attributes.get("rasterPresentationEligible"))
       .toBe("{!isNonInteractiveRender}");
+    expect(attributes.get("composite")).toBe("{isDirect ? composite : undefined}");
   });
 
   it("keeps filters and the worker behind literal image-node intent boundaries", () => {
@@ -236,11 +239,12 @@ describe("Studio Konva image node boundary", () => {
 
     expect(imageNode.dynamicImports).toEqual([
       "./render/studio-konva-filters",
-      "./render/studio-raster-source-lease",
       "./workspace/image-filter-worker-client",
       // M1 GPU 필터 경로 — Worker 디스패치 앞에서 시도하는 지연 청크(폴백은 기존 Worker).
       "./render/studio-gpu-filter-apply",
     ]);
+    // 원본을 푸는 일은 전용 hook이 맡는다. 임대 원본은 필요한 그림이 있을 때만 읽는다.
+    expect(moduleShape("./useStudioDecodedRasterImage.ts").dynamicImports).toEqual(["./studio-raster-source-lease"]);
     expect(
       page.dynamicImports.filter((specifier) =>
         specifier === "./render/studio-konva-filters"
@@ -281,12 +285,14 @@ describe("Studio Konva image node boundary", () => {
     expect(source).toContain("raw: displayImg, filtered: visibleComputedCanvas,");
     expect(source).toContain('layer.on("draw.studioRasterPresentation", acknowledgeAfterDraw);');
     expect(source).toContain("node.image() !== rasterPresentationSource");
-    expect(source).toContain(
+    const loader = moduleShape("./useStudioDecodedRasterImage.ts").source;
+    expect(source).toContain("const loadedImage = useStudioDecodedRasterImage(el.src, !!el.isAnimatedGif);");
+    expect(loader).toContain(
       "setLoadedImage((current) => current?.src === src ? undefined : current);"
     );
-    expect(source).toContain('im.removeAttribute("src");');
-    expect(source.indexOf('im.removeAttribute("src");')).toBeLessThan(
-      source.indexOf("releaseResolvedSource?.();"),
+    expect(loader).toContain('im.removeAttribute("src");');
+    expect(loader.indexOf('im.removeAttribute("src");')).toBeLessThan(
+      loader.indexOf("releaseResolvedSource?.();"),
     );
     expect(source).toContain(
       "node.cache(cachePad > 0 ? { offset: cachePad } : { pixelRatio: filterDensity });"

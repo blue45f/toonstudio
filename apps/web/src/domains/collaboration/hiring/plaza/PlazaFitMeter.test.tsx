@@ -39,6 +39,26 @@ describe("PlazaFitMeter", () => {
     expect(/[가-힣]/.test(container.innerHTML)).toBe(false);
   });
 
+  it("맞는 축 수에 따라 의미 색(good/accent/warn)을 채우고 '점'을 쓰지 않는다", () => {
+    const threeFits: PlazaFit = { role: "fits", genre: "fits", tools: "fits", budget: "partly", invitable: true, reasons: [], rank: 0 };
+    const twoFits: PlazaFit = { role: "fits", genre: "unknown", tools: "fits", budget: "partly", invitable: true, reasons: [], rank: 0 };
+    const oneFit: PlazaFit = { role: "fits", genre: "no", tools: "partly", budget: "no", invitable: true, reasons: [], rank: 0 };
+
+    const a = render(<PlazaFitMeter fit={threeFits} axes={["role", "genre", "tools", "budget"]} />);
+    expect((a.container.querySelector("[data-plaza-meter-level='fits'] rect") as SVGRectElement | null)?.style.fill).toBe("var(--color-good)");
+    expect(a.container.textContent).not.toContain("점");
+    a.unmount();
+
+    const b = render(<PlazaFitMeter fit={twoFits} axes={["role", "tools", "budget"]} />);
+    expect((b.container.querySelector("[data-plaza-meter-level='fits'] rect") as SVGRectElement | null)?.style.fill).toBe("var(--color-accent)");
+    expect(b.container.textContent).not.toContain("점");
+    b.unmount();
+
+    const c = render(<PlazaFitMeter fit={oneFit} axes={["role", "genre", "tools", "budget"]} />);
+    expect((c.container.querySelector("[data-plaza-meter-level='fits'] rect") as SVGRectElement | null)?.style.fill).toBe("var(--color-warn)");
+    expect(c.container.textContent).not.toContain("점");
+  });
+
   it("축이 없으면 아무것도 그리지 않는다", () => {
     const { container } = render(<PlazaFitMeter fit={FIT} axes={[]} />);
     expect(container.innerHTML).toBe("");

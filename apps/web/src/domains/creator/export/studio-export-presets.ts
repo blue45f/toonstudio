@@ -38,6 +38,7 @@ import {
   type StudioVipsRaster,
 } from "./studio-vips-export";
 import { formatNumber } from "@/shared/lib/format";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { validateCustomStripSlices } from "./studio-strip-slice-validation";
 import {
   executePresetSlicesLoop,
@@ -230,7 +231,7 @@ export function validateExport(
   if (!preset.allowedFormats.includes(input.format)) {
     warnings.push({
       code: "format",
-      message: `${preset.label}은(는) ${input.format.toUpperCase()} 형식을 지원하지 않아요. 권장: ${preset.recommendedFormat.toUpperCase()}.`,
+      message: resolveJosa`${preset.label}은(는) ${input.format.toUpperCase()} 형식을 지원하지 않아요. 권장: ${preset.recommendedFormat.toUpperCase()}.`,
     });
   }
   if (preset.maxImageHeight !== undefined && input.height > preset.maxImageHeight) {
@@ -558,7 +559,7 @@ export async function prepareVipsRoutedPresetPages(
       throw new PresetVipsUnavailableError({
         stage: "resample",
         pageIndex: index,
-        message: `페이지 ${index + 1}을 Lanczos3로 축소하지 못해 내보내기를 중단했어요.`,
+        message: resolveJosa`페이지 ${index + 1}을(를) Lanczos3로 축소하지 못해 내보내기를 중단했어요.`,
         cause,
       });
     }

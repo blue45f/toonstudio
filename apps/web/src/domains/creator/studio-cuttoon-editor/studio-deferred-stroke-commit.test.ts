@@ -12,6 +12,7 @@ import { computeMagicResize, presetCanvasSize } from "../workspace/magic-resize"
 import { withPageMeta } from "../studio-page-meta";
 import { duplicateMirroredPage, duplicatePageState } from "../workspace/pages";
 import { serializeStudioProjectFile } from "../project/project-file";
+import { planStudioOfflineSceneTransition } from "../offline/branch-merge/studio-offline-branch-scene-bridge";
 import { discardStudioRetainedStrokeRedo } from "../workspace/retained-stroke-history";
 import { studioWebtoonCanvasMagicResizePresetForId } from "../studio-webtoon-canvas-presets";
 
@@ -377,6 +378,33 @@ describe("오프라인 변경을 유지하는 원자적 페이지 커밋", () =>
     expect(projectPages).toHaveBeenCalledTimes(2);
     expect(editor.state.setError).not.toHaveBeenCalled();
   });
+});
+
+describe("연결이 끊긴 동안 바꾼 페이지 설정", () => {
+  it.each([["메모", { note: "여기서 숨을 고른다" }], ["색보정", { grade: { brightness: 1.2, contrast: 1, saturation: 1, hue: 0, sepia: 0, grayscale: 0, vignette: 0 } }]] as const)(
+    "처음 넣은 %s을(를) 조용히 지우지 않고, 까닭을 알린 채 되돌리기 칸도 만들지 않는다", (_name, patch) => {
+      const editor = createEditor(), document = new StudioCrdtDocument();
+      const stageSceneTransition: NonNullable<StudioCrdtSceneGraphRuntime["offlineBranch"]>["stageSceneTransition"] = (before, after) => {
+        const { mutations, unsupported } = planStudioOfflineSceneTransition(before, after);
+        return { staged: mutations.length > 0 && unsupported.length === 0, operations: mutations.length, unsupported };
+      };
+      const runtime = { reconcilePages: reconcileStudioCrdtSceneGraphPages,
+        offlineBranch: { status: { pendingOperations: 0 }, shouldStageSceneTransition: () => true, stageSceneTransition,
+          canMirrorPendingStrokeTransition: () => false } } as unknown as StudioCrdtSceneGraphRuntime;
+      const publisher = createStudioCrdtTransitionPublisher({ actorId: "author", automaticRasterPublicationEnabled: false,
+        getDocument: () => document, getRuntime: () => runtime, reportError: editor.state.setError, reportNotice: editor.state.setSharedDocumentNotice });
+      editor.state.studioCrdtDocumentRef.current = document;
+      editor.state.studioCrdtSceneRuntimeRef.current = runtime;
+      editor.state.publishStudioCrdtSceneTransition.mockImplementation(publisher.publishSceneTransition);
+      try {
+        document.upsertPage({ ...pagePayload.studioPageToCrdtPage(editor.page) });
+        expect(editor.engine().commitPages([{ ...editor.page, ...patch }])).toBe(false);
+        expect(editor.state.setError).toHaveBeenLastCalledWith(expect.stringContaining("연결"));
+        expect(editor.state.pagesHistoryRef.current).toEqual([[editor.page]]);
+      } finally {
+        document.destroy();
+      }
+    });
 });
 
 describe("6패스 보존 페이지 제거의 원고 사전 거부", () => {
