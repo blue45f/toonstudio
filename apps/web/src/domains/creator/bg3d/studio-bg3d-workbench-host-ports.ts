@@ -40,24 +40,39 @@ type SurfaceMaterialTarget =
   | { readonly kind: "primitive"; readonly entity: BgPrimitive }
   | { readonly kind: "model"; readonly entity: BgCustomModelInstance };
 
-function readSurfaceMaterialTarget(host: StudioBg3dSurfaceMaterialHost): SurfaceMaterialTarget | null {
+function readSurfaceMaterialTargets(
+  host: StudioBg3dSurfaceMaterialHost,
+): readonly SurfaceMaterialTarget[] | null {
   const ids = host.selectedIdsRef?.current ?? host.selectedIds;
   const source = host.physicsRuntimeSourceRef?.current;
-  if (!source || ids?.size !== 1) return null;
+  if (!source || !ids || ids.size === 0) return null;
   const entities = [...source.primitives, ...source.customModels];
   if (entities.some(({ id }) => !id) || new Set(entities.map(({ id }) => id)).size !== entities.length) return null;
-  const primitive = source.primitives.find(({ id }) => ids.has(id));
-  if (primitive) return { kind: "primitive", entity: primitive };
-  const model = source.customModels.find(({ id }) => ids.has(id));
-  return model ? { kind: "model", entity: model } : null;
+  const primitiveById = new Map(source.primitives.map((entity) => [entity.id, entity] as const));
+  const modelById = new Map(source.customModels.map((entity) => [entity.id, entity] as const));
+  const targets: SurfaceMaterialTarget[] = [];
+  for (const id of ids) {
+    const primitive = primitiveById.get(id);
+    if (primitive) {
+      targets.push({ kind: "primitive", entity: primitive });
+      continue;
+    }
+    const model = modelById.get(id);
+    if (model) {
+      targets.push({ kind: "model", entity: model });
+      continue;
+    }
+    return null;
+  }
+  return targets.length > 0 ? targets : null;
 }
 
-function canApplySurfaceMaterial(host: StudioBg3dSurfaceMaterialHost, target: SurfaceMaterialTarget | null): boolean {
-  if (!target || target.entity.linkedSourceId || !isStudioBg3dWorkbenchInsertionAvailable(host) || host.captureInFlightRef?.current
-    || host.cameraLensInteractionLocked?.() || host.isMaterialBackendCurrent?.() === false) return false;
-  const source = host.physicsRuntimeSourceRef?.current;
-  if (!source) return false;
-  const byId = new Map<string, BgPrimitive | BgCustomModelInstance>([...source.primitives, ...source.customModels].map((entity) => [entity.id, entity] as const));
+function canApplySurfaceMaterialTarget(
+  host: StudioBg3dSurfaceMaterialHost,
+  target: SurfaceMaterialTarget,
+  byId: ReadonlyMap<string, BgPrimitive | BgCustomModelInstance>,
+): boolean {
+  if (target.entity.linkedSourceId) return false;
   const seen = new Set<string>();
   let cursor: BgPrimitive | BgCustomModelInstance | undefined = target.entity;
   while (cursor) {
@@ -72,6 +87,18 @@ function canApplySurfaceMaterial(host: StudioBg3dSurfaceMaterialHost, target: Su
     : Boolean(host.updateCustomModelMaterial);
 }
 
+function canApplySurfaceMaterialTargets(
+  host: StudioBg3dSurfaceMaterialHost,
+  targets: readonly SurfaceMaterialTarget[] | null,
+): boolean {
+  if (!targets || targets.length === 0 || !isStudioBg3dWorkbenchInsertionAvailable(host) || host.captureInFlightRef?.current
+    || host.cameraLensInteractionLocked?.() || host.isMaterialBackendCurrent?.() === false) return false;
+  const source = host.physicsRuntimeSourceRef?.current;
+  if (!source) return false;
+  const byId = new Map<string, BgPrimitive | BgCustomModelInstance>([...source.primitives, ...source.customModels].map((entity) => [entity.id, entity] as const));
+  return targets.every((target) => canApplySurfaceMaterialTarget(host, target, byId));
+}
+
 export interface StudioBg3dWorkbenchHostPorts extends StudioBg3dPrimitiveEditPorts, StudioBg3dSceneGlbExportPorts {
   readonly outputStyle?: StudioBg3dOutputStylePorts;
   readonly shotOutputViewport?: StudioBg3dShotOutputViewport;
@@ -80,6 +107,8 @@ export interface StudioBg3dWorkbenchHostPorts extends StudioBg3dPrimitiveEditPor
   readonly roomDimensions?: Bg3dV11RoomDimensions;
   readonly selectedMaterialId?: string | null;
   readonly applyReady?: boolean;
+  readonly stageObjectCount?: number;
+  readonly selectedObjectCount?: number;
   /** 최신 선택을 검사하고 기존 장면 명령을 수락했을 때만 true다. */
   readonly onApplySurfaceMaterial?: (id: string) => boolean;
   readonly onInsertScenePrimitives?: StudioBg3dInsertScenePrimitives;
@@ -145,7 +174,19 @@ export function createStudioBg3dWorkbenchHostPorts(host: StudioBg3dSurfaceMateri
       return { ok: false, code: "unavailable", messageKo: "원본 카메라 도구를 준비하지 못했어요. 다시 시도하세요." };
     }
   };
-  const selected = readSurfaceMaterialTarget(host);
+  const selectedTargets = readSurfaceMaterialTargets(host);
+  const selectedIds = host.selectedIdsRef?.current ?? host.selectedIds;
+  const runtimeSource = host.physicsRuntimeSourceRef?.current;
+  const stageObjectCount = runtimeSource
+    ? runtimeSource.primitives.length + runtimeSource.customModels.length
+    : undefined;
+  const selectedObjectCount = selectedIds?.size ?? 0;
+  const firstMaterialId = selectedTargets?.[0]?.entity.materialOverride?.surfaceMaterialId ?? null;
+  const sharedMaterialId = selectedTargets && selectedTargets.every(
+    (target) => (target.entity.materialOverride?.surfaceMaterialId ?? null) === firstMaterialId,
+  )
+    ? firstMaterialId
+    : null;
   const { deviceQuality, viewportBoxSize } = host;
   return {
     outputStyle: createStudioBg3dOutputStylePorts(host),
@@ -157,19 +198,21 @@ export function createStudioBg3dWorkbenchHostPorts(host: StudioBg3dSurfaceMateri
     atmospherePorts: createStudioBg3dAtmospherePorts(host),
     organization: host.outlinerController?.organization,
     roomDimensions: host.roomBuilderSpec,
-    selectedMaterialId: selected?.entity.materialOverride?.surfaceMaterialId ?? null,
-    applyReady: canApplySurfaceMaterial(host, selected),
+    selectedMaterialId: sharedMaterialId,
+    applyReady: canApplySurfaceMaterialTargets(host, selectedTargets),
+    stageObjectCount,
+    selectedObjectCount,
     onApplySurfaceMaterial: (id) => {
       const entry = findStudioBg3dSurfaceMaterial(id), override = buildStudioBg3dSurfaceMaterialOverride(id);
-      const target = readSurfaceMaterialTarget(host);
-      if (!entry || !override || !target || !canApplySurfaceMaterial(host, target)) return false;
-      if (target.kind === "primitive") {
-        if (!host.updateColor || !host.applySurfacePreset) return false;
-        host.updateColor(target.entity.id, entry.tintHex);
-        host.applySurfacePreset(target.entity.id, entry.id);
-      } else {
-        if (!host.updateCustomModelMaterial) return false;
-        host.updateCustomModelMaterial(target.entity.id, override);
+      const targets = readSurfaceMaterialTargets(host);
+      if (!entry || !override || !targets || !canApplySurfaceMaterialTargets(host, targets)) return false;
+      for (const target of targets) {
+        if (target.kind === "primitive") {
+          host.updateColor!(target.entity.id, entry.tintHex);
+          host.applySurfacePreset!(target.entity.id, entry.id);
+        } else {
+          host.updateCustomModelMaterial!(target.entity.id, override);
+        }
       }
       return true;
     },

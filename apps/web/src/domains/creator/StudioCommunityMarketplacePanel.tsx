@@ -13,7 +13,7 @@ import {
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { CreatorMarketplaceReportAction } from "@/domains/market/public/creator-marketplace-report-action";
-import { deleteCreatorMarketplaceResource, getCreatorMarketplaceResource, listCreatorMarketplaceCloudLibrary, listCreatorMarketplaceOwnedHeads, listCreatorMarketplaceResources, publishCreatorMarketplaceResource, setCreatorMarketplaceCloudLibraryArchived } from "@/platform/creator-marketplace-client";
+import { deleteCreatorMarketplaceResource, getCreatorMarketplaceResource, listCreatorMarketplaceCloudLibrary, listCreatorMarketplaceOwnedHeads, listCreatorMarketplaceResources, setCreatorMarketplaceCloudLibraryArchived } from "@/platform/creator-marketplace-client";
 import { NotFoundError } from "@/platform/use-api-resource";
 import { creatorMarketplaceStudioPackId } from "@/shared/lib/creator-marketplace-package-identity";
 import {
@@ -22,7 +22,6 @@ import {
   type CreatorMarketplaceCloudLibraryView,
 } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 import { type CreatorMarketplaceOwnedRelease, type CreatorMarketplaceResourceKind, type CreatorMarketplaceResourceLicense, type CreatorMarketplaceResourceRecord, type CreatorMarketplaceResourceRelistReceipt } from "@/shared/lib/creator-marketplace-resource-contract";
-import { isCreatorMarketplaceSemver } from "@/shared/lib/creator-marketplace-semver";
 import { cx } from "@/shared/lib/cx";
 import { useT } from "@/shared/lib/i18n";
 import {
@@ -33,14 +32,6 @@ import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioAsset } from "./assets/asset-library";
 import { createStudioMarketplaceImageRecord } from "./assets/marketplace-assets";
 import type { StudioMarketplaceRuntimeCompatibilityContext } from "./assets/marketplace-runtime-compatibility";
-import type { StudioSavedBrush } from "./brush/studio-brush-library";
-import { STUDIO_BRUSH_LIBRARY_CHANGED_EVENT } from "./brush/studio-brush-library-events";
-import {
-  openProductBrushLibraryRepository,
-  readAllBrushesFromRepository,
-} from "./brush/studio-brush-library-sqlite-repository";
-import type { StudioNamedPalette } from "./color/palette-library";
-import { getProductStudioPaletteSqliteRepository } from "./color/palette-sqlite-repository";
 import { loadStudioCloudLibraryEntries } from "./community-marketplace/cloud-library-loader";
 import { StudioCloudLibraryUnavailableCard } from "./community-marketplace/CloudLibraryUnavailableCard";
 import { CommunityRecordApplyAction } from "./community-marketplace/CommunityRecordApplyAction";
@@ -51,7 +42,7 @@ import { useMarketplaceBrowseController } from "./community-marketplace/marketpl
 import { MarketplacePanelBrowseView } from "./community-marketplace/MarketplacePanelBrowseView";
 import { runAssetInsertAction, runCloudConfirmationRetry, runInstallPackAction, useRecordFocusRestoreEffects } from "./community-marketplace/record-install-controller";
 import { ShareResourceFormFields } from "./community-marketplace/ShareResourceFormFields";
-import { useOwnedCandidateHead, useShareFilterPresets } from "./community-marketplace/use-owned-candidate-head";
+import { useCommunityShareController } from "./community-marketplace/use-community-share-controller";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import { frozenD1Text } from "./status-i18n/studio-community-live-status-i18n";
 import {
@@ -60,13 +51,8 @@ import {
   type StudioCreatorPackInstallState,
 } from "./studio-creator-pack-runtime";
 import {
-  createStudioCommunityPublishManifest,
-  listStudioCommunityShareCandidates,
   projectCreatorMarketplaceRecordToAssets,
   projectCreatorMarketplaceRecordToStudioPack,
-  studioCommunityShareCandidateIdentity,
-  studioCommunityShareCandidateLegacyIdentity,
-  type StudioCommunityShareCandidate,
 } from "./workspace/community-marketplace";
 import { synchronizeStudioCommunityMarketplaceInstalledPack } from "./workspace/community-marketplace-cloud-sync";
 import type { StudioCommunityMarketplaceView } from "./workspace/community-marketplace-view";
@@ -419,178 +405,8 @@ export function ShareResourceForm({
 }: {
   readonly onPublished: (record: CreatorMarketplaceResourceRecord, successMessage: string) => void;
 }) {
-  const t = useT();
-  const releaseVersionInputId = useId();
-  const mountedRef = useRef(false);
-  const submissionGenerationRef = useRef(0);
-  const versionTouchedRef = useRef(false);
-  const [refreshToken, setRefreshToken] = useState(0);
-  const { filterPresets, filterLoadError } = useShareFilterPresets(refreshToken);
-  const [brushes, setBrushes] = useState<readonly StudioSavedBrush[]>([]);
-  const [palettes, setPalettes] = useState<readonly StudioNamedPalette[]>([]);
-  const [creativeLoadError, setCreativeLoadError] = useState<string | null>(null);
-
-  const { ready: sessionReady, status: sessionStatus } = useSession();
-  const isAuthenticated = sessionReady && sessionStatus === "authenticated";
-
-  useEffect(() => {
-    let active = true;
-    const paletteRepository = getProductStudioPaletteSqliteRepository();
-    async function loadCreativeLibraries(): Promise<void> {
-      const errors: string[] = [];
-      let storedBrushes: readonly StudioSavedBrush[] = [];
-      let storedPalettes: readonly StudioNamedPalette[] = [];
-      try {
-        const brushProduct = await openProductBrushLibraryRepository();
-        if (brushProduct.authority !== "sqlite") {
-          throw new Error(frozenStatus2Text("studio.frozenStatus2.community.brushAuthorityUnavailable", "브러시 SQLite/OPFS 권위를 사용할 수 없어요."));
-        }
-        storedBrushes = await readAllBrushesFromRepository(brushProduct.repository);
-      } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
-      try {
-        storedPalettes = await paletteRepository.list();
-      } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
-      if (active) { setBrushes(storedBrushes); setPalettes(storedPalettes); setCreativeLoadError(errors.length > 0 ? errors.join(" · ") : null); }
-    }
-    void loadCreativeLibraries();
-    const reload = () => { void loadCreativeLibraries(); };
-    const unsubscribe = paletteRepository.subscribe(reload);
-    if (typeof window !== "undefined") window.addEventListener(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT, reload);
-    return () => { active = false; unsubscribe(); if (typeof window !== "undefined") window.removeEventListener(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT, reload); };
-  }, [refreshToken]);
-
-  const candidates = listStudioCommunityShareCandidates({
-    brushes,
-    filters: filterPresets,
-    palettes,
-  });
-  const candidateKey = (candidate: StudioCommunityShareCandidate) => `${candidate.kind}:${candidate.id}`;
-  const [selectedCandidateKey, setSelectedCandidateKey] = useState(candidates[0] ? candidateKey(candidates[0]) : "");
-  const [description, setDescription] = useState("");
-  const [releaseNotes, setReleaseNotes] = useState("");
-  const [resourceVersion, setResourceVersion] = useState("1.0.0");
-  const [license, setLicense] = useState<CreatorMarketplaceResourceLicense>("toonstudio-standard");
-  const [attributionText, setAttributionText] = useState("");
-  const [containsAi, setContainsAi] = useState(false);
-  const [ownsRights, setOwnsRights] = useState(false);
-  const [notMarketplaceDerivative, setNotMarketplaceDerivative] = useState(false);
-  const [publishing, setPublishing] = useState(false);
-  const [status, setStatus] = useState<{ message: string; error: boolean } | null>(null);
-  const [ownedHeadRetryToken, setOwnedHeadRetryToken] = useState(0);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => { mountedRef.current = false; submissionGenerationRef.current += 1; };
-  }, []);
-
-  const candidate = candidates.find((item) => candidateKey(item) === selectedCandidateKey) ?? candidates[0] ?? null;
-  const candidateV2 = candidate ? studioCommunityShareCandidateIdentity({ id: candidate.id, kind: candidate.kind }) : null;
-  const candidateLegacy = candidate ? studioCommunityShareCandidateLegacyIdentity({ id: candidate.id, kind: candidate.kind }) : null;
-  const { ownedHead, ownedHeadStatus, ownedHeadError, resolvedIdentity } = useOwnedCandidateHead({
-    candidatePackageId: isAuthenticated ? (candidateV2?.packageId ?? null) : null,
-    candidateEntryId: isAuthenticated ? (candidateV2?.entryId ?? null) : null,
-    candidateLegacyPackageId: isAuthenticated ? (candidateLegacy?.packageId ?? null) : null,
-    candidateLegacyEntryId: isAuthenticated ? (candidateLegacy?.entryId ?? null) : null,
-    ownedHeadRetryToken,
-    versionTouchedRef,
-    setResourceVersion,
-    messages: {
-      headConflict: frozenStatus2Text("studio.frozenStatus2.community.headConflict", "이 후보에 v2와 legacy package 이력이 모두 있어 안전한 후속 릴리스를 결정할 수 없어요. 두 패키지 이력을 확인해 주세요."),
-      headLoadFailed: (caught) => errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.headLoadFailed", "현재 패키지 릴리스를 확인하지 못했어요.")),
-    },
-  });
-
-  const attributionRequired = license === "cc-by-4.0" || license === "cc-by-nc-4.0";
-  const normalizedResourceVersion = resourceVersion.trim();
-  const resourceVersionValid = isCreatorMarketplaceSemver(normalizedResourceVersion);
-  const ready = Boolean(candidate)
-    && isAuthenticated
-    && ownedHeadStatus === "ready"
-    && resolvedIdentity !== null
-    && !ownedHead?.hidden
-    && resourceVersionValid
-    && ownsRights
-    && notMarketplaceDerivative
-    && (!attributionRequired || attributionText.trim().length > 0)
-    && !publishing;
-
-  async function handlePublish(event: FormEvent) {
-    event.preventDefault();
-    if (!candidate || !resolvedIdentity || !ready) return;
-    const submissionGeneration = submissionGenerationRef.current + 1;
-    submissionGenerationRef.current = submissionGeneration;
-    const canApplySubmissionResult = () => mountedRef.current && submissionGenerationRef.current === submissionGeneration;
-    setPublishing(true);
-    setStatus(null);
-    try {
-      const manifest = await createStudioCommunityPublishManifest(candidate, {
-        resourceVersion: normalizedResourceVersion,
-        description,
-        releaseNotes,
-        license,
-        attributionText,
-        containsAi,
-        creatorOwnsRights: ownsRights,
-        recognizableMarketplaceDerivative: !notMarketplaceDerivative,
-        resolvedIdentity,
-      });
-      const published = await publishCreatorMarketplaceResource(manifest);
-      if (!canApplySubmissionResult()) return;
-      const successMessage = tText(t, '"{resourceName}"을(를) 마켓에 게시했어요.', "studio.community.share.publishSuccess", { resourceName: published.name });
-      setStatus({ message: successMessage, error: false });
-      onPublished(published, successMessage);
-    } catch (caught) {
-      if (!canApplySubmissionResult()) return;
-      setStatus({ message: errorText(caught, t("studio.community.share.publishError")), error: true });
-    } finally {
-      if (canApplySubmissionResult()) setPublishing(false);
-    }
-  }
-
-  return (
-    <ShareResourceFormFields
-      t={t}
-      isAuthenticated={isAuthenticated}
-      releaseVersionInputId={releaseVersionInputId}
-      refreshToken={refreshToken}
-      filterLoadError={filterLoadError}
-      creativeLoadError={creativeLoadError}
-      candidates={candidates}
-      selectedCandidate={candidate}
-      candidateKey={candidateKey}
-      ownedHeadStatus={ownedHeadStatus}
-      ownedHeadError={ownedHeadError}
-      ownedHead={ownedHead}
-      resourceVersion={resourceVersion}
-      resourceVersionValid={resourceVersionValid}
-      description={description}
-      releaseNotes={releaseNotes}
-      license={license}
-      containsAi={containsAi}
-      attributionRequired={attributionRequired}
-      attributionText={attributionText}
-      ownsRights={ownsRights}
-      notMarketplaceDerivative={notMarketplaceDerivative}
-      ready={ready}
-      publishing={publishing}
-      status={status}
-      aiIncludedLabel={t("studio.community.share.aiIncludedLabel")}
-      ownershipStatement={t("studio.community.share.ownershipStatement")}
-      derivativeStatement={t("studio.community.share.derivativeStatement")}
-      onSubmit={handlePublish}
-      onSelectCandidate={(key) => { versionTouchedRef.current = false; setSelectedCandidateKey(key); setResourceVersion("1.0.0"); }}
-      onRefreshCandidates={() => setRefreshToken((value) => value + 1)}
-      onRetryOwnedHead={() => setOwnedHeadRetryToken((value) => value + 1)}
-      onResourceVersionChange={(value) => { versionTouchedRef.current = true; setResourceVersion(value); }}
-      onDescriptionChange={setDescription}
-      onReleaseNotesChange={setReleaseNotes}
-      onLicenseChange={setLicense}
-      onContainsAiChange={setContainsAi}
-      onAttributionTextChange={setAttributionText}
-      onOwnsRightsChange={setOwnsRights}
-      onNotDerivativeChange={setNotMarketplaceDerivative}
-    />
-  );
+  const share = useCommunityShareController(onPublished);
+  return <ShareResourceFormFields {...share} />;
 }
 
 export function StudioCommunityMarketplacePanel({
@@ -607,6 +423,7 @@ export function StudioCommunityMarketplacePanel({
   const [open, setOpen] = useState(initialOpen);
   const [view, setView] = useState<StudioCommunityMarketplaceView>(initialView);
   const [kind, setKind] = useState<CreatorMarketplaceResourceKind | "all">("all");
+  const [license, setLicense] = useState<CreatorMarketplaceResourceLicense | "all">("all");
   const [queryDraft, setQueryDraft] = useState("");
   const [query, setQuery] = useState("");
   const [libraryView, setLibraryView] = useState<CreatorMarketplaceCloudLibraryView>("active");
@@ -631,7 +448,7 @@ export function StudioCommunityMarketplacePanel({
     libraryFocusRestoreRef, confirmedPublishedRecordRef, loadMore,
     transitionMarketplaceView, setLibraryViewButtonRef, setLibraryMembershipButtonRef,
   } = useMarketplaceBrowseController({
-    open, view, libraryView, kind, query, reloadToken, compatibilityReloadToken, status, setView, setStatus,
+    open, view, libraryView, kind, license, query, reloadToken, compatibilityReloadToken, status, setView, setStatus,
     fetchers: {
       fetchOwnedHeads: listCreatorMarketplaceOwnedHeads,
       fetchCloudLibrary: (input, signal) => loadStudioCloudLibraryEntries(input, signal, listCreatorMarketplaceCloudLibrary, {
@@ -771,12 +588,12 @@ export function StudioCommunityMarketplacePanel({
               </div>
             ) : (
               <MarketplacePanelBrowseView
-                t={t} tabBaseId={tabBaseId} searchId={searchId} view={view} libraryView={libraryView} queryDraft={queryDraft} kind={kind}
+                t={t} tabBaseId={tabBaseId} searchId={searchId} view={view} libraryView={libraryView} queryDraft={queryDraft} kind={kind} license={license}
                 loading={loading} loadingMore={loadingMore} hasMore={hasMore} error={error} libraryEntries={libraryEntries} records={records}
                 compatibilityContext={compatibilityContext} compatibilityIssue={compatibilityIssue}
                 setLibraryViewButtonRef={setLibraryViewButtonRef} onSelectLibraryView={setLibraryView}
                 onQueryDraftChange={setQueryDraft} onClearSearch={() => { setQueryDraft(""); setQuery(""); }} onApplySearch={applySearch}
-                onSelectKind={setKind} onReload={() => setReloadToken((value) => value + 1)}
+                onSelectKind={setKind} onSelectLicense={setLicense} onReload={() => setReloadToken((value) => value + 1)}
                 onRetryCompatibility={() => setCompatibilityReloadToken((value) => value + 1)} onLoadMore={() => { void loadMore(); }}
                 renderLibraryEntry={(entry) => entry.record ? (
                   <CommunityRecordCard key={entry.item.id} record={entry.record} cloudLibraryItem={entry.item} commerceConfig={commerceConfig} compatibilityContext={compatibilityContext} onUseAsset={onUseAsset} refreshToken={refreshToken} onStatus={reportRecordStatus} onInstallStateChanged={refreshInstallStates} onCloudChanged={() => setReloadToken((value) => value + 1)} cloudMembershipPending={libraryMutationId === entry.item.id} cloudMembershipButtonRef={(button) => setLibraryMembershipButtonRef(entry.item.id, button)} onCloudMembershipChange={(item, trigger) => { void changeCloudLibraryMembership(item, trigger); }} />

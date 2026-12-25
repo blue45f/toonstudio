@@ -59,6 +59,30 @@ vi.mock("@/domains/auth/public/session/auth-modal-intent", () => ({
   requestAuthModalOpen: mocks.requestAuthModalOpen,
 }));
 
+vi.mock("@/platform/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/platform/api")>();
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      get: vi.fn(async (path: string) => {
+        if (path === "/commerce/config") {
+          return { operationMode: "free", defaultMarketPriceKrw: 0 };
+        }
+        if (/^\/commerce\/market\/[^/]+\/quote$/u.test(path)) {
+          return {
+            operationMode: "free",
+            checkoutRequired: false,
+            alreadyEntitled: false,
+            amount: 0,
+          };
+        }
+        return actual.api.get(path);
+      }),
+    },
+  };
+});
+
 vi.mock("@/shared/lib/creator-marketplace-authoring-workshop", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/creator-marketplace-authoring-workshop")>();
   return {

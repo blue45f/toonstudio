@@ -467,7 +467,10 @@ pub(super) fn handle_get_attachment_content(
         &format!("attachment; filename=\"attachment\"; filename*=UTF-8''{encoded_name}"),
     );
     res.set_header("X-Content-Type-Options", "nosniff");
-    res.set_header("Content-Security-Policy", "default-src 'none'; sandbox");
+    res.set_header(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'; sandbox",
+    );
     res.set_header("Cross-Origin-Resource-Policy", "same-origin");
     res.set_header("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
     res.set_header("Vary", "Origin, Cookie, X-User-Id");

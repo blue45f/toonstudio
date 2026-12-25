@@ -8,17 +8,21 @@ import {
   FileSpreadsheet,
   LayoutGrid,
   Library,
+  MailPlus,
   RefreshCw,
   Search,
   ShieldCheck,
   ShoppingCart,
   Store,
+  User,
   UserCheck,
   UserPlus,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
 
 import { MarketCoverGrid, MarketCoverTile } from "../components/MarketCoverTile";
 import { MarketNavHeader } from "../components/MarketNavHeader";
@@ -80,7 +84,7 @@ function focusOnOpen(input: HTMLInputElement | null) {
   if (input && !input.value) input.focus();
 }
 
-type StorefrontSortMode = CreatorMarketplaceResourceSort | "updated" | "name";
+type StorefrontSortMode = "newest" | "name" | "relevance";
 
 interface MarketCreatorStorefrontPageProps {
   readonly onQuickPreview?: (record: CreatorMarketplaceResourceRecord) => void;
@@ -93,10 +97,17 @@ export function MarketCreatorStorefrontPage({
   const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
   const locale: "ko" | "en" = isKo ? "ko" : "en";
   const storefrontHero = resolveAtelierUltraHeroLocale("market-creator-booth", locale);
+  const session = useSession();
+  const viewerUserId = session.ready && session.status === "authenticated"
+    ? (session.data.user.id?.trim().toLowerCase() || null)
+    : null;
   const { publisherId: rawPublisherId } = useParams<{ publisherId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const parsedPublisher = useMemo(() => {
     if (!rawPublisherId) return null;
+    const lowered = rawPublisherId.trim().toLowerCase();
+    if (lowered === "official") return OFFICIAL_PUBLISHER_ID;
+    if (lowered === "cc0") return VERIFIED_CC0_PUBLISHER_ID;
     const res = CreatorMarketplaceResourcePublisherQuerySchema.safeParse(rawPublisherId);
     return res.success ? res.data.toLowerCase() : null;
   }, [rawPublisherId]);
@@ -117,13 +128,11 @@ export function MarketCreatorStorefrontPage({
   const noAiOnly = searchParams.get("containsAi") === "false";
   const commercialOnly = searchParams.get("commercial") === "true";
   const activeSort: StorefrontSortMode =
-    searchParams.get("sort") === "updated"
-      ? "updated"
-      : searchParams.get("sort") === "name"
-        ? "name"
-        : activeSearch && searchParams.get("sort") === "relevance"
-          ? "relevance"
-          : "newest";
+    searchParams.get("sort") === "name"
+      ? "name"
+      : activeSearch && searchParams.get("sort") === "relevance"
+        ? "relevance"
+        : "newest";
   const serverSort: CreatorMarketplaceResourceSort =
     activeSort === "relevance" && activeSearch
       ? "relevance"
@@ -139,8 +148,13 @@ export function MarketCreatorStorefrontPage({
   const copyTimerRef = useRef<number | undefined>(undefined);
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
-  const { followedCreators, isFollowingCreator, toggleFollowCreator } =
-    useMarketFollowedCreators();
+  const {
+    followedCreators,
+    followError,
+    isFollowPending,
+    isFollowingCreator,
+    toggleFollowCreator,
+  } = useMarketFollowedCreators();
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
 
@@ -158,12 +172,8 @@ export function MarketCreatorStorefrontPage({
       : null,
   );
 
-  const displayedItems = useMemo(() => {
-    if (activeSort === "updated") {
-      return [...page.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    }
-    return page.items;
-  }, [activeSort, page.items]);
+  // 서버 페이지네이션 순서를 그대로 유지해 "더 보기" 클릭 시 기존 목록이 재배치되지 않게 한다.
+  const displayedItems = page.items;
 
   const resolvedPublisher = useMemo(() => {
     const fromItem = page.items[0]?.publisher;
@@ -299,8 +309,7 @@ export function MarketCreatorStorefrontPage({
     commercialOnly ? t("상업 가능", "Commercial") : null,
   ].filter(Boolean).join(" · ");
   const sortOptions: readonly { readonly id: StorefrontSortMode; readonly label: string }[] = [
-    { id: "newest", label: t("최신 등록순", "Newest") },
-    { id: "updated", label: t("최근 업데이트순", "Recently updated") },
+    { id: "newest", label: t("최신 릴리스순", "Newest releases") },
     { id: "name", label: t("이름순", "Name") },
     ...(activeSearch ? [{ id: "relevance" as const, label: t("검색 관련도순", "Relevance") }] : []),
   ];
@@ -381,23 +390,59 @@ export function MarketCreatorStorefrontPage({
             <span className="sr-only">{t("공식 스타터 배급자", "Official Starter Publisher")}</span>
           </span>
         ) : null}
-        <button
-          type="button"
-          aria-pressed={following}
-          aria-label={following ? t("팔로잉 중", "Following") : t("배급자 팔로우", "Follow creator")}
-          onClick={() =>
-            toggleFollowCreator({
-              id: parsedPublisher,
-              name: resolvedPublisher.name,
-              avatar: resolvedPublisher.avatar,
-            })
-          }
-          className={buttonClass({ variant: following ? "outline" : "solid", size: "sm", className: "min-h-11 gap-1.5" })}
-        >
-          {following ? <UserCheck className="size-4" aria-hidden="true" /> : <UserPlus className="size-4" aria-hidden="true" />}
-          {following ? t("팔로잉", "Following") : t("팔로우", "Follow")}
-        </button>
+        <div className="market-store__head-actions">
+          {!isOfficial ? (
+            <Link
+              href={`/u/${encodeURIComponent(parsedPublisher)}`}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+            >
+              <User className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t("작가 프로필", "Creator profile")}</span>
+            </Link>
+          ) : null}
+          {!isOfficial && viewerUserId !== parsedPublisher ? (
+            <Link
+              href={`/messages/new?${new URLSearchParams({
+                to: parsedPublisher,
+                name: resolvedPublisher.name,
+                category: "general",
+                contextType: "general",
+                contextLabel: resolvedPublisher.name,
+              }).toString()}`}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+            >
+              <MailPlus className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t("문의하기", "Message")}</span>
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            disabled={isFollowPending(parsedPublisher)}
+            aria-pressed={following}
+            aria-label={following ? t("팔로잉 중", "Following") : t("배급자 팔로우", "Follow creator")}
+            onClick={() =>
+              toggleFollowCreator({
+                id: parsedPublisher,
+                name: resolvedPublisher.name,
+                avatar: resolvedPublisher.avatar,
+              })
+            }
+            className={buttonClass({ variant: following ? "outline" : "solid", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+          >
+            {following ? <UserCheck className="size-4" aria-hidden="true" /> : <UserPlus className="size-4" aria-hidden="true" />}
+            {following ? t("팔로잉", "Following") : t("팔로우", "Follow")}
+          </button>
+        </div>
       </header>
+      {followError ? (
+        <p
+          role="alert"
+          data-testid="market-storefront-follow-error"
+          className="m-0 rounded-xl border border-bad/40 bg-bad/10 px-3.5 py-2.5 text-xs leading-5 text-bad [word-break:keep-all]"
+        >
+          {followError}
+        </p>
+      ) : null}
 
       <AtelierPageVisualHero
         {...storefrontHero}

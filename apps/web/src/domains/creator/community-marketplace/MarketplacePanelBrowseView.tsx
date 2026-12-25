@@ -5,6 +5,7 @@ import type { CreatorMarketplaceCloudLibraryView } from "@/shared/lib/creator-ma
 import {
   CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS,
   type CreatorMarketplaceResourceKind,
+  type CreatorMarketplaceResourceLicense,
   type CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 import { cx } from "@/shared/lib/cx";
@@ -25,6 +26,14 @@ import {
   type StudioCommunityT,
 } from "./marketplace-constants";
 
+const BROWSE_LICENSE_FILTER_OPTIONS = [
+  { id: "all", label: "전체" },
+  { id: "toonstudio-standard", label: "ToonStudio 스탠다드" },
+  { id: "cc0-1.0", label: "CC0 1.0" },
+  { id: "cc-by-4.0", label: "CC BY 4.0" },
+  { id: "cc-by-nc-4.0", label: "CC BY-NC 4.0" },
+] as const satisfies readonly { readonly id: CreatorMarketplaceResourceLicense | "all"; readonly label: string }[];
+
 export interface MarketplacePanelBrowseViewProps {
   readonly t: StudioCommunityT;
   readonly tabBaseId: string;
@@ -33,6 +42,7 @@ export interface MarketplacePanelBrowseViewProps {
   readonly libraryView: CreatorMarketplaceCloudLibraryView;
   readonly queryDraft: string;
   readonly kind: CreatorMarketplaceResourceKind | "all";
+  readonly license?: CreatorMarketplaceResourceLicense | "all";
   readonly loading: boolean;
   readonly loadingMore: boolean;
   readonly hasMore: boolean;
@@ -50,6 +60,7 @@ export interface MarketplacePanelBrowseViewProps {
   readonly onClearSearch: () => void;
   readonly onApplySearch: (event: FormEvent) => void;
   readonly onSelectKind: (kind: CreatorMarketplaceResourceKind | "all") => void;
+  readonly onSelectLicense?: (license: CreatorMarketplaceResourceLicense | "all") => void;
   readonly onReload: () => void;
   readonly onRetryCompatibility: () => void;
   readonly onLoadMore: () => void;
@@ -65,6 +76,7 @@ export function MarketplacePanelBrowseView({
   libraryView,
   queryDraft,
   kind,
+  license = "all",
   loading,
   loadingMore,
   hasMore,
@@ -79,6 +91,7 @@ export function MarketplacePanelBrowseView({
   onClearSearch,
   onApplySearch,
   onSelectKind,
+  onSelectLicense,
   onReload,
   onRetryCompatibility,
   onLoadMore,
@@ -166,7 +179,7 @@ export function MarketplacePanelBrowseView({
                 onClick={() => onSelectKind(id)}
                 aria-pressed={kind === id}
                 className={cx(
-                  "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold",
+                  "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all]",
                   FOCUS,
                   kind === id
                     ? "border-accent bg-accent-soft text-accent"
@@ -178,6 +191,31 @@ export function MarketplacePanelBrowseView({
               </button>
             ))}
           </div>
+          {onSelectLicense ? (
+            <div
+              role="group"
+              aria-label="라이선스 필터"
+              className="mt-1.5 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:thin]"
+            >
+              {BROWSE_LICENSE_FILTER_OPTIONS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onSelectLicense(id)}
+                  aria-pressed={license === id}
+                  className={cx(
+                    "inline-flex min-h-11 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all]",
+                    FOCUS,
+                    license === id
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-card text-fg-2 hover:bg-raised",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </>
       )}
       <div className="mt-2 flex items-center justify-between gap-2 text-xs text-fg-3">

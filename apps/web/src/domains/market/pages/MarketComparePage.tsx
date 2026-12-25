@@ -1,19 +1,18 @@
 import { QueryInput } from "@/shared/components/QueryInput";
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Download, Eye, FlaskConical, Heart, Link2, Palette, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Download, FlaskConical, Heart, Link2, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import { MarketCompareCardActions, MarketCompareRevalidationBanners } from "../components/MarketCompareCardActions";
 import { MarketCompareReadinessVisualHud } from "../components/MarketCompareReadinessVisualHud";
 import { MarketCompareEmptyState, MarketCompareSpecMatrix } from "../components/MarketCompareSpecMatrix";
 import { MarketGuestStorageImportBanner } from "../components/MarketGuestStorageImportBanner";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
 import { MarketResourceCover } from "../components/MarketResourceCover";
-import { useMarketCardPrice } from "../components/use-market-card-price";
 import { MARKET_COMPARE_MAX_ITEMS, useMarketCompare } from "../hooks/use-market-compare";
-import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketProductionProfile } from "../hooks/use-market-production-profile";
-import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
+import { useMarketVerifiedCompareItems } from "../hooks/use-market-verified-compare-items";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import {
   createMarketComparisonRows,
@@ -21,13 +20,11 @@ import {
   type MarketComparisonRow,
 } from "../models/market-comparison";
 import { copyWithNotice } from "../models/market-copy-notice";
-import { findMergedMarketResourceById } from "../models/market-custom-registry";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import {
   evaluateMarketProductionFit,
   marketProductionFitReasonLine,
 } from "../models/market-production-fit";
-import { marketDetailLink } from "../models/market-result-navigation";
 import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote";
 import {
   buildComparisonMarkdown,
@@ -47,7 +44,6 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 function parseCompareIdsParam(raw: string | null): string[] {
@@ -62,43 +58,6 @@ function parseCompareIdsParam(raw: string | null): string[] {
     if (ids.length >= MARKET_COMPARE_MAX_ITEMS) break;
   }
   return ids;
-}
-
-function MarketCompareStudioLink({ record, returnTo }: { readonly record: CreatorMarketplaceResourceRecord; readonly returnTo: string }) {
-  const t = useBilingual("MarketComparePage");
-  const price = useMarketCardPrice(record);
-  const { isAcquired } = useMarketLibrary();
-  const handoff = useMarketStudioHandoff(record, "no-verified-receipt", { returnTo });
-  const requiresPurchase =
-    (price.kind === "paid" || price.kind === "paid-unknown") && !isAcquired(record.id);
-  if (requiresPurchase) {
-    return (
-      <Link
-        {...marketDetailLink(record.id, returnTo)}
-        className={buttonClass({
-          variant: "solid",
-          size: "sm",
-          className: "min-h-11 min-w-11 flex-1 gap-1 rounded-[8px] [word-break:keep-all]",
-        })}
-      >
-        {t("구매·조건", "Buy / terms")}
-        <ArrowUpRight className="size-3" aria-hidden="true" />
-      </Link>
-    );
-  }
-  return (
-    <Link
-      href={handoff.href}
-      className={buttonClass({
-        variant: "solid",
-        size: "sm",
-        className: "min-h-11 min-w-11 flex-1 gap-1 rounded-[8px] [word-break:keep-all]",
-      })}
-    >
-      <Palette className="size-3" aria-hidden="true" />
-      {t("스튜디오", "Studio")}
-    </Link>
-  );
 }
 
 export function MarketComparePage() {
@@ -126,29 +85,13 @@ export function MarketComparePage() {
 
   const compare = useMarketCompare();
   const { compareItems: storedCompareItems, removeCompare, clearCompare } = compare;
-  const toggleCompare =
-    "toggleCompare" in compare && typeof compare.toggleCompare === "function"
-      ? compare.toggleCompare
-      : null;
-  const compareOwnerKey =
-    "ownerKey" in compare && typeof compare.ownerKey === "string"
-      ? compare.ownerKey
-      : "guest";
-  const guestCompareCount =
-    "guestCompareCount" in compare && typeof compare.guestCompareCount === "number"
-      ? compare.guestCompareCount
-      : 0;
-  const importGuestCompare =
-    "importGuestCompare" in compare && typeof compare.importGuestCompare === "function"
-      ? compare.importGuestCompare
-      : null;
-  const discardGuestCompare =
-    "discardGuestCompare" in compare && typeof compare.discardGuestCompare === "function"
-      ? compare.discardGuestCompare
-      : null;
+  const toggleCompare = "toggleCompare" in compare && typeof compare.toggleCompare === "function" ? compare.toggleCompare : null;
+  const compareOwnerKey = "ownerKey" in compare && typeof compare.ownerKey === "string" ? compare.ownerKey : "guest";
+  const guestCompareCount = "guestCompareCount" in compare && typeof compare.guestCompareCount === "number" ? compare.guestCompareCount : 0;
+  const importGuestCompare = "importGuestCompare" in compare && typeof compare.importGuestCompare === "function" ? compare.importGuestCompare : null;
+  const discardGuestCompare = "discardGuestCompare" in compare && typeof compare.discardGuestCompare === "function" ? compare.discardGuestCompare : null;
   const { wishlistIds, wishlistItems } = useMarketWishlist();
   const { profile: productionProfile } = useMarketProductionProfile();
-  const [sharedResolvedItems, setSharedResolvedItems] = useState<readonly CreatorMarketplaceResourceRecord[]>([]);
   const [serverWishlistMap, setServerWishlistMap] = useState<Readonly<Record<string, CreatorMarketplaceResourceRecord>>>({});
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -156,37 +99,24 @@ export function MarketComparePage() {
     useState<CreatorMarketplaceResourceRecord | null>(null);
   const tableViewportRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (sharedIds.length === 0) {
-      setSharedResolvedItems([]);
-      return;
-    }
-    const controller = new AbortController();
-    const localMap = new Map<string, CreatorMarketplaceResourceRecord>();
-    const missing: string[] = [];
-    for (const id of sharedIds) {
-      const fromStore = storedCompareItems.find((item) => item.id === id) ?? findMergedMarketResourceById(id);
-      if (fromStore) localMap.set(id, fromStore);
-      else missing.push(id);
-    }
-    setSharedResolvedItems(sharedIds.map((id) => localMap.get(id)).filter((item): item is CreatorMarketplaceResourceRecord => Boolean(item)));
-    if (missing.length === 0) return () => controller.abort();
-    void Promise.allSettled(
-      missing.map(async (id) => ({ id, record: await getCreatorMarketplaceResource(id, controller.signal) })),
-    ).then((results) => {
-      if (controller.signal.aborted) return;
-      for (const result of results) {
-        if (result.status === "fulfilled" && result.value.record) {
-          localMap.set(result.value.id, result.value.record);
-        }
-      }
-      setSharedResolvedItems(sharedIds.map((id) => localMap.get(id)).filter((item): item is CreatorMarketplaceResourceRecord => Boolean(item)));
-    });
-    return () => controller.abort();
-  }, [sharedIds, storedCompareItems]);
-
-  const compareItems = sharedIds.length > 0 ? sharedResolvedItems : storedCompareItems;
+  const {
+    items: compareItems,
+    delistedIds,
+    staleIds,
+    hasStaleError,
+    revalidating,
+    retryRevalidation,
+  } = useMarketVerifiedCompareItems({
+    sharedIds,
+    storedCompareItems,
+  });
   const compareCount = compareItems.length;
+
+  useEffect(() => {
+    if (quickPreviewRecord && !compareItems.some((item) => item.id === quickPreviewRecord.id)) {
+      setQuickPreviewRecord(null);
+    }
+  }, [compareItems, quickPreviewRecord]);
 
   useEffect(() => {
     if (!toggleCompare || compareCount >= MARKET_COMPARE_MAX_ITEMS) return;
@@ -282,6 +212,23 @@ export function MarketComparePage() {
       }, { replace: true });
     }
     removeCompare(id);
+  }
+
+  function handleCleanupDelisted() {
+    if (delistedIds.length === 0) return;
+    const delistedSet = new Set(delistedIds);
+    if (sharedIds.length > 0) {
+      const remaining = sharedIds.filter((candidate) => !delistedSet.has(candidate));
+      setSearchParams((previous) => {
+        const next = new URLSearchParams(previous);
+        if (remaining.length > 0) next.set("ids", remaining.join(","));
+        else next.delete("ids");
+        return next;
+      }, { replace: true });
+    }
+    for (const id of delistedIds) {
+      removeCompare(id);
+    }
   }
 
   function handleClearAll() {
@@ -386,68 +333,36 @@ export function MarketComparePage() {
         />
             <AtelierPageVisualHero
               imageSrc="/brand/atelier-page-heroes/hero-market-compare.webp"
-              imageAlt={t(
-                "브러시와 배경 소재의 사양표를 나란히 놓고 대조하는 비교 작업대 일러스트",
-                "Illustration of a side-by-side comparison desk inspecting brush and background asset specs",
-              )}
+              imageAlt={t("브러시와 배경 소재의 사양표를 나란히 놓고 대조하는 비교 작업대 일러스트", "Illustration of a side-by-side comparison desk inspecting brush and background asset specs")}
               eyebrow={t("사양 · 사용권 대조", "Spec comparison")}
               title={t("소재 사양 나란히 비교", "Compare asset specs side by side")}
-              subtitle={t(
-                "사용권·호환 엔진·작업 적합도를 한 표에서 비교해요.",
-                "Compare licenses, compatible engines, and production fit in one table.",
-              )}
-              chips={
-                compareCount > 0
-                  ? [
-                      { label: t("비교 수", "Compared"), value: `${compareCount}/${MARKET_COMPARE_MAX_ITEMS}` },
-                      {
-                        label: t("상업 가능", "Commercial"),
-                        value: `${summary.commercialReadyCount}/${summary.itemCount}`,
-                      },
-                      {
-                        label: "No-AI",
-                        value: `${summary.noAiCount}/${summary.itemCount}`,
-                      },
-                    ]
-                  : [
-                      {
-                        label: t("최대 비교", "Max items"),
-                        value: `${MARKET_COMPARE_MAX_ITEMS}${t("개", "")}`,
-                      },
-                      { label: t("기준", "Source"), value: t("공개 명세서", "Public specs") },
-                      { label: t("적합성", "Fit check"), value: t("프로필 연동", "Profile linked") },
-                    ]
-              }
+              subtitle={t("사용권·호환 엔진·작업 적합도를 한 표에서 비교해요.", "Compare licenses, compatible engines, and production fit in one table.")}
+              chips={compareCount > 0 ? [
+                { label: t("비교 수", "Compared"), value: `${compareCount}/${MARKET_COMPARE_MAX_ITEMS}` },
+                { label: t("상업 가능", "Commercial"), value: `${summary.commercialReadyCount}/${summary.itemCount}` },
+                { label: "No-AI", value: `${summary.noAiCount}/${summary.itemCount}` },
+              ] : [
+                { label: t("최대 비교", "Max items"), value: `${MARKET_COMPARE_MAX_ITEMS}${t("개", "")}` },
+                { label: t("기준", "Source"), value: t("공개 명세서", "Public specs") },
+                { label: t("적합성", "Fit check"), value: t("프로필 연동", "Profile linked") },
+              ]}
               disclosureLabel={t("비교 기준·표 조작 안내", "Comparison guide & table tips")}
               disclosureCount={3}
             >
-              <p className="m-0">
-                {t(
-                  "공개 명세서 검증 사양과 작업 프로필 적합성만 나란히 대조해요.",
-                  "Side-by-side verified spec sheets and production profile fit.",
-                )}
-              </p>
-              <p className="m-0">
-                {t(
-                  "표가 넓으면 이동 버튼으로 다른 열을 확인하세요.",
-                  "If the table is wide, use the move buttons to see other columns.",
-                )}
-              </p>
-              <p className="m-0">
-                {t(
-                  "공개 명세서 기준이며, 실제 프로젝트 영향은 Studio 적용 단계에서 최종 확인돼요.",
-                  "Based on public specifications; final project impact is verified upon Studio apply.",
-                )}
-              </p>
+              <p className="m-0">{t("공개 명세서 검증 사양과 작업 프로필 적합성만 나란히 대조해요.", "Side-by-side verified spec sheets and production profile fit.")}</p>
+              <p className="m-0">{t("표가 넓으면 이동 버튼으로 다른 열을 확인하세요.", "If the table is wide, use the move buttons to see other columns.")}</p>
+              <p className="m-0">{t("공개 명세서 기준이며, 실제 프로젝트 영향은 Studio 적용 단계에서 최종 확인돼요.", "Based on public specifications; final project impact is verified upon Studio apply.")}</p>
             </AtelierPageVisualHero>
         {compareOwnerKey !== "guest" && guestCompareCount > 0 && importGuestCompare && discardGuestCompare ? (
-          <MarketGuestStorageImportBanner
-            kind="compare"
-            guestCount={guestCompareCount}
-            onImport={importGuestCompare}
-            onDiscard={discardGuestCompare}
-          />
+          <MarketGuestStorageImportBanner kind="compare" guestCount={guestCompareCount} onImport={importGuestCompare} onDiscard={discardGuestCompare} />
         ) : null}
+        <MarketCompareRevalidationBanners
+          delistedCount={delistedIds.length}
+          hasStaleError={hasStaleError}
+          revalidating={revalidating}
+          onCleanupDelisted={handleCleanupDelisted}
+          onRetry={retryRevalidation}
+        />
         {compareCount === 0 ? (
           <MarketCompareEmptyState />
         ) : (
@@ -537,33 +452,12 @@ export function MarketComparePage() {
                         </div>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setQuickPreviewRecord(record)}
-                          aria-label={t(`${record.name} 미리보기`, `Preview ${record.name}`)}
-                          className={buttonClass({
-                            variant: "outline",
-                            size: "sm",
-                            className: "min-h-11 min-w-11 flex-1 gap-1 rounded-[8px] [word-break:keep-all]",
-                          })}
-                        >
-                          <Eye className="size-3.5" aria-hidden="true" />
-                          {t("미리보기", "Preview")}
-                        </button>
-                        <Link
-                          {...marketDetailLink(record.id, compareReturnTo)}
-                          className={buttonClass({
-                            variant: "outline",
-                            size: "sm",
-                            className: "min-h-11 min-w-11 flex-1 gap-1 rounded-[8px]",
-                          })}
-                        >
-                          {t("상세", "Details")}
-                          <ArrowUpRight className="size-3" aria-hidden="true" />
-                        </Link>
-                        <MarketCompareStudioLink record={record} returnTo={compareReturnTo} />
-                      </div>
+                      <MarketCompareCardActions
+                        record={record}
+                        returnTo={compareReturnTo}
+                        actionsLocked={staleIds.has(record.id)}
+                        onQuickPreview={setQuickPreviewRecord}
+                      />
                     </div>
                   </li>
                 );

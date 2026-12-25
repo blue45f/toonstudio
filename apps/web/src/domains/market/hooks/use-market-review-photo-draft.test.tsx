@@ -187,4 +187,33 @@ describe("계정별 리뷰 사진 초안", () => {
     expect(view.result.current.ready).toBe(true);
     expect(mocks.upload).toHaveBeenCalledTimes(1);
   });
+
+  it("WebP 파일은 브라우저에서 PNG로 변환한 뒤 업로드한다", async () => {
+    const close = vi.fn();
+    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 640, height: 480, close }));
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+      if (tag === "canvas") {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({ drawImage: vi.fn() }),
+          toBlob: (cb: (blob: Blob | null) => void) => cb(new Blob(["png-data"], { type: "image/png" })),
+        } as unknown as HTMLCanvasElement;
+      }
+      return origCreateElement(tag);
+    }) as typeof document.createElement);
+
+    const view = renderHook(() => useMarketReviewPhotoDraft(photoResourceId, "buyer"));
+    await act(async () => {
+      await view.result.current.addFiles([new File(["webp-bytes"], "photo.webp", { type: "image/webp" })]);
+    });
+
+    expect(view.result.current.ready).toBe(true);
+    expect(mocks.upload).toHaveBeenCalledTimes(1);
+    const uploadedFile = mocks.upload.mock.calls[0]?.[2] as File;
+    expect(uploadedFile.type).toBe("image/png");
+    expect(uploadedFile.name).toBe("photo.png");
+    expect(close).toHaveBeenCalledTimes(1);
+  });
 });

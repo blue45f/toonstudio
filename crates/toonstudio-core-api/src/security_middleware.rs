@@ -169,10 +169,16 @@ pub fn resolve_request_id(req: &HttpRequest) -> String {
     format!("req_{}", random_uuid_v4())
 }
 pub fn apply_security_headers(res: &mut HttpResponse, config: &ServerConfig, request_id: &str) {
-    res.set_header(
-        "Content-Security-Policy",
-        "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
-    );
+    if !res
+        .headers
+        .iter()
+        .any(|(k, _)| k.eq_ignore_ascii_case("content-security-policy"))
+    {
+        res.set_header(
+            "Content-Security-Policy",
+            "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
+        );
+    }
     res.set_header("Cross-Origin-Opener-Policy", "same-origin");
     res.set_header(
         "Permissions-Policy",

@@ -13,6 +13,20 @@ import { useMarketResources } from "../hooks/use-market-resources";
 
 import { MarketResourceDetailPage } from "./MarketResourceDetailPage";
 
+const commerceState = vi.hoisted(() => ({
+  loading: false,
+  isPaidMode: false,
+}));
+
+vi.mock("../hooks/use-commerce-config", () => ({
+  useCommerceConfig: () => ({
+    config: commerceState.loading ? null : { operationMode: commerceState.isPaidMode ? "paid" : "free" },
+    isPaidMode: commerceState.isPaidMode,
+    loading: commerceState.loading,
+    failed: false,
+  }),
+}));
+
 vi.mock("../hooks/use-market-resource-detail", () => ({
   useMarketResourceDetail: vi.fn(),
 }));
@@ -88,6 +102,8 @@ const emptyResources = {
 
 afterEach(() => {
   cleanup();
+  commerceState.loading = false;
+  commerceState.isPaidMode = false;
   articleMockState.nextPublishedRecord = null;
   localStorage.removeItem(marketCartStorageKey("guest"));
   useI18n.getState().setLang("ko");
@@ -423,5 +439,40 @@ describe("MarketResourceDetailPage", () => {
     expect(screen.getByRole("link", { name: /탐색 결과로 돌아가기/u }).getAttribute("href"))
       .toBe("/market/browse?kind=brush");
     expect(useDetail).toHaveBeenLastCalledWith("release-v101");
+  });
+
+  it("가격 확인 중(pending) 미보유 소재에서는 헤더 주 Studio CTA가 비활성 가격 확인 중 버튼으로 잠긴다", () => {
+    commerceState.loading = true;
+    const sampleRecord = {
+      id: "pending-brush-pack",
+      name: "가격 확인 중 브러시",
+      description: "로딩 중 테스트",
+      kind: "brush",
+      resourceVersion: "1.0.0",
+      publisher: { id: "pub-1", name: "스튜디오 랩", avatar: null },
+      entries: [],
+    } as unknown as CreatorMarketplaceResourceRecord;
+    useDetail.mockReturnValue({
+      record: sampleRecord,
+      loading: false,
+      notFound: false,
+      error: null,
+      staleSavedAt: null,
+      reload: vi.fn(),
+    });
+    useResources.mockReturnValue(emptyResources);
+
+    render(
+      <MemoryRouter initialEntries={["/market/resource/pending-brush-pack"]}>
+        <Routes>
+          <Route path="/market/resource/:id" element={<MarketResourceDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const cta = screen.getByTestId("market-detail-primary-studio-cta") as HTMLButtonElement;
+    expect(cta.tagName).toBe("BUTTON");
+    expect(cta.disabled).toBe(true);
+    expect(cta.textContent).toContain("가격 확인 중…");
   });
 });

@@ -14,7 +14,6 @@ use super::review_attachment_storage::{
 use super::review_attachments::{bind_attachments_in_ledger, retire_review_attachments};
 use super::social_projection::{
     assert_review_eligible, build_social_page_json, negotiate_representation, set_vary_accept,
-    SocialRepresentation,
 };
 use super::types::{
     package_thread_id, service_unavailable_code, MarketCommentRecord, MarketReviewRecord,
@@ -89,6 +88,7 @@ pub fn handle_create_comment(
         .ok_or_else(|| ApiError::bad_request("댓글 내용은 1~700자여야 해요."))?
         .to_string();
     let now_ms = unix_timestamp_ms();
+    let rep = negotiate_representation(req);
 
     let val = run_ledger(state, ledger, false, |d| {
         let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
@@ -128,22 +128,26 @@ pub fn handle_create_comment(
             resource_id,
             Some(&actor.id),
             actor.staff(),
-            SocialRepresentation::default(),
+            rep,
         )
     })?;
-    Ok(private_no_store_json(201, &val))
+    let mut res = private_no_store_json(201, &val);
+    set_vary_accept(&mut res);
+    Ok(res)
 }
 
 pub fn handle_delete_comment(
     state: &CoreState,
     ledger: &Mutex<CreatorMarketplaceLedger>,
     runtime: &CreatorMarketplaceAttachmentRuntime,
+    req: &HttpRequest,
     ctx: &RequestContext,
     resource_id: &str,
     comment_id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_active_actor(state, ctx)?;
     let now_ms = unix_timestamp_ms();
+    let rep = negotiate_representation(req);
     let val = run_ledger(state, ledger, false, |d| {
         let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
@@ -180,21 +184,25 @@ pub fn handle_delete_comment(
             resource_id,
             Some(&actor.id),
             actor.staff(),
-            SocialRepresentation::default(),
+            rep,
         )
     })?;
-    Ok(private_no_store_json(200, &val))
+    let mut res = private_no_store_json(200, &val);
+    set_vary_accept(&mut res);
+    Ok(res)
 }
 
 pub fn handle_toggle_comment_like(
     state: &CoreState,
     ledger: &Mutex<CreatorMarketplaceLedger>,
     runtime: &CreatorMarketplaceAttachmentRuntime,
+    req: &HttpRequest,
     ctx: &RequestContext,
     resource_id: &str,
     comment_id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_active_actor(state, ctx)?;
+    let rep = negotiate_representation(req);
     let val = run_ledger(state, ledger, false, |d| {
         let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
@@ -221,10 +229,12 @@ pub fn handle_toggle_comment_like(
             resource_id,
             Some(&actor.id),
             actor.staff(),
-            SocialRepresentation::default(),
+            rep,
         )
     })?;
-    Ok(private_no_store_json(201, &val))
+    let mut res = private_no_store_json(201, &val);
+    set_vary_accept(&mut res);
+    Ok(res)
 }
 
 pub fn handle_upsert_review(
@@ -316,6 +326,7 @@ pub fn handle_upsert_review(
         _ => return Err(ApiError::bad_request("attachmentIds는 배열이어야 해요.")),
     };
     let now_ms = unix_timestamp_ms();
+    let rep = negotiate_representation(req);
     let mut attached_runtime_ids = Vec::new();
     let mut retired_attachments: Vec<RetiredAttachment> = Vec::new();
 
@@ -386,25 +397,29 @@ pub fn handle_upsert_review(
             resource_id,
             Some(&actor.id),
             actor.staff(),
-            SocialRepresentation::default(),
+            rep,
         )
     })?;
     for id in attached_runtime_ids {
         runtime.mark_attached(&id);
     }
-    cleanup_retired_attachments(state, runtime, &retired_attachments);
-    Ok(private_no_store_json(200, &val))
+    cleanup_retired_attachments(state, ledger, runtime, &retired_attachments);
+    let mut res = private_no_store_json(200, &val);
+    set_vary_accept(&mut res);
+    Ok(res)
 }
 
 pub fn handle_delete_review(
     state: &CoreState,
     ledger: &Mutex<CreatorMarketplaceLedger>,
     runtime: &CreatorMarketplaceAttachmentRuntime,
+    req: &HttpRequest,
     ctx: &RequestContext,
     resource_id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_active_actor(state, ctx)?;
     let now_ms = unix_timestamp_ms();
+    let rep = negotiate_representation(req);
     let mut retired_attachments: Vec<RetiredAttachment> = Vec::new();
     let val = run_ledger(state, ledger, false, |d| {
         let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
@@ -429,22 +444,26 @@ pub fn handle_delete_review(
             resource_id,
             Some(&actor.id),
             actor.staff(),
-            SocialRepresentation::default(),
+            rep,
         )
     })?;
-    cleanup_retired_attachments(state, runtime, &retired_attachments);
-    Ok(private_no_store_json(200, &val))
+    cleanup_retired_attachments(state, ledger, runtime, &retired_attachments);
+    let mut res = private_no_store_json(200, &val);
+    set_vary_accept(&mut res);
+    Ok(res)
 }
 
 pub fn handle_toggle_review_helpful(
     state: &CoreState,
     ledger: &Mutex<CreatorMarketplaceLedger>,
     runtime: &CreatorMarketplaceAttachmentRuntime,
+    req: &HttpRequest,
     ctx: &RequestContext,
     resource_id: &str,
     review_id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_active_actor(state, ctx)?;
+    let rep = negotiate_representation(req);
     let val = run_ledger(state, ledger, false, |d| {
         let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
@@ -475,8 +494,10 @@ pub fn handle_toggle_review_helpful(
             resource_id,
             Some(&actor.id),
             actor.staff(),
-            SocialRepresentation::default(),
+            rep,
         )
     })?;
-    Ok(private_no_store_json(201, &val))
+    let mut res = private_no_store_json(201, &val);
+    set_vary_accept(&mut res);
+    Ok(res)
 }

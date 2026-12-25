@@ -1,4 +1,4 @@
-import { ChevronDown, LoaderCircle } from "lucide-react";
+import { ChevronDown, ExternalLink, LoaderCircle, PencilLine } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type {
@@ -6,6 +6,8 @@ import type {
   CreatorMarketplaceOwnedRelease,
   CreatorMarketplaceResourceRelistReceipt,
 } from "@/shared/lib/creator-marketplace-resource-contract";
+import { stageCreatorMarketplaceAuthoringHandoff } from "@/shared/lib/creator-marketplace-authoring-workshop";
+import { createMarketplaceAuthoringDraftFromPublishedRecord } from "@/shared/lib/creator-marketplace-studio-draft-handoff";
 
 import { cx } from "@/shared/lib/cx";
 import { useT } from "@/shared/lib/i18n";
@@ -13,6 +15,11 @@ import {
   listCreatorMarketplaceOwnedHistory,
   relistCreatorMarketplaceResource,
 } from "@/platform/creator-marketplace-client";
+import { sanitizeStudioReturnToPath } from "./community-marketplace/paid-resource-gate";
+import {
+  resampleCodecGrainPicture,
+  resampleCodecTipPicture,
+} from "./workspace/community-marketplace-publish-manifest";
 
 import "./studio-panel-status-i18n";
 import "./status-i18n/studio-panel-status-i18n-r4cat5";
@@ -154,23 +161,75 @@ export function StudioOwnedReleaseLifecycleActions({
     }
   }
 
+  const detailHref = `/market/resource/${encodeURIComponent(release.resource.id)}`;
+  const openWorkshopUpdate = () => {
+    const draft = createMarketplaceAuthoringDraftFromPublishedRecord(
+      release.resource,
+      undefined,
+      {
+        resamplePicture: resampleCodecGrainPicture,
+        resampleTipPicture: resampleCodecTipPicture,
+      },
+    );
+    stageCreatorMarketplaceAuthoringHandoff(draft);
+    if (typeof window !== "undefined") {
+      const returnTo = sanitizeStudioReturnToPath(`${window.location.pathname}${window.location.search}`);
+      const targetUrl = returnTo
+        ? `/market/publish?returnTo=${encodeURIComponent(returnTo)}`
+        : "/market/publish";
+      window.location.assign(targetUrl);
+    }
+  };
+
   if (release.hidden && release.delistedAt) {
     return (
-      <p className="mt-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-xs leading-relaxed text-bad">
-        {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistedNotice", "이 head는 관리자 숨김과 목록 내림 상태예요. 관리자 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.")}
-      </p>
+      <div className="mt-2 space-y-1.5">
+        <p className="rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-xs leading-relaxed text-bad [word-break:keep-all]">
+          {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistedNotice", "이 head는 관리자 숨김과 목록 내림 상태예요. 관리자 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.")}
+        </p>
+        <a
+          href={detailHref}
+          className={cx("inline-flex w-full items-center justify-center gap-1.5 [word-break:keep-all]", ACTION)}
+        >
+          <ExternalLink size={13} aria-hidden />
+          마켓 상세 보기
+        </a>
+      </div>
     );
   }
 
   const action = release.delistedAt ? "relist" : "delist";
   const label = action === "relist" ? "다시 공개" : "목록에서 내리기";
   return (
-    <div className="mt-2">
+    <div className="mt-2 space-y-1.5">
       {release.hidden ? (
-        <p className="mb-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-xs leading-relaxed text-bad">
+        <p className="rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-xs leading-relaxed text-bad [word-break:keep-all]">
           {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistableNotice", "관리자 숨김 중에도 이 head를 목록에서 내릴 수 있어요. 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.")}
         </p>
       ) : null}
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {!release.hidden ? (
+          <button
+            type="button"
+            onClick={openWorkshopUpdate}
+            className={cx("inline-flex items-center justify-center gap-1.5 [word-break:keep-all]", ACTION)}
+          >
+            <PencilLine size={13} aria-hidden />
+            워크숍에서 새 버전 편집
+          </button>
+        ) : null}
+        <a
+          href={detailHref}
+          className={cx(
+            "inline-flex items-center justify-center gap-1.5 [word-break:keep-all]",
+            release.hidden ? "sm:col-span-2" : "",
+            ACTION,
+          )}
+        >
+          <ExternalLink size={13} aria-hidden />
+          마켓 상세 보기
+        </a>
+      </div>
       {armedAction === action ? (
         <div role="group" aria-label={`${label} 확인: ${release.resource.name}`} className="flex gap-1.5">
           <button

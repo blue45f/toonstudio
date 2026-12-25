@@ -27,6 +27,9 @@ export interface StudioBg3dMatCapStudioPanelProps {
   ) => void;
   readonly selectedMaterialId?: string | null;
   readonly applyReady?: boolean;
+  readonly stageObjectCount?: number;
+  readonly selectedObjectCount?: number;
+  readonly onInsertSampleStage?: () => void;
   readonly onApplyMtoonPreset?: (preset: StudioVrmMtoonPreset) => void;
   readonly disabled?: boolean;
 }
@@ -37,6 +40,9 @@ export function StudioBg3dMatCapStudioPanel({
   onApplyMtoonPreset,
   selectedMaterialId = null,
   applyReady = false,
+  stageObjectCount,
+  selectedObjectCount,
+  onInsertSampleStage,
   disabled = false,
 }: StudioBg3dMatCapStudioPanelProps) {
   const [activeCategory, setActiveCategory] = useState<"all" | "toon" | "clay" | "material" | "special">("all");
@@ -222,8 +228,44 @@ export function StudioBg3dMatCapStudioPanel({
         </div>
       </div>
 
+      {!applyReady ? (
+        <div
+          role="status"
+          data-testid="bg3d-surface-material-guidance"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-fg-2 [word-break:keep-all]"
+        >
+          <p className="min-w-0 flex-1 leading-relaxed">
+            {stageObjectCount === 0
+              ? "무대에 배치된 3D 물체가 없어요. 샘플 바닥·벽 무대를 배치하거나 도형을 추가한 뒤 재질을 입혀 주세요."
+              : selectedObjectCount && selectedObjectCount > 0
+                ? "선택한 3D 물체가 잠겨 있거나 연결 복제본이에요. 잠금을 풀고 적용할 3D 물체를 클릭해 선택해 주세요."
+                : "적용할 3D 물체를 클릭해 선택해 주세요. 재질 카탈로그는 미리 둘러볼 수 있어요."}
+          </p>
+          {stageObjectCount === 0 && onInsertSampleStage ? (
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="bg3d-insert-sample-stage-btn"
+              onClick={onInsertSampleStage}
+              className="min-h-11 shrink-0 rounded-lg border border-accent bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent/90 disabled:opacity-45 [word-break:keep-all]"
+            >
+              샘플 바닥·벽 무대 배치
+            </button>
+          ) : null}
+        </div>
+      ) : selectedObjectCount && selectedObjectCount > 1 ? (
+        <p
+          role="status"
+          data-testid="bg3d-surface-material-multi-selection"
+          className="rounded-xl border border-accent/25 bg-accent-soft/60 px-3 py-2 text-xs text-fg-2 [word-break:keep-all]"
+        >
+          선택한 {selectedObjectCount}개 3D 물체에 표면 재질을 한 번에 적용해요.
+        </p>
+      ) : null}
+
       <StudioBg3dCc0SurfaceMaterialPicker
-        disabled={disabled || !applyReady}
+        disabled={disabled}
+        applyDisabled={!applyReady}
         selectedMaterialId={selectedMaterialId}
         onSelectMaterial={(entry, override) => {
           onApplyCc0SurfaceMaterial?.(entry, override);

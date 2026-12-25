@@ -16,6 +16,58 @@
  */
 
 import type { CreatorMarketplaceResourceKind } from "@/shared/lib/creator-marketplace-resource-contract";
+import { marketStudioResourceHref } from "./market-studio-handoff";
+
+const LINKED_RESOURCE_UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+export function isValidLinkedMarketResourceId(value: string): boolean {
+  return LINKED_RESOURCE_UUID_PATTERN.test(value.trim());
+}
+
+export function normalizeLinkedMarketResourceId(value?: string | null): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim().toLowerCase();
+  return LINKED_RESOURCE_UUID_PATTERN.test(trimmed) ? trimmed : undefined;
+}
+
+const WORKSHOP_KIND_BY_RESOURCE_KIND: Readonly<Record<CreatorMarketplaceResourceKind, string>> = {
+  brush: "brush",
+  palette: "palette",
+  template: "template",
+  filter: "tone",
+  asset: "material",
+  "3d-preset": "3d",
+  "3d-asset": "3d",
+};
+
+/**
+ * 판매 리스팅·공동구매 완료 카드의 스튜디오/워크숍 이동 경로를 계산한다.
+ * 서버 공개 소재 UUID가 연결되어 있으면 정본 installMarketResource 딥링크를,
+ * 미연결 리스팅이면 3D는 /studio?mode=3d, 그 외는 종류별 제작 워크숍 경로를 반환한다.
+ */
+export function sellerListingStudioTarget(
+  listing: Pick<SellerListing, "kind" | "linkedResourceId"> | null,
+): { readonly href: string; readonly linked: boolean } {
+  const linkedId = normalizeLinkedMarketResourceId(listing?.linkedResourceId);
+  if (linkedId) {
+    return {
+      href: marketStudioResourceHref(linkedId, null, { returnTo: "/market/seller" }),
+      linked: true,
+    };
+  }
+  if (!listing) {
+    return { href: "/market/publish?section=workshop", linked: false };
+  }
+  if (listing.kind === "3d-preset" || listing.kind === "3d-asset") {
+    return { href: "/studio?mode=3d", linked: false };
+  }
+  const workshopKind = WORKSHOP_KIND_BY_RESOURCE_KIND[listing.kind] ?? "brush";
+  return {
+    href: `/market/publish?section=workshop&kind=${encodeURIComponent(workshopKind)}`,
+    linked: false,
+  };
+}
 
 export type SellerListingStatus = "on-sale" | "suspended";
 
@@ -26,6 +78,8 @@ export interface SellerListing {
   readonly title: string;
   readonly kind: CreatorMarketplaceResourceKind;
   readonly description: string;
+  /** 선택: 실제 서버 게시 마켓 소재 UUID. 연결 시 구매 후 스튜디오 자동 설치 딥링크로 이어진다. */
+  readonly linkedResourceId?: string;
   /** 포인트 가격. 구매 시 포인트 원장의 spend resourceId는 리스팅 id를 그대로 쓴다. */
   readonly pointPrice: number;
   readonly status: SellerListingStatus;
@@ -90,6 +144,7 @@ export interface SellerListingInput {
   readonly kind: CreatorMarketplaceResourceKind;
   readonly description: string;
   readonly pointPrice: number;
+  readonly linkedResourceId?: string;
 }
 
 export type SellerListingValidation =
@@ -133,6 +188,7 @@ function isSellerListing(value: unknown): value is SellerListing {
     && typeof candidate.title === "string"
     && typeof candidate.kind === "string"
     && typeof candidate.description === "string"
+    && (candidate.linkedResourceId === undefined || typeof candidate.linkedResourceId === "string")
     && typeof candidate.pointPrice === "number"
     && Number.isInteger(candidate.pointPrice)
     && (candidate.status === "on-sale" || candidate.status === "suspended")
@@ -194,6 +250,7 @@ export function createSellerListing(
   const validation = validateSellerListingInput(input);
   if (!validation.ok) return validation;
   const timestamp = now.toISOString();
+  const linkedResourceId = normalizeLinkedMarketResourceId(input.linkedResourceId);
   const listing: SellerListing = {
     id: globalThis.crypto.randomUUID(),
     sellerId: input.sellerId,
@@ -201,6 +258,7 @@ export function createSellerListing(
     title: input.title.trim(),
     kind: input.kind,
     description: input.description.trim(),
+    ...(linkedResourceId ? { linkedResourceId } : {}),
     pointPrice: input.pointPrice,
     status: "on-sale",
     createdAt: timestamp,

@@ -28,6 +28,7 @@ export const STUDIO_BRUSH_BASELINE_EXCLUDED_FIELDS = [
   "sourcePresetId",
   "sourcePresetName",
   "color",
+  "operation",
 ] as const satisfies readonly (keyof StudioBrushSnapshot)[];
 
 export type StudioBrushBaselineExcludedField =

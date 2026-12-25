@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMarketPriceKrw, resolveMarketCardPrice } from "./market-price";
+import {
+  canBypassMarketPurchaseForStudio,
+  formatMarketPriceKrw,
+  resolveMarketCardPrice,
+} from "./market-price";
 
 describe("resolveMarketCardPrice (P-4: 카드에 가격 표시)", () => {
   it.each([false, true])("서버 상품 가격은 공개 설정의 유료 상태(%s)와 표준 가격보다 우선한다", (isPaidMode) => {
@@ -59,5 +63,18 @@ describe("formatMarketPriceKrw", () => {
     expect(formatMarketPriceKrw(4900)).toBe("4,900원");
     expect(formatMarketPriceKrw(1000000)).toBe("1,000,000원");
     expect(formatMarketPriceKrw(0)).toBe("0원");
+  });
+});
+
+describe("canBypassMarketPurchaseForStudio", () => {
+  it("allows direct Studio launch only when acquired or explicitly free (fail-closed on pending/paid)", () => {
+    expect(canBypassMarketPurchaseForStudio("free", false)).toBe(true);
+    expect(canBypassMarketPurchaseForStudio("free", true)).toBe(true);
+    expect(canBypassMarketPurchaseForStudio("paid", false)).toBe(false);
+    expect(canBypassMarketPurchaseForStudio("paid", true)).toBe(true);
+    expect(canBypassMarketPurchaseForStudio("paid-unknown", false)).toBe(false);
+    expect(canBypassMarketPurchaseForStudio("paid-unknown", true)).toBe(true);
+    expect(canBypassMarketPurchaseForStudio("pending", false)).toBe(false);
+    expect(canBypassMarketPurchaseForStudio("pending", true)).toBe(true);
   });
 });

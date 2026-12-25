@@ -14,8 +14,9 @@ use super::types::{
     ATTACHMENT_MAX_UPLOAD_BYTES,
 };
 use super::{CreatorMarketplaceAttachmentRuntime, CreatorMarketplaceLedger};
-use crate::crypto::random_uuid_v4;
+use crate::crypto::{random_uuid_v4, unix_timestamp_ms};
 use crate::routes::admin_production_changes::capture_storage::CaptureStorageBackend;
+use crate::routes::domain_store::run_ledger;
 use crate::routes::me_validation::is_valid_uuid;
 use crate::routes::CoreState;
 use crate::security_middleware::ApiError;
@@ -213,6 +214,26 @@ pub(super) fn load_attachment_bytes(
     }
 }
 
+fn extract_private_object_digest(reference: &Value) -> Option<&str> {
+    if let Some(raw) = reference.get("digest").and_then(Value::as_str) {
+        let trimmed = raw.trim();
+        let stripped = trimmed.strip_prefix("sha256:").unwrap_or(trimmed);
+        if !stripped.is_empty() {
+            return Some(stripped);
+        }
+    }
+    if let Some(path) = reference.get("objectPath").and_then(Value::as_str) {
+        if let Some(hex) = path
+            .rsplit('/')
+            .next()
+            .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
+            return Some(hex);
+        }
+    }
+    None
+}
+
 pub(super) fn has_other_private_object_ref(
     ledger: &CreatorMarketplaceLedger,
     exclude_id: &str,
@@ -222,19 +243,29 @@ pub(super) fn has_other_private_object_ref(
         return false;
     };
     let target_path = reference.get("objectPath").and_then(Value::as_str);
+    let target_digest = extract_private_object_digest(reference);
     ledger.review_attachments.values().any(|other| {
-        other.id != exclude_id
-            && matches!(other.state.as_str(), "ready" | "uploading")
-            && match other.storage_ref.as_ref() {
-                Some(ReviewAttachmentStorageRef::PrivateObject { reference: r }) => {
-                    if let Some(tp) = target_path {
-                        r.get("objectPath").and_then(Value::as_str) == Some(tp)
-                    } else {
-                        r == reference
-                    }
+        if other.id == exclude_id || !matches!(other.state.as_str(), "ready" | "uploading") {
+            return false;
+        }
+        if other.state == "uploading" {
+            if let (Some(td), Some(od)) = (target_digest, other.digest.as_deref()) {
+                let od_norm = od.trim().strip_prefix("sha256:").unwrap_or(od.trim());
+                if od_norm.eq_ignore_ascii_case(td) {
+                    return true;
                 }
-                _ => false,
             }
+        }
+        match other.storage_ref.as_ref() {
+            Some(ReviewAttachmentStorageRef::PrivateObject { reference: r }) => {
+                if let Some(tp) = target_path {
+                    r.get("objectPath").and_then(Value::as_str) == Some(tp)
+                } else {
+                    r == reference
+                }
+            }
+            _ => false,
+        }
     })
 }
 
@@ -248,7 +279,7 @@ pub(super) fn sweep_expired_drafts_in_ledger(
             && att.expires_at_ms <= now_ms
             && matches!(att.state.as_str(), "reserved" | "uploading" | "ready")
         {
-            att.state = "deleted".into();
+            att.state = "deleting".into();
             att.updated_at_ms = now_ms;
             expired.push((att.id.clone(), att.storage_ref.take()));
         }
@@ -266,29 +297,80 @@ pub(super) fn sweep_expired_drafts_in_ledger(
         .collect()
 }
 
+fn finalize_deleted_attachments(
+    state: &CoreState,
+    ledger: &std::sync::Mutex<CreatorMarketplaceLedger>,
+    ids: &[String],
+) {
+    if ids.is_empty() {
+        return;
+    }
+    let has_deleting = ledger
+        .lock()
+        .ok()
+        .is_some_and(|g| {
+            ids.iter().any(|id| {
+                g.review_attachments
+                    .get(id)
+                    .is_some_and(|a| a.state == "deleting")
+            })
+        });
+    if !has_deleting {
+        return;
+    }
+    let now_ms = unix_timestamp_ms();
+    let _ = run_ledger(state, ledger, false, |d| {
+        for id in ids {
+            if let Some(att) = d.review_attachments.get_mut(id) {
+                if att.state == "deleting" {
+                    att.state = "deleted".into();
+                    att.updated_at_ms = now_ms;
+                }
+            }
+        }
+        Ok(Value::Null)
+    });
+}
+
 pub(super) fn cleanup_retired_attachments(
     state: &CoreState,
+    ledger: &std::sync::Mutex<CreatorMarketplaceLedger>,
     runtime: &CreatorMarketplaceAttachmentRuntime,
     retired: &[RetiredAttachment],
 ) {
+    let mut cleaned_ids = Vec::new();
     for item in retired {
         runtime.remove_bytes(&item.id);
-        match item.storage_ref.as_ref() {
+        let cleaned = match item.storage_ref.as_ref() {
             Some(ReviewAttachmentStorageRef::LocalFile { relative_path }) => {
                 if is_safe_relative_attachment_path(relative_path) {
                     if let Some(base_dir) = resolve_local_base_dir(runtime) {
-                        let _ = std::fs::remove_file(base_dir.join(relative_path));
+                        match std::fs::remove_file(base_dir.join(relative_path)) {
+                            Ok(()) => true,
+                            Err(e) if e.kind() == std::io::ErrorKind::NotFound => true,
+                            Err(_) => false,
+                        }
+                    } else {
+                        false
                     }
+                } else {
+                    true
                 }
             }
             Some(ReviewAttachmentStorageRef::PrivateObject { reference })
                 if !item.shared_private_object =>
             {
                 if let Some(backend) = CaptureStorageBackend::from_env() {
-                    let _ = backend.delete_object(state, reference);
+                    backend.delete_object(state, reference).is_ok()
+                } else {
+                    false
                 }
             }
-            _ => {}
+            _ => true,
+        };
+        if cleaned {
+            cleaned_ids.push(item.id.clone());
         }
     }
+    finalize_deleted_attachments(state, ledger, &cleaned_ids);
 }

@@ -57,6 +57,7 @@ export interface StudioCreatorPackMarketplaceSource {
   readonly releaseId: string;
   readonly publisherId: string;
   readonly packageId: string;
+  readonly attributionText?: string;
 }
 
 export interface StudioCreatorPackDefinition {

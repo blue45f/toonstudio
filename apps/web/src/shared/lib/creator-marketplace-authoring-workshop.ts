@@ -5,13 +5,31 @@
  * to transport the package while newer Studio builds retain the exact editable recipe.
  */
 
+import {
+  CREATOR_MARKETPLACE_AUTHORING_EVENT,
+  CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY,
+  CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY,
+  authoringDraftStorageKey,
+  canonicalizeAuthoringValue,
+  consumeAuthoringHandoffStorage,
+  discardGuestAuthoringDraftStorage,
+  hasGuestAuthoringDraftStorage,
+  importGuestAuthoringDraftStorage,
+  readScopedAuthoringDraft,
+  stageAuthoringHandoffStorage,
+  writeScopedAuthoringDraft,
+} from "./creator-marketplace-authoring-storage";
+
+export {
+  CREATOR_MARKETPLACE_AUTHORING_EVENT,
+  CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY,
+  CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY,
+  authoringDraftStorageKey,
+  discardGuestAuthoringDraftStorage as discardGuestCreatorMarketplaceAuthoringDraft,
+  hasGuestAuthoringDraftStorage as hasGuestCreatorMarketplaceAuthoringDraft,
+};
+
 export const CREATOR_MARKETPLACE_AUTHORING_SCHEMA_VERSION = 2 as const;
-export const CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY =
-  "toonspectrum:creator-marketplace-authoring:v2";
-export const CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY =
-  "toonspectrum:creator-marketplace-handoff:v2";
-export const CREATOR_MARKETPLACE_AUTHORING_EVENT =
-  "toonspectrum:creator-marketplace-authoring-change";
 
 export const CREATOR_MARKETPLACE_AUTHORING_KINDS = [
   "brush", "tone", "palette", "pose", "3d", "background", "bubble", "template", "material",
@@ -34,23 +52,9 @@ export const CREATOR_MARKETPLACE_REQUIRED_QUALITY_SCENARIOS: Readonly<
 };
 
 export const CREATOR_MARKETPLACE_BRUSH_ENGINES = [
-  "solid-path",
-  "vector-outline",
-  "dab-stamp",
-  "image-tip",
-  "procedural-sdf-tip",
-  "dry-media",
-  "particle-scatter",
-  "wet-media",
-  "watercolor-diffusion",
-  "oil-impasto",
-  "living-ink",
-  "dual-brush",
-  "smudge",
-  "eraser",
-  "texture-relief",
-  "glow",
-  "post-process",
+  "solid-path", "vector-outline", "dab-stamp", "image-tip", "procedural-sdf-tip",
+  "dry-media", "particle-scatter", "wet-media", "watercolor-diffusion", "oil-impasto",
+  "living-ink", "dual-brush", "smudge", "eraser", "texture-relief", "glow", "post-process",
 ] as const;
 export type CreatorMarketplaceBrushEngineKind =
   (typeof CREATOR_MARKETPLACE_BRUSH_ENGINES)[number];
@@ -253,48 +257,13 @@ export function createCreatorMarketplaceBrushEngineNode(
     enabled: true,
     blend: engine === "dual-brush" ? "multiply" : "normal",
     backend: engine === "glow" || engine === "particle-scatter" ? "webgl2" : "portable",
-    parameters: {
-      size: 24,
-      opacity: 1,
-      flow: 1,
-      spacing: engine === "solid-path" ? 0.04 : 0.16,
-      scatter: engine === "particle-scatter" ? 0.42 : 0,
-      jitter: 0,
-    },
+    parameters: { size: 24, opacity: 1, flow: 1, spacing: engine === "solid-path" ? 0.04 : 0.16, scatter: engine === "particle-scatter" ? 0.42 : 0, jitter: 0 },
     mappings: [
-      {
-        id: makeId("mapping"),
-        channel: "pressure",
-        target: "size",
-        enabled: true,
-        min: 0.12,
-        max: 1,
-        invert: false,
-        curve: [0, 0.12, 0.35, 0.58, 0.78, 1],
-      },
-      {
-        id: makeId("mapping"),
-        channel: "pressure",
-        target: "opacity",
-        enabled: true,
-        min: 0.18,
-        max: 1,
-        invert: false,
-        curve: [0, 0.2, 0.42, 0.66, 0.84, 1],
-      },
+      { id: makeId("mapping"), channel: "pressure", target: "size", enabled: true, min: 0.12, max: 1, invert: false, curve: [0, 0.12, 0.35, 0.58, 0.78, 1] },
+      { id: makeId("mapping"), channel: "pressure", target: "opacity", enabled: true, min: 0.18, max: 1, invert: false, curve: [0, 0.2, 0.42, 0.66, 0.84, 1] },
     ],
     tipLayers: [
-      {
-        id: makeId("tip"),
-        name: "Primary tip",
-        source: "shape",
-        blend: "normal",
-        opacity: 1,
-        scale: 1,
-        rotationDeg: 0,
-        spacing: 0.16,
-        scatter: 0,
-      },
+      { id: makeId("tip"), name: "Primary tip", source: "shape", blend: "normal", opacity: 1, scale: 1, rotationDeg: 0, spacing: 0.16, scatter: 0 },
     ],
   };
 }
@@ -702,33 +671,15 @@ export function creatorMarketplaceBrushCombinationCount(
   return Math.max(1, count);
 }
 
-function canonicalize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (!isRecord(value)) return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([, entry]) => entry !== undefined)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, entry]) => [key, canonicalize(entry)]),
-  );
-}
-
 export function buildCreatorMarketplaceAuthoringManifest(
   draftInput: CreatorMarketplaceAuthoringDraft,
 ): Readonly<Record<string, unknown>> {
   const draft = normalizeCreatorMarketplaceAuthoringDraft(draftInput);
-  return canonicalize({
+  return canonicalizeAuthoringValue({
     format: "toonstudio.creator-marketplace-authoring",
     schemaVersion: CREATOR_MARKETPLACE_AUTHORING_SCHEMA_VERSION,
     generatedAt: draft.updatedAt,
-    resource: {
-      draftId: draft.id,
-      kind: draft.kind,
-      title: draft.title,
-      summary: draft.summary,
-      description: draft.description,
-      tags: draft.tags,
-    },
+    resource: { draftId: draft.id, kind: draft.kind, title: draft.title, summary: draft.summary, description: draft.description, tags: draft.tags },
     source: draft.source,
     brush: draft.kind === "brush" ? {
       deterministicSeed: draft.brush.deterministicSeed,
@@ -748,52 +699,27 @@ export function buildCreatorMarketplaceAuthoringManifest(
   }) as Readonly<Record<string, unknown>>;
 }
 
-export function serializeCreatorMarketplaceAuthoringDraft(
-  draft: CreatorMarketplaceAuthoringDraft,
-): string {
-  return JSON.stringify(canonicalize(normalizeCreatorMarketplaceAuthoringDraft(draft)), null, 2);
+export function serializeCreatorMarketplaceAuthoringDraft(draft: CreatorMarketplaceAuthoringDraft): string {
+  return JSON.stringify(canonicalizeAuthoringValue(normalizeCreatorMarketplaceAuthoringDraft(draft)), null, 2);
 }
 
-export function saveCreatorMarketplaceAuthoringDraft(
-  draft: CreatorMarketplaceAuthoringDraft,
-): void {
-  if (typeof window === "undefined") return;
+export function saveCreatorMarketplaceAuthoringDraft(draft: CreatorMarketplaceAuthoringDraft, ownerKey?: string): void {
+  writeScopedAuthoringDraft(normalizeCreatorMarketplaceAuthoringDraft(draft), ownerKey);
+}
+
+export function loadCreatorMarketplaceAuthoringDraft(ownerKey?: string): CreatorMarketplaceAuthoringDraft | null {
+  return readScopedAuthoringDraft(normalizeCreatorMarketplaceAuthoringDraft, ownerKey);
+}
+
+export function importGuestCreatorMarketplaceAuthoringDraft(ownerKey: string): CreatorMarketplaceAuthoringDraft | null {
+  return importGuestAuthoringDraftStorage(ownerKey, normalizeCreatorMarketplaceAuthoringDraft);
+}
+
+export function stageCreatorMarketplaceAuthoringHandoff(draft: CreatorMarketplaceAuthoringDraft, ownerKey?: string): void {
   const normalized = normalizeCreatorMarketplaceAuthoringDraft(draft);
-  window.localStorage.setItem(CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY, JSON.stringify(normalized));
-  window.dispatchEvent(new CustomEvent(CREATOR_MARKETPLACE_AUTHORING_EVENT, { detail: normalized }));
-}
-
-export function loadCreatorMarketplaceAuthoringDraft(): CreatorMarketplaceAuthoringDraft | null {
-  if (typeof window === "undefined") return null;
-  const raw = window.localStorage.getItem(CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    return normalizeCreatorMarketplaceAuthoringDraft(JSON.parse(raw));
-  } catch {
-    return null;
-  }
-}
-
-export function stageCreatorMarketplaceAuthoringHandoff(
-  draft: CreatorMarketplaceAuthoringDraft,
-): void {
-  if (typeof window === "undefined") return;
-  window.sessionStorage.setItem(
-    CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY,
-    serializeCreatorMarketplaceAuthoringDraft(draft),
-  );
-  saveCreatorMarketplaceAuthoringDraft(draft);
+  stageAuthoringHandoffStorage(serializeCreatorMarketplaceAuthoringDraft(normalized), normalized, ownerKey);
 }
 
 export function consumeCreatorMarketplaceAuthoringHandoff(): CreatorMarketplaceAuthoringDraft | null {
-  if (typeof window === "undefined") return null;
-  const raw = window.sessionStorage.getItem(CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY);
-  if (!raw) return null;
-  try {
-    const draft = normalizeCreatorMarketplaceAuthoringDraft(JSON.parse(raw));
-    window.sessionStorage.removeItem(CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY);
-    return draft;
-  } catch {
-    return null;
-  }
+  return consumeAuthoringHandoffStorage(normalizeCreatorMarketplaceAuthoringDraft);
 }

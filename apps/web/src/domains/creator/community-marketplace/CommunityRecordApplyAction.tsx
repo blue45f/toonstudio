@@ -130,7 +130,7 @@ export function CommunityRecordApplyAction({
     );
   }
 
-  if (bundled && isBundledOpenKind) {
+  if ((bundled || installed) && isBundledOpenKind) {
     const isTemplate = pack.resourceKind === "template";
     const label = isTemplate ? "장면 템플릿 열기" : "3D 편집기에서 열기";
     return (

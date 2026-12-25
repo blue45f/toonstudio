@@ -1,20 +1,16 @@
 import { validateStudioMarketplaceOfficial3dPack } from "./bg3d/studio-marketplace-official-3d-reference";
 import { validateStudioMarketplaceProceduralPack } from "./bg3d/studio-marketplace-procedural-reference";
+import { findStudioBg3dSurfaceMaterial } from "./bg3d/studio-bg3d-surface-material-catalog";
 import {
   STUDIO_BG3D_PROCEDURAL_STARTER_PACK,
   STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID,
 } from "./bg3d/studio-bg3d-procedural-starter-pack";
 import {
   BRUSH_LIBRARY_KEY,
-  MAX_BRUSHES,
   deleteBrushWithRecord,
   listBrushes,
-  sanitizeBrushSnapshot,
-  saveBrushBatchWithResult,
-  type StudioSavedBrush,
 } from "./brush/studio-brush-library";
 import {
-  STUDIO_FILTER_PACK_DEFS,
   isStudioFilterPackKind,
   normalizeStudioFilterPackValues,
   studioFilterPackValuesToPatch,
@@ -31,14 +27,17 @@ import {
   saveStudioMarketplaceLibrary,
 } from "./assets/marketplace-packages";
 import {
-  MAX_COLORS_PER_PALETTE,
-  MAX_PALETTES,
   PALETTE_LIBRARY_KEY,
   deletePalette,
   listPalettes,
-  savePalette,
-  type StudioNamedPalette,
 } from "./color/palette-library";
+import {
+  installPortablePackBrushes,
+  installPortablePackPalettes,
+  validatePortableBrushDefinition,
+  validatePortableFilterDefinition,
+  validatePortablePaletteDefinition,
+} from "./workspace/studio-creator-pack-brush-hydration";
 import { SCENE_TEMPLATES } from "./workspace/scene-templates";
 import { resolveStudioMarketplaceCc0Model } from "./assets/marketplace-cc0-registry";
 
@@ -55,7 +54,6 @@ import {
   CREATOR_MARKETPLACE_RESOURCE_MAX_ENTRY_BYTES,
   CREATOR_MARKETPLACE_RUNTIME_BY_KIND,
   CreatorMarketplaceResourceManifestSchema,
-  canonicalizeCreatorMarketplaceJson,
   creatorMarketplaceJsonByteSize,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 import {
@@ -140,7 +138,6 @@ export interface StudioCreatorPackInstallResult {
   readonly message: string;
 }
 
-const HEX_COLOR = /^#[0-9a-f]{6}$/u;
 const MAX_RUNTIME_BUDGET = Object.freeze({
   entries: 32,
   elements: 512,
@@ -158,41 +155,6 @@ const MEDIA_TYPE_BY_KIND = {
   "3d-preset": "application/vnd.toonstudio.3d-preset+json",
   "3d-asset": "application/vnd.toonstudio.3d-asset+json",
 } as const;
-const SNAPSHOT_KEYS = new Set([
-  "sourcePresetId",
-  "sourcePresetName",
-  "brushId",
-  "strokeWidth",
-  "brushOpacity",
-  "color",
-  "stabilizer",
-  "stabilizerMode",
-  "postCorrection",
-  "preserveCorners",
-  "pressureCurve",
-  "pressureMinSize",
-  "useVelocityPressure",
-  "velocitySensitivity",
-  "tiltEnabled",
-  "tipAngle",
-  "tipRoundness",
-  "brushDynamics",
-  "stampTuning",
-  "enginePrograms",
-]);
-/**
- * `enginePrograms` is admitted but NOT required. Every pack published before engine program sets
- * existed omits the key, and those packs must keep installing - a missing key means "use the
- * brush id's own program combination", which is exactly what those packs have always painted.
- */
-const OPTIONAL_SNAPSHOT_KEYS = new Set([
-  "sourcePresetId",
-  "sourcePresetName",
-  "enginePrograms",
-]);
-const REQUIRED_SNAPSHOT_KEYS = [...SNAPSHOT_KEYS].filter(
-  (key) => !OPTIONAL_SNAPSHOT_KEYS.has(key),
-);
 const TRANSACTION_KEYS = [
   BRUSH_LIBRARY_KEY,
   PALETTE_LIBRARY_KEY,
@@ -203,15 +165,6 @@ const TRANSACTION_KEYS = [
 function record(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return value as Record<string, unknown>;
-}
-
-function exactKeys(
-  value: Record<string, unknown>,
-  required: readonly string[],
-  allowed: ReadonlySet<string> = new Set(required),
-): boolean {
-  return required.every((key) => key in value)
-    && Object.keys(value).every((key) => allowed.has(key));
 }
 
 function envelopeFor(
@@ -269,71 +222,6 @@ function contractIssues(
     : parsed.error.issues.map((issue) => issue.message);
 }
 
-function validateBrushDefinition(definition: Record<string, unknown>): string[] {
-  if (!exactKeys(definition, ["snapshot"])) return ["브러시 definition 필드가 올바르지 않아요."];
-  const snapshot = record(definition.snapshot);
-  if (!snapshot || !exactKeys(snapshot, REQUIRED_SNAPSHOT_KEYS, SNAPSHOT_KEYS)) {
-    return ["브러시 snapshot 필드가 빠졌거나 알 수 없는 필드가 있어요."];
-  }
-  const normalized = sanitizeBrushSnapshot(snapshot);
-  const rawDynamics = record(snapshot.brushDynamics);
-  const comparable = {
-    ...snapshot,
-    ...(!("enginePrograms" in snapshot) && normalized.snapshot.enginePrograms === null ? { enginePrograms: null } : {}),
-    ...(rawDynamics ? {
-      brushDynamics: {
-        ...rawDynamics,
-        ...(rawDynamics.colorDynamics === undefined ? { colorDynamics: normalized.snapshot.brushDynamics.colorDynamics } : {}),
-        ...(rawDynamics.grain === undefined ? { grain: normalized.snapshot.brushDynamics.grain } : {}),
-        ...(rawDynamics.tipLayers === undefined ? { tipLayers: normalized.snapshot.brushDynamics.tipLayers } : {}),
-      },
-    } : {}),
-  };
-  if (normalized.adjustedFields.length > 0 || canonicalizeCreatorMarketplaceJson(comparable) !== canonicalizeCreatorMarketplaceJson(normalized.snapshot)) {
-    return ["브러시 값이 Studio 런타임 범위를 벗어났어요."];
-  }
-  return [];
-}
-
-function validateFilterDefinition(definition: Record<string, unknown>): string[] {
-  if (!exactKeys(definition, ["engine", "values"])) {
-    return ["필터 definition 필드가 올바르지 않아요."];
-  }
-  if (typeof definition.engine !== "string" || !isStudioFilterPackKind(definition.engine)) {
-    return ["지원하지 않는 Studio 필터 엔진이에요."];
-  }
-  const values = record(definition.values);
-  if (!values) return ["필터 values는 객체여야 해요."];
-  const expected = new Set(
-    STUDIO_FILTER_PACK_DEFS[definition.engine].params.map((param) => param.key),
-  );
-  if (!exactKeys(values, [...expected], expected)) {
-    return ["필터 파라미터가 빠졌거나 알 수 없는 값이 있어요."];
-  }
-  const normalized = normalizeStudioFilterPackValues(
-    definition.engine,
-    values as StudioFilterPackValues,
-  );
-  return canonicalizeCreatorMarketplaceJson(values)
-    === canonicalizeCreatorMarketplaceJson(normalized)
-    ? []
-    : ["필터 값이 Studio 런타임 범위를 벗어났어요."];
-}
-
-function validatePaletteDefinition(definition: Record<string, unknown>): string[] {
-  if (!exactKeys(definition, ["colors"])) return ["팔레트 definition 필드가 올바르지 않아요."];
-  if (
-    !Array.isArray(definition.colors)
-    || definition.colors.length === 0
-    || definition.colors.length > Math.min(64, MAX_COLORS_PER_PALETTE)
-    || definition.colors.some((color) => typeof color !== "string" || !HEX_COLOR.test(color))
-    || new Set(definition.colors).size !== definition.colors.length
-  ) {
-    return ["팔레트는 겹치지 않는 소문자 #rrggbb 색상 1~64개여야 해요."];
-  }
-  return [];
-}
-
 function validateRuntimeDescriptor(pack: StudioCreatorPackDefinition): string[] {
   const issues: string[] = [];
   for (const [key, max] of Object.entries(MAX_RUNTIME_BUDGET)) {
@@ -363,7 +251,18 @@ function validateBuiltinEntry(pack: StudioCreatorPackDefinition, entry: StudioCr
     return resolveStudioMarketplaceCc0Model(entry.delivery.runtimeRef) || validateStudioMarketplaceOfficial3dPack(pack, entry) ? [] : ["검증된 내장 3D 소재 참조가 아니에요."];
   }
   if (entry.kind === "3d-preset") {
-    return entry.delivery.runtimeRef.replace(/^studio-bg3d-preset:/u, "") === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID || validateStudioMarketplaceOfficial3dPack(pack, entry) ? [] : validateStudioMarketplaceProceduralPack(pack, entry);
+    const strippedSurfaceId = entry.delivery.runtimeRef
+      .replace(/^studio-bg3d-preset:surface-material\//u, "")
+      .replace(/^studio-bg3d-surface-material:/u, "")
+      .replace(/^studio-bg3d-preset:/u, "");
+    if (
+      strippedSurfaceId === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID
+      || Boolean(findStudioBg3dSurfaceMaterial(strippedSurfaceId))
+      || validateStudioMarketplaceOfficial3dPack(pack, entry)
+    ) {
+      return [];
+    }
+    return validateStudioMarketplaceProceduralPack(pack, entry);
   }
   return ["이 종류는 builtin-ref 설치를 지원하지 않아요."];
 }
@@ -387,11 +286,11 @@ export function validateStudioCreatorPack(
     }
     const definition = entry.delivery.definition;
     const kindIssues = entry.kind === "brush"
-      ? validateBrushDefinition(definition)
+      ? validatePortableBrushDefinition(definition)
       : entry.kind === "filter"
-        ? validateFilterDefinition(definition)
+        ? validatePortableFilterDefinition(definition)
         : entry.kind === "palette"
-          ? validatePaletteDefinition(definition)
+          ? validatePortablePaletteDefinition(definition)
           : ["이 종류는 portable-json 설치를 지원하지 않아요."];
     issues.push(...kindIssues.map((issue) => `${entry.name}: ${issue}`));
   }
@@ -491,7 +390,7 @@ function isFilterPreset(value: unknown): value is StudioCreatorInstalledFilterPr
     || typeof item.updatedAt !== "number"
   ) return false;
   const values = record(item.values);
-  return Boolean(values) && validateFilterDefinition({
+  return Boolean(values) && validatePortableFilterDefinition({
     engine: item.engine,
     values,
   }).length === 0;
@@ -592,61 +491,6 @@ function restoreStorage(
   }
 }
 
-function installBrushes(
-  pack: StudioCreatorPackDefinition,
-  storage: StudioCreatorPackStorage,
-  now: number,
-): StudioCreatorPackInstallStatus {
-  const current = listBrushes(storage);
-  const existing = new Map(current.map((brush) => [brush.id, brush]));
-  const incoming: StudioSavedBrush[] = pack.entries.map((entry) => {
-    const id = runtimeItemId(pack.metadata.id, entry.id);
-    const previous = existing.get(id);
-    const definition = (entry.delivery as { definition: Record<string, unknown> }).definition;
-    const snapshot = sanitizeBrushSnapshot(definition.snapshot).snapshot;
-    return {
-      ...snapshot,
-      id,
-      name: entry.name,
-      createdAt: previous?.createdAt ?? now,
-      updatedAt: now,
-      pinned: previous?.pinned ?? false,
-      lastUsedAt: previous?.lastUsedAt ?? null,
-    };
-  });
-  const newCount = incoming.filter((brush) => !existing.has(brush.id)).length;
-  if (current.length + newCount > MAX_BRUSHES) return "full";
-  const result = saveBrushBatchWithResult(storage, incoming);
-  return result.status === "saved" ? "installed" : result.status === "full" ? "full" : "storage-error";
-}
-
-function installPalettes(
-  pack: StudioCreatorPackDefinition,
-  storage: StudioCreatorPackStorage,
-  now: number,
-): StudioCreatorPackInstallStatus {
-  const current = listPalettes(storage);
-  const existing = new Map(current.map((palette) => [palette.id, palette]));
-  const newCount = pack.entries.filter(
-    (entry) => !existing.has(runtimeItemId(pack.metadata.id, entry.id)),
-  ).length;
-  if (current.length + newCount > MAX_PALETTES) return "full";
-  for (const entry of [...pack.entries].reverse()) {
-    const id = runtimeItemId(pack.metadata.id, entry.id);
-    const previous = existing.get(id);
-    const definition = (entry.delivery as { definition: Record<string, unknown> }).definition;
-    const palette: StudioNamedPalette = {
-      id,
-      name: entry.name,
-      createdAt: previous?.createdAt ?? now,
-      updatedAt: now,
-      colors: [...definition.colors as string[]],
-    };
-    savePalette(storage, palette);
-  }
-  return hasRuntimeItems(pack, storage) ? "installed" : "storage-error";
-}
-
 function installFilters(
   pack: StudioCreatorPackDefinition,
   storage: StudioCreatorPackStorage,
@@ -724,9 +568,9 @@ export function installStudioCreatorPack(
     };
   }
   const runtimeStatus = pack.metadata.kind === "brush"
-    ? installBrushes(pack, storage, now)
+    ? installPortablePackBrushes(pack, storage, now, runtimeItemId)
     : pack.metadata.kind === "palette"
-      ? installPalettes(pack, storage, now)
+      ? installPortablePackPalettes(pack, storage, now, runtimeItemId, hasRuntimeItems)
       : pack.metadata.kind === "filter"
         ? installFilters(pack, storage, now)
         : "invalid";

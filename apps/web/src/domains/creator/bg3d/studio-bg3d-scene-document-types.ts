@@ -738,6 +738,23 @@ export interface StudioBg3dShotCreateRequest {
   readonly name: string;
 }
 
+export type StudioBg3dMarketplaceProvenanceLicense =
+  | "toonstudio-standard"
+  | "toonspectrum-standard"
+  | "cc0-1.0"
+  | "cc-by-4.0"
+  | "cc-by-nc-4.0";
+
+export interface StudioBg3dMarketplaceProvenance {
+  readonly recordId: string;
+  readonly packageId: string;
+  readonly resourceVersion: string;
+  readonly license: StudioBg3dMarketplaceProvenanceLicense;
+  readonly attributionText: string;
+  readonly publisherName: string;
+  readonly title?: string;
+}
+
 export interface StudioBg3dSceneDocument {
   readonly kind: typeof STUDIO_BG3D_SCENE_DOCUMENT_KIND;
   readonly version: typeof STUDIO_BG3D_SCENE_DOCUMENT_VERSION | typeof STUDIO_BG3D_SIX_PASS_SCENE_DOCUMENT_VERSION;
@@ -764,4 +781,6 @@ export interface StudioBg3dSceneDocument {
   readonly measurements?: StudioBg3dMeasurementDocument;
   /** 공유 재질 편집 정본. GPU 객체·저장소 ID는 포함하지 않는다. */
   readonly materialEditing?: import("../contracts/studio-bg3d-material-editing").StudioBg3dMaterialEditing;
+  /** 마켓 3D 프리셋·모델 출처와 라이선스 정본. 없으면 기존 문서 바이트를 유지한다. */
+  readonly marketplaceProvenance?: StudioBg3dMarketplaceProvenance;
 }

@@ -22,6 +22,7 @@ import { MarketFitVisualHeroStrip } from "../components/MarketFitVisualHeroStrip
 import { MarketGroupBuyCard } from "../components/MarketGroupBuyCard";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { marketSellerMoreItems } from "../components/market-seller-more";
+import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
 import { MarketSellerDashboard } from "../components/MarketSellerDashboard";
 import { MarketSellerListingCard } from "../components/MarketSellerListingCard";
 import { MarketplaceSellerSettlementPanel } from "../components/MarketplaceSellerSettlementPanel";
@@ -274,7 +275,7 @@ export function MarketSellerPage() {
         size="strip"
         title={bt("판매자 센터", "Seller center")}
         corner={<MarketNavHeader className="mb-0" />}
-        action={{ label: bt("소재 등록", "Register asset"), icon: Plus, to: "/market/publish" }}
+        action={{ label: bt("새 소재 등록", "New asset"), icon: Plus, to: "/market/publish" }}
         moreLabel={bt("더보기", "More")}
         more={[
           { label: bt("명세서 만들기", "Build a manifest"), icon: Wand2, to: "/market/publish?section=publish#market-publish-preparation" },
@@ -284,6 +285,8 @@ export function MarketSellerPage() {
         ]}
       />
 
+      <MarketSellerCenterTabs activeTab="center" userId={viewerId} />
+
       <MarketFitVisualHeroStrip
         variant="seller"
         totalCount={seller.allListings.length}
@@ -291,10 +294,7 @@ export function MarketSellerPage() {
       />
 
       <PageExtra>
-      <details
-        data-testid="market-seller-media-kit"
-        className="group/media mb-5 rounded-2xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]"
-      >
+      <details data-testid="market-seller-media-kit" className="group/media mb-5 rounded-2xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2">
             <span>{bt("판매자 패키징 미디어 키트 · 동영상·오디오 브리핑", "Seller packaging media kit · video & audio briefing")}</span>
@@ -340,27 +340,17 @@ export function MarketSellerPage() {
           </div>
           {activeMediaKit === "video" ? (
             <div className="rounded-xl border border-line bg-card p-2.5">
-              <video controls playsInline preload="none" poster={SELLER_VIDEO_OVERVIEW.posterSrc} src={SELLER_VIDEO_OVERVIEW.videoSrc} aria-label={bt(SELLER_VIDEO_OVERVIEW.titleKo, SELLER_VIDEO_OVERVIEW.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
-                <track kind="captions" src={SELLER_VIDEO_CAPTIONS_SRC} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
-              </video>
+              <video controls playsInline preload="none" poster={SELLER_VIDEO_OVERVIEW.posterSrc} src={SELLER_VIDEO_OVERVIEW.videoSrc} aria-label={bt(SELLER_VIDEO_OVERVIEW.titleKo, SELLER_VIDEO_OVERVIEW.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover"><track kind="captions" src={SELLER_VIDEO_CAPTIONS_SRC} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default /></video>
             </div>
           ) : null}
           {activeMediaKit === "audio" ? (
             <div className="rounded-xl border border-line bg-card p-2.5">
-              <audio controls preload="none" src={SELLER_AUDIO_GUIDE.src} aria-label={bt(SELLER_AUDIO_GUIDE.titleKo, SELLER_AUDIO_GUIDE.titleEn)} className="w-full">
-                <track kind="captions" src={SELLER_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
-              </audio>
+              <audio controls preload="none" src={SELLER_AUDIO_GUIDE.src} aria-label={bt(SELLER_AUDIO_GUIDE.titleKo, SELLER_AUDIO_GUIDE.titleEn)} className="w-full"><track kind="captions" src={SELLER_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default /></audio>
             </div>
           ) : null}
         </div>
       </details>
-      <AtelierDockedMediaDeck
-        ko={isKo}
-        heroPreview={{ src: SELLER_HERO.src, alt: isKo ? SELLER_HERO.altKo : SELLER_HERO.altEn }}
-        reel={FLOW_ATELIER_SHOWCASE_REELS_10[2]}
-        visualCard={NOTEBOOKLM_ATLAS_SLIDES_4[0]}
-        testIdPrefix="market-seller-media"
-      />
+      <AtelierDockedMediaDeck ko={isKo} heroPreview={{ src: SELLER_HERO.src, alt: isKo ? SELLER_HERO.altKo : SELLER_HERO.altEn }} reel={FLOW_ATELIER_SHOWCASE_REELS_10[2]} visualCard={NOTEBOOKLM_ATLAS_SLIDES_4[0]} testIdPrefix="market-seller-media" />
       </PageExtra>
 
       <SellerScreenMenu
@@ -625,28 +615,16 @@ export function MarketSellerPage() {
               </p>
             </div>
             <div className="rounded-xl border border-line bg-panel/40 p-3.5">
-              <dt className="text-xs font-semibold text-fg-3">
-                {bt(`플랫폼 수수료 (${settlementBreakdown.platformFeeRatePercent}%)`, `Platform fee (${settlementBreakdown.platformFeeRatePercent}%)`)}
-              </dt>
-              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
-                -{revenueCalculator.formatKrw(settlementBreakdown.platformFeeKrw)}
-              </dd>
+              <dt className="text-xs font-semibold text-fg-3">{bt(`플랫폼 수수료 (${settlementBreakdown.platformFeeRatePercent}%)`, `Platform fee (${settlementBreakdown.platformFeeRatePercent}%)`)}</dt>
+              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">-{revenueCalculator.formatKrw(settlementBreakdown.platformFeeKrw)}</dd>
             </div>
             <div className="rounded-xl border border-line bg-panel/40 p-3.5">
-              <dt className="text-xs font-semibold text-fg-3">
-                {bt("PG 결제대행 수수료 (3.3%)", "PG processing fee (3.3%)")}
-              </dt>
-              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
-                -{revenueCalculator.formatKrw(settlementBreakdown.pgFeeKrw)}
-              </dd>
+              <dt className="text-xs font-semibold text-fg-3">{bt("PG 결제대행 수수료 (3.3%)", "PG processing fee (3.3%)")}</dt>
+              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">-{revenueCalculator.formatKrw(settlementBreakdown.pgFeeKrw)}</dd>
             </div>
             <div className="rounded-xl border border-line bg-panel/40 p-3.5">
-              <dt className="text-xs font-semibold text-fg-3">
-                {bt("원천징수 세액 (3.3%)", "Withholding tax (3.3%)")}
-              </dt>
-              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
-                -{revenueCalculator.formatKrw(settlementBreakdown.withholdingTaxKrw)}
-              </dd>
+              <dt className="text-xs font-semibold text-fg-3">{bt("원천징수 세액 (3.3%)", "Withholding tax (3.3%)")}</dt>
+              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">-{revenueCalculator.formatKrw(settlementBreakdown.withholdingTaxKrw)}</dd>
             </div>
           </dl>
           <SellerSettlementVisualWaterfall breakdown={settlementBreakdown} isKo={isKo} />
@@ -654,21 +632,16 @@ export function MarketSellerPage() {
       </div>
 
       <div hidden={activeScreen !== "manage"}>
-        <section
-          id="seller-tools"
-          aria-label={bt("판매 관리", "Seller tools")}
-          className="mt-10 border-t border-line pt-8"
-        >
-          <h2 className="text-lg font-bold text-fg">{bt("판매 관리", "Seller tools")}</h2>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            <p className="m-0 max-w-2xl">
-              {bt(
-                "아래 리스팅·공동구매 도구는 이 브라우저에서 활동 포인트로 체험하는 로컬 미리보기예요. 실제 서버 소재 게시·버전 관리는 소재 등록과 패키지 관리에서, 실제 원화(KRW) 판매 정산은 아래 서버 정산 패널에서 확인하세요.",
-                "The listing and group-buy tools below are local activity-point sandbox previews stored in this browser. Use Register asset and Package management for live server publishing, and the server payout panel below for live KRW settlements.",
-              )}
-            </p>
+        <section id="seller-tools" aria-label={bt("판매 관리", "Seller tools")} className="mt-10 border-t border-line pt-8 [word-break:keep-all]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-fg">{bt("판매 관리", "Seller tools")}</h2>
+              <p className="mt-1 text-xs leading-5 text-fg-2">
+                {bt("실제 서버 게시·패키지 버전과 원화(KRW) 판매 정산이 정본 기준이에요.", "Live server publishing, package versions, and KRW settlements are authoritative.")}
+              </p>
+            </div>
             <div className="flex flex-wrap gap-2">
-              <Link href="/market/publish" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
+              <Link href="/market/publish" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}>
                 {bt("서버 소재 등록", "Live publish")}
               </Link>
               <Link href="/market/manage" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
@@ -678,29 +651,28 @@ export function MarketSellerPage() {
           </div>
           {viewerId ? (
             <>
-              <div className="mt-4">
-                <p className="mb-2 text-xs font-semibold text-fg-3">
-                  {bt("로컬 포인트 판매대·공동구매 미리보기 (이 브라우저 저장)", "Local activity-point listing & group-buy sandbox (browser only)")}
-                </p>
-                <MarketSellerDashboard surface={seller} onChanged={refreshAll} />
-              </div>
-              <div className="mt-6 border-t border-line pt-6">
-                <p className="mb-2 text-xs font-semibold text-fg-3">
+              <div className="mt-5" data-testid="market-seller-live-settlement">
+                <p className="mb-2 text-xs font-bold text-fg">
                   {bt("실제 서버 원화(KRW) 판매 정산", "Live server KRW settlement")}
                 </p>
                 <MarketplaceSellerSettlementPanel enabled={activeScreen === "manage"} />
               </div>
+              <div className="mt-8 rounded-2xl border border-dashed border-line bg-panel/60 p-4 sm:p-5" data-testid="market-seller-local-lab">
+                <p className="mb-1 text-xs font-bold text-fg-2">
+                  {bt("브라우저 로컬 포인트 체험 (실제 정산·지갑 미반영)", "Browser local points lab (does not affect live settlements or wallet)")}
+                </p>
+                <p className="mb-4 text-xs leading-5 text-fg-3">
+                  {bt("이 아래 리스팅·공동구매·포인트 집계는 이 브라우저에만 저장되는 로컬 시뮬레이션이며, 위의 실제 원화 정산 및 서버 지갑 잔액과는 별개예요.", "Listings, group buys, and point totals below stay local to this browser and are separate from live KRW settlements and server wallet balances.")}
+                </p>
+                <MarketSellerDashboard surface={seller} onChanged={refreshAll} />
+              </div>
             </>
           ) : (
             <div className="mt-4 rounded-2xl border border-line bg-card p-8 text-center">
-              <h3 className="text-base font-bold text-fg">
-                {bt("로그인하면 판매자로 등록할 수 있어요", "Log in to sell as a creator")}
-              </h3>
+              <h3 className="text-base font-bold text-fg">{bt("로그인하면 판매자로 등록할 수 있어요", "Log in to sell as a creator")}</h3>
               <button
                 type="button"
-                onClick={() =>
-                  requestAuthModalOpen({ reason: "protected-action", source: "market-seller", mode: "login" })
-                }
+                onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-seller", mode: "login" })}
                 className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
               >
                 {bt("로그인하기", "Log in")}
@@ -713,9 +685,7 @@ export function MarketSellerPage() {
       <details
         data-testid="market-seller-studio-submission-disclosure"
         className="group/draft mt-6 rounded-2xl border border-line bg-panel p-4"
-        onToggle={(event) => {
-          if (event.currentTarget.open) setStudioDraftOpen(true);
-        }}
+        onToggle={(event) => { if (event.currentTarget.open) setStudioDraftOpen(true); }}
       >
         <summary
           onClick={() => setStudioDraftOpen(true)}
@@ -733,20 +703,11 @@ export function MarketSellerPage() {
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-4 [word-break:keep-all]">
                 <p className="m-0 text-xs leading-relaxed text-fg-2">
-                  {bt(
-                    "제출 전 점검 패널은 로그인한 창작자 계정에서만 열 수 있어요.",
-                    "Sign in with your creator account to open the pre-submission check panel.",
-                  )}
+                  {bt("제출 전 점검 패널은 로그인한 창작자 계정에서만 열 수 있어요.", "Sign in with your creator account to open the pre-submission check panel.")}
                 </p>
                 <button
                   type="button"
-                  onClick={() =>
-                    requestAuthModalOpen({
-                      reason: "protected-action",
-                      source: "market-seller-submission",
-                      mode: "login",
-                    })
-                  }
+                  onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-seller-submission", mode: "login" })}
                   className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
                 >
                   {bt("로그인하고 점검 열기", "Sign in to open check")}

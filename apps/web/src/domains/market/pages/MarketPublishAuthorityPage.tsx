@@ -16,6 +16,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { MarketMultiKindManifestBuilder } from "../components/MarketMultiKindManifestBuilder";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { marketSellerMoreItems } from "../components/market-seller-more";
+import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
 import { MarketplaceAuthoringWorkshop } from "../components/MarketplaceAuthoringWorkshop";
 import {
   marketAuthorityErrorMessage,
@@ -297,6 +298,7 @@ export function MarketPublishAuthorityPage() {
           ...marketSellerMoreItems(t, "register"),
         ]}
       />
+      <MarketSellerCenterTabs activeTab="register" userId={userId} />
       <div className="mb-5">
         <AtelierPageVisualHero
           imageSrc="/brand/atelier-page-heroes/hero-market-authority.webp"

@@ -499,7 +499,7 @@ fn attachments_auth_403_strict_intent_upload_bind_download_and_isolation() {
     assert_eq!(resp_header(&dl_res, "X-Content-Type-Options"), Some("nosniff"));
     assert_eq!(
         resp_header(&dl_res, "Content-Security-Policy"),
-        Some("default-src 'none'; sandbox")
+        Some("default-src 'none'; frame-ancestors 'none'; sandbox")
     );
     assert_eq!(
         resp_header(&dl_res, "Cross-Origin-Resource-Policy"),

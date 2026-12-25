@@ -22,12 +22,18 @@ import type { StudioLivingInkSelectionMask } from "../../brush/studio-living-ink
 import type { StudioProjectSnapshot } from "../../studio-project-snapshot";
 import type { StudioPublishAiProvenance } from "../../studio-publish-preflight";
 import type { SelectionAdjustPlan } from "../../studio-selection-tools";
-import type { DrawMode } from "../../workspace/editor-tool-model";
+import type { DrawMode, Tool } from "../../workspace/editor-tool-model";
 import type { StudioPrimaryCanvasTool } from "../../workspace/primary-canvas-tool-transition";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 
 export interface EditorForwardSlots {
   hasPendingReleasedRetouch?: () => boolean;
+  readActiveColorToolState?: () => {
+    readonly tool: Tool;
+    readonly drawMode: DrawMode;
+    readonly advancedFillActive: boolean;
+  };
+  isStudioFilterPreparationBusy?: () => boolean;
   activateDrawToolWithProperties: (nextDrawMode?: DrawMode | undefined) => void;
   activatePixelSelectionToolFromInspector: (kind: PixelSelectionActivationKind, intent?: "gap-repair" | undefined) => void;
   activatePrimaryCanvasTool: (nextTool: "draw" | "select", nextDrawMode?: DrawMode | undefined, selectionWillReplaceToolSnapshot?: boolean, source?: "command" | "launch") => { changed: boolean; cancelledActiveStroke: boolean; next: StudioPrimaryCanvasTool; };

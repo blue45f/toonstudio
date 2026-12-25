@@ -36,6 +36,8 @@ export interface StudioAssetRightsMetadata {
   readonly attributionRequired: boolean | null;
   readonly attributionText: string;
   readonly rightsConfirmed: boolean;
+  readonly version?: string;
+  readonly status?: "first-party" | "public-domain" | "licensed" | "owned" | "unknown";
 }
 
 export interface StudioAssetSaveInput {

@@ -19,6 +19,7 @@ export interface StudioCommunityAssetCredit {
 
 export function createStudioCommunityAssetCredit(input: {
   assetId: string;
+  assetVersion?: unknown;
   authorName: string;
   license: unknown;
   licenseLabel?: unknown;
@@ -29,6 +30,9 @@ export function createStudioCommunityAssetCredit(input: {
   if (!isCreatorAssetLicenseId(input.license)) return null;
   const license = creatorAssetLicenseOf(input.license);
   const authorName = input.authorName.trim() || "원저작자";
+  const assetVersion = typeof input.assetVersion === "string"
+    ? Array.from(input.assetVersion.trim()).slice(0, 160).join("")
+    : "";
   const attributionText = typeof input.attributionText === "string"
     ? input.attributionText.trim().slice(0, 160)
     : "";
@@ -36,6 +40,7 @@ export function createStudioCommunityAssetCredit(input: {
   const licenseUrl = license.url ?? responseUrl;
   return {
     assetId: input.assetId,
+    ...(assetVersion ? { assetVersion } : {}),
     authorName,
     licenseId: license.id,
     licenseLabel: typeof input.licenseLabel === "string" && input.licenseLabel.trim()

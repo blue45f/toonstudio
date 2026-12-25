@@ -26,6 +26,7 @@ import {
 } from "./admin-ui";
 import { AdminCommercePayments } from "./AdminCommercePayments";
 import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
+import { AdminMarketplaceSettlements } from "./AdminMarketplaceSettlements";
 
 const shortId = (id: string) => (id.length > 10 ? `${id.slice(0, 8)}…` : id);
 
@@ -135,6 +136,7 @@ export function AdminRevenue({ uid }: { uid: string }) {
     return (
       <div className="flex flex-col gap-6">
         <AdminCommercePayments uid={uid} />
+        <AdminMarketplaceSettlements uid={uid} />
         <AdminNotice
           title={t("admin.revenue.loadError")}
           body={error}
@@ -148,6 +150,7 @@ export function AdminRevenue({ uid }: { uid: string }) {
     return (
       <div className="flex flex-col gap-6">
         <AdminCommercePayments uid={uid} />
+        <AdminMarketplaceSettlements uid={uid} />
         <AdminSpinner />
       </div>
     );
@@ -158,6 +161,7 @@ export function AdminRevenue({ uid }: { uid: string }) {
   return (
     <div className="flex flex-col gap-6">
       <AdminCommercePayments uid={uid} />
+      <AdminMarketplaceSettlements uid={uid} />
 
       <StatGroup label={t("admin.revenue.summaryTitle")}>
         <Stat

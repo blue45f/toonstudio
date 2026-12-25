@@ -38,6 +38,27 @@ export interface CommunityRecordPricingContext {
   readonly ownedRelease?: CreatorMarketplaceOwnedRelease;
   readonly cloudLibraryItem?: CreatorMarketplaceCloudLibraryItem;
   readonly commerceConfig?: StudioCommerceConfig | null;
+  readonly currentStudioPath?: string | null;
+}
+
+/** 오픈 리다이렉트를 막기 위해 `/studio` 하위 상대 경로(pathname+search)만 허용한다. */
+export function sanitizeStudioReturnToPath(rawPath?: string | null): string | null {
+  if (typeof rawPath !== "string") return null;
+  const trimmed = rawPath.trim();
+  if (
+    trimmed.length === 0
+    || trimmed.length > 500
+    || !trimmed.startsWith("/studio")
+    || trimmed.startsWith("//")
+    || /[\r\n\\]/u.test(trimmed)
+  ) {
+    return null;
+  }
+  const nextChar = trimmed.charAt("/studio".length);
+  if (nextChar !== "" && nextChar !== "/" && nextChar !== "?") {
+    return null;
+  }
+  return trimmed;
 }
 
 function readRecordPriceKrw(record: CreatorMarketplaceResourceRecord): number | null {
@@ -98,7 +119,8 @@ export function useStudioCommerceConfig(enabled: boolean): StudioCommerceConfig 
           if (active && !next.signal.aborted) setConfig(loaded);
         })
         .catch(() => {
-          // 커머스 설정을 일시적으로 불러오지 못하면 실행 시점 견적 재검증으로 위임한다.
+          // 이전 free 설정이 남지 않도록 비우고 실행 시점 견적 재검증에서 fail-closed로 판정한다.
+          if (active && !next.signal.aborted) setConfig(null);
         });
     };
     load();
@@ -147,7 +169,16 @@ export function resolveCommunityRecordPricing(
     ? `₩${KRW_FORMATTER.format(priceKrw)}`
     : null;
   const priceBadgeLabel = !isPaid ? null : (formattedPrice ?? "유료");
-  const purchaseHref = `/market/resource/${encodeURIComponent(record.id)}`;
+  const baseDetailPath = `/market/resource/${encodeURIComponent(record.id)}`;
+  const rawStudioPath = context.currentStudioPath !== undefined
+    ? context.currentStudioPath
+    : typeof window !== "undefined"
+      ? `${window.location.pathname}${window.location.search}`
+      : null;
+  const returnTo = sanitizeStudioReturnToPath(rawStudioPath);
+  const purchaseHref = returnTo
+    ? `${baseDetailPath}?returnTo=${encodeURIComponent(returnTo)}`
+    : baseDetailPath;
   const purchaseActionLabel = formattedPrice
     ? `${formattedPrice} · 마켓에서 구매`
     : "유료 · 마켓에서 확인";
@@ -217,13 +248,15 @@ export async function verifyCommunityRecordActionQuote(
       ?? (caught && typeof caught === "object" && "status" in caught && typeof (caught as { status?: unknown }).status === "number"
         ? (caught as { status: number }).status
         : null);
-    const serverPaidMode = options.commerceConfig?.operationMode === "paid";
+    const confirmedFreeMode = options.commerceConfig?.operationMode === "free";
     const failClosed =
-      serverPaidMode
+      !confirmedFreeMode
       || explicitlyPaid
+      || status === null
       || status === 401
       || status === 403
-      || (status !== null && status >= 500);
+      || status === 429
+      || status >= 500;
     if (!failClosed) {
       return { allowed: true };
     }

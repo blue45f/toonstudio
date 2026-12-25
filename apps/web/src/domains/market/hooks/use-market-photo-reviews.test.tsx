@@ -68,4 +68,28 @@ describe("전체 공개 포토 후기 페이지", () => {
     expect(view.result.current.error).toBeNull();
     expect(mocks.getPage).toHaveBeenLastCalledWith(photoResourceId, "retry-cursor", expect.any(AbortSignal));
   });
+
+  it("invalidate()는 즉시 items를 비우고 진행 중인 응답을 폐기하며, 재활성화 시 오래된 캐시를 노출하지 않는다", async () => {
+    const firstPage = photoReviewPageFixture({ totalCount: 1 });
+    mocks.getPage.mockResolvedValueOnce(firstPage);
+    const view = renderHook(
+      ({ enabled }) => useMarketPhotoReviews(photoResourceId, "buyer", enabled),
+      { initialProps: { enabled: true } },
+    );
+    await waitFor(() => expect(view.result.current.items).toHaveLength(1));
+
+    // enabled: false -> true 재활성화 직후 새 응답 도착 전에는 stale items를 노출하지 않는다.
+    const secondPage = deferredReviewPhoto<CreatorMarketplacePhotoReviewPage>();
+    mocks.getPage.mockReturnValueOnce(secondPage.promise);
+    view.rerender({ enabled: false });
+    view.rerender({ enabled: true });
+    expect(view.result.current.items).toEqual([]);
+    expect(view.result.current.loaded).toBe(false);
+
+    // 진행 중 invalidate() 호출 시 늦은 응답을 무시한다.
+    act(() => view.result.current.invalidate());
+    await act(async () => secondPage.resolve(firstPage));
+    expect(view.result.current.items).toEqual([]);
+    expect(view.result.current.loaded).toBe(false);
+  });
 });

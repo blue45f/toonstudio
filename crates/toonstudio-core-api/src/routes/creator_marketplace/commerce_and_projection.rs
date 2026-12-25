@@ -196,13 +196,48 @@ pub fn resolve_resource_price_krw(
     .unwrap_or(policy.default_market_price_krw)
 }
 
-fn has_membership_marketplace_entitlement(
+fn credit_reservation_matches_keys(
+    ledger: &crate::routes::membership_wallet::MembershipWalletLedger,
+    res: &crate::routes::membership_wallet::WalletReservationRecord,
+    keys: &[&str],
+) -> bool {
+    if let Some(pid) = res
+        .metadata
+        .get("productId")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        if keys.iter().any(|&k| pid.eq_ignore_ascii_case(k)) {
+            return true;
+        }
+    }
+    if let Some(rel) = res
+        .metadata
+        .get("releaseId")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        if keys.iter().any(|&k| rel.eq_ignore_ascii_case(k)) {
+            return true;
+        }
+        if let Some(mr) = ledger.market_releases.get(rel) {
+            if keys.iter().any(|&k| mr.product_id.eq_ignore_ascii_case(k)) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn load_credit_market_access(
     state: &CoreState,
     user_id: &str,
     candidate_keys: &[&str],
-) -> Result<bool, ApiError> {
+) -> Result<(bool, bool), ApiError> {
     let val = run_ledger(state, &state.membership_wallet, true, |d| {
-        let hit = d.entitlements.iter().any(|e| {
+        let credit_entitled = d.entitlements.iter().any(|e| {
             e.user_id == user_id
                 && e.product_type == "market-resource"
                 && e.revoked_at_ms.is_none()
@@ -210,9 +245,36 @@ fn has_membership_marketplace_entitlement(
                     .iter()
                     .any(|&key| e.product_id.eq_ignore_ascii_case(key))
         });
-        Ok(json!(hit))
+        let has_active_credit_purchase = d.reservations.iter().any(|r| {
+            r.user_id == user_id
+                && r.status == "captured"
+                && r.feature_key.as_deref() == Some("market.purchase")
+                && r.metadata.get("purchaseKind").and_then(Value::as_str)
+                    != Some("studio-decoration")
+                && !d.marketplace_credit_refunds.contains_key(&r.id)
+                && credit_reservation_matches_keys(d, r, candidate_keys)
+        });
+        let has_refunded_credit_purchase = d.marketplace_credit_refunds.values().any(|ref_rec| {
+            ref_rec.buyer_user_id == user_id
+                && (candidate_keys
+                    .iter()
+                    .any(|&key| ref_rec.product_id.eq_ignore_ascii_case(key))
+                    || d.reservations
+                        .iter()
+                        .find(|r| r.id == ref_rec.reservation_id)
+                        .is_some_and(|r| credit_reservation_matches_keys(d, r, candidate_keys)))
+        });
+        let credit_canceled =
+            has_refunded_credit_purchase && !has_active_credit_purchase && !credit_entitled;
+        Ok(json!({
+            "entitled": credit_entitled,
+            "canceled": credit_canceled,
+        }))
     })?;
-    Ok(val.as_bool().unwrap_or(false))
+    Ok((
+        val["entitled"].as_bool().unwrap_or(false),
+        val["canceled"].as_bool().unwrap_or(false),
+    ))
 }
 
 /// Read the payment authority rather than a replica's previously hydrated cache.
@@ -244,6 +306,7 @@ pub(super) struct MarketAccess {
     pub(super) purchasable: bool,
     pub(super) unknown_free_price: bool,
     card_entitled: bool,
+    credit_entitled: bool,
     canceled: bool,
 }
 
@@ -329,8 +392,20 @@ pub(super) fn authoritative_market_access(
             purchasable,
             unknown_free_price: untrusted_free && rule.is_none(),
             card_entitled,
+            credit_entitled: false,
             canceled,
         }
+    })
+    .and_then(|mut access| {
+        if let Some(uid) = user_id {
+            let (credit_entitled, credit_canceled) =
+                load_credit_market_access(state, uid, &keys)?;
+            access.credit_entitled = credit_entitled;
+            if credit_canceled && !access.card_entitled {
+                access.canceled = true;
+            }
+        }
+        Ok(access)
     })
 }
 
@@ -365,25 +440,14 @@ pub(super) fn has_commerce_entitlement(
 }
 
 pub(super) fn checked_commerce_entitlement(
-    state: &CoreState,
+    _state: &CoreState,
     access: &MarketAccess,
-    user_id: &str,
-    publisher_id: &str,
-    package_id: &str,
-    resource_id: &str,
+    _user_id: &str,
+    _publisher_id: &str,
+    _package_id: &str,
+    _resource_id: &str,
 ) -> Result<bool, ApiError> {
-    if access.card_entitled {
-        return Ok(true);
-    }
-    let (product_id, colon_key, resource_id_lower) =
-        build_commerce_candidate_keys(publisher_id, package_id, resource_id);
-    let keys = [
-        product_id.as_str(),
-        colon_key.as_str(),
-        resource_id_lower.as_str(),
-        resource_id,
-    ];
-    has_membership_marketplace_entitlement(state, user_id, &keys)
+    Ok(access.card_entitled || access.credit_entitled)
 }
 
 /// 무료 시절 라이브러리에 추가한 리소스는 보존하되 취소된 유료 주문의 권한을 되살리지 않는다.
@@ -571,9 +635,52 @@ pub fn load_verified_purchasers(
         resource_id_lower.as_str(),
         resource_id,
     ];
-    state
+    let mut verified = state
         .commerce
-        .filter_verified_purchasers(&candidate_keys, &targets)
+        .filter_verified_purchasers(&candidate_keys, &targets);
+    let _ = run_ledger(state, &state.membership_wallet, true, |w| {
+        for r in &w.reservations {
+            if !targets.contains(r.user_id.as_str())
+                || verified.contains(&r.user_id)
+                || r.status != "captured"
+                || r.feature_key.as_deref() != Some("market.purchase")
+                || r.metadata.get("purchaseKind").and_then(Value::as_str)
+                    == Some("studio-decoration")
+                || w.marketplace_credit_refunds.contains_key(&r.id)
+            {
+                continue;
+            }
+            let paid_credits = if r.captured_amount > 0 {
+                r.captured_amount
+            } else {
+                r.requested_amount
+            };
+            if paid_credits == 0 {
+                continue;
+            }
+            let matched = credit_reservation_matches_keys(w, r, &candidate_keys) || {
+                let sale_key = format!("marketplace-credit-sale:{}", r.id);
+                let has_seller_sale = w
+                    .lots
+                    .iter()
+                    .any(|l| l.source_key == sale_key && l.user_id == publisher_id);
+                has_seller_sale
+                    && w.entitlements.iter().any(|e| {
+                        e.user_id == r.user_id
+                            && e.product_type == "market-resource"
+                            && e.revoked_at_ms.is_none()
+                            && candidate_keys
+                                .iter()
+                                .any(|&k| e.product_id.eq_ignore_ascii_case(k))
+                    })
+            };
+            if matched {
+                verified.insert(r.user_id.clone());
+            }
+        }
+        Ok(Value::Null)
+    });
+    verified
 }
 
 pub fn project_resource_record(

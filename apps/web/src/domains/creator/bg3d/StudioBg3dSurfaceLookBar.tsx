@@ -15,12 +15,14 @@ import type { StudioBg3dSurfaceMaterialEntry } from "./studio-bg3d-surface-mater
 
 export function StudioBg3dSurfaceLookBar({
   disabled = false,
+  applyDisabled = false,
   color,
   materialId,
   onSelectMaterial,
   onApplyLook,
 }: {
   disabled?: boolean;
+  applyDisabled?: boolean;
   color: string;
   materialId: string | null;
   onSelectMaterial: (entry: StudioBg3dSurfaceMaterialEntry, override: StudioBg3dMaterialOverride) => void;
@@ -79,8 +81,14 @@ export function StudioBg3dSurfaceLookBar({
           </div>
         ) : null}
       </div>
+      {applyDisabled ? (
+        <p role="status" className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-2 text-xs text-fg-2 [word-break:keep-all]">
+          적용할 3D 물체를 클릭해 선택해 주세요. 재질 카탈로그는 미리 둘러볼 수 있어요.
+        </p>
+      ) : null}
       <StudioBg3dCc0SurfaceMaterialPicker
         disabled={disabled}
+        applyDisabled={applyDisabled}
         selectedMaterialId={materialId}
         onSelectMaterial={onSelectMaterial}
       />
