@@ -366,8 +366,10 @@ async function main(): Promise<void> {
     const inkMeshPointStride = await page.evaluate(async ([moduleUrl, wasmUrl]) => {
       const { default: createInkMesh } = await import(new URL(moduleUrl, location.origin).href);
       const mesh = await createInkMesh({
-        locateFile: (path: string, scriptDirectory: string) => path.endsWith(".wasm")
-          ? new URL(wasmUrl, location.origin).href : new URL(path, scriptDirectory || location.origin).href,
+        locateFile(path: string, scriptDirectory: string) {
+          return path.endsWith(".wasm")
+            ? new URL(wasmUrl, location.origin).href : new URL(path, scriptDirectory || location.origin).href;
+        },
       });
       return mesh._imk_point_stride() as number;
     }, inkMeshUrls);
