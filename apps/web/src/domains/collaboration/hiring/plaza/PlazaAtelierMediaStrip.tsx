@@ -169,7 +169,7 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
                   data-testid={`plaza-quick-zone-${zoneId}`}
                   aria-pressed={selected}
                   onClick={() => {
-                    if (activeZoneId === zoneId && pinned === zoneId) {
+                    if (activeZoneId === zoneId) {
                       setPinned("overview");
                       return;
                     }

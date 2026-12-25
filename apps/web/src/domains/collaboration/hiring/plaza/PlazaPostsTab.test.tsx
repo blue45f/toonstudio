@@ -217,6 +217,16 @@ describe("PlazaPostsTab", () => {
     expect(screen.getByText("선화 모집")).toBeTruthy();
     expect(screen.getByText("3D 배경 모집")).toBeTruthy();
     expect(screen.getByTestId("plaza-posts-zone-all").getAttribute("aria-pressed")).toBe("true");
+
+    // 내 모집에 속한 분야(선화·인물)를 고른 뒤 내 모집 → 전체로 오가도 숨겨진 분야 필터가 남지 않는다
+    fireEvent.click(screen.getByTestId("plaza-posts-zone-character-art"));
+    expect(screen.queryByText("3D 배경 모집")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("radio", { name: "전체" }), { key: "ArrowRight" });
+    expect(screen.queryByTestId("plaza-posts-zone-filter")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("radio", { name: "내 모집" }), { key: "ArrowLeft" });
+    expect(screen.getByText("선화 모집")).toBeTruthy();
+    expect(screen.getByText("3D 배경 모집")).toBeTruthy();
+    expect(screen.getByTestId("plaza-posts-zone-all").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("영어 모드에서 분야 거르기·자리 핍·바닥 위치 단추에 사용자 콘텐츠 밖 한글이 없다", () => {

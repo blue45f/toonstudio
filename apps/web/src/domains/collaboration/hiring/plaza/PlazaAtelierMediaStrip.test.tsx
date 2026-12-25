@@ -59,7 +59,15 @@ describe("PlazaAtelierMediaStrip & PlazaInteractiveMinimap", () => {
     expect(img.getAttribute("src")).toBe("/brand/atelier-plaza-rooms/room-story-directing.webp");
     expect(img.getAttribute("data-showcase-zone")).toBe("story-directing");
 
-    // 칩을 두 번 누르면 수동 고정 → 전체 광장 보기로 토글된다
+    // 무대 자동 연동으로 눌린(aria-pressed=true) 칩을 한 번만 눌러도 전체 광장 보기로 돌아간다
+    const storyChip = screen.getByTestId("plaza-quick-zone-story-directing");
+    expect(storyChip.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(storyChip);
+    expect(img.getAttribute("data-showcase-zone")).toBe("plaza");
+    expect(storyChip.getAttribute("aria-pressed")).toBe("false");
+    expect(onJumpZone).not.toHaveBeenCalled();
+
+    // 비활성 칩을 누르면 수동 고정 + 걷기 호출, 다시 누르면 전체 광장 보기로 토글된다
     fireEvent.click(screen.getByTestId("plaza-quick-zone-coloring-vfx"));
     expect(onJumpZone).toHaveBeenCalledWith("coloring-vfx");
     expect(img.getAttribute("data-showcase-zone")).toBe("coloring-vfx");

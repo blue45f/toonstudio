@@ -198,15 +198,22 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
     zoneCounts.set(zone, (zoneCounts.get(zone) ?? 0) + 1);
   }
   const presentZones = PLAZA_ZONE_ORDER.filter((zoneId) => (zoneCounts.get(zoneId) ?? 0) > 0);
-  if (zoneFilter !== null && (zoneCounts.get(zoneFilter) ?? 0) === 0) {
+  const effectiveZoneFilter =
+    presentZones.length >= 2 && zoneFilter !== null && (zoneCounts.get(zoneFilter) ?? 0) > 0
+      ? zoneFilter
+      : null;
+  if (zoneFilter !== null && effectiveZoneFilter === null) {
     setZoneFilter(null);
   }
-  const activeZone = zoneFilter !== null && (zoneCounts.get(zoneFilter) ?? 0) > 0 ? zoneFilter : null;
-  const visible = activeZone ? baseVisible.filter((post) => postPrimaryZone(post) === activeZone) : baseVisible;
+  const visible = effectiveZoneFilter ? baseVisible.filter((post) => postPrimaryZone(post) === effectiveZoneFilter) : baseVisible;
   const showEmptyCopy = visible.length === 0 && liveness !== "loading" && liveness !== "down";
   const showQuickCompose = visible.length === 0;
   const open = plazaPrimaryProps(props.primaryId, "post-open");
   const filters: readonly PostFilter[] = ["all", "mine"];
+  const selectPostFilter = (next: PostFilter) => {
+    setPostFilter(next);
+    setZoneFilter(null);
+  };
 
   return (
     <div className="flex min-h-full flex-col [word-break:keep-all]" data-testid="plaza-posts-tab">
@@ -221,11 +228,11 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
                 role="radio"
                 aria-checked={checked}
                 tabIndex={checked ? 0 : -1}
-                onClick={() => setPostFilter(filter)}
+                onClick={() => selectPostFilter(filter)}
                 onKeyDown={(event) => {
                   if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
                     event.preventDefault();
-                    setPostFilter(filter === "all" ? "mine" : "all");
+                    selectPostFilter(filter === "all" ? "mine" : "all");
                   }
                 }}
                 className={`min-h-11 min-w-11 rounded-md px-3 text-sm ${FOCUS_RING} ${checked ? "bg-card font-medium text-fg" : "text-fg-2 hover:text-fg"}`}
@@ -245,10 +252,10 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
             <button
               type="button"
               data-testid="plaza-posts-zone-all"
-              aria-pressed={activeZone === null}
+              aria-pressed={effectiveZoneFilter === null}
               onClick={() => setZoneFilter(null)}
               className={`${zonePillBase} ${
-                activeZone === null
+                effectiveZoneFilter === null
                   ? "border-accent bg-accent-soft font-semibold text-fg"
                   : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
               }`}
@@ -257,7 +264,7 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
               <span className="text-[11px] text-fg-3 tabular-nums">{baseVisible.length}</span>
             </button>
             {presentZones.map((zoneId) => {
-              const selectedZone = activeZone === zoneId;
+              const selectedZone = effectiveZoneFilter === zoneId;
               const count = zoneCounts.get(zoneId) ?? 0;
               return (
                 <button
