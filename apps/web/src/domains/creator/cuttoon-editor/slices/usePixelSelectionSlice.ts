@@ -8,7 +8,7 @@ import type { StudioSmartEditorAsset } from "../../lettering/studio-smart-editor
 import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import { copyStudioSmartShapeSnapshot } from "../../workspace/smart-shape-copy";
 import { studioTextAiTransportForOperation, translateDialogueBatch } from "../../ai/studio-ai-client-lazy";
-import { createLazyStudioTemplateLayoutActions } from "../../template/studio-template-layout-lazy";
+import { useStudioTemplateLayout } from "../../template/studio-template-layout-controller";
 import { svgToDataUrl } from "../../contracts/character-model";
 import {
   type StudioClip, deleteSavedClipInMemory, prepareStudioSavedClipElements, upsertSavedClipInMemory
@@ -494,11 +494,11 @@ export function usePixelSelectionSlice({
     await runStudioDeleteClip({ id, commitSavedClipMutation, deleteInMemory: deleteSavedClipInMemory });
   }
   const {
-    regenerateTemplate, applyBgPreset, applyTemplate, applyPanelLayout, applyCollage, applyStudioBackgroundFill,
-  } = createLazyStudioTemplateLayoutActions(() => ({
+    regenerateTemplate, applyTemplate, applyPanelLayout, applyCollage, applyBgPreset, applyStudioBackgroundFill,
+  } = useStudioTemplateLayout({
     elements, panelGutter, canvasH, canvasW, dialogueScript, uid, setMenu, setCanvasH, setBg, setBgGrad, setCurrentTemplate, commit, undo, setSelectedId,
     setError, announceDrawingShortcut, comipoActionBusyRef, captureDeferredComipoAction, canApplyDeferredComipoAction, markStudioDocumentChanged,
-  }));
+  });
 
   function addCatalogElement(item: StudioSmartEditorAsset): boolean {
     const accepted = addEl(

@@ -14,7 +14,7 @@ import {
   soupToMesh,
   surfaceDomain,
   tessellateNurbsSurface,
-} from "./studio-rhino3dm-nurbs-tessellation";
+} from "./cad-nurbs/studio-rhino3dm-nurbs-tessellation";
 
 export { observeStudioRhino3dmDisposalsForTests };
 

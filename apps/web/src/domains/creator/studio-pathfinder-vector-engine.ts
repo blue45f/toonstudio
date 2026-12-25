@@ -51,7 +51,7 @@ import type {
   StudioPathfinderRegion,
   UndirectedEdge,
   UnitSegment,
-} from "./studio-pathfinder-vector-types";
+} from "./drawing/studio-pathfinder-vector-types";
 
 export type {
   StudioPathfinderBooleanMode,
@@ -61,7 +61,7 @@ export type {
   StudioPathfinderPoint,
   StudioPathfinderPolygon,
   StudioPathfinderRegion,
-} from "./studio-pathfinder-vector-types";
+} from "./drawing/studio-pathfinder-vector-types";
 
 export const STUDIO_PATHFINDER_VECTOR_ENGINE_VERSION = "studio-pathfinder-vector-engine-v3" as const;
 

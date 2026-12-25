@@ -6,7 +6,7 @@ import {
   createStudioEditableMeshFromPolygons,
   type StudioEditableMesh,
   type StudioMeshVec3,
-} from "./studio-editable-half-edge-mesh";
+} from "../studio-editable-half-edge-mesh";
 
 export type RhinoEmbindObject = {
   readonly constructor?: { readonly name?: string };

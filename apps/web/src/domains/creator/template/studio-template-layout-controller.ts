@@ -392,5 +392,3 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
     applyStudioBackgroundFill,
   };
 }
-
-export const createStudioTemplateLayoutController = useStudioTemplateLayout;
