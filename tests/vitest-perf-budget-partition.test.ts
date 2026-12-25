@@ -144,8 +144,13 @@ describe("execution-time budget partition", () => {
     expect(brushLabSerialConfig.test?.include).toEqual(BRUSH_LAB_SERIAL_TEST_FILES);
     expect(brushLabSerialConfig.test?.fileParallelism).toBe(false);
     expect(brushLabSerialConfig.test?.maxWorkers).toBe(1);
-    expect(brushLabConfig.test?.setupFiles).toBeUndefined();
-    expect(brushLabSerialConfig.test?.setupFiles).toBeUndefined();
+    // jsdom 31 보정 파일은 병렬·직렬 검사가 같은 목록을 써야 한다.
+    const setupFiles = ["./vitest.blob-url-setup.ts", "./src/app/testing/jsdom-pointer-setup.ts"];
+    expect(brushLabConfig.test?.setupFiles).toEqual(setupFiles);
+    expect(brushLabSerialConfig.test?.setupFiles).toEqual(setupFiles);
+    for (const file of setupFiles) {
+      expect(existsSync(path.join(root, "apps/brush-lab", file)), file).toBe(true);
+    }
     for (const file of BRUSH_LAB_SERIAL_TEST_FILES) {
       expect(brushLabConfig.test?.exclude, file).toContain(file);
       expect(brushLabSerialConfig.test?.exclude, file).not.toContain(file);

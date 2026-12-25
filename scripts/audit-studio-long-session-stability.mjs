@@ -5,27 +5,39 @@
  * 실행해 ① 후반/초반 200획 비율 <= 1.35×, ② 메모리 상한 <= 64 MiB & 누수 0 bytes,
  * ③ 라이브 === 커밋 픽셀 오차 0.0000, ④ 8종 팁·Kubelka-Munk 비교 PNG를 검증·생성한다.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 
-import {
+// 엔진 모듈은 앱 관례대로 확장자 없이 서로를 가져온다. Node로 직접 실행할 때는 .ts를 찾아 준 뒤에 읽는다.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (/^\.{1,2}\//u.test(specifier) && !/\.(?:[cm]?js|tsx?|json)$/u.test(specifier) && context.parentURL?.startsWith("file:")) {
+      const tsPath = path.resolve(path.dirname(fileURLToPath(context.parentURL)), `${specifier}.ts`);
+      if (existsSync(tsPath)) return { url: pathToFileURL(tsPath).href, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const {
   REAL_MEDIA_TIP_IDS,
   RealMediaTipAtlasCache,
   computeTipPairwiseDistance,
   generateRealMediaTipMask,
   mixPigmentsKubelkaMunk,
   mixPigmentsKubelkaMunkDetailed,
-} from "../apps/web/src/domains/creator/brush/baked-tile-cache/real-media-tip-atlas.ts";
-import {
+} = await import("../apps/web/src/domains/creator/brush/baked-tile-cache/real-media-tip-atlas.ts");
+const {
   DEFAULT_BAKER_MAX_MEMORY_BYTES,
   LayerStrokeBitmapBaker,
-} from "../apps/web/src/domains/creator/brush/baked-tile-cache/layer-stroke-bitmap-baker.ts";
-import {
+} = await import("../apps/web/src/domains/creator/brush/baked-tile-cache/layer-stroke-bitmap-baker.ts");
+const {
   IncrementalDeltaStrokeBuffer,
   computeRgbaRegionDiff,
-} from "../apps/web/src/domains/creator/brush/baked-tile-cache/incremental-delta-stroke-buffer.ts";
+} = await import("../apps/web/src/domains/creator/brush/baked-tile-cache/incremental-delta-stroke-buffer.ts");
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_PNG_PATH = path.join(

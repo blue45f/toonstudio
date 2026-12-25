@@ -253,7 +253,7 @@ describe("community validation", () => {
         userId,
         text: "고아 댓글은 생성되지 않아야 합니다.",
       })
-    ).rejects.toThrow(/게시글/);
+    ).rejects.toThrow(/토론 글/);
   });
 
   it("다른 게시글의 댓글을 부모로 지정한 대댓글은 거부한다", async (ctx) => {

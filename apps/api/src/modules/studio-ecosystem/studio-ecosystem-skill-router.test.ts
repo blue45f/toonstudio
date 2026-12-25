@@ -1,7 +1,57 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { BadRequestException } from "@nestjs/common";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { StudioEcosystemService } from "./studio-ecosystem.service";
+
+/**
+ * 라우터는 기본으로 실행한 사람의 홈 폴더(~/.agents/skills)를 색인한다. 그 폴더가 없는 CI에서는
+ * 추천 순서가 달라지므로, 이 테스트가 이름을 확인하는 스킬만 임시 폴더에 만들어 색인하게 한다.
+ */
+const FIXTURE_SKILLS: Readonly<Record<string, string>> = {
+  "webgpu-impl-performance": "WebGPU WGSL compute shader rendering bottleneck profiling and optimization. 웹GPU 셰이더 브러시 렌더링 병목 점검과 성능 최적화 구현",
+  "postgres-drizzle-migrations": "Drizzle ORM schema design and migrations for PostgreSQL and Supabase. 수파베이스 드리즐 스키마 설계와 마이그레이션 점검",
+  "drizzle-orm-patterns": "Drizzle ORM query and relation patterns. 드리즐 쿼리 패턴",
+  "supabase-postgres-best-practices": "Supabase Postgres performance and row level security. 수파베이스 포스트그레스 모범 사례",
+  "prisma-cli": "Prisma CLI commands for schema, migrate and generate. 프리즈마 스키마 명령",
+  "firebase-auth-basics": "Firebase authentication setup. 파이어베이스 인증 설정",
+  "playwright-ux-verification": "Playwright browser end-to-end accessibility and UX verification. 플레이라이트 접근성 검증",
+  "c4-architecture": "C4 architecture diagrams with Mermaid containers. 아키텍처 다이어그램",
+  "korean-typography": "Korean typography, Pretendard font subsetting and line breaking. 한글 프리텐다드 타이포그래피",
+  "unslop": "Remove generic AI slop from UI spacing and copy. 바이브코딩 UI 슬롭 정돈과 간격 다듬기",
+  "pwa-offline-sync": "Offline PWA storage with OPFS and background sync. 오프라인 동기화 구현",
+  "production-readiness-gate": "Service completeness gate and production readiness audit. 서비스 완성도 게이트와 프로덕션 준비도 감사",
+  "adversarial-verification": "Red team adversarial verification of the current change. 레드팀 적대적 검증",
+};
+
+const FILLER_SKILL_COUNT = 24;
+
+let fixtureHome = "";
+
+beforeAll(() => {
+  fixtureHome = realpathSync(mkdtempSync(join(tmpdir(), "studio-skill-router-")));
+  const skillsDir = join(fixtureHome, "skills");
+  // 스킬 수가 적으면 단어의 희소도가 점수에 반영되지 않으므로, 관련 없는 스킬로 채운다.
+  const fillers = Array.from({ length: FILLER_SKILL_COUNT }, (_, index) =>
+    [`unrelated-${index}`, `Unrelated caption ${index}`] as const);
+  for (const [name, description] of [...Object.entries(FIXTURE_SKILLS), ...fillers]) {
+    mkdirSync(join(skillsDir, name), { recursive: true, mode: 0o700 });
+    writeFileSync(
+      join(skillsDir, name, "SKILL.md"),
+      `---\nname: ${name}\ndescription: ${description}\n---\n# ${name}\n`,
+      { mode: 0o600 },
+    );
+  }
+  vi.stubEnv("SKILL_ROUTER_SKILLS_DIR", skillsDir);
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+  rmSync(fixtureHome, { recursive: true, force: true });
+});
 
 describe("StudioEcosystemService skill router (SKR4+ v6.3)", () => {
   const actor = "user-router-tester";

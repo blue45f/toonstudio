@@ -98,7 +98,7 @@ describe("pairScreenshotsByName / summarizeVerdicts", () => {
 describe("배선 계약", () => {
   it("odiff-bin은 devDependencies에만 정확 핀으로 있고 스크립트가 lib를 가리킨다", () => {
     const pkg = JSON.parse(readRepo("package.json"));
-    expect(pkg.devDependencies["odiff-bin"]).toBe("4.5.0");
+    expect(pkg.devDependencies["odiff-bin"]).toBe("4.5.1");
     expect(pkg.dependencies["odiff-bin"]).toBeUndefined();
     expect(pkg.scripts["visual:diff"]).toBe("node scripts/compare-visual-regression.mjs");
     expect(pkg.scripts["test:visual-regression"]).toBe("vitest run scripts/visual-regression-odiff.test.mjs");
