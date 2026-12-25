@@ -444,6 +444,7 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
     let mut starter_iter = starter_records().values();
     let card_starter = starter_iter.next().expect("starter 1");
     let credit_starter = starter_iter.next().expect("starter 2");
+    let odd_price_starter = starter_iter.next().expect("starter 3");
 
     // 1) /api/commerce/config: 레거시 + @toonstudio/contracts/commerce 필드 동시 충족
     let cfg_res = crate::routes::commerce::handle_with_core(
@@ -609,6 +610,180 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
     .expect("acquire after credit payment")
     .expect("matched");
     assert_eq!(acq_credit.status, 200);
+
+    // 꾸미기 크레딧 구매는 마켓 상거래 주문 목록에 섞이지 않아야 한다.
+    let deco_res = crate::routes::membership_wallet::handle(
+        &state,
+        &state.membership_wallet,
+        &make_req(
+            HttpMethod::Post,
+            "/api/membership/decorations/credit-purchase",
+            vec![],
+            Some(json!({
+                "itemId": "decoration.sample.potted-plant",
+                "requestId": "req-deco-1",
+            })),
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect("decoration purchase")
+    .expect("matched");
+    assert_eq!(deco_res.status, 201);
+
+    // 4) GET /api/commerce/orders: 카드 주문 + 크레딧 구매 주문 모두 최신순 투영 확인
+    let credit_payment_id = body_json(&credit_res)["buyerPaymentId"]
+        .as_str()
+        .expect("buyerPaymentId")
+        .to_string();
+    let combined_orders_res = crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(HttpMethod::Get, "/api/commerce/orders", vec![], None),
+        &user_ctx(buyer_id),
+    )
+    .expect("list combined orders")
+    .expect("matched");
+    assert_eq!(combined_orders_res.status, 200);
+    let combined = body_json(&combined_orders_res);
+    let combined_items = combined["items"].as_array().expect("items array");
+    assert_eq!(combined_items.len(), 2);
+    let credit_entry = combined_items
+        .iter()
+        .find(|item| item["orderId"] == json!(credit_payment_id))
+        .expect("credit order projected in GET /api/commerce/orders");
+    assert_eq!(credit_entry["provider"], json!("studio_credit"));
+    assert_eq!(credit_entry["method"], json!("studio_credit"));
+    assert_eq!(credit_entry["status"], json!("DONE"));
+    assert_eq!(credit_entry["amount"], json!(300));
+    assert_eq!(credit_entry["balanceAmount"], json!(300));
+    assert_eq!(
+        credit_entry["productId"],
+        json!(format!(
+            "{}/{}",
+            credit_starter.publisher_id, credit_starter.package_id
+        ))
+    );
+    assert_eq!(credit_entry["productName"], json!(credit_starter.name));
+    assert_eq!(credit_entry["resourceId"], json!(credit_starter.id));
+    assert!(credit_entry["createdAt"].as_str().is_some());
+    assert!(credit_entry["paidAt"].as_str().is_some());
+    assert!(
+        combined_items[0]["createdAt"].as_str().unwrap()
+            >= combined_items[1]["createdAt"].as_str().unwrap()
+    );
+
+    // 5) GET /api/admin/commerce/orders: 관리자 주문 목록에도 크레딧 주문 투영 + status 필터 준수
+    let admin_id = "55555555-5555-4555-8555-555555555555";
+    let mut admin = state
+        .storage
+        .find_user_by_id(buyer_id)
+        .expect("seed template");
+    admin.id = admin_id.into();
+    admin.email = "admin-credit-orders@example.test".into();
+    admin.role = "admin".into();
+    state.storage.create_user(admin).expect("seed admin");
+
+    let admin_orders = body_json(
+        &crate::routes::commerce::handle_with_core(
+            &state,
+            &make_req(HttpMethod::Get, "/api/admin/commerce/orders", vec![], None),
+            &user_ctx(admin_id),
+        )
+        .expect("admin list orders")
+        .expect("matched"),
+    );
+    assert_eq!(admin_orders["items"].as_array().expect("items").len(), 2);
+    assert!(admin_orders["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .any(|item| item["orderId"] == json!(credit_payment_id)
+            && item["provider"] == json!("studio_credit")));
+
+    let admin_canceled = body_json(
+        &crate::routes::commerce::handle_with_core(
+            &state,
+            &make_req(
+                HttpMethod::Get,
+                "/api/admin/commerce/orders?status=CANCELED",
+                vec![],
+                None,
+            ),
+            &user_ctx(admin_id),
+        )
+        .expect("admin canceled orders")
+        .expect("matched"),
+    );
+    assert!(admin_canceled["items"]
+        .as_array()
+        .expect("items")
+        .is_empty());
+
+    // 6) 10원 비배수 가격(₩305 -> 31 크레딧)도 reservation.metadata.krwAmount를 통해 정확히 305로 투영
+    let set_odd_price = crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Post,
+            &format!("/api/admin/commerce/market/{}/price", odd_price_starter.id),
+            vec![],
+            Some(json!({ "priceKrw": 305 })),
+        ),
+        &user_ctx(admin_id),
+    )
+    .expect("set 305 krw price")
+    .expect("matched");
+    assert_eq!(set_odd_price.status, 200);
+
+    let odd_credit_res = crate::routes::membership_wallet::handle(
+        &state,
+        &state.membership_wallet,
+        &make_req(
+            HttpMethod::Post,
+            "/api/membership/marketplace/credit-payment",
+            vec![],
+            Some(json!({
+                "releaseId": odd_price_starter.id,
+                "requestId": "req-market-credit-odd-305",
+            })),
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect("odd price credit payment")
+    .expect("matched");
+    assert_eq!(odd_credit_res.status, 201);
+    let odd_credit_json = body_json(&odd_credit_res);
+    assert_eq!(odd_credit_json["priceCredits"], json!(31));
+    assert_eq!(odd_credit_json["krwAmount"], json!(305));
+    let odd_payment_id = odd_credit_json["buyerPaymentId"]
+        .as_str()
+        .expect("odd buyerPaymentId")
+        .to_string();
+    {
+        let wallet = state.membership_wallet.lock().expect("wallet lock");
+        let resv = wallet
+            .reservations
+            .iter()
+            .find(|r| r.id == odd_payment_id)
+            .expect("reservation recorded");
+        assert_eq!(resv.metadata["krwAmount"], json!(305));
+    }
+
+    let odd_orders = body_json(
+        &crate::routes::commerce::handle_with_core(
+            &state,
+            &make_req(HttpMethod::Get, "/api/commerce/orders", vec![], None),
+            &user_ctx(buyer_id),
+        )
+        .expect("list orders after odd credit purchase")
+        .expect("matched"),
+    );
+    let odd_entry = odd_orders["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .find(|item| item["orderId"] == json!(odd_payment_id))
+        .expect("odd price credit order projected");
+    assert_eq!(odd_entry["amount"], json!(305));
+    assert_eq!(odd_entry["balanceAmount"], json!(305));
 }
 
 #[path = "tests_checkout_boundaries.rs"]

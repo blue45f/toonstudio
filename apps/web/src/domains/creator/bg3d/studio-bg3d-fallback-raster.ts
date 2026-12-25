@@ -55,6 +55,17 @@ function drawSafeArchitecturalBackdrop(
   ctx.stroke();
 }
 
+export function hasVisibleCanvasPixels(data: Uint8ClampedArray): boolean {
+  const pixelCount = Math.floor(data.length / 4);
+  if (pixelCount <= 0) return false;
+  const stride = pixelCount <= 262_144 ? 1 : Math.max(1, Math.floor(pixelCount / 65_536));
+  for (let pixel = 0; pixel < pixelCount; pixel += stride) {
+    if ((data[pixel * 4 + 3] ?? 0) > 0) return true;
+  }
+  const lastAlphaIndex = (pixelCount - 1) * 4 + 3;
+  return (data[lastAlphaIndex] ?? 0) > 0;
+}
+
 /**
  * Safe 2D canvas raster fallback when headless/software WebGL multi-pass readback
  * or environment verification fails during interactive BG3D cut application.
@@ -76,11 +87,6 @@ export function captureStudioBg3dFallbackCanvasRaster(
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return Object.freeze({ width, height, rgba });
 
-    if (input.background.alpha > 0) {
-      ctx.fillStyle = input.background.color || "#ffffff";
-      ctx.fillRect(0, 0, width, height);
-    }
-
     let drewLiveCanvas = false;
     const liveCanvas = input.viewportHost?.querySelector("canvas");
     if (
@@ -88,11 +94,32 @@ export function captureStudioBg3dFallbackCanvasRaster(
       liveCanvas.width > 0 &&
       liveCanvas.height > 0
     ) {
+      const probeCanvas = document.createElement("canvas");
+      probeCanvas.width = width;
+      probeCanvas.height = height;
       try {
-        ctx.drawImage(liveCanvas, 0, 0, width, height);
-        drewLiveCanvas = true;
+        const probeCtx = probeCanvas.getContext("2d", { willReadFrequently: true });
+        if (probeCtx) {
+          probeCtx.clearRect(0, 0, width, height);
+          probeCtx.drawImage(liveCanvas, 0, 0, width, height);
+          const liveProbe = probeCtx.getImageData(0, 0, width, height);
+          if (hasVisibleCanvasPixels(liveProbe.data)) {
+            ctx.clearRect(0, 0, width, height);
+            ctx.drawImage(probeCanvas, 0, 0, width, height);
+            if (input.background.alpha > 0) {
+              ctx.globalCompositeOperation = "destination-over";
+              ctx.fillStyle = input.background.color || "#ffffff";
+              ctx.fillRect(0, 0, width, height);
+              ctx.globalCompositeOperation = "source-over";
+            }
+            drewLiveCanvas = true;
+          }
+        }
       } catch {
         drewLiveCanvas = false;
+      } finally {
+        probeCanvas.width = 1;
+        probeCanvas.height = 1;
       }
     }
 

@@ -357,6 +357,50 @@ pub struct ReviewCurationAuditRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum ReviewAttachmentStorageRef {
+    PrivateObject {
+        reference: Value,
+    },
+    LocalFile {
+        relative_path: String,
+    },
+    InMemory,
+}
+
+pub fn is_safe_relative_attachment_path(rel: &str) -> bool {
+    let Some((prefix, file)) = rel.split_once('/') else {
+        return false;
+    };
+    if file.contains('/') || file.contains('\\') || rel.contains("..") {
+        return false;
+    }
+    let Some(att_id) = file.strip_suffix(".bin") else {
+        return false;
+    };
+    if !crate::routes::me_validation::is_valid_uuid(att_id)
+        || att_id != att_id.to_ascii_lowercase()
+    {
+        return false;
+    }
+    prefix.len() == 2
+        && prefix == &att_id[..2]
+        && prefix
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+impl ReviewAttachmentStorageRef {
+    pub fn valid(&self) -> bool {
+        match self {
+            Self::PrivateObject { reference } => reference.is_object(),
+            Self::LocalFile { relative_path } => is_safe_relative_attachment_path(relative_path),
+            Self::InMemory => true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewAttachmentMetaRecord {
     pub id: String,
@@ -373,6 +417,8 @@ pub struct ReviewAttachmentMetaRecord {
     pub height: Option<u32>,
     pub byte_length: Option<usize>,
     pub digest: Option<String>,
+    #[serde(default)]
+    pub storage_ref: Option<ReviewAttachmentStorageRef>,
     pub expires_at_ms: u64,
     pub created_at_ms: u64,
     pub updated_at_ms: u64,

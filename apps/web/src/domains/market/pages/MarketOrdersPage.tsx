@@ -4,11 +4,13 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Coins,
   Copy,
   FileSpreadsheet,
   Headphones,
   Library,
   LoaderCircle,
+  LogIn,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -34,6 +36,7 @@ import { formatMarketDateTime } from "../models/market-kind";
 import { buildMarketOrdersCsv } from "../models/market-orders-csv";
 import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote";
 
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
@@ -78,6 +81,8 @@ const PAYMENT_METHOD_LABELS: Readonly<Record<string, readonly [string, string]>>
   bank_transfer: ["계좌이체", "Bank transfer"],
   virtual_account: ["가상계좌", "Virtual account"],
   mobile: ["휴대폰 결제", "Mobile"],
+  studio_credit: ["스튜디오 크레딧", "Studio Credits"],
+  mock: ["테스트 결제", "Test payment"],
 };
 
 const ORDERS_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["market-orders"];
@@ -355,43 +360,19 @@ export function MarketOrdersPage() {
   function statusBadge(status: CommerceOrderStatus) {
     switch (status) {
       case "DONE":
-        return {
-          label: t("결제 완료", "Paid"),
-          className: "border-good/30 bg-good/10 text-good",
-          icon: CheckCircle2,
-        };
+        return { label: t("결제 완료", "Paid"), className: "border-good/30 bg-good/10 text-good", icon: CheckCircle2 };
       case "WAITING_FOR_DEPOSIT":
-        return {
-          label: t("입금 대기", "Waiting for deposit"),
-          className: "border-warn/30 bg-warn/10 text-warn",
-          icon: Clock,
-        };
+        return { label: t("입금 대기", "Waiting for deposit"), className: "border-warn/30 bg-warn/10 text-warn", icon: Clock };
       case "READY":
       case "IN_PROGRESS":
-        return {
-          label: t("결제 진행 중", "In progress"),
-          className: "border-accent/30 bg-accent/10 text-accent",
-          icon: Clock,
-        };
+        return { label: t("결제 진행 중", "In progress"), className: "border-accent/30 bg-accent/10 text-accent", icon: Clock };
       case "PARTIAL_CANCELED":
-        return {
-          label: t("부분 환불", "Partially refunded"),
-          className: "border-warn/30 bg-warn/10 text-warn",
-          icon: XCircle,
-        };
+        return { label: t("부분 환불", "Partially refunded"), className: "border-warn/30 bg-warn/10 text-warn", icon: XCircle };
       case "CANCELED":
-        return {
-          label: t("결제 취소", "Canceled"),
-          className: "border-line bg-raised text-fg-3",
-          icon: XCircle,
-        };
+        return { label: t("결제 취소", "Canceled"), className: "border-line bg-raised text-fg-3", icon: XCircle };
       case "ABORTED":
       case "EXPIRED":
-        return {
-          label: t("실패·만료", "Aborted / Expired"),
-          className: "border-bad/30 bg-bad/10 text-bad",
-          icon: XCircle,
-        };
+        return { label: t("실패·만료", "Aborted / Expired"), className: "border-bad/30 bg-bad/10 text-bad", icon: XCircle };
     }
   }
 
@@ -440,6 +421,7 @@ export function MarketOrdersPage() {
         moreLabel={t("더보기", "More")}
         more={[
           { label: t("내 소재", "My assets"), icon: Library, to: "/market/library" },
+          { label: t("크레딧 내역 보기", "View credit history"), icon: Coins, to: "/account/membership" },
           ...(userId ? [
             { label: t("새로고침", "Refresh"), icon: RefreshCw, onSelect: () => void loadOrders(), disabled: loading },
             ...(orders.length > 0 ? [{ id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredOrders.length === 0 }] : []),
@@ -460,7 +442,22 @@ export function MarketOrdersPage() {
         </div>
       ) : !userId ? (
         <>
-          <StatePicture className="mt-8" art="key" title={t("로그인하면 주문과 영수증이 보여요", "Sign in to see your orders and receipts")} />
+          <div className="mt-8 rounded-2xl border border-line bg-card p-8 text-center [word-break:keep-all]">
+            <StatePicture art="key" title={t("로그인하면 주문과 영수증이 보여요", "Sign in to see your orders and receipts")} />
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-orders", mode: "login" })}
+                className={buttonClass({ variant: "solid", size: "md", className: "min-h-11 gap-2" })}
+              >
+                <LogIn className="size-4" aria-hidden="true" />
+                {t("로그인하고 주문 내역 보기", "Sign in to view orders")}
+              </button>
+              <Link href="/market/browse" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
+                {t("소재 둘러보기", "Browse market")}
+              </Link>
+            </div>
+          </div>
           {ordersVisualHero}
         </>
       ) : (
@@ -545,6 +542,13 @@ export function MarketOrdersPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/account/membership"
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+              >
+                <Coins className="size-4" aria-hidden="true" />
+                {t("크레딧 내역 보기", "View credit history")}
+              </Link>
               <select
                 data-testid="market-orders-sort"
                 value={sortMode}
@@ -573,24 +577,42 @@ export function MarketOrdersPage() {
             </div>
           </div>
 
-          {error ? (
-            <div
-              role="alert"
-              className="mt-5 flex items-center gap-2 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-fg"
-            >
-              <ShieldAlert className="size-4 shrink-0 text-bad" aria-hidden="true" />
-              <span>{error}</span>
+          {error && orders.length > 0 ? (
+            <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-fg">
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="size-4 shrink-0 text-bad" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+              <button type="button" onClick={() => void loadOrders()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+                {t("다시 불러오기", "Reload")}
+              </button>
             </div>
           ) : null}
 
           {loading ? (
             <div aria-hidden="true" className="mt-6 space-y-3">
               {Array.from({ length: 3 }, (_, idx) => (
-                <div
-                  key={idx}
-                  className="skeleton h-24 rounded-2xl border border-line"
-                />
+                <div key={idx} className="skeleton h-24 rounded-2xl border border-line" />
               ))}
+            </div>
+          ) : error !== null && orders.length === 0 ? (
+            <div role="alert" className="mt-6 rounded-2xl border border-bad/40 bg-bad/10 p-8 text-center [word-break:keep-all]">
+              <ShieldAlert className="mx-auto size-8 text-bad" aria-hidden="true" />
+              <h2 className="mt-3 text-base font-bold text-fg">
+                {t("주문 내역을 불러오지 못했어요", "Could not load your orders")}
+              </h2>
+              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-fg-2 sm:text-sm">{error}</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => void loadOrders()} className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5" })}>
+                  <RefreshCw className="size-4" aria-hidden="true" />
+                  {t("다시 불러오기", "Reload")}
+                </button>
+                <Link href="/account/membership" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                  <Coins className="size-4" aria-hidden="true" />
+                  {t("크레딧 내역 보기", "View credit history")}
+                </Link>
+              </div>
             </div>
           ) : filteredOrders.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel/60 p-10 text-center">
@@ -607,25 +629,19 @@ export function MarketOrdersPage() {
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 {orders.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => updateOrderParams({ status: "all", q: "", sort: "newest" })}
-                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-                  >
+                  <button type="button" onClick={() => updateOrderParams({ status: "all", q: "", sort: "newest" })} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
                     {t("필터 초기화", "Reset filters")}
                   </button>
                 ) : null}
-                <Link
-                  href="/market/browse"
-                  className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
-                >
+                <Link href="/market/browse" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}>
                   {t("소재 둘러보기", "Browse market")}
                 </Link>
-                <Link
-                  href="/market/library"
-                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-                >
+                <Link href="/market/library" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
                   {t("내 소재 확인", "Open My Assets")}
+                </Link>
+                <Link href="/account/membership" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                  <Coins className="size-4" aria-hidden="true" />
+                  {t("크레딧 내역 보기", "View credit history")}
                 </Link>
               </div>
             </div>
@@ -634,7 +650,13 @@ export function MarketOrdersPage() {
               {filteredOrders.map((order) => {
                 const badge = statusBadge(order.status);
                 const BadgeIcon = badge.icon;
-                const methodTuple = PAYMENT_METHOD_LABELS[order.method];
+                const normalizedMethod = order.method.trim().toLowerCase();
+                const isStudioCreditOrder =
+                  normalizedMethod === "studio_credit"
+                  || (order.provider as string) === "studio_credit";
+                const methodTuple = isStudioCreditOrder
+                  ? PAYMENT_METHOD_LABELS.studio_credit
+                  : PAYMENT_METHOD_LABELS[normalizedMethod] ?? PAYMENT_METHOD_LABELS[order.method];
                 const methodLabel = methodTuple
                   ? t(methodTuple[0], methodTuple[1])
                   : order.method || t("결제 수단 미지정", "Unspecified");
@@ -648,7 +670,10 @@ export function MarketOrdersPage() {
                   : null;
                 const canApplyToStudio =
                   resolvedResourceId !== null
-                  && (order.status === "DONE" || order.status === "PARTIAL_CANCELED");
+                  && (
+                    order.status === "DONE"
+                    || (order.status === "PARTIAL_CANCELED" && (order.balanceAmount ?? order.amount) > 0)
+                  );
 
                 return (
                   <li
@@ -689,7 +714,7 @@ export function MarketOrdersPage() {
                               {t("복사하지 못했어요. 위 주문번호를 직접 선택해 주세요.", "Could not copy. Select the order ID above instead.")}
                             </span>
                           ) : null}
-                          {order.providerMode !== "live" ? (
+                          {order.providerMode && order.providerMode !== "live" ? (
                             <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                               {providerModeLabel(order.providerMode, t)}
                             </span>

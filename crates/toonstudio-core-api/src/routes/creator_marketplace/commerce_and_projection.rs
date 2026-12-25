@@ -523,6 +523,31 @@ pub fn resolve_marketplace_checkout_target(
     }
 }
 
+pub fn resolve_marketplace_order_metadata(
+    state: &CoreState,
+    release_ids: &[String],
+) -> Result<HashMap<String, (String, String)>, ApiError> {
+    if release_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let mut resolved = HashMap::new();
+    let _ = run_ledger(state, &state.creator_marketplace, true, |d| {
+        for rid in release_ids {
+            if let Some(rec) = effective_resource(d, rid) {
+                resolved.insert(
+                    rid.clone(),
+                    (
+                        catalog_product_id(&rec.publisher_id, &rec.package_id),
+                        rec.name.clone(),
+                    ),
+                );
+            }
+        }
+        Ok(Value::Null)
+    })?;
+    Ok(resolved)
+}
+
 pub fn load_verified_purchasers(
     state: &CoreState,
     publisher_id: &str,

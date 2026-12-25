@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MarketBrowseFacetBar } from "./MarketBrowseFacetBar";
+import { MARKET_RESOURCE_FAMILY_BY_ID } from "../models/market-resource-taxonomy";
 
 afterEach(cleanup);
 
@@ -81,6 +82,35 @@ describe("MarketBrowseFacetBar", () => {
     expect(
       screen.getByRole("button", { name: "브러시 · 2D 캔버스 · ToonStudio 표준 사용권" }),
     ).toBeTruthy();
+    localStorage.clear();
+  });
+
+  it("exposes a single unified standard license button equivalent for both standard ids and preserves family in saved presets", () => {
+    localStorage.clear();
+    const onApplyPresetSearch = vi.fn();
+    const family3d = MARKET_RESOURCE_FAMILY_BY_ID.get("3d")!;
+    render(
+      <MemoryRouter>
+        <MarketBrowseFacetBar
+          query={{ license: "toonspectrum-standard", commercial: true }}
+          selectedFamily={family3d}
+          hasActiveFilters
+          displaySort="server"
+          onChangeDisplaySort={vi.fn()}
+          onPatchParams={vi.fn()}
+          onApplyPresetSearch={onApplyPresetSearch}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByTestId("market-scope-solo-standard")).toBeNull();
+    const stdBtn = screen.getByTestId("market-scope-toonstudio-standard");
+    expect(stdBtn.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "필터 프리셋 저장" }));
+    const savedBtn = screen.getByRole("button", { name: "3D · 상업허용 · ToonStudio 표준 사용권" });
+    fireEvent.click(savedBtn);
+    expect(onApplyPresetSearch).toHaveBeenCalledWith(expect.stringContaining("family=3d"));
     localStorage.clear();
   });
 });

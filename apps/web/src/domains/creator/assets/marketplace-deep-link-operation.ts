@@ -8,6 +8,13 @@ import type {
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
+export {
+  loadStudioMarketplaceDeepLinkResource,
+  loadStudioMarketplaceDeepLinkRuntime,
+  settleStudioMarketplaceDeepLinkOutcome,
+  verifyStudioMarketplaceDeepLinkEntitlement,
+} from "./marketplace-deep-link-entitlement";
+
 const SUCCESSFUL_INSTALL_STATUSES = new Set([
   "installed",
   "already-installed",

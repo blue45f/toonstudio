@@ -225,6 +225,18 @@ export function useBrushSymmetrySlice({
     preserveStrokeWidth: proDrawPrefs.sizeLocked,
     preserveBrushOpacity: proDrawPrefs.opacityLocked,
     materializeCatalogSelection: materializeStudioBrushCatalogSelection,
+    resolveSavedBrush: async (catalogId) => {
+      const product = await productBrushRepository();
+      const byId = await product.repository.getById(catalogId);
+      if (byId) {
+        await refreshSavedBrushesFromRepository(product);
+        return byId;
+      }
+      const all = await readAllProductBrushes(product);
+      const matched = all.find((item) => item.id === catalogId || item.sourcePresetId === catalogId) ?? null;
+      if (matched) await refreshSavedBrushesFromRepository(product);
+      return matched;
+    },
     applyRestoreTransaction: applyBrushDefaultRestoreTransaction,
     announce: announceDrawingShortcut,
   });
@@ -232,7 +244,11 @@ export function useBrushSymmetrySlice({
 
   function applyToolOperationSnapshot(snapshot: StudioBrushSnapshot) {
     applyStudioToolOperationSnapshot({
-      snapshot, selectCatalog: (id) => brushBaselineController.selectCatalog(id), setBrush, setActiveCatalogBrush,
+      snapshot,
+      selectCatalog: (id) => brushBaselineController.selectCatalog(id),
+      savedBrushes,
+      selectSavedBrush: (saved) => brushBaselineController.select({ kind: "saved", brush: saved }),
+      setBrush, setActiveCatalogBrush,
       setStrokeWidth, setBrushOpacity, setColor, setStabilizer, setStabilizerMode, setPostCorrection, setPreserveCorners,
       setPressureCurve, setPressureMinSize, setUseVelocityPressure, setVelocitySensitivity, setTiltEnabled,
       setTipAngle, setTipRoundness, setBrushDynamics, setBrushEnginePrograms, setStampTuning,

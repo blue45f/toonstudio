@@ -77,6 +77,17 @@ export function starterRelevanceScore(
   return computeMarketplaceRelevanceScore(record, search);
 }
 
+export function matchesMarketplaceLicenseFilter(
+  recordLicense: string,
+  filterLicense: string,
+): boolean {
+  if (recordLicense === filterLicense) return true;
+  return (
+    (recordLicense === "toonstudio-standard" || recordLicense === "toonspectrum-standard")
+    && (filterLicense === "toonstudio-standard" || filterLicense === "toonspectrum-standard")
+  );
+}
+
 /**
  * 공개 목록 필터와 같은 규칙으로 스타터 카탈로그를 후보로 만든다.
  * 필터 의미는 contracts의 filterStarterMarketplaceResources와 맞춘다.
@@ -98,7 +109,9 @@ export function starterListCandidates(input: {
     records = records.filter((record) => record.kind === input.kind);
   }
   if (input.license) {
-    records = records.filter((record) => record.license === input.license);
+    records = records.filter((record) =>
+      matchesMarketplaceLicenseFilter(record.license, input.license!),
+    );
   }
   if (input.containsAi !== undefined) {
     records = records.filter((record) => record.containsAi === input.containsAi);

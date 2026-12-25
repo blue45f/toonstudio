@@ -430,4 +430,61 @@ describe("useStudioBrushBaselineController", () => {
       expect(result.current.restoreState.available).toBe(false);
     });
   });
+
+  it("restores saved Market brush baseline identity when selectCatalog receives a creator-pack preset id after OPFS reload", async () => {
+    const marketBrush = savedBrush({
+      id: "creator-pack:pkg-ink:gpen",
+      name: "마켓 G펜",
+      sourcePresetId: "creator-pack:pkg-ink:gpen",
+      sourcePresetName: "마켓 G펜",
+      strokeWidth: 7,
+      stabilizer: 3,
+    });
+    const restoredSnapshot = snapshot({
+      sourcePresetId: marketBrush.id,
+      sourcePresetName: marketBrush.name,
+      strokeWidth: 14,
+      stabilizer: 3,
+    });
+    const initialProps: HookProps = {
+      currentSnapshot: snapshot(),
+      savedBrushes: [],
+      preserveStrokeWidth: false,
+      preserveBrushOpacity: false,
+    };
+    const { result, rerender, applyRestoreTransaction } = renderController({ initialProps });
+    await waitForReady(result);
+
+    // Reload restores tool snapshot before savedBrushes hydrates from SQLite/OPFS.
+    rerender({
+      ...initialProps,
+      currentSnapshot: restoredSnapshot,
+    });
+    act(() => {
+      result.current.selectCatalog(marketBrush.id);
+    });
+    await waitFor(() => {
+      expect(result.current.restoreState.loading).toBe(false);
+    });
+    expect(result.current.activeSavedBrushId).toBeNull();
+
+    // Once savedBrushes arrives from OPFS, pending Market brush baseline resolves automatically.
+    rerender({
+      ...initialProps,
+      currentSnapshot: restoredSnapshot,
+      savedBrushes: [marketBrush],
+    });
+    await waitFor(() => {
+      expect(result.current.activeSavedBrushId).toBe(marketBrush.id);
+      expect(result.current.restoreState.sourceName).toBe("마켓 G펜");
+      expect(result.current.restoreState.available).toBe(true);
+      expect(result.current.restoreState.modifiedCount).toBe(1);
+    });
+
+    await act(async () => {
+      await result.current.restoreDefaults();
+    });
+    expect(applyRestoreTransaction).toHaveBeenCalledTimes(1);
+    expect(applyRestoreTransaction.mock.calls[0]?.[0].after.strokeWidth).toBe(7);
+  });
 });

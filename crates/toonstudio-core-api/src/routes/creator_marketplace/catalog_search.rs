@@ -230,6 +230,17 @@ pub fn compute_relevance_score(rec: &ResourceReleaseRecord, raw: &str) -> i64 {
     score.min(MAX_RELEVANCE_SCORE)
 }
 
+pub fn matches_license_filter(record_license: &str, filter_license: &str) -> bool {
+    if record_license == filter_license {
+        return true;
+    }
+    matches!(
+        (record_license, filter_license),
+        ("toonstudio-standard", "toonspectrum-standard")
+            | ("toonspectrum-standard", "toonstudio-standard")
+    )
+}
+
 pub fn matches_facets(rec: &ResourceReleaseRecord, query: &CatalogListQuery, pub_name: &str) -> bool {
     if let Some(ref k) = query.kind {
         if &rec.kind != k {
@@ -237,7 +248,7 @@ pub fn matches_facets(rec: &ResourceReleaseRecord, query: &CatalogListQuery, pub
         }
     }
     if let Some(ref l) = query.license {
-        if &rec.license != l {
+        if !matches_license_filter(&rec.license, l) {
             return false;
         }
     }

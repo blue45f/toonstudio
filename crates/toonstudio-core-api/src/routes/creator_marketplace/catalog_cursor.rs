@@ -153,7 +153,7 @@ pub fn parse_list_query(req: &HttpRequest) -> Result<CatalogListQuery, ApiError>
     };
     let publisher = match req.query_first("publisher") {
         None => None,
-        Some(raw) if is_valid_uuid(raw.trim()) => Some(raw.trim().to_string()),
+        Some(raw) if is_valid_uuid(raw.trim()) => Some(raw.trim().to_ascii_lowercase()),
         Some(_) => return Err(ApiError::bad_request("publisher는 유효한 UUID여야 해요.")),
     };
     let contains_ai = req

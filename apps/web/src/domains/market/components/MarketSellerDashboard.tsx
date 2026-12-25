@@ -5,6 +5,7 @@ import type { MarketSellerSurface } from "../hooks/use-market-seller";
 import { formatMarketDateTime } from "../models/market-kind";
 import {
   cancelGroupBuyCampaign,
+  cancelOpenGroupBuyCampaignsForListings,
   countPendingGroupBuyRefunds,
   createGroupBuyCampaign,
   MAX_GROUP_BUY_DURATION_HOURS,
@@ -90,35 +91,71 @@ export function MarketSellerDashboard({
   };
 
   const handleBulkStatus = (next: "on-sale" | "suspended") => {
+    const cancelled =
+      next === "suspended"
+        ? cancelOpenGroupBuyCampaignsForListings({
+            sellerId,
+            listingIds: selectedListingIds,
+            currentOwnerId: sellerId,
+          })
+        : 0;
     const updated = updateSellerListingsStatus(sellerId, selectedListingIds, next);
     setConfirmBulkRemove(false);
     setActionMessage(
       next === "on-sale"
         ? bt(`선택한 리스팅 ${updated}개의 판매를 재개했어요.`, `Resumed sales for ${updated} selected listing(s).`)
-        : bt(`선택한 리스팅 ${updated}개의 판매를 중단했어요.`, `Suspended sales for ${updated} selected listing(s).`),
+        : cancelled > 0
+          ? bt(
+              `선택한 리스팅 ${updated}개의 판매를 중단하고 진행 중이던 공동구매 ${cancelled}건을 취소·환불 처리했어요.`,
+              `Suspended ${updated} listing(s) and cancelled ${cancelled} open group buy(s) for refund.`,
+            )
+          : bt(`선택한 리스팅 ${updated}개의 판매를 중단했어요.`, `Suspended sales for ${updated} selected listing(s).`),
     );
     onChanged();
   };
 
   const handleBulkRemove = () => {
+    const cancelled = cancelOpenGroupBuyCampaignsForListings({
+      sellerId,
+      listingIds: selectedListingIds,
+      currentOwnerId: sellerId,
+    });
     const removed = removeSellerListings(sellerId, selectedListingIds);
     setSelectedListingIds([]);
     setConfirmBulkRemove(false);
     setActionMessage(
-      bt(
-        `선택한 리스팅 ${removed}개를 삭제했어요.`,
-        `Deleted ${removed} selected listing(s).`,
-      ),
+      cancelled > 0
+        ? bt(
+            `선택한 리스팅 ${removed}개를 삭제하고 진행 중이던 공동구매 ${cancelled}건을 취소·환불 처리했어요.`,
+            `Deleted ${removed} listing(s) and cancelled ${cancelled} open group buy(s) for refund.`,
+          )
+        : bt(
+            `선택한 리스팅 ${removed}개를 삭제했어요.`,
+            `Deleted ${removed} selected listing(s).`,
+          ),
     );
     onChanged();
   };
 
   const handleToggleStatus = (listingId: string, next: "on-sale" | "suspended") => {
+    const cancelled =
+      next === "suspended"
+        ? cancelOpenGroupBuyCampaignsForListings({
+            sellerId,
+            listingIds: [listingId],
+            currentOwnerId: sellerId,
+          })
+        : 0;
     updateSellerListingStatus(listingId, next);
     setActionMessage(
       next === "on-sale"
         ? bt("판매를 재개했어요.", "The listing is on sale again.")
-        : bt("판매를 중단했어요. 진행 중인 공동구매가 있어도 새 구매는 막혀요.", "Sales suspended. New purchases are blocked even if a group buy is open."),
+        : cancelled > 0
+          ? bt(
+              `판매를 중단하고 진행 중이던 공동구매 ${cancelled}건을 취소·환불 처리했어요.`,
+              `Sales suspended and ${cancelled} open group buy(s) cancelled for refund.`,
+            )
+          : bt("판매를 중단했어요.", "Sales suspended."),
     );
     onChanged();
   };

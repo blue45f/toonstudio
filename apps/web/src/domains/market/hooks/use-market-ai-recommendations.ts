@@ -8,10 +8,36 @@ import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/ses
 
 import { requestMarketAiRecommendations } from "../remotes/market-ai-recommendation-client";
 
+export type MarketAiErrorCode =
+  | "MARKET_AI_NO_CANDIDATES"
+  | "MARKET_AI_LIMIT"
+  | "MARKET_AI_CATALOG_CHANGED"
+  | "MARKET_AI_TIMEOUT";
+
+const ACTIONABLE_AI_ERROR_CODES = new Set<MarketAiErrorCode>([
+  "MARKET_AI_NO_CANDIDATES",
+  "MARKET_AI_LIMIT",
+  "MARKET_AI_CATALOG_CHANGED",
+  "MARKET_AI_TIMEOUT",
+]);
+
+function extractMarketAiErrorCode(caught: unknown): MarketAiErrorCode | null {
+  if (!caught || typeof caught !== "object") return null;
+  const code = (caught as { readonly code?: unknown }).code;
+  if (typeof code === "string" && ACTIONABLE_AI_ERROR_CODES.has(code as MarketAiErrorCode)) {
+    return code as MarketAiErrorCode;
+  }
+  const kind = (caught as { readonly kind?: unknown }).kind;
+  if (kind === "timeout") return "MARKET_AI_TIMEOUT";
+  if (kind === "rate_limited") return "MARKET_AI_LIMIT";
+  return null;
+}
+
 interface RecommendationState {
   readonly scope: string;
   readonly status: "loading" | "success" | "error" | "cancelled";
   readonly result?: CreatorMarketplaceAiRecommendationResponse;
+  readonly errorCode?: MarketAiErrorCode | null;
 }
 
 export function useMarketAiRecommendations(
@@ -47,10 +73,10 @@ export function useMarketAiRecommendations(
         && getAuthSessionRevision() === sessionRevision) {
         setSnapshot({ scope, status: "success", result });
       }
-    } catch {
+    } catch (caught) {
       if (active.current === controller && !controller.signal.aborted
         && getAuthSessionRevision() === sessionRevision) {
-        setSnapshot({ scope, status: "error" });
+        setSnapshot({ scope, status: "error", errorCode: extractMarketAiErrorCode(caught) });
       }
     } finally {
       if (active.current === controller) active.current = null;

@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applyInstalledStudioCreatorPackNow } from "../assets/marketplace-deep-link-auto-apply";
 import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
 import { createEditorForwardSlots } from "./host/editorForwardSlots";
-import { useRasterFilterDialogSlice, type RasterFilterDialogSliceDeps } from "./slices/useRasterFilterDialogSlice";
+import {
+  useRasterFilterDialogSlice,
+  type RasterFilterDialogSliceDeps,
+} from "./slices/useRasterFilterDialogSlice";
 
 const mockFilterGetById = vi.fn();
 

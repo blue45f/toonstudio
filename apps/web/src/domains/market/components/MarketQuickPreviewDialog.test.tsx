@@ -7,15 +7,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketQuickPreviewDialog } from "./MarketQuickPreviewDialog";
 import { MarketResourceCard } from "./MarketResourceCard";
-import { DELIVERY_LABELS, ENGINE_LABELS } from "../models/market-kind";
+import { MARKET_RECENTLY_VIEWED_STORAGE_KEY } from "../hooks/use-market-recently-viewed";
+import { DELIVERY_LABELS, ENGINE_LABELS, marketLicenseMeta } from "../models/market-kind";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
 const acquiredIds = vi.hoisted(() => new Set<string>());
+const commerce = vi.hoisted(() => ({
+  loading: false,
+  isPaidMode: true,
+  defaultPriceKrw: 4900,
+}));
 
 vi.mock("../hooks/use-commerce-config", () => ({
-  useCommerceConfig: () => ({ config: { defaultMarketPriceKrw: 4900 }, isPaidMode: true, loading: false }),
+  useCommerceConfig: () => ({
+    config: { defaultMarketPriceKrw: commerce.defaultPriceKrw },
+    isPaidMode: commerce.isPaidMode,
+    loading: commerce.loading,
+  }),
 }));
 
 vi.mock("../hooks/use-market-library", () => ({
@@ -43,6 +53,9 @@ function ResultLocation() {
 beforeEach(() => {
   localStorage.clear();
   acquiredIds.clear();
+  commerce.loading = false;
+  commerce.isPaidMode = true;
+  commerce.defaultPriceKrw = 4900;
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   });
@@ -89,11 +102,15 @@ describe("MarketQuickPreviewDialog", () => {
 
   it.each(["row", "card"] as const)("%s에서 사용권 링크로 가도 공개 상세 주소와 탐색 조건이 분리된다", (presentation) => {
     const record = { ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!, id: "tone", name: "그림자 톤" };
+    const licenseLabel = marketLicenseMeta(record.license).label;
     render(<MemoryRouter>
       <MarketResourceCard record={record} presentation={presentation} returnTo="/market?preset=tone-sfx" />
       <ResultLocation />
     </MemoryRouter>);
-    const terms = screen.getByRole("link", { name: "그림자 톤 이용 조건" });
+    const expectedName = presentation === "card"
+      ? `그림자 톤 ${licenseLabel} 이용 조건`
+      : "그림자 톤 이용 조건";
+    const terms = screen.getByRole("link", { name: expectedName });
     expect(terms.getAttribute("href")).toBe("/market/resource/tone#market-trust-guarantee-heading");
     fireEvent.click(terms);
     expect(screen.getByTestId("preview-destination").textContent).toBe("/market/resource/tone · /market?preset=tone-sfx");
@@ -355,5 +372,103 @@ describe("MarketQuickPreviewDialog", () => {
     expect(
       screen.getByRole("link", { name: /Studio에서 열기/ }).getAttribute("href"),
     ).toContain(`installMarketResource=${encodeURIComponent(paidRecord.id)}`);
+  });
+
+  it("가격 확인 중(pending) 상태에서는 Studio 링크를 열지 않고 비활성 버튼을 표시한다", () => {
+    commerce.loading = true;
+    const pendingRecord: CreatorMarketplaceResourceRecord = {
+      ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!,
+      catalog: undefined,
+    };
+    render(
+      <MemoryRouter>
+        <MarketQuickPreviewDialog record={pendingRecord} onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("link", { name: /Studio에서 열기/ })).toBeNull();
+    const pendingBtn = screen.getByTestId("market-quick-preview-price-pending");
+    expect(pendingBtn).toHaveProperty("disabled", true);
+    expect(pendingBtn.textContent).toContain("가격 확인 중…");
+  });
+
+  it("다중 팔레트 항목 선택 시 Studio 열기와 스와치 링크에 선택한 entryId와 색상을 전달한다", () => {
+    commerce.isPaidMode = false;
+    const multiPalette: CreatorMarketplaceResourceRecord = {
+      ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!,
+      id: "22222222-2222-4222-8222-222222222222",
+      kind: "palette",
+      catalog: { priceKrw: 0 },
+      entries: [
+        {
+          id: "palette/day",
+          kind: "palette",
+          name: "낮 팔레트",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: { schemaVersion: 1, resourceKind: "palette", runtime: "studio-palette-v1", definition: { colors: ["#112233"] } },
+            byteSize: 64,
+            sha256: "a".repeat(64),
+          },
+        },
+        {
+          id: "palette/night",
+          kind: "palette",
+          name: "밤 팔레트",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: { schemaVersion: 1, resourceKind: "palette", runtime: "studio-palette-v1", definition: { colors: ["#abcdef"] } },
+            byteSize: 64,
+            sha256: "b".repeat(64),
+          },
+        },
+      ],
+    };
+    render(
+      <MemoryRouter>
+        <MarketQuickPreviewDialog record={multiPalette} onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "색상 체험" }));
+    fireEvent.click(screen.getByRole("button", { name: "밤 팔레트" }));
+
+    const studioHref = screen.getByRole("link", { name: /Studio에서 열기/ }).getAttribute("href") ?? "";
+    expect(studioHref).toContain(`installMarketEntry=${encodeURIComponent("palette/night")}`);
+    const swatchLinks = screen.getAllByRole("link", { name: /Studio/u });
+    expect(swatchLinks.some((link) => (link.getAttribute("href") ?? "").includes(`installMarketColor=${encodeURIComponent("#abcdef")}`))).toBe(true);
+  });
+
+  it("allowPublicActions=false일 때 공개 상세·Studio·찜·비교 버튼을 숨기고 최근 본 목록에도 기록하지 않는다", () => {
+    const sample: CreatorMarketplaceResourceRecord = {
+      ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!,
+      id: "unlisted-release-999",
+      catalog: { priceKrw: 0 },
+    };
+    render(
+      <MemoryRouter>
+        <MarketQuickPreviewDialog record={sample} allowPublicActions={false} onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("link", { name: /Studio에서 열기/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /상세 페이지 보기/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /원고 위 시험/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /찜하기|찜함/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /비교/ })).toBeNull();
+    expect(screen.getByTestId("market-quick-preview-unlisted-notice").textContent).toContain(
+      "내림 또는 숨김 상태인 릴리스예요",
+    );
+    expect(screen.getByTestId("market-quick-preview-footer-close")).toBeTruthy();
+
+    // 비공개/숨김 릴리스는 localStorage 최근 본 목록에 오염되지 않아야 한다.
+    const storedKeys = Object.keys(localStorage).filter((key) =>
+      key.startsWith(MARKET_RECENTLY_VIEWED_STORAGE_KEY),
+    );
+    for (const key of storedKeys) {
+      expect(localStorage.getItem(key) ?? "").not.toContain(sample.id);
+    }
   });
 });

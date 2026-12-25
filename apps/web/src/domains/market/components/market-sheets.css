@@ -202,7 +202,7 @@ article[data-market-sheet="row"] {
   border-block-end: 1px solid var(--folio-rule);
   padding-inline: 0;
 }
-article[data-market-sheet] :is(.ink-cover, button, a, [data-market-card-badges] > span, .ink-cover > span) {
+article[data-market-sheet] :is(.ink-cover, button, a:not(.market-card__mark--terms), [data-market-card-badges] > span, .ink-cover > span) {
   border-radius: 0;
   box-shadow: none;
 }
@@ -237,7 +237,7 @@ article[data-market-sheet] :is(.ink-cover, button, a, [data-market-card-badges] 
   max-width: 100%;
   color: var(--folio-muted);
 }
-[data-market-sheet] [data-market-license-badge] { white-space: normal; overflow: visible; }
+[data-market-sheet="row"] [data-market-license-badge] { white-space: normal; overflow: visible; }
 [data-market-sheet] [data-market-card-badges] > span { border-color: var(--folio-rule); background: transparent; }
 .market-sheet-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .market-sheet-actions > :is(a, button):not(.bg-accent, .text-on-accent),

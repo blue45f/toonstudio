@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CreatorMarketplaceAiFilters, CreatorMarketplaceAiRecommendationResponse } from "@toonstudio/contracts/creator-marketplace-ai-recommendation";
+import { subscribeAuthModalRequests } from "@/domains/auth/public/session/auth-modal-intent";
 import { MarketAiRecommendations } from "./MarketAiRecommendations";
 
 const mocks = vi.hoisted(() => ({
@@ -186,5 +187,54 @@ describe("사용자 명시적 요청만 전송하는 마켓 AI 패널", () => {
     expect(screen.queryByRole("link", { name: "학교 배경" })).toBeNull();
     expect(mocks.request).toHaveBeenCalledOnce();
     if (change === "account") { open(); expect(input()).toHaveProperty("value", ""); expect(consent()).toHaveProperty("checked", false); }
+  });
+
+  it("로그아웃 게스트에게 44px 로그인 버튼과 AI 설정 44px 링크를 제공한다", () => {
+    mocks.user = null;
+    const onAuthRequest = vi.fn();
+    const stop = subscribeAuthModalRequests(onAuthRequest);
+    try {
+      render(view()); open();
+      const loginBtn = screen.getByRole("button", { name: "로그인하고 이용하기" });
+      expect(loginBtn.className).toContain("min-h-11");
+      fireEvent.click(loginBtn);
+      expect(onAuthRequest).toHaveBeenCalledWith({
+        reason: "protected-action",
+        source: "market-ai-recommendations",
+        mode: "login",
+      });
+      const settingsLink = screen.getByRole("link", { name: "AI 설정 확인" });
+      expect(settingsLink.className).toContain("min-h-11");
+    } finally {
+      stop();
+    }
+  });
+
+  it.each([
+    ["MARKET_AI_NO_CANDIDATES", /공개 후보가 없어/u],
+    ["MARKET_AI_LIMIT", /요청 한도에 잠시 도달/u],
+    ["MARKET_AI_CATALOG_CHANGED", /공개 소재 목록이 바뀌었어요/u],
+    ["MARKET_AI_TIMEOUT", /응답 시간이 초과됐어요/u],
+  ] as const)("오류 코드 %s에 맞는 자연스러운 한국어 안내를 표시한다", async (code, expected) => {
+    mocks.request.mockRejectedValueOnce(Object.assign(new Error("raw"), { code }));
+    render(view()); open(); review();
+    fireEvent.click(submit());
+    const alert = await screen.findByRole("alert");
+    expect(alert.getAttribute("data-ai-error-code")).toBe(code);
+    expect(alert.textContent).toMatch(expected);
+  });
+
+  it("다중 종류 분류가 활성화되면 공개 범위 안내를 띄우고 요청을 차단한다", () => {
+    render(
+      <MemoryRouter>
+        <MarketAiRecommendations
+          filters={{ search: "학교" }}
+          familyScope={{ label: "3D", kindLabels: ["3D 소재", "3D 프리셋"] }}
+        />
+      </MemoryRouter>,
+    );
+    open(); review();
+    expect(submit()).toHaveProperty("disabled", true);
+    expect(screen.getByText(/“3D” 분류\(3D 소재 · 3D 프리셋\)는 여러 종류를 함께 보여줘요/u)).toBeTruthy();
   });
 });

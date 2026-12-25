@@ -6,6 +6,7 @@ import {
 
 export interface StudioCommunityAssetCredit {
   assetId: string;
+  assetVersion?: string;
   authorName: string;
   licenseId: CreatorAssetLicenseId;
   licenseLabel: string;

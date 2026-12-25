@@ -17,6 +17,8 @@ import {
 import type { StudioCommunityMarketplaceView } from "../workspace/community-marketplace-view";
 import {
   restoreButtonFocusIfUnclaimed,
+  STUDIO_COMMUNITY_PANEL_LIBRARY_EVENT_SOURCE,
+  STUDIO_MARKET_LIBRARY_EVENT,
   type LibraryFocusRestoreRequest,
   type StudioCloudLibraryEntry,
 } from "./marketplace-constants";
@@ -242,7 +244,11 @@ export function useMarketplaceBrowseController({
 
   useEffect(() => {
     if (!open || view !== "library" || typeof window === "undefined") return;
-    const onLibraryChanged = () => {
+    const onLibraryChanged = (event: Event) => {
+      if (
+        event instanceof CustomEvent
+        && (event.detail as { source?: unknown } | null)?.source === STUDIO_COMMUNITY_PANEL_LIBRARY_EVENT_SOURCE
+      ) return;
       setExternalLibraryRefreshToken((value) => value + 1);
     };
     const onStorage = (event: StorageEvent) => {
@@ -250,10 +256,10 @@ export function useMarketplaceBrowseController({
         setExternalLibraryRefreshToken((value) => value + 1);
       }
     };
-    window.addEventListener("toonspectrum:market:library-changed", onLibraryChanged);
+    window.addEventListener(STUDIO_MARKET_LIBRARY_EVENT, onLibraryChanged);
     window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener("toonspectrum:market:library-changed", onLibraryChanged);
+      window.removeEventListener(STUDIO_MARKET_LIBRARY_EVENT, onLibraryChanged);
       window.removeEventListener("storage", onStorage);
     };
   }, [open, view]);

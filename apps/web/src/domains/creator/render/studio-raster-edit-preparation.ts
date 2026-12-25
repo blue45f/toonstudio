@@ -15,7 +15,7 @@ import { studioUtf8ByteLength } from "../storage/studio-json-segments";
 import { createStudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-reference-source-budget-receipt";
 import { STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION } from "../workspace/offscreen-raster-worker-protocol";
 
-import type { SvgExportResult, SvgExportTheme } from "../export/studio-svg-export-types";
+import type { SvgExportResult, SvgExportSkip, SvgExportTheme } from "../export/studio-svg-export-types";
 import type { El, ImageEl } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import type {
@@ -31,6 +31,7 @@ import type { StudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-
 import { isStudioElementHiddenOnCanvas, isStudioPanelLinkBroken, studioRasterClipPanels, type StudioRasterClipPanels } from "./studio-raster-edit-clip-panels";
 import { StudioRasterEditError, type StudioRasterEditReason } from "./studio-raster-edit-error";
 import { fidelityActionCode } from "./studio-raster-edit-fidelity-actions";
+import { bakeFilteredImagesForPageFilterExport, type StudioPageFilterImageBaker } from "./studio-raster-filter-image-bake";
 import { partitionStudioRasterMigrationSources } from "./studio-raster-migration-sources";
 import { EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES, EDITABLE_RASTER_COPY_NAMESPACE, fingerprintEditableRasterCopySource, measureEditableRasterCopySource } from "./studio-raster-source-fingerprint";
 
@@ -42,6 +43,20 @@ const PNG_DATA_URL_PREFIX = "data:image/png;base64,iVBORw0KGgo";
 const EDITABLE_RASTER_COPY_MAX_SVG_BYTES = 16 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_PNG_BYTES = 32 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_PIXELS = 16 * 1024 * 1024;
+
+function isAllowedPageFilterApproximatedSkip(skip: SvgExportSkip, sourceById: ReadonlyMap<string, El>): boolean {
+  if (skip.mode !== "approximated" || typeof skip.label === "string") return false;
+  const source = sourceById.get(skip.id);
+  if (!source || source.type !== "draw" || source.mode === "eraser") return false;
+  if (skip.label.code === "clipMaskUnsupported") return source.clipBelow === true;
+  if (skip.label.code === "blendModeApproximated") return typeof source.blendMode === "string" && source.blendMode !== "normal" && source.blendMode !== "source-over";
+  return false;
+}
+function blockingRasterSkips(skipped: readonly SvgExportSkip[], sourceElements: readonly El[], allowPageFilterSafeSkips: boolean): readonly SvgExportSkip[] {
+  if (!allowPageFilterSafeSkips || skipped.length === 0) return skipped;
+  const sourceById = new Map(sourceElements.map((element) => [element.id, element] as const));
+  return skipped.filter((skip) => !isAllowedPageFilterApproximatedSkip(skip, sourceById));
+}
 
 function svgExportElements(elements: readonly El[]): readonly Exclude<El, { type: "adjustment" }>[] {
   return elements.filter(
@@ -85,6 +100,7 @@ export interface StudioEditableRasterCopyInput {
    */
   readonly excludedSourceIds?: readonly string[];
   readonly documentMutationBlockedReason?: string | null;
+  readonly purpose?: "page-filter" | "pixel-selection";
   readonly budgets?: StudioVectorReferenceBudgets;
 }
 
@@ -674,6 +690,7 @@ export function createStudioEditablePageRasterContext(
         ? page.elements.map((element) => element.id)
         : [],
       documentMutationBlockedReason,
+      purpose,
       budgets: context.budgets,
     },
     destinationElements: page.elements,
@@ -693,7 +710,7 @@ interface StudioRasterPreparationAnalysis {
 
 function analyzeStudioRasterPreparationSources(
   input: StudioRasterPreparationSourceSummaryInput,
-  preparedExport?: SvgExportResult, census = false,
+  preparedExport?: SvgExportResult, census = false, allowApproximatedSkips = false,
 ): StudioRasterPreparationAnalysis {
   const groups = [...(input.groups ?? [])];
   const clipPanels = input.clipPanels ?? input.elements.filter((element) => element.type === "frame");
@@ -789,31 +806,23 @@ function analyzeStudioRasterPreparationSources(
     bg: input.bg,
     bgGrad: input.bgGrad,
   });
+  const blockingSkips = blockingRasterSkips(exported.skipped, input.elements, allowApproximatedSkips);
   const unsupportedIds = new Set([
-    ...exported.skipped.map((skip) => skip.id),
+    ...blockingSkips.map((skip) => skip.id),
     ...structurallyUnsupported.keys(),
   ]);
   const exactRenderableSourceIds = orderedVisibleSourceIds.filter((id) => !unsupportedIds.has(id));
   return {
     summary: {
-      frame,
-      sourceBounds,
-      orderedVisibleSourceIds,
-      exactRenderableSourceIds,
-      lockedVisibleSourceIds,
-      visibleContentCount: visible.length,
-      hiddenContentCount,
+      frame, sourceBounds, orderedVisibleSourceIds, exactRenderableSourceIds, lockedVisibleSourceIds,
+      visibleContentCount: visible.length, hiddenContentCount,
       visibleRasterCount: visibleRaster.length,
-      visibleUnlockedRasterCount: visibleRaster.filter(
-        (element) => !isEffectivelyLocked(element, groups),
-      ).length,
-      visibleVectorDrawCount,
-      visibleCompositeVectorCount,
-      visibleLinked3dPreviewCount,
+      visibleUnlockedRasterCount: visibleRaster.filter((element) => !isEffectivelyLocked(element, groups)).length,
+      visibleVectorDrawCount, visibleCompositeVectorCount, visibleLinked3dPreviewCount,
       exactRenderableVisibleCount: exactRenderableSourceIds.length,
       unsupportedVisibleCount: unsupportedIds.size,
       unsupportedReasons: [...new Set([
-        ...exported.skipped.map((skip) => (typeof skip.label === "string" ? skip.label : skip.label.code)),
+        ...blockingSkips.map((skip) => (typeof skip.label === "string" ? skip.label : skip.label.code)),
         ...structurallyUnsupported.values(),
       ])],
       hasPageBackground: input.hasPageBackground ?? true,
@@ -892,6 +901,7 @@ interface StudioEditableRasterCopyCandidate {
   readonly sourceDispositionIds: readonly string[];
   readonly sourceFingerprint: string;
   readonly sourceBudgetReceipt: StudioVectorReferenceSourceBudgetReceipt;
+  readonly purpose?: "page-filter" | "pixel-selection";
   readonly budgets?: StudioVectorReferenceBudgets;
 }
 
@@ -1048,6 +1058,7 @@ function preflightStudioEditableRasterCopy(
       sourceDispositionIds,
       sourceFingerprint,
       sourceBudgetReceipt,
+      purpose: input.purpose,
       budgets: input.budgets ? { ...input.budgets } : undefined,
     },
   };
@@ -1057,46 +1068,33 @@ function finalizeStudioEditableRasterCopyPlan(
   candidate: StudioEditableRasterCopyCandidate,
   preparedExport?: SvgExportResult, census = false,
 ): StudioEditableRasterCopyPlanResult {
+  const allowApproximatedSkips = candidate.purpose === "page-filter";
   const sourceAnalysis = analyzeStudioRasterPreparationSources({
-    width: candidate.width,
-    height: candidate.height,
+    width: candidate.width, height: candidate.height,
     elements: svgExportElements(candidate.sourceElements), clipPanels: candidate.clipPanels,
-    groups: candidate.groups,
-    theme: candidate.theme,
-    bg: candidate.bg,
-    bgGrad: candidate.bgGrad,
+    groups: candidate.groups, theme: candidate.theme, bg: candidate.bg, bgGrad: candidate.bgGrad,
     hasPageBackground: candidate.includeBackground,
-  }, preparedExport, census);
+  }, preparedExport, census, allowApproximatedSkips);
   const sourceSummary = sourceAnalysis.summary;
   if (sourceSummary.unsupportedVisibleCount > 0) {
     return {
-      ok: false,
-      code: "unsupported-fidelity",
-      reason: fidelityReason(
-        "unsupportedFidelity.filter",
-        sourceSummary.unsupportedReasons,
-        candidate.sourceElements,
-        sourceAnalysis.unsupportedSourceIds,
-      ),
+      ok: false, code: "unsupported-fidelity",
+      reason: fidelityReason("unsupportedFidelity.filter", sourceSummary.unsupportedReasons, candidate.sourceElements, sourceAnalysis.unsupportedSourceIds),
     };
   }
   const exported = sourceAnalysis.exported;
   if (!exported) {
-    return {
-      ok: false,
-      code: "invalid-dimensions",
-      reason: { code: "invalidDimensions.page" },
-    };
+    return { ok: false, code: "invalid-dimensions", reason: { code: "invalidDimensions.page" } };
   }
-  if (exported.skipped.length > 0) {
+  const blockingSkips = blockingRasterSkips(exported.skipped, candidate.sourceElements, allowApproximatedSkips);
+  if (blockingSkips.length > 0) {
     return {
-      ok: false,
-      code: "unsupported-fidelity",
+      ok: false, code: "unsupported-fidelity",
       reason: fidelityReason(
         "unsupportedFidelity.effect",
-        exported.skipped.map((skip) => (typeof skip.label === "string" ? skip.label : skip.label.code)),
+        blockingSkips.map((skip) => (typeof skip.label === "string" ? skip.label : skip.label.code)),
         candidate.sourceElements,
-        exported.skipped.map((skip) => skip.id),
+        blockingSkips.map((skip) => skip.id),
       ),
     };
   }
@@ -1151,11 +1149,12 @@ export function planStudioEditableRasterCopy(
 
 function editableRasterCopyVectorInput(
   candidate: StudioEditableRasterCopyCandidate,
+  sourceElements: readonly El[] = candidate.sourceElements,
 ): StudioVectorReferenceInput {
   return {
     width: candidate.width,
     height: candidate.height,
-    elements: svgExportElements(candidate.sourceElements), clipPanels: candidate.clipPanels,
+    elements: svgExportElements(sourceElements), clipPanels: candidate.clipPanels,
     groups: candidate.groups,
     theme: candidate.theme,
     transparentBg: !candidate.includeBackground,
@@ -1163,7 +1162,7 @@ function editableRasterCopyVectorInput(
     bgGrad: candidate.bgGrad,
     fingerprintNamespace: EDITABLE_RASTER_COPY_NAMESPACE,
     budgets: candidate.budgets,
-    sourceBudgetReceipt: candidate.sourceBudgetReceipt,
+    sourceBudgetReceipt: sourceElements === candidate.sourceElements ? candidate.sourceBudgetReceipt : undefined,
   };
 }
 
@@ -1254,32 +1253,29 @@ export async function prepareAndRenderStudioEditableRasterCopy(
   input: StudioEditableRasterCopyInput,
   prepareVectorReference: StudioEditableRasterCopyExportPreparer,
   renderPreparedVectorReference: StudioEditableRasterCopyPreparedRenderer,
-  options: StudioVectorReferenceRenderOptions = {},
+  options: StudioVectorReferenceRenderOptions & { readonly bakeFilteredImage?: StudioPageFilterImageBaker } = {},
 ): Promise<StudioEditableRasterCopyPreparedResult> {
   throwIfEditableRasterPreparationAborted(options.signal);
   const preflight = preflightStudioEditableRasterCopy(input);
   if (!preflight.ok) return preflight;
-
+  const exportElements = preflight.candidate.purpose === "page-filter"
+    ? await bakeFilteredImagesForPageFilterExport(preflight.candidate.sourceElements, { signal: options.signal, bakeFilteredImage: options.bakeFilteredImage })
+    : preflight.candidate.sourceElements;
+  throwIfEditableRasterPreparationAborted(options.signal);
   const prepared = await prepareVectorReference(
-    editableRasterCopyVectorInput(preflight.candidate),
+    editableRasterCopyVectorInput(preflight.candidate, exportElements),
     options,
   );
   throwIfEditableRasterPreparationAborted(options.signal);
-
-  const planned = finalizeStudioEditableRasterCopyPlan(
-    preflight.candidate,
-    prepared.result,
-  );
+  const planned = finalizeStudioEditableRasterCopyPlan(preflight.candidate, prepared.result);
   if (!planned.ok) return planned;
   throwIfEditableRasterPreparationAborted(options.signal);
-
-  const rendered = await renderPreparedVectorReference(prepared, options);
+  const preparedForRender = preflight.candidate.purpose === "page-filter" && prepared.result.skipped.length > 0
+    ? { ...prepared, result: { ...prepared.result, skipped: [...blockingRasterSkips(prepared.result.skipped, preflight.candidate.sourceElements, true)] } }
+    : prepared;
+  const rendered = await renderPreparedVectorReference(preparedForRender, options);
   throwIfEditableRasterPreparationAborted(options.signal);
-  return {
-    ok: true,
-    plan: planned.plan,
-    rendered: validateStudioEditableRasterCopyRender(planned.plan, rendered),
-  };
+  return { ok: true, plan: planned.plan, rendered: validateStudioEditableRasterCopyRender(planned.plan, rendered) };
 }
 
 export function materializeStudioEditableRasterCopy(input: {

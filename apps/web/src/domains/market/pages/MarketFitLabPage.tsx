@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { MarketFitScenePreview } from "../components/MarketFitScenePreview";
 import { MarketFitVisualHeroStrip } from "../components/MarketFitVisualHeroStrip";
@@ -141,8 +141,10 @@ export function MarketFitLabPage() {
     { id: "blocked", label: t("차단", "Blocked"), icon: ShieldX },
   ];
   const campus = useCampus();
+  const location = useLocation();
+  const fitBasePath = location.pathname === "/market/fit" ? "/market/fit" : "/market/fit-lab";
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeProjectId = activeProjectIdFromLocation("/market/fit", searchParams.toString())
+  const activeProjectId = activeProjectIdFromLocation(fitBasePath, searchParams.toString())
     ?? (typeof window === "undefined" ? null : readActiveProjectContext(window.sessionStorage));
   const activeTarget = useMemo(() => resolveActiveProjectStudioTarget(activeProjectId), [activeProjectId]);
   const initialSlug = searchParams.get("slug");
@@ -358,8 +360,11 @@ export function MarketFitLabPage() {
           className="mt-5"
         >
         <MarketProductionProfileEditor
-          profile={profile}
-          onChange={updateProfile}
+          profile={effectiveProfile}
+          onChange={(patch) => {
+            if (rigPreset !== null) setRigPreset(null);
+            updateProfile(patch);
+          }}
           onReset={() => {
             setRigPreset(null);
             resetProfile();
@@ -443,6 +448,7 @@ export function MarketFitLabPage() {
               activeProjectId={activeTarget?.projectId ?? activeProjectId}
               activeProjectTitle={activeTarget?.projectTitle ?? null}
               studioTargetHref={campus?.returnHref ?? activeTarget?.documentHref ?? null}
+              returnPath={fitBasePath}
             />
           </div>
         ) : null}
@@ -703,6 +709,7 @@ export function MarketFitLabPage() {
         record={quickPreviewRecord}
         items={visibleRecords}
         onPreview={setQuickPreviewRecord}
+        returnTo={`${fitBasePath}${location.search}`}
         onClose={() => setQuickPreviewRecord(null)}
       />
     </div>
