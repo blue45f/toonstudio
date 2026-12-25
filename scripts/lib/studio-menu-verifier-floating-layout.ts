@@ -2,6 +2,14 @@ import { runStudioClarityAction } from "./studio-shell-interactions";
 
 import type { Locator, Page } from "playwright";
 
+/** 보기 설정 창의 접힌 배치 칸을 열어 배치 편집·완료 단추를 누를 수 있게 한다. */
+export async function openFloatingArrangementSection(dialog: Locator): Promise<void> {
+  const summary = dialog.locator("#studio-shell-floating-arrangement-heading");
+  await summary.waitFor({ state: "visible", timeout: 5000 });
+  const details = summary.locator("xpath=ancestor::details[1]");
+  if (await details.getAttribute("open") === null) await summary.click();
+}
+
 /** 혼자 그리는 Clarity 상태에서 플로팅 배치 제어를 검증할 수 있게 허들을 연다. */
 export async function ensureClarityHuddleOpenForFloatingTest(
   page: Page,

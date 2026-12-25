@@ -30,6 +30,7 @@ import {
 import {
   assertClaritySaveAndReliabilityPopover,
   ensureClarityHuddleOpenForFloatingTest,
+  openFloatingArrangementSection,
 } from "./lib/studio-menu-verifier-floating-layout";
 import { assertRailTools } from "./lib/studio-menu-verifier-rail";
 import { closeStudioMenuVerifierDropdown, closeStudioMenuVerifierProject, prepareStudioMenuVerifierSurface, studioMenuVerifierRail } from "./lib/studio-menu-verifier-surface";
@@ -1220,18 +1221,9 @@ async function assertDrawOptionsBar(page: Page): Promise<string[]> {
   return failures;
 }
 
-async function openFloatingArrangementSection(dialog: Locator): Promise<void> {
-  const summary = dialog.locator("#studio-shell-floating-arrangement-heading");
-  await summary.waitFor({ state: "visible", timeout: 5000 });
-  const details = summary.locator("xpath=ancestor::details[1]");
-  if (await details.getAttribute("open") === null) await summary.click();
-}
-
 async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
   const failures: string[] = [];
   try {
-    // The empty-canvas welcome intentionally hides this launcher until dismissed. It can
-    // mount after the initial overlay sweep on slower CI runners, so resolve it here too.
     await dismissCinematicCanvasWelcome(page);
     await closeFloatingUi(page);
     const editor = await visibleStudioControl(page.locator('[data-studio-editor="true"]'), "Studio 편집기");
@@ -1287,8 +1279,7 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await dialog.getByRole("button", { name: "모두 숨김", exact: true }).click();
     await floatingTool.waitFor({ state: "hidden", timeout: 3000 });
     await workbench.waitFor({ state: "visible", timeout: 3000 });
-    // A local preview has no authenticated save server. Never hide its offline warning
-    // merely to satisfy a layout test or imply that a server save succeeded.
+    // Local preview has no authenticated save server; keep the offline warning visible.
     if (!drawing && await saveStatus.getAttribute("data-studio-shell-force-visible") !== "true") {
       failures.push("로컬 preview의 저장 경고 안전 표시를 확인하지 못함");
     }
