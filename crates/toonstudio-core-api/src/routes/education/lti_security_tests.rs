@@ -614,8 +614,9 @@ fn lti_anti_account_takeover_consent_generation_and_fallback() {
     );
 
     // SSRF ags.lineitem 필터링 + GET lineitem 실패 시 scoreMaximum = 25 폴백
+    let ssrf_nonce = issue_lti_state(&plat_id, TEST_STATE_SECRET, NOW_MS).nonce;
     let ssrf_jwt = sign_platform_jwt(base_launch_payload(
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        &ssrf_nonce,
         json!({
             "https://purl.imsglobal.org/spec/lti-ags/claim/endpoint": {
                 "scope": ["https://purl.imsglobal.org/spec/lti-ags/scope/score"],
@@ -629,7 +630,7 @@ fn lti_anti_account_takeover_consent_generation_and_fallback() {
             issuer: ISSUER,
             audience: CLIENT_ID,
             deployment_id: DEPLOYMENT_ID,
-            nonce: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            nonce: &ssrf_nonce,
             key_set_url: &jwks_url,
             now_ms: NOW_MS,
         },

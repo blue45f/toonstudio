@@ -27,7 +27,8 @@ interface VerbatimVerdict {
 
 /** 이보다 짧은 문자열은 옮겨 적어도 금방이라 조각으로 나누지 않는다. */
 const LONG_TEXT_MIN_LENGTH = 4_096;
-const NEEDS_ESCAPE_OR_ENCODING = /[^ !#-[\]-~]/u;
+/** 따옴표(0x22)·역슬래시(0x5C)를 제외한 인쇄 가능 ASCII(0x20~0x7E) 밖의 문자를 찾는다. */
+const NEEDS_ESCAPE_OR_ENCODING = /[^\x20\x21\x23-\x5b\x5d-\x7e]/u;
 const TEXT_ENCODER = new TextEncoder();
 const MEASURE_LENGTH = 1 << 16;
 const MEASURE_BYTES = new Uint8Array(MEASURE_LENGTH * 3);

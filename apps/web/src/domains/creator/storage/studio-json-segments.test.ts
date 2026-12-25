@@ -141,6 +141,22 @@ describe("JSON 글 조각", () => {
     });
     expect(joinStudioJsonSegments(segments)).toBe(JSON.stringify(sorted(value)));
   });
+
+  it("인쇄 가능 ASCII 경계 문자를 정확히 구분한다", () => {
+    const pad = "a".repeat(4_096);
+    for (const ch of [" ", "!", "#", "[", "]", "~"]) {
+      const value = { s: `${pad}${ch}` };
+      const segments = stringifyStudioJsonSegments(value);
+      expect(segments.some(({ text, verbatim }) => verbatim && text === value.s), `0x${ch.charCodeAt(0).toString(16)}`).toBe(true);
+      expect(joinStudioJsonSegments(segments)).toBe(JSON.stringify(value));
+    }
+    for (const ch of ["\x1f", '"', "\\", "\x7f"]) {
+      const value = { s: `${pad}${ch}` };
+      const segments = stringifyStudioJsonSegments(value);
+      expect(segments.some(({ verbatim }) => verbatim), `0x${ch.charCodeAt(0).toString(16)}`).toBe(false);
+      expect(joinStudioJsonSegments(segments)).toBe(JSON.stringify(value));
+    }
+  });
 });
 
 describe("UTF-8 크기 세기", () => {
