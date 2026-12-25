@@ -94,6 +94,7 @@ jobs:
             /scripts/build-wasm64-fast-kernels.mjs
             /scripts/build-wasm64-scene3d-kernels.mjs
             /scripts/build-wasm64-scene3d-kernels.test.mjs
+            /scripts/lib/wasm64-scene3d-kernels-smoke.mjs
             /scripts/build-wasm64-workflow-kernels.mjs
             /scripts/build-wasm64-drawing-core.mjs
             /scripts/build-wasm64-extended-suite.mjs
