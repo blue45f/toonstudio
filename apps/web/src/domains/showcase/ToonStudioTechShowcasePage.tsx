@@ -60,6 +60,14 @@ import {
 import { TechPresentationDeckSection } from "./TechPresentationDeckSection";
 import { TechShowcaseTelemetryHud } from "./TechShowcaseTelemetryHud";
 
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  NOTEBOOKLM_ATLAS_COMICS_4,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -222,6 +230,7 @@ export function ToonStudioTechShowcasePage() {
         ? "주소 복사됨"
         : "쇼케이스 주소 복사";
   const exportCsvLabel = locale === "en" ? "Export tech CSV" : "기술 명세 CSV";
+  const techHero = resolveAtelierUltraHeroLocale("eng-tech-showcase", locale);
 
   return (
     <Container size="wide" className="break-keep py-4 sm:py-8">
@@ -259,6 +268,20 @@ export function ToonStudioTechShowcasePage() {
             activeTab={activeTab}
           />
         </PageExtra>
+        <AtelierPageVisualHero
+          {...techHero}
+          testId="tech-showcase-visual-hero"
+          actions={(
+            <AtelierDockedMediaDeck
+              ko={locale !== "en"}
+              heroPreview={{ src: techHero.imageSrc, alt: techHero.imageAlt }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[5]}
+              overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[2]}
+              visualCard={NOTEBOOKLM_ATLAS_COMICS_4[2]}
+              testIdPrefix="tech-showcase-media"
+            />
+          )}
+        />
 
         {/* 지금 주제 하나만 보이고, 누르면 나머지 주제가 펼쳐진다. */}
         <div>

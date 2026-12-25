@@ -1,4 +1,4 @@
-import { Cpu, Network } from "lucide-react";
+import { Compass, Network } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -21,6 +21,14 @@ import {
 import { csvItem } from "./engineering-page-menu";
 import type { LocalizedText } from "./engineering-story-content";
 
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  NOTEBOOKLM_ATLAS_INFOGRAPHICS_4,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useI18n } from "@/shared/lib/i18n";
 import {
@@ -89,6 +97,7 @@ export function EngineeringArchitecturePage() {
   }));
 
   const atlasCount = new Set(ARCHITECTURE_GUIDE_SECTIONS.flatMap((section) => section.atlasIds)).size;
+  const archHero = resolveAtelierUltraHeroLocale("eng-system-blueprint", locale);
 
   return (
     <EngineeringPageFrame
@@ -96,7 +105,7 @@ export function EngineeringArchitecturePage() {
       more={[
         csvItem(handleExportCsv),
         { label: bi("인프라 구성도", "Infrastructure map"), icon: Network, to: "/about/technology/infrastructure" },
-        { label: bi("독자 기술", "Exclusive capabilities"), icon: Cpu, to: "/about/technology/exclusive-capabilities" },
+        { label: bi("독자 기술", "Exclusive capabilities"), icon: Compass, to: "/about/technology/exclusive-capabilities" },
       ]}
     >
       <EngineeringPageIntro
@@ -105,6 +114,20 @@ export function EngineeringArchitecturePage() {
         description={bi(
           "도식을 먼저 보고 쉬운 비유와 흐름 단계로 이해한 뒤, 필요하면 배경 지식과 쓰인 파일, 선택과 대가, 도감 카드로 내려갑니다. 상태 배지는 코드와 설정으로 확인한 현재 상태입니다.",
           "Start with the diagram, understand it through a plain analogy and the flow steps, then go down to background, the files that implement it, the choices and their costs, and the tech atlas cards. Status badges show what code and configuration confirm today.",
+        )}
+      />
+      <AtelierPageVisualHero
+        {...archHero}
+        testId="eng-architecture-visual-hero"
+        actions={(
+          <AtelierDockedMediaDeck
+            ko={locale !== "en"}
+            heroPreview={{ src: archHero.imageSrc, alt: archHero.imageAlt }}
+            reel={FLOW_ATELIER_SHOWCASE_REELS_10[5]}
+            overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[2]}
+            visualCard={NOTEBOOKLM_ATLAS_INFOGRAPHICS_4[2]}
+            testIdPrefix="eng-arch-media"
+          />
         )}
       />
 

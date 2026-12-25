@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DETAILED_WEBTOON_ROLES } from "../mmorpg-plaza-matching";
 import { WEBTOON_SPECIALIZATION_PARTS } from "../webtoon-assistant-outsourcing-model";
 
+import { PLAZA_STAGE_THEMES } from "./avatar/plaza-avatar-catalog";
 import {
   GENRE_COPY,
   PLAZA_COPY,
@@ -112,12 +113,12 @@ describe("plaza-copy 문구표", () => {
     expect(PLAZA_COPY["live.slowLoad"].ko).toBe("오래 걸리고 있어요");
     expect(PLAZA_COPY["people.basis"].ko).toContain("맞는 순서");
     expect(PLAZA_COPY["self.toolsMax"].ko).toBe("도구는 5개까지 올릴 수 있어요");
-    expect(PLAZA_COPY["theme.creatorPlaza"]).toEqual(PLAZA_COPY["topbar.themeCourtyard"]);
-    expect(PLAZA_COPY["theme.hanokAtelier"]).toEqual(PLAZA_COPY["topbar.themeHanok"]);
-    expect(PLAZA_COPY["theme.sunsetRooftop"]).toEqual(PLAZA_COPY["topbar.themeSunset"]);
-    expect(PLAZA_COPY["theme.seoulEditorial"]).toEqual(PLAZA_COPY["topbar.themeEditorial"]);
-    expect(PLAZA_COPY["theme.romanceConservatory"]).toEqual(PLAZA_COPY["topbar.themeConservatory"]);
-    expect(PLAZA_COPY["theme.cyberNeon"]).toEqual(PLAZA_COPY["topbar.themeSkyAtrium"]);
+    expect(PLAZA_STAGE_THEMES).toHaveLength(6);
+    for (const theme of PLAZA_STAGE_THEMES) {
+      expect(theme.copyKey.startsWith("theme."), theme.id).toBe(true);
+      expect(plazaText("ko", theme.copyKey).trim(), `${theme.id}:ko`).not.toBe("");
+      expect(plazaText("en", theme.copyKey).trim(), `${theme.id}:en`).not.toBe("");
+    }
   });
 
   it("자리표시를 채운다", () => {

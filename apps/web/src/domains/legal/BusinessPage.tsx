@@ -1,4 +1,5 @@
 import {
+  Briefcase,
   Building2,
   CalendarClock,
   CheckCircle2,
@@ -9,7 +10,6 @@ import {
   Link2,
   LockKeyhole,
   Mail,
-  Palette,
   Search,
   Send,
 } from "lucide-react";
@@ -39,6 +39,15 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { api, getApiErrorMessage } from "@/platform/api";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ATLAS_SLIDES_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { Container } from "@/shared/components/section";
@@ -59,7 +68,7 @@ const TYPE_DETAILS: Record<BusinessInquiryType, { icon: typeof Handshake; ko: st
     en: "Propose platform integration, joint ventures, or education and production partnerships.",
   },
   content_ip: {
-    icon: Palette,
+    icon: Briefcase,
     ko: "웹툰, 일러스트, 캐릭터, 출판 같은 콘텐츠와 IP 협업을 논의합니다.",
     en: "Discuss content and IP collaborations — webtoons, illustrations, characters, publishing.",
   },
@@ -104,6 +113,8 @@ export function BusinessPage() {
   useBilingualI18nRevision();
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const ko = locale === "ko";
+  const businessHero = resolveAtelierUltraHeroLocale("atelier-business-desk", locale);
   useDocumentTitle(bi("투자 · 제휴 · 후원 문의", "Investment, partnership & sponsorship inquiries"));
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedType = searchParams.get("type");
@@ -126,7 +137,6 @@ export function BusinessPage() {
     meeting: bi("미팅 요청", "Meeting request"),
   };
 
-  const selected = TYPE_DETAILS[type];
   const privacySummary = bi(
     "문의 처리와 회신을 위해 담당자 이름, 이메일, 선택 입력한 기관·웹사이트와 문의 내용을 수집합니다.",
     "We collect the contact name, email, and the optionally provided organization, website and inquiry text to process and respond to the inquiry.",
@@ -235,16 +245,76 @@ export function BusinessPage() {
           more={more}
           moreLabel={bi("더보기", "More")}
         />
+        <AtelierPageVisualHero
+          {...businessHero}
+          testId="business-visual-hero"
+          actions={
+            <AtelierDockedMediaDeck
+              ko={ko}
+              heroPreview={{ src: businessHero.imageSrc, alt: businessHero.imageAlt }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[4]}
+              audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[1]}
+              visualCard={NOTEBOOKLM_ATLAS_SLIDES_4[1]}
+              testIdPrefix="business-media"
+            />
+          }
+        />
+        <PageExtra>
+          <div className="grid gap-3 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+            <p className="m-0 inline-flex items-center gap-1.5 text-xs text-fg-3">
+              <LockKeyhole size={14} aria-hidden="true" />
+              {bi("공개 게시판에 게시되지 않습니다.", "Never posted to the public board.")}
+            </p>
+            <p className="m-0">{privacySummary}</p>
+            <section className="rounded-xl border border-line bg-panel/55 p-4">
+              <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-fg">
+                <Building2 size={16} className="text-accent" aria-hidden="true" />
+                {bi("투자 문의 안내", "About investment inquiries")}
+              </h3>
+              <p className="mt-1.5 text-xs leading-5 text-fg-2">
+                {bi(
+                  "이 화면은 IR 대화와 자료·미팅 요청을 접수하는 창구입니다. 지분·증권 청약, 투자금 결제, 예상 수익률 제시는 제공하지 않습니다.",
+                  "This screen receives IR conversations and materials/meeting requests. It does not offer equity subscriptions, investment payments or return projections.",
+                )}
+              </p>
+            </section>
+            <section className="rounded-xl border border-line bg-panel/55 p-4">
+              <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-fg">
+                <HandCoins size={16} className="text-accent" aria-hidden="true" />
+                {bi("후원 · 스폰서십", "Donations & sponsorship")}
+              </h3>
+              <p className="mt-1.5 text-xs leading-5 text-fg-2">
+                {bi(
+                  "현재는 프로젝트 후원·브랜드 스폰서십 의향을 비공개로 접수합니다. 이 경로는 세액공제용 기부금 모집이 아니며, 사이트 내 직접 후원 결제는 아직 받지 않습니다.",
+                  "Currently we privately receive interest in project support and brand sponsorships. This path is not a tax-deductible donation drive, and we do not yet accept direct support payments on the site.",
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => chooseType("sponsorship")}
+                className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+              >
+                {bi("후원·스폰서십 문의 선택", "Choose sponsorship inquiry")}
+              </button>
+            </section>
+            <section className="rounded-xl border border-line bg-card p-4">
+              <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-fg">
+                <LockKeyhole size={16} className="text-accent" aria-hidden="true" />
+                {bi("최소 정보만 받습니다", "We ask for the minimum only")}
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-xs leading-5 text-fg-2">
+                <li>• {bi("첨부파일은 받지 않아 민감 문서의 불필요한 업로드를 막습니다.", "We don't accept attachments, preventing unnecessary uploads of sensitive documents.")}</li>
+                <li>• {bi("IP 주소와 브라우저·기기 식별 정보는 문의 데이터로 저장하지 않습니다.", "We don't store IP addresses or browser/device identifiers with inquiry data.")}</li>
+                <li>• {bi("공개 토론이 필요한 제안은", "For proposals needing public discussion, use the")} <Link href="/feedback" className="font-semibold text-accent hover:underline">{bi("피드백 보드", "feedback board")}</Link>{bi("를 이용할 수 있습니다.", ".")}</li>
+              </ul>
+            </section>
+          </div>
+        </PageExtra>
 
         <section className="mt-8" aria-labelledby="business-types-title">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold tracking-[0.025em] text-accent">{bi("문의 경로 선택", "CHOOSE AN INQUIRY PATH")}</p>
-              <h2 id="business-types-title" className="mt-1 text-xl font-bold text-fg">{bi("문의 유형 선택", "Choose the inquiry type")}</h2>
-            </div>
-            <p className="inline-flex items-center gap-1.5 text-xs text-fg-3">
-              <LockKeyhole size={14} aria-hidden="true" /> {bi("공개 게시판에 게시되지 않습니다.", "Never posted to the public board.")}
-            </p>
+          <div className="mb-4">
+            <p className="text-xs font-bold tracking-[0.025em] text-accent">{bi("문의 경로 선택", "CHOOSE AN INQUIRY PATH")}</p>
+            <h2 id="business-types-title" className="mt-1 text-xl font-bold text-fg">{bi("문의 유형 선택", "Choose the inquiry type")}</h2>
           </div>
 
           <label className="relative mb-4 flex items-center">
@@ -291,7 +361,7 @@ export function BusinessPage() {
           </div>
         </section>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="mt-8">
           <form
             id="business-inquiry-form"
             onSubmit={submit}
@@ -301,7 +371,6 @@ export function BusinessPage() {
             <div className="border-b border-line pb-5">
               <p className="text-xs font-bold tracking-[0.025em] text-accent">{bi("비공개 문의", "PRIVATE INQUIRY")}</p>
               <h2 className="mt-1 text-2xl font-bold tracking-[-0.025em] text-fg">{typeLabels[type]}</h2>
-              <p className="mt-2 text-sm leading-6 text-fg-2">{bi(selected.ko, selected.en)}</p>
             </div>
 
             {success ? (
@@ -406,8 +475,8 @@ export function BusinessPage() {
                 className="mt-1 size-4 accent-[var(--color-accent)]"
               />
               <span className="text-sm leading-6 text-fg-2">
-                <strong className="font-semibold text-fg">{bi("개인정보 수집·이용에 동의합니다.", "I agree to the collection and use of personal information.")}</strong><br />
-                {privacySummary} {bi("자세한 내용은", "See the")} <Link href="/privacy" className="font-semibold text-accent hover:underline">{bi("개인정보처리방침", "Privacy Policy")}</Link>{bi("을 확인해 주십시오.", " for details.")}
+                <strong className="font-semibold text-fg">{bi("개인정보 수집·이용에 동의합니다.", "I agree to the collection and use of personal information.")}</strong>{" "}
+                <Link href="/privacy" className="font-semibold text-accent hover:underline">{bi("개인정보처리방침", "Privacy Policy")}</Link>
               </span>
             </label>
 
@@ -426,42 +495,6 @@ export function BusinessPage() {
               <Send size={16} aria-hidden="true" />
             </button>
           </form>
-
-          <aside className="space-y-4">
-            <section className="rounded-2xl border border-line bg-panel/55 p-5">
-              <h2 className="flex items-center gap-2 font-bold text-fg"><Building2 size={18} className="text-accent" /> {bi("투자 문의 안내", "About investment inquiries")}</h2>
-              <p className="mt-2 text-sm leading-6 text-fg-2">
-                {bi(
-                  "이 화면은 IR 대화와 자료·미팅 요청을 접수하는 창구입니다. 지분·증권 청약, 투자금 결제, 예상 수익률 제시는 제공하지 않습니다.",
-                  "This screen receives IR conversations and materials/meeting requests. It does not offer equity subscriptions, investment payments or return projections.",
-                )}
-              </p>
-            </section>
-            <section className="rounded-2xl border border-line bg-panel/55 p-5">
-              <h2 className="flex items-center gap-2 font-bold text-fg"><HandCoins size={18} className="text-accent" /> {bi("후원 · 스폰서십", "Donations & sponsorship")}</h2>
-              <p className="mt-2 text-sm leading-6 text-fg-2">
-                {bi(
-                  "현재는 프로젝트 후원·브랜드 스폰서십 의향을 비공개로 접수합니다. 이 경로는 세액공제용 기부금 모집이 아니며, 사이트 내 직접 후원 결제는 아직 받지 않습니다.",
-                  "Currently we privately receive interest in project support and brand sponsorships. This path is not a tax-deductible donation drive, and we do not yet accept direct support payments on the site.",
-                )}
-              </p>
-              <button
-                type="button"
-                onClick={() => chooseType("sponsorship")}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
-              >
-                {bi("후원·스폰서십 문의 선택", "Choose sponsorship inquiry")}
-              </button>
-            </section>
-            <section className="rounded-2xl border border-line bg-card p-5">
-              <h2 className="flex items-center gap-2 font-bold text-fg"><LockKeyhole size={18} className="text-accent" /> {bi("최소 정보만 받습니다", "We ask for the minimum only")}</h2>
-              <ul className="mt-3 space-y-2 text-sm leading-6 text-fg-2">
-                <li>• {bi("첨부파일은 받지 않아 민감 문서의 불필요한 업로드를 막습니다.", "We don't accept attachments, preventing unnecessary uploads of sensitive documents.")}</li>
-                <li>• {bi("IP 주소와 브라우저·기기 식별 정보는 문의 데이터로 저장하지 않습니다.", "We don't store IP addresses or browser/device identifiers with inquiry data.")}</li>
-                <li>• {bi("공개 토론이 필요한 제안은", "For proposals needing public discussion, use the")} <Link href="/feedback" className="font-semibold text-accent hover:underline">{bi("피드백 보드", "feedback board")}</Link>{bi("를 이용할 수 있습니다.", ".")}</li>
-              </ul>
-            </section>
-          </aside>
         </div>
       </Container>
     </DocumentToneSurface>

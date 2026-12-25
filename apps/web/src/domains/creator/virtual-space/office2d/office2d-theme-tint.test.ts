@@ -5,7 +5,7 @@ import { studioVirtualAvatarProfile } from "../studio-virtual-space-model";
 import { studioVirtualToonHqManifest } from "./hq/toon-hq-manifest";
 import { mapOffice2dCustomizationAccessory, paintOffice2dAvatarAccessory } from "./office2d-avatar-appearance";
 import { office2dWindowSkyGradientColors, paintOffice2dNorthWallArtMural } from "./office2d-backdrop-art";
-import { paintOffice2dWallSign, type Office2dCanvas2D } from "./office2d-procedural-art";
+import { paintOffice2dFloor, paintOffice2dWallSign, type Office2dCanvas2D } from "./office2d-procedural-art";
 import { office2dSceneFor } from "./office2d-scene";
 import {
   OFFICE2D_THEME_WALL_MIX,
@@ -199,6 +199,31 @@ describe("office2d 공간 테마 색 입히기", () => {
       time: 1.2, now: 1200, selfId: "s", language: "ko", reducedMotion: true, daylight: 0.8, weather: "rain",
     });
     expect(strokeSpy).not.toHaveBeenCalled();
+
+    // 4-b) 창문 야간·노을 유리 틴트, 별점 및 눈·꽃잎 입자는 strokeSpy를 건드리지 않고 fill로 그린다
+    fills.length = 0;
+    paintOffice2dWallDecorLive(ctx, windowDecor, 180, 60, 86, 42, {
+      time: 1.2, now: 1200, selfId: "s", language: "ko", reducedMotion: false, daylight: 0.16, dayPhase: "night", weather: "snow",
+    });
+    expect(strokeSpy).not.toHaveBeenCalled();
+    expect(fills).toContain("rgba(18, 28, 58, 0.36)");
+    expect(fills).toContain("rgba(226, 240, 255, 0.82)");
+    expect(fills).toContain("rgba(248, 250, 252, 0.85)");
+
+    fills.length = 0;
+    paintOffice2dWallDecorLive(ctx, windowDecor, 180, 60, 86, 42, {
+      time: 1.2, now: 1200, selfId: "s", language: "ko", reducedMotion: false, daylight: 0.46, dayPhase: "dusk", weather: "petals",
+    });
+    expect(strokeSpy).not.toHaveBeenCalled();
+    expect(fills).toContain("rgba(218, 132, 82, 0.2)");
+    expect(fills).toContain("rgba(251, 207, 232, 0.82)");
+
+    // 4-c) 콘크리트 점묘는 고정 베이지색 대신 표면 상대 반투명 점묘를 사용한다
+    fills.length = 0;
+    paintOffice2dFloor(ctx, { id: "test-concrete", x: 0, y: 0, width: 120, height: 120, floor: "concrete", seed: 7 }, "#e9e1d2", "#1e2747", "#364572");
+    expect(fills).not.toContain("#dedad3");
+    expect(fills).not.toContain("#b9b4ab");
+    expect(fills.some((c) => c === "rgba(255, 255, 255, 0.06)" || c === "rgba(15, 23, 42, 0.08)")).toBe(true);
 
     // 5) 2D 액세서리 정직한 매핑 및 렌더링 검증 (coffee-cup != beanie)
     expect(mapOffice2dCustomizationAccessory("coffee-cup")).toBe("coffee-cup");

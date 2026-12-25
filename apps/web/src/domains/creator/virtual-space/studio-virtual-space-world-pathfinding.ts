@@ -166,8 +166,8 @@ function smoothPath(
   let index = 0;
   while (index < points.length) {
     let furthest = index;
-    for (let candidate = points.length - 1; candidate >= index; candidate -= 1) {
-      if (lineWalkable(manifest, colliders, anchor, points[candidate]!, radius)) {
+    for (let candidate = points.length - 1; candidate > index; candidate -= 1) {
+      if (lineWalkable(manifest, colliders, anchor, points[candidate]!, radius + 2)) {
         furthest = candidate;
         break;
       }

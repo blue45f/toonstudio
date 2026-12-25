@@ -1,10 +1,19 @@
-import { BookOpen, Coins, ImageIcon, PenLine, Wand2 } from "lucide-react";
+import { BookOpen, Coins, Compass, ImageIcon, PenLine } from "lucide-react";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ATLAS_INFOGRAPHICS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import Link from "@/shared/navigation/router-link";
@@ -58,6 +67,8 @@ export interface StudioStoryToolsWorkspaceProps extends InitialStoryTool {
 export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, disabled = false, currentDraftAction,
   initialPresetId, initialValues }: StudioStoryToolsWorkspaceProps) {
   const bt = useBilingual("StudioStoryToolsPage");
+  const ko = useI18n((state) => state.lang.toLowerCase().startsWith("ko"));
+  const storyHero = resolveAtelierUltraHeroLocale("story-tools-desk", ko ? "ko" : "en");
   const pickerHeading = useId();
   const historyHeading = useId();
   const navigate = useNavigate();
@@ -117,21 +128,36 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
       {embedded ? <header className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="m-0 text-lg font-bold text-fg">{bt("집필 도구", "Writing tools")}</h3>
         {costLink}
-      </header> : <SceneHead
-        scene="loom"
-        size="strip"
-        title={bt("집필 도구", "Writing tools")}
-        corner={<SceneSwitch label={bt("이야기 만들기", "Story making")} items={[
-          { id: "write", label: bt("글 쓰기", "Write"), icon: PenLine, active: true },
-          { id: "comic", label: bt("코믹 제작 열기", "Open comic creator"), icon: BookOpen, to: "/studio/compose/new" },
-          { id: "images", label: bt("이미지·페이지 도구", "Image and page tools"), icon: ImageIcon, to: "/studio/compose/new?tools=images" },
-        ]} />}
-        moreLabel={bt("더보기", "More")}
-        more={[
-          { id: "ai", label: bt("AI 도우미", "AI helper"), icon: Wand2, to: "/studio/ai-lab" },
-          { id: "settings", label: bt("AI 연결과 비용 설정 확인", "Check AI connection and cost settings"), icon: Coins, to: "/studio/ai-settings" },
-        ]}
-      />}
+      </header> : <>
+        <SceneHead
+          scene="loom"
+          size="strip"
+          title={bt("집필 도구", "Writing tools")}
+          corner={<SceneSwitch label={bt("이야기 만들기", "Story making")} items={[
+            { id: "write", label: bt("글 쓰기", "Write"), icon: PenLine, active: true },
+            { id: "comic", label: bt("코믹 제작 열기", "Open comic creator"), icon: BookOpen, to: "/studio/compose/new" },
+            { id: "images", label: bt("이미지·페이지 도구", "Image and page tools"), icon: ImageIcon, to: "/studio/compose/new?tools=images" },
+          ]} />}
+          moreLabel={bt("더보기", "More")}
+          more={[
+            { id: "ai", label: bt("AI 도우미", "AI helper"), icon: Compass, to: "/studio/ai-lab" },
+            { id: "settings", label: bt("AI 연결과 비용 설정 확인", "Check AI connection and cost settings"), icon: Coins, to: "/studio/ai-settings" },
+          ]}
+        />
+        <AtelierPageVisualHero
+          {...storyHero}
+          testId="story-tools-desk-visual-hero"
+          actions={
+            <AtelierDockedMediaDeck
+              ko={ko}
+              heroPreview={{ src: storyHero.imageSrc, alt: storyHero.imageAlt }}
+              audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[3]}
+              visualCard={NOTEBOOKLM_ATLAS_INFOGRAPHICS_4[3]}
+              testIdPrefix="story-tools-media"
+            />
+          }
+        />
+      </>}
       {!embedded && <StoryToolsPacingAudioStrip />}
       <div className="grid min-w-0 gap-8 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
@@ -174,7 +200,9 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
             if (busy) return;
             void runner.run(definition.id, { values, language });
           }}>
-            <p className="m-0 text-sm leading-relaxed text-fg-2">{bt(definition.descriptionKo, definition.descriptionEn)}</p>
+            <PageExtra>
+              <p className="m-0 text-sm leading-relaxed text-fg-2">{bt(definition.descriptionKo, definition.descriptionEn)}</p>
+            </PageExtra>
             {requestedId && !getStoryToolDefinition(requestedId) && <p role="alert" className="text-sm text-fg">{bt("요청한 도구를 찾지 못했어요. 사용할 도구를 다시 골라 주세요.", "The requested tool was not found. Choose a writing tool.")}</p>}
             <StudioStoryToolFields definition={definition} values={values} disabled={busy} issues={state.issues}
               onChange={(id, value) => setDrafts((previous) => ({ ...previous, [definition.id]: { ...previous[definition.id], [id]: value } }))}>

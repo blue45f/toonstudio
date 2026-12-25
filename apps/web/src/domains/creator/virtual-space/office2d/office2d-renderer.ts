@@ -27,7 +27,7 @@ import {
   paintOffice2dActorMoodBadge,
   type Office2dActor,
 } from "./office2d-actors";
-import { OFFICE2D_ACTOR_HEIGHT, OFFICE2D_FOOT_RATIO, office2dActorFoot, office2dActorRestTransform } from "./office2d-actor-geometry";
+import { OFFICE2D_ACTOR_HEIGHT, OFFICE2D_FOOT_RATIO, office2dActorRestTransform } from "./office2d-actor-geometry";
 import { paintOffice2dAvatarAccessory, type Office2dAvatarAccessory } from "./office2d-avatar-appearance";
 import { office2dAtlasDrawFrame, office2dAtlasImageMatches } from "./office2d-atlas-frames";
 import { Office2dActorSmoothingCache, resolveOffice2dEmoteTransform } from "./office2d-emote-motion";
@@ -233,25 +233,25 @@ export class Office2dRenderer {
     ctx.imageSmoothingEnabled = true;
     const visible = camera.visibleRect(96);
     const selfActor = frame.actors.find((actor) => actor.id === frame.selfId) ?? null;
+    const selfAvatarProfile = selfActor ? (this.host.selfAvatarProfile?.() ?? null) : null;
     const schematic = this.scene.kind === "toon-hq" && (frame.schematicMode ?? frame.extensions?.schematicMode);
     const routeOpts = { sprinting: frame.pathSprintActive === true, language: frame.language };
     this.actorSmoothing.beginFrame(frame.time, frame.now, frame.reducedMotion);
     const overlay = planOffice2dOverlay(ctx, frame);
     this.drawFloor(ctx, visible, scale, viewport, pixelRatio, camera, frame.language, frame.spaceTheme);
-    paintOffice2dRoomAmbientEffects(ctx, this.scene, visible, frame.time, frame.reducedMotion, (url) => this.host.image(url), frame.spaceTheme);
+    paintOffice2dRoomAmbientEffects(ctx, this.scene, visible, frame.time, frame.reducedMotion, (url) => this.host.image(url), frame.spaceTheme, frame.daylight);
     frame.extensions?.drawFloorTileEffects(ctx, frame.tileEffects, visible, frame.time, frame.reducedMotion);
     paintOffice2dPortals(ctx, this.scene, frame.time, frame.reducedMotion);
     if (!schematic && frame.destination && selfActor) {
       paintOffice2dRouteGuide(ctx, selfActor, frame.waypoints ?? [], frame.destination, visible, camera.zoom, frame.time, frame.reducedMotion, routeOpts);
     }
     this.drawShadows(ctx, frame, visible);
-    this.drawSorted(ctx, frame, visible, overlay.boxes);
+    this.drawSorted(ctx, frame, visible, overlay.boxes, selfAvatarProfile);
     this.actorSmoothing.endFrame();
-    frame.extensions?.drawPlacedFixturesAndDecor(ctx, frame.placedFixtures, frame.decorations, visible, frame.language,
-      (sprite, x, y, width, tone) => this.drawObjectSprite(ctx, sprite, undefined, x, y, width, undefined, tone, false));
     this.drawGuides(ctx, frame, selfActor);
-    if (!frame.reducedMotion) frame.particles.draw(ctx);
+    if (!frame.reducedMotion) frame.particles.draw(ctx, { excludeWeather: true });
     paintOffice2dLighting(ctx, this.scene, frame.daylight, frame.time, frame.reducedMotion, visible, frame.spaceTheme, frame.dayPhase);
+    if (!frame.reducedMotion) frame.particles.drawWeather(ctx);
     paintOffice2dPrivateRoomFocus(ctx, this.scene, selfActor, visible, frame.reducedMotion);
     if (schematic) {
       paintOffice2dSchematicOverlay(ctx, this.scene, frame.actors, frame.selfId, frame.language, frame.extensions?.claimedSeatId ?? null);
@@ -264,7 +264,7 @@ export class Office2dRenderer {
       ctx.fillRect(0, 0, viewport.width, viewport.height);
       ctx.globalAlpha = 1;
     }
-    this.drawOverlay(ctx, frame, overlay);
+    this.drawOverlay(ctx, frame, overlay, selfAvatarProfile?.accent ?? null);
   }
 
   private drawFloor(ctx: Office2dCanvas2D, visible: ReturnType<Office2dCamera["visibleRect"]>, scale: number, viewport: { readonly width: number; readonly height: number }, pixelRatio: number, camera: Office2dCamera, language: "ko" | "en" = "ko", spaceTheme?: StudioSpaceThemeKey | null): void {
@@ -459,7 +459,13 @@ export class Office2dRenderer {
     }
   }
 
-  private drawSorted(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, visible: ReturnType<Office2dCamera["visibleRect"]>, labelBoxes: readonly Office2dLabelBox[]): void {
+  private drawSorted(
+    ctx: Office2dCanvas2D,
+    frame: Office2dRenderFrame,
+    visible: ReturnType<Office2dCamera["visibleRect"]>,
+    labelBoxes: readonly Office2dLabelBox[],
+    selfAvatarProfile: StudioVirtualAvatarProfile | null,
+  ): void {
     const entries: SortEntry[] = [];
     for (const wall of this.scene.walls) {
       if (wall.side !== "north" || wall.x > visible.maxX || wall.x + wall.width < visible.minX || wall.y > visible.maxY || wall.y + wall.height < visible.minY) continue;
@@ -476,6 +482,31 @@ export class Office2dRenderer {
         paintOffice2dObjectLiveOverlay(ctx, object, drawnHeight, frame, occupiedSeats);
         ctx.globalAlpha = 1;
       } });
+    }
+    if (frame.extensions) {
+      const ext = frame.extensions;
+      const drawSprite = (sprite: Office2dSpriteKey, x: number, y: number, width: number, tone: string) =>
+        this.drawObjectSprite(ctx, sprite, undefined, x, y, width, undefined, tone, false);
+      if (frame.decorations?.placements) {
+        const decorations = frame.decorations;
+        for (const item of decorations.placements) {
+          if (item.x < visible.minX - 80 || item.x > visible.maxX + 80 || item.y < visible.minY - 80 || item.y > visible.maxY + 80) continue;
+          entries.push({
+            y: item.type === "rug" ? -Infinity : item.y,
+            draw: () => ext.drawPlacedFixturesAndDecor(ctx, undefined, { ...decorations, placements: [item] }, visible, frame.language, drawSprite),
+          });
+        }
+      }
+      if (frame.placedFixtures) {
+        for (const fixture of frame.placedFixtures) {
+          const { x, y } = fixture.point;
+          if (x < visible.minX - 80 || x > visible.maxX + 80 || y < visible.minY - 80 || y > visible.maxY + 80) continue;
+          entries.push({
+            y,
+            draw: () => ext.drawPlacedFixturesAndDecor(ctx, [fixture], undefined, visible, frame.language, drawSprite),
+          });
+        }
+      }
     }
     for (const seat of this.scene.seats) {
       if (!seat.chair || !inside(seat.anchor, visible)) continue;
@@ -495,7 +526,7 @@ export class Office2dRenderer {
     for (const actor of frame.actors) {
       if (!inside(actor, visible, 120)) continue;
       const sortY = actor.seat ? actor.seat.anchor.y : actor.y;
-      entries.push({ y: sortY, draw: () => this.drawActor(ctx, actor, frame) });
+      entries.push({ y: sortY, draw: () => this.drawActor(ctx, actor, frame, selfAvatarProfile) });
     }
     entries.sort((left, right) => left.y - right.y);
     for (const entry of entries) entry.draw();
@@ -532,10 +563,15 @@ export class Office2dRenderer {
     }
   }
 
-  private drawActor(ctx: Office2dCanvas2D, actor: Office2dActor, frame: Office2dRenderFrame): void {
+  private drawActor(
+    ctx: Office2dCanvas2D,
+    actor: Office2dActor,
+    frame: Office2dRenderFrame,
+    selfAvatarProfile: StudioVirtualAvatarProfile | null,
+  ): void {
     const opacity = office2dActorOpacity(actor, frame.now) * (actor.id === frame.selfId && frame.ghost ? 0.5 : 1);
     if (opacity <= 0.01) return;
-    const avatarProfile = actor.id === frame.selfId ? this.host.selfAvatarProfile?.() : null;
+    const avatarProfile = actor.id === frame.selfId ? selfAvatarProfile : null;
     const smooth = this.actorSmoothing.resolveActor(actor, actor.id === frame.selfId);
     const seated = actor.seat !== null;
     const rest = office2dActorRestTransform(actor);
@@ -567,9 +603,8 @@ export class Office2dRenderer {
     const standBeside = seated && !usingCustomSprite && !workImage && isStudioCrewKey(actor.character);
     const bob = office2dActorBob(actor, frame.time, frame.reducedMotion || lying);
     const gait = office2dActorGaitKinematics(actor, frame.time, frame.reducedMotion || lying);
-    const foot = seated ? office2dActorFoot(actor) : { x: smooth.x, y: smooth.y };
-    const footX = foot.x + (standBeside ? STAND_BESIDE_SEAT_X : 0) + emoteTransform.offsetX + rest.offsetX;
-    const footY = (seated ? foot.y + (standBeside ? STAND_BESIDE_SEAT_Y : 0) : smooth.y + 3) + rest.offsetY;
+    const footX = smooth.x + (standBeside ? STAND_BESIDE_SEAT_X : 0) + emoteTransform.offsetX + rest.offsetX;
+    const footY = (seated ? smooth.y + (standBeside ? STAND_BESIDE_SEAT_Y : 0) : smooth.y + 3) + rest.offsetY;
     const height = ACTOR_HEIGHT;
     const width = ACTOR_HEIGHT * (OFFICE2D_CHARACTER_CELL.width / OFFICE2D_CHARACTER_CELL.height);
     ctx.globalAlpha = opacity;
@@ -688,7 +723,7 @@ export class Office2dRenderer {
 
   private drawGuides(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, self: Office2dActor | null): void {
     const occupiedSeats = new Set(frame.actors.flatMap((actor) => (actor.seat ? [actor.seat.id] : [])));
-    paintOffice2dDoorwayAndSeatPreview(ctx, this.scene, self, occupiedSeats, frame.reducedMotion ? 0 : frame.time, frame.language, frame.extensions?.claimedSeatId ?? null);
+    paintOffice2dDoorwayAndSeatPreview(ctx, this.scene, self, occupiedSeats, frame.reducedMotion ? 0 : frame.time, frame.language, frame.extensions?.claimedSeatId ?? null, frame.spaceTheme);
     const activeObject =
       (frame.nearbyInteractionId ? this.interactionObjects.get(frame.nearbyInteractionId) : null) ??
       (self ? findOffice2dActionableObjectAhead(this.scene.objects, self) : null);
@@ -716,7 +751,7 @@ export class Office2dRenderer {
     }
   }
 
-  private drawOverlay(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, overlay: Office2dOverlayPlan): void {
+  private drawOverlay(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, overlay: Office2dOverlayPlan, selfAccent: string | null): void {
     if (frame.nearbyInteractionId) {
       const object = this.interactionObjects.get(frame.nearbyInteractionId);
       if (object) {
@@ -725,7 +760,7 @@ export class Office2dRenderer {
         drawOffice2dKeycap(ctx, point.x, point.y, "E");
       }
     }
-    drawOffice2dOverlay(ctx, overlay, frame);
+    drawOffice2dOverlay(ctx, overlay, { ...frame, selfAccent });
     if (frame.hoveredTarget && (frame.viewVeil === undefined || frame.viewVeil < 0.25)) {
       paintOffice2dHoverHintPill(ctx, frame.camera, frame.language, frame.hoveredTarget);
     }

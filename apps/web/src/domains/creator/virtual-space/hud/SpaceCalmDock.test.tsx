@@ -104,5 +104,52 @@ describe("SpaceCalmDock (아틀리에 플로팅 도크)", () => {
     expect(calmHudCss).toContain("min-height: 48px");
     expect(calmHudCss).toContain("prefers-reduced-motion");
     expect(calmHudCss).toContain("forced-colors: active");
+    expect(calmHudCss).toContain(".space-calm-dock-wrap");
+    expect(calmHudCss).toContain("100cqi");
+    expect(calmHudCss).toContain("margin-bottom: calc(var(--space-gutter, 10px) + var(--space-safe-bottom, 0px));");
+  });
+
+  it("몸짓 팝오버는 <nav> 뒤 형제로 열리며 초점 이동·Escape 복귀·바깥 클릭 닫기를 지원한다", () => {
+    const onPopover = vi.fn();
+    const onEmote = vi.fn();
+
+    render(
+      <SpaceCalmDock
+        popover="react"
+        moreItems={SAMPLE_MORE_ITEMS}
+        onPopover={onPopover}
+        onEmote={onEmote}
+        onTalk={vi.fn()}
+        onInvite={vi.fn()}
+      />,
+    );
+
+    const dock = screen.getByTestId("space-calm-dock");
+    const gestures = screen.getByTestId("space-calm-dock-gestures");
+    const gestureTrigger = dock.querySelector('[data-calm-slot="gesture"]') as HTMLButtonElement;
+    expect(dock.tagName).toBe("NAV");
+    expect(dock.contains(gestures)).toBe(false);
+    expect(gestures.parentElement).toBe(dock.parentElement);
+    expect(dock.parentElement?.classList.contains("space-calm-dock-wrap")).toBe(true);
+    expect(Boolean(dock.compareDocumentPosition(gestures) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(gestures.id).toBe("space-calm-dock-gestures");
+    expect(gestureTrigger.getAttribute("aria-controls")).toBe("space-calm-dock-gestures");
+
+    const firstEmoteButton = gestures.querySelector("button[data-emote-id]") as HTMLButtonElement | null;
+    expect(firstEmoteButton).not.toBeNull();
+    expect(document.activeElement).toBe(firstEmoteButton);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onPopover).toHaveBeenCalledWith(null);
+    expect(document.activeElement).toBe(gestureTrigger);
+
+    onPopover.mockClear();
+    fireEvent.pointerDown(document.body);
+    expect(onPopover).toHaveBeenCalledWith(null);
+
+    onPopover.mockClear();
+    fireEvent.click(firstEmoteButton!);
+    expect(onPopover).toHaveBeenCalledWith(null);
+    expect(onEmote).toHaveBeenCalledOnce();
   });
 });

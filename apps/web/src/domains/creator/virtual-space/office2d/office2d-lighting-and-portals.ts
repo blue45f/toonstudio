@@ -137,24 +137,28 @@ export function paintOffice2dLighting(
   const night = Math.max(clockNight, profile.minNightFactor);
   const viewW = visible.maxX - visible.minX;
   const viewH = visible.maxY - visible.minY;
+  const isCelestial = spaceTheme === "celestial-observatory";
   if (dayPhase === "dusk") {
-    ctx.fillStyle = "rgba(196, 104, 46, 0.14)";
+    ctx.fillStyle = isCelestial ? "rgba(186, 112, 86, 0.06)" : "rgba(196, 104, 46, 0.14)";
     ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
   } else if (dayPhase === "dawn") {
     ctx.fillStyle = "rgba(88, 108, 162, 0.12)";
     ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
   }
   if (night > 0.02) {
-    const shadeAlpha = clockNight > 0.02 ? 0.38 * night : Math.min(0.2, 0.42 * profile.minNightFactor);
+    const baseShade = clockNight > 0.02 ? 0.38 * night : Math.min(0.2, 0.42 * profile.minNightFactor);
+    const shadeAlpha = isCelestial && dayPhase === "dusk" ? baseShade * 0.62 : baseShade;
     ctx.fillStyle = `rgba(${profile.nightTintRgb}, ${shadeAlpha})`;
     ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
   }
-  const windowRgb = dayPhase === "dusk"
-    ? "255, 184, 108"
-    : dayPhase === "dawn"
-      ? "255, 214, 188"
-      : profile.windowRgb;
-  const windowBoost = dayPhase === "dusk" ? 1.55 : dayPhase === "dawn" ? 1.3 : 1;
+  const windowRgb = dayPhase === "night"
+    ? "148, 184, 240"
+    : dayPhase === "dusk"
+      ? (isCelestial ? "192, 178, 244" : "255, 184, 108")
+      : dayPhase === "dawn"
+        ? "255, 214, 188"
+        : profile.windowRgb;
+  const windowBoost = dayPhase === "dusk" ? 1.55 : dayPhase === "dawn" ? 1.3 : dayPhase === "night" ? 1.15 : 1;
   ctx.globalCompositeOperation = "lighter";
   for (const light of scene.lights) {
     if (

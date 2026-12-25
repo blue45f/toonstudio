@@ -27,6 +27,13 @@ import {
 } from "./competitor-comparison-data";
 import { buildCompetitorComparisonDocument } from "./technical-document-downloads";
 
+import {
+  NOTEBOOKLM_ATLAS_COMICS_4,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -156,6 +163,7 @@ export function CompetitorComparisonPage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const compareHero = resolveAtelierUltraHeroLocale("atelier-compare-scales", locale);
   const copy = COPY[locale];
   const totalCriteria = countComparisonCriteria();
   const evidencePaths = collectAllComparisonEvidencePaths();
@@ -238,6 +246,19 @@ export function CompetitorComparisonPage() {
         action={{ label: locale === "ko" ? "그려 보기" : "Draw", to: "/studio/new", icon: ArrowRight }}
         more={more}
         moreLabel={locale === "ko" ? "더보기" : "More"}
+      />
+      <AtelierPageVisualHero
+        {...compareHero}
+        testId="compare-visual-hero"
+        actions={
+          <AtelierDockedMediaDeck
+            ko={locale !== "en"}
+            heroPreview={{ src: compareHero.imageSrc, alt: compareHero.imageAlt }}
+            overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[1]}
+            visualCard={NOTEBOOKLM_ATLAS_COMICS_4[1]}
+            testIdPrefix="compare-media"
+          />
+        }
       />
 
       <SurfaceTelemetryAudioHud

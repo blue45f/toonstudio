@@ -16,6 +16,14 @@ import { isMarketQuoteForRecord } from "../models/market-quote";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { acquireCreatorMarketplaceCloudLibraryRelease } from "@/platform/creator-marketplace-client";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ATLAS_COMICS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import type { CreatorMarketplaceAcquireReceipt } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -79,6 +87,8 @@ function syncAcquiredToMarketLibraryCache(
 function CartContents({ cart }: { readonly cart: ReturnType<typeof useMarketCart> }) {
   const bt = useBilingual("MarketCartPage");
   const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
+  const locale: "ko" | "en" = isKo ? "ko" : "en";
+  const hero = resolveAtelierUltraHeroLocale("market-cart-basket", locale);
   const [visibleCount, setVisibleCount] = useState(CART_PAGE_SIZE);
   const [confirmClear, setConfirmClear] = useState(false);
   const [rowQuotes, setRowQuotes] = useState<Readonly<Record<string, MarketCartRowQuote>>>({});
@@ -193,6 +203,20 @@ function CartContents({ cart }: { readonly cart: ReturnType<typeof useMarketCart
         title={bt("장바구니", "Cart")}
         corner={<MarketNavHeader className="mb-0" />}
         action={{ label: empty ? bt("소재 찾기", "Find materials") : bt("더 담기", "Add more"), icon: Search, to: "/market/browse" }}
+      />
+      <AtelierPageVisualHero
+        {...hero}
+        testId="market-cart-visual-hero"
+        actions={
+          <AtelierDockedMediaDeck
+            ko={locale !== "en"}
+            heroPreview={{ src: hero.imageSrc, alt: hero.imageAlt }}
+            reel={FLOW_ATELIER_SHOWCASE_REELS_10[0]}
+            audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[0]}
+            visualCard={NOTEBOOKLM_ATLAS_COMICS_4[0]}
+            testIdPrefix="market-cart-media"
+          />
+        }
       />
       <PageExtra>
         <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">{bt("가격·이용 조건을 확인한 뒤 소재별로 개별 진행하세요.", "Review price and terms, then proceed with each material individually.")}</p>

@@ -8,6 +8,13 @@ import {
   MEMBERSHIP_PLAN_POLICIES,
 } from "@toonstudio/contracts/membership-wallet";
 
+import {
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -55,7 +62,9 @@ export function MembershipPolicyPage() {
   const planFilter = parseMembershipPlanFilterParam(searchParams.get("plan"));
   const language = useI18n((state) => state.lang);
   const isEnglish = (normalizeLocaleCode(language) ?? "").startsWith("en");
+  const ko = !isEnglish;
   const pageLang = isEnglish ? "en" : "ko";
+  const memberHero = resolveAtelierUltraHeroLocale("atelier-membership-charter", pageLang);
   const formatter = useMemo(() => new Intl.NumberFormat(isEnglish ? "en-US" : "ko-KR"), [isEnglish]);
 
   const userId = useApp((state) => state.userId);
@@ -136,6 +145,19 @@ export function MembershipPolicyPage() {
             { label: isEnglish ? "Export policy CSV" : "정책 기준표 CSV", icon: Download, onSelect: handleExportPolicyCsv },
           ] satisfies MoreItem[]}
           moreLabel={isEnglish ? "More" : "더보기"}
+        />
+        <AtelierPageVisualHero
+          {...memberHero}
+          testId="membership-policy-visual-hero"
+          actions={
+            <AtelierDockedMediaDeck
+              ko={ko}
+              heroPreview={{ src: memberHero.imageSrc, alt: memberHero.imageAlt }}
+              audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[1]}
+              visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[3]}
+              testIdPrefix="membership-media"
+            />
+          }
         />
         <PageExtra>
           <ul>

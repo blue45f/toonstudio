@@ -8,6 +8,13 @@ import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
 
 import { CalendarWallCover } from "./CalendarWallCover";
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AdultOverlay } from "@/shared/components/adult-overlay";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverImage } from "@/shared/components/cover-image";
@@ -292,6 +299,8 @@ export function CalendarPage() {
   useBilingualI18nRevision();
   const bt = useBilingual("CalendarPage");
   const locale = getCurrentUiLocale();
+  const heroLocale: "ko" | "en" = locale.toLowerCase().startsWith("ko") ? "ko" : "en";
+  const calendarHero = resolveAtelierUltraHeroLocale("release-calendar-folio", heroLocale);
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const rawResource = useApiResource<CalendarResponse>(
@@ -448,6 +457,19 @@ export function CalendarPage() {
           { id: "copy", label: bt("일정 링크 복사", "Copy schedule link"), icon: Link2, onSelect: () => void copyShareLink() },
           { id: "export", label: exportLabel, icon: CalendarPlus, disabled: loading || !!error || exportable.size === 0, onSelect: exportIcs },
         ]}
+      />
+      <AtelierPageVisualHero
+        {...calendarHero}
+        testId="calendar-visual-hero"
+        actions={
+          <AtelierDockedMediaDeck
+            ko={heroLocale !== "en"}
+            heroPreview={{ src: calendarHero.imageSrc, alt: calendarHero.imageAlt }}
+            reel={FLOW_ATELIER_SHOWCASE_REELS_10[9]}
+            visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[10]}
+            testIdPrefix="calendar-media"
+          />
+        }
       />
       <p className="m-0 mt-3 text-sm text-fg-2 [word-break:keep-all]">
         {bt("오늘은", "Today is")} <span className="font-semibold text-fg">{todayDateLabel} {todayLabel}</span>

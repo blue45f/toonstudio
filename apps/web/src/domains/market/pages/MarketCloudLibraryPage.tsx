@@ -35,6 +35,14 @@ import { marketAuthorityErrorMessage } from "../models/market-authority";
 import { formatMarketDate, marketKindMeta } from "../models/market-kind";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 
+import {
+  ATELIER_ULTRA_PAGE_HEROES_24,
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -50,6 +58,7 @@ import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { cn } from "@/shared/lib/utils";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
@@ -61,6 +70,7 @@ import {
 } from "@/platform/creator-marketplace-client";
 
 const PAGE_SIZE = 50;
+const CLOUD_HERO = ATELIER_ULTRA_PAGE_HEROES_24["market-cloud-vault"];
 type LoadState = "idle" | "loading" | "ready" | "error";
 
 function catalogMessage(
@@ -140,6 +150,7 @@ function MarketCloudLibraryDeviceAction({ logicalPackId, record }: {
 
 export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const t = useBilingual("MarketCloudLibraryPage");
+  const ko = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
   useDocumentTitle(t("내 소재 · 툰스튜디오 마켓", "My assets · ToonStudio Assets"));
   useMetaDescription(
     t(
@@ -479,7 +490,21 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
           more={more}
         />
       )}
-      {!embedded ? <CloudLibraryHeroBanner /> : null}
+      {!embedded ? (
+        <>
+          <CloudLibraryHeroBanner />
+          <PageExtra>
+            <AtelierDockedMediaDeck
+              ko={ko}
+              heroPreview={{ src: CLOUD_HERO.src, alt: ko ? CLOUD_HERO.altKo : CLOUD_HERO.altEn }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[1]}
+              overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[0]}
+              visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[1]}
+              testIdPrefix="market-cloud-media"
+            />
+          </PageExtra>
+        </>
+      ) : null}
 
       {!ready ? (
         <StatusCard icon={LoaderCircle} spin text={t("로그인 세션 확인 중", "Checking login session")} />

@@ -1,10 +1,10 @@
 /**
- * 구인 광장 6대 직군 아틀리에 룸 원화 및 핵심 무대 테마 카탈로그.
+ * 구인 광장 6대 직군 아틀리에 룸 원화 및 중앙 회랑 명소 원화 카탈로그.
  * 순수 데이터 모듈로 분리해 React Fast Refresh 경계를 지키며, 모든 문구는 `PLAZA_COPY` 키를 참조한다.
  */
 
 import type { PlazaCopyKey } from "./plaza-copy";
-import type { PlazaLandmarkId, PlazaStageThemeId, PlazaZoneId } from "./plaza-types";
+import type { PlazaLandmarkId, PlazaZoneId } from "./plaza-types";
 
 export interface PlazaZoneRoomArtSpec {
   readonly zoneId: PlazaZoneId;
@@ -12,11 +12,6 @@ export interface PlazaZoneRoomArtSpec {
   readonly fallbackSrc: string;
   readonly altKey: PlazaCopyKey;
   readonly craftSummaryKey: PlazaCopyKey;
-}
-
-export interface PlazaQuickThemePreset {
-  readonly id: PlazaStageThemeId;
-  readonly copyKey: PlazaCopyKey;
 }
 
 const FALLBACK_STAGE_ART = "/brand/atelier-plaza-stage/hero-plaza-atelier-wide.webp";
@@ -65,14 +60,6 @@ export const PLAZA_ZONE_ROOM_ART: Readonly<Record<PlazaZoneId, PlazaZoneRoomArtS
     craftSummaryKey: "room.productionCraft",
   },
 });
-
-/** 상단 무대 분위기 바에 노출하는 4대 핵심 아틀리에 배경 프리셋. */
-export const PLAZA_CURATED_STAGE_THEMES: readonly PlazaQuickThemePreset[] = Object.freeze([
-  { id: "creator-plaza", copyKey: "topbar.themeCourtyard" },
-  { id: "hanok-atelier", copyKey: "topbar.themeHanok" },
-  { id: "sunset-rooftop", copyKey: "topbar.themeSunset" },
-  { id: "seoul-editorial", copyKey: "topbar.themeEditorial" },
-]);
 
 /** 광장 중앙 회랑 4대 건축 명소 미니어처 원화(CSS background-image 전용). */
 export const PLAZA_LANDMARK_ART_URLS: Readonly<Record<PlazaLandmarkId, string>> = Object.freeze({

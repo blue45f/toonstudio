@@ -46,6 +46,7 @@ const BUTTON = `inline-flex min-h-11 min-w-11 items-center justify-center rounde
 const COMPACT_BUTTON = `inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-line-strong bg-canvas px-2.5 text-xs font-medium text-fg hover:border-fg-3 ${FOCUS}`;
 const CLOSE_BUTTON = `inline-flex size-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors duration-150 hover:bg-card hover:text-fg motion-reduce:transition-none ${FOCUS}`;
 const PRIMARY = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-accent px-3 text-[13px] font-semibold text-on-accent ${FOCUS}`;
+const COMPACT_PRIMARY = `inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-accent px-2.5 text-xs font-semibold text-on-accent ${FOCUS}`;
 
 interface Frame {
   readonly cardRef?: Ref<HTMLDivElement>;
@@ -84,23 +85,32 @@ function CardFrame({ cardRef, variant, x, y, animate, label, onEscape, children 
     const onKeyDown = (event: KeyboardEvent) => closeOnEscape(event);
     card.addEventListener("keydown", onKeyDown);
     return () => card.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [variant]);
   const float = variant === "float";
+  if (!float) {
+    return (
+      <div
+        ref={attachRef}
+        role="group"
+        aria-label={label}
+        data-plaza-card={variant}
+        className="absolute inset-x-2 bottom-2 z-10 flex min-h-16 max-h-[calc(100%-16px)] flex-wrap items-center gap-x-2.5 gap-y-1.5 overflow-y-auto overscroll-contain rounded-xl border border-line bg-raised px-2.5 py-1.5 [word-break:keep-all]"
+      >
+        {children}
+      </div>
+    );
+  }
   return (
     <div
-      className={float ? "absolute left-0 top-0 z-10" : "absolute inset-x-2 bottom-2 z-10"}
-      style={float ? { transform: `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`, width: CARD_WIDTH_PX } : undefined}
+      className="absolute left-0 top-0 z-10"
+      style={{ transform: `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`, width: CARD_WIDTH_PX }}
     >
       <div
         ref={attachRef}
         role="group"
         aria-label={label}
         data-plaza-card={variant}
-        className={
-          float
-            ? "flex flex-col gap-2 rounded-xl border border-line bg-raised p-3 shadow-[var(--elevation-2)] [word-break:keep-all]"
-            : "flex min-h-16 flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-line bg-raised px-2.5 py-1.5 [word-break:keep-all]"
-        }
+        className="flex flex-col gap-2 rounded-xl border border-line bg-raised p-3 shadow-[var(--elevation-2)] [word-break:keep-all]"
       >
         {children}
       </div>
@@ -163,7 +173,97 @@ export function PlazaPersonCard(props: PersonCardProps) {
   const busy = phase === "sending" || phase === "slow";
   const primary = props.primaryId === "assign-confirm";
   const isStudio = visualMode === "studio";
+  const isBand = props.variant === "band";
   const archetypeId = resolveArchetypeForRole(person.roleCode, person.avatarArchetype);
+  const cutRateKrw = person.cutRateKrw !== undefined && person.cutRateKrw > 0 ? person.cutRateKrw : null;
+
+  if (isBand) {
+    return (
+      <CardFrame cardRef={props.cardRef} variant={props.variant} x={props.x} y={props.y} animate={props.animate} label={person.name} onEscape={confirmOpen ? props.onCancelConfirm : props.onClose}>
+        <div className="flex w-full min-w-0 flex-col gap-1.5" data-plaza-person-band="compact">
+          <div className="flex w-full min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              {isStudio ? (
+                <PlazaCastPortrait archetypeId={archetypeId} size={32} />
+              ) : (
+                <PlazaPersonGlyph roleCode={person.roleCode} availability={person.availability} freshness={person.freshness} kind={example ? "example" : "person"} size={28} />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold leading-4 text-fg" data-user-content={example ? undefined : "true"}>
+                  {person.name}
+                </p>
+                <p className="truncate text-[11px] leading-4 text-fg-2 tabular-nums">
+                  {roleShort(person.roleCode)} · {pc(availabilityCopyKey(person.availability))}
+                  {cutRateKrw !== null ? ` · ${pc("card.rate", { amount: krw(cutRateKrw) })}` : ""}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="plaza-proximity-card-close"
+              aria-label={pc("hud.close")}
+              onClick={props.onClose}
+              className={CLOSE_BUTTON}
+            >
+              <X size={16} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+          {example ? <p className="w-full truncate text-[11px] leading-4 text-fg-3">{pc("card.exampleNote")}</p> : null}
+          {bubbleText ? (
+            <p className="w-full truncate rounded-md border border-accent/50 bg-accent-soft px-2 py-0.5 text-[11px] font-medium leading-4 text-fg" data-user-content="true">
+              {bubbleText}
+            </p>
+          ) : null}
+          {props.fit && props.axes.length > 0 ? (
+            <div className="flex items-center">
+              <PlazaFitMeter fit={props.fit} axes={props.axes} />
+            </div>
+          ) : null}
+          {confirmOpen ? (
+            <div className="flex flex-col gap-1" data-plaza-assign-confirm="true">
+              <div className="-my-1 flex items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none]">
+                <span className="shrink-0 text-[11px] text-fg-2">
+                  {busy ? pc(phase === "slow" ? "assign.slow" : "assign.sending") : pc("assign.confirm")}
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void confirm()}
+                  className={primary ? COMPACT_PRIMARY : COMPACT_BUTTON}
+                  data-plaza-primary={primary ? "true" : undefined}
+                >
+                  {phase === "failed" ? pc("act.retry") : pc("assign.yes")}
+                </button>
+                <button type="button" ref={cancelRef} disabled={busy} onClick={props.onCancelConfirm} className={COMPACT_BUTTON}>
+                  {pc("assign.no")}
+                </button>
+              </div>
+              {phase === "failed" && error ? (
+                <p role="alert" className="text-[11px] leading-4 text-fg">
+                  {pc("assign.fail")} · {pc(writeErrorCopyKey(error))}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className={`-my-1 flex items-center gap-1.5 py-1 ${gate.ok ? "overflow-x-auto [scrollbar-width:none]" : "flex-wrap"}`}>
+              <button type="button" onClick={props.onTalk} className={COMPACT_BUTTON}>
+                {pc("card.talk")}
+              </button>
+              {gate.ok ? (
+                <button type="button" ref={assignRef} onClick={props.onAssignIntent} className={COMPACT_BUTTON}>
+                  {pc("card.assign")}
+                </button>
+              ) : (
+                <span className="min-w-0 flex-1 text-[11px] leading-4 text-fg-3 [word-break:keep-all]" data-plaza-assign-blocked={gate.reason}>
+                  {pc(gateReasonCopyKey(gate.reason))}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </CardFrame>
+    );
+  }
 
   return (
     <CardFrame cardRef={props.cardRef} variant={props.variant} x={props.x} y={props.y} animate={props.animate} label={person.name} onEscape={confirmOpen ? props.onCancelConfirm : props.onClose}>
@@ -217,8 +317,8 @@ export function PlazaPersonCard(props: PersonCardProps) {
         </p>
       ) : null}
       {props.fit && props.axes.length > 0 ? <PlazaFitMeter fit={props.fit} axes={props.axes} /> : null}
-      {person.cutRateKrw !== undefined && person.cutRateKrw > 0 ? (
-        <p className="text-[12px] leading-4 text-fg-2 tabular-nums">{pc("card.rate", { amount: krw(person.cutRateKrw) })}</p>
+      {cutRateKrw !== null ? (
+        <p className="text-[12px] leading-4 text-fg-2 tabular-nums">{pc("card.rate", { amount: krw(cutRateKrw) })}</p>
       ) : null}
       {confirmOpen ? (
         <div className="flex flex-wrap items-center gap-2" data-plaza-assign-confirm="true">

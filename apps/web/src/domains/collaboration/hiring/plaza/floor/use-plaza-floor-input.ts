@@ -136,7 +136,7 @@ export function usePlazaFloorInput(engine: PlazaFloorEngine, actions: FloorInput
     if (e.button !== 0 || !e.isPrimary) return;
     const target = e.target instanceof Element ? e.target : null;
     const startedOnMe = Boolean(target?.closest("[data-plaza-me]"));
-    if (!startedOnMe && target?.closest("button, a, input, [data-plaza-card]")) return;
+    if (!startedOnMe && target?.closest("button, a, input, [data-plaza-card], [data-testid='plaza-interactive-minimap']")) return;
     const rect = e.currentTarget.getBoundingClientRect();
     gesture.current = {
       pointerId: e.pointerId,

@@ -41,6 +41,13 @@ import {
   type CreatorMarketplaceResourceRecord,
   type CreatorMarketplaceResourceSort,
 } from "@/shared/lib/creator-marketplace-resource-contract";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
@@ -84,6 +91,8 @@ export function MarketCreatorStorefrontPage({
 }: MarketCreatorStorefrontPageProps = {}) {
   const t = useBilingual("MarketCreatorStorefrontPage");
   const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
+  const locale: "ko" | "en" = isKo ? "ko" : "en";
+  const storefrontHero = resolveAtelierUltraHeroLocale("market-creator-booth", locale);
   const { publisherId: rawPublisherId } = useParams<{ publisherId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const parsedPublisher = useMemo(() => {
@@ -384,6 +393,19 @@ export function MarketCreatorStorefrontPage({
           {following ? t("팔로잉", "Following") : t("팔로우", "Follow")}
         </button>
       </header>
+
+      <AtelierPageVisualHero
+        {...storefrontHero}
+        testId="market-creator-storefront-visual-hero"
+        actions={
+          <AtelierDockedMediaDeck
+            ko={isKo}
+            reel={FLOW_ATELIER_SHOWCASE_REELS_10[0]}
+            visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[0]}
+            testIdPrefix="market-storefront-media"
+          />
+        }
+      />
 
       {numbersOpen ? (
         <section className="market-store__numbers" aria-label={t("이 상점의 숫자", "Store numbers")}>

@@ -35,6 +35,9 @@ interface Particle {
   size: number;
   color: string;
   spin: number;
+  weather?: boolean;
+  noDrag?: boolean;
+  outlineColor?: string;
 }
 
 const MAX_PARTICLES = 480;
@@ -272,59 +275,83 @@ export class Office2dParticles {
     }
   }
 
-  /** 환경 설정의 날씨(비·꽃잎·눈)에 맞춰 가시 영역 위로 잔잔한 대기 파티클을 흘린다. */
+  /** 환경 설정의 날씨(비·꽃잎·눈)에 맞춰 가시 영역 전체 높이에 대기 파티클을 흘린다. */
   emitWeather(
     weather: "rain" | "petals" | "snow",
     visible: { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number },
   ): void {
     const spanX = Math.max(120, visible.maxX - visible.minX);
     const spanY = Math.max(120, visible.maxY - visible.minY);
+    const fullY = () => visible.minY - 24 + this.random() * (spanY + 24);
     if (weather === "petals") {
-      for (let i = 0; i < 2; i += 1) {
+      for (let i = 0; i < 6; i += 1) {
         this.push({
           kind: "petal",
-          x: visible.minX + this.random() * spanX,
-          y: visible.minY + this.random() * spanY * 0.45,
-          vx: -16 - this.random() * 14,
-          vy: 16 + this.random() * 18,
+          x: visible.minX + this.random() * (spanX + 60),
+          y: fullY(),
+          vx: -18 - this.random() * 16,
+          vy: 18 + this.random() * 18,
           life: 0,
           maxLife: 2.2 + this.random() * 1.4,
-          size: 3.2 + this.random() * 2.1,
+          size: 3.4 + this.random() * 2.2,
           color: PETAL_COLORS[Math.floor(this.random() * PETAL_COLORS.length)] ?? "#fbcfe8",
           spin: this.random() * Math.PI * 2,
+          weather: true,
+          noDrag: true,
         });
       }
       return;
     }
     if (weather === "snow") {
-      for (let i = 0; i < 3; i += 1) {
+      for (let i = 0; i < 9; i += 1) {
         this.push({
           kind: "mote",
           x: visible.minX + this.random() * spanX,
-          y: visible.minY + this.random() * spanY * 0.55,
-          vx: (this.random() - 0.5) * 10,
-          vy: 14 + this.random() * 14,
+          y: fullY(),
+          vx: (this.random() - 0.5) * 14,
+          vy: 20 + this.random() * 18,
           life: 0,
-          maxLife: 2.6 + this.random() * 1.6,
-          size: 1.8 + this.random() * 1.8,
-          color: this.random() > 0.35 ? "rgba(248, 250, 252, 0.92)" : "rgba(224, 242, 254, 0.88)",
-          spin: 0,
+          maxLife: 2.4 + this.random() * 1.4,
+          size: 2.0 + this.random() * 1.8,
+          color: this.random() > 0.35 ? "rgba(255, 255, 255, 0.94)" : "rgba(224, 242, 254, 0.9)",
+          outlineColor: "rgba(148, 163, 184, 0.45)",
+          spin: this.random() * Math.PI * 2,
+          weather: true,
+          noDrag: true,
         });
       }
       return;
     }
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 16; i += 1) {
       this.push({
         kind: "speedline",
-        x: visible.minX + this.random() * spanX,
-        y: visible.minY + this.random() * spanY * 0.85,
-        vx: -48 - this.random() * 18,
-        vy: 160 + this.random() * 65,
+        x: visible.minX + this.random() * (spanX + 80),
+        y: fullY(),
+        vx: -54 - this.random() * 20,
+        vy: 230 + this.random() * 80,
         life: 0,
-        maxLife: 0.32 + this.random() * 0.16,
-        size: 10 + this.random() * 6,
-        color: "rgba(148, 197, 255, 0.52)",
+        maxLife: 0.42 + this.random() * 0.22,
+        size: 13 + this.random() * 7,
+        color: "rgba(110, 168, 229, 0.72)",
         spin: 0,
+        weather: true,
+        noDrag: true,
+      });
+    }
+    for (let i = 0; i < 3; i += 1) {
+      this.push({
+        kind: "ring",
+        x: visible.minX + this.random() * spanX,
+        y: visible.minY + this.random() * spanY,
+        vx: 0,
+        vy: 0,
+        life: 0,
+        maxLife: 0.34 + this.random() * 0.16,
+        size: 3.5 + this.random() * 2.5,
+        color: "rgba(110, 168, 229, 0.45)",
+        spin: 0,
+        weather: true,
+        noDrag: true,
       });
     }
   }
@@ -372,7 +399,13 @@ export class Office2dParticles {
       if (particle.kind === "petal") {
         particle.vx += Math.sin(particle.life * 6 + particle.spin) * 18 * deltaSeconds;
       }
-      if (particle.kind === "spark" || particle.kind === "dust" || particle.kind === "starburst" || particle.kind === "speedline") {
+      if (particle.weather && particle.kind === "mote") {
+        particle.x += Math.sin(particle.life * 2.5 + particle.spin) * 6 * deltaSeconds;
+      }
+      if (
+        !particle.noDrag &&
+        (particle.kind === "spark" || particle.kind === "dust" || particle.kind === "starburst" || particle.kind === "speedline")
+      ) {
         particle.vx *= Math.exp(-4 * deltaSeconds);
         particle.vy *= Math.exp(-4 * deltaSeconds);
       }
@@ -385,17 +418,32 @@ export class Office2dParticles {
     this.particles.length = write;
   }
 
-  draw(ctx: Office2dCanvas2D): void {
+  /** 날씨 파티클(비·꽃잎·눈)만 별도로 그린다. 조명 패스 뒤에 호출해 야간에도 선명도를 유지한다. */
+  drawWeather(ctx: Office2dCanvas2D): void {
+    this.draw(ctx, { weatherOnly: true });
+  }
+
+  draw(ctx: Office2dCanvas2D, options?: { readonly weatherOnly?: boolean; readonly excludeWeather?: boolean }): void {
+    const weatherOnly = options?.weatherOnly === true;
+    const excludeWeather = options?.excludeWeather === true;
     for (const particle of this.particles) {
+      const isWeather = particle.weather === true;
+      if (weatherOnly && !isWeather) continue;
+      if (excludeWeather && isWeather) continue;
       const t = particle.life / particle.maxLife;
-      const fade = particle.kind === "mote" ? Math.sin(t * Math.PI) : 1 - t;
+      const fade = particle.kind === "mote"
+        ? Math.sin(t * Math.PI)
+        : isWeather && particle.kind === "speedline"
+          ? (t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85)
+          : 1 - t;
       ctx.globalAlpha = Math.max(0, Math.min(1, fade));
 
       if (particle.kind === "ring" || particle.kind === "shockwave") {
-        const radiusX = particle.size + t * (particle.kind === "shockwave" ? 42 : 26);
+        const expand = particle.kind === "shockwave" ? 42 : isWeather ? 11 : 26;
+        const radiusX = particle.size + t * expand;
         const radiusY = radiusX * 0.45;
         ctx.strokeStyle = particle.color;
-        ctx.lineWidth = (particle.kind === "shockwave" ? 2.8 : 2) * (1 - t) + 0.5;
+        ctx.lineWidth = (particle.kind === "shockwave" ? 2.8 : isWeather ? 1.2 : 2) * (1 - t) + 0.45;
         ctx.beginPath();
         ctx.ellipse(particle.x, particle.y, radiusX, radiusY, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -449,7 +497,9 @@ export class Office2dParticles {
 
       if (particle.kind === "speedline" || particle.kind === "spark") {
         const angle = Math.atan2(particle.vy, particle.vx);
-        const len = particle.kind === "speedline" ? particle.size * (1.2 - t * 0.5) : particle.size * 1.9;
+        const len = particle.kind === "speedline"
+          ? (isWeather ? particle.size : particle.size * (1.2 - t * 0.5))
+          : particle.size * 1.9;
         ctx.save();
         ctx.translate(particle.x, particle.y);
         ctx.rotate(angle);
@@ -500,6 +550,11 @@ export class Office2dParticles {
       ctx.beginPath();
       ctx.arc(particle.x, particle.y, size, 0, Math.PI * 2);
       ctx.fill();
+      if (particle.outlineColor) {
+        ctx.strokeStyle = particle.outlineColor;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
       if (particle.kind === "ink-splash") {
         ctx.beginPath();
         ctx.arc(particle.x + size * 1.15, particle.y - size * 0.85, size * 0.42, 0, Math.PI * 2);

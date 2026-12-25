@@ -340,3 +340,18 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | NotebookLM 한국어 심층 오디오 | NotebookLM `ULTRA` 신규 4노트북 | `4편` (`2:00`, `-16 LUFS` MP3 + `.vtt`, `manifest.json` `23 → 27편`) | `apps/web/public/audio/notebooklm-guides/guide-clarity-*` |
 | NotebookLM 인포그래픽·슬라이드 | NotebookLM `ULTRA` 신규 4노트북 | 인포그래픽 `2종` + 슬라이드 표지 `4종` (`1200×675` WebP) | `apps/web/public/brand/notebooklm-studio-av/studio-clarity-*`, `notebooklm-comics/slide-clarity-*` |
 | Gemini Ultra 시각 요약 카드 | Gemini Ultra 웹 앱 (`gemini.google.com/app`, `8/8`) | `8종` (`800×600` 무문자 WebP) | `apps/web/public/brand/gemini-ultra-simplicity-cards/` |
+
+### 4.21 마켓·브랜드·기술·커뮤니티 24개 정적 라우트 시청각 미디어 팩 (`2026-12-25` · 일일 충전 `50 → 0 cr` · NotebookLM 5종 `20/20` · `$0` 추가 과금)
+
+- **생성 경로·실측 잔액 (`$0` 유료 초과 과금):** `2026-12-25` 오후 전용 Chrome CDP(`:9223`) 12표면 사전 점검에서 Google Flow `50 cr`, Flow Music `0 cr (0 tokens)`, Google One AI 크레딧 `0`, NotebookLM `ULTRA` 및 Gemini Ultra 웹 앱 활성을 확인했다. 수집 종료 후 사후 재측정에서 Google Flow **`0 cr`**, Flow Music **`0 credits (0 tokens)`**, Google One AI 크레딧 **`0`**을 재확인했다(결제·충전·업그레이드 클릭 `0건`). 모든 신규 바이너리 **84개(`23.47 MiB`, 고유 SHA-256 `84/84`, 빈 파일 `0건`, 전 MP4 `h264`/`yuv420p` bt709)**와 자막 `.vtt` **4종**을 FFmpeg·Pillow로 마스터링하고 4개 컨택트 시트를 육안 검수했다.
+- **카탈로그 및 연결 표면:** `apps/web/src/shared/audio/atelier-ultra-page-heroes.ts`, `apps/web/src/shared/audio/atelier-ultra-media-packs.ts`, `apps/web/src/shared/components/AtelierDockedMediaDeck.tsx`, `apps/web/src/domains/learn/CreatorBriefingExtras.tsx`, 및 24개 정적 라우트(`/market/cart`, `/market/library`, `/market/manage`, `/market/fit`, `/market/seller`, `/market/creator/:publisherId`, `/business`, `/brand-film`, `/business-plan`, `/about/compare`, `/membership`, `/about/technology/exclusive-capabilities`, `/about/technology/architecture`, `/about/technology/atlas`, `/about/technology/glossary`, `/about/technology/playbook`, `/about/technology/benchmarks`, `/tech`, `/studio/story-tools`, `/pencafe/:name`, `/learn/recipes`, `/learn/trace`, `/learn/direction`, `/calendar`)에 `preload="none"` 클릭 마운트·`PageExtra` 도킹 구조로 연결했다.
+
+| 구성 팩 | 출처·소비 | 수량·규격 | 저장 위치 |
+| --- | --- | --- | --- |
+| 24개 페이지 히어로 | Google Flow `Nano Banana 3` (`0 cr`, `24/24` 전량 직접 생성) | `24종` (`960×540` 무문자 WebP, 누적 `155 → 179종`) | `apps/web/public/brand/atelier-page-heroes/` |
+| 아틀리에 16:9 쇼케이스 릴 | Google Flow `Veo 3.1 - Lite` (`5 cr`/편 `x1`, `50 → 0 cr`) | `10편` (`0:08` MP4) + 포스터 `10종` (`960×540` WebP) | `apps/web/public/brand/flow-atelier-showcase-reels/` |
+| NotebookLM 한국어 동영상 개요 | NotebookLM `ULTRA` 신규 4노트북 | `4편` (`1:07–1:19` MP4) + 포스터 `4종` (`960×540` WebP) | `apps/web/public/brand/notebooklm-studio-videos/nbvid-atlas-*` |
+| NotebookLM 한국어 심층 오디오 | NotebookLM `ULTRA` 신규 4노트북 | `4편` (`2:00`, `-16 LUFS` MP3 + `.vtt`, `manifest.json` `27 → 31편`) | `apps/web/public/audio/notebooklm-guides/guide-atlas-*` |
+| NotebookLM 인포그래픽 | NotebookLM `ULTRA` 신규 4노트북 (`4/4`) | `4종` (`1200×675` WebP) | `apps/web/public/brand/notebooklm-studio-av/studio-atlas-*` |
+| NotebookLM 슬라이드·학습 만화 | NotebookLM `ULTRA` 신규 4노트북 (`4/4` + `4/4`) | 슬라이드 표지 `4종` + 학습 만화 표지 `4종` (`1200×675` WebP) | `apps/web/public/brand/notebooklm-comics/{slide,comic}-atlas-*` |
+| Gemini Ultra 비네트·무드 스터디 | Gemini Ultra 웹 앱 (`gemini.google.com/app`, `16/16`) | `16종` (비네트 8 + 무드 스터디 8, `800×600` 무문자 WebP) | `apps/web/public/brand/gemini-ultra-studio-vignettes/` |

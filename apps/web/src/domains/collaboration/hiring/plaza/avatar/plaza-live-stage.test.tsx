@@ -162,10 +162,20 @@ describe("무대 조작은 팝오버 두 개로 모인다", () => {
     expect(screen.getByTestId("probe-bubble").textContent).toBe("");
   });
 
-  it("손님에게는 반응이 이 화면에만 보인다고 말한다", () => {
+  it("손님에게는 반응이 이 화면에만 보인다고 말하고, 열린 팝오버 안에서는 상태 토스트가 가려지지 않는다", () => {
     render(<LiveStageProbe actor={{ userId: null, displayName: null }} />);
+    act(() => {
+      usePlazaStageStore.getState().showNotice({ kind: "reaction", text: "잠시 뒤에 다시 눌러 주세요." });
+    });
+    const floatingToast = screen.getByTestId("plaza-stage-toast");
+    expect(floatingToast.getAttribute("data-plaza-toast-placement")).toBe("floating");
+
     fireEvent.click(screen.getByRole("button", { name: "반응" }));
+    const panel = screen.getByRole("dialog", { name: "반응" });
     expect(screen.getByTestId("plaza-react-scope").textContent).toContain("이 화면에만");
+    const embeddedToast = within(panel).getByTestId("plaza-stage-toast");
+    expect(embeddedToast.getAttribute("data-plaza-toast-placement")).toBe("popover");
+    expect(embeddedToast.textContent).toContain("잠시 뒤에 다시 눌러 주세요.");
   });
 
   it("영어 모드에서 두 팝오버 모두 한글·금지어가 없고 제목 태그·주 단추 표지를 쓰지 않는다", () => {
@@ -274,10 +284,16 @@ describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)
     }
   });
 
-  it("무대 알림(반응·간판 실패)은 그 자리에 보이고 [알림 닫기]로 지운다", () => {
+  it("무대 알림(반응·간판 실패)은 바닥 띠를 밀어내지 않고 위로 떠서 보이고 [알림 닫기]로 지운다", () => {
     render(<LiveStageProbe />);
     act(() => usePlazaStageStore.getState().showNotice({ kind: "reaction", text: "반응을 광장에 보내지 못했어요" }));
-    expect(screen.getByRole("alert").textContent).toContain("반응을 광장에 보내지 못했어요");
+    const toast = screen.getByTestId("plaza-stage-toast");
+    expect(toast.getAttribute("role")).toBe("alert");
+    expect(toast.textContent).toContain("반응을 광장에 보내지 못했어요");
+    expect(toast.className).toContain("absolute");
+    expect(toast.className).toContain("bottom-full");
+    expect(toast.className).toContain("right-0");
+    expect(toast.className).toContain("z-[25]");
     fireEvent.click(screen.getByRole("button", { name: "알림 닫기" }));
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -293,7 +309,7 @@ describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)
     expect(screen.getByTestId("probe-lighting").textContent).toBe("golden");
   });
 
-  it("전신 아바타는 img 태그 없이 CSS 스프라이트(idle/work/북쪽 보행 뒷모습)와 L9 고리를 함께 렌더링하고 recent 투명도는 캐릭터 층에만 적용한다", () => {
+  it("전신 아바타는 img 태그 없이 각 직군 고유 CSS 스프라이트를 북쪽 보행에도 유지하고 L9 고리와 recent 투명도를 함께 적용한다", () => {
     const { container, rerender } = render(<PlazaAvatarFigure archetypeId="colorist" pose="work" availability="now" />);
     expect(container.querySelector("img")).toBeNull();
     const sprite = container.querySelector("[data-plaza-cast-sprite='colorist']") as HTMLElement | null;
@@ -306,8 +322,34 @@ describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)
     expect(outer.style.opacity).toBe("");
     const northSprite = container.querySelector("[data-plaza-cast-sprite='colorist']") as HTMLElement;
     expect(northSprite.getAttribute("data-plaza-cast-pose")).toBe("walk-up");
-    expect(northSprite.style.backgroundImage).toContain("creator-walk-up.webp");
+    expect(northSprite.style.backgroundImage).toContain("colorist-idle.webp");
+    expect(northSprite.style.backgroundImage).not.toContain("creator-walk-up.webp");
+    expect(northSprite.style.transform).toContain("scale(0.95)");
+    expect(northSprite.style.transform).toContain("translateY(-3px)");
+    expect(northSprite.style.filter).toContain("brightness(0.94)");
     expect(northSprite.style.opacity).toBe("0.7");
+    expect(container.querySelector("[data-plaza-dust='true'] [data-plaza-north-stride='true']")).not.toBeNull();
+    const coloristRings = [...outer.querySelectorAll("[data-plaza-figure-ring]")];
+    expect(coloristRings).toHaveLength(1);
+    expect(coloristRings[0].getAttribute("stroke-width")).toBe("1.5");
+    expect((coloristRings[0] as SVGElement).style.stroke).toBe("var(--color-line-strong)");
+    expect(outer.querySelector("[data-plaza-figure-marker='now']")).not.toBeNull();
+
+    rerender(<PlazaAvatarFigure archetypeId="cat-mascot" facing="up" moving availability="on-deadline" />);
+    expect(container.querySelector("img")).toBeNull();
+    const catOuter = container.querySelector("[data-plaza-avatar-figure='cat-mascot']") as HTMLElement;
+    const catSprite = container.querySelector("[data-plaza-cast-sprite='cat-mascot']") as HTMLElement;
+    expect(catSprite.getAttribute("data-plaza-cast-pose")).toBe("walk-up");
+    expect(catSprite.style.backgroundImage).toContain("studio-cat-mascot-idle.webp");
+    expect(catSprite.style.backgroundImage).not.toContain("creator-walk-up.webp");
+    expect(catSprite.style.transform).toContain("scale(0.95)");
+    expect(catSprite.style.filter).toContain("brightness(0.94)");
+    const catRings = [...catOuter.querySelectorAll("[data-plaza-figure-ring]")];
+    expect(catRings).toHaveLength(2);
+    for (const ring of catRings) {
+      expect(ring.getAttribute("stroke-width")).toBe("1.5");
+      expect((ring as SVGElement).style.stroke).toBe("var(--color-line-strong)");
+    }
   });
 
   it("가상 세계 층은 cyber-neon·romance-conservatory 고유 원화와 밤 작업등·불투명 배지를 img 없이 렌더링한다", () => {
