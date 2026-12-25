@@ -214,10 +214,10 @@ describe("V12 in-place cutover data-discard policy", () => {
     expect(helpCenter).not.toContain(
       "listDurableStudioCheckpoints(storage, key)",
     );
-    const communityMarketplace = source("../StudioCommunityMarketplacePanel.tsx");
-    expect(communityMarketplace).toContain("openProductBrushLibraryRepository");
-    expect(communityMarketplace).toContain("getProductStudioPaletteSqliteRepository");
-    expect(communityMarketplace).toContain(
+    const communityShare = source("../community-marketplace/use-community-share-controller.ts");
+    expect(communityShare).toContain("openProductBrushLibraryRepository");
+    expect(communityShare).toContain("getProductStudioPaletteSqliteRepository");
+    expect(communityShare).toContain(
       "listStudioCommunityShareCandidates({",
     );
     const communityProjection = source("./community-marketplace.ts");

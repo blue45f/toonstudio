@@ -1,6 +1,7 @@
 import { HTTPError, TimeoutError } from "ky";
 import { getLang, FALLBACK_CHAIN, resolveTranslationForDisplay } from "@/shared/lib/i18n-core";
 import { defineStaticSourceText, resolveUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   extractUserFacingServerMessage,
   isUnlocalizedMachineOrJsError,
@@ -162,7 +163,7 @@ function bi(ko: string, en: string): string {
  * 번역이 없어 한글이 남으면 같은 종류의 영어 기본 문구로 바꾼다(영어 화면에 한글을 남기지 않는다).
  */
 function localizeAuthoredMessage(source: string, generic: readonly [ko: string, en: string]): string {
-  if (isKoreanUi()) return source;
+  if (isKoreanUi()) return resolveJosa(source);
   const locale = resolveUiLocale(getLang());
   const key = defineStaticSourceText("platform.apiError", "ko", source);
   const translated = resolveTranslationForDisplay(locale, key, FALLBACK_CHAIN, source);

@@ -420,8 +420,8 @@ export { FIRST_RUN_RAIL_TOOL_IDS, CLARITY_RAIL_TOOL_IDS, IMAGE_RAIL_ENTRY, OPTIO
 export const QUICK_ACCESS_CLOSE_LABEL = "빠른 액세스 팔레트 닫기";
 
 export const DESKTOP_FLOATING_LAYOUT_DIALOG = {
-  name: "보기 · 플로팅 UI",
-  closeLabel: "보기 · 플로팅 UI 닫기",
+  name: "보기 · 화면 도구",
+  closeLabel: "보기 · 화면 도구 닫기",
 } as const;
 
 export const CLARITY_FLOATING_LAYOUT_DIALOG = {

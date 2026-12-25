@@ -160,7 +160,7 @@ describe("production menu verifier follows shipped feature entry points", () => 
     act(() => menuAction.onSelect());
     const dialog = await screen.findByRole("dialog", { name: DESKTOP_FLOATING_LAYOUT_DIALOG.name });
     expect(screen.queryByRole("dialog", { name: "보기 및 플로팅 UI 설정" })).toBeNull();
-    expect(within(dialog).getByRole("heading", { name: "플로팅 UI 작업공간" })).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { name: "화면 도구 작업공간" })).toBeTruthy();
     fireEvent.click(await within(dialog).findByRole("switch", { name: "그리기 옵션 숨기기" }));
     expect(await within(dialog).findByRole("switch", { name: "그리기 옵션 표시하기" })).toBeTruthy();
     const autoHide = within(dialog).getByRole("switch", { name: /펜으로 그리는 동안 자동 숨김/u });
