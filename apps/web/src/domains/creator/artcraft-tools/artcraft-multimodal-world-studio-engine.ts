@@ -335,7 +335,7 @@ export function planHunyuan3dMeshGeneration(
     vertexCount,
     faceCount,
     pbrTextureMaps: ["albedo", "normal", "metallicRoughness", "ao"],
-    // Quad 토폴로지일 때 웹툰 배경 외곽선(펜선 추출) 품질이 극대화됨
+    // Quad 토폴로지일 때 웹툰 배경 외곽선(펜선 추출) 품질이 가장 높음
     webtoonOutlineReady: true,
   };
 }

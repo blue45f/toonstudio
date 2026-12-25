@@ -67,7 +67,7 @@ export function StudioAiTeammateAndAssetSearchHub({
     [teamScale, humanRoles, approvalOverrides],
   );
 
-  // ── 탭 2: 차세대 스마트 소재 검색 상태
+  // ── 탭 2: 스마트 소재 검색 상태
   const [query, setQuery] = useState<string>("");
   const [sketchStrokeHint, setSketchStrokeHint] = useState<SketchStrokeHint | null>(null);
   const [paletteMood, setPaletteMood] = useState<PaletteMoodId | null>(null);
@@ -176,7 +176,7 @@ export function StudioAiTeammateAndAssetSearchHub({
             <Compass className="size-4" aria-hidden="true" />
             TOONSTUDIO AI SQUAD · SMART ASSET KERNEL
           </p>
-          <h2 className="ats-title">규모별 AI 팀원 로스터 &amp; 차세대 소재 검색 허브</h2>
+          <h2 className="ats-title">규모별 AI 팀원 로스터 &amp; 스마트 소재 검색 허브</h2>
           <p className="ats-subtitle">
             인원수에 따라 비어 있는 공정에만 전담 AI 보조작가를 배치하고, 자연어, 실루엣, 색감, 앵글, 권리 BOM으로 소재를 바로 찾아요.
           </p>

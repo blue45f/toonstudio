@@ -90,7 +90,7 @@ export interface StudioDiagnosticsInput {
   readonly appVersion: string;
   /** 하드웨어 동시성 등 `capability` 가 담지 않는 페이지 컨텍스트. */
   readonly secureContext: boolean | null;
-  /** 차세대 WebGPU 버퍼 풀·프리웜업·HDR·프레임 버제팅 실측 스냅샷(선택). */
+  /** WebGPU 버퍼 풀·프리웜업·HDR·프레임 버제팅 실측 스냅샷(선택). */
   readonly gpuNext?: StudioGpuNextDiagnosticsSnapshot | null;
 }
 
@@ -304,7 +304,7 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
     fields.push(
       field(
         "gpu.next-pipeline",
-        "차세대 WebGPU 파이프라인",
+        "WebGPU 파이프라인",
         formatStudioGpuNextTelemetrySummary(next),
         `누수 버퍼 ${next.bufferPool.leakedGpuBuffers}건 · 회수 타일 ${next.tileResidency.totalEvictedTiles}개 · EMA ${next.frameBudget.emaFrameMs.toFixed(1)}ms`,
       ),

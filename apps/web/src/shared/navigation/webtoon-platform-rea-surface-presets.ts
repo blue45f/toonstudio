@@ -571,7 +571,7 @@ export const SHOWCASE_COLLABORATION_TRACKS: readonly ShowcaseCollaborationTrack[
 /**
  * 11. 페이지별 인지 복잡도(Cognitive Load) 측정 및 화면 분할·시각 이펙트 프리셋 엔진
  *    - Hick-Hyman Law(선택지 수 로그 복잡도) + Miller's Law(작업 기억 3~4청크 상한) 기반 정량 측정
- *    - 방대한 단일 화면을 3단계 이하의 탭/스텝/서브뷰로 쪼개어 직관성을 극대화하고,
+ *    - 방대한 단일 화면을 3단계 이하의 탭/스텝/서브뷰로 쪼개어 직관성을 높이고,
  *      서피스 성격에 맞는 시선 유도 시각 이펙트(Aurora Glass, Cinema Shimmer, Studio Prism 등)를 부여한다.
  */
 export type PageVisualEffectPresetId =

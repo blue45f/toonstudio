@@ -340,7 +340,7 @@ function mapLayerKindToComputeDotShape(kind: ScreentoneToneKind): ComputeScreent
 }
 
 /**
- * 차세대 WebGPU Compute 호환 비파괴 스크린톤·외곽선(Sobel/JFA) 경로로 RGBA 버퍼를 합성한다.
+ * WebGPU Compute 호환 비파괴 스크린톤·외곽선(Sobel/JFA) 경로로 RGBA 버퍼를 합성한다.
  * 기존 `ScreentoneLayer` 파라미터를 `gpu-next` Compute/CPU 동등 엔진에 연결한다.
  */
 export function renderScreentoneWithOutlineFallback(

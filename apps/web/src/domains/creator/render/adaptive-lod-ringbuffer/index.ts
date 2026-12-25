@@ -1,5 +1,5 @@
 /**
- * 차세대 웹 플랫폼 런타임 (`webgpu-nextgen-runtime`) 공개 진입점.
+ * 모던 웹 플랫폼 런타임 (`webgpu-nextgen-runtime`) 공개 진입점.
  * - Zero-Copy 선형 메모리 · SharedArrayBuffer SPSC 링버퍼 타일 버스
  * - 적응형 스크린-스페이스 3D LOD · 절두체 컬링 · 프레임 예산 거버너
  * - P2P Vector-Clock CRDT 델타 메시 · 런타임 카나리 자동 롤백 오라클

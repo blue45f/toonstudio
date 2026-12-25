@@ -163,7 +163,7 @@ export interface StudioMainMenuUiActions extends StudioMainMenuSurfaceActions {
   toggleQuickAccessPalette: () => unknown;
   toggleLeftPanel: () => unknown;
   toggleRightPanel: () => unknown;
-  /** 왼쪽/오른쪽 도크를 함께 접고 펼쳐 캔버스 활용 폭을 극대화. */
+  /** 왼쪽/오른쪽 도크를 함께 접고 펼쳐 캔버스 활용 폭을 넓힘. */
   toggleCanvasWideMode?: () => unknown;
   openShortcuts: () => unknown;
   selectDrawMode: (mode: Extract<DrawMode, "pen" | "eraser">) => unknown;

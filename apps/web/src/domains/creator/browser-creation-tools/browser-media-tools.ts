@@ -1,5 +1,5 @@
 /**
- * Chrome 2025–2026 크리에이터 미디어·입력 차세대 API 및 폴백 도구:
+ * Chrome 2025–2026 크리에이터 미디어·입력 모던 API 및 폴백 도구:
  * EyeDropper, Local Font Access, Document Picture-in-Picture, WebNN,
  * Speculation Rules, AudioWorklet 저지연 SFX/BGM 프로세서.
  */

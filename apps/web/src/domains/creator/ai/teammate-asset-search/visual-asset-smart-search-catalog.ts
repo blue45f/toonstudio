@@ -1,5 +1,5 @@
 /**
- * 차세대 웹툰 소재 스마트 검색 카탈로그 및 3대 비주얼 필터 메타데이터 정본.
+ * 웹툰 소재 스마트 검색 카탈로그 및 3대 비주얼 필터 메타데이터 정본.
  *
  * - 6종 실루엣 획 힌트(`SKETCH_STROKE_HINTS`), 5종 색감 무드(`PALETTE_MOOD_OPTIONS`),
  *   5종 카메라 앵글(`CAMERA_ANGLE_OPTIONS`), 18종 상업/참고 소재 카탈로그(`SMART_STUDIO_ASSET_CATALOG`)를 제공한다.

@@ -1,5 +1,5 @@
 /**
- * 차세대 WebGPU Compute 셰이더 모음 (WGSL).
+ * WebGPU Compute 셰이더 모음 (WGSL).
  *
  * - HDR 16-bit 선형 광학 공간 블렌딩 + 8×8 Bayer / TPDF 무밴딩 sRGB 8-bit 양자화
  * - 비파괴 스크린톤(원형/다이아몬드/선형/교차 망점) + Sobel 1패스 외곽선

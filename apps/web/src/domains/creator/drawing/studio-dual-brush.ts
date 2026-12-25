@@ -368,7 +368,7 @@ export interface DynamicDualBrushModulationResult {
 /**
  * 필압·속도·펜 기울기에 따라 종이 요철 산(peak) 스침과 골(valley) 메움,
  * 그리고 방향성 질감 늘어남을 동적으로 계산한다.
- * - 저필압 + 고속/고틸트: 종이 산만 스치며 거친 갈필(grazing) 질감 극대화
+ * - 저필압 + 고속/고틸트: 종이 산만 스치며 거친 갈필(grazing) 질감을 강조
  * - 고필압 + 저속: 안료가 종이 골까지 밀려 들어가며 진하고 매끄러운 포화 획 형성
  */
 export function evaluateDynamicDualBrushModulation(

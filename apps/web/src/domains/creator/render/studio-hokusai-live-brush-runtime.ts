@@ -1,4 +1,4 @@
-import { STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION, STUDIO_HOKUSAI_LIVE_BRUSH_PROTOCOL_VERSION, isStudioHokusaiLiveSha256, packStudioHokusaiLiveSamples, studioHokusaiLiveInboundTransfers, type StudioHokusaiLiveBrushConfig, type StudioHokusaiLiveSampleLike, type StudioHokusaiLiveWorkerInboundMessage } from "./studio-hokusai-live-brush-protocol";
+import { STUDIO_HOKUSAI_LIVE_BRUSH_PROTOCOL_VERSION, isStudioHokusaiLiveSha256, packStudioHokusaiLiveSamples, studioHokusaiLiveInboundTransfers, type StudioHokusaiLiveBrushConfig, type StudioHokusaiLiveSampleLike, type StudioHokusaiLiveWorkerInboundMessage } from "./studio-hokusai-live-brush-protocol";
 import type { StudioHokusaiLiveBrushCapabilities, StudioHokusaiLiveCanonicalReceipt } from "./studio-hokusai-live-brush-messages";
 import {
   resolveStudioHokusaiLiveRoute,
@@ -7,133 +7,37 @@ import {
   type StudioHokusaiLiveRouteResult,
 } from "./studio-hokusai-live-brush-router";
 import {
-  STUDIO_HOKUSAI_WORKER_ADAPTER_VERSION,
-} from "./studio-hokusai-natural-media-worker-protocol";
+  STUDIO_HOKUSAI_LIVE_FINISH_TIMEOUT_MS,
+  STUDIO_HOKUSAI_LIVE_STARTUP_TIMEOUT_MS,
+  abortError,
+  arrayBuffer,
+  integer,
+  isRecord,
+  prewarmClosedError,
+  readyCapabilities,
+  sha256,
+  smoothstep,
+  validBounds,
+  validPlacement,
+  type MessageRecord,
+  type ProviderState,
+  type StudioHokusaiLiveBrushProviderOptions,
+  type StudioHokusaiLiveCanonicalResult,
+  type StudioHokusaiLiveFrame,
+  type StudioHokusaiLivePrewarmAttempt,
+  type StudioHokusaiLiveStrokeOptions,
+  type StudioHokusaiLiveWorkerLike,
+} from "./studio-hokusai-live-brush-contracts";
 
-export const STUDIO_HOKUSAI_LIVE_STARTUP_TIMEOUT_MS = 30_000 as const;
-export const STUDIO_HOKUSAI_LIVE_FINISH_TIMEOUT_MS = 60_000 as const;
-
-export interface StudioHokusaiLiveFrame {
-  readonly sequence: number;
-  readonly phase: "canonical" | "live" | "settle-tail";
-  readonly segmentIndex: number;
-  readonly dirtyBounds: readonly [number, number, number, number];
-  readonly logicalPlacement: Readonly<{
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-  }>;
-  /** Ownership was transferred from the Worker; no main-thread full-frame copy is made. */
-  readonly pixels: Uint8Array;
-  readonly pixelHash: `sha256:${string}`;
-}
-
-export interface StudioHokusaiLiveCanonicalResult {
-  readonly finalFrame: StudioHokusaiLiveFrame;
-  readonly pngBytes: ArrayBuffer;
-  readonly receipt: StudioHokusaiLiveCanonicalReceipt;
-}
-
-export interface StudioHokusaiLiveWorkerLike {
-  addEventListener(type: "error", listener: (event: ErrorEvent) => void): void;
-  addEventListener(type: "message", listener: (event: MessageEvent<unknown>) => void): void;
-  addEventListener(type: "messageerror", listener: (event: MessageEvent<unknown>) => void): void;
-  removeEventListener(type: "error", listener: (event: ErrorEvent) => void): void;
-  removeEventListener(type: "message", listener: (event: MessageEvent<unknown>) => void): void;
-  removeEventListener(type: "messageerror", listener: (event: MessageEvent<unknown>) => void): void;
-  postMessage(message: unknown, transfer?: readonly Transferable[]): void;
-  terminate(): void;
-}
-
-export interface StudioHokusaiLiveBrushProviderOptions {
-  readonly workerFactory?: () => StudioHokusaiLiveWorkerLike;
-  readonly startupTimeoutMs?: number;
-  readonly finishTimeoutMs?: number;
-}
-
-export interface StudioHokusaiLiveStrokeOptions {
-  readonly strokeId: string;
-  readonly signal: AbortSignal;
-  readonly onFrame: (frame: StudioHokusaiLiveFrame) => void;
-}
-
-type ProviderState = "failed" | "idle" | "loading" | "ready" | "unavailable";
-
-interface MessageRecord extends Record<string, unknown> {
-  readonly type: string;
-  readonly version: number;
-}
-
-function isRecord(value: unknown): value is MessageRecord {
-  return typeof value === "object"
-    && value !== null
-    && !Array.isArray(value)
-    && typeof (value as { type?: unknown }).type === "string"
-    && typeof (value as { version?: unknown }).version === "number";
-}
-
-function arrayBuffer(value: unknown): value is ArrayBuffer {
-  return typeof value === "object"
-    && value !== null
-    && Object.prototype.toString.call(value) === "[object ArrayBuffer]";
-}
-
-function integer(value: unknown, minimum = 1): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= minimum;
-}
-
-function validBounds(
-  value: unknown,
-  width: number,
-  height: number,
-): value is readonly [number, number, number, number] {
-  if (!Array.isArray(value) || value.length !== 4) return false;
-  const [x, y, dirtyWidth, dirtyHeight] = value;
-  return integer(x, 0)
-    && integer(y, 0)
-    && integer(dirtyWidth)
-    && integer(dirtyHeight)
-    && x + dirtyWidth <= width
-    && y + dirtyHeight <= height;
-}
-
-function validPlacement(value: unknown): value is StudioHokusaiLiveFrame["logicalPlacement"] {
-  if (typeof value !== "object" || value === null) return false;
-  const placement = value as Partial<StudioHokusaiLiveFrame["logicalPlacement"]>;
-  return [placement.x, placement.y, placement.width, placement.height]
-    .every((entry) => typeof entry === "number" && Number.isFinite(entry))
-    && (placement.width ?? 0) > 0
-    && (placement.height ?? 0) > 0;
-}
-
-function abortError(): Error {
-  if (typeof DOMException === "function") {
-    return new DOMException("Hokusai live stroke was aborted.", "AbortError");
-  }
-  const error = new Error("Hokusai live stroke was aborted.");
-  error.name = "AbortError";
-  return error;
-}
-
-function prewarmClosedError(): Error {
-  if (typeof DOMException === "function") {
-    return new DOMException(
-      "Hokusai live Worker prewarm was cancelled because the provider closed.",
-      "AbortError",
-    );
-  }
-  const error = new Error(
-    "Hokusai live Worker prewarm was cancelled because the provider closed.",
-  );
-  error.name = "AbortError";
-  return error;
-}
-
-function smoothstep(value: number): number {
-  const normalized = Math.max(0, Math.min(1, value));
-  return normalized * normalized * (3 - 2 * normalized);
-}
+export {
+  STUDIO_HOKUSAI_LIVE_FINISH_TIMEOUT_MS,
+  STUDIO_HOKUSAI_LIVE_STARTUP_TIMEOUT_MS,
+  type StudioHokusaiLiveBrushProviderOptions,
+  type StudioHokusaiLiveCanonicalResult,
+  type StudioHokusaiLiveFrame,
+  type StudioHokusaiLiveStrokeOptions,
+  type StudioHokusaiLiveWorkerLike,
+} from "./studio-hokusai-live-brush-contracts";
 
 function defaultWorkerFactory(): StudioHokusaiLiveWorkerLike {
   if (typeof Worker !== "function") {
@@ -145,44 +49,6 @@ function defaultWorkerFactory(): StudioHokusaiLiveWorkerLike {
   );
 }
 
-function bytesToHex(bytes: Uint8Array): string {
-  let result = "";
-  for (const byte of bytes) result += byte.toString(16).padStart(2, "0");
-  return result;
-}
-
-async function sha256(buffer: ArrayBuffer): Promise<`sha256:${string}`> {
-  if (typeof globalThis.crypto?.subtle?.digest !== "function") {
-    throw new Error("Web Crypto is unavailable for canonical Hokusai validation.");
-  }
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
-  return `sha256:${bytesToHex(new Uint8Array(digest))}`;
-}
-
-function readyCapabilities(value: unknown): StudioHokusaiLiveBrushCapabilities | null {
-  if (!isRecord(value) || value.type !== "studio-hokusai-live/ready") return null;
-  const capabilities = value.capabilities;
-  if (typeof capabilities !== "object" || capabilities === null) return null;
-  const candidate = capabilities as Partial<StudioHokusaiLiveBrushCapabilities>;
-  return candidate.engine === "reearth-hokusai"
-    && candidate.engineVersion === "0.3.0"
-    && candidate.surfaceAdapterVersion === STUDIO_HOKUSAI_WORKER_ADAPTER_VERSION
-    && candidate.liveAdapterVersion === STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION
-    && candidate.wasm === true
-    && candidate.dedicatedWorker === true
-    && candidate.packedDirtyFrames === true
-    && candidate.transferableFrames === true
-    && candidate.epochCancellation === true
-    && candidate.canonicalPng === true
-    && candidate.liveCommitParityReceipt === true
-    && candidate.materialTexture === "studio-hokusai-material-texture-v2"
-    && candidate.materialProfileRouting === "identity-profile-v1"
-    && candidate.endpointPolicy === "tapered-start-no-dab-carrier-v1"
-    && candidate.mainThreadFullFrameCopy === false
-    ? candidate as StudioHokusaiLiveBrushCapabilities
-    : null;
-}
-
 let nextRequestId = 0;
 
 function requestId(): number {
@@ -191,12 +57,6 @@ function requestId(): number {
     throw new Error("Hokusai live request id exhausted.");
   }
   return nextRequestId;
-}
-
-interface StudioHokusaiLivePrewarmAttempt {
-  readonly generation: number;
-  readonly worker: StudioHokusaiLiveWorkerLike;
-  cancel(cause: Error): void;
 }
 
 export class StudioHokusaiLiveBrushProvider {

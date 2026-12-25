@@ -53,7 +53,7 @@ import {
   type StudioStageViewportClipRuntime,
 } from "./studio-stage-viewport-clip";
 
-import { configureStudioTransientCanvas } from "./studio-transient-canvas";
+import { useStudioViewportLiveInkOverlays } from "./use-studio-viewport-live-ink-overlays";
 
 import type {
   StudioCanvasViewportProps,
@@ -136,12 +136,24 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
       visibleCanvasCount: 0,
     }));
   const [pixiMountParent, setPixiMountParent] = useState<HTMLDivElement | null>(null);
-  const hokusaiLiveCanvasRef = useRef<HTMLCanvasElement>(null);
-  const livingInkCanvasRef = useRef<HTMLCanvasElement>(null);
   const hokusaiSurfaceLeft = webGpuViewportSurface?.surface.left;
   const hokusaiSurfaceTop = webGpuViewportSurface?.surface.top;
   const hokusaiSurfaceWidth = webGpuViewportSurface?.surface.width;
   const hokusaiSurfaceHeight = webGpuViewportSurface?.surface.height;
+  const { hokusaiLiveCanvasRef, livingInkCanvasRef } = useStudioViewportLiveInkOverlays({
+    activePageId: activePage.id,
+    canvasFlipH,
+    canvasH,
+    canvasRotation,
+    canvasW,
+    effScale,
+    hokusaiSurfaceHeight,
+    hokusaiSurfaceLeft,
+    hokusaiSurfaceTop,
+    hokusaiSurfaceWidth,
+    setHokusaiLiveOverlaySurface,
+    setLivingInkOverlaySurface,
+  });
   const studioLiveGesturePreviewSnapshot = useSyncExternalStore(
     studioLiveGesturePreviewAdapter.subscribe,
     studioLiveGesturePreviewAdapter.getSnapshot,
@@ -320,131 +332,6 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
   const paperGrainOpacity = paperGrainVisible
     ? studioPaperSurfacePreviewOpacity(paperSurfaceForPreview.kind)
     : 0;
-  useLayoutEffect(() => {
-    const canvas = hokusaiLiveCanvasRef.current;
-    // v1 is axis-aligned. A mirrored or quarter-turn view keeps the exact retained DrawEl route;
-    // presenting unmirrored material pixels would be worse than a visible capability fallback.
-    if (
-      !canvas
-      || hokusaiSurfaceLeft === undefined
-      || hokusaiSurfaceTop === undefined
-      || hokusaiSurfaceWidth === undefined
-      || hokusaiSurfaceHeight === undefined
-      || canvasFlipH
-      || canvasRotation !== 0
-      || !(effScale > 0)
-    ) {
-      setHokusaiLiveOverlaySurface(null);
-      return undefined;
-    }
-    const dpr = Math.max(1, Math.min(4, globalThis.devicePixelRatio || 1));
-    const backingWidth = Math.max(1, Math.ceil(hokusaiSurfaceWidth * dpr));
-    const backingHeight = Math.max(1, Math.ceil(hokusaiSurfaceHeight * dpr));
-    configureStudioTransientCanvas(canvas, backingWidth, backingHeight);
-    const surfaceKey = [
-      activePage.id,
-      hokusaiSurfaceLeft,
-      hokusaiSurfaceTop,
-      hokusaiSurfaceWidth,
-      hokusaiSurfaceHeight,
-      effScale,
-      dpr,
-    ].join(":");
-    setHokusaiLiveOverlaySurface({
-      canvas,
-      surfaceKey,
-      projection: {
-        documentX: hokusaiSurfaceLeft / effScale,
-        documentY: hokusaiSurfaceTop / effScale,
-        scaleX: effScale,
-        scaleY: effScale,
-        devicePixelRatio: dpr,
-      },
-    });
-    // A parent render can update this effect while canvas geometry is unchanged. Publishing a
-    // transient null from dependency cleanup would cancel an admitted Hokusai route before the
-    // exact same binding is registered again. The guarded branch above clears genuinely missing
-    // surfaces, and StudioPage owns final provider/renderer disposal when the editor unmounts.
-    return undefined;
-  }, [
-    activePage.id,
-    canvasFlipH,
-    canvasRotation,
-    effScale,
-    hokusaiSurfaceHeight,
-    hokusaiSurfaceLeft,
-    hokusaiSurfaceTop,
-    hokusaiSurfaceWidth,
-    setHokusaiLiveOverlaySurface,
-  ]);
-
-  useLayoutEffect(() => {
-    const canvas = livingInkCanvasRef.current;
-    if (
-      !canvas
-      || hokusaiSurfaceLeft === undefined
-      || hokusaiSurfaceTop === undefined
-      || hokusaiSurfaceWidth === undefined
-      || hokusaiSurfaceHeight === undefined
-      || canvasFlipH
-      || canvasRotation !== 0
-      || !(effScale > 0)
-    ) {
-      setLivingInkOverlaySurface(null);
-      return undefined;
-    }
-    const dpr = Math.max(1, Math.min(4, globalThis.devicePixelRatio || 1));
-    const backingWidth = Math.max(1, Math.ceil(hokusaiSurfaceWidth * dpr));
-    const backingHeight = Math.max(1, Math.ceil(hokusaiSurfaceHeight * dpr));
-    configureStudioTransientCanvas(canvas, backingWidth, backingHeight);
-    // Living Ink frames are full-field composites. The overlay's visible clip width/height can
-    // resize when contextual editor chrome opens or closes without changing document projection;
-    // canvas resizing clears old pixels, then the next full frame safely repopulates the clip.
-    // Keep only physical-field/projection identity in the route key so that UI reflow cannot
-    // cancel an otherwise valid pointer contact. Hokusai above stays stricter because it receives
-    // incremental dirty patches whose accumulated canvas is invalidated by a backing resize.
-    const surfaceKey = [
-      "living-ink",
-      activePage.id,
-      hokusaiSurfaceLeft,
-      hokusaiSurfaceTop,
-      effScale,
-      dpr,
-      canvasW,
-      canvasH,
-    ].join(":");
-    setLivingInkOverlaySurface({
-      canvas,
-      surfaceKey,
-      projection: {
-        documentX: hokusaiSurfaceLeft / effScale,
-        documentY: hokusaiSurfaceTop / effScale,
-        scaleX: effScale,
-        scaleY: effScale,
-        devicePixelRatio: dpr,
-        documentWidth: canvasW,
-        documentHeight: canvasH,
-      },
-    });
-    // Dependency updates can be caused by an ordinary parent render (for example clearing the
-    // selected canonical image when a Water stroke begins). Do not publish a transient null
-    // surface from effect cleanup: the next layout effect often registers the exact same canvas
-    // and key. A momentary teardown would reject the admitted pointer route. An unavailable surface
-    // is cleared above, while editor
-    // unmount disposes the coordinator and renderer at the owning StudioPage boundary.
-    return undefined;
-  }, [
-    activePage.id,
-    canvasFlipH,
-    canvasH, canvasW,
-    canvasRotation,
-    effScale,
-    hokusaiSurfaceHeight,
-    hokusaiSurfaceLeft,
-    hokusaiSurfaceTop,
-    hokusaiSurfaceWidth,
-    setLivingInkOverlaySurface,
-  ]);
   const suppressViewTransform = isExporting || saving || timelapseCapturing;
   // 적응형 뷰포트 클립 — 스테이지 백킹 스토어가 임계를 넘을 때만 보이는 영역으로 줄인다.
   // 임계·이력(히스테리시스) 근거는 studio-stage-viewport-clip.ts 상단 실측 표에 있다.

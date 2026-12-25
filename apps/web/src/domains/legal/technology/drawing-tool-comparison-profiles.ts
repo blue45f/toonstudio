@@ -281,7 +281,7 @@ export const COMPETITOR_ADVANTAGES: readonly CompetitorAdvantageNote[] = [
     toolId: "procreate",
     advantageTitle: t("iPad Metal 120Hz 필기감과 최소 크롬 제스처 완성도", "iPad Metal 120Hz pen feel & minimal-chrome gestures"),
     detail: t(
-      "Apple Pencil 호버·배럴 롤·기울기를 단일 하드웨어(iPadOS Metal)에 끝까지 맞춘 필기 응답성과 직관적 멀티터치 제스처는 휴대 일러스트 작업에서 여전히 독보적입니다.",
+      "Apple Pencil 호버·배럴 롤·기울기를 단일 하드웨어(iPadOS Metal)에 끝까지 맞춘 필기 응답성과 직관적 멀티터치 제스처는 휴대 일러스트 작업에서 여전히 강점입니다.",
       "Hardware-tuned Apple Pencil latency, barrel roll, tilt and uncluttered multi-touch gestures on iPadOS Metal remain unmatched for portable illustration.",
     ),
   },

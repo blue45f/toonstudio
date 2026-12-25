@@ -63,7 +63,7 @@ export function Picker({
       <div className="relative">
         <button
           onClick={onClear}
-          className="absolute right-2 top-2 z-10 grid min-h-11 min-w-11 place-items-center rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.58)] text-[oklch(0.95_0.01_85/0.82)] backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-colors hover:text-fg motion-reduce:transition-none"
+          className="absolute right-2 top-2 z-10 grid min-h-11 min-w-11 place-items-center rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.86)] text-[oklch(0.95_0.01_85/0.92)] shadow-sm transition-colors hover:text-fg motion-reduce:transition-none"
           aria-label={place === 1 ? bt("첫째 작품 빼기", "Remove the first title") : bt("둘째 작품 빼기", "Remove the second title")}
         >
           <X size={14} />

@@ -733,7 +733,7 @@ export function mixRgbPigments(entries: readonly WeightedRgbPigment[]): LatentPi
 /**
  * 채도 보존 잠재 안료 혼합(Chroma-preserving latent pigment mix).
  * 단일 색(w=1)이나 동일 색 혼합에서는 입력 색을 무손실로 복원하며, 서로 다른 색의 중간 혼합에서
- * 선형 잔차 상쇄로 인한 탁화를 억제해 Kubelka-Munk 3차 다항식 기저의 순색 투과창을 극대화한다.
+ * 선형 잔차 상쇄로 인한 탁화를 억제해 Kubelka-Munk 3차 다항식 기저의 순색 투과창을 넓힌다.
  */
 export function mixRgbPigmentsChromaPreserving(
   entries: readonly WeightedRgbPigment[],

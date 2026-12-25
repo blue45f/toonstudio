@@ -1,5 +1,5 @@
 /**
- * 차세대 크롬 성능 런타임(Wasm64 · WebGPU 벡터 잉크 · WebNN NPU · WebCodecs · OPFS+WebRTC P2P ·
+ * 모던 크롬 성능 런타임(Wasm64 · WebGPU 벡터 잉크 · WebNN NPU · WebCodecs · OPFS+WebRTC P2P ·
  * Compute Pressure 동적 LOD) 및 스튜디오 HUD 진단 카드 공개 배럴.
  */
 

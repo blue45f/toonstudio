@@ -72,16 +72,16 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
 
   return (
     <div ref={wrapperRef} className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 animate-fade-in duration-200">
-      {/* 백드롭 레이어 (Glassmorphism & Backdrop Blur) */}
+      {/* 백드롭 레이어 (불투명 스크림) */}
       <div
         role="presentation"
         aria-hidden="true"
-        className="fixed inset-0 bg-canvas/80 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-opacity motion-reduce:transition-none"
+        className="fixed inset-0 bg-canvas/90 transition-opacity motion-reduce:transition-none"
         onClick={isBlocking ? undefined : onClose}
       />
 
       {/* 모달 팝업 컨테이너 */}
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="browser-compat-title" aria-describedby="browser-compat-description" data-stable-contrast="true" className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-line-strong bg-panel/95 p-5 sm:p-8 text-fg shadow-xl backdrop-blur-xl [-webkit-backdrop-filter:blur(24px)]">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="browser-compat-title" aria-describedby="browser-compat-description" data-stable-contrast="true" className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-line-strong bg-panel p-5 sm:p-8 text-fg shadow-xl">
         {/* 닫기 버튼 (비블로킹 모드일 때만 표시) */}
         {!isBlocking && (
           <button

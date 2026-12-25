@@ -3,7 +3,7 @@
  *
  * - `desktop-loopback-bridge-transport`: 127.0.0.1/localhost 허용 목록 강제 루프백 HTTP IPC 클라이언트
  * - `studio-supergap-runtime-hub`: Wave 54~67 및 확장 슬롯(Wave 68~70+) 통합 지연 로드 런타임 허브
- * - `StudioSupergapStatusDrawer`: Calm Atelier 규격 초격차 엔진 상태 드로어 UI
+ * - `StudioSupergapStatusDrawer`: Calm Atelier 규격 런타임 엔진 상태 드로어 UI
  */
 
 export {

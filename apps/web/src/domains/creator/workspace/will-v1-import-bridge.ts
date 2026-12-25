@@ -10,7 +10,16 @@
 import { STUDIO_INK_MAX_BRUSH_SIZE } from "../brush/studio-ink-pressure-model";
 import { resolveStudioWillImportCommitStatus, resolveStudioWillImportConstraint } from "../status-i18n/studio-producer-error-i18n-will-import";
 import { StudioWillV1ImportError, type StudioWillV1ImportLabelCode } from "./will-v1-import-bridge-error";
-import { catmullRomPoint } from "./curve-smoothing";
+import {
+  sampledPath,
+  splitSampledPath,
+  stableDocumentFingerprint,
+  stablePathFingerprint,
+  stableSkippedPathFingerprint,
+  toHexByte,
+  type SampledPath,
+  type StudioWillV1ImportSkipReason,
+} from "./will-ink-import-sampling";
 import {
   summarizeStudioInterchangeLoss,
   type StudioInterchangeLossConstraint,
@@ -33,6 +42,7 @@ import type {
 
 export { StudioWillV1ImportError } from "./will-v1-import-bridge-error";
 export type { StudioWillV1ImportErrorCode, StudioWillV1ImportLabelCode } from "./will-v1-import-bridge-error";
+export type { StudioWillV1ImportSkipReason } from "./will-ink-import-sampling";
 
 export const STUDIO_WILL_V1_IMPORT_MEDIA_TYPE =
   "application/vnd.toonstudio.will-v1-bounded+zip" as const;
@@ -62,7 +72,6 @@ export const STUDIO_WILL_V1_IMPORT_MAX_SOURCE_CONTROL_POINTS_PER_PATH = 100_000;
  */
 export const STUDIO_WILL_V1_IMPORT_MAX_STUDIO_SAMPLES = 200_000;
 const STUDIO_WILL_V1_IMPORT_MIN_BRUSH_SIZE = 0.01;
-const STUDIO_WILL_V1_IMPORT_MAX_COORDINATE_MAGNITUDE = 10_000_000;
 
 export type StudioWillV1ImportAdaptationReason =
   | "catmull-rom-resampled-to-studio-polyline"
@@ -75,10 +84,6 @@ export interface StudioWillV1ImportAdaptation {
   readonly reason: StudioWillV1ImportAdaptationReason;
   readonly count: number;
 }
-
-export type StudioWillV1ImportSkipReason =
-  | "coordinate-outside-studio-safe-range"
-  | "sample-budget-exceeded";
 
 export interface StudioWillV1ImportSkip {
   readonly pathIndex: number;
@@ -152,18 +157,6 @@ function studioWillV1ImportWorkerOptions(
   };
 }
 
-interface SampledPath {
-  readonly points: readonly number[];
-  readonly widths: readonly number[];
-  readonly maximumWidth: number;
-  readonly minimumWidth: number;
-}
-
-type SampledPathAttempt =
-  | Readonly<{ kind: "sampled"; sampled: SampledPath }>
-  | Readonly<{ kind: "coordinate-invalid" }>
-  | Readonly<{ kind: "sample-budget-exceeded" }>;
-
 function throwIfAborted(signal?: AbortSignal): void {
   if (!signal?.aborted) return;
   // 취소 관례(name = AbortError)는 유지하고 message는 코드를 싣는다 — 표시 지점에서 해석.
@@ -210,228 +203,6 @@ function assuranceIsBoundedPublicProfile(
     && assurance.vendorTrademarkAuthorized === false
     && assurance.arbitraryVendorFileInteroperabilityCertified === false
   );
-}
-
-interface StableHashState {
-  first: number;
-  second: number;
-}
-
-function stableHashState(): StableHashState {
-  return {
-    first: 0x811c9dc5,
-    second: 0x9e3779b9,
-  };
-}
-
-function updateStableHashByte(state: StableHashState, byte: number): void {
-  state.first = Math.imul(state.first ^ byte, 0x01000193) >>> 0;
-  state.second = Math.imul(state.second ^ byte, 0x85ebca6b) >>> 0;
-}
-
-function updateStableHashText(state: StableHashState, value: string): void {
-  for (const byte of new TextEncoder().encode(value)) updateStableHashByte(state, byte);
-  updateStableHashByte(state, 0xff);
-}
-
-const stableNumberBuffer = new ArrayBuffer(8);
-const stableNumberView = new DataView(stableNumberBuffer);
-
-function updateStableHashNumber(state: StableHashState, value: number): void {
-  stableNumberView.setFloat64(0, value, true);
-  for (let index = 0; index < 8; index += 1) {
-    updateStableHashByte(state, stableNumberView.getUint8(index));
-  }
-}
-
-function finishStableHash(state: StableHashState): string {
-  return `${state.first.toString(16).padStart(8, "0")}${state.second.toString(16).padStart(8, "0")}`;
-}
-
-/**
- * Allocation-bounded replay identity, not a cryptographic integrity digest. The strict Worker owns
- * archive integrity; this streaming hash only keeps imported element IDs deterministic without
- * JSON-stringifying up to one million points on the main thread.
- */
-function stablePathFingerprint(path: StudioWillV1Path): string {
-  const state = stableHashState();
-  updateStableHashNumber(state, path.startParameter);
-  updateStableHashNumber(state, path.endParameter);
-  updateStableHashNumber(state, path.decimalPrecision);
-  updateStableHashNumber(state, path.segmentCount);
-  for (const point of path.points) {
-    updateStableHashNumber(state, point.x);
-    updateStableHashNumber(state, point.y);
-  }
-  updateStableHashByte(state, 0xfe);
-  for (const width of path.strokeWidths) updateStableHashNumber(state, width);
-  updateStableHashByte(state, path.strokeColor.r);
-  updateStableHashByte(state, path.strokeColor.g);
-  updateStableHashByte(state, path.strokeColor.b);
-  updateStableHashByte(state, path.strokeColor.a);
-  return finishStableHash(state);
-}
-
-function stableSkippedPathFingerprint(
-  path: StudioWillV1Path,
-  reason: StudioWillV1ImportSkipReason,
-): string {
-  const state = stableHashState();
-  updateStableHashText(state, "skipped");
-  updateStableHashText(state, reason);
-  updateStableHashNumber(state, path.points.length);
-  updateStableHashNumber(state, path.strokeWidths.length);
-  updateStableHashNumber(state, path.startParameter);
-  updateStableHashNumber(state, path.endParameter);
-  updateStableHashNumber(state, path.decimalPrecision);
-  updateStableHashNumber(state, path.segmentCount);
-  updateStableHashByte(state, path.strokeColor.r);
-  updateStableHashByte(state, path.strokeColor.g);
-  updateStableHashByte(state, path.strokeColor.b);
-  updateStableHashByte(state, path.strokeColor.a);
-  return `skipped:${finishStableHash(state)}`;
-}
-
-function stableDocumentFingerprint(
-  result: StudioWillV1OpcImportResult,
-  pathFingerprints: readonly string[],
-): `willfp:${string}` {
-  const state = stableHashState();
-  updateStableHashText(state, result.assurance.profile);
-  updateStableHashNumber(state, result.width);
-  updateStableHashNumber(state, result.height);
-  updateStableHashText(state, result.title);
-  updateStableHashText(state, result.createdAt);
-  updateStableHashText(state, result.application);
-  updateStableHashText(state, result.applicationVersion);
-  for (const pathFingerprint of pathFingerprints) {
-    updateStableHashText(state, pathFingerprint);
-  }
-  return `willfp:${finishStableHash(state)}`;
-}
-
-function sameSample(
-  points: readonly number[],
-  widths: readonly number[],
-  x: number,
-  y: number,
-  width: number,
-): boolean {
-  const pointOffset = points.length - 2;
-  return (
-    pointOffset >= 0
-    && points[pointOffset] === x
-    && points[pointOffset + 1] === y
-    && widths.at(-1) === width
-  );
-}
-
-function sampledPath(
-  path: StudioWillV1Path,
-  scale: number,
-  maximumSamples: number,
-): SampledPathAttempt {
-  const points: number[] = [];
-  const widths: number[] = [];
-  const lastSegment = path.segmentCount - 1;
-  for (let segment = 0; segment < path.segmentCount; segment += 1) {
-    const firstT = segment === 0 ? path.startParameter : 0;
-    const lastT = segment === lastSegment ? path.endParameter : 1;
-    if (firstT > lastT) return Object.freeze({ kind: "coordinate-invalid" });
-    const tValues = firstT === lastT
-      ? [firstT]
-      : [firstT, firstT + (lastT - firstT) / 2, lastT];
-    const p0 = path.points[segment]!;
-    const p1 = path.points[segment + 1]!;
-    const p2 = path.points[segment + 2]!;
-    const p3 = path.points[segment + 3]!;
-    // WILL v1 explicitly repeats the final supplied width when the width stream is shorter than
-    // the control-point stream. A common constant-width path therefore contains exactly one width.
-    const lastWidthIndex = path.strokeWidths.length - 1;
-    const widthStart = path.strokeWidths[Math.min(segment + 1, lastWidthIndex)]!;
-    const widthEnd = path.strokeWidths[Math.min(segment + 2, lastWidthIndex)]!;
-    for (const t of tValues) {
-      const point = catmullRomPoint(p0, p1, p2, p3, t);
-      const x = point.x * scale;
-      const y = point.y * scale;
-      const width = (widthStart + (widthEnd - widthStart) * t) * scale;
-      if (
-        !Number.isFinite(x)
-        || !Number.isFinite(y)
-        || !Number.isFinite(width)
-        || width <= 0
-        || Math.abs(x) > STUDIO_WILL_V1_IMPORT_MAX_COORDINATE_MAGNITUDE
-        || Math.abs(y) > STUDIO_WILL_V1_IMPORT_MAX_COORDINATE_MAGNITUDE
-      ) {
-        return Object.freeze({ kind: "coordinate-invalid" });
-      }
-      if (!sameSample(points, widths, x, y, width)) {
-        if (widths.length >= maximumSamples) {
-          return Object.freeze({ kind: "sample-budget-exceeded" });
-        }
-        points.push(x, y);
-        widths.push(width);
-      }
-    }
-  }
-  if (widths.length === 0) return Object.freeze({ kind: "coordinate-invalid" });
-  if (widths.length === 1) {
-    if (maximumSamples < 2) {
-      return Object.freeze({ kind: "sample-budget-exceeded" });
-    }
-    points.push(points[0]!, points[1]!);
-    widths.push(widths[0]!);
-  }
-  return Object.freeze({
-    kind: "sampled",
-    sampled: sampledPathWithStats(points, widths),
-  });
-}
-
-function sampledPathWithStats(points: number[], widths: number[]): SampledPath {
-  let maximumWidth = 0;
-  let minimumWidth = Number.POSITIVE_INFINITY;
-  for (const width of widths) {
-    maximumWidth = Math.max(maximumWidth, width);
-    minimumWidth = Math.min(minimumWidth, width);
-  }
-  return Object.freeze({
-    points: Object.freeze(points),
-    widths: Object.freeze(widths),
-    maximumWidth,
-    minimumWidth,
-  });
-}
-
-function toHexByte(value: number): string {
-  return value.toString(16).padStart(2, "0");
-}
-
-function splitSampledPath(
-  sampled: SampledPath,
-): readonly SampledPath[] {
-  const pointCount = sampled.widths.length;
-  if (pointCount <= STUDIO_WILL_V1_IMPORT_MAX_SAMPLES_PER_ELEMENT) {
-    return Object.freeze([sampled]);
-  }
-  const chunks: SampledPath[] = [];
-  let start = 0;
-  while (start < pointCount) {
-    const end = Math.min(
-      pointCount,
-      start + STUDIO_WILL_V1_IMPORT_MAX_SAMPLES_PER_ELEMENT,
-    );
-    const points = sampled.points.slice(start * 2, end * 2);
-    const widths = sampled.widths.slice(start, end);
-    if (widths.length === 1) {
-      points.push(points[0]!, points[1]!);
-      widths.push(widths[0]!);
-    }
-    chunks.push(sampledPathWithStats(points, widths));
-    if (end >= pointCount) break;
-    start = end - 1;
-  }
-  return Object.freeze(chunks);
 }
 
 function elementDraft(
@@ -659,7 +430,7 @@ export async function inspectStudioWillV1Import(
     ) {
       incrementAdaptation(adaptations, "stroke-width-scaled-to-studio-range");
     }
-    const chunks = splitSampledPath(sampled);
+    const chunks = splitSampledPath(sampled, STUDIO_WILL_V1_IMPORT_MAX_SAMPLES_PER_ELEMENT);
     if (chunks.length > 1) {
       incrementAdaptation(
         adaptations,

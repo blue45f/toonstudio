@@ -7,7 +7,15 @@ import type { StudioSmartEditorAsset } from "../../lettering/studio-smart-editor
 import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import { copyStudioSmartShapeSnapshot } from "../../workspace/smart-shape-copy";
 import { studioTextAiTransportForOperation, translateDialogueBatch } from "../../ai/studio-ai-client-lazy";
-import { useStudioTemplateLayout } from "../../template/studio-template-layout-controller";
+import { releaseStudioPanelLinks } from "../../workspace/element-links";
+import { regenerateStudioTemplateFrames } from "../../project/template-gutter-layout";
+import type { BgPreset, TemplateSpec } from "../../assets/studio-page-templates";
+import type {
+  StudioBackgroundFillPayload,
+  StudioCollagePayload,
+  StudioTemplateBackgroundControllerOptions,
+} from "../../template/studio-template-layout-controller";
+import type { PanelLayoutPreset } from "../../canvas/panel-layouts";
 import { svgToDataUrl } from "../../contracts/character-model";
 import {
   type StudioClip, deleteSavedClipInMemory, prepareStudioSavedClipElements, upsertSavedClipInMemory
@@ -491,12 +499,38 @@ export function usePixelSelectionSlice({
   async function deleteClip(id: string) {
     await runStudioDeleteClip({ id, commitSavedClipMutation, deleteInMemory: deleteSavedClipInMemory });
   }
-  const {
-    regenerateTemplate, applyTemplate, applyPanelLayout, applyCollage, applyBgPreset, applyStudioBackgroundFill,
-  } = useStudioTemplateLayout({
+  const templateLayoutOptions = (): StudioTemplateBackgroundControllerOptions => ({
     elements, panelGutter, canvasH, canvasW, dialogueScript, uid, setMenu, setCanvasH, setBg, setBgGrad, setCurrentTemplate, commit, undo, setSelectedId,
     setError, announceDrawingShortcut, comipoActionBusyRef, captureDeferredComipoAction, canApplyDeferredComipoAction, markStudioDocumentChanged,
   });
+  function regenerateTemplate(tpl: TemplateSpec, gutter: number, currentEls: El[] = elements): El[] | null {
+    const nextFrames = regenerateStudioTemplateFrames(tpl, gutter, canvasW);
+    if (!nextFrames) return null;
+    const removedIds = new Set(currentEls.flatMap((el) => (el.type === "frame" ? [el.id] : [])));
+    const nonFrames = releaseStudioPanelLinks(currentEls.filter((el) => el.type !== "frame"), removedIds);
+    return [...nextFrames.map((f) => ({ id: uid(), type: "frame" as const, x: f.x, y: f.y, width: f.width, height: f.height })), ...nonFrames];
+  }
+  function applyBgPreset(p: BgPreset) {
+    if ((!p.grad && !p.fill) || !markStudioDocumentChanged()) return;
+    if (p.grad) setBgGrad(p.grad);
+    else if (p.fill) { setBg(p.fill); setBgGrad(null); }
+  }
+  const applyTemplate = async (tpl: TemplateSpec) => {
+    const { createStudioTemplateLayoutController } = await import("../../template/studio-template-layout-controller");
+    await createStudioTemplateLayoutController(templateLayoutOptions()).applyTemplate(tpl);
+  };
+  const applyPanelLayout = async (layout: PanelLayoutPreset) => {
+    const { createStudioTemplateLayoutController } = await import("../../template/studio-template-layout-controller");
+    await createStudioTemplateLayoutController(templateLayoutOptions()).applyPanelLayout(layout);
+  };
+  const applyCollage = async (payload: StudioCollagePayload) => {
+    const { createStudioTemplateLayoutController } = await import("../../template/studio-template-layout-controller");
+    await createStudioTemplateLayoutController(templateLayoutOptions()).applyCollage(payload);
+  };
+  const applyStudioBackgroundFill = async (payload: StudioBackgroundFillPayload) => {
+    const { createStudioTemplateLayoutController } = await import("../../template/studio-template-layout-controller");
+    await createStudioTemplateLayoutController(templateLayoutOptions()).applyStudioBackgroundFill(payload);
+  };
 
   function addCatalogElement(item: StudioSmartEditorAsset): boolean {
     const accepted = addEl(

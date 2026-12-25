@@ -20,6 +20,7 @@ export const STUDIO_VRM_POSER_IMPLEMENTATION_FILES = [
   "./useStudioVrmPoserRuntimeD.ts",
   "./useStudioVrmPoserInstall.ts",
   "./useStudioVrmPoserPoseEdit.ts",
+  "./studio-vrm-poser-costume-wardrobe-actions.ts",
   "./useStudioVrmPoserRuntimeE.ts",
   "./StudioVrmPoser.tsx",
   "./StudioVrmPoserDialog.tsx",
