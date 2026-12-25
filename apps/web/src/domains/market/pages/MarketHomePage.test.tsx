@@ -253,7 +253,8 @@ describe("MarketHomePage", () => {
     expect(screen.getByRole("status").textContent).toContain("저장된 사본을 보여드리고 있어요");
     expect(screen.getByRole("status").textContent).toContain("현재 공개 상태는 확인되지 않았어요");
     const retry = screen.getByRole("button", { name: "다시 시도" });
-    expect(retry.className).toContain("pointer-coarse:min-h-11");
+    expect(retry.className).toContain("min-h-11");
+    expect(retry.className).not.toContain("min-h-6");
     fireEvent.click(retry);
     expect(reload).toHaveBeenCalledOnce();
   });
@@ -316,10 +317,12 @@ it.each(["buy", "explore", "sell", "guide"] as const)("명시적 ?section=%s 목
     .toEqual([section]);
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   if (section === "buy") {
-    expect(screen.queryByRole("link", { name: "소재 찾기로" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "마켓 · 소재 찾기로 이동" })).toBeNull();
     return;
   }
-  expect(screen.getByRole("link", { name: "소재 찾기로" }).getAttribute("href")).toBe("/market");
+  const backLink = screen.getByRole("link", { name: "마켓 · 소재 찾기로 이동" });
+  expect(backLink.getAttribute("href")).toBe("/market");
+  expect(backLink.getAttribute("aria-label")).toContain(backLink.textContent ?? "");
   const others = openSheet("다른 화면").getAllByRole("button").map((button) => button.textContent)
     // 소개·소리·숫자는 다른 화면이 아니라 이 화면의 소개 판을 연다.
     .filter((label) => label !== "소개·소리·숫자");

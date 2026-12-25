@@ -84,16 +84,74 @@ describe("MarketSocialProofBar", () => {
     expect(screen.getByText("92%")).toBeTruthy();
     expect(screen.getByText("7")).toBeTruthy();
     expect(screen.getByText("내 계정 Studio 사용 인증")).toBeTruthy();
-    // Each link carries an explicit aria-label. Without one the computed name is the two spans
-    // run together — "4.712개" — which reads as a single number to a screen reader.
-    expect(
-      screen.getByRole("link", { name: "평점 4.7 · 리뷰 12개" }).getAttribute("href"),
-    ).toBe("#market-reviews-heading");
-    expect(
-      screen.getByRole("link", { name: "추천 92%" }).getAttribute("href"),
-    ).toBe("#market-reviews-heading");
-    expect(
-      screen.getByRole("link", { name: "질문·답글 7개" }).getAttribute("href"),
-    ).toBe("#market-comments-heading");
+    // WCAG 2.5.3: 실제 DOM textContent가 공백으로 구분되어 aria-label 앞부분과 일치해야 한다.
+    const ratingLink = screen.getByRole("link", { name: "4.7 12개 · 평점 및 리뷰 보기" });
+    expect(ratingLink.getAttribute("href")).toBe("#market-reviews-heading");
+    expect(ratingLink.textContent?.trim()).toBe("4.7 12개");
+    expect(ratingLink.getAttribute("aria-label")).toContain(ratingLink.textContent?.trim() ?? "");
+
+    const recommendLink = screen.getByRole("link", { name: "92% 추천 · 리뷰 보기" });
+    expect(recommendLink.getAttribute("href")).toBe("#market-reviews-heading");
+    expect(recommendLink.textContent?.trim()).toBe("92% 추천");
+    expect(recommendLink.getAttribute("aria-label")).toContain(recommendLink.textContent?.trim() ?? "");
+
+    const commentsLink = screen.getByRole("link", { name: "7 질문·답글 보기" });
+    expect(commentsLink.getAttribute("href")).toBe("#market-comments-heading");
+    expect(commentsLink.textContent?.trim()).toBe("7 질문·답글");
+    expect(commentsLink.getAttribute("aria-label")).toContain(commentsLink.textContent?.trim() ?? "");
+  });
+
+  it("includes visible text in aria-label when there are no reviews yet (WCAG 2.5.3)", () => {
+    mocks.useMarketSocial.mockReturnValue({
+      status: "ready",
+      data: {
+        resourceId: RESOURCE_ID,
+        publisherId: PUBLISHER_ID,
+        packageId: "brush.ink.production",
+        resourceVersion: "2.1.0",
+        comments: [],
+        reviews: [],
+        stats: {
+          average: 0,
+          totalCount: 0,
+          recommendPercentage: 0,
+          distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+        },
+        viewer: {
+          authenticated: false,
+          libraryMembership: null,
+          studioVerificationSupported: true,
+          studioInstallVerified: false,
+          canComment: false,
+          canReview: false,
+          reviewQualification: "none",
+          reviewRequirement: "add-to-library",
+          myReviewId: null,
+        },
+        totalCommentCount: 0,
+        generatedAt: "2026-09-04T00:00:00.000Z",
+        truncated: { comments: false, reviews: false },
+      },
+      error: null,
+      pendingAction: null,
+      refresh: vi.fn(),
+      createComment: vi.fn(),
+      deleteComment: vi.fn(),
+      toggleCommentLike: vi.fn(),
+      saveReview: vi.fn(),
+      deleteReview: vi.fn(),
+      toggleReviewHelpful: vi.fn(),
+      isPending: vi.fn(),
+    });
+
+    render(<MarketSocialProofBar resourceId={RESOURCE_ID} />);
+
+    const zeroRatingLink = screen.getByRole("link", { name: "평가 전 0개 · 리뷰 보기" });
+    expect(zeroRatingLink.getAttribute("href")).toBe("#market-reviews-heading");
+    expect(zeroRatingLink.textContent?.trim()).toBe("평가 전 0개");
+
+    const zeroCommentsLink = screen.getByRole("link", { name: "0 질문·답글 보기" });
+    expect(zeroCommentsLink.getAttribute("href")).toBe("#market-comments-heading");
+    expect(zeroCommentsLink.textContent?.trim()).toBe("0 질문·답글");
   });
 });

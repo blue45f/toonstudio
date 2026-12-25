@@ -411,7 +411,7 @@ export function MarketWishlistMoodboardPanel({
                   setEditName(activeCollection.name);
                   setEditDesc(activeCollection.description);
                 }}
-                className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 hover:text-fg"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:text-fg"
               >
                 <Pencil className="size-3" aria-hidden="true" />
                 {t("이름 수정", "Rename")}
@@ -420,7 +420,7 @@ export function MarketWishlistMoodboardPanel({
             <button
               type="button"
               onClick={() => onDeleteCollection(activeCollection.id)}
-              className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-lg border border-bad/30 bg-bad/10 px-2 text-xs font-medium text-bad hover:bg-bad/20"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-bad/30 bg-bad/10 px-2.5 text-xs font-medium text-bad hover:bg-bad/20"
             >
               <Trash2 className="size-3" aria-hidden="true" />
               {t("컬렉션 삭제", "Delete")}

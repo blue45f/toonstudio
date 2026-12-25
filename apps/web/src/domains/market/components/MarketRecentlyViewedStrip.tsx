@@ -53,7 +53,7 @@ export function MarketRecentlyViewedStrip({
         <button
           type="button"
           onClick={clearRecentlyViewed}
-          className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-medium text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
         >
           <Trash2 className="size-3.5" aria-hidden="true" />
           {t("기록 비우기", "Clear history")}
