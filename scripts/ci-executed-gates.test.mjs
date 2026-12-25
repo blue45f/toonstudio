@@ -145,15 +145,15 @@ test("core retains every mandatory quality lane without a bypass", () => {
       assert.match(block, /pnpm install --frozen-lockfile/);
     }
   }
-  for (const upstream of ["typecheck-web-shard", "typecheck-coverage"]) {
+  for (const upstream of ["typecheck-coverage"]) {
     const block = resolveRequiredCoreLane(upstream, job(upstream));
     assert.match(block, /pnpm install --frozen-lockfile/);
   }
-  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/mu);
-  assert.match(job("typecheck-web-shard"), /--runner-shard "\$\{\{ matrix\.shard \}\}\/12"/u);
+  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-coverage\]$/mu);
+  assert.doesNotMatch(source, /^ {2}typecheck-web-shard:$/mu);
   assert.match(job("typecheck-coverage"), /pnpm run typecheck:admin/u);
   assert.match(job("typecheck-coverage"), /pnpm run check:type-coverage/u);
-  assert.match(job("typecheck"), /--merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 12/u);
+  assert.match(job("typecheck"), /TOONSTUDIO_TSGO_PINNED_STABLE: '1'/u);
   const lint = job("lint");
   assert.match(lint, /node scripts\/lint-changed\.mjs --files-from=/);
   assert.match(lint, /--full-on-config/);
@@ -506,10 +506,10 @@ test("관리자 전방 migration과 SQL 전용 이력 보호를 리뷰 DB 준비
 
 test("mandatory lanes start independently and dependency-free contracts run first", () => {
   assert.doesNotMatch(source, /^ {2}preflight:\n/m);
-  for (const name of ["lint", "typecheck-web-shard", "typecheck-coverage", "static", "serial", "build"]) {
+  for (const name of ["lint", "typecheck-coverage", "static", "serial", "build"]) {
     assert.doesNotMatch(job(name), /^ {4}needs:/m, `${name} should start independently`);
   }
-  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/m);
+  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-coverage\]$/m);
   const typecheck = job("typecheck");
   const contractTest = typecheck.indexOf("node --test scripts/ci-core-gate.test.mjs");
   const fanoutPolicy = typecheck.indexOf("python3 scripts/verify-pr-workflow-fanout.py");

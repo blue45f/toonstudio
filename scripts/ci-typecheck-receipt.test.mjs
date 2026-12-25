@@ -23,6 +23,7 @@ function producer() {
 }
 function environment() {
   return { GITHUB_ACTIONS: "true", GITHUB_JOB: "typecheck", CI: "1", NODE_OPTIONS: "--max-old-space-size=12288",
+    TOONSTUDIO_TYPECHECK_ENGINE: "tsgo", TOONSTUDIO_TSGO_PINNED_STABLE: "1",
     GITHUB_REPOSITORY: "blue45f/toonstudio", GITHUB_SHA: sha, GITHUB_EVENT_NAME: "pull_request", GITHUB_REF: "refs/pull/1/merge",
     GITHUB_RUN_ID: "123", GITHUB_RUN_ATTEMPT: "2", GITHUB_WORKFLOW_REF: `blue45f/toonstudio/${WORKFLOW_PATH}@refs/pull/1/merge` };
 }
@@ -85,6 +86,7 @@ test("다른 run·attempt·job·workflow와 미완료·실패·취소·skip은 �
 test("발행은 실제 정본 job·컨텍스트·환경만 허용하고 소비자 heap은 입력에서 제외한다", () => {
   assert.doesNotThrow(() => assertPublisherContext(environment(), fingerprint()));
   for (const [key, value] of Object.entries({ GITHUB_ACTIONS: "false", GITHUB_JOB: "quality-static", CI: "true", NODE_OPTIONS: "--max-old-space-size=8192",
+    TOONSTUDIO_TYPECHECK_ENGINE: "tsc", TOONSTUDIO_TSGO_PINNED_STABLE: "0", TOONSTUDIO_TSGO_BIN: "/tmp/other",
     GITHUB_SHA: "f".repeat(40), GITHUB_REPOSITORY: "other/repo", GITHUB_REF: "refs/heads/main", GITHUB_EVENT_NAME: "push",
     GITHUB_RUN_ID: "", GITHUB_RUN_ATTEMPT: "0", GITHUB_WORKFLOW_REF: "other/ref" })) {
     assert.throws(() => assertPublisherContext({ ...environment(), [key]: value }, fingerprint()), undefined, key);

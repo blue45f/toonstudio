@@ -108,31 +108,15 @@ test("CLI exits nonzero for malformed JSON and failed gates, then succeeds once"
   assert.match(result.stdout, /all required checks succeeded/);
 });
 
-test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 병렬 샤드·독립 coverage·30분 병합 한도로 실행한다", () => {
+test("Core는 표준 runner에서 독립 coverage 및 단일 정본 native 전체 검사를 실패 숨김 없이 실행한다", () => {
   const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-  const webShardStart = ci.indexOf("\n  typecheck-web-shard:");
   const coverageStart = ci.indexOf("\n  typecheck-coverage:");
   const start = ci.indexOf("\n  typecheck:"), end = ci.indexOf("\n  static:", start);
-  assert(webShardStart >= 0 && coverageStart > webShardStart && start > coverageStart && end > start,
-    "실제 typecheck-web-shard, typecheck-coverage, typecheck job 범위를 순서대로 읽어야 합니다.");
-  const webShard = ci.slice(webShardStart, coverageStart);
+  assert(coverageStart >= 0 && start > coverageStart && end > start);
+  assert.doesNotMatch(ci, /^ {2}typecheck-web-shard:$/mu);
   const coverage = ci.slice(coverageStart, start);
   const typecheck = ci.slice(start, end);
   const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-
-  assert.match(webShard, /^ {4}runs-on: ubuntu-24\.04$/mu);
-  // 워커를 232개마다 재활용하며 전체 프로그램을 다시 읽어 느린 실행기에서는 35분을 넘기기도 한다.
-  assert.match(webShard, /^ {4}timeout-minutes: 50$/mu);
-  assert.doesNotMatch(webShard, /^ {4}needs:/mu);
-  assert.match(webShard, /^ {6}fail-fast: false$/mu);
-  assert.match(webShard, /^ {8}shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12\]$/mu);
-  assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
-  assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'$/mu);
-  assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'$/mu);
-  assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'$/mu);
-  assert.match(webShard, /--runner-shard "\$\{\{ matrix\.shard \}\}\/12" --report "\$RUNNER_TEMP\/typecheck-shard-\$\{\{ matrix\.shard \}\}\.json"/u);
-  assert.match(webShard, /name: core-typecheck-shard-\$\{\{ matrix\.shard \}\}-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/u);
-  assert.doesNotMatch(webShard, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
 
   assert.match(coverage, /^ {4}runs-on: ubuntu-24\.04$/mu);
   assert.match(coverage, /^ {4}timeout-minutes: 25$/mu);
@@ -143,29 +127,15 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 �
   assert.doesNotMatch(coverage, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
 
   assert.match(typecheck, /^ {4}runs-on: ubuntu-24\.04$/mu);
-  assert.match(typecheck, /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/mu);
+  assert.match(typecheck, /^ {4}needs: \[typecheck-coverage\]$/mu);
   assert.match(typecheck, /^ {4}timeout-minutes: 30$/mu);
-  const resumePolicy = typecheck.match(/^ {10}RESUME_TYPECHECK: >-\n((?: {12}[^\n]+\n)+)/mu)?.[1];
-  assert.equal(resumePolicy?.trim().replace(/\s+/gu, " "), [
-    "${{ (github.event_name == 'push' && github.ref == 'refs/heads/main')",
-    "|| (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}",
-  ].join(" "));
-  assert.match(typecheck, /id: download-typecheck-shards\n {8}if: steps\.typecheck-shards-cache\.outputs\.cache-hit != 'true'/u);
-  assert.match(typecheck, /pattern: "core-typecheck-shard-\*-\$\{\{ github\.run_id \}\}-\*"/u);
-  assert.match(typecheck, /merge-multiple: false/u);
-  assert.match(typecheck, /node scripts\/typecheck-shards\.mjs --merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 12 --report node_modules\/\.cache\/typecheck-shards\/report\.json/u);
-  assert(typecheck.indexOf("--merge-runner-shards") < typecheck.indexOf("pnpm run typecheck\n"));
-  assert.match(typecheck, /if \[\[ "\$RESUME_TYPECHECK" == true \]\]; then/u);
-  assert.match(typecheck, /timeout --kill-after=15s 80m pnpm run typecheck \|\| \{/u);
-  assert.match(typecheck, /exit "\$result"\n {12}\}\n {10}else\n {12}pnpm run typecheck\n {10}fi\n {10}pnpm run typecheck:cloudflare-realtime\n/u);
-  assert.match(typecheck, /if: failure\(\) && steps\.application-typecheck\.outputs\.resume_available == 'true'/u);
+  assert.match(typecheck, /^ {6}TOONSTUDIO_TYPECHECK_ENGINE: 'tsgo'$/mu);
+  assert.match(typecheck, /^ {6}TOONSTUDIO_TSGO_PINNED_STABLE: '1'$/mu);
+  assert.match(typecheck, /set -euo pipefail\n {10}pnpm run typecheck\n {10}pnpm run typecheck:cloudflare-realtime\n/u);
+  assert.doesNotMatch(typecheck, /--merge-runner-shards|--changed-only|RESUME_TYPECHECK|typecheck-shards-cache/u);
   assert.equal(packageJson.scripts["check:type-coverage"], "type-coverage --at-least 95");
   assert.equal(packageJson.scripts["typecheck:web"], "node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912");
   assert.doesNotMatch(typecheck, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
-  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
-  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'$/mu);
-  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'$/mu);
-  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'$/mu);
   const i18nStep = typecheck.match(/^ {6}- name: i18n generated assets match the namespace sources \(no build, dependency-free\)\n((?: {8}[^\n]*\n| {10}[^\n]*\n)+)/mu);
   assert(i18nStep, "설치 전 i18n 정본 대조 단계가 있어야 합니다.");
   const i18nCommands = [...i18nStep[1].matchAll(/^ {10}((?:node scripts\/(?:sync-i18n-legacy-assets|generate-i18n-builtins)\.mjs --check)|(?:pnpm run i18n:assets:materialize))$/gmu)].map((match) => match[1]);
