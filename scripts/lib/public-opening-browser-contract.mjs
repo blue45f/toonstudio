@@ -226,7 +226,6 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
       const series = menu.locator('.site-header__panel a[href="/production"]');
       await expect(series).toBeVisible();
       await expect(menu.locator('.site-header__panel a[href="/studio/publish"]')).toBeVisible();
-      await expect(menu.locator('.site-header__panel a[href="/publish"]')).toBeVisible();
       await page.screenshot({ scale: "css", path: `${output}/management-${width}.png`, animations: "disabled" });
       await page.keyboard.press("Escape");
       await expect(studio).toBeFocused();

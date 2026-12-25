@@ -69,11 +69,20 @@ export function LiveCursorOverlay({
   const bt = useBilingual("LiveCursorOverlay");
   const remote = (views ?? []).filter((view) => view.actorId !== selfActorId);
   const onThisPage = remote.filter((view) => view.pageId === pageId && view.cursor !== null);
+  const otherPageCount = remote.filter((view) => view.pageId !== pageId).length;
+  const unavailableReason = bt(
+    "지금은 따라갈 수 없어요 (세션 밖이거나 집중 중이거나 차단됨)",
+    "Can't follow right now (outside the session, focusing, or blocked)",
+  );
 
   return (
     <div className="pointer-events-none absolute inset-0" data-live-cursor-overlay="true">
       {/* 관찰 컨트롤 — 함께 보는 사람이 있을 때만, 혼자일 때는 화면을 가리지 않고 읽어 주기만 한다 */}
-      <div className="pointer-events-auto absolute right-2 top-2 flex max-w-[80%] flex-wrap justify-end gap-1.5">
+      <div
+        role="group"
+        aria-label={bt("함께 보는 사람과 화면 따라가기 설정", "Live viewers and follow controls")}
+        className="pointer-events-auto absolute right-2 top-2 flex max-w-[80%] flex-wrap justify-end gap-1.5"
+      >
         {views === null ? (
           <span className="sr-only" role="status">
             {bt("함께 보는 사람을 불러오는 중…", "Loading who is here…")}
@@ -90,16 +99,16 @@ export function LiveCursorOverlay({
               return (
                 <span key={view.actorId} className="inline-flex items-center gap-1.5" data-observe-state="blocked">
                   <span
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-warn/50 bg-warn/10 px-2.5 py-1 text-xs font-bold text-warn"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-warn/50 bg-warn/10 px-3 py-1.5 text-xs font-bold text-warn [word-break:keep-all]"
                     role="status"
                   >
-                    <EyeOff className="size-3" aria-hidden="true" />
+                    <EyeOff className="size-3 shrink-0" aria-hidden="true" />
                     {formatI18nTemplate(bt("{v0}님이 따라오기를 차단했어요", "{v0} blocked following"), { v0: view.displayName })}
                   </span>
                   <button
                     type="button"
                     onClick={onFollowStop}
-                    className="inline-flex min-h-8 items-center rounded-full border border-line bg-card/90 px-2.5 py-1 text-xs font-bold text-fg-2 shadow-sm outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-card/90 px-3 py-1.5 text-xs font-bold text-fg-2 shadow-sm outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]"
                   >
                     {bt("확인", "Dismiss")}
                   </button>
@@ -112,16 +121,16 @@ export function LiveCursorOverlay({
                   <button
                     type="button"
                     onClick={onFollowResume}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]"
                     title={bt("내가 직접 움직여서 잠시 멈췄어요. 누르면 다시 따라가요.", "Paused because you scrolled yourself. Tap to follow again.")}
                   >
-                    <Play className="size-3" aria-hidden="true" />
+                    <Play className="size-3 shrink-0" aria-hidden="true" />
                     {formatI18nTemplate(bt("{v0}님 화면 일시정지: 다시 따라가기", "Paused — follow {v0} again"), { v0: view.displayName })}
                   </button>
                   <button
                     type="button"
                     onClick={onFollowStop}
-                    className="inline-flex min-h-8 items-center rounded-full border border-line bg-card/90 px-2.5 py-1 text-xs font-bold text-fg-2 shadow-sm outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-card/90 px-3 py-1.5 text-xs font-bold text-fg-2 shadow-sm outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]"
                   >
                     {bt("그만두기", "Stop")}
                   </button>
@@ -136,33 +145,39 @@ export function LiveCursorOverlay({
                   data-observe-state="following"
                   aria-pressed={true}
                   onClick={onFollowStop}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-accent bg-accent px-2.5 py-1 text-xs font-bold text-on-accent shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent bg-accent px-3 py-1.5 text-xs font-bold text-on-accent shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]"
                   title={bt("따라가기 그만두기. 직접 스크롤하면 일시정지돼요.", "Stop following. Scrolling yourself pauses it.")}
                 >
-                  <Pause className="size-3" aria-hidden="true" />
+                  <Pause className="size-3 shrink-0" aria-hidden="true" />
                   {formatI18nTemplate(bt("{v0}님 화면 따라가는 중: 눌러서 해제", "Following {v0} — tap to stop"), { v0: view.displayName })}
                 </button>
               );
             }
             const allowed = observeAllowedByActorId[view.actorId] ?? false;
+            const unavailableId = `live-cursor-unavailable-${view.actorId}`;
             return (
-              <button
-                key={view.actorId}
-                type="button"
-                aria-pressed={false}
-                disabled={!allowed}
-                onClick={() => onFollowStart(view.actorId)}
-                className={cn(
-                  "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
-                  allowed ? "border-line bg-card/90 text-fg hover:bg-raised" : "cursor-not-allowed border-line bg-card/60 text-fg-3",
-                )}
-                title={allowed
-                  ? formatI18nTemplate(bt("{v0}님이 보는 화면 그대로 따라가기", "Follow exactly what {v0} sees"), { v0: view.displayName })
-                  : bt("지금은 따라갈 수 없어요 (세션 밖이거나 집중 중이거나 차단됨)", "Can't follow right now (outside the session, focusing, or blocked)")}
-              >
-                <span className="size-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-                {formatI18nTemplate(bt("{v0}님 화면 따라가기", "Follow {v0}"), { v0: view.displayName })}
-              </button>
+              <span key={view.actorId} className="inline-flex items-center">
+                <button
+                  type="button"
+                  aria-pressed={false}
+                  aria-describedby={allowed ? undefined : unavailableId}
+                  disabled={!allowed}
+                  onClick={() => onFollowStart(view.actorId)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]",
+                    allowed ? "border-line bg-card/90 text-fg hover:bg-raised" : "cursor-not-allowed border-line bg-card/60 text-fg-3",
+                  )}
+                  title={allowed
+                    ? formatI18nTemplate(bt("{v0}님이 보는 화면 그대로 따라가기", "Follow exactly what {v0} sees"), { v0: view.displayName })
+                    : unavailableReason}
+                >
+                  <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                  {allowed
+                    ? formatI18nTemplate(bt("{v0}님 화면 따라가기", "Follow {v0}"), { v0: view.displayName })
+                    : formatI18nTemplate(bt("{v0}님 따라가기 불가", "{v0} unavailable to follow"), { v0: view.displayName })}
+                </button>
+                {!allowed ? <span id={unavailableId} className="sr-only">{unavailableReason}</span> : null}
+              </span>
             );
           })
         )}
@@ -172,19 +187,19 @@ export function LiveCursorOverlay({
             aria-pressed={selfObserveBlocked}
             onClick={onToggleSelfObserveBlocked}
             className={cn(
-              "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]",
               selfObserveBlocked ? "border-warn/60 bg-warn/15 text-warn" : "border-line bg-card/90 text-fg-2 hover:bg-raised hover:text-fg",
             )}
             title={selfObserveBlocked
               ? bt("지금은 아무도 내 화면을 따라올 수 없어요. 누르면 허용해요.", "Nobody can follow your screen right now. Tap to allow.")
               : bt("다른 사람이 내 화면을 따라오지 못하게 해요. 따라오는 중이면 즉시 해제돼요.", "Stop others from following your screen. Anyone following is released right away.")}
           >
-            <EyeOff className="size-3" aria-hidden="true" />
+            <EyeOff className="size-3 shrink-0" aria-hidden="true" />
             {selfObserveBlocked ? bt("따라오기 차단 중", "Following blocked") : bt("내 화면 따라오기 차단", "Block following me")}
           </button>
         ) : null}
         {syncState === "offline" ? (
-          <span className="rounded-full border border-warn/40 bg-warn/10 px-2.5 py-1 text-xs font-bold text-warn" role="status">
+          <span className="inline-flex min-h-11 items-center rounded-full border border-warn/40 bg-warn/10 px-3 py-1.5 text-xs font-bold text-warn [word-break:keep-all]" role="status">
             {bt("연결이 끊겨 마지막 위치를 표시 중이에요", "Connection lost — showing last known positions")}
           </span>
         ) : null}
@@ -201,7 +216,7 @@ export function LiveCursorOverlay({
           <div
             key={view.actorId}
             data-live-cursor={view.actorId}
-            className={cn("absolute z-10", focus === "idle" && "opacity-45")}
+            className={cn("absolute z-10 motion-reduce:!transition-none", focus === "idle" && "opacity-45")}
             style={{
               left: `${cursor.x * 100}%`,
               top: `${cursor.y * 100}%`,
@@ -226,11 +241,17 @@ export function LiveCursorOverlay({
         );
       })}
 
-      {/* 다른 페이지를 보는 사람이 있으면 커서 없이 그 사실만 알린다 */}
-      {remote.some((view) => view.pageId !== pageId) ? (
-        <p className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full border border-line bg-card/90 px-2.5 py-1 text-xs font-semibold text-fg-3">
-          <Crosshair className="size-3" aria-hidden="true" />
-          {bt("다른 페이지를 보고 있는 사람이 있어요", "Someone is viewing another page")}
+      {/* 다른 페이지를 보는 사람이 있으면 커서 없이 인원 수와 함께 알린다 */}
+      {otherPageCount > 0 ? (
+        <p
+          role="status"
+          className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full border border-line bg-card/90 px-3 py-1.5 text-xs font-semibold text-fg-2 tabular-nums [word-break:keep-all]"
+        >
+          <Crosshair className="size-3 shrink-0" aria-hidden="true" />
+          {formatI18nTemplate(
+            bt("다른 페이지를 보는 사람 {v0}명", "{v0} viewing another page"),
+            { v0: String(otherPageCount) },
+          )}
         </p>
       ) : null}
     </div>

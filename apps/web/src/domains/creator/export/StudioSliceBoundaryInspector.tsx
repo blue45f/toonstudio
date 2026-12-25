@@ -185,10 +185,13 @@ export function StudioSliceBoundaryInspector({
     setCustomByKey((prev) => ({ ...prev, [activeKey]: updated }));
   };
 
+  const focusRing =
+    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
   return (
     <div
       data-testid="studio-slice-boundary-inspector"
-      className="mt-2 space-y-2 rounded-lg border border-line bg-card/70 p-2 text-xs"
+      className="mt-2 space-y-2 rounded-lg border border-line bg-card/70 p-2.5 text-xs [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -198,7 +201,7 @@ export function StudioSliceBoundaryInspector({
         <span
           data-testid="studio-slice-collision-status"
           className={cx(
-            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold",
+            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold tabular-nums",
             activeReport.bubbleCutCount > 0
               ? "bg-bad/15 text-bad"
               : activeReport.frameCutCount > 0
@@ -226,14 +229,15 @@ export function StudioSliceBoundaryInspector({
       </div>
 
       {currentMultiSlice && allMultiSlice ? (
-        <div className="flex gap-1" role="group" aria-label="분할 미리보기 범위">
+        <div className="flex gap-1.5" role="group" aria-label="분할 미리보기 범위">
           <button
             type="button"
             data-testid="studio-slice-scope-current"
             aria-pressed={effectiveScope === "current"}
             onClick={() => setScope("current")}
             className={cx(
-              "flex-1 rounded border px-1.5 py-1 text-xs font-semibold",
+              "min-h-11 min-w-11 flex-1 rounded-lg border px-2.5 py-2 text-xs font-semibold tabular-nums",
+              focusRing,
               effectiveScope === "current"
                 ? "border-accent bg-accent-soft text-fg"
                 : "border-line bg-panel text-fg-3",
@@ -247,7 +251,8 @@ export function StudioSliceBoundaryInspector({
             aria-pressed={effectiveScope === "all"}
             onClick={() => setScope("all")}
             className={cx(
-              "flex-1 rounded border px-1.5 py-1 text-xs font-semibold",
+              "min-h-11 min-w-11 flex-1 rounded-lg border px-2.5 py-2 text-xs font-semibold tabular-nums",
+              focusRing,
               effectiveScope === "all"
                 ? "border-accent bg-accent-soft text-fg"
                 : "border-line bg-panel text-fg-3",
@@ -301,12 +306,15 @@ export function StudioSliceBoundaryInspector({
         })}
       </div>
 
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5">
         <button
           type="button"
           data-testid="studio-slice-auto-adjust"
           onClick={applySmartAutoAdjust}
-          className="inline-flex min-h-7 flex-1 items-center justify-center gap-1 rounded border border-accent/40 bg-accent-soft/45 px-2 py-1 font-semibold text-accent hover:bg-accent-soft"
+          className={cx(
+            "inline-flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1 rounded-lg border border-accent/40 bg-accent-soft/45 px-3 py-2 font-semibold text-accent hover:bg-accent-soft",
+            focusRing,
+          )}
         >
           <Compass size={11} aria-hidden />
           안전 여백 자동 맞춤
@@ -316,7 +324,10 @@ export function StudioSliceBoundaryInspector({
             type="button"
             data-testid="studio-slice-reset-uniform"
             onClick={resetUniform}
-            className="inline-flex min-h-7 items-center justify-center gap-1 rounded border border-line bg-panel px-2 py-1 font-semibold text-fg-2 hover:bg-raised"
+            className={cx(
+              "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-3 py-2 font-semibold text-fg-2 hover:bg-raised",
+              focusRing,
+            )}
           >
             <RotateCcw size={10} aria-hidden />
             균등 복원
@@ -324,7 +335,7 @@ export function StudioSliceBoundaryInspector({
         ) : null}
       </div>
 
-      <div className="max-h-36 space-y-1.5 overflow-y-auto pr-0.5">
+      <div className="max-h-56 divide-y divide-line/70 overflow-y-auto overscroll-contain border-y border-line/70">
         {activeReport.boundaryReports.map((boundary) => {
           const idx = boundary.boundaryIndex;
           const collisionLabel =
@@ -337,10 +348,10 @@ export function StudioSliceBoundaryInspector({
             <div
               key={idx}
               data-testid={`studio-slice-boundary-row-${idx}`}
-              className="rounded border border-line/70 bg-panel/75 px-2 py-1"
+              className="py-2"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="font-semibold text-fg-2">
+                <span className="font-semibold tabular-nums text-fg-2">
                   경계 #{idx + 1} ({idx + 1}장 {formatNumber(boundary.prevSliceHeight)}px ↔ {idx + 2}장{" "}
                   {formatNumber(boundary.nextSliceHeight)}px)
                 </span>
@@ -357,13 +368,16 @@ export function StudioSliceBoundaryInspector({
               >
                 {collisionLabel}
               </p>
-              <div className="mt-1 flex items-center gap-1">
+              <div className="mt-1.5 flex items-center gap-1.5">
                 <button
                   type="button"
                   data-testid={`studio-slice-boundary-up-${idx}`}
                   onClick={() => moveBoundary(idx, boundary.y - 32)}
                   aria-label={`경계 ${idx + 1} 위로 32px 이동`}
-                  className="h-6 rounded border border-line bg-card px-1.5 font-semibold text-fg-2 hover:bg-raised"
+                  className={cx(
+                    "min-h-11 min-w-11 rounded-lg border border-line bg-card px-2.5 font-semibold tabular-nums text-fg-2 hover:bg-raised",
+                    focusRing,
+                  )}
                 >
                   −32
                 </button>
@@ -375,7 +389,10 @@ export function StudioSliceBoundaryInspector({
                     aria-label={`분할선 ${idx + 1} Y 위치(px)`}
                     value={boundary.y}
                     onChange={(event) => moveBoundary(idx, Number(event.target.value))}
-                    className="h-6 w-full rounded border border-line bg-card px-1.5 text-center tabular-nums text-fg"
+                    className={cx(
+                      "min-h-11 min-w-11 w-full rounded-lg border border-line bg-card px-2 text-center tabular-nums text-fg",
+                      focusRing,
+                    )}
                   />
                 </label>
                 <button
@@ -383,7 +400,10 @@ export function StudioSliceBoundaryInspector({
                   data-testid={`studio-slice-boundary-down-${idx}`}
                   onClick={() => moveBoundary(idx, boundary.y + 32)}
                   aria-label={`경계 ${idx + 1} 아래로 32px 이동`}
-                  className="h-6 rounded border border-line bg-card px-1.5 font-semibold text-fg-2 hover:bg-raised"
+                  className={cx(
+                    "min-h-11 min-w-11 rounded-lg border border-line bg-card px-2.5 font-semibold tabular-nums text-fg-2 hover:bg-raised",
+                    focusRing,
+                  )}
                 >
                   +32
                 </button>
@@ -394,7 +414,7 @@ export function StudioSliceBoundaryInspector({
       </div>
 
       {activeReport.oversizedSliceIndices.length > 0 ? (
-        <p role="status" className="rounded bg-warn/10 px-2 py-1 text-warn">
+        <p role="status" className="rounded bg-warn/10 px-2 py-1.5 tabular-nums text-warn">
           경계 수동 이동으로 {activeReport.oversizedSliceIndices.map((i) => `${i + 1}장`).join(", ")} 높이가 규격 상한(
           {formatNumber(activeReport.maxSliceHeight)}px)을 넘었어요. 안전 여백 자동 맞춤으로 상한 안에 맞출 수 있어요.
         </p>

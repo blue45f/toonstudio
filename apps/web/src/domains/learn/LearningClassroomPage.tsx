@@ -8,6 +8,7 @@ import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MotionTimeline, MotionReveal } from "@/shared/motion-assets";
 import { ClassroomProgressVisualHud } from "./ClassroomProgressVisualHud";
@@ -74,6 +75,7 @@ function lessonUrl(id: string): string {
 
 export function LearningClassroomPage() {
   const bt = useBilingual("LearningClassroomPage");
+  const locale = useI18n((state) => state.lang).startsWith("en") ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [assignmentFilter, setAssignmentFilter] = useState<ClassroomAssignmentFilter>(() =>
     parseClassroomAssignmentFilterParam(searchParams.get("assignmentStatus")),
@@ -93,7 +95,9 @@ export function LearningClassroomPage() {
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: CLASSROOM_TABS, fallback: "curriculum", param: "view" });
 
-  useEffect(() => { document.title = "클래스룸 · 툰스튜디오 아카데미"; }, []);
+  useEffect(() => {
+    document.title = locale === "en" ? "Classroom · ToonStudio Academy" : "클래스룸 · 툰스튜디오 아카데미";
+  }, [locale]);
 
   const selectAssignmentFilter = (nextFilter: ClassroomAssignmentFilter) => {
     setAssignmentFilter(nextFilter);
@@ -285,7 +289,7 @@ export function LearningClassroomPage() {
   ];
 
   return (
-    <div className="learn-page academy-classroom-page" lang="ko">
+    <div className="learn-page academy-classroom-page" lang={locale}>
       <LearnSceneHead
         scene="wall"
         title={bt("클래스룸", "Classroom")}
@@ -321,8 +325,8 @@ export function LearningClassroomPage() {
           disclosureLabel={bt("클래스룸 운영 안내", "How the classroom works")}
           disclosureCount={2}
         >
-          <p className="m-0">{bt("강좌와 외부 공식 자료를 주차별로 엮고, 학생이 툰스튜디오에서 바로 실습하게 만드는 교육기관용 파일럿이에요.", "A pilot for schools: combine lessons and official outside resources by week, and let students practice in ToonStudio right away.")}</p>
-          <p className="m-0">{bt("기기 자동 저장 · 기관 반 서버 공유 지원(외부 LMS 연동 준비 중).", "Saves on this device automatically · school classes can be shared through the server (external LMS integration is in preparation).")}</p>
+          <p className="m-0">{bt("강좌와 외부 공식 자료를 주차별로 엮고, 학생이 툰스튜디오에서 바로 실습하게 만드는 교육기관 시범 기능이에요.", "A pilot for schools: combine lessons and official outside resources by week, and let students practice in ToonStudio right away.")}</p>
+          <p className="m-0">{bt("기기 자동 저장 · 기관 반 서버 공유 지원(학교 학습관리시스템 연동 준비 중).", "Saves on this device automatically · school classes can be shared through the server (external LMS integration is in preparation).")}</p>
       </AtelierPageVisualHero>
 
       <PageExtra>
@@ -352,7 +356,7 @@ export function LearningClassroomPage() {
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 <span className="inline-flex items-center gap-2">
                   <span>{bt("템플릿별 과정 설명 보기", "About each template")}</span>
-                  <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">
+                  <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
                     {CLASSROOM_TEMPLATES.length}
                   </span>
                 </span>
@@ -426,7 +430,7 @@ export function LearningClassroomPage() {
                   <li key={item.week}>
                     <details className="academy-week" open={openWeeks.has(item.week)} onToggle={(event) => setWeekOpen(item.week, event.currentTarget.open)}>
                       <summary className="min-h-11">
-                        <span className="academy-week-index">W{String(item.week).padStart(2, "0")}</span>
+                        <span className="academy-week-index tabular-nums">{bt(`${item.week}주차`, `Week ${item.week}`)}</span>
                         <h3>{item.title}</h3>
                         <span className="academy-week-progress" role="status" aria-label={bt(`${item.week}주차 진행 현황`, `Week ${item.week} progress`)}>
                           {bt(
@@ -443,7 +447,7 @@ export function LearningClassroomPage() {
                             return lesson ? (
                               <div className="academy-week-link-row" key={id}>
                                 <Link className="inline-flex min-h-11 items-center" to={lessonUrl(id)}><span>{bt("자체 강좌", "Lesson")}</span>{lesson.title}</Link>
-                                <button type="button" className="min-h-11" onClick={() => removeCurriculumContent(item.week, "lesson", id)}>{bt("제거", "Remove")}</button>
+                                <button type="button" className="min-h-11" aria-label={bt(`${lesson.title} 제거`, `Remove ${lesson.title}`)} onClick={() => removeCurriculumContent(item.week, "lesson", id)}>{bt("제거", "Remove")}</button>
                               </div>
                             ) : null;
                           })}
@@ -455,7 +459,7 @@ export function LearningClassroomPage() {
                                 {resource.external
                                   ? <a className="inline-flex min-h-11 items-center" href={resource.url} target="_blank" rel="noopener noreferrer"><span>{bt("외부 참고", "External")}</span>{resource.title} ↗</a>
                                   : <Link className="inline-flex min-h-11 items-center" to={resource.url}><span>{bt("학습 자료", "Resource")}</span>{resource.title}</Link>}
-                                <button type="button" className="min-h-11" onClick={() => removeCurriculumContent(item.week, "resource", id)}>{bt("제거", "Remove")}</button>
+                                <button type="button" className="min-h-11" aria-label={bt(`${resource.title} 제거`, `Remove ${resource.title}`)} onClick={() => removeCurriculumContent(item.week, "resource", id)}>{bt("제거", "Remove")}</button>
                               </div>
                             );
                           })}
@@ -532,12 +536,20 @@ export function LearningClassroomPage() {
                   <label htmlFor="academy-assignment-notes">{bt("과제 안내", "Instructions")}
                     <textarea id="academy-assignment-notes" maxLength={1200} rows={4} value={notes} placeholder={bt("제출 조건, 확인할 포인트, 피드백 기준…", "What to submit, what to check, feedback criteria…")} onChange={(event) => setNotes(event.currentTarget.value)} />
                   </label>
-                  <button type="submit" className="min-h-11">{bt("과제 추가", "Add assignment")}</button>
+                  <button type="submit" className="min-h-11" disabled={!title.trim()}>{bt("과제 추가", "Add assignment")}</button>
                 </form>
               </SiteDisclosure>
 
               <div className="academy-assignment-list">
                 {plan.assignments.length === 0 && <div className="learn-empty"><h3>{learnStatusText("learn.status.classroom.assignmentsEmpty", "아직 만든 과제가 없어요.")}</h3><p>{bt("주차와 연결 강좌를 정해 첫 실습 과제를 추가해 보세요.", "Pick a week and a linked lesson to add your first assignment.")}</p></div>}
+                {plan.assignments.length > 0 && visibleAssignments.length === 0 && (
+                  <div className="learn-empty">
+                    <h3>{bt("선택한 상태의 과제가 없어요.", "No assignments match this filter.")}</h3>
+                    <button type="button" className="min-h-11" onClick={() => selectAssignmentFilter("all")}>
+                      {bt("전체 과제 보기", "Show all assignments")}
+                    </button>
+                  </div>
+                )}
                 {visibleAssignments.map((assignment) => {
                   const linkedLesson = assignment.lessonId ? lessonById.get(assignment.lessonId) : null;
                   return (
@@ -553,7 +565,7 @@ export function LearningClassroomPage() {
                           >
                             {assignment.completed ? bt("완료 취소", "Mark as not done") : bt("완료 표시", "Mark as done")}
                           </button>
-                          <button type="button" className="min-h-11" onClick={() => removeAssignment(assignment.id)}>{bt("삭제", "Delete")}</button>
+                          <button type="button" className="min-h-11" aria-label={bt(`${assignment.title} 삭제`, `Delete ${assignment.title}`)} onClick={() => removeAssignment(assignment.id)}>{bt("삭제", "Delete")}</button>
                         </span>
                       </div>
                       <h3>{assignment.title}</h3>
@@ -580,7 +592,7 @@ export function LearningClassroomPage() {
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   <span className="inline-flex items-center gap-2">
                     <span>{bt("4단계 기관 연동 로드맵 보기", "See the 4-step integration roadmap")}</span>
-                    <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">4</span>
+                    <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">4</span>
                   </span>
                   <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
                 </summary>
@@ -588,9 +600,9 @@ export function LearningClassroomPage() {
                   <MotionTimeline
                     items={[
                       { title: bt("학생·반 관리", "Students & classes"), description: bt("기관 반에서 학생·반·과제·성적을 서버로 관리해요. 아래 기관 반 관리에서 바로 시작할 수 있어요.", "Manage students, classes, assignments and grades on the server. Start in the school class section below."), meta: "01" },
-                      { title: bt("Canvas 피드백", "Canvas feedback"), description: bt("제출본 위에 핀·화살표·드로오버·음성 피드백을 남기고 수정 이력을 비교해요.", "Leave pins, arrows, draw-overs and voice notes on submissions, and compare revisions."), meta: "02" },
-                      { title: bt("Rubric · 성적", "Rubrics & grades"), description: bt("콘티·작화·채색 등 평가 기준을 템플릿화하고 과제별 평가 기록을 남겨요.", "Turn storyboard, art and color criteria into templates and keep an evaluation record per assignment."), meta: "03" },
-                      { title: "LTI 1.3", description: bt("학교 LMS에서 수업을 열고 향후 과제·성적을 상호 연동할 수 있는 경계를 준비해요.", "Open classes from the school LMS, with groundwork for syncing assignments and grades later."), meta: "04" },
+                      { title: bt("원고 위 직접 피드백", "On-canvas feedback"), description: bt("제출본 위에 핀·화살표·직접 덧그리기·음성 피드백을 남기고 수정 이력을 비교해요.", "Leave pins, arrows, draw-overs and voice notes on submissions, and compare revisions."), meta: "02" },
+                      { title: bt("채점 기준표 · 성적", "Rubrics & grades"), description: bt("콘티·작화·채색 등 평가 기준을 템플릿화하고 과제별 평가 기록을 남겨요.", "Turn storyboard, art and color criteria into templates and keep an evaluation record per assignment."), meta: "03" },
+                      { title: bt("학교 학습 시스템 연동 (LTI 1.3)", "School LMS integration (LTI 1.3)"), description: bt("학교 학습관리시스템(LMS)에서 수업을 열고 향후 과제·성적을 주고받을 수 있는 연결 구조를 준비해요.", "Open classes from the school LMS, with groundwork for syncing assignments and grades later."), meta: "04" },
                     ]}
                   />
                 </div>
@@ -601,13 +613,29 @@ export function LearningClassroomPage() {
         </SiteTabPanel>
       </section>
 
-      <Suspense fallback={null}>
-        <LazyEducationInstitutionPanel localPlan={plan} onLoadServerPlan={(next) => persist(next)} />
-      </Suspense>
+      <details className="group my-5 rounded-2xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span>{bt("기관 반 · 학생 관리 펼치기", "School classes & student roster")}</span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="border-t border-line/70 py-3">
+          <Suspense fallback={null}>
+            <LazyEducationInstitutionPanel localPlan={plan} onLoadServerPlan={(next) => persist(next)} />
+          </Suspense>
+        </div>
+      </details>
 
-      <Suspense fallback={null}>
-        <LazyClassroomCritiqueRubricPanel assignments={plan.assignments} classroomName={plan.name} />
-      </Suspense>
+      <details className="group my-5 rounded-2xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span>{bt("원고 첨삭 · 5축 채점표 · 포트폴리오 펼치기", "Manuscript critique · 5-axis rubric · portfolio")}</span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="border-t border-line/70 py-3">
+          <Suspense fallback={null}>
+            <LazyClassroomCritiqueRubricPanel assignments={plan.assignments} classroomName={plan.name} />
+          </Suspense>
+        </div>
+      </details>
 
       <details className="group my-5 rounded-2xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">

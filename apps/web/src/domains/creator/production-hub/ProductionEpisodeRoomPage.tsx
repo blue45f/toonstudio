@@ -107,7 +107,7 @@ function RoomState({ children, kind }: { readonly children: ReactNode; readonly 
       data-route-blocked={kind === "blocked" ? "production-episode" : undefined}
       className="min-h-dvh bg-canvas p-6 text-fg"
     >
-      <div className={cn("mx-auto max-w-3xl rounded-2xl border p-6", kind === "error" ? "border-bad/30 bg-bad/10" : "border-line bg-card", kind === "pending" && "opacity-80")}>
+      <div className={cn("mx-auto max-w-3xl rounded-2xl border p-6 [word-break:keep-all]", kind === "error" ? "border-bad/30 bg-bad/10" : "border-line bg-card", kind === "pending" && "opacity-80")}>
         {children}
       </div>
     </div>
@@ -417,14 +417,14 @@ export function ProductionEpisodeRoomPage() {
           >
             <ArrowLeft className="size-5" aria-hidden="true" />
           </Link>
-          <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight text-fg">{episodeTitle}</h1>
+          <h1 title={episodeTitle} className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight text-fg">{episodeTitle}</h1>
           <ProductionPill tone={episodeStateTone(episode.state)}>{episodeStateLabel(episode.state, bt)}</ProductionPill>
         </div>
-        {copiedRoomUrl !== "idle" ? <p role="status" className="py-1 text-xs text-fg-2">{copiedRoomUrl === "copied" ? bt("회차 룸 링크 복사됨", "Copied link") : bt("복사 실패", "Copy failed")}</p> : null}
+        {copiedRoomUrl !== "idle" ? <p role="status" className="py-1 text-xs text-fg-2 [word-break:keep-all]">{copiedRoomUrl === "copied" ? bt("회차 룸 링크 복사됨", "Copied link") : bt("복사 실패", "Copy failed")}</p> : null}
         {/* 회차 방의 주인공은 컷 줄이다. 쪽지를 누르면 아래 질문 목록이 펴지며 그 질문으로 간다. */}
         <div className="my-4">{!hasCuts && !sampleLesson ? <ProductionSceneFigure scene="lanternstairs">{bt("아직 컷이 없어요", "No cuts yet")}</ProductionSceneFigure> : null}<EpisodeCutStrip aggregate={aggregate} episodeId={episode.episodeId} clarifications={clarifications} onOpenNote={(threadId) => setNoteJump((current) => ({ threadId, count: (current?.count ?? 0) + 1 }))} /></div>
         {project.notice ? (
-          <div className={cn("rounded-xl border px-3 py-2 text-xs", project.saveState === "error" ? "border-bad/30 bg-bad/10 text-fg" : "border-good/30 bg-good/10 text-fg")} role="status">
+          <div className={cn("rounded-xl border px-3 py-2 text-xs [word-break:keep-all]", project.saveState === "error" ? "border-bad/30 bg-bad/10 text-fg" : "border-good/30 bg-good/10 text-fg")} role="status">
             {project.notice}
           </div>
         ) : null}
@@ -447,9 +447,16 @@ export function ProductionEpisodeRoomPage() {
           />
         )}
 
-        <ProductionFold id="production-episode-questions" className="mt-6 scroll-mt-24 border-t" icon={MessageCircleQuestion} label={bt("질문·결정", "Questions & decisions")} count={clarifications.length} testId="episode-room-questions"
+        <p className="mb-1 mt-6 text-xs font-semibold text-fg-3 [word-break:keep-all]">{bt("검토 · 질문", "Review & questions")}</p>
+        <div className="border-t border-line">
+        <ProductionFold id="production-episode-questions" className="scroll-mt-24" icon={MessageCircleQuestion} label={bt("질문·결정", "Questions & decisions")} count={clarifications.length} testId="episode-room-questions"
           defaultOpen={questionHash} openSignal={questionSignal}
-          note={blockingCount ? <span className="size-2.5 rounded-full bg-bad" role="img" aria-label={bt("진행 막힘", "Blocking")} /> : null}>
+          note={blockingCount ? (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-bad/15 px-2 py-0.5 text-xs font-semibold text-bad tabular-nums [word-break:keep-all]">
+              <span className="size-2 rounded-full bg-bad" aria-hidden="true" />
+              {formatI18nTemplate(bt("막힘 {v0}건", "{v0} blocking"), { v0: String(blockingCount) })}
+            </span>
+          ) : null}>
             {clarifications.length ? (
               <ul className="space-y-2">
                 {clarifications.map((thread) => {
@@ -464,12 +471,12 @@ export function ProductionEpisodeRoomPage() {
                         </ProductionPill>
                         <ProductionPill tone={thread.status === "decision-recorded" ? "success" : "warning"}>{clarificationStatusLabel(thread.status, bt)}</ProductionPill>
                       </div>
-                      <p className="mt-2 text-xs font-semibold leading-5 text-fg">{thread.question}</p>
+                      <p className="mt-2 text-xs font-semibold leading-5 text-fg [word-break:keep-all]">{thread.question}</p>
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-fg-3">
                         <ProductionAvatar name={asker} size="sm" />
                         {asker} → {owner}
                       </p>
-                      {thread.answer ? <p className="mt-2 rounded-lg bg-raised p-2 text-xs leading-5 text-fg-2">{thread.answer}</p> : null}
+                      {thread.answer ? <p className="mt-2 rounded-lg bg-raised p-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">{thread.answer}</p> : null}
                       {blockingOpen ? (
                         <ProductionClarificationAnswer
                           thread={thread}
@@ -511,6 +518,24 @@ export function ProductionEpisodeRoomPage() {
           <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} />
         </ProductionFold>
 
+        <ProductionFold icon={Bell} label={bt("협업 알림", "Collaboration alerts")} testId="episode-room-alerts">
+          <section aria-label={bt("이 회차의 협업 알림", "Collaboration alerts for this episode")}>
+            <ProductionCollabInboxSection aggregate={aggregate} actorId={actorId} episodeId={episode.episodeId} />
+          </section>
+        </ProductionFold>
+
+        <ProductionFold icon={Vote} label={bt("팀 시안 투표 · 결정 기록", "Team option vote · Decision log")} testId="episode-room-team-vote-disclosure">
+          <LazyTeamVotePanel
+            projectId={aggregate.projectId}
+            episodeId={episode.episodeId}
+            currentUserId={actorId ?? (project.isDemo ? "demo-viewer" : null)}
+            canEdit={project.access.edit}
+          />
+        </ProductionFold>
+        </div>
+
+        <p className="mb-1 mt-6 text-xs font-semibold text-fg-3 [word-break:keep-all]">{bt("진행 · 설정", "Progress & settings")}</p>
+        <div className="border-t border-line">
         <ProductionFold icon={Milestone} label={bt("회차 단계", "Episode stages")} testId="episode-room-stages" note={nextFlowStep ? <span className="truncate text-xs font-normal text-fg-2">{nextFlowStep.label}</span> : null}>
           <div className="max-w-full overflow-x-auto snap-x snap-mandatory">
             <FlowProgress
@@ -524,26 +549,9 @@ export function ProductionEpisodeRoomPage() {
           </div>
           {readiness ? (
             <ProductionPill tone={readiness.ready ? "success" : "danger"}>
-              {formatI18nTemplate(bt("인계 준비도 {v0}", "Handoff readiness {v0}"), { v0: readiness.score })}
+              {formatI18nTemplate(bt("인계 준비도 {v0} / 100", "Handoff readiness {v0} / 100"), { v0: readiness.score })}
             </ProductionPill>
           ) : null}
-        </ProductionFold>
-
-        {!sampleLesson && (
-          <EpisodeCorrectionExample
-            key={episode.episodeId}
-            layer={redlineLayer}
-            gate={handoffGate}
-            onLayer={selectRedlineLayer}
-            onGate={selectHandoffGate}
-            initiallyOpen={searchParams.has("redline") || searchParams.has("gate")}
-          />
-        )}
-
-        <ProductionFold icon={Bell} label={bt("협업 알림", "Collaboration alerts")} testId="episode-room-alerts">
-          <section aria-label={bt("이 회차의 협업 알림", "Collaboration alerts for this episode")}>
-            <ProductionCollabInboxSection aggregate={aggregate} actorId={actorId} episodeId={episode.episodeId} />
-          </section>
         </ProductionFold>
 
         <ProductionFold icon={BookOpenText} label={bt("스토리 의도", "Story intent")} testId="episode-room-story">
@@ -551,24 +559,24 @@ export function ProductionEpisodeRoomPage() {
               <div className="space-y-2">
                 <div className="rounded-xl border border-accent/30 bg-accent-soft p-3">
                   <p className="text-xs font-bold uppercase tracking-wide text-accent">{bt("한 줄 요약", "Logline")}</p>
-                  <p className="mt-1.5 text-sm font-semibold leading-6 text-fg">{plan.logline}</p>
+                  <p className="mt-1.5 text-sm font-semibold leading-6 text-fg [word-break:keep-all]">{plan.logline}</p>
                 </div>
                 <dl className="space-y-2 text-xs">
                   {[
                     [bt("오프닝", "Opening"), plan.openingHook],
                     [bt("핵심 갈등", "Core conflict"), plan.coreConflict],
                     [bt("전환점", "Turning points"), plan.turningPoints.join(", ")],
-                    [bt("클리프행어", "Cliffhanger"), plan.cliffhanger],
+                    [bt("다음 화 예고 포인트", "Next-episode hook"), plan.cliffhanger],
                   ].filter(([, value]) => Boolean(value)).map(([label, value]) => (
-                    <div key={label} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 rounded-lg bg-panel p-2.5">
-                      <dt className="text-fg-3">{label}</dt>
-                      <dd className="text-fg">{value}</dd>
+                    <div key={label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 rounded-lg bg-panel p-2.5">
+                      <dt className="text-fg-3 [word-break:keep-all]">{label}</dt>
+                      <dd className="text-fg [word-break:keep-all]">{value}</dd>
                     </div>
                   ))}
                 </dl>
               </div>
             ) : (
-              <ProductionEmptyState title={bt("회차 기획이 없어요", "No episode plan")} description={bt("기획 화면에서 한 줄 요약과 클리프행어를 정하면 여기에 보여요.", "Set a logline and cliffhanger in Planning.")}
+              <ProductionEmptyState title={bt("회차 기획이 없어요", "No episode plan")} description={bt("기획 화면에서 한 줄 요약과 다음 화 예고 포인트를 정하면 여기에 보여요.", "Set a logline and next-episode hook in Planning.")}
                 action={<Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} to={productionSurfacePath(aggregate.projectId, "planning")}>{bt("기획 화면 열기", "Open planning")}</Link>} />
             )}
         </ProductionFold>
@@ -579,7 +587,7 @@ export function ProductionEpisodeRoomPage() {
                   {openChanges.map((request) => {
                     const impact = analyzeProductionChangeImpact({ request });
                     return (
-                      <li key={request.id} className="rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs">
+                      <li key={request.id} className="rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs [word-break:keep-all]">
                         <p className="font-semibold leading-5 text-fg">{request.reason}</p>
                         {impact.explanation[0] ? <p className="mt-1 leading-5 text-fg-2">{impact.explanation[0]}</p> : null}
                         {impact.affectedProcessKeys.length ? (
@@ -597,7 +605,7 @@ export function ProductionEpisodeRoomPage() {
                   })}
                 </ul>
               ) : (
-                <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{bt("열린 변경 요청이 없어요.", "No open change requests.")}</p>
+                <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3 [word-break:keep-all]">{bt("열린 변경 요청이 없어요.", "No open change requests.")}</p>
               )}
         </ProductionFold>
 
@@ -605,7 +613,7 @@ export function ProductionEpisodeRoomPage() {
               {handoff?.instructions.length ? (
                 <ul className="space-y-2">
                   {handoff.instructions.map((instruction) => (
-                    <li key={instruction.id} className="rounded-xl border border-line bg-panel p-3">
+                    <li key={instruction.id} className="rounded-xl border border-line bg-panel p-3 [word-break:keep-all]">
                       <div className="flex flex-wrap gap-1.5">
                         <ProductionPill tone={instructionPriorityTone(instruction.priority)}>{instructionPriorityLabel(instruction.priority, bt)}</ProductionPill>
                         <ProductionPill>{latitudeLabel(instruction.latitude, bt)}</ProductionPill>
@@ -616,9 +624,23 @@ export function ProductionEpisodeRoomPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-fg-3">{bt("넘길 작업 지시가 없어요.", "No handoff instructions.")}</p>
+                <p className="text-xs text-fg-3 [word-break:keep-all]">{bt("넘길 작업 지시가 없어요.", "No handoff instructions.")}</p>
               )}
         </ProductionFold>
+        </div>
+
+        <p className="mb-1 mt-6 text-xs font-semibold text-fg-3 [word-break:keep-all]">{bt("연습 · 파일함", "Practice & files")}</p>
+        <div className="border-t border-line">
+        {!sampleLesson && (
+          <EpisodeCorrectionExample
+            key={episode.episodeId}
+            layer={redlineLayer}
+            gate={handoffGate}
+            onLayer={selectRedlineLayer}
+            onGate={selectHandoffGate}
+            initiallyOpen={searchParams.has("redline") || searchParams.has("gate")}
+          />
+        )}
 
         <ProductionEpisodeFileBoxDrawer
           aggregate={aggregate}
@@ -626,15 +648,6 @@ export function ProductionEpisodeRoomPage() {
           compareProcesses={compareProcesses}
           bt={bt}
         />
-
-        <ProductionFold icon={Vote} label={bt("팀 시안 투표 · 결정 기록", "Team option vote · Decision log")} testId="episode-room-team-vote-disclosure">
-          <LazyTeamVotePanel
-            projectId={aggregate.projectId}
-            episodeId={episode.episodeId}
-            currentUserId={actorId ?? (project.isDemo ? "demo-viewer" : null)}
-            canEdit={project.access.edit}
-          />
-        </ProductionFold>
 
         <ProductionFold icon={Compass} label={bt("컷 설계 작업대", "Cut planning")} testId="episode-room-cut-planning">
           <ProductionVisualPlanningWorkspace
@@ -647,6 +660,7 @@ export function ProductionEpisodeRoomPage() {
             defaultView="scroll"
           />
         </ProductionFold>
+        </div>
       </div>
     </div>
   );

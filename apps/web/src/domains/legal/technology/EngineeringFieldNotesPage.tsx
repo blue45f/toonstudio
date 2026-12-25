@@ -98,21 +98,21 @@ const EVIDENCE_ICONS: Record<EngineeringEvidenceKind, typeof Code2> = {
 };
 
 const WORKER_PIPELINE = [
-  { ko: "UI에서 intent와 작은 metadata 생성", en: "Create intent and small metadata in the UI" },
-  { ko: "payload, byte budget, requestId 검증", en: "Validate payload, byte budget and request ID" },
-  { ko: "ArrayBuffer ownership transfer", en: "Transfer ArrayBuffer ownership" },
-  { ko: "Worker에서 계산, WASM, 파일 변환", en: "Run compute, WASM or file conversion in the worker" },
-  { ko: "abort·timeout·late response fencing", en: "Fence abort, timeout and late responses" },
-  { ko: "schema 검증 후 문서 commit", en: "Validate schema, then commit to the document" },
+  { ko: "화면에서 작업 요청과 최소한의 부가 정보 생성", en: "Create intent and small metadata in the UI" },
+  { ko: "전달 데이터, 용량 한도, 요청 번호 검증", en: "Validate payload, byte budget and request ID" },
+  { ko: "대용량 메모리 버퍼(ArrayBuffer) 복사 없이 소유권 이전", en: "Transfer ArrayBuffer ownership" },
+  { ko: "백그라운드 워커에서 계산·WASM·파일 변환 실행", en: "Run compute, WASM or file conversion in the worker" },
+  { ko: "취소·시간 초과·뒤늦은 응답 차단", en: "Fence abort, timeout and late responses" },
+  { ko: "데이터 형식 검증 후 문서에 최종 반영", en: "Validate schema, then commit to the document" },
 ] as const;
 
 const PWA_PIPELINE = [
-  { ko: "Web App Manifest와 명시적 설치 선택", en: "Web App Manifest and explicit install choice" },
-  { ko: "빌드 manifest에서 precache plan 생성", en: "Generate a precache plan from the build manifest" },
-  { ko: "API, 탐색, 해시 자산마다 전략 분리", en: "Separate API, navigation and hashed-asset strategies" },
-  { ko: "schema·content hash가 맞을 때만 활성화", en: "Activate only when schema and content hashes match" },
-  { ko: "controllerchange one-shot reload guard", en: "Guard controllerchange with a one-shot reload" },
-  { ko: "반복 실패 시 unregister·cache cleanup", en: "Unregister and clean caches after repeated failure" },
+  { ko: "웹 앱 매니페스트와 사용자 직접 설치 선택", en: "Web App Manifest and explicit install choice" },
+  { ko: "빌드 목록에서 오프라인 사전 캐시 계획 생성", en: "Generate a precache plan from the build manifest" },
+  { ko: "API·페이지 이동·정적 파일마다 캐시 전략 분리", en: "Separate API, navigation and hashed-asset strategies" },
+  { ko: "데이터 형식과 파일 지문(해시)이 일치할 때만 활성화", en: "Activate only when schema and content hashes match" },
+  { ko: "서비스 워커 전환 시 1회 새로고침 안전장치", en: "Guard controllerchange with a one-shot reload" },
+  { ko: "반복 오류 시 워커 등록 해제 및 캐시 자동 정리", en: "Unregister and clean caches after repeated failure" },
 ] as const;
 
 function ProcessRail({
@@ -425,18 +425,22 @@ export function EngineeringFieldNotesPage() {
 
       <EngineeringLongformLayout groups={tocGroups} bodyId={BODY_ID} tocLabel={bi("심화 노트 목차", "Field notes contents")}>
         <div className="grid gap-3">
-          <EngineeringFold
+          <section
             id="field-notes"
-            titleId="field-note-list-title"
-            title={bi("심화 노트", "Field notes")}
-            badge={notes.length}
-            icon={NotebookTabs}
-            open={filter !== "all" || normalizedQuery !== ""}
+            aria-labelledby="field-note-list-title"
+            className="min-w-0 scroll-mt-32 rounded-3xl border border-line bg-card/55 p-4 sm:p-5"
           >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="field-note-list-title" className="m-0 flex items-center gap-2 text-base font-bold leading-snug text-fg">
+                <NotebookTabs size={18} className="shrink-0 text-accent" aria-hidden="true" />
+                {bi("심화 노트", "Field notes")}
+              </h2>
+              <span className="shrink-0 text-sm font-bold tabular-nums text-fg-3">{notes.length}</span>
+            </div>
             <p className="text-xs text-fg-3 tabular-nums" role="status">
               {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 노트", "{value0} of {value1} notes")), { value0: notes.length, value1: fieldNotes.length })}
             </p>
-            <div aria-live="polite">
+            <div aria-live="polite" className="mt-2">
               {notes.length === 0 ? (
                 <ActionableEmptyState
                   icon={Search}
@@ -455,7 +459,7 @@ export function EngineeringFieldNotesPage() {
                 </ActionableEmptyState>
               ) : notes.map((note) => <FieldNoteArticle key={note.id} note={note} open={normalizedQuery !== "" && notes.length <= 3} />)}
             </div>
-          </EngineeringFold>
+          </section>
 
           <EngineeringFold id="incidents" titleId="troubleshooting-title" title={bi("장애와 교훈", "Incidents and lessons")} badge={incidents.length} icon={Bug}>
             <p className="mb-4 text-sm leading-7 text-fg-2">
@@ -479,7 +483,7 @@ export function EngineeringFieldNotesPage() {
           >
             <ProcessRail
               title={bi("무거운 계산의 Worker 경계", "Worker boundary for heavy compute")}
-              description={bi("메인 스레드의 포인터·캔버스 응답성을 지키면서도 계산 결과의 문서 commit 권위는 넘기지 않습니다.", "Protect main-thread pointer and canvas responsiveness without handing document commit authority to workers.")}
+              description={bi("메인 스레드의 펜 입력·캔버스 반응 속도를 지키면서도 계산 결과를 문서에 최종 반영하는 권한은 넘기지 않습니다.", "Protect main-thread pointer and canvas responsiveness without handing document commit authority to workers.")}
               steps={WORKER_PIPELINE}
               icon={Workflow}
             />
@@ -493,22 +497,24 @@ export function EngineeringFieldNotesPage() {
 
           <EngineeringFold id="open-api" titleId="open-api-title" title={bi("Open API 어댑터", "Open API adapters")} badge={openApis.length} icon={PlugZap}>
             <p className="text-sm leading-7 text-fg-2">
-              {bi("API가 공개되어 있다는 사실과 결과물을 다시 배포할 수 있다는 사실은 다릅니다. 제공처마다 다른 공개 이용 flag, 상세 조회, 이미지 호스트와 오류를 따로 검증합니다.", "Public API access does not automatically grant redistribution rights. Each adapter validates provider-specific rights flags, detail data, image hosts and errors independently.")}
+              {bi("API가 공개되어 있다는 사실과 결과물을 다시 배포할 수 있다는 사실은 다릅니다. 제공처마다 다른 공개 이용 표시(플래그), 상세 조회, 이미지 주소와 오류를 따로 검증합니다.", "Public API access does not automatically grant redistribution rights. Each adapter validates provider-specific rights flags, detail data, image hosts and errors independently.")}
             </p>
-            {openApis.map((api) => (
-              <EngineeringFold
-                key={api.id}
-                as="article"
-                nested
-                id={`open-api-${api.id}`}
-                titleId={`open-api-${api.id}-title`}
-                level={3}
-                title={api.provider}
-                badge={<EngineeringStatusMark status={api.status} />}
-              >
-                <EngineeringStatusBadge status={api.status} className="mb-3" />
-                <p className="text-sm leading-7 text-fg-2">{bi(api.purpose.ko, api.purpose.en)}</p>
-                  <dl className="mt-4 grid gap-3 text-xs leading-6">
+            <div className="mt-4 divide-y divide-line border-t border-line">
+              {openApis.map((api) => (
+                <article
+                  key={api.id}
+                  id={`open-api-${api.id}`}
+                  aria-labelledby={`open-api-${api.id}-title`}
+                  className="scroll-mt-32 py-5 first:pt-4 last:pb-0"
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 id={`open-api-${api.id}-title`} className="m-0 text-base font-bold text-fg">
+                      {api.provider}
+                    </h3>
+                    <EngineeringStatusBadge status={api.status} />
+                  </div>
+                  <p className="text-sm leading-7 text-fg-2">{bi(api.purpose.ko, api.purpose.en)}</p>
+                  <dl className="mt-4 grid gap-3 text-xs leading-6 sm:grid-cols-3">
                     {([
                       [bi("접근 계약", "Access contract"), "text-fg", api.access],
                       [bi("권리 확인", "Rights gate"), "text-good", api.rightsGate],
@@ -525,17 +531,18 @@ export function EngineeringFieldNotesPage() {
                       <code key={item.path} className="eng-code block max-w-full break-all rounded-xl px-3 py-2 font-mono text-xs">{item.path}</code>
                     ))}
                   </div>
-                <a
-                  href={api.officialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-panel px-3 py-2 text-xs font-bold text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  {bi("공식 API 문서", "Official API documentation")}
-                  <ExternalLink size={13} aria-hidden="true" />
-                </a>
-              </EngineeringFold>
-            ))}
+                  <a
+                    href={api.officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-panel px-3 py-2 text-xs font-bold text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {bi("공식 API 문서", "Official API documentation")}
+                    <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                </article>
+              ))}
+            </div>
           </EngineeringFold>
 
           <EngineeringFold titleId="field-notes-review-title" title={bi("기준일과 이어 볼 자료", "Review date and next reading")} icon={ShieldCheck}>

@@ -38,12 +38,16 @@ const MAIN_LICENSE_IDS: ReadonlySet<string> = new Set(MAIN_LICENSES.map((item) =
 
 const RIGHTS_LAYERS: readonly {
   readonly title: LocalizedText;
-  readonly examples: readonly string[];
+  readonly examples: readonly LocalizedText[];
   readonly rule: LocalizedText;
 }[] = [
   {
     title: { ko: "실행 코드", en: "Runtime code" },
-    examples: ["npm packages", "WASM", "server libraries"],
+    examples: [
+      { ko: "npm 패키지", en: "npm packages" },
+      { ko: "웹어셈블리(WASM)", en: "WASM" },
+      { ko: "서버 라이브러리", en: "server libraries" },
+    ],
     rule: {
       ko: "설치된 버전의 실제 메타데이터와 배포 번들 포함 여부를 함께 확인합니다.",
       en: "Review the installed version's metadata together with whether it ships in the distribution bundle.",
@@ -51,7 +55,13 @@ const RIGHTS_LAYERS: readonly {
   },
   {
     title: { ko: "폰트와 시각 자산", en: "Fonts and visual assets" },
-    examples: ["fonts", "icons", "images", "brush presets", "3D models"],
+    examples: [
+      { ko: "폰트", en: "fonts" },
+      { ko: "아이콘", en: "icons" },
+      { ko: "이미지", en: "images" },
+      { ko: "브러시 프리셋", en: "brush presets" },
+      { ko: "3D 모델", en: "3D models" },
+    ],
     rule: {
       ko: "코드 라이선스와 따로, 출처와 저작자 표시, 변경과 재배포, 상업 이용 범위를 기록합니다.",
       en: "Track source, attribution, modification, redistribution and commercial-use scope separately from code licenses.",
@@ -59,7 +69,12 @@ const RIGHTS_LAYERS: readonly {
   },
   {
     title: { ko: "외부 서비스", en: "External services" },
-    examples: ["OAuth", "cloud storage", "AI APIs", "media providers"],
+    examples: [
+      { ko: "소셜 로그인(OAuth)", en: "OAuth" },
+      { ko: "클라우드 저장소", en: "cloud storage" },
+      { ko: "AI API", en: "AI APIs" },
+      { ko: "미디어 제공처", en: "media providers" },
+    ],
     rule: {
       ko: "SDK 라이선스뿐 아니라 API 약관, 사용자 데이터 전송, 브랜딩과 심사 조건을 검토합니다.",
       en: "Review API terms, user-data transfer, branding and approval conditions in addition to SDK licensing.",
@@ -67,7 +82,12 @@ const RIGHTS_LAYERS: readonly {
   },
   {
     title: { ko: "AI 모델과 생성 결과", en: "AI models and generated output" },
-    examples: ["model weights", "input references", "generated image", "generated sound"],
+    examples: [
+      { ko: "모델 가중치", en: "model weights" },
+      { ko: "참고 입력 자료", en: "input references" },
+      { ko: "생성 이미지", en: "generated image" },
+      { ko: "생성 사운드", en: "generated sound" },
+    ],
     rule: {
       ko: "모델 사용권, 입력 권리, 공급자 약관과 출력 사용 범위를 각각 보존합니다.",
       en: "Preserve model rights, input rights, provider terms and output usage scope as separate records.",
@@ -77,7 +97,7 @@ const RIGHTS_LAYERS: readonly {
 
 const REVIEW_PIPELINE: readonly LocalizedText[] = [
   {
-    ko: "lockfile과 실제 설치 메타데이터에서 의존성과 라이선스를 수집합니다.",
+    ko: "의존성 잠금 파일(lockfile)과 실제 설치 정보에서 라이브러리와 라이선스를 수집합니다.",
     en: "Collect dependencies and licenses from the lockfile and installed package metadata.",
   },
   {
@@ -115,7 +135,7 @@ const OPEN_SOURCE_ROLES: readonly {
     role: { ko: "2D·3D 제작", en: "2D and 3D creation" },
     examples: ["CanvasKit / Skia", "Three.js", "Babylon.js", "perfect-freehand", "Yjs"],
     boundary: {
-      ko: "각 엔진은 입력, 렌더링, 협업 등 맡은 역할만 소유하고 최종 문서 commit은 하나의 경로로 수렴합니다.",
+      ko: "각 엔진은 입력, 렌더링, 협업 등 맡은 역할만 소유하고 최종 문서 저장(commit)은 하나의 경로로 수렴합니다.",
       en: "Each engine owns only its input, rendering or collaboration role, while final document commit converges on one path.",
     },
   },
@@ -180,7 +200,7 @@ export function EngineeringLicensesPage() {
               <PackageCheck size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
               <div className="grid gap-1">
                 <strong className="text-xs font-bold text-fg">
-                  {bi("고지 생성과 라이선스 audit를 CI에 포함", "Notice generation and license audit run in CI")}
+                  {bi("고지 생성과 라이선스 자동 검사(audit)를 CI에 포함", "Notice generation and license audit run in CI")}
                 </strong>
                 <p className="m-0 text-xs leading-6 text-fg-3">
                   {bi("자동 수집 결과는 출발점이며, 자산과 외부 약관은 사람이 검토한 기록을 함께 유지합니다.", "Automated inventory is the starting point; human review records are retained for assets and external terms.")}
@@ -232,39 +252,43 @@ export function EngineeringLicensesPage() {
           <p className="mt-2 text-xs text-fg-3 tabular-nums" role="status">
             {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 종류", "{value0} of {value1} families")), { value0: visibleGroups.length, value1: licenseGroups.length })}
           </p>
-          {visibleGroups.map((group) => (
-            <EngineeringFold
-              key={group.id}
-              as="article"
-              nested
-              id={`license-${group.id}`}
-              titleId={`license-${group.id}-title`}
-              level={3}
-              title={bi(group.title.ko, group.title.en)}
-              badge={group.examples.length}
-              open={normalizedQuery !== "" && visibleGroups.length <= 3}
-              bodyClassName="grid gap-3"
-            >
-              <div>
-                <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("예시", "Examples")}</span>
-                <p className="mt-1 text-xs leading-6 text-fg-2">{group.examples.join(" · ")}</p>
-              </div>
-              <div>
-                <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("기본 의무", "Baseline obligation")}</span>
-                <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2">
-                  <CheckCircle2 size={14} className="mt-1 shrink-0 text-good" aria-hidden="true" />
-                  <span>{bi((group.obligation).ko, (group.obligation).en)}</span>
-                </p>
-              </div>
-              <div>
-                <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("주의", "Caution")}</span>
-                <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2">
-                  <AlertTriangle size={14} className="mt-1 shrink-0 text-accent" aria-hidden="true" />
-                  <span>{bi((group.caution).ko, (group.caution).en)}</span>
-                </p>
-              </div>
-            </EngineeringFold>
-          ))}
+          {visibleGroups.length > 0 ? (
+            <div className="mt-4 divide-y divide-line border-t border-line">
+              {visibleGroups.map((group) => (
+                <article
+                  key={group.id}
+                  id={`license-${group.id}`}
+                  aria-labelledby={`license-${group.id}-title`}
+                  className="grid scroll-mt-32 gap-3 py-4 first:pt-4 last:pb-0"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 id={`license-${group.id}-title`} className="m-0 text-base font-bold text-fg">
+                      {bi(group.title.ko, group.title.en)}
+                    </h3>
+                    <span className="shrink-0 text-xs font-bold tabular-nums text-fg-3">{group.examples.length}</span>
+                  </div>
+                  <div>
+                    <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("예시", "Examples")}</span>
+                    <p className="mt-1 text-xs leading-6 text-fg-2">{group.examples.join(" · ")}</p>
+                  </div>
+                  <div>
+                    <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("기본 의무", "Baseline obligation")}</span>
+                    <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2">
+                      <CheckCircle2 size={14} className="mt-1 shrink-0 text-good" aria-hidden="true" />
+                      <span>{bi((group.obligation).ko, (group.obligation).en)}</span>
+                    </p>
+                  </div>
+                  <div>
+                    <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("주의", "Caution")}</span>
+                    <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2">
+                      <AlertTriangle size={14} className="mt-1 shrink-0 text-accent" aria-hidden="true" />
+                      <span>{bi((group.caution).ko, (group.caution).en)}</span>
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : null}
           {visibleGroups.length === 0 ? (
             <div className="px-6 py-10 text-center">
               <p className="text-sm font-bold text-fg">{bi("검색과 일치하는 라이선스 종류가 없습니다.", "No license family matches the search.")}</p>
@@ -282,7 +306,7 @@ export function EngineeringLicensesPage() {
           ) : null}
         </EngineeringFold>
 
-        <EngineeringLicenseInventory />
+        <EngineeringLicenseInventory externalQuery={query} onClearExternalQuery={() => updateQuery("")} />
 
         <EngineeringFold id="license-roles" titleId="open-source-map-title" title={bi("역할 지도", "Role map")} badge={OPEN_SOURCE_ROLES.length} icon={Boxes} bodyClassName="grid gap-6 lg:grid-cols-3">
           {OPEN_SOURCE_ROLES.map((item) => (
@@ -317,8 +341,8 @@ export function EngineeringLicensesPage() {
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {layer.examples.map((example) => (
-                  <span key={example} className="rounded-lg bg-raised px-2.5 py-1.5 font-display text-xs font-semibold text-fg-3">
-                    {example}
+                  <span key={example.en} className="rounded-lg bg-raised px-2.5 py-1.5 font-display text-xs font-semibold text-fg-3">
+                    {bi(example.ko, example.en)}
                   </span>
                 ))}
               </div>
@@ -350,7 +374,7 @@ export function EngineeringLicensesPage() {
                 <FileText size={21} className="text-accent" aria-hidden="true" />
                 <h3 className="mt-2 text-base font-bold text-fg">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "THIRD_PARTY_NOTICES.generated.md")}</h3>
                 <p className="mt-3 text-sm leading-7 text-fg-2">
-                  {bi("빌드 후 배포물에 포함되는 제3자 코드 고지를 생성합니다. 생성 결과가 현재 의존성과 달라지면 audit가 실패해 고지 누락을 조기에 드러냅니다.", "The build generates third-party code notices for distribution. License audit exposes missing updates when the generated result diverges from current dependencies.")}
+                  {bi("빌드 후 배포물에 포함되는 제3자 코드 고지를 생성합니다. 생성 결과가 현재 의존성과 달라지면 자동 검사(audit)가 실패해 고지 누락을 조기에 드러냅니다.", "The build generates third-party code notices for distribution. License audit exposes missing updates when the generated result diverges from current dependencies.")}
                 </p>
                 <code className="mt-5 block overflow-x-auto rounded-2xl border border-line bg-panel p-4 font-mono text-xs leading-6 text-fg">
                   pnpm audit:licenses{"\n"}pnpm build
@@ -360,7 +384,7 @@ export function EngineeringLicensesPage() {
               <article>
                 <Scale size={21} className="text-accent" aria-hidden="true" />
                 <h3 className="mt-2 text-base font-bold text-fg">
-                  {bi("Remotion은 일반적인 permissive 패키지로 단정하지 않습니다.", "Remotion is not assumed to be an ordinary permissive package.")}
+                  {bi("Remotion은 일반적인 자유 이용 허용형(permissive) 패키지로 단정하지 않습니다.", "Remotion is not assumed to be an ordinary permissive package.")}
                 </h3>
                 <p className="mt-3 text-sm leading-7 text-fg-2">
                   {bi("조직 규모, 제작 방식과 자동 렌더 사용량에 따라 적용 조건이 달라질 수 있으므로 영상 제작 또는 렌더 인프라 변경 시 공식 라이선스 정책을 다시 확인합니다.", "Applicable terms can depend on organization size, production mode and automated rendering volume, so the official policy is rechecked when authoring or render infrastructure changes.")}
@@ -382,7 +406,7 @@ export function EngineeringLicensesPage() {
                 </h3>
                 <ul className="mt-4 space-y-2 text-sm leading-7 text-fg-2">
                   {[
-                    bi("WASM·정적 링크와 copyleft 결합 방식", "WASM, static linking and copyleft combination"),
+                    bi("WASM·정적 링크와 소스 공개 의무형(copyleft) 결합 방식", "WASM, static linking and copyleft combination"),
                     bi("상업용 폰트, 이미지, 브러시, 3D, 사운드의 프로젝트별 사용권", "Project-specific rights for commercial fonts, images, brushes, 3D and sound"),
                     bi("AI 모델·API 약관, 입력 권리와 생성 결과의 배포 범위", "AI model/API terms, input rights and generated-output distribution"),
                     bi("외부 서비스의 로고와 브랜딩, 심사, 데이터 보존 조건", "External-service logo, branding, review and data-retention conditions"),

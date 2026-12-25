@@ -48,6 +48,7 @@ import {
   normalizeCreatorSpecialtyId,
 } from "@/shared/lib/creator-role-contract";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 
 const PAGE_SIZE = 24;
@@ -233,13 +234,15 @@ function CreatorCard({ creator, locale }: { readonly creator: CreatorDirectoryEn
           })}
         </div>
       ) : null}
-      <Link
-        href={`/u/${encodeURIComponent(creator.id)}?tab=works`}
-        aria-label={`${creator.name} · ${t("프로필과 포트폴리오 보기", "View profile and portfolio")}`}
-        className={buttonClass({ variant: "quiet", size: "sm", className: "mt-auto min-h-11 w-full pt-4" })}
-      >
-        {t("프로필과 포트폴리오 보기", "View profile and portfolio")}
-      </Link>
+      <div className="mt-auto">
+        <Link
+          href={`/u/${encodeURIComponent(creator.id)}?tab=works`}
+          aria-label={`${creator.name} · ${t("프로필과 포트폴리오 보기", "View profile and portfolio")}`}
+          className={buttonClass({ variant: "quiet", size: "sm", className: "mt-4 pt-0 h-auto min-h-11 w-full" })}
+        >
+          {t("프로필과 포트폴리오 보기", "View profile and portfolio")}
+        </Link>
+      </div>
       </div>
     </article>
   );
@@ -428,10 +431,12 @@ export function CreatorDirectoryPage() {
             }}
           >
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
-            <label className="text-xs font-bold text-fg">
-              {t("이름·소개", "Name / bio")}
-              <span className="mt-1.5 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 focus-within:border-accent">
-                <Search size={14} className="text-fg-3" aria-hidden="true" />
+            <div className="min-w-0">
+              <label htmlFor="creator-search-input" className="block text-xs font-bold text-fg">
+                {t("이름·소개", "Name / bio")}
+              </label>
+              <div className="mt-1.5 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel pl-3 pr-1 focus-within:border-accent">
+                <Search size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
                 <input
                   id="creator-search-input"
                   value={draft.q ?? ""}
@@ -441,11 +446,21 @@ export function CreatorDirectoryPage() {
                   }}
                   maxLength={60}
                   placeholder={t("이름 또는 소개 검색", "Search names or bios")}
-                  className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none sm:text-sm"
                 />
-              </span>
-            </label>
-              <button type="submit" className={buttonClass({ className: "min-h-11 gap-2" })}>
+                {(draft.q ?? "").length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setDraft((current) => ({ ...current, q: "" }))}
+                    aria-label={t("검색어 지우기", "Clear search")}
+                    className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <X size={15} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+              <button type="submit" className={buttonClass({ className: "h-auto min-h-11 gap-2" })}>
                 <Search size={15} aria-hidden="true" />
                 {t("검색", "Search")}
               </button>
@@ -493,7 +508,7 @@ export function CreatorDirectoryPage() {
                   const value = event.currentTarget.value;
                   setDraft((current) => ({ ...current, specialty: normalizeCreatorSpecialtyId(value) ?? undefined }));
                 }}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none focus:border-accent"
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-base text-fg outline-none focus:border-accent sm:text-sm"
               >
                 <option value="">{t("전체 전문 분야", "All specialties")}</option>
                 {CREATOR_SPECIALTY_DEFINITIONS.map((entry) => (
@@ -511,7 +526,7 @@ export function CreatorDirectoryPage() {
                   const value = event.currentTarget.value;
                   setDraft((current) => ({ ...current, collaborationStatus: normalizeCreatorCollaborationStatus(value) ?? undefined }));
                 }}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none focus:border-accent"
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-base text-fg outline-none focus:border-accent sm:text-sm"
               >
                 <option value="">{t("전체 상태", "All statuses")}</option>
                 {Object.entries(CREATOR_COLLABORATION_LABELS).map(([id, label]) => (
@@ -547,6 +562,12 @@ export function CreatorDirectoryPage() {
               })}
             </div>
           </div>
+              <div className="mt-4 flex justify-end border-t border-line pt-3">
+                <button type="submit" className={buttonClass({ className: "h-auto min-h-11 gap-2" })}>
+                  <Search size={15} aria-hidden="true" />
+                  {t("조건 적용", "Apply filters")}
+                </button>
+              </div>
             </div>
             {hasPendingFilters ? (
               <p role="status" className="mt-3 border-t border-line pt-3 text-sm leading-6 text-fg-2">
@@ -573,21 +594,19 @@ export function CreatorDirectoryPage() {
           ) : null}
         </section>
 
-        <div className="mt-6">
-          <AtelierPageVisualHero
-            {...heroCopy}
-            disclosureCount={2}
-            testId="creator-directory-hero"
-          >
-            <p className="m-0 flex items-start gap-2 [word-break:keep-all]">
-              <Compass size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-              <span>{t("공개 동의한 정보만 검색 결과와 프로필에 표시돼요.", "Only information creators consented to make public is shown in results and profiles.")}</span>
-            </p>
-            <p className="m-0 [word-break:keep-all]">
-              {t("최신 가입 순 · 공개 프로필 기준", "Newest first · public profiles only")}
-            </p>
-          </AtelierPageVisualHero>
-        </div>
+        <AtelierPageVisualHero
+          {...heroCopy}
+          disclosureCount={2}
+          testId="creator-directory-hero"
+        >
+          <p className="m-0 flex items-start gap-2 [word-break:keep-all]">
+            <Compass size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+            <span>{t("공개 동의한 정보만 검색 결과와 프로필에 표시돼요.", "Only information creators consented to make public is shown in results and profiles.")}</span>
+          </p>
+          <p className="m-0 [word-break:keep-all]">
+            {t("최신 가입 순 · 공개 프로필 기준", "Newest first · public profiles only")}
+          </p>
+        </AtelierPageVisualHero>
 
         {result.status === "loading" ? (
           <LoadingState
@@ -622,35 +641,36 @@ export function CreatorDirectoryPage() {
           </ActionableEmptyState>
         ) : (
           <section aria-label={t("검색 결과", "Search results")}>
-            <SurfaceTelemetryAudioHud
-              className="mt-6"
-              testId="creator-directory-telemetry-hud"
-              audioButtonTestId="creator-directory-telemetry-audio-btn"
-              locale={lang.startsWith("ko") ? "ko" : "en"}
-              title={t("공개 창작자 협업 가능 분포", "Public creator availability mix")}
-              summaryBadge={t(`${appliedChips.length}개 조건`, `${appliedChips.length} filters`)}
-              segments={[
-                {
-                  id: "available",
-                  label: t("협업 제안 가능", "Available"),
-                  value: result.items.filter((c) => c.creatorRoleProfile?.collaborationStatus === "available").length,
-                  tone: "good",
-                },
-                {
-                  id: "limited",
-                  label: t("조건부 협업", "Limited"),
-                  value: result.items.filter((c) => c.creatorRoleProfile?.collaborationStatus === "limited").length,
-                  tone: "accent",
-                },
-                {
-                  id: "specialized",
-                  label: t("전문 분야 등록", "With specialties"),
-                  value: result.items.filter((c) => (c.creatorRoleProfile?.specialties?.length ?? 0) > 0).length,
-                  tone: "cool",
-                },
-              ]}
-            />
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <PageExtra>
+              <SurfaceTelemetryAudioHud
+                testId="creator-directory-telemetry-hud"
+                audioButtonTestId="creator-directory-telemetry-audio-btn"
+                locale={lang.startsWith("ko") ? "ko" : "en"}
+                title={t("공개 창작자 협업 가능 분포", "Public creator availability mix")}
+                summaryBadge={t(`${appliedChips.length}개 조건`, `${appliedChips.length} filters`)}
+                segments={[
+                  {
+                    id: "available",
+                    label: t("협업 제안 가능", "Available"),
+                    value: result.items.filter((c) => c.creatorRoleProfile?.collaborationStatus === "available").length,
+                    tone: "good",
+                  },
+                  {
+                    id: "limited",
+                    label: t("조건부 협업", "Limited"),
+                    value: result.items.filter((c) => c.creatorRoleProfile?.collaborationStatus === "limited").length,
+                    tone: "accent",
+                  },
+                  {
+                    id: "specialized",
+                    label: t("전문 분야 등록", "With specialties"),
+                    value: result.items.filter((c) => (c.creatorRoleProfile?.specialties?.length ?? 0) > 0).length,
+                    tone: "cool",
+                  },
+                ]}
+              />
+            </PageExtra>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-fg">{t(`공개 창작자 ${result.items.length}명${result.nextOffset !== null ? "+" : ""}`, `Public creators: ${result.items.length}${result.nextOffset !== null ? "+" : ""}`)}</h2>
             </div>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -661,7 +681,7 @@ export function CreatorDirectoryPage() {
             {moreError ? (
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-bad/30 bg-bad/10 px-4 py-3" role="alert">
                 <p className="text-sm font-semibold text-bad">{moreError}</p>
-                <button type="button" className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11" })} onClick={() => void loadMore()}>
+                <button type="button" className={buttonClass({ variant: "quiet", size: "sm", className: "h-auto min-h-11" })} onClick={() => void loadMore()}>
                   {t("다시 시도", "Try again")}
                 </button>
               </div>

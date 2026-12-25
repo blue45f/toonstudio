@@ -192,7 +192,7 @@ export function StudioBg3dSharedStagePanel({
       />
       <div
         className={cx(
-          "mb-4 rounded-xl border px-3 py-2.5 text-xs leading-relaxed",
+          "mb-4 rounded-xl border px-3 py-2.5 text-xs leading-relaxed [word-break:keep-all]",
           resolution.phase === "ready"
             ? "border-success/35 bg-success/10 text-success"
             : resolution.phase === "live-update"
@@ -215,129 +215,130 @@ export function StudioBg3dSharedStagePanel({
               {statusCopy.label}
             </span>
           </div>
-          <p className="mt-0.5 text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">{statusCopy.message}</p>
+          <p className="mt-0.5 tabular-nums text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">{statusCopy.message}</p>
         </div>
         <div
           role="group"
           aria-label="이 배경의 공유 3D 장면 적용 방식"
-          className="mt-2 grid grid-cols-1 gap-2 min-[390px]:grid-cols-2"
+          className="mt-2 space-y-2"
         >
+          <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2">
+            {targetHasSavedSharedScene ? (
+              <button
+                type="button"
+                aria-pressed={mutationKind === "refresh"}
+                disabled={captureDisabled}
+                className={cx(
+                  "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                  mutationKind === "refresh"
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-raised",
+                )}
+                onClick={() => onSelectMutation("refresh")}
+              >
+                {targetHasLinkedCharacters ? "현재 연결 유지" : "배경 연결 유지"}
+              </button>
+            ) : null}
+            {!targetHasSavedSharedScene || !targetHasLinkedCharacters ? (
+              <button
+                type="button"
+                aria-pressed={mutationKind === "connect"}
+                disabled={characters.length === 0 || captureDisabled}
+                className={cx(
+                  "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                  mutationKind === "connect"
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-raised",
+                )}
+                onClick={() => onSelectMutation("connect")}
+              >
+                이 배경에 캐릭터 연결
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-pressed={mutationKind === "relink"}
+                disabled={(
+                  characters.length === 0
+                  && resolution.missingCharacterElementIds.length === 0
+                ) || captureDisabled}
+                className={cx(
+                  "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                  mutationKind === "relink"
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-raised",
+                )}
+                onClick={() => onSelectMutation("relink")}
+              >
+                현재 원본으로 다시 연결
+              </button>
+            )}
+            {!targetHasSavedSharedScene ? (
+              <button
+                type="button"
+                aria-pressed={mutationKind === "background-only"}
+                disabled={captureDisabled}
+                className={cx(
+                  "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                  mutationKind === "background-only"
+                    ? "border-accent bg-accent-soft text-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-raised",
+                )}
+                onClick={() => onSelectMutation("background-only")}
+              >
+                배경만 추가
+              </button>
+            ) : null}
+          </div>
           {targetHasSavedSharedScene ? (
-            <button
-              type="button"
-              aria-pressed={mutationKind === "refresh"}
-              disabled={captureDisabled}
-              className={cx(
-                "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9",
-                mutationKind === "refresh"
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-raised",
-              )}
-              onClick={() => onSelectMutation("refresh")}
-            >
-              {targetHasLinkedCharacters ? "현재 연결 유지" : "배경 연결 유지"}
-            </button>
-          ) : null}
-          {!targetHasSavedSharedScene || !targetHasLinkedCharacters ? (
-            <button
-              type="button"
-              aria-pressed={mutationKind === "connect"}
-              disabled={characters.length === 0 || captureDisabled}
-              className={cx(
-                "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9",
-                mutationKind === "connect"
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-raised",
-              )}
-              onClick={() => onSelectMutation("connect")}
-            >
-              이 배경에 캐릭터 연결
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-pressed={mutationKind === "relink"}
-              disabled={(
-                characters.length === 0
-                && resolution.missingCharacterElementIds.length === 0
-              ) || captureDisabled}
-              className={cx(
-                "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9",
-                mutationKind === "relink"
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-raised",
-              )}
-              onClick={() => onSelectMutation("relink")}
-            >
-              현재 원본으로 다시 연결
-            </button>
-          )}
-          {targetHasSavedSharedScene ? (
-            <button
-              type="button"
-              aria-pressed={mutationKind === "unlink"
-                && materializationKind === "editable-lt-bundle"}
-              disabled={captureDisabled}
-              className={cx(
-                "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9",
-                "min-[390px]:col-span-2",
-                mutationKind === "unlink" && materializationKind === "editable-lt-bundle"
-                  ? "border-warning bg-warning/15 text-warning"
-                  : "border-line bg-card text-fg-2 hover:bg-raised",
-              )}
-              onClick={() => onSelectMutation("unlink")}
-            >
-              {targetHasLinkedCharacters ? "캐릭터 연결 해제" : "배경 연결 해제"}
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-pressed={mutationKind === "background-only"}
-              disabled={captureDisabled}
-              className={cx(
-                "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9",
-                mutationKind === "background-only"
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-raised",
-              )}
-              onClick={() => onSelectMutation("background-only")}
-            >
-              배경만 추가
-            </button>
-          )}
-          {targetHasSavedSharedScene ? (
-            <button
-              type="button"
-              aria-pressed={mutationKind === "unlink"
-                && materializationKind === "detached-editable-composite"}
-              disabled={captureDisabled}
-              className={cx(
-                "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9",
-                "min-[390px]:col-span-2",
-                materializationKind === "detached-editable-composite"
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-raised",
-              )}
-              onClick={() => {
-                onSetMutation("unlink");
-                onSetMaterialization("detached-editable-composite");
-              }}
-            >
-              3D 원본 유지 · 한 장으로 정리
-            </button>
+            <div className="grid grid-cols-1 gap-2 border-t border-line/70 pt-2">
+              <button
+                type="button"
+                aria-pressed={mutationKind === "unlink"
+                  && materializationKind === "editable-lt-bundle"}
+                disabled={captureDisabled}
+                className={cx(
+                  "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                  mutationKind === "unlink" && materializationKind === "editable-lt-bundle"
+                    ? "border-warning bg-warning/15 text-warning"
+                    : "border-line bg-card text-fg-2 hover:bg-raised",
+                )}
+                onClick={() => onSelectMutation("unlink")}
+              >
+                {targetHasLinkedCharacters ? "캐릭터 연결 해제" : "배경 연결 해제"}
+              </button>
+              <button
+                type="button"
+                aria-pressed={mutationKind === "unlink"
+                  && materializationKind === "detached-editable-composite"}
+                disabled={captureDisabled}
+                className={cx(
+                  "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                  materializationKind === "detached-editable-composite"
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-raised",
+                )}
+                onClick={() => {
+                  onSetMutation("unlink");
+                  onSetMaterialization("detached-editable-composite");
+                }}
+              >
+                3D 원본 유지 · 한 장으로 정리
+              </button>
+            </div>
           ) : null}
         </div>
         {charactersLinkedToOtherBackgroundCount > 0 ? (
-          <p className="mt-2 font-semibold text-accent">
+          <p className="mt-2 font-semibold tabular-nums text-accent [word-break:keep-all]">
             다른 배경에서도 쓰는 캐릭터 {charactersLinkedToOtherBackgroundCount}명을 이 배경에 그대로 재사용할 수 있어요. 여기서 바꾼 위치와 방향은 이 배경에만 저장돼요.
           </p>
         ) : null}
-        <p className="mt-2 text-xs text-fg-3">
+        <p className="mt-2 text-xs tabular-nums text-fg-3 [word-break:keep-all]">
           {mutationKind === "unlink"
             ? materializationKind === "detached-editable-composite"
               ? "컬러, 톤, 선을 한 이미지로 합치고 공유 연결만 끊어요. 캐릭터 원본은 정확히 복원되고, 배경 3D 원본은 남아 나중에 다시 편집할 수 있어요. 한 번의 실행 취소로 되돌릴 수 있어요."
               : targetHasLinkedCharacters
-                ? "적용하면 배경은 3D 편집 상태로 남고, Studio가 이 연결에서 숨긴 원본 레이어만 다시 보여줘요. 직접 숨겼거나 다른 모델로 바뀐 레이어는 그대로예요. 한 번의 실행 취소로 되돌릴 수 있어요."
+                ? "적용하면 배경은 3D 편집 상태로 남고, 이 연결에서 자동으로 숨긴 원본 레이어만 다시 보여줘요. 직접 숨겼거나 다른 모델로 바뀐 레이어는 그대로예요. 한 번의 실행 취소로 되돌릴 수 있어요."
                 : "적용하면 이 배경의 공유 연결만 끊고 3D 편집 원본은 그대로 남겨요. 한 번의 실행 취소로 되돌릴 수 있어요."
             : mutationKind === "relink"
               ? (
