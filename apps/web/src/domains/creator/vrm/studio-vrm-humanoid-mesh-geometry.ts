@@ -8,6 +8,8 @@
  * 여기 있는 것은 전부 결정론적이다(난수·시간·전역 상태 없음). 같은 파라미터면 같은 정점이 나온다.
  */
 
+import { tryWasmVrmWeldedSmoothNormals } from "../wasm64/scene3d-accelerator/scene3d-wasm64-vrm-body-shape-ops";
+
 export type MeshVec3 = readonly [number, number, number];
 export type MeshVec2 = readonly [number, number];
 
@@ -157,6 +159,8 @@ export function computeWeldedSmoothNormals(
   positions: readonly number[],
   indices: readonly number[],
 ): number[] {
+  const accelerated = tryWasmVrmWeldedSmoothNormals(positions, indices);
+  if (accelerated) return accelerated;
   const vertexCount = positions.length / 3;
   const weldOf = new Int32Array(vertexCount);
   const weldNormals: number[] = [];

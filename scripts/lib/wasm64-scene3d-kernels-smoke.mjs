@@ -283,6 +283,9 @@ export function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
 
   // 13. VRM 스킨 가중치 전이(#55) · 텍스처 페인트 배치(#56) · 벡터 선화 HLR(#57) 스모크
   verifyVrmPaintAndHlrSmoke(exportsObj, h);
+
+  // 14. VRM 살갗 바닥 투영(#58) · 체형 12키 모프(#59) · 용접 스무스 법선(#60) 스모크
+  verifyVrmBodyShapeAndNormalsSmoke(exportsObj, h);
 }
 
 function verifyXpbdClothSmoke(exportsObj, h) {
@@ -507,5 +510,94 @@ function verifyVrmPaintAndHlrSmoke(exportsObj, h) {
     h.free(tvPtr, 2 * 9 * 8, 16); h.free(taPtr, 2 * 4 * 8, 16); h.free(toPtr, 16, 16);
     h.free(edPtr, 6 * 8, 16); h.free(eoOffPtr, 16, 16); h.free(camPtr, 46 * 8, 16);
     h.free(osegPtr, 4 * 12 * 8, 16); h.free(oidxPtr, 16, 16); h.free(ostatPtr, 16, 16);
+  }
+}
+
+function verifyVrmBodyShapeAndNormalsSmoke(exportsObj, h) {
+  // #58: VRM 살갗 바닥 투영 (적정 결손 투영 + 안쪽/반경밖 0 + 별칭/예산/NaN 거부)
+  const bpPtr = h.alloc(9 * 8, 16), bnPtr = h.alloc(9 * 8, 16), bdPtr = h.alloc(9 * 8, 16);
+  const biPtr = h.alloc(16, 16), qpPtr = h.alloc(6 * 8, 16), qmPtr = h.alloc(6 * 8, 16), qePtr = h.alloc(6 * 8, 16);
+  try {
+    new Float64Array(exportsObj.memory.buffer, h.off(bpPtr), 9).set([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    new Float64Array(exportsObj.memory.buffer, h.off(bnPtr), 9).set([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+    new Float64Array(exportsObj.memory.buffer, h.off(bdPtr), 9).set([0, 0, 0.04, 0, 0, 0.04, 0, 0, 0.04]);
+    new Uint32Array(exportsObj.memory.buffer, h.off(biPtr), 3).set([0, 1, 2]);
+    new Float64Array(exportsObj.memory.buffer, h.off(qpPtr), 6).set([0.25, 0.25, 0.01, 0.25, 0.25, -0.01]);
+    new Float64Array(exportsObj.memory.buffer, h.off(qmPtr), 6).set([0, 0, 0.01, 0, 0, 0]);
+    assert.equal(Number(exportsObj.wasm_scene3d_vrm_skin_floor_project_f64(
+      bpPtr, bnPtr, bdPtr, 3, biPtr, 1, qpPtr, qmPtr, 2, 0.05, qePtr,
+    )), 2);
+    const ex = new Float64Array(exportsObj.memory.buffer, h.off(qePtr), 6);
+    assert.ok(Math.abs(ex[2] - 0.03) < 1e-12 && ex[5] === 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_skin_floor_project_f64(
+      bpPtr, bnPtr, bdPtr, 3, biPtr, 1, qpPtr, qmPtr, 2, 0.05, qmPtr,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_skin_floor_project_f64(
+      bpPtr, bnPtr, bdPtr, 3, biPtr, 1, qpPtr, qmPtr, 2, 1e-6, qePtr,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_skin_floor_project_f64(
+      bpPtr, bnPtr, bdPtr, 3, biPtr, 1, qpPtr, qmPtr, 2, Number.NaN, qePtr,
+    )) < 0);
+  } finally {
+    h.free(bpPtr, 9 * 8, 16); h.free(bnPtr, 9 * 8, 16); h.free(bdPtr, 9 * 8, 16);
+    h.free(biPtr, 16, 16); h.free(qpPtr, 6 * 8, 16); h.free(qmPtr, 6 * 8, 16); h.free(qePtr, 6 * 8, 16);
+  }
+
+  // #59: VRM 체형 둘레 12키 모프 (waistWidth + 법선 + null 불일치/잘못된 메타 거부)
+  const mpPtr = h.alloc(3 * 8, 16), mnPtr = h.alloc(3 * 8, 16), siPtr = h.alloc(16, 16), swPtr = h.alloc(16, 16);
+  const jrPtr = h.alloc(16, 16), lfPtr = h.alloc(144 * 8, 16), lmPtr = h.alloc(48, 16), wkPtr = h.alloc(16, 16);
+  const opPtr = h.alloc(16, 16), onPtr = h.alloc(16, 16), otPtr = h.alloc(16, 16);
+  try {
+    new Float64Array(exportsObj.memory.buffer, h.off(mpPtr), 3).set([0.1, 0, 0]);
+    new Float64Array(exportsObj.memory.buffer, h.off(mnPtr), 3).set([1, 0, 0]);
+    new Uint32Array(exportsObj.memory.buffer, h.off(siPtr), 1).set([0]);
+    new Float64Array(exportsObj.memory.buffer, h.off(swPtr), 1).set([1]);
+    new Uint8Array(exportsObj.memory.buffer, h.off(jrPtr), 1).set([1]);
+    const lf = new Float64Array(exportsObj.memory.buffer, h.off(lfPtr), 144);
+    lf.fill(0);
+    lf[3] = 1; lf[7] = 1; lf[11] = 1; lf[12] = 0.4; lf[13] = 0.05; lf[14] = 0.1; lf[15] = 0.2;
+    const lm = new Uint8Array(exportsObj.memory.buffer, h.off(lmPtr), 34);
+    lm.fill(0);
+    lm[1] = 0x1f;
+    new Uint8Array(exportsObj.memory.buffer, h.off(wkPtr), 1).set([4]);
+    assert.equal(Number(exportsObj.wasm_scene3d_vrm_body_shape_morphs_f64(
+      mpPtr, mnPtr, 1, siPtr, swPtr, 1, jrPtr, 1, lfPtr, lmPtr, wkPtr, 1, opPtr, onPtr, otPtr,
+    )), 1);
+    assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(opPtr), 3)[0] - 0.1) < 1e-6);
+    assert.equal(new Uint8Array(exportsObj.memory.buffer, h.off(otPtr), 1)[0], 1);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_body_shape_morphs_f64(
+      mpPtr, mnPtr, 1, siPtr, swPtr, 1, jrPtr, 1, lfPtr, lmPtr, wkPtr, 1, opPtr, h.nullPtr, otPtr,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_body_shape_morphs_f64(
+      mpPtr, mnPtr, 1, siPtr, swPtr, 0, jrPtr, 1, lfPtr, lmPtr, wkPtr, 1, opPtr, onPtr, otPtr,
+    )) < 0);
+  } finally {
+    h.free(mpPtr, 3 * 8, 16); h.free(mnPtr, 3 * 8, 16); h.free(siPtr, 16, 16); h.free(swPtr, 16, 16);
+    h.free(jrPtr, 16, 16); h.free(lfPtr, 144 * 8, 16); h.free(lmPtr, 48, 16); h.free(wkPtr, 16, 16);
+    h.free(opPtr, 16, 16); h.free(onPtr, 16, 16); h.free(otPtr, 16, 16);
+  }
+
+  // #60: VRM 휴머노이드 용접 스무스 법선 (UV 이음매 용접 + 고립 [0,1,0] + OOB/2^52 거부)
+  const wpPtr = h.alloc(12 * 8, 16), wiPtr = h.alloc(16, 16), woPtr = h.alloc(12 * 8, 16);
+  try {
+    new Float64Array(exportsObj.memory.buffer, h.off(wpPtr), 12).set([
+      0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 5, 5,
+    ]);
+    new Uint32Array(exportsObj.memory.buffer, h.off(wiPtr), 3).set([0, 1, 2]);
+    assert.equal(Number(exportsObj.wasm_scene3d_vrm_welded_smooth_normals_f64(
+      wpPtr, 4, wiPtr, 3, 100_000, 1e-12, woPtr,
+    )), 4);
+    const wn = Array.from(new Float64Array(exportsObj.memory.buffer, h.off(woPtr), 12));
+    assert.deepEqual(wn.slice(0, 3), [0, 0, 1]);
+    assert.deepEqual(wn.slice(9, 12), [0, 1, 0]);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_welded_smooth_normals_f64(
+      wpPtr, 4, wiPtr, 3, 1e16, 1e-12, woPtr,
+    )) < 0);
+    new Uint32Array(exportsObj.memory.buffer, h.off(wiPtr), 3).set([0, 1, 9]);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_welded_smooth_normals_f64(
+      wpPtr, 4, wiPtr, 3, 100_000, 1e-12, woPtr,
+    )) < 0);
+  } finally {
+    h.free(wpPtr, 12 * 8, 16); h.free(wiPtr, 16, 16); h.free(woPtr, 12 * 8, 16);
   }
 }

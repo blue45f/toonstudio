@@ -616,7 +616,7 @@ fn quantize_coord(v: f32, inv_eps: f64) -> i64 {
 }
 
 #[inline]
-fn hash_cell(qx: i64, qy: i64, qz: i64) -> usize {
+pub(crate) fn hash_cell(qx: i64, qy: i64, qz: i64) -> usize {
     let mut h = (qx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     h ^= (qy as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     h ^= (qz as u64).wrapping_mul(0x94D0_49BB_1331_11EB);
