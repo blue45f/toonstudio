@@ -25,6 +25,7 @@ describe("space-hud & lobby responsive layout contracts", () => {
     expect(hudCss).toContain(".space-chat__quick-tools {");
     expect(hudCss).toMatch(/\.space-chat__send,\s*\.space-chat__close \{[\s\S]*?width:\s*44px;\s*height:\s*44px;/u);
     expect(hudCss).toContain('.space-hud[data-control-mode="tap"] .space-hud__prompts');
+    expect(hudCss).toContain(".space-hud:has(.space-joystick) .space-hud__prompts");
     expect(hudCss).toContain(".space-hud:has(.space-joystick) .space-chat--open");
     expect(hudCss).toContain(".space-popover--consent:not(.space-sheet),");
     expect(hudCss).toContain(".space-popover--cowork:not(.space-sheet)");

@@ -104,6 +104,81 @@ describe("2D 오피스의 기존 아바타 꾸미기 연결", () => {
     }
   });
 
+  it("액세서리가 none이어도 nameplateKey 강조색이 라이브와 새로고침 후에도 2D 이름표에 반영된다", () => {
+    localStorage.clear();
+    const source = createOffice2dAvatarProfileSource();
+    try {
+      expect(source.get()).toBeNull();
+      writeStudioVirtualCharacterCustomization({
+        accessoryKey: "none",
+        auraKey: "none",
+        trailKey: "none",
+        nameplateKey: "emerald",
+      });
+      expect(source.get()).toMatchObject({ accessory: "none", accent: "#10b981" });
+
+      // 새로고침(preferCustomization = false)에도 커스텀 nameplateKey 강조색이 유지된다.
+      const reloaded = createOffice2dAvatarProfileSource();
+      try {
+        expect(reloaded.get()).toMatchObject({ accessory: "none", accent: "#10b981" });
+      } finally {
+        reloaded.dispose();
+      }
+
+      // 2D 렌더러 이름표 테두리가 라이브 nameplateKey 변경을 즉시 반영한다.
+      const scene: Office2dScene = { kind: "generic", width: 512, height: 512, backgroundUrl: null,
+        floors: [], walls: [], objects: [], seats: [], lights: [], rooms: [], physicsProps: [], staticColliders: [], portals: [] };
+      const self = createOffice2dActor({ id: "self", kind: "self", character: "artist", accent: "#ab8dce", name: "작가", x: 120, y: 200, now: 0 });
+      const camera = new Office2dCamera(512, 512, self);
+      camera.setViewport({ width: 800, height: 600 });
+      const renderer = new Office2dRenderer(scene, { createSurface: () => null, image: () => null, selfAvatarProfile: source.get });
+
+      const renderStrokeColors = () => {
+        const strokes: string[] = [];
+        const record = recordingContext();
+        let currentStroke: string | CanvasGradient | CanvasPattern = "#000";
+        Object.defineProperty(record.ctx, "strokeStyle", {
+          get: () => currentStroke,
+          set: (val: string | CanvasGradient | CanvasPattern) => { currentStroke = val; },
+        });
+        vi.mocked(record.ctx.stroke).mockImplementation(() => {
+          if (typeof currentStroke === "string") strokes.push(currentStroke);
+        });
+        renderer.render(record.ctx, { camera, pixelRatio: 1, time: 1, now: 1000, actors: [self], selfId: self.id,
+          props: [], nearbyInteractionId: null, destination: null, locateTarget: null, daylight: 1,
+          reducedMotion: true, language: "ko", particles: new Office2dParticles(), ghost: false });
+        return strokes;
+      };
+
+      expect(renderStrokeColors()).toContain("#10b981");
+
+      writeStudioVirtualCharacterCustomization({
+        accessoryKey: "none",
+        auraKey: "none",
+        trailKey: "none",
+        nameplateKey: "rose",
+      });
+      expect(source.get()).toMatchObject({ accessory: "none", accent: "#f43f5e" });
+      expect(renderStrokeColors()).toContain("#f43f5e");
+
+      // 기본값("violet")으로 되돌리면 라이브와 새로고침 모두 동일한 기본 외형으로 일치한다.
+      writeStudioVirtualCharacterCustomization({
+        accessoryKey: "none",
+        auraKey: "none",
+        trailKey: "none",
+        nameplateKey: "violet",
+      });
+      const reloadedDefault = createOffice2dAvatarProfileSource();
+      try {
+        expect(source.get()).toEqual(reloadedDefault.get());
+      } finally {
+        reloadedDefault.dispose();
+      }
+    } finally {
+      source.dispose();
+    }
+  });
+
   it("기존 16종 선택을 모두 처리하고 없음은 아무 장식도 그리지 않는다", () => {
     expect(STUDIO_AVATAR_ACCESSORY_OPTIONS).toHaveLength(16);
     for (const option of STUDIO_AVATAR_ACCESSORY_OPTIONS) {

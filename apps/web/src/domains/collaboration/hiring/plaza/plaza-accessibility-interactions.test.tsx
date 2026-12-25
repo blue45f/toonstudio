@@ -229,8 +229,8 @@ describe("광장 비모달 카드 조작", () => {
     }
   });
 
-  it("확인 중 Escape는 확인만 취소하고 확인을 닫으면 자리에 넣기 단추로 초점을 돌린다", () => {
-    const props = personCardProps();
+  it.each(["float", "band"] as const)("%s 사람 카드에서 확인 중 Escape는 확인만 취소하고 확인을 닫으면 자리에 넣기 단추로 초점을 돌린다", (variant) => {
+    const props = { ...personCardProps(), variant };
     const { rerender } = render(<PlazaPersonCard {...props} confirmOpen />);
     const cancel = screen.getByRole("button", { name: "취소" });
     expect(document.activeElement).toBe(cancel);
@@ -248,9 +248,9 @@ describe("광장 비모달 카드 조작", () => {
     expect(props.onAssignIntent).toHaveBeenCalledOnce();
   });
 
-  it("서버가 준 오류 사유를 보이고 다시 시도 단추로 같은 확인 동작을 재실행한다", async () => {
+  it.each(["float", "band"] as const)("%s 사람 카드에서 서버가 준 오류 사유를 보이고 다시 시도 단추로 같은 확인 동작을 재실행한다", async (variant) => {
     const onConfirm = vi.fn().mockRejectedValueOnce({ code: "offline" }).mockResolvedValueOnce(undefined);
-    render(<PlazaPersonCard {...personCardProps()} confirmOpen onConfirm={onConfirm} />);
+    render(<PlazaPersonCard {...personCardProps()} variant={variant} confirmOpen onConfirm={onConfirm} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "넣기" }));
     });

@@ -81,6 +81,7 @@ import { StudioCrewWalkPicker } from "../StudioCrewWalkPicker";
 import type { VirtualSpacePermissions } from "../state/use-virtual-space-permissions";
 import type { useVirtualSpaceSocialAndMedia } from "../state/use-virtual-space-social-and-media";
 import type { StudioEntryCodeRecord } from "../studio-virtual-space-entry-code";
+import type { StudioVirtualInviteIssuanceStatus } from "../use-studio-virtual-space-invite-code";
 import type { useStudioSpaceLighting } from "../use-studio-space-lighting";
 import type { useStudioVirtualSpaceOperations } from "../use-studio-virtual-space-operations";
 import type { useSpacePreferences } from "./use-space-preferences";
@@ -172,12 +173,15 @@ export interface VirtualSpaceSidePanelContentProps {
   readonly handleBoothProjectAsset: Parameters<typeof StudioVirtualSpaceRecordingBoothPanel>[0]["onProjectAsset"];
   readonly inviteRecord: StudioEntryCodeRecord;
   readonly inviteLink: string;
+  readonly inviteStatus?: StudioVirtualInviteIssuanceStatus;
+  readonly inviteHostedEligible?: boolean;
   readonly spaceUrlBase: string;
   readonly initialSessionId: string | null;
   readonly setPanel: (panel: StudioVirtualWorkspacePanel | null) => void;
   readonly setHelpOpen: (open: boolean) => void;
   readonly openWorldEditor: () => void;
   readonly closeWorldEditor: () => void;
+  readonly onOpenChat?: (() => void) | undefined;
   readonly onBroadcastChat?: ((message: string) => void) | undefined;
   readonly onTriggerEmote?: ((id: StudioSpaceEmoteId) => void) | undefined;
   readonly notify: (msg: string, tone?: "info" | "success" | "warn" | "error") => void;
@@ -206,8 +210,8 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
     activateAction, requestInteraction, guideTour, guideTourRequested, startGuideTour,
     cancelGuideTour, replayMiniTour, boothSpaces, boothConfig, boothBookings, setBoothBookings,
     boothWaitlist, setBoothWaitlist, galleryFrames, galleryStats, setGalleryStats,
-    requestSaveLogin, handleBoothProjectAsset, inviteRecord, inviteLink, spaceUrlBase,
-    initialSessionId, setPanel, setHelpOpen, openWorldEditor, closeWorldEditor, onBroadcastChat, onTriggerEmote, notify, onOpenSoloBoard,
+    requestSaveLogin, handleBoothProjectAsset, inviteRecord, inviteLink, inviteStatus, inviteHostedEligible, spaceUrlBase,
+    initialSessionId, setPanel, setHelpOpen, openWorldEditor, closeWorldEditor, onOpenChat, onBroadcastChat, onTriggerEmote, notify, onOpenSoloBoard,
   } = props;
 
   const conversationMemberIds = socialAndMedia.activeConversation?.memberIds ?? socialAndMedia.pairConversation?.memberIds ?? [];
@@ -313,7 +317,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
                 </section>
               ) : null}
               <StudioVirtualSpacePanelGate active>
-                <StudioVirtualSpaceInviteSheet inviteLink={inviteLink} codeRecord={inviteRecord} spaceUrlBase={spaceUrlBase} />
+                <StudioVirtualSpaceInviteSheet inviteLink={inviteLink} codeRecord={inviteRecord} spaceUrlBase={spaceUrlBase} personal={personal} inviteStatus={inviteStatus} hostedEligible={inviteHostedEligible} />
               </StudioVirtualSpacePanelGate>
               <button type="button" className="space-link-row" onClick={() => setPanel("team")}>
                 <UserPlus size={17} aria-hidden />
@@ -334,6 +338,12 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
         <div className="space-empty">
           <MessageCircle size={22} aria-hidden />
           <p>{bt("대화와 통화는 팀 프로젝트 공간에서 쓸 수 있어요.", "Chat and calls are available in team project spaces.")}</p>
+          {onOpenChat ? (
+            <button type="button" className="space-pill-button min-h-11" onClick={onOpenChat}>
+              <MessageCircle size={15} aria-hidden />
+              {bt("말풍선 채팅 열기", "Open bubble chat")}
+            </button>
+          ) : null}
           {onOpenSoloBoard ? (
             <button type="button" className="space-pill-button" onClick={() => onOpenSoloBoard("annotation")}>
               <Presentation size={15} aria-hidden />
@@ -465,9 +475,11 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
           ) : null}
           <StudioVirtualSpaceRoomCatalog
             projectAvailable={!personal}
+            canCreateTemplates={!personal && permissions.canEditSpace}
             onPanel={setPanel}
             onZone={moveToRoomOrPlace}
             onTemplate={(template) => {
+              if (personal || !permissions.canEditSpace) return;
               try { setAuthoringDraft((current) => createStudioWorldStarterTemplate(template, current)); } catch { /* handled by panel */ }
               openWorldEditor();
             }}
@@ -660,7 +672,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
     case "team":
       return (
         <StudioVirtualSpacePanelGate active>
-          <StudioVirtualSpaceInviteSheet inviteLink={inviteLink} codeRecord={inviteRecord} spaceUrlBase={spaceUrlBase} />
+          <StudioVirtualSpaceInviteSheet inviteLink={inviteLink} codeRecord={inviteRecord} spaceUrlBase={spaceUrlBase} personal={personal} inviteStatus={inviteStatus} hostedEligible={inviteHostedEligible} />
           <StudioVirtualSpaceTeamHub productionProjectId={productionProjectId} workId={projectId} />
         </StudioVirtualSpacePanelGate>
       );

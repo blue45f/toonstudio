@@ -104,13 +104,26 @@ function resolveOffice2dAvatarProfile(preferCustomization = false): StudioVirtua
   const base = readStudioVirtualAvatarProfile();
   const customization = readStudioVirtualCharacterCustomization();
   const mapped = mapOffice2dCustomizationAccessory(customization.accessoryKey);
-  if (!preferCustomization && base && (base.accessory !== "none" || Boolean(base.spriteSheet))) return base;
-  if (mapped === "none") return base;
+  const hasCustomNameplate = customization.nameplateKey !== "violet";
+  const nameplateAccent = hasCustomNameplate
+    ? NAMEPLATE_ACCENT_COLORS[customization.nameplateKey]
+    : undefined;
+
+  if (!preferCustomization && base && (base.accessory !== "none" || Boolean(base.spriteSheet))) {
+    return nameplateAccent ? { ...base, accent: nameplateAccent } : base;
+  }
+  if (mapped === "none" && !hasCustomNameplate) {
+    return base;
+  }
   const fallback = base ?? studioVirtualAvatarProfile("local");
+  const accessory: StudioVirtualAvatarAccessory =
+    mapped !== "none"
+      ? (mapped as StudioVirtualAvatarAccessory)
+      : (base?.accessory ?? "none");
   return {
     ...fallback,
-    accent: preferCustomization ? (NAMEPLATE_ACCENT_COLORS[customization.nameplateKey] ?? fallback.accent) : fallback.accent,
-    accessory: mapped as StudioVirtualAvatarAccessory,
+    accent: nameplateAccent ?? fallback.accent,
+    accessory,
     ...(base?.spriteSheet ? { spriteSheet: base.spriteSheet } : {}),
   };
 }

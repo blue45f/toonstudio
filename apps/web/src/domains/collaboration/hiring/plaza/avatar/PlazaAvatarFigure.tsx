@@ -25,8 +25,6 @@ export interface PlazaAvatarFigureProps {
   readonly moving?: boolean;
   readonly pose?: "idle" | "work";
   readonly emoteId?: PlazaEmoteId | null;
-  /** 받기만 한다. 예전 분수대 꾸밈 효과는 없앴다(셸이 아직 넘기는 값). */
-  readonly auraActive?: boolean;
   readonly kind?: "person" | "example" | "me";
   readonly size?: number;
 }
@@ -138,7 +136,6 @@ function HairSilhouette({
 
 /** 바닥 고리 둘레(타원 rx19·ry5.5)의 300°를 그리고 60°를 비운다(10–30분 전 소식). */
 const RECENT_RING_DASH = "69 14";
-const WALK_UP_SPRITE_URL = "/assets/virtual-studio/studio-art-v14/walk/creator-walk-up.webp";
 
 export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   archetypeId,
@@ -166,12 +163,15 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   const ringStroke = isMe ? "var(--color-accent)" : isExample ? "var(--color-fg-3)" : "var(--color-line-strong)";
   const ringDash = isExample ? "3 2.5" : recent ? RECENT_RING_DASH : undefined;
   const figureState = isMe ? "me" : (availability ?? "unknown");
-  const spriteUrl = walkingNorth
-    ? WALK_UP_SPRITE_URL
-    : pose === "work"
-      ? PLAZA_CAST_WORK_URL[archetypeId]
-      : PLAZA_CAST_IDLE_URL[archetypeId];
-  const spriteTransform = [flipX < 0 ? "scaleX(-1)" : "", moving ? "translateY(-2px)" : ""].filter(Boolean).join(" ") || undefined;
+  const spriteUrl = pose === "work" ? PLAZA_CAST_WORK_URL[archetypeId] : PLAZA_CAST_IDLE_URL[archetypeId];
+  const spriteTransform =
+    [flipX < 0 ? "scaleX(-1)" : "", walkingNorth ? "scale(0.95) translateY(-3px)" : moving ? "translateY(-2px)" : ""]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const baseShadowFilter = isMe
+    ? "drop-shadow(0 2px 3px color-mix(in oklch, var(--color-fg) 30%, transparent))"
+    : "drop-shadow(0 1px 2px color-mix(in oklch, var(--color-fg) 22%, transparent))";
+  const spriteFilter = walkingNorth ? `${baseShadowFilter} brightness(0.94)` : baseShadowFilter;
   const spriteOpacity = (deadline ? 0.62 : 1) * (recent ? 0.7 : 1);
   const fallbackFigureOpacity = (deadline ? 0.5 : 1) * (recent ? 0.7 : 1);
 
@@ -215,6 +215,19 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
             <ellipse cx={32} cy={56} rx={23} ry={7} fill="none" strokeWidth={1} strokeDasharray="4 3" style={{ stroke: isMe ? "var(--color-accent)" : "var(--color-line-strong)" }} />
             <circle cx={19} cy={55} r={2.6} style={{ fill: "var(--color-line-strong)" }} />
             <circle cx={45} cy={56} r={2.2} style={{ fill: "var(--color-line-strong)" }} />
+            {walkingNorth ? (
+              <g data-plaza-north-stride="true">
+                <path
+                  d="M 27.5 60.5 L 32 57 L 36.5 60.5"
+                  fill="none"
+                  strokeWidth={1.6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ stroke: isMe ? "var(--color-accent)" : "var(--color-line-strong)" }}
+                />
+                <circle cx={32} cy={62.5} r={1.6} style={{ fill: "var(--color-line-strong)" }} />
+              </g>
+            ) : null}
           </g>
         ) : null}
 
@@ -366,9 +379,7 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
           backgroundImage: `url('${spriteUrl}')`,
           opacity: spriteOpacity,
           transform: spriteTransform,
-          filter: isMe
-            ? "drop-shadow(0 2px 3px color-mix(in oklch, var(--color-fg) 30%, transparent))"
-            : "drop-shadow(0 1px 2px color-mix(in oklch, var(--color-fg) 22%, transparent))",
+          filter: spriteFilter,
         }}
       />
 

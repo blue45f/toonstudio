@@ -116,11 +116,13 @@ const ILLUSTRATED_SPACE_MODULE_PREVIEWS: Readonly<
 };
 export function StudioVirtualSpaceRoomCatalog({
   projectAvailable,
+  canCreateTemplates = projectAvailable,
   onPanel,
   onZone,
   onTemplate,
 }: {
   readonly projectAvailable: boolean;
+  readonly canCreateTemplates?: boolean;
   readonly onPanel: (panel: StudioSpaceModulePanel) => void;
   readonly onZone: (zoneId: StudioVirtualSpaceZoneId) => void;
   readonly onTemplate: (template: StudioThemeTemplateKind) => void;
@@ -130,12 +132,15 @@ export function StudioVirtualSpaceRoomCatalog({
   const [query, setQuery] = useState("");
   const normalized = query.trim().normalize("NFKC").toLocaleLowerCase();
   const modules = useMemo(() => STUDIO_SPACE_MODULES.filter((module) => {
-    if (module.requiresProject && !projectAvailable) return false;
+    const isTemplate = module.entry.type === "template";
+    const keepDisabledTemplate = category === "template" && isTemplate;
+    if (isTemplate && !canCreateTemplates && !keepDisabledTemplate) return false;
+    if (!isTemplate && module.requiresProject && !projectAvailable) return false;
     if (category !== "all" && module.category !== category) return false;
     if (!normalized) return true;
     return `${module.labelKo} ${module.labelEn} ${module.descriptionKo} ${module.descriptionEn}`
       .normalize("NFKC").toLocaleLowerCase().includes(normalized);
-  }), [category, normalized, projectAvailable]);
+  }), [canCreateTemplates, category, normalized, projectAvailable]);
 
   return <section className="studio-space-module-catalog" aria-labelledby="studio-space-module-title">
     <header>
@@ -172,7 +177,8 @@ export function StudioVirtualSpaceRoomCatalog({
       {modules.map((module) => <ModuleCard
         key={module.id}
         module={module}
-        disabled={false}
+        projectAvailable={projectAvailable}
+        disabled={module.entry.type === "template" ? !canCreateTemplates : module.requiresProject && !projectAvailable}
         onPanel={onPanel}
         onZone={onZone}
         onTemplate={onTemplate}
@@ -185,12 +191,14 @@ export function StudioVirtualSpaceRoomCatalog({
 }
 function ModuleCard({
   module,
+  projectAvailable,
   disabled,
   onPanel,
   onZone,
   onTemplate,
 }: {
   readonly module: StudioSpaceModule;
+  readonly projectAvailable: boolean;
   readonly disabled: boolean;
   readonly onPanel: (panel: StudioSpaceModulePanel) => void;
   readonly onZone: (zoneId: StudioVirtualSpaceZoneId) => void;
@@ -230,7 +238,15 @@ function ModuleCard({
     </div>
     <strong>{bt(module.labelKo, module.labelEn)}</strong>
     <p>{bt(module.descriptionKo, module.descriptionEn)}</p>
-    {disabled ? <small>{bt("프로젝트 공간에서 사용할 수 있어요.", "Available inside a project space.")}</small> : null}
+    {disabled ? (
+      <small>
+        {module.entry.type === "template"
+          ? projectAvailable
+            ? bt("공간 편집 권한 필요", "Space edit permission required")
+            : bt("팀 프로젝트 공간에서 편집", "Available in team spaces")
+          : bt("프로젝트 공간에서 사용할 수 있어요.", "Available inside a project space.")}
+      </small>
+    ) : null}
   </>;
 
   if (module.entry.type === "route") {
@@ -244,7 +260,7 @@ function ModuleCard({
       type="button"
       className="studio-space-module-card"
       disabled={disabled}
-      onClick={() => onTemplate(template)}
+      onClick={() => { if (!disabled) onTemplate(template); }}
     >{content}</button>;
   }
   const entry = module.entry;

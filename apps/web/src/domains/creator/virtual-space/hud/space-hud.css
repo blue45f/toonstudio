@@ -1774,10 +1774,14 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   .space-hud__slot--bottom-center { right: 0; bottom: 0; left: 0; gap: 8px; }
   .space-hud__prompts {
     align-self: stretch;
+    align-items: center;
+    padding-inline: calc(var(--space-gutter) + var(--space-safe-left)) calc(var(--space-gutter) + var(--space-safe-right));
+  }
+  .space-hud:has(.space-joystick) .space-hud__prompts {
     align-items: flex-start;
     padding-inline: calc(var(--space-gutter) + var(--space-safe-left)) calc(8.5rem + var(--space-gutter));
   }
-  .space-hud[data-handedness="left"] .space-hud__prompts {
+  .space-hud[data-handedness="left"]:has(.space-joystick) .space-hud__prompts {
     align-items: flex-end;
     padding-inline: calc(8.5rem + var(--space-gutter)) calc(var(--space-gutter) + var(--space-safe-right));
   }

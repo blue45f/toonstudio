@@ -42,6 +42,7 @@ export interface Office2dOverlayFrame {
   readonly camera: Office2dCamera;
   readonly actors: readonly Office2dActor[];
   readonly selfId: string;
+  readonly selfAccent?: string | null;
   readonly now: number;
   readonly time: number;
   readonly reducedMotion: boolean;
@@ -137,6 +138,7 @@ export function drawOffice2dOverlay(ctx: Office2dCanvas2D, plan: Office2dOverlay
   for (const entry of plan.actors) {
     const { actor, placement } = entry;
     const self = actor.id === frame.selfId;
+    const accent = self && frame.selfAccent ? frame.selfAccent : actor.accent;
     ctx.globalAlpha = entry.opacity * placement.alpha;
     if (placement.lift > 0) {
       // 위로 옮긴 이름표는 머리까지 가는 짧은 지시선으로 누구 것인지 잇는다.
@@ -147,7 +149,7 @@ export function drawOffice2dOverlay(ctx: Office2dCanvas2D, plan: Office2dOverlay
       ctx.lineTo(entry.head.x, placement.box.y + placement.box.height);
       ctx.stroke();
     }
-    drawNamePlate(ctx, placement.box, entry.name, entry.status, actor, self);
+    drawNamePlate(ctx, placement.box, entry.name, entry.status, actor, self, accent);
     let top = placement.box.y;
     if (actor.bubble || actor.typing) top = drawBubble(ctx, entry.head.x, top - 6, actor.bubble ?? "", !actor.bubble && actor.typing, frame.time);
     if (actor.emote && actor.emote.until > frame.now) {
@@ -162,7 +164,7 @@ export function drawOffice2dOverlay(ctx: Office2dCanvas2D, plan: Office2dOverlay
       ctx.beginPath();
       ctx.arc(entry.head.x, emoteY, 16 * pop, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = actor.accent;
+      ctx.strokeStyle = accent;
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.font = `${Math.round(22 * pop)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ${OFFICE2D_OVERLAY_FONT}`;
@@ -174,17 +176,25 @@ export function drawOffice2dOverlay(ctx: Office2dCanvas2D, plan: Office2dOverlay
   }
 }
 
-function drawNamePlate(ctx: Office2dCanvas2D, box: Office2dLabelBox, name: string, status: string | null, actor: Office2dActor, self: boolean): void {
+function drawNamePlate(
+  ctx: Office2dCanvas2D,
+  box: Office2dLabelBox,
+  name: string,
+  status: string | null,
+  actor: Office2dActor,
+  self: boolean,
+  accent: string,
+): void {
   const npcLike = actor.kind === "npc" || actor.kind === "ambient";
   office2dRoundRect(ctx, box.x, box.y, box.width, box.height, 10);
   ctx.fillStyle = npcLike ? "rgba(31, 68, 53, 0.88)" : self ? "rgba(40, 30, 24, 0.92)" : "rgba(31, 26, 23, 0.84)";
   ctx.fill();
   if (self) {
-    ctx.strokeStyle = actor.accent;
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
-  ctx.fillStyle = office2dStatusDotColor(status ?? actor.status) ?? (npcLike ? "#5eead4" : actor.accent);
+  ctx.fillStyle = office2dStatusDotColor(status ?? actor.status) ?? (npcLike ? "#5eead4" : accent);
   ctx.beginPath();
   ctx.arc(box.x + 10, box.y + 10, 3.5, 0, Math.PI * 2);
   ctx.fill();

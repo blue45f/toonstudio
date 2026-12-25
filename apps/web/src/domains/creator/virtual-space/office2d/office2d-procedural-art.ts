@@ -162,13 +162,11 @@ export function paintOffice2dFloor(
 }
 
 function speckleOverlay(ctx: Office2dCanvas2D, region: Office2dFloorRegion, random: () => number): void {
-  ctx.globalAlpha = 0.25;
   const count = Math.round((region.width * region.height) / 1800);
   for (let index = 0; index < count; index += 1) {
-    ctx.fillStyle = random() > 0.5 ? "#b9b4ab" : "#dedad3";
+    ctx.fillStyle = random() > 0.5 ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.06)";
     ctx.fillRect(region.x + random() * region.width, region.y + random() * region.height, 2, 2);
   }
-  ctx.globalAlpha = 1;
 }
 
 /** 벽 바로 아래 바닥의 앰비언트 오클루전(부드러운 그늘). */

@@ -212,7 +212,7 @@ function slotDefinitions(seats: readonly ToonHqSeat[]): readonly StudioWorldInte
     seatAttachmentPoint: seat.attach,
     exitPoint: seat.exit,
     facing: seat.facing,
-    radius: 12,
+    radius: 18,
   })));
 }
 

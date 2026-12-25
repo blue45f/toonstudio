@@ -82,6 +82,24 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
   }
 
   const center = defaultStart(world);
+  const corridorXs = [
+    ...new Set(world.zones.filter((z) => z.rect.x > FLOOR_OUTER).map((z) => z.rect.x - FLOOR_GUTTER / 2)),
+  ];
+  const corridorYs = [
+    ...new Set(world.zones.filter((z) => z.rect.y > FLOOR_OUTER).map((z) => z.rect.y - FLOOR_GUTTER / 2)),
+  ];
+  const horizontalTickCount = Math.floor((world.width - FLOOR_OUTER * 2) / 68);
+  const verticalTickCount = Math.floor((world.height - FLOOR_OUTER * 2) / 68);
+  const planters: readonly [number, number][] = [
+    ...corridorYs.flatMap((cy): readonly [number, number][] => [
+      [FLOOR_OUTER + 14, cy],
+      [world.width - FLOOR_OUTER - 14, cy],
+    ]),
+    ...corridorXs.flatMap((cx): readonly [number, number][] => [
+      [cx, FLOOR_OUTER + 14],
+      [cx, world.height - FLOOR_OUTER - 14],
+    ]),
+  ];
   const beamColor =
     lightingId === "golden"
       ? "var(--color-warn)"
@@ -129,46 +147,83 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
         </radialGradient>
       </defs>
 
-      {/* 중앙 산책로 석재 포장 + 보도블록 이음선 */}
+      {/* 방 사이 실제 홈(3×2 / 2×3)을 따르는 석재 산책로 + 보도블록 이음선 */}
       <g opacity={0.72}>
-        <rect
-          x={FLOOR_OUTER}
-          y={center.y - FLOOR_GUTTER / 2}
-          width={world.width - FLOOR_OUTER * 2}
-          height={FLOOR_GUTTER}
-          rx={6}
-          style={{ fill: "var(--color-raised)", stroke: "var(--color-line)", strokeWidth: 1 }}
-        />
-        <rect
-          x={center.x - FLOOR_GUTTER / 2}
-          y={FLOOR_OUTER}
-          width={FLOOR_GUTTER}
-          height={world.height - FLOOR_OUTER * 2}
-          rx={6}
-          style={{ fill: "var(--color-raised)", stroke: "var(--color-line)", strokeWidth: 1 }}
-        />
+        {corridorYs.map((cy) => (
+          <rect
+            key={`hc-${cy}`}
+            data-plaza-corridor="horizontal"
+            x={FLOOR_OUTER}
+            y={cy - FLOOR_GUTTER / 2}
+            width={world.width - FLOOR_OUTER * 2}
+            height={FLOOR_GUTTER}
+            rx={6}
+            style={{ fill: "var(--color-raised)", stroke: "var(--color-line)", strokeWidth: 1 }}
+          />
+        ))}
+        {corridorXs.map((cx) => (
+          <rect
+            key={`vc-${cx}`}
+            data-plaza-corridor="vertical"
+            x={cx - FLOOR_GUTTER / 2}
+            y={FLOOR_OUTER}
+            width={FLOOR_GUTTER}
+            height={world.height - FLOOR_OUTER * 2}
+            rx={6}
+            style={{ fill: "var(--color-raised)", stroke: "var(--color-line)", strokeWidth: 1 }}
+          />
+        ))}
         {/* 가로 산책로 석재 블록 디테일 */}
-        {Array.from({ length: Math.floor((world.width - FLOOR_OUTER * 2) / 68) }, (_, idx) => {
-          const px = FLOOR_OUTER + 34 + idx * 68;
-          return (
-            <line
-              key={`hp-${px}`}
-              x1={px}
-              y1={center.y - FLOOR_GUTTER / 2 + 2}
-              x2={px}
-              y2={center.y + FLOOR_GUTTER / 2 - 2}
-              strokeWidth={0.9}
-              style={{ stroke: "var(--color-line-strong)", opacity: 0.45 }}
+        {corridorYs.map((cy) =>
+          Array.from({ length: horizontalTickCount }, (_, idx) => {
+            const px = FLOOR_OUTER + 34 + idx * 68;
+            if (corridorXs.some((cx) => Math.abs(px - cx) < FLOOR_GUTTER / 2 + 2)) return null;
+            return (
+              <line
+                key={`hp-${cy}-${px}`}
+                x1={px}
+                y1={cy - FLOOR_GUTTER / 2 + 2}
+                x2={px}
+                y2={cy + FLOOR_GUTTER / 2 - 2}
+                strokeWidth={0.9}
+                style={{ stroke: "var(--color-line-strong)", opacity: 0.45 }}
+              />
+            );
+          }),
+        )}
+        {/* 세로 산책로 석재 블록 디테일 */}
+        {corridorXs.map((cx) =>
+          Array.from({ length: verticalTickCount }, (_, idx) => {
+            const py = FLOOR_OUTER + 34 + idx * 68;
+            if (corridorYs.some((cy) => Math.abs(py - cy) < FLOOR_GUTTER / 2 + 2)) return null;
+            return (
+              <line
+                key={`vp-${cx}-${py}`}
+                x1={cx - FLOOR_GUTTER / 2 + 2}
+                y1={py}
+                x2={cx + FLOOR_GUTTER / 2 - 2}
+                y2={py}
+                strokeWidth={0.9}
+                style={{ stroke: "var(--color-line-strong)", opacity: 0.45 }}
+              />
+            );
+          }),
+        )}
+        {/* 산책로 교차점 바닥 석재 원형 표식 */}
+        {corridorXs.flatMap((cx) =>
+          corridorYs.map((cy) => (
+            <circle
+              key={`jx-${cx}-${cy}`}
+              cx={cx}
+              cy={cy}
+              r={8}
+              strokeWidth={1}
+              style={{ fill: "var(--color-card)", stroke: "var(--color-line-strong)", opacity: 0.78 }}
             />
-          );
-        })}
+          )),
+        )}
         {/* 산책로 양 끝 원목 조경 화분 */}
-        {[
-          [FLOOR_OUTER + 14, center.y],
-          [world.width - FLOOR_OUTER - 14, center.y],
-          [center.x, FLOOR_OUTER + 14],
-          [center.x, world.height - FLOOR_OUTER - 14],
-        ].map(([tx, ty]) => (
+        {planters.map(([tx, ty]) => (
           <g key={`tree-${tx}-${ty}`}>
             <circle cx={tx} cy={ty} r={8.5} style={{ fill: "var(--color-pigment-market)", opacity: 0.72, stroke: "var(--color-line-strong)", strokeWidth: 0.9 }} />
             <circle cx={tx - 2} cy={ty - 2} r={4} style={{ fill: "var(--color-good)", opacity: 0.75 }} />

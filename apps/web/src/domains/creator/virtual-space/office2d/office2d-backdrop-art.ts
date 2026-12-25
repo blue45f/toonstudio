@@ -23,7 +23,7 @@ import { CAMPUS_MURAL_SLOTS, CAMPUS_SPACE_ART_V16_SLOTS, paintCampusFloorMedalli
 import { office2dRoundRect, type Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dDrawable } from "./office2d-renderer";
 import type { Office2dScene, Office2dSceneObject, Office2dWall } from "./office2d-scene";
-import { office2dThemeRoomAccent } from "./office2d-theme-tint";
+import { office2dThemeRoomAccent, office2dThemeSignPalette } from "./office2d-theme-tint";
 
 const HQ_ROOM_BY_ID: ReadonlyMap<string, ToonHqRoom> = new Map(
   TOON_HQ_ROOMS.map((room) => [room.id, room] as const),
@@ -397,8 +397,11 @@ export function paintOffice2dRoomAmbientEffects(
   _reducedMotion: boolean,
   _getImage: (url: string) => Office2dDrawable | null,
   spaceTheme?: StudioSpaceThemeKey | null,
+  daylight = 1,
 ): void {
   if (scene.kind !== "toon-hq") return;
+  const clampedDaylight = Number.isFinite(daylight) ? Math.max(0, Math.min(1, daylight)) : 1;
+  const isNight = clampedDaylight < 0.35;
   for (const room of TOON_HQ_ROOMS) {
     if (room.x > visible.maxX || room.x + room.width < visible.minX || room.y > visible.maxY || room.y + room.height < visible.minY) {
       continue;
@@ -409,8 +412,13 @@ export function paintOffice2dRoomAmbientEffects(
     const accent = office2dThemeRoomAccent(spaceTheme, spec.accent);
     ctx.save();
     const beamGrad = ctx.createLinearGradient(room.x + 28, room.y + 72, room.x + 124, room.y + 212);
-    beamGrad.addColorStop(0, `${accent}18`);
-    beamGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    if (isNight) {
+      beamGrad.addColorStop(0, "rgba(148, 184, 240, 0.12)");
+      beamGrad.addColorStop(1, "rgba(148, 184, 240, 0)");
+    } else {
+      beamGrad.addColorStop(0, `${accent}18`);
+      beamGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    }
     ctx.fillStyle = beamGrad;
     ctx.beginPath();
     ctx.moveTo(room.x + 24, room.y + 74);
@@ -669,6 +677,7 @@ export function paintOffice2dDoorwayAndSeatPreview(
   time: number,
   language: "ko" | "en",
   claimedSeatId: string | null = null,
+  spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
   if (!self) return;
   ctx.save();
@@ -676,20 +685,27 @@ export function paintOffice2dDoorwayAndSeatPreview(
   if (claimedSeatId) {
     const claimedSeat = scene.seats.find((s) => s.id === claimedSeatId);
     if (claimedSeat) {
+      const signPalette = office2dThemeSignPalette(spaceTheme);
       const pulse = 0.55 + Math.sin(time * 3.2) * 0.25;
-      ctx.strokeStyle = `rgba(192, 132, 252, ${pulse})`;
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.strokeStyle = signPalette.border;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.ellipse(claimedSeat.anchor.x, claimedSeat.anchor.y + 4, 21, 10, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
 
       const tag = language === "en" ? "★ MY DESK" : "★ 내 지정석";
       ctx.font = "800 9.5px Pretendard, 'Noto Sans KR', sans-serif";
       const tw = ctx.measureText(tag).width + 12;
-      ctx.fillStyle = "rgba(88, 28, 135, 0.9)";
+      ctx.fillStyle = signPalette.bg;
       office2dRoundRect(ctx, claimedSeat.anchor.x - tw / 2, claimedSeat.anchor.y - 26, tw, 15, 7);
       ctx.fill();
-      ctx.fillStyle = "#f5d0fe";
+      ctx.strokeStyle = signPalette.border;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = signPalette.text;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(tag, claimedSeat.anchor.x, claimedSeat.anchor.y - 18.5);
