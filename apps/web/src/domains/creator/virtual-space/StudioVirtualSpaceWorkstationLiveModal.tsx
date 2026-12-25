@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   CheckCircle2,
-  Film,
   Layers,
   Mic2,
   MousePointerClick,
@@ -78,6 +77,9 @@ const SFX_PROFILES: Readonly<
   handoff: { type: "sine", f0: 587.33, f1: 880, gain: 0.12, dur: 0.2 },
 };
 
+let workstationAudioCtx: AudioContext | null = null;
+let lastPenSfxAtMs = 0;
+
 function playProceduralWorkstationSfx(
   kind: "pen" | "stamp" | "boom" | "slash" | "heartbeat" | "espresso" | "handoff",
 ): void {
@@ -86,8 +88,19 @@ function playProceduralWorkstationSfx(
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return;
+  if (kind === "pen") {
+    const nowMs = Date.now();
+    if (nowMs - lastPenSfxAtMs < 90) return;
+    lastPenSfxAtMs = nowMs;
+  }
   try {
-    const ctx = new AudioCtx();
+    if (!workstationAudioCtx || workstationAudioCtx.state === "closed") {
+      workstationAudioCtx = new AudioCtx();
+    }
+    const ctx = workstationAudioCtx;
+    if (ctx.state === "suspended") {
+      void ctx.resume().catch(() => undefined);
+    }
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -97,13 +110,15 @@ function playProceduralWorkstationSfx(
     osc.type = p.type;
     osc.frequency.setValueAtTime(p.f0, now);
     osc.frequency.exponentialRampToValueAtTime(p.f1, now + Math.max(0.02, p.dur - 0.01));
-    gain.gain.setValueAtTime(p.gain, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + p.dur);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(p.gain, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
+    osc.onended = () => {
+      osc.disconnect?.();
+      gain.disconnect?.();
+    };
     osc.start(now);
     osc.stop(now + p.dur);
-    setTimeout(() => {
-      void ctx.close().catch(() => undefined);
-    }, 500);
   } catch {
     // Ignore WebAudio autoplay restrictions in headless tests
   }
@@ -146,9 +161,6 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
     sfx: true,
   });
   const [penColor, setPenColor] = useState<string>("#f43f5e");
-  const [cameraYaw, setCameraYaw] = useState(42);
-  const [cameraFov, setCameraFov] = useState<number>(35);
-  const [lightingPreset, setLightingPreset] = useState<string>("사이버 네온 역광");
   const [effectNotice, setEffectNotice] = useState("");
   const [leave, setLeave] = useState<(() => void) | null>(null);
   const guardedLeave = (action: () => void) => {
@@ -301,7 +313,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
             type="button"
             data-testid="workstation-live-close-btn"
             onClick={() => guardedLeave(onClose)}
-            className="flex items-center gap-1 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg hover:border-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
           >
             <X className="h-3.5 w-3.5" />
             닫기 (2D 월드로)
@@ -310,18 +322,18 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
       </div>
 
       <div className="border-b border-line px-4 py-2 text-xs text-fg-2">
-        <p role={status.includes("error") ? "alert" : "status"} data-workstation-save={status}>
+        <p role={status.includes("error") ? "alert" : "status"} data-workstation-save={status} className="flex flex-wrap items-center gap-x-2">
           {owner.waiting || status === "loading" ? bt("작업대 기록을 여는 중…", "Opening your notebook…")
             : status === "read-error" ? bt("기기 기록을 열지 못했어요. 다른 탭에서 원고를 열었다면 닫고 다시 시도해 주세요.", "Could not open the notebook. Close other editor tabs and retry.")
             : status === "write-error" ? bt("기기에 저장하지 못했어요. 이 창에 수정 내용이 남아 있어요.", "Could not save on this device. Your edits are still open.")
             : status === "saving" ? bt("기기에 저장 중…", "Saving on this device…")
             : status === "local" ? bt("임시 작업대예요. 닫으면 기록이 사라져요.", "Temporary notebook. Changes last until you close it.")
             : bt("이 기기의 개인 작업대에 저장돼요. 팀 원고와 공정표에는 전송되지 않아요.", "Saved to your private notebook on this device. Team documents and boards are separate.")}
-          {status.includes("error") ? <button type="button" className="ml-2 underline" onClick={retry}>{bt("다시 시도", "Retry")}</button> : null}
+          {status.includes("error") ? <button type="button" className="inline-flex min-h-11 items-center px-2 font-semibold underline transition-colors duration-150 motion-reduce:transition-none" onClick={retry}>{bt("다시 시도", "Retry")}</button> : null}
         </p>
-        {leave ? <div role="alert">{bt("저장 전 변경이 있어요.", "You have unsaved edits.")}
-          <button type="button" className="ml-2 underline" onClick={() => setLeave(null)}>{bt("계속 작업", "Keep editing")}</button>
-          <button type="button" className="ml-2 underline" onClick={leave}>{bt("저장 확인 없이 이동", "Leave without waiting")}</button>
+        {leave ? <div role="alert" className="flex flex-wrap items-center gap-x-2">{bt("저장 전 변경이 있어요.", "You have unsaved edits.")}
+          <button type="button" className="inline-flex min-h-11 items-center px-2 font-semibold underline transition-colors duration-150 motion-reduce:transition-none" onClick={() => setLeave(null)}>{bt("계속 작업", "Keep editing")}</button>
+          <button type="button" className="inline-flex min-h-11 items-center px-2 font-semibold underline transition-colors duration-150 motion-reduce:transition-none" onClick={leave}>{bt("저장 확인 없이 이동", "Leave without waiting")}</button>
         </div> : null}
       </div>
       {/* Mode Tabs */}
@@ -331,7 +343,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
             type="button"
             data-testid="workstation-tab-redline"
             onClick={() => setActiveTab("redline")}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-150 motion-reduce:transition-none ${
               activeTab === "redline"
                 ? "bg-accent text-on-accent shadow-sm"
                 : "bg-card text-fg-2 hover:text-fg"
@@ -344,7 +356,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
             type="button"
             data-testid="workstation-tab-kanban"
             onClick={() => setActiveTab("kanban")}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold tabular-nums transition-colors duration-150 motion-reduce:transition-none ${
               activeTab === "kanban"
                 ? "bg-accent text-on-accent shadow-sm"
                 : "bg-card text-fg-2 hover:text-fg"
@@ -357,19 +369,21 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
             type="button"
             data-testid="workstation-tab-turntable-sfx"
             onClick={() => setActiveTab("turntable-sfx")}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-150 motion-reduce:transition-none ${
               activeTab === "turntable-sfx"
                 ? "bg-accent text-on-accent shadow-sm"
                 : "bg-card text-fg-2 hover:text-fg"
             }`}
           >
             <Volume2 className="h-3.5 w-3.5" />
-            카메라·효과음
+            {bt("효과음·스탬프", "Comic SFX")}
           </button>
         </div>
 
         <span className="text-xs font-semibold text-accent">
-          ✦ 2D 스튜디오 효과 · 사운드 실시간 연동 중
+          {readOffice2dSoundMuted()
+            ? bt("효과음 음소거됨 · 시각 스탬프만 표시", "Sound muted · visual stamps only")
+            : bt("2D 월드 코믹 스탬프 연동", "Linked to 2D comic stamps")}
         </span>
       </div>
 
@@ -392,10 +406,11 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                       key={key}
                       type="button"
                       data-testid={`redline-layer-${key}-btn`}
+                      aria-pressed={layers[key]}
                       onClick={() =>
                         setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
                       }
-                      className={`rounded-md border px-2 py-1 text-xs font-semibold ${
+                      className={`inline-flex min-h-11 items-center rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none ${
                         layers[key]
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-panel text-fg-2"
@@ -406,7 +421,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {[
                     { color: "#f43f5e", label: "레드라인" },
                     { color: "#38bdf8", label: "구도선" },
@@ -416,8 +431,9 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     <button
                       key={item.color}
                       type="button"
+                      aria-pressed={penColor === item.color}
                       onClick={() => setPenColor(item.color)}
-                      className={`rounded-md border px-2 py-0.5 text-xs font-bold ${
+                      className={`inline-flex min-h-11 items-center rounded-md border px-2.5 py-1 text-xs font-bold transition-colors duration-150 motion-reduce:transition-none ${
                         penColor === item.color
                           ? "border-fg bg-panel text-fg"
                           : "border-line text-fg-2"
@@ -447,7 +463,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                   className="block h-auto w-full cursor-crosshair touch-none"
                 />
                 <div className="flex items-center justify-between border-t border-line bg-card/90 px-3 py-1.5 text-xs text-fg-2">
-                  <span>
+                  <span className="tabular-nums">
                     <MousePointerClick className="mr-1 inline h-3.5 w-3.5 text-accent" />
                     캔버스 위에 직접 마우스/펜으로 레드라인 피드백을 그리세요 (누적 피드백 획수: {strokes.length}회)
                   </span>
@@ -466,7 +482,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     type="button"
                     data-testid={`workstation-stamp-${stamp}-btn`}
                     onClick={() => applyVerdictStamp(stamp)}
-                    className="rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg hover:border-accent hover:text-accent"
+                    className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent hover:text-accent"
                   >
                     {stamp}
                   </button>
@@ -481,7 +497,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                 <strong className="text-xs font-bold text-fg">
                   {projectCuts?.length ? bt("실시간 회차 컷 공정표", "Live episode cut pipeline") : bt("예시 컷 공정표 (샘플 스냅샷)", "Sample cut pipeline (snapshot)")}
                 </strong>
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-accent">
                   마감 달성률 {progressPercent}%
                 </span>
               </div>
@@ -504,7 +520,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                         />
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
+                            <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-bold tabular-nums text-accent">
                               #{cut.cutNumber}컷
                             </span>
                             <strong className="text-xs text-fg">{cut.titleKo}</strong>
@@ -522,7 +538,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                         type="button"
                         data-testid={`kanban-advance-${cut.id}-btn`}
                         onClick={() => advanceCutStage(cut.id)}
-                        className="shrink-0 rounded-lg border border-accent bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent hover:opacity-90"
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent transition-colors duration-150 motion-reduce:transition-none hover:opacity-90"
                       >
                         {cut.stage === "done" ? bt("콘티로 되돌리기", "Return to storyboard") : bt("다음 공정으로", "Advance stage")}
                       </button>
@@ -535,124 +551,55 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
 
           {activeTab === "turntable-sfx" ? (
             <div className="space-y-3 rounded-xl border border-line bg-card p-3">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-2 rounded-xl border border-line bg-panel p-3">
-                  <strong className="flex items-center gap-1.5 text-xs font-bold text-fg">
-                    <Film className="h-3.5 w-3.5 text-accent" />
-                    3D 배경 턴테이블 · 카메라 화각 제어
-                  </strong>
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={ILLUSTRATED_V15_ACTION_SPRITES["bg3d-holo"]}
-                      alt="3D 배경 홀로그램"
-                      className="h-16 w-16 rounded-xl border border-line bg-card object-contain p-1"
-                    />
-                    <div className="flex-1 space-y-1.5 text-xs">
-                      <label className="block text-xs text-fg-2">
-                        턴테이블 회전각: <strong className="text-fg">{cameraYaw}°</strong>
-                        <input
-                          type="range"
-                          min={0}
-                          max={360}
-                          value={cameraYaw}
-                          onChange={(e) => setCameraYaw(Number(e.target.value))}
-                          className="mt-1 w-full accent-accent"
-                        />
-                      </label>
-                      <div className="flex gap-1">
-                        {[18, 35, 50, 85].map((fov) => (
-                          <button
-                            key={fov}
-                            type="button"
-                            onClick={() => setCameraFov(fov)}
-                            className={`rounded border px-2 py-0.5 text-xs font-bold ${
-                              cameraFov === fov
-                                ? "border-accent bg-accent-soft text-accent"
-                                : "border-line bg-card text-fg-2"
-                            }`}
-                          >
-                            {fov}mm
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {[
-                      "사이버 네온 역광",
-                      "서울 루프탑 노을",
-                      "대마법 아스트랄",
-                      "무협 달빛 안개",
-                    ].map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => {
-                          setLightingPreset(preset);
-                          triggerWorldSfxBurst(`조명: ${preset}`, "slash", 0x38bdf8);
-                        }}
-                        className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
-                          lightingPreset === preset
-                            ? "border-accent bg-accent-soft text-accent"
-                            : "border-line bg-card text-fg-2"
-                        }`}
-                      >
-                        {preset}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-2 rounded-xl border border-line bg-panel p-3">
-                  <strong className="flex items-center gap-1.5 text-xs font-bold text-fg">
-                    <Mic2 className="h-3.5 w-3.5 text-accent" />
-                    웹툰 효과음 · {effectNotice}
-                  </strong>
-                  <p className="text-xs text-fg-2">
-                    클릭 시 실시간 효과음과 함께 2D 캐릭터 머리 위에 역동적인 코믹 효과음 스탬프·파티클이 터져요.
-                  </p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      data-testid="sfx-pad-boom-btn"
-                      onClick={() =>
-                        triggerWorldSfxBurst("콰아앙—!! 💥", "boom", 0xf43f5e)
-                      }
-                      className="rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs font-bold text-fg hover:border-accent"
-                    >
-                      💥 콰아앙! 폭발음
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="sfx-pad-slash-btn"
-                      onClick={() =>
-                        triggerWorldSfxBurst("스으윽—⚡ 검기!", "slash", 0x38bdf8)
-                      }
-                      className="rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs font-bold text-fg hover:border-accent"
-                    >
-                      ⚡ 스으윽! 검기 발도
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="sfx-pad-heart-btn"
-                      onClick={() =>
-                        triggerWorldSfxBurst("두근두근 💓 클로즈업", "heartbeat", 0xf472b6)
-                      }
-                      className="rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs font-bold text-fg hover:border-accent"
-                    >
-                      💓 두근두근 심장음
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="sfx-pad-coffee-btn"
-                      onClick={() =>
-                        triggerWorldSfxBurst("치이익—☕ 에스프레소!", "espresso", 0x34d399)
-                      }
-                      className="rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs font-bold text-fg hover:border-accent"
-                    >
-                      ☕ 마감 라떼 스팀
-                    </button>
-                  </div>
+              <div className="space-y-3 rounded-xl border border-line bg-panel p-3.5">
+                <strong className="flex items-center gap-1.5 text-xs font-bold text-fg">
+                  <Mic2 className="h-3.5 w-3.5 text-accent" />
+                  웹툰 효과음{effectNotice ? ` · ${effectNotice}` : ""}
+                </strong>
+                <p className="text-xs text-fg-2">
+                  패드를 누르면 효과음과 함께 2D 월드 캐릭터 머리 위로 코믹 효과음 스탬프와 파티클이 나타나요.
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    data-testid="sfx-pad-boom-btn"
+                    onClick={() =>
+                      triggerWorldSfxBurst("콰아앙—!! 💥", "boom", 0xf43f5e)
+                    }
+                    className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
+                  >
+                    💥 콰아앙! 폭발음
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="sfx-pad-slash-btn"
+                    onClick={() =>
+                      triggerWorldSfxBurst("스으윽—⚡ 검기!", "slash", 0x38bdf8)
+                    }
+                    className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
+                  >
+                    ⚡ 스으윽! 검기 발도
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="sfx-pad-heart-btn"
+                    onClick={() =>
+                      triggerWorldSfxBurst("두근두근 💓 클로즈업", "heartbeat", 0xf472b6)
+                    }
+                    className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
+                  >
+                    💓 두근두근 심장음
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="sfx-pad-coffee-btn"
+                    onClick={() =>
+                      triggerWorldSfxBurst("치이익—☕ 에스프레소!", "espresso", 0x34d399)
+                    }
+                    className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
+                  >
+                    ☕ 마감 라떼 스팀
+                  </button>
                 </div>
               </div>
             </div>
@@ -687,7 +634,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     playProceduralWorkstationSfx("handoff");
                     triggerIllustrated2dVfxBurst(`${label} 발동!`, station.accentColor, actionKey);
                   }}
-                  className="flex min-h-11 flex-col items-center justify-center rounded-lg border border-line bg-panel p-2 text-center transition-colors hover:border-accent"
+                  className="flex min-h-11 flex-col items-center justify-center rounded-lg border border-line bg-panel p-2 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
                 >
                   <img
                     src={ILLUSTRATED_V15_ACTION_SPRITES[actionKey]}

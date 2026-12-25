@@ -514,4 +514,168 @@ describe("office2d 환경 설정(시간대·날씨) 및 소품·바닥 재질 �
     paintOffice2dLighting(themeCtx, { lights: [{ id: "w", x: 100, y: 100, radius: 120, color: "#fff4d6", kind: "window" }] } as unknown as Office2dScene, 0.16, 1, true, { minX: 0, maxX: 600, minY: 0, maxY: 400 }, "celestial-observatory", "night");
     expect(gradientStops.some((stop) => stop.startsWith("rgba(148, 184, 240,"))).toBe(true);
   });
+
+  it("Office2dRenderer는 근접 물리 소품에 점선 바닥 링과 Space 키캡을 그리고 작업대 [E] 상호작용이 활성화되면 Space 키캡을 숨긴다", () => {
+    const manifest = studioVirtualToonHqManifest(false);
+    const scene = office2dSceneFor(manifest);
+    const beanbag = TOON_HQ_PHYSICS_PROPS.find((item) => item.id === "hq-lounge-beanbag-1")!;
+    const teaTableObj = scene.objects.find((obj) => obj.interactionId === "hq-lounge-tea-table")!;
+
+    const renderPropAffordance = (opts: {
+      readonly nearbyPropId: string | null;
+      readonly nearbyInteractionId: string | null;
+      readonly hoveredTargetId?: string | null;
+    }) => {
+      const texts: string[] = [];
+      const dashes: number[][] = [];
+      const strokes: string[] = [];
+      const ctx = {
+        fillStyle: "",
+        set strokeStyle(v: string) { strokes.push(v); },
+        get strokeStyle() { return strokes.at(-1) ?? ""; },
+        lineWidth: 1,
+        globalAlpha: 1,
+        globalCompositeOperation: "source-over",
+        font: "10px sans-serif",
+        textAlign: "start",
+        textBaseline: "alphabetic",
+        imageSmoothingEnabled: true,
+        lineJoin: "miter",
+        lineCap: "butt",
+        save: vi.fn(),
+        restore: vi.fn(),
+        translate: vi.fn(),
+        scale: vi.fn(),
+        rotate: vi.fn(),
+        setTransform: vi.fn(),
+        fillRect: vi.fn(),
+        strokeRect: vi.fn(),
+        clearRect: vi.fn(),
+        beginPath: vi.fn(),
+        closePath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        arc: vi.fn(),
+        ellipse: vi.fn(),
+        quadraticCurveTo: vi.fn(),
+        rect: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        drawImage: vi.fn(),
+        fillText: vi.fn((text: string) => { texts.push(text); }),
+        measureText: (t: string) => ({ width: t.length * 7 } as TextMetrics),
+        createLinearGradient: () => ({ addColorStop: vi.fn() }) as unknown as CanvasGradient,
+        createRadialGradient: () => ({ addColorStop: vi.fn() }) as unknown as CanvasGradient,
+        clip: vi.fn(),
+        setLineDash: vi.fn((pattern: number[]) => { dashes.push([...pattern]); }),
+      } as unknown as Office2dCanvas2D;
+      const renderer = new Office2dRenderer(scene, { createSurface: () => null, image: () => null });
+      const camera = new Office2dCamera(scene.width, scene.height, { x: beanbag.x, y: beanbag.y });
+      camera.setViewport({ width: 800, height: 600 });
+      renderer.render(ctx, {
+        camera,
+        pixelRatio: 1,
+        time: 0.5,
+        now: 1000,
+        actors: [],
+        selfId: "self",
+        props: [{ id: beanbag.id, sprite: beanbag.sprite, x: beanbag.x, y: beanbag.y, width: beanbag.width, radius: 25, spin: 0, rolls: false }],
+        nearbyInteractionId: opts.nearbyInteractionId,
+        nearbyPropId: opts.nearbyPropId,
+        hoveredTarget: opts.hoveredTargetId
+          ? {
+            kind: "prop",
+            id: opts.hoveredTargetId,
+            x: beanbag.x,
+            y: beanbag.y,
+            radiusX: 32,
+            radiusY: 12,
+            liftY: 48,
+            labelKo: "라운지 빈백",
+            labelEn: "Lounge beanbag",
+            actionKo: "스치면 부드럽게 비켜요",
+            actionEn: "Yields gently as you pass",
+          }
+          : null,
+        destination: null,
+        locateTarget: null,
+        daylight: 1,
+        reducedMotion: true,
+        language: "ko",
+        particles: new Office2dParticles(),
+        ghost: false,
+      });
+      return { texts, dashes, strokes };
+    };
+
+    const nearOnly = renderPropAffordance({ nearbyPropId: beanbag.id, nearbyInteractionId: null });
+    expect(nearOnly.dashes.some((d) => d[0] === 5 && d[1] === 4)).toBe(true);
+    expect(nearOnly.strokes.some((s) => s.startsWith("rgba(245, 194, 107,"))).toBe(true);
+    expect(nearOnly.texts).toContain("Space");
+
+    const withDeskInteraction = renderPropAffordance({
+      nearbyPropId: beanbag.id,
+      nearbyInteractionId: teaTableObj.interactionId ?? null,
+    });
+    expect(withDeskInteraction.texts).toContain("E");
+    expect(withDeskInteraction.texts).not.toContain("Space");
+
+    const whenHovered = renderPropAffordance({
+      nearbyPropId: beanbag.id,
+      nearbyInteractionId: null,
+      hoveredTargetId: beanbag.id,
+    });
+    expect(whenHovered.dashes.some((d) => d[0] === 5 && d[1] === 4)).toBe(false);
+    expect(whenHovered.texts).not.toContain("Space");
+  });
+
+  it("근접 물리 소품을 직접 클릭·탭하면 Space 키나 이동 경로 없이 즉시 살짝 밀어내고 원거리 소품은 기존 이동 경로를 유지한다", () => {
+    const manifest = studioVirtualToonHqManifest(false);
+    const beanbag = TOON_HQ_PHYSICS_PROPS.find((item) => item.id === "hq-lounge-beanbag-1")!;
+    const beanbagIdx = TOON_HQ_PHYSICS_PROPS.indexOf(beanbag);
+    let clock = 2000;
+
+    const createRuntimeAt = (x: number, y: number) => {
+      const runtime = new Office2dRuntime({
+        manifest,
+        selfIdentity: "self",
+        host: { createSurface: () => null, image: () => null },
+        bridge: new StudioVirtualSpaceEngineBridge(),
+        getSnapshot: () => makeSnapshot(x, y),
+        getSeatedActors: () => [],
+        getLanguage: () => "ko",
+        getSelfName: () => "작가",
+        getReducedMotion: () => false,
+        getSoundMuted: () => true,
+        clock: () => clock,
+        getCallbacks: () => ({ onPeerSelect: () => undefined, onCancelFollow: () => undefined, onLocalState: () => undefined, onInteract: () => undefined }),
+      });
+      runtime.setViewport(1280, 720);
+      runtime.start();
+      runtime.frame(0.016);
+      return runtime;
+    };
+
+    // 1) 사거리 이내(42px)에서 소품을 직접 탭하면 Space 없이 즉시 밀어내고 이동 경로를 예약하지 않는다.
+    const nearRuntime = createRuntimeAt(beanbag.x - 42, beanbag.y);
+    const beforeNear = nearRuntime.debugState().props[beanbagIdx]!;
+    const nearScreen = nearRuntime.camera.worldToScreen({ x: beanbag.x, y: beanbag.y });
+    nearRuntime.tap(nearScreen.x, nearScreen.y);
+    clock += 50;
+    nearRuntime.frame(0.05);
+    const afterNear = nearRuntime.debugState().props[beanbagIdx]!;
+    expect(Math.hypot(afterNear.x - beforeNear.x, afterNear.y - beforeNear.y)).toBeGreaterThan(0.5);
+    expect(nearRuntime.debugState().moving).toBe(false);
+
+    // 2) 사거리 바깥(180px)에서 소품을 탭하면 즉시 밀지 않고 다가가는 이동 경로를 예약한다.
+    const farRuntime = createRuntimeAt(beanbag.x - 180, beanbag.y);
+    const beforeFar = farRuntime.debugState().props[beanbagIdx]!;
+    const farScreen = farRuntime.camera.worldToScreen({ x: beanbag.x, y: beanbag.y });
+    farRuntime.tap(farScreen.x, farScreen.y);
+    clock += 50;
+    farRuntime.frame(0.05);
+    const afterFar = farRuntime.debugState().props[beanbagIdx]!;
+    expect(Math.hypot(afterFar.x - beforeFar.x, afterFar.y - beforeFar.y)).toBeLessThan(0.2);
+    expect(farRuntime.debugState().moving).toBe(true);
+  });
 });

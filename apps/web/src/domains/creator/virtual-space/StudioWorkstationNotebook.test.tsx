@@ -58,3 +58,89 @@ it("저장 실패 시 열린 변경을 보존하고 재시도, 계정 교체, �
   fixture.actor = "owner-a"; view.rerender(surface(close)); await saved();
   await waitFor(() => expect(screen.getByText("현재 판정: " + stamp)).toBeTruthy());
 });
+
+it("효과음·스탬프 탭은 가짜 3D 턴테이블 UI를 제거하고 44px 터치 타깃과 싱글톤 WebAudio를 안전하게 유지한다", async () => {
+  const originalAudioContext = window.AudioContext;
+  try {
+    render(surface());
+    await saved();
+
+    const modal = screen.getByTestId("workstation-live-collab-modal");
+    expect(modal.textContent).not.toContain("✦");
+    expect(screen.getByTestId("workstation-live-close-btn").className).toContain("min-h-11");
+    expect(screen.getByTestId("workstation-tab-redline").className).toContain("min-h-11");
+    expect(screen.getByTestId("workstation-tab-kanban").className).toContain("min-h-11");
+    expect(screen.getByTestId("workstation-tab-turntable-sfx").className).toContain("min-h-11");
+    const layerBtn = screen.getByTestId("redline-layer-storyboard-btn");
+    expect(layerBtn.className).toContain("min-h-11");
+    expect(layerBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId(`workstation-stamp-${stamp}-btn`).className).toContain("min-h-11");
+    const redPenBtn = screen.getByRole("button", { name: "레드라인" });
+    expect(redPenBtn.className).toContain("min-h-11");
+    expect(redPenBtn.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByTestId("workstation-tab-kanban"));
+    expect(screen.getByTestId("kanban-advance-cut-17-btn").className).toContain("min-h-11");
+
+    const sfxTab = screen.getByTestId("workstation-tab-turntable-sfx");
+    expect(sfxTab.textContent).toContain("효과음·스탬프");
+    fireEvent.click(sfxTab);
+    expect(screen.queryByText(/턴테이블 회전각/)).toBeNull();
+    expect(screen.queryByText(/사이버 네온 역광/)).toBeNull();
+    expect(screen.queryByText(/대마법 아스트랄/)).toBeNull();
+    expect(screen.getByText("웹툰 효과음").textContent).toBe("웹툰 효과음");
+
+    const boomBtn = screen.getByTestId("sfx-pad-boom-btn");
+    const slashBtn = screen.getByTestId("sfx-pad-slash-btn");
+    expect(boomBtn.className).toContain("min-h-11");
+    expect(slashBtn.className).toContain("min-h-11");
+    expect(screen.getByTestId("sfx-pad-heart-btn").className).toContain("min-h-11");
+    expect(screen.getByTestId("sfx-pad-coffee-btn").className).toContain("min-h-11");
+
+    // WebAudio 미지원 환경에서도 예외 없이 시각 공지를 갱신한다.
+    Object.defineProperty(window, "AudioContext", { configurable: true, writable: true, value: undefined });
+    expect(() => fireEvent.click(boomBtn)).not.toThrow();
+    expect(screen.getByText(/웹툰 효과음 · 콰아앙—!!/)).toBeTruthy();
+
+    // 모킹된 WebAudio 환경에서는 싱글톤 AudioContext를 재사용하고 소프트 어택 + onended disconnect를 호출한다.
+    const linearRampToValueAtTime = vi.fn();
+    const oscDisconnect = vi.fn();
+    const gainDisconnect = vi.fn();
+    const endedHooks: (() => void)[] = [];
+    const audioCtor = vi.fn(function MockAudioContext() {
+      return {
+        state: "running",
+        currentTime: 0.2,
+        destination: {},
+        resume: vi.fn(async () => undefined),
+        createOscillator: () => {
+          const osc = {
+            type: "sine",
+            frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+            connect: vi.fn(),
+            disconnect: oscDisconnect,
+            start: vi.fn(),
+            stop: vi.fn(),
+            set onended(fn: (() => void) | null) { if (fn) endedHooks.push(fn); },
+          };
+          return osc;
+        },
+        createGain: () => ({
+          gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime, exponentialRampToValueAtTime: vi.fn() },
+          connect: vi.fn(),
+          disconnect: gainDisconnect,
+        }),
+      };
+    });
+    Object.defineProperty(window, "AudioContext", { configurable: true, writable: true, value: audioCtor });
+    fireEvent.click(slashBtn);
+    fireEvent.click(screen.getByTestId("sfx-pad-heart-btn"));
+    expect(audioCtor).toHaveBeenCalledTimes(1);
+    expect(linearRampToValueAtTime).toHaveBeenCalledTimes(2);
+    for (const onended of endedHooks) onended();
+    expect(oscDisconnect).toHaveBeenCalledTimes(2);
+    expect(gainDisconnect).toHaveBeenCalledTimes(2);
+  } finally {
+    Object.defineProperty(window, "AudioContext", { configurable: true, writable: true, value: originalAudioContext });
+  }
+});
