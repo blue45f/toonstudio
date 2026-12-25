@@ -162,10 +162,10 @@ describe("XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 
     kernel32.dispose();
   });
 
-  it("실물 wasm64/wasm32 바이너리가 XPBD 7종 심볼(전체 57개 export)을 모두 export한다", () => {
+  it("실물 wasm64/wasm32 바이너리가 XPBD 7종 심볼(전체 60개 export)을 모두 export한다", () => {
     for (const kernel of [kernel64, kernel32]) {
       const ex = kernel.getRawAccess().exports;
-      expect(Object.keys(ex).length).toBe(57);
+      expect(Object.keys(ex).length).toBe(60);
       expect(typeof ex[SCENE3D_XPBD_SOLVE_DISTANCE_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_XPBD_SOLVE_CAPSULES_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_XPBD_PROJECT_BODY_CAPSULES_EXPORT_NAME]).toBe("function");

@@ -151,7 +151,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-pitch-data.ts",
-      "sha256": "e1adcfadb5a4281126cf8d28b804a6f7b63f06bcd068b97b001dccb3981fbf89"
+      "sha256": "8a5f528a7c9e01dfaafc28ff707265d6f9489f1a3ab95a00da3d16fb52a37deb"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-content.ts",
@@ -162,7 +162,7 @@
       "sha256": "a52a3ac18c5b6af7a5f76099a071a57188eec5d9577c2420c945ffdafc4db980"
     }
   ],
-  "sourceSha256": "ad8c8c39ab24444478618d323616d73cca66576c8ff8dd548468c7a4a6bcc374",
+  "sourceSha256": "57b2b7743a8c85bdfc5fc595c8450486b5a506d3ab9124b53a0152a986555644",
   "scenes": [
     {
       "scene": 1,

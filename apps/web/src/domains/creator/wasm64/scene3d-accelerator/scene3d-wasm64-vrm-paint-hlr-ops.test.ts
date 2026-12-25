@@ -95,10 +95,10 @@ describe("Tier-A SIMD128 3종 커널(#55 VRM 스킨 전이 · #56 텍스처 페�
     kernel32.dispose();
   });
 
-  it("실물 wasm64/wasm32 바이너리가 신규 3종 심볼 포함 전체 57개 export를 제공한다", () => {
+  it("실물 wasm64/wasm32 바이너리가 신규 3종 심볼 포함 전체 60개 export를 제공한다", () => {
     for (const kernel of [kernel64, kernel32]) {
       const ex = kernel.getRawAccess().exports;
-      expect(Object.keys(ex).length).toBe(57);
+      expect(Object.keys(ex).length).toBe(60);
       expect(typeof ex[SCENE3D_VRM_TRANSFER_SKIN_WEIGHTS_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_VRM_APPLY_TEXTURE_PAINT_OPS_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_HLR_EXTRACT_VISIBLE_SEGMENTS_EXPORT_NAME]).toBe("function");

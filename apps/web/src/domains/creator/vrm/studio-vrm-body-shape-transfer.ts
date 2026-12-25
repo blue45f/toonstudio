@@ -14,6 +14,7 @@
  * 장을 받는다. 머리카락은 살갗에서 멀어질수록 덜 따르게 `reach` 로 가중치 합을 줄인다.
  */
 
+import { tryWasmVrmSkinFloorProject } from "../wasm64/scene3d-accelerator/scene3d-wasm64-vrm-body-shape-ops";
 import { tryWasmVrmTransferSkinWeights } from "../wasm64/scene3d-accelerator/scene3d-wasm64-vrm-paint-hlr-ops";
 
 type Vec3 = readonly [number, number, number];
@@ -124,6 +125,8 @@ export function createStudioVrmSkinWeightTransfer(
 export type StudioVrmSkinFloor = {
   /** 변위 `move` 를 받은 점이 아래 살갗 면을 따라가도록 더할 변위. */
   readonly extraAt: (point: Vec3, move: Vec3) => Vec3;
+  /** 여러 점과 변위를 한 번에 보정해 펼친 `Float64Array`(xyz)로 돌려준다. */
+  readonly extraBatch: (points: ArrayLike<number>, moves: ArrayLike<number>) => Float64Array;
 };
 
 /**
@@ -196,52 +199,116 @@ export function createStudioVrmSkinFloor(
   radius: number,
 ): StudioVrmSkinFloor {
   const triangles = Math.floor(indices.length / 3);
-  const corners = new Float64Array(triangles * 9);
-  // 삼각형을 감싸는 구(무게중심 · 반지름). 구까지의 거리가 지금 가장 가까운 거리보다 멀면 정밀 계산을 건너뛴다.
-  const spheres = new Float64Array(triangles * 4);
-  for (let triangle = 0; triangle < triangles; triangle += 1) {
-    for (let corner = 0; corner < 3; corner += 1) {
-      const vertex = indices[triangle * 3 + corner]!;
-      for (let axis = 0; axis < 3; axis += 1) corners[triangle * 9 + corner * 3 + axis] = positions[vertex * 3 + axis]!;
-    }
-    const base = triangle * 9;
-    let reach = 0;
-    for (let axis = 0; axis < 3; axis += 1) {
-      spheres[triangle * 4 + axis] = (corners[base + axis]! + corners[base + 3 + axis]! + corners[base + 6 + axis]!) / 3;
-    }
-    for (let corner = 0; corner < 3; corner += 1) {
-      reach = Math.max(reach, Math.hypot(
-        corners[base + corner * 3]! - spheres[triangle * 4]!,
-        corners[base + corner * 3 + 1]! - spheres[triangle * 4 + 1]!,
-        corners[base + corner * 3 + 2]! - spheres[triangle * 4 + 2]!,
-      ));
-    }
-    spheres[triangle * 4 + 3] = reach;
-  }
   const cellOf = (value: number) => Math.floor(value / radius);
   // 격자 좌표 셋을 안전한 정수 하나로(각 축 ±2^15 칸 안 — 몸은 수십 칸이다).
   const key = (x: number, y: number, z: number) => ((x + 32768) * 65536 + (y + 32768)) * 65536 + (z + 32768);
-  const cells = new Map<number, number[]>();
-  for (let triangle = 0; radius > 0 && triangle < triangles; triangle += 1) {
-    const base = triangle * 9;
-    const low = [0, 1, 2].map((axis) => cellOf(Math.min(corners[base + axis]!, corners[base + 3 + axis]!, corners[base + 6 + axis]!)));
-    const high = [0, 1, 2].map((axis) => cellOf(Math.max(corners[base + axis]!, corners[base + 3 + axis]!, corners[base + 6 + axis]!)));
-    for (let x = low[0]!; x <= high[0]!; x += 1) {
-      for (let y = low[1]!; y <= high[1]!; y += 1) {
-        for (let z = low[2]!; z <= high[2]!; z += 1) {
-          const list = cells.get(key(x, y, z));
-          if (list) list.push(triangle);
-          else cells.set(key(x, y, z), [triangle]);
+
+  type JsFloorGrid = {
+    readonly corners: Float64Array;
+    readonly spheres: Float64Array;
+    readonly cells: Map<number, number[]>;
+    readonly seen: Int32Array;
+    readonly weights: Float64Array;
+    query: number;
+  };
+  let jsGrid: JsFloorGrid | null = null;
+  const ensureJsGrid = (): JsFloorGrid => {
+    if (jsGrid) return jsGrid;
+    const corners = new Float64Array(triangles * 9);
+    // 삼각형을 감싸는 구(무게중심 · 반지름). 구까지의 거리가 지금 가장 가까운 거리보다 멀면 정밀 계산을 건너뛴다.
+    const spheres = new Float64Array(triangles * 4);
+    for (let triangle = 0; triangle < triangles; triangle += 1) {
+      for (let corner = 0; corner < 3; corner += 1) {
+        const vertex = indices[triangle * 3 + corner]!;
+        for (let axis = 0; axis < 3; axis += 1) corners[triangle * 9 + corner * 3 + axis] = positions[vertex * 3 + axis]!;
+      }
+      const base = triangle * 9;
+      let reach = 0;
+      for (let axis = 0; axis < 3; axis += 1) {
+        spheres[triangle * 4 + axis] = (corners[base + axis]! + corners[base + 3 + axis]! + corners[base + 6 + axis]!) / 3;
+      }
+      for (let corner = 0; corner < 3; corner += 1) {
+        reach = Math.max(reach, Math.hypot(
+          corners[base + corner * 3]! - spheres[triangle * 4]!,
+          corners[base + corner * 3 + 1]! - spheres[triangle * 4 + 1]!,
+          corners[base + corner * 3 + 2]! - spheres[triangle * 4 + 2]!,
+        ));
+      }
+      spheres[triangle * 4 + 3] = reach;
+    }
+    const cells = new Map<number, number[]>();
+    for (let triangle = 0; radius > 0 && triangle < triangles; triangle += 1) {
+      const base = triangle * 9;
+      const low = [0, 1, 2].map((axis) => cellOf(Math.min(corners[base + axis]!, corners[base + 3 + axis]!, corners[base + 6 + axis]!)));
+      const high = [0, 1, 2].map((axis) => cellOf(Math.max(corners[base + axis]!, corners[base + 3 + axis]!, corners[base + 6 + axis]!)));
+      for (let x = low[0]!; x <= high[0]!; x += 1) {
+        for (let y = low[1]!; y <= high[1]!; y += 1) {
+          for (let z = low[2]!; z <= high[2]!; z += 1) {
+            const list = cells.get(key(x, y, z));
+            if (list) list.push(triangle);
+            else cells.set(key(x, y, z), [triangle]);
+          }
         }
       }
     }
-  }
-  const seen = new Int32Array(triangles).fill(-1);
-  const weights = new Float64Array(3);
-  let query = 0;
+    jsGrid = {
+      corners,
+      spheres,
+      cells,
+      seen: new Int32Array(triangles).fill(-1),
+      weights: new Float64Array(3),
+      query: 0,
+    };
+    return jsGrid;
+  };
+
+  type WasmFloorSource = {
+    readonly bodyPos: Float64Array;
+    readonly bodyNrm: Float64Array;
+    readonly bodyDisp: Float64Array;
+    readonly bodyIndices: Uint32Array;
+    readonly bodyVertexCount: number;
+    readonly triCount: number;
+  };
+  let wasmSource: WasmFloorSource | null | undefined;
+  const ensureWasmSource = (): WasmFloorSource | null => {
+    if (wasmSource !== undefined) return wasmSource;
+    const bodyVertexCount = Math.min(
+      Math.floor(positions.length / 3),
+      Math.floor(normals.length / 3),
+      Math.floor(displacements.length / 3),
+    );
+    if (triangles === 0 || bodyVertexCount === 0 || !Number.isFinite(radius)) {
+      wasmSource = null;
+      return null;
+    }
+    const bodyIndices = new Uint32Array(triangles * 3);
+    for (let i = 0; i < triangles * 3; i += 1) {
+      const idx = indices[i]!;
+      if (!Number.isInteger(idx) || idx < 0 || idx >= bodyVertexCount) {
+        wasmSource = null;
+        return null;
+      }
+      bodyIndices[i] = idx;
+    }
+    const len = bodyVertexCount * 3;
+    const bodyPos = new Float64Array(len);
+    const bodyNrm = new Float64Array(len);
+    const bodyDisp = new Float64Array(len);
+    for (let i = 0; i < len; i += 1) {
+      bodyPos[i] = positions[i]!;
+      bodyNrm[i] = normals[i]!;
+      bodyDisp[i] = displacements[i]!;
+    }
+    wasmSource = { bodyPos, bodyNrm, bodyDisp, bodyIndices, bodyVertexCount, triCount: triangles };
+    return wasmSource;
+  };
+
   const extraAt = (point: Vec3, move: Vec3): Vec3 => {
-    if (!point.every(Number.isFinite) || cells.size === 0) return ZERO_MOVE;
-    query += 1;
+    const grid = ensureJsGrid();
+    if (!point.every(Number.isFinite) || grid.cells.size === 0) return ZERO_MOVE;
+    grid.query += 1;
+    const query = grid.query;
     const [px, py, pz] = point;
     let bestSquared = radius * radius;
     let found = -1;
@@ -254,20 +321,20 @@ export function createStudioVrmSkinFloor(
     for (let x = cx - 1; x <= cx + 1; x += 1) {
       for (let y = cy - 1; y <= cy + 1; y += 1) {
         for (let z = cz - 1; z <= cz + 1; z += 1) {
-          for (const triangle of cells.get(key(x, y, z)) ?? []) {
-            if (seen[triangle] === query) continue;
-            seen[triangle] = query;
-            const sx = px - spheres[triangle * 4]!;
-            const sy = py - spheres[triangle * 4 + 1]!;
-            const sz = pz - spheres[triangle * 4 + 2]!;
-            const gap = Math.sqrt(sx * sx + sy * sy + sz * sz) - spheres[triangle * 4 + 3]!;
+          for (const triangle of grid.cells.get(key(x, y, z)) ?? []) {
+            if (grid.seen[triangle] === query) continue;
+            grid.seen[triangle] = query;
+            const sx = px - grid.spheres[triangle * 4]!;
+            const sy = py - grid.spheres[triangle * 4 + 1]!;
+            const sz = pz - grid.spheres[triangle * 4 + 2]!;
+            const gap = Math.sqrt(sx * sx + sy * sy + sz * sz) - grid.spheres[triangle * 4 + 3]!;
             if (gap > 0 && gap * gap >= bestSquared) continue;
             const base = triangle * 9;
-            closestBarycentric(px, py, pz, corners, base, weights);
-            const [u, v, w] = weights as unknown as [number, number, number];
-            const dx = px - (u * corners[base]! + v * corners[base + 3]! + w * corners[base + 6]!);
-            const dy = py - (u * corners[base + 1]! + v * corners[base + 4]! + w * corners[base + 7]!);
-            const dz = pz - (u * corners[base + 2]! + v * corners[base + 5]! + w * corners[base + 8]!);
+            closestBarycentric(px, py, pz, grid.corners, base, grid.weights);
+            const [u, v, w] = grid.weights as unknown as [number, number, number];
+            const dx = px - (u * grid.corners[base]! + v * grid.corners[base + 3]! + w * grid.corners[base + 6]!);
+            const dy = py - (u * grid.corners[base + 1]! + v * grid.corners[base + 4]! + w * grid.corners[base + 7]!);
+            const dz = pz - (u * grid.corners[base + 2]! + v * grid.corners[base + 5]! + w * grid.corners[base + 8]!);
             const squared = dx * dx + dy * dy + dz * dz;
             if (squared < bestSquared) {
               bestSquared = squared;
@@ -290,14 +357,48 @@ export function createStudioVrmSkinFloor(
     const length = Math.hypot(nx, ny, nz);
     if (!(length > 1e-9)) return ZERO_MOVE;
     const base = found * 9;
-    const atx = fu * corners[base]! + fv * corners[base + 3]! + fw * corners[base + 6]!;
-    const aty = fu * corners[base + 1]! + fv * corners[base + 4]! + fw * corners[base + 7]!;
-    const atz = fu * corners[base + 2]! + fv * corners[base + 5]! + fw * corners[base + 8]!;
+    const atx = fu * grid.corners[base]! + fv * grid.corners[base + 3]! + fw * grid.corners[base + 6]!;
+    const aty = fu * grid.corners[base + 1]! + fv * grid.corners[base + 4]! + fw * grid.corners[base + 7]!;
+    const atz = fu * grid.corners[base + 2]! + fv * grid.corners[base + 5]! + fw * grid.corners[base + 8]!;
     // 살갗 안쪽에서 시작한 점(설계상 겹친 자리)은 밀어내지 않는다.
     if (((px - atx) * nx + (py - aty) * ny + (pz - atz) * nz) / length < -1e-4) return ZERO_MOVE;
     const deficit = ((blend(displacements, 0) - move[0]) * nx + (blend(displacements, 1) - move[1]) * ny
       + (blend(displacements, 2) - move[2]) * nz) / length;
     return deficit > 0 ? [(deficit * nx) / length, (deficit * ny) / length, (deficit * nz) / length] : ZERO_MOVE;
   };
-  return Object.freeze({ extraAt });
+
+  const extraBatch: StudioVrmSkinFloor["extraBatch"] = (points, moves) => {
+    const count = Math.min(Math.floor(points.length / 3), Math.floor(moves.length / 3));
+    if (count <= 0) return new Float64Array(0);
+    if (triangles === 0 || !(radius > 0)) return new Float64Array(count * 3);
+    const src = ensureWasmSource();
+    if (src) {
+      const accelerated = tryWasmVrmSkinFloorProject(
+        src.bodyPos,
+        src.bodyNrm,
+        src.bodyDisp,
+        src.bodyVertexCount,
+        src.bodyIndices,
+        src.triCount,
+        points,
+        moves,
+        count,
+        radius,
+      );
+      if (accelerated) return accelerated;
+    }
+    const out = new Float64Array(count * 3);
+    for (let i = 0; i < count; i += 1) {
+      const base = i * 3;
+      const ex = extraAt(
+        [points[base]!, points[base + 1]!, points[base + 2]!],
+        [moves[base]!, moves[base + 1]!, moves[base + 2]!],
+      );
+      out[base] = ex[0];
+      out[base + 1] = ex[1];
+      out[base + 2] = ex[2];
+    }
+    return out;
+  };
+  return Object.freeze({ extraAt, extraBatch });
 }

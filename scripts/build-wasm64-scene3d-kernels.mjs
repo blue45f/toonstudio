@@ -93,6 +93,9 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_vrm_transfer_skin_weights_f64",
   "wasm_scene3d_vrm_apply_texture_paint_ops_rgba",
   "wasm_scene3d_hlr_extract_visible_segments_f64",
+  "wasm_scene3d_vrm_skin_floor_project_f64",
+  "wasm_scene3d_vrm_body_shape_morphs_f64",
+  "wasm_scene3d_vrm_welded_smooth_normals_f64",
 ]);
 
 function readVarUint32(bytes, offset) {

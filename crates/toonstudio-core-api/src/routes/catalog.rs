@@ -7,7 +7,9 @@ use std::collections::{BTreeSet, HashMap};
 use super::catalog_discovery::{
     get_author_detail, get_authors, get_calendar, get_insights, get_random, get_ranking, get_tags,
 };
+use super::catalog_reviews::{collect_standalone_title_reviews, count_standalone_public_reviews};
 use super::catalog_stateless::{self, KmasCacheState};
+use super::CoreState;
 use crate::catalog_episodes::{
     apply_catalog_public_cache_headers, attach_title_episodes, TitleEpisodesStore,
 };
@@ -36,6 +38,7 @@ pub struct CatalogDeps<'a> {
     pub pg_read: Option<&'a PgReadPool>,
     pub outbound: &'a dyn OutboundHttpClient,
     pub rust_db_authoritative: bool,
+    pub state: &'a CoreState,
 }
 
 pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpResponse>, ApiError> {
@@ -72,22 +75,25 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
             Ok(Some(res))
         }
         (HttpMethod::Get | HttpMethod::Head, "/api/titles") => list_titles(req, file, catalog).map(Some),
-        (HttpMethod::Get, p) if p.starts_with("/api/titles/") => {
+        (HttpMethod::Get | HttpMethod::Head, p) if p.starts_with("/api/titles/") => {
             if let Some(id) = p.strip_prefix("/api/titles/").and_then(|s| s.strip_suffix("/reviews")) {
                 if id.is_empty() || id.contains('/') || (pg_read.is_none() && !rust_db_authoritative) {
                     return Ok(None);
                 }
-                return get_title_reviews(id, viewer_id, pg_read).map(Some);
+                return get_title_reviews(id, viewer_id, pg_read, deps.state).map(Some);
+            }
+            if req.method != HttpMethod::Get {
+                return Ok(None);
             }
             let id = p.strip_prefix("/api/titles/").unwrap_or("");
             if id.is_empty() || id.contains('/') {
                 return Ok(None);
             }
-            get_title_detail(req, id, viewer_id, file, catalog, episodes, pg_read).map(Some)
+            get_title_detail(req, id, viewer_id, file, catalog, episodes, pg_read, deps.state).map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, "/api/search") => search_get(req, file, catalog).map(Some),
         (HttpMethod::Post, "/api/search") => search_post(req, file, catalog).map(Some),
-        (HttpMethod::Get | HttpMethod::Head, "/api/home") => Ok(Some(get_home(req, file, catalog, pg_read))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/home") => Ok(Some(get_home(req, file, catalog, pg_read, deps.state))),
         (HttpMethod::Get | HttpMethod::Head, "/api/explore") => Ok(Some(get_explore(req, file, catalog))),
         (HttpMethod::Get | HttpMethod::Head, "/api/tags") => Ok(Some(get_tags(req, file, catalog))),
         (HttpMethod::Get | HttpMethod::Head, "/api/authors") => Ok(Some(get_authors(req, file, catalog))),
@@ -227,6 +233,7 @@ struct TitleDetailSnapshot {
     episodes: Option<Vec<crate::catalog_episodes::TitleEpisodeItem>>,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn get_title_detail(
     req: &HttpRequest,
     id: &str,
@@ -235,6 +242,7 @@ fn get_title_detail(
     catalog: &CatalogStore,
     episodes_store: &TitleEpisodesStore,
     pg_read: Option<&PgReadPool>,
+    state: &CoreState,
 ) -> Result<HttpResponse, ApiError> {
     let snap_data = catalog.snapshot_read(file, |snap| {
         let idx = *snap.by_id.get(id)?;
@@ -260,34 +268,14 @@ fn get_title_detail(
         similar_scored.sort_by(|a, b| {
             b.1.partial_cmp(&a.1)
                 .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| {
-                    b.0.stats
-                        .rating_avg
-                        .partial_cmp(&a.0.stats.rating_avg)
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                })
+                .then_with(|| b.0.stats.rating_avg.partial_cmp(&a.0.stats.rating_avg).unwrap_or(std::cmp::Ordering::Equal))
         });
-        let similar: Vec<CatalogTitle> = similar_scored
-            .into_iter()
-            .take(8)
-            .map(|(c, _)| c.clone())
-            .collect();
+        let similar: Vec<CatalogTitle> = similar_scored.into_iter().take(8).map(|(c, _)| c.clone()).collect();
         let has_family = !adaptations.is_empty();
         let mut title = title_ref.clone();
         let episodes = attach_title_episodes(episodes_store, None, &mut title);
-        let original = if original_ref.id == title.id {
-            title.clone()
-        } else {
-            original_ref.clone()
-        };
-        Some(TitleDetailSnapshot {
-            title,
-            similar,
-            original,
-            adaptations,
-            has_family,
-            episodes,
-        })
+        let original = if original_ref.id == title.id { title.clone() } else { original_ref.clone() };
+        Some(TitleDetailSnapshot { title, similar, original, adaptations, has_family, episodes })
     });
     let Some(data) = snap_data else {
         return Err(ApiError::not_found("not_found"));
@@ -301,7 +289,14 @@ fn get_title_detail(
             }
             Err(_) => (Vec::new(), 0, 0.0, "unavailable"),
         },
-        None => (Vec::new(), 0, data.title.stats.rating_avg, "available"),
+        None => match collect_standalone_title_reviews(state, &data.title.id, viewer_id) {
+            Ok(rows) if !rows.is_empty() => {
+                let (items, count, avg) = summarize_title_reviews(&data.title.id, &rows);
+                (items, count, avg, "available")
+            }
+            Ok(_) => (Vec::new(), 0, data.title.stats.rating_avg, "available"),
+            Err(_) => (Vec::new(), 0, 0.0, "unavailable"),
+        },
     };
 
     let mut body = json!({
@@ -333,20 +328,12 @@ fn get_title_detail(
     Ok(res)
 }
 
-fn get_title_reviews(
-    id: &str,
-    viewer_id: Option<&str>,
-    pg_read: Option<&PgReadPool>,
-) -> Result<HttpResponse, ApiError> {
-    let payload = match pg_read {
-        Some(pg) => {
-            let rows = fetch_title_reviews(pg, id, viewer_id)
-                .map_err(|_| database_unavailable_503("catalog.reviews"))?;
-            let items: Vec<Value> = rows.iter().map(PgReviewRow::to_title_review_json).collect();
-            Value::Array(items)
-        }
-        None => Value::Array(Vec::new()),
+fn get_title_reviews(id: &str, viewer_id: Option<&str>, pg_read: Option<&PgReadPool>, state: &CoreState) -> Result<HttpResponse, ApiError> {
+    let rows = match pg_read {
+        Some(pg) => fetch_title_reviews(pg, id, viewer_id).map_err(|_| database_unavailable_503("catalog.reviews"))?,
+        None => collect_standalone_title_reviews(state, id, viewer_id)?,
     };
+    let payload = Value::Array(rows.iter().map(PgReviewRow::to_title_review_json).collect());
     Ok(private_title_res(&payload))
 }
 struct SearchFilterParams {
@@ -571,6 +558,7 @@ fn get_home(
     file: Option<&str>,
     catalog: &CatalogStore,
     pg_read: Option<&PgReadPool>,
+    state: &CoreState,
 ) -> HttpResponse {
     let (has_titles, mut body) = catalog.snapshot_read(file, |snap| {
         let featured: Vec<&CatalogTitle> = snap.titles.iter().filter(|t| t.featured).collect();
@@ -668,7 +656,7 @@ fn get_home(
             Ok(count) => (count, "available"),
             Err(_) => (0, "unavailable"),
         },
-        None => (0, "available"),
+        None => (count_standalone_public_reviews(state), "available"),
     };
     if let Some(obj) = body.as_object_mut() {
         obj.insert("reviewsStatus".to_string(), json!(reviews_status));

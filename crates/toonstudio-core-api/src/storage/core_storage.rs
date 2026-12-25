@@ -198,6 +198,11 @@ pub trait CoreStorage: Send + Sync {
     ) -> Result<(), StorageError>;
     fn delete_me_review(&self, uid: &str, title_id: &str) -> Result<(), StorageError>;
     fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError>;
+    fn list_me_reviews_for_title(
+        &self,
+        title_id: &str,
+    ) -> Vec<(crate::storage_domain_types::MeReviewRecord, Vec<String>)>;
+    fn list_public_me_review_ids(&self) -> Vec<String>;
     fn upsert_me_rating(
         &self,
         uid: &str,

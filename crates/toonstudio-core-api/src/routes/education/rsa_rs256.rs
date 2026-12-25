@@ -4,6 +4,7 @@
 use serde_json::{json, Value};
 
 use crate::crypto::{base64url_encode, constant_time_eq, sha256};
+use crate::realtime::ws::handshake::sha1_digest;
 
 use super::rsa_bigint::BigUint;
 
@@ -15,6 +16,11 @@ const MAX_MODULUS_BYTES: usize = 512;
 const SHA256_DIGEST_INFO_PREFIX: [u8; 19] = [
     0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01,
     0x05, 0x00, 0x04, 0x20,
+];
+
+/// RFC 8017 Section 9.2 SHA-1 DigestInfo DER 접두사 (15바이트, NULL 파라미터 포함 — SAML rsa-sha1 호환).
+const SHA1_DIGEST_INFO_PREFIX: [u8; 15] = [
+    0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14,
 ];
 
 /// PKCS#1 rsaEncryption OID (1.2.840.113549.1.1.1).
@@ -35,7 +41,7 @@ struct RsaCrtParams {
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct RsaPrivateKey {
+pub(crate) struct RsaPrivateKey {
     n: BigUint,
     e: BigUint,
     d: BigUint,
@@ -44,7 +50,7 @@ pub(super) struct RsaPrivateKey {
 }
 
 impl RsaPrivateKey {
-    pub(super) fn private_exp(&self, m: &BigUint) -> BigUint {
+    pub(crate) fn private_exp(&self, m: &BigUint) -> BigUint {
         if let Some(ref crt) = self.crt {
             let m1 = m.rem(&crt.p).pow_mod(&crt.dp, &crt.p);
             let m2 = m.rem(&crt.q).pow_mod(&crt.dq, &crt.q);
@@ -62,20 +68,23 @@ impl RsaPrivateKey {
     }
 
     #[cfg(test)]
-    pub(super) fn without_crt(&self) -> Self {
+    pub(crate) fn without_crt(&self) -> Self {
         let mut cloned = self.clone();
         cloned.crt = None;
         cloned
     }
 
-    #[cfg(test)]
-    pub(super) fn modulus_len(&self) -> usize {
+    pub(crate) fn modulus_len(&self) -> usize {
         self.modulus_len_bytes
+    }
+
+    pub(crate) fn public_n_e(&self) -> (Vec<u8>, Vec<u8>) {
+        (self.n.to_be_bytes_min(), self.e.to_be_bytes_min())
     }
 }
 
 /// Base64 인코딩된 PEM 또는 원본 PKCS#8 / PKCS#1 PEM 문자열에서 RSA 개인키를 파싱한다.
-pub(super) fn parse_rsa_private_key_pem(pem_or_b64: &str) -> Result<RsaPrivateKey, String> {
+pub(crate) fn parse_rsa_private_key_pem(pem_or_b64: &str) -> Result<RsaPrivateKey, String> {
     let trimmed = pem_or_b64.trim();
     if trimmed.is_empty() {
         return Err("LTI 도구 키가 비어 있어요.".into());
@@ -346,7 +355,7 @@ fn parse_pkcs1_rsa_der(der: &[u8]) -> Result<RsaPrivateKey, String> {
 }
 
 /// RFC 7518 규칙에 따라 선행 0 바이트를 제거한 RSA 공개 JWK를 생성한다.
-pub(super) fn rsa_public_jwk(key: &RsaPrivateKey, kid: &str) -> Value {
+pub(crate) fn rsa_public_jwk(key: &RsaPrivateKey, kid: &str) -> Value {
     let n_be = key.n.to_be_bytes_min();
     let e_be = key.e.to_be_bytes_min();
     json!({
@@ -359,33 +368,29 @@ pub(super) fn rsa_public_jwk(key: &RsaPrivateKey, kid: &str) -> Value {
     })
 }
 
-fn build_emsa_pkcs1_v15_sha256(signing_input: &[u8], em_len: usize) -> Result<Vec<u8>, String> {
-    let t_len = SHA256_DIGEST_INFO_PREFIX.len() + 32;
+fn build_emsa_pkcs1_v15(prefix: &[u8], digest: &[u8], em_len: usize) -> Result<Vec<u8>, String> {
+    let t_len = prefix.len() + digest.len();
     if em_len < t_len + 11 {
         return Err("모듈러스 길이가 EMSA-PKCS1-v1_5 패딩에 부족해요.".into());
     }
     let ps_len = em_len - t_len - 3;
-    let digest = sha256(signing_input);
     let mut em = Vec::with_capacity(em_len);
     em.push(0x00);
     em.push(0x01);
     em.resize(2 + ps_len, 0xff);
     em.push(0x00);
-    em.extend_from_slice(&SHA256_DIGEST_INFO_PREFIX);
-    em.extend_from_slice(&digest);
+    em.extend_from_slice(prefix);
+    em.extend_from_slice(digest);
     Ok(em)
 }
 
-/// RFC 8017 RSASSA-PKCS1-v1_5 SHA-256 서명 생성.
-pub(super) fn rs256_sign(key: &RsaPrivateKey, signing_input: &[u8]) -> Result<Vec<u8>, String> {
-    let em = build_emsa_pkcs1_v15_sha256(signing_input, key.modulus_len_bytes)?;
-    let m = BigUint::from_be_bytes(&em);
-    let s = key.private_exp(&m);
-    s.to_be_bytes_padded(key.modulus_len_bytes)
-}
-
-/// RFC 8017 RSASSA-PKCS1-v1_5 SHA-256 서명 검증(상수 시간 비교, 비정규/약한 키·짧은 패딩 거부).
-pub(super) fn rs256_verify(n_be: &[u8], e_be: &[u8], signing_input: &[u8], signature: &[u8]) -> bool {
+fn rsa_verify_with_digest(
+    n_be: &[u8],
+    e_be: &[u8],
+    prefix: &[u8],
+    digest: &[u8],
+    signature: &[u8],
+) -> bool {
     if !(MIN_MODULUS_BYTES..=MAX_MODULUS_BYTES).contains(&n_be.len()) || n_be[0] == 0 {
         return false;
     }
@@ -413,8 +418,38 @@ pub(super) fn rs256_verify(n_be: &[u8], e_be: &[u8], signing_input: &[u8], signa
     let Ok(actual_em) = m.to_be_bytes_padded(n_be.len()) else {
         return false;
     };
-    let Ok(expected_em) = build_emsa_pkcs1_v15_sha256(signing_input, n_be.len()) else {
+    let Ok(expected_em) = build_emsa_pkcs1_v15(prefix, digest, n_be.len()) else {
         return false;
     };
     constant_time_eq(&actual_em, &expected_em)
+}
+
+/// RFC 8017 RSASSA-PKCS1-v1_5 SHA-256 서명 생성.
+pub(crate) fn rs256_sign(key: &RsaPrivateKey, signing_input: &[u8]) -> Result<Vec<u8>, String> {
+    let digest = sha256(signing_input);
+    let em = build_emsa_pkcs1_v15(&SHA256_DIGEST_INFO_PREFIX, &digest, key.modulus_len_bytes)?;
+    let m = BigUint::from_be_bytes(&em);
+    let s = key.private_exp(&m);
+    s.to_be_bytes_padded(key.modulus_len_bytes)
+}
+
+/// RFC 8017 RSASSA-PKCS1-v1_5 SHA-1 서명 생성(SAML rsa-sha1 AuthnRequest 호환).
+pub(crate) fn rs1_sign(key: &RsaPrivateKey, signing_input: &[u8]) -> Result<Vec<u8>, String> {
+    let digest = sha1_digest(signing_input);
+    let em = build_emsa_pkcs1_v15(&SHA1_DIGEST_INFO_PREFIX, &digest, key.modulus_len_bytes)?;
+    let m = BigUint::from_be_bytes(&em);
+    let s = key.private_exp(&m);
+    s.to_be_bytes_padded(key.modulus_len_bytes)
+}
+
+/// RFC 8017 RSASSA-PKCS1-v1_5 SHA-256 서명 검증(상수 시간 비교, 비정규/약한 키·짧은 패딩 거부).
+pub(crate) fn rs256_verify(n_be: &[u8], e_be: &[u8], signing_input: &[u8], signature: &[u8]) -> bool {
+    let digest = sha256(signing_input);
+    rsa_verify_with_digest(n_be, e_be, &SHA256_DIGEST_INFO_PREFIX, &digest, signature)
+}
+
+/// RFC 8017 RSASSA-PKCS1-v1_5 SHA-1 서명 검증(SAML rsa-sha1 호환).
+pub(crate) fn rs1_verify(n_be: &[u8], e_be: &[u8], signing_input: &[u8], signature: &[u8]) -> bool {
+    let digest = sha1_digest(signing_input);
+    rsa_verify_with_digest(n_be, e_be, &SHA1_DIGEST_INFO_PREFIX, &digest, signature)
 }

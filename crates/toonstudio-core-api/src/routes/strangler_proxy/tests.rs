@@ -124,12 +124,26 @@ fn sanitize_proxy_target_allows_urls_in_query_and_blocks_traversal() {
 
 #[test]
 fn title_reviews_and_module_prefixes_fail_closed() {
+    assert_eq!(identify_remaining_module("/api/titles/title-01/reviews"), None);
     assert_eq!(
-        identify_remaining_module("/api/titles/title-01/reviews"),
+        identify_remaining_module_with_mode("/api/titles/title-01/reviews", false),
         Some("catalog-reviews")
     );
     assert_eq!(identify_remaining_module("/api/titles/reviews"), None);
     assert_eq!(identify_remaining_module("/api/titles//reviews"), None);
+    assert_eq!(
+        identify_remaining_module("/api/production/organizations/id/sso/providers"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/production/organizations/id/sso/providers", false),
+        Some("organization-sso")
+    );
+    assert_eq!(identify_remaining_module("/api/auth/oauth/google"), None);
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/auth/oauth/google", false),
+        Some("auth-oauth")
+    );
     assert_eq!(identify_remaining_module("/api/unknown-module"), None);
     assert_eq!(
         identify_remaining_module("/socket.io/"),

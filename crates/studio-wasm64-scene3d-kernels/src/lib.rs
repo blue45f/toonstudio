@@ -29,10 +29,13 @@ pub(crate) mod scalar_clamp_sort;
 pub mod simd_math;
 pub mod skp_topology_and_hybrid_sculpt;
 pub mod tile_vram_budget;
+pub mod vrm_body_shape_morphs;
 pub mod vrm_garment_conform;
+pub mod vrm_skin_floor;
 pub mod vrm_skin_transfer;
 pub mod vrm_springbone_morph;
 pub mod vrm_texture_paint;
+pub mod vrm_welded_normals;
 pub mod xpbd_cloth_capsules;
 pub mod xpbd_self_and_finalize;
 pub mod xpbd_substep_and_broadphase;
@@ -64,6 +67,10 @@ pub mod wasm_ffi_xpbd_substep;
 /// VRM 스킨 가중치 전이·텍스처 페인트 배치·3D 벡터 선화 HLR FFI 경계 모듈.
 #[allow(unsafe_code)]
 pub mod wasm_ffi_vrm_paint_hlr;
+
+/// VRM 살갗 바닥 투영·체형 모프 12키·용접 스무스 법선 FFI 경계 모듈.
+#[allow(unsafe_code)]
+pub mod wasm_ffi_vrm_body_shape;
 
 #[cfg(test)]
 mod tests;

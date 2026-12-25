@@ -20,6 +20,8 @@
 
 import type { StudioHumanoidBoneName } from "./humanoid-bones";
 
+import { tryWasmVrmBodyShapeMorphs } from "../wasm64/scene3d-accelerator/scene3d-wasm64-vrm-body-shape-ops";
+
 import { evaluateStudioVrmBodyShapeField } from "./studio-vrm-body-shape-fields";
 
 export const STUDIO_VRM_BODY_SHAPE_KEYS = Object.freeze([
@@ -539,6 +541,20 @@ export function computeStudioVrmBodyShapeMorphs(
   const transform = resolveBindTransform(input.bindMatrix);
   if (transform === "invalid" || wanted.length === 0 || vertexCount === 0
     || skinIndices.length < vertexCount * stride || skinWeights.length < vertexCount * stride) return [];
+
+  const accelerated = tryWasmVrmBodyShapeMorphs(
+    positions,
+    normals,
+    vertexCount,
+    skinIndices,
+    skinWeights,
+    stride,
+    jointRegions,
+    layout,
+    transform,
+    wanted,
+  );
+  if (accelerated) return accelerated;
 
   const keyMasks = wanted.map((key) => new Set(KEY_REGIONS[key].map((region) => REGION_INDEX.get(region)!)));
   const outputs = wanted.map(() => ({
