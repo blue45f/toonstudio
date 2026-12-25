@@ -4,7 +4,7 @@
   "scope": "apps/web/src/**/*.{ts,tsx,css} (non-test)",
   "updatedAt": "2026-12-25",
   "counts": {
-    "sparklesIconOrEmoji": 45,
+    "sparklesIconOrEmoji": 42,
     "bgClipTextGradient": 0,
     "transitionAll": 0,
     "aiHypeKorean": 19,

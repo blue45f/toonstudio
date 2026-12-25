@@ -1,6 +1,6 @@
 import { QueryInput } from "@/shared/components/QueryInput";
 import { restStatusText } from "../../shared/rest-status-i18n";
-import { Brush, Building2, Compass, Download, Headphones, Inbox, LogIn, Play, Send, ShieldCheck, X } from "lucide-react";
+import { Brush, Building2, Compass, Download, Inbox, LogIn, Send, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
@@ -9,7 +9,7 @@ import { buildCollaborationCreatorsCsv, downloadCollaborationCsv, filterPublicCr
 import { CollaborationProposalListSection, type CollaborationProposalItem } from "./CollaborationProposalListSection";
 import { CollaborationTaskSwitch } from "./CollaborationTaskSwitch";
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
-import { ATELIER_ECOSYSTEM_PAGE_HEROES_24, NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4 } from "@/shared/audio/atelier-ecosystem-media-packs";
+import { ATELIER_ECOSYSTEM_PAGE_HEROES_24 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SectionArt } from "@/shared/components/section-art";
@@ -26,9 +26,7 @@ import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 
 const SCOPE = "domains.creator-ecosystem.CollaborationHubPage";
 const COLLABORATION_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["collaboration-hub"];
-const ECOSYSTEM_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((guide) => guide.id === "guide-ecosystem-research-fandom");
-const HERO_AUDIO_BTN =
-  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const FIELD_LABEL = "mb-1.5 block text-xs font-bold text-fg-2 [word-break:keep-all]";
 
 const COLLABORATION_TYPE_EN: Record<CollaborationType, string> = {
   goods: "Goods · merch", video: "Video · short-form", brand: "Brand collab", advertising: "Ads · branded webtoon",
@@ -127,7 +125,6 @@ export function CollaborationHubPage() {
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
 
   const typeLabel = useCallback((type: CollaborationType) => bt(COLLABORATION_TYPE_LABELS[type], COLLABORATION_TYPE_EN[type]), [bt]);
 
@@ -317,42 +314,15 @@ export function CollaborationHubPage() {
           label: bt(chip.labelKo, chip.labelEn),
           value: bt(chip.valueKo, chip.valueEn),
         }))}
-        disclosureLabel={bt("협업 운영 기준 · 오디오 브리핑", "Collaboration norms & audio briefing")}
-        disclosureCount={2}
+        disclosureLabel={bt("협업 운영 기준", "Collaboration norms")}
+        disclosureCount={1}
       >
-        <p className="m-0">
+        <p className="m-0 [word-break:keep-all]">
           {bt(
             "직접 공개하고 제안 유형을 선택한 프로필만 표시하며, 기본값은 인증 기업 제안만 받도록 유지해요.",
             "Only self-published profiles with chosen proposal types appear here, and verified-only intake is the safest default.",
           )}
         </p>
-        {ECOSYSTEM_AUDIO_GUIDE ? (
-          <div className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
-                <span className="text-xs font-semibold text-fg [word-break:keep-all]">
-                  {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
-                </span>
-              </div>
-              <button
-                type="button"
-                data-testid="collaboration-hero-audio-toggle"
-                aria-pressed={heroAudioOpen}
-                onClick={() => setHeroAudioOpen((prev) => !prev)}
-                className={`${HERO_AUDIO_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
-              >
-                {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-                <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
-              </button>
-            </div>
-            {heroAudioOpen ? (
-              <audio data-testid="collaboration-hero-guide-audio" controls preload="none" src={ECOSYSTEM_AUDIO_GUIDE.src} aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)} className="w-full">
-                <track kind="captions" src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
-              </audio>
-            ) : null}
-          </div>
-        ) : null}
       </AtelierPageVisualHero>
       {!userId ? (
         <PageExtra><p>
@@ -376,6 +346,7 @@ export function CollaborationHubPage() {
           locale={hudLocale}
           className="mt-4"
           title={bt("협업 디렉터리 현황", "Collaboration directory pulse")}
+          briefLabel={bt("현황 읽어주기", "Read stats aloud")}
           summaryBadge={bt(`공개 ${filteredCreators.length}명`, `${filteredCreators.length} listed`)}
           segments={[
             { id: "verified", label: bt("인증 전용", "Verified only"), value: verifiedOnlyCount, tone: "good" },
@@ -498,23 +469,31 @@ export function CollaborationHubPage() {
               />
               {bt("협업 가능 작가 목록에 내 프로필 공개", "List my profile in the open creator directory")}
             </label>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {COLLABORATION_TYPES.map((type) => (
-                <label key={type} className="flex min-h-11 items-center gap-2 rounded-xl border border-line p-3 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={preference.acceptedTypes.includes(type)}
-                    onChange={() => toggleAcceptedType(type)}
-                  />
-                  {typeLabel(type)}
-                </label>
-              ))}
-            </div>
+            <fieldset className="mt-4">
+              <legend className={FIELD_LABEL}>{bt("수신할 협업 유형", "Accepted proposal types")}</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {COLLABORATION_TYPES.map((type) => (
+                  <label key={type} className="flex min-h-11 items-center gap-2 rounded-xl border border-line p-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={preference.acceptedTypes.includes(type)}
+                      onChange={() => toggleAcceptedType(type)}
+                    />
+                    {typeLabel(type)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label className="mt-4 flex min-h-11 items-center gap-3 py-1 text-sm">
               <input type="checkbox" checked={preference.acceptUnverified} onChange={(event) => setPreference((value) => ({ ...value, acceptUnverified: event.target.checked }))} />
               <span>{bt("미인증 기업·단체의 제안도 허용", "Also allow proposals from unverified organizations")}</span>
             </label>
-            <textarea className={`${TEXTAREA} mt-4 min-h-24`} value={preference.note} maxLength={500} onChange={(event) => setPreference((value) => ({ ...value, note: event.target.value }))} placeholder={bt("예: 국내 굿즈, 비독점 콜라보 우선 검토", "E.g. domestic goods, non-exclusive collabs preferred")} />
+            <div className="mt-4">
+              <label htmlFor="collab-preference-note" className={FIELD_LABEL}>
+                {bt("협업 안내 메모 (선택)", "Collaboration note (optional)")}
+              </label>
+              <textarea id="collab-preference-note" className={`${TEXTAREA} min-h-24`} value={preference.note} maxLength={500} onChange={(event) => setPreference((value) => ({ ...value, note: event.target.value }))} placeholder={bt("예: 국내 굿즈, 비독점 콜라보 우선 검토", "E.g. domestic goods, non-exclusive collabs preferred")} />
+            </div>
             <button type="button" className={`${BUTTON} mt-4 bg-accent text-on-accent`} disabled={busy === "preference"} onClick={() => void savePreference()}>{bt("수신 설정 저장", "Save settings")}</button>
           </article>
 
@@ -527,10 +506,22 @@ export function CollaborationHubPage() {
               <span className="rounded-full bg-raised px-3 py-1 text-xs font-bold">{bt(VERIFICATION_KO[business.verificationStatus], VERIFICATION_EN[business.verificationStatus])}</span>
             </div>
             <div className="mt-5 grid gap-3">
-              <input className={INPUT} value={business.organization} onChange={(event) => setBusiness((value) => ({ ...value, organization: event.target.value }))} placeholder={bt("기업·단체명", "Organization name")} />
-              <input className={INPUT} type="url" value={business.website} onChange={(event) => setBusiness((value) => ({ ...value, website: event.target.value }))} placeholder={bt("https:// 공식 웹사이트", "https:// official website")} />
-              <input className={INPUT} type="email" value={business.contactEmail} onChange={(event) => setBusiness((value) => ({ ...value, contactEmail: event.target.value }))} placeholder={bt("업무용 이메일", "Work email")} />
-              <textarea className={`${TEXTAREA} min-h-28`} value={business.evidenceNote} onChange={(event) => setBusiness((value) => ({ ...value, evidenceNote: event.target.value }))} placeholder={bt("사업 분야, 담당 조직, 확인 가능한 공개 정보 등을 적어 주세요.", "Business field, responsible team, verifiable public info, etc.")} />
+              <div>
+                <label htmlFor="collab-business-org" className={FIELD_LABEL}>{bt("기업·단체명 *", "Organization name *")}</label>
+                <input id="collab-business-org" className={INPUT} value={business.organization} onChange={(event) => setBusiness((value) => ({ ...value, organization: event.target.value }))} placeholder={bt("기업·단체명", "Organization name")} />
+              </div>
+              <div>
+                <label htmlFor="collab-business-website" className={FIELD_LABEL}>{bt("공식 웹사이트", "Official website")}</label>
+                <input id="collab-business-website" className={INPUT} type="url" value={business.website} onChange={(event) => setBusiness((value) => ({ ...value, website: event.target.value }))} placeholder={bt("https:// 공식 웹사이트", "https:// official website")} />
+              </div>
+              <div>
+                <label htmlFor="collab-business-email" className={FIELD_LABEL}>{bt("업무용 이메일 *", "Work email *")}</label>
+                <input id="collab-business-email" className={INPUT} type="email" value={business.contactEmail} onChange={(event) => setBusiness((value) => ({ ...value, contactEmail: event.target.value }))} placeholder={bt("업무용 이메일", "Work email")} />
+              </div>
+              <div>
+                <label htmlFor="collab-business-evidence" className={FIELD_LABEL}>{bt("사업·확인 정보", "Verification details")}</label>
+                <textarea id="collab-business-evidence" className={`${TEXTAREA} min-h-28`} value={business.evidenceNote} onChange={(event) => setBusiness((value) => ({ ...value, evidenceNote: event.target.value }))} placeholder={bt("사업 분야, 담당 조직, 확인 가능한 공개 정보 등을 적어 주세요.", "Business field, responsible team, verifiable public info, etc.")} />
+              </div>
             </div>
             {business.reviewNote ? <p className="mt-3 rounded-xl bg-raised p-3 text-xs text-fg-2">{bt("검토 메모", "Review note")}: {business.reviewNote}</p> : null}
             <div className="mt-4 flex flex-wrap gap-2">
@@ -544,31 +535,76 @@ export function CollaborationHubPage() {
         </section>
       ) : null}
 
-      {userId && selectedCreator ? (
-        <section hidden={activeScreen !== "proposal"} className="rounded-2xl border border-line bg-panel p-5">
-          <div className="flex items-center gap-2">
-            <Send size={20} className="text-accent" aria-hidden="true" />
-            <h2 className="text-xl font-bold">{bt(`${selectedCreator.name}에게 구조화된 제안 보내기`, `Send a structured proposal to ${selectedCreator.name}`)}</h2>
-          </div>
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
-            <select className={INPUT} value={proposalType} aria-label={bt("제안 유형", "Proposal type")} onChange={(event) => setProposalType(event.target.value as CollaborationType)}>
-              {selectedCreator.acceptedTypes.map((type) => <option key={type} value={type}>{typeLabel(type)}</option>)}
-            </select>
-            <input className={INPUT} value={proposalTitle} onChange={(event) => setProposalTitle(event.target.value)} placeholder={bt("제안 제목", "Proposal title")} />
-            <input className={INPUT} type="number" min={0} value={budgetMin} onChange={(event) => setBudgetMin(event.target.value)} placeholder={bt("최소 예산(원)", "Min budget (KRW)")} />
-            <input className={INPUT} type="number" min={0} value={budgetMax} onChange={(event) => setBudgetMax(event.target.value)} placeholder={bt("최대 예산(원)", "Max budget (KRW)")} />
-            <input className={INPUT} value={territories} onChange={(event) => setTerritories(event.target.value)} placeholder={bt("사용 지역, 쉼표 구분", "Territories, comma-separated")} />
-            <input className={INPUT} type="number" min={0} max={120} value={durationMonths} onChange={(event) => setDurationMonths(event.target.value)} placeholder={bt("권리 기간(개월)", "Rights period (months)")} />
-            <input className={INPUT} value={rightsRequested} onChange={(event) => setRightsRequested(event.target.value)} placeholder={bt("필요 권리: 상품화권, 영상화권 등", "Rights needed: merchandising, adaptation, …")} />
-            <input className={INPUT} type="url" value={projectUrl} onChange={(event) => setProjectUrl(event.target.value)} placeholder={bt("https:// 프로젝트 자료 (선택)", "https:// project materials (optional)")} />
-          </div>
-          <textarea className={`${TEXTAREA} mt-3 min-h-36`} value={proposalSummary} onChange={(event) => setProposalSummary(event.target.value)} placeholder={bt("프로젝트 목적, 예상 제작물, 일정, 수익배분 또는 지급 방식 등 핵심 조건을 구체적으로 적어 주세요.", "Describe the goal, deliverables, schedule, and revenue/payment terms in detail.")} />
-          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" checked={exclusive} onChange={(event) => setExclusive(event.target.checked)} />
-            {bt("독점 권리를 요청하는 제안", "This proposal requests exclusive rights")}
-          </label>
-          <button type="button" className={`${BUTTON} mt-4 bg-accent text-on-accent`} disabled={busy === "proposal"} onClick={() => void sendProposal()}>{bt("제안 보내기", "Send proposal")}</button>
-        </section>
+      {userId ? (
+        selectedCreator ? (
+          <section hidden={activeScreen !== "proposal"} className="rounded-2xl border border-line bg-panel p-5">
+            <div className="flex items-center gap-2">
+              <Send size={20} className="text-accent" aria-hidden="true" />
+              <h2 className="text-xl font-bold [word-break:keep-all]">{bt(`${selectedCreator.name}에게 구조화된 제안 보내기`, `Send a structured proposal to ${selectedCreator.name}`)}</h2>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-fg-3 [word-break:keep-all]">
+              {bt("예산은 원(KRW) 단위이며 미정이면 0으로 둘 수 있어요. 권리 기간은 개월(기본 12개월) 단위예요.", "Budgets are in KRW (use 0 if negotiable). Rights duration is in months (12 months by default).")}
+            </p>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <div>
+                <label htmlFor="collab-proposal-type" className={FIELD_LABEL}>{bt("제안 유형", "Proposal type")}</label>
+                <select id="collab-proposal-type" className={INPUT} value={proposalType} onChange={(event) => setProposalType(event.target.value as CollaborationType)}>
+                  {selectedCreator.acceptedTypes.map((type) => <option key={type} value={type}>{typeLabel(type)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="collab-proposal-title" className={FIELD_LABEL}>{bt("제안 제목 *", "Proposal title *")}</label>
+                <input id="collab-proposal-title" className={INPUT} value={proposalTitle} onChange={(event) => setProposalTitle(event.target.value)} placeholder={bt("제안 제목", "Proposal title")} />
+              </div>
+              <div>
+                <label htmlFor="collab-proposal-budget-min" className={FIELD_LABEL}>{bt("최소 예산 (원 · 0은 협의)", "Min budget (KRW · 0 = negotiable)")}</label>
+                <input id="collab-proposal-budget-min" className={INPUT} type="number" min={0} value={budgetMin} onChange={(event) => setBudgetMin(event.target.value)} placeholder={bt("최소 예산(원)", "Min budget (KRW)")} />
+              </div>
+              <div>
+                <label htmlFor="collab-proposal-budget-max" className={FIELD_LABEL}>{bt("최대 예산 (원 · 0은 협의)", "Max budget (KRW · 0 = negotiable)")}</label>
+                <input id="collab-proposal-budget-max" className={INPUT} type="number" min={0} value={budgetMax} onChange={(event) => setBudgetMax(event.target.value)} placeholder={bt("최대 예산(원)", "Max budget (KRW)")} />
+              </div>
+              <div>
+                <label htmlFor="collab-proposal-territories" className={FIELD_LABEL}>{bt("사용 지역 (쉼표 구분)", "Territories (comma-separated)")}</label>
+                <input id="collab-proposal-territories" className={INPUT} value={territories} onChange={(event) => setTerritories(event.target.value)} placeholder={bt("사용 지역, 쉼표 구분", "Territories, comma-separated")} />
+              </div>
+              <div>
+                <label htmlFor="collab-proposal-duration" className={FIELD_LABEL}>{bt("권리 기간 (개월 · 기본 12)", "Rights period (months · default 12)")}</label>
+                <input id="collab-proposal-duration" className={INPUT} type="number" min={0} max={120} value={durationMonths} onChange={(event) => setDurationMonths(event.target.value)} placeholder={bt("권리 기간(개월)", "Rights period (months)")} />
+              </div>
+              <div>
+                <label htmlFor="collab-proposal-rights" className={FIELD_LABEL}>{bt("요청 권리 (쉼표 구분)", "Rights requested (comma-separated)")}</label>
+                <input id="collab-proposal-rights" className={INPUT} value={rightsRequested} onChange={(event) => setRightsRequested(event.target.value)} placeholder={bt("필요 권리: 상품화권, 영상화권 등", "Rights needed: merchandising, adaptation, …")} />
+              </div>
+              <div>
+                <label htmlFor="collab-proposal-url" className={FIELD_LABEL}>{bt("프로젝트 참고 링크 (선택)", "Project link (optional)")}</label>
+                <input id="collab-proposal-url" className={INPUT} type="url" value={projectUrl} onChange={(event) => setProjectUrl(event.target.value)} placeholder={bt("https:// 프로젝트 자료 (선택)", "https:// project materials (optional)")} />
+              </div>
+            </div>
+            <div className="mt-3">
+              <label htmlFor="collab-proposal-summary" className={FIELD_LABEL}>{bt("제안 상세 내용 *", "Proposal details *")}</label>
+              <textarea id="collab-proposal-summary" className={`${TEXTAREA} min-h-36`} value={proposalSummary} onChange={(event) => setProposalSummary(event.target.value)} placeholder={bt("프로젝트 목적, 예상 제작물, 일정, 수익배분 또는 지급 방식 등 핵심 조건을 구체적으로 적어 주세요.", "Describe the goal, deliverables, schedule, and revenue/payment terms in detail.")} />
+            </div>
+            <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" checked={exclusive} onChange={(event) => setExclusive(event.target.checked)} />
+              {bt("독점 권리를 요청하는 제안", "This proposal requests exclusive rights")}
+            </label>
+            <button type="button" className={`${BUTTON} mt-4 bg-accent text-on-accent`} disabled={busy === "proposal"} onClick={() => void sendProposal()}>{bt("제안 보내기", "Send proposal")}</button>
+          </section>
+        ) : (
+          <section hidden={activeScreen !== "proposal"} className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line bg-panel px-6 py-10 text-center [word-break:keep-all]">
+            <Send size={22} className="text-accent" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-bold text-fg">{bt("먼저 제안할 작가를 골라 주세요", "Choose a creator first")}</h2>
+              <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-fg-2">
+                {bt("작가 목록에서 협업할 작가를 선택하면 제안서 작성 화면으로 바로 이어져요.", "Pick a creator from the directory to open the structured proposal form.")}
+              </p>
+            </div>
+            <button type="button" onClick={() => navigateScreen("creators")} className={`${BUTTON} bg-accent text-on-accent`}>
+              {bt("작가 목록 보기", "Browse creators")}
+            </button>
+          </section>
+        )
       ) : null}
 
       {userId ? (

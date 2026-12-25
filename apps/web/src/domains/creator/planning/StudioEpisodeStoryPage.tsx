@@ -117,18 +117,10 @@ export function StudioEpisodeStoryPage({
   const filledCount = arc.episodes.filter((ep) => !ep.needsSynopsis).length;
 
   return (
-    <section aria-label="이야기 짜기" className="space-y-4 text-fg">
+    <section aria-label="이야기 짜기" className="space-y-4 text-fg [word-break:keep-all]">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-semibold tracking-tight text-fg">이야기 짜기</h2>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-xs font-medium text-fg-2" aria-hidden="true">
-            <span className="size-2 rounded-full bg-accent" />
-            <span>줄거리</span>
-            <ArrowRight size={12} className="text-fg-3" />
-            <span>대본·컷</span>
-            <ArrowRight size={12} className="text-fg-3" />
-            <span>원고</span>
-          </div>
           <span className="rounded-md bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
             {filledCount}/{arc.episodes.length}화 작성
           </span>
@@ -462,9 +454,9 @@ function EpisodeSynopsisEditor({
             <button
               type="button"
               onClick={fillFromBeats}
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3.5 text-xs font-semibold text-fg transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3.5 text-xs font-semibold text-fg transition-colors hover:border-line-strong hover:bg-raised [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              콘티 비트에서 초안 가져오기
+              콘티 장면에서 초안 가져오기
             </button>
           )}
         </div>
@@ -522,11 +514,11 @@ function EpisodeSynopsisEditor({
         />
       </label>
 
-      <fieldset className="rounded-xl bg-card/55 p-3.5">
+      <fieldset className="border-t border-line pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <legend className="text-xs font-semibold text-fg-2">마음의 변화</legend>
           {(emotionFrom.trim() || emotionTo.trim()) ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-panel px-2.5 py-0.5 text-xs font-semibold text-fg" aria-hidden="true">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-fg" aria-hidden="true">
               <span className="text-fg-2">{emotionFrom.trim() || "시작"}</span>
               <ArrowRight size={12} className="text-accent" />
               <span className="text-accent">{emotionTo.trim() || "끝"}</span>
@@ -565,84 +557,13 @@ function EpisodeSynopsisEditor({
         />
       </label>
 
-      <section
-        aria-label="다음 전개 제안"
-        className="space-y-2.5 rounded-xl bg-card/55 p-3.5"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm font-semibold text-fg">다음 전개 제안</h4>
-          <span className="text-xs text-fg-3 tabular-nums">{currentPoints.length}개 사건 연결됨</span>
-        </div>
-        {suggestions.length > 0 ? (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {suggestions.map((suggestion) => (
-              <li
-                key={suggestion.id}
-                className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-card p-3"
-              >
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold text-accent">
-                    <strong>{suggestion.stageLabel} · {suggestion.title}</strong>
-                  </p>
-                  <p className="text-xs leading-relaxed text-fg">{suggestion.text}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => applySuggestion(suggestion)}
-                    className="min-h-11 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    이 전개로 넣기
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => dismissSuggestion(suggestion)}
-                    className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    무시
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-line bg-panel px-3 py-2">
-            <p className="text-xs text-fg-2">지금 단계의 제안을 모두 봤어요.</p>
-            <button
-              type="button"
-              onClick={() => setDismissedIds([])}
-              className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised"
-            >
-              제안 다시 보기
-            </button>
-          </div>
-        )}
-        {pendingSeed && (
-          <div
-            aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/35 bg-accent-soft/60 p-2.5 text-xs"
-          >
-            <p className="font-semibold text-fg">다음 회차 씨앗: {pendingSeed}</p>
-            {!cliffhanger.trim() && (
-              <button
-                type="button"
-                onClick={() => { setCliffhanger(pendingSeed); setSaveResult("idle"); }}
-                className="min-h-11 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent"
-              >
-                마무리 훅에 씨앗 넣기
-              </button>
-            )}
-          </div>
-        )}
-      </section>
-
       {hints.length > 0 && (
         <ul
           aria-label="쓰기 힌트"
           className="flex flex-wrap gap-1.5 text-xs text-fg-2"
         >
           {hints.map((hint) => (
-            <li key={hint} className="rounded-lg bg-card px-2.5 py-1">· {hint}</li>
+            <li key={hint} className="rounded-lg bg-card px-2.5 py-1 [word-break:keep-all]">· {hint}</li>
           ))}
         </ul>
       )}
@@ -659,7 +580,7 @@ function EpisodeSynopsisEditor({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="submit"
-              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               저장
             </button>
@@ -669,26 +590,97 @@ function EpisodeSynopsisEditor({
                 onClick={(event) => {
                   if (!saveDraft()) event.preventDefault();
                 }}
-                className="inline-flex min-h-11 items-center rounded-lg border border-accent/45 bg-accent-soft px-4 text-sm font-semibold text-accent transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 items-center rounded-lg border border-accent/45 bg-accent-soft px-4 text-sm font-semibold text-accent transition-colors hover:border-accent [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {bt("이 회차 콘티 시작하기", "Open this episode storyboard")}
               </Link>
             ) : (
               <span
                 role="status"
-                className="inline-flex min-h-11 items-center rounded-lg bg-card px-3.5 text-xs text-fg-3"
+                className="inline-flex min-h-11 items-center rounded-lg bg-card px-3.5 text-xs text-fg-3 [word-break:keep-all]"
               >
                 {bt("콘티를 이어갈 기존 원고를 선택해 주세요.", "Select the existing manuscript for this storyboard.")}
               </span>
             )}
           </div>
-          <p aria-live="polite" className="text-xs font-medium text-fg-2">
+          <p aria-live="polite" className="text-xs font-medium text-fg-2 [word-break:keep-all]">
             {card.needsSynopsis
               ? r3c04StatusText("studio.r3c04Status.planning.storyPage.synopsisEmpty", "아직 줄거리 칸이 비어 있어요.")
               : r3c04StatusText("studio.r3c04Status.planning.storyPage.synopsisFilled", "줄거리 칸이 채워졌어요.")}
           </p>
         </div>
       </div>
+
+      <section
+        aria-label="다음 전개 제안"
+        className="space-y-2.5 border-t border-line pt-4 [word-break:keep-all]"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="text-sm font-semibold text-fg">다음 전개 제안</h4>
+          <span className="text-xs text-fg-3 tabular-nums">{currentPoints.length}개 사건 연결됨</span>
+        </div>
+        {suggestions.length > 0 ? (
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {suggestions.map((suggestion) => (
+              <li
+                key={suggestion.id}
+                className="flex flex-col justify-between gap-2 rounded-lg bg-card p-3"
+              >
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-accent">
+                    <strong>{suggestion.stageLabel} · {suggestion.title}</strong>
+                  </p>
+                  <p className="text-xs leading-relaxed text-fg">{suggestion.text}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => applySuggestion(suggestion)}
+                    className="min-h-11 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:border-accent [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    이 전개로 넣기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => dismissSuggestion(suggestion)}
+                    className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    무시
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-line bg-card/50 px-3 py-2">
+            <p className="text-xs text-fg-2">지금 단계의 제안을 모두 봤어요.</p>
+            <button
+              type="button"
+              onClick={() => setDismissedIds([])}
+              className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised [word-break:keep-all]"
+            >
+              제안 다시 보기
+            </button>
+          </div>
+        )}
+        {pendingSeed && (
+          <div
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/35 bg-accent-soft/60 p-2.5 text-xs"
+          >
+            <p className="font-semibold text-fg">다음 회차 씨앗: {pendingSeed}</p>
+            {!cliffhanger.trim() && (
+              <button
+                type="button"
+                onClick={() => { setCliffhanger(pendingSeed); setSaveResult("idle"); }}
+                className="min-h-11 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent [word-break:keep-all]"
+              >
+                마무리 훅에 씨앗 넣기
+              </button>
+            )}
+          </div>
+        )}
+      </section>
     </form>
   );
 }

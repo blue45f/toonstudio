@@ -12,6 +12,7 @@ import { CheckCircle2, Eye, Hand, MousePointerClick, PenTool, RotateCcw, Volume2
 import { useState } from "react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
+import { Switch } from "@/shared/components/ui/switch";
 import {
   playSfx,
   resumeAudio,
@@ -168,22 +169,20 @@ export function StudioInteractionSfxSettingsSection() {
       </div>
 
       <div className="space-y-4">
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-fg">
-          <span>효과음 켜기 (마스터)</span>
-          <input
-            type="checkbox"
+        <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-fg">
+          <span id="interaction-sfx-master-label">효과음 켜기 (마스터)</span>
+          <Switch
             checked={audio.sfxEnabled}
-            onChange={(event) => {
-              const enabled = event.target.checked;
+            aria-labelledby="interaction-sfx-master-label"
+            onCheckedChange={(enabled) => {
               setSfxEnabled(enabled);
               if (enabled) {
                 setPulseKey((prev) => prev + 1);
                 playSfx("toggle-on", 0.5);
               }
             }}
-            className="size-4 accent-[var(--color-accent)]"
           />
-        </label>
+        </div>
 
         {/* 1클릭 시청각 사운드 시연 패드 — 켜져 있지 않아도 누르면 즉시 소리와 파형을 확인 */}
         <div role="group" aria-label="촉각 사운드 바로 들어보기" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -240,7 +239,7 @@ export function StudioInteractionSfxSettingsSection() {
                   setMasterVolume(Number(event.target.value));
                   setPulseKey((prev) => prev + 1);
                 }}
-                className="min-h-9 w-full accent-[var(--color-accent)]"
+                className="min-h-11 w-full cursor-pointer accent-[var(--color-accent)]"
               />
             </label>
 
@@ -259,60 +258,80 @@ export function StudioInteractionSfxSettingsSection() {
                   updateCategory({ volume: Number(event.target.value) });
                   setPulseKey((prev) => prev + 1);
                 }}
-                className="min-h-9 w-full accent-[var(--color-accent)]"
+                className="min-h-11 w-full cursor-pointer accent-[var(--color-accent)]"
               />
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg">
-              <span className="inline-flex items-center gap-1.5">
+          <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div
+              className={cn(
+                "flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                category.click ? "border-accent/40 bg-card text-fg" : "border-line bg-card/60 text-fg-2",
+              )}
+            >
+              <span id="interaction-sfx-click-label" className="inline-flex items-center gap-1.5">
                 <MousePointerClick size={14} className="text-accent" aria-hidden="true" />
                 <span>클릭음</span>
               </span>
-              <input
-                type="checkbox"
+              <Switch
                 checked={category.click}
-                onChange={(event) => updateCategory({ click: event.target.checked })}
-                className="size-4 accent-[var(--color-accent)]"
+                disabled={!audio.sfxEnabled}
+                aria-labelledby="interaction-sfx-click-label"
+                onCheckedChange={(checked) => updateCategory({ click: checked })}
               />
-            </label>
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg">
-              <span className="inline-flex items-center gap-1.5">
+            </div>
+            <div
+              className={cn(
+                "flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                category.draw ? "border-accent/40 bg-card text-fg" : "border-line bg-card/60 text-fg-2",
+              )}
+            >
+              <span id="interaction-sfx-draw-label" className="inline-flex items-center gap-1.5">
                 <PenTool size={14} className="text-accent" aria-hidden="true" />
                 <span>드로잉음</span>
               </span>
-              <input
-                type="checkbox"
+              <Switch
                 checked={category.draw}
-                onChange={(event) => updateCategory({ draw: event.target.checked })}
-                className="size-4 accent-[var(--color-accent)]"
+                disabled={!audio.sfxEnabled}
+                aria-labelledby="interaction-sfx-draw-label"
+                onCheckedChange={(checked) => updateCategory({ draw: checked })}
               />
-            </label>
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg">
-              <span className="inline-flex items-center gap-1.5">
+            </div>
+            <div
+              className={cn(
+                "flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                category.drag ? "border-accent/40 bg-card text-fg" : "border-line bg-card/60 text-fg-2",
+              )}
+            >
+              <span id="interaction-sfx-drag-label" className="inline-flex items-center gap-1.5">
                 <Hand size={14} className="text-accent" aria-hidden="true" />
                 <span>드래그음</span>
               </span>
-              <input
-                type="checkbox"
+              <Switch
                 checked={category.drag}
-                onChange={(event) => updateCategory({ drag: event.target.checked })}
-                className="size-4 accent-[var(--color-accent)]"
+                disabled={!audio.sfxEnabled}
+                aria-labelledby="interaction-sfx-drag-label"
+                onCheckedChange={(checked) => updateCategory({ drag: checked })}
               />
-            </label>
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg">
-              <span className="inline-flex items-center gap-1.5">
+            </div>
+            <div
+              className={cn(
+                "flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                category.visual ? "border-accent/40 bg-card text-fg" : "border-line bg-card/60 text-fg-2",
+              )}
+            >
+              <span id="interaction-sfx-visual-label" className="inline-flex items-center gap-1.5">
                 <Eye size={14} className="text-accent" aria-hidden="true" />
                 <span>시각 효과</span>
               </span>
-              <input
-                type="checkbox"
+              <Switch
                 checked={category.visual}
-                onChange={(event) => updateCategory({ visual: event.target.checked })}
-                className="size-4 accent-[var(--color-accent)]"
+                disabled={!audio.sfxEnabled}
+                aria-labelledby="interaction-sfx-visual-label"
+                onCheckedChange={(checked) => updateCategory({ visual: checked })}
               />
-            </label>
+            </div>
           </div>
 
           <button

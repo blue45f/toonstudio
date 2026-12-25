@@ -1,7 +1,7 @@
-import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Captions, Compass, FileVideo2, Film, Play, Presentation, ShieldCheck, Subtitles, Workflow } from "lucide-react";
+import { Captions, Check, Compass, FileVideo2, Film, Play, Presentation, ShieldCheck, Subtitles, Workflow } from "lucide-react";
 
 import {
   useEngineeringPlaybookData,
@@ -50,10 +50,18 @@ const STORYBOARD = OVERVIEW_FILM.scenes.map((scene, index) => {
 
 const RENDER_PIPELINE = [
   { ko: "기술 스토리 콘텐츠와 장면 구성을 코드 리뷰", en: "Review engineering content and scene composition in code" },
-  { ko: "수동 GitHub Actions workflow에서 형식 선택", en: "Choose a format in a manual GitHub Actions workflow" },
-  { ko: "Remotion typecheck 후 H.264 MP4와 poster, manifest 생성", en: "Typecheck Remotion and generate H.264 MP4, poster and manifest" },
-  { ko: "자동 게시 없이 30일 review artifact 업로드", en: "Upload a 30-day review artifact without automatic publishing" },
+  { ko: "수동 제작 작업에서 원하는 영상 형식 선택", en: "Choose a format in a manual render job" },
+  { ko: "영상 구성을 점검한 뒤 H.264 MP4 영상·대표 이미지·목록 파일 생성", en: "Verify the composition and generate H.264 MP4 video, poster and manifest" },
+  { ko: "자동 게시 없이 30일 검수용 임시 파일로 보관", en: "Store as a 30-day review file without automatic publishing" },
   { ko: "사람이 자막과 권리, 실제 화면과 맞는지 검수한 뒤 배포", en: "A person reviews captions, rights and product accuracy before distribution" },
+] as const;
+
+const PREVIEW_ARCHITECTURE_TOPICS = [
+  { ko: "프로젝트 원본 관리", en: "Project authority" },
+  { ko: "로컬 우선 제작", en: "Local-first creation" },
+  { ko: "실시간 미디어 연동", en: "WebRTC media" },
+  { ko: "AI · 음성 · 영상", en: "AI · voice · video" },
+  { ko: "저작권 · 검증 기록", en: "Rights · evidence" },
 ] as const;
 
 export function EngineeringVideosPage() {
@@ -82,6 +90,7 @@ export function EngineeringVideosPage() {
   return (
     <EngineeringPageFrame
       pageId="videos"
+      className="[word-break:keep-all]"
       action={{ label: bi("제품 투어", "Product tour"), icon: Play, to: "/product-tour" }}
       more={[
         csvItem(() => downloadEngineeringVideosCsv(STORYBOARD, locale)),
@@ -94,7 +103,7 @@ export function EngineeringVideosPage() {
           bi("서비스 설명, 발표 화면, 자막과 영상이 같은 장면 원본을 사용합니다.", "Service copy, presentation screens, captions and film share one scene source.")
         }
         description={
-          bi("장면 JSON에서 웹 스토리보드, Remotion 컴포지션, 한국어·영어 VTT와 대본을 함께 생성합니다. 영상은 자동 게시하지 않고 수동 workflow artifact를 사람이 검수한 뒤 배포합니다.", "One scene JSON drives the web storyboard, Remotion composition, Korean and English VTT and transcripts. Nothing is auto-published: a person reviews workflow artifacts before distribution.")
+          bi("장면 JSON에서 웹 스토리보드, 영상 구성, 한국어·영어 자막(VTT)과 대본을 함께 생성합니다. 영상은 자동 게시하지 않고 수동으로 생성한 검수 파일을 사람이 확인한 뒤 배포합니다.", "One scene JSON drives the web storyboard, video composition, Korean and English VTT captions and transcripts. Nothing is auto-published: a person reviews generated outputs before distribution.")
         }
         aside={(
           <>
@@ -155,11 +164,11 @@ export function EngineeringVideosPage() {
         <EngineeringFold titleId="rendered-note-title" title={bi("이 영상에 대해", "About this film")} icon={Film}>
           <p className="text-sm leading-7 text-fg-2">
             {bi(
-              "Remotion typecheck를 거쳐 H.264 MP4와 poster, 한국어·영어 자막(VTT)으로 렌더한 제품 투어 영상입니다. 이 파이프라인의 실제 출력 품질과 자막, 내레이션 처리 방식을 보여 주는 예시이며, 기술 스토리 필름은 검수한 뒤 따로 배포합니다.",
-              "A product-tour film rendered through the same pipeline: Remotion typecheck, then H.264 MP4, poster and Korean/English subtitle (VTT) output. This sample shows the pipeline's actual output quality and its caption/narration handling; the engineering story film itself is distributed separately after review.",
+              "같은 파이프라인에서 구성 점검을 거쳐 H.264 MP4 영상, 대표 이미지, 한국어·영어 자막(VTT)으로 렌더한 제품 투어 영상입니다. 실제 출력 품질과 자막·내레이션 처리 방식을 보여 주는 예시이며, 기술 스토리 영상은 검수한 뒤 따로 배포합니다.",
+              "A product-tour film rendered through the same pipeline with composition verification, H.264 MP4 video, poster and Korean/English subtitle (VTT) output. This sample shows the pipeline's actual output quality and caption/narration handling; the engineering story film itself is distributed separately after review.",
             )}
           </p>
-          <p className="mt-2 text-xs font-bold text-fg-3">{bi("9:18 · 30fps · 합성 내레이션과 자막 포함", "9:18 · 30fps · synthesized narration with captions")}</p>
+          <p className="mt-2 text-xs font-bold tabular-nums text-fg-3">{bi("9:18 · 30fps · 합성 내레이션과 자막 포함", "9:18 · 30fps · synthesized narration with captions")}</p>
         </EngineeringFold>
 
         <EngineeringFold
@@ -181,15 +190,19 @@ export function EngineeringVideosPage() {
             <header className="flex items-start justify-between gap-4">
               <div>
                 <p className="font-display text-xs font-bold tracking-[-0.03em]">ToonStudio<span className="text-accent">✳</span></p>
-                <p className="mt-2 text-xs tracking-[0.025em] text-fg-3">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "ENGINEERING STORY FILM")}</p>
+                <p className="mt-2 text-xs font-semibold text-fg-3">{bi("기술 스토리 영상", "Engineering story film")}</p>
               </div>
-              <span className="rounded-full border border-line bg-raised/70 px-3 py-1.5 text-xs font-bold text-fg">
-                {`${OVERVIEW_FILM.durationSeconds} SEC · ${technologyFilmScript.fps} FPS`}</span>
+              <span className="rounded-full border border-line bg-raised/70 px-3 py-1.5 text-xs font-bold tabular-nums text-fg">
+                {formatI18nTemplate(String(bi("{value0}초 · {value1}fps", "{value0} sec · {value1} fps")), {
+                  value0: OVERVIEW_FILM.durationSeconds,
+                  value1: technologyFilmScript.fps,
+                })}
+              </span>
             </header>
 
             <div className="my-auto grid h-[70%] items-center gap-6 lg:grid-cols-[1fr_0.9fr]">
               <div>
-                <p className="text-xs font-bold tracking-[0.025em] text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "WHY · HOW · PROOF")}</p>
+                <p className="text-xs font-bold text-accent">{bi("이유 · 방식 · 검증", "Why · How · Proof")}</p>
                 <h3 id="film-preview-title" className="mt-4 max-w-xl text-balance text-2xl font-bold leading-[1.16] tracking-[-0.04em] sm:text-4xl">
                   {bi("브라우저 제작실을 만든 판단과 검증", "Decisions and evidence behind a browser studio")}
                 </h3>
@@ -199,20 +212,14 @@ export function EngineeringVideosPage() {
               </div>
               <div className="rounded-3xl border border-line bg-raised/75 p-4">
                 <div className="flex items-center justify-between text-xs text-fg-2">
-                  <span>{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "ARCHITECTURE MAP")}</span>
-                  <span>{`01 / ${String(STORYBOARD.length).padStart(2, "0")}`}</span>
+                  <span>{bi("기술 구조 지도", "Architecture map")}</span>
+                  <span className="tabular-nums">{`01 / ${String(STORYBOARD.length).padStart(2, "0")}`}</span>
                 </div>
                 <div className="mt-4 space-y-2">
-                  {[
-                    "Project authority",
-                    "Local-first creation",
-                    "WebRTC media",
-                    "AI · voice · video",
-                    "Rights · evidence",
-                  ].map((label, index) => (
-                    <div key={label} className="flex items-center gap-3 rounded-xl border border-line/70 bg-card/70 px-3 py-2">
-                      <span className="grid size-6 place-items-center rounded-lg bg-accent-soft text-xs font-bold text-accent">{index + 1}</span>
-                      <span className="text-xs font-bold text-fg">{label}</span>
+                  {PREVIEW_ARCHITECTURE_TOPICS.map((topic, index) => (
+                    <div key={topic.en} className="flex items-center gap-3 rounded-xl border border-line/70 bg-card/70 px-3 py-2">
+                      <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-accent-soft text-xs font-bold tabular-nums text-accent">{index + 1}</span>
+                      <span className="text-xs font-bold text-fg">{bi(topic.ko, topic.en)}</span>
                     </div>
                   ))}
                 </div>
@@ -225,14 +232,20 @@ export function EngineeringVideosPage() {
                 style={{ width: `${100 / STORYBOARD.length}%` }}
               />
             </div>
-            <span className="absolute bottom-5 right-6 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "toonstudio.cloud")}</span>
+            <span className="absolute bottom-5 right-6 text-xs text-fg-3">toonstudio.cloud</span>
           </div>
 
           <div className="grid gap-6">
             {videoFormats.map((format) => {
               const active = selectedFormat === format.id;
               return (
-                <article key={format.id} className={cx("border-l-2 pl-4 transition-colors", active ? "border-accent" : "border-line")}>
+                <article
+                  key={format.id}
+                  className={cx(
+                    "border-l-2 pl-4 transition-colors",
+                    active ? "rounded-r-xl border-accent bg-accent-soft/20 py-2 pr-3" : "border-line",
+                  )}
+                >
                   <div className="flex items-start justify-between gap-4">
                     <span className="grid size-10 place-items-center text-accent">
                       <FileVideo2 size={19} aria-hidden="true" />
@@ -242,11 +255,14 @@ export function EngineeringVideosPage() {
                       aria-pressed={active}
                       onClick={() => selectFormat(active ? "all" : format.id)}
                       className={cx(
-                        "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 font-display text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                        active ? "border-accent bg-accent-soft text-accent" : "border-line bg-raised text-fg-3 hover:border-accent/40 hover:text-fg",
+                        "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-display text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                        active
+                          ? "border-accent bg-accent text-on-accent"
+                          : "border-line bg-raised text-fg-2 hover:border-accent/40 hover:text-fg",
                       )}
                     >
-                      {format.duration}
+                      {active ? <Check size={14} aria-hidden="true" /> : null}
+                      <span>{format.duration}</span>
                     </button>
                   </div>
                   <h3 className="mt-2 text-lg font-bold text-fg">{bi((format.title).ko, (format.title).en)}</h3>
@@ -302,14 +318,14 @@ export function EngineeringVideosPage() {
               <Captions size={22} className="text-accent" aria-hidden="true" />
               <h3 className="mt-2 text-base font-bold text-fg">{bi("무음으로도 이해", "Understandable without sound")}</h3>
               <p className="mt-1.5 text-sm leading-7 text-fg-2">
-                {bi("모든 핵심 메시지는 화면 텍스트로 전달하고, 한국어·영어 VTT와 전체 대본을 영상 artifact와 함께 생성하도록 설계합니다.", "Every key message appears on screen, with Korean and English VTT captions and a complete transcript designed to ship with the artifact.")}
+                {bi("모든 핵심 메시지는 화면 글자로 전달하고, 한국어·영어 자막(VTT)과 전체 대본을 영상 결과물과 함께 생성하도록 설계합니다.", "Every key message appears on screen, with Korean and English VTT captions and a complete transcript designed to ship with the video output.")}
               </p>
             </article>
             <article>
               <ShieldCheck size={22} className="text-accent" aria-hidden="true" />
               <h3 className="mt-2 text-base font-bold text-fg">{bi("자동 공개 없음", "No automatic publication")}</h3>
               <p className="mt-1.5 text-sm leading-7 text-fg-2">
-                {bi("workflow 권한은 contents: read로 제한되고 렌더 결과는 artifact에만 올라갑니다. 운영 사이트 반영은 검수된 파일을 별도 변경으로 제출합니다.", "Workflow permission stays at contents: read and rendered output is uploaded only as an artifact. Publishing requires a separate reviewed change.")}
+                {bi("자동 작업은 읽기 전용 권한으로만 실행해 원본을 직접 바꾸지 못하게 막고, 렌더 결과는 검수용 임시 파일로만 저장합니다. 운영 사이트 반영은 사람이 확인한 파일만 별도 변경으로 제출합니다.", "Render jobs run with read-only permissions and store outputs only as review files. Publishing requires a separate reviewed change.")}
               </p>
             </article>
             <article>

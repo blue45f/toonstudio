@@ -1,4 +1,4 @@
-import { Volume2 } from "lucide-react";
+import { ChevronDown, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Switch } from "@/shared/components/ui/switch";
@@ -52,7 +52,7 @@ export function VoiceGuideSettingsSection() {
   if (!supported) {
     return (
       <section
-        className="rounded-2xl border border-line bg-panel/40 p-5"
+        className="rounded-2xl border border-line bg-panel/40 p-5 [word-break:keep-all]"
         aria-label={ko ? "음성 안내" : "Voice guide"}
       >
         <h2 className="text-base font-semibold">{ko ? "음성 안내" : "Voice guide"}</h2>
@@ -94,7 +94,7 @@ export function VoiceGuideSettingsSection() {
 
   return (
     <section
-      className="rounded-2xl border border-line bg-panel/40 px-5"
+      className="rounded-2xl border border-line bg-panel/40 px-5 [word-break:keep-all]"
       aria-label={ko ? "음성 안내 설정" : "Voice guide settings"}
     >
       <div className="flex items-center gap-3 border-b border-line py-4">
@@ -167,13 +167,13 @@ export function VoiceGuideSettingsSection() {
               writeVoiceGuideRate(Number(event.target.value));
               setPrefs(readVoiceGuidePreferences());
             }}
-            className="h-2 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-[var(--color-accent)]"
+            className="min-h-11 flex-1 cursor-pointer accent-[var(--color-accent)]"
           />
           <button
             type="button"
             onClick={preview}
             disabled={!prefs.enabled}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:text-fg disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 [word-break:keep-all]"
           >
             <Volume2 className="size-4" aria-hidden="true" />
             {ko ? "미리 듣기" : "Preview"}
@@ -222,14 +222,18 @@ export function VoiceGuideSettingsSection() {
         </div>
       </div>
 
-      <details className={cn("border-t border-line py-4", !prefs.enabled && "opacity-50")}>
-        <summary className="cursor-pointer text-sm font-semibold text-fg">
-          {ko ? "고급 설정" : "Advanced settings"}
+      <details className={cn("group border-t border-line py-4", !prefs.enabled && "opacity-50")}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <span>{ko ? "고급 설정" : "Advanced settings"}</span>
+          <ChevronDown
+            className="size-4 shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
         </summary>
         <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {ko
-            ? "Edge TTS 신경망 음성(실험): 브라우저 내장 음성보다 자연스럽지만, 공식 지원 기능이 아니라 예고 없이 멈출 수 있어요. 기본값은 꺼져 있고, 켜도 언제든 내장 음성으로 되돌아가요."
-            : "Edge TTS neural voices (experimental): more natural than built-in voices, but this is an unofficial API that may stop working without notice. Off by default; you can always fall back to built-in voices."}
+            ? "실험용 자연스러운 목소리예요. 기기 기본 음성보다 부드럽지만, 외부 서비스 상태에 따라 예고 없이 멈출 수 있어요. 기본값은 꺼져 있고, 켠 뒤에도 언제든 기본 음성으로 되돌릴 수 있어요."
+            : "Experimental natural voices sound smoother than built-in voices, but rely on an external service that may stop working without notice. Off by default, and you can switch back anytime."}
         </p>
         <div className="mt-3 flex items-center justify-between gap-4">
           <p className="text-sm font-semibold text-fg">Edge TTS 실험</p>
@@ -246,8 +250,8 @@ export function VoiceGuideSettingsSection() {
         {!isEdgeTtsAvailable() && (
           <p className="mt-2 text-xs text-fg-3">
             {ko
-              ? "이 브라우저에서는 WebSocket을 쓸 수 없어 실험 음성을 켤 수 없어요."
-              : "Experimental voices are unavailable because this browser lacks WebSocket support."}
+              ? "이 브라우저에서는 실시간 음성 연결을 지원하지 않아 실험 음성을 켤 수 없어요."
+              : "Experimental voices are unavailable because this browser does not support live voice connections."}
           </p>
         )}
       </details>
