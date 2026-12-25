@@ -2,7 +2,7 @@ import { QueryInput } from "@/shared/components/QueryInput";
 import { engagementStatusText } from "./engagement-status-i18n";
 import { r44EngagementStatusText } from "./r44-cat1-status-i18n";
 import { Bell, BellOff, BellRing, Compass, FileSpreadsheet, Search, Settings2 } from "lucide-react";
-import { useMemo, useSyncExternalStore } from "react";
+import { useId, useMemo, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useEngagement } from "./engagement-store";
@@ -24,7 +24,7 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
-import { SwitchIndicator } from "@/shared/components/ui/switch";
+import { Switch } from "@/shared/components/ui/switch";
 import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
@@ -58,35 +58,47 @@ function CategorySwitch({
 }) {
   const meta = NOTIFICATION_CATEGORY_META[category];
   const Icon = meta.icon;
+  const switchId = useId();
+  const labelId = `${switchId}-label`;
+  const descId = `${switchId}-desc`;
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={enabled}
-      disabled={disabled}
-      onClick={() => onChange(category, !enabled)}
+    <div
       className={cn(
         "flex min-h-11 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         enabled ? "border-line bg-card" : "border-line/70 bg-panel/60",
       )}
     >
-      <span
+      <label
+        htmlFor={switchId}
         className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-lg",
-          enabled ? "bg-accent-soft text-accent" : "bg-raised text-fg-3",
+          "flex min-h-11 min-w-0 flex-1 items-center gap-3 [word-break:keep-all]",
+          disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer",
         )}
       >
-        <Icon size={16} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className={cn("block text-sm font-bold", enabled ? "text-fg" : "text-fg-3")}>
-          {meta.label}
+        <span
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-lg",
+            enabled ? "bg-accent-soft text-accent" : "bg-raised text-fg-3",
+          )}
+        >
+          <Icon size={16} aria-hidden="true" />
         </span>
-        <span className="block text-xs leading-4 text-fg-3 max-sm:sr-only">{meta.description}</span>
-      </span>
-      <SwitchIndicator checked={enabled} />
-    </button>
+        <span className="min-w-0 flex-1">
+          <span id={labelId} className={cn("block text-sm font-bold [word-break:keep-all]", enabled ? "text-fg" : "text-fg-3")}>
+            {meta.label}
+          </span>
+          <span id={descId} className="block text-xs leading-4 text-fg-3 [word-break:keep-all] max-sm:sr-only">{meta.description}</span>
+        </span>
+      </label>
+      <Switch
+        id={switchId}
+        checked={enabled}
+        disabled={disabled}
+        aria-labelledby={labelId}
+        aria-describedby={descId}
+        onCheckedChange={(next) => onChange(category, next)}
+      />
+    </div>
   );
 }
 
@@ -128,20 +140,20 @@ function RoleNotificationSummary() {
     <section aria-label="직군 알림 안내">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3 [word-break:keep-all]">
             종류별·직군 설정 중 한쪽이라도 끄면 목록과 뱃지에서 숨겨져요(저장 알림 유지).
           </p>
         </div>
         <Link
           href="/settings/role?tab=workspace"
-          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 shrink-0" })}
+          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 shrink-0 [word-break:keep-all]" })}
         >
           내 직군 · 작업환경에서 바꾸기
         </Link>
       </div>
       {settings ? (
         <div className="mt-3">
-          <p className="text-xs font-bold text-fg-2">
+          <p className="text-xs font-bold tabular-nums text-fg-2 [word-break:keep-all]">
             지금은 제작 알림 종류 {ROLE_NOTIFICATION_EVENT_ORDER.length}개 중 {enabledCount}개가 켜져 있어요.
           </p>
           {disabledEvents.length > 0 ? (
@@ -149,7 +161,7 @@ function RoleNotificationSummary() {
               {disabledEvents.map((event) => (
                 <li
                   key={event}
-                  className="inline-flex items-center rounded-full border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-3"
+                  className="inline-flex items-center rounded-full border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-3 [word-break:keep-all]"
                 >
                   {ROLE_NOTIFICATION_EVENT_LABELS[event]} 끔
                 </li>
@@ -159,7 +171,7 @@ function RoleNotificationSummary() {
         </div>
       ) : state === "error" ? (
         <div className="mt-3">
-          <p role="alert" className="text-xs leading-5 text-danger">
+          <p role="alert" className="text-xs leading-5 text-danger [word-break:keep-all]">
             {engagementStatusText(
               "engagement.status.notificationSettings.roleLoadFailed",
               "직군 알림 설정을 불러오지 못했어요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줘요.",
@@ -168,21 +180,21 @@ function RoleNotificationSummary() {
           <button
             type="button"
             onClick={() => void reload()}
-            className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11 [word-break:keep-all]" })}
           >
             {engagementStatusText("engagement.status.notificationSettings.retry", "다시 시도")}
           </button>
         </div>
       ) : state === "loading" ? (
-        <p role="status" className="mt-3 text-xs leading-5 text-fg-3">
+        <p role="status" className="mt-3 text-xs leading-5 text-fg-3 [word-break:keep-all]">
           {engagementStatusText("engagement.status.notificationSettings.roleLoading", "직군 알림 설정을 불러오는 중이에요…")}
         </p>
       ) : state === "signed-out" ? (
-        <p className="mt-3 text-xs leading-5 text-fg-3">
+        <p className="mt-3 text-xs leading-5 text-fg-3 [word-break:keep-all]">
           로그인하면 직군 알림이 적용돼요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줘요.
         </p>
       ) : (
-        <p className="mt-3 text-xs leading-5 text-fg-3">
+        <p className="mt-3 text-xs leading-5 text-fg-3 [word-break:keep-all]">
           아직 직군을 정하지 않아 직군 알림이 적용되지 않아요. 직군을 정하면 제작 알림을 맡은 일 중심으로 줄일 수 있어요.
         </p>
       )}
@@ -280,15 +292,15 @@ export function NotificationSettingsPage() {
           testId="notification-settings-atelier-hero"
           disclosureCount={3}
         >
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {isKo ? "어떤 알림을 받을지 종류별로 정해요." : "Choose which kinds of notifications you get."}
           </p>
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {isKo
               ? "끈 종류는 목록·뱃지에서만 숨겨지며 기존 알림은 유지돼요."
               : "Muted categories are hidden from the list and badge while keeping existing notifications."}
           </p>
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {isKo
               ? "직군 알림 설정과 함께 적용되며, 한쪽이라도 끄면 해당 제작 알림을 숨겨요."
               : "Role alert rules combine with category switches so turning off either side hides matching alerts."}
@@ -298,7 +310,7 @@ export function NotificationSettingsPage() {
 
       <section aria-label="알림 종류별 설정" className="mt-4">
         {hydrated ? (
-          <p role="status" className="m-0 text-sm font-bold text-fg-2">
+          <p role="status" className="m-0 text-sm font-bold tabular-nums text-fg-2 [word-break:keep-all]">
             {NOTIFICATION_CATEGORY_ORDER.length}개 중 {enabledCategoryCount}개 켜짐
           </p>
         ) : null}
@@ -319,7 +331,7 @@ export function NotificationSettingsPage() {
         </PageExtra>
 
         {hydrated && enabledCategoryCount === 0 ? (
-          <p role="alert" className="mt-3 text-xs leading-5 text-warn">
+          <p role="alert" className="mt-3 text-xs leading-5 text-warn [word-break:keep-all]">
             {r44EngagementStatusText(
               "r44cat1.engagement.notificationSettings.allCategoriesOff",
               "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않아요. 필요한 종류만 골라 켜도 돼요.",
@@ -327,7 +339,7 @@ export function NotificationSettingsPage() {
           </p>
         ) : null}
         {!hydrated ? (
-          <p role="status" className="mt-3 text-xs leading-5 text-fg-3">
+          <p role="status" className="mt-3 text-xs leading-5 text-fg-3 [word-break:keep-all]">
             {engagementStatusText(
               "engagement.status.notificationSettings.savedLoading",
               "저장된 알림 설정을 불러오는 중이에요…",
@@ -335,7 +347,7 @@ export function NotificationSettingsPage() {
           </p>
         ) : null}
         {visibleCategories.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed border-line bg-card/50 p-5 text-center text-xs text-fg-3">
+          <p className="mt-3 rounded-xl border border-dashed border-line bg-card/50 p-5 text-center text-xs text-fg-3 [word-break:keep-all]">
             검색어와 일치하는 알림 종류가 없어요.
           </p>
         ) : (

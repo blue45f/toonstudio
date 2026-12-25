@@ -332,7 +332,7 @@ export const DYNAMIC_SPRITE_ACTIONS: readonly DynamicSpriteActionSpec[] = [
 export const DYNAMIC_SPRITE_VFX_PRESETS: readonly DynamicSpriteVfxSpec[] = [
   { id: "neon-magic-circle", labelKo: "네온 기하학 마법진", badgeEmoji: "🔮", primaryColorHex: "#38bdf8", secondaryColorHex: "#818cf8", descriptionKo: "발밑과 등 뒤에서 다중 회전하는 사이버 마법진 링" },
   { id: "manga-speedlines", labelKo: "웹툰 방사형 집중선", badgeEmoji: "💥", primaryColorHex: "#facc15", secondaryColorHex: "#f97316", descriptionKo: "만화 하이라이트 컷처럼 터져 나오는 역동적 집중선" },
-  { id: "prism-stardust-burst", labelKo: "프리즘 스타더스트 폭발", badgeEmoji: "✨", primaryColorHex: "#f472b6", secondaryColorHex: "#38bdf8", descriptionKo: "다채로운 다이아몬드 별빛과 오로라 크로마 입자" },
+  { id: "prism-stardust-burst", labelKo: "프리즘 스타더스트 폭발", badgeEmoji: "💠", primaryColorHex: "#f472b6", secondaryColorHex: "#38bdf8", descriptionKo: "다채로운 다이아몬드 별빛과 오로라 크로마 입자" },
   { id: "holo-floating-monitors", labelKo: "3D 부유 홀로그램 창", badgeEmoji: "🖥️", primaryColorHex: "#2dd4bf", secondaryColorHex: "#60a5fa", descriptionKo: "주변을 공전하는 3D 와이어프레임·레이어 홀로그램 패널" },
   { id: "crimson-ink-slash", labelKo: "크림슨 펜터치 검기", badgeEmoji: "⚔️", primaryColorHex: "#fb7185", secondaryColorHex: "#f43f5e", descriptionKo: "스타일러스 궤적을 따라 불꽃처럼 휘몰아치는 먹물 검기" },
   { id: "fever-lightning-flames", labelKo: "피버 플라즈마 화염·번개", badgeEmoji: "⚡", primaryColorHex: "#f97316", secondaryColorHex: "#f59e0b", descriptionKo: "마감 스퍼트 시 솟구치는 플라즈마 번개와 오로라 화염" },

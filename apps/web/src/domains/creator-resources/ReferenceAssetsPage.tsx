@@ -392,7 +392,7 @@ export function ReferenceAssetsPage() {
         <figure className="relative min-h-60 self-stretch overflow-hidden rounded-3xl border border-line bg-panel">
           <AssetImage fit="cover" eager item={heroItem} className="absolute inset-0 h-full w-full" />
           <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-scrim/70 via-scrim/25 to-transparent" />
-          <figcaption className="absolute inset-x-0 bottom-0 p-4 text-on-scrim sm:p-5">
+          <figcaption className="absolute inset-x-0 bottom-0 p-4 text-on-scrim [word-break:keep-all] sm:p-5">
             <span className="inline-flex min-h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-xs font-bold text-on-accent">
               <Compass size={12} aria-hidden="true" /> 대표작 · 공개 검증 완료
             </span>
@@ -435,7 +435,7 @@ export function ReferenceAssetsPage() {
                 <span className="font-semibold">
                   {bt(RESEARCH_DESK_SHOWCASE.titleKo, RESEARCH_DESK_SHOWCASE.titleEn)}
                 </span>
-                <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+                <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-medium text-accent">
                   {bt(RESEARCH_DESK_SHOWCASE.tagKo, RESEARCH_DESK_SHOWCASE.tagEn)}
                 </span>
               </figcaption>
@@ -446,7 +446,7 @@ export function ReferenceAssetsPage() {
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
-                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-medium text-accent">
                     {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
                   </span>
                 </div>
@@ -540,7 +540,7 @@ export function ReferenceAssetsPage() {
         </>
       ) : null}
 
-      <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm leading-6 text-fg-2">
+      <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">
         {loading ? <p role="status" className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> 공개 이용 조건과 작품 메타데이터를 확인하고 있어요…</p> : null}
         {formError ? <p role="alert" className="font-semibold text-fg">{formError}</p> : null}
         {requestError ? <p role="alert" className="font-semibold text-fg">{requestError}</p> : null}
@@ -602,7 +602,7 @@ export function ReferenceAssetsPage() {
           title="고르는 기준"
           badge={3}
         >
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 [word-break:keep-all] md:grid-cols-3">
             <div>
               <ShieldCheck className="size-5 text-accent" aria-hidden="true" />
               <h3 className="mt-3 font-bold text-fg">권리 상태 우선</h3>
@@ -623,7 +623,7 @@ export function ReferenceAssetsPage() {
       ) : null}
 
       {!loading && view.mode === "results" && result && (result.status === "ready" || result.status === "partial") ? (
-        <nav className="flex items-center justify-center gap-4" aria-label="레퍼런스 검색 결과 페이지">
+        <nav className="flex items-center justify-center gap-4 [word-break:keep-all]" aria-label="레퍼런스 검색 결과 페이지">
           <button
             type="button"
             className={`${RESOURCE_BUTTON} gap-2`}
@@ -632,7 +632,7 @@ export function ReferenceAssetsPage() {
           >
             <ChevronLeft size={16} aria-hidden="true" /> 이전
           </button>
-          <span className="min-w-24 text-center text-sm font-semibold text-fg-2">{search.page} / 20 페이지</span>
+          <span className="min-w-24 text-center text-sm font-semibold tabular-nums text-fg-2">{search.page} / 20 페이지</span>
           <button
             type="button"
             className={`${RESOURCE_BUTTON} gap-2`}
@@ -647,17 +647,17 @@ export function ReferenceAssetsPage() {
       <LocalSaveNotice error={error} writable={writable} saving={saving} />
 
       {comparison.length > 0 ? (
-        <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto flex max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl" aria-label="레퍼런스 비교 선택">
+        <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto flex max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl [word-break:keep-all]" aria-label="레퍼런스 비교 선택">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Scale size={17} aria-hidden="true" /></span>
             {comparison.map((item) => (
-              <button key={item.id} type="button" onClick={(event) => openDetail(item, event.currentTarget)} className="flex min-h-11 min-w-40 max-w-52 items-center gap-2 rounded-xl border border-line bg-panel p-2 text-left">
+              <button key={item.id} type="button" onClick={(event) => openDetail(item, event.currentTarget)} className="flex min-h-11 min-w-40 max-w-52 cursor-pointer items-center gap-2 rounded-xl border border-line bg-panel p-2 text-left">
                 <AssetImage item={item} className="size-10 shrink-0 rounded-lg p-1" />
                 <span className="min-w-0 truncate text-xs font-semibold text-fg">{item.title}</span>
               </button>
             ))}
           </div>
-          <span className="text-xs font-bold text-fg-3">{comparison.length}/{MAX_COMPARISON}</span>
+          <span className="text-xs font-bold tabular-nums text-fg-3">{comparison.length}/{MAX_COMPARISON}</span>
           <button
             type="button"
             className={`${RESOURCE_BUTTON} gap-2`}

@@ -386,7 +386,7 @@ export function StudioFeatureTutorialHub({
         aria-labelledby="studio-tutorial-title"
         data-studio-tutorial-progress-authority={preferenceAuthority}
         tabIndex={-1}
-        className="flex max-h-[min(92dvh,44rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-line/70 bg-panel pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-2xl sm:pb-0"
+        className="flex max-h-[min(92dvh,44rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-line/70 bg-panel pb-[env(safe-area-inset-bottom)] shadow-2xl [word-break:keep-all] sm:rounded-2xl sm:pb-0"
       >
         {/* header */}
         <div className="relative shrink-0 overflow-hidden border-b border-line/50 bg-gradient-to-br from-accent-soft/40 via-card/50 to-panel px-4 py-3">
@@ -399,7 +399,7 @@ export function StudioFeatureTutorialHub({
                 <h2 id="studio-tutorial-title" className="text-[0.95rem] font-semibold tracking-tight text-fg">
                   {t("studio.hub.title")}
                 </h2>
-                <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
+                <p className="mt-0.5 text-xs leading-relaxed tabular-nums text-fg-3">
                   {localizeText(
                     "부담 없이 한 기능씩. {done}/{total}개 살펴봤어요.",
                     "studio.hub.subtitle",
@@ -425,7 +425,7 @@ export function StudioFeatureTutorialHub({
               ref={closeButtonRef}
               type="button"
               onClick={onClose}
-              className="grid size-11 shrink-0 place-items-center rounded-xl border border-line/60 bg-card/70 text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:size-9 pointer-coarse:size-11"
+              className="grid size-11 shrink-0 place-items-center rounded-xl border border-line/60 bg-card/70 text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
               aria-label={t("common.close")}
             >
               <X size={16} aria-hidden />
@@ -468,20 +468,20 @@ export function StudioFeatureTutorialHub({
                   placeholder={searchCopy.placeholder}
                   aria-label={searchCopy.label}
                   aria-controls="studio-tutorial-search-results"
-                  className="min-h-11 w-full rounded-xl border border-line bg-card py-2 pl-9 pr-9 text-xs text-fg outline-none placeholder:text-fg-3 focus-visible:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/35 md:min-h-9 pointer-coarse:min-h-11"
+                  className="min-h-11 w-full rounded-xl border border-line bg-card py-2 pl-9 pr-9 text-xs text-fg outline-none placeholder:text-fg-3 focus-visible:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/35 pointer-coarse:min-h-11"
                 />
                 {searchQuery ? (
                   <button
                     type="button"
                     onClick={() => updateSearchQuery("")}
                     aria-label={searchCopy.clear}
-                    className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent md:size-9 pointer-coarse:size-11"
+                    className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:size-11"
                   >
                     <X className="size-3.5" aria-hidden />
                   </button>
                 ) : null}
               </div>
-              <p className="mt-1.5 px-1 text-xs text-fg-3" role="status" aria-live="polite">
+              <p className="mt-1.5 px-1 text-xs tabular-nums text-fg-3" role="status" aria-live="polite">
                 {searchQuery.trim()
                   ? searchCopy.result(visibleTutorials.length)
                   : searchCopy.all(STUDIO_FEATURE_TUTORIALS.length)}
@@ -518,7 +518,7 @@ export function StudioFeatureTutorialHub({
                             aria-label={localizedTitle}
                             aria-current={isActive ? "true" : undefined}
                             className={cn(
-                              "flex min-h-11 w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 md:min-h-9 pointer-coarse:min-h-11",
+                              "flex min-h-11 w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 pointer-coarse:min-h-11",
                               isActive
                                 ? "bg-accent-soft/70 text-fg ring-1 ring-accent/30"
                                 : "text-fg-2 hover:bg-raised/80 hover:text-fg"
@@ -556,7 +556,7 @@ export function StudioFeatureTutorialHub({
                   <button
                     type="button"
                     onClick={() => updateSearchQuery("")}
-                    className="mt-3 min-h-11 rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent md:min-h-9 pointer-coarse:min-h-11"
+                    className="mt-3 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-card px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
                   >
                     {searchCopy.showAll}
                   </button>
@@ -609,7 +609,7 @@ export function StudioFeatureTutorialHub({
                     onClick={() => setStepIndex(i)}
                     aria-label={`${t("studio.hub.stepAriaPrefix")} ${i + 1}`}
                     aria-current={i === stepIndex ? "step" : undefined}
-                    className="grid size-11 shrink-0 place-items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:size-9 pointer-coarse:size-11"
+                    className="grid size-11 shrink-0 place-items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:size-11"
                   >
                     <span
                       aria-hidden
@@ -626,7 +626,7 @@ export function StudioFeatureTutorialHub({
                 key={`${active.id}-${stepIndex}`}
                 className="mt-3 rounded-2xl border border-line/50 bg-gradient-to-b from-card/90 to-canvas/25 p-3.5 shadow-[inset_0_1px_0_oklch(0.95_0.02_85_/_0.05)]"
               >
-                <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
+                <p className="text-xs font-semibold uppercase tracking-wider tabular-nums text-fg-3">
                   {stepIndex + 1} / {steps.length}
                 </p>
                 <h4 className="mt-1 text-[0.92rem] font-semibold tracking-tight text-fg">
@@ -667,7 +667,7 @@ export function StudioFeatureTutorialHub({
                 onClick={goPrev}
                 disabled={stepIndex === 0}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-1 rounded-xl border px-3 text-[0.75rem] font-semibold transition-colors sm:min-h-9 pointer-coarse:min-h-11",
+                  "inline-flex min-h-11 items-center gap-1 rounded-xl border px-3 text-[0.75rem] font-semibold transition-colors pointer-coarse:min-h-11",
                   stepIndex === 0
                     ? "cursor-not-allowed border-line/40 text-fg-3"
                     : "border-line/60 bg-card text-fg-2 hover:bg-raised"
@@ -682,7 +682,7 @@ export function StudioFeatureTutorialHub({
                   <button
                     type="button"
                     onClick={handleTry}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/50 px-3 text-[0.75rem] font-semibold text-accent transition-colors hover:bg-accent-soft sm:min-h-9 pointer-coarse:min-h-11"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/50 px-3 text-[0.75rem] font-semibold text-accent transition-colors hover:bg-accent-soft pointer-coarse:min-h-11"
                   >
                     <Compass className="size-3.5" aria-hidden />
                     {localizeText(
@@ -697,7 +697,7 @@ export function StudioFeatureTutorialHub({
                 <button
                   type="button"
                   onClick={goNext}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-accent px-3.5 text-[0.75rem] font-semibold text-on-accent transition-opacity hover:opacity-95 sm:min-h-9 pointer-coarse:min-h-11"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-accent px-3.5 text-[0.75rem] font-semibold text-on-accent transition-opacity hover:opacity-95 pointer-coarse:min-h-11"
                 >
                   {isLastStep ? (completed ? t("studio.hub.completed") : t("studio.hub.markComplete")) : t("studio.hub.next")}
                   {!isLastStep ? <ChevronRight className="size-4" aria-hidden /> : null}

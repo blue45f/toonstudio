@@ -20,6 +20,7 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { Switch } from "@/shared/components/ui/switch";
 import Link from "@/shared/navigation/router-link";
 import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { cn } from "@/shared/lib/utils";
@@ -121,11 +122,11 @@ function RemixPolicySettings() {
 
   return (
     <section
-      className="cuts-remix-settings"
+      className="cuts-remix-settings [word-break:keep-all]"
       aria-label={t("작가 설정", "Creator settings")}
     >
-      <h2>{t("작가 설정: 팬 리믹스 허용", "Creator settings — fan remix permission")}</h2>
-      <p>
+      <h2 className="[word-break:keep-all]">{t("작가 설정: 팬 리믹스 허용", "Creator settings — fan remix permission")}</h2>
+      <p className="[word-break:keep-all]">
         {t(
           "허용 시 팬 리믹스가 열리며, 원작 출처 표시는 자동 고정돼요.",
           "Allowed titles open to fan remixes with locked automatic original credit.",
@@ -138,20 +139,17 @@ function RemixPolicySettings() {
             key={`${episode.titleId}-ep${episode.episodeNumber}`}
             className="cuts-remix-settings__row"
           >
-            <div className="cuts-remix-settings__meta">
-              {episode.title} {episode.episodeNumber}화
+            <div className="cuts-remix-settings__meta [word-break:keep-all]">
+              {episode.title} {t(`${episode.episodeNumber}화`, `Ep.${episode.episodeNumber}`)}
               <span>
                 {allowed
                   ? t("팬 리믹스 허용 중", "Fan remixes allowed")
                   : t("허용 안 함", "Not allowed")}
               </span>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={allowed}
-              className="cuts-switch"
-              onClick={() => handleToggle(episode)}
+            <Switch
+              checked={allowed}
+              onCheckedChange={() => handleToggle(episode)}
               aria-label={t("「{{title}}」 팬 리믹스 허용", "Allow fan remixes of “{{title}}”")
                 .replace("{{title}}", episode.title)}
             />
@@ -167,17 +165,17 @@ function RewardFundLink() {
   const t = useBilingual("cuts");
   return (
     <section
-      className="cuts-remix-settings"
+      className="cuts-remix-settings [word-break:keep-all]"
       aria-label={t("리워드 펀드", "Reward fund")}
     >
-      <h2>{t("리워드 펀드 정산", "Reward fund settlement")}</h2>
-      <p>
+      <h2 className="[word-break:keep-all]">{t("리워드 펀드 정산", "Reward fund settlement")}</h2>
+      <p className="[word-break:keep-all]">
         {t(
           "유효 조회 지분과 팬 리믹스 원작 귀속분(30%)을 월간 펀드에서 합산해요.",
           "Monthly fund payouts combine your clip views plus 30% from fan remixes.",
         )}
       </p>
-      <Link href="/cuts/rewards" className="cuts-button cuts-button--ghost">
+      <Link href="/cuts/rewards" className="cuts-button cuts-button--ghost inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]">
         <Coins size={16} aria-hidden="true" /> {t("정산 대시보드 보기", "Open settlement dashboard")}
       </Link>
     </section>
@@ -254,13 +252,13 @@ function ClipPreview({
           onReset={onResetRhythm}
         />
         <details className="cuts-ssml mt-4">
-          <summary>{t("내레이션 대본 코드 보기 (음성 내보내기용)", "View narration script (for cloud voice export)")}</summary>
+          <summary className="min-h-11 [word-break:keep-all]">{t("내레이션 대본 코드 보기 (음성 내보내기용)", "View narration script (for cloud voice export)")}</summary>
           <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               data-testid="cuts-copy-ssml-btn"
               onClick={() => void copySsml()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg [word-break:keep-all]"
             >
               {copiedSsml ? <Check size={14} aria-hidden="true" className="text-good" /> : <Copy size={14} aria-hidden="true" />}
               {copiedSsml ? t("대본 복사됨", "Script copied") : t("SSML 대본 복사", "Copy SSML script")}
@@ -441,7 +439,7 @@ export function CutsStudioPage() {
           disclosureLabel={t("숏폼 연출 동영상 · 오디오 브리핑", "Short-form direction video & audio briefing")}
           disclosureCount={2}
         >
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {t(
               "회차 변환과 리듬 편집을 시작하기 전에 모션 카메라 동영상 개요나 오디오 가이드를 열어 확인할 수 있어요.",
               "Open the motion camera video overview or audio guide on demand before pacing your vertical clip.",
@@ -548,7 +546,7 @@ export function CutsStudioPage() {
       </PageExtra>
 
       {remixParamInvalid ? (
-        <p className="cuts-studio__notice" role="note">
+        <p className="cuts-studio__notice [word-break:keep-all]" role="note">
           {t(
             "원작을 찾지 못해 일반 클립 만들기로 진행해요.",
             "We couldn't find the original, so you're in standard clip creation.",
@@ -557,7 +555,7 @@ export function CutsStudioPage() {
       ) : null}
 
       {fromTitleParam && !remixParamInvalid ? (
-        <p className="cuts-studio__notice" role="note" data-testid="cuts-reader-handoff-notice">
+        <p className="cuts-studio__notice [word-break:keep-all]" role="note" data-testid="cuts-reader-handoff-notice">
           {initialMoodPreset
             ? t(
                 `뷰어에서 가져온 ${fromEpisodeParam ? `${fromEpisodeParam}화 ` : ""}${getCutsRhythmPreset(initialMoodPreset).labelKo} 리듬이 미리 적용됐어요. 아래에서 회차를 골라 바로 미리보세요.`,
@@ -573,7 +571,7 @@ export function CutsStudioPage() {
       {step === "select" ? (
         <>
           {isRemixDraft ? (
-            <p className="cuts-studio__notice" role="note">
+            <p className="cuts-studio__notice [word-break:keep-all]" role="note">
               <Shuffle size={16} aria-hidden="true" />{" "}
               {t(
                 "팬 리믹스 모드예요. 원작 표시가 자동으로 붙고 지울 수 없어요.",
@@ -582,7 +580,7 @@ export function CutsStudioPage() {
             </p>
           ) : null}
           {remixNotAllowed ? (
-            <p className="cuts-studio__notice" role="alert">
+            <p className="cuts-studio__notice [word-break:keep-all]" role="alert">
               {t(
                 "이 작품은 작가가 팬 리믹스를 허용하지 않았어요.",
                 "The creator hasn't allowed fan remixes of this title.",
@@ -599,7 +597,7 @@ export function CutsStudioPage() {
           <div className="cuts-studio__actions">
             <button
               type="button"
-              className="cuts-button cuts-button--primary inline-flex items-center gap-2 whitespace-nowrap"
+              className="cuts-button cuts-button--primary inline-flex min-h-11 items-center gap-2 whitespace-nowrap [word-break:keep-all]"
               disabled={remixNotAllowed}
               onClick={() => setStep("preview")}
             >
@@ -640,7 +638,7 @@ export function CutsStudioPage() {
             onResetRhythm={() => updateRhythmConfig(() => DEFAULT_CUTS_RHYTHM_CONFIG)}
           />
           {!actorId ? (
-            <p className="cuts-studio__notice" role="note">
+            <p className="cuts-studio__notice [word-break:keep-all]" role="note">
               {t(
                 "게스트로 미리보는 중이에요. 게시하려면 로그인이 필요해요.",
                 "You're previewing as a guest. Sign in to publish.",
@@ -648,7 +646,7 @@ export function CutsStudioPage() {
             </p>
           ) : null}
           {publishBlocked ? (
-            <p className="cuts-studio__notice" role="alert">
+            <p className="cuts-studio__notice [word-break:keep-all]" role="alert">
               {t(
                 "원작자가 리믹스 허용을 껐어요. 지금은 이 작품으로 게시할 수 없어요.",
                 "The creator turned off remixes. You can't publish this remix right now.",
@@ -658,14 +656,14 @@ export function CutsStudioPage() {
           <div className="cuts-studio__actions">
             <button
               type="button"
-              className="cuts-button cuts-button--ghost"
+              className="cuts-button cuts-button--ghost inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
               onClick={() => setStep("select")}
             >
               <ArrowLeft size={16} aria-hidden="true" /> {t("다시 선택", "Pick again")}
             </button>
             <button
               type="button"
-              className="cuts-button cuts-button--primary"
+              className="cuts-button cuts-button--primary inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
               onClick={handlePublish}
               disabled={!cutsHydrated}
             >
@@ -676,7 +674,7 @@ export function CutsStudioPage() {
       ) : null}
 
       {step === "done" && publishedId ? (
-        <div className="cuts-studio__notice" role="status">
+        <div className="cuts-studio__notice [word-break:keep-all]" role="status">
           <p>
             <Check size={18} aria-hidden="true" />{" "}
             {t("클립이 피드에 게시됐어요", "Your clip is live on the feed")}
@@ -684,7 +682,7 @@ export function CutsStudioPage() {
           <div className="cuts-studio__actions">
             <button
               type="button"
-              className="cuts-button cuts-button--primary"
+              className="cuts-button cuts-button--primary inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
               onClick={() => navigate("/cuts")}
             >
               {t("피드에서 확인하기", "See it on the feed")}
@@ -692,7 +690,7 @@ export function CutsStudioPage() {
             {publishedRemix ? (
               <button
                 type="button"
-                className="cuts-button cuts-button--ghost"
+                className="cuts-button cuts-button--ghost inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
                 onClick={() => navigate(`/cuts?fanOf=${publishedRemix.titleId}`)}
               >
                 <Shuffle size={16} aria-hidden="true" />{" "}
@@ -701,7 +699,7 @@ export function CutsStudioPage() {
             ) : null}
             <button
               type="button"
-              className="cuts-button cuts-button--ghost"
+              className="cuts-button cuts-button--ghost inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
               onClick={() => {
                 setSelected(null);
                 setPublishedId(null);

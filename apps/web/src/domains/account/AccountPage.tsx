@@ -289,11 +289,11 @@ function ProfileTab({ userId }: { userId: string }) {
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/5 px-4 py-3"
             role="alert"
           >
-            <p className="text-sm text-bad">{t("account.profile.loadingError")}</p>
+            <p className="text-sm text-bad [word-break:keep-all]">{t("account.profile.loadingError")}</p>
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised [word-break:keep-all]"
             >
               <RefreshCw size={14} aria-hidden />
               {bi("다시 불러오기", "Retry")}
@@ -302,22 +302,22 @@ function ProfileTab({ userId }: { userId: string }) {
         )}
         {draftRecovered && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/40 px-4 py-3">
-            <p className="text-sm text-fg-2">{t("account.profile.draftRecovered")}</p>
+            <p className="text-sm text-fg-2 [word-break:keep-all]">{t("account.profile.draftRecovered")}</p>
             <button
               type="button"
               onClick={discardDraft}
               disabled={editingDisabled}
-              className={buttonClass({ variant: "outline", className: "min-h-11" })}
+              className={buttonClass({ variant: "outline", className: "min-h-11 [word-break:keep-all]" })}
             >
               {t("account.profile.discardDraft")}
             </button>
           </div>
         )}
         <div className="account-profile-jumps" role="group" aria-label={bi("프로필 편집 이동", "Jump to profile section")}>
-          <button type="button" onClick={() => jump("profile-photo-title")} aria-controls="profile-photo-title">{bi("사진", "Photo")}</button>
-          <button type="button" onClick={() => jump("profile-name")} aria-controls="profile-name" disabled={editingDisabled}>{bi("이름·소개", "Name and bio")}</button>
-          <button type="button" onClick={() => jump("profile-role")} aria-controls="profile-role">{bi("직무·협업", "Roles")}</button>
-          <button type="button" onClick={() => jump("profile-preview-title")} aria-controls="profile-preview-title">{bi("미리보기", "Preview")}<ChevronRight size={15} aria-hidden /></button>
+          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => jump("profile-photo-title")} aria-controls="profile-photo-title">{bi("사진", "Photo")}</button>
+          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => jump("profile-name")} aria-controls="profile-name" disabled={editingDisabled}>{bi("이름·소개", "Name and bio")}</button>
+          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => jump("profile-role")} aria-controls="profile-role">{bi("직무·협업", "Roles")}</button>
+          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => jump("profile-preview-title")} aria-controls="profile-preview-title">{bi("미리보기", "Preview")}<ChevronRight size={15} aria-hidden /></button>
         </div>
         <SurfaceTelemetryAudioHud
           testId="account-profile-telemetry-hud"
@@ -332,7 +332,7 @@ function ProfileTab({ userId }: { userId: string }) {
           ]}
         />
         <section className="rounded-2xl border border-line bg-panel/40 p-5">
-          <h2 id="profile-photo-title" tabIndex={-1} className="mb-3 text-sm font-semibold text-fg">{t("account.profile.photoTitle")}</h2>
+          <h2 id="profile-photo-title" tabIndex={-1} className="mb-3 text-sm font-semibold text-fg [word-break:keep-all]">{t("account.profile.photoTitle")}</h2>
           <AvatarUploader
             value={image}
             fallbackText={fallbackInitial}
@@ -347,7 +347,7 @@ function ProfileTab({ userId }: { userId: string }) {
 
         <section className="space-y-4 rounded-2xl border border-line bg-panel/40 p-5">
           <div>
-            <label htmlFor="profile-name" className="mb-1.5 block text-sm font-semibold text-fg">
+            <label htmlFor="profile-name" className="mb-1.5 block text-sm font-semibold text-fg [word-break:keep-all]">
               {t("account.profile.nameLabel")}
             </label>
             <input
@@ -368,11 +368,11 @@ function ProfileTab({ userId }: { userId: string }) {
               placeholder={t("account.profile.namePlaceholder")}
             />
             {nameInvalid && (
-              <p id="profile-name-required" className="mt-1 text-xs text-bad">{t("account.profile.nameRequired")}</p>
+              <p id="profile-name-required" className="mt-1 text-xs text-bad [word-break:keep-all]">{t("account.profile.nameRequired")}</p>
             )}
           </div>
           <div>
-            <label htmlFor="profile-bio" className="mb-1.5 block text-sm font-semibold text-fg">
+            <label htmlFor="profile-bio" className="mb-1.5 block text-sm font-semibold text-fg [word-break:keep-all]">
               {t("account.profile.bioLabel")}
             </label>
             <textarea
@@ -389,14 +389,14 @@ function ProfileTab({ userId }: { userId: string }) {
               className="w-full resize-y rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
               placeholder={t("account.profile.bioPlaceholder")}
             />
-            <p id="profile-bio-length" className="numeral mt-1 text-right text-xs text-fg-3">
+            <p id="profile-bio-length" className="numeral mt-1 text-right text-xs tabular-nums text-fg-3">
               {t("account.profile.bioLength").replace("{length}", String(bio.length))}
             </p>
           </div>
         </section>
 
         <details id="profile-role" className="rounded-2xl border border-line bg-panel/40">
-          <summary className="min-h-11 cursor-pointer rounded-2xl px-5 py-3 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <summary className="min-h-11 cursor-pointer rounded-2xl px-5 py-3 text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             {bi("직무·협업 정보 (선택)", "Role and collaboration (optional)")}
             <span className="ml-2 text-xs font-normal text-fg-2">
               {roleProfileTouched
@@ -420,7 +420,7 @@ function ProfileTab({ userId }: { userId: string }) {
         </details>
 
         {error && (
-          <p className="rounded-xl border border-bad/40 bg-bad/10 px-3.5 py-2.5 text-sm text-bad" role="alert">
+          <p className="rounded-xl border border-bad/40 bg-bad/10 px-3.5 py-2.5 text-sm text-bad [word-break:keep-all]" role="alert">
             {error}
           </p>
         )}
@@ -458,7 +458,7 @@ function ProfileTab({ userId }: { userId: string }) {
           ) : null}
           <button
             type="button"
-            className="account-preview-jump"
+            className="account-preview-jump min-h-11 [word-break:keep-all]"
             aria-controls="profile-preview-title"
             onClick={() => jump("profile-preview-title")}
           >
@@ -469,24 +469,24 @@ function ProfileTab({ userId }: { userId: string }) {
             data-testid="account-export-profile-csv"
             disabled={profileUnavailable}
             onClick={handleExportProfileCsv}
-            className={buttonClass({ variant: "outline", className: "ml-auto min-h-11 gap-1.5 text-xs" })}
+            className={buttonClass({ variant: "outline", className: "ml-auto min-h-11 gap-1.5 text-xs [word-break:keep-all]" })}
           >
             <FileSpreadsheet size={14} aria-hidden />
             {bi("프로필 백업 CSV", "Export profile CSV")}
           </button>
         </div>
-        <p role="status" aria-live="polite" className="text-sm text-fg-2">
+        <p role="status" aria-live="polite" className="text-sm text-fg-2 [word-break:keep-all]">
           {saved ? bi("프로필을 저장했어요.", "Your profile has been saved.")
             : draftRecovered ? t("account.profile.draftRestored") : null}
         </p>
 
         <section className="account-profile-security rounded-2xl border border-line bg-panel/40 p-5">
-          <h2 className="text-sm font-semibold text-fg">
+          <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">
             {bi("계정 보안과 탈퇴", "Account security and deletion")}
           </h2>
           <Link
             href="/settings?view=account#account-security"
-            className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+            className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
           >
             {bi("설정 계정 탭 열기", "Open account settings")}
             <ChevronRight size={14} />
@@ -515,7 +515,7 @@ function ProfileTab({ userId }: { userId: string }) {
         <button
           type="button"
           disabled={editingDisabled}
-          className="account-edit-return"
+          className="account-edit-return min-h-11 [word-break:keep-all]"
           onClick={() => {
             const previous = previousField.current;
             moveProfileFocus(previous?.isConnected && !previous.matches(":disabled")
@@ -590,7 +590,7 @@ function Creator3dBusinessCardPreview({
       </div>
       <div role="group" aria-label={bi("명함 컬러 안료 선택", "Select card pigment")} className="flex flex-wrap gap-1.5">
         {CARD_FINISHES.map((option) => (
-          <button key={option.id} type="button" data-spectrum-domain={option.id} aria-pressed={finish === option.id} onClick={() => setFinish(option.id)} className="atelier-kinetic-pill flex-1 px-2.5 py-1.5 text-xs">
+          <button key={option.id} type="button" data-spectrum-domain={option.id} aria-pressed={finish === option.id} onClick={() => setFinish(option.id)} className="atelier-kinetic-pill min-h-11 flex-1 px-2.5 py-2 text-xs [word-break:keep-all]">
             {locale === "ko" ? option.ko : option.en}
           </button>
         ))}
@@ -663,14 +663,14 @@ export function AccountPage() {
       <MySpaceModuleChrome />
       <div className="mb-5">
         <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("account-profile-atelier", lang)} testId="account-visual-hero">
-          <p className="m-0">{t("account.page.subtitle")}</p>
-          <p className="m-0">{t("account.profile.photoDesc")}</p>
+          <p className="m-0 [word-break:keep-all]">{t("account.page.subtitle")}</p>
+          <p className="m-0 [word-break:keep-all]">{t("account.profile.photoDesc")}</p>
           <button
             type="button"
             data-testid="account-bgm-toggle"
             aria-pressed={showBgm}
             onClick={() => setShowBgm((open) => !open)}
-            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
           >
             {showBgm ? <X size={14} aria-hidden /> : <Music2 size={14} aria-hidden />}
             {showBgm ? bi("작업실 BGM 닫기", "Close atelier BGM") : bi(`${ACCOUNT_MORNING_BGM.titleKo} (${ACCOUNT_MORNING_BGM.durationLabel})`, `${ACCOUNT_MORNING_BGM.titleEn} (${ACCOUNT_MORNING_BGM.durationLabel})`)}
@@ -684,10 +684,10 @@ export function AccountPage() {
       </div>
       <header className="account-heading mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
         <div>
-          <p className="eyebrow flex items-center gap-1.5 text-accent">
+          <p className="eyebrow flex items-center gap-1.5 text-accent [word-break:keep-all]">
             <UserRound size={14} /> {t("account.page.eyebrow")}
           </p>
-          <h1 className="mt-2 text-[clamp(1.6rem,7vw,1.875rem)] font-bold tracking-tight sm:text-4xl">
+          <h1 className="mt-2 text-[clamp(1.6rem,7vw,1.875rem)] font-bold tracking-tight [word-break:keep-all] sm:text-4xl">
             {t("account.page.title")}
           </h1>
         </div>
@@ -719,7 +719,7 @@ export function AccountPage() {
             <ExternalLink size={14} aria-hidden />
           </Link>
           {copyState === "failed" && (
-            <p className="account-copy-error" role="status">
+            <p className="account-copy-error [word-break:keep-all]" role="status">
               {bi("복사할 수 없어요. 내 공개 프로필 링크에서 주소를 복사해 주세요.", "Copy failed. Copy the address from the Public profile link.")}
             </p>
           )}
@@ -754,7 +754,7 @@ export function AccountPage() {
                   : "border-transparent text-fg-2 hover:text-fg",
               )}
             >
-              <span className="account-tab-number" aria-hidden>{String(index + 1).padStart(2, "0")}</span>
+              <span className="account-tab-number tabular-nums" aria-hidden>{String(index + 1).padStart(2, "0")}</span>
               {t(option.labelKey)}
             </button>
           );

@@ -39,8 +39,8 @@ const STEPS: readonly PreparationStep[] = ["project", "details", "files"];
 const PUBLISH_AUDIO_GUIDE = NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4[2];
 const HERO_MEDIA_BTN_CLASS = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const fieldClass = "mt-2 min-h-12 w-full scroll-mb-40 scroll-mt-24 rounded-xl border border-line bg-canvas px-3 py-2.5 text-base text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60";
-const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-fg disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent";
-const primaryButton = "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-base font-bold text-on-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-cool sm:flex-none";
+const quietButton = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-fg [word-break:keep-all] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent";
+const primaryButton = "inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-base font-bold text-on-accent [word-break:keep-all] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-cool sm:flex-none";
 
 function isValidHttpUrl(value: string): boolean {
   const trimmed = value.trim();
@@ -298,7 +298,7 @@ function PublishCenterSession() {
           : item === "files" && !hasFiles
             ? (ko ? "정보와 채널 확인 단계에서 파일을 먼저 준비하면 열 수 있어요." : "Prepare files in the details step first to open this step.")
             : undefined;
-        return <button key={item} type="button" disabled={Boolean(stepDisabledReason)} title={stepDisabledReason} data-unavailable-reason={stepDisabledReason} aria-label={`${index + 1}. ${stepNames[index]}`} aria-current={step === item ? "step" : undefined} onClick={() => goToStep(item)} className="publish-center__step break-keep text-fg-2 focus-visible:outline-2 focus-visible:outline-cool disabled:cursor-not-allowed">
+        return <button key={item} type="button" disabled={Boolean(stepDisabledReason)} title={stepDisabledReason} data-unavailable-reason={stepDisabledReason} aria-label={`${index + 1}. ${stepNames[index]}`} aria-current={step === item ? "step" : undefined} onClick={() => goToStep(item)} className="publish-center__step min-h-11 [word-break:keep-all] text-fg-2 focus-visible:outline-2 focus-visible:outline-cool disabled:cursor-not-allowed">
           <span className="publish-center__step-number tabular-nums" aria-hidden>{index + 1}</span>{" "}<span className="min-w-0 truncate">{stepNames[index]}</span>
         </button>;
       })}
@@ -457,8 +457,8 @@ function ChannelCard({ provider, selected, ko, onToggle, disabled }: {
 }) {
   const inputId = `publish-channel-${provider.id}`;
   const status = ko ? { ...INTEGRATION_PROVIDER_STATUS_LABELS, manual: "직접 업로드" }[provider.status] : { ready: "Available", manual: "Manual upload", "configuration-required": "Setup required", "approval-required": "Approval required" }[provider.status];
-  return <label htmlFor={inputId} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-canvas px-3 py-2.5 ${selected ? "border-accent/60" : "border-line"}`}>
-    <input id={inputId} type="checkbox" aria-label={provider.name} checked={selected} disabled={disabled} onChange={onToggle} className="size-5 shrink-0 [accent-color:var(--color-accent)]" />
+  return <label htmlFor={inputId} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border bg-canvas px-3 py-2.5 [word-break:keep-all] ${selected ? "border-accent/60" : "border-line"}`}>
+    <input id={inputId} type="checkbox" aria-label={provider.name} checked={selected} disabled={disabled} onChange={onToggle} className="size-4 shrink-0 accent-accent" />
     <span className="min-w-0 flex-1 text-base font-semibold text-fg">{provider.name}</span><span className="shrink-0 text-xs text-fg-2">{status}</span>
   </label>;
 }

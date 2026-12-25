@@ -253,7 +253,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
               <span className="text-xs font-semibold text-fg [word-break:keep-all]">
                 {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
               </span>
-              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-medium text-accent">
                 {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
               </span>
             </div>
@@ -332,53 +332,62 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
             })}</div>
           </section> : null}
         </>}
-        {briefIsEmpty && !checksAsked ? null : <details className="group border-t border-line pt-1" open={checksOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setChecksOpen(event.currentTarget.open)}>
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            {bt("출처 점검", "Source checks")}
-            <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
-          </summary>
-          <div className="space-y-6 pt-3 pb-4">
-            {briefIsEmpty ? null : <SurfaceTelemetryAudioHud
-            testId="creator-hub-telemetry-hud"
-            title={bt("리서치 근거·권리 분포", "Research evidence & rights mix")}
-            summaryBadge={bt(`제공처 ${summary.providerCount}곳`, `${summary.providerCount} providers`)}
-            locale={isKo ? "ko" : "en"}
-            segments={[
-              { id: "cc0", label: bt("CC0 확인", "CC0 verified"), value: summary.publicDomainCount, tone: "good" },
-              { id: "review", label: bt("조건 확인", "Terms check"), value: summary.rightsReviewCount, tone: "warn" },
-              { id: "story", label: bt("기획 항목", "Story fields"), value: summary.storyCompleted, tone: "accent" },
-              { id: "notes", label: bt("작성 노트", "Desk notes"), value: researchNotebook.entries.length, tone: "cool" },
-            ]}
-          />}
-            <SiteRail label={tx("리서치 권장 흐름")} columns="sm:grid-cols-2 xl:grid-cols-4">
-              {summary.stages.map((stage, index) => <article key={stage.id} className={`flex w-full flex-col rounded-xl border p-4 ${stage.status === "current" ? "border-accent bg-accent-soft" : "border-line bg-panel"}`}>
-                <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium text-accent tabular-nums">0{index + 1}</span><span className="text-xs font-medium text-fg-2">{stage.status === "complete" ? tx("완료") : stage.status === "current" ? tx("지금 단계") : tx("다음 단계")}</span></div>
-                <h4 className="mt-2 font-semibold">{tx(stage.label)}</h4>
-                <p className="mt-1 flex-1 text-sm leading-6 text-fg-2">{tx(stage.description)}</p>
-                <p className="mt-2 text-xs font-medium text-fg">{formatI18nTemplate(tx("기준 · {v0}"), { v0: tx(stage.criterion) })}</p>
-              </article>)}
-            </SiteRail>
-            <div id="research-coverage" className="scroll-mt-24"><ResearchCoverageMap summary={summary} onAnchor={openAnchor} /></div>
-            <section className="space-y-3 border-t border-line pt-5" aria-labelledby="research-rights-title">
-              <header><p className="text-xs font-medium text-accent">{tx("출처·이용조건")}</p><h3 id="research-rights-title" className="mt-1 text-lg font-semibold">{tx("보드 점검")}</h3></header>
-              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-lg border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{tx("CC0로 확인된 자료")}</dt><dd className="mt-1 font-semibold tabular-nums">{formatI18nTemplate(tx("{v0}개"), { v0: summary.publicDomainCount })}</dd></div>
-                <div className="rounded-lg border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{tx("원문 이용조건 확인 필요")}</dt><dd className="mt-1 font-semibold tabular-nums">{formatI18nTemplate(tx("{v0}개"), { v0: summary.rightsReviewCount })}</dd></div>
-                <div className="rounded-lg border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{tx("조회일 재확인 권장")}</dt><dd className="mt-1 font-semibold tabular-nums">{formatI18nTemplate(tx("{v0}개"), { v0: summary.staleCount })}</dd></div>
-              </dl>
-              <div className="flex flex-wrap gap-2" aria-label={tx("저장 자료 제공처 분포")}>
-                {summary.providerBreakdown.map((entry) => <span key={entry.provider} className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs tabular-nums">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: entry.label, v1: entry.count })}</span>)}
-                {!summary.providerBreakdown.length && <span className="text-sm text-fg-2">{tx("저장 자료가 생기면 제공처 분포가 표시돼요.")}</span>}
+        {briefIsEmpty && !checksAsked ? null : (
+          <div className="space-y-3">
+            <details className="group border-t border-line pt-1" open={checksOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setChecksOpen(event.currentTarget.open)}>
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 [word-break:keep-all] hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                {bt("출처 점검", "Source checks")}
+                <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
+              </summary>
+              <div className="space-y-6 pt-3 pb-4">
+                {briefIsEmpty ? null : <SurfaceTelemetryAudioHud
+                  testId="creator-hub-telemetry-hud"
+                  title={bt("리서치 근거·권리 분포", "Research evidence & rights mix")}
+                  summaryBadge={bt(`제공처 ${summary.providerCount}곳`, `${summary.providerCount} providers`)}
+                  locale={isKo ? "ko" : "en"}
+                  segments={[
+                    { id: "cc0", label: bt("CC0 확인", "CC0 verified"), value: summary.publicDomainCount, tone: "good" },
+                    { id: "review", label: bt("조건 확인", "Terms check"), value: summary.rightsReviewCount, tone: "warn" },
+                    { id: "story", label: bt("기획 항목", "Story fields"), value: summary.storyCompleted, tone: "accent" },
+                    { id: "notes", label: bt("작성 노트", "Desk notes"), value: researchNotebook.entries.length, tone: "cool" },
+                  ]}
+                />}
+                <SiteRail label={tx("리서치 권장 흐름")} columns="sm:grid-cols-2 xl:grid-cols-4">
+                  {summary.stages.map((stage, index) => <article key={stage.id} className={`flex w-full flex-col rounded-xl border p-4 ${stage.status === "current" ? "border-accent bg-accent-soft" : "border-line bg-panel"}`}>
+                    <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium text-accent tabular-nums">0{index + 1}</span><span className="text-xs font-medium text-fg-2">{stage.status === "complete" ? tx("완료") : stage.status === "current" ? tx("지금 단계") : tx("다음 단계")}</span></div>
+                    <h4 className="mt-2 font-semibold">{tx(stage.label)}</h4>
+                    <p className="mt-1 flex-1 text-sm leading-6 text-fg-2">{tx(stage.description)}</p>
+                    <p className="mt-2 text-xs font-medium text-fg">{formatI18nTemplate(tx("기준 · {v0}"), { v0: tx(stage.criterion) })}</p>
+                  </article>)}
+                </SiteRail>
+                <div id="research-coverage" className="scroll-mt-24"><ResearchCoverageMap summary={summary} onAnchor={openAnchor} /></div>
+                <section className="space-y-3 border-t border-line pt-5" aria-labelledby="research-rights-title">
+                  <header><p className="text-xs font-medium text-accent">{tx("출처·이용조건")}</p><h3 id="research-rights-title" className="mt-1 text-lg font-semibold">{tx("보드 점검")}</h3></header>
+                  <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
+                    <div className="rounded-lg border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{tx("CC0로 확인된 자료")}</dt><dd className="mt-1 font-semibold tabular-nums">{formatI18nTemplate(tx("{v0}개"), { v0: summary.publicDomainCount })}</dd></div>
+                    <div className="rounded-lg border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{tx("원문 이용조건 확인 필요")}</dt><dd className="mt-1 font-semibold tabular-nums">{formatI18nTemplate(tx("{v0}개"), { v0: summary.rightsReviewCount })}</dd></div>
+                    <div className="rounded-lg border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{tx("조회일 재확인 권장")}</dt><dd className="mt-1 font-semibold tabular-nums">{formatI18nTemplate(tx("{v0}개"), { v0: summary.staleCount })}</dd></div>
+                  </dl>
+                  <div className="flex flex-wrap gap-2" aria-label={tx("저장 자료 제공처 분포")}>
+                    {summary.providerBreakdown.map((entry) => <span key={entry.provider} className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs tabular-nums">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: entry.label, v1: entry.count })}</span>)}
+                    {!summary.providerBreakdown.length && <span className="text-sm text-fg-2">{tx("저장 자료가 생기면 제공처 분포가 표시돼요.")}</span>}
+                  </div>
+                  <p className="text-xs leading-5 text-fg-2">{tx("지원공고는 7일, 도서·미술 메타데이터는 제공처별 90~180일을 기준으로 재확인을 권장해요. 이는 원문 변경 가능성을 알리는 작업 기준이에요.")}</p>
+                </section>
               </div>
-              <p className="text-xs leading-5 text-fg-2">{tx("지원공고는 7일, 도서·미술 메타데이터는 제공처별 90~180일을 기준으로 재확인을 권장해요. 이는 원문 변경 가능성을 알리는 작업 기준이에요.")}</p>
-            </section>
-            <details className="border-t border-line pt-3" onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setProviderStatusOpen(event.currentTarget.open)}>
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("데이터 제공처 연결 상태와 한계 확인")}</summary>
-              <p className="mt-2 text-sm leading-6 text-fg-2">{tx("검색 전에 인증키 설정 여부를 확인할 수 있어요. 실제 연결 성공·이용권한·잔여 쿼터는 각 검색 결과와 원문에서 판단해야 해요.")}</p>
-              {providerStatusOpen && <div className="mt-4"><ProviderStatus /></div>}
+            </details>
+            <details className="group border-t border-line pt-1" onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setProviderStatusOpen(event.currentTarget.open)}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 [word-break:keep-all] hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <span>{tx("데이터 제공처 연결 상태와 한계 확인")}</span>
+                <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
+              </summary>
+              <div className="pt-2 pb-4">
+                <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{tx("검색 전에 인증키 설정 여부를 확인할 수 있어요. 실제 연결 성공·이용권한·잔여 쿼터는 각 검색 결과와 원문에서 판단해야 해요.")}</p>
+                {providerStatusOpen && <div className="mt-4"><ProviderStatus /></div>}
+              </div>
             </details>
           </div>
-        </details>}
+        )}
         </div>
       </SiteTabPanel>
 
@@ -424,12 +433,12 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
             <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText("toonstudio-creator-board.json", JSON.stringify(workspace, null, 2), "application/json")}>{tx("자료·기획서 백업")}</button>
           </div>
           <details className="rounded-xl border border-line bg-panel p-4">
-            <summary className="cursor-pointer text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("백업 가져오기 · 합치기 또는 완전 대체")}</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("백업 가져오기 · 합치기 또는 완전 대체")}</summary>
             <div className="mt-4 space-y-4 border-t border-line pt-4">
-              <p className="text-sm leading-6 text-fg-2">{tx("기본값은 현재 자료와 작성한 기획을 유지하는 안전한 합치기예요. 완전 대체는 확인 후에만 실행돼요.")}</p>
-              <label htmlFor="creator-board-replace" className="flex min-h-11 items-center gap-3 text-sm">
-                <input id="creator-board-replace" type="checkbox" disabled={!ready || !writable || restoring || saving} className="size-5" checked={restoreMode === "replace"} onChange={(event: ChangeEvent<HTMLInputElement>) => setRestoreMode(event.target.checked ? "replace" : "merge")} />
-                {tx("현재 보드를 유지하지 않고 백업으로 완전히 대체")}
+              <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{tx("기본값은 현재 자료와 작성한 기획을 유지하는 안전한 합치기예요. 완전 대체는 확인 후에만 실행돼요.")}</p>
+              <label htmlFor="creator-board-replace" className="flex min-h-11 cursor-pointer items-center gap-3 text-sm [word-break:keep-all]">
+                <input id="creator-board-replace" type="checkbox" disabled={!ready || !writable || restoring || saving} className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent" checked={restoreMode === "replace"} onChange={(event: ChangeEvent<HTMLInputElement>) => setRestoreMode(event.target.checked ? "replace" : "merge")} />
+                <span>{tx("현재 보드를 유지하지 않고 백업으로 완전히 대체")}</span>
               </label>
               <label htmlFor="creator-board-import" className="block text-sm font-medium">{restoreMode === "merge" ? tx("백업 합치기 · 현재 자료와 작성한 기획서 유지") : tx("백업 대체 · 현재 작업이 변경돼요")}
                 <input id="creator-board-import" className="mt-2 block max-w-full text-sm" type="file" disabled={!ready || !writable || restoring || saving} accept="application/json,.json" onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -446,7 +455,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
     </section>
 
     <details className="group border-t border-line pt-2" data-research-tools-disclosure="true" ref={sourceToolsRef}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 [word-break:keep-all] hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         {bt("자료 도구", "Source tools")}
         <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none motion-safe:transition-transform group-open:rotate-180" />
       </summary>

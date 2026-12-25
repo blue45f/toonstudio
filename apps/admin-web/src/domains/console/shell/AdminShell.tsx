@@ -78,7 +78,7 @@ function AdminNavigation({
   return (
     <nav
       aria-label={copy.navigation}
-      className="flex-1 overflow-y-auto px-2 py-4"
+      className="flex-1 overflow-y-auto overscroll-contain px-2 py-4"
     >
       {ADMIN_NAVIGATION_GROUPS.map((group) => {
         const expanded = collapsed || openGroups.has(group.id);
@@ -106,7 +106,7 @@ function AdminNavigation({
                   aria-expanded={expanded}
                   aria-controls={listId}
                   onClick={() => toggleGroup(group.id)}
-                  className="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised/60 hover:text-fg"
+                  className="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised/60 hover:text-fg [word-break:keep-all]"
                 >
                   <span>{copy.groups[group.id]}</span>
                   <ChevronDown
@@ -131,7 +131,7 @@ function AdminNavigation({
                     onClick={onNavigate}
                     data-admin-route-entry={route.id}
                     className={cn(
-                      "group flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-medium transition-colors",
+                      "group flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-medium transition-colors [word-break:keep-all]",
                       active
                         ? "border-accent/35 bg-accent-soft text-accent shadow-2xs"
                         : "border-transparent text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg",
@@ -162,7 +162,7 @@ function AdminNavigation({
                 data-admin-business-plan-entry="true"
                 aria-label={collapsed ? t("admin.businessPlan.title") : undefined}
                 title={collapsed ? t("admin.businessPlan.title") : undefined}
-                className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", collapsed && "justify-center px-0")}
+                className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]", collapsed && "justify-center px-0")}
               >
                 <AdminRouteIcon icon="plans" className="shrink-0" />
                 <span className={cn("truncate", collapsed && "sr-only")}>{t("admin.businessPlan.title")}</span>
@@ -173,7 +173,7 @@ function AdminNavigation({
                 data-admin-final-submission-entry="true"
                 aria-label={collapsed ? t("admin.finalSubmission.title") : undefined}
                 title={collapsed ? t("admin.finalSubmission.title") : undefined}
-                className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", collapsed && "justify-center px-0")}
+                className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]", collapsed && "justify-center px-0")}
               >
                 <AdminRouteIcon icon="plans" className="shrink-0" />
                 <span className={cn("truncate", collapsed && "sr-only")}>{t("admin.finalSubmission.title")}</span>
@@ -184,7 +184,7 @@ function AdminNavigation({
                 data-admin-evidence-coordination-entry="true"
                 aria-label={collapsed ? t("admin.evidenceCoordination.title") : undefined}
                 title={collapsed ? t("admin.evidenceCoordination.title") : undefined}
-                className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", collapsed && "justify-center px-0")}
+                className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]", collapsed && "justify-center px-0")}
               >
                 <AdminRouteIcon icon="plans" className="shrink-0" />
                 <span className={cn("truncate", collapsed && "sr-only")}>{t("admin.evidenceCoordination.title")}</span>
@@ -280,7 +280,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
           <button
             type="button"
             onClick={toggleCollapsed}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-medium text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-medium text-fg-3 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
             aria-label={
               collapsed ? copy.expandSidebar : copy.collapseSidebar
             }
@@ -326,7 +326,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
         <Dialog.Content
           aria-describedby={undefined}
           data-admin-mobile-navigation="true"
-          className="fixed inset-y-0 left-0 z-[91] flex w-[min(20rem,88vw)] flex-col border-r border-line bg-panel text-fg shadow-2xl shadow-canvas lg:hidden"
+          className="fixed inset-y-0 left-0 z-[91] flex w-[min(20rem,88vw)] flex-col overscroll-contain border-r border-line bg-panel text-fg shadow-2xl shadow-canvas lg:hidden"
         >
           <Dialog.Title className="sr-only">{copy.navigation}</Dialog.Title>
           <div className="flex items-center justify-between border-b border-line pr-3">
@@ -346,7 +346,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
             <Link
               href="/"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-card text-sm font-medium text-fg-2 hover:border-line-strong hover:text-fg"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-card text-sm font-medium text-fg-2 hover:border-line-strong hover:text-fg [word-break:keep-all]"
             >
               {copy.publicSite} <ExternalLink size={14} aria-hidden="true" />
             </Link>
@@ -368,11 +368,11 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
             </button>
             </Dialog.Trigger>
             <div className="min-w-0">
-              <p className="truncate text-xs text-fg-3">
+              <p className="truncate text-xs text-fg-3 [word-break:keep-all]">
                 {copy.breadcrumbRoot} /{" "}
                 {group ? copy.groups[group.id] : ""}
               </p>
-              <h1 className="truncate text-base font-semibold text-fg sm:text-lg">
+              <h1 className="truncate text-base font-semibold text-fg [word-break:keep-all] sm:text-lg">
                 {t(route.labelKey)}
               </h1>
             </div>
@@ -402,7 +402,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
             <Link
               href="/"
               aria-label={copy.openPublicSite}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line-strong/75 bg-card/90 px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/55 hover:text-fg md:w-auto md:px-3.5"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line-strong/75 bg-card/90 px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all] md:w-auto md:px-3.5"
               title={copy.openPublicSite}
             >
               <span className="hidden md:inline">{copy.publicSite}</span>
@@ -417,7 +417,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
           </section>
           <details open={overviewOpen} onToggle={(event) => setOverviewOpen(event.currentTarget.open)}
             className="rounded-2xl border border-line bg-panel/50" data-admin-global-overview="true">
-            <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <span>{bt("전체 운영 현황", "Global operations overview")}</span>
               <ChevronDown size={16} aria-hidden="true" />
             </summary>

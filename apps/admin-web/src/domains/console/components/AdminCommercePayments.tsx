@@ -229,8 +229,8 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             <p className="text-xs font-bold tracking-[0.14em] text-accent">
               SITE COMMERCE POLICY
             </p>
-            <h2 className="mt-1 text-xl font-bold text-fg">{t("admin.commerce.title")}</h2>
-            <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-3">
+            <h2 className="mt-1 text-xl font-bold text-fg [word-break:keep-all]">{t("admin.commerce.title")}</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-3 [word-break:keep-all]">
               {t("admin.commerce.desc")}
             </p>
           </div>
@@ -268,7 +268,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
           <div className="mt-5 space-y-5">
             <div className="grid gap-4 lg:grid-cols-3">
               <div className="rounded-xl border border-line bg-panel/60 p-4">
-                <p className="text-xs font-semibold text-fg">{t("admin.commerce.operationMode")}</p>
+                <p className="text-xs font-semibold text-fg [word-break:keep-all]">{t("admin.commerce.operationMode")}</p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {(["free", "paid"] as const).map((mode) => (
                     <button
@@ -276,7 +276,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                       type="button"
                       onClick={() => setDraft((current) => current ? { ...current, operationMode: mode } : current)}
                       className={
-                        "min-h-10 rounded-xl border text-sm font-bold "
+                        "min-h-11 rounded-xl border text-sm font-bold [word-break:keep-all] "
                         + (draft.operationMode === mode
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2")
@@ -288,7 +288,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                 </div>
               </div>
 
-              <label className="rounded-xl border border-line bg-panel/60 p-4 text-xs font-semibold text-fg">
+              <label className="rounded-xl border border-line bg-panel/60 p-4 text-xs font-semibold text-fg [word-break:keep-all]">
                 {t("admin.commerce.provider")}
                 <select
                   value={draft.provider}
@@ -296,14 +296,14 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                     ...draft,
                     provider: event.target.value as "toss" | "mock",
                   })}
-                  className="mt-2 min-h-10 w-full rounded-xl border border-line bg-card px-3 text-sm"
+                  className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"
                 >
                   <option value="toss">Toss Payments</option>
                   <option value="mock">{t("admin.commerce.providerMock")}</option>
                 </select>
               </label>
 
-              <label className="rounded-xl border border-line bg-panel/60 p-4 text-xs font-semibold text-fg">
+              <label className="rounded-xl border border-line bg-panel/60 p-4 text-xs font-semibold text-fg [word-break:keep-all]">
                 {t("admin.commerce.defaultPrice")}
                 <input
                   type="number"
@@ -315,21 +315,22 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                     ...draft,
                     defaultMarketPriceKrw: Math.max(0, Math.floor(Number(event.target.value) || 0)),
                   })}
-                  className="mt-2 min-h-10 w-full rounded-xl border border-line bg-card px-3 text-sm"
+                  className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm tabular-nums"
                 />
               </label>
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-fg">{t("admin.commerce.methodsTitle")}</p>
+              <p className="text-xs font-semibold text-fg [word-break:keep-all]">{t("admin.commerce.methodsTitle")}</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {METHODS.map(([method, labelKey]) => (
                   <label
                     key={method}
-                    className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs text-fg-2"
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs text-fg-2 [word-break:keep-all]"
                   >
                     <input
                       type="checkbox"
+                      className="size-4 shrink-0 accent-accent"
                       checked={draft.paymentMethods.includes(method)}
                       onChange={() => toggleMethod(method)}
                     />
@@ -337,17 +338,17 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                   </label>
                 ))}
               </div>
-              <p className="mt-2 text-xs leading-4 text-fg-3">
+              <p className="mt-2 text-xs leading-4 text-fg-3 [word-break:keep-all]">
                 {t("admin.commerce.methodsNote")}
               </p>
             </div>
 
             <details className="rounded-xl border border-line bg-panel/35 px-4 py-2">
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 hover:text-fg">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
                 <span>{bt("무료·유료 안내 고지 문구 편집", "Edit free & paid policy notices")}</span>
               </summary>
               <div className="mt-2 grid gap-4 pb-2 lg:grid-cols-2">
-                <label className="text-xs font-semibold text-fg">
+                <label className="text-xs font-semibold text-fg [word-break:keep-all]">
                   {t("admin.commerce.freePolicyNotice")}
                   <textarea
                     rows={3}
@@ -356,7 +357,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                     className="mt-2 w-full rounded-xl border border-line bg-panel p-3 text-xs leading-5"
                   />
                 </label>
-                <label className="text-xs font-semibold text-fg">
+                <label className="text-xs font-semibold text-fg [word-break:keep-all]">
                   {t("admin.commerce.paidPolicyNotice")}
                   <textarea
                     rows={3}
@@ -369,12 +370,12 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             </details>
 
             <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
-              <label className="text-xs font-semibold text-fg">
+              <label className="text-xs font-semibold text-fg [word-break:keep-all]">
                 {t("admin.commerce.termsVersion")}
                 <input
                   value={draft.termsVersion}
                   onChange={(event) => setDraft({ ...draft, termsVersion: event.target.value })}
-                  className="mt-2 block min-h-10 w-56 rounded-xl border border-line bg-panel px-3 text-sm"
+                  className="mt-2 block min-h-11 w-56 rounded-xl border border-line bg-panel px-3 text-sm"
                 />
               </label>
               <button
@@ -386,25 +387,25 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                 <Save size={14} aria-hidden="true" />
                 {t("admin.commerce.saveSettings")}
               </button>
-              <span className="text-xs text-fg-3">
+              <span className="text-xs text-fg-3 [word-break:keep-all]">
                 {settings?.checkoutEnabled ? t("admin.commerce.checkoutReady") : t("admin.commerce.checkoutDisabled")}
                 {settings?.disabledReason ? " · " + settings.disabledReason : ""}
               </span>
             </div>
           </div>
         )}
-        {draft && error ? <p role="alert" className="mt-3 text-xs text-bad">{error}</p> : null}
+        {draft && error ? <p role="alert" className="mt-3 text-xs text-bad [word-break:keep-all]">{error}</p> : null}
       </AdminCard>
 
       <AdminCard>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-[0.14em] text-accent">MARKET PRICE OVERRIDE</p>
-            <h2 className="mt-1 text-lg font-bold text-fg">{t("admin.commerce.priceTitle")}</h2>
-            <p className="mt-1 text-xs text-fg-3">{t("admin.commerce.priceDesc")}</p>
+            <h2 className="mt-1 text-lg font-bold text-fg [word-break:keep-all]">{t("admin.commerce.priceTitle")}</h2>
+            <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{t("admin.commerce.priceDesc")}</p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="text-xs font-semibold text-fg">
+            <label className="text-xs font-semibold text-fg [word-break:keep-all]">
               {t("admin.commerce.resourceId")}
               <input
                 value={resourceId}
@@ -415,10 +416,10 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                     setSelectedPackage(null);
                   }
                 }}
-                className="mt-1 block min-h-10 w-72 rounded-xl border border-line bg-panel px-3 text-sm"
+                className="mt-1 block min-h-11 w-72 rounded-xl border border-line bg-panel px-3 text-sm"
               />
             </label>
-            <label className="text-xs font-semibold text-fg">
+            <label className="text-xs font-semibold text-fg [word-break:keep-all]">
               {t("admin.commerce.price")}
               <input
                 type="number"
@@ -426,7 +427,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                 max={10_000_000}
                 value={resourcePrice}
                 onChange={(event) => setResourcePrice(Math.max(0, Math.floor(Number(event.target.value) || 0)))}
-                className="mt-1 block min-h-10 w-32 rounded-xl border border-line bg-panel px-3 text-sm"
+                className="mt-1 block min-h-11 w-32 rounded-xl border border-line bg-panel px-3 text-sm tabular-nums"
               />
             </label>
             <button
@@ -454,7 +455,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                   void searchMarketplacePackages();
                 }
               }}
-              className="min-h-10 min-w-60 flex-1 rounded-xl border border-line bg-card px-3 text-xs text-fg"
+              className="min-h-11 min-w-60 flex-1 rounded-xl border border-line bg-card px-3 text-xs text-fg"
             />
             <button
               type="button"
@@ -469,16 +470,16 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             </button>
           </div>
           {selectedPackage ? (
-            <p className="mt-2 text-xs text-accent">
+            <p className="mt-2 text-xs text-accent [word-break:keep-all]">
               {bt("선택된 패키지:", "Selected package:")}{" "}
               <strong className="font-semibold text-fg">{selectedPackage.name}</strong>{" "}
-              <code className="text-xs text-fg-3">
+              <code className="text-xs tabular-nums text-fg-3">
                 ({selectedPackage.packageId} · {selectedPackage.kind} · v{selectedPackage.resourceVersion})
               </code>
             </p>
           ) : null}
           {packageSearchNotice ? (
-            <p className="mt-2 text-xs text-fg-3">{packageSearchNotice}</p>
+            <p className="mt-2 text-xs text-fg-3 [word-break:keep-all]">{packageSearchNotice}</p>
           ) : null}
           {packageResults.length > 0 ? (
             <ul
@@ -494,7 +495,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                       setSelectedPackage(pkg);
                     }}
                     className={
-                      "flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors "
+                      "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors [word-break:keep-all] "
                       + (resourceId === pkg.id
                         ? "border-accent bg-accent-soft text-fg"
                         : "border-line bg-card text-fg-2 hover:border-accent/50")
@@ -504,7 +505,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                       <strong className="font-semibold text-fg">{pkg.name}</strong>{" "}
                       <span className="text-xs text-fg-3">({pkg.packageId})</span>
                     </span>
-                    <span className="shrink-0 rounded bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-3">
+                    <span className="shrink-0 rounded bg-panel px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
                       {pkg.kind} · v{pkg.resourceVersion}
                     </span>
                   </button>
@@ -519,7 +520,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold tracking-[0.14em] text-accent">MARKET PAYMENT LEDGER</p>
-            <h2 className="mt-1 text-lg font-bold text-fg">{t("admin.commerce.ledgerTitle")}</h2>
+            <h2 className="mt-1 text-lg font-bold text-fg [word-break:keep-all]">{t("admin.commerce.ledgerTitle")}</h2>
           </div>
           <button type="button" onClick={() => void load()} className={adminButtonClass("ghost")}>
             <RefreshCw size={14} aria-hidden="true" />
@@ -571,7 +572,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                           {t("admin.commerce.ordersLoadError")}{" "}
                           <button
                             type="button"
-                            className="font-semibold underline"
+                            className="inline-flex min-h-11 items-center font-semibold underline [word-break:keep-all]"
                             onClick={() => void load()}
                           >
                             {t("admin.commerce.retry")}
@@ -592,10 +593,10 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                     <div className="font-medium text-fg">{order.productName}</div>
                     <code className="text-xs text-fg-3">{order.productId}</code>
                   </td>
-                  <td className="px-3 py-3 font-semibold text-fg">
+                  <td className="px-3 py-3 font-semibold tabular-nums text-fg">
                     {won(order.balanceAmount)}
                     {order.balanceAmount !== order.amount ? (
-                      <div className="text-xs font-normal text-fg-3">{t("admin.commerce.originalAmount", { amount: won(order.amount) })}</div>
+                      <div className="text-xs font-normal tabular-nums text-fg-3">{t("admin.commerce.originalAmount", { amount: won(order.amount) })}</div>
                     ) : null}
                   </td>
                   <td className="px-3 py-3">
@@ -614,7 +615,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                         href={order.receiptUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-1 flex items-center gap-1 text-xs font-semibold text-accent"
+                        className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent [word-break:keep-all]"
                       >
                         {t("admin.commerce.receipt")} <ExternalLink size={11} aria-hidden="true" />
                       </a>
@@ -641,7 +642,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 flex items-center gap-1.5 text-xs leading-4 text-fg-3">
+        <p className="mt-3 flex items-center gap-1.5 text-xs leading-4 text-fg-3 [word-break:keep-all]">
           <CreditCard size={12} aria-hidden="true" />
           {t("admin.commerce.footerNote")}
         </p>

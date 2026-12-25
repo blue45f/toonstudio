@@ -227,24 +227,24 @@ export function SourcesPage() {
         {commercialCounts.filter(({ count }) => count > 0).map(({ label, count }) => <span key={label} className={COMMERCIAL_FILL[label]} style={{ flexGrow: count }} />)}
       </div>
       <details className="resource-refine">
-        <summary>{bt("조건", "Filters")}{activeFilterCount ? <span className="tabular-nums text-accent">{activeFilterCount}</span> : null}<SlidersHorizontal size={18} aria-hidden="true" /></summary>
+        <summary className="min-h-11 [word-break:keep-all]">{bt("조건", "Filters")}{activeFilterCount ? <span className="tabular-nums text-accent">{activeFilterCount}</span> : null}<SlidersHorizontal size={18} aria-hidden="true" /></summary>
         <div className="grid gap-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label={tx("상업 이용 상태 설명")}>
             {COMMERCIAL_STATUS_OPTIONS.map((label) => {
               const active = commercialFilter === label;
               return (
                 <button key={label} type="button" aria-pressed={active} onClick={() => updateFilterParams({ commercial: active ? "all" : label })}
-                  className={`${RESOURCE_BUTTON} gap-2 ${active ? "border-accent bg-accent-soft" : ""}`}>
+                  className={`${RESOURCE_BUTTON} min-h-11 gap-2 [word-break:keep-all] ${active ? "border-accent bg-accent-soft" : ""}`}>
                   <span className={`size-3 shrink-0 rounded-full ${COMMERCIAL_FILL[label]}`} aria-hidden="true" />{tx(label)}
                 </button>
               );
             })}
           </div>
           <div className="grid gap-1 sm:grid-cols-2">
-            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={freeOnly} onChange={(event) => updateFilterParams({ free: event.target.checked })} />{tx("무료 제공처만 보기")}</label>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={keylessOnly} onChange={(event) => updateFilterParams({ keyless: event.target.checked })} />{tx("가입·키 없는 제공처만 보기")}</label>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={liveOnly} onChange={(event) => updateFilterParams({ live: event.target.checked })} />{tx("실제 검색 연결만 보기")}</label>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={directImportOnly} onChange={(event) => updateFilterParams({ direct: event.target.checked })} />{tx("Studio 직접 가져오기 후보만 보기")}</label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm [word-break:keep-all]"><input type="checkbox" className="size-4 shrink-0 cursor-pointer rounded border-line accent-accent focus:ring-accent" checked={freeOnly} onChange={(event) => updateFilterParams({ free: event.target.checked })} /><span>{tx("무료 제공처만 보기")}</span></label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm [word-break:keep-all]"><input type="checkbox" className="size-4 shrink-0 cursor-pointer rounded border-line accent-accent focus:ring-accent" checked={keylessOnly} onChange={(event) => updateFilterParams({ keyless: event.target.checked })} /><span>{tx("가입·키 없는 제공처만 보기")}</span></label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm [word-break:keep-all]"><input type="checkbox" className="size-4 shrink-0 cursor-pointer rounded border-line accent-accent focus:ring-accent" checked={liveOnly} onChange={(event) => updateFilterParams({ live: event.target.checked })} /><span>{tx("실제 검색 연결만 보기")}</span></label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm [word-break:keep-all]"><input type="checkbox" className="size-4 shrink-0 cursor-pointer rounded border-line accent-accent focus:ring-accent" checked={directImportOnly} onChange={(event) => updateFilterParams({ direct: event.target.checked })} /><span>{tx("Studio 직접 가져오기 후보만 보기")}</span></label>
           </div>
         </div>
       </details>
@@ -268,17 +268,17 @@ export function SourcesPage() {
       kind="search"
       title={tx("조건에 맞는 제공처가 없어요")}
       description={tx("검색어를 줄이거나 필터 선택을 해제하면 더 많은 제공처를 확인할 수 있어요.")}
-      action={<button type="button" className={RESOURCE_BUTTON} onClick={resetFilters}>{tx("검색·필터 초기화")}</button>}
+      action={<button type="button" className={`${RESOURCE_BUTTON} min-h-11 [word-break:keep-all]`} onClick={resetFilters}>{tx("검색·필터 초기화")}</button>}
     />}
     <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleRows.map((source) => {
       // 정체성은 이름 추정이 아니라 기능 경로(productRoute) 바인딩으로만 확정한다.
       const identity = researchSourceIdentityForRoute(source.productRoute);
       const costLabel = resourceSourceCostLabel(source);
-      return <article key={source.name} className={`flex min-w-0 flex-col rounded-2xl border border-line bg-panel px-4 py-3${identity ? ` research-source research-source--${identity.provider}` : ""}`}>
+      return <article key={source.name} className={`flex min-w-0 flex-col rounded-2xl border border-line bg-panel px-4 py-3 [word-break:keep-all]${identity ? ` research-source research-source--${identity.provider}` : ""}`}>
         {identity && <ResearchSourceCardCover identity={identity} />}
         <div className="flex items-center gap-2">
           <h2 className="m-0 flex min-h-11 min-w-0 flex-1 items-center text-lg font-bold">{source.name}</h2>
-          {source.productRoute && <Link className={RESOURCE_BUTTON} to={source.productRoute} aria-label={`${source.name} ${tx("기능 열기")}`}><ArrowRight size={18} aria-hidden="true" /></Link>}
+          {source.productRoute && <Link className={`${RESOURCE_BUTTON} min-h-11 min-w-11`} to={source.productRoute} aria-label={`${source.name} ${tx("기능 열기")}`}><ArrowRight size={18} aria-hidden="true" /></Link>}
         </div>
         <details className="group/source text-sm leading-6 text-fg-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
@@ -300,15 +300,15 @@ export function SourcesPage() {
             <div className="flex gap-2"><dt className="font-semibold text-fg">{tx("제품 반입")}</dt><dd className="m-0">{tx(resourceSourceImportLabel(source))}</dd></div>
           </dl>
           {source.termsReviewedAt && <p className="mb-0 mt-2 text-xs">{formatI18nTemplate(tx("약관·기술 검토 기준일 {v0}"), { v0: source.termsReviewedAt })}</p>}
-          <a className={`${RESOURCE_BUTTON} mt-3`} href={source.url} target="_blank" rel="noopener noreferrer">{tx("공식 안내 확인 ↗")}</a>
+          <a className={`${RESOURCE_BUTTON} mt-3 min-h-11 [word-break:keep-all]`} href={source.url} target="_blank" rel="noopener noreferrer">{tx("공식 안내 확인 ↗")}</a>
         </details>
       </article>;
     })}</div>
     {remainingRows > 0 && <div className="flex flex-wrap items-center justify-center gap-3">
-      <button type="button" className={`${RESOURCE_BUTTON} min-h-11 min-w-11 bg-accent-soft font-bold text-accent`} onClick={() => setVisibleLimit((prev) => prev + INITIAL_VISIBLE)}>
+      <button type="button" className={`${RESOURCE_BUTTON} min-h-11 min-w-11 bg-accent-soft font-bold tabular-nums text-accent [word-break:keep-all]`} onClick={() => setVisibleLimit((prev) => prev + INITIAL_VISIBLE)}>
         {formatI18nTemplate(tx("항목 더보기 (남은 {v0}개)"), { v0: remainingRows })}
       </button>
-      <button type="button" className={`${RESOURCE_BUTTON} min-h-11 min-w-11`} onClick={() => setVisibleLimit(rows.length)}>
+      <button type="button" className={`${RESOURCE_BUTTON} min-h-11 min-w-11 [word-break:keep-all]`} onClick={() => setVisibleLimit(rows.length)}>
         {tx("전체 펼치기")}
       </button>
     </div>}

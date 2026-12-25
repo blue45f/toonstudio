@@ -100,7 +100,7 @@ const HELP_STEPS: HelpStep[] = [
     ),
   },
   {
-    emoji: "✨",
+    emoji: "🌟",
     title: "결과 보기",
     desc: (
       <>

@@ -148,7 +148,7 @@ function PillarFigure({
       </figcaption>
       <div className="p-4">{diagram}</div>
       <details className="border-t border-line/60 px-4">
-        <summary className="flex min-h-11 cursor-pointer items-center py-2 text-xs font-medium text-fg-3 transition-colors hover:text-accent">
+        <summary className="flex min-h-11 cursor-pointer items-center py-2 text-xs font-medium text-fg-3 transition-colors hover:text-accent [word-break:keep-all]">
           {t("guide.formula.toggle")}
         </summary>
         <code className="mb-3 block rounded-lg bg-raised px-3 py-2 text-xs leading-relaxed text-fg-2">
@@ -357,7 +357,7 @@ export function GuidePage() {
       </div>
 
       <details id="guide-method" ref={methodRef} className="guide-fold mt-4">
-        <summary>{t("guide.title")}</summary>
+        <summary className="min-h-11 [word-break:keep-all]">{t("guide.title")}</summary>
         <div className="px-4 pb-5">
         <p className="mt-3 text-base leading-relaxed text-fg-2">{t("guide.lede")}</p>
         <div className="mt-4 rounded-lg border border-line bg-panel/40 p-4">
@@ -402,10 +402,12 @@ export function GuidePage() {
         <p className="mt-2.5 text-sm leading-relaxed text-fg-2">
           {t("guide.honesty.pre")}<strong className="text-fg">{t("guide.honesty.measured")}</strong>{t("guide.honesty.mid1")}{" "}
           <strong className="text-fg">{t("guide.honesty.estimated")}</strong>{t("guide.honesty.mid2")}{" "}
-          <code className="rounded bg-raised px-1 py-0.5 text-[0.8em] text-fg-2">≈</code>{" "}
+          <code className="rounded bg-raised px-1 py-0.5 text-xs text-fg-2">≈</code>{" "}
           {t("guide.honesty.mid3")}<strong className="text-fg">{t("guide.honesty.trust")}</strong>{t("guide.honesty.mid4")}
         </p>
       </section>
+        </div>
+      </details>
 
       <div id="guide-how" className="scroll-mt-24">
         <VisualStepGuide
@@ -440,7 +442,9 @@ export function GuidePage() {
               className={`flex items-center gap-3 px-4 py-2.5 ${i % 2 ? "bg-card/20" : "bg-transparent"}`}
             >
               <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: r.p.color }} />
-              <span className="min-w-0 flex-1 truncate text-sm text-fg">{r.p.name}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-fg">
+                {isKo ? r.p.name : (PLATFORM_EN_NAMES[r.id] ?? r.p.name)}
+              </span>
               <span className="shrink-0 text-xs text-fg-3">{t(reachTierKey(r.w))}</span>
               <span className="numeral w-12 shrink-0 text-right text-sm tabular-nums text-fg-2">
                 ×{r.w.toFixed(2)}
@@ -462,7 +466,7 @@ export function GuidePage() {
           data-testid="guide-axes-details"
           className="mt-4 rounded-2xl border border-line bg-panel/40 px-4 py-1"
         >
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none [word-break:keep-all]">
             <span>{pickLang("8개 랭킹 축 산식·바로가기 펼치기", "Expand all 8 ranking axes & links")}</span>
             <span className="text-xs tabular-nums text-fg-3">
               {pickLang(`${RANK_AXES.length}개 축`, `${RANK_AXES.length} axes`)}
@@ -474,7 +478,7 @@ export function GuidePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <h3 className="font-bold text-fg">{t(`guide.axis.${a.key}.label`, a.label)}</h3>
-                    <span className="text-[0.78rem] text-fg-3">{t(`guide.axis.${a.key}.desc`, a.desc)}</span>
+                    <span className="text-xs text-fg-3">{t(`guide.axis.${a.key}.desc`, a.desc)}</span>
                   </div>
                   <Link
                     href={`/ranking?axis=${encodeURIComponent(a.key)}`}
@@ -543,11 +547,12 @@ export function GuidePage() {
         <p className="mt-3 text-sm leading-relaxed text-fg-3">
           {t("guide.example.note")}
         </p>
+      </section>
 
-        <details
-          data-testid="guide-score-simulator"
-          className="mt-5 rounded-2xl border border-line bg-card px-4 py-1"
-        >
+      <details
+        data-testid="guide-score-simulator"
+        className="mt-5 rounded-2xl border border-line bg-card px-4 py-1"
+      >
           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5">
             <span className="inline-flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
               <Calculator size={15} className="text-accent" aria-hidden="true" />
@@ -665,7 +670,7 @@ export function GuidePage() {
                   </button>
                 ))}
               </div>
-              <div className="mt-1 space-y-1 text-[11px] text-fg-3" aria-hidden="true">
+              <div className="mt-1 space-y-1 text-xs text-fg-3" aria-hidden="true">
                 <div className="flex items-center gap-1.5">
                   <span className="w-14 shrink-0">{pickLang("실측 가중", "Measured")}</span>
                   <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line/60">
@@ -708,14 +713,13 @@ export function GuidePage() {
             ))}
           </div>
           </div>
-        </details>
-      </section>
+      </details>
 
       <details
         data-testid="guide-ux-complexity-details"
         className="mt-8 rounded-2xl border border-line bg-panel/40 px-5 py-2"
       >
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none [word-break:keep-all]">
           <span>
             {pickLang(
               "화면 직관성·사용성·복잡도 점수 진단",
@@ -728,9 +732,6 @@ export function GuidePage() {
         </summary>
         <div className="border-t border-line/60 pb-4">
           <GuideUxComplexityScorecardCard isKo={isKo} />
-        </div>
-      </details>
-
         </div>
       </details>
     </Container>

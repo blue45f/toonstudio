@@ -264,7 +264,7 @@ export function GoogleAiUltraEcosystemHub() {
                 <div className="space-y-1.5">
                   <h3 className="m-0 text-sm font-bold text-fg [text-wrap:balance]">{t(recipe.titleKo, recipe.titleEn)}</h3>
                   <p className="m-0 text-xs text-fg-2">{t(recipe.summaryKo, recipe.summaryEn)}</p>
-                  <p className="m-0 font-mono text-[11px] text-accent">{t(recipe.runtimeHintKo, recipe.runtimeHintEn)}</p>
+                  <p className="m-0 font-mono text-xs text-accent">{t(recipe.runtimeHintKo, recipe.runtimeHintEn)}</p>
                 </div>
                 <div className="grid gap-2">
                   <div className="flex flex-wrap gap-2">
@@ -282,7 +282,7 @@ export function GoogleAiUltraEcosystemHub() {
                       <span>{t("저장소 경로 보기", "Repository path")}</span>
                       <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
                     </summary>
-                    <p className="m-0 pb-2.5 font-mono text-[11px] text-fg-2 [overflow-wrap:anywhere]">{recipe.repoPath}</p>
+                    <p className="m-0 pb-2.5 font-mono text-xs text-fg-2 [overflow-wrap:anywhere]">{recipe.repoPath}</p>
                   </details>
                 </div>
               </article>
@@ -376,8 +376,8 @@ export function GoogleAiUltraEcosystemHub() {
                 <input id={`${baseId}-duration`} type="range" min={15} max={180} step={5} value={scoreDurationSec} onChange={(e) => setScoreDurationSec(Number(e.target.value))} className="min-h-11 w-full accent-accent" />
               </label>
             </div>
-            <label htmlFor={`${baseId}-headroom`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg">
-              <input id={`${baseId}-headroom`} type="checkbox" checked={voiceoverHeadroom} onChange={(e) => setVoiceoverHeadroom(e.target.checked)} />
+            <label htmlFor={`${baseId}-headroom`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg [word-break:keep-all]">
+              <input id={`${baseId}-headroom`} type="checkbox" checked={voiceoverHeadroom} onChange={(e) => setVoiceoverHeadroom(e.target.checked)} className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent" />
               <span>{t("대사 덕킹용 중역대 여백(300Hz-2.5kHz) 유지", "Keep 300Hz-2.5kHz dialogue headroom")}</span>
             </label>
             <div className="flex flex-wrap gap-2">
@@ -417,7 +417,7 @@ export function GoogleAiUltraEcosystemHub() {
                     </span>
                     <span
                       data-testid="ultra-flow-music-preview-meta"
-                      className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums"
+                      className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums"
                     >
                       {`Lyria 4 · ${selectedFlowCue.lufsTarget} LUFS · ${selectedFlowCue.bpm} BPM`}
                     </span>
@@ -451,7 +451,7 @@ export function GoogleAiUltraEcosystemHub() {
                     label={t("자막", "Captions")}
                   />
                 </audio>
-                <p className="m-0 text-[11px] text-fg-2 [word-break:keep-all]">
+                <p className="m-0 text-xs text-fg-2 [word-break:keep-all]">
                   {t(selectedFlowCue.instrumentsKo, selectedFlowCue.instrumentsEn)}
                 </p>
               </div>
@@ -465,7 +465,7 @@ export function GoogleAiUltraEcosystemHub() {
                 <pre className="m-0 overflow-x-auto rounded-lg border border-line bg-panel/50 p-2.5 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
                   <code>{flowMusicResult.promptEn}</code>
                 </pre>
-                <pre data-testid="ultra-flow-music-ffmpeg-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-panel/50 p-2.5 font-mono text-[11px] leading-relaxed text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <pre data-testid="ultra-flow-music-ffmpeg-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-panel/50 p-2.5 font-mono text-xs leading-relaxed text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
                   <code>{flowMusicResult.ffmpegTwoPassCommand}</code>
                 </pre>
               </div>
@@ -494,7 +494,7 @@ export function GoogleAiUltraEcosystemHub() {
                     <pre data-testid="ultra-cli-mcp-json" className="m-0 max-h-56 overflow-auto rounded-lg border border-line bg-panel/50 p-2.5 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
                       <code>{cliMcpPack.jsonText}</code>
                     </pre>
-                    <pre data-testid="ultra-cli-agy-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-panel/50 p-2 font-mono text-[11px] text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    <pre data-testid="ultra-cli-agy-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-panel/50 p-2 font-mono text-xs text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
                       <code>{cliMcpPack.agyVerifyCommand}</code>
                     </pre>
                   </div>

@@ -238,7 +238,7 @@ function PromoVideoCard({
       className="promo-library__card mk-card"
       data-promo-video={item.id}
     >
-      <header className="promo-library__card-heading"><h3>{itemCopy.title}</h3></header>
+      <header className="promo-library__card-heading"><h3 className="[word-break:keep-all]">{itemCopy.title}</h3></header>
       {/*
         자료실은 목록 페이지라 자동재생을 쓰지 않는다. 수십 개 영상이 한꺼번에
         움직이면 어지럽고 데이터도 많이 쓰며, 움직임 최소화를 선호하는
@@ -251,9 +251,9 @@ function PromoVideoCard({
         height={item.height}
         title={itemCopy.title}
       />
-      <div className="promo-library__card-copy">
+      <div className="promo-library__card-copy [word-break:keep-all]">
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             {bi("영상 정보", "Clip details")}
             <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
@@ -264,7 +264,7 @@ function PromoVideoCard({
               <Film size={13} aria-hidden="true" />
               {copy.conceptBadge}
             </span>
-            <span className="promo-library__spec">
+            <span className="promo-library__spec tabular-nums">
               {copy.specLabel} {item.width}×{item.height} · {item.durationLabel}
             </span>
           </div>
@@ -274,7 +274,7 @@ function PromoVideoCard({
           </p>
         </details>
         <div className="promo-library__card-actions flex flex-wrap items-center gap-2">
-          <a href={item.src} download aria-label={`${itemCopy.title} · ${copy.download} MP4`} className="mk-button min-h-11">
+          <a href={item.src} download aria-label={`${itemCopy.title} · ${copy.download} MP4`} className="mk-button min-h-11 [word-break:keep-all]">
             <Download size={15} aria-hidden="true" />
             {copy.download}
           </a>
@@ -283,7 +283,7 @@ function PromoVideoCard({
             data-testid={`promo-copy-clip-${item.id}`}
             onClick={() => { void handleCopyClipLink(); }}
             aria-label={`${itemCopy.title} · ${copy.copyClipLink}`}
-            className="mk-button min-h-11"
+            className="mk-button min-h-11 [word-break:keep-all]"
           >
             {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
             {copied ? copy.clipLinkCopied : copy.copyClipLink}
@@ -480,10 +480,11 @@ export function PromoVideoLibraryPage() {
           if (!composing.current) patchFilter({ searchQuery: searchInput.current?.value ?? filterRef.current.searchQuery });
         }}>
           <div className="promo-library__controls-row">
-            <label className="promo-library__search-box">
+            <label className="promo-library__search-box min-h-11">
               <Search size={15} aria-hidden="true" />
               <span className="sr-only">{copy.searchPlaceholder}</span>
               <input ref={searchInput} type="search" value={filter.searchQuery} placeholder={copy.searchPlaceholder}
+                className="min-h-11"
                 onChange={(event) => patchFilter({ searchQuery: event.currentTarget.value }, !composing.current)}
                 onCompositionStart={() => { composing.current = true; }}
                 onCompositionEnd={(event) => { composing.current = false; patchFilter({ searchQuery: event.currentTarget.value }); }}
@@ -491,7 +492,7 @@ export function PromoVideoLibraryPage() {
             </label>
             <label className="promo-library__select">
               <span className="sr-only">{copy.categoryFilterLabel}</span>
-              <select data-select-native="true" aria-label={copy.categoryFilterLabel} value={filter.categoryFilter} onChange={(event) => {
+              <select data-select-native="true" aria-label={copy.categoryFilterLabel} className="min-h-11" value={filter.categoryFilter} onChange={(event) => {
                 const categoryFilter = PROMO_VIDEO_CATEGORIES.find((category) => category.id === event.currentTarget.value)?.id ?? "all";
                 patchFilter({ categoryFilter });
               }}>
@@ -501,7 +502,7 @@ export function PromoVideoLibraryPage() {
             </label>
             {aspectInMenu ? null : <label className="promo-library__select">
               <span className="sr-only">{copy.aspectFilterLabel}</span>
-              <select data-select-native="true" aria-label={copy.aspectFilterLabel} value={filter.aspectFilter} onChange={(event) => {
+              <select data-select-native="true" aria-label={copy.aspectFilterLabel} className="min-h-11" value={filter.aspectFilter} onChange={(event) => {
                 const aspect = aspectOptions.find((option) => option.id === event.currentTarget.value)?.id;
                 if (aspect) updateAspectFilter(aspect);
               }}>{aspectOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>
@@ -519,7 +520,7 @@ export function PromoVideoLibraryPage() {
                   type="button"
                   data-testid="promo-clear-query"
                   onClick={() => patchFilter({ searchQuery: "" })}
-                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5"
+                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
                 >
                   <span>{`${copy.clearQueryPrefix}: ${filter.searchQuery.trim()}`}</span>
                   <X size={13} aria-hidden="true" />
@@ -530,7 +531,7 @@ export function PromoVideoLibraryPage() {
                   type="button"
                   data-testid="promo-clear-category"
                   onClick={() => patchFilter({ categoryFilter: "all" })}
-                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5"
+                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
                 >
                   <span>{`${copy.clearCategoryPrefix}: ${bi(activeCategoryObj.ko, activeCategoryObj.en).title}`}</span>
                   <X size={13} aria-hidden="true" />
@@ -541,7 +542,7 @@ export function PromoVideoLibraryPage() {
                   type="button"
                   data-testid="promo-clear-aspect"
                   onClick={() => updateAspectFilter("all")}
-                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5"
+                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
                 >
                   <span>{`${copy.clearAspectPrefix}: ${activeAspectObj.label}`}</span>
                   <X size={13} aria-hidden="true" />
@@ -550,8 +551,8 @@ export function PromoVideoLibraryPage() {
             </div>
           ) : null}
           <div className="promo-library__controls-secondary">
-            <p role="status" aria-live="polite" aria-atomic="true" className="promo-library__results-count">{bi(`${resultCount} / ${PROMO_VIDEO_ITEMS.length}편`, `${resultCount} / ${PROMO_VIDEO_ITEMS.length} clips`)}</p>
-            {hasActiveFilter && resultCount > 0 ? <button type="button" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)} className="promo-library__filter-btn min-h-11"><RotateCcw size={14} aria-hidden="true" />{copy.resetFilter}</button> : null}
+            <p role="status" aria-live="polite" aria-atomic="true" className="promo-library__results-count tabular-nums">{bi(`${resultCount} / ${PROMO_VIDEO_ITEMS.length}편`, `${resultCount} / ${PROMO_VIDEO_ITEMS.length} clips`)}</p>
+            {hasActiveFilter && resultCount > 0 ? <button type="button" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)} className="promo-library__filter-btn min-h-11 [word-break:keep-all]"><RotateCcw size={14} aria-hidden="true" />{copy.resetFilter}</button> : null}
           </div>
         </form>
         <SurfaceTelemetryAudioHud
@@ -567,7 +568,7 @@ export function PromoVideoLibraryPage() {
           ]}
         />
       </header>
-      {resultCount === 0 ? <section className="mk-shell promo-library__empty" aria-labelledby="promo-library-empty-title"><h2 id="promo-library-empty-title" className="mk-h2">{copy.emptyTitle}</h2><p className="mk-body">{copy.emptyBody}</p><button type="button" className="mk-button mk-button--primary min-h-11" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)}>{copy.resetFilter}</button></section> : null}
+      {resultCount === 0 ? <section className="mk-shell promo-library__empty [word-break:keep-all]" aria-labelledby="promo-library-empty-title"><h2 id="promo-library-empty-title" className="mk-h2 [word-break:keep-all]">{copy.emptyTitle}</h2><p className="mk-body [word-break:keep-all]">{copy.emptyBody}</p><button type="button" className="mk-button mk-button--primary min-h-11 [word-break:keep-all]" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)}>{copy.resetFilter}</button></section> : null}
 
       {windowedCategoryResults.map(({ category, items }) => {
         const categoryCopy = bi(category.ko, category.en);
@@ -582,8 +583,8 @@ export function PromoVideoLibraryPage() {
             aria-labelledby={`promo-category-${category.id}-title`}
           >
             <div className="promo-library__section-head">
-              <h2 id={`promo-category-${category.id}-title`} className="mk-h2">{categoryCopy.title}</h2>
-              <span className="promo-library__count">{fullCategoryCount}{copy.clipsUnit}</span>
+              <h2 id={`promo-category-${category.id}-title`} className="mk-h2 [word-break:keep-all]">{categoryCopy.title}</h2>
+              <span className="promo-library__count tabular-nums">{fullCategoryCount}{copy.clipsUnit}</span>
             </div>
             <ul className={`promo-library__grid${category.id === "shorts" ? " promo-library__grid--portrait" : ""}`}>
               {items.map((item) => (
@@ -598,14 +599,14 @@ export function PromoVideoLibraryPage() {
         <div className="mk-shell mt-4 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            className="mk-button mk-button--primary min-h-11 min-w-11"
+            className="mk-button mk-button--primary min-h-11 min-w-11 tabular-nums [word-break:keep-all]"
             onClick={() => setVisibleLimit((prev) => prev + INITIAL_PROMO_VISIBLE)}
           >
             {bi(`항목 더보기 (남은 ${remainingPromoCount}개)`, `Show more (${remainingPromoCount} left)`)}
           </button>
           <button
             type="button"
-            className="mk-button min-h-11 min-w-11"
+            className="mk-button min-h-11 min-w-11 [word-break:keep-all]"
             onClick={() => setVisibleLimit(PROMO_VIDEO_ITEMS.length)}
           >
             {bi("전체 펼치기", "Expand all")}
@@ -613,34 +614,36 @@ export function PromoVideoLibraryPage() {
         </div>
       ) : null}
 
-      <div className="mk-shell promo-library__footer">
-            <details id="promo-guide" className="promo-library__guidance" data-promo-disclosure="true">
-              <summary>{copy.helpLabel}</summary>
-              <div className="promo-library__guidance-panel">
-        <p className="promo-library__concept">{copy.conceptNotice}</p>
-        <div className="promo-library__facts" role="group" aria-label={copy.factsLabel}>
-          <strong>{bi(`전체 ${PROMO_VIDEO_ITEMS.length}편`, `${PROMO_VIDEO_ITEMS.length} clips total`)}</strong>
-          <span>{bi(`세로 쇼츠 ${promoVideosByCategory("shorts").length}편 포함`, `${promoVideosByCategory("shorts").length} vertical shorts included`)}</span>
-          <span>{bi("원본 MP4 제공", "Original MP4 files")}</span>
-        </div>
-                <p className="mk-body">{copy.lead}</p><p className="mk-body promo-library__notice">{copy.notice}</p><p className="mk-body">{copy.howto}</p>
-                <nav className="mk-actions" aria-label={copy.wayfindingLabel}>
-                  <Link href="/showcase/promo" className="mk-button min-h-11">{copy.closingPromoStudio}<ArrowRight size={17} aria-hidden="true" /></Link>
-                  <Link href="/community/promote" className="mk-button min-h-11">{copy.closingPromoteBoard}</Link><Link href="/cuts" className="mk-button min-h-11">{copy.closingCuts}</Link>
-                </nav>
-                <details className="promo-library__rea-benchmark">
-                  <summary>{bi("분류별 영상 안내", "About each clip category")}</summary>
-                  {PROMO_VIDEO_CATEGORIES.map((category) => <div key={category.id}><h3>{bi(category.ko, category.en).title}</h3><p className="mk-body">{bi(category.ko, category.en).body}</p></div>)}
-                </details>
-                <p className="mk-body">{copy.jumpHelp}</p>
-                <nav className="promo-library__nav" aria-label={copy.jumpLabel}>
-                  {categoryResults.map(({ category, items }) => {
-                    const label = `${bi(category.ko, category.en).title} · ${items.length}${copy.clipsUnit}`;
-                    return items.length > 0 ? <a key={category.id} href={`#promo-category-${category.id}`} className="mk-chip promo-library__nav-chip min-h-11">{label}</a> : <span key={category.id} className="mk-chip promo-library__nav-chip" aria-disabled="true">{label}</span>;
-                  })}
-                </nav>
-        <details className="promo-library__rea-benchmark">
-          <summary>{copy.referenceLabel}</summary>
+      <div className="mk-shell promo-library__footer [word-break:keep-all]">
+        <details id="promo-guide" className="promo-library__guidance" data-promo-disclosure="true">
+          <summary className="min-h-11 [word-break:keep-all]">{copy.helpLabel}</summary>
+          <div className="promo-library__guidance-panel">
+            <p className="promo-library__concept">{copy.conceptNotice}</p>
+            <div className="promo-library__facts tabular-nums" role="group" aria-label={copy.factsLabel}>
+              <strong>{bi(`전체 ${PROMO_VIDEO_ITEMS.length}편`, `${PROMO_VIDEO_ITEMS.length} clips total`)}</strong>
+              <span>{bi(`세로 쇼츠 ${promoVideosByCategory("shorts").length}편 포함`, `${promoVideosByCategory("shorts").length} vertical shorts included`)}</span>
+              <span>{bi("원본 MP4 제공", "Original MP4 files")}</span>
+            </div>
+            <p className="mk-body">{copy.lead}</p><p className="mk-body promo-library__notice">{copy.notice}</p><p className="mk-body">{copy.howto}</p>
+            <nav className="mk-actions" aria-label={copy.wayfindingLabel}>
+              <Link href="/showcase/promo" className="mk-button min-h-11 [word-break:keep-all]">{copy.closingPromoStudio}<ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link href="/community/promote" className="mk-button min-h-11 [word-break:keep-all]">{copy.closingPromoteBoard}</Link><Link href="/cuts" className="mk-button min-h-11 [word-break:keep-all]">{copy.closingCuts}</Link>
+            </nav>
+            <p className="mk-body">{copy.jumpHelp}</p>
+            <nav className="promo-library__nav" aria-label={copy.jumpLabel}>
+              {categoryResults.map(({ category, items }) => {
+                const label = `${bi(category.ko, category.en).title} · ${items.length}${copy.clipsUnit}`;
+                return items.length > 0 ? <a key={category.id} href={`#promo-category-${category.id}`} className="mk-chip promo-library__nav-chip min-h-11 tabular-nums [word-break:keep-all]">{label}</a> : <span key={category.id} className="mk-chip promo-library__nav-chip tabular-nums [word-break:keep-all]" aria-disabled="true">{label}</span>;
+              })}
+            </nav>
+          </div>
+        </details>
+        <details className="promo-library__rea-benchmark" data-promo-disclosure="true">
+          <summary className="min-h-11 [word-break:keep-all]">{bi("분류별 영상 안내", "About each clip category")}</summary>
+          {PROMO_VIDEO_CATEGORIES.map((category) => <div key={category.id}><h3 className="[word-break:keep-all]">{bi(category.ko, category.en).title}</h3><p className="mk-body">{bi(category.ko, category.en).body}</p></div>)}
+        </details>
+        <details className="promo-library__rea-benchmark" data-promo-disclosure="true">
+          <summary className="min-h-11 [word-break:keep-all]">{copy.referenceLabel}</summary>
           <p className="mk-body">{copy.reaBenchmarkTitle}</p>
           <ul className="promo-library__rea-grid">
             {COMPETITOR_PLATFORM_REA_LEDGER.map((entry) => (
@@ -657,7 +660,7 @@ export function PromoVideoLibraryPage() {
             <ul className="promo-library__rea-grid">
               {CREATOR_STUDIO_PIPELINE_STEPS.map((step) => (
                 <li key={step.id} className="promo-library__rea-item">
-                  <Link href={step.toonstudioHref} className="inline-flex min-h-11 min-w-11 items-center">
+                  <Link href={step.toonstudioHref} className="inline-flex min-h-11 min-w-11 items-center [word-break:keep-all]">
                     <strong>{isKo ? step.koTitle : step.enTitle}</strong>
                   </Link>
                   <span>{isKo ? step.koSummary : step.enSummary}</span>
@@ -670,19 +673,17 @@ export function PromoVideoLibraryPage() {
               <Link
                 key={preset.id}
                 href={preset.toonstudioHref}
-                className="mk-chip promo-library__nav-chip min-h-11"
+                className="mk-chip promo-library__nav-chip min-h-11 [word-break:keep-all]"
               >
                 {isKo ? preset.koLabel : preset.enLabel}
               </Link>
             ))}
           </nav>
         </details>
-              </div>
-            </details>
         <section className="mk-closing promo-library__closing" aria-labelledby="promo-library-closing-title">
           <div>
-            <h2 id="promo-library-closing-title" className="mk-h2">{copy.closingTitle}</h2>
-            <p className="mk-body">{copy.closingBody}</p>
+            <h2 id="promo-library-closing-title" className="mk-h2 [word-break:keep-all]">{copy.closingTitle}</h2>
+            <p className="mk-body [word-break:keep-all]">{copy.closingBody}</p>
           </div>
           <div className="mk-actions">
             <Link href="/brand-film" className="mk-button mk-button--primary min-h-11">

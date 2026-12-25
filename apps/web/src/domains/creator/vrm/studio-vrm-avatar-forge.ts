@@ -420,7 +420,7 @@ export const AVATAR_FORGE_PRESETS: ReadonlyArray<AvatarForgePreset> = [
   preset("romance-long", "로맨스 롱", "🌙", "로맨스 판타지 컷에 어울리는 긴 실루엣", { headHeight: 1.04, chinLength: 1.05 }, { style: "long", length: 1.3, shine: 0.68, baseColor: "#2c253f", tipColor: "#725d8d" }),
   preset("action-pony", "액션 포니", "⚡", "움직임이 또렷한 높은 포니테일", { headWidth: 0.97 }, { style: "ponytail", length: 1.12, volume: 1.08, curl: 0.18, baseColor: "#222936", tipColor: "#485a70" }),
   preset("pop-twin", "팝 트윈", "🎧", "아이돌·학원물용 트윈테일", { headWidth: 1.04, cheekVolume: 0.55 }, { style: "twintail", volume: 1.12, length: 1.08, curl: 0.55, baseColor: "#33274f", tipColor: "#c064a2" }, { blush: { enabled: true } }),
-  preset("elegant-bun", "엘리건트 번", "✨", "사극, 오피스, 의료 장면에 단정한 올림머리", { headHeight: 1.02 }, { style: "bun", volume: 0.95, shine: 0.55, baseColor: "#29211f", tipColor: "#59443e" }),
+  preset("elegant-bun", "엘리건트 번", "💠", "사극, 오피스, 의료 장면에 단정한 올림머리", { headHeight: 1.02 }, { style: "bun", volume: 0.95, shine: 0.55, baseColor: "#29211f", tipColor: "#59443e" }),
   preset("androgynous-crop", "앤드로지너스", "◇", "성별 표현에 구애받지 않는 짧은 커트", { headWidth: 0.96, headHeight: 1.04, chinLength: 1.04 }, { style: "short", fringe: 0.48, volume: 0.9, baseColor: "#3b3d42", tipColor: "#747980" }),
   preset("silver-senior", "실버 시니어", "🕊️", "중·노년 캐릭터용 은빛 보브", { headWidth: 1.04, cheekVolume: 0.48 }, { style: "bob", volume: 0.9, curl: 0.12, shine: 0.28, baseColor: "#a7a6a2", tipColor: "#e4e1db" }, { freckles: { enabled: true, intensity: 0.24 } }),
   preset("fiery-long", "파이어 롱", "🔥", "강렬한 붉은 긴 머리", { headWidth: 0.98 }, { style: "long", length: 1.25, volume: 1.15, shine: 0.72, baseColor: "#7f1d1d", tipColor: "#f97316" }, { blush: { enabled: true, intensity: 0.35, color: "#fb7185" } }),
